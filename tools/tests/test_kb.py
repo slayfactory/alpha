@@ -348,113 +348,119 @@ class Archive(unittest.TestCase):
         self.assertIn(("bad-kind", "error"), self.r.issues())
 
 
-class Memory(unittest.TestCase):
-    """TK-1017: kb check reads the owner's memory dir; a cited replaced card = error, a newer linking card = warning."""
+class Home(unittest.TestCase):
+    """TK-1017 rework: a decision card names the file that enforces it; rule homes must not cite a replaced card."""
 
     def setUp(self):
         self.r = Repo()
         self.addCleanup(self.r.tmp.cleanup)
-        self.mem = self.r.root / "mem"
-        self.mem.mkdir()
-        self.r.card("В-1", "decision", "superseded", links="В-2")
-        self.r.card("В-2", "decision", "done", links="В-1", sup="В-1")
-        self.r.card("S-3", "decision", "done", links="В-2")
-        self.f = self.mem / "MEMORY.md"
-        self.f.write_text("# digest\n1. old rule. [В-1]\n2. ok rule. [В-2, S-3]\n3. none. [no card: E01]\n", encoding="utf-8")
+        (self.r.root / "kb" / "kb.toml").write_text('title = "Т"\n[check]\norphans = "error"\nhome_from = "2026-12-12"\n', encoding="utf-8")
+        self.r.card("В-1", "decision", "done", links="В-2")
+        self.r.card("В-2", "decision", "done", links="В-1")
 
-    def check(self, d=None):
-        with mock.patch.dict(os.environ, {"KB_MEMORY_DIR": str(d or self.mem)}):
-            return self.r.run("check")
-
-    def test_replaced_card_cited_is_error(self):
-        rc, out = self.check()
-        self.assertEqual(rc, 1)
-        self.assertIn("memory MEMORY.md:2: ошибка [memory-stale] cites В-1, replaced by В-2 — update the line", out)
-        self.assertNotIn("MEMORY.md:3", out)
-        self.assertNotIn("MEMORY.md:4", out)
-        self.f.write_text("2. ok rule. [В-2, S-3]\n", encoding="utf-8")
-        self.assertEqual(self.check()[0], 0)
-
-    def test_absent_dir_is_skipped(self):
-        rc, out = self.check(self.r.root / "nope")
-        self.assertEqual(rc, 0, out)
-        self.assertNotIn("memory", out)
-
-    def test_newer_linking_card_warns_until_memory_touched(self):
-        self.f.write_text("1. rule. [S-3]\n", encoding="utf-8")
-        os.utime(self.f, (1000, 1000))
-        self.r.card("В-4", "decision", "done", links="S-3")
-        rc, out = self.check()
-        self.assertEqual(rc, 0, out)
-        self.assertIn("memory MEMORY.md:1: предупреждение [memory-new-card] cites S-3, newer card В-4 links it", out)
-        self.f.write_text("1. rule. [S-3, В-4]\n", encoding="utf-8")
-        self.assertNotIn("memory-new-card", self.check()[1])
-
-    def test_decision_card_needs_memory_field(self):
-        r = Repo()
-        self.addCleanup(r.tmp.cleanup)
-        (r.root / "kb" / "kb.toml").write_text('title = "Т"\n[check]\norphans = "error"\nmemory_from = "2026-12-12"\n', encoding="utf-8")
-        r.card("В-1", "decision", "done", links="В-2")
-        r.card("В-2", "decision", "done", links="В-1")
-        with mock.patch.dict(os.environ, {"KB_MEMORY_DIR": "none"}):
-            self.assertEqual(r.run("check")[0], 0)  # dated 2026-11-20: no field needed
+    def new3(self, val):
+        r = self.r
+        p = r.root / "kb" / "decision" / "В-3.md"
+        if not p.exists():
             self.assertEqual(r.run("new", "decision", "В-3", "t")[0], 0)
-            p = r.root / "kb" / "decision" / "В-3.md"
-            t = re.sub(r"(?m)^date: .*$", "date: 2026-12-12", p.read_text(encoding="utf-8")).replace("links: []", "links: [В-1]")
-            self.assertIn("memory: ?", t)
-            for val, rc in (("?", 1), ("junk", 1), ("none", 0), ("MEMORY.md:11", 0), ("MEMORY.md:11, x.md:2", 0)):
-                p.write_text(t.replace("memory: ?", "memory: " + val), encoding="utf-8")
-                out = r.run("check")
-                self.assertEqual(out[0], rc, (val, out[1]))
-            p.write_text(t.replace("memory: ?\n", ""), encoding="utf-8")
-            self.assertIn("memory-field", r.run("check")[1])  # missing field
+            self.t3 = re.sub(r"(?m)^date: .*$", "date: 2026-12-12", p.read_text(encoding="utf-8")).replace("links: []", "links: [В-1]")
+            self.assertIn("home: ?", self.t3)
+        t = self.t3
+        p.write_text(t.replace("home: ?\n", "" if val is None else "home: %s\n" % val), encoding="utf-8")
+        return r.run("check")
 
+    def test_field_needed_from_date(self):
+        self.assertEqual(self.r.run("check")[0], 0)  # dated 2026-11-20: no field needed
+        for val in ("?", None):
+            rc, out = self.new3(val)
+            self.assertEqual(rc, 1)
+            self.assertIn("home-field", out)
+        self.assertEqual(self.new3("none")[0], 0)
 
-class Plan(unittest.TestCase):
-    """TK-1041 / В-300: queue items of docs/plan/PLAN.md carry why: and checked: DD.MM."""
+    def test_home_path_must_exist_and_mention_id(self):
+        (self.r.root / "AGENTS.md").write_text("rule from В-3 here\n", encoding="utf-8")
+        (self.r.root / "OTHER.md").write_text("nothing\n", encoding="utf-8")
+        rc, out = self.new3("AGENTS.md")
+        self.assertEqual(rc, 0, out)                       # pass: file exists and cites the id
+        rc, out = self.new3("AGENTS.md:rule from")
+        self.assertEqual(rc, 0, out)                       # pass: anchor present
+        rc, out = self.new3("AGENTS.md:absent anchor")
+        self.assertEqual((rc, "home-no-anchor" in out), (1, True))
+        rc, out = self.new3("NOPE.md")
+        self.assertEqual((rc, "home-missing" in out), (1, True))   # fail: no such file
+        rc, out = self.new3("OTHER.md")
+        self.assertEqual((rc, "home-no-id" in out), (1, True))     # fail: file does not mention the card
+        (self.r.root / "AGENTS.md").write_text("rule from B-3 here\n", encoding="utf-8")   # Latin B in the file still counts
+        self.assertEqual(self.new3("AGENTS.md")[0], 0)
+        (self.r.root / "AGENTS.md").write_text("rule from В-33 here\n", encoding="utf-8")  # В-33 is not В-3
+        self.assertIn("home-no-id", self.new3("AGENTS.md")[1])
 
-    def setUp(self):
-        self.r = Repo()
-        self.addCleanup(self.r.tmp.cleanup)
-        (self.r.root / "docs" / "plan").mkdir()
-
-    def plan(self, queue, tail=""):
-        text = "## B. x\n\n1. old item without anything\n\n## C. Queue now (in order)\n\nRule text.\n\n%s\n\n%s\n## D. Owner decisions\n\n1. not checked\n" % (queue, tail)
-        (self.r.root / "docs" / "plan" / "PLAN.md").write_text(text, encoding="utf-8")
-
-    def check(self, today=datetime.date(2026, 12, 13)):
-        k = self.r.kb()
-        return kb.check_plan(k, [], today)
-
-    def test_good_items_pass(self):
-        self.plan("1. A. why: owner words. checked: 13.12.\n2. B. why: x. checked: 10.12.", "Parked: item. no why\n\nRemoved:\n1. gone item\n")
-        self.assertEqual(self.check(), [])
-        self.assertEqual(self.r.run("check")[0], 0)
-
-    def test_missing_why_and_checked_named_by_number(self):
-        self.plan("1. A. why: x. checked: 13.12.\n2. B. checked: 13.12.\n3. C. why: y.")
-        got = {(i.path, i.code, i.level) for i in self.check()}
-        self.assertEqual(got, {("docs/plan/PLAN.md item 2", "plan-why", "error"), ("docs/plan/PLAN.md item 3", "plan-checked", "error")})
-        rc, out = self.r.run("check")
+    def test_rule_home_citing_replaced_card_is_error(self):
+        r = self.r
+        r.card("В-1", "decision", "superseded", links="В-2")
+        r.card("В-2", "decision", "done", links="В-1", sup="В-1")
+        (r.root / ".claude" / "agents").mkdir(parents=True)
+        (r.root / ".claude" / "hooks").mkdir()
+        (r.root / "AGENTS.md").write_text("ok rule В-2\nold rule [B-1]\n", encoding="utf-8")
+        rc, out = r.run("check")
         self.assertEqual(rc, 1)
-        self.assertIn("item 2", out)
+        self.assertIn("AGENTS.md:2: ошибка [home-stale] cites В-1, replaced by В-2", out)
+        self.assertNotIn("AGENTS.md:1", out)
+        kt = (r.root / "kb" / "kb.toml").read_text(encoding="utf-8")
+        (r.root / "kb" / "kb.toml").write_text(kt + '[home_stale_allow]\n"AGENTS.md" = ["В-1"]\n', encoding="utf-8")
+        self.assertEqual(r.run("check")[0], 0)             # an explicit, temporary allow-list entry
+        (r.root / "kb" / "kb.toml").write_text(kt, encoding="utf-8")
+        (r.root / "AGENTS.md").write_text("ok rule В-2\n", encoding="utf-8")
+        (r.root / ".claude" / "agents" / "x.md").write_text("old В-1\n", encoding="utf-8")
+        rc, out = r.run("check")
+        self.assertEqual(rc, 1)
+        self.assertIn(".claude/agents/x.md:1", out)
+        (r.root / ".claude" / "agents" / "x.md").write_text("fine В-2\n", encoding="utf-8")
+        (r.root / ".claude" / "hooks" / "h.py").write_text("# В-2 only\n", encoding="utf-8")
+        self.assertEqual(r.run("check")[0], 0)
 
-    def test_invalid_day_month(self):
-        self.plan("1. A. why: x. checked: 31.02.\n2. B. why: x. checked: 13.13.")
-        self.assertEqual([i.code for i in self.check()], ["plan-checked", "plan-checked"])
 
-    def test_stale_is_warning_not_error(self):
-        self.plan("1. A. why: x. checked: 05.12.\n2. B. why: x. checked: 06.12.")
-        got = [(i.code, i.level) for i in self.check()]
-        self.assertEqual(got, [("plan-stale", "warning")])      # 8 days → warning; 7 days → ok
-        self.assertEqual(self.r.run("check")[0], 0)
+class CardShape(unittest.TestCase):
+    """Text-only rules made mechanical: a task card set to done is checked for the shape (RULEBOOK §2 / §4 / §5)."""
 
-    def test_year_wrap(self):
-        self.plan("1. A. why: x. checked: 30.12.")
-        self.assertEqual(self.check(datetime.date(2027, 1, 2)), [])
+    BASE = ("Algorithm: variants — a; measurement — m; chosen — a because x\n## Weak points\nnone\n## Development\nnext step\n")
+    RUN = ("Σ = 5 USDT, Sharpe 1, drawdown 2, win rate 50, re-high 3, stops 1, small losses 2\n## Data\nsheet\n"
+           "without top 3: 1\n2026-01 1%\n2026-02 2%\n2026-03 3%\n## Robustness\nok, deposit 100\n")
 
-    def test_no_plan_file_is_silent(self):
-        self.assertEqual(self.check(), [])
+    def gaps(self, body):
+        return kb.card_gaps("---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-12\n---\n" + body, False)
+
+    def has(self, body, word):
+        return any(word in g for g in self.gaps(body))
+
+    def test_base_passes(self):
+        self.assertEqual(self.gaps(self.BASE), [])
+
+    def test_development_heading(self):  # 10
+        self.assertTrue(self.has(self.BASE.replace("## Development", "## Misc"), "Development"))
+        for h in ("Next", "Дальше"):
+            self.assertEqual(self.gaps(self.BASE.replace("Development", h)), [])
+
+    def test_no_needs_not_checked(self):  # 39
+        self.assertTrue(self.has(self.BASE + "result: no money here\n", "Not checked"))
+        self.assertEqual(self.gaps(self.BASE + "result: не работает\n## Not checked\nx\n"), [])
+
+    def test_yes_needs_trials_unseen(self):  # 40
+        self.assertTrue(self.has(self.BASE + "it works\n", "Trials"))
+        self.assertTrue(self.has(self.BASE + "кандидат\nTrials: 12\n", "Trials"))   # Unseen missing
+        self.assertEqual(self.gaps(self.BASE + "кандидат\nTrials: 12\nUnseen: 30 days\n"), [])
+
+    def test_median_with_trades(self):  # 41
+        self.assertTrue(self.has(self.BASE + "медиана по сделкам\n", "median"))
+        self.assertEqual(self.gaps(self.BASE + "median latency of the hook\n"), [])
+        self.assertEqual(self.gaps(self.BASE + "Metrics: n/a — benchmark\nmedian trade time\n"), [])
+
+    def test_run_card_shape(self):  # 118 / 119 / 120
+        self.assertEqual(self.gaps(self.BASE + self.RUN), [])
+        for cut, word in (("without top 3: 1\n", "top 3"), ("## Data\nsheet\n", "Data:"), ("2026-03 3%\n", "monthly"),
+                          ("## Robustness\n", "Robustness"), ("ok, deposit 100", "deposit")):
+            self.assertTrue(self.has(self.BASE + self.RUN.replace(cut, ""), word), cut)
+        self.assertEqual(self.gaps(self.BASE + "Σ = 1\nMetrics: n/a — infra\n"), [])
 
 
 class Cli(unittest.TestCase):

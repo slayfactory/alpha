@@ -203,7 +203,8 @@ class Kb:
         self.types = list(self.cfg.get("types") or DEFAULT_TYPES)
         self.statuses = list(self.cfg.get("statuses") or DEFAULT_STATUSES)
         self.orphans = (self.cfg.get("check") or {}).get("orphans", "error")
-        self.memory_from = (self.cfg.get("check") or {}).get("memory_from", "")  # TK-1017: decision cards from this date carry `memory:`
+        chk = self.cfg.get("check") or {}
+        self.home_from = chk.get("home_from", "")  # TK-1017 rework: decision cards from this date carry `home:` (the file that enforces the decision)
         self.rel = self.dir.name
 
     @property
@@ -326,7 +327,7 @@ def resolves(kb, target, ids):
 
 # ───────────────────────── check ─────────────────────────
 
-MEM_FIELD = re.compile(r"^(none|[\w.\-]+\.md:\d+(, *[\w.\-]+\.md:\d+)*)$")
+HOME_FIELD = re.compile(r"^(none|[^\s,:][^,]*?(:[^,\s][^,]*)?(, *[^\s,:][^,]*?(:[^,\s][^,]*)?)*)$")  # none | path[:anchor][, path[:anchor]]
 
 
 def check_cards(kb, cards, issues):
@@ -347,9 +348,7 @@ def check_cards(kb, cards, issues):
             issues.append(Issue(c.path, "error", "no-replacement", "статус superseded, но ни одна карточка не указывает supersedes: [%s]" % c.id))
         if c.id in replaced_by and c.status != "superseded":
             issues.append(Issue(c.path, "warning", "stale-status", "заменена карточкой %s, но статус %s, не superseded" % (", ".join(replaced_by[c.id]), c.status)))
-    for c in cards:  # TK-1017: a decision card says which memory line it updated, or none
-        if kb.memory_from and c.type == "decision" and c.date >= kb.memory_from and not MEM_FIELD.match(str(c.extra.get("memory", "?"))):
-            issues.append(Issue(c.path, "error", "memory-field", "decision card dated %s or later needs `memory: none` or `memory: MEMORY.md:<line>`" % kb.memory_from))
+    issues += check_homes(kb, cards)
     linked = set()
     for e in edges:
         if e.dst in ids and e.src != e.dst:
@@ -365,44 +364,82 @@ def check_cards(kb, cards, issues):
     return issues
 
 
-# TK-1017: the owner's memory (~/.claude/projects/<repo>/memory, outside git) cites decision cards; a line resting on a replaced card is stale
-MEM_CITE = re.compile(r"\b[ВBS]-\d+\b")
+# TK-1017 rework: rules no longer live in the owner's memory; a decision card names the operative file that enforces it (`home:`),
+# and the rule homes must not cite a replaced decision card.
+CARD_CITE = re.compile(r"\b[ВBS]-\d+\b")
+RULE_HOMES = ("AGENTS.md", ".claude/agents/*.md", ".claude/skills/**/*.md", "docs/research/RULEBOOK.md", ".claude/hooks/*.py")
 
 
-def memory_dir(kb):
-    """KB_MEMORY_DIR, else the Claude memory dir of the main checkout (via git-common-dir); no dir (servers) -> None."""
-    d = os.environ.get("KB_MEMORY_DIR")
-    if not d:
-        common = git_lines(kb.repo, "rev-parse", "--git-common-dir")
-        root = (kb.repo / common[0].strip()).resolve().parent if common else kb.repo
-        d = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(root)) / "memory"
-    return Path(d) if Path(d).is_dir() else None
+def norm_cite(s):
+    return nfc(s).replace("B-", "В-")
 
 
-def check_memory(kb, cards, issues):
-    """memory/*.md: a cited card that is replaced = error; a cited card linked by a decision card dated on/after the file's last edit day = warning (git checkouts reset file mtimes)."""
-    d = memory_dir(kb)
-    if d is None:
-        return issues
-    issues, ids, new, mentions = list(issues), {c.id: c for c in cards}, {}, {}
+def home_parts(value):
+    """`a/b.md:anchor, c.py` -> [(path, anchor)]; the anchor is whatever follows the first colon."""
+    out = []
+    for part in str(value).split(","):
+        path, _, anchor = part.strip().partition(":")
+        out.append((path.strip(), anchor.strip()))
+    return out
+
+
+def mentions_id(text, cid):
+    return re.search(r"(?<![\w-])" + re.escape(cid) + r"(?!\d)", norm_cite(text)) is not None
+
+
+def check_homes(kb, cards):
+    """A decision card dated from `home_from`: `home: none | path[:anchor]`; the path exists and mentions the card id (and the anchor)."""
+    out = []
+    if not kb.home_from:
+        return out
+    for c in cards:
+        if c.type != "decision" or c.date < kb.home_from:
+            continue
+        v = str(c.extra.get("home", "?"))
+        if not HOME_FIELD.match(v) or v == "?":
+            out.append(Issue(c.path, "error", "home-field", "decision card dated %s or later needs `home: none` or `home: <path>[:<anchor>]` (the file that enforces it)" % kb.home_from))
+            continue
+        if v == "none":
+            continue
+        for path, anchor in home_parts(v):
+            f = kb.repo / path
+            if not f.is_file():
+                out.append(Issue(c.path, "error", "home-missing", "home %s: file not found" % path))
+                continue
+            text = f.read_text(encoding="utf-8", errors="replace")
+            if not mentions_id(text, c.id):
+                out.append(Issue(c.path, "error", "home-no-id", "home %s does not mention %s" % (path, c.id)))
+            elif anchor and anchor not in text:
+                out.append(Issue(c.path, "error", "home-no-anchor", "home %s has no anchor «%s»" % (path, anchor)))
+    return out
+
+
+def rule_home_files(kb):
+    seen, files = set(), []
+    for g in RULE_HOMES:
+        for f in sorted(kb.repo.glob(g)):
+            if f.is_file() and f not in seen:
+                seen.add(f)
+                files.append(f)
+    return files
+
+
+def check_rule_homes(kb, cards):
+    """Reverse check: a rule home (AGENTS.md, agents, skills, RULEBOOK, hooks) citing a replaced decision card = error."""
+    ids = {c.id: c for c in cards}
+    new = {}
     for c in cards:
         for t in c.supersedes:
             new.setdefault(t, []).append(c.id)
-    for e in edges_of(cards):
-        if e.src != e.dst and ids[e.src].type == "decision":
-            mentions.setdefault(e.dst, set()).add(e.src)
-    for f in sorted(d.glob("*.md")):
-        day = datetime.date.fromtimestamp(f.stat().st_mtime).isoformat()
+    out = []
+    allow = {k.strip("\"' "): v for k, v in (kb.cfg.get("home_stale_allow") or {}).items()}  # explicit, temporary: `path = ["id"]` until the rule file is fixed
+    for f in rule_home_files(kb):
+        rel = f.relative_to(kb.repo).as_posix()
         for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            cited = {m.replace("B", "В") for m in MEM_CITE.findall(line)} & ids.keys()
-            for cid in sorted(cited):
-                where = "memory %s:%d" % (f.name, n)
-                if ids[cid].status == "superseded" or cid in new:
-                    issues.append(Issue(where, "error", "memory-stale", "cites %s, replaced by %s — update the line" % (cid, ", ".join(new.get(cid, ["?"])))))
-                for s in sorted(mentions.get(cid, set()) - cited):
-                    if ids[s].date >= day:
-                        issues.append(Issue(where, "warning", "memory-new-card", "cites %s, newer card %s links it — check the line" % (cid, s)))
-    return issues
+            for cid in sorted({norm_cite(m) for m in CARD_CITE.findall(line)} & ids.keys()):
+                if ids[cid].type == "decision" and (ids[cid].status == "superseded" or cid in new) and cid not in (allow.get(rel) or []):
+                    out.append(Issue("%s:%d" % (rel, n), "error", "home-stale", "cites %s, replaced by %s — update the rule" % (cid, ", ".join(new.get(cid, ["?"])))))
+    return out
 
 
 PLAN_FILE = "docs/plan/PLAN.md"
@@ -579,7 +616,7 @@ def cmd_new(kb, a):
     path = kb.dir / a.type / (cid + ".md")
     tpl_dir = kb.dir / "_templates"
     tpl = next((p for p in (tpl_dir / (a.type + ".md"), tpl_dir / "default.md") if p.exists()), None)
-    extra = "memory: ?\n" if a.type == "decision" and kb.memory_from else ""
+    extra = "home: ?\n" if a.type == "decision" and kb.home_from else ""
     if a.type == "source":   # TK-1031 / В-296: the source card also names the author, the form and the original outside git
         extra = "author: ?\nform: ?\noriginal: data/external/%s/\n" % cid
     head = "---\nid: %s\ntype: %s\nstatus: %s\ntitle: %s\ndate: %s\nlinks: []\nsupersedes: []\n%s---\n\n" % (
@@ -686,7 +723,7 @@ def list_cards(conn, a):
 
 def cmd_check(kb, a):
     cards, issues = load_cards(kb)
-    issues = check_plan(kb, check_memory(kb, cards, check_cards(kb, cards, issues)))
+    issues = check_plan(kb, check_cards(kb, cards, issues) + check_rule_homes(kb, cards))
     for line in format_issues(issues):
         print(line)
     errors = sum(1 for i in issues if i.level == "error")
@@ -717,6 +754,21 @@ CARD_METRICS = (  # (what the owner asked for, regex)
 )
 
 
+# Text-only rules made mechanical (RULEBOOK §2 / §4 / §5, critic.md, executor.md): a done card is checked for the shape the rule demands
+CARD_DEV = re.compile(r"(?im)^#{1,6}[ \t]*(?:Development|Next|Дальше)\b")                       # #10
+CARD_NO = re.compile(r"no money|не работает|does not work", re.I)                               # #39
+CARD_NOT_CHECKED = re.compile(r"(?im)^#{1,6}[ \t]*(?:Not checked|Не проверено)\b")
+CARD_YES = re.compile(r"(?<!not )\bworks\b|(?<!не )\bработает|кандидат", re.I)                                      # #40
+CARD_TRIALS = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?\**Trials\**[ \t]*:[ \t]*\**[ \t]*\d+")
+CARD_UNSEEN = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?\**Unseen\**[ \t]*:")
+CARD_MEDIAN = re.compile(r"median|медиан", re.I)                                                # #41
+CARD_TRADES = re.compile(r"Σ|P&L|сделк|trade", re.I)
+CARD_TOP3 = re.compile(r"without top 3|без топ-3", re.I)                                        # #118
+CARD_DATA = re.compile(r"(?im)^(?:#{1,6}[ \t]*|[ \t]*(?:[-*][ \t]+)?\**)Data\b\**[ \t]*:?")      # #119
+CARD_MONTH = re.compile(r"\b20\d\d-\d\d\b")                                                      # #120
+CARD_ROBUST = re.compile(r"(?im)^#{1,6}[ \t]*Robustness\b")
+
+
 def card_gaps(text, was_done):
     """Что не хватает карточке задачи, которая стала done в этом коммите; [] — всё есть или карточка не новая done."""
     try:
@@ -734,7 +786,28 @@ def card_gaps(text, was_done):
         gaps.append("Algorithm line lacks variants / measurement / chosen (preferences 6), or write «Algorithm: n/a — reason»")
     if not CARD_WEAK.search(body):
         gaps.append("no «Weak points» heading (preferences 45)")
-    if CARD_RUN.search(body) and not CARD_METRICS_NA.search(body):
+    no_run = CARD_METRICS_NA.search(body)  # «Metrics: n/a — reason»: no run in this card (infra, benchmark): the result-shape rules below do not apply
+    if not CARD_DEV.search(body):
+        gaps.append("no «Development» / «Next» / «Дальше» heading: every result ends with development paths (RULEBOOK §4)")
+    if not no_run:
+        if CARD_NO.search(body) and not CARD_NOT_CHECKED.search(body):
+            gaps.append("a «no» without a «Not checked» heading: nearest variant, opposite action, the not-checked list (RULEBOOK §4)")
+        if CARD_YES.search(body) and not (CARD_TRIALS.search(body) and CARD_UNSEEN.search(body)):
+            gaps.append("a «yes» needs «Trials: N» (best of how many) and «Unseen:» (days not seen) lines (RULEBOOK §4)")
+        if CARD_MEDIAN.search(body) and CARD_TRADES.search(body):
+            gaps.append("median with trades: no median, no mixed per-trade mean — sums and count (RULEBOOK §5); no trades here: «Metrics: n/a — reason»")
+    if CARD_RUN.search(body) and not no_run:
+        if not CARD_TOP3.search(body):
+            gaps.append("run card lacks «without top 3» / «без топ-3» (trade list + sum without the top 3, best month, best coin; RULEBOOK §5)")
+        if not CARD_DATA.search(body):
+            gaps.append("run card lacks a «Data:» heading (the report opens with a data sheet; RULEBOOK §2)")
+        if len(set(CARD_MONTH.findall(body))) < 3:
+            gaps.append("run card lacks the monthly table (≥ 3 rows 20YY-MM; RULEBOOK §5)")
+        if not CARD_ROBUST.search(body):
+            gaps.append("run card lacks a «Robustness» heading (RULEBOOK §5)")
+        if not re.search(r"deposit|депозит", body, re.I):
+            gaps.append("run card lacks money as month % of the «deposit» (RULEBOOK §5, В-274)")
+    if CARD_RUN.search(body) and not no_run:
         miss = [name for name, rx in CARD_METRICS if not rx.search(body)]
         if miss:
             gaps.append("run card lacks key metrics (preferences 35, В-263): " + ", ".join(miss)
@@ -813,17 +886,13 @@ def cmd_install_hook(kb, a):
 # ───────────────────────── archive view (TK-1018 v2; the site is gone, TK-1019): find / show / list hide archived cards ─────────────────────────
 
 def cited_files(kb):
-    """Files of `[view] cited_in` (globs from the repo root) and the owner's memory digest: what agents and the owner follow now."""
-    files = [f for g in (kb.cfg.get("view") or {}).get("cited_in") or [] for f in sorted(kb.repo.glob(g)) if f.is_file()]
-    d = memory_dir(kb)
-    if d is not None and (d / "MEMORY.md").exists():
-        files.append(d / "MEMORY.md")
-    return files
+    """Files of `[view] cited_in` (globs from the repo root): what agents and the owner follow now."""
+    return [f for g in (kb.cfg.get("view") or {}).get("cited_in") or [] for f in sorted(kb.repo.glob(g)) if f.is_file()]
 
 
 def cited_ids(kb):
     """Ids named in cited_files."""
-    return {m.replace("B", "В") for f in cited_files(kb) for m in MEM_CITE.findall(f.read_text(encoding="utf-8", errors="replace"))}
+    return {m.replace("B", "В") for f in cited_files(kb) for m in CARD_CITE.findall(f.read_text(encoding="utf-8", errors="replace"))}
 
 
 def archive_map(kb, cards):
