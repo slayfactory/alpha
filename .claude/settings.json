@@ -27,7 +27,8 @@
     "init": "off",
     "security-review": "off",
     "claude-api": "off",
-    "orchestration": "off"
+    "orchestration": "off",
+    "poteto-portable": "off"
   },
   "enabledPlugins": {
     "role-play-vibing@role-play-vibing": false

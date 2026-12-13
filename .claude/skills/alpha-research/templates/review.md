@@ -5,10 +5,14 @@
 ## What was checked
 Files (protocol, report, data, srv paths), what was recomputed independently.
 
+## Framing check (his | ours | decides?)
+| the owner's word (verbatim) | the definition used | his / ours; does it decide the outcome? |
+|---|---|---|
+
 ## Gates (`docs/research/RULEBOOK.md`)
 | gate | yes / no | remark |
 |---|---|---|
-| VESSELS row complete; the ceiling COUNTED before the run | | |
+| VESSELS row (guidance, В-282: a missing row blocks nothing); the ceiling COUNTED before the run | | |
 | one-line thesis; the data SEE the object at the decision moment | | |
 | written before the outcomes: thresholds, verdict rule, trial budget, falsifier with a number | | |
 | variants table complete, values reconciled with the run arguments | | |
