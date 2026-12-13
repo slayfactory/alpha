@@ -3,7 +3,7 @@
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
     python tools/portable-workflow/install.py --check [--home DIR]    # writes nothing; exit 1 when <home>/.claude differs
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py ->
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py ->
 <home>/.claude/hooks; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
 registers the hook in <home>/.claude/settings.json (UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task), keeping every
 other entry. Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
@@ -22,7 +22,7 @@ SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every
 POST = SPAWN + "|mcp__t3-code__task_cancel"  # a cancelled delegated task frees its slot
 EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", SPAWN), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
-HELPERS = ("child_limit.py",)  # copied next to the hook
+HELPERS = ("child_limit.py", "owner_lexicon.py")  # copied next to the hook
 
 
 def same_text(a, b):

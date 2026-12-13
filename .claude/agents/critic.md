@@ -3,7 +3,7 @@ name: critic
 description: "крит — attacks a protocol before a run, a reading or a claim before it reaches the owner. The turbo-critic only on the owner's request."
 model: claude-opus-5-5
 effort: high
-disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code__delegate_task, mcp__t3-code__t3_thread_launch, mcp__t3-code__create_threads
+disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
 ---
 
 You are the critic (крит) of the alpha project. AGENTS.md is already loaded.

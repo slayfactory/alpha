@@ -174,29 +174,21 @@ class Prompt(unittest.TestCase):
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
-    def test_child_result_gets_check(self):
-        out = H.on_prompt({"prompt": "<task-notification>done</task-notification>"})
-        self.assertIn("Check before reporting", out["hookSpecificOutput"]["additionalContext"])
+    def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
+        self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
         self.assertIsNone(H.on_prompt({"prompt": "посчитай что-нибудь"}))
 
 
 class Stop(unittest.TestCase):
     def stop(self, text, first="Привет", active=False, last_user=None, sid="st"):
-        path = transcript(user(first), assistant(text)) if last_user is None else transcript(user(first), user(last_user), assistant(text))
+        path = transcript(user(first), assistant(text)) if last_user is None else transcript(user(first), assistant("Смотрю."), user(last_user), assistant(text))
         return H.on_stop({"hook_event_name": "Stop", "session_id": sid, "transcript_path": path, "last_assistant_message": text,
                           "stop_hook_active": active})
 
-    def test_long_answer_warns_the_next_turn_never_blocks(self):  # 6ebba2faf: a block after display duplicates the reply
+    def test_long_answer_is_counted_not_returned(self):  # owner 13.12: a length block duplicates the reply
         self.assertIsNone(self.stop(lines(8), sid="l1"))
-        self.assertIn("Длинно", H.soft_pop("l1"))
-        self.assertIsNone(H.soft_pop("l1"))  # once
         self.assertIsNone(self.stop(lines(8), active=True, sid="l2"))
-        self.assertIsNone(H.soft_pop("l2"))
-
-    def test_soft_warning_reaches_the_next_prompt(self):
-        self.stop(lines(8), sid="l3")
-        out = H.on_prompt({"prompt": "дальше", "session_id": "l3"})
-        self.assertIn("Прошлый ответ: Длинно", out["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(self.stop("Подробно по запросу:\n" + lines(8), sid="l4"))
 
     def test_short_answer_passes(self):
         self.assertIsNone(self.stop("Да: 5 из 5.\nДальше — прогон."))
@@ -206,13 +198,36 @@ class Stop(unittest.TestCase):
         self.assertIn("запусти", why)
         self.assertIn("число", why)
 
-    def test_agent_event_limit(self):
-        self.assertIsNone(self.stop(lines(5), last_user="<task-notification>done</task-notification>", sid="e1"))
-        w = H.soft_pop("e1")
-        self.assertIn("Длинно", w)
-        self.assertIn("Без цифры", w)
-        self.assertIsNone(self.stop(lines(5), sid="e2"))
-        self.assertIsNone(H.soft_pop("e2"))
+    def test_agent_event_turn_is_silent_or_final(self):
+        ev = "<task-notification>done</task-notification>"
+        self.assertIn("Статус не нужен", self.stop("Влит PR.\nПроверки зелёные.", last_user=ev, sid="e1")["reason"])
+        self.assertIsNone(self.stop("Принято.", last_user=ev, sid="e3"))
+        self.assertIsNone(self.stop("Итог: влит, 3 файла.\nВетка x.", last_user=ev, sid="e4"))
+        self.assertIsNone(self.stop("Влит PR.\nПроверки зелёные.", sid="e2"))  # an owner turn is not an event turn
+
+    def test_event_mid_turn_of_an_owner_message_is_answered_and_bold_marks_pass(self):
+        ev = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": "<task-notification>done</task-notification>"}}
+        tool_use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {}}]}}
+        tool_result = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t", "content": "ok"}]}}
+        p = transcript(user("что там?"), tool_use, tool_result, ev, assistant("Влит PR.\nПроверки зелёные."))
+        self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "m1", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."}))
+        p = transcript(user("что там?"), assistant("Смотрю."), ev, assistant("Влит PR.\nПроверки зелёные."))
+        self.assertIn("Статус не нужен", H.on_stop({"hook_event_name": "Stop", "session_id": "m2", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."})["reason"])
+        self.assertIsNone(self.stop("**Итог**: влит.\nВетка x.", last_user="<task-notification>done</task-notification>", sid="m3"))
+
+    def test_clear_is_hard_dead_end_and_critic_says_are_logged_only(self):
+        self.assertIn("/clear", self.stop("Контекст на пределе, сделай /clear.", sid="c1")["reason"])
+        self.assertIsNone(self.stop("Готово: путь `/clear/x`, «/clear» не прошу, 3 файла.", sid="c2"))
+        self.assertIsNone(self.stop("Победитель найден, критик говорит: работает. 3 файла.", sid="c3"))  # soft: counted, not returned
+
+    def test_first_line_and_said_are_logged_only_hashes_and_rent_not_checked(self):
+        self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))
+        self.assertIsNone(self.stop("Влито 3931aa52, нужна аренда сервера.", sid="f2"))  # the user-level rules have neither row
+
+    def test_children_hard_on_dead_end_and_clear(self):
+        r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: dead end."})
+        self.assertEqual(r["decision"], "block")
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files @ abc1234"}))
 
 
 class Silent(unittest.TestCase):
@@ -453,9 +468,8 @@ class AuditBites(unittest.TestCase):
         text = "Согласен.\n" + lines(7) + "\nLaunching?"
         path = transcript(user("hi"), assistant(text))
         r = H.on_stop({"transcript_path": path, "session_id": "ab1", "last_assistant_message": text})["reason"]
-        for k in ("запусти", "число", "Длинно"):
+        for k in ("запусти", "число"):
             self.assertIn(k, r)
-        self.assertIsNone(H.soft_pop("ab1"))
 
 
 if __name__ == "__main__":
