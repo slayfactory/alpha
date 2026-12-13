@@ -630,6 +630,7 @@ pub const KINDS: &[Kind] = &[
         &[("lot", P::Lot)],
         &[
             ("xe", Int, Some("0")),
+            ("xea", Int, Some("0")),
             ("xx", Int, Some("0")),
             ("xk", Int, Some("0")),
             ("x2c", Int, Some("0")),

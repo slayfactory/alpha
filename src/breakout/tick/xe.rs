@@ -110,6 +110,15 @@ pub fn fill(src: &dyn TradeSrc, sym: &str, side: Side, t: i64) -> Option<i64> {
     Some(p)
 }
 
+/// TK-1044 (`xea`): the fill of the external entry — `fill_next` when `next`, else the TK-951 `fill`.
+pub fn fill_by(src: &dyn TradeSrc, sym: &str, side: Side, t: i64, next: bool) -> Option<i64> {
+    if next {
+        fill_next(src, sym, side, t)
+    } else {
+        fill(src, sym, side, t)
+    }
+}
+
 /// TK-953 (`x2q = 0`): the fill of a market order arriving at `t` (engine ms), frame price — the first entry-side print (a short sells at the bid: the first seller-aggressor print)
 /// at or after the arrival within `XE_W_MS`; none — the last entry-side print within `XE_W_MS` before; `None` — neither. Fixes the stale last-print fill of `fill` in fast moves
 /// (TK-951: TRADOOR 29.11.2025 2.7617 last-before vs 2.6087 first-after).
