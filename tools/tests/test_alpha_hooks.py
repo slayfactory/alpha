@@ -342,8 +342,8 @@ class Shell(unittest.TestCase):
 GOOD_BRIEF = "git merge master.\nDEADLINE 21:30\nSplit: none — 1 part, one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память» Thesis: x Vessel: stops Ceiling: 0,3 pp"
 
 
-def spawn(kind, desc, prompt):
-    return [h[0] for h in H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": prompt})]
+def spawn(kind, desc, prompt, effort="high"):  # TK-1063: the base requires `effort: high` of every executor without an «Effort:» line
+    return [h[0] for h in H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": prompt, "effort": effort})]
 
 
 class Spawn(unittest.TestCase):
@@ -360,7 +360,7 @@ class Spawn(unittest.TestCase):
         brief = "DEADLINE 21:30\nSplit: none — 1 part, one file\nOwner: «ну вот постоянно складывалось»"
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief), ["spawn-thesis"])
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: what we see → what we do → why money comes"), [])  # no Vessel / Ceiling needed
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only"), ["spawn-effort"])  # code edit: effort high is required
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only", effort=None), ["spawn-effort"])  # code edit: effort high is required
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
 
     def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
@@ -869,7 +869,7 @@ class LexiconPack(unittest.TestCase):
 
 
 def spawn_inp(kind, desc, prompt, **kw):
-    return dict({"subagent_type": kind, "description": desc, "prompt": prompt}, **kw)
+    return dict({"subagent_type": kind, "description": desc, "prompt": prompt, "effort": "high"}, **kw)  # TK-1063: effort high unless a test says otherwise
 
 
 class SpawnPack(unittest.TestCase):
@@ -888,11 +888,11 @@ class SpawnPack(unittest.TestCase):
 
     def test_effort_code_high_run_xhigh(self):
         code = self.BASE + "\nRow: n/a — code only"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code), ["spawn-effort"])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="xhigh"), ["spawn-effort"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort=None), ["spawn-effort"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="xhigh"), [])  # TK-1063: the base accepts high and above (was: exactly high)
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])
-        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs"
-        self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run))  # frontmatter xhigh
+        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs\nEffort: frontmatter — run"  # TK-1063: the run is named by the line, not guessed from words
+        self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort=None))  # frontmatter xhigh
         self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort="high"))
 
     def test_run_brief_needs_critic_fee_window(self):
@@ -1153,6 +1153,63 @@ class SpeedTimeSplit(unittest.TestCase):
             self.assertIn("deny", out)
             self.assertIn("shared_checks", json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"])
             self.assertEqual(run({"hook_event_name": "Stop", "last_assistant_message": "x"}), (0, ""))
+
+
+class OneSource(unittest.TestCase):
+    """TK-1063: alpha_hooks.py is an entry over the portable modules; nothing is defined in both, every event runs on a sample payload."""
+    PW = os.path.join(os.path.dirname(HOOK), "..", "..", "tools", "portable-workflow", "hooks")
+
+    @staticmethod
+    def top_names(path):
+        import ast
+        out = {}
+        for n in ast.parse(open(path, encoding="utf-8").read()).body:
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+                out[n.name] = None
+            elif isinstance(n, ast.Assign) and not ast.unparse(n.value).startswith("W."):  # `SC = W.SC` is an alias, not a second definition
+                out.update({x.id: None for t in n.targets for x in ast.walk(t) if isinstance(x, ast.Name)})
+        return out
+
+    def test_no_name_defined_in_both(self):
+        mine = self.top_names(HOOK)
+        for mod in sorted(glob.glob(os.path.join(self.PW, "*.py"))):
+            self.assertEqual(sorted(set(mine) & set(self.top_names(mod))), [], os.path.basename(mod))
+
+    def run_event(self, payload, hook=HOOK):
+        r = subprocess.run([sys.executable, "-S", hook], input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=30,
+                           env=dict(os.environ, ALPHA_HOOK_LOG=LOG, ALPHA_ORDER_DIR=ORDER_DIR))
+        return r.returncode, r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
+
+    def test_every_event_runs_on_a_sample(self):
+        p = transcript(user("что там?"), assistant("Да: 5 из 5."))
+        sample = (
+            ({"hook_event_name": "UserPromptSubmit", "prompt": "дальше", "session_id": "smoke1", "transcript_path": p}, ""),
+            ({"hook_event_name": "Stop", "transcript_path": p, "session_id": "smoke2", "last_assistant_message": "Согласен.\nСчитаю дальше."}, "не «согласен»"),
+            ({"hook_event_name": "SubagentStop", "agent_type": "executor", "session_id": "smoke3", "last_assistant_message": "\n".join("l%d" % i for i in range(9))}, "MANDATORY"),
+            ({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git push --force origin x"}}, "No force-push"),
+            ({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "smoke4", "tool_input": {"command": "ls"}, "tool_response": "ok"}, ""),
+        )
+        for payload, expect in sample:
+            code, out, err = self.run_event(payload)
+            self.assertEqual((code, err), (0, ""), payload["hook_event_name"])
+            reply = json.loads(out) if out else {}
+            reason = reply.get("reason") or reply.get("hookSpecificOutput", {}).get("permissionDecisionReason", "")
+            self.assertIn(expect, reason, payload["hook_event_name"])
+            if not expect:
+                self.assertEqual(out, "", payload["hook_event_name"])
+
+    def test_broken_import_is_one_loud_line_and_never_blocks(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            hook = os.path.join(tmp, "alpha_hooks.py")
+            shutil.copy(HOOK, hook)  # no base next to it, none in tools/portable-workflow/hooks of the parent dirs
+            for ev in ("UserPromptSubmit", "Stop", "SubagentStop", "PostToolUse"):
+                code, out, err = self.run_event({"hook_event_name": ev, "last_assistant_message": "x"}, hook)
+                self.assertEqual((code, out), (0, ""), ev)
+                self.assertEqual(len(err.strip().splitlines()), 1, ev)
+                self.assertIn("HOOK BROKEN", err)
+            code, out, err = self.run_event({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls -la"}}, hook)
+            self.assertEqual((code, out), (0, ""))  # a line that holds no guarded word leaves before the import
 
 if __name__ == "__main__":
     unittest.main()

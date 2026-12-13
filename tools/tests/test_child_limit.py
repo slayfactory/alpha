@@ -381,7 +381,7 @@ class Wiring(Env):
 
     def agent(self, n, **kw):
         d = spawn(self.sid, n, **kw)
-        d["tool_input"].update({"description": "исп · TK-1 · hooks-t3 · v1", "prompt": "«сделай» Thesis: x\nDEADLINE 21:30\nSplit: none — 1 part, x"})
+        d["tool_input"].update({"description": "исп · TK-1 · hooks-t3 · v1", "prompt": "«сделай» Thesis: x\nDEADLINE 21:30\nSplit: none — 1 part, x", "effort": "high"})
         return d
 
     def test_alpha_hook_denies_the_sixth_and_counts_delegate_task(self):
