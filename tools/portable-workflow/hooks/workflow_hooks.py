@@ -317,8 +317,7 @@ RESULT_NUM = re.compile(r"[+−-]?\d[\d ,.]*\s*(?:%|п\.\s?п\.|дн|дней|д
 def event_verdict(text, event):
     if not event or RESULT_NUM.search(text or ""):
         return None
-    return ("Ответ на событие агента без результата с цифрой: владельцу не пиши (процесс, «запустил», «проверяет», повтор) — "
-            "закончи ход пустым ответом.")
+    return "Без цифры — молчи."
 
 
 def on_stop(d):
