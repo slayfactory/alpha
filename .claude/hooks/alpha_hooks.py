@@ -4,14 +4,19 @@ TK-1006 (rules audit 11.12) adds the checks that code can do better than memory:
 checks of the coordinator's Stop.
 
 Events (`.claude/settings.json`; the command runs `python -S` — no site import, 0,45 → 0,09 s on this PC):
-- UserPromptSubmit — context guard (В-280, the handoff at 265k); a child result arriving → the В-264 checklist into the context;
+- UserPromptSubmit — context guard (В-280, the handoff at 265k); the child limit; no reminder text is injected (owner 13.12: a reminder is a text rule);
   an order word in the owner's message («всегда», «впредь», «запрещаю» …) → a pending order in ~/.alpha/pending-order-<session_id>.json (TK-1022).
 - Stop — coordinator: message length (owner 10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?»), no
-  «Запускать?» for a step of the owner's own order (AGENTS.md Permission 27.11), and the style checks of preferences 4 /
+  «Запускать?» for a step of the owner's own order (poteto-mode SKILL «Who decides what»), and the style checks of preferences 4 /
   5 / 29: no bps, no bare task ids, no bare UTC, no estimate ranges, no «Согласен» opener, no AUC as a percent, no
   «Простой» after an agent event. A pending order with no new / changed file under kb/decision/ and no «Не решение: …» line → blocked
   with one line (a decision said in chat must become a card; TK-1022).
-- SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
+- SubagentStop — our child agents (executor, verifier, critic, turbo-critic, light, reader): final report in English (a reader quotes sources), ≤ 5 lines
+  (reader 15, light 3; В-164), no «dead end / winner» and no /clear, the six owner-rule lines in a verifier / critic record, every numbered item of
+  the brief accounted for («N: done <SHA> | not done: <why>»).
+- The owner lexicon (tools/portable-workflow/hooks/owner_lexicon.py, shared with the portable hook): /clear and commit hashes return the reply;
+  first line / «ты сказал» / «тупик, winner» / «критик говорит» / rent are false-positive-prone (replay), so they are counted in the block log
+  (mode «soft») and nothing is injected. Length > limit is counted the same way (a block duplicates the reply, owner 13.12).
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
   browser automation, forbidden host, Sofia owner services (В-154), pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
   data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, «Thesis:» of an executor — no thesis, no run;
@@ -39,7 +44,11 @@ import re
 
 CTX_LIMIT = 265_000  # В-280 (owner 11.12): one threshold — the handoff; replaces В-161's 260k handoff / 265k clear
 CHILD_LINES = 5
-CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light"}  # = the files of .claude/agents/
+CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light", "reader"}  # = the files of .claude/agents/
+CHILD_CAP = {"reader": 15, "light": 3}  # reader.md ≤ 15 lines, light.md ≤ 3; every other child CHILD_LINES
+RECORD_AGENTS = {"verifier", "critic", "turbo-critic"}  # their record carries the six owner-rule lines (verifier.md / critic.md)
+RECORD_LINES = ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting", "Page only what asked",
+                "Repeated directive → agent file")
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10  # preferences 4: the answer ≤ 5 lines, a table only for a result
 
@@ -57,38 +66,6 @@ GO_ASK = re.compile(
     r"тво[её]\s+«да»|после\s+твоего\s+«?да|"
     r"(?:shall|should) i (?:proceed|go ahead|continue|launch|start|run)|launching\s*\?|(?:ok|okay|ready) to (?:launch|start|run|proceed)\s*\?|"
     r"(?:proceed|go ahead)\s*\?|want me to [^?\n]{0,100}\?)", re.I)
-
-CHECK = ("В-264 / В-282 check before reporting this child result to the owner: (1) the cell (true+ / false+ / true− / false−) and its "
-         "attack come from the critic record (RULEBOOK §4, critic.md); none → say «моё рассуждение, не вердикт» / «проверяю у критика». "
-         "A cell is a label, never a closure: no result kills or crowns a variant, no «тупик», no «winner»; an outsider stays alive. "
-         "(2) stops n·$ and small minuses n·$ as separate lines by month; key metrics: перехай, win rate, Sharpe, stops / minuses n "
-         "and in a row, R:R. (3) best working variant first, then the critic's development paths relayed uncut: what part works, why, "
-         "the next variants (outsiders too). (4) owner idea → critic; never «closed»: say what to develop. "
-         "(5) ≤ 4 lines + compact table, no task ids.")
-
-
-# the full В-264 checklist is for a research / trading result; a code or tooling child, a background command and a Monitor stream
-# get a short check or nothing (replayed over the 3 981 real notifications of the alpha + screenshot transcripts)
-EVENT_AGENT = re.compile(r"<summary>\s*Agent\b")
-# Strong research / trading words only (replayed over 719 real Agent reports: screenshot code children 16, alpha 703). Ambiguous words —
-# stop, signal, verdict, critic — are not here: they sit in every code review. The search runs on the <result> body, never on the
-# notification boilerplate («this agent stops with no live background children» matched `stops` in 693 of 712 notifications).
-TRADING_TERMS = re.compile(
-    r"win\s*rate|винрейт|sharpe|шарп|перехай|\bR:R\b|\bPnL\b|\bP&L\b|\bROI\b|prereg|предрегистр|\bPS-\d+|"
-    r"\bстоп(?:ов|ы|ах)\b|\bstops\s+n\b|сделк|сделок|\btrades\b|доходност|просадк|drawdown|прибыл|убыт|profit\s*factor|expectancy|"
-    r"матожидани|%\s*/\s*мес|\$\s*/\s*мес|\bbps\b|backtest|бэктест|(?-i:\bSEL\b|\bHolm\b)|forward read", re.I)
-GENERIC_CHECK = ("Child result: pass on only what the report measured (a number with its unit); nothing is true because the child said it; "
-                 "a failed or partial run is said as such. ≤ 4 lines, no task ids.")
-
-
-def event_check(prompt):
-    """The context line for a task notification: the full checklist for a research / trading agent report, one generic line for any
-    other agent report, nothing for a background command or a Monitor stream (those are not child reports)."""
-    if not EVENT_AGENT.search(prompt[:1500]):
-        return None
-    m = re.search(r"<result>(.*?)</result>", prompt, re.S)
-    return CHECK if TRADING_TERMS.search(m.group(1) if m else prompt) else GENERIC_CHECK
-
 
 # ---------- transcript reading ----------
 
@@ -191,16 +168,18 @@ def context_tokens(path):
 
 # ---------- rules ----------
 
-def child_verdict(text):
-    """None — pass; a string — why the child's final report is returned."""
+def child_verdict(text, agent=None, items=False):
+    """None — pass; a string — why the child's final report is returned. `agent` sets the line cap (reader 15, light 3); `items`: the
+    brief had numbered items, so the «N: done …» lines do not count toward the cap."""
     bare = re.sub(r"«[^»]*»|`[^`]*`|\[[^\]]*\]\([^)]*\)", "", text)  # owner quotes, code, links may stay Russian
-    if re.search(r"[А-Яа-яЁё]{3,}", bare):
+    if agent != "reader" and re.search(r"[А-Яа-яЁё]{3,}", bare):  # a reader quotes the Russian sources it summarises
         return ("Child agents report in ENGLISH only (AGENTS.md, owner 27.11). Rewrite the final report in English, "
                 "≤ 5 lines; quote the owner verbatim in «…».")
-    rows = [r for r in text.splitlines() if r.strip()]
-    if len(rows) <= CHILD_LINES or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
+    cap = CHILD_CAP.get(agent, CHILD_LINES)
+    rows = [r for r in text.splitlines() if r.strip() and not (items and ITEM_REPORT.match(r))]
+    if len(rows) <= cap or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
         return None
-    return (f"В-164 MANDATORY: final report has {len(rows)} lines > {CHILD_LINES}. Rewrite in ≤ 5 lines, ≤ 20 words each "
+    return (f"В-164 MANDATORY: final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
             "(status · answer+numbers · branch+SHA · kb card path · deviations); details go into the kb card. "
             "Only if more is truly needed, add one line «Reason: …».")
 
@@ -237,6 +216,9 @@ def measure(text):
     return prose, tables, rows
 
 
+ASK_DETAIL = re.compile(r"подроб|расскаж|объясн|опиши|покажи|разбер|распиши|по пунктам|перечисл|детал", re.I)  # replay: 31 of 718 long replies
+
+
 def length_verdict(text, agent):
     lines = text.strip().splitlines()
     if lines and LEN_ESCAPE.search(lines[0]):
@@ -249,6 +231,15 @@ def length_verdict(text, agent):
     if prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS:
         return None
     return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
+
+
+def status_verdict(text, last_user, path):
+    """Owner 13.12: a turn woken by an agent event is silent or «Итог:» / «Owner decision:» (owner_lexicon.status_verdict; the transcript is read only when it can fire)."""
+    lx = lexicon()
+    try:
+        return lx.status_verdict(text, last_user, lambda: list(_entries(path, 1_500_000))) if lx else None
+    except Exception:
+        return None
 
 
 def go_verdict(text):
@@ -359,6 +350,7 @@ OWNER_QUOTE = re.compile(r"«[^»]+»")
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
 ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
 RUN_BRIEF = re.compile(r"(--prereg|engine run|on srv|run it strictly|registered run)", re.I)  # В-305: a run brief
+RUN_STRICT = re.compile(r"run it strictly|registered run", re.I)  # a brief that orders a registered run (replayed: RUN_BRIEF alone matched «no engine run», «on srv» of code briefs)
 SPEED_LINE = re.compile(r"^Speed: .+", re.M)  # owner 13.12 «скорость не цель а аксиома»
 SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # В-297: the size of the task is counted before the spawn
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
@@ -487,17 +479,65 @@ def shell_verdict(cmd):
     return out
 
 
+SPAWN_KINDS = {"executor", "verifier", "critic", "turbo-critic", "reader", "light", "Explore", "claude-code-guide"}  # a child = an agent file (t3-runtime)
+DEADLINE_LINE = re.compile(r"^(?:DEADLINE|Deadline)\b[^\n]*\b\d{1,2}:\d{2}", re.M)  # poteto «The brief»: one clock time GMT+4
+CRITIC_LINE = re.compile(r"^Critic:\s*(\S+\.md)", re.M)
+CRITIC_NA = re.compile(r"^Critic:\s*n/a\s*[—-]\s*rerun of frozen P-\d+", re.M | re.I)
+FEE_LINE = re.compile(r"^Fee:\s*\S", re.M)
+WINDOW_LINE = re.compile(r"^Window:\s*(\S[^\n]*)", re.M)
+FULL_WINDOW = re.compile(r"2025-06-28|28\.06\.2025|all data|все данные", re.I)
+REPLAN_LINE = re.compile(r"^Replan:\s*\S", re.M)
+BRIEF_MAX = 12_000  # t3-runtime: pointers, never pasted files
+
+
+def critic_passes(path_text):
+    """The review file named in a run brief exists in some tree of the repo and says PASS."""
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    try:
+        roots = checkout_roots(root)
+    except Exception:
+        roots = [root]
+    for r in roots + [""]:
+        f = os.path.join(r, path_text) if r else path_text
+        if os.path.isfile(f):
+            try:
+                with open(f, encoding="utf-8", errors="ignore") as fh:
+                    return "PASS" in fh.read(400_000)
+            except OSError:
+                return False
+    return False
+
+
 def spawn_verdict(inp):
-    """[(pattern id, message)] for the Agent tool: executor / verifier / critic spawns only."""
+    """[(pattern id, message)] for the Agent tool: the role check of every spawn, the title and brief checks of executor / verifier / critic."""
     kind = inp.get("subagent_type")
     desc, prompt = inp.get("description"), inp.get("prompt")
+    if kind not in SPAWN_KINDS:
+        return [("spawn-role", "Ребёнок — файл агента: executor / verifier / critic / reader / light (t3-runtime «Roles = agent files»); "
+                               "general-purpose и чужие роли обходят все проверки спавна.")]
     if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):
         return []
     out = []
-    if not re.fullmatch(SPAWN_ROLE[kind] + r" · TK-\d+ · [a-z0-9]+(?:-[a-z0-9]+)* · v\d+", desc.strip()):
+    m = re.fullmatch(SPAWN_ROLE[kind] + r" · TK-\d+ · [a-z0-9]+(?:-[a-z0-9]+)* · v(\d+)", desc.strip())
+    if not m:
         out.append(("spawn-title", "poteto-mode SKILL «Child agents» (owner 16.11): the Agent description is «%s · TK-<N> · <topic-kebab> · v<N>» — the TK of the "
                                    "task itself, one topic name, the same TK and vN for executor and verifier." % SPAWN_ROLE[kind]))
-    return out + spawn_brief_verdict(kind, prompt)
+    elif int(m.group(1)) >= 3 and not REPLAN_LINE.search(prompt):
+        out.append(("spawn-replan", "После двух попыток — не третья: бросай и перепланируй (landing 6). Нужна строка «Replan: <что не так в плане и что меняем>»."))
+    out += spawn_brief_verdict(kind, prompt)
+    if kind == "executor":
+        out += spawn_effort_verdict(inp.get("effort"), prompt)
+    return out
+
+
+def spawn_effort_verdict(effort, prompt):
+    """В-295: a code / doc / config edit → effort high; a run or an analysis → xhigh from the frontmatter (no override below it)."""
+    if ROW_NA.search(prompt):
+        if effort != "high":
+            return [("spawn-effort", "В-295: правка кода — spawn с effort: high (параметр Agent), сейчас: %s." % (effort or "не задан"))]
+    elif RUN_BRIEF.search(prompt) and effort and effort != "xhigh":
+        return [("spawn-effort", "В-295: прогон / анализ — xhigh из frontmatter; effort: %s его занижает, убери параметр." % effort)]
+    return []
 
 
 def spawn_brief_verdict(kind, prompt):
@@ -513,6 +553,27 @@ def spawn_brief_verdict(kind, prompt):
         out.append(("spawn-split", "Нет строки Split: — загляни в материал, посчитай части (В-297): «Split: N of M by <unit>» или «Split: none — 1 part, <reason>»."))
     if kind == "executor" and RUN_BRIEF.search(prompt) and not SPEED_LINE.search(prompt):
         out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <fastest path: driver / resident engine / cores>; report wall time and engine idle share»."))
+    if kind == "executor" and not DEADLINE_LINE.search(prompt):
+        out.append(("spawn-deadline", "Нет строки DEADLINE: — одно время GMT+4, «DEADLINE: 21:30» (poteto-mode «The brief»)."))
+    if kind == "executor" and RUN_STRICT.search(prompt) and not ROW_NA.search(prompt):
+        out += run_brief_verdict(prompt)
+    if len(prompt) > BRIEF_MAX or "THE MAIN ORDER (В-277" in prompt:
+        out.append(("spawn-paste", "Бриф — указатели на файлы, не вставка (> 12 КБ или вставлен preferences.md): «Read <path>»."))
+    return out
+
+
+def run_brief_verdict(prompt):
+    """RULEBOOK §2–§3: a run brief names its critic PASS, the fee and the window."""
+    out = []
+    m = CRITIC_LINE.search(prompt)
+    if not CRITIC_NA.search(prompt) and not (m and critic_passes(m.group(1))):
+        out.append(("spawn-critic", "Прогон без PASS крита: «Critic: docs/research/reviews/<файл>.md» (файл есть и в нём PASS) или "
+                                    "«Critic: n/a — rerun of frozen P-NN» (RULEBOOK §2)."))
+    if not FEE_LINE.search(prompt):
+        out.append(("spawn-fee", "Нет строки «Fee: …» — комиссия называется в каждом брифе прогона (RULEBOOK §3)."))
+    w = WINDOW_LINE.search(prompt)
+    if not w or not (FULL_WINDOW.search(w.group(1)) or re.search(r"\bReason\b|причин", w.group(1), re.I)):
+        out.append(("spawn-window", "Нет строки «Window: все данные с 2025-06-28» (короче — только с «Reason: …» в той же строке; RULEBOOK §3)."))
     return out
 
 
@@ -590,31 +651,43 @@ def pretool_verdict(d):
     if tool.startswith("mcp__claude-artifacts__"):
         return artifact_verdict(d)
     if tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in T3_SPAWN:
+        if d.get("agent_id"):  # present only in a subagent's payload (`agent_type` also reaches a coordinator started with --agent)
+            return [("child-spawn", "Дети не порождают детей — только координатор (t3-runtime).")]
         return t3_spawn_verdict(tool, inp)
     return []
 
 
-_LIMITER = []
+_MODS = {}
 
 
-def limiter():
-    """The child-limit module (one file for both hooks): next to this hook when installed, else tools/portable-workflow/hooks/ of the
-    repo. None when absent or broken (the limit is then off, never a block)."""
-    if not _LIMITER:
+def helper(name):
+    """A module shared by both hooks (child_limit, owner_lexicon): next to this hook when installed, else tools/portable-workflow/hooks/ of
+    the repo. None when absent or broken (the check is then off, never a block)."""
+    if name not in _MODS:
         mod = None
         try:
             import importlib.util
             here = os.path.dirname(os.path.abspath(__file__))
-            for p in (os.path.join(here, "child_limit.py"), os.path.join(here, "..", "..", "tools", "portable-workflow", "hooks", "child_limit.py")):
+            for p in (os.path.join(here, name + ".py"), os.path.join(here, "..", "..", "tools", "portable-workflow", "hooks", name + ".py")):
                 if os.path.exists(p):
-                    spec = importlib.util.spec_from_file_location("child_limit", p)
+                    spec = importlib.util.spec_from_file_location(name, p)
                     mod = importlib.util.module_from_spec(spec)
                     spec.loader.exec_module(mod)
                     break
         except Exception:
             mod = None
-        _LIMITER.append(mod)
-    return _LIMITER[0]
+        _MODS[name] = mod
+    return _MODS[name]
+
+
+def limiter():
+    """The child-limit module (В-302)."""
+    return helper("child_limit")
+
+
+def lexicon():
+    """The owner-lexicon module (rows 1 9 13 14 15 67 68 of the text-only inventory)."""
+    return helper("owner_lexicon")
 
 
 def stamp():
@@ -623,8 +696,8 @@ def stamp():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def log_block(d, hits):
-    """One JSON line per block: the base of the weekly validation count (tools/rules-validate.py)."""
+def log_block(d, hits, mode="hard"):
+    """One JSON line per block: the base of the weekly validation count (tools/rules-validate.py). mode «soft» = a warning on the next prompt."""
     if BLOCK_LOG.lower() == "off":
         return
     try:
@@ -633,7 +706,7 @@ def log_block(d, hits):
         with open(BLOCK_LOG, "a", encoding="utf-8") as f:
             for pid in hits:
                 f.write(json.dumps({"t": stamp(), "event": d.get("hook_event_name"), "hook": pid,
-                                    "session": d.get("session_id")}) + "\n")
+                                    "session": d.get("session_id"), "mode": mode}) + "\n")
     except Exception:
         pass
 
@@ -671,35 +744,6 @@ def order_hit(prompt):
         if m and not ORDER_CLAUSE.search(s[:m.start()]):
             return s[:200]
     return None
-
-
-def soft_path(sid):
-    d = os.environ.get("ALPHA_ORDER_DIR") or os.path.join(os.path.expanduser("~"), ".alpha")
-    return os.path.join(d, "soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
-
-
-def soft_save(sid, msg):
-    if not sid:
-        return
-    try:
-        os.makedirs(os.path.dirname(soft_path(sid)), exist_ok=True)
-        with open(soft_path(sid), "w", encoding="utf-8") as f:
-            f.write(msg)
-    except OSError:
-        pass
-
-
-def soft_pop(sid):
-    p = soft_path(sid) if sid else None
-    if not p or not os.path.exists(p):
-        return None
-    try:
-        with open(p, encoding="utf-8") as f:
-            msg = f.read().strip()
-        os.remove(p)
-        return msg or None
-    except OSError:
-        return None
 
 
 def order_state_path(sid):
@@ -826,13 +870,153 @@ def order_verdict(d, text, may_block):
 ORDER_BLOCK = "Приказ владельца не записан: карточка решения или строка «Не решение: …»."
 
 
+# ---------- owner lexicon (rows 1 9 13 14 15 67 68) and the child report checks (rows 23, six record lines, numbered items) ----------
+
+def all_owner_texts(path):
+    """Every real owner message of the session (for the «ты сказал «…»» check): read only when that phrase is in the reply."""
+    out = []
+    for e in _prompt_entries(path, 64_000_000):
+        if e.get("type") == "user":
+            t = _user_text(e)
+            if t and not AGENT_EVENT.search(t):
+                out.append(t)
+    return out
+
+
+def lexicon_hits(text, path, child=False, event=False):
+    """([hard messages], [soft messages], [ids hard], [ids soft]) of the lexicon pack for a reply (coordinator) or a child report."""
+    lx = lexicon()
+    if lx is None:
+        return [], [], [], []
+    try:
+        if child:
+            hits = lx.owner_checks(text)  # a child cannot be warned on a next prompt: every hit is a return
+            return [m for _, m in hits], [], [i for i, _ in hits], []
+        owners = all_owner_texts(path) if lx.SAID.search(text) else None
+        hits = lx.coordinator_checks(text, None if event else last_owner_text(path), owners)
+    except Exception:
+        return [], [], [], []
+    hard = [h for h in hits if h[0] not in lx.SOFT]
+    soft = [h for h in hits if h[0] in lx.SOFT]
+    return [m for _, m in hard], [m for _, m in soft], [i for i, _ in hard], [i for i, _ in soft]
+
+
+ITEM = re.compile(r"^[ \t>*_-]*(\d{1,2})[.)][ \t]+\S", re.M)  # «1. do x» at the line start: a numbered item of a brief
+ITEM_REPORT = re.compile(r"^[\s>*_`-]*\d{1,2}(?:\s*[–-]\s*\d{1,2})?(?:\s*[,&]\s*\d{1,2}(?:\s*[–-]\s*\d{1,2})?)*\s*[:.)—-]*\s*(?:not\s+done|done)\b", re.I)
+NOT_BRIEF = re.compile(r"\s*(?:This session is being continued|Base directory for this skill|<system-reminder>|Caveat:)")  # a compaction summary / a loaded skill is no item list
+ALL_DONE = re.compile(r"\ball\s+(\d{1,2})\s+(?:items?\s+)?(?:are\s+)?done\b", re.I)  # «All 4 items done <SHA>» (N must match the brief)
+ITEM_NUMS = re.compile(r"\d{1,2}(?:\s*[–-]\s*\d{1,2})?")
+
+
+def agent_prompts(path):
+    """Everything that reached the child from outside, in order: the brief first, then the messages sent to it (SendMessage)."""
+    out = []
+    for e in _prompt_entries(path, 64_000_000):
+        if e.get("type") == "user":
+            t = _user_text(e)
+        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+        else:
+            continue
+        if t and not NOT_BRIEF.match(t) and not (e.get("isCompactSummary") or e.get("isMeta")):
+            out.append(t)
+    return out
+
+
+def brief_items(path):
+    """The set of numbered items of the brief and of the messages added later; empty unless it is a list (≥ 2 items, starting at 1)."""
+    nums = set()
+    for t in agent_prompts(path):
+        nums |= {int(n) for n in ITEM.findall(t)}
+    return nums if len(nums) >= 2 and 1 in nums else set()
+
+
+def accounted(text, nums=()):
+    """The item numbers a report accounts for: lines «N: done …», «N: not done: …», «1–4: done …», or «All N items done» when N is the brief's last."""
+    got = set()
+    m = ALL_DONE.search(text)
+    if m and nums and int(m.group(1)) == max(nums):
+        got |= set(nums)
+    for row in text.splitlines():
+        m = ITEM_REPORT.match(row)
+        if m:
+            for n in ITEM_NUMS.findall(m.group(0)):
+                a = [int(x) for x in re.split(r"\s*[–-]\s*", n)]
+                got |= set(range(a[0], a[-1] + 1))
+    return got
+
+
+def items_verdict(text, nums):
+    miss = sorted(nums - accounted(text, nums))
+    if not miss:
+        return None
+    return ("Report accounts for each numbered item of the brief: «N: done <SHA|file> | not done: <why>» (or «1–4: done <SHA>»). Missing: "
+            + ", ".join(map(str, miss)) + ".")
+
+
+def record_paths(text, d):
+    """Existing .md files named in a report (a critic / verifier record): absolute, or relative to the cwd / the project / any worktree."""
+    roots = [x for x in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if x]
+    try:
+        for r in list(roots):
+            roots += checkout_roots(r)
+    except Exception:
+        pass
+    found = []
+    for m in re.finditer(r"[\w./\\:~-]+\.md\b", text):
+        for base in [""] + roots:
+            f = os.path.join(base, m.group(0)) if base else m.group(0)
+            if os.path.isfile(f):
+                found.append(f)
+                break
+    return found[:3]
+
+
+def record_verdict(text, d):
+    """Verifier / critic report: the six owner-rule lines (value «n/a» allowed) stand in the report or in the record it names."""
+    body = text
+    for f in record_paths(text, d):
+        try:
+            with open(f, encoding="utf-8", errors="ignore") as fh:
+                body += "\n" + fh.read(300_000)
+        except OSError:
+            pass
+    miss = [n for n in RECORD_LINES if not re.search(r"(?im)^[\s>*_-]*" + re.escape(n) + r"[\s*_]*:", body)]
+    if not miss:
+        return None
+    return "Record lacks owner-rule lines (value «n/a» allowed): " + "; ".join(miss) + "."
+
+
+def child_checks(d, text):
+    """All SubagentStop checks of one of our children → [(id, message)]."""
+    agent = d.get("agent_type")
+    out = []
+    nums = set()
+    path = d.get("agent_transcript_path")
+    if agent in ("executor", "light") and path and os.path.exists(path):
+        nums = brief_items(path)
+    why = child_verdict(text, agent, bool(nums))
+    if why:
+        out.append(("child-report", why))
+    if agent != "reader":
+        lx = lexicon()
+        for pid, msg in (lx.owner_checks(text) if lx else []):
+            out.append((pid, msg))
+    if nums:
+        why = items_verdict(text, nums)
+        if why:
+            out.append(("child-items", why))
+    if agent in RECORD_AGENTS:
+        why = record_verdict(text, d)
+        if why:
+            out.append(("record-lines", why))
+    return out
+
+
 # ---------- events ----------
 
 def on_prompt(d):
     ctx = []
-    warn = soft_pop(d.get("session_id"))
-    if warn:
-        ctx.append(warn)
     path = d.get("transcript_path")
     if path and os.path.exists(path):
         n = context_tokens(path)
@@ -844,10 +1028,6 @@ def on_prompt(d):
     prompt = d.get("prompt") or ""
     if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
         limiter().on_notification(d.get("session_id"), prompt)
-    if AGENT_EVENT.search(prompt):
-        chk = event_check(prompt)
-        if chk:
-            ctx.append(chk)
     order_remember(d)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
@@ -864,17 +1044,6 @@ def on_pretool(d):
     log_block(d, [h[0] for h in hits])
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
-
-
-# owner 13.12 «это действительно не избыточно без воды и коротко? и нужно» / «ты записал в память чтобы я только отъебался»:
-# a reply to a child's event reaches the owner only with a measured result (a number with a unit); process notes stay silent.
-RESULT_NUM = re.compile(r"[+−-]?\d[\d ,.]*\s*(?:%|п\.\s?п\.|дн|дней|дня|ГБ|мс|с\b|сек|мин|ч\b|час|раз|×|\$|сделок|стоп)", re.I)
-
-
-def event_verdict(text, event):
-    if not event or RESULT_NUM.search(text or ""):
-        return None
-    return "Без цифры — молчи."
 
 
 def on_posttool(d):
@@ -899,21 +1068,25 @@ def on_stop(d):
     last_user = last_user_text(path)
     if delegated_child_reply(path, last_user):
         why = child_verdict(text)
+        lex = lexicon_hits(text, path, child=True)
+        why = "\n".join(m for m in [why] + lex[0] if m)
+        if why:
+            log_block(d, ["child-report"] + lex[2])
         return {"decision": "block", "reason": why} if why else None
     event = bool(AGENT_EVENT.search(last_user))
     hits = style_verdict(text, event)
-    # owner 13.12 «нахуя это?» (a block after display shows him both versions): length and event-silent only warn the next turn
-    soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]
-    parts = [go_verdict(text), order] + [h[1] for h in hits]
+    lex_hard, lex_soft, lex_hard_ids, lex_soft_ids = lexicon_hits(text, path, event=event)
+    if lex_soft:  # a rule whose replay showed false positives: counted in the block log only, nothing is injected (owner 13.12: reminders are text rules)
+        log_block(d, lex_soft_ids, "soft")
+    long = length_verdict(text, event)
+    if long and not ASK_DETAIL.search(last_owner_text(path)):  # owner 13.12 «нахуя это?»: a length block duplicates the reply, so it is only counted
+        log_block(d, ["length"], "soft")
+    status = status_verdict(text, last_user, path)
+    parts = [go_verdict(text), order, status] + [h[1] for h in hits] + lex_hard
     why = "\n".join(p for p in parts if p)
     if why:
-        # one message with every hit: when the reply is returned anyway, length / event-silent ride along (a block that names only the first
-        # rule makes the next version fail on the others); otherwise they warn the next turn
-        why = "\n".join([why] + soft)
-        log_block(d, [h[0] for h in hits])
+        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []))
         return {"decision": "block", "reason": why}
-    if soft:
-        soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
     return None
 
 
@@ -925,9 +1098,11 @@ def on_subagent_stop(d):
     if not isinstance(text, str):
         path = d.get("agent_transcript_path")
         text = last_text(path) if path and os.path.exists(path) else ""
-    if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS:
-        why = child_verdict(text) if text else None
-        return {"decision": "block", "reason": why} if why else None
+    if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS and text:
+        hits = child_checks(d, text)
+        if hits:
+            log_block(d, [h[0] for h in hits])
+            return {"decision": "block", "reason": "\n".join(h[1] for h in hits)}
     return None
 
 

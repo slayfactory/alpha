@@ -63,39 +63,34 @@ class Child(unittest.TestCase):
         self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": long, "stop_hook_active": True}))
 
 
-def soft_of(sid):
-    """The warning the Stop hook left for the next turn (length / event-silent no longer block, owner 13.12); read and removed."""
-    return H.soft_pop(sid)
-
-
 class Coordinator(unittest.TestCase):
-    def test_owner_answer_limit_and_escape(self):
-        # 6ebba2faf: length warns the next turn, never blocks
+    @staticmethod
+    def soft_ids():
+        with open(LOG, encoding="utf-8") as f:
+            return [json.loads(x)["hook"] for x in f if x.strip() and json.loads(x).get("mode") == "soft"]
+
+    def test_long_reply_is_counted_never_returned_nor_injected(self):  # owner 13.12 «нахуя это?»: a length block duplicates the reply
         p = transcript(user("что там?"), assistant("\n".join(f"строка {i}" for i in range(12))))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "len1"}))
-        self.assertIn("Длинно", soft_of("len1"))
+        self.assertIn("length", self.soft_ids())
+        self.assertIsNone(H.on_prompt({"prompt": "дальше", "session_id": "len1"}))  # nothing is injected afterwards
         p = transcript(user("подробно"), assistant("Подробно по запросу:\n" + "\n".join(f"с {i}" for i in range(12))))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "len2"}))
-        self.assertIsNone(soft_of("len2"))
 
-    def test_soft_warning_reaches_the_next_prompt_once(self):
-        p = transcript(user("что там?"), assistant("\n".join(f"строка {i}" for i in range(12))))
-        H.on_stop({"transcript_path": p, "session_id": "len3"})
-        out = H.on_prompt({"prompt": "дальше", "session_id": "len3"})
-        self.assertIn("Прошлый ответ: Длинно", out["hookSpecificOutput"]["additionalContext"])
-        self.assertIsNone(H.on_prompt({"prompt": "дальше", "session_id": "len3"}))
-
-    def test_agent_event_tighter(self):
-        p = transcript(user("<task-notification>done</task-notification>"), assistant("a\nb\nc\nd\ne"))
-        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "ev1"}))
-        w = soft_of("ev1")
-        self.assertIn("Длинно", w)
-        self.assertIn("Без цифры", w)
-
-    def test_agent_event_with_a_number_is_not_silenced(self):
-        p = transcript(user("<task-notification>done</task-notification>"), assistant("Итог: 12 % выше."))
-        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "ev2"}))
-        self.assertIsNone(soft_of("ev2"))
+    def test_event_turn_is_silent_or_final(self):  # owner 13.12: 5 of 6 messages after agent events were status
+        ev = "<task-notification>done</task-notification>"
+        status = "Orca убрана, но пока только в отдельной ветке: в master ничего не слито.\n\n- Файлы alpha переписаны.\n- Проверка идёт."
+        r = H.on_stop({"transcript_path": transcript(user(ev), assistant(status)), "session_id": "ev1"})
+        self.assertIn("Статус не нужен", r["reason"])
+        self.assertEqual(len(r["reason"].splitlines()), 1)
+        for ok in ("Принято.", "Итог: слито, 3 файла.\nВетка x.", "Решение за ним.\nOwner decision: деньги — аренда", "- **Итог:** слито"):
+            self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev2"}), ok)
+        self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}) and None)
+        self.assertIsNotNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}))
+        d = "Delegated task done [completed]"  # a delegate_task child's end
+        self.assertIn("Статус не нужен", H.on_stop({"transcript_path": transcript(user(d), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev4"})["reason"])
+        # an owner turn is not an event turn
+        self.assertIsNone(H.on_stop({"transcript_path": transcript(user("что там?"), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev5"}))
 
     def test_go_question_blocked(self):
         p = transcript(user("ок"), assistant("Протокол готов. Запускать?"))
@@ -106,9 +101,20 @@ class Coordinator(unittest.TestCase):
     def test_queued_task_notification_is_agent_event(self):
         mail = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": [
             {"type": "text", "text": "<task-notification>done</task-notification>"}]}}
-        p = transcript(user("что там?"), mail, assistant("a\nb\nc\nd\ne"))
-        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "ev3"}))
-        self.assertIn("Без цифры", soft_of("ev3"))
+        p = transcript(user("что там?"), assistant("Смотрю."), mail, assistant("a\nb\nc\nd\ne"))  # the owner's turn ended before the event
+        self.assertIn("Статус не нужен", H.on_stop({"transcript_path": p, "session_id": "ev3"})["reason"])
+        # the owner's turn is still running (a tool step before the event, or no answer yet): the reply answers him
+        tool_use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {}}]}}
+        tool_result = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t", "content": "ok"}]}}
+        for entries in ((user("что там?"), tool_use, tool_result, mail), (user("что там?"), mail)):
+            p = transcript(*entries, assistant("a\nb\nc\nd\ne"))
+            self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "ev6"}), entries)
+
+    def test_final_marks_accept_markdown_bold(self):
+        ev = "<task-notification>done</task-notification>"
+        for ok in ("**Итог**: слито.\nВетка x.", "**Итог:** слито.\nВетка x.", "- **Owner decision:** деньги\nВетка x.", "Итог: слито.\nВетка x."):
+            self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev7"}), ok)
+        self.assertIsNotNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("Итого слито.\nВетка x.")), "session_id": "ev8"}))
 
 
 class CodeBlock(unittest.TestCase):
@@ -126,8 +132,7 @@ class CodeBlock(unittest.TestCase):
 
     def test_long_block_blocked_by_rows(self):
         p = transcript(user("что там?"), assistant("Готово.\n" + self.block(12)))
-        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "blk1"}))
-        self.assertIn("12 строк в таблицах", soft_of("blk1"))
+        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "blk1"}))  # counted in the block log, not returned
 
     def test_block_and_table_are_two_tables(self):
         self.assertIn("2 табл.", H.length_verdict(self.block(3) + "\n\n| a | b |\n|---|---|\n| 1 | 2 |", False))
@@ -151,13 +156,12 @@ class Prompt(unittest.TestCase):
         self.assertNotIn("hard limit", ctx)
         self.assertFalse(hasattr(H, "CTX_HARD"))
 
-    def test_context_guard_and_checklist(self):
+    def test_context_guard_without_checklist(self):
         p = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000}))
         note = "<task-notification>\n<summary>Agent \"Critic\" finished</summary>\n<result>win rate 52 %, Sharpe 1.1, 9 stops</result></task-notification>"
         ctx = H.on_prompt({"transcript_path": p, "prompt": note})["hookSpecificOutput"]["additionalContext"]
         self.assertIn("270k", ctx)
-        self.assertIn("В-264", ctx)
-        self.assertIn("В-282", ctx)
+        self.assertNotIn("В-264", ctx)  # the child-result checklist is gone: injected guidance is a text rule (owner 13.12)
 
     def test_quiet_below_limit(self):
         p = transcript(assistant("x", {"input_tokens": 1000}))
@@ -335,7 +339,7 @@ class Shell(unittest.TestCase):
             self.assertEqual(bash(c), [], c)
 
 
-GOOD_BRIEF = "git merge master.\nSplit: none — 1 part, one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память» Thesis: x Vessel: stops Ceiling: 0,3 pp"
+GOOD_BRIEF = "git merge master.\nDEADLINE 21:30\nSplit: none — 1 part, one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память» Thesis: x Vessel: stops Ceiling: 0,3 pp"
 
 
 def spawn(kind, desc, prompt):
@@ -353,14 +357,14 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
     def test_thesis_gate_only_for_executors(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance
-        brief = "Split: none — 1 part, one file\nOwner: «ну вот постоянно складывалось»"
+        brief = "DEADLINE 21:30\nSplit: none — 1 part, one file\nOwner: «ну вот постоянно складывалось»"
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief), ["spawn-thesis"])
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: what we see → what we do → why money comes"), [])  # no Vessel / Ceiling needed
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only"), [])
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only"), ["spawn-effort"])  # code edit: effort high is required
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
 
     def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
-        base = "Owner: «ну вот постоянно складывалось» Thesis: x"
+        base = "DEADLINE 21:30\nOwner: «ну вот постоянно складывалось» Thesis: x"
         t = "исп · TK-1 · a · v1"
         self.assertEqual(spawn("executor", t, base), ["spawn-split"])
         self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 3 by sheet"), [])
@@ -466,7 +470,7 @@ class OwnerOrder(unittest.TestCase):
     def prompt(self, text, sid="s1"):
         H.on_prompt({"prompt": text, "session_id": sid})
 
-    def stop(self, reply, sid="s1", first="расскажи", **kw):
+    def stop(self, reply, sid="s1", first="что там?", **kw):
         p = transcript(user(first), assistant(reply))
         return H.on_stop(dict({"transcript_path": p, "session_id": sid}, **kw))
 
@@ -563,9 +567,8 @@ class OwnerOrder(unittest.TestCase):
 
     def test_reason_joins_the_other_stop_rules(self):
         self.prompt(self.ORDER)
-        r = self.stop("\n".join(f"строка {i}" for i in range(12)))
-        self.assertIn("Длинно", r["reason"])  # a block carries every hit in one message
-        self.assertIsNone(soft_of("s1"))  # ...and then there is nothing left to warn about
+        r = self.stop("3 bps\n" + "\n".join(f"строка {i}" for i in range(12)))
+        self.assertIn("bps", r["reason"])  # a block carries every hit in one message
         self.assertIn("Приказ владельца не записан", r["reason"])
 
     def test_old_orders_expire_and_a_broken_file_fails_open(self):
@@ -712,10 +715,9 @@ class AuditBites(unittest.TestCase):
     def test_stop_reports_every_hit_in_one_message(self):
         text = "TK-5 готов, запас 3 bps.\n" + "\n".join(f"строка {i}" for i in range(7)) + "\nЗапускать?"
         r = H.on_stop({"transcript_path": transcript(user("что там?"), assistant(text)), "session_id": "ah1"})["reason"]
-        for k in ("запусти", "номеров", "bps", "Длинно"):
+        for k in ("запусти", "номеров", "bps"):
             self.assertIn(k, r)
-        self.assertEqual(len(r.splitlines()), 4)
-        self.assertIsNone(soft_of("ah1"))
+        self.assertEqual(len(r.splitlines()), 3)
 
     def test_bare_id_only_in_owner_facing_text(self):
         self.assertEqual([h[0] for h in H.style_verdict("TK-5 готов, отчёт в карточке.", False)], ["bare-id"])
@@ -724,40 +726,10 @@ class AuditBites(unittest.TestCase):
 
     NOTE = "<task-notification>\n<summary>%s</summary>\n<result>%s</result>\n</task-notification>"
 
-    def test_checklist_only_for_research_results(self):
-        full = H.event_check(self.NOTE % ('Agent "Critic" finished', "Sharpe 1.2, win rate 51 %, 8 stops"))
-        self.assertIn("В-264", full)
-        generic = H.event_check(self.NOTE % ('Agent "Fix hook" finished', "Tests 132 pass, branch x @ abc"))
-        self.assertNotIn("В-264", generic)
-        self.assertLess(len(generic), 300)
-        self.assertIsNone(H.event_check(self.NOTE % ('Background command "pytest" completed (exit code 0)', "")))
-        self.assertIsNone(H.event_check(self.NOTE % ('Monitor "x" stream ended', "Sharpe 1")))
-        self.assertIsNone(H.on_prompt({"prompt": self.NOTE % ('Monitor "x" stream ended', "")}))
-
-    # real child reports (alpha transcripts, 703 Agent results): excerpts around the Russian return words that the first TRADING_TERMS missed
-    REAL_RESEARCH = [
-        "(а) ПРИЧИНЫ УБЫТКОВ августа-сентября у В-104 (loss-days-2026-09-25.md): 1. Стопы — главный источник",
-        "день 1: «220 долларов», «чистая прибыль… 250», «соотношение риск-профит… 1 к 6», «прибыльных сделок 26%»",
-        "«Хорошая монета и хорошая формация, тогда винрейт будет достаточно хороший»",
-        "Обратный каскад, когда каждый следующий перехай выше предыдущего",
-        "[ASSUMPTION H1] Целевая доходность ~100%/мес... (physically in PLAN.md)",
-        "KPI strip (net $/%, drawdown, Sharpe/Sortino, recovery factor, profit factor, win%, expectancy, time-in-market)",
-        "слева панель, 4 плитки и капитал с просадкой; справа «Все варианты»",
-    ]
-    REAL_CODE = [  # screenshot-project code / tooling children
-        "Expected failures (the strings I changed deliberately). Updating test_kinds.",
-        "The test run is still going. I'll wait for the monitor to tell me when it finishes.",
-        "RETURN, `hooks-t3` @ `1d87a1442`. Tests on the branch: 141 pass / 0 fail (86+49+6); on master: 8 fail.",
-        "Проверка закончена. Ничего не запускал и не правил. Одну картинку (полностраничный снимок lifehacker) нарезал в scratchpad.",
-    ]
-
-    def test_return_words_get_the_full_checklist_and_code_children_do_not(self):
-        note = "<task-notification>\n<task-id>t</task-id>\n<status>completed</status>\n<summary>Agent \"x\" finished</summary>\n" \
-               "<note>A task-notification fires each time this agent stops with no live background children of its own.</note>\n<result>%s</result>\n</task-notification>"
-        for r in self.REAL_RESEARCH:
-            self.assertIn("В-264", H.event_check(note % r), r[:40])
-        for r in self.REAL_CODE:
-            self.assertNotIn("В-264", H.event_check(note % r), r[:40])  # the boilerplate «agent stops» is not a trading stop
+    def test_no_checklist_is_injected_for_any_child_result(self):  # before: 20+ lines of reminder per result (measured, see the commit)
+        self.assertIsNone(H.on_prompt({"prompt": self.NOTE % ('Agent "Critic" finished', "Sharpe 1.2, win rate 51 %, 8 stops")}))
+        self.assertIsNone(H.on_prompt({"prompt": self.NOTE % ('Agent "Fix hook" finished', "Tests 132 pass, branch x @ abc")}))
+        self.assertFalse(hasattr(H, "event_check"))
 
     def test_local_cargo_refused_remote_and_text_pass(self):
         for cmd in ("cargo build --release", "cd /c/x && cargo test -p a", "cargo +nightly bench", "time cargo clippy -- -D warnings",
@@ -771,15 +743,15 @@ class AuditBites(unittest.TestCase):
         self.assertRegex(H.stamp(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
 
     def test_t3_spawn_tools_get_the_brief_gate(self):
-        ok = "«сделай хуки» Thesis: x\nSplit: none — 1 part, one file"
+        ok = "«сделай хуки» Thesis: x\nDEADLINE 21:30\nSplit: none — 1 part, one file"
         t = "mcp__t3-code__"
         self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": ok, "role": "implementation"}}), [])
         ids = lambda d: sorted(h[0] for h in H.pretool_verdict(d))
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}),
-                         ["spawn-quote", "spawn-split", "spawn-thesis"])
+                         ["spawn-deadline", "spawn-quote", "spawn-split", "spawn-thesis"])
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "Owner words: n/a — tooling", "role": "review"}}), [])
         self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "x", "message": "Role: executor. go"}}),
-                         ["spawn-quote", "spawn-split", "spawn-thesis"])
+                         ["spawn-deadline", "spawn-quote", "spawn-split", "spawn-thesis"])
         self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "idle"}}), [])
         self.assertEqual(ids({"tool_name": t + "create_threads", "tool_input": {"threads": [{"prompt": ok}, {"prompt": "no quote"}]}}), ["spawn-quote"])
         self.assertEqual(ids({"tool_name": t + "t3_thread_read", "tool_input": {"threadId": "x"}}), [])
@@ -797,6 +769,212 @@ class AuditBites(unittest.TestCase):
         self.assertEqual([h[0] for h in H.style_verdict("Согласен, делаем.", False)], ["agree-opener"])
         self.assertEqual(H.style_verdict("Да: 5 из 5.", False), [])
         self.assertEqual(H.style_verdict("Частично: 3 из 5.", False), [])
+
+
+class LexiconPack(unittest.TestCase):
+    """Rows 1 9 13 14 15 67 68 of the text-only inventory. Replayed over the newest 50 alpha transcripts (2 352 Russian replies) before
+    enabling: /clear and hashes are hard, the rest (false positives measured) are counted in the block log only, nothing is injected."""
+    def stop(self, reply, owner="что там?", sid="lx"):
+        return H.on_stop({"transcript_path": transcript(user(owner), assistant(reply)), "session_id": sid})
+
+    def test_clear_blocked_hard_negation_in_quotes_passes(self):
+        self.assertIn("/clear", self.stop("Контекст на пределе. Сделай /clear, продолжу с журнала.")["reason"])
+        self.assertIsNone(self.stop("Готово: 3 файла."))
+        self.assertIsNone(self.stop("Готово: 3 файла, владельца не прошу «/clear»."))
+        self.assertIsNone(self.stop("Готово: путь `/clear/x`, 3 файла."))
+
+    def test_hash_blocked_hard_ids_and_quoted_pass(self):
+        self.assertIn("хэш", self.stop("Влито в master (3931aa52), 3 файла.")["reason"])
+        self.assertIn("хэш", self.stop("Коммит cb82c1f, 3 файла.")["reason"])
+        self.assertIsNone(self.stop("Влито в master `3931aa52`, 3 файла."))
+        self.assertIsNone(self.stop("Влито, 20261213 и deadbeef, 3 файла."))  # digits only / letters only are not a hash
+
+    def test_soft_rows_are_logged_never_injected_nor_blocked(self):
+        open(LOG, "w").close() if os.path.exists(LOG) else None
+        for reply in ("Победитель найден: вариант B, 3 файла.", "Критик говорит, что линия работает: 3 файла.", "Нужна аренда сервера, 3 файла."):
+            self.assertIsNone(self.stop(reply, sid="sf"))
+        self.assertIsNone(H.on_prompt({"prompt": "дальше", "session_id": "sf"}))
+        with open(LOG, encoding="utf-8") as f:
+            rows = [json.loads(x) for x in f if x.strip()]
+        soft = {r["hook"] for r in rows if r.get("mode") == "soft"}
+        self.assertTrue({"dead-end", "critic-says", "rent"} <= soft, soft)
+        self.assertIsNone(self.stop("Аренду не берём, 3 файла."))  # a refusal is not a proposal
+
+    def test_first_line_is_a_soft_row_with_the_yes_no_gate(self):
+        lx = H.lexicon()
+        ids = lambda reply, owner: [h[0] for h in lx.coordinator_checks(reply, owner)]
+        self.assertEqual(ids("Закоммичено и запушено.", "коммит сделал?"), ["first-line"])
+        self.assertEqual(ids("Да: 2 коммита.", "коммит сделал?"), [])
+        self.assertEqual(ids("Закоммичено и запушено.", "почему так долго?"), [])  # a why-question has no yes / no line
+        self.assertEqual(ids("Закоммичено и запушено.", "<task-notification>done</task-notification>"), [])
+        self.assertEqual(ids("Закоммичено. Нужна ли ветка?", "коммит сделал?"), [])  # a question to him
+        self.assertIn("first-line", lx.SOFT)
+
+    def test_said_quote_must_be_verbatim_from_the_owner(self):
+        lx = H.lexicon()
+        own = ["давай сначала оптимизацию, потом настройку"]
+        self.assertIsNone(lx.said_hit("Ты сказал «сначала оптимизацию», делаю.", own))
+        self.assertIsNone(lx.said_hit("Как ты просил: «сначала … потом настройку».", own))
+        self.assertIn("не найдена", lx.said_hit("Ты сказал «удалить всё», делаю.", own))
+        self.assertIn("дословно", lx.said_hit("Сделал, как ты сказал.", own))
+        self.assertIsNone(lx.said_hit("Сделал, 3 файла.", own))
+
+    def test_children_are_blocked_hard_on_dead_end_and_clear(self):
+        for text in ("DONE: dead end, no money.", "DONE: the winner is B.", "DONE. Ask the owner for /clear."):
+            r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": text})
+            self.assertEqual(r["decision"], "block", text)
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files, branch x @ abc1234"}))
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "reader", "last_assistant_message": "Cell L-294: winner +216 $"}))  # a reader quotes the sources
+
+
+def spawn_inp(kind, desc, prompt, **kw):
+    return dict({"subagent_type": kind, "description": desc, "prompt": prompt}, **kw)
+
+
+class SpawnPack(unittest.TestCase):
+    """Rows 3 17 31-33 79 80 125: replayed over the 345 spawns since 06.12 (see the commit message for the counts)."""
+    T = "исп · TK-1 · a · v1"
+    BASE = "DEADLINE 21:30\nSplit: none — 1 part, one file\nOwner: «ну вот» Thesis: x"
+
+    def ids(self, **kw):
+        return [h[0] for h in H.spawn_verdict(spawn_inp(**kw))]
+
+    def test_role_must_be_an_agent_file(self):
+        self.assertEqual(self.ids(kind="general-purpose", desc="x", prompt="y"), ["spawn-role"])
+        self.assertEqual(self.ids(kind=None, desc="x", prompt="y"), ["spawn-role"])
+        for k in ("reader", "light", "Explore", "claude-code-guide"):
+            self.assertEqual(self.ids(kind=k, desc="x", prompt="y"), [], k)
+
+    def test_effort_code_high_run_xhigh(self):
+        code = self.BASE + "\nRow: n/a — code only"
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code), ["spawn-effort"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="xhigh"), ["spawn-effort"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])
+        run = self.BASE + "\nrun it strictly.\nSpeed: x"
+        self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run))  # frontmatter xhigh
+        self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort="high"))
+
+    def test_run_brief_needs_critic_fee_window(self):
+        run = self.BASE + "\nrun it strictly.\nSpeed: x"
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=run), ["spawn-critic", "spawn-fee", "spawn-window"])
+        rev = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
+        with open(rev, "w", encoding="utf-8") as f:
+            f.write("PASS on the protocol")
+        ok = run + f"\nCritic: {rev}\nFee: 3 bps taker\nWindow: 2025-06-28 → end of data"
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=ok), [])
+        with open(rev, "w", encoding="utf-8") as f:
+            f.write("FIX: the window is wrong")
+        self.assertIn("spawn-critic", self.ids(kind="executor", desc=self.T, prompt=ok))
+        na = run + "\nCritic: n/a — rerun of frozen P-42\nFee: x\nWindow: 2025-09-01 → end. Reason: the feed starts then"
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=na), [])
+        short = na.replace(" Reason: the feed starts then", "")
+        self.assertIn("spawn-window", self.ids(kind="executor", desc=self.T, prompt=short))
+        code = self.BASE + "\nRow: n/a — code only"
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])  # a code brief is not a run
+
+    def test_deadline_line(self):
+        no = "Split: none — 1 part, one file\nOwner: «ну вот» Thesis: x"
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=no), ["spawn-deadline"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt="Deadline: 21:30\n" + no), [])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt="DEADLINE soon\n" + no), ["spawn-deadline"])
+
+    def test_brief_is_pointers_not_a_paste(self):
+        self.assertIn("spawn-paste", self.ids(kind="verifier", desc="пров · TK-1 · a · v1", prompt="«да» " + "x" * 12_001))
+        self.assertIn("spawn-paste", self.ids(kind="verifier", desc="пров · TK-1 · a · v1", prompt="«да» THE MAIN ORDER (В-277) ..."))
+        self.assertEqual(self.ids(kind="verifier", desc="пров · TK-1 · a · v1", prompt="«да» " + "x" * 11_000), [])
+
+    def test_third_version_needs_a_replan(self):
+        t3 = "исп · TK-1 · a · v3"
+        self.assertEqual(self.ids(kind="executor", desc=t3, prompt=self.BASE), ["spawn-replan"])
+        self.assertEqual(self.ids(kind="executor", desc=t3, prompt=self.BASE + "\nReplan: the cell grid was wrong"), [])
+        self.assertEqual(self.ids(kind="executor", desc="исп · TK-1 · a · v2", prompt=self.BASE), [])
+
+    def test_a_child_cannot_start_children(self):
+        d = {"tool_name": "mcp__t3-code__delegate_task", "tool_input": {"task": "x", "role": "review"}, "agent_id": "a1", "agent_type": "executor"}
+        self.assertEqual([h[0] for h in H.pretool_verdict(d)], ["child-spawn"])
+        d.pop("agent_id")  # a coordinator started with --agent has agent_type but no agent_id
+        self.assertNotIn("child-spawn", [h[0] for h in H.pretool_verdict(d)])
+
+    def test_agent_files_forbid_the_t3_tools(self):
+        for f in glob.glob(os.path.join(os.path.dirname(HOOK), "..", "agents", "*.md")):
+            with open(f, encoding="utf-8") as fh:
+                head = fh.read().split("---")[1]
+            if re.search(r"^tools:", head, re.M):  # an allow-list (reader): the T3 tools are not on it
+                self.assertNotIn("mcp__t3-code", head, f)
+            else:
+                self.assertRegex(head, r"disallowedTools:[^\n]*mcp__t3-code\b", f)
+
+
+class ChildReports(unittest.TestCase):
+    """Rows 23 and the new SubagentStop checks: per-agent caps, the six owner-rule lines, numbered items accounted."""
+    def stop(self, agent, text, **kw):
+        return H.on_subagent_stop(dict({"agent_type": agent, "last_assistant_message": text}, **kw))
+
+    def test_reader_15_light_3(self):
+        fifteen = "\n".join(f"a.py:{i} x" for i in range(15))
+        self.assertIsNone(self.stop("reader", fifteen))
+        self.assertEqual(self.stop("reader", fifteen + "\nmore a.py:99")["decision"], "block")
+        self.assertIsNone(self.stop("reader", "Ячейка L-294: победитель +216 $, `a.py:1`"))  # a reader may quote Russian sources
+        self.assertIsNone(self.stop("light", "done\nb\nc"))
+        self.assertEqual(self.stop("light", "done\nb\nc\nd")["decision"], "block")
+
+    def record(self, missing=()):
+        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing)
+
+    def test_six_lines_in_the_report_or_the_record(self):
+        for agent in ("verifier", "critic", "turbo-critic"):
+            r = self.stop(agent, "PASS · record x.md")
+            self.assertEqual(r["decision"], "block", agent)
+            self.assertIn("Scope vs owner words", r["reason"])
+            self.assertEqual(len(r["reason"].splitlines()), 1)
+        rec = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
+        with open(rec, "w", encoding="utf-8") as f:
+            f.write(self.record())
+        self.assertIsNone(self.stop("critic", f"PASS · {rec}"))
+        with open(rec, "w", encoding="utf-8") as f:
+            f.write(self.record(missing=("Page only what asked", "One remark ≠ rule")))
+        r = self.stop("critic", f"PASS · {rec}")["reason"]
+        self.assertIn("Page only what asked", r)
+        self.assertIn("One remark ≠ rule", r)
+        self.assertNotIn("Scope vs owner words", r)
+        self.assertIsNone(self.stop("verifier", "LAND\nReason: the six lines\n" + self.record()))  # in the report itself (over 5 lines needs a Reason)
+        self.assertIsNone(self.stop("executor", "DONE branch x @ abc1234"))  # executors have no record lines
+
+    def agent_file(self, *prompts):
+        entries = [user(prompts[0])] + [user(p) for p in prompts[1:]]
+        return transcript(*entries, assistant("x"))
+
+    def test_numbered_items_must_be_accounted(self):
+        f = self.agent_file("Do:\n1. fix a\n2. fix b\n3. fix c\n")
+        r = self.stop("executor", "DONE branch x @ abc1234", agent_transcript_path=f)
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("Missing: 1, 2, 3", r["reason"])
+        self.assertIsNone(self.stop("executor", "1: done abc1234\n2: not done: no file\n3: done abc1235\nbranch x", agent_transcript_path=f))
+        self.assertIsNone(self.stop("executor", "1–3: done abc1234\nbranch x", agent_transcript_path=f))  # the compact form
+        r = self.stop("executor", "1–2: done abc1234", agent_transcript_path=f)
+        self.assertIn("Missing: 3", r["reason"])
+
+    def test_all_n_done_and_compaction_summary(self):
+        f = self.agent_file("Do:\n1. fix a\n2. fix b\n3. fix c")
+        self.assertIsNone(self.stop("executor", "All 3 items done abc1234", agent_transcript_path=f))
+        self.assertIn("Missing", self.stop("executor", "All 2 items done abc1234", agent_transcript_path=f)["reason"])  # N must match the brief
+        f = self.agent_file("Fix the thing.", "This session is being continued from a previous conversation.\n1. a\n2. b\n3. c")
+        self.assertIsNone(self.stop("executor", "DONE branch x @ abc1234", agent_transcript_path=f))  # a summary is no brief
+
+    def test_items_added_later_by_message_count(self):
+        f = self.agent_file("Do:\n1. fix a\n2. fix b", "Also:\n3. fix c\n4. fix d")
+        r = self.stop("executor", "1–2: done abc1234", agent_transcript_path=f)
+        self.assertIn("Missing: 3, 4", r["reason"])
+
+    def test_no_list_no_items(self):
+        f = self.agent_file("Fix the thing. Step 1. only one point here\n1. alone")
+        self.assertIsNone(self.stop("executor", "DONE branch x @ abc1234", agent_transcript_path=f))
+        self.assertIsNone(self.stop("light", "done", agent_transcript_path=self.agent_file("no list")))
+
+    def test_item_lines_do_not_count_toward_the_five_line_cap(self):
+        f = self.agent_file("1. a\n2. b\n3. c\n4. d\n5. e\n6. f")
+        rep = "\n".join(f"{n}: done abc1234" for n in range(1, 7)) + "\nbranch x @ abc1234\ncard kb/task/TK-1.md"
+        self.assertIsNone(self.stop("executor", rep, agent_transcript_path=f))
 
 
 class T3Harness(unittest.TestCase):
