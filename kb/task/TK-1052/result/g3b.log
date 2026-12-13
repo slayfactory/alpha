@@ -1,0 +1,25 @@
+p0_n30         changed 337  exit - (D + N) ms min 7 median 850 max 15570  kinds {'tx': 337}  violations 0
+p0b_n30        changed 281  exit - (D + N) ms min 26 median 1101 max 706237  kinds {'be': 272, 'trail': 2, 'rt': 7}  violations 0
+p0_n60         changed 285  exit - (D + N) ms min 6 median 821 max 16642  kinds {'tx': 285}  violations 0
+p0b_n60        changed 235  exit - (D + N) ms min 21 median 1236 max 192804  kinds {'be': 230, 'rt': 4, 'trail': 1}  violations 0
+p0_n120        changed 231  exit - (D + N) ms min 5 median 938 max 16067  kinds {'tx': 231}  violations 0
+p0b_n120       changed 187  exit - (D + N) ms min 18 median 1367 max 122423  kinds {'be': 179, 'rt': 7, 'trail': 1}  violations 0
+pm_q20_n30     changed 207  exit - (D + N) ms min 7 median 972 max 14263  kinds {'tx': 207}  violations 0
+pm_q20_n60     changed 166  exit - (D + N) ms min 6 median 882 max 16642  kinds {'tx': 166}  violations 0
+pm_q20_n120    changed 123  exit - (D + N) ms min 18 median 977 max 16067  kinds {'tx': 123}  violations 0
+pm_q30_n30     changed 148  exit - (D + N) ms min 7 median 895 max 10383  kinds {'tx': 148}  violations 0
+pm_q30_n60     changed 114  exit - (D + N) ms min 21 median 929 max 16642  kinds {'tx': 114}  violations 0
+pm_q30_n120    changed  76  exit - (D + N) ms min 50 median 946 max 16067  kinds {'tx': 76}  violations 0
+pm_q40_n30     changed 103  exit - (D + N) ms min 7 median 839 max 10383  kinds {'tx': 103}  violations 0
+pm_q40_n60     changed  80  exit - (D + N) ms min 21 median 715 max 16642  kinds {'tx': 80}  violations 0
+pm_q40_n120    changed  38  exit - (D + N) ms min 52 median 654 max 16067  kinds {'tx': 38}  violations 0
+pmp_q30_n30    changed 270  exit - (D + N) ms min 7 median 938 max 15570  kinds {'tx': 270}  violations 0
+pb_q30_n30     changed 138  exit - (D + N) ms min 26 median 1065 max 34295  kinds {'be': 135, 'trail': 1, 'rt': 2}  violations 0
+tw_n30         changed 238  exit - (D + N) ms min 7 median 978 max 15570  kinds {'tx': 238}  violations 0
+pmp_q30_n60    changed 220  exit - (D + N) ms min 21 median 971 max 16642  kinds {'tx': 220}  violations 0
+pb_q30_n60     changed 109  exit - (D + N) ms min 21 median 1119 max 137516  kinds {'be': 107, 'rt': 2}  violations 0
+tw_n60         changed 210  exit - (D + N) ms min 21 median 1092 max 16642  kinds {'tx': 210}  violations 0
+pmp_q30_n120   changed 140  exit - (D + N) ms min 5 median 974 max 16067  kinds {'tx': 140}  violations 0
+pb_q30_n120    changed  73  exit - (D + N) ms min 52 median 1258 max 67332  kinds {'be': 69, 'rt': 3, 'trail': 1}  violations 0
+tw_n120        changed 170  exit - (D + N) ms min 5 median 1051 max 16067  kinds {'tx': 170}  violations 0
+G3b PASS

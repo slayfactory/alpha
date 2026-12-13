@@ -1,0 +1,6 @@
+G1b: NB(60, q30) = 1 - fire on 615 of 615 rows -> PASS
+G1 brute force: 40 random rows x 4 first-burst times, 0 mismatches -> PASS
+G2 sha256 xe52.csv 42c57b115856a9ea39c1edbe6913f13d56532270d942e68bff7f01009773fe0f
+G2 sha256 flags52.csv ed29ff3a42c32156450621da3608ad38150eae06ecf45688574ffb66d60c5116
+G2 sha256 cells_a.txt 8640e3de47c75893e8d24d09bb4cb009dbe8c60a6974d5dac940c0cbea969183
+G2 sha256 cells_b.txt cdd3e79da4570dce2b16e4450501dc2377a6faa9e8cce16d07ac8906f64cf5ed

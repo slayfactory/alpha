@@ -1,0 +1,20 @@
+{
+ "check_B2_equals_q30": true,
+ "n": 615,
+ "q20": {
+  "cut": 4.017107309486781,
+  "k": 123,
+  "n_ge_cut": 123
+ },
+ "q30": {
+  "cut": 3.0955882352941173,
+  "k": 185,
+  "n_ge_cut": 185
+ },
+ "q40": {
+  "cut": 2.4564520827264786,
+  "k": 246,
+  "n_ge_cut": 246
+ },
+ "rule": "BURST(t) >= cut; cut = k-th highest BURST(D) of the pooled label-blind marginal, k = floor(q n + 0.5), ties included (TK-1044 cuts44.py rule)"
+}
