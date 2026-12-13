@@ -25,7 +25,7 @@ Goal (В-271, В-268): the next rung of the month % of the whole deposit, unleve
 
 | stage | what has to be true to pass | now |
 |---|---|---|
-| M1 Levers found | each lever moves a vessel on seen data, with the critic's label | wide stop S 4–8 × ladder ×2–4 (+1,5…+2 pp seen, not a candidate); retests H-375 (334 held / 33 failed of 615; protocol next); far take by alt regime; 9 + 18 third-party rows (SRC-001, SRC-002) |
+| M1 Levers found | each lever moves a vessel on seen data, with the critic's label | wide stop S 4–8 (removed from the queue 13.12, risk scale); retests H-375 (334 held / 33 failed of 615; protocol next); far take by alt regime; 9 + 18 third-party rows (SRC-001, SRC-002) |
 | M2 Levers confirmed | own prereg on unseen days, null above p95, перехай not worse | none yet |
 | M3 Combined config | the confirmed levers together in the engine, vessels split by month, Sharpe and перехай vs base | none yet |
 | M4 Forward | the config on days after the last seen day (live tape: collectors are stopped, restart = owner's word) | none yet |
@@ -34,7 +34,7 @@ Goal (В-271, В-268): the next rung of the month % of the whole deposit, unleve
 ## C. Queue now (in order; the coordinator takes the top item)
 
 1. Retest protocol (H-375 with fixed and event-driven families, the return exit paused on the retest window, the adds H-376…H-378 and SRC-002 H-392 / H-401) → critic → run.
-2. N1 prereg: the S 4–8 × M 2–4 block on unseen days, read against the MFE/MAE tail (TK-1024 paths).
+2. ~~N1 prereg S 4–8 × M 2–4 on unseen days~~ — removed 13.12 (owner: «почему стоп 4-8 %? мы же обсуждали что длинный стоп это хуета»; the gain is mostly risk scale, MAE tail fatter than MFE, TK-1026 / TK-1028). The wide-stop line stays only as a comparison line inside other protocols.
 3. Equal-risk first-passage map and the S 6 × T 1 outsider (TK-1028 paths).
 4. Event sensors on the retest (flow, book): needs book data — srv holds none (SRC-002 part C); decide the source first.
 5. The other TK-1028 / TK-1030 / SRC-002 paths (funding, time exit, MA20 hold, climax cover) — one at a time from the bank.
