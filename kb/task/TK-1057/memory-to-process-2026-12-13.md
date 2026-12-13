@@ -17,22 +17,22 @@ Column «before»: where the rule text was operative before this pass. «Home» 
 | 3 | research is search, direction | executor, critic, coordinator | RULEBOOK §4 | same (homed) |
 | 4 | attack every result | executor, critic | memory only (RULEBOOK had yes/no lines) | RULEBOOK §4 |
 | 5 | cause before better / worse | executor | RULEBOOK §3 «Cause before verdict» | same (homed) |
-| 6 | study claim → critic first; no final verdict | coordinator | critic.md (critic side); coordinator side: memory | RULEBOOK §4 + AGENTS Core 6 |
+| 6 | study claim → critic first; no final verdict | coordinator | critic.md (critic side); coordinator side: memory | RULEBOOK §4 + critic.md |
 | 7 | before a run: thesis, data sees object | executor | RULEBOOK §2 | same (homed) |
-| 8 | «X broke» = hypothesis | coordinator, executor | memory only | AGENTS Core 8 + executor.md |
+| 8 | «X broke» = hypothesis | coordinator, executor | memory only | executor.md |
 | 9 | read card Result before «open» | coordinator | memory only | RULEBOOK §4 |
 | 10 | labels измерено / модель / догадка | all reports | memory only (+ user CLAUDE.md) | RULEBOOK §5 + executor.md |
 | 11 | money units, first number | reports | memory only | RULEBOOK §5 |
 | 12 | sum + count, no median | reports | RULEBOOK §5 | same (homed) |
 | 13 | monthly table, next rung, robustness block | reports | memory only | RULEBOOK §5 |
-| 14 | owner answers: short, meaning not lines, only on result | coordinator | hooks (length, idle, event-number); text: memory | AGENTS Core 14 + hooks |
-| 15 | trade question → own tick check | coordinator | memory only | AGENTS Core 15 |
-| 16 | terms DD SL WR TP BE, buy/sell | coordinator | memory only (hook bps partial) | AGENTS Core 16 |
+| 14 | owner answers: short, meaning not lines, only on result | coordinator | hooks (length, idle, event-number); text: memory | poteto-mode SKILL «Writing the reply» + hooks |
+| 15 | trade question → own tick check | coordinator | memory only | poteto-mode SKILL «Writing the reply» |
+| 16 | terms DD SL WR TP BE, buy/sell | coordinator | memory only (hook bps partial) | poteto-mode SKILL «Writing the reply» |
 | 17 | quote owner verbatim | coordinator, briefs | hook spawn-quote (partial); text: memory | AGENTS Core 17 |
-| 18 | owner gets money / direction / risk | coordinator | memory; hook go-question (form) | AGENTS Core 18 + hook |
-| 19 | exploring idea → collect | coordinator | memory only | AGENTS Core 19 |
-| 20 | minimal version, tokens | coordinator, executor | memory only | AGENTS Core 20 |
-| 21 | no rent / hire / real money proposals | coordinator | memory only | AGENTS Core 21 |
+| 18 | owner gets money / direction / risk | coordinator | memory; hook go-question (form) | poteto-mode SKILL «Who decides what» + hook go-question |
+| 19 | exploring idea → collect | coordinator | memory only | poteto-mode SKILL «Who decides what» |
+| 20 | minimal version, tokens | coordinator, executor | memory only | poteto-mode SKILL «Who decides what» + executor.md |
+| 21 | no rent / hire / real money proposals | coordinator | memory only | poteto-mode SKILL «Who decides what» |
 | 22 | exists / new / cost; one plan one batch | coordinator, executor | RULEBOOK §2 (exists/new/cost); batch: memory | RULEBOOK §2 + SKILL «Plan and batch» |
 | 23 | PC ≤ 2 python; ≤ 4 children, 5th by RAM/CPU | executor, coordinator | orca-runtime.md (children, partial); PC: memory | executor.md + orca-runtime.md |
 | 24 | artifact on disk, archive replaced doc | executor | AGENTS «Checks, git, code» | same (homed) |
@@ -45,15 +45,15 @@ Column «before»: where the rule text was operative before this pass. «Home» 
 | 31 | owner pages React + shadcn dark | executor | memory only | owner-rules.md row |
 | 32 | no copy of Binance-re-downloadable data | executor | memory only (hook = delete guard only) | executor.md |
 | 33 | refactor cuts code, lines before / after | executor | `refactoring.md` pointed to «digest 33» | refactoring.md |
-| 34 (new) | **speed axiom** (В-304, В-305) | every run brief, executor, perf work | hook spawn-speed (brief line only); kb cards; nowhere in executor.md / SKILL / playbook | AGENTS Core 34, executor.md, SKILL «The brief» SPEED line, perf-issue.md step 0 |
-| 35 (new) | TypeSafe boundary (from situational file) | executor code | memory only | AGENTS Core 35 + executor.md |
+| 34 (new) | **speed axiom** (В-304, В-305) | every run brief, executor, perf work | hook spawn-speed (brief line only); kb cards; nowhere in executor.md / SKILL / playbook | executor.md, SKILL «The brief» SPEED line, perf-issue.md step 0, RULEBOOK §3 |
+| 35 (new) | TypeSafe boundary (from situational file) | executor code | memory only | executor.md |
 
 ## 2. Situational memory files (12)
 
 | file | rule or fact | applied at | before | home now |
 |---|---|---|---|---|
-| alpha-owner-business-answers | reply 2–5 lines, GMT+4, money over bps, no status chatter; TypeSafe S-81 | coordinator, executor | hooks (length, utc, bps) + memory | AGENTS Core 14 / 35, executor.md; archived |
-| alpha-owner-preferences | «не понял» options, «хз» my call, one remark ≠ rule, «исправляй», plan→execute, one batch, fast mode, CPU ≤ 93 %, «Обнови память», collector «ниче не рви» | coordinator | owner-rules.md (CPU, «Обнови память»); SKILL «No fast tier»; G-022 plan §2; rest memory | AGENTS Core 18–20, 22, 25; SKILL «Plan and batch»; owner-rules row fixed; archived |
+| alpha-owner-business-answers | reply 2–5 lines, GMT+4, money over bps, no status chatter; TypeSafe S-81 | coordinator, executor | hooks (length, utc, bps) + memory | poteto-mode SKILL «Writing the reply» / executor.md, executor.md; archived |
+| alpha-owner-preferences | «не понял» options, «хз» my call, one remark ≠ rule, «исправляй», plan→execute, one batch, fast mode, CPU ≤ 93 %, «Обнови память», collector «ниче не рви» | coordinator | owner-rules.md (CPU, «Обнови память»); SKILL «No fast tier»; G-022 plan §2; rest memory | poteto-mode SKILL «Who decides what» (18–20) and «Plan and batch» (22), AGENTS Core 25; SKILL «Plan and batch»; owner-rules row fixed; archived |
 | research-rules | protocol first, claims = computed, signal before backtest, doubt «no», event-level data, no break-fix churn, flaky A/B | executor, critic | RULEBOOK §2–§4 + owner-rules rows; «signal first» was NOWHERE | RULEBOOK §2 «Signal before backtest» added; archived |
 | p42-fast-rule-loop | one-key rule loop: tests once, binrel, byte gate, publish at once, batch rules | executor on P-42 rules | AGENTS «Checks» (tests once) + memory | owner-rules.md row; archived |
 | p42-two-months-period | «Сделки» default 25.09–24.11, period switch | executor | `tools/p42/review_loop.sh` default (`LO`/`HI`) | script default (homed) + owner-rules row; archived |
@@ -74,7 +74,7 @@ Column «before»: where the rule text was operative before this pass. «Home» 
 
 ## 3a. Second pass (verifier RETURN, after `drop-orca` merged)
 
-Merged master (the Orca → T3 rename; `orca-runtime.md` → `t3-runtime.md`, pointers updated, `t3-runtime.md` «digest 23» → Core 23). Coordinator-only rules C14–C16, C18–C21 moved out of `AGENTS.md` into `poteto-mode/SKILL.md` «Writing the reply» / «Who decides what» (a one-line pointer stays in the index); C8, C34, C35 have their text only in `executor.md`. C7 MFE / MAE read restored in RULEBOOK §2 and the protocol template; C14 short items restored (SKILL). research-rules' Selection block, September rank-by-tail block and episode search homed in RULEBOOK §3. Speed axiom added to RULEBOOK §3, alpha-research gate 2 and the protocol template §10. This file moved from `docs/findings/` (frozen) to this card's directory.
+Merged master (the Orca → T3 rename; `orca-runtime.md` → `t3-runtime.md`, pointers updated, `t3-runtime.md` «digest 23» → the TK-1057 map row 23). Coordinator-only rules C14–C16, C18–C21 moved out of `AGENTS.md` into `poteto-mode/SKILL.md` «Writing the reply» / «Who decides what»; C8, C34, C35 have their text only in `executor.md`. C7 MFE / MAE read restored in RULEBOOK §2 and the protocol template; C14 short items restored (SKILL). research-rules' Selection block, September rank-by-tail block and episode search homed in RULEBOOK §3. Speed axiom added to RULEBOOK §3, alpha-research gate 2 and the protocol template §10. This file moved from `docs/findings/` (frozen) to this card's directory.
 
 ## 4. Not done in this pass
 
@@ -94,4 +94,4 @@ Merged master (the Orca → T3 rename; `orca-runtime.md` → `t3-runtime.md`, po
 
 ## 6. Development paths
 
-Works: one always-loaded index (`AGENTS.md` Core rules) + the specific homes; «digest N» no longer depends on memory. Next: move more of `preferences.md` items that still say «→ coordinator (this file)» (50–52) into SKILL (50, 52 done here, 51 `portable-workflow` mirror rule is not); decide whether AGENTS.md size (+~7 KB) should instead be an `@`-import split by role; write hooks 1–3 above; after TK-1054 part 2 set `--jobs` / driver as script defaults.
+Works: AGENTS.md spells out 5 rules (C1, C2, C17, C25, C28), this map points to the rest at their point of use; «digest N» no longer depends on memory. Next: move more of `preferences.md` items that still say «→ coordinator (this file)» (50–52) into SKILL (50, 52 done here, 51 `portable-workflow` mirror rule is not); write hooks 1–3 above; after TK-1054 part 2 set `--jobs` / driver as script defaults.
