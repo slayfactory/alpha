@@ -243,8 +243,9 @@ OWNER_QUOTE = re.compile(r"«[^»]+»")
 # speed axiom (owner 13.12 «все тесты прогоны и все остальное делается сперва быстрым»): a run / test pass / measurement brief names a lever, its report names the wall time
 RUN_BRIEF = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass|\bbenchmark|\bbacktest|\bmeasur\w+|\bprofil\w+|прогон\w*|замер\w*|"
                        r"--prereg|engine run|registered run|run it strictly", re.I)
-SPEED_LINE = re.compile(r"^Speed:[ \t]*(?=.*(?:\bjobs?\b|\bparallel|\bsubset|\bcache\w*|\bwall\b|\bworkers?\b|\bxdist\b|-n\s*\d|\bcores?\b|\bdriver\b|\bresident\b|\bengine\b|"
-                        r"\bconcurren\w*|\bthreads?\b|\bshard\w*|\bdeselect|\b-k\b|\bonly\b|\bn/a\b|\d\s*(?:s|sec|min)\b)).+", re.M | re.I)
+SPEED_SUBSET = re.compile(r"(?<![\w-])-k\s*\S|(?<![\w-])-n\s*(?:\d+|auto)\b|\btests?/|\btest_\w+|\w+_test\.py|(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.\w{1,6}\b|--deselect|--lf\b|--ff\b", re.I)
+SPEED_LINE = re.compile(r"^Speed:[ \t]*(?=.*(?:" + SPEED_SUBSET.pattern + r"|\bjobs?\b|\bparallel|\bsubset|\bcache\w*|\bwall\b|\bworkers?\b|\bxdist\b|-n\s*\d|\bcores?\b|\bdriver\b|\bresident\b|\bengine\b|"
+                        r"\bconcurren\w*|\bthreads?\b|\bshard\w*|\bdeselect|\b-k\b|\bonly\b|\bn/a\b|\d\s*(?:s|sec|min)\b)).+", re.M | re.I)  # a named subset / -n N is a lever too
 RAN_REPORT = re.compile(r"\bpassed\b|\bfailed\b|\bpytest\b|\bunittest\b|\btests?\b|\bbenchmark|\bbacktest|\breplay\b|\bran\b|\bruns?\b|прогон", re.I)
 WALL_LINE = re.compile(r"(?im)^[\s>*_-]*Wall[\s*_]*:[\s*_]*\S")
 SPLIT_NONE = re.compile(r"^Split: none\b(.*)$", re.M)
@@ -271,9 +272,23 @@ def split_none_verdict(prompt):
     return "Split: none на задачу из %d частей в %d модулях — режь до 4 исполнителей или назови зависимость («Split: none — chain: …»)." % (items, len(mods))
 
 
+# a TEST PASS brief (owner 13.12 «сократи вдвое ждать»: the full suite runs only at landing) must name the subset - a path / test file / -k - or `-n N`
+TEST_BRIEF = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass", re.I)
+SPEED_ANY = re.compile(r"^Speed:.*$", re.M | re.I)
+
+
+def speed_test_unnamed(prompt):
+    """True: a test-pass brief whose «Speed:» line names neither a subset (paths / test file / -k) nor `-n N` (a missing line is speed_missing's)."""
+    if not TEST_BRIEF.search(prompt):
+        return False
+    lines = SPEED_ANY.findall(prompt)
+    return bool(lines) and not any(SPEED_SUBSET.search(x) for x in lines)
+
+
 def speed_missing(prompt):
-    """True: a run / test-pass / measurement brief without a «Speed: <lever>» line (jobs / parallel / subset / cache / wall target / cores)."""
-    return bool(RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt)
+    """True: a run / test-pass / measurement brief without a «Speed: <lever>» line (jobs / parallel / subset / cache / wall target / cores), or a test-pass
+    brief whose line names no subset / `-n N`."""
+    return (bool(RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt)) or speed_test_unnamed(prompt)
 
 
 def wall_verdict(text, prompt):

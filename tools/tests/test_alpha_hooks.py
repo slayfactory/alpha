@@ -1067,6 +1067,8 @@ class SpeedTimeSplit(unittest.TestCase):
         base = "Owner words: «x»\n"
         self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest"))
         self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: pytest -n 4, subset"))
+        self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: parallel jobs"))  # a test pass names a subset / -n N
+        self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: tools/tests/test_a.py only"))
         many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
         self.assertIn("spawn-split-none", ids(many))
         self.assertNotIn("spawn-split-none", ids(many.replace("none — one task", "none — chain: each needs the previous")))

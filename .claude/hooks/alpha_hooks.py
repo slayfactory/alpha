@@ -518,8 +518,8 @@ def spawn_brief_verdict(kind, prompt):
                                     "why money comes; the VESSELS row is guidance, not a gate), or «Row: n/a — code only»."))
     if kind == "executor" and not SPLIT_LINE.search(prompt):
         out.append(("spawn-split", "Нет строки Split: — загляни в материал, посчитай части (В-297): «Split: N of M by <unit>» или «Split: none — 1 part, <reason>»."))
-    if kind == "executor" and (RUN_BRIEF.search(prompt) or SC.RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt):
-        out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <рычаг: jobs / parallel / subset / cache / cores / driver / resident engine / wall target>»; в отчёте «Wall: <время>»."))
+    if kind == "executor" and ((RUN_BRIEF.search(prompt) or SC.RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt) or SC.speed_test_unnamed(prompt)):
+        out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <рычаг: jobs / parallel / subset / cache / cores / driver / resident engine / wall target>»; прогон тестов — подмножество (пути / -k) или -n N, полный набор только в land.sh; в отчёте «Wall: <время>»."))
     if kind == "executor":
         why = SC.split_none_verdict(prompt)
         if why:
