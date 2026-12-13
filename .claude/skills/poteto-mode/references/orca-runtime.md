@@ -22,7 +22,7 @@ Agent tool: `subagent_type` = the agent, `description` = the child title (its fo
 
 - The brief (template in `SKILL.md`): file pointers, never pasted files (the owner's quote: spawn gate); preferences items by number only beyond what the agent file already says. Do not paste `.claude/preferences.md` (≈ 6k tokens a child).
 - Fix after RETURN or a follow-up: SendMessage to the same agent (its context stays); a new task = a new agent.
-- At most 3 children at once (digest 23).
+- At most 4 children at once, a 5th only if the PC has ≥ 4 GB free RAM and CPU < 70 % right before the spawn (digest 23, В-302).
 - A child's report is not proof: read the diff, the file, the counter on the machine.
 - Children cannot start children (no Agent tool in their files). Their final report is checked by the SubagentStop hook (`AGENTS.md`, «Child agents»).
 
