@@ -284,6 +284,9 @@ def log_block(d, hits):
 
 def on_prompt(d):
     ctx = []
+    warn = soft_pop(d.get("session_id"))
+    if warn:
+        ctx.append(warn)
     path = d.get("transcript_path")
     if path and os.path.exists(path):
         n = context_tokens(path)
@@ -320,6 +323,33 @@ def event_verdict(text, event):
     return "Без цифры — молчи."
 
 
+def soft_path(sid):
+    return os.path.join(os.path.expanduser("~"), ".claude", "workflow-soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
+
+
+def soft_save(sid, msg):
+    if not sid:
+        return
+    try:
+        with open(soft_path(sid), "w", encoding="utf-8") as f:
+            f.write(msg)
+    except OSError:
+        pass
+
+
+def soft_pop(sid):
+    p = soft_path(sid) if sid else None
+    if not p or not os.path.exists(p):
+        return None
+    try:
+        with open(p, encoding="utf-8") as f:
+            msg = f.read().strip()
+        os.remove(p)
+        return msg or None
+    except OSError:
+        return None
+
+
 def on_stop(d):
     path = d.get("transcript_path")
     if not path or not os.path.exists(path) or d.get("stop_hook_active"):
@@ -334,7 +364,10 @@ def on_stop(d):
         hits = ["child-report"] if why else []
     else:
         event = bool(AGENT_EVENT.search(last_user_text(path)))
-        checks = [("length", length_verdict(text, event)), ("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-silent", event_verdict(text, event))]
+        soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
+        if soft:
+            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
+        checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
         hits = [pid for pid, msg in checks if msg]
         why = "\n".join(msg for _, msg in checks if msg)
     if not why:
