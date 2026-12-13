@@ -2588,6 +2588,123 @@
       "unit": ""
     },
     {
+      "allowed": "≥ 0 мин; rf>0",
+      "block": "exit",
+      "def": 0,
+      "field": "exit.rw_min",
+      "key": "rw",
+      "note": "return exit paused from the break print (TK-1038): for rw minutes after the first print beyond the level by rwd the return threshold is held at rwt (never tighter than rf); 0 off",
+      "off": 0,
+      "section": "Выход",
+      "tip": "Return exit loosened in a window after break",
+      "ty": "int",
+      "unit": "мин"
+    },
+    {
+      "allowed": "> 0 %; rw>0 (default 1)",
+      "block": "exit",
+      "def": 1.0,
+      "field": "exit.rw_d_pm",
+      "key": "rwd",
+      "note": "depth of the break that starts the rw window (TK-1038)",
+      "off": 1.0,
+      "section": "Выход",
+      "tip": "Break depth that opens the rw window",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "≥ -1 %; rw>0 (default 0.5)",
+      "block": "exit",
+      "def": 0.5,
+      "field": "exit.rw_t_pm",
+      "key": "rwt",
+      "note": "return threshold inside the rw window: level + rwt (never tighter than rf); -1 — return exit off in the window (TK-1038)",
+      "off": 0.5,
+      "section": "Выход",
+      "tip": "Return depth inside the rw window",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "0 | 1 | 2; pw=0, zn=0, sre=0",
+      "block": "exit",
+      "def": 0,
+      "field": "exit.rre",
+      "key": "rre",
+      "note": "re-sell on the retest after the exit (TK-1038): 1 — a new lot, maker limit at level + rrd, lives rrw min from the break (rrb); 2 — taker band entry; own stop rrz / rrn, return exit off; only if the base position is closed",
+      "off": 0,
+      "section": "Выход",
+      "tip": "Re-sell on the retest of the broken level",
+      "ty": "int",
+      "unit": ""
+    },
+    {
+      "allowed": "≥ 0 %; rre>0 (default 0.3)",
+      "block": "exit",
+      "def": 0.3,
+      "field": "exit.rre_d_pm",
+      "key": "rrd",
+      "note": "retest limit distance from the level (TK-1038; 0 — the limit at the level)",
+      "off": 0.3,
+      "section": "Выход",
+      "tip": "Retest limit distance from the level",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "≥ 1 мин; rre>0 (default 15)",
+      "block": "exit",
+      "def": 15,
+      "field": "exit.rre_w_min",
+      "key": "rrw",
+      "note": "life of the retest limit from the break print (TK-1038)",
+      "off": 15,
+      "section": "Выход",
+      "tip": "Retest limit life, min",
+      "ty": "int",
+      "unit": "мин"
+    },
+    {
+      "allowed": "> 0 %; rre>0 (default 1)",
+      "block": "exit",
+      "def": 1.0,
+      "field": "exit.rre_b_pm",
+      "key": "rrb",
+      "note": "break depth that arms the retest (TK-1038)",
+      "off": 1.0,
+      "section": "Выход",
+      "tip": "Break depth that arms the retest",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "≥ 0 % (0 none); rre>0",
+      "block": "exit",
+      "def": 0.0,
+      "field": "exit.rre_z_pm",
+      "key": "rrz",
+      "note": "stop of the retest lot at level + rrz, replaces zs for this lot (TK-1038)",
+      "off": 0.0,
+      "section": "Выход",
+      "tip": "Retest lot stop above the level, %",
+      "ty": "milli",
+      "unit": "%"
+    },
+    {
+      "allowed": "≥ 0 (0 none); rre>0",
+      "block": "exit",
+      "def": 0.0,
+      "field": "exit.rre_n_m",
+      "key": "rrn",
+      "note": "stop of the retest lot at level + rrn NATR, replaces sl for this lot (TK-1038)",
+      "off": 0.0,
+      "section": "Выход",
+      "tip": "Retest lot stop in NATR",
+      "ty": "milli",
+      "unit": "NATR"
+    },
+    {
       "allowed": "0 | 1",
       "block": "exec",
       "def": 1,
@@ -3944,6 +4061,60 @@
           "key": "rd",
           "off": 0,
           "ty": "flag"
+        },
+        {
+          "def": 0,
+          "key": "rw",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 1.0,
+          "key": "rwd",
+          "off": 1.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.5,
+          "key": "rwt",
+          "off": 0.5,
+          "ty": "milli"
+        },
+        {
+          "def": 0,
+          "key": "rre",
+          "off": 0,
+          "ty": "int"
+        },
+        {
+          "def": 0.3,
+          "key": "rrd",
+          "off": 0.3,
+          "ty": "milli"
+        },
+        {
+          "def": 15,
+          "key": "rrw",
+          "off": 15,
+          "ty": "int"
+        },
+        {
+          "def": 1.0,
+          "key": "rrb",
+          "off": 1.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "rrz",
+          "off": 0.0,
+          "ty": "milli"
+        },
+        {
+          "def": 0.0,
+          "key": "rrn",
+          "off": 0.0,
+          "ty": "milli"
         }
       ],
       "multi": false,

@@ -44,6 +44,15 @@ pub(super) struct Pos {
     /// TK-800 (`rd`, D1): time of the first take of another lot of the position (`i64::MAX` — none) and the «has already happened» flag.
     pub(super) tk_ext: i64,
     pub(super) pos_tk: bool,
+    /// TK-1038 (`rw`): the return exit is paused / loosened for `rw_ms` (0 — off) from the first print of the lot beyond the level by `rw_d` (the break; `broke_ms`, `NONE_MS` — none yet);
+    /// inside the window the threshold depth is `rw_t` (never tighter than `rt_d`; negative — the return exit is off); `rw_on` — the window is open as of the last print.
+    pub(super) rw_ms: i64,
+    pub(super) rw_d: i64,
+    pub(super) rw_t: i64,
+    pub(super) broke_ms: i64,
+    pub(super) rw_on: bool,
+    /// TK-1038 (`rw`): the break counts only up to this moment — the lot's fill + 60 min (protocol §6.3, as `rre`).
+    pub(super) rw_cap: i64,
     pub(super) touched_ms: i64,
     pub(super) broke: bool,
     pub(super) below_since: i64,
@@ -276,6 +285,12 @@ impl Pos {
             tx_x: dist(ex.tx_x_pm),
             rt_d: dist(ex.rt_f_pm),
             rt_ms: ex.rt_s * 1000,
+            rw_ms: ex.rw_min * 60_000,
+            rw_d: dist(ex.rw_d_pm),
+            rw_t: if ex.rw_t_pm < 0 { -1 } else { dist(ex.rw_t_pm) },
+            broke_ms: NONE_MS,
+            rw_on: false,
+            rw_cap: entry_ms + super::retest::RRE_BREAK_MIN * crate::breakout::data::MIN_MS,
             rt_k: ex.rt_k,
             tk_ext: lc.and_then(|l| l.tk_ext).unwrap_or(i64::MAX),
             pos_tk: false,
@@ -583,11 +598,59 @@ impl Pos {
 
     /// TK-772 (`rk`): the effective return depth — after the first take 0 (the threshold is the level), otherwise `rt_d`.
     pub(super) fn rt_dist(&self) -> i64 {
-        if self.rt_k && (self.next_tp > 0 || self.pos_tk) {
+        let base = if self.rt_k && (self.next_tp > 0 || self.pos_tk) {
             0
         } else {
             self.rt_d
+        };
+        // TK-1038 (`rw`): inside the window the threshold is held at `rw_t` (looser only)
+        if self.rw_on {
+            base.max(self.rw_t)
+        } else {
+            base
         }
+    }
+
+    /// TK-1038 (`rw`): the window state at the print `(ms, p)`: the break is the first print at or beyond `lp + rw_d`; the window is `[broke_ms, broke_ms + rw_ms)`. The order log gets the conditional return order
+    /// re-priced (or cancelled, `rw_t < 0`) at the break and put back at the end of the window (the event time is the end of the window, not the print that notices it).
+    fn rw_step(&mut self, ms: i64, p: i64) {
+        if self.broke_ms == NONE_MS && ms <= self.rw_cap && p >= self.lp + self.rw_d {
+            self.broke_ms = ms;
+        }
+        let on = self.broke_ms != NONE_MS && ms < self.broke_ms + self.rw_ms;
+        if on == self.rw_on {
+            return;
+        }
+        self.rw_on = on;
+        if !self.ord_on || self.rt_d == 0 {
+            return;
+        }
+        let t = if on {
+            self.broke_ms
+        } else {
+            self.broke_ms + self.rw_ms
+        };
+        let mut e = if on && self.rw_t < 0 {
+            OrdEv::new(t, EV_CANCEL, OID_RT, TY_COND, 0, self.rem, "rw window")
+        } else {
+            let ev = if !on && self.rw_t < 0 {
+                EV_PLACE
+            } else {
+                EV_REPRICE
+            };
+            let why = if on { "rw window" } else { "rw window over" };
+            OrdEv::new(
+                t,
+                ev,
+                OID_RT,
+                TY_COND,
+                self.s * (self.lp - self.rt_dist()),
+                self.rem,
+                why,
+            )
+        };
+        e.aux = self.rt_ms;
+        self.ord.push(e);
     }
 
     /// TK-743: the limit trail has been placed on the exchange (`tl`) — the remaining takes are cancelled at `ms`.
@@ -969,6 +1032,14 @@ impl Pos {
         }
         if self.tx_ms > 0 && !self.broke && ms >= self.touched_ms + self.tx_ms {
             return Some(ExitKind::TimeExit);
+        }
+        if self.rw_ms > 0 {
+            self.rw_step(ms, p);
+        }
+        // TK-1038 (`rw`, `rwt < 0`): inside the window the return exit is off — the hold is reset
+        if self.rw_on && self.rw_t < 0 {
+            self.below_since = NONE_MS;
+            return None;
         }
         // TK-834 (`xc` & 1): a trade of the exit side does not start the return and does not start or reset the hold `rs`
         if self.rt_d > 0 && (self.xc & 1 == 0 || self.opp) {
