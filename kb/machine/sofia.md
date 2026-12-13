@@ -24,3 +24,5 @@ bash tools/vps-check.sh <рабочее дерево> test <фильтр>
 
 - Сервисы Solta и docker на этой машине принадлежат владельцу — не трогать ([[В-154]]).
 - Binance и другие биржи через Софию не подключаем, коллекторы — на srv ([[В-153]]).
+- Sofia is for click tests and spare builds only: no collectors, probes or A/B runs (owner 16.11: «зачем коллектор запущен в софии? из софии убирай лишнее»); put this ban into every brief that touches Sofia.
+- Click tests (Playwright) run here, never on the owner's PC (hook: local browsers). Sofia has Chrome 157 (`/usr/bin/google-chrome`) and node 18; Playwright ≥ 1.49 refuses node 18, so `/root/arb-settings-test` has `playwright-core@1.48.2`. The tests in `tools/collector_health/perf/*.js` read `PW` (module path) and `CHROME` (adds `--no-sandbox`); without them they fall back to the PC's Edge. Run: scp the test + mockup html to `/root/arb-settings-test/`, then `systemd-run --wait --pipe --nice=19 -p WorkingDirectory=/root/arb-settings-test -E PW=… -E CHROME=/usr/bin/google-chrome node <test>.js file:///root/arb-settings-test/<mock>.html <width>` (absolute paths in ExecStart); PNGs via `shot.js` on Sofia, scp back.

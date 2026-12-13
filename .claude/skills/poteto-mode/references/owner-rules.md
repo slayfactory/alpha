@@ -2,7 +2,7 @@
 
 The rules whose ONE operative home is this file (moved here from the memory index). One rule per line; the full text with the owner's words is in the archived memory file named in the last column (`~/.claude/projects/C--visual-projects-alpha/memory/archive/`).
 
-Moved to their one home (TK-1011): one plan → one batch, no pointless waiting — digest 22 · the byte-for-byte gate, merge only the verifier's SHA, master CI after a merge — `playbooks/landing.md` · «exists / new / cost» before a 15-minute pass — `docs/research/RULEBOOK.md` §2.
+Moved to their one home (TK-1011): one plan → one batch, no pointless waiting — Core 22 · the byte-for-byte gate, merge only the verifier's SHA, master CI after a merge — `playbooks/landing.md` · «exists / new / cost» before a 15-minute pass — `docs/research/RULEBOOK.md` §2.
 
 | rule | when | file |
 |---|---|---|
@@ -16,6 +16,8 @@ Moved to their one home (TK-1011): one plan → one batch, no pointless waiting 
 | A compute box ≤ ~93 % CPU; 6–7 cores allowed when srv is free. | 03.10 | pipeline-speed-rules |
 | Speed goal: plan backward from ×10; a found ceiling is the next task. | 04.10 (В-185) | owner-ambition-order-of-magnitude |
 | No «стоит / не стоит» forecasts; token and $ spend only if asked; no repeated totals. | 20.11 (В-163) | preferences 4 |
-| «Обнови память» = rewrite AGENTS «Now», the memory digest and `docs/plan/coord-handoff.md`, not append. | — | alpha-owner-preferences |
+| «Обнови память» = rewrite AGENTS «Now» and `docs/plan/coord-handoff.md`, not append; the auto-memory index only for facts (13.12: rules never go to memory). | — | — |
 | Owner pages: a mockup only for a new page; an existing page straight to live; click-test before «готово». | 28.09–04.12 | owner-pages-design-first |
+| Owner pages: React + shadcn/ui front, dark theme by default. | В-193 | — |
+| P-42 one-key rule loop (the owner reviews trades live on the page, fixes one rule at a time; 29.11 «а че долго так хочу чтобы в 10 раз быстрее было»): tests once by the executor and only the touched part, `RBUILD_PRIO=0` binrel, byte gate (key off == previous run), publish the run from the branch at once, batch several owner rules into one branch / binary; the verifier reads diff + gate only. Trimming overhead is not ×10; ×10 needs rules as instant filters over a per-setup diagnostics table. «Сделки» default period 25.09–24.11 (`review_loop.sh` default; other periods only by the period switch; 29.11 «мне похуй сколькими бинарями считать остальные периоды главное чтобы быстро»); keep `ra` off, do not ask again. | 29.11 | — |
 | Equity charts: 100 % compounding, a second axis in % of the $500 margin, non-reinvested dashed. | 30.11 | equity-compound-percent |

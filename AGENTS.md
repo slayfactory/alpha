@@ -2,9 +2,49 @@
 
 Rust + Python. Data and research for crypto exchanges: websocket collectors, backtests, search for trading regularities. The bot belongs to the robot of ФК «Викинг» (documentation — MCP `viking-docs`).
 
-Work in Orca follows pstack: the coordinator is the main chat, executors / verifiers / critics / readers are native child agents `.claude/agents/*.md` (model and effort in their frontmatter; `.claude/skills/poteto-mode/references/orca-runtime.md`). The owner's standing orders — `.claude/preferences.md` (his words; each item ends with the one file where its rule is operative; the coordinator's file, children get their part through the agent file — В-279, tokens). **The two main orders — В-277 and В-278 — are digest 1–2 (hook: agree-opener); the standard — `docs/research/CRITICAL-THINKING.md`.** **Permission (27.11):** the next step in the owner's direction (protocol, critic, run, verifier, merge after PASS, the next task from a result) — at once, without «Запускаю?» ("Launching?"); what is the owner's to decide: digest 18.
+Work in Orca follows pstack: the coordinator is the main chat, executors / verifiers / critics / readers are native child agents `.claude/agents/*.md` (model and effort in their frontmatter; `.claude/skills/poteto-mode/references/orca-runtime.md`). The owner's standing orders — `.claude/preferences.md` (his words; each item ends with the one file where its rule is operative; the coordinator's file, children get their part through the agent file — В-279, tokens). **The two main orders — В-277 and В-278 — are Core rules 1–2 below (hook: agree-opener); the standard — `docs/research/CRITICAL-THINKING.md`.** **Permission (27.11):** the next step in the owner's direction (protocol, critic, run, verifier, merge after PASS, the next task from a result) — at once, without «Запускаю?» ("Launching?"); what is the owner's to decide: Core 18.
 
 **Child agents (исп / пров / чит / крит): English only, silent until the final report.** No text between tool calls; the report language and length below are enforced by `.claude/hooks/alpha_hooks.py` (SubagentStop); mid-run only a blocker or an owner question (owner's words verbatim in Russian). MANDATORY (В-164, owner 27.11 «нахуя они вообще тогда что тоо пишут?»): final report ≤ 5 lines, one idea per line, ≤ 20 words each: status · answer + key numbers · branch + SHA · card (`kb/task/TK-NNN.md`) · deviations; the rest goes into the kb card. **Language of repository documents (В-248, replaces В-151 for documents): all repository documents — `docs/**`, `kb/**`, `.claude/**`, `AGENTS.md` — are written in English; a new document is written in English at once; the owner's words are quoted verbatim in Russian inside «…»; answers to the owner in chat stay Russian (п. 4).**
+
+## Core rules (C1–C35)
+
+The owner's standing rules, one home each (owner 13.12: «не должно лежать в памяти тк память не всегда читается. должно лежать там где это будет использоваться»). Text here, or the one file that holds it; the auto-memory keeps facts only. «→ hook» = enforced by `.claude/hooks/alpha_hooks.py`. The owner's words and cases: `.claude/preferences.md`, `.claude/preferences-why.md`.
+
+1. Never agree because the owner (or anyone, a critic, a child, you) said it: first line = agree / disagree / partly WITH the number; none → «не посчитано: <the count that decides>». [В-277; → hook agree-opener]
+2. Critical thinking is not distrust: accept no phrase, drop no hypothesis by first look or average; the seven moves → `docs/research/CRITICAL-THINKING.md` §2. [В-278]
+3. Research is search, every result is a direction → RULEBOOK §4. [В-282]
+4. Attack every result before it leaves → RULEBOOK §4. [В-247]
+5. No «better / worse» before the cause → RULEBOOK §3 «Cause before verdict». [no card: E07]
+6. A claim about a study goes to the critic first; the coordinator gives no final study verdict without a critic record (else «проверяю у критика» / «моё рассуждение, не вердикт»); «тупик / закрыто» never; never invent a child's rationale → RULEBOOK §4 and `.claude/agents/critic.md`. [В-263, В-282]
+7. Before a run: thesis, data that SEES the object, VESSELS row as guidance, unit cost × count → RULEBOOK §2. [В-272, В-276, В-282, В-293]
+8. «X broke» is a hypothesis until reproduced; the cause is our code until independent proof of network. [no card: E34]
+9. Read the card's Result and Verdict before calling anything open; never describe the bot from memory → RULEBOOK §4. [no card: E39]
+10. Labels measured / model / guess → RULEBOOK §5 «Labels». [no card: E40]
+11. Money units, first number → RULEBOOK §5 «Money units». [В-274, В-238, В-169, В-267]
+12. Strategy stats: sum + count, never a median or a mixed per-trade mean → RULEBOOK §5. [no card: M03 M06]
+13. Monthly table, never a year total; the next rung 2→3→4→5 % → RULEBOOK §5 «Monthly table and robustness». [В-271, В-268, В-78, В-299]
+14. Owner answers: Russian, its line in trading words with the number first, «почему» = my own mechanism in 2–3 theses, never «critic says»; ≤ 5 lines (hook length); GMT+4 (hook). Brevity is of meaning (13.12: «Это касалось не только строк но и смыслов. Воды ты нахуй льешь много»): no status lists of running agents, no restating; write to him ONLY on a result with a number or a decision of his — no «запустил / проверяет / правки внесены» (13.12: «это действительно не избыточно … и нужно»); no variant codes or jargon. A «why» question → 1–2 sentences with the mechanism. [no card: O04 O06; → hook length, idle, event-number]
+15. A trade question → my own tick and level check, yes / no first, then mechanism and cost on other trades. [no card: O07]
+16. Terms: DD, SL, WR, TP, BE; buy / sell = order side only, вход / выход = trade parts; просадка ≠ пролив. [S-86]
+17. Quote the owner verbatim; never «вы сказали X» unless he did; never invent his approval or his number. [no card: O09; → hook spawn-quote]
+18. The owner gets only money, direction, risk, the irreversible; research forks → coordinator + critic. A direct order → at once, verbatim; «исправляй» → fix now, no pause; «не понял» → plain words + 2–3 options; «хз / как хочешь» → my call, in force only by his word. A step of his settled order → no «Запускаю?» (→ hook go-question; escape line «Owner decision: …»). [В-53, В-165, В-39]
+19. The owner exploring an idea → answer and collect; launch when he closes it. One remark is not a rule: ask one short question before replanning. An owner question never blocks the part of a run common to all answers. [no card: O15]
+20. The minimal version that meets his words; extras = a one-line offer after. Tokens little, never stall his task; no unasked fan-outs. [S-149, В-279]
+21. Never propose renting or buying servers, hiring, real-money trading, a BTC hedge leg — speed up the method instead. [S-159]
+22. Before a pass over 15 min and before developing anything: what exists (a revision first), what is new, the cost; one plan → one batch → `.claude/skills/poteto-mode/SKILL.md` «Plan and batch». [S-196, S-213, В-147, S-109, В-292, В-300]
+23. Compute and child limits: the PC ≤ 2 python processes, no pools, heavy compute on srv → `.claude/agents/executor.md`; ≤ 4 children, a 5th by the RAM / CPU sample → `.claude/skills/poteto-mode/references/orca-runtime.md`. [В-103, S-147, В-302]
+24. An artifact on disk; a replaced document → archive → «Checks, git, code» below.
+25. Safeguards are mechanical, not remembered: a checkable rule becomes a hook (the PreToolUse / Stop hooks), failures are loud, never «всё ок» for show. A rule that governs how work is done lives where the work executes — a hook, the role's agent file, the skill / playbook of the step, this file — never in auto-memory (owner 13.12). [В-283]
+26. Handoff at 265 k tokens → hook (context guard), the procedure it injects. [В-280]
+27. Models, effort, the split of a big task → `.claude/skills/poteto-mode/SKILL.md` «Child agents». [В-281, В-295, В-297; → hook spawn-split]
+28. Blocked by a hook = rewrite, never argue: answer length, child report, go-question, style (bps, task ids, UTC), force-push, cargo, owner-order (a decision said in chat → a card or «Не решение: …»); a hook message is one short line. [В-288, В-290]
+29. Research rules are one file: `docs/research/RULEBOOK.md`. [В-283, В-287]
+30. Sofia: Solta and docker services there are the owner's → «Machines» below. [В-154; → hook sofia-owner-services]
+31. Owner pages: React + shadcn/ui front, dark theme by default → `.claude/skills/poteto-mode/references/owner-rules.md`. [В-193]
+32. No copy of data re-downloadable from Binance → `.claude/agents/executor.md`. [В-258]
+33. A refactor cuts code → `.claude/skills/poteto-mode/playbooks/refactoring.md`. [S-222]
+34. **Speed is an axiom, not a goal** (owner 13.12: «скорость не цель а аксиома блять. мы год стратегию делать будем или неделю?», «надо ульра быстро на сколько вохможно»): the fastest existing path is the default of every run, a slower one needs a written reason; a run brief carries a `Speed:` line (→ hook spawn-speed), the report gives wall time and engine idle share → `.claude/agents/executor.md`, `.claude/skills/poteto-mode/SKILL.md` «The brief». [В-304, В-305]
+35. TypeSafe boundary: rules, numbers and statuses are checked by code with a hard failure; a model only for the meaning of free text, printed as «мнение модели», never next to metrics → `.claude/agents/executor.md`. [S-81, В-163]
 
 ## Now
 
@@ -40,7 +80,7 @@ Work in Orca follows pstack: the coordinator is the main chat, executors / verif
 Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownHostsFile=...` (Cyrillic in HOME).
 
 - **srv `5.231.25.224`**: runs, downloads, collectors (`/data/collect/`), builds; long processes — `systemd-run`.
-- **VPS Sofia `13.140.29.171`**: builds and checks by default; no runs (except В-101); the disk-space watchdog cuts builds when free space < 12 GB (10 GB reserve + 2 GB check peak, В-232).
+- **VPS Sofia `13.140.29.171`**: the Solta and docker services there are the owner's — never stop, remove, restart or prune them (В-154, hook); builds and checks by default; no runs (except В-101); the disk-space watchdog cuts builds when free space < 12 GB (10 GB reserve + 2 GB check peak, В-232).
 - **Storage Box** `u677479@u677479.your-storagebox.de:23`, key; only ls, du, df, rsync/sftp.
 - Do not use: calc, Steam Deck, the old collector `139.99.91.22` (В-102, В-104).
 
@@ -54,6 +94,7 @@ Cards — `kb/machine/`. ssh from the PC — always with `-i` and `-o UserKnownH
 
 ## Pitfalls
 
+- The `viking-docs` MCP commits ~1.7 GB per Claude session (18.11: user-scoped, 11 threads crashed the owner's browser, commit 35 GB): keep it project-scoped, never back in user `mcpServers`; when PC RAM is high check the `mcp_server.py` copies first.
 - Bybit returns 403 from some countries (the PC and srv have access).
 - On servers no `find`/`du` over big directories outside `systemd-run` (a dropped ssh leaves them running).
 - On srv no `pkill`/`killall` by name (on 19.11 it killed someone else's run TK-599): only `systemctl stop <your own unit>`.

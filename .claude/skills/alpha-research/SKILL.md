@@ -56,6 +56,6 @@ The three-stage check of a rule (В-261) is RULEBOOK §3; the framing check of e
 
 ## Roles
 
-Who decides what: digest 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`); the critic places the result on the two axes, attacks the cell, and ends with the development paths (`.claude/agents/critic.md`).
+Who decides what: Core 18. The executor computes strictly by the protocol and writes deviations into the protocol section «Deviations» and the journal; the verifier checks the gates before a verdict (`.claude/agents/verifier.md`); the critic places the result on the two axes, attacks the cell, and ends with the development paths (`.claude/agents/critic.md`).
 
 If pressed «give one number» — give the mean and the interval and say in one phrase why not the maximum.
