@@ -10,7 +10,7 @@ set -u
 TRUNK=${LAND_TRUNK:-master}
 REMOTE=${LAND_REMOTE:-origin}
 GH=${LAND_GH:-gh}
-export ALPHA_LAND=1   # marker: the merge below is the sanctioned one (land_gate.py)
+# no environment marker: land.sh's git calls are not tool calls, land_gate.py never sees them (a marker would only be a bypass)
 
 die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
@@ -18,14 +18,23 @@ has_remote() { [ -z "${LAND_NO_PUSH:-}" ] && git remote get-url "$REMOTE" >/dev/
 
 # ---- the cleanup of branches already merged (row #7: 84 merged, undeleted) ----
 # Deletable = fully merged into the trunk (its commits stay in the trunk) AND tagged archive/<name>; --tag also tags the untagged merged ones first.
+# Never touched: a branch checked out in ANY worktree (local or its origin twin: a live task branch), a branch whose tip or reflog is newer than
+# LAND_LIVE_DAYS (7), a branch with a commit not in the trunk. --apply runs `git fetch --prune` first so the lists are current.
 if [ "${1:-}" = "--cleanup" ]; then
   shift; apply=0; tagmissing=0
   for f in "$@"; do case "$f" in --apply) apply=1;; --tag) tagmissing=1;; *) die "--cleanup takes --apply and --tag, got «$f»";; esac; done
+  [ $apply = 1 ] && has_remote && { git fetch -q --prune "$REMOTE" || die "git fetch --prune $REMOTE failed — no cleanup on stale refs"; }
   held=$(git worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
-  n_local=0; n_remote=0; n_held=0; n_untagged=0
+  cutoff=$(( $(date +%s) - ${LAND_LIVE_DAYS:-7} * 86400 ))
+  n_local=0; n_remote=0; n_held=0; n_untagged=0; n_live=0
+  # live = the tip commit (one table for all refs) or, for a local branch, its own reflog moved within LAND_LIVE_DAYS
+  dates=$(git for-each-ref --format='%(refname:short) %(committerdate:unix)' refs/heads "refs/remotes/$REMOTE")
+  is_live() { local t r; t=$(echo "$dates" | awk -v n="$1" '$1==n{print $2; exit}'); [ "${t:-0}" -ge "$cutoff" ] && return 0
+              r=$(git reflog show --format=%ct "$1" 2>/dev/null | head -1); [ "${r:-0}" -ge "$cutoff" ]; }
   tags=$(git tag -l 'archive/*')
   for b in $(git branch --merged "$TRUNK" --format='%(refname:short)' | grep -vx "$TRUNK"); do
-    if echo "$held" | grep -qx "$b"; then n_held=$((n_held+1)); continue; fi
+    if echo "$held" | grep -qxF "$b"; then n_held=$((n_held+1)); continue; fi
+    if is_live "$b"; then n_live=$((n_live+1)); continue; fi
     if ! echo "$tags" | grep -qxF "archive/$b"; then
       [ $tagmissing = 1 ] || { n_untagged=$((n_untagged+1)); continue; }
       [ $apply = 1 ] && git tag "archive/$b" "$b"
@@ -35,6 +44,8 @@ if [ "${1:-}" = "--cleanup" ]; then
   done
   if has_remote; then
     for r in $(git branch -r --merged "$TRUNK" --format='%(refname:short)' | sed "s|^$REMOTE/||" | grep -vxE "$TRUNK|HEAD|$REMOTE|origin/HEAD.*"); do
+      if echo "$held" | grep -qxF "$r"; then n_held=$((n_held+1)); continue; fi
+      if is_live "$REMOTE/$r"; then n_live=$((n_live+1)); continue; fi
       if ! echo "$tags" | grep -qxF "archive/$r"; then
         [ $tagmissing = 1 ] || { n_untagged=$((n_untagged+1)); continue; }
         [ $apply = 1 ] && git tag "archive/$r" "$REMOTE/$r"
@@ -44,7 +55,7 @@ if [ "${1:-}" = "--cleanup" ]; then
     done
   fi
   mode=dry-run; [ $apply = 1 ] && mode=APPLIED
-  echo "cleanup ($mode): local $n_local, $REMOTE $n_remote; held by a worktree (skipped) $n_held; merged but untagged (kept, use --tag) $n_untagged"
+  echo "cleanup ($mode): local $n_local, $REMOTE $n_remote; held by a worktree (skipped) $n_held; live < ${LAND_LIVE_DAYS:-7} d (skipped) $n_live; merged but untagged (kept, use --tag) $n_untagged"
   exit 0
 fi
 
@@ -67,14 +78,30 @@ AHEAD=$(git rev-list --count "$TRUNK..$B")
 SHA=$(git rev-parse "$B"); S9=${SHA:0:9}
 TAG="archive/$B"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
-CARD=""; [ -z "$TK" ] || CARD="kb/task/$TK.md"
-[ -z "$CARD" ] || [ -f "$CARD" ] || die "no card $CARD"
+CARD=""; CARDTXT=""
+if [ -n "$TK" ]; then   # the card as committed on the branch (it is written there), else on the trunk
+  CARD="kb/task/$TK.md"
+  CARDTXT=$(git show "$B:$CARD" 2>/dev/null || git show "$TRUNK:$CARD" 2>/dev/null) || die "no card $CARD on $B or $TRUNK"
+fi
 
-# 1. the verifier's LAND for exactly this head SHA (landing.md 4-5): a line with LAND and the SHA in docs/research/reviews/
+# 1. the verifier's LAND for exactly this head SHA (landing.md 4-5): a line «LAND <branch> <sha>» COMMITTED in docs/research/reviews/ on the branch or the
+#    trunk (git grep at the ref, never the working tree — an untracked echo is not a record). The SHA is the head, or an ancestor of it when only
+#    review records came after it (the record commit itself).
 REV=docs/research/reviews
+rec_lines() { { git grep -hE "$1" "$B" -- "$REV" 2>/dev/null; git grep -hE "$1" "$TRUNK" -- "$REV" 2>/dev/null; }; }
 LAND_LINES=""
-[ -d "$REV" ] && LAND_LINES=$(grep -rhE "$S9" "$REV" 2>/dev/null | grep -E '(^|[^A-Za-z])LAND([^A-Za-z]|$)' | grep -vE 'RETURN|FAIL|BLOCKED' | head -1)
-[ -n "$LAND_LINES" ] || die "no verifier LAND for $B @ $S9 — a record in $REV/ with a line «LAND $B $S9» (a new commit voids the verdict)"
+while IFS= read -r line; do
+  echo "$line" | grep -qE '(^|[^A-Za-z])LAND([^A-Za-z]|$)' || continue
+  echo "$line" | grep -qE 'RETURN|FAIL|BLOCKED' && continue
+  echo "$line" | grep -qF "$B" || continue
+  for tok in $(echo "$line" | grep -oE '[0-9a-f]{9,40}'); do
+    V=$(git rev-parse -q --verify "$tok^{commit}" 2>/dev/null) || continue
+    if [ "$V" = "$SHA" ] || { git merge-base --is-ancestor "$V" "$SHA" && ! git diff --name-only "$V" "$SHA" | grep -qv "^$REV/"; }; then LAND_LINES="$line"; VER="$V"; break 2; fi
+  done
+done <<EOT
+$(rec_lines '(^|[^A-Za-z])LAND([^A-Za-z]|$)')
+EOT
+[ -n "$LAND_LINES" ] || die "no committed verifier LAND for $B @ $S9 — a line «LAND $B <head sha>» committed in $REV/ (on the branch: only record files after that sha; a new code commit voids it)"
 
 # 2. master CI (row #5): a red trunk run means a fix first
 CI=$("$GH" run list --branch "$TRUNK" --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null || echo "?")
@@ -84,12 +111,12 @@ case "$CI" in
 esac
 
 SUBJ=$(git log --format=%s "$TRUNK..$B")
-card_has() { [ -n "$CARD" ] && grep -qE "$1" "$CARD"; }
+card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
 if echo "$B
 $SUBJ" | grep -qiE 'perf|speed|быстр|pgo'; then
-  { grep -rhE "Equiv:.*$S9" "$REV" 2>/dev/null; [ -z "$CARD" ] || grep -hE "Equiv:.*$S9" "$CARD" 2>/dev/null; } | grep -q . \
-    || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: $S9 <guard.py equiv digest>» in $REV/ or the card"
+  { rec_lines "Equiv:.*${VER:0:9}"; echo "$CARDTXT" | grep -E "Equiv:.*${VER:0:9}"; } | grep -q . \
+    || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: ${VER:0:9} <guard.py equiv digest>» in $REV/ or the card"
 fi
 # 4. a fix has a failing test in the diff or a «Repro:» in the card (row #97)
 if echo "$SUBJ" | grep -qiE '(^|[^a-z])fix'; then
@@ -100,7 +127,7 @@ fi
 # 5. a refactor cuts code: «Lines: A → B», B < A, and the diff deletes more than it adds (row #109)
 if echo "$B" | grep -qE '(^|/)refactor'; then
   [ -n "$CARD" ] || die "a refactor-* branch needs the card (pass TK-NNNN) with «Lines: A → B»"
-  LN=$(grep -E '^Lines:' "$CARD" | head -1 | grep -oE '[0-9]+' | head -2 | tr '\n' ' ')
+  LN=$(echo "$CARDTXT" | grep -E '^Lines:' | head -1 | grep -oE '[0-9]+' | head -2 | tr '\n' ' ')
   A=${LN%% *}; Bn=$(echo "$LN" | awk '{print $2}')
   [ -n "$A" ] && [ -n "$Bn" ] || die "the card $CARD has no «Lines: A → B» line"
   [ "$Bn" -lt "$A" ] || die "refactor must cut code: Lines: $A → $Bn is not smaller"
