@@ -7134,3 +7134,5 @@ fn live_night_table_needs_no_tape_and_the_skip_set_drops_only_night_signals() {
     assert!(set.contains(&(0, sigs[0][0].ms)) && set.contains(&(1, sigs[0][2].ms)));
     assert_eq!((st.cands, st.dropped, st.no_key, st.no_value), (4, 2, 0, 0));
 }
+// TK-1049: funding coverage line of the run
+mod tk1049_tests;

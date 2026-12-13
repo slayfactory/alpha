@@ -12,10 +12,16 @@ Per day D (default: every day after `<root>/win/LAST_DAY` up to yesterday UTC, i
   3. under the engine lock /data/p42-engine.lock (waits <= 30 min; refuses beside a foreign `breakout tick`): fwd_pack.py --go --from D --min-free-gb 5
      (trades -> `.tk` in the tick store, the zip -> 0-B stub), links of D into the window tree, `breakout convert` of the whole window -> `.b42` per contract,
      the bar check of D, an atomic swap of `<root>/win/cache`.
+     Before the lock (TK-1049): the funding rows of every window contract up to D from the public funding-rate endpoint (`funding_fill.py`, rows appended to the
+     `funding.csv` of the window links; status `FAIL funding` when fewer than 99 % of the day's contracts have a row of D) — so the convert carries them.
   4. one csv line per attempt in `<root>/days.csv`: date, contracts, rows, status (+ bars contracts / rows, free GB, run UTC). Status OK is the real outcome of every step.
-Idempotent: a day <= LAST_DAY is skipped (no network at all). Window: `<root>/win` = T0 2026-11-05 (as the n2 windows), cache grid 80 days -> the last day 2027-01-23."""
+Idempotent: a day <= LAST_DAY is skipped (no network at all). `--day D` after LAST_DAY + 1 fills every skipped day first (in order). `--rebuild`: funding to LAST_DAY +
+the convert / bar check / swap of the window cache under the lock, no day added (status line `REBUILD_OK`). Window: `<root>/win` = T0 2026-11-05 (as the n2 windows), cache grid 80 days -> the last day 2027-01-23."""
 import argparse, csv, datetime as dt, fcntl, json, os, shutil, struct, subprocess, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import funding_fill
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 S3 = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
@@ -44,7 +50,7 @@ def d_of(s):
 class Day:
     def __init__(self, a, day):
         self.a, self.day, self.r = a, day, a.root
-        self.n_contracts = self.rows = self.bar_c = self.bar_rows = 0
+        self.n_contracts = self.rows = self.bar_c = self.bar_rows = self.fund_rows = 0
 
     def say(self, m):
         line = "%s %s %s" % (now().strftime("%FT%TZ"), self.day, m)
@@ -107,6 +113,68 @@ def bar_check(cache, syms, day):
     return n, tot
 
 
+def acquire_lock():
+    """The engine lock `/data/p42-engine.lock` (waits <= 30 min) -> (file, None) or (None, `BUSY ...` status)."""
+    lk = open(LOCK, "a")
+    t = time.time()
+    while True:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return lk, None
+        except OSError:
+            if time.time() - t > 1800:
+                lk.close()
+                return None, "BUSY (engine lock held > 30 min; retried by the timer)"
+            time.sleep(5)
+
+
+def release_lock(lk):
+    fcntl.flock(lk, fcntl.LOCK_UN)
+    lk.close()
+
+
+def rebuild_cache(D, W, day, agg):
+    """Whole-window `breakout convert` into `cache.next`, the bar check of `day`, the atomic swap of `cache`. Under the engine lock. None = done, else the FAIL status."""
+    r = os.path.dirname(W)
+    nxt, cur, prevc = (os.path.join(W, x) for x in ("cache.next", "cache", "cache.prev"))
+    if os.path.exists(nxt):
+        shutil.rmtree(nxt)
+    env = dict(os.environ, P42_T0=T0)
+    cv = subprocess.run([BIN, "breakout", "convert", "--src", os.path.join(W, "tree", "klines"), "--out", nxt, "--threads", "4"], capture_output=True, text=True, env=env)
+    open(os.path.join(r, "convert.log"), "a").write("== %s\n%s%s\n" % (day, cv.stdout, cv.stderr))
+    if cv.returncode:
+        return "FAIL convert: " + (cv.stderr.strip().splitlines() or ["?"])[-1][:200]
+    syms = sorted(open(os.path.join(W, "universe", "symbols-crypto.txt")).read().strip().split(","))
+    D.bar_c, D.bar_rows = bar_check(nxt, syms, day)
+    inwin = len(set(syms) & agg)
+    if D.bar_c * 100 < inwin * 99:
+        return "FAIL bars (contracts with bars on the day %d of %d in the window universe)" % (D.bar_c, inwin)
+    if os.path.exists(prevc):
+        shutil.rmtree(prevc)
+    if os.path.exists(cur):
+        os.rename(cur, prevc)
+    os.rename(nxt, cur)
+    if os.path.exists(prevc):
+        shutil.rmtree(prevc)
+    return None
+
+
+def fund_step(D, W, day, agg):
+    """TK-1049: funding rows of every window contract up to `day` (public endpoint, appended to the linked funding.csv). None = done, else the FAIL status."""
+    try:
+        st = funding_fill.fill(W, T0, day, say=D.say)
+    except Exception as e:  # noqa: BLE001 - any fetch / write error: no OK for the day
+        return "FAIL funding: %s" % str(e)[:200]
+    syms = set(open(os.path.join(W, "universe", "symbols-crypto.txt")).read().strip().split(","))
+    inwin = len(syms & agg)
+    D.fund_rows = st["rows_added"]
+    D.say("funding: +%d rows, %d extended, %d created, %d contracts without a row, %d with a row of the day" % (
+        st["rows_added"], st["extended"], st["created"], len(st["no_rows"]), st["last_day_contracts"]))
+    if st["last_day_contracts"] * 100 < inwin * 99:
+        return "FAIL funding (contracts with a funding row of the day %d of %d in the window universe)" % (st["last_day_contracts"], inwin)
+    return None
+
+
 def run_day(a, day):
     r = a.root
     D = Day(a, day)
@@ -151,16 +219,12 @@ def run_day(a, day):
         for z in ("%s/klines/%s/%s-1m-%s.zip" % (DL, s, s, day), "%s/klines/%s/%s-1m-%s.zip.sha256" % (DL, s, s, day)):
             if os.path.exists(z) and os.path.exists("%s/klines-csv/%s/%s.csv" % (DL, s, day)):
                 os.remove(z)
-    lk = open(LOCK, "a")
-    t = time.time()
-    while True:
-        try:
-            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            break
-        except OSError:
-            if time.time() - t > 1800:
-                return D.log("BUSY (engine lock held > 30 min; retried by the timer)")
-            time.sleep(5)
+    err = fund_step(D, W, day, agg)
+    if err:
+        return D.log(err)
+    lk, err = acquire_lock()
+    if err:
+        return D.log(err)
     try:
         if foreign_engine():
             return D.log("BUSY (a foreign `breakout tick` runs outside the lock)")
@@ -182,31 +246,33 @@ def run_day(a, day):
                 if os.path.lexists(dst):
                     os.remove(dst)
                 os.symlink(os.path.realpath(src), dst)
-        nxt, cur, prevc = (os.path.join(W, x) for x in ("cache.next", "cache", "cache.prev"))
-        if os.path.exists(nxt):
-            shutil.rmtree(nxt)
-        env = dict(os.environ, P42_T0=T0)
-        cv = subprocess.run([BIN, "breakout", "convert", "--src", os.path.join(W, "tree", "klines"), "--out", nxt, "--threads", "4"], capture_output=True, text=True, env=env)
-        open(os.path.join(r, "convert.log"), "a").write("== %s\n%s%s\n" % (day, cv.stdout, cv.stderr))
-        if cv.returncode:
-            return D.log("FAIL convert: " + (cv.stderr.strip().splitlines() or ["?"])[-1][:200])
-        syms = sorted(open(os.path.join(W, "universe", "symbols-crypto.txt")).read().strip().split(","))
-        D.bar_c, D.bar_rows = bar_check(nxt, syms, day)
-        inwin = len(set(syms) & agg)
-        if D.bar_c * 100 < inwin * 99:
-            return D.log("FAIL bars (contracts with bars on the day %d of %d in the window universe)" % (D.bar_c, inwin))
-        if os.path.exists(prevc):
-            shutil.rmtree(prevc)
-        if os.path.exists(cur):
-            os.rename(cur, prevc)
-        os.rename(nxt, cur)
-        if os.path.exists(prevc):
-            shutil.rmtree(prevc)
+        err = rebuild_cache(D, W, day, agg)
+        if err:
+            return D.log(err)
         open(os.path.join(W, "LAST_DAY"), "w").write(day + "\n")
     finally:
-        fcntl.flock(lk, fcntl.LOCK_UN)
-        lk.close()
-    return D.log("OK" + (" (zero-row files: %d)" % len(zero) if zero else ""))
+        release_lock(lk)
+    return D.log("OK" + (" (zero-row files: %d)" % len(zero) if zero else "") + " (funding rows +%d)" % D.fund_rows)
+
+
+def rebuild_only(a, last):
+    """`--rebuild`: funding up to LAST_DAY, then the whole-window convert / bar check / swap under the engine lock (e.g. after the funding rows were extended)."""
+    W = os.path.join(a.root, "win")
+    D = Day(a, last)
+    syms = set(open(os.path.join(W, "universe", "symbols-crypto.txt")).read().strip().split(","))
+    err = fund_step(D, W, last, syms)
+    if not err:
+        lk, err = acquire_lock()
+        if not err:
+            try:
+                if foreign_engine():
+                    err = "BUSY (a foreign `breakout tick` runs outside the lock)"
+                else:
+                    err = rebuild_cache(D, W, last, syms)
+            finally:
+                release_lock(lk)
+    D.log(err or "REBUILD_OK")
+    return 0 if not err or err.startswith("BUSY") else 1
 
 
 def bootstrap(r):
@@ -233,19 +299,23 @@ def main():
     ap.add_argument("--root", default="/data/p42-daily")
     ap.add_argument("--day", default="")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--rebuild", action="store_true", help="funding to LAST_DAY + convert / bar check / swap of the window cache, no day added")
     a = ap.parse_args()
     os.makedirs(a.root, exist_ok=True)
     bootstrap(a.root)
     last = open(os.path.join(a.root, "win", "LAST_DAY")).read().strip()
     yest = (now().date() - dt.timedelta(days=1)).isoformat()
-    days = [a.day] if a.day else [(d_of(last) + dt.timedelta(days=i)).isoformat() for i in range(1, (d_of(yest) - d_of(last)).days + 1)]
+    if a.rebuild:
+        return rebuild_only(a, last)
+    # default: every day after LAST_DAY up to yesterday; `--day D` is the same range cut at D (a day past LAST_DAY + 1 first fills the skipped days, in order)
+    upto = a.day or yest
+    days = [(d_of(last) + dt.timedelta(days=i)).isoformat() for i in range(1, (d_of(upto) - d_of(last)).days + 1)]
     if not days:
-        print("nothing to do: LAST_DAY %s, yesterday %s" % (last, yest))
+        print("nothing to do: LAST_DAY %s, %s %s" % (last, "--day" if a.day else "yesterday", upto))
         return 0
+    if a.day and len(days) > 1:
+        print("--day %s is past LAST_DAY %s + 1: filling the skipped days first: %s" % (a.day, last, ",".join(days[:-1])), flush=True)
     for day in days:
-        if a.day and day <= last:
-            print("skip %s: LAST_DAY %s (idempotent)" % (day, last))
-            continue
         st = run_day(a, day)
         if not st.startswith(("OK", "DRY")):
             return 0 if st.startswith(("NOTYET", "BUSY")) else 1          # NOTYET / BUSY: the timer retries; a real failure turns the unit red

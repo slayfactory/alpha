@@ -181,6 +181,7 @@ pub(in crate::breakout) fn compute(
         syms.len(),
         jobs.len()
     );
+    eprintln!("{}", data::fund_line(syms));
     // TK-607 (L2): jobs with an entry in the signal cache do not go through phase 1; the others are computed as before
     let t_sc_open = t0.elapsed().as_secs_f64();
     let (keys, mut sigs, mut ctr, todo) = match ctx.ext {
