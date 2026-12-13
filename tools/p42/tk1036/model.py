@@ -43,27 +43,42 @@ def stop_level(L8, z, natr):
     return -(-(L8 * (BP + z)) // BP) if z is not None else L8 + int(np.ceil(L8 * natr))
 
 
+_memo = {"t": None, "k": {}}
+
+
+def _pre(t, p, bf, i0, tf):
+    """the arrays of the window after the fill (one memo per path and fill index: the 40 cell lines of a path share a handful of fills)."""
+    if _memo["t"] is not t:
+        _memo["t"], _memo["k"] = t, {}
+    if i0 not in _memo["k"]:
+        j1 = int(np.searchsorted(t, tf + H24, "left"))
+        a = i0 + 1
+        if j1 <= a:
+            _memo["k"][i0] = None
+        else:
+            tt, pp, bb = t[a:j1], p[a:j1], bf[a:j1]
+            xi = np.flatnonzero(bb)
+            _memo["k"][i0] = (tt, pp, bb, np.maximum.accumulate(pp), -np.minimum.accumulate(pp), xi, tt[xi])
+    return _memo["k"][i0]
+
+
 def exit_sim(t, p, bf, i0, e8, stop8, T, cut, fee_in):
     """one short filled at index i0 (price e8): exits on the prints strictly after i0, window = fill + 24 h. Returns (kind, net fraction, offset ms) or None (no print after the fill)."""
     tf = int(t[i0])
-    j1 = int(np.searchsorted(t, tf + H24, "left"))
-    a = i0 + 1
-    if j1 <= a:
+    pre = _pre(t, p, bf, i0, tf)
+    if pre is None:
         return None
-    tt, pp, bb = t[a:j1], p[a:j1], bf[a:j1]
-    cmax, cmin = np.maximum.accumulate(pp), np.minimum.accumulate(pp)
+    tt, pp, bb, cmax, ncmin, xi, tx = pre
     iS = int(np.searchsorted(cmax, stop8, "left"))
     tS = int(tt[iS]) if iS < len(tt) else INF
     lvl = (e8 * (BP - T) - 1) // BP
-    iT = int(np.searchsorted(-cmin, -lvl, "left"))
+    iT = int(np.searchsorted(ncmin, -lvl, "left"))
     tT = int(tt[iT]) if iT < len(tt) else INF
     tC = INF
     if cut:
         ic = int(np.searchsorted(tt, tf + cut * 1000, "left")) - 1
         if ic >= 0 and pp[ic] > e8 * (BP - 30) // BP:
             tC = tf + cut * 1000
-    xi = np.flatnonzero(bb)
-    tx = tt[xi]
 
     def market(ts):
         k = int(np.searchsorted(tx, ts + LAT, "left"))

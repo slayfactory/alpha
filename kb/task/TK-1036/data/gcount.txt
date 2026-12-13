@@ -1,0 +1,2 @@
+d30 {'csv_pool_lag15': 268, 'model_fill_any': 331, 'fill_R': 280, 'fill_R_in_csv_pool': 265, 'fill_R_not_in_csv_pool': 15, 'csv_pool_no_fill': 3, 'fill_first_event': 241, 'fill_after_first_event': 39, 'fill_before_exit': 51}
+d0 {'csv_pool_lag15': 268, 'model_fill_any': 279, 'fill_R': 266, 'fill_R_in_csv_pool': 217, 'fill_R_not_in_csv_pool': 49, 'csv_pool_no_fill': 51, 'fill_first_event': 102, 'fill_after_first_event': 164, 'fill_before_exit': 13}
