@@ -5,7 +5,7 @@ is the net for the rest.
 
     python tools/order_sweep.py [transcript.jsonl] [--since YYYY-MM-DD] [--width 200]
 
-Default transcript: the newest *.jsonl in the coordinator project directory under ~/.claude/projects/. Dropped: tool
+Default transcript: the newest *.jsonl in the coordinator project directories (main checkout, T3 worktree threads) under ~/.claude/projects/. Dropped: tool
 results, system / hook / skill text, interrupted / attached-image markers (the owner's «[Image #1] text» stays), agent mail, child briefs, side-chain turns,
 pasted text (a table, a heading, > 3000 chars). Kept: everything else the owner typed, even «да» (an approval is a decision).
 `--since` default = the date of the newest card in kb/decision (inclusive: cards carry a day, not a time)."""
@@ -20,7 +20,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PROJECTS = os.path.join(os.path.expanduser("~"), ".claude", "projects")
-DIRS = ("C--visual-projects-alpha",)  # the coordinator's project dir
+DIRS = ("C--visual-projects-alpha", "C--Users----------t3-worktrees-alpha-*")  # main checkout + T3 worktree threads (glob)
 WIDTH = 200
 SHORT = 25  # an owner message shorter than this is printed with the assistant line it answers
 _spec = importlib.util.spec_from_file_location("alpha_hooks", os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py"))
@@ -52,8 +52,7 @@ def newest_transcript(dirs=DIRS, base=PROJECTS):
 
 
 def keep(text):
-    return bool(text and text.strip() and len(text) <= H.ORDER_MAX and not SKIP.match(text) and not H.AGENT_EVENT.search(text)
-                and not H.WORKER_PREAMBLE.search(text) and not H.ORDER_PASTED.search(text))
+    return bool(text and text.strip() and len(text) <= H.ORDER_MAX and not SKIP.match(text) and not H.AGENT_EVENT.search(text) and not H.ORDER_PASTED.search(text))
 
 
 def assistant_text(e):

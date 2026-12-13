@@ -82,7 +82,7 @@ def main():
             continue
         sessions += 1
         first = next((H._user_text(e) for e in es if e.get("type") == "user" and H._user_text(e)), "")
-        worker = bool(H.WORKER_PREAMBLE.search(first)) or os.sep + "subagents" + os.sep in path
+        worker = os.sep + "subagents" + os.sep in path
         if not worker:
             coord += 1
         opened = set()
