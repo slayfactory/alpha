@@ -47,10 +47,11 @@ def items_verdict(text, nums):
             + ", ".join(map(str, miss)) + ".")
 
 
-# ---------- the six owner-rule lines of a verifier / critic record ----------
+# ---------- the owner-rule lines of a verifier / critic record ----------
 RECORD_AGENTS = {"verifier", "critic", "turbo-critic"}
-RECORD_LINES = ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting", "Page only what asked",
-                "Repeated directive → agent file", "Speed first")  # «Speed first»: owner 13.12 В-304/В-305 - how the step was made fast (jobs / subset / cache / wall) or n/a
+# required always: the two lines every step has an answer for. The other owner-rule lines (one remark ≠ rule, common part not blocked, owner task not
+# waiting, page only what asked, repeated directive → agent file) are written only as a finding, never as «n/a» filler (TK-1067).
+RECORD_LINES = ("Scope vs owner words", "Speed first")  # «Speed first»: owner 13.12 В-304/В-305 - how the step was made fast (jobs / subset / cache / wall)
 
 
 def checkout_roots(root):
@@ -122,7 +123,7 @@ def axes_missing(body):
 
 
 def record_verdict(text, d, agent=None):
-    """Verifier / critic report: the six owner-rule lines (value «n/a» allowed) stand in the report or in the record it names;
+    """Verifier / critic report: the two always-required lines (RECORD_LINES) stand in the report or in the record it names;
     for a critic / turbo-critic also the two axis lines (AXES_LINES)."""
     body = text
     for f in record_paths(text, d):
@@ -134,7 +135,7 @@ def record_verdict(text, d, agent=None):
     out = []
     miss = [n for n in RECORD_LINES if not re.search(r"(?im)^[\s>*_-]*" + re.escape(n) + r"[\s*_]*:", body)]
     if miss:
-        out.append("Record lacks owner-rule lines (value «n/a» allowed): " + "; ".join(miss) + ".")
+        out.append("Record lacks the lines: " + "; ".join(miss) + " (the other owner-rule lines only when a finding).")
     if agent in AXES_AGENTS and axes_missing(body):
         out.append(AXES_MSG)
     return " ".join(out) or None
@@ -266,13 +267,24 @@ EXECUTOR_BRIEF = re.compile(r"\bRole:\s*(?:executor|исп)\b", re.I)
 SPAWN_KINDS = {"executor", "verifier", "critic", "turbo-critic", "reader", "light", "Explore", "claude-code-guide"}  # a child = an agent file
 SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # the size of the task is counted before the spawn
 OWNER_QUOTE = re.compile(r"«[^»]+»")
-# speed axiom (owner 13.12 «все тесты прогоны и все остальное делается сперва быстрым»): a run / test pass / measurement brief names a lever, its report names the wall time
-RUN_BRIEF = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass|\bbenchmark|\bbacktest|\bmeasur\w+|\bprofil\w+|прогон\w*|замер\w*|"
-                       r"--prereg|engine run|registered run|run it strictly", re.I)
+# The brief declares its kind on one line (TK-1067): `Type: read | edit | run`; run = an engine run or an analysis where a silent error is possible.
+# The spawn checks, the report checks and the effort rule read this line, never keywords of the text.
+TYPE_LINE = re.compile(r"^Type:[ \t]*(read|edit|run)\b", re.M | re.I)
+TYPE_ANY = re.compile(r"^Type:", re.M | re.I)
+TYPE_MSG = "The executor brief has no «Type: read | edit | run» line (read = a source / audit, nothing written; edit = code / docs / config; run = an engine run or an analysis where a silent error is possible)."
+
+
+def brief_type(prompt):
+    """'read' | 'edit' | 'run' from the brief's `Type:` line; None when the line is missing or has another value."""
+    m = TYPE_LINE.search(prompt or "")
+    return m.group(1).lower() if m else None
+
+
+# speed axiom (owner 13.12 «все тесты прогоны и все остальное делается сперва быстрым»): every executor brief has a `Speed:` line naming the fastest lever
+# (or n/a); a test pass names the subset (a path / test file / -k) or `-n N`; the report names the wall time when a run lever is named (wall_verdict)
 SPEED_SUBSET = re.compile(r"(?<![\w-])-k\s*\S|(?<![\w-])-n\s*(?:\d+|auto)\b|\btests?/|\btest_\w+|\w+_test\.py|(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.\w{1,6}\b|--deselect|--lf\b|--ff\b", re.I)
 SPEED_LINE = re.compile(r"^Speed:[ \t]*(?=.*(?:" + SPEED_SUBSET.pattern + r"|\bjobs?\b|\bparallel|\bsubset|\bcache\w*|\bwall\b|\bworkers?\b|\bxdist\b|-n\s*\d|\bcores?\b|\bdriver\b|\bresident\b|\bengine\b|"
                         r"\bconcurren\w*|\bthreads?\b|\bshard\w*|\bdeselect|\b-k\b|\bonly\b|\bn/a\b|\d\s*(?:s|sec|min)\b)).+", re.M | re.I)  # a named subset / -n N is a lever too
-RAN_REPORT = re.compile(r"\bpassed\b|\bfailed\b|\bpytest\b|\bunittest\b|\btests?\b|\bbenchmark|\bbacktest|\breplay\b|\bran\b|\bruns?\b|прогон", re.I)
 WALL_LINE = re.compile(r"(?im)^[\s>*_-]*Wall[\s*_]*:[\s*_]*\S")
 SPLIT_NONE = re.compile(r"^Split: none\b(.*)$", re.M)
 SPLIT_DEP = re.compile(r"chain|depend|зависим|sequential|serial|one after|one at a time|blocked by|must follow|bandwidth|\block\b|одн\w+ за раз|one (?:daily |data |shared )?(?:procedure|pipeline|pipe|protocol|script)", re.I)
@@ -314,30 +326,34 @@ def promise_verdict(text):
     return PROMISE_MSG if PROMISE.search(bare) else None
 
 
-# a TEST PASS brief (owner 13.12 «сократи вдвое ждать»: the full suite runs only at landing) must name the subset - a path / test file / -k - or `-n N`
-TEST_BRIEF = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass", re.I)
+# a TEST PASS line (owner 13.12 «сократи вдвое ждать»: the full suite runs only at landing): a `Speed:` line that names a test pass names the subset - a path /
+# test file / -k - or `-n N`
+TEST_WORDS = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass", re.I)
 SPEED_ANY = re.compile(r"^Speed:.*$", re.M | re.I)
+SPEED_NA = re.compile(r"^Speed:[ \t]*n/a\b", re.M | re.I)
 
 
 def speed_test_unnamed(prompt):
-    """True: a test-pass brief whose «Speed:» line names neither a subset (paths / test file / -k) nor `-n N` (a missing line is speed_missing's)."""
-    if not TEST_BRIEF.search(prompt):
-        return False
-    lines = SPEED_ANY.findall(prompt)
-    return bool(lines) and not any(SPEED_SUBSET.search(x) for x in lines)
+    """True: a `Speed:` line that names a test pass but neither a subset (paths / test file / -k) nor `-n N` (a missing line is speed_missing's)."""
+    return any(TEST_WORDS.search(x) and not SPEED_SUBSET.search(x) for x in SPEED_ANY.findall(prompt))
 
 
 def speed_missing(prompt):
-    """True: a run / test-pass / measurement brief without a «Speed: <lever>» line (jobs / parallel / subset / cache / wall target / cores), or a test-pass
-    brief whose line names no subset / `-n N`."""
-    return (bool(RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt)) or speed_test_unnamed(prompt)
+    """True: an executor brief without a `Speed: <lever>` line (jobs / parallel / subset / cache / wall target / cores; `Speed: n/a — <reason>` is a line), or a
+    test-pass line that names no subset / `-n N`."""
+    return not SPEED_LINE.search(prompt) or speed_test_unnamed(prompt)
+
+
+def names_run_lever(prompt):
+    """True: the brief's `Speed:` line names a lever (anything but `n/a`): a test / run lever is promised, the report states its wall time."""
+    return bool(SPEED_LINE.search(prompt)) and not SPEED_NA.search(prompt)
 
 
 def wall_verdict(text, prompt):
-    """An executor report that ran something carries «Wall: <time>» (or «Wall: n/a»); a brief with no run / test words and a report without any = nothing to say."""
-    if WALL_LINE.search(text) or not (RAN_REPORT.search(text) or RUN_BRIEF.search(prompt or "")):
+    """«Wall: <time>» (or «Wall: n/a») is required of the report of a `Type: run` brief and of a brief whose `Speed:` names a run / test lever; the brief unknown = nothing to say."""
+    if not prompt or WALL_LINE.search(text) or not (brief_type(prompt) == "run" or names_run_lever(prompt)):
         return None
-    return "Report lacks «Wall: <time>» for the run / test pass (speed first: name the lever used); no run done → «Wall: n/a»."
+    return "Report lacks «Wall: <time>» (the brief is Type: run or its Speed: names a lever: state the time, the lever used); nothing ran → «Wall: n/a»."
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
 BRIEF_MAX = 12_000  # a brief is pointers, never pasted files
 
@@ -557,10 +573,10 @@ def land_check_cmd(d):
     return ""
 
 
-def precheck_verdict(text, d=None):
-    """An executor report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>» (or «Pre-check: n/a — <reason>»): the gates the
+def precheck_verdict(text, d=None, prompt=None):
+    """Only a `Type: edit | run` brief (a read-only audit has nothing to pre-check; a brief with no Type line is treated as edit). An executor report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>» (or «Pre-check: n/a — <reason>»): the gates the
     verifier runs are run before the report, so a RETURN round for a red gate does not happen. A project that declares `.claude/land-check` is named in it."""
-    if not SHA.search(text or ""):
+    if not SHA.search(text or "") or brief_type(prompt) == "read":
         return None
     m = PRECHECK_LINE.search(text)
     if not m:

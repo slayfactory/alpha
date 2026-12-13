@@ -2,10 +2,10 @@
 spawn gate, force-push, artifact gate, child limit, owner lexicon) are `tools/portable-workflow/hooks/workflow_hooks.py` and its modules; this file
 imports them from the repo (path relative to this file, so it works in every worktree) and adds ONLY what is alpha's own:
 the style of the owner-facing reply (bps, task ids, UTC, AUC), the shell guard of the machines (local cargo / browser, Sofia owner services, pkill on srv,
-the old collector, raw-dataset delete, store-verify, ssh+sleep polling), the executor brief of the research (Thesis, DEADLINE, run brief: critic PASS, fee,
+the old collector, raw-dataset delete, store-verify, ssh+sleep polling), the executor brief of the research (`Type: run`: Thesis, registered run: critic PASS, fee,
 window), the trunk gate of `land_gate.py`, and the pending owner order (TK-1022: a decision said in chat must become a card).
 Events (`.claude/settings.json`; `python -S`): UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse — each one process, the handlers are the base's.
-Escapes: «Подробно по запросу:» (length), «Owner decision: …» (go-question), «Reason: …» (child), «Owner words: n/a — reason» / «Row: n/a — reason» (spawn),
+Escapes: «Подробно по запросу:» (length), «Owner decision: …» (go-question), «Reason: …» (child), «Owner words: n/a — reason» (spawn),
 «Owner delete: «…»», «Owner asked: «…»», «Не решение: reason» (a pending owner order); ids and bps in `backticks` or «…» (style).
 Any failure of a check = pass. The base missing / broken = one loud stderr line, every event passes except a PreToolUse line that holds a guarded word (denied: a
 guard that is off must not look like a pass). Names the tests and tools read (`H.on_stop`, `H.child_verdict` …) resolve to the base module (`__getattr__`)."""
@@ -218,9 +218,7 @@ W.SHELL_EXT.append(shell_alpha)
 
 # ---------- the executor brief of the research (В-272, В-282, В-297, В-305; RULEBOOK §2–§3) ----------
 
-ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
-RUN_STRICT = re.compile(r"run it strictly|registered run", re.I)  # a brief that orders a registered run (replayed: RUN_BRIEF alone matched «no engine run», «on srv» of code briefs)
-DEADLINE_LINE = re.compile(r"^(?:DEADLINE|Deadline)\b[^\n]*\b\d{1,2}:\d{2}", re.M)  # poteto «The brief»: one clock time GMT+4
+RUN_STRICT = re.compile(r"run it strictly|registered run", re.I)  # inside a `Type: run` brief: the pre-registered protocol run (RULEBOOK §2-§3) also names critic / fee / window
 CRITIC_LINE = re.compile(r"^Critic:\s*(\S+\.md)", re.M)
 CRITIC_NA = re.compile(r"^Critic:\s*n/a\s*[—-]\s*rerun of frozen P-\d+", re.M | re.I)
 FEE_LINE = re.compile(r"^Fee:\s*\S", re.M)
@@ -259,15 +257,13 @@ def run_brief_verdict(prompt):
     return out
 
 def brief_alpha(kind, prompt):
-    """Executor brief: «Thesis:» (or «Row: n/a»), DEADLINE, a registered run's critic PASS / fee / window; a pasted preferences.md is a paste."""
+    """Executor brief: `Type: run` carries «Thesis:» (the project's thesis rule, В-272 / В-282), a registered run its critic PASS / fee / window; a pasted preferences.md is a paste."""
     out = []
-    if kind == "executor":
-        if not ROW_NA.search(prompt) and not re.search(r"\bThesis\s*:", prompt):
-            out.append(("spawn-thesis", "В-272, В-282 (no thesis, no run): an executor brief carries «Thesis:» (one line: what we see → what we do → "
-                                        "why money comes; the VESSELS row is guidance, not a gate), or «Row: n/a — code only»."))
-        if not DEADLINE_LINE.search(prompt):
-            out.append(("spawn-deadline", "Нет строки DEADLINE: — одно время GMT+4, «DEADLINE: 21:30» (poteto-mode «The brief»)."))
-        if RUN_STRICT.search(prompt) and not ROW_NA.search(prompt):
+    if kind == "executor" and SC.brief_type(prompt) == "run":
+        if not re.search(r"^Thesis\s*:", prompt, re.M):
+            out.append(("spawn-thesis", "В-272, В-282 (no thesis, no run): a «Type: run» brief carries «Thesis:» (one line: what we see → what we do → "
+                                        "why money comes; the VESSELS row is guidance, not a gate)."))
+        if RUN_STRICT.search(prompt):
             out += run_brief_verdict(prompt)
     if "THE MAIN ORDER (В-277" in prompt and len(prompt) <= SC.BRIEF_MAX:
         out.append(("spawn-paste", "Бриф — указатели на файлы, не вставка (вставлен preferences.md): «Read <path>»."))

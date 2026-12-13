@@ -76,12 +76,11 @@ class Child(unittest.TestCase):
 
 
 AXES = "\nFalse positive: last quarter 55 %, best month 30 %, top-10 18 %\nFalse negative: n/a — one variant"
-RECORD6 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting",
-                                         "Page only what asked", "Repeated directive → agent file", "Speed first"))
+RECORD2 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "Speed first"))  # TK-1067: the two always-required lines
 
 
 class ChildChecks(unittest.TestCase):
-    """SubagentStop: the caps of reader / light, the numbered items of the brief, the six owner-rule lines of a verifier / critic record."""
+    """SubagentStop: the caps of reader / light, the numbered items of the brief, the two always-required owner-rule lines of a verifier / critic record."""
     def stop(self, agent, text, brief=None, pre=True, **extra):
         if pre and agent == "executor" and "Pre-check" not in text:
             text += "\nPre-check: pytest 3 passed\nWall: 2 s"  # a report with a commit carries the line (tested apart)
@@ -99,7 +98,7 @@ class ChildChecks(unittest.TestCase):
         self.assertIsNone(self.stop("light", lines(3)))
         self.assertIn("> 3", self.stop("light", lines(4))["reason"])
 
-    BRIEF = "Owner words: «x»\n1. add the flag\n2. test it\n3. doc it\nSplit: none — 1 part, one file"
+    BRIEF = "Owner words: «x»\n1. add the flag\n2. test it\n3. doc it\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file"
 
     def test_every_numbered_item_accounted(self):
         ok = "DONE\n1: done abc1234\n2: done abc1234\n3: not done: no time\nbranch x @ abc1234"
@@ -122,20 +121,22 @@ class ChildChecks(unittest.TestCase):
         open(f, "w", encoding="utf-8").write(body)
         return f
 
-    def test_record_needs_the_six_lines(self):  # the report is ≤ 5 lines: the six lines live in the record file the report names
+    def test_record_needs_the_two_lines(self):  # the report is ≤ 5 lines: the lines live in the record file the report names
         self.assertIn("Scope vs owner words", self.stop("verifier", "LAND x abc1234")["reason"])
-        self.assertIsNone(self.stop("verifier", "LAND x abc1234\nrecord " + self.record("Verdict: LAND\n" + RECORD6)))
-        self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD6 + AXES)))
-        self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("n/a", "ok") + AXES)))
-        self.assertIn("Page only what asked", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("Page only what asked", "Page") + AXES))["reason"])
-        self.assertIn("Нет осей критика", self.stop("critic", "PASS\nrecord " + self.record(RECORD6))["reason"])  # В-309
-        self.assertIn("Нет осей критика", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6 + "\nFalse positive: 5 %"))["reason"])
+        self.assertIsNone(self.stop("verifier", "LAND x abc1234\nrecord " + self.record("Verdict: LAND\n" + RECORD2)))
+        self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD2 + AXES)))
+        self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2.replace("n/a", "ok") + AXES)))
+        self.assertIn("Speed first", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2.replace("Speed first", "Speed") + AXES))["reason"])
+        self.assertIsNone(self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD2 + "\nOne remark ≠ rule: the rule from one remark in B-1")))  # another line = a finding, allowed
+        self.assertIn("Нет осей критика", self.stop("critic", "PASS\nrecord " + self.record(RECORD2))["reason"])  # В-309
+        self.assertIn("Нет осей критика", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2 + "\nFalse positive: 5 %"))["reason"])
         self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))  # an executor has no record
 
     def test_record_missing_one_line_is_named(self):
-        r = self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD6.replace("Owner task not waiting", "Owner task")))
-        self.assertIn("Owner task not waiting", r["reason"])
+        r = self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD2.replace("Speed first", "Speed")))
+        self.assertIn("Speed first", r["reason"])
         self.assertNotIn("Scope vs owner words", r["reason"])
+        self.assertNotIn("Owner task not waiting", self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD2.replace("Speed first", "Speed")))["reason"])  # not demanded
 
     def test_retry_after_a_block_never_blocks_twice(self):
         self.assertIsNone(self.stop("verifier", "LAND x abc1234", stop_hook_active=True))
@@ -193,7 +194,7 @@ class AgreeOpener(unittest.TestCase):
         self.assertIsNone(H.agree_verdict("Не посчитано: нужен прогон 20 минут."))
 
 
-BRIEF = "Owner words: «do the parser»\nSplit: none — 1 part, one file"
+BRIEF = "Owner words: «do the parser»\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file"
 
 
 def spawn(kind, desc, prompt=BRIEF, effort="high"):
@@ -219,7 +220,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", "исп · parser-cache"), ["spawn-title"])
 
     def test_split_line_only_for_executors(self):  # the size of the task is counted before the spawn
-        q = "Owner words: «x»\n"
+        q = "Owner words: «x»\nType: edit\nSpeed: n/a — x\n"
         self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it"), ["spawn-split"])
         self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: 2 of 3 by sheet"), [])
         self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: none"), ["spawn-split"])
@@ -242,16 +243,29 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("verifier", "пров · parser-cache · v1", "Owner words: n/a — own task\ncheck it"), [])
         self.assertEqual(spawn("reader", "read", "read it"), [])  # the cheap helpers carry no title / brief gate
 
-    def test_executor_effort(self):
+    def test_executor_effort(self):  # TK-1067: the effort rule reads the `Type:` line, never keywords
         d = "исп · parser-cache · v1"
-        self.assertEqual(spawn("executor", d, effort=None), ["spawn-effort"])
+        self.assertEqual(spawn("executor", d, effort=None), ["spawn-effort"])  # edit: effort: high
         self.assertEqual(spawn("executor", d, effort="medium"), ["spawn-effort"])
         self.assertEqual(spawn("executor", d, effort="xhigh"), [])
-        run = BRIEF + "\nEffort: frontmatter — run"  # a research run keeps the frontmatter xhigh: no parameter, or xhigh
+        run = BRIEF.replace("Type: edit", "Type: run")  # a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
         self.assertEqual(spawn("executor", d, run, effort=None), [])
         self.assertEqual(spawn("executor", d, run, effort="xhigh"), [])
-        self.assertEqual(spawn("executor", d, run, effort="high"), ["spawn-effort"])
+        self.assertEqual(spawn("executor", d, run, effort="high"), ["spawn-effort"])  # the loosening closed: run + high = denied
+        self.assertEqual(spawn("executor", d, run + "\nEffort: frontmatter — run", effort="high"), ["spawn-effort"])  # the old escape line changes nothing
+        read = BRIEF.replace("Type: edit", "Type: read")  # a read-only audit: no effort rule
+        for e in (None, "medium", "high", "xhigh"):
+            self.assertEqual(spawn("executor", d, read, effort=e), [])
         self.assertEqual(spawn("verifier", "пров · parser-cache · v1", effort=None), [])  # only an executor carries effort
+
+    def test_type_line_is_mandatory_for_an_executor(self):
+        d = "исп · parser-cache · v1"
+        nt = BRIEF.replace("Type: edit\n", "")
+        self.assertEqual(spawn("executor", d, nt), ["spawn-type"])
+        self.assertEqual(spawn("executor", d, BRIEF.replace("Type: edit", "Type: maybe")), ["spawn-type"])
+        self.assertEqual(spawn("executor", d, nt.replace("Split: none — 1 part, one file\nSpeed: n/a — one file", "")), ["spawn-type", "spawn-split", "spawn-speed"])  # every missing line at once
+        self.assertEqual(spawn("executor", d, BRIEF.replace("Speed: n/a — one file", "")), ["spawn-speed"])
+        self.assertEqual(spawn("verifier", "пров · parser-cache · v1", "Owner words: «x»\ncheck it"), [])  # a verifier needs no Type
 
     def test_third_attempt_needs_replan(self):
         d = "исп · parser-cache · v3"
@@ -263,9 +277,9 @@ class Spawn(unittest.TestCase):
 
     def test_t3_spawn_tools(self):
         v = lambda tool, inp, **kw: [h[0] for h in H.pretool_verdict({"tool_name": "mcp__t3-code__" + tool, "tool_input": inp, **kw})]
-        self.assertEqual(v("delegate_task", {"task": "do it", "role": "implementation"}), ["spawn-quote", "spawn-split"])
+        self.assertEqual(v("delegate_task", {"task": "do it", "role": "implementation"}), ["spawn-quote", "spawn-type", "spawn-split", "spawn-speed"])
         self.assertEqual(v("delegate_task", {"task": BRIEF, "role": "implementation"}), [])
-        self.assertEqual(v("t3_thread_launch", {"message": "Role: executor\nOwner words: n/a — own"}), ["spawn-split"])
+        self.assertEqual(v("t3_thread_launch", {"message": "Role: executor\nOwner words: n/a — own\nType: read\nSpeed: n/a — audit"}), ["spawn-split"])
         self.assertEqual(v("create_threads", {"threads": [{"prompt": BRIEF}, {"prompt": ""}]}), [])
         self.assertEqual(v("delegate_task", {"task": BRIEF}, agent_id="a1"), ["child-spawn"])  # a child never spawns
         self.assertEqual(v("t3_thread_send", {"message": "hi"}), [])
@@ -836,24 +850,25 @@ class SpeedTimeSplit(unittest.TestCase):
     def spawn_ids(self, prompt):
         return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
 
-    def test_run_brief_needs_a_speed_lever(self):
-        base = "Owner words: «x»\nSplit: none — 1 part\n"
+    def test_every_executor_brief_has_a_speed_line(self):  # TK-1067: no keyword guessing of a run - the line is always there
+        base = "Owner words: «x»\nType: edit\nSplit: none — 1 part\n"
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Edit the config."))
         self.assertIn("spawn-speed", self.spawn_ids(base + "Run pytest over tests/."))
-        self.assertIn("spawn-speed", self.spawn_ids(base + "Run pytest.\nSpeed: x"))  # no lever named
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Edit.\nSpeed: x"))  # no lever named
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Edit.\nSpeed: n/a — one file"))
         self.assertNotIn("spawn-speed", self.spawn_ids(base + "Run pytest.\nSpeed: -n 4 xdist, subset of touched module"))
-        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Edit the config."))
 
     def test_test_pass_speed_line_names_subset_or_n(self):
-        base = "Owner words: «x»\nSplit: none — 1 part\nRun pytest.\n"
-        self.assertIn("spawn-speed", self.spawn_ids(base + "Speed: parallel jobs, cache"))  # a lever, but no subset / -n N
-        self.assertIn("spawn-speed", self.spawn_ids(base + "Speed: n/a"))
+        base = "Owner words: «x»\nType: edit\nSplit: none — 1 part\nRun pytest.\n"
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Speed: pytest, parallel jobs, cache"))  # a test pass line: a lever, but no subset / -n N
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: n/a — no test"))
         self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: pytest tools/tests/test_a.py"))
         self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: only -k rescan"))
         self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: pytest -n 4"))
-        self.assertNotIn("spawn-speed", self.spawn_ids("Owner words: «x»\nSplit: none — 1 part\nRun the benchmark.\nSpeed: parallel jobs"))  # not a test pass
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Speed: parallel jobs"))  # not a test pass line
 
     def test_split_none_on_many_parts(self):
-        base = "Owner words: «x»\n"
+        base = "Owner words: «x»\nType: edit\nSpeed: n/a — x\n"
         many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
         self.assertIn("spawn-split-none", self.spawn_ids(many))
         self.assertNotIn("spawn-split-none", self.spawn_ids(many.replace("none — one task", "none — chain: each needs the previous")))
@@ -882,11 +897,23 @@ class SpeedTimeSplit(unittest.TestCase):
             inp["subagent_type"] = "../my-builder"
             self.assertEqual([h[0] for h in H.spawn_verdict(inp, {"cwd": proj})], ["spawn-role"])
 
-    def test_executor_report_carries_wall(self):
-        brief = "Owner words: «x»\nSplit: none — 1 part"
-        self.assertIn("Wall", self.stop_exec("Done. pytest: 12 passed.", brief)["reason"])
-        self.assertIsNone(self.stop_exec("Done. pytest: 12 passed.\nWall: 8 s", brief))
-        self.assertIsNone(self.stop_exec("Done: edited the config.", brief))
+    def test_executor_report_carries_wall(self):  # TK-1067: Wall only for Type: run, or when the brief's Speed: names a lever
+        edit = "Owner words: «x»\nType: edit\nSplit: none — 1 part\nSpeed: pytest tools/tests/test_a.py"
+        self.assertIn("Wall", self.stop_exec("Done. pytest: 12 passed.", edit)["reason"])
+        self.assertIsNone(self.stop_exec("Done. pytest: 12 passed.\nWall: 8 s", edit))
+        quiet = "Owner words: «x»\nType: edit\nSplit: none — 1 part\nSpeed: n/a — one file"
+        self.assertIsNone(self.stop_exec("Done: edited the config. pytest: 12 passed.", quiet))  # no lever named, not a run: no Wall demanded
+        run = quiet.replace("Type: edit", "Type: run")
+        self.assertIn("Wall", self.stop_exec("Done: the numbers.", run)["reason"])
+        self.assertIsNone(self.stop_exec("Done: the numbers.\nWall: n/a", run))
+        self.assertIsNone(self.stop_exec("Done: audit.", quiet.replace("Type: edit", "Type: read")))
+
+    def test_precheck_only_for_edit_or_run(self):
+        sha = "Done: audit @ abc1234.\nbranch x"
+        for t, ok in (("read", True), ("edit", False), ("run", False)):
+            brief = "Owner words: «x»\nType: %s\nSplit: none — 1 part\nSpeed: n/a — x" % t
+            r = self.stop_exec(sha, brief)
+            self.assertEqual(r is None, ok, (t, r))
 
     def stop_exec(self, text, brief):
         d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text,

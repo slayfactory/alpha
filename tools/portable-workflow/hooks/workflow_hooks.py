@@ -9,11 +9,11 @@ Events:
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
 - SubagentStop - our child agents (executor, verifier, critic, turbo-critic, light): the final report in English, ≤ 5 lines.
 - PreToolUse (matcher Agent / Task / T3 spawn tools / Bash / PowerShell / artifact writes) - ONE handler: the spawn gate (the role is an agent file,
-  the title «<роль> · [ID · ]<topic-kebab> · v<N>», the owner's words in the brief, `Split:` and `effort` of an executor, brief size, `Replan:` from v3,
+  the title «<роль> · [ID · ]<topic-kebab> · v<N>», the owner's words in the brief, `Type:` / `Split:` / `Speed:` and `effort` of an executor (effort by Type), brief size, `Replan:` from v3,
   children never spawn children), the shell guard (force-push of the default branch), the artifact gate (a page only on the owner's request).
-- SubagentStop also checks every numbered item of the brief is accounted for, and the six owner-rule lines of a verifier / critic record.
+- SubagentStop also checks every numbered item of the brief is accounted for, and the two always-required owner-rule lines (`Scope vs owner words`, `Speed first`) of a verifier / critic record; `Wall:` only of a `Type: run` brief or one whose `Speed:` names a lever, `Pre-check:` only of `Type: edit | run`.
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» / «Решение владельца: …» (go-question),
-«Reason: …» (child report), «Owner words: n/a — reason» (spawn brief), «Effort: frontmatter — <run|analysis>» (executor spawn), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug).
+«Reason: …» (child report), «Owner words: n/a — reason» (spawn brief), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug).
 
 Silent (exit 0, nothing printed) when the project carries its own hook: `<project>/.claude/hooks/alpha_hooks.py` or its own
 `workflow_hooks.py` (no double firing in alpha), when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off.
@@ -337,7 +337,7 @@ def agent_prompts(path):
 
 def child_checks(d, text):
     """All SubagentStop checks of one of our children -> [(id, message)]: English / line cap, dead-end words and /clear, every numbered item
-    of the brief accounted for, the six owner-rule lines of a verifier / critic record."""
+    of the brief accounted for, the owner-rule lines of a verifier / critic record (`Scope vs owner words`, `Speed first`)."""
     agent = d.get("agent_type")
     out = []
     nums = set()
@@ -356,11 +356,11 @@ def child_checks(d, text):
         if why:
             out.append(("child-items", why))
     if SC and agent == "executor":
-        why = SC.wall_verdict(text, "\n".join(agent_prompts(path)) if path and os.path.exists(path) else "")
+        brief = "\n".join(agent_prompts(path)) if path and os.path.exists(path) else ""
+        why = SC.wall_verdict(text, brief)
         if why:
             out.append(("child-wall", why))
-    if SC and agent == "executor":
-        why = SC.precheck_verdict(text, d)
+        why = SC.precheck_verdict(text, d, brief)
         if why:
             out.append(("child-precheck", why))
     if SC and agent in RECORD_AGENTS:
@@ -412,20 +412,18 @@ def agree_verdict(text):
 
 
 REPLAN_LINE = re.compile(r"^Replan:\s*\S", re.M)
-EFFORT_FM = re.compile(r"^Effort:\s*(?:frontmatter|xhigh)\b", re.M | re.I)  # a research run / an analysis keeps the frontmatter xhigh
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
 ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
 
 def spawn_effort_verdict(effort, prompt):
-    """Executor effort (user-level CLAUDE.md): a code / document / config edit -> `effort: high` (or above); a research run or an analysis ->
-    the frontmatter xhigh: a line «Effort: frontmatter — <run|analysis>» and no parameter that lowers it."""
-    if EFFORT_FM.search(prompt):
-        if effort and effort not in ("xhigh", "max"):
-            return [("spawn-effort", "A run / analysis keeps the frontmatter xhigh; effort: %s lowers it, drop the parameter." % effort)]
-    elif effort not in ("high", "xhigh", "max"):
-        return [("spawn-effort", "An executor that edits code / docs: pass effort: high in the Agent call (now: %s). A research run or an analysis: "
-                                 "the line «Effort: frontmatter — <run|analysis>» and no effort parameter." % (effort or "not set"))]
+    """Executor effort by the brief's `Type:` line (TK-1067): run -> the frontmatter xhigh (no parameter, or xhigh / max; `high` lowers it = denied);
+    edit -> `effort: high` (or above); read -> no effort rule; no / bad Type line -> the Type message of the brief check, nothing here."""
+    t = SC.brief_type(prompt)
+    if t == "run" and effort and effort not in ("xhigh", "max"):
+        return [("spawn-effort", "Type: run keeps the frontmatter xhigh; effort: %s lowers it, drop the parameter." % effort)]
+    if t == "edit" and effort not in ("high", "xhigh", "max"):
+        return [("spawn-effort", "Type: edit - pass effort: high in the Agent call (now: %s)." % (effort or "not set"))]
     return []
 
 
@@ -435,13 +433,15 @@ def spawn_brief_verdict(kind, prompt):
     if not SC.OWNER_QUOTE.search(prompt) and not SC.OWNER_NA.search(prompt):
         out.append(("spawn-quote", "The brief carries the owner's words verbatim in «…» plus context. A task of your own: "
                                    "a line «Owner words: n/a — <reason>»."))
+    if kind == "executor" and not SC.brief_type(prompt):
+        out.append(("spawn-type", SC.TYPE_MSG))
     if kind == "executor" and not SC.SPLIT_LINE.search(prompt):
         out.append(("spawn-split", "The executor brief has no «Split:» line - look inside the material, count the parts: "
                                    "«Split: N of M by <unit>» or «Split: none — 1 part, <reason>» (big = >= 2 independent parts, > 5 files per part, "
                                    "or > 15 min for one executor: split into up to 4 parallel executors)."))
     if kind == "executor" and SC.speed_missing(prompt):
-        out.append(("spawn-speed", "A run / test-pass / measurement brief carries «Speed: <lever>» - jobs / parallel / subset / cache / cores / wall target "
-                                   "(speed first, money later); a test pass names the subset (paths / -k) or -n N - the full suite runs only in land.sh; the report carries «Wall: <time>»."))
+        out.append(("spawn-speed", "The executor brief carries «Speed: <lever>» - jobs / parallel / subset / cache / cores / wall target, or «Speed: n/a — <reason>» "
+                                   "(speed first, money later); a test pass names the subset (paths / -k) or -n N - the full suite runs only in land.sh; a named lever = the report carries «Wall: <time>»."))
     if kind == "executor":
         why = SC.split_none_verdict(prompt)
         if why:

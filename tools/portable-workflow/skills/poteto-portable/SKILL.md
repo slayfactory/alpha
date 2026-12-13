@@ -40,16 +40,18 @@ Work within the owner's task. Reversible local changes: do them and verify. The 
 ```
 GOAL         one sentence, the outcome
 OWNER WORDS  the owner's words verbatim in «…» (a task of your own: «Owner words: n/a — reason»)
+TYPE         executor: `read | edit | run` (run = an engine run or an analysis where a silent error is possible); effort and report lines follow it
+SPLIT        executor: `N of M by <unit>` or `none — 1 part, <reason>`
+SPEED        executor: the fastest lever, or `n/a — <reason>`
 SCOPE        paths it may write; paths it may not; its branch / worktree
 CONTEXT      file pointers; upstream reports it depends on
 ACCEPTANCE   checkable criteria, one per line
 VERIFY       the project check command (from its AGENTS.md), the gate, known gotchas
-DEADLINE     one clock time; at it report the state (done or not, what remains)
 FORBIDDEN    task-specific extras only (the standing list is in the agent file)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
 ```
 
-Size first: look inside the material with one cheap command and count the parts. Big = ≥ 2 independent parts, or > 5 files written per part, or > 15 min for one executor (edits ≈ 3–5 min, a source breakdown ≈ 10 min, a run ≈ 30 min) → split by parts, up to 4 parallel executors; dependent parts → a chain. A small task (one file, ≈ 3–5 min) may also go to 2 executors (`Split: 2 of 2 by <unit>`) when the load is low — ≤ 2 live children, the measure of the child-limit hook (owner 14.12, В-306: «если задача маленькая и загрузки немного, задачу можно делать двумя исполнителями»); optional, never forced, `Split: none — 1 part, <reason>` stays valid. An executor brief carries a line `Split: N of M by <unit>` or `Split: none — 1 part, <reason>`; the hook blocks an executor spawn without it.
+Size first: look inside the material with one cheap command and count the parts. Big = ≥ 2 independent parts, or > 5 files written per part, or > 15 min for one executor (edits ≈ 3–5 min, a source breakdown ≈ 10 min, a run ≈ 30 min) → split by parts, up to 4 parallel executors; dependent parts → a chain. A small task (one file, ≈ 3–5 min) may also go to 2 executors (`Split: 2 of 2 by <unit>`) when the load is low — ≤ 2 live children, the measure of the child-limit hook (owner 14.12, В-306: «если задача маленькая и загрузки немного, задачу можно делать двумя исполнителями»); optional, never forced, `Split: none — 1 part, <reason>` stays valid. An executor brief carries `Type: read | edit | run`, the owner words, `Split: N of M by <unit>` or `Split: none — 1 part, <reason>` and `Speed: <lever>` / `Speed: n/a — <reason>`; the hook blocks an executor spawn without them.
 
 Size the brief to the unit: a one-command unit gets a paragraph that still names goal, scope, verify command and report shape. Briefs to children are English; the owner's words stay verbatim in «…». Big reading (> ~300 KB): batches through `reader` helpers, each batch → a notes file → commit; the executor never holds more than one batch.
 
