@@ -679,6 +679,17 @@ def on_pretool(d):
                                    "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
 
 
+# owner 13.12 «это действительно не избыточно без воды и коротко? и нужно» / «ты записал в память чтобы я только отъебался»:
+# a reply to a child's event reaches the owner only with a measured result (a number with a unit); process notes stay silent.
+RESULT_NUM = re.compile(r"[+−-]?\d[\d ,.]*\s*(?:%|п\.\s?п\.|дн|дней|дня|ГБ|мс|с\b|сек|мин|ч\b|час|раз|×|\$|сделок|стоп)", re.I)
+
+
+def event_verdict(text, event):
+    if not event or RESULT_NUM.search(text or ""):
+        return None
+    return "Без цифры — молчи."
+
+
 def on_stop(d):
     path = d.get("transcript_path")
     if not path or not os.path.exists(path):
@@ -695,7 +706,7 @@ def on_stop(d):
     else:
         event = bool(AGENT_EVENT.search(last_user_text(path)))
         hits = style_verdict(text, event)
-        parts = [length_verdict(text, event), go_verdict(text), order] + [h[1] for h in hits]
+        parts = [length_verdict(text, event), go_verdict(text), event_verdict(text, event), order] + [h[1] for h in hits]
         why = "\n".join(p for p in parts if p)
         if hits:
             log_block(d, [h[0] for h in hits])
