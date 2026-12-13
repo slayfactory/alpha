@@ -8,3 +8,5 @@
 | p10h0 (model) | fp 10 | +4.28 | +1.12 | 3.23 | 63 | 7.6 | -5.6 | 13 · 10 | +3.21 | 6 | P2; P4 |
 | p10h0 (model) | fp 20 | +5.54 | +2.39 | 2.45 | 68 | 12.2 | -9.0 | 13 · 10 | +3.52 | 4 | P1; P2; P3; P4 |
 | p10h0 (model) | fp 33 | +7.19 | +4.04 | 1.96 | 86 | 21.8 | -13.4 | 11 · 10 | +3.79 | 2 | P1; P2; P3; P4; P5; P8 |
+
+Note (result critic, 13.12): these are MODEL rows. The registered pooled falsifier tripped as written; the affine form and per-trade linearity hold (Δ + 1.10 = 1.15 / 2.31 / 3.81 on the engine). The engine cells of A-pre at fp 20 / 33 are unrun.
