@@ -21,7 +21,7 @@ import sys
 
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
-_TRIGGERS = ('"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push")
+_TRIGGERS = ('"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push")
 _LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*")
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
@@ -525,7 +525,8 @@ def pretool_verdict(d):
     if not isinstance(inp, dict):
         return []
     if tool in SHELL_TOOLS:
-        return shell_verdict(inp.get("command") or "", d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+        long_fg = [("long-foreground", SC.FG_MSG)] if SC and SC.long_foreground(d) else []
+        return long_fg + shell_verdict(inp.get("command") or "", d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     if tool in SPAWN_TOOLS:
         return spawn_verdict(inp, d)
     if tool.startswith("mcp__claude-artifacts__"):

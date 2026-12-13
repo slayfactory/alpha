@@ -30,7 +30,7 @@ import sys
 
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
-_TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
+_TRIGGERS = ("timeout", "kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
              "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE", " am ", "land.sh")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
@@ -607,7 +607,7 @@ def pretool_verdict(d):
     if not isinstance(inp, dict):
         return []
     if tool in SHELL_TOOLS:
-        return shell_verdict(inp.get("command") or "") + (land_call("hits", inp.get("command") or "", d.get("cwd"), split_segments, git_sub, unquote_words) or [])
+        return ([("long-foreground", SC.FG_MSG)] if SC.long_foreground(d) else []) + shell_verdict(inp.get("command") or "") + (land_call("hits", inp.get("command") or "", d.get("cwd"), split_segments, git_sub, unquote_words) or [])
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         return land_call("file_hits", tool, inp) or []
     if tool in SPAWN_TOOLS:

@@ -444,6 +444,34 @@ class PreToolUse(unittest.TestCase):
         self.assertLess((time.time() - t0) / 5, 1.0)
 
 
+class LongForeground(unittest.TestCase):
+    """TK-1058: the coordinator's foreground shell call over 2 min is blocked (the owner's messages cannot arrive meanwhile)."""
+    def ids(self, tool="Bash", **kw):
+        inp = {"command": "ls"}
+        inp.update(kw.pop("inp", {}))
+        return [h[0] for h in H.pretool_verdict({"tool_name": tool, "tool_input": inp, **kw})]
+
+    def test_blocked(self):
+        self.assertEqual(self.ids(inp={"timeout": 620000}), ["long-foreground"])
+        self.assertEqual(self.ids("PowerShell", inp={"timeout": 120001, "run_in_background": False}), ["long-foreground"])
+
+    def test_background_allowed(self):
+        self.assertEqual(self.ids(inp={"timeout": 620000, "run_in_background": True}), [])
+
+    def test_two_minutes_or_less_allowed(self):
+        self.assertEqual(self.ids(inp={"timeout": 120000}), [])
+        self.assertEqual(self.ids(), [])
+
+    def test_subagent_allowed(self):
+        self.assertEqual(self.ids(inp={"timeout": 620000}, agent_id="a1", agent_type="executor"), [])
+
+    def test_script_run_denies_with_the_message(self):  # through the early-exit trigger list, as Claude Code runs it
+        raw = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls", "timeout": 620000}})
+        out = subprocess.run([sys.executable, "-S", HOOK], input=raw.encode("utf-8"), capture_output=True, env=dict(os.environ, ALPHA_HOOK_LOG=LOG), timeout=30)
+        r = json.loads(out.stdout)["hookSpecificOutput"]
+        self.assertEqual((r["permissionDecision"], r["permissionDecisionReason"]), ("deny", "Дольше 2 мин — только run_in_background, иначе владелец ждёт молча."))
+
+
 def put(path, text="x"):
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)

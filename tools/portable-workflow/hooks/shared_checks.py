@@ -310,6 +310,27 @@ def t3_jobs(tool, inp):
     return [(t.get("prompt"), False) for t in inp.get("threads") or [] if isinstance(t, dict)]
 
 
+# ---------- a long foreground shell call of the coordinator (TK-1058) ----------
+FG_MAX_MS = 120_000  # a foreground shell call longer than this keeps the owner's messages out for its whole run
+FG_MSG = "Дольше 2 мин — только run_in_background, иначе владелец ждёт молча."
+
+
+def long_foreground(d):
+    """True for a coordinator's (no `agent_id`) Bash / PowerShell call with timeout > FG_MAX_MS and no run_in_background. A subagent is not affected."""
+    if d.get("agent_id") or (d.get("tool_name") or "") not in ("Bash", "PowerShell"):
+        return False
+    inp = d.get("tool_input")
+    if not isinstance(inp, dict):
+        return False
+    bg = inp.get("run_in_background")
+    if bg is True or str(bg).strip().lower() == "true":
+        return False
+    try:
+        return float(inp.get("timeout")) > FG_MAX_MS
+    except (TypeError, ValueError):
+        return False
+
+
 # ---------- idle: the executor's report with a commit waits for a verifier (the coordinator's Stop) ----------
 SHA = re.compile(r"(?<![\w/.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])")
 REQUIRED_LINE = re.compile(r"^[\s>*_-]*(?:Pre-check|Wall)[\s*_]*:", re.I)  # lines a report must carry: not counted toward the line cap
