@@ -64,22 +64,33 @@ class Child(unittest.TestCase):
 
 
 class Coordinator(unittest.TestCase):
-    def test_owner_answer_limit_and_escape(self):  # a long reply is returned (owner 13.12: a reminder is a text rule), no next-turn note
+    @staticmethod
+    def soft_ids():
+        with open(LOG, encoding="utf-8") as f:
+            return [json.loads(x)["hook"] for x in f if x.strip() and json.loads(x).get("mode") == "soft"]
+
+    def test_long_reply_is_counted_never_returned_nor_injected(self):  # owner 13.12 «нахуя это?»: a length block duplicates the reply
         p = transcript(user("что там?"), assistant("\n".join(f"строка {i}" for i in range(12))))
-        self.assertIn("Длинно", H.on_stop({"transcript_path": p, "session_id": "len1"})["reason"])
+        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "len1"}))
+        self.assertIn("length", self.soft_ids())
         self.assertIsNone(H.on_prompt({"prompt": "дальше", "session_id": "len1"}))  # nothing is injected afterwards
         p = transcript(user("подробно"), assistant("Подробно по запросу:\n" + "\n".join(f"с {i}" for i in range(12))))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "len2"}))
-        p = transcript(user("расскажи подробно что там"), assistant("\n".join(f"строка {i}" for i in range(12))))  # he asked for the detail
-        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "len3"}))
 
-    def test_agent_event_length_blocks_and_a_missing_number_does_not(self):
-        p = transcript(user("<task-notification>done</task-notification>"), assistant("a\nb\nc\nd\ne"))
-        r = H.on_stop({"transcript_path": p, "session_id": "ev1"})["reason"]
-        self.assertIn("Длинно", r)
-        self.assertNotIn("Без цифры", r)  # replay: 358 of 559 event replies had no number, most of them results («влит», «Судья принял»)
-        p = transcript(user("<task-notification>done</task-notification>"), assistant("Влит, Судья принял."))
-        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "ev2"}))
+    def test_event_turn_is_silent_or_final(self):  # owner 13.12: 5 of 6 messages after agent events were status
+        ev = "<task-notification>done</task-notification>"
+        status = "Orca убрана, но пока только в отдельной ветке: в master ничего не слито.\n\n- Файлы alpha переписаны.\n- Проверка идёт."
+        r = H.on_stop({"transcript_path": transcript(user(ev), assistant(status)), "session_id": "ev1"})
+        self.assertIn("Статус не нужен", r["reason"])
+        self.assertEqual(len(r["reason"].splitlines()), 1)
+        for ok in ("Принято.", "Итог: слито, 3 файла.\nВетка x.", "Решение за ним.\nOwner decision: деньги — аренда", "- **Итог:** слито"):
+            self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev2"}), ok)
+        self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}) and None)
+        self.assertIsNotNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}))
+        d = "Delegated task done [completed]"  # a delegate_task child's end
+        self.assertIn("Статус не нужен", H.on_stop({"transcript_path": transcript(user(d), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev4"})["reason"])
+        # an owner turn is not an event turn
+        self.assertIsNone(H.on_stop({"transcript_path": transcript(user("что там?"), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev5"}))
 
     def test_go_question_blocked(self):
         p = transcript(user("ок"), assistant("Протокол готов. Запускать?"))
@@ -91,7 +102,7 @@ class Coordinator(unittest.TestCase):
         mail = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": [
             {"type": "text", "text": "<task-notification>done</task-notification>"}]}}
         p = transcript(user("что там?"), mail, assistant("a\nb\nc\nd\ne"))
-        self.assertIn("Длинно", H.on_stop({"transcript_path": p, "session_id": "ev3"})["reason"])  # the event limit (4 lines) applies
+        self.assertIn("Статус не нужен", H.on_stop({"transcript_path": p, "session_id": "ev3"})["reason"])
 
 
 class CodeBlock(unittest.TestCase):
@@ -109,7 +120,7 @@ class CodeBlock(unittest.TestCase):
 
     def test_long_block_blocked_by_rows(self):
         p = transcript(user("что там?"), assistant("Готово.\n" + self.block(12)))
-        self.assertIn("12 строк в таблицах", H.on_stop({"transcript_path": p, "session_id": "blk1"})["reason"])
+        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "blk1"}))  # counted in the block log, not returned
 
     def test_block_and_table_are_two_tables(self):
         self.assertIn("2 табл.", H.length_verdict(self.block(3) + "\n\n| a | b |\n|---|---|\n| 1 | 2 |", False))
@@ -544,8 +555,8 @@ class OwnerOrder(unittest.TestCase):
 
     def test_reason_joins_the_other_stop_rules(self):
         self.prompt(self.ORDER)
-        r = self.stop("\n".join(f"строка {i}" for i in range(12)))
-        self.assertIn("Длинно", r["reason"])  # a block carries every hit in one message
+        r = self.stop("3 bps\n" + "\n".join(f"строка {i}" for i in range(12)))
+        self.assertIn("bps", r["reason"])  # a block carries every hit in one message
         self.assertIn("Приказ владельца не записан", r["reason"])
 
     def test_old_orders_expire_and_a_broken_file_fails_open(self):
@@ -692,9 +703,9 @@ class AuditBites(unittest.TestCase):
     def test_stop_reports_every_hit_in_one_message(self):
         text = "TK-5 готов, запас 3 bps.\n" + "\n".join(f"строка {i}" for i in range(7)) + "\nЗапускать?"
         r = H.on_stop({"transcript_path": transcript(user("что там?"), assistant(text)), "session_id": "ah1"})["reason"]
-        for k in ("запусти", "номеров", "bps", "Длинно"):
+        for k in ("запусти", "номеров", "bps"):
             self.assertIn(k, r)
-        self.assertEqual(len(r.splitlines()), 4)
+        self.assertEqual(len(r.splitlines()), 3)
 
     def test_bare_id_only_in_owner_facing_text(self):
         self.assertEqual([h[0] for h in H.style_verdict("TK-5 готов, отчёт в карточке.", False)], ["bare-id"])
@@ -867,9 +878,9 @@ class SpawnPack(unittest.TestCase):
         self.assertEqual(self.ids(kind="executor", desc="исп · TK-1 · a · v2", prompt=self.BASE), [])
 
     def test_a_child_cannot_start_children(self):
-        d = {"tool_name": "mcp__t3-code__delegate_task", "tool_input": {"task": "x", "role": "review"}, "agent_type": "executor"}
+        d = {"tool_name": "mcp__t3-code__delegate_task", "tool_input": {"task": "x", "role": "review"}, "agent_id": "a1", "agent_type": "executor"}
         self.assertEqual([h[0] for h in H.pretool_verdict(d)], ["child-spawn"])
-        d.pop("agent_type")
+        d.pop("agent_id")  # a coordinator started with --agent has agent_type but no agent_id
         self.assertNotIn("child-spawn", [h[0] for h in H.pretool_verdict(d)])
 
     def test_agent_files_forbid_the_t3_tools(self):
@@ -930,6 +941,13 @@ class ChildReports(unittest.TestCase):
         self.assertIsNone(self.stop("executor", "1–3: done abc1234\nbranch x", agent_transcript_path=f))  # the compact form
         r = self.stop("executor", "1–2: done abc1234", agent_transcript_path=f)
         self.assertIn("Missing: 3", r["reason"])
+
+    def test_all_n_done_and_compaction_summary(self):
+        f = self.agent_file("Do:\n1. fix a\n2. fix b\n3. fix c")
+        self.assertIsNone(self.stop("executor", "All 3 items done abc1234", agent_transcript_path=f))
+        self.assertIn("Missing", self.stop("executor", "All 2 items done abc1234", agent_transcript_path=f)["reason"])  # N must match the brief
+        f = self.agent_file("Fix the thing.", "This session is being continued from a previous conversation.\n1. a\n2. b\n3. c")
+        self.assertIsNone(self.stop("executor", "DONE branch x @ abc1234", agent_transcript_path=f))  # a summary is no brief
 
     def test_items_added_later_by_message_count(self):
         f = self.agent_file("Do:\n1. fix a\n2. fix b", "Also:\n3. fix c\n4. fix d")

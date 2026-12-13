@@ -185,10 +185,9 @@ class Stop(unittest.TestCase):
         return H.on_stop({"hook_event_name": "Stop", "session_id": sid, "transcript_path": path, "last_assistant_message": text,
                           "stop_hook_active": active})
 
-    def test_long_answer_blocks_unless_he_asked_for_detail(self):
-        self.assertIn("Длинно", self.stop(lines(8), sid="l1")["reason"])
+    def test_long_answer_is_counted_not_returned(self):  # owner 13.12: a length block duplicates the reply
+        self.assertIsNone(self.stop(lines(8), sid="l1"))
         self.assertIsNone(self.stop(lines(8), active=True, sid="l2"))
-        self.assertIsNone(self.stop(lines(8), first="расскажи подробно", sid="l3"))
         self.assertIsNone(self.stop("Подробно по запросу:\n" + lines(8), sid="l4"))
 
     def test_short_answer_passes(self):
@@ -199,10 +198,12 @@ class Stop(unittest.TestCase):
         self.assertIn("запусти", why)
         self.assertIn("число", why)
 
-    def test_agent_event_limit(self):
-        self.assertIn("Длинно", self.stop(lines(5), last_user="<task-notification>done</task-notification>", sid="e1")["reason"])
-        self.assertIsNone(self.stop("Влит, Судья принял.", last_user="<task-notification>done</task-notification>", sid="e3"))  # no «Без цифры» rule
-        self.assertIsNone(self.stop(lines(5), sid="e2"))
+    def test_agent_event_turn_is_silent_or_final(self):
+        ev = "<task-notification>done</task-notification>"
+        self.assertIn("Статус не нужен", self.stop("Влит PR.\nПроверки зелёные.", last_user=ev, sid="e1")["reason"])
+        self.assertIsNone(self.stop("Принято.", last_user=ev, sid="e3"))
+        self.assertIsNone(self.stop("Итог: влит, 3 файла.\nВетка x.", last_user=ev, sid="e4"))
+        self.assertIsNone(self.stop("Влит PR.\nПроверки зелёные.", sid="e2"))  # an owner turn is not an event turn
 
     def test_clear_is_hard_dead_end_and_critic_says_are_logged_only(self):
         self.assertIn("/clear", self.stop("Контекст на пределе, сделай /clear.", sid="c1")["reason"])
@@ -457,7 +458,7 @@ class AuditBites(unittest.TestCase):
         text = "Согласен.\n" + lines(7) + "\nLaunching?"
         path = transcript(user("hi"), assistant(text))
         r = H.on_stop({"transcript_path": path, "session_id": "ab1", "last_assistant_message": text})["reason"]
-        for k in ("запусти", "число", "Длинно"):
+        for k in ("запусти", "число"):
             self.assertIn(k, r)
 
 

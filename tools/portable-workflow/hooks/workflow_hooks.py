@@ -284,6 +284,21 @@ def length_verdict(text, agent_event):
     return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
 
 
+WOKEN = re.compile(r"^\s*(?:<task-notification>|Delegated task )", re.I)  # an agent / background-command event woke this turn
+FINAL_MARK = re.compile(r"(?m)^[\s>*_#-]*Итог\s*:")
+
+
+def status_verdict(text, last_user):
+    """A turn woken by an agent event, with no owner message since, is silent (≤ 1 line, ≤ 60 chars), or carries «Итог:» (a final result)
+    or «Owner decision:»: the owner gets no statuses (user-level CLAUDE.md, «How you work»)."""
+    if not WOKEN.search(last_user or "") or GO_ESCAPE.search(text) or FINAL_MARK.search(text):
+        return None
+    s = text.strip()
+    if len(s.splitlines()) <= 1 and len(s) <= 60:
+        return None
+    return "Статус не нужен: молчи (≤ 1 строки, 60 зн.) или «Итог: …» с результатом, или «Owner decision: …»."
+
+
 def go_verdict(text):
     if GO_ESCAPE.search(text):
         return None
@@ -427,10 +442,10 @@ def on_stop(d):
         return None
     event = bool(AGENT_EVENT.search(last_user))
     owner = last_owner_text(path)
-    long = length_verdict(text, event)
-    if long and ASK_DETAIL.search(owner):  # he asked for the detail: the length is his
-        long = None
-    checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("length", long)]
+    if length_verdict(text, event) and not ASK_DETAIL.search(owner):  # a length block duplicates the reply (owner 13.12): counted only
+        log_block(d, ["length"], "soft")
+    status = status_verdict(text, last_user)
+    checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-status", status)]
     lx = lexicon()
     if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
         try:

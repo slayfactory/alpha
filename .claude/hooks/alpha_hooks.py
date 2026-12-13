@@ -16,7 +16,7 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
   the brief accounted for («N: done <SHA> | not done: <why>»).
 - The owner lexicon (tools/portable-workflow/hooks/owner_lexicon.py, shared with the portable hook): /clear and commit hashes return the reply;
   first line / «ты сказал» / «тупик, winner» / «критик говорит» / rent are false-positive-prone (replay), so they are counted in the block log
-  (mode «soft») and nothing is injected. Length > limit returns the reply unless he asked for the detail.
+  (mode «soft») and nothing is injected. Length > limit is counted the same way (a block duplicates the reply, owner 13.12).
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
   browser automation, forbidden host, Sofia owner services (В-154), pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
   data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, «Thesis:» of an executor — no thesis, no run;
@@ -231,6 +231,21 @@ def length_verdict(text, agent):
     if prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS:
         return None
     return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
+
+
+WOKEN = re.compile(r"^\s*(?:<task-notification>|Delegated task )", re.I)  # an agent / background-command event woke this turn
+FINAL_MARK = re.compile(r"(?m)^[\s>*_#-]*Итог\s*:")
+
+
+def status_verdict(text, last_user):
+    """Owner 13.12 «вот это все в том объёме что прилетело действительно необходимо?»: a turn woken by an agent event, with no owner message since,
+    is silent (≤ 1 line, ≤ 60 chars), or carries «Итог:» (a final result) or «Owner decision:»."""
+    if not WOKEN.search(last_user or "") or GO_ESCAPE.search(text) or FINAL_MARK.search(text):
+        return None
+    s = text.strip()
+    if len(s.splitlines()) <= 1 and len(s) <= 60:
+        return None
+    return "Статус не нужен: молчи (≤ 1 строки, 60 зн.) или «Итог: …» с результатом, или «Owner decision: …»."
 
 
 def go_verdict(text):
@@ -631,7 +646,7 @@ def pretool_verdict(d):
     if tool.startswith("mcp__claude-artifacts__"):
         return artifact_verdict(d)
     if tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in T3_SPAWN:
-        if d.get("agent_type"):  # PreToolUse of a child (assumed payload field; the agent files also list mcp__t3-code in disallowedTools)
+        if d.get("agent_id"):  # present only in a subagent's payload (`agent_type` also reaches a coordinator started with --agent)
             return [("child-spawn", "Дети не порождают детей — только координатор (t3-runtime).")]
         return t3_spawn_verdict(tool, inp)
     return []
@@ -883,6 +898,8 @@ def lexicon_hits(text, path, child=False, event=False):
 
 ITEM = re.compile(r"^[ \t>*_-]*(\d{1,2})[.)][ \t]+\S", re.M)  # «1. do x» at the line start: a numbered item of a brief
 ITEM_REPORT = re.compile(r"^[\s>*_`-]*\d{1,2}(?:\s*[–-]\s*\d{1,2})?(?:\s*[,&]\s*\d{1,2}(?:\s*[–-]\s*\d{1,2})?)*\s*[:.)—-]*\s*(?:not\s+done|done)\b", re.I)
+NOT_BRIEF = re.compile(r"\s*(?:This session is being continued|Base directory for this skill|<system-reminder>|Caveat:)")  # a compaction summary / a loaded skill is no item list
+ALL_DONE = re.compile(r"\ball\s+(\d{1,2})\s+(?:items?\s+)?(?:are\s+)?done\b", re.I)  # «All 4 items done <SHA>» (N must match the brief)
 ITEM_NUMS = re.compile(r"\d{1,2}(?:\s*[–-]\s*\d{1,2})?")
 
 
@@ -896,7 +913,7 @@ def agent_prompts(path):
             t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
         else:
             continue
-        if t:
+        if t and not NOT_BRIEF.match(t) and not (e.get("isCompactSummary") or e.get("isMeta")):
             out.append(t)
     return out
 
@@ -909,9 +926,12 @@ def brief_items(path):
     return nums if len(nums) >= 2 and 1 in nums else set()
 
 
-def accounted(text):
-    """The item numbers a report accounts for: lines «N: done …», «N: not done: …», «1–4: done …»."""
+def accounted(text, nums=()):
+    """The item numbers a report accounts for: lines «N: done …», «N: not done: …», «1–4: done …», or «All N items done» when N is the brief's last."""
     got = set()
+    m = ALL_DONE.search(text)
+    if m and nums and int(m.group(1)) == max(nums):
+        got |= set(nums)
     for row in text.splitlines():
         m = ITEM_REPORT.match(row)
         if m:
@@ -922,7 +942,7 @@ def accounted(text):
 
 
 def items_verdict(text, nums):
-    miss = sorted(nums - accounted(text))
+    miss = sorted(nums - accounted(text, nums))
     if not miss:
         return None
     return ("Report accounts for each numbered item of the brief: «N: done <SHA|file> | not done: <why>» (or «1–4: done <SHA>»). Missing: "
@@ -1054,12 +1074,13 @@ def on_stop(d):
     if lex_soft:  # a rule whose replay showed false positives: counted in the block log only, nothing is injected (owner 13.12: reminders are text rules)
         log_block(d, lex_soft_ids, "soft")
     long = length_verdict(text, event)
-    if long and ASK_DETAIL.search(last_owner_text(path)):  # he asked for the detail: the length is his
-        long = None
-    parts = [go_verdict(text), order, long] + [h[1] for h in hits] + lex_hard
+    if long and not ASK_DETAIL.search(last_owner_text(path)):  # owner 13.12 «нахуя это?»: a length block duplicates the reply, so it is only counted
+        log_block(d, ["length"], "soft")
+    status = status_verdict(text, last_user)
+    parts = [go_verdict(text), order, status] + [h[1] for h in hits] + lex_hard
     why = "\n".join(p for p in parts if p)
     if why:
-        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["length"] if long else []))
+        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []))
         return {"decision": "block", "reason": why}
     return None
 
