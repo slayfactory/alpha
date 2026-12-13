@@ -992,7 +992,13 @@ class ChildReports(unittest.TestCase):
             for body, bad in ((self.record(axes=False), True), (self.record() + "\nFalse positive: n/a — x", False),
                               (self.record(axes=False) + "\nFalse positive: 40 %", True),
                               (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: just worse", True),
-                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a — one variant", False)):
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a — one variant", False),
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a", True),
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a —", True),
+                              (self.record(axes=False) + "\nFalse positive: n/a -  \nFalse negative: 12 %", True),
+                              (self.record(axes=False) + "\nFalse positive: see TK-1060\nFalse negative: 12 %", True),
+                              (self.record(axes=False) + "\nFalse positive: В-309, S-147, H-12\nFalse negative: 12 %", True),
+                              (self.record(axes=False) + "\nFalse positive: 40 % (TK-1060)\nFalse negative: 12 %", False)):
                 with open(rec, "w", encoding="utf-8") as f:
                     f.write(body)
                 r = self.stop(agent, f"PASS · {rec}")

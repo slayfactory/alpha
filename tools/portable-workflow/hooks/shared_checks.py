@@ -104,11 +104,19 @@ AXES_LINES = ("False positive", "False negative")  # owner 14.12 В-309: the two
 AXES_MSG = "Нет осей критика: строки False positive: и False negative: (с числами или n/a — причина)."
 
 
+ID_NUM = re.compile(r"\b(?:TK|[ВS]|H)-\d+", re.I)  # task / decision / hypothesis ids: their digits are not a measured number
+
+
+def _axis_value_ok(v):
+    """A number (digits outside ids like TK-1060, В-309) or «n/a — <reason>» (a reason is required after the dash)."""
+    return bool(re.search(r"\d", ID_NUM.sub("", v)) or re.search(r"n/a\s*[—–-]+\s*\S", v, re.I))
+
+
 def axes_missing(body):
-    """True when a line `False positive:` or `False negative:` is absent or its value has neither a digit nor «n/a»."""
+    """True when a line `False positive:` or `False negative:` is absent or its value has neither a number nor «n/a — reason»."""
     for n in AXES_LINES:
         vals = re.findall(r"(?im)^[\s>*_-]*" + re.escape(n) + r"[\s*_]*:[ \t*_]*(.*)$", body)
-        if not any(re.search(r"\d|n/a", v, re.I) for v in vals):
+        if not any(_axis_value_ok(v) for v in vals):
             return True
     return False
 
