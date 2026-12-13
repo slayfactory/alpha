@@ -756,13 +756,18 @@ CARD_METRICS = (  # (what the owner asked for, regex)
 
 # Text-only rules made mechanical (RULEBOOK §2 / §4 / §5, critic.md, executor.md): a done card is checked for the shape the rule demands
 CARD_DEV = re.compile(r"(?im)^#{1,6}[ \t]*(?:Development|Next|Дальше)\b")                       # #10
-CARD_NO = re.compile(r"no money|не работает|does not work", re.I)                               # #39
-CARD_NOT_CHECKED = re.compile(r"(?im)^#{1,6}[ \t]*(?:Not checked|Не проверено)\b")
-CARD_YES = re.compile(r"(?<!not )\bworks\b|(?<!не )\bработает|кандидат", re.I)                                      # #40
+CARD_NO = re.compile(r"no money (?:at|in|on|for)\b|не работает|does not work", re.I)                               # #39
+CARD_NOT_CHECKED = re.compile(r"\bnot (?:checked|tested)\b|\bunchecked\b|не проверен", re.I)   # the list of what was not checked: a heading, a line or a clause
+# #40: a «yes» is a verdict LINE («Result: …», «H-418 — works») — never a «quoted» label, «works-like», «what part works», «Works already»
+CARD_YES_WORD = r"(?<!not )(?<!не )\b(?:works(?!-)|работает|кандидат|candidate)\b"
+CARD_YES = re.compile(r"(?im)^[#>*\s-]*\**(?:verdict|result|label|вердикт|итог|метка)\**\s*[:—–-]+\**.*?" + CARD_YES_WORD
+                      + r"|\b[HГ]-\d+\b[^\n]{0,40}?[—–]\s*\**\s*" + CARD_YES_WORD)
 CARD_TRIALS = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?\**Trials\**[ \t]*:[ \t]*\**[ \t]*\d+")
 CARD_UNSEEN = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?\**Unseen\**[ \t]*:")
-CARD_MEDIAN = re.compile(r"median|медиан", re.I)                                                # #41
-CARD_TRADES = re.compile(r"Σ|P&L|сделк|trade", re.I)
+# #41: a median of the per-trade result (P&L, win, loss) — a median of times, prices, nulls, features is not this rule
+_STAT = r"\b(?:P&L|pnl|per[- ]trades?|trade (?:return|result|gain)|win(?:s|ners?)?|loss(?:es)?|losers?|на сделку|прибыл\w*|убыт\w*)\b"
+CARD_MEDIAN = re.compile(r"(?i)\b(?:median|медиан\w*)\b(?:\W+\w+){0,2}?\W+" + _STAT + r"|" + _STAT + r"(?:\W+\w+){0,1}?\W+(?:median|медиан\w*)\b")
+CARD_QUOTED = re.compile(r"```.*?```|`[^`\n]*`|«[^»]*»|“[^”]*”|\"[^\"\n]*\"", re.S)
 CARD_TOP3 = re.compile(r"without top 3|без топ-3", re.I)                                        # #118
 CARD_DATA = re.compile(r"(?im)^(?:#{1,6}[ \t]*|[ \t]*(?:[-*][ \t]+)?\**)Data\b\**[ \t]*:?")      # #119
 CARD_MONTH = re.compile(r"\b20\d\d-\d\d\b")                                                      # #120
@@ -786,16 +791,17 @@ def card_gaps(text, was_done):
         gaps.append("Algorithm line lacks variants / measurement / chosen (preferences 6), or write «Algorithm: n/a — reason»")
     if not CARD_WEAK.search(body):
         gaps.append("no «Weak points» heading (preferences 45)")
+    quoted = CARD_QUOTED.sub(" ", body)  # quoted text (old labels, citations of the rules) is not a claim of this card
     no_run = CARD_METRICS_NA.search(body)  # «Metrics: n/a — reason»: no run in this card (infra, benchmark): the result-shape rules below do not apply
     if not CARD_DEV.search(body):
         gaps.append("no «Development» / «Next» / «Дальше» heading: every result ends with development paths (RULEBOOK §4)")
     if not no_run:
-        if CARD_NO.search(body) and not CARD_NOT_CHECKED.search(body):
-            gaps.append("a «no» without a «Not checked» heading: nearest variant, opposite action, the not-checked list (RULEBOOK §4)")
-        if CARD_YES.search(body) and not (CARD_TRIALS.search(body) and CARD_UNSEEN.search(body)):
+        if CARD_NO.search(quoted) and not CARD_NOT_CHECKED.search(body):
+            gaps.append("a «no» without the list of what was «not checked»: nearest variant, opposite action, the not-checked list (RULEBOOK §4)")
+        if CARD_YES.search(quoted) and not (CARD_TRIALS.search(body) and CARD_UNSEEN.search(body)):
             gaps.append("a «yes» needs «Trials: N» (best of how many) and «Unseen:» (days not seen) lines (RULEBOOK §4)")
-        if CARD_MEDIAN.search(body) and CARD_TRADES.search(body):
-            gaps.append("median with trades: no median, no mixed per-trade mean — sums and count (RULEBOOK §5); no trades here: «Metrics: n/a — reason»")
+        if CARD_MEDIAN.search(quoted):
+            gaps.append("median of a per-trade result: no median, no mixed per-trade mean — sums and count (RULEBOOK §5); no trades here: «Metrics: n/a — reason»")
     if CARD_RUN.search(body) and not no_run:
         if not CARD_TOP3.search(body):
             gaps.append("run card lacks «without top 3» / «без топ-3» (trade list + sum without the top 3, best month, best coin; RULEBOOK §5)")
@@ -897,7 +903,7 @@ def cited_ids(kb):
 
 def archive_map(kb, cards):
     """id → причина архива (нет в словаре — карточка в рабочем виде). Правила — kb.toml [view], [keep], [archive]; файлы не двигаются, ссылки живы (TK-1018 v2).
-    Решение: заменено / снято / `kind: one-off` (разовое, исполнено; кроме названных в `cited_in` и в памяти владельца) → архив. Задача остаётся: открыта, ссылка из цепочки базы `base_chain` или `keep` (последняя карточка живой линии).
+    Решение (В-289: лишнее убрано из виду, ничего не удалено): заменено / снято / `kind: one-off` (разовое, исполнено; кроме названных в `cited_in`) → архив. Задача остаётся: открыта, ссылка из цепочки базы `base_chain` или `keep` (последняя карточка живой линии).
     Протокол остаётся: идёт, или на него ссылаются цепочка базы / открытая задача."""
     cfg = kb.cfg.get("view") or {}
     edges = [e for e in edges_of(cards) if e.kind != "supersedes"]

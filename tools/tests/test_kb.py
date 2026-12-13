@@ -442,18 +442,26 @@ class CardShape(unittest.TestCase):
             self.assertEqual(self.gaps(self.BASE.replace("Development", h)), [])
 
     def test_no_needs_not_checked(self):  # 39
-        self.assertTrue(self.has(self.BASE + "result: no money here\n", "Not checked"))
-        self.assertEqual(self.gaps(self.BASE + "result: не работает\n## Not checked\nx\n"), [])
+        self.assertTrue(self.has(self.BASE + "B2: no money at this definition\n", "not checked"))
+        self.assertEqual(self.gaps(self.BASE + "B2: no money at this definition\n## Not checked\nx\n"), [])
+        self.assertEqual(self.gaps(self.BASE + "H1 does not work; not tested: the opposite action\n"), [])
+        self.assertEqual(self.gaps(self.BASE + "old label «не работает» (arb-era), «no money at this definition»\nno money number of ours\n"), [])  # quoted / other sense
 
     def test_yes_needs_trials_unseen(self):  # 40
-        self.assertTrue(self.has(self.BASE + "it works\n", "Trials"))
-        self.assertTrue(self.has(self.BASE + "кандидат\nTrials: 12\n", "Trials"))   # Unseen missing
-        self.assertEqual(self.gaps(self.BASE + "кандидат\nTrials: 12\nUnseen: 30 days\n"), [])
+        self.assertTrue(self.has(self.BASE + "Result: works\n", "Trials"))
+        self.assertTrue(self.has(self.BASE + "- H-5 — кандидат\nTrials: 12\n", "Trials"))   # Unseen missing
+        self.assertEqual(self.gaps(self.BASE + "Result: кандидат\nTrials: 12\nUnseen: 30 days\n"), [])
+        for ok in ("Result: не работает\n", "what works and why: the machinery\n", "## Development paths (what part works, why)\n", "the null shows works-like cells\n",
+                   "labels: none «works», none «candidate»\n", "Result critic: PASS, it works\n", "H-383 — what works (first)\n"):
+            self.assertFalse(self.has(self.BASE + ok, "Trials"), ok)
 
-    def test_median_with_trades(self):  # 41
-        self.assertTrue(self.has(self.BASE + "медиана по сделкам\n", "median"))
-        self.assertEqual(self.gaps(self.BASE + "median latency of the hook\n"), [])
-        self.assertEqual(self.gaps(self.BASE + "Metrics: n/a — benchmark\nmedian trade time\n"), [])
+    def test_median_of_trade_result(self):  # 41
+        self.assertTrue(self.has(self.BASE + "median P&L per trade 0.4\n", "median"))
+        self.assertTrue(self.has(self.BASE + "non-stop losses with median -2.8 $\n", "median"))
+        self.assertTrue(self.has(self.BASE + "медиана прибыли по сделкам\n", "median"))
+        for ok in ("median latency of the hook\n", "stops live a median 841 s; lives of wins are 30 s\n", "null median +0.44, p95 +0.89\n",
+                   "the market median uses the window cache\n", "«median of wins» is forbidden\n", "Metrics: n/a — benchmark\nmedian trade P&L\n"):
+            self.assertEqual(self.gaps(self.BASE + ok), [], ok)
 
     def test_run_card_shape(self):  # 118 / 119 / 120
         self.assertEqual(self.gaps(self.BASE + self.RUN), [])
