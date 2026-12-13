@@ -32,10 +32,10 @@ _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
-             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
+             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE", " am ", "land.sh")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
-    if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
+    if '"PreToolUse"' in _RAW and not any(t.lower() in _RAW.lower() for t in _TRIGGERS):  # case-insensitive: `GIT.EXE`, `ALPHA_LAND_RECORDS`
         sys.exit(0)
 
 import json
@@ -428,7 +428,7 @@ def verb(seg):
 
 def shell_verdict(cmd):
     """[(pattern id, message)] — why a shell command is refused; [] — passes."""
-    if not any(t in cmd for t in _TRIGGERS):
+    if not any(t.lower() in cmd.lower() for t in _TRIGGERS):
         return []
     body = strip_heredocs(cmd)
     segs = split_segments(body)

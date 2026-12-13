@@ -12,16 +12,20 @@ import unittest
 os.environ["ALPHA_HOOK_LOG"] = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["ALPHA_ORDER_DIR"] = tempfile.mkdtemp()
 os.environ.pop("ALPHA_LAND", None)
-RECS = os.path.join(tempfile.mkdtemp(), "alpha-land-records.jsonl")
-os.environ["ALPHA_LAND_RECORDS"] = RECS  # the hook-owned LAND records of the test run, never the owner's file
+FAKE_HOME = tempfile.mkdtemp()   # land.sh and the hook read ~/.claude/alpha-land-records.jsonl (a fixed path, no override variable): tests give them a fake home
+RECS = os.path.join(FAKE_HOME, ".claude", "alpha-land-records.jsonl")
+os.makedirs(os.path.dirname(RECS), exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOK = os.path.join(HERE, "..", "..", ".claude", "hooks", "alpha_hooks.py")
 LAND = os.path.abspath(os.path.join(HERE, "..", "land.sh"))
 spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
 H = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(H)
+sys.path.insert(0, os.path.dirname(os.path.abspath(HOOK)))
+import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
+land_gate.RECORDS = RECS  # in this process the records go to the fake home, never the owner's file
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
-           LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_GH="false")
+           LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_GH="false", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
 
 
 def find_bash():
@@ -139,8 +143,13 @@ class Gate(unittest.TestCase):
         for cmd in ("git commit -m x", "git cherry-pick master", "git revert HEAD", "git rebase feature-y", "git add a.txt"):
             self.passes(cmd)
         git(self.d, "checkout", "-q", "master")
-        for cmd in ("git cherry-pick --abort", "git rebase --abort", "git commit -m x  # Owner decision: «руками»", "git status", "git diff"):
+        for cmd in ("git cherry-pick --abort", "git rebase --abort", "git status", "git diff"):
             self.passes(cmd)
+
+    def test_no_escape_phrase_unlocks_the_gate(self):     # text typed into the command is the agent's own
+        for cmd in ("git merge feature-x  # Owner decision: «слей руками»", "git commit -m x # Owner decision: ok", "git rebase feature-x\n# Owner decision: yes",
+                    "echo 'Owner decision: merge' && git merge feature-x", "git cherry-pick feature-x #Owner decision:x"):
+            self.blocked(cmd)
 
     def test_the_marker_is_not_a_bypass(self):
         os.environ["ALPHA_LAND"] = "1"      # even a marker in the hook's own environment opens nothing
@@ -192,7 +201,7 @@ class Gate(unittest.TestCase):
         self.passes("git branch -f feature-x master")
         self.passes("git checkout -B feature-x master")
         self.passes("bash tools/land.sh feature-x TK-1")
-        self.passes("git merge feature-x  # Owner decision: «слей руками»")
+        self.passes("git log --grep 'Owner decision'")
 
     def test_hook_entry_denies_with_one_line(self):
         out = H.on_pretool({"tool_name": "Bash", "tool_input": {"command": "git merge x"}, "cwd": self.d})
@@ -251,6 +260,77 @@ class Records(unittest.TestCase):
         self.assertEqual(H.pretool_verdict({"tool_name": "Write", "tool_input": {"file_path": "C:/x/.claude/hooks/land_gate.py"}}), [])
 
 
+class RealEntry(unittest.TestCase):
+    """The same cases through the real hook entry: stdin JSON -> `python -S alpha_hooks.py` -> stdout (what Claude Code runs), not the functions."""
+    def setUp(self):
+        self.d = repo()
+        branch(self.d, "feature-x")
+        open(RECS, "w").close()
+        self.env = dict(os.environ, HOME=FAKE_HOME, USERPROFILE=FAKE_HOME, ALPHA_HOOK_LOG=os.path.join(tempfile.mkdtemp(), "b.jsonl"),
+                        ALPHA_ORDER_DIR=tempfile.mkdtemp())
+        self.env.pop("ALPHA_LAND", None)
+
+    def run_hook(self, payload):
+        r = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(payload), capture_output=True, text=True, env=self.env, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout) if r.stdout.strip() else None
+
+    def shell(self, cmd, tool="Bash"):
+        return self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": cmd}, "cwd": self.d})
+
+    def denied(self, cmd, tool="Bash"):
+        out = self.shell(cmd, tool)
+        self.assertIsNotNone(out, cmd)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", cmd)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecisionReason"].count("\n"), 0, cmd)
+
+    def test_every_block_case_is_denied_by_the_real_entry(self):
+        for cmd in ("git merge feature-x", "git merge --no-ff -m 'x' feature-x", "git -C %s merge feature-x" % self.d, "cd %s && git merge feature-x" % self.d,
+                    "git checkout master && git merge feature-x", "GIT.EXE merge feature-x", "Git.exe merge feature-x", "git.exe -C %s merge x" % self.d,
+                    "env GIT_X=1 git merge feature-x", "FOO=1 git merge feature-x", "bash -c 'git merge feature-x'", "sh -c \"git merge feature-x\"",
+                    "eval 'git merge feature-x'", "powershell -NoProfile -Command \"git merge feature-x\"", "git merge feature-x  # Owner decision: «ok»",
+                    "git pull . feature-x", "git pull origin feature-x", "git reset --hard feature-x", "git update-ref refs/heads/master feature-x",
+                    "git branch -f master feature-x", "git checkout -B master feature-x", "git switch -C master feature-x", "git push origin feature-x:master",
+                    "git push origin :master", "git commit -m x", "git commit --amend --no-edit", "git -C %s commit -am x" % self.d, "git cherry-pick feature-x",
+                    "git revert HEAD", "git am p.patch", "git AM p.patch".replace("AM", "am"), "git -C %s am p.patch" % self.d, "git rebase -i HEAD~3",
+                    "git add a && git commit -m x", "bash -c 'git commit -m x'"):
+            self.denied(cmd)
+        self.denied("git merge feature-x", tool="PowerShell")
+
+    def test_records_file_is_denied_in_every_spelling(self):
+        for cmd in ("echo x >> ~/.claude/alpha-land-records.jsonl", "echo x >> ~/.claude/ALPHA-LAND-RECORDS.JSONL", "cp x ~/.claude/alpha-land-*.jsonl",
+                    "ALPHA_LAND_RECORDS=/tmp/mine.jsonl bash tools/land.sh b", "alpha_land_records=/tmp/mine.jsonl bash tools/land.sh b",
+                    "HOME=/tmp/fake bash tools/land.sh b", "home=/tmp/fake bash tools/land.sh b", "export USERPROFILE=/tmp/f; bash tools/land.sh b"):
+            self.denied(cmd)
+        for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
+            out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: "C:/Users/x/.claude/alpha-land-records.jsonl"}})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+
+    def test_ordinary_commands_pass_the_real_entry(self):
+        git(self.d, "checkout", "-q", "feature-x")
+        for cmd in ("git merge master", "env FOO=1 git merge master", "bash -c 'git merge master'", "git commit -m x", "git cherry-pick master",
+                    "git status", "git pull origin master", "bash tools/land.sh feature-x TK-1", "git log --merges", "git merge-base master feature-x"):
+            self.assertIsNone(self.shell(cmd), cmd)
+        git(self.d, "checkout", "-q", "master")
+        for cmd in ("git merge --abort", "git rebase --abort", "git diff", "git log --oneline", "ls", "bash tools/land.sh --cleanup"):
+            self.assertIsNone(self.shell(cmd), cmd)
+
+    def test_verifier_stop_through_the_real_entry_writes_the_record(self):
+        self.run_hook({"hook_event_name": "SubagentStop", "agent_type": "verifier", "agent_id": "ag-9",    # the report may also be sent back for other reasons
+                       "last_assistant_message": "LAND feat-a 0123456789abcdef · ok"})                    # (owner-rule lines): the record is written first
+        rows = [json.loads(x) for x in open(RECS).read().splitlines()]
+        self.assertEqual((rows[0]["verdict"], rows[0]["branch"], rows[0]["agent_id"]), ("LAND", "feat-a", "ag-9"))
+        self.run_hook({"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": "LAND feat-b 0123456789abcdef"})
+        self.assertEqual(len(open(RECS).read().splitlines()), 1)
+
+    def test_the_settings_matcher_routes_file_tools_to_the_hook(self):
+        cfg = json.load(open(os.path.join(HERE, "..", "..", ".claude", "settings.json"), encoding="utf-8"))
+        matcher = cfg["hooks"]["PreToolUse"][0]["matcher"]
+        for tool in ("Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit"):
+            self.assertRegex(tool, matcher)
+        self.assertIn("alpha_hooks.py", cfg["hooks"]["SubagentStop"][0]["hooks"][0]["command"])
+
+
 class Land(unittest.TestCase):
     def setUp(self):
         open(RECS, "w").close()
@@ -294,6 +374,22 @@ class Land(unittest.TestCase):
         verdict("LAND feat-a %s" % self.sha[:9], agent="executor")
         verdict("LAND feat-a %s" % self.sha[:9], agent=None)
         self.refuses("feat-a", why="verifier LAND record")
+
+    def test_env_override_of_the_records_file_is_ignored(self):
+        forged = os.path.join(tempfile.mkdtemp(), "mine.jsonl")
+        open(forged, "w").write(json.dumps({"verdict": "LAND", "branch": "feat-a", "sha": self.sha, "agent_id": "x", "time": "t"}) + "\n")
+        old = dict(ENV)
+        ENV["ALPHA_LAND_RECORDS"] = forged
+        try:
+            self.refuses("feat-a", why="verifier LAND record")
+        finally:
+            ENV.clear()
+            ENV.update(old)
+        other_home = tempfile.mkdtemp()      # HOME pointing at a forged file is the same forgery; the gate refuses the command that sets it
+        os.makedirs(os.path.join(other_home, ".claude"))
+        open(os.path.join(other_home, ".claude", "alpha-land-records.jsonl"), "w").write(open(forged).read())
+        got = [h[0] for h in H.pretool_verdict({"tool_name": "Bash", "tool_input": {"command": "HOME=%s bash tools/land.sh feat-a" % other_home}, "cwd": self.d})]
+        self.assertIn("land-records", got)
 
     def test_record_for_another_branch_name_does_not_count(self):
         verdict("LAND some-other-branch %s" % self.sha[:9])

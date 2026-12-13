@@ -87,7 +87,7 @@ fi
 # 1. the verifier's LAND for exactly this head SHA (landing.md 4-5). The evidence is a row the verifier-stop HOOK appended to the records file outside git
 #    (land_gate.py record_verdict: «LAND <branch> <sha>» in a `verifier` agent's final report); nobody's shell writes it, the PreToolUse gate refuses any
 #    command naming it. The LAST row for this branch + head must be LAND. A committed review record in docs/research/reviews/ is documentation only.
-REC=${ALPHA_LAND_RECORDS:-$HOME/.claude/alpha-land-records.jsonl}
+REC="$HOME/.claude/alpha-land-records.jsonl"   # fixed path, no override variable (an env-set file would be a forgery)
 LAND_LINES=""
 if [ -f "$REC" ]; then
   while IFS= read -r line; do

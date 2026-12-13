@@ -8,10 +8,10 @@ Also while the trunk is the checked-out branch: `git commit`, `cherry-pick`, `re
 land.sh's merge (whose git calls the hook never sees). Verifier evidence: on SubagentStop of a `verifier` the hook itself appends `{verdict, branch, sha,
 agent_id, time}` to RECORDS (outside git, `~/.claude/alpha-land-records.jsonl`) from a report line `LAND <branch> <sha>`; land.sh trusts only that file, and
 this gate refuses any shell command or Write / Edit that names it (a command assembling the path from pieces, or a script file, is not seen).
-Passes: a merge while another branch is checked out (master INTO a feature branch), `--abort / --continue / --quit`, `Owner decision: …` in the command.
+Passes: a merge while another branch is checked out (master INTO a feature branch), `--abort / --continue / --quit`, nothing else. NO escape phrase: text typed into the command (`# Owner decision: …`) is the agent's own and unlocks nothing; the owner merges in his own terminal.
 There is NO environment marker: land.sh's own git calls are not tool calls, the hook never sees them, so nothing for a shell command to set.
-Not covered (named, not hidden): a script file that runs the git command inside (`bash x.sh`), `git cherry-pick` / `rebase` onto master, a command
-built from variables, a plain `git push` of a master that was moved by one of those. A git-level `reference-transaction` hook would close them.
+Not covered (named, not hidden): a script file that runs the git command inside (`bash x.sh`), a command built from variables or assembled path pieces,
+a plain `git push` of a master moved by a shell outside the hook. A git-level `reference-transaction` hook would close them.
 Any failure of the gate itself = pass."""
 import json
 import os
@@ -22,7 +22,6 @@ import time
 TRUNKS = tuple((os.environ.get("LAND_TRUNK") or "master").split(","))
 MSG = "Master moves only via `bash tools/land.sh <branch> [TK-N]` (LAND check, tag, cleanup) — no raw merge / pull / reset / update-ref / push onto it."
 NO_MERGE = ("--abort", "--continue", "--quit")
-ESCAPE = re.compile(r"Owner decision\s*:\s*\S", re.I)
 WRAP = {"sudo", "time", "nohup", "exec", "env", "command", "builtin", "nice", "then", "do", "else", "{", "(", "!", "&"}
 GIT_ARG2 = ("-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
 SHELL_C = re.compile(r"(?:^|[\s;&|(])(?:bash|sh|zsh|dash|ksh|pwsh|powershell)(?:\.exe)?(?:\s+-[\w-]+)*?\s+-(?:\w*c|command)\s+"
@@ -31,7 +30,7 @@ FORCE_NEW = ("-B", "-C", "--force-create")
 RESET_HARD = ("--hard", "--keep", "--merge")
 
 
-RECORDS = os.environ.get("ALPHA_LAND_RECORDS") or os.path.join(os.path.expanduser("~"), ".claude", "alpha-land-records.jsonl")
+RECORDS = os.path.join(os.path.expanduser("~"), ".claude", "alpha-land-records.jsonl")   # fixed: no environment override (tests patch this attribute)
 REPORT_LINE = re.compile(r"^[\s>*_`#-]*(LAND|RETURN)[\s*_`:]+([^\s*_`:]+)[\s*_`:]+([0-9a-f]{9,40})\b", re.M)
 RECORDS_NAME = re.compile(r"alpha[-_]land[-_]rec|ALPHA_LAND_REC|alpha[-_][\w-]*[*?\[]|\.claude[/\\]\*", re.I)
 RECORDS_ENV = re.compile(r"(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:HOME|USERPROFILE|ALPHA_LAND_RECORDS)\s*=", re.I)
@@ -121,7 +120,7 @@ def norm(toks):
 
 def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
     """[(id, message)] — a segment that would move the trunk by a path other than land.sh."""
-    if not cmd or ESCAPE.search(cmd):
+    if not cmd:
         return []
     if depth == 0 and (RECORDS_NAME.search(cmd) or (RECORDS_ENV.search(cmd) and "land" in cmd)):
         return [("land-records", RECORDS_MSG)]
