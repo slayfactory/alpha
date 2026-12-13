@@ -99,8 +99,23 @@ def record_paths(text, d):
     return found[:3]
 
 
-def record_verdict(text, d):
-    """Verifier / critic report: the six owner-rule lines (value «n/a» allowed) stand in the report or in the record it names."""
+AXES_AGENTS = {"critic", "turbo-critic"}
+AXES_LINES = ("False positive", "False negative")  # owner 14.12 В-309: the two graded axes of a critic record, numbers or «n/a — reason»
+AXES_MSG = "Нет осей критика: строки False positive: и False negative: (с числами или n/a — причина)."
+
+
+def axes_missing(body):
+    """True when a line `False positive:` or `False negative:` is absent or its value has neither a digit nor «n/a»."""
+    for n in AXES_LINES:
+        vals = re.findall(r"(?im)^[\s>*_-]*" + re.escape(n) + r"[\s*_]*:[ \t*_]*(.*)$", body)
+        if not any(re.search(r"\d|n/a", v, re.I) for v in vals):
+            return True
+    return False
+
+
+def record_verdict(text, d, agent=None):
+    """Verifier / critic report: the six owner-rule lines (value «n/a» allowed) stand in the report or in the record it names;
+    for a critic / turbo-critic also the two axis lines (AXES_LINES)."""
     body = text
     for f in record_paths(text, d):
         try:
@@ -108,10 +123,13 @@ def record_verdict(text, d):
                 body += "\n" + fh.read(300_000)
         except OSError:
             pass
+    out = []
     miss = [n for n in RECORD_LINES if not re.search(r"(?im)^[\s>*_-]*" + re.escape(n) + r"[\s*_]*:", body)]
-    if not miss:
-        return None
-    return "Record lacks owner-rule lines (value «n/a» allowed): " + "; ".join(miss) + "."
+    if miss:
+        out.append("Record lacks owner-rule lines (value «n/a» allowed): " + "; ".join(miss) + ".")
+    if agent in AXES_AGENTS and axes_missing(body):
+        out.append(AXES_MSG)
+    return " ".join(out) or None
 
 
 # ---------- the shell command: heredocs, segments, `git <sub>` ----------
