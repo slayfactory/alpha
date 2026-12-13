@@ -180,6 +180,7 @@ def hold_tests(B, name, fam, N, q, key, rng, D, DD):
     r["stops_aff"] = int(B.stop[aff].sum())
     r["vessel_aff"] = dict(stops=(int((aff & B.stop).sum()), float(B.p[aff & B.stop].sum())), small=(int((aff & ~B.stop & (B.p <= 0)).sum()), float(B.p[aff & ~B.stop & (B.p <= 0)].sum())),
                            wins=(int((aff & ~B.stop & (B.p > 0)).sum()), float(B.p[aff & ~B.stop & (B.p > 0)].sum())))
+    r["vessel_after"] = dict(stops=float((B.p + d)[aff & B.stop].sum()), small=float((B.p + d)[aff & ~B.stop & (B.p <= 0)].sum()), wins=float((B.p + d)[aff & ~B.stop & (B.p > 0)].sum()))
     # the DD / перехай / max-stops-in-a-row null (FIX 5): post-hoc paths on the 615 base trades
     e0 = B.e0[(key, N)]
 
@@ -417,6 +418,12 @@ def cmd_full(A, Bd, r1, out, D=2000, DD=1000, PERM=1000):
         g, dd_, bs = r["path"]
         z = r["dd_null"]
         L.append(f"| {name} | {g} ({z['gap']['p5']:.0f} / {z['gap']['p50']:.0f} / {z['gap']['p95']:.0f}) | {dd_:.2f} ({z['dd']['p5']:.2f} / {z['dd']['p50']:.2f} / {z['dd']['p95']:.2f}) | {bs} ({z['stops_row']['p5']:.0f} / {z['stops_row']['p50']:.0f} / {z['stops_row']['p95']:.0f}) | {base_sum['gap']} / {base_sum['dd']:.2f} / {base_sum['max_stops_row']} |")
+    L += ["", "## The affected set by base class: base % → % after the exit at D + N (the exit's price on stops, small minuses, wins; post-hoc, before refills)\n", "| cell | stops n · base → after | small minuses n · base → after | wins n · base → after | set total base → after |", "|---|---|---|---|---|"]
+    for name, *_ in T:
+        r = R[name]
+        va, vb = r["vessel_aff"], r["vessel_after"]
+        L.append(f"| {name} | {va['stops'][0]} · {va['stops'][1]:+.2f} → {vb['stops']:+.2f} | {va['small'][0]} · {va['small'][1]:+.2f} → {vb['small']:+.2f} | {va['wins'][0]} · {va['wins'][1]:+.2f} → {vb['wins']:+.2f} | "
+                 f"{va['stops'][1] + va['small'][1] + va['wins'][1]:+.2f} → {vb['stops'] + vb['small'] + vb['wins']:+.2f} |")
     L += ["", "## Gates G3 / G4 per cell (engine vs the probe prediction over the 626-row pool; rows outside the base pool = refills without a row)\n", "| cell | engine rows that changed | predicted (flag ∧ open) | changed, not predicted | predicted, not changed | rows outside the base pool | refills n · % · stops (first-come in the cell, not in the base) |", "|---|---|---|---|---|---|---|"]
     for name, *_ in T:
         r = R[name]
