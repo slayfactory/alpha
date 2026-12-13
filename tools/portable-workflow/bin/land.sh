@@ -5,7 +5,7 @@
 # Run from the main checkout with the default branch checked out. Default branch: $LAND_TRUNK, else origin/HEAD, else master / main.
 # The project's check: a file `.claude/land-check` on the trunk with ONE command (run in the merged tree, before the commit); none = skipped.
 # The suite: put `python "$LAND_PYTEST" -q <tests dir>` in that file to run it in parallel (-n auto, serial when xdist is absent, tests marked `serial` in a second serial pass).
-# DOCS WEIGHT (land_weight.py: every changed path under LAND_DOCS_DIRS (default docs), <= 40 changed lines, no new file under LAND_TASK_DIR): no verifier record is needed,
+# DOCS WEIGHT (land_weight.py, constants in code, no environment variable changes it: every changed path under docs/plan/, nothing deleted, <= 40 changed lines): no verifier record is needed,
 # a record for an older head stays valid over a docs-weight tail, and `.claude/land-check-docs` (one command, optional) runs instead of the project check.
 # LAND_PUSH=1 pushes the trunk and the tag to origin afterwards (default: nothing leaves the machine).
 # Refuses (exit 1, one line «land.sh REFUSED: ...») on any missing precondition.

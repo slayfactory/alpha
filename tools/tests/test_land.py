@@ -392,9 +392,16 @@ class Land(Isolated):
         verdict("LAND feat-a %s · fixed" % self.sha[:9])
         rc, out = land(self.d, "--check", "feat-a")
         self.assertEqual(rc, 0, out)
-        record(self.d, "note", on="feat-a")                                # a docs-weight commit after the LAND keeps it (LandWeight)
+        git(self.d, "checkout", "-q", "feat-a")                            # a task-card commit (docs weight) after the LAND keeps it (LandWeight)
+        os.makedirs(os.path.join(self.d, "kb", "task"))
+        open(os.path.join(self.d, "kb", "task", "TK-3.md"), "w").write("n\n")
+        git(self.d, "add", "kb")
+        git(self.d, "commit", "-qm", "card")
+        git(self.d, "checkout", "-q", "master")
         rc, out = land(self.d, "--check", "feat-a")
         self.assertEqual(rc, 0, out)
+        record(self.d, "note", on="feat-a")                                # a review record is a rule document, not docs weight: voided
+        self.refuses("feat-a", why="verifier LAND record")
         git(self.d, "checkout", "-q", "feat-a")                            # a commit with code moves the head: voided
         open(os.path.join(self.d, "c.txt"), "w").write("c\n")
         git(self.d, "add", "c.txt")
@@ -618,8 +625,9 @@ def land_env(d, *a, **env):
 
 
 class LandWeight(Isolated):
-    """DOCS WEIGHT (kb/ docs/, <= 40 changed lines, no new file under kb/task/TK-*/): no verifier, kb (+ Chronicle) check instead of the suite;
-    a LAND for an older head holds over a docs-weight tail; gates 3-5 read only a diff that holds code (land_weight.py is the shared core)."""
+    """DOCS WEIGHT = a task card kb/task/TK-N.md or a file under docs/plan/, nothing deleted, <= 40 changed lines (constants in land_weight.py; NO environment
+    variable changes it): no verifier, the kb check instead of the suite; a LAND for an older head holds over a docs-weight tail; gates 3-5 read only a diff
+    that holds code."""
     SUITE_BOOM = {"LAND_TEST_CMD": "echo 'FAILED tools/tests/test_x.py::T::test_a - the suite ran'; exit 1"}
 
     def setUp(self):
@@ -636,6 +644,9 @@ class LandWeight(Isolated):
         self.assertEqual(rc, 0, out)
         self.assertIn("no verifier needed: docs weight", out)
         self.assertTrue(os.path.exists(os.path.join(self.d, "kb", "task", "TK-9.md")))
+        branch(self.d, "plan", {"docs/plan/handoff.md": "x\n"})          # docs/plan/ is the other allowed place
+        rc, out = land_env(self.d, "plan", **self.SUITE_BOOM)
+        self.assertEqual(rc, 0, out)
 
     def test_docs_weight_still_runs_the_kb_check(self):
         self.doc_branch()
@@ -644,46 +655,68 @@ class LandWeight(Isolated):
         self.assertIn("kb check fails", out)
         self.assertFalse(os.path.exists(os.path.join(self.d, "kb")))
 
-    def test_not_docs_weight_keeps_the_verifier_and_the_suite(self):
-        cases = {"big": {"kb/a.md": "x\n" * 41},                                   # 41 changed lines
-                 "report": {"kb/task/TK-9/report.md": "x\n"},                      # a new file under kb/task/TK-*/
-                 "rule": {"AGENTS.md": "x\n"}, "tool": {"tools/x.py": "x\n"}, "claude": {".claude/hooks/x.py": "x\n"},
-                 "mixed": {"kb/a.md": "x\n", "src.rs": "x\n"}}
+    def test_every_other_place_keeps_the_verifier_and_the_suite(self):
+        cases = {"big": {"kb/task/TK-9.md": "x\n" * 41},                              # 41 changed lines
+                 "report": {"kb/task/TK-9/report.md": "x\n"},                         # the card's directory, not the card file
+                 "decision": {"kb/decision/В-1.md": "x\n"}, "rule": {"kb/rule/r.md": "x\n"}, "protocol": {"kb/protocol/p.md": "x\n"},
+                 "runbook": {"kb/runbook/r.md": "x\n"}, "machine": {"kb/machine/m.md": "x\n"}, "source": {"kb/source/SRC-1.md": "x\n"},
+                 "research": {"docs/research/RULEBOOK.md": "x\n"}, "otherdocs": {"docs/ARCHITECTURE.md": "x\n"},
+                 "agents": {"AGENTS.md": "x\n"}, "tool": {"tools/x.py": "x\n"}, "claude": {".claude/hooks/x.py": "x\n"}, "src": {"src/a.rs": "x\n"},
+                 "mixed": {"kb/task/TK-9.md": "x\n", "src.rs": "x\n"}}
         for name, files in cases.items():
             branch(self.d, name, files)
-            rc, out = land_env(self.d, name)
+            rc, out = land_env(self.d, name, **self.SUITE_BOOM)
             self.assertEqual(rc, 1, name + out)
             self.assertIn("verifier LAND", out, name)
 
-    def test_forty_lines_is_still_docs_weight_forty_one_is_not(self):
-        branch(self.d, "edge", {"kb/a.md": "x\n" * 40})
-        rc, out = land_env(self.d, "edge", **self.SUITE_BOOM)
-        self.assertEqual(rc, 0, out)
-
-    def test_chronicle_check_runs_when_a_file_is_deleted_or_research_docs_change(self):
+    def test_deleting_a_card_is_not_docs_weight(self):
         git(self.d, "checkout", "-q", "-b", "seed")
-        os.makedirs(os.path.join(self.d, "docs", "research"))
-        open(os.path.join(self.d, "docs", "old.md"), "w").write("o\n")
-        git(self.d, "add", "docs")
+        os.makedirs(os.path.join(self.d, "kb", "task"))
+        open(os.path.join(self.d, "kb", "task", "TK-1.md"), "w").write("o\n")
+        git(self.d, "add", "kb")
         git(self.d, "commit", "-qm", "seed")
         git(self.d, "checkout", "-q", "master")
         git(self.d, "merge", "-q", "--ff-only", "seed")
         git(self.d, "checkout", "-qb", "del")
-        git(self.d, "rm", "-q", "docs/old.md")
+        git(self.d, "rm", "-q", "kb/task/TK-1.md")
         git(self.d, "commit", "-qm", "drop")
         git(self.d, "checkout", "-q", "master")
-        rc, out = land_env(self.d, "del", LAND_CHRON_CMD="echo broken link; exit 1")
+        rc, out = land_env(self.d, "del")
         self.assertEqual(rc, 1, out)
-        self.assertIn("Chronicle check fails", out)
-        self.assertTrue(os.path.exists(os.path.join(self.d, "docs", "old.md")))
-        rc, out = land_env(self.d, "del", LAND_CHRON_CMD="true")
+        self.assertIn("verifier LAND", out)
+
+    def test_forty_lines_is_still_docs_weight(self):
+        branch(self.d, "edge", {"kb/task/TK-9.md": "x\n" * 40})
+        rc, out = land_env(self.d, "edge", **self.SUITE_BOOM)
         self.assertEqual(rc, 0, out)
-        branch(self.d, "plain", {"docs/note.md": "n\n"})       # no deletion, outside docs/research: the Chronicle check does not run
-        rc, out = land_env(self.d, "plain", LAND_CHRON_CMD="exit 1")
+
+    def test_no_environment_variable_changes_the_gate(self):
+        """The verifier's probe: LAND_DOCS_DIRS / LAND_DOCS_MAX_LINES / LAND_TASK_DIR (and the old Chronicle command) landed a src edit with rc=0."""
+        env = {"LAND_DOCS_DIRS": "src tools kb docs .", "LAND_DOCS_MAX_LINES": "100000", "LAND_TASK_DIR": ".", "LAND_CHRON_CMD": "true",
+               "LAND_DOCS_ALLOW": ".*", "LAND_ALLOW": ".*"}
+        for name, files in {"src": {"src/a.rs": "x\n"}, "big": {"kb/task/TK-9.md": "x\n" * 500}, "rule": {"kb/rule/r.md": "x\n"},
+                            "report": {"kb/task/TK-9/report.md": "x\n"}}.items():
+            branch(self.d, name, files)
+            rc, out = land_env(self.d, name, **env)
+            self.assertEqual(rc, 1, name + out)
+            self.assertIn("verifier LAND", out, name)
+            self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
+        self.doc_branch()                                   # and a real card line still lands under the same environment
+        rc, out = land_env(self.d, "docs-a", **env)
         self.assertEqual(rc, 0, out)
-        branch(self.d, "res", {"docs/research/n.md": "n\n"})
-        rc, out = land_env(self.d, "res", LAND_CHRON_CMD="exit 1")
-        self.assertEqual(rc, 1, out)
+
+    def test_docs_weight_unit_values_come_from_arguments(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(LAND), "portable-workflow", "bin"))
+        import land_weight as lw
+        ch = [("M", "kb/task/TK-1.md", 3, 2)]
+        card = (r"^kb/task/TK-[0-9]+\.md$",)
+        self.assertTrue(lw.docs_weight(ch, card)[0])
+        self.assertFalse(lw.docs_weight(ch)[0])                                           # not on the default allowlist (docs/plan/ only)
+        self.assertFalse(lw.docs_weight(ch, card, max_lines=4)[0])                        # 5 changed lines > 4
+        self.assertFalse(lw.docs_weight([("D", "kb/task/TK-1.md", 0, 3)], card)[0])
+        self.assertFalse(lw.docs_weight([("M", "kb/task/TK-1.md", None, None)], card)[0])  # binary
+        self.assertFalse(lw.docs_weight([("M", "tools/x.py", 1, 0)], (r".*",))[0])        # a rule file is never docs weight, whatever the allowlist
+        self.assertFalse(lw.docs_weight([("M", "kb/rule/r.md", 1, 0)], card)[0])
 
     def test_a_land_stays_valid_over_a_docs_weight_tail_only(self):
         sha = branch(self.d, "feat-a")
@@ -710,8 +743,8 @@ class LandWeight(Isolated):
         sha = branch(self.d, "feat-a")
         verdict("LAND feat-a %s" % sha[:9])
         git(self.d, "checkout", "-q", "feat-a")
-        os.makedirs(os.path.join(self.d, "kb"))
-        open(os.path.join(self.d, "kb", "n.md"), "w").write("n\n")
+        os.makedirs(os.path.join(self.d, "kb", "task"))
+        open(os.path.join(self.d, "kb", "task", "TK-2.md"), "w").write("n\n")
         git(self.d, "add", "kb")
         git(self.d, "commit", "-qm", "card")
         head = git(self.d, "rev-parse", "HEAD")
@@ -750,49 +783,95 @@ class LandWeight(Isolated):
         open(os.path.join(t, "test_s.py"), "a").write("\n@pytest.mark.serial\ndef test_bad():\n    assert False\n")
         self.assertNotEqual(run().returncode, 0)        # a failure in the serial group fails the run
 
-    def test_sweep_dry_run_and_apply(self):
-        wt = lambda n: os.path.join(self.d, "wt-" + n)
-        for n in ("clean", "dirty", "bare"):                  # three merged branches: clean worktree, dirty worktree, no worktree
-            branch(self.d, n, {n + ".txt": n + "\n"})
-            git(self.d, "merge", "-q", "--no-ff", "-m", "m " + n, n)
+    def old_merged(self, name, files=None, utime=True, days=3):
+        """A branch with one commit dated `days` ago, merged into master with --no-ff, a worktree whose files are `days` old. Returns the worktree path."""
+        old = "%d +0000" % (__import__("time").time() - days * 86400)
+        env = dict(ENV, GIT_AUTHOR_DATE=old, GIT_COMMITTER_DATE=old)
+        git(self.d, "checkout", "-qb", name)
+        for f, text in (files or {name + ".txt": name + "\n"}).items():
+            open(os.path.join(self.d, f), "w").write(text)
+            git(self.d, "add", f)
+        subprocess.run(["git", "commit", "-qm", name], cwd=self.d, env=env, check=True)
+        git(self.d, "checkout", "-q", "master")
+        git(self.d, "merge", "-q", "--no-ff", "-m", "m " + name, name)
+        wt = os.path.join(self.d, "wt-" + name)
+        git(self.d, "worktree", "add", "-q", wt, name)
+        if utime:
+            self.age(wt, days)
+        return wt
+
+    def age(self, path, days=3):
+        t = __import__("time").time() - days * 86400
+        for root, _, files in os.walk(path):
+            for f in files:
+                os.utime(os.path.join(root, f), (t, t))
+
+    def test_sweep_removes_only_idle_merged_worktrees_and_keeps_the_rest_with_a_reason(self):
+        ign = {".gitignore": "data/\n__pycache__/\n"}
+        clean = self.old_merged("clean")
+        cache = self.old_merged("cache", dict(ign, **{"cache.txt": "c\n"}))
+        os.makedirs(os.path.join(cache, "__pycache__"))
+        open(os.path.join(cache, "__pycache__", "a.pyc"), "w").write("x")
+        self.age(cache)
+        data = self.old_merged("withdata", dict(ign, **{"d.txt": "d\n"}))
+        os.makedirs(os.path.join(data, "data"))
+        open(os.path.join(data, "data", "big.bin"), "w").write("x")
+        self.age(data)
+        untracked = self.old_merged("untracked")
+        open(os.path.join(untracked, "notes.txt"), "w").write("n")
+        self.age(untracked)
+        young_files = self.old_merged("youngfiles", utime=False)             # an old commit but files written just now
+        young_commit = os.path.join(self.d, "wt-youngcommit")                  # a commit made just now
+        branch(self.d, "youngcommit", {"yc.txt": "y\n"})
+        git(self.d, "merge", "-q", "--no-ff", "-m", "m", "youngcommit")
+        git(self.d, "worktree", "add", "-q", young_commit, "youngcommit")
+        self.age(young_commit)
+        live = self.old_merged("worker-agentlive1")
+        state = os.path.join(FAKE_HOME, ".claude", "children-t.json")
+        open(state, "w").write(json.dumps({"live": [{"id": "x", "agent": "agentlive1"}], "done": []}))
+        self.addCleanup(lambda: os.path.exists(state) and os.remove(state))
+        bare = branch(self.d, "bare", {"bare.txt": "b\n"}) and git(self.d, "merge", "-q", "--no-ff", "-m", "m", "bare")
         branch(self.d, "unmerged", {"u.txt": "u\n"})
         git(self.d, "tag", "archive/bare", "bare")
-        git(self.d, "worktree", "add", "-q", wt("clean"), "clean")
-        git(self.d, "worktree", "add", "-q", wt("dirty"), "dirty")
-        open(os.path.join(wt("dirty"), "wip.txt"), "w").write("w\n")
-        env = {"LAND_SWEEP_DAYS": "-1"}
-        rc, out = land_env(self.d, "--sweep", **env)
+        before = git(self.d, "branch", "--list")
+        rc, out = land(self.d, "--sweep")
         self.assertEqual(rc, 0, out)
-        self.assertIn("would delete clean", out)
+        self.assertEqual(git(self.d, "branch", "--list"), before)               # the dry run changes nothing
+        for n, why in (("withdata", "ignored content that is not a cache"), ("untracked", "changes or untracked files"), ("youngfiles", "file newer than 24 h"),
+                       ("youngcommit", "last commit < 24 h"), ("worker-agentlive1", "live child")):
+            self.assertIn("wt-%s (%s): %s" % (n, n, why), out, n)
         self.assertIn("would remove worktree", out)
-        self.assertIn("would delete bare", out)
-        self.assertIn("skip dirty", out)
-        self.assertNotIn("unmerged", out.split("sweep (")[0])
-        self.assertIn("sweep (dry-run): worktrees 3, branches 5, merged 3; branches deleted 2, worktrees removed 1; skipped: current 0, live < -1 d 0, dirty/locked/main 1", out)
-        self.assertTrue(git(self.d, "branch", "--list", "clean"))                         # the dry run changed nothing
-        rc, out = land_env(self.d, "--sweep", "--apply", **env)
+        self.assertIn("worktrees removed 2", out)                               # clean + cache
+        self.assertIn("branches deleted 3", out)                                # clean, cache, bare
+        rc, out = land(self.d, "--sweep", "--apply")
         self.assertEqual(rc, 0, out)
-        self.assertFalse(git(self.d, "branch", "--list", "clean"))
-        self.assertFalse(os.path.exists(wt("clean")))
-        self.assertFalse(git(self.d, "branch", "--list", "bare"))
-        self.assertTrue(git(self.d, "branch", "--list", "dirty"))                         # a dirty worktree and its branch stay
-        self.assertTrue(os.path.exists(os.path.join(wt("dirty"), "wip.txt")))
-        self.assertTrue(git(self.d, "branch", "--list", "unmerged"))
-        self.assertTrue(git(self.d, "tag", "-l", "archive/bare"))                         # an archive tag is never deleted
+        for gone in (clean, cache):
+            self.assertFalse(os.path.exists(gone), gone)
+        for kept in (data, untracked, young_files, young_commit, live):
+            self.assertTrue(os.path.exists(kept), kept)
+        self.assertTrue(os.path.exists(os.path.join(data, "data", "big.bin")))      # data/ survives
+        self.assertTrue(os.path.exists(os.path.join(untracked, "notes.txt")))
+        for b in ("clean", "cache", "bare"):
+            self.assertFalse(git(self.d, "branch", "--list", b), b)
+            self.assertTrue(git(self.d, "tag", "-l", "archive/" + b), b)           # the landing's archive tag is made first
+        for b in ("withdata", "untracked", "youngfiles", "youngcommit", "worker-agentlive1", "unmerged"):
+            self.assertTrue(git(self.d, "branch", "--list", b), b)
 
-    def test_sweep_keeps_the_current_branch_and_fresh_worker_branches(self):
+    def test_sweep_keeps_the_current_and_main_worktree_branch(self):
         branch(self.d, "cur", {"cur.txt": "c\n"})
         git(self.d, "merge", "-q", "--no-ff", "-m", "m", "cur")
-        branch(self.d, "fresh", {"f.txt": "f\n"})
-        git(self.d, "merge", "-q", "--no-ff", "-m", "m", "fresh")
-        git(self.d, "worktree", "add", "-q", os.path.join(self.d, "wt-fresh"), "fresh")
         git(self.d, "checkout", "-q", "cur")
-        rc, out = land_env(self.d, "--sweep", "--apply")             # default LAND_SWEEP_DAYS=1: the fresh worktree branch is live
+        rc, out = land(self.d, "--sweep", "--apply")
         self.assertEqual(rc, 0, out)
         self.assertTrue(git(self.d, "branch", "--list", "cur"))
+        self.assertIn("kept: current 1", out)
+
+    def test_sweep_is_not_steered_by_the_environment(self):
+        w = self.old_merged("fresh", days=0)                                    # created just now
+        rc, out = land_env(self.d, "--sweep", "--apply", LAND_SWEEP_DAYS="-1", LAND_LIVE_DAYS="0")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(w))
         self.assertTrue(git(self.d, "branch", "--list", "fresh"))
-        self.assertTrue(os.path.exists(os.path.join(self.d, "wt-fresh")))
-        self.assertIn("skipped: current 1, live < 1 d 1", out)
 
 
 if __name__ == "__main__":

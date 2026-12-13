@@ -538,7 +538,7 @@ class Land(unittest.TestCase):
 
 
 class LandWeight(unittest.TestCase):
-    """DOCS WEIGHT in the portable land.sh (docs/, <= 40 changed lines): no verifier, `.claude/land-check-docs` instead of `.claude/land-check`;
+    """DOCS WEIGHT in the portable land.sh (docs/plan/ only, nothing deleted, <= 40 changed lines, constants in code): no verifier, `.claude/land-check-docs` instead of `.claude/land-check`;
     a LAND for an older head holds over a docs-weight tail; the suite helper is exported as LAND_PYTEST."""
     def setUp(self):
         open(RECS, "w").close()
@@ -553,27 +553,35 @@ class LandWeight(unittest.TestCase):
     def test_docs_weight_lands_without_verifier_and_runs_the_docs_check(self):
         self.check_file("land-check", "echo project check ran; exit 1")     # would refuse any code landing
         self.check_file("land-check-docs", "echo DOCS-CHECK-RAN >&2")
-        branch(self.d, "docs-a", files={"docs/n.md": "n\n" * 5})
+        branch(self.d, "docs-a", files={"docs/plan/n.md": "n\n" * 5})
         rc, out = land(self.d, "docs-a")
         self.assertEqual(rc, 0, out)
         self.assertIn("no verifier needed: docs weight", out)
-        self.assertTrue(os.path.exists(os.path.join(self.d, "docs", "n.md")))
+        self.assertTrue(os.path.exists(os.path.join(self.d, "docs", "plan", "n.md")))
 
-    def test_over_forty_lines_or_a_rule_file_keeps_the_verifier(self):
-        branch(self.d, "big", files={"docs/n.md": "n\n" * 41})
-        branch(self.d, "code", files={"docs/n.md": "n\n", "x.py": "x\n"})
-        branch(self.d, "claude", files={".claude/x.md": "x\n"})
-        for name in ("big", "code", "claude"):
+    def test_every_other_place_keeps_the_verifier(self):
+        cases = {"big": {"docs/plan/n.md": "n\n" * 41}, "research": {"docs/research/n.md": "x\n"}, "other": {"docs/n.md": "x\n"},
+                 "code": {"docs/plan/n.md": "n\n", "x.py": "x\n"}, "claude": {".claude/x.md": "x\n"}, "tools": {"tools/x.md": "x\n"}}
+        for name, files in cases.items():
+            branch(self.d, name, files=files)
             rc, out = land(self.d, name)
             self.assertEqual(rc, 1, name + out)
-            self.assertIn("no verifier LAND record", out)
+            self.assertIn("no verifier LAND record", out, name)
+
+    def test_no_environment_variable_changes_the_gate(self):
+        env = dict(ENV, LAND_DOCS_DIRS="src docs .", LAND_DOCS_MAX_LINES="100000", LAND_TASK_DIR=".", LAND_DOCS_ALLOW=".*")
+        for name, files in {"src": {"src/a.rs": "x\n"}, "big": {"docs/plan/n.md": "n\n" * 500}, "other": {"docs/n.md": "x\n"}}.items():
+            branch(self.d, name, files=files)
+            rc, out = land(self.d, name, env=env)
+            self.assertEqual(rc, 1, name + out)
+            self.assertIn("no verifier LAND record", out, name)
 
     def test_a_land_stays_valid_over_a_docs_weight_tail_only(self):
         sha = branch(self.d, "feat-a")
         verdict(self.d, "LAND feat-a %s" % sha[:9])
         git(self.d, "checkout", "-q", "feat-a")
-        os.makedirs(os.path.join(self.d, "docs"))
-        open(os.path.join(self.d, "docs", "card.md"), "w").write("line\n")
+        os.makedirs(os.path.join(self.d, "docs", "plan"))
+        open(os.path.join(self.d, "docs", "plan", "card.md"), "w").write("line\n")
         git(self.d, "add", "docs")
         git(self.d, "commit", "-qm", "card line")
         git(self.d, "checkout", "-q", "master")
