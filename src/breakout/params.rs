@@ -406,6 +406,28 @@ pub struct ExitCfg {
     /// 1 — the first trade at or after the arrival decides per lot: a lot whose print is at or beyond its own entry price (frame `p ≤ e`) DROPS the row (its base stop stays, no exit),
     /// otherwise the row is armed. Only with `xbe > 0`.
     pub xbm: u8,
+    /// TK-1038 (`rw`, owner «для ретестов на время можно выключить или ослабить выход по возврату за уровень»): the return exit `rt` is paused / loosened for `rw` minutes counted from the BREAK print
+    /// (the first print of the lot beyond the level by `rwd`, not from the touch); 0 — off. Requires `rf > 0`. Only `breakout tick`.
+    pub rw_min: i64,
+    /// TK-1038 (`rwd`): the break depth for `rw`, thousandths of a percent of the level (default 1000 = 1 %, as `tb`); only with `rw > 0`.
+    pub rw_d_pm: i64,
+    /// TK-1038 (`rwt`): inside the `rw` window the return threshold is the level + `rwt` (thousandths of a percent; default 500 = L × 1.005 for a short), never tighter than `rf`; negative — `rt` is OFF inside the window.
+    pub rw_t_pm: i64,
+    /// TK-1038 (`rre`): the re-sell on the retest of the broken level after the lot's exit. 0 — off; 1 — a NEW lot (the whole stake) by a maker limit at the level + `rrd`, living `rrw` minutes from the break print
+    /// (`rrb` beyond the level, within `RRE_BREAK_MIN` of the base lot's fill), filled by the first print strictly through the limit, maker fee, no slippage; 2 — the same trigger, a taker band entry (fill at the first print
+    /// `lat` after the trigger print, taker fee, slippage `slip`). The new lot has its own stop (`rrz` / `rrn`), the return exit OFF, the base ladder and trail; it opens only if the base position is closed by the fill moment.
+    /// Only `breakout tick`; with `pw = 0`, `zn = 0`, `sre = 0`.
+    pub rre: u8,
+    /// TK-1038 (`rrd`): the retest limit distance from the level, thousandths of a percent (default 300 = L × 0.997 for a short; 0 — the limit AT the level).
+    pub rre_d_pm: i64,
+    /// TK-1038 (`rrw`): life of the retest limit, minutes from the break print (default 15).
+    pub rre_w_min: i64,
+    /// TK-1038 (`rrb`): the break depth that arms the retest, thousandths of a percent of the level (default 1000 = 1 %).
+    pub rre_b_pm: i64,
+    /// TK-1038 (`rrz`): the stop of the retest lot at the level + `rrz` (thousandths of a percent; `zs` style, replaces the base `zs` for this lot); 0 — none.
+    pub rre_z_pm: i64,
+    /// TK-1038 (`rrn`): the stop of the retest lot at the level + `rrn` NATR (×1000; `sl` style, replaces the base `sl` for this lot); 0 — none.
+    pub rre_n_m: i64,
     /// TK-953 (`x2`, coordinator's add-on idea after TK-951: keep the base entry, put the second part at the fire): lot 2 at an external time — cell `x2` of the file `P42_XE`.
     /// The order arrives at `t_ms + lat` while lot 1 is open (not before its entry, before its exit), fill by `x2q`, lot 2's own exits from its own fill (as the base lot 2).
     /// Mode `x2m`. 0 — off.
@@ -817,6 +839,34 @@ impl ExitCfg {
         self.lt_min != 0 || self.av_bps != 0 || self.ax_pm != 0 || self.sx_pm != 0 || self.sk != 0
     }
 
+    /// TK-1038 (`rre`): the exit config of the retest lot — one lot, the return exit OFF (`rf`, `rs`, `rk`, `rm`, `rw`), no approach rules (`tu`, `nx`, `sk`), no add-on lots, the stop `rrz` / `rrn` instead of `zs` / `sl`;
+    /// the rest (ladder, trail, `s`, breakeven, latency, fees) is the base cell's.
+    pub fn rre_lot(&self) -> ExitCfg {
+        ExitCfg {
+            rt_f_pm: 0,
+            rt_s: 0,
+            rt_k: false,
+            rt_d1: false,
+            rm: 0,
+            rw_min: 0,
+            rre: 0,
+            tu_min: 0,
+            nx_m: 0,
+            sk: 0,
+            e2_pm: 0,
+            e2t: 0,
+            x2: 0,
+            xx: 0,
+            xk: 0,
+            x2c: 0,
+            xbe: 0,
+            xbm: 0,
+            zs_pm: self.rre_z_pm,
+            sl_m: self.rre_n_m,
+            ..self.clone()
+        }
+    }
+
     /// The options §13.31 (`nx`, `sl`, `cw`, `cl`, `ch`, `cm`) are on — `breakout tick` only.
     pub fn stop_redesign_opts(&self) -> bool {
         self.nx_m != 0
@@ -1077,6 +1127,15 @@ impl Params {
                 x2c: 0,
                 xbe: 0,
                 xbm: 0,
+                rw_min: 0,
+                rw_d_pm: 1000,
+                rw_t_pm: 500,
+                rre: 0,
+                rre_d_pm: 300,
+                rre_w_min: 15,
+                rre_b_pm: 1000,
+                rre_z_pm: 0,
+                rre_n_m: 0,
                 x2: 0,
                 x2m: 0,
                 x2f: 0,
@@ -1360,6 +1419,15 @@ impl Params {
             "x2c" => self.exit.x2c = u16::try_from(u()?).context("x2c ≤ 65535")?,
             "xbe" => self.exit.xbe = u16::try_from(u()?).context("xbe ≤ 65535")?,
             "xbm" => self.exit.xbm = u8v()?,
+            "rw" => self.exit.rw_min = u()? as i64,
+            "rwd" => self.exit.rw_d_pm = pm(f),
+            "rwt" => self.exit.rw_t_pm = pm(f),
+            "rre" => self.exit.rre = u8v()?,
+            "rrd" => self.exit.rre_d_pm = pm(f),
+            "rrw" => self.exit.rre_w_min = u()? as i64,
+            "rrb" => self.exit.rre_b_pm = pm(f),
+            "rrz" => self.exit.rre_z_pm = pm(f),
+            "rrn" => self.exit.rre_n_m = pm(f),
             "x2" => self.exit.x2 = u16::try_from(u()?).context("x2 ≤ 65535")?,
             "x2m" => self.exit.x2m = u8v()?,
             "x2f" => self.exit.x2f = f.round() as i64,
@@ -1690,6 +1758,7 @@ impl Params {
         if self.exit.rt_k && self.exit.rt_f_pm == 0 {
             bail!("rk (возврат к уровню после тейка) требует rf > 0");
         }
+        self.validate_rw_rre()?;
         self.validate_tn()?;
         if self.exit.tpp && self.exit.tj_m > 0 {
             bail!("tpp (тейки в процентах) несовместим с tj (шаг лестницы в NATR)");
@@ -2374,6 +2443,52 @@ impl Params {
         }
         if self.sig.ap != 0 {
             bail!("ap ≠ 0 несовместим с lx = 4 (подход «сверху» сравнивает историю с одной ценой уровня)");
+        }
+        Ok(())
+    }
+
+    /// TK-1038: `rw` (the return exit paused / loosened from the break print) and `rre` (the re-sell on the retest) — a parameter of an off rule at a non-default value is a typo, not «off».
+    fn validate_rw_rre(&self) -> Result<()> {
+        let (e, o) = (&self.exit, &self.port);
+        if e.rw_min > 0 {
+            if e.rt_f_pm == 0 {
+                bail!("rw (пауза возврата от пробоя) требует rf > 0");
+            }
+            if e.rw_d_pm <= 0 {
+                bail!("rwd > 0 (глубина пробоя, % уровня)");
+            }
+            if e.rw_t_pm < -1000 {
+                bail!("rwt ≥ -1 (-1 — возврат выключен в окне)");
+            }
+        } else if e.rw_d_pm != 1000 || e.rw_t_pm != 500 {
+            bail!("rwd, rwt требуют rw > 0");
+        }
+        if e.rre > 2 {
+            bail!("rre ∈ {{0, 1, 2}}");
+        }
+        if e.rre > 0 {
+            if e.rre_w_min < 1 {
+                bail!("rrw ≥ 1 (жизнь лимитки, мин от пробоя)");
+            }
+            if e.rre_d_pm < 0 || e.rre_b_pm <= 0 || e.rre_z_pm < 0 || e.rre_n_m < 0 {
+                bail!("rrd ≥ 0, rrb > 0, rrz ≥ 0, rrn ≥ 0");
+            }
+            if e.rre_d_pm >= e.rre_b_pm {
+                bail!("rrd должен быть меньше глубины пробоя rrb");
+            }
+            if o.pw_ms != 0 || o.zn != 0 || o.sre != 0 {
+                bail!("rre несовместим с pw, zn, sre");
+            }
+            if e.lq > 0 || e.xe > 0 {
+                bail!("rre несовместим с lq, xe");
+            }
+        } else if e.rre_d_pm != 300
+            || e.rre_w_min != 15
+            || e.rre_b_pm != 1000
+            || e.rre_z_pm != 0
+            || e.rre_n_m != 0
+        {
+            bail!("rrd, rrw, rrb, rrz, rrn требуют rre > 0");
         }
         Ok(())
     }

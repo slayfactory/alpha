@@ -693,6 +693,9 @@ pub(super) fn reject_tick_only(p: &Params, line: &str) -> Result<()> {
     if p.exit.rm != 0 || p.exit.rx_pm != 0 {
         bail!("rm/rx (TK-870, выход возврата лимиткой) считает только `breakout tick`: {line}");
     }
+    if p.exit.rw_min != 0 || p.exit.rre != 0 {
+        bail!("rw/rre (TK-1038, пауза возврата от пробоя, перепродажа на ретесте) считает только `breakout tick`: {line}");
+    }
     if !p.port.busy {
         bail!("busy=0 (§13.21) считает только `breakout tick`: {line}");
     }

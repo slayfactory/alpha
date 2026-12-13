@@ -6861,6 +6861,8 @@ mod tk968_tests;
 mod tk985_tests;
 // TK-999: the stuck-position exit on a busy coin `sk`, `skf`, `sre`
 mod tk999_tests;
+// TK-1038: the return pause from the break `rw` and the retest re-sell `rre`
+mod tk1038_tests;
 
 // TK-883: the live hot-hour column (`--ftab @hot`) — the TK-874 / TK-878 tape feature from the engine's own trades.
 

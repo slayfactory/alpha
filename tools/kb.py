@@ -405,6 +405,61 @@ def check_memory(kb, cards, issues):
     return issues
 
 
+PLAN_FILE = "docs/plan/PLAN.md"
+PLAN_STALE_DAYS = 7
+
+
+def today_gmt4():
+    return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=4)).date()
+
+
+def plan_queue_items(text):
+    """TK-1041: numbered items of PLAN.md section C (up to Parked / Removed / next heading) -> [(number, item text)]."""
+    items, cur, in_c = [], None, False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            in_c = line.startswith("## C.")
+            cur = None
+        elif in_c and re.match(r"(Parked|Removed)\b", line.strip().lstrip("*_ ")):
+            cur = None
+            in_c = False
+        elif in_c:
+            m = re.match(r"(\d+)\.\s", line)
+            if m:
+                cur = [int(m.group(1)), line]
+                items.append(cur)
+            elif cur and line.strip():
+                cur[1] += " " + line.strip()
+    return [(n, t) for n, t in items]
+
+
+def check_plan(kb, issues, today=None):
+    """В-300: every queue item carries `why:` and `checked: DD.MM`; a `checked:` older than 7 days = warning."""
+    f = kb.repo / PLAN_FILE
+    if not f.is_file():
+        return issues
+    issues, today = list(issues), today or today_gmt4()
+    for n, t in plan_queue_items(f.read_text(encoding="utf-8", errors="replace")):
+        where = "%s item %d" % (PLAN_FILE, n)
+        if not re.search(r"\bwhy:", t):
+            issues.append(Issue(where, "error", "plan-why", "queue item %d has no «why:» (В-300)" % n))
+        m = re.search(r"\bchecked:\s*(\d{1,2})\.(\d{1,2})\b", t)
+        if not m:
+            issues.append(Issue(where, "error", "plan-checked", "queue item %d has no «checked: DD.MM» (В-300)" % n))
+            continue
+        d, mo = int(m.group(1)), int(m.group(2))
+        try:
+            day = datetime.date(today.year, mo, d)
+            if day > today + datetime.timedelta(days=31):
+                day = datetime.date(today.year - 1, mo, d)
+        except ValueError:
+            issues.append(Issue(where, "error", "plan-checked", "queue item %d: «checked: %s.%s» is not a valid day.month" % (n, m.group(1), m.group(2))))
+            continue
+        if (today - day).days > PLAN_STALE_DAYS:
+            issues.append(Issue(where, "warning", "plan-stale", "queue item %d checked %02d.%02d, %d days ago (> %d) — re-check why" % (n, d, mo, (today - day).days, PLAN_STALE_DAYS)))
+    return issues
+
+
 def format_issues(issues):
     return ["%s: %s [%s] %s" % (i.path, "ошибка" if i.level == "error" else "предупреждение", i.code, i.msg)
             for i in sorted(issues, key=lambda i: (i.path, i.code, i.msg))]
@@ -631,7 +686,7 @@ def list_cards(conn, a):
 
 def cmd_check(kb, a):
     cards, issues = load_cards(kb)
-    issues = check_memory(kb, cards, check_cards(kb, cards, issues))
+    issues = check_plan(kb, check_memory(kb, cards, check_cards(kb, cards, issues)))
     for line in format_issues(issues):
         print(line)
     errors = sum(1 for i in issues if i.level == "error")
