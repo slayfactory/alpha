@@ -13,3 +13,5 @@
 | F1n H1 SMA20 hold fzf-1 | 349 | 479.5 | +6.00 |
 | F2n H2 trail fzf-1 | 362 | 600 | +7.50 |
 | F3n H3 take at touch fzf-1 | 364 | 626 | +7.83 |
+
+Labels of record (PS-1385 section 11, registered basis; seen only): F1n "not better than H0 / H2" (net > 0 in both years, +3.19 / +2.69; the H2 twin F2n +4.35 is not beaten); F1kn the same; F2n / F3n "unclear". F1n rule-affected 11 · 16 (rate 26.4 / 18.5 a year) is an information line, basis chosen after the first table, not a label (result critic FIX 1, L-954 amendment).

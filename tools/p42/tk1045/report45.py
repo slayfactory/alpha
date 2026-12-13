@@ -34,7 +34,7 @@ def main_table(R, names, fam):
         nl = x["null"].get("n2") or x["null"].get("n3t")
         n1 = x["null"].get("n1")
         rule = f" (rule {x['rule']['2025']} · {x['rule']['2026']})" if "rule" in x else ""
-        L.append(f"| {c} ({nm}) | {x['label']['text']}{(' · on the touch-count basis: ' + x['label_touch']['text']) if 'label_touch' in x else ''} | {f(P['2025']['d'])} | {f(P['2026']['d'])} | {f(pl['d'])} [{f(pl['lo'])}; {f(pl['hi'])}] | {f(pl['d'] * 5, 1)} | {P['2025']['aff']} · {P['2026']['aff']}{rule} | "
+        L.append(f"| {c} ({nm}) | {x['label']['text']}{(' · rule-affected count, information (basis chosen after the first table, not a label): ' + x['label_rule_info']['text']) if 'label_rule_info' in x else ''} | {f(P['2025']['d'])} | {f(P['2026']['d'])} | {f(pl['d'])} [{f(pl['lo'])}; {f(pl['hi'])}] | {f(pl['d'] * 5, 1)} | {P['2025']['aff']} · {P['2026']['aff']}{rule} | "
                  + (f"{f(nl['2025']['p50'])} / {f(nl['2025']['p95'])} · {f(nl['2026']['p50'])} / {f(nl['2026']['p95'])} (n {nl['2025']['n']})" if nl else "—") + " | "
                  + (f"{f(n1['2025']['p95'])} · {f(n1['2026']['p95'])}" if n1 else "—")
                  + f" | {x['extra']['rehigh']} | {x['extra']['mstop_all']} ({b['mstop_all']}) | {x['holm_p_family']:.2f} | " + (f"{x['extra']['dsr']['N51']['dsr']:.2f}" if x["extra"]["dsr"] else "—") + " |")

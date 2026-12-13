@@ -2277,14 +2277,14 @@
    },
    "holm_p_family": 1.0,
    "label": {
-    "n": 1,
-    "text": "\u043c\u0430\u043b\u043e \u0441\u0434\u0435\u043b\u043e\u043a (seen only)",
-    "why": "rule-affected (vs the H0 control) rate pooled 21.0 \u00b7 2025 26.4 \u00b7 2026 18.5 a year (< 20 in at least one)"
-   },
-   "label_touch": {
     "n": 3,
     "text": "not better than H0 / H2 (seen only)",
     "why": "net > 0 in both years and the twin is not beaten"
+   },
+   "label_rule_info": {
+    "n": 1,
+    "text": "\u043c\u0430\u043b\u043e \u0441\u0434\u0435\u043b\u043e\u043a (seen only)",
+    "why": "rule-affected (vs the H0 control) rate pooled 21.0 \u00b7 2025 26.4 \u00b7 2026 18.5 a year (< 20 in at least one) [information, basis chosen after the first table, not a label]"
    }
   },
   "f1kn": {
@@ -2491,10 +2491,10 @@
     "text": "not better than H0 / H2 (seen only)",
     "why": "net > 0 in both years and the twin is not beaten"
    },
-   "label_touch": {
+   "label_rule_info": {
     "n": 3,
     "text": "not better than H0 / H2 (seen only)",
-    "why": "net > 0 in both years and the twin is not beaten"
+    "why": "net > 0 in both years and the twin is not beaten [information, basis chosen after the first table, not a label]"
    }
   },
   "f2n": {
@@ -2701,10 +2701,10 @@
     "text": "unclear (sees >= 9.81 pp a month) (seen only)",
     "why": "the pooled interval contains 0"
    },
-   "label_touch": {
+   "label_rule_info": {
     "n": 6,
     "text": "unclear (sees >= 9.81 pp a month) (seen only)",
-    "why": "the pooled interval contains 0"
+    "why": "the pooled interval contains 0 [information, basis chosen after the first table, not a label]"
    }
   },
   "f3n": {
@@ -2911,10 +2911,10 @@
     "text": "unclear (sees >= 9.93 pp a month) (seen only)",
     "why": "the pooled interval contains 0"
    },
-   "label_touch": {
+   "label_rule_info": {
     "n": 6,
     "text": "unclear (sees >= 9.93 pp a month) (seen only)",
-    "why": "the pooled interval contains 0"
+    "why": "the pooled interval contains 0 [information, basis chosen after the first table, not a label]"
    }
   },
   "x_e25_cn": {

@@ -240,9 +240,10 @@ def main(family, root, out, nulls_json=None):
         rb[c]["holm_p_family"] = h
         n, txt, why = label(c, rb[c], rb, fam)
         rb[c]["label"] = dict(n=n, text=txt + " (seen only)", why=why)
-        if family == "h383" and c in ("f1n", "f1kn", "f2n", "f3n"):      # the engine reaches +6R / +4R in >= 20 setups a year under fzf -1 (93 of 105 at +6R, G0-d): the same ladder with the touch count instead of the rule-affected count
+        if family == "h383" and c in ("f1n", "f1kn", "f2n", "f3n"):      # fzf -1 arms: the label of record is on the REGISTERED basis (PS-1385 section 11 label 1 = engine touch count, >= 20 a year at +6R: 93 of 105, G0-d), result critic FIX 1; the rule-affected count (basis chosen after the first table) is an information line only
+            rb[c]["label_rule_info"] = dict(n=n, text=txt + " (seen only)", why=why + " [information, basis chosen after the first table, not a label]")
             n2, t2, w2 = label(c, rb[c], rb, fam, skip1=True)
-            rb[c]["label_touch"] = dict(n=n2, text=t2 + " (seen only)", why=w2)
+            rb[c]["label"] = dict(n=n2, text=t2 + " (seen only)", why=w2)
     json.dump(dict(family=family, reader_equal=[ok, na, nb], cells=rb), open(f"{out}/read_{family}.json", "w"), indent=1, default=float)
     print(f"reader equality {ok} ({na} / {nb}); base n {len(base)}")
     f = lambda x, w=2: f"{x:+.{w}f}"      # noqa: E731
