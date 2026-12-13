@@ -12,7 +12,7 @@ The chat that receives this skill is the **coordinator**. Workers and verifiers 
 Spend is the main cost. Defaults:
 
 - Do small work yourself. Spawn a child only for independent work big enough for a fresh context (roughly > 15 min, a separate branch, or an independent verdict). Never spawn a thread to answer a lookup you can do with one grep. Only the coordinator spawns verifiers: an executor never spawns its own — it reports «ready for verdict» with branch + SHA and stops.
-- Default is one worker plus one verifier; no unasked fan-outs. At most 4 threads at once: the coordinator + 3 children.
+- Default is one worker plus one verifier; no unasked fan-outs. At most 4 children at once; a 5th only if the PC has ≥ 4 GB free RAM and CPU < 70 % right before the spawn.
 - Briefs carry file pointers, not pasted file contents. Bulk output (logs, big diffs, run outputs) goes to the `reader` agent or `tail` / `grep`, never into the coordinator's context.
 - Children are silent until the final report: English, ≤ 5 lines (the hook `workflow_hooks.py` checks it). The coordinator's answers to the owner: Russian, ≤ 5 lines, number first (same hook).
 
@@ -31,7 +31,7 @@ Work within the owner's task. Reversible local changes: do them and verify. The 
 ## Child agents
 
 - Launch with the Agent tool: `subagent_type` = the agent, `description` = «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит; checked by the hook), `run_in_background: true`, `isolation: "worktree"` for an executor that writes code. Then end the turn: the completion arrives as a notification — no polling, no «waiting» lines to the owner.
-- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker. Executor effort: a code / document / config edit → pass `effort: high` in the Agent call; a research run or an analysis → the frontmatter xhigh; a large task → 2–3 parallel executors without asking.
+- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker. Executor effort: a code / document / config edit → pass `effort: high` in the Agent call; a research run or an analysis → the frontmatter xhigh; a large task → 2–4 parallel executors without asking.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's «done» is not evidence.
 - Fresh agent for new work, with consolidated scope. SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
 
@@ -49,7 +49,7 @@ FORBIDDEN    task-specific extras only (the standing list is in the agent file)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
 ```
 
-Size first: look inside the material with one cheap command and count the parts. Big = ≥ 2 independent parts, or > 5 files written per part, or > 15 min for one executor (edits ≈ 3–5 min, a source breakdown ≈ 10 min, a run ≈ 30 min) → split by parts, up to 3 parallel executors; dependent parts → a chain. An executor brief carries a line `Split: N of M by <unit>` or `Split: none — 1 part, <reason>`; the hook blocks an executor spawn without it.
+Size first: look inside the material with one cheap command and count the parts. Big = ≥ 2 independent parts, or > 5 files written per part, or > 15 min for one executor (edits ≈ 3–5 min, a source breakdown ≈ 10 min, a run ≈ 30 min) → split by parts, up to 4 parallel executors; dependent parts → a chain. An executor brief carries a line `Split: N of M by <unit>` or `Split: none — 1 part, <reason>`; the hook blocks an executor spawn without it.
 
 Size the brief to the unit: a one-command unit gets a paragraph that still names goal, scope, verify command and report shape. Briefs to children are English; the owner's words stay verbatim in «…». Big reading (> ~300 KB): batches through `reader` helpers, each batch → a notes file → commit; the executor never holds more than one batch.
 

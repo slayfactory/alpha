@@ -1,0 +1,18 @@
+# SRC-007 topic «premium / discount» (lesson 5): his rules, cleaned
+
+Lesson `5_премиум_дискаунт` (10 min) plus the premium / discount parts of lessons 2 and 3 (they are in `structure-system.md`: ST-R05, ST-R08). Voice over charts, no slide text. Glossary as in `structure-system.md`; here **POI** = a zone he waits for price to come back to, and **первый / второй имбаланс** = the first and the second open price gap above the price in a down flow (the first is the nearest one). **No trade statistics.**
+
+## Rules
+
+- PD-R01 (L5). Scope: what is said holds for the daily and weekly and for the 1 h, 30 min and 4 h, «одно и то же, по сути, дело для меня»; the 15- and 5-minute charts are «не интересны от слова совсем» for context.
+- PD-R02 (L5). **OTE** is about 0.618, «чуть выше зоны 50%»: in premium in a down move, in discount in an up move. In premium it is the ideal zone to build positions, «В реальности все не совсем так, как вы видите на картинках».
+- PD-R03 (L5). The typical picture: two open imbalances above the price in a down flow. «Цена получает реакцию от первого, где-то в зоне 0.3-0.4, не корректируясь в премиум». Two things follow: (1) the correction does **not have to reach premium**, especially if price already swept liquidity or worked a POI; (2) **until price tests some POI with at least a minimal pullback, looking for continuation entries is «идея не из лучших»**: «Я знаю, что некоторые так делают и ордерфлоу достаточно агрессивно, я это не делаю, я так не работаю».
+- PD-R04 (L5). Examples (daily EUR twice, hourly gold, hourly GBP): price corrects only into the first imbalance, tests it, and goes on; «первый имбаланс часто как раз-таки и послужит целью, и послужит финальной зоной отката». «Вы не знаете откуда будет реакция»: premium, a break of structure, or only the first imbalance. A POI «не отработает на 100%»; a break of structure is always possible.
+- PD-R05 (L5). Pictures on the internet show price always correcting into premium / discount and always sweeping something; «в реальности так бывает далеко не всегда»; price often leaves from the first imbalance or the first swept liquidity (his example: Asia). «Если вы всегда будете ждать позицию в дисконте, то чаще вы ее просто упустите». But a trade from the first imbalance is «далеко не самой вероятной возможностью отработки»; **the most interesting case is a correction that does reach premium** in a down flow.
+- PD-R06 (L5). **POI = three concepts, read together**: imbalance, order-flow zone (the zone from the start of a pullback to its end, see `orderflow-imbalance-system.md`), and liquidity (a swept high / low). They usually overlap: his hourly example had a 1-hour fractal and an imbalance in one place; a second example had an order-flow zone, an imbalance and swept liquidity together.
+- PD-R07 (L5). In premium, in a down flow, he wants either a liquidity sweep as the POI and then an **entry on the lower timeframe** (for liquidity only), or an HTF POI (an order-flow zone or an imbalance) taken **without lower-timeframe confirmation**: «мной не рассматривается вход на LTF, это будет рассмотрено как HTF POI».
+- PD-R08 (L5). A POI is judged with the situation of the moment: against a London imbalance he «позиций не смотрел», though a position built on the HTF would allow it.
+
+## Counts
+
+8 rules (PD-R01-PD-R08); numbers: OTE 0.618, the 0.3-0.4 reaction zone of the first imbalance (an eye estimate, not a measurement); **no sample**. The deep-discount example (price at the lowest part of the daily range, no correction yet) is told twice: first in lesson 2, rule ST-R05, then as the leading case of lesson 5.
