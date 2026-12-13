@@ -498,8 +498,25 @@ class Replacements(unittest.TestCase):
 
     def test_inline_forms_are_caught(self):
         for text in ("Решение отменяет В-10 в части порога.", "Заменяет модельную часть В-10.", "Replaces [[В-10]] for runs.",
-                     "Supersedes В-10 where it says X.", "Amends В-10.", "Порог (правка В-10: тот же ящик)."):
+                     "Supersedes В-10 where it says X.", "Amends В-10.", "Порог (правка В-10: тот же ящик).",
+                     "Частично снимает запрет счёта в Софии (В-10).", "Уточняет В-10, снимает оговорку «глубже L1».",
+                     "Снимает требование В-10 «третий месяц».", "Поправка к В-10 (04:05): доставка 12 ч."):
             self.assertEqual(len(self.codes(text)), 1, text)
+
+    def test_title_is_read(self):   # В-238: «(заменяет «250 $ при плече 2» из В-169)» stands in the title
+        r = self.r
+        r.card("В-10", "decision", status="done", links="В-20", body="x")
+        r.card("В-20", "decision", links="В-10", body="текст", title="В-20 — позиция (заменяет «250 $ при плече 2» из В-10)")
+        self.assertEqual(len([i for i in kb.check_cards(r.kb(), *kb.load_cards(r.kb())) if i.code == "undeclared-replacement"]), 1)
+
+    def test_kept_and_unchanged_mentions_are_not_replacements(self):   # В-282: «unchanged» rows; «в силе» after «;»
+        for body in ("| card | part |\n|---|---|\n| В-10 | unchanged: forward days stay |\n".join(["## Amends\n\n", ""]),
+                     "## Amends\n\n| card | part amended |\n|---|---|\n| В-10, В-30 | без изменений |\n",
+                     "Снимает В-30 в части места; гейт и PGO (В-10) в силе.",
+                     "Заменяет порог из В-30; остаётся В-10 порог.",
+                     "Решение держится на В-10 и ссылается на него."):
+            self.r.card("В-30", "decision", status="done", links="В-20", body="x")
+            self.assertEqual([i.msg for i in self.codes(body) if "В-10" in i.msg], [], body)
 
     def test_partially_superseded_is_checked_on_the_newer_card(self):
         found = self.codes("текст", older_body="Partially superseded by [[В-20]] (TK-1, 12.12): the fee line.")

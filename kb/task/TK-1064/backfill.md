@@ -1,7 +1,7 @@
 # TK-1064 backfill: undeclared replacements found in decision text
 
 Found by `kb.py check` (`undeclared-replacement`); declared once with a script (front-matter line `amends: [...]` added to the newer card; no card body text changed, no status changed).
-All 47 relations are partial / amendments (the newer card's own words say «в части», «only the part», «Partially», «правка», «модельную часть», a table of «part amended»): `amends:` only, `supersedes:` and the old card status untouched. Full replacements found: 0. By form: 19 section, 18 «Partially superseded by / Частично заменена» in the older card, 10 inline.
+All 50 relations are partial / amendments (the newer card's own words say «в части», «only the part», «Partially», «правка», «модельную часть», a table of «part amended»): `amends:` only, `supersedes:` and the old card status untouched. Full replacements found: 0. By form: 24 section of the newer card, 2 same relation as the older card's «Частично заменена» line, 9 «Partially superseded by» in the older card, 15 inline phrase. Verifier RETURN (TK-1064, 14.12): В-185 and S-82 rows removed (the В-282 table says «unchanged»); В-101, В-115, S-116, S-163, В-238 added (last five rows).
 
 | older id (amended) | newer id (declares `amends:`) | full / partial | where the text says it | quoted phrase |
 |---|---|---|---|---|
@@ -49,6 +49,9 @@ All 47 relations are partial / amendments (the newer card's own words say «в �
 | В-277 | В-282 | partial | section «Заменяет / Amends» (in В-282) | «\| В-277, В-278 (main orders, digest 1–2) \| the flexible half is added (CRITICAL-THINKING.md); «the pre-registered verdict stands as written … never a flip» is restated as «a label is not changed to fi» |
 | В-278 | В-282 | partial | section «Заменяет / Amends» (in В-282) | «\| В-277, В-278 (main orders, digest 1–2) \| the flexible half is added (CRITICAL-THINKING.md); «the pre-registered verdict stands as written … never a flip» is restated as «a label is not changed to fi» |
 | В-23 | В-282 | partial | section «Заменяет / Amends» (in В-282) | «\| В-23 (search mode: «reject only when the narrow one shows no plateau») \| «reject» becomes «recorded as no money at this definition, the idea stays open» \|» |
-| В-185 | В-282 | partial | section «Заменяет / Amends» (in В-282) | «\| В-185, S-82 \| unchanged: forward days are read by the same frozen engine on his word; n ≥ 100 stays a «we trade» gate only \|» |
-| S-82 | В-282 | partial | section «Заменяет / Amends» (in В-282) | «\| В-185, S-82 \| unchanged: forward days are read by the same frozen engine on his word; n ≥ 100 stays a «we trade» gate only \|» |
 | В-3 | В-134 | partial | «Partially superseded by» in the older card (in В-3) | «Partially superseded by [[В-134]] (TK-1010, 12.12): В-134 lifts В-3 only «для этой страницы» (the collector health dashboard); the alerts-only line stands everywhere else.» |
+| В-182 | В-101 | partial | inline phrase (in В-101) | «частично снимает запрет счёта в Софии (В-182)» |
+| В-114 | В-115 | partial | inline phrase (in В-115) | «уточняет В-114, снимает оговорку «глубже L1, если обоснует Судья»» |
+| S-104 | S-116 | partial | inline phrase (in S-116) | «снимает требование В-104 «третий независимый месяц с предрегистрацией перед запуском»» (registry number = S-104) |
+| S-161 | S-163 | partial | inline phrase (in S-163) | «Поправка к В-161 (04:05, TK-026 …): доставка янв–июн на деку … не 11,5 ч» (registry number = S-161) |
+| В-169 | В-238 | partial | inline phrase (in the title of В-238) | «(заменяет «250 $ при плече 2» из В-169)» |

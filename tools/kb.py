@@ -333,7 +333,8 @@ HOME_FIELD = re.compile(r"^(none|[^\s,:][^,]*?(:[^,\s][^,]*)?(, *[^\s,:][^,]*?(:
 # TK-1064 (TK-1062 audit Q2): a replacement written in a decision card's text must be declared in front matter of the right card
 REPL_HEAD = re.compile(r"(?im)^#{1,6}[ \t]*(?:Заменяет|Замены|Replaces|Supersedes|Amends)\b.*$")
 REPL_ANY_HEAD = re.compile(r"(?m)^#{1,6}[ \t]")
-REPL_INLINE = re.compile(r"(?i)(?<![\w-])(?:(?:заменяет|replaces|supersedes|amends|отменяет)(?![\w-])[^\n]{0,160}|правк[аи]\s+\[*[ВBS]-\d+)")
+REPL_INLINE = re.compile(r"(?i)(?<![\w-])(?:(?:заменяет|replaces|supersedes|amends|отменяет|(?:частично\s+)?снимает)(?![\w-])[^\n;]{0,160}|(?:по)?правк[аи]\s+(?:к\s+)?\[*[ВBS]-\d+)")
+REPL_KEPT = re.compile(r"(?i)(?<![\w-])(?:остаётся|остаются|остаётся|stays|stand|stands|remains|unchanged|без изменений|не меняется)(?![\w-])")   # what the card says it leaves as it is: not a replacement
 REPL_PASSIVE = re.compile(r"(?i)(?:partially superseded by|частично заменена)\s+\[*\s*([ВBS]-\d+)")   # written in the OLDER card: the id named is the newer one
 REPL_SECTION_END = re.compile(r"(?im)^(?:Реестр\b|(?:also )?partially superseded by\b).*$")
 REPL_NEGATION = re.compile(r"(?i)^(?:[—–]\s*)?(?:nothing\b|ничего\b|none\b)|не\s+(?:отменен|заменен)|not\s+(?:replaced|superseded)")   # «Заменяет — Nothing (…)»: the card itself says it replaces nothing
@@ -355,7 +356,8 @@ def section_ids(rest, own=""):
         return []
     rows = [ln for ln in text.splitlines() if ln.lstrip().startswith("|")]
     if rows:
-        return [t for ln in rows for t in repl_ids(ln.strip().strip("|").split("|")[0], own)]
+        cells = [ln.strip().strip("|").split("|") for ln in rows]
+        return [t for c in cells if not (len(c) > 1 and REPL_KEPT.match(c[1].strip())) for t in repl_ids(c[0], own)]
     return repl_ids(text, own)
 
 
@@ -365,8 +367,14 @@ def replacement_pairs(card):
     for m in REPL_HEAD.finditer(body):
         for t in section_ids(body[m.end():], card.id):
             out.append((card.id, t, "section"))
-    for m in REPL_INLINE.finditer(body):
-        for t in repl_ids(m.group(0), card.id):
+    text = card.title + "\n" + body
+    for m in REPL_INLINE.finditer(text):
+        kept = REPL_KEPT.search(m.group(0))
+        found = m.group(0)[:kept.start()] if kept else m.group(0)
+        if re.match(r"(?i)(?:частично\s+)?снимает", found):   # «уточняет В-114, снимает оговорку …»: the ids of the same clause before the verb
+            before = re.search(r"(?i)уточняет[^;.()\n]*$", re.split(r"[;.()\n]", text[max(0, m.start() - 90):m.start()])[-1])
+            found = (before.group(0) if before else "") + found
+        for t in repl_ids(found, card.id):
             out.append((card.id, t, "inline"))
     for m in REPL_PASSIVE.finditer(body):
         out.append((norm_cite(m.group(1)), card.id, "partially superseded by"))
