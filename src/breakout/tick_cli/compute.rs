@@ -12,7 +12,7 @@ use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab, FilterStat, LIVE_HOT
 use crate::breakout::params::{parse_variant_on, Params, SigCfg};
 use crate::breakout::tick::{
     run_tick, run_tick_skip, signals_for_coin, sort_tsigs, zone_at, Diag, EntryRej, RunOpts, TSig,
-    TickCtr, TickResult, TradeSrc,
+    TickCtr, TickResult, TradeSrc, DAY_MS, MK_TICK_DAYS,
 };
 use crate::breakout::{data, funnel, par_map, par_map_wide, Side};
 use anyhow::{bail, Context, Result};
@@ -250,6 +250,11 @@ pub(in crate::breakout) fn compute(
     // with few jobs per thread the extra passes do not pay off.
     if threads > 1 && tasks.len() >= 4 * threads && !env.sigsx_only {
         warm_days(ctx, &vs, &tasks, (&job_idx, &sigs), threads);
+    }
+    // TK-1051: the price step of `rm` / `mk` / `e2t`… variants is the GCD of the 7 days before the entry: those days are parsed (or their sidecars read) in parallel here,
+    // not one after another inside the few workers of a small batch. The steps are memoized by the source — the result of the variants does not change.
+    if threads > 1 && !env.sigsx_only && vs.iter().any(|(_, p)| needs_tick(p)) {
+        prefetch_ticks(ctx, &vs, &tasks, (&job_idx, &sigs), threads);
     }
     let done = std::sync::atomic::AtomicUsize::new(0);
     let total = tasks.len();
@@ -695,6 +700,69 @@ fn warm_days(
         items.len(),
         if src.evicted() {
             " (прерван: память под сутки исчерпана)"
+        } else {
+            ""
+        }
+    );
+}
+
+/// TK-1051: the variant asks `tick_at` (the price step from the trades before the entry): `rm`, `mk`, `e1t`, `e2t`, `gk`, `rre`.
+pub(in crate::breakout) fn needs_tick(p: &Params) -> bool {
+    let ex = &p.exit;
+    p.mk > 0 || ex.rm > 0 || ex.e1t != 0 || ex.e2t > 0 || ex.gk > 0 || ex.rre > 0
+}
+
+/// TK-1051: the (coin, day) pairs whose full-day GCD steps `tick_at` reads for entries at `entry_ms` — the `MK_TICK_DAYS` days before each entry day;
+/// distinct, ordered by day then coin (the earliest days first: they are the ones every later entry needs).
+pub(in crate::breakout) fn lookback_days(
+    entry_ms: impl Iterator<Item = (u16, i64)>,
+) -> Vec<(u16, usize)> {
+    let mut seen = std::collections::HashSet::new();
+    for (sym, ms) in entry_ms {
+        let d = ms.div_euclid(DAY_MS) as usize;
+        for e in d.saturating_sub(MK_TICK_DAYS)..d {
+            seen.insert((e, sym));
+        }
+    }
+    let mut v: Vec<(u16, usize)> = seen.into_iter().map(|(e, s)| (s, e)).collect();
+    v.sort_by_key(|&(s, e)| (e, s));
+    v
+}
+
+/// TK-1051: prefetch of the lookback days' GCD steps of the variants that need a price step — over all threads before phase 2.
+#[allow(clippy::type_complexity)]
+fn prefetch_ticks(
+    ctx: &Ctx,
+    vs: &[(String, Params)],
+    tasks: &[(usize, Side)],
+    (job_idx, sigs): (&HashMap<(SigCfg, Side), usize>, &[Vec<TSig>]),
+    threads: usize,
+) {
+    let (syms, src) = (ctx.syms, ctx.src);
+    let t1 = Instant::now();
+    let mut jobs: Vec<usize> = tasks
+        .iter()
+        .filter(|&&(vi, _)| needs_tick(&vs[vi].1))
+        .filter_map(|&(vi, side)| job_idx.get(&(vs[vi].1.sig.clone(), side)).copied())
+        .collect();
+    jobs.sort_unstable();
+    jobs.dedup();
+    let pairs = lookback_days(
+        jobs.iter()
+            .flat_map(|&j| sigs[j].iter().map(|s| (s.sym, s.ms))),
+    );
+    par_map(&pairs, threads, |&(s, d)| {
+        // the memory for days has run out (no sidecar yet): further parsing would only evict what is loaded
+        if !src.evicted() {
+            src.gcd_steps(&syms[s as usize].name, d);
+        }
+    });
+    eprintln!(
+        "предзагрузка шагов цены: {:.1} с, суток монет {}{}",
+        t1.elapsed().as_secs_f64(),
+        pairs.len(),
+        if src.evicted() {
+            " (прервана: память под сутки исчерпана)"
         } else {
             ""
         }
