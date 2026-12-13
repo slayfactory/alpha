@@ -121,6 +121,7 @@ class Registry(unittest.TestCase):
     def test_partial_replaces_is_only_a_note(self):
         m4, m1 = self.r.meta("В-4"), self.r.meta("В-1")
         self.assertEqual(m4["supersedes"], [])
+        self.assertEqual(m4["amends"], ["В-1"])   # TK-1064: a partial replacement is declared on the newer card
         self.assertEqual(m1["status"], "done")
         self.assertIn("Частично заменена [[В-4]]", self.r.read("В-1"))
         self.assertIn("В-1", m4["links"])

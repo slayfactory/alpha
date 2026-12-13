@@ -381,14 +381,14 @@ class Wiring(Env):
 
     def agent(self, n, **kw):
         d = spawn(self.sid, n, **kw)
-        d["tool_input"].update({"description": "исп · TK-1 · hooks-t3 · v1", "prompt": "«сделай» Thesis: x\nDEADLINE 21:30\nSplit: none — 1 part, x", "effort": "high"})
+        d["tool_input"].update({"description": "исп · TK-1 · hooks-t3 · v1", "prompt": "«сделай»\nType: edit\nSplit: none — 1 part, x\nSpeed: n/a — x", "effort": "high"})
         return d
 
     def test_alpha_hook_denies_the_sixth_and_counts_delegate_task(self):
         for i in range(4):
             self.assertIsNone(AH.on_pretool(self.agent(i)))
         d = spawn(self.sid, 4, tool="mcp__t3-code__delegate_task")
-        d["tool_input"].update({"task": "«сделай» Thesis: x\nDEADLINE 21:30\nSplit: none — 1 part, x", "role": "implementation"})
+        d["tool_input"].update({"task": "«сделай»\nType: edit\nSplit: none — 1 part, x\nSpeed: n/a — x", "role": "implementation"})
         self.assertIsNone(AH.on_pretool(d))  # the 5th, free machine
         out = AH.on_pretool(self.agent(5))
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")

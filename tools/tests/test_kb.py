@@ -471,6 +471,261 @@ class CardShape(unittest.TestCase):
         self.assertEqual(self.gaps(self.BASE + "Σ = 1\nMetrics: n/a — infra\n"), [])
 
 
+class Replacements(unittest.TestCase):
+    """TK-1064: `amends:` and the report `kb.py relations` (candidate pairs from prose; no gate, no guard)."""
+
+    def setUp(self):
+        self.r = Repo()
+        self.addCleanup(self.r.tmp.cleanup)
+
+    def codes(self, newer_body, newer="В-20", older="В-10", newer_extra="", sup="", older_body="тело", older_id=None, older_status="done", title="Заголовок"):
+        r = self.r
+        r.card(older_id or older, "decision", status=older_status, links=newer, body=older_body)
+        r.card(newer, "decision", links=older_id or older, body=newer_body, extra=newer_extra, sup=sup, title=title)
+        return kb.undeclared_pairs(kb.load_cards(r.kb())[0])
+
+    def test_amends_field_parsed_and_counts_as_edge(self):
+        self.r.card("В-10", "decision", status="done", body="a")
+        self.r.card("В-20", "decision", status="done", body="b", extra="amends: [В-10]\n")
+        cards, issues = kb.load_cards(self.r.kb())
+        self.assertEqual({c.id: c.amends for c in cards}["В-20"], ["В-10"])
+        self.assertIn(kb.Edge("В-20", "В-10", "amends"), kb.edges_of(cards))
+        self.assertEqual(self.r.issues() & {("broken-link", "error")}, set())
+
+    def test_prose_is_never_a_gate(self):   # verifier RETURN 2: check / precommit read front matter only
+        self.codes("## Заменяет\n\nВ-10 (в части порога)\n")
+        rc, out = self.r.run("check")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("undeclared", out)
+
+    def test_each_section_form_is_listed(self):
+        for head in ("Заменяет", "Замены", "Replaces", "Supersedes", "Amends"):
+            self.assertEqual(len(self.codes("## %s\n\nВ-10 (в части порога)\n" % head)), 1, head)
+
+    def test_inline_forms_are_listed(self):
+        for text in ("Решение отменяет В-10 в части порога.", "Заменяет модельную часть В-10.", "Replaces [[В-10]] for runs.",
+                     "Supersedes В-10 where it says X.", "Amends В-10.", "Порог (правка В-10: тот же ящик).",
+                     "Частично снимает запрет счёта в Софии (В-10).", "Уточняет В-10, снимает оговорку «глубже L1».",
+                     "Снимает требование В-10 «третий месяц».", "Поправка к В-10 (04:05): доставка 12 ч."):
+            self.assertEqual(len(self.codes(text)), 1, text)
+
+    def test_title_is_read(self):   # В-238: «(заменяет «250 $ при плече 2» из В-169)» stands in the title
+        self.assertEqual(len(self.codes("текст", title="В-20 — позиция (заменяет «250 $ при плече 2» из В-10)")), 1)
+
+    def test_partially_superseded_names_the_newer_card(self):
+        found = self.codes("текст", older_body="Partially superseded by [[В-20]] (TK-1, 12.12): the fee line.")
+        self.assertEqual([(n, o) for n, o, _, _ in found], [("В-20", "В-10")])   # the newer card must declare it
+        self.assertEqual(len(self.codes("текст", older_body="Частично заменена В-20 (02.12): порог.")), 1)
+
+    def test_declared_in_either_field_is_not_listed(self):
+        body = "## Заменяет\n\nВ-10 (в части порога)\n"
+        self.assertEqual(self.codes(body, newer_extra="amends: [В-10]\n"), [])
+        self.assertEqual(self.codes(body, sup="В-10", older_status="superseded"), [])
+        self.assertEqual(self.codes("текст", older_body="Partially superseded by [[В-20]]: x", newer_extra="amends: [В-10]\n"), [])
+
+    def test_amends_table_reads_first_cells_only(self):
+        body = "## Amends (nothing is superseded whole)\n\n| card | part |\n|---|---|\n| В-10 (cells) | см. также В-99 |\n\nПрочее: В-98\n"
+        self.r.card("В-99", "decision", status="done", links="В-20", body="x")
+        self.r.card("В-98", "decision", status="done", links="В-20", body="x")
+        self.assertEqual([o for _, o, _, _ in self.codes(body)], ["В-10"])
+
+    def test_no_guard_stays_unchanged_nothing_rows_are_listed(self):   # the old guard hid В-282 → В-272 («stands for what it says»)
+        for body in ("## Amends\n\n| card | part |\n|---|---|\n| В-10 | stands for what it says |\n",
+                     "## Amends\n\n| card | part |\n|---|---|\n| В-10 | unchanged: x |\n",
+                     "## Заменяет\n\nNothing (adds a filter to В-10).\n",
+                     "Снимает В-10 в части места; остаётся В-10 порог."):
+            self.assertEqual(len(self.codes(body)), 1, body)
+
+    def test_no_id_no_pair(self):
+        for body in ("## Заменяет\n\nпорог из preferences п. 19\n", "Проверка с участием В-10 без слов о замене.",
+                     "## Заменяет\n\npreferences\n\nРеестр — [[docs/a.md]]\nPartially superseded by the owner order of 09.12 (В-10 hold).\n"):
+            self.assertEqual(self.codes(body), [], body)
+
+    def test_s_card_bare_v_is_registry_number(self):
+        found = self.codes("Отменяет В-10 (только июль).", newer="S-20", older="S-10")
+        self.assertEqual([(n, o) for n, o, _, _ in found], [("S-20", "S-10")])
+        self.assertEqual(self.codes("Отменяет В-10 (только июль).", newer="S-20", older="S-10", newer_extra="amends: [S-10]\n"), [])
+
+    def test_only_decisions_are_read(self):
+        self.r.card("TK-5", "task", status="open", links="В-10", body="Заменяет В-10 целиком.")
+        self.r.card("В-10", "decision", status="done", links="TK-5", body="x")
+        self.assertEqual(kb.undeclared_pairs(kb.load_cards(self.r.kb())[0]), [])
+
+    def test_relations_command_lists_the_five_named_pairs_without_fields(self):   # verifier RETURN 1: fields stripped, the report still finds them
+        r = self.r
+        for cid in ("В-182", "В-114", "S-104", "S-161", "В-169", "S-60"):
+            r.card(cid, "decision", status="done", links="В-101", body="x")
+        r.card("В-101", "decision", links="В-182", body="VPS можно привлечь; частично снимает запрет счёта в Софии (В-182)")
+        r.card("В-115", "decision", links="В-114", body="достаточно L1; уточняет В-114, снимает оговорку «глубже L1»")
+        r.card("S-116", "decision", links="S-104", body="(3) Третий месяц не нужен — снимает требование В-104 «третий месяц»; решения — на имеющихся")
+        r.card("S-163", "decision", links="S-161", body="Поправка к В-161 (04:05): доставка 12 ч, не 11,5 ч")
+        r.card("В-238", "decision", links="В-169", body="Позиция 1 500 $", title="В-238 — Позиция (заменяет «250 $ при плече 2» из В-169)")
+        rc, out = r.run("relations")
+        self.assertEqual(rc, 0)
+        for pair in ("В-101 -> В-182", "В-115 -> В-114", "S-116 -> S-104", "S-163 -> S-161", "В-238 -> В-169"):
+            self.assertIn(pair, out)
+        r.card("В-101", "decision", links="В-182", body="x; частично снимает запрет (В-182)", extra="amends: [В-182]\n")
+        self.assertNotIn("В-101 -> В-182", r.run("relations")[1])           # declared → not listed
+        self.assertIn("В-101 -> В-182", r.run("relations", "--all")[1])    # --all shows it
+
+
+class DecisionFields(unittest.TestCase):
+    """TK-1064: a new or changed decision card carries both `supersedes:` and `amends:` (an empty list is an answer); old cards are not asked."""
+
+    def setUp(self):
+        self.r = Repo()
+        self.addCleanup(self.r.tmp.cleanup)
+
+    def load(self):
+        return kb.load_cards(self.r.kb())[0]
+
+    def test_missing_field_on_a_changed_decision_is_an_error(self):
+        self.r.card("В-1", "decision", status="done", body="x", links="В-2", extra="amends: []\n")
+        self.r.card("В-2", "decision", status="done", body="x", links="В-1")
+        (self.r.root / "kb" / "decision" / "В-3.md").write_text(
+            "---\nid: В-3\ntype: decision\nstatus: done\ntitle: t\ndate: 2026-12-14\nlinks: [В-1]\n---\nx\n", encoding="utf-8")   # no supersedes, no amends
+        cards = self.load()
+        got = kb.check_decision_fields(cards, {"kb/decision/В-1.md", "kb/decision/В-2.md", "kb/decision/В-3.md"})
+        by = {i.path: i for i in got}
+        self.assertEqual(set(by), {"kb/decision/В-2.md", "kb/decision/В-3.md"})   # В-1 has both fields; В-2 lacks amends, В-3 both
+        self.assertIn("`amends:`", by["kb/decision/В-2.md"].msg)
+        self.assertNotIn("`supersedes:`", by["kb/decision/В-2.md"].msg)
+        self.assertIn("`supersedes:`", by["kb/decision/В-3.md"].msg)
+        self.assertIn("`amends:`", by["kb/decision/В-3.md"].msg)
+
+    def test_empty_lists_pass_and_untouched_old_cards_are_not_asked(self):
+        (self.r.root / "kb" / "decision").mkdir(exist_ok=True)
+        (self.r.root / "kb" / "decision" / "В-4.md").write_text(
+            "---\nid: В-4\ntype: decision\nstatus: done\ntitle: t\ndate: 2026-12-14\nlinks: []\nsupersedes: []\namends: []\n---\nx\n", encoding="utf-8")
+        cards = self.load()
+        self.assertEqual(kb.check_decision_fields(cards, {"kb/decision/В-4.md"}), [])
+        self.assertEqual(kb.check_decision_fields(cards, set()), [])          # not changed: no error whatever its fields
+        self.r.card("В-5", "decision", status="done", body="x")             # fields via the test template: supersedes yes, amends no
+        self.assertEqual(len(kb.check_decision_fields(self.load(), {"kb/decision/В-5.md"})), 1)
+
+    def test_non_decision_cards_are_not_asked(self):
+        self.r.card("TK-9", "task", status="done", body="x")
+        self.assertEqual(kb.check_decision_fields(self.load(), {"kb/task/TK-9.md"}), [])
+
+    def test_unknown_id_in_amends_or_supersedes_is_an_error(self):
+        self.r.card("В-1", "decision", status="done", body="x", extra="amends: [В-777]\n")
+        self.assertIn(("broken-link", "error"), self.r.issues())
+        self.r.card("В-1", "decision", status="done", body="x", sup="В-888", extra="amends: []\n")
+        self.assertIn(("broken-link", "error"), self.r.issues())
+
+    def test_superseded_card_needs_its_replacement(self):
+        self.r.card("В-1", "decision", status="superseded", body="x", extra="amends: []\n")
+        self.assertIn(("no-replacement", "error"), self.r.issues())
+
+    def test_git_changed_decision_blocks_check_and_precommit(self):
+        r = self.r
+        g = lambda *a: subprocess.run(["git", "-C", str(r.root)] + list(a), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+        try:
+            g("init", "-q")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git недоступен")
+        g("config", "user.email", "t@t")
+        g("config", "user.name", "t")
+        old = "---\nid: В-1\ntype: decision\nstatus: done\ntitle: t\ndate: 2026-12-14\nlinks: [В-2]\n---\nx\n"   # an old card without both fields
+        r.card("В-2", "decision", status="done", links="В-1", extra="amends: []\n")
+        (r.root / "kb" / "decision" / "В-1.md").write_text(old, encoding="utf-8")
+        g("add", "-A")
+        g("commit", "-q", "-m", "base")
+        self.assertEqual(r.run("check")[0], 0)                              # old untouched card: no error
+        (r.root / "kb" / "decision" / "В-1.md").write_text(old.replace("x\n", "x changed\n"), encoding="utf-8")
+        rc, out = r.run("check")
+        self.assertEqual(rc, 1)
+        self.assertIn("decision-fields", out)
+        g("add", "-A")
+        self.assertEqual(r.run("precommit")[0], 1)
+        (r.root / "kb" / "decision" / "В-1.md").write_text(old.replace("links: [В-2]", "links: [В-2]\nsupersedes: []\namends: []"), encoding="utf-8")
+        g("add", "-A")
+        self.assertEqual(r.run("precommit")[0], 0)
+
+
+class Handoffs(unittest.TestCase):
+    """TK-1064: a Running / Next line of a handoff naming a done task = error; no card = warning."""
+
+    def setUp(self):
+        self.r = Repo()
+        self.addCleanup(self.r.tmp.cleanup)
+        (self.r.root / "docs" / "plan").mkdir()
+        self.r.card("TK-1", status="done", links="TK-2")
+        self.r.card("TK-2", status="running", links="TK-1")
+
+    def check(self, name, text):
+        (self.r.root / "docs" / "plan" / name).write_text(text, encoding="utf-8")
+        k = self.r.kb()
+        return [(i.level, i.code) for i in kb.check_handoffs(k, *kb.load_cards(k)[:1], [])]
+
+    def test_running_and_next_lines(self):
+        self.assertEqual(self.check("coord-handoff.md", "## Block\n- Running: TK-1 run; TK-2\n"), [("error", "handoff-stale")])
+        self.assertEqual(self.check("coord-handoff.md", "## Block\n- Next: TK-1 → verifier\n"), [("error", "handoff-stale")])
+        self.assertEqual(self.check("coord-handoff.md", "## Block\n- Running children: TK-2 only\n- Landed: TK-1\n"), [])
+
+    def test_missing_card_is_a_warning(self):
+        self.assertEqual(self.check("coord-handoff.md", "## Block\n- Next: TK-77 draft\n"), [("warning", "handoff-no-card")])
+
+    def test_coord_handoff_reads_only_the_newest_block(self):
+        text = "## Old\n- Running: TK-1\n### New\n- Running: TK-2\n"
+        self.assertEqual(self.check("coord-handoff.md", text), [])
+
+    def test_harness_handoff_table_rows_and_whole_file(self):
+        text = "## A\n- Running: TK-1\n## B\n| task | state |\n|---|---|\n| TK-2 part 2 | x |\n| TK-1: done one | y |\n| TK-9 | z |\n"
+        got = sorted(self.check("harness-handoff-2026-12-13.md", text))
+        self.assertEqual(got, [("error", "handoff-stale"), ("error", "handoff-stale"), ("warning", "handoff-no-card")])
+
+    def test_check_command_fails_on_stale_line(self):
+        (self.r.root / "docs" / "plan" / "coord-handoff.md").write_text("## B\n- Next: TK-1\n", encoding="utf-8")
+        rc, out = self.r.run("check")
+        self.assertEqual(rc, 1)
+        self.assertIn("handoff-stale", out)
+
+
+class NewDone(unittest.TestCase):
+    """TK-1064: precommit asks a task card that becomes done for «State», a decision for `home:`; old done cards are not asked."""
+
+    TASK = "---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-14\n---\n"
+    DEC = "---\nid: В-1\ntype: decision\nstatus: done\ntitle: t\ndate: 2026-12-14\n{extra}---\nтекст\n"
+
+    def test_task_state_section(self):
+        self.assertEqual(len(kb.new_done_gaps(self.TASK + "## Weak points\nx\n", False)), 1)
+        self.assertEqual(len(kb.new_done_gaps(self.TASK + "## State\n\n## Next\nx\n", False)), 1)   # empty section
+        self.assertEqual(kb.new_done_gaps(self.TASK + "## State\ndone, merged.\n## Next\nx\n", False), [])
+        self.assertEqual(kb.new_done_gaps(self.TASK + "### State (done)\nok\n", False), [])
+        self.assertEqual(kb.new_done_gaps(self.TASK, True), [])                                     # was done before
+        self.assertEqual(kb.new_done_gaps(self.TASK.replace("done", "running"), False), [])           # not done
+
+    def test_decision_home(self):
+        self.assertEqual(len(kb.new_done_gaps(self.DEC.format(extra=""), False)), 1)
+        self.assertEqual(kb.new_done_gaps(self.DEC.format(extra="home: AGENTS.md\n"), False), [])
+        self.assertEqual(kb.new_done_gaps(self.DEC.format(extra="home: none — the plan\n"), False), [])
+        self.assertEqual(kb.new_done_gaps(self.DEC.format(extra=""), True), [])
+
+    def test_home_none_with_reason_passes_check(self):
+        r = Repo()
+        self.addCleanup(r.tmp.cleanup)
+        (r.root / "kb" / "kb.toml").write_text('[check]\norphans = "warning"\nhome_from = "2026-12-12"\n', encoding="utf-8")
+        r.card("В-5", "decision", status="done", date="2026-12-14", extra="home: none — the plan, comma, in the reason\n")
+        self.assertNotIn(("home-field", "error"), r.issues())
+
+    def test_staged_decision_without_home_blocks_precommit(self):
+        r = Repo()
+        self.addCleanup(r.tmp.cleanup)
+        g = lambda *a: subprocess.run(["git", "-C", str(r.root)] + list(a), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+        try:
+            g("init", "-q")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git недоступен")
+        r.card("В-5", "decision", status="done", date="2026-12-14", links="В-6", extra="amends: []\n")
+        r.card("В-6", "decision", status="done", date="2026-12-14", links="В-5", extra="amends: []\nhome: none\n")
+        g("add", "kb")
+        rc, out = r.run("precommit")
+        self.assertEqual(rc, 1)
+        self.assertIn("kb/decision/В-5.md", out)
+        self.assertNotIn("kb/decision/В-6.md", out)
+
+
 class Cli(unittest.TestCase):
     def test_script_runs_as_process_and_hook(self):
         r = Repo()
