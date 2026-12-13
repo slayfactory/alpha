@@ -1,0 +1,14 @@
+x_e25_cn    2025 n 247 K  30 (lag<=15min  30) R 110 no-retest 107
+x_e25_cn    2026 n 368 K  42 (lag<=15min  42) R 185 no-retest 141
+a2_l1       2025 n 247 K  33 (lag<=15min  33) R 107 no-retest 107
+a2_l1       2026 n 368 K  51 (lag<=15min  51) R 176 no-retest 141
+a8_l1       2025 n 247 K  43 (lag<=15min  43) R  97 no-retest 107
+a8_l1       2026 n 368 K  71 (lag<=15min  71) R 156 no-retest 141
+a1_l1       2025 n 244 K  60 (lag<=15min  60) R  78 no-retest 106
+a1_l1       2026 n 359 K  98 (lag<=15min  98) R 124 no-retest 137
+cn_s6p0_m2  2025 n 241 K  33 (lag<=15min  33) R 103 no-retest 105
+cn_s6p0_m2  2026 n 367 K  50 (lag<=15min  50) R 176 no-retest 141
+a8_l2       2025 n 243 K  44 (lag<=15min  44) R  94 no-retest 105
+a8_l2       2026 n 367 K  72 (lag<=15min  72) R 154 no-retest 141
+a1_l2       2025 n 235 K  63 (lag<=15min  63) R  71 no-retest 101
+a1_l2       2026 n 352 K 105 (lag<=15min 105) R 111 no-retest 136

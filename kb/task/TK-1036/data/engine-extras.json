@@ -1,0 +1,380 @@
+{
+ "a1_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": 0.17012251999999972,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 2,
+    "no_best_month": -0.66587275,
+    "no_best_coin": -0.8305179200000001,
+    "best_month": "2025-08",
+    "best_coin": "PUMPBTCUSDT"
+   },
+   "2026": {
+    "delta": 4.925916472727273,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 7,
+    "no_best_month": 3.1431160600000005,
+    "no_best_coin": 4.194265363636364,
+    "best_month": "2026-01",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   3.4397308625000003,
+   0.459040209374999,
+   6.924017816874994
+  ]
+ },
+ "a8_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": 3.5612645600000015,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 5,
+    "no_best_month": 2.6355015500000016,
+    "no_best_coin": 3.0051974000000015,
+    "best_month": "2025-11",
+    "best_coin": "APRUSDT"
+   },
+   "2026": {
+    "delta": 2.7168524545454558,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 8,
+    "no_best_month": 2.0686066200000015,
+    "no_best_coin": 1.986050981818183,
+    "best_month": "2026-05",
+    "best_coin": "QUSDT"
+   }
+  },
+  "pooled": [
+   2.9807312374999997,
+   1.45733592125,
+   4.868621516875
+  ]
+ },
+ "a2_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": 0.9415409200000001,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": -0.058023099999999994,
+    "no_best_coin": 0.4584222400000001,
+    "best_month": "2025-11",
+    "best_coin": "ALTUSDT"
+   },
+   "2026": {
+    "delta": 0.37682383636363626,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 5,
+    "no_best_month": 0.12439715999999992,
+    "no_best_coin": 0.21949659999999993,
+    "best_month": "2026-01",
+    "best_coin": "LUNA2USDT"
+   }
+  },
+  "pooled": [
+   0.5532979250000002,
+   0.03701359875000011,
+   1.1912162043749996
+  ]
+ },
+ "a9_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": 3.1307821199999997,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": 2.1436943999999998,
+    "no_best_coin": 2.13014168,
+    "best_month": "2025-09",
+    "best_coin": "PUMPBTCUSDT"
+   },
+   "2026": {
+    "delta": 3.152105800000001,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 8,
+    "no_best_month": 2.1189463400000013,
+    "no_best_coin": 2.420454690909092,
+    "best_month": "2026-06",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   3.14544215,
+   1.0481230168749998,
+   5.755594655625
+  ]
+ },
+ "a3_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": 2.73242512,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": 1.6246435500000003,
+    "no_best_coin": 2.0580456,
+    "best_month": "2025-10",
+    "best_coin": "RVVUSDT"
+   },
+   "2026": {
+    "delta": 2.6816723636363644,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 7,
+    "no_best_month": 1.9822715000000009,
+    "no_best_coin": 1.9500212545454554,
+    "best_month": "2026-05",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   2.6975325999999997,
+   0.8138562962499999,
+   5.075521748749999
+  ]
+ },
+ "a4_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": 0.4012093199999998,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 3,
+    "no_best_month": -0.10229295000000027,
+    "no_best_coin": -0.2436621200000002,
+    "best_month": "2025-08",
+    "best_coin": "PUMPBTCUSDT"
+   },
+   "2026": {
+    "delta": 2.649638836363635,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 7,
+    "no_best_month": 1.5965682999999988,
+    "no_best_coin": 2.17933389090909,
+    "best_month": "2026-01",
+    "best_coin": "QUSDT"
+   }
+  },
+  "pooled": [
+   1.9470046125,
+   0.2521233931249999,
+   3.935931158749999
+  ]
+ },
+ "a7_l1 vs x_e25_cn": {
+  "per": {
+   "2025": {
+    "delta": -2.360894880000001,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 0,
+    "no_best_month": -2.8325153000000007,
+    "no_best_coin": -2.5489028400000007,
+    "best_month": "2025-10",
+    "best_coin": "EVAAUSDT"
+   },
+   "2026": {
+    "delta": -1.5350095090909086,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 2,
+    "no_best_month": -1.7795839199999997,
+    "no_best_coin": -1.695489054545454,
+    "best_month": "2026-09",
+    "best_coin": "TUSDT"
+   }
+  },
+  "pooled": [
+   -1.7930986875000001,
+   -2.71509020375,
+   -1.0420661943750005
+  ]
+ },
+ "a1_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": 3.456933479999998,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": 1.978617899999998,
+    "no_best_coin": 1.9379806799999977,
+    "best_month": "2025-11",
+    "best_coin": "HUSDT"
+   },
+   "2026": {
+    "delta": 9.516998290909088,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 10,
+    "no_best_month": 8.136338859999999,
+    "no_best_coin": 8.654874654545452,
+    "best_month": "2026-01",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   7.6232280375000006,
+   3.2393998206249996,
+   12.35547592875
+  ]
+ },
+ "a8_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": 3.267736439999999,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 5,
+    "no_best_month": 2.5897903499999986,
+    "no_best_coin": 2.6554053599999987,
+    "best_month": "2025-10",
+    "best_coin": "TURBOUSDT"
+   },
+   "2026": {
+    "delta": 2.6749571454545458,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 9,
+    "no_best_month": 2.15839146,
+    "no_best_coin": 1.9894402181818185,
+    "best_month": "2026-01",
+    "best_coin": "QUSDT"
+   }
+  },
+  "pooled": [
+   2.8602006749999997,
+   1.2463126731250003,
+   4.873638655624999
+  ]
+ },
+ "a2_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": 0.14615675999999989,
+    "months_ge3": 2,
+    "months_ge3_nonneg": 0,
+    "no_best_month": -0.169131,
+    "no_best_coin": -0.15490056,
+    "best_month": "2025-11",
+    "best_coin": "ALTUSDT"
+   },
+   "2026": {
+    "delta": 0.004780945454545458,
+    "months_ge3": 1,
+    "months_ge3_nonneg": 1,
+    "no_best_month": -0.037773520000000005,
+    "no_best_coin": -0.02246870909090909,
+    "best_month": "2026-09",
+    "best_coin": "PROMUSDT"
+   }
+  },
+  "pooled": [
+   0.04896088749999999,
+   -0.06744408250000002,
+   0.23555816249999992
+  ]
+ },
+ "a9_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": 2.1421052399999994,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": 1.253781049999999,
+    "no_best_coin": 0.9388198799999994,
+    "best_month": "2025-09",
+    "best_coin": "PUMPBTCUSDT"
+   },
+   "2026": {
+    "delta": 3.568046963636364,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 8,
+    "no_best_month": 2.1615265000000004,
+    "no_best_coin": 2.705923327272728,
+    "best_month": "2026-06",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   3.1224401750000004,
+   0.8170291656250002,
+   5.902868856874999
+  ]
+ },
+ "a3_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": 2.7538309999999995,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": 1.316297599999999,
+    "no_best_coin": 2.1335795199999996,
+    "best_month": "2025-10",
+    "best_coin": "PUMPBTCUSDT"
+   },
+   "2026": {
+    "delta": 2.928531963636364,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 8,
+    "no_best_month": 2.3005546800000003,
+    "no_best_coin": 2.066408327272728,
+    "best_month": "2026-06",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   2.8739379124999997,
+   0.84735372375,
+   5.425211570624999
+  ]
+ },
+ "a4_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": 2.0668285600000003,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 4,
+    "no_best_month": 1.3620180499999996,
+    "no_best_coin": 1.1075569200000004,
+    "best_month": "2025-11",
+    "best_coin": "HUSDT"
+   },
+   "2026": {
+    "delta": 4.437630290909092,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 10,
+    "no_best_month": 3.698097360000001,
+    "no_best_coin": 3.982540454545456,
+    "best_month": "2026-01",
+    "best_coin": "HOMEUSDT"
+   }
+  },
+  "pooled": [
+   3.696754750000001,
+   1.4538849593750005,
+   6.129583870625001
+  ]
+ },
+ "a7_l2 vs cn_s6p0_m2": {
+  "per": {
+   "2025": {
+    "delta": -3.6165375200000014,
+    "months_ge3": 5,
+    "months_ge3_nonneg": 0,
+    "no_best_month": -4.011961300000001,
+    "no_best_coin": -3.7623727600000016,
+    "best_month": "2025-08",
+    "best_coin": "EVAAUSDT"
+   },
+   "2026": {
+    "delta": -2.2349267818181815,
+    "months_ge3": 11,
+    "months_ge3_nonneg": 2,
+    "no_best_month": -2.7592264799999997,
+    "no_best_coin": -2.434563036363636,
+    "best_month": "2026-09",
+    "best_coin": "TUSDT"
+   }
+  },
+  "pooled": [
+   -2.6666801375,
+   -3.9897342425,
+   -1.5981904825000002
+  ]
+ }
+}
