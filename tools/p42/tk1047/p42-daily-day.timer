@@ -1,0 +1,10 @@
+[Unit]
+Description=P42 daily day (TK-1047): retry slots after Binance publishes the day (aggTrades ~07-09 UTC, klines ~09-11 UTC); idempotent
+
+[Timer]
+OnCalendar=*-*-* 08,09,10,11,12,13,15,18:20:00 UTC
+Persistent=true
+Unit=p42-daily-day.service
+
+[Install]
+WantedBy=timers.target
