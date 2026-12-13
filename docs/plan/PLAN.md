@@ -39,7 +39,8 @@ Rule (owner 13.12 «ничего не может оставаться в пла�
 2. Unseen days for any lever: none after 10.12 (collectors stopped). why: TK-1036 unseen window used up. checked: 13.12. now: owner's word on restarting collectors before M4.
 3. Coin stop-lists and dynamic per-coin size, walk-forward. why: owner 13.12 «я хотел протестить в плане стоп листы монет и динамический объём … где то характер самой монеты такой что скорее разъебёт чем заработаем». checked: 13.12. now: protocol TK-1040.
 4. Retests by events, stage B on the engine (liquidations by size, continuous label). why: owner «ретесты как раз надо посчитать не только фиксированные но и ивен дривен»; TK-1037 critic paths. checked: 13.12. The BTC sensor waits for the owner's word (13.12 «причём тут биткоин?»).
-5. Third-party rows SRC-001…006, one at a time, nearest to a vessel first. why: В-296 lobby, owner «щас много будет». checked: 13.12.
+5. Third-party five (В-301): base compression as size score (H-381 / H-382), stricter selection after a stop streak (H-389), tape acceleration as the break trigger (H-394), hold the last part on the 1-hour SMA20 (H-383), cover alt shorts when BTC turns up off a liquidation low (H-407). why: owner 13.12 «остальное в целом делай прикольное». checked: 13.12. now: waits for a free thread (3 of 3 busy).
+6. The other third-party rows SRC-001…009, one at a time, nearest to a vessel first. why: В-296 lobby, owner «щас много будет». checked: 13.12. H-380 waits for the owner's yes after the plain explanation.
 
 Parked (a why holds, data missing): book sensors on the retest and the stop behind an ask wall (H-401) — srv holds no book (only best bid/ask 05, 06, 09.12); the source is to be decided.
 
