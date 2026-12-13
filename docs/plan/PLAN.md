@@ -17,7 +17,7 @@ This page is the one plan. `docs/plan/coord-handoff.md` holds the state of the m
 | 7 | Land | verifier → coordinator merge + tag | master |
 | 8 | Owner line: number first, vessels, paths | coordinator | the next H / TK |
 
-Limits: coordinator + 3 children (В-103); a big task is split before the spawn (В-297); code / doc edits at effort high, research at xhigh (В-295). Nothing lives outside a card: an idea without H-NNN or a thread without TK-NNN does not exist.
+Limits: coordinator + 4 children, a 5th if the PC has ≥ 4 GB free and CPU < 70 % (В-103, В-302); a big task is split before the spawn (В-297); code / doc edits at effort high, research at xhigh (В-295). Nothing lives outside a card: an idea without H-NNN or a thread without TK-NNN does not exist.
 
 ## B. Track to money
 
