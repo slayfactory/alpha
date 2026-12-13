@@ -310,6 +310,16 @@ def on_pretool(d):
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}
 
 
+# owner 13.12: a reply to a child's event reaches the owner only with a measured result (a number with a unit).
+RESULT_NUM = re.compile(r"[+−-]?\d[\d ,.]*\s*(?:%|п\.\s?п\.|дн|дней|дня|ГБ|GB|мс|ms|с\b|s\b|сек|мин|min|ч\b|h\b|час|раз|×|x\b|\$|сделок|trades|стоп)", re.I)
+
+
+def event_verdict(text, event):
+    if not event or RESULT_NUM.search(text or ""):
+        return None
+    return "Без цифры — молчи."
+
+
 def on_stop(d):
     path = d.get("transcript_path")
     if not path or not os.path.exists(path) or d.get("stop_hook_active"):
@@ -324,7 +334,7 @@ def on_stop(d):
         hits = ["child-report"] if why else []
     else:
         event = bool(AGENT_EVENT.search(last_user_text(path)))
-        checks = [("length", length_verdict(text, event)), ("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
+        checks = [("length", length_verdict(text, event)), ("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-silent", event_verdict(text, event))]
         hits = [pid for pid, msg in checks if msg]
         why = "\n".join(msg for _, msg in checks if msg)
     if not why:
