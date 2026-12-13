@@ -34,7 +34,7 @@ Column «before»: where the rule text was operative before this pass. «Home» 
 | 20 | minimal version, tokens | coordinator, executor | memory only | poteto-mode SKILL «Who decides what» + executor.md |
 | 21 | no rent / hire / real money proposals | coordinator | memory only | poteto-mode SKILL «Who decides what» |
 | 22 | exists / new / cost; one plan one batch | coordinator, executor | RULEBOOK §2 (exists/new/cost); batch: memory | RULEBOOK §2 + SKILL «Plan and batch» |
-| 23 | PC ≤ 2 python; ≤ 4 children, 5th by RAM/CPU | executor, coordinator | orca-runtime.md (children, partial); PC: memory | executor.md + orca-runtime.md |
+| 23 | PC ≤ 2 python; ≤ 4 children, 5th by RAM/CPU | executor, coordinator | t3-runtime.md (children, partial); PC: memory | executor.md + t3-runtime.md |
 | 24 | artifact on disk, archive replaced doc | executor | AGENTS «Checks, git, code» | same (homed) |
 | 25 | safeguards mechanical | all | memory only | AGENTS Core 25 (now also «rules live where applied») |
 | 26 | handoff 265 k | coordinator | hook context guard | same (homed) |

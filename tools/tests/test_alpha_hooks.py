@@ -655,7 +655,10 @@ class CardGate(unittest.TestCase):
     import kb as _kb
 
     FULL = ("---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-11\nlinks: []\nsupersedes: []\n---\n"
-            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## Weak points\n- x\n")
+            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## Weak points\n- x\n\n## Development\n- y\n")  # kb-pack: a done card also ends with development paths (RULEBOOK §4)
+
+    # the run-card shape of kb-pack (RULEBOOK §2 / §5): data sheet, without top 3, monthly rows, robustness, deposit; this test class is about the key metrics
+    SHAPE = "\n## Data\nsheet\nwithout top 3: 1\n2026-01 1 %\n2026-02 2 %\n2026-03 3 %\n## Robustness\nok, deposit 100\n"
 
     def gaps(self, text, was_done=False):
         return self._kb.card_gaps(text, was_done)
@@ -671,11 +674,11 @@ class CardGate(unittest.TestCase):
         self.assertEqual(self.gaps(self.FULL.replace("status: done", "status: running").replace("Algorithm", "Note")), [])
 
     def test_run_card_needs_key_metrics(self):
-        g = self.gaps(self.FULL + "Σ +120 $, Sharpe 2,1.\n")
+        g = self.gaps(self.FULL + self.SHAPE + "Σ +120 $, Sharpe 2,1.\n")
         self.assertEqual(len(g), 1)
         self.assertIn("перехай", g[0])
         ok = "Σ +120 $, Sharpe 2,1, re-high 15 days, drawdown 40 $ (8 %), win rate 62 %, stops 3 · -90 $, small minuses 40 · -50 $.\n"
-        self.assertEqual(self.gaps(self.FULL + ok), [])
+        self.assertEqual(self.gaps(self.FULL + self.SHAPE + ok), [])
         self.assertEqual(self.gaps(self.FULL + "Σ quoted from another run.\nMetrics: n/a — no run in this card\n"), [])
 
     def test_precommit_in_a_git_repo(self):

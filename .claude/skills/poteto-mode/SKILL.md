@@ -33,8 +33,8 @@ Work within the owner's task. Reversible local changes: do them and verify. Stop
 
 ## Child agents
 
-- Launch workers and verifiers as native agents (`references/t3-runtime.md`: roles, models, launch). `delegate_task` only for another provider / model, owner-asked settings, or an isolated checkout; a new thread only on the owner's request.
-- Effort (В-295, owner «давай да»): a code / document / config edit → spawn the executor with `effort: high`; a research run or an analysis (a silent error is possible: look-ahead, reconciliation, fills) → the frontmatter xhigh. A big task — look inside the material with one cheap command and count the parts; big = ≥ 2 independent parts, or > 5 files a part, or > 15 min for one executor → split by parts, up to 4 parallel executors (dependent parts = a chain), without asking; the brief carries `Split: N of M by <unit>` or `Split: none — 1 part, <reason>` (В-297, hook spawn-split). At most 4 children at once, a 5th only per `references/t3-runtime.md`.
+- Launch workers and verifiers as native agents (`references/t3-runtime.md`: roles, models, launch; outside T3 only the native Agent exists). `delegate_task` only for another provider / model, owner-asked settings, or an isolated checkout; a new thread only on the owner's request.
+- Effort (В-295, owner «давай да»): a code / document / config edit → spawn the executor with `effort: high`; a research run or an analysis (a silent error is possible: look-ahead, reconciliation, fills) → the frontmatter xhigh (the file default is the rule, the `effort` Agent parameter the exception for edits; unproven: 0 of 79 Agent calls in the 60 newest alpha transcripts carry `effort`, измерено 13.12 — if the tool has no such parameter, spawn the default). A big task — look inside the material with one cheap command and count the parts; big = ≥ 2 independent parts, or > 5 files a part, or > 15 min for one executor → split by parts, up to 4 parallel executors (dependent parts = a chain), without asking; the brief carries `Split: N of M by <unit>` or `Split: none — 1 part, <reason>` (В-297, hook spawn-split). At most 4 children at once, a 5th only per `references/t3-runtime.md`.
 - Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's "done" is not evidence.
 - Fresh agent for new work, with consolidated scope (original brief, later directives, prior report and branch). SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
@@ -42,12 +42,15 @@ Work within the owner's task. Reversible local changes: do them and verify. Stop
 ## The brief
 
 ```
+Owner words: «his words verbatim» — or `Owner words: n/a — <reason>` (hook spawn-quote)
 GOAL         one sentence, the outcome
+Thesis:      executor: what we see → what we do → why money comes — or `Row: n/a — code only` (hook spawn-thesis)
+Split:       executor: `N of M by <unit>` or `none — 1 part, <reason>`, at the start of a line (hook spawn-split)
 SCOPE        paths it may write; paths it may not; its branch/worktree
 CONTEXT      file pointers; upstream reports it depends on
 ACCEPTANCE   checkable criteria, one per line
 VERIFY       exact commands (tools/vps-check.sh, gate, test window) and known gotchas
-SPEED        a run brief: `Speed: <the fastest path: driver / resident engine / --sig-cache / PGO / cores>; report wall time and engine idle share` (В-305, hook spawn-speed)
+SPEED        a run brief: `Speed: <the fastest path: resident engine / --sig-cache / PGO / cores (the queue driver when TK-1054 part 2 lands)>; report wall time and engine idle share` (В-305, hook spawn-speed)
 DEADLINE     one clock time GMT+4 (the estimate rule: preferences 5 → hook); at it report the state (done or not, what remains)
 FORBIDDEN    task-specific extras only (the standing list: `.claude/agents/executor.md`)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
@@ -58,7 +61,7 @@ Briefs and messages to children: language and the owner's quotes — `AGENTS.md`
 
 Size the brief to the unit. A one-command unit gets a paragraph that still names goal, scope, verify command and report shape.
 
-Big reading (sources > ~300 KB, e.g. transcripts, PDFs with images, logs): before spawning, measure the size and put in the brief — read in batches through in-session `reader` helpers (Agent tool), each batch → notes file → commit; the executor never holds more than one batch; a size cap on the output doc (owner 26.11, TK-715: 1 MB of transcripts read in one context → clear at 282k, 460 KB drafts).
+Big reading (sources > ~300 KB, e.g. transcripts, PDFs with images, logs): before spawning, measure the size and put in the brief — read in batches — the executor itself, one at a time (it cannot spawn), or `reader` children the coordinator spawns (the coordinator writes the notes) — each batch → notes file → commit; never more than one batch in one context; a size cap on the output doc (owner 26.11: 1 MB of transcripts read in one context → clear at 282k, 460 KB drafts).
 
 ## Plan and batch
 
@@ -76,7 +79,7 @@ Never hand the owner a check you could run. Never fabricate a link or a number. 
 
 ## Who decides what
 
-- The owner gets only money, direction, risk, the irreversible; research forks → coordinator + critic (В-53, В-165, В-39). A direct order («стоп», «удаляй», «запускай», «исправляй») → at once, verbatim, no pause between fixes. «не понял» → plain words + 2–3 options; «хз / как хочешь» → my call, in force only by his word. A step of his settled order → no «Запускаю?» (hook go-question; escape line «Owner decision: …»).
+- The owner gets only money, direction, risk, the irreversible; research forks → coordinator + critic (В-53, В-165, В-39). A direct order («стоп», «удаляй», «запускай», «исправляй») → at once, verbatim, no pause between fixes. «не понял» → plain words + 2–3 options; «хз / как хочешь» → my call, in force only by his word. A step of his settled order (protocol, critic, run, verifier, merge after LAND, the next task from a result; owner 27.11) → at once, no «Запускаю?» ("Launching?"; hook go-question; escape line «Owner decision: …»).
 - The owner exploring an idea → answer and collect; launch when he closes it. One remark is not a rule: ask one short question before replanning. An owner question never blocks the part of a run common to all answers (O15).
 - The minimal version that meets his words; extras = a one-line offer after. Tokens little, never stall his task, no unasked fan-outs (S-149, В-279).
 - Never propose renting or buying servers, hiring, real-money trading, a BTC hedge leg — speed up the method instead (S-159).
