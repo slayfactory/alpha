@@ -1,0 +1,7 @@
+2026-12-13T12:53:42Z A_old_cold rc=0 wall=24.1239 s
+2026-12-13T12:53:48Z B_new_cold rc=0 wall=6.00703 s
+2026-12-13T12:54:00Z C_newsc_cold rc=0 wall=11.8121 s
+2026-12-13T12:54:05Z B_new_warm rc=0 wall=4.75438 s
+2026-12-13T12:54:10Z C_newsc_warm rc=0 wall=4.98156 s
+2026-12-13T12:54:28Z A_old_warm rc=0 wall=18.5121 s
+2026-12-13T12:54:28Z proof done
