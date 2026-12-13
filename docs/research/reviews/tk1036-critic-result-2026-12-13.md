@@ -146,3 +146,71 @@ The ratio is not constant (1.14 in 2025, 0.99 in 2026 for the base), so the caus
   3. Cut the price on his small-minus vessel: A3 + A8 (hold 30 s at 0.4–0.5); a maker return exit `rm` at the loosened depth; the `rw` window so that only trades after a break get the loose exit (A5 / A6 against A8).
   4. rf 0.75 if the flat part matters for choosing a depth.
 - **Outsiders alive:** A1 on L2 (risk-framed), A9 (equal to A8 on net, higher DD), B re-entry with the engine's exit after `rre`, the long side on failed retests, smaller adds on A8.
+
+---
+
+## Attack on the unseen read (SHA 5bef4fa18, PS-1381), 2026-12-13
+
+**Verdict on the measurement: PASS.** PS-1381 was registered before the read; the gate (`x_e25_cn` on `fwd` byte-equal to the stored cell) passed; the read was done once on the named cells; the seen numbers and labels are unchanged; the result sits beside them as «unseen, once». The equal-risk table is reconciled: +1.73 / +0.72, «as run» equal to the headline. Nothing to fix. The reading follows.
+
+### 1. Total or month rate, and against the noise of 27 days
+
+- **−4.79 pp is the total over 27 days** (% of the $500 deposit, ≈ −$24). As a month rate (27 days ≈ 0.89 month) it is ≈ −5.4 pp a month. The seen effect predicts about +2.65 pp over the same 27 days, so the miss is ≈ −7.4 pp.
+- Noise (model): the 2026 paired 90 % half-width (±2.1 pp a month over ~10.45 months), scaled to 0.89 month, gives about ±7.3 pp a month, i.e. ±6.5 pp over 27 days. The band around +2.65 is [−3.9, +9.2]; −4.79 sits just below its lower edge. That is a strong sign against, not a proof: 27 days carry no test (PS-1381 §4).
+
+### 2. The sum opened (measured, `data/unseen.md` §1 and §5)
+
+- **It is not one or two trades.** A8 differs from the base on 17 of the 24 setups; 14 of the 17 are worse, by −0.01 … −0.69 pp each (the largest: ELSA −0.69, MMT −0.59). Without the two worst the gap is still ≈ −3.5 pp. My sum of the 17 rows is −4.77, which reconciles with −4.79.
+- Vessels, A8 L1 against the base on the 27 days:
+
+| vessel | base | A8 L1 | change |
+|---|---|---|---|
+| long wins | 3 · +1.33 | 4 · +1.39 | +0.06 |
+| small wins | 5 · +1.01 | 0 · 0 | −1.01 |
+| small minuses | 12 · −1.36 | 16 · −5.19 | **−3.83** |
+| stops | 4 · −6.35 | 4 · −6.35 | 0 |
+
+- **Mechanism:** the cost side behaved as on the seen data; the payoff side did not show up.
+  - On the seen data (`data/slot-split.md`) the loosening turns 161 of the 441 rt setups (36.5 %) into trail exits, worth +0.73 pp each, and cuts the other 280 deeper, −0.27 pp each. The break-even conversion share at those sizes is ≈ 27 %.
+  - On the unseen days: 3 conversions of 17 (18 %), and together they made −0.18 pp, not +0.73 each. The 14 «rt → rt» setups cost −0.33 each, about the seen −0.27.
+  - Binomial (model): P(≤ 3 conversions | 17, 0.365) ≈ 8 %. Rare, not impossible.
+
+### 3. One regime shift with 2026-09 / 10?
+
+A8 L1 − base by period, pp:
+
+| 2026-07 | 2026-08 | 2026-09 | 2026-10 | 11 (1–13) | 11 (14–30, unseen) | 12 (1–10, unseen) |
+|---|---|---|---|---|---|---|
+| +4.9 | +2.8 | −1.7 | −1.5 | +0.5 | −2.8 | −2.0 |
+
+- Over the seen 16 months only 3 months had Δ < 0, and two of them are the last two full months. The fade starts in September 2026, while the base still earned in September (+5.3). So the lever weakened before the base did.
+- **My reasoning, not a verdict:** the lever is a bet on follow-through after the retest. When breaks stop running, the conversions vanish and only the cost remains. That fits one shift from about September, but it rests on ≈ 3.4 months, i.e. 5 pieces, and was found after the look.
+- **What decides it (not computed):** the per-month conversion share and the per-conversion payoff on the seen rows. Both can be read from the existing `slot36.py` output by month, no engine. If the share falls below ≈ 27 % from 2026-09, the regime story has a number.
+- **What the market did in the 27 days: not computed here.** All I can read from the trades: 14–30.11 the base was flat (+0.52, 0 stops); 1–10.12 it lost −5.88 with 4 stops, WR 23 %. That is breaks that reversed and retests that did not fall. One cheap row would settle it: BTC and the alt-index return, realized volatility, and the share of the 24 unseen entries with 24 h MFE ≥ 2.5 % / 6 % (the TK-1026 table) against the seen 85–91 % / 66–71 %.
+
+### 4. Two axes, A8 L1 after the unseen read
+
+- On the seen data it stays a **true positive for what happened**: the mechanism is measured setup by setup, on 614 common setups with no slot effect.
+- As a standing rule the cell moves from «true+ leaning» to **«unclear: possibly a regime-dependent true+ (Aug 2025 – Aug 2026), a false+ risk as a rule»**.
+- Attack on «false+»: 27 days, 17 differing setups, about 8 % by chance under the seen rate, so one bad stretch can do this.
+- Attack on «true+»: the miss is not random in shape (the payoff side is absent while the cost side is intact), and it continues a 2-month fade that began on seen data.
+- The stage-1 label stays (PS-1381); the cell is a label, not a closure.
+- **The unseen days are now used up.** Any regime-conditioned or window version picked now is in-sample through 10.12, and no days after 10.12 exist (collectors stopped 09.12). An honest check needs new days; that is the owner's data decision (collectors restart, M4), relayed by the coordinator.
+
+## Development (after the unseen read)
+
+- **What part may still work, and why:** the payoff per conversion is large (+0.73 pp) against a small cost per non-conversion (−0.27). The lever is good when conversions run and costs ≈ 0.3 pp per touched setup when they do not. So: keep the payoff, shrink the cost, or switch it by regime.
+- **Shrink the cost, regime-independent** (run on the seen data now, check on new days):
+  - **A5 / A6 (`rw` 5 / 15 min from the break, code landed).** Loosen only after a break. The 184 rt setups with no retest then keep the tight exit; they pay the cost with no chance of a conversion. Read against A8 on the conversion share and on the cost per rt → rt.
+  - **Maker return exit (`rm`) at the loosened depth.** It cuts fee and slip on about 280 deeper rt exits. Small (model ≈ 0.5 pp a month) but needs no regime.
+  - **A10 (rf 0.3):** a smaller cost per rt → rt, on the ramp. Its unseen read would be a second use of the window: label it in-sample if done.
+- **Regime-conditioned loosening** (found after the look; own prereg; new days only):
+  - Loosen only while a causal follow-through gauge is above the break-even. Example gauge: the share of the last N base rt exits after which the price fell ≥ X % within H h (known H h later), or the rolling share of entries with 24 h MFE ≥ 2.5 %. Threshold near the measured ≈ 27 %.
+  - First step, cheap: the per-month conversion share on the seen rows, to see whether a gauge would have switched off around September.
+- **Push the other way (outsider):** in a stretch where breaks reverse and retests do not fall, the opposite trade may be the vessel — the long side on failed retests or reversals (33 seen rows, 24 h +5.5 % p50). Count it on the same months.
+- **Outsiders alive:**
+  - A8 L2 (lost least: −1.44; Dec piece +0.56; its conversions ran: 5 long wins +3.95);
+  - A1 L2 (risk-framed);
+  - B re-entry with the engine's exit after `rre`;
+  - smaller adds;
+  - rf 0.75.
