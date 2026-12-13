@@ -388,6 +388,10 @@ pub struct ExitCfg {
     /// within 1 s, `tick::xe::fill`) with its own exits from its own fill; the base first lot at the signal is only the anchor (the setup lives until its exit): an order arriving before
     /// the anchor's entry or at / after its exit — no trade. No row — no trade. 0 — off.
     pub xe: u16,
+    /// TK-1044 (`xea`, critic on the TK-1044 protocol FIX 1): the external entry `xe` WITHOUT the anchor gate. 0 — as TK-951 (an order arriving at or after the base anchor's exit —
+    /// no trade, `xe[2]`); 1 — the order is not gated by the anchor's exit (the anchor is not simulated) and fills by the first entry-side print at or after the arrival within 1 s,
+    /// else the last before (`xe::fill_next`, as `x2q = 0`): the entry of a trigger that has no base trade behind it (H-394 as the trader reads it). Only with `xe > 0`.
+    pub xea: u8,
     /// TK-951 (`xx`): the external exit time — cell `xx` of the file `P42_XE`: every lot of the setup's position exits at market (kind `tx`) on the first trade not earlier than `t_ms`
     /// (the earlier exits stand). No row — the trade as before. 0 — off.
     pub xx: u16,
@@ -1122,6 +1126,7 @@ impl Params {
                 lqe_pm: 0,
                 lqf_pct: 0,
                 xe: 0,
+                xea: 0,
                 xx: 0,
                 xk: 0,
                 x2c: 0,
@@ -1414,6 +1419,7 @@ impl Params {
             "lqe" => self.exit.lqe_pm = pm(f),
             "lqf" => self.exit.lqf_pct = f.round() as i64,
             "xe" => self.exit.xe = u16::try_from(u()?).context("xe ≤ 65535")?,
+            "xea" => self.exit.xea = u8v()?,
             "xx" => self.exit.xx = u16::try_from(u()?).context("xx ≤ 65535")?,
             "xk" => self.exit.xk = u16::try_from(u()?).context("xk ≤ 65535")?,
             "x2c" => self.exit.x2c = u16::try_from(u()?).context("x2c ≤ 65535")?,
@@ -2125,6 +2131,10 @@ impl Params {
             if !e.tape_entry() || s.ev != 0 {
                 bail!("xe требует ew > 0 и ev = 0");
             }
+        }
+        // TK-1044 (`xea`): the external entry without the anchor gate
+        if e.xea > 1 || (e.xea > 0 && e.xe == 0) {
+            bail!("xea ∈ 0…1 и только вместе с xe > 0");
         }
         // TK-968 (`xbm`): the mode of `xbe`
         if e.xbm > 1 || (e.xbm > 0 && e.xbe == 0) {

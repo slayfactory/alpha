@@ -1,0 +1,4 @@
+b_d0x10 (xx 2): tx exits checked 40; decision tick equal 40; fill tick equal 40; fill price within 2 bps of the print 40; lot-2 fills after the exit 0; max |fill - expected| ms 0
+b_d0x20 (xx 3): tx exits checked 40; decision tick equal 40; fill tick equal 40; fill price within 2 bps of the print 40; lot-2 fills after the exit 0; max |fill - expected| ms 0
+t_y60 (xx 18): tx exits checked 40; decision tick equal 40; fill tick equal 40; fill price within 2 bps of the print 40; lot-2 fills after the exit 0; max |fill - expected| ms 0
+G0-b PASS setups 120 mismatches 0

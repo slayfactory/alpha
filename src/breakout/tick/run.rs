@@ -833,17 +833,23 @@ pub fn run_tick_skip(
                         }
                         Some(t) => {
                             let t2 = t + ex.lat_ms;
-                            let anchor = sim_fill_mem(
-                                src, &sym.name, ms, p0, side, units, ex, lc, lot_n, entry_slip,
-                                sw_stop,
-                            );
+                            // TK-1044 (`xea`): no anchor — the order is not gated by the base trade's exit and fills by the first print after the arrival (`xe::fill_next`)
+                            let gated = ex.xea == 0
+                                && t2
+                                    >= sim_fill_mem(
+                                        src, &sym.name, ms, p0, side, units, ex, lc, lot_n,
+                                        entry_slip, sw_stop,
+                                    )
+                                    .exit_ms;
                             if t2 < ms {
                                 res.xe[1] += 1;
                                 None
-                            } else if t2 >= anchor.exit_ms {
+                            } else if gated {
                                 res.xe[2] += 1;
                                 None
-                            } else if let Some(q) = super::xe::fill(src, &sym.name, side, t2) {
+                            } else if let Some(q) =
+                                super::xe::fill_by(src, &sym.name, side, t2, ex.xea > 0)
+                            {
                                 res.xe[4] += 1;
                                 lq_lot = Some(NOTIONAL_U);
                                 Some(sim_fill_mem(

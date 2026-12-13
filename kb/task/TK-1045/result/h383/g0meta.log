@@ -1,0 +1,13 @@
+g0_empty: xx counter [row, no_row] = [0, 770]; positions exited at an xx row (pool rows <= 13.11): 0
+x_e25_cn: xx counter [row, no_row] = [0, 0]; positions exited at an xx row (pool rows <= 13.11): -
+f1: xx counter [row, no_row] = [71, 698]; positions exited at an xx row (pool rows <= 13.11): 3
+f1k: xx counter [row, no_row] = [174, 595]; positions exited at an xx row (pool rows <= 13.11): 4
+f1s: xx counter [row, no_row] = [71, 698]; positions exited at an xx row (pool rows <= 13.11): 4
+f2: xx counter [row, no_row] = [155, 614]; positions exited at an xx row (pool rows <= 13.11): 8
+f2s: xx counter [row, no_row] = [155, 614]; positions exited at an xx row (pool rows <= 13.11): 9
+f3: xx counter [row, no_row] = [165, 604]; positions exited at an xx row (pool rows <= 13.11): 8
+f3s: xx counter [row, no_row] = [165, 604]; positions exited at an xx row (pool rows <= 13.11): 9
+f1n: xx counter [row, no_row] = [64, 654]; positions exited at an xx row (pool rows <= 13.11): 42
+f1kn: xx counter [row, no_row] = [163, 561]; positions exited at an xx row (pool rows <= 13.11): 93
+f2n: xx counter [row, no_row] = [143, 589]; positions exited at an xx row (pool rows <= 13.11): 86
+f3n: xx counter [row, no_row] = [153, 580]; positions exited at an xx row (pool rows <= 13.11): 93

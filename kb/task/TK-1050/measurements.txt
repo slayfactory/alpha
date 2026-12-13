@@ -1,0 +1,58 @@
+TK-1050 raw measurements (13.12.2026). Sources are beside this file: bench.rs, madchk.py, madt.py (measurement inputs, not tools).
+srv = Intel Xeon E5-2699 v4, 8 vCPU, load average 10-11 during all runs (two registered engine runs active); min of 5-9 repetitions.
+
+== A. Engine call logs (read-only grep of srv logs; no engine started)
+96 logs with a "фаза 2: стена" line under /data/tk1042/b1..b4/run, /data/tk1036/{batch3,out}, /data/tk1024/run, /data/tk1044/p, /data/tk1040 (13.12.2026); THREADS=7, --cap-gb 8, no --sig-cache.
+calls 96  load 288 s  phase1_end(cum) 575 s  total_wall 1255 s  phase2_wall 679 s  p2_thread 1421 s  day_parse 412 s  variants 2160
+=> load 22.9 %, phase 1 compute (575-288)=287 s 22.9 %, phase 2 wall 54.1 %; day parse = 29.0 % of phase-2 thread time; phase-2 parallelism 1421/679 = 2.1 of 7.
+
+TK-1042 b1 (8 cells, 2 of them rm=1 = a8m_l1 / a8m_l2), same window across batches:
+window wa : b1 phase2 wall 27.8 s, day parse 20.7 s, files read 688 (phase 1: 227) | b2 1.1 s / 0.0 / 227 | b3 10.9 / 8.2 / 483 | b4 6.9 / 4.3 / 483
+b1 variant completion stamps (s since start), wa: six variants at 6 s, a8m_l2 and a8m_l1 at 33 s; wc: 6 x 6 s, 2 x 25 s; m06: 6 x 5 s, 2 x 26 s.
+b1 phase 2 wall / day parse: fwd 9.8/6.7, n1 6.4/4.8, wc 20.0/15.0, wb 25.1/18.6, wa 27.8/20.7, m06 21.7/16.6.
+Single calls: m01 (TK-1024, 96 variants, 553 coins): load 5.3 s, phase 1 ready at 10.5 s (119.35 M rows, 141 files), phase 2 wall 4.3 s, total 15.0 s; memo: moves 6786, from memory 3822, distinct 2964.
+
+== B. Microbench bench.rs (synthetic 80-day grid, 115 200 minutes, 2 % holes; rustc -C opt-level=3; engine loops copied by logic, equality asserted)
+== cheap 0.5$ tick1e-5
+natr set (4 periods + squeeze prefix): cur 18.65 ms  shared-prefix 9.25 ms
+  one natr_of 4.00 ms, one tr_prefix 0.73 ms
+rv set (4 periods): cur 31.23 ms  one-pass u64 22.83 ms  (equal)
+tick(): cur 2.76 ms  divisibility-test 1.31 ms  (equal, g=1000)
+rolling MAD0 W=60: 4.90 ms per coin = 42.6 ns/min, pointer steps/min 7.69, bucket-match 114/114
+rolling MAD0 W=1440: 3.67 ms per coin = 31.9 ns/min, pointer steps/min 0.73, bucket-match 114/114
+rolling MAD0 W=43200: 4.36 ms per coin = 37.9 ns/min, pointer steps/min 0.03, bucket-match 72/72
+window quickselect W=1440: 41.1 us per call (453 calls 18.63 ms)
+offline month n=41462: select_nth 0.129 ms, sort 1.113 ms, histogram 0.146 ms
+unshuffle one day (3.4 of 8 planes non-zero): cur 42.0 us, plane-skip 37.1 us
+== mid 100$ tick1e-3
+natr set (4 periods + squeeze prefix): cur 12.40 ms  shared-prefix 9.81 ms
+  one natr_of 2.92 ms, one tr_prefix 0.50 ms
+rv set (4 periods): cur 29.06 ms  one-pass u64 22.26 ms  (equal)
+tick(): cur 5.78 ms  divisibility-test 1.26 ms  (equal, g=100000)
+rolling MAD0 W=60: 4.61 ms per coin = 40.0 ns/min, pointer steps/min 3.96, bucket-match 110/110
+rolling MAD0 W=1440: 5.40 ms per coin = 46.9 ns/min, pointer steps/min 0.22, bucket-match 110/110
+rolling MAD0 W=43200: 4.36 ms per coin = 37.8 ns/min, pointer steps/min 0.04, bucket-match 72/72
+window quickselect W=1440: 46.2 us per call (453 calls 20.91 ms)
+offline month n=41497: select_nth 0.157 ms, sort 1.181 ms, histogram 0.169 ms
+unshuffle one day (3.4 of 8 planes non-zero): cur 43.7 us, plane-skip 32.9 us
+== BTC-like 1e5$ tick0.1
+natr set (4 periods + squeeze prefix): cur 18.98 ms  shared-prefix 15.51 ms
+  one natr_of 4.63 ms, one tr_prefix 0.72 ms
+rv set (4 periods): cur 34.95 ms  one-pass u64 20.24 ms  (equal)
+tick(): cur 6.09 ms  divisibility-test 1.86 ms  (equal, g=10000000)
+rolling MAD0 W=60: 5.62 ms per coin = 48.8 ns/min, pointer steps/min 3.86, bucket-match 112/112
+rolling MAD0 W=1440: 4.88 ms per coin = 42.4 ns/min, pointer steps/min 0.21, bucket-match 112/112
+rolling MAD0 W=43200: 4.01 ms per coin = 34.8 ns/min, pointer steps/min 0.03, bucket-match 69/69
+window quickselect W=1440: 66.3 us per call (453 calls 30.05 ms)
+offline month n=41526: select_nth 0.177 ms, sort 1.576 ms, histogram 0.185 ms
+unshuffle one day (3.4 of 8 planes non-zero): cur 53.9 us, plane-skip 50.5 us
+
+== C. Real data, read-only python on srv (/data/bars/m42, October 2026, 33 coins with >= 20 000 bar minutes of 39 sampled)
+madchk.py: coins 33, per coin-month (n ~ 44k |r|): np.sort 1.13 ms, np.partition 0.37 ms
+BTCUSDT 100 % bars, zero-return 3.7 %, MAD 1.97 bps, MAD0 1.97, NATR60 (month median) 4.09 bps, MAD/NATR 0.483, std 4.7 bps
+ETHUSDT zero 2.0 %, MAD 2.76, NATR60 6.20, ratio 0.446, std 6.6 | SOLUSDT 7.7 %, 3.73, 8.01, 0.466, 7.8 | TRUTHUSDT 6.0 %, 6.36, 16.80, 0.378, std 24.1 | THETAUSDT 23.6 %, 5.39, 12.06, 0.446
+zero-return share: min 2.0 % median 9.2 % max 29.0 %; coins with MAD == 0: 0
+MAD / MAD0 (strict MAD about the median vs median |r|): min 1.000 median 1.000 max 1.000
+MAD / NATR60: min 0.335 median 0.455 max 0.613 ; spearman(MAD, NATR60) 0.935 ; spearman(std, NATR60) 0.912
+MAD bps quantiles 10 / 50 / 90 %: 4.12 / 6.08 / 8.22
+madt.py (11 coin-months, python): ms each: read_store 8.97, decode 31 days 14.23, returns 2.64, partition 0.33, total 26.17
