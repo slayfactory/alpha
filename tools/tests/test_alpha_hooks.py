@@ -270,8 +270,9 @@ class Shell(unittest.TestCase):
                   "ssh srv 'systemd-run --unit=u -p MemoryMax=40G /data/tk855/bin/alpha breakout tick --store-verify'",
                   "systemd-run --unit=u /data/tk855/bin/alpha breakout tick --store-verify",
                   'ssh srv "nohup bash -c \'/data/tk855/bin/alpha tick --store-verify\' &"',
-                  "cargo run --release -- tick --store-verify"):
+                  ):
             self.assertEqual(bash(c), ["store-verify"], c)
+        self.assertEqual(sorted(bash("cargo run --release -- tick --store-verify")), ["local-cargo", "store-verify"])  # both rules apply
         # text arguments of chron.py / kb.py / git commit / gh, a quoted search word, text-only programs
         for c in ('python tools/chron.py add --text "run alpha --store-verify"',
                   'python tools/chron.py add --text "cd x; run alpha --store-verify"',
@@ -729,6 +730,39 @@ class AuditBites(unittest.TestCase):
         self.assertIsNone(H.event_check(self.NOTE % ('Background command "pytest" completed (exit code 0)', "")))
         self.assertIsNone(H.event_check(self.NOTE % ('Monitor "x" stream ended', "Sharpe 1")))
         self.assertIsNone(H.on_prompt({"prompt": self.NOTE % ('Monitor "x" stream ended', "")}))
+
+    # real child reports (alpha transcripts, 703 Agent results): excerpts around the Russian return words that the first TRADING_TERMS missed
+    REAL_RESEARCH = [
+        "(а) ПРИЧИНЫ УБЫТКОВ августа-сентября у В-104 (loss-days-2026-09-25.md): 1. Стопы — главный источник",
+        "день 1: «220 долларов», «чистая прибыль… 250», «соотношение риск-профит… 1 к 6», «прибыльных сделок 26%»",
+        "«Хорошая монета и хорошая формация, тогда винрейт будет достаточно хороший»",
+        "Обратный каскад, когда каждый следующий перехай выше предыдущего",
+        "[ASSUMPTION H1] Целевая доходность ~100%/мес... (physically in PLAN.md)",
+        "KPI strip (net $/%, drawdown, Sharpe/Sortino, recovery factor, profit factor, win%, expectancy, time-in-market)",
+        "слева панель, 4 плитки и капитал с просадкой; справа «Все варианты»",
+    ]
+    REAL_CODE = [  # screenshot-project code / tooling children
+        "Expected failures (the strings I changed deliberately). Updating test_kinds.",
+        "The test run is still going. I'll wait for the monitor to tell me when it finishes.",
+        "RETURN, `hooks-t3` @ `1d87a1442`. Tests on the branch: 141 pass / 0 fail (86+49+6); on master: 8 fail.",
+        "Проверка закончена. Ничего не запускал и не правил. Одну картинку (полностраничный снимок lifehacker) нарезал в scratchpad.",
+    ]
+
+    def test_return_words_get_the_full_checklist_and_code_children_do_not(self):
+        note = "<task-notification>\n<task-id>t</task-id>\n<status>completed</status>\n<summary>Agent \"x\" finished</summary>\n" \
+               "<note>A task-notification fires each time this agent stops with no live background children of its own.</note>\n<result>%s</result>\n</task-notification>"
+        for r in self.REAL_RESEARCH:
+            self.assertIn("В-264", H.event_check(note % r), r[:40])
+        for r in self.REAL_CODE:
+            self.assertNotIn("В-264", H.event_check(note % r), r[:40])  # the boilerplate «agent stops» is not a trading stop
+
+    def test_local_cargo_refused_remote_and_text_pass(self):
+        for cmd in ("cargo build --release", "cd /c/x && cargo test -p a", "cargo +nightly bench", "time cargo clippy -- -D warnings",
+                    "cargo.exe run", "cargo check", "FOO=1 cargo nextest run"):
+            self.assertEqual([h[0] for h in H.shell_verdict(cmd)], ["local-cargo"], cmd)
+        for cmd in ("ssh root@13.140.29.171 'cd /srv/alpha && cargo build --release'", "bash tools/vps-check.sh /c/alpha all", "cargo fmt --check",
+                    "cargo --version", "git commit -m 'cargo build is for Sofia'", "echo cargo test", "grep -rn 'cargo build' docs/"):
+            self.assertEqual(H.shell_verdict(cmd), [], cmd)
 
     def test_block_log_has_the_zone(self):
         self.assertRegex(H.stamp(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")

@@ -1,0 +1,253 @@
+"""The child limit (owner «лимит 4 штуки + 1 если позволяют ресурсы», В-302): `tools/portable-workflow/hooks/child_limit.py` and its wiring
+in `.claude/hooks/alpha_hooks.py` and the portable `workflow_hooks.py`."""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+PW = os.path.join(ROOT, "tools", "portable-workflow", "hooks")
+STATE = tempfile.mkdtemp()
+os.environ["CHILD_LIMIT_DIR"] = STATE
+os.environ["ALPHA_HOOK_LOG"] = "off"
+os.environ["WORKFLOW_HOOK_LOG"] = "off"
+os.environ["ALPHA_ORDER_DIR"] = tempfile.mkdtemp()
+os.environ["WORKFLOW_SOFT_DIR"] = tempfile.mkdtemp()
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+CL = load("child_limit_t", os.path.join(PW, "child_limit.py"))
+AH = load("alpha_hooks_t", os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py"))
+WH = load("workflow_hooks_t", os.path.join(PW, "workflow_hooks.py"))
+
+GOOD, BUSY_RAM, BUSY_CPU = (8.0, 20.0), (2.0, 20.0), (8.0, 85.0)
+
+
+def spawn(sid, n, bg=True, tool="Agent", **extra):
+    inp = {"description": "x", "prompt": "y", "subagent_type": "executor", "run_in_background": bg}
+    if tool.endswith("delegate_task"):
+        inp = {"task": "t", "mode": "async" if bg else "wait"}
+    return {"hook_event_name": "PreToolUse", "session_id": sid, "tool_name": tool, "tool_use_id": f"toolu_{sid}_{n}", "tool_input": inp, **extra}
+
+
+def live(sid):
+    return [e["id"] for e in CL.load(sid)["live"]]
+
+
+class Limit(unittest.TestCase):
+    def setUp(self):
+        self.sample_calls = 0
+        self.res = GOOD
+
+        def fake():
+            self.sample_calls += 1
+            return self.res
+        CL.sample_resources = fake
+        self.sid = "s%x" % (time.time_ns() & 0xffffffff)
+
+    def fill(self, n):
+        for i in range(n):
+            self.assertIsNone(CL.spawn_gate(spawn(self.sid, i)))
+
+    def test_four_allowed_without_measuring(self):
+        self.fill(4)
+        self.assertEqual(len(live(self.sid)), 4)
+        self.assertEqual(self.sample_calls, 0)
+
+    def test_fifth_allowed_on_resources(self):
+        self.fill(4)
+        self.assertIsNone(CL.spawn_gate(spawn(self.sid, 4)))
+        self.assertEqual((len(live(self.sid)), self.sample_calls), (5, 1))
+
+    def test_fifth_blocked_by_ram_cpu_or_no_measurement(self):
+        self.fill(4)
+        for res, word in ((BUSY_RAM, "2.0 ГБ"), (BUSY_CPU, "85 %"), (None, "не удался")):
+            self.res = res
+            self.assertIn(word, CL.spawn_gate(spawn(self.sid, 9)))
+        self.assertEqual(len(live(self.sid)), 4)
+
+    def test_sixth_blocked_even_with_free_machine(self):
+        self.fill(4)
+        self.assertIsNone(CL.spawn_gate(spawn(self.sid, 4)))
+        calls = self.sample_calls
+        why = CL.spawn_gate(spawn(self.sid, 5))
+        self.assertIn("5 — предел", why)
+        self.assertEqual((self.sample_calls, len(live(self.sid))), (calls, 5))
+        self.assertEqual(len(why.splitlines()), 1)
+
+    def test_same_call_twice_is_one_child(self):
+        self.fill(1)
+        self.assertIsNone(CL.spawn_gate(spawn(self.sid, 0)))
+        self.assertEqual(len(live(self.sid)), 1)
+
+    def test_no_session_no_state(self):
+        d = spawn("", 0)
+        self.assertIsNone(CL.spawn_gate(d))
+
+    def test_parallel_spawns_do_not_lose_entries(self):
+        out = []
+        ts = [threading.Thread(target=lambda i=i: out.append(CL.spawn_gate(spawn(self.sid, i)))) for i in range(9)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual((len(live(self.sid)), sum(o is None for o in out)), (5, 5))
+
+    # ---- every way a child ends ----
+    def test_foreground_leaves_on_post_tool_use(self):
+        CL.spawn_gate(spawn(self.sid, 0, bg=False))
+        CL.on_post({"session_id": self.sid, "tool_use_id": f"toolu_{self.sid}_0", "tool_response": {"content": "report"}})
+        self.assertEqual(live(self.sid), [])
+
+    def test_background_launch_post_tool_use_does_not_end_it(self):
+        CL.spawn_gate(spawn(self.sid, 0))
+        CL.on_post({"session_id": self.sid, "tool_use_id": f"toolu_{self.sid}_0", "tool_response": {"isAsync": True, "agentId": "a6c07f7a314b89422"}})
+        self.assertEqual(len(live(self.sid)), 1)
+        self.assertEqual(CL.load(self.sid)["live"][0]["agent"], "a6c07f7a314b89422")
+
+    def note(self, task, tid, status="completed", summary='Agent "x" finished'):
+        return (f"<task-notification>\n<task-id>{task}</task-id>\n<tool-use-id>{tid}</tool-use-id>\n<status>{status}</status>\n"
+                f"<summary>{summary}</summary>\n</task-notification>")
+
+    def test_notification_ends_background_and_delegate_children(self):
+        CL.spawn_gate(spawn(self.sid, 0))
+        CL.spawn_gate(spawn(self.sid, 1, tool="mcp__t3-code__delegate_task"))
+        for st in ("completed", "failed", "killed"):
+            CL.on_notification(self.sid, self.note("t1", f"toolu_{self.sid}_9", st))  # not ours
+        self.assertEqual(len(live(self.sid)), 2)
+        CL.on_notification(self.sid, self.note("tA", f"toolu_{self.sid}_0", "failed"))
+        CL.on_notification(self.sid, self.note("tB", f"toolu_{self.sid}_1", "killed"))
+        self.assertEqual(live(self.sid), [])
+
+    def test_waiting_on_background_work_and_running_are_not_an_end(self):
+        CL.spawn_gate(spawn(self.sid, 0))
+        CL.on_notification(self.sid, self.note("tA", f"toolu_{self.sid}_0", summary='Agent "x" is waiting on its own background work'))
+        CL.on_notification(self.sid, self.note("tA", f"toolu_{self.sid}_0", status="running"))
+        self.assertEqual(len(live(self.sid)), 1)
+
+    def test_subagent_stop_then_notification_ends_one_child_once(self):
+        for i in range(3):
+            CL.spawn_gate(spawn(self.sid, i))
+            CL.on_post({"session_id": self.sid, "tool_use_id": f"toolu_{self.sid}_{i}", "tool_response": {"agentId": f"aaaaaaaa{i}"}})
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa1", "agent_type": "executor"})
+        self.assertEqual(len(live(self.sid)), 2)
+        CL.on_notification(self.sid, self.note("aaaaaaaa1", f"toolu_{self.sid}_1"))  # the same child: no second decrement
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa1", "agent_type": "executor"})
+        self.assertEqual(len(live(self.sid)), 2)
+        CL.on_notification(self.sid, self.note("aaaaaaaa0", f"toolu_{self.sid}_0"))  # notification first, SubagentStop later
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa0", "agent_type": "executor"})
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_2"])
+
+    def test_subagent_stop_of_a_foreground_child_leaves_the_others(self):
+        CL.spawn_gate(spawn(self.sid, 0))
+        CL.spawn_gate(spawn(self.sid, 1, bg=False))
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "zzzzzzzz9", "agent_type": "executor"})
+        self.assertEqual(len(live(self.sid)), 2)
+
+    def test_main_stop_drops_foreground_only(self):
+        CL.spawn_gate(spawn(self.sid, 0))
+        CL.spawn_gate(spawn(self.sid, 1, bg=False))
+        CL.on_stop(self.sid)
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_0"])
+
+    def test_stale_entries_expire(self):
+        self.fill(4)
+        st = CL.load(self.sid)
+        st["live"][0]["t"] -= CL.STALE_S + 60
+        st["live"][1]["t"] -= CL.STALE_S + 60
+        CL.save(self.sid, st)
+        self.assertEqual(len(live(self.sid)), 2)
+        self.assertIsNone(CL.spawn_gate(spawn(self.sid, 7)))
+        self.assertEqual((len(live(self.sid)), self.sample_calls), (3, 0))
+
+    def test_broken_state_file_fails_open(self):
+        with open(CL.state_path(self.sid), "w") as f:
+            f.write("{not json")
+        self.assertIsNone(CL.spawn_gate(spawn(self.sid, 0)))
+        self.assertEqual(len(live(self.sid)), 1)
+
+
+class Wiring(unittest.TestCase):
+    """The same limit through both hooks, and exactly one of them per project."""
+    def setUp(self):
+        CL_ = AH.limiter()
+        self.assertIsNotNone(CL_)
+        self.sid = "w%x" % (time.time_ns() & 0xffffffff)
+        self.res = GOOD
+        CL_.sample_resources = lambda: self.res
+
+    def agent(self, n, **kw):
+        d = spawn(self.sid, n, **kw)
+        d["tool_input"].update({"description": "исп · TK-1 · hooks-t3 · v1", "prompt": "«сделай» Thesis: x\nSplit: none — 1 part, x"})
+        return d
+
+    def test_alpha_hook_denies_the_sixth_and_counts_delegate_task(self):
+        for i in range(4):
+            self.assertIsNone(AH.on_pretool(self.agent(i)))
+        d = spawn(self.sid, 4, tool="mcp__t3-code__delegate_task")
+        d["tool_input"].update({"task": "«сделай» Thesis: x\nSplit: none — 1 part, x", "role": "implementation"})
+        self.assertIsNone(AH.on_pretool(d))  # the 5th, free machine
+        out = AH.on_pretool(self.agent(5))
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIn("Лимит детей", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_brief_gate_failure_does_not_take_a_slot(self):
+        bad = spawn(self.sid, 0)
+        bad["tool_input"]["description"] = "do it"
+        self.assertEqual(AH.on_pretool(bad)["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(live(self.sid), [])
+
+    def test_alpha_events_decrement(self):
+        AH.on_pretool(self.agent(0, bg=False))
+        AH.on_posttool({"session_id": self.sid, "tool_use_id": f"toolu_{self.sid}_0", "tool_response": "ok"})
+        self.assertEqual(live(self.sid), [])
+        AH.on_pretool(self.agent(1))
+        AH.on_prompt({"session_id": self.sid, "prompt": "<task-notification>\n<task-id>t</task-id>\n<tool-use-id>toolu_%s_1</tool-use-id>\n"
+                      "<status>completed</status>\n<summary>Agent \"x\" finished</summary>\n</task-notification>" % self.sid})
+        self.assertEqual(live(self.sid), [])
+
+    def test_portable_hook_has_the_same_limit(self):
+        WH.limiter().sample_resources = lambda: BUSY_RAM
+        d = lambda n: {"hook_event_name": "PreToolUse", "session_id": self.sid, "tool_name": "Agent", "tool_use_id": f"p{n}",
+                       "tool_input": {"subagent_type": "Explore", "description": "look", "prompt": "find"}}
+        for i in range(4):
+            self.assertIsNone(WH.on_pretool(d(i)))
+        self.assertIn("Лимит детей", WH.on_pretool(d(4))["hookSpecificOutput"]["permissionDecisionReason"])
+        WH.on_posttool({"session_id": self.sid, "tool_use_id": "p0", "tool_response": "x"})  # a foreground call is over
+        self.assertEqual(len(live(self.sid)), 3)
+
+    def run_hook(self, hook, payload, proj):
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=proj)
+        return subprocess.run([sys.executable, "-S", hook], input=json.dumps(payload), capture_output=True, text=True, env=env, timeout=30).stdout.strip()
+
+    def test_only_one_hook_counts_in_alpha(self):
+        sid = "x%x" % (time.time_ns() & 0xffffffff)
+        d = {"hook_event_name": "PreToolUse", "session_id": sid, "tool_name": "Agent", "tool_use_id": "q1",
+             "tool_input": {"subagent_type": "Explore", "description": "look", "prompt": "find"}}
+        self.run_hook(os.path.join(PW, "workflow_hooks.py"), d, os.path.abspath(ROOT))  # the portable one, run inside alpha
+        self.assertEqual(live(sid), [])
+        self.run_hook(os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py"), d, os.path.abspath(ROOT))
+        self.assertEqual(live(sid), ["q1"])
+
+    def test_registration(self):
+        with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as f:
+            h = json.load(f)["hooks"]
+        pre = [g for g in h["PreToolUse"] if "alpha_hooks" in g["hooks"][0]["command"]][0]
+        self.assertGreaterEqual(pre["hooks"][0]["timeout"], 15)
+        post = h["PostToolUse"][0]
+        for tool in ("Agent", "Task", "mcp__t3-code__delegate_task"):
+            self.assertRegex(tool, post["matcher"])
+        self.assertIn("alpha_hooks", post["hooks"][0]["command"])
+
+
+if __name__ == "__main__":
+    unittest.main()

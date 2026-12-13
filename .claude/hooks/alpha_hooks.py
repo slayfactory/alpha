@@ -16,6 +16,8 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
   browser automation, forbidden host, Sofia owner services (В-154), pkill on srv, --store-verify, ssh+sleep polling, recursive delete of protected
   data), the spawn gate (title «role · TK-N · topic · vN», an owner quote in the brief, «Thesis:» of an executor — no thesis, no run;
   the VESSELS row is guidance and never blocks a spawn, В-282), the artifact gate (a page only on the owner's request). Blocks are logged to ~/.claude/alpha-hook-blocks.jsonl.
+- PostToolUse (Agent, Task, delegate_task) + the child limit (В-302, tools/portable-workflow/hooks/child_limit.py): ≤ 4 live children, a 5th only
+at ≥ 4 GB free RAM and CPU < 70 % (3 s sample), a 6th never; a child leaves on PostToolUse / SubagentStop / its task notification / expiry.
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» (go-question), «Reason: …» (child),
 ids and bps in `backticks` or «…» (style), «Owner words: n/a — reason» / «Row: n/a — reason» (spawn), «Owner delete: «…»»
 (delete), «Owner asked: «…»» (artifact), «Не решение: reason» (a pending owner order). Any failure of the hook itself = pass (never block work on a hook bug)."""
@@ -25,7 +27,7 @@ _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
-             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
+             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
     if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
@@ -57,7 +59,7 @@ GO_ASK = re.compile(
     r"(?:proceed|go ahead)\s*\?|want me to [^?\n]{0,100}\?)", re.I)
 
 CHECK = ("В-264 / В-282 check before reporting this child result to the owner: (1) the cell (true+ / false+ / true− / false−) and its "
-         "attack come from the critic record (preferences 49); none → say «моё рассуждение, не вердикт» / «проверяю у критика». "
+         "attack come from the critic record (RULEBOOK §4, critic.md); none → say «моё рассуждение, не вердикт» / «проверяю у критика». "
          "A cell is a label, never a closure: no result kills or crowns a variant, no «тупик», no «winner»; an outsider stays alive. "
          "(2) stops n·$ and small minuses n·$ as separate lines by month; key metrics: перехай, win rate, Sharpe, stops / minuses n "
          "and in a row, R:R. (3) best working variant first, then the critic's development paths relayed uncut: what part works, why, "
@@ -68,9 +70,13 @@ CHECK = ("В-264 / В-282 check before reporting this child result to the owner:
 # the full В-264 checklist is for a research / trading result; a code or tooling child, a background command and a Monitor stream
 # get a short check or nothing (replayed over the 3 981 real notifications of the alpha + screenshot transcripts)
 EVENT_AGENT = re.compile(r"<summary>\s*Agent\b")
+# Strong research / trading words only (replayed over 719 real Agent reports: screenshot code children 16, alpha 703). Ambiguous words —
+# stop, signal, verdict, critic — are not here: they sit in every code review. The search runs on the <result> body, never on the
+# notification boilerplate («this agent stops with no live background children» matched `stops` in 693 of 712 notifications).
 TRADING_TERMS = re.compile(
-    r"win\s*rate|sharpe|перехай|\bR:R\b|\bPnL\b|prereg|предрегистр|\bPS-\d+|\bстоп(?:ов|ы|ах)?\b|\bstops?\b|сделок|\btrades?\b|"
-    r"\bbps\b|backtest|бэктест|\bкритик|\bcritic\b|\bverdict\b|вердикт|\bsignal|сигнал|\bSEL\b|\bHolm\b|forward read", re.I)
+    r"win\s*rate|винрейт|sharpe|шарп|перехай|\bR:R\b|\bPnL\b|\bP&L\b|\bROI\b|prereg|предрегистр|\bPS-\d+|"
+    r"\bстоп(?:ов|ы|ах)\b|\bstops\s+n\b|сделк|сделок|\btrades\b|доходност|просадк|drawdown|прибыл|убыт|profit\s*factor|expectancy|"
+    r"матожидани|%\s*/\s*мес|\$\s*/\s*мес|\bbps\b|backtest|бэктест|(?-i:\bSEL\b|\bHolm\b)|forward read", re.I)
 GENERIC_CHECK = ("Child result: pass on only what the report measured (a number with its unit); nothing is true because the child said it; "
                  "a failed or partial run is said as such. ≤ 4 lines, no task ids.")
 
@@ -80,7 +86,8 @@ def event_check(prompt):
     other agent report, nothing for a background command or a Monitor stream (those are not child reports)."""
     if not EVENT_AGENT.search(prompt[:1500]):
         return None
-    return CHECK if TRADING_TERMS.search(prompt) else GENERIC_CHECK
+    m = re.search(r"<result>(.*?)</result>", prompt, re.S)
+    return CHECK if TRADING_TERMS.search(m.group(1) if m else prompt) else GENERIC_CHECK
 
 
 # ---------- transcript reading ----------
@@ -317,6 +324,7 @@ PS_HERE = re.compile(r"@(['\"]).*?\1@", re.S)
 QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
 FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?=\s|$)")  # -f, -fu, -uf, --force*, +refspec
 BROWSER = re.compile(r"(?:^|[;&|(]\s*)(?:npx\s+(?:-y\s+)?|npm\s+exec\s+|python3?\s+-m\s+)?(?:playwright|puppeteer)\b|--headless\b")
+CARGO_LOCAL = ("build", "run", "test", "bench", "check", "clippy", "doc", "rustc", "nextest", "install")  # `cargo fmt` / `metadata` / `--version` are cheap
 FORBIDDEN_HOST = re.compile(r"139\.99\.91\.22")
 # В-154: Solta and docker services on VPS Sofia are the owner's.
 # in an ssh command to Sofia: a mutating docker SUBCOMMAND (the verb right after `docker [container|image|system|volume|network|compose]`,
@@ -444,6 +452,14 @@ def shell_verdict(cmd):
         if sub == "push" and FORCE_PUSH.search(" " + rest):
             out.append(("force-push", "AGENTS.md Trunk: no force-push (also no +refspec, --force-with-lease). Merge, tag "
                                       "archive/<name>; a rejected push = fetch, merge, push."))
+        if v == "cargo":  # owner 28.09 «зачем на моей машине»: builds and tests only on Sofia / srv; `ssh host cargo …` has the verb ssh and passes
+            words = unquote_words(sg).split()  # after `cargo`: VAR=x / time / sudo may stand before it
+            at = next((i for i, t in enumerate(words) if re.sub(r"\.exe$", "", t.replace("\\", "/").rsplit("/", 1)[-1].lower()) == "cargo"), 0)
+            toks = [t for t in words[at + 1:] if not t.startswith("+")]
+            sub = next((t for t in toks if not t.startswith("-")), "")
+            if sub in CARGO_LOCAL:
+                out.append(("local-cargo", "Owner rule 28.09 («зачем на моей машине»): no cargo build / test / run / clippy on the owner's PC — "
+                                           "`bash tools/vps-check.sh <tree> all|test <filter>` runs it on Sofia (`CHECK_HOST=srv` for srv)."))
         if v == "ssh" and KILL_BY_NAME.search(sg) and "13.140.29.171" not in sg:  # Sofia builds are not srv
             out.append(("pkill-srv", "AGENTS.md Pitfalls (19.11, it killed someone else's run TK-599): on srv no pkill / killall by "
                                      "name — `systemctl stop <your own unit>`."))
@@ -453,7 +469,7 @@ def shell_verdict(cmd):
             out.append(("sofia-owner-services", "Owner rule В-154 (13.11): Solta and docker services on VPS Sofia are the owner's — do not stop, "
                                                 "remove, restart or prune them; reading (docker ps, logs) is fine."))
         if v not in TEXTUAL and v != "ssh" and BROWSER.search(plain):
-            out.append(("local-browser", "Preferences 8 (28.09 «зачем на моей машине»): no headless browser or Playwright on the owner's "
+            out.append(("local-browser", "AGENTS.md «Machines» (owner 28.09 «зачем на моей машине»): no headless browser or Playwright on the owner's "
                                          "PC — run it on Sofia (ssh)."))
     if scan and STORE_FLAG.search(scan):
         out.append(("store-verify", "AGENTS.md Pitfalls (19.11 «сверка зип архива до после? ты еблан?»): the tick store is proven — "
@@ -465,7 +481,7 @@ def shell_verdict(cmd):
                                    "dataset in one line: run the delete as a separate command."))
     for loop in POLL_LOOP.finditer(flat):
         if re.search(r"\bssh\b", loop.group(1)) and re.search(r"\bsleep\b", loop.group(1)):
-            out.append(("ssh-poll", "Preferences 33: no ssh + sleep polling loop — wait with `tools/srv-wait.sh` in the background "
+            out.append(("ssh-poll", "No ssh + sleep polling loop (owner 17.11) — wait with `tools/srv-wait.sh` in the background "
                                     "(docs/COMMANDS.md, «Waiting»)."))
             break
     return out
@@ -479,7 +495,7 @@ def spawn_verdict(inp):
         return []
     out = []
     if not re.fullmatch(SPAWN_ROLE[kind] + r" · TK-\d+ · [a-z0-9]+(?:-[a-z0-9]+)* · v\d+", desc.strip()):
-        out.append(("spawn-title", "Preferences 17 (16.11): the Agent description is «%s · TK-<N> · <topic-kebab> · v<N>» — the TK of the "
+        out.append(("spawn-title", "poteto-mode SKILL «Child agents» (owner 16.11): the Agent description is «%s · TK-<N> · <topic-kebab> · v<N>» — the TK of the "
                                    "task itself, one topic name, the same TK and vN for executor and verifier." % SPAWN_ROLE[kind]))
     return out + spawn_brief_verdict(kind, prompt)
 
@@ -488,7 +504,7 @@ def spawn_brief_verdict(kind, prompt):
     """The checks of the brief text (the same for the Agent tool and the T3 spawn tools)."""
     out = []
     if not OWNER_QUOTE.search(prompt) and not OWNER_NA.search(prompt):
-        out.append(("spawn-quote", "Preferences 18, 26 (08.12 «нахуй ты теневика включил»): the brief is the owner's words verbatim in "
+        out.append(("spawn-quote", "AGENTS.md Core 17 (08.12 «нахуй ты теневика включил»): the brief is the owner's words verbatim in "
                                    "«…» plus context. A task of your own: a line «Owner words: n/a — <reason>»."))
     if kind == "executor" and not ROW_NA.search(prompt) and not re.search(r"\bThesis\s*:", prompt):
         out.append(("spawn-thesis", "В-272, В-282 (no thesis, no run): an executor brief carries «Thesis:» (one line: what we see → what we do → "
@@ -565,6 +581,29 @@ def pretool_verdict(d):
     if tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in T3_SPAWN:
         return t3_spawn_verdict(tool, inp)
     return []
+
+
+_LIMITER = []
+
+
+def limiter():
+    """The child-limit module (one file for both hooks): next to this hook when installed, else tools/portable-workflow/hooks/ of the
+    repo. None when absent or broken (the limit is then off, never a block)."""
+    if not _LIMITER:
+        mod = None
+        try:
+            import importlib.util
+            here = os.path.dirname(os.path.abspath(__file__))
+            for p in (os.path.join(here, "child_limit.py"), os.path.join(here, "..", "..", "tools", "portable-workflow", "hooks", "child_limit.py")):
+                if os.path.exists(p):
+                    spec = importlib.util.spec_from_file_location("child_limit", p)
+                    mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    break
+        except Exception:
+            mod = None
+        _LIMITER.append(mod)
+    return _LIMITER[0]
 
 
 def stamp():
@@ -793,6 +832,8 @@ def on_prompt(d):
                        f"Before the handoff: python tools/order_sweep.py → each owner decision without a card → a card (TK-1022).")
     prompt = d.get("prompt") or ""
     if AGENT_EVENT.search(prompt):
+        if limiter():
+            limiter().on_notification(d.get("session_id"), prompt)
         chk = event_check(prompt)
         if chk:
             ctx.append(chk)
@@ -804,6 +845,9 @@ def on_prompt(d):
 
 def on_pretool(d):
     hits = pretool_verdict(d)
+    if not hits and limiter() and (d.get("tool_name") or "") in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate
+        why = limiter().spawn_gate(d)
+        hits = [("child-limit", why)] if why else []
     if not hits:
         return None
     log_block(d, [h[0] for h in hits])
@@ -822,8 +866,16 @@ def event_verdict(text, event):
     return "Без цифры — молчи."
 
 
+def on_posttool(d):
+    if limiter():
+        limiter().on_post(d)
+    return None
+
+
 def on_stop(d):
     path = d.get("transcript_path")
+    if limiter():
+        limiter().on_stop(d.get("session_id"))
     if not path or not os.path.exists(path):
         return None
     text = d.get("last_assistant_message")
@@ -855,6 +907,8 @@ def on_stop(d):
 
 
 def on_subagent_stop(d):
+    if limiter():
+        limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")
     if not isinstance(text, str):
         path = d.get("agent_transcript_path")
@@ -866,7 +920,7 @@ def on_subagent_stop(d):
 
 
 HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop,
-            "PreToolUse": on_pretool}
+            "PreToolUse": on_pretool, "PostToolUse": on_posttool}
 
 
 def main():

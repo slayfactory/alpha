@@ -1,0 +1,284 @@
+"""The child limit as a mechanism (owner «лимит 4 штуки + 1 если позволяют ресурсы», В-302): at most 4 children alive at once; a 5th only
+if, right before the spawn, the PC has >= 4 GB free RAM and CPU < 70 % over a 3 s sample; a 6th never.
+
+ONE module for both hooks (`.claude/hooks/alpha_hooks.py` loads it from tools/portable-workflow/hooks/, the portable
+`workflow_hooks.py` from its own folder; install.py copies it next to the portable hook). State: one JSON file per session,
+`<CHILD_LIMIT_DIR or ~/.claude>/children-<session_id>.json` = {"live": [{id, type, bg, t, agent}], "done": [ids]}.
+
+A child is recorded in PreToolUse (Agent / Task / mcp__t3-code__delegate_task, after the brief gate passed) and leaves the list by:
+- PostToolUse of a foreground call (an Agent without run_in_background, delegate_task mode wait) — by tool_use_id;
+- a `<task-notification>` with status completed / failed / killed in UserPromptSubmit (background Agent, delegate_task) — by `<tool-use-id>`;
+  «is waiting on its own background work» is not an end; the notification's task-id is the agent id;
+- SubagentStop (a native child, by agent_id: the PostToolUse of a background launch noted the id in its entry);
+  an agent id that already left through one path is in "done" and never removed twice;
+- the main Stop: no foreground call can be running when the main turn has ended, so foreground entries are dropped;
+- expiry: an entry older than 2 h is dropped (a lost event cannot lock spawning for ever).
+Any failure of the limiter = pass (never block work on a hook bug); a failed RAM / CPU measurement for the 5th = refuse (the 5th needs the proof)."""
+import json
+import os
+import re
+import time
+
+LIMIT = 4
+STALE_S = 2 * 3600
+SAMPLE_S = 3
+MIN_FREE_GB = 4.0
+MAX_CPU = 70.0
+DONE_KEEP = 60
+SPAWN_NAMES = ("Agent", "Task", "mcp__t3-code__delegate_task")
+ENDED = ("completed", "failed", "killed")
+
+
+def state_dir():
+    return os.environ.get("CHILD_LIMIT_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+
+
+def state_path(sid):
+    return os.path.join(state_dir(), "children-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".json")
+
+
+class Lock:
+    """A directory as a lock (atomic mkdir): parallel PreToolUse hooks of one assistant message must not lose each other's entry."""
+    def __init__(self, sid):
+        self.path = state_path(sid) + ".lock"
+
+    def __enter__(self):
+        end = time.time() + 2.5
+        os.makedirs(state_dir(), exist_ok=True)
+        while True:
+            try:
+                os.mkdir(self.path)
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - os.path.getmtime(self.path) > 10:  # a dead holder
+                        os.rmdir(self.path)
+                        continue
+                except OSError:
+                    pass
+                if time.time() > end:
+                    return self  # go on without the lock rather than block work
+                time.sleep(0.02)
+
+    def __exit__(self, *a):
+        try:
+            os.rmdir(self.path)
+        except OSError:
+            pass
+
+
+def load(sid, now=None):
+    now = now or time.time()
+    try:
+        with open(state_path(sid), encoding="utf-8") as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        st = {}
+    if not isinstance(st, dict):
+        st = {}
+    live = [e for e in st.get("live") or [] if isinstance(e, dict) and now - e.get("t", 0) <= STALE_S]
+    return {"live": live, "done": [x for x in st.get("done") or [] if isinstance(x, str)][-DONE_KEEP:]}
+
+
+def save(sid, st):
+    os.makedirs(state_dir(), exist_ok=True)
+    tmp = state_path(sid) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(st, f, ensure_ascii=False)
+    os.replace(tmp, state_path(sid))
+
+
+def sample_resources():
+    """(free RAM in GB, CPU load in % over SAMPLE_S) or None when it cannot be measured. Stdlib only."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class MemStat(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            ms = MemStat()
+            ms.dwLength = ctypes.sizeof(MemStat)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+                return None
+
+            def times():
+                idle, kern, user = (ctypes.c_ulonglong() for _ in range(3))
+                if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user)):
+                    return None
+                return idle.value, kern.value + user.value  # kernel time includes idle
+            a = times()
+            time.sleep(SAMPLE_S)
+            b = times()
+            if not a or not b or b[1] <= a[1]:
+                return None
+            free = ms.ullAvailPhys / 2 ** 30
+            return free, 100.0 * (1 - (b[0] - a[0]) / (b[1] - a[1]))
+        with open("/proc/meminfo") as f:
+            mem = {k: int(v.split()[0]) for k, v in (ln.split(":", 1) for ln in f if ":" in ln)}
+
+        def cpu():
+            with open("/proc/stat") as f:
+                v = [int(x) for x in f.readline().split()[1:]]
+            return v[3] + (v[4] if len(v) > 4 else 0), sum(v)
+        a = cpu()
+        time.sleep(SAMPLE_S)
+        b = cpu()
+        if b[1] <= a[1]:
+            return None
+        return mem["MemAvailable"] / 2 ** 20, 100.0 * (1 - (b[0] - a[0]) / (b[1] - a[1]))
+    except Exception:
+        return None
+
+
+def entry_of(d):
+    tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
+    if not isinstance(inp, dict):
+        inp = {}
+    delegate = tool.endswith("delegate_task")
+    bg = (inp.get("mode") or "async") != "wait" if delegate else bool(inp.get("run_in_background"))
+    eid = d.get("tool_use_id") or "syn-%x-%d" % (hash(json.dumps(inp, sort_keys=True, default=str)) & 0xffffffff, int(time.time() * 1000))
+    return {"id": eid, "type": "t3" if delegate else (inp.get("subagent_type") or "general-purpose"), "bg": bg, "t": time.time()}
+
+
+def block_line(n, sample=None, unknown=False):
+    if unknown:
+        return f"Лимит детей: {n} живых, 5-й нужен замер RAM и CPU, а он не удался. Дождись результата одного из них."
+    if sample:
+        return (f"Лимит детей: {n} живых (4 + 1 при ≥ 4 ГБ RAM и CPU < 70 %): сейчас {sample[0]:.1f} ГБ и {sample[1]:.0f} %. "
+                "Дождись результата.")
+    return f"Лимит детей: {n} живых, 5 — предел. Дождись результата."
+
+
+def spawn_gate(d):
+    """PreToolUse of a spawn that passed the brief gate: None to allow (the child is recorded), or a one-line refusal."""
+    sid = d.get("session_id")
+    if not sid:
+        return None
+    try:
+        e = entry_of(d)
+        with Lock(sid):
+            st = load(sid)
+            if any(x.get("id") == e["id"] for x in st["live"]):
+                return None  # the same call again
+            n = len(st["live"])
+            if n < LIMIT:
+                st["live"].append(e)
+                save(sid, st)
+                return None
+            if n > LIMIT:
+                return block_line(n)
+        sample = sample_resources()  # outside the lock: 3 s
+        with Lock(sid):
+            st = load(sid)
+            n = len(st["live"])
+            if n > LIMIT:
+                return block_line(n)
+            if n < LIMIT:
+                st["live"].append(e)
+                save(sid, st)
+                return None
+            if sample is None:
+                return block_line(n, unknown=True)
+            if sample[0] >= MIN_FREE_GB and sample[1] < MAX_CPU:
+                st["live"].append(e)
+                save(sid, st)
+                return None
+            return block_line(n, sample)
+    except Exception:
+        return None
+
+
+def _drop(st, pred):
+    for i, x in enumerate(st["live"]):
+        if pred(x):
+            del st["live"][i]
+            return True
+    return False
+
+
+def _mark_done(st, key):
+    if key and key not in st["done"]:
+        st["done"].append(key)
+        st["done"] = st["done"][-DONE_KEEP:]
+
+
+def _update(sid, fn):
+    if not sid or not os.path.exists(state_path(sid)):
+        return
+    try:
+        with Lock(sid):
+            st = load(sid)
+            before = json.dumps(st, sort_keys=True)
+            fn(st)
+            if json.dumps(st, sort_keys=True) != before:
+                save(sid, st)
+    except Exception:
+        pass
+
+
+AGENT_ID = re.compile(r"agentId\W{1,4}([0-9a-z]{8,})")
+
+
+def on_post(d):
+    """PostToolUse: a foreground call is over (its entry leaves); a background launch only starts (its agent id is noted, so that
+    SubagentStop can find the entry)."""
+    tid = d.get("tool_use_id")
+    if not tid:
+        return
+    m = AGENT_ID.search(json.dumps(d.get("tool_response"), ensure_ascii=False, default=str)[:4000])
+
+    def fn(st):
+        for x in st["live"]:
+            if x.get("id") == tid:
+                if x.get("bg"):
+                    if m:
+                        x["agent"] = m.group(1)
+                else:
+                    st["live"].remove(x)
+                return
+    _update(d.get("session_id"), fn)
+
+
+def on_subagent_stop(d):
+    """SubagentStop of a native child: the entry whose agent id it is (a foreground child leaves in PostToolUse, a background one
+    without a known id in its notification)."""
+    aid = d.get("agent_id")
+
+    def fn(st):
+        if not aid or aid in st["done"]:
+            return
+        if _drop(st, lambda x: x.get("agent") == aid):
+            _mark_done(st, aid)
+    _update(d.get("session_id"), fn)
+
+
+NOTE = re.compile(r"<task-notification>(.*?)</task-notification>", re.S)
+
+
+def _tag(block, name):
+    m = re.search(r"<%s>(.*?)</%s>" % (name, name), block, re.S)
+    return m.group(1).strip() if m else ""
+
+
+def on_notification(sid, prompt):
+    """UserPromptSubmit: a task notification that ends a child."""
+    blocks = NOTE.findall(prompt or "") or ([prompt] if prompt else [])
+
+    def fn(st):
+        for b in blocks:
+            if _tag(b, "status") not in ENDED or "waiting on its own background work" in _tag(b, "summary"):
+                continue
+            task, tid = _tag(b, "task-id"), _tag(b, "tool-use-id")
+            if task and task in st["done"]:
+                continue
+            if tid and _drop(st, lambda x: x.get("id") == tid):
+                _mark_done(st, task)
+    _update(sid, fn)
+
+
+def on_stop(sid):
+    """The main turn ended: no foreground call is running any more."""
+    _update(sid, lambda st: st.__setitem__("live", [x for x in st["live"] if x.get("bg")]))

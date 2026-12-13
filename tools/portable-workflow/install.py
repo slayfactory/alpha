@@ -3,9 +3,9 @@
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
     python tools/portable-workflow/install.py --check [--home DIR]    # writes nothing; exit 1 when <home>/.claude differs
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py ->
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py ->
 <home>/.claude/hooks; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
-registers the hook in <home>/.claude/settings.json (UserPromptSubmit, Stop, SubagentStop, PreToolUse Agent|Task), keeping every
+registers the hook in <home>/.claude/settings.json (UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task), keeping every
 other entry. Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
 import argparse
 import json
@@ -18,7 +18,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->"
 SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
 HOOK = "workflow_hooks.py"
-EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", "Agent|Task"))
+SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every spawn tool
+EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", SPAWN), ("PostToolUse", SPAWN))
+TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
+HELPERS = ("child_limit.py",)  # copied next to the hook
 
 
 def same_text(a, b):
@@ -109,6 +112,7 @@ class Run:
             out += [(os.path.join(root, n), os.path.join(self.claude, "skills", SKILL, os.path.relpath(os.path.join(root, n), skill)))
                     for n in sorted(files) if not n.endswith(".pyc")]
         out.append((os.path.join(HERE, "hooks", HOOK), os.path.join(self.claude, "hooks", HOOK)))
+        out += [(os.path.join(HERE, "hooks", n), os.path.join(self.claude, "hooks", n)) for n in HELPERS]
         return out
 
     def check(self):
@@ -142,7 +146,7 @@ class Run:
         hooks = data.setdefault("hooks", {})
         for event, matcher in EVENTS:
             entries = [e for e in hooks.get(event, []) if not any(HOOK in (h.get("command") or "") for h in e.get("hooks", []))]
-            entry = {"hooks": [{"type": "command", "command": cmd, "timeout": 10}]}
+            entry = {"hooks": [{"type": "command", "command": cmd, "timeout": TIMEOUT.get(event, 10)}]}
             if matcher:
                 entry = {"matcher": matcher, **entry}
             hooks[event] = entries + [entry]
@@ -170,7 +174,8 @@ def main():
     for name in sorted(os.listdir(agents)):
         r.copy_file(os.path.join(agents, name), os.path.join(r.claude, "agents", name))
     r.copy_tree(os.path.join(HERE, "skills", SKILL), os.path.join(r.claude, "skills", SKILL))
-    r.copy_file(os.path.join(HERE, "hooks", HOOK), os.path.join(r.claude, "hooks", HOOK))
+    for name in (HOOK,) + HELPERS:
+        r.copy_file(os.path.join(HERE, "hooks", name), os.path.join(r.claude, "hooks", name))
     r.merge_claude_md()
     r.register()  # last: the hook file exists, so a Windows short path can be taken
     return 0

@@ -328,11 +328,13 @@ class Install(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         c = os.path.join(home, ".claude")
         for rel in ("agents/executor.md", "agents/critic.md", "agents/turbo-critic.md", "skills/poteto-portable/SKILL.md",
-                    "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "CLAUDE.md", "settings.json"):
+                    "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "CLAUDE.md", "settings.json"):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
-        self.assertEqual(sorted(s["hooks"]), ["PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task")
+        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
+        for ev in ("PreToolUse", "PostToolUse"):  # the T3 spawn tool is gated and counted too (portable install, not only alpha)
+            self.assertEqual(s["hooks"][ev][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task")
+        self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
             self.assertIn("workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install
         again = self.install(home)

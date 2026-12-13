@@ -20,7 +20,7 @@ _RAW = None
 # PreToolUse is called on every tool use: a call that cannot hit the spawn gate leaves before json / re are imported
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
-    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW:
+    if '"PreToolUse"' in _RAW and '"Agent"' not in _RAW and '"Task"' not in _RAW and "delegate_task" not in _RAW:
         sys.exit(0)
 
 import json
@@ -297,6 +297,26 @@ def spawn_verdict(inp):
             "and its verifier." % SPAWN_ROLE[kind])
 
 
+_LIMITER = []
+
+
+def limiter():
+    """The child-limit module (child_limit.py, installed next to this hook; the same file alpha_hooks.py loads). None when absent or broken."""
+    if not _LIMITER:
+        mod = None
+        try:
+            import importlib.util
+            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "child_limit.py")
+            if os.path.exists(p):
+                spec = importlib.util.spec_from_file_location("child_limit", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+        except Exception:
+            mod = None
+        _LIMITER.append(mod)
+    return _LIMITER[0]
+
+
 def log_block(d, hits):
     """One JSON line per block: the base of a count of how often each rule fires."""
     if BLOCK_LOG.lower() == "off":
@@ -330,19 +350,30 @@ def on_prompt(d):
     prompt = d.get("prompt") or ""
     if AGENT_EVENT.search(prompt):
         ctx.append(CHECK)
+        if limiter():
+            limiter().on_notification(d.get("session_id"), prompt)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None
 
 
 def on_pretool(d):
-    if d.get("tool_name") not in SPAWN_TOOLS:
-        return None
-    why = spawn_verdict(d.get("tool_input") or {})
+    tool = d.get("tool_name")
+    why, pid = None, "spawn-title"
+    if tool in SPAWN_TOOLS:
+        why = spawn_verdict(d.get("tool_input") or {})
+    if not why and limiter() and tool in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: ≤ 4 live children, a 5th by resources
+        why, pid = limiter().spawn_gate(d), "child-limit"
     if not why:
         return None
-    log_block(d, ["spawn-title"])
+    log_block(d, [pid])
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}
+
+
+def on_posttool(d):
+    if limiter():
+        limiter().on_post(d)
+    return None
 
 
 # owner 13.12: a reply to a child's event reaches the owner only with a measured result (a number with a unit).
@@ -386,6 +417,8 @@ def soft_pop(sid):
 
 def on_stop(d):
     path = d.get("transcript_path")
+    if limiter():
+        limiter().on_stop(d.get("session_id"))
     if not path or not os.path.exists(path) or d.get("stop_hook_active"):
         return None  # the retry after our block: never block twice
     text = d.get("last_assistant_message")
@@ -415,6 +448,8 @@ def on_stop(d):
 
 
 def on_subagent_stop(d):
+    if limiter():
+        limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")
     if not isinstance(text, str):
         path = d.get("agent_transcript_path")
@@ -427,7 +462,7 @@ def on_subagent_stop(d):
     return None
 
 
-HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool}
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool}
 
 
 def main():
