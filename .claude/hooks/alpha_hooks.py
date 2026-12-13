@@ -831,9 +831,9 @@ def on_prompt(d):
                        f"(running tasks, their next steps, the plan queue); only work outside the plan waits. Never ask the owner for /clear. "
                        f"Before the handoff: python tools/order_sweep.py → each owner decision without a card → a card (TK-1022).")
     prompt = d.get("prompt") or ""
+    if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
+        limiter().on_notification(d.get("session_id"), prompt)
     if AGENT_EVENT.search(prompt):
-        if limiter():
-            limiter().on_notification(d.get("session_id"), prompt)
         chk = event_check(prompt)
         if chk:
             ctx.append(chk)

@@ -77,7 +77,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^(Agent|Task|mcp__t3-code__delegate_task)$",
+        "matcher": "^(Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel)$",
         "hooks": [
           {
             "type": "command",

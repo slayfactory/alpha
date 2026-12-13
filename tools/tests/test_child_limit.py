@@ -9,15 +9,22 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 PW = os.path.join(ROOT, "tools", "portable-workflow", "hooks")
 STATE = tempfile.mkdtemp()
-os.environ["CHILD_LIMIT_DIR"] = STATE
-os.environ["ALPHA_HOOK_LOG"] = "off"
-os.environ["WORKFLOW_HOOK_LOG"] = "off"
-os.environ["ALPHA_ORDER_DIR"] = tempfile.mkdtemp()
-os.environ["WORKFLOW_SOFT_DIR"] = tempfile.mkdtemp()
+# The env is set per test (patch.dict, restored after), never at import: a joint pytest run shares one process with test_alpha_hooks, whose
+# OwnerOrder tests read ALPHA_ORDER_DIR at call time.
+ENV = {"CHILD_LIMIT_DIR": STATE, "ALPHA_HOOK_LOG": "off", "WORKFLOW_HOOK_LOG": "off",
+       "ALPHA_ORDER_DIR": tempfile.mkdtemp(), "WORKFLOW_SOFT_DIR": tempfile.mkdtemp()}
+
+
+class Env(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.dict(os.environ, ENV)
+        p.start()
+        self.addCleanup(p.stop)
 
 
 def load(name, path):
@@ -27,9 +34,10 @@ def load(name, path):
     return m
 
 
-CL = load("child_limit_t", os.path.join(PW, "child_limit.py"))
-AH = load("alpha_hooks_t", os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py"))
-WH = load("workflow_hooks_t", os.path.join(PW, "workflow_hooks.py"))
+with mock.patch.dict(os.environ, ENV):  # the hooks may read their env at import
+    CL = load("child_limit_t", os.path.join(PW, "child_limit.py"))
+    AH = load("alpha_hooks_t", os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py"))
+    WH = load("workflow_hooks_t", os.path.join(PW, "workflow_hooks.py"))
 
 GOOD, BUSY_RAM, BUSY_CPU = (8.0, 20.0), (2.0, 20.0), (8.0, 85.0)
 
@@ -45,8 +53,9 @@ def live(sid):
     return [e["id"] for e in CL.load(sid)["live"]]
 
 
-class Limit(unittest.TestCase):
+class Limit(Env):
     def setUp(self):
+        super().setUp()
         self.sample_calls = 0
         self.res = GOOD
 
@@ -175,10 +184,58 @@ class Limit(unittest.TestCase):
         self.assertIsNone(CL.spawn_gate(spawn(self.sid, 0)))
         self.assertEqual(len(live(self.sid)), 1)
 
+    # ---- delegate_task: ends with a plain user message, or task_cancel ----
+    TASK = "node:delegated-task:command%3Amcp%3A09b9f454%3Adelegate-task%3Af632a5dd-8c17"
 
-class Wiring(unittest.TestCase):
+    def done_msg(self, task, status="completed"):
+        return (f"Delegated task {task} (исп · TK-1 · x · v1) in child thread thread:{task[5:]} [{status}]:\n"
+                "Protocol ready (with a [bracket] and (parens) in the result).")
+
+    def launch(self, n, task):
+        CL.spawn_gate(spawn(self.sid, n, tool="mcp__t3-code__delegate_task"))
+        CL.on_post({"session_id": self.sid, "tool_use_id": f"toolu_{self.sid}_{n}", "tool_name": "mcp__t3-code__delegate_task",
+                    "tool_response": json.dumps({"taskId": task, "childThreadId": "thread:x", "link": "[t](t3-thread://v2/x)"})})
+
+    def test_delegate_task_ends_with_a_plain_message(self):
+        self.launch(0, self.TASK + "0")
+        self.launch(1, self.TASK + "1")
+        self.assertEqual(CL.load(self.sid)["live"][0]["task"], self.TASK + "0")
+        CL.on_notification(self.sid, self.done_msg(self.TASK + "9"))  # not ours
+        CL.on_notification(self.sid, self.done_msg(self.TASK + "0", "running"))  # not an end
+        self.assertEqual(len(live(self.sid)), 2)
+        CL.on_notification(self.sid, self.done_msg(self.TASK + "0"))
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_1"])
+        CL.on_notification(self.sid, self.done_msg(self.TASK + "1", "failed"))
+        self.assertEqual(live(self.sid), [])
+
+    def test_task_cancel_frees_the_slot(self):
+        self.launch(0, self.TASK + "0")
+        self.launch(1, self.TASK + "1")
+        CL.on_post({"session_id": self.sid, "tool_use_id": "c1", "tool_name": "mcp__t3-code__task_cancel", "tool_input": {"taskId": self.TASK + "0"},
+                    "tool_response": "{}"})
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_1"])
+        CL.on_post({"session_id": self.sid, "tool_use_id": "c2", "tool_name": "mcp__t3-code__task_cancel", "tool_input": {"taskId": "node:other"}})
+        self.assertEqual(len(live(self.sid)), 1)
+
+    def test_both_hooks_route_the_delegated_message(self):
+        for hook in (AH, WH):
+            sid = "r%x" % (time.time_ns() & 0xffffffff)
+            task = self.TASK + hook.__name__[:3]
+            CL.spawn_gate(spawn(sid, 0, tool="mcp__t3-code__delegate_task"))
+            CL.on_post({"session_id": sid, "tool_use_id": f"toolu_{sid}_0", "tool_name": "mcp__t3-code__delegate_task",
+                        "tool_response": {"taskId": task}})
+            hook.on_prompt({"session_id": sid, "prompt": self.done_msg(task)})
+            self.assertEqual(live(sid), [], hook.__name__)
+
+    def test_top_level_thread_tools_are_not_counted(self):
+        for tool in ("mcp__t3-code__t3_thread_launch", "mcp__t3-code__create_threads"):
+            self.assertNotIn(tool, CL.SPAWN_NAMES)
+
+
+class Wiring(Env):
     """The same limit through both hooks, and exactly one of them per project."""
     def setUp(self):
+        super().setUp()
         CL_ = AH.limiter()
         self.assertIsNotNone(CL_)
         self.sid = "w%x" % (time.time_ns() & 0xffffffff)
@@ -246,6 +303,7 @@ class Wiring(unittest.TestCase):
         post = h["PostToolUse"][0]
         for tool in ("Agent", "Task", "mcp__t3-code__delegate_task"):
             self.assertRegex(tool, post["matcher"])
+        self.assertRegex("mcp__t3-code__task_cancel", post["matcher"])
         self.assertIn("alpha_hooks", post["hooks"][0]["command"])
 
 

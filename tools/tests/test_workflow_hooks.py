@@ -332,8 +332,8 @@ class Install(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
         self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        for ev in ("PreToolUse", "PostToolUse"):  # the T3 spawn tool is gated and counted too (portable install, not only alpha)
-            self.assertEqual(s["hooks"][ev][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task")
+        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task")  # the T3 spawn tool is gated and counted too
+        self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
             self.assertIn("workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install

@@ -19,7 +19,8 @@ BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->
 SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
 HOOK = "workflow_hooks.py"
 SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every spawn tool
-EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", SPAWN), ("PostToolUse", SPAWN))
+POST = SPAWN + "|mcp__t3-code__task_cancel"  # a cancelled delegated task frees its slot
+EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", SPAWN), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
 HELPERS = ("child_limit.py",)  # copied next to the hook
 

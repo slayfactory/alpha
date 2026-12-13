@@ -348,10 +348,10 @@ def on_prompt(d):
                        ".claude/handoff.md in the working directory, then KEEP WORKING the plan (running tasks, next steps, "
                        "the queue); only work outside the plan waits. Never ask the owner for /clear.")
     prompt = d.get("prompt") or ""
+    if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
+        limiter().on_notification(d.get("session_id"), prompt)
     if AGENT_EVENT.search(prompt):
         ctx.append(CHECK)
-        if limiter():
-            limiter().on_notification(d.get("session_id"), prompt)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None

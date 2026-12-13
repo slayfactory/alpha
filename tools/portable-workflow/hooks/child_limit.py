@@ -7,8 +7,12 @@ ONE module for both hooks (`.claude/hooks/alpha_hooks.py` loads it from tools/po
 
 A child is recorded in PreToolUse (Agent / Task / mcp__t3-code__delegate_task, after the brief gate passed) and leaves the list by:
 - PostToolUse of a foreground call (an Agent without run_in_background, delegate_task mode wait) — by tool_use_id;
-- a `<task-notification>` with status completed / failed / killed in UserPromptSubmit (background Agent, delegate_task) — by `<tool-use-id>`;
+- a `<task-notification>` with status completed / failed / killed in UserPromptSubmit (background Agent) — by `<tool-use-id>`;
   «is waiting on its own background work» is not an end; the notification's task-id is the agent id;
+- an async `delegate_task` child ends NOT with a task-notification but with a plain user message (read from real T3 sessions, only
+  `[completed]` seen there): `Delegated task <taskId> (<title>) in child thread <threadId> [<status>]:\n<result>`; the taskId is the one
+  the delegate_task response returned (PostToolUse notes it in the entry as "task"). Any status but a running one ends the child;
+- `mcp__t3-code__task_cancel` (PostToolUse, `taskId` in the input) — by that task id;
 - SubagentStop (a native child, by agent_id: the PostToolUse of a background launch noted the id in its entry);
   an agent id that already left through one path is in "done" and never removed twice;
 - the main Stop: no foreground call can be running when the main turn has ended, so foreground entries are dropped;
@@ -25,7 +29,12 @@ SAMPLE_S = 3
 MIN_FREE_GB = 4.0
 MAX_CPU = 70.0
 DONE_KEEP = 60
+# Counted spawns. NOT counted: `mcp__t3-code__t3_thread_launch` and `mcp__t3-code__create_threads` — they create top-level threads the owner
+# can open and talk to («Not delegation», T3 schema), not children of this session: no completion message ever returns to the parent
+# (only an optional wake-up), so a counted entry could only leave through the 2 h expiry and would lock real spawns for hours.
 SPAWN_NAMES = ("Agent", "Task", "mcp__t3-code__delegate_task")
+CANCEL_NAME = "mcp__t3-code__task_cancel"
+NOT_ENDED = ("running", "queued", "pending", "working", "in_progress", "waiting_for_children")
 ENDED = ("completed", "failed", "killed")
 
 
@@ -220,15 +229,27 @@ def _update(sid, fn):
 
 
 AGENT_ID = re.compile(r"agentId\W{1,4}([0-9a-z]{8,})")
+TASK_ID = re.compile(r"taskId\W{1,12}(node:[^\s\"\\]+)")  # {"taskId":"node:delegated-task:...", "childThreadId": ...}
 
 
 def on_post(d):
     """PostToolUse: a foreground call is over (its entry leaves); a background launch only starts (its agent id is noted, so that
     SubagentStop can find the entry)."""
+    if (d.get("tool_name") or "") == CANCEL_NAME:
+        inp = d.get("tool_input") if isinstance(d.get("tool_input"), dict) else {}
+        task = inp.get("taskId")
+        if task:
+            def cancel(st):
+                if _drop(st, lambda x: x.get("task") == task):
+                    _mark_done(st, task)
+            _update(d.get("session_id"), cancel)
+        return
     tid = d.get("tool_use_id")
     if not tid:
         return
-    m = AGENT_ID.search(json.dumps(d.get("tool_response"), ensure_ascii=False, default=str)[:4000])
+    resp = json.dumps(d.get("tool_response"), ensure_ascii=False, default=str)[:4000]
+    m = AGENT_ID.search(resp)
+    mt = TASK_ID.search(resp)
 
     def fn(st):
         for x in st["live"]:
@@ -236,6 +257,8 @@ def on_post(d):
                 if x.get("bg"):
                     if m:
                         x["agent"] = m.group(1)
+                    if mt and x.get("type") == "t3":
+                        x["task"] = mt.group(1)
                 else:
                     st["live"].remove(x)
                 return
@@ -256,6 +279,7 @@ def on_subagent_stop(d):
 
 
 NOTE = re.compile(r"<task-notification>(.*?)</task-notification>", re.S)
+DELEGATED = re.compile(r"^[ \t]*Delegated task (\S+) .*? in child thread \S+ \[(\w+)\]", re.M)
 
 
 def _tag(block, name):
@@ -265,9 +289,13 @@ def _tag(block, name):
 
 def on_notification(sid, prompt):
     """UserPromptSubmit: a task notification that ends a child."""
-    blocks = NOTE.findall(prompt or "") or ([prompt] if prompt else [])
+    blocks = NOTE.findall(prompt or "") or ([prompt] if prompt and "<status>" in prompt else [])
+    ended = [m.group(1) for m in DELEGATED.finditer(prompt or "") if m.group(2).lower() not in NOT_ENDED]
 
     def fn(st):
+        for task in ended:
+            if task not in st["done"] and _drop(st, lambda x: x.get("task") == task):
+                _mark_done(st, task)
         for b in blocks:
             if _tag(b, "status") not in ENDED or "waiting on its own background work" in _tag(b, "summary"):
                 continue
