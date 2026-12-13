@@ -86,3 +86,32 @@ No result yet. The design's risk cells: **false+** — a «candidate» on one of
 - **Next variants to try, in order of cost:** (1) S6 = per-coin breakout record from engine candidates (his «пробои в целом»), thickened by the 28.06–31.07.2025 warm-up; (2) the tilt as one «dynamic volume» rule per score; (3) the money side: U on the high-vol / fat-tail fifth (H-371 sign, leverage row) — my side print puts the best Σ and the most trail wins there; (4) an absolute-threshold list with thresholds fixed on pre-window tape (bars from 12.12.2024), not a monthly quota.
 - **Outsiders that stay alive:** the illiquid fifth as the SAFE bucket (3 stops of 37, +15.1 — opposite to S4's assumed sign: a size-up candidate, not a stop-list); a «new listing» bucket (< 60 d, size ½) for the coins every tape score leaves at size 1; the post-small-loss pause (TK-945: 2025 cut 10 of 62 stops with 8 % of trades, flipped in 2026 — a regime lever); sector / cluster lists; the owner's own hand list as a table; ML on all candidate events («из 100 сигналов верны N» + base rate).
 - **Rigid only the measurement:** masked-bar G1, `xk` byte gate G2 and per-trade independence G3, family null, realised-cut stop bar, per-year reading, trial counter ≈ 23 + whatever stage 2 opens.
+
+## 7. Re-check of draft v2 (SHA 6e7c80ee1), 13.12.2026 — PASS
+
+All 12 items checked against the text of v2:
+1. No unseen read: §5, §6.4, §11, §13 and the card (line 30) say «no unseen days», «candidate» goes to forward days on the owner's word. Done.
+2. Family null comes first (§7, §12 head): persistent random scores and ρ-matched ones, 200 draws, E[labels] and its p95, the best-cell null. A cell stands «as one of 22» unless it beats the family p95. Done.
+3. T-match / T-rand now draw from the list's own pool; T-persist added. §9 re-printed with ρ 0 / 1: the pooled bar moves ≤ 0.03 pp (measured by the executor). Persistence turns out not to widen one cell's bar, so the null is about multiplicity, as §9 now says. Done.
+4. The falsifier and the bar are per year, at the realised cut. 2025: ≥ 8 of 20 stops, Δ > +0.73. 2026: ≥ 9 of 22, Δ > +0.14 (q 20 %). Done.
+5. Known-outcome cells carry their numbers in advance (precount §F2: S1b 21 trades, 0 stops, skip −0.34, ×1.5 +0.17 pp a month). They are labelled «reproduced / not reproduced» and can never reach «candidate». Done.
+6. Grid of 23 plus the quintile table as the measurement; ½ T20 and skip B20 are printed as transforms, not counted as trials. Done.
+7. The tilt (½ T20 + 1.5 B20) is the headline of lever 2, with leverage named. Done.
+8. S6 is his «пробои в целом»: all candidates of the `fa`-off cell, exits before the month only. G6 coverage gate: below 40 % → «unclear: blind», not «no». Done.
+9. A8 is a 2-cell side line. Done.
+10. «Safe to adopt» = RULEBOOK §3 bound plus DD against the random ½ twin. Done.
+11. G1 = the masked-bar diff only. Done.
+12. The start date's reason is named; R0 checks 28.06–31.07. Done.
+
+**Deviations accepted.** Size-up on the high-vol and illiquid fifths and the new-listings bucket are moved to stage 2. Three facts reduce the gap:
+- S4's opposite cell (U on T20 = the least liquid fifth) already reads the illiquid size-up inside the 23.
+- The quintile table carries vol30 level and age with a «< 60 d» bucket, so both are measured descriptively in stage 1.
+- The S6 dump (≈ 5 min, one engine, lock) is a step of this protocol, not a new decision.
+
+**Non-blocking notes for the run:**
+- The falsifier's example numbers are for a random 20 % cut. The run must use the hypergeometric p95 at each cell's own n, as the sentence says.
+- S6 must exclude every candidate whose exit is on or after the 1st, including candidates of the month that are still open. G1 should check this for S6 too: masked rebuild, diff 0.
+
+**Two axes.** Still no result. The false+ risk is now held by the family null and the known-outcome labels. The false− risk (blind record scores, new listings at size 1) is held by G6 and the age bucket.
+
+**Development.** Unchanged from section 6. Order in stage 1: S6 and the tilt first (his two words), then S5 / C. The money side, the illiquid-safe bucket and new listings stay alive as stage-2 cells.
