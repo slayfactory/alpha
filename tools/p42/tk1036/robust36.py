@@ -14,18 +14,29 @@ import numpy as np
 import lib as L
 
 ROOTS = sys.argv[1].split(",")
-CELLS = ["x_e25_cn", "a8_l1", "a10_l1", "a11_l1"]
+CELLS = os.environ["ROB_CELLS"].split(",") if os.environ.get("ROB_CELLS") else ["x_e25_cn", "a8_l1", "a10_l1", "a11_l1"]     # TK-1042: env override, defaults = stage 1
+L2C = "cn_s6p0_m2"
+
+
+def base_of(c):
+    """the control of the cell's line (L2 cells and the L2 control against `cn_s6p0_m2`, all others against `x_e25_cn`)."""
+    return L2C if c == L2C or c.endswith("_l2") else "x_e25_cn"
+
+
 NEIGH = [("base", "x_e25_cn"), ("rf 0.2 rk 0 (A2)", "a2_l1"), ("rf 0.3 (A10)", "a10_l1"), ("rf 0.4 (A11)", "a11_l1"), ("rf 0.5 (A8)", "a8_l1"), ("rf 1.0 (A9)", "a9_l1")]
 M = 16.0
 D0, D1 = dt.date(2025, 8, 1), dt.date(2026, 11, 13)
 NDAY = (D1 - D0).days + 1
+NEIGH = [tuple(x.split("=", 1)) for x in os.environ["ROB_NEIGH"].split(";")] if os.environ.get("ROB_NEIGH") else NEIGH
 QUARTERS = [("Q3-25 (Aug-Sep)", "2025-08", "2025-09"), ("Q4-25", "2025-10", "2025-12"), ("Q1-26", "2026-01", "2026-03"), ("Q2-26", "2026-04", "2026-06"), ("Q3-26", "2026-07", "2026-09"), ("Q4-26 (Oct-Nov 13)", "2026-10", "2026-11")]
 
 
 def get(c):
     for r in ROOTS:
         if os.path.isdir(f"{r}/m02/{c}"):
-            return L.rows(r, c)
+            rr = L.rows(r, c)
+            assert rr and max(x["day"] for x in rr) <= "2026-11-13", c        # TK-1042: no unseen entry is ever read
+            return rr
     raise SystemExit(f"no cell {c}")
 
 
@@ -87,11 +98,11 @@ def paired_month(c, b, months):
     return d
 
 
-rows = {c: get(c) for c in set(CELLS + [x[1] for x in NEIGH])}
+rows = {c: get(c) for c in set(CELLS + [x[1] for x in NEIGH] + [base_of(c) for c in CELLS] + ["x_e25_cn"])}
 months = sorted({r["mo"] for r in rows["x_e25_cn"]})
 assert len(months) == 16, months
 mon = {c: monthly(rows[c], months) for c in rows}
-dm = {c: paired_month(rows[c], rows["x_e25_cn"], months) for c in rows}
+dm = {c: paired_month(rows[c], rows[base_of(c)], months) for c in rows}
 
 
 def block(c):
@@ -105,7 +116,7 @@ def block(c):
         coin[r["sym"]] = coin.get(r["sym"], 0.0) + r["pnl"]
     top5c = sorted(coin, key=lambda s: -coin[s])[:5]
     tot = sum(r["pnl"] for r in rows[c])
-    beat = sum(1 for m in months if mon[c][m]["pnl"] > mon["x_e25_cn"][m]["pnl"]) if c != "x_e25_cn" else None
+    beat = sum(1 for m in months if mon[c][m]["pnl"] > mon[base_of(c)][m]["pnl"]) if c != base_of(c) else None
     sd = float(np.std(v, ddof=1))
     return dict(v=v, tot=tot / 25.0 / M, nonneg=sum(1 for x in v if x >= 0), beat=beat, worst=min(v), worst_m=months[v.index(min(v))], w3=r3[i3], w3_m=f"{months[i3]}..{months[i3 + 2]}",
                 gap=gap, dd=dd, dd_len=dd_len, rec=rec, since=since, mean=float(np.mean(v)), sd=sd, sh=float(np.mean(v) / sd * np.sqrt(12)) if sd > 0 else float("nan"),
@@ -116,12 +127,12 @@ def block(c):
 B = {c: block(c) for c in rows}
 print("# TK-1036 monthly table and robustness block (measured; seen data 2025-08-01 .. 2026-11-13; % of the deposit, position = deposit, no leverage; $ = pp × 5 on $500)\n")
 for c in CELLS:
-    lab = {"x_e25_cn": "base L1 (`x_e25_cn`)", "a8_l1": "A8 L1 (`rf 0.5 rk 0`)", "a10_l1": "A10 L1 (`rf 0.3 rk 0`)", "a11_l1": "A11 L1 (`rf 0.4 rk 0`)"}[c]
+    lab = {"x_e25_cn": "base L1 (`x_e25_cn`)", "a8_l1": "A8 L1 (`rf 0.5 rk 0`)", "a10_l1": "A10 L1 (`rf 0.3 rk 0`)", "a11_l1": "A11 L1 (`rf 0.4 rk 0`)"}.get(c, f"`{c}` (control `{base_of(c)}`)")
     print(f"## {lab}: by month (entry month; max DD inside the month on that month's trades by exit time)\n")
     print("| month | P&L % | Δ vs base | WR % | n | stops n | small minuses n | max DD in month % |\n|---|---|---|---|---|---|---|---|")
     for m in months:
         x = mon[c][m]
-        print(f"| {m} | {x['pnl']:+.1f} | {'—' if c == 'x_e25_cn' else format(dm[c][m], '+.2f')} | {x['wr']:.0f} | {x['n']} | {x['stops']} | {x['minus']} | {x['dd']:.1f} |")
+        print(f"| {m} | {x['pnl']:+.1f} | {'—' if c == base_of(c) else format(dm[c][m], '+.2f')} | {x['wr']:.0f} | {x['n']} | {x['stops']} | {x['minus']} | {x['dd']:.1f} |")
     print()
 print("## Robustness block (measured; pp = % of the deposit a month over 16 months)\n")
 print("| measure | " + " | ".join(c for c in CELLS) + " |\n|---|" + "---|" * len(CELLS))
@@ -139,7 +150,7 @@ print("\n## Parameter neighbourhood on L1 (return depth rf, rk 0, rs 0; base = r
 print("| cell | pp a month | Δ vs base | months ≥ 0 | months beating base | worst month | worst 3-month window | перехай days | max DD % | without top 5 trades | without top 10 | without top 5 coins | monthly Sharpe |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 for lab, c in NEIGH:
     b = B[c]
-    print(f"| {lab} | {b['tot']:+.2f} | {b['tot'] - B['x_e25_cn']['tot']:+.2f} | {b['nonneg']} | {'—' if b['beat'] is None else b['beat']} | {b['worst']:+.1f} | {b['w3']:+.1f} | {b['gap']} | {b['dd']:.1f} | {b['no5']:+.2f} | {b['no10']:+.2f} | {b['no5c']:+.2f} | {b['sh']:.2f} |")
+    print(f"| {lab} | {b['tot']:+.2f} | {b['tot'] - B[base_of(c)]['tot']:+.2f} | {b['nonneg']} | {'—' if b['beat'] is None else b['beat']} | {b['worst']:+.1f} | {b['w3']:+.1f} | {b['gap']} | {b['dd']:.1f} | {b['no5']:+.2f} | {b['no10']:+.2f} | {b['no5c']:+.2f} | {b['sh']:.2f} |")
 print("\n## Each quarter separately (sum of the monthly P&L, % of the deposit; Δ vs base; n; stops)\n")
 print("| quarter | " + " | ".join(f"{c} P&L / Δ / n / stops" for c in CELLS) + " |\n|---|" + "---|" * len(CELLS))
 for q, a, z in QUARTERS:
@@ -148,11 +159,19 @@ for q, a, z in QUARTERS:
     for c in CELLS:
         p = sum(mon[c][m]["pnl"] for m in ms)
         d = sum(dm[c][m] for m in ms)
-        cells.append(f"{p:+.1f} / {'—' if c == 'x_e25_cn' else format(d, '+.1f')} / {sum(mon[c][m]['n'] for m in ms)} / {sum(mon[c][m]['stops'] for m in ms)}")
+        cells.append(f"{p:+.1f} / {'—' if c == base_of(c) else format(d, '+.1f')} / {sum(mon[c][m]['n'] for m in ms)} / {sum(mon[c][m]['stops'] for m in ms)}")
     print(f"| {q} ({len(ms)} mo) | " + " | ".join(cells) + " |")
 
-print("\n## Compact table for the card: A8 L1 against the base L1, by month\n")
-print("| month | base P&L % | A8 P&L % | Δ vs base | A8 WR % | A8 n | A8 stops n | A8 small minuses n | A8 max DD in month % |\n|---|---|---|---|---|---|---|---|---|")
-for m in months:
-    a, b = mon["a8_l1"][m], mon["x_e25_cn"][m]
-    print(f"| {m} | {b['pnl']:+.1f} | {a['pnl']:+.1f} | {dm['a8_l1'][m]:+.2f} | {a['wr']:.0f} | {a['n']} | {a['stops']} | {a['minus']} | {a['dd']:.1f} |")
+if "a8_l1" in rows and "x_e25_cn" in rows and "a8_l1" in CELLS:
+  print("\n## Compact table for the card: A8 L1 against the base L1, by month\n")
+  print("| month | base P&L % | A8 P&L % | Δ vs base | A8 WR % | A8 n | A8 stops n | A8 small minuses n | A8 max DD in month % |\n|---|---|---|---|---|---|---|---|---|")
+  for m in months:
+      a, b = mon["a8_l1"][m], mon["x_e25_cn"][m]
+      print(f"| {m} | {b['pnl']:+.1f} | {a['pnl']:+.1f} | {dm['a8_l1'][m]:+.2f} | {a['wr']:.0f} | {a['n']} | {a['stops']} | {a['minus']} | {a['dd']:.1f} |")
+
+if os.environ.get("ROB_COMPACT"):                    # TK-1042: months x cells, P&L % / Δ vs the control of the line (the card's headline table)
+    cc = [c for c in CELLS]
+    print("\n## Compact monthly table: P&L % / Δ vs the control of the line (entry month)\n")
+    print("| month | " + " | ".join(cc) + " |\n|---|" + "---|" * len(cc))
+    for m in months:
+        print(f"| {m} | " + " | ".join(f"{mon[c][m]['pnl']:+.1f}" + ("" if c == base_of(c) else f" / {dm[c][m]:+.2f}") for c in cc) + " |")
