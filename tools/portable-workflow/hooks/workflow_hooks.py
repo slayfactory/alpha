@@ -39,6 +39,10 @@ BLOCK_LOG = os.environ.get("WORKFLOW_HOOK_LOG") or os.path.join(os.path.expandus
 
 # a child result: a native task notification
 AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
+# a message another agent sent into this session through T3 (`delegate_task`, `t3_thread_send`): in a session BORN from such a message
+# (a delegated child) the reply to it is a child report, not an answer to the owner; a coordinator that merely received a child's
+# message keeps the coordinator rules (its first prompt is the owner's)
+FROM_AGENT = re.compile(r"^\s*\[T3 Code: the agent in T3 thread", re.I)
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
@@ -123,19 +127,62 @@ def _user_text(e):
     return "\n".join(p for p in parts if p.strip() and "<system-reminder>" not in p)
 
 
+def _prompt_entries(path, tail):
+    """Like _entries, but parses only the lines that can be a prompt (a `user` entry or a queued command): a transcript
+    carries MBs of api-request / blob entries between a prompt and its Stop."""
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - tail))
+        lines = f.read().decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line or "queued_command" in line:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+
+
 def last_user_text(path):
     """The last thing that reached the model from outside: a user message or a message queued mid-turn
-    (an `attachment` of type `queued_command`, e.g. a task notification)."""
-    for e in reversed(list(_entries(path, 600_000))):
-        if e.get("type") == "user":
-            t = _user_text(e)
-        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
-            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
-        else:
-            continue
-        if t:  # tool results carry no text part
-            return t
+    (stored as an `attachment` of type `queued_command`, e.g. a task notification). The window grows (0,6 → 6 → 64 MB) until a
+    prompt is found: a long turn after a notification pushes it out of 600 KB (measured: 12 of 43 event stops in the screenshot
+    transcripts), and the event rules then silently did not apply."""
+    size = os.path.getsize(path)
+    for tail in (600_000, 6_000_000, 64_000_000):
+        for e in reversed(list(_prompt_entries(path, tail))):
+            if e.get("type") == "user":
+                t = _user_text(e)
+            elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+                t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+            else:
+                continue
+            if t:  # tool results carry no text part
+                return t
+        if tail >= size:
+            break
     return ""
+
+
+def first_user_text(path):
+    """The first real prompt of the session (the head of the file only)."""
+    with open(path, "rb") as f:
+        lines = f.read(300_000).decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            t = _user_text(e) if e.get("type") == "user" else ""
+            if t:
+                return t
+    return ""
+
+
+def delegated_child_reply(path, last_user):
+    """True when this Stop is a delegated T3 child answering the agent that sent it work."""
+    return bool(FROM_AGENT.search(last_user)) and bool(FROM_AGENT.search(first_user_text(path)))
 
 
 def context_tokens(path):
@@ -307,13 +354,15 @@ def event_verdict(text, event):
 
 
 def soft_path(sid):
-    return os.path.join(os.path.expanduser("~"), ".claude", "workflow-soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
+    d = os.environ.get("WORKFLOW_SOFT_DIR") or os.path.join(os.path.expanduser("~"), ".claude")  # the env moves it for tests
+    return os.path.join(d, "workflow-soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
 
 
 def soft_save(sid, msg):
     if not sid:
         return
     try:
+        os.makedirs(os.path.dirname(soft_path(sid)), exist_ok=True)
         with open(soft_path(sid), "w", encoding="utf-8") as f:
             f.write(msg)
     except OSError:
@@ -343,7 +392,14 @@ def on_stop(d):
     if not text:
         return None
 
-    event = bool(AGENT_EVENT.search(last_user_text(path)))
+    last_user = last_user_text(path)
+    if delegated_child_reply(path, last_user):
+        why = child_verdict(text)
+        if why:
+            log_block(d, ["child-report"])
+            return {"decision": "block", "reason": why}
+        return None
+    event = bool(AGENT_EVENT.search(last_user))
     soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
     if soft:
         soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))

@@ -37,12 +37,16 @@ import re
 
 CTX_LIMIT = 265_000  # В-280 (owner 11.12): one threshold — the handoff; replaces В-161's 260k handoff / 265k clear
 CHILD_LINES = 5
-CHILD_AGENTS = {"executor", "verifier", "critic", "light"}
+CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light"}  # = the files of .claude/agents/
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10  # preferences 4: the answer ≤ 5 lines, a table only for a result
 
 # a child result: a native task notification
 AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
+# a message another agent sent into this session through T3 (`delegate_task`, `t3_thread_send`): in a session BORN from such a message
+# (a delegated child) the reply to it is a child report (English, ≤ 5 lines), not an answer to the owner; a coordinator that merely
+# received a child's message keeps the coordinator rules (its first prompt is the owner's)
+FROM_AGENT = re.compile(r"^\s*\[T3 Code: the agent in T3 thread", re.I)
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
@@ -90,19 +94,62 @@ def _user_text(e):
     return "\n".join(p for p in parts if p.strip() and "<system-reminder>" not in p)
 
 
+def _prompt_entries(path, tail):
+    """Like _entries, but parses only the lines that can be a prompt (a `user` entry or a queued command): a transcript
+    carries MBs of api-request / blob entries between a prompt and its Stop."""
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - tail))
+        lines = f.read().decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line or "queued_command" in line:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+
+
 def last_user_text(path):
     """The last thing that reached the model from outside: a user message or a message queued mid-turn
-    (stored as an `attachment` of type `queued_command`, e.g. a task notification)."""
-    for e in reversed(list(_entries(path, 600_000))):
-        if e.get("type") == "user":
-            t = _user_text(e)
-        elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
-            t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
-        else:
-            continue
-        if t:  # tool results carry no text part
-            return t
+    (stored as an `attachment` of type `queued_command`, e.g. a task notification). The window grows (0,6 → 6 → 64 MB) until a
+    prompt is found: a long turn after a notification pushes it out of 600 KB (measured: 12 of 43 event stops in the screenshot
+    transcripts), and the event rules then silently did not apply."""
+    size = os.path.getsize(path)
+    for tail in (600_000, 6_000_000, 64_000_000):
+        for e in reversed(list(_prompt_entries(path, tail))):
+            if e.get("type") == "user":
+                t = _user_text(e)
+            elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+                t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
+            else:
+                continue
+            if t:  # tool results carry no text part
+                return t
+        if tail >= size:
+            break
     return ""
+
+
+def first_user_text(path):
+    """The first real prompt of the session (the head of the file only)."""
+    with open(path, "rb") as f:
+        lines = f.read(300_000).decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            t = _user_text(e) if e.get("type") == "user" else ""
+            if t:
+                return t
+    return ""
+
+
+def delegated_child_reply(path, last_user):
+    """True when this Stop is a delegated T3 child answering the agent that sent it work."""
+    return bool(FROM_AGENT.search(last_user)) and bool(FROM_AGENT.search(first_user_text(path)))
 
 
 def context_tokens(path):
@@ -495,7 +542,8 @@ ORDER_MAX = 3000  # a longer message is pasted material (a report, a log), not a
 ORDER_KEEP_DAYS = 3
 ORDER_CHECKOUT_S = 60  # a card written less than a minute after its worktree was created is the checkout, not a decision
 NOT_DECISION = re.compile(r"^\s*[-*]?\s*(?:Не решение|Not a decision)\s*:\s*\S{3,}", re.I | re.M)
-ORDER_NOISE = re.compile(r"^\s*(?:Stop hook feedback|<task-notification>|<system-reminder>|<command-|<local-command|Context cleared)")
+ORDER_NOISE = re.compile(r"^\s*(?:Stop hook feedback|<task-notification>|<system-reminder>|<command-|<local-command|Context cleared|"
+                         r"\[T3 Code: the agent in T3 thread|Another Claude session sent a message|<cross-session-message)")
 
 
 def order_hit(prompt):
@@ -720,7 +768,11 @@ def on_stop(d):
     order = order_verdict(d, text, not active)
     if active or not text:
         return {"decision": "block", "reason": order} if order else None
-    event = bool(AGENT_EVENT.search(last_user_text(path)))
+    last_user = last_user_text(path)
+    if delegated_child_reply(path, last_user):
+        why = child_verdict(text)
+        return {"decision": "block", "reason": why} if why else None
+    event = bool(AGENT_EVENT.search(last_user))
     hits = style_verdict(text, event)
     # owner 13.12 «нахуя это?» (a block after display shows him both versions): length and event-silent only warn the next turn
     soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]
