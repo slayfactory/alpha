@@ -79,6 +79,13 @@ def state_px(t, p, at):
     return int(p[e - 1]) if e > 0 else None
 
 
+def load_prints(path):
+    """prints.npz -> {id: (t, p, b)}; the arrays are read once (probe_tape.load_prints re-reads the whole archive per row: minutes)."""
+    z = np.load(path)
+    ids, off, t, p, b = list(z["ids"]), z["off"], z["t"], z["p"], z["b"]
+    return {i: (t[off[k]:off[k + 1]], p[off[k]:off[k + 1]], b[off[k]:off[k + 1]]) for k, i in enumerate(ids)}
+
+
 def read_pool(path):
     R = list(csv.DictReader(open(path)))
     for r in R:
@@ -111,7 +118,7 @@ def cmd_flags(out, cuts_path):
     R = read_pool(f"{out}/rows_in.csv")
     cuts = json.load(open(cuts_path))
     cut = {q: cuts[f"q{q}"]["cut"] for q in QS}
-    P = PT.load_prints(f"{out}/prints.npz")
+    P = load_prints(f"{out}/prints.npz")
     sc = {r["id"]: r for r in csv.DictReader(open(f"{out}/scores_tape.csv"))}
     rows = []
     for r in R:
