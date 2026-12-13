@@ -27,7 +27,7 @@ _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _TRIGGERS = ("kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
-             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
+             "claude-artifacts", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
     if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
@@ -568,12 +568,21 @@ def artifact_verdict(d):
                          "his direct request. If he asked, put «Owner asked: «his words»» into the title or label and retry.")]
 
 
+def land_hits(cmd, cwd):  # a raw `git merge` into master: .claude/hooks/land_gate.py (a gate failure = pass)
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import land_gate
+        return land_gate.hits(cmd, cwd, split_segments, git_sub, unquote_words)
+    except Exception:
+        return []
+
+
 def pretool_verdict(d):
     tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
     if not isinstance(inp, dict):
         return []
     if tool in SHELL_TOOLS:
-        return shell_verdict(inp.get("command") or "")
+        return shell_verdict(inp.get("command") or "") + land_hits(inp.get("command") or "", d.get("cwd"))
     if tool in SPAWN_TOOLS:
         return spawn_verdict(inp)
     if tool.startswith("mcp__claude-artifacts__"):
