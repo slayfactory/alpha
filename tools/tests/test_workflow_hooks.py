@@ -265,6 +265,16 @@ class Spawn(unittest.TestCase):
         self.assertEqual(v("delegate_task", {"task": BRIEF}, agent_id="a1"), ["child-spawn"])  # a child never spawns
         self.assertEqual(v("t3_thread_send", {"message": "hi"}), [])
 
+    def test_long_foreground_shell_call(self):  # TK-1058
+        v = lambda tool="Bash", **kw: [h[0] for h in H.pretool_verdict({"tool_name": tool, "tool_input": {"command": "ls", **kw.pop("inp", {})}, **kw})]
+        self.assertEqual(v(inp={"timeout": 620000}), ["long-foreground"])
+        self.assertEqual(v("PowerShell", inp={"timeout": 300000}), ["long-foreground"])
+        self.assertEqual(v(inp={"timeout": 620000, "run_in_background": True}), [])
+        self.assertEqual(v(inp={"timeout": 120000}), [])
+        self.assertEqual(v(inp={"timeout": 620000}, agent_id="a1"), [])
+        code, out, _ = run_hook({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls", "timeout": 620000}})  # past the early exit
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"], "Дольше 2 мин — только run_in_background, иначе владелец ждёт молча.")
+
     def test_other_tools_not_gated(self):
         self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}))
         self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}}))
