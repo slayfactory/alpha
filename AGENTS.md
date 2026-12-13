@@ -12,33 +12,10 @@ The owner's standing rules, one home each (owner 13.12: «не должно ле
 
 1. Never agree because the owner (or anyone, a critic, a child, you) said it: first line = agree / disagree / partly WITH the number; none → «не посчитано: <the count that decides>». [В-277; → hook agree-opener]
 2. Critical thinking is not distrust: accept no phrase, drop no hypothesis by first look or average; the seven moves → `docs/research/CRITICAL-THINKING.md` §2. [В-278]
-3. Research is search, every result is a direction → RULEBOOK §4. [В-282]
-4. Attack every result before it leaves → RULEBOOK §4. [В-247]
-5. No «better / worse» before the cause → RULEBOOK §3 «Cause before verdict». [no card: E07]
-6. A claim about a study goes to the critic first; the coordinator gives no final study verdict without a critic record (else «проверяю у критика» / «моё рассуждение, не вердикт»); «тупик / закрыто» never; never invent a child's rationale → RULEBOOK §4 and `.claude/agents/critic.md`. [В-263, В-282]
-7. Before a run: thesis, data that SEES the object, VESSELS row as guidance, unit cost × count → RULEBOOK §2. [В-272, В-276, В-282, В-293]
-8. «X broke» is a hypothesis until reproduced → `.claude/agents/executor.md`. [no card: E34]
-9. Read the card's Result and Verdict before calling anything open; never describe the bot from memory → RULEBOOK §4. [no card: E39]
-10. Labels measured / model / guess → RULEBOOK §5 «Labels». [no card: E40]
-11. Money units, first number → RULEBOOK §5 «Money units». [В-274, В-238, В-169, В-267]
-12. Strategy stats: sum + count, never a median or a mixed per-trade mean → RULEBOOK §5. [no card: M03 M06]
-13. Monthly table, never a year total; the next rung 2→3→4→5 % → RULEBOOK §5 «Monthly table and robustness». [В-271, В-268, В-78, В-299]
-14–16, 18–21. Coordinator-only: how to answer the owner (14 answers, 15 trade question, 16 terms), who decides what (18), exploring vs closing an idea (19), minimal version and tokens (20), no rent / hire proposals (21) → `.claude/skills/poteto-mode/SKILL.md` «Writing the reply» and «Who decides what». [В-53, В-165, В-39, S-149, В-279, S-159, S-86, no card: O04 O06 O07 O15; → hooks length, idle, event-number, go-question]
 17. Quote the owner verbatim; never «вы сказали X» unless he did; never invent his approval or his number. [no card: O09; → hook spawn-quote]
-22. Before a pass over 15 min and before developing anything: what exists (a revision first), what is new, the cost; one plan → one batch → `.claude/skills/poteto-mode/SKILL.md` «Plan and batch». [S-196, S-213, В-147, S-109, В-292, В-300]
-23. Compute and child limits: the PC ≤ 2 python processes, no pools, heavy compute on srv → `.claude/agents/executor.md`; ≤ 4 children, a 5th by the RAM / CPU sample → `.claude/skills/poteto-mode/references/t3-runtime.md`. [В-103, S-147, В-302]
-24. An artifact on disk; a replaced document → archive → «Checks, git, code» below.
 25. Safeguards are mechanical, not remembered: a checkable rule becomes a hook (the PreToolUse / Stop hooks), failures are loud, never «всё ок» for show. A rule that governs how work is done lives where the work executes — a hook, the role's agent file, the skill / playbook of the step, this file — never in auto-memory (owner 13.12). [В-283]
-26. Handoff at 265 k tokens → hook (context guard), the procedure it injects. [В-280]
-27. Models, effort, the split of a big task → `.claude/skills/poteto-mode/SKILL.md` «Child agents». [В-281, В-295, В-297; → hook spawn-split]
 28. Blocked by a hook = rewrite, never argue: answer length, child report, go-question, style (bps, task ids, UTC), force-push, cargo, owner-order (a decision said in chat → a card or «Не решение: …»); a hook message is one short line. [В-288, В-290]
-29. Research rules are one file: `docs/research/RULEBOOK.md`. [В-283, В-287]
-30. Sofia: Solta and docker services there are the owner's → «Machines» below. [В-154; → hook sofia-owner-services]
-31. Owner pages: React + shadcn/ui front, dark theme by default → `.claude/skills/poteto-mode/references/owner-rules.md`. [В-193]
-32. No copy of data re-downloadable from Binance → `.claude/agents/executor.md`. [В-258]
-33. A refactor cuts code → `.claude/skills/poteto-mode/playbooks/refactoring.md`. [S-222]
-34. **Speed is an axiom, not a goal** (owner 13.12: «скорость не цель а аксиома блять») → `.claude/agents/executor.md`; the brief line `Speed:` (hook spawn-speed) → `.claude/skills/poteto-mode/SKILL.md` «The brief». [В-304, В-305]
-35. TypeSafe boundary: rules, numbers and statuses by code, a model only for free text → `.claude/agents/executor.md`. [S-81, В-163]
+Every other core rule (C3–C35) lives at its point of use; the map: `kb/task/TK-1057/memory-to-process-2026-12-13.md`.
 
 ## Now
 
