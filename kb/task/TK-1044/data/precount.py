@@ -4,8 +4,10 @@ the base cell `x_e25_cn` (K0N + e, stop 2.5 %), `kb/task/TK-1003/data/rows.csv` 
 Money = `pct` = % of the deposit at position = deposit, no leverage; pp a month = sum % / 16 (the TK-1024 reader's pooled convention).
 Stage 1 (default) prints A-D: nothing here reads an outcome of any trade inside a stop state (sizes only).
 Stage 2 (`stage2`) prints E: the premise count of the ONE stop state frozen in the protocol (do stops cluster?), after the definition was fixed from the sizes of stage 1.
+Stage 3 (`stage3`, protocol v2, the critic's FIX 2 and FIX 8) prints G: the sizes of the losing-streak state (his «луз стрик» = losses in a row; sizes only) and H: the month-matched random null of the x1.5-after-cluster lead.
   python kb/task/TK-1044/data/precount.py            > precount.md        (stage 1)
   python kb/task/TK-1044/data/precount.py stage2     >> precount.md       (stage 2)
+  python kb/task/TK-1044/data/precount.py stage3     >> precount.md       (stage 3)
 """
 import collections
 import csv
@@ -197,8 +199,52 @@ def stage2_table(k=2, hh=168):
         print(f"| {lab} | {int(mk.sum())} | {int(s.sum())} · {P[s].sum():+.2f} | {int(sm.sum())} · {P[sm].sum():+.2f} | {int(w.sum())} · {P[w].sum():+.2f} | {P[mk].sum():+.2f} | {int(a.sum())} / {int((a & STOP).sum())} | {int(b.sum())} / {int((b & STOP).sum())} |")
 
 
+def trail_losses():
+    """For each trade i (rows order = entry order): the number of consecutive losses (pct <= 0: a stop or a small minus) at the tail of the base trades CLOSED before the entry (exit < entry), by exit order."""
+    byx = sorted(range(N), key=lambda i: rows[i]["ext_i"])
+    ext_s = np.array([rows[i]["ext_i"] for i in byx])
+    loss = np.array([P[i] <= 0 for i in byx])
+    out = np.zeros(N, int)
+    for i, r in enumerate(rows):
+        k = int(np.searchsorted(ext_s, r["ent_i"], "left"))
+        t = 0
+        while t < k and loss[k - 1 - t]:
+            t += 1
+        out[i] = t
+    return out
+
+
+def stage3():
+    """G: sizes of the losing-streak state (the last L closed base trades before the entry are all losses); H: the null of the x1.5-after-cluster lead (the C1 set, month-matched random sets)."""
+    tr = trail_losses()
+    print("\n## G. Losing-streak state sizes (v2, FIX 2: his «луз стрик» = losses in a row; the last L base trades CLOSED before the entry are all losses = a stop or a small minus; STATIC on the base path; "
+          "sizes only: the entered trades' outcomes are not read here; the state itself is built from earlier trades' outcomes, so the sizes are label-adjacent)\n")
+    print("| state | trades entering ON | share | 2025 / 2026 | months with ≥ 1 ON entry |\n|---|---|---|---|---|")
+    for L in (2, 3, 4, 5):
+        on = tr >= L
+        yy = (int((on & (YR == "2025")).sum()), int((on & (YR == "2026")).sum()))
+        print(f"| ≥ {L} losses in a row | {int(on.sum())} | {100 * on.mean():.0f} % | {yy[0]} / {yy[1]} | {len({MO[i] for i in np.where(on)[0]})} of 16 |")
+    print(f"\nLongest tail of losses before any entry: {int(tr.max())} (the base's max minuses in a row is 9, measured in F). C5 = ON-L3 ∧ Q ≤ median has ≈ half of the ON-L3 entries by construction (Q is built in R1, not counted here).")
+    # H: the x1.5 lead on the C1 set: dp = +0.5 * sum(p of the set) / 16, null = month-matched random sets of the same per-month counts
+    ent = np.array([r["ent_i"] for r in rows])
+    se = np.sort(np.array([r["ext_i"] for r in rows if r["stop"]]))
+    cnt = np.array([int(np.searchsorted(se, e, "left") - np.searchsorted(se, e - 168 * H, "left")) for e in ent])
+    on = cnt >= 2
+    obs = 0.5 * P[on].sum() / M
+    idx_m = {m: np.where(MO == m)[0] for m in months}
+    k_m = {m: int(on[ix].sum()) for m, ix in idx_m.items()}
+    rng = np.random.default_rng(SEED + 2)
+    sims = np.array([0.5 * sum(P[rng.choice(ix, size=k_m[m], replace=False)].sum() for m, ix in idx_m.items() if k_m[m]) / M for _ in range(DRAWS)])
+    print("\n## H. The ×1.5-after-cluster lead (the C1 set: ≥ 2 stops in the last 7 d, 101 entries) against month-matched random sets of the same per-month counts (v2, FIX 8; found after the look, leverage 1.5, seen only)\n")
+    print(f"Observed ×1.5 on the set: {obs:+.2f} pp a month (leverage 1.5); random same-count month-matched sets ({DRAWS} draws, seed {SEED + 2}): p5 / p50 / p95 = "
+          f"{np.percentile(sims, 5):+.2f} / {np.percentile(sims, 50):+.2f} / {np.percentile(sims, 95):+.2f}; P(random ≥ observed) = {np.mean(sims >= obs):.3f}. "
+          f"By year: 2025 {0.5 * P[on & (YR == '2025')].sum() / 5:+.2f} pp a month (76 entries), 2026 {0.5 * P[on & (YR == '2026')].sum() / 11:+.2f} (25 entries).")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "stage2":
+    if len(sys.argv) > 1 and sys.argv[1] == "stage3":
+        stage3()
+    elif len(sys.argv) > 1 and sys.argv[1] == "stage2":
         stage2()
         stage2_table()
     else:

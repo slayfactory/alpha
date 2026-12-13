@@ -76,3 +76,18 @@ Never-errs ceiling of H-389 as a SKIP of every ON entry: the 4 stops among ON en
 |---|---|---|---|---|---|---|---|
 | ON | 101 | 4 · -5.16 | 41 · -5.45 | 56 · +25.42 | +14.80 | 76 / 3 | 25 / 1 |
 | OFF | 514 | 38 · -60.14 | 198 · -24.06 | 278 · +119.87 | +35.67 | 171 / 17 | 343 / 21 |
+
+## G. Losing-streak state sizes (v2, FIX 2: his «луз стрик» = losses in a row; the last L base trades CLOSED before the entry are all losses = a stop or a small minus; STATIC on the base path; sizes only: the entered trades' outcomes are not read here; the state itself is built from earlier trades' outcomes, so the sizes are label-adjacent)
+
+| state | trades entering ON | share | 2025 / 2026 | months with ≥ 1 ON entry |
+|---|---|---|---|---|
+| ≥ 2 losses in a row | 121 | 20 % | 51 / 70 | 16 of 16 |
+| ≥ 3 losses in a row | 54 | 9 % | 26 / 28 | 14 of 16 |
+| ≥ 4 losses in a row | 26 | 4 % | 15 / 11 | 12 of 16 |
+| ≥ 5 losses in a row | 11 | 2 % | 8 / 3 | 6 of 16 |
+
+Longest tail of losses before any entry: 9 (the base's max minuses in a row is 9, measured in F). C5 = ON-L3 ∧ Q ≤ median has ≈ half of the ON-L3 entries by construction (Q is built in R1, not counted here).
+
+## H. The ×1.5-after-cluster lead (the C1 set: ≥ 2 stops in the last 7 d, 101 entries) against month-matched random sets of the same per-month counts (v2, FIX 8; found after the look, leverage 1.5, seen only)
+
+Observed ×1.5 on the set: +0.46 pp a month (leverage 1.5); random same-count month-matched sets (4000 draws, seed 1046): p5 / p50 / p95 = -0.16 / +0.11 / +0.40; P(random ≥ observed) = 0.021. By year: 2025 +0.71 pp a month (76 entries), 2026 +0.35 (25 entries).
