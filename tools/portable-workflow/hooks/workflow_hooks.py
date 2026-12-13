@@ -349,7 +349,7 @@ def child_checks(d, text):
         if why:
             out.append(("child-precheck", why))
     if SC and agent in RECORD_AGENTS:
-        why = SC.record_verdict(text, d)
+        why = SC.record_verdict(text, d, agent)
         if why:
             out.append(("record-lines", why))
     return out

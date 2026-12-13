@@ -57,6 +57,8 @@ A statement is the last link of a chain: **a count → whose definitions → wha
 
 **After a run, moves 5–7 give directions (principle: RULEBOOK §4, В-282).** A blind bar → «not distinguishable (sees ≥ X)» by an amendment, never relabelled «работает» to fit the look. A plus found after the look is labelled «found after the look» and developed — its own pre-registration, trades not seen yet, every cut looked at counted. The measurement gates (look-ahead, fills, fees, latency, reconciliation, the trial counter) are gates 2 and 4 of `.claude/skills/alpha-research/SKILL.md`; this page does not replace them.
 
+**The critic's two axes are graded, not binary (В-309, owner 14.12).** Every critic record on a result carries «False positive:» (the leader's edge by last quarter, best month, top-10 trades, in %) and «False negative:» (steadier lower-profit variants inside the vessels, and their profit cost), a hook requires both; purpose: «две оси критика были введены для того чтобы отбивать статистические фреймы, тк это самое зло что есть для бектестинга. можно упереться рогом в то что вариант лучший и просрать вообще все остальные, и по факту лучший вариант только в последнем квартале или вообще весь результат за месяц дал»; «я сказал ориентироваться по двум осям. это не значит что там бинарная природа».
+
 ## 3. Answering the owner
 
 The first line is one of four, with the number in the same line: «Да: …» · «Нет: …» · «Частично: …» (which part holds, a number for each) · «Не посчитано: …» (the count that decides, how long it takes). Never the opener «согласен». After it at most: the nearest-to-working number for a «нет», the one caveat that changes the decision for a «да», the next count.

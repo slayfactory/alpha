@@ -75,6 +75,7 @@ class Child(unittest.TestCase):
         self.assertEqual(H.on_subagent_stop({**d, "agent_type": "turbo-critic"})["decision"], "block")
 
 
+AXES = "\nFalse positive: last quarter 55 %, best month 30 %, top-10 18 %\nFalse negative: n/a — one variant"
 RECORD6 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting",
                                          "Page only what asked", "Repeated directive → agent file", "Speed first"))
 
@@ -124,9 +125,11 @@ class ChildChecks(unittest.TestCase):
     def test_record_needs_the_six_lines(self):  # the report is ≤ 5 lines: the six lines live in the record file the report names
         self.assertIn("Scope vs owner words", self.stop("verifier", "LAND x abc1234")["reason"])
         self.assertIsNone(self.stop("verifier", "LAND x abc1234\nrecord " + self.record("Verdict: LAND\n" + RECORD6)))
-        self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD6)))
-        self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("n/a", "ok"))))
-        self.assertIn("Page only what asked", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("Page only what asked", "Page")))["reason"])
+        self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD6 + AXES)))
+        self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("n/a", "ok") + AXES)))
+        self.assertIn("Page only what asked", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6.replace("Page only what asked", "Page") + AXES))["reason"])
+        self.assertIn("Нет осей критика", self.stop("critic", "PASS\nrecord " + self.record(RECORD6))["reason"])  # В-309
+        self.assertIn("Нет осей критика", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD6 + "\nFalse positive: 5 %"))["reason"])
         self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))  # an executor has no record
 
     def test_record_missing_one_line_is_named(self):

@@ -982,8 +982,34 @@ class ChildReports(unittest.TestCase):
         self.assertIsNone(self.stop("light", "done\nb\nc"))
         self.assertEqual(self.stop("light", "done\nb\nc\nd")["decision"], "block")
 
-    def record(self, missing=()):
-        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing)
+    def record(self, missing=(), axes=True):
+        ax = "\n- False positive: last quarter 62 %, best month 31 %, top-10 trades 18 %\n- False negative: n/a — code review, no variants" if axes else ""
+        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing) + ax
+
+    def test_critic_axes_lines(self):  # В-309: both lines, with a number or n/a — reason; verifier / executor need none
+        rec = os.path.join(tempfile.mkdtemp(), "tk2-critic.md")
+        for agent in ("critic", "turbo-critic"):
+            for body, bad in ((self.record(axes=False), True), (self.record() + "\nFalse positive: n/a — x", False),
+                              (self.record(axes=False) + "\nFalse positive: 40 %", True),
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: just worse", True),
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a — one variant", False),
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a", True),
+                              (self.record(axes=False) + "\nFalse positive: 40 %\nFalse negative: n/a —", True),
+                              (self.record(axes=False) + "\nFalse positive: n/a -  \nFalse negative: 12 %", True),
+                              (self.record(axes=False) + "\nFalse positive: see TK-1060\nFalse negative: 12 %", True),
+                              (self.record(axes=False) + "\nFalse positive: В-309, S-147, H-12\nFalse negative: 12 %", True),
+                              (self.record(axes=False) + "\nFalse positive: 40 % (TK-1060)\nFalse negative: 12 %", False)):
+                with open(rec, "w", encoding="utf-8") as f:
+                    f.write(body)
+                r = self.stop(agent, f"PASS · {rec}")
+                if bad:
+                    self.assertIn("Нет осей критика", r["reason"], (agent, body))
+                    self.assertEqual(len(r["reason"].splitlines()), 1)
+                else:
+                    self.assertIsNone(r, (agent, body))
+        with open(rec, "w", encoding="utf-8") as f:
+            f.write(self.record(axes=False))
+        self.assertIsNone(self.stop("verifier", f"LAND x\nReason: r\n{self.record(axes=False)}"))
 
     def test_six_lines_in_the_report_or_the_record(self):
         for agent in ("verifier", "critic", "turbo-critic"):
