@@ -48,7 +48,9 @@ GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владел
 GO_ASK = re.compile(
     r"(запуска(ть|ем|ю)\s*\?|запустить\s*\?|стартуем\s*\?|начинаем\s*\?|можно\s+запуска\w*\s*\?|"
     r"жду\s+(тво(его|й|ё)|ваш)|нужно\s+тво[её]\s*«?да|скажи\s*«?да|дай\s+(добро|го|отмашку)|"
-    r"тво[её]\s+«да»|после\s+твоего\s+«?да|shall i (launch|start|run)|should i (launch|start|run))", re.I)
+    r"тво[её]\s+«да»|после\s+твоего\s+«?да|"
+    r"(?:shall|should) i (?:proceed|go ahead|continue|launch|start|run)|launching\s*\?|(?:ok|okay|ready) to (?:launch|start|run|proceed)\s*\?|"
+    r"(?:proceed|go ahead)\s*\?|want me to [^?\n]{0,100}\?)", re.I)
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
 SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v\d+"
 
@@ -300,11 +302,11 @@ def log_block(d, hits):
     if BLOCK_LOG.lower() == "off":
         return
     try:
-        import time
+        import datetime
         os.makedirs(os.path.dirname(BLOCK_LOG), exist_ok=True)
         with open(BLOCK_LOG, "a", encoding="utf-8") as f:
             for pid in hits:
-                f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": d.get("hook_event_name"), "hook": pid,
+                f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "event": d.get("hook_event_name"), "hook": pid,
                                     "session": d.get("session_id")}) + "\n")
     except Exception:
         pass
@@ -401,15 +403,15 @@ def on_stop(d):
         return None
     event = bool(AGENT_EVENT.search(last_user))
     soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
-    if soft:
-        soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
     checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
     hits = [pid for pid, msg in checks if msg]
     why = "\n".join(msg for _, msg in checks if msg)
     if not why:
+        if soft:
+            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
         return None
     log_block(d, hits)
-    return {"decision": "block", "reason": why}
+    return {"decision": "block", "reason": "\n".join([why] + soft)}  # one message with every hit
 
 
 def on_subagent_stop(d):

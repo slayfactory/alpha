@@ -444,5 +444,17 @@ class T3Harness(unittest.TestCase):
         self.assertIn("запусти", H.on_stop({"transcript_path": p, "session_id": "c3"})["reason"])
 
 
+class AuditBites(unittest.TestCase):
+    def test_english_go_questions_and_one_message(self):
+        self.assertIn("запусти", H.go_verdict("Done.\nShall I proceed?"))
+        self.assertIn("запусти", H.go_verdict("Done.\nWant me to run it?"))
+        text = "Согласен.\n" + lines(7) + "\nLaunching?"
+        path = transcript(user("hi"), assistant(text))
+        r = H.on_stop({"transcript_path": path, "session_id": "ab1", "last_assistant_message": text})["reason"]
+        for k in ("запусти", "число", "Длинно"):
+            self.assertIn(k, r)
+        self.assertIsNone(H.soft_pop("ab1"))
+
+
 if __name__ == "__main__":
     unittest.main()

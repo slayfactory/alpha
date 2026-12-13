@@ -153,7 +153,8 @@ class Prompt(unittest.TestCase):
 
     def test_context_guard_and_checklist(self):
         p = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000}))
-        ctx = H.on_prompt({"transcript_path": p, "prompt": "<task-notification>x"})["hookSpecificOutput"]["additionalContext"]
+        note = "<task-notification>\n<summary>Agent \"Critic\" finished</summary>\n<result>win rate 52 %, Sharpe 1.1, 9 stops</result></task-notification>"
+        ctx = H.on_prompt({"transcript_path": p, "prompt": note})["hookSpecificOutput"]["additionalContext"]
         self.assertIn("270k", ctx)
         self.assertIn("В-264", ctx)
         self.assertIn("В-282", ctx)
@@ -562,8 +563,8 @@ class OwnerOrder(unittest.TestCase):
     def test_reason_joins_the_other_stop_rules(self):
         self.prompt(self.ORDER)
         r = self.stop("\n".join(f"строка {i}" for i in range(12)))
-        self.assertNotIn("Длинно", r["reason"])  # length is a next-turn warning now
-        self.assertIn("Длинно", soft_of("s1"))
+        self.assertIn("Длинно", r["reason"])  # a block carries every hit in one message
+        self.assertIsNone(soft_of("s1"))  # ...and then there is nothing left to warn about
         self.assertIn("Приказ владельца не записан", r["reason"])
 
     def test_old_orders_expire_and_a_broken_file_fails_open(self):
@@ -693,6 +694,72 @@ class CardGate(unittest.TestCase):
             self.assertEqual(self._kb.main(["--kb", os.path.join(tmp, "kb"), "precommit"]), 0)
 
 
+
+
+class AuditBites(unittest.TestCase):
+    """Live e2e + critic audit (13.12): English go-questions, every hit in one block, ids only for the owner, a checklist only for research
+    results, a zoned block log, the T3 spawn tools under the brief gate."""
+    def test_english_go_questions_blocked(self):
+        for q in ("Launching?", "Shall I proceed?", "Want me to run the full pass on Sofia?", "Should I go ahead?", "Ready to launch?"):
+            self.assertIn("запусти", H.go_verdict("Done.\n" + q), q)
+        self.assertIsNone(H.go_verdict("Want me to run?\nOwner decision: money"))
+        self.assertIsNone(H.go_verdict("The service is launching. I proceed with the plan."))
+
+    def test_stop_reports_every_hit_in_one_message(self):
+        text = "TK-5 готов, запас 3 bps.\n" + "\n".join(f"строка {i}" for i in range(7)) + "\nЗапускать?"
+        r = H.on_stop({"transcript_path": transcript(user("что там?"), assistant(text)), "session_id": "ah1"})["reason"]
+        for k in ("запусти", "номеров", "bps", "Длинно"):
+            self.assertIn(k, r)
+        self.assertEqual(len(r.splitlines()), 4)
+        self.assertIsNone(soft_of("ah1"))
+
+    def test_bare_id_only_in_owner_facing_text(self):
+        self.assertEqual([h[0] for h in H.style_verdict("TK-5 готов, отчёт в карточке.", False)], ["bare-id"])
+        self.assertEqual(H.style_verdict("Brief for the executor of TK-5: read kb/task/TK-5.md, then B-12.", False), [])
+        self.assertEqual(H.style_verdict("Готово, карточка `kb/task/TK-5.md`.", False), [])
+
+    NOTE = "<task-notification>\n<summary>%s</summary>\n<result>%s</result>\n</task-notification>"
+
+    def test_checklist_only_for_research_results(self):
+        full = H.event_check(self.NOTE % ('Agent "Critic" finished', "Sharpe 1.2, win rate 51 %, 8 stops"))
+        self.assertIn("В-264", full)
+        generic = H.event_check(self.NOTE % ('Agent "Fix hook" finished', "Tests 132 pass, branch x @ abc"))
+        self.assertNotIn("В-264", generic)
+        self.assertLess(len(generic), 300)
+        self.assertIsNone(H.event_check(self.NOTE % ('Background command "pytest" completed (exit code 0)', "")))
+        self.assertIsNone(H.event_check(self.NOTE % ('Monitor "x" stream ended', "Sharpe 1")))
+        self.assertIsNone(H.on_prompt({"prompt": self.NOTE % ('Monitor "x" stream ended', "")}))
+
+    def test_block_log_has_the_zone(self):
+        self.assertRegex(H.stamp(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
+
+    def test_t3_spawn_tools_get_the_brief_gate(self):
+        ok = "«сделай хуки» Thesis: x\nSplit: none — 1 part, one file"
+        t = "mcp__t3-code__"
+        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": ok, "role": "implementation"}}), [])
+        ids = lambda d: sorted(h[0] for h in H.pretool_verdict(d))
+        self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}),
+                         ["spawn-quote", "spawn-split", "spawn-thesis"])
+        self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "Owner words: n/a — tooling", "role": "review"}}), [])
+        self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "x", "message": "Role: executor. go"}}),
+                         ["spawn-quote", "spawn-split", "spawn-thesis"])
+        self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "idle"}}), [])
+        self.assertEqual(ids({"tool_name": t + "create_threads", "tool_input": {"threads": [{"prompt": ok}, {"prompt": "no quote"}]}}), ["spawn-quote"])
+        self.assertEqual(ids({"tool_name": t + "t3_thread_read", "tool_input": {"threadId": "x"}}), [])
+
+    def test_matcher_covers_the_t3_spawn_tools(self):
+        with open(os.path.join(os.path.dirname(HOOK), "..", "settings.json"), encoding="utf-8") as f:
+            pre = json.load(f)["hooks"]["PreToolUse"]
+        m = [g["matcher"] for g in pre if "alpha_hooks" in g["hooks"][0]["command"]][0]
+        for tool in ("mcp__t3-code__delegate_task", "mcp__t3-code__t3_thread_launch", "mcp__t3-code__create_threads", "Agent", "Bash"):
+            self.assertRegex(tool, m)
+        self.assertNotRegex("mcp__t3-code__t3_thread_read", m)
+
+    def test_agree_opener_is_the_enforced_rule(self):  # the owner's rule: first line yes / no / partly + the number, never «согласен»
+        self.assertEqual([h[0] for h in H.style_verdict("Согласен: 5 из 5.", False)], [])  # a number in the line passes
+        self.assertEqual([h[0] for h in H.style_verdict("Согласен, делаем.", False)], ["agree-opener"])
+        self.assertEqual(H.style_verdict("Да: 5 из 5.", False), [])
+        self.assertEqual(H.style_verdict("Частично: 3 из 5.", False), [])
 
 
 class T3Harness(unittest.TestCase):
