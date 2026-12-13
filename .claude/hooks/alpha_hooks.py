@@ -320,6 +320,8 @@ def style_verdict(text, agent_event):
     first = re.sub(r"^[\s>*_#-]+", "", lines[0]) if lines else ""
     if AGREE_OPEN.search(first) and not re.search(r"\d", first):
         out.append(("agree-opener", "Первая строка — число, не «согласен»."))
+    if SC and SC.promise_verdict(text):  # owner 14.12 (В-307): a promise of future behaviour in words; the coordinator only (the child path returns earlier)
+        out.append(("promise", SC.promise_verdict(text)))
     if AUC.search(bare) and "из 100" not in bare:
         out.append(("auc", "Модель — «из 100 сигналов верны N», не AUC."))
     if agent_event and (IDLE_FIRST.search(first) or IDLE_PHRASE.search(bare)):

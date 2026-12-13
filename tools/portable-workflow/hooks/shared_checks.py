@@ -290,6 +290,22 @@ def split_none_verdict(prompt):
     return "Split: none на задачу из %d частей в %d модулях — режь до 4 исполнителей или назови зависимость («Split: none — chain: …»)." % (items, len(mods))
 
 
+# ---------- the promise ban (owner 14.12: «запрет на словесные постановки и обещания в духе "я теперь буду делать так"», В-307) ----------
+# A rule is a check, not a sentence: a coordinator's final reply that promises future behaviour in words is returned. Tight list; a promise needs the
+# first-person future («буду», «сделаю») or the promise word itself - «буду ждать результата» is a plan for the task, not a promise about conduct.
+PROMISE = re.compile(r"\bтеперь\s+(?:я\s+)?буду\b|\bвпредь\b|\bбольше\s+не\s+буду\b|\bобещаю\b|\bзапомню\b|\bучту\b|"
+                     r"\bбуду\s+(?:делать|поступать|действовать)\s+так\b|\bбуду\s+так\s+(?:делать|поступать|действовать)\b|"
+                     r"\bв\s+следующий\s+раз\s+(?:я\s+)?(?:буду|не\s+буду|сделаю|не\s+сделаю|проверю|учту|стану)\b", re.I)
+PROMISE_MSG = "Обещание словами запрещено: сделай проверку (хук) или убери фразу."
+
+
+def promise_verdict(text):
+    """A coordinator's reply that promises future behaviour in words -> the one-line message (code, `inline code` and «owner quotes» are not our words)."""
+    bare = re.sub(r"```.*?```", "", text or "", flags=re.S)
+    bare = re.sub(r"«[^»]*»|`[^`]*`", "", bare)
+    return PROMISE_MSG if PROMISE.search(bare) else None
+
+
 # a TEST PASS brief (owner 13.12 «сократи вдвое ждать»: the full suite runs only at landing) must name the subset - a path / test file / -k - or `-n N`
 TEST_BRIEF = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass", re.I)
 SPEED_ANY = re.compile(r"^Speed:.*$", re.M | re.I)

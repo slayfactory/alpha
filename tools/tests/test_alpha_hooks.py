@@ -370,6 +370,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 3 by sheet"), [])
         self.assertEqual(spawn("executor", t, base + "\nSplit: none — 1 part, one file"), [])
         self.assertEqual(spawn("executor", t, base + "\nSplit: none"), ["spawn-split"])  # no reason
+        self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 2 by file"), [])  # В-306: a small task may go to 2 executors under low load, never forced
         self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 3"), ["spawn-split"])  # no unit
         self.assertEqual(spawn("executor", t, base + " Split: 2 of 3 by sheet"), ["spawn-split"])  # not a line of its own
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", "Owner: «да»"), [])
@@ -797,6 +798,12 @@ class AuditBites(unittest.TestCase):
         for tool in ("mcp__t3-code__delegate_task", "mcp__t3-code__t3_thread_launch", "mcp__t3-code__create_threads", "Agent", "Bash"):
             self.assertRegex(tool, m)
         self.assertNotRegex("mcp__t3-code__t3_thread_read", m)
+
+    def test_promise_ban_is_a_check_for_the_coordinator(self):  # В-307: a verbal promise of future behaviour is returned, a normal report passes
+        self.assertEqual([h[0] for h in H.style_verdict("Да: 5 из 5.\nВпредь буду проверять.", False)], ["promise"])
+        self.assertEqual([h[0] for h in H.style_verdict("Да: 5 из 5.\nЗапомню это.", False)], ["promise"])
+        self.assertEqual(H.style_verdict("Да: 5 из 5.\nБуду ждать результата прогона.", False), [])
+        self.assertEqual(H.style_verdict("Да: 5 из 5.\nПравило: «впредь так не делать».", False), [])
 
     def test_agree_opener_is_the_enforced_rule(self):  # the owner's rule: first line yes / no / partly + the number, never «согласен»
         self.assertEqual([h[0] for h in H.style_verdict("Согласен: 5 из 5.", False)], [])  # a number in the line passes

@@ -223,6 +223,8 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it"), ["spawn-split"])
         self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: 2 of 3 by sheet"), [])
         self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: none"), ["spawn-split"])
+        self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: 2 of 2 by file"), [])  # В-306: a small task may go to 2 executors, never forced
+        self.assertEqual(spawn("executor", "исп · parser-cache · v1", q + "do it\nSplit: none — 1 part, one file"), [])
         self.assertEqual(spawn("verifier", "пров · parser-cache · v1", q + "check it"), [])
         self.assertEqual(spawn("critic", "крит · plan-review · v1", q + "check it"), [])
 
@@ -364,6 +366,26 @@ class Prompt(unittest.TestCase):
     def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
         self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
         self.assertIsNone(H.on_prompt({"prompt": "посчитай что-нибудь"}))
+
+
+class PromiseBan(unittest.TestCase):
+    """Owner 14.12 (В-307): the coordinator's reply with a verbal promise of future behaviour is returned; ordinary reports pass; a child is not checked."""
+    def test_promises_blocked(self):
+        for t in ("Теперь буду проверять сначала число.", "Впредь так не сделаю.", "Больше не буду так делать.", "Обещаю проверить.", "Запомню это.",
+                  "Учту в работе.", "Буду делать так всегда.", "В следующий раз проверю до запуска.", "Буду так поступать."):
+            self.assertEqual(H.SC.promise_verdict("Да: 3 из 5.\n" + t), "Обещание словами запрещено: сделай проверку (хук) или убери фразу.", t)
+
+    def test_normal_reports_pass(self):
+        for t in ("Буду ждать результата прогона.", "Результат учтён в таблице: 12 из 40.", "Хук проверяет это на каждом ответе.", "В следующий раз прогон на 12 ядрах.",
+                  "Ждём вердикт критика, потом слияние.", "Запомнить данные в кэше: 3 файла.", "Правило владельца: «впредь так не делать».", "`впредь` в коде", "```\nобещаю\n```"):
+            self.assertIsNone(H.SC.promise_verdict("Да: 3 из 5.\n" + t), t)
+
+    def test_stop_blocks_coordinator_not_child(self):
+        path = transcript(user("что там?"), assistant("Да: 3 из 5.\nВпредь буду проверять."))
+        r = H.on_stop({"transcript_path": path, "session_id": "pb1", "last_assistant_message": "Да: 3 из 5.\nВпредь буду проверять."})
+        self.assertIn("Обещание словами запрещено", r["reason"])
+        path = transcript(user("что там?"), assistant("Да: 3 из 5."))
+        self.assertIsNone(H.on_stop({"transcript_path": path, "session_id": "pb2", "last_assistant_message": "Да: 3 из 5."}))
 
 
 class Stop(unittest.TestCase):
