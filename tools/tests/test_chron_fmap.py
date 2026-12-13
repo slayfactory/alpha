@@ -29,8 +29,8 @@ def row(hyp, **kw):
 class TestFmap(Base):
     def setUp(self):
         super().setUp()
-        self.st.hyp_import([{"title": "Shallower first lot e 0,25", "era": "P-42", "status": "кандидат", "aliases": ["TK-851"]},
-                            {"title": "Skip when OI falls", "era": "P-42", "status": "не ясно", "aliases": ["lever:OI down"]}])
+        self.st.hyp_import([{"title": "Shallower first lot e 0,25", "era": "P-42", "vessel": "wins", "status": "кандидат", "aliases": ["TK-851"]},
+                            {"title": "Skip when OI falls", "era": "P-42", "vessel": "stops", "status": "не ясно", "aliases": ["lever:OI down"]}])
 
     def jfile(self, payload):
         p = os.path.join(self.tmp.name, "map.json")
@@ -120,7 +120,7 @@ class TestFmap(Base):
         conn = chron.connect(db)
         self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], chron.SCHEMA_VERSION)
         st = chron.Store(conn)
-        st.hyp_import([{"title": "x", "era": "P-42", "status": "кандидат"}])
+        st.hyp_import([{"title": "x", "era": "P-42", "vessel": "wins", "status": "кандидат"}])
         r = row("H-001", base="K5N", y26_aff=14, months=[{"mo": "2026-01", "usd": 1.0}])
         self.assertEqual(st.fmap_import({"rows": [r]})["rows"], 1)
         self.assertEqual(st.check_db(), [])

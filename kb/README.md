@@ -33,7 +33,7 @@ A new card from a template (`kb/_templates/<type>.md`): `python tools/kb.py new 
 
 ## Rules for threads
 
-1. **A result = a card.** The outcome of work is a card in `kb/` (`finding`, `decision`, `runbook`, `rule`…), not a new «dump» file: the report and its data go beside the task card (`kb/task/TK-NNN/`); `docs/findings/` is frozen and takes no new files (TK-1007).
+1. **A result = a card.** The outcome of work is a card in `kb/` (`task`, `decision`, `runbook`, `rule`…), not a new «dump» file: the report and its data go beside the task card (`kb/task/TK-NNN/`); `docs/findings/` is frozen and takes no new files (TK-1007). What was learned about an idea is settled by vessel in the hypothesis bank (`chron.py hyp set --vessel`, В-312), not in a `finding` card (that type is unused and archived).
 2. **The status and «Next» live in the task card** (`kb/task/TK-NNN.md`, sections «State» and «Next»); we do not create new `handoff-vN`.
 3. Every card links to at least one other; `docs/**` files — by path, numbers — with a source (`[[docs/…]]`).
 4. **`python tools/kb.py check` before a commit.** The git pre-commit hook (`python tools/kb.py install-hook`, TK-1005) runs it by itself if `kb/` is in the commit; red — the commit does not pass.
