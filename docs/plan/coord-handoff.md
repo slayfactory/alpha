@@ -66,6 +66,6 @@ Landed later: TK-1042, TK-1043 (verifier nits: TK-1042.md:434 «candidate» word
 - Owner style (13.12): write only a result with a number or his decision; no process notes; correct own wrong numbers at once (the sleeve +0.5–0.9 was a leverage model; without leverage ≈ +0.05 pp).
 
 ### 13.12 late (GMT+4)
-- Landed: TK-1052 (no-burst exit: critic PASS, true− seen only), TK-1054 part 1 (`breakout tick --jobs`, 34 cells 32.9 → 8.3 s, byte-equal; tag archive/tk-1054-p1). Cards В-305 (speed is an axiom; executor run briefs need `Speed:` — hook `spawn-speed`).
-- Running: TK-1053 registered run (SMA20 sleeve, reading A); TK-1054 part 2 (PGO + continuous driver, worktree of its own; its card section will conflict with part 1's TK-1054.md — merge by hand).
+- Landed: TK-1052 (no-burst exit: critic PASS, true− seen only), TK-1053 (SMA20 sleeve registered run, reading A; card done), TK-1054 part 1 (`breakout tick --jobs`, 34 cells 32.9 → 8.3 s, byte-equal; tag archive/tk-1054-p1). Cards В-305 (speed is an axiom; executor run briefs need `Speed:` — hook `spawn-speed`).
+- Running: TK-1054 part 2 (PGO + continuous driver, worktree of its own; its card section will conflict with part 1's TK-1054.md — merge by hand).
 - Next: TK-1054 part 2 → verifier → land, then driver + --jobs default for all runs; offer to the owner: recorded price paths per trade for exit-only campaigns (≈ 1000× for exit cells, догадка) — awaiting his yes.

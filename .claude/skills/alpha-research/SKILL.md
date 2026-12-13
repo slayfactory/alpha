@@ -31,6 +31,7 @@ the scripts in `scripts/`. The ManifoldBT engine advertising and the position-si
 | report with a verdict | the task card `kb/task/TK-N.md` + `kb/task/TK-N/<topic>-<YYYY-MM-DD>.md` by `templates/report.md` (`docs/findings/` is frozen, no new files); tables — RULEBOOK §5; the verdict and numbers — a Chronicle entry |
 | registry (what was tried, with what value, what came out) | the Chronicle: `python tools/chron.py list --project П-<NN>` |
 | idea bank | the hypothesis bank in the Chronicle DB: `python tools/chron.py hyp list / add / set` (an idea ≠ a protocol) |
+| before a new hypothesis | `python tools/chron.py known --vessel <stops · small-minuses · wins · size · gauge>`: everything the bank holds on that vessel, dropped and «не работает» rows included (worse variants are material to reason over, В-312); a new П-42 row / verdict needs `--vessel` (`chron.py check`) |
 | critic check of a protocol or report | `templates/review.md`; the record goes to `docs/research/reviews/` |
 
 ## The order of work — five gates

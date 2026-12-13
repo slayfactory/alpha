@@ -339,10 +339,10 @@ class Shell(unittest.TestCase):
             self.assertEqual(bash(c), [], c)
 
 
-GOOD_BRIEF = "git merge master.\nDEADLINE 21:30\nSplit: none — 1 part, one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память» Thesis: x Vessel: stops Ceiling: 0,3 pp"
+GOOD_BRIEF = "git merge master.\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память»"
 
 
-def spawn(kind, desc, prompt, effort="high"):  # TK-1063: the base requires `effort: high` of every executor without an «Effort:» line
+def spawn(kind, desc, prompt, effort="high"):  # TK-1067: the base reads the Type line: edit = effort high, run = the frontmatter xhigh
     return [h[0] for h in H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": prompt, "effort": effort})]
 
 
@@ -356,15 +356,18 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner words: n/a — own helper task"), [])
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
-    def test_thesis_gate_only_for_executors(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance
-        brief = "DEADLINE 21:30\nSplit: none — 1 part, one file\nOwner: «ну вот постоянно складывалось»"
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief), ["spawn-thesis"])
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: what we see → what we do → why money comes"), [])  # no Vessel / Ceiling needed
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Row: n/a — code only", effort=None), ["spawn-effort"])  # code edit: effort high is required
+    def test_thesis_gate_only_for_type_run(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance; edit / read carry none (TK-1067)
+        brief = "Type: run\nSplit: none — 1 part, one file\nSpeed: parallel jobs\nOwner: «ну вот постоянно складывалось»"
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief, effort=None), ["spawn-thesis"])
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + "\nThesis: what we see → what we do → why money comes", effort=None), [])  # no Vessel / Ceiling needed
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: x", effort=None), ["spawn-thesis"])  # not a line of its own
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit")), [])  # a code edit: no thesis
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "read"), effort=None), [])  # a read: no thesis, no effort rule
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit"), effort=None), ["spawn-effort"])  # code edit: effort high is required
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
 
     def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
-        base = "DEADLINE 21:30\nOwner: «ну вот постоянно складывалось» Thesis: x"
+        base = "Type: edit\nSpeed: n/a — x\nOwner: «ну вот постоянно складывалось»"
         t = "исп · TK-1 · a · v1"
         self.assertEqual(spawn("executor", t, base), ["spawn-split"])
         self.assertEqual(spawn("executor", t, base + "\nSplit: 2 of 3 by sheet"), [])
@@ -693,7 +696,7 @@ class CardGate(unittest.TestCase):
     import kb as _kb
 
     FULL = ("---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-11\nlinks: []\nsupersedes: []\n---\n"
-            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## Weak points\n- x\n\n## Development\n- y\n")  # kb-pack: a done card also ends with development paths (RULEBOOK §4)
+            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## State\nok\n\n## Weak points\n- x\n\n## Development\n- y\n")  # kb-pack: a done card also ends with development paths (RULEBOOK §4)
 
     # the run-card shape of kb-pack (RULEBOOK §2 / §5): data sheet, without top 3, monthly rows, robustness, deposit; this test class is about the key metrics
     SHAPE = "\n## Data\nsheet\nwithout top 3: 1\n2026-01 1 %\n2026-02 2 %\n2026-03 3 %\n## Robustness\nok, deposit 100\n"
@@ -778,15 +781,15 @@ class AuditBites(unittest.TestCase):
         self.assertRegex(H.stamp(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
 
     def test_t3_spawn_tools_get_the_brief_gate(self):
-        ok = "«сделай хуки» Thesis: x\nDEADLINE 21:30\nSplit: none — 1 part, one file"
+        ok = "«сделай хуки»\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — x"
         t = "mcp__t3-code__"
         self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": ok, "role": "implementation"}}), [])
         ids = lambda d: sorted(h[0] for h in H.pretool_verdict(d))
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}),
-                         ["spawn-deadline", "spawn-quote", "spawn-split", "spawn-thesis"])
+                         ["spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "Owner words: n/a — tooling", "role": "review"}}), [])
         self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "x", "message": "Role: executor. go"}}),
-                         ["spawn-deadline", "spawn-quote", "spawn-split", "spawn-thesis"])
+                         ["spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
         self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "idle"}}), [])
         self.assertEqual(ids({"tool_name": t + "create_threads", "tool_input": {"threads": [{"prompt": ok}, {"prompt": "no quote"}]}}), ["spawn-quote"])
         self.assertEqual(ids({"tool_name": t + "t3_thread_read", "tool_input": {"threadId": "x"}}), [])
@@ -875,7 +878,7 @@ def spawn_inp(kind, desc, prompt, **kw):
 class SpawnPack(unittest.TestCase):
     """Rows 3 17 31-33 79 80 125: replayed over the 345 spawns since 06.12 (see the commit message for the counts)."""
     T = "исп · TK-1 · a · v1"
-    BASE = "DEADLINE 21:30\nSplit: none — 1 part, one file\nOwner: «ну вот» Thesis: x"
+    BASE = "Split: none — 1 part, one file\nOwner: «ну вот»"  # + a Type / Speed line per test
 
     def ids(self, **kw):
         return [h[0] for h in H.spawn_verdict(spawn_inp(**kw))]
@@ -886,38 +889,38 @@ class SpawnPack(unittest.TestCase):
         for k in ("reader", "light", "Explore", "claude-code-guide"):
             self.assertEqual(self.ids(kind=k, desc="x", prompt="y"), [], k)
 
+    EDIT = BASE + "\nType: edit\nSpeed: n/a — one file"
+    RUN = BASE + "\nType: run\nThesis: x\nSpeed: parallel jobs"
+
     def test_effort_code_high_run_xhigh(self):
-        code = self.BASE + "\nRow: n/a — code only"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort=None), ["spawn-effort"])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="xhigh"), [])  # TK-1063: the base accepts high and above (was: exactly high)
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])
-        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs\nEffort: frontmatter — run"  # TK-1063: the run is named by the line, not guessed from words
-        self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort=None))  # frontmatter xhigh
-        self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort="high"))
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort=None), ["spawn-effort"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="xhigh"), [])  # the base accepts high and above
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="high"), [])
+        self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN, effort=None))  # frontmatter xhigh
+        self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN, effort="high"))  # run + high = denied, no escape line
+        self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN + "\nEffort: frontmatter — run", effort="high"))
 
     def test_run_brief_needs_critic_fee_window(self):
-        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=run), ["spawn-critic", "spawn-fee", "spawn-window"])
+        run = self.RUN + "\nrun it strictly."
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=run, effort=None), ["spawn-critic", "spawn-fee", "spawn-window"])
         rev = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
         with open(rev, "w", encoding="utf-8") as f:
             f.write("PASS on the protocol")
         ok = run + f"\nCritic: {rev}\nFee: 3 bps taker\nWindow: 2025-06-28 → end of data"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=ok), [])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=ok, effort=None), [])
         with open(rev, "w", encoding="utf-8") as f:
             f.write("FIX: the window is wrong")
-        self.assertIn("spawn-critic", self.ids(kind="executor", desc=self.T, prompt=ok))
+        self.assertIn("spawn-critic", self.ids(kind="executor", desc=self.T, prompt=ok, effort=None))
         na = run + "\nCritic: n/a — rerun of frozen P-42\nFee: x\nWindow: 2025-09-01 → end. Reason: the feed starts then"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=na), [])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=na, effort=None), [])
         short = na.replace(" Reason: the feed starts then", "")
-        self.assertIn("spawn-window", self.ids(kind="executor", desc=self.T, prompt=short))
-        code = self.BASE + "\nRow: n/a — code only"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])  # a code brief is not a run
+        self.assertIn("spawn-window", self.ids(kind="executor", desc=self.T, prompt=short, effort=None))
+        code = self.EDIT + "\nrun it strictly."  # the registered-run checks are inside a Type: run brief only
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])
 
-    def test_deadline_line(self):
-        no = "Split: none — 1 part, one file\nOwner: «ну вот» Thesis: x"
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=no), ["spawn-deadline"])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt="Deadline: 21:30\n" + no), [])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt="DEADLINE soon\n" + no), ["spawn-deadline"])
+    def test_no_deadline_rule(self):  # TK-1067: nothing read DEADLINE (no timeout, no report check) - the line is neither required nor checked
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT), [])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt="DEADLINE soon\n" + self.EDIT), [])
 
     def test_brief_is_pointers_not_a_paste(self):
         self.assertIn("spawn-paste", self.ids(kind="verifier", desc="пров · TK-1 · a · v1", prompt="«да» " + "x" * 12_001))
@@ -926,9 +929,9 @@ class SpawnPack(unittest.TestCase):
 
     def test_third_version_needs_a_replan(self):
         t3 = "исп · TK-1 · a · v3"
-        self.assertEqual(self.ids(kind="executor", desc=t3, prompt=self.BASE), ["spawn-replan"])
-        self.assertEqual(self.ids(kind="executor", desc=t3, prompt=self.BASE + "\nReplan: the cell grid was wrong"), [])
-        self.assertEqual(self.ids(kind="executor", desc="исп · TK-1 · a · v2", prompt=self.BASE), [])
+        self.assertEqual(self.ids(kind="executor", desc=t3, prompt=self.EDIT), ["spawn-replan"])
+        self.assertEqual(self.ids(kind="executor", desc=t3, prompt=self.EDIT + "\nReplan: the cell grid was wrong"), [])
+        self.assertEqual(self.ids(kind="executor", desc="исп · TK-1 · a · v2", prompt=self.EDIT), [])
 
     def test_a_child_cannot_start_children(self):
         d = {"tool_name": "mcp__t3-code__delegate_task", "tool_input": {"task": "x", "role": "review"}, "agent_id": "a1", "agent_type": "executor"}
@@ -968,7 +971,7 @@ class IdleFixes(unittest.TestCase):
 
 
 class ChildReports(unittest.TestCase):
-    """Rows 23 and the new SubagentStop checks: per-agent caps, the six owner-rule lines, numbered items accounted."""
+    """Rows 23 and the new SubagentStop checks: per-agent caps, the two always-required owner-rule lines, numbered items accounted."""
     def stop(self, agent, text, pre=True, **kw):
         if pre and agent == "executor" and "Pre-check" not in text:
             text += "\nPre-check: pytest 3 passed\nWall: 2 s"  # a report with a commit carries the line (tested apart)
@@ -1011,23 +1014,24 @@ class ChildReports(unittest.TestCase):
             f.write(self.record(axes=False))
         self.assertIsNone(self.stop("verifier", f"LAND x\nReason: r\n{self.record(axes=False)}"))
 
-    def test_six_lines_in_the_report_or_the_record(self):
+    def test_two_lines_in_the_report_or_the_record(self):  # TK-1067: Scope vs owner words + Speed first; the others only as a finding
         for agent in ("verifier", "critic", "turbo-critic"):
             r = self.stop(agent, "PASS · record x.md")
             self.assertEqual(r["decision"], "block", agent)
             self.assertIn("Scope vs owner words", r["reason"])
             self.assertEqual(len(r["reason"].splitlines()), 1)
+        self.assertEqual(tuple(H.RECORD_LINES), ("Scope vs owner words", "Speed first"))
         rec = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
         with open(rec, "w", encoding="utf-8") as f:
             f.write(self.record())
         self.assertIsNone(self.stop("critic", f"PASS · {rec}"))
         with open(rec, "w", encoding="utf-8") as f:
-            f.write(self.record(missing=("Page only what asked", "One remark ≠ rule")))
+            f.write(self.record(missing=("Speed first",)))
         r = self.stop("critic", f"PASS · {rec}")["reason"]
-        self.assertIn("Page only what asked", r)
-        self.assertIn("One remark ≠ rule", r)
+        self.assertIn("Speed first", r)
         self.assertNotIn("Scope vs owner words", r)
-        self.assertIsNone(self.stop("verifier", "LAND\nReason: the six lines\n" + self.record()))  # in the report itself (over 5 lines needs a Reason)
+        self.assertNotIn("Page only what asked", r)  # not demanded
+        self.assertIsNone(self.stop("verifier", "LAND\nReason: the lines\n" + self.record()))  # in the report itself (over 5 lines needs a Reason)
         self.assertIsNone(self.stop("executor", "DONE branch x @ abc1234"))  # executors have no record lines
 
     def agent_file(self, *prompts):
@@ -1125,11 +1129,12 @@ class SpeedTimeSplit(unittest.TestCase):
     def test_brief_speed_and_split_none(self):
         def ids(prompt):
             return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
-        base = "Owner words: «x»\n"
+        base = "Owner words: «x»\nType: edit\n"
         self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest"))
         self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: pytest -n 4, subset"))
-        self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: parallel jobs"))  # a test pass names a subset / -n N
+        self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: pytest, parallel jobs"))  # a test pass names a subset / -n N
         self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: tools/tests/test_a.py only"))
+        base += "Speed: n/a — x\n"
         many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
         self.assertIn("spawn-split-none", ids(many))
         self.assertNotIn("spawn-split-none", ids(many.replace("none — one task", "none — chain: each needs the previous")))

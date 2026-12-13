@@ -36,10 +36,29 @@ def verdict_norm(v):
     if not isinstance(v, str):
         return v
     return VERDICT_EN.get(re.sub(r"[\s_-]+", " ", v.strip().lower()), v)
+
+
+def vessel_norm(v):
+    """TK-1066: «stops, size» / «size stops» → the stored form «stops,size» (VESSELS order, no repeats); empty → None; «none» stands alone; unknown value → ChronError."""
+    if v is None:
+        return None
+    toks = [t.replace("_", "-") for t in re.split(r"[\s,;+]+", str(v).strip().lower()) if t]
+    if not toks:
+        return None
+    bad = [t for t in toks if t not in VESSELS]
+    if bad:
+        raise ChronError("vessel «%s» — only %s (docs/research/VESSELS.md §1; several: comma separated)" % (", ".join(bad), " · ".join(VESSELS)))
+    if "none" in toks and set(toks) != {"none"}:
+        raise ChronError("vessel: «none» (a row outside П-42) stands alone")
+    return ",".join(t for t in VESSELS if t in toks)
+
+
+def vessel_has(stored, v):
+    return v in (stored or "").split(",")
 METRIC_COLS = ("side", "cell", "uni", "win", "trades", "usd", "mean_usd", "sharpe", "verdict", "same_data", "from_text", "src", "src_commit",
                "src_ptr", "extra")
 KINDS = ("verdict", "prereg", "amend", "freeze", "result", "step", "measure", "experiment", "correction", "note")
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 # why an entry has no numbers (TK-661): the metric_gap row — an explanation of the gap in the DB, not in the card
 GAP_REASONS = ("предрегистрация", "заморозка", "не запускалось", "числа не вписаны", "чисел сделок нет")
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -349,7 +368,7 @@ CREATE VIRTUAL TABLE fts_tr USING fts5(node UNINDEXED, title, body, tokenize='tr
 # is a hyp_log row (only appended); a row is never deleted — dropped / superseded instead.
 HYP_STATUSES = ("new", "postponed", "in work", "работает", "кандидат", "не ясно", "не работает", "dropped", "superseded")
 HYP_STATUS_EN = {"works": "работает", "candidate": "кандидат", "unclear": "не ясно", "does not work": "не работает", "in-work": "in work", "в работе": "in work"}
-HYP_FIELDS = ("title", "class", "era", "source", "src_date", "found_by", "status", "verdict", "next_step", "notes", "fable_reval")
+HYP_FIELDS = ("title", "class", "era", "source", "src_date", "found_by", "status", "verdict", "next_step", "notes", "fable_reval", "vessel", "task")
 MIGRATE[14] = """
 CREATE TABLE hyp(
   id TEXT PRIMARY KEY CHECK (id GLOB 'H-[0-9][0-9][0-9]*'),
@@ -808,7 +827,27 @@ def norm_move(old, new):
     return o, n
 
 
+# v17 (TK-1066, В-312, owner 14.12 «ок делай только без костылей»): results settle by vessel in the hypothesis bank. `vessel` — a value of docs/research/VESSELS.md §1
+# (VESSELS; several, comma separated; «none» for a row outside П-42) on hyp rows and on entries; `task` — the TK-NNN of the hyp row. The two meta keys fix the
+# boundary: rows older than it are never an error in `check` (no vessel), rows after it must have one (П-42). Re-running the step is a no-op (the step runs once).
+VESSELS = ("stops", "small-minuses", "wins", "size", "gauge", "none")
+MIGRATE[17] = """
+ALTER TABLE entry ADD COLUMN vessel TEXT;
+ALTER TABLE hyp ADD COLUMN vessel TEXT;
+ALTER TABLE hyp ADD COLUMN task TEXT;
+INSERT OR IGNORE INTO meta(key, value) SELECT 'vessel_after_entry', CAST(coalesce(max(id), 0) AS TEXT) FROM entry;
+INSERT OR IGNORE INTO meta(key, value) SELECT 'vessel_after_hyp', CAST(coalesce(max(CAST(substr(id, 3) AS INTEGER)), 0) AS TEXT) FROM hyp;
+"""
+
 # ───────────────────────── storage (runs where the DB lives) ─────────────────────────
+
+def step_exec(conn, stmt):
+    """One migration statement; an `ALTER TABLE t ADD COLUMN c` whose column is already there is skipped (a repeated step is a no-op, TK-1066)."""
+    m = re.match(r"(?is)^ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)", stmt)
+    if m and any(r[1] == m.group(2) for r in conn.execute("PRAGMA table_info(%s)" % m.group(1))):
+        return
+    conn.execute(stmt)
+
 
 def connect(path, ro=False):
     if ro and not Path(path).exists():
@@ -828,7 +867,7 @@ def connect(path, ro=False):
             conn.execute("BEGIN IMMEDIATE")
             if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
                 for stmt in split_sql(SCHEMA) + [x for v in sorted(MIGRATE) for x in split_sql(MIGRATE[v])]:
-                    conn.execute(stmt)
+                    step_exec(conn, stmt)
                 conn.execute(FTS_SQL)
                 maint_apply(conn)
                 conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
@@ -840,7 +879,7 @@ def connect(path, ro=False):
                 v = conn.execute("PRAGMA user_version").fetchone()[0]
                 for ver in range(v + 1, SCHEMA_VERSION + 1):
                     for stmt in split_sql(MIGRATE[ver]):
-                        conn.execute(stmt)
+                        step_exec(conn, stmt)
                 conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
                 conn.execute("COMMIT")
             except BaseException:      # a migration step failed (for example the v11 guard): roll back and release the file
@@ -952,6 +991,7 @@ class Store:
             raise ChronError("вид «%s» — только %s" % (e.get("kind"), ", ".join(KINDS)))
         if not (e.get("title") or "").strip():
             raise ChronError("нужен заголовок (--title)")
+        e["vessel"] = vessel_norm(e.get("vessel"))
         self.c.execute("BEGIN IMMEDIATE")
         try:
             dsts, bad = [], []
@@ -971,12 +1011,12 @@ class Store:
                 raise ChronError("ссылки не найдены: %s" % ", ".join(bad))
             body = e.get("body") or ""
             cur = self.c.execute(
-                "INSERT INTO entry(ts, task, project, kind, hypothesis, verdict, usd, trades, sharpe, same_data, title, body, fields, corrects, src, h, author, created)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO entry(ts, task, project, kind, hypothesis, verdict, usd, trades, sharpe, same_data, title, body, fields, corrects, src, h, author, created, vessel)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (e.get("ts") or now(), e.get("task"), e.get("project"), e["kind"], e.get("hypothesis"), e.get("verdict"),
                  e.get("usd"), e.get("trades"), e.get("sharpe"), e.get("same_data"), e["title"].strip(), body,
                  json.dumps(e["fields"], ensure_ascii=False) if e.get("fields") else None, e.get("corrects"), e.get("src"),
-                 sha(body), author, now()))
+                 sha(body), author, now(), e["vessel"]))
             nid = "L-%d" % cur.lastrowid
             if e.get("corrects"):
                 dsts.append("L-%d" % e["corrects"])
@@ -2072,6 +2112,7 @@ class Store:
         for r in self.c.execute("SELECT id FROM entry WHERE corrects IS NOT NULL AND corrects NOT IN (SELECT id FROM entry)"):
             issues.append("L-%d исправляет несуществующую запись" % r[0])
         issues += self.hyp_issues()   # TK-970: the hypothesis bank
+        issues += self.vessel_issues()   # TK-1066: a new П-42 row without a vessel
         issues += self.fmap_issues()  # TK-974: the feature map
         for r in self.c.execute("SELECT path, max(ver) AS ver, sha256 FROM doc GROUP BY path"):
             got = sha(self.reconstruct(r["path"], r["ver"]))
@@ -2109,6 +2150,13 @@ class Store:
                 raise ChronError("hyp: the title is one line")
             if k == "verdict" and v:
                 v = " ".join(canon_ref(x) for x in re.split(r"[\s,;]+", v) if x)
+            if k == "vessel":
+                v = vessel_norm(v)
+            if k == "task" and v:
+                ts = [x.upper() for x in re.split(r"[\s,;]+", v) if x]
+                if not all(re.fullmatch(r"TK-\d+", x) for x in ts):
+                    raise ChronError("hyp: task «%s» — TK-NNN (several: space separated)" % v)
+                v = " ".join(ts)
             out[k] = v if v != "" else None
         return out
 
@@ -2246,6 +2294,8 @@ class Store:
                     where.append("h.%s = ?" % k)
                     args.append(v)
         rows = self._hyp_rows("WHERE " + " AND ".join(where) if where else "", args)
+        if f.get("vessel"):
+            rows = [r for r in rows if vessel_has(r.get("vessel"), vessel_norm(f["vessel"]))]
         q = fold(f.get("q") or "")
         if q:
             rows = [r for r in rows if q in fold(" ".join(str(r.get(k) or "") for k in ("id", "title", "notes", "next_step", "aliases", "verdict", "fable_reval", "source")))]
@@ -2262,6 +2312,47 @@ class Store:
         counts = {r[0]: r[1] for r in self.c.execute("SELECT status, count(*) FROM hyp GROUP BY status")}
         return {"status": [s for s in HYP_STATUSES], "class": q("class"), "era": q("era"), "found_by": q("found_by"), "counts": counts,
                 "total": sum(counts.values())}
+
+    def vessel_issues(self):
+        """TK-1066: a verdict entry of П-42 (written by `add`, not imported from a source file) or a hypothesis row of П-42 (era «P-42» or empty) made after the migration boundary has no vessel → error; older rows are never an error."""
+        out = []
+        m = dict(self.c.execute("SELECT key, value FROM meta WHERE key IN ('vessel_after_entry', 'vessel_after_hyp')").fetchall())
+        ae, ah = int(m.get("vessel_after_entry") or 0), int(m.get("vessel_after_hyp") or 0)
+        for r in self.c.execute("SELECT id FROM entry WHERE id > ? AND kind = 'verdict' AND project IN ('П-42', 'P-42') AND src IS NULL AND coalesce(vessel, '') = '' ORDER BY id", (ae,)):
+            out.append("L-%d: a П-42 verdict entry without a vessel (add --vessel: %s)" % (r[0], " | ".join(VESSELS)))
+        for r in self.c.execute("SELECT id, era, vessel FROM hyp WHERE CAST(substr(id, 3) AS INTEGER) > ? ORDER BY id", (ah,)):
+            if not r["vessel"] and (r["era"] or "P-42") == "P-42":
+                out.append("%s: a П-42 hypothesis without a vessel (hyp set %s --vessel %s)" % (r["id"], r["id"], " | ".join(VESSELS)))
+        for t, q in (("entry", "SELECT 'L-' || id, vessel FROM entry WHERE vessel IS NOT NULL"), ("hyp", "SELECT id, vessel FROM hyp WHERE vessel IS NOT NULL")):
+            for nid, v in self.c.execute(q).fetchall():
+                try:
+                    if vessel_norm(v) != v:
+                        out.append("%s: vessel «%s» is not in the stored form" % (nid, v))
+                except ChronError as ex:
+                    out.append("%s: %s" % (nid, ex))
+        return out
+
+    KNOWN_GROUPS = ("работает", "кандидат", "не ясно", "dropped", "не работает")
+
+    def known(self, vessel):
+        """TK-1066: what the bank holds on one vessel (VESSELS value): rows by status group (all statuses, dropped and «не работает» included), the entries
+        tagged with it, and the count of rows without a vessel. → {vessel, groups: {status: [row]}, entries: [...], unassigned, total}."""
+        v = vessel_norm(vessel)
+        if not v or "," in v:
+            raise ChronError("known: one vessel of %s" % " · ".join(VESSELS))
+        rows = self._hyp_rows()
+        groups = {}
+        for r in rows:
+            if vessel_has(r.get("vessel"), v):
+                groups.setdefault(r["status"], []).append(r)
+        ents = [dict(x) for x in self.c.execute("SELECT id, ts, task, verdict, title, vessel FROM entry WHERE vessel IS NOT NULL ORDER BY id")]
+        ents = [x for x in ents if vessel_has(x["vessel"], v)]
+        return {"vessel": v, "groups": groups, "entries": ents, "total": len(rows), "unassigned": sum(1 for r in rows if not r.get("vessel"))}
+
+    def schema_info(self):
+        m = dict(self.c.execute("SELECT key, value FROM meta WHERE key IN ('vessel_after_entry', 'vessel_after_hyp')").fetchall())
+        return {"version": self.c.execute("PRAGMA user_version").fetchone()[0],
+                "entry": [x[1] for x in self.c.execute("PRAGMA table_info(entry)")], "hyp": [x[1] for x in self.c.execute("PRAGMA table_info(hyp)")], "meta": m}
 
     def hyp_issues(self):
         """check: verdict refs to entries / sections exist, aliases point to rows, statuses known, triggers present."""
@@ -3031,7 +3122,7 @@ def call(op, *args, **kw):
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs"}
+          "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "known", "schema_info"}
 
 
 def rpc_main():
@@ -3125,7 +3216,7 @@ def cmd_add(a):
     e = {"ts": a.ts, "task": a.task, "project": a.project.replace("P-", "П-", 1) if a.project else None, "kind": a.kind,
          "hypothesis": a.hyp, "verdict": a.verdict, "usd": a.usd, "trades": a.trades, "sharpe": a.sharpe,
          "same_data": 1 if a.same_data else (0 if a.not_same_data else None), "title": a.title, "body": read_body(a),
-         "corrects": a.corrects}
+         "corrects": a.corrects, "vessel": a.vessel}
     print(call("add_entry", e, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in links], author(), metrics,
                add_sec_ctx(a.task), parse_sections(a.section)))
     return 0
@@ -3350,6 +3441,8 @@ def cmd_show(a):
     if "entry" in r:
         e = r["entry"]
         print("%s · %s · %s · %s · вид %s · вердикт %s" % (n, e["ts"] or "без даты", e["project"] or "—", e["task"] or "—", e["kind"], e["verdict"] or "—"))
+        if e.get("vessel"):
+            print("vessel: %s" % e["vessel"])
         nums = [("$", e["usd"]), ("сделок", e["trades"]), ("Шарп", e["sharpe"])]
         if any(v is not None for _, v in nums) or e["same_data"] is not None:
             print("  " + "  ".join("%s %s" % (k, v) for k, v in nums if v is not None) + ("  найдено на этих данных" if e["same_data"] == 1 else ""))
@@ -3691,6 +3784,7 @@ def slim_copy(db, dst):
         conn.execute("BEGIN")
         tables = [r[0] for r in conn.execute("SELECT name FROM main.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'fts_%' AND name <> 'fts'")]
         counts = {}
+        conn.execute("DELETE FROM main.meta")   # the new DB holds the boundary rows of its own migration (v17); the live ones are copied below
         for t in tables:
             cols = ", ".join(r[1] for r in conn.execute("PRAGMA main.table_info(%s)" % t))
             where = " WHERE ckey IS NULL" if t == "metric" else ""
@@ -3938,7 +4032,8 @@ def cmd_tr(a):
 # ───────────────────────── the hypothesis bank (TK-970) ─────────────────────────
 
 HYP_OPT = (("title", "--title"), ("class", "--class"), ("era", "--era"), ("source", "--source"), ("src_date", "--date"), ("found_by", "--found-by"),
-           ("status", "--status"), ("verdict", "--verdict"), ("next_step", "--next"), ("notes", "--notes"), ("fable_reval", "--fable-reval"))
+           ("status", "--status"), ("verdict", "--verdict"), ("next_step", "--next"), ("notes", "--notes"), ("fable_reval", "--fable-reval"),
+           ("vessel", "--vessel"), ("task", "--task"))
 
 
 def hyp_fields_of(a):
@@ -3989,7 +4084,7 @@ def cmd_hyp(a):
         print("hyp import%s: new %d, already in the bank %d" % (" (dry run)" if a.dry_run else "", res["new"], res["same"]))
         return 0
     if c == "list":
-        rows = call("hyp_list", {"status": a.status, "class": a.cls, "era": a.era, "found_by": a.found_by, "q": a.q})
+        rows = call("hyp_list", {"status": a.status, "class": a.cls, "era": a.era, "found_by": a.found_by, "q": a.q, "vessel": a.vessel})
         if a.json:
             print(json.dumps(rows, ensure_ascii=False, indent=1))
             return 0
@@ -4007,7 +4102,7 @@ def cmd_hyp(a):
             return 0
         print("%s · %s" % (r["id"], r["title"]))
         for k, label in (("status", "status"), ("class", "class"), ("era", "era"), ("found_by", "found by"), ("source", "source"), ("src_date", "date"),
-                         ("verdict", "verdict"), ("next_step", "next step"), ("fable_reval", "Fable re-validation"), ("notes", "notes"), ("aliases", "aliases")):
+                         ("vessel", "vessel"), ("task", "task"), ("verdict", "verdict"), ("next_step", "next step"), ("fable_reval", "Fable re-validation"), ("notes", "notes"), ("aliases", "aliases")):
             print("  %-20s %s" % (label, r.get(k) or "—"))
         print("  history:")
         for x in r["log"]:
@@ -4034,6 +4129,39 @@ def cmd_hyp(a):
         print("hypotheses %d: %s" % (fc["total"], " · ".join("%s %d" % (s, fc["counts"][s]) for s in HYP_STATUSES if s in fc["counts"])))
         return 0
     raise ChronError("hyp: unknown command %s" % c)
+
+
+def cmd_known(a):
+    """TK-1066: one screen per vessel — every status group, dropped and «не работает» included (a worse-by-profit variant is material to reason over, never hidden)."""
+    k = call("known", a.vessel)
+    if a.json:
+        print(json.dumps(k, ensure_ascii=False, indent=1))
+        return 0
+    cut = lambda t, n: (t if len(t) <= n else t[:n - 1] + "…")
+    n_all = sum(len(v) for v in k["groups"].values())
+    print("vessel %s: %d hypothesis rows, %d tagged entries" % (k["vessel"], n_all, len(k["entries"])))
+    order = list(Store.KNOWN_GROUPS) + [s for s in k["groups"] if s not in Store.KNOWN_GROUPS]
+    for st in order:
+        rows = k["groups"].get(st) or []
+        if not rows:
+            continue
+        print("\n%s (%d)%s" % (st, len(rows), "" if st in Store.KNOWN_GROUPS else " — other status"))
+        for r in rows:
+            print("  %-6s %s | %s | next: %s" % (r["id"], cut(r["title"], 70), r.get("verdict") or "—", cut((r.get("next_step") or "—").replace("\n", " "), 80)))
+    if k["entries"]:
+        print("\nentries tagged: " + " ".join("L-%d%s" % (e["id"], "(%s)" % e["verdict"] if e.get("verdict") else "") for e in k["entries"]))
+    print("unassigned: %d (hypothesis rows without a vessel, of %d)" % (k["unassigned"], k["total"]))
+    return 0
+
+
+def cmd_migrate(a):
+    """TK-1066: bring the DB to the current schema (opening it does it; a current DB is left as it is) and print what is there. Idempotent."""
+    i = call("schema_info")
+    ok = "vessel" in i["entry"] and "vessel" in i["hyp"] and "task" in i["hyp"]
+    print("chron schema v%d (code v%d): entry.vessel %s, hyp.vessel %s, hyp.task %s; rows older than L-%s / H-%s need no vessel" % (
+        i["version"], SCHEMA_VERSION, "vessel" in i["entry"], "vessel" in i["hyp"], "task" in i["hyp"],
+        i["meta"].get("vessel_after_entry", "?"), i["meta"].get("vessel_after_hyp", "?")))
+    return 0 if ok and i["version"] == SCHEMA_VERSION else 1
 
 
 def fmap_line(r):
@@ -4119,6 +4247,7 @@ def main(argv=None):
     s.add_argument("--body-file", help="файл с текстом; «-» — stdin")
     s.add_argument("--link", action="append", help="L-N, PS-N, «P-42 §13.28», TK-NNN, В-NNN, карточка kb, SHA коммита, путь файла (повторяемо)")
     s.add_argument("--corrects", help="L-N: эта запись исправляет ту")
+    s.add_argument("--vessel", help="TK-1066, the vessel the result settles in: %s (several: comma separated; «none» — outside П-42); required for a new П-42 verdict (`chron.py check`)" % " | ".join(VESSELS))
     s.add_argument("--ts", help="когда сделано (по умолчанию — сейчас, GMT+4)")
     s.add_argument("--section", help="раздел Конфига вручную (TK-818; вместо разметки по ключам): " + " / ".join(SECTIONS + (NO_SEC,)) + "; несколько — через запятую")
     s.add_argument("--metric", action="append", help="число записи (повторяемо): «side=long; cell=L_n24; uni=h775; win=01.07–13.11; trades=181; usd=294.31;"
@@ -4294,6 +4423,8 @@ def main(argv=None):
         x.add_argument("--next", dest="next_step", help="the next step")
         x.add_argument("--notes")
         x.add_argument("--fable-reval", dest="fable_reval", help="the Fable re-validation of 09.12")
+        x.add_argument("--vessel", help="the vessel(s) the idea settles in: %s (several: comma separated; «none» — a row outside П-42)" % " | ".join(VESSELS))
+        x.add_argument("--task", help="TK-NNN of the task that handles / settled the idea (several: space separated)")
         x.add_argument("--alias", action="append", help="an old id of the idea (repeatable): Г-01, G16-A001, g017:H-001, plan1205:H1, lever:S1, Fable:A1")
     x = ps.add_parser("add", help="a new hypothesis → H-NNN")
     hyp_opts(x, title_required=True)
@@ -4306,6 +4437,7 @@ def main(argv=None):
     x.add_argument("--class", dest="cls")
     x.add_argument("--era")
     x.add_argument("--found-by", dest="found_by")
+    x.add_argument("--vessel", help="rows that carry this vessel")
     x.add_argument("-n", type=int, default=0, help="print at most N rows (0 — all)")
     x.add_argument("--json", action="store_true")
     x = ps.add_parser("show", help="one row + aliases + history (H-NNN or an alias)")
@@ -4319,6 +4451,12 @@ def main(argv=None):
     x.add_argument("--dry-run", action="store_true")
     ps.add_parser("stats", help="rows by status")
     s.set_defaults(fn=cmd_hyp)
+    s = sp.add_parser("known", help="TK-1066: what the bank holds on one vessel — rows by status (dropped and «не работает» shown), verdict ids, next step, `unassigned: N`")
+    s.add_argument("--vessel", required=True, help=" | ".join(VESSELS))
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_known)
+    s = sp.add_parser("migrate", help="TK-1066: bring the DB to the current schema (v17: vessel / task); repeat is a no-op")
+    s.set_defaults(fn=cmd_migrate)
     s = sp.add_parser("map", help="the feature map (TK-974): import | list | show | runs")
     ps = s.add_subparsers(dest="map_cmd", required=True)
     x = ps.add_parser("import", help="JSON {note, src, rows: [...], concl: [...]} → a new run (rows are only added)")
