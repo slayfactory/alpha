@@ -26,6 +26,7 @@ Any failure of the limiter = pass (never block work on a hook bug); a failed RAM
 import json
 import os
 import re
+import threading
 import time
 
 LIMIT = 4
@@ -51,8 +52,32 @@ def state_path(sid):
     return os.path.join(state_dir(), "children-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".json")
 
 
+def _retry_win(fn, secs=0.5):
+    """Windows answers WinError 5 (PermissionError) to mkdir / rmdir / replace / open while ANOTHER process (antivirus, indexer, a scanner) holds a
+    handle on the path (delete-pending state): a moment of contention, not a refusal. Retry for a short while, then raise. TK-1068: unhandled in
+    `Lock.__enter__` it escaped `spawn_gate`, which then allowed the child WITHOUT recording it (a 6th child got through)."""
+    end = time.time() + secs
+    while True:
+        try:
+            return fn()
+        except PermissionError:
+            if time.time() > end:
+                raise
+            time.sleep(0.01)
+
+
+class LockBusy(Exception):
+    """The state lock or the state file could not be had within the bound. The gate turns it into a refusal (BUSY_LINE), never into an unrecorded allow."""
+
+
+BUSY_LINE = "Счётчик агентов занят — повтори запуск."
+BUSY_ID = "child-limit-busy"  # the id the block log gets for this refusal
+
+
 class Lock:
-    """A directory as a lock (atomic mkdir): parallel PreToolUse hooks of one assistant message must not lose each other's entry."""
+    """A directory as a lock (atomic mkdir): parallel PreToolUse hooks of one assistant message must not lose each other's entry.
+    The wait is bounded (2.5 s); after it `LockBusy` is raised: fail closed (owner 14.12: «не с вероятность а работало»). A read-modify-write
+    without the lock could lose an entry, an unrecorded allow breaks the limit; a refused legal spawn is simply retried."""
     def __init__(self, sid):
         self.path = state_path(sid) + ".lock"
 
@@ -63,7 +88,7 @@ class Lock:
             try:
                 os.mkdir(self.path)
                 return self
-            except FileExistsError:
+            except (FileExistsError, PermissionError):  # PermissionError: the previous holder's rmdir is still pending (Windows)
                 try:
                     if time.time() - os.path.getmtime(self.path) > 10:  # a dead holder
                         os.rmdir(self.path)
@@ -71,23 +96,36 @@ class Lock:
                 except OSError:
                     pass
                 if time.time() > end:
-                    return self  # go on without the lock rather than block work
+                    raise LockBusy(self.path)
                 time.sleep(0.02)
 
     def __exit__(self, *a):
         try:
-            os.rmdir(self.path)
+            _retry_win(lambda: os.rmdir(self.path))
         except OSError:
             pass
 
 
 def load(sid, now=None):
+    """The state of the session. No file = empty. A file that cannot be read (OSError after the retries) raises `LockBusy`: an empty state read
+    from it would be saved over the live entries. A file that is not JSON is moved aside (kept as `.corrupt`) and read as empty."""
     now = now or time.time()
+    path = state_path(sid)
     try:
-        with open(state_path(sid), encoding="utf-8") as f:
-            st = json.load(f)
-    except (OSError, ValueError):
+        def read():
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        st = _retry_win(read, 0.5)
+    except FileNotFoundError:
         st = {}
+    except ValueError:
+        try:
+            os.replace(path, path + ".corrupt")
+        except OSError:
+            raise LockBusy(path)
+        st = {}
+    except OSError:
+        raise LockBusy(path)
     if not isinstance(st, dict):
         st = {}
     live = [e for e in st.get("live") or [] if isinstance(e, dict) and now - e.get("t", 0) <= STALE_S]
@@ -98,11 +136,18 @@ def load(sid, now=None):
 
 
 def save(sid, st):
-    os.makedirs(state_dir(), exist_ok=True)
-    tmp = state_path(sid) + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(st, f, ensure_ascii=False)
-    os.replace(tmp, state_path(sid))
+    tmp = "%s.%d.%d.tmp" % (state_path(sid), os.getpid(), threading.get_ident())
+    try:
+        os.makedirs(state_dir(), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False)
+        _retry_win(lambda: os.replace(tmp, state_path(sid)))
+    except OSError:  # not written = not recorded: the gate must refuse, never allow
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise LockBusy(state_path(sid))
 
 
 def sample_resources():
@@ -302,6 +347,8 @@ def spawn_gate(d):
                 save(sid, st)
                 return None
             return block_line(n, sample)
+    except LockBusy:  # fail closed and loud: the caller logs this line in the block log under BUSY_ID
+        return BUSY_LINE
     except Exception:
         return None
 
