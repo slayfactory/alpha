@@ -3,8 +3,8 @@
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
     python tools/portable-workflow/install.py --check [--home DIR]    # writes nothing; exit 1 when <home>/.claude differs
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py ->
-<home>/.claude/hooks; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py ->
+<home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
 registers the hook in <home>/.claude/settings.json (UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task), keeping every
 other entry. Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
 import argparse
@@ -19,11 +19,12 @@ BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->
 SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
 HOOK = "workflow_hooks.py"
 SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every spawn tool
-PRE = SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*"  # + the other T3 spawns, the shell (force-push), the artifact writes
+PRE = SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit"  # + the other T3 spawns, the shell (force-push, land_gate), the artifact writes, file edits (land_gate: the LAND records)
 POST = SPAWN + "|mcp__t3-code__task_cancel"  # a cancelled delegated task frees its slot
 EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
-HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py")  # copied next to the hook
+HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py")  # copied next to the hook
+BIN = ("land.sh",)  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
 
 
 def same_text(a, b):
@@ -115,6 +116,7 @@ class Run:
                     for n in sorted(files) if not n.endswith(".pyc")]
         out.append((os.path.join(HERE, "hooks", HOOK), os.path.join(self.claude, "hooks", HOOK)))
         out += [(os.path.join(HERE, "hooks", n), os.path.join(self.claude, "hooks", n)) for n in HELPERS]
+        out += [(os.path.join(HERE, "bin", n), os.path.join(self.claude, "bin", n)) for n in BIN]
         return out
 
     def check(self):
@@ -146,8 +148,10 @@ class Run:
         data = json.loads(raw)
         cmd = self.hook_command()
         hooks = data.setdefault("hooks", {})
+        for event in dict.fromkeys(e for e, _ in EVENTS):  # one pass per event: drop our old entries, then add every matcher
+            hooks[event] = [e for e in hooks.get(event, []) if not any(HOOK in (h.get("command") or "") for h in e.get("hooks", []))]
         for event, matcher in EVENTS:
-            entries = [e for e in hooks.get(event, []) if not any(HOOK in (h.get("command") or "") for h in e.get("hooks", []))]
+            entries = hooks[event]
             entry = {"hooks": [{"type": "command", "command": cmd, "timeout": TIMEOUT.get(event, 10)}]}
             if matcher:
                 entry = {"matcher": matcher, **entry}
@@ -178,6 +182,8 @@ def main():
     r.copy_tree(os.path.join(HERE, "skills", SKILL), os.path.join(r.claude, "skills", SKILL))
     for name in (HOOK,) + HELPERS:
         r.copy_file(os.path.join(HERE, "hooks", name), os.path.join(r.claude, "hooks", name))
+    for name in BIN:
+        r.copy_file(os.path.join(HERE, "bin", name), os.path.join(r.claude, "bin", name))
     r.merge_claude_md()
     r.register()  # last: the hook file exists, so a Windows short path can be taken
     return 0

@@ -22,9 +22,11 @@ import sys
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _TRIGGERS = ('"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push")
+_LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*")
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
-    if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS):
+    if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS) \
+            and not any(k in _RAW.lower() for k in _LAND_TRIGGERS):  # land_gate: a git line, the records file
         sys.exit(0)
 
 import json
@@ -553,8 +555,13 @@ def on_prompt(d):
 
 
 def on_pretool(d):
-    hits = pretool_verdict(d)
-    if not hits and limiter() and (d.get("tool_name") or "") in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: ≤ 4 live children, a 5th by resources
+    tool = d.get("tool_name") or ""
+    hits = []
+    lg = helper("land_gate")
+    if lg and tool not in SPAWN_TOOLS:  # the default branch moves only via ~/.claude/bin/land.sh
+        hits += lg.pretool(d)
+    hits += pretool_verdict(d)
+    if not hits and limiter() and tool in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: <= 4 live children, a 5th by resources
         why = limiter().spawn_gate(d)
         hits = [("child-limit", why)] if why else []
     if not hits:
@@ -616,6 +623,7 @@ def on_stop(d):
 
 
 def on_subagent_stop(d):
+    helper("land_gate") and helper("land_gate").record_verdict(d)  # a verifier's `LAND <branch> <sha>` line becomes a hook-owned record
     if limiter():
         limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")
