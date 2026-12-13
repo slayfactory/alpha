@@ -174,9 +174,8 @@ class Prompt(unittest.TestCase):
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
-    def test_child_result_gets_check(self):
-        out = H.on_prompt({"prompt": "<task-notification>done</task-notification>"})
-        self.assertIn("Check before reporting", out["hookSpecificOutput"]["additionalContext"])
+    def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
+        self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
         self.assertIsNone(H.on_prompt({"prompt": "посчитай что-нибудь"}))
 
 
@@ -186,17 +185,11 @@ class Stop(unittest.TestCase):
         return H.on_stop({"hook_event_name": "Stop", "session_id": sid, "transcript_path": path, "last_assistant_message": text,
                           "stop_hook_active": active})
 
-    def test_long_answer_warns_the_next_turn_never_blocks(self):  # 6ebba2faf: a block after display duplicates the reply
-        self.assertIsNone(self.stop(lines(8), sid="l1"))
-        self.assertIn("Длинно", H.soft_pop("l1"))
-        self.assertIsNone(H.soft_pop("l1"))  # once
+    def test_long_answer_blocks_unless_he_asked_for_detail(self):
+        self.assertIn("Длинно", self.stop(lines(8), sid="l1")["reason"])
         self.assertIsNone(self.stop(lines(8), active=True, sid="l2"))
-        self.assertIsNone(H.soft_pop("l2"))
-
-    def test_soft_warning_reaches_the_next_prompt(self):
-        self.stop(lines(8), sid="l3")
-        out = H.on_prompt({"prompt": "дальше", "session_id": "l3"})
-        self.assertIn("Прошлый ответ: Длинно", out["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(self.stop(lines(8), first="расскажи подробно", sid="l3"))
+        self.assertIsNone(self.stop("Подробно по запросу:\n" + lines(8), sid="l4"))
 
     def test_short_answer_passes(self):
         self.assertIsNone(self.stop("Да: 5 из 5.\nДальше — прогон."))
@@ -207,12 +200,23 @@ class Stop(unittest.TestCase):
         self.assertIn("число", why)
 
     def test_agent_event_limit(self):
-        self.assertIsNone(self.stop(lines(5), last_user="<task-notification>done</task-notification>", sid="e1"))
-        w = H.soft_pop("e1")
-        self.assertIn("Длинно", w)
-        self.assertIn("Без цифры", w)
+        self.assertIn("Длинно", self.stop(lines(5), last_user="<task-notification>done</task-notification>", sid="e1")["reason"])
+        self.assertIsNone(self.stop("Влит, Судья принял.", last_user="<task-notification>done</task-notification>", sid="e3"))  # no «Без цифры» rule
         self.assertIsNone(self.stop(lines(5), sid="e2"))
-        self.assertIsNone(H.soft_pop("e2"))
+
+    def test_clear_is_hard_dead_end_and_critic_says_are_logged_only(self):
+        self.assertIn("/clear", self.stop("Контекст на пределе, сделай /clear.", sid="c1")["reason"])
+        self.assertIsNone(self.stop("Готово: путь `/clear/x`, «/clear» не прошу, 3 файла.", sid="c2"))
+        self.assertIsNone(self.stop("Победитель найден, критик говорит: работает. 3 файла.", sid="c3"))  # soft: counted, not returned
+
+    def test_first_line_and_said_are_logged_only_hashes_and_rent_not_checked(self):
+        self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))
+        self.assertIsNone(self.stop("Влито 3931aa52, нужна аренда сервера.", sid="f2"))  # the user-level rules have neither row
+
+    def test_children_hard_on_dead_end_and_clear(self):
+        r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: dead end."})
+        self.assertEqual(r["decision"], "block")
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files @ abc1234"}))
 
 
 class Silent(unittest.TestCase):
@@ -455,7 +459,6 @@ class AuditBites(unittest.TestCase):
         r = H.on_stop({"transcript_path": path, "session_id": "ab1", "last_assistant_message": text})["reason"]
         for k in ("запусти", "число", "Длинно"):
             self.assertIn(k, r)
-        self.assertIsNone(H.soft_pop("ab1"))
 
 
 if __name__ == "__main__":

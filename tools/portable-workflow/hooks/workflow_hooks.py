@@ -54,13 +54,6 @@ GO_ASK = re.compile(
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
 SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v\d+"
 
-CHECK = ("Check before reporting this child result to the owner: (1) nothing is passed on because a child or a critic said it - "
-         "the count behind it, or «не посчитано»; a claim about a study with no critic record is «моё рассуждение, не вердикт». "
-         "(2) A result is a direction: no variant is killed or crowned; the best working variant first, then the critic's "
-         "development paths relayed uncut. (3) The question the owner asked and the question the number answers are one - "
-         "if not, say both. (4) ≤ 4 lines + one compact table at most.")
-
-
 # ---------- who runs: silent where the project has its own hook ----------
 
 def _project_dirs(d):
@@ -245,6 +238,38 @@ def measure(text):
     return prose, tables, rows
 
 
+ASK_DETAIL = re.compile(r"подроб|расскаж|объясн|опиши|покажи|разбер|распиши|по пунктам|перечисл|детал", re.I)
+
+
+def last_owner_text(path):
+    """The last real owner message of the session (agent events skipped)."""
+    for e in reversed(list(_entries(path, 600_000))):
+        if e.get("type") == "user":
+            t = _user_text(e)
+            if t and not AGENT_EVENT.search(t):
+                return t
+    return ""
+
+
+def all_owner_texts(path):
+    out = []
+    for e in _prompt_entries(path, 64_000_000):
+        if e.get("type") == "user":
+            t = _user_text(e)
+            if t and not AGENT_EVENT.search(t):
+                out.append(t)
+    return out
+
+
+def child_lexicon(text):
+    """Dead-end words and /clear in a child's report: a child cannot be warned on a next prompt, so a hit is a return."""
+    lx = lexicon()
+    try:
+        return [m for _, m in lx.owner_checks(text)] if lx else []
+    except Exception:
+        return []
+
+
 def length_verdict(text, agent_event):
     lines = text.strip().splitlines()
     if lines and LEN_ESCAPE.search(lines[0]):
@@ -297,27 +322,35 @@ def spawn_verdict(inp):
             "and its verifier." % SPAWN_ROLE[kind])
 
 
-_LIMITER = []
+_MODS = {}
 
 
-def limiter():
-    """The child-limit module (child_limit.py, installed next to this hook; the same file alpha_hooks.py loads). None when absent or broken."""
-    if not _LIMITER:
+def helper(name):
+    """A module installed next to this hook (child_limit.py, owner_lexicon.py; the same files alpha_hooks.py loads). None when absent or broken."""
+    if name not in _MODS:
         mod = None
         try:
             import importlib.util
-            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "child_limit.py")
+            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
             if os.path.exists(p):
-                spec = importlib.util.spec_from_file_location("child_limit", p)
+                spec = importlib.util.spec_from_file_location(name, p)
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)
         except Exception:
             mod = None
-        _LIMITER.append(mod)
-    return _LIMITER[0]
+        _MODS[name] = mod
+    return _MODS[name]
 
 
-def log_block(d, hits):
+def limiter():
+    return helper("child_limit")
+
+
+def lexicon():
+    return helper("owner_lexicon")
+
+
+def log_block(d, hits, mode="hard"):
     """One JSON line per block: the base of a count of how often each rule fires."""
     if BLOCK_LOG.lower() == "off":
         return
@@ -327,7 +360,7 @@ def log_block(d, hits):
         with open(BLOCK_LOG, "a", encoding="utf-8") as f:
             for pid in hits:
                 f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "event": d.get("hook_event_name"), "hook": pid,
-                                    "session": d.get("session_id")}) + "\n")
+                                    "session": d.get("session_id"), "mode": mode}) + "\n")
     except Exception:
         pass
 
@@ -336,9 +369,6 @@ def log_block(d, hits):
 
 def on_prompt(d):
     ctx = []
-    warn = soft_pop(d.get("session_id"))
-    if warn:
-        ctx.append(warn)
     path = d.get("transcript_path")
     if path and os.path.exists(path):
         n = context_tokens(path)
@@ -350,8 +380,6 @@ def on_prompt(d):
     prompt = d.get("prompt") or ""
     if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
         limiter().on_notification(d.get("session_id"), prompt)
-    if AGENT_EVENT.search(prompt):
-        ctx.append(CHECK)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None
@@ -377,44 +405,6 @@ def on_posttool(d):
 
 
 # owner 13.12: a reply to a child's event reaches the owner only with a measured result (a number with a unit).
-RESULT_NUM = re.compile(r"[+−-]?\d[\d ,.]*\s*(?:%|п\.\s?п\.|дн|дней|дня|ГБ|GB|мс|ms|с\b|s\b|сек|мин|min|ч\b|h\b|час|раз|×|x\b|\$|сделок|trades|стоп)", re.I)
-
-
-def event_verdict(text, event):
-    if not event or RESULT_NUM.search(text or ""):
-        return None
-    return "Без цифры — молчи."
-
-
-def soft_path(sid):
-    d = os.environ.get("WORKFLOW_SOFT_DIR") or os.path.join(os.path.expanduser("~"), ".claude")  # the env moves it for tests
-    return os.path.join(d, "workflow-soft-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".txt")
-
-
-def soft_save(sid, msg):
-    if not sid:
-        return
-    try:
-        os.makedirs(os.path.dirname(soft_path(sid)), exist_ok=True)
-        with open(soft_path(sid), "w", encoding="utf-8") as f:
-            f.write(msg)
-    except OSError:
-        pass
-
-
-def soft_pop(sid):
-    p = soft_path(sid) if sid else None
-    if not p or not os.path.exists(p):
-        return None
-    try:
-        with open(p, encoding="utf-8") as f:
-            msg = f.read().strip()
-        os.remove(p)
-        return msg or None
-    except OSError:
-        return None
-
-
 def on_stop(d):
     path = d.get("transcript_path")
     if limiter():
@@ -430,21 +420,33 @@ def on_stop(d):
     last_user = last_user_text(path)
     if delegated_child_reply(path, last_user):
         why = child_verdict(text)
+        why = "\n".join(m for m in [why] + child_lexicon(text) if m) or None
         if why:
             log_block(d, ["child-report"])
             return {"decision": "block", "reason": why}
         return None
     event = bool(AGENT_EVENT.search(last_user))
-    soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
-    checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
+    owner = last_owner_text(path)
+    long = length_verdict(text, event)
+    if long and ASK_DETAIL.search(owner):  # he asked for the detail: the length is his
+        long = None
+    checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("length", long)]
+    lx = lexicon()
+    if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
+        try:
+            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=False, hashes=False)
+            soft = [i for i, _ in hits if i in lx.SOFT]
+            if soft:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
+                log_block(d, soft, "soft")
+            checks += [(i, m) for i, m in hits if i not in lx.SOFT]
+        except Exception:
+            pass
     hits = [pid for pid, msg in checks if msg]
     why = "\n".join(msg for _, msg in checks if msg)
     if not why:
-        if soft:
-            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
         return None
     log_block(d, hits)
-    return {"decision": "block", "reason": "\n".join([why] + soft)}  # one message with every hit
+    return {"decision": "block", "reason": why}
 
 
 def on_subagent_stop(d):
@@ -455,7 +457,7 @@ def on_subagent_stop(d):
         path = d.get("agent_transcript_path")
         text = last_text(path) if path and os.path.exists(path) else ""
     if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS:
-        why = child_verdict(text) if text else None
+        why = "\n".join(m for m in [child_verdict(text)] + child_lexicon(text) if m) if text else None
         if why:
             log_block(d, ["child-report"])
             return {"decision": "block", "reason": why}
