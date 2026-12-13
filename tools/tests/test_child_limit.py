@@ -95,6 +95,51 @@ class Limit(Env):
         self.assertEqual((self.sample_calls, len(live(self.sid))), (calls, 5))
         self.assertEqual(len(why.splitlines()), 1)
 
+    # ---- path ownership ----
+    def brief(self, n, prompt, kind="executor", **inp):
+        d = spawn(self.sid, n)
+        d["tool_input"].update({"prompt": prompt, "subagent_type": kind, "description": "part %d" % n, **inp})
+        return d
+
+    def test_path_overlap_between_executors_blocked(self):
+        self.assertIsNone(CL.spawn_gate(self.brief(0, "Edit `tools/a/x.py` and tools/b/y.py")))
+        why = CL.spawn_gate(self.brief(1, "Touch tools\\a\\X.py too"))
+        self.assertIn("Файл tools/a/x.py уже у исполнителя part 0 — режь иначе или цепочкой", why)
+        self.assertEqual(len(live(self.sid)), 1)
+        self.assertEqual(CL.load(self.sid)["live"][0]["paths"], ["tools/a/x.py", "tools/b/y.py"])
+        self.assertIsNone(CL.spawn_gate(self.brief(2, "Edit tools/c/z.py")))  # disjoint
+
+    def test_path_overlap_ignores_shared_docs_fences_and_non_executors(self):
+        self.assertIsNone(CL.spawn_gate(self.brief(0, "Read AGENTS.md and docs/x.md; edit tools/a/x.py")))
+        self.assertIsNone(CL.spawn_gate(self.brief(1, "Read AGENTS.md; edit tools/d/q.py\nDo not touch tools/a/x.py")))
+        self.assertIsNone(CL.spawn_gate(self.brief(2, "Review tools/a/x.py", kind="verifier")))
+        self.assertIsNone(CL.spawn_gate(self.brief(3, "Role: executor\nedit docs/other.md")))  # Role line = executor too
+
+    def test_path_ownership_is_edit_not_run_or_read(self):
+        run = "Run `python tools/kb.py check` and `bash tools/land.sh x` before the commit; read tools/chron.py"
+        self.assertIsNone(CL.spawn_gate(self.brief(0, run + "\nEdit tools/a/x.py")))
+        self.assertIsNone(CL.spawn_gate(self.brief(1, run + "\nEdit tools/b/y.py")))
+        self.assertEqual(CL.brief_paths("`tools/land.sh portable-checks` then pytest tools/tests/t.py -q"), [])
+        self.assertEqual(CL.brief_paths("Fix tools/kb.py and add tools/tests/test_kb.py"), ["tools/kb.py", "tools/tests/test_kb.py"])
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(2, "Fix tools/a/x.py again")))
+
+    def test_path_ownership_file_list_and_fence_clause(self):
+        self.assertEqual(CL.brief_paths("Files to change:\n- tools/a/x.py\n- tools/b/y.py\n\nRead tools/c/z.py"), ["tools/a/x.py", "tools/b/y.py"])
+        self.assertEqual(CL.brief_paths("SCOPE: write only `tools/a/x.py`; do not touch tools/b/y.py"), ["tools/a/x.py"])
+        self.assertEqual(CL.brief_paths("Read tools/a/x.py for the shape"), [])
+
+    def test_path_overlap_freed_with_the_slot(self):
+        self.assertIsNone(CL.spawn_gate(self.brief(0, "Edit tools/a/x.py", run_in_background=False)))
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(1, "Edit tools/a/x.py")))
+        CL.on_post({"session_id": self.sid, "tool_name": "Agent", "tool_use_id": f"toolu_{self.sid}_0", "tool_response": "done"})
+        self.assertIsNone(CL.spawn_gate(self.brief(1, "Edit tools/a/x.py")))
+
+    def test_path_overlap_delegate_task(self):
+        d = spawn(self.sid, 0, tool="mcp__t3-code__delegate_task")
+        d["tool_input"].update({"task": "edit tools/a/x.py", "role": "implementation", "title": "T0"})
+        self.assertIsNone(CL.spawn_gate(d))
+        self.assertIn("уже у исполнителя T0", CL.spawn_gate(self.brief(1, "edit tools/a/x.py")))
+
     def test_same_call_twice_is_one_child(self):
         self.fill(1)
         self.assertIsNone(CL.spawn_gate(spawn(self.sid, 0)))

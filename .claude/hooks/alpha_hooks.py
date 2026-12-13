@@ -42,13 +42,46 @@ import json
 import os
 import re
 
+_MODS = {}
+
+
+def helper(name):
+    """A module shared by both hooks (child_limit, owner_lexicon): next to this hook when installed, else tools/portable-workflow/hooks/ of
+    the repo. None when absent or broken (the check is then off, never a block)."""
+    if name not in _MODS:
+        mod = None
+        try:
+            import importlib.util
+            here = os.path.dirname(os.path.abspath(__file__))
+            for p in (os.path.join(here, name + ".py"), os.path.join(here, "..", "..", "tools", "portable-workflow", "hooks", name + ".py")):
+                if os.path.exists(p):
+                    spec = importlib.util.spec_from_file_location(name, p)
+                    mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    break
+        except Exception:
+            mod = None
+        _MODS[name] = mod
+    return _MODS[name]
+
+
+SC = helper("shared_checks")  # the checks both hooks share (items, record lines, shell parser)
+if SC is None and __name__ == "__main__":
+    # fail-closed: the shell guards (force-push, trunk) and the spawn checks live in shared_checks; without it every PreToolUse gate is gone -> deny, loudly
+    try:
+        _ev = json.loads(_RAW or "{}").get("hook_event_name")
+    except Exception:
+        _ev = None
+    if _ev == "PreToolUse":
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                            "permissionDecisionReason": "хук сломан: shared_checks"}}))
+    sys.exit(0)
+
 CTX_LIMIT = 265_000  # В-280 (owner 11.12): one threshold — the handoff; replaces В-161's 260k handoff / 265k clear
 CHILD_LINES = 5
 CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light", "reader"}  # = the files of .claude/agents/
 CHILD_CAP = {"reader": 15, "light": 3}  # reader.md ≤ 15 lines, light.md ≤ 3; every other child CHILD_LINES
-RECORD_AGENTS = {"verifier", "critic", "turbo-critic"}  # their record carries the six owner-rule lines (verifier.md / critic.md)
-RECORD_LINES = ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting", "Page only what asked",
-                "Repeated directive → agent file")
+RECORD_AGENTS, RECORD_LINES = SC.RECORD_AGENTS, SC.RECORD_LINES  # their record carries the six owner-rule lines (verifier.md / critic.md)
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10  # preferences 4: the answer ≤ 5 lines, a table only for a result
 
@@ -176,7 +209,7 @@ def child_verdict(text, agent=None, items=False):
         return ("Child agents report in ENGLISH only (AGENTS.md, owner 27.11). Rewrite the final report in English, "
                 "≤ 5 lines; quote the owner verbatim in «…».")
     cap = CHILD_CAP.get(agent, CHILD_LINES)
-    rows = [r for r in text.splitlines() if r.strip() and not (items and ITEM_REPORT.match(r))]
+    rows = [r for r in text.splitlines() if r.strip() and not (items and ITEM_REPORT.match(r)) and not SC.REQUIRED_LINE.match(r)]  # «Pre-check:» / «Wall:» are required lines
     if len(rows) <= cap or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
         return None
     return (f"В-164 MANDATORY: final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
@@ -260,8 +293,6 @@ BPS = re.compile(r"\bbps?\b", re.I)
 OWNER_FACING = re.compile(r"[А-Яа-яЁё]{3,}")  # a reply the owner reads is Russian
 BARE_ID = re.compile(r"\b(?:TK|G)-\d+|(?<![\wА-Яа-яЁё])[ВB]-\d+")
 UTC = re.compile(r"\bUTC\b|\b\d{1,2}:\d{2}\s?Z\b")
-ESTIMATE_LINE = re.compile(r"оценк|срок|ждат|ждём|ждем", re.I)
-ESTIMATE_RANGE = re.compile(r"\d+\s*[–—-]\s*\d+\s*(?:мин|час|ч\b|h\b|min)", re.I)
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
 AUC = re.compile(r"\bAUC\b|угадыва\w*[^.\n]{0,60}\d+\s*%", re.I)
 IDLE_FIRST = re.compile(r"^\W*Простой\b", re.I)
@@ -285,8 +316,7 @@ def style_verdict(text, agent_event):
         out.append(("bare-id", "Без голых номеров задач — словами."))
     if any(UTC.search(ln) and "GMT+4" not in ln for ln in lines):
         out.append(("utc", "Время в GMT+4, не UTC."))
-    if any(ESTIMATE_RANGE.search(ln) and ESTIMATE_LINE.search(ln) for ln in lines):
-        out.append(("estimate-range", "Срок — одно время, без диапазона."))
+    # estimate ranges: owner_lexicon.time_checks (shared with the portable hook; was here)
     first = re.sub(r"^[\s>*_#-]+", "", lines[0]) if lines else ""
     if AGREE_OPEN.search(first) and not re.search(r"\d", first):
         out.append(("agree-opener", "Первая строка — число, не «согласен»."))
@@ -305,15 +335,7 @@ ART_WRITES = ("publish_version", "publish_files", "create_from_type", "edit_vers
 SPAWN_ROLE = {"executor": "исп", "verifier": "пров", "critic": "крит"}  # preferences 17
 BLOCK_LOG = os.environ.get("ALPHA_HOOK_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "alpha-hook-blocks.jsonl")
 
-# read-only / text verbs: a flag or a word in their arguments is text, not an action
-TEXTUAL = {"git", "gh", "grep", "rg", "echo", "printf", "cat", "sed", "awk", "head", "tail", "ls", "less", "diff", "wc",
-           "sort", "uniq", "cut", "tee", "type", "get-content", "select-string", "write-output", "write-host", "set-content",
-           "add-content", "tr", "stat", "file", "basename", "dirname"}
-WRAPPERS = {"sudo", "time", "nohup", "exec", "env", "command", "builtin", "nice", "then", "do", "else", "{", "(", "!"}
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
-PS_HERE = re.compile(r"@(['\"]).*?\1@", re.S)
-QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
-FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?=\s|$)")  # -f, -fu, -uf, --force*, +refspec
+TEXTUAL, WRAPPERS, HEREDOC, PS_HERE, QUOTED, FORCE_PUSH = SC.TEXTUAL, SC.WRAPPERS, SC.HEREDOC, SC.PS_HERE, SC.QUOTED, SC.FORCE_PUSH  # read-only / text verbs: a flag or a word in their arguments is text
 BROWSER = re.compile(r"(?:^|[;&|(]\s*)(?:npx\s+(?:-y\s+)?|npm\s+exec\s+|python3?\s+-m\s+)?(?:playwright|puppeteer)\b|--headless\b")
 CARGO_LOCAL = ("build", "run", "test", "bench", "check", "clippy", "doc", "rustc", "nextest", "install")  # `cargo fmt` / `metadata` / `--version` are cheap
 FORBIDDEN_HOST = re.compile(r"139\.99\.91\.22")
@@ -343,61 +365,20 @@ BARE_ARG = re.compile(r"(?:^|[\s;&|(\"'])(?:rm|rmtree|find|unlink)\b[^;&|\n]*?(?
 MSG_ARG = re.compile(r"(?:^|\s)(?:--text|--body|-m)(?:\s+|=)(\"(?:\\.|[^\"\\])*\"|'[^']*')")  # chron.py / kb.py / git commit text
 FLAG_ALONE = re.compile(r"[\"']--store-verify[\"']")  # a quoted search word: kb.py find "--store-verify"
 STORE_FLAG = re.compile(r"(?<![\w-])--store-verify\b")
-GIT_ARG2 = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
+GIT_ARG2 = SC.GIT_ARG2
 SCRATCH = re.compile(r"(?i)(?:^|[-_./])(?:tmp|test|bench|scratch|smoke)(?![A-Za-z])")  # an agent's own throwaway dir on the box
 DELETE_ESCAPE = re.compile(r"Owner delete\s*:\s*«[^»]{3,}»", re.I)
-OWNER_QUOTE = re.compile(r"«[^»]+»")
-OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
+OWNER_QUOTE, OWNER_NA = SC.OWNER_QUOTE, SC.OWNER_NA
 ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
 RUN_BRIEF = re.compile(r"(--prereg|engine run|on srv|run it strictly|registered run)", re.I)  # В-305: a run brief
 RUN_STRICT = re.compile(r"run it strictly|registered run", re.I)  # a brief that orders a registered run (replayed: RUN_BRIEF alone matched «no engine run», «on srv» of code briefs)
-SPEED_LINE = re.compile(r"^Speed: .+", re.M)  # owner 13.12 «скорость не цель а аксиома»
-SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # В-297: the size of the task is counted before the spawn
+SPEED_LINE = SC.SPEED_LINE  # owner 13.12 «скорость не цель а аксиома»
+SPLIT_LINE = SC.SPLIT_LINE  # В-297: the size of the task is counted before the spawn
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
 ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
 
-def strip_heredocs(cmd):
-    return PS_HERE.sub("@''@", HEREDOC.sub(r"<<\2\3", cmd))
-
-
-def split_segments(cmd):
-    """Split a command line at unquoted ; | & and newlines. Quoted text (an ssh remote command) stays inside its segment."""
-    segs, cur, q, i = [], [], None, 0
-    while i < len(cmd):
-        c = cmd[i]
-        if q:
-            cur.append(c)
-            if c == "\\" and q == '"' and i + 1 < len(cmd):
-                i += 1
-                cur.append(cmd[i])
-            elif c == q:
-                q = None
-        elif c in "\"'":
-            q = c
-            cur.append(c)
-        elif c in ";|&\n":
-            segs.append("".join(cur))
-            cur = []
-        else:
-            cur.append(c)
-        i += 1
-    segs.append("".join(cur))
-    return [s.strip() for s in segs if s.strip()]
-
-
-def git_sub(plain):
-    """(subcommand, the words after it) of a `git [-C x] [-c k=v] <sub> …` segment — `git add -f tools/push.sh` is `add`, not a push."""
-    toks = plain.split()
-    i = 1
-    while i < len(toks) and toks[i].startswith("-"):
-        i += 2 if toks[i] in GIT_ARG2 else 1
-    return (toks[i], " ".join(toks[i + 1:])) if i < len(toks) else ("", "")
-
-
-def unquote_words(sg):
-    """Quoted strings of one word lose their quotes (`"+main"` is a refspec); quoted text with spaces (a message) is blanked."""
-    return QUOTED.sub(lambda m: m.group(0)[1:-1] if " " not in m.group(0) else '""', sg)
+strip_heredocs, split_segments, git_sub, unquote_words = SC.strip_heredocs, SC.split_segments, SC.git_sub, SC.unquote_words
 
 
 def deletes_dataset(text):
@@ -409,21 +390,7 @@ def deletes_dataset(text):
     return any(not (m.group(0).startswith("/box/") and SCRATCH.search(m.group(0))) for m in PROTECTED.finditer(text))
 
 
-def verb(seg):
-    """The program a segment runs: first word, skipping VAR=x, sudo / time / nohup, `timeout N`."""
-    toks = seg.split()
-    i = 0
-    while i < len(toks):
-        t = toks[i]
-        if re.fullmatch(r"\w+=\S*", t) or t.lower() in WRAPPERS:
-            i += 1
-        elif t == "timeout" and i + 1 < len(toks):
-            i += 2
-        else:
-            break
-    if i >= len(toks):
-        return ""
-    return re.sub(r"\.exe$", "", toks[i].replace("\\", "/").rsplit("/", 1)[-1].lower())
+verb = SC.verb
 
 
 def shell_verdict(cmd):
@@ -479,7 +446,7 @@ def shell_verdict(cmd):
     return out
 
 
-SPAWN_KINDS = {"executor", "verifier", "critic", "turbo-critic", "reader", "light", "Explore", "claude-code-guide"}  # a child = an agent file (t3-runtime)
+SPAWN_KINDS = SC.SPAWN_KINDS  # a child = an agent file (t3-runtime)
 DEADLINE_LINE = re.compile(r"^(?:DEADLINE|Deadline)\b[^\n]*\b\d{1,2}:\d{2}", re.M)  # poteto «The brief»: one clock time GMT+4
 CRITIC_LINE = re.compile(r"^Critic:\s*(\S+\.md)", re.M)
 CRITIC_NA = re.compile(r"^Critic:\s*n/a\s*[—-]\s*rerun of frozen P-\d+", re.M | re.I)
@@ -487,7 +454,7 @@ FEE_LINE = re.compile(r"^Fee:\s*\S", re.M)
 WINDOW_LINE = re.compile(r"^Window:\s*(\S[^\n]*)", re.M)
 FULL_WINDOW = re.compile(r"2025-06-28|28\.06\.2025|all data|все данные", re.I)
 REPLAN_LINE = re.compile(r"^Replan:\s*\S", re.M)
-BRIEF_MAX = 12_000  # t3-runtime: pointers, never pasted files
+BRIEF_MAX = SC.BRIEF_MAX  # t3-runtime: pointers, never pasted files
 
 
 def critic_passes(path_text):
@@ -551,8 +518,12 @@ def spawn_brief_verdict(kind, prompt):
                                     "why money comes; the VESSELS row is guidance, not a gate), or «Row: n/a — code only»."))
     if kind == "executor" and not SPLIT_LINE.search(prompt):
         out.append(("spawn-split", "Нет строки Split: — загляни в материал, посчитай части (В-297): «Split: N of M by <unit>» или «Split: none — 1 part, <reason>»."))
-    if kind == "executor" and RUN_BRIEF.search(prompt) and not SPEED_LINE.search(prompt):
-        out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <fastest path: driver / resident engine / cores>; report wall time and engine idle share»."))
+    if kind == "executor" and ((RUN_BRIEF.search(prompt) or SC.RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt) or SC.speed_test_unnamed(prompt)):
+        out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <рычаг: jobs / parallel / subset / cache / cores / driver / resident engine / wall target>»; прогон тестов — подмножество (пути / -k) или -n N, полный набор только в land.sh; в отчёте «Wall: <время>»."))
+    if kind == "executor":
+        why = SC.split_none_verdict(prompt)
+        if why:
+            out.append(("spawn-split-none", why))
     if kind == "executor" and not DEADLINE_LINE.search(prompt):
         out.append(("spawn-deadline", "Нет строки DEADLINE: — одно время GMT+4, «DEADLINE: 21:30» (poteto-mode «The brief»)."))
     if kind == "executor" and RUN_STRICT.search(prompt) and not ROW_NA.search(prompt):
@@ -577,21 +548,14 @@ def run_brief_verdict(prompt):
     return out
 
 
-T3_SPAWN = ("delegate_task", "t3_thread_launch", "create_threads")  # mcp__t3-code__<name>: spawns that bypassed the Agent gate
-EXECUTOR_BRIEF = re.compile(r"\bRole:\s*(?:executor|исп)\b", re.I)
+T3_SPAWN, EXECUTOR_BRIEF = SC.T3_SPAWN, SC.EXECUTOR_BRIEF  # mcp__t3-code__<name>: spawns that bypassed the Agent gate
 
 
 def t3_spawn_verdict(tool, inp):
     """[(pattern id, message)] for the T3 spawn tools: the brief checks of an Agent spawn that do not need a subagent_type (the owner's
     quote, Thesis / Split / Speed of an executor brief). The title is free text in T3, so no title check. The count of running children
     is not here: a stateless hook cannot see which children are alive."""
-    name = tool.rsplit("__", 1)[-1]
-    if name == "delegate_task":
-        jobs = [(inp.get("task"), inp.get("role") == "implementation")]
-    elif name == "t3_thread_launch":
-        jobs = [(inp.get("message"), False)]
-    else:
-        jobs = [(t.get("prompt"), False) for t in inp.get("threads") or [] if isinstance(t, dict)]
+    jobs = SC.t3_jobs(tool, inp)
     out = []
     for prompt, impl in jobs:
         if not isinstance(prompt, str) or not prompt.strip():
@@ -655,29 +619,6 @@ def pretool_verdict(d):
             return [("child-spawn", "Дети не порождают детей — только координатор (t3-runtime).")]
         return t3_spawn_verdict(tool, inp)
     return []
-
-
-_MODS = {}
-
-
-def helper(name):
-    """A module shared by both hooks (child_limit, owner_lexicon): next to this hook when installed, else tools/portable-workflow/hooks/ of
-    the repo. None when absent or broken (the check is then off, never a block)."""
-    if name not in _MODS:
-        mod = None
-        try:
-            import importlib.util
-            here = os.path.dirname(os.path.abspath(__file__))
-            for p in (os.path.join(here, name + ".py"), os.path.join(here, "..", "..", "tools", "portable-workflow", "hooks", name + ".py")):
-                if os.path.exists(p):
-                    spec = importlib.util.spec_from_file_location(name, p)
-                    mod = importlib.util.module_from_spec(spec)
-                    spec.loader.exec_module(mod)
-                    break
-        except Exception:
-            mod = None
-        _MODS[name] = mod
-    return _MODS[name]
 
 
 def limiter():
@@ -795,33 +736,7 @@ def order_remember(d):
         pass
 
 
-def checkout_roots(root):
-    """The project tree, the main checkout and every git worktree of the repo (a child's card lives in its own tree), read from
-    `.git` / `<common>/worktrees/*/gitdir` files: no git call, no walk."""
-    import glob
-    roots = [root]
-    try:
-        g = os.path.join(root, ".git")
-        common = g if os.path.isdir(g) else None
-        if common is None and os.path.isfile(g):
-            with open(g, encoding="utf-8") as f:
-                gd = os.path.normpath(os.path.join(root, f.read().split("gitdir:", 1)[1].strip()))  # <common>/worktrees/<name>
-            common = os.path.dirname(os.path.dirname(gd))
-        if common:
-            roots.append(os.path.dirname(common))
-            for gf in glob.glob(os.path.join(common, "worktrees", "*", "gitdir")):
-                with open(gf, encoding="utf-8") as f:
-                    roots.append(os.path.dirname(os.path.normpath(os.path.join(os.path.dirname(gf), f.read().strip()))))  # <tree>/.git
-    except (OSError, IndexError):
-        pass
-    roots += glob.glob(os.path.join(root, ".claude", "worktrees", "*"))
-    seen, out = set(), []
-    for r in roots:
-        k = os.path.normcase(os.path.normpath(r))
-        if k not in seen:
-            seen.add(k)
-            out.append(r)
-    return out
+checkout_roots = SC.checkout_roots
 
 
 def decision_changed_since(d, t):
@@ -901,11 +816,7 @@ def lexicon_hits(text, path, child=False, event=False):
     return [m for _, m in hard], [m for _, m in soft], [i for i, _ in hard], [i for i, _ in soft]
 
 
-ITEM = re.compile(r"^[ \t>*_-]*(\d{1,2})[.)][ \t]+\S", re.M)  # «1. do x» at the line start: a numbered item of a brief
-ITEM_REPORT = re.compile(r"^[\s>*_`-]*\d{1,2}(?:\s*[–-]\s*\d{1,2})?(?:\s*[,&]\s*\d{1,2}(?:\s*[–-]\s*\d{1,2})?)*\s*[:.)—-]*\s*(?:not\s+done|done)\b", re.I)
-NOT_BRIEF = re.compile(r"\s*(?:This session is being continued|Base directory for this skill|<system-reminder>|Caveat:)")  # a compaction summary / a loaded skill is no item list
-ALL_DONE = re.compile(r"\ball\s+(\d{1,2})\s+(?:items?\s+)?(?:are\s+)?done\b", re.I)  # «All 4 items done <SHA>» (N must match the brief)
-ITEM_NUMS = re.compile(r"\d{1,2}(?:\s*[–-]\s*\d{1,2})?")
+ITEM_REPORT, NOT_BRIEF = SC.ITEM_REPORT, SC.NOT_BRIEF
 
 
 def agent_prompts(path):
@@ -925,66 +836,10 @@ def agent_prompts(path):
 
 def brief_items(path):
     """The set of numbered items of the brief and of the messages added later; empty unless it is a list (≥ 2 items, starting at 1)."""
-    nums = set()
-    for t in agent_prompts(path):
-        nums |= {int(n) for n in ITEM.findall(t)}
-    return nums if len(nums) >= 2 and 1 in nums else set()
+    return SC.brief_items(agent_prompts(path))
 
 
-def accounted(text, nums=()):
-    """The item numbers a report accounts for: lines «N: done …», «N: not done: …», «1–4: done …», or «All N items done» when N is the brief's last."""
-    got = set()
-    m = ALL_DONE.search(text)
-    if m and nums and int(m.group(1)) == max(nums):
-        got |= set(nums)
-    for row in text.splitlines():
-        m = ITEM_REPORT.match(row)
-        if m:
-            for n in ITEM_NUMS.findall(m.group(0)):
-                a = [int(x) for x in re.split(r"\s*[–-]\s*", n)]
-                got |= set(range(a[0], a[-1] + 1))
-    return got
-
-
-def items_verdict(text, nums):
-    miss = sorted(nums - accounted(text, nums))
-    if not miss:
-        return None
-    return ("Report accounts for each numbered item of the brief: «N: done <SHA|file> | not done: <why>» (or «1–4: done <SHA>»). Missing: "
-            + ", ".join(map(str, miss)) + ".")
-
-
-def record_paths(text, d):
-    """Existing .md files named in a report (a critic / verifier record): absolute, or relative to the cwd / the project / any worktree."""
-    roots = [x for x in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if x]
-    try:
-        for r in list(roots):
-            roots += checkout_roots(r)
-    except Exception:
-        pass
-    found = []
-    for m in re.finditer(r"[\w./\\:~-]+\.md\b", text):
-        for base in [""] + roots:
-            f = os.path.join(base, m.group(0)) if base else m.group(0)
-            if os.path.isfile(f):
-                found.append(f)
-                break
-    return found[:3]
-
-
-def record_verdict(text, d):
-    """Verifier / critic report: the six owner-rule lines (value «n/a» allowed) stand in the report or in the record it names."""
-    body = text
-    for f in record_paths(text, d):
-        try:
-            with open(f, encoding="utf-8", errors="ignore") as fh:
-                body += "\n" + fh.read(300_000)
-        except OSError:
-            pass
-    miss = [n for n in RECORD_LINES if not re.search(r"(?im)^[\s>*_-]*" + re.escape(n) + r"[\s*_]*:", body)]
-    if not miss:
-        return None
-    return "Record lacks owner-rule lines (value «n/a» allowed): " + "; ".join(miss) + "."
+accounted, items_verdict, record_paths, record_verdict = SC.accounted, SC.items_verdict, SC.record_paths, SC.record_verdict
 
 
 def child_checks(d, text):
@@ -1006,6 +861,14 @@ def child_checks(d, text):
         why = items_verdict(text, nums)
         if why:
             out.append(("child-items", why))
+    if agent == "executor":
+        why = SC.wall_verdict(text, "\n".join(agent_prompts(path)) if path and os.path.exists(path) else "")
+        if why:
+            out.append(("child-wall", why))
+    if agent == "executor":
+        why = SC.precheck_verdict(text, d)
+        if why:
+            out.append(("child-precheck", why))
     if agent in RECORD_AGENTS:
         why = record_verdict(text, d)
         if why:
@@ -1082,10 +945,16 @@ def on_stop(d):
     if long and not ASK_DETAIL.search(last_owner_text(path)):  # owner 13.12 «нахуя это?»: a length block duplicates the reply, so it is only counted
         log_block(d, ["length"], "soft")
     status = status_verdict(text, last_user, path)
-    parts = [go_verdict(text), order, status] + [h[1] for h in hits] + lex_hard
+    idle = None
+    if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
+        try:
+            idle = SC.idle_verdict(path, last_user, text)
+        except Exception:
+            pass
+    parts = [go_verdict(text), order, status, idle] + [h[1] for h in hits] + lex_hard
     why = "\n".join(p for p in parts if p)
     if why:
-        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []))
+        log_block(d, [h[0] for h in hits] + lex_hard_ids + (["event-status"] if status else []) + (["idle-verifier"] if idle else []))
         return {"decision": "block", "reason": why}
     return None
 

@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(HOOK)))
 import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
 land_gate.RECORDS = RECS  # in this process the records go to the fake home, never the owner's file
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
-           LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_GH="false", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
+           LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_TEST_CMD="true", LAND_GH="false", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
 
 
 def find_bash():
@@ -415,7 +415,11 @@ class Land(unittest.TestCase):
             ENV["LAND_GH"] = "false"
 
     def test_speedup_needs_equiv(self):
-        sha = branch(self.d, "perf-x", {"p.txt": "p\n"}, "speed up the scan")
+        sha0 = branch(self.d, "hooks-speed", {"hooks.py": "h\n"}, "Speed line check in the hook")  # speed word, no engine code: no Equiv needed
+        verdict("LAND hooks-speed %s" % sha0[:9])
+        rc, out = land(self.d, "--check", "hooks-speed")
+        self.assertEqual(rc, 0, out)
+        sha = branch(self.d, "perf-x", {"src/scan.rs": "p\n"}, "speed up the scan")
         verdict("LAND perf-x %s" % sha[:9])
         self.refuses("perf-x", why="Equiv:")
         record(self.d, "Equiv: %s deadbeef" % sha[:9])
@@ -476,6 +480,42 @@ class Land(unittest.TestCase):
             ENV["LAND_KB_CMD"] = "true"
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
         self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def suite(self, cmd, allow=None):
+        """land feat-a with the full-suite command `cmd` (and LAND_TEST_ALLOW `allow`); the env is restored after."""
+        verdict("LAND feat-a %s" % self.sha[:9])
+        saved = {k: ENV.get(k) for k in ("LAND_TEST_CMD", "LAND_TEST_ALLOW")}
+        ENV["LAND_TEST_CMD"] = cmd
+        if allow:
+            ENV["LAND_TEST_ALLOW"] = allow
+        try:
+            return land(self.d, "feat-a")
+        finally:
+            for k, v in saved.items():
+                ENV.pop(k, None) if v is None else ENV.__setitem__(k, v)
+
+    def test_full_suite_failure_aborts_merge(self):
+        rc, out = self.suite("echo 'FAILED tools/tests/test_x.py::T::test_a - boom'; exit 1")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("full suite fails", out)
+        self.assertIn("test_x.py::T::test_a", out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def test_full_suite_error_row_or_unknown_failure_aborts(self):
+        rc, out = self.suite("echo 'ERROR tools/tests/test_x.py - collect'; exit 2")
+        self.assertEqual(rc, 1, out)
+        rc, out = self.suite("echo 'FAILED tools/tests/test_ok.py::T::test_a - x'; echo 'FAILED tools/tests/test_x.py::T::test_b - y'; exit 1",
+                             allow="tools/tests/test_ok.py::T::test_a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("test_x.py::T::test_b", out)
+        self.assertNotIn("test_ok.py::T::test_a -", out.split("REFUSED")[-1])
+
+    def test_full_suite_allowlisted_failure_lands(self):
+        rc, out = self.suite("echo 'FAILED tools/tests/test_ok.py::T::test_a - x'; exit 1", allow="tools/tests/test_ok.py::T::test_a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("allowlisted", out)
+        self.assertTrue(os.path.exists(os.path.join(self.d, "b.txt")))
 
     def test_cleanup_skips_worktree_unmerged_and_live(self):
         branch(self.d, "held-1", {"h1.txt": "1\n"})

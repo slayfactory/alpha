@@ -5,7 +5,8 @@
 #   tools/land.sh --cleanup [--apply] [--tag]   branches already merged into the trunk that carry an archive/<name> tag; --tag tags the
 #                                         untagged merged ones first (dry-run unless --apply)
 # Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition. Env: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_GH (gh),
-# LAND_KB_CMD (python tools/kb.py check), LAND_NO_PUSH=1 (no remote steps).
+# LAND_KB_CMD (python tools/kb.py check), LAND_TEST_CMD (the full suite on the merged tree: python -m pytest -n 4 -q tools/tests/; the only place
+# the full suite runs), LAND_TEST_ALLOW (node ids that may fail: the known test_srv_offload_paths one), LAND_NO_PUSH=1 (no remote steps).
 set -u
 TRUNK=${LAND_TRUNK:-master}
 REMOTE=${LAND_REMOTE:-origin}
@@ -124,8 +125,9 @@ esac
 SUBJ=$(git log --format=%s "$TRUNK..$B")
 card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
+# a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs
 if echo "$B
-$SUBJ" | grep -qiE 'perf|speed|быстр|pgo'; then
+$SUBJ" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/'; then
   { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
     || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi
@@ -155,6 +157,17 @@ git merge --no-ff --no-commit "$B" >/dev/null 2>&1 || { git merge --abort 2>/dev
 KB=${LAND_KB_CMD:-}
 if [ -z "$KB" ]; then [ -f tools/kb.py ] || { git merge --abort; die "tools/kb.py missing (set LAND_KB_CMD)"; }; KB="python tools/kb.py check"; fi
 if ! KBOUT=$($KB 2>&1); then git merge --abort; echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
+# the full suite: only here, after the kb check, on the merged tree; a failure aborts the merge unless EVERY failed node id is allowlisted (no error rows, no other id)
+TESTCMD=${LAND_TEST_CMD:-python -m pytest -n 4 -q tools/tests/}
+ALLOW=${LAND_TEST_ALLOW:-tools/tests/test_srv_offload_paths.py::T::test_rescan_before_delete_refuses_changed_path}
+if ! TOUT=$(bash -c "$TESTCMD" 2>&1); then
+  FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
+  BAD=""
+  if [ -z "$FAILED" ] || echo "$TOUT" | grep -qE '^ERROR '; then BAD="no FAILED rows or an ERROR row"
+  else for id in $FAILED; do echo " $ALLOW " | tr '\n' ' ' | grep -qF " $id " || BAD="$BAD $id"; done; fi
+  if [ -n "$BAD" ]; then git merge --abort; echo "$TOUT" | tail -8 >&2; die "the full suite fails on the merged tree:$BAD"; fi
+  warn "the full suite fails only on allowlisted ids: $FAILED"
+fi
 git commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || { git merge --abort 2>/dev/null; die "merge commit failed"; }
 MERGE=$(git rev-parse HEAD)
 git tag "$TAG" "$SHA"

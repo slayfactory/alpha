@@ -458,10 +458,16 @@ class OwnerOrder(unittest.TestCase):
         os.makedirs(os.path.join(self.root, "kb", "decision"))
         self.old_env = os.environ.get("CLAUDE_PROJECT_DIR")
         os.environ["CLAUDE_PROJECT_DIR"] = self.root
+        self.old_dir = os.environ.get("ALPHA_ORDER_DIR")
+        os.environ["ALPHA_ORDER_DIR"] = ORDER_DIR  # test_land.py / test_child_limit.py overwrite it at import (collection): the hook reads it per call
         for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")):
             os.remove(f)
 
     def tearDown(self):
+        if self.old_dir is None:
+            os.environ.pop("ALPHA_ORDER_DIR", None)
+        else:
+            os.environ["ALPHA_ORDER_DIR"] = self.old_dir
         if self.old_env is None:
             os.environ.pop("CLAUDE_PROJECT_DIR", None)
         else:
@@ -823,7 +829,7 @@ class LexiconPack(unittest.TestCase):
         for text in ("DONE: dead end, no money.", "DONE: the winner is B.", "DONE. Ask the owner for /clear."):
             r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": text})
             self.assertEqual(r["decision"], "block", text)
-        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files, branch x @ abc1234"}))
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files, branch x @ abc1234\nPre-check: pytest 3 passed\nWall: 2 s"}))
         self.assertIsNone(H.on_subagent_stop({"agent_type": "reader", "last_assistant_message": "Cell L-294: winner +216 $"}))  # a reader quotes the sources
 
 
@@ -850,12 +856,12 @@ class SpawnPack(unittest.TestCase):
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code), ["spawn-effort"])
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="xhigh"), ["spawn-effort"])
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])
-        run = self.BASE + "\nrun it strictly.\nSpeed: x"
+        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs"
         self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run))  # frontmatter xhigh
         self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort="high"))
 
     def test_run_brief_needs_critic_fee_window(self):
-        run = self.BASE + "\nrun it strictly.\nSpeed: x"
+        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs"
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=run), ["spawn-critic", "spawn-fee", "spawn-window"])
         rev = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
         with open(rev, "w", encoding="utf-8") as f:
@@ -905,9 +911,32 @@ class SpawnPack(unittest.TestCase):
                 self.assertRegex(head, r"disallowedTools:[^\n]*mcp__t3-code\b", f)
 
 
+class IdleFixes(unittest.TestCase):
+    """The alpha hook carries the same two idle fixes as the portable one (tested in depth in test_workflow_hooks.py)."""
+    EV = ('<task-notification>\n<task-id>a111</task-id>\n<status>completed</status>\n<summary>Agent "исп · drop-orca · v1" finished</summary>\n'
+          '<result>Done.\nBranch x @ `83469a2b0`.\nPre-check: pytest 5 passed</result>\n</task-notification>')
+
+    def stop(self, *turn, sid="idle"):
+        p = transcript(user("сделай"), assistant("Запускаю."), user(self.EV), *turn, assistant("Итог: принято."))
+        return H.on_stop({"transcript_path": p, "session_id": sid, "last_assistant_message": "Итог: принято."})
+
+    def test_report_with_a_sha_waits_for_a_verifier_no_more(self):
+        self.assertIn("запусти проверяющего сейчас", self.stop(sid="i1")["reason"])
+        v = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": "Agent",
+             "input": {"subagent_type": "verifier", "description": "пров · drop-orca · v1", "prompt": "x"}}]}}
+        self.assertIsNone(self.stop(v, sid="i2"))
+
+    def test_executor_report_with_a_sha_needs_the_precheck_line(self):
+        r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nWall: 2 s"})
+        self.assertIn("Pre-check", r["reason"])
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nPre-check: pytest → 5 passed\nWall: 2 s"}))
+
+
 class ChildReports(unittest.TestCase):
     """Rows 23 and the new SubagentStop checks: per-agent caps, the six owner-rule lines, numbered items accounted."""
-    def stop(self, agent, text, **kw):
+    def stop(self, agent, text, pre=True, **kw):
+        if pre and agent == "executor" and "Pre-check" not in text:
+            text += "\nPre-check: pytest 3 passed\nWall: 2 s"  # a report with a commit carries the line (tested apart)
         return H.on_subagent_stop(dict({"agent_type": agent, "last_assistant_message": text}, **kw))
 
     def test_reader_15_light_3(self):
@@ -1020,6 +1049,49 @@ class T3Harness(unittest.TestCase):
         long = "\n".join(f"l{i}" for i in range(9))
         self.assertEqual(H.on_subagent_stop({"agent_type": "turbo-critic", "last_assistant_message": long})["decision"], "block")
 
+
+class SpeedTimeSplit(unittest.TestCase):
+    """Owner 13.12: a time estimate is one number with no label; a run brief names a speed lever; a report carries Wall; Split: none is not for many parts."""
+    def ids(self, reply):
+        return [h[0] for h in H.lexicon().coordinator_checks(reply)] if H.lexicon() else []
+
+    def test_time_estimates(self):
+        self.assertIn("time-label", self.ids("Займёт ~20 минут (догадка), 3 файла."))
+        self.assertIn("time-range", self.ids("Займёт 20–30 минут, 3 файла."))
+        self.assertNotIn("time-label", self.ids("Займёт 15 минут, 3 файла."))
+        self.assertEqual([i for i in self.ids("Прогон 463 сек, измерено, 3 файла.") if i.startswith("time")], [])
+
+    def test_brief_speed_and_split_none(self):
+        def ids(prompt):
+            return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
+        base = "Owner words: «x»\n"
+        self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest"))
+        self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: pytest -n 4, subset"))
+        self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: parallel jobs"))  # a test pass names a subset / -n N
+        self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: tools/tests/test_a.py only"))
+        many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
+        self.assertIn("spawn-split-none", ids(many))
+        self.assertNotIn("spawn-split-none", ids(many.replace("none — one task", "none — chain: each needs the previous")))
+        self.assertNotIn("spawn-split-none", ids(base + "Split: none — x\nFiles a/1.py a/2.py a/3.py a/4.py a/5.py a/6.py"))
+        self.assertNotIn("spawn-split-none", ids(base + "Split: none — x\n1. a/x.py\n2. b/y.py\nPoll every 5 minutes."))
+
+    def test_time_range_units(self):
+        self.assertIn("одно время", coordinator("Сделаю за 10–15 минут."))
+        self.assertIn("одно время", coordinator("Срок 2–3 h."))
+
+    def test_broken_shared_checks_fails_closed(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            hook = os.path.join(tmp, "alpha_hooks.py")
+            shutil.copy(HOOK, hook)  # no shared_checks next to it, none in tools/portable-workflow/hooks of the parent dirs
+            def run(ev):
+                r = subprocess.run([sys.executable, "-S", hook], input=json.dumps(ev).encode("utf-8"), capture_output=True, timeout=30)
+                return r.returncode, r.stdout.decode("utf-8")
+            code, out = run({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git push --force origin master"}})
+            self.assertEqual(code, 0)
+            self.assertIn("deny", out)
+            self.assertIn("shared_checks", json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"])
+            self.assertEqual(run({"hook_event_name": "Stop", "last_assistant_message": "x"}), (0, ""))
 
 if __name__ == "__main__":
     unittest.main()
