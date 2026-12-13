@@ -625,7 +625,7 @@ def on_pretool(d):
     hits += pretool_verdict(d)
     if not hits and limiter() and tool in limiter().SPAWN_NAMES:  # a spawn that passed the brief gate: <= 4 live children, a 5th by resources
         why = limiter().spawn_gate(d)
-        hits = [("child-limit", why)] if why else []
+        hits = [(limiter().BUSY_ID if why == limiter().BUSY_LINE else "child-limit", why)] if why else []
     if not hits:
         return None
     log_block(d, [h[0] for h in hits])
