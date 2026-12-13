@@ -49,7 +49,7 @@ def items_verdict(text, nums):
 # ---------- the six owner-rule lines of a verifier / critic record ----------
 RECORD_AGENTS = {"verifier", "critic", "turbo-critic"}
 RECORD_LINES = ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting", "Page only what asked",
-                "Repeated directive → agent file")
+                "Repeated directive → agent file", "Speed first")  # «Speed first»: owner 13.12 В-304/В-305 - how the step was made fast (jobs / subset / cache / wall) or n/a
 
 
 def checkout_roots(root):
@@ -239,6 +239,52 @@ EXECUTOR_BRIEF = re.compile(r"\bRole:\s*(?:executor|исп)\b", re.I)
 SPAWN_KINDS = {"executor", "verifier", "critic", "turbo-critic", "reader", "light", "Explore", "claude-code-guide"}  # a child = an agent file
 SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # the size of the task is counted before the spawn
 OWNER_QUOTE = re.compile(r"«[^»]+»")
+# speed axiom (owner 13.12 «все тесты прогоны и все остальное делается сперва быстрым»): a run / test pass / measurement brief names a lever, its report names the wall time
+RUN_BRIEF = re.compile(r"\bpytest\b|\bunittest\b|test suite|all tests|full tests?\b|run (?:the )?tests\b|test pass|\bbenchmark|\bbacktest|\bmeasur\w+|\bprofil\w+|прогон\w*|замер\w*|"
+                       r"--prereg|engine run|registered run|run it strictly", re.I)
+SPEED_LINE = re.compile(r"^Speed:[ \t]*(?=.*(?:\bjobs?\b|\bparallel|\bsubset|\bcache\w*|\bwall\b|\bworkers?\b|\bxdist\b|-n\s*\d|\bcores?\b|\bdriver\b|\bresident\b|\bengine\b|"
+                        r"\bconcurren\w*|\bthreads?\b|\bshard\w*|\bdeselect|\b-k\b|\bonly\b|\bn/a\b|\d\s*(?:s|sec|min)\b)).+", re.M | re.I)
+RAN_REPORT = re.compile(r"\bpassed\b|\bfailed\b|\bpytest\b|\bunittest\b|\btests?\b|\bbenchmark|\bbacktest|\breplay\b|\bran\b|\bruns?\b|прогон", re.I)
+WALL_LINE = re.compile(r"(?im)^[\s>*_-]*Wall[\s*_]*:[\s*_]*\S")
+SPLIT_NONE = re.compile(r"^Split: none\b(.*)$", re.M)
+SPLIT_DEP = re.compile(r"chain|depend|зависим|sequential|one after|blocked by|must follow", re.I)
+PATH = re.compile(r"(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.\w{1,6}\b|(?<![\w/.-])[\w-]+\.(?:py|js|ts|tsx|md|json|sh|yml|yaml|html|css|go|rs)\b")
+NUMBERED = re.compile(r"(?m)^\s*\(?\d{1,2}[.)]\s+\S")
+ALL_OF_N = re.compile(r"\b(?:all|every|each of)\s+(\d+)\b|\b(?:все|каждый из)\s+(\d+)\b", re.I)
+
+
+def split_none_verdict(prompt):
+    """«Split: none» on a task that is plainly several parts (>= 3 numbered items over >= 3 distinct files, > 5 distinct files, «all / each of N» over >= 2 units)
+    -> message; a «chain» / dependency reason in the Split line passes."""
+    m = SPLIT_NONE.search(prompt)
+    if not m or SPLIT_DEP.search(m.group(1)):
+        return None
+    paths = {x.lower().rstrip(".") for x in PATH.findall(prompt)}
+    n = len(NUMBERED.findall(prompt))
+    parts = 0
+    if n >= 3 and len(paths) >= 3:
+        parts = n
+    elif len(paths) > 5:
+        parts = len(paths)
+    else:
+        a = [int(x or y) for x, y in ALL_OF_N.findall(prompt)]
+        if a and max(a) >= 2:
+            parts = max(a)
+    if not parts:
+        return None
+    return "Split: none на задачу из %d частей — режь до 4 исполнителей или назови зависимость («Split: none — chain: …»)." % parts
+
+
+def speed_missing(prompt):
+    """True: a run / test-pass / measurement brief without a «Speed: <lever>» line (jobs / parallel / subset / cache / wall target / cores)."""
+    return bool(RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt)
+
+
+def wall_verdict(text, prompt):
+    """An executor report that ran something carries «Wall: <time>» (or «Wall: n/a»); a brief with no run / test words and a report without any = nothing to say."""
+    if WALL_LINE.search(text) or not (RAN_REPORT.search(text) or RUN_BRIEF.search(prompt or "")):
+        return None
+    return "Report lacks «Wall: <time>» for the run / test pass (speed first: name the lever used); no run done → «Wall: n/a»."
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
 BRIEF_MAX = 12_000  # a brief is pointers, never pasted files
 

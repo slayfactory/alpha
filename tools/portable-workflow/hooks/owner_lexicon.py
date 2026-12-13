@@ -20,6 +20,26 @@ LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on re
 NOT_OWNER = ("<task-notification", "[bb message", "Another Claude session", "[T3 Code", "Delegated task ", "<cross-session")
 
 
+# owner 13.12: «нахуй ты пишешь что это догадка?» (a time estimate carries no label) · «сроки пишутся самые короткие?» (one number, the shortest)
+_N = r"\d+(?:[.,]\d+)?"
+_U = r"(?:мин(?:ут\w*)?|час(?:а|ов)?|ч|сек(?:унд\w*)?)\b"
+TIME_EST = re.compile(r"(?<![\w:])" + _N + r"\s*" + _U + r"|(?<!\w)к\s*\d{1,2}:\d{2}", re.I)
+TIME_RANGE = re.compile(r"(?<![\w:])" + _N + r"\s*[–—-]\s*" + _N + r"\s*" + _U + r"|(?<!\w)от\s+" + _N + r"\s+до\s+" + _N + r"\s*" + _U, re.I)
+ESTIMATE_CTX = re.compile(r"оценк|срок|ждат|ждём|ждем|займ[её]т|потребу|уйд[её]т|примерно|около|~|≈|ориентир|будет готов|готово через|\\bза\\s+\\d", re.I)  # a range in a data fact («через 6–25 минут после часа») is no estimate
+LABEL_WORD = re.compile(r"догадк\w*|(?:[(\[,;—–-]|\bэто)\s*(?:модель|guess)\s*(?:[)\].;]|$)", re.I | re.M)  # a label, not the noun «модель» (alpha: ML models); «измерено» is a machine's count, not an estimate
+
+
+def time_checks(b):
+    """[(id, message)]: a label word in the sentence of a time estimate; a range instead of one (shortest) number."""
+    out = []
+    for sn in re.split(r"(?<=[.!?])\s+|\n", b):
+        if TIME_RANGE.search(sn) and ESTIMATE_CTX.search(sn) and not any(i == "time-range" for i, _ in out):
+            out.append(("time-range", "Срок — одно число, самый короткий (одно время, без диапазона)."))
+        if TIME_EST.search(sn) and LABEL_WORD.search(sn) and not any(i == "time-label" for i, _ in out):
+            out.append(("time-label", "Срок без пометки догадка/модель."))
+    return out
+
+
 def bare(text):
     """The message without code, owner quotes and links: what the owner reads as our own words."""
     t = re.sub(r"```.*?```", "", text, flags=re.S)
@@ -64,6 +84,7 @@ def coordinator_checks(text, last_owner=None, owner_texts=None, rent=True, hashe
     b = bare(text)
     if not RU.search(b):
         return out
+    out += time_checks(b)
     if CRITIC_SAYS.search(b):
         out.append(("critic-says", "«Почему» — твой механизм своими словами, не «критик говорит»."))
     if rent and any(RENT.search(sn) and not NEG.search(sn) for sn in re.split(r"(?<=[.!?])\s+|\n", b)):

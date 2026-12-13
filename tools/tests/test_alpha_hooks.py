@@ -856,12 +856,12 @@ class SpawnPack(unittest.TestCase):
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code), ["spawn-effort"])
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="xhigh"), ["spawn-effort"])
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=code, effort="high"), [])
-        run = self.BASE + "\nrun it strictly.\nSpeed: x"
+        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs"
         self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run))  # frontmatter xhigh
         self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=run, effort="high"))
 
     def test_run_brief_needs_critic_fee_window(self):
-        run = self.BASE + "\nrun it strictly.\nSpeed: x"
+        run = self.BASE + "\nrun it strictly.\nSpeed: parallel jobs"
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=run), ["spawn-critic", "spawn-fee", "spawn-window"])
         rev = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
         with open(rev, "w", encoding="utf-8") as f:
@@ -1026,6 +1026,27 @@ class T3Harness(unittest.TestCase):
         long = "\n".join(f"l{i}" for i in range(9))
         self.assertEqual(H.on_subagent_stop({"agent_type": "turbo-critic", "last_assistant_message": long})["decision"], "block")
 
+
+class SpeedTimeSplit(unittest.TestCase):
+    """Owner 13.12: a time estimate is one number with no label; a run brief names a speed lever; a report carries Wall; Split: none is not for many parts."""
+    def ids(self, reply):
+        return [h[0] for h in H.lexicon().coordinator_checks(reply)] if H.lexicon() else []
+
+    def test_time_estimates(self):
+        self.assertIn("time-label", self.ids("Займёт ~20 минут (догадка), 3 файла."))
+        self.assertIn("time-range", self.ids("Займёт 20–30 минут, 3 файла."))
+        self.assertNotIn("time-label", self.ids("Займёт 15 минут, 3 файла."))
+        self.assertEqual([i for i in self.ids("Прогон 463 сек, измерено, 3 файла.") if i.startswith("time")], [])
+
+    def test_brief_speed_and_split_none(self):
+        def ids(prompt):
+            return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
+        base = "Owner words: «x»\n"
+        self.assertIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest"))
+        self.assertNotIn("spawn-speed", ids(base + "Split: none — 1 part\nrun pytest\nSpeed: pytest -n 4, subset"))
+        many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
+        self.assertIn("spawn-split-none", ids(many))
+        self.assertNotIn("spawn-split-none", ids(many.replace("none — one task", "none — chain: each needs the previous")))
 
 if __name__ == "__main__":
     unittest.main()

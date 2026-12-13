@@ -339,6 +339,10 @@ def child_checks(d, text):
         why = SC.items_verdict(text, nums)
         if why:
             out.append(("child-items", why))
+    if SC and agent == "executor":
+        why = SC.wall_verdict(text, "\n".join(agent_prompts(path)) if path and os.path.exists(path) else "")
+        if why:
+            out.append(("child-wall", why))
     if SC and agent in RECORD_AGENTS:
         why = SC.record_verdict(text, d)
         if why:
@@ -415,6 +419,13 @@ def spawn_brief_verdict(kind, prompt):
         out.append(("spawn-split", "The executor brief has no «Split:» line - look inside the material, count the parts: "
                                    "«Split: N of M by <unit>» or «Split: none — 1 part, <reason>» (big = >= 2 independent parts, > 5 files per part, "
                                    "or > 15 min for one executor: split into up to 4 parallel executors)."))
+    if kind == "executor" and SC.speed_missing(prompt):
+        out.append(("spawn-speed", "A run / test-pass / measurement brief carries «Speed: <lever>» - jobs / parallel / subset / cache / cores / wall target "
+                                   "(speed first, money later); the report carries «Wall: <time>»."))
+    if kind == "executor":
+        why = SC.split_none_verdict(prompt)
+        if why:
+            out.append(("spawn-split-none", why))
     if len(prompt) > SC.BRIEF_MAX:
         out.append(("spawn-paste", "The brief is pointers to files, not a paste (> 12 KB): «Read <path>»."))
     return out

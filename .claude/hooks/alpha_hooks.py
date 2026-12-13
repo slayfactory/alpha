@@ -308,8 +308,7 @@ def style_verdict(text, agent_event):
         out.append(("bare-id", "Без голых номеров задач — словами."))
     if any(UTC.search(ln) and "GMT+4" not in ln for ln in lines):
         out.append(("utc", "Время в GMT+4, не UTC."))
-    if any(ESTIMATE_RANGE.search(ln) and ESTIMATE_LINE.search(ln) for ln in lines):
-        out.append(("estimate-range", "Срок — одно время, без диапазона."))
+    # estimate ranges: owner_lexicon.time_checks (shared with the portable hook; was here)
     first = re.sub(r"^[\s>*_#-]+", "", lines[0]) if lines else ""
     if AGREE_OPEN.search(first) and not re.search(r"\d", first):
         out.append(("agree-opener", "Первая строка — число, не «согласен»."))
@@ -365,7 +364,7 @@ OWNER_QUOTE, OWNER_NA = SC.OWNER_QUOTE, SC.OWNER_NA
 ROW_NA = re.compile(r"\bRow\s*:\s*n/a\b", re.I)
 RUN_BRIEF = re.compile(r"(--prereg|engine run|on srv|run it strictly|registered run)", re.I)  # В-305: a run brief
 RUN_STRICT = re.compile(r"run it strictly|registered run", re.I)  # a brief that orders a registered run (replayed: RUN_BRIEF alone matched «no engine run», «on srv» of code briefs)
-SPEED_LINE = re.compile(r"^Speed: .+", re.M)  # owner 13.12 «скорость не цель а аксиома»
+SPEED_LINE = SC.SPEED_LINE  # owner 13.12 «скорость не цель а аксиома»
 SPLIT_LINE = SC.SPLIT_LINE  # В-297: the size of the task is counted before the spawn
 ASKED_PAGE = re.compile(r"страниц|артефакт|дашборд|сайт|слайд|презентац|\bpage\b|dashboard|artifact|\bdeck\b|slides?\b", re.I)
 ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
@@ -511,8 +510,12 @@ def spawn_brief_verdict(kind, prompt):
                                     "why money comes; the VESSELS row is guidance, not a gate), or «Row: n/a — code only»."))
     if kind == "executor" and not SPLIT_LINE.search(prompt):
         out.append(("spawn-split", "Нет строки Split: — загляни в материал, посчитай части (В-297): «Split: N of M by <unit>» или «Split: none — 1 part, <reason>»."))
-    if kind == "executor" and RUN_BRIEF.search(prompt) and not SPEED_LINE.search(prompt):
-        out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <fastest path: driver / resident engine / cores>; report wall time and engine idle share»."))
+    if kind == "executor" and (RUN_BRIEF.search(prompt) or SC.RUN_BRIEF.search(prompt)) and not SPEED_LINE.search(prompt):
+        out.append(("spawn-speed", "Нет строки Speed: (В-305) — «Speed: <рычаг: jobs / parallel / subset / cache / cores / driver / resident engine / wall target>»; в отчёте «Wall: <время>»."))
+    if kind == "executor":
+        why = SC.split_none_verdict(prompt)
+        if why:
+            out.append(("spawn-split-none", why))
     if kind == "executor" and not DEADLINE_LINE.search(prompt):
         out.append(("spawn-deadline", "Нет строки DEADLINE: — одно время GMT+4, «DEADLINE: 21:30» (poteto-mode «The brief»)."))
     if kind == "executor" and RUN_STRICT.search(prompt) and not ROW_NA.search(prompt):
@@ -850,6 +853,10 @@ def child_checks(d, text):
         why = items_verdict(text, nums)
         if why:
             out.append(("child-items", why))
+    if agent == "executor":
+        why = SC.wall_verdict(text, "\n".join(agent_prompts(path)) if path and os.path.exists(path) else "")
+        if why:
+            out.append(("child-wall", why))
     if agent in RECORD_AGENTS:
         why = record_verdict(text, d)
         if why:

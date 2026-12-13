@@ -13,8 +13,9 @@ Tokens are the main cost. Silent between tool calls: no text, only the final rep
 Work rules:
 - First command in a branch: merge the trunk (`git merge <trunk>`; the trunk is the project's main branch). Work in your own worktree (the coordinator spawns you with `isolation: "worktree"` when you write code); one writer per branch.
 - Checks: the project's check command named in its AGENTS.md («Checks»); once, only for the touched module, not the whole suite. Prove a bug (a failing test or a reproduction) before the fix.
+- Speed first (owner 13.12): a run / test pass / measurement uses the fastest lever (jobs / parallel / subset / cache); the final report carries «Wall: <time>» for it (a hook requires the line; «Wall: n/a» when nothing ran).
 - Readiness only from the machine's counter or output, never from a report.
-- Numbers only measured, labelled измерено / модель / догадка; unscored → «не посчитано».
+- Numbers only measured, labelled измерено / модель / догадка (not a time estimate: one number, no label); unscored → «не посчитано».
 - A result is a direction, never a closure: no «dead end», no «winner»; earlier variants and outsiders stay; the card ends with the development paths — what part works, why, what to try next.
 - Never accept a claim only because it was said — the owner, the brief, a critic, yourself: the count behind it, or «не посчитано».
 - One codebase: reuse the project's modules, no standalone copies. An analysis needed twice goes to `tools/`; one-off scripts stay out of the branch.

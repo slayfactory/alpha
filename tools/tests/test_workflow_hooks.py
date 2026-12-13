@@ -76,7 +76,7 @@ class Child(unittest.TestCase):
 
 
 RECORD6 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "One remark ≠ rule", "Common part not blocked", "Owner task not waiting",
-                                         "Page only what asked", "Repeated directive → agent file"))
+                                         "Page only what asked", "Repeated directive → agent file", "Speed first"))
 
 
 class ChildChecks(unittest.TestCase):
@@ -660,6 +660,54 @@ class AuditBites(unittest.TestCase):
         for k in ("запусти", "число"):
             self.assertIn(k, r)
 
+
+class SpeedTimeSplit(unittest.TestCase):
+    """Owner 13.12: a time estimate is one number with no label; a run brief names a speed lever; a report carries Wall; Split: none is not for many parts."""
+    def ids(self, reply):
+        return [h[0] for h in H.lexicon().coordinator_checks(reply)]
+
+    def test_time_estimates_one_number_no_label(self):
+        self.assertIn("time-label", self.ids("Займёт ~20 минут (догадка), 3 файла."))
+        self.assertIn("time-label", self.ids("Будет к 15:30 (модель), 3 файла."))
+        self.assertIn("time-range", self.ids("Займёт 20–30 минут, 3 файла."))
+        self.assertIn("time-range", self.ids("Срок от 5 до 10 мин, 3 файла."))
+        self.assertEqual([i for i in self.ids("Займёт 15 минут, 3 файла.") if i.startswith("time")], [])
+        self.assertEqual([i for i in self.ids("Прогон 463 сек, измерено, 3 файла.") if i.startswith("time")], [])
+        self.assertEqual([i for i in self.ids("3 части, модель данных, 5 файлов.") if i.startswith("time")], [])
+
+    def test_stop_blocks_a_labelled_time(self):
+        p = transcript(user("когда?"), assistant("Займёт 20 минут (догадка)."))
+        self.assertIn("Срок без пометки", H.on_stop({"transcript_path": p, "session_id": "t1"})["reason"])
+
+    def spawn_ids(self, prompt):
+        return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
+
+    def test_run_brief_needs_a_speed_lever(self):
+        base = "Owner words: «x»\nSplit: none — 1 part\n"
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Run pytest over tests/."))
+        self.assertIn("spawn-speed", self.spawn_ids(base + "Run pytest.\nSpeed: x"))  # no lever named
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Run pytest.\nSpeed: -n 4 xdist, subset of touched module"))
+        self.assertNotIn("spawn-speed", self.spawn_ids(base + "Edit the config."))
+
+    def test_split_none_on_many_parts(self):
+        base = "Owner words: «x»\n"
+        many = base + "Split: none — one task\n1. a/x.py\n2. b/y.py\n3. c/z.py"
+        self.assertIn("spawn-split-none", self.spawn_ids(many))
+        self.assertNotIn("spawn-split-none", self.spawn_ids(many.replace("none — one task", "none — chain: each needs the previous")))
+        self.assertIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFiles a/1.py a/2.py a/3.py a/4.py a/5.py a/6.py"))
+        self.assertIn("spawn-split-none", self.spawn_ids(base + "Split: none — x\nFix all 4 modules."))
+        self.assertNotIn("spawn-split-none", self.spawn_ids(base + "Split: none — 1 part\n1. a/x.py\n2. a/x.py tests"))
+
+    def test_executor_report_carries_wall(self):
+        brief = "Owner words: «x»\nSplit: none — 1 part"
+        self.assertIn("Wall", self.stop_exec("Done. pytest: 12 passed.", brief)["reason"])
+        self.assertIsNone(self.stop_exec("Done. pytest: 12 passed.\nWall: 8 s", brief))
+        self.assertIsNone(self.stop_exec("Done: edited the config.", brief))
+
+    def stop_exec(self, text, brief):
+        d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text,
+             "agent_transcript_path": transcript(user(brief), assistant(text))}
+        return H.on_subagent_stop(d)
 
 if __name__ == "__main__":
     unittest.main()
