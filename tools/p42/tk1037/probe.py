@@ -23,6 +23,7 @@ DELAY = 4
 SPOT = "/data/spot/tick-store"
 MAP = "/data/spot/list/map.tsv"
 H4 = 4 * 3_600_000
+LIQ2 = os.environ.get("TK1037_LIQ2", "/data/tk1037/liq/all")
 
 
 def last_before(t, p, x):
@@ -52,8 +53,9 @@ def liq(sym, a, b):
     ok, nb, ns, nbn, n = True, 0, 0, 0.0, 0
     h = a // 3_600_000 * 3_600_000
     while h <= b:
-        path = f"{T.LIQ_ROOT}/{dt.datetime.fromtimestamp(h / 1000, dt.timezone.utc).strftime('%Y-%m-%d_%H')}.parquet"
-        if not os.path.exists(path):
+        name = dt.datetime.fromtimestamp(h / 1000, dt.timezone.utc).strftime('%Y-%m-%d_%H') + ".parquet"
+        path = next((q for q in (f"{T.LIQ_ROOT}/{name}", f"{LIQ2}/{name}") if os.path.exists(q)), None)   # LIQ2 = the hour files fetched for this task (gate 0 e)
+        if path is None:
             ok = False
         else:
             rows, d = T.read_liq_hour(path, sym)
