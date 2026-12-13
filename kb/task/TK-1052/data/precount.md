@@ -20,14 +20,28 @@ BURST(D) ≥ cut: 185 rows, of which fire = 1: 184; BURST(D) < cut: 430 rows, of
 
 | N s | open all | open no-burst | stops | small minuses | wins | Σ base % of the open no-burst | mean per trade % | stops share no-burst-open | stops share fired-open | stops share all-open | enrichment vs fired-open | Fisher p |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 30 | 332 | 118 | 16 · -23.33 | 54 · -5.24 | 48 · +19.38 | -9.19 | -0.078 | 13.6 % | 11.2 % (214 open, Σ +23.25) | 12.0 % | 1.21× | 0.32 |
-| 60 | 280 | 111 | 15 · -21.97 | 49 · -4.80 | 47 · +19.27 | -7.51 | -0.068 | 13.5 % | 14.2 % (169 open, Σ +9.20) | 13.9 % | 0.95× | 0.63 |
-| 120 | 227 | 96 | 14 · -20.68 | 39 · -4.10 | 43 · +17.49 | -7.28 | -0.076 | 14.6 % | 17.6 % (131 open, Σ +3.41) | 16.3 % | 0.83× | 0.78 |
+| 30 | 332 | 144 | 17 · -24.62 | 63 · -6.42 | 64 · +26.56 | -4.48 | -0.031 | 11.8 % | 12.2 % (188 open, Σ +18.54) | 12.0 % | 0.96× vs fired-open, 0.98× vs all-open (the action null) | 0.61 |
+| 60 | 280 | 111 | 15 · -21.97 | 49 · -4.80 | 47 · +19.27 | -7.51 | -0.068 | 13.5 % | 14.2 % (169 open, Σ +9.20) | 13.9 % | 0.95× vs fired-open, 0.97× vs all-open (the action null) | 0.63 |
+| 120 | 227 | не посчитано (BT1 flags only to 60 s; R1) | | | | | | | | | | |
 
-Open no-burst set by year (2025 / 2026; the «мало сделок» rule is < 20 affected setups a year): N = 30: 49 / 69, stops 9 / 7; N = 60: 48 / 63, stops 9 / 6; N = 120: 43 / 53, stops 9 / 5
+Open no-burst set NB(N) by year (2025 / 2026; the «мало сделок» rule is < 20 affected setups a year): N = 30: 59 / 85, stops 9 / 8; N = 60: 48 / 63, stops 9 / 6; N = 120: не посчитано (flags only to 60 s; R1)
+
+**Split by BURST(D) (critic FIX 7): the tape inside low-BURST(D) is the set the lever acts on; the high-BURST(D) rows fire at the first print, so those still open at D + N are the stop-richest group.** Open at D + N, base classes:
+
+| N s | group | n | stops | stop share | Σ base % | ratio vs the other low-BURST(D) group |
+|---|---|---|---|---|---|---|
+| 30 | low-BURST(D), no burst by D + N | 143 | 17 | 11.9 % | -4.33 | 1.55× |
+| 30 | low-BURST(D), burst AFTER D (fired-after-D) | 104 | 8 | 7.7 % | +13.36 |  |
+| 30 | high-BURST(D), fired at the break, still open | 84 | 15 | 17.9 % | +5.18 |  |
+| 60 | low-BURST(D), no burst by D + N | 110 | 15 | 13.6 % | -7.36 | 1.45× |
+| 60 | low-BURST(D), burst AFTER D (fired-after-D) | 96 | 9 | 9.4 % | +9.66 |  |
+| 60 | high-BURST(D), fired at the break, still open | 73 | 15 | 20.5 % | -0.46 |  |
+
+Reading: against ALL open trades (the action: a random exit) the no-burst set is ≈ 0,97× (N = 60); inside low-BURST(D) (the tape) it is 1,45× (N = 60) / 1,55× (N = 30). Both are true, they answer different questions: the high-BURST(D) open rows are just as stop-rich, so the action null does not see the tape's information.
+
 All base trades open at D + 120 s: 227, Σ base -3.87 % = -0.24 pp a month; the trades closed within 120 s: 388, Σ +54.34 % (where the base money is made). Never-errs oracle on the stops open at D + 60 s (exit at 0 only the stops): +21.97 % = +1.37 pp a month.
 
-Ceiling reading: an exit at the ENTRY price (0 %, fee ignored) of every open no-burst trade changes NET by −Σ base % of the open no-burst set (column above), pp a month = that / 16; an exit at the D + N price lands between the entry price and the MAE / MFE at that moment (not stored: the run reads it).
+0-price proxy (NOT a ceiling or a bound; critic FIX 2): an exit at the ENTRY price (0 %, fee ignored) of every open no-burst trade changes NET by −Σ base % of the open no-burst set (column above), pp a month = that / 16; the D + N price can move the real exit either way (wins keep part of the gain, stops under water lose part of the saving), the run reads it.
 
 ## C. The open no-burst set at N = 60: long wins vs stops (base outcome)
 
@@ -43,9 +57,9 @@ Long wins named: base wins with hold ≥ 10 min = 38 (Σ +17.24), of them in the
 
 Stops of the open no-burst set (N = 60), hold s: 101, 226, 340, 362, 550, 634, 651, 682, 715, 888, 941, 1279, 2008, 2024, 5657; stops in the no-burst set that end before 60 s: 3 (not reachable by an exit at D + 60 s).
 
-## D. Open no-burst set by month (N = 60): the ceiling −Σ base % (an exit at the entry price), pp a month = Σ / 16
+## D. Open no-burst set by month (N = 60): the 0-price proxy −Σ base % (an exit at the entry price), pp a month = Σ / 16
 
-| month | open no-burst n | stops | Σ base % | ceiling % |
+| month | open no-burst n | stops | Σ base % | proxy % |
 |---|---|---|---|---|
 | 2025-08 | 4 | 1 | -0.37 | +0.37 |
 | 2025-09 | 11 | 2 | -2.85 | +2.85 |
@@ -64,9 +78,11 @@ Stops of the open no-burst set (N = 60), hold s: 101, 226, 340, 362, 550, 634, 6
 | 2026-10 | 5 | 1 | -1.59 | +1.59 |
 | 2026-11 | 2 | 0 | +0.11 | -0.11 |
 
-Months with ceiling ≥ 0: 8 of 16; worst month -2.95 %; best month +6.82 %; worst 3 consecutive -6.15 %; by quarter of the entry: 2025Q3: +3.22; 2025Q4: +7.65; 2026Q1: -3.32; 2026Q2: -1.39; 2026Q3: -0.13; 2026Q4: +1.48
+Months with proxy ≥ 0: 8 of 16; worst month -2.95 %; best month +6.82 %; worst 3 consecutive -6.15 %; by quarter of the entry: 2025Q3: +3.22; 2025Q4: +7.65; 2026Q1: -3.32; 2026Q2: -1.39; 2026Q3: -0.13; 2026Q4: +1.48
 
-Ceiling without its 3 largest stops: +0.97 % (the 3 largest stops carry +6.54 %); by coin: 89 coins, the 3 coins with the most stop money: SQDUSDT +2.72, ZECUSDT +2.54, EVAAUSDT +1.44
+Proxy by year (critic FIX 2): 2025 +10.87 % (5 months; Sep–Nov alone +13.45 %), 2026 -3.36 % (11 months); pooled +7.51 % = +0.47 pp a month. At the proxy H1 already fails «Δ > 0 in both years».
+
+Proxy without its 3 largest stops: +0.97 % (the 3 largest stops carry +6.54 %); by coin: 89 coins, the 3 coins with the most stop money: SQDUSDT +2.72, ZECUSDT +2.54, EVAAUSDT +1.44
 
 ## E. MFE / MAE (МПП / МПУ, В-293): no-burst vs fired vs all; % of the entry fill, a short: MAE = max rise, MFE = max fall; own life (the exit rules on, censored at the 2,5 % stop) and raw 24 h (no stop, no take; trades with a full 24 h window)
 
@@ -83,7 +99,7 @@ Own-life MAE of the 18-class stops is the stop itself (≥ 2,5 % by construction
 
 Open no-burst setups (N = 60): 111 in 16 months = 6.9 a month (0.23 a day), stops among them 0.94 a month. Months to reach n affected setups: 20 → 2.9, 30 → 4.3, 60 → 8.6; months to reach 10 / 20 affected stops: 11 / 21. RULEBOOK §4 «мало сделок» = < 20 affected setups a year: the forward read is a tally, not a bar, for the first months.
 
-## G. Seen-data blindness of the bar (guess): random-removal null of the same count on the base rows, 2000 draws, month-stratified, Δ = −Σ base % of the removed set (the ceiling form), p5 / p50 / p95 pp a month
+## G. Seen-data blindness of the bar (guess): random-removal null of the same count on the base rows, 2000 draws, month-stratified, Δ = −Σ base % of the removed set (the 0-price proxy form), p5 / p50 / p95 pp a month
 
-Observed ceiling +0.47 pp a month (the open no-burst set, N = 60); null of random open trades with the same monthly counts: p5 -0.67 · p50 -0.04 · p95 +0.65; share of draws ≥ observed: 0.112. The ceiling is an exit at 0 %, so it is an UPPER form of the lever, not a result.
+Observed 0-price proxy +0.47 pp a month (the open no-burst set, N = 60); null of random open trades with the same monthly counts: p5 -0.67 · p50 -0.04 · p95 +0.65; share of draws ≥ observed: 0.112. The proxy is an exit at 0 %, NOT an upper bound: the D + N price can move it either way; it is not a result.
 

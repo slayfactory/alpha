@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """TK-1052 pre-run counts (stored rows only, no engine run, no tick read, no strategy rule): the no-burst-in-60-s set of TK-1044 BT1 as an EXIT lever.
 Inputs (all committed): kb/task/TK-1003/data/rows.csv (base x_e25_cn, K0N + e, 615 first-come trades, 16 months), kb/task/TK-1026/data/trades.csv (own-life and raw 24 h
-price extremes = MFE / MAE), kb/task/TK-1052/data/inputs/{bt_rows.csv, scores_tape.csv, cuts.json} (copies from TK-1044 @ ccaa7604f: fire flag of BT1, BURST(D), frozen B2 cut).
+price extremes = MFE / MAE), kb/task/TK-1044/data/probe/{bt_rows.csv, scores_tape.csv, cuts.json} (master: fire flag + delay of BT1, BURST(D), frozen B2 cut).
 Money = `pct` = % of the deposit at position = deposit, no leverage; pp a month = sum % / 16 (2025: / 5, 2026: / 11).
   python kb/task/TK-1052/data/precount.py stage0 > cuts52.log   (label-blind: the rank cuts of BURST(D) at q = 20 / 30 / 40 %, writes cuts52.json, prints its sha256)
   python kb/task/TK-1052/data/precount.py stage1 > precount.md  (joins the outcomes; run only after stage0's cuts52.json is committed)
@@ -19,7 +19,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = "kb/task/TK-1003/data/rows.csv"
 MFE = "kb/task/TK-1026/data/trades.csv"
-INP = os.path.join(HERE, "inputs")
+INP = "kb/task/TK-1044/data/probe"  # TK-1044 on master (8756deeb9); the v1 copies in data/inputs/ are dropped
 LAST = "2026-11-13"
 M = {"all": 16.0, "2025": 5.0, "2026": 11.0}
 
@@ -67,7 +67,7 @@ def stage1():
         r["p"] = float(r["pct"]); r["mo"] = r["day"][:7]; r["yr"] = r["day"][:4]
         r["id"] = f'{r["sym"]}_{r["sig"]}'
         r["ent_i"], r["ext_i"], r["sig_i"] = int(r["ent"]), int(r["ext"]), int(r["sig"])
-        r["fire"] = int(fire[r["id"]]["fire"]); r["burst"] = float(sc[r["id"]]["burst"]) if sc[r["id"]]["burst"] != "" else float("nan")
+        r["fire"] = int(fire[r["id"]]["fire"]); r["delay"] = float(fire[r["id"]]["delay"]) / 1000.0 if fire[r["id"]]["delay"] != "" else float("inf"); r["burst"] = float(sc[r["id"]]["burst"]) if sc[r["id"]]["burst"] != "" else float("nan")
         r["c"] = cls(r)
         r["hold_s"] = (r["ext_i"] - r["sig_i"]) / 1000.0
         x = mfe[(r["sym"], r["sig"])]
@@ -104,21 +104,37 @@ def stage1():
     print("## B. Which trades are still open at D + N (a market exit at D + N exists only for them); N = 30 / 60 / 120 s; classes of the BASE outcome; the reachable-set test: stop share of the open no-burst set vs the open fired set (Fisher exact, one-sided: no-burst higher)\n")
     print("| N s | open all | open no-burst | stops | small minuses | wins | Σ base % of the open no-burst | mean per trade % | stops share no-burst-open | stops share fired-open | stops share all-open | enrichment vs fired-open | Fisher p |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     openset = {}
+    firedset = {}
     for N in (30, 60, 120):
         oa = [r for r in rows if r["hold_s"] > N + 0.004]
-        on = [r for r in nf if r["hold_s"] > N + 0.004]
-        of_ = [r for r in fi if r["hold_s"] > N + 0.004]
-        openset[N] = on
+        if N == 120:
+            print(f"| {N} | {len(oa)} | не посчитано (BT1 flags only to 60 s; R1) | | | | | | | | | | |")
+            continue
+        # NB(N) = no burst by D + N: fire == 0 or the first burst print came later than N s after D (stored delay, ms); the 60-s flag alone is right only at N = 60 (FIX 1)
+        on = [r for r in oa if r["fire"] == 0 or r["delay"] > N]
+        of_ = [r for r in oa if r["fire"] == 1 and r["delay"] <= N]
+        openset[N] = on; firedset[N] = of_
         s, t = sums(on); sa, _ = sums(oa); sf, tf = sums(of_)
         sh_n = s["stop"][0] / len(on); sh_a = sa["stop"][0] / len(oa); sh_f = sf["stop"][0] / len(of_)
         k1, n1, k2, n2 = s["stop"][0], len(on), sf["stop"][0], len(of_)
         K, NN = k1 + k2, n1 + n2
         pv = sum(math.comb(K, j) * math.comb(NN - K, n1 - j) for j in range(k1, min(K, n1) + 1)) / math.comb(NN, n1)
-        print(f"| {N} | {len(oa)} | {len(on)} | {s['stop'][0]} · {fmt(s['stop'][1])} | {s['small'][0]} · {fmt(s['small'][1])} | {s['win'][0]} · {fmt(s['win'][1])} | {fmt(t)} | {fmt(t / len(on), 3)} | {100 * sh_n:.1f} % | {100 * sh_f:.1f} % ({len(of_)} open, Σ {fmt(tf)}) | {100 * sh_a:.1f} % | {sh_n / sh_f:.2f}× | {pv:.2f} |")
-    print("\nOpen no-burst set by year (2025 / 2026; the «мало сделок» rule is < 20 affected setups a year): " + "; ".join(f"N = {N}: {sum(1 for r in openset[N] if r['yr'] == '2025')} / {sum(1 for r in openset[N] if r['yr'] == '2026')}, stops {sum(1 for r in openset[N] if r['yr'] == '2025' and r['c'] == 'stop')} / {sum(1 for r in openset[N] if r['yr'] == '2026' and r['c'] == 'stop')}" for N in (30, 60, 120)))
+        print(f"| {N} | {len(oa)} | {len(on)} | {s['stop'][0]} · {fmt(s['stop'][1])} | {s['small'][0]} · {fmt(s['small'][1])} | {s['win'][0]} · {fmt(s['win'][1])} | {fmt(t)} | {fmt(t / len(on), 3)} | {100 * sh_n:.1f} % | {100 * sh_f:.1f} % ({len(of_)} open, Σ {fmt(tf)}) | {100 * sh_a:.1f} % | {sh_n / sh_f:.2f}× vs fired-open, {sh_n / sh_a:.2f}× vs all-open (the action null) | {pv:.2f} |")
+    print("\nOpen no-burst set NB(N) by year (2025 / 2026; the «мало сделок» rule is < 20 affected setups a year): " + "; ".join(f"N = {N}: {sum(1 for r in openset[N] if r['yr'] == '2025')} / {sum(1 for r in openset[N] if r['yr'] == '2026')}, stops {sum(1 for r in openset[N] if r['yr'] == '2025' and r['c'] == 'stop')} / {sum(1 for r in openset[N] if r['yr'] == '2026' and r['c'] == 'stop')}" for N in (30, 60)) + "; N = 120: не посчитано (flags only to 60 s; R1)")
+    print("\n**Split by BURST(D) (critic FIX 7): the tape inside low-BURST(D) is the set the lever acts on; the high-BURST(D) rows fire at the first print, so those still open at D + N are the stop-richest group.** Open at D + N, base classes:\n")
+    print("| N s | group | n | stops | stop share | Σ base % | ratio vs the other low-BURST(D) group |\n|---|---|---|---|---|---|---|")
+    for N in (30, 60):
+        oa = [r for r in rows if r["hold_s"] > N + 0.004]
+        lo_nb = [r for r in openset[N] if r["burst"] < b2]
+        lo_fa = [r for r in firedset[N] if r["burst"] < b2]
+        hi_o = [r for r in firedset[N] if r["burst"] >= b2]  # 1 more high-BURST(D) row at N = 60 has no burst at all (sits in the no-burst set, not in low-BURST(D))
+        sh = lambda xs: sum(1 for r in xs if r["c"] == "stop") / len(xs)
+        for nm, xs, rt in (("low-BURST(D), no burst by D + N", lo_nb, f"{sh(lo_nb) / sh(lo_fa):.2f}×"), ("low-BURST(D), burst AFTER D (fired-after-D)", lo_fa, ""), ("high-BURST(D), fired at the break, still open", hi_o, "")):
+            print(f"| {N} | {nm} | {len(xs)} | {sum(1 for r in xs if r['c'] == 'stop')} | {100 * sh(xs):.1f} % | {fmt(sum(r['p'] for r in xs))} | {rt} |")
+    print("\nReading: against ALL open trades (the action: a random exit) the no-burst set is ≈ 0,97× (N = 60); inside low-BURST(D) (the tape) it is 1,45× (N = 60) / 1,55× (N = 30). Both are true, they answer different questions: the high-BURST(D) open rows are just as stop-rich, so the action null does not see the tape's information.\n")
     o120 = [r for r in rows if r["hold_s"] > 120.004]
     print(f"All base trades open at D + 120 s: {len(o120)}, Σ base {fmt(sum(r['p'] for r in o120))} % = {fmt(sum(r['p'] for r in o120) / 16)} pp a month; the trades closed within 120 s: {n - len(o120)}, Σ {fmt(sum(r['p'] for r in rows if r['hold_s'] <= 120.004))} % (where the base money is made). Never-errs oracle on the stops open at D + 60 s (exit at 0 only the stops): +{-sum(r['p'] for r in openset[60] if r['c'] == 'stop'):.2f} % = +{-sum(r['p'] for r in openset[60] if r['c'] == 'stop') / 16:.2f} pp a month.")
-    print("\nCeiling reading: an exit at the ENTRY price (0 %, fee ignored) of every open no-burst trade changes NET by −Σ base % of the open no-burst set (column above), pp a month = that / 16; an exit at the D + N price lands between the entry price and the MAE / MFE at that moment (not stored: the run reads it).\n")
+    print("\n0-price proxy (NOT a ceiling or a bound; critic FIX 2): an exit at the ENTRY price (0 %, fee ignored) of every open no-burst trade changes NET by −Σ base % of the open no-burst set (column above), pp a month = that / 16; the D + N price can move the real exit either way (wins keep part of the gain, stops under water lose part of the saving), the run reads it.\n")
 
     print("## C. The open no-burst set at N = 60: long wins vs stops (base outcome)\n")
     on = openset[60]
@@ -135,17 +151,19 @@ def stage1():
     sp = sorted([r for r in on if r["c"] == "stop"], key=lambda r: r["hold_s"])
     print("Stops of the open no-burst set (N = 60), hold s: " + ", ".join(f"{r['hold_s']:.0f}" for r in sp) + f"; stops in the no-burst set that end before 60 s: {sum(1 for r in nf if r['c'] == 'stop' and r['hold_s'] <= 60.004)} (not reachable by an exit at D + 60 s).\n")
 
-    print("## D. Open no-burst set by month (N = 60): the ceiling −Σ base % (an exit at the entry price), pp a month = Σ / 16\n")
-    print("| month | open no-burst n | stops | Σ base % | ceiling % |\n|---|---|---|---|---|")
+    print("## D. Open no-burst set by month (N = 60): the 0-price proxy −Σ base % (an exit at the entry price), pp a month = Σ / 16\n")
+    print("| month | open no-burst n | stops | Σ base % | proxy % |\n|---|---|---|---|---|")
     mons = sorted({r["mo"] for r in rows}); cm = []
     for m in mons:
         xs = [r for r in on if r["mo"] == m]
         s_ = sum(r["p"] for r in xs); cm.append(-s_)
         print(f"| {m} | {len(xs)} | {sum(1 for r in xs if r['c'] == 'stop')} | {fmt(s_)} | {fmt(-s_)} |")
     cm = np.array(cm)
-    print(f"\nMonths with ceiling ≥ 0: {int((cm >= 0).sum())} of {len(cm)}; worst month {cm.min():+.2f} %; best month {cm.max():+.2f} %; worst 3 consecutive {min(cm[i:i + 3].sum() for i in range(len(cm) - 2)):+.2f} %; by quarter of the entry: " + "; ".join(f"{q}: {fmt(-sum(r['p'] for r in on if (r['yr'] + 'Q' + str((int(r['mo'][5:7]) - 1) // 3 + 1)) == q))}" for q in sorted({r['yr'] + 'Q' + str((int(r['mo'][5:7]) - 1) // 3 + 1) for r in on})) + "\n")
+    print(f"\nMonths with proxy ≥ 0: {int((cm >= 0).sum())} of {len(cm)}; worst month {cm.min():+.2f} %; best month {cm.max():+.2f} %; worst 3 consecutive {min(cm[i:i + 3].sum() for i in range(len(cm) - 2)):+.2f} %; by quarter of the entry: " + "; ".join(f"{q}: {fmt(-sum(r['p'] for r in on if (r['yr'] + 'Q' + str((int(r['mo'][5:7]) - 1) // 3 + 1)) == q))}" for q in sorted({r['yr'] + 'Q' + str((int(r['mo'][5:7]) - 1) // 3 + 1) for r in on})) + "\n")
+    y25 = -sum(r["p"] for r in on if r["yr"] == "2025"); y26 = -sum(r["p"] for r in on if r["yr"] == "2026"); sn = -sum(r["p"] for r in on if r["mo"] in ("2025-09", "2025-10", "2025-11"))
+    print(f"Proxy by year (critic FIX 2): 2025 {fmt(y25)} % (5 months; Sep–Nov alone {fmt(sn)} %), 2026 {fmt(y26)} % (11 months); pooled {fmt(y25 + y26)} % = {fmt((y25 + y26) / 16)} pp a month. At the proxy H1 already fails «Δ > 0 in both years».\n")
     sl = sorted(on, key=lambda r: r["p"])
-    print(f"Ceiling without its 3 largest stops: {fmt(-sum(r['p'] for r in on) - sum(-r['p'] for r in sl[:3]))} % (the 3 largest stops carry {fmt(sum(-r['p'] for r in sl[:3]))} %); by coin: {len({r['sym'] for r in on})} coins, the 3 coins with the most stop money: " + ", ".join(f"{k} {fmt(-v)}" for k, v in sorted(((s, sum(r['p'] for r in on if r['sym'] == s)) for s in {r['sym'] for r in on}), key=lambda t: t[1])[:3]) + "\n")
+    print(f"Proxy without its 3 largest stops: {fmt(-sum(r['p'] for r in on) - sum(-r['p'] for r in sl[:3]))} % (the 3 largest stops carry {fmt(sum(-r['p'] for r in sl[:3]))} %); by coin: {len({r['sym'] for r in on})} coins, the 3 coins with the most stop money: " + ", ".join(f"{k} {fmt(-v)}" for k, v in sorted(((s, sum(r['p'] for r in on if r['sym'] == s)) for s in {r['sym'] for r in on}), key=lambda t: t[1])[:3]) + "\n")
 
     print("## E. MFE / MAE (МПП / МПУ, В-293): no-burst vs fired vs all; % of the entry fill, a short: MAE = max rise, MFE = max fall; own life (the exit rules on, censored at the 2,5 % stop) and raw 24 h (no stop, no take; trades with a full 24 h window)\n")
     print("| set | n | own MAE mean | own MFE mean | MAE ≥ 1 % share | MFE ≥ 1 % share | 24 h MAE mean | 24 h MFE mean | MFE / MAE 24 h | 24 h MAE ≥ 6 % share | 24 h MFE ≥ 6 % share |\n|---|---|---|---|---|---|---|---|---|---|---|")
@@ -158,7 +176,7 @@ def stage1():
     per_m = len(on) / 16.0; st_m = sum(1 for r in on if r["c"] == "stop") / 16.0
     print(f"Open no-burst setups (N = 60): {len(on)} in 16 months = {per_m:.1f} a month ({per_m / 30.4:.2f} a day), stops among them {st_m:.2f} a month. Months to reach n affected setups: 20 → {20 / per_m:.1f}, 30 → {30 / per_m:.1f}, 60 → {60 / per_m:.1f}; months to reach 10 / 20 affected stops: {10 / st_m:.0f} / {20 / st_m:.0f}. RULEBOOK §4 «мало сделок» = < 20 affected setups a year: the forward read is a tally, not a bar, for the first months.\n")
 
-    print("## G. Seen-data blindness of the bar (guess): random-removal null of the same count on the base rows, 2000 draws, month-stratified, Δ = −Σ base % of the removed set (the ceiling form), p5 / p50 / p95 pp a month\n")
+    print("## G. Seen-data blindness of the bar (guess): random-removal null of the same count on the base rows, 2000 draws, month-stratified, Δ = −Σ base % of the removed set (the 0-price proxy form), p5 / p50 / p95 pp a month\n")
     rng = np.random.default_rng(1052)
     pool = defaultdict(list)
     for r in rows:
@@ -174,7 +192,7 @@ def stage1():
             s += rng.choice(pool[m], size=min(k, len(pool[m])), replace=False).sum()
         d[i] = -s / 16
     obs = -sum(r["p"] for r in on) / 16
-    print(f"Observed ceiling {obs:+.2f} pp a month (the open no-burst set, N = 60); null of random open trades with the same monthly counts: p5 {np.percentile(d, 5):+.2f} · p50 {np.percentile(d, 50):+.2f} · p95 {np.percentile(d, 95):+.2f}; share of draws ≥ observed: {(d >= obs).mean():.3f}. The ceiling is an exit at 0 %, so it is an UPPER form of the lever, not a result.\n")
+    print(f"Observed 0-price proxy {obs:+.2f} pp a month (the open no-burst set, N = 60); null of random open trades with the same monthly counts: p5 {np.percentile(d, 5):+.2f} · p50 {np.percentile(d, 50):+.2f} · p95 {np.percentile(d, 95):+.2f}; share of draws ≥ observed: {(d >= obs).mean():.3f}. The proxy is an exit at 0 %, NOT an upper bound: the D + N price can move it either way; it is not a result.\n")
 
 
 if __name__ == "__main__":
