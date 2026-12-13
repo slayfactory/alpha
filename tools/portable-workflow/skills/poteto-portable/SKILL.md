@@ -5,7 +5,7 @@ description: "Engineering work in any project that has no project-level poteto-m
 
 # Poteto mode (portable)
 
-The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`~/.claude/agents/`: executor, verifier, critic, turbo-critic, reader, light; model and effort in their frontmatter), launched per `references/orca-runtime.md`. Project rules: the project's `AGENTS.md` / `CLAUDE.md`; where they name a check command, a handoff file or a trunk branch, those words win over the placeholders below. Paths are relative to this file's directory.
+The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`~/.claude/agents/`: executor, verifier, critic, turbo-critic, reader, light; model and effort in their frontmatter), launched per `references/t3-runtime.md`. Project rules: the project's `AGENTS.md` / `CLAUDE.md`; where they name a check command, a handoff file or a trunk branch, those words win over the placeholders below. Paths are relative to this file's directory.
 
 ## Token budget (read first)
 

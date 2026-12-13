@@ -1,6 +1,6 @@
-# Children in Orca (alpha)
+# Children in T3 Code (alpha)
 
-Since 11.12.2026 (В-279, TK-1005; replaces the bb runtime, archived in `docs/archive/skills/`). Project rules: `AGENTS.md`; the owner's standing orders: `.claude/preferences.md` (the coordinator's; children get their part from the agent file).
+Runtime: T3 Code (the same Claude Code harness; native Agent children work). Project rules: `AGENTS.md`; the owner's standing orders: `.claude/preferences.md` (the coordinator's; children get their part from the agent file).
 
 ## Roles = agent files
 
@@ -26,18 +26,12 @@ Agent tool: `subagent_type` = the agent, `description` = the child title (its fo
 - A child's report is not proof: read the diff, the file, the counter on the machine.
 - Children cannot start children (no Agent tool in their files). Their final report is checked by the SubagentStop hook (`AGENTS.md`, «Child agents»).
 
-## Orca worker (the exception)
+## `delegate_task` (the exception)
 
-Only when the work outlives one context, the owner wants its own chat to watch, or it needs a separate workspace with setup:
+Native Agent is the default child. `delegate_task` (T3) only when the child must run on another provider / model, the owner asked for specific settings, or it needs an isolated checkout. Pass the brief as a file pointer; the brief starts with «Read `.claude/agents/executor.md` (or verifier / critic) and follow it» — a `delegate_task` child does not load agent frontmatter, so model and effort repeat its line. Then end the turn and wait for the result; never poll.
 
-```
-orca orchestration worker-start --environment local --worktree new-child --name tk-NNN-<topic> \
-  --agent claude --model claude-sonnet-5-5 --effort xhigh \
-  --task-title "<title>" --spec-file <brief file>
-```
-
-The brief starts with «Read `.claude/agents/executor.md` (or verifier / critic) and follow it» — a worker session does not load agent frontmatter, so `--model` / `--effort` repeat its line. Then end the turn; Orca wakes the coordinator on `worker_done`. Steer: `orca orchestration send --to dispatch:<id>`; read: `orca orchestration worker-read --dispatch <id>`. Never poll, never read its terminal. The Stop hook treats a worker session as a child.
+New top-level threads (`t3_thread_launch`, `create_threads`) — only on the owner's request. `t3_thread_handoff` — to move a long coordinator thread, with the handoff file.
 
 ## Machines and schedules
 
-Runs and collectors — on the servers over ssh (`AGENTS.md`, «Machines»); long processes — `systemd-run`; waiting — one background `tools/srv-wait.sh`, not a loop. Schedules (`orca automations`, `/loop`) — only on the owner's direct request.
+Runs and collectors — on the servers over ssh (`AGENTS.md`, «Machines»); long processes — `systemd-run`; waiting — one background `tools/srv-wait.sh`, not a loop. Schedules (`schedule_task`, `/loop`) and a remote machine as a T3 environment (`t3_environment_link`) — only on the owner's direct request; the servers themselves stay plain ssh / systemd.

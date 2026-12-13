@@ -80,15 +80,9 @@ class Coordinator(unittest.TestCase):
         p = transcript(user("ок"), assistant("Нужны деньги на сервер. Запускать?\nOwner decision: money — аренда"))
         self.assertIsNone(H.on_stop({"transcript_path": p}))
 
-    def test_orca_worker_gets_child_rule(self):
-        pre = "You are working inside Orca. You are a dispatched worker. Finish with one worker_done."
-        p = transcript(user(pre), assistant("Готово"))
-        self.assertIn("ENGLISH", H.on_stop({"transcript_path": p})["reason"])
-        self.assertIsNone(H.on_prompt({"transcript_path": p, "prompt": pre}))
-
-    def test_queued_orca_mail_is_agent_event(self):
+    def test_queued_task_notification_is_agent_event(self):
         mail = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": [
-            {"type": "text", "text": "---- From: W1 (w1) (worker_done) ----\nSubject: done"}]}}
+            {"type": "text", "text": "<task-notification>done</task-notification>"}]}}
         p = transcript(user("что там?"), mail, assistant("a\nb\nc\nd\ne"))
         self.assertEqual(H.on_stop({"transcript_path": p})["decision"], "block")
 
@@ -474,7 +468,6 @@ class OwnerOrder(unittest.TestCase):
     def test_prompt_remembers_order_only_for_the_owner(self):
         self.prompt("привет")
         self.prompt("<task-notification>впредь так</task-notification>")
-        self.prompt("You are a dispatched worker. Всегда worker_done")
         self.assertEqual(self.pending(), {})
         self.prompt(self.ORDER)
         st = self.pending()["s1"]
@@ -541,13 +534,6 @@ class OwnerOrder(unittest.TestCase):
         self.assertIsNone(self.stop("Принято.", sid="s1"))
         self.assertEqual(self.stop("Принято.", sid="other")["decision"], "block")
 
-    def test_worker_session_never_holds_an_order(self):
-        self.prompt(self.ORDER)
-        pre = "You are working inside Orca. You are a dispatched worker. Finish with one worker_done."
-        r = self.stop("DONE\nbranch x @ abc", first=pre)
-        self.assertNotIn("Приказ", (r or {}).get("reason", ""))
-        self.assertEqual(self.pending(), {})
-
     def test_reason_joins_the_other_stop_rules(self):
         self.prompt(self.ORDER)
         r = self.stop("\n".join(f"строка {i}" for i in range(12)))
@@ -580,7 +566,7 @@ class OwnerOrder(unittest.TestCase):
 
     def make_repo(self):
         """A fake repo layout: main checkout with .git dir and two registered worktrees; the coordinator's own tree (grouper)
-        is a worktree outside the repo dir, as in Orca. Returns (main, grouper, child, fresh); every .git file is 1 h old except
+        is a worktree outside the repo dir. Returns (main, grouper, child, fresh); every .git file is 1 h old except
         `fresh` (created now)."""
         base = tempfile.mkdtemp()
         main, grouper, child, fresh = (os.path.join(base, n) for n in ("main", "grouper", "child", "fresh"))

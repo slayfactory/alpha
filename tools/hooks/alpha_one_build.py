@@ -28,11 +28,11 @@ REASON_DOWN = ("Хук запрета сборок alpha не работает (
                "Хук: ~/.claude/hooks/alpha_one_build.py (копия — tools/hooks/); не получилось — сообщите CEO.")
 
 
-# TK-1027: the alpha tree is found by its marker file, wherever the checkout lives (C:/visual projects/alpha, an Orca workspace
-# «…/orca/workspaces/alpha/…», a .bb worktree), not by the word «alpha» in any path or command (a build in another project, or a
+# TK-1027: the alpha tree is found by its marker file, wherever the checkout lives (C:/visual projects/alpha, a worktree
+# outside the repo dir, a .bb worktree), not by the word «alpha» in any path or command (a build in another project, or a
 # command naming «alphabet», was refused here). The path patterns stay for a `cd` into alpha inside the command text.
 MARKERS = (os.path.join(".claude", "hooks", "alpha_hooks.py"), os.path.join("tools", "vps-check.sh"))  # the old .bb checkouts predate the first
-ALPHA_TREE = re.compile(r"(?:visual projects|orca/workspaces)/alpha(?:/|$|[\s\"'])", re.I)
+ALPHA_TREE = re.compile(r"visual projects/alpha(?:/|$|[\s\"'])", re.I)
 
 
 def has_marker(path):

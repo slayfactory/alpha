@@ -30,11 +30,11 @@ def tree(*parts, marker=True):
 
 
 class Marker(unittest.TestCase):
-    """The alpha root is found by its marker file, wherever the checkout lives (Orca workspace, .bb worktree, a sibling folder)."""
-    def test_orca_workspace_and_bb_worktree_denied(self):
-        orca = tree("orca", "workspaces", "alpha", "grouper")
+    """The alpha root is found by its marker file, wherever the checkout lives (a worktree, .bb worktree, a sibling folder)."""
+    def test_worktree_and_bb_worktree_denied(self):
+        wt = tree("wt", "workspaces", "alpha", "grouper")
         bb = tree(".bb", "worktrees", "tk-1", "alpha")
-        for root in (orca, bb):
+        for root in (wt, bb):
             self.assertTrue(run(root, BUILD), root)
             sub = os.path.join(root, "tools")
             os.makedirs(sub)
@@ -52,7 +52,7 @@ class Marker(unittest.TestCase):
         self.assertTrue(run(sub, BUILD))
 
     def test_non_alpha_path_passes(self):
-        other = tree("orca", "workspaces", "other", "app", marker=False)
+        other = tree("wt", "workspaces", "other", "app", marker=False)
         self.assertFalse(run(other, BUILD))
         self.assertFalse(run(other, BUILD + " -p alphabet", project=other))
 
@@ -64,7 +64,6 @@ class Scope(unittest.TestCase):
         self.assertTrue(run("C:/visual projects/alpha/tools", "time " + BUILD))
         self.assertTrue(run("C:/elsewhere", "cd \"C:/visual projects/alpha\" && " + BUILD))
         self.assertTrue(run("C:/elsewhere", BUILD, project="C:/visual projects/alpha"))
-        self.assertTrue(run("C:\\Users\\x\\orca\\workspaces\\alpha\\grouper", BUILD))  # an Orca workspace path, no marker on disk
 
     def test_passes_outside_alpha(self):
         self.assertFalse(run("C:/projects/other", BUILD + " -p alphabet"))

@@ -41,7 +41,6 @@ class Filter(unittest.TestCase):
             parts("<system-reminder>reminder</system-reminder>"),
             user("Stop hook feedback:\nДлинно: 12 строк"),
             user("<task-notification><task-id>1</task-id></task-notification>"),
-            user("──── From: W1 (w1) (worker_done) ────\nSubject: done"),
             user("[Request interrupted by user]"),
             user("[Image: source: C:\\x.png]"),
             user("Base directory for this skill: x"),
@@ -56,12 +55,10 @@ class Filter(unittest.TestCase):
             user("да"),  # an immediate repeat is one turn
             user("[Image #1] вот здесь убери это"),
             {"type": "attachment", "timestamp": "2026-12-12T10:05:00Z", "attachment": {"type": "queued_command", "prompt": "дополнение, пока ты работал"}},
-            {"type": "attachment", "timestamp": "2026-12-12T10:06:00Z", "attachment": {"type": "queued_command", "prompt": [
-                {"type": "text", "text": "──── From: W2 (w2) (worker_done) ────\nSubject: x"}]}},
         ])
         turns, seen = S.owner_turns(p)
         self.assertEqual([t for _, t, _ in turns], ["впредь без таблиц", "да", "[Image #1] вот здесь убери это", "дополнение, пока ты работал"])
-        self.assertEqual(seen, 16)  # user entries that were looked at (side-chain / meta ones are not counted)
+        self.assertEqual(seen, 15)  # user entries that were looked at (side-chain / meta ones are not counted)
 
     def test_numbering_width_and_since(self):
         turns = [(S.datetime.datetime(2026, 12, 11, 23, 0).astimezone(), "старое", ""),
@@ -104,10 +101,11 @@ class Defaults(unittest.TestCase):
 
     def test_newest_transcript_across_the_two_dirs(self):
         base = tempfile.mkdtemp()
-        for d in S.DIRS:
+        dirs = (S.DIRS[0], S.DIRS[1].replace("*", "t3-x"))  # DIRS[1] is a glob over T3 worktree threads
+        for d in dirs:
             os.makedirs(os.path.join(base, d))
-        a = os.path.join(base, S.DIRS[0], "a.jsonl")
-        b = os.path.join(base, S.DIRS[1], "b.jsonl")
+        a = os.path.join(base, dirs[0], "a.jsonl")
+        b = os.path.join(base, dirs[1], "b.jsonl")
         write(a, "{}")
         write(b, "{}")
         os.utime(a, (time.time() - 100, time.time() - 100))

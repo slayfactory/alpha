@@ -4,10 +4,9 @@ registered in ~/.claude/settings.json by tools/portable-workflow/install.py. The
 
 Events:
 - UserPromptSubmit - context guard: from 265k tokens a handoff is demanded (state, open items, next step), never a /clear request;
-  a child result arriving (task notification, Orca worker_done) -> a short «check before reporting» into the context.
+  a child result arriving (task notification) -> a short «check before reporting» into the context.
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
-  result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен». An Orca worker
-  session (its first message holds a dispatch preamble) gets the child rule instead.
+  result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
 - SubagentStop - our child agents (executor, verifier, critic, turbo-critic, light): the final report in English, ≤ 5 lines.
 - PreToolUse (matcher Agent / Task) - the child title: «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит).
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» / «Решение владельца: …» (go-question),
@@ -38,9 +37,8 @@ SPAWN_ROLE = {"executor": "исп", "verifier": "пров", "critic": "крит"
 OWN_HOOKS = ("alpha_hooks.py", "workflow_hooks.py")
 BLOCK_LOG = os.environ.get("WORKFLOW_HOOK_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "workflow-hook-blocks.jsonl")
 
-# a child result: a native task notification, an Orca mail header «From: … (worker_done)»
-AGENT_EVENT = re.compile(r"^\s*(<task-notification>|\[bb system\]|\[bb message from thread:|watchdog:)|\(worker_done\)", re.I)
-WORKER_PREAMBLE = re.compile(r"You are a dispatched worker")  # the first message of an Orca worker session
+# a child result: a native task notification
+AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
@@ -127,7 +125,7 @@ def _user_text(e):
 
 def last_user_text(path):
     """The last thing that reached the model from outside: a user message or a message queued mid-turn
-    (an `attachment` of type `queued_command`, e.g. an Orca worker_done mail)."""
+    (an `attachment` of type `queued_command`, e.g. a task notification)."""
     for e in reversed(list(_entries(path, 600_000))):
         if e.get("type") == "user":
             t = _user_text(e)
@@ -137,21 +135,6 @@ def last_user_text(path):
             continue
         if t:  # tool results carry no text part
             return t
-    return ""
-
-
-def first_user_text(path):
-    with open(path, "rb") as f:
-        lines = f.read(300_000).decode("utf-8", "ignore").splitlines()
-    for line in lines:
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
-        if e.get("type") == "user":
-            t = _user_text(e)
-            if t:
-                return t
     return ""
 
 
@@ -296,7 +279,7 @@ def on_prompt(d):
                        ".claude/handoff.md in the working directory, then KEEP WORKING the plan (running tasks, next steps, "
                        "the queue); only work outside the plan waits. Never ask the owner for /clear.")
     prompt = d.get("prompt") or ""
-    if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
+    if AGENT_EVENT.search(prompt):
         ctx.append(CHECK)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
@@ -359,17 +342,14 @@ def on_stop(d):
         text = last_text(path)
     if not text:
         return None
-    if WORKER_PREAMBLE.search(first_user_text(path)):  # an Orca worker session = a child
-        why = child_verdict(text)
-        hits = ["child-report"] if why else []
-    else:
-        event = bool(AGENT_EVENT.search(last_user_text(path)))
-        soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
-        if soft:
-            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
-        checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
-        hits = [pid for pid, msg in checks if msg]
-        why = "\n".join(msg for _, msg in checks if msg)
+
+    event = bool(AGENT_EVENT.search(last_user_text(path)))
+    soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]  # warn next turn: a block after display duplicates
+    if soft:
+        soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
+    checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text))]
+    hits = [pid for pid, msg in checks if msg]
+    why = "\n".join(msg for _, msg in checks if msg)
     if not why:
         return None
     log_block(d, hits)
