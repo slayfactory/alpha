@@ -17,10 +17,10 @@ sys.modules.setdefault("chron", chron)
 
 ROWS = [
     {"aliases": ["Г-01", "P-12"], "title": "Study approaches to old walls as events: held or broken", "class": "wall", "era": "pre-P-42 Bybit densities",
-     "source": "docs/research/hypothesis-pool-2026-09-25.md", "src_date": "2026-09-25", "found_by": "owner", "status": "не работает", "verdict": "TK-100 L-1"},
+     "source": "docs/research/hypothesis-pool-2026-09-25.md", "src_date": "2026-09-25", "found_by": "owner", "status": "не работает", "verdict": "TK-100 L-1", "vessel": "none"},
     {"aliases": ["Fable:A1"], "title": "Coin's 3-day rise as a LightGBM feature", "class": "model (ML)", "era": "P-42", "found_by": "Fable 09.12",
-     "status": "postponed", "notes": "owner 09.12: «пока это отложим»; Fable top-7 rank 4"},
-    {"aliases": ["lever:S1"], "title": "Coin rose 3 days → size ×1.5", "class": "lever", "era": "P-42", "found_by": "TK-881", "status": "candidate"},
+     "status": "postponed", "vessel": "wins", "notes": "owner 09.12: «пока это отложим»; Fable top-7 rank 4"},
+    {"aliases": ["lever:S1"], "title": "Coin rose 3 days → size ×1.5", "class": "lever", "era": "P-42", "found_by": "TK-881", "status": "candidate", "vessel": "size"},
 ]
 
 
@@ -50,7 +50,7 @@ class TestHyp(Base):
         conn = chron.connect(db)
         self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], chron.SCHEMA_VERSION)
         st = chron.Store(conn)
-        self.assertEqual(st.hyp_add({"title": "x"}), "H-001")
+        self.assertEqual(st.hyp_add({"title": "x", "vessel": "none"}), "H-001")
         self.assertEqual(st.check_db(), [])
         conn.close()
 
@@ -163,6 +163,141 @@ class TestHyp(Base):
         self.st.hyp_import(ROWS)
         self.st.c.execute("UPDATE hyp SET verdict='L-77' WHERE id='H-001'")   # bypassing the API
         self.assertIn("hypothesis H-001: verdict refers to missing L-77", self.st.check_db())
+
+
+
+class TestVessel(Base):
+    """TK-1066 (schema v17): the vessel field on hyp rows and entries, the task link, `known`, `migrate`, the check of new П-42 rows."""
+
+    def setUp(self):
+        super().setUp()
+        self.st.add_entry(entry("вердикт"), [])   # L-1 exists (ROWS refer to it)
+
+    def err(self, *argv):
+        e = io.StringIO()
+        with redirect_stderr(e):
+            rc, out = self.cli(*argv)
+        return rc, out, e.getvalue()
+
+    def old_v16(self, name="v16.sqlite"):
+        """A DB as it stood at v16: the schema + steps 3..16, two old rows (a П-42 verdict without a vessel, a П-42 hyp row without one)."""
+        db = os.path.join(self.tmp.name, name)
+        c = sqlite3.connect(db, isolation_level=None)
+        for stmt in chron.split_sql(chron.SCHEMA) + [x for v in sorted(chron.MIGRATE) if v < 17 for x in chron.split_sql(chron.MIGRATE[v])]:
+            c.execute(stmt)
+        c.execute(chron.FTS_SQL)
+        c.execute("INSERT INTO entry(project, kind, title, body, h, created) VALUES ('П-42', 'verdict', 'old', 'text', 'h', '2026-11-20T10:00+04:00')")
+        c.execute("INSERT INTO fts(node, title, body) VALUES ('L-1', 'old', 'text')")
+        c.execute("INSERT INTO hyp(id, title, era, status, created, updated) VALUES ('H-001', 'old idea', 'P-42', 'не работает', 't', 't')")
+        c.execute("PRAGMA user_version=16")
+        c.close()
+        return db
+
+    def test_vessel_norm(self):
+        n = chron.vessel_norm
+        self.assertEqual(n("size, stops"), "stops,size")
+        self.assertEqual(n("wins wins"), "wins")
+        self.assertEqual(n("Small_Minuses"), "small-minuses")
+        self.assertIsNone(n("  "))
+        self.assertEqual(n("none"), "none")
+        for bad in ("none,wins", "stop", "gauge,speed"):
+            with self.assertRaises(chron.ChronError):
+                n(bad)
+
+    def test_migrate_v16_old_rows_ok_new_rows_need_a_vessel_and_repeat_is_a_noop(self):
+        db = self.old_v16()
+        conn = chron.connect(db)
+        st = chron.Store(conn)
+        self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], chron.SCHEMA_VERSION)
+        self.assertIn("vessel", [x[1] for x in conn.execute("PRAGMA table_info(entry)")])
+        self.assertEqual([x[1] for x in conn.execute("PRAGMA table_info(hyp)")][-2:], ["vessel", "task"])
+        self.assertEqual(st.check_db(), [])                      # the old rows are no error
+        self.assertEqual(dict(conn.execute("SELECT key, value FROM meta WHERE key LIKE 'vessel_after%'").fetchall()), {"vessel_after_entry": "1", "vessel_after_hyp": "1"})
+        conn.execute("PRAGMA user_version=16")                   # the step runs again over the finished schema: columns and boundary stay
+        conn.close()
+        conn = chron.connect(db)
+        st = chron.Store(conn)
+        self.assertEqual(st.check_db(), [])
+        n = st.add_entry({"kind": "verdict", "project": "П-42", "title": "new", "body": "b"}, [])
+        h = st.hyp_add({"title": "new idea", "era": "P-42"})
+        self.assertEqual(sorted(x.split(":")[0] for x in st.check_db()), sorted([n, h]))
+        st.add_entry({"kind": "verdict", "project": "П-42", "title": "corr", "body": "b", "corrects": n, "vessel": "stops,gauge"}, [])
+        st.hyp_set(h, {"vessel": "size"})
+        self.assertEqual([x.split(":")[0] for x in st.check_db()], [n])
+        conn.close()
+
+    def test_check_scope_pre_p42_notes_and_other_kinds(self):
+        st = self.st
+        st.hyp_add({"title": "old world", "era": "pre-P-42 Bybit densities"})
+        st.add_entry({"kind": "note", "project": "П-42", "title": "n", "body": "b"}, [])
+        st.add_entry({"kind": "verdict", "project": "G-022", "title": "v", "body": "b"}, [])
+        self.assertEqual(st.check_db(), [])
+        h = st.hyp_add({"title": "no era is a П-42 idea"})
+        self.assertEqual([x.split(":")[0] for x in st.check_db()], [h])
+
+    def test_check_cli_exit_code(self):
+        self.st.add_entry({"kind": "verdict", "project": "П-42", "title": "v", "body": "b"}, [])
+        rc, out = self.cli("check")
+        self.assertEqual(rc, 1)
+        self.assertIn("a П-42 verdict entry without a vessel", out)
+        rc, _ = self.cli("add", "--title", "v2", "--project", "P-42", "--vessel", "wins,size", "--body", "b")
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.st.get("L-3")["entry"]["vessel"], "wins,size")
+        rc, _, e = self.err("add", "--title", "v3", "--vessel", "speed")
+        self.assertEqual(rc, 2)
+        self.assertIn("only", e)
+
+    def test_hyp_vessel_and_task_set_list_tsv(self):
+        self.st.hyp_import(ROWS)
+        rc, _ = self.cli("hyp", "set", "H-003", "--vessel", "wins,stops", "--task", "tk-1066 TK-7")
+        self.assertEqual(rc, 0)
+        r = self.st.hyp_get("H-003")
+        self.assertEqual((r["vessel"], r["task"]), ("stops,wins", "TK-1066 TK-7"))
+        self.assertIn(("vessel", "size", "stops,wins"), [(x["field"], x["old"], x["new"]) for x in r["log"]])
+        rc, _, e = self.err("hyp", "set", "H-003", "--task", "ticket 5")
+        self.assertEqual(rc, 2)
+        tsv = os.path.join(self.tmp.name, "v.tsv")
+        Path(tsv).write_text("id\tvessel\nH-001\tnone\nH-002\tsize\n", encoding="utf-8")
+        rc, _ = self.cli("hyp", "set", "--from", tsv)
+        self.assertEqual(rc, 0)
+        rc, out = self.cli("hyp", "list", "--vessel", "stops", "--json")
+        self.assertEqual([x["id"] for x in json.loads(out)], ["H-003"])
+        self.assertEqual(self.st.hyp_get("H-002")["vessel"], "size")
+
+    def test_known_shows_every_status_group_and_the_unassigned_count(self):
+        st = self.st
+        st.add_entry(entry("v", project="П-42", vessel="stops"), [])
+        rows = [("works", "stops", "TK-1 L-1", "go on"), ("candidate", "stops,size", None, "check"), ("unclear", "stops", None, None),
+                ("dropped", "stops", "TK-2", "worse by profit, still a stop idea"), ("does not work", "stops", "TK-3", "other sign"),
+                ("new", "stops", None, None), ("does not work", "wins", "TK-4", None), ("works", None, None, None)]
+        for i, (stt, ves, v, nx) in enumerate(rows):
+            st.hyp_add({"title": "idea %d" % i, "status": stt, "vessel": ves, "verdict": v, "next_step": nx, "era": "pre-P-42 Bybit densities"})
+        rc, out = self.cli("known", "--vessel", "stops")
+        self.assertEqual(rc, 0)
+        pos = [out.index(g) for g in ("работает (1)", "кандидат (1)", "не ясно (1)", "dropped (1)", "не работает (1)", "new (1)")]
+        self.assertEqual(pos, sorted(pos))
+        self.assertIn("worse by profit, still a stop idea", out)
+        self.assertIn("TK-3", out)
+        self.assertNotIn("idea 6", out)                                 # a wins row
+        self.assertIn("entries tagged: L-2", out)
+        self.assertTrue(out.rstrip().endswith("unassigned: 1 (hypothesis rows without a vessel, of 8)"))
+        rc, out = self.cli("known", "--vessel", "size")
+        self.assertIn("кандидат (1)", out)
+        self.assertEqual(self.err("known", "--vessel", "stops,size")[0], 2)
+
+    def test_migrate_command_is_idempotent(self):
+        for _ in range(2):
+            rc, out = self.cli("migrate")
+            self.assertEqual(rc, 0)
+            self.assertIn("schema v%d" % chron.SCHEMA_VERSION, out)
+
+    def test_slim_backup_keeps_the_boundary(self):
+        self.st.add_entry(entry("a"), [])
+        dst = os.path.join(self.tmp.name, "slim.sqlite")
+        chron.slim_copy(self.db, dst)
+        c = chron.connect(dst)
+        self.assertEqual(c.execute("SELECT value FROM meta WHERE key='vessel_after_entry'").fetchone()[0], "0")
+        c.close()
 
 
 if __name__ == "__main__":
