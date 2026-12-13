@@ -418,13 +418,17 @@ def spawn_brief_verdict(kind, prompt):
     return out
 
 
+# cross-project: plugin agents («plugin:name») and the harness's built-in helpers used by skills are not workflow roles - not blocked
+BUILTIN_HELPERS = {"general-purpose", "Plan", "web-fetch", "statusline-setup", "fork", "claude"}
+
+
 def spawn_verdict(inp):
     """[(pattern id, message)] for the Agent tool: the role of every spawn, the title and brief checks of executor / verifier / critic."""
     if not SC:
         return []
     kind = inp.get("subagent_type")
     desc, prompt = inp.get("description"), inp.get("prompt")
-    if kind not in SC.SPAWN_KINDS:
+    if kind not in SC.SPAWN_KINDS and not (isinstance(kind, str) and (":" in kind or kind in BUILTIN_HELPERS)) and kind is not None:
         return [("spawn-role", "A child is an agent file: executor / verifier / critic / turbo-critic / reader / light; "
                                "general-purpose and other roles bypass every spawn check.")]
     if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):

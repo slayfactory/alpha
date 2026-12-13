@@ -222,7 +222,9 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · plan-review · v1", q + "check it"), [])
 
     def test_role_must_be_an_agent_file(self):
-        self.assertEqual(spawn("general-purpose", "anything"), ["spawn-role"])
+        self.assertEqual(spawn("some-unknown-role", "anything"), ["spawn-role"])
+        self.assertEqual(spawn("general-purpose", "anything"), [])  # built-in helper used by skills: not blocked cross-project
+        self.assertEqual(spawn("role-play-vibing:critic", "anything"), [])  # plugin agent: not a workflow role
         self.assertEqual(spawn(None, "anything"), ["spawn-role"])
         self.assertEqual(spawn("reader", "read logs"), [])
         self.assertEqual(spawn("light", "rename"), [])
