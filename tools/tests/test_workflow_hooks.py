@@ -476,8 +476,27 @@ class IdleVerifier(unittest.TestCase):
     def test_wrong_topic_or_role_does_not_count(self):
         self.assertIsNotNone(self.stop(tool_use("Agent", subagent_type="verifier", description="пров · other-topic · v1", prompt="x")))
         self.assertIsNone(self.stop(tool_use("Agent", subagent_type="verifier", description="пров · other-topic · v1", prompt="Verify branch x @ 83469a2b0")))  # the SHA names it
-        self.assertIsNotNone(self.stop(tool_use("Agent", subagent_type="critic", description="крит · drop-orca · v1", prompt="x")))
+        self.assertIsNotNone(self.stop(tool_use("Agent", subagent_type="critic", description="крит · other-topic · v1", prompt="x")))
         self.assertIsNotNone(self.stop(tool_use("Bash", command="git log")))
+
+    def test_other_ways_a_check_starts_pass(self):
+        # a SendMessage to an existing verifier asking to re-verify at the SHA (or the topic)
+        self.assertIsNone(self.stop(tool_use("SendMessage", to="verifier-1", message="Re-verify drop-orca at 83469a2b0, same gates")))
+        self.assertIsNotNone(self.stop(tool_use("SendMessage", to="verifier-1", message="thanks, noted")))
+        self.assertIsNotNone(self.stop(tool_use("SendMessage", to="verifier-1", message="re-verify other-topic at deadbee1")))
+        # a critic spawn naming the topic
+        self.assertIsNone(self.stop(tool_use("Agent", subagent_type="critic", description="крит · drop-orca · v1", prompt="x")))
+        # a headless claude -p run whose prompt (inline or a task file) spawns a verifier
+        self.assertIsNone(self.stop(tool_use("Bash", command="claude -p 'Spawn ONE verifier for drop-orca head 83469a2b0' --model m")))
+        f = os.path.join(tempfile.mkdtemp(), "task.md")
+        open(f, "w", encoding="utf-8").write("1. Spawn ONE verifier, «пров · drop-orca · v2», head 83469a2b0.")
+        self.assertIsNone(self.stop(tool_use("Bash", command='claude -p "$(cat %s)" --output-format json > out.json' % f.replace("\\", "/"))))
+        d, base = os.path.split(f.replace("\\", "/"))
+        open(f, "w", encoding="utf-8").write("1. Spawn ONE verifier, «пров · drop-orca · v2», head 83469a2b0.")
+        self.assertIsNone(self.stop(tool_use("Bash", command='d="%s"; cd /x && claude -p "$(cat "$d/%s")" --model m > "$d/o.json"; echo $?' % (d, base))))  # path via a shell variable
+        open(f, "w", encoding="utf-8").write("Land the branch drop-orca 83469a2b0.")
+        self.assertIsNotNone(self.stop(tool_use("Bash", command='claude -p "$(cat %s)"' % f.replace("\\", "/"))))  # no verifier in the prompt
+        self.assertIsNotNone(self.stop(tool_use("Bash", command="echo verifier drop-orca 83469a2b0")))  # not a claude run
 
     def test_a_verifier_spawned_before_the_report_does_not_count(self):
         prior = [tool_use("Agent", subagent_type="verifier", description="пров · drop-orca · v1", prompt="x")]

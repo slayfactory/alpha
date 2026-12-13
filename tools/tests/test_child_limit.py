@@ -115,6 +115,19 @@ class Limit(Env):
         self.assertIsNone(CL.spawn_gate(self.brief(2, "Review tools/a/x.py", kind="verifier")))
         self.assertIsNone(CL.spawn_gate(self.brief(3, "Role: executor\nedit docs/other.md")))  # Role line = executor too
 
+    def test_path_ownership_is_edit_not_run_or_read(self):
+        run = "Run `python tools/kb.py check` and `bash tools/land.sh x` before the commit; read tools/chron.py"
+        self.assertIsNone(CL.spawn_gate(self.brief(0, run + "\nEdit tools/a/x.py")))
+        self.assertIsNone(CL.spawn_gate(self.brief(1, run + "\nEdit tools/b/y.py")))
+        self.assertEqual(CL.brief_paths("`tools/land.sh portable-checks` then pytest tools/tests/t.py -q"), [])
+        self.assertEqual(CL.brief_paths("Fix tools/kb.py and add tools/tests/test_kb.py"), ["tools/kb.py", "tools/tests/test_kb.py"])
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(2, "Fix tools/a/x.py again")))
+
+    def test_path_ownership_file_list_and_fence_clause(self):
+        self.assertEqual(CL.brief_paths("Files to change:\n- tools/a/x.py\n- tools/b/y.py\n\nRead tools/c/z.py"), ["tools/a/x.py", "tools/b/y.py"])
+        self.assertEqual(CL.brief_paths("SCOPE: write only `tools/a/x.py`; do not touch tools/b/y.py"), ["tools/a/x.py"])
+        self.assertEqual(CL.brief_paths("Read tools/a/x.py for the shape"), [])
+
     def test_path_overlap_freed_with_the_slot(self):
         self.assertIsNone(CL.spawn_gate(self.brief(0, "Edit tools/a/x.py", run_in_background=False)))
         self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(1, "Edit tools/a/x.py")))

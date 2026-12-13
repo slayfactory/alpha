@@ -405,6 +405,45 @@ def _spawns_verifier(name, inp, keys):
     return False
 
 
+REVERIFY = re.compile(r"re-?verif|verif|провер|\bпров\b", re.I)
+CRITIC_KINDS = ("critic", "turbo-critic")
+CLAUDE_RUN = re.compile(r"\bclaude\b[^\n|;]*?\s(?:-p\b|--print\b)")
+SHELL_VAR = re.compile(r"(?:^|[;&\s])(\w+)=(?:\"([^\"\n]*)\"|'([^'\n]*)'|([^\s;&\"']+))")
+FILE_ARG = re.compile(r"\$\(\s*cat\s+[\"']?([^\s\"')]+)|<\s*[\"']?([^\s\"'|;&<>]+)")
+
+
+def _also_starts_verifier(name, inp, keys):
+    """Other ways a verifier (or an equal check) starts for this report: a SendMessage to an existing verifier asking to re-verify at the SHA / topic,
+    a critic spawn naming the topic, a headless `claude -p` Bash run whose prompt (inline or a `$(cat file)` task file) spawns a verifier."""
+    keys = [k for k in keys if k]
+
+    def names(t):
+        t = t.lower()
+        return not keys or any(k in t for k in keys)
+    tool = name.rsplit("__", 1)[-1]
+    if tool in RETURN_TOOLS:
+        msg = " ".join(str(inp.get(k) or "") for k in ("message", "text", "prompt", "summary"))
+        return bool(keys) and bool(REVERIFY.search(msg)) and names(msg)
+    if name in ("Agent", "Task"):
+        return inp.get("subagent_type") in CRITIC_KINDS and bool(keys) and names((inp.get("description") or "") + " " + (inp.get("prompt") or ""))
+    if name in ("Bash", "PowerShell"):
+        cmd = str(inp.get("command") or "")
+        if not CLAUDE_RUN.search(cmd):
+            return False
+        text = cmd
+        env = {m.group(1): m.group(2) or m.group(3) or m.group(4) or "" for m in SHELL_VAR.finditer(cmd)}
+        for m in FILE_ARG.finditer(cmd):
+            f = m.group(1) or m.group(2)
+            f = re.sub(r"\$\{?(\w+)\}?", lambda v: env.get(v.group(1), v.group(0)), f)
+            try:
+                with open(os.path.expanduser(f), encoding="utf-8", errors="ignore") as fh:
+                    text += "\n" + fh.read(60000)
+            except (OSError, ValueError):
+                pass
+        return bool(re.search(r"\bverifier\b|\bпров\b", text, re.I)) and names(text)
+    return False
+
+
 def _returns(name, inp, tid):
     if name.rsplit("__", 1)[-1] not in RETURN_TOOLS:
         return False
@@ -425,11 +464,11 @@ def idle_verdict(path, last_user, text):
     for tid, title, topic, result in reports:
         sha = SHA.search(result).group(0)
         keys = [k for k in (topic, sha[:7]) if k]
-        if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) for n, i in calls):
+        if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) or _also_starts_verifier(n, i, keys) for n, i in calls):
             waiting.append("%s @ %s" % (title or tid, sha))
     if not waiting:
         return None
-    return ("Отчёт с коммитом — запусти проверяющего сейчас (" + "; ".join(waiting) + "): Agent verifier на этот коммит или SendMessage-RETURN исполнителю. "
+    return ("Отчёт с коммитом — запусти проверяющего сейчас (" + "; ".join(waiting) + "): Agent verifier на этот коммит, SendMessage-RETURN исполнителю или SendMessage проверяющему «перепроверь @ SHA». "
             "Ждать нельзя; цепочка за другой задачей → строка «Verifier later: <чего ждём>».")
 
 

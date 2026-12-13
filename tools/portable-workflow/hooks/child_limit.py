@@ -153,13 +153,52 @@ EXECUTOR_ROLE = re.compile(r"\bRole:\s*(?:executor|исп)\b", re.I)
 SHARED_DOCS = ("agents.md", "claude.md")
 
 
-def brief_paths(text):
-    """Sorted lower-cased path-like tokens of an executor brief (paths only; fenced-off lines skipped)."""
-    out = set()
-    for line in (text or "").splitlines():
-        if FENCE.search(line):
+# A path is OWNED only when the brief has the executor change it: its line says edit / write / create / fix ..., or it stands in a list under a
+# «files to change» header. A script that is only RUN (`python tools/kb.py check`, `bash tools/x.sh`, a command line) or only read is shared.
+OWN_VERB = re.compile(r"\b(?:edit|write|create|fix|change|modify|patch|rewrite|refactor|implement|touch|update|add(?:\s+to)?|append|rename|delete|remove|make|build|extend|support|move|port|convert|replace|split|wire|"
+                      r"правь|правит|измени|изменить|создай|создать|исправь|исправить|напиши|дополни|добавь|перепиши|переименуй|удали)\b", re.I)
+OWN_HEADER = re.compile(r"^\W*(?:files?|paths?|modules?|scope)\s+(?:to\s+)?(?:change|edit|write|create|touch|modify|own|in scope)\b"
+                        r"|^\W*(?:files?|scope|owned)\s*:\s*$|файлы\s+(?:на\s+)?(?:правк|изменени)", re.I)
+OWN_LABEL = re.compile(r"\W*(?:scope|files?|owned|paths?)\s*:", re.I)
+FENCE_AFTER = re.compile(r"do not touch|don't touch|not touch|never touch|не трогай|не трогать|forbidden|only read", re.I)  # the clause that follows fences
+RUN_BEFORE = re.compile(r"(?:\b(?:python3?|py|bash|sh|node|npx|pytest|uv\s+run|cargo\s+run|source)|\$|\brun|\bзапусти(?:ть)?)\s+(?:-\S+\s+)*$", re.I)
+
+
+def _owned_on_line(line, in_list):
+    """The path tokens of one brief line that the brief hands to the executor (see above)."""
+    found = list(PATH_TOKEN.finditer(line))
+    if not found:
+        return []
+    verb = bool(OWN_VERB.search(line) or OWN_LABEL.match(line))
+    out = []
+    for m in found:
+        before, after = line[:m.start()], line[m.end():]
+        if RUN_BEFORE.search(before[-40:]):
             continue
-        for m in PATH_TOKEN.findall(line):
+        # a backtick span `path args...` is a command line: the path is its program
+        if re.search(r"`$", before) and re.match(r"\s+\S", after.split("`", 1)[0]):
+            continue
+        if verb or in_list:
+            out.append(m.group(0))
+    return out
+
+
+def brief_paths(text):
+    """Sorted lower-cased OWNED path-like tokens of an executor brief (paths only; fenced-off lines, run-only scripts and plain reading skipped)."""
+    out, in_list = set(), False
+    for line in (text or "").splitlines():
+        if not line.strip():
+            in_list = False
+            continue
+        if OWN_HEADER.search(line):
+            in_list = True
+        if FENCE.search(line):
+            f = FENCE_AFTER.search(line)
+            if not f:
+                continue
+            line = line[:f.start()]  # «Write only X; do not touch Y»: X stays, Y is fenced off
+        listed = in_list and bool(re.match(r"\s*(?:[-*\u2022]|\d+[.)])\s", line))
+        for m in _owned_on_line(line, listed):
             p = m.replace("\\", "/").lower().lstrip("./") if m.startswith("./") else m.replace("\\", "/").lower()
             if p.rsplit("/", 1)[-1] not in SHARED_DOCS:
                 out.add(p)
