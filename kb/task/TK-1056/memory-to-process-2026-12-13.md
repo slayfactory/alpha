@@ -72,10 +72,13 @@ Column «before»: where the rule text was operative before this pass. «Home» 
 - Situational files 12: 11 migrated and archived, 1 fact kept (arb goal).
 - MEMORY.md: 54 lines before → 10 after (9077 → ~1000 bytes).
 
+## 3a. Second pass (verifier RETURN, after `drop-orca` merged)
+
+Merged master (the Orca → T3 rename; `orca-runtime.md` → `t3-runtime.md`, pointers updated, `t3-runtime.md` «digest 23» → Core 23). Coordinator-only rules C14–C16, C18–C21 moved out of `AGENTS.md` into `poteto-mode/SKILL.md` «Writing the reply» / «Who decides what» (a one-line pointer stays in the index); C8, C34, C35 have their text only in `executor.md`. C7 MFE / MAE read restored in RULEBOOK §2 and the protocol template; C14 short items restored (SKILL). research-rules' Selection block, September rank-by-tail block and episode search homed in RULEBOOK §3. Speed axiom added to RULEBOOK §3, alpha-research gate 2 and the protocol template §10. This file moved from `docs/findings/` (frozen) to this card's directory.
+
 ## 4. Not done in this pass
 
 - Run scripts: `--sig-cache` is already in `tools/p42/tk671_lab.sh`, `tk700_sig.sh`; `--jobs`, the PGO default and the cell-queue driver are TK-1054 part 2 (another executor, in flight) — their defaults are listed there, not touched here.
-- `.claude/skills/poteto-mode/references/orca-runtime.md` line 25 still says «digest 23» (an Orca line, left for the Orca-removal part; the rule is Core 23).
 - `docs/research/reviews/*` records still cite «digest N» (frozen records).
 
 ## 5. Hook candidates (mechanically checkable, no hook yet; not written in this pass)

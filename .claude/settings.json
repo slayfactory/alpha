@@ -26,7 +26,8 @@
     "fewer-permission-prompts": "off",
     "init": "off",
     "security-review": "off",
-    "claude-api": "off"
+    "claude-api": "off",
+    "orchestration": "off"
   },
   "enabledPlugins": {
     "role-play-vibing@role-play-vibing": false

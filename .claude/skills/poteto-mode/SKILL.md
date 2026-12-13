@@ -1,11 +1,11 @@
 ---
 name: poteto-mode
-description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedup, investigation, long autonomous runs, orchestrating child agents in Orca. pstack playbooks adapted to this repo."
+description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedup, investigation, long autonomous runs, orchestrating child agents in T3 Code. pstack playbooks adapted to this repo."
 ---
 
 # Poteto mode (alpha)
 
-Runtime: Orca (В-279). The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, model and effort in their frontmatter), launched per `references/orca-runtime.md`. Project rules: `AGENTS.md`. The owner's standing orders: `.claude/preferences.md` — the coordinator's file, each item ends with the one file where its rule is operative; never paste it into a brief, the agent files carry the children's part. Engineering rules that live nowhere else (pages, equity charts, CPU cap, rewrites): `references/owner-rules.md`.
+Runtime: T3 Code. The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, model and effort in their frontmatter), launched per `references/t3-runtime.md`. Project rules: `AGENTS.md`. The owner's standing orders: `.claude/preferences.md` — the coordinator's file, each item ends with the one file where its rule is operative; never paste it into a brief, the agent files carry the children's part. Engineering rules that live nowhere else (pages, equity charts, CPU cap, rewrites): `references/owner-rules.md`.
 
 Paths below are relative to this file's directory. Bundled skills live at `../<name>/SKILL.md`.
 
@@ -33,8 +33,8 @@ Work within the owner's task. Reversible local changes: do them and verify. Stop
 
 ## Child agents
 
-- Launch workers and verifiers as native agents (`references/orca-runtime.md`: roles, models, launch). An Orca worker only for work that outlives one context or needs its own chat.
-- Effort (В-295, owner «давай да»): a code / document / config edit → spawn the executor with `effort: high`; a research run or an analysis (a silent error is possible: look-ahead, reconciliation, fills) → the frontmatter xhigh. A big task — look inside the material with one cheap command and count the parts; big = ≥ 2 independent parts, or > 5 files a part, or > 15 min for one executor → split by parts, up to 4 parallel executors (dependent parts = a chain), without asking; the brief carries `Split: N of M by <unit>` or `Split: none — 1 part, <reason>` (В-297, hook spawn-split). At most 4 children at once, a 5th only per `references/orca-runtime.md`.
+- Launch workers and verifiers as native agents (`references/t3-runtime.md`: roles, models, launch). `delegate_task` only for another provider / model, owner-asked settings, or an isolated checkout; a new thread only on the owner's request.
+- Effort (В-295, owner «давай да»): a code / document / config edit → spawn the executor with `effort: high`; a research run or an analysis (a silent error is possible: look-ahead, reconciliation, fills) → the frontmatter xhigh. A big task — look inside the material with one cheap command and count the parts; big = ≥ 2 independent parts, or > 5 files a part, or > 15 min for one executor → split by parts, up to 4 parallel executors (dependent parts = a chain), without asking; the brief carries `Split: N of M by <unit>` or `Split: none — 1 part, <reason>` (В-297, hook spawn-split). At most 4 children at once, a 5th only per `references/t3-runtime.md`.
 - Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's "done" is not evidence.
 - Fresh agent for new work, with consolidated scope (original brief, later directives, prior report and branch). SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
@@ -66,7 +66,20 @@ Before a pass over 15 min and before developing anything: what exists (a revisio
 
 ## Writing the reply
 
-Format, language and length of the owner's answers: Core 14 and the hook. Never hand the owner a check you could run. Never fabricate a link or a number.
+Never hand the owner a check you could run. Never fabricate a link or a number. Hooks enforce length, GMT+4, bps, task ids, idle chatter, the agree-opener (`.claude/hooks/alpha_hooks.py`); the form (owner's words, В-163 / S-149, cases in `.claude/preferences.md` items 4, 41):
+
+- Russian; the result and the number first, in trading words and business terms, no technical dump; theses, ≤ 5 lines, 2 lines where 2 suffice; a table only when he asked for numbers. Compress to the short version and send THAT (07.12: «почему так много текста написано? если весь его ужать то сколько получится информации?» — the whole thing was 4 lines). A research result = 1 line rule + $ per year + stops cut + «решит форвард».
+- Brevity is of meaning, not only lines (13.12: «Это касалось не только строк но и смыслов. Воды ты нахуй льешь много»): no status lists of running agents, no restating, only what changed and what he must know. Write to him ONLY on a result with a number or a decision of his (13.12: «это действительно не избыточно … и нужно»): no «запустил / проверяет / правки внесены / повтор отчёта» messages (≈ half of a day's messages were that); silent events (a child «waiting: …», a critic pass of an intermediate text, registration, monitor expiry, ticket accepted, nothing to decide) → nothing.
+- «Почему» = my own mechanism in 2–3 theses (1–2 sentences for a short why), never «critic says»; the first line = yes / no / partly WITH the number (Core 1). A decision for him — one line with options and at most one question with my default pick.
+- Technical detail only if asked, then one paragraph; no commit hashes, script or unit names unless he must act on them; plain words for jargon (it took 3 explanations of «вне формы»). Money and trades over bps and tokens: «+$X на позиции $500, N сделок». The owner's clock is GMT+4 («у меня время гмт+4, запомни»), never bare UTC.
+- A trade question → my own tick and level check, yes / no first, then mechanism and cost on other trades (Core 15). Terms: DD, SL, WR, TP, BE; buy / sell = order side only, вход / выход = trade parts; просадка ≠ пролив (S-86, Core 16).
+
+## Who decides what
+
+- The owner gets only money, direction, risk, the irreversible; research forks → coordinator + critic (В-53, В-165, В-39). A direct order («стоп», «удаляй», «запускай», «исправляй») → at once, verbatim, no pause between fixes. «не понял» → plain words + 2–3 options; «хз / как хочешь» → my call, in force only by his word. A step of his settled order → no «Запускаю?» (hook go-question; escape line «Owner decision: …»).
+- The owner exploring an idea → answer and collect; launch when he closes it. One remark is not a rule: ask one short question before replanning. An owner question never blocks the part of a run common to all answers (O15).
+- The minimal version that meets his words; extras = a one-line offer after. Tokens little, never stall his task, no unasked fan-outs (S-149, В-279).
+- Never propose renting or buying servers, hiring, real-money trading, a BTC hedge leg — speed up the method instead (S-159).
 
 ## Playbooks
 

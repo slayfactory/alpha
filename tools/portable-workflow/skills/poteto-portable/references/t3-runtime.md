@@ -1,4 +1,4 @@
-# Children (portable)
+# Children (portable, T3 Code)
 
 ## Roles = agent files
 
@@ -24,14 +24,8 @@ Agent tool: `subagent_type` = the agent, `description` = the child title «<ро
 - A child's report is not proof: read the diff, the file, the counter on the machine.
 - Children cannot start children (no Agent tool in their files). Their final report is checked by the SubagentStop hook.
 
-## Orca worker (the exception)
+## `delegate_task` (the exception)
 
-Only when the work outlives one context, the owner wants its own chat to watch, or it needs a separate workspace with setup:
+Native Agent is the default child. `delegate_task` (T3) only when the child must run on another provider / model, the owner asked for specific settings, or it needs an isolated checkout. Pass the brief as a file pointer; the brief starts with «Read `~/.claude/agents/executor.md` (or verifier / critic) and follow it» — a `delegate_task` child does not load agent frontmatter, so model and effort repeat its line. Then end the turn and wait for the result; never poll.
 
-```
-orca orchestration worker-start --environment local --worktree new-child --name <task>-<topic> \
-  --agent claude --model claude-sonnet-5-5 --effort xhigh \
-  --task-title "<title>" --spec-file <brief file>
-```
-
-The brief starts with «Read `~/.claude/agents/executor.md` (or verifier / critic) and follow it» — a worker session does not load agent frontmatter, so `--model` / `--effort` repeat its line. Then end the turn; Orca wakes the coordinator on `worker_done`. Steer: `orca orchestration send --to dispatch:<id>`; read: `orca orchestration worker-read --dispatch <id>`. Never poll, never read its terminal. The Stop hook treats a worker session as a child.
+New top-level threads — only on the owner's request.

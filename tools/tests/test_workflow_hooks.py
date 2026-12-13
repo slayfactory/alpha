@@ -175,7 +175,6 @@ class Prompt(unittest.TestCase):
     def test_child_result_gets_check(self):
         out = H.on_prompt({"prompt": "<task-notification>done</task-notification>"})
         self.assertIn("Check before reporting", out["hookSpecificOutput"]["additionalContext"])
-        self.assertIsNone(H.on_prompt({"prompt": "You are a dispatched worker (worker_done)"}))
         self.assertIsNone(H.on_prompt({"prompt": "посчитай что-нибудь"}))
 
 
@@ -195,11 +194,6 @@ class Stop(unittest.TestCase):
         why = self.stop("Согласен.\nЗапускать?")["reason"]
         self.assertIn("запусти", why)
         self.assertIn("число", why)
-
-    def test_worker_session_gets_child_rule(self):
-        out = self.stop("Готово", first="You are a dispatched worker. Task ...")
-        self.assertIn("ENGLISH", out["reason"])
-        self.assertIsNone(self.stop("DONE\nbranch x", first="You are a dispatched worker. Task ..."))
 
     def test_agent_event_limit(self):
         self.assertIn("Длинно", self.stop(lines(5), last_user="<task-notification>done</task-notification>")["reason"])

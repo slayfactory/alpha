@@ -41,7 +41,7 @@ Every measurement gate (2 and 4) is rigid; a step that does not pass a result ga
 | step | question | gate (the rules are in the RULEBOOK) |
 |---|---|---|
 | 1. Protocol | what we check, what would refute us, what we do on «yes»/«no» | §2: row, thesis, prereg in the Chronicle, critic PASS — the owner does not approve research forks (В-165) |
-| 2. Honest run | is the measurement honest? | §3: fee, window, fills, delay, reconciliation with the reference before any number |
+| 2. Honest run | is the measurement honest? | §3: fee, window, fills, delay, reconciliation with the reference before any number; speed is an axiom — the fastest existing path, wall time and engine idle share in the report (В-305) |
 | 3. Surface | is there an edge or one lucky cell? | neighbours of the same sign, only for a titration that has a thesis (`references/03-surface.md`) |
 | 4. Search correction | was it brute-force that did this? | §2 trial counter; Holm / DSR printed as info columns (`references/04-selection-bias.md`, `07-effective-sample.md`) |
 | 5. Reading | what part works, why, what next? | §4: the label by the rule from the protocol, unchanged; the two axes (four cells); the development paths; the entry `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
