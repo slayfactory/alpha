@@ -465,6 +465,94 @@ def tool_use(name, **inp):
     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}}
 
 
+SEND = "mcp__t3-code__send_to_user"
+
+
+def send_use(text, uid="s1"):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": uid, "name": SEND, "input": {"message": text}}]}}
+
+
+def send_result(uid="s1", error=False):
+    c = {"type": "tool_result", "tool_use_id": uid, "content": "denied" if error else "sent"}
+    if error:
+        c["is_error"] = True
+    return {"type": "user", "message": {"content": [c]}}
+
+
+class SendToUser(unittest.TestCase):
+    """The reply is checked BEFORE the owner sees it (PreToolUse on send_to_user) with the Stop hook's checks; the Stop hook exempts a one-line closing
+    only when the turn really delivered the answer through the tool."""
+    def pre(self, text, first="Привет", last_user=None, **extra):
+        ents = [user(first)] if last_user is None else [user(first), assistant("Смотрю."), user(last_user)]
+        d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": text}, "session_id": "su", "transcript_path": transcript(*ents)}
+        d.update(extra)
+        return H.on_pretool(d)
+
+    def reasons(self, text, **kw):
+        r = self.pre(text, **kw)
+        self.assertEqual(r["hookSpecificOutput"]["permissionDecision"], "deny")
+        return r["hookSpecificOutput"]["permissionDecisionReason"]
+
+    def test_each_form_violation_is_denied_before_it_is_shown(self):
+        self.assertIn("число", self.reasons("Согласен.\nДальше — прогон."))  # opener
+        self.assertIn("запусти", self.reasons("Да: 5 из 5.\nЗапускать?"))  # go-question
+        self.assertIn("Длинно", self.reasons(lines(8)))  # length is a hard block here: nothing was shown yet
+        self.assertIn("хэш", self.reasons("Влито 3931aa52, 3 файла."))  # hash
+        self.assertIn("/clear", self.reasons("Контекст на пределе, сделай /clear."))
+        self.assertIn("Статус не нужен", self.reasons("Влит PR.\nПроверки зелёные.", last_user="<task-notification>done</task-notification>"))
+        self.assertIn("Обещание", self.reasons("Теперь я буду проверять каждый раз."))  # promise
+
+    def test_clean_reply_and_escapes_pass(self):
+        self.assertIsNone(self.pre("Да: 5 из 5.\nДальше — прогон."))
+        self.assertIsNone(self.pre("Подробно по запросу:\n" + lines(8)))
+        self.assertIsNone(self.pre(lines(8), first="расскажи подробно, что сделано"))  # the owner asked for detail
+        self.assertIsNone(self.pre("Итог: влит, 3 файла.\nВетка x.", last_user="<task-notification>done</task-notification>"))
+
+    def test_subagent_and_delegated_child_untouched(self):
+        self.assertIsNone(self.pre("Согласен.\nЗапускать?", agent_id="a1"))
+        self.assertIsNone(self.pre("Согласен.\nЗапускать?", first="[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"))
+
+    def test_no_text_or_other_field_name(self):
+        self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {}, "transcript_path": transcript(user("hi"))}))
+        self.assertIn("число", H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"text": "Согласен.\nДа."},
+                                             "transcript_path": transcript(user("hi"))})["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_probe_record_is_written_once(self):
+        d = tempfile.mkdtemp()
+        old = os.environ["WORKFLOW_HOOK_LOG"]
+        os.environ["WORKFLOW_HOOK_LOG"] = os.path.join(d, "b.jsonl")
+        try:
+            self.pre("Да: 5 из 5.")
+            rec = json.load(open(os.path.join(d, H.PROBE_FILE), encoding="utf-8"))
+            self.assertEqual((rec["tool_name"], rec["input_keys"], rec["input_types"]), (SEND, ["message"], {"message": "str"}))
+            self.pre("Другой текст: 6 из 6.")
+            self.assertEqual(rec, json.load(open(os.path.join(d, H.PROBE_FILE), encoding="utf-8")))  # the first call only
+        finally:
+            os.environ["WORKFLOW_HOOK_LOG"] = old
+
+    def stop(self, closing, *ents):
+        p = transcript(user("Привет"), *ents, assistant(closing))
+        return H.on_stop({"hook_event_name": "Stop", "session_id": "su2", "transcript_path": p, "last_assistant_message": closing})
+
+    def test_stop_exempts_a_short_closing_only_after_a_delivered_tool_call(self):
+        sent = (send_use("Да: 5 из 5."), send_result())
+        self.assertIsNone(self.stop("Согласен.", *sent))  # exempt: one line, 9 characters
+        self.assertIn("число", self.stop("Согласен.")["reason"])  # no tool call in the turn: the fallback works as today
+        self.assertIn("число", self.stop("Согласен.", send_use("Да: 5 из 5."), send_result(error=True))["reason"])  # a denied call delivered nothing
+        self.assertIn("число", self.stop("Согласен.\nДа.", *sent)["reason"])  # two lines: checked as today
+        self.assertIn("число", self.stop("Согласен, " + "x" * 60, *sent)["reason"])  # longer than 60 characters: checked as today
+
+    def test_tool_call_of_an_earlier_turn_does_not_exempt(self):
+        p = transcript(user("первый"), send_use("Да: 5 из 5."), send_result(), user("второй"), assistant("Согласен."))
+        self.assertIn("число", H.on_stop({"hook_event_name": "Stop", "session_id": "su3", "transcript_path": p, "last_assistant_message": "Согласен."})["reason"])
+
+    def test_process_routes_the_tool_and_denies(self):
+        d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": "Согласен.\nДа."}, "session_id": "su4",
+             "transcript_path": transcript(user("hi"))}
+        rc, out, _ = run_hook(d, project=tempfile.mkdtemp())
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")  # the early-exit trigger list lets the tool in
+
+
 class PreCheck(unittest.TestCase):
     """Idle fix 2: an executor report with a commit SHA carries «Pre-check: <commands> → <counts>» (fewer RETURN rounds)."""
     def stop(self, text, **extra):
@@ -704,7 +792,7 @@ class Install(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
         self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
+        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:

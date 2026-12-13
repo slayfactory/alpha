@@ -24,7 +24,7 @@ import sys
 
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
-_TRIGGERS = ('"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push")
+_TRIGGERS = ('"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push", "send_to_user")
 _LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*")
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
@@ -89,6 +89,7 @@ AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
 # (a delegated child) the reply to it is a child report, not an answer to the owner; a coordinator that merely received a child's
 # message keeps the coordinator rules (its first prompt is the owner's)
 FROM_AGENT = re.compile(r"^\s*\[T3 Code: the agent in T3 thread", re.I)
+CLOSING_MAX = 60  # a closing line after send_to_user: at most one line of this many characters
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
@@ -541,6 +542,77 @@ def shell_verdict(cmd, cwd=None):
     return out
 
 
+def reply_checks(d, text, path, last_user, owner, event, hard_length=False):
+    """The text checks of a coordinator reply: ONE list for the Stop hook (the reply already shown) and for the PreToolUse hook on send_to_user (before it is
+    shown). [(pattern id, message)], empty messages dropped. hard_length: the length counts as a block (Stop only logs it: a block there duplicates the answer)."""
+    checks = []
+    if length_verdict(text, event) and not ASK_DETAIL.search(owner):
+        if hard_length:
+            checks.append(("length", length_verdict(text, event)))
+        else:
+            log_block(d, ["length"], "soft")
+    checks += [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-status", status_verdict(text, last_user, path)),
+               ("promise", SC.promise_verdict(text) if SC else None)]
+    lx = lexicon()
+    if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
+        try:
+            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=RENT)
+            soft = [i for i, _ in hits if i in lx.SOFT]
+            if soft:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
+                log_block(d, soft, "soft")
+            checks += [(i, m) for i, m in hits if i not in lx.SOFT]
+        except Exception:
+            pass
+    for fn in STYLE_EXT:
+        checks += fn(text, event)
+    return [c for c in checks if c[1]]
+
+
+PROBE_FILE = "send-to-user-probe.json"
+
+
+def probe_send(d):
+    """The first send_to_user call leaves one JSON record next to the block log (the payload shape: keys, types, the start of the message), once:
+    the live proof that the matcher routes the tool here and what `tool_input` holds."""
+    path = block_log()
+    if path.lower() == "off":
+        return
+    probe = os.path.join(os.path.dirname(path), PROBE_FILE)
+    try:
+        if os.path.exists(probe):
+            return
+        inp = d.get("tool_input")
+        rec = {"t": stamp(), "tool_name": d.get("tool_name"), "event": d.get("hook_event_name"), "payload_keys": sorted(d),
+               "input_type": type(inp).__name__, "input_keys": sorted(inp) if isinstance(inp, dict) else None,
+               "input_types": {k: type(v).__name__ for k, v in inp.items()} if isinstance(inp, dict) else None,
+               "message_start": (SC.message_text(inp) or "")[:80], "has_agent_id": bool(d.get("agent_id"))}
+        os.makedirs(os.path.dirname(probe), exist_ok=True)
+        with open(probe, "w", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def send_verdict(d):
+    """PreToolUse on send_to_user (the coordinator only): the Stop hook's reply checks on `message`, before the owner sees it. A subagent / a delegated
+    child's call and a payload without a text pass."""
+    probe_send(d)
+    if d.get("agent_id") or not SC:
+        return []
+    text = SC.message_text(d.get("tool_input"))
+    path = d.get("transcript_path")
+    if not text or not text.strip() or not path or not os.path.exists(path):
+        return []
+    try:
+        last_user = last_user_text(path)
+        if delegated_child_reply(path, last_user):
+            return []
+        event = bool(AGENT_EVENT.search(last_user))
+        return reply_checks(d, text, path, last_user, last_owner_text(path), event, hard_length=True)
+    except Exception:
+        return []
+
+
 def pretool_verdict(d):
     tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
     if not isinstance(inp, dict):
@@ -555,6 +627,8 @@ def pretool_verdict(d):
     elif SC and tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in SC.T3_SPAWN:
         # a subagent's payload carries agent_id (a coordinator started with --agent only has agent_type)
         hits += [("child-spawn", "Children do not spawn children - only the coordinator does.")] if d.get("agent_id") else t3_spawn_verdict(tool, inp)
+    elif SC and tool == SC.SEND_TOOL:
+        hits += send_verdict(d)
     return hits + [h for fn in PRETOOL_EXT for h in fn(d)]
 
 
@@ -667,33 +741,31 @@ def on_stop(d):
         return None
     event = bool(AGENT_EVENT.search(last_user))
     owner = last_owner_text(path)
-    if length_verdict(text, event) and not ASK_DETAIL.search(owner):  # a length block duplicates the reply (owner 13.12): counted only
-        log_block(d, ["length"], "soft")
-    status = status_verdict(text, last_user, path)
+    sent = []
+    if SC:
+        try:
+            sent = SC.turn_sent(path)
+        except Exception:
+            pass
+    relay_text = text
+    # the answer already went through send_to_user (checked there, before the owner saw it): a one-line closing is exempt from the form checks
+    closing_ok = bool(sent) and len(text.strip().splitlines()) <= 1 and len(text.strip()) <= CLOSING_MAX
+    if sent:
+        relay_text = text + "\n" + "\n".join(sent)
     relay = None
     if limiter():  # the owner's prompt arrived while children ran: SendMessage to them or «Исполнителям: не касается — …»
         try:
-            relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), text)
+            relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), relay_text)
         except Exception:
             pass
-    checks = ext + [("go-question", go_verdict(text)), ("child-relay", relay), ("agree-opener", agree_verdict(text)), ("event-status", status), ("promise", SC.promise_verdict(text) if SC else None)]
+    checks = ext + [("child-relay", relay)]
+    if not closing_ok:
+        checks += reply_checks(d, text, path, last_user, owner, event)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
-            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, text)))
+            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, relay_text)))
         except Exception:
             pass
-    lx = lexicon()
-    if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
-        try:
-            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=RENT)
-            soft = [i for i, _ in hits if i in lx.SOFT]
-            if soft:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
-                log_block(d, soft, "soft")
-            checks += [(i, m) for i, m in hits if i not in lx.SOFT]
-        except Exception:
-            pass
-    for fn in STYLE_EXT:
-        checks += fn(text, event)
     checks = [c for i, c in enumerate(checks) if c[1] and c[0] not in {x[0] for x in checks[:i] if x[1]}]  # one line per pattern id (a project's style check may repeat a base one)
     if not checks:
         return None
