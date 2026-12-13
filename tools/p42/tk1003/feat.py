@@ -181,4 +181,5 @@ def main():
     print(f"# coins read: {len(coins)}", file=sys.stderr)
 
 
-main()
+if __name__ == "__main__":
+    main()
