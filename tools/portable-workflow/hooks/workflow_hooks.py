@@ -157,6 +157,8 @@ def first_user_text(path):
 
 def context_tokens(path):
     for e in reversed(list(_entries(path, 400_000))):
+        if e.get("subtype") == "compact_boundary":
+            return 0  # context was compacted after the last counted request
         u = (e.get("message") or {}).get("usage") if isinstance(e.get("message"), dict) else None
         if u:
             return u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
@@ -286,9 +288,10 @@ def on_prompt(d):
     if path and os.path.exists(path):
         n = context_tokens(path)
         if n >= CTX_LIMIT:
-            ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Stop starting new work: write the handoff (state, "
+            ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Write the handoff (state, "
                        "running work with ids, open items, next step) to the handoff file the project rules name; none → "
-                       ".claude/handoff.md in the working directory. Never ask the owner for /clear.")
+                       ".claude/handoff.md in the working directory, then KEEP WORKING the plan (running tasks, next steps, "
+                       "the queue); only work outside the plan waits. Never ask the owner for /clear.")
     prompt = d.get("prompt") or ""
     if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
         ctx.append(CHECK)
