@@ -537,6 +537,66 @@ class Land(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.d, "b.txt")))
 
 
+class LandWeight(unittest.TestCase):
+    """DOCS WEIGHT in the portable land.sh (docs/, <= 40 changed lines): no verifier, `.claude/land-check-docs` instead of `.claude/land-check`;
+    a LAND for an older head holds over a docs-weight tail; the suite helper is exported as LAND_PYTEST."""
+    def setUp(self):
+        open(RECS, "w").close()
+        self.d = repo()
+
+    def check_file(self, name, cmd):
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
+        open(os.path.join(self.d, ".claude", name), "w").write(cmd + "\n")
+        git(self.d, "add", ".claude")
+        git(self.d, "commit", "-qm", name)
+
+    def test_docs_weight_lands_without_verifier_and_runs_the_docs_check(self):
+        self.check_file("land-check", "echo project check ran; exit 1")     # would refuse any code landing
+        self.check_file("land-check-docs", "echo DOCS-CHECK-RAN >&2")
+        branch(self.d, "docs-a", files={"docs/n.md": "n\n" * 5})
+        rc, out = land(self.d, "docs-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("no verifier needed: docs weight", out)
+        self.assertTrue(os.path.exists(os.path.join(self.d, "docs", "n.md")))
+
+    def test_over_forty_lines_or_a_rule_file_keeps_the_verifier(self):
+        branch(self.d, "big", files={"docs/n.md": "n\n" * 41})
+        branch(self.d, "code", files={"docs/n.md": "n\n", "x.py": "x\n"})
+        branch(self.d, "claude", files={".claude/x.md": "x\n"})
+        for name in ("big", "code", "claude"):
+            rc, out = land(self.d, name)
+            self.assertEqual(rc, 1, name + out)
+            self.assertIn("no verifier LAND record", out)
+
+    def test_a_land_stays_valid_over_a_docs_weight_tail_only(self):
+        sha = branch(self.d, "feat-a")
+        verdict(self.d, "LAND feat-a %s" % sha[:9])
+        git(self.d, "checkout", "-q", "feat-a")
+        os.makedirs(os.path.join(self.d, "docs"))
+        open(os.path.join(self.d, "docs", "card.md"), "w").write("line\n")
+        git(self.d, "add", "docs")
+        git(self.d, "commit", "-qm", "card line")
+        git(self.d, "checkout", "-q", "master")
+        rc, out = land(self.d, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("record sha %s" % sha[:9], out)
+        git(self.d, "checkout", "-q", "feat-a")
+        open(os.path.join(self.d, "c.py"), "w").write("c\n")
+        git(self.d, "add", "c.py")
+        git(self.d, "commit", "-qm", "code")
+        git(self.d, "checkout", "-q", "master")
+        rc, out = land(self.d, "--check", "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no verifier LAND record", out)
+
+    def test_land_pytest_is_exported_to_the_project_check(self):
+        self.check_file("land-check", 'test -f "$LAND_PYTEST" && echo PYTEST-HELPER-OK >&2 || exit 1')
+        sha = branch(self.d, "feat-a")
+        verdict(self.d, "LAND feat-a %s" % sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+
+
 class LandMain(Land):
     TRUNK = "main"
 
@@ -550,6 +610,8 @@ class Install(unittest.TestCase):
         claude = os.path.join(home, ".claude")
         self.assertTrue(os.path.isfile(os.path.join(claude, "bin", "land.sh")))
         self.assertTrue(os.path.isfile(os.path.join(claude, "hooks", "land_gate.py")))
+        for helper in ("land_weight.py", "land_pytest.py"):      # land.sh finds its shared helpers next to itself
+            self.assertTrue(os.path.isfile(os.path.join(claude, "bin", helper)), helper)
         hooks = json.load(open(os.path.join(claude, "settings.json"), encoding="utf-8"))["hooks"]
         matchers = [e.get("matcher") for e in hooks["PreToolUse"]]
         self.assertEqual(len(matchers), 1)  # one PreToolUse entry: spawn + shell + artifacts + file tools
