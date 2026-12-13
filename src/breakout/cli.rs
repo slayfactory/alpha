@@ -81,10 +81,25 @@ pub enum BreakoutCommand {
         /// Каталог `<МОНЕТА>/<МОНЕТА>-aggTrades-<день>.zip`.
         #[arg(long)]
         trades: PathBuf,
+        #[arg(
+            long,
+            required_unless_present = "jobs",
+            requires = "out",
+            conflicts_with = "jobs"
+        )]
+        variants: Option<PathBuf>,
+        #[arg(
+            long,
+            required_unless_present = "jobs",
+            requires = "variants",
+            conflicts_with = "jobs"
+        )]
+        out: Option<PathBuf>,
+        /// TK-1054: a campaign in one process — a file of jobs, a line `<variants file> <out directory>` (whitespace-separated; `#…` and empty lines are skipped).
+        /// The window is loaded once; the jobs run one after another over the loaded data, the phase 1 signals of one `(SigCfg, side)` are computed once for all jobs
+        /// (in memory), the parsed trade days and price-step GCDs stay. Every job writes the same files as a separate `--variants F --out D` call.
         #[arg(long)]
-        variants: PathBuf,
-        #[arg(long)]
-        out: PathBuf,
+        jobs: Option<PathBuf>,
         #[arg(long, default_value_t = 6)]
         threads: usize,
         #[arg(long)]
@@ -396,6 +411,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             trades,
             variants,
             out,
+            jobs,
             threads,
             symbols,
             cap_gb,
@@ -410,8 +426,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
         } => super::tick_cli::run(
             &cache,
             &trades,
-            &variants,
-            &out,
+            &super::tick_cli::jobs_of(variants, out, jobs.as_deref())?,
             threads,
             symbols,
             cap_gb,

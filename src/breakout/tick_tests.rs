@@ -7203,3 +7203,68 @@ fn needs_tick_only_for_price_step_keys() {
     p.exit.e2t = 3;
     assert!(needs_tick(&p));
 }
+
+/// TK-1054: lines of a `--jobs` file — two fields, comments and empty lines skipped, a repeated output directory refused.
+#[test]
+fn jobs_file_lines_and_refusals() {
+    use super::tick_cli::parse_jobs;
+    use std::path::PathBuf;
+    let ok = parse_jobs("# c\n\n/v/a.txt /o/a\n/v/b.txt\t/o/b  \n").unwrap();
+    assert_eq!(
+        ok,
+        vec![
+            (PathBuf::from("/v/a.txt"), PathBuf::from("/o/a")),
+            (PathBuf::from("/v/b.txt"), PathBuf::from("/o/b"))
+        ]
+    );
+    assert!(parse_jobs("/v/a.txt\n").is_err(), "one field");
+    assert!(parse_jobs("/v/a.txt /o/a /x\n").is_err(), "three fields");
+    assert!(
+        parse_jobs("/v/a /o/a\n/v/b /o/a\n").is_err(),
+        "same out twice"
+    );
+    assert!(parse_jobs("# only a comment\n\n").is_err(), "no jobs");
+}
+
+/// TK-1054: `breakout tick` takes either `--variants` with `--out` (one job) or `--jobs`; any mix is refused by the parser.
+#[test]
+fn tick_keys_variants_out_or_jobs() {
+    use super::cli::BreakoutCommand;
+    use clap::Parser;
+    #[derive(Parser)]
+    #[command(no_binary_name = true)]
+    struct Req {
+        #[command(subcommand)]
+        cmd: BreakoutCommand,
+    }
+    let base = ["tick", "--cache", "/c", "--trades", "/t"];
+    let parse = |extra: &[&str]| {
+        Req::try_parse_from(base.iter().chain(extra.iter()).copied()).map(|r| r.cmd)
+    };
+    assert!(parse(&["--variants", "v", "--out", "o"]).is_ok());
+    assert!(parse(&["--jobs", "j"]).is_ok());
+    assert!(parse(&[]).is_err(), "neither");
+    assert!(parse(&["--variants", "v"]).is_err(), "variants without out");
+    assert!(parse(&["--out", "o"]).is_err(), "out without variants");
+    assert!(
+        parse(&["--jobs", "j", "--out", "o"]).is_err(),
+        "jobs with out"
+    );
+    assert!(parse(&["--jobs", "j", "--variants", "v", "--out", "o"]).is_err());
+}
+
+/// TK-1054: the call's jobs — one `--variants`/`--out` pair is one job; the `--jobs` file is read from disk.
+#[test]
+fn jobs_of_one_pair_or_file() {
+    use super::tick_cli::jobs_of;
+    use std::path::{Path, PathBuf};
+    let one = jobs_of(Some("v".into()), Some("o".into()), None).unwrap();
+    assert_eq!(one, vec![(PathBuf::from("v"), PathBuf::from("o"))]);
+    assert!(jobs_of(None, None, None).is_err());
+    let f = std::env::temp_dir().join(format!("tk1054-jobs-{}.txt", std::process::id()));
+    std::fs::write(&f, "a b\nc d\n").unwrap();
+    let two = jobs_of(None, None, Some(&f)).unwrap();
+    let _ = std::fs::remove_file(&f);
+    assert_eq!(two.len(), 2);
+    assert!(jobs_of(None, None, Some(Path::new("/no/such/jobs.txt"))).is_err());
+}

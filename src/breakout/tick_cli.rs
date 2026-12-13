@@ -39,8 +39,7 @@ const SIGMEM_MAX_JOBS: usize = 10_000;
 pub fn run(
     cache: &Path,
     trades: &Path,
-    variants: &Path,
-    out: &Path,
+    jobs: &[Job],
     threads: usize,
     symbols: Option<String>,
     cap_gb: usize,
@@ -53,6 +52,21 @@ pub fn run(
     env: &RunEnv,
 ) -> Result<()> {
     let t0 = Instant::now();
+    // TK-1054: a campaign (several jobs) shares the process state between the jobs; the modes with a global state per run stay on a single call
+    if jobs.len() > 1 {
+        if let Some(k) = [
+            ("P42_FUNNEL", env.funnel.is_some()),
+            ("P42_SW", env.sw),
+            ("P42_UNIVERSE", env.universe.is_some()),
+            ("P42_WATCH", env.watch),
+            ("--ext-entries", ext_entries.is_some()),
+        ]
+        .iter()
+        .find(|k| k.1)
+        {
+            anyhow::bail!("--jobs: без {} (состояние на запуск — одним вызовом)", k.0);
+        }
+    }
     // TK-825 (`--ext-entries`): external entries instead of phase 1 — the file is parsed before the data is loaded (a file error — at once)
     let ext: Option<Vec<ExtRow>> = ext_entries
         .map(|p| {
@@ -108,18 +122,115 @@ pub fn run(
     if let Some(d) = gcd_dir {
         src = src.with_gcd_dir(d);
     }
-    let ctx = Ctx {
-        syms: &syms,
-        n_ex,
-        store: store.as_ref(),
-        src: &src,
-        sigcache: sigcache.as_ref(),
-        has_sig_cache: sig_cache.is_some(),
-        sigmem: None,
-        ext: ext.as_deref(),
-        env,
-    };
-    compute(&ctx, t0, &base, variants, out, threads, ftab, keep_orders)
+    // TK-1054: signals of phase 1 of a job stay in memory for the next jobs of the call (only a campaign: a single job has no next one)
+    let sigmem: SigMem = std::sync::Mutex::new(HashMap::new());
+    let mut failed: Vec<String> = Vec::new();
+    for (k, (variants, out)) in jobs.iter().enumerate() {
+        if k > 0 {
+            // as the start of a request of `breakout serve`: the move memory, counters of the load and of the log, the column slots — from zero
+            src.reset_run(MoveMemo::of(env));
+            reset_counters();
+            for s in syms.iter_mut() {
+                s.clear_cols();
+            }
+        }
+        if jobs.len() > 1 {
+            eprintln!(
+                "задание {}/{}: {} → {}",
+                k + 1,
+                jobs.len(),
+                variants.display(),
+                out.display()
+            );
+        }
+        let t_job = if k == 0 { t0 } else { Instant::now() };
+        let ctx = Ctx {
+            syms: &syms,
+            n_ex,
+            store: store.as_ref(),
+            src: &src,
+            sigcache: sigcache.as_ref(),
+            has_sig_cache: sig_cache.is_some(),
+            sigmem: (jobs.len() > 1).then_some(&sigmem),
+            ext: ext.as_deref(),
+            env,
+        };
+        match compute(
+            &ctx,
+            t_job,
+            &base,
+            variants,
+            out,
+            threads,
+            ftab,
+            keep_orders,
+        ) {
+            Ok(()) => {}
+            // a single job — the error of the call itself (as before); of a campaign — the rest of the jobs still run
+            Err(e) if jobs.len() == 1 => return Err(e),
+            Err(e) => {
+                eprintln!("задание {}/{}: ошибка {e:#}", k + 1, jobs.len());
+                failed.push(format!("{} → {}", variants.display(), out.display()));
+            }
+        }
+    }
+    if !failed.is_empty() {
+        anyhow::bail!(
+            "заданий с ошибкой {} из {}: {}",
+            failed.len(),
+            jobs.len(),
+            failed.join("; ")
+        );
+    }
+    Ok(())
+}
+
+/// TK-1054: a job of a call — the file of variants and the output directory.
+pub type Job = (PathBuf, PathBuf);
+
+/// TK-1054: jobs of the call — `--variants` + `--out` (one job) or the lines `<variants> <out>` of the `--jobs` file.
+pub fn jobs_of(
+    variants: Option<PathBuf>,
+    out: Option<PathBuf>,
+    jobs: Option<&Path>,
+) -> Result<Vec<Job>> {
+    match (variants, out, jobs) {
+        (Some(v), Some(o), None) => Ok(vec![(v, o)]),
+        (None, None, Some(f)) => {
+            let text = std::fs::read_to_string(f).with_context(|| f.display().to_string())?;
+            parse_jobs(&text).with_context(|| f.display().to_string())
+        }
+        _ => anyhow::bail!("нужны --variants и --out, либо --jobs"),
+    }
+}
+
+/// Lines `<variants file> <out directory>` (whitespace-separated, `#…` and empty lines skipped); the same output directory twice is refused.
+pub(super) fn parse_jobs(text: &str) -> Result<Vec<Job>> {
+    let mut jobs: Vec<Job> = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut it = line.split_whitespace();
+        let (Some(v), Some(o), None) = (it.next(), it.next(), it.next()) else {
+            anyhow::bail!(
+                "строка {}: нужно `<файл вариантов> <каталог результата>`",
+                i + 1
+            );
+        };
+        if jobs.iter().any(|j| j.1 == Path::new(o)) {
+            anyhow::bail!(
+                "строка {}: каталог результата {o} уже занят заданием",
+                i + 1
+            );
+        }
+        jobs.push((PathBuf::from(v), PathBuf::from(o)));
+    }
+    if jobs.is_empty() {
+        anyhow::bail!("нет заданий");
+    }
+    Ok(jobs)
 }
 
 /// TK-683 / TK-1051: the directory of the day GCD-step files — `<sig-cache>/gcd`; without a signal cache — `<tick-store>/gcd`
@@ -149,8 +260,7 @@ pub(super) fn base_of(graph: Option<&Path>) -> Result<Params> {
     })
 }
 
-/// TK-778 (`breakout serve`): phase 1 log counters (global, for log lines only) — from zero at the start of a request.
-#[cfg(unix)]
+/// TK-778 (`breakout serve`), TK-1054 (`--jobs`): phase 1 log counters (global, for log lines only) — from zero at the start of a request / job.
 pub(super) fn reset_counters() {
     use std::sync::atomic::Ordering::Relaxed;
     for c in [
