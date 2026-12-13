@@ -576,6 +576,10 @@ def on_prompt(d):
     prompt = d.get("prompt") or ""
     if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
         limiter().on_notification(d.get("session_id"), prompt)
+    if limiter():  # the owner's new input must reach the running children (В-310)
+        relay = limiter().owner_prompt(d)
+        if relay:
+            ctx.append(relay)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None
@@ -630,7 +634,13 @@ def on_stop(d):
     if length_verdict(text, event) and not ASK_DETAIL.search(owner):  # a length block duplicates the reply (owner 13.12): counted only
         log_block(d, ["length"], "soft")
     status = status_verdict(text, last_user, path)
-    checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-status", status), ("promise", SC.promise_verdict(text) if SC else None)]
+    relay = None
+    if limiter():  # the owner's prompt arrived while children ran: SendMessage to them or «Исполнителям: не касается — …»
+        try:
+            relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), text)
+        except Exception:
+            pass
+    checks = [("go-question", go_verdict(text)), ("child-relay", relay), ("agree-opener", agree_verdict(text)), ("event-status", status), ("promise", SC.promise_verdict(text) if SC else None)]
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
             checks.append(("idle-verifier", SC.idle_verdict(path, last_user, text)))

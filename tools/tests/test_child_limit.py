@@ -277,6 +277,98 @@ class Limit(Env):
             self.assertNotIn(tool, CL.SPAWN_NAMES)
 
 
+class Relay(Env):
+    """The owner's new input reaches the running children (В-310): context on the prompt, a refusal at the Stop without a SendMessage / escape."""
+    OWNER = "теперь формат отчёта другой"
+    FREE = "Принял, формат другой."
+
+    def setUp(self):
+        super().setUp()
+        self.sid = "r%x" % (time.time_ns() & 0xffffffff)
+        self.tr = tempfile.mkdtemp()
+
+    def child(self, n=0, desc="исп · TK-1 · hooks-t3 · v1", agent="a1b2c3d4e5", **kw):
+        d = spawn(self.sid, n)
+        d["tool_input"].update({"description": desc, **kw})
+        self.assertIsNone(CL.spawn_gate(d))
+        CL.on_post({"session_id": self.sid, "tool_use_id": d["tool_use_id"], "tool_response": "agentId: %s" % agent})
+
+    def transcript(self, prompt, *calls):
+        ents = [{"type": "user", "message": {"content": prompt}}]
+        for name, inp in calls:
+            ents.append({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": inp}]}})
+        path = os.path.join(self.tr, "t%d.jsonl" % time.time_ns())
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(json.dumps(e, ensure_ascii=False) for e in ents) + "\n")
+        return path
+
+    def prompt(self, hook, text=None):
+        return hook.on_prompt({"hook_event_name": "UserPromptSubmit", "session_id": self.sid, "prompt": text or self.OWNER})
+
+    def stop(self, hook, reply, *calls, prompt=None):
+        path = self.transcript(prompt or self.OWNER, *calls)
+        return hook.on_stop({"hook_event_name": "Stop", "session_id": self.sid, "transcript_path": path, "last_assistant_message": reply})
+
+    def test_context_lists_live_children_for_both_hooks(self):
+        self.child()
+        for hook in (AH, WH):
+            out = self.prompt(hook)["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("hooks-t3", out)
+            self.assertIn("SendMessage", out)
+
+    def test_no_children_no_context_no_block(self):
+        for hook in (AH, WH):
+            self.assertIsNone(self.prompt(hook))
+            self.assertIsNone(self.stop(hook, self.FREE))
+
+    def test_notification_is_not_an_owner_prompt(self):
+        self.child()
+        note = "<task-notification>\n<task-id>zz</task-id>\n<status>running</status>\n</task-notification>"
+        self.assertIsNone(self.prompt(AH, note))
+        self.assertNotIn("asked", CL.load(self.sid))
+
+    def test_stop_blocks_without_relay_for_both_hooks(self):
+        for hook in (AH, WH):
+            self.child(n=hash(hook.__name__) & 0xff, desc="исп · TK-1 · hooks-%s · v1" % hook.__name__[:3], agent="aa%08x" % (hash(hook.__name__) & 0xffffff))
+            self.prompt(hook)
+            out = self.stop(hook, self.FREE)
+            self.assertEqual(out["decision"], "block")
+            self.assertIn("Вводная владельца не передана", out["reason"])
+            self.assertIsNone(self.stop(hook, self.FREE), "checked once per owner prompt: the mark is cleared")
+
+    def test_sendmessage_to_a_child_passes(self):
+        self.child(agent="a1b2c3d4e5")
+        self.prompt(AH)
+        self.assertIsNone(self.stop(AH, self.FREE, ("SendMessage", {"to": "a1b2c3d4e5", "message": "новая вводная"})))
+
+    def test_sendmessage_to_someone_else_still_blocks(self):
+        self.child(agent="a1b2c3d4e5")
+        self.prompt(AH)
+        out = self.stop(AH, self.FREE, ("SendMessage", {"to": "ffffffffff", "message": "x"}))
+        self.assertEqual(out["decision"], "block")
+
+    def test_escape_line_with_a_reason_passes_without_does_not(self):
+        self.child()
+        self.prompt(AH)
+        self.assertIsNone(self.stop(AH, self.FREE + "\nИсполнителям: не касается — вопрос про другую задачу"))
+        self.prompt(AH)
+        self.assertEqual(self.stop(AH, self.FREE + "\nИсполнителям: не касается —")["decision"], "block")
+
+    def test_event_turn_is_not_checked(self):
+        self.child()
+        self.prompt(AH)
+        note = "<task-notification>\n<task-id>zz</task-id>\n<status>completed</status>\n</task-notification>"
+        self.assertIsNone(self.stop(AH, "Исполнитель закончил.", prompt=note))
+        self.assertNotIn("asked", CL.load(self.sid))
+
+    def test_child_that_ended_before_the_prompt_is_not_counted(self):
+        self.child()
+        self.prompt(AH)
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "a1b2c3d4e5"})
+        self.assertIsNone(self.prompt(AH))
+        self.assertIsNone(self.stop(AH, self.FREE))
+
+
 class Wiring(Env):
     """The same limit through both hooks, and exactly one of them per project."""
     def setUp(self):

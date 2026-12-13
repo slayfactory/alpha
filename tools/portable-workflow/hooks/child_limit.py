@@ -17,6 +17,9 @@ A child is recorded in PreToolUse (Agent / Task / mcp__t3-code__delegate_task, a
   an agent id that already left through one path is in "done" and never removed twice;
 - the main Stop: no foreground call can be running when the main turn has ended, so foreground entries are dropped;
 - expiry: an entry older than 2 h is dropped (a lost event cannot lock spawning for ever).
+- relay of the owner's input (owner 14.12, В-310: «новые вводные до уже работающего исполнителя не доходят»): an owner prompt that finds live background
+  children notes them in the same file ("asked") and adds their list to the context; the Stop of that turn is refused when no SendMessage to one of
+  them stands in the turn and no line «Исполнителям: не касается — <причина>» ends it (`owner_prompt`, `relay_verdict`).
 - path ownership: an executor's entry keeps the brief's path-like tokens; a new executor brief naming one of a live executor's paths is refused
   («Файл X уже у исполнителя Y — режь иначе или цепочкой»); the paths leave with the entry.
 Any failure of the limiter = pass (never block work on a hook bug); a failed RAM / CPU measurement for the 5th = refuse (the 5th needs the proof)."""
@@ -88,7 +91,10 @@ def load(sid, now=None):
     if not isinstance(st, dict):
         st = {}
     live = [e for e in st.get("live") or [] if isinstance(e, dict) and now - e.get("t", 0) <= STALE_S]
-    return {"live": live, "done": [x for x in st.get("done") or [] if isinstance(x, str)][-DONE_KEEP:]}
+    out = {"live": live, "done": [x for x in st.get("done") or [] if isinstance(x, str)][-DONE_KEEP:]}
+    if isinstance(st.get("asked"), dict):
+        out["asked"] = st["asked"]
+    return out
 
 
 def save(sid, st):
@@ -235,6 +241,11 @@ def entry_of(d):
     bg = (inp.get("mode") or "async") != "wait" if delegate else bool(inp.get("run_in_background"))
     eid = d.get("tool_use_id") or "syn-%x-%d" % (hash(json.dumps(inp, sort_keys=True, default=str)) & 0xffffffff, int(time.time() * 1000))
     e = {"id": eid, "type": "t3" if delegate else (inp.get("subagent_type") or "general-purpose"), "bg": bg, "t": time.time()}
+    desc = str(inp.get("description") or inp.get("title") or "").strip()
+    if desc:
+        e["desc"] = desc[:80]
+    if inp.get("name"):
+        e["aname"] = str(inp["name"])[:60]
     if is_executor(tool, inp):
         e["paths"] = brief_paths(inp.get("task") if delegate else inp.get("prompt"))
         e["name"] = str(inp.get("description") or inp.get("title") or "")[:60] or eid[-8:]
@@ -405,3 +416,66 @@ def on_notification(sid, prompt):
 def on_stop(sid):
     """The main turn ended: no foreground call is running any more."""
     _update(sid, lambda st: st.__setitem__("live", [x for x in st["live"] if x.get("bg")]))
+
+
+
+# ---------- the owner's new input reaches the running children ----------
+RELAY_TOOLS = ("SendMessage", "t3_thread_send")
+NOT_OWNER = re.compile(r"^\s*(?:<task-notification>|Delegated task |\[T3 Code: the agent in T3 thread)", re.I)
+RELAY_ESCAPE = re.compile(r"^\s*[-*]?\s*Исполнителям:\s*не касается\s*[—–-]\s*\S", re.I | re.M)
+RELAY_LINE = "Вводная владельца не передана работающим исполнителям: SendMessage или «Исполнителям: не касается — …»."
+
+
+def _keys(e):
+    return [str(e[k]).lower() for k in ("agent", "aname", "task", "id") if e.get(k)]
+
+
+def owner_prompt(d):
+    """UserPromptSubmit of the coordinator: an owner's message while background children run. Notes them in the state ("asked") and returns the
+    context line (their list + what to do), else None. A prompt that is not the owner's (a notification, a child's message) changes nothing."""
+    sid, prompt = d.get("session_id"), d.get("prompt") or ""
+    if not sid or d.get("agent_id") or not prompt.strip() or NOT_OWNER.search(prompt):
+        return None
+    try:
+        with Lock(sid):
+            st = load(sid)
+            live = [x for x in st["live"] if x.get("bg")]
+            if not live:
+                if "asked" in st:
+                    del st["asked"]
+                    save(sid, st)
+                return None
+            st["asked"] = {"t": time.time(), "children": [{"desc": x.get("desc") or x.get("name") or x.get("type") or "", "keys": _keys(x)} for x in live]}
+            save(sid, st)
+        names = "; ".join("%s (%s)" % (x.get("desc") or x.get("name") or "no description", x.get("type") or "?") for x in live)
+        return ("Running children (%d): %s. If the owner's message changes their task (new input, scope, format of the processing), SendMessage them in this turn; "
+                "otherwise end the turn with a line «Исполнителям: не касается — <причина>». The Stop hook refuses a turn with neither." % (len(live), names))
+    except Exception:
+        return None
+
+
+def relay_verdict(sid, calls, text):
+    """Stop of the coordinator. `calls` = [(tool name, input)] of this turn, or None when the turn is not an owner's (only clears). One refusal line or None.
+    The mark is cleared at once: it is checked once per owner prompt, the retry after the block never blocks twice."""
+    if not sid:
+        return None
+    try:
+        with Lock(sid):
+            st = load(sid)
+            asked = st.pop("asked", None)
+            if asked is not None:
+                save(sid, st)
+        if not asked or calls is None or RELAY_ESCAPE.search(text or ""):
+            return None
+        kids = asked.get("children") or []
+        keys = [k for c in kids for k in c.get("keys") or []]
+        for name, inp in calls:
+            if name.rsplit("__", 1)[-1] not in RELAY_TOOLS:
+                continue
+            inp = inp if isinstance(inp, dict) else {}
+            to = str(inp.get("to") or inp.get("threadId") or inp.get("taskId") or "").lower()
+            if not keys or not to or to == "*" or any(to in k or k in to for k in keys):
+                return None
+        return RELAY_LINE
+    except Exception:
+        return None
