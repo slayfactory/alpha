@@ -26,6 +26,7 @@ Any failure of the limiter = pass (never block work on a hook bug); a failed RAM
 import json
 import os
 import re
+import threading
 import time
 
 LIMIT = 4
@@ -51,6 +52,20 @@ def state_path(sid):
     return os.path.join(state_dir(), "children-" + re.sub(r"[^\w.-]", "_", str(sid)) + ".json")
 
 
+def _retry_win(fn, secs=2.0):
+    """Windows answers WinError 5 (PermissionError) to mkdir / rmdir / replace / open while ANOTHER process (antivirus, indexer, a scanner) holds a
+    handle on the path (delete-pending state): a moment of contention, not a refusal. Retry for a short while, then raise. TK-1068: unhandled in
+    `Lock.__enter__` it escaped `spawn_gate`, which then allowed the child WITHOUT recording it (a 6th child got through)."""
+    end = time.time() + secs
+    while True:
+        try:
+            return fn()
+        except PermissionError:
+            if time.time() > end:
+                raise
+            time.sleep(0.01)
+
+
 class Lock:
     """A directory as a lock (atomic mkdir): parallel PreToolUse hooks of one assistant message must not lose each other's entry."""
     def __init__(self, sid):
@@ -63,7 +78,7 @@ class Lock:
             try:
                 os.mkdir(self.path)
                 return self
-            except FileExistsError:
+            except (FileExistsError, PermissionError):  # PermissionError: the previous holder's rmdir is still pending (Windows)
                 try:
                     if time.time() - os.path.getmtime(self.path) > 10:  # a dead holder
                         os.rmdir(self.path)
@@ -76,7 +91,7 @@ class Lock:
 
     def __exit__(self, *a):
         try:
-            os.rmdir(self.path)
+            _retry_win(lambda: os.rmdir(self.path))
         except OSError:
             pass
 
@@ -84,8 +99,10 @@ class Lock:
 def load(sid, now=None):
     now = now or time.time()
     try:
-        with open(state_path(sid), encoding="utf-8") as f:
-            st = json.load(f)
+        def read():
+            with open(state_path(sid), encoding="utf-8") as f:
+                return json.load(f)
+        st = _retry_win(read, 1.0)
     except (OSError, ValueError):
         st = {}
     if not isinstance(st, dict):
@@ -99,10 +116,17 @@ def load(sid, now=None):
 
 def save(sid, st):
     os.makedirs(state_dir(), exist_ok=True)
-    tmp = state_path(sid) + ".tmp"
+    tmp = "%s.%d.%d.tmp" % (state_path(sid), os.getpid(), threading.get_ident())  # unique: a lock-less fallthrough must not share a tmp
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f, ensure_ascii=False)
-    os.replace(tmp, state_path(sid))
+    try:
+        _retry_win(lambda: os.replace(tmp, state_path(sid)))
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def sample_resources():
