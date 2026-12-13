@@ -4,6 +4,9 @@
 #   land.sh --check <branch>  only the preconditions (nothing is changed)
 # Run from the main checkout with the default branch checked out. Default branch: $LAND_TRUNK, else origin/HEAD, else master / main.
 # The project's check: a file `.claude/land-check` on the trunk with ONE command (run in the merged tree, before the commit); none = skipped.
+# The suite: put `python "$LAND_PYTEST" -q <tests dir>` in that file to run it in parallel (-n auto, serial when xdist is absent, tests marked `serial` in a second serial pass).
+# DOCS WEIGHT (land_weight.py, constants in code, no environment variable changes it: every changed path a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines): no verifier record is needed,
+# a record for an older head stays valid over a docs-weight tail, and `.claude/land-check-docs` (one command, optional) runs instead of the project check.
 # LAND_PUSH=1 pushes the trunk and the tag to origin afterwards (default: nothing leaves the machine).
 # Refuses (exit 1, one line «land.sh REFUSED: ...») on any missing precondition.
 set -u
@@ -28,6 +31,9 @@ for c in python3 python py; do
 done
 [ -n "$PY" ] || die "no working python on PATH"
 
+WEIGHT="$HERE/land_weight.py"
+[ -f "$WEIGHT" ] || die "land_weight.py not found next to land.sh (run the portable-workflow installer)"
+export LAND_PYTEST="$HERE/land_pytest.py"
 TRUNK=$("$PY" -S "$GATE" trunk "$ROOT") || die "cannot tell the default branch (set LAND_TRUNK, or create master / main)"
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
@@ -41,13 +47,18 @@ git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already e
 
 # the verifier's LAND for exactly this head SHA: a row the verifier-stop HOOK appended to ~/.claude/land-records.jsonl (nobody's shell writes it; the
 # PreToolUse gate refuses any command naming it). Fixed path, no override variable (an env-set file would be a forgery).
-EVID=$("$PY" -S "$GATE" verify "$B" "$ROOT") || die "$EVID"
+DOCSW=0
+if WHY=$("$PY" -S "$WEIGHT" weight "$TRUNK" "$B" --merge-base); then DOCSW=1; EVID="no verifier needed: $WHY"
+elif ! EVID=$("$PY" -S "$GATE" verify "$B" "$ROOT"); then   # no LAND for the head: a LAND for an ancestor with only docs weight after it still counts
+  E2=$("$PY" -S "$WEIGHT" record "$B" --gate "$GATE" --root "$ROOT") && EVID=$E2 || die "$EVID"
+fi
 echo "preconditions ok: $B @ $S9 ($AHEAD commits) - $EVID"
 [ $only_check = 0 ] || exit 0
 
 # ---- the land ----
 git merge --no-ff --no-commit "$B" >/dev/null 2>&1 || { git merge --abort 2>/dev/null; die "merge of $B into $TRUNK conflicts - merge $TRUNK into the branch first (a task for its worker)"; }
-CHECK=$(git show "HEAD:.claude/land-check" 2>/dev/null | grep -v '^[[:space:]]*\(#\|$\)' | head -1)
+CHECKFILE=land-check; [ $DOCSW = 1 ] && CHECKFILE=land-check-docs
+CHECK=$(git show "HEAD:.claude/$CHECKFILE" 2>/dev/null | grep -v '^[[:space:]]*\(#\|$\)' | head -1)
 if [ -n "$CHECK" ]; then
   if ! OUT=$(bash -c "$CHECK" 2>&1); then git merge --abort; echo "$OUT" | tail -5 >&2; die "the project check fails on the merged tree: $CHECK"; fi
 fi
