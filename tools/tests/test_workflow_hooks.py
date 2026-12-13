@@ -81,7 +81,9 @@ RECORD6 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "One remark �
 
 class ChildChecks(unittest.TestCase):
     """SubagentStop: the caps of reader / light, the numbered items of the brief, the six owner-rule lines of a verifier / critic record."""
-    def stop(self, agent, text, brief=None, **extra):
+    def stop(self, agent, text, brief=None, pre=True, **extra):
+        if pre and agent == "executor" and "Pre-check" not in text:
+            text += "\nPre-check: pytest 3 passed\nWall: 2 s"  # a report with a commit carries the line (tested apart)
         d = {"hook_event_name": "SubagentStop", "agent_type": agent, "last_assistant_message": text, **extra}
         if brief is not None:
             d["agent_transcript_path"] = transcript(user(brief), assistant(text))
@@ -402,7 +404,105 @@ class Stop(unittest.TestCase):
     def test_children_hard_on_dead_end_and_clear(self):
         r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: dead end."})
         self.assertEqual(r["decision"], "block")
-        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files @ abc1234"}))
+        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE: 3 files @ abc1234\nPre-check: pytest 3 passed\nWall: 2 s"}))
+
+
+def note(title, result, status="completed", tid="a111", tuid="toolu_x1"):
+    return (f"<task-notification>\n<task-id>{tid}</task-id>\n<tool-use-id>{tuid}</tool-use-id>\n<status>{status}</status>\n"
+            f'<summary>Agent "{title}" finished</summary>\n<result>{result}</result>\n</task-notification>')
+
+
+def tool_use(name, **inp):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}}
+
+
+class PreCheck(unittest.TestCase):
+    """Idle fix 2: an executor report with a commit SHA carries «Pre-check: <commands> → <counts>» (fewer RETURN rounds)."""
+    def stop(self, text, **extra):
+        return H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text, **extra})
+
+    def test_report_with_a_sha_needs_the_line_with_counts(self):
+        r = self.stop("DONE\nbranch x @ abc1234\nWall: 2 s")
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("Pre-check", r["reason"])
+        self.assertIsNone(self.stop("DONE\nbranch x @ abc1234\nPre-check: pytest tools/tests/test_x.py → 12 passed, 0 failed\nWall: 2 s"))
+        self.assertIsNone(self.stop("DONE\nbranch x @ abc1234\nPre-check: n/a — docs only\nWall: n/a"))
+        self.assertIn("counts", self.stop("DONE\nbranch x @ abc1234\nPre-check: pytest tools/tests/test_x.py\nWall: 2 s")["reason"])
+
+    def test_no_sha_no_line(self):
+        self.assertIsNone(self.stop("DONE: nothing to commit, 3 files read"))
+        self.assertIsNone(self.stop("DONE\nPre-check: ok 5 passed\nWall: 1 s"))  # SHA-less: the line is allowed, not demanded
+
+    def test_the_required_lines_do_not_count_toward_the_cap(self):
+        five = "status\nanswer 5 passed\nbranch x @ abc1234\ncard notes.md\nno deviations"
+        self.assertIsNone(self.stop(five + "\nPre-check: pytest → 5 passed\nWall: 2 s"))
+        self.assertIn("lines >", self.stop(five + "\nextra\nPre-check: pytest → 5 passed\nWall: 2 s")["reason"])
+
+    def test_a_declared_land_check_is_named(self):
+        proj = tempfile.mkdtemp()
+        os.makedirs(os.path.join(proj, ".claude"))
+        open(os.path.join(proj, ".claude", "land-check"), "w").write("# the check\npython -m pytest -n 4 tests\n")
+        base = "DONE\nbranch x @ abc1234\nWall: 2 s\n"
+        r = self.stop(base + "Pre-check: pytest tools/tests/test_x.py → 12 passed", cwd=proj)
+        self.assertIn("land-check", r["reason"])
+        self.assertIsNone(self.stop(base + "Pre-check: land-check → 40 passed", cwd=proj))
+        self.assertIsNone(self.stop(base + "Pre-check: land-check not run: 2.5 min suite, tests/test_x.py 12 passed", cwd=proj))
+        self.assertIsNone(self.stop(base + "Pre-check: n/a — docs only", cwd=proj))
+        self.assertIsNone(self.stop(base + "Pre-check: pytest tools/tests/test_x.py → 12 passed"))  # no land-check declared (cwd elsewhere)
+
+
+class IdleVerifier(unittest.TestCase):
+    """Idle fix 1: a turn woken by an executor report with a commit spawns that topic's verifier or sends a RETURN."""
+    REPORT = "Done: flag added.\nBranch `x` @ `83469a2b0`.\nPre-check: pytest 5 passed"
+    EV = note("исп · drop-orca · v1", REPORT)
+
+    def stop(self, *turn, last_user=None, text="Принято.", sid="iv", prior=()):
+        p = transcript(user("сделай"), assistant("Запускаю."), *prior, user(last_user or self.EV), *turn, assistant(text))
+        return H.on_stop({"hook_event_name": "Stop", "session_id": sid, "transcript_path": p, "last_assistant_message": text})
+
+    def test_report_with_a_sha_and_no_verifier_is_blocked(self):
+        r = self.stop()
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("запусти проверяющего сейчас", r["reason"])
+        self.assertIn("83469a2b0", r["reason"])
+
+    def test_verifier_spawn_of_the_same_topic_passes(self):
+        self.assertIsNone(self.stop(tool_use("Agent", subagent_type="verifier", description="пров · drop-orca · v1", prompt="Verify 83469a2b0")))
+
+    def test_return_to_the_agent_passes(self):
+        self.assertIsNone(self.stop(tool_use("SendMessage", to="a111", message="RETURN: fix X")))
+        self.assertIsNotNone(self.stop(tool_use("SendMessage", to="a999", message="RETURN: fix X")))  # another agent
+
+    def test_wrong_topic_or_role_does_not_count(self):
+        self.assertIsNotNone(self.stop(tool_use("Agent", subagent_type="verifier", description="пров · other-topic · v1", prompt="x")))
+        self.assertIsNone(self.stop(tool_use("Agent", subagent_type="verifier", description="пров · other-topic · v1", prompt="Verify branch x @ 83469a2b0")))  # the SHA names it
+        self.assertIsNotNone(self.stop(tool_use("Agent", subagent_type="critic", description="крит · drop-orca · v1", prompt="x")))
+        self.assertIsNotNone(self.stop(tool_use("Bash", command="git log")))
+
+    def test_a_verifier_spawned_before_the_report_does_not_count(self):
+        prior = [tool_use("Agent", subagent_type="verifier", description="пров · drop-orca · v1", prompt="x")]
+        self.assertIsNotNone(self.stop(prior=prior))
+
+    def test_no_sha_or_another_role_or_status_passes(self):
+        self.assertIsNone(self.stop(last_user=note("исп · drop-orca · v1", "Done: read 3 files, no commit.")))
+        self.assertIsNone(self.stop(last_user=note("пров · drop-orca · v1", "LAND x 83469a2b0")))
+        self.assertIsNone(self.stop(last_user=note("исп · drop-orca · v1", self.REPORT, status="failed")))
+        self.assertIsNone(self.stop(last_user="что там?"))  # an owner turn
+
+    def test_escape_line(self):
+        self.assertIsNone(self.stop(text="Итог: ждём.\nVerifier later: жду второго исполнителя для общего прогона."))
+
+    def test_a_t3_delegated_executor_and_its_verifier(self):
+        ev = "Delegated task node:t1 (исп · drop-orca · v1) in child thread th1 [completed]:\n" + self.REPORT
+        self.assertIsNotNone(self.stop(last_user=ev))
+        self.assertIsNone(self.stop(tool_use("mcp__t3-code__delegate_task", task="Role: verifier\nCheck drop-orca @ 83469a2b0", role="review"), last_user=ev))
+
+    def test_two_reports_each_need_their_verifier(self):
+        ev = note("исп · a-one · v1", self.REPORT, tid="a1") + "\n" + note("исп · b-two · v1", self.REPORT, tid="a2")
+        v = tool_use("Agent", subagent_type="verifier", description="пров · a-one · v1", prompt="x")
+        r = self.stop(v, last_user=ev)
+        self.assertIn("b-two", r["reason"])
+        self.assertNotIn("a-one", r["reason"])
 
 
 class Silent(unittest.TestCase):

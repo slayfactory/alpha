@@ -232,7 +232,8 @@ def child_verdict(text, agent=None, items=False):
                 "quote the owner verbatim in «…».")
     cap = CHILD_CAP.get(agent, CHILD_LINES)
     item_row = SC.ITEM_REPORT if SC else None
-    rows = [r for r in text.splitlines() if r.strip() and not (items and item_row and item_row.match(r))]
+    req = SC.REQUIRED_LINE if SC else None  # «Pre-check:» / «Wall:» are required report lines, not part of the cap
+    rows = [r for r in text.splitlines() if r.strip() and not (items and item_row and item_row.match(r)) and not (req and req.match(r))]
     if len(rows) <= cap or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
         return None
     return (f"MANDATORY: the final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
@@ -343,6 +344,10 @@ def child_checks(d, text):
         why = SC.wall_verdict(text, "\n".join(agent_prompts(path)) if path and os.path.exists(path) else "")
         if why:
             out.append(("child-wall", why))
+    if SC and agent == "executor":
+        why = SC.precheck_verdict(text, d)
+        if why:
+            out.append(("child-precheck", why))
     if SC and agent in RECORD_AGENTS:
         why = SC.record_verdict(text, d)
         if why:
@@ -615,6 +620,11 @@ def on_stop(d):
         log_block(d, ["length"], "soft")
     status = status_verdict(text, last_user, path)
     checks = [("go-question", go_verdict(text)), ("agree-opener", agree_verdict(text)), ("event-status", status)]
+    if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
+        try:
+            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, text)))
+        except Exception:
+            pass
     lx = lexicon()
     if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
         try:
