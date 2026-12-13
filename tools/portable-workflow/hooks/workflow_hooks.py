@@ -16,7 +16,10 @@ Escapes: «Подробно по запросу:» / «Detail on request:» (len
 «Reason: …» (child report), «Owner words: n/a — reason» (spawn brief), «Effort: frontmatter — <run|analysis>» (executor spawn), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug).
 
 Silent (exit 0, nothing printed) when the project carries its own hook: `<project>/.claude/hooks/alpha_hooks.py` or its own
-`workflow_hooks.py` (no double firing in alpha), when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off."""
+`workflow_hooks.py` (no double firing in alpha), when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off.
+
+ONE source (TK-1063): a project entry (alpha: `.claude/hooks/alpha_hooks.py`) imports this module, sets the PROJECT block below (messages, strictness, its
+land gate) and appends its own checks to the *_EXT lists, then calls `main(raw, standalone=False)`. A rule that is not project-specific is written once, here."""
 import sys
 
 _RAW = None
@@ -45,6 +48,19 @@ SHELL_TOOLS = ("Bash", "PowerShell")
 ART_WRITES = ("publish_version", "publish_files", "create_from_type", "edit_version")
 _MODS = {}
 
+# ---------- PROJECT block: a project entry (alpha_hooks.py) overrides these; an installed copy keeps the defaults ----------
+LOG_ENV, LOG_NAME = "WORKFLOW_HOOK_LOG", "workflow-hook-blocks.jsonl"  # the block log: env var, file under ~/.claude
+CHILD_TAG = ""  # prefix of the «final report too long» message (a project puts its decision id)
+STRICT_ROLES = False  # True: only the agent files of SC.SPAWN_KINDS may be spawned; False: plugin / built-in / project agents pass too
+FORCE_PUSH_ANY = False  # True: a force-push of any branch is refused; False: of the default branch
+RENT = False  # the lexicon's «no rent / hire» row (a trading project)
+HANDOFF_TO = "the handoff file the project rules name; none → .claude/handoff.md in the working directory"
+HANDOFF_NOTE = ""  # appended to the handoff request
+SHELL_EXT, BRIEF_EXT, STOP_EXT, STYLE_EXT, PROMPT_EXT, PRETOOL_EXT, SUBAGENT_EXT = [], [], [], [], [], [], []
+# SHELL_EXT(cmd, cwd) -> hits · BRIEF_EXT(kind, prompt) -> hits · STOP_EXT(d, text, may_block) -> hit | None (every Stop, also the retry)
+# STYLE_EXT(text, agent_event) -> hits (a coordinator reply) · PRETOOL_EXT(d) -> hits (any tool) · PROMPT_EXT(d), SUBAGENT_EXT(d) -> None;
+# a hit is (pattern id, message). A project with its own land gate sets `_MODS["land_gate"] = None` (this module's one is then off) and registers its own.
+
 
 def helper(name):
     """A module installed next to this hook (child_limit.py, owner_lexicon.py; the same files alpha_hooks.py loads). None when absent or broken."""
@@ -66,7 +82,6 @@ def helper(name):
 SC = helper("shared_checks")  # items, record lines, shell parser, default branch (shared with alpha_hooks.py)
 RECORD_AGENTS = SC.RECORD_AGENTS if SC else {"verifier", "critic", "turbo-critic"}
 OWN_HOOKS = ("alpha_hooks.py", "workflow_hooks.py")
-BLOCK_LOG = os.environ.get("WORKFLOW_HOOK_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "workflow-hook-blocks.jsonl")
 
 # a child result: a native task notification
 AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
@@ -83,7 +98,7 @@ GO_ASK = re.compile(
     r"(?:shall|should) i (?:proceed|go ahead|continue|launch|start|run)|launching\s*\?|(?:ok|okay|ready) to (?:launch|start|run|proceed)\s*\?|"
     r"(?:proceed|go ahead)\s*\?|want me to [^?\n]{0,100}\?)", re.I)
 AGREE_OPEN = re.compile(r"^(?:да[,.]?\s*)?(?:полностью\s+)?(?:согласен|согласна|согласны|верно|ты\s+прав[а]?|вы\s+правы)\b", re.I)
-SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v(\d+)"
+SPAWN_TITLE = r" · (?:[A-Z][A-Z0-9]*-\d+ · )?[a-z0-9]+(?:-[a-z0-9]+)* · v(\d+)"  # the part after the role; a project may require its id
 
 # ---------- who runs: silent where the project has its own hook ----------
 
@@ -236,7 +251,7 @@ def child_verdict(text, agent=None, items=False):
     rows = [r for r in text.splitlines() if r.strip() and not (items and item_row and item_row.match(r)) and not (req and req.match(r))]
     if len(rows) <= cap or any(r.lstrip("-* ").startswith(("Reason:", "Обоснование:")) for r in rows):
         return None
-    return (f"MANDATORY: the final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
+    return (f"{CHILD_TAG}MANDATORY: the final report has {len(rows)} lines > {cap}. Rewrite in ≤ {cap} lines, ≤ 20 words each "
             "(status · answer + numbers · branch + SHA · card or file path · deviations); details go into the card / a file. "
             "Only if more is truly needed, add one line «Reason: …».")
 
@@ -433,6 +448,8 @@ def spawn_brief_verdict(kind, prompt):
             out.append(("spawn-split-none", why))
     if len(prompt) > SC.BRIEF_MAX:
         out.append(("spawn-paste", "The brief is pointers to files, not a paste (> 12 KB): «Read <path>»."))
+    for fn in BRIEF_EXT:
+        out += fn(kind, prompt)
     return out
 
 
@@ -456,9 +473,11 @@ def spawn_verdict(inp, d=None):
         return []
     kind = inp.get("subagent_type")
     desc, prompt = inp.get("description"), inp.get("prompt")
-    if kind not in SC.SPAWN_KINDS and not (isinstance(kind, str) and (":" in kind or kind in BUILTIN_HELPERS)) and kind is not None and not defined_agent(kind, d):
+    unknown = kind not in SC.SPAWN_KINDS if STRICT_ROLES else (kind not in SC.SPAWN_KINDS and not (isinstance(kind, str) and (":" in kind or kind in BUILTIN_HELPERS))
+                                                                 and kind is not None and not defined_agent(kind, d))
+    if unknown:
         return [("spawn-role", "A child is an agent file: executor / verifier / critic / turbo-critic / reader / light; "
-                               "an unknown role bypasses every spawn check (general-purpose, a plugin agent \"plugin:name\", an agent file of the project / user and no role are allowed).")]
+                               "an unknown role bypasses every spawn check" + ("." if STRICT_ROLES else " (general-purpose, a plugin agent \"plugin:name\", an agent file of the project / user and no role are allowed)."))]
     if kind not in SPAWN_ROLE or not isinstance(desc, str) or not isinstance(prompt, str):
         return []
     out = []
@@ -506,17 +525,19 @@ def artifact_verdict(d):
 
 
 def shell_verdict(cmd, cwd=None):
-    """[(pattern id, message)] - why a shell command is refused; [] - passes. Force-push of the default branch (`origin/HEAD`, else master / main)."""
-    if not SC or "push" not in cmd:
-        return []
+    """[(pattern id, message)] - why a shell command is refused; [] - passes. Force-push of the default branch (`origin/HEAD`, else master / main;
+    FORCE_PUSH_ANY: of any branch), then the project's SHELL_EXT checks."""
     out = []
-    for sg in SC.split_segments(SC.strip_heredocs(cmd)):
-        if SC.verb(sg) != "git":
-            continue
-        sub, rest = SC.git_sub(SC.unquote_words(sg))
-        if sub == "push" and SC.FORCE_PUSH.search(" " + rest) and SC.pushes_default_branch(rest, cwd):
-            out.append(("force-push", "No force-push of the default branch (also no +refspec, --force-with-lease, --mirror, deleting it). "
-                                      "Merge or add a commit; a rejected push = fetch, merge, push."))
+    if SC and "push" in cmd:
+        for sg in SC.split_segments(SC.strip_heredocs(cmd)):
+            if SC.verb(sg) != "git":
+                continue
+            sub, rest = SC.git_sub(SC.unquote_words(sg))
+            if sub == "push" and SC.FORCE_PUSH.search(" " + rest) and (FORCE_PUSH_ANY or SC.pushes_default_branch(rest, cwd)):
+                out.append(("force-push", "No force-push%s (also no +refspec, --force-with-lease, --mirror, deleting it). "
+                                          "Merge or add a commit; a rejected push = fetch, merge, push." % ("" if FORCE_PUSH_ANY else " of the default branch")))
+    for fn in SHELL_EXT:
+        out += fn(cmd, cwd)
     return out
 
 
@@ -524,18 +545,17 @@ def pretool_verdict(d):
     tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
     if not isinstance(inp, dict):
         return []
+    hits = []
     if tool in SHELL_TOOLS:
-        long_fg = [("long-foreground", SC.FG_MSG)] if SC and SC.long_foreground(d) else []
-        return long_fg + shell_verdict(inp.get("command") or "", d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-    if tool in SPAWN_TOOLS:
-        return spawn_verdict(inp, d)
-    if tool.startswith("mcp__claude-artifacts__"):
-        return artifact_verdict(d)
-    if SC and tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in SC.T3_SPAWN:
-        if d.get("agent_id"):  # present only in a subagent's payload
-            return [("child-spawn", "Children do not spawn children - only the coordinator does.")]
-        return t3_spawn_verdict(tool, inp)
-    return []
+        hits += ([("long-foreground", SC.FG_MSG)] if SC and SC.long_foreground(d) else []) + shell_verdict(inp.get("command") or "", d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    elif tool in SPAWN_TOOLS:
+        hits += spawn_verdict(inp, d)
+    elif tool.startswith("mcp__claude-artifacts__"):
+        hits += artifact_verdict(d)
+    elif SC and tool.startswith("mcp__t3-code__") and tool.rsplit("__", 1)[-1] in SC.T3_SPAWN:
+        # a subagent's payload carries agent_id (a coordinator started with --agent only has agent_type)
+        hits += [("child-spawn", "Children do not spawn children - only the coordinator does.")] if d.get("agent_id") else t3_spawn_verdict(tool, inp)
+    return hits + [h for fn in PRETOOL_EXT for h in fn(d)]
 
 
 def limiter():
@@ -546,17 +566,27 @@ def lexicon():
     return helper("owner_lexicon")
 
 
+def stamp():
+    """Local time with its zone («2026-12-13T21:05:09+04:00»)."""
+    import datetime
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def block_log():
+    """The block log path, read at call time (a test or a wrapper sets the env var later); «off» = no log."""
+    return os.environ.get(LOG_ENV) or os.path.join(os.path.expanduser("~"), ".claude", LOG_NAME)
+
+
 def log_block(d, hits, mode="hard"):
-    """One JSON line per block: the base of a count of how often each rule fires."""
-    if BLOCK_LOG.lower() == "off":
+    """One JSON line per block: the base of a count of how often each rule fires. mode «soft» = counted, nothing returned."""
+    path = block_log()
+    if path.lower() == "off":
         return
     try:
-        import datetime
-        os.makedirs(os.path.dirname(BLOCK_LOG), exist_ok=True)
-        with open(BLOCK_LOG, "a", encoding="utf-8") as f:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
             for pid in hits:
-                f.write(json.dumps({"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "event": d.get("hook_event_name"), "hook": pid,
-                                    "session": d.get("session_id"), "mode": mode}) + "\n")
+                f.write(json.dumps({"t": stamp(), "event": d.get("hook_event_name"), "hook": pid, "session": d.get("session_id"), "mode": mode}) + "\n")
     except Exception:
         pass
 
@@ -569,10 +599,9 @@ def on_prompt(d):
     if path and os.path.exists(path):
         n = context_tokens(path)
         if n >= CTX_LIMIT:
-            ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Write the handoff (state, "
-                       "running work with ids, open items, next step) to the handoff file the project rules name; none → "
-                       ".claude/handoff.md in the working directory, then KEEP WORKING the plan (running tasks, next steps, "
-                       "the queue); only work outside the plan waits. Never ask the owner for /clear.")
+            ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Write the handoff (state, running work with ids, open items, next step) to "
+                       f"{HANDOFF_TO}, then KEEP WORKING the plan (running tasks, next steps, the queue); only work outside the plan waits. "
+                       f"Never ask the owner for /clear.{HANDOFF_NOTE}")
     prompt = d.get("prompt") or ""
     if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
         limiter().on_notification(d.get("session_id"), prompt)
@@ -580,6 +609,8 @@ def on_prompt(d):
         relay = limiter().owner_prompt(d)
         if relay:
             ctx.append(relay)
+    for fn in PROMPT_EXT:
+        fn(d)
     if ctx:
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(ctx)}}
     return None
@@ -613,13 +644,18 @@ def on_stop(d):
     path = d.get("transcript_path")
     if limiter():
         limiter().on_stop(d.get("session_id"))
-    if not path or not os.path.exists(path) or d.get("stop_hook_active"):
-        return None  # the retry after our block: never block twice
+    if not path or not os.path.exists(path):
+        return None
     text = d.get("last_assistant_message")
     if not isinstance(text, str):
         text = last_text(path)
-    if not text:
-        return None
+    active = bool(d.get("stop_hook_active"))  # the retry after our block: never block twice (the project's checks still run: they clear a satisfied state)
+    ext = [h for h in (fn(d, text, not active) for fn in STOP_EXT) if h]
+    if active or not text:
+        if not ext or active:
+            return None
+        log_block(d, [pid for pid, _ in ext])
+        return {"decision": "block", "reason": "\n".join(m for _, m in ext)}
 
     last_user = last_user_text(path)
     if delegated_child_reply(path, last_user):
@@ -640,7 +676,7 @@ def on_stop(d):
             relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), text)
         except Exception:
             pass
-    checks = [("go-question", go_verdict(text)), ("child-relay", relay), ("agree-opener", agree_verdict(text)), ("event-status", status), ("promise", SC.promise_verdict(text) if SC else None)]
+    checks = ext + [("go-question", go_verdict(text)), ("child-relay", relay), ("agree-opener", agree_verdict(text)), ("event-status", status), ("promise", SC.promise_verdict(text) if SC else None)]
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
             checks.append(("idle-verifier", SC.idle_verdict(path, last_user, text)))
@@ -649,23 +685,29 @@ def on_stop(d):
     lx = lexicon()
     if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
         try:
-            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=False)
+            hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=RENT)
             soft = [i for i, _ in hits if i in lx.SOFT]
             if soft:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
                 log_block(d, soft, "soft")
             checks += [(i, m) for i, m in hits if i not in lx.SOFT]
         except Exception:
             pass
-    hits = [pid for pid, msg in checks if msg]
-    why = "\n".join(msg for _, msg in checks if msg)
-    if not why:
+    for fn in STYLE_EXT:
+        checks += fn(text, event)
+    checks = [c for i, c in enumerate(checks) if c[1] and c[0] not in {x[0] for x in checks[:i] if x[1]}]  # one line per pattern id (a project's style check may repeat a base one)
+    if not checks:
         return None
-    log_block(d, hits)
+    why = "\n".join(msg for _, msg in checks)
+    log_block(d, [pid for pid, _ in checks])
     return {"decision": "block", "reason": why}
 
 
 def on_subagent_stop(d):
-    helper("land_gate") and helper("land_gate").record_verdict(d)  # a verifier's `LAND <branch> <sha>` line becomes a hook-owned record
+    lg = helper("land_gate")
+    if lg:
+        lg.record_verdict(d)  # a verifier's `LAND <branch> <sha>` line becomes a hook-owned record
+    for fn in SUBAGENT_EXT:
+        fn(d)
     if limiter():
         limiter().on_subagent_stop(d)
     text = d.get("last_assistant_message")
@@ -683,10 +725,11 @@ def on_subagent_stop(d):
 HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool}
 
 
-def main():
-    d = json.loads(_RAW) if _RAW is not None else json.load(sys.stdin)
+def main(raw=None, standalone=True):
+    """One event: `raw` = the stdin text (read here when None). standalone=False: a project entry that is not silenced by its own hook files."""
+    d = json.loads(raw if raw is not None else _RAW if _RAW is not None else sys.stdin.read())
     fn = HANDLERS.get(d.get("hook_event_name"))
-    if not fn or silent(d):
+    if not fn or (standalone and silent(d)):
         return
     out = fn(d)
     if out:

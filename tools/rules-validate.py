@@ -111,7 +111,7 @@ def main():
                         if name in H.SHELL_TOOLS:
                             cmd = inp.get("command") or ""
                             cmds += 1
-                            slow += any(t in cmd for t in H._TRIGGERS)
+                            slow += any(t in cmd for t in H._ALPHA_TRIGGERS)
                             for pid, _ in H.shell_verdict(cmd):
                                 shell[pid] += 1
                                 if len(shell_ex[pid]) < a.examples:
@@ -142,7 +142,7 @@ def main():
     for pid, n in shell.most_common():
         print("     %-15s %4d  e.g. %s" % (pid, n, " | ".join(shell_ex[pid])))
     live = collections.Counter()
-    log = H.BLOCK_LOG
+    log = H.block_log()
     if os.path.exists(log):
         for line in open(log, encoding="utf-8", errors="ignore"):
             try:
