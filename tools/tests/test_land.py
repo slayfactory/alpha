@@ -415,7 +415,11 @@ class Land(unittest.TestCase):
             ENV["LAND_GH"] = "false"
 
     def test_speedup_needs_equiv(self):
-        sha = branch(self.d, "perf-x", {"p.txt": "p\n"}, "speed up the scan")
+        sha0 = branch(self.d, "hooks-speed", {"hooks.py": "h\n"}, "Speed line check in the hook")  # speed word, no engine code: no Equiv needed
+        verdict("LAND hooks-speed %s" % sha0[:9])
+        rc, out = land(self.d, "--check", "hooks-speed")
+        self.assertEqual(rc, 0, out)
+        sha = branch(self.d, "perf-x", {"src/scan.rs": "p\n"}, "speed up the scan")
         verdict("LAND perf-x %s" % sha[:9])
         self.refuses("perf-x", why="Equiv:")
         record(self.d, "Equiv: %s deadbeef" % sha[:9])
