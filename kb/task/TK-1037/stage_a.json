@@ -1,0 +1,1711 @@
+{
+ "summary": {
+  "cells": 16,
+  "observed_partial_or_better": 1,
+  "null_mean": 1.79,
+  "null_5_95": [
+   0.0,
+   4.0
+  ],
+  "null_draws": 2000
+ },
+ "cells": [
+  {
+   "flag": "T1",
+   "label_name": "FAILED",
+   "side": "up",
+   "alpha": 0.025,
+   "n": 66,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 5.9,
+   "x": 5,
+   "shuffle_5_50_95": [
+    3.0,
+    6.0,
+    9.0
+   ],
+   "p_up": 0.7278,
+   "p_dn": 0.4608,
+   "obs_side": "up",
+   "twin": 7,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.125,
+     0.114,
+     24
+    ],
+    "2026": [
+     "dn",
+     0.048,
+     0.075,
+     42
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": false,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 2.25,
+   "x80_dn_cut": 0.875,
+   "crit_up": 11,
+   "crit_dn": 1,
+   "held_lost": 61,
+   "failed_caught": 5,
+   "windows": {
+    "held_r4_min": [
+     61,
+     -6.42,
+     -5.86
+    ],
+    "held_r24_min": [
+     61,
+     -12.06,
+     -10.67
+    ],
+    "held_r4_max": [
+     61,
+     4.51,
+     3.49
+    ],
+    "failed_r4_min": [
+     5,
+     -4.26,
+     -2.14
+    ],
+    "failed_r24_min": [
+     5,
+     -5.26,
+     -2.14
+    ],
+    "failed_r4_max": [
+     5,
+     8.39,
+     1.77
+    ]
+   }
+  },
+  {
+   "flag": "T1",
+   "label_name": "FAILED",
+   "side": "dn",
+   "alpha": 0.025,
+   "n": 66,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 5.9,
+   "x": 5,
+   "shuffle_5_50_95": [
+    3.0,
+    6.0,
+    9.0
+   ],
+   "p_up": 0.7278,
+   "p_dn": 0.4608,
+   "obs_side": "dn",
+   "twin": 7,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.125,
+     0.114,
+     24
+    ],
+    "2026": [
+     "dn",
+     0.048,
+     0.075,
+     42
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": true,
+   "no_top_coin": true,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 2.25,
+   "x80_dn_cut": 0.875,
+   "crit_up": 11,
+   "crit_dn": 1,
+   "held_lost": 61,
+   "failed_caught": 5,
+   "windows": {
+    "held_r4_min": [
+     61,
+     -6.42,
+     -5.86
+    ],
+    "held_r24_min": [
+     61,
+     -12.06,
+     -10.67
+    ],
+    "held_r4_max": [
+     61,
+     4.51,
+     3.49
+    ],
+    "failed_r4_min": [
+     5,
+     -4.26,
+     -2.14
+    ],
+    "failed_r24_min": [
+     5,
+     -5.26,
+     -2.14
+    ],
+    "failed_r4_max": [
+     5,
+     8.39,
+     1.77
+    ]
+   }
+  },
+  {
+   "flag": "T2",
+   "label_name": "FAILED",
+   "side": "dn",
+   "alpha": 0.05,
+   "n": 93,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 8.4,
+   "x": 12,
+   "shuffle_5_50_95": [
+    5.0,
+    9.0,
+    13.0
+   ],
+   "p_up": 0.1241,
+   "p_dn": 0.9387,
+   "obs_side": "dn",
+   "twin": 6,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.194,
+     0.114,
+     36
+    ],
+    "2026": [
+     "up",
+     0.088,
+     0.075,
+     57
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": false,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 2.0,
+   "x80_dn_cut": 0.65,
+   "crit_up": 14,
+   "crit_dn": 4,
+   "held_lost": 81,
+   "failed_caught": 12,
+   "windows": {
+    "held_r4_min": [
+     81,
+     -5.54,
+     -4.89
+    ],
+    "held_r24_min": [
+     81,
+     -10.74,
+     -9.92
+    ],
+    "held_r4_max": [
+     81,
+     3.34,
+     2.76
+    ],
+    "failed_r4_min": [
+     12,
+     -4.33,
+     -2.52
+    ],
+    "failed_r24_min": [
+     12,
+     -9.48,
+     -7.29
+    ],
+    "failed_r4_max": [
+     12,
+     6.61,
+     3.09
+    ]
+   }
+  },
+  {
+   "flag": "T3",
+   "label_name": "FAILED",
+   "side": "up",
+   "alpha": 0.05,
+   "n": 83,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 7.5,
+   "x": 6,
+   "shuffle_5_50_95": [
+    4.0,
+    7.0,
+    11.0
+   ],
+   "p_up": 0.7554,
+   "p_dn": 0.4103,
+   "obs_side": "up",
+   "twin": 8,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "dn",
+     0.065,
+     0.114,
+     31
+    ],
+    "2026": [
+     "up",
+     0.077,
+     0.075,
+     52
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": false,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.95,
+   "x80_dn_cut": 0.7,
+   "crit_up": 12,
+   "crit_dn": 3,
+   "held_lost": 77,
+   "failed_caught": 6,
+   "windows": {
+    "held_r4_min": [
+     77,
+     -5.31,
+     -4.69
+    ],
+    "held_r24_min": [
+     77,
+     -10.44,
+     -9.64
+    ],
+    "held_r4_max": [
+     77,
+     4.02,
+     3.28
+    ],
+    "failed_r4_min": [
+     6,
+     -3.05,
+     -1.26
+    ],
+    "failed_r24_min": [
+     6,
+     -9.06,
+     -5.11
+    ],
+    "failed_r4_max": [
+     6,
+     7.77,
+     2.02
+    ]
+   }
+  },
+  {
+   "flag": "T4",
+   "label_name": "FAILED",
+   "side": "dn",
+   "alpha": 0.05,
+   "n": 70,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 6.3,
+   "x": 5,
+   "shuffle_5_50_95": [
+    3.0,
+    6.0,
+    10.0
+   ],
+   "p_up": 0.7737,
+   "p_dn": 0.4061,
+   "obs_side": "dn",
+   "twin": 4,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.15,
+     0.114,
+     20
+    ],
+    "2026": [
+     "dn",
+     0.04,
+     0.075,
+     50
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": true,
+   "no_best_month": true,
+   "label": "not distinguishable",
+   "x80_up_lift": 2.15,
+   "x80_dn_cut": 0.775,
+   "crit_up": 11,
+   "crit_dn": 2,
+   "held_lost": 65,
+   "failed_caught": 5,
+   "windows": {
+    "held_r4_min": [
+     65,
+     -7.03,
+     -6.08
+    ],
+    "held_r24_min": [
+     65,
+     -11.99,
+     -10.98
+    ],
+    "held_r4_max": [
+     65,
+     5.08,
+     4.02
+    ],
+    "failed_r4_min": [
+     5,
+     -4.19,
+     -1.7
+    ],
+    "failed_r24_min": [
+     5,
+     -11.36,
+     -4.39
+    ],
+    "failed_r4_max": [
+     5,
+     7.94,
+     2.3
+    ]
+   }
+  },
+  {
+   "flag": "T5",
+   "label_name": "FAILED",
+   "side": "up",
+   "alpha": 0.05,
+   "n": 55,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 4.9,
+   "x": 2,
+   "shuffle_5_50_95": [
+    2.0,
+    5.0,
+    8.0
+   ],
+   "p_up": 0.9764,
+   "p_dn": 0.0942,
+   "obs_side": "up",
+   "twin": 6,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "dn",
+     0.043,
+     0.114,
+     23
+    ],
+    "2026": [
+     "dn",
+     0.031,
+     0.075,
+     32
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": false,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 2.25,
+   "x80_dn_cut": 0.85,
+   "crit_up": 9,
+   "crit_dn": 1,
+   "held_lost": 53,
+   "failed_caught": 2,
+   "windows": {
+    "held_r4_min": [
+     53,
+     -5.62,
+     -4.83
+    ],
+    "held_r24_min": [
+     53,
+     -12.93,
+     -11.13
+    ],
+    "held_r4_max": [
+     53,
+     4.99,
+     3.98
+    ],
+    "failed_r4_min": [
+     2,
+     -3.26,
+     null
+    ],
+    "failed_r24_min": [
+     2,
+     -14.0,
+     null
+    ],
+    "failed_r4_max": [
+     2,
+     8.4,
+     null
+    ]
+   }
+  },
+  {
+   "flag": "T6",
+   "label_name": "FAILED",
+   "side": "dn",
+   "alpha": 0.05,
+   "n": 88,
+   "pop": 367,
+   "base": 0.0899,
+   "expected": 7.9,
+   "x": 13,
+   "shuffle_5_50_95": [
+    4.0,
+    8.0,
+    12.0
+   ],
+   "p_up": 0.027,
+   "p_dn": 0.99,
+   "obs_side": "dn",
+   "twin": 8,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.206,
+     0.114,
+     34
+    ],
+    "2026": [
+     "up",
+     0.111,
+     0.075,
+     54
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": false,
+   "no_best_month": false,
+   "label": "reversed sign",
+   "x80_up_lift": 2.0,
+   "x80_dn_cut": 0.725,
+   "crit_up": 13,
+   "crit_dn": 3,
+   "held_lost": 75,
+   "failed_caught": 13,
+   "windows": {
+    "held_r4_min": [
+     75,
+     -6.57,
+     -5.37
+    ],
+    "held_r24_min": [
+     75,
+     -11.33,
+     -9.92
+    ],
+    "held_r4_max": [
+     75,
+     5.79,
+     4.56
+    ],
+    "failed_r4_min": [
+     13,
+     -8.47,
+     -5.39
+    ],
+    "failed_r24_min": [
+     13,
+     -10.75,
+     -8.16
+    ],
+    "failed_r4_max": [
+     13,
+     4.22,
+     1.74
+    ]
+   }
+  },
+  {
+   "flag": "T7",
+   "label_name": "FAILED",
+   "side": "up",
+   "alpha": 0.05,
+   "n": 87,
+   "pop": 366,
+   "base": 0.0902,
+   "expected": 7.8,
+   "x": 12,
+   "shuffle_5_50_95": [
+    5.0,
+    9.0,
+    13.0
+   ],
+   "p_up": 0.1088,
+   "p_dn": 0.9487,
+   "obs_side": "up",
+   "twin": 9,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.136,
+     0.114,
+     44
+    ],
+    "2026": [
+     "up",
+     0.14,
+     0.075,
+     43
+    ]
+   },
+   "same_year": true,
+   "beyond_twins": true,
+   "no_top_coin": true,
+   "no_best_month": true,
+   "label": "partial",
+   "x80_up_lift": 2.15,
+   "x80_dn_cut": 0.625,
+   "crit_up": 14,
+   "crit_dn": 4,
+   "held_lost": 75,
+   "failed_caught": 12,
+   "windows": {
+    "held_r4_min": [
+     75,
+     -5.39,
+     -4.84
+    ],
+    "held_r24_min": [
+     75,
+     -10.93,
+     -9.88
+    ],
+    "held_r4_max": [
+     75,
+     6.29,
+     5.39
+    ],
+    "failed_r4_min": [
+     12,
+     -6.49,
+     -3.24
+    ],
+    "failed_r24_min": [
+     12,
+     -9.76,
+     -6.62
+    ],
+    "failed_r4_max": [
+     12,
+     6.98,
+     2.75
+    ]
+   }
+  },
+  {
+   "flag": "T1",
+   "label_name": "FP4",
+   "side": "up",
+   "alpha": 0.025,
+   "n": 66,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 20.1,
+   "x": 19,
+   "shuffle_5_50_95": [
+    14.0,
+    19.0,
+    25.0
+   ],
+   "p_up": 0.5659,
+   "p_dn": 0.5622,
+   "obs_side": "up",
+   "twin": 26,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.417,
+     0.3,
+     24
+    ],
+    "2026": [
+     "dn",
+     0.214,
+     0.308,
+     42
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": false,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.5,
+   "x80_dn_cut": 0.5,
+   "crit_up": 27,
+   "crit_dn": 12,
+   "windows": {
+    "held_r4_min": [
+     61,
+     -6.42,
+     -5.86
+    ],
+    "held_r24_min": [
+     61,
+     -12.06,
+     -10.67
+    ],
+    "held_r4_max": [
+     61,
+     4.51,
+     3.49
+    ],
+    "failed_r4_min": [
+     5,
+     -4.26,
+     -2.14
+    ],
+    "failed_r24_min": [
+     5,
+     -5.26,
+     -2.14
+    ],
+    "failed_r4_max": [
+     5,
+     8.39,
+     1.77
+    ]
+   }
+  },
+  {
+   "flag": "T1",
+   "label_name": "FP4",
+   "side": "dn",
+   "alpha": 0.025,
+   "n": 66,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 20.1,
+   "x": 19,
+   "shuffle_5_50_95": [
+    14.0,
+    19.0,
+    25.0
+   ],
+   "p_up": 0.5659,
+   "p_dn": 0.5622,
+   "obs_side": "dn",
+   "twin": 26,
+   "twin_vol": null,
+   "years": {
+    "2025": [
+     "up",
+     0.417,
+     0.3,
+     24
+    ],
+    "2026": [
+     "dn",
+     0.214,
+     0.308,
+     42
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": true,
+   "no_top_coin": true,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.5,
+   "x80_dn_cut": 0.5,
+   "crit_up": 27,
+   "crit_dn": 12,
+   "windows": {
+    "held_r4_min": [
+     61,
+     -6.42,
+     -5.86
+    ],
+    "held_r24_min": [
+     61,
+     -12.06,
+     -10.67
+    ],
+    "held_r4_max": [
+     61,
+     4.51,
+     3.49
+    ],
+    "failed_r4_min": [
+     5,
+     -4.26,
+     -2.14
+    ],
+    "failed_r24_min": [
+     5,
+     -5.26,
+     -2.14
+    ],
+    "failed_r4_max": [
+     5,
+     8.39,
+     1.77
+    ]
+   }
+  },
+  {
+   "flag": "T2",
+   "label_name": "FP4",
+   "side": "both",
+   "alpha": 0.025,
+   "n": 93,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 28.4,
+   "x": 33,
+   "shuffle_5_50_95": [
+    23.0,
+    29.0,
+    35.0
+   ],
+   "p_up": 0.2004,
+   "p_dn": 0.8641,
+   "obs_side": "up",
+   "twin": 35,
+   "twin_vol": 32,
+   "years": {
+    "2025": [
+     "up",
+     0.472,
+     0.3,
+     36
+    ],
+    "2026": [
+     "dn",
+     0.281,
+     0.308,
+     57
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": true,
+   "no_best_month": true,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.5,
+   "x80_dn_cut": 0.375,
+   "crit_up": 38,
+   "crit_dn": 21,
+   "windows": {
+    "held_r4_min": [
+     81,
+     -5.54,
+     -4.89
+    ],
+    "held_r24_min": [
+     81,
+     -10.74,
+     -9.92
+    ],
+    "held_r4_max": [
+     81,
+     3.34,
+     2.76
+    ],
+    "failed_r4_min": [
+     12,
+     -4.33,
+     -2.52
+    ],
+    "failed_r24_min": [
+     12,
+     -9.48,
+     -7.29
+    ],
+    "failed_r4_max": [
+     12,
+     6.61,
+     3.09
+    ]
+   }
+  },
+  {
+   "flag": "T3",
+   "label_name": "FP4",
+   "side": "both",
+   "alpha": 0.025,
+   "n": 83,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 25.3,
+   "x": 26,
+   "shuffle_5_50_95": [
+    19.0,
+    25.0,
+    31.0
+   ],
+   "p_up": 0.4274,
+   "p_dn": 0.6797,
+   "obs_side": "up",
+   "twin": 26,
+   "twin_vol": 31,
+   "years": {
+    "2025": [
+     "up",
+     0.323,
+     0.3,
+     31
+    ],
+    "2026": [
+     "dn",
+     0.308,
+     0.308,
+     52
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": true,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.45,
+   "x80_dn_cut": 0.425,
+   "crit_up": 33,
+   "crit_dn": 17,
+   "windows": {
+    "held_r4_min": [
+     77,
+     -5.31,
+     -4.69
+    ],
+    "held_r24_min": [
+     77,
+     -10.44,
+     -9.64
+    ],
+    "held_r4_max": [
+     77,
+     4.02,
+     3.28
+    ],
+    "failed_r4_min": [
+     6,
+     -3.05,
+     -1.26
+    ],
+    "failed_r24_min": [
+     6,
+     -9.06,
+     -5.11
+    ],
+    "failed_r4_max": [
+     6,
+     7.77,
+     2.02
+    ]
+   }
+  },
+  {
+   "flag": "T4",
+   "label_name": "FP4",
+   "side": "both",
+   "alpha": 0.025,
+   "n": 70,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 21.4,
+   "x": 23,
+   "shuffle_5_50_95": [
+    14.0,
+    19.0,
+    25.0
+   ],
+   "p_up": 0.1695,
+   "p_dn": 0.8937,
+   "obs_side": "up",
+   "twin": 28,
+   "twin_vol": 27,
+   "years": {
+    "2025": [
+     "eq",
+     0.3,
+     0.3,
+     20
+    ],
+    "2026": [
+     "up",
+     0.34,
+     0.308,
+     50
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": true,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.45,
+   "x80_dn_cut": 0.55,
+   "crit_up": 27,
+   "crit_dn": 12,
+   "windows": {
+    "held_r4_min": [
+     65,
+     -7.03,
+     -6.08
+    ],
+    "held_r24_min": [
+     65,
+     -11.99,
+     -10.98
+    ],
+    "held_r4_max": [
+     65,
+     5.08,
+     4.02
+    ],
+    "failed_r4_min": [
+     5,
+     -4.19,
+     -1.7
+    ],
+    "failed_r24_min": [
+     5,
+     -11.36,
+     -4.39
+    ],
+    "failed_r4_max": [
+     5,
+     7.94,
+     2.3
+    ]
+   }
+  },
+  {
+   "flag": "T5",
+   "label_name": "FP4",
+   "side": "both",
+   "alpha": 0.025,
+   "n": 55,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 16.8,
+   "x": 17,
+   "shuffle_5_50_95": [
+    13.0,
+    18.0,
+    23.0
+   ],
+   "p_up": 0.6967,
+   "p_dn": 0.4236,
+   "obs_side": "up",
+   "twin": 20,
+   "twin_vol": 22,
+   "years": {
+    "2025": [
+     "dn",
+     0.261,
+     0.3,
+     23
+    ],
+    "2026": [
+     "up",
+     0.344,
+     0.308,
+     32
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": true,
+   "no_best_month": false,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.65,
+   "x80_dn_cut": 0.475,
+   "crit_up": 25,
+   "crit_dn": 11,
+   "windows": {
+    "held_r4_min": [
+     53,
+     -5.62,
+     -4.83
+    ],
+    "held_r24_min": [
+     53,
+     -12.93,
+     -11.13
+    ],
+    "held_r4_max": [
+     53,
+     4.99,
+     3.98
+    ],
+    "failed_r4_min": [
+     2,
+     -3.26,
+     null
+    ],
+    "failed_r24_min": [
+     2,
+     -14.0,
+     null
+    ],
+    "failed_r4_max": [
+     2,
+     8.4,
+     null
+    ]
+   }
+  },
+  {
+   "flag": "T6",
+   "label_name": "FP4",
+   "side": "both",
+   "alpha": 0.025,
+   "n": 88,
+   "pop": 367,
+   "base": 0.3052,
+   "expected": 26.9,
+   "x": 30,
+   "shuffle_5_50_95": [
+    23.0,
+    28.0,
+    35.0
+   ],
+   "p_up": 0.3923,
+   "p_dn": 0.7006,
+   "obs_side": "up",
+   "twin": 36,
+   "twin_vol": 32,
+   "years": {
+    "2025": [
+     "dn",
+     0.294,
+     0.3,
+     34
+    ],
+    "2026": [
+     "up",
+     0.37,
+     0.308,
+     54
+    ]
+   },
+   "same_year": false,
+   "beyond_twins": false,
+   "no_top_coin": true,
+   "no_best_month": true,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.55,
+   "x80_dn_cut": 0.375,
+   "crit_up": 37,
+   "crit_dn": 20,
+   "windows": {
+    "held_r4_min": [
+     75,
+     -6.57,
+     -5.37
+    ],
+    "held_r24_min": [
+     75,
+     -11.33,
+     -9.92
+    ],
+    "held_r4_max": [
+     75,
+     5.79,
+     4.56
+    ],
+    "failed_r4_min": [
+     13,
+     -8.47,
+     -5.39
+    ],
+    "failed_r24_min": [
+     13,
+     -10.75,
+     -8.16
+    ],
+    "failed_r4_max": [
+     13,
+     4.22,
+     1.74
+    ]
+   }
+  },
+  {
+   "flag": "T7",
+   "label_name": "FP4",
+   "side": "both",
+   "alpha": 0.025,
+   "n": 87,
+   "pop": 366,
+   "base": 0.306,
+   "expected": 26.6,
+   "x": 23,
+   "shuffle_5_50_95": [
+    19.0,
+    25.0,
+    31.0
+   ],
+   "p_up": 0.7747,
+   "p_dn": 0.318,
+   "obs_side": "dn",
+   "twin": 29,
+   "twin_vol": 32,
+   "years": {
+    "2025": [
+     "dn",
+     0.295,
+     0.3,
+     44
+    ],
+    "2026": [
+     "dn",
+     0.233,
+     0.31,
+     43
+    ]
+   },
+   "same_year": true,
+   "beyond_twins": true,
+   "no_top_coin": true,
+   "no_best_month": true,
+   "label": "not distinguishable",
+   "x80_up_lift": 1.4,
+   "x80_dn_cut": 0.475,
+   "crit_up": 33,
+   "crit_dn": 17,
+   "windows": {
+    "held_r4_min": [
+     75,
+     -5.39,
+     -4.84
+    ],
+    "held_r24_min": [
+     75,
+     -10.93,
+     -9.88
+    ],
+    "held_r4_max": [
+     75,
+     6.29,
+     5.39
+    ],
+    "failed_r4_min": [
+     12,
+     -6.49,
+     -3.24
+    ],
+    "failed_r24_min": [
+     12,
+     -9.76,
+     -6.62
+    ],
+    "failed_r4_max": [
+     12,
+     6.98,
+     2.75
+    ]
+   }
+  }
+ ],
+ "action_set_sizes": [
+  {
+   "arm": "A",
+   "flag": "T1",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 13,
+   "action_set": 97,
+   "action": "both",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T1",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 31,
+   "action_set": 154,
+   "action": "both",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T2",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 33,
+   "action_set": 33,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T2",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 55,
+   "action_set": 55,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T3",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 28,
+   "action_set": 82,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T3",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 50,
+   "action_set": 135,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T4",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 13,
+   "action_set": 13,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "A",
+   "flag": "T4",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 25,
+   "action_set": 25,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T5",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 20,
+   "action_set": 90,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T5",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 27,
+   "action_set": 158,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T6",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 28,
+   "action_set": 28,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T6",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 46,
+   "action_set": 46,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T7",
+   "year": "2025",
+   "rows": 110,
+   "flagged": 37,
+   "action_set": 73,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "A",
+   "flag": "T7",
+   "year": "2026",
+   "rows": 185,
+   "flagged": 38,
+   "action_set": 147,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "K",
+   "flag": "T1",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 3,
+   "action_set": 5,
+   "action": "both",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T1",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 2,
+   "action_set": 17,
+   "action": "both",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T2",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 0,
+   "action_set": 0,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T2",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 0,
+   "action_set": 0,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T3",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 0,
+   "action_set": 8,
+   "action": "not flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T3",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 1,
+   "action_set": 18,
+   "action": "not flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T4",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 3,
+   "action_set": 3,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T4",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 11,
+   "action_set": 11,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T5",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 0,
+   "action_set": 8,
+   "action": "not flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T5",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 4,
+   "action_set": 15,
+   "action": "not flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T6",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 3,
+   "action_set": 3,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T6",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 3,
+   "action_set": 3,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T7",
+   "year": "2025",
+   "rows": 8,
+   "flagged": 2,
+   "action_set": 6,
+   "action": "not flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "K",
+   "flag": "T7",
+   "year": "2026",
+   "rows": 19,
+   "flagged": 3,
+   "action_set": 16,
+   "action": "not flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T1",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 18,
+   "action_set": 147,
+   "action": "both",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T1",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 26,
+   "action_set": 250,
+   "action": "both",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T2",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 12,
+   "action_set": 12,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T2",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 17,
+   "action_set": 17,
+   "action": "flagged",
+   "few_trades": true
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T3",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 15,
+   "action_set": 150,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T3",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 15,
+   "action_set": 261,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T4",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 53,
+   "action_set": 53,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T4",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 131,
+   "action_set": 131,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T5",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 12,
+   "action_set": 153,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T5",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 35,
+   "action_set": 241,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T6",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 52,
+   "action_set": 52,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T6",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 67,
+   "action_set": 67,
+   "action": "flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T7",
+   "year": "2025",
+   "rows": 165,
+   "flagged": 25,
+   "action_set": 140,
+   "action": "not flagged",
+   "few_trades": false
+  },
+  {
+   "arm": "Kprime",
+   "flag": "T7",
+   "year": "2026",
+   "rows": 276,
+   "flagged": 48,
+   "action_set": 228,
+   "action": "not flagged",
+   "few_trades": false
+  }
+ ],
+ "population": {
+  "failed": 33,
+  "fp4": 112,
+  "n": 367,
+  "years": {
+   "2025": {
+    "n": 140,
+    "failed": 16,
+    "fp4": 42
+   },
+   "2026": {
+    "n": 227,
+    "failed": 17,
+    "fp4": 70
+   }
+  },
+  "windows_all": {
+   "r4_min": {
+    "held": [
+     -6.03
+    ],
+    "failed": [
+     -5.41
+    ]
+   },
+   "r24_min": {
+    "held": [
+     -11.7
+    ],
+    "failed": [
+     -9.85
+    ]
+   },
+   "r4_max": {
+    "held": [
+     5.11
+    ],
+    "failed": [
+     5.73
+    ]
+   }
+  }
+ }
+}
