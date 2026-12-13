@@ -72,33 +72,56 @@ for k in (1, 2, 3):
           f"({sum(r['stop'] for r in s)} stops), every loser removed +{-sum(r['p'] for r in s if r['p'] < 0) / M:.2f} pp a month")
 print(f"- coins with a stop: {len({r['sym'] for r in stops})} for {len(stops)} stops; coins traded once {sum(1 for v in coin_n.values() if v == 1)}, ≥ 3 times {sum(1 for v in coin_n.values() if v >= 3)}, median {int(np.median(list(coin_n.values())))} trades per coin")
 
-# D. random-list bar: how large a Δ (pp a month) and how many stops a RANDOM coin list of the same size already cuts (no information in the list)
-print("\n## D. The bar: random coin lists, 2000 draws, seed 1040, each month an independent draw (stored rows; first-come knock-on ignored: 11 non-first-come rows exist)\n")
+# D. random-list bar (critic FIX 3 / 4): a RANDOM coin list of the same size, each month's membership kept from the previous month with probability rho (rho = 0 independent every month,
+#    rho = 1 the same list all 16 months; a character list persists, stage 0 measures its rho). Membership is a Bernoulli(q) draw per coin; coins that never traded do not move any number,
+#    so a draw over the traded coins equals a draw over the month's engine pool restricted to them (the real pools are counted in R0, gate G5). Per-year Δ uses the reader's months: 2025 = 5, 2026 = 11.
+print("\n## D. The bar: random coin lists, 2000 draws, seed 1040, membership persistence rho (stored rows; first-come knock-on ignored: <= 11 non-first-come rows exist)\n")
 coins = sorted(coin)
 idx = {c: i for i, c in enumerate(coins)}
 rng = np.random.RandomState(SEED)
 mat = {m: np.array([idx[r["sym"]] for r in by_m[m]]) for m in months}
 pm = {m: np.array([r["p"] for r in by_m[m]]) for m in months}
 sm = {m: np.array([r["stop"] for r in by_m[m]]) for m in months}
-print("| list = share q of the 290 coins | Δ pp a month p5 / p50 / p95 | trades cut p5 / p50 / p95 | stops cut p5 / p50 / p95 (of 42) | stops cut % ÷ trades cut % p50 |\n|---|---|---|---|---|")
+is25 = {m: m < "2026" for m in months}
+MY = {True: 5.0, False: 11.0}
+
+
+def draw_lists(q, rho):
+    cur = rng.random_sample(len(coins)) < q
+    out = []
+    for _ in months:
+        keep = rng.random_sample(len(coins)) < rho
+        fresh = rng.random_sample(len(coins)) < q
+        cur = np.where(keep, cur, fresh)
+        out.append(cur.copy())
+    return out
+
+
+print("| q | rho | Δ pooled pp a month p5 / p50 / p95 | Δ 2025 p5 / p50 / p95 | Δ 2026 p5 / p50 / p95 | stops cut pooled p5 / p50 / p95 (of 42) | trades cut p50 |\n|---|---|---|---|---|---|---|")
 for q in (0.10, 0.20, 0.30):
-    d, tc, sc = [], [], []
-    for _ in range(DRAWS):
-        dd = tt = ss = 0
-        for m in months:
-            cut = rng.random_sample(len(coins)) < q
-            h = cut[mat[m]]
-            dd -= pm[m][h].sum()
-            tt += h.sum()
-            ss += sm[m][h].sum()
-        d.append(dd / M)
-        tc.append(tt)
-        sc.append(ss)
-    f = lambda a: " / ".join(f"{np.percentile(a, p):.2f}" if a is d else f"{np.percentile(a, p):.0f}" for p in (5, 50, 95))
-    ratio = (np.median(sc) / 42) / (np.median(tc) / N)
-    print(f"| {int(q * 100)} % | {f(d)} | {f(tc)} | {f(sc)} | {ratio:.2f} |")
-print("\nTrade-matched random lists (per month random coin order until the cut reaches q × n of that month; same Δ axis):\n")
-print("| trade share cut q | Δ pp a month p5 / p50 / p95 | stops cut p5 / p50 / p95 (of 42) |\n|---|---|---|")
+    for rho in (0.0, 0.5, 1.0):
+        d, d25, d26, sc, tc = [], [], [], [], []
+        for _ in range(DRAWS):
+            lists = draw_lists(q, rho)
+            a25 = a26 = ss = tt = 0.0
+            for m, cut in zip(months, lists):
+                h = cut[mat[m]]
+                x = -pm[m][h].sum()
+                if is25[m]:
+                    a25 += x
+                else:
+                    a26 += x
+                ss += sm[m][h].sum()
+                tt += h.sum()
+            d.append((a25 + a26) / M)
+            d25.append(a25 / MY[True])
+            d26.append(a26 / MY[False])
+            sc.append(ss)
+            tc.append(tt)
+        P = lambda a, f="{:.2f}": " / ".join(f.format(np.percentile(a, k)) for k in (5, 50, 95))
+        print(f"| {int(q * 100)} % | {rho:g} | {P(d)} | {P(d25)} | {P(d26)} | {P(sc, '{:.0f}')} | {np.percentile(tc, 50):.0f} |")
+print("\nTrade-matched random lists (rho = 0; per month random coin order until the cut reaches q × n of that month; pooled Δ axis):\n")
+print("| trade share cut q | Δ pooled pp a month p5 / p50 / p95 | stops cut p5 / p50 / p95 (of 42) |\n|---|---|---|")
 for q in (0.10, 0.20, 0.30):
     d, sc = [], []
     for _ in range(DRAWS):
@@ -122,25 +145,29 @@ for q in (0.10, 0.20, 0.30):
         sc.append(ss)
     print(f"| {int(q * 100)} % | " + " / ".join(f"{np.percentile(d, p):.2f}" for p in (5, 50, 95)) + " | " + " / ".join(f"{np.percentile(sc, p):.0f}" for p in (5, 50, 95)) + " |")
 
-# E. binomial bar on stops alone
+# E. stop bar at the realised trade cut (hypergeometric), pooled and per year
 from math import comb  # noqa: E402
 
 
 def hyper_p95(Nn, K, n):
-    tail, acc = 0.0, 0.0
-    pmf = [comb(K, k) * comb(Nn - K, n - k) / comb(Nn, n) for k in range(0, min(K, n) + 1)]
-    for k, v in enumerate(pmf):
-        acc += v
+    acc = 0.0
+    for k in range(0, min(K, n) + 1):
+        acc += comb(K, k) * comb(Nn - K, n - k) / comb(Nn, n)
         if acc >= 0.95:
             return k
     return K
 
 
-print("\n## E. Stop enrichment bar (hypergeometric: 615 trades, 42 stops; a random cut of n trades)\n\n| trades cut | expected stops | p95 of stops cut | enrichment needed (stops cut % ÷ trades cut %) to pass p95 |\n|---|---|---|---|")
-for q in (0.10, 0.20, 0.30):
-    n = round(q * N)
-    k95 = hyper_p95(N, 42, n)
-    print(f"| {n} ({int(q * 100)} %) | {42 * n / N:.1f} | {k95} | {(k95 + 1) / 42 / q:.2f} |")
+ny = {"2025": sum(1 for r in rows if r["mo"] < "2026"), "2026": sum(1 for r in rows if r["mo"] >= "2026")}
+sy = {"2025": sum(1 for r in stops if r["mo"] < "2026"), "2026": sum(1 for r in stops if r["mo"] >= "2026")}
+print("\n## E. Stop bar at the realised trade cut (hypergeometric: a random cut of n trades; the bar of a cell is read at ITS n, per year)\n")
+print("| set | N trades · K stops | trades cut | expected stops | p95 of stops cut | stops needed to pass p95 | enrichment needed (stops cut % ÷ trades cut %) |\n|---|---|---|---|---|---|---|")
+for nm, Nn, K in (("pooled", N, len(stops)), ("2025", ny["2025"], sy["2025"]), ("2026", ny["2026"], sy["2026"])):
+    for q in (0.10, 0.20, 0.30):
+        n = round(q * Nn)
+        k95 = hyper_p95(Nn, K, n)
+        print(f"| {nm} | {Nn} · {K} | {n} ({int(q * 100)} %) | {K * n / Nn:.1f} | {k95} | ≥ {k95 + 1} | {(k95 + 1) / K / q:.2f} |")
+
 
 # F. descriptive base rate behind the own-record stop-list (a count of the seen rows, not a rule): trades whose coin had a stop EARLIER (strictly earlier entry)
 print("\n## F. Own stop history (seen rows; descriptive base rate, never a rule)\n")
@@ -155,6 +182,33 @@ for r in rows:                                   # rows sorted by entry
         seen_stop.add(r["sym"])
 print(f"- trades on a coin that had ALREADY stopped us earlier: {after} of {N}, stops among them {after_stops}, Σ {after_sum:+.2f} % (expected by the base rate: {42 * after / N:.1f} stops); "
       f"coins with ≥ 2 stops: {sum(1 for c, k in collections.Counter(r['sym'] for r in stops).items() if k >= 2)}")
+
+
+# F2. S1b literal list on the base (critic FIX 5: the outcome is known before the run; printed so the prereg carries the expected numbers). Monthly refit: a coin is flagged in month m if it
+#     had a stop EXIT in the 90 UTC days before the 1st of m; trades by the month of their SIGNAL (the list switches by signal time). skip = size 0 on flagged coins; x1.5 = leverage row.
+import datetime as _dt  # noqa: E402
+
+def _ms(y, mth):
+    return int(_dt.datetime(y, mth, 1, tzinfo=_dt.timezone.utc).timestamp() * 1000)
+
+def _mo_of_sig(r):
+    d = _dt.datetime.fromtimestamp(int(r["sig"]) / 1000, tz=_dt.timezone.utc)
+    return d.year, d.month
+
+flag = []
+for r in rows:
+    y, mth = _mo_of_sig(r)
+    st = _ms(y, mth)
+    ok = any(q["stop"] and q["sym"] == r["sym"] and st - 90 * 86400000 <= int(q["ext"]) < st for q in rows)
+    if ok:
+        flag.append(r)
+print("\n## F2. S1b (a stop of the coin in the 90 days before the month): known outcome on the base, to be reproduced, never a test (seen data, overlaps TK-917 / TK-945)\n")
+print("| set | flagged trades | stops among them | Σ % of those trades | Δ skip pp a month | Δ ×1.5 pp a month (leverage) |\n|---|---|---|---|---|---|")
+for nm, sel, mm in (("pooled", lambda r: True, M), ("2025", lambda r: r["mo"] < "2026", 5.0), ("2026", lambda r: r["mo"] >= "2026", 11.0)):
+    f = [r for r in flag if sel(r)]
+    sg = sum(r["p"] for r in f)
+    print(f"| {nm} | {len(f)} | {sum(r['stop'] for r in f)} | {sg:+.2f} | {-sg / mm:+.2f} | {0.5 * sg / mm:+.2f} |")
+
 
 # G. tail read (В-293): the base's raw 24 h MAE (no stop, no take; the coin's own movement after the entry) by bucket, from the stored TK-1026 per-trade table
 TR = sys.argv[2] if len(sys.argv) > 2 else "kb/task/TK-1026/data/trades.csv"

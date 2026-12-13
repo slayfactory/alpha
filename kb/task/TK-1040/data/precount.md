@@ -43,33 +43,53 @@ Trades with ≥ 2 prior trades of the coin, by month: 25-08 0/30 · 25-09 1/41 �
 - own-record ceiling, only trades whose coin has ≥ 3 prior trades (what an own-record list can ever touch): every stop removed +0.48 pp a month (6 stops), every loser removed +0.65 pp a month
 - coins with a stop: 42 for 42 stops; coins traded once 139, ≥ 3 times 76, median 2 trades per coin
 
-## D. The bar: random coin lists, 2000 draws, seed 1040, each month an independent draw (stored rows; first-come knock-on ignored: 11 non-first-come rows exist)
+## D. The bar: random coin lists, 2000 draws, seed 1040, membership persistence rho (stored rows; first-come knock-on ignored: <= 11 non-first-come rows exist)
 
-| list = share q of the 290 coins | Δ pp a month p5 / p50 / p95 | trades cut p5 / p50 / p95 | stops cut p5 / p50 / p95 (of 42) | stops cut % ÷ trades cut % p50 |
-|---|---|---|---|---|
-| 10 % | -0.83 / -0.32 / 0.19 | 46 / 61 / 77 | 1 / 4 / 8 | 0.96 |
-| 20 % | -1.31 / -0.64 / 0.06 | 103 / 123 / 143 | 5 / 8 / 13 | 0.95 |
-| 30 % | -1.75 / -0.95 / -0.17 | 162 / 185 / 208 | 8 / 13 / 17 | 1.03 |
+| q | rho | Δ pooled pp a month p5 / p50 / p95 | Δ 2025 p5 / p50 / p95 | Δ 2026 p5 / p50 / p95 | stops cut pooled p5 / p50 / p95 (of 42) | trades cut p50 |
+|---|---|---|---|---|---|---|
+| 10 % | 0 | -0.81 / -0.30 / 0.20 | -1.29 / -0.31 / 0.70 | -0.90 / -0.30 / 0.28 | 1 / 4 / 8 | 61 |
+| 10 % | 0.5 | -0.84 / -0.31 / 0.21 | -1.35 / -0.29 / 0.68 | -0.94 / -0.31 / 0.30 | 1 / 4 / 8 | 61 |
+| 10 % | 1 | -0.80 / -0.30 / 0.17 | -1.23 / -0.27 / 0.67 | -0.88 / -0.32 / 0.23 | 1 / 4 / 8 | 61 |
+| 20 % | 0 | -1.29 / -0.63 / 0.03 | -1.95 / -0.61 / 0.73 | -1.41 / -0.62 / 0.14 | 4 / 8 / 13 | 123 |
+| 20 % | 0.5 | -1.30 / -0.62 / 0.02 | -1.91 / -0.61 / 0.66 | -1.44 / -0.63 / 0.15 | 4 / 8 / 13 | 123 |
+| 20 % | 1 | -1.28 / -0.65 / -0.01 | -1.86 / -0.64 / 0.58 | -1.43 / -0.64 / 0.11 | 4 / 8 / 13 | 123 |
+| 30 % | 0 | -1.70 / -0.94 / -0.19 | -2.47 / -0.92 / 0.56 | -1.83 / -0.94 / -0.08 | 8 / 13 / 18 | 184 |
+| 30 % | 0.5 | -1.75 / -0.95 / -0.19 | -2.45 / -0.88 / 0.56 | -1.88 / -0.97 / -0.10 | 8 / 13 / 18 | 184 |
+| 30 % | 1 | -1.68 / -0.94 / -0.20 | -2.29 / -0.85 / 0.54 | -1.84 / -0.97 / -0.10 | 8 / 13 / 18 | 185 |
 
-Trade-matched random lists (per month random coin order until the cut reaches q × n of that month; same Δ axis):
+Trade-matched random lists (rho = 0; per month random coin order until the cut reaches q × n of that month; pooled Δ axis):
 
-| trade share cut q | Δ pp a month p5 / p50 / p95 | stops cut p5 / p50 / p95 (of 42) |
+| trade share cut q | Δ pooled pp a month p5 / p50 / p95 | stops cut p5 / p50 / p95 (of 42) |
 |---|---|---|
-| 10 % | -0.85 / -0.35 / 0.19 | 2 / 4 / 8 |
-| 20 % | -1.31 / -0.65 / 0.02 | 5 / 9 / 13 |
-| 30 % | -1.72 / -0.94 / -0.18 | 8 / 13 / 17 |
+| 10 % | -0.83 / -0.34 / 0.18 | 2 / 4 / 8 |
+| 20 % | -1.34 / -0.66 / 0.04 | 5 / 9 / 13 |
+| 30 % | -1.75 / -0.97 / -0.22 | 8 / 13 / 18 |
 
-## E. Stop enrichment bar (hypergeometric: 615 trades, 42 stops; a random cut of n trades)
+## E. Stop bar at the realised trade cut (hypergeometric: a random cut of n trades; the bar of a cell is read at ITS n, per year)
 
-| trades cut | expected stops | p95 of stops cut | enrichment needed (stops cut % ÷ trades cut %) to pass p95 |
-|---|---|---|---|
-| 62 (10 %) | 4.2 | 7 | 1.90 |
-| 123 (20 %) | 8.4 | 13 | 1.67 |
-| 184 (30 %) | 12.6 | 17 | 1.43 |
+| set | N trades · K stops | trades cut | expected stops | p95 of stops cut | stops needed to pass p95 | enrichment needed (stops cut % ÷ trades cut %) |
+|---|---|---|---|---|---|---|
+| pooled | 615 · 42 | 62 (10 %) | 4.2 | 7 | ≥ 8 | 1.90 |
+| pooled | 615 · 42 | 123 (20 %) | 8.4 | 13 | ≥ 14 | 1.67 |
+| pooled | 615 · 42 | 184 (30 %) | 12.6 | 17 | ≥ 18 | 1.43 |
+| 2025 | 247 · 20 | 25 (10 %) | 2.0 | 4 | ≥ 5 | 2.50 |
+| 2025 | 247 · 20 | 49 (20 %) | 4.0 | 7 | ≥ 8 | 2.00 |
+| 2025 | 247 · 20 | 74 (30 %) | 6.0 | 9 | ≥ 10 | 1.67 |
+| 2026 | 368 · 22 | 37 (10 %) | 2.2 | 5 | ≥ 6 | 2.73 |
+| 2026 | 368 · 22 | 74 (20 %) | 4.4 | 8 | ≥ 9 | 2.05 |
+| 2026 | 368 · 22 | 110 (30 %) | 6.6 | 10 | ≥ 11 | 1.67 |
 
 ## F. Own stop history (seen rows; descriptive base rate, never a rule)
 
 - trades on a coin that had ALREADY stopped us earlier: 55 of 615, stops among them 0, Σ +16.22 % (expected by the base rate: 3.8 stops); coins with ≥ 2 stops: 0
+
+## F2. S1b (a stop of the coin in the 90 days before the month): known outcome on the base, to be reproduced, never a test (seen data, overlaps TK-917 / TK-945)
+
+| set | flagged trades | stops among them | Σ % of those trades | Δ skip pp a month | Δ ×1.5 pp a month (leverage) |
+|---|---|---|---|---|---|
+| pooled | 21 | 0 | +5.48 | -0.34 | +0.17 |
+| 2025 | 7 | 0 | +0.85 | -0.17 | +0.08 |
+| 2026 | 14 | 0 | +4.63 | -0.42 | +0.21 |
 
 ## G. Tail read (В-293): raw 24 h MAE of the 615 base entries by bucket (`kb/task/TK-1026/data/trades.csv`; MAE = max price in 24 h ÷ entry − 1, a short's rise; Σ = % of the deposit, the engine's own exit)
 
