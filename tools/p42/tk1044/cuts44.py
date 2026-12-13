@@ -77,7 +77,7 @@ def main(rows_in, sb, st, out):
     C["no_value"] = {k: {y: int(((~np.isfinite(S[k])) & (yr == y)).sum()) for y in ("2025", "2026")} for k in ("NW", "LB", "BV", "Q", "BURST", "HANG", "AR10", "RNG24")}
     C["rows"] = {y: int((yr == y).sum()) for y in ("2025", "2026")}
     txt = json.dumps(C, indent=1, sort_keys=True)
-    open(out, "w").write(txt + "\n")
+    open(out, "w", newline="\n").write(txt + "\n")
     print(txt)
     print("sha256", hashlib.sha256(open(out, "rb").read()).hexdigest())
 
