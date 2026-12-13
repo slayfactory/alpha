@@ -64,3 +64,8 @@ Landed later: TK-1042, TK-1043 (verifier nits: TK-1042.md:434 «candidate» word
 - TK-1052 result: critic PASS (record 30ec63b5e on worktree-agent-a11e950a486e85732): all 18 cells not distinguishable, tape-gated market exit true− seen only; H1 −$84 at $500 (stops +$89, 47 wins −$146, small minuses −$27). Two card-wording fixes pending, then verifier → land.
 - Next: TK-1052 wording + verifier; TK-1053 result → critic (short); TK-1054 parts → verifier → land, then every new run uses the driver; plan queue: calm coins half size forward (TK-1048 Next), retest below the level (В-303), H-383 development (maker far take, k sweep). Move tk1035-move2: 6 of 189 dirs, 155 GB free at 14:04 UTC.
 - Owner style (13.12): write only a result with a number or his decision; no process notes; correct own wrong numbers at once (the sleeve +0.5–0.9 was a leverage model; without leverage ≈ +0.05 pp).
+
+### 13.12 late (GMT+4)
+- Landed: TK-1052 (no-burst exit: critic PASS, true− seen only), TK-1054 part 1 (`breakout tick --jobs`, 34 cells 32.9 → 8.3 s, byte-equal; tag archive/tk-1054-p1). Cards В-305 (speed is an axiom; executor run briefs need `Speed:` — hook `spawn-speed`).
+- Running: TK-1053 registered run (SMA20 sleeve, reading A); TK-1054 part 2 (PGO + continuous driver, worktree of its own; its card section will conflict with part 1's TK-1054.md — merge by hand).
+- Next: TK-1054 part 2 → verifier → land, then driver + --jobs default for all runs; offer to the owner: recorded price paths per trade for exit-only campaigns (≈ 1000× for exit cells, догадка) — awaiting his yes.
