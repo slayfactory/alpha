@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Benchmark checklist
 
-Runtime: Orca. This skill is not in the skill list (`disable-model-invocation`): read this file when a measurement is about to be reported. A skill or playbook a step routes to is part of that step: read it in full before doing it. A subagent a step names is part of it too: launch it as a child agent per `.claude/skills/poteto-mode/references/orca-runtime.md` and finish the step with its output.
+Runtime: T3 Code. This skill is not in the skill list (`disable-model-invocation`): read this file when a measurement is about to be reported. A skill or playbook a step routes to is part of that step: read it in full before doing it. A subagent a step names is part of it too: launch it as a child agent per `.claude/skills/poteto-mode/references/t3-runtime.md` and finish the step with its output.
 
 Use this when you produce a performance number: a PR's before and after, a regression claim, a hillclimb harness, or a library or config choice. Answer each question with evidence from a run, not a guess about the code.
 

@@ -1,4 +1,4 @@
-"""All project hooks in one process per event (TK-1005, В-279: Orca, tokens and latency). Replaces 8 scripts
+"""All project hooks in one process per event (TK-1005, В-279: tokens and latency). Replaces 8 scripts
 (TK-982 and earlier): every hook was its own Python start, ~0,5 s each on Windows, 6–7 per Bash call.
 TK-1006 (rules audit 11.12) adds the checks that code can do better than memory: the PreToolUse handler and the style
 checks of the coordinator's Stop.
@@ -9,8 +9,7 @@ Events (`.claude/settings.json`; the command runs `python -S` — no site import
 - Stop — coordinator: message length (owner 10.12 «зачем мне это знать?», 11.12 «зачем пишешь так дохуя?»), no
   «Запускать?» for a step of the owner's own order (AGENTS.md Permission 27.11), and the style checks of preferences 4 /
   5 / 29: no bps, no bare task ids, no bare UTC, no estimate ranges, no «Согласен» opener, no AUC as a percent, no
-  «Простой» after an agent event. An Orca worker session (its first message is a dispatch preamble with worker_done)
-  gets the child rule instead. A pending order with no new / changed file under kb/decision/ and no «Не решение: …» line → blocked
+  «Простой» after an agent event. A pending order with no new / changed file under kb/decision/ and no «Не решение: …» line → blocked
   with one line (a decision said in chat must become a card; TK-1022).
 - SubagentStop — our child agents (executor, verifier, critic, light): final report in English, ≤ 5 lines (В-164).
 - PreToolUse (matchers Bash, PowerShell, Agent, artifact writes) — ONE handler: the shell guard (force-push, local
@@ -42,9 +41,8 @@ CHILD_AGENTS = {"executor", "verifier", "critic", "light"}
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10  # preferences 4: the answer ≤ 5 lines, a table only for a result
 
-# a child result: a native task notification, an Orca mail header «From: … (worker_done)», old bb events
-AGENT_EVENT = re.compile(r"^\s*(<task-notification>|\[bb system\]|\[bb message from thread:|watchdog:)|\(worker_done\)", re.I)
-WORKER_PREAMBLE = re.compile(r"You are a dispatched worker")  # the first message of an Orca worker session
+# a child result: a native task notification
+AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
 GO_ASK = re.compile(
@@ -94,7 +92,7 @@ def _user_text(e):
 
 def last_user_text(path):
     """The last thing that reached the model from outside: a user message or a message queued mid-turn
-    (stored as an `attachment` of type `queued_command`, e.g. an Orca worker_done mail)."""
+    (stored as an `attachment` of type `queued_command`, e.g. a task notification)."""
     for e in reversed(list(_entries(path, 600_000))):
         if e.get("type") == "user":
             t = _user_text(e)
@@ -104,21 +102,6 @@ def last_user_text(path):
             continue
         if t:  # tool results carry no text part
             return t
-    return ""
-
-
-def first_user_text(path):
-    with open(path, "rb") as f:
-        lines = f.read(300_000).decode("utf-8", "ignore").splitlines()
-    for line in lines:
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
-        if e.get("type") == "user":
-            t = _user_text(e)
-            if t:
-                return t
     return ""
 
 
@@ -444,7 +427,7 @@ def spawn_verdict(inp):
 
 
 def last_owner_text(path):
-    """The last real owner message of the session (agent events and Orca mail skipped)."""
+    """The last real owner message of the session (agent events skipped)."""
     for e in reversed(list(_entries(path, 600_000))):
         if e.get("type") == "user":
             t = _user_text(e)
@@ -591,7 +574,7 @@ def order_remember(d):
     unmet order keeps its `t`. Files of other sessions older than ORDER_KEEP_DAYS are removed here (the rare path)."""
     prompt = d.get("prompt") or ""
     sid = d.get("session_id")
-    quote = order_hit(prompt) if sid and not AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt) else None
+    quote = order_hit(prompt) if sid and not AGENT_EVENT.search(prompt) else None
     if not quote:
         return
     import glob
@@ -658,9 +641,9 @@ def decision_changed_since(d, t):
     return False
 
 
-def order_verdict(d, text, first_text, may_block):
+def order_verdict(d, text, may_block):
     """Stop (the coordinator): a pending order of this session without a changed decision card or a «Не решение:» line → one
-    Russian line. Satisfied → the state is cleared; a worker session (a child) never holds an order."""
+    Russian line. Satisfied → the state is cleared."""
     sid = d.get("session_id")
     path = order_state_path(sid) if sid else None
     if not path or not os.path.exists(path):
@@ -670,7 +653,7 @@ def order_verdict(d, text, first_text, may_block):
     if not cur or time.time() - cur.get("t", 0) > ORDER_KEEP_DAYS * 86400:
         order_save(path, None)
         return None
-    if WORKER_PREAMBLE.search(first_text() or "") or NOT_DECISION.search(text or "") or decision_changed_since(d, cur.get("t", 0)):
+    if NOT_DECISION.search(text or "") or decision_changed_since(d, cur.get("t", 0)):
         order_save(path, None)
         return None
     if not may_block:
@@ -698,7 +681,7 @@ def on_prompt(d):
                        f"(running tasks, their next steps, the plan queue); only work outside the plan waits. Never ask the owner for /clear. "
                        f"Before the handoff: python tools/order_sweep.py → each owner decision without a card → a card (TK-1022).")
     prompt = d.get("prompt") or ""
-    if AGENT_EVENT.search(prompt) and not WORKER_PREAMBLE.search(prompt):
+    if AGENT_EVENT.search(prompt):
         ctx.append(CHECK)
     order_remember(d)
     if ctx:
@@ -734,22 +717,19 @@ def on_stop(d):
     if not isinstance(text, str):
         text = last_text(path)
     active = bool(d.get("stop_hook_active"))  # the retry after our block: never block twice, but still clear a satisfied order
-    order = order_verdict(d, text, lambda: first_user_text(path), not active)
+    order = order_verdict(d, text, not active)
     if active or not text:
         return {"decision": "block", "reason": order} if order else None
-    if WORKER_PREAMBLE.search(first_user_text(path)):  # an Orca worker session = a child
-        why = child_verdict(text)
-    else:
-        event = bool(AGENT_EVENT.search(last_user_text(path)))
-        hits = style_verdict(text, event)
-        # owner 13.12 «нахуя это?» (a block after display shows him both versions): length and event-silent only warn the next turn
-        soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]
-        if soft:
-            soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
-        parts = [go_verdict(text), order] + [h[1] for h in hits]
-        why = "\n".join(p for p in parts if p)
-        if hits:
-            log_block(d, [h[0] for h in hits])
+    event = bool(AGENT_EVENT.search(last_user_text(path)))
+    hits = style_verdict(text, event)
+    # owner 13.12 «нахуя это?» (a block after display shows him both versions): length and event-silent only warn the next turn
+    soft = [m for m in (length_verdict(text, event), event_verdict(text, event)) if m]
+    if soft:
+        soft_save(d.get("session_id"), "Прошлый ответ: " + " ".join(soft))
+    parts = [go_verdict(text), order] + [h[1] for h in hits]
+    why = "\n".join(p for p in parts if p)
+    if hits:
+        log_block(d, [h[0] for h in hits])
     return {"decision": "block", "reason": why} if why else None
 
 

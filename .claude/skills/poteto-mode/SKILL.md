@@ -1,11 +1,11 @@
 ---
 name: poteto-mode
-description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedup, investigation, long autonomous runs, orchestrating child agents in Orca. pstack playbooks adapted to this repo."
+description: "Engineering work in alpha: bug fix, feature, refactor, perf/speedup, investigation, long autonomous runs, orchestrating child agents in T3 Code. pstack playbooks adapted to this repo."
 ---
 
 # Poteto mode (alpha)
 
-Runtime: Orca (В-279). The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, model and effort in their frontmatter), launched per `references/orca-runtime.md`. Project rules: `AGENTS.md`. The owner's standing orders: `.claude/preferences.md` — the coordinator's file, each item ends with the one file where its rule is operative; never paste it into a brief, the agent files carry the children's part. Engineering rules that live nowhere else (pages, equity charts, CPU cap, rewrites): `references/owner-rules.md`.
+Runtime: T3 Code. The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`.claude/agents/`, model and effort in their frontmatter), launched per `references/t3-runtime.md`. Project rules: `AGENTS.md`. The owner's standing orders: `.claude/preferences.md` — the coordinator's file, each item ends with the one file where its rule is operative; never paste it into a brief, the agent files carry the children's part. Engineering rules that live nowhere else (pages, equity charts, CPU cap, rewrites): `references/owner-rules.md`.
 
 Paths below are relative to this file's directory. Bundled skills live at `../<name>/SKILL.md`.
 
@@ -33,7 +33,7 @@ Work within the owner's task. Reversible local changes: do them and verify. Stop
 
 ## Child agents
 
-- Launch workers and verifiers as native agents (`references/orca-runtime.md`: roles, models, launch). An Orca worker only for work that outlives one context or needs its own chat.
+- Launch workers and verifiers as native agents (`references/t3-runtime.md`: roles, models, launch). `delegate_task` only for another provider / model, owner-asked settings, or an isolated checkout; a new thread only on the owner's request.
 - Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's "done" is not evidence.
 - Fresh agent for new work, with consolidated scope (original brief, later directives, prior report and branch). SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
