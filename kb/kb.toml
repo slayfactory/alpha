@@ -6,8 +6,8 @@ statuses = ["open", "running", "done", "dropped", "superseded", "new", "read", "
 home_from = "2026-12-12"   # TK-1017 rework: a decision card dated from here needs `home: none` or `home: <path>[:<anchor>]` (the file that enforces it; it must mention the card id)
 orphans = "error"   # карточка без единой связи: error — блокирует коммит, warn — только предупреждение
 
-[home_stale_allow]   # TEMPORARY: a rule home that still cites a replaced decision; the rule file is fixed on another branch, then delete the line
-"docs/research/RULEBOOK.md" = ["S-115"]
+[home_stale_allow]   # a rule home that names a replaced card on purpose (not a citation of the rule)
+"docs/research/RULEBOOK.md" = ["S-115"]   # RULEBOOK:4 «В-115 ≠ S-115» — an id-naming example, not a citation
 
 [view]   # TK-1018 v2 / TK-1019: what `kb.py find / show / list` show by default; archived cards stay on disk and links keep working (`--all` shows them)
 cited_in = ["docs/research/RULEBOOK.md", "AGENTS.md", ".claude/preferences.md", ".claude/agents/*.md", ".claude/skills/**/*.md"]   # a decision named there stays in the working view
