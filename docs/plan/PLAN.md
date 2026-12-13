@@ -25,7 +25,7 @@ Goal (В-271, В-268): the next rung of the month % of the whole deposit, unleve
 
 | stage | what has to be true to pass | now |
 |---|---|---|
-| M1 Levers found | each lever moves a vessel on seen data, with the critic's label | wide stop S 4–8 (removed from the queue 13.12, risk scale); retests H-375 (334 held / 33 failed of 615; protocol next); far take by alt regime; 9 + 18 third-party rows (SRC-001, SRC-002) |
+| M1 Levers found | each lever moves a vessel on seen data, with the critic's label | return exit loosened rf 0.5 on the 2.5 % stop: critic «candidate, paired clauses pass», seen only (TK-1036); retests by events: stage A read, no lead yet (TK-1037); 33 third-party rows (SRC-001…006) |
 | M2 Levers confirmed | own prereg on unseen days, null above p95, перехай not worse | none yet |
 | M3 Combined config | the confirmed levers together in the engine, vessels split by month, Sharpe and перехай vs base | none yet |
 | M4 Forward | the config on days after the last seen day (live tape: collectors are stopped, restart = owner's word) | none yet |
@@ -33,16 +33,23 @@ Goal (В-271, В-268): the next rung of the month % of the whole deposit, unleve
 
 ## C. Queue now (in order; the coordinator takes the top item)
 
-1. Retest protocol (H-375 with fixed and event-driven families, the return exit paused on the retest window, the adds H-376…H-378 and SRC-002 H-392 / H-401) → critic → run.
-2. ~~N1 prereg S 4–8 × M 2–4 on unseen days~~ — removed 13.12 (owner: «почему стоп 4-8 %? мы же обсуждали что длинный стоп это хуета»; the gain is mostly risk scale, MAE tail fatter than MFE, TK-1026 / TK-1028). The wide-stop line stays only as a comparison line inside other protocols.
-3. Equal-risk first-passage map and the S 6 × T 1 outsider (TK-1028 paths).
-4. Event sensors on the retest (flow, book): needs book data — srv holds none (SRC-002 part C); decide the source first.
-5. The other TK-1028 / TK-1030 / SRC-002 paths (funding, time exit, MA20 hold, climax cover) — one at a time from the bank.
+Rule (owner 13.12 «ничего не может оставаться в плане по инерции!», В-300): every item carries **why** (the owner's words, or a measured result with its task) and **checked** (the date the coordinator last confirmed the why still holds). An item whose why no longer holds is removed the same day, with a line in «Removed». `tools/kb.py check` fails on an item without both.
 
-## D. Owner decisions open
+1. Return exit loosened (rf 0.5 / 0.4) on the base 2.5 % stop: unseen read once, then cut the small minuses it adds (A3 + A8, maker return exit). why: TK-1036 A8 L1 +2.98 pp a month, 15 of 16 months ≥ 0, critic «candidate» 13.12; owner «для ретестов на время можно выключить или ослабить выход по возврату за уровень». checked: 13.12. now: unseen read running.
+2. Pause of the return exit from the break (rw 5 / 15 min) and exit-and-re-sell on the retest (rre B1–B5). why: the same owner words; code landed TK-1038 13.12. checked: 13.12. now: next run.
+3. Coin stop-lists and dynamic per-coin size, walk-forward. why: owner 13.12 «я хотел протестить в плане стоп листы монет и динамический объём … где то характер самой монеты такой что скорее разъебёт чем заработаем». checked: 13.12. now: protocol TK-1040.
+4. Retests by events, stage B on the engine (liquidations by size, continuous label). why: owner «ретесты как раз надо посчитать не только фиксированные но и ивен дривен»; TK-1037 critic paths. checked: 13.12. The BTC sensor waits for the owner's word (13.12 «причём тут биткоин?»).
+5. Third-party rows SRC-001…006, one at a time, nearest to a vessel first. why: В-296 lobby, owner «щас много будет». checked: 13.12.
 
-| question | coordinator's proposal |
+Parked (a why holds, data missing): book sensors on the retest and the stop behind an ask wall (H-401) — srv holds no book (only best bid/ask 05, 06, 09.12); the source is to be decided.
+
+Removed: wide stop S 4–8 × M 2–4 and the S 6 × T 1 outsider, the equal-risk map built for them — 13.12, owner «почему стоп 4-8 %? мы же обсуждали что длинный стоп это хуета»: the gain is mostly risk scale (2.2–2.4× per trade), the MAE tail is fatter than MFE (TK-1026, TK-1028). The wide-stop line stays only as a comparison line inside other protocols.
+
+## D. Owner decisions
+
+| question | state |
 |---|---|
-| move old run outputs (175,9 GB, class B of TK-1034) to the Storage Box | yes: reversible, srv goes 53 → ~229 GB free |
-| raw data class C (140,2 GB; tick store 56,9 GB stays) | keep until the forward stage needs the space |
-| collectors restart for the forward stage M4 | when M3 has a config |
+| move old run outputs (175,9 GB, class B of TK-1034) to the Storage Box | decided В-298 13.12; running on srv (unit tk1035-move2) |
+| raw data class C (140,2 GB; tick store 56,9 GB stays) | keep |
+| collectors restart for the forward stage M4 | decided В-298: at M4, when M3 has a config |
+| BTC sensor in the retest work | open: owner 13.12 «причём тут биткоин?» |
