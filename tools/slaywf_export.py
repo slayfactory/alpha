@@ -58,12 +58,18 @@ REWRITES = {
     "test_land_select.py": [
         ("import test_land as TL  #", "import land_fakes as TL  #", 1),
     ],
+    # alpha's hook is not in the export: the tests that run «both hooks» run the portable hook twice there (AH is WH); the tests of alpha's wiring are pruned below
+    "test_child_limit.py": [
+        ('    AH = load("alpha_hooks_t", os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py"))\n', "", 1),
+        ('    WH = load("workflow_hooks_t", os.path.join(PW, "workflow_hooks.py"))\n',
+         '    WH = load("workflow_hooks_t", os.path.join(PW, "workflow_hooks.py"))\n    AH = WH  # the export has no project hook: the tests of «both hooks» run the portable one on both sides\n', 1),
+    ],
 }
 # Tests that need the alpha checkout (its hook, its settings, its agents, its map, its cards) stay in alpha. 'Cls', 'Cls.method', 'func' or 'CONST'; every name must exist.
 PRUNE = {
     "test_hook_launch.py": ["Prefilter", "Commands", "Matchers", "Launcher.test_the_real_hook_gives_the_same_answer_cold_warm_and_without_the_cache",
                             "triggers", "python_leaves_early", "pre_command", "matchers", "PREFILTER", "ALPHA", "SETTINGS", "GEN"],
-    "test_child_limit.py": ["Wiring", "AH"],
+    "test_child_limit.py": ["Wiring"],
     "test_subagent_start.py": ["Wiring", "SETTINGS", "WorktreeCards.REAL_1073",
                                "WorktreeCards.test_real_case_1073_two_named_worktrees_with_identical_copies_give_that_copy",
                                "WorktreeCards.test_real_case_1073_two_named_worktrees_that_differ_fall_to_the_trunk",
