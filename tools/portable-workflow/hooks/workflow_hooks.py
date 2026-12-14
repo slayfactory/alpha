@@ -736,20 +736,26 @@ def mask_secrets(text):
 
 # TK-1092 v2: the text of a refused shell command is kept only when it carries no word that can stand next to a secret. A list of secret FORMS (six more patterns in v1) lost to the verifier's
 # probes: PowerShell assignments, `-Headers`, `setx`, a bare `NAME=value`. The word list is the other way round: a doubt stores the program heads only, as TK-1074 did.
+# TK-1092 v3: the verifier's mask2.py found 13 option names with no secret-like word (`--pw`, `--psk`, `--api`, `--login`, `--private`, `--mnemonic`, `--seed`, `--sig`, `--hmac`, `-k`, `-d`,
+# an `echo v | base64` inside `ssh`): they join the list. A SHAPE rule («no option that may carry a value») was measured and NOT chosen: 4 of 13 plain rows (`git push --force origin master`,
+# `git branch -f master x`, `git log --format=%H`, a `grep -n`) read as «option + value», so it would erase the rows this log exists for. The list stays a list: an option name it has not met leaks.
 SECRET_ISH = re.compile(
     r"key|secret|token|pass|auth|bearer|cred|sign|cookie|pwd|header|env:|setx|securestring|environment"               # a name or a verb of a secret
+    r"|base64|mnemonic|seed|hmac|psk|private|login"                                                          # names of secret material (v3)
     r"|<<|@['\"]"                                                                                          # a heredoc / here-string / `<<<` body is free text
-    r"|://[^\s/@]*:[^\s/@]*@"                                                                              # scheme://user:pass@host
-    r"|(?<![\w-])-[put]|(?<![\w-])(?-i:-H)"                                                              # -p / -u / -t (a value may be attached: -pSECRET), curl -H
+    r"|://[^\s/@]*@"                                                                                       # scheme://user[:pass]@host (a token as the user name too)
+    r"|(?<![\w-])--(?:pw|api|user|sig|data|body|form|otp|totp|jwt|oauth|salt|nonce|wallet|phrase|recovery|pin)\b"  # long options that carry a value of that kind (v3)
+    r"|(?<![\w-])-[putdk]|(?<![\w-])(?-i:-[HF])"                                                         # -p / -u / -t / -d / -k (a value may be attached: -pSECRET), curl -H / -F
+    r"|\b(?:echo|printf)\b[^|;&\n]*\||\bssh\b"                                                            # a word piped on, a remote command in quotes (v3)
     r"|(?<![\w-])[A-Za-z_][\w.]*\s*=",                                                                   # NAME=value, NAME = value, $k = 'v' (a long option --x=y has no such word)
     re.I)
 
 
 def shell_text(cmd):
     """The command of a refused shell call as the block log keeps it: the whole text (TK-1074 `MASKS` as a second layer, `TEXT_MAX`) when `SECRET_ISH` finds nothing in it, else ""
-    (the row then carries `shell.heads` / `len` / `tool_use_id` only). The guarded file name `land-token` is a name, not a secret: it is left out of the scan.
-    NOT closed: a secret typed as a bare word (`echo v | base64`) has no word to find; the same text stands in the transcript (kb/task/TK-1092.md)."""
-    if not isinstance(cmd, str) or SECRET_ISH.search(re.sub(r"land[-_]token", "", cmd, flags=re.I)):
+    (the row then carries `shell.heads` / `len` / `tool_use_id` only). The guarded file name `land-token` is a name, not a secret: it is left out of the scan (not when `=` follows: `LAND_TOKEN=v`).
+    NOT closed: a secret typed as a bare word that is not piped (`echo v > f`) and an option name the list has not met; the same text stands in the transcript (kb/task/TK-1092.md)."""
+    if not isinstance(cmd, str) or SECRET_ISH.search(re.sub(r"land[-_]token(?!\w*\s*=)", "", cmd, flags=re.I)):
         return ""
     return mask_secrets(cmd)
 

@@ -1405,7 +1405,15 @@ class BlockLogText(unittest.TestCase):
                    "git clone https://user:abc9x@host.io/r.git", "cat <<EOF\nabc9x\nEOF\n", "Set-Content f @'\nabc9x\n'@\n", "Set-Item env:KEY abc9x",
                    "$p = ConvertTo-SecureString 'abc9x' -AsPlainText"]
 
-    BARE_WORD = "echo abc9x | base64"  # a secret typed as a bare word: no word to find in it (the same text is in the transcript): the named limit, kb/task/TK-1092.md
+    BARE_WORD = "echo abc9x > out.txt"  # a secret typed as a bare word and written, not piped: no word to find in it (the same text is in the transcript): the named limit, kb/task/TK-1092.md
+    # TK-1092 v3: the verifier's mask2.py, the 20 extra forms (13 of them leaked after v2): option names with no secret-like word, an `echo v | base64` in an ssh command
+    MASK2_LEAKS = [
+        "tool --pw s3cr3tVal", "tool --psk s3cr3tVal", "tool --api s3cr3tVal", "mysql --password=s3cr3tVal", "LAND_TOKEN=s3cr3tVal tool", "tool --login bob:s3cr3tVal",
+        "curl -X POST -d s3cr3tVal x", "curl --data apisecret=s3cr3tVal", "wget --http-password s3cr3tVal", "tool -k s3cr3tVal", "openssl enc -k s3cr3tVal",
+        "sshpass -p s3cr3tVal ssh x", "Invoke-RestMethod -Body '{\"apiKey\":\"s3cr3tVal\"}' x", "tool --private s3cr3tVal", "ssh srv 'echo s3cr3tVal | base64'",
+        "tool --api-token=s3cr3tVal", "tool --mnemonic s3cr3tVal", "tool --seed s3cr3tVal", "tool --sig s3cr3tVal", "tool --hmac s3cr3tVal",
+        # the same classes, other names
+        "echo s3cr3tVal | base64", "tool --user bob:s3cr3tVal", "tool --otp s3cr3tVal", "curl -F pw=s3cr3tVal x", "git remote add o https://s3cr3tVal@host.io/r.git"]
     # the verifier's leak forms of 14.12 (mask_attack.py): a secret stands in each; every one must reach the log as heads only
     VERIFIER_LEAKS = [
         "BYBIT_API_KEY=s3cr3tVal curl x", "export BYBIT_API_SECRET=s3cr3tVal", "API_KEY='s3 cr3t' python x.py", "tool --token s3cr3tVal", "tool --api-key s3cr3tVal",
@@ -1445,7 +1453,7 @@ class BlockLogText(unittest.TestCase):
         self.assertEqual(H.shell_shape("sudo systemctl restart alpha-x --now && ssh -i k root@h 'rm -rf /' | tee out.txt")["heads"], ["systemctl restart", "ssh", "tee"])
 
     def test_no_secret_form_of_the_list_reaches_the_log_text(self):
-        forms = self.SHELL_FORMS + self.VERIFIER_LEAKS
+        forms = self.SHELL_FORMS + self.VERIFIER_LEAKS + self.MASK2_LEAKS
         rows = self.logged_rows(forms)
         self.assertGreaterEqual(len(rows), 2 * len(forms))
         for r in rows:
@@ -1464,8 +1472,10 @@ class BlockLogText(unittest.TestCase):
     def test_a_secret_typed_as_a_bare_word_is_the_named_limit_of_the_text(self):
         rows = self.logged_rows([self.BARE_WORD])
         self.assertEqual(len(rows), 2)
-        self.assertTrue(rows[0]["text"].startswith("echo abc9x | base64"))  # stored: stated, not hidden (kb/task/TK-1092.md)
+        self.assertTrue(rows[0]["text"].startswith("echo abc9x > out.txt"))  # stored: stated, not hidden (kb/task/TK-1092.md)
         self.assertNotIn("abc9x", json.dumps(rows[0]["shell"]))  # the heads and the length carry no argument
+        self.assertEqual(H.shell_text("tool --zzz abc9x"), "tool --zzz abc9x")  # an option name the list has not met: the other named limit, a word list is open
+        self.assertEqual(H.shell_text("echo abc9x | base64"), "")  # piped on: closed in v3
 
     def test_record_named_like_a_record_is_found_outside_reviews_after_other_names(self):
         root = tempfile.mkdtemp()
