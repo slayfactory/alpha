@@ -485,6 +485,72 @@ class PreToolUse(unittest.TestCase):
         self.assertLess((time.time() - t0) / 5, 1.0)
 
 
+class TrunkGateRouting(unittest.TestCase):
+    """TK-1085 item 5: the real entry (`python -S alpha_hooks.py`, stdin JSON) leaves before the land gate unless the payload holds a word of `_ALPHA_TRIGGERS`; `fetch` and the
+    landing token file (`land-token`, `land_token`) were not in it, so `git fetch -u ...` on the trunk checkout and a command or edit naming the token never reached the gate."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.mkdtemp()
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        for a in (("init", "-q", "-b", "master"), ("commit", "-q", "--allow-empty", "-m", "init"), ("branch", "feature-x")):
+            subprocess.run(["git", *a], cwd=cls.d, check=True, capture_output=True, env=env)
+        cls.env = env
+
+    def real(self, tool, tool_input, cwd=None):
+        p = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": cwd or self.d}
+        r = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(p).encode("utf-8"), capture_output=True, timeout=60,
+                           env=dict(self.env, ALPHA_HOOK_LOG=LOG, ALPHA_ORDER_DIR=ORDER_DIR))
+        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
+        return json.loads(r.stdout) if r.stdout.strip() else None
+
+    def denied(self, cmd, cwd=None):
+        out = self.real("Bash", {"command": cmd}, cwd)
+        self.assertIsNotNone(out, cmd)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", cmd)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecisionReason"].count("\n"), 0, cmd)
+        return out["hookSpecificOutput"]["permissionDecisionReason"]
+
+    def test_the_trigger_words_are_in_the_early_exit_list(self):
+        for w in ("fetch", "land-token", "land_token"):
+            self.assertIn(w, H._ALPHA_TRIGGERS)
+
+    def test_fetch_update_head_ok_on_the_trunk_checkout_is_denied_by_the_real_entry(self):
+        for cmd in ("git fetch -u origin master:master", "git fetch --update-head-ok origin +master:master", "git fetch --update-head-ok . feature-x:master", "git fetch -fu . feature-x:master",
+                    "git fetch --update-head origin master", "env X=1 git fetch -u . feature-x:master", "bash -c 'git fetch -u . feature-x:master'"):
+            self.assertIn("land.sh", self.denied(cmd), cmd)
+        self.assertIn("land.sh", self.denied("git -C %s fetch -u . feature-x:master" % self.d, tempfile.gettempdir()))
+        self.assertIn("land.sh", self.denied("GIT.EXE fetch -u . feature-x:master"))
+
+    def test_other_fetches_pass_the_real_entry(self):
+        for cmd in ("git fetch", "git fetch origin", "git fetch --prune", "git fetch --all", "git fetch origin +master:master", "git fetch --unshallow", "git fetch --update-shallow origin",
+                    "curl -s http://localhost/fetch", "echo fetch"):
+            self.assertIsNone(self.real("Bash", {"command": cmd}), cmd)
+        env = self.env
+        subprocess.run(["git", "checkout", "-q", "feature-x"], cwd=self.d, check=True, capture_output=True, env=env)
+        try:
+            for cmd in ("git fetch -u origin master:feature-x", "git fetch --update-head-ok origin"):        # on a topic branch the flag is the topic's own business
+                self.assertIsNone(self.real("Bash", {"command": cmd}), cmd)
+        finally:
+            subprocess.run(["git", "checkout", "-q", "master"], cwd=self.d, check=True, capture_output=True, env=env)
+
+    def test_the_landing_token_is_denied_by_the_real_entry(self):
+        for cmd in ("echo 1 2 > .git/land-token", "echo 1 2 > .git/LAND-TOKEN", "echo 1 2 > .git/land_token", "rm -f .git/land-token", "printf x > \"$(git rev-parse --git-common-dir)/land-token\"",
+                    "bash -c 'echo x > .git/land-token'", "Set-Content .git\\land-token 'x'", "cp x /r/.git/land_token"):
+            self.assertIn("land.sh", self.denied(cmd), cmd)
+        for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
+            out = self.real(tool, {key: "C:/r/.git/land-token"})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+            out = self.real(tool, {key: "C:/r/.git/land_token"})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+
+    def test_ordinary_commands_and_edits_pass_the_real_entry(self):
+        for cmd in ("git status", "ls .git", "bash tools/land.sh feature-x TK-1085", "git log --oneline", "git diff"):
+            self.assertIsNone(self.real("Bash", {"command": cmd}), cmd)
+        for path in ("C:/x/tools/portable-workflow/bin/land_lib.sh", "C:/x/tools/land.sh", "C:/x/kb/task/TK-1085.md"):
+            self.assertIsNone(self.real("Edit", {"file_path": path}), path)
+
+
 class LongForeground(unittest.TestCase):
     """TK-1058: the coordinator's foreground shell call over 2 min is blocked (the owner's messages cannot arrive meanwhile)."""
     def ids(self, tool="Bash", **kw):

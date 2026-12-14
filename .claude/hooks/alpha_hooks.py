@@ -15,7 +15,7 @@ _STDIN = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _ALPHA_TRIGGERS = ("timeout", "kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
-             "claude-artifacts", "send_to_user", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE", " am ", "land.sh")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
+             "claude-artifacts", "send_to_user", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE", " am ", "land.sh", "fetch", "land-token", "land_token")  # (TK-1085: `git fetch -u` on the trunk, the landing token file) every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _STDIN = sys.stdin.read()
     if '"PreToolUse"' in _STDIN and not any(t.lower() in _STDIN.lower() for t in _ALPHA_TRIGGERS):  # case-insensitive: `GIT.EXE`
