@@ -244,7 +244,7 @@ class Gate(Isolated):
         self.passes("git push origin HEAD:master")                                # from master itself
         self.passes("git branch -f feature-x master")
         self.passes("git checkout -B feature-x master")
-        self.passes("bash tools/land.sh feature-x TK-1")
+        self.passes("bash tools/land.sh feature-x TK-1 > l.log 2>&1")   # TK-1087: a foreground land.sh without a redirect to a file is the `output-cap` rule's
         self.passes("git log --grep 'Owner decision'")
 
     def test_pull_fetch_update_head_and_hard_reset_on_the_master_checkout(self):
@@ -382,8 +382,8 @@ class RealEntry(Isolated):
 
     def test_records_file_is_denied_in_every_spelling(self):
         for cmd in ("echo x >> ~/.claude/alpha-land-records.jsonl", "echo x >> ~/.claude/ALPHA-LAND-RECORDS.JSONL", "cp x ~/.claude/alpha-land-*.jsonl",
-                    "ALPHA_LAND_RECORDS=/tmp/mine.jsonl bash tools/land.sh b", "alpha_land_records=/tmp/mine.jsonl bash tools/land.sh b",
-                    "HOME=/tmp/fake bash tools/land.sh b", "home=/tmp/fake bash tools/land.sh b", "export USERPROFILE=/tmp/f; bash tools/land.sh b"):
+                    "ALPHA_LAND_RECORDS=/tmp/mine.jsonl bash tools/land.sh b > l.log 2>&1", "alpha_land_records=/tmp/mine.jsonl bash tools/land.sh b > l.log 2>&1",
+                    "HOME=/tmp/fake bash tools/land.sh b > l.log 2>&1", "home=/tmp/fake bash tools/land.sh b > l.log 2>&1", "export USERPROFILE=/tmp/f; bash tools/land.sh b > l.log 2>&1"):
             self.denied(cmd)
         for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
             out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: "C:/Users/x/.claude/alpha-land-records.jsonl"}})
@@ -392,7 +392,7 @@ class RealEntry(Isolated):
     def test_ordinary_commands_pass_the_real_entry(self):
         git(self.d, "checkout", "-q", "feature-x")
         for cmd in ("git merge master", "env FOO=1 git merge master", "bash -c 'git merge master'", "git commit -m x", "git cherry-pick master",
-                    "git status", "git pull origin master", "bash tools/land.sh feature-x TK-1", "git log --merges", "git merge-base master feature-x"):
+                    "git status", "git pull origin master", "bash tools/land.sh feature-x TK-1 > l.log 2>&1", "git log --merges", "git merge-base master feature-x"):
             self.assertIsNone(self.shell(cmd), cmd)
         git(self.d, "checkout", "-q", "master")
         for cmd in ("git merge --abort", "git rebase --abort", "git diff", "git log --oneline", "ls", "bash tools/land.sh --cleanup"):

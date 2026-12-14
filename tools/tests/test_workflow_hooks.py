@@ -1077,7 +1077,9 @@ class Sources(unittest.TestCase):
                 k, _, v = ln.partition(":")
                 if k in ("model", "effort", "disallowedTools", "tools"):
                     out[k] = v.strip()
-            return out
+            # TK-1087 v2: alpha's children have no Skill tool (the listing costs 2.2% of child cost there); another project's children may need their skills
+            out["disallowedTools"] = ", ".join(x for x in out.get("disallowedTools", "").split(", ") if x != "Skill") if "disallowedTools" in out else None
+            return {k: v for k, v in out.items() if v is not None}
         here = os.path.join(os.path.dirname(__file__), "..", "..", ".claude", "agents")
         if not os.path.isdir(here):
             self.skipTest("run outside the alpha repository")

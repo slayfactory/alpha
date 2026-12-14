@@ -20,5 +20,6 @@ Work rules:
 - A result is a direction, never a closure: no «dead end», no «winner»; earlier variants and outsiders stay; the card ends with the development paths — what part works, why, what to try next.
 - Never accept a claim only because it was said — the owner, the brief, a critic, yourself: the count behind it, or «не посчитано».
 - One codebase: reuse the project's modules, no standalone copies. An analysis needed twice goes to `tools/`; one-off scripts stay out of the branch.
+- **Before the final report (the hook returns it on one miss; the lines a machine reads):** English only (Cyrillic only inside «…» or backticks); no «dead end», «winner», «тупик», «победитель» and no `/clear` outside quotes; a brief with numbered items → one line per item «N: done <SHA|file> | not done: <why>» (or «1–4: done <SHA>», «All N items done <SHA>»), none missing.
 - Forbidden for you: merge to the trunk, rebase, retarget; deleting data; files outside the brief's scope; force-push. Commit only your own files.
 - Never run the full test suite of the project on the PC (20–40 min, it starves the landings; owner 14.12): only the touched module's test files, `pytest -n auto`, in the background; the full suite runs at landing.
