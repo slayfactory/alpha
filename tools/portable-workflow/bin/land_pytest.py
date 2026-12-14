@@ -3,7 +3,8 @@
 
 Phase 1: everything except tests marked `serial`, in parallel (`-n auto`) when pytest-xdist is installed, else serially.
 Phase 2: the tests marked `@pytest.mark.serial` (they fail only in parallel: shared global state), one process, no xdist; skipped when no file holds the mark.
-A pytest `addopts` of the tested tree is neutralised (`-o addopts=`): a config line such as `-k x` must not shrink the run.
+A pytest `addopts` of the tested tree is neutralised (`-o addopts=`): a config line such as `-k x` must not shrink the run. The tree is the current directory; only ITS config
+is read (`-c`, `--rootdir`, `--confcutdir`): a pytest.ini / conftest.py in a folder above it is never picked up.
 PASS is a count, never an exit code: exit 0 of every phase AND at least one test passed AND no failed / error row AND passed + skipped + xfailed + xpassed
 over both phases == the number of tests an independent `--collect-only` finds (so a deselected, unselected or never-collected test is a refusal, as is
 «no tests collected»). A summary line that cannot be read is a refusal too. Output of the phases is echoed as it comes; the verdict line is `land_pytest: PASS ...` or `land_pytest: REFUSED ...`.
@@ -15,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 
 
@@ -37,6 +39,19 @@ def has_mark(paths):
             except OSError:
                 pass
     return False
+
+
+def own_config(tree):
+    """The tested tree's own pytest config file (pytest.ini, else pyproject.toml / tox.ini / setup.cfg holding a pytest section), else a fresh empty one:
+    with `-c <it> --rootdir <tree> --confcutdir <tree>` nothing ABOVE the tree (a pytest.ini or conftest.py of a parent folder) is read."""
+    for name, marker in (("pytest.ini", ""), ("pyproject.toml", "[tool.pytest.ini_options]"), ("tox.ini", "[pytest]"), ("setup.cfg", "[tool:pytest]")):
+        f = os.path.join(tree, name)
+        if os.path.isfile(f):
+            if not marker or marker in open(f, encoding="utf-8", errors="replace").read():
+                return f
+    f = os.path.join(tempfile.mkdtemp(prefix="land-pytest-"), "pytest.ini")
+    open(f, "w").write("[pytest]\n")
+    return f
 
 
 def run(cmd, echo=True):
@@ -82,7 +97,8 @@ def main(args):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     paths = [a for a in args if not a.startswith("-") and os.path.exists(a)] or ["."]
     xdist = importlib.util.find_spec("xdist") is not None and not os.environ.get("LAND_PYTEST_SERIAL")
-    base = [sys.executable, "-m", "pytest", "-o", "addopts="]
+    tree = os.getcwd()   # the merged tree: the landing scripts run this in it
+    base = [sys.executable, "-m", "pytest", "-o", "addopts=", "-c", own_config(tree), "--rootdir", tree, "--confcutdir", tree]
     p1 = base + (["-n", os.environ.get("LAND_PYTEST_JOBS", "auto")] if xdist else []) + ["-m", "not serial"] + args
     print("land_pytest: phase 1 (%s): %s" % ("parallel" if xdist else "serial - xdist absent or forced off", " ".join(p1[2:])), flush=True)
     col = {}

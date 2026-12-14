@@ -238,7 +238,7 @@ echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES"
 # ---- the land ----
 # The merge, the kb check and the suite run in a TEMPORARY worktree of the trunk (land_lib.sh): an interrupted landing (a kill, a restart) leaves the trunk checkout untouched
 # (no MERGE_HEAD, nothing staged). The trunk moves only with the final fast-forward to the merge commit made there.
-land_wt_open "$TRUNK"
+land_wt_open "$TRUNK" "$B"
 git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"
 if ! KBOUT=$( (cd "$LANDWT" && run_check "$KBCMD") 2>&1); then echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
 if [ $DOCSW = 1 ]; then :   # docs weight: the kb check above is the check; no suite (a deleted file or docs/research is never docs weight, so no Chronicle check applies)

@@ -118,6 +118,16 @@ def verdict(report, agent="verifier"):
     H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": agent, "agent_id": "ag-1", "last_assistant_message": report})
 
 
+def kill_tree(p):
+    """A hard kill of the landing AND everything it started (what a T3 restart does): `Popen.kill` alone kills only Git Bash's launcher stub on Windows and the real land.sh runs on."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+    else:
+        import signal
+        os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
+
+
 def land(d, *a):
     r = subprocess.run([BASH, LAND, *a], cwd=d, capture_output=True, text=True, env=ENV)
     return r.returncode, r.stdout + r.stderr
@@ -778,7 +788,7 @@ class LandWeight(Isolated):
         open(os.path.join(t, "test_a.py"), "w").write("def test_ok():\n    assert True\n")
         open(os.path.join(t, "test_s.py"), "w").write("import pytest\n@pytest.mark.serial\ndef test_alone():\n    assert True\n")
         helper = os.path.join(os.path.dirname(LAND), "portable-workflow", "bin", "land_pytest.py")
-        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", t], capture_output=True, text=True, env=dict(os.environ, **e))
+        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", "."], capture_output=True, text=True, cwd=t, env=dict(os.environ, **e))
         r = run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("phase 2 (serial group)", r.stdout)
@@ -797,7 +807,7 @@ class LandWeight(Isolated):
             t = tempfile.mkdtemp()
             for name, text in files.items():
                 open(os.path.join(t, name), "w").write(text)
-            r = subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", *args, t], capture_output=True, text=True,
+            r = subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", *args, "."], capture_output=True, text=True, cwd=t,
                                env=dict(os.environ, LAND_PYTEST_SERIAL="1", **env))
             return r.returncode, r.stdout + r.stderr
         ok = "def test_ok():\n    assert True\n"
@@ -1014,23 +1024,23 @@ class TrunkCommands(Isolated):
         """The merge and the suite run in a temporary worktree: a hard kill during the suite (a T3 restart) leaves no MERGE_HEAD, nothing staged, the trunk head unmoved."""
         import time
         marker = os.path.join(tempfile.mkdtemp(), "suite-started").replace("\\", "/")
-        cmds(self.d, {"check": "touch '%s'; sleep 60" % marker})
+        cmds(self.d, {"check": "touch '%s'; sleep 8" % marker})
         self.code_branch()
         head = git(self.d, "rev-parse", "HEAD")
-        p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=self.d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=self.d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
         for _ in range(900):
             if os.path.exists(marker) or p.poll() is not None:
                 break
             time.sleep(0.2)
         self.assertTrue(os.path.exists(marker), "the suite never started: " + (p.stdout.read().decode("utf-8", "replace") if p.poll() is not None else "still running"))
-        p.kill()    # no trap can run on a hard kill: the trunk must already be untouched
-        p.wait()
+        kill_tree(p)    # no trap can run on a hard kill: the trunk must already be untouched
         p.stdout.close()
+        time.sleep(12)  # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
         self.assertEqual(git(self.d, "status", "--porcelain"), "")
         self.assertEqual(git(self.d, "rev-parse", "HEAD"), head)
         self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
-        cmds(self.d, {"check": "true"})                                  # the leftover of the killed landing does not block the next one
+        cmds(self.d, {"check": "test -d . && test -f b.txt"})             # the leftover of the killed landing does not block the next one
         rc, out = land_env(self.d, "feat-a")
         self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(os.path.join(self.d, "b.txt")))
@@ -1043,6 +1053,36 @@ class TrunkCommands(Isolated):
         self.code_branch()
         rc, out = land_env(self.d, "feat-a")
         self.assertEqual(rc, 0, out)
+
+    EVIL_INI = "[pytest]\naddopts = -k test_ok\n"
+    EVIL_CONF = "def pytest_collection_modifyitems(config, items):\n    items[:] = [i for i in items if 'bad' not in i.name]\n"
+
+    def test_config_and_conftest_above_the_merged_tree_are_never_read(self):
+        """The verifier's probe: TMPDIR holding a pytest.ini + conftest.py landed a failing test. The merge worktree is <git-dir>/land-tmp/<branch>, and pytest is pinned to the tree
+        (-c, --rootdir, --confcutdir): neither $TMPDIR nor the trunk checkout (the repository root, a folder above the worktree) can hold a config or a conftest that counts."""
+        self.failing_suite_on_trunk()
+        self.code_branch()
+        evil = tempfile.mkdtemp()
+        open(os.path.join(evil, "pytest.ini"), "w").write(self.EVIL_INI)
+        open(os.path.join(evil, "conftest.py"), "w").write(self.EVIL_CONF)
+        rc, out = land_env(self.d, "feat-a", TMPDIR=evil, TMP=evil, TEMP=evil)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("test_bad", out)
+        open(os.path.join(self.d, "pytest.ini"), "w").write(self.EVIL_INI)       # untracked files in the trunk checkout root = a folder above the worktree
+        open(os.path.join(self.d, "conftest.py"), "w").write(self.EVIL_CONF)
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("test_bad", out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def test_the_merge_worktree_is_under_the_git_directory(self):
+        where = os.path.join(tempfile.mkdtemp(), "pwd.txt").replace("\\", "/")
+        cmds(self.d, {"check": "pwd > '%s'" % where})
+        self.code_branch()
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(open(where).read().strip().endswith("/.git/land-tmp/feat-a"), open(where).read())
+        self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "land-tmp", "feat-a")))   # removed on exit
 
     def test_the_branch_cannot_replace_the_trunk_commands(self):
         cmds(self.d, {"check": self.FAIL, "kb": "false"})

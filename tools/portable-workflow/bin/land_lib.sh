@@ -32,23 +32,32 @@ land_clean_run() {
 }
 
 # ---- the merge happens in a TEMPORARY worktree, never in the trunk checkout (an interrupted landing must leave the trunk untouched) ----
-# land_wt_open <trunk> : makes a detached worktree of the trunk under $TMPDIR (sets LANDWT), drops stale ones of an earlier killed landing (> 6 h old), and arranges the
-# removal on every exit (a hard kill cannot run it: the leftover directory is harmless to the trunk and is swept by a later landing). The caller merges, checks and commits IN $LANDWT
-# (`git -C "$LANDWT" ...`), and touches the trunk only with the final `git merge --ff-only <merge commit>` (it fails, changing nothing, when the trunk moved meanwhile).
+# land_wt_open <trunk> <branch> : makes a detached worktree of the trunk at a FIXED place inside the repository's own git directory, <git-dir>/land-tmp/<branch> (never under
+# $TMPDIR: a folder above the tree must not be able to hold a pytest.ini / conftest.py the suite would pick up), sets LANDWT, and removes what an interrupted run left: that
+# branch's own directory, and any other land-tmp directory older than 6 h. The removal on every exit is a trap (a hard kill cannot run it: the leftover is harmless to the trunk and is removed
+# at the next start). The caller merges, checks and commits IN $LANDWT (`git -C "$LANDWT" ...`) and touches the trunk only with the final `git merge --ff-only <merge commit>` (it fails,
+# changing nothing, when the trunk moved meanwhile).
 land_wt_drop() {
   [ -n "${LANDWT:-}" ] || return 0
   git -C "${ROOT:-.}" worktree remove --force "$LANDWT" >/dev/null 2>&1
-  case "$LANDWT" in */land-??????) rm -rf "$LANDWT" 2>/dev/null;; esac
+  case "$LANDWT" in */land-tmp/?*) rm -rf "$LANDWT" 2>/dev/null;; esac
   LANDWT=""
 }
 land_wt_open() {
-  local p
+  local gd base name p
+  gd=$(cd "$(git rev-parse --git-common-dir)" && pwd) || { echo "land.sh REFUSED: cannot find the git directory" >&2; exit 1; }
+  base="$gd/land-tmp"
+  name=$(printf '%s' "$2" | tr -c 'A-Za-z0-9._-' '_')
+  LANDWT="$base/$name"
   git worktree prune
-  for p in $(git worktree list --porcelain | sed -n 's|^worktree ||p' | grep '/land-[A-Za-z0-9]\{6\}$'); do
-    [ -n "$(find "$p" -maxdepth 0 -mmin +360 2>/dev/null)" ] && { git worktree remove --force "$p" >/dev/null 2>&1; rm -rf "$p" 2>/dev/null; }
+  for p in "$LANDWT" $(find "$base" -mindepth 1 -maxdepth 1 -mmin +360 2>/dev/null); do
+    [ -e "$p" ] || continue
+    git worktree remove --force "$p" >/dev/null 2>&1
+    case "$p" in "$base"/?*) rm -rf "$p" 2>/dev/null;; esac
   done
-  LANDWT=$(mktemp -d "${TMPDIR:-/tmp}/land-XXXXXX") || { echo "land.sh REFUSED: cannot make a temporary directory for the merge" >&2; exit 1; }
+  git worktree prune
+  mkdir -p "$base" || { echo "land.sh REFUSED: cannot make $base" >&2; exit 1; }
   trap land_wt_drop EXIT
   trap 'exit 130' INT TERM HUP
-  git worktree add -q --detach "$LANDWT" "$1" >/dev/null 2>&1 || { echo "land.sh REFUSED: cannot make the temporary worktree of $1 for the merge" >&2; exit 1; }
+  git worktree add -q --detach "$LANDWT" "$1" >/dev/null 2>&1 || { echo "land.sh REFUSED: cannot make the temporary worktree $LANDWT of $1 for the merge" >&2; LANDWT=""; exit 1; }
 }

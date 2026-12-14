@@ -63,7 +63,7 @@ echo "preconditions ok: $B @ $S9 ($AHEAD commits) - $EVID"
 # ---- the land ----
 # The merge and the check run in a TEMPORARY worktree of the trunk (land_lib.sh): an interrupted landing leaves the trunk checkout untouched (no MERGE_HEAD, nothing staged);
 # the trunk moves only with the final fast-forward to the merge commit made there.
-land_wt_open "$TRUNK"
+land_wt_open "$TRUNK" "$B"
 git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts - merge $TRUNK into the branch first (a task for its worker)"
 [ $DOCSW = 1 ] && CHECK=$(trunk_cmd land-check-docs)   # docs weight runs the docs check instead (optional: none = nothing to run, said aloud)
 if [ -z "$CHECK" ]; then echo "land.sh: docs weight and no .claude/land-check-docs on $TRUNK - no check run"

@@ -81,6 +81,16 @@ def verdict(d, report, agent="verifier"):
     return LG.record_verdict({"hook_event_name": "SubagentStop", "agent_type": agent, "agent_id": "ag-1", "cwd": d, "last_assistant_message": report})
 
 
+def kill_tree(p):
+    """A hard kill of the landing AND everything it started (what a T3 restart does): `Popen.kill` alone kills only Git Bash's launcher stub on Windows and the real land.sh runs on."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+    else:
+        import signal
+        os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
+
+
 def land(d, *a, env=None, script=LAND):
     r = subprocess.run([BASH, script, *a], cwd=d, capture_output=True, text=True, env=env or ENV)
     return r.returncode, r.stdout + r.stderr
@@ -715,25 +725,25 @@ class LandInterrupted(unittest.TestCase):
         sha = branch(d, "feat-a", "master")
         verdict(d, "LAND feat-a %s" % sha[:9])
         marker = os.path.join(tempfile.mkdtemp(), "check-started").replace("\\", "/")
-        open(os.path.join(d, ".claude", "land-check"), "w").write("touch '%s'; sleep 60\n" % marker)
+        open(os.path.join(d, ".claude", "land-check"), "w").write("touch '%s'; sleep 8\n" % marker)
         git(d, "add", ".claude")
         git(d, "commit", "-qm", "slow check")
         head = git(d, "rev-parse", "HEAD")
-        p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
         for _ in range(900):
             if os.path.exists(marker) or p.poll() is not None:
                 break
             time.sleep(0.2)
         self.assertTrue(os.path.exists(marker), "the check never started")
-        p.kill()
-        p.wait()
+        kill_tree(p)
         p.stdout.close()
+        time.sleep(12)   # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
         self.assertFalse(os.path.exists(os.path.join(d, ".git", "MERGE_HEAD")))
         self.assertEqual(git(d, "status", "--porcelain"), "")
         self.assertEqual(git(d, "rev-parse", "HEAD"), head)
-        open(os.path.join(d, ".claude", "land-check"), "w").write("true\n")
+        open(os.path.join(d, ".claude", "land-check"), "w").write("test -d . && test -f b.txt\n")
         git(d, "add", ".claude")
-        git(d, "commit", "-qm", "fast check")
+        git(d, "commit", "-qm", "second check")
         rc, out = land(d, "feat-a")
         self.assertEqual(rc, 0, out)
 
