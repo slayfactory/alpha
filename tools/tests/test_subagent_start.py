@@ -157,16 +157,55 @@ class WorktreeCards(unittest.TestCase):
         self.assertIn("verify the plain reply", out)
         self.assertIn("The seven moves", out)
 
-    def test_the_newest_copy_of_the_same_id_wins_and_another_id_never_does(self):
-        e = Env({"TK-5": card("TK-5", "open", "- old trunk copy")})
+    def brief_for(self, e, aid, desc, prompt, agent_type="verifier"):
+        e.parent_calls(spawn("tu-" + aid, desc, prompt, agent_type), accepted("tu-" + aid, aid))  # the description and the brief come from the parent transcript
+
+    def test_the_worktree_the_brief_names_wins_over_the_trunk_and_over_the_newer_file(self):
+        e = Env({"TK-5": card("TK-5", "open", "- the trunk copy")})
+        self.wt_card(e, "agent-named", "TK-5", card("TK-5", "running", "- the named worktree copy"), mtime=1_700_000_000)  # the OLDEST file
+        self.wt_card(e, "agent-other", "TK-5", card("TK-5", "running", "- another worktree copy"), mtime=1_900_000_000)  # the newest
+        self.brief_for(e, "v1", "пров · TK-5 · x · v1", "Verify TK-5, branch `worktree-agent-named`. Worktree: `C:\\p\\.claude\\worktrees\\agent-named`.")
+        ctx, r = Rows.decide(e, "v1", "verifier")
+        self.assertIn("the named worktree copy", ctx)
+        self.assertEqual((r["outcome"], r["card"]), ("matched", "named_worktree"))
+
+    def test_the_branch_name_in_the_brief_names_the_worktree_too(self):
+        e = Env()
+        self.wt_card(e, "agent-aaa", "TK-5", card("TK-5", "running", "- aaa copy"))
+        self.wt_card(e, "agent-bbb", "TK-5", card("TK-5", "running", "- bbb copy"))
+        self.brief_for(e, "v1", "пров · TK-5 · x · v1", "Verify TK-5 @ abc123, branch `worktree-agent-bbb`.")
+        self.assertIn("bbb copy", Rows.decide(e, "v1", "verifier")[0])
+
+    def test_without_a_named_worktree_the_trunk_wins_even_when_a_worktree_file_is_newer(self):  # the turbo-critic of TK-1073: the trunk copy, every worktree has a copy after a merge of master
+        e = Env({"TK-5": card("TK-5", "open", "- the trunk copy")})
         os.utime(os.path.join(e.root, "kb", "task", "TK-5.md"), (1_700_000_000, 1_700_000_000))
-        self.wt_card(e, "agent-new", "TK-5", card("TK-5", "running", "- newest worktree copy"), mtime=1_700_100_000)
-        self.wt_card(e, "agent-other", "TK-6", card("TK-6", "running", "- another task"))
-        e.child("c1", meta={"description": "крит · TK-5 · x · v1"})
-        out = e.build("c1", "critic")
-        self.assertIn("newest worktree copy", out)
-        self.assertNotIn("another task", out)
-        self.assertNotIn("old trunk copy", out)
+        self.wt_card(e, "agent-1", "TK-5", card("TK-5", "running", "- worktree one"), mtime=1_900_000_000)
+        self.wt_card(e, "agent-2", "TK-5", card("TK-5", "running", "- worktree two"), mtime=1_900_000_001)
+        self.brief_for(e, "c1", "крит · TK-5 · x · v1", "Review the work of TK-5 in the main checkout.", "critic")
+        ctx, r = Rows.decide(e, "c1", "critic")
+        self.assertIn("the trunk copy", ctx)
+        self.assertEqual((r["outcome"], r["card"]), ("matched", "trunk"))
+
+    def test_the_only_worktree_copy_is_used_and_two_copies_are_ambiguous_never_the_newest(self):
+        e = Env()
+        self.wt_card(e, "agent-1", "TK-5", card("TK-5", "running", "- worktree one"), mtime=1_700_000_000)
+        self.brief_for(e, "v1", "пров · TK-5 · x · v1", "Verify TK-5.")
+        ctx, r = Rows.decide(e, "v1", "verifier")
+        self.assertIn("worktree one", ctx)
+        self.assertEqual((r["outcome"], r["card"]), ("matched", "worktree"))
+        self.wt_card(e, "agent-2", "TK-5", card("TK-5", "running", "- worktree two"), mtime=1_900_000_000)  # a second copy, newer, the brief names neither
+        ctx, r = Rows.decide(e, "v1", "verifier")
+        self.assertNotIn("Task card", ctx)
+        self.assertIn("The seven moves", ctx)  # the moves do not depend on the card
+        self.assertEqual((r["outcome"], r["reason"], r["candidates"]), ("silent", "ambiguous", 2))
+
+    def test_another_id_never_matches(self):
+        e = Env()
+        self.wt_card(e, "agent-x", "TK-6", card("TK-6", "running", "- another task"))
+        self.brief_for(e, "c1", "крит · TK-5 · x · v1", "Review TK-5.", "critic")
+        ctx, r = Rows.decide(e, "c1", "critic")
+        self.assertNotIn("another task", ctx)
+        self.assertEqual(r["reason"], "no_card_file")
 
     def test_a_card_that_no_tree_has_stays_silent(self):  # an executor of a brand-new task: its own card is not written yet
         e = Env()
@@ -177,10 +216,14 @@ class WorktreeCards(unittest.TestCase):
 class Rows(unittest.TestCase):
     """TK-1090: one row per start (matched / silent + reason), so a count decides what the card half is worth."""
 
+    @staticmethod
+    def decide(e, aid, agent_type="executor", wait=0.0, cfg=CFG):
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
+            return S.decide(e.event(aid, agent_type), wait=wait, cfg=cfg)
+
     def row(self, e, aid, agent_type="executor", wait=0.0, cfg=CFG, **env):
-        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root, **env}):
-            ctx, row = S.decide(e.event(aid, agent_type), wait=wait, cfg=cfg)
-        return ctx, row
+        with mock.patch.dict(os.environ, env):
+            return self.decide(e, aid, agent_type, wait, cfg)
 
     def test_matched_row(self):
         e = Env({"TK-7": card("TK-7", "running", "- go")})
@@ -243,12 +286,51 @@ class Rows(unittest.TestCase):
             S.log_row({"outcome": "silent"})
             self.assertFalse(os.path.exists(S.ROWS))
 
+    def test_who_waits_a_critic_turbo_critic_verifier_with_cards_only(self):  # TK-1090 v2: every other start looks once; the moves need no description
+        e = Env({"TK-1": card("TK-1")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))  # nothing names agent «nobody»: a poll would last the whole window
+        for agent_type, cfg, waits in (("executor", CFG, False), ("general-purpose", CFG, False), ("reader", CFG, False),
+                                       ("critic", {}, False), ("verifier", {"moves_doc": "x.md"}, False),  # no --cards: nothing depends on the description
+                                       ("critic", CFG, True), ("turbo-critic", CFG, True), ("verifier", CFG, True)):
+            t = time.time()
+            ctx, r = self.row(e, "nobody", agent_type, wait=0.5, cfg=cfg)
+            dt = time.time() - t
+            self.assertEqual(r["wait"].startswith("poll"), waits, (agent_type, cfg, r["wait"]))
+            self.assertEqual(dt >= 0.5, waits, (agent_type, cfg, dt))
+            if not waits:
+                self.assertLess(dt, 0.4, (agent_type, cfg))
+                self.assertEqual(r["waited_ms"] < 400, True)
+        self.assertEqual(self.row(e, "nobody", "executor")[1]["wait"], "none:role")
+        self.assertEqual(self.row(e, "nobody", "verifier", cfg={})[1]["wait"], "none:no_cards_arg")
+        self.assertIn("The seven moves", self.row(e, "nobody", "verifier", cfg={})[0])  # still delivered, without the wait
+
+    def test_an_executor_still_gets_the_card_when_the_description_is_already_there(self):  # a v2 executor: one look is enough when the result is in the parent
+        e = Env({"TK-1": card("TK-1", "open", "- v2 work")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v2", "A"), accepted("tu1", "agE"))
+        ctx, r = self.row(e, "agE", "executor")
+        self.assertIn("TK-1 [open]", ctx)
+        self.assertEqual((r["wait"], r["card"]), ("none:role", "trunk"))
+
+    def test_the_rows_file_keeps_only_its_newest_lines_past_the_cap(self):
+        rows = os.path.join(tempfile.mkdtemp(), "rows.jsonl")
+        with mock.patch.object(S, "ROWS", rows), mock.patch.object(S, "ROWS_MAX_BYTES", 2000), mock.patch.object(S, "ROWS_KEEP", 5), \
+                mock.patch.dict(os.environ, {"SUBAGENT_START_ROWS": rows}):
+            for i in range(60):
+                S.log_row({"outcome": "silent", "reason": "no_description", "agent_id": "a%02d" % i, "pad": "x" * 100})
+            lines = open(rows, encoding="utf-8").read().splitlines()
+        self.assertLessEqual(len(lines), 5 + 20)  # at most ROWS_KEEP plus what fits until the next cut
+        ids = [json.loads(x)["agent_id"] for x in lines]
+        self.assertEqual(ids[-1], "a59")  # the newest row is the last line, every line is whole JSON
+        self.assertEqual(ids, sorted(ids))
+        self.assertGreater(len(lines), 0)
+        self.assertLess(os.path.getsize(rows), 2000 + 400)
+
     def test_the_wait_is_counted_from_the_start_of_the_process_and_the_parent_is_parsed_once_per_size(self):
         e = Env({"TK-1": card("TK-1")})
         e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))
         t = time.time()
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
-            ctx, r = S.decide(e.event("nobody"), wait=2.5, cfg=CFG, t0=time.time() - 10)  # the window was spent before the first look
+            ctx, r = S.decide(e.event("nobody", "critic"), wait=2.5, cfg=CFG, t0=time.time() - 10)  # the window was spent before the first look
         self.assertLess(time.time() - t, 1.0)
         self.assertEqual(r["reason"], "no_description")
         first = S.scan_parent(e.parent)
@@ -409,21 +491,21 @@ class Resolution(unittest.TestCase):
         e = Env({"TK-4": card("TK-4", "open", "- four")})
         threading.Timer(0.3, lambda: e.child("a1", meta={"description": "исп · TK-4 · x · v1"})).start()
         t = time.time()
-        out = e.build("a1", wait=3.0)
+        out = e.build("a1", "verifier", wait=3.0)
         self.assertIn("TK-4 [open]", out)
         self.assertLess(time.time() - t, 2.0)
 
     def test_no_source_at_all_waits_the_budget_then_is_silent(self):
         e = Env({"TK-4": card("TK-4")})
         t = time.time()
-        self.assertEqual(e.build("a1", wait=0.4), "")
+        self.assertNotIn("Task card", e.build("a1", "critic", wait=0.4))
         self.assertGreaterEqual(time.time() - t, 0.4)
 
     def test_a_found_description_without_an_id_does_not_wait(self):
         e = Env({"TK-4": card("TK-4")})
         e.child("a1", meta={"description": "just words"})
         t = time.time()
-        self.assertEqual(e.build("a1", wait=3.0), "")
+        self.assertEqual(e.build("a1", "critic", wait=3.0).count("Task card"), 0)
         self.assertLess(time.time() - t, 1.0)
 
     def test_a_long_parent_transcript_is_read_from_its_tail(self):
