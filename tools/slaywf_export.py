@@ -72,6 +72,9 @@ PRUNE = {
     "test_workflow_hooks.py": ["Silent.test_alpha_declares_its_hook_with_the_marker", "Sources.test_agent_models_match_alpha_project_files"],
     "test_land_select.py": ["ThroughLand", "RealMap"],
 }
+# In the exported TESTS (never in the tree itself) a name of alpha is renamed to a neutral one, the same way on both sides of every assertion: `alpha_hooks` stands in comments and docstrings that
+# name alpha's hook test file; `BYBIT_` is the prefix of the example credential names the secret-masking tests feed the hook (the hook's own masks are generic: any `*KEY*`, `*SECRET*`, `*TOKEN*` name).
+TOKEN_MAP = (("alpha_hooks", "project_hook"), ("BYBIT_", "SVC_"))
 IGNORED_DIRS = (".git", "__pycache__", ".pytest_cache")
 
 
@@ -166,6 +169,8 @@ def rewrite(name, text):
         text = text.replace(old, new)
     if name in PRUNE:
         text = prune(text, PRUNE[name], name)
+    for old, new in TOKEN_MAP:
+        text = text.replace(old, new)
     return text
 
 
