@@ -88,3 +88,13 @@ Owner 12.12: «В систему сообщающихся сосудов нуж�
 Guidance, not a gate (В-282): the read frames a stop / take lever and cuts no variant; an ugly tail row is developed (a cap on the tail, the part that works), never closed.
 
 **Numbers** (TK-1026, measured, seen data; `kb/task/TK-1026/data/report.md`, `tools/p42/tk1026/`): the 615 TK-1024 base trades (stop 2,5 %, M 1), tick store, 16 months. Own life (censored): mean MAE 0,59 % · MFE 0,91 %. Raw 24 h: mean MAE 13,9 % · MFE 10,9 % (MFE / MAE 0,78 [0,68; 0,90]), but in log form 1,05 [0,93; 1,20], and the same-coin random-time twin is 0,63 (log 0,86): the simple-% asymmetry is mostly arithmetic and the coins' own upward pumps, not our entries. Tail shares (raw 24 h, MAE · MFE): ≥ 4 % 69 · 81 %, ≥ 6 % 54 · 69 %, ≥ 8 % 46 · 55 %, ≥ 10 % 38 · 44 %, ≥ 15 % 28 · 21 % ≥ 20 % 21 · 12 %, ≥ 30 % 11 · 3 % — at the stop distances 4–10 % the plus side is reached as often or more (2025 crosses at about 8 %, 2026 at about 14 %), the minus tail overtakes at about 13 % pooled and is 1,8 × at 20 %, 3 × at 30 %; the same-coin twin has the same shape (≥ 30 %: 9 · 3 %). On the 42 base stops a wider stop S 6 saves 28 (end +0,16 % of the deposit on average, 17 of them ≥ 0) and 14 cross it (average loss −3,27 %); S 10 saves 33 and 9 cross at −5,58 %; the crossed loss per trade grows with S, the net against the base on these 42 setups is +24,1 · +19,3 pp over 16 months (S 6 · S 10).
+
+## 7. Stability (В-313)
+
+Owner 14.12: «это НЕ переносимость на соседей. это скорее устойчивые метрики из месяца в месяц. необязательно большие» (our reading below).
+
+- The metric is the one of the vessel the study works on: monthly %, win rate, risk-reward, … Name it in the row before the run.
+- Judged month by month: the monthly value, its spread, the count of negative months, the worst month. Small and steady (2–3 % a month on breakouts) stands beside large.
+- Transfer to neighbouring coins or parameters is not his bar; a neighbourhood table is a description, not the stability verdict.
+- Sharpe is not the headline (his doubt, «ну мне кажется», not a ban); monthly Sharpe stays a secondary line.
+- Open, not asked yet: what «профит ОТ» meant.
