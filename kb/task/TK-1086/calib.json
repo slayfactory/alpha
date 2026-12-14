@@ -1,0 +1,13 @@
+{
+ "r_default": 0.4484329187171439,
+ "n_steps_nothink": 454,
+ "r_kind": {
+  "tool_result:Bash": 0.4526,
+  "user_text": 0.3842,
+  "tool_result:Read": 0.4485,
+  "tool_result:Monitor": 0.3444
+ },
+ "think_steps": 1721,
+ "r_think_subtract_all_out": 0.4702127659574468,
+ "r_think_subtract_visible_out": 0.7476176725382616
+}

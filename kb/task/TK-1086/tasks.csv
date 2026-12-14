@@ -1,0 +1,32 @@
+task,card_status,children,max_round,calls,units
+TK-1055,running,"executor 1, critic 1, verifier 1",2,280,7351610
+TK-1056,open,"executor 1, critic 1, verifier 1",2,243,6687342
+TK-1069,done,"executor 3, verifier 3, critic 2, light 1",3,251,5734655
+TK-1071,done,"verifier 3, executor 1",3,167,4822557
+TK-1072,done,"verifier 2, executor 1",2,179,4249291
+TK-1083,no card,"executor 1",1,131,3595002
+TK-1078,done,"verifier 1, executor 1",1,151,3095270
+TK-1065,done,"verifier 3, executor 1",3,142,2627277
+TK-1064,done,"verifier 3, executor 1",3,143,2543535
+TK-1027,done,"verifier 5",5,121,2211157
+TK-1081,no card,"executor 1, verifier 1",1,105,2112271
+TK-1054,running,"verifier 1, executor 1",2,102,2110618
+TK-1084,no card,"verifier 1, executor 1",1,98,1951998
+TK-1080,done,"verifier 1, executor 1",1,105,1781438
+TK-1063,done,"verifier 1, executor 1",1,68,1749121
+TK-1076,done,"executor 1, verifier 1",1,92,1737401
+TK-1062,done,"verifier 3, executor 1",3,89,1266238
+TK-1066,done,"verifier 2, reader 1, executor 1",2,75,1246823
+TK-1079,done,"verifier 1, executor 1",1,75,1233044
+TK-1074,done,"executor 1, verifier 1",1,72,1074868
+TK-1070,done,"verifier 2, executor 1",2,67,1069690
+TK-1073,done,"turbo-critic 1",1,29,1047530
+TK-1068,done,"verifier 3, executor 1",3,63,817817
+TK-1067,done,"executor 1, verifier 1",1,43,780413
+TK-1082,done,"executor 1, verifier 1",1,49,604452
+TK-1060,done,"verifier 3, executor 1",3,41,475178
+TK-1075,done,"verifier 1, executor 1",1,43,474370
+TK-1061,done,"verifier 1, executor 1",1,25,392130
+TK-1059,done,"verifier 1, executor 1",1,31,370061
+TK-1077,done,"verifier 1, executor 1",1,30,341537
+TK-1058,done,"executor 1, verifier 1",1,27,341043
