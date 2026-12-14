@@ -132,9 +132,9 @@ land_install_pick() {
   local t r
   INSTALL_FROM=none; INSTALL_SCRIPT=""; INSTALL_TREE=""; INSTALL_CURE=""
   if t=$(land_tree_dir "$1"); then
-    INSTALL_FROM=own; INSTALL_TREE=$t; INSTALL_SCRIPT="$1/$t/install.py"; INSTALL_CURE="python $t/install.py --repo ."
+    INSTALL_FROM=own; INSTALL_TREE=$t; INSTALL_SCRIPT="$1/$t/install.py"; INSTALL_CURE="python $t/install.py --repo . (python3 where python is missing, as on a Mac)"
   elif r=$(land_install_recorded); then
-    INSTALL_FROM=recorded; INSTALL_SCRIPT="$r/install.py"; INSTALL_CURE="python \"$r/install.py\" --repo ."
+    INSTALL_FROM=recorded; INSTALL_SCRIPT="$r/install.py"; INSTALL_CURE="python \"$r/install.py\" --repo . (python3 where python is missing, as on a Mac)"
   fi
 }
 # land_touch_re <tree folder> : the regex (ERE) of the paths whose change the installer must see: the tree and .claude/{hooks,agents,bin}/
@@ -153,7 +153,7 @@ land_install_check() {
   local out
   land_install_pick "$1"
   if [ "$INSTALL_FROM" = none ]; then
-    echo "land.sh: no workflow tree to compare the installed copy with (this repo carries none, and ${HOME:-~}/.claude/workflow-source names none that exists) - the install step is skipped; run install.py of the workflow tree once to record it"
+    echo "land.sh: no workflow tree to compare the installed copy with (this repo carries none, and ${HOME:-~}/.claude/workflow-source names none that exists) - the install step is skipped; run once, from the workflow tree: python3 install.py --repo <this repo> (python on Windows) - that records the tree and installs the trunk guard"
     return 0
   fi
   if [ "$INSTALL_FROM" = own ] && [ -n "${3:-}" ] && land_install_touched "$2" "$3" "$INSTALL_TREE"; then return 0; fi

@@ -17,7 +17,7 @@ Escapes: «Подробно по запросу:» / «Detail on request:» (len
 «Reason: …» (child report), «Owner words: n/a — reason» (spawn brief), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug).
 
 Silent (exit 0, nothing printed) when the project carries its own hook: it declares it with the marker file `<project>/.claude/workflow-project-hook`
-(one line: the repo-relative path of its hook file; no project name is known here), or it carries its own `.claude/hooks/workflow_hooks.py` (no double firing),
+(exactly one line: the repo-relative path of its hook file, which must exist inside the project; a wrong marker silences nothing; no project name is known here), or it carries its own `.claude/hooks/workflow_hooks.py` (no double firing),
 when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off.
 
 ONE source (TK-1063): a project entry (the hook the marker names) imports this module, sets the PROJECT block below (messages, strictness, its
@@ -86,7 +86,7 @@ def helper(name):
 
 SC = helper("shared_checks")  # items, record lines, shell parser, default branch (shared with a project hook)
 RECORD_AGENTS = SC.RECORD_AGENTS if SC else {"verifier", "critic", "turbo-critic"}
-PROJECT_HOOK_MARK = os.path.join(".claude", "workflow-project-hook")  # the contract: a project that runs its own hook declares it here (one line: the repo-relative path of that hook file)
+PROJECT_HOOK_MARK = os.path.join(".claude", "workflow-project-hook")  # the contract: a project that runs its own hook declares it here (exactly one line: the repo-relative path of that hook file, which must exist)
 OWN_HOOKS = ("workflow_hooks.py",)  # a project's own copy of this very hook (never ours: the realpath is compared)
 
 # a child result: a native task notification
@@ -130,20 +130,24 @@ def _project_dirs(d):
 
 
 def project_hook(p):
-    """The hook file a project declares with its marker (`<p>/.claude/workflow-project-hook`, first non-empty line = repo-relative path): the path joined to `p`;
-    "" when the marker is there with no path; None when the project has no marker."""
+    """The hook file a project declares with its marker `<p>/.claude/workflow-project-hook`, as a path joined to `p`; None when there is no valid declaration: no marker, an unreadable one, anything but exactly
+    one non-blank line, an absolute path (a drive or a leading slash / backslash too), a `..` component. Whether the file exists is for the caller."""
     try:
         with open(os.path.join(p, PROJECT_HOOK_MARK), encoding="utf-8-sig", errors="replace") as f:
-            for line in f:
-                if line.strip():
-                    return os.path.join(p, line.strip())
-        return ""
+            lines = [ln.strip() for ln in f.read().splitlines() if ln.strip()]
     except OSError:
         return None
+    if len(lines) != 1:
+        return None
+    rel = lines[0]
+    if os.path.isabs(rel) or os.path.splitdrive(rel)[0] or rel[0] in "/\\" or ".." in rel.replace("\\", "/").split("/"):
+        return None
+    return os.path.join(p, rel)
 
 
 def silent(d):
-    """True when this hook must do nothing: the project declares a hook of its own (marker file), an opt-out file, or WORKFLOW_HOOKS=off."""
+    """True when this hook must do nothing: the project declares a hook of its own (the marker names a file that exists inside the project), an opt-out file, or WORKFLOW_HOOKS=off.
+    A wrong marker (missing, empty, several lines, absolute, `..`, a file that is not there) silences nothing: a project that lost its own hook must not be left with none."""
     if os.environ.get("WORKFLOW_HOOKS", "").lower() == "off":
         return True
     me = os.path.realpath(__file__)
@@ -151,7 +155,7 @@ def silent(d):
         if os.path.exists(os.path.join(p, ".claude", "no-workflow-hooks")):
             return True
         own = project_hook(p)
-        if own is not None and (not own or os.path.realpath(own) != me):  # declared (an empty marker too); the declared file being THIS hook is no «other» hook
+        if own and os.path.isfile(own) and os.path.realpath(own) != me:  # the declared file being THIS hook is no «other» hook
             return True
         for name in OWN_HOOKS:
             f = os.path.join(p, ".claude", "hooks", name)

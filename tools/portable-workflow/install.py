@@ -29,7 +29,11 @@ BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->
 SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
 HOOK = "workflow_hooks.py"
 LAUNCH = "launch.py"  # TK-1099: `python -S launch.py <hook>` runs the hook from its cached bytecode and regex cache (a plain `python -S <hook>` compiles it on every tool call)
-OWN_MARK = "$CLAUDE_PROJECT_DIR/.claude/workflow-project-hook"  # the contract: a project that runs a hook of its own declares it with this marker file (one line: the repo-relative path of that hook); the marker silences the installed hook (workflow_hooks.silent), and the shell checks it first and starts no Python
+# The contract: a project that runs a hook of its own declares it with the marker file `.claude/workflow-project-hook` (exactly one non-blank line: the repo-relative path of that hook). The installed hook goes quiet ONLY when
+# the marker names a file that exists inside the project (workflow_hooks.silent decides the same way in Python); a missing / empty / multi-line marker, an absolute or `..` path, a file that is not there: the hook runs.
+# The shell stops first and starts no Python (TK-1099) only for the plain case; anything else it leaves to Python. Builtins only (no fork), bash 3.2 / zsh: `read -r` of every line (a last line without a newline too),
+# `$'\r'` strips the CR of a CRLF checkout and `$'\134'` is the backslash (a shell without `$'..'` keeps the text, the file test then fails and Python decides). No doubled backslash anywhere: Git bash on Windows halves every pair on the command line.
+OWN_SKIP = r'''m="$CLAUDE_PROJECT_DIR/.claude/workflow-project-hook"; if [ -f "$m" ]; then l=; n=0; while IFS= read -r x || [ -n "$x" ]; do case $x in *[![:space:]]*) n=$((n+1)); l=${l:-${x%$'\r'}};; esac; done <"$m"; b=$'\134'; case $l in ''|/*|"$b"*|?:*|*..*) n=0;; esac; [ "$n" = 1 ] && [ -f "$CLAUDE_PROJECT_DIR/$l" ] && exit 0; fi; '''
 SOURCE = "workflow-source"  # <home>/.claude/workflow-source: where this copy was installed from (land_lib.sh reads it in a project that carries no copy of this folder)
 TREE_MARK = ("install.py", os.path.join("bin", "land_lib.sh"))  # a workflow tree is a folder that holds both (land_lib.sh finds the tree of a repo by the same pair, never by a fixed path)
 START = "subagent_start.py"  # the SubagentStart hook (TK-1084): its own script, so its entry is told apart from the workflow_hooks.py ones
@@ -170,7 +174,7 @@ class Run:
     def install_source(self):
         """<home>/.claude/workflow-source: the folder this installer lives in (a backup of an older line first)."""
         dst, new = os.path.join(self.claude, SOURCE), self.source_line()
-        old = open(dst, encoding="utf-8").read() if os.path.exists(dst) else None
+        old = open(dst, encoding="utf-8", errors="replace").read() if os.path.exists(dst) else None
         if old == new:
             self.say(f"same    {dst}")
             return
@@ -208,8 +212,8 @@ class Run:
             py, path = "python3 -S", lambda n: os.path.join(home, ".claude", "hooks", n)
         if script == START:  # one start per child: its own plain command
             return '%s "%s"' % (py, path(script))
-        # TK-1099, per tool call: in a project that declares its own hook (the marker) the shell stops here (a bash builtin, no Python start); elsewhere the launcher runs the hook from its bytecode
-        return '[ -f "%s" ] || %s "%s" "%s"' % (OWN_MARK, py, path(LAUNCH), path(script))
+        # TK-1099, per tool call: in a project whose marker names an existing hook the shell stops here (builtins, no Python start); elsewhere the launcher runs the hook from its bytecode
+        return OWN_SKIP + '%s "%s" "%s"' % (py, path(LAUNCH), path(script))
 
     def source_files(self):
         """[(source, installed)] for every plain file the installer copies."""
