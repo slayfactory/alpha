@@ -1270,5 +1270,72 @@ class OneSource(unittest.TestCase):
             code, out, err = self.run_event({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls -la"}}, hook)
             self.assertEqual((code, out), (0, ""))  # a line that holds no guarded word leaves before the import
 
+
+# ---------- TK-1079: native child cap, SessionStart state, untracked handoff ----------
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+
+class NativeCapAndSessionStart(unittest.TestCase):
+    def settings(self):
+        return json.load(open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8"))
+
+    def test_native_cap_and_depth_in_project_settings(self):
+        env = self.settings()["env"]
+        self.assertEqual(env["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"], "5")  # «4 - все дети + 1 плавающий»: the hook still judges the +1 by RAM / CPU
+        self.assertEqual(env["CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"], "1")
+
+    def test_session_start_registered_for_every_start_kind(self):
+        entry = self.settings()["hooks"]["SessionStart"][0]
+        self.assertEqual(entry["matcher"], "startup|resume|compact|clear")
+        self.assertIn("alpha_hooks.py", entry["hooks"][0]["command"])
+        self.assertIn("SessionStart", H.W.HANDLERS)
+
+    def test_handoff_demand_points_at_an_untracked_ignored_file(self):
+        self.assertEqual(H.W.HANDOFF_TO, ".claude/handoff.md")
+        for name in (".claude/handoff.md", ".claude/handoff-2026-12-14.md"):
+            r = subprocess.run(["git", "check-ignore", "-q", name], cwd=ROOT)
+            self.assertEqual(r.returncode, 0, name + " must be gitignored")
+        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 265_000}))
+        ctx = H.on_prompt({"transcript_path": at, "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(".claude/handoff.md", ctx)
+        self.assertNotIn("coord-handoff", ctx)
+
+    def test_open_cards_lists_running_and_open_with_the_next_line(self):
+        root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(root, "kb", "task"))
+
+        def card(n, status, body):
+            open(os.path.join(root, "kb", "task", f"TK-{n}.md"), "w", encoding="utf-8").write(f"---\nid: TK-{n}\nstatus: {status}\n---\n\n## State\n\nx\n\n{body}")
+        card(1, "running", "## Next\n\n1. LAND the branch\n2. later\n\n## Other\nz\n")
+        card(2, "open", "## Дальше\n- ask the owner\n")
+        card(3, "done", "## Next\nnothing\n")
+        card(4, "running", "## State2\nno next here\n")
+        lines = H.open_cards(root)
+        self.assertEqual(lines[0], "Open task cards (status running / open): 3")
+        text = "\n".join(lines)
+        self.assertIn("TK-1 [running] Next: 1. LAND the branch", text)
+        self.assertNotIn("2. later", text)
+        self.assertIn("TK-2 [open] Next: ask the owner", text)
+        self.assertIn("TK-4 [running] Next: (no Next section)", text)
+        self.assertNotIn("TK-3", text)
+
+    def test_session_start_end_to_end_in_the_real_repo_under_two_seconds(self):
+        t = time.time()
+        p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
+                           capture_output=True, text=True, encoding="utf-8", timeout=20)
+        self.assertLess(time.time() - t, 2.0)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        h = json.loads(p.stdout)["hookSpecificOutput"]
+        self.assertEqual(h["hookEventName"], "SessionStart")
+        self.assertLessEqual(len(h["additionalContext"].splitlines()), 60)
+        self.assertIn("Open task cards", h["additionalContext"])
+        self.assertIn("landings on", h["additionalContext"])
+
+    def test_records_file_is_the_gate_own(self):
+        sys.path.insert(0, os.path.dirname(HOOK))
+        import land_gate
+        self.assertEqual(os.path.abspath(H.land_records()), os.path.abspath(land_gate.RECORDS))
+
+
 if __name__ == "__main__":
     unittest.main()

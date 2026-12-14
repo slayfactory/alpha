@@ -3,6 +3,7 @@ registered in ~/.claude/settings.json by tools/portable-workflow/install.py. The
 `.claude/hooks/alpha_hooks.py`; the alpha-only checks (bps, task ids, Solta, cargo, Binance data, order words / kb cards) are not here.
 
 Events:
+- SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
 - UserPromptSubmit - context guard: from 265k tokens a handoff is demanded (state, open items, next step), never a /clear request;
   a child result arriving (task notification) -> a short «check before reporting» into the context.
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
@@ -56,9 +57,11 @@ FORCE_PUSH_ANY = False  # True: a force-push of any branch is refused; False: of
 RENT = False  # the lexicon's «no rent / hire» row (a trading project)
 HANDOFF_TO = "the handoff file the project rules name; none → .claude/handoff.md in the working directory"
 HANDOFF_NOTE = ""  # appended to the handoff request
-SHELL_EXT, BRIEF_EXT, STOP_EXT, STYLE_EXT, PROMPT_EXT, PRETOOL_EXT, SUBAGENT_EXT = [], [], [], [], [], [], []
+SHELL_EXT, BRIEF_EXT, STOP_EXT, STYLE_EXT, PROMPT_EXT, PRETOOL_EXT, SUBAGENT_EXT, SESSION_EXT = [], [], [], [], [], [], [], []
+LAND_RECORDS = None  # the verifier-record file (a path or a function returning it) the SessionStart state reads; None → session_state.RECORDS (a project with its own land gate names its file)
 # SHELL_EXT(cmd, cwd) -> hits · BRIEF_EXT(kind, prompt) -> hits · STOP_EXT(d, text, may_block) -> hit | None (every Stop, also the retry)
 # STYLE_EXT(text, agent_event) -> hits (a coordinator reply) · PRETOOL_EXT(d) -> hits (any tool) · PROMPT_EXT(d), SUBAGENT_EXT(d) -> None;
+# SESSION_EXT(root) -> lines added to the SessionStart state (root = the main worktree);
 # a hit is (pattern id, message). A project with its own land gate sets `_MODS["land_gate"] = None` (this module's one is then off) and registers its own.
 
 
@@ -858,6 +861,19 @@ def on_pretool(d):
                                    "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
 
 
+def on_session_start(d):
+    """SessionStart (startup / resume / compact / clear): the coordinator's state from git, the land records and the project's own section; never blocks."""
+    ss = helper("session_state")
+    if not ss:
+        return None
+    try:
+        records = LAND_RECORDS() if callable(LAND_RECORDS) else LAND_RECORDS
+    except Exception as e:
+        ss.log_error(f"records: {type(e).__name__}: {e}")
+        records = None
+    return ss.session_start(d, records, lambda root: [ln for fn in SESSION_EXT for ln in fn(root)])
+
+
 def on_posttool(d):
     if limiter():
         limiter().on_post(d)
@@ -941,7 +957,7 @@ def on_subagent_stop(d):
     return None
 
 
-HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool}
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool, "SessionStart": on_session_start}
 
 
 def main(raw=None, standalone=True):
