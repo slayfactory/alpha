@@ -215,6 +215,32 @@ class Export(unittest.TestCase):
             planted["hooks/planted.py"] = ("x = 1\n# see %s\n" % tok).encode("utf-8")
             self.assertEqual([(p, ln, t) for p, ln, t in X.scan(planted)], [("hooks/planted.py", 2, tok)], tok)
 
+    def test_the_scan_is_case_insensitive_for_every_forbidden_string(self):
+        # TK-1105: `StorageBox` / `bybit_` passed the case-sensitive scan; every spelling of every entry is one hit, reported under the FORBIDDEN entry
+        for tok in X.FORBIDDEN:
+            for spelling in (tok.upper(), tok.lower(), tok.swapcase(), "".join(c.upper() if i % 2 else c.lower() for i, c in enumerate(tok))):
+                planted = dict(self.files)
+                planted["hooks/planted.py"] = ("x = 1\n# see %s\n" % spelling).encode("utf-8")
+                self.assertEqual(X.scan(planted), [("hooks/planted.py", 2, tok)], repr(spelling))
+        for spelling in ("StorageBox", "bybit_key", "George stern", "SK-ANT-api03", "-----begin rsa"):
+            self.assertEqual(len(X.scan({"a.py": ("# %s\n" % spelling).encode("utf-8")})), 1, spelling)
+        self.assertEqual(X.scan({"a.py": b"# storage box, a bybit client, a george\n"}), [], "a near miss is not a hit")
+
+    def test_a_mixed_case_planted_string_refuses_the_export_and_writes_nothing(self):
+        repo = self.fresh()
+        put(repo, X.TREE + "/hooks/planted.py", "# the StorageBox of the srv\nKEY = BybIT_SECRET\n")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "planted, mixed case")
+        dest = tmp_dest()
+        rc, out, err = run_tool(dest, "--repo", repo)
+        self.assertEqual(rc, 2)
+        self.assertIn("hooks/planted.py:1", err)
+        self.assertIn("hooks/planted.py:2", err)
+        self.assertIn("storagebox", err)
+        self.assertIn("BYBIT_", err)
+        self.assertIn("2 forbidden string(s)", err)
+        self.assertFalse(os.path.exists(dest), "nothing written")
+
     def test_a_planted_string_refuses_the_export_and_writes_nothing(self):
         repo = self.fresh()
         put(repo, X.TREE + "/hooks/planted.py", "# ssh root@" + X.FORBIDDEN[0] + "\n")

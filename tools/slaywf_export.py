@@ -25,7 +25,7 @@ TESTS = "tools/tests"                         # where alpha keeps its tests
 # The portable tests, by file name (alpha's tests dir also holds tests of alpha's own tools). All must exist at REF.
 PORTABLE_TESTS = ("test_portable_land.py", "test_workflow_hooks.py", "test_hook_launch.py", "test_child_limit.py", "test_subagent_start.py", "test_land_select.py", "test_new_project.py")
 SUPPORT = ("conftest.py", "land_fakes.py", "fakeclock.py")     # what they import / need to run (+ the generated tests/wfroot.py)
-# Nothing of these may stand in the exported text (a hit = the export is refused). A real hit in a portable file is a finding for the owner: the rule is never deleted here.
+# Nothing of these may stand in the exported text, in any letter case (a hit = the export is refused). A real hit in a portable file is a finding for the owner: the rule is never deleted here.
 FORBIDDEN = ("5.231.25.224", "13.140.29.171", "storagebox", "Георгий", "@gmail", "BYBIT_", "alpha_hooks", "George Stern",
              "-----BEGIN", "ghp_", "AKIA", "sk-ant-", "xoxb-")     # the last row: the shape of a private key / a token (none stands in the export today)
 
@@ -265,14 +265,16 @@ def build(repo, ref="HEAD"):
 
 
 def scan(files):
-    """[(path, line, forbidden string)] - every place an exported text holds one of FORBIDDEN."""
+    """[(path, line, forbidden string)] - every place an exported text holds one of FORBIDDEN, in any letter case (casefold)."""
     hits = []
+    folded = [(tok, tok.casefold()) for tok in FORBIDDEN]       # case-insensitive on both sides: `StorageBox`, `bybit_`, `GEORGE STERN` are the same leak (TK-1105)
     for path in sorted(files):
         raw = files[path]
         if b"\0" in raw:
             continue
         for i, line in enumerate(raw.decode("utf-8", "replace").split("\n"), 1):
-            hits += [(path, i, tok) for tok in FORBIDDEN if tok in line]
+            low = line.casefold()
+            hits += [(path, i, tok) for tok, key in folded if key in low]
     return hits
 
 
