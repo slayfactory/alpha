@@ -570,7 +570,7 @@ def send_tool_listed(path, head=1_500_000):
     return send_tool_state(path, head) == "listed"
 
 
-PLAIN_REPLY = "Ответ владельцу — только через send_to_user: отправь этот же текст туда и закрой ход одной строкой ≤ {n} зн."
+PLAIN_REPLY = "Длинный текстовый ответ (> {n} зн. или > 1 строки) при доступном send_to_user: текст разрешён (В-317), только счёт в журнале; send_to_user — добровольный путь без дубля."
 
 
 def plain_reply_check(path, text, sent, closing_max=60):
