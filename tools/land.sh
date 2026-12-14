@@ -21,7 +21,7 @@
 #   .claude/land-card         the kb card gate (before the merge and the suite)        .claude/land-kb      the kb check on the merged tree
 #   .claude/land-check        the suite on the merged tree (land_pytest.py: -n auto + the `serial` group) over $LAND_TESTS, default the whole of tools/tests/
 #   .claude/land-test-map     (TK-1078) path regex => test files: the landing runs only the test files of the touched modules (land_select.py: the diff trunk...branch);
-#                             an unmapped code path refuses; test infrastructure (conftest.py, the map, the selector ...) or --full forces the whole suite; only docs / kb /
+#                             an unmapped code path refuses; test infrastructure (conftest.py, the selector, land_pytest.py, .claude/land-* but not the map) or --full forces the whole suite; a map edit runs its added rows' tests + the map's guard tests (TK-1096); only docs / kb /
 #                             `-` rows = no suite (the kb check stays). The map comes from the trunk commit, like the commands.
 #   .claude/land-check-allow  (optional) node ids that may fail, one per line; a failed id outside it, an ERROR row or no FAILED row refuses
 # INSTALLED WORKFLOW (TK-1091, land_lib.sh): `python tools/portable-workflow/install.py --check --repo .` must be in sync (~/.claude + the trunk guard of this repo) or the landing refuses with one line naming the cure;

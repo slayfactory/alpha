@@ -262,6 +262,21 @@ class MapEdit(unittest.TestCase):
         git(d, "checkout", "-q", "master")
         self.assertEqual(select(d, "br-f")[:2], (0, "FULL"))
 
+    def test_an_added_or_changed_gate_row_runs_everything_and_a_deleted_one_does_not(self):
+        """TK-1096 v2: `@ONLY:^never$ => test_a test_b` would switch those tests off for every later landing: the landing that adds or changes such a row runs the whole suite."""
+        d = map_repo()
+        edit(d, "br-a", {MAPF: MAP + GUARD + "@ONLY:^never$ => tools/tests/test_hooks.py tools/tests/test_kb.py\n"})
+        rc, out, err = select(d, "br-a")
+        self.assertEqual((rc, out), (0, "FULL"), err)
+        self.assertIn("@ONLY", err)
+        d = map_repo("@ONLY:^tools/gate\\.py$ => tools/tests/test_hooks.py\n")
+        edit(d, "br-b", {MAPF: MAP + GUARD + "@ONLY:^tools/other\\.py$ => tools/tests/test_hooks.py\n"})              # a CHANGED gate row
+        self.assertEqual(select(d, "br-b")[:2], (0, "FULL"))
+        edit(d, "br-c", {MAPF: MAP + GUARD})                                                                           # the gate row deleted: more tests run, never fewer
+        self.assertEqual(select(d, "br-c")[:2], (0, GT))
+        edit(d, "br-d", {MAPF: MAP + GUARD + "@ONLY:^tools/gate\\.py$ => tools/tests/test_hooks.py\n# a comment\n"})    # an unchanged gate row stays a plain map edit
+        self.assertEqual(select(d, "br-d")[:2], (0, GT))
+
     def test_a_deleted_or_changed_row_that_leaves_a_tracked_file_without_a_row_is_refused(self):
         d = map_repo()
         edit(d, "br-b", {MAPF: (MAP + GUARD).replace("^tools/old\\.py$ => -\n", "")})            # the row of tools/old.py is gone, the file is still there
@@ -473,16 +488,26 @@ class RealMap(unittest.TestCase):
         slow = {t + "test_land.py", t + "test_portable_land.py"}
         self.assertEqual(self.picked("M", ".claude/land-test-map"), guard)                      # a map edit alone: the map's guard
         self.assertEqual(self.LS.select([("M", ".claude/land-test-map")], self.rules)[0], "LIST")
-        for p in (".claude/hooks/alpha_hooks.py", ".claude/settings.json", "tools/kb.py", "tools/portable-workflow/hooks/alpha_hooks.py",
+        for p in (".claude/hooks/alpha_hooks.py", "tools/kb.py", "tools/portable-workflow/hooks/alpha_hooks.py",
                   "tools/portable-workflow/agents/x.md", ".claude/agents/x.md", "kb/task/TK-1.md", "kb/decision/x.md"):
             self.assertFalse(self.picked("M", p) & slow, p)                                    # no hook / kb / chron edit pays the ~430 s of the two landing suites
         remote = "tools/land_remote" + chr(46) + "py"      # built, not written: test_map_covers routes every tracked path a test NAMES to that test (land_remote.py has its own row)
         for p in ("tools/land.sh", remote, "tools/portable-workflow/bin/land.sh", "tools/portable-workflow/bin/land_lib.sh",
-                  "tools/portable-workflow/bin/land_weight.py", "tools/portable-workflow/install.py", "tools/tests/land_fakes.py"):
+                  "tools/portable-workflow/bin/land_weight.py", "tools/portable-workflow/install.py", "tools/tests/land_fakes.py",
+                  # the trunk guard, the LAND-record gate and the hook wiring (verifier's probe: reference-transaction.sh + land_gate.py alone skipped both suites)
+                  "tools/portable-workflow/hooks/land_gate.py", "tools/portable-workflow/hooks/reference-transaction.sh", ".claude/hooks/land_gate.py", ".claude/settings.json"):
             self.assertTrue(slow <= self.picked("M", p), p)                                    # the machinery itself runs them
+        self.assertEqual(self.picked("M", ".claude/hooks/land_gate.py") & slow, slow)
         for p in ("tools/portable-workflow/bin/land_pytest.py", "tools/portable-workflow/bin/land_select.py", ".claude/land-check", ".claude/land-check-allow"):
             self.assertEqual(self.LS.select([("M", p)], self.rules)[0], "FULL", p)
         self.assertTrue(self.LS.select([("M", ".claude/land-test-map")], self.rules)[0] != "FULL")
+
+    def test_gate_rows_name_only_the_two_landing_suites(self):
+        """TK-1096 v2: an `@ONLY:` row switches tests off for every later landing, so the real map may gate only the two landing suites (a new gate row is also FULL for its own landing)."""
+        gates = [r for r in self.rules if r.gate]
+        self.assertTrue(gates)
+        for r in gates:
+            self.assertEqual(set(r[1]), {"tools/tests/test_land.py", "tools/tests/test_portable_land.py"}, r.key[0][:60])
 
     def test_every_named_test_file_exists(self):
         for _, t in self.rules:

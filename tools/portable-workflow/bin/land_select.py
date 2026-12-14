@@ -19,8 +19,8 @@
   An edit of the map itself (TK-1096) is NOT full: the selection = the tests of the rows ADDED or CHANGED against the trunk map + the tests the TRUNK map routes the map's own path
   to (the guard: land_select + map_covers). The rules in force are the trunk's UNITED with the added rows (a row added by the branch can classify a new path, never shrink the
   selection of a mapped one: every row's tests are united). Safety nets: a row DELETED or CHANGED while a tracked file of the branch that it matched is left with no row = a
-  REFUSAL (the stale-map guard, before any test runs); a new row that says FULL, a branch map that drops the map's own guard tests, a trunk map without a row for the map, or a
-  branch that deletes the map = FULL; a malformed branch map = a REFUSAL.
+  REFUSAL (the stale-map guard, before any test runs); a new row that says FULL, a branch map that drops the map's own guard tests, an added or changed `@ONLY:` gate row (it could switch other tests off
+  for every later landing), a trunk map without a row for the map, or a branch that deletes the map = FULL; a malformed branch map = a REFUSAL.
   Every named test file must exist in the tree that is tested: without `--exists-in` in the current directory (the landing runs it inside the MERGED tree); with `--exists-in REV`
   (the check before the merge) in REV OR on the trunk - the branch may predate a test file that the trunk added together with its map row, and the merged tree has both
   (TK-1083: a real landing was refused for tools/tests/test_subagent_start.py). A file in neither is a refusal: a stale map is never a smaller run.
@@ -161,6 +161,8 @@ def map_edit(trunk, branch, status, trunk_rules):
         return "the edit drops a test the trunk routes %s to (%s)" % (MAP_PATH, ", ".join(sorted(guard - tests_of(new, MAP_PATH)))), [], set()
     if any(r[1] == ["FULL"] for r in added):
         return "a new map row says FULL", [], set()
+    if any(r.gate for r in added):              # a gate row switches tests OFF for every later landing: a branch cannot add or change one on its own run
+        return "an `@ONLY:` gate row is added or changed (it decides which tests every later landing skips)", [], set()
     tree = git("ls-tree", "-r", "--name-only", "-z", branch)
     if tree is None:
         refuse("git ls-tree %s failed" % branch)

@@ -42,9 +42,11 @@
 ^tools/land\.sh$                                   => tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
 
 # the two slow suites (test_land.py + test_portable_land.py = 80 % of the suite's test time, measured on srv 14.12) run ONLY when the landing machinery changes: the scripts, the runner,
-# the selector, the installer, the srv offload, their own tests and helpers. A hook-only, kb, chron or map-only edit never runs them (the rows above still say that they READ those
-# files: test_map_covers keeps checking it; this row decides only when the landing is worth their ~430 s).
-@ONLY:^(tools/(land\.sh|land_remote\.py)|tools/portable-workflow/(bin/land(_lib\.sh|\.sh|_pytest\.py|_select\.py|_weight\.py)|install\.py)|tools/tests/(test_land|test_portable_land|land_fakes|test_land_select)\.py)$ => tools/tests/test_land.py tools/tests/test_portable_land.py
+# the selector, the installer, the srv offload, the trunk guard + the LAND-record gate (land_gate.py, reference-transaction.sh) and the hook wiring (.claude/settings.json), their own tests
+# and helpers. Any other hook-only, kb, chron or map-only edit never runs them (the rows above still say that they READ those
+# files: test_map_covers keeps checking it; this row decides only when the landing is worth their ~430 s). An `@ONLY:` row may name only these two files (RealMap checks it), and a branch
+# that adds or changes an `@ONLY:` row gets the FULL suite (land_select.map_edit): the gate cannot be used to switch other tests off.
+@ONLY:^(tools/(land\.sh|land_remote\.py)|tools/portable-workflow/(bin/land(_lib\.sh|\.sh|_pytest\.py|_select\.py|_weight\.py)|install\.py|hooks/(land_gate\.py|reference-transaction\.sh))|\.claude/(hooks/land_gate\.py|settings\.json)|tools/tests/(test_land|test_portable_land|land_fakes|test_land_select)\.py)$ => tools/tests/test_land.py tools/tests/test_portable_land.py
 
 # ---- chronicle, kb ----
 ^tools/chron\.py$                                  => tools/tests/test_chron.py tools/tests/test_chron_fmap.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py
