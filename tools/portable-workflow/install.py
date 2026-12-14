@@ -9,10 +9,10 @@ trunk name(s) of that repo filled in (land_gate.trunks: $LAND_TRUNK, else origin
 token); see the header of that file for what it cannot stop. Refuses (exit 2, nothing written) when core.hooksPath is set (git would not look in that dir, or the dir is shared with other repos) or when
 a reference-transaction hook that is not the trunk guard is already there. A trunk guard of an older text is backed up and replaced. Re-run it after the trunk of the repo changes.
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py ->
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py + subagent_start.py ->
 <home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
-registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task), keeping every
-other entry, and sets the native child cap in its `env` (CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1). Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
+registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task; SubagentStart runs its own
+subagent_start.py: the child's task card + the seven moves for a critic / verifier, TK-1084), keeping every other entry, and sets the native child cap in its `env` (CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1). Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
 import argparse
 import importlib.util
 import json
@@ -26,13 +26,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->"
 SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
 HOOK = "workflow_hooks.py"
+START = "subagent_start.py"  # the SubagentStart hook (TK-1084): its own script, so its entry is told apart from the workflow_hooks.py ones
 SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every spawn tool
 PRE = SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit"  # + the other T3 spawns, the shell (force-push, land_gate), the artifact writes, file edits (land_gate: the LAND records)
 POST = SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send"  # a cancelled delegated task frees its slot; a message to a stopped child resumes it (TK-1076)
 EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
-TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
+TIMEOUT = {"PreToolUse": 20, "SubagentStart": 5}  # the 5th child waits for a 3 s RAM / CPU sample
 BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
-HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py")  # copied next to the hook
+HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", START)  # copied next to the hook
 GIT_HOOK_SRC, GIT_HOOK, GUARD_MARK = "reference-transaction.sh", "reference-transaction", "# trunk-guard: managed by"  # source in hooks/ (never copied to <home>), the name git looks for, the marker of OUR hook
 ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"}  # native child cap (4 + 1 floating) and no nesting; Claude Code docs, env-vars, v2.1.217+
 
@@ -130,7 +131,7 @@ class Run:
         if not self.dry:
             open(dst, "w", encoding="utf-8", newline="\n").write(new)
 
-    def hook_command(self):
+    def hook_command(self, script=HOOK):
         home = os.path.dirname(self.claude)
         if os.name == "nt":
             if not home.isascii() and os.path.isdir(home):  # a Cyrillic HOME breaks the shell: use the ASCII 8.3 path of the home folder
@@ -138,8 +139,8 @@ class Run:
                 buf = ctypes.create_unicode_buffer(1024)
                 if ctypes.windll.kernel32.GetShortPathNameW(home, buf, 1024):
                     home = buf.value  # `.claude/hooks/workflow_hooks.py` stays as is: it is the marker that makes a second install a no-op
-            return 'python -S "%s"' % os.path.join(home, ".claude", "hooks", HOOK).replace("\\", "/")
-        return 'python3 -S "%s"' % os.path.join(home, ".claude", "hooks", HOOK)
+            return 'python -S "%s"' % os.path.join(home, ".claude", "hooks", script).replace("\\", "/")
+        return 'python3 -S "%s"' % os.path.join(home, ".claude", "hooks", script)
 
     def source_files(self):
         """[(source, installed)] for every plain file the installer copies."""
@@ -216,6 +217,9 @@ class Run:
         for event, matcher in EVENTS:
             if not any(e.get("matcher") == matcher and any(h.get("command") == cmd for h in e.get("hooks", [])) for e in hooks.get(event, [])):
                 bad.append(f"missing {sp}: hook {event}" + (f" [{matcher}]" if matcher else ""))
+        start = self.hook_command(START)
+        if not any(h.get("command") == start for e in hooks.get("SubagentStart", []) for h in e.get("hooks", [])):
+            bad.append(f"missing {sp}: hook SubagentStart ({START})")
         env = (json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}).get("env", {})
         for k, v in ENV.items():
             if env.get(k) != v:
@@ -236,6 +240,8 @@ class Run:
         hooks = data.setdefault("hooks", {})
         for event in dict.fromkeys(e for e, _ in EVENTS):  # one pass per event: drop our old entries, then add every matcher
             hooks[event] = [e for e in hooks.get(event, []) if not any(HOOK in (h.get("command") or "") for h in e.get("hooks", []))]
+        hooks["SubagentStart"] = [e for e in hooks.get("SubagentStart", []) if not any(START in (h.get("command") or "") for h in e.get("hooks", []))]
+        hooks["SubagentStart"].append({"hooks": [{"type": "command", "command": self.hook_command(START), "timeout": TIMEOUT["SubagentStart"]}]})
         for event, matcher in EVENTS:
             entries = hooks[event]
             entry = {"hooks": [{"type": "command", "command": cmd, "timeout": TIMEOUT.get(event, 10)}]}
@@ -248,7 +254,7 @@ class Run:
             return
         if os.path.exists(path):
             self.save_old(path)
-        self.say(f"write   {path} (hook entries: {', '.join(e for e, _ in EVENTS)}; command: {cmd})")
+        self.say(f"write   {path} (hook entries: {', '.join([e for e, _ in EVENTS] + ['SubagentStart'])}; command: {cmd})")
         if not self.dry:
             open(path, "w", encoding="utf-8", newline="\n").write(new)
 

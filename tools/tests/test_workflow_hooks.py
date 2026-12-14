@@ -870,7 +870,7 @@ class Install(unittest.TestCase):
                     "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "hooks/land_gate.py", "hooks/shared_checks.py", "bin/land.sh", "CLAUDE.md", "settings.json"):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
-        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "SessionStart", "Stop", "SubagentStop", "UserPromptSubmit"])
+        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "SessionStart", "Stop", "SubagentStart", "SubagentStop", "UserPromptSubmit"])  # SubagentStart: its own script (TK-1084)
         self.assertEqual(s["hooks"]["SessionStart"][0]["matcher"], "startup|resume|compact|clear")
         self.assertEqual(s["env"]["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"], "5")  # the native child cap: 4 + 1 floating (owner 14.12)
         self.assertEqual(s["env"]["CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"], "1")
@@ -879,7 +879,7 @@ class Install(unittest.TestCase):
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
-            self.assertIn("workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install
+            self.assertIn("subagent_start.py" if ev == "SubagentStart" else "workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install
         again = self.install(home)
         self.assertTrue(again.stdout.strip() and all(ln.startswith("same") for ln in again.stdout.strip().splitlines()), again.stdout)
         s2 = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
