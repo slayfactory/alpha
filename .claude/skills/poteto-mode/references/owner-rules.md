@@ -8,7 +8,7 @@ Moved to their one home (TK-1011): one plan → one batch, no pointless waiting 
 |---|---|---|
 | No infra deploys while a count runs; a flaky-test fix = an A/B on the failing run. | 13.10, 08.10 | research-rules |
 | A rule changed mid-run: find and stop every unit still implementing the old rule. | 09.12 | design-vs-owner-words-before-run |
-| Moving or rewriting: verified behaviour as it was; experiments only if worse by measurement. | prefs 20 | — |
+| Moving or rewriting: verified behaviour as it was; experiments only if worse by measurement. | — | — |
 | The algorithm is optimal, not the first; drop extra old steps before a run; a speedup needs the byte-for-byte gate. | В-170, В-32 | preferences 6 |
 | Deadlines: the shortest realistic time for the task, no reserve; one number at once, with the breakdown (step → minutes → ready time) in the same line. | — | preferences 5 |
 | Before deleting `/data/X/sub` grep `"/sub"` and the ROOT constants in live tools; check after. | 29.11 | srv-delete-grep-constructed-paths |
