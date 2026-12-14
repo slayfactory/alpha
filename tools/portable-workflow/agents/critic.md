@@ -1,6 +1,6 @@
 ---
 name: critic
-description: "крит — attacks a plan, a protocol before a run, a result or a claim before it reaches the owner: seven moves, be water, two axes. The turbo-critic only on the owner's request."
+description: "крит — attacks a plan, a protocol before a run, a result or a claim before it reaches the owner: seven moves, be water, two axes. The turbo-critic for a heavy review."
 model: claude-opus-5-5
 effort: high
 disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code

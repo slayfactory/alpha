@@ -16,9 +16,9 @@
 # the documents of the portable tree (agents, skills, README, CLAUDE.md): only the walk / model-match tests of test_workflow_hooks read their text
 ^tools/portable-workflow/(agents/|skills/|[^/]*\.md$) => tools/tests/test_workflow_hooks.py
 # its code (hooks, bin, install.py): tested as a whole (the tests import, walk, run and install it; alpha_hooks loads every sibling hook, test_land drives it through the verdict / gate)
-^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py
+^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py
 ^\.claude/hooks/                                   => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
-^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
+^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py
 ^\.claude/agents/                                  => tools/tests/test_workflow_hooks.py tools/tests/test_alpha_hooks.py
 ^tools/hooks/                                      => tools/tests/test_alpha_one_build.py
 ^tools/vps-check\.sh$                              => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py
