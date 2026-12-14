@@ -96,7 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ". \"$CLAUDE_PROJECT_DIR/.claude/hooks/prefilter.sh\" || exit 2; python -S \"$CLAUDE_PROJECT_DIR/tools/portable-workflow/hooks/launch.py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\" <<<\"$HOOK_STDIN\"",
+            "command": "F=\"$CLAUDE_PROJECT_DIR/.claude/hooks/prefilter.sh\"; HOOK_STDIN=; [ -r \"$F\" ] && . \"$F\" && [ -n \"$HOOK_STDIN\" ] || exit 2\nP=python; command -v python >/dev/null 2>&1 || P=python3\n\"$P\" -S \"$CLAUDE_PROJECT_DIR/tools/portable-workflow/hooks/launch.py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py\" <<HOOK_EVENT_END_8f3a\n$HOOK_STDIN\nHOOK_EVENT_END_8f3a\nrc=$?; [ \"$rc\" -lt 126 ] || [ \"$rc\" -gt 127 ] || exit 2; exit \"$rc\"",
             "timeout": 20
           }
         ]
