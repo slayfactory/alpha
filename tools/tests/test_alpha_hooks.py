@@ -1033,6 +1033,29 @@ class LexiconPack(unittest.TestCase):
         self.assertIsNone(self.stop("Влито в master `3931aa52`, 3 файла."))
         self.assertIsNone(self.stop("Влито, 20261213 и deadbeef, 3 файла."))  # digits only / letters only are not a hash
 
+    def test_average_word_blocked_hard_parts_and_quoted_pass(self):
+        self.assertIn("в среднем", self.stop("В среднем +3,2 % в месяц, 3 файла.")["reason"])
+        self.assertIn("в среднем", self.stop("Средний месяц +3 %, 3 файла.")["reason"])
+        self.assertIsNone(self.stop("По месяцам: 8 из 16 ≥ +3 %, 3 файла."))
+        self.assertIsNone(self.stop("Владелец: «в среднем» не писать, 3 файла."))
+        self.assertIn("в среднем", self.stop("Усреднённый месяц +3 %, 3 файла.")["reason"])
+        self.assertIn("в среднем", self.stop("Усреднённо +3 % в месяц, 3 файла.")["reason"])
+        self.assertIn("в среднем", self.stop("Речь о среднем значении +3 %, 3 файла.")["reason"])
+        self.assertIn("в среднем", self.stop("Средне за месяц +3 %, 3 файла.")["reason"])
+        self.assertIsNone(self.stop("Средняя линия канала выше, 3 файла."))
+        self.assertIsNone(self.stop("Среднесрочный план готов, 3 файла."))
+        self.assertIsNone(self.stop("Посредник ответил, 3 файла."))
+        self.assertIsNone(self.stop("Средство найдено, 3 файла."))
+        self.assertIn("в среднем", self.stop("Усреднённый результат +3 %, 3 файла.")["reason"])
+        self.assertIn("в среднем", self.stop("Average +3 % в месяц, 3 файла.")["reason"])
+        self.assertIsNone(self.stop("Скользящая средняя 20 периодов, 3 файла."))
+        self.assertIsNone(self.stop("Средняя скользящая выше цены, 3 файла."))
+        self.assertIsNone(self.stop("Усреднение позиции закрыто, 3 файла."))
+        self.assertIsNone(self.stop("Усреднить вход не будем, 3 файла."))
+        self.assertIsNone(self.stop("Усреднять вход нельзя, 3 файла."))
+        self.assertIsNone(self.stop("Average True Range вырос, 3 файла."))
+        self.assertIsNone(self.stop("Moving average пересечена, 3 файла."))
+
     def test_soft_rows_are_logged_never_injected_nor_blocked(self):
         open(LOG, "w").close() if os.path.exists(LOG) else None
         for reply in ("Победитель найден: вариант B, 3 файла.", "Критик говорит, что линия работает: 3 файла.", "Нужна аренда сервера, 3 файла."):

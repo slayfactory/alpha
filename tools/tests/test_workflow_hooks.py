@@ -489,6 +489,29 @@ class Stop(unittest.TestCase):
         self.assertIsNone(self.stop("Готово: путь `/clear/x`, «/clear» не прошу, 3 файла.", sid="c2"))
         self.assertIsNone(self.stop("Победитель найден, критик говорит: работает. 3 файла.", sid="c3"))  # soft: counted, not returned
 
+    def test_average_word_is_hard_parts_and_quoted_pass(self):
+        self.assertIn("в среднем", self.stop("В среднем +3,2 % в месяц, 3 файла.", sid="a1")["reason"])
+        self.assertIn("в среднем", self.stop("Средний месяц +3 %, 3 файла.", sid="a2")["reason"])
+        self.assertIsNone(self.stop("По месяцам: 8 из 16 ≥ +3 %, 3 файла.", sid="a3"))
+        self.assertIsNone(self.stop("Владелец: «в среднем» не писать, 3 файла.", sid="a4"))
+        self.assertIn("в среднем", self.stop("Усреднённый месяц +3 %, 3 файла.", sid="b0")["reason"])
+        self.assertIn("в среднем", self.stop("Усреднённо +3 % в месяц, 3 файла.", sid="b1")["reason"])
+        self.assertIn("в среднем", self.stop("Речь о среднем значении +3 %, 3 файла.", sid="b2")["reason"])
+        self.assertIn("в среднем", self.stop("Средне за месяц +3 %, 3 файла.", sid="b3")["reason"])
+        self.assertIsNone(self.stop("Средняя линия канала выше, 3 файла.", sid="c0"))
+        self.assertIsNone(self.stop("Среднесрочный план готов, 3 файла.", sid="c1"))
+        self.assertIsNone(self.stop("Посредник ответил, 3 файла.", sid="c2"))
+        self.assertIsNone(self.stop("Средство найдено, 3 файла.", sid="c3"))
+        self.assertIn("в среднем", self.stop("Усреднённый результат +3 %, 3 файла.", sid="d0")["reason"])
+        self.assertIn("в среднем", self.stop("Average +3 % в месяц, 3 файла.", sid="d1")["reason"])
+        self.assertIsNone(self.stop("Скользящая средняя 20 периодов, 3 файла.", sid="e0"))
+        self.assertIsNone(self.stop("Средняя скользящая выше цены, 3 файла.", sid="e1"))
+        self.assertIsNone(self.stop("Усреднение позиции закрыто, 3 файла.", sid="e2"))
+        self.assertIsNone(self.stop("Усреднить вход не будем, 3 файла.", sid="e3"))
+        self.assertIsNone(self.stop("Усреднять вход нельзя, 3 файла.", sid="e4"))
+        self.assertIsNone(self.stop("Average True Range вырос, 3 файла.", sid="e5"))
+        self.assertIsNone(self.stop("Moving average пересечена, 3 файла.", sid="e6"))
+
     def test_first_line_is_logged_only_rent_not_checked_hashes_hard(self):
         self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))
         self.assertIsNone(self.stop("Нужна аренда сервера.", sid="f2"))  # a trading-research row: not in the user-level rules
