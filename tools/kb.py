@@ -991,17 +991,16 @@ def new_done_gaps(text, was_done):
     return []
 
 
-def staged_done_cards(kb):
-    """[(путь, текст в индексе, был ли done в HEAD)] для staged kb/task/TK-N.md (добавлены или изменены)."""
+def changed_done_cards(kb, names, new_rev, old_rev):
+    """[(путь, текст в new_rev, был ли done в old_rev)] для карточек kb/task/TK-N.md и kb/decision/*.md из names; new_rev "" = индекс."""
     out = []
-    items = git_lines(kb.repo, "diff", "--cached", "--name-only", "--diff-filter=AM", "-z", "--", kb.rel)
-    for name in items:
+    for name in names:
         if not re.fullmatch(r".*kb/(?:task/TK-\d+|decision/[^/]+)\.md", name.replace("\\", "/")):
             continue
-        new = subprocess.run(["git", "-C", str(kb.repo), "show", ":" + name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        new = subprocess.run(["git", "-C", str(kb.repo), "show", "%s:%s" % (new_rev, name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         if new.returncode != 0:
             continue
-        old = subprocess.run(["git", "-C", str(kb.repo), "show", "HEAD:" + name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        old = subprocess.run(["git", "-C", str(kb.repo), "show", "%s:%s" % (old_rev, name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         was_done = False
         if old.returncode == 0:
             try:
@@ -1010,6 +1009,27 @@ def staged_done_cards(kb):
                 pass
         out.append((name, new.stdout.decode("utf-8", "replace"), was_done))
     return out
+
+
+def staged_done_cards(kb):
+    """[(путь, текст в индексе, был ли done в HEAD)] для staged kb/task/TK-N.md (добавлены или изменены)."""
+    names = git_lines(kb.repo, "diff", "--cached", "--name-only", "--diff-filter=AM", "-z", "--", kb.rel)
+    return changed_done_cards(kb, names, "", "HEAD")
+
+
+def cmd_cardgate(kb, a):
+    """tools/land.sh, предусловия (до слияния и до набора тестов): те же пробелы карточек, что видит precommit в коммите слияния
+    (State / Algorithm / Weak points / метрики у карточки, ставшей done), но по ветке: карточки, изменённые в base...head, против merge-base."""
+    mb = git_lines(kb.repo, "merge-base", a.base, a.head)
+    if not mb:
+        raise KbError("нет merge-base %s %s" % (a.base, a.head))
+    names = git_lines(kb.repo, "diff", "--name-only", "--diff-filter=AM", "-z", "%s...%s" % (a.base, a.head), "--", kb.rel)
+    bad = [(n, g) for n, t, w in changed_done_cards(kb, names, a.head, mb[0].strip()) for g in [card_gaps(t, w) + new_done_gaps(t, w)] if g]
+    for name, gaps in bad:
+        print("kb cardgate: %s set to done —" % name)
+        for g in gaps:
+            print("  - " + g)
+    return 1 if bad else 0
 
 
 def cmd_precommit(kb, a):
@@ -1136,6 +1156,10 @@ def main(argv=None):
     s = sp.add_parser("precommit", help="check, только если в коммит попал kb/")
     s.add_argument("--changed", action="store_true", help="смотреть любые правки kb/ (не только staged)")
     s.set_defaults(fn=cmd_precommit)
+    s = sp.add_parser("cardgate", help="карточки, ставшие done в base...head, без State / Algorithm / метрик (предусловие tools/land.sh); код 1")
+    s.add_argument("base")
+    s.add_argument("head")
+    s.set_defaults(fn=cmd_cardgate)
     s = sp.add_parser("relations", help="отчёт (не проверка, код 0): замены, названные в тексте решений, но не объявленные в supersedes / amends")
     s.add_argument("--all", action="store_true", help="и уже объявленные")
     s.set_defaults(fn=cmd_relations)

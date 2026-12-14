@@ -22,6 +22,7 @@ spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
 H = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(H)
 sys.path.insert(0, os.path.dirname(os.path.abspath(HOOK)))
+from land_fakes import fake_pythons  # noqa: E402  (tools/tests/land_fakes.py: shared with test_portable_land.py)
 import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
            LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_TEST_CMD="true", LAND_GH="false", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
@@ -872,6 +873,98 @@ class LandWeight(Isolated):
         self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(w))
         self.assertTrue(git(self.d, "branch", "--list", "fresh"))
+
+
+class LandPython(Isolated):
+    """The interpreter of the script steps is the first of python python3 py that can import pytest; a missing pytest is a refusal, never a failed test."""
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        self.sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % self.sha[:9])
+
+    def run_with(self, spec, *a):
+        fake, log = fake_pythons(spec)
+        rc, out = land_env(self.d, *a, PATH=fake + os.pathsep + os.environ["PATH"])
+        calls = open(log).read() if os.path.exists(log) else ""
+        return rc, out, calls
+
+    def test_python3_without_pytest_ahead_of_a_good_python_is_not_used(self):
+        rc, out, calls = self.run_with({"python3": "nopytest", "python": "good"}, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python -S", calls)   # the good one ran the weight helper
+        self.assertNotIn("python3 -S", calls)
+
+    def test_a_python_without_pytest_is_skipped_for_the_next_candidate(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"}, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -S", calls)
+        self.assertNotIn("python -S", calls)
+
+    def test_no_candidate_with_pytest_is_one_loud_refusal_naming_them(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "broken", "py": "nopytest"}, "--check", "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(out.count("REFUSED"), 1, out)
+        for word in ("python (no pytest)", "python3 (does not run)", "py (no pytest)"):
+            self.assertIn(word, out)
+        self.assertNotIn("FAILED", out)
+
+
+class CardGate(Isolated):
+    """tools/kb.py cardgate in the preconditions: a done card without «State» / «Algorithm:» is refused before the merge and before any test command."""
+    FULL = ("---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-11\nlinks: []\nsupersedes: []\n---\n"
+            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## State\nok\n\n## Weak points\n- x\n\n## Development\n- y\n")
+
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        os.makedirs(os.path.join(self.d, "tools"))
+        shutil.copy(os.path.join(os.path.dirname(LAND), "kb.py"), os.path.join(self.d, "tools", "kb.py"))
+        os.makedirs(os.path.join(self.d, "kb", "task"))
+        open(os.path.join(self.d, "kb", "kb.toml"), "w", encoding="utf-8").write('title = "T"\n[check]\norphans = "off"\n')
+        git(self.d, "add", "tools", "kb")
+        git(self.d, "commit", "-qm", "kb tool")
+        self.marker = os.path.join(tempfile.mkdtemp(), "suite-ran").replace("\\", "/")
+        self.env = {"LAND_TEST_CMD": "touch '%s'" % self.marker}
+
+    def card_branch(self, name, text, extra=None):
+        files = {"kb/task/TK-1.md": text}
+        files.update(extra or {})
+        sha = branch(self.d, name, files)
+        verdict("LAND %s %s" % (name, sha[:9]))
+
+    def test_card_without_state_is_refused_before_any_test_command(self):
+        for name, extra in (("card-only", None), ("with-code", {"tools/x.py": "x = 1\n"})):   # docs weight, and a code diff that needs the suite
+            self.card_branch(name, self.FULL.replace("## State\nok\n", "## Next\nok\n"), extra)
+            rc, out = land_env(self.d, name, **self.env)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("kb card gate", out)
+            self.assertIn("State", out)
+            self.assertFalse(os.path.exists(self.marker), name)
+            self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")), name)   # refused before the merge started
+            rc, out = land_env(self.d, "--check", name, **self.env)                                # the preconditions alone say it too
+            self.assertEqual(rc, 1, out)
+
+    def test_card_without_algorithm_is_refused(self):
+        self.card_branch("no-algo", self.FULL.replace("Algorithm:", "Note:"))
+        rc, out = land_env(self.d, "no-algo", **self.env)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("Algorithm", out)
+
+    def test_complete_card_lands_and_the_suite_runs(self):
+        self.card_branch("good", self.FULL, {"tools/x.py": "x = 1\n"})
+        rc, out = land_env(self.d, "good", **self.env)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(self.marker))
+
+    def test_a_card_that_was_already_done_is_not_asked_again(self):
+        self.card_branch("old", self.FULL)
+        land_env(self.d, "old", **self.env)
+        self.card_branch("again", self.FULL.replace("## State\nok\n", "## Next\nok\n"))
+        rc, out = land_env(self.d, "again", **self.env)
+        self.assertEqual(rc, 0, out)
 
 
 if __name__ == "__main__":

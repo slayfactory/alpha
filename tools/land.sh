@@ -12,6 +12,7 @@
 #   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
 #   research ...) and every rule file keeps the verifier. A diff with no code (only kb/ docs/) skips gates 3-5.
+# The python of every script step is the first of `python python3 py` that can import pytest (land_python.sh); none = a refusal naming the candidates.
 # Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition. Env: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_GH (gh),
 # LAND_KB_CMD (python tools/kb.py check), LAND_TEST_CMD (the full suite on the merged tree: land_pytest.py,
 # -n auto + the `serial` group, serial when xdist is absent; the only place the full suite runs), LAND_TEST_ALLOW (node ids that may fail: the known test_srv_offload_paths one), LAND_NO_PUSH=1 (no remote steps).
@@ -25,7 +26,8 @@ die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
 LW=$(cd "$(dirname "$0")" && pwd)/portable-workflow/bin   # the shared core: land_weight.py, land_pytest.py
 DOCSALLOW=(--allow '^kb/task/TK-[0-9]+\.md$')   # alpha's docs-weight allowlist (the helper adds the docs/plan/ handoff files); a constant, never environment
-PY=""; for c in python3 python py; do command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1 && { PY=$c; break; }; done
+[ -f "$LW/land_python.sh" ] || die "land_python.sh missing ($LW)"
+. "$LW/land_python.sh"   # land_pick_python: PY = the first of python python3 py that can import pytest (the suite runner needs it), else one refusal naming the candidates
 has_remote() { [ -z "${LAND_NO_PUSH:-}" ] && git remote get-url "$REMOTE" >/dev/null 2>&1; }
 
 # ---- the cleanup of branches already merged (row #7: 84 merged, undeleted) ----
@@ -79,6 +81,7 @@ fi
 if [ "${1:-}" = "--sweep" ]; then
   shift; apply=0
   for f in "$@"; do case "$f" in --apply) apply=1;; *) die "--sweep takes --apply, got «$f»";; esac; done
+  land_pick_python
   cur=$(git branch --show-current); porc=$(git worktree list --porcelain); main_wt=$(echo "$porc" | sed -n '1s|^worktree ||p')
   cutoff=$(( $(date +%s) - 86400 ))
   live=$("$PY" -S -c 'import glob,json,os
@@ -132,6 +135,7 @@ B=${1:-}; TK=${2:-}
 [ -z "$TK" ] || echo "$TK" | grep -qE '^TK-[0-9]+$' || die "second argument is a card id TK-NNNN, got «$TK»"
 
 # ---- preconditions ----
+land_pick_python
 git rev-parse --show-toplevel >/dev/null 2>&1 || die "not a git repository"
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT" || die "cannot enter $ROOT"
@@ -213,13 +217,20 @@ if echo "$B" | grep -qE '(^|/)refactor'; then
 fi
 fi
 
+# 2b. the kb card gate BEFORE the merge and the suite (the same gaps `kb.py precommit` finds at the merge commit: a card that becomes done needs «State»,
+#     «Algorithm:», «Weak points», the run metrics; a miss used to cost a whole suite run first). tools/kb.py of the trunk; LAND_KB_CMD stands in for the kb tool in
+#     a repository that has none (the throwaway repos of the tests). The commit-time gate stays as it is.
+if [ -f tools/kb.py ]; then
+  CGOUT=$("$PY" tools/kb.py cardgate "$TRUNK" "$B" 2>&1) || { echo "$CGOUT" | tail -8 >&2; die "kb card gate: a card of $B set to done lacks required parts (see above)"; }
+elif [ -z "${LAND_KB_CMD:-}" ]; then die "tools/kb.py missing (set LAND_KB_CMD)"; fi
+
 echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES"
 [ $only_check = 0 ] || exit 0
 
 # ---- the land ----
 git merge --no-ff --no-commit "$B" >/dev/null 2>&1 || { git merge --abort 2>/dev/null; die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"; }
 KB=${LAND_KB_CMD:-}
-if [ -z "$KB" ]; then [ -f tools/kb.py ] || { git merge --abort; die "tools/kb.py missing (set LAND_KB_CMD)"; }; KB="python tools/kb.py check"; fi
+if [ -z "$KB" ]; then [ -f tools/kb.py ] || { git merge --abort; die "tools/kb.py missing (set LAND_KB_CMD)"; }; KB="$PY tools/kb.py check"; fi
 if ! KBOUT=$($KB 2>&1); then git merge --abort; echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
 if [ $DOCSW = 1 ]; then :   # docs weight: the kb check above is the check; no suite (a deleted file or docs/research is never docs weight, so no Chronicle check applies)
 else

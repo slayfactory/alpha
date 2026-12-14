@@ -25,11 +25,9 @@ cd "$ROOT" || die "cannot enter $ROOT"
 HERE=$(cd "$(dirname "$0")" && pwd)
 GATE="$HERE/../hooks/land_gate.py"
 [ -f "$GATE" ] || die "land_gate.py not found next to $HERE (run the portable-workflow installer)"
-PY=""
-for c in python3 python py; do
-  if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1; then PY=$c; break; fi
-done
-[ -n "$PY" ] || die "no working python on PATH"
+[ -f "$HERE/land_python.sh" ] || die "land_python.sh not found next to land.sh (run the portable-workflow installer)"
+. "$HERE/land_python.sh"
+land_pick_python   # the first of python python3 py with pytest, else one refusal naming the candidates
 
 WEIGHT="$HERE/land_weight.py"
 [ -f "$WEIGHT" ] || die "land_weight.py not found next to land.sh (run the portable-workflow installer)"

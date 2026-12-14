@@ -22,6 +22,7 @@ LAND = os.path.join(PW, "bin", "land.sh")
 spec = importlib.util.spec_from_file_location("land_gate", GATE)
 LG = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(LG)
+from land_fakes import fake_pythons  # noqa: E402  (tools/tests/land_fakes.py)
 LG.RECORDS = RECS  # in this process the records go to the fake home, never the owner's file
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
 for k in ("LAND_TRUNK", "LAND_PUSH", "WORKFLOW_HOOKS", "CLAUDE_PROJECT_DIR"):
@@ -605,6 +606,39 @@ class LandWeight(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
 
+class LandPython(unittest.TestCase):
+    """The interpreter of land.sh is the first of python python3 py that can import pytest (bin/land_python.sh); a missing pytest is a refusal, never a failed test."""
+    def setUp(self):
+        open(RECS, "w").close()
+        self.d = repo()
+        sha = branch(self.d, "feat-a", "master")
+        verdict(self.d, "LAND feat-a %s" % sha[:9])
+
+    def run_with(self, spec):
+        fake, log = fake_pythons(spec)
+        rc, out = land(self.d, "--check", "feat-a", env=dict(ENV, PATH=fake + os.pathsep + os.environ["PATH"]))
+        return rc, out, (open(log).read() if os.path.exists(log) else "")
+
+    def test_python3_without_pytest_ahead_of_a_good_python_is_not_used(self):
+        rc, out, calls = self.run_with({"python3": "nopytest", "python": "good"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python -S", calls)
+        self.assertNotIn("python3 -S", calls)
+
+    def test_a_python_without_pytest_is_skipped_for_the_next_candidate(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -S", calls)
+        self.assertNotIn("python -S", calls)
+
+    def test_no_candidate_with_pytest_is_one_loud_refusal_naming_them(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "broken", "py": "nopytest"})
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(out.count("REFUSED"), 1, out)
+        for word in ("python (no pytest)", "python3 (does not run)", "py (no pytest)"):
+            self.assertIn(word, out)
+
+
 class LandMain(Land):
     TRUNK = "main"
 
@@ -618,7 +652,7 @@ class Install(unittest.TestCase):
         claude = os.path.join(home, ".claude")
         self.assertTrue(os.path.isfile(os.path.join(claude, "bin", "land.sh")))
         self.assertTrue(os.path.isfile(os.path.join(claude, "hooks", "land_gate.py")))
-        for helper in ("land_weight.py", "land_pytest.py"):      # land.sh finds its shared helpers next to itself
+        for helper in ("land_weight.py", "land_pytest.py", "land_python.sh"):      # land.sh finds its shared helpers next to itself
             self.assertTrue(os.path.isfile(os.path.join(claude, "bin", helper)), helper)
         hooks = json.load(open(os.path.join(claude, "settings.json"), encoding="utf-8"))["hooks"]
         matchers = [e.get("matcher") for e in hooks["PreToolUse"]]
