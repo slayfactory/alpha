@@ -11,6 +11,11 @@ import time
 import unittest
 from unittest import mock
 
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 PW = os.path.join(ROOT, "tools", "portable-workflow", "hooks")
 STATE = tempfile.mkdtemp()
@@ -163,11 +168,11 @@ class Limit(Env):
 
     def _denied_and_kept(self, mod, d, patcher):
         before = self._bytes()
-        t0 = time.time()
-        with patcher:
+        clk = FakeClock()  # TK-1093: the bound is in SIMULATED seconds (a count of the waits the code asks for), not in wall seconds that a loaded machine stretches
+        with patcher, clk.patched():
             out = mod.spawn_gate(d)
         self.assertEqual(out, mod.BUSY_LINE)
-        self.assertLess(time.time() - t0, 8)  # the worst case stays far under the 20 s hook timeout
+        self.assertLessEqual(clk.waited, 3.5)  # designed worst case 2.5 s (lock) or 0.5 s (state retry): far under the 20 s hook timeout; the wall-clock twin is test_busy_denial_wall_time_under_8_s (timing)
         self.assertEqual(self._bytes(), before)  # nothing saved over, nothing lost
         self.assertEqual(len(live(self.sid)), 2)
 
@@ -179,6 +184,20 @@ class Limit(Env):
                 raise PermissionError(5, "Access denied")
             return real(path, *a, **k)
         self._denied_and_kept(CL, spawn(self.sid, 2), mock.patch("os.mkdir", mk))
+
+    @pytest.mark.timing  # TK-1093: the old wall-clock bound (8 s) of _denied_and_kept; skipped unless ALPHA_TIMING_TESTS=1, the landing set holds the simulated-seconds bound
+    def test_busy_denial_wall_time_under_8_s(self):
+        self.fill(2)
+        real = os.mkdir
+        def mk(path, *a, **k):
+            if str(path).endswith(".lock"):
+                raise PermissionError(5, "Access denied")
+            return real(path, *a, **k)
+        t0 = time.time()
+        with mock.patch("os.mkdir", mk):
+            out = CL.spawn_gate(spawn(self.sid, 2))
+        self.assertEqual(out, CL.BUSY_LINE)
+        self.assertLess(time.time() - t0, 8)
 
     def test_unreadable_state_denies_and_keeps_file(self):
         self.fill(2)

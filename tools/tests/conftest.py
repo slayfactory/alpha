@@ -4,6 +4,20 @@ the rest runs in parallel with `-n auto`). A test that fails only in parallel (s
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "serial: runs alone, outside the xdist workers (land_pytest.py second pass)")
+    config.addinivalue_line("markers", "timing: a wall-clock bound; SKIPPED unless ALPHA_TIMING_TESTS=1 (TK-1093), so a loaded machine never fails a landing")
+
+
+# TK-1093: a test marked `timing` asserts a wall-clock bound (seconds). One such bound (2.0 s) lost a landing after 27 min under load (land-1085.log).
+# It is skipped, not deselected, so land_pytest's count (collected == passed + skipped) still holds. The landing scripts run pytest under `env -i`
+# (land_lib.sh), so ALPHA_TIMING_TESTS is never set there. By hand: `ALPHA_TIMING_TESTS=1 python -m pytest tools/tests/test_alpha_hooks.py -m timing`.
+# The hooks' speed stays guarded in the landing set by a count (the modules the hook imports), not by seconds - see ImportSet in test_alpha_hooks.py.
+def pytest_collection_modifyitems(config, items):
+    if os.environ.get("ALPHA_TIMING_TESTS") == "1":
+        return
+    skip = pytest.mark.skip(reason="wall-clock bound: not in the landing set (TK-1093); ALPHA_TIMING_TESTS=1 runs it by hand")
+    for item in items:
+        if "timing" in item.keywords:
+            item.add_marker(skip)
 
 
 # TK-1074: a test run never writes the owner's live block logs. Both log paths default to a temp dir for every test (a test module may set its own
@@ -12,6 +26,8 @@ import json
 import os
 import re
 import tempfile
+
+import pytest
 
 LIVE_LOGS = [os.path.join(os.path.expanduser("~"), ".claude", n) for n in ("workflow-hook-blocks.jsonl", "alpha-hook-blocks.jsonl")]
 REAL_SESSION = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
