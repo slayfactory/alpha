@@ -2343,6 +2343,9 @@ class Store:
             d = [ts[int(n)][:10] for n in re.findall(r"\bL-(\d+)\b", r.get("verdict") or "") if int(n) in ts]
             r["made"] = r.get("src_date") or None
             r["last_verdict"] = max(d) if d else None
+            v = r.get("verdict") or ""
+            # why last_verdict is empty: the three states the printer must tell apart (TK-1082 v2)
+            r["last_verdict_note"] = None if d else ("no verdict" if not v.strip() else "verdict without L-N" if not re.search(r"\bL-\d+\b", v) else "L-N without a date")
         return rows
 
     def known(self, vessel):
@@ -4150,15 +4153,20 @@ def cmd_hyp(a):
 
 def cmd_known(a):
     """TK-1066: one screen per vessel — every status group, dropped and «не работает» included (a worse-by-profit variant is material to reason over, never hidden).
-    TK-1082: every row carries era / class (stored fields) and the dates made / L-verdict; `--unassigned` lists the rows with no vessel."""
+    TK-1082: every row carries era / class (stored fields) and the dates made / derived L-verdict (empty = one of three labelled states); `--unassigned` lists the rows with no vessel."""
     cut = lambda t, n: (t if len(t) <= n else t[:n - 1] + "…")
-    tag = lambda r: "era %s · class %s · made %s · L-verdict %s" % (r.get("era") or "—", r.get("class") or "—", r.get("made") or "—", r.get("last_verdict") or "—")
+    tag = lambda r: "era %s · class %s · made %s · derived L-verdict %s" % (r.get("era") or "—", r.get("class") or "—", r.get("made") or "—",
+                                                                         r.get("last_verdict") or r.get("last_verdict_note") or "—")
+    legend = ("columns: era / class = the stored hyp.era / hyp.class («—» = empty); made = hyp.src_date, the date in the source («—» = empty); "
+              "derived L-verdict = NOT a stored field: the newest date of the L-N entries named in hyp.verdict; no date is shown as «no verdict» (hyp.verdict empty) · "
+              "«verdict without L-N» (TK- / PS- ids only, no dated entry) · «L-N without a date» (an L-N id with no entry date)")
     if a.unassigned:
         k = call("known_unassigned")
         if a.json:
             print(json.dumps(k, ensure_ascii=False, indent=1))
             return 0
         print("unassigned: %d hypothesis rows without a vessel, of %d" % (len(k["rows"]), k["total"]))
+        print(legend)
         for r in k["rows"]:
             print("  %-6s %-12s %s | %s" % (r["id"], r["status"], cut(r["title"], 90), tag(r)))
         for key in ("status", "era", "class"):
@@ -4166,6 +4174,11 @@ def cmd_known(a):
             for r in k["rows"]:
                 cnt[r.get(key) or "—"] = cnt.get(r.get(key) or "—", 0) + 1
             print("by %s: %s" % (key, " · ".join("%s %d" % kv for kv in sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0])))))
+        cnt = {}
+        for r in k["rows"]:
+            x = "dated" if r.get("last_verdict") else r.get("last_verdict_note") or "—"
+            cnt[x] = cnt.get(x, 0) + 1
+        print("by derived L-verdict: %s" % " · ".join("%s %d" % kv for kv in sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))))
         return 0
     k = call("known", a.vessel)
     if a.json:
@@ -4173,7 +4186,7 @@ def cmd_known(a):
         return 0
     n_all = sum(len(v) for v in k["groups"].values())
     print("vessel %s: %d hypothesis rows, %d tagged entries" % (k["vessel"], n_all, len(k["entries"])))
-    print("columns: era / class = the stored hyp.era / hyp.class; made = hyp.src_date (the date in the source); L-verdict = newest date of the L-N entries in hyp.verdict (— none)")
+    print(legend)
     order = list(Store.KNOWN_GROUPS) + [s for s in k["groups"] if s not in Store.KNOWN_GROUPS]
     for st in order:
         rows = k["groups"].get(st) or []
