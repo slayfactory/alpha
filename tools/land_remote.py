@@ -2,7 +2,7 @@
 """land_remote.py [--jobs N] [--tree DIR] [--keep] [pytest args] - land_pytest.py on the srv, every core (TK-1094, owner 14.12: «да можно на сервер и въебать там все ресурсы»).
 
 Drop-in for `"$LAND_PYTHON" "$LAND_PYTEST" -q <test files>`: same arguments, same last line (`land_pytest: PASS ...` / `land_pytest: REFUSED ...`), same exit code (0 pass, the
-pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py: tools/portable-workflow/bin/land_pytest.py is shipped and run there, unchanged.
+pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py: the land_pytest.py of land.sh (env LAND_PYTEST, else tools/portable-workflow/bin/) is shipped and run there, unchanged.
   1. preflight (one ssh): srv reachable, nproc, no engine running (`/data/p42-engine.lock` held or a `breakout tick` process = REFUSED, never a wait and never a fallback to this PC);
   2. the tree (the current directory, or --tree: the merged tree land.sh builds, uncommitted merge and untracked files included, ignored files not) becomes a tree object through a
      temporary index, is committed on top of the tree's HEAD (the real history: the session-start and landing tests read it) and pushed with `git push` to a bare repo on srv:
@@ -37,7 +37,7 @@ def refuse(msg, code=3):
 
 
 def ssh_base(key, known):
-    return ["ssh", "-i", key, "-o", "UserKnownHostsFile=" + known, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+    return ["ssh", "-i", key, "-o", "UserKnownHostsFile=" + known, "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
             "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=8"]
 
 
@@ -150,7 +150,7 @@ def main(argv):
     ssh = ssh_base(opt["key"], opt["known"]) + [opt["host"]]
     # 1. preflight
     t0 = time.time()
-    for attempt in (1, 2):      # one retry on a transport failure (255: a loaded sshd drops a banner exchange); a refusal after it is loud
+    for attempt in (1, 2, 3):      # retries on a transport failure only (255: srv's sshd is on the open internet, its pre-auth slots are shared with scanners and drop a connection now and then); then loud
         try:
             r = subprocess.run(ssh + ["bash -c " + shlex.quote(PRE % {"pre": MARK_PRE, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS})], capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=60)
@@ -158,6 +158,7 @@ def main(argv):
             refuse("srv did not answer within 60 s (preflight)")
         if r.returncode != 255:
             break
+        time.sleep(2)
     if r.returncode:
         refuse("srv unreachable (ssh exit %d): %s" % (r.returncode, (r.stderr.strip() or r.stdout.strip())[-300:]))
     info = dict(l[len(MARK_PRE):].split("=", 1) for l in r.stdout.splitlines() if l.startswith(MARK_PRE) and "=" in l)
@@ -183,8 +184,12 @@ def main(argv):
         refuse("git commit-tree failed: " + err[-300:])
     run = "%s-%s" % (time.strftime("%H%M%S"), uuid.uuid4().hex[:6])
     env = dict(os.environ, GIT_SSH_COMMAND=" ".join(shlex.quote(x) for x in ssh_base(opt["key"], opt["known"])))
-    p = subprocess.run(["git", "-C", tree, "push", "-q", "ssh://%s%s/repo.git" % (opt["host"], BASE), "%s:refs/runs/%s" % (commit, run)], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", env=env)
+    for attempt in (1, 2, 3):      # a push that died on the connection (not on a refusal of srv) is repeated: git resumes from what arrived
+        p = subprocess.run(["git", "-C", tree, "push", "-q", "ssh://%s%s/repo.git" % (opt["host"], BASE), "%s:refs/runs/%s" % (commit, run)], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", env=env)
+        if p.returncode == 0 or not re.search(r"banner exchange|Connection (reset|timed out|closed)|kex_exchange|Could not read from remote", p.stderr):
+            break
+        time.sleep(2)
     if p.returncode:
         refuse("git push of the tree to srv failed: " + (p.stderr.strip() or p.stdout.strip())[-300:])
     t_ship = time.time() - t0
@@ -193,27 +198,39 @@ def main(argv):
     script = RUN % {"run": run, "runs": RUNS, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS, "commit": commit, "jobs": jobs, "jobsenv": "" if opt["jobs"] == "auto" else "-E LAND_PYTEST_JOBS=" + jobs, "exit": EXIT_MARK,
                     "keep": "KEEP=1" if opt["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
     here = os.path.dirname(os.path.abspath(__file__))
-    mine = next((c for c in (os.path.join(here, "land_pytest.py"), os.path.join(here, "portable-workflow", "bin", "land_pytest.py")) if os.path.isfile(c)), "")
+    # the runner shipped is the one land.sh trusts (its LAND_PYTEST, from the trunk install), not a copy the tested branch may have edited; else the one of this tree
+    mine = next((c for c in (os.environ.get("LAND_PYTEST", ""), os.path.join(here, "land_pytest.py"), os.path.join(here, "portable-workflow", "bin", "land_pytest.py")) if c and os.path.isfile(c)), "")
     if not mine:
         refuse("land_pytest.py not found (tools/portable-workflow/bin/)")
-    proc = subprocess.Popen(ssh + ["bash -c " + shlex.quote(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    try:      # the script may end before it reads land_pytest.py (a refusal): the pipe breaks, its message is still read below
-        proc.stdin.write(open(mine, "rb").read())
-        proc.stdin.close()
-    except (BrokenPipeError, OSError):
-        pass
-    rc_remote = None
-    refused = False
-    for raw in proc.stdout:
-        line = raw.decode("utf-8", errors="replace")
-        if line.startswith(EXIT_MARK):
-            rc_remote = int(re.sub(r"\D", "", line[len(EXIT_MARK):]) or 3)
+    payload = open(mine, "rb").read()
+    for attempt in (1, 2, 3):
+        proc = subprocess.Popen(ssh + ["bash -c " + shlex.quote(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        try:      # the script may end before it reads land_pytest.py (a refusal): the pipe breaks, its message is still read below
+            proc.stdin.write(payload)
+            proc.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+        rc_remote = None
+        refused = False
+        got = 0
+        for raw in proc.stdout:
+            line = raw.decode("utf-8", errors="replace")
+            if line.startswith(EXIT_MARK):
+                rc_remote = int(re.sub(r"\D", "", line[len(EXIT_MARK):]) or 3)
+                continue
+            if line.startswith("Connection reset by") and got == 0:      # ssh's own message, the script never started
+                continue
+            got += 1
+            if line.startswith("land_remote: REFUSED"):
+                refused = True
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        ssh_rc = proc.wait()
+        if rc_remote is None and ssh_rc == 255 and got == 0 and attempt < 3:      # the connection never came up: the script did not run, so a second start is safe
+            print("land_remote: ssh connection failed before the run started - again", flush=True)
+            time.sleep(2)
             continue
-        if line.startswith("land_remote: REFUSED"):
-            refused = True
-        sys.stdout.write(line)
-        sys.stdout.flush()
-    ssh_rc = proc.wait()
+        break
     print("land_remote: wall %.1f s (preflight %.1f, ship %.1f, srv %.1f)" % (time.time() - t_all, t_pre, t_ship, time.time() - t_all - t_pre - t_ship), flush=True)
     if rc_remote is None:
         refuse("the transport broke before the run reported its exit code (ssh exit %d): not a pass" % ssh_rc)
