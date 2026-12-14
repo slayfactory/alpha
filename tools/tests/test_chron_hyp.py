@@ -285,6 +285,39 @@ class TestVessel(Base):
         self.assertIn("кандидат (1)", out)
         self.assertEqual(self.err("known", "--vessel", "stops,size")[0], 2)
 
+    def test_known_columns_era_class_dates_and_unassigned(self):
+        """TK-1082: era / class are the stored fields, made = src_date, L-verdict = newest ts of the L-N entries in the verdict; --unassigned lists the rows with no vessel."""
+        st = self.st
+        st.add_entry(entry("old verdict", ts="2026-10-12T10:00+04:00"), [])      # L-2
+        st.add_entry(entry("new verdict", ts="2026-12-06"), [])                  # L-3
+        st.hyp_add({"title": "has all", "status": "works", "vessel": "stops", "era": "P-42", "class": "filter", "src_date": "2026-12-03", "verdict": "TK-9 L-2 L-3"})
+        st.hyp_add({"title": "bare", "status": "does not work", "vessel": "stops", "verdict": "TK-9"})
+        st.hyp_add({"title": "loose a", "status": "dropped", "era": "pre-P-42 Bybit densities", "class": "wall"})
+        st.hyp_add({"title": "loose b", "status": "new", "era": "P-42"})
+        rc, out = self.cli("known", "--vessel", "stops")
+        self.assertEqual(rc, 0)
+        self.assertIn("era P-42 · class filter · made 2026-12-03 · L-verdict 2026-12-06", out)
+        self.assertIn("era — · class — · made — · L-verdict —", out)             # a bare row: nothing is invented
+        rc, out = self.cli("known", "--vessel", "stops", "--json")
+        rows = {r["title"]: r for g in json.loads(out)["groups"].values() for r in g}
+        self.assertEqual((rows["has all"]["made"], rows["has all"]["last_verdict"]), ("2026-12-03", "2026-12-06"))
+        self.assertEqual((rows["bare"]["made"], rows["bare"]["last_verdict"]), (None, None))
+        rc, out = self.cli("known", "--unassigned")
+        self.assertEqual(rc, 0)
+        self.assertIn("unassigned: 2 hypothesis rows without a vessel, of 4", out)
+        self.assertIn("loose a", out)
+        self.assertIn("dropped", out)
+        self.assertIn("class wall", out)
+        self.assertNotIn("has all", out)
+        self.assertIn("by status: dropped 1 · new 1", out)
+        self.assertIn("by era: P-42 1 · pre-P-42 Bybit densities 1", out)
+        rc, out = self.cli("known", "--unassigned", "--json")
+        self.assertEqual(sorted(r["title"] for r in json.loads(out)["rows"]), ["loose a", "loose b"])
+        for argv in (("known",), ("known", "--vessel", "stops", "--unassigned")):    # exactly one of the two (argparse exits with 2)
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as x:
+                self.cli(*argv)
+            self.assertEqual(x.exception.code, 2)
+
     def test_migrate_command_is_idempotent(self):
         for _ in range(2):
             rc, out = self.cli("migrate")
