@@ -1,13 +1,13 @@
 #!/bin/bash
-# TK-1054 part 2: PGO binary of the breakout engine from a source tree, on srv. Replaces the calc-era tools/compute/build-pgo.sh (В-32: PGO is the default for a production run).
-#   bash build-pgo.sh <tag> <src dir> [all|plain|lto|gen|train|use|verify]       (default all = builds[plain lto gen at once] train use verify)
+# TK-1054 part 2: build of the breakout engine from a source tree, on srv. The default is the PLAIN build (profile release, ~4 min); PGO only on the explicit step `pgo` (measured: no wall gain on the TK-1052 campaign, -7 % wall on one CPU-heavy call, in-sample; card TK-1054 Part 2).
+#   bash build-pgo.sh <tag> <src dir> [plain|pgo|builds|lto|gen|train|use|verify|all]       (default plain; pgo = all = builds[plain lto gen at once] train use verify)
 #   ship the tree:  git ls-files -z --cached --others --exclude-standard | tar --force-local --null -T - -czf - | ssh srv "mkdir -p /data/tk1054/src-<tag> && tar xzf - -C /data/tk1054/src-<tag>"
 #   run as a unit:  systemd-run --unit=tk1054-build-<tag> --collect -p MemoryMax=40G -p Nice=10 bash /data/tk1054/src-<tag>/tools/p42/tk1054/build-pgo.sh <tag> /data/tk1054/src-<tag>
 # Binaries (md5 8 in the name) in $W = /data/tk1054/<tag>/bin: alpha-<tag>-plain (profile release, the status quo), -lto (profile p42, no PGO), -pgo (profile p42 + profile-use). Log: $W/../build.log.
 # Profile: a FIXED small campaign = pgo-train-cells.txt (22 cells of the TK-1042 stage-2 batches, rm / mk / ladder-free) x windows y08 + y10, run by driver.sh with the instrumented binary (lock held by the driver).
 # verify = driver.sh on the plain and the pgo binary over the smoke slice (y09 + y11): every output file byte-equal (diff -rq), else FAIL. No target-cpu flag (portable codegen, float results unchanged).
 set -uo pipefail
-TAG=${1:?tag}; SRC=${2:?source dir}; STEP=${3:-all}
+TAG=${1:?tag}; SRC=${2:?source dir}; STEP=${3:-plain}
 W=${PGO_ROOT:-/data/tk1054}/$TAG; BINS=$W/bin; RAW=$W/pgo-raw; PD=$W/merged.profdata
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export PRIORITY=${PRIORITY:-speed}   # a build / byte-equal proof is speed work (owner 13.12): queued before research jobs in the engine lock
@@ -57,6 +57,6 @@ do_verify() {
 }
 case $STEP in
   builds) do_builds;; plain) do_plain;; lto) do_lto;; gen) do_gen;; train) do_train;; use) do_use;; verify) do_verify;;
-  all) do_builds && do_train && do_use && do_verify;;
-  *) echo "builds|plain|lto|gen|train|use|verify|all"; exit 2;;
+  pgo|all) do_builds && do_train && do_use && do_verify;;
+  *) echo "plain (default)|pgo|builds|lto|gen|train|use|verify|all"; exit 2;;
 esac
