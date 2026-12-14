@@ -32,6 +32,10 @@
 ^tools/portable-workflow/(agents/|skills/|CLAUDE\.md$) => tools/tests/test_portable_land.py
 # its code (hooks, bin, install.py): tested as a whole (the tests import, walk, run and install it; alpha_hooks loads every sibling hook, test_land drives it through the verdict / gate)
 ^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py tools/tests/test_hook_launch.py
+# new_project.py (TK-1101, В-321) makes a folder a project: it runs install.py (agents, skills, hooks, bin, CLAUDE.md of the portable tree into a fake home + the trunk guard) and its test lands a branch through the installed land.sh: an edit of the script or of anything it installs or runs re-runs that test
+^tools/portable-workflow/(install\.py|agents/|skills/|hooks/|bin/|CLAUDE\.md$) => tools/tests/test_new_project.py
+# test_workflow_hooks walks the whole portable tree (os.walk), so it reads new_project.py too
+^tools/portable-workflow/new_project\.py$ => tools/tests/test_new_project.py tools/tests/test_workflow_hooks.py
 # test_order_sweep loads .claude/hooks/alpha_hooks.py, which loads every sibling hook of the portable tree (measured: shared_checks.py, workflow_hooks.py opened)
 ^tools/portable-workflow/hooks/                    => tools/tests/test_order_sweep.py
 # land_weight.py is imported by the selector (DOCS_ROOTS: what counts as «no code»), so test_map_covers and test_land_select run on the selector's own definition (measured: opened)

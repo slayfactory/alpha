@@ -18,6 +18,28 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 
 Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<time>/`; a second run changes nothing. The hook is silent where `<project>/.claude/hooks/alpha_hooks.py` exists (alpha), where `<project>/.claude/no-workflow-hooks` exists, or with `WORKFLOW_HOOKS=off`. Tests: `python -m pytest tools/tests/test_workflow_hooks.py`.
 
+## New project (TK-1101, В-321)
+
+Where it lives: the home of the workflow is the private repository `slayfactory/slaywf` (В-321; created 15.12, empty, filling it is the next task); until it is filled the source is this folder.
+A new machine (the Mac, any other computer) takes two commands, then a new empty folder takes one (Python 3 and git; Windows, macOS, Linux; no shell script). On macOS and Linux the interpreter is `python3`; on Windows `python` or `py`:
+
+    python3 tools/portable-workflow/install.py                                      # once per machine: the workflow into ~/.claude (agents, skills, hooks, bin/land.sh)
+    python3 tools/portable-workflow/new_project.py ~/work/shop --name Shop          # per project (Windows: python ... or py ... with a Windows path)
+
+`new_project.py DIR` makes DIR a project that works by the workflow from the first prompt, one line per action, a second run changes nothing, no existing file is overwritten:
+`git init` when DIR has no `.git` (trunk `main`; an existing repository keeps the branch its HEAD names), `.claude/land-check` = `no check` (land.sh refuses a repository whose trunk has no such file;
+put the project's one check command there when it has tests), a short `AGENTS.md` (name, a TODO line, where the handoff lives, where the workflow lives) and `CLAUDE.md` (`@AGENTS.md`),
+the lines `.claude/handoff*.md` and `.claude/worktrees/` in `.gitignore` (added when missing), then ONE commit of exactly these files (`git commit -- <paths>`: the owner's other changes, staged or not, are never touched),
+then `install.py --repo DIR` (the user level again, unchanged files stay as they are, and the trunk guard). The guard comes after the commit on purpose: it refuses every move of the trunk but a landing.
+In a repository that already has commits the commit is made when HEAD is the trunk and nothing is staged; otherwise the guard is NOT installed, the line `skip` says what to commit on the trunk, the exit code is 3: commit those files on the trunk, run the command again.
+A `.gitignore` rule that hides `.claude/` (or another of the files) is reported with git's rule line before anything is written (exit 1). Without a git identity the commit fails with the two `git config --global` lines to run (exit 1);
+any other git failure is shown as git says it and leaves nothing staged. Exit 2 = install.py refused the guard (`core.hooksPath` set, another `reference-transaction` hook).
+Then, in the project: work on a topic branch, a verifier says `LAND <branch> <sha>`, `bash ~/.claude/bin/land.sh <branch>` from the main checkout. Proof: `tools/tests/test_new_project.py` lands a branch with one commit
+through the installed land.sh in a project the command made (a new folder, and a repository that already had commits).
+
+**The first landing needs pytest.** `land.sh` picks the first of `python`, `python3`, `py` on PATH that can `import pytest` (bin/land_lib.sh `land_pick_python`), even for a project whose check is `no check`; none = one refusal that lists what it tried.
+Homebrew's Python refuses a plain `pip install` (PEP 668): make a venv and put it first on PATH - `python3 -m venv ~/.venvs/wf && ~/.venvs/wf/bin/pip install pytest`, then `export PATH="$HOME/.venvs/wf/bin:$PATH"` in the shell the Claude Code session starts from.
+
 **Installed copy gate (TK-1091).** Every mechanism here acts only as an installed copy. In a repo that carries `tools/portable-workflow/install.py`, `land.sh` refuses (one line, the cure named) while
 `install.py --check --repo <root>` differs, and a landing whose diff touches `tools/portable-workflow/` or `.claude/{hooks,agents,bin}/` runs `install.py --repo <root>` as its last step and checks it (a failure
 is `land.sh INSTALL FAILED after landing`, exit 1: the trunk has moved, run the install by hand). A diff that touches the source skips that gate (the landing installs the whole merged source itself) and is gated before the trunk moves instead: the MERGED tree's `install.py` runs into a throw-away home and a throw-away clone and must check itself in sync, else the landing is refused with the trunk where it was (a source the installer cannot render never lands). A repo without the source is not asked. A passing check prints `land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)`.
