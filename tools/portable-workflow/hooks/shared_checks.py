@@ -82,6 +82,10 @@ def checkout_roots(root):
     return out
 
 
+# an absolute path (a Windows drive or a POSIX root) up to the first «.md», spaces allowed; an existing file decides, a wrong start is just not a file
+SPACED_ABS_MD = re.compile(r"(?=((?:(?<![\w])[A-Za-z]:[\\/]|(?<![\w.~/\\:-])/)[^\n\r\"'`<>|*?]*?\.md\b))")
+
+
 def record_paths(text, d):
     """Existing .md files named in a report (a critic / verifier record): absolute, or relative to the cwd / the project / any worktree."""
     roots = [x for x in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if x]
@@ -91,10 +95,12 @@ def record_paths(text, d):
     except Exception:
         pass
     found = []
-    for m in re.finditer(r"[\w./\\:~-]+\.md\b", text):
+    cands = [m.group(0) for m in re.finditer(r"[\w./\\:~-]+\.md\b", text)]
+    cands += [m.group(1) for m in SPACED_ABS_MD.finditer(text)]  # an absolute path may hold spaces («C:\visual projects\…»): every start, overlapping
+    for c in cands:
         for base in [""] + roots:
-            f = os.path.join(base, m.group(0)) if base else m.group(0)
-            if os.path.isfile(f):
+            f = os.path.join(base, c) if base else c
+            if os.path.isfile(f) and f not in found:
                 found.append(f)
                 break
     return found[:3]

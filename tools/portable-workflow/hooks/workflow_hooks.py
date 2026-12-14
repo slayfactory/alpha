@@ -558,7 +558,7 @@ def reply_checks(d, text, path, last_user, owner, event, hard_length=False, repl
         if hard_length:
             checks.append(("length", length_verdict(text, event, reply)))
         elif not quiet:
-            log_block(d, ["length"], "soft")
+            log_block(d, ["length"], "soft", text)
     checks += [("go-question", go_verdict(text, reply)), ("agree-opener", agree_verdict(text)),
                ("event-status", status_verdict(text, last_user, path, reply) if form else None), ("promise", SC.promise_verdict(text) if SC else None)]
     lx = lexicon()
@@ -567,7 +567,7 @@ def reply_checks(d, text, path, last_user, owner, event, hard_length=False, repl
             hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=RENT)
             soft = [i for i, _ in hits if i in lx.SOFT]
             if soft and not quiet:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
-                log_block(d, soft, "soft")
+                log_block(d, soft, "soft", text)
             checks += [(i, m) for i, m in hits if i not in lx.SOFT]
         except Exception:
             pass
@@ -671,16 +671,40 @@ def block_log():
     return os.environ.get(LOG_ENV) or os.path.join(os.path.expanduser("~"), ".claude", LOG_NAME)
 
 
-def log_block(d, hits, mode="hard"):
-    """One JSON line per block: the base of a count of how often each rule fires. mode «soft» = counted, nothing returned."""
+REAL_SESSION = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)  # a Claude Code session id
+TEXT_MAX = 2000  # the refused text kept next to the hook id
+
+
+def judged_text(d):
+    """The text a PreToolUse hook judged: the message of a send_to_user call, the command of a shell call, the brief of a spawn. Never the environment."""
+    inp = d.get("tool_input")
+    if not isinstance(inp, dict):
+        return ""
+    t = SC.message_text(inp) if SC else None
+    if t is None:
+        for k in ("command", "prompt", "task", "brief", "message"):
+            if isinstance(inp.get(k), str):
+                return inp[k]
+    return t or ""
+
+
+def log_block(d, hits, mode="hard", text=None):
+    """One JSON line per block: the base of a count of how often each rule fires and whether it was right: `text` = what the hook judged (the reply, the
+    report, the brief, the command; the payload text only, cut to TEXT_MAX). mode «soft» = counted, nothing returned. The default (live) log takes
+    only a real session id: a test or a hand probe with a made-up id writes nothing there (an explicit WORKFLOW_HOOK_LOG path takes every row)."""
     path = block_log()
     if path.lower() == "off":
         return
+    if not os.environ.get(LOG_ENV) and not REAL_SESSION.fullmatch(str(d.get("session_id") or "")):
+        return
     try:
+        if text is None:
+            text = judged_text(d)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             for pid in hits:
-                f.write(json.dumps({"t": stamp(), "event": d.get("hook_event_name"), "hook": pid, "session": d.get("session_id"), "mode": mode}) + "\n")
+                f.write(json.dumps({"t": stamp(), "event": d.get("hook_event_name"), "hook": pid, "session": d.get("session_id"), "mode": mode,
+                                    "text": (text or "")[:TEXT_MAX]}, ensure_ascii=False) + "\n")
     except Exception:
         pass
 
@@ -749,7 +773,7 @@ def on_stop(d):
     if active or not text:
         if not ext or active:
             return None
-        log_block(d, [pid for pid, _ in ext])
+        log_block(d, [pid for pid, _ in ext], text=reply)
         return {"decision": "block", "reason": "\n".join(m for _, m in ext)}
 
     last_user = last_user_text(path)
@@ -757,7 +781,7 @@ def on_stop(d):
         why = child_verdict(text)
         why = "\n".join(m for m in [why] + child_lexicon(text) if m) or None
         if why:
-            log_block(d, ["child-report"])
+            log_block(d, ["child-report"], text=text)
             return {"decision": "block", "reason": why}
         return None
     event = bool(AGENT_EVENT.search(last_user))
@@ -782,7 +806,7 @@ def on_stop(d):
     if not checks:
         return None
     why = "\n".join(msg for _, msg in checks)
-    log_block(d, [pid for pid, _ in checks])
+    log_block(d, [pid for pid, _ in checks], text=text)
     return {"decision": "block", "reason": why}
 
 
@@ -801,7 +825,7 @@ def on_subagent_stop(d):
     if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS and text:
         hits = child_checks(d, text)
         if hits:
-            log_block(d, [h[0] for h in hits])
+            log_block(d, [h[0] for h in hits], text=text)
             return {"decision": "block", "reason": "\n".join(h[1] for h in hits)}
     return None
 

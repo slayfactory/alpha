@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["WORKFLOW_HOOK_LOG"] = LOG  # tests never write the owner's real block log
@@ -969,7 +970,7 @@ class SpeedTimeSplit(unittest.TestCase):
 
     def test_stop_blocks_a_labelled_time(self):
         p = transcript(user("когда?"), assistant("Займёт 20 минут (догадка)."))
-        self.assertIn("Срок без пометки", H.on_stop({"transcript_path": p, "session_id": "t1"})["reason"])
+        self.assertIn("Срок — одно число, без пометки", H.on_stop({"transcript_path": p, "session_id": "t1"})["reason"])
 
     def spawn_ids(self, prompt):
         return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
@@ -1043,6 +1044,71 @@ class SpeedTimeSplit(unittest.TestCase):
         d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text,
              "agent_transcript_path": transcript(user(brief), assistant(text))}
         return H.on_subagent_stop(d)
+
+
+class BlockLogText(unittest.TestCase):
+    """TK-1074: every block row keeps the refused text; the live log takes only real sessions; a record path with a space is opened;
+    the time-label message says what is wanted."""
+    REAL = "0b9f3a52-1c4e-4d7a-9b1e-5a6c7d8e9f01"
+    BAD = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": "Файл a.py:3 — функция разбора."}
+
+    def run_live(self, session):
+        """The hook as a process with NO log variable: its default log lives under a fresh HOME, never the owner's."""
+        home = tempfile.mkdtemp()
+        env = {k: v for k, v in os.environ.items() if k not in ("WORKFLOW_HOOK_LOG", "ALPHA_HOOK_LOG", "CLAUDE_PROJECT_DIR", "WORKFLOW_HOOKS")}
+        env.update(HOME=home, USERPROFILE=home)
+        d = dict(self.BAD, **({"session_id": session} if session is not None else {}))
+        subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, env=env, timeout=30)
+        log = os.path.join(home, ".claude", H.LOG_NAME)
+        return [json.loads(x) for x in open(log, encoding="utf-8")] if os.path.exists(log) else []
+
+    def test_row_carries_the_refused_text(self):
+        log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            self.assertEqual(H.on_subagent_stop(dict(self.BAD, session_id="x"))["decision"], "block")
+            H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["length"], "soft", "я" * 5000)
+            H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x",
+                          "tool_input": {"command": "git push --force origin master"}})
+        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
+        self.assertEqual(rows[0]["text"], self.BAD["last_assistant_message"])
+        self.assertEqual(len(rows[1]["text"]), H.TEXT_MAX)
+        self.assertEqual(rows[-1]["text"], "git push --force origin master")
+        self.assertTrue(all(set(r) == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment
+
+    def test_live_log_takes_only_a_real_session(self):
+        for fake in ("s", "x", "t", "x1", None, ""):
+            self.assertEqual(self.run_live(fake), [], fake)
+        rows = self.run_live(self.REAL)
+        self.assertEqual([r["session"] for r in rows], [self.REAL] * len(rows))
+        self.assertTrue(rows and rows[0]["text"] == self.BAD["last_assistant_message"])
+
+    def test_this_test_run_has_no_live_log_row_of_a_fake_session(self):
+        import conftest
+        self.assertEqual(conftest.live_log_leaks(conftest._SIZES), [])
+
+    def test_record_path_with_a_space(self):
+        SC = H.SC
+        d = os.path.join(tempfile.mkdtemp(), "visual projects", "alpha")
+        os.makedirs(d)
+        f = os.path.join(d, "rec.md")
+        open(f, "w", encoding="utf-8").write("x")
+        for form in (f, f.replace("\\", "/")):  # the native path and its forward-slash form
+            self.assertEqual(SC.record_paths("Record %s done." % form, {}), [form])
+            self.assertEqual(SC.record_paths("Record: `%s`" % form, {}), [form])
+        self.assertEqual(SC.record_paths("see C:\\nope dir\\x.md and " + f, {}), [f])  # a wrong earlier start does not hide the real file
+        win = [m.group(1) for m in SC.SPACED_ABS_MD.finditer("report: C:\\visual projects\\alpha\\docs\\r.md.")]
+        self.assertIn("C:\\visual projects\\alpha\\docs\\r.md", win)  # the Windows form reaches the open
+        posix = [m.group(1) for m in SC.SPACED_ABS_MD.finditer("report: /home/me/visual projects/alpha/r.md.")]
+        self.assertIn("/home/me/visual projects/alpha/r.md", posix)
+
+    def test_absolute_record_path_with_a_space_counts_its_lines(self):
+        d = os.path.join(tempfile.mkdtemp(), "visual projects")
+        os.makedirs(d)
+        f = os.path.join(d, "rec.md")
+        open(f, "w", encoding="utf-8").write(RECORD2 + AXES)
+        r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "critic", "last_assistant_message": "PASS\nrecord " + f})
+        self.assertIsNone(r)
+
 
 if __name__ == "__main__":
     unittest.main()
