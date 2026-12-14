@@ -421,6 +421,15 @@ class Relay(Env):
         self.prompt(AH)
         self.assertEqual(self.stop(AH, self.FREE + "\nИсполнителям: не касается —")["decision"], "block")
 
+    def test_escape_line_in_the_message_sent_through_the_tool_passes(self):
+        send = ("mcp__t3-code__send_to_user", {"message": self.FREE + "\nИсполнителям: не касается — вопрос про другую задачу"})
+        for hook in (AH, WH):
+            self.child(n=hash(hook.__name__) & 0xff, desc="исп · TK-1 · hooks-%s · v1" % hook.__name__[:3], agent="bb%08x" % (hash(hook.__name__) & 0xffffff))
+            self.prompt(hook)
+            self.assertIsNone(self.stop(hook, "Принято.", send))  # the closing does not repeat the escape
+            self.prompt(hook)
+            self.assertEqual(self.stop(hook, "Принято.")["decision"], "block")  # no tool call, no escape: blocked as today
+
     def test_event_turn_is_not_checked(self):
         self.child()
         self.prompt(AH)
