@@ -1,0 +1,24 @@
+2026-12-14T01:26:17Z start bin=/data/tk1055/bin/alpha-tk1054p1.334bdac9 md5=334bdac9 cells=13 xe=/data/tk1055/out/xe55.csv rows=2404 threads=8 keep=0
+2026-12-14T01:26:41Z y08: wall 7.245 s, user 27.634 s, sys 6.736 s, thread idle share 0.407, gates PASS; base 36 rows; free 168 GB
+2026-12-14T01:26:55Z y09: wall 13.795 s, user 48.651 s, sys 14.528 s, thread idle share 0.428, gates PASS; base 44 rows; free 168 GB
+2026-12-14T01:27:12Z y10: wall 16.950 s, user 62.461 s, sys 17.147 s, thread idle share 0.413, gates PASS; base 92 rows; free 168 GB
+2026-12-14T01:27:23Z y11: wall 10.964 s, user 37.298 s, sys 9.228 s, thread idle share 0.470, gates PASS; base 78 rows; free 168 GB
+2026-12-14T01:27:35Z y12: wall 11.048 s, user 39.939 s, sys 7.210 s, thread idle share 0.467, gates PASS; base 52 rows; free 168 GB
+2026-12-14T01:27:35Z run done: engine wall sum 60.01 s, chain wall 60.6 s, engine share of chain 0.991
+2026-12-14T01:49:25Z start bin=/data/tk1055/bin/alpha-tk1054p1.334bdac9 md5=334bdac9 cells=13 xe=/data/tk1055/out/xe55.csv rows=2404 threads=8 keep=0
+2026-12-14T01:49:49Z m01: wall 23.819 s, user 57.110 s, sys 15.993 s, thread idle share 0.616, gates PASS; base 40 rows; free 167 GB
+2026-12-14T01:49:56Z m02: wall 7.386 s, user 29.211 s, sys 6.861 s, thread idle share 0.390, gates PASS; base 48 rows; free 167 GB
+2026-12-14T01:50:05Z m03: wall 8.990 s, user 30.001 s, sys 8.377 s, thread idle share 0.466, gates PASS; base 38 rows; free 167 GB
+2026-12-14T01:50:16Z m04: wall 10.318 s, user 35.546 s, sys 10.154 s, thread idle share 0.446, gates PASS; base 48 rows; free 167 GB
+2026-12-14T01:50:25Z m05: wall 9.058 s, user 34.728 s, sys 7.133 s, thread idle share 0.422, gates PASS; base 56 rows; free 167 GB
+2026-12-14T01:50:33Z m06: wall 8.158 s, user 29.931 s, sys 6.885 s, thread idle share 0.436, gates PASS; base 53 rows; free 167 GB
+2026-12-14T01:50:33Z run done: engine wall sum 67.74 s, chain wall 68.3 s, engine share of chain 0.991
+2026-12-14T02:11:19Z start bin=/data/tk1055/bin/alpha-tk1054p1.334bdac9 md5=334bdac9 cells=13 xe=/data/tk1055/out/xe55.csv rows=2404 threads=8 keep=0
+2026-12-14T02:11:57Z FAIL engine wa
+2026-12-14T02:16:20Z start bin=/data/tk1055/bin/alpha-tk1054p1.334bdac9 md5=334bdac9 cells=13 xe=/data/tk1055/out/xe55.csv rows=2404 threads=8 keep=0
+2026-12-14T02:16:52Z wb: wall 32.345 s, user 86.752 s, sys 45.126 s, thread idle share 0.490, gates PASS; base 64 rows; free 163 GB
+2026-12-14T02:17:06Z wc: wall 13.427 s, user 48.126 s, sys 9.752 s, thread idle share 0.461, gates PASS; base 59 rows; free 163 GB
+2026-12-14T02:17:06Z run done: engine wall sum 45.77 s, chain wall 46.0 s, engine share of chain 0.996
+2026-12-14T02:18:14Z start bin=/data/tk1055/bin/alpha-tk1054p1.334bdac9 md5=334bdac9 cells=13 xe=/data/tk1055/out/xe55.csv rows=2404 threads=8 keep=0
+2026-12-14T02:18:32Z wa: wall 17.280 s, user 55.426 s, sys 20.511 s, thread idle share 0.451, gates PASS; base 62 rows; free 163 GB
+2026-12-14T02:18:32Z run done: engine wall sum 17.28 s, chain wall 17.4 s, engine share of chain 0.994

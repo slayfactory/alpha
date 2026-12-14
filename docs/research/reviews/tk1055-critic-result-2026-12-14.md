@@ -1,0 +1,70 @@
+# TK-1055 — result critic (14.12.2026): A-pre far-part sleeve, share dial + leave-top-N-out + take dose
+
+Reviewed: card `kb/task/TK-1055.md` @ e89120970, `kb/task/TK-1055/data/*`, PS-1390 / PS-1391 / PS-1392, L-961, scripts `tools/p42/tk1055/`; recounts by me on the stored engine rows `/data/tk1055/run/chain/all` with the task's own reader functions (`lib53.reading_apre`, `lib55.pair_d`, `lib55.boot_trim`, seed 7, 4000 resamples, 7-day blocks), no engine.
+
+Owner words (14.12, verbatim): «определение устойчивости я вроде давал - это НЕ переносимость на соседей. это скорее устойчавые метрики из месяца в месяц. необязательно большие. например устойчивые 2-3% в месяц на пробоях. или устойчивый винрейт. или устойчивый рискревард» · «мне нужно выйти не на прибыль - а найти то, что будет устойчиво» · «можно упереться рогом в то что вариант лучший и просрать вообще все остальные, и по факту лучший вариант только в последнем квартале или вообще весь результат за месяц дал».
+
+## Verdict: FIX (text only, no re-run) — the measurement holds; the label «candidate» of p10k4 is reported with a reason the code does not use, and the take's own part is not separated from the shared structure
+
+Cell (RULEBOOK §4): the card claims **true+ leaning** («candidate») for p10k4. My placement, split:
+- **true+ (in-sample, seen only):** the +4R cap makes the sleeve's money spread over keys and months — Δ vs base +2.22 [+0.86; +3.57], symmetric trim (top N and bottom N out) +2.16 / +2.08 / +1.87 at N 5 / 10 / 20 (p10k6 +0.91 / +0.68 / +0.24, p10h0 +0.29 / −0.06 / −0.53); V ≥ 0 in 13 of 16 months; best month 23 % of Σ V.
+- **between true+ and false+:** «k 4 adds money over holding without a take» — the take's own increment p10k4 − p10h0 = **+1.10 [−0.04; +2.14]** pp a month (2025 +0.19, 2026 +1.51), 144 differing keys (82 + / 62 −), top-10 keys = 91 % of it, best month 2026-02 = 38 % of it; chosen after the TK-1053 look on the same 16 months; DSR 0.34 at N 151.
+
+## Measurement (rigid part) — holds
+
+- **Look-ahead:** none found. The +kR touch is scanned on prints from the lot-0 fill (`pass55.py:33-40`), decision at the touch, market exit at the first print ≥ touch + 4 ms; pre-emption = the next first-come base entry, an event known when it happens; R1 uses the base row's take legs known at its exit.
+- **Fills:** side-agnostic print fills at the take matter little at this size: a far part is $50, one take ≈ +$5 (≈ 1.0 pp; top keys show +0.80…+1.01 pp), a 5 bps fill bias × 135 takes = $3.4 over 16 months = 0.04 pp a month (model).
+- **Restored data (Q5): same bytes, not a rebuild.** The mover checked `hash+size` before deleting (`/root/tk1035-move-log.csv`: tk947 and tk897 `moved,hash+size,yes`); the restore is `rclone copy` back from that checked copy; only zip mtimes were set (to the tick-store header, size must match, `fixmeta.py`) — the engine reads the proven tick store keyed by size + mtime, so the ticks used are the store's; the restored window trees are covered by G1-a (base / p10k6 / p10h0 byte-equal to TK-1053, 14 of 14). p10k4's far life is a sub-span of p10k6's (it ends at the earlier of the same stop / pre-emption / a nearer touch), so the same prints feed it.
+- **Amendments (Q4):** PS-1390 04:30+04, PS-1391 04:43+04, PS-1392 04:48+04, first engine window 01:26Z = 05:26+04 (`run.log`): both amendments before any engine cell. PS-1391 changed the reading only (tables), no cell, no label rule; the label «candidate» comes from the PS-1389 ladder, not from the amendment. Nothing changed after the engine data were seen — except the R1 reader (FIX 3).
+- **Trial counter:** 12 trials (87–98) + 5 looks, DSR N 151 — counted as registered.
+
+## The seven checks the brief asked
+
+**(1) Chosen after looking.** k 4 is not a blind trial: TK-1053 already printed on the same 16 months that the far part's raw return falls with k (+4R +1.33 % > +5R 1.21 > +6R 0.98 > +8R 0.93, `kb/task/TK-1053/protocol-draft.md:35`, «the edge of the grid is k 4 (guess: the optimum is at or beyond it)») and that s33k4 was the only TK-1053 cell with an interval above 0 (`kb/task/TK-1053.md:103`). PS-1390 registered k 4 before its cell ran — correct order — but its direction was known: in-sample confirmation of a seen pattern, «found after the look» for the k choice. Null: the ladder's null step for a take cell compares Δ vs base (`dv = P[y]["d"]`, +0.88 / +2.83) with the affected null of cell − twin (p95 +0.06 / +0.10, d = 0 on untouched keys), `read55.py:141-144` = `read53.py:331`: different objects, the step cannot fail for any cell positive vs base. So «candidate» = positive in both years + above p10h0 in both years; 2025 is above p10h0 by +0.19 pp a month × 5 months ≈ 0.95 pp, less than one take event (≈ 1.6 pp at the ceiling). The 90 % interval vs base is not an input of the label (the card says it is). Leave-top-N-out for p10k4 itself: own top 5 / 10 / 20 out +1.84 / +1.52 / +0.90 (one-sided; the cap bounds each win, so this trim is partly mechanical — the protocol critic's point 1 of 13.12); symmetric trim above holds at +1.87 at N 20. The take's own increment over p10h0 does not survive its top 10: +0.12 [−0.98; +1.14]; over p10k6 +0.15 [−0.55; +0.97]. Its top-10 keys are all one shape: k4 banks +0.80…+1.01 pp, the twin is stopped at 6 % (−0.57…−0.78), each ≈ +1.6 pp — a ceiling slab of 10 different episodes, not 10 lucky outliers.
+
+**(2) Month by month (his stability bar, VESSELS §7).** V of p10k4 (pp a month): −3.51 +3.40 +4.56 +0.26 −0.33 +8.21 +4.95 +0.75 +0.63 +3.42 +2.19 −0.22 +1.99 +2.90 +4.51 +1.78; Σ 35.49, mean 2.22, std 2.72, worst −3.51 (2025-08), 3 negative months, two of them ≥ −0.33 (V < −1 pp: p10k4 1, p10k6 3, p10h0 5). By quarter Σ V: Q3-25 −0.11 · Q4-25 +4.49 · **Q1-26 +13.91 (39 %)** · Q2-26 +6.24 · Q3-26 +4.67 · Q4-26 (to 13.11) +6.29 (18 %); last three months 26 % of Σ over 19 % of the time; best month 2026-01 23 %. Not a one-quarter or one-month result for Δ vs base. 2026 = 88 % of Σ V over 69 % of the time; 2025 without the 2025-08 hole is +1.97 a month, so the year split is mostly the hole. The account (cell) ≥ +2 % in 14 of 16 months (base 8, p10k6 11, p10h0 12, p05k6 12): every sleeve lifts the near-2 % base months (2026-03 +1.4, 2026-06 −0.1, 2026-08 +1.9, 2026-10 0.0); k 4 adds two more. Monthly WR of p10k4 57 / std 5.6 / min 47 — the steadiest WR of the p10 cells. The take's increment over p10k6 by month: +6.76 in 2026-02 = 38 % of its Σ 17.66; without 2026-02 +0.73 a month; positive in 10 of 16 months.
+
+**(3) Out of sample: none.** 14.11–10.12 used up, 11–13.12 reserved (PS-1384), every number seen. Forward power (model): Δ vs base at full size (+2.22, monthly std 2.72) excludes 0 at 90 % one-sided after ≈ 4–5 months; the take increment over p10h0 (+1.10, monthly std 2.92) needs ≈ 19 months — on money the forward cannot confirm the take within a year; the per-touch read (≈ 8.4 take-fired far parts a month, ≥ 20 after ≈ 2.4 months) is the readable forward line.
+
+**(4) Amendment before the run:** see Measurement — clean; the only post-look change is R1 (FIX 3).
+
+**(5) Restored data:** same bytes (hash-checked copy), see Measurement.
+
+**(6) Far stops (the opposite vessel) for p10k4:** 239 far stops · −$493 against 135 takes · +$503 (p10k6: 258 · −$535 against 50 · +$255): the cap removes 19 stops and banks 85 more far parts; per-month far stops 4…29, the 2025 Q4 cluster 29 / 23 / 20 (−9.84 / −10.82 / −8.17 pp) is the same as every cell's; 2025-08 is 16 stops · −6.71 pp, identical in every k cell — the take does nothing for the opening hole; account max stops in a row 5 (base 2), account worst month −5.6 % (base −2.1), P4 fails. Of the 143 keys where k4 differs from k6, 76 lose (the price went on to +15 %: −1.39 pp a month given up) and 67 win (reversal to the stop after +10 %: +2.49 pp a month banked).
+
+## Framing check (his / ours)
+
+| condition | his / ours | changes the object? |
+|---|---|---|
+| stability = month by month, small and steady | his | — |
+| the vessel metric V = far part's paired net, «months with V < 0» as the steadiness count | ours (PS-1391, flagged as ours) | no; his WR / R:R printed beside |
+| the card's first number is money (+2.22 pp, +$11.1) | ours | the owner line should lead with his bar: account ≥ +2 % in 14 of 16, V < 0 in 3 of 16, worst −3.51 (2025-08) |
+| «candidate» from the PS-1389 ladder | ours (registered) | its null step is blind (above) |
+
+**Scope vs owner words:** matches — the month-by-month vessel table and the leave-top-N-out are his «устойчиво» question; the extra cells (hole fixes, take dose) are the registered PS-1390 continuation of В-301 «остальное в целом делай», no new engine run beyond the registered 13 cells.
+
+**Speed first:** the run met it (one `--jobs` process per window, 3 job files, engine 190.8 s over 14 windows, idle share 0.470 measured); my recounts = two reader passes on the stored rows on srv, under a minute each (observed), no engine.
+
+**False positive:** p10k4's edge vs base: last calendar quarter (to 13.11) 18 % (last three months 26 % over 19 % of the time), best single month 23 % (2026-01), top-10 trades 31 % (one-sided, cap-shaped) — not carried by one period; but the take's own increment over p10h0 (+1.10 [−0.04; +2.14]) has 91 % in its top-10 keys and 38 % in one month (2026-02), its 2025 part (+0.19 a month) is smaller than one take event, and k 4 was the known best edge of the TK-1053 k-curve on the same days (DSR 0.34).
+
+**False negative:** p05k6 is steadier on V (std 1.39 vs 2.72, worst −1.57 vs −3.51, account worst −3.7 % vs −5.6 %) at −1.72 pp a month of profit; R1 has the best account worst month (−3.3 %), 160 far stops vs 240 (−33 %) and R:R mean 2.31 / min 1.26 vs 1.30 / 0.61, at −1.62 pp a month; the base itself keeps worst month −2.1 % and max stops in a row 2 vs 5 at −2.22 pp; p05h0 the lowest DD 6.7 % at −1.73 pp. On WR p10k4 is itself the steadiest (std 5.6), no loser beats it there.
+
+## FIX (text, before the result goes to the owner)
+
+1. `kb/task/TK-1055.md:45` (Trials line, «p10k4's interval excludes 0 so the ladder precedence 2 reads «candidate» as written») and the State line → «candidate» by the written ladder, whose null step compares Δ vs base with the ≈ 0 null of cell − twin (`read55.py:141-144`, inherited `read53.py:331`) and cannot fail; add beside p10k4 the take's own increment vs p10h0 **+1.10 [−0.04; +2.14]** (2025 +0.19, 2026 +1.51; top-10 keys 91 %; best month 2026-02 38 %; without its top 10 +0.12 [−0.98; +1.14]) and vs p10k6 +1.10 [+0.33; +1.97]. Same in L-961 via a `chron.py add` amendment (the entry is immutable).
+2. `kb/task/TK-1055.md:113` (Weak points, «k 4 chosen by me … not by the thesis alone») → «k 4 = the best edge of the TK-1053 k-curve on the same 16 months (raw far return falling in k, s33k4 the only TK-1053 interval above 0): in-sample confirmation of a seen pattern, found after the look».
+3. `tools/p42/tk1055/lib55.py:165` → the R1 lost-key rule conditions on the lost key's own take legs, while the engine refused that key because an EARLIER far part was open; R1 drops the earlier far part when that earlier base row had 0 take legs, so such a key should be the base row (Δ = 0). R1 lies between +0.60 and +0.72 until conditioned on the predecessor; label «мало сделок» does not change. `kb/task/TK-1055.md:109` «corrected before any result was read» → «corrected after the +0.72 print, direction down».
+4. Owner line (coordinator's relay): lead with his bar — account ≥ +2 % in 14 of 16 months, V < 0 in 3 of 16, worst −3.51 (2025-08, the hole no take touches) — then money; never «p10k4 the best».
+Next ladder version (not this task): the take-cell null must be in the same object as the statistic (affected Δ vs twin against the affected null, or Δ vs base against a Δ-vs-base null).
+
+## Development (relay uncut)
+
+What works and why: holding a small far part to the next base entry with a +10 % cap turns a few big continuation wins into many bounded takes (135 vs 50) and saves the reversals that the 6 % stop would take (67 keys, +2.49 pp a month) at the price of continuations given up (76 keys, −1.39): the result is spread over months (13 of 16 V ≥ 0, symmetric trim +1.87 at N 20) — closest so far to his «устойчивые 2-3% в месяц» on the account (14 of 16 months ≥ +2 %). The structure (pre-emption, p10h0 +1.12) is shared by every cell; the cap is what makes it steady, but its extra money is not yet separated from noise.
+Next variants, cheapest first:
+1. **The far part's MFE-before-stop table (VESSELS §6), no engine:** from `pass55.json` (touch times per k and stop times per S are stored) — of the 239–258 far stops, how many touched +5 / +7.5 / +10 % first; this places the cap from the tail, not from a grid, and tells whether k 3 / k 2 can add (the TK-1053 + TK-1055 k-curve is still rising at its edge).
+2. **Split exits on the far part** (half at +4R, half to pre-emption / +6R, or a trail armed at the +10 % touch): keeps the 76 continuations, banks the 67 reversals; own prereg, «found after the look».
+3. **p05k4** (fp 5 with the +4R cap; linear model ≈ +1.11, worst V ≈ −1.75): the small steady variant his words allow («необязательно большие»).
+4. **The 2025-08 hole** is untouched by every take (16 stops, −6.71 pp in every k cell): an R1-like engine key (≈ 40 lines of Rust) or the dump-episode conditioner (H-407) — R1 is the only cell with the account worst month −3.3 %.
+5. **Forward from D0 = 14.12** on the owner's word: p10k4, p10h0, p10k6, p05k6 frozen; read the per-touch take line first (≥ 20 takes ≈ 2.4 months), money vs base after ≈ 4–5 months; the take increment on money needs ≈ 19 months (model).
+6. Descriptive lead to keep: V was positive in 4 of the 5 base months under +1 % (2025-09, 2025-10, 2026-06, 2026-10; n 5) — the sleeve may fill the base's flat months (a vessel interplay); check in the forward.
+Outsiders kept alive: p05k6 (steadiest V), R1 (fewest stops, best R:R), p20h0 (largest Σ V +38.2, widest spread), p10n30 maker, s33k4 (TK-1053), p10h0 (the structure alone), far stop 8 %, fp 33.
