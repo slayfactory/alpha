@@ -404,9 +404,10 @@ class RealEntry(unittest.TestCase):
         self.run_hook({"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": "LAND feat-b 0123456789abcdef"})
         self.assertEqual(len(open(RECS).read().splitlines()), 1)
 
-    def test_silent_where_the_project_has_alpha_hooks(self):
+    def test_silent_where_the_project_declares_its_own_hook(self):
         os.makedirs(os.path.join(self.d, ".claude", "hooks"))
-        open(os.path.join(self.d, ".claude", "hooks", "alpha_hooks.py"), "w").write("# alpha's own\n")
+        open(os.path.join(self.d, ".claude", "hooks", "project_hook.py"), "w").write("# the project's own\n")
+        open(os.path.join(self.d, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/project_hook.py\n")   # TK-1102: the marker declares it, no file name is known
         self.assertIsNone(self.shell("git merge feature-x"))
         self.run_hook({"hook_event_name": "SubagentStop", "agent_type": "verifier", "cwd": self.d, "last_assistant_message": "LAND feature-x 0123456789abcdef"})
         self.assertEqual(open(RECS).read(), "")
@@ -1145,6 +1146,7 @@ class Install(unittest.TestCase):
         self.assertEqual(len(hooks["PreToolUse"]), 1)
         # a land through the installed copy, records in that home
         d = repo()
+        self.assertEqual(subprocess.run([sys.executable, os.path.join(PW, "install.py"), "--home", home, "--repo", d], capture_output=True, text=True, env=ENV).returncode, 0)  # TK-1102: d carries no tree, so the recorded source is asked: d needs its trunk guard
         sha = branch(d, "feat-a")
         env = dict(ENV, HOME=home, USERPROFILE=home)
         rc, out = land(d, "feat-a", env=env, script=os.path.join(claude, "bin", "land.sh"))
@@ -1157,6 +1159,56 @@ class Install(unittest.TestCase):
         lg2.record_verdict({"agent_type": "verifier", "cwd": d, "last_assistant_message": "LAND feat-a %s" % sha[:9]})
         rc, out = land(d, "feat-a", env=env, script=os.path.join(claude, "bin", "land.sh"))
         self.assertEqual(rc, 0, out)
+
+
+class SourceRecord(unittest.TestCase):
+    """TK-1102: the installer records where the installed copy came from (~/.claude/workflow-source) and `--check` compares it."""
+    def run_install(self, where, *a, installer=INSTALL):
+        return subprocess.run([sys.executable, installer, "--home", where, *a], capture_output=True, text=True, env=ENV)
+
+    def test_install_records_its_folder_and_check_compares_it(self):
+        where = tempfile.mkdtemp()
+        rec = os.path.join(where, ".claude", "workflow-source")
+        self.assertEqual(self.run_install(where).returncode, 0)
+        self.assertEqual(open(rec, encoding="utf-8").read(), PW.replace("\\", "/") + "\n")      # one line, forward slashes
+        self.assertEqual(self.run_install(where, "--check").returncode, 0)
+        self.assertIn("same    " + rec, self.run_install(where).stdout)                          # a second run changes nothing
+        os.remove(rec)
+        r = self.run_install(where, "--check")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("missing " + rec, r.stdout)
+        self.assertEqual(self.run_install(where).returncode, 0)
+        open(rec, "w", encoding="utf-8").write(os.path.join(where, "gone") + "\n")
+        r = self.run_install(where, "--check")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("stale " + rec, r.stdout)
+        self.assertEqual(self.run_install(where, "--dry-run").returncode, 0)
+        self.assertIn("gone", open(rec, encoding="utf-8").read())                                # --dry-run writes nothing
+
+    def test_another_copy_is_a_difference_a_worktree_of_the_same_repository_is_not(self):
+        where = tempfile.mkdtemp()
+        main = tempfile.mkdtemp(dir=WORK)
+        git(main, "init", "-q", "-b", "master")
+        tree = os.path.join(main, "tools", "portable-workflow")
+        ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
+        shutil.copytree(os.path.join(PW, "hooks"), os.path.join(tree, "hooks"), ignore=ignore)      # the code the installer copies; the documents are stubbed (this test reads none of the real ones)
+        shutil.copytree(os.path.join(PW, "bin"), os.path.join(tree, "bin"), ignore=ignore)
+        shutil.copy(os.path.join(PW, "install.py"), tree)
+        for rel in ("agents/executor.md", "skills/poteto-portable/SKILL.md", "CLAUDE.md"):
+            os.makedirs(os.path.dirname(os.path.join(tree, rel)), exist_ok=True)
+            open(os.path.join(tree, rel), "w", newline="\n").write("stub\n")
+        git(main, "add", "tools")
+        git(main, "commit", "-qm", "tree")
+        wt = os.path.join(WORK, "wt-" + os.path.basename(main))
+        git(main, "worktree", "add", "-q", "-b", "topic", wt)
+        main_install = os.path.join(main, "tools", "portable-workflow", "install.py")
+        wt_install = os.path.join(wt, "tools", "portable-workflow", "install.py")
+        self.assertEqual(self.run_install(where, installer=main_install).returncode, 0)
+        r = self.run_install(where, "--check", installer=wt_install)
+        self.assertEqual(r.returncode, 0, r.stdout)                                              # the same source, seen from a linked worktree
+        r = self.run_install(where, "--check")                                                   # this tree is another repository's copy
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("installed from", r.stdout)
 
 
 class InstallGate(unittest.TestCase):
@@ -1262,19 +1314,81 @@ class InstallGate(unittest.TestCase):
         self.assertIn("land.sh INSTALL FAILED after landing", out)
         self.assertNotEqual(git(self.d, "rev-parse", "master"), t0)
 
-    def test_a_repo_without_the_source_is_not_asked(self):
+    def run_installer(self, installer, *a, cwd=None):
+        return subprocess.run([sys.executable, installer, *a], capture_output=True, text=True, env=self.env, cwd=cwd)
+
+    def test_a_repo_without_the_tree_is_checked_against_the_recorded_source(self):
+        """TK-1102: the install check of a landing in a project that carries no workflow tree uses the tree ~/.claude/workflow-source names (the same --check, the cure named)."""
         d = repo()
         sha = branch(d, "feat-a")
         verdict(d, "LAND feat-a %s" % sha[:9])
         rc, out = land(d, "feat-a", env=self.env)
+        self.assertEqual(rc, 1, out)                      # d has no trunk guard yet: the recorded installer says so
+        self.assertIn("land.sh REFUSED: the installed workflow differs from the source", out)
+        self.assertIn("portable-workflow/install.py", out)    # the cure names the recorded installer, by its absolute path
+        self.assertEqual(len(out.strip().splitlines()), 1, out)
+        r = self.run_installer(os.path.join(self.d, "tools", "portable-workflow", "install.py"), "--repo", d)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rc, out = land(d, "feat-a", env=self.env)
+        self.assertEqual(rc, 0, out)                      # a landing in a project that does not carry the tree works
+        self.assertNotIn("running install.py", out)     # its diff cannot change a tree it does not carry: no install after the landing
+        self.assertNotIn("no workflow tree", out)
+
+    def test_a_repo_without_a_tree_and_without_a_usable_record_lands_with_one_loud_line(self):
+        rec = os.path.join(self.home, ".claude", "workflow-source")
+        for how in ("missing", "stale"):
+            if how == "missing":
+                os.remove(rec)
+            else:
+                open(rec, "w", encoding="utf-8").write(os.path.join(self.home, "gone") + "\n")   # names a folder that does not exist
+            d = repo()
+            sha = branch(d, "feat-a")
+            verdict(d, "LAND feat-a %s" % sha[:9])
+            rc, out = land(d, "--check", "feat-a", env=self.env)
+            self.assertEqual((rc, out.count("no workflow tree to compare")), (0, 1), (how, out))
+            rc, out = land(d, "feat-a", env=self.env)
+            self.assertEqual(rc, 0, (how, out))
+            self.assertEqual(out.count("no workflow tree to compare"), 1, (how, out))
+            self.assertNotIn("running install.py", out)
+
+    def test_the_tree_of_a_repo_is_found_by_its_marker_not_by_a_path(self):
+        """TK-1102: a repo that carries the tree under any folder name is landed like alpha is: the check, the cure, the install after a diff that touches it."""
+        e = repo()
+        tree = os.path.join(e, "ci", "wf")
+        shutil.copytree(os.path.join(self.d, "tools", "portable-workflow"), tree, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        git(e, "add", "ci")
+        git(e, "commit", "-qm", "the tree, elsewhere")
+        self.assertEqual(self.run_installer(os.path.join(tree, "install.py"), "--repo", e).returncode, 0)
+        sha = branch(e, "feat-a")
+        verdict(e, "LAND feat-a %s" % sha[:9])
+        with open(os.path.join(self.home, ".claude", "hooks", "land_gate.py"), "a", encoding="utf-8") as f:
+            f.write("\n# an edit of the installed copy that is not in the source\n")
+        rc, out = land(e, "feat-a", env=self.env)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh REFUSED: the installed workflow differs from the source", out)
+        self.assertIn("run: python ci/wf/install.py --repo .", out)       # the cure is the repo's own tree, wherever it is
+        self.assertEqual(self.run_installer(os.path.join(tree, "install.py"), "--repo", e).returncode, 0)
+        probe = "# TK-1102 probe: a landed change of the hooks\n"
+        src = "ci/wf/hooks/shared_checks.py"
+        git(e, "checkout", "-qb", "feat-h")
+        raw = open(os.path.join(e, src), "rb").read()
+        open(os.path.join(e, src), "wb").write(raw + probe.encode())
+        git(e, "add", src)
+        git(e, "commit", "-qm", "work")
+        git(e, "checkout", "-q", "master")
+        sha = git(e, "rev-parse", "feat-h")
+        verdict(e, "LAND feat-h %s" % sha[:9])
+        rc, out = land(e, "feat-h", env=self.env)
         self.assertEqual(rc, 0, out)
-        self.assertNotIn("install", out)
+        self.assertLess(out.index("landed feat-h"), out.index("running install.py"))
+        self.assertIn(probe, open(os.path.join(self.home, ".claude", "hooks", "shared_checks.py"), encoding="utf-8").read())
 
     def test_a_land_pytest_check_prints_count_and_wall(self):
         d = repo()
         open(os.path.join(d, ".claude", "land-check"), "w", newline="\n").write('"$LAND_PYTHON" "$LAND_PYTEST" -q tests\n')
         git(d, "add", ".claude")
         git(d, "commit", "-qm", "check")
+        self.assertEqual(self.run_installer(os.path.join(self.d, "tools", "portable-workflow", "install.py"), "--repo", d).returncode, 0)   # d carries no tree: the recorded one is asked, and wants d's trunk guard
         sha = branch(d, "feat-t", files={"tests/test_a.py": "def test_a():\n    assert 1\n", "tests/conftest.py": ""})
         verdict(d, "LAND feat-t %s" % sha[:9])
         rc, out = land(d, "feat-t", env=self.env)

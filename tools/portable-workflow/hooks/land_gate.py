@@ -1,6 +1,6 @@
 """Portable land gate (any git repo): the default branch moves only via `~/.claude/bin/land.sh <branch>` after a verifier's LAND.
 Loaded by workflow_hooks.py (PreToolUse: `pretool`; SubagentStop: `record_verdict`) and called by land.sh (CLI: `trunk`, `verify`).
-Silent where the project has its own `alpha_hooks.py` (workflow_hooks.silent) — alpha keeps its own land_gate.
+Silent where the project declares its own hook (the `.claude/workflow-project-hook` marker, workflow_hooks.silent) — such a project keeps its own land gate.
 
 Default branch of a repo: $LAND_TRUNK, else `origin/HEAD`, else the existing one of master / main (both exist: the checked-out one, else master).
 Blocked while the default branch is checked out (or named): `git merge`, any `git pull` (a merge or rebase into the trunk), `git reset --hard|--keep|--merge <anything but HEAD>`,

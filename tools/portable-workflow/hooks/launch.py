@@ -1,6 +1,6 @@
 """Hook launcher (TK-1099): `python -S launch.py <hook.py> [args...]` runs <hook.py> as `python -S <hook.py> [args...]` would, minus two costs that are paid on every tool call.
 
-1. The compile of the hook source. A script run as `__main__` is never cached: `python -S alpha_hooks.py` parses all 568 lines (workflow_hooks.py: 1021) on every start, even when the
+1. The compile of the hook source. A script run as `__main__` is never cached: `python -S <hook>.py` parses all 568 lines (workflow_hooks.py: 1021) on every start, even when the
    early exit at the top of the file leaves at once. Here the source goes through the import system's own loader (`SourceFileLoader.get_code`: `__pycache__/<name>.cpython-3x.pyc` is read
    while its stamp, mtime + size, matches the source; otherwise the source is compiled and the pyc written), then runs with `__name__ == "__main__"`, `__file__`, `sys.argv` and
    `sys.path[0]` as the plain script run has them. The hook file is not touched and keeps every check, escape and fail-closed path it has.

@@ -1,7 +1,7 @@
 """The child limit as a mechanism (owner «лимит 4 штуки + 1 если позволяют ресурсы», В-302): at most 4 children alive at once; a 5th only
 if, right before the spawn, the PC has >= 4 GB free RAM and CPU < 70 % over a 3 s sample; a 6th never.
 
-ONE module for both hooks (`.claude/hooks/alpha_hooks.py` loads it from tools/portable-workflow/hooks/, the portable
+ONE module for both hooks (a project hook loads it from tools/portable-workflow/hooks/, the portable
 `workflow_hooks.py` from its own folder; install.py copies it next to the portable hook). State: one JSON file per session,
 `<CHILD_LIMIT_DIR or ~/.claude>/children-<session_id>.json` = {"live": [{id, type, bg, t, agent}], "done": [ids]}.
 

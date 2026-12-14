@@ -304,11 +304,24 @@ class Prefilter(unittest.TestCase):
         subprocess.run([sys.executable, INSTALL, "--home", home], capture_output=True, text=True, check=True)
         sp = os.path.join(home, ".claude", "settings.json")
         hooks = json.load(open(sp, encoding="utf-8"))["hooks"]
+        def project(marker):
+            d = tempfile.mkdtemp()
+            os.makedirs(os.path.join(d, ".claude", "hooks"))
+            open(os.path.join(d, ".claude", "hooks", "own.py"), "w").write("")
+            if marker is not None:
+                open(os.path.join(d, ".claude", "workflow-project-hook"), "wb").write(marker)
+            return d
+        marked, unmarked = project(b".claude/hooks/own.py\n"), project(None)
         for ev_name in ("UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"):
             cmd = hooks[ev_name][0]["hooks"][0]["command"]
             ev = self.event("git commit -m x", ev_name)
-            rc, got, err = self.shell(cmd, ev)  # ROOT carries .claude/hooks/alpha_hooks.py: silent, and the shell knows it before Python starts
+            rc, got, err = self.shell(cmd, ev)  # ROOT carries the marker .claude/workflow-project-hook (TK-1102): silent, and the shell knows it before Python starts
             self.assertEqual((rc, got), (0, None), (ev_name, err))
+            for spelling in (b".claude/hooks/own.py\n", b".claude/hooks/own.py\r\n", b".claude/hooks/own.py"):   # any project that declares a hook of its own, whatever the file is called; CRLF checkout, no final newline
+                rc, got, err = self.shell(cmd, ev, project=project(spelling))
+                self.assertEqual((rc, got), (0, None), (ev_name, spelling, err))
+            rc, got, err = self.shell(cmd, ev, project=unmarked)  # a hook file with no marker declares nothing: the launcher runs the installed hook
+            self.assertIsNotNone(got, ev_name)
             rc, got, err = self.shell(cmd, ev, project=tempfile.mkdtemp())  # any other project: the launcher runs the installed hook
             self.assertEqual(rc, 0, err)
             self.assertIsNotNone(got, ev_name)
@@ -316,8 +329,45 @@ class Prefilter(unittest.TestCase):
             self.assertIn("launch.py", args)
             self.assertIn("workflow_hooks.py", args)
         self.assertTrue(os.path.exists(os.path.join(home, ".claude", "hooks", "launch.py")))
+        self.assertNotIn("\\\\", cmd)  # no doubled backslash in a command line: Git bash on Windows halves every pair
         again = subprocess.run([sys.executable, INSTALL, "--check", "--home", home], capture_output=True, text=True)
         self.assertEqual(again.returncode, 0, again.stdout)
+
+
+    def test_a_wrong_marker_starts_python_in_the_shell_too(self):
+        """TK-1102 (verifier RETURN): the shell stops before Python only for a marker that names an existing file inside the project; every other marker leaves the decision to Python, which runs the hook."""
+        home = tempfile.mkdtemp()
+        subprocess.run([sys.executable, INSTALL, "--home", home], capture_output=True, text=True, check=True)
+        cmd = json.load(open(os.path.join(home, ".claude", "settings.json"), encoding="utf-8"))["hooks"]["Stop"][0]["hooks"][0]["command"]
+        ev = self.event("x", "Stop")
+        outside = tempfile.mkdtemp()
+        open(os.path.join(outside, "own.py"), "w").write("")
+
+        def project(marker):
+            d = tempfile.mkdtemp()
+            os.makedirs(os.path.join(d, ".claude", "hooks"))
+            open(os.path.join(d, ".claude", "hooks", "own.py"), "w").write("")
+            if marker is not None:
+                open(os.path.join(d, ".claude", "workflow-project-hook"), "wb").write(marker(d) if callable(marker) else marker)
+            return d
+        cases = {
+            "no marker": None,
+            "empty": b"",
+            "blank lines only": b"\n  \n",
+            "two lines": b".claude/hooks/own.py\n.claude/hooks/own.py\n",
+            "an absolute path": lambda d: (d.replace("\\", "/") + "/.claude/hooks/own.py\n").encode(),
+            "a drive": b"C:/own.py\n",
+            "a leading slash": b"/.claude/hooks/own.py\n",
+            "a leading backslash": b"\\.claude\\hooks\\own.py\n",
+            "a .. component": lambda d: ("../" + os.path.basename(os.path.dirname(d + "/x")) + "/.claude/hooks/own.py\n").encode(),
+            "a file that is not there": b".claude/hooks/gone.py\n",
+            "a directory": b".claude/hooks\n",
+        }
+        for name, marker in cases.items():
+            rc, got, err = self.shell(cmd, ev, project=project(marker))
+            self.assertEqual(rc, 0, (name, err))
+            self.assertIsNotNone(got, name)                              # Python was started with the event
+            self.assertIn("launch.py", open(self.out + ".args", encoding="utf-8").read(), name)
 
 
 class Commands(unittest.TestCase):

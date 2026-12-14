@@ -8,7 +8,7 @@ is read (`-c`, `--rootdir`, `--confcutdir`): a pytest.ini / conftest.py in a fol
 PASS is a count, never an exit code: exit 0 of every phase AND at least one test passed AND no failed / error row AND passed + skipped + xfailed + xpassed
 over both phases == the number of tests an independent `--collect-only` finds (so a deselected, unselected or never-collected test is a refusal, as is
 «no tests collected»). A summary line that cannot be read is a refusal too. Output of the phases is echoed as it comes; the verdict line is `land_pytest: PASS ...` or `land_pytest: REFUSED ...`, both ending in `(wall N.N s)` (the whole run, TK-1091); the landing scripts copy that line into their log.
-Env: LAND_PYTEST_JOBS (default "auto"); LAND_PYTEST_DIST (xdist `--dist` mode of phase 1, e.g. worksteal; default none = load; TK-1097 item 7); LAND_PYTEST_SERIAL=1 forces the serial path (measuring, or an xdist doubt); LAND_REMOTE=<path of tools/land_remote.py> (set by tools/land.sh only) hands the whole run to a remote runner, same arguments, same last line, same exit code (3 = the remote machine refused). The landing scripts run this under a clean
+Env: LAND_PYTEST_JOBS (default "auto"); LAND_PYTEST_DIST (xdist `--dist` mode of phase 1, e.g. worksteal; default none = load; TK-1097 item 7); LAND_PYTEST_SERIAL=1 forces the serial path (measuring, or an xdist doubt); LAND_REMOTE=<path of a repo's tools/land_remote.py> (an optional project extension, set by the repo's own landing wrapper only) hands the whole run to a remote runner, same arguments, same last line, same exit code (3 = the remote machine refused). The landing scripts run this under a clean
 environment (land_lib.sh), so neither variable nor a PYTEST_* / PYTHON* one reaches it from the caller's shell.
 """
 import importlib.util
@@ -97,7 +97,7 @@ def main(args):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     remote = os.environ.get("LAND_REMOTE", "")
-    if remote:      # the remote path (TK-1091 v2): tools/land.sh sets this variable itself, only for a repo that carries tools/land_remote.py and only without --local; the same run on the remote machine's cores
+    if remote:      # the remote path (TK-1091 v2): the repo's own landing wrapper sets this variable itself (an optional project extension), only for a repo that carries tools/land_remote.py and only without --local; the same run on the remote machine's cores
         return subprocess.call([sys.executable, remote] + list(args))
     paths = [a for a in args if not a.startswith("-") and os.path.exists(a)] or ["."]
     xdist = importlib.util.find_spec("xdist") is not None and not os.environ.get("LAND_PYTEST_SERIAL")

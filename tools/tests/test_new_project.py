@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PW = os.path.abspath(os.path.join(HERE, "..", "portable-workflow"))
@@ -96,6 +97,15 @@ class Fresh(unittest.TestCase):
         self.assertIn("user level", agents)
         self.assertNotIn("alpha", agents.lower())
         self.assertNotIn("alpha", read(d, "CLAUDE.md").lower())
+        self.assertFalse(os.path.exists(os.path.join(d, ".claude", "workflow-project-hook")))     # TK-1102: no hook of its own, no marker: the portable hook runs in a new project
+        spec = importlib.util.spec_from_file_location("workflow_hooks_for_new_project", os.path.join(PW, "hooks", "workflow_hooks.py"))
+        wh = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(wh)
+        with mock.patch.dict(os.environ, {"HOME": FAKE_HOME, "USERPROFILE": FAKE_HOME}):     # the walk up from the project stops at the (fake) home: the installed copy there is the user level, never «the project's own»
+            os.environ.pop("CLAUDE_PROJECT_DIR", None)
+            os.environ.pop("WORKFLOW_HOOKS", None)
+            self.assertFalse(wh.silent({"cwd": d}))
+        self.assertEqual(open(os.path.join(FAKE_HOME, ".claude", "workflow-source"), encoding="utf-8").read(), PW.replace("\\", "/") + "\n")   # what land.sh reads in a project that carries no tree (TK-1102)
         hook = os.path.join(d, ".git", "hooks", "reference-transaction")
         self.assertIn("trunk-guard: managed by", read(d, ".git/hooks/reference-transaction"))
         self.assertIn("refs/heads/main", read(d, ".git/hooks/reference-transaction"))
