@@ -41,12 +41,24 @@ def assistant(text, usage=None):
     return {"type": "assistant", "message": m}
 
 
+def logged(fn, *a, **kw):
+    """(the result of fn, [(hook, mode)] of the block-log rows it wrote): a COUNTED check leaves a row and returns nothing."""
+    size = os.path.getsize(LOG) if os.path.exists(LOG) else 0
+    r = fn(*a, **kw)
+    rows = []
+    if os.path.exists(LOG):
+        with open(LOG, "rb") as f:
+            f.seek(size)
+            rows = [json.loads(x) for x in f.read().decode("utf-8").splitlines() if x.strip()]
+    return r, [(x["hook"], x["mode"]) for x in rows]
+
+
 class Child(unittest.TestCase):
     def test_short_english_passes(self):
         self.assertIsNone(H.child_verdict("DONE\nbranch x @ abc\ncard kb/task/TK-1.md"))
 
     def test_russian_returned(self):
-        self.assertIn("ENGLISH", H.child_verdict("Готово, всё сделано"))
+        self.assertIn("ENGLISH", H.child_language("Готово, всё сделано"))
 
     def test_owner_quote_allowed(self):
         self.assertIsNone(H.child_verdict("DONE per owner «запускай»"))
@@ -59,8 +71,9 @@ class Child(unittest.TestCase):
     def test_subagent_stop_only_our_agents(self):
         long = "\n".join(f"l{i}" for i in range(9))
         self.assertIsNone(H.on_subagent_stop({"agent_type": "Explore", "last_assistant_message": long}))
-        self.assertEqual(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": long})["decision"], "block")
-        self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": long, "stop_hook_active": True}))
+        self.assertEqual(logged(H.on_subagent_stop, {"session_id": "cs1", "agent_type": "executor", "last_assistant_message": long}), (None, [("child-report", "count")]))  # В-314: counted
+        self.assertEqual(logged(H.on_subagent_stop, {"agent_type": "executor", "last_assistant_message": long, "stop_hook_active": True})[0], None)
+        self.assertEqual(H.on_subagent_stop({"agent_type": "verifier", "last_assistant_message": long})["decision"], "block")  # the record lines are machine-read
 
 
 class Coordinator(unittest.TestCase):
@@ -80,15 +93,14 @@ class Coordinator(unittest.TestCase):
     def test_event_turn_is_silent_or_final(self):  # owner 13.12: 5 of 6 messages after agent events were status
         ev = "<task-notification>done</task-notification>"
         status = "Orca убрана, но пока только в отдельной ветке: в master ничего не слито.\n\n- Файлы alpha переписаны.\n- Проверка идёт."
-        r = H.on_stop({"transcript_path": transcript(user(ev), assistant(status)), "session_id": "ev1"})
-        self.assertIn("Статус не нужен", r["reason"])
-        self.assertEqual(len(r["reason"].splitlines()), 1)
+        r, rows = logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant(status)), "session_id": "ev1"})
+        self.assertEqual((r, rows), (None, [("event-status", "count")]))  # owner 14.12: «Итог:» is not demanded, the status is counted
         for ok in ("Принято.", "Итог: слито, 3 файла.\nВетка x.", "Решение за ним.\nOwner decision: деньги — аренда", "- **Итог:** слито"):
             self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev2"}), ok)
-        self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}) and None)
-        self.assertIsNotNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}))
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}), (None, [("event-status", "count")]))
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("x" * 60)), "session_id": "ev3"}), (None, []))  # one line of 60: passes
         d = "Delegated task done [completed]"  # a delegate_task child's end
-        self.assertIn("Статус не нужен", H.on_stop({"transcript_path": transcript(user(d), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev4"})["reason"])
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(d), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev4"}), (None, [("event-status", "count")]))
         # an owner turn is not an event turn
         self.assertIsNone(H.on_stop({"transcript_path": transcript(user("что там?"), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev5"}))
 
@@ -102,7 +114,8 @@ class Coordinator(unittest.TestCase):
         mail = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": [
             {"type": "text", "text": "<task-notification>done</task-notification>"}]}}
         p = transcript(user("что там?"), assistant("Смотрю."), mail, assistant("a\nb\nc\nd\ne"))  # the owner's turn ended before the event
-        self.assertIn("Статус не нужен", H.on_stop({"transcript_path": p, "session_id": "ev3"})["reason"])
+        r, rows = logged(H.on_stop, {"transcript_path": p, "session_id": "ev3"})
+        self.assertEqual((r, ("event-status", "count") in rows), (None, True))
         # the owner's turn is still running (a tool step before the event, or no answer yet): the reply answers him
         tool_use = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {}}]}}
         tool_result = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t", "content": "ok"}]}}
@@ -114,7 +127,7 @@ class Coordinator(unittest.TestCase):
         ev = "<task-notification>done</task-notification>"
         for ok in ("**Итог**: слито.\nВетка x.", "**Итог:** слито.\nВетка x.", "- **Owner decision:** деньги\nВетка x.", "Итог: слито.\nВетка x."):
             self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev7"}), ok)
-        self.assertIsNotNone(H.on_stop({"transcript_path": transcript(user(ev), assistant("Итого слито.\nВетка x.")), "session_id": "ev8"}))
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("Итого слито.\nВетка x.")), "session_id": "ev8"}), (None, [("event-status", "count")]))  # «Итого» is no mark: counted
 
 
 class CodeBlock(unittest.TestCase):
@@ -363,7 +376,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: x", effort=None), ["spawn-thesis"])  # not a line of its own
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit")), [])  # a code edit: no thesis
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "read"), effort=None), [])  # a read: no thesis, no effort rule
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit"), effort=None), ["spawn-effort"])  # code edit: effort high is required
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit"), effort=None), [])  # an edit: xhigh by default, no parameter needed (В-315)
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
 
     def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
@@ -930,8 +943,11 @@ class SpawnPack(unittest.TestCase):
     RUN = BASE + "\nType: run\nThesis: x\nSpeed: parallel jobs"
 
     def test_effort_code_high_run_xhigh(self):
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort=None), ["spawn-effort"])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="xhigh"), [])  # the base accepts high and above
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort=None), [])  # В-315: xhigh by default, high only without computing code
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="xhigh"), [])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT + "\nFiles: src/breakout/tick/mod.rs", effort="high"), ["spawn-effort"])  # computing code: high refused
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT + "\nFiles: tools/p42/tk9/a.py", effort="high"), ["spawn-effort"])
+        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT + "\nFiles: .claude/hooks/alpha_hooks.py", effort="high"), [])
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="high"), [])
         self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN, effort=None))  # frontmatter xhigh
         self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN, effort="high"))  # run + high = denied, no escape line
@@ -1002,8 +1018,8 @@ class IdleFixes(unittest.TestCase):
         self.assertIsNone(self.stop(v, sid="i2"))
 
     def test_executor_report_with_a_sha_needs_the_precheck_line(self):
-        r = H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nWall: 2 s"})
-        self.assertIn("Pre-check", r["reason"])
+        r, rows = logged(H.on_subagent_stop, {"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nWall: 2 s"})
+        self.assertEqual((r, rows), (None, [("child-precheck", "count")]))  # counted, the report passes (В-314)
         self.assertIsNone(H.on_subagent_stop({"agent_type": "executor", "last_assistant_message": "DONE\nbranch x @ abc1234\nPre-check: pytest → 5 passed\nWall: 2 s"}))
 
 
@@ -1017,10 +1033,10 @@ class ChildReports(unittest.TestCase):
     def test_reader_15_light_3(self):
         fifteen = "\n".join(f"a.py:{i} x" for i in range(15))
         self.assertIsNone(self.stop("reader", fifteen))
-        self.assertEqual(self.stop("reader", fifteen + "\nmore a.py:99")["decision"], "block")
+        self.assertEqual(logged(self.stop, "reader", fifteen + "\nmore a.py:99"), (None, [("child-report", "count")]))
         self.assertIsNone(self.stop("reader", "Ячейка L-294: победитель +216 $, `a.py:1`"))  # a reader may quote Russian sources
         self.assertIsNone(self.stop("light", "done\nb\nc"))
-        self.assertEqual(self.stop("light", "done\nb\nc\nd")["decision"], "block")
+        self.assertEqual(logged(self.stop, "light", "done\nb\nc\nd"), (None, [("child-report", "count")]))
 
     def record(self, missing=(), axes=True):
         ax = "\n- False positive: last quarter 62 %, best month 31 %, top-10 trades 18 %\n- False negative: n/a — code review, no variants" if axes else ""
@@ -1130,9 +1146,10 @@ class T3Harness(unittest.TestCase):
         p = transcript(user(self.BRIEF), assistant(eng))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c1"}))  # bare id and bps are fine in a child report
         p = transcript(user(self.BRIEF), assistant("Готово, всё сделано"))
-        self.assertIn("ENGLISH", H.on_stop({"transcript_path": p, "session_id": "c2"})["reason"])
+        r, rows = logged(H.on_stop, {"transcript_path": p, "session_id": "c2"})  # the language still blocks (В-151)
+        self.assertEqual((r["decision"], rows), ("block", [("child-language", "hard")]))
         p = transcript(user(self.BRIEF), assistant("\n".join(f"line {i}" for i in range(7))))
-        self.assertIn("В-164", H.on_stop({"transcript_path": p, "session_id": "c3"})["reason"])
+        self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "c3"}), (None, [("child-report", "count")]))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c3", "stop_hook_active": True}))
 
     def test_coordinator_that_received_a_child_message_keeps_coordinator_rules(self):
@@ -1227,7 +1244,7 @@ class OneSource(unittest.TestCase):
         sample = (
             ({"hook_event_name": "UserPromptSubmit", "prompt": "дальше", "session_id": "smoke1", "transcript_path": p}, ""),
             ({"hook_event_name": "Stop", "transcript_path": p, "session_id": "smoke2", "last_assistant_message": "Согласен.\nСчитаю дальше."}, "не «согласен»"),
-            ({"hook_event_name": "SubagentStop", "agent_type": "executor", "session_id": "smoke3", "last_assistant_message": "\n".join("l%d" % i for i in range(9))}, "MANDATORY"),
+            ({"hook_event_name": "SubagentStop", "agent_type": "verifier", "session_id": "smoke3", "last_assistant_message": "\n".join("l%d" % i for i in range(9))}, "Record lacks"),
             ({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git push --force origin x"}}, "No force-push"),
             ({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "smoke4", "tool_input": {"command": "ls"}, "tool_response": "ok"}, ""),
         )

@@ -16,6 +16,8 @@ A child is recorded in PreToolUse (Agent / Task / mcp__t3-code__delegate_task, a
 - SubagentStop (a native child, by agent_id: the PostToolUse of a background launch noted the id in its entry);
   an agent id that already left through one path is in "done" and never removed twice;
 - the main Stop: no foreground call can be running when the main turn has ended, so foreground entries are dropped;
+- a child that stopped keeps its entry in "stopped" (bounded); a SendMessage to it (agent id or name) resumes it: PostToolUse moves the entry back to the
+  live list (and clears its id from "done") until its next stop (TK-1076: «Running children (1)» with 2 alive);
 - expiry: an entry older than 2 h is dropped (a lost event cannot lock spawning for ever).
 - relay of the owner's input (owner 14.12, В-310: «новые вводные до уже работающего исполнителя не доходят»): an owner prompt that finds live background
   children notes them in the same file ("asked") and adds their list to the context; the Stop of that turn is refused when no SendMessage to one of
@@ -35,6 +37,7 @@ SAMPLE_S = 3
 MIN_FREE_GB = 4.0
 MAX_CPU = 70.0
 DONE_KEEP = 60
+STOPPED_KEEP = 20
 # Counted spawns. NOT counted: `mcp__t3-code__t3_thread_launch` and `mcp__t3-code__create_threads` — they create top-level threads the owner
 # can open and talk to («Not delegation», T3 schema), not children of this session: no completion message ever returns to the parent
 # (only an optional wake-up), so a counted entry could only leave through the 2 h expiry and would lock real spawns for hours.
@@ -129,7 +132,8 @@ def load(sid, now=None):
     if not isinstance(st, dict):
         st = {}
     live = [e for e in st.get("live") or [] if isinstance(e, dict) and now - e.get("t", 0) <= STALE_S]
-    out = {"live": live, "done": [x for x in st.get("done") or [] if isinstance(x, str)][-DONE_KEEP:]}
+    out = {"live": live, "done": [x for x in st.get("done") or [] if isinstance(x, str)][-DONE_KEEP:],
+           "stopped": [e for e in st.get("stopped") or [] if isinstance(e, dict)][-STOPPED_KEEP:]}
     if isinstance(st.get("asked"), dict):
         out["asked"] = st["asked"]
     return out
@@ -361,6 +365,35 @@ def _drop(st, pred):
     return False
 
 
+def _end(st, pred):
+    """_drop that keeps the entry of a child with a known agent id / name in "stopped": a SendMessage can resume it."""
+    for i, x in enumerate(st["live"]):
+        if pred(x):
+            del st["live"][i]
+            if x.get("agent") or x.get("aname"):
+                st["stopped"] = [y for y in st["stopped"] if y.get("id") != x.get("id")] + [x]
+                st["stopped"] = st["stopped"][-STOPPED_KEEP:]
+            return True
+    return False
+
+
+def _resume(st, to):
+    """A SendMessage to `to` (agent id or name) revives a stopped child: back into the live list, its id out of "done", the clock restarted."""
+    to = str(to or "").strip().lower()
+    if not to or to == "*":
+        return False
+    if any(to in _keys(x) for x in st["live"]):
+        return False
+    for i, x in enumerate(st["stopped"]):
+        if to in _keys(x):
+            del st["stopped"][i]
+            x["t"], x["bg"] = time.time(), True
+            st["live"].append(x)
+            st["done"] = [k for k in st["done"] if k.lower() not in _keys(x)]
+            return True
+    return False
+
+
 def _mark_done(st, key):
     if key and key not in st["done"]:
         st["done"].append(key)
@@ -397,6 +430,12 @@ def on_post(d):
                     _mark_done(st, task)
             _update(d.get("session_id"), cancel)
         return
+    if (d.get("tool_name") or "").rsplit("__", 1)[-1] in RELAY_TOOLS:
+        inp = d.get("tool_input") if isinstance(d.get("tool_input"), dict) else {}
+        to = inp.get("to") or inp.get("threadId") or inp.get("taskId")
+        if to:
+            _update(d.get("session_id"), lambda st: _resume(st, to))
+        return
     tid = d.get("tool_use_id")
     if not tid:
         return
@@ -426,7 +465,7 @@ def on_subagent_stop(d):
     def fn(st):
         if not aid or aid in st["done"]:
             return
-        if _drop(st, lambda x: x.get("agent") == aid):
+        if _end(st, lambda x: x.get("agent") == aid):
             _mark_done(st, aid)
     _update(d.get("session_id"), fn)
 
@@ -447,7 +486,7 @@ def on_notification(sid, prompt):
 
     def fn(st):
         for task in ended:
-            if task not in st["done"] and _drop(st, lambda x: x.get("task") == task):
+            if task not in st["done"] and _end(st, lambda x: x.get("task") == task):
                 _mark_done(st, task)
         for b in blocks:
             if _tag(b, "status") not in ENDED or "waiting on its own background work" in _tag(b, "summary"):
@@ -455,7 +494,7 @@ def on_notification(sid, prompt):
             task, tid = _tag(b, "task-id"), _tag(b, "tool-use-id")
             if task and task in st["done"]:
                 continue
-            if tid and _drop(st, lambda x: x.get("id") == tid):
+            if tid and _end(st, lambda x: x.get("id") == tid):
                 _mark_done(st, task)
     _update(sid, fn)
 

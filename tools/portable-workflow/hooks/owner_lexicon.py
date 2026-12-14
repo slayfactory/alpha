@@ -119,7 +119,7 @@ def said_hit(text, owner_texts):
 # ---------- a turn woken by an agent event: the owner gets no statuses ----------
 WOKEN = re.compile(r"^\s*(?:<task-notification>|Delegated task )", re.I)  # an agent / background-command event
 FINAL_MARK = re.compile(r"(?mi)^[\s>*_#-]*(?:Итог|Owner decision|Решение владельца)[\s*_]*:")  # «Итог:», «**Итог**:», «**Итог:**», «- Owner decision:»
-STATUS_MSG = "Статус не нужен: молчи (≤ 1 строки, 60 зн.) или «Итог: …» с результатом, или «Owner decision: …»."
+STATUS_MSG = "Статус не нужен: молчи (≤ 1 строки, 60 зн.); «Итог: …» — только деньги / направление / риск / необратимое, не требуется."  # counted only (В-314 line, owner 14.12)
 
 
 def _prompt_text(e):
