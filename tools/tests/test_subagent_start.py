@@ -32,6 +32,18 @@ def spawn(tid, desc, prompt, stype="executor"):
     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": tid, "name": "Agent", "input": {"description": desc, "subagent_type": stype, "prompt": prompt}}]}}
 
 
+def accepted(tid, aid):
+    """The parent-transcript line of an ACCEPTED spawn (shape copied from a real session: the text names the agent id, no is_error)."""
+    text = f"Async agent launched successfully. (This tool result is internal metadata)\nagentId: {aid} (internal ID - do not mention to user. Use SendMessage with to: '{aid}')\nThe agent is working in the background."
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": tid, "content": [{"type": "text", "text": text}]}]},
+            "toolUseResult": {"isAsync": True, "status": "async_launched", "agentId": aid}}
+
+
+def refused(tid, why="PreToolUse:Agent hook error: the effort parameter is missing"):
+    """The line of a REFUSED spawn: an error result, no agent id."""
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": tid, "is_error": True, "content": why}]}}
+
+
 class Env:
     """A project root with cards and a Claude project dir with the parent transcript."""
 
@@ -68,46 +80,56 @@ class Env:
             return S.build(self.event(aid, agent_type), wait=wait, cfg=cfg)
 
 
+BRIEF_1083 = ("Task TK-1083 (land-test-map gaps).\nContext: TK-1078 landed the map; TK-1080 is the trunk gate prototype.\nType: edit")
+D1083 = "исп · TK-1083 · land-test-map-gaps · v1"
+
+
 class Card(unittest.TestCase):
-    def test_own_transcript_brief_gives_status_and_next(self):
+    def test_description_in_the_meta_gives_status_and_next(self):
         e = Env({"TK-7": card("TK-7", "running", "- Run the grid on srv\n- Then the critic", "grid")})
-        e.child("a1", prompt="Task TK-7: run the grid.\nType: run")
+        e.child("a1", prompt="Task TK-7: run the grid.", meta={"description": "исп · TK-7 · grid · v1", "toolUseId": "tu1"})
         out = e.build("a1")
         self.assertIn("Task card TK-7 [running]", out)
         self.assertIn("Next: Run the grid on srv | Then the critic", out)
         self.assertNotIn("seven moves", out)  # an executor gets the card only
 
-    def test_description_of_the_meta_counts_with_the_prompt(self):
-        e = Env({"TK-8": card("TK-8", "open", "- wait for the run")})
-        e.child("a1", prompt="no id in this text", meta={"description": "TK-8 critic pass", "toolUseId": "tu1"})
-        self.assertIn("Task card TK-8 [open]", e.build("a1"))
-
-    def test_first_id_without_a_card_falls_to_the_next_with_one(self):
-        e = Env({"TK-5": card("TK-5", "done", "- none")})
-        e.child("a1", prompt="Task TK-9 (new card) builds on TK-5 and TK-4")
+    def test_real_case_1083_the_id_of_the_description_not_the_first_id_of_the_brief(self):
+        # the first version showed TK-1078 (named in the context line of the brief) for the child of TK-1083
+        e = Env({"TK-1078": card("TK-1078", "done", "- landed"), "TK-1083": card("TK-1083", "running", "- the map gaps")})
+        e.child("a1", prompt=BRIEF_1083, meta={"description": D1083, "toolUseId": "tu1"})
         out = e.build("a1")
-        self.assertIn("TK-5 [done]", out)
-        self.assertNotIn("TK-9", out)
+        self.assertIn("Task card TK-1083 [running]", out)
+        self.assertNotIn("TK-1078", out)
 
-    def test_no_card_and_no_role_is_silent(self):
-        e = Env({"TK-5": card("TK-5")})
-        e.child("a1", prompt="Task TK-99: nothing exists for it")
+    def test_real_case_1083_without_its_own_card_no_other_card_is_shown(self):
+        e = Env({"TK-1078": card("TK-1078", "done", "- landed")})  # TK-1083 has no card yet (a new task)
+        e.child("a1", prompt=BRIEF_1083, meta={"description": D1083, "toolUseId": "tu1"})
         self.assertEqual(e.build("a1"), "")
-        e.child("a2", prompt="read the repository and count the hooks")
-        self.assertEqual(e.build("a2"), "")
+        self.assertIn("The seven moves", e.build("a1", "critic"))
+        self.assertNotIn("TK-1078", e.build("a1", "critic"))
+
+    def test_real_case_1081_the_context_id_comes_first_in_the_brief(self):
+        e = Env({"TK-1074": card("TK-1074", "done", "- x"), "TK-1081": card("TK-1081", "open", "- the reply gate")})
+        e.child("a1", prompt="Builds on TK-1074 (block log). Task TK-1081.", meta={"description": "исп · TK-1081 · plain-text-reply-gate · v1", "toolUseId": "tu1"})
+        self.assertIn("Task card TK-1081 [open]", e.build("a1"))
+
+    def test_a_description_without_an_id_gives_no_card_even_when_the_brief_has_ids(self):
+        e = Env({"TK-1058": card("TK-1058")})
+        e.child("a1", prompt="Task: TK-1058 (create the card)", meta={"description": "Block long foreground commands", "toolUseId": "tu1"})
+        self.assertEqual(e.build("a1"), "")
 
     def test_next_section_missing_and_cyrillic_next(self):
         e = Env({"TK-6": "---\nstatus: open\ntitle: \"x\"\n---\n\n## State\n\nonly state\n", "TK-7": card("TK-7", "open", "- Дальше: запустить сетку на srv")})
-        e.child("a1", prompt="TK-6")
+        e.child("a1", meta={"description": "исп · TK-6 · x · v1"})
         self.assertIn("Next: (no Next section)", e.build("a1"))
-        e.child("a2", prompt="TK-7")
+        e.child("a2", meta={"description": "исп · TK-7 · x · v1"})
         self.assertIn("запустить сетку", e.build("a2"))
 
     def test_card_found_in_the_main_checkout_of_a_worktree(self):
         e = Env({"TK-3": card("TK-3", "running")})
         wt = os.path.join(e.root, ".claude", "worktrees", "agent-x")
         os.makedirs(wt)
-        e.child("a1", prompt="TK-3")
+        e.child("a1", meta={"description": "исп · TK-3 · x · v1"})
         ev = e.event("a1")
         ev["cwd"] = wt
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": wt}):
@@ -117,7 +139,7 @@ class Card(unittest.TestCase):
 class Moves(unittest.TestCase):
     def test_critic_turbo_critic_verifier_get_the_seven_moves_and_the_others_do_not(self):
         e = Env({"TK-7": card("TK-7")})
-        e.child("a1", prompt="TK-7 review")
+        e.child("a1", meta={"description": "крит · TK-7 · review · v1"})
         for role in ("critic", "turbo-critic", "verifier", "plugin:critic"):
             out = e.build("a1", role)
             self.assertEqual(len([ln for ln in out.splitlines() if ln[:2] in {f"{i} " for i in range(1, 8)}]), 7, role)
@@ -125,16 +147,16 @@ class Moves(unittest.TestCase):
         for role in ("executor", "reader", "light", "general-purpose", "Explore"):
             self.assertNotIn("seven moves", e.build("a1", role), role)
 
-    def test_moves_without_any_brief_or_card(self):
+    def test_moves_without_any_card(self):
         e = Env()
-        e.child("a1", prompt="check the claim")
+        e.child("a1", meta={"description": "крит · TK-9 · review · v1"})
         out = e.build("a1", "critic")
         self.assertTrue(out.startswith("The seven moves"))
         self.assertNotIn("Task card", out)
 
     def test_pointer_only_when_the_document_exists(self):
         e = Env()
-        e.child("a1", prompt="x")
+        e.child("a1", meta={"description": "крит · x · v1"})
         self.assertNotIn("CRITICAL-THINKING", e.build("a1", "critic"))
         os.makedirs(os.path.join(e.root, "docs", "research"))
         open(os.path.join(e.root, "docs", "research", "CRITICAL-THINKING.md"), "w").write("x")
@@ -152,7 +174,7 @@ class Config(unittest.TestCase):
 
     def test_without_arguments_a_critic_gets_the_moves_and_no_card(self):
         e = Env({"TK-7": card("TK-7")})
-        e.child("a1", prompt="Task TK-7")
+        e.child("a1", meta={"description": "крит · TK-7 · x · v1"})
         out = e.build("a1", "critic", cfg={})
         self.assertTrue(out.startswith("The seven moves"))
         self.assertNotIn("Task card", out)
@@ -160,9 +182,9 @@ class Config(unittest.TestCase):
 
     def test_the_id_prefix_narrows_and_the_default_takes_any_capitals_id(self):
         e = Env({"AB-12": card("AB-12", "open", "- ab"), "TK-7": card("TK-7", "open", "- tk")})
-        e.child("a1", prompt="see AB-12 and TK-7")
-        self.assertIn("AB-12 [open]", e.build("a1", cfg={"cards": "kb/task/{id}.md"}))
-        self.assertIn("TK-7 [open]", e.build("a1", cfg={**CFG}))
+        e.child("a1", meta={"description": "исп · AB-12 · TK-7 · v1"})
+        self.assertIn("AB-12 [open]", e.build("a1", cfg={"cards": "kb/task/{id}.md"}))  # the default: any CAPITALS-digits id, the first one of the description
+        self.assertIn("TK-7 [open]", e.build("a1", cfg={**CFG}))  # the prefix narrows to TK
 
     def test_the_portable_file_names_no_project_path(self):
         text = open(HOOK, encoding="utf-8").read()
@@ -175,7 +197,7 @@ class Size(unittest.TestCase):
     def test_at_most_1500_bytes_with_a_huge_cyrillic_card_and_the_moves(self):
         big = "\n".join(f"- пункт {i}: " + "очень длинная строка следующего шага " * 20 for i in range(30))
         e = Env({"TK-7": card("TK-7", "running", big, "заголовок " * 40)})
-        e.child("a1", prompt="TK-7")
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
         for role in ("executor", "critic", "verifier"):
             out = e.build("a1", role)
             self.assertLessEqual(len(out.encode("utf-8")), S.MAX_BYTES, role)
@@ -185,57 +207,82 @@ class Size(unittest.TestCase):
 
 
 class Resolution(unittest.TestCase):
-    """The event has no prompt: the layers that recover the brief."""
+    """The event has no prompt and no description: only a source that is certain for THIS agent gives the description."""
 
-    def test_meta_tool_use_id_selects_the_exact_call_in_the_parent_transcript(self):
+    def two_spawns(self, e):
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "Task TK-1 part A"), accepted("tu1", "agA"), spawn("tu2", "исп · TK-2 · b · v1", "Task TK-2 part B"), accepted("tu2", "agB"))
+
+    def test_real_case_1080_a_refused_spawn_is_never_matched(self):
+        # the first version gave an unknown executor the card of TK-1080, whose spawn the hooks had refused and left in the parent transcript
+        e = Env({"TK-1080": card("TK-1080", "open", "- the gate"), "TK-1082": card("TK-1082", "open", "- chron")})
+        e.parent_calls(spawn("tuR", "исп · TK-1080 · git-level-trunk-gate · v1", "Task TK-1080"), refused("tuR"),
+                       spawn("tuOK", "исп · TK-1082 · chron-known-columns · v1", "Task TK-1082"), accepted("tuOK", "agOK"))
+        self.assertEqual(e.build("unknown"), "")  # nobody names this agent: no card, not even the refused one
+        self.assertIn("The seven moves", e.build("unknown", "critic"))
+        self.assertNotIn("Task card", e.build("unknown", "critic"))
+        self.assertIn("TK-1082 [open]", e.build("agOK"))  # the accepted one is matched by its agent id
+
+    def test_a_refused_call_with_the_prompt_of_the_accepted_one_does_not_confuse(self):
+        e = Env({"TK-2": card("TK-2", "open", "- two")})
+        e.parent_calls(spawn("tuR", "исп · TK-2 · b · v1", "the same brief"), refused("tuR"), spawn("tuOK", "исп · TK-2 · b · v1", "the same brief"), accepted("tuOK", "agB"))
+        e.child("agB", prompt="the same brief")
+        self.assertIn("TK-2 [open]", e.build("agB"))
+
+    def test_accepted_result_names_the_agent_without_any_file_of_the_child(self):
         e = Env({"TK-1": card("TK-1", "open", "- one"), "TK-2": card("TK-2", "open", "- two")})
-        e.parent_calls(spawn("tu1", "first", "Task TK-1 part A"), spawn("tu2", "second", "Task TK-2 part B"))
-        e.child("a2", meta={"description": "second", "toolUseId": "tu2"})  # no transcript of the child yet
+        self.two_spawns(e)
+        self.assertIn("TK-2 [open]", e.build("agB"))
+        self.assertNotIn("TK-1", e.build("agB"))
+        self.assertIn("TK-1 [open]", e.build("agA"))
+
+    def test_meta_tool_use_id_selects_the_exact_call(self):
+        e = Env({"TK-1": card("TK-1", "open", "- one"), "TK-2": card("TK-2", "open", "- two")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"), spawn("tu2", "исп · TK-2 · b · v1", "B"))  # no result lines yet
+        e.child("a2", meta={"toolUseId": "tu2"})  # a meta without a description
         out = e.build("a2")
         self.assertIn("TK-2 [open]", out)
         self.assertNotIn("TK-1", out)
 
-    def test_parent_tail_alone_with_one_candidate_of_the_agent_type(self):
-        e = Env({"TK-1": card("TK-1", "open", "- one")})
-        e.parent_calls(spawn("tu0", "old reader", "Task TK-5", "reader"), spawn("tu1", "the one", "Task TK-1 x", "critic"))
-        self.assertIn("TK-1 [open]", e.build("c1", "critic"))
+    def test_own_first_message_equal_to_one_prompt_of_the_parent(self):
+        e = Env({"TK-1": card("TK-1", "open", "- one"), "TK-2": card("TK-2", "open", "- two")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "Task part A"), spawn("tu2", "исп · TK-2 · b · v1", "Task part B"))  # no results, no meta
+        e.child("x1", prompt="Task part B")
+        self.assertIn("TK-2 [open]", e.build("x1"))
 
-    def test_two_candidates_with_different_ids_are_ambiguous_so_no_card(self):
+    def test_the_same_prompt_under_two_descriptions_is_ambiguous_so_no_card(self):
         e = Env({"TK-1": card("TK-1"), "TK-2": card("TK-2")})
-        e.parent_calls(spawn("tu1", "a", "Task TK-1"), spawn("tu2", "b", "Task TK-2"))
-        self.assertEqual(e.build("x1"), "")  # nothing of the two claimed, nothing on disk of ours: a wrong card is worse than none
-        self.assertIn("The seven moves", e.build("x1", "executor") + e.build("x1", "critic"))  # a critic still gets the moves
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "one brief"), spawn("tu2", "исп · TK-2 · b · v1", "one brief"))
+        e.child("x1", prompt="one brief")
+        self.assertEqual(e.build("x1"), "")
 
-    def test_two_candidates_with_the_same_first_id_are_not_ambiguous(self):
+    def test_the_same_prompt_retried_under_one_description_is_not_ambiguous(self):
         e = Env({"TK-1": card("TK-1", "open", "- one")})
-        e.parent_calls(spawn("tu1", "a", "Task TK-1 part A"), spawn("tu2", "b", "Task TK-1 part B"))
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "one brief"), refused("tu1"), spawn("tu2", "исп · TK-1 · a · v1", "one brief"))
+        e.child("x1", prompt="one brief")
         self.assertIn("TK-1 [open]", e.build("x1"))
 
-    def test_a_call_claimed_by_another_child_is_not_ours(self):
-        e = Env({"TK-1": card("TK-1", "open", "- one"), "TK-2": card("TK-2", "open", "- two")})
-        e.parent_calls(spawn("tu1", "a", "Task TK-1"), spawn("tu2", "b", "Task TK-2"))
-        e.child("other", meta={"description": "a", "toolUseId": "tu1"})
-        out = e.build("mine")
-        self.assertIn("TK-2 [open]", out)
-        self.assertNotIn("TK-1", out)
-
-    def test_child_transcript_wins_over_the_parent(self):
+    def test_nobody_names_the_agent_and_the_agent_type_alone_decides_nothing(self):
         e = Env({"TK-1": card("TK-1"), "TK-2": card("TK-2")})
-        e.parent_calls(spawn("tu1", "a", "Task TK-1"))
-        e.child("a1", prompt="Task TK-2 is mine")
-        self.assertIn("TK-2", e.build("a1"))
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"), spawn("tu2", "исп · TK-2 · b · v1", "B"))  # one executor each, none accepted
+        self.assertEqual(e.build("x1", "executor"), "")
+
+    def test_meta_wins_over_the_parent_transcript(self):
+        e = Env({"TK-1": card("TK-1", "open", "- one"), "TK-2": card("TK-2", "open", "- two")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"), accepted("tu1", "a9"))
+        e.child("a9", meta={"description": "исп · TK-2 · b · v1", "toolUseId": "tuX"})
+        self.assertIn("TK-2 [open]", e.build("a9"))
 
     def test_transcript_path_already_the_childs_own(self):
         e = Env({"TK-4": card("TK-4", "open", "- four")})
-        e.child("a1", prompt="Task TK-4")
+        e.child("a1", meta={"description": "исп · TK-4 · x · v1"})
         ev = e.event("a1")
         ev["transcript_path"] = os.path.join(e.sub, "agent-a1.jsonl")
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
             self.assertIn("TK-4 [open]", S.build(ev, wait=0, cfg=CFG))
 
-    def test_the_brief_arrives_while_the_hook_waits(self):
+    def test_the_description_arrives_while_the_hook_waits(self):
         e = Env({"TK-4": card("TK-4", "open", "- four")})
-        threading.Timer(0.3, lambda: e.child("a1", prompt="Task TK-4")).start()
+        threading.Timer(0.3, lambda: e.child("a1", meta={"description": "исп · TK-4 · x · v1"})).start()
         t = time.time()
         out = e.build("a1", wait=3.0)
         self.assertIn("TK-4 [open]", out)
@@ -247,22 +294,23 @@ class Resolution(unittest.TestCase):
         self.assertEqual(e.build("a1", wait=0.4), "")
         self.assertGreaterEqual(time.time() - t, 0.4)
 
-    def test_a_found_brief_without_a_tk_id_does_not_wait(self):
+    def test_a_found_description_without_an_id_does_not_wait(self):
         e = Env({"TK-4": card("TK-4")})
-        e.child("a1", prompt="no ids here")
+        e.child("a1", meta={"description": "just words"})
         t = time.time()
         self.assertEqual(e.build("a1", wait=3.0), "")
         self.assertLess(time.time() - t, 1.0)
 
     def test_a_long_parent_transcript_is_read_from_its_tail(self):
-        e = Env({"TK-1": card("TK-1", "open", "- one")})
+        e = Env({"TK-1": card("TK-1", "open", "- one"), "TK-99": card("TK-99", "open", "- old")})
         with open(e.parent, "w", encoding="utf-8") as f:
-            f.write(json.dumps(spawn("tuOLD", "old", "Task TK-99", "critic")) + "\n")
+            f.write(json.dumps(spawn("tuOLD", "исп · TK-99 · old · v1", "old"), ensure_ascii=False) + "\n" + json.dumps(accepted("tuOLD", "agOLD")) + "\n")
             f.write(("x" * 1000 + "\n") * 2000)
-            f.write(json.dumps(spawn("tu1", "new", "Task TK-1", "critic")) + "\n")
+            f.write(json.dumps(spawn("tu1", "крит · TK-1 · new · v1", "new"), ensure_ascii=False) + "\n" + json.dumps(accepted("tu1", "agNEW")) + "\n")
         with mock.patch.object(S, "TAIL_BYTES", 500_000):
             with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
-                self.assertIn("TK-1 [open]", S.build(e.event("c1", "critic"), wait=0, cfg=CFG))
+                self.assertIn("TK-1 [open]", S.build(e.event("agNEW", "critic"), wait=0, cfg=CFG))
+                self.assertNotIn("TK-99", S.build(e.event("agOLD", "critic"), wait=0, cfg=CFG))  # outside the tail: not certain, no card
 
 
 class Process(unittest.TestCase):
@@ -276,7 +324,7 @@ class Process(unittest.TestCase):
 
     def test_stdout_is_the_documented_json_shape(self):
         e = Env({"TK-7": card("TK-7", "running", "- go")})
-        e.child("a1", prompt="Task TK-7")
+        e.child("a1", meta={"description": "крит · TK-7 · x · v1"})
         p, _ = self.run_hook(e.event("a1", "critic"), e.root)
         self.assertEqual(p.returncode, 0, p.stderr)
         out = json.loads(p.stdout)
@@ -287,7 +335,7 @@ class Process(unittest.TestCase):
 
     def test_nothing_matches_prints_nothing(self):
         e = Env()
-        e.child("a1", prompt="no ids")
+        e.child("a1", meta={"description": "no ids"})
         p, _ = self.run_hook(e.event("a1", "executor"), e.root)
         self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "", ""))
         p, _ = self.run_hook(e.event("a1", "critic"), e.root, cfg_args=False)  # an installed copy without arguments: the moves, no card
@@ -301,7 +349,7 @@ class Process(unittest.TestCase):
 
     def test_a_bug_in_the_hook_is_logged_and_the_child_still_starts(self):
         e = Env({"TK-7": card("TK-7")})
-        e.child("a1", prompt="TK-7")
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
         with mock.patch.object(S, "build", side_effect=RuntimeError("boom")), mock.patch.object(S, "ERROR_LOG", os.path.join(tempfile.mkdtemp(), "e.log")):
             with mock.patch.object(sys, "stdin", mock.Mock(buffer=mock.Mock(read=lambda: json.dumps(e.event("a1")).encode()))):
                 self.assertEqual(S.main(), 0)
@@ -309,13 +357,13 @@ class Process(unittest.TestCase):
 
     def test_off_switch(self):
         e = Env({"TK-7": card("TK-7")})
-        e.child("a1", prompt="TK-7")
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
         p, _ = self.run_hook(e.event("a1"), e.root, extra_env={"WORKFLOW_HOOKS": "off"})
         self.assertEqual(p.stdout, "")
 
     def test_an_installed_copy_is_silent_when_the_project_registers_its_own(self):
         e = Env({"TK-7": card("TK-7")})
-        e.child("a1", prompt="TK-7")
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
         os.makedirs(os.path.join(e.root, ".claude"))
         installed = os.path.join(tempfile.mkdtemp(), ".claude", "hooks", "subagent_start.py")
         os.makedirs(os.path.dirname(installed))

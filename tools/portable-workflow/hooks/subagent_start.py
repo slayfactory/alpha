@@ -2,15 +2,19 @@
 
 What the event gives (Claude Code docs, hooks reference, SubagentStart): the common fields (session_id, transcript_path, cwd) + `agent_id` + `agent_type`;
 NO prompt and NO description. What it accepts back: `hookSpecificOutput.additionalContext`, added to the child's context before its first prompt
-(a command hook only; the hook cannot block). So the brief is recovered from files Claude Code already wrote, in this order:
-  1. the child's own transcript `<session>/subagents/agent-<id>.jsonl`: its first user message is the brief;
-  2. the child's `agent-<id>.meta.json` (description, toolUseId) -> that `Agent` tool call in the parent transcript (description + prompt);
-  3. the tail of the parent transcript: `Agent` calls of this agent type that no other child has claimed (a meta.json with their toolUseId);
-     more than one distinct task id among them = ambiguous = no card (a wrong card is worse than none).
-When no source has the brief yet the hook polls for POLL_S seconds (the files are written as the child starts).
+(a command hook only; the hook cannot block).
+
+WHICH TASK the child is on comes from the agent DESCRIPTION («role · AB-123 · topic · v1»): the first task id of the description, nothing else. A brief names other
+cards in its context lines, so an id taken from the brief text is a guess (on real briefs the first version showed the card of an id named in the context lines). The description is
+recovered only from a source that is certain for THIS agent, in this order:
+  1. the child's own `<session>/subagents/agent-<id>.meta.json` (`description`, `toolUseId`);
+  2. the parent transcript: the `Agent` call whose id is that `toolUseId`, or the call whose ACCEPTED result («agentId: <id>», a tool_result that is no error) names this agent;
+  3. the child's own first user message equals the `prompt` of an `Agent` call of the parent transcript, and every such call has the same description.
+A spawn the hooks refused, a call of the same agent type that nobody accepted, a prompt that two different descriptions share: not certain = no card (a critic still gets
+the seven moves). Nothing found yet: poll for POLL_S seconds (the files are written as the child starts), then give up.
 
 Adds (additionalContext, at most MAX_BYTES bytes of UTF-8; nothing printed when nothing matches):
-  - the task card of the first task id of the brief that has a card: status and its «Next» section;
+  - the task card of the description's task id (only when the project names where cards live): status and its «Next» section; no card of that id = nothing, never another id;
   - for a critic / turbo-critic / verifier: the seven moves (one line each) and, when named, where they are written.
 The project's conventions are arguments of the hook command (nothing project-specific in this file; an installed copy without arguments gives the moves only):
   --cards TEMPLATE      where a card lives, relative to the project, `{id}` = the task id (e.g. `<dir>/{id}.md`)
@@ -29,6 +33,7 @@ POLL_S = 1.2           # the whole hook, including the wait for the files, stays
 TAIL_BYTES = 1_500_000  # the Agent call of a child that starts now is at the end of the parent transcript
 MOVES_ROLES = {"critic", "turbo-critic", "verifier"}
 SPAWN_TOOLS = ("Agent", "Task")
+AGENT_ID = re.compile(r"\bagentId:\s*([A-Za-z0-9_-]+)")  # the text of an accepted spawn: «agentId: a2bd282e… (internal ID …)»
 STATUS_RE = re.compile(r"^status:\s*(\S+)", re.M)
 TITLE_RE = re.compile(r'^title:\s*"?(.*?)"?\s*$', re.M)
 NEXT_RE = re.compile(r"^##\s+(?:Next|Дальше)\b[^\n]*\n+(.*?)(?=\n##\s|\Z)", re.S | re.M)
@@ -108,21 +113,22 @@ def first_user_text(path):
     return ""
 
 
-def spawn_calls(parent):
-    """[(tool_use id, subagent_type, description + prompt)] of the Agent calls in the tail of the parent transcript, oldest first."""
+def parent_calls(parent):
+    """({tool_use id: (subagent_type, description, prompt)}, {agent id: tool_use id}) from the tail of the parent transcript: every `Agent` call, and the ACCEPTED ones
+    (a tool_result that is no error and names «agentId: <id>»; a refused spawn has an error result and no agent id)."""
     try:
         size = os.path.getsize(parent)
         with open(parent, "rb") as f:
             f.seek(max(0, size - TAIL_BYTES))
             raw = f.read().decode("utf-8", "replace")
     except OSError:
-        return []
+        return {}, {}
     lines = raw.splitlines()
     if size > TAIL_BYTES and lines:
         lines = lines[1:]  # the first line of a tail is cut in the middle
-    out = []
+    calls, accepted = {}, {}
     for line in lines:
-        if '"tool_use"' not in line:
+        if '"tool_use"' not in line and '"tool_result"' not in line:
             continue
         try:
             d = json.loads(line)
@@ -131,10 +137,16 @@ def spawn_calls(parent):
         m = d.get("message") if isinstance(d, dict) else None
         blocks = m.get("content") if isinstance(m, dict) else None
         for b in blocks if isinstance(blocks, list) else []:
-            if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") in SPAWN_TOOLS:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use" and b.get("name") in SPAWN_TOOLS:
                 i = b.get("input") if isinstance(b.get("input"), dict) else {}
-                out.append((b.get("id"), i.get("subagent_type") or "general-purpose", f"{i.get('description') or ''}\n{i.get('prompt') or ''}"))
-    return out
+                calls[b.get("id")] = (i.get("subagent_type") or "general-purpose", i.get("description") or "", i.get("prompt") or "")
+            elif b.get("type") == "tool_result" and not b.get("is_error"):
+                a = AGENT_ID.search(text_of(b.get("content")))
+                if a:
+                    accepted[a.group(1)] = b.get("tool_use_id")
+    return calls, accepted
 
 
 def id_pattern(cfg):
@@ -147,37 +159,26 @@ def task_ids(text, cfg):
     return list(dict.fromkeys(id_pattern(cfg).findall(text or "")))
 
 
-def brief_texts(inp):
-    """(found, [brief text, ...]): found False = no source has the brief yet (the caller may wait); several texts = the parent transcript could not tell which one is ours."""
+def description_of(inp):
+    """(found, description): found False = no certain source has it yet (the caller may wait); found True with '' = the agent has no description."""
     sub_dir, parent = paths_of(inp)
     if not sub_dir:
-        return True, []
+        return True, ""
     aid = str(inp.get("agent_id") or "")
     own = os.path.join(sub_dir, f"agent-{aid}")
     meta = read_json(own + ".meta.json")
-    first = first_user_text(own + ".jsonl")
+    if meta.get("description"):
+        return True, str(meta["description"])
+    calls, accepted = parent_calls(parent)
+    tid = meta.get("toolUseId") or accepted.get(aid)
+    if tid in calls:
+        return True, calls[tid][1]
+    first = first_user_text(own + ".jsonl").strip()
     if first:
-        return True, [f"{meta.get('description') or ''}\n{first}"]
-    calls = spawn_calls(parent)
-    if meta.get("toolUseId"):
-        for tid, _, text in calls:
-            if tid == meta["toolUseId"]:
-                return True, [text]
-        if meta.get("description"):
-            return True, [str(meta["description"])]
-    claimed = set()
-    try:
-        names = os.listdir(sub_dir)
-    except OSError:
-        names = []
-    for n in names:
-        if n.endswith(".meta.json") and n != f"agent-{aid}.meta.json":
-            t = read_json(os.path.join(sub_dir, n)).get("toolUseId")
-            if t:
-                claimed.add(t)
-    want = role_of(inp.get("agent_type")) or "general-purpose"
-    cand = [text for tid, st, text in calls[-6:] if tid not in claimed and role_of(st) == want]
-    return bool(cand), cand
+        descs = {desc for _, desc, prompt in calls.values() if prompt.strip() == first}
+        if len(descs) == 1:
+            return True, descs.pop()
+    return False, ""
 
 
 # ---------- the cards ----------
@@ -220,16 +221,11 @@ def card_lines(path, tk, limit):
     return head + "\n" + fit("Next: " + " ".join(nxt.split()), max(40, limit - len(head.encode("utf-8")) - 1))
 
 
-def card_for(inp, texts, cfg):
-    """(id, path) of the card of the first task id of the brief that has one; None when ambiguous (the candidates name different first ids) or no card."""
-    firsts = {task_ids(t, cfg)[0] for t in texts if task_ids(t, cfg)}
-    if len(firsts) > 1:
-        return None
-    for tk in (task_ids(texts[0], cfg) if texts and firsts else []):
-        p = find_card(inp, tk, cfg)
-        if p:
-            return tk, p
-    return None
+def card_for(inp, description, cfg):
+    """(id, path) of the card of the FIRST task id of the description; None when it has no id or that id has no card (never another id's card)."""
+    ids = task_ids(description, cfg)
+    p = find_card(inp, ids[0], cfg) if ids else None
+    return (ids[0], p) if p else None
 
 
 # ---------- the hook ----------
@@ -253,7 +249,7 @@ def build(inp, wait=POLL_S, cfg=None):
         return ""
     end = time.time() + wait
     while True:
-        found, texts = brief_texts(inp)
+        found, description = description_of(inp)
         if found or time.time() >= end:
             break
         time.sleep(0.1)
@@ -262,7 +258,7 @@ def build(inp, wait=POLL_S, cfg=None):
         doc = cfg.get("moves_doc") or ""
         named = doc and any(os.path.isfile(os.path.join(r, *doc.split("/"))) for r in roots(inp))
         moves = "The seven moves before you pass a claim" + (f" (written out in {doc}):\n" if named else ":\n") + "\n".join(MOVES)
-    card = card_for(inp, texts, cfg) if found else None
+    card = card_for(inp, description, cfg) if found else None
     room = MAX_BYTES - len(moves.encode("utf-8")) - (2 if moves else 0)
     parts = []
     if card and room >= 120:
