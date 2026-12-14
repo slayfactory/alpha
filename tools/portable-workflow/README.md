@@ -21,7 +21,7 @@ Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<
 
 ## New project (TK-1101, В-321)
 
-Where it lives (В-321): the published home of the workflow is the private repository `slayfactory/slaywf` (filled 15.12): a new machine installs from a clone of it. This folder is where the workflow is edited and tested, under alpha's landing gate; `python tools/slaywf_export.py DEST` writes the export tree, and `python tools/slaywf_export.py --check <clone of slaywf>` (exit 1, one line per file) shows where the published copy has drifted from alpha. The export refuses (exit 2, nothing written) a forbidden string in any letter case.
+Where it lives (В-321): the published home of the workflow is the private repository `slayfactory/slaywf` (filled 15.12): a new machine installs from a clone of it. It is edited and tested in alpha's `tools/portable-workflow/`, under alpha's landing gate; alpha's `tools/slaywf_export.py DEST` writes the export tree and `python tools/slaywf_export.py --check <clone of slaywf>` (exit 1, one line per file) shows where the published copy has drifted from alpha. The export refuses (exit 2, nothing written) a forbidden string in any letter case.
 A new machine (the Mac, any other computer) takes two commands, then a new empty folder takes one (Python 3 and git; Windows, macOS, Linux; no shell script). On macOS and Linux the interpreter is `python3`; on Windows `python` or `py`:
 
     python3 tools/portable-workflow/install.py                                      # once per machine: the workflow into ~/.claude (agents, skills, hooks, bin/land.sh)
