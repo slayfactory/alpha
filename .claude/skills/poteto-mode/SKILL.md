@@ -51,7 +51,7 @@ SCOPE        paths it may write; paths it may not; its branch/worktree
 CONTEXT      file pointers; upstream reports it depends on
 ACCEPTANCE   checkable criteria, one per line
 VERIFY       exact commands (tools/vps-check.sh, gate, test window) and known gotchas
-SPEED        every executor brief: `Speed: n/a — <reason>` or `Speed: <the fastest path: resident engine / --sig-cache / PGO / cores (the queue driver when TK-1054 part 2 lands)>; report wall time and engine idle share` (В-305, hook spawn-speed; a lever named = the report carries `Wall:`)
+SPEED        every executor brief of `Type: edit | run` carries a MEASURED BASE (В-319, hook `spawn-speed-base`: a number with a unit and what it measures, e.g. `Speed: base 116 s full suite on srv (measured); lever: -n 4`; `n/a` only when the task runs nothing); every executor brief: `Speed: n/a — <reason>` or `Speed: <the fastest path: resident engine / --sig-cache / PGO / cores (the queue driver when TK-1054 part 2 lands)>; report wall time and engine idle share` (В-305, hook spawn-speed; a lever named = the report carries `Wall:`)
 FORBIDDEN    task-specific extras only (the standing list: `.claude/agents/executor.md`)
 REPORT       status, branch, head SHA, what you ran and its result, deviations
 STANDING     only the preferences items (by number) the agent file does not already carry
