@@ -1397,10 +1397,17 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertNotIn("TK-3", text)
 
     def test_session_start_end_to_end_in_the_real_repo_under_two_seconds(self):
-        t = time.time()
-        p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
-                           capture_output=True, text=True, encoding="utf-8", timeout=20)
-        self.assertLess(time.time() - t, 2.0)
+        """The bound is on the MINIMUM wall time of 3 runs (TK-1085 v3): one wall-clock run against 2.0 s failed under full-suite load (2.64 s; alone 1.34 s). A hook that is slow
+        stays slow in all three runs and fails; one load spike does not. The content asserts are on the first run."""
+        walls, first = [], None
+        for _ in range(3):
+            t = time.time()
+            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
+                               capture_output=True, text=True, encoding="utf-8", timeout=20)
+            walls.append(time.time() - t)
+            first = first or p
+        self.assertLess(min(walls), 2.0, "SessionStart wall times of 3 runs: %s" % ", ".join("%.2f s" % w for w in walls))
+        p = first
         self.assertEqual(p.returncode, 0, p.stderr)
         h = json.loads(p.stdout)["hookSpecificOutput"]
         self.assertEqual(h["hookEventName"], "SessionStart")
