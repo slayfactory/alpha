@@ -1,5 +1,6 @@
 """TK-1005 / TK-1006: the single project hook dispatcher `.claude/hooks/alpha_hooks.py` and the card gate of `tools/kb.py precommit`.
 Every hook has one positive case (it blocks) and one false-positive case (the ordinary text it must let through)."""
+import builtins
 import glob
 import importlib.util
 import json
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import pytest
 
@@ -1530,6 +1532,162 @@ class ImportSet(unittest.TestCase):
                            capture_output=True, timeout=120)
         names = {l.split("|")[-1].strip().split(".")[0] for l in p.stderr.decode("utf-8", "replace").splitlines() if l.startswith("import time:")}
         self.assertTrue(names & self.FAST_PATH_FORBIDDEN)
+
+
+# TK-1093 v3: the hook's cost is what it DOES, so the landing set counts what it does. UserPromptSubmit: regular expressions compiled (129 distinct patterns, measured
+# 14.12: most of its 353 ms per call). SessionStart: git processes started and card files opened.
+COMPILE_DRIVER = r"""
+import io, os, re, runpy, sys
+hook, event, inject = sys.argv[1], sys.argv[2], sys.argv[3]
+keys, real = set(), re._compile
+def counted(pattern, flags=0):
+    keys.add((pattern if isinstance(pattern, (str, bytes)) else id(pattern), int(flags)))
+    return real(pattern, flags)
+re._compile = counted
+if inject:
+    exec(inject)
+sys.stdin = io.TextIOWrapper(io.BytesIO(event.encode("utf-8")), encoding="utf-8")
+sys.argv = [hook]
+try:
+    runpy.run_path(hook, run_name="__main__")
+except SystemExit:
+    pass
+sys.stderr.write("COMPILED %d\n" % len(keys))
+"""
+
+
+class CompileCount(unittest.TestCase):
+    """UserPromptSubmit runs every turn; its time is mostly regular expressions compiled at import (129 distinct patterns on 14.12, 130 `re.compile` calls). The count
+    is the distinct patterns that reach `re._compile` while the hook runs, the same on a loaded and an idle machine. Ceiling 150 = today + 16 %."""
+    CEILING = 150
+    EVENT = json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"}, ensure_ascii=False)
+
+    def compiled(self, inject="", event=None):
+        env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
+        p = subprocess.run([sys.executable, "-S", "-c", COMPILE_DRIVER, os.path.abspath(HOOK), event or self.EVENT, inject], capture_output=True, timeout=120, env=env)
+        rows = [l for l in p.stderr.decode("utf-8", "replace").splitlines() if l.startswith("COMPILED ")]
+        self.assertEqual(len(rows), 1, p.stderr[-400:])
+        return int(rows[0].split()[1])
+
+    def test_user_prompt_submit_compiles_no_more_patterns_than_the_ceiling(self):
+        n = self.compiled()
+        self.assertGreater(n, 50, "the counter sees the hook's patterns (129 on 14.12)")
+        self.assertLessEqual(n, self.CEILING, "UserPromptSubmit compiles %d regular expressions (ceiling %d): precompile less, or import less" % (n, self.CEILING))
+
+    def test_the_fast_path_compiles_nothing(self):
+        self.assertEqual(self.compiled(event='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}'), 0)
+
+    def test_the_guard_sees_an_injected_extra_compile(self):  # negative control: 60 more patterns in the run must break the ceiling
+        n = self.compiled(inject="for i in range(60): re.compile('injected-%d-[a-z]+' % i)")
+        self.assertGreater(n, self.CEILING)
+
+
+class SessionStartCost(unittest.TestCase):
+    """SessionStart in-process on a small synthetic repo with alpha's own section (`SESSION_EXT` holds `open_cards`). Counted: git processes (`subprocess.run`) and
+    files opened. Adding worktrees must add no git process and no file open; adding cards must add exactly one open per card (`open_cards` reads each `kb/task/TK-*.md`
+    once, so the cost is linear in the cards, slope 1: 451 cards, 0.25 s on 14.12; the slope is the thing to keep at 1). The negative controls inject a git call per
+    worktree, a second scan of every card and a file read per worktree: each must break the guard."""
+
+    @classmethod
+    def git(cls, cwd, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, capture_output=True, text=True, timeout=60)
+
+    @classmethod
+    def add_cards(cls, n, first):
+        for i in range(first, first + n):
+            status = ("open", "running", "done")[i % 3]
+            with open(os.path.join(cls.main, "kb", "task", "TK-%d.md" % (9000 + i)), "w", encoding="utf-8") as f:
+                f.write("---\nid: TK-%d\ntype: task\nstatus: %s\ntitle: \"t\"\n---\n\n## Next\n\n- step %d\n" % (9000 + i, status, i))
+        cls.cards = first + n
+
+    @classmethod
+    def add_worktrees(cls, n):
+        for i in range(n):
+            wt = os.path.join(cls.base, "wt%d" % len(cls.wts))
+            cls.git(cls.main, "worktree", "add", "-q", "-b", "topic%d" % len(cls.wts), wt)
+            with open(os.path.join(wt, "f.txt"), "w") as f:
+                f.write("x\n")
+            cls.git(wt, "add", ".")
+            cls.git(wt, "commit", "-q", "-m", "work")
+            cls.wts.append(wt)
+
+    @classmethod
+    def measure(cls, inject=None):
+        """(git processes, card-file opens, other opens, distinct card files) of one on_session_start"""
+        real_run, real_open = subprocess.run, builtins.open
+        runs, opens = [], []
+        cards_dir = os.path.normcase(os.path.realpath(os.path.join(cls.main, "kb", "task")))  # realpath: git prints the long path, a temp dir may be a short 8.3 name
+
+        def run(*a, **k):
+            runs.append(a[0][:2] if a else "?")
+            return real_run(*a, **k)
+
+        def op(f, *a, **k):
+            if isinstance(f, (str, bytes, os.PathLike)):
+                opens.append(os.path.normcase(os.path.realpath(os.fsdecode(f))))
+            return real_open(f, *a, **k)
+        if inject:
+            H.W.SESSION_EXT.append(inject)
+        try:
+            with mock.patch("subprocess.run", run), mock.patch("builtins.open", op):
+                out = H.W.on_session_start({"hook_event_name": "SessionStart", "source": "startup", "cwd": cls.main})
+        finally:
+            if inject:
+                H.W.SESSION_EXT.remove(inject)
+        assert out and "Open task cards" in out["hookSpecificOutput"]["additionalContext"], "the alpha section is part of the run"
+        cards = [p for p in opens if p.startswith(cards_dir)]
+        return len(runs), len(cards), len(opens) - len(cards), len(set(cards))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = tempfile.mkdtemp()
+        cls.main = os.path.join(cls.base, "main")
+        os.makedirs(os.path.join(cls.main, "kb", "task"))
+        cls.git(cls.main, "init", "-q", "-b", "master")
+        with open(os.path.join(cls.main, "a.txt"), "w") as f:
+            f.write("a\n")
+        cls.git(cls.main, "add", ".")
+        cls.git(cls.main, "commit", "-q", "-m", "first")
+        cls.wts, cls.cards = [], 0
+        cls.injects = {
+            "clean": None,
+            "git call per worktree": lambda root: [subprocess.run(["git", "status", "-s"], cwd=w, capture_output=True) for w in cls.wts] and [],
+            "second scan of every card": lambda root: [open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
+            "file read per worktree": lambda root: [open(os.path.join(w, "f.txt")).read() for w in cls.wts] and [],
+        }
+        cls.add_cards(3, 0)
+        cls.add_worktrees(1)
+        cls.cards_a, cls.before = cls.cards, {k: cls.measure(v) for k, v in cls.injects.items()}
+        cls.add_cards(20, cls.cards)
+        cls.add_worktrees(4)
+        cls.cards_b, cls.after = cls.cards, {k: cls.measure(v) for k, v in cls.injects.items()}
+
+    def violations(self, name):
+        (r0, c0, o0, u0), (r1, c1, o1, u1) = self.before[name], self.after[name]
+        v = []
+        if r1 != r0:
+            v.append("git processes grew with worktrees and cards: %d -> %d" % (r0, r1))
+        if r1 > 3:
+            v.append("more than 3 git processes (worktree list, subjects of all heads, landings): %d" % r1)
+        if (c0, c1) != (self.cards_a, self.cards_b) or (u0, u1) != (c0, c1):
+            v.append("card opens are not one per card: %d of %d cards, then %d of %d" % (c0, self.cards_a, c1, self.cards_b))
+        if o1 != o0:
+            v.append("other files opened grew with worktrees and cards: %d -> %d" % (o0, o1))
+        return v
+
+    def test_git_processes_and_file_opens_stay_flat_in_worktrees_and_linear_in_cards(self):
+        self.assertEqual(self.violations("clean"), [])
+        self.assertEqual(self.before["clean"][1], 3)  # the counter sees the card scan: 3 cards, 3 opens
+        self.assertEqual(self.after["clean"][1], 23)
+
+    def test_the_guard_sees_an_extra_git_call_per_worktree(self):
+        self.assertTrue([m for m in self.violations("git call per worktree") if m.startswith("git processes grew")])
+
+    def test_the_guard_sees_a_second_scan_of_the_cards(self):
+        self.assertTrue([m for m in self.violations("second scan of every card") if m.startswith("card opens")])
+
+    def test_the_guard_sees_a_file_read_per_worktree(self):
+        self.assertTrue([m for m in self.violations("file read per worktree") if m.startswith("other files")])
 
 
 if __name__ == "__main__":
