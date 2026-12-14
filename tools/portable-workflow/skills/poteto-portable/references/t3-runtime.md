@@ -9,7 +9,7 @@ The model and the effort of each role live only in the frontmatter of `~/.claude
 | исп | `executor` | code, a run, an analysis: > ~15 min or its own branch |
 | пров | `verifier` | LAND / RETURN on branch + SHA; a different model than the executor |
 | крит | `critic` | a plan or protocol before a run, a result or a claim before the owner |
-| турбо-крит | `turbo-critic` | ONLY on the owner's request |
+| турбо-крит | `turbo-critic` | a heavy review: a plan or result that changes the direction, a re-review after a wave of fixes |
 | чит | `reader` | long logs, outputs, reports → ≤ 15 lines |
 | — | `light` | a trivial edit or lookup |
 | коорд | the main chat | — |
