@@ -136,6 +136,131 @@ class Card(unittest.TestCase):
             self.assertIn("TK-3 [running]", S.build(ev, wait=0, cfg=CFG))
 
 
+class WorktreeCards(unittest.TestCase):
+    """TK-1090: a NEW task's card exists only in its executor's worktree until the landing; 11 of the 12 children after the hook went live had no card on the trunk."""
+
+    def wt_card(self, e, name, tk, text, mtime=None):
+        d = os.path.join(e.root, ".claude", "worktrees", name, "kb", "task")
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, tk + ".md")
+        open(p, "w", encoding="utf-8").write(text)
+        if mtime:
+            os.utime(p, (mtime, mtime))
+        return p
+
+    def test_real_case_1089_the_verifier_gets_the_card_that_only_the_executors_worktree_has(self):
+        e = Env()  # the trunk has no TK-1089 card: the executor wrote it in its worktree
+        self.wt_card(e, "agent-aabb", "TK-1089", card("TK-1089", "running", "- verify the plain reply"))
+        e.child("ver1", meta={"description": "пров · TK-1089 · plain-reply-allowed · v1"})
+        out = e.build("ver1", "verifier")
+        self.assertIn("TK-1089 [running]", out)
+        self.assertIn("verify the plain reply", out)
+        self.assertIn("The seven moves", out)
+
+    def test_the_newest_copy_of_the_same_id_wins_and_another_id_never_does(self):
+        e = Env({"TK-5": card("TK-5", "open", "- old trunk copy")})
+        os.utime(os.path.join(e.root, "kb", "task", "TK-5.md"), (1_700_000_000, 1_700_000_000))
+        self.wt_card(e, "agent-new", "TK-5", card("TK-5", "running", "- newest worktree copy"), mtime=1_700_100_000)
+        self.wt_card(e, "agent-other", "TK-6", card("TK-6", "running", "- another task"))
+        e.child("c1", meta={"description": "крит · TK-5 · x · v1"})
+        out = e.build("c1", "critic")
+        self.assertIn("newest worktree copy", out)
+        self.assertNotIn("another task", out)
+        self.assertNotIn("old trunk copy", out)
+
+    def test_a_card_that_no_tree_has_stays_silent(self):  # an executor of a brand-new task: its own card is not written yet
+        e = Env()
+        e.child("x1", meta={"description": "исп · TK-9 · new · v1"})
+        self.assertEqual(e.build("x1", "executor"), "")
+
+
+class Rows(unittest.TestCase):
+    """TK-1090: one row per start (matched / silent + reason), so a count decides what the card half is worth."""
+
+    def row(self, e, aid, agent_type="executor", wait=0.0, cfg=CFG, **env):
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root, **env}):
+            ctx, row = S.decide(e.event(aid, agent_type), wait=wait, cfg=cfg)
+        return ctx, row
+
+    def test_matched_row(self):
+        e = Env({"TK-7": card("TK-7", "running", "- go")})
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
+        ctx, r = self.row(e, "a1", "critic")
+        self.assertEqual((r["outcome"], r["reason"], r["src"], r["desc_id"], r["card"], r["moves"]), ("matched", "card", "meta", "TK-7", "trunk", True))
+        self.assertEqual((r["agent_id"], r["agent_type"], r["bytes"] > 0, "transcript_path" in r["keys"]), ("a1", "critic", True, True))
+
+    def test_every_silence_has_its_reason(self):
+        e = Env({"TK-7": card("TK-7")})
+        e.child("noid", meta={"description": "words only"})
+        e.child("nocard", meta={"description": "исп · TK-99 · x · v1"})
+        e.child("ok", meta={"description": "исп · TK-7 · x · v1"})
+        self.assertEqual(self.row(e, "noid")[1]["reason"], "no_task_id")
+        self.assertEqual(self.row(e, "nocard")[1]["reason"], "no_card_file")
+        self.assertEqual(self.row(e, "nobody")[1]["reason"], "no_description")
+        self.assertEqual(self.row(e, "ok", cfg={})[1]["reason"], "no_cards_arg")
+        ctx, r = self.row(e, "ok", WORKFLOW_HOOKS="off")
+        self.assertEqual((ctx, r["outcome"], r["reason"]), ("", "silent", "off"))
+        ev = e.event("ok")
+        del ev["transcript_path"]
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
+            self.assertEqual(S.decide(ev, wait=0, cfg=CFG)[1]["reason"], "no_transcript_path")
+
+    def test_a_silent_start_counts_the_pending_spawns_and_names_the_single_guess(self):
+        e = Env({"TK-1": card("TK-1")})
+        e.parent_calls(spawn("tuA", "исп · TK-1 · a · v1", "A"), spawn("tuB", "пров · TK-2 · b · v1", "B", "verifier"))  # nothing answered yet
+        r = self.row(e, "newcomer", "executor")[1]
+        self.assertEqual((r["reason"], r["pending"], r["guess"]), ("no_description", 1, "TK-1"))  # one executor spawn pending: a guess for the count, never a card
+        self.assertEqual(r["outcome"], "silent")
+        e.parent_calls(spawn("tuA", "исп · TK-1 · a · v1", "A"), spawn("tuC", "исп · TK-3 · c · v1", "C"), refused("tuC"), spawn("tuD", "исп · TK-4 · d · v1", "D"))
+        r = self.row(e, "newcomer", "executor")[1]
+        self.assertEqual((r["pending"], r["guess"]), (2, ""))  # two pending (the refused one is answered): no guess
+        e.parent_calls(spawn("tuA", "исп · TK-1 · a · v1", "A"), accepted("tuA", "other"))
+        self.assertEqual(self.row(e, "newcomer", "executor")[1]["pending"], 0)
+
+    def test_the_copy_that_stays_silent_for_the_projects_own_writes_no_row(self):
+        e = Env({"TK-7": card("TK-7")})
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
+        os.makedirs(os.path.join(e.root, ".claude"))
+        open(os.path.join(e.root, ".claude", "settings.json"), "w").write('{"hooks": {"SubagentStart": [{"hooks": [{"command": "python tools/portable-workflow/hooks/subagent_start.py"}]}]}}')
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}), mock.patch.object(S, "__file__", os.path.join(tempfile.mkdtemp(), ".claude", "hooks", "subagent_start.py")):
+            self.assertEqual(S.decide(e.event("a1"), wait=0, cfg=CFG), ("", None))
+
+    def test_main_appends_exactly_one_json_line_per_start(self):
+        e = Env({"TK-7": card("TK-7", "running", "- go")})
+        e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
+        rows = os.path.join(tempfile.mkdtemp(), "sub", "rows.jsonl")  # the directory does not exist yet
+        for aid in ("a1", "a2"):
+            p, _ = Process.run_hook(Process(), e.event(aid), e.root, extra_env={"SUBAGENT_START_ROWS": rows})
+            self.assertEqual(p.returncode, 0, p.stderr)
+        got = [json.loads(x) for x in open(rows, encoding="utf-8").read().splitlines()]
+        self.assertEqual([(r["agent_id"], r["outcome"], r["reason"]) for r in got], [("a1", "matched", "card"), ("a2", "silent", "no_description")])
+        self.assertTrue(all(r["hook_ms"] >= 0 and r["t"] for r in got))
+
+    def test_a_test_run_never_writes_the_real_rows_file(self):
+        e = Env()
+        with mock.patch.object(S, "ROWS", os.path.join(tempfile.mkdtemp(), "real.jsonl")) as _, mock.patch.dict(os.environ, {"PYTEST_CURRENT_TEST": "x"}):
+            os.environ.pop("SUBAGENT_START_ROWS", None)
+            S.log_row({"outcome": "silent"})
+            self.assertFalse(os.path.exists(S.ROWS))
+
+    def test_the_wait_is_counted_from_the_start_of_the_process_and_the_parent_is_parsed_once_per_size(self):
+        e = Env({"TK-1": card("TK-1")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))
+        t = time.time()
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
+            ctx, r = S.decide(e.event("nobody"), wait=2.5, cfg=CFG, t0=time.time() - 10)  # the window was spent before the first look
+        self.assertLess(time.time() - t, 1.0)
+        self.assertEqual(r["reason"], "no_description")
+        first = S.scan_parent(e.parent)
+        self.assertIs(S.scan_parent(e.parent), first)  # unchanged size: the cached scan
+        with open(e.parent, "a", encoding="utf-8") as f:
+            f.write(json.dumps(accepted("tu1", "agX")) + "\n")
+        again = S.scan_parent(e.parent)
+        self.assertIsNot(again, first)
+        self.assertEqual(again[1], {"agX": "tu1"})
+        self.assertGreaterEqual(S.POLL_S, 2.5)
+
+
 class Moves(unittest.TestCase):
     def test_critic_turbo_critic_verifier_get_the_seven_moves_and_the_others_do_not(self):
         e = Env({"TK-7": card("TK-7")})
@@ -317,7 +442,8 @@ class Process(unittest.TestCase):
     """The hook as Claude Code runs it: stdin JSON in, stdout JSON out, exit 0 always."""
 
     def run_hook(self, payload, project, hook=HOOK, extra_env=None, cfg_args=True):
-        env = {**os.environ, "CLAUDE_PROJECT_DIR": project, "SUBAGENT_START_LOG": os.path.join(tempfile.mkdtemp(), "err.log"), **(extra_env or {})}
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": project, "SUBAGENT_START_LOG": os.path.join(tempfile.mkdtemp(), "err.log"),
+               "SUBAGENT_START_ROWS": os.path.join(tempfile.mkdtemp(), "rows.jsonl"), **(extra_env or {})}
         args = [x for k, v in (("--cards", CFG["cards"]), ("--id-prefix", CFG["id_prefix"]), ("--moves-doc", CFG["moves_doc"])) for x in (k, v)] if cfg_args else []
         p = subprocess.run([sys.executable, "-S", hook, *args], input=payload if isinstance(payload, str) else json.dumps(payload), capture_output=True, text=True, encoding="utf-8", env=env, timeout=30)
         return p, env["SUBAGENT_START_LOG"]
@@ -350,10 +476,14 @@ class Process(unittest.TestCase):
     def test_a_bug_in_the_hook_is_logged_and_the_child_still_starts(self):
         e = Env({"TK-7": card("TK-7")})
         e.child("a1", meta={"description": "исп · TK-7 · x · v1"})
-        with mock.patch.object(S, "build", side_effect=RuntimeError("boom")), mock.patch.object(S, "ERROR_LOG", os.path.join(tempfile.mkdtemp(), "e.log")):
+        rows = os.path.join(tempfile.mkdtemp(), "rows.jsonl")
+        with mock.patch.object(S, "decide", side_effect=RuntimeError("boom")), mock.patch.object(S, "ERROR_LOG", os.path.join(tempfile.mkdtemp(), "e.log")), \
+                mock.patch.object(S, "ROWS", rows), mock.patch.dict(os.environ, {"SUBAGENT_START_ROWS": rows}):
             with mock.patch.object(sys, "stdin", mock.Mock(buffer=mock.Mock(read=lambda: json.dumps(e.event("a1")).encode()))):
                 self.assertEqual(S.main(), 0)
             self.assertIn("boom", open(S.ERROR_LOG, encoding="utf-8").read())
+            row = json.loads(open(rows, encoding="utf-8").read())  # the failed start still has its row
+            self.assertEqual((row["outcome"], row["reason"]), ("error", "RuntimeError: boom"))
 
     def test_off_switch(self):
         e = Env({"TK-7": card("TK-7")})

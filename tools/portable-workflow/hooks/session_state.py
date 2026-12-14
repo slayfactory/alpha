@@ -4,18 +4,31 @@ a new or compacted session needs no hand-written handoff for what the repository
 Read-only, at most MAX_LINES lines, a wall-clock budget of BUDGET_S seconds (every git call gets what is left of it), never raises:
 a failure is appended to ERROR_LOG (`SESSION_STATE_LOG` or `~/.claude/session-state-errors.log`) and the session starts without the block.
 
-Sections: live worktrees (branch, last commit subject, whether a verifier LAND / RETURN record stands for the head), the last 10 merges on the trunk,
-the newest untracked `.claude/handoff*.md`, plus the lines of a project extension (`extra(root)`, e.g. the open task cards)."""
+Sections (TK-1090 order: what is alive and what waits comes before what is old):
+  - live children of this session (the child-limit state file `children-<session_id>.json`: type, description, age, branch of its worktree);
+  - worktrees besides the trunk: a branch with a verifier LAND record first, then RETURN, then no record, newest commit first inside each group;
+    a worktree whose head is already inside the trunk is stale: one summary line, never a line each (a live child's worktree is in the first section);
+  - the lines of a project extension (`extra(root)`, e.g. the open task cards), capped at EXTRA_MAX lines;
+  - the last 10 landings on the trunk (first-parent merges only: a merge of the trunk INTO a branch is no landing);
+  - the newest untracked `.claude/handoff*.md`.
+Every section has its own cap, so the whole block stays under MAX_LINES without the tail (landings, handoff) being cut."""
 import glob
 import json
 import os
+import re
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 MAX_LINES = 60
 BUDGET_S = 1.6  # the whole block must stay under 2 s
 WORKTREES_MAX = 12
+CHILDREN_MAX = 6
+EXTRA_MAX = 18
 MERGES = 10
+STALE_S = 2 * 3600  # child_limit.STALE_S: an entry older than this is a lost event, not a live child
+STALE_LIST = 4  # names of stale worktrees in the summary line
+TRUNK_SHAS = 3000
 RECORDS = os.path.join(os.path.expanduser("~"), ".claude", "land-records.jsonl")  # the verifier-stop hook writes it (land_gate.RECORDS); a project may re-point
 ERROR_LOG = os.environ.get("SESSION_STATE_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "session-state-errors.log")
 
@@ -96,13 +109,63 @@ def land_status(rows, branch, head):
     return (last.get("verdict") or "no record") if last else "no record"
 
 
-def subjects(cwd, clock, heads):
-    """{head sha: subject} in one `git log --no-walk` call."""
+def commit_info(cwd, clock, heads):
+    """{head sha: (commit unix time, subject)} in one `git log --no-walk` call."""
     heads = [h for h in dict.fromkeys(heads) if h]
     if not heads:
         return {}
-    out = git(cwd, clock, "log", "--no-walk", "--format=%H\t%s", *heads)
-    return dict(ln.split("\t", 1) for ln in out.splitlines() if "\t" in ln)
+    out = {}
+    for ln in git(cwd, clock, "log", "--no-walk", "--format=%H%x09%ct%x09%s", *heads).splitlines():
+        parts = ln.split("\t", 2)
+        if len(parts) == 3:
+            try:
+                out[parts[0]] = (int(parts[1]), parts[2])
+            except ValueError:
+                pass
+    return out
+
+
+def trunk_shas(cwd, clock, trunk):
+    """The newest TRUNK_SHAS commits of the trunk as a set (one call): a worktree head inside it is already landed. Branch or detached alike."""
+    if not trunk:
+        return set()
+    return set(git(cwd, clock, "rev-list", f"--max-count={TRUNK_SHAS}", trunk).split())
+
+
+def children_dir():
+    return os.environ.get("CHILD_LIMIT_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+
+
+def read_children(path, now):
+    """The live entries of one child-limit state file (`child_limit.load` without the lock: a read-only view); [] on any failure."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            st = json.load(f)
+        return [e for e in st.get("live") or [] if isinstance(e, dict) and now - float(e.get("t", 0) or 0) <= STALE_S]
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+
+
+def live_children(session_id, now=None):
+    """[(entry, other)]: the live children of this session (the child-limit state file); when this session has none, those other sessions' state files
+    still list (`other` = that session's id prefix: the session may have ended, the entry then lives out its 2 h). Newest first."""
+    now = now or time.time()
+    d = children_dir()
+    mine = re.sub(r"[^\w.-]", "_", str(session_id or ""))
+    out = [(e, "") for e in read_children(os.path.join(d, f"children-{mine}.json"), now)] if mine else []
+    if not out:
+        try:
+            names = [n for n in os.listdir(d) if n.startswith("children-") and n.endswith(".json") and n != f"children-{mine}.json"]
+        except OSError:
+            names = []
+        for n in names:
+            out += [(e, n[len("children-"):-len(".json")][:8]) for e in read_children(os.path.join(d, n), now)]
+    return sorted(out, key=lambda x: -float(x[0].get("t", 0) or 0))
+
+
+def age(seconds):
+    m = int(max(0, seconds) // 60)
+    return f"{m} min" if m < 120 else f"{m // 60} h" if m < 2880 else f"{m // 1440} d"
 
 
 def newest_handoff(roots):
@@ -123,30 +186,80 @@ def trim(s, n=150):
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
-def build(cwd, records=None, extra=None, clock=None):
+AGENT_DIR = re.compile(r"agent-([A-Za-z0-9]+)$")
+
+
+def build(cwd, records=None, extra=None, clock=None, session_id=None, now=None):
     """The state text (<= MAX_LINES lines). `extra(root)` -> lines (a project's own section); root = the main worktree (the trunk's tree)."""
     clock = clock or Clock()
+    now = now or time.time()
     lines = ["== Coordinator state at session start (git, land records, task cards; read-only, written by the SessionStart hook) =="]
     wts = worktree_list(cwd, clock)
     root = wts[0]["path"] if wts else cwd
     trunk = trunk_of(cwd, clock, wts)
     rows = land_rows(records)
-    live = [w for w in wts[1:] if w["branch"] != trunk]
-    subj = subjects(cwd, clock, [w["head"] for w in live])
-    lines.append(f"Live worktrees besides the trunk ({len(live)}):")
+    others = [w for w in wts[1:] if w["branch"] != trunk]
+    landings_args = ("log", "--first-parent", "--merges", f"-{MERGES}", "--date=format:%d.%m %H:%M", "--format=%h %cd %s", trunk) if trunk else None
+    with ThreadPoolExecutor(3) as pool:  # three independent git calls (0.2-0.5 s each on a loaded Windows PC) in the time of the slowest
+        f_info = pool.submit(commit_info, cwd, clock, [w["head"] for w in others])
+        f_trunk = pool.submit(trunk_shas, cwd, clock, trunk)
+        f_land = pool.submit(git, cwd, clock, *landings_args) if landings_args else None
+        info, in_trunk = f_info.result(), f_trunk.result()
+        merges = f_land.result() if f_land else ""
+    try:
+        kids = live_children(session_id, now)
+    except Exception as e:  # the children section must not hide the generic ones
+        log_error(f"children: {type(e).__name__}: {e}")
+        kids = []
+    by_agent = {}
+    for w in others:
+        m = AGENT_DIR.search(w["path"].replace("\\", "/").rstrip("/"))
+        if m:
+            by_agent[m.group(1)] = w
+
+    def status(w):
+        return land_status(rows, w["branch"], w["head"]) if w["branch"] else "no record"
+
+    def tail(w):
+        t, subj = info.get(w["head"], (0, ""))
+        return f"[{status(w)}] {trim(subj, 90)}" + (f" ({age(now - t)})" if t else "")
+
+    live_wts = set()
+    if kids:
+        lines.append(f"Live children ({len(kids)}" + ("; child-limit state of this session):" if not kids[0][1] else "; none in this session, so the entries of other sessions, which may be dead):"))
+        for e, other in kids[:CHILDREN_MAX]:
+            w = by_agent.get(str(e.get("agent") or ""))
+            if w:
+                live_wts.add(w["path"])
+            where = f" -> {w['branch'] or '(detached)'} @ {w['head'][:9]} {tail(w)}" if w else ""
+            lines.append(f"- {e.get('type') or '?'} «{trim(e.get('desc') or e.get('name') or e.get('id') or '', 80)}» {age(now - float(e.get('t', 0) or 0))}"
+                         + (f" [session {other}]" if other else "") + where)
+        if len(kids) > CHILDREN_MAX:
+            lines.append(f"- … and {len(kids) - CHILDREN_MAX} more live children")
+    rest = [w for w in others if w["path"] not in live_wts]
+    stale = [w for w in rest if w["head"] in in_trunk]
+    live = [w for w in rest if w not in stale]
+
+    def rank(w):
+        st = status(w)
+        return (0 if st == "LAND" else 1 if st != "no record" else 2, -info.get(w["head"], (0, ""))[0])
+    live.sort(key=rank)
+    lines.append(f"Live worktrees besides the trunk{' and the live children' if live_wts else ''} ({len(live)}; LAND record first, newest commit first):")
     for w in live[:WORKTREES_MAX]:
-        br = w["branch"] or "(detached)"
-        lines.append(f"- {br} @ {w['head'][:9]} [{land_status(rows, w['branch'], w['head']) if w['branch'] else 'no record'}] {trim(subj.get(w['head'], ''), 90)}")
+        lines.append(f"- {w['branch'] or '(detached)'} @ {w['head'][:9]} {tail(w)}")
     if len(live) > WORKTREES_MAX:
         lines.append(f"- … and {len(live) - WORKTREES_MAX} more (git worktree list)")
+    if stale:
+        names = ", ".join(w["branch"] or os.path.basename(w["path"].replace("\\", "/").rstrip("/")) for w in stale[:STALE_LIST])
+        lines.append(f"- stale worktrees, head already inside {trunk} (not listed): {len(stale)} — {names}{', …' if len(stale) > STALE_LIST else ''}")
     if extra:
         try:
-            lines += list(extra(root))
+            ex = [str(x) for x in extra(root)]
+            lines += ex[:EXTRA_MAX] + ([f"… {len(ex) - EXTRA_MAX} more lines of the project section cut"] if len(ex) > EXTRA_MAX else [])
         except Exception as e:  # a project section must not hide the generic ones
             log_error(f"extra: {type(e).__name__}: {e}")
     if trunk:
-        merges = git(cwd, clock, "log", "--merges", f"-{MERGES}", "--oneline", trunk)
-        lines.append(f"Last {MERGES} landings on {trunk}:")
+        lines.append(f"Last {MERGES} landings on {trunk} (first-parent merges):")
         lines += ["- " + trim(m, 140) for m in merges.splitlines()]
     h = newest_handoff([root] + ([cwd] if os.path.abspath(cwd) != os.path.abspath(root) else []))
     if h:
@@ -171,7 +284,7 @@ def session_start(d, records=None, extra=None):
         cwd = d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
         if not os.path.isdir(cwd):
             return None
-        text = build(cwd, records, extra)
+        text = build(cwd, records, extra, session_id=d.get("session_id"))
         if text.count("\n") < 1 and "Live worktrees" not in text:
             return None
         return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}

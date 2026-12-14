@@ -20,8 +20,20 @@ The project's conventions are arguments of the hook command (nothing project-spe
   --cards TEMPLATE      where a card lives, relative to the project, `{id}` = the task id (e.g. `<dir>/{id}.md`)
   --id-prefix PREFIX    task ids look like PREFIX-123 (default: any CAPITALS-digits id)
   --moves-doc PATH      the document that writes the seven moves out, relative to the project; named in the block when the file exists
+TK-1090 (turbo-critic v2: the card reached 0 of 11 children). Read from the real transcripts: (1) the card of a NEW task lives only in the executor's
+worktree until the landing, so for a verifier / critic of that task and for the executor itself the trunk has no file: 12 of the 13 children that started between 14:21 and 17:18 on
+14.12 (after the hook went live) had no card on the trunk when they started (only the turbo-critic's TK-1073 had one) → `find_card` also looks in `<root>/.claude/worktrees/*/`
+(the newest copy of the SAME id); (2) the child's meta.json and transcript are created 0.2-0.4 s AFTER the hook's result is stamped (4 of 4 live children), and the
+parent's «agentId:» result lands 1.1-1.5 s after the call (the hooks' own durationMs: 4 of 6 hooks used the whole 1.2 s window) → the window is POLL_S = 2.5 s, counted
+from the start of the process, and the parent transcript is re-read only when it grew. What is NOT known: the turbo-critic's TK-1073 had a card on the trunk and still got none
+(the result existed 1.1 s before its hook ended): nothing here can tell a lagging flush from another cause → every start writes ONE row to ROWS (`SUBAGENT_START_ROWS` or
+`~/.claude/subagent-start-rows.jsonl`): outcome matched / silent, the reason, the source of the description, the milliseconds waited, how many unanswered spawns of this
+agent type stand in the parent transcript and which id the single one would give (`guess`; join with meta.json by agent_id to see how often a guess would have been right),
+the keys of the real input. A start with no row = the hook was killed or never ran (count children minus rows). The installed copy that stays silent for a project copy writes none.
 Never raises, never blocks: a failure goes to ERROR_LOG and the child starts without the block. Installed copy and project copy are one file; an installed
 copy stays silent when the project's own `.claude/settings.json` already registers this hook (no double context)."""
+import datetime
+import glob
 import json
 import os
 import re
@@ -29,7 +41,7 @@ import sys
 import time
 
 MAX_BYTES = 1500
-POLL_S = 1.2           # the whole hook, including the wait for the files, stays far under the settings timeout (5 s)
+POLL_S = 2.5           # the whole wait, counted from the start of the process, stays under the settings timeout (5 s)
 TAIL_BYTES = 1_500_000  # the Agent call of a child that starts now is at the end of the parent transcript
 MOVES_ROLES = {"critic", "turbo-critic", "verifier"}
 SPAWN_TOOLS = ("Agent", "Task")
@@ -38,6 +50,7 @@ STATUS_RE = re.compile(r"^status:\s*(\S+)", re.M)
 TITLE_RE = re.compile(r'^title:\s*"?(.*?)"?\s*$', re.M)
 NEXT_RE = re.compile(r"^##\s+(?:Next|Дальше)\b[^\n]*\n+(.*?)(?=\n##\s|\Z)", re.S | re.M)
 ERROR_LOG = os.environ.get("SUBAGENT_START_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "subagent-start-errors.log")
+ROWS = os.environ.get("SUBAGENT_START_ROWS") or os.path.join(os.path.expanduser("~"), ".claude", "subagent-start-rows.jsonl")
 MOVES = (
     "1 Speaker off the sentence: could I write it from a number I can point to?",
     "2 The question the number answers, against the question asked.",
@@ -57,6 +70,10 @@ def fit(text, limit):
     while cut and len((cut + "…").encode("utf-8")) > limit:
         cut = cut[:-1]
     return cut.rstrip() + "…"
+
+
+def now_iso():
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def role_of(agent_type):
@@ -113,20 +130,27 @@ def first_user_text(path):
     return ""
 
 
-def parent_calls(parent):
-    """({tool_use id: (subagent_type, description, prompt)}, {agent id: tool_use id}) from the tail of the parent transcript: every `Agent` call, and the ACCEPTED ones
-    (a tool_result that is no error and names «agentId: <id>»; a refused spawn has an error result and no agent id)."""
+_SCAN = {}  # (path, size) -> scan: the parent transcript is parsed again only when it grew
+
+
+def scan_parent(parent):
+    """(calls, accepted, answered) from the tail of the parent transcript. calls: {tool_use id: (subagent_type, description, prompt)} of every `Agent` call;
+    accepted: {agent id: tool_use id} of the ACCEPTED ones (a tool_result that is no error and names «agentId: <id>»; a refused spawn has an error result and no
+    agent id); answered: every tool_use id that has any result (the others are pending)."""
     try:
         size = os.path.getsize(parent)
+        key = (parent, size)
+        if key in _SCAN:
+            return _SCAN[key]
         with open(parent, "rb") as f:
             f.seek(max(0, size - TAIL_BYTES))
             raw = f.read().decode("utf-8", "replace")
     except OSError:
-        return {}, {}
+        return {}, {}, set()
     lines = raw.splitlines()
     if size > TAIL_BYTES and lines:
         lines = lines[1:]  # the first line of a tail is cut in the middle
-    calls, accepted = {}, {}
+    calls, accepted, answered = {}, {}, set()
     for line in lines:
         if '"tool_use"' not in line and '"tool_result"' not in line:
             continue
@@ -142,10 +166,20 @@ def parent_calls(parent):
             if b.get("type") == "tool_use" and b.get("name") in SPAWN_TOOLS:
                 i = b.get("input") if isinstance(b.get("input"), dict) else {}
                 calls[b.get("id")] = (i.get("subagent_type") or "general-purpose", i.get("description") or "", i.get("prompt") or "")
-            elif b.get("type") == "tool_result" and not b.get("is_error"):
-                a = AGENT_ID.search(text_of(b.get("content")))
-                if a:
-                    accepted[a.group(1)] = b.get("tool_use_id")
+            elif b.get("type") == "tool_result":
+                answered.add(b.get("tool_use_id"))
+                if not b.get("is_error"):
+                    a = AGENT_ID.search(text_of(b.get("content")))
+                    if a:
+                        accepted[a.group(1)] = b.get("tool_use_id")
+    _SCAN.clear()
+    _SCAN[key] = (calls, accepted, answered)
+    return _SCAN[key]
+
+
+def parent_calls(parent):
+    """({tool_use id: (subagent_type, description, prompt)}, {agent id: tool_use id}): `scan_parent` without the answered set."""
+    calls, accepted, _ = scan_parent(parent)
     return calls, accepted
 
 
@@ -159,26 +193,40 @@ def task_ids(text, cfg):
     return list(dict.fromkeys(id_pattern(cfg).findall(text or "")))
 
 
-def description_of(inp):
-    """(found, description): found False = no certain source has it yet (the caller may wait); found True with '' = the agent has no description."""
+def resolve(inp):
+    """(found, description, src): found False = no certain source has it yet (the caller may wait); found True with '' = the agent has no description.
+    src: meta | meta_call | parent_result | first_user | no_transcript_path | none."""
     sub_dir, parent = paths_of(inp)
     if not sub_dir:
-        return True, ""
+        return True, "", "no_transcript_path"
     aid = str(inp.get("agent_id") or "")
     own = os.path.join(sub_dir, f"agent-{aid}")
     meta = read_json(own + ".meta.json")
     if meta.get("description"):
-        return True, str(meta["description"])
+        return True, str(meta["description"]), "meta"
     calls, accepted = parent_calls(parent)
     tid = meta.get("toolUseId") or accepted.get(aid)
     if tid in calls:
-        return True, calls[tid][1]
+        return True, calls[tid][1], "meta_call" if meta.get("toolUseId") else "parent_result"
     first = first_user_text(own + ".jsonl").strip()
     if first:
         descs = {desc for _, desc, prompt in calls.values() if prompt.strip() == first}
         if len(descs) == 1:
-            return True, descs.pop()
-    return False, ""
+            return True, descs.pop(), "first_user"
+    return False, "", "none"
+
+
+def pending_of(inp, cfg):
+    """(n, guess): how many spawns of this agent type have no result yet in the parent transcript, and the task id of the description when it is exactly one.
+    A DIAGNOSTIC for the row, never a source of a card: another call that nobody answered (a hung or interrupted one) would make the guess wrong."""
+    _, parent = paths_of(inp)
+    if not parent:
+        return 0, ""
+    calls, _, answered = scan_parent(parent)
+    want = (inp.get("agent_type") or "general-purpose")
+    pend = [c for tid, c in calls.items() if tid not in answered and c[0] == want]
+    ids = task_ids(pend[0][1], cfg) if len(pend) == 1 else []
+    return len(pend), (ids[0] if ids else "")
 
 
 # ---------- the cards ----------
@@ -197,13 +245,17 @@ def roots(inp):
 
 
 def find_card(inp, tk, cfg):
+    """The file of the card of this id: in the project root(s) and in every `<root>/.claude/worktrees/*/` (a NEW task's card exists only in its executor's
+    worktree until the landing, TK-1090); the newest copy wins. None when no tree has it."""
     if not cfg.get("cards"):
         return None
+    rel = cfg["cards"].replace("{id}", tk).split("/")
+    found = []
     for r in roots(inp):
-        p = os.path.join(r, *cfg["cards"].replace("{id}", tk).split("/"))
-        if os.path.isfile(p):
-            return p
-    return None
+        found.append(os.path.join(r, *rel))
+        found += glob.glob(os.path.join(glob.escape(r), ".claude", "worktrees", "*", *rel))
+    found = [p for p in dict.fromkeys(found) if os.path.isfile(p)]
+    return max(found, key=os.path.getmtime) if found else None
 
 
 def card_lines(path, tk, limit):
@@ -221,13 +273,6 @@ def card_lines(path, tk, limit):
     return head + "\n" + fit("Next: " + " ".join(nxt.split()), max(40, limit - len(head.encode("utf-8")) - 1))
 
 
-def card_for(inp, description, cfg):
-    """(id, path) of the card of the FIRST task id of the description; None when it has no id or that id has no card (never another id's card)."""
-    ids = task_ids(description, cfg)
-    p = find_card(inp, ids[0], cfg) if ids else None
-    return (ids[0], p) if p else None
-
-
 # ---------- the hook ----------
 
 def own_copy_is_redundant(inp):
@@ -242,30 +287,66 @@ def own_copy_is_redundant(inp):
         return False
 
 
-def build(inp, wait=POLL_S, cfg=None):
-    """additionalContext for the child, or '' when nothing matches. cfg: the project conventions (cards, id_prefix, moves_doc)."""
+def decide(inp, wait=POLL_S, cfg=None, t0=None):
+    """(additionalContext for the child or '', the row of this start or None). cfg: the project conventions (cards, id_prefix, moves_doc).
+    t0: when the process started (the wait is counted from it). No row for a copy that stays silent because the project registers its own (that one writes it)."""
     cfg = cfg or {}
-    if os.environ.get("WORKFLOW_HOOKS") == "off" or own_copy_is_redundant(inp):
-        return ""
-    end = time.time() + wait
+    t0 = t0 or time.time()
+    row = {"t": now_iso(), "agent_id": str(inp.get("agent_id") or ""), "agent_type": str(inp.get("agent_type") or ""),
+           "session": str(inp.get("session_id") or "")[:8], "keys": sorted(str(k) for k in inp), "cwd": str(inp.get("cwd") or ""),
+           "outcome": "silent", "reason": "", "src": "", "waited_ms": 0, "desc_id": "", "card": "", "moves": False, "pending": 0, "guess": "", "bytes": 0}
+    if os.environ.get("WORKFLOW_HOOKS") == "off":
+        row["reason"] = "off"
+        return "", row
+    if own_copy_is_redundant(inp):
+        return "", None
+    end = t0 + wait
+    t_wait = time.time()
     while True:
-        found, description = description_of(inp)
+        found, description, src = resolve(inp)
         if found or time.time() >= end:
             break
         time.sleep(0.1)
+    row["waited_ms"] = int((time.time() - t_wait) * 1000)
+    row["src"] = src
     moves = ""
     if role_of(inp.get("agent_type")) in MOVES_ROLES:
         doc = cfg.get("moves_doc") or ""
         named = doc and any(os.path.isfile(os.path.join(r, *doc.split("/"))) for r in roots(inp))
         moves = "The seven moves before you pass a claim" + (f" (written out in {doc}):\n" if named else ":\n") + "\n".join(MOVES)
-    card = card_for(inp, description, cfg) if found else None
+    row["moves"] = bool(moves)
+    ids = task_ids(description, cfg) if found else []
+    row["desc_id"] = ids[0] if ids else ""
+    path = find_card(inp, ids[0], cfg) if ids else None
     room = MAX_BYTES - len(moves.encode("utf-8")) - (2 if moves else 0)
     parts = []
-    if card and room >= 120:
-        parts.append(card_lines(card[1], card[0], room))
+    if not cfg.get("cards"):
+        row["reason"] = "no_cards_arg"
+    elif not found:
+        row["reason"] = "no_description"
+        row["pending"], row["guess"] = pending_of(inp, cfg)
+    elif src == "no_transcript_path":
+        row["reason"] = "no_transcript_path"
+    elif not ids:
+        row["reason"] = "no_task_id"
+    elif not path:
+        row["reason"] = "no_card_file"
+    elif room < 120:
+        row["reason"] = "no_room"
+    else:
+        parts.append(card_lines(path, ids[0], room))
+        row["outcome"], row["reason"] = "matched", "card"
+        row["card"] = "worktree" if "/.claude/worktrees/" in path.replace("\\", "/") else "trunk"
     if moves:
         parts.append(moves)
-    return fit("\n\n".join(parts), MAX_BYTES)
+    out = fit("\n\n".join(parts), MAX_BYTES)
+    row["bytes"] = len(out.encode("utf-8"))
+    return out, row
+
+
+def build(inp, wait=POLL_S, cfg=None):
+    """additionalContext for the child, or '' when nothing matches."""
+    return decide(inp, wait, cfg)[0]
 
 
 def log_error(e):
@@ -287,16 +368,35 @@ def parse_args(argv):
     return cfg
 
 
+def log_row(row):
+    """One JSON line per start in ROWS. Not written from a test run unless the test points SUBAGENT_START_ROWS at its own file (the count must stay clean)."""
+    if not row or (os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("SUBAGENT_START_ROWS")):
+        return
+    try:
+        os.makedirs(os.path.dirname(ROWS), exist_ok=True)
+        with open(ROWS, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
 def main(argv=None):
+    t0 = time.time()
+    row = None
     try:
         inp = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace") or "{}")
         if not isinstance(inp, dict) or inp.get("hook_event_name") not in (None, "SubagentStart"):
             return 0
-        ctx = build(inp, cfg=parse_args(sys.argv[1:] if argv is None else argv))
+        ctx, row = decide(inp, cfg=parse_args(sys.argv[1:] if argv is None else argv), t0=t0)
         if ctx:
             sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": ctx}}) + "\n")
+            sys.stdout.flush()
     except Exception as e:  # a hook bug must never stop a child
         log_error(e)
+        row = {"t": now_iso(), "outcome": "error", "reason": f"{type(e).__name__}: {e}"[:120]}
+    if row:
+        row["hook_ms"] = int((time.time() - t0) * 1000)
+        log_row(row)
     return 0
 
 
