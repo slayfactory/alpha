@@ -263,6 +263,10 @@ def make_pack(tree, commit, base):
 SSH_NOISE = re.compile(r"^(kex_exchange_identification|Connection (reset|closed|timed out|refused)|Connection to \S+ port \d+ (timed out|closed)|ssh: (connect to host|Could not resolve)|ssh_exchange_identification|Timeout, server|banner exchange|Read from remote host|client_loop|Permission denied|Host key verification failed|Warning: (Identity file|Permanently added))")
 
 
+# what ssh says when trying again cannot help (a wrong host name, a refused key, a changed host key): no retry, no wait (the unreachable-host test took 6 s of retries)
+SSH_PERMANENT = re.compile(r"Could not resolve|Permission denied|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED")
+
+
 def session(ssh, tree, commit, payload, args, o, mode, run):
     """ONE ssh session of the run script (preflight, then - mode "stream" - the delta pack sent through this same session, then queue / checkout / tests / cleanup); returns a dict:
     rc (the run's exit code or None), refused, got (lines of the script seen), info (its PRE lines), ship ("ok", "push", "failed: ...", ""), t_ready / t_shipped (wall times), kib, ssh_rc."""
@@ -347,7 +351,7 @@ def converse(ssh, tree, commit, payload, args, o, mode, t_begin, run_fixed=None)
     """`session`, again (up to 5 times) while the connection itself never came up (ssh 255 or stalled, and not a line of the script seen: the script did not run, so another start is safe)."""
     for attempt in range(1, 6):
         r = session(ssh, tree, commit, payload, args, o, mode, run_fixed or new_run_id())
-        if r["rc"] is None and (r["ssh_rc"] == 255 or r["stalled"]) and r["got"] == 0 and attempt < 5:
+        if r["rc"] is None and (r["ssh_rc"] == 255 or r["stalled"]) and r["got"] == 0 and attempt < 5 and not SSH_PERMANENT.search(r["noise"]):
             print("land_remote: ssh connection %s before the run started (%.1f s since start) - again" % ("stalled" if r["stalled"] else "failed", time.time() - t_begin), flush=True)
             time.sleep(0.5)
             continue
