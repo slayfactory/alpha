@@ -14,6 +14,11 @@ import time
 import unittest
 from unittest import mock
 
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+
 PW = os.path.join(os.path.dirname(__file__), "..", "portable-workflow")
 HOOK = os.path.join(PW, "hooks", "subagent_start.py")
 INSTALL = os.path.join(PW, "install.py")
@@ -281,6 +286,26 @@ class Resolution(unittest.TestCase):
             self.assertIn("TK-4 [open]", S.build(ev, wait=0, cfg=CFG))
 
     def test_the_description_arrives_while_the_hook_waits(self):
+        """TK-1093: counted on a simulated clock, not in wall seconds. The description file appears after the third poll; the hook polls once more and returns,
+        long before the 3.0 s budget (the wall-clock twin: test_the_description_arrives_while_the_hook_waits_wall_time, marked timing)."""
+        e = Env({"TK-4": card("TK-4", "open", "- four")})
+        clk, polls, real = FakeClock(), [], S.description_of
+
+        def late(inp):
+            r = real(inp)
+            polls.append(clk.waited)
+            if len(polls) == 3:
+                e.child("a1", meta={"description": "исп · TK-4 · x · v1"})
+            return r
+        with mock.patch.object(S, "description_of", late), clk.patched():
+            out = e.build("a1", wait=3.0)
+        self.assertIn("TK-4 [open]", out)
+        self.assertEqual(len(polls), 4)  # three polls that found nothing, the fourth found it
+        self.assertEqual(len(clk.sleeps), 3)
+        self.assertLess(clk.waited, 1.0)  # it stopped when found (0.3 simulated s of the 3.0 s budget)
+
+    @pytest.mark.timing  # TK-1093: the old wall-clock form (a real Timer, 2.0 s); skipped unless ALPHA_TIMING_TESTS=1
+    def test_the_description_arrives_while_the_hook_waits_wall_time(self):
         e = Env({"TK-4": card("TK-4", "open", "- four")})
         threading.Timer(0.3, lambda: e.child("a1", meta={"description": "исп · TK-4 · x · v1"})).start()
         t = time.time()
@@ -295,6 +320,16 @@ class Resolution(unittest.TestCase):
         self.assertGreaterEqual(time.time() - t, 0.4)
 
     def test_a_found_description_without_an_id_does_not_wait(self):
+        """TK-1093: no sleep at all on a simulated clock (the wall-clock twin: ..._wall_time, marked timing)."""
+        e = Env({"TK-4": card("TK-4")})
+        e.child("a1", meta={"description": "just words"})
+        clk = FakeClock()
+        with clk.patched():
+            self.assertEqual(e.build("a1", wait=3.0), "")
+        self.assertEqual(clk.sleeps, [])
+
+    @pytest.mark.timing  # TK-1093: the old wall-clock form (1.0 s); skipped unless ALPHA_TIMING_TESTS=1
+    def test_a_found_description_without_an_id_does_not_wait_wall_time(self):
         e = Env({"TK-4": card("TK-4")})
         e.child("a1", meta={"description": "just words"})
         t = time.time()

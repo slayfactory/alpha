@@ -7,8 +7,8 @@ A pytest `addopts` of the tested tree is neutralised (`-o addopts=`): a config l
 is read (`-c`, `--rootdir`, `--confcutdir`): a pytest.ini / conftest.py in a folder above it is never picked up.
 PASS is a count, never an exit code: exit 0 of every phase AND at least one test passed AND no failed / error row AND passed + skipped + xfailed + xpassed
 over both phases == the number of tests an independent `--collect-only` finds (so a deselected, unselected or never-collected test is a refusal, as is
-«no tests collected»). A summary line that cannot be read is a refusal too. Output of the phases is echoed as it comes; the verdict line is `land_pytest: PASS ...` or `land_pytest: REFUSED ...`.
-Env: LAND_PYTEST_JOBS (default "auto"); LAND_PYTEST_SERIAL=1 forces the serial path (measuring, or an xdist doubt). The landing scripts run this under a clean
+«no tests collected»). A summary line that cannot be read is a refusal too. Output of the phases is echoed as it comes; the verdict line is `land_pytest: PASS ...` or `land_pytest: REFUSED ...`, both ending in `(wall N.N s)` (the whole run, TK-1091); the landing scripts copy that line into their log.
+Env: LAND_PYTEST_JOBS (default "auto"); LAND_PYTEST_SERIAL=1 forces the serial path (measuring, or an xdist doubt); LAND_REMOTE=<path of tools/land_remote.py> (set by tools/land.sh only) hands the whole run to a remote runner, same arguments, same last line, same exit code (3 = the remote machine refused). The landing scripts run this under a clean
 environment (land_lib.sh), so neither variable nor a PYTEST_* / PYTHON* one reaches it from the caller's shell.
 """
 import importlib.util
@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 
 MARK = re.compile(r"^\s*(@pytest\.mark\.serial\b|pytestmark\s*=.*\bserial\b)", re.M)   # a decorator or a module mark, not the word in a string
@@ -95,8 +96,12 @@ def collected(out):
 def main(args):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    remote = os.environ.get("LAND_REMOTE", "")
+    if remote:      # the remote path (TK-1091 v2): tools/land.sh sets this variable itself, only for a repo that carries tools/land_remote.py and only without --local; the same run on the remote machine's cores
+        return subprocess.call([sys.executable, remote] + list(args))
     paths = [a for a in args if not a.startswith("-") and os.path.exists(a)] or ["."]
     xdist = importlib.util.find_spec("xdist") is not None and not os.environ.get("LAND_PYTEST_SERIAL")
+    t0 = time.monotonic()   # wall seconds of the whole run (both phases + the collect count): the verdict line carries them (TK-1091)
     tree = os.getcwd()   # the merged tree: the landing scripts run this in it
     base = [sys.executable, "-m", "pytest", "-o", "addopts=", "-c", own_config(tree), "--rootdir", tree, "--confcutdir", tree]
     p1 = base + (["-n", os.environ.get("LAND_PYTEST_JOBS", "auto")] if xdist else []) + ["-m", "not serial"] + args
@@ -132,10 +137,10 @@ def main(args):
     elif ran != total:
         why.append("%d tests collected but %d passed + skipped + xfailed (the rest were deselected or never ran)" % (total, ran))
     if why:
-        print("land_pytest: REFUSED - " + "; ".join(dict.fromkeys(why)), flush=True)
+        print("land_pytest: REFUSED - " + "; ".join(dict.fromkeys(why)) + " (wall %.1f s)" % (time.monotonic() - t0), flush=True)
         return next((rc for rc, _ in results if rc not in (0, 5)), 1)
-    print("land_pytest: PASS - %d collected = %d passed + %d skipped + %d xfailed + %d xpassed" % (
-        total, tot.get("passed", 0), tot.get("skipped", 0), tot.get("xfailed", 0), tot.get("xpassed", 0)), flush=True)
+    print("land_pytest: PASS - %d collected = %d passed + %d skipped + %d xfailed + %d xpassed (wall %.1f s)" % (
+        total, tot.get("passed", 0), tot.get("skipped", 0), tot.get("xfailed", 0), tot.get("xpassed", 0), time.monotonic() - t0), flush=True)
     return 0
 
 

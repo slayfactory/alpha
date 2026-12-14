@@ -410,18 +410,25 @@ def attribute(tr, r_default, r_kind):
         cs[k]["G"] = G
 
 
-def cut_coordinator(trs, until):
-    """coordinator sessions are cut call by call at `until` (before attribution); children are left whole and judged by
-    select_window."""
+def cut_coordinator(trs, since, until):
+    """coordinator sessions are cut call by call at BOTH ends of the window, [since, until), before attribution (TK-1093: a session that began before `since`
+    but kept working inside the window used to drop out whole, so a late-start window had no coordinator and the report died); children are left whole and
+    judged by select_window. The call indexes of `tool_uses` / `spawns` are shifted by the calls dropped before `since`; entries of dropped calls go.
+    `dropped_before` = the calls before `since` (their context is carried into the first kept call: decompose labels it, it is not «system + tools»)."""
     for tr in trs:
         if not tr["is_sub"]:
-            tr["calls"] = [c for c in tr["calls"] if c["ts"] < until]
+            n0 = sum(1 for c in tr["calls"] if c["ts"] < since)
+            tr["calls"] = [c for c in tr["calls"] if since <= c["ts"] < until]
+            tr["dropped_before"] = tr.get("dropped_before", 0) + n0
+            if n0:
+                for key in ("tool_uses", "spawns"):
+                    tr[key] = [dict(x, call=x["call"] - n0) for x in tr[key] if x["call"] >= n0]
     return [tr for tr in trs if tr["calls"]]
 
 
 def select_window(trs, since, until):
     """State at the cut `until` (ISO UTC strings; they compare as text). Independent of the live state of any meta.json:
-    - coordinator session: counted when its first call lies in [since, until) (its calls are already cut at `until`);
+    - coordinator session: counted when it has a call in [since, until) (its calls are already cut at both ends by cut_coordinator, so its first one lies there);
     - child: counted when its first call lies in [since, until) AND its last call lies before `until` AND meta says finished
       ('finished at the cut'; a child whose last call is at or after the cut was still running at the cut, whatever its
       meta says now); a started-but-not-finished child goes to `open_at_cut` with the units it had spent before the cut.
@@ -483,7 +490,7 @@ def load_scan(a):
                 pickle.dump(dict(trs=trs), fh)
     sys.stderr.write("transcripts in window: %d (coordinator %d, children %d)\n" % (
         len(trs), sum(1 for t in trs if not t["is_sub"]), sum(1 for t in trs if t["is_sub"])))
-    trs = cut_coordinator(trs, a.until)
+    trs = cut_coordinator(trs, a.since, a.until)
     by, thk = calibrate(trs)
     r_kind = {k: statistics.median(v) for k, v in by.items() if len(v) >= 5}
     allr = [x for v in by.values() for x in v]
@@ -556,7 +563,10 @@ def decompose(tr):
         tk = tok * scale
         seen += tk
         boots.append(("boot:" + kind, tk))
-    boots.append(("boot:system+tools (not in transcript)", max(ctx0 - seen, 0)))
+    if tr.get("dropped_before"):  # a coordinator cut at `since` (TK-1093): the rest of the first kept call's context was built BEFORE the window
+        boots.append(("carried_in:context built before the window (earlier calls + system + tools)", max(ctx0 - seen, 0)))
+    else:
+        boots.append(("boot:system+tools (not in transcript)", max(ctx0 - seen, 0)))
     S = 0.0
     for bkt, tk in boots:
         items.append([bkt, None, tk, in0 * tk / ctx0 if ctx0 else 0.0, tk])

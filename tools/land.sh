@@ -3,6 +3,7 @@
 #   tools/land.sh <branch> [TK-NNNN]      checks, merge --no-ff, kb check, commit, push, tag archive/<branch>, clean worktree + branches
 #   tools/land.sh --check <branch> [TK-NNNN]   only the preconditions (nothing is changed); prints the tests the landing would run
 #   tools/land.sh --full <branch> [TK-NNNN]    the whole suite instead of the selected test files (combines with --check)
+#   tools/land.sh --local <branch> [TK-NNNN]  the test run on THIS PC (the old path); without it the run goes to srv through tools/land_remote.py (srv down or busy with an engine = a refusal naming this flag)
 #   tools/land.sh --cleanup [--apply] [--tag]   branches already merged into the trunk that carry an archive/<name> tag; --tag tags the
 #                                         untagged merged ones first (dry-run unless --apply)
 #   tools/land.sh --sweep [--apply]       merged local branches and their idle worktrees (dry-run prints counts, names and the reason a worktree is kept;
@@ -20,9 +21,12 @@
 #   .claude/land-card         the kb card gate (before the merge and the suite)        .claude/land-kb      the kb check on the merged tree
 #   .claude/land-check        the suite on the merged tree (land_pytest.py: -n auto + the `serial` group) over $LAND_TESTS, default the whole of tools/tests/
 #   .claude/land-test-map     (TK-1078) path regex => test files: the landing runs only the test files of the touched modules (land_select.py: the diff trunk...branch);
-#                             an unmapped code path refuses; test infrastructure (conftest.py, the map, the selector ...) or --full forces the whole suite; only docs / kb /
+#                             an unmapped code path refuses; test infrastructure (conftest.py, the selector, land_pytest.py, .claude/land-* but not the map) or --full forces the whole suite; a map edit runs its added rows' tests + the map's guard tests (TK-1096); only docs / kb /
 #                             `-` rows = no suite (the kb check stays). The map comes from the trunk commit, like the commands.
 #   .claude/land-check-allow  (optional) node ids that may fail, one per line; a failed id outside it, an ERROR row or no FAILED row refuses
+# INSTALLED WORKFLOW (TK-1091, land_lib.sh): `python tools/portable-workflow/install.py --check --repo .` must be in sync (~/.claude + the trunk guard of this repo) or the landing refuses with one line naming the cure;
+#   a landing whose diff touches tools/portable-workflow/ or .claude/{hooks,agents,bin}/ runs install.py (home + --repo) as its LAST step, after the trunk move, and checks it; a failure is loud and exit 1.
+# TEST STEP: one entry point (land_suite_step, land_lib.sh); on a pass the log gets «land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)».
 # The three commands are required (a missing one is a refusal). They run in a CLEAN environment (land_lib.sh: `env -i` + a whitelist; no LAND_ / PYTEST_ / PYTHON* / GIT_ variable
 # of the caller gets in) with LAND_PYTHON (the chosen interpreter), LAND_PYTEST, LAND_TRUNK, LAND_BRANCH set by this script; land_pytest.py passes only on a COUNT (see its header).
 set -u
@@ -139,10 +143,12 @@ EOT
   exit 0
 fi
 
-only_check=0; FULLSUITE=0
-while [ "${1:-}" = "--check" ] || [ "${1:-}" = "--full" ]; do [ "$1" = "--check" ] && only_check=1 || FULLSUITE=1; shift; done
+only_check=0; FULLSUITE=0; LOCAL=0
+while [ "${1:-}" = "--check" ] || [ "${1:-}" = "--full" ] || [ "${1:-}" = "--local" ]; do
+  case "$1" in --check) only_check=1;; --full) FULLSUITE=1;; --local) LOCAL=1;; esac; shift
+done
 B=${1:-}; TK=${2:-}
-[ -n "$B" ] || die "usage: tools/land.sh [--check] [--full] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
+[ -n "$B" ] || die "usage: tools/land.sh [--check] [--full] [--local] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
 [ -z "$TK" ] || echo "$TK" | grep -qE '^TK-[0-9]+$' || die "second argument is a card id TK-NNNN, got «$TK»"
 
 # ---- preconditions ----
@@ -154,7 +160,11 @@ cd "$ROOT" || die "cannot enter $ROOT"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
 # every command below runs through run_check: a CLEAN environment (land_clean_run, a whitelist) + the interpreter chosen once and the script's own LAND_* values
-run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="${LAND_TESTS:-}"; }
+# the test run goes to srv (TK-1091 v2, owner 14.12: «почему на моём? сервер же есть»): the trunk checkout's tools/land_remote.py (a trusted copy, never the branch's) takes the place of the PC run inside
+# land_pytest.py (LAND_REMOTE below, same arguments, same last line, same exit code). `--local` is the one explicit way to run the old PC path; it is never chosen automatically.
+REMOTE_RUNNER=""
+[ $LOCAL = 1 ] || { [ -f "$ROOT/tools/land_remote.py" ] && REMOTE_RUNNER="$ROOT/tools/land_remote.py"; }
+run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_REMOTE="$REMOTE_RUNNER" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="${LAND_TESTS:-}"; }
 # the test selection (TK-1078): FULL | NONE | the test files of the touched modules; "" = no map on the trunk (the land-check default = the whole suite)
 land_selection() { local a=(); [ $FULLSUITE = 1 ] && a+=(--full); [ -n "${1:-}" ] && a+=(--exists-in "$1"); "$PY" -S "$LW/land_select.py" "$TRUNK" "$B" ${a[@]+"${a[@]}"}; }
 has_map() { git cat-file -e "$TRUNK:.claude/land-test-map" 2>/dev/null; }
@@ -166,6 +176,7 @@ AHEAD=$(git rev-list --count "$TRUNK..$B")
 SHA=$(git rev-parse "$B"); S9=${SHA:0:9}
 TAG="archive/$B"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
+land_install_check "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY"   # TK-1091: the installed copy (~/.claude + the trunk guard) must equal tools/portable-workflow/ (a diff that touches it is gated by the install probe on the merged tree instead)
 CARD=""; CARDTXT=""
 if [ -n "$TK" ]; then   # the card as committed on the branch (it is written there), else on the trunk
   CARD="kb/task/$TK.md"
@@ -243,6 +254,7 @@ if [ $DOCSW = 0 ]; then   # the selection is decided (and an unmapped code path 
   if has_map || [ $FULLSUITE = 1 ]; then SEL=$(land_selection "$B") || die "test selection refused (see above)"; else SEL=FULL; fi
   case "$SEL" in FULL) TESTS_LINE="tests: the whole suite";; NONE) TESTS_LINE="tests: none (no path a test reads)";; *) TESTS_LINE="tests: $SEL";; esac
 else TESTS_LINE="tests: none (docs weight)"; fi
+case "$TESTS_LINE" in "tests: none"*) ;; *) TESTS_LINE="$TESTS_LINE ($([ -n "$REMOTE_RUNNER" ] && echo "run on srv" || echo "run on this PC"))";; esac
 echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES; $TESTS_LINE"
 [ $only_check = 0 ] || exit 0
 
@@ -262,7 +274,10 @@ if [ $DOCSW = 1 ] || [ "${SEL:-}" = NONE ]; then :   # docs weight / nothing a t
 else
 # the suite (the selected test files, or all of it): only here, after the kb check, on the merged tree; a failure refuses unless EVERY failed node id is allowlisted (no error rows, no other id)
 ALLOW=$(trunk_file land-check-allow | grep -v '^[[:space:]]*\(#\|$\)')
-if ! TOUT=$( (cd "$LANDWT" && run_check "$SUITECMD") 2>&1); then
+if ! land_suite_step run_check "$SUITECMD"; then   # the ONE test entry point (land_lib.sh): TOUT, SUITE_RC, SUITE_WALL
+  if [ -n "$REMOTE_RUNNER" ] && printf '%s\n' "$TOUT" | grep -q '^land_remote: REFUSED'; then   # srv down, busy with an engine, queue timeout or transport broke: not a test result
+    die "the test run on srv was refused ($(printf '%s\n' "$TOUT" | tr -d '\r' | grep '^land_remote: REFUSED' | tail -1 | cut -c1-170)) - nothing landed; retry, or run the tests on this PC: tools/land.sh --local $B"
+  fi
   FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
   BAD=""
   if [ -z "$FAILED" ] || echo "$TOUT" | grep -qE '^ERROR '; then BAD="no FAILED rows, or an ERROR row, or a refusal of the counted pass (see above)"
@@ -270,12 +285,15 @@ if ! TOUT=$( (cd "$LANDWT" && run_check "$SUITECMD") 2>&1); then
   if [ -n "$BAD" ]; then echo "$TOUT" | tail -8 >&2; die "the full suite fails on the merged tree:$BAD"; fi
   warn "the full suite fails only on allowlisted ids: $FAILED"
 fi
+land_suite_report   # the count and the wall seconds into the log (TK-1091)
 fi
 git -C "$LANDWT" commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
+land_install_probe "$LANDWT" "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY - nothing moved, the trunk is where it was (TK-1091: a source the installer cannot render never lands)"
 # the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
 # `reference-transaction` hook of the repo (portable-workflow/install.py --repo) refuses every other move of the trunk ref
-land_arm "$(git rev-parse "refs/heads/$TRUNK")" "$MERGE"
+OLDTRUNK=$(git rev-parse "refs/heads/$TRUNK")
+land_arm "$OLDTRUNK" "$MERGE"
 git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, an untracked file is in the way, or the trunk guard refused it): nothing changed — land again"
 land_disarm
 land_wt_drop
@@ -293,3 +311,5 @@ if [ -n "$WT" ]; then
 fi
 git branch -d "$B" >/dev/null 2>&1 && echo "branch $B deleted (tag $TAG keeps it)" || warn "branch $B kept"
 echo "landed $B @ $S9 -> $MERGE; next: gh run list --branch $TRUNK --limit 2 (red = a fix task before more merges)"
+# TK-1091: the LAST step. A diff that touches the hooks / bin / agents is installed (home + trunk guard) and checked; a failure is loud and non-zero (the trunk has moved: do not land again, run the install)
+land_install_after "$ROOT" "$OLDTRUNK" "$MERGE" || { echo "land.sh INSTALL FAILED after landing (the trunk moved, nothing to undo): $INSTALL_WHY" >&2; exit 1; }

@@ -1,21 +1,30 @@
 """TK-1005 / TK-1006: the single project hook dispatcher `.claude/hooks/alpha_hooks.py` and the card gate of `tools/kb.py precommit`.
 Every hook has one positive case (it blocks) and one false-positive case (the ordinary text it must let through)."""
+import builtins
 import glob
 import importlib.util
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
+
+import pytest
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["ALPHA_HOOK_LOG"] = LOG  # tests never write the owner's real block log
 ORDER_DIR = tempfile.mkdtemp()
 os.environ["ALPHA_ORDER_DIR"] = ORDER_DIR  # nor the owner's pending-order files
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+
+REAL_SLEEP = time.sleep  # the real one: FakeClock patches `time.sleep` inside a measured block
 HOOK = os.path.join(os.path.dirname(__file__), "..", "..", ".claude", "hooks", "alpha_hooks.py")
 spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
 H = importlib.util.module_from_spec(spec)
@@ -487,6 +496,7 @@ class PreToolUse(unittest.TestCase):
         bad = run("{not json")
         self.assertEqual((bad.returncode, bad.stdout), (0, b""))  # a broken event never blocks
 
+    @pytest.mark.timing  # TK-1093: seconds are not a landing gate; the landing set holds the import-set count (ImportSet below)
     def test_wall_time_per_call(self):  # reported in the card; the bound only catches a regression to the 0,45 s start
         t0 = time.time()
         for _ in range(5):
@@ -813,7 +823,11 @@ class OwnerOrder(unittest.TestCase):
         names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")))
         self.assertEqual(names, ["pending-order-a_b_1.json", "pending-order-s2.json"])
         self.assertEqual(self.stop("Принято.", sid="a/b:1")["decision"], "block")
-        put(os.path.join(self.root, "kb", "decision", "В-995.md"))
+        card = os.path.join(self.root, "kb", "decision", "В-995.md")
+        put(card)
+        # a file's mtime comes from the kernel's coarse clock (a tick of 4-10 ms), `t` of the order from time.time(): in a warm worker (xdist, srv) the card written
+        # right after the prompt has an mtime BEFORE `t` and does not count (3 of 6 xdist runs failed on srv before this line, 0 of 10 after). The card is dated explicitly, no sleep.
+        os.utime(card, (time.time() + 60, time.time() + 60))
         self.assertIsNone(self.stop("Записал.", sid="a/b:1"))  # satisfied: only its own file goes
         self.assertEqual(list(self.pending()), ["s2"])
 
@@ -865,6 +879,7 @@ class OwnerOrder(unittest.TestCase):
         self.prompt(self.ORDER)
         self.assertEqual(self.stop("Принято.")["decision"], "block")
 
+    @pytest.mark.timing  # TK-1093: out of the landing set (see test_wall_time_per_call)
     def test_wall_time(self):  # reported in the card: the hook runs every turn
         env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
         ev = json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"})
@@ -1454,17 +1469,9 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertNotIn("TK-3", text)
 
     def test_session_start_end_to_end_in_the_real_repo_under_two_seconds(self):
-        """The bound is on the MINIMUM wall time of 3 runs (TK-1085 v3): one wall-clock run against 2.0 s failed under full-suite load (2.64 s; alone 1.34 s). A hook that is slow
-        stays slow in all three runs and fails; one load spike does not. The content asserts are on the first run."""
-        walls, first = [], None
-        for _ in range(3):
-            t = time.time()
-            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
-                               capture_output=True, text=True, encoding="utf-8", timeout=20)
-            walls.append(time.time() - t)
-            first = first or p
-        self.assertLess(min(walls), 2.0, "SessionStart wall times of 3 runs: %s" % ", ".join("%.2f s" % w for w in walls))
-        p = first
+        """The content asserts of SessionStart in the real repo (a landing-set test); the 2.0 s bound is the separate `timing` test below (TK-1093)."""
+        p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)
         h = json.loads(p.stdout)["hookSpecificOutput"]
         self.assertEqual(h["hookEventName"], "SessionStart")
@@ -1472,10 +1479,266 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertIn("Open task cards", h["additionalContext"])
         self.assertIn("landings on", h["additionalContext"])
 
+    @pytest.mark.timing  # TK-1093: out of the landing set; one 2.0 s bound lost a landing after 27 min (land-1085.log)
+    def test_session_start_wall_time_under_two_seconds(self):
+        """The bound is on the MINIMUM wall time of 3 runs (TK-1085 v3): one wall-clock run against 2.0 s failed under full-suite load (2.64 s; alone 1.34 s). A hook that is slow
+        stays slow in all three runs and fails; one load spike does not. Run by hand: `ALPHA_TIMING_TESTS=1 python -m pytest tools/tests/test_alpha_hooks.py -m timing`."""
+        walls = []
+        for _ in range(3):
+            t = time.time()
+            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
+                               capture_output=True, text=True, encoding="utf-8", timeout=20)
+            walls.append(time.time() - t)
+            self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertLess(min(walls), 2.0, "SessionStart wall times of 3 runs: %s" % ", ".join("%.2f s" % w for w in walls))
+
     def test_records_file_is_the_gate_own(self):
         sys.path.insert(0, os.path.dirname(HOOK))
         import land_gate
         self.assertEqual(os.path.abspath(H.land_records()), os.path.abspath(land_gate.RECORDS))
+
+
+class ImportSet(unittest.TestCase):
+    """TK-1093: how the hooks' speed is guarded in the landing set - by a COUNT, not by seconds. A hook process is slow because of the modules it imports (the 0,45 s start);
+    `-X importtime` lists them, so a regression shows as a module that must not be there, whatever the load of the machine. The wall-clock bounds are the `timing` tests
+    (skipped unless ALPHA_TIMING_TESTS=1). Every shell command passes the PreToolUse hook: its fast path must leave before json / re / os / subprocess are imported."""
+    FAST_PATH_FORBIDDEN = {"json", "re", "os", "subprocess", "importlib", "glob", "threading", "locale", "datetime", "land_gate", "workflow_hooks"}
+    HEAVY = {"asyncio", "ssl", "socket", "http", "urllib", "email", "ctypes", "concurrent", "multiprocessing", "sqlite3", "decimal", "unittest", "pytest", "numpy", "pandas",
+             "requests", "yaml", "tempfile", "shutil", "random", "hashlib", "zipfile", "tarfile", "xml", "pickle", "logging", "argparse", "typing", "dataclasses"}
+
+    def modules(self, event, **kw):
+        p = subprocess.run([sys.executable, "-S", "-X", "importtime", HOOK], input=json.dumps(event).encode("utf-8"), capture_output=True, timeout=120, **kw)
+        self.assertEqual(p.returncode, 0, p.stderr[-400:])
+        names = set()
+        for line in p.stderr.decode("utf-8", "replace").splitlines():
+            if line.startswith("import time:") and "imported package" not in line:
+                names.add(line.split("|")[-1].strip().split(".")[0])
+        self.assertIn("encodings", names)  # the parse found the importtime rows
+        return names
+
+    def test_fast_path_imports_nothing_that_costs(self):
+        got = self.modules({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}})
+        self.assertEqual(got & self.FAST_PATH_FORBIDDEN, set(), "the PreToolUse fast path imported modules before leaving")
+
+    def test_user_prompt_submit_imports_no_heavy_module(self):
+        env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
+        got = self.modules({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"}, env=env)
+        self.assertEqual(got & self.HEAVY, set())
+        self.assertLessEqual(len(got), 70, sorted(got))  # 53 on 14.12 (PC, Python 3.11): a count, the module set grows only on purpose
+
+    def test_session_start_imports_no_heavy_module(self):
+        got = self.modules({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT})
+        self.assertEqual(got & self.HEAVY, set())
+        self.assertLessEqual(len(got), 70, sorted(got))  # 57 on 14.12
+
+    def test_the_guard_sees_a_regression(self):  # a hook that imports json before leaving is caught: the parse and the forbidden set bite
+        src = open(HOOK, encoding="utf-8").read()
+        d = tempfile.mkdtemp()
+        slow = os.path.join(d, "alpha_hooks.py")
+        with open(slow, "w", encoding="utf-8") as f:
+            f.write("import json\n" + src)  # the fast path leaves before _HERE is used
+        p = subprocess.run([sys.executable, "-S", "-X", "importtime", slow], input=b'{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}',
+                           capture_output=True, timeout=120)
+        names = {l.split("|")[-1].strip().split(".")[0] for l in p.stderr.decode("utf-8", "replace").splitlines() if l.startswith("import time:")}
+        self.assertTrue(names & self.FAST_PATH_FORBIDDEN)
+
+
+# TK-1093 v3: the hook's cost is what it DOES, so the landing set counts what it does. UserPromptSubmit: regular expressions compiled (129 distinct patterns, measured
+# 14.12: most of its 353 ms per call). SessionStart: git processes started and card files opened.
+COMPILE_DRIVER = r"""
+import io, os, re, runpy, sys
+hook, event, inject = sys.argv[1], sys.argv[2], sys.argv[3]
+keys, real = set(), re._compile
+def counted(pattern, flags=0):
+    keys.add((pattern if isinstance(pattern, (str, bytes)) else id(pattern), int(flags)))
+    return real(pattern, flags)
+re._compile = counted
+if inject:
+    exec(inject)
+sys.stdin = io.TextIOWrapper(io.BytesIO(event.encode("utf-8")), encoding="utf-8")
+sys.argv = [hook]
+try:
+    runpy.run_path(hook, run_name="__main__")
+except SystemExit:
+    pass
+sys.stderr.write("COMPILED %d\n" % len(keys))
+"""
+
+
+class CompileCount(unittest.TestCase):
+    """UserPromptSubmit runs every turn; its time is mostly regular expressions compiled at import (129 distinct patterns on 14.12, 130 `re.compile` calls). The count
+    is the distinct patterns that reach `re._compile` while the hook runs, the same on a loaded and an idle machine. Ceiling 150 = today + 16 %."""
+    CEILING = 150
+    EVENT = json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"}, ensure_ascii=False)
+
+    def compiled(self, inject="", event=None):
+        env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
+        p = subprocess.run([sys.executable, "-S", "-c", COMPILE_DRIVER, os.path.abspath(HOOK), event or self.EVENT, inject], capture_output=True, timeout=120, env=env)
+        rows = [l for l in p.stderr.decode("utf-8", "replace").splitlines() if l.startswith("COMPILED ")]
+        self.assertEqual(len(rows), 1, p.stderr[-400:])
+        return int(rows[0].split()[1])
+
+    def test_user_prompt_submit_compiles_no_more_patterns_than_the_ceiling(self):
+        n = self.compiled()
+        self.assertGreater(n, 50, "the counter sees the hook's patterns (129 on 14.12)")
+        self.assertLessEqual(n, self.CEILING, "UserPromptSubmit compiles %d regular expressions (ceiling %d): precompile less, or import less" % (n, self.CEILING))
+
+    def test_the_fast_path_compiles_nothing(self):
+        self.assertEqual(self.compiled(event='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}'), 0)
+
+    def test_the_guard_sees_an_injected_extra_compile(self):  # negative control: 60 more patterns in the run must break the ceiling
+        n = self.compiled(inject="for i in range(60): re.compile('injected-%d-[a-z]+' % i)")
+        self.assertGreater(n, self.CEILING)
+
+
+class SessionStartCost(unittest.TestCase):
+    """SessionStart in-process on a small synthetic repo with alpha's own section (`SESSION_EXT` holds `open_cards`). Counted: git processes (`subprocess.run`) and
+    files opened. Adding worktrees must add no git process and no file open; adding cards must add exactly one open per card (`open_cards` reads each `kb/task/TK-*.md`
+    once, so the cost is linear in the cards, slope 1: 451 cards, 0.25 s on 14.12; the slope is the thing to keep at 1). The negative controls inject a git call per
+    worktree, a second scan of every card, a file read per worktree, a scan of the cards in every worktree, a pathlib second scan and a git call per card: each must
+    break the guard. v4: the cards are COMMITTED in main before each `git worktree add`, so every worktree carries them as the real repo does (47 worktrees, 451
+    cards); opens are counted through `builtins.open` AND `io.open` (pathlib uses `io.open`), directory scans through `os.scandir` (glob, pathlib and os.walk use it)."""
+
+    @classmethod
+    def git(cls, cwd, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, capture_output=True, text=True, timeout=60)
+
+    @classmethod
+    def add_cards(cls, n, first):
+        for i in range(first, first + n):
+            status = ("open", "running", "done")[i % 3]
+            with open(os.path.join(cls.main, "kb", "task", "TK-%d.md" % (9000 + i)), "w", encoding="utf-8") as f:
+                f.write("---\nid: TK-%d\ntype: task\nstatus: %s\ntitle: \"t\"\n---\n\n## Next\n\n- step %d\n" % (9000 + i, status, i))
+        cls.cards = first + n
+        cls.git(cls.main, "add", "kb/task")  # the cards are tracked: a worktree made after this carries them (TK-1093 v4)
+        cls.git(cls.main, "commit", "-q", "-m", "cards up to %d" % cls.cards)
+
+    @classmethod
+    def add_worktrees(cls, n):
+        for i in range(n):
+            wt = os.path.join(cls.base, "wt%d" % len(cls.wts))
+            cls.git(cls.main, "worktree", "add", "-q", "-b", "topic%d" % len(cls.wts), wt)
+            with open(os.path.join(wt, "f.txt"), "w") as f:
+                f.write("x\n")
+            cls.git(wt, "add", ".")
+            cls.git(wt, "commit", "-q", "-m", "work")
+            cls.wts.append(wt)
+
+    @classmethod
+    def measure(cls, inject=None):
+        """(git processes, card-file opens, other opens, distinct card files, directories scanned) of one on_session_start"""
+        real_run, real_open, real_scandir = subprocess.run, builtins.open, os.scandir
+        runs, opens, scans = [], [], []
+        cards_dir = os.path.normcase(os.path.realpath(os.path.join(cls.main, "kb", "task")))  # realpath: git prints the long path, a temp dir may be a short 8.3 name
+
+        def run(*a, **k):
+            runs.append(a[0][:2] if a else "?")
+            # session_state passes `timeout=clock.left()` (what is left of 1.6 s) to EVERY git process, a REAL timeout the fake clock does not move: on srv under 60 parallel
+            # workers the first `git worktree list` outlasted it, was skipped and the run counted 1 git process instead of 3 (measured 14.12). The count is of the processes the code
+            # starts, so the measured run gives them no timeout.
+            k.pop("timeout", None)
+            return real_run(*a, **k)
+
+        def op(f, *a, **k):
+            if isinstance(f, (str, bytes, os.PathLike)):
+                opens.append(os.path.normcase(os.path.realpath(os.fsdecode(f))))
+            return real_open(f, *a, **k)
+
+        def scandir(path=".", *a, **k):
+            scans.append(os.fspath(path))
+            return real_scandir(path, *a, **k)
+        if inject:
+            H.W.SESSION_EXT.append(inject)
+        try:
+            # session_state gives the git calls a wall budget (1.6 s) and SKIPS them when it is spent: on a loaded machine the counts would drop. The clock is
+            # fake here (a read adds 1 microsecond), so the budget never runs out and the counts do not depend on the load.
+            with mock.patch("subprocess.run", run), mock.patch("builtins.open", op), mock.patch("io.open", op), mock.patch("os.scandir", scandir), FakeClock().patched():  # pathlib opens through io.open
+                out = H.W.on_session_start({"hook_event_name": "SessionStart", "source": "startup", "cwd": cls.main})
+        finally:
+            if inject:
+                H.W.SESSION_EXT.remove(inject)
+        assert out and "Open task cards" in out["hookSpecificOutput"]["additionalContext"], "the alpha section is part of the run"
+        cards = [p for p in opens if p.startswith(cards_dir)]
+        return len(runs), len(cards), len(opens) - len(cards), len(set(cards)), len(scans)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = tempfile.mkdtemp()
+        cls.main = os.path.join(cls.base, "main")
+        os.makedirs(os.path.join(cls.main, "kb", "task"))
+        cls.git(cls.main, "init", "-q", "-b", "master")
+        with open(os.path.join(cls.main, "a.txt"), "w") as f:
+            f.write("a\n")
+        cls.git(cls.main, "add", ".")
+        cls.git(cls.main, "commit", "-q", "-m", "first")
+        cls.wts, cls.cards = [], 0
+        cls.injects = {
+            "clean": None,
+            "git call per worktree": lambda root: [subprocess.run(["git", "status", "-s"], cwd=w, capture_output=True) for w in cls.wts] and [],
+            "second scan of every card": lambda root: [open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
+            "file read per worktree": lambda root: [open(os.path.join(w, "f.txt")).read() for w in cls.wts] and [],
+            "scan of the cards in every worktree": lambda root: [open(p, encoding="utf-8").read() for w in cls.wts for p in glob.glob(os.path.join(w, "kb", "task", "TK-*.md"))] and [],
+            "pathlib second scan of every card": lambda root: [pathlib.Path(p).read_text(encoding="utf-8") for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
+            "slow machine (2 s of real time inside the run)": lambda root: REAL_SLEEP(2.0) or [],
+            "git call per card": lambda root: [subprocess.run(["git", "--version"], cwd=root, capture_output=True) for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
+        }
+        cls.add_cards(3, 0)  # repo A: 3 cards, 1 worktree; repo B: 15 cards, 4 worktrees (the real repo: 451 and 47)
+        cls.add_worktrees(1)
+        cls.cards_a, cls.before = cls.cards, {k: cls.measure(v) for k, v in cls.injects.items()}
+        cls.add_cards(12, cls.cards)
+        cls.add_worktrees(3)
+        cls.cards_b, cls.after = cls.cards, {k: cls.measure(v) for k, v in cls.injects.items()}
+
+    def violations(self, name):
+        (r0, c0, o0, u0, d0), (r1, c1, o1, u1, d1) = self.before[name], self.after[name]
+        v = []
+        if r1 != r0:
+            v.append("git processes grew with worktrees and cards: %d -> %d" % (r0, r1))
+        if r1 > 3:
+            v.append("more than 3 git processes (worktree list, subjects of all heads, landings): %d" % r1)
+        if (c0, c1) != (self.cards_a, self.cards_b) or (u0, u1) != (c0, c1):
+            v.append("card opens are not one per card: %d of %d cards, then %d of %d" % (c0, self.cards_a, c1, self.cards_b))
+        if o1 != o0:
+            v.append("other files opened grew with worktrees and cards: %d -> %d" % (o0, o1))
+        if d1 != d0:
+            v.append("directories scanned grew with worktrees and cards: %d -> %d" % (d0, d1))
+        return v
+
+    def test_git_processes_and_file_opens_stay_flat_in_worktrees_and_linear_in_cards(self):
+        self.assertEqual(self.violations("clean"), [])
+        self.assertEqual(self.before["clean"][1], 3)  # the counter sees the card scan: 3 cards, 3 opens
+        self.assertEqual(self.after["clean"][1], 15)
+
+    def test_the_guard_sees_an_extra_git_call_per_worktree(self):
+        self.assertTrue([m for m in self.violations("git call per worktree") if m.startswith("git processes grew")])
+
+    def test_the_guard_sees_a_second_scan_of_the_cards(self):
+        self.assertTrue([m for m in self.violations("second scan of every card") if m.startswith("card opens")])
+
+    def test_the_guard_sees_a_file_read_per_worktree(self):
+        self.assertTrue([m for m in self.violations("file read per worktree") if m.startswith("other files")])
+
+    def test_a_slow_machine_does_not_change_the_counts(self):  # 2 real seconds inside the run, more than the 1.6 s git budget: the counts must not move
+        self.assertEqual(self.violations("slow machine (2 s of real time inside the run)"), [])
+        self.assertEqual(self.before["slow machine (2 s of real time inside the run)"], self.before["clean"])
+        self.assertEqual(self.after["slow machine (2 s of real time inside the run)"], self.after["clean"])
+
+    def test_the_worktrees_carry_the_cards(self):  # v4: the synthetic worktrees are like the real ones, a scan across them has something to read
+        n = [len(glob.glob(os.path.join(w, "kb", "task", "TK-*.md"))) for w in self.wts]
+        self.assertEqual(n, [3, 15, 15, 15])
+
+    def test_the_guard_sees_a_scan_of_the_cards_in_every_worktree(self):  # the verifier's probe PerWorktreeCards
+        v = self.violations("scan of the cards in every worktree")
+        self.assertTrue([m for m in v if m.startswith("other files")], v)
+        self.assertTrue([m for m in v if m.startswith("directories scanned")], v)
+
+    def test_the_guard_sees_a_pathlib_second_scan(self):  # the verifier's probe PathlibSecondScan: pathlib opens through io.open
+        v = self.violations("pathlib second scan of every card")
+        self.assertTrue([m for m in v if m.startswith("card opens")], v)
+
+    def test_the_guard_sees_a_git_call_per_card(self):  # the verifier's probe GitPerCard
+        v = self.violations("git call per card")
+        self.assertTrue([m for m in v if m.startswith("git processes grew")], v)
 
 
 if __name__ == "__main__":
