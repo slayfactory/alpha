@@ -1097,9 +1097,9 @@ class TrunkCommands(Isolated):
     def test_a_killed_landing_leaves_the_trunk_untouched(self):
         """The merge and the suite run in a temporary worktree: a hard kill during the suite (a T3 restart) leaves no MERGE_HEAD, nothing staged, the trunk head unmoved."""
         import time
-        marker, release, finished = (os.path.join(tempfile.mkdtemp(), n).replace("\\", "/") for n in ("suite-started", "release", "suite-finished"))
+        marker, release = (os.path.join(tempfile.mkdtemp(), n).replace("\\", "/") for n in ("suite-started", "release"))
         # TK-1097 item 8: the check waits for a file the test creates AFTER the kill (it used to `sleep 8`, and the test slept 12 s to outwait a survivor): a check that survived the kill reacts within 0.1 s
-        cmds(self.d, {"check": "touch '%s'; while [ ! -f '%s' ]; do sleep 0.1; done; touch '%s'" % (marker, release, finished)})
+        cmds(self.d, {"check": "touch '%s'; while [ ! -f '%s' ]; do sleep 0.1; done" % (marker, release)})
         self.code_branch()
         head = git(self.d, "rev-parse", "HEAD")
         p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=self.d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
@@ -1110,12 +1110,11 @@ class TrunkCommands(Isolated):
         self.assertTrue(os.path.exists(marker), "the suite never started: " + (p.stdout.read().decode("utf-8", "replace") if p.poll() is not None else "still running"))
         kill_tree(p)    # no trap can run on a hard kill: the trunk must already be untouched
         p.stdout.close()
-        open(release, "w").close()
-        for _ in range(60):      # 3 s at most, ended at once by the survivor it looks for: a check that lived through the kill sees `release` within 0.1 s and writes `finished` (a fixed 12 s sleep before)
-            if os.path.exists(finished):
-                break
-            time.sleep(0.05)
-        self.assertFalse(os.path.exists(finished), "the check survived the kill and ran to its end")
+        open(release, "w").close()      # a check that lived through the kill (Windows: `taskkill /T` does not reach the `env -i bash -c` it started) ends now, and a LANDING that lived through it would move the trunk
+        t_end = time.time() + 5
+        while time.time() < t_end:      # 5 s of watching the trunk (TK-1097 item 8; a fixed 12 s sleep before, the check ending at 8 s of it): the survivor's check ends within 0.1 s, its fast-forward follows within seconds
+            self.assertEqual(git(self.d, "rev-parse", "HEAD"), head, "a landing survived the kill and moved the trunk")
+            time.sleep(0.1)
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
         self.assertEqual(git(self.d, "status", "--porcelain"), "")
         self.assertEqual(git(self.d, "rev-parse", "HEAD"), head)

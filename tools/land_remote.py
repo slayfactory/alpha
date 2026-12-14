@@ -183,6 +183,7 @@ land_sweep() {
 
 RUN = r"""
 set -u
+echo "%(pre)sstart=1"      # the first line at once: in mode "have" nothing else is printed until the queue lets the run in, and the client's watchdog gives up on a session silent for FIRST_LINE_S
 %(keep)s
 RUN=%(run)s; D=%(runs)s/$RUN; B=%(base)s; C=%(commit)s; RUNS=%(runs)s
 mkdir -p $RUNS $B/locks $D/tree $D/tmp $D/home

@@ -314,12 +314,19 @@ class Stall(unittest.TestCase):
 
 class Defaults(unittest.TestCase):
     """TK-1097 item 7: the measured srv default (xdist workers + --dist mode) reaches the unit's environment; an explicit `--jobs auto` / empty dist drops it."""
-    def script_of(self, **o):
+    def script_of(self, mode="stream", **o):
         opts = dict({"jobs": lr.DEFAULT_JOBS, "dist": lr.DEFAULT_DIST, "keep": False, "host": "h"}, **o)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            lr.session([sys.executable, "-c", "import sys; print(sys.argv[-1])"], ".", "0" * 40, b"x", ["-q"], opts, "stream", "r1")
+            lr.session([sys.executable, "-c", "import sys; print(sys.argv[-1])"], ".", "0" * 40, b"x", ["-q"], opts, mode, "r1")
         return buf.getvalue()
+
+    def test_a_session_that_only_runs_says_something_at_once(self):
+        """The fallback session (mode "have", after `git push`) has no preflight lines: a run waiting in srv's queue was killed by the 5 s watchdog and reported as «srv unreachable»."""
+        out = self.script_of(mode="have")
+        self.assertNotIn(lr.MARK_PRE + "nproc", out, "mode have has no preflight")
+        self.assertLess(out.index(lr.MARK_PRE + "start=1"), out.index("read -r N0"), "the first line comes before the script waits for anything")
+        self.assertLess(out.index(lr.MARK_PRE + "start=1"), out.index("flock -w 1800"), "and before the queue")
 
     def test_the_default_sets_jobs_and_dist(self):
         out = self.script_of()
