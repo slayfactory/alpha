@@ -18,6 +18,23 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 
 Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<time>/`; a second run changes nothing. The hook is silent where `<project>/.claude/hooks/alpha_hooks.py` exists (alpha), where `<project>/.claude/no-workflow-hooks` exists, or with `WORKFLOW_HOOKS=off`. Tests: `python -m pytest tools/tests/test_workflow_hooks.py`.
 
+## New project (TK-1101, В-321)
+
+A new machine, or a new empty folder on a machine that already has the workflow, takes two commands (Python 3 and git; Windows, macOS, Linux; no shell script):
+
+    python tools/portable-workflow/install.py                  # once per machine: the workflow into ~/.claude (agents, skills, hooks, bin/land.sh)
+    python tools/portable-workflow/new_project.py ~/work/shop --name Shop
+
+`new_project.py DIR` makes DIR a project that works by the workflow from the first prompt, one line per action, a second run changes nothing, no existing file is overwritten:
+`git init` when DIR has no `.git` (trunk `main`; an existing repository keeps the branch its HEAD names), `.claude/land-check` = `no check` (land.sh refuses a repository whose trunk has no such file;
+put the project's one check command there when it has tests), a short `AGENTS.md` (name, a TODO line, where the handoff lives, that the workflow comes from the user level) and `CLAUDE.md` (`@AGENTS.md`),
+the lines `.claude/handoff*.md` and `.claude/worktrees/` in `.gitignore` (added when missing), the first commit when the repository has none (only these four files), then `install.py --repo DIR`
+(the user level again, unchanged files stay as they are, and the trunk guard). `--home DIR` is passed to install.py. The guard comes after the first commit on purpose: it refuses the creation of the trunk ref by anything but a landing.
+A repository that already has commits gets the missing files and a `note` line naming them: commit them on the trunk (land.sh reads `.claude/land-check` from the trunk commit). Without a git identity the first commit fails
+with the two `git config --global` lines to run; run `new_project.py` again afterwards. Exit 2 = install.py refused the guard (`core.hooksPath` set, another `reference-transaction` hook).
+Then, in the project: work on a topic branch, a verifier says `LAND <branch> <sha>`, `bash ~/.claude/bin/land.sh <branch>` from the main checkout. Proof: `tools/tests/test_new_project.py` lands a branch with one commit
+through the installed land.sh in a project the command made.
+
 **Installed copy gate (TK-1091).** Every mechanism here acts only as an installed copy. In a repo that carries `tools/portable-workflow/install.py`, `land.sh` refuses (one line, the cure named) while
 `install.py --check --repo <root>` differs, and a landing whose diff touches `tools/portable-workflow/` or `.claude/{hooks,agents,bin}/` runs `install.py --repo <root>` as its last step and checks it (a failure
 is `land.sh INSTALL FAILED after landing`, exit 1: the trunk has moved, run the install by hand). A diff that touches the source skips that gate (the landing installs the whole merged source itself) and is gated before the trunk moves instead: the MERGED tree's `install.py` runs into a throw-away home and a throw-away clone and must check itself in sync, else the landing is refused with the trunk where it was (a source the installer cannot render never lands). A repo without the source is not asked. A passing check prints `land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)`.
