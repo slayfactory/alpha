@@ -11,6 +11,8 @@ import tempfile
 import time
 import unittest
 
+import pytest
+
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["ALPHA_HOOK_LOG"] = LOG  # tests never write the owner's real block log
 ORDER_DIR = tempfile.mkdtemp()
@@ -487,6 +489,7 @@ class PreToolUse(unittest.TestCase):
         bad = run("{not json")
         self.assertEqual((bad.returncode, bad.stdout), (0, b""))  # a broken event never blocks
 
+    @pytest.mark.timing  # TK-1093: seconds are not a landing gate; the landing set holds the import-set count (ImportSet below)
     def test_wall_time_per_call(self):  # reported in the card; the bound only catches a regression to the 0,45 s start
         t0 = time.time()
         for _ in range(5):
@@ -865,6 +868,7 @@ class OwnerOrder(unittest.TestCase):
         self.prompt(self.ORDER)
         self.assertEqual(self.stop("Принято.")["decision"], "block")
 
+    @pytest.mark.timing  # TK-1093: out of the landing set (see test_wall_time_per_call)
     def test_wall_time(self):  # reported in the card: the hook runs every turn
         env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
         ev = json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"})
@@ -1454,17 +1458,9 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertNotIn("TK-3", text)
 
     def test_session_start_end_to_end_in_the_real_repo_under_two_seconds(self):
-        """The bound is on the MINIMUM wall time of 3 runs (TK-1085 v3): one wall-clock run against 2.0 s failed under full-suite load (2.64 s; alone 1.34 s). A hook that is slow
-        stays slow in all three runs and fails; one load spike does not. The content asserts are on the first run."""
-        walls, first = [], None
-        for _ in range(3):
-            t = time.time()
-            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
-                               capture_output=True, text=True, encoding="utf-8", timeout=20)
-            walls.append(time.time() - t)
-            first = first or p
-        self.assertLess(min(walls), 2.0, "SessionStart wall times of 3 runs: %s" % ", ".join("%.2f s" % w for w in walls))
-        p = first
+        """The content asserts of SessionStart in the real repo (a landing-set test); the 2.0 s bound is the separate `timing` test below (TK-1093)."""
+        p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)
         h = json.loads(p.stdout)["hookSpecificOutput"]
         self.assertEqual(h["hookEventName"], "SessionStart")
@@ -1472,10 +1468,68 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertIn("Open task cards", h["additionalContext"])
         self.assertIn("landings on", h["additionalContext"])
 
+    @pytest.mark.timing  # TK-1093: out of the landing set; one 2.0 s bound lost a landing after 27 min (land-1085.log)
+    def test_session_start_wall_time_under_two_seconds(self):
+        """The bound is on the MINIMUM wall time of 3 runs (TK-1085 v3): one wall-clock run against 2.0 s failed under full-suite load (2.64 s; alone 1.34 s). A hook that is slow
+        stays slow in all three runs and fails; one load spike does not. Run by hand: `ALPHA_TIMING_TESTS=1 python -m pytest tools/tests/test_alpha_hooks.py -m timing`."""
+        walls = []
+        for _ in range(3):
+            t = time.time()
+            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT}),
+                               capture_output=True, text=True, encoding="utf-8", timeout=20)
+            walls.append(time.time() - t)
+            self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertLess(min(walls), 2.0, "SessionStart wall times of 3 runs: %s" % ", ".join("%.2f s" % w for w in walls))
+
     def test_records_file_is_the_gate_own(self):
         sys.path.insert(0, os.path.dirname(HOOK))
         import land_gate
         self.assertEqual(os.path.abspath(H.land_records()), os.path.abspath(land_gate.RECORDS))
+
+
+class ImportSet(unittest.TestCase):
+    """TK-1093: how the hooks' speed is guarded in the landing set - by a COUNT, not by seconds. A hook process is slow because of the modules it imports (the 0,45 s start);
+    `-X importtime` lists them, so a regression shows as a module that must not be there, whatever the load of the machine. The wall-clock bounds are the `timing` tests
+    (skipped unless ALPHA_TIMING_TESTS=1). Every shell command passes the PreToolUse hook: its fast path must leave before json / re / os / subprocess are imported."""
+    FAST_PATH_FORBIDDEN = {"json", "re", "os", "subprocess", "importlib", "glob", "threading", "locale", "datetime", "land_gate", "workflow_hooks"}
+    HEAVY = {"asyncio", "ssl", "socket", "http", "urllib", "email", "ctypes", "concurrent", "multiprocessing", "sqlite3", "decimal", "unittest", "pytest", "numpy", "pandas",
+             "requests", "yaml", "tempfile", "shutil", "random", "hashlib", "zipfile", "tarfile", "xml", "pickle", "logging", "argparse", "typing", "dataclasses"}
+
+    def modules(self, event, **kw):
+        p = subprocess.run([sys.executable, "-S", "-X", "importtime", HOOK], input=json.dumps(event).encode("utf-8"), capture_output=True, timeout=120, **kw)
+        self.assertEqual(p.returncode, 0, p.stderr[-400:])
+        names = set()
+        for line in p.stderr.decode("utf-8", "replace").splitlines():
+            if line.startswith("import time:") and "imported package" not in line:
+                names.add(line.split("|")[-1].strip().split(".")[0])
+        self.assertIn("encodings", names)  # the parse found the importtime rows
+        return names
+
+    def test_fast_path_imports_nothing_that_costs(self):
+        got = self.modules({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}})
+        self.assertEqual(got & self.FAST_PATH_FORBIDDEN, set(), "the PreToolUse fast path imported modules before leaving")
+
+    def test_user_prompt_submit_imports_no_heavy_module(self):
+        env = dict(os.environ, ALPHA_ORDER_DIR=ORDER_DIR)
+        got = self.modules({"hook_event_name": "UserPromptSubmit", "session_id": "s1", "prompt": "привет, как дела по задаче"}, env=env)
+        self.assertEqual(got & self.HEAVY, set())
+        self.assertLessEqual(len(got), 70, sorted(got))  # 53 on 14.12 (PC, Python 3.11): a count, the module set grows only on purpose
+
+    def test_session_start_imports_no_heavy_module(self):
+        got = self.modules({"hook_event_name": "SessionStart", "source": "startup", "cwd": ROOT})
+        self.assertEqual(got & self.HEAVY, set())
+        self.assertLessEqual(len(got), 70, sorted(got))  # 57 on 14.12
+
+    def test_the_guard_sees_a_regression(self):  # a hook that imports json before leaving is caught: the parse and the forbidden set bite
+        src = open(HOOK, encoding="utf-8").read()
+        d = tempfile.mkdtemp()
+        slow = os.path.join(d, "alpha_hooks.py")
+        with open(slow, "w", encoding="utf-8") as f:
+            f.write("import json\n" + src)  # the fast path leaves before _HERE is used
+        p = subprocess.run([sys.executable, "-S", "-X", "importtime", slow], input=b'{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}',
+                           capture_output=True, timeout=120)
+        names = {l.split("|")[-1].strip().split(".")[0] for l in p.stderr.decode("utf-8", "replace").splitlines() if l.startswith("import time:")}
+        self.assertTrue(names & self.FAST_PATH_FORBIDDEN)
 
 
 if __name__ == "__main__":
