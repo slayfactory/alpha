@@ -6,6 +6,8 @@
       stderr: why. exit 0 = a selection; exit 1 = a REFUSAL (one line `land_select: REFUSED - ...`, the landing stops).
   The map is `.claude/land-test-map`, read with `git show <trunk>:...` (never the working tree, the branch or the environment). One rule per line:
       <python regex searched in the repo-relative path>  =>  <test file> [<test file> ...] | `-` (no test of the landing suite reads this path) | `FULL` | `@self` (the changed file itself)
+      `@AD:<regex>  =>  <test file> ...`  a row that applies only to ADDED / DELETED paths (git --name-status letters; a rename is a delete + an add) and only names test files:
+      for the tests whose input is the LIST of tracked files (they stat every one: a new or a removed path changes what they see). It never classifies a path (a path matched only by such rows is unmapped).
       `#` starts a comment; the chosen files of ALL matching rules are united.
   The changed paths are `git diff --no-renames --name-only <trunk>...<branch>` (merge-base .. branch; a rename = a delete + an add, both paths count).
   A path that matches no rule is a REFUSAL, unless it lies under docs/ or kb/ (land_weight.DOCS_ROOTS: no code; the kb check of the landing covers kb/).
@@ -42,8 +44,19 @@ def git(*a):
     return r.stdout if r.returncode == 0 else None
 
 
+STATUS_ROW = re.compile(r"^@([A-Z]+):(.*)$", re.S)
+
+
+class Rule(tuple):
+    """(compiled regex, targets) - a pair, so `for rx, t in rules` keeps working; `.only` = None, or the set of git status letters the row applies to (`@AD:` rows)."""
+    def __new__(cls, rx, targets, only=None):
+        r = super().__new__(cls, (rx, targets))
+        r.only = only
+        return r
+
+
 def parse_map(text):
-    """[(compiled regex, targets)] - targets is a list of file names, or ['-'], ['FULL'], ['@self']; a malformed line is a refusal."""
+    """[Rule(compiled regex, targets)] - targets is a list of file names, or ['-'], ['FULL'], ['@self']; a malformed line is a refusal."""
     rules = []
     for n, raw in enumerate(text.replace("\r", "").split("\n"), 1):
         line = raw.split("#", 1)[0].strip()
@@ -57,8 +70,14 @@ def parse_map(text):
             refuse("%s line %d has no target (write `-` for «no test reads it»)" % (MAP_PATH, n))
         if "-" in targets and len(targets) > 1 or "FULL" in targets and len(targets) > 1:
             refuse("%s line %d: `-` / `FULL` stand alone" % (MAP_PATH, n))
+        pat, only = pat.strip(), None
+        m = STATUS_ROW.match(pat)
+        if m:
+            only, pat = set(m.group(1)), m.group(2)
+            if any(t in ("-", "FULL", "@self") for t in targets):
+                refuse("%s line %d: an `@%s:` row names test files only" % (MAP_PATH, n, m.group(1)))
         try:
-            rules.append((re.compile(pat.strip()), targets))
+            rules.append(Rule(re.compile(pat), targets, only))
         except re.error as e:
             refuse("%s line %d: bad regex (%s)" % (MAP_PATH, n, e))
     return rules
@@ -71,11 +90,10 @@ def select(paths, rules):
         return "FULL", [], "test infrastructure changed: " + ", ".join(forced[:5]) + (" ..." if len(forced) > 5 else "")
     files, unmapped, full_by = set(), [], []
     for status, p in paths:
-        hit = [(rx, t) for rx, t in rules if rx.search(p)]
-        if not hit:
+        hit = [(r[0], r[1]) for r in rules if r[0].search(p) and (r.only is None or status in r.only)]
+        if not any(r[0].search(p) for r in rules if r.only is None):      # a status row selects tests, it never classifies the path
             if not p.startswith(DOCS_ROOTS):
                 unmapped.append(p)
-            continue
         for _, t in hit:
             if t == ["FULL"]:
                 full_by.append(p)

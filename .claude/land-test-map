@@ -3,11 +3,16 @@
 # the selector, land_pytest.py or any .claude/land-* file gets the FULL suite (forced in code, land_select.py FORCE_FULL).
 # Format:  <python regex searched in the repo-relative path>  =>  <test files> | -  | FULL | @self      (`-` = no test of tools/tests reads this path; `@self` = the changed file itself)
 # The rules of ALL matching rows are united. A changed path that matches no row is a REFUSAL, except under docs/ and kb/ (no code; the landing's kb check covers kb/).
+# `@AD:<regex> => <test files>` rows apply only to an ADDED or DELETED path (a rename = both): the tests whose input is the LIST of tracked files (see the end of this file).
 # tools/tests/test_map_covers.py checks this file MECHANICALLY against what every test reads (paths built from the test's own location, tool / hook names, declared reads); tools/tests/test_land_select.py::RealMap: every tracked path is classified, every named test exists.
+# The ground truth of «what a test reads» is MEASURED, not guessed: `python tools/tests/trace_reads.py --run <dir> tools/tests/ -n auto` + `--report <dir>` lists every read of a repository file that this map does not route to the reading test (TK-1083: 0 after the rows below).
 
 # ---- the tests themselves ----
 ^tools/tests/test_[^/]*\.py$                       => @self
-^tools/tests/(land_fakes\.py)$                     => tools/tests/test_land.py tools/tests/test_portable_land.py
+^tools/tests/(land_fakes\.py)$                     => tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py
+# a test module that other tests IMPORT for its helpers (test_map_covers.py checks the import graph): an edit of it runs the importers too
+^tools/tests/test_land\.py$                         => tools/tests/test_land_select.py
+^tools/tests/test_chron\.py$                        => tools/tests/test_chron_fmap.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py
 ^tools/tests/test_land_select\.py$                 => tools/tests/test_land.py tools/tests/test_portable_land.py
 # every change inside tools/tests/ re-runs the check that the map still covers what the tests read (a new test is what introduces a new read)
 ^tools/tests/                                      => tools/tests/test_map_covers.py
@@ -15,9 +20,15 @@
 # ---- hooks: the portable workflow tree is tested as a whole (the tests walk it, import it, run its installer) ----
 # the documents of the portable tree (agents, skills, README, CLAUDE.md): only the walk / model-match tests of test_workflow_hooks read their text
 ^tools/portable-workflow/(agents/|skills/|[^/]*\.md$) => tools/tests/test_workflow_hooks.py
+# test_portable_land copies the agents, the skills and CLAUDE.md into the throw-away repo it installs the portable tree into (measured: 12 files opened)
+^tools/portable-workflow/(agents/|skills/|CLAUDE\.md$) => tools/tests/test_portable_land.py
 # its code (hooks, bin, install.py): tested as a whole (the tests import, walk, run and install it; alpha_hooks loads every sibling hook, test_land drives it through the verdict / gate)
 ^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py
-^\.claude/hooks/                                   => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
+# test_order_sweep loads .claude/hooks/alpha_hooks.py, which loads every sibling hook of the portable tree (measured: shared_checks.py, workflow_hooks.py opened)
+^tools/portable-workflow/hooks/                    => tools/tests/test_order_sweep.py
+# land_weight.py is imported by the selector (DOCS_ROOTS: what counts as «no code»), so test_map_covers and test_land_select run on the selector's own definition (measured: opened)
+^tools/portable-workflow/bin/land_weight\.py$      => tools/tests/test_map_covers.py tools/tests/test_land_select.py
+^\.claude/hooks/                                   => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
 ^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
 ^\.claude/agents/                                  => tools/tests/test_workflow_hooks.py tools/tests/test_alpha_hooks.py
 ^tools/hooks/                                      => tools/tests/test_alpha_one_build.py
@@ -37,12 +48,23 @@
 ^docs/research/freeze/tk626-frozen\.json$          => tools/tests/test_chron.py
 ^docs/archive/chronicle-2026-11-20/                => tools/tests/test_chron.py
 
+# ---- the knowledge base and the keymap, read by the chronicle / sweep tests THROUGH the code under test (TK-1083; measured by tools/tests/trace_reads.py, which the literal scan of test_map_covers cannot do) ----
+# test_chron TestRealMigration: chron.load_kb_nodes(ROOT) -> kb.load_cards over the WHOLE of kb/ (every card, kb.toml, the listing of each folder): any change under kb/ can change what it loads
+^kb/                                               => tools/tests/test_chron.py
+# test_chron_hyp / test_chron_tr: chron.py hyp / tr read every card of kb/task/ (measured: 440 opened)
+^kb/task/                                          => tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py
+# test_order_sweep: the sweep over the decision cards of the real repo (measured: 229 opened)
+^kb/decision/                                      => tools/tests/test_order_sweep.py
+# chron.read_keymap (every chron add / hyp / tr that resolves a section context) opens it in all three
+^src/breakout/keys\.tsv$                           => tools/tests/test_chron.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py
+
 # ---- single tools with a test ----
 ^tools/order_sweep\.py$                            => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py
 ^tools/srv-offload-paths\.py$                      => tools/tests/test_srv_offload_paths.py
 ^tools/srv-zip-stub\.py$                           => tools/tests/test_srv_zip_stub.py
-^tools/translate_units\.py$                        => tools/tests/test_translate_units.py tools/tests/test_translate_check.py
-^tools/translate_check\.py$                        => tools/tests/test_translate_check.py
+# chron.py tr imports both inside the command (measured: test_chron_tr opens them); translate_units imports translate_check at load
+^tools/translate_units\.py$                        => tools/tests/test_translate_units.py tools/tests/test_translate_check.py tools/tests/test_chron_tr.py
+^tools/translate_check\.py$                        => tools/tests/test_translate_check.py tools/tests/test_translate_units.py tools/tests/test_chron_tr.py
 
 # ---- paths no test of tools/tests reads (the full suite never looked at them either: grep of the 19 test files, TK-1078) ----
 ^tools/(_ssh|chron_deploy|dead-probe|lint-gate|rbuild-install|srv-build-run|srv-wait|build-release|vps-sweep)\.sh$ => -
@@ -57,3 +79,8 @@
 ^AGENTS\.md$                                       => tools/tests/test_chron.py
 ^CLAUDE\.md$                                       => -
 ^\.claude/(skills/|preferences[^/]*\.md$)          => -
+
+# ---- tests whose input is the LIST of tracked files (measured: test_map_covers and test_land_select.RealMap stat every tracked path, 7 800) ----
+# a new or a removed path changes what they see: a new read the guard must route; a deleted test file the map still names; a new path no row classifies
+@AD:^                                              => tools/tests/test_map_covers.py
+@AD:^(?!docs/|kb/)                                 => tools/tests/test_land_select.py

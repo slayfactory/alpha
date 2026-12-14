@@ -140,6 +140,33 @@ class Selector(unittest.TestCase):
         self.assertIn("tools/kb2.py", err)
 
 
+    def test_status_rows_apply_to_added_and_deleted_paths_only_and_never_classify(self):
+        """TK-1083: `@AD:` rows are for the tests whose input is the LIST of tracked files; a modified path does not select them, and they never make a path «mapped»."""
+        d = sel_repo(MAP + "@AD:^ => tools/tests/test_hooks.py\n")
+        for f in ("old.py", "kb.py"):
+            open(os.path.join(d, "tools", f), "w").write("x\n")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "old")
+        edit(d, "m", {"tools/kb.py": "k = 2\n"})                  # modified: the ordinary row only
+        self.assertEqual(select(d, "m")[:2], (0, "tools/tests/test_kb.py"))
+        edit(d, "a", {"docs/new.md": "x\n"})                        # added: the status row selects, docs stay exempt
+        self.assertEqual(select(d, "a")[:2], (0, "tools/tests/test_hooks.py"))
+        edit(d, "d", {}, delete=["tools/old.py"])                  # deleted: the same
+        self.assertEqual(select(d, "d")[:2], (0, "tools/tests/test_hooks.py"))
+        edit(d, "n", {"tools/newtool.py": "x = 1\n"})              # added code path with no ordinary row: still a refusal
+        rc, _, err = select(d, "n")
+        self.assertEqual(rc, 1)
+        self.assertIn("tools/newtool.py", err)
+
+    def test_a_status_row_cannot_say_dash_or_full(self):
+        for tgt in ("-", "FULL", "@self"):
+            d = sel_repo(MAP + "@AD:^ => %s\n" % tgt)
+            edit(d, "b", {"tools/kb.py": "k = 1\n"})
+            rc, _, err = select(d, "b")
+            self.assertEqual(rc, 1, tgt)
+            self.assertIn("test files only", err)
+
+
 class ThroughLand(TL.Isolated):
     """tools/land.sh: the check command sees LAND_TESTS; the map and the commands are the trunk's."""
     def setUp(self):
@@ -219,14 +246,33 @@ class RealMap(unittest.TestCase):
 
     def targets(self, path):
         out = set()
-        for rx, t in self.rules:
-            if rx.search(path):
-                out.update(t)
+        for r in self.rules:
+            if r.only is None and r[0].search(path):      # an `@AD:` row selects tests for an added / deleted path, it classifies nothing
+                out.update(r[1])
         return out
+
+    def picked(self, status, *paths):
+        return set(self.LS.select([(status, p) for p in paths], self.rules)[1])
 
     def test_every_tracked_path_is_classified(self):
         bad = [f for f in self.files if not f.startswith(self.LS.DOCS_ROOTS) and not self.targets(f) and not any(r.search(f) for r in self.LS.FORCE_FULL)]
         self.assertEqual(bad, [], "paths with no row in .claude/land-test-map (a new tool needs a row: its tests, or `-`)")
+
+    def test_a_kb_card_change_selects_every_test_that_reads_kb_cards(self):
+        """TK-1083 (gap A), on the REAL map: the chronicle tests load the cards of kb/ through chron.py (measured by tools/tests/trace_reads.py), the sweep reads the decision cards."""
+        t = "tools/tests/"
+        self.assertEqual(self.picked("M", "kb/protocol/x.md"), {t + "test_chron.py"})
+        self.assertEqual(self.picked("M", "kb/task/TK-1.md"), {t + "test_chron.py", t + "test_chron_hyp.py", t + "test_chron_tr.py"})
+        self.assertEqual(self.picked("M", "kb/decision/В-1.md"), {t + "test_chron.py", t + "test_order_sweep.py"})
+        self.assertIn(t + "test_chron.py", self.picked("M", "src/breakout/keys.tsv"))
+        self.assertEqual(self.picked("A", "kb/task/TK-9999.md") - self.picked("M", "kb/task/TK-9999.md"), {t + "test_map_covers.py"})   # a new card: the list of tracked files changed
+        self.assertEqual(self.LS.select([("M", "docs/ARCHITECTURE.md")], self.rules)[0], "NONE")                                    # what no test reads stays free
+
+    def test_adding_or_deleting_a_path_runs_the_tests_of_the_tracked_file_list(self):
+        t = "tools/tests/"
+        self.assertEqual(self.picked("A", "tools/p42/tk9999/run.py"), {t + "test_map_covers.py", t + "test_land_select.py"})
+        self.assertEqual(self.picked("D", "docs/old.md"), {t + "test_map_covers.py"})          # docs are exempt from the classification test
+        self.assertEqual(self.picked("M", "tools/p42/tk9999/run.py"), set())                    # an edit of a script no test reads: nothing
 
     def test_every_named_test_file_exists(self):
         for _, t in self.rules:
