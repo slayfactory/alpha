@@ -74,7 +74,7 @@ W.LOG_ENV, W.LOG_NAME = "ALPHA_HOOK_LOG", "alpha-hook-blocks.jsonl"
 W.CHILD_TAG = "В-164 "
 W.SPAWN_TITLE = r" · TK-\d+ · [a-z0-9]+(?:-[a-z0-9]+)* · v(\d+)"  # the TK of the task itself (poteto-mode «Child agents»)
 W.STRICT_ROLES = W.FORCE_PUSH_ANY = W.RENT = True
-W.HANDOFF_TO = "docs/plan/coord-handoff.md"
+W.HANDOFF_TO = ".claude/handoff.md"  # UNTRACKED and gitignored (TK-1079): a tracked file dirtied the trunk and every landing refused; the repo's own state is printed by SessionStart
 W.HANDOFF_NOTE = " Before the handoff: python tools/order_sweep.py → each owner decision without a card → a card (TK-1022)."
 W._MODS["land_gate"] = None  # the base's portable land gate is off: alpha's own `land_gate.py` is registered below
 
@@ -296,6 +296,49 @@ def land_pretool(d):
 
 
 W.PRETOOL_EXT.append(land_pretool)
+
+
+def land_records():
+    """The gate's own record file (the SessionStart state tells which worktree heads have a verifier LAND)."""
+    if _HERE not in sys.path:
+        sys.path.insert(0, _HERE)
+    import land_gate
+    return land_gate.RECORDS
+
+
+W.LAND_RECORDS = land_records
+
+
+# ---------- SessionStart: open task cards with their «Next» line (TK-1079) ----------
+CARD_STATUS = re.compile(r"^status:\s*(\w+)", re.M)
+CARD_NEXT = re.compile(r"^##\s+(?:Next|Дальше)\b[^\n]*\n+(.*?)(?=\n##\s|\Z)", re.S | re.M)
+CARDS_MAX = 14
+
+
+def open_cards(root):
+    """Lines for the SessionStart state: every kb/task card with status running / open and the first line of its «Next» section."""
+    import glob
+    found = []
+    for f in glob.glob(os.path.join(root, "kb", "task", "TK-*.md")):
+        try:
+            head = open(f, encoding="utf-8", errors="replace").read(60_000)
+        except OSError:
+            continue
+        m = CARD_STATUS.search(head[:600])
+        if not m or m.group(1) not in ("running", "open"):
+            continue
+        n = CARD_NEXT.search(head)
+        nxt = next((x.strip(" -*") for x in (n.group(1).splitlines() if n else []) if x.strip()), "(no Next section)")
+        found.append((os.path.getmtime(f), os.path.basename(f)[:-3], m.group(1), nxt))
+    found.sort(reverse=True)
+    out = [f"Open task cards (status running / open): {len(found)}"]
+    out += [f"- {tk} [{st}] Next: {' '.join(nxt.split())[:130]}" for _, tk, st, nxt in found[:CARDS_MAX]]
+    if len(found) > CARDS_MAX:
+        out.append(f"- … and {len(found) - CARDS_MAX} more (python tools/kb.py list)")
+    return out
+
+
+W.SESSION_EXT.append(open_cards)
 W.SUBAGENT_EXT.append(lambda d: land_call("record_verdict", d))  # a verifier's `LAND <branch> <sha>` line becomes a hook-owned record (land.sh trusts only it)
 
 # ---------- owner orders (TK-1022): a decision said in chat must become a card ----------

@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -869,7 +870,11 @@ class Install(unittest.TestCase):
                     "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "hooks/land_gate.py", "hooks/shared_checks.py", "bin/land.sh", "CLAUDE.md", "settings.json"):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
-        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
+        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "SessionStart", "Stop", "SubagentStop", "UserPromptSubmit"])
+        self.assertEqual(s["hooks"]["SessionStart"][0]["matcher"], "startup|resume|compact|clear")
+        self.assertEqual(s["env"]["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"], "5")  # the native child cap: 4 + 1 floating (owner 14.12)
+        self.assertEqual(s["env"]["CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"], "1")
+        self.assertTrue(os.path.exists(os.path.join(c, "hooks", "session_state.py")))
         self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
@@ -930,6 +935,25 @@ class Install(unittest.TestCase):
         miss = self.install(home, "--check")
         self.assertEqual(miss.returncode, 1)
         self.assertIn("hook Stop", miss.stdout)
+
+    def test_check_sees_env_and_session_start_drift(self):
+        home = tempfile.mkdtemp()
+        self.install(home)
+        sp = os.path.join(home, ".claude", "settings.json")
+        d = json.load(open(sp, encoding="utf-8"))
+        d["env"] = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "20", "keep": "me"}
+        json.dump(d, open(sp, "w", encoding="utf-8"))
+        bad = self.install(home, "--check")
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("env CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5", bad.stdout)
+        self.assertIn("env CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1", bad.stdout)
+        self.install(home)  # repairs the two values, keeps the owner's other env entry
+        self.assertEqual(self.install(home, "--check").returncode, 0)
+        self.assertEqual(json.load(open(sp, encoding="utf-8"))["env"]["keep"], "me")
+        d = json.load(open(sp, encoding="utf-8"))
+        del d["hooks"]["SessionStart"]
+        json.dump(d, open(sp, "w", encoding="utf-8"))
+        self.assertIn("hook SessionStart", self.install(home, "--check").stdout)
 
     def test_dry_run_writes_nothing(self):
         home = tempfile.mkdtemp()
@@ -1267,3 +1291,116 @@ class BlockLogText(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- TK-1079: the SessionStart state ----------
+SS = H.helper("session_state")
+
+
+def git_in(cwd, *a):
+    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], cwd=cwd, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+class SessionStateRepo(unittest.TestCase):
+    def setUp(self):
+        self.base = tempfile.mkdtemp()
+        self.main = os.path.join(self.base, "main")
+        os.makedirs(self.main)
+        git_in(self.main, "init", "-q", "-b", "master")
+        open(os.path.join(self.main, "a.txt"), "w").write("a\n")
+        git_in(self.main, "add", "a.txt")
+        git_in(self.main, "commit", "-q", "-m", "first")
+        self.rows_file = os.path.join(self.base, "rows.jsonl")
+        self.log = os.path.join(self.base, "err.log")
+        self.old_log, SS.ERROR_LOG = SS.ERROR_LOG, self.log  # never the owner's real error log
+
+    def tearDown(self):
+        SS.ERROR_LOG = self.old_log
+
+    def topic(self, name):
+        wt = os.path.join(self.base, name)
+        git_in(self.main, "worktree", "add", "-q", "-b", name, wt)
+        open(os.path.join(wt, name + ".txt"), "w").write("x\n")
+        git_in(wt, "add", ".")
+        git_in(wt, "commit", "-q", "-m", "work on " + name)
+        return wt, git_in(wt, "rev-parse", "HEAD")
+
+    def rec(self, rows):
+        open(self.rows_file, "w", encoding="utf-8").write("".join(json.dumps(r) + "\n" for r in rows))
+
+    def test_worktrees_subject_and_land_record_of_the_head(self):
+        _, a = self.topic("t-landed")
+        _, b = self.topic("t-returned")
+        self.topic("t-fresh")
+        self.topic("t-old-sha")
+        self.rec([{"verdict": "LAND", "branch": "t-landed", "sha": a},
+                  {"verdict": "LAND", "branch": "t-returned", "sha": b}, {"verdict": "RETURN", "branch": "t-returned", "sha": b[:9]},
+                  {"verdict": "LAND", "branch": "t-old-sha", "sha": "0" * 40}])  # a LAND of another sha does not stand for this head
+        text = SS.build(self.main, self.rows_file)
+        line = {ln.split(" @ ")[0][2:]: ln for ln in text.splitlines() if ln.startswith("- ") and " @ " in ln}
+        self.assertIn("[LAND] work on t-landed", line["t-landed"])
+        self.assertIn("[RETURN]", line["t-returned"])  # the LAST row of the head decides
+        self.assertIn("[no record] work on t-fresh", line["t-fresh"])
+        self.assertIn("[no record]", line["t-old-sha"])
+        self.assertNotIn("master @", text)  # the trunk itself is not a live branch
+
+    def test_landings_and_newest_handoff_and_line_limit(self):
+        self.topic("t1")
+        git_in(self.main, "merge", "-q", "--no-ff", "-m", "Merge t1: landed", "t1")
+        os.makedirs(os.path.join(self.main, ".claude"))
+        old, new = (os.path.join(self.main, ".claude", n) for n in ("handoff-old.md", "handoff.md"))
+        open(old, "w").write("o")
+        os.utime(old, (1_000_000, 1_000_000))
+        open(new, "w").write("n")
+        text = SS.build(self.main, self.rows_file)
+        self.assertIn("Last 10 landings on master:\n- ", text)
+        self.assertIn("Merge t1: landed", text)
+        self.assertIn("main/.claude/handoff.md (", text.replace("\\", "/"))  # git reports the long form of a Windows 8.3 temp path: compare the tail
+        self.assertNotIn("handoff-old", text)
+        for i in range(40):
+            self.topic("many-%02d" % i)
+        out = SS.build(self.main, self.rows_file, extra=lambda root: ["extra %d" % i for i in range(30)])
+        self.assertLessEqual(len(out.splitlines()), SS.MAX_LINES)
+
+    def test_project_section_and_hook_payload(self):
+        self.topic("t2")
+        old = H.SESSION_EXT[:]
+        H.SESSION_EXT.append(lambda root: ["PROJECT SECTION " + os.path.basename(root)])
+        try:
+            out = H.on_session_start({"hook_event_name": "SessionStart", "source": "startup", "cwd": self.main})
+        finally:
+            H.SESSION_EXT[:] = old
+        h = out["hookSpecificOutput"]
+        self.assertEqual(h["hookEventName"], "SessionStart")
+        self.assertIn("PROJECT SECTION main", h["additionalContext"])
+        self.assertIn("t2 @", h["additionalContext"])
+
+    def test_a_failure_is_logged_and_never_blocks(self):
+        self.assertIsNone(SS.session_start({"cwd": os.path.join(self.base, "nope")}))  # not a directory: nothing, no exception
+
+        def boom(root):
+            raise RuntimeError("card parser broke")
+        text = SS.build(self.main, self.rows_file, extra=boom)  # the project section fails, the generic ones stay
+        self.assertIn("Live worktrees", text)
+        self.assertIn("card parser broke", open(self.log, encoding="utf-8").read())
+        notrepo = tempfile.mkdtemp()  # no git repository at all
+        out = SS.session_start({"cwd": notrepo})
+        self.assertTrue(out is None or "Live worktrees" in out["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(H.main(json.dumps({"hook_event_name": "SessionStart", "cwd": notrepo}), standalone=False))
+
+    def test_time_budget(self):
+        for i in range(6):
+            self.topic("b%d" % i)
+        t = time.time()
+        SS.build(self.main, self.rows_file)
+        self.assertLess(time.time() - t, 2.0)
+        self.assertEqual(SS.git(self.main, SS.Clock(0), "status"), "")  # a spent budget: git is skipped, the call still returns
+
+    def test_silent_in_a_project_with_its_own_hook(self):
+        proj = tempfile.mkdtemp()
+        os.makedirs(os.path.join(proj, ".claude", "hooks"))
+        open(os.path.join(proj, ".claude", "hooks", "alpha_hooks.py"), "w").write("# project hook\n")
+        self.assertTrue(H.silent({"cwd": proj}))  # the project's dispatcher prints the state, not this one twice
+        self.assertIn("SessionStart", H.HANDLERS)

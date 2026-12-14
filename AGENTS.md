@@ -19,7 +19,7 @@ Every other core rule (C3–C35) lives at its point of use; the map: `kb/task/TK
 
 ## Now
 
-- State — `docs/plan/coord-handoff.md` (read first); П-42 (breakouts) — c539, 539 crypto contracts (В-175).
+- State — printed at session start by the SessionStart hook (worktrees + LAND records, open cards, last landings, newest `.claude/handoff*.md`, TK-1079); the old `docs/plan/coord-handoff.md` is no longer the target of the 265k handoff; П-42 (breakouts) — c539, 539 crypto contracts (В-175).
 - G-022 (Rust collectors) is on hold (В-166); collectors are STOPPED (owner 09.12 «коллектор стопаем»; restart: `systemctl start collect-binance`, unit re-created by `alpha-restore.service`), health at http://5.231.25.224:8088/; handoff — `docs/archive/plan/G-022-handoff-2026-11-13.md`.
 - srv: one run engine at a time (units get `MemoryMax 40G`). Arbitrage is off (do not start arb-live), П-40 is paused.
 
@@ -29,7 +29,7 @@ Every other core rule (C3–C35) lives at its point of use; the map: `kb/task/TK
 |---|---|
 | owner decision | card `kb/decision/` (`kb.py show / find`) |
 | third-party material (other traders' systems, videos, tables) | `kb/source/SRC-NNN` (В-296; originals in `data/external/`, not in git) |
-| task state, «Next» | card `kb/task/TK-NNN.md`; the coordinator's state `docs/plan/coord-handoff.md` |
+| task state, «Next» | card `kb/task/TK-NNN.md`; the coordinator's state: SessionStart output + untracked `.claude/handoff.md` |
 | result: report, tables, data | the task card + `kb/task/TK-NNN/` (not `docs/findings/`, frozen) |
 | verdict, numbers, protocol, pre-registration, hypothesis | the Chronicle DB (`chron.py add / psec add / hyp`) |
 | critic record; verifier's only if the brief asks | `docs/research/reviews/tkNNN-<role>-<date>.md` |
