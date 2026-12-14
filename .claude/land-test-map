@@ -31,13 +31,13 @@
 # test_portable_land copies the agents, the skills and CLAUDE.md into the throw-away repo it installs the portable tree into (measured: 12 files opened)
 ^tools/portable-workflow/(agents/|skills/|CLAUDE\.md$) => tools/tests/test_portable_land.py
 # its code (hooks, bin, install.py): tested as a whole (the tests import, walk, run and install it; alpha_hooks loads every sibling hook, test_land drives it through the verdict / gate)
-^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py
+^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py tools/tests/test_hook_launch.py
 # test_order_sweep loads .claude/hooks/alpha_hooks.py, which loads every sibling hook of the portable tree (measured: shared_checks.py, workflow_hooks.py opened)
 ^tools/portable-workflow/hooks/                    => tools/tests/test_order_sweep.py
 # land_weight.py is imported by the selector (DOCS_ROOTS: what counts as «no code»), so test_map_covers and test_land_select run on the selector's own definition (measured: opened)
 ^tools/portable-workflow/bin/land_weight\.py$      => tools/tests/test_map_covers.py tools/tests/test_land_select.py
-^\.claude/hooks/                                   => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
-^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py
+^\.claude/hooks/                                   => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py tools/tests/test_hook_launch.py
+^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py tools/tests/test_hook_launch.py
 ^\.claude/agents/                                  => tools/tests/test_workflow_hooks.py tools/tests/test_alpha_hooks.py
 ^tools/hooks/                                      => tools/tests/test_alpha_one_build.py
 ^tools/vps-check\.sh$                              => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py
@@ -75,6 +75,8 @@
 
 # ---- single tools with a test ----
 ^tools/land_remote\.py$                            => tools/tests/test_land_remote.py
+# TK-1099: the generator of .claude/hooks/prefilter.sh (the test runs it with --check and compares the shell filter with the early exit of alpha_hooks.py)
+^tools/hook_prefilter\.py$                       => tools/tests/test_hook_launch.py
 ^tools/order_sweep\.py$                            => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py
 ^tools/srv-offload-paths\.py$                      => tools/tests/test_srv_offload_paths.py
 ^tools/srv-zip-stub\.py$                           => tools/tests/test_srv_zip_stub.py
@@ -84,7 +86,7 @@
 
 # ---- paths no test of tools/tests reads (the full suite never looked at them either: grep of the 19 test files, TK-1078) ----
 ^tools/(_ssh|chron_deploy|dead-probe|lint-gate|rbuild-install|srv-build-run|srv-wait|build-release|vps-sweep)\.sh$ => -
-^tools/(bb_ctx_watchdog|check-sprawl|chron_rebuild_cmp|docs_archive|findings_archive|pytest-isolated|rules-validate|srv-offload-delete|srv-offload-dirs|token-split|token-usage|translate_inventory|translate_used)\.py$ => -
+^tools/(bb_ctx_watchdog|check-sprawl|chron_rebuild_cmp|docs_archive|findings_archive|pytest-isolated|rules-validate|srv-offload-delete|srv-offload-dirs|token-split|token-usage|hook_bench|translate_inventory|translate_used)\.py$ => -
 ^tools/(sprawl-base\.txt|translate_check_exceptions\.tsv|collector-offload-delete\.(service|timer))$ => -
 # TK-1086: tokens_breakdown.py / tokens_report.py are imported by tools/tests/test_tk1086_tokens.py (a synthetic transcript; it reads no real transcript, no card)
 ^tools/p42/tk1086/                                 => tools/tests/test_tk1086_tokens.py
