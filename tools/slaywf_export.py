@@ -192,6 +192,15 @@ def prune(src, names, label):
     return out
 
 
+def note(text):
+    """A comment line under the module docstring of a pruned test file: what is left out, and where the list is."""
+    body = ast.parse(text).body
+    at = body[0].end_lineno if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant) and isinstance(body[0].value.value, str) else 0
+    lines = text.split("\n")
+    lines.insert(at, "# Exported from alpha (SOURCE): the tests that need alpha's own hook, settings, agents, map or cards are left out; the docstring above may still describe them (list: PRUNE in alpha's tools/slaywf_export.py).")
+    return "\n".join(lines)
+
+
 def rewrite(name, text):
     for old, new, count in REWRITES.get(name, ()):
         n = text.count(old)
@@ -200,6 +209,7 @@ def rewrite(name, text):
         text = text.replace(old, new)
     if name in PRUNE:
         text = prune(text, PRUNE[name], name)
+        text = note(text)
     for old, new in TOKEN_MAP:
         text = text.replace(old, new)
     return text
