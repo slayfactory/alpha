@@ -120,6 +120,62 @@ H1 depth and time, real, p25 / p50 / p75 (bps below the level; minutes after the
 
 A month cell of fewer than 10 breaks is excluded from the series (counts in D). The 10 pp mark is a printed yardstick, not a pass line. These are steadiness numbers of a description of price paths, not of a P&L.
 
+## C2. Reach is not a retest (real, b = 1.0 %, W = 60): what the max return did at the level, by group and by period (counts of breaks; share of the group's breaks)
+
+A «reach» = the max return got to the level (S(0)). Split by how far it ran: through = more than 50 bps above the level (a failed break); touch and turn = the max return within ± 50 bps of the level (100 bps window); stops below = the max return stayed more than 50 bps below the level; the in-between rows are the 0–50 bps ones.
+
+| set | breaks | reach (≥ level) | of which through (> 50 bps above) | of which 0–50 bps above | touch and turn (± 50 bps) | below the level by > 50 bps | never reached the level (below, any depth) |
+|---|---|---|---|---|---|---|---|
+| all | 439 | 341 (78 %) | 294 (67 %; 86 % of the reaches) | 47 | 100 (23 %) | 45 | 98 (22 %) |
+| group Y | 131 | 93 (71 %) | 80 (61 %; 86 % of the reaches) | 13 | 36 (27 %) | 15 | 38 (29 %) |
+| group R | 174 | 143 (82 %) | 123 (71 %; 86 % of the reaches) | 20 | 36 (21 %) | 15 | 31 (18 %) |
+| group C | 134 | 105 (78 %) | 91 (68 %; 87 % of the reaches) | 14 | 28 (21 %) | 15 | 29 (22 %) |
+| 2025-08 … 2026-07 | 359 | 270 (75 %) | 237 (66 %; 88 % of the reaches) | 33 | 80 (22 %) | 42 | 89 (25 %) |
+| 2026-08 … 2026-11 | 80 | 71 (89 %) | 57 (71 %; 80 % of the reaches) | 14 | 20 (25 %) | 3 | 9 (11 %) |
+| twin all | 1619 | 556 (34 %) | 396 (24 %; 71 % of the reaches) | 160 | 445 (27 %) | 778 | 1063 (66 %) |
+| 2N break, real | 436 | 326 (75 %) | 279 (64 %; 86 % of the reaches) | 47 | 104 (24 %) | 53 | 110 (25 %) |
+
+## D3. The share of breaks that never get back to the level, by period (real, b = 1.0 %, W = 60) and a permutation scan of the step (found after the look: the split point was chosen on these data)
+
+| month | breaks | never reached the level | share % |
+|---|---|---|---|
+| 2025-08 | 21 | 4 | 19 |
+| 2025-09 | 25 | 8 | 32 |
+| 2025-10 | 52 | 12 | 23 |
+| 2025-11 | 41 | 8 | 20 |
+| 2025-12 | 29 | 5 | 17 |
+| 2026-01 | 26 | 10 | 38 |
+| 2026-02 | 26 | 9 | 35 |
+| 2026-03 | 19 | 3 | 16 |
+| 2026-04 | 31 | 8 | 26 |
+| 2026-05 | 34 | 10 | 29 |
+| 2026-06 | 33 | 7 | 21 |
+| 2026-07 | 22 | 5 | 23 |
+| 2026-08 | 27 | 3 | 11 |
+| 2026-09 | 24 | 3 | 12 |
+| 2026-10 | 20 | 2 | 10 |
+| 2026-11 | 9 | 1 | 11 |
+
+| period | breaks | never reached the level | share % |
+|---|---|---|---|
+| 2025-Q3 | 46 | 12 | 26.1 |
+| 2025-Q4 | 122 | 25 | 20.5 |
+| 2026-Q1 | 71 | 22 | 31.0 |
+| 2026-Q2 | 98 | 25 | 25.5 |
+| 2026-Q3 | 73 | 11 | 15.1 |
+| 2026-Q4 | 29 | 3 | 10.3 |
+| 2025-08 … 2026-03 (first 8 months) | 239 | 59 | 24.7 |
+| 2026-04 … 2026-11 (last 8 months) | 200 | 39 | 19.5 |
+| 2025-08 … 2026-07 (first 12) | 359 | 89 | 24.8 |
+| 2026-08 … 2026-11 (last 4) | 80 | 9 | 11.2 |
+| group Y | 131 | 38 | 29.0 |
+| group R | 174 | 31 | 17.8 |
+| group C | 134 | 29 | 21.6 |
+| 2N break: first 12 months | 355 | 95 | 26.8 |
+| 2N break: last 4 months | 81 | 15 | 18.5 |
+
+Permutation scan (20 000 shuffles of the 16 month units, statistic = the largest absolute gap in the never-reached share between the last k = 3 … 6 months and the earlier ones; observed 13.5 pp): p = 0.0050 (model: months exchangeable; the split point and k are chosen on the same data, so this is a size of the step, not a test passed). S(level) of the last four months 89, 88, 90, 89 % against the highest of the earlier twelve months with ≥ 10 breaks 84 %.
+
 ## E. Month × coin group: breaks n, S(the level) %, S(50 bps below) % (a cell with fewer than 10 breaks shows the count only)
 
 | month | Y n / S(0) / S(50) | R n / S(0) / S(50) | C n / S(0) / S(50) |

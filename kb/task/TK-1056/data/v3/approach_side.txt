@@ -1,0 +1,2 @@
+setups with a path before the fill 615: all prints of the 31 min above L 577, all below L 0, crossing L 38
+last print before the fill against L, %: p10 / p50 / p90 = 0.128 / 0.230 / 0.286

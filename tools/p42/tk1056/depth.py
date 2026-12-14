@@ -110,6 +110,44 @@ def fp(cmx, cmn, A, lv):
     return out
 
 
+FANCH = (("p", 0.0), ("p", 0.1), ("p", 0.3), ("p", 0.5), ("p", 0.75), ("n", 0.5), ("n", 1.0))      # TK-1056 v3 anchors: % below the level / NATR multiples (the draft's A0-A4, N1-N2)
+FLINES = (("touch", 0, 0.0), ("through2", 0, 0.0002), ("lat1", 1, 0.0), ("lat5", 5, 0.0))              # name, placement latency after the break print (s), through margin (2 bps)
+PAIR_KEYS = tuple(f"{s_}_{tk}" for s_, tk in PAIRS)                                                       # 0.5_1.0, 0.5_2.0, 1.0_1.0, 1.0_2.0 (the draft's P2, P4, P1, P3)
+
+
+def fills(t, p, lv, ib, b, natr):
+    """TK-1056 v3: a re-sell limit at every anchor under four fill lines, after the break print ib. touch = the first print strictly above the anchor; through2 = strictly above anchor x (1 + 2 bps);
+    lat1 / lat5 = the same touch rule but the order exists only from 1 s / 5 s after the break print (a limit placed below the market fills at the first print at / after the placement, at that print's price).
+    Forward 60 min from the fill: first passage of the four stop / take pairs, MFE, MAE, the 60-min close. Returns one record per (anchor, line), filled or not."""
+    i1 = int(np.searchsorted(t, t[ib] + 60 * MIN, "right"))
+    seg, ts, t0 = p[ib:i1], t[ib:i1], int(t[ib])
+    out = []
+    for kind, d in FANCH:
+        if kind == "n" and not (natr == natr and natr > 0):
+            continue
+        dpct = d if kind == "p" else d * natr
+        A = int(round(lv * (1 - dpct / 100.0)))
+        if dpct >= b or A <= int(p[ib]):
+            continue
+        for name, lat, thr in FLINES:
+            il = int(np.searchsorted(ts, t0 + lat * 1000, "left")) if lat else 0
+            lim = int(round(A * (1 + thr))) if thr else A
+            hit = np.flatnonzero(seg[il:] > lim)
+            rec = dict(anchor=f"{kind}{d:g}", line=name, filled=0)
+            if len(hit):
+                j = il + int(hit[0])
+                jf = ib + j
+                px = max(A, int(p[jf])) if lat else A
+                je = int(np.searchsorted(t, t[jf] + FWD * MIN, "right"))
+                f = p[jf:je]
+                cmx, cmn = np.maximum.accumulate(f), np.minimum.accumulate(f)
+                o = fp(cmx, cmn, px, lv)
+                rec.update(filled=1, tfill=(int(t[jf]) - t0) / 1000.0, dep=1e4 * (lv - px) / lv, mfe=100.0 * (px - int(cmn[-1])) / px, mae=100.0 * (int(cmx[-1]) - px) / px, term=100.0 * (px - int(f[-1])) / px,
+                           **{f"o{k}": o[k] for k in PAIR_KEYS})
+            out.append(rec)
+    return out
+
+
 def shift_null(t, p, lv, ib, w_min, rng, k=5):
     """N5: k entries at random times uniform in [break, break + W] on the SAME path (fill = the print at / after the time), forward 60 min, the same first-passage outcomes; depth of the fill below the level."""
     t0 = int(t[ib])
@@ -253,6 +291,8 @@ def main():
             for w in (WINS if lab != "2N" else (60,)):
                 rec = scan(t, p, lv, hit, b, w, nat)
                 rec.update(r=r, b=lab, bn=b, w=w)
+                if lab in ("1.0", "2N") and w == 60:
+                    rec["fills"] = fills(t, p, lv, hit, b, nat)
                 if lab == "1.0" and w == 60:
                     rec["n5"] = shift_null(t, p, lv, hit, 60, rng5)
                 real.append(rec)
@@ -280,6 +320,8 @@ def main():
                     for w in (WINS if lab != "2N" else (60,)):
                         rec = scan(t2, p2, H, hit, b, w, nat)
                         rec.update(r=r, b=lab, bn=b, w=w, draw=k)
+                        if lab in ("1.0", "2N") and w == 60:
+                            rec["fills"] = fills(t2, p2, H, hit, b, nat)
                         if lab == "1.0" and w == 60:
                             rec["n5"] = shift_null(t2, p2, H, hit, 60, rng5)
                         buf.append(rec)
@@ -470,6 +512,18 @@ def write(real, twin, a8, gate_bad, dropped, nrows, wall, lifes):
                 ar = a8.get(L.skey(r)) if kind == "real" else None
                 wr.writerow([kind, r["sym"], r["ent"], per_of(r["mo"]), x["b"], x["w"], f"{x['natr']:.4f}", f"{x['rmax_dep']:.4f}", f"{x['rmax_dep_n']:.4f}", f"{x['tmax_s']:.1f}", f"{x['h1_dep']:.4f}", f"{x['h2_dep']:.4f}", f"{x['h3_dep']:.4f}", f"{x['th1_s']:.1f}", f"{x['th2_s']:.1f}", f"{x['th3_s']:.1f}",
                              r["kind"] if kind == "real" else "", f"{r['pnl'] / 25.0:.4f}" if kind == "real" else "", ar["kind"] if ar else "", f"{ar['pnl'] / 25.0:.4f}" if ar else ""] + [("" if x["touch"].get(("p", d)) is None else "-1" if x["touch"][("p", d)] is False else f"{x['touch'][('p', d)]['tt']:.1f}") for d in GRID])
+    with open(f"{OUT}/fills_rows.csv", "w", encoding="utf-8", newline="") as fh:
+        wr = csv.writer(fh)
+        cols = ["tfill", "dep", "mfe", "mae", "term"] + [f"o{k}" for k in PAIR_KEYS]
+        wr.writerow(["kind", "sym", "ent", "b", "tb", "base_ext", "base_kind", "anchor", "line", "filled"] + cols)
+        for kind, grp in (("real", real), ("twin", twin)):
+            for x in grp:
+                if x.get("fills") is None:
+                    continue
+                r = x["r"]
+                for f in x["fills"]:
+                    wr.writerow([kind, r["sym"], r["ent"], x["b"], x["tb"], r["ext"] if kind == "real" else "", r["kind"] if kind == "real" else "", f["anchor"], f["line"], f["filled"]]
+                                + [(f"{f[c]:.4f}" if isinstance(f.get(c), float) else f.get(c, "")) for c in cols])
     print(f"done: wall {wall:.0f} s; real records {len(real)}, twin records {len(twin)}; gate bad {len(gate_bad)}; dropped {dropped}")
 
 

@@ -272,6 +272,78 @@ def main():
         mn, mx = min(gap, key=lambda x: x[1]), max(gap, key=lambda x: x[1])
         o.append(f"| real S(level) − twin S(level), pp | {len(gap)} | {f1(vS(0.0)(sel('1.0', '60')) - vS(0.0)(sel('1.0', '60', kind='twin')))} | {f1(float(np.mean([g for _, g in gap])))} | {f1(float(np.std([g for _, g in gap], ddof=1)))} | {f1(mn[1])} ({mn[0]}) | {f1(mx[1])} ({mx[0]}) | — | — |")
     o.append("\nA month cell of fewer than 10 breaks is excluded from the series (counts in D). The 10 pp mark is a printed yardstick, not a pass line. These are steadiness numbers of a description of price paths, not of a P&L.\n")
+    # ---- C2. reach is not a retest: touch-and-turn against run-through (critic FIX 1)
+    o.append("## C2. Reach is not a retest (real, b = 1.0 %, W = 60): what the max return did at the level, by group and by period (counts of breaks; share of the group's breaks)\n")
+    o.append("A «reach» = the max return got to the level (S(0)). Split by how far it ran: through = more than 50 bps above the level (a failed break); touch and turn = the max return within ± 50 bps of the level (100 bps window); stops below = the max return stayed more than 50 bps below the level; the in-between rows are the 0–50 bps ones.\n")
+    o.append("| set | breaks | reach (≥ level) | of which through (> 50 bps above) | of which 0–50 bps above | touch and turn (± 50 bps) | below the level by > 50 bps | never reached the level (below, any depth) |\n|---|---|---|---|---|---|---|---|")
+
+    def c2(nm, B):
+        if not B:
+            return
+        dd = [100 * x["rmax_dep"] for x in B]
+        n = len(dd)
+        reach = sum(1 for v in dd if v <= 0)
+        thr = sum(1 for v in dd if v < -50)
+        up = sum(1 for v in dd if -50 <= v <= 0)
+        tnt = sum(1 for v in dd if -50 <= v <= 50)
+        deep = sum(1 for v in dd if v > 50)
+        nb = sum(1 for v in dd if v > 0)
+        o.append(f"| {nm} | {n} | {reach} ({100 * reach / n:.0f} %) | {thr} ({100 * thr / n:.0f} %; {100 * thr / max(reach, 1):.0f} % of the reaches) | {up} | {tnt} ({100 * tnt / n:.0f} %) | {deep} | {nb} ({100 * nb / n:.0f} %) |")
+    c2("all", sel("1.0", "60"))
+    for g in ("Y", "R", "C"):
+        c2(f"group {g}", sel("1.0", "60", g))
+    c2("2025-08 … 2026-07", [x for x in sel("1.0", "60") if x["mo"] <= "2026-07"])
+    c2("2026-08 … 2026-11", [x for x in sel("1.0", "60") if x["mo"] >= "2026-08"])
+    c2("twin all", sel("1.0", "60", kind="twin"))
+    c2("2N break, real", sel("2N", "60"))
+    o.append("")
+    # ---- D3. the time step of the below-level share (critic FIX 3)
+    o.append("## D3. The share of breaks that never get back to the level, by period (real, b = 1.0 %, W = 60) and a permutation scan of the step (found after the look: the split point was chosen on these data)\n")
+    o.append("| month | breaks | never reached the level | share % |\n|---|---|---|---|")
+    mm = []
+    for mo in mos:
+        B = sel("1.0", "60", mo=mo)
+        k = sum(1 for x in B if x["tt"][0.0] < 0)
+        mm.append((mo, k, len(B)))
+        o.append(f"| {mo} | {len(B)} | {k} | {100 * k / max(len(B), 1):.0f} |")
+    o.append("\n| period | breaks | never reached the level | share % |\n|---|---|---|---|")
+
+    def per(nm, f):
+        B = [x for x in sel("1.0", "60") if f(x)]
+        k = sum(1 for x in B if x["tt"][0.0] < 0)
+        o.append(f"| {nm} | {len(B)} | {k} | {100 * k / max(len(B), 1):.1f} |")
+    for q in qs:
+        per(q, lambda x, q=q: qtr(x["mo"]) == q)
+    per("2025-08 … 2026-03 (first 8 months)", lambda x: x["mo"] <= "2026-03")
+    per("2026-04 … 2026-11 (last 8 months)", lambda x: x["mo"] >= "2026-04")
+    per("2025-08 … 2026-07 (first 12)", lambda x: x["mo"] <= "2026-07")
+    per("2026-08 … 2026-11 (last 4)", lambda x: x["mo"] >= "2026-08")
+    for g in ("Y", "R", "C"):
+        B = sel("1.0", "60", g)
+        k = sum(1 for x in B if x["tt"][0.0] < 0)
+        o.append(f"| group {g} | {len(B)} | {k} | {100 * k / len(B):.1f} |")
+    for nm, f in (("2N break: first 12 months", lambda x: x["mo"] <= "2026-07"), ("2N break: last 4 months", lambda x: x["mo"] >= "2026-08")):
+        B = [x for x in sel("2N", "60") if f(x)]
+        k = sum(1 for x in B if x["tt"][0.0] < 0)
+        o.append(f"| {nm} | {len(B)} | {k} | {100 * k / max(len(B), 1):.1f} |")
+    # permutation scan: statistic = max over k in 3..6 of |S(last k months) - S(earlier months)| on the share that never reached; the months are exchangeable units (model)
+    arr = np.array([(k, n) for _, k, n in mm], dtype=float)
+
+    def stat(a):
+        best = 0.0
+        for kk in (3, 4, 5, 6):
+            late, early = a[-kk:], a[:-kk]
+            d = late[:, 0].sum() / late[:, 1].sum() - early[:, 0].sum() / early[:, 1].sum()
+            best = max(best, abs(d))
+        return best
+    obs = stat(arr)
+    cnt = 0
+    for _ in range(20000):
+        if stat(arr[rng.permutation(len(arr))]) >= obs:
+            cnt += 1
+    lastk = [100 * (1 - k / n) for _, k, n in mm[-4:]]
+    early = [100 * (1 - k / n) for _, k, n in mm[:-4] if n >= NMIN]
+    o.append(f"\nPermutation scan (20 000 shuffles of the 16 month units, statistic = the largest absolute gap in the never-reached share between the last k = 3 … 6 months and the earlier ones; observed {100 * obs:.1f} pp): p = {cnt / 20000:.4f} (model: months exchangeable; the split point and k are chosen on the same data, so this is a size of the step, not a test passed). S(level) of the last four months {', '.join(f'{v:.0f}' for v in lastk)} % against the highest of the earlier twelve months with ≥ 10 breaks {max(early):.0f} %.\n")
     # ---- E. month x group
     o.append("## E. Month × coin group: breaks n, S(the level) %, S(50 bps below) % (a cell with fewer than 10 breaks shows the count only)\n")
     o.append("| month | Y n / S(0) / S(50) | R n / S(0) / S(50) | C n / S(0) / S(50) |\n|---|---|---|---|")
