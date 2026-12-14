@@ -1,0 +1,2 @@
+# node ids that may fail in the full suite at landing, one per line (anything else failing, an ERROR row, or no FAILED row refuses)
+tools/tests/test_srv_offload_paths.py::T::test_rescan_before_delete_refuses_changed_path

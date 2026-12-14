@@ -4,7 +4,9 @@
 #   land.sh --check <branch>  only the preconditions (nothing is changed)
 # Run from the main checkout with the default branch checked out. Default branch: $LAND_TRUNK, else origin/HEAD, else master / main.
 # The project's check: a file `.claude/land-check` on the trunk with ONE command (run in the merged tree, before the commit); none = skipped.
-# The suite: put `python "$LAND_PYTEST" -q <tests dir>` in that file to run it in parallel (-n auto, serial when xdist is absent, tests marked `serial` in a second serial pass).
+# The suite: put `"$LAND_PYTHON" "$LAND_PYTEST" -q <tests dir>` in that file to run it in parallel (-n auto, serial when xdist is absent, tests marked `serial` in a second serial pass).
+# LAND_PYTHON = the interpreter chosen once (the first of python python3 py that can import pytest, land_python.sh); every command of this script and of the project check runs under it.
+# The check commands come only from the trunk commit (`git show HEAD:.claude/land-check[-docs]`, HEAD = the trunk during the merge); no environment variable replaces or skips them.
 # DOCS WEIGHT (land_weight.py, constants in code, no environment variable changes it: every changed path a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines): no verifier record is needed,
 # a record for an older head stays valid over a docs-weight tail, and `.claude/land-check-docs` (one command, optional) runs instead of the project check.
 # LAND_PUSH=1 pushes the trunk and the tag to origin afterwards (default: nothing leaves the machine).
@@ -31,7 +33,7 @@ land_pick_python   # the first of python python3 py with pytest, else one refusa
 
 WEIGHT="$HERE/land_weight.py"
 [ -f "$WEIGHT" ] || die "land_weight.py not found next to land.sh (run the portable-workflow installer)"
-export LAND_PYTEST="$HERE/land_pytest.py"
+export LAND_PYTEST="$HERE/land_pytest.py" LAND_PYTHON="$PY"
 TRUNK=$("$PY" -S "$GATE" trunk "$ROOT") || die "cannot tell the default branch (set LAND_TRUNK, or create master / main)"
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"

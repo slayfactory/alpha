@@ -1,0 +1,2 @@
+# tools/land.sh, kb check on the merged tree: ONE command
+"$LAND_PYTHON" tools/kb.py check

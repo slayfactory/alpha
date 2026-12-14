@@ -614,9 +614,9 @@ class LandPython(unittest.TestCase):
         sha = branch(self.d, "feat-a", "master")
         verdict(self.d, "LAND feat-a %s" % sha[:9])
 
-    def run_with(self, spec):
+    def run_with(self, spec, *a):
         fake, log = fake_pythons(spec)
-        rc, out = land(self.d, "--check", "feat-a", env=dict(ENV, PATH=fake + os.pathsep + os.environ["PATH"]))
+        rc, out = land(self.d, *(a or ("--check", "feat-a")), env=dict(ENV, PATH=fake + os.pathsep + os.environ["PATH"]))
         return rc, out, (open(log).read() if os.path.exists(log) else "")
 
     def test_python3_without_pytest_ahead_of_a_good_python_is_not_used(self):
@@ -630,6 +630,16 @@ class LandPython(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("python3 -S", calls)
         self.assertNotIn("python -S", calls)
+
+    def test_the_project_check_runs_under_the_chosen_interpreter(self):
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
+        open(os.path.join(self.d, ".claude", "land-check"), "w").write('"$LAND_PYTHON" -c "print(7)"\n')
+        git(self.d, "add", ".claude")
+        git(self.d, "commit", "-qm", "check")
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"}, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -c print(7)", calls)
+        self.assertNotIn("python -c print(7)", calls)
 
     def test_no_candidate_with_pytest_is_one_loud_refusal_naming_them(self):
         rc, out, calls = self.run_with({"python": "nopytest", "python3": "broken", "py": "nopytest"})
