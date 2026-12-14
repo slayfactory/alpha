@@ -944,6 +944,55 @@ class TrunkGuard(unittest.TestCase):
         self.t0 = git(d, "rev-parse", "master")
         self.held("commit", "-q", "--allow-empty", "-m", "after the landing")      # and the guard still holds
 
+    def packed_only(self):
+        """True when master lives only in packed-refs (git pruned the loose file)."""
+        return not os.path.exists(os.path.join(self.d, ".git", "refs", "heads", "master")) and "refs/heads/master" in open(os.path.join(self.d, ".git", "packed-refs")).read()
+
+    def test_gc_pack_refs_and_maintenance_pass_and_real_moves_are_still_refused(self):
+        """TK-1085 v2 (verifier's RETURN): `git pack-refs --all` / `gc` / `maintenance run` were refused. Git writes the commit the loose ref already has into packed-refs (`0 -> commit`), then
+        deletes the loose copy (`commit -> 0`); the trunk keeps its commit, so both pass. A real move or delete of the trunk, loose or packed, is refused as before (git 2.52)."""
+        d = self.d
+        for cmd in (("pack-refs", "--all"), ("gc", "-q"), ("maintenance", "run"), ("pack-refs", "--all", "--prune")):
+            r = self.run_git(*cmd)
+            self.assertEqual(r.returncode, 0, "git %s: %s" % (" ".join(cmd), r.stderr))
+            self.assertNotIn("trunk guard", r.stderr)
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        self.assertTrue(self.packed_only(), "git pruned the loose copy: the trunk is only in packed-refs now")
+        self.held("commit", "-q", "--allow-empty", "-m", "x")                     # a plain commit is still refused (the trunk is packed)
+        self.held("update-ref", "refs/heads/master", "feat-a")
+        self.held("update-ref", "refs/heads/master", "feat-a", self.t0)
+        self.held("update-ref", "-d", "refs/heads/master")
+        self.held("update-ref", "-d", "refs/heads/master", self.t0)
+        git(d, "checkout", "-q", "--detach")
+        self.held("branch", "-D", "master")
+        self.held("branch", "-f", "master", "feat-a")
+        self.held("checkout", "-q", "-B", "master", "feat-a")
+        git(d, "checkout", "-q", "-f", "master")                                  # the refused checkout -B left its tree: the guard holds the ref, not the tree
+        git(d, "reset", "-q", "--hard", "HEAD")
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        # a landing on the packed-only trunk, then gc with the loose ref newer than the packed one and the loose-and-packed states: a delete is refused too (pack-refs --no-prune keeps the loose copy next to the packed one)
+        verdict(d, "LAND feat-a %s" % git(d, "rev-parse", "feat-a")[:9])
+        rc, out = land(d, "feat-a")                                               # a landing on a packed-only trunk: the token path writes a new loose ref
+        self.assertEqual(rc, 0, out)
+        self.t0 = git(d, "rev-parse", "master")
+        self.assertFalse(self.packed_only(), "the landing made a loose ref newer than packed-refs")
+        self.assertEqual(self.run_git("gc", "-q").returncode, 0)                  # gc with the loose ref newer than the packed one: packs the new commit
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        self.assertTrue(self.packed_only())
+        self.assertEqual(self.run_git("update-ref", "refs/heads/master", self.t0, self.t0).returncode, 0)   # old = new: nothing moves
+        # loose AND packed (`pack-refs --no-prune` keeps the loose copy beside the packed one; set up through the loud way past the guard): a real delete is refused here too,
+        # because deleting a packed ref makes git announce a packed-refs delete with no values first, which a prune never does
+        git(d, "checkout", "-q", "--detach")
+        self.assertEqual(self.run_git("-c", "core.hooksPath=/dev/null", "update-ref", "refs/heads/master", "ff-c").returncode, 0)
+        self.assertEqual(self.run_git("pack-refs", "--all", "--no-prune").returncode, 0)
+        self.assertTrue(os.path.exists(os.path.join(d, ".git", "refs", "heads", "master")) and "refs/heads/master" in open(os.path.join(d, ".git", "packed-refs")).read())
+        self.t0 = git(d, "rev-parse", "master")
+        self.held("update-ref", "-d", "refs/heads/master", self.t0)
+        self.held("update-ref", "-d", "refs/heads/master")
+        self.held("branch", "-D", "master")
+        self.assertEqual(self.run_git("pack-refs", "--all", "--prune").returncode, 0)      # and the prune of that loose copy passes
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+
     def test_a_refused_fast_forward_leaves_no_token_and_the_trunk_untouched(self):
         d = self.d
         with open(hook_path(d), "w", newline="\n") as f:                        # a hook that refuses even the right token: the failure path of the landing
