@@ -4,14 +4,14 @@ Runtime: T3 Code (the same Claude Code harness; native Agent children work). Pro
 
 ## Roles = agent files
 
-The model and the effort of each role live only in the frontmatter of `.claude/agents/<agent>.md` (owner 11.12, В-281: «проверяющий это опус 55 хай критий опус 55 хай и турбо критик это файбл 5.2 хай турбо критик только по запросу»); the table below lists roles only. A model change = one line there. No fast tier.
+The model and the effort of each role live only in the frontmatter of `.claude/agents/<agent>.md` (owner 11.12, В-281: «проверяющий это опус 55 хай критий опус 55 хай и турбо критик это файбл 5.2 хай турбо критик только по запросу»); the table below lists roles only. A model change = one line there. No fast tier. В-316 (14.12) amends the last part: the coordinator calls the turbo-critic itself when a heavy review is needed.
 
 | role | agent | when |
 |---|---|---|
 | исп | `executor` | code, a run, an analysis: > ~15 min or its own branch |
 | пров | `verifier` | LAND / RETURN on branch + SHA |
 | крит | `critic` | a protocol before a run, a reading or a claim before the owner |
-| турбо-крит | `turbo-critic` | ONLY on the owner's request (В-281) |
+| турбо-крит | `turbo-critic` | a heavy review: a plan or result that changes the direction, a re-review after a wave of fixes (В-316 amends В-281) |
 | чит | `reader` | long logs, outputs, reports → ≤ 15 lines |
 | — | `light` | a trivial edit or lookup |
 | коорд | the main chat | — |
