@@ -24,7 +24,7 @@ POST = SPAWN + "|mcp__t3-code__task_cancel"  # a cancelled delegated task frees 
 EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
 HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py")  # copied next to the hook
-BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_python.sh")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
+BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
 
 
 def same_text(a, b):
