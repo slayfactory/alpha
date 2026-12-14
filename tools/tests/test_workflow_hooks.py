@@ -1628,7 +1628,7 @@ class BlockLogText(unittest.TestCase):
         with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
             self.assertEqual(H.on_subagent_stop(dict(self.BAD, session_id="x"))["decision"], "block")  # English only: blocks (В-151)
             H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["length"], "soft", "я" * 5000)
-            H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x",
+            H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x", "cwd": git_repo("master"),  # TK-1105: its own trunk `master`, not the checkout the test runs in
                           "tool_input": {"command": "git push --force origin master"}})
         rows = [json.loads(x) for x in open(log, encoding="utf-8")]
         self.assertEqual((rows[0]["text"], rows[0]["hook"], rows[0]["mode"]), (self.BAD["last_assistant_message"], "child-language", "hard"))
@@ -1731,10 +1731,11 @@ class BlockLogText(unittest.TestCase):
 
     def logged_rows(self, forms, tail="; git push --force origin master"):
         log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        repo = git_repo("master")  # TK-1105: the refused push goes to the trunk of its own repo, whatever the checkout the test runs in calls its trunk
         with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
             for tool in ("Bash", "PowerShell"):
                 for cmd in forms:
-                    H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "session_id": "x", "tool_use_id": "toolu_1",
+                    H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "session_id": "x", "tool_use_id": "toolu_1", "cwd": repo,
                                   "tool_input": {"command": cmd + tail}})
         return [json.loads(x) for x in open(log, encoding="utf-8")]
 
