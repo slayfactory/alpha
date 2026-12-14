@@ -150,6 +150,9 @@ except (OSError, ImportError) as _e:  # the source file is not there / not reada
     sys.exit(2)
 sys.argv = sys.argv[1:]
 sys.path[0] = _path[:max(_path.rfind("/"), _path.rfind("\\"))] or "/"  # the script's own folder, as `python <hook.py>` puts it first
+if sys.platform != "win32":  # TK-1103: CPython on POSIX resolves the script's symlinks (readlink + realpath) before it takes the folder: macOS /var -> /private/var, a linked hook file -> where it lives
+    import os
+    sys.path[0] = os.path.dirname(os.path.realpath(_path)) or "/"
 if _ext is not None and hasattr(_ext, "PathFinder"):
     sys.meta_path.insert(0, _AfterReCompiler)
 try:
