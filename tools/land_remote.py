@@ -16,7 +16,7 @@ pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py
      kill leaves is swept at the start of the NEXT run: every refs/runs/<id> older than MIN_AGE that no live run holds (a live run holds an flock on locks/<id>.lock for the life of its script, or its
      unit is active) is deleted, so is a run directory of the same kind; when repo.git outgrows GC_KIB (or MAX_PACKS packs) a background `git gc --prune=30.minutes.ago` (own unit, Nice 19) packs it again (TK-1097).
 Exit codes: land_pytest's own; 3 = an infrastructure refusal (`land_remote: REFUSED - ...`: srv unreachable / busy with an engine / queue timeout / transport broke): never a pass.
-Options: --jobs N|auto (xdist workers; auto = the srv core count; a number sets LAND_PYTEST_JOBS), --dist MODE (xdist --dist, e.g. worksteal; LAND_PYTEST_DIST), --tree DIR, --keep (leave the run dir,
+Options: --jobs N|auto (xdist workers, default DEFAULT_JOBS; auto = the srv core count; sets LAND_PYTEST_JOBS), --dist MODE (xdist --dist, default DEFAULT_DIST = worksteal; LAND_PYTEST_DIST; empty = the xdist default), --tree DIR, --keep (leave the run dir,
 for debugging), --host, --key, --known-hosts. Env LAND_REMOTE_HOST / _KEY / _KNOWN_HOSTS / _JOBS likewise (the landing scripts' clean environment drops them: use the options there).
 """
 import os
@@ -36,8 +36,8 @@ RUNS = "/tmp/land-remote"           # per-run directories (tmpfs)
 ENGINE_LOCK = "/data/p42-engine.lock"
 EXIT_MARK = "land_remote: EXIT "    # the script's last line is `land_remote: EXIT <run id> <code>`: the id keeps a line of the tests' own output from being taken for it (TK-1097)
 MARK_PRE = "land_remote: PRE "
-DEFAULT_JOBS = "auto"               # xdist workers on srv: auto = the srv core count (the measured choice is in kb/task/TK-1097.md, item 7)
-DEFAULT_DIST = ""                   # xdist --dist mode, "" = load
+DEFAULT_JOBS = "12"                 # xdist workers on srv (8 cores): 12 + worksteal = 74 s of the 868-test suite against 107 s for `-n auto` with the default mode (kb/task/TK-1097.md, item 7); retune when srv changes
+DEFAULT_DIST = "worksteal"          # xdist --dist mode; empty = the xdist default (load)
 GC_KIB = 786432                     # repo.git past 768 MiB (its history alone is ~350 MiB, measured 14.12) = a background gc; the 4 full-history packs of the first pushes made 1.45 GiB
 MAX_PACKS = 40                      # every run adds one small pack (index-pack of its delta): past this many a gc packs them again
 FIRST_LINE_S = 5                    # a healthy session prints its first line within ~3 s (measured 1.7-2.9 s over 12 connections); none in 5 s = a stalled handshake, retried (4 of 12 connections to srv's sshd failed on 14.12, two of them only after ~21 s: «Connection reset»)
@@ -446,6 +446,12 @@ def main(argv):
         r = converse(ssh, tree, commit, payload, args, opt, "have", t_begin, run_fixed=run2)
         if r["rc"] is None and r["got"] == 0:
             drop_ref(ssh, run2)
+    if r["rc"] is None and r["got"] > 0 and r["ssh_rc"] == 255 and not r["refused"]:
+        # the connection dropped after the script had started (its cleanup runs on the dropped pipe, its queue place is gone): one more run of the same tree, never a pass of the first (coordinator 14.12)
+        print("land_remote: the connection dropped mid-run (ssh exit 255, no exit code seen) - the whole run again, once", flush=True)
+        r = converse(ssh, tree, commit, payload, args, opt, "stream", t_begin)
+        if r["info"].get("busy"):
+            refuse("srv is busy with an engine run: " + r["info"]["busy"])
     if r["rc"] is None and r["got"] == 0:
         refuse("srv unreachable (ssh exit %s): %s" % (r["ssh_rc"], r["noise"].strip() or "no answer"))
     total = time.time() - t_all

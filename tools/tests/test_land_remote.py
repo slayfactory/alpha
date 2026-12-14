@@ -3,7 +3,9 @@ The tree object (TRACKED content only: edits, staged new files, deletions, a mer
 (`bash -n`), the cleanup function of the run script (v2: the ref is deleted although the shell stands inside the removed directory), the engine filter, the loud refusal (exit 3) when srv is
 unreachable, the exit marker that carries the run id (a line of the tests' own output is no exit code), the sweep of stale run refs / directories / locks (needs flock: skipped where it is missing),
 the delta pack received through the session's stdin (SHIP), and the stalled handshake given up on."""
+import contextlib
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -308,6 +310,79 @@ class Stall(unittest.TestCase):
         r = lr.session([sys.executable, "-c", code], ".", "0" * 40, b"x", ["-q"], {"jobs": "auto", "dist": "", "keep": False, "host": "h"}, "stream", "r1")
         self.assertEqual((r["got"], r["ssh_rc"], r["rc"]), (0, 255, None))
         self.assertIn("kex_exchange_identification", r["noise"])
+
+
+class Defaults(unittest.TestCase):
+    """TK-1097 item 7: the measured srv default (xdist workers + --dist mode) reaches the unit's environment; an explicit `--jobs auto` / empty dist drops it."""
+    def script_of(self, **o):
+        opts = dict({"jobs": lr.DEFAULT_JOBS, "dist": lr.DEFAULT_DIST, "keep": False, "host": "h"}, **o)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            lr.session([sys.executable, "-c", "import sys; print(sys.argv[-1])"], ".", "0" * 40, b"x", ["-q"], opts, "stream", "r1")
+        return buf.getvalue()
+
+    def test_the_default_sets_jobs_and_dist(self):
+        out = self.script_of()
+        self.assertIn("-E LAND_PYTEST_JOBS=%s" % lr.DEFAULT_JOBS, out)
+        self.assertIn("-E LAND_PYTEST_DIST=%s" % lr.DEFAULT_DIST, out)
+        self.assertEqual(lr.DEFAULT_DIST, "worksteal")
+
+    def test_auto_and_empty_dist_leave_the_runner_defaults(self):
+        out = self.script_of(jobs="auto", dist="")
+        self.assertNotIn("LAND_PYTEST_JOBS", out)
+        self.assertNotIn("LAND_PYTEST_DIST", out)
+
+
+class MidRunDrop(unittest.TestCase):
+    """The connection drops after the script started (ssh exit 255, no exit code): the run is repeated ONCE, never taken for a pass; a second drop is a refusal."""
+    FAKE = ("import os, re, sys\n"
+            "counter = %r\n"
+            "n = int(open(counter).read() or 0) + 1 if os.path.exists(counter) else 1\n"
+            "open(counter, 'w').write(str(n))\n"
+            "script = sys.argv[-1]\n"
+            "run = re.search(r'RUN=(\\S+);', script).group(1)\n"
+            "print('land_remote: queue wait 0 s')\n"
+            "if n >= %d:\n"
+            "    print('land_remote: EXIT ' + run + ' 0')\n"
+            "    sys.exit(0)\n"
+            "sys.exit(255)\n")
+
+    def go(self, ok_from):
+        work = tempfile.mkdtemp(prefix="lr-drop-")
+        self.addCleanup(shutil.rmtree, work, ignore_errors=True)
+        tree = os.path.join(work, "tree")
+        os.makedirs(tree)
+        git(tree, "init", "-q")
+        with open(os.path.join(tree, "a.txt"), "w") as f:
+            f.write("a\n")
+        git(tree, "add", "a.txt")
+        git(tree, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+        counter = os.path.join(work, "count.txt").replace("\\", "/")
+        fake = os.path.join(work, "fake_ssh.py")
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write(self.FAKE % (counter, ok_from))
+        saved = lr.ssh_base
+        lr.ssh_base = lambda key, known: [sys.executable, fake]
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                try:
+                    rc = lr.main(["--tree", tree, "-q", "x.py"])
+                except SystemExit as e:
+                    rc = e.code
+        finally:
+            lr.ssh_base = saved
+        return rc, buf.getvalue(), int(open(counter).read())
+
+    def test_one_drop_is_repeated_once_and_the_second_run_decides(self):
+        rc, out, calls = self.go(ok_from=2)
+        self.assertEqual((rc, calls), (0, 2), out)
+        self.assertIn("connection dropped mid-run", out)
+
+    def test_two_drops_are_a_refusal_never_a_pass(self):
+        rc, out, calls = self.go(ok_from=99)
+        self.assertEqual((rc, calls), (3, 2), out)
+        self.assertIn("land_remote: REFUSED - the transport broke", out)
 
 
 class Refusal(unittest.TestCase):
