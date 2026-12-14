@@ -421,7 +421,28 @@ def long_foreground(d):
 
 
 # ---------- idle: the executor's report with a commit waits for a verifier (the coordinator's Stop) ----------
-SHA = re.compile(r"(?<![\w/.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])")
+SHA = re.compile(r"(?<![\w/\\.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w/\\-])")  # a hex run that is a path component (`\Temp\claude\8454f16901d6feb2\x`, `/a/8454f16/`) is no SHA
+
+
+def git_commit(sha, cwd):
+    """TK-1098: True / False = `sha` is / is not a commit of the repo at `cwd` (git rev-parse --verify); None = cannot be told (no cwd, not a repo, no git)."""
+    if not cwd or not os.path.isdir(cwd):
+        return None
+    try:
+        r = subprocess.run(["git", "-C", cwd, "rev-parse", "--verify", "--quiet", sha + "^{commit}"], capture_output=True, timeout=5)
+    except Exception:
+        return None
+    return True if r.returncode == 0 else False if r.returncode == 1 else None
+
+
+def commit_shas(text, cwd=None):
+    """The commit SHAs a report names: the lexical candidates (SHA), each one that git can judge kept only when it is a commit of the repo at `cwd`;
+    a candidate git cannot judge (no cwd, not a repo) stays, as before. At most 20 candidates are asked."""
+    out = []
+    for m in list(SHA.finditer(text or ""))[:20]:
+        if m.group(0) not in out and git_commit(m.group(0), cwd) is not False:
+            out.append(m.group(0))
+    return out
 REQUIRED_LINE = re.compile(r"^[\s>*_-]*(?:Pre-check|Wall)[\s*_]*:", re.I)  # lines a report must carry: not counted toward the line cap
 PRECHECK_LINE = re.compile(r"(?im)^[\s>*_-]*Pre-check[\s*_]*:[\s*_]*(\S.*)$")
 LATER_ESCAPE = re.compile(r"(?im)^[\s>*_-]*(?:Verifier later|Проверяющий позже)\s*:\s*\S")
@@ -438,7 +459,7 @@ def _tag(block, name):
     return m.group(1).strip() if m else ""
 
 
-def executor_reports(prompt):
+def executor_reports(prompt, cwd=None):
     """[(task id, title, topic, result)] of the executors whose end stands in a prompt (a task notification, or a T3 «Delegated task …» message)
     and whose report carries a commit SHA."""
     out = []
@@ -454,7 +475,7 @@ def executor_reports(prompt):
     res = []
     for tid, title, result in out:
         m = EXEC_TITLE.match(title)
-        if m and SHA.search(result):
+        if m and commit_shas(result, cwd):
             res.append((tid, title, (m.group(1) or "").lower(), result))
     return res
 
@@ -649,18 +670,18 @@ def _returns(name, inp, tid):
     return not tid or not to or tid in to or to in tid
 
 
-def idle_verdict(path, last_user, text):
+def idle_verdict(path, last_user, text, cwd=None):
     """Stop of a turn woken by an executor that ended with a commit SHA: the turn must spawn that topic's verifier or send the executor a RETURN
     (SendMessage to its agent id); else the work waits for the coordinator's next wake - one hour once (13.12). None = fine."""
     if not path or not os.path.exists(path) or LATER_ESCAPE.search(text or ""):
         return None
-    reports = executor_reports(last_user)
+    reports = executor_reports(last_user, cwd)
     if not reports:
         return None
     calls = turn_calls(path)
     waiting = []
     for tid, title, topic, result in reports:
-        sha = SHA.search(result).group(0)
+        sha = commit_shas(result, cwd)[0]
         keys = [k for k in (topic, sha[:7]) if k]
         if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) or _also_starts_verifier(n, i, keys) for n, i in calls):
             waiting.append("%s @ %s" % (title or tid, sha))
@@ -695,7 +716,7 @@ def land_check_cmd(d):
 def precheck_verdict(text, d=None, prompt=None):
     """Only a `Type: edit | run` brief (a read-only audit has nothing to pre-check; a brief with no Type line is treated as edit). An executor report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>» (or «Pre-check: n/a — <reason>»): the gates the
     verifier runs are run before the report, so a RETURN round for a red gate does not happen. A project that declares `.claude/land-check` is named in it."""
-    if not SHA.search(text or "") or brief_type(prompt) == "read":
+    if not commit_shas(text, (d or {}).get("cwd")) or brief_type(prompt) == "read":
         return None
     m = PRECHECK_LINE.search(text)
     if not m:

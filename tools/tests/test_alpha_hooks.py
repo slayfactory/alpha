@@ -204,7 +204,8 @@ class Style(unittest.TestCase):
         self.assertEqual(coordinator("Окно закрывается в 14:00 UTC = 18:00 GMT+4."), "")
 
     def test_estimate_range(self):
-        self.assertIn("одно время", coordinator("Срок: 8–13 часов, оценка."))
+        self.assertIn("time-range", [h[0] for h in H.lexicon().coordinator_checks("Срок: 8–13 часов, оценка.")])
+        self.assertEqual(coordinator("Срок: 8–13 часов, оценка."), "")  # TK-1098: the text is already shown at Stop: counted, never refused (В-317)
         self.assertEqual(coordinator("Новый час начинается через 6–25 минут после конца часа."), "")
 
     def test_agree_opener(self):
@@ -1334,8 +1335,9 @@ class SpeedTimeSplit(unittest.TestCase):
         self.assertNotIn("spawn-split-none", ids(base + "Split: none — x\n1. a/x.py\n2. b/y.py\nPoll every 5 minutes."))
 
     def test_time_range_units(self):
-        self.assertIn("одно время", coordinator("Сделаю за 10–15 минут."))
-        self.assertIn("одно время", coordinator("Срок 2–3 h."))
+        for t in ("Сделаю за 10–15 минут.", "Срок 2–3 h."):
+            self.assertIn("time-range", [h[0] for h in H.lexicon().coordinator_checks(t)], t)
+            self.assertEqual(coordinator(t), "", t)  # TK-1098: counted at Stop, refused only before the owner sees it (send_to_user)
 
     def test_broken_shared_checks_fails_closed(self):
         import shutil
