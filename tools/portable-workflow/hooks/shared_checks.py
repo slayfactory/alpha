@@ -695,13 +695,13 @@ def send_tool_listed(path, head=1_500_000):
     return send_tool_state(path, head) == "listed"
 
 
-PLAIN_REPLY = "Ответ владельцу — только через send_to_user: отправь этот же текст туда и закрой ход одной строкой ≤ {n} зн."
+PLAIN_REPLY = "Длинный текстовый ответ (> {n} зн. или > 1 строки) при доступном send_to_user: текст разрешён (В-317), только счёт в журнале; send_to_user — добровольный путь без дубля."
 
 
 def plain_reply_check(path, text, sent, closing_max=60):
     """The coordinator's closing plain text (`text`, what the owner already sees) is over one line / `closing_max` characters while the session has
-    send_to_user (a call in this turn = `sent`, or the tool in the session's tool list). -> (reason, blind): `reason` = the one line the Stop hook returns,
-    or None; `blind` = the check could not decide because the transcript head has no tool list at all (the caller writes a count row, no refusal).
+    send_to_user (a call in this turn = `sent`, or the tool in the session's tool list). -> (reason, blind): `reason` = a line when the reply is over the
+    limit (В-317: the Stop hook only COUNTS it, no refusal, plain text is allowed), or None; `blind` = the check could not decide because the transcript head has no tool list at all (the caller writes a count row, no refusal).
     The caller exempts children and the retry after a refusal (never twice)."""
     t = (text or "").strip()
     if not t or (len(t.splitlines()) <= 1 and len(t) <= closing_max):

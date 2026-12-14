@@ -595,8 +595,8 @@ class SendToUser(unittest.TestCase):
             return H.on_stop({"hook_event_name": "Stop", "session_id": "su5", "transcript_path": p, "last_assistant_message": closing})
         self.assertIsNone(stop_ev("Принято.", send_use("Итог: влит, 3 файла, ветка x."), send_result()))
         r, rows = logged(stop_ev, two, send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result())
-        self.assertIn("send_to_user", r["reason"])  # a long closing after the tool call is refused (TK-1081), no longer only counted
-        self.assertIn(("plain-reply", "hard"), rows)
+        self.assertIsNone(r)  # a long closing after the tool call is counted, no longer refused (В-317; TK-1081 refused it)
+        self.assertIn(("plain-reply", "count"), rows)
         self.assertIsNone(stop_ev("Принято.", send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()))  # substantial message + one short line: the status form is waived
         self.assertEqual(logged(stop_ev, two)[1], [("plain-reply-blind", "count"), ("event-status", "count")])  # no tool call: the status form is counted (+ the blind row: no tool list in the fixture)
         self.assertIn(("event-status", "count"), logged(stop_ev, two, send_use("Ок."), send_result())[1])  # a trivial message is no answer: nothing waived
@@ -607,9 +607,9 @@ class SendToUser(unittest.TestCase):
             p = transcript(user("Привет"), assistant("Смотрю."), user(last), send_use(msg), send_result(), assistant(closing))
             return H.on_stop({"hook_event_name": "Stop", "session_id": "su6", "transcript_path": p, "last_assistant_message": closing})
         two = "Влит PR.\nПроверки зелёные."
-        self.assertEqual(stop_ev(two, "Итог: влит, 3 файла.")["reason"], H.SC.PLAIN_REPLY.format(n=60))  # «Итог:» only in the message: no status line, only the long closing is refused
+        self.assertIsNone(stop_ev(two, "Итог: влит, 3 файла."))  # «Итог:» only in the message: no status line; the long closing is only counted (В-317)
         self.assertIn("запусти", stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.")["reason"])
-        self.assertNotIn("запусти", stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.\nOwner decision: прогон идёт.")["reason"])  # the go-question escape sits in the message
+        self.assertIsNone(stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.\nOwner decision: прогон идёт."))  # the go-question escape sits in the message
         self.assertIsNone(H.length_verdict(lines(8), False, "Подробно по запросу: ниже\n" + lines(8)))  # the length escape sits in the message
         self.assertIsNotNone(H.length_verdict(lines(8), False))
         self.assertIsNone(H.status_verdict("Влит PR.\nПроверки зелёные.", ev, transcript(user(ev)), reply="Итог: влит.\nВлит PR.\nПроверки зелёные."))
@@ -638,8 +638,8 @@ def listing(*names):
 
 
 class PlainReply(unittest.TestCase):
-    """TK-1081: a coordinator turn that ends with plain text over one line / 60 characters while the session has send_to_user is refused at Stop
-    (each refusal repeats the reply in the owner's chat: the check is the net under the voluntary route, measured in the card)."""
+    """TK-1081 / В-317: a coordinator turn that ends with plain text over one line / 60 characters while the session has send_to_user is COUNTED at Stop
+    (one `plain-reply` count row), never refused: each refusal repeats the reply in the owner's chat; plain text is allowed (owner 14.12)."""
     LONG = "Да: 5 из 5, прогон закончен.\nДальше — проверка."
 
     def stop(self, text, *head, sid="pr1", active=False, first="Привет", **extra):
@@ -648,17 +648,15 @@ class PlainReply(unittest.TestCase):
         d.update(extra)
         return logged(H.on_stop, d)
 
-    def test_long_closing_is_refused_when_the_tool_is_listed(self):
+    def test_long_closing_is_counted_never_refused_when_the_tool_is_listed(self):
         r, rows = self.stop(self.LONG, listing("Bash", SEND))
-        self.assertEqual(r["reason"], H.SC.PLAIN_REPLY.format(n=60))
-        self.assertEqual(rows, [("plain-reply", "hard")])  # the refusal is counted: each one is a duplicate in the owner's chat
-        self.assertIn("send_to_user", r["reason"])
+        self.assertEqual((r, rows), (None, [("plain-reply", "count")]))  # В-317: one count row per long plain reply, no refusal (a refusal = a duplicate in the owner's chat)
 
     def test_one_short_line_passes_and_the_limit_is_exact(self):
         self.assertEqual(self.stop("Готово.", listing(SEND)), (None, []))
-        self.assertEqual(self.stop("я" * 60, listing(SEND))[0], None)
-        self.assertIn("send_to_user", self.stop("я" * 61, listing(SEND))[0]["reason"])
-        self.assertIn("send_to_user", self.stop("Готово.\nЕщё.", listing(SEND))[0]["reason"])  # two short lines are over one line
+        self.assertEqual(self.stop("я" * 60, listing(SEND)), (None, []))
+        self.assertEqual(self.stop("я" * 61, listing(SEND)), (None, [("plain-reply", "count")]))
+        self.assertEqual(self.stop("Готово.\nЕщё.", listing(SEND)), (None, [("plain-reply", "count")]))  # two short lines are over one line: counted
 
     def test_no_tool_in_the_session_no_refusal(self):
         self.assertEqual(self.stop(self.LONG, listing("Bash", "Read")), (None, []))  # a list without the tool: nothing to enforce, nothing to count
@@ -676,7 +674,7 @@ class PlainReply(unittest.TestCase):
         self.assertEqual(self.stop(self.LONG, sid="bl4", agent_id="a1"), (None, []))  # a native subagent payload is exempt
         p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant(self.LONG))  # a call this turn proves the tool: refused, not blind
         r, rows = logged(H.on_stop, {"hook_event_name": "Stop", "session_id": "bl5", "transcript_path": p, "last_assistant_message": self.LONG})
-        self.assertEqual((("send_to_user" in r["reason"]), rows), (True, [("plain-reply", "hard")]))
+        self.assertEqual((r, rows), (None, [("plain-reply", "count")]))
 
     def test_tool_state_three_values(self):
         snap = {"type": "attachment", "attachment": {"type": "prompt_snapshot", "tools": [{"name": SEND}]}}
@@ -705,7 +703,7 @@ class PlainReply(unittest.TestCase):
     def test_a_call_in_this_turn_proves_the_tool(self):
         p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant(self.LONG))
         r = H.on_stop({"hook_event_name": "Stop", "session_id": "pr2", "transcript_path": p, "last_assistant_message": self.LONG})
-        self.assertIn("send_to_user", r["reason"])
+        self.assertIsNone(r)  # counted, not refused (В-317)
         p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant("Готово."))
         self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "pr3", "transcript_path": p, "last_assistant_message": "Готово."}))
 
@@ -715,13 +713,14 @@ class PlainReply(unittest.TestCase):
     def test_children_are_exempt(self):
         child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"
         self.assertEqual(self.stop("DONE\nbranch x @ abc\ncard notes/T1.md", listing(SEND), first=child, sid="pr5"), (None, []))  # a delegated child: its report goes to the sender
-        self.assertIn("send_to_user", self.stop(self.LONG, listing(SEND), first="Привет", sid="pr5b")[0]["reason"])  # the same text from a coordinator
+        self.assertEqual(self.stop(self.LONG, listing(SEND), first="Привет", sid="pr5b"), (None, [("plain-reply", "count")]))  # the same text from a coordinator: counted
         self.assertEqual(self.stop(self.LONG, listing(SEND), sid="pr6", agent_id="a1"), (None, []))  # a native subagent payload
 
-    def test_reason_lists_the_content_rules_too(self):
-        why = self.stop("Согласен.\nЗапускать?", listing(SEND))[0]["reason"]
-        self.assertIn("send_to_user", why)
-        self.assertIn("запусти", why)
+    def test_content_rules_still_refuse_and_the_reply_is_counted(self):
+        r, rows = self.stop("Согласен.\nЗапускать?", listing(SEND))
+        self.assertNotIn("send_to_user", r["reason"])  # the plain-reply line is gone from the refusal
+        self.assertIn("запусти", r["reason"])  # the content rules stay as before TK-1081
+        self.assertIn(("plain-reply", "count"), rows)
 
     def test_listing_reader(self):
         snap = {"type": "attachment", "attachment": {"type": "prompt_snapshot", "tools": [{"name": SEND}]}}
@@ -730,12 +729,11 @@ class PlainReply(unittest.TestCase):
         self.assertFalse(H.SC.send_tool_listed(transcript(user("hi"), listing("Bash"))))
         self.assertFalse(H.SC.send_tool_listed(os.path.join(tempfile.mkdtemp(), "none.jsonl")))  # unreadable: False, no raise
 
-    def test_process_entry_returns_the_refusal(self):
+    def test_process_entry_returns_nothing_for_a_long_plain_reply(self):
         d = {"hook_event_name": "Stop", "session_id": "pr7", "transcript_path": transcript(listing(SEND), user("Привет"), assistant(self.LONG)),
              "last_assistant_message": self.LONG}
         rc, out, _ = run_hook(d, project=tempfile.mkdtemp())
-        self.assertEqual(json.loads(out)["decision"], "block")
-        self.assertIn("send_to_user", json.loads(out)["reason"])
+        self.assertEqual((rc, out.strip()), (0, ""))  # В-317: the process entry counts the long plain reply and returns nothing
 
 
 class PreCheck(unittest.TestCase):

@@ -976,16 +976,17 @@ def on_stop(d):
             relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), reply)
         except Exception:
             pass
-    plain = None
-    if SC and not short and not d.get("agent_id"):  # a closing over one line while send_to_user exists (TK-1081); a delegated child reports to its sender, not to the owner
+    if SC and not short and not d.get("agent_id"):  # a closing over one line while send_to_user exists (TK-1081, В-317: counted, never refused); a delegated child reports to its sender, not to the owner
         try:
             if not FROM_AGENT.search(first_user_text(path)):
                 plain, blind = SC.plain_reply_check(path, text, sent, CLOSING_MAX)
+                if plain:  # В-317 (owner 14.12): plain text is allowed again; every refusal of shown text is a duplicate in his chat. One count row per long plain reply, no refusal
+                    log_block(d, ["plain-reply"], "count", text)
                 if blind:  # the transcript head names no tool list at all: the check cannot see the tool. Counted, one row per turn, never silent (SessionStart names it)
                     log_block(d, [BLIND_ID], "count", text)
         except Exception:
             pass
-    checks = ext + [("child-relay", relay), ("plain-reply", plain)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)
+    checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
             checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply)))
