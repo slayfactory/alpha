@@ -1,0 +1,32 @@
+#!/bin/sh
+# TK-1080 prototype: the trunk guard as a git reference-transaction hook. No command text is read: git hands over <old> <new> <ref>.
+# MODE (set at install): token | record | both.  RECORDS = the verifier-LAND file (hook-written in the real setup).
+MODE=@MODE@
+RECORDS="@RECORDS@"
+TRUNK=refs/heads/master
+[ "$1" = prepared ] || exit 0          # refs are locked on disk in this state; the hook's exit code aborts the transaction
+Z=0000000000000000000000000000000000000000
+bad=""; hit=""
+while read -r old new ref; do
+  [ "$ref" = "$TRUNK" ] || continue
+  [ "$old" != "$new" ] || [ "$old" = "$Z" ] || continue   # a no-op update (git stash, reset --hard HEAD) changes nothing; old=new=zeros is a DELETE without an expected value
+  hit="$old $new"
+  [ "$new" != "$Z" ] || { bad="deleting $TRUNK"; break; }
+  [ "$old" != "$Z" ] || { bad="update without an expected old value (force or create)"; break; }
+  CD=$(git rev-parse --git-common-dir 2>/dev/null) || { bad="no git dir"; break; }
+  if [ "$MODE" = token ] || [ "$MODE" = both ]; then
+    T="$CD/land-token"
+    [ -f "$T" ] && [ "$(cat "$T")" = "$old $new" ] || { bad="no landing token for $old..$new"; break; }
+    rm -f "$T"                          # one-time: consumed by the first update it matches
+  fi
+  if [ "$MODE" = record ] || [ "$MODE" = both ]; then
+    set -- $(git rev-list --parents -n1 "$new" 2>/dev/null)
+    # $1 = new, $2 = first parent, $3 = second parent, $4 = a third parent (octopus) -> refused
+    [ $# -eq 3 ] || { bad="not a two-parent merge commit"; break; }
+    [ "$2" = "$old" ] || { bad="first parent is not the current trunk"; break; }
+    last=$(grep -F "\"sha\":\"$(printf %.10s "$3")" "$RECORDS" 2>/dev/null | tail -1)
+    case "$last" in *'"verdict":"LAND"'*) ;; *) bad="second parent $3 has no LAND record"; break;; esac
+  fi
+done
+[ -z "$bad" ] || { echo "trunk guard: REFUSED update of $TRUNK ($bad)" >&2; exit 1; }
+exit 0
