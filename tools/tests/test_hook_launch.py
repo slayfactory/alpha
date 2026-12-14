@@ -13,6 +13,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +47,9 @@ def load(path, name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+GENMOD = load(GEN, "hook_prefilter_gen")  # the generator: CAP, pattern(), folds_to_ascii()
 
 
 def py(args, stdin="", env=None, cwd=None):
@@ -85,11 +89,27 @@ class Launcher(unittest.TestCase):
             via = py([LAUNCH, self.hook, *args], stdin='{"x": 1}')
             self.assertEqual((plain[0], plain[2]), (via[0], via[2]), args)  # exit code and stderr
             a, b = json.loads(plain[1]), json.loads(via[1])
-            for d in (a, b):  # the same folder / file, written with the separators the command used
-                d["file"], d["path0"] = d["file"].replace("\\", "/").lower(), d["path0"].replace("\\", "/").lower()
+            for d in (a, b):  # the same folder / file, written with the separators the command used; the folder compared resolved (macOS: /var/... is /private/var/..., TK-1103)
+                d["file"], d["path0"] = d["file"].replace("\\", "/").lower(), os.path.realpath(d["path0"]).replace("\\", "/").lower()
             self.assertEqual(a, b, args)  # __name__ == "__main__", __file__, sys.argv, sys.path[0], stdin
             self.assertEqual(b["name"], "__main__")
         self.assertEqual(py([LAUNCH, self.hook, "exit3"])[0], 3)
+
+    @unittest.skipIf(sys.platform == "win32", "CPython resolves the script's symlinks on POSIX only")
+    def test_the_folder_on_sys_path_is_resolved_as_the_plain_script_run_resolves_it(self):
+        """TK-1103 (found on a Mac: the temp dir /var/... is a link to /private/var/...): `python script.py` puts the REAL folder first on sys.path, a linked script or a linked folder included."""
+        real = os.path.join(os.path.realpath(self.dir), "real")
+        os.mkdir(real)
+        shutil.copy(self.hook, os.path.join(real, "stub_hook.py"))
+        link_dir = os.path.join(self.dir, "linked_dir")
+        os.symlink(real, link_dir)
+        link_file = os.path.join(self.dir, "linked_file.py")
+        os.symlink(os.path.join(real, "stub_hook.py"), link_file)
+        for script in (os.path.join(link_dir, "stub_hook.py"), link_file):
+            plain, via = json.loads(py([script])[1]), json.loads(py([LAUNCH, script])[1])
+            self.assertEqual(via["path0"], plain["path0"], script)
+            self.assertEqual(via["path0"], real, script)
+            self.assertEqual(via["file"], plain["file"], script)  # __file__ stays as written (absolute, not resolved)
 
     def test_a_missing_or_unreadable_hook_blocks_like_a_missing_script(self):
         rc, _out, err = py([LAUNCH, os.path.join(self.dir, "nope.py")])
@@ -106,7 +126,8 @@ class Launcher(unittest.TestCase):
 
     def test_an_early_exit_imports_nothing_heavy(self):
         """The launcher itself must not import re / json / importlib.util: the early exit of a hook is worth only what comes before the first import."""
-        open(self.hook, "w", encoding="utf-8").write('import sys\nsys.stdout.write(",".join(m for m in ("re", "json", "importlib.util", "importlib.machinery", "os") if m in sys.modules))\n')
+        mods = ("re", "json", "importlib.util", "importlib.machinery") + (("os",) if sys.platform == "win32" else ())  # POSIX: the launcher imports os (1 ms) for the realpath of the script folder (TK-1103)
+        open(self.hook, "w", encoding="utf-8").write('import sys\nsys.stdout.write(",".join(m for m in %r if m in sys.modules))\n' % (mods,))
         self.assertEqual(py([LAUNCH, self.hook])[1], py([self.hook])[1])
 
     def test_the_real_hook_gives_the_same_answer_cold_warm_and_without_the_cache(self):
@@ -227,6 +248,21 @@ def pre_command():
     return [h["command"] for g in cfg for h in g["hooks"] if "alpha_hooks.py" in h["command"]][0]
 
 
+def posix_shells():
+    """[(label, argv prefix)] of the shells the hook command may meet: the bash of this machine (3.2 on a Mac, 5 elsewhere), bash in posix mode (what `/bin/sh` is on a Mac), dash (`/bin/sh` of Debian /
+    Ubuntu), zsh (a Mac login shell). A missing one is skipped; the bash 3.2 itself cannot be run on srv, `Portability` below is the guard for what it lacks."""
+    out = [("bash", [BASH]), ("bash --posix", [BASH, "--posix"])]
+    for name in ("dash", "zsh"):
+        path = shutil.which(name)
+        if path:
+            out.append((name, [path]))
+    return out
+
+
+def has_fold(text):
+    return any(c in text for c in GENMOD.folds_to_ascii())
+
+
 @unittest.skipUnless(BASH, "needs bash")
 class Prefilter(unittest.TestCase):
     @classmethod
@@ -238,52 +274,155 @@ class Prefilter(unittest.TestCase):
             open(stub, "w", newline="\n").write('#!/bin/sh\necho "$@" > "$STUB_OUT.args"\ncat > "$STUB_OUT"\n')
             os.chmod(stub, os.stat(stub).st_mode | stat.S_IEXEC)
         cls.words = triggers()
+        cls.cap = GENMOD.CAP
 
-    def shell(self, command, event, project=ROOT):
+    def shell(self, command, event, project=ROOT, sh=None, path=None, env=None):
+        """Run the hook command as the harness does (`<shell> -c <command>`, the event on stdin). -> (exit code, what the python stub read or None when it never started, stderr)."""
         for f in (self.out, self.out + ".args"):
             if os.path.exists(f):
                 os.remove(f)
-        env = dict(os.environ, CLAUDE_PROJECT_DIR=project, STUB_OUT=self.out, PATH=self.stubs + os.pathsep + os.environ["PATH"])
-        p = subprocess.run([BASH, "-c", command], input=event.encode("utf-8"), capture_output=True, env=env, timeout=60)
-        got = open(self.out, "rb").read().decode("utf-8") if os.path.exists(self.out) else None
+        e = dict(os.environ, CLAUDE_PROJECT_DIR=project, STUB_OUT=self.out, PATH=path if path is not None else self.stubs + os.pathsep + os.environ["PATH"])
+        e.update(env or {})
+        data = event if isinstance(event, bytes) else event.encode("utf-8")
+        p = subprocess.run((sh or [BASH]) + ["-c", command], input=data, capture_output=True, env=e, timeout=120)
+        got = open(self.out, "rb").read().decode("utf-8", "replace") if os.path.exists(self.out) else None
         return p.returncode, got, p.stderr.decode("utf-8", "replace")
 
     def event(self, cmd, kind="PreToolUse", tool="Bash"):
         return json.dumps({"session_id": "s", "transcript_path": "C:\\x\\y.jsonl", "cwd": ROOT, "hook_event_name": kind, "tool_name": tool, "tool_input": {"command": cmd}}, ensure_ascii=False)
 
+    def check_event(self, ev, label, sh=None, **kw):
+        """The shell may leave only where Python leaves; and it does leave there unless the event is over the cap or holds a character whose lower-case form is ASCII (those go to Python)."""
+        rc, got, err = self.shell(pre_command(), ev, sh=sh, **kw)
+        self.assertEqual(rc, 0, (label, err))
+        left = got is None
+        py_left = python_leaves_early(ev, self.words)
+        self.assertFalse(left and not py_left, ("HOLE: the shell left, Python would have run the checks", label, ev[:200]))
+        if not left:
+            self.assertEqual(got.rstrip("\n"), ev, label)  # python gets the event untouched
+        if len(ev) <= self.cap and not has_fold(ev):
+            self.assertEqual(left, py_left, ("the shell and Python disagree", label, ev[:200]))
+
     def test_the_generated_file_is_current(self):
         p = subprocess.run([sys.executable, GEN, "--check"], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr)
         text = open(PREFILTER, encoding="utf-8").read()
-        for w in self.words:  # every word of the early exit is in the file, quoted
-            self.assertIn("*'%s'*" % w.lower().replace("'", "'\\''"), text, w)
+        for w in self.words:  # every word of the early exit is in the file, as a case-insensitive pattern
+            self.assertIn(GENMOD.pattern(w.lower()), text, w)
+        self.assertEqual(text.count("*) exit 0 ;;"), 1)  # the one place the shell leaves: the verifier's script (pf_attack2.py) rewrites exactly this line
+        self.assertEqual(text, GENMOD.render(GENMOD.words()))
+
+    def test_the_fold_list_is_every_character_whose_lower_case_holds_ascii(self):
+        full = [c for c in map(chr, range(0x80, sys.maxunicode + 1)) if any(ord(x) < 128 for x in c.lower())]
+        self.assertEqual(GENMOD.folds_to_ascii(), full)
+        self.assertIn("\u212a", full)  # KELVIN SIGN: "\u212aill".lower() == "kill"
 
     def test_the_shell_leaves_where_python_leaves_and_passes_the_whole_event_otherwise(self):
-        cmd = pre_command()
         cases = [("ls -la", "PreToolUse"), ("echo hello world | head -3", "PreToolUse"), ("python -c pass", "PreToolUse"), ("ls", "PostToolUse"), ("git status", "UserPromptSubmit")]
-        cases += [("echo x%sy" % w, "PreToolUse") for w in self.words]
-        cases += [("echo x%sy" % self.words[0].upper(), "PreToolUse"), ("echo привет мир", "PreToolUse")]
+        for w in self.words:  # lower case, and one mixed case: both halves of every [xX]
+            cases.append(("echo x%sy" % w, "PreToolUse"))
+            cases.append(("echo x%sy" % "".join(c.upper() if i % 2 == 0 else c.lower() for i, c in enumerate(w)), "PreToolUse"))
+        cases += [("echo x%sy" % self.words[0].upper(), "PreToolUse"), ("echo привет мир", "PreToolUse"), ("echo Сommit привет", "PreToolUse")]
         for text, kind in cases:
-            ev = self.event(text, kind)
-            rc, got, err = self.shell(cmd, ev)
-            self.assertEqual(rc, 0, (text, err))
-            if python_leaves_early(ev, self.words):
-                self.assertIsNone(got, text)  # python is never started
-            else:
-                self.assertIsNotNone(got, text)
-                self.assertEqual(got.rstrip("\n"), ev, text)  # and it gets the event untouched
+            self.check_event(self.event(text, kind), text)
+
+    def test_odd_events_never_make_the_shell_leave_where_python_would_run_a_check(self):
+        """The verifier's attack list (36 750 events, TK-1099 review): case, Cyrillic look-alikes, the two characters that lower-case to ASCII, escapes, a word on the 8192 border."""
+        adv = ["GIT PUSH --FORCE", "git -C x Push -f", "cd x && git commit -m y", "FOO=1 git push", "git pu\\\nsh --force", "echo привет && git push", "Сommit", "\u212Aill 1", "kіll", "\u0130",
+               "git\tpush", "'p'u's'h'", 'p"u"sh', "$(echo pu)sh", "git ${X}push", "echo x\r\npush", "\\u0070ush", "C:\\Users\\Георгий\\.claude\\x", "a" * 8100 + " push", "x" * 8185 + "push",
+               "echo \u212Aill", "echo PUSH\u0130", "\u0130\u212A", "echo ж" + "ж" * 100 + "PuSh"]
+        for text in adv:
+            self.check_event(self.event(text), text[:40])
+
+    def test_every_shell_gives_the_same_decisions(self):
+        """dash, bash in posix mode and zsh read the same file: `/bin/sh` is one of them wherever the harness starts `sh -c`."""
+        cases = ["ls -la", "echo hello", "git push --force", "GIT PUSH", "cd x && git commit -m y", "echo привет", "echo \u212Aill", "echo \u0130", "ls | head", "cargo build", "PYTEST -q", "land.SH x",
+                 "echo claude/x", "echo CLAUDE/*", "echo x" + "quiet " * 150]
+        shells = posix_shells()
+        self.assertGreaterEqual(len(shells), 2)
+        for label, sh in shells:
+            for text in cases:
+                self.check_event(self.event(text), (label, text[:40]), sh=sh)
+            self.check_event(self.event("ls", "PostToolUse"), (label, "post"), sh=sh)
+
+    def test_the_decisions_do_not_depend_on_the_locale(self):
+        for loc in ("C", "C.UTF-8", "en_US.UTF-8"):
+            for text in ("ls -la", "echo привет", "git push --force", "echo \u212Aill", "echo ПУШ push"):
+                self.check_event(self.event(text), (loc, text), env={"LC_ALL": loc})
+
+    def test_an_invalid_byte_never_hides_a_word(self):
+        """A raw 0xFF in front of `push`: whatever the locale does with the broken sequence, the event reaches Python."""
+        for loc in ("C", "C.UTF-8"):
+            ev = b'{"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "echo \xff\xfe git push --force"}}'
+            rc, got, err = self.shell(pre_command(), ev, env={"LC_ALL": loc})
+            self.assertEqual(rc, 0, err)
+            self.assertIsNotNone(got, loc)
 
     def test_a_long_event_reaches_python_whole_whether_or_not_it_holds_a_word(self):
-        cmd = pre_command()
         for tail in ("quiet filler " * 2000, "filler " * 1500 + " commit"):
             ev = self.event("echo " + tail)
-            self.assertGreater(len(ev), 8192)
-            rc, got, err = self.shell(cmd, ev)
+            self.assertGreater(len(ev), self.cap)
+            rc, got, err = self.shell(pre_command(), ev)
             self.assertEqual(rc, 0, err)
-            if python_leaves_early(ev, self.words):
-                self.assertIsNone(got)
-            else:
-                self.assertEqual(got.rstrip("\n"), ev)
+            self.assertIsNotNone(got)  # over the cap the shell does not match: Python decides (it leaves itself when the event is quiet)
+            self.assertEqual(got.rstrip("\n"), ev)
+
+    def test_the_cap_is_exact_and_a_huge_event_costs_no_match(self):
+        base = len(self.event("echo "))
+        at = self.event("echo " + "q" * (self.cap - base))
+        over = self.event("echo " + "q" * (self.cap - base + 1))
+        self.assertEqual((len(at), len(over)), (self.cap, self.cap + 1))
+        self.assertIsNone(self.shell(pre_command(), at)[1])  # at the cap the shell still matches (and leaves)
+        self.assertIsNotNone(self.shell(pre_command(), over)[1])  # one over: Python
+        huge = self.event("echo " + "q" * 1_000_000)  # measured on srv before the cap: 7.5 s for 1 MB, past the hook timeout of 20 s = the call passes unchecked
+        t = time.time()
+        rc, got, err = self.shell(pre_command(), huge)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(got.rstrip("\n"), huge)
+        self.assertLess(time.time() - t, 15, "a 1 MB event must reach Python without a shell match")
+
+    def test_an_empty_or_unreadable_event_is_denied_never_passed(self):
+        stubs = tempfile.mkdtemp()
+        failing = os.path.join(stubs, "cat")
+        open(failing, "w", newline="\n").write("#!/bin/sh\nprintf partial\nexit 1\n")  # a read that dies half way
+        os.chmod(failing, os.stat(failing).st_mode | stat.S_IEXEC)
+        only = tempfile.mkdtemp()  # a PATH with `python` and no `cat`
+        shutil.copy(os.path.join(self.stubs, "python"), os.path.join(only, "python"))
+        real = self.event("git push --force " + "x" * (self.cap + 100)).encode()  # longer than what bash reads without `cat`: every shell needs the cat that fails below
+        for label, sh in posix_shells():
+            for what, ev, pre, path in (("empty", b"", "", None), ("whitespace only", b"\n \t\r\n", "", None), ("not an object", b"null\n", "", None), ("stdin is a directory", b"", "exec 0<.; ", None),
+                                        ("cat fails", real, "", stubs + os.pathsep + self.stubs), ("no cat at all", real, "", only)):
+                if what == "stdin is a directory" and os.name == "nt":  # a directory cannot be opened as a file there; with fd 0 CLOSED bash's own `cat` waits on its own pipe (not a state a harness creates)
+                    continue
+                rc, got, err = self.shell(pre + pre_command(), ev, sh=sh, path=path)
+                self.assertEqual(rc, 2, (label, what, err))
+                self.assertIsNone(got, (label, what))
+
+    def test_a_missing_unreadable_or_empty_prefilter_denies_in_every_shell(self):
+        """The TK-1099 command had `. prefilter.sh || exit 2`: bash 3.2 in posix mode (macOS /bin/sh) exits 1 itself when the file is missing = a non-blocking error = the call passes."""
+        def project(kind):
+            d = tempfile.mkdtemp()
+            hooks = os.path.join(d, ".claude", "hooks")
+            os.makedirs(hooks)
+            pf = os.path.join(hooks, "prefilter.sh")
+            if kind == "directory":
+                os.mkdir(pf)
+            elif kind == "empty":
+                open(pf, "w", encoding="utf-8", newline="\n").close()
+            elif kind == "comment only":
+                open(pf, "w", encoding="utf-8", newline="\n").write("# truncated before it read the event\n")
+            elif kind == "cut in the middle":
+                open(pf, "w", encoding="utf-8", newline="\n").write(open(PREFILTER, encoding="utf-8").read()[:-120])
+            elif kind == "sets nothing":
+                open(pf, "w", encoding="utf-8", newline="\n").write("HOOK_STDIN=\n")
+            return d
+        for label, sh in posix_shells():
+            for kind in ("missing", "directory", "empty", "comment only", "cut in the middle", "sets nothing"):
+                rc, got, err = self.shell(pre_command(), self.event("git push --force"), sh=sh, project=project(kind))
+                self.assertEqual(rc, 2, (label, kind, err))
+                self.assertIsNone(got, (label, kind))
+            rc, got, _err = self.shell(pre_command(), self.event("git push --force"), sh=sh, project="")  # CLAUDE_PROJECT_DIR unset / empty: the file is not found
+            self.assertEqual((rc, got), (2, None), label)
 
     def test_the_command_runs_python_through_the_launcher_with_the_flag(self):
         cmd = pre_command()
@@ -294,15 +433,42 @@ class Prefilter(unittest.TestCase):
         self.assertIn("launch.py", args)
         self.assertIn("alpha_hooks.py", args)
 
-    def test_a_missing_prefilter_blocks_instead_of_switching_the_check_off(self):
-        rc, got, _err = self.shell(pre_command(), self.event("ls"), project=tempfile.mkdtemp())
-        self.assertEqual(rc, 2)
-        self.assertIsNone(got)
+    def test_pythons_exit_code_is_the_commands_exit_code(self):
+        """The event is piped to Python (`printf | python`): the exit status of the pipe is Python's, so a deny (2) of the hook is a deny of the call."""
+        stubs = tempfile.mkdtemp()
+        for name in ("python", "python3"):
+            p = os.path.join(stubs, name)
+            open(p, "w", newline="\n").write("#!/bin/sh\ncat >/dev/null\nexit 2\n")
+            os.chmod(p, os.stat(p).st_mode | stat.S_IEXEC)
+        for label, sh in posix_shells():
+            rc, _got, _err = self.shell(pre_command(), self.event("git push --force"), sh=sh, path=stubs + os.pathsep + os.environ["PATH"])
+            self.assertEqual(rc, 2, label)
+
+    def test_python_not_found_is_a_deny_and_python3_is_the_fallback(self):
+        """`python` missing on a Mac: the command takes python3; neither = exit 2 (127 would be a non-blocking error and the call would pass); any other exit code of Python passes through."""
+        cat_only = tempfile.mkdtemp()  # dash has no builtin cat: a PATH with `cat` and no interpreter
+        open(os.path.join(cat_only, "cat"), "w", newline="\n").write('#!/bin/sh\nexec "%s" "$@"\n' % shutil.which("cat").replace("\\", "/"))
+        os.chmod(os.path.join(cat_only, "cat"), 0o755)
+        only3 = tempfile.mkdtemp()
+        shutil.copy(os.path.join(cat_only, "cat"), only3)
+        shutil.copy(os.path.join(self.stubs, "python3"), os.path.join(only3, "python3"))
+        three = tempfile.mkdtemp()
+        shutil.copy(os.path.join(cat_only, "cat"), three)
+        open(os.path.join(three, "python"), "w", newline="\n").write("#!/bin/sh\ncat >/dev/null\nexit 3\n")
+        os.chmod(os.path.join(three, "python"), 0o755)
+        for label, sh in posix_shells():
+            rc, got, err = self.shell(pre_command(), self.event("git push --force"), sh=sh, path=cat_only)
+            self.assertEqual((rc, got), (2, None), (label, err))
+            rc, got, err = self.shell(pre_command(), self.event("git push --force"), sh=sh, path=only3)
+            self.assertEqual(rc, 0, (label, err))
+            self.assertIsNotNone(got, label)
+            rc, _got, _err = self.shell(pre_command(), self.event("git push --force"), sh=sh, path=three)
+            self.assertEqual(rc, 3, label)
 
     def test_the_user_level_command_starts_no_python_in_a_project_with_its_own_hook(self):
-        home = tempfile.mkdtemp()
-        subprocess.run([sys.executable, INSTALL, "--home", home], capture_output=True, text=True, check=True)
-        sp = os.path.join(home, ".claude", "settings.json")
+        target = tempfile.mkdtemp()
+        subprocess.run([sys.executable, INSTALL, "--home", target], capture_output=True, text=True, check=True)
+        sp = os.path.join(target, ".claude", "settings.json")
         hooks = json.load(open(sp, encoding="utf-8"))["hooks"]
         for ev_name in ("UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"):
             cmd = hooks[ev_name][0]["hooks"][0]["command"]
@@ -315,9 +481,138 @@ class Prefilter(unittest.TestCase):
             args = open(self.out + ".args", encoding="utf-8").read()
             self.assertIn("launch.py", args)
             self.assertIn("workflow_hooks.py", args)
-        self.assertTrue(os.path.exists(os.path.join(home, ".claude", "hooks", "launch.py")))
-        again = subprocess.run([sys.executable, INSTALL, "--check", "--home", home], capture_output=True, text=True)
+        self.assertTrue(os.path.exists(os.path.join(target, ".claude", "hooks", "launch.py")))
+        again = subprocess.run([sys.executable, INSTALL, "--check", "--home", target], capture_output=True, text=True)
         self.assertEqual(again.returncode, 0, again.stdout)
+
+
+# ---------- nothing newer than the shell of a Mac (bash 3.2) / POSIX sh in what ships ----------
+
+BASH4 = [  # (what, regex): a construct bash 3.2 (macOS /bin/bash, 2007) or POSIX sh does not have
+    ("read -N", r"\bread\b[^\n;&|]*\s-[A-Za-z]*N"),
+    ("read -i", r"\bread\b[^\n;&|]*\s-[A-Za-z]*i\b"),
+    ("read -t <fraction>", r"\bread\b[^\n;&|]*\s-t\s*\d*\.\d"),
+    ("mapfile / readarray", r"\b(?:mapfile|readarray)\b"),
+    ("declare/local/typeset -A -n -g", r"\b(?:declare|typeset|local)\s+(?:-\w+\s+)*-\w*[Ang]\w*"),
+    ("${x,,} ${x^^}", r"\$\{[A-Za-z_][A-Za-z_0-9]*(?:\[[^\]]*\])?(?:,,?|\^\^?)[^}]*\}"),
+    ("${x@Q} transforms", r"\$\{[^}\n]*@[QEPAaKkLUu]\}"),
+    ("coproc", r"\bcoproc\b"),
+    ("|&", r"\|&"),
+    (";;& / ;& in case", r";;&|(?<!;);&(?!&)"),
+    ("&>>", r"&>>"),
+    ("shopt -s of a bash 4 option", r"\bshopt\s+-s\s+(?:\S+\s+)*(?:globstar|lastpipe|autocd|dirspell|direxpand|checkjobs|compat\d+)\b"),
+    ("wait -n", r"\bwait\s+-[a-z]*n"),
+    ("EPOCHSECONDS / BASHPID / SRANDOM", r"\b(?:EPOCHSECONDS|EPOCHREALTIME|BASHPID|SRANDOM|BASH_ARGV0)\b"),
+    ("[ -v var ]", r"\[\[?\s+-[vR]\s"),
+    ("printf %(fmt)T", r"printf\b[^\n]*%\([^)]*\)T"),
+    ("{1..10..2} / {01..10}", r"\{-?\d+\.\.-?\d+\.\.\d+\}|\{0\d+\.\.\d+\}"),
+    ("{fd}> named descriptors", r"\{[A-Za-z_]\w*\}[<>]"),
+    ("${a[-1]}", r"\$\{[A-Za-z_]\w*\[-\d+\]\}"),
+]
+POSIX_ONLY = [  # bash / zsh only: the PreToolUse command and prefilter.sh run in `sh`
+    ("[[ ]]", r"\[\["), ("<<< here-string", r"<<<"), ("array / ${!x}", r"\$\{[A-Za-z_]\w*\[|\$\{!"), ("$'..'", r"\$'"), ("process substitution", r"[<>]\("), ("function keyword", r"(?m)^\s*function\s"),
+    ("local", r"\blocal\b"), ("source", r"\bsource\b"), ("&> redirect", r"&>"), ("echo -e", r"\becho\s+-[a-zA-Z]*e"), ("== in [ ]", r"\[ [^\]]*==")]
+
+
+def shell_code(text):
+    """The text without its full-line comments (the generated file talks about `read -N` in its own header)."""
+    return "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+
+
+def hits(table, text):
+    return [(what, m.group(0)[:60]) for what, rx in table for m in [re.search(rx, text)] if m]
+
+
+class Portability(unittest.TestCase):
+    """The Mac's bash is 3.2 and cannot be run on srv: this is the guard for what the shell files and hook commands that ship may use (TK-1103: `read -N` and `${x,,}` were bash 4, the filter read an
+    empty event on the Mac and every call passed)."""
+
+    def shipped_files(self):
+        """prefilter.sh and every shell script of the portable tree (`*.sh`, or a `#!...sh` first line): bin/land.sh, bin/land_lib.sh, hooks/reference-transaction.sh."""
+        out = [PREFILTER]
+        for base, _dirs, files in os.walk(os.path.join(PW_HOOKS, "..")):
+            for n in files:
+                p = os.path.join(base, n)
+                if "__pycache__" in p or n.endswith((".py", ".md", ".json", ".pyc")):
+                    continue
+                with open(p, "rb") as f:
+                    first = f.readline(200)
+                if n.endswith(".sh") or (first.startswith(b"#!") and b"sh" in first):
+                    out.append(p)
+        return sorted(set(os.path.normpath(p) for p in out))
+
+    def commands(self):
+        """Every hook command that ships: this project's settings.json and the settings the installer writes."""
+        found = {}
+        target = tempfile.mkdtemp()
+        subprocess.run([sys.executable, INSTALL, "--home", target], capture_output=True, text=True, check=True)
+        for label, path in (("settings.json", SETTINGS), ("installer", os.path.join(target, ".claude", "settings.json"))):
+            for ev, groups in json.load(open(path, encoding="utf-8"))["hooks"].items():
+                for g in groups:
+                    for h in g["hooks"]:
+                        found["%s:%s:%s" % (label, ev, h["command"][:30])] = h["command"]
+        return found
+
+    def test_the_detector_sees_every_construct_it_names(self):
+        bad = {"read -N": "IFS= read -r -N 8192 X", "read -i": "read -e -i foo X", "read -t <fraction>": "read -t 0.5 x", "mapfile / readarray": "mapfile -t a < f", "declare/local/typeset -A -n -g": "declare -A m=()",
+               "${x,,} ${x^^}": "case ${HOOK_STDIN,,} in", "${x@Q} transforms": 'echo "${x@Q}"', "coproc": "coproc X { cat; }", "|&": "a |& b", ";;& / ;& in case": "x) a ;&",
+               "&>>": "a &>> f", "shopt -s of a bash 4 option": "shopt -s globstar", "wait -n": "wait -n", "EPOCHSECONDS / BASHPID / SRANDOM": "echo $EPOCHSECONDS", "[ -v var ]": "[[ -v X ]]",
+               "printf %(fmt)T": "printf '%(%s)T' -1", "{1..10..2} / {01..10}": "echo {1..9..2}", "{fd}> named descriptors": "exec {fd}>f", "${a[-1]}": "echo ${a[-1]}"}
+        self.assertEqual(sorted(bad), sorted(w for w, _ in BASH4))
+        for what, sample in bad.items():
+            self.assertIn(what, [w for w, _ in hits(BASH4, sample)], sample)
+        for ok in ("IFS= read -r line", "read -r -d '' x", "declare -a arr", "local x=1", "printf '%s\\n' x", "x=${y:-z}", "echo ${#x}", "case $x in *a*) ;; esac", "echo a && b", "[ -n \"$x\" ]", "a >f 2>&1",
+                   "echo {1..3}", "wait $pid"):
+            self.assertEqual(hits(BASH4, ok), [], ok)
+
+    def test_the_tk1099_filter_would_have_been_caught(self):
+        old = "IFS= read -r -N 8192 HOOK_STDIN && HOOK_STDIN=$HOOK_STDIN$(cat)\nif [ \"${BASH_VERSINFO[0]:-0}\" -ge 4 ]; then\n  case ${HOOK_STDIN,,} in\n"
+        got = [w for w, _ in hits(BASH4, shell_code(old))]
+        self.assertIn("read -N", got)
+        self.assertIn("${x,,} ${x^^}", got)
+        self.assertIn("array / ${!x}", [w for w, _ in hits(POSIX_ONLY, old)])
+
+    def test_no_shipped_shell_file_uses_a_bash_4_construct(self):
+        files = self.shipped_files()
+        self.assertTrue(any(f.endswith("prefilter.sh") for f in files))
+        self.assertTrue(any(f.endswith("land.sh") for f in files), files)  # tools/portable-workflow/bin/land.sh (installed to ~/.claude/bin)
+        self.assertTrue(any(f.endswith("reference-transaction.sh") for f in files), files)
+        for f in files:
+            self.assertEqual(hits(BASH4, shell_code(open(f, encoding="utf-8", errors="replace").read())), [], f)
+
+    def test_no_generated_text_uses_a_bash_4_construct(self):
+        self.assertEqual(hits(BASH4, shell_code(GENMOD.render(GENMOD.words()))), [])
+        for label, cmd in self.commands().items():
+            self.assertEqual(hits(BASH4, cmd), [], label)
+
+    def test_the_filter_and_the_pretool_command_are_posix_sh(self):
+        """They run under whatever `sh -c` is: dash, bash 3.2 --posix, zsh. Not even a bash 3 feature."""
+        self.assertEqual(hits(POSIX_ONLY, shell_code(open(PREFILTER, encoding="utf-8").read())), [])
+        self.assertEqual(hits(POSIX_ONLY, pre_command()), [])
+        for label, cmd in self.commands().items():
+            self.assertEqual(hits(POSIX_ONLY, cmd), [], label)
+
+    def test_the_one_bash_only_line_of_the_filter_is_behind_a_bash_version_test(self):
+        """`read -d '' -n N` is bash 2.05+ and does not exist in dash / zsh: it may stand only in the arm that `case ${BASH_VERSION-}` sends bash 3+ to (the fork-free read: 70 ms saved per call in the Git Bash of
+        Windows); every other shell takes `$(cat)`."""
+        code = shell_code(open(PREFILTER, encoding="utf-8").read())
+        reads = [l for l in code.splitlines() if re.search(r"\bread\s+-", l)]
+        self.assertEqual(len(reads), 1, reads)
+        arm = re.search(r"case \$\{BASH_VERSION-\} in\n(.*?)\n  \*\) HOOK_STDIN=\$\(cat\)", code, re.S)
+        self.assertIsNotNone(arm, "the BASH_VERSION case with a `$(cat)` arm for every other shell")
+        self.assertIn(reads[0], arm.group(1))
+        self.assertTrue(arm.group(1).lstrip().startswith("[3-9].*|[1-9][0-9].*)"))  # bash 3 and newer only
+
+    def test_the_filter_and_the_commands_parse_in_dash_and_posix_bash(self):
+        shells = [s for s in posix_shells() if s[0] in ("dash", "bash --posix")]
+        self.assertTrue(shells)
+        cmds = [pre_command()] + list(self.commands().values())
+        for label, sh in shells:
+            p = subprocess.run(sh + ["-n", PREFILTER], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, (label, p.stderr))
+            for cmd in cmds:
+                p = subprocess.run(sh + ["-n", "-c", cmd], capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, (label, cmd[:60], p.stderr))
 
 
 class Commands(unittest.TestCase):
@@ -332,7 +627,8 @@ class Commands(unittest.TestCase):
                     cmd = h["command"]
                     if "alpha_hooks.py" in cmd:
                         seen += 1
-                        self.assertIn('python -S "$CLAUDE_PROJECT_DIR/tools/portable-workflow/hooks/launch.py" "$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py"', cmd, event)
+                        interp = '"$P"' if event == "PreToolUse" else "python"  # the PreToolUse command picks python / python3 itself (a Mac has no `python`)
+                        self.assertIn(interp + ' -S "$CLAUDE_PROJECT_DIR/tools/portable-workflow/hooks/launch.py" "$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py"', cmd, event)
                         self.assertEqual(("prefilter.sh" in cmd), event == "PreToolUse", event)  # the shell filter is only for the PreToolUse event it was built from
         self.assertEqual(seen, 6)  # SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse
         self.assertTrue(os.path.isfile(LAUNCH))
@@ -340,8 +636,11 @@ class Commands(unittest.TestCase):
 
     def test_pretool_command_fails_closed_and_reads_the_event_from_the_filter(self):
         cmd = pre_command()
-        self.assertTrue(cmd.startswith('. "$CLAUDE_PROJECT_DIR/.claude/hooks/prefilter.sh" || exit 2; python -S '), cmd)
-        self.assertTrue(cmd.endswith('<<<"$HOOK_STDIN"'), cmd)
+        self.assertTrue(cmd.startswith('F="$CLAUDE_PROJECT_DIR/.claude/hooks/prefilter.sh"; HOOK_STDIN=; [ -r "$F" ] && . "$F" && [ -n "$HOOK_STDIN" ] || exit 2\n'), cmd)
+        self.assertIn('P=python; command -v python >/dev/null 2>&1 || P=python3\n', cmd)
+        self.assertIn('alpha_hooks.py" <<HOOK_EVENT_END_8f3a\n$HOOK_STDIN\nHOOK_EVENT_END_8f3a\n', cmd)  # the event reaches Python through a here-document: no fork (a pipe costs 50 ms in the Git Bash of Windows), POSIX
+        self.assertTrue(cmd.endswith('rc=$?; [ "$rc" -lt 126 ] || [ "$rc" -gt 127 ] || exit 2; exit "$rc"'), cmd)  # python not found / not executable = a deny, never the 127 that lets the call pass
+        self.assertNotIn("<<<", cmd)  # a here-string is bash / zsh only; `sh` (dash) cannot parse it
 
     def test_subagent_start_keeps_its_plain_command(self):
         cmd = self.hooks()["SubagentStart"][0]["hooks"][0]["command"]
