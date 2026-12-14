@@ -1,0 +1,17 @@
+# TK-1105 part 2: slaywf docs and the case-insensitive export scan
+
+Owner words: «нет пока стоп. теперь надо воркфлоу сделать глобальным и отделить его от процессов альфы. чтобы нак маке и в других местных проектах можно было запустить новый проект и воркфлоу там был» · «делай. можно так и назвать типа slaywf реп в slayfactory». Part 1 (the exported test files) and the card `kb/task/TK-1105.md` are the other executor's.
+
+## Done (branch worktree-agent-a8143419e4b2a3260)
+1. `tools/portable-workflow/README.md` table row for `settings.json`: no hard-coded count. `install.py` writes one entry per `EVENTS` item (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse = 6) plus the SubagentStart entry of `subagent_start.py` = 7 (the Mac got 7), and the native child cap in `env`. The Sync rule says «every hook entry `install.py` writes».
+2. README «New project»: slaywf is the published home (a new machine installs from a clone of it), alpha's `tools/portable-workflow/` is where it is edited and tested under the landing gate, `tools/slaywf_export.py --check <clone>` shows drift; Sync rule gains the slaywf side in one clause. `tools/portable-workflow/CLAUDE.md` line 3 names `slayfactory/slaywf` as the source (owner quote and alpha card ids verbatim). `install.py --check` differs on the `CLAUDE.md` block until a landing installs it: expected. Not touched: `docs/plan/harness-handoff/user-CLAUDE-2026-12-13.md` (a dated copy of the block, a plan document).
+3. `tools/slaywf_export.py` `scan()`: both the line and every FORBIDDEN entry are `casefold()`ed; the hit still names the FORBIDDEN entry; exit 2 and «nothing written» unchanged. Bug proved before the fix (измерено): the previous scan gave 0 hits for `# the StorageBox` / `KEY = bybit_secret`; the new one gives 2. The committed tree exports 43 files with 0 hits under casefold, so no exported word holds a forbidden token in another case (TOKEN_MAP renames `BYBIT_` to `SVC_` and `alpha_hooks` to `project_hook` case-sensitively on purpose: a mixed-case leftover is now refused, not silently renamed).
+   Tests added in `tools/tests/test_slaywf_export.py`: every FORBIDDEN entry in four spellings (upper, lower, swapcase, alternating) is one hit; real examples (`StorageBox`, `bybit_key`, `George stern`, `SK-ANT-api03`, `-----begin rsa`); a near miss is no hit; a committed mixed-case planted file refuses the export with exit 2, both lines named, nothing written.
+4. Run on srv via `tools/land_remote.py` (final commit): test_slaywf_export.py + test_portable_land.py + test_new_project.py + test_map_covers.py = 167 passed, 1 skipped, 0 failed, wall 45.5 s (first run 56.1 s; base 53 s). Export of the worktree: 43 files, scan hits 0, `--check` of the written tree IDENTICAL.
+
+## Not checked
+- The other executor's test files are not in this branch: after both branches land, the scan runs again on the merged tree (a mixed-case `bybit_` or `Alpha_Hooks` added by part 1 would now refuse the export, loudly).
+- `casefold` is the Unicode fold: a lookalike letter from another script is not caught (the scan was never a transliteration filter).
+
+## Development paths
+The scan now holds for any letter case. Next: the same FORBIDDEN list could run as a pre-landing check on `tools/portable-workflow/` itself (today it runs at export time only), so a leak is refused where it is written, not where it is exported.
