@@ -1046,6 +1046,22 @@ class SpeedTimeSplit(unittest.TestCase):
         return H.on_subagent_stop(d)
 
 
+def cases_prose():
+    return {
+        "export BYBIT_API_SECRET=abc123 && ls": ("abc123", "export BYBIT_API_SECRET=*** && ls"),
+        "TOKEN=\"a b c\" run": ("a b c", "TOKEN=*** run"),
+        "x PASSWD='p w' y": ("p w", "x PASSWD=*** y"),
+        "curl --api-key=zzz9 --user bob": ("zzz9", "curl --api-key=*** --user bob"),
+        "tool --password hunter2 --next 1": ("hunter2", "tool --password *** --next 1"),
+        "tool --auth-token \"a b\" go": ("a b", "tool --auth-token *** go"),
+        'curl -H "Authorization: Bearer abc.def" u': ("abc.def", 'curl -H "Authorization: ***" u'),
+        "curl -H 'authorization: Basic QWxhZGRpbg==' u": ("QWxhZGRpbg", "curl -H 'authorization: ***' u"),
+        'curl -H "X-Api-Key: k1k1" u': ("k1k1", 'curl -H "X-Api-Key: ***" u'),
+        "say Bearer eyJhb.c.d now": ("eyJhb", "say Bearer *** now"),
+        "git clone https://user:p4ssw0rd@host.io/r.git": ("p4ssw0rd", "git clone https://user:***@host.io/r.git"),
+    }
+
+
 class BlockLogText(unittest.TestCase):
     """TK-1074: every block row keeps the refused text; the live log takes only real sessions; a record path with a space is opened;
     the time-label message says what is wanted."""
@@ -1072,8 +1088,8 @@ class BlockLogText(unittest.TestCase):
         rows = [json.loads(x) for x in open(log, encoding="utf-8")]
         self.assertEqual(rows[0]["text"], self.BAD["last_assistant_message"])
         self.assertEqual(len(rows[1]["text"]), H.TEXT_MAX)
-        self.assertEqual(rows[-1]["text"], "git push --force origin master")
-        self.assertTrue(all(set(r) == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment
+        self.assertEqual((rows[-1]["text"], rows[-1]["shell"]["heads"], rows[-1]["shell"]["len"]), ("", ["git push"], len("git push --force origin master")))  # a command: no text
+        self.assertTrue(all(set(r) - {"shell"} == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment
 
     def test_live_log_takes_only_a_real_session(self):
         for fake in ("s", "x", "t", "x1", None, ""):
@@ -1123,32 +1139,63 @@ class BlockLogText(unittest.TestCase):
         self.assertIsNone(r)
         self.assertEqual(len(H.SC.record_paths(text, {"cwd": root})), 3)  # the cap stays
 
-    def test_secrets_are_masked_in_the_stored_text(self):
-        cases = {
-            "export BYBIT_API_SECRET=abc123 && ls": ("abc123", "export BYBIT_API_SECRET=*** && ls"),
-            "TOKEN=\"a b c\" run": ("a b c", "TOKEN=*** run"),
-            "x PASSWD='p w' y": ("p w", "x PASSWD=*** y"),
-            "curl --api-key=zzz9 --user bob": ("zzz9", "curl --api-key=*** --user bob"),
-            "tool --password hunter2 --next 1": ("hunter2", "tool --password *** --next 1"),
-            "tool --auth-token \"a b\" go": ("a b", "tool --auth-token *** go"),
-            'curl -H "Authorization: Bearer abc.def" u': ("abc.def", 'curl -H "Authorization: ***" u'),
-            "curl -H 'authorization: Basic QWxhZGRpbg==' u": ("QWxhZGRpbg", "curl -H 'authorization: ***' u"),
-            'curl -H "X-Api-Key: k1k1" u': ("k1k1", 'curl -H "X-Api-Key: ***" u'),
-            "say Bearer eyJhb.c.d now": ("eyJhb", "say Bearer *** now"),
-            "git clone https://user:p4ssw0rd@host.io/r.git": ("p4ssw0rd", "git clone https://user:***@host.io/r.git"),
-        }
+    def test_prose_is_masked_as_a_second_layer(self):
         log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
         with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
-            for cmd, (secret, want) in cases.items():
+            for n, (cmd, (secret, want)) in enumerate(cases_prose().items()):
                 self.assertEqual(H.mask_secrets(cmd), want, cmd)
-                H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x", "tool_input": {"command": cmd + " && git push --force origin master"}})
-        raw = open(log, encoding="utf-8").read()
-        rows = [json.loads(x) for x in raw.splitlines()]
-        self.assertEqual(len(rows), len(cases))
-        for (cmd, (secret, want)), r in zip(cases.items(), rows):
+                H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["promise"], "hard", cmd + " and the rest")
+        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
+        for (cmd, (secret, want)), r in zip(cases_prose().items(), rows):
             self.assertNotIn(secret, r["text"], cmd)
-            self.assertIn("git push --force origin master", r["text"])  # the rest of the command stays readable
-            self.assertEqual(r["hook"], rows[0]["hook"])
+            self.assertTrue(r["text"].endswith("and the rest"))
+
+    SHELL_FORMS = ["$env:BYBIT_API_KEY = 'abc9x'", "curl -H 'api-key: abc9x' https://h/x", """curl -d '{"api_key": "abc9x"}' https://h/x""",
+                   "mysql -u root -pabc9x db", "curl -u user:abc9x https://h/x", "export BYBIT_API_SECRET=abc9x", 'TOKEN="abc9x def" run',
+                   "tool --password abc9x", "tool --api-key=abc9x", 'curl -H "Authorization: Bearer abc9x" u', 'curl -H "X-Api-Key: abc9x" u',
+                   "git clone https://user:abc9x@host.io/r.git", "echo abc9x | base64", "cat <<EOF\nabc9x\nEOF\n", "Set-Content f @'\nabc9x\n'@\n", "Set-Item env:KEY abc9x",
+                   "$p = ConvertTo-SecureString 'abc9x' -AsPlainText"]
+
+    def test_a_refused_shell_command_is_never_stored_as_text(self):
+        log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            for tool in ("Bash", "PowerShell"):
+                for cmd in self.SHELL_FORMS:
+                    H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "session_id": "x", "tool_use_id": "toolu_1",
+                                  "tool_input": {"command": cmd + "; git push --force origin master"}})
+        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
+        self.assertEqual(len(rows), 2 * len(self.SHELL_FORMS))
+        for r in rows:
+            self.assertNotIn("abc9x", json.dumps(r, ensure_ascii=False))
+            self.assertEqual((r["text"], r["shell"]["heads"][-1], r["shell"]["tool_use_id"], r["hook"]), ("", "git push", "toolu_1", rows[0]["hook"]))
+            self.assertIn(r["tool_name"] if "tool_name" in r else r["shell"]["tool"], ("Bash", "PowerShell"))
+            self.assertGreater(r["shell"]["len"], 20)
+        for open_form in ("cat <<EOF\nabc9x\nEOF; git push", "Set-Content f @'\nabc9x", "cat <<'EOF' | tee x\nabc9x\nabc9x"):  # no closing line: the body is no program
+            self.assertNotIn("abc9x", json.dumps(H.shell_shape(open_form)), open_form)
+        self.assertEqual(H.shell_shape("sudo systemctl restart alpha-x --now && ssh -i k root@h 'rm -rf /' | tee out.txt")["heads"],
+                         ["systemctl restart", "ssh", "tee"])
+
+    def test_record_named_like_a_record_is_found_outside_reviews_after_other_names(self):
+        root = tempfile.mkdtemp()
+        for n in ("a.md", "b.md", "c.md", "d.md"):
+            open(os.path.join(root, n), "w", encoding="utf-8").write("x")
+        out = os.path.join(root, "my projects", "notes")
+        os.makedirs(out)
+        rec = os.path.join(out, "tk1074-verifier-2026-12-14.md")
+        open(rec, "w", encoding="utf-8").write(RECORD2)
+        other = os.path.join(out, "plain.md")
+        open(other, "w", encoding="utf-8").write("x")
+        text = "Read a.md b.md c.md d.md first, see " + other + "\nrecord " + rec
+        got = H.SC.record_paths(text, {"cwd": root})
+        self.assertIn(rec, got)
+        self.assertEqual(got[0], rec)
+        self.assertLessEqual(len(got), 3)  # a file that is no record does not grow the cap
+        r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "verifier", "cwd": root, "last_assistant_message": "LAND x abc1234\n" + text})
+        self.assertIsNone(r)
+        many = "".join(" %s" % os.path.join(out, "tk%d-critic-2026-12-14.md") % n for n in range(1, 6))
+        for n in range(1, 6):
+            open(os.path.join(out, "tk%d-critic-2026-12-14.md" % n), "w", encoding="utf-8").write("x")
+        self.assertEqual(len(H.SC.record_paths(many, {"cwd": root})), 5)  # every record-form file counts, no cap of 3
 
 
 if __name__ == "__main__":

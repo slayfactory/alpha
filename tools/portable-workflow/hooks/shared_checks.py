@@ -86,6 +86,10 @@ def checkout_roots(root):
 SPACED_ABS_MD = re.compile(r"(?=((?:(?<![\w])[A-Za-z]:[\\/]|(?<![\w.~/\\:-])/)[^\n\r\"'`<>|*?]*?\.md\b))")
 
 
+RECORD_NAME = re.compile(r"tk-?\d+-(?:[a-z0-9]+-)*[a-z]+-\d{4}-\d{2}-\d{2}\.md", re.I)  # the record form: task id, role, date
+RECORDS_MAX = 10
+
+
 def record_paths(text, d):
     """Existing .md files named in a report (a critic / verifier record): absolute, or relative to the cwd / the project / any worktree."""
     roots = [x for x in (d.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if x]
@@ -106,9 +110,10 @@ def record_paths(text, d):
                     seen.add(os.path.normcase(os.path.realpath(f)))
                     found.append(f)
                 break
-    # a record stands under the reviews directory: those files first, whatever their place in the report; the cap of 3 cuts the rest
-    found.sort(key=lambda f: "reviews" not in re.split(r"[\\/]", f)[:-1])
-    return found[:3]
+    # a record = a file under a `reviews` directory or named like one (tkNNN-<role>-<date>.md), wherever it lies: all of them (a sane bound), then
+    # the other .md names fill the old cap of 3; the place in the report decides nothing
+    rec = [f for f in found if RECORD_NAME.fullmatch(os.path.basename(f)) or "reviews" in re.split(r"[\\/]", f)[:-1]]
+    return rec[:RECORDS_MAX] + [f for f in found if f not in rec][:max(0, 3 - len(rec))]
 
 
 AXES_AGENTS = {"critic", "turbo-critic"}
