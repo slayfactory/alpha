@@ -165,7 +165,7 @@ def r1_rows(cell_rows, base_fc, base_takes):
     return out
 
 
-def r2_rows(cell_rows, base_fc, n_stops=3, pause=H24):
+def r2_rows(cell_rows, base_fc, n_stops=3, pause=H24, events=None):
     """R2: entries in order; after `n_stops` far stops in a row no far part opens for `pause` ms from the exit of the last of them (row = base row, Δ = 0); a non-stop far outcome or the end of a pause resets the count.
     Returns (rows, number of pauses, list of paused keys)."""
     cs = {L.skey(r): r for r in cell_rows}
@@ -183,6 +183,8 @@ def r2_rows(cell_rows, base_fc, n_stops=3, pause=H24):
             run += 1
             if run >= n_stops:
                 until, run, npause = c["ext"] + pause, 0, npause + 1
+                if events is not None:
+                    events.append(T.day_str(c["ext"])[:7])
         else:
             run = 0
     return out, npause, paused

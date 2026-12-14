@@ -4,7 +4,7 @@
 #   systemd-run --unit=tk1055-run --collect -p MemoryMax=40G -p Nice=10 bash /data/tk1055/code/run55.sh <bin> <cells dir> <out root> <P42_XE file>
 # env: THREADS (8), KEEP=1 (--keep-orders), WINS (smoke slice), GATE=0 (no G1-a compare, smoke only), REF (stored TK-1053 batch b run dir).
 set -uo pipefail
-. /data/tk957/code/windows.sh
+. ${WINDOWS:-/data/tk1055/r/windows55.sh}
 BIN=$1; CD=$2; R=$3; export P42_XE=$4; LOG=$R/run.log
 REF=${REF:-/data/tk1053/run/b/run}
 THREADS=${THREADS:-8}
@@ -19,7 +19,7 @@ KO=""; [ "${KEEP:-0}" = 1 ] && KO="--keep-orders"
 T_START=$(date +%s.%N); ENG=0
 for w in ${WINS:-y08 y09 y10 y11 y12 m01 m02 m03 m04 m05 m06 wa wb wc}; do
   case $w in
-    m0*) CA=/data/tk947/w/$w/cache; TR=/data/tk947/w/$w/aggtrades; SY=/data/tk947/w/$w/symbols.txt; TS=/data/tk947/w/ticks ;;
+    m0*) CA=/data/tk1055/r/tk947w/$w/cache; TR=/data/tk1055/r/tk947w/$w/aggtrades; SY=/data/tk1055/r/tk947w/$w/symbols.txt; TS=/data/tk1055/r/tk947w/ticks ;;
     y*) CA=${P42_CACHE[$w]}; TR=${P42_TRADES[$w]}; SY=${P42_SYMS[$w]}; TS=$P42_TICKS25 ;;
     *) CA=${P42_CACHE[$w]}; TR=${P42_TRADES[$w]}; SY=${P42_SYMS[$w]}; TS=$P42_TICKS ;;
   esac
