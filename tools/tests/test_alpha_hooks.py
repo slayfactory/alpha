@@ -823,6 +823,7 @@ class OwnerOrder(unittest.TestCase):
         names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")))
         self.assertEqual(names, ["pending-order-a_b_1.json", "pending-order-s2.json"])
         self.assertEqual(self.stop("Принято.", sid="a/b:1")["decision"], "block")
+        time.sleep(0.05)  # TK-1093 v5: the hook compares the dir mtime with the order time; a coarse FS clock (srv, kernel 6.12) makes an immediate create look older: 1998 of 2000 on srv
         put(os.path.join(self.root, "kb", "decision", "В-995.md"))
         self.assertIsNone(self.stop("Записал.", sid="a/b:1"))  # satisfied: only its own file goes
         self.assertEqual(list(self.pending()), ["s2"])
