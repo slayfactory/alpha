@@ -166,7 +166,8 @@ HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|
 PS_HERE = re.compile(r"@(['\"]).*?\1@", re.S)
 QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
 FORCE_PUSH = re.compile(r"(?:^|\s)(?:--force\S*|-[a-zA-Z]*f[a-zA-Z]*|\+\S+)(?=\s|$)")  # -f, -fu, -uf, --force*, +refspec
-GIT_ARG2 = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")
+GIT_ARG2 = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix", "--attr-source")  # options whose value is the next word
+SHELL_WORD = re.compile(r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\S)+")  # one shell word: quoted parts (with spaces) stay inside it
 
 
 def strip_heredocs(cmd):
@@ -200,7 +201,7 @@ def split_segments(cmd):
 
 def git_sub(plain):
     """(subcommand, the words after it) of a `git [-C x] [-c k=v] <sub> …` segment — `git add -f tools/push.sh` is `add`, not a push."""
-    toks = plain.split()
+    toks = SHELL_WORD.findall(plain)  # a quoted argument with spaces is one word: `-c http.extraHeader='Authorization: basic x' push` is `push`
     i = 1
     while i < len(toks) and toks[i].startswith("-"):
         i += 2 if toks[i] in GIT_ARG2 else 1
@@ -294,6 +295,20 @@ def brief_type(prompt):
     """'read' | 'edit' | 'run' from the brief's `Type:` line; None when the line is missing or has another value."""
     m = TYPE_LINE.search(prompt or "")
     return m.group(1).lower() if m else None
+
+
+# Executor effort (owner 14.12, В-315: «исполнитель - соннет иксхай или в некоторых случаях когде не касается счетов - хай» + «счет имел в виду какие то
+# сложные вычисления»): xhigh is the default (the agent file's frontmatter); `high` only when the task has no complex computation. A brief that NAMES
+# computing code - a path of the engine (`src/`, `*.rs`) or of the analysis scripts (`tools/p42/`), or an indicator / P&L / fills / statistics word - is
+# computing; documents, cards, config, hooks and text are not. The path and the words are read from the brief; a false hit costs one retry without the parameter.
+COMPUTING = re.compile(r"(?<![\w./-])(?:src/[\w./-]+|tools/p42/[\w./-]*)|\b[\w/-]+\.rs\b|\bindicators?\b|\bP\s?&\s?L\b|\bPnL\b|\bfills?\b|"
+                       r"\bstatistic\w*|\bbootstrap\w*|\bbacktest\w*|\bsharpe\b|\bquantiles?\b", re.I)
+
+
+def computing_hit(prompt):
+    """The first thing in the brief that names computing code (a path or a word), else None."""
+    m = COMPUTING.search(prompt or "")
+    return m.group(0) if m else None
 
 
 # speed axiom (owner 13.12 «все тесты прогоны и все остальное делается сперва быстрым»): every executor brief has a `Speed:` line naming the fastest lever

@@ -336,9 +336,10 @@ def agent_prompts(path):
     return out
 
 
-def child_checks(d, text):
-    """All SubagentStop checks of one of our children -> [(id, message)]: English / line cap, dead-end words and /clear, every numbered item
-    of the brief accounted for, the owner-rule lines of a verifier / critic record (`Scope vs owner words`, `Speed first`)."""
+def child_counts(d, text):
+    """The FORM checks of a child's final report -> [(id, message)] that are only COUNTED (block-log row, mode «count»), never returned (owner 14.12,
+    В-314: «форма отчета детей - мне все равно главное экономия токенов и эффективность решения задач»): English prose, the line cap, the `Wall:` and
+    `Pre-check:` lines. A machine reads none of them; 44 of 50 children were refused on them, ≥ 58 of 66 refusals changed wording only (TK-1073)."""
     agent = d.get("agent_type")
     out = []
     nums = set()
@@ -348,14 +349,6 @@ def child_checks(d, text):
     why = child_verdict(text, agent, bool(nums))
     if why:
         out.append(("child-report", why))
-    if agent != "reader":
-        lx = lexicon()
-        for pid, msg in (lx.owner_checks(text) if lx else []):
-            out.append((pid, msg))
-    if SC and nums:
-        why = SC.items_verdict(text, nums)
-        if why:
-            out.append(("child-items", why))
     if SC and agent == "executor":
         brief = "\n".join(agent_prompts(path)) if path and os.path.exists(path) else ""
         why = SC.wall_verdict(text, brief)
@@ -364,6 +357,27 @@ def child_checks(d, text):
         why = SC.precheck_verdict(text, d, brief)
         if why:
             out.append(("child-precheck", why))
+    return out
+
+
+def child_checks(d, text):
+    """The SubagentStop checks of one of our children that still BLOCK -> [(id, message)]: what a machine reads or a content rule - dead-end words and
+    /clear, every numbered item of the brief accounted for, the owner-rule lines of a verifier / critic record (`Scope vs owner words`, `Speed first`,
+    `False positive:` / `False negative:`). The form checks are `child_counts`."""
+    agent = d.get("agent_type")
+    out = []
+    nums = set()
+    path = d.get("agent_transcript_path")
+    if SC and agent in ("executor", "light") and path and os.path.exists(path):
+        nums = SC.brief_items(agent_prompts(path))
+    if agent != "reader":
+        lx = lexicon()
+        for pid, msg in (lx.owner_checks(text) if lx else []):
+            out.append((pid, msg))
+    if SC and nums:
+        why = SC.items_verdict(text, nums)
+        if why:
+            out.append(("child-items", why))
     if SC and agent in RECORD_AGENTS:
         why = SC.record_verdict(text, d, agent)
         if why:
@@ -386,7 +400,8 @@ def length_verdict(text, agent_event, reply=None):
 
 
 def status_verdict(text, last_user, path, reply=None):
-    """A turn woken by an agent event is silent or «Итог:» / «Owner decision:»: the owner gets no statuses (user-level CLAUDE.md)."""
+    """The measure of a status after an agent event (not silent, no «Итог:» / «Owner decision:»): a message, which `reply_checks` only COUNTS (owner 14.12:
+    «Итог» stays for money / direction / risk / the irreversible, it is not demanded)."""
     lx = lexicon()
     try:
         if reply and lx and lx.FINAL_MARK.search(reply):  # «Итог:» may stand in the message sent through the tool
@@ -420,13 +435,22 @@ ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
 
 def spawn_effort_verdict(effort, prompt):
-    """Executor effort by the brief's `Type:` line (TK-1067): run -> the frontmatter xhigh (no parameter, or xhigh / max; `high` lowers it = denied);
-    edit -> `effort: high` (or above); read -> no effort rule; no / bad Type line -> the Type message of the brief check, nothing here."""
+    """Executor effort (В-315: xhigh is the default, high only when the task has no complex computation): the agent file's frontmatter is xhigh, so
+    no parameter / xhigh / max always passes. run -> `high` lowers it = denied. edit -> `high` is accepted for documents, cards, config, hooks, text and
+    refused when the brief names computing code (SC.computing_hit); below high is refused. read -> no rule. No / bad Type line -> the Type message
+    of the brief check, nothing here."""
     t = SC.brief_type(prompt)
-    if t == "run" and effort and effort not in ("xhigh", "max"):
+    if effort in (None, "", "xhigh", "max"):
+        return []
+    if t == "run":
         return [("spawn-effort", "Type: run keeps the frontmatter xhigh; effort: %s lowers it, drop the parameter." % effort)]
-    if t == "edit" and effort not in ("high", "xhigh", "max"):
-        return [("spawn-effort", "Type: edit - pass effort: high in the Agent call (now: %s)." % (effort or "not set"))]
+    if t == "edit":
+        if effort != "high":
+            return [("spawn-effort", "Type: edit - effort: high at the lowest; drop the parameter for the default xhigh (now: %s)." % effort)]
+        hit = SC.computing_hit(prompt)
+        if hit:
+            return [("spawn-effort", "The brief names computing code («%s»): effort: high is for documents, cards, config, hooks and text - drop the parameter, "
+                                     "the frontmatter xhigh applies (В-315)." % hit)]
     return []
 
 
@@ -559,8 +583,10 @@ def reply_checks(d, text, path, last_user, owner, event, hard_length=False, repl
             checks.append(("length", length_verdict(text, event, reply)))
         elif not quiet:
             log_block(d, ["length"], "soft", text)
+    if form and not quiet and status_verdict(text, last_user, path, reply):  # a turn that only answers an event: «Итог:» is no longer demanded (owner 14.12: «Что ты 5 раз написал итог это так и надо?»), counted
+        log_block(d, ["event-status"], "count", text)
     checks += [("go-question", go_verdict(text, reply)), ("agree-opener", agree_verdict(text)),
-               ("event-status", status_verdict(text, last_user, path, reply) if form else None), ("promise", SC.promise_verdict(text) if SC else None)]
+               ("promise", SC.promise_verdict(text) if SC else None)]
     lx = lexicon()
     if lx:  # the rows of the user-level CLAUDE.md: «first line», no «вы сказали» without his words, no «тупик / winner», no «критик говорит», no /clear
         try:
@@ -755,7 +781,7 @@ def shell_shape(cmd):
 
 def log_block(d, hits, mode="hard", text=None):
     """One JSON line per block: the base of a count of how often each rule fires and whether it was right: `text` = what the hook judged (the reply, the
-    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as its program heads only). mode «soft» = counted, nothing returned. The default (live) log takes
+    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as its program heads only). mode «soft» / «count» = counted, nothing returned («count»: a report-form check moved from block to count, В-314). The default (live) log takes
     only a real session id: a test or a hand probe with a made-up id writes nothing there (an explicit WORKFLOW_HOOK_LOG path takes every row)."""
     path = block_log()
     if path.lower() == "off":
@@ -850,10 +876,11 @@ def on_stop(d):
 
     last_user = last_user_text(path)
     if delegated_child_reply(path, last_user):
-        why = child_verdict(text)
-        why = "\n".join(m for m in [why] + child_lexicon(text) if m) or None
+        if child_verdict(text):
+            log_block(d, ["child-report"], "count", text)  # the form of a report is counted, not returned (В-314)
+        why = "\n".join(m for m in child_lexicon(text) if m) or None
         if why:
-            log_block(d, ["child-report"], text=text)
+            log_block(d, ["child-lexicon"], text=text)
             return {"decision": "block", "reason": why}
         return None
     event = bool(AGENT_EVENT.search(last_user))
@@ -895,6 +922,9 @@ def on_subagent_stop(d):
         path = d.get("agent_transcript_path")
         text = last_text(path) if path and os.path.exists(path) else ""
     if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS and text:
+        counted = child_counts(d, text)
+        if counted:
+            log_block(d, [h[0] for h in counted], "count", text)
         hits = child_checks(d, text)
         if hits:
             log_block(d, [h[0] for h in hits], text=text)

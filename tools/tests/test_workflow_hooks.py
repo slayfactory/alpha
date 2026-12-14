@@ -54,6 +54,15 @@ def run_hook(payload, project=None, extra_env=None):
     return p.returncode, p.stdout.strip(), p.stderr.strip()
 
 
+def logged(fn, *a, **kw):
+    """(the result of fn, [(hook, mode)] of the block-log rows it wrote): a COUNTED check leaves a row and returns nothing."""
+    log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+    with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+        r = fn(*a, **kw)
+    rows = [json.loads(x) for x in open(log, encoding="utf-8")] if os.path.exists(log) else []
+    return r, [(x["hook"], x["mode"]) for x in rows]
+
+
 class Child(unittest.TestCase):
     def test_short_english_passes(self):
         self.assertIsNone(H.child_verdict("DONE\nbranch x @ abc\ncard notes/T1.md"))
@@ -70,10 +79,14 @@ class Child(unittest.TestCase):
 
     def test_subagent_stop_only_our_agents(self):
         d = {"hook_event_name": "SubagentStop", "last_assistant_message": lines(9), "agent_type": "executor"}
-        self.assertEqual(H.on_subagent_stop(d)["decision"], "block")
-        self.assertIsNone(H.on_subagent_stop({**d, "agent_type": "reader"}))
-        self.assertIsNone(H.on_subagent_stop({**d, "stop_hook_active": True}))
-        self.assertEqual(H.on_subagent_stop({**d, "agent_type": "turbo-critic"})["decision"], "block")
+        r, rows = logged(H.on_subagent_stop, d)  # В-314: the line cap is counted, the report passes
+        self.assertIsNone(r)
+        self.assertIn(("child-report", "count"), rows)
+        self.assertEqual(logged(H.on_subagent_stop, {**d, "agent_type": "reader"})[1], [])  # 9 <= 15
+        self.assertEqual(logged(H.on_subagent_stop, {**d, "stop_hook_active": True})[1], [])
+        r = H.on_subagent_stop({**d, "agent_type": "turbo-critic"})  # a machine-read part still blocks: the record lines
+        self.assertEqual(r["decision"], "block")
+        self.assertNotIn("MANDATORY", r["reason"])
 
 
 AXES = "\nFalse positive: last quarter 55 %, best month 30 %, top-10 18 %\nFalse negative: n/a — one variant"
@@ -92,12 +105,14 @@ class ChildChecks(unittest.TestCase):
 
     def test_reader_may_quote_russian_and_has_15_lines(self):
         self.assertIsNone(self.stop("reader", "Файл a.py:3 — функция разбора.\n" + lines(10)))
-        self.assertEqual(self.stop("executor", "Файл a.py:3 — функция разбора.")["decision"], "block")
-        self.assertIn("15", self.stop("reader", lines(16))["reason"])
+        r, rows = logged(self.stop, "executor", "Файл a.py:3 — функция разбора.")  # language of the prose: counted (В-314)
+        self.assertEqual((r, rows), (None, [("child-report", "count")]))
+        self.assertEqual(logged(self.stop, "reader", lines(16))[1], [("child-report", "count")])
+        self.assertEqual(logged(self.stop, "reader", lines(15))[1], [])
 
     def test_light_has_3_lines(self):
         self.assertIsNone(self.stop("light", lines(3)))
-        self.assertIn("> 3", self.stop("light", lines(4))["reason"])
+        self.assertEqual(logged(self.stop, "light", lines(4)), (None, [("child-report", "count")]))
 
     BRIEF = "Owner words: «x»\n1. add the flag\n2. test it\n3. doc it\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file"
 
@@ -112,7 +127,7 @@ class ChildChecks(unittest.TestCase):
     def test_item_lines_do_not_count_toward_the_cap(self):
         text = "\n".join(f"{n}: done abc1234" for n in (1, 2, 3)) + "\nbranch x @ abc1234\ncard notes.md\nno deviations"
         self.assertIsNone(self.stop("executor", text, self.BRIEF))  # 6 lines, 3 of them item lines
-        self.assertIn("lines >", self.stop("executor", text + "\nextra a\nextra b\nextra c", self.BRIEF)["reason"])
+        self.assertEqual(logged(self.stop, "executor", text + "\nextra a\nextra b\nextra c", self.BRIEF), (None, [("child-report", "count")]))
 
     def test_a_brief_without_a_list_needs_no_item_lines(self):
         self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234", "Owner words: «x»\nadd the flag"))
@@ -244,11 +259,17 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("verifier", "пров · parser-cache · v1", "Owner words: n/a — own task\ncheck it"), [])
         self.assertEqual(spawn("reader", "read", "read it"), [])  # the cheap helpers carry no title / brief gate
 
-    def test_executor_effort(self):  # TK-1067: the effort rule reads the `Type:` line, never keywords
+    def test_executor_effort(self):  # TK-1076 / В-315: xhigh default, high only without computing code; the Type: line still decides the rest
         d = "исп · parser-cache · v1"
-        self.assertEqual(spawn("executor", d, effort=None), ["spawn-effort"])  # edit: effort: high
+        for e in (None, "xhigh", "max", "high"):  # a document / config / hook edit: the default and high both pass (no forced high)
+            self.assertEqual(spawn("executor", d, effort=e), [], e)
         self.assertEqual(spawn("executor", d, effort="medium"), ["spawn-effort"])
-        self.assertEqual(spawn("executor", d, effort="xhigh"), [])
+        for named in ("Files: src/breakout/tick/mod.rs", "Files: tools/p42/tk9/rr.py", "compute the indicators", "the P&L and fills", "bootstrap statistics"):
+            comp = BRIEF + "\n" + named
+            self.assertEqual(spawn("executor", d, comp, effort="high"), ["spawn-effort"], named)  # computing code: high is refused
+            self.assertEqual(spawn("executor", d, comp, effort=None), [], named)
+            self.assertEqual(spawn("executor", d, comp, effort="xhigh"), [], named)
+        self.assertEqual(spawn("executor", d, BRIEF + "\nFiles: tools/portable-workflow/hooks/workflow_hooks.py, .claude/agents/executor.md", effort="high"), [])
         run = BRIEF.replace("Type: edit", "Type: run")  # a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
         self.assertEqual(spawn("executor", d, run, effort=None), [])
         self.assertEqual(spawn("executor", d, run, effort="xhigh"), [])
@@ -424,8 +445,9 @@ class Stop(unittest.TestCase):
 
     def test_agent_event_turn_is_silent_or_final(self):
         ev = "<task-notification>done</task-notification>"
-        self.assertIn("Статус не нужен", self.stop("Влит PR.\nПроверки зелёные.", last_user=ev, sid="e1")["reason"])
-        self.assertIsNone(self.stop("Принято.", last_user=ev, sid="e3"))
+        r, rows = logged(self.stop, "Влит PR.\nПроверки зелёные.", last_user=ev, sid="e1")  # «Итог:» is not demanded any more: counted only
+        self.assertEqual((r, rows), (None, [("event-status", "count")]))
+        self.assertEqual(logged(self.stop, "Принято.", last_user=ev, sid="e3"), (None, []))  # one short line: nothing to count
         self.assertIsNone(self.stop("Итог: влит, 3 файла.\nВетка x.", last_user=ev, sid="e4"))
         self.assertIsNone(self.stop("Влит PR.\nПроверки зелёные.", sid="e2"))  # an owner turn is not an event turn
 
@@ -436,7 +458,8 @@ class Stop(unittest.TestCase):
         p = transcript(user("что там?"), tool_use, tool_result, ev, assistant("Влит PR.\nПроверки зелёные."))
         self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "m1", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."}))
         p = transcript(user("что там?"), assistant("Смотрю."), ev, assistant("Влит PR.\nПроверки зелёные."))
-        self.assertIn("Статус не нужен", H.on_stop({"hook_event_name": "Stop", "session_id": "m2", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."})["reason"])
+        r, rows = logged(H.on_stop, {"hook_event_name": "Stop", "session_id": "m2", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."})
+        self.assertEqual((r, rows), (None, [("event-status", "count")]))
         self.assertIsNone(self.stop("**Итог**: влит.\nВетка x.", last_user="<task-notification>done</task-notification>", sid="m3"))
 
     def test_clear_is_hard_dead_end_and_critic_says_are_logged_only(self):
@@ -500,7 +523,7 @@ class SendToUser(unittest.TestCase):
         self.assertIn("Длинно", self.reasons(lines(8)))  # length is a hard block here: nothing was shown yet
         self.assertIn("хэш", self.reasons("Влито 3931aa52, 3 файла."))  # hash
         self.assertIn("/clear", self.reasons("Контекст на пределе, сделай /clear."))
-        self.assertIn("Статус не нужен", self.reasons("Влит PR.\nПроверки зелёные.", last_user="<task-notification>done</task-notification>"))
+        self.assertIsNone(self.pre("Влит PR.\nПроверки зелёные.", last_user="<task-notification>done</task-notification>"))  # the status form is counted, not denied (owner 14.12)
         self.assertIn("Обещание", self.reasons("Теперь я буду проверять каждый раз."))  # promise
 
     def test_clean_reply_and_escapes_pass(self):
@@ -554,10 +577,10 @@ class SendToUser(unittest.TestCase):
             p = transcript(user("Привет"), assistant("Смотрю."), user(ev), *ents, assistant(closing))
             return H.on_stop({"hook_event_name": "Stop", "session_id": "su5", "transcript_path": p, "last_assistant_message": closing})
         self.assertIsNone(stop_ev("Принято.", send_use("Итог: влит, 3 файла, ветка x."), send_result()))
-        self.assertIn("Статус не нужен", stop_ev(two, send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result())["reason"])  # a long closing is checked as today
+        self.assertEqual(logged(stop_ev, two, send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()), (None, [("event-status", "count")]))  # a long closing is counted
         self.assertIsNone(stop_ev("Принято.", send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()))  # substantial message + one short line: the status form is waived
-        self.assertIn("Статус не нужен", stop_ev(two)["reason"])  # no tool call: the status form is checked
-        self.assertIn("Статус не нужен", stop_ev(two, send_use("Ок."), send_result())["reason"])  # a trivial message is no answer: nothing waived
+        self.assertEqual(logged(stop_ev, two)[1], [("event-status", "count")])  # no tool call: the status form is counted
+        self.assertEqual(logged(stop_ev, two, send_use("Ок."), send_result())[1], [("event-status", "count")])  # a trivial message is no answer: nothing waived
 
     def test_markers_in_the_tool_message_count_for_the_reply(self):
         ev = "<task-notification>done</task-notification>"
@@ -595,13 +618,16 @@ class PreCheck(unittest.TestCase):
     def stop(self, text, **extra):
         return H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text, **extra})
 
+    def counts(self, text, **extra):
+        return dict(H.child_counts({"hook_event_name": "SubagentStop", "agent_type": "executor", **extra}, text))
+
     def test_report_with_a_sha_needs_the_line_with_counts(self):
-        r = self.stop("DONE\nbranch x @ abc1234\nWall: 2 s")
-        self.assertEqual(r["decision"], "block")
-        self.assertIn("Pre-check", r["reason"])
-        self.assertIsNone(self.stop("DONE\nbranch x @ abc1234\nPre-check: pytest tools/tests/test_x.py → 12 passed, 0 failed\nWall: 2 s"))
-        self.assertIsNone(self.stop("DONE\nbranch x @ abc1234\nPre-check: n/a — docs only\nWall: n/a"))
-        self.assertIn("counts", self.stop("DONE\nbranch x @ abc1234\nPre-check: pytest tools/tests/test_x.py\nWall: 2 s")["reason"])
+        r, rows = logged(self.stop, "DONE\nbranch x @ abc1234\nWall: 2 s")  # В-314: counted, the report passes
+        self.assertEqual((r, rows), (None, [("child-precheck", "count")]))
+        self.assertIn("Pre-check", self.counts("DONE\nbranch x @ abc1234\nWall: 2 s")["child-precheck"])
+        self.assertEqual(self.counts("DONE\nbranch x @ abc1234\nPre-check: pytest tools/tests/test_x.py → 12 passed, 0 failed\nWall: 2 s"), {})
+        self.assertEqual(self.counts("DONE\nbranch x @ abc1234\nPre-check: n/a — docs only\nWall: n/a"), {})
+        self.assertIn("counts", self.counts("DONE\nbranch x @ abc1234\nPre-check: pytest tools/tests/test_x.py\nWall: 2 s")["child-precheck"])
 
     def test_no_sha_no_line(self):
         self.assertIsNone(self.stop("DONE: nothing to commit, 3 files read"))
@@ -610,15 +636,14 @@ class PreCheck(unittest.TestCase):
     def test_the_required_lines_do_not_count_toward_the_cap(self):
         five = "status\nanswer 5 passed\nbranch x @ abc1234\ncard notes.md\nno deviations"
         self.assertIsNone(self.stop(five + "\nPre-check: pytest → 5 passed\nWall: 2 s"))
-        self.assertIn("lines >", self.stop(five + "\nextra\nPre-check: pytest → 5 passed\nWall: 2 s")["reason"])
+        self.assertIn("lines >", self.counts(five + "\nextra\nPre-check: pytest → 5 passed\nWall: 2 s")["child-report"])
 
     def test_a_declared_land_check_is_named(self):
         proj = tempfile.mkdtemp()
         os.makedirs(os.path.join(proj, ".claude"))
         open(os.path.join(proj, ".claude", "land-check"), "w").write("# the check\npython -m pytest -n 4 tests\n")
         base = "DONE\nbranch x @ abc1234\nWall: 2 s\n"
-        r = self.stop(base + "Pre-check: pytest tools/tests/test_x.py → 12 passed", cwd=proj)
-        self.assertIn("land-check", r["reason"])
+        self.assertIn("land-check", self.counts(base + "Pre-check: pytest tools/tests/test_x.py → 12 passed", cwd=proj)["child-precheck"])
         self.assertIsNone(self.stop(base + "Pre-check: land-check → 40 passed", cwd=proj))
         self.assertIsNone(self.stop(base + "Pre-check: land-check not run: 2.5 min suite, tests/test_x.py 12 passed", cwd=proj))
         self.assertIsNone(self.stop(base + "Pre-check: n/a — docs only", cwd=proj))
@@ -807,7 +832,7 @@ class Process(unittest.TestCase):
         self.assertEqual((p.returncode, p.stdout), (0, ""))
 
     def test_subagent_stop(self):
-        payload = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": lines(9)}
+        payload = {"hook_event_name": "SubagentStop", "agent_type": "verifier", "last_assistant_message": lines(9)}  # the record lines are machine-read: still a block
         out = json.loads(run_hook(payload, project=self.plain)[1])
         self.assertEqual(out["decision"], "block")
         self.assertEqual(run_hook(payload, project=self.alpha)[:2], (0, ""))
@@ -830,7 +855,7 @@ class Install(unittest.TestCase):
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
         self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
         self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
-        self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
+        self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
             self.assertIn("workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install
@@ -938,7 +963,7 @@ class T3Harness(unittest.TestCase):
         p = transcript(user(self.BRIEF), assistant("DONE: branch x @ abc"))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c1"}))
         p = transcript(user(self.BRIEF), assistant("Готово. Запускать?"))
-        self.assertIn("ENGLISH", H.on_stop({"transcript_path": p, "session_id": "c2"})["reason"])
+        self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "c2"}), (None, [("child-report", "count")]))  # the language is counted (В-314)
         p = transcript(user("запусти"), user(self.BRIEF), assistant("Готово. Запускать?"))  # coordinator keeps its rules
         self.assertIn("запусти", H.on_stop({"transcript_path": p, "session_id": "c3"})["reason"])
 
@@ -1024,12 +1049,13 @@ class SpeedTimeSplit(unittest.TestCase):
 
     def test_executor_report_carries_wall(self):  # TK-1067: Wall only for Type: run, or when the brief's Speed: names a lever
         edit = "Owner words: «x»\nType: edit\nSplit: none — 1 part\nSpeed: pytest tools/tests/test_a.py"
-        self.assertIn("Wall", self.stop_exec("Done. pytest: 12 passed.", edit)["reason"])
-        self.assertIsNone(self.stop_exec("Done. pytest: 12 passed.\nWall: 8 s", edit))
+        self.assertIn("Wall", self.counted_exec("Done. pytest: 12 passed.", edit)["child-wall"])  # counted, never returned (В-314)
+        self.assertIsNone(self.stop_exec("Done. pytest: 12 passed.", edit))
+        self.assertNotIn("child-wall", self.counted_exec("Done. pytest: 12 passed.\nWall: 8 s", edit))
         quiet = "Owner words: «x»\nType: edit\nSplit: none — 1 part\nSpeed: n/a — one file"
         self.assertIsNone(self.stop_exec("Done: edited the config. pytest: 12 passed.", quiet))  # no lever named, not a run: no Wall demanded
         run = quiet.replace("Type: edit", "Type: run")
-        self.assertIn("Wall", self.stop_exec("Done: the numbers.", run)["reason"])
+        self.assertIn("Wall", self.counted_exec("Done: the numbers.", run)["child-wall"])
         self.assertIsNone(self.stop_exec("Done: the numbers.\nWall: n/a", run))
         self.assertIsNone(self.stop_exec("Done: audit.", quiet.replace("Type: edit", "Type: read")))
 
@@ -1037,13 +1063,15 @@ class SpeedTimeSplit(unittest.TestCase):
         sha = "Done: audit @ abc1234.\nbranch x"
         for t, ok in (("read", True), ("edit", False), ("run", False)):
             brief = "Owner words: «x»\nType: %s\nSplit: none — 1 part\nSpeed: n/a — x" % t
-            r = self.stop_exec(sha, brief)
-            self.assertEqual(r is None, ok, (t, r))
+            self.assertEqual("child-precheck" not in self.counted_exec(sha, brief), ok, t)
 
     def stop_exec(self, text, brief):
         d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text,
              "agent_transcript_path": transcript(user(brief), assistant(text))}
         return H.on_subagent_stop(d)
+
+    def counted_exec(self, text, brief):
+        return dict(H.child_counts({"hook_event_name": "SubagentStop", "agent_type": "executor", "agent_transcript_path": transcript(user(brief), assistant(text))}, text))
 
 
 def cases_prose():
@@ -1060,6 +1088,26 @@ def cases_prose():
         "say Bearer eyJhb.c.d now": ("eyJhb", "say Bearer *** now"),
         "git clone https://user:p4ssw0rd@host.io/r.git": ("p4ssw0rd", "git clone https://user:***@host.io/r.git"),
     }
+
+
+class GitSub(unittest.TestCase):
+    """TK-1076: `git_sub` reads the subcommand past the option arguments, a quoted argument with spaces is one word."""
+    def test_quoted_option_argument_is_one_word(self):
+        SC = H.SC
+        for cmd, sub in (("git -c x='Authorization: basic v' push origin main", "push"),
+                         ('git -c "http.extraHeader=Authorization: Basic abc" fetch', "fetch"),
+                         ("git -C 'C:/a b' -c k=v status -s", "status"),
+                         ("git --git-dir=x --work-tree y commit -m 'a b'", "commit"),
+                         ("git --config-env k=V log", "log"),
+                         ("git add -f tools/push.sh", "add")):
+            self.assertEqual(SC.git_sub(cmd)[0], sub, cmd)
+        self.assertEqual(SC.git_sub("git -c x='a: b c' push --force origin main")[1], "--force origin main")
+        self.assertEqual(SC.git_sub("git -c a=b"), ("", ""))
+
+    def test_log_row_head_names_the_real_subcommand(self):
+        heads = H.shell_shape("git -c x='Authorization: basic v' push origin main")["heads"]
+        self.assertEqual(heads, ["git push"])
+        self.assertNotIn("basic", json.dumps(H.shell_shape("git -c http.extraHeader='Authorization: basic v' pull")))
 
 
 class BlockLogText(unittest.TestCase):
@@ -1081,12 +1129,12 @@ class BlockLogText(unittest.TestCase):
     def test_row_carries_the_refused_text(self):
         log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
         with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
-            self.assertEqual(H.on_subagent_stop(dict(self.BAD, session_id="x"))["decision"], "block")
+            self.assertIsNone(H.on_subagent_stop(dict(self.BAD, session_id="x")))  # counted: a row, no block (В-314)
             H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["length"], "soft", "я" * 5000)
             H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x",
                           "tool_input": {"command": "git push --force origin master"}})
         rows = [json.loads(x) for x in open(log, encoding="utf-8")]
-        self.assertEqual(rows[0]["text"], self.BAD["last_assistant_message"])
+        self.assertEqual((rows[0]["text"], rows[0]["hook"], rows[0]["mode"]), (self.BAD["last_assistant_message"], "child-report", "count"))
         self.assertEqual(len(rows[1]["text"]), H.TEXT_MAX)
         self.assertEqual((rows[-1]["text"], rows[-1]["shell"]["heads"], rows[-1]["shell"]["len"]), ("", ["git push"], len("git push --force origin master")))  # a command: no text
         self.assertTrue(all(set(r) - {"shell"} == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment

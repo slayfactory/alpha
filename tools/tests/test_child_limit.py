@@ -344,6 +344,54 @@ class Limit(Env):
             self.assertNotIn(tool, CL.SPAWN_NAMES)
 
 
+class Resume(Env):
+    """TK-1076: a child that stopped and was resumed by a SendMessage is live again until its next stop («Running children (1)» with 2 alive)."""
+    def setUp(self):
+        super().setUp()
+        self.sid = "u%x" % (time.time_ns() & 0xffffffff)
+
+    def two(self):
+        for i in range(2):
+            d = spawn(self.sid, i)
+            d["tool_input"]["name"] = "worker%d" % i
+            CL.spawn_gate(d)
+            CL.on_post({"session_id": self.sid, "tool_use_id": d["tool_use_id"], "tool_response": {"agentId": f"aaaaaaaa{i}"}})
+
+    def send(self, to, tool="SendMessage"):
+        CL.on_post({"session_id": self.sid, "tool_name": tool, "tool_use_id": "toolu_send", "tool_input": {"to": to, "message": "go on"}})
+
+    def test_sendmessage_resumes_a_stopped_child_by_id_or_name(self):
+        for to in ("aaaaaaaa1", "worker1", "WORKER1"):
+            self.sid = "u%x" % (time.time_ns() & 0xffffffff)
+            self.two()
+            CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa1", "agent_type": "executor"})
+            self.assertEqual(len(live(self.sid)), 1)
+            self.send(to)
+            self.assertEqual(len(live(self.sid)), 2, to)
+            self.send(to)  # a second message to a live child changes nothing
+            self.assertEqual(len(live(self.sid)), 2, to)
+            CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa1", "agent_type": "executor"})  # its next stop ends it again
+            self.assertEqual(len(live(self.sid)), 1, to)
+
+    def test_resumed_child_is_in_the_context_list_and_ends_by_notification(self):
+        self.two()
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa1", "agent_type": "executor"})
+        self.send("aaaaaaaa1")
+        ctx = CL.owner_prompt({"session_id": self.sid, "prompt": "новая вводная"})
+        self.assertIn("Running children (2)", ctx)
+        CL.on_notification(self.sid, Limit.note(self, "aaaaaaaa1", f"toolu_{self.sid}_1"))
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_0"])
+
+    def test_message_to_an_unknown_or_to_a_cancelled_child_revives_nothing(self):
+        self.two()
+        CL.on_subagent_stop({"session_id": self.sid, "agent_id": "aaaaaaaa1", "agent_type": "executor"})
+        for to in ("nobody", "*", "", "aaaaaaaa9"):
+            self.send(to)
+        self.assertEqual(len(live(self.sid)), 1)
+        self.send("aaaaaaaa1", tool="mcp__t3-code__t3_thread_send")  # the second relay tool resumes as well
+        self.assertEqual(len(live(self.sid)), 2)
+
+
 class Relay(Env):
     """The owner's new input reaches the running children (В-310): context on the prompt, a refusal at the Stop without a SendMessage / escape."""
     OWNER = "теперь формат отчёта другой"
@@ -516,7 +564,9 @@ class Wiring(Env):
         post = h["PostToolUse"][0]
         for tool in ("Agent", "Task", "mcp__t3-code__delegate_task"):
             self.assertRegex(tool, post["matcher"])
-        self.assertRegex("mcp__t3-code__task_cancel", post["matcher"])
+        for tool in ("mcp__t3-code__task_cancel", "SendMessage", "mcp__t3-code__t3_thread_send"):  # a message to a stopped child resumes it (TK-1076)
+            self.assertRegex(tool, post["matcher"])
+        self.assertNotRegex("SendMessageX", post["matcher"])
         self.assertIn("alpha_hooks", post["hooks"][0]["command"])
 
 
