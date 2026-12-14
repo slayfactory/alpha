@@ -1629,6 +1629,10 @@ class SessionStartCost(unittest.TestCase):
 
         def run(*a, **k):
             runs.append(a[0][:2] if a else "?")
+            # session_state passes `timeout=clock.left()` (what is left of 1.6 s) to EVERY git process, a REAL timeout the fake clock does not move: on srv under 60 parallel
+            # workers the first `git worktree list` outlasted it, was skipped and the run counted 1 git process instead of 3 (measured 14.12). The count is of the processes the code
+            # starts, so the measured run gives them no timeout.
+            k.pop("timeout", None)
             return real_run(*a, **k)
 
         def op(f, *a, **k):

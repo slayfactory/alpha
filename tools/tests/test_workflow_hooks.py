@@ -12,6 +12,9 @@ from unittest import mock
 
 import pytest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["WORKFLOW_HOOK_LOG"] = LOG  # tests never write the owner's real block log
 SOFT_DIR = tempfile.mkdtemp()
@@ -1518,8 +1521,9 @@ class SessionStateRepo(unittest.TestCase):
 
         def counted(*a, **k):
             calls.append(a[0][1] if a and len(a[0]) > 1 else "?")
+            k.pop("timeout", None)  # SS gives every git process `timeout=clock.left()` (a real 1.6 s timeout): a loaded machine skips the later calls and the count drops (srv, 14.12)
             return real(*a, **k)
-        with mock.patch.object(SS.subprocess, "run", counted):
+        with mock.patch.object(SS.subprocess, "run", counted), FakeClock().patched():  # the fake clock: the 1.6 s budget of `Clock.over()` never runs out
             SS.build(build_dir, self.rows_file)
         return calls
 
