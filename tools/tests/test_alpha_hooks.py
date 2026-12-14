@@ -389,12 +389,36 @@ def art(tool, owner_text, tool_input=None):
     return [h[0] for h in H.artifact_verdict({"tool_name": tool, "transcript_path": p, "tool_input": tool_input or {}})]
 
 
+class SendToUser(unittest.TestCase):
+    """The alpha style checks (bare task ids, bps, UTC) run on the send_to_user text BEFORE the owner sees it (the same list as Stop)."""
+    def pre(self, text, **extra):
+        d = {"hook_event_name": "PreToolUse", "tool_name": "mcp__t3-code__send_to_user", "tool_input": {"message": text}, "session_id": "au",
+             "transcript_path": transcript(user("Привет"))}
+        d.update(extra)
+        return H.on_pretool(d)
+
+    def test_alpha_style_is_denied_before_shown(self):
+        for text, word in (("Готово: TK-1070 сделан, 3 файла.", "номеров"), ("Спред 5 bps, 3 файла.", "bps"), ("Старт в 12:00 UTC, 3 файла.", "GMT+4")):
+            r = self.pre(text)
+            self.assertEqual(r["hookSpecificOutput"]["permissionDecision"], "deny", text)
+            self.assertIn(word, r["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIsNone(self.pre("Готово: `TK-1070`, 3 файла."))
+        self.assertIsNone(self.pre("Готово: TK-1070 сделан, 3 файла.", agent_id="a1"))  # a subagent's call is untouched
+
+    def test_process_does_not_exit_early_on_the_tool(self):
+        d = {"hook_event_name": "PreToolUse", "tool_name": "mcp__t3-code__send_to_user", "tool_input": {"message": "Готово: TK-1070 сделан, 3 файла."},
+             "session_id": "au2", "transcript_path": transcript(user("Привет"))}
+        p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, timeout=30,
+                           env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
+        self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"], "deny", p.stderr)
+
+
 class Settings(unittest.TestCase):
     def test_pretool_matcher_is_anchored(self):
         cfg = json.load(open(os.path.join(os.path.dirname(HOOK), "..", "settings.json"), encoding="utf-8"))
         m = cfg["hooks"]["PreToolUse"][0]["matcher"]
         self.assertTrue(m.startswith("^(") and m.endswith(")$"), m)
-        for t in ("Bash", "PowerShell", "Agent", "Task", "mcp__claude-artifacts__publish_version"):
+        for t in ("Bash", "PowerShell", "Agent", "Task", "mcp__claude-artifacts__publish_version", "mcp__t3-code__send_to_user"):
             self.assertTrue(re.search(m, t), t)
         for t in ("BashOutput", "TaskStop", "TaskOutput", "mcp__claude-artifacts__read_artifact", "Read"):
             self.assertFalse(re.search(m, t), t)
@@ -567,6 +591,19 @@ class OwnerOrder(unittest.TestCase):
         self.assertEqual(self.pending(), {})
         self.prompt(self.ORDER)
         self.assertEqual(self.stop("Не решение:").get("decision"), "block")  # an empty reason is no escape
+
+    def test_escape_line_in_the_message_sent_through_the_tool_clears(self):
+        send = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "s1", "name": "mcp__t3-code__send_to_user",
+                                                                "input": {"message": "Принял, формат другой.\nНе решение: разовая просьба по формату"}}]}}
+        done = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "s1", "content": "sent"}]}}
+        self.prompt(self.ORDER)
+        p = transcript(user("что там?"), send, done, assistant("Принято."))
+        self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "s1", "last_assistant_message": "Принято."}))  # the marker is not repeated in the closing
+        self.assertEqual(self.pending(), {})
+        self.prompt(self.ORDER)  # a denied call delivered nothing: the marker does not count
+        done["message"]["content"][0]["is_error"] = True
+        p = transcript(user("что там?"), send, done, assistant("Принято."))
+        self.assertEqual(H.on_stop({"transcript_path": p, "session_id": "s1", "last_assistant_message": "Принято."}).get("decision"), "block")
 
     def test_card_clears(self):
         self.prompt(self.ORDER)

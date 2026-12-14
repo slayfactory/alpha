@@ -435,9 +435,8 @@ def _user_text(e):
     return "\n".join(p.get("text", "") for p in c or [] if isinstance(p, dict) and p.get("type") == "text" and "<system-reminder>" not in p.get("text", ""))
 
 
-def turn_calls(path):
-    """The tool calls [(name, input)] the assistant made AFTER the last prompt of the transcript (a user message or a queued task notification):
-    the coordinator's current turn."""
+def turn_entries(path):
+    """The transcript entries AFTER the last prompt (a user message or a queued task notification): the coordinator's current turn."""
     size = os.path.getsize(path)
     for tail in (1_500_000, 12_000_000, 128_000_000):
         with open(path, "rb") as f:
@@ -445,7 +444,7 @@ def turn_calls(path):
             lines = f.read().decode("utf-8", "ignore").splitlines()
         ents = []
         for ln in lines:
-            if '"user"' in ln or "queued_command" in ln or '"tool_use"' in ln:
+            if '"user"' in ln or "queued_command" in ln or '"tool_use"' in ln or '"tool_result"' in ln:
                 try:
                     ents.append(json.loads(ln))
                 except ValueError:
@@ -458,14 +457,53 @@ def turn_calls(path):
                 break
         if last is not None or tail >= size:
             break
+    return ents[(last or 0) + 1:] if last is not None else []
+
+
+def turn_calls(path):
+    """The tool calls [(name, input)] the assistant made AFTER the last prompt of the transcript: the coordinator's current turn."""
     calls = []
-    for e in ents[(last or 0) + 1:] if last is not None else []:
+    for e in turn_entries(path):
         if e.get("type") != "assistant" or e.get("isSidechain"):
             continue
         for c in (e.get("message") or {}).get("content") or []:
             if isinstance(c, dict) and c.get("type") == "tool_use":
                 calls.append((c.get("name") or "", c.get("input") or {}))
     return calls
+
+
+SEND_TOOL = "mcp__t3-code__send_to_user"  # the T3 tool that shows a Markdown message to the owner; a PreToolUse hook checks it BEFORE he sees it
+
+
+def message_text(inp):
+    """The text a send_to_user call shows («message»; the other names are a guard against a renamed field)."""
+    if isinstance(inp, dict):
+        for k in ("message", "text", "content", "body"):
+            if isinstance(inp.get(k), str):
+                return inp[k]
+    return None
+
+
+def turn_sent(path):
+    """The messages of this turn that really reached the owner through send_to_user: a call whose tool_result is not an error
+    (a call the PreToolUse hook denied is in the transcript too, with an error result: it delivered nothing)."""
+    ents = turn_entries(path)
+    failed = set()
+    for e in ents:
+        if e.get("type") == "user":
+            for c in (e.get("message") or {}).get("content") or []:
+                if isinstance(c, dict) and c.get("type") == "tool_result" and c.get("is_error"):
+                    failed.add(c.get("tool_use_id"))
+    out = []
+    for e in ents:
+        if e.get("type") != "assistant" or e.get("isSidechain"):
+            continue
+        for c in (e.get("message") or {}).get("content") or []:
+            if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") == SEND_TOOL and c.get("id") not in failed:
+                t = message_text(c.get("input"))
+                if t and t.strip():
+                    out.append(t)
+    return out
 
 
 def _spawns_verifier(name, inp, keys):
