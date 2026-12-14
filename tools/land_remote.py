@@ -4,11 +4,12 @@
 Drop-in for `"$LAND_PYTHON" "$LAND_PYTEST" -q <test files>`: same arguments, same last line (`land_pytest: PASS ...` / `land_pytest: REFUSED ...`), same exit code (0 pass, the
 pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py: the land_pytest.py of land.sh (env LAND_PYTEST, else tools/portable-workflow/bin/) is shipped and run there, unchanged.
   1. preflight (one ssh): srv reachable, nproc, no engine running (`/data/p42-engine.lock` held or a `breakout tick` process = REFUSED, never a wait and never a fallback to this PC);
-  2. the tree (the current directory, or --tree: the merged tree land.sh builds, uncommitted merge and untracked files included, ignored files not) becomes a tree object through a
-     temporary index, is committed on top of the tree's HEAD (the real history: the session-start and landing tests read it) and pushed with `git push` to a bare repo on srv:
+  2. the tree (the current directory, or --tree: the merged tree land.sh builds) becomes a tree object through a temporary index: TRACKED content only (what the index holds, a
+     merge in progress and staged new files included, the working-tree edits of tracked files `git add -u` picks up); an untracked file (a stray .env) is never shipped, a new file must be
+     `git add`ed first; is committed on top of the tree's HEAD (the real history: the session-start and landing tests read it) and pushed with `git push` to a bare repo on srv:
      only the objects srv has not seen travel (the first push carries the whole history);
   3. on srv, one queue (flock: one landing at a time at full speed), the tree is checked out as a git repo (branch master) in /tmp/land-remote/<run> (tmpfs), land_pytest.py runs there
-     under `systemd-run --wait --pipe` (unit land-remote-<run>, MemoryMax, CPUWeight 50: an engine that starts meanwhile wins); xdist `-n auto` = the srv cores, or --jobs N;
+     under `systemd-run --wait --pipe` (unit land-remote-<run>, MemoryMax, CPUWeight 50: an engine that starts meanwhile gets twice the CPU share under contention, nothing is stopped); xdist `-n auto` = the srv cores, or --jobs N;
   4. the run directory is removed on every exit.
 Exit codes: land_pytest's own; 3 = an infrastructure refusal (`land_remote: REFUSED - ...`: srv unreachable / busy with an engine / queue timeout / transport broke): never a pass.
 Options: --jobs N|auto (xdist workers; auto = the srv core count; a number sets LAND_PYTEST_JOBS, and test_land's `-n auto` check then fails), --tree DIR, --keep (leave the run dir,
@@ -47,7 +48,8 @@ def git(tree, *a, env=None):
 
 
 def tree_object(tree):
-    """The tree object of the working tree as `git add -A` would commit it (tracked + merged + untracked, not ignored), through a temporary copy of the index."""
+    """The tree object of the TRACKED content: the index (a merge in progress, staged new files) plus the working-tree edits and deletions of tracked files (`git add -u`), through a
+    temporary copy of the index. An untracked file is never in it (a stray .env must not reach srv), an ignored one neither."""
     rc, idx, err = git(tree, "rev-parse", "--path-format=absolute", "--git-path", "index")
     if rc:
         refuse("%s is not a git working tree (%s)" % (tree, err))
@@ -58,9 +60,9 @@ def tree_object(tree):
             with open(idx, "rb") as s, open(tmp, "wb") as d:
                 d.write(s.read())
         env = dict(os.environ, GIT_INDEX_FILE=tmp)
-        rc, _, err = git(tree, "add", "-A", env=env)
+        rc, _, err = git(tree, "add", "-u", env=env)
         if rc:
-            refuse("git add -A on a temporary index failed: " + err[-300:])
+            refuse("git add -u on a temporary index failed: " + err[-300:])
         rc, t, err = git(tree, "write-tree", env=env)
         if rc or not re.fullmatch(r"[0-9a-f]{40,64}", t):
             refuse("git write-tree failed (an unmerged path?): " + err[-300:])
@@ -96,9 +98,11 @@ set -u
 RUN=%(run)s; D=%(runs)s/$RUN; B=%(base)s; C=%(commit)s
 mkdir -p %(runs)s
 RC=3
-cleanup() { [ -n "${KEEP:-}" ] || rm -rf "$D"; git --git-dir=$B/repo.git update-ref -d refs/runs/$RUN 2>/dev/null; echo "%(exit)s$RC"; }
+cleanup() { cd /; [ -n "${KEEP:-}" ] || rm -rf "$D"; git --git-dir=$B/repo.git update-ref -d refs/runs/$RUN 2>/dev/null; echo "%(exit)s$RC"; }
 trap cleanup EXIT
-for p in %(runs)s/*; do [ -d "$p" ] && [ "$p" != "$D" ] && [ -n "$(find "$p" -maxdepth 0 -mmin +180 2>/dev/null)" ] && rm -rf "$p"; done
+NOW=$(date +%%s)
+for p in %(runs)s/*; do [ -d "$p" ] && [ "$p" != "$D" ] && [ $(( NOW - $(stat -c %%Y "$p" 2>/dev/null || echo $NOW) )) -gt 10800 ] && rm -rf "$p"; done
+git --git-dir=$B/repo.git for-each-ref --format='%%(refname) %%(committerdate:unix)' refs/runs 2>/dev/null | while read r t; do [ $(( NOW - ${t:-$NOW} )) -gt 10800 ] && git --git-dir=$B/repo.git update-ref -d "$r"; done
 exec 9>$B/run.lock
 T0=$(date +%%s)
 flock -w 1800 9 || { echo "land_remote: REFUSED - waited 30 min in the queue of land_remote runs"; exit 0; }
