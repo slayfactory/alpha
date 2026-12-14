@@ -465,6 +465,130 @@ def tool_use(name, **inp):
     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}}
 
 
+SEND = "mcp__t3-code__send_to_user"
+
+
+def send_use(text, uid="s1"):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": uid, "name": SEND, "input": {"message": text}}]}}
+
+
+def send_result(uid="s1", error=False):
+    c = {"type": "tool_result", "tool_use_id": uid, "content": "denied" if error else "sent"}
+    if error:
+        c["is_error"] = True
+    return {"type": "user", "message": {"content": [c]}}
+
+
+class SendToUser(unittest.TestCase):
+    """The reply is checked BEFORE the owner sees it (PreToolUse on send_to_user) with the Stop hook's checks; the Stop hook exempts a one-line closing
+    only when the turn really delivered the answer through the tool."""
+    def pre(self, text, first="Привет", last_user=None, **extra):
+        ents = [user(first)] if last_user is None else [user(first), assistant("Смотрю."), user(last_user)]
+        d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": text}, "session_id": "su", "transcript_path": transcript(*ents)}
+        d.update(extra)
+        return H.on_pretool(d)
+
+    def reasons(self, text, **kw):
+        r = self.pre(text, **kw)
+        self.assertEqual(r["hookSpecificOutput"]["permissionDecision"], "deny")
+        return r["hookSpecificOutput"]["permissionDecisionReason"]
+
+    def test_each_form_violation_is_denied_before_it_is_shown(self):
+        self.assertIn("число", self.reasons("Согласен.\nДальше — прогон."))  # opener
+        self.assertIn("запусти", self.reasons("Да: 5 из 5.\nЗапускать?"))  # go-question
+        self.assertIn("Длинно", self.reasons(lines(8)))  # length is a hard block here: nothing was shown yet
+        self.assertIn("хэш", self.reasons("Влито 3931aa52, 3 файла."))  # hash
+        self.assertIn("/clear", self.reasons("Контекст на пределе, сделай /clear."))
+        self.assertIn("Статус не нужен", self.reasons("Влит PR.\nПроверки зелёные.", last_user="<task-notification>done</task-notification>"))
+        self.assertIn("Обещание", self.reasons("Теперь я буду проверять каждый раз."))  # promise
+
+    def test_clean_reply_and_escapes_pass(self):
+        self.assertIsNone(self.pre("Да: 5 из 5.\nДальше — прогон."))
+        self.assertIsNone(self.pre("Подробно по запросу:\n" + lines(8)))
+        self.assertIsNone(self.pre(lines(8), first="расскажи подробно, что сделано"))  # the owner asked for detail
+        self.assertIsNone(self.pre("Итог: влит, 3 файла.\nВетка x.", last_user="<task-notification>done</task-notification>"))
+
+    def test_subagent_and_delegated_child_untouched(self):
+        self.assertIsNone(self.pre("Согласен.\nЗапускать?", agent_id="a1"))
+        self.assertIsNone(self.pre("Согласен.\nЗапускать?", first="[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"))
+
+    def test_no_text_or_other_field_name(self):
+        self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {}, "transcript_path": transcript(user("hi"))}))
+        self.assertIn("число", H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"text": "Согласен.\nДа."},
+                                             "transcript_path": transcript(user("hi"))})["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_probe_record_is_written_once(self):
+        d = tempfile.mkdtemp()
+        old = os.environ["WORKFLOW_HOOK_LOG"]
+        os.environ["WORKFLOW_HOOK_LOG"] = os.path.join(d, "b.jsonl")
+        try:
+            self.pre("Да: 5 из 5.")
+            rec = json.load(open(os.path.join(d, H.PROBE_FILE), encoding="utf-8"))
+            self.assertEqual((rec["tool_name"], rec["input_keys"], rec["input_types"]), (SEND, ["message"], {"message": "str"}))
+            self.pre("Другой текст: 6 из 6.")
+            self.assertEqual(rec, json.load(open(os.path.join(d, H.PROBE_FILE), encoding="utf-8")))  # the first call only
+        finally:
+            os.environ["WORKFLOW_HOOK_LOG"] = old
+
+    def stop(self, closing, *ents):
+        p = transcript(user("Привет"), *ents, assistant(closing))
+        return H.on_stop({"hook_event_name": "Stop", "session_id": "su2", "transcript_path": p, "last_assistant_message": closing})
+
+    ANSWER = "Да: 5 из 5, прогон закончен.\nДальше — проверка."  # a substantial message (>= 40 characters) that passes the reply checks
+
+    def test_content_rules_always_check_the_closing(self):
+        sent = (send_use(self.ANSWER), send_result())
+        self.assertIsNone(self.stop(".", *sent))  # a trivial closing passes naturally
+        self.assertIn("число", self.stop("Согласен.", *sent)["reason"])  # agree opener
+        self.assertIn("запусти", self.stop("Запускать?", *sent)["reason"])  # go-question
+        self.assertIn("Обещание", self.stop("Впредь буду проверять.", *sent)["reason"])  # promise
+        self.assertIn("хэш", self.stop("Влито 3931aa52.", *sent)["reason"])  # hash
+        self.assertIn("число", self.stop("Согласен.")["reason"])  # no tool call in the turn: the fallback works as today
+        self.assertIn("число", self.stop("Согласен.", send_use(self.ANSWER), send_result(error=True))["reason"])  # a denied call delivered nothing
+
+    def test_form_rules_are_waived_only_for_a_substantial_answer_and_a_short_closing(self):
+        ev = "<task-notification>done</task-notification>"
+        two = "Влит PR.\nПроверки зелёные."
+        def stop_ev(closing, *ents):
+            p = transcript(user("Привет"), assistant("Смотрю."), user(ev), *ents, assistant(closing))
+            return H.on_stop({"hook_event_name": "Stop", "session_id": "su5", "transcript_path": p, "last_assistant_message": closing})
+        self.assertIsNone(stop_ev("Принято.", send_use("Итог: влит, 3 файла, ветка x."), send_result()))
+        self.assertIn("Статус не нужен", stop_ev(two, send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result())["reason"])  # a long closing is checked as today
+        self.assertIsNone(stop_ev("Принято.", send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()))  # substantial message + one short line: the status form is waived
+        self.assertIn("Статус не нужен", stop_ev(two)["reason"])  # no tool call: the status form is checked
+        self.assertIn("Статус не нужен", stop_ev(two, send_use("Ок."), send_result())["reason"])  # a trivial message is no answer: nothing waived
+
+    def test_markers_in_the_tool_message_count_for_the_reply(self):
+        ev = "<task-notification>done</task-notification>"
+        def stop_ev(closing, msg, last=ev):
+            p = transcript(user("Привет"), assistant("Смотрю."), user(last), send_use(msg), send_result(), assistant(closing))
+            return H.on_stop({"hook_event_name": "Stop", "session_id": "su6", "transcript_path": p, "last_assistant_message": closing})
+        two = "Влит PR.\nПроверки зелёные."
+        self.assertIsNone(stop_ev(two, "Итог: влит, 3 файла."))  # «Итог:» only in the message
+        self.assertIn("запусти", stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.")["reason"])
+        self.assertIsNone(stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.\nOwner decision: прогон идёт."))  # the go-question escape sits in the message
+        self.assertIsNone(H.length_verdict(lines(8), False, "Подробно по запросу: ниже\n" + lines(8)))  # the length escape sits in the message
+        self.assertIsNotNone(H.length_verdict(lines(8), False))
+        self.assertIsNone(H.status_verdict("Влит PR.\nПроверки зелёные.", ev, transcript(user(ev)), reply="Итог: влит.\nВлит PR.\nПроверки зелёные."))
+
+    def test_verifier_later_in_the_tool_message(self):
+        ev = note("исп · drop-orca · v1", "Done: flag added.\nBranch `x` @ `83469a2b0`.\nPre-check: pytest 5 passed")
+        p = transcript(user("сделай"), assistant("Запускаю."), user(ev), send_use("Итог: ждём.\nVerifier later: жду второго исполнителя для общего прогона."), send_result(), assistant("Принято."))
+        self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "iv2", "transcript_path": p, "last_assistant_message": "Принято."}))
+        p = transcript(user("сделай"), assistant("Запускаю."), user(ev), assistant("Принято."))
+        self.assertEqual(H.on_stop({"hook_event_name": "Stop", "session_id": "iv3", "transcript_path": p, "last_assistant_message": "Принято."})["decision"], "block")
+
+    def test_tool_call_of_an_earlier_turn_does_not_exempt(self):
+        p = transcript(user("первый"), send_use("Да: 5 из 5."), send_result(), user("второй"), assistant("Согласен."))
+        self.assertIn("число", H.on_stop({"hook_event_name": "Stop", "session_id": "su3", "transcript_path": p, "last_assistant_message": "Согласен."})["reason"])
+
+    def test_process_routes_the_tool_and_denies(self):
+        d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": "Согласен.\nДа."}, "session_id": "su4",
+             "transcript_path": transcript(user("hi"))}
+        rc, out, _ = run_hook(d, project=tempfile.mkdtemp())
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")  # the early-exit trigger list lets the tool in
+
+
 class PreCheck(unittest.TestCase):
     """Idle fix 2: an executor report with a commit SHA carries «Pre-check: <commands> → <counts>» (fewer RETURN rounds)."""
     def stop(self, text, **extra):
@@ -704,7 +828,7 @@ class Install(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
         self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "Stop", "SubagentStop", "UserPromptSubmit"])
-        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
+        self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit")
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
