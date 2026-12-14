@@ -28,7 +28,35 @@ import re
 import statistics
 import sys
 
-W_IN, W_CR, W_CC5, W_CC1, W_OUT = 1.0, 0.1, 1.25, 2.0, 5.0
+# USD per million tokens at list price, global inference, standard speed. Source: Anthropic pricing page
+# https://platform.claude.com/docs/en/about-claude/pricing (model pricing table; read 2026-12-14). Cache read is 0.05x input for
+# Sonnet 5.5 and Opus 5.5 and 0.025x for Fable 5.2 (not 0.1x). The page states: Claude 4.6 and later models except Haiku 5.5 include the
+# full 1M context at standard pricing (no surcharge above 200k). Haiku 5.5 is priced higher for prompts over 100k tokens.
+PRICES = {
+    "claude-sonnet-5-5": dict(inp=2.0, cc5=2.5, cc1=4.0, cr=0.10, out=10.0),
+    "claude-opus-5-5": dict(inp=4.0, cc5=5.0, cc1=8.0, cr=0.20, out=20.0),
+    "claude-fable-5-2": dict(inp=8.0, cc5=10.0, cc1=16.0, cr=0.20, out=40.0),
+    "claude-haiku-5-5": dict(inp=0.10, cc5=0.125, cc1=0.20, cr=0.01, out=0.50),
+}
+HAIKU_OVER_100K = dict(inp=0.50, cc5=0.625, cc1=1.0, cr=0.05, out=2.5)
+# the first meter of this card (one price for every model, public cache ratios of older models); kept for the sensitivity line
+LEGACY = dict(inp=1.0, cc5=1.25, cc1=2.0, cr=0.1, out=5.0)
+METER = {"name": "usd"}
+UNPRICED = set()
+
+
+def rate(c):
+    """price per token of one call under the active meter (USD, or legacy input-token equivalents)."""
+    if METER["name"] == "legacy":
+        return {k: v for k, v in LEGACY.items()}
+    m = c.get("model", "")
+    p = PRICES.get(m)
+    if p is None:
+        UNPRICED.add(m)
+        p = PRICES["claude-opus-5-5"]
+    if m == "claude-haiku-5-5" and c["inp"] + c["cc1"] + c["cc5"] + c["cr"] > 100000:
+        p = HAIKU_OVER_100K
+    return {k: v / 1e6 for k, v in p.items()}
 TK_RE = re.compile(r"TK-\d+")
 PATH_RE = re.compile(r"(?<![\w/.-])((?:kb|docs|tools|src|data|\.claude|tests|scripts)/[\w./+-]*[\w/])")
 TYPE_RE = re.compile(r"(?im)^\W*Type:\s*(read|edit|run)\b")
@@ -329,7 +357,8 @@ def ctx_of(c):
 
 
 def units_of(c):
-    return (c["inp"] * W_IN + c["cr"] * W_CR + c["cc5"] * W_CC5 + c["cc1"] * W_CC1 + c["out"] * W_OUT)
+    r = rate(c)
+    return c["inp"] * r["inp"] + c["cr"] * r["cr"] + c["cc5"] * r["cc5"] + c["cc1"] * r["cc1"] + c["out"] * r["out"]
 
 
 def calibrate(trs):
@@ -381,6 +410,36 @@ def attribute(tr, r_default, r_kind):
         cs[k]["G"] = G
 
 
+def cut_coordinator(trs, until):
+    """coordinator sessions are cut call by call at `until` (before attribution); children are left whole and judged by
+    select_window."""
+    for tr in trs:
+        if not tr["is_sub"]:
+            tr["calls"] = [c for c in tr["calls"] if c["ts"] < until]
+    return [tr for tr in trs if tr["calls"]]
+
+
+def select_window(trs, since, until):
+    """State at the cut `until` (ISO UTC strings; they compare as text). Independent of the live state of any meta.json:
+    - coordinator session: counted when its first call lies in [since, until) (its calls are already cut at `until`);
+    - child: counted when its first call lies in [since, until) AND its last call lies before `until` AND meta says finished
+      ('finished at the cut'; a child whose last call is at or after the cut was still running at the cut, whatever its
+      meta says now); a started-but-not-finished child goes to `open_at_cut` with the units it had spent before the cut.
+    Returns dict(co=[...], kids=[...], open_at_cut=[...])."""
+    co, kids, op = [], [], []
+    for t in trs:
+        cs = t["calls"]
+        if not cs or not (since <= cs[0]["ts"] < until):
+            continue
+        if not t["is_sub"]:
+            co.append(t)
+        elif cs[-1]["ts"] < until and t["meta"].get("finished") is True:
+            kids.append(t)
+        else:
+            op.append(t)
+    return dict(co=co, kids=kids, open_at_cut=op)
+
+
 def load_scan(a):
     """scan (or load the cache), calibrate, attribute."""
     import pickle
@@ -424,10 +483,7 @@ def load_scan(a):
                 pickle.dump(dict(trs=trs), fh)
     sys.stderr.write("transcripts in window: %d (coordinator %d, children %d)\n" % (
         len(trs), sum(1 for t in trs if not t["is_sub"]), sum(1 for t in trs if t["is_sub"])))
-    for tr in trs:
-        if not tr["is_sub"]:
-            tr["calls"] = [c for c in tr["calls"] if c["ts"] < a.until]
-    trs = [tr for tr in trs if tr["calls"]]
+    trs = cut_coordinator(trs, a.until)
     by, thk = calibrate(trs)
     r_kind = {k: statistics.median(v) for k, v in by.items() if len(v) >= 5}
     allr = [x for v in by.values() for x in v]
@@ -448,8 +504,9 @@ def load_scan(a):
 
 
 def wcc_eff(c):
+    r = rate(c)
     cc = c["cc1"] + c["cc5"]
-    return (c["cc1"] * W_CC1 + c["cc5"] * W_CC5) / cc if cc else W_CC1
+    return (c["cc1"] * r["cc1"] + c["cc5"] * r["cc5"]) / cc if cc else r["cc1"]
 
 
 def actual_units(cs, lo=0, hi=None):
@@ -482,13 +539,15 @@ def decompose(tr):
     U = collections.Counter()
     T = collections.Counter()
     for c in cs:
+        ro = rate(c)["out"]
         for k, v in split_out(c).items():
-            U["out:" + k] += v * W_OUT
+            U["out:" + k] += v * ro
             T["out:" + k] += v
     items = []          # [bucket, tid, tokens_alive, units, tokens_first]
     c0 = cs[0]
     ctx0 = ctx_of(c0)
-    in0 = c0["inp"] * W_IN + c0["cr"] * W_CR + c0["cc1"] * W_CC1 + c0["cc5"] * W_CC5
+    r0 = rate(c0)
+    in0 = c0["inp"] * r0["inp"] + c0["cr"] * r0["cr"] + c0["cc1"] * r0["cc1"] + c0["cc5"] * r0["cc5"]
     est_sum = sum(e[2] for e in tr["boot_est"]) or 0
     scale = min(1.0, ctx0 / est_sum) if est_sum else 1.0
     seen = 0.0
@@ -505,7 +564,8 @@ def decompose(tr):
     for k in range(1, n):
         c = cs[k]
         # reads: all alive items
-        read_u = c["cr"] * W_CR
+        rc = rate(c)
+        read_u = c["cr"] * rc["cr"]
         if S > 0:
             f = read_u / S
             for it in items:
@@ -520,7 +580,7 @@ def decompose(tr):
         excess = cc - new_part
         U["cache_rewrite_excess"] += excess * w
         T["cache_rewrite_excess"] += excess
-        write_u = new_part * w + c["inp"] * W_IN
+        write_u = new_part * w + c["inp"] * rc["inp"]
         arr = c["arr"]
         gs = sum(x[2] for x in arr) or 0
         for kind, extra, tok in arr:

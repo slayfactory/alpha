@@ -18,7 +18,7 @@ def usage(inp, cc, cr, out, think=0):
 
 
 def asst(mid, u, content, ts):
-    return {"type": "assistant", "timestamp": ts, "message": {"id": mid, "model": "m1", "usage": u, "content": content}}
+    return {"type": "assistant", "timestamp": ts, "message": {"id": mid, "model": "claude-sonnet-5-5", "usage": u, "content": content}}
 
 
 def tuse(tid, cmd):
@@ -68,9 +68,72 @@ class Synthetic(unittest.TestCase):
         self.assertTrue(info["t1"]["limited"])
         self.assertEqual(info["t2"]["reads"], ["tools/kb.py"])
 
-    def test_units_weights(self):
-        c = {"inp": 1, "cc1": 10, "cc5": 0, "cr": 100, "out": 2}
-        self.assertAlmostEqual(tb.units_of(c), 1 + 10 * 2.0 + 100 * 0.1 + 2 * 5.0)
+    def test_usd_price_of_one_call_per_model(self):
+        # list prices of the Anthropic pricing page, USD per million tokens (see PRICES in tokens_breakdown.py)
+        base = {"inp": 1000000, "cc1": 1000000, "cc5": 1000000, "cr": 1000000, "out": 1000000}
+        self.assertAlmostEqual(tb.units_of(dict(base, model="claude-sonnet-5-5")), 2.0 + 4.0 + 2.5 + 0.10 + 10.0)
+        self.assertAlmostEqual(tb.units_of(dict(base, model="claude-opus-5-5")), 4.0 + 8.0 + 5.0 + 0.20 + 20.0)
+        self.assertAlmostEqual(tb.units_of(dict(base, model="claude-fable-5-2")), 8.0 + 16.0 + 10.0 + 0.20 + 40.0)
+        # Haiku 5.5: a prompt over 100k tokens is priced higher (input + cache read + cache write count as prompt)
+        small = {"inp": 10, "cc1": 0, "cc5": 0, "cr": 50000, "out": 0, "model": "claude-haiku-5-5"}
+        big = dict(small, cr=200000)
+        self.assertAlmostEqual(tb.units_of(small), (10 * 0.10 + 50000 * 0.01) / 1e6)
+        self.assertAlmostEqual(tb.units_of(big), (10 * 0.50 + 200000 * 0.05) / 1e6)
+
+    def test_unknown_model_is_flagged_not_silent(self):
+        tb.UNPRICED.clear()
+        tb.units_of({"inp": 1, "cc1": 0, "cc5": 0, "cr": 0, "out": 0, "model": "claude-new-9"})
+        self.assertIn("claude-new-9", tb.UNPRICED)
+
+    def test_legacy_meter_is_one_price_for_every_model(self):
+        tb.METER["name"] = "legacy"
+        try:
+            c = {"inp": 1, "cc1": 10, "cc5": 0, "cr": 100, "out": 2, "model": "claude-fable-5-2"}
+            self.assertAlmostEqual(tb.units_of(c), 1 + 10 * 2.0 + 100 * 0.1 + 2 * 5.0)
+        finally:
+            tb.METER["name"] = "usd"
+
+
+def fake(is_sub, calls_ts, finished=None, aid="a"):
+    return {"is_sub": is_sub, "aid": aid, "meta": ({"finished": finished} if finished is not None else {}),
+            "calls": [{"ts": t} for t in calls_ts]}
+
+
+class Window(unittest.TestCase):
+    """state at the cut: a rerun later must give the same set whatever the live meta.json says"""
+    SINCE, UNTIL = "2026-12-14T00:00:00Z", "2026-12-14T10:30:00Z"
+
+    def sel(self, trs):
+        return tb.select_window(trs, self.SINCE, self.UNTIL)
+
+    def test_child_finished_before_the_cut_counts(self):
+        k = fake(True, ["2026-12-14T10:00:00Z", "2026-12-14T10:10:00Z"], finished=True)
+        self.assertEqual(self.sel([k])["kids"], [k])
+
+    def test_child_running_at_the_cut_is_open_even_if_finished_now(self):
+        late = fake(True, ["2026-12-14T10:20:00Z", "2026-12-14T10:40:00Z"], finished=True)  # last call after the cut
+        r1 = self.sel([late])
+        self.assertEqual((r1["kids"], r1["open_at_cut"]), ([], [late]))
+        late["meta"] = {}  # the live flag changes: the answer must not
+        r2 = self.sel([late])
+        self.assertEqual((r2["kids"], r2["open_at_cut"]), ([], [late]))
+
+    def test_child_without_finished_flag_is_open(self):
+        k = fake(True, ["2026-12-14T10:00:00Z", "2026-12-14T10:10:00Z"])
+        self.assertEqual(self.sel([k])["open_at_cut"], [k])
+
+    def test_started_after_the_cut_or_before_the_window_is_out(self):
+        after = fake(True, ["2026-12-14T10:35:00Z", "2026-12-14T10:50:00Z"], finished=True)
+        before = fake(True, ["2026-12-13T23:00:00Z", "2026-12-14T00:10:00Z"], finished=True)
+        r = self.sel([after, before])
+        self.assertEqual((r["kids"], r["open_at_cut"], r["co"]), ([], [], []))
+
+    def test_coordinator_calls_are_cut_at_the_cut(self):
+        c = fake(False, ["2026-12-14T10:00:00Z", "2026-12-14T10:29:59Z", "2026-12-14T10:30:00Z", "2026-12-14T11:00:00Z"])
+        out = tb.cut_coordinator([c], self.UNTIL)
+        self.assertEqual(len(out), 1)
+        self.assertEqual([x["ts"] for x in out[0]["calls"]], ["2026-12-14T10:00:00Z", "2026-12-14T10:29:59Z"])
+        self.assertEqual(self.sel(out)["co"], out)
 
 
 class Helpers(unittest.TestCase):
