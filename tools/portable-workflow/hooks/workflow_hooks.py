@@ -558,7 +558,7 @@ def reply_checks(d, text, path, last_user, owner, event, hard_length=False, repl
         if hard_length:
             checks.append(("length", length_verdict(text, event, reply)))
         elif not quiet:
-            log_block(d, ["length"], "soft")
+            log_block(d, ["length"], "soft", text)
     checks += [("go-question", go_verdict(text, reply)), ("agree-opener", agree_verdict(text)),
                ("event-status", status_verdict(text, last_user, path, reply) if form else None), ("promise", SC.promise_verdict(text) if SC else None)]
     lx = lexicon()
@@ -567,7 +567,7 @@ def reply_checks(d, text, path, last_user, owner, event, hard_length=False, repl
             hits = lx.coordinator_checks(text, None if event else owner, all_owner_texts(path) if lx.SAID.search(text) else None, rent=RENT)
             soft = [i for i, _ in hits if i in lx.SOFT]
             if soft and not quiet:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
-                log_block(d, soft, "soft")
+                log_block(d, soft, "soft", text)
             checks += [(i, m) for i, m in hits if i not in lx.SOFT]
         except Exception:
             pass
@@ -671,16 +671,112 @@ def block_log():
     return os.environ.get(LOG_ENV) or os.path.join(os.path.expanduser("~"), ".claude", LOG_NAME)
 
 
-def log_block(d, hits, mode="hard"):
-    """One JSON line per block: the base of a count of how often each rule fires. mode «soft» = counted, nothing returned."""
+REAL_SESSION = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)  # a Claude Code session id
+TEXT_MAX = 2000  # the refused text kept next to the hook id
+_SECRET_NAME = r"[\w.-]*(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|AUTH)[\w.-]*"
+_SECRET_VALUE = r"""(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|\S+)"""
+MASKS = [  # (pattern, replacement): the refused text is logged, a secret in it never (project rule: secrets are named, never printed)
+    (re.compile(r"(authorization\s*[:=]\s*)[^\s\"'\r\n]+(?:[ \t]+[^\s\"'\r\n]+)?", re.I), r"\1***"),  # Authorization: Bearer abc / Basic abc
+    (re.compile(r"(\bx-[\w-]*(?:key|secret|token|auth|password|passwd)[\w-]*\s*:\s*)[^\s\"'\r\n]+", re.I), r"\1***"),  # -H "X-Api-Key: abc"
+    (re.compile(r"(\bbearer\s+)[\w.~+/=-]+", re.I), r"\1***"),
+    (re.compile(r"(\b" + _SECRET_NAME + r"=)" + _SECRET_VALUE, re.I), r"\1***"),  # NAME=value and --name=value
+    (re.compile(r"(--" + _SECRET_NAME + r"[ \t]+)(?!-)" + _SECRET_VALUE, re.I), r"\1***"),  # --name value
+    (re.compile(r"(\b[a-z][a-z0-9+.-]*://[^\s:/@\"']+):[^\s/@\"']+@", re.I), r"\1:***@"),  # scheme://user:pass@host
+]
+
+
+def mask_secrets(text):
+    """`text` with the value of a secret assignment / flag / header / URL password replaced by «***»; the rest stays readable."""
+    for rx, rep in MASKS:
+        text = rx.sub(rep, text)
+    return text
+
+
+def judged_text(d):
+    """(kind, text) the PreToolUse hook judged: «shell» = the command of a shell call, «prose» = the message of a send_to_user call, the brief of a spawn.
+    Never the environment."""
+    inp = d.get("tool_input")
+    if not isinstance(inp, dict):
+        return "prose", ""
+    if (d.get("tool_name") or "") in SHELL_TOOLS and isinstance(inp.get("command"), str):
+        return "shell", inp["command"]
+    t = SC.message_text(inp) if SC else None
+    if t is None:
+        for k in ("command", "prompt", "task", "brief", "message"):
+            if isinstance(inp.get(k), str):
+                return ("shell" if k == "command" else "prose"), inp[k]
+    return "prose", t or ""
+
+
+SUBCOMMAND_TOOLS = {"git", "ssh", "systemctl", "docker", "gh", "cargo", "npm", "pip", "kubectl", "journalctl", "loginctl"}
+_HEAD, _SUB = re.compile(r"[A-Za-z][\w.+-]{0,40}"), re.compile(r"[a-z][a-z0-9-]{0,24}")
+SHELL_SEGMENTS_MAX = 30
+
+
+def cut_open_heredoc(cmd):
+    """The command up to the end of the line that opens a heredoc / here-string with no closing line: its body is free text (it may hold a secret) and
+    is no program, so it is never read as segments."""
+    for m in re.finditer(r"<<(?!<)-?\s*(['\"]?)(\w+)\1|@(['\"])[ \t]*(?=\n)", cmd):
+        word, quote = m.group(2), m.group(3)
+        closed = re.search(r"\n[ \t]*" + re.escape(word) + r"[ \t]*(?=\n|$)", cmd[m.end():]) if word else cmd.find("\n" + quote + "@", m.end()) >= 0
+        if not closed:
+            nxt = cmd.find("\n", m.end())
+            return cmd if nxt < 0 else cmd[:nxt]
+    return cmd
+
+
+def shell_shape(cmd):
+    """What a log row may say about a refused shell command: {heads: [«program» or «program sub» of each segment], len}. No argument value, no quoted
+    string, no assignment (a secret can stand in any of them: a list of secret forms always loses one, so the class is closed instead): a refused
+    command is found by its session id, time and tool_use_id in the transcript."""
+    heads = []
+    try:
+        for seg in SC.split_segments(SC.strip_heredocs(cut_open_heredoc(cmd)))[:SHELL_SEGMENTS_MAX]:
+            toks = seg.split()
+            k = 0
+            while k < len(toks) and (toks[k].lower() in SC.WRAPPERS or re.match(r"[\w.-]+=", toks[k])):  # sudo / time ... and NAME=value
+                k += 1
+            head = os.path.basename(toks[k].replace("\\", "/")) if k < len(toks) else ""
+            if not _HEAD.fullmatch(head):
+                heads.append("?")  # $env:K = 'v', "quoted", (subshell) ...: said as unknown, never copied
+                continue
+            sub = ""
+            if head.lower() in SUBCOMMAND_TOOLS:
+                if head.lower() == "git":
+                    cand = SC.git_sub(" ".join(toks[k:]))[0]
+                else:
+                    cand = toks[k + 1] if k + 1 < len(toks) else ""
+                sub = cand if _SUB.fullmatch(cand) else ""
+            heads.append((head + " " + sub).strip())
+    except Exception:
+        heads = ["?"]
+    return {"heads": heads, "len": len(cmd)}
+
+
+def log_block(d, hits, mode="hard", text=None):
+    """One JSON line per block: the base of a count of how often each rule fires and whether it was right: `text` = what the hook judged (the reply, the
+    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as its program heads only). mode «soft» = counted, nothing returned. The default (live) log takes
+    only a real session id: a test or a hand probe with a made-up id writes nothing there (an explicit WORKFLOW_HOOK_LOG path takes every row)."""
     path = block_log()
     if path.lower() == "off":
         return
+    if not os.environ.get(LOG_ENV) and not REAL_SESSION.fullmatch(str(d.get("session_id") or "")):
+        return
     try:
+        shell = None
+        if text is None:
+            kind, text = judged_text(d)
+            if kind == "shell":  # a command is never stored as text: heads, length and the pointer to the transcript
+                shell = dict(shell_shape(text), tool_use_id=d.get("tool_use_id"), tool=d.get("tool_name"))
+                text = ""
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             for pid in hits:
-                f.write(json.dumps({"t": stamp(), "event": d.get("hook_event_name"), "hook": pid, "session": d.get("session_id"), "mode": mode}) + "\n")
+                row = {"t": stamp(), "event": d.get("hook_event_name"), "hook": pid, "session": d.get("session_id"), "mode": mode,
+                       "text": mask_secrets(text or "")[:TEXT_MAX]}
+                if shell:
+                    row["shell"] = shell
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except Exception:
         pass
 
@@ -749,7 +845,7 @@ def on_stop(d):
     if active or not text:
         if not ext or active:
             return None
-        log_block(d, [pid for pid, _ in ext])
+        log_block(d, [pid for pid, _ in ext], text=reply)
         return {"decision": "block", "reason": "\n".join(m for _, m in ext)}
 
     last_user = last_user_text(path)
@@ -757,7 +853,7 @@ def on_stop(d):
         why = child_verdict(text)
         why = "\n".join(m for m in [why] + child_lexicon(text) if m) or None
         if why:
-            log_block(d, ["child-report"])
+            log_block(d, ["child-report"], text=text)
             return {"decision": "block", "reason": why}
         return None
     event = bool(AGENT_EVENT.search(last_user))
@@ -782,7 +878,7 @@ def on_stop(d):
     if not checks:
         return None
     why = "\n".join(msg for _, msg in checks)
-    log_block(d, [pid for pid, _ in checks])
+    log_block(d, [pid for pid, _ in checks], text=text)
     return {"decision": "block", "reason": why}
 
 
@@ -801,7 +897,7 @@ def on_subagent_stop(d):
     if not d.get("stop_hook_active") and d.get("agent_type") in CHILD_AGENTS and text:
         hits = child_checks(d, text)
         if hits:
-            log_block(d, [h[0] for h in hits])
+            log_block(d, [h[0] for h in hits], text=text)
             return {"decision": "block", "reason": "\n".join(h[1] for h in hits)}
     return None
 
