@@ -380,9 +380,64 @@ def names_run_lever(prompt):
     return bool(SPEED_LINE.search(prompt)) and not SPEED_NA.search(prompt)
 
 
+# TK-1098 items 5-6, В-319 (owner 14.12: «почему ничего не посчитано? в воркфлоу черным по белому написано скорость аксиома» · «игнорирование спеки и есть саботаж» ·
+# «и сделать так чтобы скорость сразу была аксиомой»): an `edit | run` brief's `Speed:` line carries a MEASURED BASE - a number with a time unit and a label
+# (base / measured / model / guess) saying what it measures; `n/a` only when the task runs nothing. The report's `Wall:` is compared with the base.
+SPEED_NUM = re.compile(r"(?<![\w.])(\d+(?:[.,]\d+)?)\s*(ms|secs?|seconds?|s|mins?|minutes?|m|hrs?|hours?|h)\b", re.I)
+SPEED_LABEL = re.compile(r"\bbase(?:line)?\b|\bmeasured\b|\bmodel\b|\bguess\b|измерен\w*|модел\w*|догадк\w*", re.I)
+RUNS = re.compile(TEST_WORDS.pattern + r"|\bpytest\b|\bcargo\s+(?:test|build|run|bench|check|clippy)\b|\bsystemd-run|\bbacktest|\bsweeps?\b|\bbench\w*|--jobs\b|\bengine run\b", re.I)  # a task that runs something
+SLOW_LINE = re.compile(r"(?im)^[\s>*_-]*Slow[\s*_]*:[\s*_]*\S")
+WALL_TEXT = re.compile(r"(?im)^[\s>*_-]*Wall[\s*_]*:[\s*_]*(.*)$")
+SPEED_BASE_MSG = ("«Speed:» carries a measured base - a number with a unit and what it measures, e.g. «Speed: base 116 s full suite (measured); lever: …»; "
+                  "«Speed: n/a — <reason>» only when the task runs nothing.")
+
+
+def _secs(num, unit):
+    u = unit.lower()
+    return float(num.replace(",", ".")) * (0.001 if u == "ms" else 1 if u.startswith("s") else 3600 if u.startswith("h") else 60)
+
+
+def speed_base(prompt):
+    """The measured base of the brief's `Speed:` line in seconds (the first number with a time unit, after «base» when the word is there), else None."""
+    for ln in SPEED_ANY.findall(prompt or ""):
+        if SPEED_NA.search(ln):
+            continue
+        # a time number is a base when the line labels it (base / measured / model / guess) or the number is followed by what it measures («116 s full suite»)
+        nums = [m for m in SPEED_NUM.finditer(ln) if SPEED_LABEL.search(ln) or re.match(r"\s+(?!(?:on|of|in|at|to|per)\b)[A-Za-zА-Яа-я]{3,}", ln[m.end():])]
+        m = re.search(r"\bbase(?:line)?\b[^;\n]*?" + SPEED_NUM.pattern, ln, re.I) or (nums[0] if nums else None)
+        if m:
+            return _secs(m.group(m.re.groups - 1), m.group(m.re.groups))
+    return None
+
+
+def speed_base_missing(prompt):
+    """True: an `edit | run` brief whose `Speed:` line has no measured base (a number with a time unit and a label). `n/a` passes only for an `edit` brief that
+    names no run (no tests / engine / sweep / check command); a `read` brief and a brief with no `Speed:` line at all (speed_missing's) are not asked."""
+    if brief_type(prompt) not in ("edit", "run") or not SPEED_ANY.search(prompt or ""):
+        return False
+    if speed_base(prompt) is not None:
+        return False
+    return not (SPEED_NA.search(prompt) and brief_type(prompt) == "edit" and not RUNS.search(prompt))
+
+
+def wall_seconds(text):
+    """The first time (a chain «1 h 5 min» is summed) on the report's `Wall:` line in seconds, else None («Wall: n/a»)."""
+    m = WALL_TEXT.search(text or "")
+    c = re.match(r"\W*((?:" + SPEED_NUM.pattern + r"[\s,]*){1,3})", m.group(1)) if m else None
+    return sum(_secs(n, u) for n, u in SPEED_NUM.findall(c.group(1))) if c else None
+
+
+def slow_verdict(text, prompt):
+    """COUNTED only: the brief's `Speed:` line had a base and the report's `Wall:` is over twice that base with no «Slow: <why>» line."""
+    base, wall = speed_base(prompt), wall_seconds(text)
+    if base is None or wall is None or wall <= 2 * base or SLOW_LINE.search(text or ""):
+        return None
+    return "Wall %.0f s is over twice the brief's base %.0f s: add «Slow: <why>»." % (wall, base)
+
+
 def wall_verdict(text, prompt):
     """«Wall: <time>» (or «Wall: n/a») is required of the report of a `Type: run` brief and of a brief whose `Speed:` names a run / test lever; the brief unknown = nothing to say."""
-    if not prompt or WALL_LINE.search(text) or not (brief_type(prompt) == "run" or names_run_lever(prompt)):
+    if not prompt or WALL_LINE.search(text) or not (brief_type(prompt) == "run" or names_run_lever(prompt) or speed_base(prompt) is not None):
         return None
     return "Report lacks «Wall: <time>» (the brief is Type: run or its Speed: names a lever: state the time, the lever used); nothing ran → «Wall: n/a»."
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
@@ -421,7 +476,47 @@ def long_foreground(d):
 
 
 # ---------- idle: the executor's report with a commit waits for a verifier (the coordinator's Stop) ----------
-SHA = re.compile(r"(?<![\w/.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])")
+SHA = re.compile(r"(?<![\w/\\.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w/\\-])")  # a hex run that is a path component (`\Temp\claude\8454f16901d6feb2\x`, `/a/8454f16/`) is no SHA
+
+
+def _repo_dirs(cwd):
+    """The directories a SHA is asked in: the project dir (CLAUDE_PROJECT_DIR; the session's cwd may be another repo or no repo), then the cwd. [] without a cwd."""
+    dirs = []
+    for x in (os.environ.get("CLAUDE_PROJECT_DIR"), cwd) if cwd else ():
+        if x and os.path.isdir(x) and not any(os.path.realpath(x) == os.path.realpath(y) for y in dirs):
+            dirs.append(x)
+    return dirs
+
+
+def git_commit(sha, cwd):
+    """TK-1098: True / False = `sha` is / is not a commit of the repo of the project dir or the cwd (git rev-parse --verify); None = cannot be told
+    (no cwd, no repo among them, no git). A commit found in any of them is True."""
+    verdict = None
+    for d in _repo_dirs(cwd):
+        try:
+            r = subprocess.run(["git", "-C", d, "rev-parse", "--verify", "--quiet", sha + "^{commit}"], capture_output=True, timeout=5)
+        except Exception:
+            continue
+        if r.returncode == 0:
+            return True
+        if r.returncode == 1:
+            verdict = False
+    return verdict
+
+
+def first_commit_sha(text, cwd=None):
+    """The first SHA a report names that is a commit (or that git cannot judge: no cwd, no repo - the lexical candidate stays, as before), else None.
+    Stops at the first one; at most 20 candidates are asked."""
+    seen = []
+    for m in list(SHA.finditer(text or ""))[:20]:
+        c = m.group(0)
+        if c not in seen:
+            seen.append(c)
+            if git_commit(c, cwd) is not False:
+                return c
+    return None
+
+
 REQUIRED_LINE = re.compile(r"^[\s>*_-]*(?:Pre-check|Wall)[\s*_]*:", re.I)  # lines a report must carry: not counted toward the line cap
 PRECHECK_LINE = re.compile(r"(?im)^[\s>*_-]*Pre-check[\s*_]*:[\s*_]*(\S.*)$")
 LATER_ESCAPE = re.compile(r"(?im)^[\s>*_-]*(?:Verifier later|Проверяющий позже)\s*:\s*\S")
@@ -438,9 +533,9 @@ def _tag(block, name):
     return m.group(1).strip() if m else ""
 
 
-def executor_reports(prompt):
-    """[(task id, title, topic, result)] of the executors whose end stands in a prompt (a task notification, or a T3 «Delegated task …» message)
-    and whose report carries a commit SHA."""
+def executor_reports(prompt, cwd=None):
+    """[(task id, title, topic, result, sha)] of the executors whose end stands in a prompt (a task notification, or a T3 «Delegated task …» message)
+    and whose report carries a commit SHA (the first one that is a commit, see first_commit_sha)."""
     out = []
     for b in NOTE_BLOCK.findall(prompt or ""):
         if _tag(b, "status") != "completed":
@@ -454,8 +549,9 @@ def executor_reports(prompt):
     res = []
     for tid, title, result in out:
         m = EXEC_TITLE.match(title)
-        if m and SHA.search(result):
-            res.append((tid, title, (m.group(1) or "").lower(), result))
+        sha = first_commit_sha(result, cwd) if m else None
+        if sha:
+            res.append((tid, title, (m.group(1) or "").lower(), result, sha))
     return res
 
 
@@ -649,25 +745,24 @@ def _returns(name, inp, tid):
     return not tid or not to or tid in to or to in tid
 
 
-def idle_verdict(path, last_user, text):
+def idle_verdict(path, last_user, text, cwd=None):
     """Stop of a turn woken by an executor that ended with a commit SHA: the turn must spawn that topic's verifier or send the executor a RETURN
     (SendMessage to its agent id); else the work waits for the coordinator's next wake - one hour once (13.12). None = fine."""
     if not path or not os.path.exists(path) or LATER_ESCAPE.search(text or ""):
         return None
-    reports = executor_reports(last_user)
+    reports = executor_reports(last_user, cwd)
     if not reports:
         return None
     calls = turn_calls(path)
     waiting = []
-    for tid, title, topic, result in reports:
-        sha = SHA.search(result).group(0)
+    for tid, title, topic, result, sha in reports:
         keys = [k for k in (topic, sha[:7]) if k]
         if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) or _also_starts_verifier(n, i, keys) for n, i in calls):
             waiting.append("%s @ %s" % (title or tid, sha))
     if not waiting:
         return None
     return ("Отчёт с коммитом — запусти проверяющего сейчас (" + "; ".join(waiting) + "): Agent verifier на этот коммит, SendMessage-RETURN исполнителю или SendMessage проверяющему «перепроверь @ SHA». "
-            "Ждать нельзя; цепочка за другой задачей → строка «Verifier later: <чего ждём>».")
+            "Ждать нельзя; цепочка за другой задачей → строка «Verifier later: <чего ждём>». Текст уже показан — не повторяй его: только запусти проверяющего и закрой одной короткой строкой.")
 
 
 # ---------- fewer RETURN rounds: the executor runs the verifier's gates before the report ----------
@@ -695,7 +790,7 @@ def land_check_cmd(d):
 def precheck_verdict(text, d=None, prompt=None):
     """Only a `Type: edit | run` brief (a read-only audit has nothing to pre-check; a brief with no Type line is treated as edit). An executor report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>» (or «Pre-check: n/a — <reason>»): the gates the
     verifier runs are run before the report, so a RETURN round for a red gate does not happen. A project that declares `.claude/land-check` is named in it."""
-    if not SHA.search(text or "") or brief_type(prompt) == "read":
+    if not first_commit_sha(text, (d or {}).get("cwd")) or brief_type(prompt) == "read":
         return None
     m = PRECHECK_LINE.search(text)
     if not m:

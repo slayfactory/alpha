@@ -282,7 +282,7 @@ class Spawn(unittest.TestCase):
             self.assertEqual(spawn("executor", d, comp, effort=None), [], named)
             self.assertEqual(spawn("executor", d, comp, effort="xhigh"), [], named)
         self.assertEqual(spawn("executor", d, BRIEF + "\nFiles: tools/portable-workflow/hooks/workflow_hooks.py, .claude/agents/executor.md", effort="high"), [])
-        run = BRIEF.replace("Type: edit", "Type: run")  # a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
+        run = BRIEF.replace("Type: edit", "Type: run").replace("Speed: n/a — one file", "Speed: base 2 min analysis (measured); lever: --jobs")  # TK-1098: a run carries a base; a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
         self.assertEqual(spawn("executor", d, run, effort=None), [])
         self.assertEqual(spawn("executor", d, run, effort="xhigh"), [])
         self.assertEqual(spawn("executor", d, run, effort="high"), ["spawn-effort"])  # the loosening closed: run + high = denied
@@ -851,6 +851,207 @@ class IdleVerifier(unittest.TestCase):
         self.assertNotIn("a-one", r["reason"])
 
 
+class ShownTextMisfires(unittest.TestCase):
+    """TK-1098 (owner 14.12, В-317: a refusal of shown text is a duplicate): the time rule is for an ETA only (a forecast of when the work finishes),
+    a SHA is a commit of this repo and no path component, a Stop refusal of shown text says so (the retry carries only the missing line)."""
+    # the replies that misfired in the session of 14.12, VERBATIM (the units as written); the old code fired on the sentence marked (old)
+    A = "Один прогон занимает 1,5–3 минуты, на ПК было около 14 минут (измерено)."  # old: time-range («около» + a range)
+    B1 = "Нет. Сейчас прогон на сервере занимает 116 секунд, а предел для тех же тестов на 8 ядрах около 68 секунд: 540 секунд суммарной работы делим на 8 (модель)."  # old: time-label
+    ROWS = ("| обычная правка | 116 → около 40 с (модель) |", "| до 28 с из 116 (измерено) |", "| около 1 с на каждый из 195 тестов (догадка) |")
+    B = B1 + "\n\n" + "\n".join(ROWS)
+    SPEED = "Прогон займёт 40 сек вместо 116 (модель)."
+    # real ETAs: refused before the owner sees them (the pre-display path), counted at Stop
+    ETAS = ("Займёт ~20 минут (догадка).", "Закончится в 23:00 (догадка).", "Закончится к 23:00 (модель).", "Ещё 10 минут (догадка).",
+            "Будет готово через 20 минут (модель).", "Готово до 23:00 (догадка).", "Сделаю за 15 минут (модель).", "Займёт ~40 с (догадка).",
+            "Будет в 23:00 (догадка).", "Через 20 минут (модель).", "Через полчаса (догадка).", "Примерно 20 минут (догадка).")
+    RANGES = ("Около 20–30 минут.", "~20–30 мин.", "За 20–30 минут.", "Это 20–30 минут работы (догадка).", "Срок — 20–30 мин, быстрее чем было.",
+              "Ещё 10–15 минут.", "Закончится через 10–15 минут.")  # the verifier's R1 list: the weak ETA signals and «срок» refused again
+
+    def ids(self, reply):
+        return [h[0] for h in H.lexicon().coordinator_checks(reply)]
+
+    def test_the_verbatim_misfired_replies_pass(self):
+        for t in (self.A, self.B, self.B1, self.SPEED, "Новый час начинается через 6–25 минут после конца часа (измерено).", "Прогон выполнен за 28 секунд (модель)."):
+            self.assertEqual([i for i in self.ids(t) if i.startswith("time")], [], t)
+
+    def test_a_true_eta_is_still_caught(self):
+        for t in self.ETAS:
+            self.assertIn("time-label", self.ids(t), t)
+        for t in self.RANGES:
+            self.assertIn("time-range", self.ids(t), t)
+        self.assertEqual([i for i in self.ids("Закончится в 23:00.") if i.startswith("time")], [])  # one number, no label: fine
+
+    def test_every_true_eta_is_refused_before_it_is_shown(self):  # the pre-display path (send_to_user) keeps refusing
+        for t in self.ETAS + self.RANGES:
+            d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": t}, "session_id": "sm0", "transcript_path": transcript(user("привет"))}
+            r = H.on_pretool(d)
+            self.assertIsNotNone(r, t)
+            self.assertIn("Срок — одно число", r["hookSpecificOutput"]["permissionDecisionReason"], t)
+        for t in (self.A, self.B1, self.SPEED):
+            d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": t}, "session_id": "sm0", "transcript_path": transcript(user("привет"))}
+            self.assertIsNone(H.on_pretool(d), t)
+
+    def test_the_message_keeps_the_labelling_rule_outside_an_eta(self):
+        msg = dict(H.lexicon().time_checks("Займёт 20 минут (догадка)."))["time-label"]
+        self.assertIn("измерено / модель / догадка", msg)  # the rewrite must not strip the labels of speed / saving numbers
+
+    def stop(self, text, first="как дела?"):
+        r, rows = logged(H.on_stop, {"hook_event_name": "Stop", "session_id": "sm1", "transcript_path": transcript(user(first), assistant(text)),
+                                     "last_assistant_message": text})
+        return r, [x for x in rows if x[0].startswith("time")]  # other count rows (a long closing) are not the subject here
+
+    def test_stop_never_refuses_the_misfired_texts_and_counts_a_true_eta(self):
+        for t in (self.A, self.B, self.SPEED):
+            self.assertEqual(self.stop(t), (None, []), t)  # not an ETA: no refusal, no count
+        for t in self.ETAS:
+            self.assertEqual(self.stop(t), (None, [("time-label", "count")]), t)
+        self.assertEqual(self.stop("Ещё 10–15 минут (догадка).")[1], [("time-range", "count"), ("time-label", "count")])
+
+    def test_a_stop_refusal_of_shown_text_says_so(self):  # R3: no check is switched off; the retry carries only the missing line
+        r = H.on_stop({"hook_event_name": "Stop", "session_id": "sm1", "transcript_path": transcript(user("как дела?"), assistant("Согласен.\nДа, 5 из 5.")),
+                       "last_assistant_message": "Согласен.\nДа, 5 из 5."})
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("уже показан", r["reason"])
+        self.assertIn("не повторяй", r["reason"])
+        self.assertIn("число", r["reason"])  # the check's own line is still there
+
+    # ---- a SHA is a commit of this repo, not a path component
+    REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    SCRATCH = "C:\\Users\\x\\AppData\\Local\\Temp\\claude\\8454f16901d6feb2\\da23fbf3-cfaa-46f8-8237-c3228c4e9a34\\scratchpad\\a.txt"
+
+    def head(self):
+        r = subprocess.run(["git", "-C", self.REPO, "rev-parse", "HEAD"], capture_output=True, text=True)
+        if r.returncode:
+            self.skipTest("not a git checkout")
+        return r.stdout.strip()
+
+    def idle(self, report, cwd=None, text="Принято."):
+        p = transcript(user("сделай"), assistant("Запускаю."), user(note("исп · drop-orca · v1", report)), assistant(text))
+        d = {"hook_event_name": "Stop", "session_id": "sm2", "transcript_path": p, "last_assistant_message": text}
+        if cwd:
+            d["cwd"] = cwd
+        return logged(H.on_stop, d)
+
+    def test_a_scratchpad_path_chunk_is_no_sha(self):
+        report = "Done: audit, no SHA, no commit.\nNotes: " + self.SCRATCH + "\nPre-check: n/a"
+        for cwd in (None, self.REPO):
+            self.assertEqual(self.idle(report, cwd), (None, []), cwd)
+        self.assertEqual(self.idle("Done: no commit, file /c/Temp/claude/8454f16901d6feb2/x.txt", self.REPO), (None, []))  # forward slashes too
+        self.assertIsNone(H.SC.first_commit_sha(report))
+        self.assertIsNone(H.SC.precheck_verdict(report, {"cwd": self.REPO}, "Type: edit"))  # the child's report: no Pre-check demanded for a path chunk
+
+    def test_a_hex_run_that_is_no_object_of_the_repo_is_no_sha(self):
+        self.assertEqual(self.idle("Done: flag added @ deadbee1.\nPre-check: pytest 5 passed", self.REPO), (None, []))
+        self.assertIsNone(H.SC.first_commit_sha("Done @ deadbee1", self.REPO))
+        self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1", None), "deadbee1")  # nothing to ask: the lexical candidate stays
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}):
+            self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1", tempfile.gettempdir()), "deadbee1")  # no repo anywhere: cannot be told, stays
+
+    def test_a_real_commit_still_waits_for_its_verifier_and_the_refusal_says_the_text_is_shown(self):
+        sha = self.head()
+        for text in ("Принято.", "Да: 5 из 5, исполнитель закончил.\nДальше — проверка."):  # a short and a long closing: refused both (R3: a skipped verifier is no silent count)
+            r, rows = self.idle("Done: flag added.\nBranch `x` @ `%s`.\nPre-check: pytest 5 passed" % sha[:9], self.REPO, text=text)
+            self.assertEqual(r["decision"], "block")
+            self.assertIn("запусти проверяющего сейчас", r["reason"])
+            self.assertIn(sha[:9], r["reason"])
+            self.assertIn("уже показан", r["reason"])
+            self.assertIn(("idle-verifier", "hard"), rows)
+        self.assertEqual(H.SC.first_commit_sha("a " + self.SCRATCH + " b @ " + sha[:9], self.REPO), sha[:9])
+
+    def test_the_sha_check_stops_at_the_first_commit_and_runs_once(self):  # R4
+        sha = self.head()
+        calls = []
+        real = subprocess.run
+        def spy(cmd, *a, **kw):
+            calls.append(cmd)
+            return real(cmd, *a, **kw)
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}), mock.patch.object(H.SC.subprocess, "run", spy):
+            self.assertEqual(H.SC.first_commit_sha("x deadbee1 y %s z %s" % (sha[:9], sha[:10]), self.REPO), sha[:9])
+            self.assertEqual(len(calls), 2)  # deadbee1 (not a commit), then the first real one: the third candidate is never asked
+            del calls[:]
+            r, _ = self.idle("Done: flag added @ %s.\nPre-check: pytest 5 passed" % sha[:9], self.REPO)
+            self.assertEqual(r["decision"], "block")
+            self.assertEqual(len(calls), 1)  # the idle path reuses the SHA the report check found: one git call, not two
+
+    def test_the_project_dir_is_asked_when_the_cwd_is_not_the_repo(self):  # R5
+        sha = self.head()
+        away = tempfile.mkdtemp()  # a cwd that is no repo
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": self.REPO}):
+            self.assertEqual(H.SC.first_commit_sha("Done @ %s" % sha[:9], away), sha[:9])
+            self.assertIsNone(H.SC.first_commit_sha("Done @ deadbee1", away))  # judged by the project dir: not a commit
+            self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1"), "deadbee1")  # no cwd in the payload: nothing is asked (the project dir alone is no reason to ask)
+
+
+class SpeedBase(unittest.TestCase):
+    """TK-1098 items 5-6 (owner 14.12: «игнорирование спеки и есть саботаж», «сделать так чтобы скорость сразу была аксиомой», В-319): an edit / run brief's
+    `Speed:` line carries a measured base; the report's `Wall:` is compared with it (counted, never refused)."""
+    HEAD = "Owner words: «x»\nType: %s\nSplit: none — 1 part\n"
+
+    def ids(self, typ, rest):
+        return [h[0] for h in H.spawn_brief_verdict("executor", self.HEAD % typ + rest)]
+
+    def test_a_bare_lever_is_refused_for_edit_and_run(self):
+        for typ in ("edit", "run"):
+            for line in ("Speed: -n 4 xdist, subset tools/tests/test_a.py", "Speed: resident engine, 6 cores", "Speed: parallel jobs, cache",
+                         "Speed: -n 4, about 30 s"):  # a lever, a number with no object: no base
+                self.assertIn("spawn-speed-base", self.ids(typ, "Run pytest.\n" + line), (typ, line))
+
+    def test_a_measured_base_passes(self):
+        for typ in ("edit", "run"):
+            for line in ("Speed: base 116 s full suite on srv (measured); lever: -n 4", "Speed: base 2 min engine run (model); lever: --jobs resident engine",
+                         "Speed: 116 s full suite on srv; lever: -n 4 tools/tests/test_a.py", "Speed: 1,5 h sweep (измерено); lever: queue driver, all cores"):
+                self.assertNotIn("spawn-speed-base", self.ids(typ, "Run pytest.\n" + line), (typ, line))
+
+    def test_n_a_only_when_nothing_runs(self):
+        self.assertNotIn("spawn-speed-base", self.ids("edit", "Edit the card text.\nSpeed: n/a — a text edit, nothing runs"))
+        self.assertIn("spawn-speed-base", self.ids("edit", "Edit the module, run pytest on it.\nSpeed: n/a — one file"))  # it runs tests
+        self.assertIn("spawn-speed-base", self.ids("run", "Run the sweep.\nSpeed: n/a — one cell"))  # a run always runs
+        self.assertNotIn("spawn-speed-base", self.ids("read", "Read the module.\nSpeed: n/a — read only"))
+        self.assertNotIn("spawn-speed-base", self.ids("read", "Read the module.\nSpeed: resident engine"))  # read: no base asked
+
+    def test_a_missing_line_is_the_old_rule_only(self):
+        ids = self.ids("edit", "Edit.")
+        self.assertIn("spawn-speed", ids)
+        self.assertNotIn("spawn-speed-base", ids)
+
+    def test_the_hook_refuses_the_spawn_with_one_short_line(self):
+        inp = {"subagent_type": "executor", "description": "исп · x · v1", "prompt": self.HEAD % "edit" + "Run pytest.\nSpeed: -n 4 xdist"}
+        hits = [h for h in H.spawn_verdict(inp, {"cwd": tempfile.gettempdir()}) if h[0] == "spawn-speed-base"]
+        self.assertEqual(len(hits), 1)
+        self.assertIn("measured base", hits[0][1])
+
+    BRIEF = HEAD % "run" + "Speed: base 100 s full suite on srv (measured); lever: -n 4"
+
+    def counted(self, text, brief=None):
+        brief = self.BRIEF if brief is None else brief
+        return dict(H.child_counts({"hook_event_name": "SubagentStop", "agent_type": "executor",
+                                    "agent_transcript_path": transcript(user(brief), assistant(text))}, text))
+
+    def test_wall_over_twice_the_base_is_counted_unless_slow_is_explained(self):
+        self.assertIn("Slow", self.counted("Done: 1 file.\nWall: 4 min\nPre-check: pytest 3 passed")["child-slow"])  # 240 s > 2 x 100 s
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 3 min 20 s\nPre-check: pytest 3 passed"))  # 200 s = 2 x base: not over
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 90 s\nPre-check: pytest 3 passed"))
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 4 min\nSlow: cold cache on srv\nPre-check: pytest 3 passed"))
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: n/a\nPre-check: pytest 3 passed"))
+
+    def test_wall_is_required_when_the_brief_has_a_base(self):
+        edit = self.HEAD % "edit" + "Run pytest.\nSpeed: base 30 s test file (measured); lever: -n 4"
+        self.assertIn("Wall", self.counted("Done. pytest: 12 passed.", edit)["child-wall"])
+        self.assertNotIn("child-wall", self.counted("Done. pytest: 12 passed.\nWall: 8 s", edit))
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 8 s", edit))
+
+    def test_a_brief_without_a_base_never_counts_slow(self):
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 9 h", self.HEAD % "run" + "Speed: resident engine"))
+
+    def test_slow_is_counted_in_the_block_log_never_refused(self):
+        text = "Done.\nWall: 4 min\nPre-check: pytest 3 passed"
+        d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "session_id": "sb1", "last_assistant_message": text,
+             "agent_transcript_path": transcript(user(self.BRIEF), assistant(text))}
+        r, rows = logged(H.on_subagent_stop, d)
+        self.assertIsNone(r)
+        self.assertIn(("child-slow", "count"), rows)
+
+
 class Silent(unittest.TestCase):
     def project(self, *files):
         root = tempfile.mkdtemp()
@@ -1149,9 +1350,12 @@ class SpeedTimeSplit(unittest.TestCase):
         self.assertEqual([i for i in self.ids("Прогон 463 сек, измерено, 3 файла.") if i.startswith("time")], [])
         self.assertEqual([i for i in self.ids("3 части, модель данных, 5 файлов.") if i.startswith("time")], [])
 
-    def test_stop_blocks_a_labelled_time(self):
+    def test_stop_counts_a_labelled_eta_and_send_to_user_refuses_it(self):  # TK-1098: the text is already shown at Stop: counted; before it is shown: refused
         p = transcript(user("когда?"), assistant("Займёт 20 минут (догадка)."))
-        self.assertIn("Срок — одно число, без пометки", H.on_stop({"transcript_path": p, "session_id": "t1"})["reason"])
+        self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "t1"}), (None, [("time-label", "count")]))
+        d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": "Займёт 20 минут (догадка)."}, "session_id": "t1",
+             "transcript_path": transcript(user("привет"))}
+        self.assertIn("Срок — одно число, без пометки", H.on_pretool(d)["hookSpecificOutput"]["permissionDecisionReason"])
 
     def spawn_ids(self, prompt):
         return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]

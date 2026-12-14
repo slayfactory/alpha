@@ -363,6 +363,9 @@ def child_counts(d, text):
         why = SC.wall_verdict(text, brief)
         if why:
             out.append(("child-wall", why))
+        why = SC.slow_verdict(text, brief)
+        if why:
+            out.append(("child-slow", why))
         why = SC.precheck_verdict(text, d, brief)
         if why:
             out.append(("child-precheck", why))
@@ -481,6 +484,8 @@ def spawn_brief_verdict(kind, prompt):
     if kind == "executor" and SC.speed_missing(prompt):
         out.append(("spawn-speed", "The executor brief carries «Speed: <lever>» - jobs / parallel / subset / cache / cores / wall target, or «Speed: n/a — <reason>» "
                                    "(speed first, money later); a test pass names the subset (paths / -k) or -n N - the full suite runs only in land.sh; a named lever = the report carries «Wall: <time>»."))
+    if kind == "executor" and not SC.speed_missing(prompt) and SC.speed_base_missing(prompt):  # TK-1098: speed is an axiom - a measured base, not a bare lever
+        out.append(("spawn-speed-base", SC.SPEED_BASE_MSG))
     if kind == "executor":
         why = SC.split_none_verdict(prompt)
         if why:
@@ -584,11 +589,16 @@ FORM_IDS = ("length", "event-status", "first-line")  # the «form of an answer»
 SUBSTANTIAL = 40  # a message of at least this many characters, which passed the full reply checks, is the answer of the turn
 
 
-def reply_checks(d, text, path, last_user, owner, event, hard_length=False, reply=None, form=True, quiet=False):
+SHOWN_NOTE = "Текст уже показан владельцу — не повторяй его; допиши одной короткой строкой только это:"  # TK-1098: prefix of every Stop refusal of shown text
+SHOWN_COUNT = ("time-label", "time-range")  # TK-1098: ids that are only counted when the text is already shown (Stop); the PreToolUse check on send_to_user still refuses them
+
+
+def reply_checks(d, text, path, last_user, owner, event, hard_length=False, reply=None, form=True, quiet=False, shown=False):
     """The text checks of a coordinator reply: ONE list for the Stop hook (the reply already shown) and for the PreToolUse hook on send_to_user (before it is
     shown). [(pattern id, message)], empty messages dropped. hard_length: the length counts as a block (Stop only logs it: a block there duplicates the answer).
     reply: the whole reply of the turn (the messages sent through the tool + the closing): the escapes («Подробно по запросу:», «Owner decision:», «Итог:») are read
-    there, the content rules run on `text`. form=False: the form rules (FORM_IDS) are waived. quiet: no soft log lines."""
+    there, the content rules run on `text`. form=False: the form rules (FORM_IDS) are waived. quiet: no soft log lines. shown: the owner has already seen `text`
+    (Stop): the SHOWN_COUNT rules are counted in the block log, never returned (a refusal of shown text only makes a duplicate, В-317)."""
     checks = []
     if form and length_verdict(text, event, reply) and not ASK_DETAIL.search(owner):
         if hard_length:
@@ -606,6 +616,11 @@ def reply_checks(d, text, path, last_user, owner, event, hard_length=False, repl
             soft = [i for i, _ in hits if i in lx.SOFT]
             if soft and not quiet:  # replayed false positives: counted in the block log only, nothing is injected (a reminder is a text rule)
                 log_block(d, soft, "soft", text)
+            if shown:
+                counted = [i for i, _ in hits if i in SHOWN_COUNT]
+                if counted and not quiet:
+                    log_block(d, counted, "count", text)
+                hits = [h for h in hits if h[0] not in SHOWN_COUNT]
             checks += [(i, m) for i, m in hits if i not in lx.SOFT]
         except Exception:
             pass
@@ -963,16 +978,18 @@ def on_stop(d):
                     log_block(d, [BLIND_ID], "count", text)
         except Exception:
             pass
-    checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)
+    checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form, shown=True)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
-            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply)))
+            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply, d.get("cwd"))))  # a skipped verifier stays a refusal (the work would wait); the message says the text is shown
         except Exception:
             pass
     checks = [c for i, c in enumerate(checks) if c[1] and c[0] not in {x[0] for x in checks[:i] if x[1]}]  # one line per pattern id (a project's style check may repeat a base one)
     if not checks:
         return None
     why = "\n".join(msg for _, msg in checks)
+    if "уже показан" not in why:  # TK-1098: the text is already in the owner's chat; the retry carries only the missing line, never the text again (no duplicate)
+        why = SHOWN_NOTE + "\n" + why
     log_block(d, [pid for pid, _ in checks], text=text)
     return {"decision": "block", "reason": why}
 
