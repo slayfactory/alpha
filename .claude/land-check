@@ -1,0 +1,2 @@
+# tools/land.sh, the full suite on the merged tree: ONE command (parallel + the serial group; the only place the full suite runs)
+"$LAND_PYTHON" "$LAND_PYTEST" -q tools/tests/

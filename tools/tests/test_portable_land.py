@@ -22,6 +22,7 @@ LAND = os.path.join(PW, "bin", "land.sh")
 spec = importlib.util.spec_from_file_location("land_gate", GATE)
 LG = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(LG)
+from land_fakes import fake_pythons  # noqa: E402  (tools/tests/land_fakes.py)
 LG.RECORDS = RECS  # in this process the records go to the fake home, never the owner's file
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
 for k in ("LAND_TRUNK", "LAND_PUSH", "WORKFLOW_HOOKS", "CLAUDE_PROJECT_DIR"):
@@ -57,7 +58,9 @@ def repo(trunk="master"):
     d = tempfile.mkdtemp(dir=WORK)
     git(d, "init", "-q", "-b", trunk)
     open(os.path.join(d, "a.txt"), "w").write("a\n")
-    git(d, "add", "a.txt")
+    os.makedirs(os.path.join(d, ".claude"))
+    open(os.path.join(d, ".claude", "land-check"), "w").write("true\n")      # a repo without a trunk check is refused: every test repo declares one
+    git(d, "add", "a.txt", ".claude")
     git(d, "commit", "-qm", "init")
     return d
 
@@ -76,6 +79,16 @@ def branch(d, name, trunk="master", files=None, msg="work"):
 def verdict(d, report, agent="verifier"):
     """A child's final report reaches the SubagentStop hook; a `verifier`'s `LAND <branch> <sha>` line becomes a record (the only evidence land.sh takes)."""
     return LG.record_verdict({"hook_event_name": "SubagentStop", "agent_type": agent, "agent_id": "ag-1", "cwd": d, "last_assistant_message": report})
+
+
+def kill_tree(p):
+    """A hard kill of the landing AND everything it started (what a T3 restart does): `Popen.kill` alone kills only Git Bash's launcher stub on Windows and the real land.sh runs on."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+    else:
+        import signal
+        os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
 
 
 def land(d, *a, env=None, script=LAND):
@@ -450,7 +463,7 @@ class Land(unittest.TestCase):
         self.assertIn("not clean", out)
 
     def test_the_project_check_runs_on_the_merged_tree(self):
-        os.makedirs(os.path.join(self.d, ".claude"))
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
         open(os.path.join(self.d, ".claude", "land-check"), "w").write("# one command\ntest -f b.txt\n")
         git(self.d, "add", ".claude/land-check")
         git(self.d, "commit", "-qm", "check")
@@ -462,7 +475,7 @@ class Land(unittest.TestCase):
         self.assertEqual(rc, 0, out)                                              # b.txt exists after the merge: the check passes
 
     def test_check_failure_aborts_merge(self):
-        os.makedirs(os.path.join(self.d, ".claude"))
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
         open(os.path.join(self.d, ".claude", "land-check"), "w").write("echo broken tree; false\n")
         git(self.d, "add", ".claude/land-check")
         git(self.d, "commit", "-qm", "check")
@@ -478,7 +491,7 @@ class Land(unittest.TestCase):
         self.assertFalse(git(self.d, "tag", "-l", "archive/*"))
 
     def test_a_branch_cannot_weaken_the_check(self):
-        os.makedirs(os.path.join(self.d, ".claude"))
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
         open(os.path.join(self.d, ".claude", "land-check"), "w").write("false\n")
         git(self.d, "add", ".claude/land-check")
         git(self.d, "commit", "-qm", "check")
@@ -550,6 +563,12 @@ class LandWeight(unittest.TestCase):
         git(self.d, "add", ".claude")
         git(self.d, "commit", "-qm", name)
 
+    def test_docs_weight_without_a_docs_check_says_so(self):
+        branch(self.d, "docs-a", files={"docs/plan/coord-handoff.md": "n\n" * 5})
+        rc, out = land(self.d, "docs-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("no .claude/land-check-docs on master - no check run", out)
+
     def test_docs_weight_lands_without_verifier_and_runs_the_docs_check(self):
         self.check_file("land-check", "echo project check ran; exit 1")     # would refuse any code landing
         self.check_file("land-check-docs", "echo DOCS-CHECK-RAN >&2")
@@ -605,6 +624,130 @@ class LandWeight(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
 
+class LandPython(unittest.TestCase):
+    """The interpreter of land.sh is the first of python python3 py that can import pytest (bin/land_lib.sh); a missing pytest is a refusal, never a failed test."""
+    def setUp(self):
+        open(RECS, "w").close()
+        self.d = repo()
+        sha = branch(self.d, "feat-a", "master")
+        verdict(self.d, "LAND feat-a %s" % sha[:9])
+
+    def run_with(self, spec, *a):
+        fake, log = fake_pythons(spec)
+        rc, out = land(self.d, *(a or ("--check", "feat-a")), env=dict(ENV, PATH=fake + os.pathsep + os.environ["PATH"]))
+        return rc, out, (open(log).read() if os.path.exists(log) else "")
+
+    def test_python3_without_pytest_ahead_of_a_good_python_is_not_used(self):
+        rc, out, calls = self.run_with({"python3": "nopytest", "python": "good"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python -S", calls)
+        self.assertNotIn("python3 -S", calls)
+
+    def test_a_python_without_pytest_is_skipped_for_the_next_candidate(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -S", calls)
+        self.assertNotIn("python -S", calls)
+
+    def test_the_check_runs_in_a_clean_environment(self):
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
+        open(os.path.join(self.d, ".claude", "land-check"), "w").write('test -z "$PYTEST_ADDOPTS$PYTHONPATH$LAND_TEST_CMD$GIT_DIR$KB_DIR" && test -n "$LAND_PYTHON" && test -n "$PATH"\n')
+        git(self.d, "add", ".claude")
+        git(self.d, "commit", "-qm", "check")
+        env = dict(ENV, PYTEST_ADDOPTS="-k x", PYTHONPATH="/nowhere", LAND_TEST_CMD="true", KB_DIR="/nowhere")
+        rc, out = land(self.d, "feat-a", env=env)
+        self.assertEqual(rc, 0, out)
+
+    def test_the_project_check_runs_under_the_chosen_interpreter(self):
+        os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)
+        open(os.path.join(self.d, ".claude", "land-check"), "w").write('"$LAND_PYTHON" -c "print(7)"\n')
+        git(self.d, "add", ".claude")
+        git(self.d, "commit", "-qm", "check")
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"}, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -c print(7)", calls)
+        self.assertNotIn("python -c print(7)", calls)
+
+    def test_no_candidate_with_pytest_is_one_loud_refusal_naming_them(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "broken", "py": "nopytest"})
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(out.count("REFUSED"), 1, out)
+        for word in ("python (no pytest)", "python3 (does not run)", "py (no pytest)"):
+            self.assertIn(word, out)
+
+
+class LandNoCheck(unittest.TestCase):
+    """A repo without `.claude/land-check` on the trunk is a loud refusal; a project with no check says «no check» in that file (printed, nothing run)."""
+    def setUp(self):
+        open(RECS, "w").close()
+        self.d = repo()
+        self.sha = branch(self.d, "feat-a", "master")
+        verdict(self.d, "LAND feat-a %s" % self.sha[:9])
+
+    def trunk_file(self, text):
+        git(self.d, "checkout", "-q", "master")
+        if text is None:
+            git(self.d, "rm", "-q", ".claude/land-check")
+        else:
+            open(os.path.join(self.d, ".claude", "land-check"), "w").write(text)
+            git(self.d, "add", ".claude")
+        git(self.d, "commit", "-qm", "check file")
+
+    def test_missing_file_is_a_refusal_even_for_check_only(self):
+        self.trunk_file(None)
+        for args in (("--check", "feat-a"), ("feat-a",)):
+            rc, out = land(self.d, *args)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("no .claude/land-check committed on master", out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def test_no_check_is_explicit_and_printed(self):
+        self.trunk_file("# nothing to run here\nno check\n")
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("the check file says", out)
+        self.assertIn("no check run", out)
+
+    def test_a_branch_cannot_write_no_check_for_itself(self):
+        self.trunk_file("false\n")
+        sha = branch(self.d, "feat-b", "master", files={"c.txt": "c\n", ".claude/land-check": "no check\n"})
+        verdict(self.d, "LAND feat-b %s" % sha[:9])
+        rc, out = land(self.d, "feat-b")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("project check fails", out)
+
+
+class LandInterrupted(unittest.TestCase):
+    def test_a_killed_landing_leaves_the_trunk_untouched(self):
+        import time
+        open(RECS, "w").close()
+        d = repo()
+        sha = branch(d, "feat-a", "master")
+        verdict(d, "LAND feat-a %s" % sha[:9])
+        marker = os.path.join(tempfile.mkdtemp(), "check-started").replace("\\", "/")
+        open(os.path.join(d, ".claude", "land-check"), "w").write("touch '%s'; sleep 8\n" % marker)
+        git(d, "add", ".claude")
+        git(d, "commit", "-qm", "slow check")
+        head = git(d, "rev-parse", "HEAD")
+        p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
+        for _ in range(900):
+            if os.path.exists(marker) or p.poll() is not None:
+                break
+            time.sleep(0.2)
+        self.assertTrue(os.path.exists(marker), "the check never started")
+        kill_tree(p)
+        p.stdout.close()
+        time.sleep(12)   # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
+        self.assertFalse(os.path.exists(os.path.join(d, ".git", "MERGE_HEAD")))
+        self.assertEqual(git(d, "status", "--porcelain"), "")
+        self.assertEqual(git(d, "rev-parse", "HEAD"), head)
+        open(os.path.join(d, ".claude", "land-check"), "w").write("test -d . && test -f b.txt\n")
+        git(d, "add", ".claude")
+        git(d, "commit", "-qm", "second check")
+        rc, out = land(d, "feat-a")
+        self.assertEqual(rc, 0, out)
+
+
 class LandMain(Land):
     TRUNK = "main"
 
@@ -618,7 +761,7 @@ class Install(unittest.TestCase):
         claude = os.path.join(home, ".claude")
         self.assertTrue(os.path.isfile(os.path.join(claude, "bin", "land.sh")))
         self.assertTrue(os.path.isfile(os.path.join(claude, "hooks", "land_gate.py")))
-        for helper in ("land_weight.py", "land_pytest.py"):      # land.sh finds its shared helpers next to itself
+        for helper in ("land_weight.py", "land_pytest.py", "land_lib.sh"):      # land.sh finds its shared helpers next to itself
             self.assertTrue(os.path.isfile(os.path.join(claude, "bin", helper)), helper)
         hooks = json.load(open(os.path.join(claude, "settings.json"), encoding="utf-8"))["hooks"]
         matchers = [e.get("matcher") for e in hooks["PreToolUse"]]

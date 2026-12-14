@@ -1,0 +1,2 @@
+# tools/land.sh, kb card gate (before the merge and the suite): ONE command, run from the trunk commit with LAND_PYTHON / LAND_TRUNK / LAND_BRANCH exported
+"$LAND_PYTHON" tools/kb.py cardgate "$LAND_TRUNK" "$LAND_BRANCH"

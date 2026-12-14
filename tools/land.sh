@@ -12,20 +12,29 @@
 #   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
 #   research ...) and every rule file keeps the verifier. A diff with no code (only kb/ docs/) skips gates 3-5.
-# Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition. Env: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_GH (gh),
-# LAND_KB_CMD (python tools/kb.py check), LAND_TEST_CMD (the full suite on the merged tree: land_pytest.py,
-# -n auto + the `serial` group, serial when xdist is absent; the only place the full suite runs), LAND_TEST_ALLOW (node ids that may fail: the known test_srv_offload_paths one), LAND_NO_PUSH=1 (no remote steps).
+# The python of every script step is the first of `python python3 py` that can import pytest (land_lib.sh); none = a refusal naming the candidates.
+# Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition.
+# Env read by this script: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_NO_PUSH=1 (no remote steps), LAND_LIVE_DAYS (--cleanup only), HOME (the LAND records path). NO environment variable replaces, skips or loosens a check: the commands are files committed on the TRUNK
+# (read with `git show <trunk>:.claude/<file>`, never from the working tree, the branch being landed or the environment; the first non-comment line is run with bash -c):
+#   .claude/land-card         the kb card gate (before the merge and the suite)        .claude/land-kb      the kb check on the merged tree
+#   .claude/land-check        the full suite on the merged tree (land_pytest.py: -n auto + the `serial` group; the only place the full suite runs)
+#   .claude/land-check-allow  (optional) node ids that may fail, one per line; a failed id outside it, an ERROR row or no FAILED row refuses
+# The three commands are required (a missing one is a refusal). They run in a CLEAN environment (land_lib.sh: `env -i` + a whitelist; no LAND_ / PYTEST_ / PYTHON* / GIT_ variable
+# of the caller gets in) with LAND_PYTHON (the chosen interpreter), LAND_PYTEST, LAND_TRUNK, LAND_BRANCH set by this script; land_pytest.py passes only on a COUNT (see its header).
 set -u
 TRUNK=${LAND_TRUNK:-master}
 REMOTE=${LAND_REMOTE:-origin}
-GH=${LAND_GH:-gh}
+GH=gh   # a constant: no environment variable replaces the CI query
 # no environment marker: land.sh's git calls are not tool calls, land_gate.py never sees them (a marker would only be a bypass)
 
 die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
 LW=$(cd "$(dirname "$0")" && pwd)/portable-workflow/bin   # the shared core: land_weight.py, land_pytest.py
 DOCSALLOW=(--allow '^kb/task/TK-[0-9]+\.md$')   # alpha's docs-weight allowlist (the helper adds the docs/plan/ handoff files); a constant, never environment
-PY=""; for c in python3 python py; do command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1 && { PY=$c; break; }; done
+[ -f "$LW/land_lib.sh" ] || die "land_lib.sh missing ($LW)"
+. "$LW/land_lib.sh"   # land_pick_python: PY = the first of python python3 py that can import pytest (the suite runner needs it), else one refusal naming the candidates
+trunk_file() { git show "$TRUNK:.claude/$1" 2>/dev/null | tr -d '\r'; }   # a committed file of the trunk, never the working tree
+trunk_cmd() { trunk_file "$1" | grep -v '^[[:space:]]*\(#\|$\)' | head -1; }   # its first non-comment line ('' = missing or empty)
 has_remote() { [ -z "${LAND_NO_PUSH:-}" ] && git remote get-url "$REMOTE" >/dev/null 2>&1; }
 
 # ---- the cleanup of branches already merged (row #7: 84 merged, undeleted) ----
@@ -79,6 +88,7 @@ fi
 if [ "${1:-}" = "--sweep" ]; then
   shift; apply=0
   for f in "$@"; do case "$f" in --apply) apply=1;; *) die "--sweep takes --apply, got «$f»";; esac; done
+  land_pick_python
   cur=$(git branch --show-current); porc=$(git worktree list --porcelain); main_wt=$(echo "$porc" | sed -n '1s|^worktree ||p')
   cutoff=$(( $(date +%s) - 86400 ))
   live=$("$PY" -S -c 'import glob,json,os
@@ -132,12 +142,17 @@ B=${1:-}; TK=${2:-}
 [ -z "$TK" ] || echo "$TK" | grep -qE '^TK-[0-9]+$' || die "second argument is a card id TK-NNNN, got «$TK»"
 
 # ---- preconditions ----
+land_pick_python
 git rev-parse --show-toplevel >/dev/null 2>&1 || die "not a git repository"
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT" || die "cannot enter $ROOT"
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
+# every command below runs through run_check: a CLEAN environment (land_clean_run, a whitelist) + the interpreter chosen once and the script's own LAND_* values
+run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B"; }
+CARDCMD=$(trunk_cmd land-card); KBCMD=$(trunk_cmd land-kb); SUITECMD=$(trunk_cmd land-check)
+for n in card:"$CARDCMD" kb:"$KBCMD" check:"$SUITECMD"; do [ -n "${n#*:}" ] || die "no .claude/land-${n%%:*} (one command line) committed on $TRUNK - the check commands come only from the trunk"; done
 git rev-parse -q --verify "refs/heads/$B" >/dev/null || die "no local branch «$B»"
 AHEAD=$(git rev-list --count "$TRUNK..$B")
 [ "$AHEAD" -gt 0 ] || die "$B has no commits beyond $TRUNK (nothing to land)"
@@ -213,30 +228,36 @@ if echo "$B" | grep -qE '(^|/)refactor'; then
 fi
 fi
 
+# 2b. the kb card gate BEFORE the merge and the suite (the same gaps `kb.py precommit` finds at the merge commit: a card that becomes done needs «State»,
+#     «Algorithm:», «Weak points», the run metrics; a miss used to cost a whole suite run first). The command is .claude/land-card of the trunk.
+CGOUT=$(run_check "$CARDCMD" 2>&1) || { echo "$CGOUT" | tail -8 >&2; die "kb card gate: a card of $B set to done lacks required parts (see above)"; }
+
 echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES"
 [ $only_check = 0 ] || exit 0
 
 # ---- the land ----
-git merge --no-ff --no-commit "$B" >/dev/null 2>&1 || { git merge --abort 2>/dev/null; die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"; }
-KB=${LAND_KB_CMD:-}
-if [ -z "$KB" ]; then [ -f tools/kb.py ] || { git merge --abort; die "tools/kb.py missing (set LAND_KB_CMD)"; }; KB="python tools/kb.py check"; fi
-if ! KBOUT=$($KB 2>&1); then git merge --abort; echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
+# The merge, the kb check and the suite run in a TEMPORARY worktree of the trunk (land_lib.sh): an interrupted landing (a kill, a restart) leaves the trunk checkout untouched
+# (no MERGE_HEAD, nothing staged). The trunk moves only with the final fast-forward to the merge commit made there.
+land_wt_open "$TRUNK" "$B"
+git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"
+if ! KBOUT=$( (cd "$LANDWT" && run_check "$KBCMD") 2>&1); then echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
 if [ $DOCSW = 1 ]; then :   # docs weight: the kb check above is the check; no suite (a deleted file or docs/research is never docs weight, so no Chronicle check applies)
 else
-# the full suite: only here, after the kb check, on the merged tree; a failure aborts the merge unless EVERY failed node id is allowlisted (no error rows, no other id)
-TESTCMD=${LAND_TEST_CMD:-\"$PY\" \"$LW/land_pytest.py\" -q tools/tests/}
-ALLOW=${LAND_TEST_ALLOW:-tools/tests/test_srv_offload_paths.py::T::test_rescan_before_delete_refuses_changed_path}
-if ! TOUT=$(bash -c "$TESTCMD" 2>&1); then
+# the full suite: only here, after the kb check, on the merged tree; a failure refuses unless EVERY failed node id is allowlisted (no error rows, no other id)
+ALLOW=$(trunk_file land-check-allow | grep -v '^[[:space:]]*\(#\|$\)')
+if ! TOUT=$( (cd "$LANDWT" && run_check "$SUITECMD") 2>&1); then
   FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
   BAD=""
-  if [ -z "$FAILED" ] || echo "$TOUT" | grep -qE '^ERROR '; then BAD="no FAILED rows or an ERROR row"
+  if [ -z "$FAILED" ] || echo "$TOUT" | grep -qE '^ERROR '; then BAD="no FAILED rows, or an ERROR row, or a refusal of the counted pass (see above)"
   else for id in $FAILED; do echo " $ALLOW " | tr '\n' ' ' | grep -qF " $id " || BAD="$BAD $id"; done; fi
-  if [ -n "$BAD" ]; then git merge --abort; echo "$TOUT" | tail -8 >&2; die "the full suite fails on the merged tree:$BAD"; fi
+  if [ -n "$BAD" ]; then echo "$TOUT" | tail -8 >&2; die "the full suite fails on the merged tree:$BAD"; fi
   warn "the full suite fails only on allowlisted ids: $FAILED"
 fi
 fi
-git commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || { git merge --abort 2>/dev/null; die "merge commit failed"; }
-MERGE=$(git rev-parse HEAD)
+git -C "$LANDWT" commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || die "merge commit failed"
+MERGE=$(git -C "$LANDWT" rev-parse HEAD)
+git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, or an untracked file is in the way): nothing changed — land again"
+land_wt_drop
 git tag "$TAG" "$SHA"
 if has_remote; then
   git push -q "$REMOTE" "$TRUNK" || die "merged locally as $MERGE but the push of $TRUNK failed — fetch, merge, push by hand; then tag and clean"

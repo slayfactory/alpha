@@ -22,9 +22,10 @@ spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
 H = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(H)
 sys.path.insert(0, os.path.dirname(os.path.abspath(HOOK)))
+from land_fakes import fake_pythons  # noqa: E402  (tools/tests/land_fakes.py: shared with test_portable_land.py)
 import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
-           LAND_NO_PUSH="1", LAND_KB_CMD="true", LAND_TEST_CMD="true", LAND_GH="false", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
+           LAND_NO_PUSH="1", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
 
 
 def find_bash():
@@ -69,9 +70,23 @@ def repo():
     d = tempfile.mkdtemp()
     git(d, "init", "-q", "-b", "master")
     open(os.path.join(d, "a.txt"), "w").write("a\n")
-    git(d, "add", "a.txt")
+    os.makedirs(os.path.join(d, ".claude"))
+    for n in ("card", "kb", "check"):      # the commands tools/land.sh runs come only from files committed on the trunk (nothing in the environment)
+        open(os.path.join(d, ".claude", "land-" + n), "w").write("true\n")
+    git(d, "add", "a.txt", ".claude")
     git(d, "commit", "-qm", "init")
     return d
+
+
+def cmds(d, files):
+    """Commit `.claude/land-<name>` files ({name: command text}) on master (the trunk), then return to the branch that was checked out."""
+    cur = git(d, "branch", "--show-current")
+    git(d, "checkout", "-q", "master")
+    for n, text in files.items():
+        open(os.path.join(d, ".claude", "land-" + n), "w", newline="\n").write(text + "\n")
+    git(d, "add", ".claude")
+    git(d, "commit", "-qm", "land commands", "--allow-empty")
+    git(d, "checkout", "-q", cur or "master")
 
 
 def branch(d, name, files=None, msg="work"):
@@ -101,6 +116,16 @@ def record(d, line, on="master", name="tk1-verifier.md", commit=True):
 def verdict(report, agent="verifier"):
     """A child's final report reaches the SubagentStop hook; a `verifier`'s `LAND <branch> <sha>` line becomes a record (the only evidence land.sh takes)."""
     H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": agent, "agent_id": "ag-1", "last_assistant_message": report})
+
+
+def kill_tree(p):
+    """A hard kill of the landing AND everything it started (what a T3 restart does): `Popen.kill` alone kills only Git Bash's launcher stub on Windows and the real land.sh runs on."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+    else:
+        import signal
+        os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
 
 
 def land(d, *a):
@@ -444,14 +469,13 @@ class Land(Isolated):
 
     def test_refuses_red_ci(self):
         verdict("LAND feat-a %s" % self.sha[:9])
-        gh = os.path.join(self.d, "gh.sh")
-        open(gh, "w").write("#!/bin/sh\necho failure\n")
+        fake = tempfile.mkdtemp()                       # land.sh calls the constant `gh`: a fake one first on PATH answers «failure»
+        gh = os.path.join(fake, "gh")
+        open(gh, "w", newline="\n").write("#!/bin/sh\necho failure\n")
         os.chmod(gh, 0o755)
-        ENV["LAND_GH"] = gh
-        try:
-            self.refuses("feat-a", why="CI is red")
-        finally:
-            ENV["LAND_GH"] = "false"
+        rc, out = land_env(self.d, "feat-a", PATH=fake + os.pathsep + os.environ["PATH"])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("CI is red", out)
 
     def test_speedup_needs_equiv(self):
         sha0 = branch(self.d, "hooks-speed", {"hooks.py": "h\n"}, "Speed line check in the hook")  # speed word, no engine code: no Equiv needed
@@ -512,26 +536,16 @@ class Land(Isolated):
 
     def test_kb_check_failure_aborts_merge(self):
         verdict("LAND feat-a %s" % self.sha[:9])
-        ENV["LAND_KB_CMD"] = "false"
-        try:
-            self.refuses("feat-a", why="kb check")
-        finally:
-            ENV["LAND_KB_CMD"] = "true"
+        cmds(self.d, {"kb": "false"})
+        self.refuses("feat-a", why="kb check")
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
         self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
 
     def suite(self, cmd, allow=None):
-        """land feat-a with the full-suite command `cmd` (and LAND_TEST_ALLOW `allow`); the env is restored after."""
+        """land feat-a with the full-suite command `cmd` (and the allowlist file `allow`), both committed on the trunk."""
         verdict("LAND feat-a %s" % self.sha[:9])
-        saved = {k: ENV.get(k) for k in ("LAND_TEST_CMD", "LAND_TEST_ALLOW")}
-        ENV["LAND_TEST_CMD"] = cmd
-        if allow:
-            ENV["LAND_TEST_ALLOW"] = allow
-        try:
-            return land(self.d, "feat-a")
-        finally:
-            for k, v in saved.items():
-                ENV.pop(k, None) if v is None else ENV.__setitem__(k, v)
+        cmds(self.d, {"check": cmd, "check-allow": allow or "# none"})
+        return land(self.d, "feat-a")
 
     def test_full_suite_failure_aborts_merge(self):
         rc, out = self.suite("echo 'FAILED tools/tests/test_x.py::T::test_a - boom'; exit 1")
@@ -628,29 +642,31 @@ class LandWeight(Isolated):
     """DOCS WEIGHT = a task card kb/task/TK-N.md or a handoff file in docs/plan/, nothing deleted, <= 40 changed lines (constants in land_weight.py; NO environment
     variable changes it): no verifier, the kb check instead of the suite; a LAND for an older head holds over a docs-weight tail; gates 3-5 read only a diff
     that holds code."""
-    SUITE_BOOM = {"LAND_TEST_CMD": "echo 'FAILED tools/tests/test_x.py::T::test_a - the suite ran'; exit 1"}
+    SUITE_BOOM = "echo 'FAILED tools/tests/test_x.py::T::test_a - the suite ran'; exit 1"
 
     def setUp(self):
         super().setUp()
         open(RECS, "w").close()
         self.d = repo()
+        cmds(self.d, {"check": self.SUITE_BOOM})      # every landing below that reaches the suite fails there: a docs-weight landing must never reach it
 
     def doc_branch(self, name="docs-a", files=None, msg="card line"):
         return branch(self.d, name, files or {"kb/task/TK-9.md": "line\n" * 5}, msg=msg)
 
     def test_docs_weight_lands_without_verifier_and_without_the_suite(self):
         self.doc_branch()
-        rc, out = land_env(self.d, "docs-a", **self.SUITE_BOOM)
+        rc, out = land_env(self.d, "docs-a")
         self.assertEqual(rc, 0, out)
         self.assertIn("no verifier needed: docs weight", out)
         self.assertTrue(os.path.exists(os.path.join(self.d, "kb", "task", "TK-9.md")))
         branch(self.d, "plan", {"docs/plan/coord-handoff.md": "x\n"})          # a handoff file in docs/plan/ is the other allowed place
-        rc, out = land_env(self.d, "plan", **self.SUITE_BOOM)
+        rc, out = land_env(self.d, "plan")
         self.assertEqual(rc, 0, out)
 
     def test_docs_weight_still_runs_the_kb_check(self):
         self.doc_branch()
-        rc, out = land_env(self.d, "docs-a", LAND_KB_CMD="false")
+        cmds(self.d, {"kb": "false"})
+        rc, out = land_env(self.d, "docs-a")
         self.assertEqual(rc, 1, out)
         self.assertIn("kb check fails", out)
         self.assertFalse(os.path.exists(os.path.join(self.d, "kb")))
@@ -665,7 +681,7 @@ class LandWeight(Isolated):
                  "mixed": {"kb/task/TK-9.md": "x\n", "src.rs": "x\n"}}
         for name, files in cases.items():
             branch(self.d, name, files)
-            rc, out = land_env(self.d, name, **self.SUITE_BOOM)
+            rc, out = land_env(self.d, name)
             self.assertEqual(rc, 1, name + out)
             self.assertIn("verifier LAND", out, name)
 
@@ -687,7 +703,7 @@ class LandWeight(Isolated):
 
     def test_forty_lines_is_still_docs_weight(self):
         branch(self.d, "edge", {"kb/task/TK-9.md": "x\n" * 40})
-        rc, out = land_env(self.d, "edge", **self.SUITE_BOOM)
+        rc, out = land_env(self.d, "edge")
         self.assertEqual(rc, 0, out)
 
     def test_no_environment_variable_changes_the_gate(self):
@@ -772,7 +788,7 @@ class LandWeight(Isolated):
         open(os.path.join(t, "test_a.py"), "w").write("def test_ok():\n    assert True\n")
         open(os.path.join(t, "test_s.py"), "w").write("import pytest\n@pytest.mark.serial\ndef test_alone():\n    assert True\n")
         helper = os.path.join(os.path.dirname(LAND), "portable-workflow", "bin", "land_pytest.py")
-        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", t], capture_output=True, text=True, env=dict(os.environ, **e))
+        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", "."], capture_output=True, text=True, cwd=t, env=dict(os.environ, **e))
         r = run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("phase 2 (serial group)", r.stdout)
@@ -782,6 +798,44 @@ class LandWeight(Isolated):
         self.assertNotIn("-n auto", r.stdout)
         open(os.path.join(t, "test_s.py"), "a").write("\n@pytest.mark.serial\ndef test_bad():\n    assert False\n")
         self.assertNotEqual(run().returncode, 0)        # a failure in the serial group fails the run
+
+    def test_land_pytest_passes_only_on_a_count(self):
+        """PASS = exit 0 AND passed >= 1 AND no failed / error AND collected == passed + skipped + xfailed (+ xpassed); everything else is a REFUSED line and a non-zero exit."""
+        helper = os.path.join(os.path.dirname(LAND), "portable-workflow", "bin", "land_pytest.py")
+
+        def case(files, *args, **env):
+            t = tempfile.mkdtemp()
+            for name, text in files.items():
+                open(os.path.join(t, name), "w").write(text)
+            r = subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", *args, "."], capture_output=True, text=True, cwd=t,
+                               env=dict(os.environ, LAND_PYTEST_SERIAL="1", **env))
+            return r.returncode, r.stdout + r.stderr
+        ok = "def test_ok():\n    assert True\n"
+        rc, out = case({"test_a.py": ok, "test_b.py": "import pytest\n@pytest.mark.skip\ndef test_s():\n    pass\n@pytest.mark.xfail\ndef test_x():\n    assert False\n"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("land_pytest: PASS - 3 collected = 1 passed + 1 skipped + 1 xfailed", out)
+        rc, out = case({"test_a.py": "x = 1\n"})                                                    # nothing collected
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("REFUSED", out)
+        rc, out = case({"test_a.py": "import pytest\n@pytest.mark.skip\ndef test_s():\n    pass\n"})   # collected, none passed
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("no test passed", out)
+        rc, out = case({"test_a.py": ok + "def test_bad():\n    assert False\n"})
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("REFUSED", out)
+        rc, out = case({"test_a.py": ok, "test_b.py": "def test_c(:\n"})                              # a collection error
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("REFUSED", out)
+        rc, out = case({"test_a.py": ok}, "-k", "nomatch")                                           # everything deselected
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("REFUSED", out)
+        # the door that was shown by a probe: a pytest.ini of the tested tree with `addopts = -k nomatch` deselected the whole suite and the old exit-5 rule called it a pass
+        rc, out = case({"test_a.py": ok + "def test_bad():\n    assert False\n", "pytest.ini": "[pytest]\naddopts = -k nomatch\n"})
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("1 failed", out)                                                               # addopts neutralised: the failing test ran
+        rc, out = case({"test_a.py": ok, "pytest.ini": "[pytest]\naddopts = -k nomatch\n"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("PASS - 1 collected = 1 passed", out)
 
     def old_merged(self, name, files=None, utime=True, days=3):
         """A branch with one commit dated `days` ago, merged into master with --no-ff, a worktree whose files are `days` old. Returns the worktree path."""
@@ -872,6 +926,240 @@ class LandWeight(Isolated):
         self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(w))
         self.assertTrue(git(self.d, "branch", "--list", "fresh"))
+
+
+class LandPython(Isolated):
+    """The interpreter of the script steps is the first of python python3 py that can import pytest; a missing pytest is a refusal, never a failed test."""
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        self.sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % self.sha[:9])
+
+    def run_with(self, spec, *a):
+        fake, log = fake_pythons(spec)
+        rc, out = land_env(self.d, *a, PATH=fake + os.pathsep + os.environ["PATH"])
+        calls = open(log).read() if os.path.exists(log) else ""
+        return rc, out, calls
+
+    def test_python3_without_pytest_ahead_of_a_good_python_is_not_used(self):
+        rc, out, calls = self.run_with({"python3": "nopytest", "python": "good"}, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python -S", calls)   # the good one ran the weight helper
+        self.assertNotIn("python3 -S", calls)
+
+    def test_a_python_without_pytest_is_skipped_for_the_next_candidate(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"}, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -S", calls)
+        self.assertNotIn("python -S", calls)
+
+    def test_the_suite_runs_under_the_chosen_interpreter(self):
+        cmds(self.d, {"check": '"$LAND_PYTHON" -c "print(7)"'})
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "good"}, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("python3 -c print(7)", calls)
+        self.assertNotIn("python -c print(7)", calls)
+
+    def test_no_candidate_with_pytest_is_one_loud_refusal_naming_them(self):
+        rc, out, calls = self.run_with({"python": "nopytest", "python3": "broken", "py": "nopytest"}, "--check", "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(out.count("REFUSED"), 1, out)
+        for word in ("python (no pytest)", "python3 (does not run)", "py (no pytest)"):
+            self.assertIn(word, out)
+        self.assertNotIn("FAILED", out)
+
+
+class TrunkCommands(Isolated):
+    """The suite / kb / card commands are files committed on the trunk: no environment variable, no file of the branch being landed replaces or skips them."""
+    FAIL = "echo 'FAILED tools/tests/test_x.py::T::test_a - boom'; exit 1"
+
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+
+    def code_branch(self, name="feat-a", files=None):
+        sha = branch(self.d, name, files)
+        verdict("LAND %s %s" % (name, sha[:9]))
+
+    def test_environment_cannot_replace_the_suite_or_the_kb_check(self):
+        cmds(self.d, {"check": self.FAIL})
+        self.code_branch()
+        rc, out = land_env(self.d, "feat-a", LAND_TEST_CMD="true", LAND_TEST_ALLOW="tools/tests/test_x.py::T::test_a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("full suite fails", out)
+        cmds(self.d, {"check": "true", "kb": "false"})
+        rc, out = land_env(self.d, "feat-a", LAND_KB_CMD="true")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("kb check fails", out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    SUITE = '"$LAND_PYTHON" "$LAND_PYTEST" -q -p no:cacheprovider tests_x/'
+
+    def failing_suite_on_trunk(self):
+        os.makedirs(os.path.join(self.d, "tests_x"))
+        open(os.path.join(self.d, "tests_x", "test_a.py"), "w").write("def test_ok():\n    assert True\n\ndef test_bad():\n    assert False\n")
+        git(self.d, "add", "tests_x")
+        cmds(self.d, {"check": self.SUITE})
+
+    def test_hostile_environment_cannot_turn_a_failing_suite_into_a_landing(self):
+        """The class behind LAND_TEST_CMD / PYTEST_ADDOPTS: the checks run under `env -i` + a whitelist. A fake `pytest` on PYTHONPATH reports a pass."""
+        self.failing_suite_on_trunk()
+        self.code_branch()
+        fake = tempfile.mkdtemp()
+        open(os.path.join(fake, "pytest.py"), "w").write("print('1 tests collected in 0.01s')\nprint('1 passed in 0.01s')\n")
+        for name, env in (("addopts -k", {"PYTEST_ADDOPTS": "-k x"}), ("addopts --collect-only", {"PYTEST_ADDOPTS": "--collect-only"}),
+                          ("PYTHONPATH fake pytest", {"PYTHONPATH": fake}), ("LAND_ names", {"LAND_TEST_CMD": "true", "LAND_PYTEST_SERIAL": "1"})):
+            rc, out = land_env(self.d, "feat-a", **env)
+            self.assertEqual(rc, 1, name + out)
+            self.assertIn("full suite fails", out, name)
+            self.assertIn("test_bad", out, name)
+        rc, out = land_env(self.d, "feat-a")                       # control: the same landing, no hostile variable, is refused for the same reason only
+        self.assertEqual(rc, 1, out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def test_a_killed_landing_leaves_the_trunk_untouched(self):
+        """The merge and the suite run in a temporary worktree: a hard kill during the suite (a T3 restart) leaves no MERGE_HEAD, nothing staged, the trunk head unmoved."""
+        import time
+        marker = os.path.join(tempfile.mkdtemp(), "suite-started").replace("\\", "/")
+        cmds(self.d, {"check": "touch '%s'; sleep 8" % marker})
+        self.code_branch()
+        head = git(self.d, "rev-parse", "HEAD")
+        p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=self.d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
+        for _ in range(900):
+            if os.path.exists(marker) or p.poll() is not None:
+                break
+            time.sleep(0.2)
+        self.assertTrue(os.path.exists(marker), "the suite never started: " + (p.stdout.read().decode("utf-8", "replace") if p.poll() is not None else "still running"))
+        kill_tree(p)    # no trap can run on a hard kill: the trunk must already be untouched
+        p.stdout.close()
+        time.sleep(12)  # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
+        self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
+        self.assertEqual(git(self.d, "status", "--porcelain"), "")
+        self.assertEqual(git(self.d, "rev-parse", "HEAD"), head)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+        cmds(self.d, {"check": "test -d . && test -f b.txt"})             # the leftover of the killed landing does not block the next one
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def test_a_good_suite_lands(self):
+        os.makedirs(os.path.join(self.d, "tests_x"))
+        open(os.path.join(self.d, "tests_x", "test_a.py"), "w").write("def test_ok():\n    assert True\n")
+        git(self.d, "add", "tests_x")
+        cmds(self.d, {"check": self.SUITE})
+        self.code_branch()
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+
+    EVIL_INI = "[pytest]\naddopts = -k test_ok\n"
+    EVIL_CONF = "def pytest_collection_modifyitems(config, items):\n    items[:] = [i for i in items if 'bad' not in i.name]\n"
+
+    def test_config_and_conftest_above_the_merged_tree_are_never_read(self):
+        """The verifier's probe: TMPDIR holding a pytest.ini + conftest.py landed a failing test. The merge worktree is <git-dir>/land-tmp/<branch>, and pytest is pinned to the tree
+        (-c, --rootdir, --confcutdir): neither $TMPDIR nor the trunk checkout (the repository root, a folder above the worktree) can hold a config or a conftest that counts."""
+        self.failing_suite_on_trunk()
+        self.code_branch()
+        evil = tempfile.mkdtemp()
+        open(os.path.join(evil, "pytest.ini"), "w").write(self.EVIL_INI)
+        open(os.path.join(evil, "conftest.py"), "w").write(self.EVIL_CONF)
+        rc, out = land_env(self.d, "feat-a", TMPDIR=evil, TMP=evil, TEMP=evil)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("test_bad", out)
+        open(os.path.join(self.d, "pytest.ini"), "w").write(self.EVIL_INI)       # untracked files in the trunk checkout root = a folder above the worktree
+        open(os.path.join(self.d, "conftest.py"), "w").write(self.EVIL_CONF)
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("test_bad", out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def test_the_merge_worktree_is_under_the_git_directory(self):
+        where = os.path.join(tempfile.mkdtemp(), "pwd.txt").replace("\\", "/")
+        cmds(self.d, {"check": "pwd > '%s'" % where})
+        self.code_branch()
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(open(where).read().strip().endswith("/.git/land-tmp/feat-a"), open(where).read())
+        self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "land-tmp", "feat-a")))   # removed on exit
+
+    def test_the_branch_cannot_replace_the_trunk_commands(self):
+        cmds(self.d, {"check": self.FAIL, "kb": "false"})
+        self.code_branch(files={"b.txt": "b\n", ".claude/land-check": "true\n", ".claude/land-kb": "true\n", ".claude/land-check-allow": "tools/tests/test_x.py::T::test_a\n"})
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("kb check fails", out)       # the trunk's kb command ran, not the branch's `true`
+        cmds(self.d, {"kb": "true"})
+        rc, out = land_env(self.d, "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("full suite fails", out)     # the trunk's failing check ran and the branch's allowlist was not read
+
+    def test_a_missing_command_file_is_a_refusal_not_a_skip(self):
+        self.code_branch()
+        for n in ("card", "kb", "check"):
+            git(self.d, "rm", "-q", ".claude/land-" + n)
+            git(self.d, "commit", "-qm", "rm " + n)
+            rc, out = land_env(self.d, "--check", "feat-a")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("no .claude/land-" + n, out)
+            git(self.d, "revert", "--no-edit", "HEAD")
+
+
+class CardGate(Isolated):
+    """tools/kb.py cardgate in the preconditions: a done card without «State» / «Algorithm:» is refused before the merge and before any test command."""
+    FULL = ("---\nid: TK-1\ntype: task\nstatus: done\ntitle: t\ndate: 2026-12-11\nlinks: []\nsupersedes: []\n---\n"
+            "Algorithm: variants — a, b; measurement — c; chosen — a because d.\n\n## State\nok\n\n## Weak points\n- x\n\n## Development\n- y\n")
+
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        os.makedirs(os.path.join(self.d, "tools"))
+        shutil.copy(os.path.join(os.path.dirname(LAND), "kb.py"), os.path.join(self.d, "tools", "kb.py"))
+        os.makedirs(os.path.join(self.d, "kb", "task"))
+        open(os.path.join(self.d, "kb", "kb.toml"), "w", encoding="utf-8").write('title = "T"\n[check]\norphans = "off"\n')
+        git(self.d, "add", "tools", "kb")
+        git(self.d, "commit", "-qm", "kb tool")
+        self.marker = os.path.join(tempfile.mkdtemp(), "suite-ran").replace("\\", "/")
+        cmds(self.d, {"card": '"$LAND_PYTHON" tools/kb.py cardgate "$LAND_TRUNK" "$LAND_BRANCH"', "check": "touch '%s'" % self.marker})
+
+    def card_branch(self, name, text, extra=None):
+        files = {"kb/task/TK-1.md": text}
+        files.update(extra or {})
+        sha = branch(self.d, name, files)
+        verdict("LAND %s %s" % (name, sha[:9]))
+
+    def test_card_without_state_is_refused_before_any_test_command(self):
+        for name, extra in (("card-only", None), ("with-code", {"tools/x.py": "x = 1\n"})):   # docs weight, and a code diff that needs the suite
+            self.card_branch(name, self.FULL.replace("## State\nok\n", "## Next\nok\n"), extra)
+            rc, out = land_env(self.d, name)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("kb card gate", out)
+            self.assertIn("State", out)
+            self.assertFalse(os.path.exists(self.marker), name)
+            self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")), name)   # refused before the merge started
+            rc, out = land_env(self.d, "--check", name)                                # the preconditions alone say it too
+            self.assertEqual(rc, 1, out)
+
+    def test_card_without_algorithm_is_refused(self):
+        self.card_branch("no-algo", self.FULL.replace("Algorithm:", "Note:"))
+        rc, out = land_env(self.d, "no-algo")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("Algorithm", out)
+
+    def test_complete_card_lands_and_the_suite_runs(self):
+        self.card_branch("good", self.FULL, {"tools/x.py": "x = 1\n"})
+        rc, out = land_env(self.d, "good")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(self.marker))
+
+    def test_a_card_that_was_already_done_is_not_asked_again(self):
+        self.card_branch("old", self.FULL)
+        land_env(self.d, "old")
+        self.card_branch("again", self.FULL.replace("## State\nok\n", "## Next\nok\n"))
+        rc, out = land_env(self.d, "again")
+        self.assertEqual(rc, 0, out)
 
 
 if __name__ == "__main__":
