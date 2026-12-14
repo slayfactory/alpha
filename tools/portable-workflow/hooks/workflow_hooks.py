@@ -673,6 +673,23 @@ def block_log():
 
 REAL_SESSION = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)  # a Claude Code session id
 TEXT_MAX = 2000  # the refused text kept next to the hook id
+_SECRET_NAME = r"[\w.-]*(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|AUTH)[\w.-]*"
+_SECRET_VALUE = r"""(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|\S+)"""
+MASKS = [  # (pattern, replacement): the refused text is logged, a secret in it never (project rule: secrets are named, never printed)
+    (re.compile(r"(authorization\s*[:=]\s*)[^\s\"'\r\n]+(?:[ \t]+[^\s\"'\r\n]+)?", re.I), r"\1***"),  # Authorization: Bearer abc / Basic abc
+    (re.compile(r"(\bx-[\w-]*(?:key|secret|token|auth|password|passwd)[\w-]*\s*:\s*)[^\s\"'\r\n]+", re.I), r"\1***"),  # -H "X-Api-Key: abc"
+    (re.compile(r"(\bbearer\s+)[\w.~+/=-]+", re.I), r"\1***"),
+    (re.compile(r"(\b" + _SECRET_NAME + r"=)" + _SECRET_VALUE, re.I), r"\1***"),  # NAME=value and --name=value
+    (re.compile(r"(--" + _SECRET_NAME + r"[ \t]+)(?!-)" + _SECRET_VALUE, re.I), r"\1***"),  # --name value
+    (re.compile(r"(\b[a-z][a-z0-9+.-]*://[^\s:/@\"']+):[^\s/@\"']+@", re.I), r"\1:***@"),  # scheme://user:pass@host
+]
+
+
+def mask_secrets(text):
+    """`text` with the value of a secret assignment / flag / header / URL password replaced by «***»; the rest stays readable."""
+    for rx, rep in MASKS:
+        text = rx.sub(rep, text)
+    return text
 
 
 def judged_text(d):
@@ -704,7 +721,7 @@ def log_block(d, hits, mode="hard", text=None):
         with open(path, "a", encoding="utf-8") as f:
             for pid in hits:
                 f.write(json.dumps({"t": stamp(), "event": d.get("hook_event_name"), "hook": pid, "session": d.get("session_id"), "mode": mode,
-                                    "text": (text or "")[:TEXT_MAX]}, ensure_ascii=False) + "\n")
+                                    "text": mask_secrets(text or "")[:TEXT_MAX]}, ensure_ascii=False) + "\n")
     except Exception:
         pass
 

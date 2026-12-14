@@ -1109,6 +1109,47 @@ class BlockLogText(unittest.TestCase):
         r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "critic", "last_assistant_message": "PASS\nrecord " + f})
         self.assertIsNone(r)
 
+    def test_record_under_reviews_is_found_after_three_other_md_names(self):
+        root = tempfile.mkdtemp()
+        for n in ("a.md", "b.md", "c.md"):
+            open(os.path.join(root, n), "w", encoding="utf-8").write("x")
+        rev = os.path.join(root, "visual projects", "docs", "research", "reviews")
+        os.makedirs(rev)
+        rec = os.path.join(rev, "tk1-critic.md")
+        open(rec, "w", encoding="utf-8").write(RECORD2 + AXES)
+        text = "Read a.md, b.md and c.md first.\nrecord " + rec
+        self.assertEqual(H.SC.record_paths(text, {"cwd": root})[0], rec)  # by what the path is, not by its place in the report
+        r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "critic", "cwd": root, "last_assistant_message": "PASS\n" + text})
+        self.assertIsNone(r)
+        self.assertEqual(len(H.SC.record_paths(text, {"cwd": root})), 3)  # the cap stays
+
+    def test_secrets_are_masked_in_the_stored_text(self):
+        cases = {
+            "export BYBIT_API_SECRET=abc123 && ls": ("abc123", "export BYBIT_API_SECRET=*** && ls"),
+            "TOKEN=\"a b c\" run": ("a b c", "TOKEN=*** run"),
+            "x PASSWD='p w' y": ("p w", "x PASSWD=*** y"),
+            "curl --api-key=zzz9 --user bob": ("zzz9", "curl --api-key=*** --user bob"),
+            "tool --password hunter2 --next 1": ("hunter2", "tool --password *** --next 1"),
+            "tool --auth-token \"a b\" go": ("a b", "tool --auth-token *** go"),
+            'curl -H "Authorization: Bearer abc.def" u': ("abc.def", 'curl -H "Authorization: ***" u'),
+            "curl -H 'authorization: Basic QWxhZGRpbg==' u": ("QWxhZGRpbg", "curl -H 'authorization: ***' u"),
+            'curl -H "X-Api-Key: k1k1" u': ("k1k1", 'curl -H "X-Api-Key: ***" u'),
+            "say Bearer eyJhb.c.d now": ("eyJhb", "say Bearer *** now"),
+            "git clone https://user:p4ssw0rd@host.io/r.git": ("p4ssw0rd", "git clone https://user:***@host.io/r.git"),
+        }
+        log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            for cmd, (secret, want) in cases.items():
+                self.assertEqual(H.mask_secrets(cmd), want, cmd)
+                H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x", "tool_input": {"command": cmd + " && git push --force origin master"}})
+        raw = open(log, encoding="utf-8").read()
+        rows = [json.loads(x) for x in raw.splitlines()]
+        self.assertEqual(len(rows), len(cases))
+        for (cmd, (secret, want)), r in zip(cases.items(), rows):
+            self.assertNotIn(secret, r["text"], cmd)
+            self.assertIn("git push --force origin master", r["text"])  # the rest of the command stays readable
+            self.assertEqual(r["hook"], rows[0]["hook"])
+
 
 if __name__ == "__main__":
     unittest.main()

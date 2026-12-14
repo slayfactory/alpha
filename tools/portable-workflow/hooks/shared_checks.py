@@ -97,12 +97,17 @@ def record_paths(text, d):
     found = []
     cands = [m.group(0) for m in re.finditer(r"[\w./\\:~-]+\.md\b", text)]
     cands += [m.group(1) for m in SPACED_ABS_MD.finditer(text)]  # an absolute path may hold spaces («C:\visual projects\…»): every start, overlapping
+    seen = set()
     for c in cands:
         for base in [""] + roots:
             f = os.path.join(base, c) if base else c
-            if os.path.isfile(f) and f not in found:
-                found.append(f)
+            if os.path.isfile(f):
+                if os.path.normcase(os.path.realpath(f)) not in seen:
+                    seen.add(os.path.normcase(os.path.realpath(f)))
+                    found.append(f)
                 break
+    # a record stands under the reviews directory: those files first, whatever their place in the report; the cap of 3 cuts the rest
+    found.sort(key=lambda f: "reviews" not in re.split(r"[\\/]", f)[:-1])
     return found[:3]
 
 
