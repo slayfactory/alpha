@@ -91,7 +91,7 @@ Guidance, not a gate (В-282): the read frames a stop / take lever and cuts no v
 
 ## 7. Stability (В-313)
 
-Owner 14.12: «это НЕ переносимость на соседей. это скорее устойчивые метрики из месяца в месяц. необязательно большие» (our reading below).
+Owner 14.12: «это НЕ переносимость на соседей. это скорее устойчавые метрики из месяца в месяц. необязательно большие» (our reading below).
 
 - The metric is the one of the vessel the study works on: monthly %, win rate, risk-reward, … Name it in the row before the run.
 - Judged month by month: the monthly value, its spread, the count of negative months, the worst month. Small and steady (2–3 % a month on breakouts) stands beside large.
