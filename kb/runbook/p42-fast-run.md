@@ -1,0 +1,36 @@
+---
+id: p42-fast-run
+type: runbook
+status: running
+title: "How an executor runs a П-42 campaign now: PGO binary, window-resident cell-queue driver, --sig-cache, engine-lock priority (TK-1054 part 2)"
+date: 2026-12-14
+links: [TK-1054, TK-1050, TK-1051, В-304, В-305, В-32, srv, tools/p42/tk1054/driver.sh, tools/p42/tk1054/build-pgo.sh, tools/p42/tk1054/engine-lock.sh]
+supersedes: []
+---
+Owner 13.12.2026 (verbatim): «надо ульра быстро на сколько вохможно чтобюы не ебаться с теастами». Outputs are byte-identical to the old scripts (`run.sh` / `run52.sh`); only the wall changes. Measured numbers and the proof: card [[TK-1054]] Part 2.
+
+## 0. Windows on srv (check first)
+
+TK-1035 moved `tk947` (m01-m06) and `tk897` (wa, wb, wc, n1) to the Storage Box on 13.12. On srv now: y01-y12 (y08-y12 also have the stored TK-1024 reference for the G-off gate) and fwd. The driver stops at once with a loud line when a window of `WINS` has no data; restore a moved window before using it (rclone from `box:srv-cold/<dir>`; ask the coordinator).
+
+## 1. Binary: PGO is the default (once per source tree of `src/breakout/`, ~16 min of srv CPU wall)
+
+1. Ship the tree: `git ls-files -z --cached --others --exclude-standard | tar --force-local --null -T - -czf - | ssh <srv> "mkdir -p /data/tk1054/src-<tag> && tar xzf - -C /data/tk1054/src-<tag>"`.
+2. One unit, all steps: `systemd-run --unit=<own>-build --collect -p MemoryMax=40G -p Nice=10 bash /data/tk1054/src-<tag>/tools/p42/tk1054/build-pgo.sh <tag> /data/tk1054/src-<tag>` (steps `builds` = plain + lto + instrumented AT ONCE, `train`, `use`, `verify`; one step = the 3rd argument; log `/data/tk1054/<tag>/build.log`). The binary to run: `/data/tk1054/<tag>/bin/alpha-<tag>-pgo` (md5 in the real file name). `PGO_ROOT` changes the base directory.
+3. Profile = fixed 22-cell campaign `tools/p42/tk1054/pgo-train-cells.txt` on windows y08 + y10, run twice (sig-cache cold, then warm) by the instrumented binary through the driver, so training takes the engine lock. `verify` runs the plain and the PGO binary on y09 + y11 and `diff -rq`s every output: a difference stops the build. A build that did not pass `verify` is not used for a campaign.
+4. A source change in `src/breakout/` = rebuild (LLVM drops the profile of a changed function; `-pgo-warn-missing-function` prints it). A pure-key change (new parameter key) keeps the profile useful; a campaign that needs the new code path hot adds a cell with it to `pgo-train-cells.txt`.
+5. The sig-cache key holds the binary hash: a new binary = a cold cache for every window (the first campaign pays phase 1 once, the next ones read it). Do not rebuild without a source change.
+
+## 2. Campaign
+
+Campaign file: one line per batch `<name> <cells file>` (cells file = the usual `name key=value …` lines). Then, on srv:
+
+    systemd-run --unit=<own> --collect -p MemoryMax=40G -p Nice=10 env P42_XE=<file if the cells use xx= keys> WINS="y01 … y12" PRIORITY=speed JOBS=2 THREADS=4 \
+      bash /data/tk1054/src-<tag>/tools/p42/tk1054/driver.sh <PGO binary> <campaign file> <out root>
+
+- `GROUP=win` (default): ONE engine process per window and signal-cache group runs ALL pending batches of the campaign as `--jobs` of one `breakout tick` call (window loaded once, phase 1 signals shared, byte-equal to separate calls: card part 1), through a pool of JOBS processes x THREADS threads (JOBS x THREADS = 8); the next window starts the moment one ends. `GROUP=batch` = one process per batch x window (the old call shape, for comparison). A batch with ` lq=N` goes in its own group (no sig-cache for it).
+- The engine lock `/data/p42-engine.lock` is held for the whole campaign. `PRIORITY=speed` (speed work, builds, byte-equal proofs) queues before `research` jobs (default); FIFO inside a class; nothing preempts a running job. Scripts that still `flock` the file directly (run52.sh, run45.sh …) do not queue. The test: `bash tools/p42/tk1054/lock-test.sh` (PASS = speed first, FIFO, dead waiter dropped).
+- `--sig-cache /data/p42-sigcache` is on (SIGC= empty = off). Output layout and the G-off / G0-a gates are those of run.sh / run52.sh: `<out>/<name>/run/<w>/<cell>/…`, `OFFS` (default `x_e25_cn cn_s6p0_m2`, only cells present in the batch, only windows with a TK-1024 reference; for others `OFFS=` and compare with the old path), `EMPTY`, `REF`, `KEEP=1`.
+- Read while it runs: `<out>/<name>/log/<w>.done` = window w of batch name is complete and gated (read its cells now); `<out>/<name>/BATCH_DONE` = the whole batch; `<out>/campaign.log` = progress and the last line (campaign wall, engine idle share, CPU of the cores); `<out>/_unit/<group>-<w>.{log,time,jobs}` = the engine log, `wall user sys` of the process, its jobs file. A failed unit stops new starts and the campaign exits 1; the same command again resumes (done windows are skipped).
+- Mid-campaign reading: run the reading scripts on the `.done` windows only; a window dir without `.done` is still being written.
+- Pool shape: see the card's table (`JOBS=2 THREADS=4` unless the card says otherwise).
