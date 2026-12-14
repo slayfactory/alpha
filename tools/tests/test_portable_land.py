@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 FAKE_HOME = tempfile.mkdtemp()   # land.sh and the hook read ~/.claude/land-records.jsonl (a fixed path, no override variable): tests give them a fake home
 RECS = os.path.join(FAKE_HOME, ".claude", "land-records.jsonl")
@@ -222,12 +223,25 @@ class GateMaster(unittest.TestCase):
         for cmd in ("git fetch origin +%s:%s" % (t, t), "git fetch --unshallow", "git fetch --update-shallow origin", "git fetch --upload-pack x origin", "git reset --soft HEAD~1"):
             self.passes(cmd)       # not this gate's: a fetch into a ref nobody has checked out and a soft reset change no tree; the git hook holds the ref in both
 
+    def test_a_command_that_only_reads_the_named_file_passes_a_write_does_not(self):
+        """TK-1092: the name guards refuse WRITES. Without shared_checks.py next to the gate (or when it fails) nothing counts as a read: the guard refuses as before."""
+        for cmd in ("grep -n land-records tools/x.py", "ls ~/.claude/*", "ls .git/land-token*", "cat ~/.claude/land-records.jsonl | tail -n 3", "git log --grep land-token -3",
+                    "wc -l ~/.claude/land-records.jsonl 2>/dev/null", "ls ~/.claude/land-*"):
+            self.assertEqual(gate(cmd, self.d), [], cmd)
+        self.assertNotIn("land-token", gate("git commit -m \"the land-token guard\"", self.d))   # on the trunk checkout the commit is refused by the trunk rule, not for its message
+        for cmd in ("echo x >> ~/.claude/land-records.jsonl", "ls ~/.claude/* && rm ~/.claude/land-records.jsonl", "cat x | tee ~/.claude/land-records.jsonl", "sed -i s/a/b/ ~/.claude/land-records.jsonl",
+                    "rm .git/land-token", "grep x ~/.claude/land-records.jsonl > ~/.claude/land-records.jsonl", "ls ~/.claude/land-*; python x.py"):
+            self.assertTrue(gate(cmd, self.d), cmd)
+        with mock.patch.object(LG, "_SHARED", []), mock.patch("importlib.util.spec_from_file_location", side_effect=OSError("no shared_checks.py")):   # the shared file cannot be loaded
+            self.assertEqual(gate("ls ~/.claude/*", self.d), ["land-records"])
+            self.assertEqual(gate("grep x .git/land-token", self.d), ["land-token"])
+
     def test_the_landing_token_is_not_written_by_a_command_or_an_edit(self):
         """TK-1085: land.sh writes <git-common-dir>/land-token; nothing a tool call can do names it."""
         for cmd in ("echo 'a b' > .git/land-token", "printf x > \"$(git rev-parse --git-common-dir)/land-token\"", "cp x /r/.git/LAND-TOKEN", "echo x > .git/land_token",
                     "bash -c 'echo x > .git/land-token'", "Set-Content .git\\land-token 'x'", "rm -f .git/land-token"):
             self.assertEqual(gate(cmd, self.d), ["land-token"], cmd)
-        self.assertTrue(gate("ls .git/land-token*", self.d))     # a wildcard is refused too (by the records rule, which reads `land-*` globs)
+        self.assertTrue(gate("cp x .git/land-token*", self.d))   # a wildcard WRITE is refused too (by the records rule, which reads `land-*` globs); TK-1092: a wildcard READ passes
         for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
             got = [h[0] for h in LG.pretool({"tool_name": tool, "tool_input": {key: "C:/r/.git/land-token"}})]
             self.assertEqual(got, ["land-token"], tool)
@@ -350,7 +364,7 @@ class RealEntry(unittest.TestCase):
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
 
     def test_records_file_is_denied_in_every_spelling(self):
-        for cmd in ("echo x >> ~/.claude/land-records.jsonl", "echo x >> ~/.claude/LAND-RECORDS.JSONL", "cp x ~/.claude/land-*.jsonl", "ls ~/.claude/*",
+        for cmd in ("echo x >> ~/.claude/land-records.jsonl", "echo x >> ~/.claude/LAND-RECORDS.JSONL", "cp x ~/.claude/land-*.jsonl", "rm ~/.claude/*",
                     "LAND_RECORDS=/tmp/mine.jsonl bash land.sh b", "land_records=/tmp/mine.jsonl bash land.sh b",
                     "HOME=/tmp/fake bash land.sh b", "home=/tmp/fake bash land.sh b", "export USERPROFILE=/tmp/f; bash land.sh b"):
             out = self.shell(cmd)
@@ -358,6 +372,15 @@ class RealEntry(unittest.TestCase):
         for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
             out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: "C:/Users/x/.claude/land-records.jsonl"}})
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+
+    def test_a_read_of_the_named_file_passes_the_real_entry_a_write_is_denied(self):
+        """TK-1092: the installed way (`python -S workflow_hooks.py`): the portable gate loads shared_checks.read_only_command from its own directory."""
+        for cmd in ("grep -n land-records tools/x.py", "ls ~/.claude/*", "cat ~/.claude/land-records.jsonl | tail -n 3", "ls .git/land-token* 2>/dev/null", "git log --grep land-token"):
+            self.assertIsNone(self.shell(cmd), cmd)
+            self.assertIsNone(self.shell(cmd, "PowerShell"), cmd)
+        for cmd in ("cat x >> ~/.claude/land-records.jsonl", "ls ~/.claude/*; rm ~/.claude/land-records.jsonl", "echo 1 2 > .git/land-token", "rm .git/land-token"):
+            out = self.shell(cmd)
+            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny", cmd)
 
     def test_ordinary_commands_pass_the_real_entry(self):
         git(self.d, "checkout", "-q", "feature-x")

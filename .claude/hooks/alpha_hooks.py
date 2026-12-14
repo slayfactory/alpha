@@ -290,7 +290,7 @@ def land_pretool(d):
     if not isinstance(inp, dict):
         return []
     if tool in W.SHELL_TOOLS:
-        return land_call("hits", inp.get("command") or "", d.get("cwd"), SC.split_segments, SC.git_sub, SC.unquote_words) or []
+        return land_call("hits", inp.get("command") or "", d.get("cwd"), SC.split_segments, SC.git_sub, SC.unquote_words, 0, SC.read_only_command) or []
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         return land_call("file_hits", tool, inp) or []
     return []

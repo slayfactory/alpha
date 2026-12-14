@@ -219,6 +219,25 @@ FENCE_AFTER = re.compile(r"do not touch|don't touch|not touch|never touch|не �
 RUN_BEFORE = re.compile(r"(?:\b(?:python3?|py|bash|sh|node|npx|pytest|uv\s+run|cargo\s+run|source)|\$|\brun|\bзапусти(?:ть)?)\s+(?:-\S+\s+)*$", re.I)
 
 
+# A path the brief only POINTS to stays shared even on a line that holds a write verb (TK-1092: «Turbo-critic final review FIX items 5 and 6. A copy of the record is at <path>»
+# made the record the first executor's and refused the other three). Two rules, both read from the brief's text and the path:
+# (1) a scratch / temp location is outside git, it can never clash at a landing; (2) a read marker in the same sentence stands CLOSER to the path than any write verb.
+# A path with no read marker before it and a write verb on its line is still owned (a brief that says «Fix a.py» and names b.py without a marker hands over both).
+SCRATCH = re.compile(r"(?:^|/)(?:scratchpad|tmp|temp)/", re.I)
+READ_BEFORE = re.compile(r"\b(?:reads?|reading|see|per|consult|compare|according\s+to|based\s+on|look\s+at|refer(?:s|red)?\s+to|described\s+in|listed\s+in|given\s+in|named\s+in|"
+                         r"copy\s+of\s+(?:the\s+)?record|record\s+(?:is\s+)?(?:at|in)|record\s*:|прочти|читай|смотри|согласно)\b", re.I)
+
+
+def _read_marker_closer(before):
+    """True when, in the sentence that ends at the path, the last read marker comes after the last write verb (or no write verb stands there)."""
+    sentence = re.split(r"[.;!?]\s+|\n", before[-80:])[-1]
+    marks = [m.end() for m in READ_BEFORE.finditer(sentence)]
+    if not marks:
+        return False
+    verbs = [m.end() for m in OWN_VERB.finditer(sentence)]
+    return not verbs or marks[-1] > verbs[-1]
+
+
 def _owned_on_line(line, in_list):
     """The path tokens of one brief line that the brief hands to the executor (see above)."""
     found = list(PATH_TOKEN.finditer(line))
@@ -228,6 +247,8 @@ def _owned_on_line(line, in_list):
     out = []
     for m in found:
         before, after = line[:m.start()], line[m.end():]
+        if SCRATCH.search(m.group(0).replace("\\", "/")) or _read_marker_closer(before):
+            continue
         if RUN_BEFORE.search(before[-40:]):
             continue
         # a backtick span `path args...` is a command line: the path is its program

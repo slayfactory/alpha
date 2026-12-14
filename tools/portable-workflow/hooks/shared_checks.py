@@ -230,6 +230,131 @@ def verb(seg):
     return re.sub(r"\.exe$", "", toks[i].replace("\\", "/").rsplit("/", 1)[-1].lower())
 
 
+# ---------- a command that writes nothing (TK-1092: the land gate's name guards refuse WRITES, a read of the named file passes) ----------
+# `read_only_command(cmd)` is True only when EVERY segment of the command runs a program from the lists below, no word of it can write a file (`sort -o`, `find -delete`,
+# `sed -i`, `git log --output`), no redirect goes anywhere but a null device / a file descriptor, and every `$(…)` / backtick / `<(…)` inside is read-only too.
+# What is not in the lists, a variable as the program, an interpreter (`python`, `bash -c`), a loop, a brace block and any parse doubt = False: the guard keeps refusing.
+RO_PROGRAMS = {"cat", "ls", "dir", "tree", "grep", "egrep", "fgrep", "rg", "head", "tail", "wc", "stat", "file", "diff", "cmp", "comm", "less", "more", "sort", "uniq",
+               "cut", "tr", "nl", "tac", "rev", "fold", "od", "paste", "join", "column", "basename", "dirname", "readlink", "realpath", "pwd", "echo", "printf", "true",
+               "false", "test", "[", "[[", "type", "which", "where", "du", "df", "date", "whoami", "id", "uname", "hostname", "jq", "cd", "pushd", "popd", "find", "sed",
+               # PowerShell (lower-cased): reads, filters, output to the console
+               "get-content", "gc", "get-childitem", "gci", "get-item", "gi", "select-string", "sls", "test-path", "resolve-path", "set-location", "sl", "get-location",
+               "measure-object", "measure", "select-object", "select", "where-object", "where", "sort-object", "format-list", "fl", "format-table", "ft", "out-string",
+               "out-null", "write-output", "write-host", "get-date", "split-path", "join-path", "convertfrom-json", "convertto-json", "get-filehash"}
+RO_GIT = {"log", "show", "diff", "status", "grep", "rev-parse", "rev-list", "cat-file", "ls-files", "ls-tree", "blame", "show-ref", "describe", "shortlog", "diff-tree",
+          "diff-index", "merge-base", "name-rev", "for-each-ref", "ls-remote", "count-objects", "check-ignore", "whatchanged", "var",
+          "add", "commit"}  # the last two write only the repository's own store: a commit message that names the file is no write to it
+RO_BAD_ARGS = {  # program -> a word that makes it a writer / an executor
+    "find": re.compile(r"-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)$"), "sort": re.compile(r"-\w*o$|--output"), "rg": re.compile(r"--pre"),
+    "date": re.compile(r"-s$|--set"), "git": re.compile(r"--output|--open-files|^-O"), "less": re.compile(r"^-o|^-O"),
+}
+SED_SCRIPT = re.compile(r"""^['"]?\s*(?:(?:\d+|\$|/[^/]*/)(?:\s*,\s*(?:\d+|\$|/[^/]*/))?)?\s*!?\s*[pPdq=](?:\s*;\s*(?:(?:\d+|\$|/[^/]*/)(?:\s*,\s*(?:\d+|\$|/[^/]*/))?)?\s*!?\s*[pPdq=])*\s*['"]?$""")
+NULL_REDIR = re.compile(r"(?:[0-9*]|&)?>{1,2}\s*(?:&[0-9-]|/dev/null\b|\$null\b|nul\b)", re.I)  # a redirect that writes no file
+
+
+def _split_substitutions(cmd):
+    """(cmd with each `$(…)` / `<(…)` / `…` cut out and replaced by «0», [the cut texts]); None when a bracket or a quote is not closed. `$(` inside single quotes is text."""
+    out, inner, i, n, q = [], [], 0, len(cmd), None
+    while i < n:
+        c = cmd[i]
+        if q == "'":
+            q = None if c == "'" else q
+        elif c == "\\" and i + 1 < n:
+            out.append(cmd[i:i + 2])
+            i += 2
+            continue
+        elif c in "'\"" and q in (None, c):
+            q = None if q else c
+        elif c in "$<" and cmd[i + 1:i + 2] == "(":
+            depth, j = 1, i + 2
+            while j < n and depth:
+                depth += (cmd[j] == "(") - (cmd[j] == ")")
+                j += 1
+            if depth:
+                return None
+            inner.append(cmd[i + 2:j - 1])
+            out.append("0")
+            i = j
+            continue
+        elif c == "`":
+            j = cmd.find("`", i + 1)
+            if j < 0:
+                return None
+            inner.append(cmd[i + 1:j])
+            out.append("0")
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return None if q else ("".join(out), inner)  # an open quote at the end: the scan may read the line differently from the shell
+
+
+def _segment_read_only(seg):
+    shape = QUOTED.sub('""', seg)
+    if "{" in shape or "}" in shape:  # a brace block / script block (`Where-Object { … }`) hides commands
+        return False
+    toks = SHELL_WORD.findall(seg)
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if re.fullmatch(r"\w+=\S*", t) or t.lower() in ("sudo", "time", "nohup", "command", "nice", "env"):
+            i += 1
+            if t.lower() == "env":
+                while i < len(toks) and (toks[i].startswith("-") or re.fullmatch(r"\w+=\S*", toks[i])):
+                    i += 1
+        else:
+            break
+    if i >= len(toks):
+        return True  # only assignments
+    prog = re.sub(r"\.exe$", "", toks[i].replace("\\", "/").rsplit("/", 1)[-1].lower())
+    args = [a.strip("\"'") for a in toks[i + 1:]]
+    if prog == "git":
+        sub, _ = git_sub(" ".join(toks[i:]))
+        return sub in RO_GIT and not any(RO_BAD_ARGS["git"].search(a) for a in args)
+    if prog not in RO_PROGRAMS:
+        return False
+    bad = RO_BAD_ARGS.get(prog)
+    if bad and any(bad.search(a) for a in args):
+        return False
+    if prog == "uniq" and len([a for a in args if not a.startswith("-")]) > 1:  # `uniq in out` writes `out`
+        return False
+    if prog == "sed":  # only a print / delete / quit / line-number script, never in place, never from a file (`w file` / `e cmd` cannot match)
+        script = None
+        for j, a in enumerate(args):
+            if re.match(r"-(?:\w*i|-in-place)", a) or a in ("-f", "--file"):
+                return False
+            if a in ("-e", "--expression"):
+                script = args[j + 1] if j + 1 < len(args) else None
+                break
+            if not a.startswith("-"):
+                script = a
+                break
+        if script is None or not SED_SCRIPT.match(script):
+            return False
+    return True
+
+
+def read_only_command(cmd, _depth=0):
+    """True when the shell command can write no file (see the block above). Any doubt or failure = False."""
+    try:
+        if _depth > 3:
+            return False
+        if not cmd or not cmd.strip():
+            return _depth > 0
+        sub = _split_substitutions(strip_heredocs(cmd))
+        if sub is None:
+            return False
+        outer, inner = sub
+        if not all(read_only_command(x, _depth + 1) for x in inner):
+            return False
+        outer = NULL_REDIR.sub(" ", outer)
+        if ">" in QUOTED.sub('""', outer):  # a redirect into a file (`>(…)` too)
+            return False
+        return all(_segment_read_only(s) for s in split_segments(outer))
+    except Exception:
+        return False
+
+
 # ---------- the default branch ----------
 def _git(cwd, *args):
     try:
