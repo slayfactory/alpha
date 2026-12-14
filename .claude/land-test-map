@@ -39,6 +39,8 @@
 ^\.claude/hooks/                                   => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py tools/tests/test_hook_launch.py
 ^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py tools/tests/test_subagent_start.py tools/tests/test_hook_launch.py
 ^\.claude/agents/                                  => tools/tests/test_workflow_hooks.py tools/tests/test_alpha_hooks.py
+# TK-1102: the marker that declares this repo's own hook (the portable hook is silent where it exists; test_workflow_hooks reads it, test_hook_launch runs the installed command against it)
+^\.claude/workflow-project-hook$                   => tools/tests/test_workflow_hooks.py tools/tests/test_hook_launch.py
 ^tools/hooks/                                      => tools/tests/test_alpha_one_build.py
 ^tools/vps-check\.sh$                              => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py
 

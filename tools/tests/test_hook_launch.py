@@ -304,11 +304,20 @@ class Prefilter(unittest.TestCase):
         subprocess.run([sys.executable, INSTALL, "--home", home], capture_output=True, text=True, check=True)
         sp = os.path.join(home, ".claude", "settings.json")
         hooks = json.load(open(sp, encoding="utf-8"))["hooks"]
+        marked, unmarked = tempfile.mkdtemp(), tempfile.mkdtemp()
+        os.makedirs(os.path.join(marked, ".claude"))
+        open(os.path.join(marked, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/own.py\n")
+        os.makedirs(os.path.join(unmarked, ".claude", "hooks"))
+        open(os.path.join(unmarked, ".claude", "hooks", "own.py"), "w").write("")
         for ev_name in ("UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"):
             cmd = hooks[ev_name][0]["hooks"][0]["command"]
             ev = self.event("git commit -m x", ev_name)
-            rc, got, err = self.shell(cmd, ev)  # ROOT carries .claude/hooks/alpha_hooks.py: silent, and the shell knows it before Python starts
+            rc, got, err = self.shell(cmd, ev)  # ROOT carries the marker .claude/workflow-project-hook (TK-1102): silent, and the shell knows it before Python starts
             self.assertEqual((rc, got), (0, None), (ev_name, err))
+            rc, got, err = self.shell(cmd, ev, project=marked)  # any project that declares a hook of its own, whatever the file is called
+            self.assertEqual((rc, got), (0, None), (ev_name, err))
+            rc, got, err = self.shell(cmd, ev, project=unmarked)  # a hook file with no marker declares nothing: the launcher runs the installed hook
+            self.assertIsNotNone(got, ev_name)
             rc, got, err = self.shell(cmd, ev, project=tempfile.mkdtemp())  # any other project: the launcher runs the installed hook
             self.assertEqual(rc, 0, err)
             self.assertIsNotNone(got, ev_name)

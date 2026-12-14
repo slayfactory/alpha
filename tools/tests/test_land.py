@@ -1462,13 +1462,27 @@ class InstallGate(Isolated):
         rc, out = self.land("feat-a")                                                       # and the ordinary landing passes again
         self.assertEqual(rc, 0, out)
 
-    def test_a_repo_without_the_source_is_not_asked(self):
+    def test_a_repo_without_the_tree_asks_the_recorded_source_and_none_is_one_loud_line(self):
+        """TK-1102: no tree in the repo -> the tree ~/.claude/workflow-source names is asked (its trunk guard is wanted too); no usable record -> one line, the landing goes on."""
         d = repo()
         sha = branch(d, "feat-a")
         verdict("LAND feat-a %s" % sha[:9])
         rc, out = land_env(d, "feat-a", **self.envh)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh REFUSED: the installed workflow differs from the source", out)
+        self.assertEqual(len(out.strip().splitlines()), 1, out)
+        r = subprocess.run([sys.executable, os.path.join(self.d, "tools", "portable-workflow", "install.py"), "--repo", d], capture_output=True, text=True, env=dict(ENV, **self.envh))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rc, out = land_env(d, "feat-a", **self.envh)
         self.assertEqual(rc, 0, out)
-        self.assertNotIn("install", out)
+        self.assertNotIn("running install.py", out)
+        os.remove(self.installed("workflow-source"))
+        e = repo()
+        sha = branch(e, "feat-c")
+        verdict("LAND feat-c %s" % sha[:9])
+        rc, out = land_env(e, "feat-c", **self.envh)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.count("no workflow tree to compare"), 1, out)
 
 
 class SrvRun(Isolated):

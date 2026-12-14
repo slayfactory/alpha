@@ -1,6 +1,6 @@
 """The portable workflow hook (TK-1027, В-294): ONE process per event, installed at the user level (~/.claude/hooks) and
-registered in ~/.claude/settings.json by tools/portable-workflow/install.py. The generic half of the alpha project's
-`.claude/hooks/alpha_hooks.py`; the alpha-only checks (bps, task ids, Solta, cargo, Binance data, order words / kb cards) are not here.
+registered in ~/.claude/settings.json by tools/portable-workflow/install.py. The generic half of a project hook (the project hook it came out of
+imports this module); the project-only checks (a trading project's bps, task ids, Solta, cargo, Binance data, order words / kb cards) are not here.
 
 Events:
 - SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
@@ -16,10 +16,11 @@ Events:
 Escapes: «Подробно по запросу:» / «Detail on request:» (length), «Owner decision: …» / «Решение владельца: …» (go-question),
 «Reason: …» (child report), «Owner words: n/a — reason» (spawn brief), «Owner asked: «…»» (artifact). Any failure of the hook itself = pass (never block work on a hook bug).
 
-Silent (exit 0, nothing printed) when the project carries its own hook: `<project>/.claude/hooks/alpha_hooks.py` or its own
-`workflow_hooks.py` (no double firing in alpha), when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off.
+Silent (exit 0, nothing printed) when the project carries its own hook: it declares it with the marker file `<project>/.claude/workflow-project-hook`
+(one line: the repo-relative path of its hook file; no project name is known here), or it carries its own `.claude/hooks/workflow_hooks.py` (no double firing),
+when `<project>/.claude/no-workflow-hooks` exists, or when WORKFLOW_HOOKS=off.
 
-ONE source (TK-1063): a project entry (alpha: `.claude/hooks/alpha_hooks.py`) imports this module, sets the PROJECT block below (messages, strictness, its
+ONE source (TK-1063): a project entry (the hook the marker names) imports this module, sets the PROJECT block below (messages, strictness, its
 land gate) and appends its own checks to the *_EXT lists, then calls `main(raw, standalone=False)`. A rule that is not project-specific is written once, here."""
 import sys
 
@@ -49,7 +50,7 @@ SHELL_TOOLS = ("Bash", "PowerShell")
 ART_WRITES = ("publish_version", "publish_files", "create_from_type", "edit_version")
 _MODS = {}
 
-# ---------- PROJECT block: a project entry (alpha_hooks.py) overrides these; an installed copy keeps the defaults ----------
+# ---------- PROJECT block: a project entry (the hook its marker names) overrides these; an installed copy keeps the defaults ----------
 LOG_ENV, LOG_NAME = "WORKFLOW_HOOK_LOG", "workflow-hook-blocks.jsonl"  # the block log: env var, file under ~/.claude
 CHILD_TAG = ""  # prefix of the «final report too long» message (a project puts its decision id)
 CHILD_LABELS = ("не посчитано", "измерено", "модель", "догадка")  # the owner's number labels (user-level rule «Numbers only measured, labelled …», alpha Core 10): a word of the rule, not prose, so the English-only check lets them stand (TK-1092)
@@ -67,7 +68,7 @@ LAND_RECORDS = None  # the verifier-record file (a path or a function returning 
 
 
 def helper(name):
-    """A module installed next to this hook (child_limit.py, owner_lexicon.py; the same files alpha_hooks.py loads). None when absent or broken."""
+    """A module installed next to this hook (child_limit.py, owner_lexicon.py; the same files a project hook loads). None when absent or broken."""
     if name not in _MODS:
         mod = None
         try:
@@ -83,9 +84,10 @@ def helper(name):
     return _MODS[name]
 
 
-SC = helper("shared_checks")  # items, record lines, shell parser, default branch (shared with alpha_hooks.py)
+SC = helper("shared_checks")  # items, record lines, shell parser, default branch (shared with a project hook)
 RECORD_AGENTS = SC.RECORD_AGENTS if SC else {"verifier", "critic", "turbo-critic"}
-OWN_HOOKS = ("alpha_hooks.py", "workflow_hooks.py")
+PROJECT_HOOK_MARK = os.path.join(".claude", "workflow-project-hook")  # the contract: a project that runs its own hook declares it here (one line: the repo-relative path of that hook file)
+OWN_HOOKS = ("workflow_hooks.py",)  # a project's own copy of this very hook (never ours: the realpath is compared)
 
 # a child result: a native task notification
 AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
@@ -127,13 +129,29 @@ def _project_dirs(d):
     return dirs
 
 
+def project_hook(p):
+    """The hook file a project declares with its marker (`<p>/.claude/workflow-project-hook`, first non-empty line = repo-relative path): the path joined to `p`;
+    "" when the marker is there with no path; None when the project has no marker."""
+    try:
+        with open(os.path.join(p, PROJECT_HOOK_MARK), encoding="utf-8-sig", errors="replace") as f:
+            for line in f:
+                if line.strip():
+                    return os.path.join(p, line.strip())
+        return ""
+    except OSError:
+        return None
+
+
 def silent(d):
-    """True when this hook must do nothing: a project hook of its own (alpha), an opt-out file, or WORKFLOW_HOOKS=off."""
+    """True when this hook must do nothing: the project declares a hook of its own (marker file), an opt-out file, or WORKFLOW_HOOKS=off."""
     if os.environ.get("WORKFLOW_HOOKS", "").lower() == "off":
         return True
     me = os.path.realpath(__file__)
     for p in _project_dirs(d):
         if os.path.exists(os.path.join(p, ".claude", "no-workflow-hooks")):
+            return True
+        own = project_hook(p)
+        if own is not None and (not own or os.path.realpath(own) != me):  # declared (an empty marker too); the declared file being THIS hook is no «other» hook
             return True
         for name in OWN_HOOKS:
             f = os.path.join(p, ".claude", "hooks", name)

@@ -1,6 +1,6 @@
 # The owner's workflow (user level, every project)
 
-Source: `tools/portable-workflow/` of the alpha repository, installed by `install.py` (alpha В-294, the ids below are alpha cards: «ну мне нужно чтобы тот же самый воркфлоу сохранялся. ну кроме альфа рисеч потому что он местный сильно»). A project's own AGENTS.md / CLAUDE.md / hooks / agents win over this block; where a project has its own `.claude/hooks/alpha_hooks.py` the portable hook stays silent. Domain research rules (trading, the alpha-research skill) are NOT part of this.
+Source: `tools/portable-workflow/` of the alpha repository, installed by `install.py` (alpha В-294, the ids below are alpha cards: «ну мне нужно чтобы тот же самый воркфлоу сохранялся. ну кроме альфа рисеч потому что он местный сильно»). A project's own AGENTS.md / CLAUDE.md / hooks / agents win over this block; where a project declares its own hook (the marker file `.claude/workflow-project-hook`: one line, the path of that hook) the portable hook stays silent. Domain research rules (trading, the alpha-research skill) are NOT part of this.
 
 ## How you talk to the owner (coordinator only; children: English, silent, final report ≤ 5 lines)
 - Reply in Russian. The result and the number first; theses only; ≤ 5 lines, one table at most, no recap of steps, no explanations unless asked (the Stop hook checks length; the escape is a first line «Подробно по запросу: …»).
