@@ -5,6 +5,7 @@ import glob
 import importlib.util
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -20,6 +21,10 @@ os.environ["ALPHA_HOOK_LOG"] = LOG  # tests never write the owner's real block l
 ORDER_DIR = tempfile.mkdtemp()
 os.environ["ALPHA_ORDER_DIR"] = ORDER_DIR  # nor the owner's pending-order files
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+
+REAL_SLEEP = time.sleep  # the real one: FakeClock patches `time.sleep` inside a measured block
 HOOK = os.path.join(os.path.dirname(__file__), "..", "..", ".claude", "hooks", "alpha_hooks.py")
 spec = importlib.util.spec_from_file_location("alpha_hooks", HOOK)
 H = importlib.util.module_from_spec(spec)
@@ -1586,7 +1591,9 @@ class SessionStartCost(unittest.TestCase):
     """SessionStart in-process on a small synthetic repo with alpha's own section (`SESSION_EXT` holds `open_cards`). Counted: git processes (`subprocess.run`) and
     files opened. Adding worktrees must add no git process and no file open; adding cards must add exactly one open per card (`open_cards` reads each `kb/task/TK-*.md`
     once, so the cost is linear in the cards, slope 1: 451 cards, 0.25 s on 14.12; the slope is the thing to keep at 1). The negative controls inject a git call per
-    worktree, a second scan of every card and a file read per worktree: each must break the guard."""
+    worktree, a second scan of every card, a file read per worktree, a scan of the cards in every worktree, a pathlib second scan and a git call per card: each must
+    break the guard. v4: the cards are COMMITTED in main before each `git worktree add`, so every worktree carries them as the real repo does (47 worktrees, 451
+    cards); opens are counted through `builtins.open` AND `io.open` (pathlib uses `io.open`), directory scans through `os.scandir` (glob, pathlib and os.walk use it)."""
 
     @classmethod
     def git(cls, cwd, *args):
@@ -1599,6 +1606,8 @@ class SessionStartCost(unittest.TestCase):
             with open(os.path.join(cls.main, "kb", "task", "TK-%d.md" % (9000 + i)), "w", encoding="utf-8") as f:
                 f.write("---\nid: TK-%d\ntype: task\nstatus: %s\ntitle: \"t\"\n---\n\n## Next\n\n- step %d\n" % (9000 + i, status, i))
         cls.cards = first + n
+        cls.git(cls.main, "add", "kb/task")  # the cards are tracked: a worktree made after this carries them (TK-1093 v4)
+        cls.git(cls.main, "commit", "-q", "-m", "cards up to %d" % cls.cards)
 
     @classmethod
     def add_worktrees(cls, n):
@@ -1613,9 +1622,9 @@ class SessionStartCost(unittest.TestCase):
 
     @classmethod
     def measure(cls, inject=None):
-        """(git processes, card-file opens, other opens, distinct card files) of one on_session_start"""
-        real_run, real_open = subprocess.run, builtins.open
-        runs, opens = [], []
+        """(git processes, card-file opens, other opens, distinct card files, directories scanned) of one on_session_start"""
+        real_run, real_open, real_scandir = subprocess.run, builtins.open, os.scandir
+        runs, opens, scans = [], [], []
         cards_dir = os.path.normcase(os.path.realpath(os.path.join(cls.main, "kb", "task")))  # realpath: git prints the long path, a temp dir may be a short 8.3 name
 
         def run(*a, **k):
@@ -1626,17 +1635,23 @@ class SessionStartCost(unittest.TestCase):
             if isinstance(f, (str, bytes, os.PathLike)):
                 opens.append(os.path.normcase(os.path.realpath(os.fsdecode(f))))
             return real_open(f, *a, **k)
+
+        def scandir(path=".", *a, **k):
+            scans.append(os.fspath(path))
+            return real_scandir(path, *a, **k)
         if inject:
             H.W.SESSION_EXT.append(inject)
         try:
-            with mock.patch("subprocess.run", run), mock.patch("builtins.open", op):
+            # session_state gives the git calls a wall budget (1.6 s) and SKIPS them when it is spent: on a loaded machine the counts would drop. The clock is
+            # fake here (a read adds 1 microsecond), so the budget never runs out and the counts do not depend on the load.
+            with mock.patch("subprocess.run", run), mock.patch("builtins.open", op), mock.patch("io.open", op), mock.patch("os.scandir", scandir), FakeClock().patched():  # pathlib opens through io.open
                 out = H.W.on_session_start({"hook_event_name": "SessionStart", "source": "startup", "cwd": cls.main})
         finally:
             if inject:
                 H.W.SESSION_EXT.remove(inject)
         assert out and "Open task cards" in out["hookSpecificOutput"]["additionalContext"], "the alpha section is part of the run"
         cards = [p for p in opens if p.startswith(cards_dir)]
-        return len(runs), len(cards), len(opens) - len(cards), len(set(cards))
+        return len(runs), len(cards), len(opens) - len(cards), len(set(cards)), len(scans)
 
     @classmethod
     def setUpClass(cls):
@@ -1654,16 +1669,20 @@ class SessionStartCost(unittest.TestCase):
             "git call per worktree": lambda root: [subprocess.run(["git", "status", "-s"], cwd=w, capture_output=True) for w in cls.wts] and [],
             "second scan of every card": lambda root: [open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
             "file read per worktree": lambda root: [open(os.path.join(w, "f.txt")).read() for w in cls.wts] and [],
+            "scan of the cards in every worktree": lambda root: [open(p, encoding="utf-8").read() for w in cls.wts for p in glob.glob(os.path.join(w, "kb", "task", "TK-*.md"))] and [],
+            "pathlib second scan of every card": lambda root: [pathlib.Path(p).read_text(encoding="utf-8") for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
+            "slow machine (2 s of real time inside the run)": lambda root: REAL_SLEEP(2.0) or [],
+            "git call per card": lambda root: [subprocess.run(["git", "--version"], cwd=root, capture_output=True) for p in glob.glob(os.path.join(root, "kb", "task", "TK-*.md"))] and [],
         }
-        cls.add_cards(3, 0)
+        cls.add_cards(3, 0)  # repo A: 3 cards, 1 worktree; repo B: 15 cards, 4 worktrees (the real repo: 451 and 47)
         cls.add_worktrees(1)
         cls.cards_a, cls.before = cls.cards, {k: cls.measure(v) for k, v in cls.injects.items()}
-        cls.add_cards(20, cls.cards)
-        cls.add_worktrees(4)
+        cls.add_cards(12, cls.cards)
+        cls.add_worktrees(3)
         cls.cards_b, cls.after = cls.cards, {k: cls.measure(v) for k, v in cls.injects.items()}
 
     def violations(self, name):
-        (r0, c0, o0, u0), (r1, c1, o1, u1) = self.before[name], self.after[name]
+        (r0, c0, o0, u0, d0), (r1, c1, o1, u1, d1) = self.before[name], self.after[name]
         v = []
         if r1 != r0:
             v.append("git processes grew with worktrees and cards: %d -> %d" % (r0, r1))
@@ -1673,12 +1692,14 @@ class SessionStartCost(unittest.TestCase):
             v.append("card opens are not one per card: %d of %d cards, then %d of %d" % (c0, self.cards_a, c1, self.cards_b))
         if o1 != o0:
             v.append("other files opened grew with worktrees and cards: %d -> %d" % (o0, o1))
+        if d1 != d0:
+            v.append("directories scanned grew with worktrees and cards: %d -> %d" % (d0, d1))
         return v
 
     def test_git_processes_and_file_opens_stay_flat_in_worktrees_and_linear_in_cards(self):
         self.assertEqual(self.violations("clean"), [])
         self.assertEqual(self.before["clean"][1], 3)  # the counter sees the card scan: 3 cards, 3 opens
-        self.assertEqual(self.after["clean"][1], 23)
+        self.assertEqual(self.after["clean"][1], 15)
 
     def test_the_guard_sees_an_extra_git_call_per_worktree(self):
         self.assertTrue([m for m in self.violations("git call per worktree") if m.startswith("git processes grew")])
@@ -1688,6 +1709,28 @@ class SessionStartCost(unittest.TestCase):
 
     def test_the_guard_sees_a_file_read_per_worktree(self):
         self.assertTrue([m for m in self.violations("file read per worktree") if m.startswith("other files")])
+
+    def test_a_slow_machine_does_not_change_the_counts(self):  # 2 real seconds inside the run, more than the 1.6 s git budget: the counts must not move
+        self.assertEqual(self.violations("slow machine (2 s of real time inside the run)"), [])
+        self.assertEqual(self.before["slow machine (2 s of real time inside the run)"], self.before["clean"])
+        self.assertEqual(self.after["slow machine (2 s of real time inside the run)"], self.after["clean"])
+
+    def test_the_worktrees_carry_the_cards(self):  # v4: the synthetic worktrees are like the real ones, a scan across them has something to read
+        n = [len(glob.glob(os.path.join(w, "kb", "task", "TK-*.md"))) for w in self.wts]
+        self.assertEqual(n, [3, 15, 15, 15])
+
+    def test_the_guard_sees_a_scan_of_the_cards_in_every_worktree(self):  # the verifier's probe PerWorktreeCards
+        v = self.violations("scan of the cards in every worktree")
+        self.assertTrue([m for m in v if m.startswith("other files")], v)
+        self.assertTrue([m for m in v if m.startswith("directories scanned")], v)
+
+    def test_the_guard_sees_a_pathlib_second_scan(self):  # the verifier's probe PathlibSecondScan: pathlib opens through io.open
+        v = self.violations("pathlib second scan of every card")
+        self.assertTrue([m for m in v if m.startswith("card opens")], v)
+
+    def test_the_guard_sees_a_git_call_per_card(self):  # the verifier's probe GitPerCard
+        v = self.violations("git call per card")
+        self.assertTrue([m for m in v if m.startswith("git processes grew")], v)
 
 
 if __name__ == "__main__":
