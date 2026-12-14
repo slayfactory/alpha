@@ -494,6 +494,14 @@ class Stop(unittest.TestCase):
         self.assertIn("в среднем", self.stop("Средний месяц +3 %, 3 файла.", sid="a2")["reason"])
         self.assertIsNone(self.stop("По месяцам: 8 из 16 ≥ +3 %, 3 файла.", sid="a3"))
         self.assertIsNone(self.stop("Владелец: «в среднем» не писать, 3 файла.", sid="a4"))
+        self.assertIn("в среднем", self.stop("Усреднённый месяц +3 %, 3 файла.", sid="b0")["reason"])
+        self.assertIn("в среднем", self.stop("Усреднённо +3 % в месяц, 3 файла.", sid="b1")["reason"])
+        self.assertIn("в среднем", self.stop("Речь о среднем значении +3 %, 3 файла.", sid="b2")["reason"])
+        self.assertIn("в среднем", self.stop("Средне за месяц +3 %, 3 файла.", sid="b3")["reason"])
+        self.assertIsNone(self.stop("Средняя линия канала выше, 3 файла.", sid="c0"))
+        self.assertIsNone(self.stop("Среднесрочный план готов, 3 файла.", sid="c1"))
+        self.assertIsNone(self.stop("Посредник ответил, 3 файла.", sid="c2"))
+        self.assertIsNone(self.stop("Средство найдено, 3 файла.", sid="c3"))
 
     def test_first_line_is_logged_only_rent_not_checked_hashes_hard(self):
         self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))
