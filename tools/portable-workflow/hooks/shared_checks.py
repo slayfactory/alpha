@@ -424,25 +424,44 @@ def long_foreground(d):
 SHA = re.compile(r"(?<![\w/\\.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w/\\-])")  # a hex run that is a path component (`\Temp\claude\8454f16901d6feb2\x`, `/a/8454f16/`) is no SHA
 
 
+def _repo_dirs(cwd):
+    """The directories a SHA is asked in: the project dir (CLAUDE_PROJECT_DIR; the session's cwd may be another repo or no repo), then the cwd. [] without a cwd."""
+    dirs = []
+    for x in (os.environ.get("CLAUDE_PROJECT_DIR"), cwd) if cwd else ():
+        if x and os.path.isdir(x) and not any(os.path.realpath(x) == os.path.realpath(y) for y in dirs):
+            dirs.append(x)
+    return dirs
+
+
 def git_commit(sha, cwd):
-    """TK-1098: True / False = `sha` is / is not a commit of the repo at `cwd` (git rev-parse --verify); None = cannot be told (no cwd, not a repo, no git)."""
-    if not cwd or not os.path.isdir(cwd):
-        return None
-    try:
-        r = subprocess.run(["git", "-C", cwd, "rev-parse", "--verify", "--quiet", sha + "^{commit}"], capture_output=True, timeout=5)
-    except Exception:
-        return None
-    return True if r.returncode == 0 else False if r.returncode == 1 else None
+    """TK-1098: True / False = `sha` is / is not a commit of the repo of the project dir or the cwd (git rev-parse --verify); None = cannot be told
+    (no cwd, no repo among them, no git). A commit found in any of them is True."""
+    verdict = None
+    for d in _repo_dirs(cwd):
+        try:
+            r = subprocess.run(["git", "-C", d, "rev-parse", "--verify", "--quiet", sha + "^{commit}"], capture_output=True, timeout=5)
+        except Exception:
+            continue
+        if r.returncode == 0:
+            return True
+        if r.returncode == 1:
+            verdict = False
+    return verdict
 
 
-def commit_shas(text, cwd=None):
-    """The commit SHAs a report names: the lexical candidates (SHA), each one that git can judge kept only when it is a commit of the repo at `cwd`;
-    a candidate git cannot judge (no cwd, not a repo) stays, as before. At most 20 candidates are asked."""
-    out = []
+def first_commit_sha(text, cwd=None):
+    """The first SHA a report names that is a commit (or that git cannot judge: no cwd, no repo - the lexical candidate stays, as before), else None.
+    Stops at the first one; at most 20 candidates are asked."""
+    seen = []
     for m in list(SHA.finditer(text or ""))[:20]:
-        if m.group(0) not in out and git_commit(m.group(0), cwd) is not False:
-            out.append(m.group(0))
-    return out
+        c = m.group(0)
+        if c not in seen:
+            seen.append(c)
+            if git_commit(c, cwd) is not False:
+                return c
+    return None
+
+
 REQUIRED_LINE = re.compile(r"^[\s>*_-]*(?:Pre-check|Wall)[\s*_]*:", re.I)  # lines a report must carry: not counted toward the line cap
 PRECHECK_LINE = re.compile(r"(?im)^[\s>*_-]*Pre-check[\s*_]*:[\s*_]*(\S.*)$")
 LATER_ESCAPE = re.compile(r"(?im)^[\s>*_-]*(?:Verifier later|Проверяющий позже)\s*:\s*\S")
@@ -460,8 +479,8 @@ def _tag(block, name):
 
 
 def executor_reports(prompt, cwd=None):
-    """[(task id, title, topic, result)] of the executors whose end stands in a prompt (a task notification, or a T3 «Delegated task …» message)
-    and whose report carries a commit SHA."""
+    """[(task id, title, topic, result, sha)] of the executors whose end stands in a prompt (a task notification, or a T3 «Delegated task …» message)
+    and whose report carries a commit SHA (the first one that is a commit, see first_commit_sha)."""
     out = []
     for b in NOTE_BLOCK.findall(prompt or ""):
         if _tag(b, "status") != "completed":
@@ -475,8 +494,9 @@ def executor_reports(prompt, cwd=None):
     res = []
     for tid, title, result in out:
         m = EXEC_TITLE.match(title)
-        if m and commit_shas(result, cwd):
-            res.append((tid, title, (m.group(1) or "").lower(), result))
+        sha = first_commit_sha(result, cwd) if m else None
+        if sha:
+            res.append((tid, title, (m.group(1) or "").lower(), result, sha))
     return res
 
 
@@ -680,15 +700,14 @@ def idle_verdict(path, last_user, text, cwd=None):
         return None
     calls = turn_calls(path)
     waiting = []
-    for tid, title, topic, result in reports:
-        sha = commit_shas(result, cwd)[0]
+    for tid, title, topic, result, sha in reports:
         keys = [k for k in (topic, sha[:7]) if k]
         if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) or _also_starts_verifier(n, i, keys) for n, i in calls):
             waiting.append("%s @ %s" % (title or tid, sha))
     if not waiting:
         return None
     return ("Отчёт с коммитом — запусти проверяющего сейчас (" + "; ".join(waiting) + "): Agent verifier на этот коммит, SendMessage-RETURN исполнителю или SendMessage проверяющему «перепроверь @ SHA». "
-            "Ждать нельзя; цепочка за другой задачей → строка «Verifier later: <чего ждём>».")
+            "Ждать нельзя; цепочка за другой задачей → строка «Verifier later: <чего ждём>». Текст уже показан — не повторяй его: только запусти проверяющего и закрой одной короткой строкой.")
 
 
 # ---------- fewer RETURN rounds: the executor runs the verifier's gates before the report ----------
@@ -716,7 +735,7 @@ def land_check_cmd(d):
 def precheck_verdict(text, d=None, prompt=None):
     """Only a `Type: edit | run` brief (a read-only audit has nothing to pre-check; a brief with no Type line is treated as edit). An executor report with a commit SHA carries «Pre-check: <commands run> → <pass/fail counts>» (or «Pre-check: n/a — <reason>»): the gates the
     verifier runs are run before the report, so a RETURN round for a red gate does not happen. A project that declares `.claude/land-check` is named in it."""
-    if not commit_shas(text, (d or {}).get("cwd")) or brief_type(prompt) == "read":
+    if not first_commit_sha(text, (d or {}).get("cwd")) or brief_type(prompt) == "read":
         return None
     m = PRECHECK_LINE.search(text)
     if not m:

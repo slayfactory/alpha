@@ -584,6 +584,7 @@ FORM_IDS = ("length", "event-status", "first-line")  # the «form of an answer»
 SUBSTANTIAL = 40  # a message of at least this many characters, which passed the full reply checks, is the answer of the turn
 
 
+SHOWN_NOTE = "Текст уже показан владельцу — не повторяй его; допиши одной короткой строкой только это:"  # TK-1098: prefix of every Stop refusal of shown text
 SHOWN_COUNT = ("time-label", "time-range")  # TK-1098: ids that are only counted when the text is already shown (Stop); the PreToolUse check on send_to_user still refuses them
 
 
@@ -975,17 +976,15 @@ def on_stop(d):
     checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form, shown=True)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
-            idle = SC.idle_verdict(path, last_user, reply, d.get("cwd"))
-            if idle and not short:  # TK-1098: a long closing is already shown; a refusal only makes a duplicate (В-317): counted. A short closing / silence is refused as before
-                log_block(d, ["idle-verifier"], "count", text)
-            else:
-                checks.append(("idle-verifier", idle))
+            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply, d.get("cwd"))))  # a skipped verifier stays a refusal (the work would wait); the message says the text is shown
         except Exception:
             pass
     checks = [c for i, c in enumerate(checks) if c[1] and c[0] not in {x[0] for x in checks[:i] if x[1]}]  # one line per pattern id (a project's style check may repeat a base one)
     if not checks:
         return None
     why = "\n".join(msg for _, msg in checks)
+    if "уже показан" not in why:  # TK-1098: the text is already in the owner's chat; the retry carries only the missing line, never the text again (no duplicate)
+        why = SHOWN_NOTE + "\n" + why
     log_block(d, [pid for pid, _ in checks], text=text)
     return {"decision": "block", "reason": why}
 

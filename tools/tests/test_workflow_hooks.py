@@ -848,28 +848,43 @@ class IdleVerifier(unittest.TestCase):
 
 class ShownTextMisfires(unittest.TestCase):
     """TK-1098 (owner 14.12, В-317: a refusal of shown text is a duplicate): the time rule is for an ETA only (a forecast of when the work finishes),
-    a SHA is a commit of this repo and no path component, and what still fires on shown text is counted, not refused."""
-    # the replies that misfired in the session of 14.12: savings, a measured duration, a model number about speed
-    SAVINGS = ("| Что | Было → станет |\n| Прогон | 116 → около 40 мин (модель) |\n| Тесты | до 28 мин из 116 (измерено) |\n"
-               "| Один тест | около 1 мин на каждый из 195 тестов (догадка) |")
-    MEASURED = "Один прогон на сервере занимает 1,5–3 минуты (измерено); весь набор тестов около 12 минут (догадка)."
+    a SHA is a commit of this repo and no path component, a Stop refusal of shown text says so (the retry carries only the missing line)."""
+    # the replies that misfired in the session of 14.12, VERBATIM (the units as written); the old code fired on the sentence marked (old)
+    A = "Один прогон занимает 1,5–3 минуты, на ПК было около 14 минут (измерено)."  # old: time-range («около» + a range)
+    B1 = "Нет. Сейчас прогон на сервере занимает 116 секунд, а предел для тех же тестов на 8 ядрах около 68 секунд: 540 секунд суммарной работы делим на 8 (модель)."  # old: time-label
+    ROWS = ("| обычная правка | 116 → около 40 с (модель) |", "| до 28 с из 116 (измерено) |", "| около 1 с на каждый из 195 тестов (догадка) |")
+    B = B1 + "\n\n" + "\n".join(ROWS)
     SPEED = "Прогон займёт 40 сек вместо 116 (модель)."
+    # real ETAs: refused before the owner sees them (the pre-display path), counted at Stop
     ETAS = ("Займёт ~20 минут (догадка).", "Закончится в 23:00 (догадка).", "Закончится к 23:00 (модель).", "Ещё 10 минут (догадка).",
-            "Будет готово через 20 минут (модель).", "Готово до 23:00 (догадка).", "Сделаю за 15 минут (модель).")
+            "Будет готово через 20 минут (модель).", "Готово до 23:00 (догадка).", "Сделаю за 15 минут (модель).", "Займёт ~40 с (догадка).",
+            "Будет в 23:00 (догадка).", "Через 20 минут (модель).", "Через полчаса (догадка).", "Примерно 20 минут (догадка).")
+    RANGES = ("Около 20–30 минут.", "~20–30 мин.", "За 20–30 минут.", "Это 20–30 минут работы (догадка).", "Срок — 20–30 мин, быстрее чем было.",
+              "Ещё 10–15 минут.", "Закончится через 10–15 минут.")  # the verifier's R1 list: the weak ETA signals and «срок» refused again
 
     def ids(self, reply):
         return [h[0] for h in H.lexicon().coordinator_checks(reply)]
 
-    def test_measured_durations_savings_and_model_speed_are_no_eta(self):
-        for t in (self.SAVINGS, self.MEASURED, self.SPEED, "Новый час начинается через 6–25 минут после конца часа (измерено)."):
+    def test_the_verbatim_misfired_replies_pass(self):
+        for t in (self.A, self.B, self.B1, self.SPEED, "Новый час начинается через 6–25 минут после конца часа (измерено).", "Прогон выполнен за 28 секунд (модель)."):
             self.assertEqual([i for i in self.ids(t) if i.startswith("time")], [], t)
 
     def test_a_true_eta_is_still_caught(self):
         for t in self.ETAS:
             self.assertIn("time-label", self.ids(t), t)
-        self.assertIn("time-range", self.ids("Ещё 10–15 минут."))
-        self.assertIn("time-range", self.ids("Закончится через 10–15 минут."))
+        for t in self.RANGES:
+            self.assertIn("time-range", self.ids(t), t)
         self.assertEqual([i for i in self.ids("Закончится в 23:00.") if i.startswith("time")], [])  # one number, no label: fine
+
+    def test_every_true_eta_is_refused_before_it_is_shown(self):  # the pre-display path (send_to_user) keeps refusing
+        for t in self.ETAS + self.RANGES:
+            d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": t}, "session_id": "sm0", "transcript_path": transcript(user("привет"))}
+            r = H.on_pretool(d)
+            self.assertIsNotNone(r, t)
+            self.assertIn("Срок — одно число", r["hookSpecificOutput"]["permissionDecisionReason"], t)
+        for t in (self.A, self.B1, self.SPEED):
+            d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": t}, "session_id": "sm0", "transcript_path": transcript(user("привет"))}
+            self.assertIsNone(H.on_pretool(d), t)
 
     def test_the_message_keeps_the_labelling_rule_outside_an_eta(self):
         msg = dict(H.lexicon().time_checks("Займёт 20 минут (догадка)."))["time-label"]
@@ -881,11 +896,19 @@ class ShownTextMisfires(unittest.TestCase):
         return r, [x for x in rows if x[0].startswith("time")]  # other count rows (a long closing) are not the subject here
 
     def test_stop_never_refuses_the_misfired_texts_and_counts_a_true_eta(self):
-        for t in (self.SAVINGS, self.MEASURED, self.SPEED):
+        for t in (self.A, self.B, self.SPEED):
             self.assertEqual(self.stop(t), (None, []), t)  # not an ETA: no refusal, no count
         for t in self.ETAS:
             self.assertEqual(self.stop(t), (None, [("time-label", "count")]), t)
         self.assertEqual(self.stop("Ещё 10–15 минут (догадка).")[1], [("time-range", "count"), ("time-label", "count")])
+
+    def test_a_stop_refusal_of_shown_text_says_so(self):  # R3: no check is switched off; the retry carries only the missing line
+        r = H.on_stop({"hook_event_name": "Stop", "session_id": "sm1", "transcript_path": transcript(user("как дела?"), assistant("Согласен.\nДа, 5 из 5.")),
+                       "last_assistant_message": "Согласен.\nДа, 5 из 5."})
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("уже показан", r["reason"])
+        self.assertIn("не повторяй", r["reason"])
+        self.assertIn("число", r["reason"])  # the check's own line is still there
 
     # ---- a SHA is a commit of this repo, not a path component
     REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -909,32 +932,49 @@ class ShownTextMisfires(unittest.TestCase):
         for cwd in (None, self.REPO):
             self.assertEqual(self.idle(report, cwd), (None, []), cwd)
         self.assertEqual(self.idle("Done: no commit, file /c/Temp/claude/8454f16901d6feb2/x.txt", self.REPO), (None, []))  # forward slashes too
-        self.assertEqual(H.SC.commit_shas(report), [])
+        self.assertIsNone(H.SC.first_commit_sha(report))
         self.assertIsNone(H.SC.precheck_verdict(report, {"cwd": self.REPO}, "Type: edit"))  # the child's report: no Pre-check demanded for a path chunk
 
     def test_a_hex_run_that_is_no_object_of_the_repo_is_no_sha(self):
         self.assertEqual(self.idle("Done: flag added @ deadbee1.\nPre-check: pytest 5 passed", self.REPO), (None, []))
-        self.assertEqual(H.SC.commit_shas("Done @ deadbee1", self.REPO), [])
-        self.assertEqual(H.SC.commit_shas("Done @ deadbee1", None), ["deadbee1"])  # nothing to ask: the lexical candidate stays
-        self.assertEqual(H.SC.commit_shas("Done @ deadbee1", tempfile.gettempdir()), ["deadbee1"])  # not a repo: cannot be told, stays
+        self.assertIsNone(H.SC.first_commit_sha("Done @ deadbee1", self.REPO))
+        self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1", None), "deadbee1")  # nothing to ask: the lexical candidate stays
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}):
+            self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1", tempfile.gettempdir()), "deadbee1")  # no repo anywhere: cannot be told, stays
 
-    def test_a_real_commit_still_waits_for_its_verifier(self):
+    def test_a_real_commit_still_waits_for_its_verifier_and_the_refusal_says_the_text_is_shown(self):
         sha = self.head()
-        r, rows = self.idle("Done: flag added.\nBranch `x` @ `%s`.\nPre-check: pytest 5 passed" % sha[:9], self.REPO)
-        self.assertIn("запусти проверяющего сейчас", r["reason"])
-        self.assertIn(sha[:9], r["reason"])
-        self.assertEqual(rows, [("idle-verifier", "hard")])
-        self.assertEqual(H.SC.commit_shas("a " + self.SCRATCH + " b @ " + sha[:9], self.REPO), [sha[:9]])
+        for text in ("Принято.", "Да: 5 из 5, исполнитель закончил.\nДальше — проверка."):  # a short and a long closing: refused both (R3: a skipped verifier is no silent count)
+            r, rows = self.idle("Done: flag added.\nBranch `x` @ `%s`.\nPre-check: pytest 5 passed" % sha[:9], self.REPO, text=text)
+            self.assertEqual(r["decision"], "block")
+            self.assertIn("запусти проверяющего сейчас", r["reason"])
+            self.assertIn(sha[:9], r["reason"])
+            self.assertIn("уже показан", r["reason"])
+            self.assertIn(("idle-verifier", "hard"), rows)
+        self.assertEqual(H.SC.first_commit_sha("a " + self.SCRATCH + " b @ " + sha[:9], self.REPO), sha[:9])
 
-    def test_a_shown_long_closing_counts_the_verifier_rule_a_short_one_refuses(self):
+    def test_the_sha_check_stops_at_the_first_commit_and_runs_once(self):  # R4
         sha = self.head()
-        report = "Done: flag added @ %s.\nPre-check: pytest 5 passed" % sha[:9]
-        r, rows = self.idle(report, self.REPO, text="Да: 5 из 5, исполнитель закончил.\nДальше — проверка.")
-        self.assertIsNone(r)  # the closing is shown; a refusal would repeat it
-        self.assertIn(("idle-verifier", "count"), rows)
-        self.assertNotIn(("idle-verifier", "hard"), rows)
-        r, rows = self.idle(report, self.REPO, text="Принято.")
-        self.assertEqual((r["decision"], rows), ("block", [("idle-verifier", "hard")]))  # a short closing repeats nothing: refused, the verifier starts
+        calls = []
+        real = subprocess.run
+        def spy(cmd, *a, **kw):
+            calls.append(cmd)
+            return real(cmd, *a, **kw)
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}), mock.patch.object(H.SC.subprocess, "run", spy):
+            self.assertEqual(H.SC.first_commit_sha("x deadbee1 y %s z %s" % (sha[:9], sha[:10]), self.REPO), sha[:9])
+            self.assertEqual(len(calls), 2)  # deadbee1 (not a commit), then the first real one: the third candidate is never asked
+            del calls[:]
+            r, _ = self.idle("Done: flag added @ %s.\nPre-check: pytest 5 passed" % sha[:9], self.REPO)
+            self.assertEqual(r["decision"], "block")
+            self.assertEqual(len(calls), 1)  # the idle path reuses the SHA the report check found: one git call, not two
+
+    def test_the_project_dir_is_asked_when_the_cwd_is_not_the_repo(self):  # R5
+        sha = self.head()
+        away = tempfile.mkdtemp()  # a cwd that is no repo
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": self.REPO}):
+            self.assertEqual(H.SC.first_commit_sha("Done @ %s" % sha[:9], away), sha[:9])
+            self.assertIsNone(H.SC.first_commit_sha("Done @ deadbee1", away))  # judged by the project dir: not a commit
+            self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1"), "deadbee1")  # no cwd in the payload: nothing is asked (the project dir alone is no reason to ask)
 
 
 class Silent(unittest.TestCase):
