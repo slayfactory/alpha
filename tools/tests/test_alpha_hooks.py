@@ -371,7 +371,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
     def test_thesis_gate_only_for_type_run(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance; edit / read carry none (TK-1067)
-        brief = "Type: run\nSplit: none — 1 part, one file\nSpeed: parallel jobs\nOwner: «ну вот постоянно складывалось»"
+        brief = "Type: run\nSplit: none — 1 part, one file\nSpeed: base 40 s full pass (measured); lever: parallel jobs\nOwner: «ну вот постоянно складывалось»"
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief, effort=None), ["spawn-thesis"])
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + "\nThesis: what we see → what we do → why money comes", effort=None), [])  # no Vessel / Ceiling needed
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: x", effort=None), ["spawn-thesis"])  # not a line of its own
@@ -726,7 +726,7 @@ class OwnerOrder(unittest.TestCase):
     def test_stop_blocks_until_card_or_escape(self):
         self.prompt(self.ORDER)
         r = self.stop("Принято.")
-        self.assertEqual((r["decision"], r["reason"]), ("block", H.ORDER_BLOCK))
+        self.assertEqual((r["decision"], r["reason"]), ("block", H.SHOWN_NOTE + "\n" + H.ORDER_BLOCK))  # TK-1098: a Stop refusal of shown text says so
         self.assertIn("Приказ владельца не записан", r["reason"])
         self.assertIn("owner-order", open(LOG, encoding="utf-8").read())
         self.assertIn("s1", self.pending())  # still pending: the next turn blocks again
@@ -944,7 +944,7 @@ class AuditBites(unittest.TestCase):
         r = H.on_stop({"transcript_path": transcript(user("что там?"), assistant(text)), "session_id": "ah1"})["reason"]
         for k in ("запусти", "номеров", "bps"):
             self.assertIn(k, r)
-        self.assertEqual(len(r.splitlines()), 3)
+        self.assertEqual(len(r.splitlines()), 4)  # the «уже показан — не повторяй» line (TK-1098) + one line per hit
 
     def test_bare_id_only_in_owner_facing_text(self):
         self.assertEqual([h[0] for h in H.style_verdict("TK-5 готов, отчёт в карточке.", False)], ["bare-id"])
@@ -1079,7 +1079,7 @@ class SpawnPack(unittest.TestCase):
             self.assertEqual(self.ids(kind=k, desc="x", prompt="y"), [], k)
 
     EDIT = BASE + "\nType: edit\nSpeed: n/a — one file"
-    RUN = BASE + "\nType: run\nThesis: x\nSpeed: parallel jobs"
+    RUN = BASE + "\nType: run\nThesis: x\nSpeed: base 40 s full pass (measured); lever: parallel jobs"  # TK-1098: a run brief carries a measured base
 
     def test_effort_code_high_run_xhigh(self):
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort=None), [])  # В-315: xhigh by default, high only without computing code

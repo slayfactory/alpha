@@ -277,7 +277,7 @@ class Spawn(unittest.TestCase):
             self.assertEqual(spawn("executor", d, comp, effort=None), [], named)
             self.assertEqual(spawn("executor", d, comp, effort="xhigh"), [], named)
         self.assertEqual(spawn("executor", d, BRIEF + "\nFiles: tools/portable-workflow/hooks/workflow_hooks.py, .claude/agents/executor.md", effort="high"), [])
-        run = BRIEF.replace("Type: edit", "Type: run")  # a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
+        run = BRIEF.replace("Type: edit", "Type: run").replace("Speed: n/a — one file", "Speed: base 2 min analysis (measured); lever: --jobs")  # TK-1098: a run carries a base; a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
         self.assertEqual(spawn("executor", d, run, effort=None), [])
         self.assertEqual(spawn("executor", d, run, effort="xhigh"), [])
         self.assertEqual(spawn("executor", d, run, effort="high"), ["spawn-effort"])  # the loosening closed: run + high = denied
@@ -975,6 +975,76 @@ class ShownTextMisfires(unittest.TestCase):
             self.assertEqual(H.SC.first_commit_sha("Done @ %s" % sha[:9], away), sha[:9])
             self.assertIsNone(H.SC.first_commit_sha("Done @ deadbee1", away))  # judged by the project dir: not a commit
             self.assertEqual(H.SC.first_commit_sha("Done @ deadbee1"), "deadbee1")  # no cwd in the payload: nothing is asked (the project dir alone is no reason to ask)
+
+
+class SpeedBase(unittest.TestCase):
+    """TK-1098 items 5-6 (owner 14.12: «игнорирование спеки и есть саботаж», «сделать так чтобы скорость сразу была аксиомой», В-319): an edit / run brief's
+    `Speed:` line carries a measured base; the report's `Wall:` is compared with it (counted, never refused)."""
+    HEAD = "Owner words: «x»\nType: %s\nSplit: none — 1 part\n"
+
+    def ids(self, typ, rest):
+        return [h[0] for h in H.spawn_brief_verdict("executor", self.HEAD % typ + rest)]
+
+    def test_a_bare_lever_is_refused_for_edit_and_run(self):
+        for typ in ("edit", "run"):
+            for line in ("Speed: -n 4 xdist, subset tools/tests/test_a.py", "Speed: resident engine, 6 cores", "Speed: parallel jobs, cache",
+                         "Speed: -n 4, about 30 s"):  # a lever, a number with no object: no base
+                self.assertIn("spawn-speed-base", self.ids(typ, "Run pytest.\n" + line), (typ, line))
+
+    def test_a_measured_base_passes(self):
+        for typ in ("edit", "run"):
+            for line in ("Speed: base 116 s full suite on srv (measured); lever: -n 4", "Speed: base 2 min engine run (model); lever: --jobs resident engine",
+                         "Speed: 116 s full suite on srv; lever: -n 4 tools/tests/test_a.py", "Speed: 1,5 h sweep (измерено); lever: queue driver, all cores"):
+                self.assertNotIn("spawn-speed-base", self.ids(typ, "Run pytest.\n" + line), (typ, line))
+
+    def test_n_a_only_when_nothing_runs(self):
+        self.assertNotIn("spawn-speed-base", self.ids("edit", "Edit the card text.\nSpeed: n/a — a text edit, nothing runs"))
+        self.assertIn("spawn-speed-base", self.ids("edit", "Edit the module, run pytest on it.\nSpeed: n/a — one file"))  # it runs tests
+        self.assertIn("spawn-speed-base", self.ids("run", "Run the sweep.\nSpeed: n/a — one cell"))  # a run always runs
+        self.assertNotIn("spawn-speed-base", self.ids("read", "Read the module.\nSpeed: n/a — read only"))
+        self.assertNotIn("spawn-speed-base", self.ids("read", "Read the module.\nSpeed: resident engine"))  # read: no base asked
+
+    def test_a_missing_line_is_the_old_rule_only(self):
+        ids = self.ids("edit", "Edit.")
+        self.assertIn("spawn-speed", ids)
+        self.assertNotIn("spawn-speed-base", ids)
+
+    def test_the_hook_refuses_the_spawn_with_one_short_line(self):
+        inp = {"subagent_type": "executor", "description": "исп · x · v1", "prompt": self.HEAD % "edit" + "Run pytest.\nSpeed: -n 4 xdist"}
+        hits = [h for h in H.spawn_verdict(inp, {"cwd": tempfile.gettempdir()}) if h[0] == "spawn-speed-base"]
+        self.assertEqual(len(hits), 1)
+        self.assertIn("measured base", hits[0][1])
+
+    BRIEF = HEAD % "run" + "Speed: base 100 s full suite on srv (measured); lever: -n 4"
+
+    def counted(self, text, brief=None):
+        brief = self.BRIEF if brief is None else brief
+        return dict(H.child_counts({"hook_event_name": "SubagentStop", "agent_type": "executor",
+                                    "agent_transcript_path": transcript(user(brief), assistant(text))}, text))
+
+    def test_wall_over_twice_the_base_is_counted_unless_slow_is_explained(self):
+        self.assertIn("Slow", self.counted("Done: 1 file.\nWall: 4 min\nPre-check: pytest 3 passed")["child-slow"])  # 240 s > 2 x 100 s
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 3 min 20 s\nPre-check: pytest 3 passed"))  # 200 s = 2 x base: not over
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 90 s\nPre-check: pytest 3 passed"))
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 4 min\nSlow: cold cache on srv\nPre-check: pytest 3 passed"))
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: n/a\nPre-check: pytest 3 passed"))
+
+    def test_wall_is_required_when_the_brief_has_a_base(self):
+        edit = self.HEAD % "edit" + "Run pytest.\nSpeed: base 30 s test file (measured); lever: -n 4"
+        self.assertIn("Wall", self.counted("Done. pytest: 12 passed.", edit)["child-wall"])
+        self.assertNotIn("child-wall", self.counted("Done. pytest: 12 passed.\nWall: 8 s", edit))
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 8 s", edit))
+
+    def test_a_brief_without_a_base_never_counts_slow(self):
+        self.assertNotIn("child-slow", self.counted("Done.\nWall: 9 h", self.HEAD % "run" + "Speed: resident engine"))
+
+    def test_slow_is_counted_in_the_block_log_never_refused(self):
+        text = "Done.\nWall: 4 min\nPre-check: pytest 3 passed"
+        d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "session_id": "sb1", "last_assistant_message": text,
+             "agent_transcript_path": transcript(user(self.BRIEF), assistant(text))}
+        r, rows = logged(H.on_subagent_stop, d)
+        self.assertIsNone(r)
+        self.assertIn(("child-slow", "count"), rows)
 
 
 class Silent(unittest.TestCase):

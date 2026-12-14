@@ -363,6 +363,9 @@ def child_counts(d, text):
         why = SC.wall_verdict(text, brief)
         if why:
             out.append(("child-wall", why))
+        why = SC.slow_verdict(text, brief)
+        if why:
+            out.append(("child-slow", why))
         why = SC.precheck_verdict(text, d, brief)
         if why:
             out.append(("child-precheck", why))
@@ -481,6 +484,8 @@ def spawn_brief_verdict(kind, prompt):
     if kind == "executor" and SC.speed_missing(prompt):
         out.append(("spawn-speed", "The executor brief carries «Speed: <lever>» - jobs / parallel / subset / cache / cores / wall target, or «Speed: n/a — <reason>» "
                                    "(speed first, money later); a test pass names the subset (paths / -k) or -n N - the full suite runs only in land.sh; a named lever = the report carries «Wall: <time>»."))
+    if kind == "executor" and not SC.speed_missing(prompt) and SC.speed_base_missing(prompt):  # TK-1098: speed is an axiom - a measured base, not a bare lever
+        out.append(("spawn-speed-base", SC.SPEED_BASE_MSG))
     if kind == "executor":
         why = SC.split_none_verdict(prompt)
         if why:

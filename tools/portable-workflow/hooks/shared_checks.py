@@ -380,9 +380,64 @@ def names_run_lever(prompt):
     return bool(SPEED_LINE.search(prompt)) and not SPEED_NA.search(prompt)
 
 
+# TK-1098 items 5-6, В-319 (owner 14.12: «почему ничего не посчитано? в воркфлоу черным по белому написано скорость аксиома» · «игнорирование спеки и есть саботаж» ·
+# «и сделать так чтобы скорость сразу была аксиомой»): an `edit | run` brief's `Speed:` line carries a MEASURED BASE - a number with a time unit and a label
+# (base / measured / model / guess) saying what it measures; `n/a` only when the task runs nothing. The report's `Wall:` is compared with the base.
+SPEED_NUM = re.compile(r"(?<![\w.])(\d+(?:[.,]\d+)?)\s*(ms|secs?|seconds?|s|mins?|minutes?|m|hrs?|hours?|h)\b", re.I)
+SPEED_LABEL = re.compile(r"\bbase(?:line)?\b|\bmeasured\b|\bmodel\b|\bguess\b|измерен\w*|модел\w*|догадк\w*", re.I)
+RUNS = re.compile(TEST_WORDS.pattern + r"|\bpytest\b|\bcargo\s+(?:test|build|run|bench|check|clippy)\b|\bsystemd-run|\bbacktest|\bsweeps?\b|\bbench\w*|--jobs\b|\bengine run\b", re.I)  # a task that runs something
+SLOW_LINE = re.compile(r"(?im)^[\s>*_-]*Slow[\s*_]*:[\s*_]*\S")
+WALL_TEXT = re.compile(r"(?im)^[\s>*_-]*Wall[\s*_]*:[\s*_]*(.*)$")
+SPEED_BASE_MSG = ("«Speed:» carries a measured base - a number with a unit and what it measures, e.g. «Speed: base 116 s full suite (measured); lever: …»; "
+                  "«Speed: n/a — <reason>» only when the task runs nothing.")
+
+
+def _secs(num, unit):
+    u = unit.lower()
+    return float(num.replace(",", ".")) * (0.001 if u == "ms" else 1 if u.startswith("s") else 3600 if u.startswith("h") else 60)
+
+
+def speed_base(prompt):
+    """The measured base of the brief's `Speed:` line in seconds (the first number with a time unit, after «base» when the word is there), else None."""
+    for ln in SPEED_ANY.findall(prompt or ""):
+        if SPEED_NA.search(ln):
+            continue
+        # a time number is a base when the line labels it (base / measured / model / guess) or the number is followed by what it measures («116 s full suite»)
+        nums = [m for m in SPEED_NUM.finditer(ln) if SPEED_LABEL.search(ln) or re.match(r"\s+(?!(?:on|of|in|at|to|per)\b)[A-Za-zА-Яа-я]{3,}", ln[m.end():])]
+        m = re.search(r"\bbase(?:line)?\b[^;\n]*?" + SPEED_NUM.pattern, ln, re.I) or (nums[0] if nums else None)
+        if m:
+            return _secs(m.group(m.re.groups - 1), m.group(m.re.groups))
+    return None
+
+
+def speed_base_missing(prompt):
+    """True: an `edit | run` brief whose `Speed:` line has no measured base (a number with a time unit and a label). `n/a` passes only for an `edit` brief that
+    names no run (no tests / engine / sweep / check command); a `read` brief and a brief with no `Speed:` line at all (speed_missing's) are not asked."""
+    if brief_type(prompt) not in ("edit", "run") or not SPEED_ANY.search(prompt or ""):
+        return False
+    if speed_base(prompt) is not None:
+        return False
+    return not (SPEED_NA.search(prompt) and brief_type(prompt) == "edit" and not RUNS.search(prompt))
+
+
+def wall_seconds(text):
+    """The first time (a chain «1 h 5 min» is summed) on the report's `Wall:` line in seconds, else None («Wall: n/a»)."""
+    m = WALL_TEXT.search(text or "")
+    c = re.match(r"\W*((?:" + SPEED_NUM.pattern + r"[\s,]*){1,3})", m.group(1)) if m else None
+    return sum(_secs(n, u) for n, u in SPEED_NUM.findall(c.group(1))) if c else None
+
+
+def slow_verdict(text, prompt):
+    """COUNTED only: the brief's `Speed:` line had a base and the report's `Wall:` is over twice that base with no «Slow: <why>» line."""
+    base, wall = speed_base(prompt), wall_seconds(text)
+    if base is None or wall is None or wall <= 2 * base or SLOW_LINE.search(text or ""):
+        return None
+    return "Wall %.0f s is over twice the brief's base %.0f s: add «Slow: <why>»." % (wall, base)
+
+
 def wall_verdict(text, prompt):
     """«Wall: <time>» (or «Wall: n/a») is required of the report of a `Type: run` brief and of a brief whose `Speed:` names a run / test lever; the brief unknown = nothing to say."""
-    if not prompt or WALL_LINE.search(text) or not (brief_type(prompt) == "run" or names_run_lever(prompt)):
+    if not prompt or WALL_LINE.search(text) or not (brief_type(prompt) == "run" or names_run_lever(prompt) or speed_base(prompt) is not None):
         return None
     return "Report lacks «Wall: <time>» (the brief is Type: run or its Speed: names a lever: state the time, the lever used); nothing ran → «Wall: n/a»."
 OWNER_NA = re.compile(r"Owner words\s*:\s*n/a\b", re.I)
