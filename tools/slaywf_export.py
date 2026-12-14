@@ -42,6 +42,8 @@ This repository is the published export of the workflow that alpha edits and tes
     python3 new_project.py DIR      # per project: DIR becomes a project that works by the workflow from the first prompt
     python3 -m pytest tests -q      # optional: the tests of this tree (needs pytest)
 
+The first landing needs an interpreter that can `import pytest`: check `python3 -c "import pytest"`; if it fails, make a venv (Homebrew's python refuses a plain `pip install`, PEP 668): `python3 -m venv ~/.venvs/wf && ~/.venvs/wf/bin/pip install pytest`, then put `~/.venvs/wf/bin` first on PATH.
+
 Needs git and Python 3.9+; runs on macOS (bash 3.2), Linux and Windows.
 """
 
