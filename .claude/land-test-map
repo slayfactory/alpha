@@ -1,13 +1,17 @@
 # .claude/land-test-map - which test files of the landing suite (tools/tests/) a branch must pass, by the paths it changes (TK-1078; owner 29.11: «гоняем один раз … только то чего касались»).
 # Read by tools/portable-workflow/bin/land_select.py from the TRUNK commit only (never the branch, the working tree or the environment). A branch that edits this file, conftest.py,
-# the selector, land_pytest.py or any .claude/land-* file gets the FULL suite (forced in code, land_select.py FORCE_FULL).
+# the selector, land_pytest.py or any .claude/land-* file EXCEPT this map gets the FULL suite (forced in code, land_select.py FORCE_FULL). An edit of THIS file (TK-1096) runs the
+# tests of the rows it added or changed + the tests of the row for the map itself (below); a deleted row that leaves a tracked file with no row is refused by the selector.
 # Format:  <python regex searched in the repo-relative path>  =>  <test files> | -  | FULL | @self      (`-` = no test of tools/tests reads this path; `@self` = the changed file itself)
 # The rules of ALL matching rows are united. A changed path that matches no row is a REFUSAL, except under docs/ and kb/ (no code; the landing's kb check covers kb/).
+# `@ONLY:<regex> => <test files>` (TK-1096): those slow tests run ONLY when a changed path matches the regex (the landing machinery); every other row that names them is ignored for them.
 # `@AD:<regex> => <test files>` rows apply only to an ADDED or DELETED path (a rename = both): the tests whose input is the LIST of tracked files (see the end of this file).
 # tools/tests/test_map_covers.py checks this file MECHANICALLY against what every test reads (paths built from the test's own location, tool / hook names, declared reads); tools/tests/test_land_select.py::RealMap: every tracked path is classified, every named test exists.
 # The ground truth of «what a test reads» is MEASURED, not guessed: `python tools/tests/trace_reads.py --run <dir> tools/tests/ -n auto` + `--report <dir>` lists every read of a repository file that this map does not route to the reading test (TK-1083: 0 after the rows below).
 
 # ---- the tests themselves ----
+# the map itself (TK-1096): the guard of its edit - every tracked path still classified (RealMap), every read still routed (test_map_covers); the rows an edit adds bring their own tests
+^\.claude/land-test-map$                           => tools/tests/test_land_select.py tools/tests/test_map_covers.py
 ^tools/tests/test_[^/]*\.py$                       => @self
 ^tools/tests/(land_fakes\.py)$                     => tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_land_select.py
 # fakeclock.py: the simulated clock of the timing-free guards (TK-1093); imported by these four tests, an edit of it runs them
@@ -40,6 +44,13 @@
 
 # ---- landing scripts ----
 ^tools/land\.sh$                                   => tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py
+
+# the two slow suites (test_land.py + test_portable_land.py = 80 % of the suite's test time, measured on srv 14.12) run ONLY when the landing machinery changes: the scripts, the runner,
+# the selector, the installer, the srv offload, the trunk guard + the LAND-record gate (land_gate.py, reference-transaction.sh) and the hook wiring (.claude/settings.json), their own tests
+# and helpers. Any other hook-only, kb, chron or map-only edit never runs them (the rows above still say that they READ those
+# files: test_map_covers keeps checking it; this row decides only when the landing is worth their ~430 s). An `@ONLY:` row may name only these two files (RealMap checks it), and a branch
+# that adds or changes an `@ONLY:` row gets the FULL suite (land_select.map_edit): the gate cannot be used to switch other tests off.
+@ONLY:^(tools/(land\.sh|land_remote\.py)|tools/portable-workflow/(bin/land(_lib\.sh|\.sh|_pytest\.py|_select\.py|_weight\.py)|install\.py|hooks/(land_gate\.py|reference-transaction\.sh))|\.claude/(hooks/land_gate\.py|settings\.json)|tools/tests/(test_land|test_portable_land|land_fakes|test_land_select)\.py)$ => tools/tests/test_land.py tools/tests/test_portable_land.py
 
 # ---- chronicle, kb ----
 ^tools/chron\.py$                                  => tools/tests/test_chron.py tools/tests/test_chron_fmap.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py

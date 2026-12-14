@@ -6,7 +6,7 @@
 # TEST SELECTION (optional, TK-1078): a file `.claude/land-test-map` on the trunk (path regex => test files; format in land_select.py) makes the landing run only the test files of
 # the touched modules: land_select.py reads the diff trunk...branch and the map FROM THE TRUNK, and hands the files to the check in $LAND_TESTS (empty = the check's own default, the whole
 # suite: write `"$LAND_PYTHON" "$LAND_PYTEST" -q ${LAND_TESTS:-tests/}`). A code path with no row refuses; docs / kb / `-` rows only = NONE (the check is skipped, said aloud);
-# a changed conftest.py / pytest config / the map / the selector / `.claude/land-*` / --full = the whole suite. No map on the trunk = the check as before.
+# a changed conftest.py / pytest config / the selector / land_pytest.py / `.claude/land-*` (not the map) / --full = the whole suite; a map edit = its added rows' tests + the map's guard tests. No map on the trunk = the check as before.
 # Run from the main checkout with the default branch checked out. Default branch: $LAND_TRUNK, else origin/HEAD, else master / main.
 # The project's check: a file `.claude/land-check` on the trunk with ONE command (run in the merged tree, before the commit); none = a refusal (the file may say `no check`).
 # The suite: put `"$LAND_PYTHON" "$LAND_PYTEST" -q <tests dir>` in that file to run it in parallel (-n auto, serial when xdist is absent, tests marked `serial` in a second serial pass).
