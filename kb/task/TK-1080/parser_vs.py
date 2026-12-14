@@ -15,6 +15,7 @@ for line in open(probe, encoding="utf8"):
             c = c[1:-1]
         elif c[0] == '"':
             continue                      # the landing-script rows (shell-expanded text): not plain
+        c = re.sub(r'^git push -q -f origin \S+; ', '', c)   # v3: the probe's SETUP push (it names the trunk) must not be what the parser sees
         cmds[m.group(1)] = (m.group(2), c)
 plain = []
 for line in open(results, encoding="utf8"):
