@@ -2334,13 +2334,28 @@ class Store:
 
     KNOWN_GROUPS = ("работает", "кандидат", "не ясно", "dropped", "не работает")
 
+    def _known_rows(self):
+        """TK-1082: every hyp row with two derived dates: made = hyp.src_date (the date in the source; hyp.created is the import day, 09.12 for the old rows),
+        last_verdict = the newest ts (date) of the L-N entries named in hyp.verdict (TK-only / PS-only verdicts have no date → None)."""
+        ts = {i: t for i, t in self.c.execute("SELECT id, ts FROM entry WHERE ts IS NOT NULL")}
+        rows = self._hyp_rows()
+        for r in rows:
+            d = [ts[int(n)][:10] for n in re.findall(r"\bL-(\d+)\b", r.get("verdict") or "") if int(n) in ts]
+            r["made"] = r.get("src_date") or None
+            r["last_verdict"] = max(d) if d else None
+            v = r.get("verdict") or ""
+            # why last_verdict is empty: the three states the printer must tell apart (TK-1082 v2)
+            r["last_verdict_note"] = None if d else ("no verdict" if not v.strip() else "verdict without L-N" if not re.search(r"\bL-\d+\b", v) else "L-N without a date")
+        return rows
+
     def known(self, vessel):
         """TK-1066: what the bank holds on one vessel (VESSELS value): rows by status group (all statuses, dropped and «не работает» included), the entries
-        tagged with it, and the count of rows without a vessel. → {vessel, groups: {status: [row]}, entries: [...], unassigned, total}."""
+        tagged with it, and the count of rows without a vessel. → {vessel, groups: {status: [row]}, entries: [...], unassigned, total}.
+        TK-1082: a row also carries era, class (the stored fields), made, last_verdict (`_known_rows`)."""
         v = vessel_norm(vessel)
         if not v or "," in v:
             raise ChronError("known: one vessel of %s" % " · ".join(VESSELS))
-        rows = self._hyp_rows()
+        rows = self._known_rows()
         groups = {}
         for r in rows:
             if vessel_has(r.get("vessel"), v):
@@ -2348,6 +2363,11 @@ class Store:
         ents = [dict(x) for x in self.c.execute("SELECT id, ts, task, verdict, title, vessel FROM entry WHERE vessel IS NOT NULL ORDER BY id")]
         ents = [x for x in ents if vessel_has(x["vessel"], v)]
         return {"vessel": v, "groups": groups, "entries": ents, "total": len(rows), "unassigned": sum(1 for r in rows if not r.get("vessel"))}
+
+    def known_unassigned(self):
+        """TK-1082: the hypothesis rows with no vessel (any status, by id). → {rows: [row], total}."""
+        rows = self._known_rows()
+        return {"rows": [r for r in rows if not r.get("vessel")], "total": len(rows)}
 
     def schema_info(self):
         m = dict(self.c.execute("SELECT key, value FROM meta WHERE key IN ('vessel_after_entry', 'vessel_after_hyp')").fetchall())
@@ -3122,7 +3142,7 @@ def call(op, *args, **kw):
 
 RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
-          "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "known", "schema_info"}
+          "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "known", "known_unassigned", "schema_info"}
 
 
 def rpc_main():
@@ -4132,14 +4152,41 @@ def cmd_hyp(a):
 
 
 def cmd_known(a):
-    """TK-1066: one screen per vessel — every status group, dropped and «не работает» included (a worse-by-profit variant is material to reason over, never hidden)."""
+    """TK-1066: one screen per vessel — every status group, dropped and «не работает» included (a worse-by-profit variant is material to reason over, never hidden).
+    TK-1082: every row carries era / class (stored fields) and the dates made / derived L-verdict (empty = one of three labelled states); `--unassigned` lists the rows with no vessel."""
+    cut = lambda t, n: (t if len(t) <= n else t[:n - 1] + "…")
+    tag = lambda r: "era %s · class %s · made %s · derived L-verdict %s" % (r.get("era") or "—", r.get("class") or "—", r.get("made") or "—",
+                                                                         r.get("last_verdict") or r.get("last_verdict_note") or "—")
+    legend = ("columns: era / class = the stored hyp.era / hyp.class («—» = empty); made = hyp.src_date, the date in the source («—» = empty); "
+              "derived L-verdict = NOT a stored field: the newest date of the L-N entries named in hyp.verdict; no date is shown as «no verdict» (hyp.verdict empty) · "
+              "«verdict without L-N» (TK- / PS- ids only, no dated entry) · «L-N without a date» (an L-N id with no entry date)")
+    if a.unassigned:
+        k = call("known_unassigned")
+        if a.json:
+            print(json.dumps(k, ensure_ascii=False, indent=1))
+            return 0
+        print("unassigned: %d hypothesis rows without a vessel, of %d" % (len(k["rows"]), k["total"]))
+        print(legend)
+        for r in k["rows"]:
+            print("  %-6s %-12s %s | %s" % (r["id"], r["status"], cut(r["title"], 90), tag(r)))
+        for key in ("status", "era", "class"):
+            cnt = {}
+            for r in k["rows"]:
+                cnt[r.get(key) or "—"] = cnt.get(r.get(key) or "—", 0) + 1
+            print("by %s: %s" % (key, " · ".join("%s %d" % kv for kv in sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0])))))
+        cnt = {}
+        for r in k["rows"]:
+            x = "dated" if r.get("last_verdict") else r.get("last_verdict_note") or "—"
+            cnt[x] = cnt.get(x, 0) + 1
+        print("by derived L-verdict: %s" % " · ".join("%s %d" % kv for kv in sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))))
+        return 0
     k = call("known", a.vessel)
     if a.json:
         print(json.dumps(k, ensure_ascii=False, indent=1))
         return 0
-    cut = lambda t, n: (t if len(t) <= n else t[:n - 1] + "…")
     n_all = sum(len(v) for v in k["groups"].values())
     print("vessel %s: %d hypothesis rows, %d tagged entries" % (k["vessel"], n_all, len(k["entries"])))
+    print(legend)
     order = list(Store.KNOWN_GROUPS) + [s for s in k["groups"] if s not in Store.KNOWN_GROUPS]
     for st in order:
         rows = k["groups"].get(st) or []
@@ -4147,7 +4194,7 @@ def cmd_known(a):
             continue
         print("\n%s (%d)%s" % (st, len(rows), "" if st in Store.KNOWN_GROUPS else " — other status"))
         for r in rows:
-            print("  %-6s %s | %s | next: %s" % (r["id"], cut(r["title"], 70), r.get("verdict") or "—", cut((r.get("next_step") or "—").replace("\n", " "), 80)))
+            print("  %-6s %s | %s | %s | next: %s" % (r["id"], cut(r["title"], 70), r.get("verdict") or "—", tag(r), cut((r.get("next_step") or "—").replace("\n", " "), 80)))
     if k["entries"]:
         print("\nentries tagged: " + " ".join("L-%d%s" % (e["id"], "(%s)" % e["verdict"] if e.get("verdict") else "") for e in k["entries"]))
     print("unassigned: %d (hypothesis rows without a vessel, of %d)" % (k["unassigned"], k["total"]))
@@ -4451,8 +4498,10 @@ def main(argv=None):
     x.add_argument("--dry-run", action="store_true")
     ps.add_parser("stats", help="rows by status")
     s.set_defaults(fn=cmd_hyp)
-    s = sp.add_parser("known", help="TK-1066: what the bank holds on one vessel — rows by status (dropped and «не работает» shown), verdict ids, next step, `unassigned: N`")
-    s.add_argument("--vessel", required=True, help=" | ".join(VESSELS))
+    s = sp.add_parser("known", help="TK-1066: what the bank holds on one vessel — rows by status (dropped and «не работает» shown), verdict ids, era / class / dates (TK-1082), next step, `unassigned: N`; `--unassigned` — the rows with no vessel")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--vessel", help=" | ".join(VESSELS))
+    g.add_argument("--unassigned", action="store_true", help="TK-1082: the hypothesis rows with no vessel — id, status, title, era, class, dates, and counts by status / era / class")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_known)
     s = sp.add_parser("migrate", help="TK-1066: bring the DB to the current schema (v17: vessel / task); repeat is a no-op")

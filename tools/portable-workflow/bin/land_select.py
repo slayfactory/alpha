@@ -13,7 +13,9 @@
   A path that matches no rule is a REFUSAL, unless it lies under docs/ or kb/ (land_weight.DOCS_ROOTS: no code; the kb check of the landing covers kb/).
   FULL is forced by CODE (constants below, no map, no environment variable): a changed conftest.py, pytest config, this selector, the map, the suite runner, the land
   commands (`.claude/land-*`) - the test infrastructure itself; and when the trunk has no map (the landing then does not call this script). `--full` forces it by hand.
-  Every named test file must exist (`--exists-in REV`: in that revision, else in the current directory): a stale map is a refusal, never a smaller run.
+  Every named test file must exist in the tree that is tested: without `--exists-in` in the current directory (the landing runs it inside the MERGED tree); with `--exists-in REV`
+  (the check before the merge) in REV OR on the trunk - the branch may predate a test file that the trunk added together with its map row, and the merged tree has both
+  (TK-1083: a real landing was refused for tools/tests/test_subagent_start.py). A file in neither is a refusal: a stale map is never a smaller run.
 """
 import os
 import re
@@ -143,9 +145,11 @@ def main(argv):
     mode, files, why = select(paths, parse_map(text))
     if mode == "LIST":
         for f in files:
-            ok = os.path.isfile(f) if exists_in is None else subprocess.run(["git", "cat-file", "-e", "%s:%s" % (exists_in, f)], capture_output=True).returncode == 0
+            ok = os.path.isfile(f) if exists_in is None else any(
+                subprocess.run(["git", "cat-file", "-e", "%s:%s" % (rev, f)], capture_output=True).returncode == 0 for rev in (exists_in, trunk))
             if not ok:
-                refuse("the map names the test file %s, which does not exist - fix the map on the trunk" % f)
+                refuse("the map names the test file %s, which is %s - fix the map on the trunk" % (
+                    f, "not in the current tree" if exists_in is None else "neither in %s nor on %s" % (exists_in, trunk)))
     print("FULL" if mode == "FULL" else "NONE" if mode == "NONE" else " ".join(files))
     print("land_select: %s - %s" % (mode, why), file=sys.stderr)
     return 0

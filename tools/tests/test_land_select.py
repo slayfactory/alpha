@@ -113,6 +113,31 @@ class Selector(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("test_ghost.py", err)
 
+    def test_a_test_file_the_trunk_added_after_the_branch_was_made_is_not_missing(self):
+        """TK-1083: the landing checks the selection BEFORE the merge with `--exists-in <branch>`. The map is the trunk's; a test file that the trunk added together with its row
+        (tools/tests/test_subagent_start.py) is not in a branch made before it. It exists in the tree that is tested (the merge), so the file is taken from the trunk too."""
+        d = sel_repo()
+        edit(d, "old", {"tools/portable-workflow/hooks/x.py": "x = 1\n"})           # the branch is made first ...
+        newmap = MAP.replace("^tools/portable-workflow/hooks/ => tools/tests/test_hooks.py", "^tools/portable-workflow/hooks/ => tools/tests/test_hooks.py tools/tests/test_sub.py")
+        self.assertNotEqual(newmap, MAP)
+        open(os.path.join(d, ".claude", "land-test-map"), "w", newline="\n").write(newmap)    # ... then the trunk lands a new test file and its row
+        open(os.path.join(d, "tools", "tests", "test_sub.py"), "w").write("def test_ok():\n    pass\n")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "trunk adds test_sub.py and its row")
+        rc, out, err = select(d, "old", "--exists-in", "old")                           # what land.sh runs before the merge
+        self.assertEqual((rc, out), (0, "tools/tests/test_hooks.py tools/tests/test_sub.py"), err)
+        rc, out, err = select(d, "old")                                                  # inside the merged tree (here: the trunk checkout has both files)
+        self.assertEqual((rc, out), (0, "tools/tests/test_hooks.py tools/tests/test_sub.py"), err)
+
+    def test_a_named_test_file_that_is_in_neither_the_branch_nor_the_trunk_still_refuses(self):
+        d = sel_repo(MAP + "^tools/ghost\\.py$ => tools/tests/test_ghost.py\n")
+        edit(d, "b", {"tools/ghost.py": "x\n"})
+        rc, out, err = select(d, "b", "--exists-in", "b")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("test_ghost.py", err)
+        self.assertIn("neither in b nor on master", err)
+        self.assertEqual(select(d, "b")[0], 1)                                           # the current-tree check is as strict as before
+
     def test_no_map_on_the_trunk_and_a_broken_map_refuse(self):
         d = sel_repo()
         edit(d, "b", {"tools/kb.py": "k = 1\n"})
