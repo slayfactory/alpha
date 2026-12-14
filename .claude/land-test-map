@@ -112,3 +112,5 @@
 # a new or a removed path changes what they see: a new read the guard must route; a deleted test file the map still names; a new path no row classifies
 @AD:^                                              => tools/tests/test_map_covers.py
 @AD:^(?!docs/|kb/)                                 => tools/tests/test_land_select.py
+# TK-1104: the export of the portable workflow into the slaywf repository (tools/slaywf_export.py): its test exports the tree and the portable tests of the commit (and prunes / rewrites them by name), so an edit of the tool, the tree or one of those tests runs it;
+^tools/(slaywf_export\.py|portable-workflow/|tests/(test_(portable_land|workflow_hooks|hook_launch|child_limit|subagent_start|land_select|new_project)|conftest|land_fakes|fakeclock)\.py$) => tools/tests/test_slaywf_export.py

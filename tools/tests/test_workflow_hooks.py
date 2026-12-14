@@ -926,7 +926,15 @@ class ShownTextMisfires(unittest.TestCase):
         self.assertIn("число", r["reason"])  # the check's own line is still there
 
     # ---- a SHA is a commit of this repo, not a path component
-    REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO = None  # TK-1104: a throwaway repository with one commit, not the checkout the tests run in (an exported copy of the tree is no git repository)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.REPO = tempfile.mkdtemp()
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        for a in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "x"]):
+            subprocess.run(["git", "-C", cls.REPO, *a], check=True, capture_output=True, env=env)
+
     SCRATCH = "C:\\Users\\x\\AppData\\Local\\Temp\\claude\\8454f16901d6feb2\\da23fbf3-cfaa-46f8-8237-c3228c4e9a34\\scratchpad\\a.txt"
 
     def head(self):
@@ -1160,7 +1168,7 @@ class Silent(unittest.TestCase):
         """TK-1102: the portable tree stops knowing the project it came from - no file under it holds the project hook's file name."""
         bad, needle = [], "alpha" + "_hooks"
         for base, dirs, files in os.walk(PW):
-            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", "tests")]  # tests/: the exported layout holds the tests inside the tree
             for n in files:
                 if not n.endswith(".pyc") and needle in open(os.path.join(base, n), encoding="utf-8", errors="replace").read():
                     bad.append(os.path.relpath(os.path.join(base, n), PW))
@@ -1382,7 +1390,8 @@ class Sources(unittest.TestCase):
 
     def test_no_alpha_paths_in_portable_files(self):
         banned = ("docs/research", "kb/task", "chron.py", "srv", "Sofia", "vps-check", "RULEBOOK", "VESSELS", "Binance", "alpha-research")
-        for root, _, files in os.walk(PW):
+        for root, dirs, files in os.walk(PW):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", "tests")]  # tests/: the exported layout holds the tests inside the tree
             for f in files:
                 if f.endswith((".md", ".py")) and f not in ("install.py", "workflow_hooks.py", "README.md"):
                     text = open(os.path.join(root, f), encoding="utf-8").read()
