@@ -156,7 +156,8 @@ def is_far_stop(c, b):
 
 
 def r1_rows(cell_rows, base_fc, base_takes):
-    """R1: the far part is kept only if the base row had >= 1 take leg at its exit; else the row is the base row (no far part, Δ = 0)."""
+    """R1: the far part is kept only if the base row had >= 1 take leg at its exit; else the row is the base row (no far part, Δ = 0).
+    Known limit (result critic FIX 3, 14.12): a key the engine refused with the far part open stays lost (Δ = - base) whatever the earlier far part would have been; R1 drops that earlier far part when its base row had no take leg, so such a key should be the base row (Δ = 0). Unconditioned: the R1 number is a lower bound, +0.60 here, +0.72 if every lost key reverted; conditioning on the predecessor is not done."""
     cs = {L.skey(r): r for r in cell_rows}
     out = []
     for b in base_fc:
