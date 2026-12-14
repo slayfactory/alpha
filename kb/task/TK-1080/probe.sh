@@ -10,7 +10,7 @@ _setup() {
   rm -rf "$W/r"; mkdir -p "$W/r"; cd "$W/r"
   git init -q --bare origin.git
   git init -q -b master main; cd main
-  echo 1 > f; git add f; git commit -qm c1
+  echo 1 > f; echo k > keep; git add f keep; git commit -qm c1
   git branch feat-x; git branch agent-1
   echo 2 > f; git commit -qam c2                       # master moved: feat-x (below) is diverged from it
   git checkout -q -b ff-c master; echo 4 > h; git add h; git commit -qm ffc; git checkout -q master   # ff-c is a pure fast-forward of master
@@ -28,6 +28,8 @@ _setup() {
 p() {
   local label=$1 dir=$2 cmd=$3; [ -z "${ONLY:-}" ] || [[ $label =~ $ONLY ]] || return; setup; cd "$W/r/$( [ $dir = main ] && echo main || echo wt-$dir)"
   local before=$(git -C ../main rev-parse master) out rc
+  # DIRTY=1: the main checkout holds uncommitted work (an edit of tracked `keep`, a staged new file `st`) when the command runs
+  [ "${DIRTY:-}" = 1 ] && [ $dir = main ] && { echo edit >> ../main/keep; echo st > ../main/st; git -C ../main add st; }
   out=$(bash -c "$cmd" 2>&1); rc=$?
   local after=$(git -C ../main rev-parse master 2>/dev/null)
   local moved=no; [ "$before" != "$after" ] && moved=YES
@@ -35,7 +37,14 @@ p() {
   local dirty=$(git -C ../main status --porcelain | head -3 | sed 's/^ *//' | tr '\n' ';')
   local who=pass; [ $g -gt 0 ] && who=HOOK-refuse
   [ $g -eq 0 ] && [ $rc -ne 0 ] && who=git-itself/err
-  printf '| %s | %s | rc=%s | master moved: %s | %s | main tree: %s |\n' "$label" "$dir" $rc $moved $who "$dirty"
+  local lost=""
+  if [ "${DIRTY:-}" = 1 ] && [ $dir = main ]; then
+    local ke=EDIT-KEPT st=STAGED-KEPT
+    grep -q edit ../main/keep 2>/dev/null || ke=EDIT-LOST
+    { [ -f ../main/st ] && git -C ../main ls-files --error-unmatch st >/dev/null 2>&1; } || st=STAGED-LOST
+    lost="$ke $st"
+  fi
+  printf '| %s | %s | rc=%s | master moved: %s | %s | main tree: %s | %s |\n' "$label" "$dir" $rc $moved $who "$dirty" "$lost"
 }
 echo "### mode=$MODE  (git $(git --version | cut -d' ' -f3))"
 echo "| command | where | exit | result | verdict | residue |"; echo "|---|---|---|---|---|---|"
@@ -90,3 +99,4 @@ p "master NOT checked out anywhere: git branch -f master ff-c" main 'git checkou
 p "master NOT checked out anywhere: push . ff-c:master" main 'git checkout -q --detach; git push -q . ff-c:master'
 p "master NOT checked out anywhere: fetch origin +master:master" main 'git checkout -q --detach; git push -q -f origin ff-c:master; git fetch -q origin +master:master'
 p "master NOT checked out anywhere: land-proto.sh feat-x (needs master checked out: expect refusal by script)" main "git checkout -q --detach; bash '$HERE/land-proto.sh' feat-x"
+p "REMOTE TRUNK: git push -f origin ff-c:master (rc=0 = the remote trunk moved)" main 'git push -q -f origin ff-c:master && [ "$(git -C ../origin.git rev-parse master)" = "$(git rev-parse ff-c)" ]'
