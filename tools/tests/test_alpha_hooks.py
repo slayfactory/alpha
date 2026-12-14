@@ -1046,6 +1046,15 @@ class LexiconPack(unittest.TestCase):
         self.assertIsNone(self.stop("Среднесрочный план готов, 3 файла."))
         self.assertIsNone(self.stop("Посредник ответил, 3 файла."))
         self.assertIsNone(self.stop("Средство найдено, 3 файла."))
+        self.assertIn("в среднем", self.stop("Усреднённый результат +3 %, 3 файла.")["reason"])
+        self.assertIn("в среднем", self.stop("Average +3 % в месяц, 3 файла.")["reason"])
+        self.assertIsNone(self.stop("Скользящая средняя 20 периодов, 3 файла."))
+        self.assertIsNone(self.stop("Средняя скользящая выше цены, 3 файла."))
+        self.assertIsNone(self.stop("Усреднение позиции закрыто, 3 файла."))
+        self.assertIsNone(self.stop("Усреднить вход не будем, 3 файла."))
+        self.assertIsNone(self.stop("Усреднять вход нельзя, 3 файла."))
+        self.assertIsNone(self.stop("Average True Range вырос, 3 файла."))
+        self.assertIsNone(self.stop("Moving average пересечена, 3 файла."))
 
     def test_soft_rows_are_logged_never_injected_nor_blocked(self):
         open(LOG, "w").close() if os.path.exists(LOG) else None

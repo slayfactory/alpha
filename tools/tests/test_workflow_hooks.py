@@ -502,6 +502,15 @@ class Stop(unittest.TestCase):
         self.assertIsNone(self.stop("Среднесрочный план готов, 3 файла.", sid="c1"))
         self.assertIsNone(self.stop("Посредник ответил, 3 файла.", sid="c2"))
         self.assertIsNone(self.stop("Средство найдено, 3 файла.", sid="c3"))
+        self.assertIn("в среднем", self.stop("Усреднённый результат +3 %, 3 файла.", sid="d0")["reason"])
+        self.assertIn("в среднем", self.stop("Average +3 % в месяц, 3 файла.", sid="d1")["reason"])
+        self.assertIsNone(self.stop("Скользящая средняя 20 периодов, 3 файла.", sid="e0"))
+        self.assertIsNone(self.stop("Средняя скользящая выше цены, 3 файла.", sid="e1"))
+        self.assertIsNone(self.stop("Усреднение позиции закрыто, 3 файла.", sid="e2"))
+        self.assertIsNone(self.stop("Усреднить вход не будем, 3 файла.", sid="e3"))
+        self.assertIsNone(self.stop("Усреднять вход нельзя, 3 файла.", sid="e4"))
+        self.assertIsNone(self.stop("Average True Range вырос, 3 файла.", sid="e5"))
+        self.assertIsNone(self.stop("Moving average пересечена, 3 файла.", sid="e6"))
 
     def test_first_line_is_logged_only_rent_not_checked_hashes_hard(self):
         self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))

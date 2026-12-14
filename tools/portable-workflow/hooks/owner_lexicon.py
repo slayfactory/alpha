@@ -11,7 +11,7 @@ DEAD = re.compile(r"\bтупик\w*|\bdead[- ]?ends?\b|\bwinners?\b|\bпобед
 CLEAR = re.compile(r"(?<![\w/.-])/clear\b")
 CRITIC_SAYS = re.compile(r"\b(?:fable-)?критик\s+(?:говорит|сказал|утверждает|полагает)|по\s+словам\s+критика|\bcritic\s+(?:says|said|thinks)\b", re.I)
 RENT = re.compile(r"\bаренд\w*|\bнанять\b|\bнаним\b|купить\s+сервер\w*|реальн\w+\s+деньг\w*|\bхедж\w*", re.I)
-AVG = re.compile(r"\bв\s+среднем\b|\bусредн\w*|\bсредн(?:ее|его|ему|ем|им|ий|яя|ей|юю|ие|их|ими|е)\b(?!\s+(?:лини|полос)\w*)|\baverage\w*\b|\bon\s+avg\b", re.I)  # В-322: an average hides that the parts differ
+AVG = re.compile(r"\bв\s+среднем\b|\bусредн[её]нн\w*|(?<!скользящ[а-я]{2}\s)\bсредн(?:ее|его|ему|ем|им|ий|яя|ей|юю|ие|их|ими|е)\b(?!\s+(?:лини|полос|скользящ)\w*)|\b(?<!moving\s)average\w*\b(?!\s+true\s+range)|\bon\s+avg\b", re.I)  # В-322: an average hides that the parts differ; trading terms pass
 HASH = re.compile(r"(?<![\w/.#:@=-])(?=[0-9a-f]{7,12}(?![\w-]))(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,12}", re.I)
 SAID = re.compile(r"\b(?:вы|ты)\s+сказал\w*|\bкак\s+(?:вы|ты)\s+просил\w*", re.I)
 NEG = re.compile(r"\bне\b|\bбез\b|\bнет\b|\bни\b", re.I)  # «Аренду не берём» is a refusal, not a proposal
