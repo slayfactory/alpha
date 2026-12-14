@@ -1442,7 +1442,7 @@ class SrvRun(Isolated):
         git(self.d, "add", "tools")
         git(self.d, "commit", "-qm", "runner stub")
 
-    PASS = ("import os, sys\nopen(%(seen)r, 'w').write('\\n'.join([os.getcwd(), ' '.join(sys.argv[1:]), os.environ.get('LAND_PYTEST', '')]))\n"
+    PASS = ("import os, sys\nopen(%(seen)r, 'w', encoding='utf-8').write('\\n'.join([os.getcwd(), ' '.join(sys.argv[1:]), os.environ.get('LAND_PYTEST', '')]))\n"
             "print('land_pytest: PASS - 1 collected = 1 passed + 0 skipped + 0 xfailed + 0 xpassed (wall 1.5 s)')\n"
             "print('land_remote: wall 2.0 s (preflight 0.1, ship 0.2, srv 1.7)')\n")
     DOWN = "import sys\nprint('land_remote: REFUSED - srv unreachable (ssh exit 255): stub')\nsys.exit(3)\n"
