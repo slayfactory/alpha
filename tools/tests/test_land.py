@@ -3,6 +3,7 @@ on throwaway repos. Every rule: one case that refuses and one that passes."""
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,11 @@ from land_fakes import fake_pythons  # noqa: E402  (tools/tests/land_fakes.py: s
 import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
            LAND_NO_PUSH="1", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
+
+
+# --cleanup keeps a branch whose tip / reflog is not older than LAND_LIVE_DAYS (cutoff = now - days * 86400, whole seconds). "0" makes the cutoff «now»: a branch the test commits in the
+# same second as the cleanup is still «live» and kept (a fast machine: srv failed 3 of 3 runs). A negative window puts the cutoff in the future: nothing is live, at any speed.
+NOTHING_IS_LIVE = "-1"
 
 
 def find_bash():
@@ -651,7 +657,7 @@ class Land(Isolated):
         self.assertEqual(rc, 0, out)
         self.assertTrue(git(self.d, "branch", "--list", "done-1"))
         self.assertIn("live", out)
-        ENV["LAND_LIVE_DAYS"] = "0"
+        ENV["LAND_LIVE_DAYS"] = NOTHING_IS_LIVE
         try:
             rc, out = land(self.d, "--cleanup", "--apply")
         finally:
@@ -680,7 +686,7 @@ class Land(Isolated):
         git(self.d, "tag", "archive/old-1", "old-1")
         branch(self.d, "old-2", {"o2.txt": "2\n"})                  # merged but no tag: kept
         git(self.d, "merge", "-q", "--no-ff", "-m", "m", "old-2")
-        ENV["LAND_LIVE_DAYS"] = "0"
+        ENV["LAND_LIVE_DAYS"] = NOTHING_IS_LIVE
         try:
             rc, out = land(self.d, "--cleanup")
         finally:
@@ -690,7 +696,7 @@ class Land(Isolated):
         self.assertNotIn("old-2", out)
         self.assertIn("(dry-run): local 1", out)
         self.assertTrue(git(self.d, "branch", "--list", "old-1"))
-        ENV["LAND_LIVE_DAYS"] = "0"
+        ENV["LAND_LIVE_DAYS"] = NOTHING_IS_LIVE
         try:
             rc, out = land(self.d, "--cleanup", "--apply")
         finally:
@@ -1227,6 +1233,294 @@ class CardGate(Isolated):
         self.card_branch("again", self.FULL.replace("## State\nok\n", "## Next\nok\n"))
         rc, out = land_env(self.d, "again")
         self.assertEqual(rc, 0, out)
+
+
+PW = os.path.abspath(os.path.join(HERE, "..", "portable-workflow"))
+
+
+class InstallGate(Isolated):
+    """TK-1091 (turbo-critic v2 item 3): a repo that carries tools/portable-workflow/install.py is landed only while the installed copy (~/.claude + the trunk guard) equals it, and a landing whose
+    diff touches the workflow source installs it as the last step. Scratch repos with a copy of the source, a private home per test (nothing of the owner's ~/.claude is read or written)."""
+    def setUp(self):
+        super().setUp()
+        self.home = tempfile.mkdtemp()
+        self.envh = {"HOME": self.home, "USERPROFILE": self.home}
+        recs = os.path.join(self.home, ".claude", os.path.basename(RECS))
+        os.makedirs(os.path.dirname(recs))
+        open(recs, "w").close()
+        p = mock.patch.object(land_gate, "RECORDS", recs)           # the verdict goes where land.sh (this home) reads it
+        p.start()
+        self.addCleanup(p.stop)
+        self.d = repo()
+        src = os.path.join(self.d, "tools", "portable-workflow")
+        ignore = shutil.ignore_patterns("__pycache__", "*.pyc")      # the code the installer copies: real files (the test edits them)
+        shutil.copytree(os.path.join(PW, "hooks"), os.path.join(src, "hooks"), ignore=ignore)
+        shutil.copytree(os.path.join(PW, "bin"), os.path.join(src, "bin"), ignore=ignore)
+        shutil.copy(os.path.join(PW, "install.py"), src)
+        for rel, text in (("agents/executor.md", "stub\n"), ("skills/poteto-portable/SKILL.md", "stub\n"), ("CLAUDE.md", "stub\n")):
+            os.makedirs(os.path.dirname(os.path.join(src, rel)), exist_ok=True)   # the documents the installer wants to find: stubs, so this test reads none of the real ones
+            open(os.path.join(src, rel), "w", newline="\n").write(text)
+        git(self.d, "add", "tools")
+        git(self.d, "commit", "-qm", "the workflow source")
+        self.assertEqual(self.install().returncode, 0)
+
+    def install(self, *a):
+        return subprocess.run([sys.executable, os.path.join(self.d, "tools", "portable-workflow", "install.py"), *a, "--repo", self.d],
+                              capture_output=True, text=True, env=dict(ENV, **self.envh))
+
+    def in_sync(self):
+        r = self.install("--check")
+        return r.returncode == 0, r.stdout + r.stderr
+
+    def land(self, *a):
+        return land_env(self.d, *a, **self.envh)
+
+    def installed(self, *parts):
+        return os.path.join(self.home, ".claude", *parts)
+
+    def edit_branch(self, name, rel, edit):
+        """A branch whose one commit rewrites the source file `rel` (bytes in, bytes out: the sources hold non-ASCII text, the default codec of `branch()` would refuse it)."""
+        git(self.d, "checkout", "-qb", name)
+        path = os.path.join(self.d, rel)
+        raw = open(path, "rb").read()
+        open(path, "wb").write(edit(raw))
+        git(self.d, "add", rel)
+        git(self.d, "commit", "-qm", "work")
+        git(self.d, "checkout", "-q", "master")
+        return git(self.d, "rev-parse", name)
+
+    def test_the_installed_copy_in_sync_lands(self):
+        sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % sha[:9])
+        self.assertTrue(self.in_sync()[0])
+        rc, out = self.land("feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("running install.py", out)                  # b.txt is no part of what the installer copies
+        self.assertTrue(self.in_sync()[0])
+
+    def test_an_installed_copy_out_of_sync_refuses_the_landing(self):
+        sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % sha[:9])
+        with open(self.installed("hooks", "workflow_hooks.py"), "a", encoding="utf-8") as f:
+            f.write("\n# an edit of the installed copy that is not in the source\n")
+        t0 = git(self.d, "rev-parse", "master")
+        for a in (("--check", "feat-a"), ("feat-a",)):              # a precondition: --check refuses too, with one line
+            rc, out = self.land(*a)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("land.sh REFUSED: the installed workflow differs from the source", out)
+            self.assertIn("install.py --repo", out)
+            self.assertEqual(len(out.strip().splitlines()), 1, out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)
+        self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
+        self.assertEqual(self.install().returncode, 0)             # the cure named in the message
+        rc, out = self.land("feat-a")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_missing_trunk_guard_or_installed_script_refuses_the_landing(self):
+        sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % sha[:9])
+        hook = os.path.join(self.d, ".git", "hooks", "reference-transaction")
+        keep = open(hook, "rb").read()
+        os.remove(hook)
+        rc, out = self.land("--check", "feat-a")
+        self.assertEqual((rc, "the installed workflow differs" in out, "reference-transaction" in out), (1, True, True), out)
+        open(hook, "wb").write(keep)
+        os.chmod(hook, 0o755)
+        self.assertTrue(self.in_sync()[0])
+        shutil.rmtree(self.installed("bin"))                         # a home without the installed scripts
+        rc, out = self.land("--check", "feat-a")
+        self.assertEqual((rc, "the installed workflow differs" in out), (1, True), out)
+
+    def test_a_hook_diff_landing_ends_in_sync(self):
+        probe = "# TK-1091 probe: a landed change of the hooks\n"
+        src = "tools/portable-workflow/hooks/shared_checks.py"
+        sha = self.edit_branch("feat-h", src, lambda raw: raw + probe.encode())
+        verdict("LAND feat-h %s" % sha[:9])
+        self.assertNotIn(probe, open(self.installed("hooks", "shared_checks.py"), encoding="utf-8").read())
+        rc, out = self.land("feat-h")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("running install.py", out)
+        self.assertIn("installed workflow in sync with the new trunk", out)
+        self.assertLess(out.index("landed feat-h"), out.index("running install.py"))   # the last step, after the trunk move
+        self.assertIn(probe, open(self.installed("hooks", "shared_checks.py"), encoding="utf-8").read())
+        ok, why = self.in_sync()
+        self.assertTrue(ok, why)                                    # and the machine's own check agrees
+        sha2 = branch(self.d, "feat-b", {"c.txt": "c\n"})           # the next landing is not refused
+        verdict("LAND feat-b %s" % sha2[:9])
+        rc, out = self.land("feat-b")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_source_the_installer_cannot_render_is_refused_before_the_trunk_moves(self):
+        """The verifier's probe (TK-1091 v2): such a source used to land, and then the trunk's own install.py refused every landing, the fix included."""
+        src = "tools/portable-workflow/hooks/reference-transaction.sh"
+        sha = self.edit_branch("feat-g", src, lambda raw: raw.replace(b"@TRUNKS@", b"NO-PLACEHOLDER"))    # a source the installer cannot render
+        verdict("LAND feat-g %s" % sha[:9])
+        t0 = git(self.d, "rev-parse", "master")
+        rc, out = self.land("feat-g")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh REFUSED: the merged tree's install.py fails", out)
+        self.assertIn("nothing moved", out)
+        self.assertNotIn("landed feat-g", out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)                            # the trunk is where it was
+        self.assertTrue(git(self.d, "branch", "--list", "feat-g"))
+        self.assertFalse(git(self.d, "tag", "-l", "archive/feat-g"))
+        self.assertTrue(self.in_sync()[0])                                                  # and the installed copy still equals the trunk
+        sha2 = branch(self.d, "feat-b", {"c.txt": "c\n"})                                  # the next good landing passes
+        verdict("LAND feat-b %s" % sha2[:9])
+        rc, out = self.land("feat-b")
+        self.assertEqual(rc, 0, out)
+
+    def test_an_install_that_fails_after_the_trunk_moved_is_loud_and_blocks_the_next_one(self):
+        """The probe (a throw-away home) passes, the real home cannot take the install: the trunk has moved, so it is said aloud, non-zero, and the next landing is refused until the install is run."""
+        probe = "# TK-1091 probe\n"
+        sha = self.edit_branch("feat-h", "tools/portable-workflow/hooks/shared_checks.py", lambda raw: raw + probe.encode())
+        verdict("LAND feat-h %s" % sha[:9])
+        with open(self.installed("settings.json"), "w", encoding="utf-8") as f:
+            f.write("{ not json")                                                           # the real home is broken, the throw-away one is not
+        t0 = git(self.d, "rev-parse", "master")
+        rc, out = self.land("feat-h")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh INSTALL FAILED after landing", out)
+        self.assertIn("landed feat-h", out)
+        self.assertNotEqual(git(self.d, "rev-parse", "master"), t0)
+        sha2 = branch(self.d, "feat-b", {"c.txt": "c\n"})
+        verdict("LAND feat-b %s" % sha2[:9])
+        rc, out = self.land("feat-b")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("the installed workflow differs", out)
+
+    def test_a_trunk_whose_installer_is_broken_is_repaired_by_a_landing(self):
+        """A trunk that cannot render its own installer (put there by hand) refuses every ordinary landing, but a landing that fixes the source passes the probe and ends in sync."""
+        src = "tools/portable-workflow/hooks/reference-transaction.sh"
+        os.remove(os.path.join(self.d, ".git", "hooks", "reference-transaction"))           # the trunk guard would hold the ref: the broken state is made by hand, as it was found
+        path = os.path.join(self.d, src)
+        raw = open(path, "rb").read()
+        open(path, "wb").write(raw.replace(b"@TRUNKS@", b"NO-PLACEHOLDER"))
+        git(self.d, "add", src)
+        git(self.d, "commit", "-qm", "broken source")
+        self.assertFalse(self.in_sync()[0])
+        sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % sha[:9])
+        rc, out = self.land("feat-a")                                                       # an ordinary landing: refused, with the cure named
+        self.assertEqual(rc, 1, out)
+        self.assertIn("the installed workflow differs", out)
+        sha2 = self.edit_branch("feat-fix", src, lambda raw: raw.replace(b"NO-PLACEHOLDER", b"@TRUNKS@"))
+        verdict("LAND feat-fix %s" % sha2[:9])
+        rc, out = self.land("feat-fix")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("installed workflow in sync with the new trunk", out)
+        ok, why = self.in_sync()
+        self.assertTrue(ok, why)
+        rc, out = self.land("feat-a")                                                       # and the ordinary landing passes again
+        self.assertEqual(rc, 0, out)
+
+    def test_a_repo_without_the_source_is_not_asked(self):
+        d = repo()
+        sha = branch(d, "feat-a")
+        verdict("LAND feat-a %s" % sha[:9])
+        rc, out = land_env(d, "feat-a", **self.envh)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("install", out)
+
+
+class SrvRun(Isolated):
+    """TK-1091 v2 (owner 14.12: «почему на моём? сервер же есть»): the landing's test run goes to srv through the trunk checkout's tools/land_remote.py; srv refused = a refusal naming --local;
+    --local = the old PC path. A stub stands in for the runner (the real one is tested in test_land_remote.py and measured on srv)."""
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        self.seen = os.path.join(tempfile.mkdtemp(), "seen.txt")
+        cmds(self.d, {"check": '"$LAND_PYTHON" "$LAND_PYTEST" -q ${LAND_TESTS:-tests}'})
+        self.sha = branch(self.d, "feat-t", {"tests/test_a.py": "def test_a():\n    assert 1\n", "tests/conftest.py": ""})
+
+    def stub(self, body):
+        """Commit a runner stub as tools/<land_remote> on the trunk (the name is built, so the map scanner does not take it for a read of the real file)."""
+        git(self.d, "checkout", "-q", "master")
+        os.makedirs(os.path.join(self.d, "tools"), exist_ok=True)
+        open(os.path.join(self.d, "tools", "land_" + "remote.py"), "w", newline="\n").write(body)
+        git(self.d, "add", "tools")
+        git(self.d, "commit", "-qm", "runner stub")
+
+    PASS = ("import os, sys\nopen(%(seen)r, 'w', encoding='utf-8').write('\\n'.join([os.getcwd(), ' '.join(sys.argv[1:]), os.environ.get('LAND_PYTEST', '')]))\n"
+            "print('land_pytest: PASS - 1 collected = 1 passed + 0 skipped + 0 xfailed + 0 xpassed (wall 1.5 s)')\n"
+            "print('land_remote: wall 2.0 s (preflight 0.1, ship 0.2, srv 1.7)')\n")
+    DOWN = "import sys\nprint('land_remote: REFUSED - srv unreachable (ssh exit 255): stub')\nsys.exit(3)\n"
+    RED = "import sys\nprint('1 failed, 0 passed')\nprint('land_pytest: REFUSED - pytest exit code %d; 1 failed, 0 error')\nsys.exit(%d)\n"
+
+    def test_the_test_step_goes_to_srv_with_count_and_wall(self):
+        self.stub(self.PASS % {"seen": self.seen})
+        verdict("LAND feat-t %s" % self.sha[:9])
+        rc, out = land(self.d, "--check", "feat-t")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("run on srv", out)
+        rc, out = land(self.d, "feat-t")
+        self.assertEqual(rc, 0, out)
+        cwd, args, runner = open(self.seen, encoding="utf-8").read().split("\n")
+        self.assertIn("land-tmp", cwd.replace("\\", "/"))                       # run from the merged temp worktree
+        self.assertEqual(args, "-q tests")                                       # the selected test list, as the PC path would get it
+        self.assertTrue(runner.replace("\\", "/").endswith("land_pytest.py"), runner)    # the trusted shipped runner is named for the payload
+        self.assertRegex(out, r"land\.sh: check wall \d+ s - land_pytest: PASS - 1 collected = 1 passed .*\(wall 1\.5 s\); land_remote: wall 2\.0 s")
+        self.assertLess(out.index("check wall"), out.index("landed feat-t"))
+
+    def test_srv_refused_is_a_refusal_naming_local_and_moves_nothing(self):
+        self.stub(self.DOWN)
+        verdict("LAND feat-t %s" % self.sha[:9])
+        t0 = git(self.d, "rev-parse", "master")
+        rc, out = land(self.d, "feat-t")
+        self.assertEqual(rc, 1, out)
+        refused = [l for l in out.splitlines() if "REFUSED" in l]
+        self.assertEqual(len(refused), 1, out)                                   # one line
+        self.assertIn("the test run on srv was refused", refused[0])
+        self.assertIn("srv unreachable", refused[0])
+        self.assertIn("tools/land.sh --local feat-t", refused[0])
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)
+        self.assertTrue(git(self.d, "branch", "--list", "feat-t"))
+
+    def test_local_runs_the_pc_path_and_only_when_asked(self):
+        self.stub(self.DOWN)                                                     # srv would refuse: the flag is the one way round it, never automatic
+        verdict("LAND feat-t %s" % self.sha[:9])
+        rc, out = land(self.d, "--check", "--local", "feat-t")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("run on this PC", out)
+        rc, out = land(self.d, "--local", "feat-t")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("land_remote", out)
+        self.assertRegex(out, r"land\.sh: check wall \d+ s - land_pytest: PASS - 1 collected = 1 passed \+ 0 skipped \+ 0 xfailed \+ 0 xpassed \(wall \d+\.\d s\)")
+
+    def test_a_failed_test_on_srv_is_a_test_failure_not_an_srv_refusal(self):
+        for code in (1, 3):                                                      # 3 is also pytest's own internal-error code: only the land_remote line makes a refusal of srv
+            self.stub(self.RED % (code, code))
+            verdict("LAND feat-t %s" % self.sha[:9])
+            rc, out = land(self.d, "feat-t")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("the full suite fails on the merged tree", out)
+            self.assertNotIn("refused (", out)
+            self.assertNotIn("--local", out)
+
+
+class SuiteReport(Isolated):
+    """TK-1091 (item 7): a passing check leaves its count and its wall seconds in the landing log (0 of 15 logs had them: the output of a passing check was dropped)."""
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+
+    def test_a_passing_land_pytest_check_prints_the_count_and_the_wall_seconds(self):
+        cmds(self.d, {"check": '"$LAND_PYTHON" "$LAND_PYTEST" -q tests'})
+        sha = branch(self.d, "feat-t", {"tests/test_a.py": "def test_a():\n    assert 1\n\n\ndef test_b():\n    assert 2\n", "tests/conftest.py": ""})
+        verdict("LAND feat-t %s" % sha[:9])
+        rc, out = land(self.d, "feat-t")
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"land\.sh: check wall \d+ s - land_pytest: PASS - 2 collected = 2 passed \+ 0 skipped \+ 0 xfailed \+ 0 xpassed \(wall \d+\.\d s\)")
+        self.assertLess(out.index("check wall"), out.index("landed feat-t"))
+
+    def test_a_check_of_its_own_says_it_has_no_count_line(self):
+        sha = branch(self.d, "feat-a")
+        verdict("LAND feat-a %s" % sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"land\.sh: check wall \d+ s - no land_pytest count line")
 
 
 if __name__ == "__main__":

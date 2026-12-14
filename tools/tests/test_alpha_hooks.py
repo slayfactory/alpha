@@ -425,10 +425,10 @@ class SendToUser(unittest.TestCase):
                            env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
         self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"], "deny", p.stderr)
 
-    def test_stop_refuses_a_long_plain_closing_when_the_tool_is_listed(self):  # TK-1081: the alpha entry runs the base Stop check (one codebase)
+    def test_stop_does_not_refuse_a_long_plain_closing_when_the_tool_is_listed(self):  # TK-1081 / В-317: the alpha entry runs the base Stop check (one codebase); counted, never refused
         text = "Да: 5 из 5, прогон закончен.\nДальше — проверка."
         listing = {"type": "api-request-shape", "shape": {"tools": [{"name": "mcp__t3-code__send_to_user"}]}}
-        for tools, refused in (([listing], True), ([], False)):
+        for tools, refused in (([listing], False), ([], False)):
             d = {"hook_event_name": "Stop", "session_id": "au3", "transcript_path": transcript(*tools, user("Привет"), assistant(text)), "last_assistant_message": text}
             p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, timeout=30,
                                env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
@@ -813,7 +813,11 @@ class OwnerOrder(unittest.TestCase):
         names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")))
         self.assertEqual(names, ["pending-order-a_b_1.json", "pending-order-s2.json"])
         self.assertEqual(self.stop("Принято.", sid="a/b:1")["decision"], "block")
-        put(os.path.join(self.root, "kb", "decision", "В-995.md"))
+        card = os.path.join(self.root, "kb", "decision", "В-995.md")
+        put(card)
+        # a file's mtime comes from the kernel's coarse clock (a tick of 4-10 ms), `t` of the order from time.time(): in a warm worker (xdist, srv) the card written
+        # right after the prompt has an mtime BEFORE `t` and does not count (3 of 6 xdist runs failed on srv before this line, 0 of 10 after). The card is dated explicitly, no sleep.
+        os.utime(card, (time.time() + 60, time.time() + 60))
         self.assertIsNone(self.stop("Записал.", sid="a/b:1"))  # satisfied: only its own file goes
         self.assertEqual(list(self.pending()), ["s2"])
 

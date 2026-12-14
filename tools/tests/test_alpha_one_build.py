@@ -66,10 +66,15 @@ class Scope(unittest.TestCase):
         self.assertTrue(run("C:/elsewhere", BUILD, project="C:/visual projects/alpha"))
 
     def test_passes_outside_alpha(self):
-        self.assertFalse(run("C:/projects/other", BUILD + " -p alphabet"))
-        self.assertFalse(run("C:/work/alphabet-app", BUILD))
-        self.assertFalse(run("C:/visual projects/alphabet", BUILD))
-        self.assertFalse(run("C:/projects/other", BUILD))
+        # real directories below a fresh temp root: a Windows drive path (`C:/projects/other`) is a RELATIVE path on Linux, which resolved inside the checkout under test (srv: the alpha marker) and was denied
+        base = tempfile.mkdtemp()
+        other, app, near = (os.path.join(base, *p) for p in (("projects", "other"), ("work", "alphabet-app"), ("visual projects", "alphabet")))
+        for d in (other, app, near):
+            os.makedirs(d)
+        self.assertFalse(run(other, BUILD + " -p alphabet"))
+        self.assertFalse(run(app, BUILD))
+        self.assertFalse(run(near, BUILD))
+        self.assertFalse(run(other, BUILD))
 
     def test_remote_and_other_commands_pass_in_alpha(self):
         self.assertFalse(run("C:/visual projects/alpha", "ssh srv " + BUILD))
