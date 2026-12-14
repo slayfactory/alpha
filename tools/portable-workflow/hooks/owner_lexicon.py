@@ -11,6 +11,7 @@ DEAD = re.compile(r"\bтупик\w*|\bdead[- ]?ends?\b|\bwinners?\b|\bпобед
 CLEAR = re.compile(r"(?<![\w/.-])/clear\b")
 CRITIC_SAYS = re.compile(r"\b(?:fable-)?критик\s+(?:говорит|сказал|утверждает|полагает)|по\s+словам\s+критика|\bcritic\s+(?:says|said|thinks)\b", re.I)
 RENT = re.compile(r"\bаренд\w*|\bнанять\b|\bнаним\b|купить\s+сервер\w*|реальн\w+\s+деньг\w*|\bхедж\w*", re.I)
+AVG = re.compile(r"\bв\s+среднем\b|\bсредн(?:ее|его|ему|им|ий|яя|ей|юю|ие|их|ими)\b|\baverage\w*\b|\bon\s+avg\b", re.I)  # В-322: an average hides that the parts differ
 HASH = re.compile(r"(?<![\w/.#:@=-])(?=[0-9a-f]{7,12}(?![\w-]))(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,12}", re.I)
 SAID = re.compile(r"\b(?:вы|ты)\s+сказал\w*|\bкак\s+(?:вы|ты)\s+просил\w*", re.I)
 NEG = re.compile(r"\bне\b|\bбез\b|\bнет\b|\bни\b", re.I)  # «Аренду не берём» is a refusal, not a proposal
@@ -118,6 +119,8 @@ def coordinator_checks(text, last_owner=None, owner_texts=None, rent=True, hashe
         out.append(("rent", "Не предлагать аренду / найм / реальные деньги — ускоряй метод."))
     if hashes and HASH.search(b):
         out.append(("hash", "Без хэшей коммитов владельцу — словами, что сделано."))
+    if AVG.search(b):
+        out.append(("avg", "Без «в среднем» — части: по месяцам / группам, с числом каждой (В-322)."))
     if owner_texts is not None:
         sh = said_hit(text, owner_texts)
         if sh:

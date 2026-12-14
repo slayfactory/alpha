@@ -489,6 +489,12 @@ class Stop(unittest.TestCase):
         self.assertIsNone(self.stop("Готово: путь `/clear/x`, «/clear» не прошу, 3 файла.", sid="c2"))
         self.assertIsNone(self.stop("Победитель найден, критик говорит: работает. 3 файла.", sid="c3"))  # soft: counted, not returned
 
+    def test_average_word_is_hard_parts_and_quoted_pass(self):
+        self.assertIn("в среднем", self.stop("В среднем +3,2 % в месяц, 3 файла.", sid="a1")["reason"])
+        self.assertIn("в среднем", self.stop("Средний месяц +3 %, 3 файла.", sid="a2")["reason"])
+        self.assertIsNone(self.stop("По месяцам: 8 из 16 ≥ +3 %, 3 файла.", sid="a3"))
+        self.assertIsNone(self.stop("Владелец: «в среднем» не писать, 3 файла.", sid="a4"))
+
     def test_first_line_is_logged_only_rent_not_checked_hashes_hard(self):
         self.assertIsNone(self.stop("Закоммичено.", first="коммит сделал?", sid="f1"))
         self.assertIsNone(self.stop("Нужна аренда сервера.", sid="f2"))  # a trading-research row: not in the user-level rules
