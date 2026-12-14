@@ -111,6 +111,4 @@
 @AD:^                                              => tools/tests/test_map_covers.py
 @AD:^(?!docs/|kb/)                                 => tools/tests/test_land_select.py
 # TK-1104: the export of the portable workflow into the slaywf repository (tools/slaywf_export.py): its test exports the tree and the portable tests of the commit (and prunes / rewrites them by name), so an edit of the tool, the tree or one of those tests runs it;
-# wfroot.py is the one place the tests find the tree (alpha layout or exported layout): an edit of it runs every test that imports it
 ^tools/(slaywf_export\.py|portable-workflow/|tests/(test_(portable_land|workflow_hooks|hook_launch|child_limit|subagent_start|land_select|new_project)|conftest|land_fakes|fakeclock)\.py$) => tools/tests/test_slaywf_export.py
-^tools/tests/wfroot\.py$                                      => tools/tests/test_slaywf_export.py tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_subagent_start.py tools/tests/test_portable_land.py tools/tests/test_land_select.py

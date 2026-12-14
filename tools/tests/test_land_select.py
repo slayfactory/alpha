@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_land as TL  # noqa: E402  (its repo / branch / land helpers; used as a module so pytest does not collect its classes twice)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-from wfroot import PW, ROOT  # noqa: E402  (TK-1104: the one place the tree is found; ROOT is the alpha checkout, the real map below is alpha's)
-SELECT = os.path.join(PW, "bin", "land_select.py")
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+SELECT = os.path.join(ROOT, "tools", "portable-workflow", "bin", "land_select.py")
 MAP = """# test map
 ^tools/portable-workflow/hooks/ => tools/tests/test_hooks.py
 ^tools/kb\\.py$ => tools/tests/test_kb.py
