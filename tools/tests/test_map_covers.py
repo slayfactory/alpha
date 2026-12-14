@@ -82,6 +82,7 @@ NOT_READS = {
     ("test_child_limit.py", "tools/kb.py"): "text of a fake brief for the file-clash check",
     ("test_child_limit.py", "tools/land.sh"): "text of a fake brief for the file-clash check",
     ("test_land_select.py", "tools/kb.py"): "a row of the throw-away map of a temp repo",
+    ("test_workflow_hooks.py", "tools/kb.py"): "a command line of the KEPT list (`python tools/kb.py check`) fed to the pretool hook as text for the secret-masking log check; the hook only parses it, nothing opens or runs kb.py",
 }
 
 
