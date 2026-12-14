@@ -10,7 +10,7 @@ Invoked at the end of every other playbook. «Trunk» = the project's main branc
 
 **Weight by size:** a diff whose every path is a handoff file (`*handoff*.md`) in `docs/plan/`, deletes nothing and changes ≤ 40 lines is DOCS WEIGHT: `land.sh` needs no verifier LAND for it, runs `.claude/land-check-docs` instead of `.claude/land-check`, and a LAND for an older head stays valid over such a tail. Any other document (decisions, rules, protocols, research) and the rule files (the `.claude` directory, `tools/`, `AGENTS.md`, `CLAUDE.md`) keep the verifier. The rule is code: no environment variable changes it. A project check may run its tests in parallel: `python "$LAND_PYTEST" -q <tests dir>` (`-n auto`, serial when xdist is absent, tests marked `serial` in a second pass).
 
-**Test selection (optional):** a `.claude/land-test-map` on the trunk (`path regex => test files`, see `land_select.py`) makes `land.sh` run only the test files of the touched modules (`$LAND_TESTS` for the check command); an unmapped code path refuses, a change of the map / selector / conftest or `--full` runs everything.
+**Test selection (optional):** a `.claude/land-test-map` on the trunk (`path regex => test files`, see `land_select.py`) makes `land.sh` run only the test files of the touched modules (`$LAND_TESTS` for the check command); an unmapped code path refuses, a change of the selector / conftest / `land_pytest.py` or `--full` runs everything; a change of the map runs the tests of the rows it adds or changes plus the map's own row (and refuses a deleted row that leaves a file with none); an `@ONLY:` row gates slow tests to the machinery they test.
 
 **Report:** branch, head SHA, gate command and result, verifier verdict, merge SHA or why not merged.
 
