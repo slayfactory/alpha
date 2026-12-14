@@ -554,7 +554,7 @@ class Resolution(unittest.TestCase):
         """TK-1093: counted on a simulated clock, not in wall seconds. The description file appears after the third poll; the hook polls once more and returns,
         long before the 3.0 s budget (the wall-clock twin: test_the_description_arrives_while_the_hook_waits_wall_time, marked timing)."""
         e = Env({"TK-4": card("TK-4", "open", "- four")})
-        clk, polls, real = FakeClock(), [], S.description_of
+        clk, polls, real = FakeClock(), [], S.resolve  # TK-1090: the look at the sources is resolve(); only a critic / turbo-critic / verifier polls
 
         def late(inp):
             r = real(inp)
@@ -562,8 +562,8 @@ class Resolution(unittest.TestCase):
             if len(polls) == 3:
                 e.child("a1", meta={"description": "исп · TK-4 · x · v1"})
             return r
-        with mock.patch.object(S, "description_of", late), clk.patched():
-            out = e.build("a1", wait=3.0)
+        with mock.patch.object(S, "resolve", late), clk.patched():
+            out = e.build("a1", "verifier", wait=3.0)
         self.assertIn("TK-4 [open]", out)
         self.assertEqual(len(polls), 4)  # three polls that found nothing, the fourth found it
         self.assertEqual(len(clk.sleeps), 3)
@@ -590,7 +590,7 @@ class Resolution(unittest.TestCase):
         e.child("a1", meta={"description": "just words"})
         clk = FakeClock()
         with clk.patched():
-            self.assertEqual(e.build("a1", wait=3.0), "")
+            self.assertEqual(e.build("a1", "critic", wait=3.0).count("Task card"), 0)  # a critic polls, but the description is there at once: no sleep
         self.assertEqual(clk.sleeps, [])
 
     @pytest.mark.timing  # TK-1093: the old wall-clock form (1.0 s); skipped unless ALPHA_TIMING_TESTS=1

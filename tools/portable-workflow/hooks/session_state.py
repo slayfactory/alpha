@@ -17,8 +17,8 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 MAX_LINES = 60
 BUDGET_S = 1.6  # the whole block must stay under 2 s
@@ -205,10 +205,13 @@ def build(cwd, records=None, extra=None, clock=None, session_id=None, now=None):
     rows = land_rows(records)
     others = [w for w in wts[1:] if w["branch"] != trunk]
     landings_args = ("log", "--first-parent", "--merges", f"-{MERGES}", "--date=format:%d.%m %H:%M", "--format=%h %cd %s", trunk) if trunk else None
-    with ThreadPoolExecutor(2) as pool:  # two independent git calls (0.2-0.5 s each on a loaded Windows PC) in the time of the slower; with `worktree list` three processes in all
-        f_info = pool.submit(heads_state, cwd, clock, [w["head"] for w in others], trunk)
-        f_land = pool.submit(git, cwd, clock, *landings_args) if landings_args else None
-        (info, in_trunk), merges = f_info.result(), (f_land.result() if f_land else "")
+    got = {}   # two independent git calls (0.2-0.5 s each on a loaded Windows PC) in the time of the slower; with `worktree list` three processes in all.
+    # A plain thread, not concurrent.futures (it imports logging: the import-set guard of TK-1093, ImportSet, forbids both in the SessionStart hook).
+    t_info = threading.Thread(target=lambda: got.update(info=heads_state(cwd, clock, [w["head"] for w in others], trunk)), daemon=True)
+    t_info.start()
+    merges = git(cwd, clock, *landings_args) if landings_args else ""
+    t_info.join()
+    info, in_trunk = got.get("info", ({}, set()))
     try:
         kids = live_children(session_id, now)
     except Exception as e:  # the children section must not hide the generic ones
