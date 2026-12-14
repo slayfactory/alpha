@@ -20,7 +20,7 @@ import subprocess
 import time
 
 TRUNKS = tuple((os.environ.get("LAND_TRUNK") or "master").split(","))
-MSG = "Master moves only via `bash tools/land.sh <branch> [TK-N]` (LAND check, tag, cleanup) — no raw merge / pull / reset / update-ref / push onto it."
+MSG = "Master moves only via `bash tools/land.sh <branch> [TK-N] > <log> 2>&1` (LAND check, tag, cleanup) — no raw merge / pull / reset / update-ref / push onto it."
 NO_MERGE = ("--abort", "--continue", "--quit")
 WRAP = {"sudo", "time", "nohup", "exec", "env", "command", "builtin", "nice", "then", "do", "else", "{", "(", "!", "&"}
 GIT_ARG2 = ("-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")

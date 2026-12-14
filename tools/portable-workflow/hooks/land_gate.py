@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-MSG = "The default branch moves only via `bash ~/.claude/bin/land.sh <branch>` after a verifier LAND - no raw merge / pull / cherry-pick / rebase / reset / update-ref / push onto it."
+MSG = "The default branch moves only via `bash ~/.claude/bin/land.sh <branch> > <log> 2>&1` after a verifier LAND - no raw merge / pull / cherry-pick / rebase / reset / update-ref / push onto it."
 NO_MERGE = ("--abort", "--continue", "--quit")
 WRAP = {"sudo", "time", "nohup", "exec", "env", "command", "builtin", "nice", "then", "do", "else", "{", "(", "!", "&"}
 GIT_ARG2 = ("-c", "--git-dir", "--work-tree", "--namespace", "--exec-path")

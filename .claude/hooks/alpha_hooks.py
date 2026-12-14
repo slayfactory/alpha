@@ -309,6 +309,7 @@ CAP_FD_DUP = re.compile(r"(\d*)>&(\d+|-)")
 CAP_REDIR = re.compile(r"(\d*|\*)>>?\s*([^\s;&|<>()\x00]+)")  # fd "" / 1 / * = stdout (2> is stderr only); `&>` is rewritten to `1>` before
 CAP_WRAP = ("time", "sudo", "env", "nohup", "exec", "command", "nice")
 CAP_SCRIPTS = ("vps-check.sh", "land.sh")
+CAP_DRY = {"--check", "--sweep", "--cleanup"}  # land.sh modes that print a few lines and change nothing without --apply
 CAP_QUIET = re.compile(r"^(?:--quiet|-[a-zA-Z]*q[a-zA-Z]*)$")
 
 
@@ -331,9 +332,11 @@ def cap_kind(seg):
         sub = next((w for w in words[1:] if not w.startswith(("-", "+"))), "")
         return "cargo" if sub in CARGO_LOCAL else None
     if w0 in CAP_SCRIPTS:
-        return w0
+        return None if base(w0) == "land.sh" and CAP_DRY.intersection(words[1:]) else w0
     if w0 in ("bash", "sh", "zsh", "source", "."):
         script = next((w for w in words[1:] if not w.startswith("-")), "")
+        if base(script) == "land.sh" and CAP_DRY.intersection(words[1:]):  # `land.sh --check|--sweep|--cleanup`: short dry runs
+            return None
         return base(script) if base(script) in CAP_SCRIPTS else None
     return None
 

@@ -537,7 +537,7 @@ class OutputCap(unittest.TestCase):
                   "pytest -q tools/tests/a.py tools/tests/b.py | tail -20",  # two files: not the short form
                   "pytest tools/tests/a.py | tail -20",  # not quiet
                   "pytest -q tools/tests/a.py | head -20",  # not tail
-                  "bash land.sh worktree-x TK-1", "./land.sh worktree-x", "cd wt && bash tools/vps-check.sh wt test fill",
+                  "bash land.sh worktree-x TK-1", "./land.sh worktree-x", "bash land.sh --full worktree-x", "cd wt && bash tools/vps-check.sh wt test fill",
                   "CHECK_HOST=srv bash tools/vps-check.sh wt all", "cargo test --release", "timeout 600 pytest tools/tests/a.py tools/tests/b.py",
                   "pytest tools/tests/a.py tools/tests/b.py 2>&1", "pytest tools/tests/a.py tools/tests/b.py 2>/dev/null",
                   "pytest tools/tests/a.py tools/tests/b.py > /dev/null 2>&1", "pytest tools/tests/a.py tools/tests/b.py 2> err.log",
@@ -553,7 +553,9 @@ class OutputCap(unittest.TestCase):
             self.assertEqual(self.ids(c), [], c)
 
     def test_text_commands_and_cheap_cargo_pass(self):  # a command that only NAMES the runner is not a run
-        for c in ("git commit -m 'run pytest and land.sh'", "cat land.sh | head -20", "grep -n pytest land.sh", "sed -n 1,20p tools/vps-check.sh",
+        for c in ("bash land.sh --check worktree-x TK-1", "bash land.sh --full --check worktree-x", "bash land.sh --sweep", "bash land.sh --sweep --apply",
+                  "bash land.sh --cleanup --apply --tag", "./land.sh --check worktree-x",  # TK-1087 v3: the short dry runs of land.sh need no redirect
+                  "git commit -m 'run pytest and land.sh'", "cat land.sh | head -20", "grep -n pytest land.sh", "sed -n 1,20p tools/vps-check.sh",
                   "git diff -- land.sh", "cargo fmt --check", "cargo --version", "ls", "echo pytest", "ssh root@5.231.25.224 'cd /x && pytest -q a.py'"):
             self.assertEqual(self.ids(c), [], c)
 
