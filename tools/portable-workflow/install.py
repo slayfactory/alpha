@@ -23,9 +23,9 @@ PRE = SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp_
 POST = SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send"  # a cancelled delegated task frees its slot; a message to a stopped child resumes it (TK-1076)
 EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
+BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
 HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py")  # copied next to the hook
 ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"}  # native child cap (4 + 1 floating) and no nesting; Claude Code docs, env-vars, v2.1.217+
-BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
 
 
 def same_text(a, b):

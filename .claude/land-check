@@ -1,2 +1,2 @@
-# tools/land.sh, the full suite on the merged tree: ONE command (parallel + the serial group; the only place the full suite runs)
-"$LAND_PYTHON" "$LAND_PYTEST" -q tools/tests/
+# tools/land.sh, the suite on the merged tree: ONE command; the test files come from .claude/land-test-map (land_select.py) in LAND_TESTS, empty = the whole of tools/tests/ (also --full, and any change of the test infrastructure)
+"$LAND_PYTHON" "$LAND_PYTEST" -q ${LAND_TESTS:-tools/tests/}

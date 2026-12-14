@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # land.sh - the one way a topic branch lands on the default branch of any git repo (installed to ~/.claude/bin/land.sh; gate: ~/.claude/hooks/land_gate.py).
 #   land.sh <branch>          verify the verifier's LAND for the head SHA, merge --no-ff, run the project's check, commit, tag archive/<branch>, clean worktree + branch
-#   land.sh --check <branch>  only the preconditions (nothing is changed)
+#   land.sh --check <branch>  only the preconditions (nothing is changed); prints the test selection
+#   land.sh --full <branch>   the whole suite instead of the selected test files (combines with --check)
+# TEST SELECTION (optional, TK-1078): a file `.claude/land-test-map` on the trunk (path regex => test files; format in land_select.py) makes the landing run only the test files of
+# the touched modules: land_select.py reads the diff trunk...branch and the map FROM THE TRUNK, and hands the files to the check in $LAND_TESTS (empty = the check's own default, the whole
+# suite: write `"$LAND_PYTHON" "$LAND_PYTEST" -q ${LAND_TESTS:-tests/}`). A code path with no row refuses; docs / kb / `-` rows only = NONE (the check is skipped, said aloud);
+# a changed conftest.py / pytest config / the map / the selector / `.claude/land-*` / --full = the whole suite. No map on the trunk = the check as before.
 # Run from the main checkout with the default branch checked out. Default branch: $LAND_TRUNK, else origin/HEAD, else master / main.
 # The project's check: a file `.claude/land-check` on the trunk with ONE command (run in the merged tree, before the commit); none = a refusal (the file may say `no check`).
 # The suite: put `"$LAND_PYTHON" "$LAND_PYTEST" -q <tests dir>` in that file to run it in parallel (-n auto, serial when xdist is absent, tests marked `serial` in a second serial pass).
@@ -17,10 +22,10 @@ set -u
 die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
 
-only_check=0
-if [ "${1:-}" = "--check" ]; then only_check=1; shift; fi
+only_check=0; FULLSUITE=0
+while [ "${1:-}" = "--check" ] || [ "${1:-}" = "--full" ]; do [ "$1" = "--check" ] && only_check=1 || FULLSUITE=1; shift; done
 B=${1:-}
-[ -n "$B" ] || die "usage: land.sh [--check] <branch>"
+[ -n "$B" ] || die "usage: land.sh [--check] [--full] <branch>"
 git rev-parse --show-toplevel >/dev/null 2>&1 || die "not a git repository"
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT" || die "cannot enter $ROOT"
@@ -36,6 +41,7 @@ land_pick_python   # the first of python python3 py with pytest, else one refusa
 WEIGHT="$HERE/land_weight.py"
 [ -f "$WEIGHT" ] || die "land_weight.py not found next to land.sh (run the portable-workflow installer)"
 LAND_PYTEST="$HERE/land_pytest.py"
+SELECT="$HERE/land_select.py"
 TRUNK=$("$PY" -S "$GATE" trunk "$ROOT") || die "cannot tell the default branch (set LAND_TRUNK, or create master / main)"
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
@@ -57,7 +63,14 @@ if WHY=$("$PY" -S "$WEIGHT" weight "$TRUNK" "$B" --merge-base); then DOCSW=1; EV
 elif ! EVID=$("$PY" -S "$GATE" verify "$B" "$ROOT"); then   # no LAND for the head: a LAND for an ancestor with only docs weight after it still counts
   E2=$("$PY" -S "$WEIGHT" record "$B" --gate "$GATE" --root "$ROOT") && EVID=$E2 || die "$EVID"
 fi
-echo "preconditions ok: $B @ $S9 ($AHEAD commits) - $EVID"
+has_map() { git cat-file -e "$TRUNK:.claude/land-test-map" 2>/dev/null; }
+land_selection() { local a=(); [ $FULLSUITE = 1 ] && a+=(--full); [ -n "${1:-}" ] && a+=(--exists-in "$1"); "$PY" -S "$SELECT" "$TRUNK" "$B" ${a[@]+"${a[@]}"}; }
+SEL=""
+if [ $DOCSW = 0 ] && { has_map || [ $FULLSUITE = 1 ]; }; then
+  [ -f "$SELECT" ] || die "land_select.py not found next to land.sh (run the portable-workflow installer)"
+  SEL=$(land_selection "$B") || die "test selection refused (see above)"
+fi
+echo "preconditions ok: $B @ $S9 ($AHEAD commits) - $EVID${SEL:+; tests: $SEL}"
 [ $only_check = 0 ] || exit 0
 
 # ---- the land ----
@@ -65,10 +78,16 @@ echo "preconditions ok: $B @ $S9 ($AHEAD commits) - $EVID"
 # the trunk moves only with the final fast-forward to the merge commit made there.
 land_wt_open "$TRUNK" "$B"
 git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts - merge $TRUNK into the branch first (a task for its worker)"
+LAND_TESTS=""
+if [ -n "$SEL" ]; then   # the selection again on the merged tree (the named files must exist there)
+  SEL=$( (cd "$LANDWT" && land_selection "") ) || die "test selection refused (see above)"
+  case "$SEL" in FULL|NONE) ;; *) LAND_TESTS="$SEL";; esac
+fi
 [ $DOCSW = 1 ] && CHECK=$(trunk_cmd land-check-docs)   # docs weight runs the docs check instead (optional: none = nothing to run, said aloud)
-if [ -z "$CHECK" ]; then echo "land.sh: docs weight and no .claude/land-check-docs on $TRUNK - no check run"
+if [ "$SEL" = NONE ]; then echo "land.sh: no test file is touched by this diff (the map says NONE) - no check run"
+elif [ -z "$CHECK" ]; then echo "land.sh: docs weight and no .claude/land-check-docs on $TRUNK - no check run"
 elif [ "$CHECK" = "no check" ]; then echo "land.sh: the check file says «no check» - no check run"
-elif ! OUT=$( (cd "$LANDWT" && land_clean_run "$CHECK" LAND_PYTHON="$PY" LAND_PYTEST="$LAND_PYTEST" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B") 2>&1); then   # a CLEAN environment: only the whitelist + these values
+elif ! OUT=$( (cd "$LANDWT" && land_clean_run "$CHECK" LAND_PYTHON="$PY" LAND_PYTEST="$LAND_PYTEST" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="$LAND_TESTS") 2>&1); then   # a CLEAN environment: only the whitelist + these values
   echo "$OUT" | tail -5 >&2; die "the project check fails on the merged tree: $CHECK"
 fi
 git -C "$LANDWT" commit -q -m "Merge $B: landed by land.sh at $S9" || die "merge commit failed"

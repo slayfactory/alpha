@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/land.sh — the one way a topic branch lands on the trunk (playbooks/landing.md; the gate on a raw `git merge` is .claude/hooks/land_gate.py).
 #   tools/land.sh <branch> [TK-NNNN]      checks, merge --no-ff, kb check, commit, push, tag archive/<branch>, clean worktree + branches
-#   tools/land.sh --check <branch> [TK-NNNN]   only the preconditions (nothing is changed)
+#   tools/land.sh --check <branch> [TK-NNNN]   only the preconditions (nothing is changed); prints the tests the landing would run
+#   tools/land.sh --full <branch> [TK-NNNN]    the whole suite instead of the selected test files (combines with --check)
 #   tools/land.sh --cleanup [--apply] [--tag]   branches already merged into the trunk that carry an archive/<name> tag; --tag tags the
 #                                         untagged merged ones first (dry-run unless --apply)
 #   tools/land.sh --sweep [--apply]       merged local branches and their idle worktrees (dry-run prints counts, names and the reason a worktree is kept;
@@ -17,7 +18,10 @@
 # Env read by this script: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_NO_PUSH=1 (no remote steps), LAND_LIVE_DAYS (--cleanup only), HOME (the LAND records path). NO environment variable replaces, skips or loosens a check: the commands are files committed on the TRUNK
 # (read with `git show <trunk>:.claude/<file>`, never from the working tree, the branch being landed or the environment; the first non-comment line is run with bash -c):
 #   .claude/land-card         the kb card gate (before the merge and the suite)        .claude/land-kb      the kb check on the merged tree
-#   .claude/land-check        the full suite on the merged tree (land_pytest.py: -n auto + the `serial` group; the only place the full suite runs)
+#   .claude/land-check        the suite on the merged tree (land_pytest.py: -n auto + the `serial` group) over $LAND_TESTS, default the whole of tools/tests/
+#   .claude/land-test-map     (TK-1078) path regex => test files: the landing runs only the test files of the touched modules (land_select.py: the diff trunk...branch);
+#                             an unmapped code path refuses; test infrastructure (conftest.py, the map, the selector ...) or --full forces the whole suite; only docs / kb /
+#                             `-` rows = no suite (the kb check stays). The map comes from the trunk commit, like the commands.
 #   .claude/land-check-allow  (optional) node ids that may fail, one per line; a failed id outside it, an ERROR row or no FAILED row refuses
 # The three commands are required (a missing one is a refusal). They run in a CLEAN environment (land_lib.sh: `env -i` + a whitelist; no LAND_ / PYTEST_ / PYTHON* / GIT_ variable
 # of the caller gets in) with LAND_PYTHON (the chosen interpreter), LAND_PYTEST, LAND_TRUNK, LAND_BRANCH set by this script; land_pytest.py passes only on a COUNT (see its header).
@@ -135,10 +139,10 @@ EOT
   exit 0
 fi
 
-only_check=0
-if [ "${1:-}" = "--check" ]; then only_check=1; shift; fi
+only_check=0; FULLSUITE=0
+while [ "${1:-}" = "--check" ] || [ "${1:-}" = "--full" ]; do [ "$1" = "--check" ] && only_check=1 || FULLSUITE=1; shift; done
 B=${1:-}; TK=${2:-}
-[ -n "$B" ] || die "usage: tools/land.sh [--check] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
+[ -n "$B" ] || die "usage: tools/land.sh [--check] [--full] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
 [ -z "$TK" ] || echo "$TK" | grep -qE '^TK-[0-9]+$' || die "second argument is a card id TK-NNNN, got «$TK»"
 
 # ---- preconditions ----
@@ -150,7 +154,10 @@ cd "$ROOT" || die "cannot enter $ROOT"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
 # every command below runs through run_check: a CLEAN environment (land_clean_run, a whitelist) + the interpreter chosen once and the script's own LAND_* values
-run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B"; }
+run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="${LAND_TESTS:-}"; }
+# the test selection (TK-1078): FULL | NONE | the test files of the touched modules; "" = no map on the trunk (the land-check default = the whole suite)
+land_selection() { local a=(); [ $FULLSUITE = 1 ] && a+=(--full); [ -n "${1:-}" ] && a+=(--exists-in "$1"); "$PY" -S "$LW/land_select.py" "$TRUNK" "$B" ${a[@]+"${a[@]}"}; }
+has_map() { git cat-file -e "$TRUNK:.claude/land-test-map" 2>/dev/null; }
 CARDCMD=$(trunk_cmd land-card); KBCMD=$(trunk_cmd land-kb); SUITECMD=$(trunk_cmd land-check)
 for n in card:"$CARDCMD" kb:"$KBCMD" check:"$SUITECMD"; do [ -n "${n#*:}" ] || die "no .claude/land-${n%%:*} (one command line) committed on $TRUNK - the check commands come only from the trunk"; done
 git rev-parse -q --verify "refs/heads/$B" >/dev/null || die "no local branch «$B»"
@@ -232,7 +239,11 @@ fi
 #     «Algorithm:», «Weak points», the run metrics; a miss used to cost a whole suite run first). The command is .claude/land-card of the trunk.
 CGOUT=$(run_check "$CARDCMD" 2>&1) || { echo "$CGOUT" | tail -8 >&2; die "kb card gate: a card of $B set to done lacks required parts (see above)"; }
 
-echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES"
+if [ $DOCSW = 0 ]; then   # the selection is decided (and an unmapped code path refused) BEFORE the merge and the suite
+  if has_map || [ $FULLSUITE = 1 ]; then SEL=$(land_selection "$B") || die "test selection refused (see above)"; else SEL=FULL; fi
+  case "$SEL" in FULL) TESTS_LINE="tests: the whole suite";; NONE) TESTS_LINE="tests: none (no path a test reads)";; *) TESTS_LINE="tests: $SEL";; esac
+else TESTS_LINE="tests: none (docs weight)"; fi
+echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES; $TESTS_LINE"
 [ $only_check = 0 ] || exit 0
 
 # ---- the land ----
@@ -241,9 +252,15 @@ echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES"
 land_wt_open "$TRUNK" "$B"
 git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"
 if ! KBOUT=$( (cd "$LANDWT" && run_check "$KBCMD") 2>&1); then echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
-if [ $DOCSW = 1 ]; then :   # docs weight: the kb check above is the check; no suite (a deleted file or docs/research is never docs weight, so no Chronicle check applies)
+LAND_TESTS=""
+if [ $DOCSW = 0 ]; then   # the selection on the merged tree (the files must exist there); FULL / "" = the land-check default, the whole suite
+  if has_map || [ $FULLSUITE = 1 ]; then SEL=$( (cd "$LANDWT" && land_selection "") ) || die "test selection refused (see above)"; else SEL=FULL; fi
+  case "$SEL" in FULL) ;; NONE) ;; *) LAND_TESTS="$SEL";; esac
+  [ "$SEL" != NONE ] || echo "land.sh: no test file is touched by this diff - the kb check is the check"
+fi
+if [ $DOCSW = 1 ] || [ "${SEL:-}" = NONE ]; then :   # docs weight / nothing a test reads: the kb check above is the check; no suite (a deleted file or docs/research is never docs weight, so no Chronicle check applies)
 else
-# the full suite: only here, after the kb check, on the merged tree; a failure refuses unless EVERY failed node id is allowlisted (no error rows, no other id)
+# the suite (the selected test files, or all of it): only here, after the kb check, on the merged tree; a failure refuses unless EVERY failed node id is allowlisted (no error rows, no other id)
 ALLOW=$(trunk_file land-check-allow | grep -v '^[[:space:]]*\(#\|$\)')
 if ! TOUT=$( (cd "$LANDWT" && run_check "$SUITECMD") 2>&1); then
   FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
