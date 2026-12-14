@@ -28,7 +28,6 @@ EXTRA_MAX = 18
 MERGES = 10
 STALE_S = 2 * 3600  # child_limit.STALE_S: an entry older than this is a lost event, not a live child
 STALE_LIST = 4  # names of stale worktrees in the summary line
-TRUNK_SHAS = 3000
 RECORDS = os.path.join(os.path.expanduser("~"), ".claude", "land-records.jsonl")  # the verifier-stop hook writes it (land_gate.RECORDS); a project may re-point
 ERROR_LOG = os.environ.get("SESSION_STATE_LOG") or os.path.join(os.path.expanduser("~"), ".claude", "session-state-errors.log")
 
@@ -44,15 +43,21 @@ class Clock:
         return time.time() >= self.end
 
 
-def git(cwd, clock, *args):
-    """stdout of one git call (stripped), '' on any failure or when the time budget is spent."""
+def git_out(cwd, clock, *args):
+    """stdout of one git call (stripped); None on any failure or when the time budget is spent (a failure is not an empty answer)."""
     if clock.over():
-        return ""
+        return None
     try:
         p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=clock.left())
-        return p.stdout.strip() if p.returncode == 0 else ""
+        return p.stdout.strip() if p.returncode == 0 else None
     except Exception:
-        return ""
+        return None
+
+
+def git(cwd, clock, *args):
+    """stdout of one git call (stripped), '' on any failure or when the time budget is spent."""
+    out = git_out(cwd, clock, *args)
+    return "" if out is None else out
 
 
 def trunk_of(cwd, clock, wts=()):
@@ -109,27 +114,27 @@ def land_status(rows, branch, head):
     return (last.get("verdict") or "no record") if last else "no record"
 
 
-def commit_info(cwd, clock, heads):
-    """{head sha: (commit unix time, subject)} in one `git log --no-walk` call."""
+def heads_state(cwd, clock, heads, trunk):
+    """({head sha: (commit unix time, subject)}, {heads already inside the trunk}) from ONE git call (TK-1090 v4: it was two, `log --no-walk` and a 3000-sha `rev-list` of the trunk).
+    `git log <heads> ^<trunk>` lists the commits the trunk does not hold, so a head that is NOT in its output is reachable from the trunk (at any depth, no window): stale. Such a head
+    has no subject here (a live child just branched from the trunk head shows `[no record]` only). Without a trunk nothing is stale: `--no-walk`. A failed call gives ({}, set()):
+    no head is called stale on a failure."""
     heads = [h for h in dict.fromkeys(heads) if h]
     if not heads:
-        return {}
-    out = {}
-    for ln in git(cwd, clock, "log", "--no-walk", "--format=%H%x09%ct%x09%s", *heads).splitlines():
+        return {}, set()
+    fmt = "--format=%H%x09%ct%x09%s"
+    out = git_out(cwd, clock, "log", fmt, *heads, f"^refs/heads/{trunk}", "--") if trunk else git_out(cwd, clock, "log", "--no-walk", fmt, *heads, "--")
+    if out is None:
+        return {}, set()
+    wanted, info = set(heads), {}
+    for ln in out.splitlines():
         parts = ln.split("\t", 2)
-        if len(parts) == 3:
+        if len(parts) == 3 and parts[0] in wanted:
             try:
-                out[parts[0]] = (int(parts[1]), parts[2])
+                info[parts[0]] = (int(parts[1]), parts[2])
             except ValueError:
                 pass
-    return out
-
-
-def trunk_shas(cwd, clock, trunk):
-    """The newest TRUNK_SHAS commits of the trunk as a set (one call): a worktree head inside it is already landed. Branch or detached alike."""
-    if not trunk:
-        return set()
-    return set(git(cwd, clock, "rev-list", f"--max-count={TRUNK_SHAS}", trunk).split())
+    return info, ({h for h in heads if h not in info} if trunk else set())
 
 
 def children_dir():
@@ -200,12 +205,10 @@ def build(cwd, records=None, extra=None, clock=None, session_id=None, now=None):
     rows = land_rows(records)
     others = [w for w in wts[1:] if w["branch"] != trunk]
     landings_args = ("log", "--first-parent", "--merges", f"-{MERGES}", "--date=format:%d.%m %H:%M", "--format=%h %cd %s", trunk) if trunk else None
-    with ThreadPoolExecutor(3) as pool:  # three independent git calls (0.2-0.5 s each on a loaded Windows PC) in the time of the slowest
-        f_info = pool.submit(commit_info, cwd, clock, [w["head"] for w in others])
-        f_trunk = pool.submit(trunk_shas, cwd, clock, trunk)
+    with ThreadPoolExecutor(2) as pool:  # two independent git calls (0.2-0.5 s each on a loaded Windows PC) in the time of the slower; with `worktree list` three processes in all
+        f_info = pool.submit(heads_state, cwd, clock, [w["head"] for w in others], trunk)
         f_land = pool.submit(git, cwd, clock, *landings_args) if landings_args else None
-        info, in_trunk = f_info.result(), f_trunk.result()
-        merges = f_land.result() if f_land else ""
+        (info, in_trunk), merges = f_info.result(), (f_land.result() if f_land else "")
     try:
         kids = live_children(session_id, now)
     except Exception as e:  # the children section must not hide the generic ones

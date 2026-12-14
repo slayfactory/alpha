@@ -14,6 +14,8 @@
 ^tools/tests/test_land\.py$                         => tools/tests/test_land_select.py
 ^tools/tests/test_chron\.py$                        => tools/tests/test_chron_fmap.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py
 ^tools/tests/test_land_select\.py$                 => tools/tests/test_land.py tools/tests/test_portable_land.py
+# the frozen copy of the TK-1073 card that test_subagent_start reads (a test must not read the live card, whose text moves: TK-1090 v4)
+^tools/tests/fixtures/TK-1073-card\.md$ => tools/tests/test_subagent_start.py
 # every change inside tools/tests/ re-runs the check that the map still covers what the tests read (a new test is what introduces a new read)
 ^tools/tests/                                      => tools/tests/test_map_covers.py
 

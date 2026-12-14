@@ -14,6 +14,8 @@ import time
 import unittest
 from unittest import mock
 
+import pytest
+
 PW = os.path.join(os.path.dirname(__file__), "..", "portable-workflow")
 HOOK = os.path.join(PW, "hooks", "subagent_start.py")
 INSTALL = os.path.join(PW, "install.py")
@@ -199,7 +201,7 @@ class WorktreeCards(unittest.TestCase):
         self.assertIn("The seven moves", ctx)  # the moves do not depend on the card
         self.assertEqual((r["outcome"], r["reason"], r["candidates"]), ("silent", "ambiguous", 2))
 
-    REAL_1073 = os.path.join(os.path.dirname(__file__), "..", "..", "kb", "task", "TK-1073.md")  # the real card of the turbo-critic's task
+    REAL_1073 = os.path.join(os.path.dirname(__file__), "fixtures", "TK-1073-card.md")  # a frozen copy of the real card of the turbo-critic's task (a test must not read the live card, whose text moves)
 
     def two_named(self, trunk, copy_a, copy_b):
         """The real TK-1073 case (TK-1090 v3): a brief that names TWO worktrees; copy_* / trunk are the card texts (None = no file there)."""
@@ -327,20 +329,30 @@ class Rows(unittest.TestCase):
             S.log_row({"outcome": "silent"})
             self.assertFalse(os.path.exists(S.ROWS))
 
+    WAIT_CASES = (("executor", CFG, False), ("general-purpose", CFG, False), ("reader", CFG, False),
+                  ("critic", {}, False), ("verifier", {"moves_doc": "x.md"}, False),  # no --cards: nothing depends on the description
+                  ("critic", CFG, True), ("turbo-critic", CFG, True), ("verifier", CFG, True))
+
     def test_who_waits_a_critic_turbo_critic_verifier_with_cards_only(self):  # TK-1090 v2: every other start looks once; the moves need no description
         e = Env({"TK-1": card("TK-1")})
         e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))  # nothing names agent «nobody»: a poll would last the whole window
-        for agent_type, cfg, waits in (("executor", CFG, False), ("general-purpose", CFG, False), ("reader", CFG, False),
-                                       ("critic", {}, False), ("verifier", {"moves_doc": "x.md"}, False),  # no --cards: nothing depends on the description
-                                       ("critic", CFG, True), ("turbo-critic", CFG, True), ("verifier", CFG, True)):
+        for agent_type, cfg, waits in self.WAIT_CASES:
             t = time.time()
             ctx, r = self.row(e, "nobody", agent_type, wait=0.5, cfg=cfg)
             dt = time.time() - t
             self.assertEqual(r["wait"].startswith("poll"), waits, (agent_type, cfg, r["wait"]))
-            self.assertEqual(dt >= 0.5, waits, (agent_type, cfg, dt))
+            self.assertEqual(dt >= 0.5, waits, (agent_type, cfg, dt))  # a lower bound: a loaded machine only makes it longer
+
+    @pytest.mark.timing  # TK-1090 v4 (TK-1093): the upper bounds are wall-clock; skipped unless ALPHA_TIMING_TESTS=1. The landing set keeps «who waits» above
+    def test_the_starts_that_do_not_wait_return_at_once(self):
+        e = Env({"TK-1": card("TK-1")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))
+        for agent_type, cfg, waits in self.WAIT_CASES:
             if not waits:
-                self.assertLess(dt, 0.4, (agent_type, cfg))
-                self.assertEqual(r["waited_ms"] < 400, True)
+                t = time.time()
+                ctx, r = self.row(e, "nobody", agent_type, wait=0.5, cfg=cfg)
+                self.assertLess(time.time() - t, 0.4, (agent_type, cfg))
+                self.assertLess(r["waited_ms"], 400)
         self.assertEqual(self.row(e, "nobody", "executor")[1]["wait"], "none:role")
         self.assertEqual(self.row(e, "nobody", "verifier", cfg={})[1]["wait"], "none:no_cards_arg")
         self.assertIn("The seven moves", self.row(e, "nobody", "verifier", cfg={})[0])  # still delivered, without the wait
@@ -369,10 +381,8 @@ class Rows(unittest.TestCase):
     def test_the_wait_is_counted_from_the_start_of_the_process_and_the_parent_is_parsed_once_per_size(self):
         e = Env({"TK-1": card("TK-1")})
         e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))
-        t = time.time()
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
             ctx, r = S.decide(e.event("nobody", "critic"), wait=2.5, cfg=CFG, t0=time.time() - 10)  # the window was spent before the first look
-        self.assertLess(time.time() - t, 1.0)
         self.assertEqual(r["reason"], "no_description")
         first = S.scan_parent(e.parent)
         self.assertIs(S.scan_parent(e.parent), first)  # unchanged size: the cached scan
@@ -382,6 +392,15 @@ class Rows(unittest.TestCase):
         self.assertIsNot(again, first)
         self.assertEqual(again[1], {"agX": "tu1"})
         self.assertGreaterEqual(S.POLL_S, 2.5)
+
+    @pytest.mark.timing  # TK-1090 v4 (TK-1093): the wall-clock bound of the test above (a spent window returns within 1 s); skipped unless ALPHA_TIMING_TESTS=1
+    def test_a_window_spent_before_the_first_look_returns_at_once(self):
+        e = Env({"TK-1": card("TK-1")})
+        e.parent_calls(spawn("tu1", "исп · TK-1 · a · v1", "A"))
+        t = time.time()
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": e.root}):
+            S.decide(e.event("nobody", "critic"), wait=2.5, cfg=CFG, t0=time.time() - 10)
+        self.assertLess(time.time() - t, 1.0)
 
 
 class Moves(unittest.TestCase):
