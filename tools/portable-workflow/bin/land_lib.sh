@@ -92,8 +92,10 @@ land_suite_step() {
 # and the wall seconds of the whole check command. A project check of its own prints no count line: said so, never silent.
 land_suite_report() {
   local c
+  local r
   c=$(printf '%s\n' "$TOUT" | tr -d '\r' | grep -E '^land_pytest: (PASS|REFUSED)' | tail -1)
-  echo "land.sh: check wall ${SUITE_WALL:-0} s - ${c:-no land_pytest count line (a check of its own)}"
+  r=$(printf '%s\n' "$TOUT" | tr -d '\r' | grep -E '^land_remote: wall ' | tail -1)   # the srv run: its own wall line (preflight, ship, srv)
+  echo "land.sh: check wall ${SUITE_WALL:-0} s - ${c:-no land_pytest count line (a check of its own)}${r:+; $r}"
 }
 
 # ---- the installed workflow (TK-1091, turbo-critic v2 item 3) ----
@@ -103,13 +105,35 @@ land_suite_report() {
 # The installer is called without --home: it takes the same home (~) a hand-run install used.
 LAND_INSTALL_TOUCH='^(tools/portable-workflow/|\.claude/(hooks|agents|bin)/)'   # a constant, never environment
 land_install_script() { [ -f "$1/tools/portable-workflow/install.py" ] && echo "$1/tools/portable-workflow/install.py"; }
-# land_install_check <repo root> : 0 = in sync (or no source); 1 = differs, INSTALL_WHY = ONE line
+# land_install_touched <trunk> <branch> : 0 when the diff trunk...branch touches what the installer copies
+land_install_touched() { git diff --name-only "$1...$2" | tr -d '\r' | grep -qE "$LAND_INSTALL_TOUCH"; }
+# land_install_check <repo root> [<trunk> <branch>] : 0 = in sync (or no source); 1 = differs, INSTALL_WHY = ONE line.
+# A landing whose diff touches the source installs the WHOLE merged source itself as its last step, so the trunk's installer is not asked first (a trunk whose own installer is broken could
+# otherwise never be repaired by a landing): that diff is gated by land_install_probe on the merged tree instead.
 land_install_check() {
   local ip out
   ip=$(land_install_script "$1") || return 0
+  if [ -n "${3:-}" ] && land_install_touched "$2" "$3"; then return 0; fi
   if out=$("$PY" -S "$ip" --check --repo "$1" 2>&1); then return 0; fi
   INSTALL_WHY="the installed workflow differs from the source ($(printf '%s\n' "$out" | tr -d '\r' | head -1 | cut -c1-160)) - run: python tools/portable-workflow/install.py --repo .   (then land again)"
   return 1
+}
+# land_install_probe <merged tree> <repo root> <trunk> <branch> : BEFORE the trunk moves, when the diff touches the source: the MERGED tree's installer runs into a throw-away home and a throw-away clone of the
+# repo (the trunk guard of the clone), then checks itself in sync. 1 = it fails (INSTALL_WHY = ONE line): the landing is refused with the trunk where it was, so a source the installer cannot render never lands.
+land_install_probe() {
+  local ip tmp out
+  land_install_touched "$3" "$4" || return 0
+  ip=$(land_install_script "$1") || return 0
+  tmp=$(mktemp -d 2>/dev/null) || { INSTALL_WHY="cannot make a temporary directory for the install probe"; return 1; }
+  if ! git clone -q --no-checkout "$2" "$tmp/repo" >/dev/null 2>&1; then rm -rf "$tmp"; INSTALL_WHY="cannot clone $2 for the install probe"; return 1; fi
+  if ! out=$("$PY" -S "$ip" --home "$tmp/home" --repo "$tmp/repo" 2>&1); then
+    INSTALL_WHY="the merged tree's install.py fails ($(printf '%s\n' "$out" | tr -d '\r' | tail -1 | cut -c1-160))"; rm -rf "$tmp"; return 1
+  fi
+  if ! out=$("$PY" -S "$ip" --check --home "$tmp/home" --repo "$tmp/repo" 2>&1); then
+    INSTALL_WHY="the merged tree's install.py leaves a copy that is not in sync ($(printf '%s\n' "$out" | tr -d '\r' | head -1 | cut -c1-160))"; rm -rf "$tmp"; return 1
+  fi
+  rm -rf "$tmp"
+  return 0
 }
 # land_install_after <repo root> <old trunk sha> <new trunk sha> : after the trunk moved; installs when the landed diff touches the source or .claude/{hooks,agents,bin}/, then checks the result.
 # 0 = nothing to do or in sync; 1 = the install failed or is not in sync afterwards, INSTALL_WHY = ONE line (the trunk has moved: the next landing refuses until it is run by hand)

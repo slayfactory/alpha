@@ -46,13 +46,13 @@ TRUNK=$("$PY" -S "$GATE" trunk "$ROOT") || die "cannot tell the default branch (
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
-land_install_check "$ROOT" || die "$INSTALL_WHY"   # TK-1091: a repo that carries tools/portable-workflow/install.py is landed only while the installed copy equals it (any other repo: nothing to compare)
 git rev-parse -q --verify "refs/heads/$B" >/dev/null || die "no local branch $B"
 AHEAD=$(git rev-list --count "$TRUNK..$B")
 [ "$AHEAD" -gt 0 ] || die "$B has no commits beyond $TRUNK (nothing to land)"
 SHA=$(git rev-parse "$B"); S9=${SHA:0:9}
 TAG="archive/$B"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
+land_install_check "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY"   # TK-1091: the installed copy (~/.claude + the trunk guard) must equal tools/portable-workflow/ (a diff that touches it is gated by the install probe on the merged tree instead)
 trunk_cmd() { git show "$TRUNK:.claude/$1" 2>/dev/null | tr -d '\r' | grep -v '^[[:space:]]*\(#\|$\)' | head -1; }   # first non-comment line of a file committed on the trunk ('' = missing / empty)
 CHECK=$(trunk_cmd land-check)
 [ -n "$CHECK" ] || die "no .claude/land-check committed on $TRUNK - a repo without a check is refused; write the one check command there, or the single line «no check»"
@@ -96,6 +96,7 @@ else
 fi
 git -C "$LANDWT" commit -q -m "Merge $B: landed by land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
+land_install_probe "$LANDWT" "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY - nothing moved, the trunk is where it was (TK-1091: a source the installer cannot render never lands)"
 # the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
 # `reference-transaction` hook of the repo (install.py --repo) refuses every other move of the trunk ref
 OLDTRUNK=$(git rev-parse "refs/heads/$TRUNK")

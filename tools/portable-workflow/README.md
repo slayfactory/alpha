@@ -19,7 +19,7 @@ Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<
 
 **Installed copy gate (TK-1091).** Every mechanism here acts only as an installed copy. In a repo that carries `tools/portable-workflow/install.py`, `land.sh` refuses (one line, the cure named) while
 `install.py --check --repo <root>` differs, and a landing whose diff touches `tools/portable-workflow/` or `.claude/{hooks,agents,bin}/` runs `install.py --repo <root>` as its last step and checks it (a failure
-is `land.sh INSTALL FAILED after landing`, exit 1: the trunk has moved, run the install by hand). A repo without the source is not asked. A passing check prints `land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)`.
+is `land.sh INSTALL FAILED after landing`, exit 1: the trunk has moved, run the install by hand). A diff that touches the source skips that gate (the landing installs the whole merged source itself) and is gated before the trunk moves instead: the MERGED tree's `install.py` runs into a throw-away home and a throw-away clone and must check itself in sync, else the landing is refused with the trunk where it was (a source the installer cannot render never lands). A repo without the source is not asked. A passing check prints `land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)`.
 
 **Trunk guard (TK-1085; measured as a prototype in TK-1080).** `hooks/reference-transaction.sh` is installed by `install.py --repo DIR` as git's `reference-transaction` hook in the repo's hooks dir (shared by every
 linked worktree), with the repo's trunk name filled in. It refuses every move of the trunk ref that does not carry the landing token: `land.sh` writes `<old> <new>` into `<git-common-dir>/land-token` just before its one

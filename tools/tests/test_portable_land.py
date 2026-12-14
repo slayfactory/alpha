@@ -1207,12 +1207,27 @@ class InstallGate(unittest.TestCase):
         r = self.install("--check")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    def test_an_install_that_fails_after_the_landing_is_loud(self):
+    def test_a_source_the_installer_cannot_render_is_refused_before_the_trunk_moves(self):
         src = "tools/portable-workflow/hooks/reference-transaction.sh"
         sha = self.edit_branch("feat-g", src, lambda raw: raw.replace(b"@TRUNKS@", b"NO-PLACEHOLDER"))
         verdict(self.d, "LAND feat-g %s" % sha[:9])
         t0 = git(self.d, "rev-parse", "master")
         rc, out = self.land("feat-g")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh REFUSED: the merged tree's install.py fails", out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)
+        sha2 = branch(self.d, "feat-b", files={"c.txt": "c\n"})
+        verdict(self.d, "LAND feat-b %s" % sha2[:9])
+        rc, out = self.land("feat-b")
+        self.assertEqual(rc, 0, out)
+
+    def test_an_install_that_fails_after_the_trunk_moved_is_loud(self):
+        sha = self.edit_branch("feat-h", "tools/portable-workflow/hooks/shared_checks.py", lambda raw: raw + b"# probe\n")
+        verdict(self.d, "LAND feat-h %s" % sha[:9])
+        with open(os.path.join(self.home, ".claude", "settings.json"), "w", encoding="utf-8") as f:
+            f.write("{ not json")
+        t0 = git(self.d, "rev-parse", "master")
+        rc, out = self.land("feat-h")
         self.assertEqual(rc, 1, out)
         self.assertIn("land.sh INSTALL FAILED after landing", out)
         self.assertNotEqual(git(self.d, "rev-parse", "master"), t0)
