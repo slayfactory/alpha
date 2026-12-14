@@ -47,6 +47,8 @@ Every measurement gate (2 and 4) is rigid; a step that does not pass a result ga
 | 4. Search correction | was it brute-force that did this? | §2 trial counter; Holm / DSR printed as info columns (`references/04-selection-bias.md`, `07-effective-sample.md`) |
 | 5. Reading | what part works, why, what next? | §4: the label by the rule from the protocol, unchanged; the two axes (four cells); the development paths; the entry `chron.py add --kind verdict --verdict … --usd … --trades … --sharpe …` |
 
+At step 5 «stable» means the vessel's own metric steady month by month (`docs/research/VESSELS.md` §7, В-313), not transfer to neighbours.
+
 Read the step's reference on entering the step: 1 — `references/01-framing.md`; 3 — `03-surface.md`;
 4 — `04-selection-bias.md`, `07-effective-sample.md`; 5 — `05-verdict.md` (the reading), the sample —
 `worked-example.md`; a live bot — `10-live-monitoring.md`; drawdown — `08-drawdown-risk.md`.
