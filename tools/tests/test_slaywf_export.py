@@ -383,6 +383,13 @@ class Proof(unittest.TestCase):
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], cwd=self.dest, capture_output=True, text=True, env=env, timeout=1500)
 
+    def test_every_exported_test_file_imports_in_the_exported_layout(self):
+        """Collection only (seconds): an alpha-coupled name left at module level (a constant that loads alpha's file) breaks the import of the whole file - caught at the landing, not at the next export."""
+        r = self.pytest("tests", "--collect-only", "-q")
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1000:])
+        self.assertRegex(r.stdout, r"\d+ tests collected")
+        self.assertGreater(int(re.search(r"(\d+) tests collected", r.stdout).group(1)), 300)
+
     def test_the_exported_selector_and_child_limit_tests_pass_in_the_exported_layout(self):
         self.assertFalse(os.path.exists(os.path.join(self.dest, "tools")))
         r = self.pytest("tests/test_land_select.py", "tests/test_child_limit.py")

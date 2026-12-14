@@ -93,7 +93,8 @@ REWRITES = {
 # Tests that need the alpha checkout (its hook, its settings, its agents, its map, its cards) stay in alpha. 'Cls', 'Cls.method', 'func' or 'CONST'; every name must exist.
 PRUNE = {
     "test_hook_launch.py": ["Prefilter", "Commands", "Matchers", "Launcher.test_the_real_hook_gives_the_same_answer_cold_warm_and_without_the_cache",
-                            "triggers", "python_leaves_early", "pre_command", "matchers", "PREFILTER", "ALPHA", "SETTINGS", "GEN"],
+                            "triggers", "python_leaves_early", "pre_command", "matchers", "PREFILTER", "ALPHA", "SETTINGS", "GEN", "GENMOD", "has_fold", "Portability", "POSIX_ONLY", "BASH4",
+                            "shell_code", "hits", "module_constants", "CONSTANTS", "NOT_READ"],
     "test_child_limit.py": ["Wiring"],
     "test_subagent_start.py": ["Wiring", "SETTINGS", "WorktreeCards.REAL_1073",
                                "WorktreeCards.test_real_case_1073_two_named_worktrees_with_identical_copies_give_that_copy",
