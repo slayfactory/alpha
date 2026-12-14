@@ -861,7 +861,8 @@ class LandWeight(Isolated):
         open(os.path.join(t, "test_a.py"), "w").write("def test_ok():\n    assert True\n")
         open(os.path.join(t, "test_s.py"), "w").write("import pytest\n@pytest.mark.serial\ndef test_alone():\n    assert True\n")
         helper = os.path.join(os.path.dirname(LAND), "portable-workflow", "bin", "land_pytest.py")
-        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", "."], capture_output=True, text=True, cwd=t, env=dict(os.environ, **e))
+        clean = {k: v for k, v in os.environ.items() if k not in ("LAND_PYTEST_JOBS", "LAND_PYTEST_DIST")}      # srv's land_remote may set the worker count / xdist mode of ITS run (TK-1097 item 7): this test asks for the defaults
+        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", "."], capture_output=True, text=True, cwd=t, env=dict(clean, **e))
         r = run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("phase 2 (serial group)", r.stdout)

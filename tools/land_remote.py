@@ -16,7 +16,7 @@ pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py
      kill leaves is swept at the start of the NEXT run: every refs/runs/<id> older than MIN_AGE that no live run holds (a live run holds an flock on locks/<id>.lock for the life of its script, or its
      unit is active) is deleted, so is a run directory of the same kind; when repo.git outgrows GC_KIB (or MAX_PACKS packs) a background `git gc --prune=30.minutes.ago` (own unit, Nice 19) packs it again (TK-1097).
 Exit codes: land_pytest's own; 3 = an infrastructure refusal (`land_remote: REFUSED - ...`: srv unreachable / busy with an engine / queue timeout / transport broke): never a pass.
-Options: --jobs N|auto (xdist workers; auto = the srv core count; a number sets LAND_PYTEST_JOBS, and test_land's `-n auto` check then fails), --tree DIR, --keep (leave the run dir,
+Options: --jobs N|auto (xdist workers; auto = the srv core count; a number sets LAND_PYTEST_JOBS), --dist MODE (xdist --dist, e.g. worksteal; LAND_PYTEST_DIST), --tree DIR, --keep (leave the run dir,
 for debugging), --host, --key, --known-hosts. Env LAND_REMOTE_HOST / _KEY / _KNOWN_HOSTS / _JOBS likewise (the landing scripts' clean environment drops them: use the options there).
 """
 import os
@@ -36,6 +36,8 @@ RUNS = "/tmp/land-remote"           # per-run directories (tmpfs)
 ENGINE_LOCK = "/data/p42-engine.lock"
 EXIT_MARK = "land_remote: EXIT "    # the script's last line is `land_remote: EXIT <run id> <code>`: the id keeps a line of the tests' own output from being taken for it (TK-1097)
 MARK_PRE = "land_remote: PRE "
+DEFAULT_JOBS = "auto"               # xdist workers on srv: auto = the srv core count (the measured choice is in kb/task/TK-1097.md, item 7)
+DEFAULT_DIST = ""                   # xdist --dist mode, "" = load
 GC_KIB = 786432                     # repo.git past 768 MiB (its history alone is ~350 MiB, measured 14.12) = a background gc; the 4 full-history packs of the first pushes made 1.45 GiB
 MAX_PACKS = 40                      # every run adds one small pack (index-pack of its delta): past this many a gc packs them again
 FIRST_LINE_S = 5                    # a healthy session prints its first line within ~3 s (measured 1.7-2.9 s over 12 connections); none in 5 s = a stalled handshake, retried (4 of 12 connections to srv's sshd failed on 14.12, two of them only after ~21 s: «Connection reset»)
@@ -267,7 +269,7 @@ def session(ssh, tree, commit, payload, args, o, mode, run):
     jobs = o["jobs"]
     text = RUN.replace("@PHASES@", (PRE + SHIP) if mode == "stream" else "")
     script = text % {"pre": MARK_PRE, "run": run, "runs": RUNS, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS, "commit": commit, "jobs": jobs,
-                     "jobsenv": "" if jobs == "auto" else "-E LAND_PYTEST_JOBS=" + jobs, "exit": EXIT_MARK, "keep": "KEEP=1" if o["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
+                     "jobsenv": ("" if jobs == "auto" else "-E LAND_PYTEST_JOBS=" + jobs) + (" -E LAND_PYTEST_DIST=" + o["dist"] if o["dist"] else ""), "exit": EXIT_MARK, "keep": "KEEP=1" if o["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
     r = {"run": run, "rc": None, "refused": False, "got": 0, "info": {}, "ship": "", "t_ready": None, "t_shipped": None, "kib": 0, "ssh_rc": None, "noise": "", "stalled": False}
     proc = subprocess.Popen(ssh + ["bash -c " + shlex.quote(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     def feed():      # a thread: the stdin pipe of a Windows child holds ~4 KB, so writing the runner blocks until ssh is connected - the watchdog below must not wait behind it
@@ -378,9 +380,9 @@ def main(argv):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     userdir = os.path.expanduser("~").replace("\\", "/")
     opt = {"host": os.environ.get("LAND_REMOTE_HOST", HOST), "key": os.environ.get("LAND_REMOTE_KEY", userdir + "/.ssh/id_rsa"),
-           "known": os.environ.get("LAND_REMOTE_KNOWN_HOSTS", userdir + "/.ssh/known_hosts"), "jobs": os.environ.get("LAND_REMOTE_JOBS", "auto"),
-           "tree": os.getcwd(), "keep": False}
-    names = {"--jobs": "jobs", "--tree": "tree", "--host": "host", "--key": "key", "--known-hosts": "known"}
+           "known": os.environ.get("LAND_REMOTE_KNOWN_HOSTS", userdir + "/.ssh/known_hosts"), "jobs": os.environ.get("LAND_REMOTE_JOBS", DEFAULT_JOBS),
+           "dist": os.environ.get("LAND_REMOTE_DIST", DEFAULT_DIST), "tree": os.getcwd(), "keep": False}
+    names = {"--jobs": "jobs", "--dist": "dist", "--tree": "tree", "--host": "host", "--key": "key", "--known-hosts": "known"}
     args, i = [], 0
     while i < len(argv):
         a = argv[i]
@@ -395,6 +397,8 @@ def main(argv):
         i += 1
     if opt["jobs"] != "auto" and not re.fullmatch(r"\d+", opt["jobs"]):
         refuse("--jobs is a number or auto")
+    if opt["dist"] and not re.fullmatch(r"[a-z]+", opt["dist"]):
+        refuse("--dist is an xdist mode name (load, loadscope, loadfile, worksteal, ...) or empty")
     t_all = time.time()
     tree = os.path.abspath(opt["tree"])
     ssh = ssh_base(opt["key"], opt["known"]) + [opt["host"]]
