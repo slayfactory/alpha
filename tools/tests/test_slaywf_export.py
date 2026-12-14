@@ -385,10 +385,11 @@ class Proof(unittest.TestCase):
 
     def test_every_exported_test_file_imports_in_the_exported_layout(self):
         """Collection only (seconds): an alpha-coupled name left at module level (a constant that loads alpha's file) breaks the import of the whole file - caught at the landing, not at the next export."""
-        r = self.pytest("tests", "--collect-only", "-q")
+        r = self.pytest("tests", "--collect-only")      # -q is already in self.pytest: with two, pytest prints «file: count» lines, with one the ids and «N tests collected»
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1000:])
-        self.assertRegex(r.stdout, r"\d+ tests collected")
-        self.assertGreater(int(re.search(r"(\d+) tests collected", r.stdout).group(1)), 300)
+        m = re.search(r"(\d+) tests? collected", r.stdout)
+        n = int(m.group(1)) if m else sum(int(x) for x in re.findall(r"^tests/\S+: (\d+)$", r.stdout, re.M))
+        self.assertGreater(n, 300, r.stdout[-500:])
 
     def test_the_exported_selector_and_child_limit_tests_pass_in_the_exported_layout(self):
         self.assertFalse(os.path.exists(os.path.join(self.dest, "tools")))
