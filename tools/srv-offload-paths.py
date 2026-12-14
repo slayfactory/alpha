@@ -247,7 +247,8 @@ def move_one(u, a, manifest):
         rec["left_symlinks_after_delete"] = left["symlinks"]
     rec["free_gb"] = round(shutil.disk_usage("/").free / 2 ** 30, 1)
     log(f"{'OK  ' if why is None else 'FAIL'} {src}: box={rec.get('box')} sample={rec.get('sample')} {'удалён' if rec['deleted'] else ''} {why or ''} свободно {rec['free_gb']} ГиБ")
-    open(manifest, "a").write(json.dumps(rec, ensure_ascii=False) + "\n")
+    with open(manifest, "a", encoding="utf-8") as f:  # explicit: ensure_ascii=False + the locale codec (cp1251 on the PC) wrote a manifest no reader could decode
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return why is None
 
 
@@ -261,7 +262,7 @@ def main(argv=None):
     ap.add_argument("--preflight", action="store_true")
     ap.add_argument("--only", help="имена src через запятую (подстрока пути)")
     a = ap.parse_args(argv)
-    spec = json.load(open(a.spec))
+    spec = json.load(open(a.spec, encoding="utf-8"))
     if a.preflight:
         return preflight(spec)
     if a.only:
