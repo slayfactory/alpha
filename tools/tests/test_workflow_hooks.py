@@ -584,10 +584,12 @@ class SendToUser(unittest.TestCase):
             p = transcript(user("Привет"), assistant("Смотрю."), user(ev), *ents, assistant(closing))
             return H.on_stop({"hook_event_name": "Stop", "session_id": "su5", "transcript_path": p, "last_assistant_message": closing})
         self.assertIsNone(stop_ev("Принято.", send_use("Итог: влит, 3 файла, ветка x."), send_result()))
-        self.assertEqual(logged(stop_ev, two, send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()), (None, [("event-status", "count")]))  # a long closing is counted
+        r, rows = logged(stop_ev, two, send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result())
+        self.assertIn("send_to_user", r["reason"])  # a long closing after the tool call is refused (TK-1081), no longer only counted
+        self.assertIn(("plain-reply", "hard"), rows)
         self.assertIsNone(stop_ev("Принято.", send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()))  # substantial message + one short line: the status form is waived
         self.assertEqual(logged(stop_ev, two)[1], [("event-status", "count")])  # no tool call: the status form is counted
-        self.assertEqual(logged(stop_ev, two, send_use("Ок."), send_result())[1], [("event-status", "count")])  # a trivial message is no answer: nothing waived
+        self.assertIn(("event-status", "count"), logged(stop_ev, two, send_use("Ок."), send_result())[1])  # a trivial message is no answer: nothing waived
 
     def test_markers_in_the_tool_message_count_for_the_reply(self):
         ev = "<task-notification>done</task-notification>"
@@ -595,9 +597,9 @@ class SendToUser(unittest.TestCase):
             p = transcript(user("Привет"), assistant("Смотрю."), user(last), send_use(msg), send_result(), assistant(closing))
             return H.on_stop({"hook_event_name": "Stop", "session_id": "su6", "transcript_path": p, "last_assistant_message": closing})
         two = "Влит PR.\nПроверки зелёные."
-        self.assertIsNone(stop_ev(two, "Итог: влит, 3 файла."))  # «Итог:» only in the message
+        self.assertEqual(stop_ev(two, "Итог: влит, 3 файла.")["reason"], H.SC.PLAIN_REPLY.format(n=60))  # «Итог:» only in the message: no status line, only the long closing is refused
         self.assertIn("запусти", stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.")["reason"])
-        self.assertIsNone(stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.\nOwner decision: прогон идёт."))  # the go-question escape sits in the message
+        self.assertNotIn("запусти", stop_ev("Дальше.\nЗапускать?", "Готово, 3 файла.\nOwner decision: прогон идёт.")["reason"])  # the go-question escape sits in the message
         self.assertIsNone(H.length_verdict(lines(8), False, "Подробно по запросу: ниже\n" + lines(8)))  # the length escape sits in the message
         self.assertIsNotNone(H.length_verdict(lines(8), False))
         self.assertIsNone(H.status_verdict("Влит PR.\nПроверки зелёные.", ev, transcript(user(ev)), reply="Итог: влит.\nВлит PR.\nПроверки зелёные."))
@@ -618,6 +620,75 @@ class SendToUser(unittest.TestCase):
              "transcript_path": transcript(user("hi"))}
         rc, out, _ = run_hook(d, project=tempfile.mkdtemp())
         self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")  # the early-exit trigger list lets the tool in
+
+
+def listing(*names):
+    """The transcript entry that lists a session's tools (the head of every real transcript)."""
+    return {"type": "api-request-shape", "shape": {"system": [], "tools": [{"name": n} for n in names]}}
+
+
+class PlainReply(unittest.TestCase):
+    """TK-1081: a coordinator turn that ends with plain text over one line / 60 characters while the session has send_to_user is refused at Stop
+    (each refusal repeats the reply in the owner's chat: the check is the net under the voluntary route, measured in the card)."""
+    LONG = "Да: 5 из 5, прогон закончен.\nДальше — проверка."
+
+    def stop(self, text, *head, sid="pr1", active=False, first="Привет", **extra):
+        p = transcript(*head, user(first), assistant(text))
+        d = {"hook_event_name": "Stop", "session_id": sid, "transcript_path": p, "last_assistant_message": text, "stop_hook_active": active}
+        d.update(extra)
+        return logged(H.on_stop, d)
+
+    def test_long_closing_is_refused_when_the_tool_is_listed(self):
+        r, rows = self.stop(self.LONG, listing("Bash", SEND))
+        self.assertEqual(r["reason"], H.SC.PLAIN_REPLY.format(n=60))
+        self.assertEqual(rows, [("plain-reply", "hard")])  # the refusal is counted: each one is a duplicate in the owner's chat
+        self.assertIn("send_to_user", r["reason"])
+
+    def test_one_short_line_passes_and_the_limit_is_exact(self):
+        self.assertEqual(self.stop("Готово.", listing(SEND)), (None, []))
+        self.assertEqual(self.stop("я" * 60, listing(SEND))[0], None)
+        self.assertIn("send_to_user", self.stop("я" * 61, listing(SEND))[0]["reason"])
+        self.assertIn("send_to_user", self.stop("Готово.\nЕщё.", listing(SEND))[0]["reason"])  # two short lines are over one line
+
+    def test_no_tool_in_the_session_no_refusal(self):
+        self.assertEqual(self.stop(self.LONG), (None, []))  # no listing, no call: the fallback is today's behaviour
+        self.assertEqual(self.stop(self.LONG, listing("Bash", "Read")), (None, []))  # a list without the tool
+        self.assertEqual(self.stop(self.LONG, assistant("в этом файле SEND_TOOL = mcp__t3-code__send_to_user")), (None, []))  # a mention is no listing
+
+    def test_a_call_in_this_turn_proves_the_tool(self):
+        p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant(self.LONG))
+        r = H.on_stop({"hook_event_name": "Stop", "session_id": "pr2", "transcript_path": p, "last_assistant_message": self.LONG})
+        self.assertIn("send_to_user", r["reason"])
+        p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant("Готово."))
+        self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "pr3", "transcript_path": p, "last_assistant_message": "Готово."}))
+
+    def test_the_retry_after_a_refusal_passes_never_twice(self):
+        self.assertEqual(self.stop(self.LONG, listing(SEND), active=True, sid="pr4"), (None, []))
+
+    def test_children_are_exempt(self):
+        child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"
+        self.assertEqual(self.stop("DONE\nbranch x @ abc\ncard notes/T1.md", listing(SEND), first=child, sid="pr5"), (None, []))  # a delegated child: its report goes to the sender
+        self.assertIn("send_to_user", self.stop(self.LONG, listing(SEND), first="Привет", sid="pr5b")[0]["reason"])  # the same text from a coordinator
+        self.assertEqual(self.stop(self.LONG, listing(SEND), sid="pr6", agent_id="a1"), (None, []))  # a native subagent payload
+
+    def test_reason_lists_the_content_rules_too(self):
+        why = self.stop("Согласен.\nЗапускать?", listing(SEND))[0]["reason"]
+        self.assertIn("send_to_user", why)
+        self.assertIn("запусти", why)
+
+    def test_listing_reader(self):
+        snap = {"type": "attachment", "attachment": {"type": "prompt_snapshot", "tools": [{"name": SEND}]}}
+        self.assertTrue(H.SC.send_tool_listed(transcript(user("hi"), snap)))
+        self.assertTrue(H.SC.send_tool_listed(transcript(listing(SEND))))
+        self.assertFalse(H.SC.send_tool_listed(transcript(user("hi"), listing("Bash"))))
+        self.assertFalse(H.SC.send_tool_listed(os.path.join(tempfile.mkdtemp(), "none.jsonl")))  # unreadable: False, no raise
+
+    def test_process_entry_returns_the_refusal(self):
+        d = {"hook_event_name": "Stop", "session_id": "pr7", "transcript_path": transcript(listing(SEND), user("Привет"), assistant(self.LONG)),
+             "last_assistant_message": self.LONG}
+        rc, out, _ = run_hook(d, project=tempfile.mkdtemp())
+        self.assertEqual(json.loads(out)["decision"], "block")
+        self.assertIn("send_to_user", json.loads(out)["reason"])
 
 
 class PreCheck(unittest.TestCase):

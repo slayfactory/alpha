@@ -425,6 +425,17 @@ class SendToUser(unittest.TestCase):
                            env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
         self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"], "deny", p.stderr)
 
+    def test_stop_refuses_a_long_plain_closing_when_the_tool_is_listed(self):  # TK-1081: the alpha entry runs the base Stop check (one codebase)
+        text = "Да: 5 из 5, прогон закончен.\nДальше — проверка."
+        listing = {"type": "api-request-shape", "shape": {"tools": [{"name": "mcp__t3-code__send_to_user"}]}}
+        for tools, refused in (([listing], True), ([], False)):
+            d = {"hook_event_name": "Stop", "session_id": "au3", "transcript_path": transcript(*tools, user("Привет"), assistant(text)), "last_assistant_message": text}
+            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, timeout=30,
+                               env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
+            self.assertEqual(bool(p.stdout.strip()), refused, p.stderr)
+            if refused:
+                self.assertIn("send_to_user", json.loads(p.stdout)["reason"])
+
 
 class Settings(unittest.TestCase):
     def test_pretool_matcher_is_anchored(self):

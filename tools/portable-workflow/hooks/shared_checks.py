@@ -537,6 +537,44 @@ def turn_sent(path):
     return out
 
 
+def send_tool_listed(path, head=1_500_000):
+    """True when the session's own tool list names send_to_user: the transcript's `api-request-shape` / `prompt_snapshot` entry (written in the first
+    lines; measured 43 of 43 transcripts within the first 300 KB). The file is read from its head only. A transcript without such an entry = False (the check
+    that asks stays silent: a guard that cannot see the tool must not refuse)."""
+    try:
+        with open(path, "rb") as f:
+            lines = f.read(head).decode("utf-8", "ignore").splitlines()
+    except OSError:
+        return False
+    for ln in lines:
+        if SEND_TOOL not in ln or ("api-request-shape" not in ln and "prompt_snapshot" not in ln):
+            continue
+        try:
+            e = json.loads(ln)
+        except ValueError:
+            continue
+        a = e.get("attachment") if isinstance(e.get("attachment"), dict) else {}
+        tools = (e.get("shape") or {}).get("tools") if e.get("type") == "api-request-shape" else a.get("tools") if a.get("type") == "prompt_snapshot" else None
+        if any(isinstance(t, dict) and t.get("name") == SEND_TOOL for t in tools or []):
+            return True
+    return False
+
+
+PLAIN_REPLY = "Ответ владельцу — только через send_to_user: отправь этот же текст туда и закрой ход одной строкой ≤ {n} зн."
+
+
+def plain_reply_verdict(path, text, sent, closing_max=60):
+    """The coordinator's closing plain text (`text`, what the owner already sees) is over one line / `closing_max` characters while the session has
+    send_to_user (a call in this turn = `sent`, or the tool in the session's tool list). None - pass; a string - the one-line reason the Stop hook returns.
+    The caller exempts children and the retry after a refusal (never twice)."""
+    t = (text or "").strip()
+    if not t or (len(t.splitlines()) <= 1 and len(t) <= closing_max):
+        return None
+    if not (sent or send_tool_listed(path)):
+        return None
+    return PLAIN_REPLY.format(n=closing_max)
+
+
 def _spawns_verifier(name, inp, keys):
     """A verifier spawn that names the report: its topic or the report's SHA (7+ chars) stands in the brief / description (titles of an executor
     and its verifier differ in practice: «hooks-t3-test» / «hooks-t3»). No keys = any verifier."""

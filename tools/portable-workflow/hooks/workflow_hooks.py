@@ -920,7 +920,14 @@ def on_stop(d):
             relay = limiter().relay_verdict(d.get("session_id"), None if event or not SC else SC.turn_calls(path), reply)
         except Exception:
             pass
-    checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)
+    plain = None
+    if SC and not short and not d.get("agent_id"):  # a closing over one line while send_to_user exists (TK-1081); a delegated child reports to its sender, not to the owner
+        try:
+            if not FROM_AGENT.search(first_user_text(path)):
+                plain = SC.plain_reply_verdict(path, text, sent, CLOSING_MAX)
+        except Exception:
+            pass
+    checks = ext + [("child-relay", relay), ("plain-reply", plain)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
             checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply)))
