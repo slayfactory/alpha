@@ -4,7 +4,7 @@ R=$1; M=$R/all; mkdir -p $M
 for j in A B C; do
   for w in $R/$j/run/*/; do
     [ -d "$w" ] || continue
-    wn=$(basename $w); mkdir -p $M/$wn
+    wn=$(basename $w); case $wn in *.failed*) continue;; esac; mkdir -p $M/$wn
     for c in $w*/; do cn=$(basename $c); [ -d "$c" ] && [ ! -e $M/$wn/$cn ] && ln -s ${c%/} $M/$wn/$cn; done
   done
 done
