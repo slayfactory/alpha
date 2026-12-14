@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""land_remote.py [--jobs N] [--tree DIR] [--keep] [pytest args] - land_pytest.py on the srv, every core (TK-1094, owner 14.12: «да можно на сервер и въебать там все ресурсы»).
+"""land_remote.py [--jobs N] [--tree DIR] [--keep] [pytest args] - land_pytest.py on the srv, every core (TK-1094, В-318, owner 14.12: «да можно на сервер и въебать там все ресурсы»).
 
 Drop-in for `"$LAND_PYTHON" "$LAND_PYTEST" -q <test files>`: same arguments, same last line (`land_pytest: PASS ...` / `land_pytest: REFUSED ...`), same exit code (0 pass, the
 pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py: the land_pytest.py of land.sh (env LAND_PYTEST, else tools/portable-workflow/bin/) is shipped and run there, unchanged.
