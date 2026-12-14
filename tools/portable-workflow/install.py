@@ -2,15 +2,23 @@
 
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
     python tools/portable-workflow/install.py --check [--home DIR]    # writes nothing; exit 1 when <home>/.claude differs
+    python tools/portable-workflow/install.py --repo DIR              # also the trunk guard into DIR's git hooks dir; with --check: compares it too
+
+--repo DIR (TK-1085): installs hooks/reference-transaction.sh as the git `reference-transaction` hook of the repository at DIR (its common hooks dir, shared by every linked worktree), with the
+trunk name(s) of that repo filled in (land_gate.trunks: $LAND_TRUNK, else origin/HEAD, else master / main). The hook refuses every move of the trunk ref that land.sh did not make (it holds the landing
+token); see the header of that file for what it cannot stop. Refuses (exit 2, nothing written) when core.hooksPath is set (git would not look in that dir, or the dir is shared with other repos) or when
+a reference-transaction hook that is not the trunk guard is already there. A trunk guard of an older text is backed up and replaced. Re-run it after the trunk of the repo changes.
 
 Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py + subagent_start.py ->
 <home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
 registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task; SubagentStart runs its own
 subagent_start.py: the child's task card + the seven moves for a critic / verifier, TK-1084), keeping every other entry, and sets the native child cap in its `env` (CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1). Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
 import argparse
+import importlib.util
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 
@@ -26,7 +34,34 @@ EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit",
 TIMEOUT = {"PreToolUse": 20, "SubagentStart": 5}  # the 5th child waits for a 3 s RAM / CPU sample
 BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
 HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", START)  # copied next to the hook
+GIT_HOOK_SRC, GIT_HOOK, GUARD_MARK = "reference-transaction.sh", "reference-transaction", "# trunk-guard: managed by"  # source in hooks/ (never copied to <home>), the name git looks for, the marker of OUR hook
 ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"}  # native child cap (4 + 1 floating) and no nesting; Claude Code docs, env-vars, v2.1.217+
+
+
+class RepoRefusal(Exception):
+    """The repository cannot take the trunk guard (the message says why)."""
+
+
+def _git(repo, *a):
+    r = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def repo_target(repo):
+    """-> (installed path, rendered text) of the trunk guard for the git repository at `repo`; RepoRefusal when it cannot take it."""
+    if _git(repo, "rev-parse", "--git-common-dir") is None:
+        raise RepoRefusal(f"{repo} is not a git repository")
+    path = _git(repo, "config", "--get", "core.hooksPath")
+    if path:
+        raise RepoRefusal(f"core.hooksPath is set ({path}): git does not look in the repository's own hooks dir, or the dir is shared with other repositories - install the guard there by hand")
+    hooks = os.path.abspath(os.path.join(repo, _git(repo, "rev-parse", "--git-path", "hooks")))
+    spec = importlib.util.spec_from_file_location("land_gate_for_install", os.path.join(HERE, "hooks", "land_gate.py"))
+    lg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lg)
+    refs = " ".join("refs/heads/" + t for t in lg.trunks(repo))
+    text = open(os.path.join(HERE, "hooks", GIT_HOOK_SRC), encoding="utf-8").read().replace("\r", "")
+    assert text.count("@TRUNKS@") == 1, "the hook template lost its @TRUNKS@ placeholder"
+    return os.path.join(hooks, GIT_HOOK), text.replace("@TRUNKS@", refs)
 
 
 def same_text(a, b):
@@ -121,8 +156,51 @@ class Run:
         out += [(os.path.join(HERE, "bin", n), os.path.join(self.claude, "bin", n)) for n in BIN]
         return out
 
-    def check(self):
-        """Compare <home>/.claude with this folder; print every difference, write nothing. Returns the number of differences."""
+    def install_repo(self, repo):
+        """The trunk guard into the repository's hooks dir. Returns 0, or 2 (a refusal, nothing written)."""
+        try:
+            dst, text = repo_target(repo)
+        except RepoRefusal as e:
+            print(f"REFUSED: {e}", file=sys.stderr)
+            return 2
+        if os.path.exists(dst):
+            cur = open(dst, encoding="utf-8", errors="replace").read().replace("\r", "")
+            if cur == text:
+                self.say(f"same    {dst}" + ("" if self.dry or os.name == "nt" or os.access(dst, os.X_OK) else " (made executable)"))
+                if not self.dry and os.name != "nt":
+                    os.chmod(dst, 0o755)
+                return 0
+            if GUARD_MARK not in cur:
+                print(f"REFUSED: {dst} is a reference-transaction hook that is not the trunk guard - chain the two by hand (nothing written)", file=sys.stderr)
+                return 2
+            keep = os.path.join(self.backup, "repo-hooks", os.path.abspath(repo).replace(":", "").replace("\\", "_").replace("/", "_") + "-" + GIT_HOOK)
+            self.say(f"backup {dst} -> {keep}")
+            if not self.dry:
+                os.makedirs(os.path.dirname(keep), exist_ok=True)
+                shutil.copy2(dst, keep)
+        self.say(f"write   {dst} (the trunk guard; trunk refs: {text.split('TRUNKS=', 1)[1].split(chr(10))[0]})")
+        if not self.dry:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            open(dst, "w", encoding="utf-8", newline="\n").write(text)
+            os.chmod(dst, 0o755)
+        return 0
+
+    def check_repo(self, repo):
+        """The differences of the repository's trunk guard from the rendered template (a list of lines)."""
+        try:
+            dst, text = repo_target(repo)
+        except RepoRefusal as e:
+            return [f"cannot check the trunk guard: {e}"]
+        if not os.path.exists(dst):
+            return [f"missing {dst}"]
+        if open(dst, encoding="utf-8", errors="replace").read().replace("\r", "") != text:
+            return [f"differs {dst} (the trunk guard: re-run install.py --repo)"]
+        if os.name != "nt" and not os.access(dst, os.X_OK):
+            return [f"not executable {dst}"]
+        return []
+
+    def check(self, repo=None):
+        """Compare <home>/.claude (and, with `repo`, that repository's trunk guard) with this folder; print every difference, write nothing. Returns the number of differences."""
         bad = []
         for src, dst in self.source_files():
             if not os.path.exists(dst):
@@ -146,9 +224,11 @@ class Run:
         for k, v in ENV.items():
             if env.get(k) != v:
                 bad.append(f"missing {sp}: env {k}={v}")
+        if repo:
+            bad += self.check_repo(repo)
         for line in bad:
             print(line)
-        print(f"{len(bad)} difference(s)" if bad else "in sync: " + self.claude)
+        print(f"{len(bad)} difference(s)" if bad else "in sync: " + self.claude + (f" + the trunk guard of {repo}" if repo else ""))
         return len(bad)
 
     def register(self):
@@ -183,11 +263,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--home", default=os.path.expanduser("~"), help="the user's home (default ~); its .claude is the target")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--check", action="store_true", help="write nothing; exit 1 when <home>/.claude differs from this folder")
+    ap.add_argument("--check", action="store_true", help="write nothing; exit 1 when <home>/.claude (and the --repo trunk guard) differs from this folder")
+    ap.add_argument("--repo", metavar="DIR", help="also install the trunk guard (git reference-transaction hook) into the hooks dir of the git repository at DIR")
     a = ap.parse_args()
     r = Run(os.path.abspath(a.home), a.dry_run)
     if a.check:
-        return 1 if r.check() else 0
+        return 1 if r.check(a.repo) else 0
     agents = os.path.join(HERE, "agents")
     for name in sorted(os.listdir(agents)):
         r.copy_file(os.path.join(agents, name), os.path.join(r.claude, "agents", name))
@@ -198,7 +279,7 @@ def main():
         r.copy_file(os.path.join(HERE, "bin", name), os.path.join(r.claude, "bin", name))
     r.merge_claude_md()
     r.register()  # last: the hook file exists, so a Windows short path can be taken
-    return 0
+    return r.install_repo(a.repo) if a.repo else 0
 
 
 if __name__ == "__main__":

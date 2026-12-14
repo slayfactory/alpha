@@ -1,17 +1,21 @@
 """PreToolUse gate on every way a shell command can move the trunk onto a topic branch's work (hooks-pack-b; inventory rows #4, #7:
 «что держится только на правиле хуйня»). Called from alpha_hooks.py (`hits`). The one way onto master is `bash tools/land.sh <branch> [TK-N]`
 (a committed verifier LAND for the head SHA, --no-ff, kb check, tag archive/<name>, cleanup).
-Blocked while the trunk is checked out (or named): `git merge`, `git pull <remote|.> <topic>`, `git reset --hard <topic>`, `git update-ref refs/heads/master`,
+Blocked while the trunk is checked out (or named): `git merge`, any `git pull` (a merge or rebase into the trunk), `git reset --hard|--keep|--merge <anything but HEAD>`,
+`git fetch --update-head-ok` / `-u` (the fetch moves the checked-out ref under the work tree), `git update-ref refs/heads/master`,
 `git branch -f master …`, `git checkout -B / switch -C master …`, `git push <remote> <topic>:master` — also behind `-C dir`, VAR=x / env / sudo prefixes,
 `bash -c '…'` / `sh -c` / `eval` / `powershell -Command` wrappers, `cd dir &&`, `git checkout master &&`.
 Also while the trunk is the checked-out branch: `git commit`, `cherry-pick`, `revert`, `am`, and any `git rebase` (on the trunk or onto it) — the trunk gets commits only from
 land.sh's merge (whose git calls the hook never sees). Verifier evidence: on SubagentStop of a `verifier` the hook itself appends `{verdict, branch, sha,
 agent_id, time}` to RECORDS (outside git, `~/.claude/alpha-land-records.jsonl`) from a report line `LAND <branch> <sha>`; land.sh trusts only that file, and
 this gate refuses any shell command or Write / Edit that names it (a command assembling the path from pieces, or a script file, is not seen).
+Same for the landing token (`<git-common-dir>/land-token`, TK-1085): land.sh writes it just before its one fast-forward and the git `reference-transaction` hook
+(tools/portable-workflow/hooks/reference-transaction.sh, installed by `install.py --repo`) refuses every other move of master; no command or file edit may name the token.
+That hook is the second layer: it holds the REF, this gate stops what would damage the tree before the hook refuses (merge, reset --hard, checkout -B ...).
 Passes: a merge while another branch is checked out (master INTO a feature branch), `--abort / --continue / --quit`, nothing else. NO escape phrase: text typed into the command (`# Owner decision: …`) is the agent's own and unlocks nothing; the owner merges in his own terminal.
 There is NO environment marker: land.sh's own git calls are not tool calls, the hook never sees them, so nothing for a shell command to set.
 Not covered (named, not hidden): a script file that runs the git command inside (`bash x.sh`), a command built from variables or assembled path pieces,
-a plain `git push` of a master moved by a shell outside the hook. A git-level `reference-transaction` hook would close them.
+a plain `git push` of a master moved by a shell outside the hook, a `git -c core.hooksPath=...` / GIT_CONFIG_* / hook-file edit (the git hook is a guard against slips, not against a deliberate act).
 Any failure of the gate itself = pass."""
 import json
 import os
@@ -35,6 +39,8 @@ REPORT_LINE = re.compile(r"^[\s>*_`#-]*(LAND|RETURN)[\s*_`:]+([^\s*_`:]+)[\s*_`:
 RECORDS_NAME = re.compile(r"alpha[-_]land[-_]rec|ALPHA_LAND_REC|alpha[-_][\w-]*[*?\[]|\.claude[/\\]\*", re.I)
 RECORDS_ENV = re.compile(r"(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:HOME|USERPROFILE|ALPHA_LAND_RECORDS)\s*=", re.I)
 RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook — no command or file edit may name it, or set HOME / ALPHA_LAND_RECORDS for land.sh."
+TOKEN_NAME = re.compile(r"land[-_]token", re.I)   # the landing token file (<git-common-dir>/land-token): written by land.sh only
+TOKEN_MSG = "The landing token is written only by land.sh — no command or file edit may name it."
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
 
@@ -68,9 +74,12 @@ def record_verdict(d):
 
 
 def file_hits(tool, inp):
-    """Write / Edit of the records file."""
-    if tool in FILE_TOOLS and RECORDS_NAME.search(str(inp.get("file_path") or inp.get("notebook_path") or "")):
+    """Write / Edit of the records file or of the landing token."""
+    path = str(inp.get("file_path") or inp.get("notebook_path") or "")
+    if tool in FILE_TOOLS and RECORDS_NAME.search(path):
         return [("land-records", RECORDS_MSG)]
+    if tool in FILE_TOOLS and TOKEN_NAME.search(path):
+        return [("land-token", TOKEN_MSG)]
     return []
 
 
@@ -95,6 +104,14 @@ def trunkish(x):
     x = re.sub(r"^[\w.-]+/(?=[^/]+$)", "", x) if re.match(r"^[\w.-]+/(%s)(?:[~^@].*)?$" % "|".join(map(re.escape, TRUNKS)), x) else x
     base = re.split(r"[~^@]", x, 1)[0]
     return base in TRUNKS or base in ("HEAD", "ORIG_HEAD", "") or x.startswith("@{")
+
+
+def update_head_ok(a):
+    """`git fetch -u` / `-fu` / `--update-head-ok` or an unambiguous abbreviation (`--update-h` ...): lets the fetch overwrite the checked-out branch."""
+    if a.startswith("--"):
+        w = a.split("=", 1)[0]
+        return len(w) >= len("--update-h") and "--update-head-ok".startswith(w)
+    return a.startswith("-") and "u" in a[1:]
 
 
 def norm(toks):
@@ -124,6 +141,8 @@ def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
         return []
     if depth == 0 and (RECORDS_NAME.search(cmd) or (RECORDS_ENV.search(cmd) and "land" in cmd)):
         return [("land-records", RECORDS_MSG)]
+    if depth == 0 and TOKEN_NAME.search(cmd):
+        return [("land-token", TOKEN_MSG)]
     if "git" not in cmd.lower():
         return []
     cur, switched = cwd, None   # the checkout dir (a `cd` / `-C`); a branch a previous `git checkout|switch` moved to
@@ -170,11 +189,14 @@ def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
         elif sub == "rebase":
             if not any(a in ("--abort", "--quit") for a in args) and (on_trunk or any(re.sub(r"^(?:refs/(?:heads|remotes/[^/]+)/|[\w.-]+/)", "", p) in TRUNKS for p in pos)):
                 return [("trunk-move", MSG)]
-        elif sub == "pull":
-            if on_trunk and len(pos) > 1 and any(not trunkish(r.split(":")[0]) for r in pos[1:]):   # remote + a topic refspec
+        elif sub == "pull":   # a fetch + a merge / rebase into the checked-out trunk: `pull <remote> master` and the bare forms move it as well as `pull . <topic>`
+            if on_trunk:
                 return [("raw-merge-on-trunk", MSG)]
-        elif sub == "reset":
-            if on_trunk and any(a in RESET_HARD for a in args) and any(not trunkish(p) for p in pos):
+        elif sub == "fetch":
+            if on_trunk and any(update_head_ok(a) for a in args):
+                return [("trunk-move", MSG)]
+        elif sub == "reset":   # --hard to anything but HEAD moves the ref AND rewrites the tree: a refusal of the ref alone (the git hook) would come after the tree is wiped
+            if on_trunk and any(a in RESET_HARD for a in args) and any(p not in ("HEAD", "@") for p in pos):
                 return [("trunk-move", MSG)]
         elif sub == "update-ref":
             words, k = [], 0

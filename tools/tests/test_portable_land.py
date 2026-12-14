@@ -196,11 +196,44 @@ class GateMaster(unittest.TestCase):
         self.passes("git push origin feature-x")
         git(d, "checkout", "-q", t)
         for cmd in ("git merge --abort", "git merge-base %s feature-x" % t, "git log --grep 'merge notes'", "git log --merges",
-                    "git checkout feature-x && git merge %s" % t, "git checkout -- a.txt", "git pull", "git pull origin %s" % t,
-                    "git reset --hard HEAD~1", "git reset --hard origin/%s" % t, "git push origin %s" % t, "git push origin HEAD:%s" % t,
+                    "git checkout feature-x && git merge %s" % t, "git checkout -- a.txt", "git reset --hard", "git reset --hard HEAD", "git reset --hard @",
+                    "git fetch origin", "git fetch --prune", "git push origin %s" % t, "git push origin HEAD:%s" % t,
                     "git branch -f feature-x %s" % t, "git checkout -B feature-x %s" % t, "bash ~/.claude/bin/land.sh feature-x",
                     "git log --grep 'Owner decision'", "ls", "git status"):
             self.passes(cmd)
+
+    def test_pull_fetch_update_head_and_hard_reset_on_the_trunk_checkout(self):
+        """TK-1085 (TK-1080 State 6b): the six plain commands the parser let through. A hard reset is the one the git hook cannot make harmless (it holds the ref AFTER the tree is rewritten)."""
+        d, t = self.d, self.t
+        for cmd in ("git pull", "git pull origin %s" % t, "git pull --ff-only origin %s" % t, "git pull --no-rebase --no-edit origin %s" % t,
+                    "git pull --rebase origin %s" % t, "git -C %s pull" % d, "cd %s && git pull origin %s" % (d, t), "env X=1 git pull", "bash -c 'git pull origin %s'" % t,
+                    "git fetch --update-head-ok origin +%s:%s" % (t, t), "git fetch -u origin %s:%s" % (t, t), "git fetch -fu . feature-x:%s" % t,
+                    "git fetch origin --update-head-ok", "git fetch --update-head origin %s" % t, "git fetch --update-head-ok=1 origin",
+                    "git reset --hard HEAD~1", "git reset --hard HEAD^", "git reset --hard origin/%s" % t, "git reset --hard %s~2" % t, "git reset --keep HEAD~1",
+                    "git reset --merge ORIG_HEAD", "git -C %s reset --hard HEAD~1" % d, "git reset -q --hard HEAD~1"):
+            self.assertTrue(gate(cmd, d if "-C" not in cmd and "cd " not in cmd else self.elsewhere), cmd)
+        git(d, "checkout", "-q", "feature-x")          # on a topic branch the same commands are the topic's own business
+        try:
+            for cmd in ("git pull", "git pull origin %s" % t, "git pull --rebase origin %s" % t, "git fetch -u origin %s:feature-x" % t, "git fetch --update-head-ok origin",
+                        "git reset --hard HEAD~1", "git reset --hard origin/%s" % t):
+                self.passes(cmd)
+        finally:
+            git(d, "checkout", "-q", t)
+        for cmd in ("git fetch origin +%s:%s" % (t, t), "git fetch --unshallow", "git fetch --update-shallow origin", "git fetch --upload-pack x origin", "git reset --soft HEAD~1"):
+            self.passes(cmd)       # not this gate's: a fetch into a ref nobody has checked out and a soft reset change no tree; the git hook holds the ref in both
+
+    def test_the_landing_token_is_not_written_by_a_command_or_an_edit(self):
+        """TK-1085: land.sh writes <git-common-dir>/land-token; nothing a tool call can do names it."""
+        for cmd in ("echo 'a b' > .git/land-token", "printf x > \"$(git rev-parse --git-common-dir)/land-token\"", "cp x /r/.git/LAND-TOKEN", "echo x > .git/land_token",
+                    "bash -c 'echo x > .git/land-token'", "Set-Content .git\\land-token 'x'", "rm -f .git/land-token"):
+            self.assertEqual(gate(cmd, self.d), ["land-token"], cmd)
+        self.assertTrue(gate("ls .git/land-token*", self.d))     # a wildcard is refused too (by the records rule, which reads `land-*` globs)
+        for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
+            got = [h[0] for h in LG.pretool({"tool_name": tool, "tool_input": {key: "C:/r/.git/land-token"}})]
+            self.assertEqual(got, ["land-token"], tool)
+        for cmd in ("bash ~/.claude/bin/land.sh feat-a", "git log --grep land", "ls .git", "cat .git/HEAD"):
+            self.assertEqual(gate(cmd, self.d), [], cmd)
+        self.assertEqual(LG.pretool({"tool_name": "Write", "tool_input": {"file_path": "C:/x/tools/portable-workflow/bin/land_lib.sh"}}), [])
 
     def test_origin_head_names_the_default_branch(self):
         d = repo("master")
@@ -308,9 +341,13 @@ class RealEntry(unittest.TestCase):
                     "git pull . feature-x", "git pull origin feature-x", "git reset --hard feature-x", "git update-ref refs/heads/master feature-x",
                     "git branch -f master feature-x", "git checkout -B master feature-x", "git switch -C master feature-x", "git push origin feature-x:master",
                     "git push origin :master", "git cherry-pick feature-x", "git am p.patch", "git -C %s am p.patch" % self.d, "git rebase -i HEAD~3",
-                    "bash -c 'git cherry-pick feature-x'"):
+                    "bash -c 'git cherry-pick feature-x'", "git pull origin master", "git pull --rebase", "git reset --hard HEAD~1", "git fetch -u origin master:master",
+                    "git fetch --update-head-ok . feature-x:master", "echo 1 2 > .git/land-token", "rm .git/LAND_TOKEN"):
             self.denied(cmd)
         self.denied("git merge feature-x", tool="PowerShell")
+        for tool, key in (("Write", "file_path"), ("Edit", "file_path")):      # the token as a file edit, through the same entry
+            out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: "C:/r/.git/land-token"}})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
 
     def test_records_file_is_denied_in_every_spelling(self):
         for cmd in ("echo x >> ~/.claude/land-records.jsonl", "echo x >> ~/.claude/LAND-RECORDS.JSONL", "cp x ~/.claude/land-*.jsonl", "ls ~/.claude/*",
@@ -750,6 +787,306 @@ class LandInterrupted(unittest.TestCase):
 
 class LandMain(Land):
     TRUNK = "main"
+
+
+INSTALL = os.path.join(PW, "install.py")
+
+
+def install(home, *a):
+    return subprocess.run([sys.executable, INSTALL, "--home", home, *a], capture_output=True, text=True, env=ENV)
+
+
+def hook_path(d):
+    return os.path.join(d, ".git", "hooks", "reference-transaction")
+
+
+def token_path(d):
+    return os.path.join(d, ".git", "land-token")
+
+
+class TrunkGuard(unittest.TestCase):
+    """TK-1085: the git `reference-transaction` hook (hooks/reference-transaction.sh), installed into a repo by `install.py --repo`, holds the trunk ref: only a move that carries
+    land.sh's token passes (TK-1080 measured it as a prototype: 23 of 23 plain commands refused, 9 of 9 legit passed). Real git, real hook, throw-away repos."""
+    def setUp(self):
+        self.d = repo()
+        git(self.d, "branch", "ff-c")
+        open(os.path.join(self.d, "m.txt"), "w").write("m\n")
+        git(self.d, "add", "m.txt")
+        git(self.d, "commit", "-qm", "second")               # master is 2 commits ahead of the init commit
+        self.ff = git(self.d, "rev-parse", "ff-c")            # a branch that is NOT a descendant of master any more (it forks at init)
+        branch(self.d, "feat-a")
+        self.home = tempfile.mkdtemp(dir=WORK)
+        r = install(self.home, "--repo", self.d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.t0 = git(self.d, "rev-parse", "master")
+
+    def run_git(self, *a, cwd=None):
+        return subprocess.run(["git", *a], cwd=cwd or self.d, capture_output=True, text=True, env=ENV)
+
+    def held(self, *a, cwd=None):
+        """A plain git command that would move the trunk: refused by the hook, the ref where it was."""
+        r = self.run_git(*a, cwd=cwd)
+        self.assertNotEqual(r.returncode, 0, "git %s moved the trunk: %s" % (" ".join(a), r.stdout))
+        self.assertIn("trunk guard: REFUSED", r.stderr, "git %s: %s" % (" ".join(a), r.stderr))
+        self.assertEqual(git(self.d, "rev-parse", "master"), self.t0, "git %s" % " ".join(a))
+
+    def test_the_hook_is_installed_with_the_repos_trunk_and_is_the_template(self):
+        text = open(hook_path(self.d), encoding="utf-8").read()
+        self.assertIn('TRUNKS="refs/heads/master"', text)
+        src = open(os.path.join(PW, "hooks", "reference-transaction.sh"), encoding="utf-8").read()
+        self.assertEqual(text, src.replace("@TRUNKS@", "refs/heads/master"))
+        self.assertTrue(text.startswith("#!/bin/sh\n# trunk-guard: managed by"))
+        self.assertNotIn("\r", text)
+
+    def test_plain_commands_cannot_move_the_trunk(self):
+        d = self.d
+        open(os.path.join(d, "c.txt"), "w").write("c\n")
+        git(d, "add", "c.txt")
+        self.held("commit", "-qm", "x")
+        self.held("commit", "-q", "--amend", "--allow-empty", "--no-edit")
+        self.held("commit", "-q", "--no-verify", "--allow-empty", "-m", "x")        # --no-verify does not apply to this hook
+        self.held("reset", "-q", "--soft", "HEAD~1")
+        self.held("update-ref", "refs/heads/master", "feat-a")
+        self.held("update-ref", "refs/heads/master", "feat-a", self.t0)
+        self.held("update-ref", "-d", "refs/heads/master")
+        self.held("update-ref", "-d", "refs/heads/master", self.t0)
+        git(d, "reset", "-q")                                                        # the commit attempts left c.txt staged: unstage (a mixed reset to HEAD moves nothing)
+        git(d, "checkout", "-q", "--detach")                                         # master is no longer checked out: git's own protection is off, the hook is alone
+        self.held("branch", "-f", "master", "feat-a")
+        self.held("branch", "-D", "master")
+        self.held("checkout", "-B", "master", "feat-a")
+        self.held("push", ".", "feat-a:master", "-f")
+        self.held("push", ".", ":master")
+
+    def test_a_merge_and_a_fast_forward_cannot_move_the_trunk(self):
+        d = self.d                                                                   # feat-a is a descendant of master: a fast-forward AND a --no-ff merge both would move it
+        self.held("merge", "-q", "--no-ff", "--no-edit", "feat-a")
+        git(d, "reset", "-q", "--hard", "HEAD")                                      # the refused merge left its tree (the guard holds the ref, not the tree): put it back; HEAD = the same commit
+        self.held("merge", "-q", "--ff-only", "feat-a")
+        git(d, "reset", "-q", "--hard", "HEAD")
+        self.held("cherry-pick", "feat-a")
+        git(d, "reset", "-q", "--hard", "HEAD")
+        self.held("revert", "--no-edit", "HEAD")
+
+    def test_every_other_ref_moves_freely(self):
+        d = self.d
+        git(d, "checkout", "-q", "feat-a")
+        open(os.path.join(d, "x.txt"), "w").write("x\n")
+        git(d, "add", "x.txt")
+        git(d, "commit", "-qm", "on the topic")                      # a commit on a topic branch
+        git(d, "merge", "-q", "--no-edit", "master")                  # the trunk INTO a topic
+        git(d, "tag", "t1")
+        git(d, "branch", "other")
+        git(d, "branch", "-f", "other", "feat-a")
+        git(d, "update-ref", "refs/heads/feat-b", "feat-a")
+        git(d, "checkout", "-q", "master")
+        open(os.path.join(d, "a.txt"), "a").write("dirty\n")
+        git(d, "stash", "-q")                                         # refs/stash; a stash rewrites the checked-out trunk with its own value (old = new): not a move
+        git(d, "stash", "pop", "-q")
+        git(d, "checkout", "-q", "--", "a.txt")
+        wt = os.path.join(WORK, "wt-" + os.path.basename(d))
+        git(d, "worktree", "add", "-q", "-b", "agent-1", wt, "master")
+        open(os.path.join(wt, "w.txt"), "w").write("w\n")
+        git(wt, "add", "w.txt")
+        git(wt, "commit", "-qm", "in the other worktree")             # the hook sits in the common git dir: every linked worktree has it, and only the trunk ref is refused
+        git(wt, "merge", "-q", "--no-edit", "master")
+        r = self.run_git("update-ref", "refs/heads/master", "agent-1", cwd=wt)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("trunk guard: REFUSED", r.stderr)
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+
+    def merge_commit(self, first, second):
+        return git(self.d, "commit-tree", "-p", first, "-p", second, "-m", "merge", first + "^{tree}")
+
+    def test_the_token_is_bound_to_one_old_new_pair_and_to_the_merge_shape(self):
+        d, t0 = self.d, self.t0
+        m = self.merge_commit(t0, "feat-a")
+        up = ("update-ref", "refs/heads/master", m, t0)
+        self.held(*up)                                                          # no token
+        open(token_path(d), "w").write("%s %s\n" % (t0, t0))                     # a token for another pair
+        self.held(*up)
+        open(token_path(d), "w").write("%s %s\n" % (m, t0))                      # the pair the wrong way round
+        self.held(*up)
+        single = git(d, "commit-tree", "-p", t0, "-m", "single parent", t0 + "^{tree}")
+        open(token_path(d), "w").write("%s %s\n" % (t0, single))                 # the right pair, but not a merge commit
+        self.held("update-ref", "refs/heads/master", single, t0)
+        swapped = self.merge_commit("feat-a", t0)
+        open(token_path(d), "w").write("%s %s\n" % (t0, swapped))                # a merge whose FIRST parent is not the trunk
+        self.held("update-ref", "refs/heads/master", swapped, t0)
+        octo = git(d, "commit-tree", "-p", t0, "-p", "feat-a", "-p", self.ff, "-m", "octopus", t0 + "^{tree}")
+        open(token_path(d), "w").write("%s %s\n" % (t0, octo))
+        self.held("update-ref", "refs/heads/master", octo, t0)
+        open(token_path(d), "w").write("%s %s\n" % (t0, m))                      # the pair + a merge of a branch into the trunk: this is what land.sh writes
+        r = self.run_git("update-ref", "refs/heads/master", m, t0)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(git(d, "rev-parse", "master"), m)
+        self.assertFalse(os.path.exists(token_path(d)), "the token is one-time: the hook deletes it")
+        self.t0 = m
+        self.held("update-ref", "refs/heads/master", t0, m)                      # and a second move with no token is refused again
+
+    def test_a_noop_update_and_a_missing_old_value_and_a_create(self):
+        d = self.d
+        self.assertEqual(self.run_git("update-ref", "refs/heads/master", self.t0, self.t0).returncode, 0)   # old = new: nothing changes (git stash does this)
+        self.held("update-ref", "refs/heads/master", "feat-a")
+        git(d, "checkout", "-q", "--detach")
+        git(d, "update-ref", "-d", "refs/heads/feat-a")
+        git(d, "update-ref", "-d", "refs/heads/ff-c")                            # other branches may be deleted
+        self.held("update-ref", "-d", "refs/heads/master")
+
+    def test_land_sh_passes_the_guard_and_leaves_no_token(self):
+        d = self.d
+        verdict(d, "LAND feat-a %s" % git(d, "rev-parse", "feat-a")[:9])
+        rc, out = land(d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertNotEqual(git(d, "rev-parse", "master"), self.t0)
+        self.assertEqual(len(git(d, "log", "-1", "--format=%P").split()), 2)
+        self.assertFalse(os.path.exists(token_path(d)), "the token is removed after the landing")
+        self.t0 = git(d, "rev-parse", "master")
+        self.held("commit", "-q", "--allow-empty", "-m", "after the landing")      # and the guard still holds
+
+    def packed_only(self):
+        """True when master lives only in packed-refs (git pruned the loose file)."""
+        return not os.path.exists(os.path.join(self.d, ".git", "refs", "heads", "master")) and "refs/heads/master" in open(os.path.join(self.d, ".git", "packed-refs")).read()
+
+    def test_gc_pack_refs_and_maintenance_pass_and_real_moves_are_still_refused(self):
+        """TK-1085 v2 (verifier's RETURN): `git pack-refs --all` / `gc` / `maintenance run` were refused. Git writes the commit the loose ref already has into packed-refs (`0 -> commit`), then
+        deletes the loose copy (`commit -> 0`); the trunk keeps its commit, so both pass. A real move or delete of the trunk, loose or packed, is refused as before (git 2.52)."""
+        d = self.d
+        for cmd in (("pack-refs", "--all"), ("gc", "-q"), ("maintenance", "run"), ("pack-refs", "--all", "--prune")):
+            r = self.run_git(*cmd)
+            self.assertEqual(r.returncode, 0, "git %s: %s" % (" ".join(cmd), r.stderr))
+            self.assertNotIn("trunk guard", r.stderr)
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        self.assertTrue(self.packed_only(), "git pruned the loose copy: the trunk is only in packed-refs now")
+        self.held("commit", "-q", "--allow-empty", "-m", "x")                     # a plain commit is still refused (the trunk is packed)
+        self.held("update-ref", "refs/heads/master", "feat-a")
+        self.held("update-ref", "refs/heads/master", "feat-a", self.t0)
+        self.held("update-ref", "-d", "refs/heads/master")
+        self.held("update-ref", "-d", "refs/heads/master", self.t0)
+        git(d, "checkout", "-q", "--detach")
+        self.held("branch", "-D", "master")
+        self.held("branch", "-f", "master", "feat-a")
+        self.held("checkout", "-q", "-B", "master", "feat-a")
+        git(d, "checkout", "-q", "-f", "master")                                  # the refused checkout -B left its tree: the guard holds the ref, not the tree
+        git(d, "reset", "-q", "--hard", "HEAD")
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        # a landing on the packed-only trunk, then gc with the loose ref newer than the packed one and the loose-and-packed states: a delete is refused too (pack-refs --no-prune keeps the loose copy next to the packed one)
+        verdict(d, "LAND feat-a %s" % git(d, "rev-parse", "feat-a")[:9])
+        rc, out = land(d, "feat-a")                                               # a landing on a packed-only trunk: the token path writes a new loose ref
+        self.assertEqual(rc, 0, out)
+        self.t0 = git(d, "rev-parse", "master")
+        self.assertFalse(self.packed_only(), "the landing made a loose ref newer than packed-refs")
+        self.assertEqual(self.run_git("gc", "-q").returncode, 0)                  # gc with the loose ref newer than the packed one: packs the new commit
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        self.assertTrue(self.packed_only())
+        self.assertEqual(self.run_git("update-ref", "refs/heads/master", self.t0, self.t0).returncode, 0)   # old = new: nothing moves
+        # loose AND packed (`pack-refs --no-prune` keeps the loose copy beside the packed one; set up through the loud way past the guard): a real delete is refused here too,
+        # because deleting a packed ref makes git announce a packed-refs delete with no values first, which a prune never does
+        git(d, "checkout", "-q", "--detach")
+        self.assertEqual(self.run_git("-c", "core.hooksPath=/dev/null", "update-ref", "refs/heads/master", "ff-c").returncode, 0)
+        self.assertEqual(self.run_git("pack-refs", "--all", "--no-prune").returncode, 0)
+        self.assertTrue(os.path.exists(os.path.join(d, ".git", "refs", "heads", "master")) and "refs/heads/master" in open(os.path.join(d, ".git", "packed-refs")).read())
+        self.t0 = git(d, "rev-parse", "master")
+        self.held("update-ref", "-d", "refs/heads/master", self.t0)
+        self.held("update-ref", "-d", "refs/heads/master")
+        self.held("branch", "-D", "master")
+        self.assertEqual(self.run_git("pack-refs", "--all", "--prune").returncode, 0)      # and the prune of that loose copy passes
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+
+    def test_a_refused_fast_forward_leaves_no_token_and_the_trunk_untouched(self):
+        d = self.d
+        with open(hook_path(d), "w", newline="\n") as f:                        # a hook that refuses even the right token: the failure path of the landing
+            f.write('#!/bin/sh\n[ "$1" = prepared ] || exit 0\nwhile read -r o n r; do [ "$r" = refs/heads/master ] && { echo "denied" >&2; exit 1; }; done\nexit 0\n')
+        verdict(d, "LAND feat-a %s" % git(d, "rev-parse", "feat-a")[:9])
+        rc, out = land(d, "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("could not fast-forward", out)
+        self.assertFalse(os.path.exists(token_path(d)), "the token is removed on the failure path too (EXIT trap)")
+        self.assertEqual(git(d, "rev-parse", "master"), self.t0)
+        self.assertFalse(os.path.exists(os.path.join(d, ".git", "land-tmp", "feat-a")))
+
+    def test_a_check_failure_before_the_token_leaves_none(self):
+        d = repo()
+        open(os.path.join(d, ".claude", "land-check"), "w", newline="\n").write("false\n")      # the trunk's own check fails: set BEFORE the guard goes in (afterwards nothing commits on the trunk)
+        git(d, "add", ".claude")
+        git(d, "commit", "-qm", "failing check")
+        branch(d, "feat-bad")
+        self.assertEqual(install(self.home, "--repo", d).returncode, 0)
+        verdict(d, "LAND feat-bad %s" % git(d, "rev-parse", "feat-bad")[:9])
+        t0 = git(d, "rev-parse", "master")
+        rc, out = land(d, "feat-bad")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("project check fails", out)
+        self.assertFalse(os.path.exists(token_path(d)))
+        self.assertEqual(git(d, "rev-parse", "master"), t0)
+
+    def test_install_refuses_what_it_cannot_do_and_says_so(self):
+        d, home = self.d, self.home
+        git(d, "config", "core.hooksPath", "elsewhere")
+        os.remove(hook_path(d))
+        r = install(home, "--repo", d)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("core.hooksPath", r.stderr)
+        self.assertFalse(os.path.exists(hook_path(d)))
+        chk = install(home, "--check", "--repo", d)
+        self.assertEqual(chk.returncode, 1)
+        self.assertIn("cannot check the trunk guard", chk.stdout)
+        git(d, "config", "--unset", "core.hooksPath")
+        open(hook_path(d), "w").write("#!/bin/sh\n# somebody else's hook\nexit 0\n")
+        r = install(home, "--repo", d)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("not the trunk guard", r.stderr)
+        self.assertIn("somebody else's hook", open(hook_path(d)).read())          # nothing overwritten
+        e = tempfile.mkdtemp(dir=WORK)
+        self.assertEqual(install(home, "--repo", e).returncode, 2)               # not a git repository
+
+    def test_install_is_idempotent_backs_up_an_older_guard_and_check_compares_it(self):
+        d, home = self.d, self.home
+        again = install(home, "--repo", d)
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertIn("same    " + hook_path(d), again.stdout)
+        ok = install(home, "--check", "--repo", d)
+        self.assertEqual((ok.returncode, "in sync" in ok.stdout), (0, True), ok.stdout)
+        old = open(hook_path(d), encoding="utf-8").read().replace("exit 0\n", "exit 0 # older text\n")
+        open(hook_path(d), "w", encoding="utf-8", newline="\n").write(old)
+        bad = install(home, "--check", "--repo", d)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("differs " + hook_path(d), bad.stdout)
+        fixed = install(home, "--repo", d)
+        self.assertEqual(fixed.returncode, 0, fixed.stderr)
+        self.assertIn("backup", fixed.stdout)
+        backups = [os.path.join(r, f) for r, _, fs in os.walk(os.path.join(home, ".claude", "backups")) for f in fs if f.endswith("reference-transaction")]
+        self.assertEqual(len(backups), 1)
+        self.assertIn("older text", open(backups[0]).read())
+        os.remove(hook_path(d))
+        miss = install(home, "--check", "--repo", d)
+        self.assertEqual(miss.returncode, 1)
+        self.assertIn("missing " + hook_path(d), miss.stdout)
+        dry = install(home, "--dry-run", "--repo", d)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertFalse(os.path.exists(hook_path(d)), "--dry-run writes nothing")
+
+    def test_the_trunk_names_come_from_the_repo(self):
+        e = repo("main")
+        self.assertEqual(install(self.home, "--repo", e).returncode, 0)
+        self.assertIn('TRUNKS="refs/heads/main"', open(hook_path(e)).read())
+        f = repo("master")
+        git(f, "branch", "develop")
+        git(f, "update-ref", "refs/remotes/origin/develop", "develop")
+        git(f, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop")
+        self.assertEqual(install(self.home, "--repo", f).returncode, 0)
+        self.assertIn('TRUNKS="refs/heads/develop"', open(hook_path(f)).read())
+        git(f, "checkout", "-q", "develop")
+        git(f, "branch", "-f", "master", "develop")                              # master is just a branch there: free
+        r = self.run_git("commit", "-q", "--allow-empty", "-m", "x", cwd=f)
+        self.assertNotEqual(r.returncode, 0)                                     # develop is the trunk: refused
+        self.assertIn("refs/heads/develop", r.stderr)
+
+    def test_the_hook_file_ships_with_its_placeholder_and_the_marker(self):
+        src = open(os.path.join(PW, "hooks", "reference-transaction.sh"), encoding="utf-8").read()
+        self.assertEqual(src.count("@TRUNKS@"), 1)
+        self.assertIn("# trunk-guard: managed by", src)
+        self.assertEqual(src.count("\n"), len(src.splitlines()))
 
 
 class Install(unittest.TestCase):

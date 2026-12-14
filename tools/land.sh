@@ -273,7 +273,11 @@ fi
 fi
 git -C "$LANDWT" commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
-git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, or an untracked file is in the way): nothing changed — land again"
+# the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
+# `reference-transaction` hook of the repo (portable-workflow/install.py --repo) refuses every other move of the trunk ref
+land_arm "$(git rev-parse "refs/heads/$TRUNK")" "$MERGE"
+git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, an untracked file is in the way, or the trunk guard refused it): nothing changed — land again"
+land_disarm
 land_wt_drop
 git tag "$TAG" "$SHA"
 if has_remote; then

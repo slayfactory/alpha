@@ -4,6 +4,7 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
     python tools/portable-workflow/install.py --check     # writes nothing; exit 1 when ~/.claude differs from this folder
+    python tools/portable-workflow/install.py --repo DIR   # also the trunk guard (below) into the git repository at DIR; with --check it is compared too
 
 | source | installed to | what |
 |---|---|---|
@@ -15,5 +16,13 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 | — | `~/.claude/settings.json` | four hook entries (UserPromptSubmit, Stop, SubagentStop, PreToolUse Agent\|Task); every other entry kept |
 
 Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<time>/`; a second run changes nothing. The hook is silent where `<project>/.claude/hooks/alpha_hooks.py` exists (alpha), where `<project>/.claude/no-workflow-hooks` exists, or with `WORKFLOW_HOOKS=off`. Tests: `python -m pytest tools/tests/test_workflow_hooks.py`.
+
+**Trunk guard (TK-1085; measured as a prototype in TK-1080).** `hooks/reference-transaction.sh` is installed by `install.py --repo DIR` as git's `reference-transaction` hook in the repo's hooks dir (shared by every
+linked worktree), with the repo's trunk name filled in. It refuses every move of the trunk ref that does not carry the landing token: `land.sh` writes `<old> <new>` into `<git-common-dir>/land-token` just before its one
+fast-forward and removes it after (an EXIT trap covers every failure); the hook accepts exactly that pair, once, and only for a two-parent merge commit whose first parent is the old trunk. It sees git's own `<old> <new> <ref>`,
+not the command text, so the spelling of a command cannot dodge it; it is the SECOND layer behind `land_gate.py` (which stops the commands that would damage the work tree before the ref is refused: merge, `reset --hard`, `checkout -B`).
+It cannot stop: a forged token (a plain file; hand-made merge commit + token + `update-ref` passes), a merge commit whose tree is not the merge of its parents (the shape is checked, not the tree), a push to a remote's trunk,
+and anything that never runs git hooks (`git -c core.hooksPath=...`, `GIT_CONFIG_*`, deleting the hook, writing `.git/refs` by hand, libgit2). The owner's own terminal has no PreToolUse gate: `git -c core.hooksPath=/dev/null <command>`
+is the loud, deliberate way past it. `install.py --repo` refuses (exit 2, nothing written) when `core.hooksPath` is set or another `reference-transaction` hook is there; re-run it when the repo's trunk changes (`--check --repo DIR` says so).
 
 **Sync rule (preferences 51):** a change to a generic workflow rule in alpha is mirrored here and installed in the same commit; run `--check` before a commit that touches either side. The copy cannot silently fall behind: `--check` names every missing or differing file, the `CLAUDE.md` block and the four hook entries.

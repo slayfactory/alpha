@@ -137,6 +137,11 @@ def gate(cmd, cwd):
     return [h[0] for h in H.pretool_verdict({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd})]
 
 
+def gate_module(cmd, cwd):
+    """The gate module itself (land_gate.hits, what alpha_hooks.py calls), without alpha_hooks.py's early exit on its trigger words."""
+    return [h[0] for h in land_gate.hits(cmd, cwd, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words)]
+
+
 class Gate(Isolated):
     def setUp(self):
         super().setUp()
@@ -232,16 +237,45 @@ class Gate(Isolated):
         self.passes("git log --merges")
         self.passes("git checkout feature-x && git merge master")
         self.passes("git checkout -- a.txt")
-        self.passes("git pull")
-        self.passes("git pull origin master")
-        self.passes("git reset --hard HEAD~1")
-        self.passes("git reset --hard origin/master")
+        self.passes("git reset --hard")
+        self.passes("git reset --hard HEAD")
+        self.passes("git fetch origin")
         self.passes("git push origin master")
         self.passes("git push origin HEAD:master")                                # from master itself
         self.passes("git branch -f feature-x master")
         self.passes("git checkout -B feature-x master")
         self.passes("bash tools/land.sh feature-x TK-1")
         self.passes("git log --grep 'Owner decision'")
+
+    def test_pull_fetch_update_head_and_hard_reset_on_the_master_checkout(self):
+        """TK-1085 (TK-1080 State 6b): the six plain commands the parser let through; a hard reset is the one the git hook cannot make harmless (it holds the ref AFTER the tree is rewritten)."""
+        for cmd in ("git pull", "git pull origin master", "git pull --ff-only origin master", "git pull --no-rebase --no-edit origin master", "git pull --rebase origin master",
+                    "env X=1 git pull", "bash -c 'git pull origin master'", "git fetch --update-head-ok origin +master:master", "git fetch -u origin master:master",
+                    "git fetch -fu . feature-x:master", "git fetch --update-head origin master", "git reset --hard HEAD~1", "git reset --hard HEAD^",
+                    "git reset --hard origin/master", "git reset --hard master~2", "git reset --keep HEAD~1", "git reset --merge ORIG_HEAD", "git reset -q --hard HEAD~1"):
+            self.blocked(cmd)
+        self.blocked("git -C %s pull" % self.d, self.elsewhere)
+        self.blocked("git -C %s reset --hard HEAD~1" % self.d, self.elsewhere)
+        git(self.d, "checkout", "-q", "feature-x")          # on a topic branch the same commands are the topic's own business
+        try:
+            for cmd in ("git pull", "git pull origin master", "git pull --rebase origin master", "git fetch -u origin master:feature-x", "git reset --hard HEAD~1",
+                        "git reset --hard origin/master"):
+                self.passes(cmd)
+        finally:
+            git(self.d, "checkout", "-q", "master")
+        for cmd in ("git fetch origin +master:master", "git fetch --unshallow", "git fetch --update-shallow origin", "git reset --soft HEAD~1"):
+            self.passes(cmd)       # not this gate's: a fetch into a ref nobody has checked out and a soft reset change no tree; the git hook holds the ref in both
+
+    def test_the_landing_token_is_not_written_by_a_command_or_an_edit(self):
+        """TK-1085: land.sh writes <git-common-dir>/land-token; no shell command or file edit that reaches the gate names it (the routing from alpha_hooks.py is the next test)."""
+        for cmd in ("echo 'a b' > .git/land-token", "printf x > \"$(git rev-parse --git-common-dir)/land-token\"", "cp x /r/.git/LAND-TOKEN", "echo x > .git/land_token",
+                    "bash -c 'echo x > .git/land-token'", "rm -f .git/land-token"):
+            self.assertEqual(gate_module(cmd, self.d), ["land-token"], cmd)
+        for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
+            self.assertEqual([h[0] for h in land_gate.file_hits(tool, {key: "C:/r/.git/land-token"})], ["land-token"], tool)
+        for cmd in ("bash tools/land.sh feature-x TK-1", "git log --grep land", "ls .git"):
+            self.assertEqual(gate_module(cmd, self.d), [], cmd)
+        self.assertEqual(land_gate.file_hits("Write", {"file_path": "C:/x/tools/portable-workflow/bin/land_lib.sh"}), [])
 
     def test_a_block_is_written_to_the_private_block_log(self):
         log = os.environ["ALPHA_HOOK_LOG"]
@@ -342,7 +376,7 @@ class RealEntry(Isolated):
                     "git branch -f master feature-x", "git checkout -B master feature-x", "git switch -C master feature-x", "git push origin feature-x:master",
                     "git push origin :master", "git commit -m x", "git commit --amend --no-edit", "git -C %s commit -am x" % self.d, "git cherry-pick feature-x",
                     "git revert HEAD", "git am p.patch", "git AM p.patch".replace("AM", "am"), "git -C %s am p.patch" % self.d, "git rebase -i HEAD~3",
-                    "git add a && git commit -m x", "bash -c 'git commit -m x'"):
+                    "git add a && git commit -m x", "bash -c 'git commit -m x'", "git pull origin master", "git pull --rebase", "git reset --hard HEAD~1"):
             self.denied(cmd)
         self.denied("git merge feature-x", tool="PowerShell")
 
@@ -523,6 +557,39 @@ class Land(Isolated):
         self.assertFalse(git(self.d, "branch", "--list", "feat-a"))
         self.assertFalse(os.path.exists(wt))
         self.assertTrue(os.path.exists(os.path.join(self.d, "b.txt")))
+
+    def install_guard(self):
+        """The git reference-transaction hook of the trunk (install.py --repo, TK-1085) into this test repo, from a throw-away home."""
+        r = subprocess.run([sys.executable, os.path.join(HERE, "..", "portable-workflow", "install.py"), "--home", tempfile.mkdtemp(), "--repo", self.d],
+                           capture_output=True, text=True, env=ENV)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return os.path.join(self.d, ".git", "hooks", "reference-transaction")
+
+    def test_lands_through_the_trunk_guard_and_leaves_no_token(self):
+        self.install_guard()
+        t0 = git(self.d, "rev-parse", "master")
+        r = subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "x"], cwd=self.d, capture_output=True, text=True, env=ENV)     # a plain commit on the trunk: held
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("trunk guard: REFUSED", r.stderr)
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)
+        verdict("LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertNotEqual(git(self.d, "rev-parse", "master"), t0)
+        self.assertEqual(len(git(self.d, "log", "-1", "--format=%P").split()), 2)
+        self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "land-token")), "the token is removed after the landing")
+
+    def test_a_refused_fast_forward_leaves_no_token_and_the_trunk_untouched(self):
+        hook = self.install_guard()
+        with open(hook, "w", newline="\n") as f:       # a hook that refuses even the right token: the failure path of the landing
+            f.write('#!/bin/sh\n[ "$1" = prepared ] || exit 0\nwhile read -r o n r; do [ "$r" = refs/heads/master ] && { echo "denied" >&2; exit 1; }; done\nexit 0\n')
+        t0 = git(self.d, "rev-parse", "master")
+        verdict("LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("could not fast-forward", out)
+        self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "land-token")), "the token is removed on the failure path too (EXIT trap)")
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)
 
     def test_dirty_worktree_is_kept(self):
         wt = os.path.join(self.d, "wt")
