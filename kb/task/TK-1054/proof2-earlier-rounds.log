@@ -1,0 +1,45 @@
+2026-12-13T15:09:33Z RUN old plain run52.sh x2 THREADS=8: 162 s
+2026-12-13T15:11:21Z RUN d2x4 driver plain JOBS=2 THREADS=4: 108 s
+2026-12-13T15:14:21Z RUN d1x8 driver plain JOBS=1 THREADS=8: 180 s
+2026-12-13T15:16:05Z RUN d4x2 driver plain JOBS=4 THREADS=2: 104 s
+2026-12-13T15:17:34Z RUN p2x4 driver pgo JOBS=2 THREADS=4: 89 s
+2026-12-13T15:19:18Z RUN l2x4 driver lto JOBS=2 THREADS=4: 104 s
+2026-12-13T15:19:18Z CMP old vs d2x4 batch a: byte-equal (854 files)
+2026-12-13T15:19:18Z CMP old vs d2x4 batch b: byte-equal (1932 files)
+2026-12-13T15:19:19Z CMP d2x4 vs d1x8 batch a: byte-equal (854 files)
+2026-12-13T15:19:19Z CMP d2x4 vs d1x8 batch b: byte-equal (1932 files)
+2026-12-13T15:19:19Z CMP d2x4 vs d4x2 batch a: byte-equal (854 files)
+2026-12-13T15:19:19Z CMP d2x4 vs d4x2 batch b: byte-equal (1932 files)
+2026-12-13T15:19:19Z CMP d2x4 vs p2x4 batch a: byte-equal (854 files)
+2026-12-13T15:19:19Z CMP d2x4 vs p2x4 batch b: byte-equal (1932 files)
+2026-12-13T15:19:19Z CMP d2x4 vs l2x4 batch a: byte-equal (854 files)
+2026-12-13T15:19:20Z CMP d2x4 vs l2x4 batch b: byte-equal (1932 files)
+--- round 2 (reverse order)
+2026-12-13T15:21:12Z RUN p4x2 driver pgo JOBS=4 THREADS=2: 90 s
+2026-12-13T15:42:13Z RUN p2x4r driver pgo JOBS=2 THREADS=4: 1261 s
+2026-12-13T15:43:45Z RUN d4x2r driver plain JOBS=4 THREADS=2: 91 s
+2026-12-13T15:45:14Z RUN d2x4r driver plain JOBS=2 THREADS=4: 89 s
+2026-12-13T15:47:44Z RUN d1x8r driver plain JOBS=1 THREADS=8: 150 s
+2026-12-13T15:50:24Z RUN old plain run52.sh x2 THREADS=8: 160 s
+2026-12-13T15:50:24Z CMP d2x4 vs p4x2 batch a: byte-equal (854 files)
+2026-12-13T15:50:24Z CMP d2x4 vs p4x2 batch b: byte-equal (1932 files)
+2026-12-13T15:50:24Z CMP d2x4 vs p2x4r batch a: byte-equal (854 files)
+2026-12-13T15:50:24Z CMP d2x4 vs p2x4r batch b: byte-equal (1932 files)
+2026-12-13T15:50:24Z CMP d2x4 vs d4x2r batch a: byte-equal (854 files)
+2026-12-13T15:50:25Z CMP d2x4 vs d4x2r batch b: byte-equal (1932 files)
+2026-12-13T15:50:25Z CMP d2x4 vs d2x4r batch a: byte-equal (854 files)
+2026-12-13T15:50:25Z CMP d2x4 vs d2x4r batch b: byte-equal (1932 files)
+2026-12-13T15:50:25Z CMP d2x4 vs d1x8r batch a: byte-equal (854 files)
+2026-12-13T15:50:25Z CMP d2x4 vs d1x8r batch b: byte-equal (1932 files)
+2026-12-13T15:50:25Z CMP d2x4 vs old batch a: byte-equal (868 files)
+2026-12-13T15:50:25Z CMP d2x4 vs old batch b: byte-equal (1946 files)
+--- round 3 (driver with the priority queue, PRIORITY=speed)
+2026-12-13T15:54:54Z RUN p2x4s driver pgo JOBS=2 THREADS=4: 138 s
+2026-12-13T15:56:30Z RUN p4x2s driver pgo JOBS=4 THREADS=2: 96 s
+2026-12-13T15:58:05Z RUN d2x4s driver plain JOBS=2 THREADS=4: 94 s
+2026-12-13T15:58:05Z CMP d2x4 vs p2x4s batch a: byte-equal (854 files)
+2026-12-13T15:58:05Z CMP d2x4 vs p2x4s batch b: byte-equal (1932 files)
+2026-12-13T15:58:05Z CMP d2x4 vs p4x2s batch a: byte-equal (854 files)
+2026-12-13T15:58:05Z CMP d2x4 vs p4x2s batch b: byte-equal (1932 files)
+2026-12-13T15:58:05Z CMP d2x4 vs d2x4s batch a: byte-equal (854 files)
+2026-12-13T15:58:05Z CMP d2x4 vs d2x4s batch b: byte-equal (1932 files)
