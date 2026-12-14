@@ -13,7 +13,7 @@ Paths below are relative to this file's directory. Bundled skills live at `../<n
 
 Spend is the main cost of this setup. Defaults:
 
-- Do small work yourself. Spawn a child agent only for independent work that is big enough to justify a fresh context (roughly > 15 min of work, or a separate branch, or an independent verdict). Never spawn a thread to answer a lookup you can do with one grep. Verifiers (пров) are spawned only by the coordinator: an executor never spawns its own verifier — it reports «ready for verdict» with branch + SHA and stops (owner 19.11).
+- Do small work yourself. Spawn a child agent only for independent work that is big enough to justify a fresh context (roughly > 15 min of work, or a separate branch, or an independent verdict); the one exception is the optional 2-executor split of a small task in «Child agents» (low load, ≤ 2 live children). Never spawn a thread to answer a lookup you can do with one grep. Verifiers (пров) are spawned only by the coordinator: an executor never spawns its own verifier — it reports «ready for verdict» with branch + SHA and stops (owner 19.11).
 - Read a bundled skill only when its trigger actually fires in this task. Default is one worker plus one verifier; no unasked fan-outs (Core 20).
 - Briefs carry file pointers, not pasted file contents. Bulk output (logs, big diffs, run outputs) goes to the `reader` agent or `tail`/`grep`, never into the coordinator's context.
 - Child silence and the report format: `AGENTS.md`, «Child agents» (checked by `.claude/hooks/alpha_hooks.py`). The coordinator's messages: Core 14 and the same hook.
