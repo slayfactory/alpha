@@ -275,12 +275,22 @@ def worktree_dir(path):
     return m.group(1) if m else ""
 
 
+def same_text(paths):
+    """True when every file has the same bytes (line endings aside); False when one cannot be read."""
+    try:
+        return len({open(p, "rb").read().replace(b"\r\n", b"\n") for p in paths}) == 1
+    except OSError:
+        return False
+
+
 def find_card(inp, tk, cfg, brief=lambda: ""):
     """(path, how, n): the card file of this id, chosen by a FIXED order, never by file time:
-      1. the worktree the brief names (`.claude/worktrees/<name>` or the branch `worktree-agent-<id>`) when exactly that one holds the card;
+      1. the worktree the brief names (`.claude/worktrees/<name>` or the branch `worktree-agent-<id>`) when exactly that one holds the card; when several named
+         worktrees hold it and the copies are IDENTICAL (after a merge of master every worktree has the same file), the first of them by path ("named_worktree_same");
+         when they differ, step 2 decides (TK-1090 v3: a brief naming two worktrees got no card although the trunk had one);
       2. the trunk (a root that is no worktree) when exactly one file there;
       3. the only worktree copy (a NEW task's card exists only in its executor's worktree until the landing, TK-1090).
-    More than one candidate at a step = (None, "ambiguous", n): silent, the row says so. No tree has it = (None, "none", 0). `brief()` is read only when a worktree holds the card."""
+    More than one candidate at a step that nothing before it settled = (None, "ambiguous", n): silent, the row says so. No tree has it = (None, "none", 0). `brief()` is read only when a worktree holds the card."""
     if not cfg.get("cards"):
         return None, "none", 0
     rel = cfg["cards"].replace("{id}", tk).split("/")
@@ -299,8 +309,8 @@ def find_card(inp, tk, cfg, brief=lambda: ""):
         named = [p for p in wts if worktree_dir(p) in names]
         if len(named) == 1:
             return named[0], "named_worktree", 1
-        if len(named) > 1:
-            return None, "ambiguous", len(named)
+        if len(named) > 1 and same_text(named):
+            return sorted(named)[0], "named_worktree_same", len(named)
     if trunk:
         return (trunk[0], "trunk", 1) if len(trunk) == 1 else (None, "ambiguous", len(trunk))
     if wts:

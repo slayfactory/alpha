@@ -199,6 +199,47 @@ class WorktreeCards(unittest.TestCase):
         self.assertIn("The seven moves", ctx)  # the moves do not depend on the card
         self.assertEqual((r["outcome"], r["reason"], r["candidates"]), ("silent", "ambiguous", 2))
 
+    REAL_1073 = os.path.join(os.path.dirname(__file__), "..", "..", "kb", "task", "TK-1073.md")  # the real card of the turbo-critic's task
+
+    def two_named(self, trunk, copy_a, copy_b):
+        """The real TK-1073 case (TK-1090 v3): a brief that names TWO worktrees; copy_* / trunk are the card texts (None = no file there)."""
+        e = Env({"TK-1073": trunk} if trunk is not None else None)
+        for name, text in (("agent-aaa", copy_a), ("agent-bbb", copy_b)):
+            if text is not None:
+                self.wt_card(e, name, "TK-1073", text)
+        self.brief_for(e, "tc1", "турбо-крит · TK-1073 · workflow-final-review · v3",
+                       "Final review. Worktrees to read: `C:\\p\\.claude\\worktrees\\agent-aaa` and `C:\\p\\.claude\\worktrees\\agent-bbb`.", "turbo-critic")
+        return Rows.decide(e, "tc1", "turbo-critic")
+
+    def test_real_case_1073_two_named_worktrees_with_identical_copies_give_that_copy(self):
+        real = open(self.REAL_1073, encoding="utf-8").read()
+        ctx, r = self.two_named(real + "\n<!-- older trunk copy -->\n", real, real)
+        self.assertIn("Task card TK-1073", ctx)
+        self.assertEqual((r["outcome"], r["card"]), ("matched", "named_worktree_same"))  # identical copies decide before the trunk
+
+    def test_real_case_1073_two_named_worktrees_that_differ_fall_to_the_trunk(self):
+        real = open(self.REAL_1073, encoding="utf-8").read()
+        ctx, r = self.two_named(real, real, real + "\nan edit that only worktree bbb has\n")
+        self.assertIn("Task card TK-1073", ctx)
+        self.assertEqual((r["outcome"], r["card"]), ("matched", "trunk"))
+
+    def test_real_case_1073_two_named_worktrees_that_differ_and_no_trunk_card_are_ambiguous(self):
+        real = open(self.REAL_1073, encoding="utf-8").read()
+        ctx, r = self.two_named(None, real, real + "\nan edit that only worktree bbb has\n")
+        self.assertNotIn("Task card", ctx)
+        self.assertIn("The seven moves", ctx)
+        self.assertEqual((r["outcome"], r["reason"], r["candidates"]), ("silent", "ambiguous", 2))
+
+    def test_identical_apart_from_line_endings_counts_as_identical(self):
+        real = open(self.REAL_1073, encoding="utf-8").read().replace("\r\n", "\n")
+        e = Env()
+        d = os.path.join(e.root, ".claude", "worktrees")
+        for name, nl in (("agent-aaa", "\n"), ("agent-bbb", "\r\n")):
+            os.makedirs(os.path.join(d, name, "kb", "task"))
+            open(os.path.join(d, name, "kb", "task", "TK-1073.md"), "w", encoding="utf-8", newline="").write(real.replace("\n", nl))
+        self.brief_for(e, "tc1", "турбо-крит · TK-1073 · x · v3", "Worktrees: `.claude/worktrees/agent-aaa` and `.claude/worktrees/agent-bbb`.", "turbo-critic")
+        self.assertEqual(Rows.decide(e, "tc1", "turbo-critic")[1]["card"], "named_worktree_same")
+
     def test_another_id_never_matches(self):
         e = Env()
         self.wt_card(e, "agent-x", "TK-6", card("TK-6", "running", "- another task"))
