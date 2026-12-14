@@ -12,6 +12,7 @@ What it does, in this order (each step is skipped, and said so, when it is alrea
   6. `install.py --repo DIR` as a subprocess: the user-level workflow into `<home>/.claude` (same files as `install.py`: a second run changes nothing) and the trunk guard of DIR.
 The guard comes after the commit on purpose: it refuses every move of the trunk ref but a landing, so it would refuse this very commit. When the commit is impossible (HEAD is not the
 trunk, something is staged, a merge is running) the guard is NOT installed (the user level is) and the line «skip» says what to commit on the trunk; run the command again after that.
+It writes no `.claude/workflow-project-hook`: that marker declares a hook of the project's own, and a new project has none, so the installed portable hook runs there from the first prompt.
 A file that is ignored by a .gitignore rule is reported before anything is written (git's own rule line); a failed git step leaves nothing staged.
 Exit 0 = done; 1 = a step failed (git identity missing, an ignored path, a file in the way); 2 = install.py refused the trunk guard (core.hooksPath set, another
 reference-transaction hook); 3 = not finished, the trunk guard waits for a commit of yours (line «skip»).
