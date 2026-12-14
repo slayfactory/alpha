@@ -1,0 +1,23 @@
+transcripts 1827: head names the tool 43: main 6 (tool in the list: 6), delegated children skipped 37; events 2026-12-13 .. 2026-12-14T08:50
+main Stop events 325; tool listed, not a retry: 303; short closing: 66; over 1 line / 60 chars: 237 (78 %)
+over: answer sent through the tool, closing long 15; no tool call in the turn window, the whole answer plain 222
+over AND refused at Stop by an existing rule 20 (duplicates today); over and not refused = 217 (new refusals under the check)
+refusal rules: {"{'blockingError': 'Статус не нужен: молчи (≤ 1 строки, 60 зн": 6, "{'blockingError': 'Не спрашивай «запускать?» — запусти. Реше": 4, "{'blockingError': 'Отчёт с коммитом — запусти проверяющего с": 4, "{'blockingError': 'Без «ещё идёт» — только результат.', 'com": 2, "{'blockingError': 'Первая строка — число, не «согласен».', '": 1, "{'blockingError': 'Без голых номеров задач — словами.', 'com": 1, "{'blockingError': 'Приказ владельца не записан: карточка реш": 1, "{'blockingError': 'Вводная владельца не передана работающим ": 1}
+over, by day: {'2026-12-13': 180, '2026-12-14': 57} | tool events by day: {'2026-12-13': 198, '2026-12-14': 105}
+span: first turn 2026-12-13T16:27Z, last 2026-12-14T08:42Z = 16.2 h; over 14.6/h, refused today 1.2/h, turns 18.6/h (the coordinator's turns only; gaps while it was idle are inside the span)
+over, chars: median 417, p90 884, max 3088
+by UTC hour [events, over, sent via the tool]: {'2026-12-13T16': [16, 16, 0], '2026-12-13T17': [33, 33, 0], '2026-12-13T18': [20, 9, 0], '2026-12-13T19': [23, 16, 0], '2026-12-13T20': [15, 15, 0], '2026-12-13T21': [31, 31, 0], '2026-12-13T22': [29, 29, 0], '2026-12-13T23': [31, 31, 0], '2026-12-14T00': [33, 33, 9], '2026-12-14T01': [17, 13, 9], '2026-12-14T02': [19, 3, 3], '2026-12-14T03': [10, 2, 1], '2026-12-14T04': [5, 0, 1], '2026-12-14T05': [3, 1, 0], '2026-12-14T06': [3, 1, 0], '2026-12-14T07': [2, 0, 1], '2026-12-14T08': [13, 4, 4]}
+block log, hard Stop rows from 2026-12-13: 25; in a session that lists the tool: 18; their plain text over 1 line / 60 chars: 6; rows by rule: {'bare-id': 2, 'owner-order': 1, 'event-status': 5, 'child-relay': 1, 'idle-verifier': 6, 'idle': 2, 'go-question': 1}
+block log, soft `length` rows (over the owner limits, shown unblocked): 24, in a session with the tool: 21
+---
+transcripts 1827: head names the tool 43: main 6 (tool in the list: 6), delegated children skipped 37; events 2026-12-14T00:08 .. 2026-12-14T08:50
+main Stop events 109; tool listed, not a retry: 100; short closing: 48; over 1 line / 60 chars: 52 (52 %)
+over: answer sent through the tool, closing long 15; no tool call in the turn window, the whole answer plain 37
+over AND refused at Stop by an existing rule 7 (duplicates today); over and not refused = 45 (new refusals under the check)
+refusal rules: {"{'blockingError': 'Статус не нужен: молчи (≤ 1 строки, 60 зн": 3, "{'blockingError': 'Отчёт с коммитом — запусти проверяющего с": 2, "{'blockingError': 'Не спрашивай «запускать?» — запусти. Реше": 1, "{'blockingError': 'Без «ещё идёт» — только результат.', 'com": 1}
+over, by day: {'2026-12-14': 52} | tool events by day: {'2026-12-14': 100}
+span: first turn 2026-12-14T00:09Z, last 2026-12-14T08:42Z = 8.6 h; over 6.1/h, refused today 0.8/h, turns 11.7/h (the coordinator's turns only; gaps while it was idle are inside the span)
+over, chars: median 282, p90 732, max 1404
+by UTC hour [events, over, sent via the tool]: {'2026-12-14T00': [28, 28, 9], '2026-12-14T01': [17, 13, 9], '2026-12-14T02': [19, 3, 3], '2026-12-14T03': [10, 2, 1], '2026-12-14T04': [5, 0, 1], '2026-12-14T05': [3, 1, 0], '2026-12-14T06': [3, 1, 0], '2026-12-14T07': [2, 0, 1], '2026-12-14T08': [13, 4, 4]}
+block log, hard Stop rows from 2026-12-14T00:08: 19; in a session that lists the tool: 18; their plain text over 1 line / 60 chars: 6; rows by rule: {'bare-id': 2, 'owner-order': 1, 'event-status': 5, 'child-relay': 1, 'idle-verifier': 6, 'idle': 2, 'go-question': 1}
+block log, soft `length` rows (over the owner limits, shown unblocked): 21, in a session with the tool: 21

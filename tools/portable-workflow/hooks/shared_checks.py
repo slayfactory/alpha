@@ -537,6 +537,56 @@ def turn_sent(path):
     return out
 
 
+def send_tool_state(path, head=1_500_000):
+    """What the session's own tool list says about send_to_user, read from the head of the transcript: an `api-request-shape` / `prompt_snapshot` entry
+    with a `tools` list (written in the first lines; measured 43 of 43 listing transcripts within the first 300 KB).
+    'listed' = a list names the tool · 'absent' = a list exists and does not name it (no tool: nothing to enforce) ·
+    'unknown' = no entry with a tools list in the head (the transcript format may have changed, or the file is unreadable): the caller must say so, not pass silently."""
+    try:
+        with open(path, "rb") as f:
+            lines = f.read(head).decode("utf-8", "ignore").splitlines()
+    except OSError:
+        return "unknown"
+    seen = False
+    for ln in lines:
+        if "api-request-shape" not in ln and "prompt_snapshot" not in ln:
+            continue
+        try:
+            e = json.loads(ln)
+        except ValueError:
+            continue
+        a = e.get("attachment") if isinstance(e.get("attachment"), dict) else {}
+        tools = (e.get("shape") or {}).get("tools") if e.get("type") == "api-request-shape" and isinstance(e.get("shape"), dict) \
+            else a.get("tools") if a.get("type") == "prompt_snapshot" else None
+        if not isinstance(tools, list):
+            continue
+        seen = True
+        if any(isinstance(t, dict) and t.get("name") == SEND_TOOL for t in tools):
+            return "listed"
+    return "absent" if seen else "unknown"
+
+
+def send_tool_listed(path, head=1_500_000):
+    return send_tool_state(path, head) == "listed"
+
+
+PLAIN_REPLY = "Ответ владельцу — только через send_to_user: отправь этот же текст туда и закрой ход одной строкой ≤ {n} зн."
+
+
+def plain_reply_check(path, text, sent, closing_max=60):
+    """The coordinator's closing plain text (`text`, what the owner already sees) is over one line / `closing_max` characters while the session has
+    send_to_user (a call in this turn = `sent`, or the tool in the session's tool list). -> (reason, blind): `reason` = the one line the Stop hook returns,
+    or None; `blind` = the check could not decide because the transcript head has no tool list at all (the caller writes a count row, no refusal).
+    The caller exempts children and the retry after a refusal (never twice)."""
+    t = (text or "").strip()
+    if not t or (len(t.splitlines()) <= 1 and len(t) <= closing_max):
+        return None, False
+    if sent:
+        return PLAIN_REPLY.format(n=closing_max), False
+    state = send_tool_state(path)
+    return (PLAIN_REPLY.format(n=closing_max) if state == "listed" else None), state == "unknown"
+
+
 def _spawns_verifier(name, inp, keys):
     """A verifier spawn that names the report: its topic or the report's SHA (7+ chars) stands in the brief / description (titles of an executor
     and its verifier differ in practice: «hooks-t3-test» / «hooks-t3»). No keys = any verifier."""
