@@ -230,6 +230,48 @@ def verb(seg):
     return re.sub(r"\.exe$", "", toks[i].replace("\\", "/").rsplit("/", 1)[-1].lower())
 
 
+# ---------- the name guards of the land gate: a command that names the records file or the landing token passes only as a PLAIN READ (TK-1092 v2) ----------
+# A deny-list of writers (a classifier of what a command can do) lost to the verifier's probes eight times in one round (`>$null$HOME/...`, `sed '1d' -i`, `sort -o<file>`, `tree -o`,
+# `less --log-file`, `git -c`, a heredoc `$(...)`, PowerShell `(...)`). The rule is now an allow-list of ONE shape: a single simple command of `PLAIN_FIRST`, flags and paths only,
+# optionally piped into `PLAIN_PIPE`. No redirect of any kind, no `$(` / backtick / `<<` / `(` / `@(` / `{`, no `;` / `&` / newline, no VAR=x or wrapper in front, no `git -c` / `-C`.
+# Everything else that names the file is refused, as before TK-1092. `ls`, `sed`, `find`, `Select-String` are NOT on the list: a read through them is refused too.
+PLAIN_FIRST = {"cat", "head", "tail", "grep", "wc", "get-content", "git"}
+PLAIN_PIPE = {"head", "tail", "grep", "wc"}
+PLAIN_GIT = {"log", "show"}
+PLAIN_GIT_BAD = ("--output", "--ext-diff", "--textconv")  # `git log --output=<file>` writes; the other two run a configured program (an abbreviation of them is refused as well)
+NOT_PLAIN = re.compile(r"[<>;&`(){}\r\n]")
+
+
+def _plain_segment(seg, first):
+    toks = seg.split()
+    if not toks:
+        return False
+    prog = re.sub(r"\.exe$", "", toks[0].lower())
+    if prog not in (PLAIN_FIRST if first else PLAIN_PIPE):
+        return False
+    if prog == "get-content" and any(re.fullmatch(r"-(?:\w*variable|[oewip]v)", a.lower()) for a in toks[1:]):
+        return False  # -OutVariable / -ov and the other common parameters that store into a variable
+    if prog == "git":
+        if len(toks) < 2 or toks[1].lower() not in PLAIN_GIT:
+            return False
+        for a in toks[2:]:
+            w = a.strip("\"'").split("=", 1)[0].lower()
+            if w.startswith("--") and len(w) >= 4 and any(d.startswith(w) or w.startswith(d) for d in PLAIN_GIT_BAD):
+                return False
+    return True
+
+
+def read_only_command(cmd):
+    """True only for a plain read (see the block above). Any other shape, any doubt or failure = False: the name guard refuses."""
+    try:
+        if not isinstance(cmd, str) or not cmd.strip() or NOT_PLAIN.search(cmd):
+            return False
+        parts = cmd.split("|")
+        return _plain_segment(parts[0], True) and all(_plain_segment(x, False) for x in parts[1:])
+    except Exception:
+        return False
+
+
 # ---------- the default branch ----------
 def _git(cwd, *args):
     try:

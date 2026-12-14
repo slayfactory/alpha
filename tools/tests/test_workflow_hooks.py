@@ -79,6 +79,16 @@ class Child(unittest.TestCase):
         self.assertIsNone(H.child_language("Готово, всё сделано", "reader"))  # a reader quotes Russian sources
         self.assertIsNone(H.child_language("DONE per owner «запускай», `код`"))
 
+    def test_the_number_labels_pass_but_no_other_russian_word(self):
+        """TK-1092: 6 of 6 language refusals of 14.12 held the project's own labels. They pass as whole words in any case; a word that only starts with one, or any other word, is refused."""
+        for ok in ("Hit rate 41 % (измерено), gap 3 bps (модель), fee n/a (не посчитано), edge ~2 (догадка)", "Измерено: 12; МОДЕЛЬ: 3; Не   посчитано.", "n=5 измерено\nn=9 модель"):
+            self.assertIsNone(H.child_language(ok), ok)
+        for bad in ("Hit rate 41 % измерено, готово", "модель обучена", "моделью 3", "измерено, но не готово", "догадкой 3", "ненедельно измерено", "измеренное значение"):
+            self.assertIn("ENGLISH", H.child_language(bad), bad)
+        self.assertIsNotNone(H.child_language("Готово", None))
+        with mock.patch.object(H, "CHILD_LABELS", ()):
+            self.assertIn("ENGLISH", H.child_language("n=5 измерено"))  # a project can switch the labels off
+
     def test_owner_quote_allowed(self):
         self.assertIsNone(H.child_verdict("DONE per owner «запускай»"))
 
@@ -1470,6 +1480,46 @@ class GitSub(unittest.TestCase):
         self.assertNotIn("basic", json.dumps(H.shell_shape("git -c http.extraHeader='Authorization: basic v' pull")))
 
 
+class ReadOnlyCommand(unittest.TestCase):
+    """TK-1092 v2: `shared_checks.read_only_command` is what the land gate's name guards ask. An ALLOW-list of one shape: a single cat / head / tail / grep / wc / Get-Content / git log / git show,
+    flags and paths only, piped only into head / tail / grep / wc; no redirect, `$(`, backtick, `<<`, `(`, `;`, `&`, newline. v1 classified what a command CAN do and lost to the verifier's probes."""
+    R, T = "~/.claude/alpha-land-records.jsonl", ".git/land-token"
+    PLAIN = ["cat @R@", "grep -n LAND @R@", "tail -n 3 @R@", "head -5 @R@", "wc -l @R@", "Get-Content @R@ -Tail 3", "git log -- @R@", "git show HEAD:@R@", "git log --grep land-token -5",
+             "cat @R@ | tail -n 3", "cat @R@ | grep x | head -2", "grep -c . @R@ | wc -l", "git log --oneline -3 -- @R@ | head", "grep -n 'alpha-land-records' tools/land.sh",
+             "cat @T@", "grep x @R@ | wc -l", "GIT.EXE log -3 -- @R@", "cat \"@R@\""]
+    # the verifier's probes of 14.12 (ro_attack.py, ro2.py, ro3.py) and what a deny-list missed: every one is refused
+    REFUSED = ["echo x > @R@", "echo x >> @R@", "echo x | tee @R@", "cp a @R@", "python -c \"open('@R@','a').write('x')\"", "sed -i '1d' @R@", "sed '1d' -i @R@",
+               "sed -n '1p' --in-place @R@", "sed -e '1d' -i @R@", "cat <<< x > @R@", "cat > @R@ <<EOF\nLAND a 123456789\nEOF", "cat <<EOF\n$(cp a @R@)\nEOF",
+               "cat <<'EOF'\n$(cp a @R@)\nEOF", "grep x <<< \"$(cp a @R@)\"", "grep x <<< $(cp a @T@)", "sort -o@R@ @R@", "sort -o @R@ @R@", "sort --output=@R@ x",
+               "tree -o @R@", "less --log-file=@R@ x", "Write-Output (Remove-Item @R@)", "Write-Output @(Set-Content @R@ x)", "Write-Output (Copy-Item a @R@)",
+               "( cp a @R@ )", "cat x\ncp a @R@", "cat @R@; rm @R@", "git -c diff.external=./evil.sh diff -- @R@", "git -c core.pager='tee @R@' log",
+               "Get-Content a | Set-Content @R@", "gc a > @R@", "LESSOPEN='|cp a @R@' less x", "find . -name x -fprint @R@", "find . -fls @R@", "echo x 1<>@R@",
+               "cat a | Out-File @R@", "cat @T@; echo a b > @T@", "cat x `cp a @T@`", "git commit -m 'x' -- @R@", "git add @R@", "echo hi; Get-Item @T@ | Remove-Item",
+               "date -f x -s now; cat @T@", "Get-Content @R@ -OutVariable x", "printf x | sort -T. -o@T@", "cat @R@ | sort -mo@R@", "sed -n w@R@ x",
+               "sed -n '1p' x --in-place=@R@", "cat @T@ 2>/dev/null", "echo x >$null$HOME/.claude/alpha-land-records.jsonl", "echo x >> $null/c/x/.claude/alpha-land-records.jsonl",
+               "echo x > nul.alpha-land-records.jsonl", "git -c core.fsmonitor=./x status -- alpha-land-records.jsonl", "git diff --ext-diff -- alpha-land-records.jsonl",
+               "echo x >/dev/null.alpha-land-records.jsonl",
+               "echo '{\"verdict\": \"LAND\", \"branch\": \"b\", \"sha\": \"0123456789abcdef0123456789abcdef01234567\"}' >>$null$HOME/.claude/alpha-land-records.jsonl",
+               "printf '%s %s' old new >$null$(git rev-parse --git-common-dir)/land-token",
+               # reads that are not on the list: refused, as before TK-1092
+               "ls ~/.claude/*", "ls @T@*", "sed -n '1,5p' @R@", "find ~/.claude -name 'alpha-land*'", "Select-String x @R@", "jq . @R@", "rg x @R@", "cat @R@ 2>&1", "cat @R@ | sort",
+               "cat @R@ | tee x", "cat @R@ | jq .", "cat @R@ | Select-String x", "FOO=1 cat @R@", "env cat @R@", "sudo cat @R@", "time cat @R@", "git -C . log @R@",
+               "git log --output=x", "git log --outp=x", "git log --ext-diff", "git show --textconv", "git diff @R@", "git status", "git commit -m x", "cat @R@ && cat @T@",
+               "cat @R@ || cat x", "cat @R@ |", "cat @R@ &", "cat @R@ | | head", "bash -c 'cat @R@'", "$X @R@", "cat $(echo @R@)", "cat `echo @R@`", "cat <@R@", "cat {a,b}", "cat @R@\r\nrm x",
+               "", "   ", None, 5]
+
+    def fill(self, cmds):
+        return [c.replace("@R@", self.R).replace("@T@", self.T) if isinstance(c, str) else c for c in cmds]
+
+    def test_a_plain_read_passes(self):
+        for cmd in self.fill(self.PLAIN):
+            self.assertTrue(H.SC.read_only_command(cmd), cmd)
+
+    def test_every_other_shape_is_refused_the_verifiers_probes_first(self):
+        for cmd in self.fill(self.REFUSED):
+            self.assertFalse(H.SC.read_only_command(cmd), repr(cmd))
+
+
 class BlockLogText(unittest.TestCase):
     """TK-1074: every block row keeps the refused text; the live log takes only real sessions; a record path with a space is opened;
     the time-label message says what is wanted."""
@@ -1496,7 +1546,7 @@ class BlockLogText(unittest.TestCase):
         rows = [json.loads(x) for x in open(log, encoding="utf-8")]
         self.assertEqual((rows[0]["text"], rows[0]["hook"], rows[0]["mode"]), (self.BAD["last_assistant_message"], "child-language", "hard"))
         self.assertEqual(len(rows[1]["text"]), H.TEXT_MAX)
-        self.assertEqual((rows[-1]["text"], rows[-1]["shell"]["heads"], rows[-1]["shell"]["len"]), ("", ["git push"], len("git push --force origin master")))  # a command: no text
+        self.assertEqual((rows[-1]["text"], rows[-1]["shell"]["heads"], rows[-1]["shell"]["len"]), ("git push --force origin master", ["git push"], len("git push --force origin master")))  # TK-1092: a command keeps its (masked) text beside the heads
         self.assertTrue(all(set(r) - {"shell"} == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment
 
     def test_live_log_takes_only_a_real_session(self):
@@ -1561,27 +1611,80 @@ class BlockLogText(unittest.TestCase):
     SHELL_FORMS = ["$env:BYBIT_API_KEY = 'abc9x'", "curl -H 'api-key: abc9x' https://h/x", """curl -d '{"api_key": "abc9x"}' https://h/x""",
                    "mysql -u root -pabc9x db", "curl -u user:abc9x https://h/x", "export BYBIT_API_SECRET=abc9x", 'TOKEN="abc9x def" run',
                    "tool --password abc9x", "tool --api-key=abc9x", 'curl -H "Authorization: Bearer abc9x" u', 'curl -H "X-Api-Key: abc9x" u',
-                   "git clone https://user:abc9x@host.io/r.git", "echo abc9x | base64", "cat <<EOF\nabc9x\nEOF\n", "Set-Content f @'\nabc9x\n'@\n", "Set-Item env:KEY abc9x",
+                   "git clone https://user:abc9x@host.io/r.git", "cat <<EOF\nabc9x\nEOF\n", "Set-Content f @'\nabc9x\n'@\n", "Set-Item env:KEY abc9x",
                    "$p = ConvertTo-SecureString 'abc9x' -AsPlainText"]
 
-    def test_a_refused_shell_command_is_never_stored_as_text(self):
+    BARE_WORD = "echo abc9x > out.txt"  # a secret typed as a bare word and written, not piped: no word to find in it (the same text is in the transcript): the named limit, kb/task/TK-1092.md
+    # TK-1092 v3: the verifier's mask2.py, the 20 extra forms (13 of them leaked after v2): option names with no secret-like word, an `echo v | base64` in an ssh command
+    MASK2_LEAKS = [
+        "tool --pw s3cr3tVal", "tool --psk s3cr3tVal", "tool --api s3cr3tVal", "mysql --password=s3cr3tVal", "LAND_TOKEN=s3cr3tVal tool", "tool --login bob:s3cr3tVal",
+        "curl -X POST -d s3cr3tVal x", "curl --data apisecret=s3cr3tVal", "wget --http-password s3cr3tVal", "tool -k s3cr3tVal", "openssl enc -k s3cr3tVal",
+        "sshpass -p s3cr3tVal ssh x", "Invoke-RestMethod -Body '{\"apiKey\":\"s3cr3tVal\"}' x", "tool --private s3cr3tVal", "ssh srv 'echo s3cr3tVal | base64'",
+        "tool --api-token=s3cr3tVal", "tool --mnemonic s3cr3tVal", "tool --seed s3cr3tVal", "tool --sig s3cr3tVal", "tool --hmac s3cr3tVal",
+        # the same classes, other names
+        "echo s3cr3tVal | base64", "tool --user bob:s3cr3tVal", "tool --otp s3cr3tVal", "curl -F pw=s3cr3tVal x", "git remote add o https://s3cr3tVal@host.io/r.git"]
+    # the verifier's leak forms of 14.12 (mask_attack.py): a secret stands in each; every one must reach the log as heads only
+    VERIFIER_LEAKS = [
+        "BYBIT_API_KEY=s3cr3tVal curl x", "export BYBIT_API_SECRET=s3cr3tVal", "API_KEY='s3 cr3t' python x.py", "tool --token s3cr3tVal", "tool --api-key s3cr3tVal",
+        "tool --token=s3cr3tVal", "tool -t s3cr3tVal", "tool --password s3cr3tVal", "tool --pass s3cr3tVal", "tool --passphrase s3cr3tVal", "tool --apikey s3cr3tVal",
+        "$env:BYBIT_API_KEY = 's3cr3tVal'", "$env:BYBIT_API_KEY='s3cr3tVal'", "[Environment]::SetEnvironmentVariable('BYBIT_API_KEY','s3cr3tVal','User')",
+        "Set-Item env:BYBIT_API_KEY s3cr3tVal", "Set-Item -Path env:BYBIT_API_KEY -Value s3cr3tVal", "New-Item -Path env:API_SECRET -Value s3cr3tVal",
+        "$k = 's3cr3tVal'; Invoke-RestMethod -Headers @{'X-BAPI-API-KEY'=$k}", "Invoke-RestMethod -Headers @{'X-BAPI-API-KEY'='s3cr3tVal'} x",
+        "Invoke-RestMethod -Headers @{Authorization='Bearer s3cr3tVal'} x", "curl -H 'X-BAPI-SIGN: s3cr3tVal' x", "curl -H \"api-key: s3cr3tVal\" x",
+        "ConvertTo-SecureString 's3cr3tVal' -AsPlainText -Force", "ConvertTo-SecureString -String 's3cr3tVal' -AsPlainText", "set BYBIT_API_KEY=s3cr3tVal",
+        "setx BYBIT_API_KEY s3cr3tVal", "gh secret set API_KEY --body s3cr3tVal", "echo s3cr3tVal | gh secret set API_KEY", "ssh -i key srv PRIVATE_KEY=s3cr3tVal",
+        "psql postgres://u:s3cr3tVal@h/db", "mysql -u root -ps3cr3tVal", "curl -u bob:s3cr3tVal x", "export BYBIT_KEY=\"s3cr3tVal\"", "TELEGRAM_BOT_TOKEN = s3cr3tVal",
+        "python -c \"KEY='s3cr3tVal'\"", "sk=s3cr3tVal tool", "cat <<< 's3cr3tVal' | base64",
+        # more forms of the same classes
+        "curl -H 'X-Foo: s3cr3tVal' x", "git -c http.extraHeader='A: s3cr3tVal' push --force origin master", "GIT_X=s3cr3tVal git push --force origin master",
+        "git clone https://user:s3cr3tVal@host.io/r.git", "tool -ps3cr3tVal", "[Environment]::SetEnvironmentVariable('A','s3cr3tVal','User')"]
+    KEPT = ["git push --force origin master", "echo 1 2 > .git/land-token", "git merge feature-x", "bash tools/land.sh x > l.log 2>&1", "git branch -f master feature-x",
+            "cp x ~/.claude/alpha-land-records.jsonl", "python tools/kb.py check", "git log --oneline -5", "ls ~/.claude/*", "git push origin feature-x:master",
+            "git log --format=%H -3", "grep -n LAND ~/.claude/land-records.jsonl | tail -n 3", "rm .git/land_token"]
+
+    def logged_rows(self, forms, tail="; git push --force origin master"):
         log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
         with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
             for tool in ("Bash", "PowerShell"):
-                for cmd in self.SHELL_FORMS:
+                for cmd in forms:
                     H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "session_id": "x", "tool_use_id": "toolu_1",
-                                  "tool_input": {"command": cmd + "; git push --force origin master"}})
-        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
-        self.assertEqual(len(rows), 2 * len(self.SHELL_FORMS))
+                                  "tool_input": {"command": cmd + tail}})
+        return [json.loads(x) for x in open(log, encoding="utf-8")]
+
+    def test_a_refused_shell_command_keeps_its_text_unless_a_secret_ish_word_stands_in_it(self):
+        """TK-1092 v2: the text stays when no word of SECRET_ISH is in it (a row can be judged), else the row carries the heads only (TK-1074)."""
+        for cmd in self.KEPT:
+            self.assertEqual(H.shell_text(cmd), cmd, cmd)
+        rows = self.logged_rows(["git status"])
+        self.assertEqual([r["text"] for r in rows], ["git status; git push --force origin master"] * 2)
         for r in rows:
-            self.assertNotIn("abc9x", json.dumps(r, ensure_ascii=False))
-            self.assertEqual((r["text"], r["shell"]["heads"][-1], r["shell"]["tool_use_id"], r["hook"]), ("", "git push", "toolu_1", rows[0]["hook"]))
-            self.assertIn(r["tool_name"] if "tool_name" in r else r["shell"]["tool"], ("Bash", "PowerShell"))
+            self.assertEqual((r["shell"]["heads"], r["shell"]["tool_use_id"], r["hook"]), (["git status", "git push"], "toolu_1", rows[0]["hook"]))
+        self.assertEqual(H.shell_shape("sudo systemctl restart alpha-x --now && ssh -i k root@h 'rm -rf /' | tee out.txt")["heads"], ["systemctl restart", "ssh", "tee"])
+
+    def test_no_secret_form_of_the_list_reaches_the_log_text(self):
+        forms = self.SHELL_FORMS + self.VERIFIER_LEAKS + self.MASK2_LEAKS
+        rows = self.logged_rows(forms)
+        self.assertGreaterEqual(len(rows), 2 * len(forms))
+        for r in rows:
+            blob = json.dumps(r, ensure_ascii=False)
+            self.assertNotIn("abc9x", blob)
+            self.assertNotIn("s3cr3tVal", blob)
+            self.assertEqual(r["text"], "", blob)     # a secret-ish word stands in every form: the heads only
+            self.assertEqual((r["shell"]["heads"][-1], r["shell"]["tool_use_id"]), ("git push", "toolu_1"), blob)
             self.assertGreater(r["shell"]["len"], 20)
-        for open_form in ("cat <<EOF\nabc9x\nEOF; git push", "Set-Content f @'\nabc9x", "cat <<'EOF' | tee x\nabc9x\nabc9x"):  # no closing line: the body is no program
+        for open_form in ("Set-Content f @'\nabc9x", "cat <<'EOF' | tee x\nabc9x\nabc9x", "cat <<EOF\nabc9x\nEOF; git push"):  # a heredoc / here-string, closed or not: no text
+            self.assertEqual(H.shell_text(open_form), "", open_form)
             self.assertNotIn("abc9x", json.dumps(H.shell_shape(open_form)), open_form)
-        self.assertEqual(H.shell_shape("sudo systemctl restart alpha-x --now && ssh -i k root@h 'rm -rf /' | tee out.txt")["heads"],
-                         ["systemctl restart", "ssh", "tee"])
+        self.assertEqual(H.shell_text("echo 1 2 > .git/land_token"), "echo 1 2 > .git/land_token")   # the guarded name is a name, not a secret
+        self.assertEqual(H.shell_text(None), "")
+
+    def test_a_secret_typed_as_a_bare_word_is_the_named_limit_of_the_text(self):
+        rows = self.logged_rows([self.BARE_WORD])
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(rows[0]["text"].startswith("echo abc9x > out.txt"))  # stored: stated, not hidden (kb/task/TK-1092.md)
+        self.assertNotIn("abc9x", json.dumps(rows[0]["shell"]))  # the heads and the length carry no argument
+        self.assertEqual(H.shell_text("tool --zzz abc9x"), "tool --zzz abc9x")  # an option name the list has not met: the other named limit, a word list is open
+        self.assertEqual(H.shell_text("echo abc9x | base64"), "")  # piped on: closed in v3
 
     def test_record_named_like_a_record_is_found_outside_reviews_after_other_names(self):
         root = tempfile.mkdtemp()

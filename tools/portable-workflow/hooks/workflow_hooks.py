@@ -52,6 +52,7 @@ _MODS = {}
 # ---------- PROJECT block: a project entry (alpha_hooks.py) overrides these; an installed copy keeps the defaults ----------
 LOG_ENV, LOG_NAME = "WORKFLOW_HOOK_LOG", "workflow-hook-blocks.jsonl"  # the block log: env var, file under ~/.claude
 CHILD_TAG = ""  # prefix of the «final report too long» message (a project puts its decision id)
+CHILD_LABELS = ("не посчитано", "измерено", "модель", "догадка")  # the owner's number labels (user-level rule «Numbers only measured, labelled …», alpha Core 10): a word of the rule, not prose, so the English-only check lets them stand (TK-1092)
 STRICT_ROLES = False  # True: only the agent files of SC.SPAWN_KINDS may be spawned; False: plugin / built-in / project agents pass too
 FORCE_PUSH_ANY = False  # True: a force-push of any branch is refused; False: of the default branch
 RENT = False  # the lexicon's «no rent / hire» row (a trading project)
@@ -244,8 +245,11 @@ def context_tokens(path):
 
 def child_language(text, agent=None):
     """None - pass; a string - why the report is returned: the prose is not English. The owner's language rule (В-151), NOT a form check: it still
-    BLOCKS (В-314 leaves it untouched)."""
+    BLOCKS (В-314 leaves it untouched). The number labels of CHILD_LABELS (whole words, any case) stay: 6 of 6 refusals of 14.12 were on them (TK-1092)."""
     bare = re.sub(r"«[^»]*»|`[^`]*`|\[[^\]]*\]\([^)]*\)", "", text)  # owner quotes, code, links may stay Russian
+    if CHILD_LABELS:
+        cyr = "А-Яа-яЁё"
+        bare = re.sub(r"(?<![%s])(?:%s)(?![%s])" % (cyr, "|".join(r"\s+".join(map(re.escape, w.split())) for w in CHILD_LABELS), cyr), "", bare, flags=re.I)
     if agent != "reader" and re.search(r"[А-Яа-яЁё]{3,}", bare):  # a reader quotes the Russian sources it summarises
         return ("Child agents report in ENGLISH only. Rewrite the final report in English, ≤ 5 lines; "
                 "quote the owner verbatim in «…».")
@@ -745,6 +749,32 @@ def mask_secrets(text):
     return text
 
 
+# TK-1092 v2: the text of a refused shell command is kept only when it carries no word that can stand next to a secret. A list of secret FORMS (six more patterns in v1) lost to the verifier's
+# probes: PowerShell assignments, `-Headers`, `setx`, a bare `NAME=value`. The word list is the other way round: a doubt stores the program heads only, as TK-1074 did.
+# TK-1092 v3: the verifier's mask2.py found 13 option names with no secret-like word (`--pw`, `--psk`, `--api`, `--login`, `--private`, `--mnemonic`, `--seed`, `--sig`, `--hmac`, `-k`, `-d`,
+# an `echo v | base64` inside `ssh`): they join the list. A SHAPE rule («no option that may carry a value») was measured and NOT chosen: 4 of 13 plain rows (`git push --force origin master`,
+# `git branch -f master x`, `git log --format=%H`, a `grep -n`) read as «option + value», so it would erase the rows this log exists for. The list stays a list: an option name it has not met leaks.
+SECRET_ISH = re.compile(
+    r"key|secret|token|pass|auth|bearer|cred|sign|cookie|pwd|header|env:|setx|securestring|environment"               # a name or a verb of a secret
+    r"|base64|mnemonic|seed|hmac|psk|private|login"                                                          # names of secret material (v3)
+    r"|<<|@['\"]"                                                                                          # a heredoc / here-string / `<<<` body is free text
+    r"|://[^\s/@]*@"                                                                                       # scheme://user[:pass]@host (a token as the user name too)
+    r"|(?<![\w-])--(?:pw|api|user|sig|data|body|form|otp|totp|jwt|oauth|salt|nonce|wallet|phrase|recovery|pin)\b"  # long options that carry a value of that kind (v3)
+    r"|(?<![\w-])-[putdk]|(?<![\w-])(?-i:-[HF])"                                                         # -p / -u / -t / -d / -k (a value may be attached: -pSECRET), curl -H / -F
+    r"|\b(?:echo|printf)\b[^|;&\n]*\||\bssh\b"                                                            # a word piped on, a remote command in quotes (v3)
+    r"|(?<![\w-])[A-Za-z_][\w.]*\s*=",                                                                   # NAME=value, NAME = value, $k = 'v' (a long option --x=y has no such word)
+    re.I)
+
+
+def shell_text(cmd):
+    """The command of a refused shell call as the block log keeps it: the whole text (TK-1074 `MASKS` as a second layer, `TEXT_MAX`) when `SECRET_ISH` finds nothing in it, else ""
+    (the row then carries `shell.heads` / `len` / `tool_use_id` only). The guarded file name `land-token` is a name, not a secret: it is left out of the scan (not when `=` follows: `LAND_TOKEN=v`).
+    NOT closed: a secret typed as a bare word that is not piped (`echo v > f`) and an option name the list has not met; the same text stands in the transcript (kb/task/TK-1092.md)."""
+    if not isinstance(cmd, str) or SECRET_ISH.search(re.sub(r"land[-_]token(?!\w*\s*=)", "", cmd, flags=re.I)):
+        return ""
+    return mask_secrets(cmd)
+
+
 def judged_text(d):
     """(kind, text) the PreToolUse hook judged: «shell» = the command of a shell call, «prose» = the message of a send_to_user call, the brief of a spawn.
     Never the environment."""
@@ -808,7 +838,7 @@ def shell_shape(cmd):
 
 def log_block(d, hits, mode="hard", text=None):
     """One JSON line per block: the base of a count of how often each rule fires and whether it was right: `text` = what the hook judged (the reply, the
-    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as its program heads only). mode «soft» / «count» = counted, nothing returned («count»: a report-form check moved from block to count, В-314). The default (live) log takes
+    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as `shell_text` (the whole text, or nothing when a secret-ish word stands in it) beside its program heads). mode «soft» / «count» = counted, nothing returned («count»: a report-form check moved from block to count, В-314). The default (live) log takes
     only a real session id: a test or a hand probe with a made-up id writes nothing there (an explicit WORKFLOW_HOOK_LOG path takes every row)."""
     path = block_log()
     if path.lower() == "off":
@@ -819,9 +849,9 @@ def log_block(d, hits, mode="hard", text=None):
         shell = None
         if text is None:
             kind, text = judged_text(d)
-            if kind == "shell":  # a command is never stored as text: heads, length and the pointer to the transcript
+            if kind == "shell":  # TK-1092 v2: the command text stays unless a secret-ish word stands in it (`shell_text`); heads, length and the pointer to the transcript stay always
                 shell = dict(shell_shape(text), tool_use_id=d.get("tool_use_id"), tool=d.get("tool_name"))
-                text = ""
+                text = shell_text(text)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             for pid in hits:
