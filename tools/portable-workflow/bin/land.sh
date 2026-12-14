@@ -30,7 +30,7 @@ git rev-parse --show-toplevel >/dev/null 2>&1 || die "not a git repository"
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT" || die "cannot enter $ROOT"
 
-# the gate module sits next to bin/ (installed: ~/.claude/hooks, source: tools/portable-workflow/hooks)
+# the gate module sits next to bin/ (installed: ~/.claude/hooks, in the workflow tree: its hooks/)
 HERE=$(cd "$(dirname "$0")" && pwd)
 GATE="$HERE/../hooks/land_gate.py"
 [ -f "$GATE" ] || die "land_gate.py not found next to $HERE (run the portable-workflow installer)"
@@ -52,7 +52,7 @@ AHEAD=$(git rev-list --count "$TRUNK..$B")
 SHA=$(git rev-parse "$B"); S9=${SHA:0:9}
 TAG="archive/$B"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
-land_install_check "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY"   # TK-1091: the installed copy (~/.claude + the trunk guard) must equal tools/portable-workflow/ (a diff that touches it is gated by the install probe on the merged tree instead)
+land_install_check "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY"   # TK-1091: the installed copy (~/.claude + the trunk guard) must equal the workflow tree (the repo's own, else the recorded one - land_lib.sh; a diff that touches the own tree is gated by the install probe on the merged tree instead)
 trunk_cmd() { git show "$TRUNK:.claude/$1" 2>/dev/null | tr -d '\r' | grep -v '^[[:space:]]*\(#\|$\)' | head -1; }   # first non-comment line of a file committed on the trunk ('' = missing / empty)
 CHECK=$(trunk_cmd land-check)
 [ -n "$CHECK" ] || die "no .claude/land-check committed on $TRUNK - a repo without a check is refused; write the one check command there, or the single line «no check»"

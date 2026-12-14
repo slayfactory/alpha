@@ -1080,14 +1080,91 @@ class Silent(unittest.TestCase):
             if v is not None:
                 os.environ[k] = v
 
-    def test_alpha_project_is_silent(self):
-        root = self.project(".claude/hooks/alpha_hooks.py")
+    def marked(self, hook=".claude/hooks/project_hook.py", *files):
+        """A project that declares its own hook: the marker file names it (TK-1102)."""
+        root = self.project(hook, *files)
+        with open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8") as f:
+            f.write(hook + "\n")
+        return root
+
+    def test_a_project_with_the_marker_is_silent(self):
+        root = self.marked()
         os.environ["CLAUDE_PROJECT_DIR"] = root
         self.assertTrue(H.silent({}))
 
-    def test_subdirectory_of_alpha_is_silent(self):
-        root = self.project(".claude/hooks/alpha_hooks.py", "tools/x.py")
+    def test_subdirectory_of_a_marked_project_is_silent(self):
+        root = self.marked(".claude/hooks/project_hook.py", "tools/x.py")
         self.assertTrue(H.silent({"cwd": os.path.join(root, "tools")}))
+
+    def test_the_marker_is_the_contract_not_a_hook_file_name(self):
+        """No project name is known to the portable hook: a hook file that is not declared silences nothing, whatever it is called."""
+        for name in ("project_hook.py", "alpha" + "_hooks.py"):
+            root = self.project(".claude/hooks/" + name)
+            self.assertFalse(H.silent({"cwd": root}), name)
+            os.makedirs(os.path.join(root, ".claude"), exist_ok=True)
+            open(os.path.join(root, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/" + name + "\n")
+            self.assertTrue(H.silent({"cwd": root}), name)
+
+    def test_a_wrong_marker_silences_nothing(self):
+        """TK-1102 (verifier RETURN): a marker is a declaration that must hold - the project's own hook is really there. Every wrong marker leaves the portable hook running, so a project that
+        lost its own hook (or never had one) is not left with none. One case each: empty, blank lines only, two lines, absolute, a drive, a leading backslash, `..`, a file that is not there, a directory."""
+        outside = self.project("elsewhere/own.py")
+        root_of = lambda *files: self.project(".claude/hooks/own.py", *files)           # noqa: E731  (the real hook file is there in every case: only the marker is wrong)
+        cases = {
+            "empty": "",
+            "blank lines only": "\n  \n",
+            "two lines": ".claude/hooks/own.py\n.claude/hooks/own.py\n",
+            "absolute": None,   # filled in below: the absolute path of the existing file
+            "a drive": "C:/own.py\n",
+            "a leading slash": "/.claude/hooks/own.py\n",
+            "a leading backslash": "\\.claude\\hooks\\own.py\n",
+            "a .. component": None,
+            "names a missing file": ".claude/hooks/gone.py\n",
+            "names a directory": ".claude/hooks\n",
+        }
+        for name, text in cases.items():
+            root = root_of()
+            if name == "absolute":
+                text = os.path.join(root, ".claude", "hooks", "own.py") + "\n"
+            if name == "a .. component":
+                text = os.path.relpath(os.path.join(outside, "elsewhere", "own.py"), root).replace("\\", "/") + "\n"
+                if ".." not in text.split("/"):
+                    self.skipTest("no relative path between the temp dirs")
+            open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8", newline="").write(text)
+            self.assertFalse(H.silent({"cwd": root}), name)
+        root = self.project(".claude/hooks/own.py")                                      # no marker at all, the file is there
+        self.assertFalse(H.silent({"cwd": root}))
+
+    def test_a_good_marker_in_every_spelling_that_is_one_line(self):
+        for name, text in {"plain": ".claude/hooks/own.py\n", "CRLF": ".claude/hooks/own.py\r\n", "no newline": ".claude/hooks/own.py", "blank lines around": "\n.claude/hooks/own.py\n\n", "dot-slash": "./.claude/hooks/own.py\n"}.items():
+            root = self.project(".claude/hooks/own.py")
+            open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8", newline="").write(text)
+            self.assertTrue(H.silent({"cwd": root}), name)
+
+    def test_a_marker_naming_this_very_hook_does_not_silence_it(self):
+        root = self.project(".claude/hooks/workflow_hooks.py")
+        open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8").write(".claude/hooks/workflow_hooks.py\n")
+        with mock.patch.object(H, "__file__", os.path.join(root, ".claude", "hooks", "workflow_hooks.py")):
+            self.assertFalse(H.silent({"cwd": root}))  # the declared hook IS this file: it is not «another» hook
+
+    def test_alpha_declares_its_hook_with_the_marker(self):
+        """The repository this tree lives in runs its own hook: the marker names a file that exists, and the portable hook is silent there."""
+        root = os.path.abspath(os.path.join(PW, "..", ".."))
+        mark = os.path.join(root, ".claude", "workflow-project-hook")
+        self.assertTrue(os.path.isfile(mark))
+        own = open(mark, encoding="utf-8").read().strip()
+        self.assertTrue(os.path.isfile(os.path.join(root, own)), own)
+        self.assertTrue(H.silent({"cwd": root}))
+
+    def test_no_file_of_the_portable_tree_names_the_project_hook(self):
+        """TK-1102: the portable tree stops knowing the project it came from - no file under it holds the project hook's file name."""
+        bad, needle = [], "alpha" + "_hooks"
+        for base, dirs, files in os.walk(PW):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for n in files:
+                if not n.endswith(".pyc") and needle in open(os.path.join(base, n), encoding="utf-8", errors="replace").read():
+                    bad.append(os.path.relpath(os.path.join(base, n), PW))
+        self.assertEqual(bad, [])
 
     def test_plain_project_is_not_silent(self):
         root = self.project("README.md")
@@ -1121,7 +1198,8 @@ class Process(unittest.TestCase):
         self.plain = tempfile.mkdtemp()
         self.alpha = tempfile.mkdtemp()
         os.makedirs(os.path.join(self.alpha, ".claude", "hooks"))
-        open(os.path.join(self.alpha, ".claude", "hooks", "alpha_hooks.py"), "w").write("")
+        open(os.path.join(self.alpha, ".claude", "hooks", "project_hook.py"), "w").write("")
+        open(os.path.join(self.alpha, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/project_hook.py\n")
 
     def stop_payload(self, text):
         return {"hook_event_name": "Stop", "session_id": "s1", "transcript_path": transcript(user("hi"), assistant(text)),
@@ -1942,6 +2020,7 @@ class SessionStateRepo(unittest.TestCase):
     def test_silent_in_a_project_with_its_own_hook(self):
         proj = tempfile.mkdtemp()
         os.makedirs(os.path.join(proj, ".claude", "hooks"))
-        open(os.path.join(proj, ".claude", "hooks", "alpha_hooks.py"), "w").write("# project hook\n")
+        open(os.path.join(proj, ".claude", "hooks", "project_hook.py"), "w").write("# project hook\n")
+        open(os.path.join(proj, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/project_hook.py\n")
         self.assertTrue(H.silent({"cwd": proj}))  # the project's dispatcher prints the state, not this one twice
         self.assertIn("SessionStart", H.HANDLERS)

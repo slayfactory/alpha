@@ -1,4 +1,4 @@
-"""Project-neutral checks shared by the project hook (`.claude/hooks/alpha_hooks.py`) and the portable hook (`workflow_hooks.py`):
+"""Project-neutral checks shared by a project hook (the file its `.claude/workflow-project-hook` marker names) and the portable hook (`workflow_hooks.py`):
 the numbered items of a brief and the child's report on them, the six owner-rule lines of a verifier / critic record, the shell parser
 (heredocs, segments, `git <sub>`), the default branch, the T3 spawn tools. Pure functions, no I/O except the git / file reads named below.
 Each hook words its own messages; this module only answers «what is in the text»."""

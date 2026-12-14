@@ -470,11 +470,24 @@ class Prefilter(unittest.TestCase):
         subprocess.run([sys.executable, INSTALL, "--home", target], capture_output=True, text=True, check=True)
         sp = os.path.join(target, ".claude", "settings.json")
         hooks = json.load(open(sp, encoding="utf-8"))["hooks"]
+        def project(marker):
+            d = tempfile.mkdtemp()
+            os.makedirs(os.path.join(d, ".claude", "hooks"))
+            open(os.path.join(d, ".claude", "hooks", "own.py"), "w").write("")
+            if marker is not None:
+                open(os.path.join(d, ".claude", "workflow-project-hook"), "wb").write(marker)
+            return d
+        marked, unmarked = project(b".claude/hooks/own.py\n"), project(None)
         for ev_name in ("UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"):
             cmd = hooks[ev_name][0]["hooks"][0]["command"]
             ev = self.event("git commit -m x", ev_name)
-            rc, got, err = self.shell(cmd, ev)  # ROOT carries .claude/hooks/alpha_hooks.py: silent, and the shell knows it before Python starts
+            rc, got, err = self.shell(cmd, ev)  # ROOT carries the marker .claude/workflow-project-hook (TK-1102): silent, and the shell knows it before Python starts
             self.assertEqual((rc, got), (0, None), (ev_name, err))
+            for spelling in (b".claude/hooks/own.py\n", b".claude/hooks/own.py\r\n", b".claude/hooks/own.py"):   # any project that declares a hook of its own, whatever the file is called; CRLF checkout, no final newline
+                rc, got, err = self.shell(cmd, ev, project=project(spelling))
+                self.assertEqual((rc, got), (0, None), (ev_name, spelling, err))
+            rc, got, err = self.shell(cmd, ev, project=unmarked)  # a hook file with no marker declares nothing: the launcher runs the installed hook
+            self.assertIsNotNone(got, ev_name)
             rc, got, err = self.shell(cmd, ev, project=tempfile.mkdtemp())  # any other project: the launcher runs the installed hook
             self.assertEqual(rc, 0, err)
             self.assertIsNotNone(got, ev_name)
@@ -482,8 +495,44 @@ class Prefilter(unittest.TestCase):
             self.assertIn("launch.py", args)
             self.assertIn("workflow_hooks.py", args)
         self.assertTrue(os.path.exists(os.path.join(target, ".claude", "hooks", "launch.py")))
+        self.assertNotIn("\\\\", cmd)  # no doubled backslash in a command line: Git bash on Windows halves every pair
         again = subprocess.run([sys.executable, INSTALL, "--check", "--home", target], capture_output=True, text=True)
         self.assertEqual(again.returncode, 0, again.stdout)
+
+    def test_a_wrong_marker_starts_python_in_the_shell_too(self):
+        """TK-1102 (verifier RETURN): the shell stops before Python only for a marker that names an existing file inside the project; every other marker leaves the decision to Python, which runs the hook."""
+        target = tempfile.mkdtemp()
+        subprocess.run([sys.executable, INSTALL, "--home", target], capture_output=True, text=True, check=True)
+        cmd = json.load(open(os.path.join(target, ".claude", "settings.json"), encoding="utf-8"))["hooks"]["Stop"][0]["hooks"][0]["command"]
+        ev = self.event("x", "Stop")
+        outside = tempfile.mkdtemp()
+        open(os.path.join(outside, "own.py"), "w").write("")
+
+        def project(marker):
+            d = tempfile.mkdtemp()
+            os.makedirs(os.path.join(d, ".claude", "hooks"))
+            open(os.path.join(d, ".claude", "hooks", "own.py"), "w").write("")
+            if marker is not None:
+                open(os.path.join(d, ".claude", "workflow-project-hook"), "wb").write(marker(d) if callable(marker) else marker)
+            return d
+        cases = {
+            "no marker": None,
+            "empty": b"",
+            "blank lines only": b"\n  \n",
+            "two lines": b".claude/hooks/own.py\n.claude/hooks/own.py\n",
+            "an absolute path": lambda d: (d.replace("\\", "/") + "/.claude/hooks/own.py\n").encode(),
+            "a drive": b"C:/own.py\n",
+            "a leading slash": b"/.claude/hooks/own.py\n",
+            "a leading backslash": b"\\.claude\\hooks\\own.py\n",
+            "a .. component": lambda d: ("../" + os.path.basename(os.path.dirname(d + "/x")) + "/.claude/hooks/own.py\n").encode(),
+            "a file that is not there": b".claude/hooks/gone.py\n",
+            "a directory": b".claude/hooks\n",
+        }
+        for name, marker in cases.items():
+            rc, got, err = self.shell(cmd, ev, project=project(marker))
+            self.assertEqual(rc, 0, (name, err))
+            self.assertIsNotNone(got, name)                              # Python was started with the event
+            self.assertIn("launch.py", open(self.out + ".args", encoding="utf-8").read(), name)
 
 
 # ---------- nothing newer than the shell of a Mac (bash 3.2) / POSIX sh in what ships ----------
@@ -585,12 +634,25 @@ class Portability(unittest.TestCase):
         for label, cmd in self.commands().items():
             self.assertEqual(hits(BASH4, cmd), [], label)
 
+    def test_the_shell_text_the_installer_builds_is_scanned_at_its_source(self):
+        """install.py holds shell text as module constants (`OWN_SKIP`, TK-1102: the marker test of the user-level command): scanned here at the source, so a constant that a given install run
+        does not emit is checked too, and a renamed one fails the test instead of leaving the guard empty."""
+        tree = ast.parse(open(INSTALL, encoding="utf-8").read())
+        consts = {n.targets[0].id: n.value.value for n in tree.body if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+                  and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str) and "CLAUDE_PROJECT_DIR" in n.value.value}
+        self.assertIn("OWN_SKIP", consts)
+        for name, text in consts.items():
+            self.assertEqual(hits(BASH4, text), [], name)
+            self.assertEqual(hits([e for e in POSIX_ONLY if e[0] != "$'..'"], text), [], name)  # `$'\\r'` is bash 2+ / ksh; dash reads it as a plain word and the skip then fails SAFE (Python runs)
+        self.assertTrue(any(consts["OWN_SKIP"] in cmd for label, cmd in self.commands().items() if label.startswith("installer:")))  # and it is what the installed commands carry
+
     def test_the_filter_and_the_pretool_command_are_posix_sh(self):
         """They run under whatever `sh -c` is: dash, bash 3.2 --posix, zsh. Not even a bash 3 feature."""
         self.assertEqual(hits(POSIX_ONLY, shell_code(open(PREFILTER, encoding="utf-8").read())), [])
         self.assertEqual(hits(POSIX_ONLY, pre_command()), [])
-        for label, cmd in self.commands().items():
-            self.assertEqual(hits(POSIX_ONLY, cmd), [], label)
+        for label, cmd in self.commands().items():  # the installer's commands: `$'\\r'` of the marker test (TK-1102) is bash 2+; dash degrades to «Python runs», never to a pass
+            table = [e for e in POSIX_ONLY if e[0] != "$'..'"] if label.startswith("installer:") else POSIX_ONLY
+            self.assertEqual(hits(table, cmd), [], label)
 
     def test_the_one_bash_only_line_of_the_filter_is_behind_a_bash_version_test(self):
         """`read -d '' -n N` is bash 2.05+ and does not exist in dash / zsh: it may stand only in the arm that `case ${BASH_VERSION-}` sends bash 3+ to (the fork-free read: 70 ms saved per call in the Git Bash of
