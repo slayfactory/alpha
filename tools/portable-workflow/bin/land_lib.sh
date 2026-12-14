@@ -43,6 +43,23 @@ land_wt_drop() {
   case "$LANDWT" in */land-tmp/?*) rm -rf "$LANDWT" 2>/dev/null;; esac
   LANDWT=""
 }
+
+# ---- the landing token (TK-1085): the proof the git `reference-transaction` hook (hooks/reference-transaction.sh, installed per repo by install.py --repo) wants for a move of the trunk ref ----
+# land_arm <old trunk sha> <new merge sha> : writes `<old> <new>` into <git-common-dir>/land-token, ONE pair, bound to the one fast-forward that follows (the hook accepts exactly that pair, once, and deletes it).
+# land_disarm : removes it. Called right after the fast-forward (success or failure) AND from the EXIT trap (land_exit: a die, a kill, a conflict leave no token behind); a hard kill (SIGKILL) cannot run
+# a trap: the leftover is harmless (it names a pair the trunk no longer matches after any other move) and the next landing overwrites it. A repo without the hook ignores the file.
+land_arm() {
+  local gd
+  gd=$(cd "$(git rev-parse --git-common-dir)" && pwd) || { echo "land.sh REFUSED: cannot find the git directory" >&2; exit 1; }
+  LANDTOK="$gd/land-token"
+  printf '%s %s\n' "$1" "$2" > "$LANDTOK" || { echo "land.sh REFUSED: cannot write the landing token $LANDTOK" >&2; LANDTOK=""; exit 1; }
+}
+land_disarm() {
+  [ -n "${LANDTOK:-}" ] || return 0
+  rm -f "$LANDTOK"
+  LANDTOK=""
+}
+land_exit() { land_disarm; land_wt_drop; }
 land_wt_open() {
   local gd base name p
   gd=$(cd "$(git rev-parse --git-common-dir)" && pwd) || { echo "land.sh REFUSED: cannot find the git directory" >&2; exit 1; }
@@ -57,7 +74,7 @@ land_wt_open() {
   done
   git worktree prune
   mkdir -p "$base" || { echo "land.sh REFUSED: cannot make $base" >&2; exit 1; }
-  trap land_wt_drop EXIT
+  trap land_exit EXIT
   trap 'exit 130' INT TERM HUP
   git worktree add -q --detach "$LANDWT" "$1" >/dev/null 2>&1 || { echo "land.sh REFUSED: cannot make the temporary worktree $LANDWT of $1 for the merge" >&2; LANDWT=""; exit 1; }
 }

@@ -92,7 +92,11 @@ elif ! OUT=$( (cd "$LANDWT" && land_clean_run "$CHECK" LAND_PYTHON="$PY" LAND_PY
 fi
 git -C "$LANDWT" commit -q -m "Merge $B: landed by land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
-git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, or an untracked file is in the way): nothing changed - land again"
+# the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
+# `reference-transaction` hook of the repo (install.py --repo) refuses every other move of the trunk ref
+land_arm "$(git rev-parse "refs/heads/$TRUNK")" "$MERGE"
+git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, an untracked file is in the way, or the trunk guard refused it): nothing changed - land again"
+land_disarm
 land_wt_drop
 git tag "$TAG" "$SHA"
 if [ -n "${LAND_PUSH:-}" ] && git remote get-url origin >/dev/null 2>&1; then
