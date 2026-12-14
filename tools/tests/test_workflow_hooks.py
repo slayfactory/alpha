@@ -1735,8 +1735,13 @@ class SessionStateRepo(unittest.TestCase):
         self.rows_file = os.path.join(self.base, "rows.jsonl")
         self.log = os.path.join(self.base, "err.log")
         self.old_log, SS.ERROR_LOG = SS.ERROR_LOG, self.log  # never the owner's real error log
+        self.kids_dir = os.path.join(self.base, "kids")  # never the owner's real child-limit state files (a live session of his would show in the output)
+        os.makedirs(self.kids_dir)
+        self.env = mock.patch.dict(os.environ, {"CHILD_LIMIT_DIR": self.kids_dir})
+        self.env.start()
 
     def tearDown(self):
+        self.env.stop()
         SS.ERROR_LOG = self.old_log
 
     def topic(self, name):
@@ -1775,7 +1780,7 @@ class SessionStateRepo(unittest.TestCase):
         os.utime(old, (1_000_000, 1_000_000))
         open(new, "w").write("n")
         text = SS.build(self.main, self.rows_file)
-        self.assertIn("Last 10 landings on master:\n- ", text)
+        self.assertIn("Last 10 landings on master (first-parent merges):\n- ", text)
         self.assertIn("Merge t1: landed", text)
         self.assertIn("main/.claude/handoff.md (", text.replace("\\", "/"))  # git reports the long form of a Windows 8.3 temp path: compare the tail
         self.assertNotIn("handoff-old", text)
@@ -1783,6 +1788,86 @@ class SessionStateRepo(unittest.TestCase):
             self.topic("many-%02d" % i)
         out = SS.build(self.main, self.rows_file, extra=lambda root: ["extra %d" % i for i in range(30)])
         self.assertLessEqual(len(out.splitlines()), SS.MAX_LINES)
+
+    def git_at(self, cwd, ts, *a):
+        env = dict(os.environ, GIT_COMMITTER_DATE=f"{ts} +0000", GIT_AUTHOR_DATE=f"{ts} +0000")
+        r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8")
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    def topic_at(self, name, ts):
+        wt = os.path.join(self.base, name)
+        self.git_at(self.main, ts, "worktree", "add", "-q", "-b", name, wt)
+        open(os.path.join(wt, name + ".txt"), "w").write("x\n")
+        self.git_at(wt, ts, "add", ".")
+        self.git_at(wt, ts, "commit", "-q", "-m", "work on " + name)
+        return wt, self.git_at(wt, ts, "rev-parse", "HEAD")
+
+    def worktree_lines(self, text):
+        return [ln.split(" @ ")[0][2:] for ln in text.splitlines() if ln.startswith("- ") and " @ " in ln]
+
+    def test_order_land_record_first_then_other_record_then_newest_commit(self):  # TK-1090: the live session showed 12 stale worktrees in creation order
+        _, old_land = self.topic_at("old-land", 1_700_000_000)
+        _, ret = self.topic_at("ret", 1_700_100_000)
+        self.topic_at("mid-none", 1_700_200_000)
+        self.topic_at("new-none", 1_700_300_000)
+        self.rec([{"verdict": "LAND", "branch": "old-land", "sha": old_land}, {"verdict": "RETURN", "branch": "ret", "sha": ret}])
+        self.assertEqual(self.worktree_lines(SS.build(self.main, self.rows_file)), ["old-land", "ret", "new-none", "mid-none"])
+
+    def test_a_landed_worktree_is_one_summary_line_not_a_line_each(self):
+        self.topic("done")
+        git_in(self.main, "merge", "-q", "--no-ff", "-m", "Merge done: landed", "done")
+        self.topic("wip")
+        text = SS.build(self.main, self.rows_file)
+        self.assertEqual(self.worktree_lines(text), ["wip"])
+        self.assertRegex(text, r"stale worktrees, head already inside master \(not listed\): 1 — done")
+
+    def test_landings_are_first_parent_merges_only(self):  # a merge of the trunk INTO a branch is no landing (5 of the 10 lines were such merges)
+        wt, _ = self.topic("feat")
+        open(os.path.join(self.main, "b.txt"), "w").write("b\n")
+        git_in(self.main, "add", "b.txt")
+        git_in(self.main, "commit", "-q", "-m", "trunk moved")
+        git_in(wt, "merge", "-q", "--no-ff", "-m", "INNER merge master into feat", "master")
+        git_in(self.main, "merge", "-q", "--no-ff", "-m", "Merge feat: landed", "feat")
+        text = SS.build(self.main, self.rows_file)
+        self.assertIn("Merge feat: landed", text)
+        self.assertNotIn("INNER merge", text)
+
+    def kids(self, sid, entries):
+        open(os.path.join(self.kids_dir, f"children-{sid}.json"), "w", encoding="utf-8").write(json.dumps({"live": entries}))
+
+    def test_live_children_come_first_with_their_branch_and_leave_the_worktree_list(self):
+        wt = os.path.join(self.base, "agent-abc123")  # an executor's worktree: no commit yet, its head IS the trunk head (it looks landed)
+        git_in(self.main, "worktree", "add", "-q", "-b", "worktree-agent-abc123", wt)
+        self.topic("other")
+        now = time.time()
+        self.kids("sess1", [{"id": "toolu_1", "type": "executor", "bg": True, "t": now - 300, "desc": "исп · TK-9 · topic · v1", "agent": "abc123"},
+                            {"id": "toolu_2", "type": "verifier", "bg": True, "t": now - 3 * 3600, "desc": "пров · TK-8 · lost event · v1"}])  # older than 2 h = no child
+        self.kids("sess2", [{"id": "toolu_3", "type": "critic", "bg": True, "t": now - 60, "desc": "крит · TK-7 · other session · v1"}])
+        text = SS.build(self.main, self.rows_file, session_id="sess1")
+        self.assertIn("Live children (1; child-limit state of this session):", text)
+        self.assertRegex(text, r"- executor «исп · TK-9 · topic · v1» 5 min -> worktree-agent-abc123 @ \w{9} \[no record\]")
+        self.assertNotIn("TK-8", text)  # an entry older than 2 h
+        self.assertNotIn("TK-7", text)  # another session's entry is shown only when this session has none
+        self.assertEqual(text.count("worktree-agent-abc123 @"), 1)  # once, in the children section
+        self.assertNotIn("- worktree-agent-abc123 @", text)  # not again as a worktree line
+        self.assertLess(text.index("Live children"), text.index("Live worktrees"))
+        self.assertIn("other @", text)
+        text2 = SS.build(self.main, self.rows_file, session_id="sess-none")
+        self.assertIn("none in this session", text2)
+        self.assertRegex(text2, r"critic «крит · TK-7 · other session · v1» \d+ min \[session sess2\]")
+
+    def test_the_block_stays_in_the_line_cap_and_keeps_the_landings(self):
+        self.topic("t1")
+        git_in(self.main, "merge", "-q", "--no-ff", "-m", "Merge t1: landed", "t1")
+        fake = [{"path": self.main, "head": "0" * 40, "branch": "master"}] + [{"path": os.path.join(self.base, "w%d" % i), "head": "%040x" % (i + 1), "branch": "b%d" % i} for i in range(40)]
+        self.kids("sess", [{"id": "toolu_%d" % i, "type": "executor", "bg": True, "t": time.time() - 60, "desc": "исп · TK-%d · x · v1" % i, "agent": "a%d" % i} for i in range(9)])
+        with mock.patch.object(SS, "worktree_list", return_value=fake):
+            out = SS.build(self.main, self.rows_file, extra=lambda root: ["extra %d" % i for i in range(40)], session_id="sess")
+        self.assertLessEqual(len(out.splitlines()), SS.MAX_LINES)
+        self.assertIn("and 3 more live children", out)
+        self.assertIn("more lines of the project section cut", out)
+        self.assertIn("Merge t1: landed", out)  # the tail is not what is cut
 
     def test_project_section_and_hook_payload(self):
         self.topic("t2")
