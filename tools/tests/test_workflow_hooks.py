@@ -68,7 +68,10 @@ class Child(unittest.TestCase):
         self.assertIsNone(H.child_verdict("DONE\nbranch x @ abc\ncard notes/T1.md"))
 
     def test_russian_returned(self):
-        self.assertIn("ENGLISH", H.child_verdict("Готово, всё сделано"))
+        self.assertIn("ENGLISH", H.child_language("Готово, всё сделано"))
+        self.assertIsNone(H.child_verdict("Готово, всё сделано"))  # the language is no part of the counted line cap
+        self.assertIsNone(H.child_language("Готово, всё сделано", "reader"))  # a reader quotes Russian sources
+        self.assertIsNone(H.child_language("DONE per owner «запускай», `код`"))
 
     def test_owner_quote_allowed(self):
         self.assertIsNone(H.child_verdict("DONE per owner «запускай»"))
@@ -105,7 +108,10 @@ class ChildChecks(unittest.TestCase):
 
     def test_reader_may_quote_russian_and_has_15_lines(self):
         self.assertIsNone(self.stop("reader", "Файл a.py:3 — функция разбора.\n" + lines(10)))
-        r, rows = logged(self.stop, "executor", "Файл a.py:3 — функция разбора.")  # language of the prose: counted (В-314)
+        r, rows = logged(self.stop, "executor", "Файл a.py:3 — функция разбора.")  # the language of the prose BLOCKS (В-151; В-314 leaves it)
+        self.assertEqual((r["decision"], rows), ("block", [("child-language", "hard")]))
+        self.assertIn("ENGLISH", r["reason"])
+        r, rows = logged(self.stop, "executor", lines(9))  # an over-long English report passes as a count
         self.assertEqual((r, rows), (None, [("child-report", "count")]))
         self.assertEqual(logged(self.stop, "reader", lines(16))[1], [("child-report", "count")])
         self.assertEqual(logged(self.stop, "reader", lines(15))[1], [])
@@ -665,6 +671,16 @@ class IdleVerifier(unittest.TestCase):
         self.assertIn("запусти проверяющего сейчас", r["reason"])
         self.assertIn("83469a2b0", r["reason"])
 
+    def test_one_line_turn_after_a_child_event_passes_but_the_verifier_rule_fires(self):  # TK-1076 v2 / owner 14.12: «Итог» not demanded, verifier-now stays
+        r, rows = logged(self.stop, text="Принято.")  # one short line, a SHA report, no verifier
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("запусти проверяющего сейчас", r["reason"])
+        self.assertNotIn("Статус не нужен", r["reason"])
+        self.assertEqual(rows, [("idle-verifier", "hard")])  # no event-status row, no «Итог:» demanded
+        self.assertEqual(logged(self.stop, text="Verifier later: жду второго исполнителя.", sid="iv2"), (None, []))
+        plain = note("исп · other · v1", "Done: audit, no commit.")  # an event with no SHA: the one-line turn passes
+        self.assertEqual(logged(self.stop, last_user=plain, text="Принято.", sid="iv3"), (None, []))
+
     def test_verifier_spawn_of_the_same_topic_passes(self):
         self.assertIsNone(self.stop(tool_use("Agent", subagent_type="verifier", description="пров · drop-orca · v1", prompt="Verify 83469a2b0")))
 
@@ -963,7 +979,10 @@ class T3Harness(unittest.TestCase):
         p = transcript(user(self.BRIEF), assistant("DONE: branch x @ abc"))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c1"}))
         p = transcript(user(self.BRIEF), assistant("Готово. Запускать?"))
-        self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "c2"}), (None, [("child-report", "count")]))  # the language is counted (В-314)
+        r, rows = logged(H.on_stop, {"transcript_path": p, "session_id": "c2"})  # the language still blocks (В-151)
+        self.assertEqual((r["decision"], rows), ("block", [("child-language", "hard")]))
+        p = transcript(user(self.BRIEF), assistant(lines(9)))
+        self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "c4"}), (None, [("child-report", "count")]))  # the line cap is counted
         p = transcript(user("запусти"), user(self.BRIEF), assistant("Готово. Запускать?"))  # coordinator keeps its rules
         self.assertIn("запусти", H.on_stop({"transcript_path": p, "session_id": "c3"})["reason"])
 
@@ -1129,12 +1148,12 @@ class BlockLogText(unittest.TestCase):
     def test_row_carries_the_refused_text(self):
         log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
         with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
-            self.assertIsNone(H.on_subagent_stop(dict(self.BAD, session_id="x")))  # counted: a row, no block (В-314)
+            self.assertEqual(H.on_subagent_stop(dict(self.BAD, session_id="x"))["decision"], "block")  # English only: blocks (В-151)
             H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["length"], "soft", "я" * 5000)
             H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x",
                           "tool_input": {"command": "git push --force origin master"}})
         rows = [json.loads(x) for x in open(log, encoding="utf-8")]
-        self.assertEqual((rows[0]["text"], rows[0]["hook"], rows[0]["mode"]), (self.BAD["last_assistant_message"], "child-report", "count"))
+        self.assertEqual((rows[0]["text"], rows[0]["hook"], rows[0]["mode"]), (self.BAD["last_assistant_message"], "child-language", "hard"))
         self.assertEqual(len(rows[1]["text"]), H.TEXT_MAX)
         self.assertEqual((rows[-1]["text"], rows[-1]["shell"]["heads"], rows[-1]["shell"]["len"]), ("", ["git push"], len("git push --force origin master")))  # a command: no text
         self.assertTrue(all(set(r) - {"shell"} == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment

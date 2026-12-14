@@ -239,13 +239,19 @@ def context_tokens(path):
 
 # ---------- rules ----------
 
-def child_verdict(text, agent=None, items=False):
-    """None - pass; a string - why the child's final report is returned. `agent` sets the line cap (reader 15, light 3); `items`: the
-    brief had numbered items, so the «N: done …» lines do not count toward the cap."""
+def child_language(text, agent=None):
+    """None - pass; a string - why the report is returned: the prose is not English. The owner's language rule (В-151), NOT a form check: it still
+    BLOCKS (В-314 leaves it untouched)."""
     bare = re.sub(r"«[^»]*»|`[^`]*`|\[[^\]]*\]\([^)]*\)", "", text)  # owner quotes, code, links may stay Russian
     if agent != "reader" and re.search(r"[А-Яа-яЁё]{3,}", bare):  # a reader quotes the Russian sources it summarises
         return ("Child agents report in ENGLISH only. Rewrite the final report in English, ≤ 5 lines; "
                 "quote the owner verbatim in «…».")
+    return None
+
+
+def child_verdict(text, agent=None, items=False):
+    """None - pass; a string - why the child's final report is over its line cap (a FORM check, only counted: В-314). `agent` sets the line cap
+    (reader 15, light 3); `items`: the brief had numbered items, so the «N: done …» lines do not count toward the cap."""
     cap = CHILD_CAP.get(agent, CHILD_LINES)
     item_row = SC.ITEM_REPORT if SC else None
     req = SC.REQUIRED_LINE if SC else None  # «Pre-check:» / «Wall:» are required report lines, not part of the cap
@@ -338,8 +344,8 @@ def agent_prompts(path):
 
 def child_counts(d, text):
     """The FORM checks of a child's final report -> [(id, message)] that are only COUNTED (block-log row, mode «count»), never returned (owner 14.12,
-    В-314: «форма отчета детей - мне все равно главное экономия токенов и эффективность решения задач»): English prose, the line cap, the `Wall:` and
-    `Pre-check:` lines. A machine reads none of them; 44 of 50 children were refused on them, ≥ 58 of 66 refusals changed wording only (TK-1073)."""
+    В-314: «форма отчета детей - мне все равно главное экономия токенов и эффективность решения задач»): the line cap, the `Wall:` and
+    `Pre-check:` lines. The English language is no form check: `child_language`, it blocks. A machine reads none of them; 44 of 50 children were refused on them, ≥ 58 of 66 refusals changed wording only (TK-1073)."""
     agent = d.get("agent_type")
     out = []
     nums = set()
@@ -361,8 +367,8 @@ def child_counts(d, text):
 
 
 def child_checks(d, text):
-    """The SubagentStop checks of one of our children that still BLOCK -> [(id, message)]: what a machine reads or a content rule - dead-end words and
-    /clear, every numbered item of the brief accounted for, the owner-rule lines of a verifier / critic record (`Scope vs owner words`, `Speed first`,
+    """The SubagentStop checks of one of our children that still BLOCK -> [(id, message)]: what a machine reads or a content rule - the English language
+    of the prose (В-151), dead-end words and /clear, every numbered item of the brief accounted for, the owner-rule lines of a verifier / critic record (`Scope vs owner words`, `Speed first`,
     `False positive:` / `False negative:`). The form checks are `child_counts`."""
     agent = d.get("agent_type")
     out = []
@@ -370,6 +376,9 @@ def child_checks(d, text):
     path = d.get("agent_transcript_path")
     if SC and agent in ("executor", "light") and path and os.path.exists(path):
         nums = SC.brief_items(agent_prompts(path))
+    why = child_language(text, agent)
+    if why:
+        out.append(("child-language", why))
     if agent != "reader":
         lx = lexicon()
         for pid, msg in (lx.owner_checks(text) if lx else []):
@@ -878,9 +887,9 @@ def on_stop(d):
     if delegated_child_reply(path, last_user):
         if child_verdict(text):
             log_block(d, ["child-report"], "count", text)  # the form of a report is counted, not returned (В-314)
-        why = "\n".join(m for m in child_lexicon(text) if m) or None
+        why = "\n".join(m for m in [child_language(text)] + child_lexicon(text) if m) or None
         if why:
-            log_block(d, ["child-lexicon"], text=text)
+            log_block(d, ["child-language" if child_language(text) else "child-lexicon"], text=text)
             return {"decision": "block", "reason": why}
         return None
     event = bool(AGENT_EVENT.search(last_user))

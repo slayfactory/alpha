@@ -58,7 +58,7 @@ class Child(unittest.TestCase):
         self.assertIsNone(H.child_verdict("DONE\nbranch x @ abc\ncard kb/task/TK-1.md"))
 
     def test_russian_returned(self):
-        self.assertIn("ENGLISH", H.child_verdict("Готово, всё сделано"))
+        self.assertIn("ENGLISH", H.child_language("Готово, всё сделано"))
 
     def test_owner_quote_allowed(self):
         self.assertIsNone(H.child_verdict("DONE per owner «запускай»"))
@@ -1146,7 +1146,8 @@ class T3Harness(unittest.TestCase):
         p = transcript(user(self.BRIEF), assistant(eng))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c1"}))  # bare id and bps are fine in a child report
         p = transcript(user(self.BRIEF), assistant("Готово, всё сделано"))
-        self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "c2"}), (None, [("child-report", "count")]))  # В-314: the form is counted
+        r, rows = logged(H.on_stop, {"transcript_path": p, "session_id": "c2"})  # the language still blocks (В-151)
+        self.assertEqual((r["decision"], rows), ("block", [("child-language", "hard")]))
         p = transcript(user(self.BRIEF), assistant("\n".join(f"line {i}" for i in range(7))))
         self.assertEqual(logged(H.on_stop, {"transcript_path": p, "session_id": "c3"}), (None, [("child-report", "count")]))
         self.assertIsNone(H.on_stop({"transcript_path": p, "session_id": "c3", "stop_hook_active": True}))
