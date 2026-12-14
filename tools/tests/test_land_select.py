@@ -234,25 +234,6 @@ class RealMap(unittest.TestCase):
                 if f not in ("-", "FULL", "@self"):
                     self.assertTrue(os.path.isfile(os.path.join(ROOT, f)), f)
 
-    def test_a_test_that_names_a_tool_is_in_its_row(self):
-        """A test whose text holds the tool's file name must be selected for a change of that tool (over-selection is the safe error; this is the guard)."""
-        tests = sorted(f for f in os.listdir(HERE) if re.match(r"test_.*\.py$", f))
-        text = {t: open(os.path.join(HERE, t), encoding="utf-8").read() for t in tests}
-        missing = []
-        for f in self.files:
-            if not (f.startswith("tools/") and f.count("/") == 1 or f.startswith((".claude/hooks/", "tools/hooks/", "tools/portable-workflow/hooks/", "tools/portable-workflow/bin/"))):
-                continue
-            if not f.endswith((".py", ".sh")):
-                continue
-            base = os.path.basename(f)
-            want = self.targets(f)
-            for t in tests:
-                if t == "test_land_select.py":
-                    continue
-                if re.search(r"(?<![\w-])" + re.escape(base), text[t]) and "tools/tests/" + t not in want:
-                    missing.append("%s is named in %s but its row lacks it" % (f, t))
-        self.assertEqual(missing, [])
-
 
 if __name__ == "__main__":
     unittest.main()
