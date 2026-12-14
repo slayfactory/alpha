@@ -761,7 +761,7 @@ class Install(unittest.TestCase):
         claude = os.path.join(home, ".claude")
         self.assertTrue(os.path.isfile(os.path.join(claude, "bin", "land.sh")))
         self.assertTrue(os.path.isfile(os.path.join(claude, "hooks", "land_gate.py")))
-        for helper in ("land_weight.py", "land_pytest.py", "land_lib.sh"):      # land.sh finds its shared helpers next to itself
+        for helper in ("land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py"):      # land.sh finds its shared helpers next to itself
             self.assertTrue(os.path.isfile(os.path.join(claude, "bin", helper)), helper)
         hooks = json.load(open(os.path.join(claude, "settings.json"), encoding="utf-8"))["hooks"]
         matchers = [e.get("matcher") for e in hooks["PreToolUse"]]

@@ -1,0 +1,55 @@
+# .claude/land-test-map - which test files of the landing suite (tools/tests/) a branch must pass, by the paths it changes (TK-1078; owner 29.11: «гоняем один раз … только то чего касались»).
+# Read by tools/portable-workflow/bin/land_select.py from the TRUNK commit only (never the branch, the working tree or the environment). A branch that edits this file, conftest.py,
+# the selector, land_pytest.py or any .claude/land-* file gets the FULL suite (forced in code, land_select.py FORCE_FULL).
+# Format:  <python regex searched in the repo-relative path>  =>  <test files> | -  | FULL | @self      (`-` = no test of tools/tests reads this path; `@self` = the changed file itself)
+# The rules of ALL matching rows are united. A changed path that matches no row is a REFUSAL, except under docs/ and kb/ (no code; the landing's kb check covers kb/).
+# tools/tests/test_map_covers.py keeps this file honest: every tracked path is classified here or under docs/ kb/, every named test exists, and a test that mentions a tool by file name is listed for it.
+
+# ---- the tests themselves ----
+^tools/tests/test_[^/]*\.py$                       => @self
+^tools/tests/(land_fakes\.py)$                     => tools/tests/test_land.py tools/tests/test_portable_land.py
+^tools/tests/test_land_select\.py$                 => tools/tests/test_land.py tools/tests/test_portable_land.py
+
+# ---- hooks: the portable workflow tree is tested as a whole (the tests walk it, import it, run its installer) ----
+# the documents of the portable tree (agents, skills, README, CLAUDE.md): only the walk / model-match tests of test_workflow_hooks read their text
+^tools/portable-workflow/(agents/|skills/|[^/]*\.md$) => tools/tests/test_workflow_hooks.py
+# its code (hooks, bin, install.py): tested as a whole (the tests import, walk, run and install it; alpha_hooks loads every sibling hook, test_land drives it through the verdict / gate)
+^tools/portable-workflow/(hooks/|bin/|install\.py$) => tools/tests/test_workflow_hooks.py tools/tests/test_child_limit.py tools/tests/test_alpha_hooks.py tools/tests/test_land.py tools/tests/test_portable_land.py
+^\.claude/hooks/                                   => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py
+^\.claude/settings\.json$                          => tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_workflow_hooks.py
+^\.claude/agents/                                  => tools/tests/test_workflow_hooks.py
+^tools/hooks/                                      => tools/tests/test_alpha_one_build.py
+^tools/vps-check\.sh$                              => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py
+
+# ---- landing scripts ----
+^tools/land\.sh$                                   => tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py
+
+# ---- chronicle, kb ----
+^tools/chron\.py$                                  => tools/tests/test_chron.py tools/tests/test_chron_fmap.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py
+^tools/chron_metrics\.py$                          => tools/tests/test_chron.py
+^tools/kb\.py$                                     => tools/tests/test_kb.py tools/tests/test_kb_import_decisions.py tools/tests/test_alpha_hooks.py tools/tests/test_child_limit.py tools/tests/test_land.py tools/tests/test_chron.py
+^tools/kb_import_decisions\.py$                    => tools/tests/test_kb_import_decisions.py
+# test_chron reads these live files (independent_count / import_docs over the real repo)
+^docs/research/(JOURNAL\.md|P-[^/]*\.md)$          => tools/tests/test_chron.py
+^docs/plan/EXPERIMENTS\.md$                        => tools/tests/test_chron.py
+^docs/archive/chronicle-2026-11-20/                => tools/tests/test_chron.py
+
+# ---- single tools with a test ----
+^tools/order_sweep\.py$                            => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py
+^tools/srv-offload-paths\.py$                      => tools/tests/test_srv_offload_paths.py
+^tools/srv-zip-stub\.py$                           => tools/tests/test_srv_zip_stub.py
+^tools/translate_units\.py$                        => tools/tests/test_translate_units.py tools/tests/test_translate_check.py
+^tools/translate_check\.py$                        => tools/tests/test_translate_check.py
+
+# ---- paths no test of tools/tests reads (the full suite never looked at them either: grep of the 19 test files, TK-1078) ----
+^tools/(_ssh|chron_deploy|dead-probe|lint-gate|rbuild-install|srv-build-run|srv-wait|build-release|vps-sweep)\.sh$ => -
+^tools/(bb_ctx_watchdog|check-sprawl|chron_rebuild_cmp|docs_archive|findings_archive|pytest-isolated|rules-validate|srv-offload-delete|srv-offload-dirs|token-split|token-usage|translate_inventory|translate_used)\.py$ => -
+^tools/(sprawl-base\.txt|translate_check_exceptions\.tsv|collector-offload-delete\.(service|timer))$ => -
+# research / collector / analysis scripts: one directory per task or tool, no unit tests in tools/tests (their own tests, if any, run where they are used)
+^tools/(p42|compute|arb_stats|collector-perf|registry|collector|turbo|collector_health|analyze|collect_gap|data|systemd|box|bus|archive|netwatch|upload|p40ref|p40stats|typesafe|dashboard)/ => -
+^src/                                              => -
+^(Cargo\.toml|Cargo\.lock|deny\.toml|rust-toolchain\.toml)$ => -
+^\.github/                                         => -
+^(\.gitattributes|\.gitignore|\.rgignore)$         => -
+^(AGENTS|CLAUDE)\.md$                              => -
+^\.claude/(skills/|preferences[^/]*\.md$)          => -
