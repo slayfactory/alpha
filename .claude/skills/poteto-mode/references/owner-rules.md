@@ -8,6 +8,7 @@ Moved to their one home (TK-1011): one plan → one batch, no pointless waiting 
 |---|---|---|
 | No infra deploys while a count runs; a flaky-test fix = an A/B on the failing run. | 13.10, 08.10 | research-rules |
 | A rule changed mid-run: find and stop every unit still implementing the old rule. | 09.12 | design-vs-owner-words-before-run |
+| Owner pages: no test benches (:8097 etc.); build and publish straight to the live page (:8090 etc.), click-test on the live one; do not overwrite others' merged edits: publish from a branch with fresh master. | 29.11: «ваще стенд не нужен это личный проект» | preferences 37 |
 | Moving or rewriting: verified behaviour as it was; experiments only if worse by measurement. | — | — |
 | The algorithm is optimal, not the first; drop extra old steps before a run; a speedup needs the byte-for-byte gate. | В-170, В-32 | preferences 6 |
 | Deadlines: the shortest realistic time for the task, no reserve; one number at once, with the breakdown (step → minutes → ready time) in the same line. | — | preferences 5 |
