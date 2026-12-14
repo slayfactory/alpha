@@ -327,6 +327,8 @@ def main(root, outd, rep):
                     mm[m]["nl"] += 1
                     mm[m]["sl"] += r["pnl"] / 5.0
         VM[nm] = mm
+        bad = [(m, mm[m]['W'][1] + mm[m]['S'][1] + mm[m]['O'][1], X[nm]['dm'][m]) for m in months if abs(mm[m]['W'][1] + mm[m]['S'][1] + mm[m]['O'][1] - X[nm]['dm'][m]) > 1e-6]
+        assert not bad, (nm, bad[:3])
     def wr_(c):
         return 100.0 * c["nw"] / c["n"] if c["n"] else float("nan")
     def rr_(c):

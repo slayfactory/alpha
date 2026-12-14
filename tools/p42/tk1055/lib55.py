@@ -161,7 +161,11 @@ def r1_rows(cell_rows, base_fc, base_takes):
     out = []
     for b in base_fc:
         k = L.skey(b)
-        out.append(cs[k] if (base_takes.get(k, 0) >= 1 and k in cs) else b)
+        if base_takes.get(k, 0) >= 1:
+            if k in cs:                    # a key the engine refused with the far part open stays lost (Δ = - base), as in the cell
+                out.append(cs[k])
+        else:
+            out.append(b)
     return out
 
 
@@ -172,10 +176,11 @@ def r2_rows(cell_rows, base_fc, n_stops=3, pause=H24, events=None):
     out, run, until, npause, paused = [], 0, -1, 0, []
     for b in sorted(base_fc, key=lambda r: r["ent"]):
         k = L.skey(b)
-        if b["ent"] < until or k not in cs:
-            if b["ent"] < until:
-                paused.append(k)
+        if b["ent"] < until:
+            paused.append(k)
             out.append(b)
+            continue
+        if k not in cs:                    # a key the engine refused with the far part open stays lost (Δ = - base), as in the cell
             continue
         c = cs[k]
         out.append(c)

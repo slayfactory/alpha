@@ -2,6 +2,7 @@
 # TK-1055 (protocol v2): the 13 engine cells x 14 windows, ONE `breakout tick --jobs` call per window (jobs A, B, C = the cell files), all 8 threads, one engine process at a time (lock /data/p42-engine.lock).
 # Reuses the window table of tools/p42/tk957/windows.sh and the call of tools/p42/tk1045/run45.sh; the gate G1-a compares base, p10k6, p10h0 with the stored TK-1053 cells byte for byte in every window.
 #   systemd-run --unit=tk1055-run --collect -p MemoryMax=40G -p Nice=10 bash /data/tk1055/code/run55.sh <bin> <cells dir> <out root> <P42_XE file>
+# lock: engine-lock.sh = the TK-1054 part 2 ticket queue in front of /data/p42-engine.lock (copy of /data/tk1054/src-p2b/tools/p42/tk1054/engine-lock.sh; this run is class research)
 # env: THREADS (8), KEEP=1 (--keep-orders), WINS (smoke slice), GATE=0 (no G1-a compare, smoke only), REF (stored TK-1053 batch b run dir).
 set -uo pipefail
 . ${WINDOWS:-/data/tk1055/r/windows55.sh}
@@ -14,7 +15,7 @@ fail() { say "FAIL $*"; exit 1; }
 idle() { while pgrep -af "breakout tick" | grep -v -e pgrep -e "/data/tk855/bot/" > /dev/null; do sleep 5; done; }
 [ -s "$P42_XE" ] || fail "no P42_XE $P42_XE"
 say "start bin=$BIN md5=$(md5sum < $BIN | cut -c1-8) cells=$(cat $CD/cells_?.txt | grep -c .) xe=$P42_XE rows=$(wc -l < $P42_XE) threads=$THREADS keep=${KEEP:-0}"
-exec 9>>/data/p42-engine.lock; flock -w 7200 9 || fail "lock busy"
+. ${ENGINE_LOCK:-/data/tk1055/code/engine-lock.sh}; p42_lock_acquire || fail "lock busy"   # TK-1054 part 2 queue: research class waits behind PRIORITY=speed tickets, then the plain flock
 KO=""; [ "${KEEP:-0}" = 1 ] && KO="--keep-orders"
 T_START=$(date +%s.%N); ENG=0
 for w in ${WINS:-y08 y09 y10 y11 y12 m01 m02 m03 m04 m05 m06 wa wb wc}; do
