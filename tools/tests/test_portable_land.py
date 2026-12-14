@@ -762,20 +762,26 @@ class LandInterrupted(unittest.TestCase):
         d = repo()
         sha = branch(d, "feat-a", "master")
         verdict(d, "LAND feat-a %s" % sha[:9])
-        marker = os.path.join(tempfile.mkdtemp(), "check-started").replace("\\", "/")
-        open(os.path.join(d, ".claude", "land-check"), "w").write("touch '%s'; sleep 8\n" % marker)
+        marker, release, finished = (os.path.join(tempfile.mkdtemp(), n).replace("\\", "/") for n in ("check-started", "release", "check-finished"))
+        # TK-1097 item 8: the check waits for a file the test creates AFTER the kill (it used to `sleep 8`, and the test slept 12 s to outwait a survivor): a check that survived the kill reacts within 0.1 s
+        open(os.path.join(d, ".claude", "land-check"), "w").write("touch '%s'; while [ ! -f '%s' ]; do sleep 0.1; done; touch '%s'\n" % (marker, release, finished))
         git(d, "add", ".claude")
         git(d, "commit", "-qm", "slow check")
         head = git(d, "rev-parse", "HEAD")
         p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
-        for _ in range(900):
+        for _ in range(3600):
             if os.path.exists(marker) or p.poll() is not None:
                 break
-            time.sleep(0.2)
+            time.sleep(0.05)
         self.assertTrue(os.path.exists(marker), "the check never started")
         kill_tree(p)
         p.stdout.close()
-        time.sleep(12)   # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
+        open(release, "w").close()
+        for _ in range(60):      # 3 s at most, ended at once by the survivor it looks for: a check that lived through the kill sees `release` within 0.1 s and writes `finished` (a fixed 12 s sleep before)
+            if os.path.exists(finished):
+                break
+            time.sleep(0.05)
+        self.assertFalse(os.path.exists(finished), "the check survived the kill and ran to its end")
         self.assertFalse(os.path.exists(os.path.join(d, ".git", "MERGE_HEAD")))
         self.assertEqual(git(d, "status", "--porcelain"), "")
         self.assertEqual(git(d, "rev-parse", "HEAD"), head)

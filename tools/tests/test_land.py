@@ -1097,19 +1097,25 @@ class TrunkCommands(Isolated):
     def test_a_killed_landing_leaves_the_trunk_untouched(self):
         """The merge and the suite run in a temporary worktree: a hard kill during the suite (a T3 restart) leaves no MERGE_HEAD, nothing staged, the trunk head unmoved."""
         import time
-        marker = os.path.join(tempfile.mkdtemp(), "suite-started").replace("\\", "/")
-        cmds(self.d, {"check": "touch '%s'; sleep 8" % marker})
+        marker, release, finished = (os.path.join(tempfile.mkdtemp(), n).replace("\\", "/") for n in ("suite-started", "release", "suite-finished"))
+        # TK-1097 item 8: the check waits for a file the test creates AFTER the kill (it used to `sleep 8`, and the test slept 12 s to outwait a survivor): a check that survived the kill reacts within 0.1 s
+        cmds(self.d, {"check": "touch '%s'; while [ ! -f '%s' ]; do sleep 0.1; done; touch '%s'" % (marker, release, finished)})
         self.code_branch()
         head = git(self.d, "rev-parse", "HEAD")
         p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=self.d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
-        for _ in range(900):
+        for _ in range(3600):
             if os.path.exists(marker) or p.poll() is not None:
                 break
-            time.sleep(0.2)
+            time.sleep(0.05)
         self.assertTrue(os.path.exists(marker), "the suite never started: " + (p.stdout.read().decode("utf-8", "replace") if p.poll() is not None else "still running"))
         kill_tree(p)    # no trap can run on a hard kill: the trunk must already be untouched
         p.stdout.close()
-        time.sleep(12)  # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
+        open(release, "w").close()
+        for _ in range(60):      # 3 s at most, ended at once by the survivor it looks for: a check that lived through the kill sees `release` within 0.1 s and writes `finished` (a fixed 12 s sleep before)
+            if os.path.exists(finished):
+                break
+            time.sleep(0.05)
+        self.assertFalse(os.path.exists(finished), "the check survived the kill and ran to its end")
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
         self.assertEqual(git(self.d, "status", "--porcelain"), "")
         self.assertEqual(git(self.d, "rev-parse", "HEAD"), head)
