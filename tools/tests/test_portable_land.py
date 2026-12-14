@@ -16,7 +16,7 @@ os.makedirs(os.path.dirname(RECS), exist_ok=True)
 WORK = os.path.join(FAKE_HOME, "w")   # repos live below the fake home: the hook's «project's own hook» walk stops at it, never at the owner's real ~/.claude
 os.makedirs(WORK, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
-PW = os.path.abspath(os.path.join(HERE, "..", "portable-workflow"))
+from wfroot import PW  # noqa: E402  (TK-1104: the one place the tree is found)
 HOOK = os.path.join(PW, "hooks", "workflow_hooks.py")
 GATE = os.path.join(PW, "hooks", "land_gate.py")
 LAND = os.path.join(PW, "bin", "land.sh")

@@ -18,8 +18,8 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+from wfroot import PW  # noqa: E402  (TK-1104: the one place the tree is found)
 
-PW = os.path.join(os.path.dirname(__file__), "..", "portable-workflow")
 HOOK = os.path.join(PW, "hooks", "subagent_start.py")
 INSTALL = os.path.join(PW, "install.py")
 CFG = {"cards": "kb/task/{id}.md", "id_prefix": "TK", "moves_doc": "docs/research/CRITICAL-THINKING.md"}  # what the project's settings pass as arguments

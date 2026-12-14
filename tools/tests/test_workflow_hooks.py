@@ -14,12 +14,12 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+from wfroot import PW, ROOT  # noqa: E402  (TK-1104: the one place the tree is found: alpha tools/portable-workflow, slaywf the repository root)
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["WORKFLOW_HOOK_LOG"] = LOG  # tests never write the owner's real block log
 SOFT_DIR = tempfile.mkdtemp()
 os.environ["WORKFLOW_SOFT_DIR"] = SOFT_DIR  # nor the owner's next-turn warnings
-PW = os.path.join(os.path.dirname(__file__), "..", "portable-workflow")
 HOOK = os.path.join(PW, "hooks", "workflow_hooks.py")
 spec = importlib.util.spec_from_file_location("workflow_hooks", HOOK)
 H = importlib.util.module_from_spec(spec)
@@ -926,7 +926,7 @@ class ShownTextMisfires(unittest.TestCase):
         self.assertIn("число", r["reason"])  # the check's own line is still there
 
     # ---- a SHA is a commit of this repo, not a path component
-    REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO = ROOT
     SCRATCH = "C:\\Users\\x\\AppData\\Local\\Temp\\claude\\8454f16901d6feb2\\da23fbf3-cfaa-46f8-8237-c3228c4e9a34\\scratchpad\\a.txt"
 
     def head(self):

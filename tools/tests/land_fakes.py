@@ -1,7 +1,19 @@
-"""Shared by test_land.py and test_portable_land.py: fake interpreters on PATH for the landing scripts' python choice."""
+"""Shared by test_land.py and test_portable_land.py: fake interpreters on PATH for the landing scripts' python choice.
+TK-1104: also `git` and `ENV`, the throwaway-repo helpers test_land_select.py takes from test_land.py in alpha; the exported tests (no test_land.py there) take them from here."""
 import os
+import subprocess
 import sys
 import tempfile
+
+_HOME = tempfile.mkdtemp()
+ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", HOME=_HOME, USERPROFILE=_HOME)
+
+
+def git(cwd, *a, check=True):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, env=ENV)
+    if check and r.returncode:
+        raise RuntimeError(r.stderr)
+    return r.stdout.strip()
 
 
 def fake_pythons(spec):

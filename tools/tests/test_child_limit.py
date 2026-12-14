@@ -16,8 +16,8 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
 
-ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-PW = os.path.join(ROOT, "tools", "portable-workflow", "hooks")
+from wfroot import PW as TREE, ROOT  # noqa: E402  (TK-1104: the one place the tree is found)
+PW = os.path.join(TREE, "hooks")
 STATE = tempfile.mkdtemp()
 # The env is set per test (patch.dict, restored after), never at import: a joint pytest run shares one process with test_alpha_hooks, whose
 # OwnerOrder tests read ALPHA_ORDER_DIR at call time.
