@@ -813,7 +813,11 @@ class OwnerOrder(unittest.TestCase):
         names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ORDER_DIR, "pending-order-*.json")))
         self.assertEqual(names, ["pending-order-a_b_1.json", "pending-order-s2.json"])
         self.assertEqual(self.stop("Принято.", sid="a/b:1")["decision"], "block")
-        put(os.path.join(self.root, "kb", "decision", "В-995.md"))
+        card = os.path.join(self.root, "kb", "decision", "В-995.md")
+        put(card)
+        # a file's mtime comes from the kernel's coarse clock (a tick of 4-10 ms), `t` of the order from time.time(): in a warm worker (xdist, srv) the card written
+        # right after the prompt has an mtime BEFORE `t` and does not count (3 of 6 xdist runs failed on srv before this line, 0 of 10 after). The card is dated explicitly, no sleep.
+        os.utime(card, (time.time() + 60, time.time() + 60))
         self.assertIsNone(self.stop("Записал.", sid="a/b:1"))  # satisfied: only its own file goes
         self.assertEqual(list(self.pending()), ["s2"])
 

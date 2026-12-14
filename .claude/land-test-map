@@ -59,6 +59,7 @@
 ^src/breakout/keys\.tsv$                           => tools/tests/test_chron.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py
 
 # ---- single tools with a test ----
+^tools/land_remote\.py$                            => tools/tests/test_land_remote.py
 ^tools/order_sweep\.py$                            => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py
 ^tools/srv-offload-paths\.py$                      => tools/tests/test_srv_offload_paths.py
 ^tools/srv-zip-stub\.py$                           => tools/tests/test_srv_zip_stub.py
