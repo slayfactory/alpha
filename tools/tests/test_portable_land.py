@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 FAKE_HOME = tempfile.mkdtemp()   # land.sh and the hook read ~/.claude/land-records.jsonl (a fixed path, no override variable): tests give them a fake home
 RECS = os.path.join(FAKE_HOME, ".claude", "land-records.jsonl")
@@ -1126,6 +1127,114 @@ class Install(unittest.TestCase):
         lg2.record_verdict({"agent_type": "verifier", "cwd": d, "last_assistant_message": "LAND feat-a %s" % sha[:9]})
         rc, out = land(d, "feat-a", env=env, script=os.path.join(claude, "bin", "land.sh"))
         self.assertEqual(rc, 0, out)
+
+
+class InstallGate(unittest.TestCase):
+    """TK-1091 (turbo-critic v2 items 3 and 7), the portable land.sh: a repo that carries tools/portable-workflow/install.py is landed only while the installed copy equals it, a landing whose diff
+    touches the source installs it as the last step, and a passing check leaves its count and wall seconds in the log. A private home per test (the owner's ~/.claude is never touched)."""
+    def setUp(self):
+        self.home = tempfile.mkdtemp(dir=WORK)
+        self.env = dict(ENV, **{"HOME": self.home, "USERPROFILE": self.home})
+        recs = os.path.join(self.home, ".claude", os.path.basename(RECS))
+        os.makedirs(os.path.dirname(recs))
+        open(recs, "w").close()
+        p = mock.patch.object(LG, "RECORDS", recs)       # the verdict goes where land.sh (this home) reads it
+        p.start()
+        self.addCleanup(p.stop)
+        self.d = repo()
+        src = os.path.join(self.d, "tools", "portable-workflow")
+        ignore = shutil.ignore_patterns("__pycache__", "*.pyc")      # what the installer copies; README.md is no part of it
+        shutil.copytree(os.path.join(PW, "hooks"), os.path.join(src, "hooks"), ignore=ignore)
+        shutil.copytree(os.path.join(PW, "bin"), os.path.join(src, "bin"), ignore=ignore)
+        shutil.copytree(os.path.join(PW, "agents"), os.path.join(src, "agents"), ignore=ignore)
+        shutil.copytree(os.path.join(PW, "skills"), os.path.join(src, "skills"), ignore=ignore)
+        shutil.copy(os.path.join(PW, "install.py"), src)
+        open(os.path.join(src, "CLAUDE" + ".md"), "w", newline="\n").write("stub\n")   # the installer wants the file; its text is not under test (the bare name would be read as the repo's root file by test_map_covers)
+        git(self.d, "add", "tools")
+        git(self.d, "commit", "-qm", "the workflow source")
+        self.assertEqual(self.install().returncode, 0)
+
+    def install(self, *a):
+        return subprocess.run([sys.executable, os.path.join(self.d, "tools", "portable-workflow", "install.py"), *a, "--repo", self.d], capture_output=True, text=True, env=self.env)
+
+    def land(self, *a):
+        return land(self.d, *a, env=self.env)
+
+    def edit_branch(self, name, rel, edit):
+        git(self.d, "checkout", "-qb", name)
+        path = os.path.join(self.d, rel)
+        raw = open(path, "rb").read()
+        open(path, "wb").write(edit(raw))
+        git(self.d, "add", rel)
+        git(self.d, "commit", "-qm", "work")
+        git(self.d, "checkout", "-q", "master")
+        return git(self.d, "rev-parse", name)
+
+    def test_in_sync_lands_and_prints_the_count_line(self):
+        sha = branch(self.d, "feat-a")
+        verdict(self.d, "LAND feat-a %s" % sha[:9])
+        rc, out = self.land("feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"land\.sh: check wall \d+ s - no land_pytest count line")
+        self.assertNotIn("running install.py", out)
+
+    def test_out_of_sync_refuses_and_the_named_cure_lands(self):
+        sha = branch(self.d, "feat-a")
+        verdict(self.d, "LAND feat-a %s" % sha[:9])
+        with open(os.path.join(self.home, ".claude", "hooks", "land_gate.py"), "a", encoding="utf-8") as f:
+            f.write("\n# an edit of the installed copy that is not in the source\n")
+        t0 = git(self.d, "rev-parse", "master")
+        for a in (("--check", "feat-a"), ("feat-a",)):
+            rc, out = self.land(*a)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("land.sh REFUSED: the installed workflow differs from the source", out)
+            self.assertEqual(len(out.strip().splitlines()), 1, out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), t0)
+        self.assertEqual(self.install().returncode, 0)
+        rc, out = self.land("feat-a")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_hook_diff_landing_ends_in_sync(self):
+        probe = "# TK-1091 probe: a landed change of the hooks\n"
+        src = "tools/portable-workflow/hooks/shared_checks.py"
+        sha = self.edit_branch("feat-h", src, lambda raw: raw + probe.encode())
+        verdict(self.d, "LAND feat-h %s" % sha[:9])
+        rc, out = self.land("feat-h")
+        self.assertEqual(rc, 0, out)
+        self.assertLess(out.index("landed feat-h"), out.index("running install.py"))
+        self.assertIn("installed workflow in sync with the new trunk", out)
+        self.assertIn(probe, open(os.path.join(self.home, ".claude", "hooks", "shared_checks.py"), encoding="utf-8").read())
+        r = self.install("--check")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_an_install_that_fails_after_the_landing_is_loud(self):
+        src = "tools/portable-workflow/hooks/reference-transaction.sh"
+        sha = self.edit_branch("feat-g", src, lambda raw: raw.replace(b"@TRUNKS@", b"NO-PLACEHOLDER"))
+        verdict(self.d, "LAND feat-g %s" % sha[:9])
+        t0 = git(self.d, "rev-parse", "master")
+        rc, out = self.land("feat-g")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh INSTALL FAILED after landing", out)
+        self.assertNotEqual(git(self.d, "rev-parse", "master"), t0)
+
+    def test_a_repo_without_the_source_is_not_asked(self):
+        d = repo()
+        sha = branch(d, "feat-a")
+        verdict(d, "LAND feat-a %s" % sha[:9])
+        rc, out = land(d, "feat-a", env=self.env)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("install", out)
+
+    def test_a_land_pytest_check_prints_count_and_wall(self):
+        d = repo()
+        open(os.path.join(d, ".claude", "land-check"), "w", newline="\n").write('"$LAND_PYTHON" "$LAND_PYTEST" -q tests\n')
+        git(d, "add", ".claude")
+        git(d, "commit", "-qm", "check")
+        sha = branch(d, "feat-t", files={"tests/test_a.py": "def test_a():\n    assert 1\n", "tests/conftest.py": ""})
+        verdict(d, "LAND feat-t %s" % sha[:9])
+        rc, out = land(d, "feat-t", env=self.env)
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"land\.sh: check wall \d+ s - land_pytest: PASS - 1 collected = 1 passed \+ 0 skipped \+ 0 xfailed \+ 0 xpassed \(wall \d+\.\d s\)")
 
 
 if __name__ == "__main__":

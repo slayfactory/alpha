@@ -46,6 +46,7 @@ TRUNK=$("$PY" -S "$GATE" trunk "$ROOT") || die "cannot tell the default branch (
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
+land_install_check "$ROOT" || die "$INSTALL_WHY"   # TK-1091: a repo that carries tools/portable-workflow/install.py is landed only while the installed copy equals it (any other repo: nothing to compare)
 git rev-parse -q --verify "refs/heads/$B" >/dev/null || die "no local branch $B"
 AHEAD=$(git rev-list --count "$TRUNK..$B")
 [ "$AHEAD" -gt 0 ] || die "$B has no commits beyond $TRUNK (nothing to land)"
@@ -87,14 +88,18 @@ fi
 if [ "$SEL" = NONE ]; then echo "land.sh: no test file is touched by this diff (the map says NONE) - no check run"
 elif [ -z "$CHECK" ]; then echo "land.sh: docs weight and no .claude/land-check-docs on $TRUNK - no check run"
 elif [ "$CHECK" = "no check" ]; then echo "land.sh: the check file says «no check» - no check run"
-elif ! OUT=$( (cd "$LANDWT" && land_clean_run "$CHECK" LAND_PYTHON="$PY" LAND_PYTEST="$LAND_PYTEST" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="$LAND_TESTS") 2>&1); then   # a CLEAN environment: only the whitelist + these values
-  echo "$OUT" | tail -5 >&2; die "the project check fails on the merged tree: $CHECK"
+else
+  # a CLEAN environment: only the whitelist + these values; the ONE test entry point (land_lib.sh): TOUT, SUITE_RC, SUITE_WALL
+  run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LAND_PYTEST" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="$LAND_TESTS"; }
+  if ! land_suite_step run_check "$CHECK"; then echo "$TOUT" | tail -5 >&2; die "the project check fails on the merged tree: $CHECK"; fi
+  land_suite_report   # the count and the wall seconds into the log (TK-1091)
 fi
 git -C "$LANDWT" commit -q -m "Merge $B: landed by land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
 # the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
 # `reference-transaction` hook of the repo (install.py --repo) refuses every other move of the trunk ref
-land_arm "$(git rev-parse "refs/heads/$TRUNK")" "$MERGE"
+OLDTRUNK=$(git rev-parse "refs/heads/$TRUNK")
+land_arm "$OLDTRUNK" "$MERGE"
 git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, an untracked file is in the way, or the trunk guard refused it): nothing changed - land again"
 land_disarm
 land_wt_drop
@@ -111,3 +116,5 @@ if [ -n "$WT" ]; then
 fi
 git branch -d "$B" >/dev/null 2>&1 && echo "branch $B deleted (tag $TAG keeps it)" || warn "branch $B kept"
 echo "landed $B @ $S9 -> $MERGE"
+# TK-1091: the LAST step. A diff that touches the hooks / bin / agents is installed (home + trunk guard) and checked; a failure is loud and non-zero (the trunk has moved: do not land again, run the install)
+land_install_after "$ROOT" "$OLDTRUNK" "$MERGE" || { echo "land.sh INSTALL FAILED after landing (the trunk moved, nothing to undo): $INSTALL_WHY" >&2; exit 1; }

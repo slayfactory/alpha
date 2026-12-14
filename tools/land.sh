@@ -23,6 +23,9 @@
 #                             an unmapped code path refuses; test infrastructure (conftest.py, the map, the selector ...) or --full forces the whole suite; only docs / kb /
 #                             `-` rows = no suite (the kb check stays). The map comes from the trunk commit, like the commands.
 #   .claude/land-check-allow  (optional) node ids that may fail, one per line; a failed id outside it, an ERROR row or no FAILED row refuses
+# INSTALLED WORKFLOW (TK-1091, land_lib.sh): `python tools/portable-workflow/install.py --check --repo .` must be in sync (~/.claude + the trunk guard of this repo) or the landing refuses with one line naming the cure;
+#   a landing whose diff touches tools/portable-workflow/ or .claude/{hooks,agents,bin}/ runs install.py (home + --repo) as its LAST step, after the trunk move, and checks it; a failure is loud and exit 1.
+# TEST STEP: one entry point (land_suite_step, land_lib.sh); on a pass the log gets «land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)».
 # The three commands are required (a missing one is a refusal). They run in a CLEAN environment (land_lib.sh: `env -i` + a whitelist; no LAND_ / PYTEST_ / PYTHON* / GIT_ variable
 # of the caller gets in) with LAND_PYTHON (the chosen interpreter), LAND_PYTEST, LAND_TRUNK, LAND_BRANCH set by this script; land_pytest.py passes only on a COUNT (see its header).
 set -u
@@ -153,6 +156,7 @@ cd "$ROOT" || die "cannot enter $ROOT"
 [ "$(git branch --show-current)" = "$TRUNK" ] || die "run it from the main checkout on $TRUNK (now: $(git branch --show-current))"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
+land_install_check "$ROOT" || die "$INSTALL_WHY"   # TK-1091: the installed copy (~/.claude + the trunk guard) must equal tools/portable-workflow/, else a landing would run on hooks that are not the trunk's
 # every command below runs through run_check: a CLEAN environment (land_clean_run, a whitelist) + the interpreter chosen once and the script's own LAND_* values
 run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="${LAND_TESTS:-}"; }
 # the test selection (TK-1078): FULL | NONE | the test files of the touched modules; "" = no map on the trunk (the land-check default = the whole suite)
@@ -262,7 +266,7 @@ if [ $DOCSW = 1 ] || [ "${SEL:-}" = NONE ]; then :   # docs weight / nothing a t
 else
 # the suite (the selected test files, or all of it): only here, after the kb check, on the merged tree; a failure refuses unless EVERY failed node id is allowlisted (no error rows, no other id)
 ALLOW=$(trunk_file land-check-allow | grep -v '^[[:space:]]*\(#\|$\)')
-if ! TOUT=$( (cd "$LANDWT" && run_check "$SUITECMD") 2>&1); then
+if ! land_suite_step run_check "$SUITECMD"; then   # the ONE test entry point (land_lib.sh): TOUT, SUITE_RC, SUITE_WALL
   FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
   BAD=""
   if [ -z "$FAILED" ] || echo "$TOUT" | grep -qE '^ERROR '; then BAD="no FAILED rows, or an ERROR row, or a refusal of the counted pass (see above)"
@@ -270,12 +274,14 @@ if ! TOUT=$( (cd "$LANDWT" && run_check "$SUITECMD") 2>&1); then
   if [ -n "$BAD" ]; then echo "$TOUT" | tail -8 >&2; die "the full suite fails on the merged tree:$BAD"; fi
   warn "the full suite fails only on allowlisted ids: $FAILED"
 fi
+land_suite_report   # the count and the wall seconds into the log (TK-1091)
 fi
 git -C "$LANDWT" commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
 # the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
 # `reference-transaction` hook of the repo (portable-workflow/install.py --repo) refuses every other move of the trunk ref
-land_arm "$(git rev-parse "refs/heads/$TRUNK")" "$MERGE"
+OLDTRUNK=$(git rev-parse "refs/heads/$TRUNK")
+land_arm "$OLDTRUNK" "$MERGE"
 git merge --ff-only -q "$MERGE" >/dev/null 2>&1 || die "the merge commit $MERGE is ready but the trunk could not fast-forward to it (the trunk moved, an untracked file is in the way, or the trunk guard refused it): nothing changed — land again"
 land_disarm
 land_wt_drop
@@ -293,3 +299,5 @@ if [ -n "$WT" ]; then
 fi
 git branch -d "$B" >/dev/null 2>&1 && echo "branch $B deleted (tag $TAG keeps it)" || warn "branch $B kept"
 echo "landed $B @ $S9 -> $MERGE; next: gh run list --branch $TRUNK --limit 2 (red = a fix task before more merges)"
+# TK-1091: the LAST step. A diff that touches the hooks / bin / agents is installed (home + trunk guard) and checked; a failure is loud and non-zero (the trunk has moved: do not land again, run the install)
+land_install_after "$ROOT" "$OLDTRUNK" "$MERGE" || { echo "land.sh INSTALL FAILED after landing (the trunk moved, nothing to undo): $INSTALL_WHY" >&2; exit 1; }

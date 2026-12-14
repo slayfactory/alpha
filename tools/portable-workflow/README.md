@@ -17,6 +17,10 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 
 Every overwritten file is first copied to `~/.claude/backups/workflow-portable-<time>/`; a second run changes nothing. The hook is silent where `<project>/.claude/hooks/alpha_hooks.py` exists (alpha), where `<project>/.claude/no-workflow-hooks` exists, or with `WORKFLOW_HOOKS=off`. Tests: `python -m pytest tools/tests/test_workflow_hooks.py`.
 
+**Installed copy gate (TK-1091).** Every mechanism here acts only as an installed copy. In a repo that carries `tools/portable-workflow/install.py`, `land.sh` refuses (one line, the cure named) while
+`install.py --check --repo <root>` differs, and a landing whose diff touches `tools/portable-workflow/` or `.claude/{hooks,agents,bin}/` runs `install.py --repo <root>` as its last step and checks it (a failure
+is `land.sh INSTALL FAILED after landing`, exit 1: the trunk has moved, run the install by hand). A repo without the source is not asked. A passing check prints `land.sh: check wall N s - land_pytest: PASS - <count> (wall N.N s)`.
+
 **Trunk guard (TK-1085; measured as a prototype in TK-1080).** `hooks/reference-transaction.sh` is installed by `install.py --repo DIR` as git's `reference-transaction` hook in the repo's hooks dir (shared by every
 linked worktree), with the repo's trunk name filled in. It refuses every move of the trunk ref that does not carry the landing token: `land.sh` writes `<old> <new>` into `<git-common-dir>/land-token` just before its one
 fast-forward and removes it after (an EXIT trap covers every failure); the hook accepts exactly that pair, once, and only for a two-parent merge commit whose first parent is the old trunk. It sees git's own `<old> <new> <ref>`,
