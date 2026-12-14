@@ -2,6 +2,7 @@
 Run: python tools/tests/test_tk1086_tokens.py. A synthetic transcript in a temp folder; no real transcript is read."""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -130,10 +131,92 @@ class Window(unittest.TestCase):
 
     def test_coordinator_calls_are_cut_at_the_cut(self):
         c = fake(False, ["2026-12-14T10:00:00Z", "2026-12-14T10:29:59Z", "2026-12-14T10:30:00Z", "2026-12-14T11:00:00Z"])
-        out = tb.cut_coordinator([c], self.UNTIL)
+        out = tb.cut_coordinator([c], self.SINCE, self.UNTIL)
         self.assertEqual(len(out), 1)
         self.assertEqual([x["ts"] for x in out[0]["calls"]], ["2026-12-14T10:00:00Z", "2026-12-14T10:29:59Z"])
         self.assertEqual(self.sel(out)["co"], out)
+
+    def test_coordinator_that_began_before_since_is_cut_call_by_call_at_since(self):
+        """TK-1093: it used to drop out whole (first call < since), so a late-start window had no coordinator and the report exited 1."""
+        c = fake(False, ["2026-12-13T23:00:00Z", "2026-12-13T23:59:59Z", "2026-12-14T00:00:00Z", "2026-12-14T05:00:00Z"])
+        c["tool_uses"] = [dict(name="Bash", call=1, id="u1"), dict(name="Bash", call=3, id="u3")]
+        c["spawns"] = [dict(id="s1", call=0, chars=5), dict(id="s3", call=3, chars=7)]
+        out = tb.cut_coordinator([c], self.SINCE, self.UNTIL)
+        self.assertEqual([x["ts"] for x in out[0]["calls"]], ["2026-12-14T00:00:00Z", "2026-12-14T05:00:00Z"])
+        self.assertEqual(out[0]["dropped_before"], 2)
+        self.assertEqual([(x["id"], x["call"]) for x in out[0]["tool_uses"]], [("u3", 1)])  # the index points at the same call after the shift
+        self.assertEqual([(x["id"], x["call"]) for x in out[0]["spawns"]], [("s3", 1)])
+        self.assertEqual(self.sel(out)["co"], out)
+
+    def test_coordinator_with_no_call_in_the_window_is_gone(self):
+        c = fake(False, ["2026-12-13T22:00:00Z", "2026-12-13T23:00:00Z"])
+        c["tool_uses"], c["spawns"] = [], []
+        self.assertEqual(tb.cut_coordinator([c], self.SINCE, self.UNTIL), [])
+
+
+class LateStartReport(unittest.TestCase):
+    """TK-1093: the report on a synthetic folder whose coordinator began BEFORE `since` (the real failure: exit 1 on --since 2026-12-14T03:57:00Z).
+    The coordinator calls are at 03:00, 03:30, 04:00, 04:30, 05:00; one child (executor, finished) works 04:10-04:20."""
+    TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "p42", "tk1086", "tokens_report.py")
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        co = [{"type": "user", "message": {"content": "start"}}]
+        for i, hh in enumerate(["03:00", "03:30", "04:00", "04:30", "05:00"]):
+            content = [tuse("t%d" % i, "ls")] if i < 4 else [{"type": "text", "text": "done"}]
+            if i == 1:
+                content.append({"type": "tool_use", "id": "ag1", "name": "Agent", "input": {"prompt": "p" * 30, "description": "TK-9 early"}})
+            co.append(asst("C%d" % i, usage(2, 100, 1000 * (i + 1), 20), content, "2026-12-14T%s:00Z" % hh))
+            if i < 4:
+                co.append(tres("t%d" % i, "x" * 400))
+        self.write(os.path.join(self.root, "co1.jsonl"), co)
+        sub = os.path.join(self.root, "co1", "subagents")
+        os.makedirs(sub)
+        kid = [{"type": "user", "message": {"content": "brief of TK-9"}}]
+        for i, mm in enumerate(["04:10", "04:15", "04:20"]):
+            kid.append(asst("K%d" % i, usage(2, 100, 500 * (i + 1), 10), [tuse("k%d" % i, "cat a.py")] if i < 2 else [{"type": "text", "text": "ok"}], "2026-12-14T%s:00Z" % mm))
+            if i < 2:
+                kid.append(tres("k%d" % i, "y" * 300))
+        self.write(os.path.join(sub, "agent-k.jsonl"), kid)
+        with open(os.path.join(sub, "agent-k.meta.json"), "w", encoding="utf8") as fh:
+            json.dump({"agentType": "executor", "description": "TK-9 job", "finished": True}, fh)
+
+    @staticmethod
+    def write(path, rows):
+        with open(path, "w", encoding="utf8") as fh:
+            for r in rows:
+                fh.write(json.dumps(r) + "\n")
+
+    def run_report(self, since, until="2026-12-14T09:25:00Z"):
+        out = tempfile.mkdtemp()
+        p = subprocess.run([sys.executable, "-I", "-X", "utf8", self.TOOL, "--root", self.root, "--since", since, "--scan-since", "2026-12-14T00:00:00Z", "--until", until, "--out", out],
+                           capture_output=True, text=True, encoding="utf8", timeout=120)
+        return p, out
+
+    def test_window_that_starts_after_the_first_coordinator_call(self):
+        p, out = self.run_report("2026-12-14T03:57:00Z")
+        self.assertEqual(p.returncode, 0, p.stderr[-600:])
+        self.assertIn("Coordinator calls 3;", p.stdout)  # 04:00, 04:30, 05:00 (the calls at 03:00 and 03:30 are outside)
+        self.assertIn("carried_in:", p.stdout)  # the context built before the window is its own bucket, not «system + tools»
+        self.assertTrue(os.path.exists(os.path.join(out, "tables.md")))
+
+    def test_window_from_the_start_keeps_all_five_calls(self):
+        p, _ = self.run_report("2026-12-14T00:00:00Z")
+        self.assertEqual(p.returncode, 0, p.stderr[-600:])
+        self.assertIn("Coordinator calls 5;", p.stdout)
+        self.assertNotIn("carried_in:", p.stdout)
+
+    def test_window_after_the_last_coordinator_call_prints_none(self):
+        p, _ = self.run_report("2026-12-14T06:00:00Z")
+        self.assertEqual(p.returncode, 0, p.stderr[-600:])
+        self.assertIn("none", p.stdout)
+        self.assertNotIn("Traceback", p.stderr)
+
+    def test_window_between_children_has_the_coordinator_and_none_for_children(self):
+        p, _ = self.run_report("2026-12-14T04:25:00Z", "2026-12-14T09:25:00Z")  # the child ended 04:20: before the window
+        self.assertEqual(p.returncode, 0, p.stderr[-600:])
+        self.assertIn("Coordinator calls 2;", p.stdout)
+        self.assertIn("none: no child finished in the window", p.stdout)
 
 
 class Helpers(unittest.TestCase):
