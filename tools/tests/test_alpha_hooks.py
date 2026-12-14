@@ -94,13 +94,13 @@ class Coordinator(unittest.TestCase):
         ev = "<task-notification>done</task-notification>"
         status = "Orca убрана, но пока только в отдельной ветке: в master ничего не слито.\n\n- Файлы alpha переписаны.\n- Проверка идёт."
         r, rows = logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant(status)), "session_id": "ev1"})
-        self.assertEqual((r, rows), (None, [("event-status", "count")]))  # owner 14.12: «Итог:» is not demanded, the status is counted
+        self.assertEqual((r, rows), (None, [("plain-reply-blind", "count"), ("event-status", "count")]))  # owner 14.12: «Итог:» is not demanded, the status is counted; the fixture has no tool list: the plain-reply check is blind and counts it (TK-1081 v2)
         for ok in ("Принято.", "Итог: слито, 3 файла.\nВетка x.", "Решение за ним.\nOwner decision: деньги — аренда", "- **Итог:** слито"):
             self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev2"}), ok)
-        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}), (None, [("event-status", "count")]))
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("x" * 61)), "session_id": "ev3"}), (None, [("plain-reply-blind", "count"), ("event-status", "count")]))
         self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("x" * 60)), "session_id": "ev3"}), (None, []))  # one line of 60: passes
         d = "Delegated task done [completed]"  # a delegate_task child's end
-        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(d), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev4"}), (None, [("event-status", "count")]))
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(d), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev4"}), (None, [("plain-reply-blind", "count"), ("event-status", "count")]))
         # an owner turn is not an event turn
         self.assertIsNone(H.on_stop({"transcript_path": transcript(user("что там?"), assistant("Готово, влито.\nЕщё строка.")), "session_id": "ev5"}))
 
@@ -127,7 +127,7 @@ class Coordinator(unittest.TestCase):
         ev = "<task-notification>done</task-notification>"
         for ok in ("**Итог**: слито.\nВетка x.", "**Итог:** слито.\nВетка x.", "- **Owner decision:** деньги\nВетка x.", "Итог: слито.\nВетка x."):
             self.assertIsNone(H.on_stop({"transcript_path": transcript(user(ev), assistant(ok)), "session_id": "ev7"}), ok)
-        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("Итого слито.\nВетка x.")), "session_id": "ev8"}), (None, [("event-status", "count")]))  # «Итого» is no mark: counted
+        self.assertEqual(logged(H.on_stop, {"transcript_path": transcript(user(ev), assistant("Итого слито.\nВетка x.")), "session_id": "ev8"}), (None, [("plain-reply-blind", "count"), ("event-status", "count")]))  # «Итого» is no mark: counted
 
 
 class CodeBlock(unittest.TestCase):
@@ -424,6 +424,17 @@ class SendToUser(unittest.TestCase):
         p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, timeout=30,
                            env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
         self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"], "deny", p.stderr)
+
+    def test_stop_refuses_a_long_plain_closing_when_the_tool_is_listed(self):  # TK-1081: the alpha entry runs the base Stop check (one codebase)
+        text = "Да: 5 из 5, прогон закончен.\nДальше — проверка."
+        listing = {"type": "api-request-shape", "shape": {"tools": [{"name": "mcp__t3-code__send_to_user"}]}}
+        for tools, refused in (([listing], True), ([], False)):
+            d = {"hook_event_name": "Stop", "session_id": "au3", "transcript_path": transcript(*tools, user("Привет"), assistant(text)), "last_assistant_message": text}
+            p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, timeout=30,
+                               env={**os.environ, "CLAUDE_PROJECT_DIR": os.path.dirname(os.path.dirname(os.path.dirname(HOOK)))})
+            self.assertEqual(bool(p.stdout.strip()), refused, p.stderr)
+            if refused:
+                self.assertIn("send_to_user", json.loads(p.stdout)["reason"])
 
 
 class Settings(unittest.TestCase):
