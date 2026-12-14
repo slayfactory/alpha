@@ -9,7 +9,7 @@ trunk name(s) of that repo filled in (land_gate.trunks: $LAND_TRUNK, else origin
 token); see the header of that file for what it cannot stop. Refuses (exit 2, nothing written) when core.hooksPath is set (git would not look in that dir, or the dir is shared with other repos) or when
 a reference-transaction hook that is not the trunk guard is already there. A trunk guard of an older text is backed up and replaced. Re-run it after the trunk of the repo changes.
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py + subagent_start.py ->
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py + subagent_start.py + launch.py (TK-1099: the launcher the hook commands run through) ->
 <home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
 registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task; SubagentStart runs its own
 subagent_start.py: the child's task card + the seven moves for a critic / verifier, TK-1084), keeping every other entry, and sets the native child cap in its `env` (CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1). Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
@@ -26,14 +26,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BEGIN, END = "<!-- workflow-portable:begin -->", "<!-- workflow-portable:end -->"
 SKILL = "poteto-portable"  # not `poteto-mode`: a user-level skill beats a project one of the same name (Claude Code docs, Skills)
 HOOK = "workflow_hooks.py"
+LAUNCH = "launch.py"  # TK-1099: `python -S launch.py <hook>` runs the hook from its cached bytecode and regex cache (a plain `python -S <hook>` compiles it on every tool call)
+ALPHA_OWN = "$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py"  # a project that has this file silences the installed hook (workflow_hooks.silent): the shell checks it first and starts no Python
 START = "subagent_start.py"  # the SubagentStart hook (TK-1084): its own script, so its entry is told apart from the workflow_hooks.py ones
 SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every spawn tool
-PRE = SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit"  # + the other T3 spawns, the shell (force-push, land_gate), the artifact writes, file edits (land_gate: the LAND records)
-POST = SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send"  # a cancelled delegated task frees its slot; a message to a stopped child resumes it (TK-1076)
+# Anchored, and only the tools a check reads (TK-1099; tools/tests/test_hook_launch.py compares both lists with the code): a tool outside them starts no hook process at all.
+PRE = "^(" + SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__(publish_version|publish_files|create_from_type|edit_version)|Write|Edit|MultiEdit|NotebookEdit)$"  # + the other T3 spawns, the shell (force-push, land_gate), the artifact writes (not its read tools), the file tools, file edits (land_gate: the LAND records)
+POST = "^(" + SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send)$"  # a cancelled delegated task frees its slot; a message to a stopped child resumes it (TK-1076)
 EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20, "SubagentStart": 5}  # the 5th child waits for a 3 s RAM / CPU sample
 BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
-HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", START)  # copied next to the hook
+HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", START, LAUNCH)  # copied next to the hook
 GIT_HOOK_SRC, GIT_HOOK, GUARD_MARK = "reference-transaction.sh", "reference-transaction", "# trunk-guard: managed by"  # source in hooks/ (never copied to <home>), the name git looks for, the marker of OUR hook
 ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"}  # native child cap (4 + 1 floating) and no nesting; Claude Code docs, env-vars, v2.1.217+
 
@@ -139,8 +142,13 @@ class Run:
                 buf = ctypes.create_unicode_buffer(1024)
                 if ctypes.windll.kernel32.GetShortPathNameW(home, buf, 1024):
                     home = buf.value  # `.claude/hooks/workflow_hooks.py` stays as is: it is the marker that makes a second install a no-op
-            return 'python -S "%s"' % os.path.join(home, ".claude", "hooks", script).replace("\\", "/")
-        return 'python3 -S "%s"' % os.path.join(home, ".claude", "hooks", script)
+            py, path = "python -S", lambda n: os.path.join(home, ".claude", "hooks", n).replace("\\", "/")
+        else:
+            py, path = "python3 -S", lambda n: os.path.join(home, ".claude", "hooks", n)
+        if script == START:  # one start per child: its own plain command
+            return '%s "%s"' % (py, path(script))
+        # TK-1099, per tool call: in a project with its own alpha_hooks.py the shell stops here (a bash builtin, no Python start); elsewhere the launcher runs the hook from its bytecode
+        return '[ -f "%s" ] || %s "%s" "%s"' % (ALPHA_OWN, py, path(LAUNCH), path(script))
 
     def source_files(self):
         """[(source, installed)] for every plain file the installer copies."""
