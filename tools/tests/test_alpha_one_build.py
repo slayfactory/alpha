@@ -2,6 +2,7 @@
 the alpha tree; a build in another project whose path or command merely contains the word «alpha» passes."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -68,6 +69,7 @@ class Scope(unittest.TestCase):
     def test_passes_outside_alpha(self):
         # real directories below a fresh temp root: a Windows drive path (`C:/projects/other`) is a RELATIVE path on Linux, which resolved inside the checkout under test (srv: the alpha marker) and was denied
         base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, base, ignore_errors=True)
         other, app, near = (os.path.join(base, *p) for p in (("projects", "other"), ("work", "alphabet-app"), ("visual projects", "alphabet")))
         for d in (other, app, near):
             os.makedirs(d)

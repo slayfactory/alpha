@@ -1370,6 +1370,19 @@ class InstallGate(Isolated):
         rc, out = self.land("feat-b")
         self.assertEqual(rc, 0, out)
 
+    def test_the_install_probe_runs_the_branch_installer_with_the_throw_away_home_never_the_real_one(self):
+        """TK-1097 item 2: the probe ran the BRANCH's install.py with the real HOME / USERPROFILE (only --home was redirected), so code of an untested branch could read or write the owner's home.
+        The branch installer here writes a marker into its own `~` and then fails, so the landing stops at the probe: the real (private) home must hold no marker."""
+        code = (b"import os as _o\nopen(_o.path.join(_o.path.expanduser('~'), 'PROBE-HOME-MARK'), 'w').write('x')\n"
+                b"open(_o.path.join(_o.environ.get('USERPROFILE', ''), 'PROBE-USERPROFILE-MARK'), 'w').write('x') if _o.environ.get('USERPROFILE') else None\nraise SystemExit(1)\n")
+        sha = self.edit_branch("feat-p", "tools/portable-workflow/install.py", lambda raw: raw.replace(b"import subprocess\n", b"import subprocess\n" + code, 1))
+        verdict("LAND feat-p %s" % sha[:9])
+        rc, out = self.land("feat-p")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh REFUSED: the merged tree's install.py fails", out)
+        for mark in ("PROBE-HOME-MARK", "PROBE-USERPROFILE-MARK"):
+            self.assertFalse(os.path.exists(os.path.join(self.home, mark)), mark + " was written into the real home by the probe")
+
     def test_an_install_that_fails_after_the_trunk_moved_is_loud_and_blocks_the_next_one(self):
         """The probe (a throw-away home) passes, the real home cannot take the install: the trunk has moved, so it is said aloud, non-zero, and the next landing is refused until the install is run."""
         probe = "# TK-1091 probe\n"
@@ -1438,7 +1451,8 @@ class SrvRun(Isolated):
         """Commit a runner stub as tools/<land_remote> on the trunk (the name is built, so the map scanner does not take it for a read of the real file)."""
         git(self.d, "checkout", "-q", "master")
         os.makedirs(os.path.join(self.d, "tools"), exist_ok=True)
-        open(os.path.join(self.d, "tools", "land_" + "remote.py"), "w", newline="\n").write(body)
+        with open(os.path.join(self.d, "tools", "land_" + "remote.py"), "w", newline="\n", encoding="utf-8") as f:
+            f.write(body)
         git(self.d, "add", "tools")
         git(self.d, "commit", "-qm", "runner stub")
 

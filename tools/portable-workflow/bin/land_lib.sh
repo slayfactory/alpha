@@ -126,10 +126,11 @@ land_install_probe() {
   ip=$(land_install_script "$1") || return 0
   tmp=$(mktemp -d 2>/dev/null) || { INSTALL_WHY="cannot make a temporary directory for the install probe"; return 1; }
   if ! git clone -q --no-checkout "$2" "$tmp/repo" >/dev/null 2>&1; then rm -rf "$tmp"; INSTALL_WHY="cannot clone $2 for the install probe"; return 1; fi
-  if ! out=$("$PY" -S "$ip" --home "$tmp/home" --repo "$tmp/repo" 2>&1); then
+  # the branch's installer is untested code: HOME and USERPROFILE point at the throw-away home too (--home alone left `~` and the Windows profile of the owner reachable; TK-1097 item 2)
+  if ! out=$(HOME="$tmp/home" USERPROFILE="$tmp/home" "$PY" -S "$ip" --home "$tmp/home" --repo "$tmp/repo" 2>&1); then
     INSTALL_WHY="the merged tree's install.py fails ($(printf '%s\n' "$out" | tr -d '\r' | tail -1 | cut -c1-160))"; rm -rf "$tmp"; return 1
   fi
-  if ! out=$("$PY" -S "$ip" --check --home "$tmp/home" --repo "$tmp/repo" 2>&1); then
+  if ! out=$(HOME="$tmp/home" USERPROFILE="$tmp/home" "$PY" -S "$ip" --check --home "$tmp/home" --repo "$tmp/repo" 2>&1); then
     INSTALL_WHY="the merged tree's install.py leaves a copy that is not in sync ($(printf '%s\n' "$out" | tr -d '\r' | head -1 | cut -c1-160))"; rm -rf "$tmp"; return 1
   fi
   rm -rf "$tmp"
