@@ -1105,14 +1105,47 @@ class Silent(unittest.TestCase):
             open(os.path.join(root, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/" + name + "\n")
             self.assertTrue(H.silent({"cwd": root}), name)
 
-    def test_an_empty_marker_still_declares_a_hook(self):
-        root = self.project(".claude/workflow-project-hook")  # project() writes empty files
-        self.assertTrue(H.silent({"cwd": root}))
+    def test_a_wrong_marker_silences_nothing(self):
+        """TK-1102 (verifier RETURN): a marker is a declaration that must hold - the project's own hook is really there. Every wrong marker leaves the portable hook running, so a project that
+        lost its own hook (or never had one) is not left with none. One case each: empty, blank lines only, two lines, absolute, a drive, a leading backslash, `..`, a file that is not there, a directory."""
+        outside = self.project("elsewhere/own.py")
+        root_of = lambda *files: self.project(".claude/hooks/own.py", *files)           # noqa: E731  (the real hook file is there in every case: only the marker is wrong)
+        cases = {
+            "empty": "",
+            "blank lines only": "\n  \n",
+            "two lines": ".claude/hooks/own.py\n.claude/hooks/own.py\n",
+            "absolute": None,   # filled in below: the absolute path of the existing file
+            "a drive": "C:/own.py\n",
+            "a leading slash": "/.claude/hooks/own.py\n",
+            "a leading backslash": "\\.claude\\hooks\\own.py\n",
+            "a .. component": None,
+            "names a missing file": ".claude/hooks/gone.py\n",
+            "names a directory": ".claude/hooks\n",
+        }
+        for name, text in cases.items():
+            root = root_of()
+            if name == "absolute":
+                text = os.path.join(root, ".claude", "hooks", "own.py") + "\n"
+            if name == "a .. component":
+                text = os.path.relpath(os.path.join(outside, "elsewhere", "own.py"), root).replace("\\", "/") + "\n"
+                if ".." not in text.split("/"):
+                    self.skipTest("no relative path between the temp dirs")
+            open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8", newline="").write(text)
+            self.assertFalse(H.silent({"cwd": root}), name)
+        root = self.project(".claude/hooks/own.py")                                      # no marker at all, the file is there
+        self.assertFalse(H.silent({"cwd": root}))
+
+    def test_a_good_marker_in_every_spelling_that_is_one_line(self):
+        for name, text in {"plain": ".claude/hooks/own.py\n", "CRLF": ".claude/hooks/own.py\r\n", "no newline": ".claude/hooks/own.py", "blank lines around": "\n.claude/hooks/own.py\n\n", "dot-slash": "./.claude/hooks/own.py\n"}.items():
+            root = self.project(".claude/hooks/own.py")
+            open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8", newline="").write(text)
+            self.assertTrue(H.silent({"cwd": root}), name)
 
     def test_a_marker_naming_this_very_hook_does_not_silence_it(self):
-        root = self.project(".claude/keep")
-        open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8").write(os.path.realpath(H.__file__) + "\n")
-        self.assertFalse(H.silent({"cwd": root}))  # the declared hook IS this file: it is not «another» hook
+        root = self.project(".claude/hooks/workflow_hooks.py")
+        open(os.path.join(root, ".claude", "workflow-project-hook"), "w", encoding="utf-8").write(".claude/hooks/workflow_hooks.py\n")
+        with mock.patch.object(H, "__file__", os.path.join(root, ".claude", "hooks", "workflow_hooks.py")):
+            self.assertFalse(H.silent({"cwd": root}))  # the declared hook IS this file: it is not «another» hook
 
     def test_alpha_declares_its_hook_with_the_marker(self):
         """The repository this tree lives in runs its own hook: the marker names a file that exists, and the portable hook is silent there."""
