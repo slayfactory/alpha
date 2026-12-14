@@ -70,6 +70,8 @@
 ^tools/(_ssh|chron_deploy|dead-probe|lint-gate|rbuild-install|srv-build-run|srv-wait|build-release|vps-sweep)\.sh$ => -
 ^tools/(bb_ctx_watchdog|check-sprawl|chron_rebuild_cmp|docs_archive|findings_archive|pytest-isolated|rules-validate|srv-offload-delete|srv-offload-dirs|token-split|token-usage|translate_inventory|translate_used)\.py$ => -
 ^tools/(sprawl-base\.txt|translate_check_exceptions\.tsv|collector-offload-delete\.(service|timer))$ => -
+# TK-1086: tokens_breakdown.py / tokens_report.py are imported by tools/tests/test_tk1086_tokens.py (a synthetic transcript; it reads no real transcript, no card)
+^tools/p42/tk1086/                                 => tools/tests/test_tk1086_tokens.py
 # research / collector / analysis scripts: one directory per task or tool, no unit tests in tools/tests (their own tests, if any, run where they are used)
 ^tools/(p42|compute|arb_stats|collector-perf|registry|collector|turbo|collector_health|analyze|collect_gap|data|systemd|box|bus|archive|netwatch|upload|p40ref|p40stats|typesafe|dashboard)/ => -
 ^src/                                              => -

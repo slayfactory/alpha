@@ -39,7 +39,7 @@ class Synthetic(unittest.TestCase):
             asst("A", usage(2, 1000, 0, 50, 10), [{"type": "thinking", "thinking": "t" * 40}], "2026-12-13T10:00:00Z"),
             asst("A", usage(2, 1000, 0, 50, 10), [tuse("t1", "git diff | head -50")], "2026-12-13T10:00:01Z"),
             tres("t1", "x" * 800),
-            asst("B", usage(2, 400, 1000, 20), [tuse("t2", "cat tools/kb.py")], "2026-12-13T10:00:05Z"),
+            asst("B", usage(2, 400, 1000, 20), [tuse("t2", "cat pkg/mod.py")], "2026-12-13T10:00:05Z"),
             tres("t2", "boom hook says no", True),
             asst("C", usage(2, 100, 1400, 10), [{"type": "text", "text": "done"}], "2026-12-13T10:00:09Z"),
         ]
@@ -66,7 +66,7 @@ class Synthetic(unittest.TestCase):
         self.assertFalse(res["t1"]["is_error"])
         info = {x["id"]: x["info"] for x in self.tr["tool_uses"]}
         self.assertTrue(info["t1"]["limited"])
-        self.assertEqual(info["t2"]["reads"], ["tools/kb.py"])
+        self.assertEqual(info["t2"]["reads"], ["pkg/mod.py"])
 
     def test_usd_price_of_one_call_per_model(self):
         # list prices of the Anthropic pricing page, USD per million tokens (see PRICES in tokens_breakdown.py)
@@ -138,8 +138,8 @@ class Window(unittest.TestCase):
 
 class Helpers(unittest.TestCase):
     def test_bash_info(self):
-        heads, limited, redirect, hdoc, reads, searches = tb.bash_info("cd /x && sed -n '1,40p' tools/kb.py")
-        self.assertEqual(reads, ["tools/kb.py"])
+        heads, limited, redirect, hdoc, reads, searches = tb.bash_info("cd /x && sed -n '1,40p' pkg/mod.py")
+        self.assertEqual(reads, ["pkg/mod.py"])
         self.assertIn("sed", heads)
         _, _, _, hdoc, _, _ = tb.bash_info("cat > kb/task/TK-1.md <<'EOF'\nhello\nEOF")
         self.assertEqual(hdoc[1], "file-doc")
