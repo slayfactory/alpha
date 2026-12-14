@@ -296,7 +296,7 @@ class Stall(unittest.TestCase):
         lr.FIRST_LINE_S = 1
         try:
             t0 = time.time()
-            r = lr.session([sys.executable, "-c", "import time; time.sleep(60)"], ".", "0" * 40, b"x" * 300000, ["-q"], {"jobs": "auto", "keep": False, "host": "h"}, "stream", "r1")
+            r = lr.session([sys.executable, "-c", "import time; time.sleep(60)"], ".", "0" * 40, b"x" * 300000, ["-q"], {"jobs": "auto", "dist": "", "keep": False, "host": "h"}, "stream", "r1")
         finally:
             lr.FIRST_LINE_S = saved
         self.assertTrue(r["stalled"])
@@ -305,7 +305,7 @@ class Stall(unittest.TestCase):
 
     def test_ssh_noise_before_any_line_is_not_output_of_the_script(self):
         code = "import sys; sys.stderr.write('kex_exchange_identification: read: Connection reset by peer\\n'); sys.exit(255)"
-        r = lr.session([sys.executable, "-c", code], ".", "0" * 40, b"x", ["-q"], {"jobs": "auto", "keep": False, "host": "h"}, "stream", "r1")
+        r = lr.session([sys.executable, "-c", code], ".", "0" * 40, b"x", ["-q"], {"jobs": "auto", "dist": "", "keep": False, "host": "h"}, "stream", "r1")
         self.assertEqual((r["got"], r["ssh_rc"], r["rc"]), (0, 255, None))
         self.assertIn("kex_exchange_identification", r["noise"])
 

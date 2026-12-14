@@ -273,7 +273,7 @@ def session(ssh, tree, commit, payload, args, o, mode, run):
     jobs = o["jobs"]
     text = RUN.replace("@PHASES@", (PRE + SHIP) if mode == "stream" else "")
     script = text % {"pre": MARK_PRE, "run": run, "runs": RUNS, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS, "commit": commit, "jobs": jobs,
-                     "jobsenv": ("" if jobs == "auto" else "-E LAND_PYTEST_JOBS=" + jobs) + (" -E LAND_PYTEST_DIST=" + o["dist"] if o["dist"] else ""), "exit": EXIT_MARK, "keep": "KEEP=1" if o["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
+                     "jobsenv": ("" if jobs == "auto" else "-E LAND_PYTEST_JOBS=" + jobs) + (" -E LAND_PYTEST_DIST=" + o["dist"] if o.get("dist") else ""), "exit": EXIT_MARK, "keep": "KEEP=1" if o["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
     r = {"run": run, "rc": None, "refused": False, "got": 0, "info": {}, "ship": "", "t_ready": None, "t_shipped": None, "kib": 0, "ssh_rc": None, "noise": "", "stalled": False}
     proc = subprocess.Popen(ssh + ["bash -c " + shlex.quote(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     def feed():      # a thread: the stdin pipe of a Windows child holds ~4 KB, so writing the runner blocks until ssh is connected - the watchdog below must not wait behind it
