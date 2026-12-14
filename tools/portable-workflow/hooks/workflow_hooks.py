@@ -861,6 +861,39 @@ def on_pretool(d):
                                    "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
 
 
+BLIND_ID = "plain-reply-blind"  # block-log pattern id: a coordinator turn over the closing limit where the transcript head has no tool list (TK-1081)
+BLIND_DAYS = 3
+
+
+def blind_lines(days=BLIND_DAYS):
+    """SessionStart: one line when `plain-reply-blind` rows stand in the block log for the last `days` days (the check could not see send_to_user on those
+    turns: the transcript format may have changed); nothing when there are none. Never raises."""
+    try:
+        import datetime
+        path = block_log()
+        if path.lower() == "off" or not os.path.exists(path):
+            return []
+        cut = datetime.datetime.now().astimezone() - datetime.timedelta(days=days)
+        n = 0
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            for ln in f:
+                if BLIND_ID not in ln:
+                    continue
+                try:
+                    r = json.loads(ln)
+                    t = datetime.datetime.fromisoformat(r["t"])
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if r.get("hook") == BLIND_ID and (t if t.tzinfo else t.astimezone()) >= cut:
+                    n += 1
+        if not n:
+            return []
+        return [f"BLIND SPOT: the plain-reply check could not see the send_to_user tool list in the transcript head on {n} turn(s) in the last {days} days "
+                f"({BLIND_ID} rows in {os.path.basename(path)}): the transcript format may have changed; see shared_checks.send_tool_state, kb/task/TK-1081.md"]
+    except Exception:
+        return []
+
+
 def on_session_start(d):
     """SessionStart (startup / resume / compact / clear): the coordinator's state from git, the land records and the project's own section; never blocks."""
     ss = helper("session_state")
@@ -871,7 +904,7 @@ def on_session_start(d):
     except Exception as e:
         ss.log_error(f"records: {type(e).__name__}: {e}")
         records = None
-    return ss.session_start(d, records, lambda root: [ln for fn in SESSION_EXT for ln in fn(root)])
+    return ss.session_start(d, records, lambda root: blind_lines() + [ln for fn in SESSION_EXT for ln in fn(root)])
 
 
 def on_posttool(d):
@@ -924,7 +957,9 @@ def on_stop(d):
     if SC and not short and not d.get("agent_id"):  # a closing over one line while send_to_user exists (TK-1081); a delegated child reports to its sender, not to the owner
         try:
             if not FROM_AGENT.search(first_user_text(path)):
-                plain = SC.plain_reply_verdict(path, text, sent, CLOSING_MAX)
+                plain, blind = SC.plain_reply_check(path, text, sent, CLOSING_MAX)
+                if blind:  # the transcript head names no tool list at all: the check cannot see the tool. Counted, one row per turn, never silent (SessionStart names it)
+                    log_block(d, [BLIND_ID], "count", text)
         except Exception:
             pass
     checks = ext + [("child-relay", relay), ("plain-reply", plain)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form)

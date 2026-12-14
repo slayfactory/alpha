@@ -453,7 +453,7 @@ class Stop(unittest.TestCase):
     def test_agent_event_turn_is_silent_or_final(self):
         ev = "<task-notification>done</task-notification>"
         r, rows = logged(self.stop, "Влит PR.\nПроверки зелёные.", last_user=ev, sid="e1")  # «Итог:» is not demanded any more: counted only
-        self.assertEqual((r, rows), (None, [("event-status", "count")]))
+        self.assertEqual((r, rows), (None, [("plain-reply-blind", "count"), ("event-status", "count")]))  # the fixture has no tool list: the plain-reply check is blind and says so
         self.assertEqual(logged(self.stop, "Принято.", last_user=ev, sid="e3"), (None, []))  # one short line: nothing to count
         self.assertIsNone(self.stop("Итог: влит, 3 файла.\nВетка x.", last_user=ev, sid="e4"))
         self.assertIsNone(self.stop("Влит PR.\nПроверки зелёные.", sid="e2"))  # an owner turn is not an event turn
@@ -466,7 +466,7 @@ class Stop(unittest.TestCase):
         self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": "m1", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."}))
         p = transcript(user("что там?"), assistant("Смотрю."), ev, assistant("Влит PR.\nПроверки зелёные."))
         r, rows = logged(H.on_stop, {"hook_event_name": "Stop", "session_id": "m2", "transcript_path": p, "last_assistant_message": "Влит PR.\nПроверки зелёные."})
-        self.assertEqual((r, rows), (None, [("event-status", "count")]))
+        self.assertEqual((r, rows), (None, [("plain-reply-blind", "count"), ("event-status", "count")]))  # the fixture has no tool list: the plain-reply check is blind and says so
         self.assertIsNone(self.stop("**Итог**: влит.\nВетка x.", last_user="<task-notification>done</task-notification>", sid="m3"))
 
     def test_clear_is_hard_dead_end_and_critic_says_are_logged_only(self):
@@ -588,7 +588,7 @@ class SendToUser(unittest.TestCase):
         self.assertIn("send_to_user", r["reason"])  # a long closing after the tool call is refused (TK-1081), no longer only counted
         self.assertIn(("plain-reply", "hard"), rows)
         self.assertIsNone(stop_ev("Принято.", send_use("Влит, 3 файла, ветка x, проверки зелёные, всё готово."), send_result()))  # substantial message + one short line: the status form is waived
-        self.assertEqual(logged(stop_ev, two)[1], [("event-status", "count")])  # no tool call: the status form is counted
+        self.assertEqual(logged(stop_ev, two)[1], [("plain-reply-blind", "count"), ("event-status", "count")])  # no tool call: the status form is counted (+ the blind row: no tool list in the fixture)
         self.assertIn(("event-status", "count"), logged(stop_ev, two, send_use("Ок."), send_result())[1])  # a trivial message is no answer: nothing waived
 
     def test_markers_in_the_tool_message_count_for_the_reply(self):
@@ -651,9 +651,46 @@ class PlainReply(unittest.TestCase):
         self.assertIn("send_to_user", self.stop("Готово.\nЕщё.", listing(SEND))[0]["reason"])  # two short lines are over one line
 
     def test_no_tool_in_the_session_no_refusal(self):
-        self.assertEqual(self.stop(self.LONG), (None, []))  # no listing, no call: the fallback is today's behaviour
-        self.assertEqual(self.stop(self.LONG, listing("Bash", "Read")), (None, []))  # a list without the tool
-        self.assertEqual(self.stop(self.LONG, assistant("в этом файле SEND_TOOL = mcp__t3-code__send_to_user")), (None, []))  # a mention is no listing
+        self.assertEqual(self.stop(self.LONG, listing("Bash", "Read")), (None, []))  # a list without the tool: nothing to enforce, nothing to count
+        self.assertEqual(self.stop(self.LONG, listing()), (None, []))  # an empty list is still a list
+        self.assertEqual(self.stop(self.LONG, assistant("в этом файле SEND_TOOL = mcp__t3-code__send_to_user")), (None, [("plain-reply-blind", "count")]))  # a mention is no listing: blind, counted
+
+    def test_blind_head_is_counted_never_refused_never_silent(self):  # TK-1081 v2: no tool list in the head (the format changed) -> a count row per turn, no refusal
+        self.assertEqual(self.stop(self.LONG), (None, [("plain-reply-blind", "count")]))
+        r, rows = self.stop(self.LONG, {"type": "api-request-shape", "shape": {"toolz": [{"name": SEND}]}})  # the field renamed: still blind
+        self.assertEqual((r, rows), (None, [("plain-reply-blind", "count")]))
+        self.assertEqual(self.stop("Готово."), (None, []))  # a short closing: nothing was at stake
+        self.assertEqual(self.stop(self.LONG, active=True, sid="bl2"), (None, []))  # the retry after a refusal is not looked at again
+        child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"
+        self.assertEqual(self.stop("DONE\nbranch x @ abc\ncard notes/T1.md", first=child, sid="bl3"), (None, []))  # a child is exempt
+        self.assertEqual(self.stop(self.LONG, sid="bl4", agent_id="a1"), (None, []))  # a native subagent payload is exempt
+        p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant(self.LONG))  # a call this turn proves the tool: refused, not blind
+        r, rows = logged(H.on_stop, {"hook_event_name": "Stop", "session_id": "bl5", "transcript_path": p, "last_assistant_message": self.LONG})
+        self.assertEqual((("send_to_user" in r["reason"]), rows), (True, [("plain-reply", "hard")]))
+
+    def test_tool_state_three_values(self):
+        snap = {"type": "attachment", "attachment": {"type": "prompt_snapshot", "tools": [{"name": SEND}]}}
+        self.assertEqual(H.SC.send_tool_state(transcript(snap)), "listed")
+        self.assertEqual(H.SC.send_tool_state(transcript(listing("Bash"))), "absent")
+        self.assertEqual(H.SC.send_tool_state(transcript(user("hi"))), "unknown")
+        self.assertEqual(H.SC.send_tool_state(transcript({"type": "attachment", "attachment": {"type": "prompt_snapshot"}})), "unknown")  # no tools field
+        self.assertEqual(H.SC.send_tool_state(os.path.join(tempfile.mkdtemp(), "none.jsonl")), "unknown")
+
+    def test_session_start_names_the_blind_rows_only_when_there_are_some(self):
+        import datetime
+        d = tempfile.mkdtemp()
+        log = os.path.join(d, "b.jsonl")
+        now = datetime.datetime.now().astimezone()
+        row = lambda hook, ago: json.dumps({"t": (now - datetime.timedelta(hours=ago)).isoformat(timespec="seconds"), "event": "Stop", "hook": hook, "mode": "count", "text": "x"}) + "\n"
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            self.assertEqual(H.blind_lines(), [])  # no log file
+            open(log, "w", encoding="utf-8").write(row("length", 1) + row("plain-reply-blind", 24 * 5))
+            self.assertEqual(H.blind_lines(), [])  # another hook, and a blind row older than the window
+            open(log, "a", encoding="utf-8").write(row("plain-reply-blind", 1) + row("plain-reply-blind", 30))
+            out = H.blind_lines()
+            self.assertEqual(len(out), 1)
+            self.assertIn("2 turn(s)", out[0])
+            self.assertIn("plain-reply-blind", out[0])
 
     def test_a_call_in_this_turn_proves_the_tool(self):
         p = transcript(user("Привет"), send_use("Да: 5 из 5, прогон закончен."), send_result(), assistant(self.LONG))
@@ -1447,6 +1484,18 @@ class SessionStateRepo(unittest.TestCase):
         self.assertEqual(h["hookEventName"], "SessionStart")
         self.assertIn("PROJECT SECTION main", h["additionalContext"])
         self.assertIn("t2 @", h["additionalContext"])
+
+    def test_blind_spot_line_in_the_session_start_output_only_when_counted(self):  # TK-1081 v2
+        import datetime
+        log = os.path.join(self.base, "blocks.jsonl")
+        ev = {"hook_event_name": "SessionStart", "source": "startup", "cwd": self.main}
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            self.assertNotIn("BLIND SPOT", H.on_session_start(ev)["hookSpecificOutput"]["additionalContext"])  # no log, no line
+            row = {"t": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "event": "Stop", "hook": "plain-reply-blind", "mode": "count", "text": "x"}
+            open(log, "w", encoding="utf-8").write(json.dumps(row) + "\n")
+            ctx = H.on_session_start(ev)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("BLIND SPOT", ctx)
+        self.assertIn("1 turn(s)", ctx)
 
     def test_a_failure_is_logged_and_never_blocks(self):
         self.assertIsNone(SS.session_start({"cwd": os.path.join(self.base, "nope")}))  # not a directory: nothing, no exception

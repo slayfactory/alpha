@@ -1,6 +1,7 @@
 """TK-1081 item 1: how many coordinator Stop events ended with plain text over 1 line / 60 characters while send_to_user was in the session's tool list,
 and how many of those were refused at Stop (a refusal after shown text = a repeated reply in the owner's chat).
-Reads Claude Code transcripts (`~/.claude/projects/*/*.jsonl`) and the block log. Read-only. Usage: python measure_replies.py [--rows]"""
+Reads Claude Code transcripts (`~/.claude/projects/*/*.jsonl`) and the block log. Read-only. Usage: python measure_replies.py [--since=<UTC ts>] [--until=<UTC ts>] [--hours] [--rows]
+(--until pins the window: the coordinator's own transcript keeps growing, a rerun without it moves the numbers; v2 adds the span and the per-hour rates.)"""
 import collections
 import glob
 import json
@@ -71,17 +72,23 @@ def scan(path):
 
 def main():
     since = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--since=")), "2026-12-13")  # hooks era: before it no Stop rule ran
+    until = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--until=")), "9999")
     files = glob.glob(os.path.join(HOME, ".claude", "projects", "*", "*.jsonl"))
-    ev, nmain, nchild, sess_tool = [], 0, 0, {}
+    ev, nmain, nchild, sess_tool, listing = [], 0, 0, {}, 0
     for p in files:
+        with open(p, "rb") as f:  # only a transcript whose head names the tool can hold a tool-listed event (the listing is in the first 300 KB)
+            if TOOL.encode() not in f.read(1_500_000):
+                continue
+        listing += 1
         k, evs = scan(p)
         if k == "child":
             nchild += 1
             continue
         nmain += 1
         sess_tool[os.path.basename(p)[:-6]] = any(x["has_tool"] for x in evs)
-        ev += [x for x in evs if (x["ts"] or "") >= since]
-    print(f"transcripts {len(files)}: main {nmain} (with the tool listed ever: {sum(sess_tool.values())}), delegated children skipped {nchild}; events from {since}")
+        ev += [x for x in evs if since <= (x["ts"] or "") < until]
+    ev.sort(key=lambda x: x["ts"] or "")  # events arrive per file: the span and the hours need time order
+    print(f"transcripts {len(files)}: head names the tool {listing}: main {nmain} (tool in the list: {sum(sess_tool.values())}), delegated children skipped {nchild}; events {since} .. {until}")
     tool = [x for x in ev if x["has_tool"] and not x["retry"]]
     over = [x for x in tool if x["chars"] > 60 or x["lines"] > 1]
     ref = [x for x in over if x["refused"]]
@@ -93,6 +100,12 @@ def main():
     print("refusal rules:", dict(collections.Counter((x["refused"] or "")[:60] for x in ref).most_common(8)))
     print("over, by day:", dict(sorted(collections.Counter((x["ts"] or "")[:10] for x in over).items())),
           "| tool events by day:", dict(sorted(collections.Counter((x["ts"] or "")[:10] for x in tool).items())))
+    if tool:
+        import datetime as dt
+        t0, t1 = (dt.datetime.fromisoformat(tool[0]["ts"].replace("Z", "+00:00")), dt.datetime.fromisoformat(tool[-1]["ts"].replace("Z", "+00:00")))
+        hrs = (t1 - t0).total_seconds() / 3600
+        print(f"span: first turn {tool[0]['ts'][:16]}Z, last {tool[-1]['ts'][:16]}Z = {hrs:.1f} h; over {len(over) / hrs:.1f}/h, refused today {len(ref) / hrs:.1f}/h, "
+              f"turns {len(tool) / hrs:.1f}/h (the coordinator's turns only; gaps while it was idle are inside the span)")
     ch = sorted(x["chars"] for x in over)
     if ch:
         print(f"over, chars: median {ch[len(ch) // 2]}, p90 {ch[int(len(ch) * .9)]}, max {ch[-1]}")
