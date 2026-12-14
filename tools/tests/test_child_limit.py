@@ -11,6 +11,11 @@ import time
 import unittest
 from unittest import mock
 
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fakeclock import FakeClock  # noqa: E402  (tools/tests/fakeclock.py)
+
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 PW = os.path.join(ROOT, "tools", "portable-workflow", "hooks")
 STATE = tempfile.mkdtemp()
@@ -128,6 +133,32 @@ class Limit(Env):
         self.assertEqual(CL.brief_paths("SCOPE: write only `tools/a/x.py`; do not touch tools/b/y.py"), ["tools/a/x.py"])
         self.assertEqual(CL.brief_paths("Read tools/a/x.py for the shape"), [])
 
+    SCRATCH_LINE = ("Turbo-critic final review FIX items 5 and 6. A copy of the record is at "
+                    "`C:\\Users\\u\\AppData\\Local\\Temp\\claude\\scratchpad\\tc-v2-for-1092.md`.")
+
+    def test_only_a_scratchpad_path_is_exempt_from_ownership(self):
+        """TK-1092 v2: the record copy in the session's scratchpad is outside git; a repo path on a line with a write verb is owned whatever the prose says (v1's read-marker rule is gone)."""
+        self.assertEqual(CL.brief_paths(self.SCRATCH_LINE), [])
+        self.assertEqual(CL.brief_paths("Fix items from /tmp/x/scratchpad/rec.md and edit tools/z.py"), ["tools/z.py"])
+        owned = {"Fix the guard in tools/a/x.py per tools/b/spec.md": ["tools/a/x.py", "tools/b/spec.md"], "Edit the code per `kb/x.md`, then update tools/y.py": ["kb/x.md", "tools/y.py"],
+                 "Update the report at docs/x.md": ["docs/x.md"], "Edit tools/a/x.py. A copy of the record is at kb/task/r.md": ["kb/task/r.md", "tools/a/x.py"],
+                 "Fix tools/a/x.py, see kb/task/r.md": ["kb/task/r.md", "tools/a/x.py"], "Update the table given in docs/x.md": ["docs/x.md"],
+                 "Edit /tmp/x/rec.md": ["/tmp/x/rec.md"]}   # only `scratchpad` is exempt: a tmp / temp directory is not
+        for line, want in owned.items():
+            self.assertEqual(CL.brief_paths(line), want, line)
+
+    def test_two_executors_cannot_own_one_file_through_a_read_marker(self):
+        """The verifier's case: «per» / «see» / «record is at» did not make a repo file shared."""
+        self.assertIsNone(CL.spawn_gate(self.brief(0, "Fix tools/a/x.py")))
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(1, "Fix the guard per tools/a/x.py")))
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(2, "Edit tools/b/y.py. A copy of the record is at tools/a/x.py")))
+
+    def test_three_executors_naming_one_scratchpad_record_all_start(self):
+        for n in range(3):
+            self.assertIsNone(CL.spawn_gate(self.brief(n, self.SCRATCH_LINE + "\nEdit tools/part%d/x.py" % n)), n)
+        self.assertEqual(len(live(self.sid)), 3)
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(3, "Fix tools/part1/x.py again")))
+
     def test_path_overlap_freed_with_the_slot(self):
         self.assertIsNone(CL.spawn_gate(self.brief(0, "Edit tools/a/x.py", run_in_background=False)))
         self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(1, "Edit tools/a/x.py")))
@@ -163,11 +194,11 @@ class Limit(Env):
 
     def _denied_and_kept(self, mod, d, patcher):
         before = self._bytes()
-        t0 = time.time()
-        with patcher:
+        clk = FakeClock()  # TK-1093: the bound is in SIMULATED seconds (a count of the waits the code asks for), not in wall seconds that a loaded machine stretches
+        with patcher, clk.patched():
             out = mod.spawn_gate(d)
         self.assertEqual(out, mod.BUSY_LINE)
-        self.assertLess(time.time() - t0, 8)  # the worst case stays far under the 20 s hook timeout
+        self.assertLessEqual(clk.waited, 3.5)  # designed worst case 2.5 s (lock) or 0.5 s (state retry): far under the 20 s hook timeout; the wall-clock twin is test_busy_denial_wall_time_under_8_s (timing)
         self.assertEqual(self._bytes(), before)  # nothing saved over, nothing lost
         self.assertEqual(len(live(self.sid)), 2)
 
@@ -179,6 +210,20 @@ class Limit(Env):
                 raise PermissionError(5, "Access denied")
             return real(path, *a, **k)
         self._denied_and_kept(CL, spawn(self.sid, 2), mock.patch("os.mkdir", mk))
+
+    @pytest.mark.timing  # TK-1093: the old wall-clock bound (8 s) of _denied_and_kept; skipped unless ALPHA_TIMING_TESTS=1, the landing set holds the simulated-seconds bound
+    def test_busy_denial_wall_time_under_8_s(self):
+        self.fill(2)
+        real = os.mkdir
+        def mk(path, *a, **k):
+            if str(path).endswith(".lock"):
+                raise PermissionError(5, "Access denied")
+            return real(path, *a, **k)
+        t0 = time.time()
+        with mock.patch("os.mkdir", mk):
+            out = CL.spawn_gate(spawn(self.sid, 2))
+        self.assertEqual(out, CL.BUSY_LINE)
+        self.assertLess(time.time() - t0, 8)
 
     def test_unreadable_state_denies_and_keeps_file(self):
         self.fill(2)

@@ -145,7 +145,7 @@ def gate(cmd, cwd):
 
 def gate_module(cmd, cwd):
     """The gate module itself (land_gate.hits, what alpha_hooks.py calls), without alpha_hooks.py's early exit on its trigger words."""
-    return [h[0] for h in land_gate.hits(cmd, cwd, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words)]
+    return [h[0] for h in land_gate.hits(cmd, cwd, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words, 0, H.SC.read_only_command)]
 
 
 class Gate(Isolated):
@@ -283,6 +283,25 @@ class Gate(Isolated):
             self.assertEqual(gate_module(cmd, self.d), [], cmd)
         self.assertEqual(land_gate.file_hits("Write", {"file_path": "C:/x/tools/portable-workflow/bin/land_lib.sh"}), [])
 
+    def test_only_a_plain_read_may_name_the_guarded_file(self):
+        """TK-1092 v2: an allow-list of one shape; the verifier's probes of 14.12 are all refused, the plain reads pass (the whole list: test_workflow_hooks.ReadOnlyCommand)."""
+        R, T = "~/.claude/alpha-land-records.jsonl", ".git/land-token"
+        for cmd in ("cat %s" % R, "grep -n LAND %s" % R, "tail -n 3 %s" % R, "Get-Content %s -Tail 3" % R, "git log -- %s" % R, "cat %s | tail -n 3" % R, "wc -l %s" % T,
+                    "grep -n alpha-land-records tools/land.sh", "git log --grep land-token -3"):
+            self.assertEqual(gate_module(cmd, self.d), [], cmd)
+        for cmd in ("echo x >$null$HOME/.claude/alpha-land-records.jsonl", "cat <<EOF\n$(cp a %s)\nEOF" % R, "sed '1d' -i %s" % R, "sort -o%s %s" % (R, R), "sort -o %s x" % R,
+                    "Write-Output (Remove-Item %s)" % R, "Write-Output @(Set-Content %s x)" % R, "tree -o %s" % R, "less --log-file=%s x" % R, "git -c core.pager='tee %s' log" % R,
+                    "git diff --ext-diff -- %s" % R, "cat %s 2>/dev/null" % T, "echo x >> %s" % R, "ls ~/.claude/*", "ls %s*" % T, "sed -n '1,5p' %s" % R, "git commit -m \"the land-token guard\"",
+                    "printf '%%s %%s' old new >$null$(git rev-parse --git-common-dir)/land-token", "cat %s; rm %s" % (T, T), "cat x | tee %s" % R):
+            got = gate_module(cmd, self.d)
+            self.assertIn(got[:1], (["land-records"], ["land-token"]), cmd)
+        # no classifier handed in, or one that fails: the guard refuses, as before TK-1092
+        self.assertEqual([h[0] for h in land_gate.hits("cat ~/.claude/alpha-land-records.jsonl", self.d, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words)], ["land-records"])
+        self.assertEqual([h[0] for h in land_gate.hits("cat ~/.claude/alpha-land-records.jsonl", self.d, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words, 0, lambda c: 1 / 0)],
+                         ["land-records"])
+        self.assertEqual(gate("grep -n alpha-land-records tools/land.sh", self.d), [])      # the same through alpha_hooks.py's routing
+        self.assertIn("land-records", gate("echo x >> ~/.claude/alpha-land-records.jsonl", self.d))
+
     def test_a_block_is_written_to_the_private_block_log(self):
         log = os.environ["ALPHA_HOOK_LOG"]
         self.assertFalse(os.path.exists(log))
@@ -394,6 +413,16 @@ class RealEntry(Isolated):
         for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")):
             out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: "C:/Users/x/.claude/alpha-land-records.jsonl"}})
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+
+    def test_a_plain_read_of_the_named_file_passes_the_real_entry_everything_else_is_denied(self):
+        """TK-1092 v2: through `python -S alpha_hooks.py`, the installed way: the allow-list reaches the gate from shared_checks."""
+        for cmd in ("grep -n alpha-land-records tools/land.sh", "cat ~/.claude/alpha-land-records.jsonl | tail -n 3", "tail -n 3 .git/land-token", "git log --grep land-token"):
+            self.assertIsNone(self.shell(cmd), cmd)
+            self.assertIsNone(self.shell(cmd, "PowerShell"), cmd)
+        for cmd in ("cat x >> ~/.claude/alpha-land-records.jsonl", "ls ~/.claude/*", "echo 1 2 > .git/land-token", "rm .git/land-token", "echo x >$null$HOME/.claude/alpha-land-records.jsonl",
+                    "sort -o~/.claude/alpha-land-records.jsonl x", "cat ~/.claude/alpha-land-records.jsonl 2>/dev/null",
+                    "cp x ~/.claude/alpha-l*", "cp x ~/.claude/alpha-?and-records.jsonl", "cp x ~/.claude/alpha-[l]and-records.jsonl", "cp x ~/.claude/*"):   # a GLOB spelling reaches the gate too
+            self.denied(cmd)
 
     def test_ordinary_commands_pass_the_real_entry(self):
         git(self.d, "checkout", "-q", "feature-x")

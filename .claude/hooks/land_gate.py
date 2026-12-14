@@ -8,7 +8,9 @@ Blocked while the trunk is checked out (or named): `git merge`, any `git pull` (
 Also while the trunk is the checked-out branch: `git commit`, `cherry-pick`, `revert`, `am`, and any `git rebase` (on the trunk or onto it) — the trunk gets commits only from
 land.sh's merge (whose git calls the hook never sees). Verifier evidence: on SubagentStop of a `verifier` the hook itself appends `{verdict, branch, sha,
 agent_id, time}` to RECORDS (outside git, `~/.claude/alpha-land-records.jsonl`) from a report line `LAND <branch> <sha>`; land.sh trusts only that file, and
-this gate refuses any shell command or Write / Edit that names it (a command assembling the path from pieces, or a script file, is not seen).
+this gate refuses any shell command or Write / Edit that names it (a command assembling the path from pieces, or a script file, is not seen). TK-1092 v2: the one exception is a
+PLAIN READ (`shared_checks.read_only_command`, an allow-list of one shape: a single `cat / head / tail / grep / wc / Get-Content / git log / git show` with flags and paths, piped only into `head / tail / grep / wc`;
+no redirect of any kind, no `$(` / backtick / `<<` / `(` / `;` / `&&`): it passes though it names the file or the token. Every other command that names them is refused (`ls`, `sed`, `find` reads too).
 Same for the landing token (`<git-common-dir>/land-token`, TK-1085): land.sh writes it just before its one fast-forward and the git `reference-transaction` hook
 (tools/portable-workflow/hooks/reference-transaction.sh, installed by `install.py --repo`) refuses every other move of master; no command or file edit may name the token.
 That hook is the second layer: it holds the REF, this gate stops what would damage the tree before the hook refuses (merge, reset --hard, checkout -B ...).
@@ -38,9 +40,9 @@ RECORDS = os.path.join(os.path.expanduser("~"), ".claude", "alpha-land-records.j
 REPORT_LINE = re.compile(r"^[\s>*_`#-]*(LAND|RETURN)[\s*_`:]+([^\s*_`:]+)[\s*_`:]+([0-9a-f]{9,40})\b", re.M)
 RECORDS_NAME = re.compile(r"alpha[-_]land[-_]rec|ALPHA_LAND_REC|alpha[-_][\w-]*[*?\[]|\.claude[/\\]\*", re.I)
 RECORDS_ENV = re.compile(r"(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:HOME|USERPROFILE|ALPHA_LAND_RECORDS)\s*=", re.I)
-RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook — no command or file edit may name it, or set HOME / ALPHA_LAND_RECORDS for land.sh."
+RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook — no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect), nor set HOME / ALPHA_LAND_RECORDS for land.sh."
 TOKEN_NAME = re.compile(r"land[-_]token", re.I)   # the landing token file (<git-common-dir>/land-token): written by land.sh only
-TOKEN_MSG = "The landing token is written only by land.sh — no command or file edit may name it."
+TOKEN_MSG = "The landing token is written only by land.sh — no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect)."
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
 
@@ -135,14 +137,29 @@ def norm(toks):
     return toks[i:]
 
 
-def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
+def named_hit(cmd, read_only=None):
+    """[(id, message)] when the command names the records file / the landing token and is not a PLAIN READ (TK-1092 v2: an allow-list, see the module text).
+    `read_only(cmd)` = shared_checks.read_only_command, handed in by alpha_hooks.py; None, or a failure of it = «not a plain read» = the guard refuses, as before."""
+    if RECORDS_NAME.search(cmd) or (RECORDS_ENV.search(cmd) and "land" in cmd):
+        hit = [("land-records", RECORDS_MSG)]
+    elif TOKEN_NAME.search(cmd):
+        hit = [("land-token", TOKEN_MSG)]
+    else:
+        return []
+    try:
+        return [] if read_only and read_only(cmd) else hit
+    except Exception:
+        return hit
+
+
+def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0, read_only=None):
     """[(id, message)] — a segment that would move the trunk by a path other than land.sh."""
     if not cmd:
         return []
-    if depth == 0 and (RECORDS_NAME.search(cmd) or (RECORDS_ENV.search(cmd) and "land" in cmd)):
-        return [("land-records", RECORDS_MSG)]
-    if depth == 0 and TOKEN_NAME.search(cmd):
-        return [("land-token", TOKEN_MSG)]
+    if depth == 0:
+        named = named_hit(cmd, read_only)
+        if named:
+            return named
     if "git" not in cmd.lower():
         return []
     cur, switched = cwd, None   # the checkout dir (a `cd` / `-C`); a branch a previous `git checkout|switch` moved to
@@ -150,7 +167,7 @@ def hits(cmd, cwd, split_segments, git_sub, unquote_words, depth=0):
         if depth < 3:   # `bash -c '…'` / eval: the inner text is scanned as a command line
             for m in SHELL_C.finditer(sg):
                 inner = m.group(1) or m.group(2)
-                got = hits(inner[1:-1].replace('\\"', '"'), cur, split_segments, git_sub, unquote_words, depth + 1)
+                got = hits(inner[1:-1].replace('\\"', '"'), cur, split_segments, git_sub, unquote_words, depth + 1, read_only)
                 if got:
                     return got
         toks = norm(unquote_words(sg).split())

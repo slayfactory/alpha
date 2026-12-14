@@ -21,22 +21,49 @@ NOT_OWNER = ("<task-notification", "[bb message", "Another Claude session", "[T3
 
 
 # owner 13.12: «нахуй ты пишешь что это догадка?» (a time estimate carries no label) · «сроки пишутся самые короткие?» (one number, the shortest)
+# TK-1098 (owner 14.12, В-317: a refusal of shown text is a duplicate): the rule is for an ETA only - a forecast of WHEN THE WORK FINISHES. A measured
+# duration, a saving, a model number about speed is no ETA: it keeps its label (измерено / модель / догадка), the labelling rule wins there.
 _N = r"\d+(?:[.,]\d+)?"
-_U = r"(?:мин(?:ут\w*)?|час(?:а|ов)?|ч|сек(?:унд\w*)?|h|hrs?|hours?|mins?|minutes?|sec|seconds?)\b"
-TIME_EST = re.compile(r"(?<![\w:])" + _N + r"\s*" + _U + r"|(?<!\w)к\s*\d{1,2}:\d{2}", re.I)
+_U = r"(?:мин(?:ут\w*)?|час(?:а|ов)?|ч|сек(?:унд\w*)?|с|h|hrs?|hours?|mins?|minutes?|sec|seconds?)\b"
+_NU = _N + r"(?:\s*[–—-]\s*" + _N + r")?\s*" + _U  # a number or a range + a unit
+_FUT = r"(?:около\s+|примерно\s+|~\s*|≈\s*)?"
+_WORD_TIME = r"(?:полчаса|пол\s?часа|час|минуту|пару\s+минут|несколько\s+минут)(?!\w)"
+TIME_EST = re.compile(r"(?<![\w:])" + _N + r"\s*" + _U + r"|(?<!\w)(?:к|до|в)\s*\d{1,2}:\d{2}|(?<!\w)через\s+" + _WORD_TIME, re.I)
 TIME_RANGE = re.compile(r"(?<![\w:])" + _N + r"\s*[–—-]\s*" + _N + r"\s*" + _U + r"|(?<!\w)от\s+" + _N + r"\s+до\s+" + _N + r"\s*" + _U, re.I)
-ESTIMATE_CTX = re.compile(r"оценк|срок|ждат|ждём|ждем|займ[её]т|потребу|уйд[её]т|примерно|около|~|≈|ориентир|будет готов|готово через|\bза\s+\d", re.I)  # a range in a data fact («через 6–25 минут после часа») is no estimate
+# an ETA = one of these anchors in the sentence. HARD: the work's end, a clock deadline, «срок» / «оценка», «через N мин» (not «через N мин после <event>»: a data fact);
+# SOFT: a duration forecast of the work ahead, vetoed by a saving; WEAK: «около / примерно / ~ / ≈ / за N мин», «это N мин», «N мин работы», cancelled by a saving, by «измерено»
+# or by a measured / present-state word (a model number about speed «предел около 68 секунд» is no forecast of when the work ends)
+ETA_HARD = re.compile(r"закончит\w*|завершит\w*|будет\s+готов\w*|готов\w*\s+(?:к|в|через|за)\b|\beta\b|(?:finish|complete|done|ready)\w*\s+(?:in|by|at|within)\b|will\s+(?:take|finish|be\s+done|be\s+ready)\b"
+                      r"|\bещ[её]\s+" + _FUT + _NU + r"|\bосталось\s+" + _FUT + _NU + r"|(?<![\w:])(?:до|к)\s*\d{1,2}:\d{2}|\bбудет\s+в\s+\d{1,2}:\d{2}"
+                      r"|\bсрок\w*|\bоценк\w*|(?<!\w)через\s+" + _FUT + _NU + r"(?!\s+(?:после|от|с)\b)|(?<!\w)через\s+" + _WORD_TIME, re.I)
+ETA_SOFT = re.compile(r"займ[её]т|займ[её]м|займут|потребу\w+|понадоби\w+|уйд[её]т|будет\s+(?:идти|длиться|считать\w*)|ориентир|\bждат\w*|\bждём|\bждем|подожд\w+"
+                      r"|(?:сделаю|сделаем|доделаю|доделаем|успею|успеем|справлюсь)\s+(?:это\s+|всё\s+|все\s+)?за\b", re.I)
+ETA_WEAK = re.compile(r"(?:около|примерно|~|≈)\s*" + _NU + r"|(?<!\w)за\s+" + _NU + r"|(?<!\w)это\s+" + _NU + r"|" + _NU + r"\s+работы\b", re.I)
+SAVING = re.compile(r"→|->|⇒|вместо|экономи\w*|ускор\w*|сокращ\w*|сократ\w*|быстрее|медленнее|\bбыло\b|на\s+кажд\w+|\bиз\s+\d|в\s+" + _N + r"\s*раз", re.I)
+MEASURED = re.compile(r"измерен\w*|занима\w+|занял\w*|заняло|длит\w+|составля\w+|составил\w*|прош[её]л\w*|прошл\w*|отработал\w*|выполнил\w*|выполнен\w*|сделан\w*|сделал\w*|"
+                      r"закончен\w*|закончил(?:а|и|о)?\b|завершил(?:ся|ась|ось)|\bпредел\w*|потол\w+", re.I)
 LABEL_WORD = re.compile(r"догадк\w*|(?:[(\[,;—–-]|\bэто)\s*(?:модель|guess)\s*(?:[)\].;]|$)", re.I | re.M)  # a label, not the noun «модель» (alpha: ML models); «измерено» is a machine's count, not an estimate
+ETA_MSG = "Срок — одно число, без пометки догадка / модель — только прогноз, когда закончится работа; числа про скорость, экономию, длительность — с пометкой измерено / модель / догадка."
+
+
+def is_eta(sn):
+    """True when the sentence forecasts when the work finishes (an ETA); a measured duration, a saving, a model number about speed is not."""
+    if ETA_HARD.search(sn):
+        return True
+    saving = SAVING.search(sn)
+    return (bool(ETA_SOFT.search(sn)) and not saving) or (bool(ETA_WEAK.search(sn)) and not saving and not MEASURED.search(sn))
 
 
 def time_checks(b):
-    """[(id, message)]: a label word in the sentence of a time estimate; a range instead of one (shortest) number."""
+    """[(id, message)]: in the sentence of an ETA only - a label word; a range instead of one (shortest) number."""
     out = []
     for sn in re.split(r"(?<=[.!?])\s+|\n", b):
-        if TIME_RANGE.search(sn) and ESTIMATE_CTX.search(sn) and not any(i == "time-range" for i, _ in out):
-            out.append(("time-range", "Срок — одно число, самый короткий (одно время, без диапазона)."))
-        if TIME_EST.search(sn) and LABEL_WORD.search(sn) and not any(i == "time-label" for i, _ in out):
-            out.append(("time-label", "Срок — одно число, без пометки догадка / модель."))
+        if not (TIME_EST.search(sn) and is_eta(sn)):
+            continue
+        if TIME_RANGE.search(sn) and not any(i == "time-range" for i, _ in out):
+            out.append(("time-range", "Срок — одно число, самый короткий (одно время, без диапазона) — только прогноз, когда закончится работа; измеренная длительность — не срок."))
+        if LABEL_WORD.search(sn) and not any(i == "time-label" for i, _ in out):
+            out.append(("time-label", ETA_MSG))
     return out
 
 

@@ -219,6 +219,12 @@ FENCE_AFTER = re.compile(r"do not touch|don't touch|not touch|never touch|не �
 RUN_BEFORE = re.compile(r"(?:\b(?:python3?|py|bash|sh|node|npx|pytest|uv\s+run|cargo\s+run|source)|\$|\brun|\bзапусти(?:ть)?)\s+(?:-\S+\s+)*$", re.I)
 
 
+# The ONE exemption (TK-1092 v2): a path in the session's scratchpad directory is outside git and can never clash at a landing («A copy of the record is at <scratchpad>/x.md» on
+# the line of «FIX items 5 and 6» made the record the first executor's and refused the other three). A read marker in the prose («per», «see», «record is at») is NOT read: v1
+# tried it and the verifier showed two executors owning one file through it. A repo path on a line with a write verb is owned, whatever else the line says.
+SCRATCHPAD_PATH = re.compile(r"(?:^|/)scratchpad/", re.I)
+
+
 def _owned_on_line(line, in_list):
     """The path tokens of one brief line that the brief hands to the executor (see above)."""
     found = list(PATH_TOKEN.finditer(line))
@@ -228,6 +234,8 @@ def _owned_on_line(line, in_list):
     out = []
     for m in found:
         before, after = line[:m.start()], line[m.end():]
+        if SCRATCHPAD_PATH.search(m.group(0).replace("\\", "/")):
+            continue
         if RUN_BEFORE.search(before[-40:]):
             continue
         # a backtick span `path args...` is a command line: the path is its program
