@@ -17,7 +17,7 @@ run() {  # <name> <kind> <variant> <sigc> [GROUP JOBS THREADS]
   if [ $k = old ]; then
     ( TIMEFORMAT='%R %U %S'; time ( for x in a b; do c=$([ $x = a ] && echo $CA || echo $CB); SIGC=$sc THREADS=8 bash /data/tk1052/code/run52.sh $B/alpha-$T-$v $c $P/$n/$x $P42_XE > /dev/null 2>&1 || echo "FAIL old $x" >&2; done ) ) 2> $tf
   else
-    ( TIMEFORMAT='%R %U %S'; time ( SIGC=$sc GROUP=$g JOBS=$j THREADS=$th bash $D/driver.sh $B/alpha-$T-$v $P/campaign.txt $P/$n > $P/$n.out 2>&1 || echo "FAIL drv" >&2 ) ) 2> $tf
+    ( TIMEFORMAT='%R %U %S'; time ( SIGC=$sc GROUP=$g JOBS=$j THREADS=$th bash $D/driver.sh $B/alpha-$T-$v ${CAMP:-$P/campaign.txt} $P/$n > $P/$n.out 2>&1 || echo "FAIL drv" >&2 ) ) 2> $tf
   fi
   read -r w u s < <(tail -1 $tf)
   say "RUN $n $k $v sigc=$(basename $sc) ${g:+GROUP=$g JOBS=$j THREADS=$th}: wall $w s, cpu $(awk -v u=$u -v s=$s 'BEGIN{printf "%.0f", u+s}') s ($(awk -v u=$u -v s=$s -v w=$w 'BEGIN{printf "%.0f", 100*(u+s)/(8*w)}') % of 8 cores), load1 before $L$(grep -q FAIL $tf && echo ' FAIL')"
@@ -29,9 +29,17 @@ cmpr() {  # <ref> <name>: every output file of batch a and b, logs excluded
     diff -rq -x '*.log' $A $C > $P/diff-$1-$2-$x.txt && say "CMP $1 vs $2 batch $x: byte-equal ($(find $C -type f ! -name '*.log' | wc -l) files)" || { say "CMP $1 vs $2 batch $x: DIFF $(wc -l < $P/diff-$1-$2-$x.txt) lines"; r=1; }
   done; return $r
 }
+cmpr2() {  # <ref> <name>: single batch t of the pgo step
+  diff -rq -x '*.log' $P/$1/t/run $P/$2/t/run > $P/diff-$1-$2.txt && say "CMP $1 vs $2: byte-equal ($(find $P/$2/t/run -type f ! -name '*.log' | wc -l) files)" || say "CMP $1 vs $2: DIFF $(wc -l < $P/diff-$1-$2.txt) lines"
+}
 case ${1:-chain} in
   run) shift; run "$@" ;;
   cmp) shift; cmpr "$@" ;;
+  pgo)  # PGO vs plain on a CPU-heavy call: the 22 training cells x y08 y10 y12, one process at a time (JOBS=1 THREADS=8), warm sig-cache, 1 warm-up + 3 repetitions each, interleaved
+    SP=$P/sc-plain; SG=$P/sc-pgo; printf 't %s\n' $D/pgo-train-cells.txt > $P/campaign-t.txt; export CAMP=$P/campaign-t.txt WINS="y08 y10 y12" OFFS=
+    run t-warm-p drv plain $SP win 1 8; run t-warm-G drv pgo $SG win 1 8
+    for r in 1 2 3; do run t-p$r drv plain $SP win 1 8; run t-G$r drv pgo $SG win 1 8; done
+    for r in 1 2 3; do cmpr2 t-warm-p t-p$r; cmpr2 t-warm-p t-G$r; done ;;
   chain)
     SP=$P/sc-plain; SG=$P/sc-pgo; SP2=$P/sc-plain2; rm -rf $SP $SG $SP2
     say "=== cold (first run on a fresh sig-cache dir)"

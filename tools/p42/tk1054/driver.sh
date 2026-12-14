@@ -66,7 +66,7 @@ unit() {  # <group> <w> <batch names...>: ONE engine process = one window of one
     fwd) CA=${P42_CACHE[$w]}; TR=${P42_TRADES[$w]}; SY=$(cat $(p42_fwd_syms)); TS=$P42_TICKS ;;
     *) CA=${P42_CACHE[$w]}; TR=${P42_TRADES[$w]}; SY=$(cat ${P42_SYMS[$w]}); TS=$P42_TICKS ;;
   esac
-  mkdir -p $R/_unit; lg=$R/_unit/$grp-$w.log; tf=$R/_unit/$grp-$w.time; jf=$R/_unit/$grp-$w.jobs; : > $jf
+  mkdir -p $R/_unit; local uid=$grp-$w-${names// /+}; lg=$R/_unit/$uid.log; tf=$R/_unit/$uid.time; jf=$R/_unit/$uid.jobs; : > $jf
   for n in $names; do rm -rf $R/$n/run/$w; mkdir -p $R/$n/run $R/$n/log; echo "${CELLS[$n]} $R/$n/run/$w" >> $jf; done
   local sel="--jobs $jf"; [ $GROUP = batch ] && sel="--variants ${CELLS[$names]} --out $R/$names/run/$w"
   s=$(date +%s)
