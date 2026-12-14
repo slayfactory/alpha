@@ -32,5 +32,5 @@ Source: `tools/portable-workflow/` of the alpha repository, installed by `instal
 - Merges into the default branch only via `~/.claude/bin/land.sh <branch>` after a verifier LAND (`LAND <branch> <sha>` in its final report; the SubagentStop hook records it); the hook refuses a raw merge / pull / cherry-pick / rebase / reset / update-ref / push onto it.
 
 ## Where the machinery is
-- Roles: `~/.claude/agents/` (executor, verifier, critic, turbo-critic, reader, light — models in their frontmatter; a verifier is always a different model than the executor). Procedure: skill `poteto-portable`. Hook: `~/.claude/hooks/workflow_hooks.py`.
+- Roles: `~/.claude/agents/` (executor, verifier, critic, turbo-critic, reader, light — models in their frontmatter; a verifier is always a different model than the executor). Procedure: skill `poteto-portable`. Hook: `~/.claude/hooks/workflow_hooks.py`. Child start: `~/.claude/hooks/subagent_start.py` (SubagentStart: the task card's status and «Next» for the TK id of the brief; the seven moves for a critic / verifier).
 - Handoff at 265k tokens: write it to the handoff file the project rules name, else `.claude/handoff.md`; never ask the owner for /clear.
