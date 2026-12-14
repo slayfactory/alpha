@@ -182,29 +182,165 @@ class Existing(unittest.TestCase):
         self.assertIn("refs/heads/master", read(d, ".git/hooks/reference-transaction"))
         self.assertNotIn("refs/heads/main", read(d, ".git/hooks/reference-transaction"))
 
-    def test_a_repository_with_commits_gets_the_files_but_no_commit(self):
-        d = new_dir()
-        git(d, "init", "-q")
-        git(d, "symbolic-ref", "HEAD", "refs/heads/main")
-        open(os.path.join(d, "code.txt"), "w").write("x\n")
-        git(d, "add", "code.txt")
-        git(d, "commit", "-qm", "mine")
-        head = git(d, "rev-parse", "HEAD")
-        rc, out, err = run_new(d)
-        self.assertEqual(rc, 0, out + err)
-        self.assertEqual(git(d, "rev-parse", "HEAD"), head)
-        self.assertTrue(os.path.isfile(os.path.join(d, ".claude", "land-check")))
-        self.assertEqual(sorted(git(d, "status", "--porcelain", "-uall").replace("?? ", "").split()), [".claude/land-check", ".gitignore", "AGENTS.md", "CLAUDE.md"])
-        note = [x for x in out.splitlines() if x.startswith("note")]
-        self.assertTrue(note and ".claude/land-check" in note[0], out)
-        self.assertTrue(os.path.isfile(os.path.join(d, ".git", "hooks", "reference-transaction")))
-
     def test_the_first_commit_does_not_take_the_other_files_of_the_folder(self):
         d = new_dir()
         open(os.path.join(d, "notes.txt"), "w").write("private\n")
         self.assertEqual(run_new(d)[0], 0)
         self.assertNotIn("notes.txt", git(d, "ls-files"))
         self.assertIn("notes.txt", git(d, "status", "--porcelain"))
+
+
+def make_branch(d, name="feat-a", trunk="main"):
+    """A branch with one commit (b.txt) off the checked-out trunk; back on the trunk. -> its head sha."""
+    git(d, "checkout", "-qb", name)
+    open(os.path.join(d, "b.txt"), "w").write("b\n")
+    git(d, "add", "b.txt")
+    git(d, "commit", "-qm", "work")
+    sha = git(d, "rev-parse", name)
+    git(d, "checkout", "-q", trunk)
+    return sha
+
+
+def land_branch(d, name="feat-a", trunk="main"):
+    """The verifier's LAND record (the installed gate, fake home), then the INSTALLED land.sh. -> (exit code, output)."""
+    sha = make_branch(d, name, trunk)
+    lg = load_installed_gate()
+    open(lg.RECORDS, "w").close()
+    lg.record_verdict({"hook_event_name": "SubagentStop", "agent_type": "verifier", "agent_id": "ag-1", "cwd": d, "last_assistant_message": "LAND %s %s" % (name, sha[:9])})
+    r = subprocess.run([BASH, os.path.join(FAKE_HOME, ".claude", "bin", "land.sh"), name], cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, env=ENV)
+    return r.returncode, r.stdout
+
+
+def repo_with_commit(branch="main"):
+    """A repository of the owner's: one commit of its own (code.txt), HEAD on `branch`."""
+    d = new_dir()
+    git(d, "init", "-q")
+    git(d, "symbolic-ref", "HEAD", "refs/heads/" + branch)
+    open(os.path.join(d, "code.txt"), "w").write("x\n")
+    git(d, "add", "code.txt")
+    git(d, "commit", "-qm", "mine")
+    return d
+
+
+STARTER = [".claude/land-check", ".gitignore", "AGENTS.md", "CLAUDE.md"]
+
+
+class ExistingRepoWithCommits(unittest.TestCase):
+    """TK-1101 RETURN 1: a repository that already has commits must not end up stuck (files uncommitted, the guard refusing exactly their commit)."""
+
+    def guard(self, d):
+        return os.path.isfile(os.path.join(d, ".git", "hooks", "reference-transaction"))
+
+    def test_one_commit_of_just_the_files_then_a_branch_lands(self):
+        d = repo_with_commit()
+        old = git(d, "rev-parse", "HEAD")
+        open(os.path.join(d, "notes.txt"), "w").write("private\n")
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(git(d, "rev-parse", "HEAD~1"), old)
+        self.assertEqual(sorted(git(d, "show", "--name-only", "--format=", "HEAD").split()), STARTER)
+        self.assertEqual(git(d, "status", "--porcelain"), "?? notes.txt")      # the owner's own file is still only his
+        self.assertTrue(self.guard(d))
+        rc, out = land_branch(d)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.isfile(os.path.join(d, "b.txt")))
+        self.assertEqual(run_new(d)[0], 0)                                      # idempotent after the landing too
+
+    def test_the_owners_unstaged_edit_is_never_touched_or_committed(self):
+        d = repo_with_commit()
+        open(os.path.join(d, "code.txt"), "w").write("changed\n")           # a tracked file with an unstaged edit
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(sorted(git(d, "show", "--name-only", "--format=", "HEAD").split()), STARTER)
+        self.assertEqual(git(d, "status", "--porcelain"), "M code.txt")
+        self.assertEqual(read(d, "code.txt").strip(), "changed")
+
+    def test_a_staged_change_skips_the_guard_and_says_what_to_do(self):
+        d = repo_with_commit()
+        open(os.path.join(d, "code.txt"), "w").write("changed\n")
+        git(d, "add", "code.txt")
+        old = git(d, "rev-parse", "HEAD")
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 3, out + err)
+        self.assertEqual(git(d, "rev-parse", "HEAD"), old)
+        self.assertEqual(git(d, "diff", "--cached", "--name-only"), "code.txt")  # only his change is staged
+        self.assertFalse(self.guard(d))
+        skip = " ".join(x for x in out.splitlines() if x.startswith("skip"))
+        self.assertIn("staged", skip)
+        self.assertIn("commit .claude/land-check", skip)
+        self.assertIn("on main, then run this command again", skip)
+        git(d, "add", "-A")                                                     # the note, followed: commit on the trunk ...
+        git(d, "commit", "-qm", "his change and the starter files")
+        rc, out, err = run_new(d)                                               # ... and run again
+        self.assertEqual(rc, 0, out + err)
+        self.assertTrue(self.guard(d))
+        rc, out = land_branch(d)
+        self.assertEqual(rc, 0, out)
+
+    def test_head_off_the_trunk_skips_the_guard_and_the_note_followed_to_the_end_lands_a_branch(self):
+        d = repo_with_commit()
+        git(d, "checkout", "-qb", "work")
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 3, out + err)
+        self.assertFalse(self.guard(d))
+        self.assertEqual(git(d, "rev-list", "--count", "main"), "1")            # nothing was committed anywhere
+        skip = " ".join(x for x in out.splitlines() if x.startswith("skip"))
+        self.assertIn("HEAD is work, not the trunk", skip)
+        self.assertIn("on main, then run this command again", skip)
+        self.assertTrue(os.path.isfile(os.path.join(FAKE_HOME, ".claude", "bin", "land.sh")))     # the user level went in anyway
+        git(d, "checkout", "-q", "main")                                        # the note, followed: commit these on the trunk ...
+        git(d, "add", "--", *STARTER)
+        git(d, "commit", "-qm", "starter files")                                # (no guard yet: this is the commit the note asks for)
+        rc, out, err = run_new(d)                                               # ... then run again
+        self.assertEqual(rc, 0, out + err)
+        self.assertTrue(self.guard(d))
+        self.assertEqual(git(d, "rev-list", "--count", "main"), "2")            # the second run committed nothing
+        rc, out = land_branch(d)
+        self.assertEqual(rc, 0, out)
+
+    def test_a_land_check_that_was_never_committed_is_committed_with_the_rest(self):
+        d = repo_with_commit()
+        os.makedirs(os.path.join(d, ".claude"))
+        open(os.path.join(d, ".claude", "land-check"), "w", newline="\n").write("pytest -q\n")      # his own, untracked: the trunk needs it
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(git(d, "show", "HEAD:.claude/land-check"), "pytest -q")
+
+
+class GitFailures(unittest.TestCase):
+    """TK-1101 RETURN 2: git's own words for a failed step, the identity advice only for an identity error, nothing left staged."""
+
+    def test_an_ignored_claude_dir_shows_the_rule_writes_nothing_and_gives_no_identity_advice(self):
+        d = new_dir()
+        git(d, "init", "-q")
+        open(os.path.join(d, ".gitignore"), "w").write(".claude/\n")
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 1, out + err)
+        self.assertIn(".gitignore:1:.claude/", err)
+        self.assertIn(".claude/land-check is ignored", err)
+        self.assertNotIn("git config", err)
+        self.assertNotIn("warning:", err)
+        self.assertEqual(git(d, "ls-files"), "")                                # nothing staged
+        self.assertFalse(os.path.exists(os.path.join(d, "AGENTS.md")))          # nothing written
+        self.assertFalse(os.path.exists(os.path.join(d, ".git", "hooks", "reference-transaction")))
+        open(os.path.join(d, ".gitignore"), "w").write("")                      # the rule changed: the same command finishes
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 0, out + err)
+
+    def test_a_failing_commit_hook_is_shown_as_it_is_not_as_an_identity_problem_and_nothing_stays_staged(self):
+        d = new_dir()
+        git(d, "init", "-q")
+        hook = os.path.join(d, ".git", "hooks", "pre-commit")
+        open(hook, "w", newline="\n").write("#!/bin/sh\necho 'house rule: no commits today' >&2\nexit 1\n")
+        os.chmod(hook, 0o755)
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 1, out + err)
+        self.assertIn("house rule: no commits today", err)
+        self.assertNotIn("git config", err)
+        self.assertEqual(git(d, "ls-files"), "")
+        os.remove(hook)
+        rc, out, err = run_new(d)
+        self.assertEqual(rc, 0, out + err)
 
 
 class Refusals(unittest.TestCase):
@@ -241,6 +377,8 @@ class Refusals(unittest.TestCase):
         self.assertEqual(rc, 1, out + err)
         self.assertIn("git config --global user.name", err)
         self.assertFalse(os.path.exists(os.path.join(d, ".git", "hooks", "reference-transaction")))      # the guard would refuse the creation of the trunk
+        self.assertEqual(git(d, "ls-files"), "")                           # nothing left staged
+        self.assertNotIn("warning:", err)                                  # git's CRLF notices are not the error
         rc, out, err = run_new(d)                                          # identity given: the same command finishes the job
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(git(d, "rev-list", "--count", "HEAD"), "1")
