@@ -3,10 +3,10 @@
     python tools/portable-workflow/install.py [--home DIR] [--dry-run]
     python tools/portable-workflow/install.py --check [--home DIR]    # writes nothing; exit 1 when <home>/.claude differs
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py ->
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py ->
 <home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept);
-registers the hook in <home>/.claude/settings.json (UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task), keeping every
-other entry. Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
+registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task), keeping every
+other entry, and sets the native child cap in its `env` (CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1). Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
 import argparse
 import json
 import os
@@ -21,10 +21,11 @@ HOOK = "workflow_hooks.py"
 SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every spawn tool
 PRE = SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__.*|Write|Edit|MultiEdit|NotebookEdit"  # + the other T3 spawns, the shell (force-push, land_gate), the artifact writes, file edits (land_gate: the LAND records)
 POST = SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send"  # a cancelled delegated task frees its slot; a message to a stopped child resumes it (TK-1076)
-EVENTS = (("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
+EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20}  # the 5th child waits for a 3 s RAM / CPU sample
-HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py")  # copied next to the hook
 BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
+HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py")  # copied next to the hook
+ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"}  # native child cap (4 + 1 floating) and no nesting; Claude Code docs, env-vars, v2.1.217+
 
 
 def same_text(a, b):
@@ -137,6 +138,10 @@ class Run:
         for event, matcher in EVENTS:
             if not any(e.get("matcher") == matcher and any(h.get("command") == cmd for h in e.get("hooks", [])) for e in hooks.get(event, [])):
                 bad.append(f"missing {sp}: hook {event}" + (f" [{matcher}]" if matcher else ""))
+        env = (json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}).get("env", {})
+        for k, v in ENV.items():
+            if env.get(k) != v:
+                bad.append(f"missing {sp}: env {k}={v}")
         for line in bad:
             print(line)
         print(f"{len(bad)} difference(s)" if bad else "in sync: " + self.claude)
@@ -147,6 +152,7 @@ class Run:
         raw = open(path, encoding="utf-8").read() if os.path.exists(path) else "{}"
         data = json.loads(raw)
         cmd = self.hook_command()
+        data.setdefault("env", {}).update(ENV)
         hooks = data.setdefault("hooks", {})
         for event in dict.fromkeys(e for e, _ in EVENTS):  # one pass per event: drop our old entries, then add every matcher
             hooks[event] = [e for e in hooks.get(event, []) if not any(HOOK in (h.get("command") or "") for h in e.get("hooks", []))]
