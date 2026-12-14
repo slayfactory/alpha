@@ -2,16 +2,17 @@
 """land_remote.py [--jobs N] [--tree DIR] [--keep] [pytest args] - land_pytest.py on the srv, every core (TK-1094, owner 14.12: «да можно на сервер и въебать там все ресурсы»).
 
 Drop-in for `"$LAND_PYTHON" "$LAND_PYTEST" -q <test files>`: same arguments, same last line (`land_pytest: PASS ...` / `land_pytest: REFUSED ...`), same exit code (0 pass, the
-pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py: the sibling land_pytest.py is shipped and run there, unchanged.
+pytest / land_pytest code otherwise). It does NOT edit land.sh or land_pytest.py: tools/portable-workflow/bin/land_pytest.py is shipped and run there, unchanged.
   1. preflight (one ssh): srv reachable, nproc, no engine running (`/data/p42-engine.lock` held or a `breakout tick` process = REFUSED, never a wait and never a fallback to this PC);
   2. the tree (the current directory, or --tree: the merged tree land.sh builds, uncommitted merge and untracked files included, ignored files not) becomes a tree object through a
-     temporary index, is committed (on top of the last shipped one) and pushed with `git push` to a bare repo on srv: only the objects srv has not seen travel;
-  3. on srv, one queue (flock: one landing at a time at full speed), the tree is unpacked to /tmp/land-remote/<run> (tmpfs), land_pytest.py runs there under
-     `systemd-run --wait --pipe` (unit land-remote-<run>, MemoryMax, CPUWeight 50: an engine that starts meanwhile wins) with LAND_PYTEST_JOBS = jobs;
+     temporary index, is committed on top of the tree's HEAD (the real history: the session-start and landing tests read it) and pushed with `git push` to a bare repo on srv:
+     only the objects srv has not seen travel (the first push carries the whole history);
+  3. on srv, one queue (flock: one landing at a time at full speed), the tree is checked out as a git repo (branch master) in /tmp/land-remote/<run> (tmpfs), land_pytest.py runs there
+     under `systemd-run --wait --pipe` (unit land-remote-<run>, MemoryMax, CPUWeight 50: an engine that starts meanwhile wins); xdist `-n auto` = the srv cores, or --jobs N;
   4. the run directory is removed on every exit.
 Exit codes: land_pytest's own; 3 = an infrastructure refusal (`land_remote: REFUSED - ...`: srv unreachable / busy with an engine / queue timeout / transport broke): never a pass.
-Options: --jobs N|auto (xdist workers; auto = the srv core count), --tree DIR, --keep (leave the run dir, for debugging), --git (make the unpacked tree a git repo), --host, --key,
---known-hosts. Env LAND_REMOTE_HOST / _KEY / _KNOWN_HOSTS / _JOBS likewise (the landing scripts' clean environment drops them: use the options there).
+Options: --jobs N|auto (xdist workers; auto = the srv core count; a number sets LAND_PYTEST_JOBS, and test_land's `-n auto` check then fails), --tree DIR, --keep (leave the run dir,
+for debugging), --host, --key, --known-hosts. Env LAND_REMOTE_HOST / _KEY / _KNOWN_HOSTS / _JOBS likewise (the landing scripts' clean environment drops them: use the options there).
 """
 import os
 import re
@@ -77,8 +78,8 @@ def tree_object(tree):
 
 
 # a process whose command line only MENTIONS `breakout tick` (a shell, ssh, python / pytest of another agent, grep) is not an engine
-ENGINE_PS = ('pgrep -af "[b]reakout tick" 2>/dev/null | grep -vE "^[0-9]+ ([^ ]*/)?(bash|sh|ssh|sshd|python[0-9.]*|pytest|systemd-run|grep|flock|timeout|env|cat|tail|head|awk)( |$)" '
-             '| head -1 | cut -c1-160')
+ENGINE_FILTER = 'grep -vE "^[0-9]+ ([^ ]*/)?(bash|sh|ssh|sshd|python[0-9.]*|pytest|systemd-run|grep|flock|timeout|env|cat|tail|head|awk)( |$)"'
+ENGINE_PS = 'pgrep -af "[b]reakout tick" 2>/dev/null | ' + ENGINE_FILTER + ' | head -1 | cut -c1-160'
 # the engine check: the lock file the engine campaigns hold (kb/runbook/p42-fast-run.md) and a running `breakout tick`; [b] keeps pgrep from matching this very command line
 PRE = r"""
 echo "%(pre)snproc=$(nproc) load=$(cut -d' ' -f1 /proc/loadavg)"
@@ -106,15 +107,16 @@ X=$(%(eng)s)
 if ! flock -n %(lock)s true 2>/dev/null || [ -n "$X" ]; then echo "land_remote: REFUSED - srv is busy with an engine run (checked again after the queue): ${X:-lock held}"; exit 0; fi
 mkdir -p $D/tree $D/tmp $D/home
 T1=$(date +%%s.%%N)
-git --git-dir=$B/repo.git archive $C | tar -x -C $D/tree || { echo "land_remote: REFUSED - cannot unpack the tree $C on srv"; exit 0; }
 cat > $D/land_pytest.py
+export GIT_CONFIG_GLOBAL=$D/home/.gitconfig
 printf '[user]\n\tname = land-remote\n\temail = land-remote@srv.invalid\n[init]\n\tdefaultBranch = master\n[safe]\n\tdirectory = *\n' > $D/home/.gitconfig
-if [ -n "%(gitinit)s" ]; then (cd $D/tree && HOME=$D/home git init -q && HOME=$D/home git add -A && HOME=$D/home git commit -qm tree) >/dev/null 2>&1; fi
-echo "land_remote: unpacked in $(awk "BEGIN{printf \"%%.1f\", $(date +%%s.%%N) - $T1}") s; unit land-remote-$RUN, jobs %(jobs)s"
+( git init -q -b master $D/tree && echo $B/repo.git/objects > $D/tree/.git/objects/info/alternates && cd $D/tree && git update-ref refs/heads/master $C && git checkout -q -f master ) \
+  || { echo "land_remote: REFUSED - cannot check the tree $C out on srv"; exit 0; }
+echo "land_remote: checked out in $(awk "BEGIN{printf \"%%.1f\", $(date +%%s.%%N) - $T1}") s; unit land-remote-$RUN, jobs %(jobs)s"
 T2=$(date +%%s.%%N)
 cd $D/tree
 systemd-run --unit=land-remote-$RUN --wait --pipe --collect --quiet -p MemoryMax=48G -p CPUWeight=50 -p RuntimeMaxSec=3600 --working-directory=$D/tree \
-  -E PATH=$B/venv/bin:/usr/local/bin:/usr/bin:/bin -E HOME=$D/home -E TMPDIR=$D/tmp -E LAND_PYTEST_JOBS=%(jobs)s -E LC_ALL=C.UTF-8 \
+  -E PATH=$B/venv/bin:/usr/local/bin:/usr/bin:/bin -E HOME=$D/home -E TMPDIR=$D/tmp %(jobsenv)s -E LC_ALL=C.UTF-8 \
   $B/venv/bin/python $D/land_pytest.py %(args)s < /dev/null
 RC=$?
 echo "land_remote: tests ran $(awk "BEGIN{printf \"%%.1f\", $(date +%%s.%%N) - $T2}") s"
@@ -129,7 +131,7 @@ def main(argv):
     home = os.path.expanduser("~").replace("\\", "/")
     opt = {"host": os.environ.get("LAND_REMOTE_HOST", HOST), "key": os.environ.get("LAND_REMOTE_KEY", home + "/.ssh/id_rsa"),
            "known": os.environ.get("LAND_REMOTE_KNOWN_HOSTS", home + "/.ssh/known_hosts"), "jobs": os.environ.get("LAND_REMOTE_JOBS", "auto"),
-           "tree": os.getcwd(), "keep": False, "gitinit": False}
+           "tree": os.getcwd(), "keep": False}
     names = {"--jobs": "jobs", "--tree": "tree", "--host": "host", "--key": "key", "--known-hosts": "known"}
     args, i = [], 0
     while i < len(argv):
@@ -140,8 +142,6 @@ def main(argv):
             continue
         if a == "--keep":
             opt["keep"] = True
-        elif a == "--git":
-            opt["gitinit"] = True      # make the unpacked tree a git repository (a test that runs git in the real repo)
         else:
             args.append(a)
         i += 1
@@ -150,11 +150,14 @@ def main(argv):
     ssh = ssh_base(opt["key"], opt["known"]) + [opt["host"]]
     # 1. preflight
     t0 = time.time()
-    try:
-        r = subprocess.run(ssh + ["bash -c " + shlex.quote(PRE % {"pre": MARK_PRE, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS})], capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=60)
-    except subprocess.TimeoutExpired:
-        refuse("srv did not answer within 60 s (preflight)")
+    for attempt in (1, 2):      # one retry on a transport failure (255: a loaded sshd drops a banner exchange); a refusal after it is loud
+        try:
+            r = subprocess.run(ssh + ["bash -c " + shlex.quote(PRE % {"pre": MARK_PRE, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS})], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=60)
+        except subprocess.TimeoutExpired:
+            refuse("srv did not answer within 60 s (preflight)")
+        if r.returncode != 255:
+            break
     if r.returncode:
         refuse("srv unreachable (ssh exit %d): %s" % (r.returncode, (r.stderr.strip() or r.stdout.strip())[-300:]))
     info = dict(l[len(MARK_PRE):].split("=", 1) for l in r.stdout.splitlines() if l.startswith(MARK_PRE) and "=" in l)
@@ -170,10 +173,10 @@ def main(argv):
     # 2. ship
     t0 = time.time()
     tr = tree_object(tree)
-    last = info.get("last", "")
     cmd = ["commit-tree", tr, "-m", "land_remote tree"]
-    if last and git(tree, "cat-file", "-e", last + "^{commit}")[0] == 0:
-        cmd += ["-p", last]
+    rc, head, _ = git(tree, "rev-parse", "-q", "--verify", "HEAD^{commit}")
+    if rc == 0:
+        cmd += ["-p", head]      # the real history travels with the tree (the first push only)
     env = dict(os.environ, GIT_AUTHOR_NAME="land-remote", GIT_AUTHOR_EMAIL="land-remote@srv.invalid", GIT_COMMITTER_NAME="land-remote", GIT_COMMITTER_EMAIL="land-remote@srv.invalid")
     rc, commit, err = git(tree, *cmd, env=env)
     if rc:
@@ -185,16 +188,20 @@ def main(argv):
     if p.returncode:
         refuse("git push of the tree to srv failed: " + (p.stderr.strip() or p.stdout.strip())[-300:])
     t_ship = time.time() - t0
-    print("land_remote: srv %s, %d cores, jobs %s; preflight %.1f s, tree %s shipped in %.1f s" % (opt["host"], nproc, jobs, t_pre, tr[:9], t_ship), flush=True)
+    print("land_remote: srv %s, %d cores, load %s, jobs %s; preflight %.1f s, tree %s shipped in %.1f s" % (opt["host"], nproc, info.get("nproc", "").partition("load=")[2] or "?", jobs, t_pre, tr[:9], t_ship), flush=True)
     # 3. run
-    script = RUN % {"run": run, "runs": RUNS, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS, "commit": commit, "jobs": jobs, "exit": EXIT_MARK, "gitinit": "1" if opt["gitinit"] else "",
+    script = RUN % {"run": run, "runs": RUNS, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS, "commit": commit, "jobs": jobs, "jobsenv": "" if opt["jobs"] == "auto" else "-E LAND_PYTEST_JOBS=" + jobs, "exit": EXIT_MARK,
                     "keep": "KEEP=1" if opt["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
-    mine = os.path.join(os.path.dirname(os.path.abspath(__file__)), "land_pytest.py")
-    if not os.path.isfile(mine):
-        refuse("land_pytest.py not found next to land_remote.py")
+    here = os.path.dirname(os.path.abspath(__file__))
+    mine = next((c for c in (os.path.join(here, "land_pytest.py"), os.path.join(here, "portable-workflow", "bin", "land_pytest.py")) if os.path.isfile(c)), "")
+    if not mine:
+        refuse("land_pytest.py not found (tools/portable-workflow/bin/)")
     proc = subprocess.Popen(ssh + ["bash -c " + shlex.quote(script)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    proc.stdin.write(open(mine, "rb").read())
-    proc.stdin.close()
+    try:      # the script may end before it reads land_pytest.py (a refusal): the pipe breaks, its message is still read below
+        proc.stdin.write(open(mine, "rb").read())
+        proc.stdin.close()
+    except (BrokenPipeError, OSError):
+        pass
     rc_remote = None
     refused = False
     for raw in proc.stdout:
