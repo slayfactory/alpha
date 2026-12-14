@@ -128,23 +128,29 @@ class Limit(Env):
         self.assertEqual(CL.brief_paths("SCOPE: write only `tools/a/x.py`; do not touch tools/b/y.py"), ["tools/a/x.py"])
         self.assertEqual(CL.brief_paths("Read tools/a/x.py for the shape"), [])
 
-    RECORD_LINE = "Turbo-critic final review FIX items 5 and 6. A copy of the record is at `kb/research/tc-v2-for-1092.md`."
+    SCRATCH_LINE = ("Turbo-critic final review FIX items 5 and 6. A copy of the record is at "
+                    "`C:\\Users\\u\\AppData\\Local\\Temp\\claude\\scratchpad\\tc-v2-for-1092.md`.")
 
-    def test_a_record_the_brief_only_points_to_is_shared_on_a_line_with_a_write_verb(self):
-        """TK-1092: one record copy named in the brief of three parallel executors: the first one owned it, the other two were refused."""
-        self.assertEqual(CL.brief_paths(self.RECORD_LINE), [])
-        self.assertEqual(CL.brief_paths("Fix the guard in tools/a/x.py per tools/b/spec.md"), ["tools/a/x.py"])
-        self.assertEqual(CL.brief_paths("Edit the code per `kb/x.md`, then update tools/y.py"), ["tools/y.py"])
-        self.assertEqual(CL.brief_paths("Fix items from C:\\Users\\u\\AppData\\Local\\Temp\\claude\\scratchpad\\rec.md and edit tools/z.py"), ["tools/z.py"])
-        self.assertEqual(CL.brief_paths("Files to change:\n- tools/a/x.py (per tools/b/y.md)\n- tools/c/z.py"), ["tools/a/x.py", "tools/c/z.py"])
-        # still owned: a write verb with no read marker before the path, and the verb nearer than the marker
-        self.assertEqual(CL.brief_paths("Fix tools/kb.py and add tools/tests/test_kb.py"), ["tools/kb.py", "tools/tests/test_kb.py"])
-        self.assertEqual(CL.brief_paths("Update the report at docs/x.md"), ["docs/x.md"])
-        self.assertEqual(CL.brief_paths("See the notes. Edit tools/a/x.py"), ["tools/a/x.py"])
+    def test_only_a_scratchpad_path_is_exempt_from_ownership(self):
+        """TK-1092 v2: the record copy in the session's scratchpad is outside git; a repo path on a line with a write verb is owned whatever the prose says (v1's read-marker rule is gone)."""
+        self.assertEqual(CL.brief_paths(self.SCRATCH_LINE), [])
+        self.assertEqual(CL.brief_paths("Fix items from /tmp/x/scratchpad/rec.md and edit tools/z.py"), ["tools/z.py"])
+        owned = {"Fix the guard in tools/a/x.py per tools/b/spec.md": ["tools/a/x.py", "tools/b/spec.md"], "Edit the code per `kb/x.md`, then update tools/y.py": ["kb/x.md", "tools/y.py"],
+                 "Update the report at docs/x.md": ["docs/x.md"], "Edit tools/a/x.py. A copy of the record is at kb/task/r.md": ["kb/task/r.md", "tools/a/x.py"],
+                 "Fix tools/a/x.py, see kb/task/r.md": ["kb/task/r.md", "tools/a/x.py"], "Update the table given in docs/x.md": ["docs/x.md"],
+                 "Edit /tmp/x/rec.md": ["/tmp/x/rec.md"]}   # only `scratchpad` is exempt: a tmp / temp directory is not
+        for line, want in owned.items():
+            self.assertEqual(CL.brief_paths(line), want, line)
 
-    def test_three_executors_naming_one_record_all_start_and_a_second_write_still_clashes(self):
+    def test_two_executors_cannot_own_one_file_through_a_read_marker(self):
+        """The verifier's case: «per» / «see» / «record is at» did not make a repo file shared."""
+        self.assertIsNone(CL.spawn_gate(self.brief(0, "Fix tools/a/x.py")))
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(1, "Fix the guard per tools/a/x.py")))
+        self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(2, "Edit tools/b/y.py. A copy of the record is at tools/a/x.py")))
+
+    def test_three_executors_naming_one_scratchpad_record_all_start(self):
         for n in range(3):
-            self.assertIsNone(CL.spawn_gate(self.brief(n, self.RECORD_LINE + "\nEdit tools/part%d/x.py" % n)), n)
+            self.assertIsNone(CL.spawn_gate(self.brief(n, self.SCRATCH_LINE + "\nEdit tools/part%d/x.py" % n)), n)
         self.assertEqual(len(live(self.sid)), 3)
         self.assertIn("уже у исполнителя", CL.spawn_gate(self.brief(3, "Fix tools/part1/x.py again")))
 

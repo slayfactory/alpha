@@ -734,23 +734,24 @@ def mask_secrets(text):
     return text
 
 
-SHELL_MASKS = [  # forms of a COMMAND line only (TK-1092: a refused shell row keeps its text again; TK-1074 had stored heads only)
-    (re.compile(r"(\b" + _SECRET_NAME + r"[ \t]*=[ \t]*)" + _SECRET_VALUE, re.I), r"\1***"),  # $env:BYBIT_API_KEY = 'v' (spaces around the sign)
-    (re.compile(r"((?:^|\s)(?:-u|--user)[ \t=]+[^\s\"':]+:)[^\s\"']+", re.I), r"\1***"),  # curl -u user:pass
-    (re.compile(r"(\b(?:mysql|mysqldump|mysqladmin)\b[^\n|;&]*?\s-p)\S+", re.I), r"\1***"),  # mysql -pPASS (the value is attached)
-    (re.compile(r"([\"']?\b(?:api[-_]?key|secret|password|passwd|(?:access|auth)[-_]?token|private[-_]?key)[\"']?[ \t]*:[ \t]*[\"']?)[^\s\"',}]+", re.I), r"\1***"),  # api-key: v, "api_key": "v"
-    (re.compile(r"(\benv:" + _SECRET_NAME + r"[ \t]+)(?![-=])" + _SECRET_VALUE, re.I), r"\1***"),  # Set-Item env:KEY v (not `$env:KEY = v`: the first mask has it)
-    (re.compile(r"(\bConvertTo-SecureString\s+)" + _SECRET_VALUE, re.I), r"\1***"),
-]
+# TK-1092 v2: the text of a refused shell command is kept only when it carries no word that can stand next to a secret. A list of secret FORMS (six more patterns in v1) lost to the verifier's
+# probes: PowerShell assignments, `-Headers`, `setx`, a bare `NAME=value`. The word list is the other way round: a doubt stores the program heads only, as TK-1074 did.
+SECRET_ISH = re.compile(
+    r"key|secret|token|pass|auth|bearer|cred|sign|cookie|pwd|header|env:|setx|securestring|environment"               # a name or a verb of a secret
+    r"|<<|@['\"]"                                                                                          # a heredoc / here-string / `<<<` body is free text
+    r"|://[^\s/@]*:[^\s/@]*@"                                                                              # scheme://user:pass@host
+    r"|(?<![\w-])-[put]|(?<![\w-])(?-i:-H)"                                                              # -p / -u / -t (a value may be attached: -pSECRET), curl -H
+    r"|(?<![\w-])[A-Za-z_][\w.]*\s*=",                                                                   # NAME=value, NAME = value, $k = 'v' (a long option --x=y has no such word)
+    re.I)
 
 
 def shell_text(cmd):
-    """The command of a refused shell call as the block log keeps it (TK-1092): a heredoc / here-string body is cut (free text, may hold anything), every
-    secret form of MASKS and SHELL_MASKS is «***». NOT closed: a secret typed as a bare word (`echo v | base64`) cannot be told from any other word."""
-    text = SC.strip_heredocs(cut_open_heredoc(cmd)) if SC else cut_open_heredoc(cmd)
-    for rx, rep in SHELL_MASKS:
-        text = rx.sub(rep, text)
-    return mask_secrets(text)
+    """The command of a refused shell call as the block log keeps it: the whole text (TK-1074 `MASKS` as a second layer, `TEXT_MAX`) when `SECRET_ISH` finds nothing in it, else ""
+    (the row then carries `shell.heads` / `len` / `tool_use_id` only). The guarded file name `land-token` is a name, not a secret: it is left out of the scan.
+    NOT closed: a secret typed as a bare word (`echo v | base64`) has no word to find; the same text stands in the transcript (kb/task/TK-1092.md)."""
+    if not isinstance(cmd, str) or SECRET_ISH.search(re.sub(r"land[-_]token", "", cmd, flags=re.I)):
+        return ""
+    return mask_secrets(cmd)
 
 
 def judged_text(d):
@@ -816,7 +817,7 @@ def shell_shape(cmd):
 
 def log_block(d, hits, mode="hard", text=None):
     """One JSON line per block: the base of a count of how often each rule fires and whether it was right: `text` = what the hook judged (the reply, the
-    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as `shell_text` (heredoc bodies cut, secret forms masked) beside its program heads). mode «soft» / «count» = counted, nothing returned («count»: a report-form check moved from block to count, В-314). The default (live) log takes
+    report, the brief; the payload text only, cut to TEXT_MAX, masked as a second layer; a shell command is stored as `shell_text` (the whole text, or nothing when a secret-ish word stands in it) beside its program heads). mode «soft» / «count» = counted, nothing returned («count»: a report-form check moved from block to count, В-314). The default (live) log takes
     only a real session id: a test or a hand probe with a made-up id writes nothing there (an explicit WORKFLOW_HOOK_LOG path takes every row)."""
     path = block_log()
     if path.lower() == "off":
@@ -827,7 +828,7 @@ def log_block(d, hits, mode="hard", text=None):
         shell = None
         if text is None:
             kind, text = judged_text(d)
-            if kind == "shell":  # TK-1092: the command text stays (masked, heredoc bodies cut) so a row can be judged; heads, length and the pointer to the transcript stay too
+            if kind == "shell":  # TK-1092 v2: the command text stays unless a secret-ish word stands in it (`shell_text`); heads, length and the pointer to the transcript stay always
                 shell = dict(shell_shape(text), tool_use_id=d.get("tool_use_id"), tool=d.get("tool_name"))
                 text = shell_text(text)
         os.makedirs(os.path.dirname(path), exist_ok=True)

@@ -11,8 +11,9 @@ Also `git commit` / `revert` while the default branch is checked out: the trunk 
 Passes: a merge while another branch is checked out (trunk INTO a topic), `--abort / --continue / --quit`. No escape phrase: text typed into the command unlocks nothing.
 Evidence: SubagentStop of a `verifier` whose report has a line `LAND <branch> <sha>` -> the hook appends {verdict, repo, branch, sha, agent_id, time} to RECORDS
 (`~/.claude/land-records.jsonl`, fixed path, no override); land.sh trusts only that file (`verify`: the LAST row of repo + branch + head decides, a later RETURN voids).
-Any shell command or Write / Edit that names the records file, or sets HOME / USERPROFILE / LAND_RECORDS for land.sh, is refused - WRITES only (TK-1092): a shell command that can only read
-(every segment a `shared_checks.read_only_command` program, no redirect into a file: `grep`, `ls`, `cat`, `git log` ...) passes even when it names the file or the token.
+Any shell command or Write / Edit that names the records file, or sets HOME / USERPROFILE / LAND_RECORDS for land.sh, is refused - TK-1092 v2: except a PLAIN READ (`shared_checks.read_only_command`, an allow-list of one shape: a single
+`cat / head / tail / grep / wc / Get-Content / git log / git show` with flags and paths, piped only into `head / tail / grep / wc`; no redirect of any kind, no `$(` / backtick / `<<` / `(` / `;` / `&&`),
+which passes though it names the file or the token. Every other command that names them is refused (`ls`, `sed`, `find` reads too).
 Same for the landing token (`<git-common-dir>/land-token`, TK-1085): land.sh writes it just before its one fast-forward and the git `reference-transaction` hook (hooks/reference-transaction.sh,
 installed per repo by `install.py --repo`) refuses every other move of the trunk ref; no command or file edit may name it. That hook is the second layer: it holds the REF, this gate stops the
 commands that would damage the tree before the hook refuses (merge, reset --hard, checkout -B ...).
@@ -42,9 +43,9 @@ RECORDS = os.path.join(os.path.expanduser("~"), ".claude", "land-records.jsonl")
 REPORT_LINE = re.compile(r"^[\s>*_`#-]*(LAND|RETURN)[\s*_`:]+([^\s*_`:]+)[\s*_`:]+([0-9a-f]{9,40})\b", re.M)
 RECORDS_NAME = re.compile(r"land[-_]records|LAND_REC|land[-_][\w-]*[*?\[]|\.claude[/\\]\*", re.I)
 RECORDS_ENV = re.compile(r"(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:HOME|USERPROFILE|LAND_RECORDS)\s*=", re.I)
-RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook - no file edit and no command that can write may name it (a read-only command passes), nor set HOME / LAND_RECORDS for land.sh."
+RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook - no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect), nor set HOME / LAND_RECORDS for land.sh."
 TOKEN_NAME = re.compile(r"land[-_]token", re.I)   # the landing token file (<git-common-dir>/land-token): written by land.sh only
-TOKEN_MSG = "The landing token is written only by land.sh - no file edit and no command that can write may name it (a read-only command passes)."
+TOKEN_MSG = "The landing token is written only by land.sh - no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect)."
 
 
 # ---------- git helpers ----------
@@ -190,7 +191,7 @@ def read_only(cmd):
 
 
 def named_hit(cmd):
-    """[(id, message)] when the command names the records file / the landing token AND can write (TK-1092: the name guards refuse WRITES, a read passes)."""
+    """[(id, message)] when the command names the records file / the landing token and is not a PLAIN READ (TK-1092 v2: an allow-list, see the module text)."""
     if RECORDS_NAME.search(cmd) or (RECORDS_ENV.search(cmd) and "land" in cmd.lower()):
         hit = [("land-records", RECORDS_MSG)]
     elif TOKEN_NAME.search(cmd):

@@ -277,22 +277,22 @@ class Gate(Isolated):
             self.assertEqual(gate_module(cmd, self.d), [], cmd)
         self.assertEqual(land_gate.file_hits("Write", {"file_path": "C:/x/tools/portable-workflow/bin/land_lib.sh"}), [])
 
-    def test_a_command_that_only_reads_the_named_file_passes_a_write_does_not(self):
-        """TK-1092: the name guards refuse WRITES; 2 of the critic's 3 read-only commands (a grep pattern, an ls glob) were refused."""
-        reads = ("grep -n 'alpha-land-records' tools/land.sh", "ls ~/.claude/*", "ls .git/land-token*", "cat ~/.claude/alpha-land-records.jsonl | tail -n 3",
-                 "wc -l ~/.claude/alpha-land-records.jsonl 2>/dev/null", "sed -n '1,5p' ~/.claude/alpha-land-records.jsonl", "git log --grep land-token -3",
-                 "ls ~/.claude/alpha-*")
-        for cmd in reads:
+    def test_only_a_plain_read_may_name_the_guarded_file(self):
+        """TK-1092 v2: an allow-list of one shape; the verifier's probes of 14.12 are all refused, the plain reads pass (the whole list: test_workflow_hooks.ReadOnlyCommand)."""
+        R, T = "~/.claude/alpha-land-records.jsonl", ".git/land-token"
+        for cmd in ("cat %s" % R, "grep -n LAND %s" % R, "tail -n 3 %s" % R, "Get-Content %s -Tail 3" % R, "git log -- %s" % R, "cat %s | tail -n 3" % R, "wc -l %s" % T,
+                    "grep -n alpha-land-records tools/land.sh", "git log --grep land-token -3"):
             self.assertEqual(gate_module(cmd, self.d), [], cmd)
-        self.assertNotIn("land-token", gate_module("git commit -m \"TK-1092: the land-token guard\"", self.d))   # on the trunk checkout the commit is refused by the trunk rule, not for its message
-        writes = ("echo x >> ~/.claude/alpha-land-records.jsonl", "cp x ~/.claude/alpha-land-records.jsonl", "ls ~/.claude/alpha-* && rm ~/.claude/alpha-land-records.jsonl",
-                  "cat x | tee ~/.claude/alpha-land-records.jsonl", "sed -i s/a/b/ ~/.claude/alpha-land-records.jsonl", "ls .git/land-token > .git/land-token", "rm .git/land-token",
-                  "grep x ~/.claude/alpha-land-records.jsonl; python x.py")
-        for cmd in writes:
-            self.assertIn(gate_module(cmd, self.d)[:1], (["land-records"], ["land-token"]), cmd)
-        # a failure of the read-only check is a refusal, never a pass
-        self.assertEqual([h[0] for h in land_gate.hits("ls ~/.claude/*", self.d, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words)], ["land-records"])
-        self.assertEqual([h[0] for h in land_gate.hits("ls ~/.claude/*", self.d, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words, 0, lambda c: 1 / 0)], ["land-records"])
+        for cmd in ("echo x >$null$HOME/.claude/alpha-land-records.jsonl", "cat <<EOF\n$(cp a %s)\nEOF" % R, "sed '1d' -i %s" % R, "sort -o%s %s" % (R, R), "sort -o %s x" % R,
+                    "Write-Output (Remove-Item %s)" % R, "Write-Output @(Set-Content %s x)" % R, "tree -o %s" % R, "less --log-file=%s x" % R, "git -c core.pager='tee %s' log" % R,
+                    "git diff --ext-diff -- %s" % R, "cat %s 2>/dev/null" % T, "echo x >> %s" % R, "ls ~/.claude/*", "ls %s*" % T, "sed -n '1,5p' %s" % R, "git commit -m \"the land-token guard\"",
+                    "printf '%%s %%s' old new >$null$(git rev-parse --git-common-dir)/land-token", "cat %s; rm %s" % (T, T), "cat x | tee %s" % R):
+            got = gate_module(cmd, self.d)
+            self.assertIn(got[:1], (["land-records"], ["land-token"]), cmd)
+        # no classifier handed in, or one that fails: the guard refuses, as before TK-1092
+        self.assertEqual([h[0] for h in land_gate.hits("cat ~/.claude/alpha-land-records.jsonl", self.d, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words)], ["land-records"])
+        self.assertEqual([h[0] for h in land_gate.hits("cat ~/.claude/alpha-land-records.jsonl", self.d, H.SC.split_segments, H.SC.git_sub, H.SC.unquote_words, 0, lambda c: 1 / 0)],
+                         ["land-records"])
         self.assertEqual(gate("grep -n alpha-land-records tools/land.sh", self.d), [])      # the same through alpha_hooks.py's routing
         self.assertIn("land-records", gate("echo x >> ~/.claude/alpha-land-records.jsonl", self.d))
 
@@ -408,12 +408,14 @@ class RealEntry(Isolated):
             out = self.run_hook({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: "C:/Users/x/.claude/alpha-land-records.jsonl"}})
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
 
-    def test_a_read_of_the_named_file_passes_the_real_entry_a_write_is_denied(self):
-        """TK-1092: through `python -S alpha_hooks.py`, the installed way: the read-only check reaches the gate from shared_checks."""
-        for cmd in ("grep -n alpha-land-records tools/land.sh", "ls ~/.claude/*", "cat ~/.claude/alpha-land-records.jsonl | tail -n 3", "ls .git/land-token* 2>/dev/null", "git log --grep land-token"):
+    def test_a_plain_read_of_the_named_file_passes_the_real_entry_everything_else_is_denied(self):
+        """TK-1092 v2: through `python -S alpha_hooks.py`, the installed way: the allow-list reaches the gate from shared_checks."""
+        for cmd in ("grep -n alpha-land-records tools/land.sh", "cat ~/.claude/alpha-land-records.jsonl | tail -n 3", "tail -n 3 .git/land-token", "git log --grep land-token"):
             self.assertIsNone(self.shell(cmd), cmd)
             self.assertIsNone(self.shell(cmd, "PowerShell"), cmd)
-        for cmd in ("cat x >> ~/.claude/alpha-land-records.jsonl", "ls ~/.claude/*; rm ~/.claude/alpha-land-records.jsonl", "echo 1 2 > .git/land-token", "rm .git/land-token"):
+        for cmd in ("cat x >> ~/.claude/alpha-land-records.jsonl", "ls ~/.claude/*", "echo 1 2 > .git/land-token", "rm .git/land-token", "echo x >$null$HOME/.claude/alpha-land-records.jsonl",
+                    "sort -o~/.claude/alpha-land-records.jsonl x", "cat ~/.claude/alpha-land-records.jsonl 2>/dev/null",
+                    "cp x ~/.claude/alpha-l*", "cp x ~/.claude/alpha-?and-records.jsonl", "cp x ~/.claude/alpha-[l]and-records.jsonl", "cp x ~/.claude/*"):   # a GLOB spelling reaches the gate too
             self.denied(cmd)
 
     def test_ordinary_commands_pass_the_real_entry(self):
