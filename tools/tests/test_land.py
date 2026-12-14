@@ -890,7 +890,8 @@ class LandWeight(Isolated):
         open(os.path.join(t, "test_a.py"), "w").write("def test_ok():\n    assert True\n")
         open(os.path.join(t, "test_s.py"), "w").write("import pytest\n@pytest.mark.serial\ndef test_alone():\n    assert True\n")
         helper = os.path.join(os.path.dirname(LAND), "portable-workflow", "bin", "land_pytest.py")
-        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", "."], capture_output=True, text=True, cwd=t, env=dict(os.environ, **e))
+        clean = {k: v for k, v in os.environ.items() if k not in ("LAND_PYTEST_JOBS", "LAND_PYTEST_DIST")}      # srv's land_remote may set the worker count / xdist mode of ITS run (TK-1097 item 7): this test asks for the defaults
+        run = lambda **e: subprocess.run([sys.executable, helper, "-q", "-p", "no:cacheprovider", "."], capture_output=True, text=True, cwd=t, env=dict(clean, **e))
         r = run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("phase 2 (serial group)", r.stdout)
@@ -1125,19 +1126,24 @@ class TrunkCommands(Isolated):
     def test_a_killed_landing_leaves_the_trunk_untouched(self):
         """The merge and the suite run in a temporary worktree: a hard kill during the suite (a T3 restart) leaves no MERGE_HEAD, nothing staged, the trunk head unmoved."""
         import time
-        marker = os.path.join(tempfile.mkdtemp(), "suite-started").replace("\\", "/")
-        cmds(self.d, {"check": "touch '%s'; sleep 8" % marker})
+        marker, release = (os.path.join(tempfile.mkdtemp(), n).replace("\\", "/") for n in ("suite-started", "release"))
+        # TK-1097 item 8: the check waits for a file the test creates AFTER the kill (it used to `sleep 8`, and the test slept 12 s to outwait a survivor): a check that survived the kill reacts within 0.1 s
+        cmds(self.d, {"check": "touch '%s'; while [ ! -f '%s' ]; do sleep 0.1; done" % (marker, release)})
         self.code_branch()
         head = git(self.d, "rev-parse", "HEAD")
         p = subprocess.Popen([BASH, LAND, "feat-a"], cwd=self.d, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(sys.platform != "win32"))
-        for _ in range(900):
+        for _ in range(3600):
             if os.path.exists(marker) or p.poll() is not None:
                 break
-            time.sleep(0.2)
+            time.sleep(0.05)
         self.assertTrue(os.path.exists(marker), "the suite never started: " + (p.stdout.read().decode("utf-8", "replace") if p.poll() is not None else "still running"))
         kill_tree(p)    # no trap can run on a hard kill: the trunk must already be untouched
         p.stdout.close()
-        time.sleep(12)  # longer than the check: a landing that survived the kill would have fast-forwarded the trunk by now
+        open(release, "w").close()      # a check that lived through the kill (Windows: `taskkill /T` does not reach the `env -i bash -c` it started) ends now, and a LANDING that lived through it would move the trunk
+        t_end = time.time() + 5
+        while time.time() < t_end:      # 5 s of watching the trunk (TK-1097 item 8; a fixed 12 s sleep before, the check ending at 8 s of it): the survivor's check ends within 0.1 s, its fast-forward follows within seconds
+            self.assertEqual(git(self.d, "rev-parse", "HEAD"), head, "a landing survived the kill and moved the trunk")
+            time.sleep(0.1)
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "MERGE_HEAD")))
         self.assertEqual(git(self.d, "status", "--porcelain"), "")
         self.assertEqual(git(self.d, "rev-parse", "HEAD"), head)
@@ -1399,6 +1405,19 @@ class InstallGate(Isolated):
         rc, out = self.land("feat-b")
         self.assertEqual(rc, 0, out)
 
+    def test_the_install_probe_runs_the_branch_installer_with_the_throw_away_home_never_the_real_one(self):
+        """TK-1097 item 2: the probe ran the BRANCH's install.py with the real HOME / USERPROFILE (only --home was redirected), so code of an untested branch could read or write the owner's home.
+        The branch installer here writes a marker into its own `~` and then fails, so the landing stops at the probe: the real (private) home must hold no marker."""
+        code = (b"import os as _o\nopen(_o.path.join(_o.path.expanduser('~'), 'PROBE-HOME-MARK'), 'w').write('x')\n"
+                b"open(_o.path.join(_o.environ.get('USERPROFILE', ''), 'PROBE-USERPROFILE-MARK'), 'w').write('x') if _o.environ.get('USERPROFILE') else None\nraise SystemExit(1)\n")
+        sha = self.edit_branch("feat-p", "tools/portable-workflow/install.py", lambda raw: raw.replace(b"import subprocess\n", b"import subprocess\n" + code, 1))
+        verdict("LAND feat-p %s" % sha[:9])
+        rc, out = self.land("feat-p")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh REFUSED: the merged tree's install.py fails", out)
+        for mark in ("PROBE-HOME-MARK", "PROBE-USERPROFILE-MARK"):
+            self.assertFalse(os.path.exists(os.path.join(self.home, mark)), mark + " was written into the real home by the probe")
+
     def test_an_install_that_fails_after_the_trunk_moved_is_loud_and_blocks_the_next_one(self):
         """The probe (a throw-away home) passes, the real home cannot take the install: the trunk has moved, so it is said aloud, non-zero, and the next landing is refused until the install is run."""
         probe = "# TK-1091 probe\n"
@@ -1467,7 +1486,8 @@ class SrvRun(Isolated):
         """Commit a runner stub as tools/<land_remote> on the trunk (the name is built, so the map scanner does not take it for a read of the real file)."""
         git(self.d, "checkout", "-q", "master")
         os.makedirs(os.path.join(self.d, "tools"), exist_ok=True)
-        open(os.path.join(self.d, "tools", "land_" + "remote.py"), "w", newline="\n").write(body)
+        with open(os.path.join(self.d, "tools", "land_" + "remote.py"), "w", newline="\n", encoding="utf-8") as f:
+            f.write(body)
         git(self.d, "add", "tools")
         git(self.d, "commit", "-qm", "runner stub")
 

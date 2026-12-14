@@ -8,7 +8,7 @@ is read (`-c`, `--rootdir`, `--confcutdir`): a pytest.ini / conftest.py in a fol
 PASS is a count, never an exit code: exit 0 of every phase AND at least one test passed AND no failed / error row AND passed + skipped + xfailed + xpassed
 over both phases == the number of tests an independent `--collect-only` finds (so a deselected, unselected or never-collected test is a refusal, as is
 «no tests collected»). A summary line that cannot be read is a refusal too. Output of the phases is echoed as it comes; the verdict line is `land_pytest: PASS ...` or `land_pytest: REFUSED ...`, both ending in `(wall N.N s)` (the whole run, TK-1091); the landing scripts copy that line into their log.
-Env: LAND_PYTEST_JOBS (default "auto"); LAND_PYTEST_SERIAL=1 forces the serial path (measuring, or an xdist doubt); LAND_REMOTE=<path of tools/land_remote.py> (set by tools/land.sh only) hands the whole run to a remote runner, same arguments, same last line, same exit code (3 = the remote machine refused). The landing scripts run this under a clean
+Env: LAND_PYTEST_JOBS (default "auto"); LAND_PYTEST_DIST (xdist `--dist` mode of phase 1, e.g. worksteal; default none = load; TK-1097 item 7); LAND_PYTEST_SERIAL=1 forces the serial path (measuring, or an xdist doubt); LAND_REMOTE=<path of tools/land_remote.py> (set by tools/land.sh only) hands the whole run to a remote runner, same arguments, same last line, same exit code (3 = the remote machine refused). The landing scripts run this under a clean
 environment (land_lib.sh), so neither variable nor a PYTEST_* / PYTHON* one reaches it from the caller's shell.
 """
 import importlib.util
@@ -104,7 +104,8 @@ def main(args):
     t0 = time.monotonic()   # wall seconds of the whole run (both phases + the collect count): the verdict line carries them (TK-1091)
     tree = os.getcwd()   # the merged tree: the landing scripts run this in it
     base = [sys.executable, "-m", "pytest", "-o", "addopts=", "-c", own_config(tree), "--rootdir", tree, "--confcutdir", tree]
-    p1 = base + (["-n", os.environ.get("LAND_PYTEST_JOBS", "auto")] if xdist else []) + ["-m", "not serial"] + args
+    dist = os.environ.get("LAND_PYTEST_DIST", "")      # xdist's --dist mode for phase 1 only (the collect-only count runs without xdist and would refuse the option); "" = xdist's default (load)
+    p1 = base + (["-n", os.environ.get("LAND_PYTEST_JOBS", "auto")] + (["--dist", dist] if dist else []) if xdist else []) + ["-m", "not serial"] + args
     print("land_pytest: phase 1 (%s): %s" % ("parallel" if xdist else "serial - xdist absent or forced off", " ".join(p1[2:])), flush=True)
     col = {}
     t = threading.Thread(target=lambda: col.update(rc_out=run(base + ["--collect-only", "-q", "-p", "no:xdist"] + [a for a in args if a not in ("-q", "-v", "-qq")], echo=False)))
