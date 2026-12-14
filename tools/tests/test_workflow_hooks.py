@@ -10,6 +10,8 @@ import time
 import unittest
 from unittest import mock
 
+import pytest
+
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["WORKFLOW_HOOK_LOG"] = LOG  # tests never write the owner's real block log
 SOFT_DIR = tempfile.mkdtemp()
@@ -1512,13 +1514,36 @@ class SessionStateRepo(unittest.TestCase):
         self.assertTrue(out is None or "Live worktrees" in out["hookSpecificOutput"]["additionalContext"])
         self.assertIsNone(H.main(json.dumps({"hook_event_name": "SessionStart", "cwd": notrepo}), standalone=False))
 
-    def test_time_budget(self):
+    def git_calls(self, build_dir):
+        """the number of git processes one SS.build starts (counted on subprocess.run inside the block)"""
+        real, calls = subprocess.run, []
+
+        def counted(*a, **k):
+            calls.append(a[0][1] if a and len(a[0]) > 1 else "?")
+            return real(*a, **k)
+        with mock.patch.object(SS.subprocess, "run", counted):
+            SS.build(build_dir, self.rows_file)
+        return calls
+
+    def test_git_calls_do_not_grow_with_the_worktrees(self):
+        """TK-1093: what the 2.0 s bound of test_time_budget protects, as a count: the cost of the block is the number of git processes, and it must not
+        grow with the worktrees (3 today: worktree list, one subject call for all heads, the landings). The wall-clock twin: test_time_budget_wall_time (timing)."""
+        self.topic("b0")
+        one = self.git_calls(self.main)
+        for i in range(1, 6):
+            self.topic("b%d" % i)
+        six = self.git_calls(self.main)
+        self.assertEqual(six, one, "git calls grew with the worktrees: %s -> %s" % (one, six))
+        self.assertLessEqual(len(six), 4, six)
+        self.assertEqual(SS.git(self.main, SS.Clock(0), "status"), "")  # a spent budget: git is skipped, the call still returns
+
+    @pytest.mark.timing  # TK-1093: the wall-clock bound (2.0 s) of the whole block; skipped unless ALPHA_TIMING_TESTS=1
+    def test_time_budget_wall_time(self):
         for i in range(6):
             self.topic("b%d" % i)
         t = time.time()
         SS.build(self.main, self.rows_file)
         self.assertLess(time.time() - t, 2.0)
-        self.assertEqual(SS.git(self.main, SS.Clock(0), "status"), "")  # a spent budget: git is skipped, the call still returns
 
     def test_silent_in_a_project_with_its_own_hook(self):
         proj = tempfile.mkdtemp()
