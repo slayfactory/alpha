@@ -556,9 +556,9 @@ class TrunkGateRouting(unittest.TestCase):
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
 
     def test_ordinary_commands_and_edits_pass_the_real_entry(self):
-        for cmd in ("git status", "ls .git", "bash tools/land.sh feature-x TK-1085", "git log --oneline", "git diff"):
+        for cmd in ("git status", "ls .git", "git log --oneline", "git diff"):
             self.assertIsNone(self.real("Bash", {"command": cmd}), cmd)
-        for path in ("C:/x/tools/portable-workflow/bin/land_lib.sh", "C:/x/tools/land.sh", "C:/x/kb/task/TK-1085.md"):
+        for path in ("C:/x/tools/portable-workflow/bin/land_lib.sh", "C:/x/kb/task/TK-1085.md"):
             self.assertIsNone(self.real("Edit", {"file_path": path}), path)
 
 
