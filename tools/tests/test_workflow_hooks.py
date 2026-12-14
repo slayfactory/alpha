@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 LOG = os.path.join(tempfile.mkdtemp(), "blocks.jsonl")
 os.environ["WORKFLOW_HOOK_LOG"] = LOG  # tests never write the owner's real block log
@@ -969,7 +970,7 @@ class SpeedTimeSplit(unittest.TestCase):
 
     def test_stop_blocks_a_labelled_time(self):
         p = transcript(user("когда?"), assistant("Займёт 20 минут (догадка)."))
-        self.assertIn("Срок без пометки", H.on_stop({"transcript_path": p, "session_id": "t1"})["reason"])
+        self.assertIn("Срок — одно число, без пометки", H.on_stop({"transcript_path": p, "session_id": "t1"})["reason"])
 
     def spawn_ids(self, prompt):
         return [h[0] for h in H.spawn_brief_verdict("executor", prompt)]
@@ -1043,6 +1044,159 @@ class SpeedTimeSplit(unittest.TestCase):
         d = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": text,
              "agent_transcript_path": transcript(user(brief), assistant(text))}
         return H.on_subagent_stop(d)
+
+
+def cases_prose():
+    return {
+        "export BYBIT_API_SECRET=abc123 && ls": ("abc123", "export BYBIT_API_SECRET=*** && ls"),
+        "TOKEN=\"a b c\" run": ("a b c", "TOKEN=*** run"),
+        "x PASSWD='p w' y": ("p w", "x PASSWD=*** y"),
+        "curl --api-key=zzz9 --user bob": ("zzz9", "curl --api-key=*** --user bob"),
+        "tool --password hunter2 --next 1": ("hunter2", "tool --password *** --next 1"),
+        "tool --auth-token \"a b\" go": ("a b", "tool --auth-token *** go"),
+        'curl -H "Authorization: Bearer abc.def" u': ("abc.def", 'curl -H "Authorization: ***" u'),
+        "curl -H 'authorization: Basic QWxhZGRpbg==' u": ("QWxhZGRpbg", "curl -H 'authorization: ***' u"),
+        'curl -H "X-Api-Key: k1k1" u': ("k1k1", 'curl -H "X-Api-Key: ***" u'),
+        "say Bearer eyJhb.c.d now": ("eyJhb", "say Bearer *** now"),
+        "git clone https://user:p4ssw0rd@host.io/r.git": ("p4ssw0rd", "git clone https://user:***@host.io/r.git"),
+    }
+
+
+class BlockLogText(unittest.TestCase):
+    """TK-1074: every block row keeps the refused text; the live log takes only real sessions; a record path with a space is opened;
+    the time-label message says what is wanted."""
+    REAL = "0b9f3a52-1c4e-4d7a-9b1e-5a6c7d8e9f01"
+    BAD = {"hook_event_name": "SubagentStop", "agent_type": "executor", "last_assistant_message": "Файл a.py:3 — функция разбора."}
+
+    def run_live(self, session):
+        """The hook as a process with NO log variable: its default log lives under a fresh HOME, never the owner's."""
+        home = tempfile.mkdtemp()
+        env = {k: v for k, v in os.environ.items() if k not in ("WORKFLOW_HOOK_LOG", "ALPHA_HOOK_LOG", "CLAUDE_PROJECT_DIR", "WORKFLOW_HOOKS")}
+        env.update(HOME=home, USERPROFILE=home)
+        d = dict(self.BAD, **({"session_id": session} if session is not None else {}))
+        subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(d), capture_output=True, text=True, env=env, timeout=30)
+        log = os.path.join(home, ".claude", H.LOG_NAME)
+        return [json.loads(x) for x in open(log, encoding="utf-8")] if os.path.exists(log) else []
+
+    def test_row_carries_the_refused_text(self):
+        log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            self.assertEqual(H.on_subagent_stop(dict(self.BAD, session_id="x"))["decision"], "block")
+            H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["length"], "soft", "я" * 5000)
+            H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "x",
+                          "tool_input": {"command": "git push --force origin master"}})
+        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
+        self.assertEqual(rows[0]["text"], self.BAD["last_assistant_message"])
+        self.assertEqual(len(rows[1]["text"]), H.TEXT_MAX)
+        self.assertEqual((rows[-1]["text"], rows[-1]["shell"]["heads"], rows[-1]["shell"]["len"]), ("", ["git push"], len("git push --force origin master")))  # a command: no text
+        self.assertTrue(all(set(r) - {"shell"} == {"t", "event", "hook", "session", "mode", "text"} for r in rows))  # nothing of the environment
+
+    def test_live_log_takes_only_a_real_session(self):
+        for fake in ("s", "x", "t", "x1", None, ""):
+            self.assertEqual(self.run_live(fake), [], fake)
+        rows = self.run_live(self.REAL)
+        self.assertEqual([r["session"] for r in rows], [self.REAL] * len(rows))
+        self.assertTrue(rows and rows[0]["text"] == self.BAD["last_assistant_message"])
+
+    def test_this_test_run_has_no_live_log_row_of_a_fake_session(self):
+        import conftest
+        self.assertEqual(conftest.live_log_leaks(conftest._SIZES), [])
+
+    def test_record_path_with_a_space(self):
+        SC = H.SC
+        d = os.path.join(tempfile.mkdtemp(), "visual projects", "alpha")
+        os.makedirs(d)
+        f = os.path.join(d, "rec.md")
+        open(f, "w", encoding="utf-8").write("x")
+        for form in (f, f.replace("\\", "/")):  # the native path and its forward-slash form
+            self.assertEqual(SC.record_paths("Record %s done." % form, {}), [form])
+            self.assertEqual(SC.record_paths("Record: `%s`" % form, {}), [form])
+        self.assertEqual(SC.record_paths("see C:\\nope dir\\x.md and " + f, {}), [f])  # a wrong earlier start does not hide the real file
+        win = [m.group(1) for m in SC.SPACED_ABS_MD.finditer("report: C:\\visual projects\\alpha\\docs\\r.md.")]
+        self.assertIn("C:\\visual projects\\alpha\\docs\\r.md", win)  # the Windows form reaches the open
+        posix = [m.group(1) for m in SC.SPACED_ABS_MD.finditer("report: /home/me/visual projects/alpha/r.md.")]
+        self.assertIn("/home/me/visual projects/alpha/r.md", posix)
+
+    def test_absolute_record_path_with_a_space_counts_its_lines(self):
+        d = os.path.join(tempfile.mkdtemp(), "visual projects")
+        os.makedirs(d)
+        f = os.path.join(d, "rec.md")
+        open(f, "w", encoding="utf-8").write(RECORD2 + AXES)
+        r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "critic", "last_assistant_message": "PASS\nrecord " + f})
+        self.assertIsNone(r)
+
+    def test_record_under_reviews_is_found_after_three_other_md_names(self):
+        root = tempfile.mkdtemp()
+        for n in ("a.md", "b.md", "c.md"):
+            open(os.path.join(root, n), "w", encoding="utf-8").write("x")
+        rev = os.path.join(root, "visual projects", "docs", "research", "reviews")
+        os.makedirs(rev)
+        rec = os.path.join(rev, "tk1-critic.md")
+        open(rec, "w", encoding="utf-8").write(RECORD2 + AXES)
+        text = "Read a.md, b.md and c.md first.\nrecord " + rec
+        self.assertEqual(H.SC.record_paths(text, {"cwd": root})[0], rec)  # by what the path is, not by its place in the report
+        r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "critic", "cwd": root, "last_assistant_message": "PASS\n" + text})
+        self.assertIsNone(r)
+        self.assertEqual(len(H.SC.record_paths(text, {"cwd": root})), 3)  # the cap stays
+
+    def test_prose_is_masked_as_a_second_layer(self):
+        log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            for n, (cmd, (secret, want)) in enumerate(cases_prose().items()):
+                self.assertEqual(H.mask_secrets(cmd), want, cmd)
+                H.log_block({"hook_event_name": "Stop", "session_id": "x"}, ["promise"], "hard", cmd + " and the rest")
+        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
+        for (cmd, (secret, want)), r in zip(cases_prose().items(), rows):
+            self.assertNotIn(secret, r["text"], cmd)
+            self.assertTrue(r["text"].endswith("and the rest"))
+
+    SHELL_FORMS = ["$env:BYBIT_API_KEY = 'abc9x'", "curl -H 'api-key: abc9x' https://h/x", """curl -d '{"api_key": "abc9x"}' https://h/x""",
+                   "mysql -u root -pabc9x db", "curl -u user:abc9x https://h/x", "export BYBIT_API_SECRET=abc9x", 'TOKEN="abc9x def" run',
+                   "tool --password abc9x", "tool --api-key=abc9x", 'curl -H "Authorization: Bearer abc9x" u', 'curl -H "X-Api-Key: abc9x" u',
+                   "git clone https://user:abc9x@host.io/r.git", "echo abc9x | base64", "cat <<EOF\nabc9x\nEOF\n", "Set-Content f @'\nabc9x\n'@\n", "Set-Item env:KEY abc9x",
+                   "$p = ConvertTo-SecureString 'abc9x' -AsPlainText"]
+
+    def test_a_refused_shell_command_is_never_stored_as_text(self):
+        log = os.path.join(tempfile.mkdtemp(), "b.jsonl")
+        with mock.patch.dict(os.environ, {"WORKFLOW_HOOK_LOG": log}):
+            for tool in ("Bash", "PowerShell"):
+                for cmd in self.SHELL_FORMS:
+                    H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "session_id": "x", "tool_use_id": "toolu_1",
+                                  "tool_input": {"command": cmd + "; git push --force origin master"}})
+        rows = [json.loads(x) for x in open(log, encoding="utf-8")]
+        self.assertEqual(len(rows), 2 * len(self.SHELL_FORMS))
+        for r in rows:
+            self.assertNotIn("abc9x", json.dumps(r, ensure_ascii=False))
+            self.assertEqual((r["text"], r["shell"]["heads"][-1], r["shell"]["tool_use_id"], r["hook"]), ("", "git push", "toolu_1", rows[0]["hook"]))
+            self.assertIn(r["tool_name"] if "tool_name" in r else r["shell"]["tool"], ("Bash", "PowerShell"))
+            self.assertGreater(r["shell"]["len"], 20)
+        for open_form in ("cat <<EOF\nabc9x\nEOF; git push", "Set-Content f @'\nabc9x", "cat <<'EOF' | tee x\nabc9x\nabc9x"):  # no closing line: the body is no program
+            self.assertNotIn("abc9x", json.dumps(H.shell_shape(open_form)), open_form)
+        self.assertEqual(H.shell_shape("sudo systemctl restart alpha-x --now && ssh -i k root@h 'rm -rf /' | tee out.txt")["heads"],
+                         ["systemctl restart", "ssh", "tee"])
+
+    def test_record_named_like_a_record_is_found_outside_reviews_after_other_names(self):
+        root = tempfile.mkdtemp()
+        for n in ("a.md", "b.md", "c.md", "d.md"):
+            open(os.path.join(root, n), "w", encoding="utf-8").write("x")
+        out = os.path.join(root, "my projects", "notes")
+        os.makedirs(out)
+        rec = os.path.join(out, "tk1074-verifier-2026-12-14.md")
+        open(rec, "w", encoding="utf-8").write(RECORD2)
+        other = os.path.join(out, "plain.md")
+        open(other, "w", encoding="utf-8").write("x")
+        text = "Read a.md b.md c.md d.md first, see " + other + "\nrecord " + rec
+        got = H.SC.record_paths(text, {"cwd": root})
+        self.assertIn(rec, got)
+        self.assertEqual(got[0], rec)
+        self.assertLessEqual(len(got), 3)  # a file that is no record does not grow the cap
+        r = H.on_subagent_stop({"hook_event_name": "SubagentStop", "agent_type": "verifier", "cwd": root, "last_assistant_message": "LAND x abc1234\n" + text})
+        self.assertIsNone(r)
+        many = "".join(" %s" % os.path.join(out, "tk%d-critic-2026-12-14.md") % n for n in range(1, 6))
+        for n in range(1, 6):
+            open(os.path.join(out, "tk%d-critic-2026-12-14.md" % n), "w", encoding="utf-8").write("x")
+        self.assertEqual(len(H.SC.record_paths(many, {"cwd": root})), 5)  # every record-form file counts, no cap of 3
+
 
 if __name__ == "__main__":
     unittest.main()

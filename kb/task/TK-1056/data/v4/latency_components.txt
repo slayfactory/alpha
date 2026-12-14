@@ -1,0 +1,8 @@
+RTT srv -> binance fstream (TCP connect, 1/s): files 2026-11-13 .. 2026-12-14, probes 2395112, answered 2393020 (0.09 % null)
+  ms p50 237.7 p90 347.3 p99 469.6 p99.9 1453.5
+collector trade lag (exchange event time -> srv receive), 10-s windows 2019282, 2026-11-12 .. 2026-12-09
+  window p50 across windows: p10 113.7 p50 115.7 p90 123.9 p99 299.0 ms
+  window p99 across windows: p10 123.9 p50 153.6 p90 364.5 p99 7929.9 ms
+  share of windows with p50 > 300 ms 0.010, p99 > 300 ms 0.140, p99 > 1000 ms 0.023
+  2026-11: windows 1370923, p50 med 116 p90 118, p99 med 150 p90 307
+  2026-12: windows 648359, p50 med 116 p90 166, p99 med 178 p90 471

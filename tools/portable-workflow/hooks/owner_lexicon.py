@@ -36,7 +36,7 @@ def time_checks(b):
         if TIME_RANGE.search(sn) and ESTIMATE_CTX.search(sn) and not any(i == "time-range" for i, _ in out):
             out.append(("time-range", "Срок — одно число, самый короткий (одно время, без диапазона)."))
         if TIME_EST.search(sn) and LABEL_WORD.search(sn) and not any(i == "time-label" for i, _ in out):
-            out.append(("time-label", "Срок без пометки догадка/модель."))
+            out.append(("time-label", "Срок — одно число, без пометки догадка / модель."))
     return out
 
 
