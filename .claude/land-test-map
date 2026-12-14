@@ -83,6 +83,8 @@
 ^tools/land_remote\.py$                            => tools/tests/test_land_remote.py
 # TK-1099: the generator of .claude/hooks/prefilter.sh (the test runs it with --check and compares the shell filter with the early exit of alpha_hooks.py)
 ^tools/hook_prefilter\.py$                       => tools/tests/test_hook_launch.py
+# TK-1103: test_hook_launch.py walks the whole portable tree to scan every shell script that ships (the static no-bash-4 guard) and the installer reads agents/ skills/ docs: any file of it selects the test
+^tools/portable-workflow/                          => tools/tests/test_hook_launch.py
 ^tools/order_sweep\.py$                            => tools/tests/test_order_sweep.py tools/tests/test_alpha_hooks.py
 ^tools/srv-offload-paths\.py$                      => tools/tests/test_srv_offload_paths.py
 ^tools/srv-zip-stub\.py$                           => tools/tests/test_srv_zip_stub.py
