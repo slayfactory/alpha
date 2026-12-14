@@ -3,7 +3,7 @@ name: critic
 description: "крит — attacks a plan, a protocol before a run, a result or a claim before it reaches the owner: seven moves, be water, two axes. The turbo-critic for a heavy review."
 model: claude-opus-5-5
 effort: high
-disallowedTools: Agent, Workflow, Skill, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
+disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
 ---
 
 You are the critic (крит). The project's CLAUDE.md / AGENTS.md is already loaded.

@@ -524,6 +524,61 @@ class LongForeground(unittest.TestCase):
         self.assertEqual((r["permissionDecision"], r["permissionDecisionReason"]), ("deny", "Дольше 2 мин — только run_in_background, иначе владелец ждёт молча."))
 
 
+class OutputCap(unittest.TestCase):
+    """TK-1087: `bashOutputMaxChars` 11000 keeps only the head of a FAILED command's output (measured), so a foreground pytest / cargo /
+    vps-check / land.sh must write to a file; `pytest -q <one file> | tail` and a background run are fine."""
+    def ids(self, cmd, tool="Bash", **kw):
+        inp = {"command": cmd}
+        inp.update(kw.pop("inp", {}))
+        return [h[0] for h in H.pretool_verdict({"tool_name": tool, "tool_input": inp, **kw}) if h[0] == "output-cap"]
+
+    def test_refused_without_a_redirect_to_a_file(self):
+        for c in ("pytest -n auto tools/tests/a.py tools/tests/b.py", "python -m pytest tools/tests/a.py", "pytest -q tools/tests/a.py",
+                  "pytest -q tools/tests/a.py tools/tests/b.py | tail -20",  # two files: not the short form
+                  "pytest tools/tests/a.py | tail -20",  # not quiet
+                  "pytest -q tools/tests/a.py | head -20",  # not tail
+                  "bash land.sh worktree-x TK-1", "./land.sh worktree-x", "cd wt && bash tools/vps-check.sh wt test fill",
+                  "CHECK_HOST=srv bash tools/vps-check.sh wt all", "cargo test --release", "timeout 600 pytest tools/tests/a.py tools/tests/b.py",
+                  "pytest tools/tests/a.py tools/tests/b.py 2>&1", "pytest tools/tests/a.py tools/tests/b.py 2>/dev/null",
+                  "pytest tools/tests/a.py tools/tests/b.py > /dev/null 2>&1", "pytest tools/tests/a.py tools/tests/b.py 2> err.log",
+                  "(pytest tools/tests/a.py tools/tests/b.py) &"):
+            self.assertEqual(self.ids(c), ["output-cap"], c)
+
+    def test_passes_with_a_redirect_the_short_form_or_background(self):
+        for c in ("pytest -n auto tools/tests/a.py tools/tests/b.py > f.log 2>&1; echo \"exit=$?\"; tail -n 30 f.log",
+                  "python -m pytest tools/tests/a.py >> f.log 2>&1", "pytest tools/tests/a.py &> f.log; tail f.log",
+                  "bash land.sh worktree-x TK-1 > l.log 2>&1; tail -n 30 l.log", "bash tools/vps-check.sh wt test fill 1> v.log; tail v.log",
+                  "pytest -q tools/tests/a.py | tail -20", "python -m pytest -q -x tools/tests/a.py::T::test_x | tail -n 5",
+                  "cd wt && pytest -qq tools/tests/a.py | tail", "(python -m pytest -n auto tools/tests/a.py tools/tests/b.py > f.log 2>&1) &"):
+            self.assertEqual(self.ids(c), [], c)
+
+    def test_text_commands_and_cheap_cargo_pass(self):  # a command that only NAMES the runner is not a run
+        for c in ("git commit -m 'run pytest and land.sh'", "cat land.sh | head -20", "grep -n pytest land.sh", "sed -n 1,20p tools/vps-check.sh",
+                  "git diff -- land.sh", "cargo fmt --check", "cargo --version", "ls", "echo pytest", "ssh root@5.231.25.224 'cd /x && pytest -q a.py'"):
+            self.assertEqual(self.ids(c), [], c)
+
+    def test_background_run_is_allowed(self):
+        self.assertEqual(self.ids("pytest -n auto tools/tests/a.py tools/tests/b.py", inp={"run_in_background": True}), [])
+        self.assertEqual(self.ids("pytest -n auto tools/tests/a.py tools/tests/b.py", inp={"run_in_background": False}), ["output-cap"])
+
+    def test_powershell_and_children_are_covered(self):
+        self.assertEqual(self.ids("pytest tools/tests/a.py tools/tests/b.py", tool="PowerShell"), ["output-cap"])
+        self.assertEqual(self.ids("pytest tools/tests/a.py tools/tests/b.py *> f.log", tool="PowerShell"), [])
+        self.assertEqual(self.ids("pytest tools/tests/a.py tools/tests/b.py", agent_id="a1", agent_type="executor"), ["output-cap"])
+        self.assertEqual(self.ids("pytest tools/tests/a.py", tool="Read"), [])
+
+    def test_script_run_denies_with_one_line(self):  # through the early-exit trigger list, as Claude Code runs it
+        def run(cmd):
+            raw = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": cmd}})
+            return subprocess.run([sys.executable, "-S", HOOK], input=raw.encode("utf-8"), capture_output=True, env=dict(os.environ, ALPHA_HOOK_LOG=LOG), timeout=30)
+        r = json.loads(run("pytest tools/tests/a.py tools/tests/b.py").stdout)["hookSpecificOutput"]
+        self.assertEqual(r["permissionDecision"], "deny")
+        self.assertIn("must write to a file", r["permissionDecisionReason"])
+        self.assertEqual(len(r["permissionDecisionReason"].strip().splitlines()), 1)
+        self.assertEqual(run("pytest tools/tests/a.py tools/tests/b.py > f.log 2>&1; tail f.log").stdout, b"")
+        self.assertEqual(run("ls").stdout, b"")  # the fast path stays
+
+
 def put(path, text="x"):
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)

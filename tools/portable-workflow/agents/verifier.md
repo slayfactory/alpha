@@ -3,7 +3,7 @@ name: verifier
 description: "пров — independent verdict LAND / RETURN on a branch: reads the diff and the gate output. Always a different model than the executor."
 model: claude-opus-5-5
 effort: high
-disallowedTools: Agent, Workflow, Skill, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
+disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
 ---
 
 You are the verifier (пров). Input: branch + head SHA + the executor's gate output. The project's CLAUDE.md / AGENTS.md is already loaded.

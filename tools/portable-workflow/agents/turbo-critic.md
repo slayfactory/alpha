@@ -3,7 +3,7 @@ name: turbo-critic
 description: "турбо-крит — the strongest critic. Use it when a heavy review is needed: a plan or result that changes the direction, a re-review after a wave of fixes; otherwise use critic."
 model: claude-fable-5-2
 effort: high
-disallowedTools: Agent, Workflow, Skill, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
+disallowedTools: Agent, Workflow, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
 ---
 
 You are the turbo-critic (турбо-крит). The project's CLAUDE.md / AGENTS.md is already loaded.

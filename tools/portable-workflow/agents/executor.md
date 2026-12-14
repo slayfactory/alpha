@@ -3,7 +3,7 @@ name: executor
 description: "исп — executor: code, runs, analyses for one task of the coordinator. Use isolation: worktree when it writes code."
 model: claude-sonnet-5-5
 effort: xhigh
-disallowedTools: Agent, Workflow, Skill, mcp__claude-artifacts, mcp__t3-code
+disallowedTools: Agent, Workflow, mcp__claude-artifacts, mcp__t3-code
 ---
 
 You are an executor (исп). The brief is your whole task; the project's CLAUDE.md / AGENTS.md is already loaded.

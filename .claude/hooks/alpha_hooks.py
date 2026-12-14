@@ -12,13 +12,14 @@ guard that is off must not look like a pass). Names the tests and tools read (`H
 import sys
 
 _STDIN = None
+_CAP_TRIGGERS = ("pytest", "cargo", "vps-check", "land.sh")  # TK-1087 output-cap rule (output_cap_pretool below)
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _ALPHA_TRIGGERS = ("timeout", "kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
              "collect", "tick-store", "liq-vendor", "/data/bnws", "/data/bbws", "/data/health", "/data/p42", "/data/srv-cold", '"Agent"', '"Task"',
              "claude-artifacts", "send_to_user", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-land", "alpha_land", "HOME", "USERPROFILE", " am ", "land.sh")  # every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _STDIN = sys.stdin.read()
-    if '"PreToolUse"' in _STDIN and not any(t.lower() in _STDIN.lower() for t in _ALPHA_TRIGGERS):  # case-insensitive: `GIT.EXE`
+    if '"PreToolUse"' in _STDIN and not any(t.lower() in _STDIN.lower() for t in _ALPHA_TRIGGERS + _CAP_TRIGGERS):  # case-insensitive: `GIT.EXE`
         sys.exit(0)
 
 import json
@@ -296,6 +297,92 @@ def land_pretool(d):
 
 
 W.PRETOOL_EXT.append(land_pretool)
+
+
+# ---------- the output-cap guard (TK-1087): `bashOutputMaxChars` 11000 keeps only the HEAD of a failed command's output ----------
+# Measured on Claude Code 2.1.346: a failed command over the cap arrives as its first 11000 characters, the last line (the test summary) lost, no file path.
+# So a foreground pytest / cargo / vps-check / land.sh writes to a file and the child reads its tail; a background run is written to a file by the harness.
+CAP_MSG = ("A foreground pytest / cargo / vps-check / land.sh must write to a file (a failed run over 11000 characters loses its tail): "
+           "`cmd > f.log 2>&1; echo \"exit=$?\"; tail -n 30 f.log`; `-q` on one test file piped to `tail` is fine.")
+CAP_SEP = re.compile(r"(\|\||&&|[;|\n&])")
+CAP_FD_DUP = re.compile(r"(\d*)>&(\d+|-)")
+CAP_REDIR = re.compile(r"(\d*|\*)>>?\s*([^\s;&|<>()\x00]+)")  # fd "" / 1 / * = stdout (2> is stderr only); `&>` is rewritten to `1>` before
+CAP_WRAP = ("time", "sudo", "env", "nohup", "exec", "command", "nice")
+CAP_SCRIPTS = ("vps-check.sh", "land.sh")
+CAP_QUIET = re.compile(r"^(?:--quiet|-[a-zA-Z]*q[a-zA-Z]*)$")
+
+
+def cap_kind(seg):
+    """The long-output runner a shell segment starts: pytest / cargo / vps-check.sh / land.sh, else None (git, grep, cat … that only name them pass)."""
+    words = seg.replace("\x00", "").lstrip("({ \t").split()  # a subshell / group `(pytest …) &` is the same run
+    while words and (words[0] in CAP_WRAP or ("=" in words[0] and not words[0].startswith(("-", "/", ".")))):
+        words = words[1:]
+    if words and words[0] == "timeout":  # `timeout 600 pytest …`
+        words = words[2:]
+    if not words:
+        return None
+    base = lambda w: re.sub(r"\.exe$", "", w.replace("\\", "/").rsplit("/", 1)[-1].lower())
+    w0 = base(words[0])
+    if w0 in ("pytest", "py.test"):
+        return "pytest"
+    if w0 in ("python", "python3", "py") and any(a == "-m" and b == "pytest" for a, b in zip(words, words[1:])):
+        return "pytest"
+    if w0 == "cargo":
+        sub = next((w for w in words[1:] if not w.startswith(("-", "+"))), "")
+        return "cargo" if sub in CARGO_LOCAL else None
+    if w0 in CAP_SCRIPTS:
+        return w0
+    if w0 in ("bash", "sh", "zsh", "source", "."):
+        script = next((w for w in words[1:] if not w.startswith("-")), "")
+        return base(script) if base(script) in CAP_SCRIPTS else None
+    return None
+
+
+def cap_to_file(seg):
+    """True when the segment redirects its STDOUT to a file (`> f`, `>> f`, `1> f`, `&> f`); `2>&1`, `2> f` and /dev/null do not."""
+    for m in CAP_REDIR.finditer(seg):
+        if m.group(1) in ("", "1", "*") and not m.group(2).lower().startswith(("/dev/null", "$null", "nul")):
+            return True
+    return False
+
+
+def cap_quiet_one_file_tail(seg, sep, nxt):
+    """The allowed short form: `pytest -q one_file.py | tail …` (the summary is the tail, the exit code of tail is 0, the result is short)."""
+    words = seg.split()
+    if cap_kind(seg) != "pytest" or sep != "|" or not nxt.split() or nxt.split()[0] != "tail":
+        return False
+    files = [w for w in words if ".py" in w and not w.startswith("-")]
+    return len(files) == 1 and any(CAP_QUIET.match(w) for w in words)
+
+
+def output_cap_verdict(cmd):
+    """[(pattern id, message)] — a foreground long-output runner without a stdout redirect to a file."""
+    flat = SC.QUOTED.sub('""', SC.strip_heredocs(cmd))
+    flat = CAP_FD_DUP.sub(lambda m: m.group(1) + ">\x00" + m.group(2), flat).replace("&>>", "1>>").replace("&>", "1>")
+    parts = CAP_SEP.split(flat)
+    for i in range(0, len(parts), 2):
+        seg = parts[i].strip()
+        sep = parts[i + 1] if i + 1 < len(parts) else ""
+        nxt = parts[i + 2].strip() if i + 2 < len(parts) else ""
+        if cap_kind(seg) and not cap_to_file(seg) and not cap_quiet_one_file_tail(seg, sep, nxt):
+            return [("output-cap", CAP_MSG)]
+    return []
+
+
+def output_cap_pretool(d):
+    tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
+    if tool not in W.SHELL_TOOLS or not isinstance(inp, dict):
+        return []
+    bg = inp.get("run_in_background")
+    if bg is True or str(bg).strip().lower() == "true":  # the harness writes a background run to a file
+        return []
+    cmd = inp.get("command") or ""
+    if not any(w in cmd.lower() for w in _CAP_TRIGGERS):
+        return []
+    return output_cap_verdict(cmd)
+
+
+W.PRETOOL_EXT.append(output_cap_pretool)
 
 
 def land_records():
