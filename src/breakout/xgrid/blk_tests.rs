@@ -434,6 +434,7 @@ fn run_result_table_equals_the_blocks_own() {
             rules,
             masks: Vec::new(),
             filt: Vec::new(),
+            wts: Vec::new(),
         };
         let mut cs: Vec<Option<ExitC>> = Vec::new();
         for _ in 0..140 {
