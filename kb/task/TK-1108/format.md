@@ -37,7 +37,7 @@ A signal the engine rejects before the portfolio loop can see it (`units` not ok
 | `present` | u8 | 1 = the lot can exist. Lot 1: always 1. Lot 2: 1 when `e2 > 0` and the decision found a fill with lot 1 held open (`lot2_decision` with `lot1_exit = ∞`) |
 | `imm` | u8 | lot 2 filled at lot 1's entry (`p ≥ lp − d` already) — it never cancels |
 | `eod` | u8 | the tape ended before `horizon_ms`: a lot without a trigger exits `Forced` at `last` |
-| `unres` | u8 | the walk stopped at the horizon with the tape still running: an unresolved lot is flagged by the evaluator, never silently closed |
+| `pre` | u8 | `rp` (TK-787): a take or return level was already touched between the signal and the fill, so the lot starts as touched (the engine's `pre_touch`); the kernel starts with `touched = pre != 0`. The `unres` flag of a lot is derived at read time (the walk stopped at the horizon with the tape still running: the evaluator flags it, never silently closes it); the meta carries its count as `n_at_horizon` |
 | `entry_ms`, `p0`, `e` | i64 ×3 | fill time, frame price before slippage, frame entry price with the entry slippage (`e = p0 + frac(|p0|, slip_bps, 1e4)`) |
 | `trig_ms` | i64 | lot 2: the tick ms at which `p ≥ lp − d` fired (cancel rule: `trig_ms + lat_ms ≥ lot1_exit` ⇒ cancelled; `imm` ⇒ never) |
 | `last_ms`, `last_p` | i64 ×2 | last tick walked (the `Forced` exit) |
@@ -72,3 +72,7 @@ Exit: `s`, `n_tp`, `t_low`, `t_high`, `q`, `tpg`, `tpk`, `be`, `bm` (0 / 1 / 2),
 
 ## Rule columns (`xcols.*`, contract for the rule-column executor)
 `xcols.json`: `{"rows": n_sig, "cols": [{"name": "...", "kind": "i32" | "fire_ms", "scale": 1000, "note": "..."}]}`. `xcols.bin`: `n_sig` rows × `cols.len()` values, row-major, `i32` (fixed point, `i32::MIN` = unknown) or, for `fire_ms`, `i64` engine ms of the first moment the rule would fire after the entry (`i64::MAX` = never within the horizon). Row `k` = row `k` of `SIG`. A rule in the grid is `col OP threshold` (a mask on the signal) or `fire_ms` (an exit time that competes with the position's own exit: the earlier wins, the exit fill is read from the stored ticks).
+
+## Derived index (not in the file)
+
+`Table::read` builds `idx: Vec<LotIdx>` per lot from the stored ticks (`xgrid/index.rs`): the segment-head ordinals `hd`, the head minima `smin`, the running-max prices `rb`, the non-decreasing-minimum array `nd`, the R-tick list `rord` / `rp` (running-max updates by price), the first-touch ordinal `t_ord`, and block-minimum hierarchies `Hier` (blocks of 16) over `smin` and `nd`. It is rebuilt in a fraction of the load time and is why the file format did not change for the event kernel.
