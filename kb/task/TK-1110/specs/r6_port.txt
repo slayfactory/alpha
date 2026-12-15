@@ -1,0 +1,16 @@
+# TK-1110 sweep 1, run R6 (K0N + e and K5N + e) portfolio-heavy: exit core x all portfolio keys. Axes in trade order (exit side, then portfolio side); keys not listed stay at the table's base config (K0N and K5N: s 2.5, n_tp 8, t_low 1, t_high 5, q 50, tpg 1, tpk 0, bm 1, tr 1, a 2, rr 2, rf 0.2, rk 1, w2 50; c 5, m 3, mm 60, s_glob 4, w 10, ww 60, p 3, busy 1, reentry 0, fu 1).
+# Every axis carries its base value. Frozen before the first run of the sweep; an edit is an amendment.
+s = 2.5 4 6 8
+n_tp = 4 8
+t_low = 1 1.5 2 3
+t_high = 5 10 15
+rf = 0.1 0.2 0.3
+c = 0 1 2 5 10 15 30 60
+m = 1 2 3 4 5
+mm = 15 30 60 120 240
+s_glob = 2 3 4 5 6 8
+w = 5 10 20 40
+ww = 30 60 120 240 480
+p = 1 2 3 4 5
+busy = 0 1
+reentry = 0 2
