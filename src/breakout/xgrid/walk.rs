@@ -359,6 +359,59 @@ struct PathSt {
     hist: Vec<PRec>,
     /// Trades before this index of `hist` belong to the series a skip already used up.
     base: usize,
+    /// The state after ALL counted trades — `hist.last()` without the read of the list: its exit, the losses in a row ending at it and the exit of the latest stop. Valid after `reset`.
+    last_ext: i64,
+    streak: u32,
+    stop_ext: i64,
+}
+
+impl PathSt {
+    /// The start of a variant: no counted trade.
+    fn reset(&mut self) {
+        self.hist.clear();
+        self.base = 0;
+        self.last_ext = i64::MIN;
+        self.streak = 0;
+        self.stop_ext = NONE_T;
+    }
+
+    /// What a candidate whose signal is at `sig` reads of the counted trades: the losses in a row at the end of those that had exited by `sig` (and were counted after the last skip of the loss
+    /// series), and the exit of the latest stop among them. The common case — the last counted trade has exited — reads the state after all of them; otherwise the prefix of the list that had
+    /// exited is found from its end (the exits rise with the index).
+    #[inline]
+    fn read_at(&self, sig: i64) -> (u32, i64) {
+        let len = self.hist.len();
+        if self.last_ext <= sig {
+            return (
+                self.streak.min(len.saturating_sub(self.base) as u32),
+                self.stop_ext,
+            );
+        }
+        let mut m = len;
+        while m > 0 && self.hist[m - 1].ext > sig {
+            m -= 1;
+        }
+        if m == 0 {
+            return (0, NONE_T);
+        }
+        let r = self.hist[m - 1];
+        (r.streak.min(m.saturating_sub(self.base) as u32), r.stop_ext)
+    }
+
+    /// A trade the pass counted.
+    #[inline]
+    fn count(&mut self, tr: &Tr) {
+        self.streak = if tr.net < 0.0 { self.streak + 1 } else { 0 };
+        if tr.stop {
+            self.stop_ext = tr.ext;
+        }
+        self.last_ext = tr.ext;
+        self.hist.push(PRec {
+            ext: tr.ext,
+            streak: self.streak,
+            stop_ext: self.stop_ext,
+        });
+    }
 }
 
 /// The diagnostic file of the reader parity: the first-come pass of a cell with a rule, line by line.
@@ -947,8 +1000,8 @@ fn fold_any<const WTS: bool>(
 ///
 /// A skipped candidate is not a trade: it takes no place (`fc.busy_until` stays), has no result and is read by no later rule. Both rules look at the same candidate; the loss series is used up
 /// whenever its condition holds, whatever `cd` says. The counted trades close in the order they were counted (one place), so the ones closed by a signal are a prefix of the list and the state
-/// of the rule at the signal is read at the end of that prefix: two numbers per trade, no walk of the history. The state is reset when `fc.busy_until` is at its start value (the first
-/// window of the variant), so `eval.rs` is not opened.
+/// of the rule at the signal is the state after that prefix (`PathSt::read_at`): kept per counted trade (three numbers), read from the end of the list — the state after all of them when the last
+/// one has exited, which is the common case. The state is reset when `fc.busy_until` is at its start value (the first window of the variant), so `eval.rs` is not opened.
 fn fold_path<const WTS: bool>(
     ps: &mut PathSt,
     kept: &mut Option<Kept>,
@@ -964,78 +1017,58 @@ fn fold_path<const WTS: bool>(
         trades.sort_by_key(|x| (x.ent, x.sym));
     }
     if fc.busy_until == i64::MIN {
-        ps.hist.clear();
-        ps.base = 0;
+        ps.reset();
     }
+    let logging = kept.is_some();
     for tr in trades.iter() {
         let mut status = 0u8;
         if tr.ent >= fc.busy_until {
-            let sg = &v.tb.sigs[tr.row as usize];
-            let sig = v.t0 + sg.sig_ms;
-            // the counted trades closed by the signal: the prefix `hist[..m]`
-            let mut m = ps.hist.len();
-            while m > 0 && ps.hist[m - 1].ext > sig {
-                m -= 1;
+            let sig = v.t0 + v.tb.sigs[tr.row as usize].sig_ms;
+            let (series, stop_ext) = ps.read_at(sig);
+            if pc.ln != 0 && series >= pc.ln {
+                status |= 2;
+                ps.base = ps.hist.len();
             }
-            if pc.ln != 0 {
-                let series = if m > ps.base {
-                    ps.hist[m - 1].streak.min((m - ps.base) as u32)
-                } else {
-                    0
-                };
-                if series >= pc.ln {
-                    status |= 2;
-                    ps.base = ps.hist.len();
-                }
-            }
-            if pc.cd_ms != 0 && m > 0 {
-                let st = ps.hist[m - 1].stop_ext;
-                if st != NONE_T && sig - st < pc.cd_ms {
-                    status |= 4;
-                }
+            if pc.cd_ms != 0 && stop_ext != NONE_T && sig - stop_ext < pc.cd_ms {
+                status |= 4;
             }
             if status == 0 {
                 status = 1;
-                let prev = ps.hist.last().copied();
-                ps.hist.push(PRec {
-                    ext: tr.ext,
-                    streak: if tr.net < 0.0 {
-                        prev.map_or(0, |p| p.streak) + 1
-                    } else {
-                        0
-                    },
-                    stop_ext: if tr.stop {
-                        tr.ext
-                    } else {
-                        prev.map_or(NONE_T, |p| p.stop_ext)
-                    },
-                });
+                ps.count(tr);
                 fc.busy_until = tr.ext;
                 acc.take::<WTS>(tr, wcol);
             }
         }
-        if let Some(k) = kept.as_mut() {
-            use std::io::Write as _;
-            let sg = &v.tb.sigs[tr.row as usize];
-            let name =
-                v.tb.meta
-                    .syms
-                    .get(usize::from(tr.sym))
-                    .map_or("?", |x| x.as_str());
-            let _ = writeln!(
-                k.w,
-                "{},{},{name},{},{},{},{},{},{:?},{status}",
-                acc.out.id,
-                v.name,
-                sg.level,
-                sg.sig_ms,
-                tr.ent - v.t0,
-                tr.ext - v.t0,
-                u8::from(tr.stop),
-                tr.net
-            );
+        if logging {
+            if let Some(k) = kept.as_mut() {
+                log_kept(k, v, tr, (acc.out.id, status));
+            }
         }
     }
+}
+
+/// One line of the diagnostic file (`Kept`): out of the loop of `fold_path`, which never takes it unless the file is on.
+#[cold]
+#[inline(never)]
+fn log_kept(k: &mut Kept, v: &View, tr: &Tr, (id, status): (u64, u8)) {
+    use std::io::Write as _;
+    let sg = &v.tb.sigs[tr.row as usize];
+    let name =
+        v.tb.meta
+            .syms
+            .get(usize::from(tr.sym))
+            .map_or("?", |x| x.as_str());
+    let _ = writeln!(
+        k.w,
+        "{id},{},{name},{},{},{},{},{},{:?},{status}",
+        v.name,
+        sg.level,
+        sg.sig_ms,
+        tr.ent - v.t0,
+        tr.ext - v.t0,
+        u8::from(tr.stop),
+        tr.net
+    );
 }
 
 #[cfg(test)]
