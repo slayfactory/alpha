@@ -94,14 +94,14 @@ pub fn read_dump_dir(dir: &Path) -> Result<Vec<Rec>> {
     Ok(out)
 }
 
-struct Run {
-    dir: PathBuf,
-    recs: Vec<Rec>,
-    variants: u64,
+pub(super) struct Run {
+    pub(super) dir: PathBuf,
+    pub(super) recs: Vec<Rec>,
+    pub(super) variants: u64,
 }
 
 impl Run {
-    fn open(dir: &Path) -> Result<Run> {
+    pub(super) fn open(dir: &Path) -> Result<Run> {
         let recs = read_dump_dir(&dir.join("dump"))?;
         let js: serde_json::Value = serde_json::from_slice(
             &fs::read(dir.join("run.json"))
@@ -125,12 +125,12 @@ impl Run {
     }
 
     /// Directory name of the run (the paths of two builds' runs differ, the names do not).
-    fn name(&self) -> &str {
+    pub(super) fn name(&self) -> &str {
         self.dir.file_name().and_then(|n| n.to_str()).unwrap_or("?")
     }
 
     /// sha256 over the boxes in id order (the dump files' own order is the threads' and is not part of it).
-    fn digest(&self) -> String {
+    pub(super) fn digest(&self) -> String {
         let mut h = Sha256::new();
         for r in &self.recs {
             h.update(r.id.to_le_bytes());
@@ -149,7 +149,7 @@ impl Run {
         h.finalize().iter().map(|b| format!("{b:02x}")).collect()
     }
 
-    fn find(&self, id: u64) -> Option<&Rec> {
+    pub(super) fn find(&self, id: u64) -> Option<&Rec> {
         self.recs
             .binary_search_by_key(&id, |r| r.id)
             .ok()
@@ -157,7 +157,7 @@ impl Run {
     }
 
     /// The source of the run (to name a variant): the spec or cell file, the entry line and the rule columns it was run with.
-    fn source(&self) -> Result<Source> {
+    pub(super) fn source(&self) -> Result<Source> {
         let js: serde_json::Value = serde_json::from_slice(&fs::read(self.dir.join("run.json"))?)?;
         let s = |k: &str| {
             js.get(k)
@@ -197,14 +197,14 @@ impl Run {
     }
 }
 
-struct PanelIn {
-    name: String,
-    line: String,
-    base: (usize, u64),
-    runs: Vec<usize>,
+pub(super) struct PanelIn {
+    pub(super) name: String,
+    pub(super) line: String,
+    pub(super) base: (usize, u64),
+    pub(super) runs: Vec<usize>,
 }
 
-fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
+pub(super) fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
     let mut idx: BTreeMap<PathBuf, usize> = BTreeMap::new();
     let mut open = |d: &str, runs: &mut Vec<Run>| -> Result<usize> {
         let p = PathBuf::from(d);
@@ -260,12 +260,34 @@ fn tag_of(run: usize, id: u64) -> u64 {
 
 /// The panel of the runs' boxes with the base cell as the last row (`cells` 1). Rows are tagged `run << 40 | id`.
 fn build_panel(runs: &[Run], p: &PanelIn) -> Result<(MemPanel, usize, u64)> {
+    build_panel_cap(runs, p, None)
+}
+
+/// The loss of one stop of a box over the 17 buckets, fixed point (0 without a stop; negative otherwise).
+pub(super) fn loss_per_stop(x: &Rec) -> i64 {
+    if x.n[0] == 0 {
+        0
+    } else {
+        x.sum[0] / i64::from(x.n[0])
+    }
+}
+
+/// [`build_panel`] with a stratum of the loss of one stop: only boxes whose loss per stop is at most `cap` in size
+/// (`cap` fixed point, positive) stay; the base cell is always the last row (TK-1111).
+pub(super) fn build_panel_cap(
+    runs: &[Run],
+    p: &PanelIn,
+    cap: Option<i64>,
+) -> Result<(MemPanel, usize, u64)> {
     let mut trials = Vec::new();
     let mut cells = Vec::new();
     let mut nets: Vec<[i32; NM]> = Vec::new();
     for &ri in &p.runs {
         let r = runs.get(ri).context("run index")?;
         for x in &r.recs {
+            if cap.is_some_and(|c| -loss_per_stop(x) > c) {
+                continue;
+            }
             trials.push(tag_of(ri, x.id));
             cells.push(x.cells);
             nets.push(x.net);
@@ -460,7 +482,7 @@ pub struct XsOpts {
 }
 
 /// Names of the pick of a fold: run directory name, variant id, its keys, the classes of its trades.
-fn pick_line(
+pub(super) fn pick_line(
     runs: &[Run],
     srcs: &mut BTreeMap<usize, Option<Source>>,
     tag: u64,

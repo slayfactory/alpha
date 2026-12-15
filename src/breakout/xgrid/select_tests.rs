@@ -538,3 +538,76 @@ fn the_lead_core_bars() {
     t3[2] = -1;
     assert!(!lead_core(&ok, &t3));
 }
+
+// ---- TK-1111: the «worst month first» rules, the rank counts, the sign-flip null ----
+
+#[test]
+fn worst_first_rules_pick_the_steady_row() {
+    // A: the largest sum with a month below 0, B: steady
+    let p = panel(&[&[20, -5, 20, 0], &[8, 8, 8, 8]]);
+    let t = walk_forward(&p, &cfg(4, Window::Expanding, Rule::Total)).unwrap();
+    assert_eq!(t.folds[0].trial, 0);
+    let w = walk_forward(&p, &cfg(4, Window::Expanding, Rule::WorstThenTotal)).unwrap();
+    assert_eq!((w.folds[0].trial, w.folds[0].test_net), (1, 8));
+    // A 1 month at or above 0 and the largest sum; B 2 months, worst -2; D 3 months, worst 1, sum 8; E 3 months, worst 2, sum 6
+    let q = panel(&[
+        &[100, -1, -1, 0],
+        &[3, 3, -2, 0],
+        &[1, 1, 6, 0],
+        &[2, 2, 2, 0],
+    ]);
+    let pick = |rule| {
+        walk_forward(&q, &cfg(4, Window::Expanding, rule))
+            .unwrap()
+            .folds[0]
+            .trial
+    };
+    assert_eq!(pick(Rule::Total), 0);
+    assert_eq!(pick(Rule::MonthsUpThenTotal), 2);
+    assert_eq!(pick(Rule::UpWorstTotal), 3);
+    assert_eq!(pick(Rule::WorstThenTotal), 3);
+}
+
+#[test]
+fn worst_first_rules_follow_a_rolling_window() {
+    // window of 3 months: at the fold testing month 4 the window is months 1..3
+    let p = panel(&[&[50, -9, 1, 1, 0, 0], &[2, 2, 2, 2, 7, 7]]);
+    let mut c = cfg(6, Window::Rolling(3), Rule::WorstThenTotal);
+    c.min_train = 3;
+    let r = walk_forward(&p, &c).unwrap();
+    // months 0..2: worsts -9 and 2 -> row 1; months 1..3: -9 and 2 -> row 1; months 2..4: 0 and 2 -> row 1
+    assert!(r.folds.iter().all(|f| f.trial == 1));
+}
+
+#[test]
+fn rank_counts_split_above_and_equal() {
+    let p = three();
+    // month 3 holds -50, 1, 5
+    assert_eq!(rank_counts(&p, 3, 1), (1, 1));
+    assert_eq!(rank_counts(&p, 3, -50), (2, 1));
+    assert_eq!(rank_counts(&p, 3, 99), (0, 0));
+}
+
+#[test]
+fn flip_null_is_seeded_and_scores_the_sum_of_differences() {
+    // row 0 is the base, row 1 = base + 1 in every month
+    let p = MemPanel::from_rows(&[vec![10; 6], vec![11; 6]]);
+    let mut c = cfg(6, Window::Expanding, Rule::Total);
+    c.threads = 1;
+    let a = flip_null(&p, &c, 0, 400).unwrap();
+    c.threads = 3;
+    let b = flip_null(&p, &c, 0, 400).unwrap();
+    assert_eq!(a, b, "the draws do not depend on the thread count");
+    assert_eq!((a.real_sum, a.real_pos, a.folds), (3, 3, 3));
+    // a draw reaches 3 only when the three test signs are all + and the training sums back row 1: about 1 in 16
+    assert!(a.ge_sum > 0 && a.ge_sum < 100, "{}", a.ge_sum);
+    assert!(a.lo5 <= 0 && a.hi95 >= 0);
+}
+
+#[test]
+fn flip_null_of_a_panel_without_differences_is_always_reached() {
+    let p = MemPanel::from_rows(&[vec![10; 6], vec![10; 6]]);
+    let f = flip_null(&p, &cfg(6, Window::Expanding, Rule::Total), 0, 50).unwrap();
+    assert_eq!((f.real_sum, f.ge_sum, f.ge_pos), (0, 50, 50));
+    assert!(flip_null(&p, &cfg(6, Window::Expanding, Rule::Total), 9, 5).is_err());
+}

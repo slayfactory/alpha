@@ -235,6 +235,36 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 5)]
         min_train: usize,
     },
+    /// TK-1111: the nulls and selectors the turbo-critic's record of wide sweep 1 names, from the stored box dumps (no engine run): the within-month rank of the pick,
+    /// the sign flip of the fold differences (picks held, and with re-selection), Holm per family, the «worst month first» selectors and the strata of the loss of one stop;
+    /// with `--titrate <run dir>[,…]` the boxes whose description holds every `key=v1|v2` of `--filter` are printed instead (`kb/task/TK-1111/protocol.md`).
+    Xnull {
+        /// Panel file, as for `xselect`.
+        #[arg(long)]
+        panels: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1000)]
+        draws: u32,
+        #[arg(long, default_value_t = 1111)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, default_value_t = 5)]
+        min_train: usize,
+        /// Panel names to read (comma list; empty = all).
+        #[arg(long, default_value = "")]
+        only: String,
+        /// Substrings of panel names to leave out (comma list).
+        #[arg(long, default_value = "UNION")]
+        skip: String,
+        /// Run directories (comma list) whose boxes are printed; the nulls are not computed.
+        #[arg(long)]
+        titrate: Option<String>,
+        /// With `--titrate`: `key=v1|v2 key2=v` over the description of the first variant of a box.
+        #[arg(long, default_value = "")]
+        filter: String,
+    },
     /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
     /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
     Xcols {
@@ -621,6 +651,29 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             seed,
             threads,
             min_train,
+        }),
+        BreakoutCommand::Xnull {
+            panels,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
+            only,
+            skip,
+            titrate,
+            filter,
+        } => super::xgrid::xnull::run(super::xgrid::xnull::XnOpts {
+            panels,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
+            only,
+            skip,
+            titrate,
+            filter,
         }),
         BreakoutCommand::Xcols {
             tables,

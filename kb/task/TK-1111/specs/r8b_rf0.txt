@@ -1,0 +1,10 @@
+# TK-1111 sweep 2, run R8b: the return exit off (`rf 0`, `rk 0`: `rk 1` needs rf > 0), the same other axes as R8a. Count: 12 x 1 x 5 x 2 x 2 x 4 x 14 = 13 440 exit configs. R8a + R8b = 161 280.
+# DRAFT, not frozen (see R8a). The portfolio keys bind here (rf 0: 36 / 72-variant boxes in sweep 1), so this run is also checked at the base portfolio by a second call of the stored-dump reader.
+s = 2.5 3 3.5 4 4.5 5 5.5 6 6.5 7 8 10
+rf = 0
+rk = 0
+t_low = 1 1.5 2 2.5 3
+t_high = 5 10
+n_tp = 4 8
+w2 = 30 50 70 90
+xr = none burst_a2_W60 burst_a3_W30 burst_a3_W60 burst_a5_W30 burst_a5_W60 absorb_a3_t1bp_Z100 absorb_a3_t1bp_Znone absorb_a5_t1bp_Z100 absorb_a5_t1bp_Znone absorb_a5_t0.1atr_Z100 absorb_a5_t0.1atr_Znone absorb_a5_t0.25atr_Z100 absorb_a5_t0.25atr_Znone

@@ -197,6 +197,10 @@ pub enum Rule {
     Total,
     /// The most months at or above 0, then the largest sum.
     MonthsUpThenTotal,
+    /// TK-1111: the largest worst training month first (owner 28.09: «not minus in each month»), then the largest sum.
+    WorstThenTotal,
+    /// TK-1111: the most months at or above 0, then the largest worst month, then the largest sum.
+    UpWorstTotal,
 }
 
 impl Rule {
@@ -204,7 +208,17 @@ impl Rule {
         match self {
             Rule::Total => "largest sum of the training months",
             Rule::MonthsUpThenTotal => "most training months at or above 0, then the largest sum",
+            Rule::WorstThenTotal => "largest worst training month, then the largest sum",
+            Rule::UpWorstTotal => {
+                "most training months at or above 0, then the largest worst month, then the largest sum"
+            }
         }
+    }
+
+    /// The score is a sum over the months of the window (so a step adds and drops one month). The two TK-1111 rules
+    /// read the whole window of every record and are computed again at each fold.
+    fn additive(self) -> bool {
+        matches!(self, Rule::Total | Rule::MonthsUpThenTotal)
     }
 }
 
@@ -482,6 +496,43 @@ fn accumulate(scores: &mut [i64], col: &[u8], rule: Rule, sign: i64) {
                 *s += sign * (x + if x >= 0 { UP } else { 0 });
             }
         }
+        // not additive: `window_scores` computes them from the whole window
+        Rule::WorstThenTotal | Rule::UpWorstTotal => {}
+    }
+}
+
+/// Weight of the worst month in the composite score of the TK-1111 rules (the sum stays below 2^29 fixed-point units,
+/// i.e. 54 000 % of the deposit) and of the count of months at or above 0 (at most 16).
+const WORST_W: i64 = 1 << 30;
+const UPCNT_W: i64 = 1 << 52;
+
+/// Scores of the non-additive rules over the window `ord[lo..=hi]`, one pass per month column.
+fn window_scores<P: Panel>(
+    p: &P,
+    ord: &[usize],
+    lo: usize,
+    hi: usize,
+    rule: Rule,
+    scores: &mut [i64],
+) {
+    let n = scores.len();
+    let mut sum = vec![0i64; n];
+    let mut worst = vec![i64::MAX; n];
+    let mut up = vec![0i64; n];
+    for &m in ord.get(lo..=hi).unwrap_or(&[]) {
+        for (r, c) in p.col(m).chunks_exact(4).enumerate() {
+            let x = i64::from(i32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+            sum[r] += x;
+            worst[r] = worst[r].min(x);
+            up[r] += i64::from(x >= 0);
+        }
+    }
+    for (r, s) in scores.iter_mut().enumerate() {
+        *s = match rule {
+            Rule::WorstThenTotal => worst[r] * WORST_W + sum[r],
+            Rule::UpWorstTotal => up[r] * UPCNT_W + worst[r] * WORST_W + sum[r],
+            _ => sum[r],
+        };
     }
 }
 
@@ -518,14 +569,20 @@ fn walk<P: Panel, F: FnMut(&Step<'_>)>(
         Window::Rolling(w) => w,
         Window::Expanding => usize::MAX,
     };
+    let additive = cfg.rule.additive();
     for j in 0..ord.len().saturating_sub(1) {
-        accumulate(scores, p.col(ord[j]), cfg.rule, 1);
-        if j >= w {
-            accumulate(scores, p.col(ord[j - w]), cfg.rule, -1);
+        if additive {
+            accumulate(scores, p.col(ord[j]), cfg.rule, 1);
+            if j >= w {
+                accumulate(scores, p.col(ord[j - w]), cfg.rule, -1);
+            }
         }
         let lo = (j + 1).saturating_sub(w);
         if j + 1 - lo < cfg.min_train {
             continue;
+        }
+        if !additive {
+            window_scores(p, ord, lo, j, cfg.rule, scores);
         }
         let row = argmax(scores);
         let (train_sum, train_best) = (lo..=j).fold((0i64, i32::MIN), |(s, b), i| {
@@ -637,6 +694,184 @@ fn null_draws<P: Panel>(p: &P, cfg: &WfCfg, folds: usize) -> Vec<DrawRows> {
         }
     }
     out
+}
+
+/// Variants (cells) strictly above `test` and equal to it in month column `month` (the pick's own cells are among the equal ones).
+pub fn rank_counts<P: Panel>(p: &P, month: usize, test: i32) -> (u64, u64) {
+    let (mut above, mut equal) = (0u64, 0u64);
+    for (row, c) in p.col(month).chunks_exact(4).enumerate() {
+        let x = i32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+        if x > test {
+            above += p.cells(row);
+        } else if x == test {
+            equal += p.cells(row);
+        }
+    }
+    (above, equal)
+}
+
+/// A panel read with the sign of some months turned around the base row: x becomes 2·base − x in those months, so the
+/// difference of every record to the base cell changes sign there and the base cell itself stays (TK-1111).
+struct FlipPanel<'a, P: Panel> {
+    inner: &'a P,
+    neg: Vec<bool>,
+    cols: Vec<Vec<u8>>,
+}
+
+impl<'a, P: Panel> FlipPanel<'a, P> {
+    fn new(inner: &'a P) -> Self {
+        FlipPanel {
+            inner,
+            neg: vec![false; inner.months()],
+            cols: vec![Vec::new(); inner.months()],
+        }
+    }
+
+    fn set(&mut self, signs: &[bool], base: usize) {
+        for (m, &flip) in signs.iter().enumerate().take(self.neg.len()) {
+            self.neg[m] = flip;
+            if !flip {
+                continue;
+            }
+            let src = self.inner.col(m);
+            let b = i64::from(at(src, base));
+            let dst = &mut self.cols[m];
+            dst.clear();
+            dst.reserve(src.len());
+            for c in src.chunks_exact(4) {
+                let x = i64::from(i32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+                let y = (2 * b - x).clamp(i64::from(i32::MIN), i64::from(i32::MAX));
+                dst.extend_from_slice(&(y as i32).to_le_bytes());
+            }
+        }
+    }
+}
+
+impl<P: Panel> Panel for FlipPanel<'_, P> {
+    fn n(&self) -> usize {
+        self.inner.n()
+    }
+    fn months(&self) -> usize {
+        self.inner.months()
+    }
+    fn col(&self, m: usize) -> &[u8] {
+        if self.neg[m] {
+            &self.cols[m]
+        } else {
+            self.inner.col(m)
+        }
+    }
+    fn trial(&self, row: usize) -> u64 {
+        self.inner.trial(row)
+    }
+    fn cells(&self, row: usize) -> u64 {
+        self.inner.cells(row)
+    }
+}
+
+/// The differences «pick − base cell, same month» of the folds of one walk.
+fn fold_deltas<P: Panel>(p: &P, cfg: &WfCfg, base: usize, scores: &mut [i64]) -> Vec<i32> {
+    let mut ord: Vec<usize> = (0..cfg.months).collect();
+    if cfg.reverse {
+        ord.reverse();
+    }
+    let mut ds = Vec::new();
+    walk(p, &ord, cfg, scores, |st| {
+        ds.push(st.test - at(p.col(st.month), base));
+    });
+    ds
+}
+
+/// TK-1111: the sign-flip null WITH re-selection. Under «no variant differs from the base cell» the difference of a
+/// variant to the base in a month is as likely above as below 0, and the months carry one sign each for all variants
+/// (the dependence between variants stays). Per draw every month's differences are multiplied by one common random sign,
+/// the same rule picks on the training months of the flipped panel and the fold differences are read in the test months:
+/// the selection on noise of the same N and the same correlation between variants. The statistic is the sum of the
+/// fold differences and the number of folds above 0; the draw is seeded and numbered, so the thread count changes nothing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FlipNull {
+    pub draws: u32,
+    pub folds: usize,
+    /// The real sum of the fold differences (fixed point) and the folds above 0.
+    pub real_sum: i64,
+    pub real_pos: usize,
+    /// Draws whose sum is at or above the real one; draws whose folds above 0 are at or above the real count.
+    pub ge_sum: u32,
+    pub ge_pos: u32,
+    /// 5th and 95th of the draws' sums.
+    pub lo5: i64,
+    pub hi95: i64,
+}
+
+/// The null of [`FlipNull`] for the walk `cfg` of `p` against the base row `base` (`cfg.null_draws` is not used).
+pub fn flip_null<P: Panel>(p: &P, cfg: &WfCfg, base: usize, draws: u32) -> Result<FlipNull> {
+    ensure!(
+        base < p.n(),
+        "base row {base} outside the panel of {} records",
+        p.n()
+    );
+    ensure!(
+        cfg.months >= 2 && cfg.months <= p.months() && cfg.months > cfg.min_train,
+        "months {} leave no fold (panel {}, min_train {})",
+        cfg.months,
+        p.months(),
+        cfg.min_train
+    );
+    let mut scores = vec![0i64; p.n()];
+    let real = fold_deltas(p, cfg, base, &mut scores);
+    ensure!(!real.is_empty(), "the walk has no fold");
+    let real_sum: i64 = real.iter().map(|&d| i64::from(d)).sum();
+    let real_pos = real.iter().filter(|&&d| d > 0).count();
+    let threads = cfg.threads.clamp(1, (draws as usize).max(1));
+    let parts: Vec<Vec<(usize, i64, usize)>> = std::thread::scope(|s| {
+        let hs: Vec<_> = (0..threads)
+            .map(|t| {
+                s.spawn(move || {
+                    let mut scores = vec![0i64; p.n()];
+                    let mut fp = FlipPanel::new(p);
+                    let mut mine = Vec::new();
+                    for d in (t..draws as usize).step_by(threads) {
+                        let mut st = cfg.seed ^ (d as u64).wrapping_mul(0xA24B_AED4_963E_E407);
+                        let signs: Vec<bool> = (0..p.months())
+                            .map(|_| splitmix(&mut st) & 1 == 1)
+                            .collect();
+                        fp.set(&signs, base);
+                        let ds = fold_deltas(&fp, cfg, base, &mut scores);
+                        mine.push((
+                            d,
+                            ds.iter().map(|&x| i64::from(x)).sum::<i64>(),
+                            ds.iter().filter(|&&x| x > 0).count(),
+                        ));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        hs.into_iter()
+            .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    });
+    let mut all: Vec<(usize, i64, usize)> = parts.into_iter().flatten().collect();
+    all.sort_unstable_by_key(|r| r.0);
+    let mut sums: Vec<i64> = all.iter().map(|r| r.1).collect();
+    let ge_sum = sums.iter().filter(|&&x| x >= real_sum).count() as u32;
+    let ge_pos = all.iter().filter(|r| r.2 >= real_pos).count() as u32;
+    sums.sort_unstable();
+    let (lo5, hi95) = if sums.is_empty() {
+        (0, 0)
+    } else {
+        (pctl(&sums, 5), pctl(&sums, 95))
+    };
+    Ok(FlipNull {
+        draws,
+        folds: real.len(),
+        real_sum,
+        real_pos,
+        ge_sum,
+        ge_pos,
+        lo5,
+        hi95,
+    })
 }
 
 /// The walk-forward selection of the panel by `cfg`.

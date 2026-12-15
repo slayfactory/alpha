@@ -1,0 +1,10 @@
+# TK-1111 sweep 2, run R8a (K0N + e, and K5N + e): the dense exit core at the base portfolio. Axes in trade order (exit side); keys not listed stay at the table's base config (s 2.5, n_tp 8, t_low 1, t_high 5, q 50, tpg 1, tpk 0, bm 1, tr 1, a 2, rr 2, rf 0.2, rk 1, w2 50; c 5, m 3, mm 60, s_glob 4, w 10, ww 60, p 3, busy 1, reentry 0, fu 1).
+# DRAFT, not frozen: it is frozen (sha256 in SHA256SUMS) when the protocol is registered. Return line with `rk 1` (rf > 0). Count: 12 x 11 x 5 x 2 x 2 x 4 x 14 = 147 840 exit configs, one portfolio config, so 147 840 variants.
+s = 2.5 3 3.5 4 4.5 5 5.5 6 6.5 7 8 10
+rf = 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.6 0.75 1
+rk = 1
+t_low = 1 1.5 2 2.5 3
+t_high = 5 10
+n_tp = 4 8
+w2 = 30 50 70 90
+xr = none burst_a2_W60 burst_a3_W30 burst_a3_W60 burst_a5_W30 burst_a5_W60 absorb_a3_t1bp_Z100 absorb_a3_t1bp_Znone absorb_a5_t1bp_Z100 absorb_a5_t1bp_Znone absorb_a5_t0.1atr_Z100 absorb_a5_t0.1atr_Znone absorb_a5_t0.25atr_Z100 absorb_a5_t0.25atr_Znone
