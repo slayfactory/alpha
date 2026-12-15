@@ -1,11 +1,12 @@
 //! TK-1108: the evaluator driver — worker threads over exit configs; per exit config the outcomes of all signals once (`kernel::sig_out`), then every portfolio config walks them
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
+use super::blk::Blk;
 use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
-use super::walk::{walk, Acc, Fc, LazyOuts, Margin, PortC, Scratch, VarOut, View, NB};
+use super::walk::{walk, Acc, Fc, LazyOuts, Margin, PortC, Scratch, VarOut, View, Wo, NB};
 use anyhow::Result;
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
@@ -189,22 +190,28 @@ fn thread_cpu_ns() -> u64 {
 
 /// Per-thread buffers of the outcomes of every window under the current exit config (see `walk::LazyOuts`).
 struct Buf {
-    outs: Vec<Vec<SigOut>>,
+    outs: Vec<Vec<Wo>>,
     stamp: Vec<Vec<u32>>,
     gen: u32,
     memo: Memo2,
+    /// Every outcome is computed up front and kept (rung 8: no stamps).
+    eager: bool,
 }
 
 impl Buf {
-    fn new(views: &[View]) -> Buf {
+    fn new(views: &[View], eager: bool) -> Buf {
         Buf {
             outs: views
                 .iter()
-                .map(|v| vec![SigOut::default(); v.tb.sigs.len()])
+                .map(|v| vec![Wo::default(); v.tb.sigs.len()])
                 .collect(),
-            stamp: views.iter().map(|v| vec![0u32; v.tb.sigs.len()]).collect(),
+            stamp: views
+                .iter()
+                .map(|v| vec![0u32; if eager { 0 } else { v.tb.sigs.len() }])
+                .collect(),
             gen: 0,
             memo: Memo2::default(),
+            eager,
         }
     }
 }
@@ -237,6 +244,8 @@ fn walk_all<const REC: bool>(
             stamp: st,
             gen: buf.gen,
             memo: &buf.memo,
+            full: None,
+            eager: buf.eager,
         };
         walk::<REC>(scratch, v, &mut lz, pc, acc, &mut fc);
     }
@@ -478,8 +487,10 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .as_ref()
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                     };
-                    let mut bufs: Vec<Buf> = (0..blk).map(|_| Buf::new(views)).collect();
+                    let mut bufs: Vec<Buf> =
+                        (0..blk).map(|_| Buf::new(views, o.rung >= 8)).collect();
                     let mm = Memo2::default();
+                    let mut bk = Blk::default();
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
@@ -499,7 +510,23 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         for b in bufs.iter_mut().take(cs.len()) {
                             b.gen = b.gen.wrapping_add(1).max(1);
                         }
-                        if !lazy {
+                        if o.rung >= 8 {
+                            // rung 8: the block's configs in groups, the searches once per group and lot (`blk.rs`); the outcomes go to the buffers of the configs
+                            bk.begin(&cs);
+                            for (vi, v) in views.iter().enumerate() {
+                                for (i, sg) in v.tb.sigs.iter().enumerate() {
+                                    if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
+                                        continue;
+                                    }
+                                    bk.signal(&cs, (&v.tb, sg, i), &v.rules, &mm);
+                                    for (k, b) in bufs.iter_mut().take(cs.len()).enumerate() {
+                                        if !bk.is_none(k) {
+                                            b.outs[vi][i] = bk.tmp[k];
+                                        }
+                                    }
+                                }
+                            }
+                        } else if !lazy {
                             // every outcome up front: lot by lot, the block's configs over one lot
                             for (vi, v) in views.iter().enumerate() {
                                 for (i, sg) in v.tb.sigs.iter().enumerate() {
@@ -508,14 +535,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                     }
                                     for (c, b) in cs.iter().zip(bufs.iter_mut()) {
                                         if let Some(c) = c {
-                                            b.outs[vi][i] = sig_out(
+                                            b.outs[vi][i] = Wo::of(&sig_out(
                                                 c,
                                                 &v.tb,
                                                 sg,
                                                 kernel,
                                                 v.rules.at(c.rule, i),
                                                 &mm,
-                                            );
+                                            ));
                                             b.stamp[vi][i] = b.gen;
                                         }
                                     }
@@ -648,7 +675,8 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 /// Per-trade rows of one exit config in the engine's `short-trades.csv` column order with the full-precision money — for the trade-by-trade parity against the engine's in-process
 /// reference (`xref-<cell>.csv`).
 pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -> String {
-    let mut outs = vec![SigOut::default(); v.tb.sigs.len()];
+    let mut outs = vec![Wo::default(); v.tb.sigs.len()];
+    let mut full = vec![SigOut::default(); v.tb.sigs.len()];
     let mut stamp = vec![0u32; v.tb.sigs.len()];
     let memo = Memo2::default();
     let mut lz = LazyOuts {
@@ -660,6 +688,8 @@ pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -
         stamp: &mut stamp,
         gen: 1,
         memo: &memo,
+        full: Some(&mut full),
+        eager: false,
     };
     let mut sc = Scratch::new(std::slice::from_ref(v));
     sc.trace = Some(Vec::new());

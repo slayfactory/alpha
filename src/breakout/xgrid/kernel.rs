@@ -281,9 +281,9 @@ pub struct Memo {
     lad: RefCell<Vec<Lad>>,
     res: Box<[Cell<ResEnt>]>,
     /// Lots whose result was found in `res`.
-    rhit: Cell<u64>,
+    pub(super) rhit: Cell<u64>,
     /// Lots run by the decomposed kernel / handed to the event kernel (counters of the thread).
-    fast: Cell<u64>,
+    pub(super) fast: Cell<u64>,
     fell: Cell<u64>,
     /// Lookups and misses of the search memo (the misses are the searches actually run).
     looks: Cell<u64>,
@@ -525,7 +525,7 @@ pub struct LotIn<'a> {
 /// an `f64` estimate from the three `i64` factors (each exact in `f64` below 2^53, the quotient within ±1 below 4e15), then the exact
 /// correction with 128-bit products (inline multiplies). Outside that range — or for a negative product — the engine's own division.
 #[inline(always)]
-fn mdiv(a: i64, b: i64, c: i64, den: i64) -> i64 {
+pub(super) fn mdiv(a: i64, b: i64, c: i64, den: i64) -> i64 {
     // the common case: the product fits in 64 bits, and the division by a constant is a multiply and a shift
     if let Some(n) = a.checked_mul(b).and_then(|x| x.checked_mul(c)) {
         if n >= 0 {
@@ -551,7 +551,7 @@ fn mdiv(a: i64, b: i64, c: i64, den: i64) -> i64 {
 
 /// The engine's `nat(unit, x_m) = ea · unit · x_m / (SCALE · 1000)`.
 #[inline(always)]
-fn nat(ea: i64, unit: i64, x_m: i64) -> i64 {
+pub(super) fn nat(ea: i64, unit: i64, x_m: i64) -> i64 {
     mdiv(ea, unit, x_m, SCALE * 1000)
 }
 
@@ -1161,7 +1161,13 @@ fn ev_tail(
 
 /// The first tick after head `k` at or below `x` (`-1`: none) and the segment it lies in, kept in the lot's memo: the stop / return level searches of the exit configs of a block repeat their levels.
 #[inline]
-fn first_after(tk: &[XTick], ix: &LotIdx, memo: &Memo, k: usize, x: i64) -> (i64, usize) {
+pub(super) fn first_after(
+    tk: &[XTick],
+    ix: &LotIdx,
+    memo: &Memo,
+    k: usize,
+    x: i64,
+) -> (i64, usize) {
     if let Some((f, sg)) = memo.get(M_G, k as i64, x) {
         return (f, sg as usize);
     }
@@ -1180,7 +1186,13 @@ fn first_after(tk: &[XTick], ix: &LotIdx, memo: &Memo, k: usize, x: i64) -> (i64
 
 /// The first tick after head `k` at which the trail (the running maximum in force minus `r`) is hit (`-1`: none) and its segment, kept in the lot's memo.
 #[inline]
-fn trail_after(tk: &[XTick], ix: &LotIdx, memo: &Memo, k: usize, r: i64) -> (i64, usize) {
+pub(super) fn trail_after(
+    tk: &[XTick],
+    ix: &LotIdx,
+    memo: &Memo,
+    k: usize,
+    r: i64,
+) -> (i64, usize) {
     if let Some((f, sg)) = memo.get(M_TR, k as i64, r) {
         return (f, sg as usize);
     }
@@ -1237,7 +1249,7 @@ fn ladder_slot(c: &ExitC, lot: (i64, i64, i64), ix: &LotIdx, memo: &Memo) -> usi
     slot
 }
 
-const NONE: usize = usize::MAX;
+pub(super) const NONE: usize = usize::MAX;
 
 /// A lot's state after its first tick, as far as the trigger searches need it.
 struct Sc {
@@ -1431,7 +1443,7 @@ pub fn replay_fast(c: &ExitC, li: &LotIn) -> LotRes {
 }
 
 /// `pre`: the trigger found by `quick_search` (the same search on the state a calm first tick leaves), else searched here after the engine's own first-tick step.
-fn try_fast(c: &ExitC, li: &LotIn, pre: Option<(usize, u8)>) -> Result<LotRes, u8> {
+pub(super) fn try_fast(c: &ExitC, li: &LotIn, pre: Option<(usize, u8)>) -> Result<LotRes, u8> {
     if li.rule.is_some() {
         return Err(0);
     }
@@ -1561,7 +1573,7 @@ fn quick_search(c: &ExitC, li: &LotIn) -> Option<(usize, u8)> {
     Some(search(c, li, &sc, lad))
 }
 
-fn out_of(c: &ExitC, li: &LotIn, r: &LotRes, funds: &[Fnd]) -> LotOut {
+pub(super) fn out_of(c: &ExitC, li: &LotIn, r: &LotRes, funds: &[Fnd]) -> LotOut {
     let (gross, fees, funding) = settle(c, li.lot, r, funds, li.notional, true);
     LotOut {
         exit_ms: r.exit_ms,
@@ -1704,24 +1716,10 @@ pub fn sig_out(
         },
         &tb.fund[l1.fund_lo as usize..l1.fund_hi as usize],
     );
-    let (mut gross, mut fees, mut funding) = (r1.gross, r1.fees, r1.funding);
-    let mut out = SigOut {
-        exit_all: r1.exit_ms,
-        stop: r1.kind == X_STOP,
-        net: 0.0,
-        kind: r1.kind,
-        lot2: false,
-        unres: r1.unres,
-        takes: r1.takes,
-        gross: 0.0,
-        fees: 0.0,
-        funding: 0.0,
-        entry_px: c.s * l1.e,
-    };
-    if c.split {
+    let r2 = if c.split {
         let l2 = &tb.lots[sg.lot_lo as usize + 1];
         if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + c.lat_ms < r1.exit_ms) {
-            let r2 = lot_out(
+            Some(lot_out(
                 c,
                 kernel,
                 &LotIn {
@@ -1737,24 +1735,49 @@ pub fn sig_out(
                     memo: &memo.m[1],
                 },
                 &tb.fund[l2.fund_lo as usize..l2.fund_hi as usize],
-            );
-            let (g2, f2, u2) = (r2.gross, r2.fees, r2.funding);
-            gross += g2;
-            fees += f2;
-            funding += u2;
-            out.kind = if r1.kind == X_STOP || r2.kind == X_STOP {
-                X_STOP
-            } else if r2.exit_ms > r1.exit_ms {
-                r2.kind
-            } else {
-                r1.kind
-            };
-            out.stop = out.kind == X_STOP;
-            out.exit_all = r1.exit_ms.max(r2.exit_ms);
-            out.unres |= r2.unres;
-            out.lot2 = true;
-            out.takes += r2.takes;
+            ))
+        } else {
+            None
         }
+    } else {
+        None
+    };
+    combine(c.s * l1.e, &r1, r2.as_ref())
+}
+
+/// The outcome of a signal from the outcomes of its lots: lot 1, and lot 2 when it was run (the money added in the order lot 1, lot 2; the whole-position exit and kind).
+pub(super) fn combine(entry_px: i64, r1: &LotOut, r2: Option<&LotOut>) -> SigOut {
+    let (mut gross, mut fees, mut funding) = (r1.gross, r1.fees, r1.funding);
+    let mut out = SigOut {
+        exit_all: r1.exit_ms,
+        stop: r1.kind == X_STOP,
+        net: 0.0,
+        kind: r1.kind,
+        lot2: false,
+        unres: r1.unres,
+        takes: r1.takes,
+        gross: 0.0,
+        fees: 0.0,
+        funding: 0.0,
+        entry_px,
+    };
+    if let Some(r2) = r2 {
+        let (g2, f2, u2) = (r2.gross, r2.fees, r2.funding);
+        gross += g2;
+        fees += f2;
+        funding += u2;
+        out.kind = if r1.kind == X_STOP || r2.kind == X_STOP {
+            X_STOP
+        } else if r2.exit_ms > r1.exit_ms {
+            r2.kind
+        } else {
+            r1.kind
+        };
+        out.stop = out.kind == X_STOP;
+        out.exit_all = r1.exit_ms.max(r2.exit_ms);
+        out.unres |= r2.unres;
+        out.lot2 = true;
+        out.takes += r2.takes;
     }
     out.net = gross - fees + funding;
     out.gross = gross;

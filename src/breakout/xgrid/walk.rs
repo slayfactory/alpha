@@ -344,23 +344,47 @@ fn close_due<const REC: bool>(sc: &mut Scratch, t: i64, pc: &PortC) {
     }
 }
 
-/// The outcomes of the signals of one window under one exit config, computed when the walk first accepts a signal (`gen` stamps the exit config; a stamp equal to it = computed).
+/// What the portfolio walk reads of a signal's outcome: 24 bytes instead of the 80 of `SigOut` (a block's buffers are written lot by lot and read walk by walk, so their size is memory traffic).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wo {
+    pub exit_all: i64,
+    pub net: f64,
+    pub stop: bool,
+    pub unres: bool,
+}
+
+impl Wo {
+    #[inline(always)]
+    pub fn of(o: &SigOut) -> Wo {
+        Wo {
+            exit_all: o.exit_all,
+            net: o.net,
+            stop: o.stop,
+            unres: o.unres,
+        }
+    }
+}
+
+/// The outcomes of the signals of one window under one exit config, computed when the walk first accepts a signal (`gen` stamps the exit config; a stamp equal to it = computed). With `eager`
+/// every outcome was computed up front (rung 8: the buffer holds all of them, no stamp is kept). With `full` the whole `SigOut` is kept too (the trace of `trace_csv`).
 pub struct LazyOuts<'a> {
     pub c: &'a ExitC,
     pub tb: &'a Table,
     pub seg: Kernel,
     pub rules: &'a RuleTab,
-    pub outs: &'a mut [SigOut],
+    pub outs: &'a mut [Wo],
     pub stamp: &'a mut [u32],
     pub gen: u32,
     pub memo: &'a super::kernel::Memo2,
+    pub full: Option<&'a mut [SigOut]>,
+    pub eager: bool,
 }
 
 impl LazyOuts<'_> {
     #[inline]
-    pub fn get(&mut self, i: usize) -> SigOut {
-        if self.stamp[i] != self.gen {
-            self.outs[i] = sig_out(
+    pub fn get(&mut self, i: usize) -> Wo {
+        if !self.eager && self.stamp[i] != self.gen {
+            let so = sig_out(
                 self.c,
                 self.tb,
                 &self.tb.sigs[i],
@@ -368,9 +392,18 @@ impl LazyOuts<'_> {
                 self.rules.at(self.c.rule, i),
                 self.memo,
             );
+            self.outs[i] = Wo::of(&so);
+            if let Some(f) = self.full.as_deref_mut() {
+                f[i] = so;
+            }
             self.stamp[i] = self.gen;
         }
         self.outs[i]
+    }
+
+    /// The whole outcome of signal `i` (only kept when `full` is on, for the trace).
+    pub fn full_at(&self, i: usize) -> SigOut {
+        self.full.as_deref().map_or_else(SigOut::default, |f| f[i])
     }
 }
 
@@ -462,7 +495,7 @@ pub fn walk<const REC: bool>(
             }
             continue;
         }
-        let o = &outs.get(i);
+        let o = outs.get(i);
         if pc.reentry == 0 {
             sc.consumed[kid] = sc.gen;
         }
@@ -482,7 +515,7 @@ pub fn walk<const REC: bool>(
                 level: sg.level,
                 sig_ms: sg.sig_ms,
                 entry_ms: v.tb.lots[sg.lot_lo as usize].entry_ms,
-                out: *o,
+                out: outs.full_at(i),
             });
         }
         let b = v.bucket[i];
