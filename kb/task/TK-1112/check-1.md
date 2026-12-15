@@ -15,3 +15,5 @@ Binary `/data/tk1112/alpha-xgrid-a1` (md5 `b3af6fd2…`, release build of this b
 | clippy `-D warnings --all-targets` | clean |
 | lint budget (`tools/lint-gate.sh`) | 8 hits against 8 (no new hit) |
 | `cargo fmt --check` (local) | clean |
+
+Round 2 (after the master merge, default ledger file): `test xgrid` 94 passed, 0 failed, 2 ignored; clippy clean; lint 8 of 8; fmt clean; plug_check on y10 and y11 with the new binary: round trips unchanged, the ledger default file written beside `run.json`, the override path honoured (`plug_check_ledger_default.log`).

@@ -1,0 +1,39 @@
+== 1 registry: the producer under the registry
+y10 xcols.bin md5 equal 6888710896655d4152779d93121b7556
+xcols check ok /data/tk1112/w4/tables/y10/x_e25_cn rows 201 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+y11 xcols.bin md5 equal 89e897b3155b56efeb6778e31eff06c7
+xcols check ok /data/tk1112/w4/tables/y11/x_e25_cn rows 171 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+build wall 21.1 s
+== 2 xe: export with xgrid --xe-cols, import with xcols --from-xe
+xgrid: 14 rule columns written to /data/tk1112/w4/xe/xe.csv
+xcols import y10/x_e25_cn -> xcols.xert: 14 columns, file rows 3649 matched 2274 unmatched 1375 repeated 0, table rows without a value 540, asof absent, beyond scan 0
+y10 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import y11/x_e25_cn -> xcols.xert: 14 columns, file rows 3649 matched 1770 unmatched 1879 repeated 0, table rows without a value 624, asof absent, beyond scan 0
+y11 xe round trip: 14 of 14 imported columns equal to the native ones
+== 2b negative control: cell 1 (bc5m_ms) moved 5 s later in the file; the import must report it different, the other 13 equal
+negative control, all windows: bc5m_ms 42 rows equal, 330 rows different
+== 3 ftab: export with xcols --ftab-cols, import with xcols --from-ftab
+xcols ftab export /data/tk1112/w4/tables/y11/x_e25_cn rows 171 -> /data/tk1112/w4/ftab/ftab-y11.csv
+imported columns compared: 6
+imported columns with a different row: 0
+xcols import y10/x_e25_cn -> xcols.ftabrt: 3 columns, file rows 201 matched 201 unmatched 0 repeated 0, table rows without a value 0, asof absent, beyond scan 0
+  imp_atr vs pre_atr1m_bps: 201 rows equal, 0 different
+  imp_flow vs pre_flow15_kusd: 201 rows equal, 0 different
+== 4 ledger: xgrid over a checked and an unchecked column, the imported column too
+xgrid: 2 windows, 372 signals, 8 exit configs, 16 variants as written, 4 threads (tables read in 0.64 s)
+xgrid: 16 variants in 0.015 s = 1.036e3 variants/s on 4 threads (8 portfolio walks = 5.182e2 walks/s; cpu 0.02 s = 1.901e-3 s per exit config; 8 exit configs); invalid 0, with an unresolved lot 0; top 8 written
+xgrid verify: 8 cells re-walked one by one inside 8 boxes, 0 different
+xgrid: 16 variants in 0.039 s = 4.100e2 variants/s on 4 threads (8 portfolio walks = 2.050e2 walks/s; cpu 0.02 s = 2.067e-3 s per exit config; 8 exit configs); 
+default file beside run: 1 line(s); run2 beside run: 0 file(s); override file: 1 line(s)
+ledger in run.json equals the line of the default file: True | ledger_file: /data/tk1112/w4/ledger/run/ledger.jsonl
+  cells_written 16
+  cells 16
+  walks 8
+  distinct_result_vectors None
+  columns_used_by_family {'import:xert': 1, 'timers': 2}
+  unchecked_columns_used 2
+  unchecked_column_names ['imp_bc5m_ms', 'timer_sig_30s']
+  imported_columns_used 1
+  imported_columns_without_asof_used 1
+  spec_fnv64 e8104507e7f5f080
+plug_check rc=0
