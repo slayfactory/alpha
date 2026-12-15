@@ -208,11 +208,11 @@ pub enum BreakoutCommand {
         /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
         #[arg(long, default_value_t = 0)]
         verify_boxes: usize,
-        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot.
-        #[arg(long, default_value_t = 6)]
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot).
+        #[arg(long, default_value_t = 7)]
         rung: u8,
-        /// Exit configs per block at rung 6.
-        #[arg(long, default_value_t = 32)]
+        /// Exit configs per block at rung 6 and 7 (the per-lot searches and results are shared inside a block: 128 gave the fewest instructions a config in the measurements).
+        #[arg(long, default_value_t = 128)]
         eblock: usize,
         /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
         #[arg(long)]

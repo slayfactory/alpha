@@ -1,7 +1,7 @@
 //! TK-1108: the evaluator driver — worker threads over exit configs; per exit config the outcomes of all signals once (`kernel::sig_out`), then every portfolio config walks them
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
-use super::kernel::{kind_name, sig_out, ExitC, Kernel, SigOut};
+use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
@@ -118,6 +118,13 @@ struct Counters {
     invalid: u64,
     unres_variants: u64,
     sig_evals: u64,
+    fast_lots: u64,
+    fell_lots: u64,
+    why: [u64; 2],
+    looks: u64,
+    miss: u64,
+    rhit: u64,
+    fp_salted: u64,
 }
 
 pub struct EvalRes {
@@ -131,6 +138,16 @@ pub struct EvalRes {
     pub invalid: u64,
     pub unres_variants: u64,
     pub sig_evals: u64,
+    /// Lots run by the decomposed kernel (rung 7) and lots it handed to the event kernel (outside its class).
+    pub fast_lots: u64,
+    pub fell_lots: u64,
+    pub fell_why: [u64; 2],
+    /// Lookups and misses of the per-lot search memos.
+    pub memo: (u64, u64),
+    /// Lots whose result came from the per-lot result cache.
+    pub res_hits: u64,
+    /// Fingerprints that had to be salted to keep the caches exact (a 64-bit collision; expected 0).
+    pub fp_salted: u64,
     pub wall_s: f64,
     pub threads: usize,
 }
@@ -175,6 +192,7 @@ struct Buf {
     outs: Vec<Vec<SigOut>>,
     stamp: Vec<Vec<u32>>,
     gen: u32,
+    memo: Memo2,
 }
 
 impl Buf {
@@ -186,6 +204,7 @@ impl Buf {
                 .collect(),
             stamp: views.iter().map(|v| vec![0u32; v.tb.sigs.len()]).collect(),
             gen: 0,
+            memo: Memo2::default(),
         }
     }
 }
@@ -217,6 +236,7 @@ fn walk_all<const REC: bool>(
             outs: out,
             stamp: st,
             gen: buf.gen,
+            memo: &buf.memo,
         };
         walk::<REC>(scratch, v, &mut lz, pc, acc, &mut fc);
     }
@@ -407,6 +427,16 @@ impl Worker<'_> {
     }
 }
 
+/// The kernel of a rung of the ladder.
+pub fn kernel_of(rung: u8) -> Kernel {
+    match rung {
+        0..=2 => Kernel::Reference,
+        3..=4 => Kernel::Segment,
+        5..=6 => Kernel::Event,
+        _ => Kernel::Fast,
+    }
+}
+
 pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let t0 = Instant::now();
     let n_e = src.e_count();
@@ -417,11 +447,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
     // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front
     let lazy = (4..6).contains(&o.rung);
-    let kernel = match o.rung {
-        0..=2 => Kernel::Reference,
-        3..=4 => Kernel::Segment,
-        _ => Kernel::Event,
-    };
+    let kernel = kernel_of(o.rung);
     let blk = if o.rung >= 6 {
         o.eblock.max(1) as u64
     } else {
@@ -453,6 +479,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                     };
                     let mut bufs: Vec<Buf> = (0..blk).map(|_| Buf::new(views)).collect();
+                    let mm = Memo2::default();
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
@@ -463,9 +490,12 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             break;
                         }
                         let e1 = (e0 + blk).min(n_e);
-                        let cs: Vec<Option<ExitC>> = (e0..e1)
+                        let mut cs: Vec<Option<ExitC>> = (e0..e1)
                             .map(|e| src.exit_at(e, o.side, o.lat_ms).ok())
                             .collect();
+                        // the result and ladder caches are keyed by fingerprints: made exact here, per block, and nothing carries over from the block before
+                        wk.cn.fp_salted += resolve_fingerprints(&mut cs) as u64;
+                        mm.reset();
                         for b in bufs.iter_mut().take(cs.len()) {
                             b.gen = b.gen.wrapping_add(1).max(1);
                         }
@@ -484,6 +514,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                                 sg,
                                                 kernel,
                                                 v.rules.at(c.rule, i),
+                                                &mm,
                                             );
                                             b.stamp[vi][i] = b.gen;
                                         }
@@ -499,6 +530,23 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         }
                     }
                     wk.cn.cpu_ns = thread_cpu_ns();
+                    let (f, b) = bufs
+                        .iter()
+                        .map(|b| b.memo.counts())
+                        .fold(mm.counts(), |a, x| (a.0 + x.0, a.1 + x.1));
+                    wk.cn.fast_lots = f;
+                    wk.cn.fell_lots = b;
+                    for m in bufs.iter().map(|b| &b.memo).chain(std::iter::once(&mm)) {
+                        let (l, x) = m.memo_counts();
+                        wk.cn.looks += l;
+                        wk.cn.miss += x;
+                        wk.cn.rhit += m.res_hits();
+                    }
+                    for m in bufs.iter().map(|b| &b.memo).chain(std::iter::once(&mm)) {
+                        for (a, x) in wk.cn.why.iter_mut().zip(m.why()) {
+                            *a += x;
+                        }
+                    }
                     if let Some(f) = wk.dfile.as_mut() {
                         let _ = f.write_all(&wk.dump);
                     }
@@ -526,6 +574,15 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         cn.invalid += c.invalid;
         cn.unres_variants += c.unres_variants;
         cn.sig_evals += c.sig_evals;
+        cn.fast_lots += c.fast_lots;
+        cn.fell_lots += c.fell_lots;
+        cn.looks += c.looks;
+        cn.miss += c.miss;
+        cn.rhit += c.rhit;
+        cn.fp_salted += c.fp_salted;
+        for (a, x) in cn.why.iter_mut().zip(c.why) {
+            *a += x;
+        }
     }
     let mut v: Vec<(f64, VarOut)> = top.heap.into_iter().map(|Reverse(s)| (s.0, s.1)).collect();
     v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
@@ -539,6 +596,12 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         invalid: cn.invalid,
         unres_variants: cn.unres_variants,
         sig_evals: cn.sig_evals,
+        fast_lots: cn.fast_lots,
+        fell_lots: cn.fell_lots,
+        fell_why: cn.why,
+        memo: (cn.looks, cn.miss),
+        res_hits: cn.rhit,
+        fp_salted: cn.fp_salted,
         wall_s: t0.elapsed().as_secs_f64(),
         threads,
     })
@@ -584,17 +647,19 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 
 /// Per-trade rows of one exit config in the engine's `short-trades.csv` column order with the full-precision money — for the trade-by-trade parity against the engine's in-process
 /// reference (`xref-<cell>.csv`).
-pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
+pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -> String {
     let mut outs = vec![SigOut::default(); v.tb.sigs.len()];
     let mut stamp = vec![0u32; v.tb.sigs.len()];
+    let memo = Memo2::default();
     let mut lz = LazyOuts {
         c,
         tb: &v.tb,
-        seg: Kernel::Reference,
+        seg: kernel,
         rules: &v.rules,
         outs: &mut outs,
         stamp: &mut stamp,
         gen: 1,
+        memo: &memo,
     };
     let mut sc = Scratch::new(std::slice::from_ref(v));
     sc.trace = Some(Vec::new());

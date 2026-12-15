@@ -353,6 +353,7 @@ pub struct LazyOuts<'a> {
     pub outs: &'a mut [SigOut],
     pub stamp: &'a mut [u32],
     pub gen: u32,
+    pub memo: &'a super::kernel::Memo2,
 }
 
 impl LazyOuts<'_> {
@@ -365,6 +366,7 @@ impl LazyOuts<'_> {
                 &self.tb.sigs[i],
                 self.seg,
                 self.rules.at(self.c.rule, i),
+                self.memo,
             );
             self.stamp[i] = self.gen;
         }
