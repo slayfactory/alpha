@@ -201,6 +201,13 @@ pub struct WfCfg {
     pub null_draws: u32,
     pub seed: u64,
     pub threads: usize,
+    /// Row of the base cell in the panel (the record whose box holds the base variant). With it every fold also reads
+    /// the pick against the base in the SAME month, and the null is scored on that difference (TK-1110, the month
+    /// effect common to all variants is not a choice); `None` — no difference lines, the absolute-month null only.
+    pub base_row: Option<usize>,
+    /// The months are walked backwards: the training window starts at the last month and the test month steps back
+    /// (RULEBOOK §3, «both ways»). Folds name the real month indices.
+    pub reverse: bool,
 }
 
 impl WfCfg {
@@ -213,6 +220,8 @@ impl WfCfg {
             null_draws: 200,
             seed: 1,
             threads: 1,
+            base_row: None,
+            reverse: false,
         }
     }
 }
@@ -229,8 +238,24 @@ pub struct NullLine {
     /// 5th and 95th of the null out-of-sample month of the chosen variant.
     pub test_lo5: i32,
     pub test_hi95: i32,
-    /// Draws whose null out-of-sample month is at or above the observed one.
+    /// Draws whose null out-of-sample month is at or above the observed one. SIDE ROW (the old null): it compares the
+    /// pick's absolute net with its net in another, random calendar month, so a strong month of the whole grid passes.
     pub test_ge: u32,
+    /// Draws whose chosen variant has at most as many variants strictly above it in its drawn month as the real pick
+    /// has in the real test month (the within-month rank, free of the month effect).
+    pub rank_le: u32,
+    /// The null on the difference to the base in the same month (only with `WfCfg::base_row`).
+    pub delta: Option<DeltaNull>,
+}
+
+/// The null of the difference «pick − base cell, same month».
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeltaNull {
+    /// 5th and 95th of the null difference (nearest rank over the draws).
+    pub lo5: i32,
+    pub hi95: i32,
+    /// Draws whose null difference is at or above the observed one.
+    pub ge: u32,
 }
 
 /// One fold of the walk.
@@ -249,6 +274,13 @@ pub struct Fold {
     pub test_net: i32,
     /// Variants (cells) with a strictly higher net in the test month.
     pub test_above: u64,
+    /// Records tied at the best training score (the pick is the first of them in panel order).
+    pub ties: u64,
+    /// The best single training month of the pick (its share of `train_sum` says how much one month carries).
+    pub train_best: i32,
+    /// The base cell's net in the test month and the difference pick − base (only with `WfCfg::base_row`).
+    pub base_test: Option<i32>,
+    pub delta: Option<i32>,
     pub null: Option<NullLine>,
 }
 
@@ -273,6 +305,62 @@ pub struct Report {
     pub cfg: WfCfg,
     pub folds: Vec<Fold>,
     pub by_month: Vec<MonthLine>,
+    /// Null draws that meet the core of the lead row (see [`lead_core`]); `None` without a base row or without draws.
+    pub null_leads: Option<NullLeads>,
+}
+
+/// Bars of the lead row of TK-1110 (written for 11 test folds): folds with a difference above 0 (ties apart).
+pub const LEAD_POS_MIN: usize = 6;
+/// Months below 0 among the picks, at most (the base has 1 on the same months, base + 1).
+pub const LEAD_BELOW_MAX: usize = 2;
+/// Folds at or above the null's 90th, at least.
+pub const LEAD_NULL_FOLDS: usize = 4;
+
+/// The part of the lead row a null draw can be scored on: the sum of the differences above 0, also without the best
+/// fold, at least [`LEAD_POS_MIN`] folds strictly above 0, at most [`LEAD_BELOW_MAX`] test months below 0. The null
+/// clause itself and the trade-level clause (the 10 best changed trades, stage 2) are not part of it.
+pub fn lead_core(deltas: &[i32], tests: &[i32]) -> bool {
+    if deltas.is_empty() || deltas.len() != tests.len() {
+        return false;
+    }
+    let sum: i64 = deltas.iter().map(|&d| i64::from(d)).sum();
+    let best = deltas.iter().copied().max().map_or(0, i64::from);
+    sum > 0
+        && sum - best > 0
+        && deltas.iter().filter(|&&d| d > 0).count() >= LEAD_POS_MIN
+        && tests.iter().filter(|&&x| x < 0).count() <= LEAD_BELOW_MAX
+}
+
+/// Null draws (shuffled month orders) that meet [`lead_core`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NullLeads {
+    pub draws: u32,
+    pub hits: u32,
+}
+
+impl Report {
+    /// Test months below 0 among the picks.
+    pub fn months_below_zero(&self) -> usize {
+        self.folds.iter().filter(|f| f.test_net < 0).count()
+    }
+
+    /// The core of the lead row on the real picks (`None` without a base row).
+    pub fn lead_core(&self) -> Option<bool> {
+        let ds: Vec<i32> = self.folds.iter().filter_map(|f| f.delta).collect();
+        if ds.len() != self.folds.len() {
+            return None;
+        }
+        let ts: Vec<i32> = self.folds.iter().map(|f| f.test_net).collect();
+        Some(lead_core(&ds, &ts))
+    }
+
+    /// The lead row without its trade-level clause: the core and the null clause (at least [`LEAD_NULL_FOLDS`] folds
+    /// at or above the null's 90th, `ge` at most 20 of 200). `None` without a base row or without a null.
+    pub fn lead_row_without_trades(&self) -> Option<bool> {
+        let core = self.lead_core()?;
+        let hits = self.delta_counts(10)?.null_hits?;
+        Some(core && hits >= LEAD_NULL_FOLDS)
+    }
 }
 
 impl Report {
@@ -289,6 +377,56 @@ impl Report {
             sum,
         )
     }
+
+    /// The differences to the base in the same month, in counts: folds above 0 (only these count as a success),
+    /// at 0 (ties with the base, printed apart), below 0, the sum, the sum without the best fold, and the folds whose
+    /// difference is at or above the 90th of its null (`null_pct` = 10: at most a tenth of the draws reach it).
+    /// `None` without `WfCfg::base_row`.
+    pub fn delta_counts(&self, null_pct: u32) -> Option<DeltaCounts> {
+        let ds: Vec<i32> = self.folds.iter().filter_map(|f| f.delta).collect();
+        if ds.is_empty() || ds.len() != self.folds.len() {
+            return None;
+        }
+        let sum: i64 = ds.iter().map(|&d| i64::from(d)).sum();
+        let best = ds.iter().copied().max().map_or(0, i64::from);
+        let hits = self
+            .folds
+            .iter()
+            .filter(|f| {
+                f.null
+                    .as_ref()
+                    .and_then(|n| n.delta.as_ref().map(|d| (n.draws, d.ge)))
+                    .is_some_and(|(draws, ge)| {
+                        u64::from(ge) * 100 <= u64::from(null_pct) * u64::from(draws)
+                    })
+            })
+            .count();
+        Some(DeltaCounts {
+            folds: ds.len(),
+            pos: ds.iter().filter(|&&d| d > 0).count(),
+            zero: ds.iter().filter(|&&d| d == 0).count(),
+            neg: ds.iter().filter(|&&d| d < 0).count(),
+            sum,
+            sum_without_best: sum - best,
+            null_hits: if self.cfg.null_draws > 0 {
+                Some(hits)
+            } else {
+                None
+            },
+        })
+    }
+}
+
+/// Counts of the fold differences «pick − base, same month» (see [`Report::delta_counts`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeltaCounts {
+    pub folds: usize,
+    pub pos: usize,
+    pub zero: usize,
+    pub neg: usize,
+    pub sum: i64,
+    pub sum_without_best: i64,
+    pub null_hits: Option<usize>,
 }
 
 fn splitmix(x: &mut u64) -> u64 {
@@ -332,16 +470,22 @@ fn argmax(scores: &[i64]) -> usize {
     scores.iter().position(|&x| x == mx).unwrap_or(0)
 }
 
-struct Step {
+struct Step<'a> {
     j: usize,
     lo: usize,
     row: usize,
     train_sum: i64,
+    /// The best single month of the pick inside the training window.
+    train_best: i32,
+    /// The month column read as the test month (`ord[j + 1]`).
+    month: usize,
     test: i32,
+    /// The scores of the training window (the pick is the first row of the largest).
+    scores: &'a [i64],
 }
 
 /// Walks the months in the order `ord`: at position j the window ends at j, the month at j+1 is read.
-fn walk<P: Panel, F: FnMut(&Step)>(
+fn walk<P: Panel, F: FnMut(&Step<'_>)>(
     p: &P,
     ord: &[usize],
     cfg: &WfCfg,
@@ -363,14 +507,21 @@ fn walk<P: Panel, F: FnMut(&Step)>(
             continue;
         }
         let row = argmax(scores);
-        let train_sum = (lo..=j).map(|i| i64::from(at(p.col(ord[i]), row))).sum();
-        let test = at(p.col(ord[j + 1]), row);
+        let (train_sum, train_best) = (lo..=j).fold((0i64, i32::MIN), |(s, b), i| {
+            let x = at(p.col(ord[i]), row);
+            (s + i64::from(x), b.max(x))
+        });
+        let month = ord[j + 1];
+        let test = at(p.col(month), row);
         on(&Step {
             j,
             lo,
             row,
             train_sum,
+            train_best,
+            month,
             test,
+            scores,
         });
     }
 }
@@ -409,10 +560,21 @@ fn month_lines<P: Panel>(p: &P, months: usize) -> Vec<MonthLine> {
         .collect()
 }
 
-/// One fold of one null draw: the training sum and the test month of the chosen variant.
-type NullRow = (i64, i32);
+/// One fold of one null draw: the training sum, the test month of the chosen variant, its difference to the base cell in
+/// that drawn month (0 without a base row) and the variants (cells) strictly above it in that month.
+type NullRow = (i64, i32, i32, u64);
 /// The folds of one null draw.
 type DrawRows = Vec<NullRow>;
+
+/// Variants (cells) strictly above `test` in month column `month`.
+fn above_cells<P: Panel>(p: &P, month: usize, test: i32) -> u64 {
+    p.col(month)
+        .chunks_exact(4)
+        .enumerate()
+        .filter(|(_, c)| i32::from_le_bytes([c[0], c[1], c[2], c[3]]) > test)
+        .map(|(row, _)| p.cells(row))
+        .sum()
+}
 
 /// The null draws, spread over threads; draw `d` is the same whatever the thread count.
 fn null_draws<P: Panel>(p: &P, cfg: &WfCfg, folds: usize) -> Vec<DrawRows> {
@@ -429,7 +591,14 @@ fn null_draws<P: Panel>(p: &P, cfg: &WfCfg, folds: usize) -> Vec<DrawRows> {
                         let ord = perm(cfg.months, cfg.seed, d as u32);
                         let mut rows = Vec::with_capacity(folds);
                         walk(p, &ord, cfg, &mut scores, |st| {
-                            rows.push((st.train_sum, st.test))
+                            let delta =
+                                cfg.base_row.map_or(0, |b| st.test - at(p.col(st.month), b));
+                            rows.push((
+                                st.train_sum,
+                                st.test,
+                                delta,
+                                above_cells(p, st.month, st.test),
+                            ));
                         });
                         mine.push((d, rows));
                     }
@@ -473,39 +642,75 @@ pub fn walk_forward<P: Panel>(p: &P, cfg: &WfCfg) -> Result<Report> {
             cfg.min_train
         );
     }
-    let ord: Vec<usize> = (0..cfg.months).collect();
+    if let Some(b) = cfg.base_row {
+        ensure!(
+            b < p.n(),
+            "base row {b} outside the panel of {} records",
+            p.n()
+        );
+    }
+    let mut ord: Vec<usize> = (0..cfg.months).collect();
+    if cfg.reverse {
+        ord.reverse();
+    }
     let mut scores = vec![0i64; p.n()];
     let n_trials = p.total_cells();
     let mut folds = Vec::new();
     walk(p, &ord, cfg, &mut scores, |st| {
-        let test_col = p.col(st.j + 1);
-        let above: u64 = test_col
-            .chunks_exact(4)
-            .enumerate()
-            .filter(|(_, c)| i32::from_le_bytes([c[0], c[1], c[2], c[3]]) > st.test)
-            .map(|(row, _)| p.cells(row))
-            .sum();
+        let mx = st.scores[st.row];
+        let (a, b) = (ord[st.lo], ord[st.j]);
+        let base_test = cfg.base_row.map(|r| at(p.col(st.month), r));
         folds.push(Fold {
             fold: folds.len() + 1,
-            train_lo: st.lo,
-            train_hi: st.j,
-            test_month: st.j + 1,
+            train_lo: a.min(b),
+            train_hi: a.max(b),
+            test_month: st.month,
             n_trials,
             trial: p.trial(st.row),
             cells: p.cells(st.row),
             train_sum: st.train_sum,
             test_net: st.test,
-            test_above: above,
+            test_above: above_cells(p, st.month, st.test),
+            ties: st.scores.iter().filter(|&&x| x == mx).count() as u64,
+            train_best: st.train_best,
+            base_test,
+            delta: base_test.map(|x| st.test - x),
             null: None,
         });
     });
+    let mut null_leads = None;
     if cfg.null_draws > 0 {
         let draws = null_draws(p, cfg, folds.len());
+        if cfg.base_row.is_some() {
+            let hits = draws
+                .iter()
+                .filter(|d| {
+                    let ds: Vec<i32> = d.iter().map(|r| r.2).collect();
+                    let ts: Vec<i32> = d.iter().map(|r| r.1).collect();
+                    lead_core(&ds, &ts)
+                })
+                .count() as u32;
+            null_leads = Some(NullLeads {
+                draws: cfg.null_draws,
+                hits,
+            });
+        }
         for (i, f) in folds.iter_mut().enumerate() {
             let mut tr: Vec<i64> = draws.iter().map(|d| d[i].0).collect();
             let mut te: Vec<i32> = draws.iter().map(|d| d[i].1).collect();
+            let mut de: Vec<i32> = draws.iter().map(|d| d[i].2).collect();
             let train_ge = tr.iter().filter(|&&x| x >= f.train_sum).count() as u32;
             let test_ge = te.iter().filter(|&&x| x >= f.test_net).count() as u32;
+            let rank_le = draws.iter().filter(|d| d[i].3 <= f.test_above).count() as u32;
+            let delta = f.delta.map(|obs| {
+                let ge = de.iter().filter(|&&x| x >= obs).count() as u32;
+                de.sort_unstable();
+                DeltaNull {
+                    lo5: pctl(&de, 5),
+                    hi95: pctl(&de, 95),
+                    ge,
+                }
+            });
             tr.sort_unstable();
             te.sort_unstable();
             f.null = Some(NullLine {
@@ -516,6 +721,8 @@ pub fn walk_forward<P: Panel>(p: &P, cfg: &WfCfg) -> Result<Report> {
                 test_lo5: pctl(&te, 5),
                 test_hi95: pctl(&te, 95),
                 test_ge,
+                rank_le,
+                delta,
             });
         }
     }
@@ -525,6 +732,7 @@ pub fn walk_forward<P: Panel>(p: &P, cfg: &WfCfg) -> Result<Report> {
         cfg: cfg.clone(),
         folds,
         by_month: month_lines(p, cfg.months),
+        null_leads,
     })
 }
 
@@ -560,7 +768,20 @@ pub const FOLD_HEAD: [&str; 11] = [
     "variants above it in the test month",
     "null best-of-N training sum 5th..95th",
     "draws with null training sum at or above",
-    "draws with null test net at or above",
+    "draws with null test net at or above (side row: absolute net, other month)",
+];
+
+/// The table of the differences to the base in the same month (printed with `WfCfg::base_row`).
+pub const DELTA_HEAD: [&str; 9] = [
+    "fold",
+    "test month",
+    "base net in the test month",
+    "pick minus base",
+    "records tied at the best training score",
+    "best training month of the pick",
+    "null pick minus base, same month, 5th..95th",
+    "draws with null difference at or above",
+    "draws with a within-month rank at or above",
 ];
 
 pub const MONTH_HEAD: [&str; 7] = [
@@ -608,7 +829,12 @@ pub fn render(r: &Report, labels: &[String], unit: &str) -> String {
         Window::Rolling(w) => format!("rolling, last {w} months"),
     };
     let mut s = format!(
-        "walk-forward selection: {} trials in {} records, rule: {}, window: {}, first fold after {} training months, money in {}\n",
+        "walk-forward selection{}: {} trials in {} records, rule: {}, window: {}, first fold after {} training months, money in {}\n",
+        if r.cfg.reverse {
+            " (REVERSED: training from the last month back, side row)"
+        } else {
+            ""
+        },
         r.n_trials,
         r.rows,
         r.cfg.rule.name(),
@@ -651,6 +877,69 @@ pub fn render(r: &Report, labels: &[String], unit: &str) -> String {
         })
         .collect();
     s += &table(&FOLD_HEAD, &rows);
+    if r.cfg.base_row.is_some() {
+        let drows: Vec<Vec<String>> = r
+            .folds
+            .iter()
+            .map(|f| {
+                let dn = f
+                    .null
+                    .as_ref()
+                    .and_then(|n| n.delta.as_ref().map(|d| (n, d)));
+                vec![
+                    f.fold.to_string(),
+                    lab(f.test_month),
+                    f.base_test
+                        .map_or("not counted".to_string(), |x| fmt_fx(i64::from(x))),
+                    f.delta
+                        .map_or("not counted".to_string(), |x| fmt_fx(i64::from(x))),
+                    f.ties.to_string(),
+                    fmt_fx(i64::from(f.train_best)),
+                    dn.map_or("not counted".to_string(), |(_, d)| {
+                        format!(
+                            "{}..{}",
+                            fmt_fx(i64::from(d.lo5)),
+                            fmt_fx(i64::from(d.hi95))
+                        )
+                    }),
+                    dn.map_or("not counted".to_string(), |(n, d)| {
+                        format!("{} of {}", d.ge, n.draws)
+                    }),
+                    dn.map_or("not counted".to_string(), |(n, _)| {
+                        format!("{} of {}", n.rank_le, n.draws)
+                    }),
+                ]
+            })
+            .collect();
+        s += &table(&DELTA_HEAD, &drows);
+        if let Some(c) = r.delta_counts(10) {
+            s += &format!(
+                "pick minus base in the same month: folds above 0: {}; at 0 (ties with the base, apart): {}; below 0: {}; sum: {}; sum without the best fold: {}; folds at or above the null's 90th: {}\n",
+                c.pos,
+                c.zero,
+                c.neg,
+                fmt_fx(c.sum),
+                fmt_fx(c.sum_without_best),
+                c.null_hits.map_or("not counted".to_string(), |h| h.to_string())
+            );
+            let flag = |b: Option<bool>| match b {
+                Some(true) => "yes",
+                Some(false) => "no",
+                None => "not counted",
+            };
+            s += &format!(
+                "lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least {LEAD_POS_MIN}, test months below 0 at most {LEAD_BELOW_MAX}): {}; with the null clause (at least {LEAD_NULL_FOLDS} folds at or above the null's 90th): {}; test months below 0: {}; flag, not minus in each month (owner 28.09): {}; null draws meeting the same core: {}\n",
+                flag(r.lead_core()),
+                flag(r.lead_row_without_trades()),
+                r.months_below_zero(),
+                if r.months_below_zero() == 0 { "yes" } else { "no" },
+                r.null_leads.as_ref().map_or("not counted".to_string(), |n| format!(
+                    "{} of {}",
+                    n.hits, n.draws
+                ))
+            );
+        }
+    }
     let (n, pos, neg, zero, sum) = r.oos_counts();
     s += &format!(
         "test months read: {n}; above 0: {pos}; below 0: {neg}; at 0: {zero}; sum of the test months: {}\n",
@@ -658,7 +947,7 @@ pub fn render(r: &Report, labels: &[String], unit: &str) -> String {
     );
     if r.cfg.null_draws > 0 {
         s += &format!(
-            "null (модель): months of the panel in a random order, {} draws, seed {}, same trials, same rule and window size\n",
+            "null (модель): months of the panel in a random order, {} draws, seed {}, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row\n",
             r.cfg.null_draws, r.cfg.seed
         );
     } else {
