@@ -3,6 +3,7 @@
 
 use super::blk::Blk;
 use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
+use super::nullrun::{Collected, Collector};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
@@ -48,6 +49,7 @@ impl Rank {
     }
 }
 
+#[derive(Clone)]
 pub struct EvalOpts {
     pub threads: usize,
     pub topk: usize,
@@ -59,6 +61,8 @@ pub struct EvalOpts {
     pub verify: usize,
     pub rung: u8,
     pub eblock: usize,
+    /// TK-1112 part D: keep the per-month panel of the run in memory for the null, at most this many distinct rows (`None`: the distinct result vectors are counted, no panel).
+    pub panel_rows: Option<u64>,
 }
 
 struct Scored(f64, VarOut);
@@ -152,6 +156,8 @@ pub struct EvalRes {
     pub fp_salted: u64,
     /// Rung 10: lots by how they met a rule column — the own exit first (or the rule does not fire in the tape), the rule's exit from the block tables, rung 7's path.
     pub rule_lots: [u64; 3],
+    /// TK-1112 part D: the distinct result vectors of the run and, when asked, its per-month panel (`nullrun.rs`).
+    pub collected: Collected,
     pub wall_s: f64,
     pub threads: usize,
 }
@@ -343,6 +349,8 @@ struct Worker<'a> {
     stack: Vec<Rect>,
     dump: Vec<u8>,
     dfile: Option<fs::File>,
+    /// The distinct result vectors and the rows of the null's panel (one hash and one row lookup per emitted box).
+    col: Collector,
 }
 
 impl Worker<'_> {
@@ -354,6 +362,7 @@ impl Worker<'_> {
             cn.unres_variants += acc.out.cells;
         }
         self.top.push(&acc.out);
+        self.col.push(&acc.out);
         if self.dfile.is_some() {
             dump_rec(&mut self.dump, &acc.out);
             if self.dump.len() >= 8 << 20 {
@@ -501,10 +510,12 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     };
     // exit configs are claimed in blocks of `blk` from one counter
     let next = AtomicU64::new(0);
-    let parts: Vec<(TopK, Counters)> = std::thread::scope(|sc| {
+    let used = std::sync::Arc::new(AtomicU64::new(0));
+    let parts: Vec<(TopK, Counters, Collector)> = std::thread::scope(|sc| {
         let hs: Vec<_> = (0..threads)
             .map(|w| {
                 let next = &next;
+                let used = std::sync::Arc::clone(&used);
                 sc.spawn(move || {
                     let mut wk = Worker {
                         views,
@@ -524,6 +535,11 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .dump
                             .as_ref()
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
+                        col: Collector::new(
+                            o.panel_rows.is_some(),
+                            used,
+                            o.panel_rows.unwrap_or(0),
+                        ),
                     };
                     // rung 9: one matrix for the block (a row a signal, a column a config); before it one buffer a config
                     let mut bufs: Vec<Buf> = if o.rung == 9 {
@@ -643,7 +659,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                     if let Some(f) = wk.dfile.as_mut() {
                         let _ = f.write_all(&wk.dump);
                     }
-                    (wk.top, wk.cn)
+                    (wk.top, wk.cn, wk.col)
                 })
             })
             .collect();
@@ -655,7 +671,13 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         heap: BinaryHeap::new(),
     };
     let mut cn = Counters::default();
-    for (t, c) in parts {
+    let mut col = Collector::new(
+        o.panel_rows.is_some(),
+        std::sync::Arc::clone(&used),
+        o.panel_rows.unwrap_or(0),
+    );
+    for (t, c, k) in parts {
+        col.merge(k);
         for Reverse(s) in t.heap {
             top.push(&s.1);
         }
@@ -699,6 +721,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         res_hits: cn.rhit,
         fp_salted: cn.fp_salted,
         rule_lots: cn.rule_lots,
+        collected: col.finish(o.panel_rows.is_some()),
         wall_s: t0.elapsed().as_secs_f64(),
         threads,
     })

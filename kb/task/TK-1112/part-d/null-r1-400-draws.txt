@@ -1,0 +1,6 @@
+null (модель): 400 draws, seed 1112, 321204 rows (104626080 variants) + the base cell
+best row (sum16): real 96.0595 | draws at or above 3 | p 0.0100 | null best 5th 60.9161 95th 89.0390
+walk-forward total-expanding: sum of the differences 21.3783 over 11 folds (9 above 0) | draws at or above 3 p 0.0100 | folds above 0 at or above 11 | null sum 5th -14.2640 95th 13.7488
+walk-forward monthsup-expanding: sum of the differences 21.3783 over 11 folds (9 above 0) | draws at or above 3 p 0.0100 | folds above 0 at or above 13 | null sum 5th -14.0199 95th 14.2312
+walk-forward total-reversed: sum of the differences 27.8262 over 11 folds (7 above 0) | draws at or above 3 p 0.0100 | folds above 0 at or above 111 | null sum 5th -20.1064 95th 17.6534
+walk-forward monthsup-reversed: sum of the differences 27.2530 over 11 folds (7 above 0) | draws at or above 0 p 0.0025 | folds above 0 at or above 109 | null sum 5th -15.4651 95th 16.9442

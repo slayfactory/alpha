@@ -222,6 +222,42 @@ pub enum BreakoutCommand {
         /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
         #[arg(long)]
         xe_cols: Option<String>,
+        /// TK-1112 part D: the null built into the sweep — draws of the sign-flip null with re-selection redrawn from the sweep's own per-month panel (`xgrid/nullrun.rs`), its p value for the best row and for the
+        /// four registered walk-forward picks into `run.json` (`null`) and `null.txt`; top.csv and the dumps are the same with it on and off. 0 — off.
+        #[arg(long, default_value_t = 400)]
+        null_draws: u32,
+        #[arg(long, default_value_t = 1112)]
+        null_seed: u64,
+        /// Training months before the first fold of the null's walk-forward picks.
+        #[arg(long, default_value_t = 5)]
+        null_min_train: usize,
+        /// The budget of rows (boxes with different month nets, counted per thread: a row two threads saw counts twice) the null's panel keeps in memory, about 100 bytes each; a sweep past it reports «не посчитано» for the null and still runs.
+        #[arg(long, default_value_t = 40_000_000)]
+        null_max_rows: u64,
+    },
+    /// TK-1112 part D: the null of runs already on disk (`xgrid --dump`): the same panel and the same null as the one built into a sweep, from the box dumps; `--reference` also runs `select::flip_null` on the panel of
+    /// all boxes and compares the two.
+    Xsweepnull {
+        /// Run directories (each with `dump/`), comma list.
+        #[arg(long, value_delimiter = ',', required = true)]
+        runs: Vec<PathBuf>,
+        /// The base cell: `<run dir>:<id of the first variant of its box>`.
+        #[arg(long)]
+        base: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 400)]
+        draws: u32,
+        #[arg(long, default_value_t = 1112)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, default_value_t = 5)]
+        min_train: usize,
+        #[arg(long, default_value = "sum16")]
+        rank: String,
+        #[arg(long)]
+        reference: bool,
     },
     /// TK-1110 G0: the join of the evaluator's box dumps (`xgrid --dump`) to the walk-forward panels and the registered reading of a sweep
     /// (`kb/task/TK-1110/protocol.md` §10, §11, A1 – A6): per panel the 4 procedures + the rolling and reversed side rows, the difference null, the lead counts.
@@ -615,6 +651,10 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             rung,
             eblock,
             xe_cols,
+            null_draws,
+            null_seed,
+            null_min_train,
+            null_max_rows,
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
@@ -634,6 +674,31 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             rung,
             eblock,
             xe_cols,
+            null_draws,
+            null_seed,
+            null_min_train,
+            null_max_rows,
+        }),
+        BreakoutCommand::Xsweepnull {
+            runs,
+            base,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
+            rank,
+            reference,
+        } => super::xgrid::nullrun::run_stored(super::xgrid::nullrun::StoredOpts {
+            runs,
+            base,
+            draws,
+            seed,
+            threads,
+            min_train,
+            rank,
+            reference,
+            out,
         }),
         BreakoutCommand::Xselect {
             panels,

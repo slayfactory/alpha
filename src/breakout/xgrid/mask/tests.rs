@@ -314,6 +314,7 @@ fn eopts(rung: u8, fc: bool) -> EvalOpts {
         verify: 2,
         rung,
         eblock: 4,
+        panel_rows: None,
     }
 }
 
@@ -830,6 +831,10 @@ fn xopts(
         rung: 10,
         eblock: 8,
         xe_cols: None,
+        null_draws: 0,
+        null_seed: 1112,
+        null_min_train: 5,
+        null_max_rows: 1_000_000,
     }
 }
 
@@ -989,6 +994,143 @@ fn the_command_writes_the_same_files() {
         e.contains("batch config b was") && e.contains("other keys"),
         "{e}"
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// TK-1112 part D: the null built into the sweep. The outputs of the sweep (`top.csv`, the dump) are byte for byte those of the run without it; `run.json` carries the distinct result vectors (equal to
+/// the distinct payloads of the dump) and the null block; the same null made from the stored dump by `xsweepnull` (the base cell run on its own, its box in a dump of its own) equals the one built in.
+#[test]
+fn the_null_is_built_into_the_sweep() {
+    let bs = world_batches(&entries());
+    let dir = std::env::temp_dir().join(format!("xgrid-null-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    for (b, w) in bs.iter().zip(["w1", "w2"]) {
+        b.write(&dir.join(w)).unwrap();
+    }
+    fs::write(dir.join("spec.txt"), SPEC).unwrap();
+    fs::write(dir.join("base.txt"), "base\n").unwrap();
+    let line = ENTRY_LINES[0];
+    crate::breakout::xgrid::run(xopts(&dir, "off", line, None)).unwrap();
+    let mut on = xopts(&dir, "on", line, None);
+    on.null_draws = 60;
+    on.null_min_train = 3;
+    crate::breakout::xgrid::run(on).unwrap();
+    // the base cell alone, as `--variants` (the box with id 0)
+    let mut b = xopts(&dir, "basecell", line, None);
+    b.spec = None;
+    b.variants = Some(dir.join("base.txt"));
+    b.null_draws = 20;
+    b.null_min_train = 3;
+    crate::breakout::xgrid::run(b).unwrap();
+    let rd = |o: &str, f: &str| fs::read(dir.join(o).join(f)).unwrap();
+    assert!(
+        rd("off", "top.csv") == rd("on", "top.csv"),
+        "top.csv differs with the null on"
+    );
+    let (mut a, mut c) = (
+        dump_records(&dir.join("off")),
+        dump_records(&dir.join("on")),
+    );
+    a.sort();
+    c.sort();
+    assert!(a == c && !a.is_empty(), "the dump differs with the null on");
+    let js = |o: &str| -> serde_json::Value { serde_json::from_slice(&rd(o, "run.json")).unwrap() };
+    let (joff, jon) = (js("off"), js("on"));
+    // distinct result vectors: the distinct payloads of the dump (the record without its id and variants)
+    let payloads: std::collections::HashSet<Vec<u8>> = a.iter().map(|r| r[16..].to_vec()).collect();
+    assert_eq!(
+        jon["distinct_result_vectors"].as_u64(),
+        Some(payloads.len() as u64)
+    );
+    assert_eq!(
+        joff["distinct_result_vectors"],
+        jon["distinct_result_vectors"]
+    );
+    assert_eq!(
+        jon["ledger"]["distinct_result_vectors"],
+        jon["distinct_result_vectors"]
+    );
+    assert!(!payloads.is_empty() && (payloads.len() as u64) <= jon["walks"].as_u64().unwrap());
+    assert_eq!(
+        joff["null"]["status"].as_str(),
+        Some("off (--null-draws 0)")
+    );
+    let n = &jon["null"];
+    assert_eq!(n["draws"].as_u64(), Some(60));
+    assert_eq!(n["walk_forward"].as_array().unwrap().len(), 4);
+    assert!(n["best_row"]["p_best_row"].as_f64().unwrap() > 0.0);
+    assert!(dir.join("on").join("null.txt").exists() && !dir.join("off").join("null.txt").exists());
+    // the same null from the stored dump
+    let out = dir.join("stored");
+    crate::breakout::xgrid::nullrun::run_stored(crate::breakout::xgrid::nullrun::StoredOpts {
+        runs: vec![dir.join("on")],
+        base: format!("{}:0", dir.join("basecell").display()),
+        draws: 60,
+        seed: 1112,
+        threads: 3,
+        min_train: 3,
+        rank: "sum16".into(),
+        reference: true,
+        out: out.clone(),
+    })
+    .unwrap();
+    let st: serde_json::Value =
+        serde_json::from_slice(&fs::read(out.join("sweepnull.json")).unwrap()).unwrap();
+    for k in ["draws", "seed", "panel_rows", "panel_cells", "walk_forward"] {
+        assert_eq!(st[k], n[k], "{k}");
+    }
+    for k in [
+        "real_best_key_fx",
+        "draws_with_best_key_at_or_above",
+        "null_best_key_lo5_fx",
+        "null_best_key_hi95_fx",
+        "real_best_row_first_variant",
+    ] {
+        assert_eq!(st["best_row"][k], n["best_row"][k], "{k}");
+    }
+    assert!(st["reference"]["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c["equal_to_flip_null"] == true));
+    // a list of cells (`--variants`) gets its null too (one row and the base cell)
+    let jb = js("basecell");
+    assert_eq!(jb["null"]["draws"].as_u64(), Some(20));
+    assert_eq!(jb["null"]["panel_rows"].as_u64(), Some(1));
+    // a masked batch: the base cell is the first entry config, named in the line it was run with
+    fs::write(dir.join("spec-en.txt"), format!("{SPEC}en = all\n")).unwrap();
+    fs::write(
+        dir.join("entries.txt"),
+        format!("{}\n", ENTRY_LINES.join("\n")),
+    )
+    .unwrap();
+    let mut m = xopts(&dir, "masked", "", Some(&dir.join("entries.txt")));
+    m.null_draws = 30;
+    m.null_min_train = 3;
+    crate::breakout::xgrid::run(m).unwrap();
+    let jm = js("masked");
+    assert_eq!(jm["null"]["draws"].as_u64(), Some(30), "{}", jm["null"]);
+    assert!(
+        jm["null"]["base"].as_str().unwrap().contains("en=a"),
+        "{}",
+        jm["null"]["base"]
+    );
+    // a row budget too small: the null says why it is not made, the sweep's own outputs are written and equal
+    let mut small = xopts(&dir, "small", line, None);
+    small.null_draws = 30;
+    small.null_max_rows = 1;
+    crate::breakout::xgrid::run(small).unwrap();
+    let js_small = js("small");
+    assert!(
+        js_small["null"]["status"]
+            .as_str()
+            .unwrap()
+            .contains("не посчитано"),
+        "{}",
+        js_small["null"]
+    );
+    assert!(js_small["distinct_result_vectors"] == jon["distinct_result_vectors"]);
+    assert!(rd("small", "top.csv") == rd("off", "top.csv"));
     let _ = fs::remove_dir_all(&dir);
 }
 
