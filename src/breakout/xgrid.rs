@@ -583,6 +583,9 @@ fn signal_null_block(
             if let Some(p) = &sn.panel {
                 fs::write(signull::panel_path(&o.out), serde_json::to_vec(p)?)?;
             }
+            if let Some(t) = &sn.ident {
+                fs::write(signull::ident_path(&o.out), t)?;
+            }
             eprint!("xgrid {text}");
             eprintln!(
                 "xgrid: the signal-level null of {} draws took {:.2} s",

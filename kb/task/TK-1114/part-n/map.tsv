@@ -1,0 +1,15 @@
+cell	column	donor	key	eng_cell	donor_eng_cell	label	grid_need	grid_pool
+rl_bc5m_ms	bc5m_ms	timer_ent_120s	5	rl_bc5m_ms	rd_timer_ent_120s	short 27	635	652
+rl_bc30m_ms	bc30m_ms	timer_ent_900s	2	rl_bc30m_ms	rd_timer_ent_900s	short 60	206	159
+rl_bc1h_ms	bc1h_ms	timer_ent_1800s	0	rl_bc1h_ms	rd_timer_ent_1800s	short 57	134	79
+rl_nobelowL_60s	nobelowL_60s	timer_ent_60s	12	rl_nobelowL_60s	rl_timer_ent_60s	ok	627	825
+rl_nofav10_60s	nofav10_60s	timer_ent_60s	4	rl_nofav10_60s	rl_timer_ent_60s	ok	444	825
+rl_underwater_60s	underwater_60s	timer_ent_60s	13	rl_underwater_60s	rl_timer_ent_60s	ok	563	825
+rl_btc_bounce_D0_X10	btc_bounce_D0_X10	timer_ent_530s	8	rl_btc_bounce_D0_X10	rd_timer_ent_530s	short 75	309	264
+rl_absorb_a3_t1bp_Znone	absorb_a3_t1bp_Znone	timer_ent_120s	1	rl_absorb_a3_t1bp_Znone	rd_timer_ent_120s	ok	348	652
+rl_absorb_a2_t0p1atr_Z0	absorb_a2_t0.1atr_Z0	timer_ent_530s	3	rl_absorb_a2_t0p1atr_Z0	rd_timer_ent_530s	short 41	250	264
+rl_dies_W30_r5_Znone_U15	dies_W30_r5_Znone_U15	timer_ent_300s	7	rl_dies_W30_r5_Znone_U15	rd_timer_ent_300s	short 79	467	394
+rl_burst_a2_W30	burst_a2_W30	timer_ent_30s	6	rl_burst_a2_W30	rd_timer_ent_30s	ok	798	964
+rl_stuck_60s	stuck_60s	timer_ent_60s	9	rl_stuck_60s	rl_timer_ent_60s	ok	697	825
+rl_timer_sig_60s	timer_sig_60s	timer_ent_60s	11	rl_timer_sig_60s	rl_timer_ent_60s	short 2, degenerate	827	825
+rl_timer_ent_60s	timer_ent_60s	timer_ent_60s	10	rl_timer_ent_60s	rl_timer_ent_60s	degenerate	825	825
