@@ -344,23 +344,63 @@ fn close_due<const REC: bool>(sc: &mut Scratch, t: i64, pc: &PortC) {
     }
 }
 
-/// The outcomes of the signals of one window under one exit config, computed when the walk first accepts a signal (`gen` stamps the exit config; a stamp equal to it = computed).
+/// What the portfolio walk reads of a signal's outcome, in 16 bytes (the 80 of `SigOut`): the exit ms shifted left by two with the stop and unresolved flags in the low bits, and the net money. A
+/// block's buffers are written lot by lot and read walk by walk, so their size is memory traffic.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wo {
+    x: i64,
+    pub net: f64,
+}
+
+impl Wo {
+    #[inline(always)]
+    pub fn of(o: &SigOut) -> Wo {
+        Wo {
+            x: (o.exit_all << 2) | i64::from(o.stop) | (i64::from(o.unres) << 1),
+            net: o.net,
+        }
+    }
+
+    #[inline(always)]
+    pub fn exit_all(&self) -> i64 {
+        self.x >> 2
+    }
+
+    #[inline(always)]
+    pub fn stop(&self) -> bool {
+        self.x & 1 != 0
+    }
+
+    #[inline(always)]
+    pub fn unres(&self) -> bool {
+        self.x & 2 != 0
+    }
+}
+
+/// The outcomes of the signals of one window under one exit config, computed when the walk first accepts a signal (`gen` stamps the exit config; a stamp equal to it = computed). With `eager`
+/// every outcome was computed up front (rung 8: the buffer holds all of them, no stamp is kept). The outcome of signal `i` is `outs[i * stride + col]`: a buffer of one config has stride 1,
+/// the block matrix of rung 9 has one row per signal and a column per config. With `full` the whole `SigOut` is kept too (the trace of `trace_csv`).
 pub struct LazyOuts<'a> {
     pub c: &'a ExitC,
     pub tb: &'a Table,
     pub seg: Kernel,
     pub rules: &'a RuleTab,
-    pub outs: &'a mut [SigOut],
+    pub outs: &'a mut [Wo],
+    pub stride: usize,
+    pub col: usize,
     pub stamp: &'a mut [u32],
     pub gen: u32,
     pub memo: &'a super::kernel::Memo2,
+    pub full: Option<&'a mut [SigOut]>,
+    pub eager: bool,
 }
 
 impl LazyOuts<'_> {
     #[inline]
-    pub fn get(&mut self, i: usize) -> SigOut {
-        if self.stamp[i] != self.gen {
-            self.outs[i] = sig_out(
+    pub fn get(&mut self, i: usize) -> Wo {
+        let at = i * self.stride + self.col;
+        if !self.eager && self.stamp[i] != self.gen {
+            let so = sig_out(
                 self.c,
                 self.tb,
                 &self.tb.sigs[i],
@@ -368,9 +408,18 @@ impl LazyOuts<'_> {
                 self.rules.at(self.c.rule, i),
                 self.memo,
             );
+            self.outs[at] = Wo::of(&so);
+            if let Some(f) = self.full.as_deref_mut() {
+                f[i] = so;
+            }
             self.stamp[i] = self.gen;
         }
-        self.outs[i]
+        self.outs[at]
+    }
+
+    /// The whole outcome of signal `i` (only kept when `full` is on, for the trace).
+    pub fn full_at(&self, i: usize) -> SigOut {
+        self.full.as_deref().map_or_else(SigOut::default, |f| f[i])
     }
 }
 
@@ -462,16 +511,16 @@ pub fn walk<const REC: bool>(
             }
             continue;
         }
-        let o = &outs.get(i);
+        let o = outs.get(i);
         if pc.reentry == 0 {
             sc.consumed[kid] = sc.gen;
         }
         sc.busy[si] = true;
         sc.touched.push(sg.sym);
         let op = Open {
-            exit_ms: o.exit_all,
+            exit_ms: o.exit_all(),
             sym: sg.sym,
-            stop: o.stop,
+            stop: o.stop(),
             kid: sg.kid,
         };
         let at = sc.open.partition_point(|x| x.exit_ms <= op.exit_ms);
@@ -482,22 +531,22 @@ pub fn walk<const REC: bool>(
                 level: sg.level,
                 sig_ms: sg.sig_ms,
                 entry_ms: v.tb.lots[sg.lot_lo as usize].entry_ms,
-                out: *o,
+                out: outs.full_at(i),
             });
         }
         let b = v.bucket[i];
         if b != 255 {
-            if o.unres {
+            if o.unres() {
                 acc.out.unres += 1;
             }
             let ent = v.t0 + v.tb.lots[sg.lot_lo as usize].entry_ms;
-            let ext = v.t0 + o.exit_all;
+            let ext = v.t0 + o.exit_all();
             sc.trades.push(Tr {
                 ent,
                 ext,
                 sym: sg.sym,
                 bucket: b,
-                stop: o.stop,
+                stop: o.stop(),
                 net: o.net,
             });
         }

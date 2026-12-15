@@ -1,0 +1,12 @@
+panel LAD_K0N line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r1
+panel LAD_K5N line=K5N base=/data/tk1110/runs/r0b:0 runs=/data/tk1110/runs/r2
+panel RET_K0N line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r3a
+panel RET_K5N line=K5N base=/data/tk1110/runs/r0b:0 runs=/data/tk1110/runs/r3b
+panel LOT_K0N line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r4a
+panel LOT_K5N line=K5N base=/data/tk1110/runs/r0b:0 runs=/data/tk1110/runs/r4b
+panel RULE_K0N line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r5
+panel PORT_K0N line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r6a
+panel PORT_K5N line=K5N base=/data/tk1110/runs/r0b:0 runs=/data/tk1110/runs/r6b
+panel UNION_K0N line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r1,/data/tk1110/runs/r3a,/data/tk1110/runs/r4a,/data/tk1110/runs/r5,/data/tk1110/runs/r6a
+panel UNION_K5N line=K5N base=/data/tk1110/runs/r0b:0 runs=/data/tk1110/runs/r2,/data/tk1110/runs/r3b,/data/tk1110/runs/r4b,/data/tk1110/runs/r6b
+panel ENTRY line=K0N base=/data/tk1110/runs/r0a:0 runs=/data/tk1110/runs/r7_c100k_e025_hot,/data/tk1110/runs/r7_c100k_e025_night,/data/tk1110/runs/r7_c100k_e025_nightfu0,/data/tk1110/runs/r7_c100k_e025_none,/data/tk1110/runs/r7_c100k_e02_hot,/data/tk1110/runs/r7_c100k_e02_night,/data/tk1110/runs/r7_c100k_e02_nightfu0,/data/tk1110/runs/r7_c100k_e02_none,/data/tk1110/runs/r7_c190k_e025_hot,/data/tk1110/runs/r7_c190k_e025_night,/data/tk1110/runs/r7_c190k_e025_nightfu0,/data/tk1110/runs/r7_c190k_e025_none,/data/tk1110/runs/r7_c190k_e02_hot,/data/tk1110/runs/r7_c190k_e02_night,/data/tk1110/runs/r7_c190k_e02_nightfu0,/data/tk1110/runs/r7_c190k_e02_none,/data/tk1110/runs/r7_c300k_e025_hot,/data/tk1110/runs/r7_c300k_e025_night,/data/tk1110/runs/r7_c300k_e025_nightfu0,/data/tk1110/runs/r7_c300k_e025_none,/data/tk1110/runs/r7_c300k_e02_hot,/data/tk1110/runs/r7_c300k_e02_night,/data/tk1110/runs/r7_c300k_e02_nightfu0,/data/tk1110/runs/r7_c300k_e02_none,/data/tk1110/runs/r7_c450k_e025_hot,/data/tk1110/runs/r7_c450k_e025_night,/data/tk1110/runs/r7_c450k_e025_nightfu0,/data/tk1110/runs/r7_c450k_e025_none,/data/tk1110/runs/r7_c450k_e02_hot,/data/tk1110/runs/r7_c450k_e02_night,/data/tk1110/runs/r7_c450k_e02_nightfu0,/data/tk1110/runs/r7_c450k_e02_none

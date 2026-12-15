@@ -1,0 +1,92 @@
+[
+ {
+  "id": "R1",
+  "spec": "r1_lad.txt",
+  "line": "K0N",
+  "entries": 1,
+  "exit_cfgs": 80730,
+  "port_cfgs": 1296,
+  "variants": 104626080
+ },
+ {
+  "id": "R2",
+  "spec": "r2_lad.txt",
+  "line": "K5N",
+  "entries": 1,
+  "exit_cfgs": 80730,
+  "port_cfgs": 1296,
+  "variants": 104626080
+ },
+ {
+  "id": "R3a",
+  "spec": "r3_ret.txt",
+  "line": "K0N",
+  "entries": 1,
+  "exit_cfgs": 22344,
+  "port_cfgs": 1296,
+  "variants": 28957824
+ },
+ {
+  "id": "R3b",
+  "spec": "r3_ret.txt",
+  "line": "K5N",
+  "entries": 1,
+  "exit_cfgs": 22344,
+  "port_cfgs": 1296,
+  "variants": 28957824
+ },
+ {
+  "id": "R4a",
+  "spec": "r4_lot.txt",
+  "line": "K0N",
+  "entries": 1,
+  "exit_cfgs": 3120,
+  "port_cfgs": 1296,
+  "variants": 4043520
+ },
+ {
+  "id": "R4b",
+  "spec": "r4_lot.txt",
+  "line": "K5N",
+  "entries": 1,
+  "exit_cfgs": 3120,
+  "port_cfgs": 1296,
+  "variants": 4043520
+ },
+ {
+  "id": "R5",
+  "spec": "r5_rule.txt",
+  "line": "K0N",
+  "entries": 1,
+  "exit_cfgs": 16704,
+  "port_cfgs": 3888,
+  "variants": 64945152
+ },
+ {
+  "id": "R6a",
+  "spec": "r6_port.txt",
+  "line": "K0N",
+  "entries": 1,
+  "exit_cfgs": 288,
+  "port_cfgs": 480000,
+  "variants": 138240000
+ },
+ {
+  "id": "R6b",
+  "spec": "r6_port.txt",
+  "line": "K5N",
+  "entries": 1,
+  "exit_cfgs": 288,
+  "port_cfgs": 480000,
+  "variants": 138240000
+ },
+ {
+  "id": "R7",
+  "spec": "r7_entry.txt",
+  "line": "32 entry lines",
+  "entries": 32,
+  "exit_cfgs": 144,
+  "port_cfgs": 648,
+  "variants": 2985984
+ }
+]

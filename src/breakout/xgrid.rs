@@ -7,6 +7,7 @@
 //! Every figure the tool prints is «seen, not pre-registered»: the grid is a tool, not a verdict.
 
 pub mod batch;
+pub mod blk;
 pub mod eval;
 pub mod index;
 pub mod kernel;
@@ -18,7 +19,10 @@ pub mod spec;
 pub mod table;
 pub mod walk;
 pub mod xcols;
+pub mod xselect;
 
+#[cfg(test)]
+mod blk_tests;
 #[cfg(test)]
 mod tests;
 
@@ -290,8 +294,15 @@ pub fn run(o: XOpts) -> Result<()> {
         "signals": sigs,
         "rank": o.rank,
         "fc": o.fc,
+        // what `xselect` needs to name a variant of this run (TK-1110 G0)
+        "entry": o.entry,
+        "spec": o.spec.as_ref().map(|p| p.display().to_string()),
+        "cells_file": o.variants.as_ref().map(|p| p.display().to_string()),
+        "graph": o.graph.as_ref().map(|p| p.display().to_string()),
+        "side": side,
+        "lat_ms": lat_ms,
     });
-    // the trial counter of the plug-in interface: one ledger line per run (`plug::ledger_line`), kept in run.json and appended to `P42_XLEDGER` when it is set
+    // the trial counter of the plug-in interface: one ledger line per run (`plug::ledger_line`), kept in run.json and appended to `ledger.jsonl` beside the run output (`P42_XLEDGER` overrides the path)
     let spec_file = o.spec.as_ref().or(o.variants.as_ref());
     let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
     let used = plug::used_rules(&src, &views[0].rules.names);
@@ -317,10 +328,12 @@ pub fn run(o: XOpts) -> Result<()> {
         &infos,
         ts,
     );
-    if let Ok(p) = std::env::var("P42_XLEDGER") {
-        plug::append_ledger(std::path::Path::new(&p), &ledger)?;
-    }
+    // the counter is not optional (record §F8): the default file is `ledger.jsonl` beside the run output, `P42_XLEDGER` overrides the path (one file for many runs)
+    let ledger_path = plug::ledger_path(&o.out, std::env::var_os("P42_XLEDGER"));
+    plug::append_ledger(&ledger_path, &ledger)?;
     js["ledger"] = ledger;
+    js["ledger_file"] = serde_json::json!(ledger_path.display().to_string());
+    fs::write(o.out.join("rules.txt"), views[0].rules.names.join("\n"))?;
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
     eprintln!(
         "xgrid: {} variants in {:.3} s = {:.3e} variants/s on {} threads ({} portfolio walks = {:.3e} walks/s; cpu {:.2} s = {:.3e} s per exit config; {} exit configs); invalid {}, with an unresolved lot {}; top {} written",

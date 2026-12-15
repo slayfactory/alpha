@@ -494,3 +494,26 @@ fn a_tag_comes_from_the_file_name() {
     assert!(valid_tag("idea-1_a"));
     assert!(!valid_tag("a.b") && !valid_tag("") && !valid_tag("a b"));
 }
+
+#[test]
+fn the_ledger_is_written_by_default_beside_the_run_output_and_the_env_path_overrides() {
+    let out = Path::new("runs/x1");
+    assert_eq!(ledger_path(out, None), out.join("ledger.jsonl"));
+    assert_eq!(ledger_path(out, Some("".into())), out.join("ledger.jsonl"));
+    assert_eq!(
+        ledger_path(out, Some("all/ledger.jsonl".into())),
+        PathBuf::from("all/ledger.jsonl")
+    );
+    // a second run appends a line, it never replaces the first
+    let dir = std::env::temp_dir().join(format!("tk1112-ledger-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let p = ledger_path(&dir.join("run"), None);
+    let a = serde_json::json!({"cells": 1});
+    let b = serde_json::json!({"cells": 2});
+    append_ledger(&p, &a).unwrap();
+    append_ledger(&p, &b).unwrap();
+    let text = fs::read_to_string(&p).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines, vec![r#"{"cells":1}"#, r#"{"cells":2}"#]);
+    fs::remove_dir_all(&dir).unwrap();
+}

@@ -5,7 +5,7 @@
 #  1 registry: `xcols.bin` of every window byte-identical (md5) to the one beside the source table, `xcols --check` (rows key, native columns = registry)
 #  2 xe: the engine's external-exit file written by `xgrid --xe-cols` (the 14 columns compared with the engine), imported back with `xcols --from-xe`; every imported column equal to the native one, row by row
 #  3 ftab: three value columns exported with `--ftab-cols` as engine ftab files, imported back with `--from-ftab`; every imported column equal
-#  4 ledger: a small `xgrid` run with `xr` over a checked and an unchecked column; the ledger line of `run.json` and of `P42_XLEDGER`
+#  4 ledger: a small `xgrid` run with `xr` over a checked and an unchecked column; the ledger line of `run.json` and of the default `ledger.jsonl` beside it, then the override `P42_XLEDGER`
 set -uo pipefail
 BIN=${1:?binary}; SRC=${2:?tables root}; WORK=${3:?work dir}; shift 3
 ENTRY=${ENTRY:-x_e25_cn}; THREADS=${THREADS:-4}
@@ -79,12 +79,15 @@ xr = none timer_sig_60s timer_sig_30s imp_bc5m_ms
 s = 2.5 4
 c = 0 5
 EOF
-P42_XLEDGER="$WORK/ledger/ledger.jsonl" $BIN breakout xgrid $dirs --graph "$GRAPH" --entry "$ENTRYLINE" --spec "$WORK/spec_l.txt" --out "$WORK/ledger/run" --threads "$THREADS" --verify-boxes 1 2>&1 | tail -3 | cut -c1-240
-python3 - "$WORK/ledger/run/run.json" "$WORK/ledger/ledger.jsonl" <<'EOF'
+$BIN breakout xgrid $dirs --graph "$GRAPH" --entry "$ENTRYLINE" --spec "$WORK/spec_l.txt" --out "$WORK/ledger/run" --threads "$THREADS" --verify-boxes 1 2>&1 | tail -3 | cut -c1-240
+# the same run again with the override path: the line goes to that file, not beside the run
+P42_XLEDGER="$WORK/ledger/over.jsonl" $BIN breakout xgrid $dirs --graph "$GRAPH" --entry "$ENTRYLINE" --spec "$WORK/spec_l.txt" --out "$WORK/ledger/run2" --threads "$THREADS" 2>&1 | tail -1 | cut -c1-160
+echo "default file beside run: $(wc -l < "$WORK/ledger/run/ledger.jsonl") line(s); run2 beside run: $(ls "$WORK/ledger/run2" | grep -c ledger.jsonl) file(s); override file: $(wc -l < "$WORK/ledger/over.jsonl") line(s)"
+python3 - "$WORK/ledger/run/run.json" "$WORK/ledger/run/ledger.jsonl" <<'EOF'
 import json, sys
 r = json.load(open(sys.argv[1])); l = r["ledger"]
 line = json.loads(open(sys.argv[2]).read().splitlines()[-1])
-print("ledger in run.json equals the appended line:", l == line)
+print("ledger in run.json equals the line of the default file:", l == line, "| ledger_file:", r["ledger_file"])
 for k in ("cells_written", "cells", "walks", "distinct_result_vectors", "columns_used_by_family", "unchecked_columns_used", "unchecked_column_names", "imported_columns_used", "imported_columns_without_asof_used", "spec_fnv64"):
     print(" ", k, l[k])
 EOF

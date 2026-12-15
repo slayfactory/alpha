@@ -1,0 +1,7 @@
+G3(ii) x_e25_cn m03 xtable.bin: byte-equal (3062aadd1c5a2acd)
+G3(ii) x_e25_cn m03 xtable.json: byte-equal (dba6823877400a02)
+m03 rc=0 29 s
+G3(ii) k5n_e25 m03 xtable.bin: byte-equal (487a0db0735421c3)
+G3(ii) k5n_e25 m03 xtable.json: byte-equal (4f860aa3c42dc00b)
+m03 rc=0 16 s
+G3(iii) xcols --check rc=0 : xcols check ok /data/tk1108/run5/tables/y10/x_e25_cn rows 201 cols 357 fire columns 115 xcols check ok /data/tk1108/run5/tables/y11/x_e25_cn rows 171 cols 357 fire columns 115 xcols check ok /data/tk1108/run5/tables/y12/x_e25_cn rows 95 cols 357 fire columns 115 

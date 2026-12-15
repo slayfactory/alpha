@@ -1026,6 +1026,12 @@ pub fn ledger_line(
     })
 }
 
+/// Where a run's ledger line goes: the file named by `P42_XLEDGER` (one file for many runs) or, by default, `ledger.jsonl` beside the run output — the trial counter is not optional.
+pub fn ledger_path(out: &Path, env: Option<std::ffi::OsString>) -> PathBuf {
+    env.filter(|p| !p.is_empty())
+        .map_or_else(|| out.join("ledger.jsonl"), PathBuf::from)
+}
+
 /// Append one ledger line (compact JSON) to `path`.
 pub fn append_ledger(path: &Path, line: &serde_json::Value) -> Result<()> {
     use std::io::Write as _;
