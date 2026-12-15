@@ -167,22 +167,36 @@ class CodeBlock(unittest.TestCase):
 
 
 class Prompt(unittest.TestCase):
-    def test_handoff_threshold_265k_one_limit(self):  # В-280
-        quiet = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 264_000}))
-        self.assertIsNone(H.on_prompt({"transcript_path": quiet, "prompt": "привет"}))
-        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 265_000}))
+    def test_handoff_threshold_400k_one_limit(self):  # В-325 (was 265k, В-280)
+        quiet = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 300_000}))
+        self.assertIsNone(H.on_prompt({"transcript_path": quiet, "prompt": "привет"}))  # 300k passes silently
+        edge = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 399_000}))
+        self.assertIsNone(H.on_prompt({"transcript_path": edge, "prompt": "привет"}))
+        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 400_000}))
         ctx = H.on_prompt({"transcript_path": at, "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("265k", ctx)
+        self.assertIn("400k", ctx)
         self.assertIn("python tools/order_sweep.py", ctx)  # TK-1022: the sweep for owner decisions without a card
         self.assertTrue(os.path.exists(os.path.join(os.path.dirname(HOOK), "..", "..", "tools", "order_sweep.py")))
         self.assertNotIn("hard limit", ctx)
         self.assertFalse(hasattr(H, "CTX_HARD"))
 
+    def test_child_limit_stays_265k(self):  # В-325: only the main chat moved to 400k
+        big = assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000})
+        self.assertEqual((H.W.CTX_LIMIT, H.W.CTX_LIMIT_CHILD), (400_000, 265_000))
+        self.assertIsNone(H.on_prompt({"transcript_path": transcript(big), "prompt": "привет"}))  # main chat: silent at 270k
+        child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"  # the real first prompt of a delegated child
+        ctx = H.on_prompt({"transcript_path": transcript(user(child), big), "prompt": "дальше"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("270k ≥ 265k", ctx)
+        ctx = H.on_prompt({"transcript_path": transcript(big), "prompt": "x", "agent_id": "a1"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("270k ≥ 265k", ctx)
+        notice = "Delegated task y (z) in child thread t [completed]:\nDONE"  # what the COORDINATOR receives: keeps 400k
+        self.assertIsNone(H.on_prompt({"transcript_path": transcript(user("привет"), big), "prompt": notice}))
+
     def test_context_guard_without_checklist(self):
-        p = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000}))
+        p = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 410_000}))
         note = "<task-notification>\n<summary>Agent \"Critic\" finished</summary>\n<result>win rate 52 %, Sharpe 1.1, 9 stops</result></task-notification>"
         ctx = H.on_prompt({"transcript_path": p, "prompt": note})["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("270k", ctx)
+        self.assertIn("410k", ctx)
         self.assertNotIn("В-264", ctx)  # the child-result checklist is gone: injected guidance is a text rule (owner 13.12)
 
     def test_quiet_below_limit(self):
@@ -1469,7 +1483,7 @@ class NativeCapAndSessionStart(unittest.TestCase):
         for name in (".claude/handoff.md", ".claude/handoff-2026-12-14.md"):
             r = subprocess.run(["git", "check-ignore", "-q", name], cwd=ROOT)
             self.assertEqual(r.returncode, 0, name + " must be gitignored")
-        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 265_000}))
+        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 400_000}))
         ctx = H.on_prompt({"transcript_path": at, "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
         self.assertIn(".claude/handoff.md", ctx)
         self.assertNotIn("coord-handoff", ctx)
