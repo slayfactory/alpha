@@ -1,0 +1,141 @@
+batch	cell	line	row	ref	delta
+entry	x_e25_cn	K0N	base	x_e25_cn	
+entry	k5n_e25	K5N	base	k5n_e25	
+entry	n_fu0	K0N	ref	x_e25_cn	fu=0
+entry	k_fu0	K5N	ref	k5n_e25	fu=0
+entry	n_fu0n2	K0N	ref	x_e25_cn	e2=0 fu=0
+entry	k_fu0n2	K5N	ref	k5n_e25	e2=0 fu=0
+entry	n_ek5	K0N	SM-01	n_fu0	fu=0 ek=5
+entry	k_ek5	K5N	SM-01	k_fu0	fu=0 ek=5
+entry	n_ek10	K0N	SM-01	n_fu0	fu=0 ek=10
+entry	k_ek10	K5N	SM-01	k_fu0	fu=0 ek=10
+entry	n_ek20	K0N	SM-01	n_fu0	fu=0 ek=20
+entry	k_ek20	K5N	SM-01	k_fu0	fu=0 ek=20
+entry	n_xb0p1	K0N	SM-01	n_fu0n2	e2=0 fu=0 xb=0.1
+entry	k_xb0p1	K5N	SM-01	k_fu0n2	e2=0 fu=0 xb=0.1
+entry	n_xb0p2	K0N	SM-01	n_fu0n2	e2=0 fu=0 xb=0.2
+entry	k_xb0p2	K5N	SM-01	k_fu0n2	e2=0 fu=0 xb=0.2
+entry	n_e0p15	K0N	SM-01 (opposite)	x_e25_cn	e=0.15
+entry	k_e0p15	K5N	SM-01 (opposite)	k5n_e25	e=0.15
+entry	n_e0p35	K0N	SM-01 (opposite)	x_e25_cn	e=0.35
+entry	k_e0p35	K5N	SM-01 (opposite)	k5n_e25	e=0.35
+entry	n_mk1	K0N	SM-11	n_fu0	fu=0 mk=1
+entry	k_mk1	K5N	SM-11	k_fu0	fu=0 mk=1
+entry	n_mk2	K0N	SM-11	n_fu0	fu=0 mk=2
+entry	k_mk2	K5N	SM-11	k_fu0	fu=0 mk=2
+entry	n_lat20	K0N	R5	x_e25_cn	lat=20 ew=21
+entry	k_lat20	K5N	R5	k5n_e25	lat=20 ew=21
+entry	n_lat50	K0N	R5	x_e25_cn	lat=50 ew=51
+entry	k_lat50	K5N	R5	k5n_e25	lat=50 ew=51
+entry	n_lat100	K0N	R5	x_e25_cn	lat=100 ew=101
+entry	k_lat100	K5N	R5	k5n_e25	lat=100 ew=101
+return	x_e25_cn	K0N	base	x_e25_cn	
+return	k5n_e25	K5N	base	k5n_e25	
+return	n_fu0	K0N	ref	x_e25_cn	fu=0
+return	k_fu0	K5N	ref	k5n_e25	fu=0
+return	n_xc1	K0N	SM-09	x_e25_cn	xc=1
+return	k_xc1	K5N	SM-09	k5n_e25	xc=1
+return	n_xc1xp1	K0N	SM-09	x_e25_cn	xc=1 xp=1
+return	k_xc1xp1	K5N	SM-09	k5n_e25	xc=1 xp=1
+return	n_xc1xp2	K0N	SM-09	x_e25_cn	xc=1 xp=2
+return	k_xc1xp2	K5N	SM-09	k5n_e25	xc=1 xp=2
+return	n_rm1rx30	K0N	SM-08 / W-19	x_e25_cn	rm=1 rx=30
+return	k_rm1rx30	K5N	SM-08 / W-19	k5n_e25	rm=1 rx=30
+return	n_rm1rx60	K0N	SM-08 / W-19	x_e25_cn	rm=1 rx=60
+return	k_rm1rx60	K5N	SM-08 / W-19	k5n_e25	rm=1 rx=60
+return	n_rm1rx100	K0N	SM-08 / W-19	x_e25_cn	rm=1 rx=100
+return	k_rm1rx100	K5N	SM-08 / W-19	k5n_e25	rm=1 rx=100
+return	n_c0	K0N	W-09 / SM-17	x_e25_cn	c=0
+return	k_c0	K5N	W-09 / SM-17	k5n_e25	c=0
+return	n_c1	K0N	W-09 / SM-17	x_e25_cn	c=1
+return	k_c1	K5N	W-09 / SM-17	k5n_e25	c=1
+return	n_re1	K0N	W-09 / SM-17	n_fu0	fu=0 reentry=1
+return	k_re1	K5N	W-09 / SM-17	k_fu0	fu=0 reentry=1
+return	n_re2	K0N	W-09 / SM-17	n_fu0	fu=0 reentry=2
+return	k_re2	K5N	W-09 / SM-17	k_fu0	fu=0 reentry=2
+ladder	x_e25_cn	K0N	base	x_e25_cn	
+ladder	k5n_e25	K5N	base	k5n_e25	
+ladder	n_tl0p5	K0N	W-01 / SM-16	x_e25_cn	t_low=0.5
+ladder	k_tl0p5	K5N	W-01 / SM-16	k5n_e25	t_low=0.5
+ladder	n_tl0p7	K0N	W-01 / SM-16	x_e25_cn	t_low=0.7
+ladder	k_tl0p7	K5N	W-01 / SM-16	k5n_e25	t_low=0.7
+ladder	n_tl1p25	K0N	W-01 / SM-16	x_e25_cn	t_low=1.25
+ladder	k_tl1p25	K5N	W-01 / SM-16	k5n_e25	t_low=1.25
+ladder	n_tl1p5	K0N	W-01 / SM-16	x_e25_cn	t_low=1.5
+ladder	k_tl1p5	K5N	W-01 / SM-16	k5n_e25	t_low=1.5
+ladder	n_tl2	K0N	W-01 / SM-16	x_e25_cn	t_low=2
+ladder	k_tl2	K5N	W-01 / SM-16	k5n_e25	t_low=2
+ladder	n_tl2p5	K0N	W-01 / SM-16	x_e25_cn	t_low=2.5
+ladder	k_tl2p5	K5N	W-01 / SM-16	k5n_e25	t_low=2.5
+ladder	n_q30	K0N	SM-16	x_e25_cn	q=30
+ladder	k_q30	K5N	SM-16	k5n_e25	q=30
+ladder	n_q70	K0N	SM-16	x_e25_cn	q=70
+ladder	k_q70	K5N	SM-16	k5n_e25	q=70
+ladder	n_tl0p6n9	K0N	W-12	x_e25_cn	t_low=0.6 n_tp=9
+ladder	k_tl0p6n9	K5N	W-12	k5n_e25	t_low=0.6 n_tp=9
+ladder	n_tl0p6n10	K0N	W-12	x_e25_cn	t_low=0.6 n_tp=10
+ladder	k_tl0p6n10	K5N	W-12	k5n_e25	t_low=0.6 n_tp=10
+ladder	cn_s6p0_m2	K0N	W-22	x_e25_cn	s=6 t_low=2 t_high=10
+ladder	k5_s6p0_m2	K5N	W-22	k5n_e25	s=6 t_low=2 t_high=10
+ladder	n_s6m3	K0N	W-22	x_e25_cn	s=6 t_low=3 t_high=15
+ladder	k_s6m3	K5N	W-22	k5n_e25	s=6 t_low=3 t_high=15
+ladder	n_s6m4	K0N	W-22	x_e25_cn	s=6 t_low=4 t_high=20
+ladder	k_s6m4	K5N	W-22	k5n_e25	s=6 t_low=4 t_high=20
+ladder	cn_s8p0_m2	K0N	W-22	x_e25_cn	s=8 t_low=2 t_high=10
+ladder	k5_s8p0_m2	K5N	W-22	k5n_e25	s=8 t_low=2 t_high=10
+ladder	n_s8m3	K0N	W-22	x_e25_cn	s=8 t_low=3 t_high=15
+ladder	k_s8m3	K5N	W-22	k5n_e25	s=8 t_low=3 t_high=15
+ladder	n_s8m4	K0N	W-22	x_e25_cn	s=8 t_low=4 t_high=20
+ladder	k_s8m4	K5N	W-22	k5n_e25	s=8 t_low=4 t_high=20
+ladder	n_s12m2	K0N	W-22	x_e25_cn	s=12 t_low=2 t_high=10
+ladder	k_s12m2	K5N	W-22	k5n_e25	s=12 t_low=2 t_high=10
+ladder	n_s12m3	K0N	W-22	x_e25_cn	s=12 t_low=3 t_high=15
+ladder	k_s12m3	K5N	W-22	k5n_e25	s=12 t_low=3 t_high=15
+ladder	n_s12m4	K0N	W-22	x_e25_cn	s=12 t_low=4 t_high=20
+ladder	k_s12m4	K5N	W-22	k5n_e25	s=12 t_low=4 t_high=20
+lot	x_e25_cn	K0N	base	x_e25_cn	
+lot	k5n_e25	K5N	base	k5n_e25	
+lot	n_w2_30	K0N	SM-02	x_e25_cn	w2=30
+lot	k_w2_30	K5N	SM-02	k5n_e25	w2=30
+lot	n_w2_70	K0N	SM-02	x_e25_cn	w2=70
+lot	k_w2_70	K5N	SM-02	k5n_e25	w2=70
+lot	n_e2_0p15	K0N	SM-02	x_e25_cn	e2=0.15
+lot	k_e2_0p15	K5N	SM-02	k5n_e25	e2=0.15
+lot	n_e2_0p3	K0N	SM-02	x_e25_cn	e2=0.3
+lot	k_e2_0p3	K5N	SM-02	k5n_e25	e2=0.3
+lot	n_e2x5	K0N	SM-02	x_e25_cn	e2x=5
+lot	k_e2x5	K5N	SM-02	k5n_e25	e2x=5
+lot	n_e2x10	K0N	SM-02	x_e25_cn	e2x=10
+lot	k_e2x10	K5N	SM-02	k5n_e25	e2x=10
+lot	n_e2x15	K0N	SM-02	x_e25_cn	e2x=15
+lot	k_e2x15	K5N	SM-02	k5n_e25	e2x=15
+stop	x_e25_cn	K0N	base	x_e25_cn	
+stop	k5n_e25	K5N	base	k5n_e25	
+stop	cn_s10p0_m1	K0N	ref (stored)	x_e25_cn	s=10
+stop	cn_s10p0_m2	K0N	ref (stored)	x_e25_cn	s=10 t_low=2 t_high=10
+stop	k5_s10p0_m1	K5N	ref (stored)	k5n_e25	s=10
+stop	k5_s10p0_m2	K5N	ref (stored)	k5n_e25	s=10 t_low=2 t_high=10
+stop	n_sk30	K0N	ST-A3	x_e25_cn	sk=30 sre=0
+stop	k_sk30	K5N	ST-A3	k5n_e25	sk=30 sre=0
+stop	n_sk60	K0N	ST-A3	x_e25_cn	sk=60 sre=0
+stop	k_sk60	K5N	ST-A3	k5n_e25	sk=60 sre=0
+stop	n_sk120	K0N	ST-A3	x_e25_cn	sk=120 sre=0
+stop	k_sk120	K5N	ST-A3	k5n_e25	sk=120 sre=0
+stop	n_sk60f0	K0N	ST-A3	x_e25_cn	sk=60 sre=0 skf=0
+stop	k_sk60f0	K5N	ST-A3	k5n_e25	sk=60 sre=0 skf=0
+stop	n_s10p0_m1_sk30	K0N	ST-A2	cn_s10p0_m1	s=10 sk=30 sre=0
+stop	n_s10p0_m1_sk60	K0N	ST-A2	cn_s10p0_m1	s=10 sk=60 sre=0
+stop	n_s10p0_m1_sk120	K0N	ST-A2	cn_s10p0_m1	s=10 sk=120 sre=0
+stop	n_s10p0_m1_sk60f0	K0N	ST-A2	cn_s10p0_m1	s=10 sk=60 sre=0 skf=0
+stop	n_s10p0_m2_sk30	K0N	ST-A2	cn_s10p0_m2	s=10 t_low=2 t_high=10 sk=30 sre=0
+stop	n_s10p0_m2_sk60	K0N	ST-A2	cn_s10p0_m2	s=10 t_low=2 t_high=10 sk=60 sre=0
+stop	n_s10p0_m2_sk120	K0N	ST-A2	cn_s10p0_m2	s=10 t_low=2 t_high=10 sk=120 sre=0
+stop	n_s10p0_m2_sk60f0	K0N	ST-A2	cn_s10p0_m2	s=10 t_low=2 t_high=10 sk=60 sre=0 skf=0
+stop	k_s10p0_m1_sk30	K5N	ST-A2	k5_s10p0_m1	s=10 sk=30 sre=0
+stop	k_s10p0_m1_sk60	K5N	ST-A2	k5_s10p0_m1	s=10 sk=60 sre=0
+stop	k_s10p0_m1_sk120	K5N	ST-A2	k5_s10p0_m1	s=10 sk=120 sre=0
+stop	k_s10p0_m1_sk60f0	K5N	ST-A2	k5_s10p0_m1	s=10 sk=60 sre=0 skf=0
+stop	k_s10p0_m2_sk30	K5N	ST-A2	k5_s10p0_m2	s=10 t_low=2 t_high=10 sk=30 sre=0
+stop	k_s10p0_m2_sk60	K5N	ST-A2	k5_s10p0_m2	s=10 t_low=2 t_high=10 sk=60 sre=0
+stop	k_s10p0_m2_sk120	K5N	ST-A2	k5_s10p0_m2	s=10 t_low=2 t_high=10 sk=120 sre=0
+stop	k_s10p0_m2_sk60f0	K5N	ST-A2	k5_s10p0_m2	s=10 t_low=2 t_high=10 sk=60 sre=0 skf=0
