@@ -101,8 +101,10 @@ pub struct Batch {
     n_kid: usize,
 }
 
-/// The identity of a signal: every field of `TSig` (exhaustive pattern: a new field breaks the build here). The first five are the engine's sort key (`sort_tsigs`), so the derived order
-/// of two keys is the engine order of the two signals.
+/// The identity of a signal: every field of `TSig` (exhaustive pattern: a new field breaks the build here) except the ones the table provably does not read under the batch's exit keys: `lv` / `lv_n`
+/// (read only with `lvs`), `deep` (only with `lq`, which `table::build` refuses) and `pa` (only for a line signal, `lx != 0`, which `table::build` refuses). The signal cache does not store them, so a
+/// signal read from the cache and the same signal computed fresh in one run would otherwise be two rows. The first five fields are the engine's sort key (`sort_tsigs`): the derived order of two
+/// keys is the engine order of the two signals.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 struct SigKey {
     ms: i64,
@@ -119,14 +121,12 @@ struct SigKey {
     nxt: i64,
     lx: i64,
     zone: i64,
-    pa: i64,
     lv: [i64; 8],
     lv_n: u8,
-    deep: i64,
     sw: (u8, i64, i32, u32, u32, bool, u8, i64, i64),
 }
 
-fn key_of(s: &TSig) -> SigKey {
+fn key_of(s: &TSig, lvs: bool) -> SigKey {
     let TSig {
         ms,
         sym,
@@ -141,11 +141,11 @@ fn key_of(s: &TSig) -> SigKey {
         nxt,
         lx,
         zone,
-        pa,
+        pa: _,
         lv,
         lv_n,
         sw,
-        deep,
+        deep: _,
     } = *s;
     let SwTag {
         case,
@@ -173,10 +173,8 @@ fn key_of(s: &TSig) -> SigKey {
         nxt,
         lx,
         zone,
-        pa,
-        lv,
-        lv_n,
-        deep,
+        lv: if lvs { lv } else { [0; 8] },
+        lv_n: if lvs { lv_n } else { 0 },
         sw: (case, e, depth_m, tp, tr, own, brk, n, stop),
     }
 }
@@ -203,6 +201,7 @@ fn plan(cfgs: &[CfgIn]) -> Result<Plan> {
             bail!("xgrid batch: the config id {} is given twice", c.id);
         }
     }
+    let lvs = cfgs[0].p.exit.lvs_pm > 0;
     let mut uid: HashMap<SigKey, u32> = HashMap::new();
     let mut ukeys: Vec<SigKey> = Vec::new();
     let mut utsig: Vec<TSig> = Vec::new();
@@ -210,7 +209,7 @@ fn plan(cfgs: &[CfgIn]) -> Result<Plan> {
     for c in cfgs {
         let mut v = Vec::with_capacity(c.sigs.len());
         for sg in c.sigs {
-            let k = key_of(sg);
+            let k = key_of(sg, lvs);
             let u = match uid.get(&k) {
                 Some(&u) => u,
                 None => {
@@ -626,14 +625,16 @@ impl Batch {
     }
 }
 
-/// Drop-in for `Table::read` in the evaluator: a directory with `xbatch.json` is a batch — the table of config `id`; any other directory is a single table (`id` unused).
+/// Drop-in for `Table::read` in the evaluator: a directory with `xbatch.json` is a batch — the table of config `id` (with the derived lot index, as `Table::read` returns it); any other directory is a single table (`id` unused).
 pub fn read_table(dir: &Path, id: &str) -> Result<Table> {
     if dir.join("xbatch.json").exists() {
         let b = Batch::read(dir)?;
         let i = b
             .index_of(id)
             .with_context(|| format!("{}: no entry config {id} in the batch", dir.display()))?;
-        return b.view(i);
+        let mut t = b.view(i)?;
+        t.derive();
+        return Ok(t);
     }
     Table::read(dir)
 }
@@ -759,13 +760,29 @@ pub fn check(b: &Batch, inp: &BatchIn, scratch: &Path, threads: usize) -> Result
             scratch.join(format!("view-{i}")),
         );
         single.write(&da)?;
-        b.view(i)?.write(&db)?;
+        let mut view = b.view(i)?;
+        view.write(&db)?;
         let mut why = None;
         for f in ["xtable.bin", "xtable.json"] {
             let (x, y) = (fs::read(da.join(f))?, fs::read(db.join(f))?);
             if let Some(d) = first_diff(&x, &y) {
                 why = Some(format!("{}: {f}: {d}", c.id));
                 break;
+            }
+        }
+        // the derived lot index (not in the file): the same slice, the same index, lot by lot
+        if why.is_none() {
+            let mut single = single;
+            single.derive();
+            view.derive();
+            let bad = single.idx.len() != view.idx.len()
+                || single
+                    .idx
+                    .iter()
+                    .zip(&view.idx)
+                    .any(|(x, y)| format!("{x:?}") != format!("{y:?}"));
+            if bad {
+                why = Some(format!("{}: the derived lot index differs", c.id));
             }
         }
         let _ = fs::remove_dir_all(&da);

@@ -350,6 +350,11 @@ fn disk_round_trip_keeps_every_view() {
     // the drop-in reader of the evaluator: a batch directory gives the table of the id, a single table directory the table
     let t = read_table(&dir, "cfg4").unwrap();
     assert_eq!(bytes_of(&t, "rd").0, bytes_of(&b.view(4).unwrap(), "rd2").0);
+    assert_eq!(
+        t.idx.len(),
+        t.lots.len(),
+        "the lot index is derived as Table::read does"
+    );
     assert!(read_table(&dir, "nope").is_err());
     let _ = fs::remove_dir_all(&dir);
 }
@@ -407,9 +412,32 @@ fn configs_that_differ_outside_the_entry_keys_are_refused() {
 fn equal_content_is_one_row_and_a_different_zone_is_another() {
     let a = tsig(10, 1, 3, false, 100);
     let b = tsig(10, 1, 3, false, 200);
-    assert!(key_of(&a) == key_of(&a));
-    assert!(key_of(&a) != key_of(&b));
+    assert!(key_of(&a, false) == key_of(&a, false));
+    assert!(key_of(&a, false) != key_of(&b, false));
     // the engine's sort key decides the order first: an earlier ms goes first whatever the rest
     let c = tsig(9, 2, 9, true, 999);
-    assert!(key_of(&c) < key_of(&a));
+    assert!(key_of(&c, false) < key_of(&a, false));
+}
+
+#[test]
+fn fields_the_signal_cache_does_not_store_do_not_split_a_row() {
+    // the same signal read from the cache (no ladder levels, no deepest pivot) and computed fresh
+    let a = tsig(10, 1, 3, false, 100);
+    let mut f = a;
+    f.lv = [5, 6, 7, 0, 0, 0, 0, 0];
+    f.lv_n = 3;
+    f.deep = -77;
+    f.pa = 9;
+    assert!(
+        key_of(&a, false) == key_of(&f, false),
+        "ignored without lvs"
+    );
+    assert!(
+        key_of(&a, true) != key_of(&f, true),
+        "the levels count with lvs"
+    );
+    // content that the table does read still splits
+    let mut g = a;
+    g.idx += 1;
+    assert!(key_of(&a, false) != key_of(&g, false));
 }
