@@ -21,6 +21,7 @@
 use std::cmp::Ordering;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering::Relaxed};
@@ -389,10 +390,15 @@ fn align_up(x: usize) -> usize {
     x.div_ceil(PAGE) * PAGE
 }
 
-/// An owned `mmap` of a whole file.
+/// An owned `mmap` of a whole file (unix). Elsewhere (`cfg(not(unix))`) the same bytes sit in a page-aligned heap
+/// buffer: a read map is the file read into it, a write map is zeroed and written back to the file by `flush`
+/// (no hugepages, no page cache sharing; the bytes in the file are the same).
 struct Map {
     ptr: *mut u8,
     len: usize,
+    /// The file a write map goes back to (`flush`); `None` for a read map and for anonymous memory.
+    #[cfg(not(unix))]
+    file: Option<File>,
 }
 
 // SAFETY: the mapping is plain memory owned by this value; the writers touch disjoint bytes by contract (a trial id is
@@ -400,6 +406,7 @@ struct Map {
 unsafe impl Send for Map {}
 unsafe impl Sync for Map {}
 
+#[cfg(unix)]
 impl Map {
     fn new(file: &File, len: usize, write: bool) -> Result<Map> {
         let prot = if write {
@@ -456,6 +463,67 @@ impl Map {
         })
     }
 
+    /// A shared mapping of a file is the file: nothing to write back.
+    fn flush(&self) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(not(unix))]
+impl Map {
+    fn layout(len: usize) -> Result<std::alloc::Layout> {
+        match std::alloc::Layout::from_size_align(len.max(1), PAGE) {
+            Ok(l) => Ok(l),
+            Err(e) => bail!("a buffer of {len} bytes: {e}"),
+        }
+    }
+
+    /// Zeroed, page-aligned memory (the bitmap words are touched through `AtomicU64`).
+    fn zeroed(len: usize, file: Option<File>) -> Result<Map> {
+        let l = Map::layout(len)?;
+        // SAFETY: the layout has a non-zero size; the result is checked.
+        let p = unsafe { std::alloc::alloc_zeroed(l) };
+        if p.is_null() {
+            bail!("allocation of {len} bytes failed");
+        }
+        Ok(Map { ptr: p, len, file })
+    }
+
+    /// A read map is the file read whole; a write map is zeroed memory that `flush` writes to the file.
+    fn new(file: &File, len: usize, write: bool) -> Result<Map> {
+        use std::io::Read;
+        if write {
+            return Map::zeroed(len, Some(file.try_clone()?));
+        }
+        let m = Map::zeroed(len, None)?;
+        // SAFETY: a fresh allocation of `len` bytes that nothing else holds.
+        let buf = unsafe { std::slice::from_raw_parts_mut(m.ptr, m.len) };
+        let mut f = file;
+        f.read_exact(buf)
+            .with_context(|| format!("read of {len} bytes"))?;
+        Ok(m)
+    }
+
+    fn anon(len: usize) -> Result<Map> {
+        Map::zeroed(len, None)
+    }
+
+    /// Writes the bytes of a write map to its file (a shared mapping does this by itself): same bytes, same file.
+    fn flush(&self) -> Result<()> {
+        use std::io::{Seek, SeekFrom};
+        if let Some(file) = &self.file {
+            let mut f = file;
+            f.seek(SeekFrom::Start(0))?;
+            for part in self.bytes().chunks(1 << 28) {
+                f.write_all(part)?;
+            }
+            f.flush()?;
+        }
+        Ok(())
+    }
+}
+
+impl Map {
     /// Read-only view; only after every writer has finished.
     fn bytes(&self) -> &[u8] {
         // SAFETY: `ptr..ptr+len` is the live mapping; callers read only when no thread writes.
@@ -469,9 +537,19 @@ impl Map {
 
 impl Drop for Map {
     fn drop(&mut self) {
-        // SAFETY: the pointer and length are those of the mapping made in `new`.
-        unsafe {
-            libc::munmap(self.ptr.cast(), self.len);
+        #[cfg(unix)]
+        {
+            // SAFETY: the pointer and length are those of the mapping made in `new`.
+            unsafe {
+                libc::munmap(self.ptr.cast(), self.len);
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            if let Ok(l) = Map::layout(self.len) {
+                // SAFETY: the pointer came from `alloc_zeroed` with this very layout.
+                unsafe { std::alloc::dealloc(self.ptr, l) };
+            }
         }
     }
 }
@@ -659,21 +737,25 @@ impl Dump {
         if lo >= hi {
             return Ok(());
         }
-        // SAFETY: `lo..hi` lies inside the mapping (page-aligned start, end clamped to the length).
-        let r = unsafe {
-            libc::madvise(
-                self.map.ptr.add(lo).cast(),
-                hi - lo,
-                libc::MADV_POPULATE_WRITE,
-            )
-        };
-        if r == 0 {
-            return Ok(());
+        #[cfg(unix)]
+        {
+            // SAFETY: `lo..hi` lies inside the mapping (page-aligned start, end clamped to the length).
+            let r = unsafe {
+                libc::madvise(
+                    self.map.ptr.add(lo).cast(),
+                    hi - lo,
+                    libc::MADV_POPULATE_WRITE,
+                )
+            };
+            if r == 0 {
+                return Ok(());
+            }
+            let e = std::io::Error::last_os_error();
+            if e.raw_os_error() != Some(libc::EINVAL) {
+                bail!("madvise populate of {} bytes: {e}", hi - lo);
+            }
         }
-        let e = std::io::Error::last_os_error();
-        if e.raw_os_error() != Some(libc::EINVAL) {
-            bail!("madvise populate of {} bytes: {e}", hi - lo);
-        }
+        // no populate call (or the kernel refused it): touch every page
         for off in (lo..hi).step_by(PAGE) {
             // SAFETY: in bounds; the byte is written back unchanged and no worker runs yet (contract of `prefault`).
             unsafe {
@@ -692,7 +774,7 @@ impl Dump {
     }
 
     /// Closes the file: the counters and the `complete` flag go into the header. Call after every handle is gone.
-    fn finish(&self) -> DumpInfo {
+    fn finish(&self) -> Result<DumpInfo> {
         let words = self.n.div_ceil(64);
         let mut written = 0u64;
         for w in 0..words {
@@ -708,14 +790,15 @@ impl Dump {
             let fl = if complete { FLAG_COMPLETE } else { 0 };
             p.add(H_FLAGS).cast::<[u8; 4]>().write(fl.to_le_bytes());
         }
-        DumpInfo {
+        self.map.flush()?;
+        Ok(DumpInfo {
             path: self.path.clone(),
             bytes: self.map.len as u64,
             n_trials: self.n,
             n_written: written,
             complete,
             payload_bytes_per_variant: payload_bytes_per_variant(),
-        }
+        })
     }
 }
 
@@ -1185,7 +1268,7 @@ impl<K: Fn(&VarOut) -> i64 + Sync, P: Payload> Sink<K, P> {
             .collect();
         let seen = self.seen.load(Relaxed);
         let cells = self.cells.load(Relaxed);
-        let dump = self.dump.as_ref().map(Dump::finish);
+        let dump = self.dump.as_ref().map(Dump::finish).transpose()?;
         Ok(Out {
             dump_data: self.dump,
             stats: Stats {
