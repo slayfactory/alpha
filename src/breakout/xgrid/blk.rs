@@ -7,13 +7,21 @@
 //! minimum of its four triggers and one lookup of the lot's result by (class, trigger tick, kind). The searches, the combination and the result are the decomposed kernel's own (`kernel::search`,
 //! `quick_search`, `try_fast`), so the outcome is equal to rung 7 bit for bit: a config outside the quick class (a rule column, a first tick that is not calm, a degenerate trail, a non-exact group)
 //! takes rung 7's own path for that lot.
+//!
+//! Rung 10 adds the rule exits (`xr`) to the block: a config with a rule column is served by the same group tables, and its lot meets the rule in one of three ways (`RxE`): the rule does not
+//! fire inside the lot's tape (the config's own exit, the plain path), the rule's moment is at or before the lot's first trade or a stored tick carries the moment's own ms (rung 7's whole-lot
+//! path with the rule), or the rule fires after the first trade between stored ticks. In the last case the own exit is the unruled trigger of the group tables when it lies before the moment
+//! (the plain result), else the exit is the rule's: the lot's result is then a function of the config's class (ladder, lot sizes, slippage, side) and the rule column only (the class's ladder
+//! against the lot's R heads before the rule's fill; `rule_lot` on a miss), kept in the block's result cache like any other.
 
 use super::index::{LotIdx, NO_ORD};
 use super::kernel::{
-    combine, first_after, lot_out, mdiv, nat, out_of, replay_fast, sig_out, trail_after, try_fast,
-    ExitC, Kernel, LotIn, LotOut, Memo, Memo2, RuleTab, MAXTP, NONE,
+    combine, first_after, lot_out, mdiv, nat, out_of, replay_fast, rule_lot, sig_out, trail_after,
+    try_fast, ExitC, Kernel, LotIn, LotOut, Memo, Memo2, Rule, RuleTab, SigOut, MAXTP, NONE,
 };
-use super::table::{Fnd, Lot, Sig, Table, XTick, K_R, X_BE, X_RETURN, X_STOP, X_TAKES, X_TRAIL};
+use super::table::{
+    Fnd, Lot, Sig, Table, XTick, K_R, X_BE, X_RETURN, X_RULE, X_STOP, X_TAKES, X_TRAIL,
+};
 use super::walk::Wo;
 
 const NOBE: u8 = u8::MAX;
@@ -28,7 +36,7 @@ const MAXCFG: usize = 60_000;
 struct Cfg {
     /// Not a config of the block (an invalid variant): nothing is computed.
     none: bool,
-    /// The block path serves the config (no rule column; exact groups).
+    /// The block path serves the config (exact groups; no rule column, or at rung 10 a rule column too).
     ok: bool,
     tr: bool,
     rt: bool,
@@ -41,6 +49,8 @@ struct Cfg {
     fid: u16,
     lid: u16,
     pid: u16,
+    /// The rule column of the config as a group number + 1 (`rl_key`), 0 — no rule (rung 10; at rungs 8 and 9 a ruled config is not `ok`).
+    rid: u16,
     /// The side sign and the latency of the config (the hot loops do not touch the 640-byte `ExitC`).
     s: i64,
     lat: i64,
@@ -94,6 +104,23 @@ struct RetE {
     ret: i64,
 }
 
+/// How a lot meets one rule column (per lot and block, stamped like the group tables).
+#[derive(Clone, Copy, Default)]
+struct RxE {
+    st: u32,
+    mode: u8,
+    rule: Rule,
+    /// The stored ticks before the rule's moment (`RX_CUT` only).
+    kcut: usize,
+}
+
+/// The rule does not fire inside the lot's tape: the config's own exit.
+const RX_PLAIN: u8 = 0;
+/// The rule's moment is at or before the lot's first trade, or a stored tick carries the moment's own ms: rung 7's whole-lot path with the rule.
+const RX_OLD: u8 = 1;
+/// The rule fires after the first trade, between stored ticks.
+const RX_CUT: u8 = 2;
+
 #[derive(Clone, Copy, Default)]
 struct RTag {
     key: u64,
@@ -133,9 +160,21 @@ pub struct Blk {
     mord: Vec<i32>,
     m_st: u32,
     pid_rep: Vec<u16>,
-    /// The rule-exit group (`xr` axis): configs of the block that carry a rule column. Their own group of the layout: the block tables above never see them, and `ruled_group` runs them whole-signal.
-    /// The plugin engine moves rule exits into the fast kernel by replacing that one method; nothing of the rule-free groups depends on it.
+    /// The rule-exit group (`xr` axis) of rungs 8 and 9: configs of the block that carry a rule column. Their own group of the layout: the block tables above never see them, and `ruled_group`
+    /// runs them whole-signal. At rung 10 (`rule_in_block`) the rule exits are served by the tables (`lot_r`) and only a config beyond `MAXCFG` or a ladder past `NOJ` lands here.
     xr: Vec<u32>,
+    /// Rung 10: the rule exits are served by the block's tables (`Cfg::rid`), `xr` stays empty.
+    rule_in_block: bool,
+    /// The distinct rule columns of the block and how the current lot meets each.
+    rl_key: Vec<usize>,
+    rx_t: Vec<RxE>,
+    /// Lots by how they met a rule: the own exit before the moment (or no rule inside the tape), the rule's exit from the tables, rung 7's path.
+    n_rown: u64,
+    n_rwin: u64,
+    n_rold: u64,
+    /// With `keep_full` the whole signal outcomes (`SigOut`) of the last signal are kept in `full` (the trace of the parity).
+    pub keep_full: bool,
+    pub full: Vec<SigOut>,
     /// The other configs the block tables do not serve (a degenerate trail, a ladder past `NOJ`, beyond `MAXCFG`): the same whole-signal path.
     rest: Vec<u32>,
     jstar: [Vec<u8>; 2],
@@ -163,9 +202,18 @@ fn find<T>(v: &mut Vec<T>, same: impl Fn(&T) -> bool, new: T) -> u16 {
 }
 
 impl Blk {
+    /// `rule_in_block`: rung 10 — the configs with a rule column are served by the block's tables too.
+    pub fn new(rule_in_block: bool) -> Blk {
+        Blk {
+            rule_in_block,
+            ..Blk::default()
+        }
+    }
+
     /// A new block: its configs (`None` — an invalid variant) split into groups.
     pub fn begin(&mut self, cs: &[Option<ExitC>]) {
         self.cfg.clear();
+        self.rl_key.clear();
         self.stop_key.clear();
         self.trl_key.clear();
         self.ret_key.clear();
@@ -183,7 +231,9 @@ impl Blk {
                 continue;
             };
             let mut cf = Cfg {
-                ok: c.rule.is_none() && k < MAXCFG && c.n_tp < usize::from(NOJ),
+                ok: (c.rule.is_none() || self.rule_in_block)
+                    && k < MAXCFG
+                    && c.n_tp < usize::from(NOJ),
                 tr: c.tr,
                 rt: c.rt_f_pm > 0,
                 rk: c.rt_k,
@@ -199,6 +249,9 @@ impl Blk {
                 ..Cfg::default()
             };
             if cf.ok {
+                if let Some(col) = c.rule {
+                    cf.rid = find(&mut self.rl_key, |&r| r == col, col) + 1;
+                }
                 cf.sid = find(&mut self.stop_key, |&s| s == c.s_pm, c.s_pm);
                 if c.tr {
                     cf.tid = find(
@@ -265,6 +318,8 @@ impl Blk {
         self.ret_t.resize(self.ret_key.len(), RetE::default());
         self.lad_t.clear();
         self.lad_t.resize(self.lad_key.len(), LadE::default());
+        self.rx_t.clear();
+        self.rx_t.resize(self.rl_key.len(), RxE::default());
         self.mult.clear();
         for (n, m, _) in &self.lad_key {
             self.mult.extend_from_slice(&m[..*n]);
@@ -286,6 +341,7 @@ impl Blk {
         self.m_st = 0;
         self.cur = 0;
         (self.n_tab, self.n_old) = (0, 0);
+        (self.n_rown, self.n_rwin, self.n_rold) = (0, 0, 0);
         if self.rtag.len() != RN {
             self.rtag = vec![RTag::default(); RN];
             self.rval = vec![LotOut::default(); RN];
@@ -296,6 +352,15 @@ impl Blk {
         self.r1.resize(cs.len(), LotOut::default());
         self.tmp.clear();
         self.tmp.resize(cs.len(), Wo::default());
+        if self.keep_full {
+            self.full.clear();
+            self.full.resize(cs.len(), SigOut::default());
+        }
+    }
+
+    /// (lots whose own exit came first or whose rule does not fire in the tape, lots whose exit is the rule's from the tables, lots handed to rung 7's path because of the rule) since the block began.
+    pub fn rule_counts(&self) -> (u64, u64, u64) {
+        (self.n_rown, self.n_rwin, self.n_rold)
     }
 
     /// (lots served by the group tables, lots handed to rung 7's path) since the block began.
@@ -317,6 +382,7 @@ impl Blk {
             self.lad_t.iter_mut().for_each(|e| e.st = 0);
             self.trl_t.iter_mut().for_each(|e| e.st = 0);
             self.ret_t.iter_mut().for_each(|e| e.st = 0);
+            self.rx_t.iter_mut().for_each(|e| e.st = 0);
             self.rtag.iter_mut().for_each(|t| t.st = 0);
             self.cur = 1;
         }
@@ -342,7 +408,11 @@ impl Blk {
                 continue;
             }
             if cf.ok {
-                self.r1[k] = self.lot_b(k, cs, &cx1);
+                self.r1[k] = if cf.rid == 0 {
+                    self.lot_b(k, cs, &cx1)
+                } else {
+                    self.lot_r(k, cs, &cx1, (rules, i))
+                };
             }
         }
         // the second lots (only of the configs that have one and whose trigger lies after the first lot's exit)
@@ -363,10 +433,18 @@ impl Blk {
                         self.pass_begin();
                         began = true;
                     }
-                    r2 = Some(self.lot_b(k, cs, &cx2));
+                    r2 = Some(if cf.rid == 0 {
+                        self.lot_b(k, cs, &cx2)
+                    } else {
+                        self.lot_r(k, cs, &cx2, (rules, i))
+                    });
                 }
             }
-            self.tmp[k] = Wo::of(&combine(cf.s * l1.e, &r1, r2.as_ref()));
+            let so = combine(cf.s * l1.e, &r1, r2.as_ref());
+            self.tmp[k] = Wo::of(&so);
+            if self.keep_full {
+                self.full[k] = so;
+            }
         }
         self.ruled_group(cs, (tb, sg, i), rules, memo);
     }
@@ -508,39 +586,164 @@ impl Blk {
     /// The lot of config `k` under the block's tables.
     fn lot_b(&mut self, k: usize, cs: &[Option<ExitC>], cx: &Cx) -> LotOut {
         let cf = self.cfg[k];
-        if cx.ix.hd.is_empty() {
-            return self.old(k, cs, cx);
-        }
-        self.ensure_stop(cf.sid, cx);
-        if cx.p <= self.stop_t[usize::from(cf.sid)].sb {
-            return self.old(k, cs, cx);
-        }
-        self.ensure_lad(cf.lid, cx);
-        if cx.p > self.lad_t[usize::from(cf.lid)].lvl[0] {
-            return self.old(k, cs, cx);
-        }
-        if cf.tr {
-            self.ensure_trl(cf.tid, cx);
-            if !self.trl_t[usize::from(cf.tid)].ok {
-                return self.old(k, cs, cx);
-            }
-        }
-        if cf.rt {
-            self.ensure_ret(cf.fid, cx);
-            if self.ret_t[usize::from(cf.fid)].early {
-                return self.old(k, cs, cx);
-            }
+        if !self.quick(&cf, cx) {
+            return self.old(k, cs, cx, None);
         }
         self.n_tab += 1;
         let (it, kind) = self.trigger(&cf, cx);
         self.result(&cf, (k, cs), cx, it, kind)
     }
 
-    fn old(&mut self, k: usize, cs: &[Option<ExitC>], cx: &Cx) -> LotOut {
+    /// The first tick of the lot is calm for the config (no stop, take, return or degenerate trail on it): the tables serve it. The group tables the config needs are filled on the way.
+    #[inline]
+    fn quick(&mut self, cf: &Cfg, cx: &Cx) -> bool {
+        if cx.ix.hd.is_empty() {
+            return false;
+        }
+        self.ensure_stop(cf.sid, cx);
+        if cx.p <= self.stop_t[usize::from(cf.sid)].sb {
+            return false;
+        }
+        self.ensure_lad(cf.lid, cx);
+        if cx.p > self.lad_t[usize::from(cf.lid)].lvl[0] {
+            return false;
+        }
+        if cf.tr {
+            self.ensure_trl(cf.tid, cx);
+            if !self.trl_t[usize::from(cf.tid)].ok {
+                return false;
+            }
+        }
+        if cf.rt {
+            self.ensure_ret(cf.fid, cx);
+            if self.ret_t[usize::from(cf.fid)].early {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// How the lot meets the rule column `rid` (1-based): the stored ticks before the rule's moment, the heads among them and before the rule's fill. Found once per lot.
+    fn ensure_rx(&mut self, rid: u16, cx: &Cx, (rules, i): (&RuleTab, usize)) {
+        let e = &mut self.rx_t[usize::from(rid) - 1];
+        if e.st == self.cur {
+            return;
+        }
+        let tk = cx.tk;
+        let mut t = RxE {
+            st: self.cur,
+            mode: RX_PLAIN,
+            ..RxE::default()
+        };
+        if let Some(r) = rules.at(Some(self.rl_key[usize::from(rid) - 1]), i) {
+            t.rule = r;
+            if tk.first().is_none_or(|t0| r.fire_ms <= t0.ms) {
+                // already in force at the lot's first trade (or no stored tick): rung 7's whole-lot path
+                t.mode = RX_OLD;
+            } else if r.fire_ms <= cx.lot.last_ms {
+                let kcut = tk.partition_point(|x| x.ms < r.fire_ms);
+                if tk.get(kcut).is_some_and(|x| x.ms == r.fire_ms) {
+                    // a stored trade at exactly the moment: the engine checks the stops and the takes on it before the rule, rung 7's path does that
+                    t.mode = RX_OLD;
+                } else {
+                    t.mode = RX_CUT;
+                    t.kcut = kcut;
+                }
+            }
+        }
+        *e = t;
+    }
+
+    /// The lot of config `k`, which has a rule column (rung 10).
+    fn lot_r(
+        &mut self,
+        k: usize,
+        cs: &[Option<ExitC>],
+        cx: &Cx,
+        (rules, i): (&RuleTab, usize),
+    ) -> LotOut {
+        let cf = self.cfg[k];
+        self.ensure_rx(cf.rid, cx, (rules, i));
+        let rx = self.rx_t[usize::from(cf.rid) - 1];
+        match rx.mode {
+            RX_PLAIN => {
+                self.n_rown += 1;
+                self.lot_b(k, cs, cx)
+            }
+            RX_CUT => {
+                if !self.quick(&cf, cx) {
+                    self.n_rold += 1;
+                    return self.old(k, cs, cx, Some(rx.rule));
+                }
+                self.n_tab += 1;
+                let (it, kind) = self.trigger(&cf, cx);
+                if it < rx.kcut {
+                    // the own exit comes before the rule's moment: the config's plain result
+                    self.n_rown += 1;
+                    return self.result(&cf, (k, cs), cx, it, kind);
+                }
+                self.n_rwin += 1;
+                self.result_rule(&cf, (k, cs), cx, &rx)
+            }
+            _ => {
+                self.n_rold += 1;
+                self.old(k, cs, cx, Some(rx.rule))
+            }
+        }
+    }
+
+    /// The lot whose exit is the rule's: no own trigger lies before the moment, so the result is a function of the lot, the config's class (`pid`: ladder, lot sizes, slippage, side) and the rule
+    /// column only — the takes filled are the class's ladder against the lot's R heads before the rule's fill. From the block's result cache, else `rule_lot`.
+    #[inline]
+    fn result_rule(
+        &mut self,
+        cf: &Cfg,
+        (k, cs): (usize, &[Option<ExitC>]),
+        cx: &Cx,
+        rx: &RxE,
+    ) -> LotOut {
+        let n = usize::from(cf.n);
+        let col = self.rl_key[usize::from(cf.rid) - 1];
+        let key = (col as u64) | (u64::from(cf.pid) << 32) | (u64::from(X_RULE) << 48);
+        let h = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (64 - RBITS)) as usize;
+        for w in [h, h ^ 1] {
+            let t = self.rtag[w];
+            if t.st == self.cur && t.key == key {
+                cx.memo.rhit.set(cx.memo.rhit.get() + 1);
+                cx.memo.fast.set(cx.memo.fast.get() + 1);
+                return self.rval[w];
+            }
+        }
+        let Some(c) = cs[k].as_ref() else {
+            return LotOut::default();
+        };
+        let mut li = li_of(c, cx);
+        li.rule = Some(rx.rule);
+        let le = &self.lad_t[usize::from(cf.lid)];
+        let Ok(r) = rule_lot(c, &li, (&le.lvl[..n], &le.ord[..n]), rx.kcut) else {
+            self.n_rold += 1;
+            return self.old(k, cs, cx, Some(rx.rule));
+        };
+        cx.memo.fast.set(cx.memo.fast.get() + 1);
+        let o = out_of(c, &li, &r, cx.funds);
+        let w = if self.rtag[h].st != self.cur {
+            h
+        } else if self.rtag[h ^ 1].st != self.cur {
+            h ^ 1
+        } else {
+            self.flip = !self.flip;
+            h ^ usize::from(self.flip)
+        };
+        self.rtag[w] = RTag { key, st: self.cur };
+        self.rval[w] = o;
+        o
+    }
+
+    fn old(&mut self, k: usize, cs: &[Option<ExitC>], cx: &Cx, rule: Option<Rule>) -> LotOut {
         self.n_old += 1;
         cs[k]
             .as_ref()
-            .map_or_else(LotOut::default, |c| old_lot(c, cx))
+            .map_or_else(LotOut::default, |c| old_lot(c, cx, rule))
     }
 
     /// The earliest trigger and its kind: `kernel::search` on the state a calm first tick leaves, with the group tables in place of the derivations and the memo lookups.
@@ -744,8 +947,10 @@ fn li_of<'a>(c: &'a ExitC, cx: &Cx<'a>) -> LotIn<'a> {
 }
 
 /// Rung 7's own path for a lot the block's quick class does not cover.
-fn old_lot(c: &ExitC, cx: &Cx) -> LotOut {
-    lot_out(c, Kernel::Fast, &li_of(c, cx), cx.funds)
+fn old_lot(c: &ExitC, cx: &Cx, rule: Option<Rule>) -> LotOut {
+    let mut li = li_of(c, cx);
+    li.rule = rule;
+    lot_out(c, Kernel::Fast, &li, cx.funds)
 }
 
 /// The return tick of a config with `rk` (the distance is 0 once a take has filled): `kernel::search` for a lot with no take filled on the first tick (`ord0`: the ordinal of the first R head

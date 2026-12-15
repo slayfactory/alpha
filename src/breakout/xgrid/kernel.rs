@@ -159,7 +159,7 @@ pub struct LotRes {
 
 /// A rule exit of a signal (`xcols.rs` fire column): the rule fires at `fire_ms` and its exit order fills at `(fill_ms, fill_p)` (frame price). The position's own exit wins when its trigger tick
 /// is at or before `fire_ms`; otherwise the exit is pending from the first tick after `fire_ms` and takes keep filling on the ticks before `fill_ms`.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Rule {
     pub fire_ms: i64,
     pub fill_ms: i64,
@@ -1444,6 +1444,39 @@ pub fn replay_fast(c: &ExitC, li: &LotIn) -> LotRes {
 
 /// A lot's take levels and the head ordinals above them for one ladder.
 pub(super) type Ladder<'a> = (&'a [i64], &'a [i32]);
+
+/// Rung 10: a lot whose exit is the rule's. `kcut` is the number of stored ticks before the rule's moment; the caller (`blk.rs`) has shown that no own trigger lies in those ticks and that no
+/// stored tick carries the moment's own ms. The takes filled before the cut come from the lot's ladder (`lad`: levels and head ordinals of this config's ladder), the rest is the event kernel's
+/// tail (`ev_tail`): the rule's exit order is pending and takes keep filling on the R heads before its fill. `Err`: the lot is outside the decomposed kernel's class.
+pub(super) fn rule_lot(c: &ExitC, li: &LotIn, lad: Ladder, kcut: usize) -> Result<LotRes, u8> {
+    let Some(r) = li.rule else { return Err(0) };
+    let ix = li.ix;
+    let tk = li.ticks;
+    li.memo.bind(li.lot);
+    let (mut st, lp, rt_d) = init(c, li, true);
+    let nh = ix.hd.partition_point(|&h| (h as usize) < kcut);
+    if nh == 0 || (c.tr && (st.a_dist <= 0 || st.r_dist <= 0)) {
+        return Err(1);
+    }
+    // the first tick is always processed as the engine does; a trigger on it is not this path's case
+    let t0 = &tk[ix.hd[0] as usize];
+    if st.on_trade(c, lp, rt_d, t0.ms, t0.p).is_some() {
+        return Err(1);
+    }
+    let n = c.n_tp;
+    st.tps[..n].copy_from_slice(&lad.0[..n]);
+    st.tps_known = n;
+    // the takes on the R heads before the cut (the event kernel fills them as events); the strict kind stops at the cut itself
+    fill_before(c, li, &mut st, lad.1, (kcut, X_STOP));
+    Ok(ev_tail(
+        c,
+        li,
+        &mut st,
+        None,
+        (Some(r), kcut, nh),
+        (lp, rt_d),
+    ))
+}
 
 /// `pre`: the trigger found by `quick_search` (the same search on the state a calm first tick leaves), else searched here after the engine's own first-tick step. `ext`: the lot's take levels and
 /// head ordinals for this config's ladder when the caller already has them (rung 8; used with `pre`), else taken from the lot's ladder memo.
