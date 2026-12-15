@@ -14,7 +14,7 @@
 //! (the plain result), else the exit is the rule's: the lot's result is then a function of the config's class (ladder, lot sizes, slippage, side) and the rule column only (the class's ladder
 //! against the lot's R heads before the rule's fill; `rule_lot` on a miss), kept in the block's result cache like any other.
 
-use super::gt::{Gt, GtView};
+use super::gt::{Gt, GtView, ResTab};
 use super::index::{LotIdx, NO_ORD};
 use super::kernel::{
     combine, first_after, lot_out, mdiv, nat, out_of, replay_fast, rule_lot, sig_out, trail_after,
@@ -24,6 +24,7 @@ use super::table::{
     Fnd, Lot, Sig, Table, XTick, K_R, X_BE, X_RETURN, X_RULE, X_STOP, X_TAKES, X_TRAIL,
 };
 use super::walk::Wo;
+use std::sync::Arc;
 
 const NOBE: u8 = u8::MAX;
 const NOJ: u8 = u8::MAX;
@@ -253,6 +254,18 @@ pub struct Blk {
     mult_g: Vec<u32>,
     rx_g: Vec<u32>,
     g_ok: bool,
+    /// Rung 12: the run's result table, and for each class of the block (`pid`) its number in the run; `verify_res` recomputes every outcome the table gives and counts the ones that differ.
+    res: Option<Arc<ResTab>>,
+    pid_gid: Vec<u32>,
+    lad_canon: Vec<u16>,
+    /// Rung 12: the configs of the block that run a second lot for the signal at hand.
+    pend: Vec<u32>,
+    verify_res: bool,
+    /// Rung 12: the return key of a config with `rk` names the first ladder of the block with the same first take multiple (the return tick reads only that multiple's head ordinal), so ladders that differ
+    /// elsewhere share one search; a config with no second lot to run is settled by its first lot at once.
+    r12: bool,
+    /// Outcomes read from the run's table, kept in it, and (with `verify_res`) found different on recomputation, since the block's thread began.
+    sh: [u64; 3],
     /// Rung 11: configs without a breakeven stop take their trigger from the lean tables below, filled once per lot and key and read by the config as three lookups and a minimum.
     lean: bool,
     trig: TrigTab,
@@ -302,6 +315,23 @@ impl Blk {
     pub fn lean(mut self, on: bool) -> Blk {
         self.lean = on;
         self
+    }
+
+    /// Rung 12: the block's own paths (shared return search, one pass for the configs without a second lot).
+    pub fn rung12(mut self, on: bool) -> Blk {
+        self.r12 = on;
+        self
+    }
+
+    /// Rung 12 test mode: every outcome the run's result table gives is computed again and compared bit for bit (`shared_counts().2` counts the differences).
+    pub fn verify_res(mut self, on: bool) -> Blk {
+        self.verify_res = on;
+        self
+    }
+
+    /// (outcomes read from the run's result table, outcomes written to it, outcomes that differed on the recomputation of `verify_res`).
+    pub fn shared_counts(&self) -> (u64, u64, u64) {
+        (self.sh[0], self.sh[1], self.sh[2])
     }
 
     /// A new block: its configs (`None` — an invalid variant) split into groups.
@@ -409,6 +439,20 @@ impl Blk {
                 self.jstar[ln].push(j);
             }
         }
+        // rung 12: the classes of the block in the run's list, so a result can be kept under the run's class number
+        self.res = None;
+        if let Some(g) = gt.filter(|g| g.res.is_some()) {
+            self.pid_gid.clear();
+            for &r in &self.pid_rep {
+                match g.class_of(reps[usize::from(r)]) {
+                    Some(i) => self.pid_gid.push(i),
+                    None => break,
+                }
+            }
+            if self.pid_gid.len() == self.pid_rep.len() {
+                self.res = g.res.clone();
+            }
+        }
         self.stop_t.clear();
         self.stop_t.resize(self.stop_key.len(), StopE::default());
         self.trl_t.clear();
@@ -464,6 +508,19 @@ impl Blk {
     /// The keys of the lean tables: per config the stop and trail pair, the take key (ladder and the take that completes each lot's position) and the return key, each found once in the block.
     fn lean_keys(&mut self) {
         self.trig.clear();
+        // the first ladder of the block with the same first take multiple, for each ladder (rung 12)
+        self.lad_canon.clear();
+        for (i, (_, m, _)) in self.lad_key.iter().enumerate() {
+            let at = if self.r12 {
+                self.lad_key
+                    .iter()
+                    .position(|(_, o, _)| o[0] == m[0])
+                    .unwrap_or(i)
+            } else {
+                i
+            };
+            self.lad_canon.push(at as u16);
+        }
         for cf in &mut self.cfg {
             cf.simple = !cf.none && cf.ok && cf.be_k == NOBE;
             if !cf.simple {
@@ -477,7 +534,7 @@ impl Blk {
             let rq = match (cf.rt, cf.rk) {
                 (false, _) => (NO16, false, NO16),
                 (true, false) => (cf.fid, false, NO16),
-                (true, true) => (cf.fid, true, cf.lid),
+                (true, true) => (cf.fid, true, self.lad_canon[usize::from(cf.lid)]),
             };
             cf.rq = find(&mut self.trig.ret_key, |&q| q == rq, rq);
         }
@@ -566,52 +623,86 @@ impl Blk {
         let cx1 = cx_of(tb, sg, (l1, h1), (&memo.m[0], 0), (gv, lo));
         memo.m[0].bind(l1);
         self.pass_begin();
+        let l2 = tb.lots.get(lo + 1);
+        // rung 12: with the lean outcome the first lot alone settles a config that has no second lot to run (the outcome is written at once), and the second pass visits only the others
+        let fused = self.lean && !self.keep_full && self.r12;
+        self.pend.clear();
         for k in 0..self.cfg.len() {
             let cf = self.cfg[k];
             if cf.none {
                 continue;
             }
             if cf.ok {
-                self.r1[k] = if cf.rid == 0 {
+                let r = if cf.rid == 0 {
                     self.lot_b(k, cs, &cx1)
                 } else {
                     self.lot_r(k, cs, &cx1, (rules, i))
                 };
+                if !fused {
+                    self.r1[k] = r;
+                } else if l2.is_some_and(|l2| {
+                    cf.split && l2.present != 0 && (l2.imm != 0 || l2.trig_ms + cf.lat < r.exit_ms)
+                }) {
+                    self.r1[k] = r;
+                    self.pend.push(k as u32);
+                } else {
+                    self.tmp[k] = combine_wo(&r, None);
+                }
             }
         }
         // the second lots (only of the configs that have one and whose trigger lies after the first lot's exit)
-        let l2 = tb.lots.get(lo + 1);
         let mut began = false;
-        for k in 0..self.cfg.len() {
-            let cf = self.cfg[k];
-            if cf.none || !cf.ok {
-                continue;
-            }
-            let r1 = self.r1[k];
-            let mut r2 = None;
-            if let Some(l2) = l2.filter(|_| cf.split) {
-                if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + cf.lat < r1.exit_ms) {
-                    let cx2 = cx_of(tb, sg, (l2, h2), (&memo.m[1], 1), (gv, lo + 1));
-                    if !began {
-                        memo.m[1].bind(l2);
-                        self.pass_begin();
-                        began = true;
-                    }
-                    r2 = Some(if cf.rid == 0 {
-                        self.lot_b(k, cs, &cx2)
-                    } else {
-                        self.lot_r(k, cs, &cx2, (rules, i))
-                    });
+        if fused {
+            for pi in 0..self.pend.len() {
+                let (k, Some(l2)) = (self.pend[pi] as usize, l2) else {
+                    continue;
+                };
+                let (cf, r1) = (self.cfg[k], self.r1[k]);
+                let cx2 = cx_of(tb, sg, (l2, h2), (&memo.m[1], 1), (gv, lo + 1));
+                if !began {
+                    memo.m[1].bind(l2);
+                    self.pass_begin();
+                    began = true;
                 }
+                let r2 = if cf.rid == 0 {
+                    self.lot_b(k, cs, &cx2)
+                } else {
+                    self.lot_r(k, cs, &cx2, (rules, i))
+                };
+                self.tmp[k] = combine_wo(&r1, Some(&r2));
             }
-            if self.lean && !self.keep_full {
-                self.tmp[k] = combine_wo(&r1, r2.as_ref());
-                continue;
-            }
-            let so = combine(cf.s * l1.e, &r1, r2.as_ref());
-            self.tmp[k] = Wo::of(&so);
-            if self.keep_full {
-                self.full[k] = so;
+        } else {
+            for k in 0..self.cfg.len() {
+                let cf = self.cfg[k];
+                if cf.none || !cf.ok {
+                    continue;
+                }
+                let r1 = self.r1[k];
+                let mut r2 = None;
+                if let Some(l2) = l2.filter(|_| cf.split) {
+                    if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + cf.lat < r1.exit_ms) {
+                        let cx2 = cx_of(tb, sg, (l2, h2), (&memo.m[1], 1), (gv, lo + 1));
+                        if !began {
+                            memo.m[1].bind(l2);
+                            self.pass_begin();
+                            began = true;
+                        }
+                        r2 = Some(if cf.rid == 0 {
+                            self.lot_b(k, cs, &cx2)
+                        } else {
+                            self.lot_r(k, cs, &cx2, (rules, i))
+                        });
+                    }
+                }
+                if self.lean && !self.keep_full {
+                    self.tmp[k] = combine_wo(&r1, r2.as_ref());
+                    continue;
+                }
+                let so = combine(cf.s * l1.e, &r1, r2.as_ref());
+                self.tmp[k] = Wo::of(&so);
+                if self.keep_full {
+                    self.full[k] = so;
+                }
             }
         }
         self.ruled_group(cs, (tb, sg, i), rules, memo);
@@ -1102,7 +1193,7 @@ impl Blk {
         (it, kind)
     }
 
-    /// The lot's outcome for the trigger: from the block's result cache (class, tick, kind), else by the walk of rung 7 and kept.
+    /// The lot's outcome for the trigger: from the block's result cache (class, tick, kind), else (rung 12) from the run's result table, else by the walk of rung 7 and kept in both.
     #[inline]
     fn result(
         &mut self,
@@ -1125,29 +1216,95 @@ impl Blk {
         let Some(c) = cs[k].as_ref() else {
             return LotOut::default();
         };
+        // rung 12: the lot's number in the run and the trigger, the class's number in the run and the kind
+        let shared = match (self.res.as_deref(), cx.gv) {
+            (Some(t), Some(g)) if it == NONE || it < u32::MAX as usize => Some((
+                t,
+                (u64::from(g.lot_base + cx.lot_ix as u32) << 32) | u64::from(it as u32),
+                (u64::from(self.pid_gid[usize::from(cf.pid)]) << 8) | u64::from(kind),
+            )),
+            _ => None,
+        };
+        let mut from_run = None;
+        if let Some((t, k1, k2)) = shared {
+            if let Some(o) = t.get(k1, k2) {
+                self.sh[0] += 1;
+                cx.memo.rhit.set(cx.memo.rhit.get() + 1);
+                cx.memo.fast.set(cx.memo.fast.get() + 1);
+                if !self.verify_res {
+                    local_put(
+                        (&mut self.rtag, &mut self.rval, &mut self.flip),
+                        (h, key, self.cur),
+                        &o,
+                    );
+                    return o;
+                }
+                from_run = Some(o);
+            }
+        }
+        let (o, keep) = self.compute(cf, c, cx, (it, kind));
+        if let Some(r) = from_run {
+            if !same_bits(&r, &o) {
+                self.sh[2] += 1;
+            }
+        }
+        if !keep {
+            return o;
+        }
+        local_put(
+            (&mut self.rtag, &mut self.rval, &mut self.flip),
+            (h, key, self.cur),
+            &o,
+        );
+        if let (Some((t, k1, k2)), None) = (shared, from_run) {
+            if t.put(k1, k2, &o) {
+                self.sh[1] += 1;
+            }
+        }
+        o
+    }
+
+    /// The miss path of `result`: rung 7's `try_fast`, given the lot's ladder this group already has. The flag: the outcome is kept (a lot the fast kernel does not take is replayed and not kept).
+    #[inline]
+    fn compute(&self, cf: &Cfg, c: &ExitC, cx: &Cx, (it, kind): (usize, u8)) -> (LotOut, bool) {
         let li = li_of(c, cx);
-        // the miss path is rung 7's `try_fast`, given the lot's ladder this group already has
         let le = &self.lad_t[usize::from(cf.lid)];
         let n = usize::from(cf.n);
         let ext = Some((&le.lvl[..n], &le.ord[..n]));
         let Ok(r) = try_fast_x(c, &li, Some((it, kind)), ext, self.lean) else {
             let r = replay_fast(c, &li);
-            return out_of(c, &li, &r, cx.funds);
+            return (out_of(c, &li, &r, cx.funds), false);
         };
         cx.memo.fast.set(cx.memo.fast.get() + 1);
-        let o = out_of(c, &li, &r, cx.funds);
-        let w = if self.rtag[h].st != self.cur {
-            h
-        } else if self.rtag[h ^ 1].st != self.cur {
-            h ^ 1
-        } else {
-            self.flip = !self.flip;
-            h ^ usize::from(self.flip)
-        };
-        self.rtag[w] = RTag { key, st: self.cur };
-        self.rval[w] = o;
-        o
+        (out_of(c, &li, &r, cx.funds), true)
     }
+}
+
+/// Keeps `o` in the block's result cache under `key` (the set `h`, two ways): an empty way of this lot's pass first, else the way the last eviction did not take.
+#[inline]
+fn local_put(
+    (rtag, rval, flip): (&mut [RTag], &mut [LotOut], &mut bool),
+    (h, key, cur): (usize, u64, u32),
+    o: &LotOut,
+) {
+    let w = if rtag[h].st != cur {
+        h
+    } else if rtag[h ^ 1].st != cur {
+        h ^ 1
+    } else {
+        *flip = !*flip;
+        h ^ usize::from(*flip)
+    };
+    rtag[w] = RTag { key, st: cur };
+    rval[w] = *o;
+}
+
+/// The two outcomes are the same bit for bit.
+fn same_bits(a: &LotOut, b: &LotOut) -> bool {
+    (a.exit_ms, a.kind, a.takes, a.unres) == (b.exit_ms, b.kind, b.takes, b.unres)
+        && a.gross.to_bits() == b.gross.to_bits()
+        && a.fees.to_bits() == b.fees.to_bits()
+        && a.funding.to_bits() == b.funding.to_bits()
 }
 
 /// `Wo::of(&combine(..))` without the whole-signal record: lot 1, and lot 2 when it was run (the money added in the order lot 1, lot 2; a stop on either lot is the signal's stop).
