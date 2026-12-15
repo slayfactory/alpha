@@ -1,0 +1,16 @@
+cell	label	cell_windows	need	need_traded	changed	label_only	only_action	only_twin	need_not_traded	need_eq	pool	pool_traded	donor_changed	pool_eq
+rl_bc5m_ms	short 27	16	635	298	298	1	0	0	337	16	652	304	304	16
+rl_bc30m_ms	short 60	16	206	101	101	0	0	0	105	16	159	82	82	16
+rl_bc1h_ms	short 57	16	134	61	61	0	0	0	73	16	79	40	40	16
+rl_nobelowL_60s	ok	16	627	292	292	0	0	0	335	16	825	374	374	16
+rl_nofav10_60s	ok	16	444	208	208	0	0	0	236	16	825	374	374	16
+rl_underwater_60s	ok	16	563	275	275	0	0	0	288	16	825	374	374	16
+rl_btc_bounce_D0_X10	short 75	16	309	149	149	0	0	0	160	16	264	135	135	16
+rl_absorb_a3_t1bp_Znone	ok	16	348	167	167	2	0	0	181	16	652	304	304	16
+rl_absorb_a2_t0p1atr_Z0	short 41	16	250	148	148	2	0	0	102	16	264	135	135	16
+rl_dies_W30_r5_Znone_U15	short 79	16	467	205	205	0	0	0	262	16	394	192	192	16
+rl_burst_a2_W30	ok	16	798	381	381	2	0	0	417	16	964	442	442	16
+rl_stuck_60s	ok	16	697	321	321	0	0	0	376	16	825	374	374	16
+rl_timer_sig_60s	short 2, degenerate	16	827	376	376	0	0	0	451	16	825	374	374	16
+rl_timer_ent_60s	degenerate	16	825	374	374	2	0	0	451	16	825	374	374	16
+TOTAL		224	7130	3356	3356	9	0	0	3774	224	8378	3878	3878	224
