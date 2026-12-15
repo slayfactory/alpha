@@ -301,6 +301,7 @@ Arms: **A** cancel the cost (the stop never costs 1,55 %, or costs a part) · **
 - *twin:* the same bars by price alone — «above the entry by ≥ X bps at the bar close»; the rule must beat it.
 - *fastest count:* **not counted: the P&L of «cover at the first 30-min close if it is not ≥ d ATR(14) below the level» on the 79 touched trades (and the 5-min / 1-h versions); 30-min bars and ATR from the tick store / minute bars on srv, ≈ 15 min including the reader**.
 - *rank:* **2**.
+- *Wave 1 (v3, 1A and 1D):* the cover's money is counted: **−1.27** (d = 0, 70 fires, 30-min bar), the same 70 trades as the price twin, hindsight +1.00, never-errs +0.84, read days −1.50; the plain number of the ceiling is 22.8 of 100 firings on stops (bars 31 … 46 for its siblings); the age table of `COUNT-AGE` (1D) shows the L-form and its twin touching 220 against 207 trades at 60 s. A direction, seen data.
 
 **C2 · H-418 («не ясно»), H-410, H-407 · BTC bounces off its low while our alt short is open → tighten the stop (not cover)**
 - *vessel:* stops (cut), wins and small minuses (false fires).
@@ -339,7 +340,7 @@ Arms: **A** cancel the cost (the stop never costs 1,55 %, or costs a part) · **
 - *vessel:* stops (the tail of A1 / A2).
 - *reason:* the 9 trades that reach the 10 % stop sit in a squeeze where shorts are liquidated; a print in our coin is a FACT of forced buying in the feed (the one check this frame allows); applied only to trades already at −X % the price of a false fire falls on few trades.
 - *move and price:* past: L-796 0 of 14 cells; the print flags stops in time (median 374 / 653 s before the stop) and halves flagged stops, but costs wins and small minuses and a price-only exit picks stops as well; L-900: ≤ 0,3 pp on all trades.
-- *ceiling:* counted bound: the tail of the 10 % stop = 9 · −50,20 % = 3,14 pp a month of that line (K5N 6 · −34,98 = 2,19); **the print flag on the 9 (+ RIVERUSDT 10.12): not counted — the join of ten coin-days with the vendor liquidation hours on srv (TK-931 tables), ≈ 10 min**.
+- *ceiling:* counted bound: the tail of the 10 % stop = 9 · −50,20 % = 3,14 pp a month of that line (K5N 6 · −34,98 = 2,19); **the print flag on the 9 (+ RIVERUSDT 10.12): not counted — the join of ten coin-days with the vendor liquidation hours on srv (TK-931 tables), ≈ 10 min**. **[v3, Wave 1 (1A): at its own trigger X = 2.5 % the print flags 0 of 43 trades, so this ceiling cannot be reached by the print; from X = 5 % the flagged trades read +0.42 … +0.66 against the price twin −0.44 … +0.27; 31 hour files missing in their spans.]**
 - *opposite:* hold through the cluster — wins vessel (do not buy back while the cluster runs: not counted).
 - *data:* vendor liquidation prints from 28.06.2025 (23 zero + 49 empty hours; the printed order changed 14.04.2026 03:32 UTC); live: none; the owner decides on an own `!forceOrder@arr` recorder.
 - *twin:* price alone at the same adverse move on the same 9.
