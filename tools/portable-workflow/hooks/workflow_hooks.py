@@ -4,7 +4,7 @@ imports this module); the project-only checks (a trading project's bps, task ids
 
 Events:
 - SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
-- UserPromptSubmit - context guard: from 400k tokens a handoff is demanded (state, open items, next step), never a /clear request;
+- UserPromptSubmit - context guard: a handoff is demanded from 400k tokens in the main chat (265k in a child) (state, open items, next step), never a /clear request;
   a child result arriving (task notification) -> a short «check before reporting» into the context.
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
@@ -38,7 +38,8 @@ import json
 import os
 import re
 
-CTX_LIMIT = 400_000  # В-325 (owner 15.12 «компакт делаешь на 400к.»); was 265_000 (В-280)
+CTX_LIMIT = 400_000  # the main chat (the coordinator): В-325, owner 15.12 «у нас в этом чате компакт должен быть на 400к»; was 265_000 (В-280)
+CTX_LIMIT_CHILD = 265_000  # a child agent / a delegated child session: unchanged, owner 15.12 «сброс контекста у дочерних - по прежнему 265к»
 CHILD_LINES = 5
 CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light", "reader"}
 CHILD_CAP = {"reader": 15, "light": 3}  # reader.md ≤ 15 lines, light.md ≤ 3; every other child CHILD_LINES
@@ -888,13 +889,18 @@ def log_block(d, hits, mode="hard", text=None):
 
 # ---------- handlers ----------
 
+def is_child_prompt(d):
+    """A child session (a subagent payload with agent_id, or a delegate_task child whose first prompt starts «Delegated task »): its limit is CTX_LIMIT_CHILD."""
+    return bool(d.get("agent_id")) or (d.get("prompt") or "").lstrip().startswith("Delegated task ")
+
 def on_prompt(d):
     ctx = []
     path = d.get("transcript_path")
     if path and os.path.exists(path):
         n = context_tokens(path)
-        if n >= CTX_LIMIT:
-            ctx.append(f"Context {n // 1000}k ≥ {CTX_LIMIT // 1000}k tokens. Write the handoff (state, running work with ids, open items, next step) to "
+        limit = CTX_LIMIT_CHILD if is_child_prompt(d) else CTX_LIMIT
+        if n >= limit:
+            ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the handoff (state, running work with ids, open items, next step) to "
                        f"{HANDOFF_TO}, then KEEP WORKING the plan (running tasks, next steps, the queue); only work outside the plan waits. "
                        f"Never ask the owner for /clear.{HANDOFF_NOTE}")
     prompt = d.get("prompt") or ""

@@ -424,6 +424,12 @@ class Prompt(unittest.TestCase):
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
+    def test_child_session_keeps_265k(self):  # В-325
+        t = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
+        self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": "go"}))
+        out = H.on_prompt({"transcript_path": t, "prompt": "go", "agent_id": "a1"})
+        self.assertIn("265k", out["hookSpecificOutput"]["additionalContext"])
+
     def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
         self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
         self.assertIsNone(H.on_prompt({"prompt": "посчитай что-нибудь"}))
