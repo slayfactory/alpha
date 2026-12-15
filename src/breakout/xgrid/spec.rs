@@ -10,9 +10,59 @@ use anyhow::{bail, Context, Result};
 
 /// Keys of the portfolio part of a variant (they never change a trade, only which signals trade). `en` (TK-1112) picks the entry config of a batch: it changes which signals exist, but only by
 /// masks over the one superset table, so it is walked like a portfolio key.
-pub const PORT_KEYS: [&str; 11] = [
-    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en",
+pub const PORT_KEYS: [&str; 12] = [
+    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en", "wt",
 ];
+
+/// The key of the stake weight axis (TK-1114 part S): a value is the name of a weight column of the tables (a value column known at the signal, value = the weight, in [0, 1]) or `one` (every
+/// trade at the engine's stake). It changes no decision of the book, only the money of each accepted trade, so it is an exact axis walked after the numeric ones (`pgrid.rs`).
+pub const WEIGHT_KEY: &str = "wt";
+/// The weight of the engine's own stake: no column.
+pub const WEIGHT_ONE: &str = "one";
+/// The parity control: every weight 2 (above the cap of 1, leverage — it proves that the money of a cell is the engine's times the weight, never a result).
+pub const WEIGHT_TWO: &str = "two";
+
+/// The weight columns a run needs, in order of first appearance, `one` left out (index `k` of the list is `PortC::wt = k + 1`).
+pub fn weight_names<'a>(vals: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for v in vals {
+        if v != WEIGHT_ONE && !out.iter().any(|x| x == v) {
+            out.push(v.to_string());
+        }
+    }
+    out
+}
+
+/// `PortC::wt` of a weight name: 0 for `one`, else 1 + its place in `names`.
+pub fn weight_index(name: &str, names: &[String]) -> Option<u16> {
+    if name == WEIGHT_ONE {
+        return Some(0);
+    }
+    names
+        .iter()
+        .position(|x| x == name)
+        .and_then(|i| u16::try_from(i + 1).ok())
+}
+
+/// The weight columns a spec file or a cell file asks for (before the tables are read: the loader needs the names): the values of the `wt` axis, or the `wt=<name>` tokens of the cell lines.
+pub fn weight_names_in(text: &str, is_spec: bool) -> Result<Vec<String>> {
+    if is_spec {
+        let axes = parse_spec(text)?;
+        Ok(weight_names(
+            axes.iter()
+                .filter(|a| a.key == WEIGHT_KEY)
+                .flat_map(|a| a.vals.iter().map(String::as_str)),
+        ))
+    } else {
+        let vals: Vec<String> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| take_key(l, "wt=").1)
+            .collect();
+        Ok(weight_names(vals.iter().map(String::as_str)))
+    }
+}
 
 /// The key of the entry-config axis and the value that stands for every config of the entries file.
 pub const ENTRY_KEY: &str = "en";
@@ -278,6 +328,7 @@ impl Source {
         entries: &[Entry],
     ) -> Result<Source> {
         let (mut names, mut exits, mut ports) = (Vec::new(), Vec::new(), Vec::new());
+        let wts = weight_names_in(text, false)?;
         for line in text.lines() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -286,6 +337,7 @@ impl Source {
             // `xr=<fire column>` and `en=<entry id>` are not engine keys: taken out of the line before the engine parses it
             let (line, rule) = take_key(line, "xr=");
             let (line, en) = take_key(&line, "en=");
+            let (line, wt) = take_key(&line, "wt=");
             // the line is a variant of its entry config (`fu` needs that config's filter): parsed and checked on it
             let ek = match (&en, entries.len()) {
                 (Some(id), _) => {
@@ -310,6 +362,9 @@ impl Source {
             let mut pc = PortC::new(&p)?;
             if let Some(k) = ek {
                 pc.mask = k as u16;
+            }
+            if let Some(w) = wt {
+                pc.wt = weight_index(&w, &wts).with_context(|| format!("{line}: wt={w}"))?;
             }
             ports.push(pc);
         }
