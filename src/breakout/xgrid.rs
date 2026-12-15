@@ -76,10 +76,16 @@ enum Pick<'a> {
     Masked(&'a [mask::Entry]),
 }
 
-type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>, Vec<Vec<u64>>)>;
+type Slot = Result<(
+    table::Table,
+    kernel::RuleTab,
+    Vec<Vec<u32>>,
+    Vec<Vec<u64>>,
+    Vec<walk::WtCol>,
+)>;
 
 /// One window directory: its table, its rule columns (beside the table, `breakout xcols` run on it; for a masked batch beside its superset, in `super/`) and the entry masks.
-fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
+fn read_window(dir: &std::path::Path, pick: Pick, wts: &[String]) -> Slot {
     let (t, mut masks, xdir) = match pick {
         Pick::One(id) => (batch::read_table(dir, id)?, Vec::new(), dir.to_path_buf()),
         Pick::Masked(es) => {
@@ -104,11 +110,21 @@ fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
     let rt = x
         .as_ref()
         .map_or_else(kernel::RuleTab::default, kernel::RuleTab::from_xcols);
-    Ok((t, rt, masks, filt))
+    // the stake weight columns of the `wt` axis (TK-1114 part S), one weight per row of the table
+    let wcols = wts
+        .iter()
+        .map(|n| plug::weight_col(x.as_ref(), n, t.sigs.len(), &t.meta.window))
+        .collect::<Result<Vec<_>>>()?;
+    Ok((t, rt, masks, filt, wcols))
 }
 
 /// Tables of the windows, chronological by the first owned day.
-fn load_views(dirs: &[PathBuf], threads: usize, pick: Pick) -> Result<Vec<walk::View>> {
+fn load_views(
+    dirs: &[PathBuf],
+    threads: usize,
+    pick: Pick,
+    wts: &[String],
+) -> Result<Vec<walk::View>> {
     // tables are read (and indexed) in parallel, `threads` at a time
     let next = std::sync::atomic::AtomicUsize::new(0);
     let slots: Vec<std::sync::Mutex<Option<Slot>>> =
@@ -120,7 +136,7 @@ fn load_views(dirs: &[PathBuf], threads: usize, pick: Pick) -> Result<Vec<walk::
                 if i >= dirs.len() {
                     break;
                 }
-                let r = read_window(&dirs[i], pick);
+                let r = read_window(&dirs[i], pick, wts);
                 if let Ok(mut g) = slots[i].lock() {
                     *g = Some(r);
                 }
@@ -138,11 +154,12 @@ fn load_views(dirs: &[PathBuf], threads: usize, pick: Pick) -> Result<Vec<walk::
     tbs.sort_by(|a, b| a.0.meta.own_lo.cmp(&b.0.meta.own_lo));
     let views: Vec<walk::View> = tbs
         .into_iter()
-        .map(|(t, rt, masks, filt)| {
+        .map(|(t, rt, masks, filt, wcols)| {
             let mut v = walk::View::new(t);
             v.rules = rt;
             v.masks = masks;
             v.filt = filt;
+            v.wts = wcols;
             v
         })
         .collect();
@@ -232,7 +249,19 @@ pub fn run(o: XOpts) -> Result<()> {
     } else {
         Pick::Masked(&entries)
     };
-    let mut views = load_views(&o.tables, o.threads, pick)?;
+    // the weight columns of the spec's `wt` axis (or the cells' `wt=`), read with the tables (TK-1114 part S)
+    let wnames = match (&o.spec, &o.variants) {
+        (Some(p), None) => spec::weight_names_in(
+            &fs::read_to_string(p).with_context(|| p.display().to_string())?,
+            true,
+        )?,
+        (None, Some(p)) => spec::weight_names_in(
+            &fs::read_to_string(p).with_context(|| p.display().to_string())?,
+            false,
+        )?,
+        _ => Vec::new(),
+    };
+    let mut views = load_views(&o.tables, o.threads, pick, &wnames)?;
     if views.is_empty() {
         bail!("xgrid: no tables");
     }
@@ -391,6 +420,12 @@ pub fn run(o: XOpts) -> Result<()> {
     let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
     let mut used = plug::used_rules(&src, &views[0].rules.names);
     used.extend(mask::used_columns(&entries));
+    used.extend(
+        wnames
+            .iter()
+            .filter(|n| n.as_str() != spec::WEIGHT_TWO)
+            .cloned(),
+    );
     used.sort();
     used.dedup();
     // the columns of a masked run lie beside the superset of its batch
@@ -447,6 +482,7 @@ pub fn run(o: XOpts) -> Result<()> {
         );
     }
     js["ledger"] = ledger;
+    js["weights"] = weights_block(&views, &wnames);
     js["null"] = nb;
     let mut snj = signal_null_block(&o, &mut views, &src, &entries, (&eo, &res))?;
     // the p values of the judged cells are those of rows picked out of N trials: N of the ledger stands beside them (the correction for the pick is the sign-flip null's `best_row`)
@@ -485,6 +521,36 @@ pub fn run(o: XOpts) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// What a run's stake weights were (TK-1114 part S): per weight column the rows without a value (weight 0), the largest weight and whether it is above the cap of 1 (leverage — only the parity
+/// control `two`), over all windows.
+fn weights_block(views: &[walk::View], names: &[String]) -> serde_json::Value {
+    let cols: Vec<serde_json::Value> = names
+        .iter()
+        .enumerate()
+        .map(|(k, n)| {
+            let (mut unknown, mut max_q, mut rows) = (0u64, 0u32, 0u64);
+            for v in views {
+                if let Some(c) = v.wts.get(k) {
+                    unknown += u64::from(c.unknown);
+                    max_q = max_q.max(c.max_q);
+                    rows += c.q.len() as u64;
+                }
+            }
+            serde_json::json!({
+                "name": n,
+                "rows": rows,
+                "rows_without_value_weight_0": unknown,
+                "max_weight": f64::from(max_q) / f64::from(walk::WT_ONE),
+                "above_cap_leverage": max_q > walk::WT_ONE,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "columns": cols,
+        "note": "stake = the engine's 500 $ times the weight; the money of a cell is the engine trade times its weight, the counts are the engine trades' (a weight changes no decision of the book); no engine run at another stake",
+    })
 }
 
 /// The null built into the sweep (`nullrun.rs`): the base cell is walked once more on its own (the entry config as it is, the first config of a masked batch), the panel of the sweep is already in
