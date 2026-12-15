@@ -256,7 +256,7 @@ def main():
     n0_sig = (len([r for r in fc0 if r["day"] <= LAST_DAY]), len([r for r in fc0 if r["fc"] and r["day"] <= LAST_DAY]))
     n5_sig = (len([r for r in fc5 if r["day"] <= LAST_DAY]), len([r for r in fc5 if r["fc"] and r["day"] <= LAST_DAY]))
     CHK.append("dump rows outside the owned days of their window (the engine run goes past the owned days; not counted), per cell: " + ", ".join(f"{c} {n}" for c, n in sorted(OUTSIDE.items())))
-    CHK.append(f"K0N engine trades / first-come to 13.11: entry-day rule {e0[0]} / {e0[1]} (the plan's 727 / 615: 615 reproduced, 727 not); signal-day rule {n0_sig[0]} / {n0_sig[1]}")
+    CHK.append(f"K0N engine trades / first-come to 13.11: entry-day rule {e0[0]} / {e0[1]} (the plan's 727 is a different object: TK-1040 engine candidates incl. its warm-up windows, `kb/task/TK-1040/data/report40.md:31`; the 615 is reproduced); signal-day rule {n0_sig[0]} / {n0_sig[1]}")
     CHK.append(f"K5N engine trades / first-come to 13.11: entry-day rule {e5[0]} / {e5[1]} (plan 528 first-come); signal-day rule {n5_sig[0]} / {n5_sig[1]}")
 
     ER = {w: load_entryrej(w) for w in W}
@@ -298,7 +298,11 @@ def main():
     nf = sum(1 for r in REC if r["in_k0"] and r["night"] and not r["repeat"] and r["bk"] != U)
     nr = sum(1 for r in REC if r["in_k0"] and r["night"] and r["repeat"] and r["bk"] != U)
     CHK.append(f"night-removed K0 rows, 16 buckets: {nf} first signals of their level + {nr} repeats; K0N: {n0_sig[0]} engine trades, {n0_sig[0] - n0_sig[1]} refused by the deposit (first-come), {n0_sig[1]} traded; "
-               f"the plan's 727 - 615 = 112 is not any of these stages ({nf} night first signals + {n0_sig[0] - n0_sig[1]} deposit-busy = {nf + n0_sig[0] - n0_sig[1]}); its source (TK-1056 data note, «approach candidates») is not a stage of this dump")
+               f"the plan's 727 - 615 = 112 is not any of these stages; it is TK-1040's count of engine candidates over extra windows and periods (TK-1056 `protocol-draft.md:89` -> TK-1040 `report40.md:31`, 686 without the warm-up windows y06 / y07, line 33; `TK-1040.md:20`: the candidates are its trades)")
+    ovl = sum(1 for r in REC if r["in_k0"] and not r["night"] and r["t0"] is None and r["er"] is not None and r["repeat"] and r["bk"] != U)
+    rep_all = sum(1 for r in REC if r["in_k0"] and not r["night"] and r["t0"] is None and r["repeat"] and r["bk"] != U)
+    CHK.append(f"overlap of the two refusal classes (16 buckets): {ovl} rows are repeat signals AND refused at entry; they are counted under entry refusal first, so repeats in R12-a are exclusive "
+               f"({rep_all - ovl} = {rep_all} repeats - {ovl}); entry refused + exclusive repeats = {sum(1 for r in REC if r['in_k0'] and not r['night'] and r['t0'] is None and r['bk'] != U)} refused rows; psig.csv columns `entry_refusal`, `repeat`, `left_at` recount them")
     CHK.append("entry refused (K0N, after night, 16 buckets) by reason: " + ", ".join(f"{k} {v}" for k, v in sorted(er_cnt.items())))
     CHK.append(f"phase-1 sets: raw rows not in the K0 dump {miss_raw_k0} (= the activity gate), K0 dump rows not in raw {miss_k0_raw}")
     both = [r for r in REC if r["in_raw"] and r["in_k0"]]
@@ -378,8 +382,40 @@ def main():
     o.append(md("R12-a · stages by bucket (signal day)", hdr, rows))
     o += ["H3 is the K5N line's extra filter (a hot last hour); it is counted on the rows that pass night, K0N does not use it (K5N trades are counted in their own columns). "
           "«Refused by engine portfolio» = after-night rows that are not engine trades of K0N; split by row, reconstructed (not the engine's reason code): the row is in `short-entryrej.csv` (entry refused), else an earlier signal of the same level is in the stream (repeat), else other. «Deposit busy» = engine trades that the first-come rule refuses (K0N: 626 -> 615 here; the plan's 727 -> 615 is not reproduced).", ""]
-    o.append(md("R12-b · trades per 100 listed coins by bucket (listed = the symbol list of the window that owns most days of the bucket; the plan prints 7.7 -> 4.0 on a list 390 -> 537; the window lists here are 482 -> 539, 390 is not reproduced from them: 30 / 390 = 7.7 and 21 / 522 = 4.0 are the plan's two ends)",
-                ["bucket", "owning windows: days", "listed coins (window list)", "coins with a raw signal", "coins with a traded K0N", "engine trades K0N", "traded K0N", "engine trades per 100 listed", "traded per 100 listed"], coin_rows))
+    o.append(md("R12-b · trades per 100 listed coins by bucket (listed = the symbol list of the window that owns most days of the bucket)",
+                ["bucket", "owning windows: days", "listed coins (window list)", "coins with a raw signal", "coins with a traded K0N", "engine trades K0N", "traded K0N", "engine trades per 100 listed", "traded per 100 listed"], coin_rows,
+                "The plan prints 7.7 -> 4.0 on a list 390 -> 537: those are 30 / 390 (2025-08) and 21 / 522 (2026-11, calendar month to 30.11) of `kb/task/TK-1001/data/month.csv`, whose `coins` column is the count of coins with a month return from daily prices "
+                "(a price on the first and the last day and >= 90 % of the days; `tools/p42/tk1001/tk1001.py`, `period()` and the month.csv writer). It is a different object from the window symbol list used here (482 -> 539), "
+                "so the two rates are not comparable; the 2026-11 calendar month is split here into the 2026-11 bucket (13 days, 10 trades) and the 17th bucket (27 days, 21 trades)."))
+    cls_ = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
+    for r in REC:
+        t = r["t0"]
+        if t is not None and t["fc"] == 1:
+            cls_[r["bk"]][t["cl"]][0] += 1
+            cls_[r["bk"]][t["cl"]][1] += t["pnl"] / 25
+    def cell(v):
+        return f"{v[0]} · {v[1]:+.2f}"
+    drows, tot_ = [], {k: [0, 0.0] for k in ("stop", "small", "win")}
+    ys = {"2025": {k: [0, 0.0] for k in tot_}, "2026": {k: [0, 0.0] for k in tot_}}
+    for m in BUCKETS:
+        c = cls_[m]
+        n = sum(c[k][0] for k in tot_)
+        net = sum(c[k][1] for k in tot_)
+        drows.append([m if m != U else "17th, 14.11-10.12 (seen, used up)", n, cell(c["stop"]), cell(c["small"]), cell(c["win"]), f"{net:+.2f}"])
+        if m != U:
+            for k in tot_:
+                tot_[k][0] += c[k][0]
+                tot_[k][1] += c[k][1]
+                ys[m[:4]][k][0] += c[k][0]
+                ys[m[:4]][k][1] += c[k][1]
+    def ysum(lab, d):
+        n = sum(d[k][0] for k in d)
+        return [f"**{lab}**", f"**{n}**", f"**{cell(d['stop'])}**", f"**{cell(d['small'])}**", f"**{cell(d['win'])}**", f"**{sum(d[k][1] for k in d):+.2f}**"]
+    drows.insert(5, ysum("2025 sum (5 buckets)", ys["2025"]))
+    drows.insert(17, ysum("2026 sum (11 buckets)", ys["2026"]))
+    drows.insert(18, ysum("16 buckets sum", tot_))
+    o.append(md("R12-d · the traded K0N (first-come) by bucket: n, and stops / small minuses / wins as n · Σ % of the deposit (engine fills, VIP 3 fee, delay 4 ms, one place, no leverage); the parts of the base, no pooled monthly figure",
+                ["bucket", "traded n", "stops n · Σ %", "small minuses n · Σ %", "wins n · Σ %", "net Σ %"], drows))
     o.append("### Checks\n")
     o += [f"- {c}" for c in CHK]
     o.append("")
@@ -501,8 +537,8 @@ def main():
     wr, s25, s26, tot, u = by_year_rows(pm, 7)
     o = ["# W-13 (P-SIG): the signals refused while a position is open — a count of what they were, K0N base", "",
          "«Refused while busy» = engine trades of the K0N cell that the one-deposit first-come rule does not take (their entry falls inside the open first-come trade). "
-         "**The plan's 112 (= 727 - 615, +18 % setups) is NOT reproduced as the deposit gate: the dump holds 626 engine trades to 13.11, 615 first-come, so the deposit refuses 11 (K0N; K5N 535 -> 528 = 7).** "
-         "The R12 check lines list the stage counts that could be mistaken for it; none gives 112. "
+         "**The deposit gate refuses 11 of 626 engine trades to 13.11 (K0N; K5N 535 -> 528 = 7). The plan's 112 (= 727 - 615, +18 % setups) is a different object: 727 is TK-1040's count of engine candidates incl. its warm-up windows y06 / y07 (686 without them), which TK-1040 says are its trades (TK-1056 `protocol-draft.md:89` -> `kb/task/TK-1040/data/report40.md:31, 33`, `TK-1040.md:20`).** "
+         "The R12 check lines list the stage counts of this dump. "
          "**Only counts of what the refused rows were are printed; their outcome (net, kind, win / stop) is not read and not printed** (no outcome as a lever until the owner's word on leverage, O15). "
          "The class of the OPEN trade is the traded trade's own (stop / small minus / win by its net).", ""]
     o.append(md("W-13-a · by bucket (signal day)", ["bucket", "refused", "same coin as the open trade", "other coin", "open trade is a stop", "open trade is a small minus", "open trade is a win", "same level (same coin)"], wr))
@@ -532,7 +568,7 @@ def main():
         kinds[(r["holder"]["kind"], "u" if r["bk"] == U else "m")] += 1
     o.append(md("W-13-e · the open trade's exit kind (the traded trade's own `kind`), counts", ["exit kind of the open trade", "refused 16 b.", "refused 17th"],
                 [[k, kinds[(k, 'm')], kinds[(k, 'u')]] for k in sorted({k for k, _ in kinds})]))
-    o.append(f"Check: refused 16 buckets {len(ref16)} (plan 112 = 727 - 615), first-come traded 16 buckets {len(traded16)}; refused 17th {len(refused) - len(ref16)}; "
+    o.append(f"Check: refused 16 buckets {len(ref16)} (the plan's 112 = 727 - 615 is TK-1040's engine-candidate count, not this gate), first-come traded 16 buckets {len(traded16)}; refused 17th {len(refused) - len(ref16)}; "
              f"refused in the K0N cell that are K5N first-come trades: {sum(1 for r in ref16 if (r['w'], r['sym'], r['level'], r['rel']) in trade5 and trade5[(r['w'], r['sym'], r['level'], r['rel'])]['fc'])}.\n")
     open(f"{A_.out}/w13-busy.md", "w", encoding="utf-8").write("\n".join(o))
     with open(f"{A_.out}/w13-rows.csv", "w", encoding="utf-8", newline="") as f:
@@ -603,7 +639,7 @@ def main():
     # ================================================================ the dump itself (one row per raw-or-K0 pivot signal)
     with open(f"{A_.out}/psig.csv", "w", encoding="utf-8", newline="") as f:
         cw = csv.writer(f)
-        cw.writerow(["window", "bucket", "sym", "level", "sig_utc", "hour_gmt4", "in_raw", "in_k0", "night", "h3", "nc24_count", "n60", "members", "level_age_min", "nxt_dist_bps", "engine_trade", "first_come", "k5n_trade", "k5n_first_come"])
+        cw.writerow(["window", "bucket", "sym", "level", "sig_utc", "hour_gmt4", "in_raw", "in_k0", "night", "h3", "nc24_count", "n60", "members", "level_age_min", "nxt_dist_bps", "engine_trade", "first_come", "k5n_trade", "k5n_first_come", "entry_refusal", "repeat", "left_at"])
         for r in sorted(REC, key=lambda x: (x["a"], x["sym"])):
             nd = ""
             lp_ = r["lp"]
@@ -612,8 +648,20 @@ def main():
             f_ = lambda x: "" if x is None else x  # noqa: E731
             cw.writerow([r["w"], r["bk"], r["sym"], r["level"], T.dt.datetime.fromtimestamp(r["a"] / 1000, T.UTC).strftime("%Y-%m-%d %H:%M:%S"), r["hr"], int(r["in_raw"]), int(r["in_k0"]),
                          r["night"], f_(r["h3"]), f_(r["nc24n"]), f_(r["n60"]), r["nm"], r["rel"] // 60000 - r["born"], nd,
-                         int(r["t0"] is not None), "" if r["t0"] is None else r["t0"]["fc"], int(r["t5"] is not None), "" if r["t5"] is None else r["t5"]["fc"]])
+                         int(r["t0"] is not None), "" if r["t0"] is None else r["t0"]["fc"], int(r["t5"] is not None), "" if r["t5"] is None else r["t5"]["fc"],
+                         r["er"] or "", int(r["repeat"]) if r["in_k0"] else "", left_at(r)])
     print("done", len(REC), "dump rows;", len(refused), "refused rows")
+
+
+def left_at(r):
+    """the stage at which a raw / K0 signal leaves the K0N chain (the order of R12-a: nc24, night, entry refusal, repeat, deposit, traded; entry refusal is counted before repeat)."""
+    if not r["in_k0"]:
+        return "nc24"
+    if r["night"]:
+        return "night"
+    if r["t0"] is None:
+        return "entry" if r["er"] is not None else ("repeat" if r["repeat"] else "other")
+    return "traded" if r["t0"]["fc"] else "deposit"
 
 
 def load_sigsx_all(w, c):

@@ -30,7 +30,9 @@ A signal = one phase-1 candidate row of the pivot levels (a level can signal aga
 
 H3 is the K5N line's extra filter (a hot last hour); it is counted on the rows that pass night, K0N does not use it (K5N trades are counted in their own columns). «Refused by engine portfolio» = after-night rows that are not engine trades of K0N; split by row, reconstructed (not the engine's reason code): the row is in `short-entryrej.csv` (entry refused), else an earlier signal of the same level is in the stream (repeat), else other. «Deposit busy» = engine trades that the first-come rule refuses (K0N: 626 -> 615 here; the plan's 727 -> 615 is not reproduced).
 
-### R12-b · trades per 100 listed coins by bucket (listed = the symbol list of the window that owns most days of the bucket; the plan prints 7.7 -> 4.0 on a list 390 -> 537; the window lists here are 482 -> 539, 390 is not reproduced from them: 30 / 390 = 7.7 and 21 / 522 = 4.0 are the plan's two ends)
+### R12-b · trades per 100 listed coins by bucket (listed = the symbol list of the window that owns most days of the bucket)
+
+The plan prints 7.7 -> 4.0 on a list 390 -> 537: those are 30 / 390 (2025-08) and 21 / 522 (2026-11, calendar month to 30.11) of `kb/task/TK-1001/data/month.csv`, whose `coins` column is the count of coins with a month return from daily prices (a price on the first and the last day and >= 90 % of the days; `tools/p42/tk1001/tk1001.py`, `period()` and the month.csv writer). It is a different object from the window symbol list used here (482 -> 539), so the two rates are not comparable; the 2026-11 calendar month is split here into the 2026-11 bucket (13 days, 10 trades) and the 17th bucket (27 days, 21 trades).
 
 | bucket | owning windows: days | listed coins (window list) | coins with a raw signal | coins with a traded K0N | engine trades K0N | traded K0N | engine trades per 100 listed | traded per 100 listed |
 |---|---|---|---|---|---|---|---|---|
@@ -52,12 +54,38 @@ H3 is the K5N line's extra filter (a hot last hour); it is counted on the rows t
 | 2026-11 | wc:13 | 539 | 18 | 10 | 10 | 10 | 1.86 | 1.86 |
 | 17th, 14.11-10.12 (seen, used up) | fwd:16 + n1:11 | 522 | 38 | 19 | 21 | 21 | 4.02 | 4.02 |
 
+### R12-d · the traded K0N (first-come) by bucket: n, and stops / small minuses / wins as n · Σ % of the deposit (engine fills, VIP 3 fee, delay 4 ms, one place, no leverage); the parts of the base, no pooled monthly figure
+
+| bucket | traded n | stops n · Σ % | small minuses n · Σ % | wins n · Σ % | net Σ % |
+|---|---|---|---|---|---|
+| 2025-08 | 30 | 5 · -6.42 | 12 · -1.12 | 13 · +5.40 | -2.14 |
+| 2025-09 | 41 | 4 · -6.35 | 18 · -2.48 | 19 · +8.61 | -0.22 |
+| 2025-10 | 76 | 7 · -10.30 | 31 · -4.26 | 38 · +14.55 | -0.01 |
+| 2025-11 | 60 | 2 · -3.95 | 21 · -2.90 | 37 · +17.30 | +10.46 |
+| 2025-12 | 40 | 2 · -2.59 | 17 · -1.78 | 21 · +11.52 | +7.16 |
+| **2025 sum (5 buckets)** | **247** | **20 · -29.60** | **99 · -12.53** | **128 · +57.39** | **+15.26** |
+| 2026-01 | 33 | 4 · -5.22 | 11 · -0.97 | 18 · +11.42 | +5.22 |
+| 2026-02 | 38 | 1 · -3.05 | 13 · -1.86 | 24 · +9.19 | +4.28 |
+| 2026-03 | 30 | 2 · -2.51 | 15 · -1.26 | 13 · +5.13 | +1.36 |
+| 2026-04 | 38 | 3 · -5.32 | 13 · -1.86 | 22 · +10.76 | +3.58 |
+| 2026-05 | 46 | 2 · -2.57 | 17 · -1.57 | 27 · +12.61 | +8.48 |
+| 2026-06 | 44 | 4 · -8.04 | 18 · -2.13 | 22 · +10.05 | -0.12 |
+| 2026-07 | 31 | 2 · -3.91 | 11 · -1.42 | 18 · +7.21 | +1.87 |
+| 2026-08 | 36 | 2 · -2.46 | 15 · -1.90 | 19 · +6.26 | +1.90 |
+| 2026-09 | 31 | 1 · -1.31 | 10 · -1.24 | 20 · +7.86 | +5.30 |
+| 2026-10 | 31 | 1 · -1.30 | 13 · -2.22 | 17 · +3.57 | +0.04 |
+| 2026-11 | 10 | 0 · +0.00 | 4 · -0.54 | 6 · +3.85 | +3.30 |
+| **2026 sum (11 buckets)** | **368** | **22 · -35.70** | **140 · -16.98** | **206 · +87.90** | **+35.21** |
+| **16 buckets sum** | **615** | **42 · -65.31** | **239 · -29.51** | **334 · +145.29** | **+50.47** |
+| 17th, 14.11-10.12 (seen, used up) | 21 | 2 · -2.47 | 12 · -1.36 | 7 · +1.57 | -2.26 |
+
 ### Checks
 
 - dump rows outside the owned days of their window (the engine run goes past the owned days; not counted), per cell: k5n_e25 374, lxD 1228, lxP 1014, lxW 143, raw 468, x_e25_cn 374
-- K0N engine trades / first-come to 13.11: entry-day rule 626 / 615 (the plan's 727 / 615: 615 reproduced, 727 not); signal-day rule 626 / 615
+- K0N engine trades / first-come to 13.11: entry-day rule 626 / 615 (the plan's 727 is a different object: TK-1040 engine candidates incl. its warm-up windows, `kb/task/TK-1040/data/report40.md:31`; the 615 is reproduced); signal-day rule 626 / 615
 - K5N engine trades / first-come to 13.11: entry-day rule 535 / 528 (plan 528 first-come); signal-day rule 535 / 528
-- night-removed K0 rows, 16 buckets: 76 first signals of their level + 38 repeats; K0N: 626 engine trades, 11 refused by the deposit (first-come), 615 traded; the plan's 727 - 615 = 112 is not any of these stages (76 night first signals + 11 deposit-busy = 87); its source (TK-1056 data note, «approach candidates») is not a stage of this dump
+- night-removed K0 rows, 16 buckets: 76 first signals of their level + 38 repeats; K0N: 626 engine trades, 11 refused by the deposit (first-come), 615 traded; the plan's 727 - 615 = 112 is not any of these stages; it is TK-1040's count of engine candidates over extra windows and periods (TK-1056 `protocol-draft.md:89` -> TK-1040 `report40.md:31`, 686 without the warm-up windows y06 / y07, line 33; `TK-1040.md:20`: the candidates are its trades)
+- overlap of the two refusal classes (16 buckets): 13 rows are repeat signals AND refused at entry; they are counted under entry refusal first, so repeats in R12-a are exclusive (547 = 560 repeats - 13); entry refused + exclusive repeats = 770 refused rows; psig.csv columns `entry_refusal`, `repeat`, `left_at` recount them
 - entry refused (K0N, after night, 16 buckets) by reason: beyond 76, stale 3, zone 144
 - phase-1 sets: raw rows not in the K0 dump 505 (= the activity gate), K0 dump rows not in raw 0
 - activity gate re-read from ftab-live nc24 count (>= 190000) agrees with membership of the K0 dump on 2075 of 2075 raw rows with a count

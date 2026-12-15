@@ -1,6 +1,6 @@
 # W-13 (P-SIG): the signals refused while a position is open — a count of what they were, K0N base
 
-«Refused while busy» = engine trades of the K0N cell that the one-deposit first-come rule does not take (their entry falls inside the open first-come trade). **The plan's 112 (= 727 - 615, +18 % setups) is NOT reproduced as the deposit gate: the dump holds 626 engine trades to 13.11, 615 first-come, so the deposit refuses 11 (K0N; K5N 535 -> 528 = 7).** The R12 check lines list the stage counts that could be mistaken for it; none gives 112. **Only counts of what the refused rows were are printed; their outcome (net, kind, win / stop) is not read and not printed** (no outcome as a lever until the owner's word on leverage, O15). The class of the OPEN trade is the traded trade's own (stop / small minus / win by its net).
+«Refused while busy» = engine trades of the K0N cell that the one-deposit first-come rule does not take (their entry falls inside the open first-come trade). **The deposit gate refuses 11 of 626 engine trades to 13.11 (K0N; K5N 535 -> 528 = 7). The plan's 112 (= 727 - 615, +18 % setups) is a different object: 727 is TK-1040's count of engine candidates incl. its warm-up windows y06 / y07 (686 without them), which TK-1040 says are its trades (TK-1056 `protocol-draft.md:89` -> `kb/task/TK-1040/data/report40.md:31, 33`, `TK-1040.md:20`).** The R12 check lines list the stage counts of this dump. **Only counts of what the refused rows were are printed; their outcome (net, kind, win / stop) is not read and not printed** (no outcome as a lever until the owner's word on leverage, O15). The class of the OPEN trade is the traded trade's own (stop / small minus / win by its net).
 
 ### W-13-a · by bucket (signal day)
 
@@ -85,4 +85,4 @@
 | stop | 3 | 0 |
 | trail | 3 | 0 |
 
-Check: refused 16 buckets 11 (plan 112 = 727 - 615), first-come traded 16 buckets 615; refused 17th 0; refused in the K0N cell that are K5N first-come trades: 1.
+Check: refused 16 buckets 11 (the plan's 112 = 727 - 615 is TK-1040's engine-candidate count, not this gate), first-come traded 16 buckets 615; refused 17th 0; refused in the K0N cell that are K5N first-come trades: 1.
