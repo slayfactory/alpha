@@ -1,0 +1,969 @@
+row,cell,bucket,n,sum_pp
+W-07,T100 (twin),2025-08,1,0.0166886
+W-07,T100 (twin),2025-09,8,0.05169705999999999
+W-07,T100 (twin),2025-10,15,1.0699335000000003
+W-07,T100 (twin),2025-11,9,-0.012962239999999995
+W-07,T100 (twin),2025-12,8,-0.025169359999999988
+W-07,T100 (twin),2026-01,14,1.2255134300000001
+W-07,T100 (twin),2026-02,10,-0.005904810000000017
+W-07,T100 (twin),2026-03,8,-0.13229266
+W-07,T100 (twin),2026-04,9,-0.2116726
+W-07,T100 (twin),2026-05,12,0.2874637
+W-07,T100 (twin),2026-06,12,-0.034618079999999996
+W-07,T100 (twin),2026-07,4,0.021033700000000002
+W-07,T100 (twin),2026-08,7,-0.30424439999999997
+W-07,T100 (twin),2026-09,9,-0.234411804
+W-07,T100 (twin),2026-10,10,0.17241100000000004
+W-07,T100 (twin),2026-11,4,-0.08762897
+W-07,T100 (twin),17th,6,0.03507213999999999
+W-07,T200 (twin),2025-08,1,-0.0495323
+W-07,T200 (twin),2025-09,8,0.0064680000000000015
+W-07,T200 (twin),2025-10,15,1.7849311000000003
+W-07,T200 (twin),2025-11,9,0.11905963
+W-07,T200 (twin),2025-12,8,0.1330155
+W-07,T200 (twin),2026-01,14,1.16716661
+W-07,T200 (twin),2026-02,10,-0.15670919999999994
+W-07,T200 (twin),2026-03,8,-0.56355026
+W-07,T200 (twin),2026-04,9,0.011242900000000028
+W-07,T200 (twin),2026-05,12,0.13468721999999997
+W-07,T200 (twin),2026-06,12,-0.060590599999999994
+W-07,T200 (twin),2026-07,4,-0.24430269999999998
+W-07,T200 (twin),2026-08,7,-0.54662184
+W-07,T200 (twin),2026-09,9,-0.6853155999999999
+W-07,T200 (twin),2026-10,10,0.23039530000000003
+W-07,T200 (twin),2026-11,4,-0.2937409
+W-07,T200 (twin),17th,6,-0.23797954999999998
+W-07,T400 (twin),2025-08,1,-0.181974
+W-07,T400 (twin),2025-09,8,-0.20580710000000002
+W-07,T400 (twin),2025-10,15,0.81712316
+W-07,T400 (twin),2025-11,9,1.1704337
+W-07,T400 (twin),2025-12,8,0.3509379
+W-07,T400 (twin),2026-01,14,-0.4809015200000001
+W-07,T400 (twin),2026-02,10,-1.1961665000000001
+W-07,T400 (twin),2026-03,8,-1.4589095
+W-07,T400 (twin),2026-04,9,-0.47974849999999997
+W-07,T400 (twin),2026-05,12,-0.311563925
+W-07,T400 (twin),2026-06,12,-1.1548478
+W-07,T400 (twin),2026-07,4,-0.5555112
+W-07,T400 (twin),2026-08,7,0.13520129999999997
+W-07,T400 (twin),2026-09,9,-1.040478
+W-07,T400 (twin),2026-10,10,1.7059641
+W-07,T400 (twin),2026-11,4,0.24802630000000003
+W-07,T400 (twin),17th,6,-0.4394461
+W-07,B5m close > prior high,2025-08,1,-0.1564
+W-07,B5m close > prior high,2025-09,8,0.06102430000000006
+W-07,B5m close > prior high,2025-10,15,4.487778800000001
+W-07,B5m close > prior high,2025-11,9,-1.4669818999999997
+W-07,B5m close > prior high,2025-12,8,-0.15735780000000002
+W-07,B5m close > prior high,2026-01,14,0.2978408800000001
+W-07,B5m close > prior high,2026-02,10,-1.40532014
+W-07,B5m close > prior high,2026-03,8,2.0612703999999997
+W-07,B5m close > prior high,2026-04,9,-1.8663652000000002
+W-07,B5m close > prior high,2026-05,12,-1.8626893400000002
+W-07,B5m close > prior high,2026-06,12,-1.987555
+W-07,B5m close > prior high,2026-07,4,-0.4256201
+W-07,B5m close > prior high,2026-08,7,-0.44286066700000004
+W-07,B5m close > prior high,2026-09,9,-1.83391202
+W-07,B5m close > prior high,2026-10,10,-0.5012249999999999
+W-07,B5m close > prior high,2026-11,4,-0.41420814
+W-07,B5m close > prior high,17th,6,0.8974829000000001
+W-07,B30m close > prior high,2025-08,1,0.0400481
+W-07,B30m close > prior high,2025-09,8,-0.21728619999999993
+W-07,B30m close > prior high,2025-10,15,4.288607300000002
+W-07,B30m close > prior high,2025-11,9,-2.8066901
+W-07,B30m close > prior high,2025-12,8,-0.29560284
+W-07,B30m close > prior high,2026-01,14,-1.06469775
+W-07,B30m close > prior high,2026-02,10,-1.7381493000000001
+W-07,B30m close > prior high,2026-03,8,2.2023392999999993
+W-07,B30m close > prior high,2026-04,9,-2.0962781799999997
+W-07,B30m close > prior high,2026-05,12,-0.08703759999999988
+W-07,B30m close > prior high,2026-06,12,-2.0077521
+W-07,B30m close > prior high,2026-07,4,-0.6894463999999999
+W-07,B30m close > prior high,2026-08,7,-0.07895109999999994
+W-07,B30m close > prior high,2026-09,9,-1.800219
+W-07,B30m close > prior high,2026-10,10,-1.2381780999999998
+W-07,B30m close > prior high,2026-11,4,-0.6762618
+W-07,B30m close > prior high,17th,6,-0.7694937000000001
+W-07,B1h close > prior high,2025-08,1,-0.0260299
+W-07,B1h close > prior high,2025-09,8,-0.5552962000000001
+W-07,B1h close > prior high,2025-10,15,3.8364468
+W-07,B1h close > prior high,2025-11,9,-3.8982522
+W-07,B1h close > prior high,2025-12,8,0.12665329999999997
+W-07,B1h close > prior high,2026-01,14,-0.11297080000000011
+W-07,B1h close > prior high,2026-02,10,-2.1226195
+W-07,B1h close > prior high,2026-03,8,1.9153693999999997
+W-07,B1h close > prior high,2026-04,9,-1.9197370999999999
+W-07,B1h close > prior high,2026-05,12,-1.0701462
+W-07,B1h close > prior high,2026-06,12,-1.4575268300000004
+W-07,B1h close > prior high,2026-07,4,-0.5616573599999999
+W-07,B1h close > prior high,2026-08,7,0.39222429999999997
+W-07,B1h close > prior high,2026-09,9,-3.1133593999999998
+W-07,B1h close > prior high,2026-10,10,-0.9421464999999999
+W-07,B1h close > prior high,2026-11,4,-0.9677831000000001
+W-07,B1h close > prior high,17th,6,-1.0554104
+W-07,S1h close > SMA20,2025-08,1,0.141844
+W-07,S1h close > SMA20,2025-09,8,-1.7940698000000002
+W-07,S1h close > SMA20,2025-10,15,5.04829967
+W-07,S1h close > SMA20,2025-11,9,-4.9516357
+W-07,S1h close > SMA20,2025-12,8,-1.2795579999999998
+W-07,S1h close > SMA20,2026-01,14,-1.8203350000000005
+W-07,S1h close > SMA20,2026-02,10,-3.9466933
+W-07,S1h close > SMA20,2026-03,8,2.1588244
+W-07,S1h close > SMA20,2026-04,9,-1.295941
+W-07,S1h close > SMA20,2026-05,12,-0.7883222000000001
+W-07,S1h close > SMA20,2026-06,12,-2.8434135
+W-07,S1h close > SMA20,2026-07,4,1.2159496
+W-07,S1h close > SMA20,2026-08,7,-0.23267670000000007
+W-07,S1h close > SMA20,2026-09,9,-3.578669
+W-07,S1h close > SMA20,2026-10,10,-1.1670085000000001
+W-07,S1h close > SMA20,2026-11,4,-1.2139601000000002
+W-07,S1h close > SMA20,17th,6,0.08746859999999995
+W-07,"hold (opposite, p10h0)",2025-08,1,0.141844
+W-07,"hold (opposite, p10h0)",2025-09,8,-1.3806728
+W-07,"hold (opposite, p10h0)",2025-10,15,3.22295097
+W-07,"hold (opposite, p10h0)",2025-11,9,-3.2691947
+W-07,"hold (opposite, p10h0)",2025-12,8,-2.9534789999999997
+W-07,"hold (opposite, p10h0)",2026-01,14,-1.0507679999999997
+W-07,"hold (opposite, p10h0)",2026-02,10,-6.2750143000000005
+W-07,"hold (opposite, p10h0)",2026-03,8,2.6669489
+W-07,"hold (opposite, p10h0)",2026-04,9,-3.8744908000000002
+W-07,"hold (opposite, p10h0)",2026-05,12,0.37682550000000026
+W-07,"hold (opposite, p10h0)",2026-06,12,-2.5914174
+W-07,"hold (opposite, p10h0)",2026-07,4,1.2159496
+W-07,"hold (opposite, p10h0)",2026-08,7,-0.006270699999999962
+W-07,"hold (opposite, p10h0)",2026-09,9,-3.12584
+W-07,"hold (opposite, p10h0)",2026-10,10,-1.8504654999999999
+W-07,"hold (opposite, p10h0)",2026-11,4,-0.7492281000000001
+W-07,"hold (opposite, p10h0)",17th,6,-2.0465343999999996
+W-07,hindsight bound (oracle),2025-08,1,0.559743
+W-07,hindsight bound (oracle),2025-09,8,3.2742839999999998
+W-07,hindsight bound (oracle),2025-10,15,14.5674342
+W-07,hindsight bound (oracle),2025-11,9,3.8724301999999997
+W-07,hindsight bound (oracle),2025-12,8,3.9737840999999996
+W-07,hindsight bound (oracle),2026-01,14,7.3006417
+W-07,hindsight bound (oracle),2026-02,10,1.7971728
+W-07,hindsight bound (oracle),2026-03,8,7.501633329999999
+W-07,hindsight bound (oracle),2026-04,9,4.1195805100000005
+W-07,hindsight bound (oracle),2026-05,12,6.3933619
+W-07,hindsight bound (oracle),2026-06,12,5.333824399999999
+W-07,hindsight bound (oracle),2026-07,4,1.7292663
+W-07,hindsight bound (oracle),2026-08,7,3.3327071999999998
+W-07,hindsight bound (oracle),2026-09,9,1.3913933
+W-07,hindsight bound (oracle),2026-10,10,5.32291983
+W-07,hindsight bound (oracle),2026-11,4,1.8538739999999998
+W-07,hindsight bound (oracle),17th,6,3.5918326
+W-14,move ≥ 2 NATR alone (twin),2025-08,24,0.5234772000000001
+W-14,move ≥ 2 NATR alone (twin),2025-09,32,-0.90357165
+W-14,move ≥ 2 NATR alone (twin),2025-10,53,0.2293231219999999
+W-14,move ≥ 2 NATR alone (twin),2025-11,38,-0.6089854699999999
+W-14,move ≥ 2 NATR alone (twin),2025-12,29,0.28359729999999994
+W-14,move ≥ 2 NATR alone (twin),2026-01,23,-1.07523527
+W-14,move ≥ 2 NATR alone (twin),2026-02,28,-0.7132643000000001
+W-14,move ≥ 2 NATR alone (twin),2026-03,22,-1.0595697999999998
+W-14,move ≥ 2 NATR alone (twin),2026-04,29,-0.6650758000000001
+W-14,move ≥ 2 NATR alone (twin),2026-05,32,-0.5800976600000001
+W-14,move ≥ 2 NATR alone (twin),2026-06,27,-1.0462122999999999
+W-14,move ≥ 2 NATR alone (twin),2026-07,24,-0.32086076999999996
+W-14,move ≥ 2 NATR alone (twin),2026-08,26,-0.61081783
+W-14,move ≥ 2 NATR alone (twin),2026-09,26,-0.3277443379999999
+W-14,move ≥ 2 NATR alone (twin),2026-10,25,-1.38954939
+W-14,move ≥ 2 NATR alone (twin),2026-11,9,-0.10432020000000006
+W-14,move ≥ 2 NATR alone (twin),17th,18,-0.27811980000000003
+W-14,move ≥ 2 NATR and volume ≥ ×3,2025-08,20,0.2757375999999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2025-09,31,-0.5941619499999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2025-10,48,0.4997715720000001
+W-14,move ≥ 2 NATR and volume ≥ ×3,2025-11,34,-0.85550928
+W-14,move ≥ 2 NATR and volume ≥ ×3,2025-12,28,0.020079499999999972
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-01,21,-0.71403279
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-02,25,-0.9601360999999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-03,20,-0.6385500999999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-04,28,-0.47680238000000014
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-05,30,-0.5755278800000003
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-06,25,-0.9371786
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-07,23,-0.1596487699999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-08,24,-0.5343736299999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-09,25,-0.369112138
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-10,22,-1.1071920899999999
+W-14,move ≥ 2 NATR and volume ≥ ×3,2026-11,9,-0.042358900000000047
+W-14,move ≥ 2 NATR and volume ≥ ×3,17th,12,-0.35183330000000007
+W-14,move ≥ 2 NATR and volume ≥ ×5,2025-08,18,0.25076519999999997
+W-14,move ≥ 2 NATR and volume ≥ ×5,2025-09,26,-0.20305083000000002
+W-14,move ≥ 2 NATR and volume ≥ ×5,2025-10,42,0.26997572200000003
+W-14,move ≥ 2 NATR and volume ≥ ×5,2025-11,27,-0.030136980000000008
+W-14,move ≥ 2 NATR and volume ≥ ×5,2025-12,26,-0.3585623999999998
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-01,19,-0.65486039
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-02,20,-1.1508483
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-03,15,-0.4486385
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-04,22,-0.29210758000000026
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-05,25,-0.4610646000000002
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-06,25,-0.9204188999999999
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-07,22,0.06829062999999998
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-08,22,-0.73836803
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-09,23,-0.14693186800000008
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-10,19,-0.94936037
+W-14,move ≥ 2 NATR and volume ≥ ×5,2026-11,8,0.30157207999999996
+W-14,move ≥ 2 NATR and volume ≥ ×5,17th,10,-0.2998926
+W-14,move ≥ 3 NATR alone (twin),2025-08,13,0.2695013
+W-14,move ≥ 3 NATR alone (twin),2025-09,21,-0.57617034
+W-14,move ≥ 3 NATR alone (twin),2025-10,26,0.608453012
+W-14,move ≥ 3 NATR alone (twin),2025-11,20,0.4309949
+W-14,move ≥ 3 NATR alone (twin),2025-12,20,-0.584256876
+W-14,move ≥ 3 NATR alone (twin),2026-01,15,-0.88528559
+W-14,move ≥ 3 NATR alone (twin),2026-02,19,-0.6474389
+W-14,move ≥ 3 NATR alone (twin),2026-03,16,-0.46985649999999995
+W-14,move ≥ 3 NATR alone (twin),2026-04,14,-0.49505538000000004
+W-14,move ≥ 3 NATR alone (twin),2026-05,19,-0.75284621
+W-14,move ≥ 3 NATR alone (twin),2026-06,17,-0.8638437999999999
+W-14,move ≥ 3 NATR alone (twin),2026-07,16,0.31104523000000006
+W-14,move ≥ 3 NATR alone (twin),2026-08,16,-0.4787703
+W-14,move ≥ 3 NATR alone (twin),2026-09,14,-1.0253412
+W-14,move ≥ 3 NATR alone (twin),2026-10,12,-0.17164509999999997
+W-14,move ≥ 3 NATR alone (twin),2026-11,6,0.20949307999999997
+W-14,move ≥ 3 NATR alone (twin),17th,9,-0.38362620000000003
+W-14,move ≥ 3 NATR and volume ≥ ×3,2025-08,13,0.29375090000000004
+W-14,move ≥ 3 NATR and volume ≥ ×3,2025-09,21,-0.57617034
+W-14,move ≥ 3 NATR and volume ≥ ×3,2025-10,26,0.608453012
+W-14,move ≥ 3 NATR and volume ≥ ×3,2025-11,19,0.50185413
+W-14,move ≥ 3 NATR and volume ≥ ×3,2025-12,20,-0.553574876
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-01,15,-0.88528559
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-02,19,-0.6474389
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-03,15,-0.44961950000000006
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-04,14,-0.4853836800000001
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-05,19,-0.61749721
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-06,17,-0.8001153
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-07,16,0.31104523000000006
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-08,15,-0.6299519000000002
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-09,13,-1.2054439
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-10,12,-0.17164509999999997
+W-14,move ≥ 3 NATR and volume ≥ ×3,2026-11,6,0.20949307999999997
+W-14,move ≥ 3 NATR and volume ≥ ×3,17th,7,-0.3539973
+W-14,move ≥ 3 NATR and volume ≥ ×5,2025-08,12,0.2275763
+W-14,move ≥ 3 NATR and volume ≥ ×5,2025-09,20,-0.27138554
+W-14,move ≥ 3 NATR and volume ≥ ×5,2025-10,24,0.4110467719999999
+W-14,move ≥ 3 NATR and volume ≥ ×5,2025-11,16,0.60632193
+W-14,move ≥ 3 NATR and volume ≥ ×5,2025-12,20,-0.571971776
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-01,15,-0.88528559
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-02,18,-0.7556989000000001
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-03,15,-0.35945040000000006
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-04,12,-0.21611267999999997
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-05,18,-0.49850301
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-06,17,-0.8001153
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-07,14,0.02991393000000009
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-08,15,-0.6204609000000001
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-09,13,-1.0111586
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-10,12,-0.366093
+W-14,move ≥ 3 NATR and volume ≥ ×5,2026-11,6,0.33071428
+W-14,move ≥ 3 NATR and volume ≥ ×5,17th,6,-0.29904220000000004
+W-14,move ≥ 4 NATR alone (twin),2025-08,10,0.2236979
+W-14,move ≥ 4 NATR alone (twin),2025-09,10,0.10870016000000005
+W-14,move ≥ 4 NATR alone (twin),2025-10,15,0.19960359999999996
+W-14,move ≥ 4 NATR alone (twin),2025-11,11,0.70205313
+W-14,move ≥ 4 NATR alone (twin),2025-12,17,0.03324455999999999
+W-14,move ≥ 4 NATR alone (twin),2026-01,8,-0.6069185
+W-14,move ≥ 4 NATR alone (twin),2026-02,9,-0.48653034
+W-14,move ≥ 4 NATR alone (twin),2026-03,12,-0.18298970000000003
+W-14,move ≥ 4 NATR alone (twin),2026-04,6,-0.30519507999999995
+W-14,move ≥ 4 NATR alone (twin),2026-05,10,-0.27181911
+W-14,move ≥ 4 NATR alone (twin),2026-06,13,-0.5082595999999999
+W-14,move ≥ 4 NATR alone (twin),2026-07,9,-0.22961060000000003
+W-14,move ≥ 4 NATR alone (twin),2026-08,6,-0.1745612
+W-14,move ≥ 4 NATR alone (twin),2026-09,6,-0.2430699
+W-14,move ≥ 4 NATR alone (twin),2026-10,9,-0.026931069999999984
+W-14,move ≥ 4 NATR alone (twin),2026-11,3,0.14013779999999995
+W-14,move ≥ 4 NATR alone (twin),17th,3,-0.088371
+W-14,move ≥ 4 NATR and volume ≥ ×3,2025-08,10,0.2236979
+W-14,move ≥ 4 NATR and volume ≥ ×3,2025-09,10,0.16849416000000006
+W-14,move ≥ 4 NATR and volume ≥ ×3,2025-10,15,0.19960359999999996
+W-14,move ≥ 4 NATR and volume ≥ ×3,2025-11,11,0.70205313
+W-14,move ≥ 4 NATR and volume ≥ ×3,2025-12,17,0.03324455999999999
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-01,8,-0.6069185
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-02,9,-0.48653034
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-03,12,-0.18298970000000003
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-04,6,-0.30519507999999995
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-05,10,-0.27181911
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-06,13,-0.5082595999999999
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-07,9,-0.22961060000000003
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-08,6,-0.1745612
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-09,6,-0.2430699
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-10,9,-0.026931069999999984
+W-14,move ≥ 4 NATR and volume ≥ ×3,2026-11,3,0.14013779999999995
+W-14,move ≥ 4 NATR and volume ≥ ×3,17th,3,-0.088371
+W-14,move ≥ 4 NATR and volume ≥ ×5,2025-08,10,0.2236979
+W-14,move ≥ 4 NATR and volume ≥ ×5,2025-09,10,0.16849416000000006
+W-14,move ≥ 4 NATR and volume ≥ ×5,2025-10,15,0.19960359999999996
+W-14,move ≥ 4 NATR and volume ≥ ×5,2025-11,10,0.5489631300000001
+W-14,move ≥ 4 NATR and volume ≥ ×5,2025-12,17,0.03324455999999999
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-01,8,-0.6069185
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-02,9,-0.48653034
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-03,12,-0.18298970000000003
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-04,6,-0.30519507999999995
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-05,9,-0.23466541000000002
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-06,13,-0.5082595999999999
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-07,9,-0.22961060000000003
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-08,6,-0.1745612
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-09,6,-0.2430699
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-10,9,-0.026931069999999984
+W-14,move ≥ 4 NATR and volume ≥ ×5,2026-11,3,0.14013779999999995
+W-14,move ≥ 4 NATR and volume ≥ ×5,17th,3,-0.088371
+W-14,move ≥ 6 NATR alone (twin),2025-08,4,-0.0672329
+W-14,move ≥ 6 NATR alone (twin),2025-09,3,0.28000226
+W-14,move ≥ 6 NATR alone (twin),2025-10,5,0.014658999999999978
+W-14,move ≥ 6 NATR alone (twin),2025-11,4,-0.07989786999999998
+W-14,move ≥ 6 NATR alone (twin),2025-12,4,0.2045117
+W-14,move ≥ 6 NATR alone (twin),2026-01,1,-0.123674
+W-14,move ≥ 6 NATR alone (twin),2026-02,3,-0.12097084
+W-14,move ≥ 6 NATR alone (twin),2026-03,4,0.19245299999999999
+W-14,move ≥ 6 NATR alone (twin),2026-04,1,-0.0576152
+W-14,move ≥ 6 NATR alone (twin),2026-05,6,0.13806269
+W-14,move ≥ 6 NATR alone (twin),2026-06,3,0.11130409999999999
+W-14,move ≥ 6 NATR alone (twin),2026-07,2,-0.008742800000000002
+W-14,move ≥ 6 NATR alone (twin),2026-08,3,-0.32373799999999997
+W-14,move ≥ 6 NATR alone (twin),2026-09,2,-0.1299627
+W-14,move ≥ 6 NATR alone (twin),2026-10,2,0.04754169999999999
+W-14,move ≥ 6 NATR alone (twin),2026-11,2,0.10474599999999998
+W-14,move ≥ 6 NATR alone (twin),17th,1,-0.140657
+W-14,move ≥ 6 NATR and volume ≥ ×3,2025-08,4,-0.0672329
+W-14,move ≥ 6 NATR and volume ≥ ×3,2025-09,3,0.28000226
+W-14,move ≥ 6 NATR and volume ≥ ×3,2025-10,5,0.014658999999999978
+W-14,move ≥ 6 NATR and volume ≥ ×3,2025-11,4,-0.07989786999999998
+W-14,move ≥ 6 NATR and volume ≥ ×3,2025-12,4,0.2045117
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-01,1,-0.123674
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-02,3,-0.12097084
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-03,4,0.19245299999999999
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-04,1,-0.0576152
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-05,6,0.13806269
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-06,3,0.11130409999999999
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-07,2,-0.008742800000000002
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-08,3,-0.32373799999999997
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-09,2,-0.1299627
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-10,2,0.04754169999999999
+W-14,move ≥ 6 NATR and volume ≥ ×3,2026-11,2,0.10474599999999998
+W-14,move ≥ 6 NATR and volume ≥ ×3,17th,1,-0.140657
+W-14,move ≥ 6 NATR and volume ≥ ×5,2025-08,4,-0.0672329
+W-14,move ≥ 6 NATR and volume ≥ ×5,2025-09,3,0.28000226
+W-14,move ≥ 6 NATR and volume ≥ ×5,2025-10,5,0.014658999999999978
+W-14,move ≥ 6 NATR and volume ≥ ×5,2025-11,4,-0.07989786999999998
+W-14,move ≥ 6 NATR and volume ≥ ×5,2025-12,4,0.2045117
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-01,1,-0.123674
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-02,3,-0.12097084
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-03,4,0.19245299999999999
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-04,1,-0.0576152
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-05,6,0.13806269
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-06,3,0.11130409999999999
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-07,2,-0.008742800000000002
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-08,3,-0.32373799999999997
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-09,2,-0.1299627
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-10,2,0.04754169999999999
+W-14,move ≥ 6 NATR and volume ≥ ×5,2026-11,2,0.10474599999999998
+W-14,move ≥ 6 NATR and volume ≥ ×5,17th,1,-0.140657
+W-14,move ≥ 8 NATR alone (twin),2025-08,2,0.0984775
+W-14,move ≥ 8 NATR alone (twin),2025-09,1,0.0767612
+W-14,move ≥ 8 NATR alone (twin),2025-10,2,-0.264448
+W-14,move ≥ 8 NATR alone (twin),2025-11,2,-0.02353907
+W-14,move ≥ 8 NATR alone (twin),2025-12,2,0.124079
+W-14,move ≥ 8 NATR alone (twin),2026-01,1,-0.123674
+W-14,move ≥ 8 NATR alone (twin),2026-02,2,0.03840416
+W-14,move ≥ 8 NATR alone (twin),2026-05,4,-0.08427020000000002
+W-14,move ≥ 8 NATR alone (twin),2026-06,1,-0.161405
+W-14,move ≥ 8 NATR alone (twin),2026-08,3,-0.1535058
+W-14,move ≥ 8 NATR alone (twin),2026-09,1,-0.104298
+W-14,move ≥ 8 NATR alone (twin),17th,1,-0.140657
+W-14,move ≥ 8 NATR and volume ≥ ×3,2025-08,2,0.0984775
+W-14,move ≥ 8 NATR and volume ≥ ×3,2025-09,1,0.0767612
+W-14,move ≥ 8 NATR and volume ≥ ×3,2025-10,2,-0.264448
+W-14,move ≥ 8 NATR and volume ≥ ×3,2025-11,2,-0.02353907
+W-14,move ≥ 8 NATR and volume ≥ ×3,2025-12,2,0.124079
+W-14,move ≥ 8 NATR and volume ≥ ×3,2026-01,1,-0.123674
+W-14,move ≥ 8 NATR and volume ≥ ×3,2026-02,2,0.03840416
+W-14,move ≥ 8 NATR and volume ≥ ×3,2026-05,4,-0.08427020000000002
+W-14,move ≥ 8 NATR and volume ≥ ×3,2026-06,1,-0.161405
+W-14,move ≥ 8 NATR and volume ≥ ×3,2026-08,3,-0.1535058
+W-14,move ≥ 8 NATR and volume ≥ ×3,2026-09,1,-0.104298
+W-14,move ≥ 8 NATR and volume ≥ ×3,17th,1,-0.140657
+W-14,move ≥ 8 NATR and volume ≥ ×5,2025-08,2,0.0984775
+W-14,move ≥ 8 NATR and volume ≥ ×5,2025-09,1,0.0767612
+W-14,move ≥ 8 NATR and volume ≥ ×5,2025-10,2,-0.264448
+W-14,move ≥ 8 NATR and volume ≥ ×5,2025-11,2,-0.02353907
+W-14,move ≥ 8 NATR and volume ≥ ×5,2025-12,2,0.124079
+W-14,move ≥ 8 NATR and volume ≥ ×5,2026-01,1,-0.123674
+W-14,move ≥ 8 NATR and volume ≥ ×5,2026-02,2,0.03840416
+W-14,move ≥ 8 NATR and volume ≥ ×5,2026-05,4,-0.08427020000000002
+W-14,move ≥ 8 NATR and volume ≥ ×5,2026-06,1,-0.161405
+W-14,move ≥ 8 NATR and volume ≥ ×5,2026-08,3,-0.1535058
+W-14,move ≥ 8 NATR and volume ≥ ×5,2026-09,1,-0.104298
+W-14,move ≥ 8 NATR and volume ≥ ×5,17th,1,-0.140657
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2025-08,6,2.1686644
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2025-09,10,0.6539234000000002
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2025-10,15,0.5533768999999998
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2025-11,8,-0.2925500000000001
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2025-12,13,-0.03244180000000001
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-01,10,-1.4108040000000002
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-02,7,-0.7317857000000001
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-03,5,0.4792215000000001
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-04,7,-1.0107464
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-05,7,-0.385232
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-06,12,-2.2186861
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-07,6,0.07386280000000006
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-08,7,0.6622663
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-09,6,0.058280999999999916
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-10,10,-0.37194600999999994
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",2026-11,1,-0.419439
+W-15,"impulse ≥ 3 %: no new low, N = 10 s (twin)",17th,3,0.09975099999999998
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2025-08,6,2.1592122000000002
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2025-09,10,0.6544578000000002
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2025-10,14,0.48692320000000006
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2025-11,8,-0.4112579999999999
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2025-12,13,0.292229809
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-01,10,-2.041587
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-02,6,-0.5403815000000001
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-03,5,0.3598998
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-04,7,-1.1959575
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-05,6,-0.10337099999999994
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-06,10,-1.8208817999999998
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-07,6,0.2351857999999999
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-08,6,0.5951850999999999
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-09,6,-0.28960589999999997
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-10,10,-0.4622428000000002
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",2026-11,1,-0.432922
+W-15,"impulse ≥ 3 %: no new low, N = 30 s (twin)",17th,3,0.05136299999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2025-08,5,1.297997
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2025-09,4,0.45816789999999996
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2025-10,12,1.06901059
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2025-11,7,-0.9102810000000002
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2025-12,8,-0.9145753999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-01,6,-1.448887
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-02,2,-0.199477
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-03,2,0.033547000000000105
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-04,1,-0.549994
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-05,4,-0.016646999999999967
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-06,5,-0.7055187999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-07,2,-0.12069959999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-08,1,0.0238953
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-09,1,0.566746
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",2026-10,5,0.365786
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 10 s",17th,3,0.14340999999999998
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2025-08,5,2.0177810000000003
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2025-09,4,0.4035721000000001
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2025-10,12,1.148884
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2025-11,6,-0.7074619000000001
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2025-12,8,-0.5856927909999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-01,7,-2.200573
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-02,3,-0.940161
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-03,1,-0.740359
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-04,4,-1.2714021999999998
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-05,5,-0.535346
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-06,6,-0.5672383999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-07,3,-0.891197
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-08,3,-0.05144489999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-09,3,-0.11832999999999999
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",2026-10,4,-0.39653599999999994
+W-15,"impulse ≥ 3 %: no new low and the sell tape holds, N = 30 s",17th,3,0.145503
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2025-08,6,2.1384909000000003
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2025-09,10,0.6070912
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2025-10,15,0.2204879999999999
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2025-11,8,-0.37800500000000004
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2025-12,13,0.16846039999999987
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-01,10,-1.7961969
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-02,7,-0.7140639000000001
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-03,5,0.4937394999999999
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-04,7,-1.0175874
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-05,7,-0.5394380000000001
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-06,12,-2.2109658999999997
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-07,6,0.04464080000000009
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-08,6,0.7213153999999999
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-09,6,0.041461000000000026
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-10,10,-0.3444540100000001
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",2026-11,1,-0.419439
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 10 s",17th,3,0.07681000000000004
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2025-08,6,2.2407626
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2025-09,10,0.6658179
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2025-10,14,0.21617049999999993
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2025-11,7,0.46607499999999996
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2025-12,13,-0.011476499999999931
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-01,10,-2.2415682
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-02,6,-0.46956760000000003
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-03,5,0.21623179999999997
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-04,7,-1.2536055199999998
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-05,6,-0.16650800000000004
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-06,10,-1.9389798000000003
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-07,6,0.14974210000000004
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-08,6,0.5794637499999999
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-09,6,-0.29735589999999995
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-10,9,-0.2576759000000002
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",2026-11,1,-0.462584
+W-15,"impulse ≥ 3 %: the sell tape dies, N = 30 s",17th,2,0.43659499999999996
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2025-08,1,0.244429
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2025-09,2,0.851996
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2025-10,6,-0.38087499999999996
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2025-11,2,-0.630051
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2025-12,5,0.7951176000000002
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-01,3,0.6143299999999999
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-04,1,-0.154458
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-05,4,-0.036916000000000004
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-06,3,-0.7743335
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-07,1,0.0147054
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-08,2,0.150055
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-09,2,0.46384899999999996
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-10,2,-0.5990915
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",2026-11,1,-0.419439
+W-15,"impulse ≥ 5 %: no new low, N = 10 s (twin)",17th,2,-0.628986
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2025-08,1,0.269415
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2025-09,2,0.9414229999999999
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2025-10,6,-0.6362300000000001
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2025-11,1,-0.144598
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2025-12,5,0.744673009
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-01,3,0.48836900000000005
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-04,1,-0.216976
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-05,3,0.06803100000000001
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-06,1,-0.467347
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-07,1,-0.0441163
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-08,1,0.0996484
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-09,2,0.20989299999999994
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-10,2,-0.6370254
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",2026-11,1,-0.432922
+W-15,"impulse ≥ 5 %: no new low, N = 30 s (twin)",17th,2,-0.6268929999999999
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2025-08,1,0.262897
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2025-10,2,1.0900889999999999
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2025-12,2,-0.700897
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2026-01,2,0.43924299999999994
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2026-05,1,0.409359
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2026-06,1,-0.0580585
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2026-07,1,0.0147054
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",2026-10,1,0.20342
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 10 s",17th,1,-0.209831
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2025-08,1,0.269415
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2025-10,3,0.586484
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-01,2,-0.346644
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-04,1,-0.216976
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-05,2,0.4198700000000001
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-07,1,-0.0441163
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-08,1,0.0996484
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-09,1,-0.26098
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",2026-10,1,0.0210266
+W-15,"impulse ≥ 5 %: no new low and the sell tape holds, N = 30 s",17th,1,-0.183807
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2025-08,1,0.26507
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2025-09,2,0.831829
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2025-10,6,-0.491395
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2025-11,2,-0.631024
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2025-12,5,0.8406536
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-01,3,0.610109
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-04,1,-0.191233
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-05,4,-0.21271100000000004
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-06,1,-0.50284
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-07,1,-0.0196072
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-08,1,0.193237
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-09,2,0.467261
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-10,2,-0.6224573
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",2026-11,1,-0.430225
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 10 s",17th,2,-0.55284
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2025-08,1,0.183593
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2025-09,2,0.953473
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2025-10,6,-0.842571
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2025-11,1,-0.148055
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2025-12,5,0.7018900090000001
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-01,3,0.4280457
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-04,1,-0.268462
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-05,3,0.07523099999999999
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-06,1,-0.477884
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-07,1,-0.200974
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-08,1,0.0908955
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-09,2,0.19969099999999995
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-10,2,-0.6888575
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",2026-11,1,-0.435618
+W-15,"impulse ≥ 5 %: the sell tape dies, N = 30 s",17th,1,-0.421971
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",2025-09,1,0.174052
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",2025-10,2,0.373837
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",2026-01,1,-0.397293
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",2026-05,2,-0.197787
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",2026-07,1,0.0147054
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",2026-08,2,0.150055
+W-15,"impulse ≥ 7 %: no new low, N = 10 s (twin)",17th,1,-0.419155
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",2025-09,1,0.220242
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",2025-10,2,0.304546
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",2026-01,1,-0.464499
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",2026-05,1,-0.143782
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",2026-07,1,-0.0441163
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",2026-08,1,0.0996484
+W-15,"impulse ≥ 7 %: no new low, N = 30 s (twin)",17th,1,-0.443086
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 10 s",2025-10,1,0.742764
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 10 s",2026-01,1,-0.397293
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 10 s",2026-05,1,-0.178588
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 10 s",2026-07,1,-0.549002
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 10 s",17th,0,0.0
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 30 s",2025-10,1,0.797673
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 30 s",2026-01,1,-0.464499
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 30 s",2026-05,1,-0.143782
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 30 s",2026-07,1,-0.0441163
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 30 s",2026-08,1,0.0996484
+W-15,"impulse ≥ 7 %: no new low and the sell tape holds, N = 30 s",17th,0,0.0
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",2025-09,1,0.174052
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",2025-10,2,0.37151400000000007
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",2026-01,1,-0.40825
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",2026-05,1,-0.108187
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",2026-07,1,0.0196072
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",2026-08,2,0.05093799999999998
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 10 s",17th,1,-0.419155
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",2025-09,1,0.226936
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",2025-10,2,-0.010548000000000002
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",2026-01,1,-0.500658
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",2026-05,1,-0.138877
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",2026-07,1,-0.225483
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",2026-08,1,0.0908955
+W-15,"impulse ≥ 7 %: the sell tape dies, N = 30 s",17th,1,-0.421971
+SM-18,spike n < 2: wait 1 s,2025-08,3,-0.012390000000000002
+SM-18,spike n < 2: wait 1 s,2025-09,2,0.029902500000000002
+SM-18,spike n < 2: wait 1 s,2025-10,3,-0.37422500000000003
+SM-18,spike n < 2: wait 1 s,2025-11,1,-0.0787402
+SM-18,spike n < 2: wait 1 s,2025-12,2,-0.0505817
+SM-18,spike n < 2: wait 1 s,2026-01,3,0.0136079
+SM-18,spike n < 2: wait 1 s,2026-02,3,0.0
+SM-18,spike n < 2: wait 1 s,2026-03,1,0.0
+SM-18,spike n < 2: wait 1 s,2026-04,2,0.0
+SM-18,spike n < 2: wait 1 s,2026-05,5,-0.21368202999999997
+SM-18,spike n < 2: wait 1 s,2026-06,3,0.0123031
+SM-18,spike n < 2: wait 1 s,2026-07,2,0.10220499999999999
+SM-18,spike n < 2: wait 1 s,2026-08,2,0.0
+SM-18,spike n < 2: wait 1 s,2026-09,3,0.0
+SM-18,spike n < 2: wait 1 s,2026-10,1,-0.00234269
+SM-18,spike n < 2: wait 1 s,2026-11,1,0.0
+SM-18,spike n < 2: wait 1 s,17th,3,-0.0129032
+SM-18,spike n < 2: wait 5 s,2025-08,3,0.1498656
+SM-18,spike n < 2: wait 5 s,2025-09,2,-0.07041839
+SM-18,spike n < 2: wait 5 s,2025-10,3,-0.3751927
+SM-18,spike n < 2: wait 5 s,2025-11,1,-0.0787402
+SM-18,spike n < 2: wait 5 s,2025-12,2,0.236829
+SM-18,spike n < 2: wait 5 s,2026-01,3,-0.44855639999999997
+SM-18,spike n < 2: wait 5 s,2026-02,3,0.0805139
+SM-18,spike n < 2: wait 5 s,2026-03,1,0.22010300000000002
+SM-18,spike n < 2: wait 5 s,2026-04,2,0.0
+SM-18,spike n < 2: wait 5 s,2026-05,5,-0.270575
+SM-18,spike n < 2: wait 5 s,2026-06,3,-0.2925918
+SM-18,spike n < 2: wait 5 s,2026-07,2,0.155998
+SM-18,spike n < 2: wait 5 s,2026-08,2,-0.011028100000000006
+SM-18,spike n < 2: wait 5 s,2026-09,3,0.5229846
+SM-18,spike n < 2: wait 5 s,2026-10,1,-0.0632526
+SM-18,spike n < 2: wait 5 s,2026-11,1,0.0
+SM-18,spike n < 2: wait 5 s,17th,3,0.11682279999999999
+SM-18,spike n < 2: wait 30 s,2025-08,3,-0.524106
+SM-18,spike n < 2: wait 30 s,2025-09,2,-0.186063
+SM-18,spike n < 2: wait 30 s,2025-10,3,0.5428040000000001
+SM-18,spike n < 2: wait 30 s,2025-11,1,0.0
+SM-18,spike n < 2: wait 30 s,2025-12,2,0.31270200000000004
+SM-18,spike n < 2: wait 30 s,2026-01,3,-0.07754600000000006
+SM-18,spike n < 2: wait 30 s,2026-02,3,-0.8563540000000001
+SM-18,spike n < 2: wait 30 s,2026-03,1,0.22010300000000002
+SM-18,spike n < 2: wait 30 s,2026-04,2,-0.24095140000000004
+SM-18,spike n < 2: wait 30 s,2026-05,5,0.007231000000000043
+SM-18,spike n < 2: wait 30 s,2026-06,3,-0.326279
+SM-18,spike n < 2: wait 30 s,2026-07,2,-0.19986300000000004
+SM-18,spike n < 2: wait 30 s,2026-08,2,-0.5345067
+SM-18,spike n < 2: wait 30 s,2026-09,3,0.8032338
+SM-18,spike n < 2: wait 30 s,2026-10,1,-0.0538818
+SM-18,spike n < 2: wait 30 s,2026-11,1,0.206569
+SM-18,spike n < 2: wait 30 s,17th,3,0.4702924
+SM-18,spike n < 4: wait 1 s,2025-08,4,-0.012390000000000002
+SM-18,spike n < 4: wait 1 s,2025-09,7,-0.09038190000000002
+SM-18,spike n < 4: wait 1 s,2025-10,13,-0.7696785
+SM-18,spike n < 4: wait 1 s,2025-11,9,-0.3168262
+SM-18,spike n < 4: wait 1 s,2025-12,3,-0.0248483
+SM-18,spike n < 4: wait 1 s,2026-01,5,-0.08685709999999999
+SM-18,spike n < 4: wait 1 s,2026-02,10,-0.006042699999999998
+SM-18,spike n < 4: wait 1 s,2026-03,5,-0.00619444
+SM-18,spike n < 4: wait 1 s,2026-04,4,0.0255667
+SM-18,spike n < 4: wait 1 s,2026-05,8,-0.22568336
+SM-18,spike n < 4: wait 1 s,2026-06,7,0.1675448
+SM-18,spike n < 4: wait 1 s,2026-07,3,0.04921079999999999
+SM-18,spike n < 4: wait 1 s,2026-08,3,0.0
+SM-18,spike n < 4: wait 1 s,2026-09,9,0.0941237
+SM-18,spike n < 4: wait 1 s,2026-10,3,-0.10709168999999999
+SM-18,spike n < 4: wait 1 s,2026-11,1,0.0
+SM-18,spike n < 4: wait 1 s,17th,7,-0.06759963
+SM-18,spike n < 4: wait 5 s,2025-08,4,0.2431318
+SM-18,spike n < 4: wait 5 s,2025-09,7,-0.62401289
+SM-18,spike n < 4: wait 5 s,2025-10,13,-0.2600145
+SM-18,spike n < 4: wait 5 s,2025-11,9,-0.045872809999999944
+SM-18,spike n < 4: wait 5 s,2025-12,3,0.26256240000000003
+SM-18,spike n < 4: wait 5 s,2026-01,5,-0.45409220000000006
+SM-18,spike n < 4: wait 5 s,2026-02,10,-0.3132058
+SM-18,spike n < 4: wait 5 s,2026-03,5,-0.023880700000000005
+SM-18,spike n < 4: wait 5 s,2026-04,4,-0.0891781
+SM-18,spike n < 4: wait 5 s,2026-05,8,-0.6647681000000001
+SM-18,spike n < 4: wait 5 s,2026-06,7,-0.3385725
+SM-18,spike n < 4: wait 5 s,2026-07,3,-0.0029850000000000154
+SM-18,spike n < 4: wait 5 s,2026-08,3,-0.0726196
+SM-18,spike n < 4: wait 5 s,2026-09,9,-0.07446019999999999
+SM-18,spike n < 4: wait 5 s,2026-10,3,-0.14337160000000002
+SM-18,spike n < 4: wait 5 s,2026-11,1,0.0
+SM-18,spike n < 4: wait 5 s,17th,7,0.0017169999999999824
+SM-18,spike n < 4: wait 30 s,2025-08,4,-0.673332
+SM-18,spike n < 4: wait 30 s,2025-09,7,1.5265195
+SM-18,spike n < 4: wait 30 s,2025-10,13,1.5039897
+SM-18,spike n < 4: wait 30 s,2025-11,9,2.0463024
+SM-18,spike n < 4: wait 30 s,2025-12,3,0.0039010000000000433
+SM-18,spike n < 4: wait 30 s,2026-01,5,1.0160829999999998
+SM-18,spike n < 4: wait 30 s,2026-02,10,-2.3184851999999996
+SM-18,spike n < 4: wait 30 s,2026-03,5,-0.5075076000000001
+SM-18,spike n < 4: wait 30 s,2026-04,4,-0.48219900000000004
+SM-18,spike n < 4: wait 30 s,2026-05,8,-0.7564941000000001
+SM-18,spike n < 4: wait 30 s,2026-06,7,0.06494670000000002
+SM-18,spike n < 4: wait 30 s,2026-07,3,-0.35884600000000005
+SM-18,spike n < 4: wait 30 s,2026-08,3,-0.48523350000000004
+SM-18,spike n < 4: wait 30 s,2026-09,9,1.5271458999999998
+SM-18,spike n < 4: wait 30 s,2026-10,3,-0.6423868
+SM-18,spike n < 4: wait 30 s,2026-11,1,0.206569
+SM-18,spike n < 4: wait 30 s,17th,7,-0.8529632
+SM-18,spike n < 8: wait 1 s,2025-08,8,0.1770899
+SM-18,spike n < 8: wait 1 s,2025-09,12,-0.25266700000000003
+SM-18,spike n < 8: wait 1 s,2025-10,18,-1.01386272
+SM-18,spike n < 8: wait 1 s,2025-11,21,-1.2175384999999999
+SM-18,spike n < 8: wait 1 s,2025-12,7,0.0291395
+SM-18,spike n < 8: wait 1 s,2026-01,7,-0.48530350000000005
+SM-18,spike n < 8: wait 1 s,2026-02,16,-0.034875
+SM-18,spike n < 8: wait 1 s,2026-03,6,-0.00619444
+SM-18,spike n < 8: wait 1 s,2026-04,6,0.0255667
+SM-18,spike n < 8: wait 1 s,2026-05,9,-0.22568336
+SM-18,spike n < 8: wait 1 s,2026-06,12,-0.016826400000000005
+SM-18,spike n < 8: wait 1 s,2026-07,7,-0.13704890000000003
+SM-18,spike n < 8: wait 1 s,2026-08,4,0.0
+SM-18,spike n < 8: wait 1 s,2026-09,12,0.11906420000000001
+SM-18,spike n < 8: wait 1 s,2026-10,4,-0.16567399
+SM-18,spike n < 8: wait 1 s,2026-11,2,-0.0321337
+SM-18,spike n < 8: wait 1 s,17th,10,-0.21565193000000002
+SM-18,spike n < 8: wait 5 s,2025-08,8,0.6528670000000001
+SM-18,spike n < 8: wait 5 s,2025-09,12,-0.33803448999999997
+SM-18,spike n < 8: wait 5 s,2025-10,18,-0.25599239999999995
+SM-18,spike n < 8: wait 5 s,2025-11,21,0.86704365
+SM-18,spike n < 8: wait 5 s,2025-12,7,0.4787042999999999
+SM-18,spike n < 8: wait 5 s,2026-01,7,-0.6818689000000001
+SM-18,spike n < 8: wait 5 s,2026-02,16,-0.6100016
+SM-18,spike n < 8: wait 5 s,2026-03,6,-0.12326780000000001
+SM-18,spike n < 8: wait 5 s,2026-04,6,-0.5468481000000001
+SM-18,spike n < 8: wait 5 s,2026-05,9,-0.6647681
+SM-18,spike n < 8: wait 5 s,2026-06,12,-0.7769899999999998
+SM-18,spike n < 8: wait 5 s,2026-07,7,-0.06566990000000002
+SM-18,spike n < 8: wait 5 s,2026-08,4,-0.08089980000000002
+SM-18,spike n < 8: wait 5 s,2026-09,12,-0.1753563000000001
+SM-18,spike n < 8: wait 5 s,2026-10,4,-0.4802196000000001
+SM-18,spike n < 8: wait 5 s,2026-11,2,-0.0642674
+SM-18,spike n < 8: wait 5 s,17th,10,-0.5229293000000002
+SM-18,spike n < 8: wait 30 s,2025-08,8,0.10800199999999993
+SM-18,spike n < 8: wait 30 s,2025-09,12,1.7301521400000004
+SM-18,spike n < 8: wait 30 s,2025-10,18,4.5696391
+SM-18,spike n < 8: wait 30 s,2025-11,21,3.5112164399999997
+SM-18,spike n < 8: wait 30 s,2025-12,7,-0.3694755
+SM-18,spike n < 8: wait 30 s,2026-01,7,0.7573008
+SM-18,spike n < 8: wait 30 s,2026-02,16,-3.2433569999999996
+SM-18,spike n < 8: wait 30 s,2026-03,6,-0.9878786000000002
+SM-18,spike n < 8: wait 30 s,2026-04,6,-1.8515990000000002
+SM-18,spike n < 8: wait 30 s,2026-05,9,-0.8580581
+SM-18,spike n < 8: wait 30 s,2026-06,12,-0.8980475800000001
+SM-18,spike n < 8: wait 30 s,2026-07,7,-0.424679
+SM-18,spike n < 8: wait 30 s,2026-08,4,-0.42727210000000004
+SM-18,spike n < 8: wait 30 s,2026-09,12,1.3625731
+SM-18,spike n < 8: wait 30 s,2026-10,4,-0.34947480000000003
+SM-18,spike n < 8: wait 30 s,2026-11,2,0.206569
+SM-18,spike n < 8: wait 30 s,17th,10,-2.4010491999999997
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2025-08,8,-0.19932280000000002
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2025-09,12,0.010388330000000006
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2025-10,25,-2.2531344
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2025-11,12,-2.9297792000000005
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2025-12,10,-1.934276
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-01,4,-0.6026829100000001
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-02,18,-0.04251789999999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-03,12,-0.05811694000000006
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-04,15,-1.796926
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-05,16,4.1161939499999995
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-06,15,-0.9354002000000001
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-07,7,-1.4559975
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-08,12,0.046007999999999966
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-09,15,-0.8470863999999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-10,9,0.17436131000000005
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,2026-11,4,-0.1618384
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 1 s,17th,8,-0.0682728
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2025-08,8,-1.2725465
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2025-09,12,3.6822339
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2025-10,25,0.17495350000000004
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2025-11,12,-2.9462607999999992
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2025-12,10,-0.7711031
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-01,4,0.5516138
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-02,18,0.38836019999999993
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-03,12,1.177698
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-04,15,-5.751125199999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-05,16,11.3928334
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-06,15,-2.6844950000000005
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-07,7,-2.0435168000000004
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-08,12,1.1118781
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-09,15,6.3727399
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-10,9,-1.3028436
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,2026-11,4,0.08991199999999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 5 s,17th,8,-0.8159989999999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2025-08,8,-2.4220979
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2025-09,12,0.8011121399999994
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2025-10,25,2.5866373000000005
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2025-11,12,2.9561149999999996
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2025-12,10,-4.1710354
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-01,4,3.89578
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-02,18,-3.1982444000000005
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-03,12,6.2710266
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-04,15,-5.4167619
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-05,16,11.1459249
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-06,15,5.277837519999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-07,7,-0.8318710000000002
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-08,12,3.2443837899999988
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-09,15,0.9963445999999999
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-10,9,-1.7987514000000004
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,2026-11,4,1.0065885
+SM-18,price twin (no higher buyer print in 200 ms = spike): wait 30 s,17th,8,-2.0943986
+SM-18,burst n ≥ 2: wait 1 s,2025-08,15,0.17989719999999995
+SM-18,burst n ≥ 2: wait 1 s,2025-09,25,-1.1807537700000001
+SM-18,burst n ≥ 2: wait 1 s,2025-10,51,-0.1586817800000003
+SM-18,burst n ≥ 2: wait 1 s,2025-11,39,-4.2718192
+SM-18,burst n ≥ 2: wait 1 s,2025-12,24,-2.5035583
+SM-18,burst n ≥ 2: wait 1 s,2026-01,18,-2.61914991
+SM-18,burst n ≥ 2: wait 1 s,2026-02,24,-0.8217883
+SM-18,burst n ≥ 2: wait 1 s,2026-03,22,-0.41966517000000003
+SM-18,burst n ≥ 2: wait 1 s,2026-04,24,-2.9723599
+SM-18,burst n ≥ 2: wait 1 s,2026-05,29,3.0081145700000005
+SM-18,burst n ≥ 2: wait 1 s,2026-06,27,-2.5539968
+SM-18,burst n ≥ 2: wait 1 s,2026-07,22,-0.64726006
+SM-18,burst n ≥ 2: wait 1 s,2026-08,27,5.0429976299999995
+SM-18,burst n ≥ 2: wait 1 s,2026-09,23,-0.8268294999999999
+SM-18,burst n ≥ 2: wait 1 s,2026-10,27,0.5095297999999998
+SM-18,burst n ≥ 2: wait 1 s,2026-11,7,-0.7069264
+SM-18,burst n ≥ 2: wait 1 s,17th,14,-0.51343693
+SM-18,burst n ≥ 2: wait 5 s,2025-08,15,-0.39226549999999993
+SM-18,burst n ≥ 2: wait 5 s,2025-09,25,2.8632207999999997
+SM-18,burst n ≥ 2: wait 5 s,2025-10,51,0.3677274000000002
+SM-18,burst n ≥ 2: wait 5 s,2025-11,39,-6.45847905
+SM-18,burst n ≥ 2: wait 5 s,2025-12,24,-3.13418
+SM-18,burst n ≥ 2: wait 5 s,2026-01,18,-0.48248940000000007
+SM-18,burst n ≥ 2: wait 5 s,2026-02,24,0.29517079999999996
+SM-18,burst n ≥ 2: wait 5 s,2026-03,22,0.96444452
+SM-18,burst n ≥ 2: wait 5 s,2026-04,24,-9.3481603
+SM-18,burst n ≥ 2: wait 5 s,2026-05,29,8.3862627
+SM-18,burst n ≥ 2: wait 5 s,2026-06,27,-7.0829803
+SM-18,burst n ≥ 2: wait 5 s,2026-07,22,1.8718577000000003
+SM-18,burst n ≥ 2: wait 5 s,2026-08,27,2.8029532999999995
+SM-18,burst n ≥ 2: wait 5 s,2026-09,23,5.3257752
+SM-18,burst n ≥ 2: wait 5 s,2026-10,27,-5.033099899999999
+SM-18,burst n ≥ 2: wait 5 s,2026-11,7,-0.37940299999999993
+SM-18,burst n ≥ 2: wait 5 s,17th,14,-2.0697427999999998
+SM-18,burst n ≥ 2: wait 30 s,2025-08,15,-0.6219749000000001
+SM-18,burst n ≥ 2: wait 30 s,2025-09,25,2.78761758
+SM-18,burst n ≥ 2: wait 30 s,2025-10,51,4.098040300000001
+SM-18,burst n ≥ 2: wait 30 s,2025-11,39,4.297391139999998
+SM-18,burst n ≥ 2: wait 30 s,2025-12,24,-7.8605176000000005
+SM-18,burst n ≥ 2: wait 30 s,2026-01,18,3.9195648000000007
+SM-18,burst n ≥ 2: wait 30 s,2026-02,24,-1.5524575999999999
+SM-18,burst n ≥ 2: wait 30 s,2026-03,22,4.230621599999999
+SM-18,burst n ≥ 2: wait 30 s,2026-04,24,-10.7004661
+SM-18,burst n ≥ 2: wait 30 s,2026-05,29,7.4762218
+SM-18,burst n ≥ 2: wait 30 s,2026-06,27,2.5685380199999988
+SM-18,burst n ≥ 2: wait 30 s,2026-07,22,-0.9009642999999998
+SM-18,burst n ≥ 2: wait 30 s,2026-08,27,9.31654389
+SM-18,burst n ≥ 2: wait 30 s,2026-09,23,0.6129663599999996
+SM-18,burst n ≥ 2: wait 30 s,2026-10,27,-1.2081058999999996
+SM-18,burst n ≥ 2: wait 30 s,2026-11,7,0.5271083000000001
+SM-18,burst n ≥ 2: wait 30 s,17th,14,-5.1882976
+SM-18,burst n ≥ 4: wait 1 s,2025-08,14,0.17989720000000003
+SM-18,burst n ≥ 4: wait 1 s,2025-09,20,-1.06046937
+SM-18,burst n ≥ 4: wait 1 s,2025-10,41,0.23677171999999974
+SM-18,burst n ≥ 4: wait 1 s,2025-11,31,-4.0337332
+SM-18,burst n ≥ 4: wait 1 s,2025-12,23,-2.5292917
+SM-18,burst n ≥ 4: wait 1 s,2026-01,16,-2.51868491
+SM-18,burst n ≥ 4: wait 1 s,2026-02,17,-0.8157456
+SM-18,burst n ≥ 4: wait 1 s,2026-03,18,-0.41347073
+SM-18,burst n ≥ 4: wait 1 s,2026-04,22,-2.9979266
+SM-18,burst n ≥ 4: wait 1 s,2026-05,26,3.0201159000000004
+SM-18,burst n ≥ 4: wait 1 s,2026-06,23,-2.7092385
+SM-18,burst n ≥ 4: wait 1 s,2026-07,21,-0.5942658599999999
+SM-18,burst n ≥ 4: wait 1 s,2026-08,26,5.0429976299999995
+SM-18,burst n ≥ 4: wait 1 s,2026-09,17,-0.9209532
+SM-18,burst n ≥ 4: wait 1 s,2026-10,25,0.6142787999999998
+SM-18,burst n ≥ 4: wait 1 s,2026-11,7,-0.7069264
+SM-18,burst n ≥ 4: wait 1 s,17th,10,-0.4587405
+SM-18,burst n ≥ 4: wait 5 s,2025-08,14,-0.4855316999999997
+SM-18,burst n ≥ 4: wait 5 s,2025-09,20,3.4168153000000006
+SM-18,burst n ≥ 4: wait 5 s,2025-10,41,0.2525492000000001
+SM-18,burst n ≥ 4: wait 5 s,2025-11,31,-6.491346440000001
+SM-18,burst n ≥ 4: wait 5 s,2025-12,23,-3.1599134000000006
+SM-18,burst n ≥ 4: wait 5 s,2026-01,16,-0.47695359999999964
+SM-18,burst n ≥ 4: wait 5 s,2026-02,17,0.6888905000000001
+SM-18,burst n ≥ 4: wait 5 s,2026-03,18,1.2084282199999998
+SM-18,burst n ≥ 4: wait 5 s,2026-04,22,-9.2589822
+SM-18,burst n ≥ 4: wait 5 s,2026-05,26,8.7804558
+SM-18,burst n ≥ 4: wait 5 s,2026-06,23,-7.0369996
+SM-18,burst n ≥ 4: wait 5 s,2026-07,21,2.0308407
+SM-18,burst n ≥ 4: wait 5 s,2026-08,26,2.8645448
+SM-18,burst n ≥ 4: wait 5 s,2026-09,17,5.923219999999999
+SM-18,burst n ≥ 4: wait 5 s,2026-10,25,-4.952980900000001
+SM-18,burst n ≥ 4: wait 5 s,2026-11,7,-0.37940299999999993
+SM-18,burst n ≥ 4: wait 5 s,17th,10,-1.954637
+SM-18,burst n ≥ 4: wait 30 s,2025-08,14,-0.47274890000000047
+SM-18,burst n ≥ 4: wait 30 s,2025-09,20,1.07503508
+SM-18,burst n ≥ 4: wait 30 s,2025-10,41,3.1368546000000004
+SM-18,burst n ≥ 4: wait 30 s,2025-11,31,2.2510887399999993
+SM-18,burst n ≥ 4: wait 30 s,2025-12,23,-7.551716599999999
+SM-18,burst n ≥ 4: wait 30 s,2026-01,16,2.8259358
+SM-18,burst n ≥ 4: wait 30 s,2026-02,17,-0.09032640000000028
+SM-18,burst n ≥ 4: wait 30 s,2026-03,18,4.958232199999999
+SM-18,burst n ≥ 4: wait 30 s,2026-04,22,-10.4592185
+SM-18,burst n ≥ 4: wait 30 s,2026-05,26,8.2399469
+SM-18,burst n ≥ 4: wait 30 s,2026-06,23,2.1773123199999995
+SM-18,burst n ≥ 4: wait 30 s,2026-07,21,-0.7419813000000001
+SM-18,burst n ≥ 4: wait 30 s,2026-08,26,9.26727069
+SM-18,burst n ≥ 4: wait 30 s,2026-09,17,-0.11094574000000038
+SM-18,burst n ≥ 4: wait 30 s,2026-10,25,-0.6196009000000001
+SM-18,burst n ≥ 4: wait 30 s,2026-11,7,0.5271083000000001
+SM-18,burst n ≥ 4: wait 30 s,17th,10,-3.865042
+SM-18,burst n ≥ 8: wait 1 s,2025-08,10,-0.009582700000000041
+SM-18,burst n ≥ 8: wait 1 s,2025-09,15,-0.89818427
+SM-18,burst n ≥ 8: wait 1 s,2025-10,36,0.48095593999999997
+SM-18,burst n ≥ 8: wait 1 s,2025-11,19,-3.1330209000000004
+SM-18,burst n ≥ 8: wait 1 s,2025-12,19,-2.5832794999999997
+SM-18,burst n ≥ 8: wait 1 s,2026-01,14,-2.1202385100000005
+SM-18,burst n ≥ 8: wait 1 s,2026-02,11,-0.7869133000000001
+SM-18,burst n ≥ 8: wait 1 s,2026-03,17,-0.41347072999999995
+SM-18,burst n ≥ 8: wait 1 s,2026-04,20,-2.9979266
+SM-18,burst n ≥ 8: wait 1 s,2026-05,25,3.0201159000000004
+SM-18,burst n ≥ 8: wait 1 s,2026-06,18,-2.5248673000000004
+SM-18,burst n ≥ 8: wait 1 s,2026-07,17,-0.40800616
+SM-18,burst n ≥ 8: wait 1 s,2026-08,25,5.0429976299999995
+SM-18,burst n ≥ 8: wait 1 s,2026-09,14,-0.9458937000000001
+SM-18,burst n ≥ 8: wait 1 s,2026-10,24,0.6728610999999998
+SM-18,burst n ≥ 8: wait 1 s,2026-11,6,-0.6747927
+SM-18,burst n ≥ 8: wait 1 s,17th,7,-0.3106881999999999
+SM-18,burst n ≥ 8: wait 5 s,2025-08,10,-0.8952669
+SM-18,burst n ≥ 8: wait 5 s,2025-09,15,3.1308369000000003
+SM-18,burst n ≥ 8: wait 5 s,2025-10,36,0.24852709999999972
+SM-18,burst n ≥ 8: wait 5 s,2025-11,19,-7.404262900000001
+SM-18,burst n ≥ 8: wait 5 s,2025-12,19,-3.3760553
+SM-18,burst n ≥ 8: wait 5 s,2026-01,14,-0.24917689999999987
+SM-18,burst n ≥ 8: wait 5 s,2026-02,11,0.9856863000000001
+SM-18,burst n ≥ 8: wait 5 s,2026-03,17,1.3078153199999998
+SM-18,burst n ≥ 8: wait 5 s,2026-04,20,-8.8013122
+SM-18,burst n ≥ 8: wait 5 s,2026-05,25,8.7804558
+SM-18,burst n ≥ 8: wait 5 s,2026-06,18,-6.598582100000001
+SM-18,burst n ≥ 8: wait 5 s,2026-07,17,2.0935256000000004
+SM-18,burst n ≥ 8: wait 5 s,2026-08,25,2.8728249999999997
+SM-18,burst n ≥ 8: wait 5 s,2026-09,14,6.0241161
+SM-18,burst n ≥ 8: wait 5 s,2026-10,24,-4.6161329
+SM-18,burst n ≥ 8: wait 5 s,2026-11,6,-0.31513559999999996
+SM-18,burst n ≥ 8: wait 5 s,17th,7,-1.4299906999999998
+SM-18,burst n ≥ 8: wait 30 s,2025-08,10,-1.2540829000000004
+SM-18,burst n ≥ 8: wait 30 s,2025-09,15,0.87140244
+SM-18,burst n ≥ 8: wait 30 s,2025-10,36,0.07120519999999968
+SM-18,burst n ≥ 8: wait 30 s,2025-11,19,0.7861746999999999
+SM-18,burst n ≥ 8: wait 30 s,2025-12,19,-7.1783401
+SM-18,burst n ≥ 8: wait 30 s,2026-01,14,3.084718
+SM-18,burst n ≥ 8: wait 30 s,2026-02,11,0.8345453999999997
+SM-18,burst n ≥ 8: wait 30 s,2026-03,17,5.438603199999999
+SM-18,burst n ≥ 8: wait 30 s,2026-04,20,-9.0898185
+SM-18,burst n ≥ 8: wait 30 s,2026-05,25,8.3415109
+SM-18,burst n ≥ 8: wait 30 s,2026-06,18,3.140306599999999
+SM-18,burst n ≥ 8: wait 30 s,2026-07,17,-0.6761482999999999
+SM-18,burst n ≥ 8: wait 30 s,2026-08,25,9.20930929
+SM-18,burst n ≥ 8: wait 30 s,2026-09,14,0.053627059999999754
+SM-18,burst n ≥ 8: wait 30 s,2026-10,24,-0.9125129000000003
+SM-18,burst n ≥ 8: wait 30 s,2026-11,6,0.5271083000000001
+SM-18,burst n ≥ 8: wait 30 s,17th,7,-2.3169560000000002
