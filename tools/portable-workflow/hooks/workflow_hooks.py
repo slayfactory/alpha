@@ -740,6 +740,33 @@ def lexicon():
     return helper("owner_lexicon")
 
 
+def load_check():
+    return helper("load_check")
+
+
+def delegated_session(d):
+    """A session BORN from another agent's message (a delegated T3 child): the load check never reaches it."""
+    path = d.get("transcript_path")
+    return bool(path and os.path.exists(path) and FROM_AGENT.search(first_user_text(path) or ""))
+
+
+def load_line(d, end):
+    """The load line (a spawn that passed the gates: end False; the end of a child: end True) or None: no `.claude/workflow-load-host`, the check off, a child's own call, any failure.
+    The measure is ONE ssh call with a hard timeout (load_check.py); it never blocks. At the end of a child the line waits for the coordinator's next event (on_prompt / on_posttool)."""
+    lc = load_check()
+    sid = d.get("session_id")
+    if not lc or not sid or (not end and d.get("agent_id")):
+        return None
+    try:
+        cfg = lc.read_cfg(_project_dirs(d))
+        if not cfg or delegated_session(d):
+            return None
+        live = lambda: lc.live_count(limiter(), sid, d.get("agent_id") if end else None)
+        return lc.at_child_end(sid, cfg, live) if end else lc.at_spawn(sid, cfg, live)
+    except Exception:
+        return None
+
+
 def stamp():
     """Local time with its zone («2026-12-13T21:05:09+04:00»)."""
     import datetime
@@ -917,6 +944,14 @@ def on_prompt(d):
         relay = limiter().owner_prompt(d)
         if relay:
             ctx.append(relay)
+    lc = load_check()
+    if lc and not d.get("agent_id"):  # the load line of a child that ended (a task notification starts the coordinator's turn)
+        try:
+            line = lc.take_pending(d.get("session_id"))
+            if line:
+                ctx.append(line)
+        except Exception:
+            pass
     for fn in PROMPT_EXT:
         fn(d)
     if ctx:
@@ -935,7 +970,8 @@ def on_pretool(d):
         why = limiter().spawn_gate(d)
         hits = [(limiter().BUSY_ID if why == limiter().BUSY_LINE else "child-limit", why)] if why else []
     if not hits:
-        return None
+        ctx = load_line(d, False) if limiter() and tool in limiter().SPAWN_NAMES else None  # (a) a child is being spawned: the load line, the idle flag is answered
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}} if ctx else None
     log_block(d, [h[0] for h in hits])
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": "\n".join(h[1] for h in hits)}}
@@ -990,6 +1026,14 @@ def on_session_start(d):
 def on_posttool(d):
     if limiter():
         limiter().on_post(d)
+    lc = load_check()
+    if lc and not d.get("agent_id"):  # the load line of a child that ended (SubagentStop cannot carry context): the next event of the coordinator delivers it
+        try:
+            line = lc.take_pending(d.get("session_id"))
+            if line:
+                return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": line}}
+        except Exception:
+            pass
     return None
 
 
@@ -1043,7 +1087,13 @@ def on_stop(d):
                     log_block(d, [BLIND_ID], "count", text)
         except Exception:
             pass
-    checks = ext + [("child-relay", relay)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form, shown=True)
+    idle = None
+    if load_check() and not d.get("agent_id"):  # a child ended while the machine had room: the next link or «Простой: <причина>»; once, children never see it (their reports returned above)
+        try:
+            idle = load_check().stop_verdict(d.get("session_id"), reply)
+        except Exception:
+            pass
+    checks = ext + [("child-relay", relay), ("load-idle", idle)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form, shown=True)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
             checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply, d.get("cwd"))))  # a skipped verifier stays a refusal (the work would wait); the message says the text is shown
@@ -1079,6 +1129,7 @@ def on_subagent_stop(d):
         if hits:
             log_block(d, [h[0] for h in hits], text=text)
             return {"decision": "block", "reason": "\n".join(h[1] for h in hits)}
+    load_line(d, True)  # (b) the end of one link: sample the machine, keep the line for the coordinator, arm the idle flag when there is room
     return None
 
 

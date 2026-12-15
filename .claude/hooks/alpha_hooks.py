@@ -88,7 +88,7 @@ OWNER_FACING = re.compile(r"[А-Яа-яЁё]{3,}")  # a reply the owner reads is
 BARE_ID = re.compile(r"\b(?:TK|G)-\d+|(?<![\wА-Яа-яЁё])[ВB]-\d+")
 UTC = re.compile(r"\bUTC\b|\b\d{1,2}:\d{2}\s?Z\b")
 AUC = re.compile(r"\bAUC\b|угадыва\w*[^.\n]{0,60}\d+\s*%", re.I)
-IDLE_FIRST = re.compile(r"^\W*Простой\b", re.I)
+IDLE_FIRST = re.compile(r"^\W*Простой\b(?!\s*:)", re.I)  # «Простой: <причина>» is the escape of the load check (portable load_check.py): never a status
 IDLE_PHRASE = re.compile(r"ещё идёт|еще идёт|\bwaiting:|\b(?:critic|критик)\s+PASS\b", re.I)
 
 
