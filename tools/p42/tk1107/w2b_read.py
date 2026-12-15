@@ -50,14 +50,15 @@ def bar_exit(z, tf, t_touch_ms, t_end_ms, mode):
         if mode == "hh":
             hit = c[j] > h[j - 1]
         else:
-            hit = c[j] > c[max(0, j - 19): j + 1].mean()
+            w20 = c[max(0, j - 19): j + 1]
+            hit = c[j] > w20.sum() / len(w20)  # SMA20 of the closes
         if hit:
             return float(c[j])
     return None
 
 
 def work(arg):
-    r, nxt = arg
+    r, nxt, only = arg
     z = np.load(f"{P}/path/{r['id']}.npz")
     o = {"id": r["id"]}
     e8 = float(z["e8"])
@@ -71,6 +72,9 @@ def work(arg):
     def gb(p):
         return (e8 - p) / e8 * 1e4  # bps our way (short)
 
+    if only == "r1":
+        r1_block(z, o, e8, ent, int(r["sig"]), sl, sh, slo)
+        return o
     life_s = (ext - ent) / 1000.0
     Tend = n_s if nxt is None else int(min(n_s, max(1, (nxt - ent) // 1000)))
     o["Tend"] = Tend
@@ -305,20 +309,39 @@ def work(arg):
     atr14 = float(z["b1800_atr"][14])
     o["sm19_rng8_atr"] = (h30[7:15].max() - l30[7:15].min()) / atr14 if np.isfinite(atr14) and atr14 > 0 else np.nan
     o["sm19_rng15h"] = (z["b3600_h"][:15].max() - z["b3600_l"][:15].min()) / e8 * 1e4
-    # ---------------- R1: resting sell limit at E: through-print count on the tape after the order is live (from `ent` = sig + 4 ms) ----------------
+    r1_block(z, o, e8, ent, int(r["sig"]), sl, sh, slo)
+    return o
+
+
+def r1_block(z, o, e8, ent, sig, sl, sh, slo):
+    """R1: resting sell limit at E = p0 + s bps; p0 = the last print AT OR BEFORE THE SIGNAL ms (not the entry ms: the 4 ms between `sig` and `ent` hold prints the signal did not see);
+    the order is live from `ent` = sig + 4 ms; a fill = a buyer-initiated print with t > ent at price >= E (touch) or > E (through). E is also put on the tick grid (rounded up / nearest / down: forms gc / gn / gf) for the strict tick-grid forms."""
+    BIG = 10 ** 9
     tt, pp, bb = z["te_t"], z["te_p"].astype(float), z["te_b"]
     mk = tt > ent
-    p0 = float(z["p0"])
+    isig = int(np.searchsorted(tt, sig, side="right")) - 1
+    fallback = isig < 0
+    p0 = float(z["p0"]) if fallback else float(pp[isig])  # fallback (no print in the 2 s before the signal): the stored p0 (last print at or before the entry)
+    o["r1_p0_fallback"] = 1 if fallback else 0
     o["r1_p0_vs_e8_bps"] = (p0 - e8) / e8 * 1e4
+    o["r1_p0_ent_vs_sig_bps"] = (float(z["p0"]) - p0) / p0 * 1e4  # how far the entry-cut p0 of the first version sat from the signal-cut one
+    allp = np.unique(np.concatenate([sl[:86400], sh[:86400], slo[:86400]]))
+    tick = int(np.gcd.reduce(allp[allp > 0].astype(np.int64)))
+    o["r1_tick_e8"] = tick
     for dE in R1_E:
         E = p0 * (1 + dE / 1e4)
         o[f"r1__E{dE}__gain"] = (E - e8) / e8 * 1e4
-        for form, cond in (("buy", mk & bb & (pp >= E)), ("thru", mk & bb & (pp > E)), ("any", mk & (pp >= E))):
+        forms = [("buy", mk & bb & (pp >= E)), ("thru", mk & bb & (pp > E)), ("any", mk & (pp >= E))]
+        for rn, fn in (("c", np.ceil), ("n", np.round), ("f", np.floor)):  # E put on the tick grid: rounded up / to the nearest tick / down
+            Et = float(fn(E / tick) * tick)
+            o[f"r1__E{dE}__g{rn}gain"] = (Et - e8) / e8 * 1e4
+            forms += [(f"g{rn}buy", mk & bb & (pp >= Et)), (f"g{rn}thru", mk & bb & (pp > Et))]
+        for form, cond in forms:
             ix = np.flatnonzero(cond)
             t_fill = (int(tt[ix[0]]) - ent) if len(ix) else BIG
+            o[f"r1__E{dE}__{form}__tfill"] = t_fill if len(ix) else np.nan
             for W in R1_W:
                 o[f"r1__E{dE}__{form}__W{W}"] = 1 if t_fill <= W else 0
-    return o
 
 
 def main():
@@ -326,19 +349,26 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--only", default="", help="r1 = recompute only the R1 columns and merge them into --base")
+    ap.add_argument("--base", default="", help="existing w2b_pertrade.csv to merge the --only columns into")
     a = ap.parse_args()
     t0 = time.time()
     tr = pd.read_csv(f"{P}/trades.csv")
     pt = pd.read_csv(f"{P}/path_trades.csv", usecols=["id", "life_ms", "mfe_life_bps", "mfe_24h_bps", "mae_24h_bps", "mae_life_bps", "ent_vs_L_bps"])
     tr = tr.merge(pt, on="id", how="left").sort_values("ent").reset_index(drop=True)
     nxt = tr["ent"].shift(-1)
-    jobs = [(tr.iloc[i].to_dict(), None if pd.isna(nxt.iloc[i]) else int(nxt.iloc[i])) for i in range(len(tr))]
+    jobs = [(tr.iloc[i].to_dict(), None if pd.isna(nxt.iloc[i]) else int(nxt.iloc[i]), a.only) for i in range(len(tr))]
     if a.limit:
         jobs = jobs[: a.limit]
     with Pool(a.jobs) as p:
         res = p.map(work, jobs, chunksize=8)
     df = pd.DataFrame(res)
-    df = tr.merge(df, on="id", how="inner")
+    if a.only:
+        base = pd.read_csv(a.base)
+        base = base[[c for c in base.columns if not c.startswith("r1")]]
+        df = base.merge(df, on="id", how="inner")
+    else:
+        df = tr.merge(df, on="id", how="inner")
     os.makedirs(a.out, exist_ok=True)
     df.to_csv(f"{a.out}/w2b_pertrade.csv", index=False, float_format="%.6g")
     print(f"trades {len(df)} cols {df.shape[1]} wall {time.time() - t0:.1f}s", file=sys.stderr)

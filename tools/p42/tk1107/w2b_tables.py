@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TK-1107 wave 2B: md tables from `w2b_pertrade.csv` (made by w2b_read.py). Usage: python -I w2b_tables.py <pertrade.csv> <out dir>.
-Every line: counts and sums by bins, by year and by month; no mean / median / average. 16 buckets = the seen months (to 13.11.2026), the 17th = the 27 read days (14.11 - 10.12), «seen, used up».
+Every line: counts and sums by bins, by year and by month. 16 buckets = the seen months (to 13.11.2026), the 17th = the 27 read days (14.11 - 10.12), «seen, used up».
 Money: % of the deposit (pp), position = deposit, no leverage; the far-part rows use the far-part weight FP = 0.0745 of the deposit (модель). Counts are измерено on the stored path table."""
 import csv
 import os
@@ -146,6 +146,27 @@ def event_rows(df, row, title, intro, cells, fkey, lab_of):
     return L
 
 
+def w14_twin(df):
+    """volume cell against its price-alone twin (the same NATR move, no volume), by sum, by year and by month."""
+    L = ["**The volume cell against its price-alone twin (same NATR move, volume ratio 0). Δ = volume cell − twin, Σ pp; years and months are the buckets where the Δ is positive:**\n",
+         "| move | volume | twin n · Σ | volume cell n · Σ | Δ Σ pp (÷ 16) | Δ w/o the 10 best of each | Δ 2025 | Δ 2026 | Δ 17th («seen, used up») | months Δ > 0 of 16 | twin trades the filter drops n |\n|---|---|---|---|---|---|---|---|---|---|---|"]
+    s = seen(df)
+    for m in (2, 3, 4, 6, 8):
+        tw = df[f"w14__m{m}v0__f"] == 1
+        for v in (3, 5):
+            vc = df[f"w14__m{m}v{v}__f"] == 1
+            dt, dv = df[f"w14__m{m}v0__d"].where(tw, 0.0), df[f"w14__m{m}v{v}__d"].where(vc, 0.0)
+            S = df.unseen == 0
+            tot_t, tot_v = float(dt[S].sum()), float(dv[S].sum())
+            wo_t = tot_t - float(dt[S & tw].nlargest(10).sum())
+            wo_v = tot_v - float(dv[S & vc].nlargest(10).sum())
+            y25, y26 = S & (df.mo < "2026-01"), S & (df.mo >= "2026-01")
+            mpos = sum(1 for mo in sorted(df[S].mo.unique()) if float(dv[S & (df.mo == mo)].sum()) > float(dt[S & (df.mo == mo)].sum()))
+            L.append(f"| {m} NATR | ×{v} | {int((tw & S).sum())} · {f2(tot_t)} | {int((vc & S).sum())} · {f2(tot_v)} | {f2(tot_v - tot_t)} ({f2((tot_v - tot_t) / 16)}) | {f2(wo_v - wo_t)} | {f2(float(dv[y25].sum() - dt[y25].sum()))} | {f2(float(dv[y26].sum() - dt[y26].sum()))} | {f2(float(dv[df.unseen == 1].sum() - dt[df.unseen == 1].sum()))} | {mpos} | {int((tw & S).sum() - (vc & S).sum())} |")
+    L.append("")
+    return "\n".join(L)
+
+
 def w14(df):
     cells = [f"w14__m{m}v{v}" for m in (2, 3, 4, 6, 8) for v in (0, 3, 5)]
 
@@ -157,7 +178,8 @@ def w14(df):
              "Object: 1-min candles after the entry (full bars only, the entry bar is skipped) with the fall open → close ≥ m × ATR(14) of the previous bar, and the quote volume ≥ V × the 14-bar sum ÷ 14 (V = 0 is the price-alone twin: the move alone, no volume; the open-interest sign is dropped as the plan says). First candle per trade, far part still open at the candle close (otherwise it is an event with nothing to cover). "
              "Follow-up counts use the next 60 bars: further fall ≥ 100 bps below the close / bounce ≥ 100 bps above it (not exclusive). Opposite = hold on the climax (the base, Δ = 0). Trial counter: 15 cells (m = 6 and 8 added after the look: at 2 - 4 NATR the candle is common, 413 - 551 of 615 trades have one).\n")
     L = event_rows(df, "W-14", "cover a third at a climax candle (P-PATH)", intro, cells, "", lab)
-    L.append(month_table(df, [(lab(c), df[f"{c}__f"] == 1, f"{c}__d") for c in ("w14__m3v0", "w14__m3v5", "w14__m6v0", "w14__m6v5")], "W-14", "By year and month: n · Σ pp (3 NATR twin and ×5, 6 NATR twin and ×5)"))
+    L.append(w14_twin(df))
+    L.append(month_table(df, [(lab(c), df[f"{c}__f"] == 1, f"{c}__d") for c in ("w14__m2v0", "w14__m2v5", "w14__m3v0", "w14__m3v5")], "W-14", "By year and month: n · Σ pp (2 NATR twin and ×5, 3 NATR twin and ×5)"))
     # MFE context
     s = seen(df)
     L.append("**Context (wins with a 24-h MFE ≥ 20 %, the plan's 12.6 %):** " + f"{int(((s.cl == 'win') & (s.mfe_24h_bps >= 2000)).sum())} of {int((s.cl == 'win').sum())} wins (stored table `mfe_24h_bps`).\n")
@@ -350,49 +372,78 @@ def sm19(df):
 
 
 # ---------------------------------------------------------------- R1
+R1_COLS = "| E | W | filled n (stops · small · wins) | fill share | of which after the engine exit n | unfilled n (stops · small · wins) | unfilled engine net Σ pp: stops · small · wins | gain of the filled Σ pp | net Σ pp (all fills credited) | net pp / month (÷ 16) | net w/o its 10 best | net pp / month with the after-exit fills uncredited | 17th: filled n of 24 · net pp | any-print twin filled n |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
+
+
+def r1_rows(df, form, gname, Es, Ws):
+    L = []
+    ss, uu = df[df.unseen == 0], df[df.unseen == 1]
+    for dE in Es:
+        for W in Ws:
+            fl = df[f"r1__E{dE}__{form}__W{W}"] == 1
+            late = fl & (df[f"r1__E{dE}__{form}__tfill"] > df.life_ms)
+            gain = (df[f"r1__E{dE}__{gname}"] + 2.1) * 0.01
+            net = pd.Series(np.where(fl, gain, -df.pnl_pct), index=df.index)
+            net2 = pd.Series(np.where(fl & ~late, gain, -df.pnl_pct), index=df.index)
+            f_, u_ = ss[fl[ss.index]], ss[~fl[ss.index]]
+            S = net[ss.index]
+            tw = int((df[f"r1__E{dE}__any__W{W}"][ss.index] == 1).sum())
+            L.append(f"| p0 + {dE} bps | {W // 1000} s | {len(f_)} ({(f_.cl == 'stop').sum()} · {(f_.cl == 'small').sum()} · {(f_.cl == 'win').sum()}) | {100 * len(f_) / len(ss):.1f} % | {int(late[ss.index].sum())} | {len(u_)} ({(u_.cl == 'stop').sum()} · {(u_.cl == 'small').sum()} · {(u_.cl == 'win').sum()}) | "
+                     + " · ".join(f2(float(u_[u_.cl == c].pnl_pct.sum())) for c in CL) + f" | {f2(float(gain[f_.index].sum()))} | {f2(float(S.sum()))} | {f2(float(S.sum()) / 16)} | {f2(float(S.sum() - S.nlargest(10).sum()))} | {f2(float(net2[ss.index].sum()) / 16)} | {int(fl[uu.index].sum())} · {f2(float(net[uu.index].sum()))} | {tw} |")
+    return L
+
+
 def r1(df):
     s = seen(df)
     L = ["# TK-1107 wave 2B · R1 · maker entry: through-print count on the tape of the 639 setups (P-PATH)\n",
-         "Label: counts измерено on the ticks `te_*` (window ent − 2 s … ent + 60 s; the order is live from the entry ms = signal + 4 ms), money модель at position = deposit, 1 bp = 0.01 pp. A resting sell limit at E rests above the market after the break; it fills when a **buyer-initiated** print at price ≥ E arrives (touch) or > E (strictly through: sure fill whatever the queue). Price-alone twin = any print at ≥ E (side ignored). E = the last print at the signal p0 + 0 / 2 / 5 / 10 / 25 / 50 bps: the engine's entry price e8 sits 0 - 5 bps below p0 in 549 of 639 trades (the book walk of the sell), so a limit at e8 is marketable (a taker), not a resting order; the gain per fill is (E − e8) ÷ e8, which includes that walk. W = 1 / 5 / 30 / 60 s from the entry. Gate: the book-versus-tape offset (1B) is **not** explained here, so the fill is a tape fact, not a queue fact.\n",
-         "A trade without a fill is a trade the base took and this entry misses: its engine net is the price of the miss (Σ pp of the unfilled, by class). Maker gain on a filled trade = (E − e8) ÷ e8 in bps + 2.1 bps (taker 3.5 − maker 1.4 per leg) at 0.01 pp per bp. Net = gain of the filled − the engine net of the unfilled. The plan's upper edge +0.78 … +1.07 pp a month assumes 100 % fill. Trial counter: 6 E × 4 W × 3 forms.\n"]
-    for form, nm in (("buy", "touch by a buyer print (≥ E)"), ("thru", "strictly through (> E): only at E = p0, where a tick difference exists; at E above p0 the two forms are equal to the unit")):
-        L.append(f"## {nm}\n")
-        L.append("| E | W | filled n (stops · small · wins) | fill share | unfilled n (stops · small · wins) | unfilled engine net Σ pp: stops · small · wins | gain of the filled Σ pp | net Σ pp | net pp / month (÷ 16) | net w/o its 10 best | 17th: filled n of 24 · net pp | any-print twin filled n |\n|---|---|---|---|---|---|---|---|---|---|---|---|")
-        for dE in ((0, 2, 5, 10, 25, 50) if form == "buy" else (0,)):
-            for W in (1000, 5000, 30000, 60000):
-                fc = f"r1__E{dE}__{form}__W{W}"
-                gc = f"r1__E{dE}__gain"
-                fl = df[fc] == 1
-                gain = (df[gc] + 2.1) * 0.01
-                net = np.where(fl, gain, -df.pnl_pct)
-                dnet = pd.Series(net, index=df.index)
-                S = dnet[df.unseen == 0]
-                ss, uu = df[df.unseen == 0], df[df.unseen == 1]
-                f_ = ss[fl[ss.index]]
-                u_ = ss[~fl[ss.index]]
-                tw = int((df[f"r1__E{dE}__any__W{W}"][df.unseen == 0] == 1).sum())
-                uf = uu[fl[uu.index]]
-                u17 = float(dnet[df.unseen == 1].sum())
-                L.append(f"| p0 + {dE} bps | {W // 1000} s | {len(f_)} ({(f_.cl == 'stop').sum()} · {(f_.cl == 'small').sum()} · {(f_.cl == 'win').sum()}) | {100 * len(f_) / len(ss):.1f} % | {len(u_)} ({(u_.cl == 'stop').sum()} · {(u_.cl == 'small').sum()} · {(u_.cl == 'win').sum()}) | "
-                         + " · ".join(f2(float(u_[u_.cl == c].pnl_pct.sum())) for c in CL) + f" | {f2(float(gain[f_.index].sum()))} | {f2(float(S.sum()))} | {f2(float(S.sum()) / 16)} | {f2(float(S.sum() - S.nlargest(10).sum()))} | {len(uf)} · {f2(u17)} | {tw} |")
-        L.append("")
+         "Label: counts измерено on the ticks `te_*` (window ent − 2 s … ent + 60 s), money модель at position = deposit, 1 bp = 0.01 pp. **Cut at the signal**: p0 = the last print at or before the signal ms (prints strictly after `sig` are not read for p0; the first version took the last print at or before the entry ms, 4 ms later, and read a print the signal had not seen: in 164 of 615 seen setups that print differed by more than 0.001 bps, 76 by more than 5 bps). The order is live from the entry ms (signal + 4 ms); a fill = a **buyer-initiated** print after that ms at price ≥ E (touch) or > E (through); E = p0 + s bps. Tick-grid forms: E put on the grid of the coin's price tick (gcd of the day's prints) rounded up / to the nearest tick / down, then strictly through (> E on the grid) = a fill whatever the queue. Price-alone twin = any print at ≥ E.\n",
+         "A trade without a fill is a trade the base took and this entry misses: its engine net is the price of the miss. Maker gain on a filled trade = (E − e8) ÷ e8 in bps + 2.1 bps (taker 3.5 − maker 1.4) at 0.01 pp per bp. Net = gain of the filled − the engine net of the unfilled. **A fill after the engine exit** (fill ms > exit ms: the base trade had already ended) is listed below; the net is printed with those fills credited and with them uncredited (counted as unfilled). The plan's upper edge +0.78 … +1.07 pp a month assumes 100 % fill. The gate (book-versus-tape offset 37 … 66 bps, 1B) is not explained here: the fill is a tape fact, not a queue fact. Trial counter: 6 E × 4 W × 3 forms + 3 roundings × 2 grid forms.\n"]
+    L.append("## Touch by a buyer print (≥ E), E = p0(sig) + s bps\n")
+    L.append(R1_COLS)
+    L += r1_rows(df, "buy", "gain", (0, 2, 5, 10, 25, 50), (1000, 5000, 30000, 60000))
+    L.append("\n## Strictly through (> E), E = p0(sig) + 0 bps only (at E above p0 the float E is never a print, so through = touch to the unit)\n")
+    L.append(R1_COLS)
+    L += r1_rows(df, "thru", "gain", (0,), (1000, 5000, 30000, 60000))
+    for rn, nm in (("n", "nearest tick"), ("c", "rounded up"), ("f", "rounded down")):
+        L.append(f"\n## Strict tick-grid through (> E on the grid, E {nm}), buyer print\n")
+        L.append(R1_COLS)
+        L += r1_rows(df, f"g{rn}thru", f"g{rn}gain", (0, 2, 5, 10, 25, 50), (5000, 60000))
+    L.append("\n## Touch on the tick grid (≥ E on the grid, E nearest tick), buyer print\n")
+    L.append(R1_COLS)
+    L += r1_rows(df, "gnbuy", "gngain", (5, 10), (5000, 60000))
+    # the fills after the engine exit, headline cell
+    fc, tc = "r1__E5__buy__W60000", "r1__E5__buy__tfill"
+    fl = df[fc] == 1
+    late = fl & (df[tc] > df.life_ms)
+    ls = df[late].sort_values("ent")
+    L.append(f"\n## The fills after the engine exit, headline cell (touch, p0 + 5 bps, W = 60 s): {int((late & (df.unseen == 0)).sum())} seen + {int((late & (df.unseen == 1)).sum())} read-day trades\n")
+    L.append("Fill ms after the entry, engine exit ms after the entry (`life_ms`), the gap, class and engine net. Each is a trade the base had already closed when the resting order was touched: it is no fill of that trade.\n")
+    L.append("| # | id | day | class | engine net pp | fill ms after entry | exit ms after entry | fill after exit by ms | unseen |\n|---|---|---|---|---|---|---|---|---|")
+    for i, (_, r) in enumerate(ls.iterrows(), 1):
+        gp = int(r[tc] - r.life_ms)
+        L.append(f"| {i} | {r.id} | {r.day} | {r.cl} | {r.pnl_pct:+.3f} | {int(r[tc])} | {int(r.life_ms)} | {gp}{' *' if gp < 2 else ''} | {int(r.unseen)} |")
+    ls_s = ls[ls.unseen == 0]
+    gaps = (ls_s[tc] - ls_s.life_ms)
+    L.append(f"\n{len(ls_s)} seen fills stand after the exit ms; **{int((gaps >= 2).sum())} of them are 2 ms or more after it**, {int((gaps < 2).sum())} are 1 ms after (marked *: the exit ms and the fill ms differ by one tick of the clock). Gap bins (ms): 1 - 4 {int((gaps <= 4).sum())} · 5 - 100 {int(((gaps > 4) & (gaps <= 100)).sum())} · 101 - 1000 {int(((gaps > 100) & (gaps <= 1000)).sum())} · > 1000 {int((gaps > 1000).sum())}.")
+    L.append(f"\nBy class (seen): stops {(ls_s.cl == 'stop').sum()} · small minuses {(ls_s.cl == 'small').sum()} · wins {(ls_s.cl == 'win').sum()}; engine net of these trades Σ {f2(float(ls_s.pnl_pct.sum()))} pp. The same count under the other cells: strict tick-grid through (nearest tick, p0 + 5 bps, 60 s) {int(((df['r1__E5__gnthru__W60000'] == 1) & (df['r1__E5__gnthru__tfill'] > df.life_ms) & (df.unseen == 0)).sum())}; touch on the grid (nearest) {int(((df['r1__E5__gnbuy__W60000'] == 1) & (df['r1__E5__gnbuy__tfill'] > df.life_ms) & (df.unseen == 0)).sum())}.\n")
     # by month for the headline cells
     mons = sorted(s.mo.unique())
-    L.append("**By year and month: filled n of the trades · net Σ pp (E = p0 + 5 bps, touch by a buyer; W = 5 s and 60 s)**\n")
-    L.append("| bucket | trades | W = 5 s filled · net pp | W = 60 s filled · net pp |\n|---|---|---|---|")
+    L.append("**By year and month: filled n · net Σ pp (touch, E = p0 + 5 bps; W = 5 s and 60 s; and the strict nearest-tick through at 60 s)**\n")
+    L.append("| bucket | trades | touch 5 s filled · net pp | touch 60 s filled · net pp | touch 60 s, after-exit fills uncredited · net pp | strict tick-grid through 60 s filled · net pp |\n|---|---|---|---|---|---|")
     for mo in mons + ["17th"]:
         sel = (df.unseen == 1) if mo == "17th" else ((df.unseen == 0) & (df.mo == mo))
         g = df[sel]
         cs = []
-        for W in (5000, 60000):
-            fl = g[f"r1__E5__buy__W{W}"] == 1
-            net = np.where(fl, (g["r1__E5__gain"] + 2.1) * 0.01, -g.pnl_pct)
-            cs.append(f"{int(fl.sum())} · {f2(float(net.sum()))}")
+        for fcol, gcol, W, unc in (("buy", "gain", 5000, False), ("buy", "gain", 60000, False), ("buy", "gain", 60000, True), ("gnthru", "gngain", 60000, False)):
+            fl_ = g[f"r1__E5__{fcol}__W{W}"] == 1
+            if unc:
+                fl_ = fl_ & ~(g[f"r1__E5__{fcol}__tfill"] > g.life_ms)
+            net = np.where(fl_, (g[f"r1__E5__{gcol}"] + 2.1) * 0.01, -g.pnl_pct)
+            cs.append(f"{int(fl_.sum())} · {f2(float(net.sum()))}")
         L.append(f"| {mo if mo != '17th' else '17th (14.11 - 10.12, seen, used up)'} | {len(g)} | " + " | ".join(cs) + " |")
     L.append("")
-    # stop enrichment of the fills
     fl = s["r1__E5__buy__W60000"] == 1
-    L.append(f"**Which trades fill (E = p0 + 5 bps, buyer touch, 60 s):** stops {int(((s.cl == 'stop') & fl).sum())} of {int((s.cl == 'stop').sum())} · small minuses {int(((s.cl == 'small') & fl).sum())} of {int((s.cl == 'small').sum())} · wins {int(((s.cl == 'win') & fl).sum())} of {int((s.cl == 'win').sum())}; trail wins {int(((s.kind == 'trail') & (s.cl == 'win') & fl).sum())} of {int(((s.kind == 'trail') & (s.cl == 'win')).sum())}.\n")
+    L.append(f"**Which trades fill (touch, p0 + 5 bps, 60 s):** stops {int(((s.cl == 'stop') & fl).sum())} of {int((s.cl == 'stop').sum())} · small minuses {int(((s.cl == 'small') & fl).sum())} of {int((s.cl == 'small').sum())} · wins {int(((s.cl == 'win') & fl).sum())} of {int((s.cl == 'win').sum())}; trail wins {int(((s.kind == 'trail') & (s.cl == 'win') & fl).sum())} of {int(((s.kind == 'trail') & (s.cl == 'win')).sum())}.\n")
     return "\n".join(L)
 
 
