@@ -117,6 +117,27 @@ impl MemPanel {
         }
     }
 
+    /// From parts: the tag of each row, the variants it stands for and its month nets (the join of `xselect`).
+    pub fn from_parts(
+        trials: Vec<u64>,
+        cells: Vec<u64>,
+        nets: &[[i32; super::out::NM]],
+    ) -> MemPanel {
+        let cols = (0..super::out::NM)
+            .map(|m| {
+                nets.iter()
+                    .flat_map(|r| r.get(m).copied().unwrap_or(0).to_le_bytes())
+                    .collect()
+            })
+            .collect();
+        MemPanel {
+            n: nets.len(),
+            cols,
+            trials,
+            cells,
+        }
+    }
+
     /// From a row-major matrix of month nets (`rows[v][m]`), trial id = row index.
     pub fn from_rows(rows: &[Vec<i32>]) -> MemPanel {
         let months = rows.first().map_or(0, Vec::len);
