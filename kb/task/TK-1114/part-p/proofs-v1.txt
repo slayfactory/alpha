@@ -1,0 +1,16 @@
+== plain: master vs new
+same: 28800 vs 28800 records, digest 13421dedccda285b vs 13421dedccda285b
+== ln = 0 (one value): byte-equal to master
+same: 28800 vs 28800 records, digest 13421dedccda285b vs 13421dedccda285b
+== ln = 0 2: position 0 (ln = 0) equals master
+weight: W=2 position 0: 28800 records compared, 0 different, 0 boxes of A without a box of B at the position
+== ln = 0 2: kept list on vs off, the same dump
+same: 57600 vs 57600 records, digest 6790ab6f0ed3c06e vs 6790ab6f0ed3c06e
+== ln = 0 2 3: position 0 equals master
+weight: W=3 position 0: 28800 records compared, 0 different, 0 boxes of A without a box of B at the position
+== ln = 0 2 3: kept list on vs off
+same: 86400 vs 86400 records, digest 19e43fcc1b66c865 vs 19e43fcc1b66c865
+== cd = 0 60: position 0 equals master
+weight: W=2 position 0: 28800 records compared, 0 different, 0 boxes of A without a box of B at the position
+== ln = 0 2, cd = 0 60: position 0 of both (id mod 4 = 0) equals master
+weight: W=4 position 0: 28800 records compared, 0 different, 0 boxes of A without a box of B at the position

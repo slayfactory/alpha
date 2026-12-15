@@ -1,0 +1,7 @@
+rbuild: id=3188705 prio=1, отмена: bash /opt/rbuild/cancel.sh 3188705
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 133G, target 1368 МБ
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 2m 21s
+1e03de3a08015144ed4537cceaaf0e92  /data/tk1114/alpha-xgrid-pr
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0
