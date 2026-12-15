@@ -1,5 +1,6 @@
-//! Tests of the generator of the critic's null (`signull.rs`): what a draw is (the same count per stratum, a subset of the pool, uniform, the same on every call), how the pools of a mask action and of a
-//! rule action are made from a window, and how the donor timer of a rule is chosen. The walks of the drawn columns against hand-made physical flags are in `mask/tests.rs`.
+//! Tests of the generator of the critic's null (`signull.rs`): what a draw is (the same count per stratum, a subset of the pool, uniform, the same on every call, one number per row shared by the cells), how
+//! the pools of a mask action and of a rule action are made from a window, how the donor timer of a rule is chosen, the labels of a cell, the blind sample and the blocks. The walks of the drawn columns against
+//! hand-made physical flags, and the runs of the whole null on sweeps, are in `mask/tests.rs`.
 
 use super::*;
 use crate::breakout::xgrid::table::{Sig, Table};
@@ -21,9 +22,13 @@ fn view(buckets: &[u8]) -> View {
     v
 }
 
+/// A pool of `(id, stratum)` items whose table row is the id.
 fn pool_of(items: &[(u32, u8)], need: &[(u8, u32)]) -> Pool {
     let mut p = Pool {
-        items: items.to_vec(),
+        items: items
+            .iter()
+            .map(|&(id, s)| Item { id, row: id, s })
+            .collect(),
         ..Pool::default()
     };
     for &(_, s) in items {
@@ -75,7 +80,7 @@ fn every_row_of_a_stratum_is_equally_likely() {
     let p = pool_of(&items, &[(7, 3)]);
     let mut hits = [0u32; 10];
     for d in 0..30_000u64 {
-        for i in taken(&p, draw_seed(1112, d, 0, 0)) {
+        for i in taken(&p, draw_seed(1112, d, 0)) {
             hits[i as usize] += 1;
         }
     }
@@ -88,7 +93,7 @@ fn every_row_of_a_stratum_is_equally_likely() {
     // pairs too: rows 0 and 1 together in 3·2/(10·9) = 1/15 of the draws (2000, σ ≈ 43)
     let both = (0..30_000u64)
         .filter(|&d| {
-            let t = taken(&p, draw_seed(1112, d, 0, 0));
+            let t = taken(&p, draw_seed(1112, d, 0));
             t.contains(&0) && t.contains(&1)
         })
         .count();
@@ -110,19 +115,28 @@ fn a_stratum_the_pool_is_short_of_is_taken_whole() {
 }
 
 #[test]
-fn the_seed_depends_on_draw_window_and_action() {
+fn the_seed_depends_on_draw_and_window_and_the_number_on_the_row() {
+    // F2: no action in the seed — the numbers are by (seed, draw, window, row), shared by every cell
     let s = [
-        draw_seed(1, 0, 0, 0),
-        draw_seed(1, 1, 0, 0),
-        draw_seed(1, 0, 1, 0),
-        draw_seed(1, 0, 0, 1),
-        draw_seed(2, 0, 0, 0),
+        draw_seed(1, 0, 0),
+        draw_seed(1, 1, 0),
+        draw_seed(1, 0, 1),
+        draw_seed(2, 0, 0),
     ];
     for i in 0..s.len() {
         for j in 0..i {
             assert_ne!(s[i], s[j]);
         }
     }
+    // the number of a row is the row-th output of splitmix64 started at the base: counter based, any order
+    let base = draw_seed(1112, 3, 2);
+    let mut st = base;
+    let stream: Vec<u64> = (0..50).map(|_| splitmix(&mut st)).collect();
+    for r in (0..50u32).rev() {
+        assert_eq!(number(base, r), stream[r as usize]);
+    }
+    assert_ne!(number(base, 7), number(draw_seed(1112, 4, 2), 7));
+    assert_ne!(number(base, 7), number(base, 8));
 }
 
 /// A list of 8 rows: state 0 rows, a batch config's own dropped form (state 3 that the filter did not make), and rows the filter dropped.
@@ -151,10 +165,21 @@ fn the_pool_of_a_filter_is_the_rows_it_could_have_dropped() {
     let v = filtered_view();
     let p = mask_pool(&v, 0);
     // the list positions of rows 0, 1, 3, 4, 6, 7 (row 2 was dropped by the batch config, row 5 is not listed)
+    let got: Vec<(u32, u32, u8)> = p.items.iter().map(|x| (x.id, x.row, x.s)).collect();
+    // (list position, table row, stratum)
     assert_eq!(
-        p.items,
-        vec![(0, 0), (1, 0), (3, 1), (4, 1), (5, 255), (6, 255)]
+        got,
+        vec![
+            (0, 0, 0),
+            (1, 1, 0),
+            (3, 3, 1),
+            (4, 4, 1),
+            (5, 6, 255),
+            (6, 7, 255)
+        ]
     );
+    // the rows the filter dropped, by table row
+    assert_eq!(p.need_rows, vec![1, 4, 7]);
     assert_eq!((p.need[0], p.need[1], p.need[255]), (1, 1, 1));
     assert_eq!((p.pool[0], p.pool[1], p.pool[255]), (2, 2, 2));
     assert_eq!(p.short(), 0);
@@ -221,10 +246,12 @@ fn a_rule_pool_counts_the_fires_and_the_timer_rows_by_stratum() {
     v.masks = vec![vec![0 << 2, 4 << 2, 5 << 2 | 3]];
     let q = rule_pool_by(&v, Some(0), by_fire(&v));
     assert_eq!(
-        q.items.iter().map(|x| x.0).collect::<Vec<_>>(),
+        q.items.iter().map(|x| x.id).collect::<Vec<_>>(),
         vec![0, 4, 5]
     );
     assert_eq!((q.need[0], q.need[5]), (1, 1));
+    assert_eq!(q.need_rows, vec![0, 4]);
+    assert_eq!(p.need_rows, vec![0, 1, 4]);
     // a draw: the timer's triple on the drawn rows, never elsewhere
     for seed in 0..20u64 {
         let (f, m, pr) = draw_rule(&v, 1, &p, Some(seed));
@@ -296,4 +323,261 @@ fn the_donor_is_the_timer_nearest_to_the_median_age_of_the_rule() {
         v.rules.names[k] = format!("other{k}");
     }
     assert!(donor_of(std::slice::from_ref(&v), 1, None).is_none());
+}
+
+// ───────────── TK-1114 part N: F1 labels, F2 numbers shared by the cells, F3 the blind sample, the blocks ─────────────
+
+fn cell_res(short: u64, degenerate: bool) -> CellRes {
+    CellRes {
+        rank: 1,
+        id: 0,
+        describe: String::new(),
+        action: String::new(),
+        key: 0,
+        real: 0.0,
+        null: vec![1.0, 2.0],
+        ge: 1,
+        short,
+        degenerate,
+        need: 0,
+        pool: 0,
+        twin: None,
+    }
+}
+
+#[test]
+fn a_cell_is_labelled_short_or_degenerate_beside_its_p() {
+    // F1: the label is part of the result, never a bare «done»
+    assert_eq!(cell_res(0, false).label(), "ok");
+    assert_eq!(cell_res(3, false).label(), "short 3");
+    assert_eq!(cell_res(0, true).label(), "degenerate");
+    assert_eq!(cell_res(4, true).label(), "short 4, degenerate");
+    let sn = SigNull {
+        draws: 2,
+        seed: 1,
+        cells: vec![cell_res(3, false), cell_res(0, true), cell_res(0, false)],
+        best_null: vec![1.0, 2.0],
+        status: "done, 1 of 3 cells short, 1 degenerate".to_string(),
+        ..SigNull::default()
+    };
+    assert_eq!((sn.n_short(), sn.n_degenerate()), (1, 1));
+    let t = sn.text();
+    assert!(
+        t.contains("[short 3]") && t.contains("[degenerate]") && t.contains("[ok]"),
+        "{t}"
+    );
+    assert!(t.contains("best of 3 cells (1 short, 1 degenerate)"), "{t}");
+    let j = sn.to_json();
+    assert_eq!(j["cells"][0]["label"], "short 3");
+    assert_eq!(j["cells"][1]["degenerate"], true);
+    assert_eq!(j["cells_short"], 1);
+    assert_eq!(j["best_of_cells"]["cells_degenerate"], 1);
+}
+
+#[test]
+fn the_stats_of_the_pools_of_an_action_become_the_label_of_its_cells() {
+    // a rule that changes 13 signals of stratum 1 where its timer changes 8: short 5 (the pool has no room), and the other strata have a choice
+    let items: Vec<(u32, u8)> = (0..24u32).map(|i| (i, (i % 3) as u8)).collect();
+    let short = pool_of(&items, &[(0, 3), (1, 13), (2, 2)]);
+    let st = stat_of(std::slice::from_ref(&short));
+    assert_eq!(
+        (st.short, st.need, st.pool, st.degenerate),
+        (5, 18, 24, false)
+    );
+    // two windows: one short, one with the pool equal to need everywhere (the whole pool, no freedom) — the action is degenerate only when every window is
+    let whole = pool_of(&items, &[(0, 8), (1, 8), (2, 8)]);
+    let st2 = stat_of(&[short.clone(), whole.clone()]);
+    assert_eq!((st2.short, st2.degenerate), (5, false));
+    assert!(stat_of(&[whole.clone(), whole]).degenerate);
+    let mut c = cell_res(st.short, st.degenerate);
+    assert_eq!(c.label(), "short 5");
+    (c.short, c.degenerate) = (0, stat_of(&[pool_of(&items, &[(1, 8)])]).degenerate);
+    // only stratum 1 is asked for (all 8 of it): the other strata take none — no freedom
+    assert_eq!(c.label(), "degenerate");
+}
+
+#[test]
+fn a_draw_with_no_freedom_is_degenerate() {
+    let items: Vec<(u32, u8)> = (0..12u32).map(|i| (i, (i % 3) as u8)).collect();
+    // the pool equals need in every stratum (the timer judged against itself): the same subset every draw
+    let same = pool_of(&items, &[(0, 4), (1, 4), (2, 4)]);
+    assert!(same.degenerate());
+    assert_eq!(taken(&same, 1), taken(&same, 2));
+    // none taken in a stratum, whole stratum taken (short): no freedom either
+    assert!(pool_of(&items, &[(0, 0), (1, 9), (2, 0)]).degenerate());
+    assert_eq!(pool_of(&items, &[(0, 0), (1, 9), (2, 0)]).short(), 5);
+    // one stratum with a choice is enough
+    assert!(!pool_of(&items, &[(0, 4), (1, 4), (2, 2)]).degenerate());
+    // an empty pool and nothing taken
+    assert!(Pool::default().degenerate());
+}
+
+/// The value of a row for the statistic of the shared-numbers tests: positive, not the same on neighbours.
+fn val(r: u32) -> f64 {
+    1.0 + f64::from((r * 7919 + 13) % 101) / 50.0
+}
+
+#[test]
+fn cells_see_the_same_number_on_the_same_row() {
+    // F2: a pool is by cell, the numbers are by row. Pools P ⊂ Q in one stratum with the same need: a row Q takes that lies in P is taken by P
+    let q_rows: Vec<u32> = (0..60).collect();
+    let p_rows: Vec<u32> = (0..60).filter(|r| r % 3 != 1).collect();
+    let make = |rows: &[u32], need: u32| {
+        pool_of(
+            &rows.iter().map(|&r| (r, 4u8)).collect::<Vec<_>>(),
+            &[(4, need)],
+        )
+    };
+    for d in 0..100u64 {
+        let base = draw_seed(1112, d, 0);
+        let (q, p) = (make(&q_rows, 12), make(&p_rows, 12));
+        let (tq, tp) = (taken_at(&q, base), taken_at(&p, base));
+        assert_eq!((tq.len(), tp.len()), (12, 12));
+        for r in &tq {
+            if p_rows.contains(r) {
+                assert!(
+                    tp.contains(r),
+                    "draw {d}: row {r} is in both pools, taken by Q only"
+                );
+            }
+        }
+        // the same pool, a larger need: the smaller draw is inside the larger one
+        let (small, large) = (make(&q_rows, 7), make(&q_rows, 19));
+        let (ts, tl) = (taken_at(&small, base), taken_at(&large, base));
+        assert!(ts.iter().all(|r| tl.contains(r)), "draw {d}: nested");
+        // another window's stream is another subset
+        assert_ne!(tq, taken_at(&q, draw_seed(1112, d, 1)));
+    }
+}
+
+#[test]
+fn a_draw_from_the_numbers_made_once_is_the_draw_of_the_stream() {
+    // the run makes the numbers of a (draw, window) once for every cell (`numbers`) and keeps a scratch buffer: the same subsets as the draw that computes them row by row
+    let items: Vec<(u32, u8)> = (0..120u32)
+        .map(|i| (i * 2, [1u8, 4, 4, 9][i as usize % 4]))
+        .collect();
+    let p = pool_of(&items, &[(1, 7), (4, 11), (9, 40)]);
+    let (mut nums, mut scratch) = (Vec::new(), Vec::new());
+    for d in 0..60u64 {
+        let base = draw_seed(5, d, (d % 3) as usize);
+        numbers(base, 300, &mut nums);
+        assert_eq!(nums.len(), 300);
+        assert!((0..300u32).all(|r| nums[r as usize] == number(base, r)));
+        let mut t = Vec::new();
+        p.draw_by(|r| nums[r as usize], &mut scratch, |i| t.push(i));
+        assert_eq!(t, taken(&p, base), "draw {d}");
+    }
+}
+
+fn taken_at(p: &Pool, base: u64) -> Vec<u32> {
+    let mut t = Vec::new();
+    p.draw(base, |i| t.push(i));
+    t
+}
+
+/// The p of the best of eight neighbour cells (pools of 200 rows that differ by one row each, 10 signals drawn) with shared numbers and with a stream per cell (the generator of part D): with the real score of
+/// every cell at the median of its own draws, the per-cell p is one half, and the best of eight is about one half when the draws are nearly the same objects and 1 − 0.5⁸ when they are independent.
+#[test]
+fn the_best_of_eight_neighbour_cells_is_not_the_best_of_eight_independent_trials() {
+    let cells: Vec<Pool> = (0..8u32)
+        .map(|i| {
+            let items: Vec<(u32, u8)> = (0..200u32).filter(|&r| r != i).map(|r| (r, 2u8)).collect();
+            pool_of(&items, &[(2, 10)])
+        })
+        .collect();
+    let score = |p: &Pool, base: u64| -> f64 { taken_at(p, base).iter().map(|&r| val(r)).sum() };
+    let draws = 600u64;
+    let mut best_p = [0.0f64; 2];
+    for (mode, bp) in best_p.iter_mut().enumerate() {
+        // mode 0: shared numbers (window 0 for every cell); mode 1: a stream per cell (the window index stands in for part D's key)
+        let sc: Vec<Vec<f64>> = (0..8)
+            .map(|i| {
+                (0..draws)
+                    .map(|d| score(&cells[i], draw_seed(7, d, if mode == 0 { 0 } else { i })))
+                    .collect()
+            })
+            .collect();
+        let real: Vec<f64> = sc
+            .iter()
+            .map(|v| {
+                let mut w = v.clone();
+                w.sort_by(f64::total_cmp);
+                w[w.len() / 2]
+            })
+            .collect();
+        let best_real = real.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let ge = (0..draws as usize)
+            .filter(|&d| sc.iter().map(|v| v[d]).fold(f64::NEG_INFINITY, f64::max) >= best_real)
+            .count();
+        *bp = (1 + ge) as f64 / (draws + 1) as f64;
+    }
+    assert!(
+        (0.4..=0.7).contains(&best_p[0]),
+        "shared: best of 8 p {}",
+        best_p[0]
+    );
+    assert!(best_p[1] > 0.95, "independent: best of 8 p {}", best_p[1]);
+}
+
+#[test]
+fn a_sample_is_allocated_to_the_strata_in_proportion_to_their_sizes() {
+    assert_eq!(allocate(&[50, 30, 20], 10), vec![5, 3, 2]);
+    // remainders: 7 of 3 equal strata is 3, 2, 2 (the larger remainder to the earlier stratum)
+    assert_eq!(allocate(&[9, 9, 9], 7), vec![3, 2, 2]);
+    assert_eq!(allocate(&[1, 1, 100], 2).iter().sum::<u64>(), 2);
+    // more than the population: everything
+    assert_eq!(allocate(&[4, 5], 100), vec![4, 5]);
+    assert_eq!(allocate(&[4, 5], 9), vec![4, 5]);
+    for k in 0..=40u64 {
+        let sizes = [13u64, 7, 1, 19];
+        let n = allocate(&sizes, k);
+        assert_eq!(n.iter().sum::<u64>(), k.min(40), "k {k}");
+        assert!(n.iter().zip(&sizes).all(|(a, b)| a <= b), "k {k}: {n:?}");
+    }
+}
+
+#[test]
+fn floyd_draws_distinct_numbers_uniformly_and_by_the_seed() {
+    let mut hits = [0u32; 20];
+    for seed in 0..4_000u64 {
+        let mut st = seed;
+        let v = floyd(20, 5, &mut st);
+        assert_eq!(v.len(), 5);
+        assert!(v.windows(2).all(|w| w[0] < w[1]) && v.iter().all(|&x| x < 20));
+        for x in v {
+            hits[x as usize] += 1;
+        }
+        let mut again = seed;
+        assert_eq!(floyd(20, 5, &mut again), floyd(20, 5, &mut { seed }));
+    }
+    // each of the 20 numbers in a quarter of the 4000 draws (1000, σ ≈ 27)
+    assert!(hits.iter().all(|&h| (880..=1120).contains(&h)), "{hits:?}");
+    // all of them
+    let mut st = 1;
+    assert_eq!(floyd(6, 6, &mut st), vec![0, 1, 2, 3, 4, 5]);
+}
+
+#[test]
+fn actions_go_in_blocks_that_fit_the_memory() {
+    // (pool bytes, bytes of one draw): everything fits — one block with every draw at once
+    let cost = [(100u64, 10u64), (100, 10), (100, 10)];
+    assert_eq!(plan_blocks(&cost, 50, 10_000), vec![(vec![0, 1, 2], 50)]);
+    // 1500 bytes: pools 300 + 50 draws × 30 = 1800 do not fit; two actions (200 + 50 × 20 = 1200) do
+    assert_eq!(
+        plan_blocks(&cost, 50, 1_500),
+        vec![(vec![0, 1], 50), (vec![2], 50)]
+    );
+    // one action does not fit with every draw: its draws go in chunks, at least one draw
+    let b = plan_blocks(&[(100, 40)], 50, 500);
+    assert_eq!(b, vec![(vec![0], 10)]);
+    let b = plan_blocks(&[(100, 4_000)], 50, 500);
+    assert_eq!(b, vec![(vec![0], 1)]);
+    // every action in some block, in order
+    let many: Vec<(u64, u64)> = (0..9).map(|i| (10 + i, 5 + i)).collect();
+    let b = plan_blocks(&many, 20, 600);
+    assert_eq!(
+        b.iter().flat_map(|x| x.0.clone()).collect::<Vec<_>>(),
+        (0..9).collect::<Vec<_>>()
+    );
+    assert!(b.len() > 1);
 }

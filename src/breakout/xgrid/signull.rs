@@ -1,5 +1,5 @@
 //! TK-1112 part D, the critic's null on the mask and rule axes (`docs/research/reviews/tk1108-turbo-critic-plugin-2026-12-15.md` §3 row D and §4), built on RULEBOOK §3's same-count null (`tools/p42/affected.py`,
-//! В-267): an action is judged against a null of the SAME COUNT of signals per stratum, drawn at random.
+//! В-267): an action is judged against a null of the SAME COUNT of signals per stratum, drawn at random. Part N (TK-1114, `docs/research/reviews/tk1112-turbo-critic-next-2026-12-15.md` F1–F4) repairs it.
 //!
 //! * a mask action (an entry line `from=<config> fa=… fo=… fv=…`, TK-1112 part B) drops `d` signals in a stratum; a draw drops `d` signals drawn at random among the rows the filter could have dropped (the rows
 //!   of the entry's list that were in no dropped form before the filter), as one more mask column (`View::masks`) — the walk then reads it as it reads the real filter, `fu` included;
@@ -8,14 +8,25 @@
 //!   are made by `xcols`) affects under the same exit config, as one more rule column (`View::rules`) holding the timer's fire and fill on the drawn rows and «never» elsewhere. A rule that fires on every signal
 //!   but changes the outcome of a part of them is drawn by that part.
 //!
-//! A stratum is a month bucket of a window (`View::bucket`, 255 and the 17th bucket included): the count per window and month is reproduced exactly, so the count per month is. A draw is exact Algorithm S
-//! (selection sampling: item `j` of a pool of `P` with `n` still to take is taken with probability `n / (P − j)`) over the pool rows in table order, one splitmix64 number per pool row, seeded by (seed, draw,
-//! window, action): the same subset on any machine, any thread count, any chunking, and a reference implementation of 20 lines (`tools/p42/tk1112/signull_reference.py`) draws the same subsets.
+//! A stratum is a month bucket of a window (`View::bucket`, 255 and the 17th bucket included): the count per window and month is reproduced exactly, so the count per month is.
+//!
+//! **The generator (F2).** One uniform 64-bit number per (seed, draw, window, table row): `number(draw_seed(seed, d, window), row)`, the `row`-th output of splitmix64 started at the draw's base (counter based,
+//! nothing stored). A draw takes, in every stratum of a pool, the `min(need, pool)` pool rows with the smallest numbers (ties by item id) — uniform without replacement, the same subset on any machine, any thread
+//! count, any chunking, and the same SIGNALS in every cell wherever the pools of two cells overlap (a pool is by cell, the numbers are by row): the best of K neighbour cells is then the best of K correlated
+//! trials, not of K independent ones (part D drew a key per cell: per-cell p 0.33–0.47, best of 8 p 0.985 ≈ 1 − 0.6⁸). A reference implementation of 25 lines (`tools/p42/tk1112/signull_reference.py`, a sort
+//! instead of a selection) draws the same subsets.
+//!
+//! **Labels (F1).** A cell whose pool is shorter than `need` in a stratum is drawn with fewer signals than the real action changes (`short N`); a cell whose draw has no freedom (in every stratum it takes none
+//! or all of the pool: the timer judged against itself) has the same draw every time (`degenerate`: its p is 1 or 1 / (draws + 1) by construction). Both are printed beside p, never a bare «done».
+//!
+//! **Sample (F3).** `Cfg::sample = K` judges K cells drawn by the seed from the cells of the sweep that have an action, stratified by (rule column, entry) in proportion to the stratum sizes, blind to the
+//! score; the statistic is the real best of the sample against the draws' best of the same sample (exact for that sub-sweep at any K). Without it the K best rows are judged (a best-of-K chosen by the real
+//! score: a lean to a false plus).
 //!
 //! Scoring is the sweep's own: the draw cell is the real cell (same exit config, same portfolio keys) with the real column replaced by the drawn one, walked by the evaluator on the same views, and scored by
-//! the sweep's rank (`Rank`, `sum16` by default). The statistic of a cell is its p value `(1 + #{draws ≥ real}) / (draws + 1)`; over the `K` best applicable cells of the sweep the place of the best real
-//! row among the best rows of the draws (`best`) — the cell-level reading of the record's «place of the sweep's best row among the best rows of the draws». The whole sweep per draw is not made (it costs
-//! one sweep a draw, ≈ 40 s of the sweep of TK-1110 R1 each): `K` cells are walked per draw, each draw costs walks only (the kernels' work of the real run is the same rows).
+//! the sweep's rank (`Rank`, `sum16` by default). The statistic of a cell is its p value `(1 + #{draws ≥ real}) / (draws + 1)`; over the judged cells the place of the best real row among the best rows of the
+//! draws (`best`). The whole sweep per draw is not made (≈ 40 s of the sweep of TK-1110 R1 each): the judged cells are walked per draw, each draw costs walks only (the kernels' work of the real run is the same
+//! rows). The cells are taken in blocks when their columns do not fit `Cfg::mem_bytes` (the results do not depend on the blocks).
 
 use super::eval::{self, EvalOpts};
 use super::kernel::{sig_out, ExitC, Kernel, Memo2};
@@ -41,11 +52,11 @@ pub struct Cfg {
     /// Draws of the null; 0 — off.
     pub draws: usize,
     pub seed: u64,
-    /// Cells of the sweep's top list (the best applicable ones) the null judges, at least 1.
+    /// Cells of the sweep's top list (the best applicable ones) the null judges, at least 1. Not used with `sample`.
     pub cells: usize,
     /// The first `verify` draws are walked a second time on the reference kernel (rung 1) and compared bit for bit.
     pub verify: usize,
-    /// Memory the drawn columns of a chunk of draws may take, bytes.
+    /// Memory the pools and the drawn columns of the cells of a block may take, bytes.
     pub mem_bytes: u64,
     /// The first `panel_draws` draws (the subsets drawn) are written to `<out>/signull-panel.json`, with the pools they come from: the stored panel of the reference implementation.
     pub panel_draws: usize,
@@ -53,6 +64,11 @@ pub struct Cfg {
     pub scan: usize,
     /// Keep the walked results of every draw (`SigNull::outs`), for the tests.
     pub keep: bool,
+    /// F3: when > 0 the null judges this many cells drawn by the seed from the cells of the sweep that have an action, stratified by (rule column, entry), blind to the score (`cells` and `scan` are not
+    /// used); 0 — the `cells` best rows of the top list.
+    pub sample: usize,
+    /// F4: write the identity (window, symbol, level, signal ms) of the rows each action changes (`need`) and of its pool to `SigNull::ident` (`signull-ident.csv`), for the check against the engine's trades.
+    pub ident: bool,
 }
 
 impl Default for Cfg {
@@ -66,6 +82,8 @@ impl Default for Cfg {
             panel_draws: 0,
             scan: 1000,
             keep: false,
+            sample: 0,
+            ident: false,
         }
     }
 }
@@ -75,22 +93,33 @@ impl Default for Cfg {
 pub enum Act {
     /// The `from=` entry (an index into the run's entries and `View::masks`).
     Mask { entry: usize },
-    /// The rule column `rule`, the timer column `donor` it is replaced by, the entry list (`View::masks`) the rows are taken from (`None`: every row of the table), and the cell it belongs to (the affected
-    /// rows depend on the cell's exit config, so every rule cell has a pool of its own).
+    /// The rule column `rule`, the timer column `donor` it is replaced by, the entry list (`View::masks`) the rows are taken from (`None`: every row of the table), and the exit shape (the index of the first
+    /// cell with the same exit config but the rule: the affected rows depend on the cell's exit config, so cells that differ in the exit config have a pool each, and cells that differ in the
+    /// portfolio keys alone share one).
     Rule {
         rule: usize,
         donor: usize,
         list: Option<usize>,
-        cell: usize,
+        shape: usize,
     },
 }
 
-/// The rows a draw takes from in one window, by stratum: the pool (item id, stratum) in table order, how many the real action takes per stratum (`need`) and how many rows the pool has (`pool`).
+/// A row a draw can take: the id `take` is given (a table row for a rule, a position in the entry's list for a mask), the table row (the number of a draw is the row's) and the stratum.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Item {
+    pub id: u32,
+    pub row: u32,
+    pub s: u8,
+}
+
+/// The rows a draw takes from in one window, by stratum: the pool (in table order), how many the real action takes per stratum (`need`) and how many rows the pool has (`pool`); `need_rows` are the table
+/// rows the real action takes (the identity check of F4).
 #[derive(Clone, Debug)]
 pub struct Pool {
-    pub items: Vec<(u32, u8)>,
+    pub items: Vec<Item>,
     pub need: [u32; STRATA],
     pub pool: [u32; STRATA],
+    pub need_rows: Vec<u32>,
 }
 
 impl Default for Pool {
@@ -99,6 +128,7 @@ impl Default for Pool {
             items: Vec::new(),
             need: [0; STRATA],
             pool: [0; STRATA],
+            need_rows: Vec::new(),
         }
     }
 }
@@ -113,33 +143,93 @@ impl Pool {
             .sum()
     }
 
-    /// One draw: `need` rows of every stratum (`min(need, pool)`), uniformly without replacement, `take(item)` for each, in pool order. Algorithm S with one splitmix64 number per pool row (`below`
-    /// without rejection: `⌊x · left / 2⁶⁴⌋`).
-    pub fn draw(&self, seed: u64, mut take: impl FnMut(u32)) {
-        let mut left = self.pool;
-        let mut need = self.need;
-        for (n, &p) in need.iter_mut().zip(&self.pool) {
-            *n = (*n).min(p);
-        }
-        let mut st = seed;
-        for &(item, s) in &self.items {
-            let s = usize::from(s);
-            let x = splitmix(&mut st);
-            let k = ((u128::from(x) * u128::from(left[s])) >> 64) as u32;
-            if k < need[s] {
-                need[s] -= 1;
-                take(item);
+    /// The draw has no freedom: in every stratum it takes none or the whole pool, so it is the same subset every time.
+    pub fn degenerate(&self) -> bool {
+        self.need
+            .iter()
+            .zip(&self.pool)
+            .all(|(&n, &p)| n.min(p) == 0 || n >= p)
+    }
+
+    /// One draw: in every stratum the `min(need, pool)` items with the smallest numbers of the stream `base` (`number(base, row)`, ties by id), `take(id)` for each, in pool order.
+    pub fn draw(&self, base: u64, take: impl FnMut(u32)) {
+        self.draw_by(|r| number(base, r), &mut Vec::new(), take);
+    }
+
+    /// The same draw with the numbers of the rows given by `num` (a lookup into the numbers of the draw and window, made once for all the cells: `numbers`) and a scratch buffer to keep between calls.
+    pub fn draw_by(
+        &self,
+        num: impl Fn(u32) -> u64,
+        scratch: &mut Vec<(u64, u32)>,
+        mut take: impl FnMut(u32),
+    ) {
+        let want = |s: usize| self.need[s].min(self.pool[s]);
+        // the strata that need a choice (0 < want < pool) get a slice of one buffer of (number, id)
+        let mut at = [usize::MAX; STRATA];
+        let mut total = 0usize;
+        for (s, a) in at.iter_mut().enumerate() {
+            if want(s) > 0 && want(s) < self.pool[s] {
+                *a = total;
+                total += self.pool[s] as usize;
             }
-            left[s] -= 1;
+        }
+        let mut thr = [(0u64, 0u32); STRATA];
+        if total > 0 {
+            scratch.clear();
+            scratch.resize(total, (0, 0));
+            let mut fill = [0usize; STRATA];
+            for it in &self.items {
+                let s = usize::from(it.s);
+                if at[s] != usize::MAX {
+                    scratch[at[s] + fill[s]] = (num(it.row), it.id);
+                    fill[s] += 1;
+                }
+            }
+            for s in 0..STRATA {
+                if at[s] != usize::MAX {
+                    let sl = &mut scratch[at[s]..at[s] + self.pool[s] as usize];
+                    let k = want(s) as usize - 1;
+                    sl.select_nth_unstable(k);
+                    thr[s] = sl[k];
+                }
+            }
+        }
+        for it in &self.items {
+            let s = usize::from(it.s);
+            let n = want(s);
+            let taken = if n == 0 {
+                false
+            } else if n >= self.pool[s] {
+                true
+            } else {
+                (num(it.row), it.id) <= thr[s]
+            };
+            if taken {
+                take(it.id);
+            }
         }
     }
 }
 
-/// The seed of the stream of draw `d` in window `v` for action `key`.
-pub fn draw_seed(seed: u64, d: u64, v: usize, key: usize) -> u64 {
-    seed ^ (d + 1).wrapping_mul(0xA24B_AED4_963E_E407)
-        ^ (v as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ (key as u64 + 1).wrapping_mul(0xD6E8_FEB8_6659_FD93)
+const GOLDEN: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// The base of the stream of draw `d` in window `v`: every action of the draw takes its numbers from it, so two cells that look at the same row see the same number.
+pub fn draw_seed(seed: u64, d: u64, v: usize) -> u64 {
+    let mut x =
+        seed ^ (d + 1).wrapping_mul(0xA24B_AED4_963E_E407) ^ (v as u64 + 1).wrapping_mul(GOLDEN);
+    splitmix(&mut x)
+}
+
+/// The numbers of the rows `0..n` of the stream `base` — made once per (draw, window) for every cell that looks at them.
+pub fn numbers(base: u64, n: usize, out: &mut Vec<u64>) {
+    out.clear();
+    out.extend((0..n as u32).map(|r| number(base, r)));
+}
+
+/// The number of table row `row` in the stream `base`: the `row`-th output of splitmix64 started at `base` (counter based: no state, any order).
+pub fn number(base: u64, row: u32) -> u64 {
+    let mut st = base.wrapping_add(u64::from(row).wrapping_mul(GOLDEN));
+    splitmix(&mut st)
 }
 
 fn bit(w: &[u64], r: usize) -> bool {
@@ -157,16 +247,35 @@ pub fn mask_pool(v: &View, entry: usize) -> Pool {
         let dropped = bit(filt, r);
         if x & (MR_DROP | MR_WOULD) == 0 || dropped {
             let s = v.bucket.get(r).copied().unwrap_or(255);
-            p.items.push((k as u32, s));
+            p.items.push(Item {
+                id: k as u32,
+                row: r as u32,
+                s,
+            });
             p.pool[usize::from(s)] += 1;
             p.need[usize::from(s)] += u32::from(dropped);
+            if dropped {
+                p.need_rows.push(r as u32);
+            }
         }
     }
     p
 }
 
 /// The list of the entry with one draw of the filter: the filter's own drops are taken back (their rows are as the batch config has them) and `need` rows of the pool carry the dropped form.
-pub fn draw_list(v: &View, entry: usize, pool: &Pool, seed: u64, out: &mut Vec<u32>) {
+pub fn draw_list(v: &View, entry: usize, pool: &Pool, base: u64, out: &mut Vec<u32>) {
+    draw_list_by(v, entry, pool, |r| number(base, r), &mut Vec::new(), out);
+}
+
+/// `draw_list` with the numbers of the rows given by `num` and a scratch buffer.
+pub fn draw_list_by(
+    v: &View,
+    entry: usize,
+    pool: &Pool,
+    num: impl Fn(u32) -> u64,
+    scratch: &mut Vec<(u64, u32)>,
+    out: &mut Vec<u32>,
+) {
     out.clear();
     let filt = &v.filt[entry];
     out.extend(v.masks[entry].iter().map(|&x| {
@@ -176,7 +285,7 @@ pub fn draw_list(v: &View, entry: usize, pool: &Pool, seed: u64, out: &mut Vec<u
             x
         }
     }));
-    pool.draw(seed, |k| out[k as usize] |= MR_DROP | MR_WOULD);
+    pool.draw_by(num, scratch, |k| out[k as usize] |= MR_DROP | MR_WOULD);
 }
 
 /// The rows a rule action looks at in window `v`: the rows of the entry list (every row of the table without one) that have a lot, as the evaluator takes them.
@@ -198,7 +307,7 @@ fn eligible(v: &View, list: Option<usize>) -> Vec<usize> {
 }
 
 /// The pool of a rule action in window `v` from `f(row) = (the real rule changes the row's outcome, the donor timer does)` over the eligible rows: the items are the rows the timer changes, `need` counts
-/// the rows the real rule changes (by stratum), `pool` the rows the timer changes.
+/// the rows the real rule changes (by stratum; `need_rows` lists them), `pool` the rows the timer changes.
 pub fn rule_pool_by(
     v: &View,
     list: Option<usize>,
@@ -209,8 +318,15 @@ pub fn rule_pool_by(
         let s = v.bucket.get(r).copied().unwrap_or(255);
         let (real, timer) = f(r);
         p.need[usize::from(s)] += u32::from(real);
+        if real {
+            p.need_rows.push(r as u32);
+        }
         if timer {
-            p.items.push((r as u32, s));
+            p.items.push(Item {
+                id: r as u32,
+                row: r as u32,
+                s,
+            });
             p.pool[usize::from(s)] += 1;
         }
     }
@@ -258,25 +374,43 @@ pub fn rule_pool(
     })
 }
 
-/// The three arrays of a rule column drawn: the timer's `(fire, fill_ms, fill_p)` on the drawn rows (all pool rows when `all`: the twin), «never» elsewhere.
+/// The three arrays of a rule column drawn: the timer's `(fire, fill_ms, fill_p)` on the drawn rows (all pool rows when `base` is `None`: the twin), «never» elsewhere.
 pub fn draw_rule(
     v: &View,
     donor: usize,
     pool: &Pool,
-    seed: Option<u64>,
+    base: Option<u64>,
+) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
+    match base {
+        Some(b) => draw_rule_by(v, donor, pool, |r| number(b, r), &mut Vec::new()),
+        None => rule_arrays(v, donor, |put| pool.items.iter().for_each(|it| put(it.id))),
+    }
+}
+
+/// `draw_rule` of a draw, with the numbers of the rows given by `num` and a scratch buffer.
+pub fn draw_rule_by(
+    v: &View,
+    donor: usize,
+    pool: &Pool,
+    num: impl Fn(u32) -> u64,
+    scratch: &mut Vec<(u64, u32)>,
+) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
+    rule_arrays(v, donor, |put| pool.draw_by(num, scratch, put))
+}
+
+fn rule_arrays(
+    v: &View,
+    donor: usize,
+    rows: impl FnOnce(&mut dyn FnMut(u32)),
 ) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
     let n = v.tb.sigs.len();
     let (mut f, mut m, mut pr) = (vec![i64::MAX; n], vec![i64::MAX; n], vec![0i64; n]);
-    let mut put = |r: u32| {
+    rows(&mut |r: u32| {
         let r = r as usize;
         f[r] = v.rules.fire[donor][r];
         m[r] = v.rules.fill_ms[donor][r];
         pr[r] = v.rules.fill_p[donor][r];
-    };
-    match seed {
-        Some(s) => pool.draw(s, &mut put),
-        None => pool.items.iter().for_each(|&(r, _)| put(r)),
-    }
+    });
     (f, m, pr)
 }
 
@@ -311,8 +445,9 @@ pub fn donor_of(views: &[View], rule: usize, list: Option<usize>) -> Option<(usi
         .min_by_key(|&(_, t)| ((t - med).abs(), t))
 }
 
-/// A cell the null judges: a row of the sweep's top list with an action.
+/// A cell the null judges: a cell of the sweep with an action.
 struct Cell {
+    /// Place in the sweep's top list, 1-based; 0 — not in the list (a sampled cell).
     rank: usize,
     id: u64,
     real: VarOut,
@@ -324,16 +459,21 @@ struct Cell {
 /// What the null found for one cell.
 #[derive(Clone, Debug)]
 pub struct CellRes {
+    /// Place in the sweep's top list, 1-based; 0 — the cell is not in the list (a sampled cell).
     pub rank: usize,
     pub id: u64,
     pub describe: String,
     pub action: String,
+    /// The action key: cells with the same key share their pools and their drawn columns.
+    pub key: usize,
     pub real: f64,
     /// The draws' scores, ascending.
     pub null: Vec<f64>,
     pub ge: usize,
     /// Signals the real action takes that the pool has no room for, per draw (the draws take the whole stratum there).
     pub short: u64,
+    /// The draw has no freedom (the same subset every time).
+    pub degenerate: bool,
     /// The signals the real action drops (a filter) or changes (a rule) / the pool a draw takes them from, over the windows.
     pub need: u64,
     pub pool: u64,
@@ -345,6 +485,47 @@ impl CellRes {
     pub fn p(&self) -> f64 {
         (1 + self.ge) as f64 / (self.null.len() + 1) as f64
     }
+
+    /// F1: what the p of this cell stands on — `ok` (the same count per stratum as the real action, a draw with freedom), `short N` (N signals per draw fewer than the real action changes), `degenerate` (the
+    /// same subset every draw: p is 1 or 1 / (draws + 1) by construction), or both.
+    pub fn label(&self) -> String {
+        let mut v: Vec<String> = Vec::new();
+        if self.short > 0 {
+            v.push(format!("short {}", self.short));
+        }
+        if self.degenerate {
+            v.push("degenerate".to_string());
+        }
+        if v.is_empty() {
+            "ok".to_string()
+        } else {
+            v.join(", ")
+        }
+    }
+}
+
+/// F3: what the blind sample was drawn from.
+#[derive(Clone, Debug, Default)]
+pub struct SampleInfo {
+    /// Cells asked for, cells taken.
+    pub asked: usize,
+    pub taken: usize,
+    /// The cells of the sweep that have an action (the population), the strata (rule column × entry) they fall in.
+    pub population: u64,
+    pub strata: usize,
+    /// The cells (and strata) of the sweep left out because they have no action.
+    pub cells_without_action: u64,
+    pub strata_without_action: usize,
+}
+
+/// Where the wall of a run went, seconds (the pools of the actions, the twins, the drawn columns, the walks of the draws, the second walks on the reference kernel).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Split {
+    pub pools: f64,
+    pub twin: f64,
+    pub draw: f64,
+    pub walk: f64,
+    pub verify: f64,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -357,6 +538,8 @@ pub struct SigNull {
     pub no_action: usize,
     /// Whether the best row of the sweep is among the cells.
     pub leader: bool,
+    /// F3: the sample the cells were drawn as (`None`: the best rows).
+    pub sample: Option<SampleInfo>,
     /// The best real score among the cells, and for each draw the best score among the cells (ascending).
     pub best_real: f64,
     pub best_null: Vec<f64>,
@@ -365,7 +548,11 @@ pub struct SigNull {
     pub status: String,
     pub wall_s: f64,
     pub chunks: usize,
+    pub blocks: usize,
+    pub split: Split,
     pub panel: Option<serde_json::Value>,
+    /// F4 (`Cfg::ident`): `key,window,kind,sym,level,sig_ms` — the rows each action changes (`need`) and its pool.
+    pub ident: Option<String>,
     /// With `Cfg::keep`: the walked result of every cell of every draw, draw by draw, the cells of a draw in order.
     pub outs: Vec<VarOut>,
 }
@@ -386,46 +573,82 @@ impl SigNull {
         (1 + self.best_ge) as f64 / (self.best_null.len() + 1) as f64
     }
 
+    /// F1: how many of the cells are short, how many degenerate.
+    pub fn n_short(&self) -> usize {
+        self.cells.iter().filter(|c| c.short > 0).count()
+    }
+
+    pub fn n_degenerate(&self) -> usize {
+        self.cells.iter().filter(|c| c.degenerate).count()
+    }
+
     pub fn to_json(&self) -> serde_json::Value {
         let cells: Vec<_> = self
             .cells
             .iter()
             .map(|c| {
                 json!({
-                    "rank_in_sweep": c.rank,
+                    "rank_in_sweep": (c.rank > 0).then_some(c.rank),
                     "variant_id": c.id,
                     "describe": c.describe,
                     "action": c.action,
+                    "action_key": c.key,
                     "real_score": c.real,
                     "null_p50": pctl(&c.null, 50),
                     "null_p95": pctl(&c.null, 95),
                     "null_max": c.null.last(),
                     "draws_ge_real": c.ge,
                     "p": c.p(),
+                    "label": c.label(),
                     "real_minus_null_p50": c.real - pctl(&c.null, 50),
                     "signals_the_action_changes": c.need,
                     "signals_in_the_pool": c.pool,
                     "short_signals_per_draw": c.short,
+                    "degenerate": c.degenerate,
                     "twin_timer_on_all": c.twin,
                 })
             })
             .collect();
         let mut j = json!({
             "status": self.status,
-            "kind": "same-count month-stratified signal-level null (RULEBOOK §3, record tk1108-turbo-critic-plugin §3 row D / §4)",
+            "kind": "same-count month-stratified signal-level null (RULEBOOK §3, record tk1108-turbo-critic-plugin §3 row D / §4; TK-1114 part N: one number per (draw, window, row) shared by the cells, labels, blind sample)",
             "draws": self.draws,
             "seed": self.seed,
             "strata": "window × month bucket",
             "rows_scanned_in_top_list": self.scanned,
             "rows_without_action": self.no_action,
             "best_row_of_the_sweep_is_judged": self.leader,
+            "cells_short": self.n_short(),
+            "cells_degenerate": self.n_degenerate(),
             "cells": cells,
             "verified_draws_on_reference_kernel": self.verified,
             "chunks": self.chunks,
+            "blocks": self.blocks,
             "wall_s": self.wall_s,
+            "wall_split_s": {
+                "pools": self.split.pools,
+                "twin": self.split.twin,
+                "drawn_columns": self.split.draw,
+                "walks": self.split.walk,
+                "verify_on_reference_kernel": self.split.verify,
+            },
         });
+        if let Some(s) = &self.sample {
+            j["sample"] = json!({
+                "asked": s.asked,
+                "taken": s.taken,
+                "cells_of_the_sweep_with_an_action": s.population,
+                "strata_rule_column_x_entry": s.strata,
+                "cells_without_action_left_out": s.cells_without_action,
+                "strata_without_action_left_out": s.strata_without_action,
+                "blind_to_the_score": true,
+            });
+        }
         if self.applicable() {
             j["best_of_cells"] = json!({
+                "cells": self.cells.len(),
+                "cells_short": self.n_short(),
+                "cells_degenerate": self.n_degenerate(),
                 "real_best": self.best_real,
                 "null_best_p50": pctl(&self.best_null, 50),
                 "null_best_p95": pctl(&self.best_null, 95),
@@ -441,7 +664,12 @@ impl SigNull {
             "signal-level null (same count per window × month, {} draws, seed {}): {}\n",
             self.draws, self.seed, self.status
         );
-        if self.applicable() && !self.leader {
+        if let Some(i) = &self.sample {
+            s.push_str(&format!(
+                "  blind sample: {} of the {} cells of the sweep that have an action ({} asked; {} strata of rule column × entry; {} cells in {} strata have no action and are left out); the best of the sample is judged, not the best row of the sweep\n",
+                i.taken, i.population, i.asked, i.strata, i.cells_without_action, i.strata_without_action
+            ));
+        } else if self.applicable() && !self.leader {
             s.push_str(&format!(
                 "  the best row of the sweep has no filter entry and no rule: not judged; the first row with an action is rank {} ({} of the {} rows looked at have none)\n",
                 self.cells[0].rank, self.no_action, self.scanned
@@ -449,8 +677,8 @@ impl SigNull {
         }
         for c in &self.cells {
             s.push_str(&format!(
-                "  rank {} id {} [{}] {}: real {:.3}, draws p50 {:.3} p95 {:.3} max {:.3}, {} of {} draws ≥ real, p {:.4}; the action changes {} signals, the pool holds {} (short {}){}\n",
-                c.rank,
+                "  rank {} id {} [{}] {}: real {:.3}, draws p50 {:.3} p95 {:.3} max {:.3}, {} of {} draws ≥ real, p {:.4} [{}]; the action changes {} signals, the pool holds {}{}\n",
+                if c.rank > 0 { c.rank.to_string() } else { "n/a".to_string() },
                 c.id,
                 c.action,
                 c.describe,
@@ -461,16 +689,18 @@ impl SigNull {
                 c.ge,
                 c.null.len(),
                 c.p(),
+                c.label(),
                 c.need,
                 c.pool,
-                c.short,
                 c.twin.map_or(String::new(), |t| format!("; the timer on every signal it changes: {t:.3}")),
             ));
         }
         if self.applicable() && self.cells.len() > 1 {
             s.push_str(&format!(
-                "  best of {} cells: real {:.3}, best of the draws p50 {:.3} p95 {:.3}, {} of {} ≥ real, p {:.4}\n",
+                "  best of {} cells ({} short, {} degenerate): real {:.3}, best of the draws p50 {:.3} p95 {:.3}, {} of {} ≥ real, p {:.4}\n",
                 self.cells.len(),
+                self.n_short(),
+                self.n_degenerate(),
                 self.best_real,
                 pctl(&self.best_null, 50),
                 pctl(&self.best_null, 95),
@@ -500,12 +730,12 @@ fn same_vec(a: &VarOut, b: &VarOut) -> bool {
 /// The variants of a list walked by the evaluator on `views`, by their place in the list.
 fn walk_list(
     views: &[View],
-    cells: Vec<(ExitC, PortC)>,
+    cells: &[(ExitC, PortC)],
     eo: &EvalOpts,
     rung: u8,
 ) -> Result<Vec<VarOut>> {
     let n = cells.len();
-    let (exits, ports): (Vec<ExitC>, Vec<PortC>) = cells.into_iter().unzip();
+    let (exits, ports): (Vec<ExitC>, Vec<PortC>) = cells.iter().cloned().unzip();
     let src = Source::List {
         names: (0..n).map(|i| format!("c{i}")).collect(),
         exits,
@@ -532,7 +762,86 @@ fn walk_list(
         .collect()
 }
 
-/// The cells of the top list the null can judge: the first `cfg.cells` rows (of the first `cfg.scan`) with a mask or a rule action.
+/// What a cell's action is before it has a shape.
+#[derive(Clone, Copy, Debug)]
+enum Kind {
+    Mask(usize),
+    Rule {
+        rule: usize,
+        donor: usize,
+        list: Option<usize>,
+    },
+}
+
+/// The distinct exit shapes of the judged cells (the exit config but the rule): the pool of a rule action depends on them.
+#[derive(Default)]
+struct Shapes {
+    by_text: HashMap<String, usize>,
+    exits: Vec<ExitC>,
+}
+
+impl Shapes {
+    fn index(&mut self, e: &ExitC) -> usize {
+        let text = format!(
+            "{:?}",
+            ExitC {
+                rule: None,
+                ..e.clone()
+            }
+        );
+        let next = self.exits.len();
+        let at = *self.by_text.entry(text).or_insert(next);
+        if at == next {
+            self.exits.push(e.clone());
+        }
+        at
+    }
+
+    fn act(&mut self, kind: Kind, exit: &ExitC) -> Act {
+        match kind {
+            Kind::Mask(entry) => Act::Mask { entry },
+            Kind::Rule { rule, donor, list } => Act::Rule {
+                rule,
+                donor,
+                list,
+                shape: self.index(exit),
+            },
+        }
+    }
+}
+
+type Donors = HashMap<(usize, Option<usize>), Option<usize>>;
+
+/// The action of a cell with rule column `rule` and entry config `mask`: the filter of the entry when it has one (every window has its drops), else the rule with the timer it is drawn from; `None` — nothing to draw.
+fn kind_of(
+    views: &[View],
+    entries: &[Entry],
+    rule: Option<usize>,
+    mask: usize,
+    donors: &mut Donors,
+) -> Option<Kind> {
+    let filtered = entries.get(mask).is_some_and(|e| e.from.is_some())
+        && views.iter().all(|w| w.filt.get(mask).is_some());
+    if filtered {
+        return Some(Kind::Mask(mask));
+    }
+    let rule = rule?;
+    let list = (!views[0].masks.is_empty()).then_some(mask);
+    let donor = *donors
+        .entry((rule, list))
+        .or_insert_with(|| donor_of(views, rule, list).map(|d| d.0));
+    donor.map(|donor| Kind::Rule { rule, donor, list })
+}
+
+/// The cells the null judges: the first `cfg.cells` rows (of the first `cfg.scan`) of the sweep's top list with a mask or a rule action.
+struct Picked {
+    cells: Vec<Cell>,
+    shapes: Vec<ExitC>,
+    scanned: usize,
+    no_action: usize,
+    sample: Option<SampleInfo>,
+}
+
 fn pick_cells(
     views: &[View],
     src: &Source,
@@ -540,48 +849,234 @@ fn pick_cells(
     entries: &[Entry],
     eo: &EvalOpts,
     cfg: &Cfg,
-) -> Result<(Vec<Cell>, usize, usize)> {
+) -> Result<Picked> {
     let (mut cells, mut scanned, mut none) = (Vec::new(), 0, 0);
+    let (mut shapes, mut donors) = (Shapes::default(), Donors::new());
     for (rank, v) in top.iter().enumerate().take(cfg.scan) {
         if cells.len() >= cfg.cells.max(1) {
             break;
         }
         scanned += 1;
         let (exit, port) = src.cell_of(v.id, eo.side, eo.lat_ms)?;
-        let filtered = entries
-            .get(usize::from(port.mask))
-            .is_some_and(|e| e.from.is_some())
-            && views
-                .iter()
-                .all(|w| w.filt.get(usize::from(port.mask)).is_some());
-        let act = if filtered {
-            Some(Act::Mask {
-                entry: usize::from(port.mask),
-            })
-        } else if let Some(rule) = exit.rule {
-            let list = (!views[0].masks.is_empty()).then_some(usize::from(port.mask));
-            donor_of(views, rule, list).map(|(donor, _)| Act::Rule {
-                rule,
-                donor,
-                list,
-                cell: cells.len(),
-            })
-        } else {
-            None
-        };
-        match act {
-            Some(act) => cells.push(Cell {
-                rank: rank + 1,
-                id: v.id,
-                real: v.clone(),
-                exit,
-                port,
-                act,
-            }),
+        match kind_of(
+            views,
+            entries,
+            exit.rule,
+            usize::from(port.mask),
+            &mut donors,
+        ) {
+            Some(kind) => {
+                let act = shapes.act(kind, &exit);
+                cells.push(Cell {
+                    rank: rank + 1,
+                    id: v.id,
+                    real: v.clone(),
+                    exit,
+                    port,
+                    act,
+                });
+            }
             None => none += 1,
         }
     }
-    Ok((cells, scanned, none))
+    Ok(Picked {
+        cells,
+        shapes: shapes.exits,
+        scanned,
+        no_action: none,
+        sample: None,
+    })
+}
+
+/// The cells of one stratum (rule column × entry) of the sweep: a product of exit configs and portfolio configs, or the cells of a list.
+enum Members {
+    Product {
+        es: std::rc::Rc<Vec<u64>>,
+        ps: std::rc::Rc<Vec<u64>>,
+        np_all: u64,
+    },
+    Ids(Vec<u64>),
+}
+
+impl Members {
+    fn len(&self) -> u64 {
+        match self {
+            Members::Product { es, ps, .. } => es.len() as u64 * ps.len() as u64,
+            Members::Ids(v) => v.len() as u64,
+        }
+    }
+
+    fn id_at(&self, j: u64) -> u64 {
+        match self {
+            Members::Product { es, ps, np_all } => {
+                let n = ps.len() as u64;
+                es[(j / n) as usize] * np_all + ps[(j % n) as usize]
+            }
+            Members::Ids(v) => v[j as usize],
+        }
+    }
+}
+
+struct Stratum {
+    kind: Kind,
+    members: Members,
+}
+
+/// The strata of the sweep with an action, and what was left out: (strata, cells without an action, strata without).
+fn strata_of(
+    views: &[View],
+    src: &Source,
+    entries: &[Entry],
+    eo: &EvalOpts,
+) -> (Vec<Stratum>, u64, usize) {
+    use std::collections::BTreeMap;
+    use std::rc::Rc;
+    let mut donors = Donors::new();
+    let (mut out, mut lost, mut lost_strata) = (Vec::new(), 0u64, 0usize);
+    let mut put = |rule: Option<usize>, mask: u16, members: Members| match kind_of(
+        views,
+        entries,
+        rule,
+        usize::from(mask),
+        &mut donors,
+    ) {
+        Some(kind) => out.push(Stratum { kind, members }),
+        None => {
+            lost += members.len();
+            lost_strata += 1;
+        }
+    };
+    match src {
+        Source::Grid { pgrid, .. } => {
+            let mut es: BTreeMap<Option<usize>, Vec<u64>> = BTreeMap::new();
+            for e in 0..src.e_count() {
+                if let Ok(c) = src.exit_at(e, eo.side, eo.lat_ms) {
+                    es.entry(c.rule).or_default().push(e);
+                }
+            }
+            let mut ps: BTreeMap<u16, Vec<u64>> = BTreeMap::new();
+            for p in 0..pgrid.np_all {
+                if let Some(pc) = pgrid.portc_of_id(p).filter(|pc| pgrid.valid(pc)) {
+                    ps.entry(pc.mask).or_default().push(p);
+                }
+            }
+            let es: Vec<(Option<usize>, Rc<Vec<u64>>)> =
+                es.into_iter().map(|(r, v)| (r, Rc::new(v))).collect();
+            for (mask, p) in ps {
+                let p = Rc::new(p);
+                for (rule, e) in &es {
+                    put(
+                        *rule,
+                        mask,
+                        Members::Product {
+                            es: e.clone(),
+                            ps: p.clone(),
+                            np_all: pgrid.np_all,
+                        },
+                    );
+                }
+            }
+        }
+        Source::List { exits, ports, .. } => {
+            let mut by: BTreeMap<(u16, Option<usize>), Vec<u64>> = BTreeMap::new();
+            for (i, (e, p)) in exits.iter().zip(ports).enumerate() {
+                by.entry((p.mask, e.rule)).or_default().push(i as u64);
+            }
+            for ((mask, rule), ids) in by {
+                put(rule, mask, Members::Ids(ids));
+            }
+        }
+    }
+    (out, lost, lost_strata)
+}
+
+/// How many cells of each stratum a sample of `k` takes: in proportion to the sizes (largest remainders, ties to the earlier stratum); everything when `k` reaches the population.
+fn allocate(sizes: &[u64], k: u64) -> Vec<u64> {
+    let total: u64 = sizes.iter().sum();
+    if k >= total {
+        return sizes.to_vec();
+    }
+    let quota = |s: u64| u128::from(k) * u128::from(s);
+    let mut n: Vec<u64> = sizes
+        .iter()
+        .map(|&s| (quota(s) / u128::from(total)) as u64)
+        .collect();
+    let mut rem: Vec<(u128, usize)> = sizes
+        .iter()
+        .enumerate()
+        .map(|(i, &s)| (quota(s) % u128::from(total), i))
+        .collect();
+    let left = (k - n.iter().sum::<u64>()) as usize;
+    rem.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    for &(_, i) in rem.iter().take(left) {
+        n[i] += 1;
+    }
+    n
+}
+
+/// `n` distinct numbers of `0..total` (Floyd's algorithm), ascending.
+fn floyd(total: u64, n: u64, st: &mut u64) -> Vec<u64> {
+    let mut chosen: std::collections::HashSet<u64> = std::collections::HashSet::new();
+    for j in (total - n)..total {
+        let t = ((u128::from(splitmix(st)) * u128::from(j + 1)) >> 64) as u64;
+        if !chosen.insert(t) {
+            chosen.insert(j);
+        }
+    }
+    let mut v: Vec<u64> = chosen.into_iter().collect();
+    v.sort_unstable();
+    v
+}
+
+/// F3: `cfg.sample` cells of the sweep that have an action, drawn by the seed and blind to the score: the strata (rule column × entry) get cells in proportion to their sizes, inside a stratum the cells are
+/// uniform without replacement.
+fn sample_cells(
+    views: &[View],
+    src: &Source,
+    entries: &[Entry],
+    eo: &EvalOpts,
+    cfg: &Cfg,
+) -> Result<Picked> {
+    let (strata, lost, lost_strata) = strata_of(views, src, entries, eo);
+    let sizes: Vec<u64> = strata.iter().map(|s| s.members.len()).collect();
+    let population: u64 = sizes.iter().sum();
+    let take = allocate(&sizes, cfg.sample as u64);
+    let (mut cells, mut shapes) = (Vec::new(), Shapes::default());
+    for (i, (st, &n)) in strata.iter().zip(&take).enumerate() {
+        if n == 0 {
+            continue;
+        }
+        let mut rng = cfg.seed ^ 0x5A3C_91E7_D2B4_6F08 ^ (i as u64 + 1).wrapping_mul(GOLDEN);
+        for j in floyd(st.members.len(), n, &mut rng) {
+            let id = st.members.id_at(j);
+            let (exit, port) = src.cell_of(id, eo.side, eo.lat_ms)?;
+            let act = shapes.act(st.kind, &exit);
+            cells.push(Cell {
+                rank: 0,
+                id,
+                real: VarOut::default(),
+                exit,
+                port,
+                act,
+            });
+        }
+    }
+    cells.sort_by_key(|c| c.id);
+    let taken = cells.len();
+    Ok(Picked {
+        cells,
+        shapes: shapes.exits,
+        scanned: 0,
+        no_action: 0,
+        sample: Some(SampleInfo {
+            asked: cfg.sample,
+            taken,
+            population,
+            strata: strata.len(),
+            cells_without_action: lost,
+            strata_without_action: lost_strata,
+        }),
+    })
 }
 
 fn check_aligned(views: &[View]) -> Result<(usize, usize)> {
@@ -595,7 +1090,241 @@ fn check_aligned(views: &[View]) -> Result<(usize, usize)> {
     Ok((m, r))
 }
 
-/// The null of the cells of the sweep's top list `top` (best first, `VarOut` of the sweep). `views` get drawn mask lists and rule columns for the time of a chunk of draws and are given back as they were.
+/// What the pools of one action say, over the windows.
+#[derive(Clone, Copy, Debug, Default)]
+struct KeyStat {
+    short: u64,
+    need: u64,
+    pool: u64,
+    degenerate: bool,
+}
+
+fn stat_of(ps: &[Pool]) -> KeyStat {
+    let sum = |f: &dyn Fn(&Pool) -> u64| ps.iter().map(f).sum::<u64>();
+    KeyStat {
+        short: sum(&Pool::short),
+        need: sum(&|p| p.need.iter().map(|&x| u64::from(x)).sum()),
+        pool: sum(&|p| p.pool.iter().map(|&x| u64::from(x)).sum()),
+        degenerate: ps.iter().all(Pool::degenerate),
+    }
+}
+
+/// The pools of the actions `ids` (one per window each), the actions spread over `threads` workers.
+fn build_pools(
+    ids: &[usize],
+    keys: &[Act],
+    views: &[View],
+    shapes: &[ExitC],
+    kernel: Kernel,
+    threads: usize,
+) -> Vec<Vec<Pool>> {
+    let work = |kid: usize| -> Vec<Pool> {
+        views
+            .iter()
+            .map(|v| match keys[kid] {
+                Act::Mask { entry } => mask_pool(v, entry),
+                Act::Rule {
+                    rule,
+                    donor,
+                    list,
+                    shape,
+                } => rule_pool(v, (rule, donor), list, &shapes[shape], kernel),
+            })
+            .collect()
+    };
+    let n = threads.clamp(1, ids.len().max(1));
+    if n == 1 {
+        return ids.iter().map(|&k| work(k)).collect();
+    }
+    let parts: Vec<Vec<(usize, Vec<Pool>)>> = std::thread::scope(|s| {
+        let work = &work;
+        let hs: Vec<_> = (0..n)
+            .map(|t| {
+                s.spawn(move || {
+                    ids.iter()
+                        .enumerate()
+                        .filter(|(i, _)| i % n == t)
+                        .map(|(i, &k)| (i, work(k)))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        hs.into_iter()
+            .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    });
+    let mut out: Vec<Option<Vec<Pool>>> = vec![None; ids.len()];
+    for (i, p) in parts.into_iter().flatten() {
+        out[i] = Some(p);
+    }
+    out.into_iter().map(Option::unwrap_or_default).collect()
+}
+
+/// F4: the identity of the rows an action changes and of its pool: `key,window,kind,sym,level,sig_ms`.
+fn push_ident(out: &mut String, kid: usize, views: &[View], ps: &[Pool]) {
+    use std::fmt::Write;
+    for (v, p) in views.iter().zip(ps) {
+        let at = |r: u32| {
+            let sg = &v.tb.sigs[r as usize];
+            let sym =
+                v.tb.meta
+                    .syms
+                    .get(usize::from(sg.sym))
+                    .map_or("?", |x| x.as_str());
+            (sym, sg.level, sg.sig_ms)
+        };
+        for &r in &p.need_rows {
+            let (sym, level, ms) = at(r);
+            let _ = writeln!(out, "{kid},{},need,{sym},{level},{ms}", v.tb.meta.window);
+        }
+        for it in &p.items {
+            let (sym, level, ms) = at(it.row);
+            let _ = writeln!(out, "{kid},{},pool,{sym},{level},{ms}", v.tb.meta.window);
+        }
+    }
+}
+
+/// The actions in blocks that fit `mem` bytes (the pools of the block and `draws` columns of each of its actions): `cost[k] = (bytes of the pools, bytes of one draw's columns and cells)`. A block is a run of
+/// consecutive actions; its chunk is how many draws are made at once.
+fn plan_blocks(cost: &[(u64, u64)], draws: usize, mem: u64) -> Vec<(Vec<usize>, usize)> {
+    let d = draws as u64;
+    let fits = |pool: u64, per: u64| pool.saturating_add(per.saturating_mul(d)) <= mem;
+    let close = |keys: Vec<usize>, pool: u64, per: u64| {
+        let chunk = (mem.saturating_sub(pool) / per.max(1)).clamp(1, d.max(1)) as usize;
+        (keys, chunk)
+    };
+    let (mut out, mut cur) = (Vec::new(), Vec::new());
+    let (mut pool, mut per) = (0u64, 0u64);
+    for (k, &(p, c)) in cost.iter().enumerate() {
+        if !cur.is_empty() && !fits(pool + p, per + c) {
+            out.push(close(std::mem::take(&mut cur), pool, per));
+            (pool, per) = (0, 0);
+        }
+        cur.push(k);
+        pool += p;
+        per += c;
+    }
+    if !cur.is_empty() {
+        out.push(close(cur, pool, per));
+    }
+    out
+}
+
+/// One drawn column of an action in one window.
+enum Col {
+    Mask(Vec<u32>),
+    Rule(Vec<i64>, Vec<i64>, Vec<i64>),
+}
+
+/// The columns of one draw, `[window][action of the block]`, and (for the panel) the subsets taken, `(action, window, ids)`.
+struct Drawn {
+    cols: Vec<Vec<Col>>,
+    picks: Vec<(usize, usize, Vec<u32>)>,
+}
+
+fn make_draw(
+    d: usize,
+    views: &[View],
+    pools: &[Vec<Pool>],
+    (bkeys, keys): (&[usize], &[Act]),
+    (seed, n_panel): (u64, usize),
+    (nums, scratch): (&mut Vec<u64>, &mut Vec<(u64, u32)>),
+) -> Drawn {
+    let (mut cols, mut picks) = (Vec::with_capacity(views.len()), Vec::new());
+    for (vi, v) in views.iter().enumerate() {
+        numbers(draw_seed(seed, d as u64, vi), v.tb.sigs.len(), nums);
+        let mut row = Vec::with_capacity(bkeys.len());
+        for (bi, &kid) in bkeys.iter().enumerate() {
+            let pool = &pools[bi][vi];
+            let num = |r: u32| nums[r as usize];
+            if d < n_panel {
+                let mut ids: Vec<u32> = Vec::new();
+                pool.draw_by(num, scratch, |i| ids.push(i));
+                picks.push((kid, vi, ids));
+            }
+            row.push(match keys[kid] {
+                Act::Mask { entry } => {
+                    let mut out = Vec::new();
+                    draw_list_by(v, entry, pool, num, scratch, &mut out);
+                    Col::Mask(out)
+                }
+                Act::Rule { donor, .. } => {
+                    let (f, m, p) = draw_rule_by(v, donor, pool, num, scratch);
+                    Col::Rule(f, m, p)
+                }
+            });
+        }
+        cols.push(row);
+    }
+    Drawn { cols, picks }
+}
+
+/// The columns of the draws `d0..d1`, the draws spread over `threads` workers (the draws are independent: a number is by (seed, draw, window, row)).
+fn make_draws(
+    (d0, d1): (usize, usize),
+    views: &[View],
+    pools: &[Vec<Pool>],
+    ks: (&[usize], &[Act]),
+    sp: (u64, usize),
+    threads: usize,
+) -> Vec<Drawn> {
+    let n = threads.clamp(1, (d1 - d0).max(1));
+    let work = |t: usize| -> Vec<(usize, Drawn)> {
+        let (mut nums, mut scratch) = (Vec::new(), Vec::new());
+        (d0..d1)
+            .filter(|d| (d - d0) % n == t)
+            .map(|d| {
+                (
+                    d,
+                    make_draw(d, views, pools, ks, sp, (&mut nums, &mut scratch)),
+                )
+            })
+            .collect()
+    };
+    let parts: Vec<Vec<(usize, Drawn)>> = if n == 1 {
+        vec![work(0)]
+    } else {
+        std::thread::scope(|s| {
+            let work = &work;
+            let hs: Vec<_> = (0..n).map(|t| s.spawn(move || work(t))).collect();
+            hs.into_iter()
+                .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+                .collect()
+        })
+    };
+    let mut out: Vec<Option<Drawn>> = (d0..d1).map(|_| None).collect();
+    for (d, dd) in parts.into_iter().flatten() {
+        out[d - d0] = Some(dd);
+    }
+    out.into_iter()
+        .map(|x| {
+            x.unwrap_or(Drawn {
+                cols: Vec::new(),
+                picks: Vec::new(),
+            })
+        })
+        .collect()
+}
+
+fn truncate_rules(v: &mut View, n: usize) {
+    v.rules.names.truncate(n);
+    v.rules.fire.truncate(n);
+    v.rules.fill_ms.truncate(n);
+    v.rules.fill_p.truncate(n);
+}
+
+/// Where the panel of the reference implementation goes.
+pub fn panel_path(out: &std::path::Path) -> PathBuf {
+    out.join("signull-panel.json")
+}
+
+/// Where the identity of the rows of the pools goes.
+pub fn ident_path(out: &std::path::Path) -> PathBuf {
+    out.join("signull-ident.csv")
+}
+
+/// The null of the cells of the sweep's top list `top` (best first, `VarOut` of the sweep), or of a blind sample of its cells (`cfg.sample`). `views` get drawn mask lists and rule columns for the time of a
+/// chunk of draws and are given back as they were.
 pub fn run(
     views: &mut [View],
     src: &Source,
@@ -612,254 +1341,315 @@ pub fn run(
         bail!("no windows");
     }
     let (m_base, r_base) = check_aligned(views)?;
-    let (cells, scanned, no_action) = pick_cells(views, src, top, entries, eo, cfg)?;
+    let picked = if cfg.sample > 0 {
+        sample_cells(views, src, entries, eo, cfg)?
+    } else {
+        pick_cells(views, src, top, entries, eo, cfg)?
+    };
+    let Picked {
+        mut cells,
+        shapes,
+        scanned,
+        no_action,
+        sample,
+    } = picked;
     if cells.is_empty() {
         return Ok(SigNull {
             scanned,
             no_action,
             draws: cfg.draws,
             seed: cfg.seed,
-            status: format!(
-                "не применимо: none of the {scanned} best rows of the sweep has a filter entry (`from=` line) or a rule exit with a timer column to draw from"
-            ),
+            sample,
+            status: if cfg.sample > 0 {
+                "не применимо: no cell of the sweep has a filter entry (`from=` line) or a rule exit with a timer column to draw from".to_string()
+            } else {
+                format!("не применимо: none of the {scanned} best rows of the sweep has a filter entry (`from=` line) or a rule exit with a timer column to draw from")
+            },
             wall_s: t0.elapsed().as_secs_f64(),
             ..SigNull::default()
         });
     }
-    // the real cells walked again as a list must be the sweep's own results, bit for bit: the decoding of the cell and the list path are right
-    let again = walk_list(
-        views,
-        cells.iter().map(|c| (c.exit.clone(), c.port)).collect(),
-        eo,
-        eo.rung,
-    )?;
-    for (c, a) in cells.iter().zip(&again) {
-        if !same_vec(&c.real, a) {
-            bail!(
-                "self-check: cell {} (rank {}) walked as a list differs from the sweep's result",
-                c.id,
-                c.rank
-            );
+    // the real cells walked as a list: the cells that are in the sweep's top list must be the sweep's own results, bit for bit (the decoding of the cell and the list path are right); a sampled cell
+    // outside the list has no sweep result to compare with, its walk is its real score
+    let pairs: Vec<(ExitC, PortC)> = cells.iter().map(|c| (c.exit.clone(), c.port)).collect();
+    let again = walk_list(views, &pairs, eo, eo.rung)?;
+    let in_top: HashMap<u64, (usize, &VarOut)> = top
+        .iter()
+        .enumerate()
+        .map(|(i, v)| (v.id, (i + 1, v)))
+        .collect();
+    for (c, a) in cells.iter_mut().zip(again) {
+        if let Some(&(rank, t)) = in_top.get(&c.id) {
+            if !same_vec(t, &a) {
+                bail!(
+                    "self-check: cell {} (rank {}) walked as a list differs from the sweep's result",
+                    c.id,
+                    rank
+                );
+            }
+            c.rank = rank;
         }
+        c.real = a;
     }
-    // the actions of the cells, once each, and their pools by window
+    // the actions of the cells, once each
     let kernel = eval::kernel_of(eo.rung);
     let mut keys: Vec<Act> = Vec::new();
+    let mut key_of: HashMap<Act, usize> = HashMap::new();
     for c in &cells {
-        if !keys.contains(&c.act) {
+        key_of.entry(c.act).or_insert_with(|| {
             keys.push(c.act);
-        }
+            keys.len() - 1
+        });
     }
-    let key_of: HashMap<Act, usize> = keys.iter().enumerate().map(|(i, a)| (*a, i)).collect();
-    let pools: Vec<Vec<Pool>> = keys
+    let cell_key: Vec<usize> = cells.iter().map(|c| key_of[&c.act]).collect();
+    let mut cells_of = vec![0u64; keys.len()];
+    for &k in &cell_key {
+        cells_of[k] += 1;
+    }
+    // memory of an action: its pools (an item and a row id per pool row) and, per draw, its column in every window and the draw's list entries of its cells
+    let list_b = 3 * (std::mem::size_of::<ExitC>() + std::mem::size_of::<PortC>()) as u64 + 64;
+    let cost: Vec<(u64, u64)> = keys
         .iter()
-        .map(|a| {
-            views
-                .iter()
-                .map(|v| match *a {
-                    Act::Mask { entry } => mask_pool(v, entry),
-                    Act::Rule {
-                        rule,
-                        donor,
-                        list,
-                        cell,
-                    } => rule_pool(v, (rule, donor), list, &cells[cell].exit, kernel),
-                })
-                .collect()
+        .zip(&cells_of)
+        .map(|(a, &n)| {
+            let (rows, col) = views.iter().fold((0u64, 0u64), |(r, c), v| match a {
+                Act::Mask { entry } => {
+                    let n = v.masks[*entry].len() as u64;
+                    (r + n, c + 4 * n)
+                }
+                Act::Rule { .. } => {
+                    let n = v.tb.sigs.len() as u64;
+                    (r + n, c + 24 * n)
+                }
+            });
+            (16 * rows, col + n * list_b)
         })
         .collect();
-    // memory of one draw: its column of every action in every window
-    let per_draw: u64 = keys
-        .iter()
-        .map(|a| {
-            views
-                .iter()
-                .map(|v| match a {
-                    Act::Mask { entry } => 4 * v.masks[*entry].len() as u64,
-                    Act::Rule { .. } => 24 * v.tb.sigs.len() as u64,
-                })
-                .sum::<u64>()
-        })
-        .sum::<u64>()
-        .max(1);
-    let chunk = ((cfg.mem_bytes / per_draw).max(1) as usize).min(cfg.draws);
-    let k = cells.len();
+    let blocks = plan_blocks(&cost, cfg.draws, cfg.mem_bytes);
+    let k_all = cells.len();
     let mut res: Vec<CellRes> = cells
         .iter()
-        .map(|c| {
-            let ps = &pools[key_of[&c.act]];
-            CellRes {
-                rank: c.rank,
-                id: c.id,
-                describe: src.describe(c.id),
-                action: match c.act {
-                    Act::Mask { entry } => format!("mask en={}", entries[entry].id),
-                    Act::Rule { rule, donor, .. } => format!(
-                        "rule {} ← timer {}",
-                        views[0].rules.names[rule], views[0].rules.names[donor]
-                    ),
-                },
-                real: eo.rank.score(&c.real),
-                null: Vec::with_capacity(cfg.draws),
-                ge: 0,
-                short: ps.iter().map(Pool::short).sum(),
-                need: ps
-                    .iter()
-                    .map(|p| p.need.iter().map(|&x| u64::from(x)).sum::<u64>())
-                    .sum(),
-                pool: ps
-                    .iter()
-                    .map(|p| p.pool.iter().map(|&x| u64::from(x)).sum::<u64>())
-                    .sum(),
-                twin: None,
-            }
+        .zip(&cell_key)
+        .map(|(c, &kid)| CellRes {
+            rank: c.rank,
+            id: c.id,
+            describe: src.describe(c.id),
+            action: match c.act {
+                Act::Mask { entry } => format!("mask en={}", entries[entry].id),
+                Act::Rule { rule, donor, .. } => format!(
+                    "rule {} ← timer {}",
+                    views[0].rules.names[rule], views[0].rules.names[donor]
+                ),
+            },
+            key: kid,
+            real: eo.rank.score(&c.real),
+            null: Vec::with_capacity(cfg.draws),
+            ge: 0,
+            short: 0,
+            degenerate: false,
+            need: 0,
+            pool: 0,
+            twin: None,
         })
         .collect();
-    let mut best_null: Vec<f64> = Vec::with_capacity(cfg.draws);
-    let mut outs: Vec<VarOut> = Vec::new();
-    let mut panel_draws: Vec<serde_json::Value> = Vec::new();
-    // the twin of a rule: the timer on every signal it fires on
-    if keys.iter().any(|a| matches!(a, Act::Rule { .. })) {
-        let mut col_of = vec![usize::MAX; keys.len()];
-        for (kid, a) in keys.iter().enumerate() {
-            if let Act::Rule { donor, .. } = *a {
-                col_of[kid] = views[0].rules.names.len();
-                for (vi, v) in views.iter_mut().enumerate() {
-                    let (f, m, p) = draw_rule(v, donor, &pools[kid][vi], None);
-                    v.rules.names.push(format!("twin{kid}"));
-                    v.rules.fire.push(f);
-                    v.rules.fill_ms.push(m);
-                    v.rules.fill_p.push(p);
+    let mut best_null: Vec<f64> = vec![f64::NEG_INFINITY; cfg.draws];
+    let mut outs: Vec<VarOut> = if cfg.keep {
+        vec![VarOut::default(); cfg.draws * k_all]
+    } else {
+        Vec::new()
+    };
+    let mut ident = cfg
+        .ident
+        .then(|| String::from("key,window,kind,sym,level,sig_ms\n"));
+    let n_panel = cfg.panel_draws.min(cfg.draws);
+    let mut panel_keys: Vec<serde_json::Value> = Vec::new();
+    let mut panel_recs: Vec<Vec<serde_json::Value>> = vec![Vec::new(); n_panel];
+    let (mut chunks, mut verified) = (0usize, 0usize);
+    let mut split = Split::default();
+    for (bkeys, chunk) in &blocks {
+        // the pools of the block's actions in every window (parallel over the actions)
+        let t = Instant::now();
+        let pools = build_pools(bkeys, &keys, views, &shapes, kernel, eo.threads);
+        split.pools += t.elapsed().as_secs_f64();
+        let mut bpos = vec![usize::MAX; keys.len()];
+        for (bi, &kid) in bkeys.iter().enumerate() {
+            bpos[kid] = bi;
+            let st = stat_of(&pools[bi]);
+            for (ci, r) in res.iter_mut().enumerate() {
+                if cell_key[ci] == kid {
+                    (r.short, r.need, r.pool, r.degenerate) =
+                        (st.short, st.need, st.pool, st.degenerate);
                 }
             }
+            if let Some(out) = ident.as_mut() {
+                push_ident(out, kid, views, &pools[bi]);
+            }
+            if n_panel > 0 {
+                panel_keys.push(json!({
+                    "key": kid,
+                    "action": format!("{:?}", keys[kid]),
+                    "windows": pools[bi].iter().map(|p| json!({
+                        "items": p.items.iter().map(|it| json!([it.id, it.row, it.s])).collect::<Vec<_>>(),
+                        "need": p.need.iter().enumerate().filter(|x| *x.1 > 0).map(|(s, &n)| json!([s, n])).collect::<Vec<_>>(),
+                        "pool": p.pool.iter().enumerate().filter(|x| *x.1 > 0).map(|(s, &n)| json!([s, n])).collect::<Vec<_>>(),
+                    })).collect::<Vec<_>>(),
+                }));
+            }
         }
-        let tw = walk_list(
-            views,
-            cells
+        let bcells: Vec<usize> = (0..k_all)
+            .filter(|&ci| bpos[cell_key[ci]] != usize::MAX)
+            .collect();
+        let kb = bcells.len();
+        // the twin of a rule: the timer on every signal it changes
+        if bcells
+            .iter()
+            .any(|&ci| matches!(cells[ci].act, Act::Rule { .. }))
+        {
+            let t = Instant::now();
+            let mut col_of = vec![usize::MAX; keys.len()];
+            for (bi, &kid) in bkeys.iter().enumerate() {
+                if let Act::Rule { donor, .. } = keys[kid] {
+                    col_of[kid] = views[0].rules.names.len();
+                    for (vi, v) in views.iter_mut().enumerate() {
+                        let (f, m, p) = draw_rule(v, donor, &pools[bi][vi], None);
+                        v.rules.names.push(format!("twin{kid}"));
+                        v.rules.fire.push(f);
+                        v.rules.fill_ms.push(m);
+                        v.rules.fill_p.push(p);
+                    }
+                }
+            }
+            let ruled: Vec<usize> = bcells
                 .iter()
-                .filter(|c| matches!(c.act, Act::Rule { .. }))
-                .map(|c| {
-                    let mut e = c.exit.clone();
-                    e.rule = Some(col_of[key_of[&c.act]]);
-                    (e, c.port)
+                .copied()
+                .filter(|&ci| matches!(cells[ci].act, Act::Rule { .. }))
+                .collect();
+            let list: Vec<(ExitC, PortC)> = ruled
+                .iter()
+                .map(|&ci| {
+                    let mut e = cells[ci].exit.clone();
+                    e.rule = Some(col_of[cell_key[ci]]);
+                    (e, cells[ci].port)
                 })
-                .collect(),
-            eo,
-            eo.rung,
-        );
-        for v in views.iter_mut() {
-            truncate_rules(v, r_base);
-        }
-        let tw = tw?;
-        let mut it = tw.iter();
-        for (c, r) in cells.iter().zip(res.iter_mut()) {
-            if matches!(c.act, Act::Rule { .. }) {
-                r.twin = it.next().map(|v| eo.rank.score(v));
+                .collect();
+            let tw = walk_list(views, &list, eo, eo.rung);
+            for v in views.iter_mut() {
+                truncate_rules(v, r_base);
             }
+            for (&ci, w) in ruled.iter().zip(tw?) {
+                res[ci].twin = Some(eo.rank.score(&w));
+            }
+            split.twin += t.elapsed().as_secs_f64();
         }
-    }
-    let (mut d0, mut chunks, mut verified) = (0usize, 0usize, 0usize);
-    while d0 < cfg.draws {
-        let d1 = (d0 + chunk).min(cfg.draws);
-        // the drawn columns of this chunk, in every window, in the same order
-        let (mut n_m, mut n_r) = (0usize, 0usize);
-        let mut col = vec![vec![0usize; d1 - d0]; keys.len()];
-        for d in d0..d1 {
-            let mut rec: Vec<serde_json::Value> = Vec::new();
-            for (kid, a) in keys.iter().enumerate() {
-                for (vi, v) in views.iter_mut().enumerate() {
-                    let seed = draw_seed(cfg.seed, d as u64, vi, kid);
-                    let pool = &pools[kid][vi];
-                    if d < cfg.panel_draws {
-                        let mut picks: Vec<u32> = Vec::new();
-                        pool.draw(seed, |i| picks.push(i));
-                        rec.push(json!({"key": kid, "window": vi, "picks": picks}));
-                    }
-                    match *a {
-                        Act::Mask { entry } => {
-                            let mut out = Vec::new();
-                            draw_list(v, entry, pool, seed, &mut out);
-                            v.masks.push(out);
-                        }
-                        Act::Rule { donor, .. } => {
-                            let (f, m, p) = draw_rule(v, donor, pool, Some(seed));
-                            v.rules.names.push(format!("null{kid}_{d}"));
-                            v.rules.fire.push(f);
-                            v.rules.fill_ms.push(m);
-                            v.rules.fill_p.push(p);
+        let (mut d0, mut verified_b) = (0usize, 0usize);
+        while d0 < cfg.draws {
+            let d1 = (d0 + chunk).min(cfg.draws);
+            // the drawn columns of this chunk, in every window, in the same order; the numbers of the rows are made once per (draw, window) for every action, the draws on all the threads
+            let t = Instant::now();
+            let (mut n_m, mut n_r) = (0usize, 0usize);
+            let mut col = vec![vec![0usize; d1 - d0]; bkeys.len()];
+            let drawn = make_draws(
+                (d0, d1),
+                views,
+                &pools,
+                (bkeys, &keys),
+                (cfg.seed, n_panel),
+                eo.threads,
+            );
+            for (i, dd) in drawn.into_iter().enumerate() {
+                let d = d0 + i;
+                for (vi, row) in dd.cols.into_iter().enumerate() {
+                    for (bi, c) in row.into_iter().enumerate() {
+                        let v = &mut views[vi];
+                        match c {
+                            Col::Mask(out) => v.masks.push(out),
+                            Col::Rule(f, m, p) => {
+                                v.rules.names.push(format!("null{}_{d}", bkeys[bi]));
+                                v.rules.fire.push(f);
+                                v.rules.fill_ms.push(m);
+                                v.rules.fill_p.push(p);
+                            }
                         }
                     }
                 }
-                col[kid][d - d0] = match a {
-                    Act::Mask { .. } => {
-                        n_m += 1;
-                        m_base + n_m - 1
-                    }
-                    Act::Rule { .. } => {
-                        n_r += 1;
-                        r_base + n_r - 1
-                    }
-                };
-            }
-            if d < cfg.panel_draws {
-                panel_draws.push(json!({"draw": d, "picks": rec}));
-            }
-        }
-        // the cells of every draw: the real cell with its column replaced by the drawn one
-        let mut list: Vec<(ExitC, PortC)> = Vec::with_capacity((d1 - d0) * k);
-        for d in d0..d1 {
-            for c in &cells {
-                let at = col[key_of[&c.act]][d - d0];
-                let (mut e, mut p) = (c.exit.clone(), c.port);
-                match c.act {
-                    Act::Mask { .. } => p.mask = at as u16,
-                    Act::Rule { .. } => e.rule = Some(at),
+                for (kid, vi, picks) in dd.picks {
+                    panel_recs[d].push(json!({"key": kid, "window": vi, "picks": picks}));
                 }
-                list.push((e, p));
-            }
-        }
-        let walked = walk_list(views, list.clone(), eo, eo.rung);
-        // the first draws once more on the reference kernel
-        let check = match &walked {
-            Ok(w) if verified < cfg.verify => {
-                let nv = (cfg.verify - verified).min(d1 - d0) * k;
-                Some(walk_list(views, list[..nv].to_vec(), eo, 1).map(|r| (r, nv)))
-            }
-            _ => None,
-        };
-        for v in views.iter_mut() {
-            v.masks.truncate(m_base);
-            truncate_rules(v, r_base);
-        }
-        let walked = walked?;
-        if let Some(r) = check {
-            let (r, nv) = r?;
-            for (i, (a, b)) in walked.iter().zip(&r).enumerate() {
-                if !same_vec(a, b) {
-                    bail!(
-                        "verify: draw {} cell {} differs between rung {} and the reference kernel",
-                        d0 + i / k,
-                        i % k,
-                        eo.rung
-                    );
+                for (bi, &kid) in bkeys.iter().enumerate() {
+                    col[bi][d - d0] = match keys[kid] {
+                        Act::Mask { .. } => {
+                            n_m += 1;
+                            m_base + n_m - 1
+                        }
+                        Act::Rule { .. } => {
+                            n_r += 1;
+                            r_base + n_r - 1
+                        }
+                    };
                 }
             }
-            verified += nv / k;
+            split.draw += t.elapsed().as_secs_f64();
+            // the cells of every draw: the real cell with its column replaced by the drawn one
+            let mut list: Vec<(ExitC, PortC)> = Vec::with_capacity((d1 - d0) * kb);
+            for d in d0..d1 {
+                for &ci in &bcells {
+                    let c = &cells[ci];
+                    let at = col[bpos[cell_key[ci]]][d - d0];
+                    let (mut e, mut p) = (c.exit.clone(), c.port);
+                    match c.act {
+                        Act::Mask { .. } => p.mask = at as u16,
+                        Act::Rule { .. } => e.rule = Some(at),
+                    }
+                    list.push((e, p));
+                }
+            }
+            let t = Instant::now();
+            let walked = walk_list(views, &list, eo, eo.rung);
+            split.walk += t.elapsed().as_secs_f64();
+            // the first draws of the block once more on the reference kernel
+            let t = Instant::now();
+            let check = match &walked {
+                Ok(_) if verified_b < cfg.verify => {
+                    let nv = (cfg.verify - verified_b).min(d1 - d0) * kb;
+                    Some(walk_list(views, &list[..nv], eo, 1).map(|r| (r, nv)))
+                }
+                _ => None,
+            };
+            split.verify += t.elapsed().as_secs_f64();
+            for v in views.iter_mut() {
+                v.masks.truncate(m_base);
+                truncate_rules(v, r_base);
+            }
+            let walked = walked?;
+            if let Some(r) = check {
+                let (r, nv) = r?;
+                for (i, (a, b)) in walked.iter().zip(&r).enumerate() {
+                    if !same_vec(a, b) {
+                        bail!(
+                            "verify: draw {} cell {} differs between rung {} and the reference kernel",
+                            d0 + i / kb,
+                            bcells[i % kb],
+                            eo.rung
+                        );
+                    }
+                }
+                verified_b += nv / kb;
+            }
+            for (i, w) in walked.iter().enumerate() {
+                let (d, ci) = (d0 + i / kb, bcells[i % kb]);
+                let sc = eo.rank.score(w);
+                res[ci].null.push(sc);
+                if sc > best_null[d] {
+                    best_null[d] = sc;
+                }
+                if cfg.keep {
+                    outs[d * k_all + ci] = w.clone();
+                }
+            }
+            d0 = d1;
+            chunks += 1;
         }
-        for (i, w) in walked.iter().enumerate() {
-            res[i % k].null.push(eo.rank.score(w));
-        }
-        if cfg.keep {
-            outs.extend(walked.iter().cloned());
-        }
-        for dd in 0..d1 - d0 {
-            let b = (0..k)
-                .map(|ci| eo.rank.score(&walked[dd * k + ci]))
-                .fold(f64::NEG_INFINITY, f64::max);
-            best_null.push(b);
-        }
-        d0 = d1;
-        chunks += 1;
+        verified = verified.max(verified_b);
     }
     for r in res.iter_mut() {
         r.ge = r.null.iter().filter(|&&x| x >= r.real).count();
@@ -868,48 +1658,39 @@ pub fn run(
     let best_real = res.iter().map(|r| r.real).fold(f64::NEG_INFINITY, f64::max);
     let best_ge = best_null.iter().filter(|&&x| x >= best_real).count();
     best_null.sort_by(f64::total_cmp);
-    let panel = (cfg.panel_draws > 0).then(|| {
+    let panel = (n_panel > 0).then(|| {
         json!({
             "seed": cfg.seed,
-            "keys": keys.iter().enumerate().map(|(kid, a)| json!({
-                "key": kid,
-                "action": format!("{a:?}"),
-                "windows": pools[kid].iter().map(|p| json!({
-                    "items": p.items,
-                    "need": p.need.iter().enumerate().filter(|x| *x.1 > 0).map(|(s, &n)| json!([s, n])).collect::<Vec<_>>(),
-                    "pool": p.pool.iter().enumerate().filter(|x| *x.1 > 0).map(|(s, &n)| json!([s, n])).collect::<Vec<_>>(),
-                })).collect::<Vec<_>>(),
-            })).collect::<Vec<_>>(),
-            "draws": panel_draws,
+            "keys": panel_keys,
+            "draws": panel_recs.iter().enumerate().map(|(d, rec)| json!({"draw": d, "picks": rec})).collect::<Vec<_>>(),
         })
     });
+    let (n_short, n_deg) = (
+        res.iter().filter(|r| r.short > 0).count(),
+        res.iter().filter(|r| r.degenerate).count(),
+    );
     Ok(SigNull {
         draws: cfg.draws,
         seed: cfg.seed,
-        leader: res.first().is_some_and(|r| r.rank == 1),
+        leader: res.first().is_some_and(|r| r.rank == 1) && sample.is_none(),
+        status: format!(
+            "done, {n_short} of {} cells short, {n_deg} degenerate",
+            res.len()
+        ),
         cells: res,
         scanned,
         no_action,
+        sample,
         best_real,
         best_null,
         best_ge,
         verified,
-        status: "done".to_string(),
         wall_s: t0.elapsed().as_secs_f64(),
         chunks,
+        blocks: blocks.len(),
+        split,
         panel,
+        ident,
         outs,
     })
-}
-
-fn truncate_rules(v: &mut View, n: usize) {
-    v.rules.names.truncate(n);
-    v.rules.fire.truncate(n);
-    v.rules.fill_ms.truncate(n);
-    v.rules.fill_p.truncate(n);
-}
-
-/// Where the panel of the reference implementation goes.
-pub fn panel_path(out: &std::path::Path) -> PathBuf {
-    out.join("signull-panel.json")
 }

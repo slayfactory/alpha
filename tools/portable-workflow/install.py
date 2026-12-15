@@ -9,7 +9,7 @@ trunk name(s) of that repo filled in (land_gate.trunks: $LAND_TRUNK, else origin
 token); see the header of that file for what it cannot stop. Refuses (exit 2, nothing written) when core.hooksPath is set (git would not look in that dir, or the dir is shared with other repos) or when
 a reference-transaction hook that is not the trunk guard is already there. A trunk guard of an older text is backed up and replaced. Re-run it after the trunk of the repo changes.
 
-Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py + subagent_start.py + launch.py (TK-1099: the launcher the hook commands run through) ->
+Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.claude/skills, hooks/workflow_hooks.py + child_limit.py + owner_lexicon.py + shared_checks.py + land_gate.py + session_state.py + load_check.py + subagent_start.py + launch.py (TK-1099: the launcher the hook commands run through) ->
 <home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept); writes <home>/.claude/workflow-source (one line: the absolute path of THIS folder, forward slashes;
 `--check` compares it: missing, a folder that no longer carries the installer, or another repository's copy = a difference; a linked worktree of the same repository is the same source) so a landing in a
 project that does not carry this folder can find the installer (bin/land_lib.sh);
@@ -44,7 +44,7 @@ POST = "^(" + SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_t
 EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
 TIMEOUT = {"PreToolUse": 20, "SubagentStart": 5}  # the 5th child waits for a 3 s RAM / CPU sample
 BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
-HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", START, LAUNCH)  # copied next to the hook
+HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", "load_check.py", START, LAUNCH)  # copied next to the hook
 GIT_HOOK_SRC, GIT_HOOK, GUARD_MARK = "reference-transaction.sh", "reference-transaction", "# trunk-guard: managed by"  # source in hooks/ (never copied to <home>), the name git looks for, the marker of OUR hook
 ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"}  # native child cap (4 + 1 floating) and no nesting; Claude Code docs, env-vars, v2.1.217+
 

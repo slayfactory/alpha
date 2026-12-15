@@ -242,6 +242,7 @@ class Style(unittest.TestCase):
     def test_idle_only_after_an_agent_event(self):
         self.assertIn("только результат", coordinator("Простой.", event=True))
         self.assertEqual(coordinator("Простой.", event=False), "")
+        self.assertEqual(coordinator("Простой: сервер занят чужим прогоном.", event=True), "")  # the escape line of the load check is no status: the two Stop paths never double-refuse
 
     def test_dropped_patterns_stay_quiet(self):  # replay: 308 false blocks a week (rules audit, critic)
         self.assertEqual(coordinator("Фильтр стоит на ступени 3, перехай 15 дней, прибыль держится на 4 стопах."), "")

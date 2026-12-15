@@ -213,10 +213,10 @@ pub enum BreakoutCommand {
         /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
         #[arg(long, default_value_t = 0)]
         verify_boxes: usize,
-        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot), 8 + the block's configs in groups (each group's search once per lot, a config is array reads and a minimum), 9 + one matrix of 16-byte outcomes for the block (a row a signal) and the R heads as price-ordinal pairs, 10 = 8 + the rule exits (`xr`) served by the block's tables (a lot's exit is the own trigger before the rule's moment or the rule's, found from the group tables and kept in the result cache).
-        #[arg(long, default_value_t = 10)]
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot), 8 + the block's configs in groups (each group's search once per lot, a config is array reads and a minimum), 9 + one matrix of 16-byte outcomes for the block (a row a signal) and the R heads as price-ordinal pairs, 10 = 8 + the rule exits (`xr`) served by the block's tables (a lot's exit is the own trigger before the rule's moment or the rule's, found from the group tables and kept in the result cache). 11 = 10 + the group tables of the whole run built once (each lot's stop, trail, return, take-multiple and rule-column search per distinct key, group-major) in place of the same searches in every block, the trigger of a config without a breakeven as the minimum of three table reads per lot (stop and trail pair, take, return), and the outcomes of eight signals written to a config's buffer together; the default.
+        #[arg(long, default_value_t = 11)]
         rung: u8,
-        /// Exit configs per block at rung 6 and above (the per-lot searches and results are shared inside a block). 0 — the rung's own: 128 at rung 6 and 7, 512 at rung 8 to 10 (there at most a sixth of a thread's share of the exit configs, not under 16, so a small spec still keeps the threads busy).
+        /// Exit configs per block at rung 6 and above (the per-lot searches and results are shared inside a block). 0 — the rung's own: 128 at rung 6 and 7, 512 at rung 8 to 11 (there at most a sixth of a thread's share of the exit configs, not under 16, so a small spec still keeps the threads busy).
         #[arg(long, default_value_t = 0)]
         eblock: usize,
         /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
@@ -254,9 +254,16 @@ pub enum BreakoutCommand {
         /// The first draws whose drawn subsets are written to `signull-panel.json` with their pools (the stored panel of `tools/p42/tk1112/signull_reference.py`).
         #[arg(long, default_value_t = 0)]
         signal_null_panel: usize,
-        /// Memory for the drawn columns of a chunk of draws, MB.
+        /// Memory for the pools and the drawn columns of a block of cells, MB (the cells are taken in blocks when they do not fit; the result does not depend on it).
         #[arg(long, default_value_t = 2048)]
         signal_null_mem_mb: u64,
+        /// TK-1114 part N (F3): judge this many cells drawn by the seed from the cells of the sweep that have an action — stratified by rule column and entry in proportion to their sizes, blind to the score — and
+        /// report the real best of the sample against the draws' best of the same sample (exact for that sub-sweep at any K); 0 — the `--signal-null-cells` best rows (a best-of-K chosen by the real score).
+        #[arg(long, default_value_t = 0)]
+        signal_null_sample: usize,
+        /// TK-1114 part N (F4): write `signull-ident.csv` — the identity (window, symbol, level, signal ms) of the rows each judged action changes (`need`) and of its pool, for the check against the engine's trades.
+        #[arg(long)]
+        signal_null_ident: bool,
     },
     /// TK-1112 part D: the null of runs already on disk (`xgrid --dump`): the same panel and the same null as the one built into a sweep, from the box dumps; `--reference` also runs `select::flip_null` on the panel of
     /// all boxes and compares the two.
@@ -685,6 +692,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             signal_null_verify,
             signal_null_panel,
             signal_null_mem_mb,
+            signal_null_sample,
+            signal_null_ident,
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
@@ -716,6 +725,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 verify: signal_null_verify,
                 mem_bytes: signal_null_mem_mb << 20,
                 panel_draws: signal_null_panel,
+                sample: signal_null_sample,
+                ident: signal_null_ident,
                 ..super::xgrid::signull::Cfg::default()
             },
         }),

@@ -1081,7 +1081,7 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
             trig = Some((ix.hd[ev] as usize, kind));
         }
     }
-    ev_tail(c, li, &mut st, trig, (rule, kcut, nh), (lp, rt_d))
+    ev_tail(c, li, &mut st, trig, (rule, kcut, nh), (lp, rt_d), None)
 }
 
 /// What follows a trigger found by the event kernel or by `replay_fast` (the state `st` holds the takes filled before it): the rule's cut, the exit fill, the takes that keep filling while the
@@ -1093,9 +1093,17 @@ fn ev_tail(
     mut trig: Option<(usize, u8)>,
     (rule, kcut, nh): (Option<Rule>, usize, usize),
     (lp, rt_d): (i64, i64),
+    ord: Option<&[i32]>,
 ) -> LotRes {
     let ix = li.ix;
     let memo = li.memo;
+    // the head ordinal above the next take level: the caller's ladder has it when every level is known (the same search `tp_ord` makes), else `tp_ord`
+    let next_ord = |st: &mut St| -> i64 {
+        match ord {
+            Some(o) if st.tps_known >= st.n => i64::from(o[st.next_tp]),
+            _ => tp_ord(st, c, ix, memo),
+        }
+    };
     let tk_full = li.ticks;
     let mut exit: Option<(i64, i64, u8)> = None;
     let mut pending: Option<(u32, i64, i64, u8)> = None;
@@ -1128,7 +1136,7 @@ fn ev_tail(
             // takes keep filling on the R heads before the exit-fill tick
             let xseq = t.xseq;
             while st.next_tp < st.n {
-                let o = tp_ord(st, c, ix, memo);
+                let o = next_ord(st);
                 if o < 0 {
                     break;
                 }
@@ -1144,7 +1152,7 @@ fn ev_tail(
         // the rule's exit order is pending, takes keep filling on the R heads before its fill
         pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
         while st.next_tp < st.n {
-            let o = tp_ord(st, c, ix, memo);
+            let o = next_ord(st);
             if o < 0 {
                 break;
             }
@@ -1448,7 +1456,15 @@ pub(super) type Ladder<'a> = (&'a [i64], &'a [i32]);
 /// Rung 10: a lot whose exit is the rule's. `kcut` is the number of stored ticks before the rule's moment; the caller (`blk.rs`) has shown that no own trigger lies in those ticks and that no
 /// stored tick carries the moment's own ms. The takes filled before the cut come from the lot's ladder (`lad`: levels and head ordinals of this config's ladder), the rest is the event kernel's
 /// tail (`ev_tail`): the rule's exit order is pending and takes keep filling on the R heads before its fill. `Err`: the lot is outside the decomposed kernel's class.
-pub(super) fn rule_lot(c: &ExitC, li: &LotIn, lad: Ladder, kcut: usize) -> Result<LotRes, u8> {
+///
+/// `lad_ord`: the event kernel's tail takes the head ordinals above the take levels from `lad` (rung 11) in place of searching for them.
+pub(super) fn rule_lot(
+    c: &ExitC,
+    li: &LotIn,
+    lad: Ladder,
+    kcut: usize,
+    lad_ord: bool,
+) -> Result<LotRes, u8> {
     let Some(r) = li.rule else { return Err(0) };
     let ix = li.ix;
     let tk = li.ticks;
@@ -1475,6 +1491,7 @@ pub(super) fn rule_lot(c: &ExitC, li: &LotIn, lad: Ladder, kcut: usize) -> Resul
         None,
         (Some(r), kcut, nh),
         (lp, rt_d),
+        lad_ord.then_some(lad.1),
     ))
 }
 
@@ -1485,6 +1502,17 @@ pub(super) fn try_fast(
     li: &LotIn,
     pre: Option<(usize, u8)>,
     ext: Option<Ladder>,
+) -> Result<LotRes, u8> {
+    try_fast_x(c, li, pre, ext, false)
+}
+
+/// `try_fast`; `lad_ord` — with `pre` and `ext`, the event kernel's tail takes the head ordinals above the take levels from the ladder (rung 11) in place of searching for them.
+pub(super) fn try_fast_x(
+    c: &ExitC,
+    li: &LotIn,
+    pre: Option<(usize, u8)>,
+    ext: Option<Ladder>,
+    lad_ord: bool,
 ) -> Result<LotRes, u8> {
     if li.rule.is_some() {
         return Err(0);
@@ -1511,6 +1539,7 @@ pub(super) fn try_fast(
         trig,
         (None, tk.len(), nh),
         (lp, rt_d),
+        ext.filter(|_| lad_ord && pre.is_some()).map(|l| l.1),
     ))
 }
 

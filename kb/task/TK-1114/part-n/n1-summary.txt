@@ -1,0 +1,128 @@
+rp_off	alpha-xgrid-n1	0	1522	None	off (--signal-null-draws 0)
+rp_k1	alpha-xgrid-n1	0	1689	0.088419847	done, 0 of 1 cells short, 0 degenerate
+rp_k8	alpha-xgrid-n1	0	1885	0.363052401	done, 0 of 8 cells short, 0 degenerate
+rp_k32	alpha-xgrid-n1	0	3071	1.465614625	done, 0 of 32 cells short, 0 degenerate
+old_rp_k1	alpha-xgrid-sn4	0	1731	0.09021955	done
+old_rp_k8	alpha-xgrid-sn4	0	2752	0.473365985	done
+old_rp_k32	alpha-xgrid-sn4	0	3278	1.386120067	done
+rp off : a7dcee542c65ecddcc23b1d8f83fe10c 1e060c44db8e649c
+rp k8  : a7dcee542c65ecddcc23b1d8f83fe10c 1e060c44db8e649c
+rp k32 : a7dcee542c65ecddcc23b1d8f83fe10c 1e060c44db8e649c
+old k32: a7dcee542c65ecddcc23b1d8f83fe10c 1e060c44db8e649c
+ro_k8	alpha-xgrid-n1	0	2746	0.461753243	done, 0 of 8 cells short, 8 degenerate
+old_ro_k8	alpha-xgrid-sn4	0	3035	0.523510794	done
+mask_off	alpha-xgrid-n1	0	1599	None	off (--signal-null-draws 0)
+mask_k8	alpha-xgrid-n1	0	1885	0.163945406	done, 0 of 8 cells short, 0 degenerate
+old_mask_k8	alpha-xgrid-sn4	0	2114	0.173406746	done
+mask off: 5b5384f210e08158b601bd050111dea1 b212b68affaa16d2
+mask k8 : 5b5384f210e08158b601bd050111dea1 b212b68affaa16d2
+== rp_k8
+50 draws, 2000 (draw, key, window) subsets compared, 30900 rows drawn, 12000 (key pair, stratum) checks of shared numbers, 0 differences
+EQUAL
+50 draws, 2000 (draw, key, window) subsets compared, 30900 rows drawn, 12000 (key pair, stratum) checks of shared numbers, 1984 differences
+negative control: the difference was found
+== rp_k32
+50 draws, 8000 (draw, key, window) subsets compared, 124200 rows drawn, 211200 (key pair, stratum) checks of shared numbers, 0 differences
+EQUAL
+50 draws, 8000 (draw, key, window) subsets compared, 124200 rows drawn, 211200 (key pair, stratum) checks of shared numbers, 7936 differences
+negative control: the difference was found
+== ro_k8
+50 draws, 2000 (draw, key, window) subsets compared, 59300 rows drawn, 0 (key pair, stratum) checks of shared numbers, 0 differences
+EQUAL
+50 draws, 2000 (draw, key, window) subsets compared, 59300 rows drawn, 0 (key pair, stratum) checks of shared numbers, 0 differences
+negative control: NOT FOUND
+== mask_k8
+50 draws, 250 (draw, key, window) subsets compared, 3750 rows drawn, 0 (key pair, stratum) checks of shared numbers, 0 differences
+EQUAL
+50 draws, 250 (draw, key, window) subsets compared, 3750 rows drawn, 0 (key pair, stratum) checks of shared numbers, 250 differences
+negative control: the difference was found
+sm_off	alpha-xgrid-n1	0	7194	None	off (--signal-null-draws 0)
+sm_k8	alpha-xgrid-n1	0	7370	0.702626311	done, 0 of 8 cells short, 2 degenerate
+sm_k32	alpha-xgrid-n1	0	7769	1.150594788	done, 0 of 32 cells short, 2 degenerate
+sm_k256	alpha-xgrid-n1	0	14189	7.739071777	done, 0 of 256 cells short, 12 degenerate
+sm_k32_seed2	alpha-xgrid-n1	0	7898	1.338207212	done, 0 of 32 cells short, 2 degenerate
+sample off: 01c17c108b292e4003d492427cd35de5 180fba6e05ce258c
+sample k32: 01c17c108b292e4003d492427cd35de5 180fba6e05ce258c
+w_k1_1	alpha-xgrid-n1	0	3788	0.092631517	done, 0 of 1 cells short, 0 degenerate
+w_k8_1	alpha-xgrid-n1	0	3145	0.502060759	done, 0 of 8 cells short, 0 degenerate
+w_k32_1	alpha-xgrid-n1	0	4130	1.614174634	done, 0 of 32 cells short, 0 degenerate
+w_s32_1	alpha-xgrid-n1	0	9685	1.272812423	done, 0 of 32 cells short, 2 degenerate
+w_k1_2	alpha-xgrid-n1	0	2987	0.12281594	done, 0 of 1 cells short, 0 degenerate
+w_k8_2	alpha-xgrid-n1	0	2663	0.458803777	done, 0 of 8 cells short, 0 degenerate
+w_k32_2	alpha-xgrid-n1	0	3788	1.558996226	done, 0 of 32 cells short, 0 degenerate
+w_s32_2	alpha-xgrid-n1	0	8522	1.267391351	done, 0 of 32 cells short, 2 degenerate
+w_k1_3	alpha-xgrid-n1	0	2292	0.092740052	done, 0 of 1 cells short, 0 degenerate
+w_k8_3	alpha-xgrid-n1	0	2666	0.498160822	done, 0 of 8 cells short, 0 degenerate
+w_k32_3	alpha-xgrid-n1	0	3847	1.519384136	done, 0 of 32 cells short, 0 degenerate
+w_s32_3	alpha-xgrid-n1	0	9065	1.416765822	done, 0 of 32 cells short, 2 degenerate
+== rp_k8
+signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 8 cells short, 0 degenerate
+  rank 1 id 111048 [rule stuck_300s ← timer timer_ent_300s] s=2.5 t_low=2 t_high=5 a=1 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.244 p95 18.726 max 21.473, 164 of 400 draws ≥ real, p 0.4115 [ok]; the action changes 77 signals, the pool holds 109; the timer on every signal it changes: 17.094
+  rank 2 id 112128 [rule stuck_300s ← timer timer_ent_300s] s=2.5 t_low=2 t_high=5 a=2 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.244 p95 18.726 max 21.473, 164 of 400 draws ≥ real, p 0.4115 [ok]; the action changes 77 signals, the pool holds 109; the timer on every signal it changes: 17.094
+  rank 3 id 113208 [rule stuck_300s ← timer timer_ent_300s] s=2.5 t_low=2 t_high=5 a=3 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.244 p95 18.726 max 21.473, 164 of 400 draws ≥ real, p 0.4115 [ok]; the action changes 77 signals, the pool holds 109; the timer on every signal it changes: 17.094
+  rank 4 id 149928 [rule stuck_300s ← timer timer_ent_300s] s=3 t_low=2 t_high=5 a=1 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.227 p95 18.791 max 21.871, 152 of 400 draws ≥ real, p 0.3815 [ok]; the action changes 77 signals, the pool holds 109; the timer on every signal it changes: 17.094
+  rank 5 id 151008 [rule stuck_300s ← timer timer_ent_300s] s=3 t_low=2 t_high=5 a=2 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.227 p95 18.791 max 21.871, 152 of 400 draws ≥ real, p 0.3815 [ok]; the action changes 77 signals, the pool holds 109; the timer on every signal it changes: 17.094
+  rank 6 id 152088 [rule stuck_300s ← timer timer_ent_300s] s=3 t_low=2 t_high=5 a=3 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.227 p95 18.791 max 21.871, 152 of 400 draws ≥ real, p 0.3815 [ok]; the action changes 77 signals, the pool holds 109; the timer on every signal it changes: 17.094
+  rank 7 id 188808 [rule stuck_300s ← timer timer_ent_300s] s=4 t_low=2 t_high=5 a=1 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.718 p95 20.204 max 22.152, 189 of 400 draws ≥ real, p 0.4738 [ok]; the action changes 78 signals, the pool holds 110; the timer on every signal it changes: 17.094
+  rank 8 id 189888 [rule stuck_300s ← timer timer_ent_300s] s=4 t_low=2 t_high=5 a=2 rr=3 n_tp=4 rf=0.3 xr=stuck_300s en=a p=2 c=0 m=2: real 15.892, draws p50 15.718 p95 20.204 max 22.152, 189 of 400 draws ≥ real, p 0.4738 [ok]; the action changes 78 signals, the pool holds 110; the timer on every signal it changes: 17.094
+  best of 8 cells (0 short, 0 degenerate): real 15.892, best of the draws p50 16.221 p95 20.209, 219 of 400 ≥ real, p 0.5486
+== ro_k8
+signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 8 cells short, 8 degenerate
+  the best row of the sweep has no filter entry and no rule: not judged; the first row with an action is rank 929 (928 of the 936 rows looked at have none)
+  rank 929 id 188544 [rule timer_ent_120s ← timer timer_ent_120s] s=2.5 t_low=1.5 t_high=8 a=1 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 148 signals, the pool holds 148; the timer on every signal it changes: 16.524
+  rank 930 id 190488 [rule timer_ent_120s ← timer timer_ent_120s] s=2.5 t_low=1.5 t_high=8 a=2 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 148 signals, the pool holds 148; the timer on every signal it changes: 16.524
+  rank 931 id 192432 [rule timer_ent_120s ← timer timer_ent_120s] s=2.5 t_low=1.5 t_high=8 a=3 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 148 signals, the pool holds 148; the timer on every signal it changes: 16.524
+  rank 932 id 258528 [rule timer_ent_120s ← timer timer_ent_120s] s=3 t_low=1.5 t_high=8 a=1 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 148 signals, the pool holds 148; the timer on every signal it changes: 16.524
+  rank 933 id 260472 [rule timer_ent_120s ← timer timer_ent_120s] s=3 t_low=1.5 t_high=8 a=2 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 148 signals, the pool holds 148; the timer on every signal it changes: 16.524
+  rank 934 id 262416 [rule timer_ent_120s ← timer timer_ent_120s] s=3 t_low=1.5 t_high=8 a=3 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 148 signals, the pool holds 148; the timer on every signal it changes: 16.524
+  rank 935 id 328512 [rule timer_ent_120s ← timer timer_ent_120s] s=4 t_low=1.5 t_high=8 a=1 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 149 signals, the pool holds 149; the timer on every signal it changes: 16.524
+  rank 936 id 330456 [rule timer_ent_120s ← timer timer_ent_120s] s=4 t_low=1.5 t_high=8 a=2 rr=3 n_tp=8 rf=0.3 xr=timer_ent_120s en=a p=2 c=0 m=2: real 16.524, draws p50 16.524 p95 16.524 max 16.524, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 149 signals, the pool holds 149; the timer on every signal it changes: 16.524
+  best of 8 cells (0 short, 8 degenerate): real 16.524, best of the draws p50 16.524 p95 16.524, 400 of 400 ≥ real, p 1.0000
+== mask_k8
+signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 8 cells short, 0 degenerate
+  the best row of the sweep has no filter entry and no rule: not judged; the first row with an action is rank 254 (263 of the 271 rows looked at have none)
+  rank 254 id 250176 [mask en=dzl1] s=6 t_low=1 t_high=8 a=1 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.241, draws p50 17.251 p95 23.258 max 26.922, 67 of 400 draws ≥ real, p 0.1696 [ok]; the action changes 75 signals, the pool holds 315
+  rank 255 id 251256 [mask en=dzl1] s=6 t_low=1 t_high=8 a=2 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.241, draws p50 17.251 p95 23.258 max 26.922, 67 of 400 draws ≥ real, p 0.1696 [ok]; the action changes 75 signals, the pool holds 315
+  rank 257 id 252336 [mask en=dzl1] s=6 t_low=1 t_high=8 a=3 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.237, draws p50 17.113 p95 23.230 max 26.795, 61 of 400 draws ≥ real, p 0.1546 [ok]; the action changes 75 signals, the pool holds 315
+  rank 259 id 249096 [mask en=dzl1] s=6 t_low=1 t_high=5 a=3 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.233, draws p50 17.235 p95 23.013 max 26.667, 57 of 400 draws ≥ real, p 0.1446 [ok]; the action changes 75 signals, the pool holds 315
+  rank 263 id 247296 [mask en=dzl1] s=6 t_low=1 t_high=5 a=1 rr=3 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.195, draws p50 17.260 p95 23.225 max 25.859, 56 of 400 draws ≥ real, p 0.1421 [ok]; the action changes 75 signals, the pool holds 315
+  rank 264 id 248376 [mask en=dzl1] s=6 t_low=1 t_high=5 a=2 rr=3 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.195, draws p50 17.260 p95 23.225 max 25.859, 56 of 400 draws ≥ real, p 0.1421 [ok]; the action changes 75 signals, the pool holds 315
+  rank 265 id 249456 [mask en=dzl1] s=6 t_low=1 t_high=5 a=3 rr=3 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.195, draws p50 17.260 p95 23.225 max 25.859, 56 of 400 draws ≥ real, p 0.1421 [ok]; the action changes 75 signals, the pool holds 315
+  rank 271 id 246936 [mask en=dzl1] s=6 t_low=1 t_high=5 a=1 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.115, draws p50 17.188 p95 23.035 max 26.708, 61 of 400 draws ≥ real, p 0.1546 [ok]; the action changes 75 signals, the pool holds 315
+  best of 8 cells (0 short, 0 degenerate): real 21.241, best of the draws p50 17.545 p95 23.383, 74 of 400 ≥ real, p 0.1870
+== sm_k32
+signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 32 cells short, 2 degenerate
+  blind sample: 32 of the 2737152 cells of the sweep that have an action (32 asked; 44 strata of rule column × entry; 62208 cells in 1 strata have no action and are left out); the best of the sample is judged, not the best row of the sweep
+  rank n/a id 30515 [mask en=dyh0] s=1.5 t_low=0.5 t_high=5 a=1 rr=1 n_tp=4 rf=0.3 xr=nofav10_60s en=dyh0 p=3 c=30 m=3: real -5.686, draws p50 -1.834 p95 1.882 max 5.406, 381 of 400 draws ≥ real, p 0.9526 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 44975 [mask en=dyh0] s=1.5 t_low=0.5 t_high=5 a=2 rr=2 n_tp=8 rf=0.3 xr=nobelowL_60s en=dyh0 p=3 c=30 m=3: real -4.554, draws p50 1.661 p95 7.269 max 10.304, 389 of 400 draws ≥ real, p 0.9726 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 80843 [mask en=dyh1] s=1.5 t_low=0.5 t_high=8 a=3 rr=1 n_tp=8 rf=0.3 xr=stuck_300s en=dyh1 p=3 c=30 m=3: real -4.155, draws p50 2.906 p95 7.617 max 11.093, 394 of 400 draws ≥ real, p 0.9850 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 120814 [mask en=dyh0] s=1.5 t_low=1 t_high=5 a=1 rr=2 n_tp=4 rf=0.2 xr=stuck_300s en=dyh0 p=3 c=30 m=2: real -2.304, draws p50 1.903 p95 7.399 max 10.271, 353 of 400 draws ≥ real, p 0.8828 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 156861 [mask en=dyh1] s=1.5 t_low=1 t_high=8 a=2 rr=1 n_tp=4 rf=0.3 xr=nofav10_60s en=dyh1 p=3 c=3 m=3: real -5.820, draws p50 -1.195 p95 3.299 max 7.290, 385 of 400 draws ≥ real, p 0.9626 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 236957 [mask en=dyh1] s=1.5 t_low=1.5 t_high=8 a=1 rr=2 n_tp=4 rf=0.1 xr=timer_ent_120s en=dyh1 p=2 c=30 m=3: real -4.865, draws p50 -3.023 p95 0.828 max 2.491, 301 of 400 draws ≥ real, p 0.7531 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 268624 [rule nofav10_60s ← timer timer_ent_60s] s=1.5 t_low=2 t_high=3 a=1 rr=2 n_tp=8 rf=0.3 xr=nofav10_60s en=a p=2 c=30 m=2: real 7.459, draws p50 11.366 p95 14.344 max 16.686, 393 of 400 draws ≥ real, p 0.9825 [ok]; the action changes 92 signals, the pool holds 177; the timer on every signal it changes: 12.409
+  rank n/a id 360732 [mask en=dyh1] s=2 t_low=0.5 t_high=3 a=2 rr=1 n_tp=4 rf=0.3 xr=none en=dyh1 p=2 c=0 m=2: real -5.086, draws p50 -0.758 p95 3.687 max 7.413, 374 of 400 draws ≥ real, p 0.9352 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 382625 [rule stuck_60s ← timer timer_ent_60s] s=2 t_low=0.5 t_high=5 a=1 rr=2 n_tp=4 rf=0.1 xr=stuck_60s en=a p=2 c=30 m=3: real -4.524, draws p50 -4.506 p95 -3.127 max -2.066, 206 of 400 draws ≥ real, p 0.5162 [ok]; the action changes 103 signals, the pool holds 114; the timer on every signal it changes: -4.632
+  rank n/a id 456629 [mask en=dyh0] s=2 t_low=1 t_high=3 a=2 rr=3 n_tp=8 rf=0.3 xr=stuck_60s en=dyh0 p=2 c=30 m=3: real -4.195, draws p50 4.620 p95 10.572 max 14.929, 392 of 400 draws ≥ real, p 0.9800 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 494176 [mask en=dyh1] s=2 t_low=1 t_high=5 a=3 rr=3 n_tp=8 rf=0.1 xr=nobelowL_30s en=dyh1 p=2 c=30 m=2: real -4.421, draws p50 -2.103 p95 1.191 max 4.239, 314 of 400 draws ≥ real, p 0.7855 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 646412 [mask en=dyh0] s=2 t_low=2 t_high=5 a=1 rr=2 n_tp=8 rf=0.1 xr=none en=dyh0 p=3 c=3 m=2: real -6.136, draws p50 -4.363 p95 -0.060 max 3.395, 297 of 400 draws ≥ real, p 0.7431 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 804128 [rule nobelowL_30s ← timer timer_ent_30s] s=2.5 t_low=1 t_high=3 a=2 rr=3 n_tp=4 rf=0.2 xr=nobelowL_30s en=a p=3 c=3 m=2: real 1.532, draws p50 4.841 p95 8.475 max 11.224, 384 of 400 draws ≥ real, p 0.9601 [ok]; the action changes 132 signals, the pool holds 185; the timer on every signal it changes: 3.671
+  rank n/a id 828332 [mask en=dyh0] s=2.5 t_low=1 t_high=5 a=2 rr=1 n_tp=8 rf=0.1 xr=timer_ent_900s en=dyh0 p=3 c=3 m=2: real -7.097, draws p50 -5.291 p95 -1.204 max 1.592, 307 of 400 draws ≥ real, p 0.7681 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 933759 [mask en=dzl1] s=2.5 t_low=1.5 t_high=8 a=1 rr=1 n_tp=4 rf=0.2 xr=nobelowL_30s en=dzl1 p=2 c=3 m=3: real 0.231, draws p50 -1.686 p95 1.438 max 3.857, 65 of 400 draws ≥ real, p 0.1646 [ok]; the action changes 75 signals, the pool holds 315
+  rank n/a id 981861 [mask en=dyh1] s=2.5 t_low=2 t_high=3 a=3 rr=1 n_tp=4 rf=0.1 xr=nobelowL_60s en=dyh1 p=3 c=3 m=3: real -3.902, draws p50 -2.507 p95 0.689 max 3.469, 286 of 400 draws ≥ real, p 0.7157 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 1071301 [rule timer_ent_900s ← timer timer_ent_900s] s=3 t_low=0.5 t_high=3 a=3 rr=1 n_tp=8 rf=0.1 xr=timer_ent_900s en=a p=2 c=0 m=3: real -5.332, draws p50 -5.332 p95 -5.332 max -5.332, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 43 signals, the pool holds 43; the timer on every signal it changes: -5.332
+  rank n/a id 1075767 [mask en=dyh0] s=3 t_low=0.5 t_high=3 a=3 rr=3 n_tp=4 rf=0.1 xr=nobelowL_30s en=dyh0 p=2 c=3 m=3: real -5.473, draws p50 -3.028 p95 0.093 max 2.788, 330 of 400 draws ≥ real, p 0.8254 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 1088835 [mask en=dyh1] s=3 t_low=0.5 t_high=5 a=2 rr=1 n_tp=4 rf=0.1 xr=nobelowL_300s en=dyh1 p=2 c=3 m=3: real -4.235, draws p50 -2.994 p95 -0.451 max 1.509, 305 of 400 draws ≥ real, p 0.7631 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 1284161 [mask en=dzl1] s=3 t_low=1.5 t_high=8 a=1 rr=1 n_tp=4 rf=0.3 xr=none en=dzl1 p=2 c=30 m=3: real 7.557, draws p50 8.661 p95 13.477 max 15.966, 257 of 400 draws ≥ real, p 0.6434 [ok]; the action changes 75 signals, the pool holds 315
+  rank n/a id 1402725 [mask en=dzl1] s=4 t_low=0.5 t_high=3 a=1 rr=1 n_tp=8 rf=0.3 xr=stuck_60s en=dzl1 p=3 c=3 m=3: real 3.058, draws p50 -0.584 p95 2.545 max 5.052, 13 of 400 draws ≥ real, p 0.0349 [ok]; the action changes 75 signals, the pool holds 315
+  rank n/a id 1487319 [mask en=dzl1] s=4 t_low=1 t_high=3 a=1 rr=1 n_tp=4 rf=0.1 xr=nobelowL_60s en=dzl1 p=2 c=3 m=3: real -2.065, draws p50 -3.644 p95 -0.897 max 0.889, 71 of 400 draws ≥ real, p 0.1796 [ok]; the action changes 75 signals, the pool holds 315
+  rank n/a id 1623525 [mask en=dzl1] s=4 t_low=1.5 t_high=5 a=3 rr=1 n_tp=4 rf=0.1 xr=nofav10_60s en=dzl1 p=3 c=3 m=3: real 1.909, draws p50 -1.035 p95 2.287 max 4.226, 29 of 400 draws ≥ real, p 0.0748 [ok]; the action changes 75 signals, the pool holds 315
+  rank n/a id 1672270 [rule timer_ent_120s ← timer timer_ent_120s] s=4 t_low=2 t_high=3 a=2 rr=1 n_tp=4 rf=0.1 xr=timer_ent_120s en=a p=3 c=30 m=2: real -2.974, draws p50 -2.974 p95 -2.974 max -2.974, 400 of 400 draws ≥ real, p 1.0000 [degenerate]; the action changes 100 signals, the pool holds 100; the timer on every signal it changes: -2.974
+  rank n/a id 1888027 [rule nobelowL_300s ← timer timer_ent_300s] s=5 t_low=1 t_high=5 a=3 rr=1 n_tp=8 rf=0.2 xr=nobelowL_300s en=a p=3 c=0 m=3: real 5.503, draws p50 7.762 p95 9.971 max 12.487, 388 of 400 draws ≥ real, p 0.9701 [ok]; the action changes 65 signals, the pool holds 75; the timer on every signal it changes: 5.863
+  rank n/a id 2003847 [mask en=dyh0] s=5 t_low=1.5 t_high=8 a=3 rr=1 n_tp=4 rf=0.3 xr=timer_ent_120s en=dyh0 p=2 c=3 m=3: real -2.321, draws p50 4.780 p95 10.746 max 14.580, 387 of 400 draws ≥ real, p 0.9676 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 2038997 [mask en=dyh1] s=5 t_low=2 t_high=3 a=3 rr=3 n_tp=4 rf=0.2 xr=timer_ent_900s en=dyh1 p=2 c=30 m=3: real -3.847, draws p50 -0.162 p95 5.648 max 11.870, 340 of 400 draws ≥ real, p 0.8504 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 2349747 [mask en=dyh0] s=6 t_low=1.5 t_high=8 a=2 rr=3 n_tp=4 rf=0.2 xr=nobelowL_300s en=dyh0 p=2 c=3 m=3: real -2.047, draws p50 3.078 p95 8.996 max 11.737, 362 of 400 draws ≥ real, p 0.9052 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 2459830 [rule nobelowL_60s ← timer timer_ent_60s] s=8 t_low=0.5 t_high=3 a=2 rr=1 n_tp=4 rf=0.2 xr=nobelowL_60s en=a p=3 c=30 m=2: real -1.378, draws p50 0.383 p95 2.316 max 3.916, 336 of 400 draws ≥ real, p 0.8404 [ok]; the action changes 107 signals, the pool holds 119; the timer on every signal it changes: -1.166
+  rank n/a id 2507001 [mask en=dyh1] s=8 t_low=0.5 t_high=5 a=3 rr=3 n_tp=8 rf=0.2 xr=stuck_60s en=dyh1 p=3 c=3 m=3: real -3.651, draws p50 0.313 p95 4.398 max 7.438, 373 of 400 draws ≥ real, p 0.9327 [ok]; the action changes 108 signals, the pool holds 315
+  rank n/a id 2535519 [mask en=dzl1] s=8 t_low=0.5 t_high=8 a=3 rr=3 n_tp=8 rf=0.1 xr=nobelowL_300s en=dzl1 p=2 c=3 m=3: real -0.224, draws p50 -0.207 p95 2.846 max 4.451, 200 of 400 draws ≥ real, p 0.5012 [ok]; the action changes 75 signals, the pool holds 315
+  rank n/a id 2703067 [rule stuck_300s ← timer timer_ent_300s] s=8 t_low=1.5 t_high=8 a=3 rr=1 n_tp=4 rf=0.2 xr=stuck_300s en=a p=3 c=0 m=3: real 4.225, draws p50 7.353 p95 10.326 max 12.078, 373 of 400 draws ≥ real, p 0.9327 [ok]; the action changes 66 signals, the pool holds 84; the timer on every signal it changes: 6.028
+  best of 32 cells (0 short, 2 degenerate): real 7.557, best of the draws p50 11.849 p95 14.735, 399 of 400 ≥ real, p 0.9975

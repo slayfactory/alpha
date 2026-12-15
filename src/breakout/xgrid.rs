@@ -9,6 +9,7 @@
 pub mod batch;
 pub mod blk;
 pub mod eval;
+pub mod gt;
 pub mod index;
 pub mod kernel;
 pub mod mask;
@@ -394,6 +395,7 @@ pub fn run(o: XOpts) -> Result<()> {
         "rule_lots_rule_exit_tables": res.rule_lots[1],
         "rule_lots_rung7_path": res.rule_lots[2],
         "wall_s": res.wall_s,
+        "group_tables_s": res.gt_s,
         "cpu_s": res.cpu_s,
         "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
         "rung": o.rung,
@@ -646,6 +648,9 @@ fn signal_null_block(
             fs::write(o.out.join("signal_null.txt"), &text)?;
             if let Some(p) = &sn.panel {
                 fs::write(signull::panel_path(&o.out), serde_json::to_vec(p)?)?;
+            }
+            if let Some(t) = &sn.ident {
+                fs::write(signull::ident_path(&o.out), t)?;
             }
             eprint!("xgrid {text}");
             eprintln!(

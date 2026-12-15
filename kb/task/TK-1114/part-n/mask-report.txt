@@ -1,0 +1,1 @@
+4 filter entries, 20 entry-windows: need ∩ unfiltered trades equals the engine's only-in-unfiltered in 20; need 366, need ∩ unfiltered trades 242, engine only-in-unfiltered 242, only-in-filtered 5, changed 0, need not traded by the unfiltered run 124; 0 listed
