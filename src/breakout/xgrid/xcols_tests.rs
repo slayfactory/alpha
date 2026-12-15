@@ -526,10 +526,11 @@ fn a_new_column_plugs_in_with_one_function_and_one_spec_key() {
     assert_eq!(names.len(), 116);
     assert_eq!(names.last().map(String::as_str), Some("demo_late_90s"));
     let axes = parse_spec("s = 3 4\nxr = none demo_late_90s").expect("spec");
-    let src = Source::from_spec(&Params::base(), axes, -1, 5, &names).expect("the name resolves");
+    let src =
+        Source::from_spec(&Params::base(), axes, -1, 5, &names, &[]).expect("the name resolves");
     assert_eq!(src.e_count(), 4);
     let bad = parse_spec("xr = demo_late_91s").expect("spec");
-    let e = Source::from_spec(&Params::base(), bad, -1, 5, &names).err();
+    let e = Source::from_spec(&Params::base(), bad, -1, 5, &names, &[]).err();
     assert!(e.is_some_and(|e| e.to_string().contains("not a fire column")));
     let _ = fs::remove_dir_all(&dir);
 }

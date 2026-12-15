@@ -94,14 +94,14 @@ pub fn read_dump_dir(dir: &Path) -> Result<Vec<Rec>> {
     Ok(out)
 }
 
-struct Run {
+pub(super) struct Run {
     dir: PathBuf,
     recs: Vec<Rec>,
     variants: u64,
 }
 
 impl Run {
-    fn open(dir: &Path) -> Result<Run> {
+    pub(super) fn open(dir: &Path) -> Result<Run> {
         let recs = read_dump_dir(&dir.join("dump"))?;
         let js: serde_json::Value = serde_json::from_slice(
             &fs::read(dir.join("run.json"))
@@ -157,14 +157,13 @@ impl Run {
     }
 
     /// The source of the run (to name a variant): the spec or cell file, the entry line and the rule columns it was run with.
-    fn source(&self) -> Result<Source> {
+    pub(super) fn source(&self) -> Result<Source> {
         let js: serde_json::Value = serde_json::from_slice(&fs::read(self.dir.join("run.json"))?)?;
         let s = |k: &str| {
             js.get(k)
                 .and_then(serde_json::Value::as_str)
                 .map(str::to_string)
         };
-        let entry = s("entry").context("run.json has no `entry`")?;
         let graph = s("graph").map(PathBuf::from);
         let side = js
             .get("side")
@@ -180,7 +179,33 @@ impl Run {
             .map(str::to_string)
             .collect();
         let base0 = base_of(graph.as_deref())?;
-        let (_, base) = parse_variant_on(&entry, &base0)?;
+        // a masked run (`--entries`, TK-1112) has no single entry line: its entry configs are the lines of `entries_file` and its variant ids carry the `en` axis (the id of the entry config); the
+        // file must be the one the run read, its line count is `entry_configs` of run.json
+        let entries = match s("entries_file") {
+            Some(f) => {
+                let es = super::mask::parse_entries(
+                    &fs::read_to_string(&f).with_context(|| format!("entries file {f}"))?,
+                    &base0,
+                )?;
+                let want = js.get("entry_configs").and_then(serde_json::Value::as_u64);
+                ensure!(
+                    want == Some(es.len() as u64),
+                    "{f} holds {} entry configs, the run read {want:?}: the ids of its variants would name other configs",
+                    es.len()
+                );
+                es
+            }
+            None => Vec::new(),
+        };
+        let base = match entries.first() {
+            Some(e) => e.p.clone(),
+            None => {
+                let entry = s("entry")
+                    .filter(|e| !e.trim().is_empty())
+                    .context("run.json has neither an `entry` nor an `entries_file`")?;
+                parse_variant_on(&entry, &base0)?.1
+            }
+        };
         if let Some(p) = s("spec") {
             Source::from_spec(
                 &base,
@@ -188,9 +213,10 @@ impl Run {
                 side,
                 lat,
                 &names,
+                &entries,
             )
         } else if let Some(p) = s("cells_file") {
-            Source::from_lines(&base, &fs::read_to_string(&p)?, side, lat, &names)
+            Source::from_lines(&base, &fs::read_to_string(&p)?, side, lat, &names, &entries)
         } else {
             bail!("run.json has neither `spec` nor `variants`")
         }

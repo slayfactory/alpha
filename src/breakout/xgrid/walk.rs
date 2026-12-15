@@ -27,6 +27,8 @@ pub struct PortC {
     pub busy: bool,
     /// `fu` (TK-870): a dropped candidate that would have traded uses its level up.
     pub fu: bool,
+    /// The entry config of the run (TK-1112, the mask axis `en`): the index into `View::masks` of the rows this config walks; 0 when the table is one config's own.
+    pub mask: u16,
 }
 
 impl PortC {
@@ -49,6 +51,7 @@ impl PortC {
             reentry: pc.reentry,
             busy: pc.busy,
             fu: p.filt.fu,
+            mask: 0,
         })
     }
 }
@@ -63,7 +66,14 @@ pub struct View {
     pub name: String,
     /// The rule columns of the window (empty when the table has no `xcols`).
     pub rules: RuleTab,
+    /// The entry configs of a batch seen through its superset table (`tb`), one list per config of the run (`PortC::mask`): the rows of the config's own table in the order of the union, each as
+    /// `row << 2 | state` (`MR_*`). Empty — `tb` is one config's table and the walk takes every row.
+    pub masks: Vec<Vec<u32>>,
 }
+
+/// State bits of a mask row: bit 0 — the config has the signal as a dropped candidate (`F_DROPPED`), bit 1 — and it would have traded (`F_WOULD`). 0 — the full row.
+pub const MR_DROP: u32 = 1;
+pub const MR_WOULD: u32 = 2;
 
 /// Month bucket of an epoch day: 0..16 = 2025-08 … 2026-11 (to 13.11.2026), 16 = the 17th bucket, 255 = outside.
 pub fn bucket_of(epoch_day: i32) -> u8 {
@@ -119,6 +129,7 @@ impl View {
             t0,
             name,
             rules: RuleTab::default(),
+            masks: Vec::new(),
         }
     }
 }
@@ -458,7 +469,24 @@ impl Acc {
 
 /// The walk of one window under one portfolio config over the outcomes `outs` (one per signal row of the table). Owned trades go to `acc` (through the first-come filter when `fc.on`).
 /// With `REC` the key region of the decisions is narrowed in `sc.mg` (`Margin`); the caller resets it with `Margin::open()` before the first window of a variant.
+/// A view with `masks` (TK-1112) is the superset table of a batch: the walk takes the rows of the config `pc.mask` only, each in the form that config has it in — before anything else, so the
+/// decisions, the margin and the metrics are those of the config's own table.
 pub fn walk<const REC: bool>(
+    sc: &mut Scratch,
+    v: &View,
+    outs: &mut LazyOuts,
+    pc: &PortC,
+    acc: &mut Acc,
+    fc: &mut Fc,
+) {
+    if v.masks.is_empty() {
+        walk_rows::<REC, false>(sc, v, outs, pc, acc, fc);
+    } else {
+        walk_rows::<REC, true>(sc, v, outs, pc, acc, fc);
+    }
+}
+
+fn walk_rows<const REC: bool, const MASKED: bool>(
     sc: &mut Scratch,
     v: &View,
     outs: &mut LazyOuts,
@@ -468,7 +496,23 @@ pub fn walk<const REC: bool>(
 ) {
     let sigs = &v.tb.sigs;
     sc.trades.clear();
-    for (i, sg) in sigs.iter().enumerate() {
+    let list: &[u32] = if MASKED {
+        v.masks
+            .get(usize::from(pc.mask))
+            .map_or(&[][..], Vec::as_slice)
+    } else {
+        &[]
+    };
+    let n = if MASKED { list.len() } else { sigs.len() };
+    for k in 0..n {
+        let (i, dropped, would) = if MASKED {
+            let x = list[k];
+            ((x >> 2) as usize, x & MR_DROP != 0, x & MR_WOULD != 0)
+        } else {
+            let f = sigs[k].flags;
+            (k, f & F_DROPPED != 0, f & F_WOULD != 0)
+        };
+        let sg = &sigs[i];
         let t = sg.sig_ms;
         close_due::<REC>(sc, t, pc);
         let si = usize::from(sg.sym);
@@ -505,8 +549,8 @@ pub fn walk<const REC: bool>(
         if rejected {
             continue;
         }
-        if sg.flags & F_DROPPED != 0 {
-            if pc.fu && sg.flags & F_WOULD != 0 {
+        if dropped {
+            if pc.fu && would {
                 sc.consumed[kid] = sc.gen;
             }
             continue;

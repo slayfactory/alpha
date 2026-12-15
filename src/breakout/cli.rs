@@ -175,9 +175,14 @@ pub enum BreakoutCommand {
         tables: Vec<PathBuf>,
         #[arg(long)]
         graph: Option<PathBuf>,
-        /// The engine variant line the tables were built with (`name key=value …`).
+        /// The engine variant line the tables were built with (`name key=value …`); for a batch directory (`P42_XBATCH`) the config of that name.
+        #[arg(long, required_unless_present = "entries", conflicts_with = "entries")]
+        entry: Option<String>,
+        /// TK-1112: the entry configs of a batch (`P42_XBATCH` directories in `--table`): a file with one engine variant line per config, the lines the batch was built from. The spec's `en = <id> …` axis
+        /// (`en = all`: every line) walks them in ONE run over the batch's superset table — the exit work is done once per signal of the union, not once per config; the result of each config is
+        /// bit-equal to a run of that config alone with `--entry`.
         #[arg(long)]
-        entry: String,
+        entries: Option<PathBuf>,
         /// Cartesian spec file: `key = v1 v2 …` or `key = lo:hi:step`, one axis per line.
         #[arg(long)]
         spec: Option<PathBuf>,
@@ -595,6 +600,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tables,
             graph,
             entry,
+            entries,
             spec,
             variants,
             out,
@@ -612,7 +618,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
-            entry,
+            entry: entry.unwrap_or_default(),
+            entries,
             spec,
             variants,
             out,

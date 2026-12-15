@@ -471,10 +471,10 @@ fn the_ledger_line_counts_what_a_run_used() {
 fn the_used_rules_are_the_values_of_xr() {
     let names: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
     let axes = parse_spec("s = 3 4\nxr = none c a").expect("spec");
-    let g = Source::from_spec(&Params::base(), axes, -1, 5, &names).expect("grid");
+    let g = Source::from_spec(&Params::base(), axes, -1, 5, &names, &[]).expect("grid");
     assert_eq!(used_rules(&g, &names), ["a", "c"]);
     let axes = parse_spec("s = 3 4").expect("spec");
-    let g = Source::from_spec(&Params::base(), axes, -1, 5, &names).expect("grid");
+    let g = Source::from_spec(&Params::base(), axes, -1, 5, &names, &[]).expect("grid");
     assert!(used_rules(&g, &names).is_empty());
     let l = Source::from_lines(
         &Params::base(),
@@ -482,6 +482,7 @@ fn the_used_rules_are_the_values_of_xr() {
         -1,
         5,
         &names,
+        &[],
     )
     .expect("list");
     assert_eq!(used_rules(&l, &names), ["b"]);

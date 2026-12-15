@@ -11,6 +11,7 @@
 //! config row, and runs on all threads over the rows (the single-table hook runs one table per variant thread).
 
 use super::table::{build, BuildIn, Meta, Sig, Table, F_DROPPED, F_OWNKEY, F_WOULD};
+use super::walk::{MR_DROP, MR_WOULD};
 use crate::breakout::data::Sym;
 use crate::breakout::params::Params;
 use crate::breakout::tick::{SwTag, TSig, TradeSrc};
@@ -180,16 +181,16 @@ fn key_of(s: &TSig, lvs: bool) -> SigKey {
 }
 
 /// The union of the streams: rows in the engine order, the masks, which rows some config walks.
-struct Plan {
-    rows: Vec<TSig>,
+pub(super) struct Plan {
+    pub(super) rows: Vec<TSig>,
     words: usize,
     inm: Vec<u64>,
     drp: Vec<u64>,
-    walk: Vec<bool>,
+    pub(super) walk: Vec<bool>,
     n_stream: Vec<usize>,
 }
 
-fn plan(cfgs: &[CfgIn]) -> Result<Plan> {
+pub(super) fn plan(cfgs: &[CfgIn]) -> Result<Plan> {
     if cfgs.is_empty() {
         bail!("xgrid batch: no entry configs");
     }
@@ -363,7 +364,7 @@ pub struct BatchStat {
 }
 
 impl Batch {
-    fn from_built(
+    pub(super) fn from_built(
         tmpl: Meta,
         mut cfgs: Vec<CfgMeta>,
         plan: &Plan,
@@ -533,6 +534,35 @@ impl Batch {
             .filter(|l| l.present != 0 && l.eod == 0)
             .count();
         Ok(t)
+    }
+
+    /// The rows of config `i` as a mask over the superset table (`walk::View::masks`, TK-1112): `row << 2 | state` in the order of the union — exactly the rows `view(i)` holds, each in the form it
+    /// holds it (the full row, the dropped one with or without `F_WOULD`); the rows `view` leaves out (not in the stream, entry rejected, units bad) are not listed.
+    pub fn mask_rows(&self, i: usize) -> Result<Vec<u32>> {
+        self.cfgs.get(i).context("xgrid batch: no such config")?;
+        if self.n_rows() >= 1 << 30 {
+            bail!("xgrid batch: {} rows do not fit a mask row", self.n_rows());
+        }
+        let mut out = Vec::new();
+        for r in 0..self.n_rows() {
+            if !self.bit(&self.inm, r, i) {
+                continue;
+            }
+            let class = self.cls[r] & C_CLASS;
+            let st = if self.bit(&self.drp, r, i) {
+                MR_DROP | if class == C_OK { MR_WOULD } else { 0 }
+            } else {
+                match class {
+                    C_ENTRY_REJ | C_UNITS_BAD => continue,
+                    C_OK => 0,
+                    _ => bail!(
+                        "xgrid batch: row {r} is walked by config {i} but its class is {class}"
+                    ),
+                }
+            };
+            out.push((r as u32) << 2 | st);
+        }
+        Ok(out)
     }
 
     /// `xbatch.json`, `xmask.bin` and the union table in `super/` of `dir`.

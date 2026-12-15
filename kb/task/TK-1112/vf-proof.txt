@@ -1,0 +1,79 @@
+##### wa (steps 4 only: the negative control)
+thresholds: atr hi 57.861, flow lo 193.0 (csv /data/tk1112/vf/wa/ftab/ftab-wa.csv)
+xgrid: 622080 variants in 0.231 s = 2.692e6 variants/s on 8 threads (58320 portfolio walks = 2.524e5 walks/s; cpu 1.74 s = 3.349e-4 s per exit config; 5184 exit configs); invalid 0, with an unresolved lot 0; top 100 written
+N=10 P=12 exit configs=5184; boxes per entry: a 5832, yh1 5832, yh0 5832, zl1 5832, zl0 5832, dyh1 5832, dyh0 5832, dzl1 5832, dzl0 5832, xh1 5832
+yh1 (engine reader) vs dyh1 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3408 outcomes vs 62208 in 3408: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3504 outcomes vs 62208 in 3504: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3408 outcomes vs 62208 in 3408: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3504 outcomes vs 62208 in 3504: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5832 vs 5832 different; cells 62208 in 3408 outcomes vs 62208 in 3408: DIFFERENT
+xgrid: 559872 variants in 0.204 s = 2.738e6 variants/s on 8 threads (52488 portfolio walks = 2.567e5 walks/s; cpu 1.51 s = 2.915e-4 s per exit config; 5184 exit configs); invalid 62208, with an unresolved lot 0; top 100 written
+N=5 P=24 exit configs=5184; boxes per entry: a 5832, yh1 11664, zl1 11664, dyh1 11664, dzl1 11664
+yh1 (engine reader) vs dyh1 (from= line): boxes 11664 vs 11664 EQUAL; cells 124416 in 6816 outcomes vs 124416 in 6816: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 11664 vs 11664 EQUAL; cells 124416 in 7008 outcomes vs 124416 in 7008: EQUAL
+wall 2.7 s
+##### y08
+xgrid batch y08: configs 1, stream rows 95 (sum), union rows 95 (1.00 per row), walked rows 75 against 75 walked by single tables (1.00x), dropped-only rows 0, ticks 1025359, funding 2435; built in 1.15 s on 8 threads, written in 0.26 s (49.3 MB)
+thresholds: atr hi 53.857, flow lo 541.0 (csv /data/tk1112/vf/y08/ftab/ftab-y08.csv)
+xgrid batch y08: configs 5, stream rows 423 (sum), union rows 95 (4.45 per row), walked rows 75 against 271 walked by single tables (3.61x), dropped-only rows 0, ticks 1025359, funding 2435; built in 1.61 s on 8 threads, written in 0.47 s (49.3 MB)
+xgrid: 622080 variants in 0.149 s = 4.183e6 variants/s on 8 threads (51840 portfolio walks = 3.486e5 walks/s; cpu 1.05 s = 2.029e-4 s per exit config; 5184 exit configs); invalid 0, with an unresolved lot 0; top 100 written
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2028 outcomes vs 62208 in 2028: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2136 outcomes vs 62208 in 2136: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2028 outcomes vs 62208 in 2028: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2136 outcomes vs 62208 in 2136: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 different; cells 62208 in 2028 outcomes vs 62208 in 2028: DIFFERENT
+xgrid: 559872 variants in 0.139 s = 4.027e6 variants/s on 8 threads (46656 portfolio walks = 3.356e5 walks/s; cpu 0.96 s = 1.844e-4 s per exit config; 5184 exit configs); invalid 62208, with an unresolved lot 0; top 100 written
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 4056 outcomes vs 124416 in 4056: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 4272 outcomes vs 124416 in 4272: EQUAL
+wall 19.3 s
+##### m03
+xgrid batch m03: configs 1, stream rows 106 (sum), union rows 106 (1.00 per row), walked rows 81 against 81 walked by single tables (1.00x), dropped-only rows 0, ticks 2676141, funding 0; built in 2.91 s on 8 threads, written in 0.27 s (128.5 MB)
+thresholds: atr hi 58.894, flow lo 210.0 (csv /data/tk1112/vf/m03/ftab/ftab-m03.csv)
+xgrid batch m03: configs 5, stream rows 474 (sum), union rows 106 (4.47 per row), walked rows 81 against 293 walked by single tables (3.62x), dropped-only rows 0, ticks 2676141, funding 0; built in 2.63 s on 8 threads, written in 0.74 s (128.5 MB)
+xgrid: 622080 variants in 0.148 s = 4.193e6 variants/s on 8 threads (51840 portfolio walks = 3.494e5 walks/s; cpu 1.08 s = 2.088e-4 s per exit config; 5184 exit configs); invalid 0, with an unresolved lot 0; top 100 written
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 1512 outcomes vs 62208 in 1512: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 888 outcomes vs 62208 in 888: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 1512 outcomes vs 62208 in 1512: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 888 outcomes vs 62208 in 888: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 different; cells 62208 in 1512 outcomes vs 62208 in 1488: DIFFERENT
+xgrid: 559872 variants in 0.167 s = 3.344e6 variants/s on 8 threads (46656 portfolio walks = 2.786e5 walks/s; cpu 1.16 s = 2.244e-4 s per exit config; 5184 exit configs); invalid 62208, with an unresolved lot 0; top 100 written
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 3024 outcomes vs 124416 in 3024: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 888 outcomes vs 124416 in 888: EQUAL
+wall 22.1 s
+##### n1
+xgrid batch n1: configs 1, stream rows 36 (sum), union rows 36 (1.00 per row), walked rows 24 against 24 walked by single tables (1.00x), dropped-only rows 0, ticks 230079, funding 112; built in 0.83 s on 8 threads, written in 0.03 s (11.1 MB)
+thresholds: atr hi 47.757, flow lo 165.0 (csv /data/tk1112/vf/n1/ftab/ftab-n1.csv)
+xgrid batch n1: configs 5, stream rows 164 (sum), union rows 36 (4.56 per row), walked rows 24 against 88 walked by single tables (3.67x), dropped-only rows 0, ticks 230079, funding 112; built in 1.23 s on 8 threads, written in 0.04 s (11.1 MB)
+xgrid: 622080 variants in 0.074 s = 8.413e6 variants/s on 8 threads (51840 portfolio walks = 7.011e5 walks/s; cpu 0.52 s = 1.004e-4 s per exit config; 5184 exit configs); invalid 0, with an unresolved lot 0; top 100 written
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 177 outcomes vs 62208 in 177: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 183 outcomes vs 62208 in 183: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 177 outcomes vs 62208 in 177: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 183 outcomes vs 62208 in 183: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 different; cells 62208 in 177 outcomes vs 62208 in 177: DIFFERENT
+xgrid: 559872 variants in 0.074 s = 7.573e6 variants/s on 8 threads (46656 portfolio walks = 6.310e5 walks/s; cpu 0.52 s = 9.963e-5 s per exit config; 5184 exit configs); invalid 62208, with an unresolved lot 0; top 100 written
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 177 outcomes vs 124416 in 177: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 366 outcomes vs 124416 in 366: EQUAL
+wall 10.4 s
+##### fwd
+xgrid batch fwd: configs 1, stream rows 52 (sum), union rows 52 (1.00 per row), walked rows 36 against 36 walked by single tables (1.00x), dropped-only rows 0, ticks 571959, funding 0; built in 2.85 s on 8 threads, written in 0.14 s (27.5 MB)
+thresholds: atr hi 49.958, flow lo 204.0 (csv /data/tk1112/vf/fwd/ftab/ftab-fwd.csv)
+xgrid batch fwd: configs 5, stream rows 236 (sum), union rows 52 (4.54 per row), walked rows 36 against 132 walked by single tables (3.67x), dropped-only rows 0, ticks 571959, funding 0; built in 3.39 s on 8 threads, written in 0.04 s (27.5 MB)
+xgrid: 622080 variants in 0.097 s = 6.393e6 variants/s on 8 threads (51840 portfolio walks = 5.327e5 walks/s; cpu 0.69 s = 1.340e-4 s per exit config; 5184 exit configs); invalid 0, with an unresolved lot 0; top 100 written
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 106 outcomes vs 62208 in 106: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 530 outcomes vs 62208 in 530: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 106 outcomes vs 62208 in 106: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 530 outcomes vs 62208 in 530: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 EQUAL; cells 62208 in 106 outcomes vs 62208 in 106: EQUAL
+xgrid: 559872 variants in 0.072 s = 7.765e6 variants/s on 8 threads (46656 portfolio walks = 6.471e5 walks/s; cpu 0.51 s = 9.785e-5 s per exit config; 5184 exit configs); invalid 62208, with an unresolved lot 0; top 100 written
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 212 outcomes vs 124416 in 212: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 530 outcomes vs 124416 in 530: EQUAL
+wall 20.1 s
+binary /data/tk1112/alpha-xgrid-vf md5 7450519c42d6f7fb360e76c909759401
