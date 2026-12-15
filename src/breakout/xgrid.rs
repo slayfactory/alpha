@@ -9,7 +9,9 @@
 pub mod eval;
 pub mod index;
 pub mod kernel;
+pub mod out;
 pub mod pgrid;
+pub mod select;
 pub mod spec;
 pub mod table;
 pub mod walk;
