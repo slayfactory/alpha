@@ -396,6 +396,8 @@ pub fn run(o: XOpts) -> Result<()> {
         "rule_lots_rung7_path": res.rule_lots[2],
         "wall_s": res.wall_s,
         "group_tables_s": res.gt_s,
+        "group_tables_phase_s": res.gt_phase_s,
+        "thread_timeline_s": res.timeline,
         "cpu_s": res.cpu_s,
         "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
         "rung": o.rung,
@@ -415,6 +417,10 @@ pub fn run(o: XOpts) -> Result<()> {
         "side": side,
         "lat_ms": lat_ms,
     });
+    // rung 12: the result table of the run (reads, writes, and with `XGRID_VERIFY_RES` the outcomes found different on recomputation)
+    js["result_table_hits"] = serde_json::json!(res.shared[0]);
+    js["result_table_writes"] = serde_json::json!(res.shared[1]);
+    js["result_table_differences"] = serde_json::json!(res.shared[2]);
     // the trial counter of the plug-in interface: one ledger line per run (`plug::ledger_line`), kept in run.json and appended to `ledger.jsonl` beside the run output (`P42_XLEDGER` overrides the path)
     let spec_file = o.spec.as_ref().or(o.variants.as_ref());
     let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
