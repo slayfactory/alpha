@@ -424,6 +424,16 @@ impl Worker<'_> {
     }
 }
 
+/// The kernel of a rung of the ladder.
+pub fn kernel_of(rung: u8) -> Kernel {
+    match rung {
+        0..=2 => Kernel::Reference,
+        3..=4 => Kernel::Segment,
+        5..=6 => Kernel::Event,
+        _ => Kernel::Fast,
+    }
+}
+
 pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let t0 = Instant::now();
     let n_e = src.e_count();
@@ -434,12 +444,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
     // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front
     let lazy = (4..6).contains(&o.rung);
-    let kernel = match o.rung {
-        0..=2 => Kernel::Reference,
-        3..=4 => Kernel::Segment,
-        5..=6 => Kernel::Event,
-        _ => Kernel::Fast,
-    };
+    let kernel = kernel_of(o.rung);
     let blk = if o.rung >= 6 {
         o.eblock.max(1) as u64
     } else {
@@ -634,14 +639,14 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 
 /// Per-trade rows of one exit config in the engine's `short-trades.csv` column order with the full-precision money — for the trade-by-trade parity against the engine's in-process
 /// reference (`xref-<cell>.csv`).
-pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
+pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -> String {
     let mut outs = vec![SigOut::default(); v.tb.sigs.len()];
     let mut stamp = vec![0u32; v.tb.sigs.len()];
     let memo = Memo2::default();
     let mut lz = LazyOuts {
         c,
         tb: &v.tb,
-        seg: Kernel::Reference,
+        seg: kernel,
         rules: &v.rules,
         outs: &mut outs,
         stamp: &mut stamp,

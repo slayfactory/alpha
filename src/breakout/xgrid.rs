@@ -216,7 +216,10 @@ pub fn run(o: XOpts) -> Result<()> {
             let dir = o.out.join(&v.name);
             fs::create_dir_all(&dir)?;
             for ((n, e), p) in names.iter().zip(exits).zip(ports) {
-                fs::write(dir.join(format!("{n}.csv")), eval::trace_csv(v, e, p))?;
+                fs::write(
+                    dir.join(format!("{n}.csv")),
+                    eval::trace_csv(v, e, p, eval::kernel_of(o.rung)),
+                )?;
             }
         }
         eprintln!(
@@ -358,7 +361,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
             }
         }
     }
-    eprintln!("xgrid check: {n} signals × 3 kernels, {bad} mismatches, max |Δ net| {maxd:.3e}");
+    eprintln!("xgrid check: {n} signals × 4 kernels, {bad} mismatches, max |Δ net| {maxd:.3e}");
     if bad > 0 {
         bail!("{bad} of {n} signals differ from the engine");
     }
