@@ -13,6 +13,7 @@ use crate::breakout::params::ExitCfg;
 use crate::breakout::tick::{tp_lots_n, tp_mult_m};
 use crate::breakout::trade::NOTIONAL_U;
 use anyhow::{bail, Result};
+use std::cell::Cell;
 
 pub const MAXTP: usize = 24;
 
@@ -163,6 +164,89 @@ impl RuleTab {
     }
 }
 
+const MEMO_N: usize = 128;
+const M_TP: u8 = 1;
+const M_ARM: u8 = 2;
+const M_STOP: u8 = 3;
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Ent {
+    gen: u32,
+    kind: u8,
+    key: i64,
+    a: i64,
+    b: i64,
+}
+
+/// Per-lot results of pure functions of (lot, key), kept while the evaluator runs many exit configs over the same lot (rung 7): a take level and the first R head above it (key: the take
+/// multiple), the first R head at the arm distance (key: the distance), the first tick at or below a stop level (key: the level). A direct-mapped table of `MEMO_N` entries; an entry is
+/// valid for the generation of the lot it was computed for (`bind` starts a new generation when the lot changes). Single-threaded by construction (`Cell`), one per worker thread.
+#[derive(Debug)]
+pub struct Memo {
+    lot: Cell<usize>,
+    gen: Cell<u32>,
+    ent: Box<[Cell<Ent>]>,
+}
+
+impl Default for Memo {
+    fn default() -> Memo {
+        Memo {
+            lot: Cell::new(0),
+            gen: Cell::new(1),
+            ent: vec![Cell::new(Ent::default()); MEMO_N].into_boxed_slice(),
+        }
+    }
+}
+
+impl Memo {
+    /// The entries computed for another lot are void from here on.
+    #[inline]
+    pub fn bind(&self, lot: &Lot) {
+        let k = std::ptr::from_ref(lot) as usize;
+        if self.lot.get() != k {
+            self.lot.set(k);
+            let g = self.gen.get().wrapping_add(1);
+            if g == 0 {
+                for e in self.ent.iter() {
+                    e.set(Ent::default());
+                }
+                self.gen.set(1);
+            } else {
+                self.gen.set(g);
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn slot(kind: u8, key: i64) -> usize {
+        let h = ((key as u64) ^ (u64::from(kind) << 58)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        (h >> (64 - 7)) as usize
+    }
+
+    #[inline(always)]
+    fn get(&self, kind: u8, key: i64) -> Option<(i64, i64)> {
+        let e = self.ent[Self::slot(kind, key)].get();
+        (e.gen == self.gen.get() && e.kind == kind && e.key == key).then_some((e.a, e.b))
+    }
+
+    #[inline(always)]
+    fn put(&self, kind: u8, key: i64, a: i64, b: i64) {
+        self.ent[Self::slot(kind, key)].set(Ent {
+            gen: self.gen.get(),
+            kind,
+            key,
+            a,
+            b,
+        });
+    }
+}
+
+/// The memos of one signal's two lots (lot 1 and the second lot of a split config).
+#[derive(Debug, Default)]
+pub struct Memo2 {
+    pub m: [Memo; 2],
+}
+
 pub struct LotIn<'a> {
     /// The rule exit of this signal, if the variant has one and it fires and fills inside the horizon.
     pub rule: Option<Rule>,
@@ -175,6 +259,8 @@ pub struct LotIn<'a> {
     pub lots: &'a [i64; MAXTP],
     /// The index of the lot's ticks (`index.rs`): the segment kernel visits only the segment heads, the event kernel jumps by the index.
     pub ix: &'a LotIdx,
+    /// Results shared by the exit configs of a block over this lot (`Memo`); the event kernel binds it to the lot.
+    pub memo: &'a Memo,
 }
 
 /// `a · b · c / den` as the engine writes it (`i128` product, truncating division) without a 128-bit division or a 128-bit conversion call:
@@ -337,8 +423,8 @@ fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
         armed: false,
         trail: i64::MIN,
         maxp: li.lot.p0,
-        a_dist: nat(ea, li.unit_tr, c.a_m),
-        r_dist: nat(ea, li.unit_tr, c.r_m),
+        a_dist: if c.tr { nat(ea, li.unit_tr, c.a_m) } else { 0 },
+        r_dist: if c.tr { nat(ea, li.unit_tr, c.r_m) } else { 0 },
         touched: li.lot.pre != 0,
         legs: [Leg::default(); MAXTP + 1],
         n_legs: 0,
@@ -350,7 +436,11 @@ fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
         st.tps_known = c.n_tp;
     }
     let lp = li.lp;
-    let rt_d = mdiv(lp.abs(), c.rt_f_pm, 1, 100_000);
+    let rt_d = if c.rt_f_pm > 0 {
+        mdiv(lp.abs(), c.rt_f_pm, 1, 100_000)
+    } else {
+        0
+    };
     (st, lp, rt_d)
 }
 
@@ -550,6 +640,26 @@ fn first_in_seg(ticks: &[XTick], ix: &LotIdx, k: usize, x: i64, head: bool) -> O
     (i < a.len()).then_some(h + 1 + i)
 }
 
+/// The ordinal of the first R head above the next take level (-1: none), the level computed when first needed; both come from the lot's memo when an exit config over this lot already asked
+/// for the same take multiple.
+#[inline]
+fn tp_ord(st: &mut St, c: &ExitC, ix: &LotIdx, memo: &Memo) -> i64 {
+    let j = st.next_tp;
+    let mult = c.mults[j];
+    let (tp, o) = memo.get(M_TP, mult).unwrap_or_else(|| {
+        let tp = st.e + nat(st.ea, st.unit_tp, mult);
+        let i = ix.rp.partition_point(|&p| p <= tp);
+        let o = ix.rord.get(i).map_or(-1, |&o| i64::from(o));
+        memo.put(M_TP, mult, tp, o);
+        (tp, o)
+    });
+    if j >= st.tps_known {
+        st.tps[j] = tp;
+        st.tps_known = j + 1;
+    }
+    o
+}
+
 /// The event kernel: the same state machine, but it does not walk the ticks at all. Between two events — a take fill (the first R head above the next take level), the arming of the trail
 /// (the first R head at `e + a_dist`), the first touch of the level (the T head) — the thresholds are fixed, the trail follows the running maximum, and the first trigger is found by
 /// queries on the lot's index: the first tick at or below the stop / return level (block minima) and the first segment whose depth reaches the trail distance (block minima of the depths),
@@ -563,6 +673,8 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
         }
     }
     let ix = li.ix;
+    let memo = li.memo;
+    memo.bind(li.lot);
     // a rule exit: the own exit is searched only on the ticks at or before `fire_ms` (a truncated view of the same tape and index), the rule decides the rest
     let tk_full = li.ticks;
     let (kcut, rule) = match li.rule {
@@ -604,20 +716,20 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
         // the next event (a head ordinal after `ko`)
         let mut ev = nh;
         if st.next_tp < st.n {
-            if st.next_tp >= st.tps_known {
-                st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
-                st.tps_known = st.next_tp + 1;
-            }
-            let tp = st.tps[st.next_tp];
-            let i = ix.rp.partition_point(|&p| p <= tp);
-            if let Some(&o) = ix.rord.get(i) {
+            let o = tp_ord(&mut st, c, ix, memo);
+            if o >= 0 {
                 ev = ev.min(o as usize);
             }
         }
         if c.tr && !st.armed {
-            let x = st.e + st.a_dist;
-            let i = ix.rp.partition_point(|&p| p < x);
-            if let Some(&o) = ix.rord.get(i) {
+            let (o, _) = memo.get(M_ARM, st.a_dist).unwrap_or_else(|| {
+                let x = st.e + st.a_dist;
+                let i = ix.rp.partition_point(|&p| p < x);
+                let o = ix.rord.get(i).map_or(-1, |&o| i64::from(o));
+                memo.put(M_ARM, st.a_dist, o, 0);
+                (o, 0)
+            });
+            if o >= 0 {
                 ev = ev.min(o as usize);
             }
         }
@@ -626,12 +738,36 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
         }
         let ev = ev.max(ko + 1);
         // the first trigger before the event: the stop / return level …
-        let mut best: Option<usize> = first_in_seg(tk, ix, ko, l0, false);
-        if best.is_none() {
-            if let Some(k) = ix.h_smin.first_le(&ix.smin, ko + 1, ev, l0) {
-                best = first_in_seg(tk, ix, k, l0, true);
+        // (without a rule the first tick after the first at or below the level is the same for every start `ko` before it: the memo holds it per level)
+        let cached = if rule.is_none() {
+            let (f, _) = memo.get(M_STOP, l0).unwrap_or_else(|| {
+                let mut b = first_in_seg(tk, ix, 0, l0, false);
+                if b.is_none() {
+                    if let Some(k) = ix.h_smin.first_le(&ix.smin, 1, nh, l0) {
+                        b = first_in_seg(tk, ix, k, l0, true);
+                    }
+                }
+                let f = b.map_or(-1, |i| i as i64);
+                memo.put(M_STOP, l0, f, 0);
+                (f, 0)
+            });
+            // a stale hit (a level that rose since: the breakeven, the return rule) may point at or before the start: search locally then
+            (f < 0 || f as usize > ix.hd[ko] as usize).then_some(f)
+        } else {
+            None
+        };
+        let mut best: Option<usize> = match cached {
+            Some(f) => (f >= 0).then_some(f as usize),
+            None => {
+                let mut b = first_in_seg(tk, ix, ko, l0, false);
+                if b.is_none() {
+                    if let Some(k) = ix.h_smin.first_le(&ix.smin, ko + 1, ev, l0) {
+                        b = first_in_seg(tk, ix, k, l0, true);
+                    }
+                }
+                b
             }
-        }
+        };
         // … and the trail
         if st.armed {
             let mut tb = first_in_seg(tk, ix, ko, ix.rb[ko] - st.r_dist, false);
@@ -726,13 +862,10 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
             // takes keep filling on the R heads before the exit-fill tick
             let xseq = t.xseq;
             while st.next_tp < st.n {
-                if st.next_tp >= st.tps_known {
-                    st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
-                    st.tps_known = st.next_tp + 1;
+                let o = tp_ord(&mut st, c, ix, memo);
+                if o < 0 {
+                    break;
                 }
-                let tp = st.tps[st.next_tp];
-                let i = ix.rp.partition_point(|&p| p <= tp);
-                let Some(&o) = ix.rord.get(i) else { break };
                 let hi = ix.hd[o as usize] as usize;
                 let tt = &tk_full[hi];
                 if hi <= it || (xseq != NONE_SEQ && tt.seq >= xseq) {
@@ -745,13 +878,10 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
         // the rule's exit order is pending, takes keep filling on the R heads before its fill
         pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
         while st.next_tp < st.n {
-            if st.next_tp >= st.tps_known {
-                st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
-                st.tps_known = st.next_tp + 1;
+            let o = tp_ord(&mut st, c, ix, memo);
+            if o < 0 {
+                break;
             }
-            let tp = st.tps[st.next_tp];
-            let i = ix.rp.partition_point(|&p| p <= tp);
-            let Some(&o) = ix.rord.get(i) else { break };
             let hi = ix.hd[o as usize] as usize;
             let tt = &tk_full[hi];
             if hi < kcut || tt.ms >= r.fill_ms {
@@ -832,7 +962,14 @@ pub fn kind_name(k: u8) -> &'static str {
 }
 
 /// `run_tick`'s position: lot 1, lot 2 (cancelled when its trigger comes at or after lot 1's exit), the whole-position exit and kind, the money.
-pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel, rule: Option<Rule>) -> SigOut {
+pub fn sig_out(
+    c: &ExitC,
+    tb: &Table,
+    sg: &Sig,
+    kernel: Kernel,
+    rule: Option<Rule>,
+    memo: &Memo2,
+) -> SigOut {
     let run = match kernel {
         Kernel::Reference => replay,
         Kernel::Segment => replay_seg,
@@ -852,6 +989,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel, rule: Option<Rul
             lots: &c.lots1,
             ix: h1,
             rule,
+            memo: &memo.m[0],
         },
     );
     let (mut gross, mut fees, mut funding) = settle(
@@ -890,6 +1028,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel, rule: Option<Rul
                     lots: &c.lots2,
                     ix: h2,
                     rule,
+                    memo: &memo.m[1],
                 },
             );
             let (g2, f2, u2) = settle(

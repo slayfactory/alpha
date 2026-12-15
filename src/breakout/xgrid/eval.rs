@@ -1,7 +1,7 @@
 //! TK-1108: the evaluator driver — worker threads over exit configs; per exit config the outcomes of all signals once (`kernel::sig_out`), then every portfolio config walks them
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
-use super::kernel::{kind_name, sig_out, ExitC, Kernel, SigOut};
+use super::kernel::{kind_name, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
@@ -175,6 +175,7 @@ struct Buf {
     outs: Vec<Vec<SigOut>>,
     stamp: Vec<Vec<u32>>,
     gen: u32,
+    memo: Memo2,
 }
 
 impl Buf {
@@ -186,6 +187,7 @@ impl Buf {
                 .collect(),
             stamp: views.iter().map(|v| vec![0u32; v.tb.sigs.len()]).collect(),
             gen: 0,
+            memo: Memo2::default(),
         }
     }
 }
@@ -217,6 +219,7 @@ fn walk_all<const REC: bool>(
             outs: out,
             stamp: st,
             gen: buf.gen,
+            memo: &buf.memo,
         };
         walk::<REC>(scratch, v, &mut lz, pc, acc, &mut fc);
     }
@@ -453,6 +456,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                     };
                     let mut bufs: Vec<Buf> = (0..blk).map(|_| Buf::new(views)).collect();
+                    let mm = Memo2::default();
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
@@ -484,6 +488,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                                 sg,
                                                 kernel,
                                                 v.rules.at(c.rule, i),
+                                                &mm,
                                             );
                                             b.stamp[vi][i] = b.gen;
                                         }

@@ -313,6 +313,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
     let c = kernel::ExitC::new(&base.exit, side, lat_ms)?;
     let (mut n, mut bad, mut maxd) = (0usize, 0usize, 0f64);
     let mut shown = 0;
+    let memo = kernel::Memo2::default();
     for v in views {
         for sg in &v.tb.sigs {
             if sg.lot_lo == u32::MAX || sg.ref_net.is_nan() {
@@ -324,7 +325,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
                 kernel::Kernel::Segment,
                 kernel::Kernel::Event,
             ] {
-                let o = kernel::sig_out(&c, &v.tb, sg, seg, None);
+                let o = kernel::sig_out(&c, &v.tb, sg, seg, None, &memo);
                 let d = (o.net - sg.ref_net).abs();
                 maxd = maxd.max(d);
                 let kind_ok = o.kind == sg.ref_kind;

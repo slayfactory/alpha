@@ -2,7 +2,7 @@
 //! The parity on real windows (trade by trade against the engine's cells) is `tools/p42/tk1108/parity.py`.
 
 use super::index::LotIdx;
-use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn, Rule};
+use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn, Memo, Rule};
 use super::spec::parse_values;
 use super::table::{kind_code, walk_tape, Lot, Table, XTick};
 use super::walk::bucket_of;
@@ -65,6 +65,41 @@ fn lc(lp: i64) -> LevelCtx {
     }
 }
 
+/// The keys the random configs draw from; `latx`, `xs` and `slip` shape the stored ticks and the entry, so a sibling config on the same lot keeps them.
+const GRID: [(&str, &[&str]); 15] = [
+    ("s", &["0.3", "0.8", "2.5"]),
+    ("n_tp", &["2", "3", "8"]),
+    ("t_low", &["0.5", "1", "1.5"]),
+    ("t_high", &["3", "5", "8"]),
+    ("q", &["30", "50", "100"]),
+    ("a", &["1", "2", "3"]),
+    ("rr", &["0.5", "1", "2"]),
+    ("rf", &["0", "0.1", "0.2", "0.5"]),
+    ("bm", &["0", "1", "2"]),
+    ("be", &["0", "1"]),
+    ("tr", &["0", "1"]),
+    ("rk", &["0", "1"]),
+    ("latx", &["0", "4", "50"]),
+    ("xs", &["0", "1"]),
+    ("slip", &["0", "1", "2"]),
+];
+
+/// A random draw of every key of `GRID`; with `keep` the keys that shape the tape stay as they were.
+fn random_sets(
+    rng: &mut Rng,
+    keep: Option<&[(&'static str, String)]>,
+) -> Vec<(&'static str, String)> {
+    GRID.iter()
+        .map(|&(k, v)| {
+            let old = keep.and_then(|ks| ks.iter().find(|(n, _)| *n == k));
+            match old {
+                Some((_, o)) if matches!(k, "latx" | "xs" | "slip") => (k, o.clone()),
+                _ => (k, rng.pick(v).to_string()),
+            }
+        })
+        .collect()
+}
+
 /// `rule_mode`: 0 — no rule; 1 — an external exit at the ms of a tape tick, against the engine's `xd_ms` (`xx`, TK-951); 2 — a rule moment between ticks (no engine twin: the three kernels must agree).
 fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
     let tp = tape(rng, 3000, drift);
@@ -77,23 +112,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
     let lp = s * lvl_px;
     let natr = rng.pick(&[30_000i64, 60_000, 120_000]);
     let mut p = Params::base();
-    let sets: Vec<(&str, String)> = vec![
-        ("s", rng.pick(&["0.3", "0.8", "2.5"]).to_string()),
-        ("n_tp", rng.pick(&["2", "3", "8"]).to_string()),
-        ("t_low", rng.pick(&["0.5", "1", "1.5"]).to_string()),
-        ("t_high", rng.pick(&["3", "5", "8"]).to_string()),
-        ("q", rng.pick(&["30", "50", "100"]).to_string()),
-        ("a", rng.pick(&["1", "2", "3"]).to_string()),
-        ("rr", rng.pick(&["0.5", "1", "2"]).to_string()),
-        ("rf", rng.pick(&["0", "0.1", "0.2", "0.5"]).to_string()),
-        ("bm", rng.pick(&["0", "1", "2"]).to_string()),
-        ("be", rng.pick(&["0", "1"]).to_string()),
-        ("tr", rng.pick(&["0", "1"]).to_string()),
-        ("rk", rng.pick(&["0", "1"]).to_string()),
-        ("latx", rng.pick(&["0", "4", "50"]).to_string()),
-        ("xs", rng.pick(&["0", "1"]).to_string()),
-        ("slip", rng.pick(&["0", "1", "2"]).to_string()),
-    ];
+    let sets = random_sets(rng, None);
     for (k, v) in &sets {
         p.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
     }
@@ -186,6 +205,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         notional: c.n1,
         lots: &c.lots1,
         ix: &ix,
+        memo: &Memo::default(),
     };
     let ctx = format!(
         "{sets:?} natr {natr} drift {drift} pre {pre} ticks stored {} heads {}",
@@ -237,6 +257,49 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
                 (b.ms, b.px, b.u, b.maker),
                 "{name}: leg: {ctx}"
             );
+        }
+    }
+    if rule_mode == 0 {
+        // sibling configs on the same lot share one memo: the event kernel with a warm memo equals the reference kernel
+        let memo = Memo::default();
+        for _ in 0..8 {
+            let sets2 = random_sets(rng, Some(sets.as_slice()));
+            let mut p2 = Params::base();
+            for (k, v) in &sets2 {
+                p2.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
+            }
+            if p2.validate().is_err() {
+                continue;
+            }
+            let Ok(c2) = ExitC::new(&p2.exit, s, 0) else {
+                continue;
+            };
+            let li2 = LotIn {
+                rule: None,
+                lot: &lot,
+                ticks: &ticks,
+                lp,
+                unit_tp: natr,
+                unit_tr: natr,
+                notional: c2.n1,
+                lots: &c2.lots1,
+                ix: &ix,
+                memo: &memo,
+            };
+            let r0 = replay(&c2, &li2);
+            let r = replay_ev(&c2, &li2);
+            assert_eq!(
+                (r.exit_ms, r.kind, r.takes, r.n_legs),
+                (r0.exit_ms, r0.kind, r0.takes, r0.n_legs),
+                "warm memo: {sets2:?} {ctx}"
+            );
+            for (a, b) in r.legs[..r.n_legs].iter().zip(&r0.legs) {
+                assert_eq!(
+                    (a.ms, a.px, a.u, a.maker),
+                    (b.ms, b.px, b.u, b.maker),
+                    "warm memo: leg: {sets2:?} {ctx}"
+                );
+            }
         }
     }
     assert_eq!(s * e, eng.entry_px, "entry px: {ctx}");
