@@ -2,7 +2,7 @@
 
 Why by hand: master CI `GC (windows-latest)` has been red since `000abdcd4` (run 49468340525: unix-only mmap code in `src/breakout/xgrid/out.rs`), and `tools/land.sh` gate 2 refuses every landing while master is red, so the fix cannot land through `land.sh`.
 
-Branch: `worktree-agent-aff943196294ab400` (fix `386fc6c7b`, card line `4fbba546f`, this file on top). Diff against master: `src/breakout/xgrid/out.rs` (+105 −22), the TK-1108 card, this file. Branch CI on `4fbba546f`: GC run 49491973584 success (ubuntu-latest, windows-latest, one-worker), Quality run 49491973545 success. srv: `test xgrid` 58 passed, clippy `-D warnings` clean, lint budget 8 / 8.
+Branch: `worktree-agent-aff943196294ab400` (fix `386fc6c7b`, card line `4fbba546f`, this file on top). Diff against master: `src/breakout/xgrid/out.rs` (+105 −22), the TK-1108 card, this file. Branch CI: on `4fbba546f` GC run 49491973584 and Quality run 49491973545 success; on the head `7fd6ada45` GC run 49492444281 and Quality run 49492444294 success (GC jobs: ubuntu-latest, windows-latest, one-worker). srv: `test xgrid` 58 passed, clippy `-D warnings` clean, lint budget 8 / 8.
 
 Run from the main checkout (`C:\visual projects\alpha`), on `master`, nothing staged:
 
