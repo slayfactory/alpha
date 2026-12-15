@@ -222,7 +222,7 @@ pub fn run(o: XOpts) -> Result<()> {
             for ((n, e), p) in names.iter().zip(exits).zip(ports) {
                 fs::write(
                     dir.join(format!("{n}.csv")),
-                    eval::trace_csv(v, e, p, eval::kernel_of(o.rung)),
+                    eval::trace_csv(v, e, p, (eval::kernel_of(o.rung), o.rung)),
                 )?;
             }
         }
@@ -283,6 +283,9 @@ pub fn run(o: XOpts) -> Result<()> {
         "result_cache_hits": res.res_hits,
         "fingerprints_salted": res.fp_salted,
         "fell_back_why_rule_degenerate": res.fell_why,
+        "rule_lots_own_exit_first": res.rule_lots[0],
+        "rule_lots_rule_exit_tables": res.rule_lots[1],
+        "rule_lots_rung7_path": res.rule_lots[2],
         "wall_s": res.wall_s,
         "cpu_s": res.cpu_s,
         "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),

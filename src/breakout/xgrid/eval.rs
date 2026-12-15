@@ -126,6 +126,7 @@ struct Counters {
     miss: u64,
     rhit: u64,
     fp_salted: u64,
+    rule_lots: [u64; 3],
 }
 
 pub struct EvalRes {
@@ -149,6 +150,8 @@ pub struct EvalRes {
     pub res_hits: u64,
     /// Fingerprints that had to be salted to keep the caches exact (a 64-bit collision; expected 0).
     pub fp_salted: u64,
+    /// Rung 10: lots by how they met a rule column — the own exit first (or the rule does not fire in the tape), the rule's exit from the block tables, rung 7's path.
+    pub rule_lots: [u64; 3],
     pub wall_s: f64,
     pub threads: usize,
 }
@@ -481,7 +484,8 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         fs::create_dir_all(d)?;
     }
     // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
-    // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front
+    // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front;
+    // 10 = 8 + the rule exits (`xr`) served by the block's tables
     let lazy = (4..6).contains(&o.rung);
     let kernel = kernel_of(o.rung);
     // the block: `--eblock 0` is the rung's own size; at rung 8 and 9 a block is at most a sixth of a thread's share of the exit configs (but not under 16), so a small spec does not leave threads idle
@@ -522,13 +526,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                     };
                     // rung 9: one matrix for the block (a row a signal, a column a config); before it one buffer a config
-                    let mut bufs: Vec<Buf> = if o.rung >= 9 {
+                    let mut bufs: Vec<Buf> = if o.rung == 9 {
                         vec![Buf::new(views, true, blk as usize)]
                     } else {
                         (0..blk).map(|_| Buf::new(views, o.rung >= 8, 1)).collect()
                     };
                     let mm = Memo2::default();
-                    let mut bk = Blk::default();
+                    // rung 10: the configs with a rule column are served by the block's tables too
+                    let mut bk = Blk::new(o.rung >= 10);
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
@@ -557,7 +562,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                         continue;
                                     }
                                     bk.signal(&cs, (&v.tb, sg, i), &v.rules, &mm);
-                                    if o.rung >= 9 {
+                                    if o.rung == 9 {
                                         let at = i * blk as usize;
                                         bufs[0].outs[vi][at..at + cs.len()]
                                             .copy_from_slice(&bk.tmp[..cs.len()]);
@@ -570,6 +575,10 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                     }
                                 }
                             }
+                            let (a, b, c) = bk.rule_counts();
+                            wk.cn.rule_lots[0] += a;
+                            wk.cn.rule_lots[1] += b;
+                            wk.cn.rule_lots[2] += c;
                         } else if !lazy {
                             // every outcome up front: lot by lot, the block's configs over one lot
                             for (vi, v) in views.iter().enumerate() {
@@ -596,8 +605,8 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         for (k, c) in cs.iter().enumerate() {
                             match c {
                                 Some(c) => {
-                                    let b = &mut bufs[if o.rung >= 9 { 0 } else { k }];
-                                    b.col = if o.rung >= 9 { k } else { 0 };
+                                    let b = &mut bufs[if o.rung == 9 { 0 } else { k }];
+                                    b.col = if o.rung == 9 { k } else { 0 };
                                     wk.walks(e0 + k as u64, (c, kernel), b);
                                 }
                                 None => wk.cn.invalid += np_all,
@@ -664,6 +673,9 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         cn.miss += c.miss;
         cn.rhit += c.rhit;
         cn.fp_salted += c.fp_salted;
+        for (a, x) in cn.rule_lots.iter_mut().zip(c.rule_lots) {
+            *a += x;
+        }
         for (a, x) in cn.why.iter_mut().zip(c.why) {
             *a += x;
         }
@@ -686,6 +698,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         memo: (cn.looks, cn.miss),
         res_hits: cn.rhit,
         fp_salted: cn.fp_salted,
+        rule_lots: cn.rule_lots,
         wall_s: t0.elapsed().as_secs_f64(),
         threads,
     })
@@ -731,11 +744,32 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 
 /// Per-trade rows of one exit config in the engine's `short-trades.csv` column order with the full-precision money — for the trade-by-trade parity against the engine's in-process
 /// reference (`xref-<cell>.csv`).
-pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -> String {
+pub fn trace_csv(
+    v: &View,
+    c: &ExitC,
+    pc: &super::walk::PortC,
+    (kernel, rung): (Kernel, u8),
+) -> String {
     let mut outs = vec![Wo::default(); v.tb.sigs.len()];
     let mut full = vec![SigOut::default(); v.tb.sigs.len()];
     let mut stamp = vec![0u32; v.tb.sigs.len()];
     let memo = Memo2::default();
+    // rung 10: every outcome from the block's tables (a block of this one config), the walk reads them as the evaluator's does
+    let eager = rung >= 10;
+    if eager {
+        let mut bk = Blk::new(true);
+        bk.keep_full = true;
+        let cs = [Some(c.clone())];
+        bk.begin(&cs);
+        for (i, sg) in v.tb.sigs.iter().enumerate() {
+            if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
+                continue;
+            }
+            bk.signal(&cs, (&v.tb, sg, i), &v.rules, &memo);
+            outs[i] = bk.tmp[0];
+            full[i] = bk.full[0];
+        }
+    }
     let mut lz = LazyOuts {
         c,
         tb: &v.tb,
@@ -748,7 +782,7 @@ pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -
         gen: 1,
         memo: &memo,
         full: Some(&mut full),
-        eager: false,
+        eager,
     };
     let mut sc = Scratch::new(std::slice::from_ref(v));
     sc.trace = Some(Vec::new());

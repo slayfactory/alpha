@@ -17,7 +17,11 @@ fn params(sets: &[(&'static str, String)]) -> Option<Params> {
     p.validate().is_ok().then_some(p)
 }
 
-/// A table of `n` signals (two lots each) on random tapes, shaped by the keys `shape` (latency, exit side, slippage), with funding records and one rule column.
+/// The rule columns of the test table: where the rule fires against the lots' tapes.
+const RULE_COLS: usize = 7;
+
+/// A table of `n` signals (two lots each) on random tapes, shaped by the keys `shape` (latency, exit side, slippage), with funding records and `RULE_COLS` rule columns: 0 late in the tape
+/// (sometimes never), 1 between ticks, 2 before the entry, 3 after the end of the tape, 4 soon after the entry, 5 at the ms of one of the first stored ticks of lot 1, 6 at the last ms of the tape.
 fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, RuleTab) {
     let p = params(shape).unwrap_or_else(|| panic!("shape {shape:?}"));
     let ex = &p.exit;
@@ -25,10 +29,10 @@ fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, R
     let (mut sigs, mut lots, mut ticks, mut fund) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut rules = RuleTab {
-        names: vec!["r0".to_string()],
-        fire: vec![Vec::new()],
-        fill_ms: vec![Vec::new()],
-        fill_p: vec![Vec::new()],
+        names: (0..RULE_COLS).map(|k| format!("r{k}")).collect(),
+        fire: vec![Vec::new(); RULE_COLS],
+        fill_ms: vec![Vec::new(); RULE_COLS],
+        fill_p: vec![Vec::new(); RULE_COLS],
     };
     for i in 0..n {
         let tp = tape(rng, 2500, [-1, 0, 1][i % 3]);
@@ -37,13 +41,33 @@ fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, R
         let (entry_ms, px0, _) = tp[k0];
         let lp = s * (px0 - px0 / 500);
         let rule_k = k0 + 1 + rng.below(1500) as usize;
-        rules.fire[0].push(if rng.below(4) == 0 {
-            i64::MAX
-        } else {
-            tp[rule_k].0
-        });
-        rules.fill_ms[0].push(tp[rule_k + 1].0);
-        rules.fill_p[0].push(s * tp[rule_k + 1].1);
+        let soon_k = k0 + 1 + rng.below(60) as usize;
+        let end_ms = tp.last().map_or(0, |t| t.0);
+        // (fire, fill index): the fill is the first trade after the fire, never earlier
+        let cols = [
+            (
+                if rng.below(4) == 0 {
+                    i64::MAX
+                } else {
+                    tp[rule_k].0
+                },
+                rule_k + 1,
+            ),
+            (tp[rule_k].0 + 1, rule_k + 1),
+            (tp[k0].0 - 2, k0 + 2 + rng.below(10) as usize),
+            (end_ms + 5, tp.len() - 1),
+            (tp[soon_k].0, soon_k + 1),
+        ];
+        for (c, (fire, fk)) in cols.into_iter().enumerate() {
+            rules.fire[c].push(fire);
+            rules.fill_ms[c].push(tp[fk].0.max(fire));
+            rules.fill_p[c].push(s * tp[fk].1);
+        }
+        // the last ms of the tape (the lots' `last_ms`)
+        rules.fire[6].push(end_ms);
+        rules.fill_ms[6].push(end_ms);
+        rules.fill_p[6].push(s * tp[tp.len() - 1].1);
+        let mut lot1 = (0usize, 0usize);
         for lot_no in 0..2usize {
             let k = if lot_no == 0 {
                 k0
@@ -64,6 +88,9 @@ fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, R
                 i64::MAX,
                 &mut ticks,
             );
+            if lot_no == 0 {
+                lot1 = (tick_lo, ticks.len());
+            }
             let fund_lo = fund.len();
             for _ in 0..2 {
                 fund.push(Fnd {
@@ -88,6 +115,19 @@ fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, R
                 fund_lo: fund_lo as u32,
                 fund_hi: fund.len() as u32,
             });
+        }
+        // column 5: the rule fires at the ms of a stored tick of lot 1 (the engine checks the stops and the takes on the trades of that ms before the rule), its fill a few stored ticks later
+        let (lo1, hi1) = lot1;
+        if hi1 > lo1 {
+            let j = lo1 + rng.below((hi1 - lo1).min(40) as u64) as usize;
+            let jf = (j + 1 + rng.below(30) as usize).min(hi1 - 1);
+            rules.fire[5].push(ticks[j].ms);
+            rules.fill_ms[5].push(ticks[jf].ms.max(ticks[j].ms));
+            rules.fill_p[5].push(ticks[jf].p);
+        } else {
+            rules.fire[5].push(i64::MAX);
+            rules.fill_ms[5].push(i64::MAX);
+            rules.fill_p[5].push(0);
         }
         sigs.push(Sig {
             sig_ms: entry_ms,
@@ -138,7 +178,7 @@ fn block_tables_equal_the_reference_kernel() {
                 let c = params(&sets).and_then(|p| ExitC::new(&p.exit, s, 4).ok());
                 cs.push(c.map(|mut c| {
                     if rng.below(12) == 0 {
-                        c.rule = Some(0);
+                        c.rule = Some(rng.below(RULE_COLS as u64) as usize);
                     }
                     c
                 }));
@@ -187,5 +227,94 @@ fn block_tables_equal_the_reference_kernel() {
     assert!(
         via_tables > 5 * via_old.max(1),
         "tables served {via_tables} lots, rung 7's path {via_old}"
+    );
+}
+
+/// Rung 10: the rule exits served by the block's tables equal rung 7's whole-lot outcome with the rule (the kernel the rule exits ran on at rung 8) to the bit, for every config of every
+/// block, with half of the configs carrying one of the five rule columns (the rule late, between ticks, before the entry, after the tape, soon after the entry).
+#[test]
+fn rule_exits_in_blocks_equal_the_fast_kernel() {
+    let mut rng = Rng(0x7A3C_91E5_0B42_D6F8);
+    let s = Side::Short.s();
+    let (mut n_cmp, mut n_rule) = (0usize, 0usize);
+    let (mut own, mut win, mut old) = (0u64, 0u64, 0u64);
+    for round in 0..40 {
+        let shape: Vec<(&'static str, String)> = random_sets(&mut rng, None)
+            .into_iter()
+            .filter(|(k, _)| matches!(*k, "latx" | "xs" | "slip"))
+            .collect();
+        let (tb, rules) = table(&mut rng, &shape, 6);
+        for _blk in 0..2 {
+            let mut cs: Vec<Option<ExitC>> = Vec::new();
+            for _ in 0..70 {
+                let sets = random_sets(&mut rng, Some(shape.as_slice()));
+                let c = params(&sets).and_then(|p| ExitC::new(&p.exit, s, 4).ok());
+                cs.push(c.map(|mut c| {
+                    if rng.below(2) == 0 {
+                        c.rule = Some(rng.below(RULE_COLS as u64) as usize);
+                    }
+                    c
+                }));
+            }
+            // some configs get a rule column of their own that fires at the ms of the config's own exit (its trigger tick when the exit fill is not delayed): the stops and the takes of
+            // that ms go before the rule
+            let mut rules = rules.clone();
+            for c in cs.iter_mut().flatten() {
+                if rng.below(3) != 0 {
+                    continue;
+                }
+                let plain = ExitC {
+                    rule: None,
+                    ..c.clone()
+                };
+                let col = rules.names.len();
+                rules.names.push(format!("own{col}"));
+                let (mut fire, mut fill_ms, mut fill_p) = (Vec::new(), Vec::new(), Vec::new());
+                for sg in &tb.sigs {
+                    let o = sig_out(&plain, &tb, sg, Kernel::Fast, None, &Memo2::default());
+                    fire.push(o.exit_all);
+                    fill_ms.push(o.exit_all + 1 + rng.below(50) as i64);
+                    fill_p.push(tb.lots[sg.lot_lo as usize].p0);
+                }
+                rules.fire.push(fire);
+                rules.fill_ms.push(fill_ms);
+                rules.fill_p.push(fill_p);
+                c.rule = Some(col);
+            }
+            resolve_fingerprints(&mut cs);
+            let memo = Memo2::default();
+            let mut blk = Blk::new(true);
+            blk.begin(&cs);
+            for (i, sg) in tb.sigs.iter().enumerate() {
+                blk.signal(&cs, (&tb, sg, i), &rules, &memo);
+                for (k, c) in cs.iter().enumerate() {
+                    let Some(c) = c else { continue };
+                    let fresh = Memo2::default();
+                    let fast = Wo::of(&sig_out(
+                        c,
+                        &tb,
+                        sg,
+                        Kernel::Fast,
+                        rules.at(c.rule, i),
+                        &fresh,
+                    ));
+                    let got = blk.tmp[k];
+                    assert!(
+                        same(&got, &fast),
+                        "round {round} signal {i} config {k} rule {:?}: block {got:?} vs fast {fast:?}",
+                        c.rule
+                    );
+                    n_cmp += 1;
+                    n_rule += usize::from(c.rule.is_some());
+                }
+            }
+            let (a, b, c) = blk.rule_counts();
+            (own, win, old) = (own + a, win + b, old + c);
+        }
+    }
+    // the check must have met every way a lot meets a rule: its own exit first, the rule's exit from the tables, rung 7's path
+    assert!(
+        n_cmp > 20_000 && n_rule > 8_000 && own > 1_000 && win > 1_000 && old > 100,
+        "compared {n_cmp}, rule {n_rule}, own {own}, rule exits {win}, rung 7's path {old}"
     );
 }
