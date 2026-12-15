@@ -890,8 +890,15 @@ def log_block(d, hits, mode="hard", text=None):
 # ---------- handlers ----------
 
 def is_child_prompt(d):
-    """A child session (a subagent payload with agent_id, or a delegate_task child whose first prompt starts «Delegated task »): its limit is CTX_LIMIT_CHILD."""
-    return bool(d.get("agent_id")) or (d.get("prompt") or "").lstrip().startswith("Delegated task ")
+    """A child session: a payload with agent_id (whether UserPromptSubmit ever carries it is unconfirmed; PreToolUse does), or a delegated T3 child, whose
+    FIRST prompt starts «[T3 Code: the agent in T3 thread» (FROM_AGENT, as in delegated_child_reply). Not the «Delegated task … [completed]» notice: that is what
+    the COORDINATOR receives when a child ends. Its limit is CTX_LIMIT_CHILD."""
+    if d.get("agent_id"):
+        return True
+    path = d.get("transcript_path")
+    first = first_user_text(path) if path and os.path.exists(path) else ""
+    return bool(FROM_AGENT.search(first or d.get("prompt") or ""))
+
 
 def on_prompt(d):
     ctx = []

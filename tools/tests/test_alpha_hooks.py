@@ -181,12 +181,16 @@ class Prompt(unittest.TestCase):
         self.assertFalse(hasattr(H, "CTX_HARD"))
 
     def test_child_limit_stays_265k(self):  # В-325: only the main chat moved to 400k
-        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000}))
+        big = assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000})
         self.assertEqual((H.W.CTX_LIMIT, H.W.CTX_LIMIT_CHILD), (400_000, 265_000))
-        self.assertIsNone(H.on_prompt({"transcript_path": at, "prompt": "привет"}))  # main chat: silent at 270k
-        for d in ({"agent_id": "a1", "prompt": "привет"}, {"prompt": "Delegated task TK-1: x"}):
-            ctx = H.on_prompt({"transcript_path": at, **d})["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("270k ≥ 265k", ctx)
+        self.assertIsNone(H.on_prompt({"transcript_path": transcript(big), "prompt": "привет"}))  # main chat: silent at 270k
+        child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"  # the real first prompt of a delegated child
+        ctx = H.on_prompt({"transcript_path": transcript(user(child), big), "prompt": "дальше"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("270k ≥ 265k", ctx)
+        ctx = H.on_prompt({"transcript_path": transcript(big), "prompt": "x", "agent_id": "a1"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("270k ≥ 265k", ctx)
+        notice = "Delegated task y (z) in child thread t [completed]:\nDONE"  # what the COORDINATOR receives: keeps 400k
+        self.assertIsNone(H.on_prompt({"transcript_path": transcript(user("привет"), big), "prompt": notice}))
 
     def test_context_guard_without_checklist(self):
         p = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 410_000}))

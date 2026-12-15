@@ -429,6 +429,11 @@ class Prompt(unittest.TestCase):
         self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": "go"}))
         out = H.on_prompt({"transcript_path": t, "prompt": "go", "agent_id": "a1"})
         self.assertIn("265k", out["hookSpecificOutput"]["additionalContext"])
+        child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"  # a real delegated child
+        tc = transcript(user(child), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
+        self.assertIn("265k", H.on_prompt({"transcript_path": tc, "prompt": "go"})["hookSpecificOutput"]["additionalContext"])
+        done = "Delegated task y (z) in child thread t [completed]:\nDONE"  # the coordinator's notice of a finished child: 400k
+        self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": done}))
 
     def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
         self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
