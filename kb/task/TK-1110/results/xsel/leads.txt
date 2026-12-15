@@ -1,0 +1,20 @@
+headline readings (expanding window, 2 rules × 12 panels): 24
+meeting (a)(b)(d)(e)(f) (the row without the trade-level clause): 0
+meeting the core (a)(b)(d)(f): 24
+readings the null draws give the core, summed over the readings (draws meeting the core ÷ draws): 19.53
+
+panel labels (weaker of the two expanding procedures):
+LAD_K0N	K0N	noise at N (core met, null clause not)
+LAD_K5N	K5N	noise at N (core met, null clause not)
+RET_K0N	K0N	noise at N (core met, null clause not)
+RET_K5N	K5N	noise at N (core met, null clause not)
+LOT_K0N	K0N	noise at N (core met, null clause not)
+LOT_K5N	K5N	noise at N (core met, null clause not)
+RULE_K0N	K0N	noise at N (core met, null clause not)
+PORT_K0N	K0N	noise at N (core met, null clause not)
+PORT_K5N	K5N	noise at N (core met, null clause not)
+UNION_K0N	K0N	noise at N (core met, null clause not)
+UNION_K5N	K5N	noise at N (core met, null clause not)
+ENTRY	K0N	noise at N (core met, null clause not)
+
+side rows (rolling 6, reversed) meeting the row, found only there = «found after the look»:

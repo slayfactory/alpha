@@ -1,11 +1,12 @@
 //! TK-1108: the evaluator driver — worker threads over exit configs; per exit config the outcomes of all signals once (`kernel::sig_out`), then every portfolio config walks them
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
+use super::blk::Blk;
 use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
-use super::walk::{walk, Acc, Fc, LazyOuts, Margin, PortC, Scratch, VarOut, View, NB};
+use super::walk::{walk, Acc, Fc, LazyOuts, Margin, PortC, Scratch, VarOut, View, Wo, NB};
 use anyhow::Result;
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
@@ -155,7 +156,7 @@ pub struct EvalRes {
 /// Binary record of one box of equal variants for the dump: id u64 (its first variant), cells u64 (how many variants share the metrics), 17 × f32 net, 3 × u32 n, 3 × f32 sum, u32 unres = 8 + 8 + 68 + 12 + 12 + 4 = 112 bytes.
 pub const DUMP_BYTES: usize = 112;
 
-fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
+pub(crate) fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
     b.extend_from_slice(&v.id.to_le_bytes());
     b.extend_from_slice(&v.cells.to_le_bytes());
     for x in &v.net {
@@ -189,22 +190,34 @@ fn thread_cpu_ns() -> u64 {
 
 /// Per-thread buffers of the outcomes of every window under the current exit config (see `walk::LazyOuts`).
 struct Buf {
-    outs: Vec<Vec<SigOut>>,
+    outs: Vec<Vec<Wo>>,
     stamp: Vec<Vec<u32>>,
     gen: u32,
-    memo: Memo2,
+    /// The lot memos of the lazy rungs (4, 5); an eager buffer (rung 8) never computes in the walk and keeps none.
+    memo: Option<Memo2>,
+    /// Every outcome is computed up front and kept (rung 8: no stamps).
+    eager: bool,
+    /// The outcome of signal `i` for the config in column `col` is `outs[v][i * stride + col]` (one config a buffer: stride 1; the block matrix of rung 9: stride = the block size).
+    stride: usize,
+    col: usize,
 }
 
 impl Buf {
-    fn new(views: &[View]) -> Buf {
+    fn new(views: &[View], eager: bool, stride: usize) -> Buf {
         Buf {
             outs: views
                 .iter()
-                .map(|v| vec![SigOut::default(); v.tb.sigs.len()])
+                .map(|v| vec![Wo::default(); v.tb.sigs.len() * stride])
                 .collect(),
-            stamp: views.iter().map(|v| vec![0u32; v.tb.sigs.len()]).collect(),
+            stamp: views
+                .iter()
+                .map(|v| vec![0u32; if eager { 0 } else { v.tb.sigs.len() }])
+                .collect(),
             gen: 0,
-            memo: Memo2::default(),
+            memo: (!eager).then(Memo2::default),
+            eager,
+            stride,
+            col: 0,
         }
     }
 }
@@ -213,7 +226,7 @@ impl Buf {
 fn walk_all<const REC: bool>(
     scratch: &mut Scratch,
     views: &[View],
-    buf: &mut Buf,
+    (buf, fb): (&mut Buf, &Memo2),
     (c, seg): (&ExitC, Kernel),
     pc: &PortC,
     fc_on: bool,
@@ -234,9 +247,13 @@ fn walk_all<const REC: bool>(
             seg,
             rules: &v.rules,
             outs: out,
+            stride: buf.stride,
+            col: buf.col,
             stamp: st,
             gen: buf.gen,
-            memo: &buf.memo,
+            memo: buf.memo.as_ref().unwrap_or(fb),
+            full: None,
+            eager: buf.eager,
         };
         walk::<REC>(scratch, v, &mut lz, pc, acc, &mut fc);
     }
@@ -246,7 +263,7 @@ fn walk_all<const REC: bool>(
 #[allow(clippy::too_many_arguments)]
 fn verify_box(
     views: &[View],
-    buf: &mut Buf,
+    bufs: (&mut Buf, &Memo2),
     ec: (&ExitC, Kernel),
     (pgrid, b): (&super::pgrid::PGrid, &Rect),
     (e, fc_on, nchk): (u64, bool, usize),
@@ -254,6 +271,7 @@ fn verify_box(
     want: &VarOut,
     cn: &mut Counters,
 ) {
+    let (buf, fb) = bufs;
     let n = pgrid.n_axes();
     let mut rng = want.id ^ 0x9E37_79B9_7F4A_7C15;
     for k in 0..nchk {
@@ -277,7 +295,7 @@ fn verify_box(
             continue;
         }
         let mut acc = Acc::new(pgrid.id_of(e, &cell));
-        walk_all::<false>(scratch, views, buf, ec, &pc, fc_on, &mut acc);
+        walk_all::<false>(scratch, views, (buf, fb), ec, &pc, fc_on, &mut acc);
         cn.box_checked += 1;
         let (a, w) = (&acc.out, want);
         let same = a.ntr == w.ntr
@@ -315,6 +333,8 @@ struct Worker<'a> {
     src: &'a Source,
     o: &'a EvalOpts,
     scratch: Scratch,
+    /// The memo an eager buffer's `LazyOuts` points at (never used: nothing is computed in the walk).
+    fb: Memo2,
     top: TopK,
     cn: Counters,
     stack: Vec<Rect>,
@@ -362,13 +382,21 @@ impl Worker<'_> {
                     }
                     self.scratch.mg = Margin::open();
                     let mut acc = Acc::new(pgrid.id_of(e, &cell));
-                    walk_all::<true>(&mut self.scratch, views, buf, ec, &pc, o.fc, &mut acc);
+                    walk_all::<true>(
+                        &mut self.scratch,
+                        views,
+                        (buf, &self.fb),
+                        ec,
+                        &pc,
+                        o.fc,
+                        &mut acc,
+                    );
                     let b = pgrid.box_of(&r, &cell, &self.scratch.mg);
                     acc.out.cells = b.count(n);
                     if o.verify > 0 {
                         verify_box(
                             views,
-                            buf,
+                            (buf, &self.fb),
                             ec,
                             (pgrid, &b),
                             (e, o.fc, o.verify),
@@ -391,7 +419,15 @@ impl Worker<'_> {
                     let pc = pgrid.portc(&cell);
                     if pgrid.valid(&pc) {
                         let mut acc = Acc::new(pgrid.id_of(e, &cell));
-                        walk_all::<false>(&mut self.scratch, views, buf, ec, &pc, o.fc, &mut acc);
+                        walk_all::<false>(
+                            &mut self.scratch,
+                            views,
+                            (buf, &self.fb),
+                            ec,
+                            &pc,
+                            o.fc,
+                            &mut acc,
+                        );
                         self.emit(&acc);
                     } else {
                         self.cn.invalid += 1;
@@ -415,7 +451,7 @@ impl Worker<'_> {
                 walk_all::<false>(
                     &mut self.scratch,
                     views,
-                    buf,
+                    (buf, &self.fb),
                     ec,
                     &ports[e as usize],
                     o.fc,
@@ -448,10 +484,16 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front
     let lazy = (4..6).contains(&o.rung);
     let kernel = kernel_of(o.rung);
-    let blk = if o.rung >= 6 {
-        o.eblock.max(1) as u64
-    } else {
-        1
+    // the block: `--eblock 0` is the rung's own size; at rung 8 and 9 a block is at most a sixth of a thread's share of the exit configs (but not under 16), so a small spec does not leave threads idle
+    let eb = match (o.eblock, o.rung >= 8) {
+        (0, true) => 512,
+        (0, false) => 128,
+        (n, _) => n as u64,
+    };
+    let blk = match o.rung {
+        0..=5 => 1,
+        6..=7 => eb,
+        _ => eb.min(n_e.div_ceil(threads as u64 * 6).max(16)),
     };
     // exit configs are claimed in blocks of `blk` from one counter
     let next = AtomicU64::new(0);
@@ -465,6 +507,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         src,
                         o,
                         scratch: Scratch::new(views),
+                        fb: Memo2::default(),
                         top: TopK {
                             k: o.topk,
                             rank: o.rank,
@@ -478,8 +521,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .as_ref()
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                     };
-                    let mut bufs: Vec<Buf> = (0..blk).map(|_| Buf::new(views)).collect();
+                    // rung 9: one matrix for the block (a row a signal, a column a config); before it one buffer a config
+                    let mut bufs: Vec<Buf> = if o.rung >= 9 {
+                        vec![Buf::new(views, true, blk as usize)]
+                    } else {
+                        (0..blk).map(|_| Buf::new(views, o.rung >= 8, 1)).collect()
+                    };
                     let mm = Memo2::default();
+                    let mut bk = Blk::default();
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
@@ -499,7 +548,29 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         for b in bufs.iter_mut().take(cs.len()) {
                             b.gen = b.gen.wrapping_add(1).max(1);
                         }
-                        if !lazy {
+                        if o.rung >= 8 {
+                            // rung 8: the block's configs in groups, the searches once per group and lot (`blk.rs`); the outcomes go to the buffers of the configs
+                            bk.begin(&cs);
+                            for (vi, v) in views.iter().enumerate() {
+                                for (i, sg) in v.tb.sigs.iter().enumerate() {
+                                    if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
+                                        continue;
+                                    }
+                                    bk.signal(&cs, (&v.tb, sg, i), &v.rules, &mm);
+                                    if o.rung >= 9 {
+                                        let at = i * blk as usize;
+                                        bufs[0].outs[vi][at..at + cs.len()]
+                                            .copy_from_slice(&bk.tmp[..cs.len()]);
+                                        continue;
+                                    }
+                                    for (k, b) in bufs.iter_mut().take(cs.len()).enumerate() {
+                                        if !bk.is_none(k) {
+                                            b.outs[vi][i] = bk.tmp[k];
+                                        }
+                                    }
+                                }
+                            }
+                        } else if !lazy {
                             // every outcome up front: lot by lot, the block's configs over one lot
                             for (vi, v) in views.iter().enumerate() {
                                 for (i, sg) in v.tb.sigs.iter().enumerate() {
@@ -508,14 +579,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                     }
                                     for (c, b) in cs.iter().zip(bufs.iter_mut()) {
                                         if let Some(c) = c {
-                                            b.outs[vi][i] = sig_out(
+                                            b.outs[vi][i] = Wo::of(&sig_out(
                                                 c,
                                                 &v.tb,
                                                 sg,
                                                 kernel,
                                                 v.rules.at(c.rule, i),
                                                 &mm,
-                                            );
+                                            ));
                                             b.stamp[vi][i] = b.gen;
                                         }
                                     }
@@ -524,7 +595,11 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         }
                         for (k, c) in cs.iter().enumerate() {
                             match c {
-                                Some(c) => wk.walks(e0 + k as u64, (c, kernel), &mut bufs[k]),
+                                Some(c) => {
+                                    let b = &mut bufs[if o.rung >= 9 { 0 } else { k }];
+                                    b.col = if o.rung >= 9 { k } else { 0 };
+                                    wk.walks(e0 + k as u64, (c, kernel), b);
+                                }
                                 None => wk.cn.invalid += np_all,
                             }
                         }
@@ -532,17 +607,26 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                     wk.cn.cpu_ns = thread_cpu_ns();
                     let (f, b) = bufs
                         .iter()
-                        .map(|b| b.memo.counts())
+                        .filter_map(|b| b.memo.as_ref())
+                        .map(|m| m.counts())
                         .fold(mm.counts(), |a, x| (a.0 + x.0, a.1 + x.1));
                     wk.cn.fast_lots = f;
                     wk.cn.fell_lots = b;
-                    for m in bufs.iter().map(|b| &b.memo).chain(std::iter::once(&mm)) {
+                    for m in bufs
+                        .iter()
+                        .filter_map(|b| b.memo.as_ref())
+                        .chain(std::iter::once(&mm))
+                    {
                         let (l, x) = m.memo_counts();
                         wk.cn.looks += l;
                         wk.cn.miss += x;
                         wk.cn.rhit += m.res_hits();
                     }
-                    for m in bufs.iter().map(|b| &b.memo).chain(std::iter::once(&mm)) {
+                    for m in bufs
+                        .iter()
+                        .filter_map(|b| b.memo.as_ref())
+                        .chain(std::iter::once(&mm))
+                    {
                         for (a, x) in wk.cn.why.iter_mut().zip(m.why()) {
                             *a += x;
                         }
@@ -648,7 +732,8 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 /// Per-trade rows of one exit config in the engine's `short-trades.csv` column order with the full-precision money — for the trade-by-trade parity against the engine's in-process
 /// reference (`xref-<cell>.csv`).
 pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -> String {
-    let mut outs = vec![SigOut::default(); v.tb.sigs.len()];
+    let mut outs = vec![Wo::default(); v.tb.sigs.len()];
+    let mut full = vec![SigOut::default(); v.tb.sigs.len()];
     let mut stamp = vec![0u32; v.tb.sigs.len()];
     let memo = Memo2::default();
     let mut lz = LazyOuts {
@@ -657,9 +742,13 @@ pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC, kernel: Kernel) -
         seg: kernel,
         rules: &v.rules,
         outs: &mut outs,
+        stride: 1,
+        col: 0,
         stamp: &mut stamp,
         gen: 1,
         memo: &memo,
+        full: Some(&mut full),
+        eager: false,
     };
     let mut sc = Scratch::new(std::slice::from_ref(v));
     sc.trace = Some(Vec::new());

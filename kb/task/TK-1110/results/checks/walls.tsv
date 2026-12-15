@@ -1,0 +1,46 @@
+r0a	rc=0	wall_ms=4150	threads=5	load_at_start=5.05	variants=96 invalid=0 walks=96 cpu_s=0.4 eval_wall_s=0.14 box_bad=0 unres_variants=0
+r0b	rc=0	wall_ms=1360	threads=5	load_at_start=5.05	variants=96 invalid=0 walks=96 cpu_s=0.3 eval_wall_s=0.12 box_bad=0 unres_variants=0
+r0c	rc=0	wall_ms=2150	threads=5	load_at_start=5.05	variants=116 invalid=0 walks=116 cpu_s=0.5 eval_wall_s=0.14 box_bad=0 unres_variants=0
+r0d_k0n	rc=0	wall_ms=2393	threads=5	load_at_start=5.12	variants=53 invalid=0 walks=53 cpu_s=0.3 eval_wall_s=0.16 box_bad=0 unres_variants=1
+r0d_k5n	rc=0	wall_ms=1363	threads=5	load_at_start=5.12	variants=29 invalid=0 walks=29 cpu_s=0.2 eval_wall_s=0.11 box_bad=0 unres_variants=0
+r1	rc=0	wall_ms=76303	threads=6	load_at_start=5.40	variants=104626080 invalid=4548960 walks=745200 cpu_s=335.7 eval_wall_s=72.30 box_bad=0 unres_variants=0
+r2	rc=0	wall_ms=53076	threads=6	load_at_start=7.68	variants=104626080 invalid=4548960 walks=745200 cpu_s=307.5 eval_wall_s=51.48 box_bad=0 unres_variants=0
+r3a	rc=0	wall_ms=21692	threads=6	load_at_start=7.81	variants=28957824 invalid=1524096 walks=190768 cpu_s=105.8 eval_wall_s=17.85 box_bad=0 unres_variants=349920
+r3b	rc=0	wall_ms=16665	threads=6	load_at_start=7.65	variants=28957824 invalid=1524096 walks=190256 cpu_s=89.9 eval_wall_s=15.07 box_bad=0 unres_variants=36288
+r4a	rc=0	wall_ms=5567	threads=6	load_at_start=7.35	variants=4043520 invalid=0 walks=28800 cpu_s=14.1 eval_wall_s=2.39 box_bad=0 unres_variants=0
+r4b	rc=0	wall_ms=3273	threads=6	load_at_start=7.24	variants=4043520 invalid=0 walks=28800 cpu_s=12.0 eval_wall_s=2.03 box_bad=0 unres_variants=0
+r5	rc=0	wall_ms=10401	threads=6	load_at_start=7.14	variants=64945152 invalid=0 walks=34344 cpu_s=50.9 eval_wall_s=8.54 box_bad=0 unres_variants=0
+r6a	rc=0	wall_ms=3059	threads=6	load_at_start=7.12	variants=69120000 invalid=69120000 walks=2880 cpu_s=1.7 eval_wall_s=0.35 box_bad=0 unres_variants=0
+r6b	rc=0	wall_ms=1737	threads=6	load_at_start=6.95	variants=69120000 invalid=69120000 walks=2880 cpu_s=1.4 eval_wall_s=0.29 box_bad=0 unres_variants=0
+r7_c100k_e02_none	rc=0	wall_ms=6850	threads=6	variants=93312 invalid=0 walks=864 cpu_s=0.9 eval_wall_s=0.21 box_bad=0 unres_variants=0
+r7_c100k_e02_night	rc=0	wall_ms=5093	threads=6	variants=93312 invalid=0 walks=864 cpu_s=0.9 eval_wall_s=0.21 box_bad=0 unres_variants=0
+r7_c100k_e02_hot	rc=0	wall_ms=3230	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.7 eval_wall_s=0.18 box_bad=0 unres_variants=0
+r7_c100k_e02_nightfu0	rc=0	wall_ms=3752	threads=6	variants=93312 invalid=0 walks=864 cpu_s=0.7 eval_wall_s=0.20 box_bad=0 unres_variants=0
+r7_c100k_e025_none	rc=0	wall_ms=4387	threads=6	variants=93312 invalid=0 walks=864 cpu_s=1.0 eval_wall_s=0.26 box_bad=0 unres_variants=0
+r7_c100k_e025_night	rc=0	wall_ms=3783	threads=6	variants=93312 invalid=0 walks=864 cpu_s=1.0 eval_wall_s=0.25 box_bad=0 unres_variants=0
+r7_c100k_e025_hot	rc=0	wall_ms=3554	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.7 eval_wall_s=0.22 box_bad=0 unres_variants=0
+r7_c100k_e025_nightfu0	rc=0	wall_ms=3348	threads=6	variants=93312 invalid=0 walks=864 cpu_s=1.0 eval_wall_s=0.24 box_bad=0 unres_variants=0
+r7_c190k_e02_none	rc=0	wall_ms=3444	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.9 eval_wall_s=0.20 box_bad=0 unres_variants=0
+r7_c190k_e02_night	rc=0	wall_ms=3283	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.18 box_bad=0 unres_variants=0
+r7_c190k_e02_hot	rc=0	wall_ms=3443	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.14 box_bad=0 unres_variants=0
+r7_c190k_e02_nightfu0	rc=0	wall_ms=3748	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.15 box_bad=0 unres_variants=0
+r7_c190k_e025_none	rc=0	wall_ms=3865	threads=6	variants=93312 invalid=0 walks=648 cpu_s=0.8 eval_wall_s=0.21 box_bad=0 unres_variants=0
+r7_c190k_e025_night	rc=0	wall_ms=4255	threads=6	variants=93312 invalid=0 walks=576 cpu_s=1.0 eval_wall_s=0.25 box_bad=0 unres_variants=0
+r7_c190k_e025_hot	rc=0	wall_ms=3175	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.8 eval_wall_s=0.18 box_bad=0 unres_variants=0
+r7_c190k_e025_nightfu0	rc=0	wall_ms=3277	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.8 eval_wall_s=0.18 box_bad=0 unres_variants=0
+r7_c300k_e02_none	rc=0	wall_ms=4895	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.4 eval_wall_s=0.10 box_bad=0 unres_variants=0
+r7_c300k_e02_night	rc=0	wall_ms=3140	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.14 box_bad=0 unres_variants=0
+r7_c300k_e02_hot	rc=0	wall_ms=3533	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.5 eval_wall_s=0.13 box_bad=0 unres_variants=0
+r7_c300k_e02_nightfu0	rc=0	wall_ms=3141	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.16 box_bad=0 unres_variants=0
+r7_c300k_e025_none	rc=0	wall_ms=4010	threads=6	variants=93312 invalid=0 walks=648 cpu_s=0.6 eval_wall_s=0.14 box_bad=0 unres_variants=0
+r7_c300k_e025_night	rc=0	wall_ms=3255	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.5 eval_wall_s=0.15 box_bad=0 unres_variants=0
+r7_c300k_e025_hot	rc=0	wall_ms=3169	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.15 box_bad=0 unres_variants=0
+r7_c300k_e025_nightfu0	rc=0	wall_ms=3644	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.6 eval_wall_s=0.18 box_bad=0 unres_variants=0
+r7_c450k_e02_none	rc=0	wall_ms=3345	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.3 eval_wall_s=0.09 box_bad=0 unres_variants=0
+r7_c450k_e02_night	rc=0	wall_ms=3059	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.3 eval_wall_s=0.08 box_bad=0 unres_variants=0
+r7_c450k_e02_hot	rc=0	wall_ms=3609	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.4 eval_wall_s=0.10 box_bad=0 unres_variants=0
+r7_c450k_e02_nightfu0	rc=0	wall_ms=4058	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.4 eval_wall_s=0.11 box_bad=0 unres_variants=0
+r7_c450k_e025_none	rc=0	wall_ms=4149	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.4 eval_wall_s=0.10 box_bad=0 unres_variants=0
+r7_c450k_e025_night	rc=0	wall_ms=3443	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.4 eval_wall_s=0.12 box_bad=0 unres_variants=0
+r7_c450k_e025_hot	rc=0	wall_ms=3421	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.4 eval_wall_s=0.13 box_bad=0 unres_variants=0
+r7_c450k_e025_nightfu0	rc=0	wall_ms=3742	threads=6	variants=93312 invalid=0 walks=576 cpu_s=0.5 eval_wall_s=0.17 box_bad=0 unres_variants=0

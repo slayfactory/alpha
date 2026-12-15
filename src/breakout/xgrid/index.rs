@@ -68,6 +68,8 @@ pub struct LotIdx {
     /// Ordinals and prices of the R heads (prices strictly rising).
     pub rord: Vec<u32>,
     pub rp: Vec<i64>,
+    /// The same R heads as `(price, head ordinal)` pairs in one array: a search over the prices reads the ordinal from the line it ended on (rung 9).
+    pub rpo: Vec<(i64, i32)>,
     /// Ordinal of the T head (the first touch of the level), `NO_ORD` — none.
     pub t_ord: u32,
 }
@@ -110,6 +112,7 @@ impl LotIdx {
             if t.kind & K_R != 0 {
                 ix.rord.push(k as u32);
                 ix.rp.push(t.p);
+                ix.rpo.push((t.p, k as i32));
             }
             if t.kind & K_T != 0 && ix.t_ord == NO_ORD {
                 ix.t_ord = k as u32;

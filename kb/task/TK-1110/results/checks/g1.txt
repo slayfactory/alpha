@@ -1,0 +1,9 @@
+OK   K0N trades, 16 buckets (top.csv counts all 17: 615 + 21): grid 615.0000 reader 615.0000 (tol 0)
+OK   K0N sum of 16 buckets %: grid 50.4688 reader 50.4700 (tol 0.006)
+OK   K0N 17th bucket %: grid -2.2645 reader -2.2640 (tol 0.006)
+OK   K5N trades, 16 buckets (top.csv counts all 17: 528 + 17): grid 528.0000 reader 528.0000 (tol 0)
+OK   K5N sum of 16 buckets %: grid 61.6026 reader 61.6000 (tol 0.006)
+OK   K5N 17th bucket %: grid -1.0299 reader -1.0300 (tol 0.006)
+OK   cn_s6p0_m2 minus base (Σ 16 buckets, pp): grid 33.3594 reader 33.4000 (tol 0.06)
+OK   K0N monthly nets of the first 15 buckets vs months_k0n.csv, worst month difference pp: grid 0.0005 reader 0.0000 (tol 0.01)
+G1 PASS

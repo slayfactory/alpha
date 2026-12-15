@@ -213,15 +213,32 @@ pub enum BreakoutCommand {
         /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
         #[arg(long, default_value_t = 0)]
         verify_boxes: usize,
-        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot).
-        #[arg(long, default_value_t = 7)]
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot), 8 + the block's configs in groups (each group's search once per lot, a config is array reads and a minimum), 9 + one matrix of 16-byte outcomes for the block (a row a signal) and the R heads as price-ordinal pairs.
+        #[arg(long, default_value_t = 8)]
         rung: u8,
-        /// Exit configs per block at rung 6 and 7 (the per-lot searches and results are shared inside a block: 128 gave the fewest instructions a config in the measurements).
-        #[arg(long, default_value_t = 128)]
+        /// Exit configs per block at rung 6 and above (the per-lot searches and results are shared inside a block). 0 — the rung's own: 128 at rung 6 and 7, 512 at rung 8 and 9 (there at most a sixth of a thread's share of the exit configs, not under 16, so a small spec still keeps the threads busy).
+        #[arg(long, default_value_t = 0)]
         eblock: usize,
         /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
         #[arg(long)]
         xe_cols: Option<String>,
+    },
+    /// TK-1110 G0: the join of the evaluator's box dumps (`xgrid --dump`) to the walk-forward panels and the registered reading of a sweep
+    /// (`kb/task/TK-1110/protocol.md` §10, §11, A1 – A6): per panel the 4 procedures + the rolling and reversed side rows, the difference null, the lead counts.
+    Xselect {
+        /// Panel file: `panel <NAME> line=<K0N|K5N|…> base=<run dir>:<variant id> runs=<run dir>[,<run dir>…]`.
+        #[arg(long)]
+        panels: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 200)]
+        draws: u32,
+        #[arg(long, default_value_t = 1110)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, default_value_t = 5)]
+        min_train: usize,
     },
     /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
     /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
@@ -596,6 +613,21 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             rung,
             eblock,
             xe_cols,
+        }),
+        BreakoutCommand::Xselect {
+            panels,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
+        } => super::xgrid::xselect::run(super::xgrid::xselect::XsOpts {
+            panels,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
         }),
         BreakoutCommand::Xcols {
             tables,

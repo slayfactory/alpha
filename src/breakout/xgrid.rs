@@ -7,6 +7,7 @@
 //! Every figure the tool prints is «seen, not pre-registered»: the grid is a tool, not a verdict.
 
 pub mod batch;
+pub mod blk;
 pub mod eval;
 pub mod index;
 pub mod kernel;
@@ -18,7 +19,10 @@ pub mod spec;
 pub mod table;
 pub mod walk;
 pub mod xcols;
+pub mod xselect;
 
+#[cfg(test)]
+mod blk_tests;
 #[cfg(test)]
 mod tests;
 
@@ -342,7 +346,16 @@ pub fn run(o: XOpts) -> Result<()> {
         "rank": o.rank,
         "fc": o.fc,
         "entry_configs": entries.len(),
+        // what `xselect` needs to name a variant of this run (TK-1110 G0)
+        "entry": o.entry,
+        "entries_file": o.entries.as_ref().map(|p| p.display().to_string()),
+        "spec": o.spec.as_ref().map(|p| p.display().to_string()),
+        "cells_file": o.variants.as_ref().map(|p| p.display().to_string()),
+        "graph": o.graph.as_ref().map(|p| p.display().to_string()),
+        "side": side,
+        "lat_ms": lat_ms,
     });
+    fs::write(o.out.join("rules.txt"), views[0].rules.names.join("\n"))?;
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
     eprintln!(
         "xgrid: {} variants in {:.3} s = {:.3e} variants/s on {} threads ({} portfolio walks = {:.3e} walks/s; cpu {:.2} s = {:.3e} s per exit config; {} exit configs); invalid {}, with an unresolved lot {}; top {} written",

@@ -447,6 +447,22 @@ fn mask_run_equals_separate_runs_rung7() {
     compare_with(7, false, None).unwrap();
 }
 
+/// Rung 8 (the default of the engine: every outcome of the table up front, the searches shared in groups of a block) and rung 9 (the block matrix).
+#[test]
+fn mask_run_equals_separate_runs_rung8() {
+    compare_with(8, false, None).unwrap();
+}
+
+#[test]
+fn mask_run_equals_separate_runs_rung8_first_come() {
+    compare_with(8, true, None).unwrap();
+}
+
+#[test]
+fn mask_run_equals_separate_runs_rung9() {
+    compare_with(9, false, None).unwrap();
+}
+
 #[test]
 fn mask_run_equals_separate_runs_first_come() {
     compare_with(7, true, None).unwrap();
@@ -727,6 +743,22 @@ fn dump_records(dir: &std::path::Path) -> Vec<Vec<u8>> {
     out
 }
 
+/// A variant text without its `en=<id>` token, and the id.
+fn take_en(text: &str) -> (String, String) {
+    let mut en = String::new();
+    let kept: Vec<&str> = text
+        .split(' ')
+        .filter(|t| match t.strip_prefix("en=") {
+            Some(id) => {
+                en = id.to_string();
+                false
+            }
+            None => true,
+        })
+        .collect();
+    (kept.join(" "), en)
+}
+
 /// The command on batch directories: `--entries` + the spec's `en = all` against `--entry` once per config — `top.csv` rows and the dump records equal, the counters of `run.json` summed.
 #[test]
 fn the_command_writes_the_same_files() {
@@ -786,6 +818,25 @@ fn the_command_writes_the_same_files() {
     assert_eq!(js["invalid_variants"].as_u64(), Some(invalid));
     assert_eq!(js["entry_configs"].as_u64(), Some(n as u64));
     assert_eq!(js["box_cells_different"].as_u64(), Some(0));
+    // `xselect` names a variant of the masked run: the line of the single run of its entry config with `en=<id>` after the exit keys (TK-1112; before this the entry of run.json was empty)
+    let msrc = super::super::xselect::Run::open(&dir.join("mask"))
+        .unwrap()
+        .source()
+        .unwrap();
+    for (k, line) in ENTRY_LINES.iter().enumerate() {
+        let ssrc = super::super::xselect::Run::open(&dir.join(format!("sep{k}")))
+            .unwrap()
+            .source()
+            .unwrap();
+        for id in [0u64, 7, 12_345, 2 * p_single + 3, 5 * p_single - 1] {
+            let want = ssrc.describe(id);
+            let (e, rest) = (id / p_single, id % p_single);
+            let got = msrc.describe(e * (n as u64) * p_single + (k as u64) * p_single + rest);
+            let (kept, en) = take_en(&got);
+            assert_eq!(en, es[k].id, "{line}: {got}");
+            assert_eq!(kept, want, "{line}");
+        }
+    }
     // one of the two ways to name the entry configs
     assert!(crate::breakout::xgrid::run(xopts(
         &dir,

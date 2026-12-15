@@ -14,25 +14,25 @@ use crate::breakout::tick::{sim_fill, FillOpts, LevelCtx, SkCtx};
 use crate::breakout::trade::frac;
 use crate::breakout::Side;
 
-struct Rng(u64);
+pub(super) struct Rng(pub(super) u64);
 
 impl Rng {
-    fn next(&mut self) -> u64 {
+    pub(super) fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         self.0
     }
-    fn below(&mut self, n: u64) -> u64 {
+    pub(super) fn below(&mut self, n: u64) -> u64 {
         self.next() % n
     }
-    fn pick<T: Copy>(&mut self, v: &[T]) -> T {
+    pub(super) fn pick<T: Copy>(&mut self, v: &[T]) -> T {
         v[self.below(v.len() as u64) as usize]
     }
 }
 
 /// A tape: ms increasing with ties, prices a random walk on a 1e5 grid around 100.0, random aggressor side.
-fn tape(rng: &mut Rng, n: usize, drift: i64) -> Vec<(i64, i64, bool)> {
+pub(super) fn tape(rng: &mut Rng, n: usize, drift: i64) -> Vec<(i64, i64, bool)> {
     let mut v = Vec::with_capacity(n);
     let (mut ms, mut px) = (1_000_000i64, 10_000_000_000i64);
     for _ in 0..n {
@@ -69,7 +69,7 @@ fn lc(lp: i64) -> LevelCtx {
 }
 
 /// The keys the random configs draw from; `latx`, `xs` and `slip` shape the stored ticks and the entry, so a sibling config on the same lot keeps them.
-const GRID: [(&str, &[&str]); 15] = [
+pub(super) const GRID: [(&str, &[&str]); 15] = [
     ("s", &["0.3", "0.8", "2.5"]),
     ("n_tp", &["2", "3", "8"]),
     ("t_low", &["0.5", "1", "1.5"]),
@@ -88,7 +88,7 @@ const GRID: [(&str, &[&str]); 15] = [
 ];
 
 /// A random draw of every key of `GRID`; with `keep` the keys that shape the tape stay as they were.
-fn random_sets(
+pub(super) fn random_sets(
     rng: &mut Rng,
     keep: Option<&[(&'static str, String)]>,
 ) -> Vec<(&'static str, String)> {
