@@ -221,10 +221,13 @@ pub enum BreakoutCommand {
         /// Table directories (one per window); the columns are written into the same directory.
         #[arg(long = "table", required = true)]
         tables: Vec<PathBuf>,
-        #[arg(long = "ticks", required = true)]
+        #[arg(long = "ticks")]
         ticks: Vec<PathBuf>,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// Check the existing columns of the tables against their rows (`rows_key`), build nothing.
+        #[arg(long)]
+        check: bool,
     },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
@@ -586,10 +589,12 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tables,
             ticks,
             threads,
+            check,
         } => super::xgrid::xcols::run(super::xgrid::xcols::XcOpts {
             tables,
             ticks,
             threads,
+            check,
         }),
         #[cfg(unix)]
         BreakoutCommand::Serve {

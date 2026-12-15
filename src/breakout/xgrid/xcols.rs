@@ -1386,10 +1386,27 @@ pub struct XcOpts {
     pub tables: Vec<PathBuf>,
     pub ticks: Vec<PathBuf>,
     pub threads: usize,
+    /// Read the existing `xcols` of every table and check its rows against the table (`rows_key`), build nothing.
+    pub check: bool,
 }
 
 /// `breakout xcols`: one `xcols` directory per table (written into the table directory).
 pub fn run(o: XcOpts) -> Result<()> {
+    if o.check {
+        for d in &o.tables {
+            let tb = Table::read(d)?;
+            let x = Xcols::read(d)?;
+            x.check_rows(&tb.sigs, &tb.meta.syms)?;
+            println!(
+                "xcols check ok {} rows {} cols {} fire columns {}",
+                d.display(),
+                x.meta.rows,
+                x.meta.cols.len(),
+                x.fire_cols().len()
+            );
+        }
+        return Ok(());
+    }
     if o.ticks.is_empty() {
         bail!("xcols: --ticks <store root> (repeatable, tried in order per coin-day)");
     }
