@@ -218,6 +218,23 @@ pub enum BreakoutCommand {
         #[arg(long)]
         xe_cols: Option<String>,
     },
+    /// TK-1110 G0: the join of the evaluator's box dumps (`xgrid --dump`) to the walk-forward panels and the registered reading of a sweep
+    /// (`kb/task/TK-1110/protocol.md` §10, §11, A1 – A6): per panel the 4 procedures + the rolling and reversed side rows, the difference null, the lead counts.
+    Xselect {
+        /// Panel file: `panel <NAME> line=<K0N|K5N|…> base=<run dir>:<variant id> runs=<run dir>[,<run dir>…]`.
+        #[arg(long)]
+        panels: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 200)]
+        draws: u32,
+        #[arg(long, default_value_t = 1110)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, default_value_t = 5)]
+        min_train: usize,
+    },
     /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
     /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
     Xcols {
@@ -589,6 +606,21 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             rung,
             eblock,
             xe_cols,
+        }),
+        BreakoutCommand::Xselect {
+            panels,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
+        } => super::xgrid::xselect::run(super::xgrid::xselect::XsOpts {
+            panels,
+            out,
+            draws,
+            seed,
+            threads,
+            min_train,
         }),
         BreakoutCommand::Xcols {
             tables,

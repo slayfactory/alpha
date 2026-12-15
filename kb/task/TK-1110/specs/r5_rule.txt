@@ -1,0 +1,16 @@
+# TK-1110 sweep 1, run R5 (K0N + e only: the rule columns exist for x_e25_cn) rule exits xr (116 values, none = no rule) x exit core x portfolio-mid. Axes in trade order (exit side, then portfolio side); keys not listed stay at the table's base config (K0N and K5N: s 2.5, n_tp 8, t_low 1, t_high 5, q 50, tpg 1, tpk 0, bm 1, tr 1, a 2, rr 2, rf 0.2, rk 1, w2 50; c 5, m 3, mm 60, s_glob 4, w 10, ww 60, p 3, busy 1, reentry 0, fu 1).
+# Every axis carries its base value. Frozen before the first run of the sweep; an edit is an amendment.
+xr = none bc5m_ms bc30m_ms bc1h_ms nobelowL_30s nobelowL_60s nobelowL_300s nobelowL_1800s nofav10_30s nofav10_60s nofav10_300s nofav10_1800s underwater_30s underwater_60s underwater_300s underwater_1800s btc_bounce_D0_X5 btc_bounce_D0_X10 btc_bounce_D0_X20 btc_bounce_D0_X30 btc_bounce_D30_X5 btc_bounce_D30_X10 btc_bounce_D30_X20 btc_bounce_D30_X30 btc_bounce_D60_X5 btc_bounce_D60_X10 btc_bounce_D60_X20 btc_bounce_D60_X30 absorb_a2_t1bp_Znone absorb_a2_t1bp_Z0 absorb_a2_t1bp_Z50 absorb_a2_t1bp_Z100 absorb_a2_t0.1atr_Znone absorb_a2_t0.1atr_Z0 absorb_a2_t0.1atr_Z50 absorb_a2_t0.1atr_Z100 absorb_a2_t0.25atr_Znone absorb_a2_t0.25atr_Z0 absorb_a2_t0.25atr_Z50 absorb_a2_t0.25atr_Z100 absorb_a3_t1bp_Znone absorb_a3_t1bp_Z0 absorb_a3_t1bp_Z50 absorb_a3_t1bp_Z100 absorb_a3_t0.1atr_Znone absorb_a3_t0.1atr_Z0 absorb_a3_t0.1atr_Z50 absorb_a3_t0.1atr_Z100 absorb_a3_t0.25atr_Znone absorb_a3_t0.25atr_Z0 absorb_a3_t0.25atr_Z50 absorb_a3_t0.25atr_Z100 absorb_a5_t1bp_Znone absorb_a5_t1bp_Z0 absorb_a5_t1bp_Z50 absorb_a5_t1bp_Z100 absorb_a5_t0.1atr_Znone absorb_a5_t0.1atr_Z0 absorb_a5_t0.1atr_Z50 absorb_a5_t0.1atr_Z100 absorb_a5_t0.25atr_Znone absorb_a5_t0.25atr_Z0 absorb_a5_t0.25atr_Z50 absorb_a5_t0.25atr_Z100 dies_W30_r3_Znone_U15 dies_W30_r3_Z0_U15 dies_W30_r3_Z50_U15 dies_W30_r3_Z100_U15 dies_W30_r5_Znone_U15 dies_W30_r5_Z0_U15 dies_W30_r5_Z50_U15 dies_W30_r5_Z100_U15 dies_W30_r10_Znone_U15 dies_W30_r10_Z0_U15 dies_W30_r10_Z50_U15 dies_W30_r10_Z100_U15 dies_W60_r3_Znone_U15 dies_W60_r3_Z0_U15 dies_W60_r3_Z50_U15 dies_W60_r3_Z100_U15 dies_W60_r5_Znone_U15 dies_W60_r5_Z0_U15 dies_W60_r5_Z50_U15 dies_W60_r5_Z100_U15 dies_W60_r10_Znone_U15 dies_W60_r10_Z0_U15 dies_W60_r10_Z50_U15 dies_W60_r10_Z100_U15 dies_W30_r3_Znone_U1 burst_a2_W30 burst_a2_W60 burst_a3_W30 burst_a3_W60 burst_a5_W30 burst_a5_W60 stuck_30s stuck_60s stuck_120s stuck_300s stuck_600s timer_sig_30s timer_sig_60s timer_sig_120s timer_sig_300s timer_sig_530s timer_sig_900s timer_sig_1800s timer_sig_3600s timer_ent_30s timer_ent_60s timer_ent_120s timer_ent_300s timer_ent_530s timer_ent_900s timer_ent_1800s timer_ent_3600s
+s = 2.5 4 6 8
+n_tp = 4 8
+rf = 0.1 0.2 0.3
+t_low = 1 2 3
+t_high = 5 10
+c = 0 5 30
+m = 2 3 4
+mm = 30 60 120
+s_glob = 2 4 6
+w = 5 10 20
+ww = 30 60
+p = 2 3 4 5
+busy = 0 1

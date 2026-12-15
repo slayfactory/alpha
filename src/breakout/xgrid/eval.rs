@@ -155,7 +155,7 @@ pub struct EvalRes {
 /// Binary record of one box of equal variants for the dump: id u64 (its first variant), cells u64 (how many variants share the metrics), 17 × f32 net, 3 × u32 n, 3 × f32 sum, u32 unres = 8 + 8 + 68 + 12 + 12 + 4 = 112 bytes.
 pub const DUMP_BYTES: usize = 112;
 
-fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
+pub(crate) fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
     b.extend_from_slice(&v.id.to_le_bytes());
     b.extend_from_slice(&v.cells.to_le_bytes());
     for x in &v.net {

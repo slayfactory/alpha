@@ -1,0 +1,2 @@
+x_e25_cn: parity: cells 848, engine trades 42431, missing in grid 0, extra in grid 0, different 6, max |Δ| money 3.803e+01 $
+k5n_e25: parity: cells 464, engine trades 19761, missing in grid 0, extra in grid 0, different 0, max |Δ| money 0.000e+00 $
