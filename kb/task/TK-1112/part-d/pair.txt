@@ -1,0 +1,6 @@
+stored /data/tk1110/runs/r1 0709f14b0bd38b9bbd820177b7b0cd04 7b730104fac488c8 boxes 745200 distinct payloads 321204
+off            top.csv 0709f14b0bd38b9bbd820177b7b0cd04 dump 7b730104fac488c8 boxes 745200 distinct payloads 321204  run.json distinct_result_vectors 321204  -> EQUAL to the stored run
+on             top.csv 0709f14b0bd38b9bbd820177b7b0cd04 dump 7b730104fac488c8 boxes 745200 distinct payloads 321204  run.json distinct_result_vectors 321204  -> EQUAL to the stored run
+old            top.csv 0709f14b0bd38b9bbd820177b7b0cd04 dump 7b730104fac488c8 boxes 745200 distinct payloads 321204  run.json distinct_result_vectors None  -> EQUAL to the stored run
+on2            top.csv 0709f14b0bd38b9bbd820177b7b0cd04 dump 7b730104fac488c8 boxes 745200 distinct payloads 321204  run.json distinct_result_vectors 321204  -> EQUAL to the stored run
+built-in null vs xsweepnull of its dump (base cell evaluated in the sweep vs the stored box r0a:0): EQUAL

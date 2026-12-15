@@ -1,0 +1,7 @@
+# the reference on the STORED panel of the mask action (a filter entry, 5 windows, 50 draws)
+50 draws, 250 (draw, key, window) subsets compared, 3750 rows drawn, 0 differences
+EQUAL
+
+# negative control
+50 draws, 250 (draw, key, window) subsets compared, 3750 rows drawn, 250 differences
+negative control: the difference was found

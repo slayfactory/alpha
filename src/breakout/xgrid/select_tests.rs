@@ -538,3 +538,29 @@ fn the_lead_core_bars() {
     t3[2] = -1;
     assert!(!lead_core(&ok, &t3));
 }
+
+// ---- TK-1112 part D (the sign-flip null with re-selection, carried over from TK-1111 for the null of a sweep) ----
+
+#[test]
+fn flip_null_is_seeded_and_scores_the_sum_of_differences() {
+    // row 0 is the base, row 1 = base + 1 in every month
+    let p = MemPanel::from_rows(&[vec![10; 6], vec![11; 6]]);
+    let mut c = cfg(6, Window::Expanding, Rule::Total);
+    c.threads = 1;
+    let a = flip_null(&p, &c, 0, 400).unwrap();
+    c.threads = 3;
+    let b = flip_null(&p, &c, 0, 400).unwrap();
+    assert_eq!(a, b, "the draws do not depend on the thread count");
+    assert_eq!((a.real_sum, a.real_pos, a.folds), (3, 3, 3));
+    // a draw reaches 3 only when the three test signs are all + and the training sums back row 1: about 1 in 16
+    assert!(a.ge_sum > 0 && a.ge_sum < 100, "{}", a.ge_sum);
+    assert!(a.lo5 <= 0 && a.hi95 >= 0);
+}
+
+#[test]
+fn flip_null_of_a_panel_without_differences_is_always_reached() {
+    let p = MemPanel::from_rows(&[vec![10; 6], vec![10; 6]]);
+    let f = flip_null(&p, &cfg(6, Window::Expanding, Rule::Total), 0, 50).unwrap();
+    assert_eq!((f.real_sum, f.ge_sum, f.ge_pos), (0, 50, 50));
+    assert!(flip_null(&p, &cfg(6, Window::Expanding, Rule::Total), 9, 5).is_err());
+}

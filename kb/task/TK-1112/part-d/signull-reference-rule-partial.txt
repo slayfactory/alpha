@@ -1,0 +1,7 @@
+# the independent reference implementation on the STORED panel (rule actions that change part of the signals, 5 windows, 50 draws), run on the PC
+50 draws, 2000 (draw, key, window) subsets compared, 30900 rows drawn, 0 differences
+EQUAL
+
+# negative control: the reference seeded with seed+1 must differ
+50 draws, 2000 (draw, key, window) subsets compared, 30900 rows drawn, 1965 differences
+negative control: the difference was found

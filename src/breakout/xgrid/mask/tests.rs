@@ -9,6 +9,7 @@ use crate::breakout::tick::{SwTag, TSig};
 use crate::breakout::trade::frac;
 use crate::breakout::xgrid::batch::{plan, CfgIn, CfgMeta};
 use crate::breakout::xgrid::eval::{self, EvalOpts, Rank};
+use crate::breakout::xgrid::kernel::RuleTab;
 use crate::breakout::xgrid::plug::{ValEntry, ValTab};
 use crate::breakout::xgrid::spec::{parse_spec, Axis, Source, PORT_KEYS};
 use crate::breakout::xgrid::table::{
@@ -314,6 +315,8 @@ fn eopts(rung: u8, fc: bool) -> EvalOpts {
         verify: 2,
         rung,
         eblock: 4,
+        panel_rows: None,
+        distinct_cap: None,
     }
 }
 
@@ -396,7 +399,7 @@ fn case_views(c: &Case) -> Vec<View> {
                         .unwrap()
                 })
                 .collect();
-            derive_lists(
+            v.filt = derive_lists(
                 &mut v.masks,
                 &c.res,
                 vt.as_ref(),
@@ -830,6 +833,15 @@ fn xopts(
         rung: 10,
         eblock: 8,
         xe_cols: None,
+        null_draws: 0,
+        null_seed: 1112,
+        null_min_train: 5,
+        null_max_rows: 1_000_000,
+        count_distinct: false,
+        signal_null: crate::breakout::xgrid::signull::Cfg {
+            draws: 0,
+            ..Default::default()
+        },
     }
 }
 
@@ -989,6 +1001,167 @@ fn the_command_writes_the_same_files() {
         e.contains("batch config b was") && e.contains("other keys"),
         "{e}"
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// TK-1112 part D: the null built into the sweep. The outputs of the sweep (`top.csv`, the dump) are byte for byte those of the run without it; `run.json` carries the distinct result vectors (equal to
+/// the distinct payloads of the dump) and the null block; the same null made from the stored dump by `xsweepnull` (the base cell run on its own, its box in a dump of its own) equals the one built in.
+#[test]
+fn the_null_is_built_into_the_sweep() {
+    let bs = world_batches(&entries());
+    let dir = std::env::temp_dir().join(format!("xgrid-null-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    for (b, w) in bs.iter().zip(["w1", "w2"]) {
+        b.write(&dir.join(w)).unwrap();
+    }
+    fs::write(dir.join("spec.txt"), SPEC).unwrap();
+    fs::write(dir.join("base.txt"), "base\n").unwrap();
+    let line = ENTRY_LINES[0];
+    crate::breakout::xgrid::run(xopts(&dir, "off", line, None)).unwrap();
+    let mut on = xopts(&dir, "on", line, None);
+    on.null_draws = 60;
+    on.null_min_train = 3;
+    on.signal_null.draws = 12;
+    crate::breakout::xgrid::run(on).unwrap();
+    // the base cell alone, as `--variants` (the box with id 0)
+    let mut b = xopts(&dir, "basecell", line, None);
+    b.spec = None;
+    b.variants = Some(dir.join("base.txt"));
+    b.null_draws = 20;
+    b.null_min_train = 3;
+    crate::breakout::xgrid::run(b).unwrap();
+    let rd = |o: &str, f: &str| fs::read(dir.join(o).join(f)).unwrap();
+    assert!(
+        rd("off", "top.csv") == rd("on", "top.csv"),
+        "top.csv differs with the null on"
+    );
+    let (mut a, mut c) = (
+        dump_records(&dir.join("off")),
+        dump_records(&dir.join("on")),
+    );
+    a.sort();
+    c.sort();
+    assert!(a == c && !a.is_empty(), "the dump differs with the null on");
+    let js = |o: &str| -> serde_json::Value { serde_json::from_slice(&rd(o, "run.json")).unwrap() };
+    let (joff, jon) = (js("off"), js("on"));
+    // the critic's null (`signull.rs`) is a line of run.json: off, and «не применимо» for a sweep whose best rows have no filter entry and no rule
+    assert_eq!(
+        joff["signal_null"]["status"].as_str(),
+        Some("off (--signal-null-draws 0)")
+    );
+    assert!(jon["signal_null"]["status"]
+        .as_str()
+        .unwrap()
+        .starts_with("не применимо"));
+    // distinct result vectors: the distinct payloads of the dump (the record without its id and variants)
+    let payloads: std::collections::HashSet<Vec<u8>> = a.iter().map(|r| r[16..].to_vec()).collect();
+    assert_eq!(
+        jon["distinct_result_vectors"].as_u64(),
+        Some(payloads.len() as u64)
+    );
+    // with the null off the boxes are not hashed (the evaluator does what it did before part D): «не посчитано» in the ledger; `--count-distinct` asks for the count alone
+    assert!(joff["distinct_result_vectors"].is_null());
+    assert!(joff["ledger"]["distinct_result_vectors_note"]
+        .as_str()
+        .unwrap()
+        .contains("не посчитано"));
+    let mut cnt = xopts(&dir, "cnt", line, None);
+    cnt.count_distinct = true;
+    crate::breakout::xgrid::run(cnt).unwrap();
+    assert_eq!(
+        js("cnt")["distinct_result_vectors"],
+        jon["distinct_result_vectors"]
+    );
+    assert!(js("cnt")["null"]["status"]
+        .as_str()
+        .unwrap()
+        .starts_with("off"));
+    assert_eq!(
+        jon["ledger"]["distinct_result_vectors"],
+        jon["distinct_result_vectors"]
+    );
+    assert!(!payloads.is_empty() && (payloads.len() as u64) <= jon["walks"].as_u64().unwrap());
+    assert_eq!(
+        joff["null"]["status"].as_str(),
+        Some("off (--null-draws 0)")
+    );
+    let n = &jon["null"];
+    assert_eq!(n["draws"].as_u64(), Some(60));
+    assert_eq!(n["walk_forward"].as_array().unwrap().len(), 4);
+    assert!(n["best_row"]["p_best_row"].as_f64().unwrap() > 0.0);
+    assert!(dir.join("on").join("null.txt").exists() && !dir.join("off").join("null.txt").exists());
+    // the same null from the stored dump
+    let out = dir.join("stored");
+    crate::breakout::xgrid::nullrun::run_stored(crate::breakout::xgrid::nullrun::StoredOpts {
+        runs: vec![dir.join("on")],
+        base: format!("{}:0", dir.join("basecell").display()),
+        draws: 60,
+        seed: 1112,
+        threads: 3,
+        min_train: 3,
+        rank: "sum16".into(),
+        reference: true,
+        out: out.clone(),
+    })
+    .unwrap();
+    let st: serde_json::Value =
+        serde_json::from_slice(&fs::read(out.join("sweepnull.json")).unwrap()).unwrap();
+    for k in ["draws", "seed", "panel_rows", "panel_cells", "walk_forward"] {
+        assert_eq!(st[k], n[k], "{k}");
+    }
+    for k in [
+        "real_best_key_fx",
+        "draws_with_best_key_at_or_above",
+        "null_best_key_lo5_fx",
+        "null_best_key_hi95_fx",
+        "real_best_row_first_variant",
+    ] {
+        assert_eq!(st["best_row"][k], n["best_row"][k], "{k}");
+    }
+    assert!(st["reference"]["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c["equal_to_flip_null"] == true));
+    // a list of cells (`--variants`) gets its null too (one row and the base cell)
+    let jb = js("basecell");
+    assert_eq!(jb["null"]["draws"].as_u64(), Some(20));
+    assert_eq!(jb["null"]["panel_rows"].as_u64(), Some(1));
+    // a masked batch: the base cell is the first entry config, named in the line it was run with
+    fs::write(dir.join("spec-en.txt"), format!("{SPEC}en = all\n")).unwrap();
+    fs::write(
+        dir.join("entries.txt"),
+        format!("{}\n", ENTRY_LINES.join("\n")),
+    )
+    .unwrap();
+    let mut m = xopts(&dir, "masked", "", Some(&dir.join("entries.txt")));
+    m.null_draws = 30;
+    m.null_min_train = 3;
+    crate::breakout::xgrid::run(m).unwrap();
+    let jm = js("masked");
+    assert_eq!(jm["null"]["draws"].as_u64(), Some(30), "{}", jm["null"]);
+    assert!(
+        jm["null"]["base"].as_str().unwrap().contains("en=a"),
+        "{}",
+        jm["null"]["base"]
+    );
+    // a row budget too small: the null says why it is not made, the sweep's own outputs are written and equal
+    let mut small = xopts(&dir, "small", line, None);
+    small.null_draws = 30;
+    small.null_max_rows = 1;
+    crate::breakout::xgrid::run(small).unwrap();
+    let js_small = js("small");
+    assert!(
+        js_small["null"]["status"]
+            .as_str()
+            .unwrap()
+            .contains("не посчитано"),
+        "{}",
+        js_small["null"]
+    );
+    // the hashes have the same budget: one hash allowed, the count is «не посчитано», the rest of the run is not touched
+    assert!(js_small["distinct_result_vectors"].is_null());
+    assert!(rd("small", "top.csv") == rd("off", "top.csv"));
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -1278,4 +1451,263 @@ fn a_from_line_must_be_the_batch_config_plus_a_filter() {
         assert!(read_masked(&dir, &es).is_err(), "{bad}");
     }
     let _ = fs::remove_dir_all(&dir);
+}
+
+// ───────────── TK-1112 part D: the critic's null on the mask and rule axes (`signull.rs`) ─────────────
+
+/// The sweep over the entries of a case (`en = all`) at the given rung, and its results: what `signull::run` is given.
+fn sweep_of(c: &Case, views: &[View], rung: u8) -> (Source, eval::EvalRes) {
+    let mut axes = parse_spec(c.spec).unwrap();
+    axes.push(Axis {
+        key: "en".into(),
+        vals: c.res.iter().map(|e| e.id.clone()).collect(),
+    });
+    let src = Source::from_spec(&c.res[0].p, axes, -1, 0, &views[0].rules.names, &c.res).unwrap();
+    let res = eval::run(views, &src, &eopts(rung, false)).unwrap();
+    (src, res)
+}
+
+fn lens(views: &[View]) -> Vec<(usize, usize)> {
+    views
+        .iter()
+        .map(|v| (v.masks.len(), v.rules.names.len()))
+        .collect()
+}
+
+/// The draws of a filter, walked as one more mask column by the evaluator, against the same draws set by hand as `F_DROPPED | F_WOULD` on the rows of the config's own table (the unmasked walk) on the
+/// reference kernel: every field of every result, bit for bit — the dropped rows are the pool's draw, the application to the list and the walk are what is compared.
+#[test]
+fn the_signal_null_of_a_filter_equals_flags_set_by_hand() {
+    use crate::breakout::xgrid::signull::{self, draw_seed, mask_pool};
+    let c = filter_case(&[0, 2], SPEC, "0.5");
+    let mut views = case_views(&c);
+    let (src, res) = sweep_of(&c, &views, 10);
+    let before = lens(&views);
+    let cfg = signull::Cfg {
+        draws: 9,
+        cells: 3,
+        verify: 2,
+        keep: true,
+        ..Default::default()
+    };
+    let sn = signull::run(&mut views, &src, &res.top, &c.res, &eopts(10, false), &cfg).unwrap();
+    assert_eq!(sn.status, "done");
+    assert_eq!(sn.cells.len(), 3);
+    assert_eq!((sn.verified, sn.outs.len()), (2, 27));
+    assert_eq!(
+        lens(&views),
+        before,
+        "the views are given back as they were"
+    );
+    // the cells are rows of filter entries; their actions are keyed in the order they first appear
+    let mut keys: Vec<usize> = Vec::new();
+    for (ci, cell) in sn.cells.iter().enumerate() {
+        let (_, port) = src.cell_of(cell.id, -1, 0).unwrap();
+        let entry = usize::from(port.mask);
+        assert!(c.res[entry].from.is_some(), "cell {ci} is a filter entry");
+        if !keys.contains(&entry) {
+            keys.push(entry);
+        }
+    }
+    let mut compared = 0;
+    for d in 0..cfg.draws {
+        for (ci, cell) in sn.cells.iter().enumerate() {
+            let (exit, mut port) = src.cell_of(cell.id, -1, 0).unwrap();
+            let entry = usize::from(port.mask);
+            let kid = keys.iter().position(|&k| k == entry).unwrap();
+            // the config's own table, the drawn rows flagged by hand
+            let rviews: Vec<View> =
+                c.bs.iter()
+                    .enumerate()
+                    .map(|(vi, b)| {
+                        let mut t = b.view(b.index_of("a").unwrap()).unwrap();
+                        let pool = mask_pool(&views[vi], entry);
+                        pool.draw(draw_seed(cfg.seed, d as u64, vi, kid), |k| {
+                            t.sigs[k as usize].flags |= F_DROPPED | F_WOULD;
+                        });
+                        t.derive();
+                        View::new(t)
+                    })
+                    .collect();
+            port.mask = 0;
+            let rsrc = Source::List {
+                names: vec!["r".into()],
+                exits: vec![exit],
+                ports: vec![port],
+            };
+            let r = eval::run(&rviews, &rsrc, &eopts(1, false)).unwrap();
+            let got = &sn.outs[d * 3 + ci];
+            assert!(
+                same_out(&r.top[0], got),
+                "draw {d} cell {ci}: hand-set flags {:?} vs drawn column {:?}",
+                r.top[0].net,
+                got.net
+            );
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 27);
+    // the draws are not all the same, and the count dropped is the filter's own
+    let scores: std::collections::BTreeSet<u64> =
+        sn.outs.iter().map(|v| v.sum16().to_bits()).collect();
+    assert!(scores.len() > 5, "{} distinct scores of 27", scores.len());
+    for cell in &sn.cells {
+        assert!(
+            cell.need > 3 && cell.need < cell.pool && cell.short == 0,
+            "{cell:?}"
+        );
+    }
+}
+
+/// The rule columns of a view: two timers (2 s and 20 s after the entry of lot 1; the tapes of the fixture last about a minute) and `r_real`, a rule that fires 18 s after the entry on about two rows of five.
+fn with_rules(views: &mut [View]) {
+    for v in views.iter_mut() {
+        let n = v.tb.sigs.len();
+        let mut t = RuleTab::default();
+        for name in ["timer_ent_2s", "timer_ent_20s", "r_real"] {
+            t.names.push(name.to_string());
+            t.fire.push(vec![i64::MAX; n]);
+            t.fill_ms.push(vec![i64::MAX; n]);
+            t.fill_p.push(vec![0; n]);
+        }
+        for (r, sg) in v.tb.sigs.iter().enumerate() {
+            if sg.lot_lo == u32::MAX {
+                continue;
+            }
+            let lot = &v.tb.lots[sg.lot_lo as usize];
+            for (c, age) in [(0usize, 2_000i64), (1, 20_000), (2, 18_000)] {
+                if c == 2 && (r * 7 + 3) % 5 >= 2 {
+                    continue;
+                }
+                t.fire[c][r] = lot.entry_ms + age;
+                t.fill_ms[c][r] = lot.entry_ms + age + 4;
+                t.fill_p[c][r] = lot.p0;
+            }
+        }
+        v.rules = t;
+    }
+}
+
+/// The draws of a rule, walked as one more rule column (rung 10) against the same columns built by hand from the same subsets and walked on the reference kernel (rung 1): every field, bit for bit;
+/// a cell with no rule and no filter is no cell of the null; the views are given back.
+#[test]
+fn the_signal_null_of_a_rule_equals_columns_built_by_hand() {
+    use crate::breakout::xgrid::signull::{self, draw_seed, rule_pool};
+    let c = plain_case();
+    let mut views = case_views(&c);
+    with_rules(&mut views);
+    let names = views[0].rules.names.clone();
+    let src = Source::from_lines(
+        &c.res[0].p,
+        "x1 s=2.5 xr=r_real en=a\nx2 s=1.5 c=5 xr=r_real en=b\nx3 s=2.5 en=a\nx4 s=3 en=c xr=timer_ent_2s",
+        -1,
+        0,
+        &names,
+        &c.res,
+    )
+    .unwrap();
+    let eo = eopts(10, false);
+    let res = eval::run(&views, &src, &eo).unwrap();
+    let before = lens(&views);
+    let cfg = signull::Cfg {
+        draws: 7,
+        cells: 3,
+        verify: 7,
+        keep: true,
+        ..Default::default()
+    };
+    let sn = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    assert_eq!(sn.status, "done");
+    assert_eq!(sn.cells.len(), 3, "x1, x2 and x4 have a rule, x3 has not");
+    assert_eq!(sn.verified, 7);
+    assert_eq!(lens(&views), before);
+    assert!(sn
+        .cells
+        .iter()
+        .all(|r| r.twin.is_some() && r.action.starts_with("rule")));
+    // the donor of r_real (age 18 s) is the 20 s timer
+    assert!(sn
+        .cells
+        .iter()
+        .any(|r| r.action == "rule r_real ← timer timer_ent_20s"));
+    // every rule cell has its own action (the rows a rule changes depend on the cell's exit config): the keys are the cells in order
+    let cells: Vec<_> = sn
+        .cells
+        .iter()
+        .map(|r| {
+            let (e, p) = src.cell_of(r.id, -1, 0).unwrap();
+            let rule = e.rule.unwrap();
+            let donor = signull::donor_of(&views, rule, Some(usize::from(p.mask)))
+                .unwrap()
+                .0;
+            (e, p, (rule, donor, usize::from(p.mask)))
+        })
+        .collect();
+    let kernel = crate::breakout::xgrid::eval::kernel_of(10);
+    for d in 0..cfg.draws {
+        for (ci, (e, p, key)) in cells.iter().enumerate() {
+            let kid = ci;
+            let base = views[0].rules.names.len();
+            for (vi, v) in views.iter_mut().enumerate() {
+                let pool = rule_pool(v, (key.0, key.1), Some(key.2), e, kernel);
+                let n = v.tb.sigs.len();
+                let (mut f, mut m, mut pr) = (vec![i64::MAX; n], vec![i64::MAX; n], vec![0i64; n]);
+                pool.draw(draw_seed(cfg.seed, d as u64, vi, kid), |r| {
+                    let r = r as usize;
+                    (f[r], m[r], pr[r]) = (
+                        v.rules.fire[key.1][r],
+                        v.rules.fill_ms[key.1][r],
+                        v.rules.fill_p[key.1][r],
+                    );
+                });
+                v.rules.names.push("hand".into());
+                v.rules.fire.push(f);
+                v.rules.fill_ms.push(m);
+                v.rules.fill_p.push(pr);
+            }
+            let rsrc = Source::List {
+                names: vec!["r".into()],
+                exits: vec![crate::breakout::xgrid::kernel::ExitC {
+                    rule: Some(base),
+                    ..e.clone()
+                }],
+                ports: vec![*p],
+            };
+            let r = eval::run(&views, &rsrc, &eopts(1, false)).unwrap();
+            for v in views.iter_mut() {
+                v.rules.names.truncate(base);
+                v.rules.fire.truncate(base);
+                v.rules.fill_ms.truncate(base);
+                v.rules.fill_p.truncate(base);
+            }
+            let got = &sn.outs[d * 3 + ci];
+            assert!(
+                same_out(&r.top[0], got),
+                "draw {d} cell {ci}: hand-built column {:?} vs drawn column {:?}",
+                r.top[0].net,
+                got.net
+            );
+        }
+    }
+    // the rule changes some signals and the timer of its age has some to draw from
+    let scores: std::collections::BTreeSet<u64> =
+        sn.outs.iter().map(|v| v.sum16().to_bits()).collect();
+    assert!(
+        scores.len() > 3,
+        "{} distinct scores of {}",
+        scores.len(),
+        sn.outs.len()
+    );
+    for r in &sn.cells {
+        assert!(r.need > 0 && r.pool > 0, "{r:?}");
+    }
+    // no cell with an action among the best rows: not applicable, and nothing is drawn
+    let only_x3: Vec<VarOut> = res.top.iter().filter(|v| v.id == 2).cloned().collect();
+    let na = signull::run(&mut views, &src, &only_x3, &c.res, &eo, &cfg).unwrap();
+    assert!(
+        na.status.starts_with("не применимо") && !na.applicable(),
+        "{}",
+        na.status
+    );
+    assert_eq!(lens(&views), before);
 }

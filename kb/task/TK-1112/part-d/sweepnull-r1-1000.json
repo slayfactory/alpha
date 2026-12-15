@@ -1,0 +1,96 @@
+{
+  "base": "/data/tk1110/runs/r0a:0",
+  "best_row": {
+    "draws_with_best_key_at_or_above": 10,
+    "null_best_key_hi95_fx": 889596,
+    "null_best_key_lo5_fx": 603580,
+    "p_best_row": 0.01098901098901099,
+    "rank": "sum16",
+    "real_best_key_fx": 960595,
+    "real_best_row_first_variant": 51464161,
+    "real_best_row_is_the_base_cell": false
+  },
+  "boxes": 745200,
+  "draws": 1000,
+  "fx_scale": 10000,
+  "kind": "sign flip with re-selection (select::flip_null): one random sign per month for all variants, centred on the base cell; the picks are re-made on the drawn panel and scored on pick − base in the same drawn month",
+  "label": "модель",
+  "p": "(1 + draws at or above the real value) / (draws + 1)",
+  "panel_cells": 104626080,
+  "panel_rows": 321204,
+  "reference": {
+    "checks": [
+      {
+        "equal_to_flip_null": true,
+        "procedure": "total-expanding"
+      },
+      {
+        "equal_to_flip_null": true,
+        "procedure": "monthsup-expanding"
+      },
+      {
+        "equal_to_flip_null": true,
+        "procedure": "total-reversed"
+      },
+      {
+        "equal_to_flip_null": true,
+        "procedure": "monthsup-reversed"
+      }
+    ],
+    "panel_records": 745200,
+    "wall_s": 45.133903795
+  },
+  "seed": 1111,
+  "walk_forward": [
+    {
+      "draws_with_folds_above_0_at_or_above": 32,
+      "draws_with_sum_at_or_above": 13,
+      "folds": 11,
+      "null_sum_hi95_fx": 143725,
+      "null_sum_lo5_fx": -153256,
+      "p_folds_above_0": 0.03296703296703297,
+      "p_sum": 0.013986013986013986,
+      "procedure": "total-expanding",
+      "real_folds_above_0": 9,
+      "real_sum_of_differences_fx": 213783
+    },
+    {
+      "draws_with_folds_above_0_at_or_above": 33,
+      "draws_with_sum_at_or_above": 13,
+      "folds": 11,
+      "null_sum_hi95_fx": 151927,
+      "null_sum_lo5_fx": -141982,
+      "p_folds_above_0": 0.03396603396603397,
+      "p_sum": 0.013986013986013986,
+      "procedure": "monthsup-expanding",
+      "real_folds_above_0": 9,
+      "real_sum_of_differences_fx": 213783
+    },
+    {
+      "draws_with_folds_above_0_at_or_above": 259,
+      "draws_with_sum_at_or_above": 10,
+      "folds": 11,
+      "null_sum_hi95_fx": 197996,
+      "null_sum_lo5_fx": -192953,
+      "p_folds_above_0": 0.2597402597402597,
+      "p_sum": 0.01098901098901099,
+      "procedure": "total-reversed",
+      "real_folds_above_0": 7,
+      "real_sum_of_differences_fx": 278262
+    },
+    {
+      "draws_with_folds_above_0_at_or_above": 292,
+      "draws_with_sum_at_or_above": 14,
+      "folds": 11,
+      "null_sum_hi95_fx": 170361,
+      "null_sum_lo5_fx": -153617,
+      "p_folds_above_0": 0.29270729270729273,
+      "p_sum": 0.014985014985014986,
+      "procedure": "monthsup-reversed",
+      "real_folds_above_0": 7,
+      "real_sum_of_differences_fx": 272530
+    }
+  ],
+  "wall_null_s": 12.404427467,
+  "wall_read_s": 0.533682091
+}

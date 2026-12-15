@@ -1,0 +1,4 @@
+total-expanding      p_reselect 0.0140/0.0140  folds_above_0_ge 32/32  lo5 -1.39/-1.39  hi95 1.31/1.31  delta_pp_month 1.94/1.94  -> EQUAL
+monthsup-expanding   p_reselect 0.0140/0.0140  folds_above_0_ge 33/33  lo5 -1.29/-1.29  hi95 1.38/1.38  delta_pp_month 1.94/1.94  -> EQUAL
+total-reversed       p_reselect 0.0110/0.0110  folds_above_0_ge 259/259  lo5 -1.75/-1.75  hi95 1.80/1.80  delta_pp_month 2.53/2.53  -> EQUAL
+monthsup-reversed    p_reselect 0.0150/0.0150  folds_above_0_ge 292/292  lo5 -1.40/-1.40  hi95 1.55/1.55  delta_pp_month 2.48/2.48  -> EQUAL

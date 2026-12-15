@@ -999,7 +999,7 @@ pub fn ledger_line(
     }
     let counts: BTreeMap<&String, usize> = by_family.iter().map(|(k, v)| (k, v.len())).collect();
     let note = if distinct_result_vectors.is_none() {
-        "«не посчитано»: the evaluator does not hash its emitted records yet (eval.rs / out.rs, the rung-8 files)"
+        "«не посчитано»: the emitted boxes were not hashed (the null is off and `--count-distinct` was not given) or the hashes went past the budget `--null-max-rows`"
     } else {
         "counted by the evaluator"
     };
