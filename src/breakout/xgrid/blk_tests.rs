@@ -416,6 +416,7 @@ fn run_result_table_equals_the_blocks_own() {
     let mut rng = Rng(0x7A21_C0DE_4B5D_9E13);
     let s = Side::Short.s();
     let (mut n_cmp, mut hits, mut writes, mut bad) = (0usize, 0u64, 0u64, 0u64);
+    let mut rk_used = 0usize;
     for round in 0..30 {
         let shape: Vec<(&'static str, String)> = random_sets(&mut rng, None)
             .into_iter()
@@ -468,6 +469,7 @@ fn run_result_table_equals_the_blocks_own() {
                 let w = &mut workers[(pass + bi) % 3];
                 w.begin_g(&part, Some(&gt));
                 assert!(w.from_tables(), "round {round}: a block's key is missing");
+                rk_used += w.rk_rows();
                 let m2 = Memo2::default();
                 for (i, sg) in view.tb.sigs.iter().enumerate() {
                     own.signal(&part, (&view.tb, sg, i), &view.rules, &m1);
@@ -499,6 +501,10 @@ fn run_result_table_equals_the_blocks_own() {
     assert!(
         n_cmp > 20_000 && hits > 2_000 && writes > 500,
         "compared {n_cmp}, table hits {hits}, table writes {writes}"
+    );
+    assert!(
+        rk_used > 100,
+        "blocks that read the run's return table: {rk_used}"
     );
 }
 

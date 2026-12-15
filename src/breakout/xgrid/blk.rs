@@ -258,6 +258,8 @@ pub struct Blk {
     res: Option<Arc<ResTab>>,
     pid_gid: Vec<u32>,
     lad_canon: Vec<u16>,
+    /// Rung 12: for each return key of the lean tables, its row in the run's `Gt::rk_pairs` (`u32::MAX`: not in it, the block searches itself).
+    rq_g: Vec<u32>,
     /// Rung 12: the configs of the block that run a second lot for the signal at hand.
     pend: Vec<u32>,
     verify_res: bool,
@@ -503,6 +505,11 @@ impl Blk {
         if self.lean {
             self.lean_keys();
         }
+        self.rq_g.clear();
+        if let Some(g) = gt.filter(|g| self.g_ok && self.lean && self.r12 && !g.rk_pairs.is_empty())
+        {
+            self.index_rk(g);
+        }
     }
 
     /// The keys of the lean tables: per config the stop and trail pair, the take key (ladder and the take that completes each lot's position) and the return key, each found once in the block.
@@ -539,6 +546,27 @@ impl Blk {
             cf.rq = find(&mut self.trig.ret_key, |&q| q == rq, rq);
         }
         self.trig.size();
+    }
+
+    /// Return keys of the lean tables that read the run's return table (tests).
+    #[cfg(test)]
+    pub(super) fn rk_rows(&self) -> usize {
+        self.rq_g.iter().filter(|&&r| r != u32::MAX).count()
+    }
+
+    /// Rung 12: the row in the run's table of every return key of the lean tables that restarts after a take (the return group and the first take multiple of its ladder).
+    fn index_rk(&mut self, g: &Gt) {
+        for &(fid, rk, lid) in &self.trig.ret_key {
+            let mut at = u32::MAX;
+            if fid != NO16 && rk && self.lad_key[usize::from(lid)].0 >= 1 {
+                let m0 = usize::from(self.lad_mi[usize::from(lid)][0]);
+                let key = (self.ret_g[usize::from(fid)], self.mult_g[m0]);
+                if let Ok(i) = g.rk_pairs.binary_search(&key) {
+                    at = i as u32;
+                }
+            }
+            self.rq_g.push(at);
+        }
     }
 
     /// The position of every group of the block in the run's tables (keys sorted there); false when one is missing (the block then derives its tables itself).
@@ -940,7 +968,22 @@ impl Blk {
             let re = self.ret_t[usize::from(fid)];
             out.bad = re.early;
             if !re.early && re.touch >= 0 {
-                let ret = if rk {
+                let row = self.rq_g.get(i).copied().filter(|&r| r != u32::MAX);
+                let ret = if let (true, Some(r), Some(g)) = (rk, row, cx.gv) {
+                    // rung 12: found once in the run (`rk_entry` at the lot, the same call)
+                    let v = g.rk[r as usize * g.nl + cx.lot_ix];
+                    if self.verify_res {
+                        self.ensure_lad(lid, cx);
+                        let w = ret_rk(
+                            cx,
+                            self.lad_t[usize::from(lid)].ord[0],
+                            re.touch as usize,
+                            re.l1,
+                        );
+                        self.sh[2] += u64::from(w != v);
+                    }
+                    v
+                } else if rk {
                     self.ensure_lad(lid, cx);
                     ret_rk(
                         cx,
@@ -1506,6 +1549,15 @@ fn old_lot(c: &ExitC, cx: &Cx, rule: Option<Rule>) -> LotOut {
     let mut li = li_of(c, cx);
     li.rule = rule;
     lot_out(c, Kernel::Fast, &li, cx.funds)
+}
+
+/// Rung 12: `ret_rk` of the lot's return entry `re` and the ordinal `ord0` of the first take level, as `Blk::rq_e` calls it (`-1`: the first tick is not calm or the return is not touched).
+pub(super) fn rk_entry(cx: &Cx, re: &RetE, ord0: i32) -> i64 {
+    if re.early || re.touch < 0 {
+        -1
+    } else {
+        ret_rk(cx, ord0, re.touch as usize, re.l1)
+    }
 }
 
 /// The return tick of a config with `rk` (the distance is 0 once a take has filled): `kernel::search` for a lot with no take filled on the first tick (`ord0`: the ordinal of the first R head

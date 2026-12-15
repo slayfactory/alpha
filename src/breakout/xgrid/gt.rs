@@ -13,7 +13,7 @@
 //! computed by the first block that needs it and read by every other block and thread.
 
 use super::blk::{
-    cx_of, mults_fill, ret_entry, rx_entry, stop_entry, trl_entry, RetE, RxE, StopE, TrE,
+    cx_of, mults_fill, ret_entry, rk_entry, rx_entry, stop_entry, trl_entry, RetE, RxE, StopE, TrE,
 };
 use super::eval::thread_cpu_ns;
 use super::kernel::{ExitC, LotOut, Memo2};
@@ -35,6 +35,8 @@ pub struct GtView {
     pub(super) rx: Vec<RxE>,
     pub(super) mlvl: Vec<i64>,
     pub(super) mord: Vec<i32>,
+    /// Rung 12: the return tick of each (return group, first take multiple) pair of `Gt::rk_pairs` at each lot, `[pair * nl + lot]` (`-1`: none, or not searched).
+    pub(super) rk: Vec<i64>,
 }
 
 /// The group tables of a run: the sorted distinct keys and the entries of each window.
@@ -45,6 +47,12 @@ pub struct Gt {
     pub(super) ret_keys: Vec<i64>,
     pub(super) mults: Vec<i64>,
     pub(super) rl_keys: Vec<usize>,
+    /// Rung 12: the pairs (return key, first take multiple) of the configs with a return that restarts after a take (`rt_k`), collected only when `rk_on`.
+    rk_keys: Vec<(i64, i64)>,
+    /// Rung 12: the same pairs as positions in `ret_keys` and `mults` (sorted); a block finds its pair here.
+    pub(super) rk_pairs: Vec<(u32, u32)>,
+    /// Collect `rk_keys` (rung 12's builders).
+    rk_on: bool,
     pub views: Vec<GtView>,
     /// Rung 12: one representative per distinct class of the run's exit configs (`fp` and equal inputs), sorted by `fp`; the class number is the index.
     pub(super) classes: Vec<ExitC>,
@@ -230,6 +238,7 @@ struct Rows {
     rx: Vec<RxE>,
     mlvl: Vec<i64>,
     mord: Vec<i32>,
+    rk: Vec<i64>,
 }
 
 /// Signals a thread takes from a window at a time.
@@ -250,6 +259,9 @@ impl Gt {
             self.ret_keys.push(c.rt_f_pm);
         }
         self.mults.extend_from_slice(&c.mults[..c.n_tp]);
+        if self.rk_on && c.rt_f_pm > 0 && c.rt_k && c.n_tp >= 1 {
+            self.rk_keys.push((c.rt_f_pm, c.mults[0]));
+        }
         if let Some(col) = c.rule {
             self.rl_keys.push(col);
         }
@@ -260,6 +272,7 @@ impl Gt {
         self.trl_keys.extend(o.trl_keys);
         self.ret_keys.extend(o.ret_keys);
         self.mults.extend(o.mults);
+        self.rk_keys.extend(o.rk_keys);
         self.rl_keys.extend(o.rl_keys);
         self.classes.extend(o.classes);
         self.cpu_ns += o.cpu_ns;
@@ -317,6 +330,18 @@ impl Gt {
         self.mults.dedup();
         self.rl_keys.sort_unstable();
         self.rl_keys.dedup();
+        self.rk_keys.sort_unstable();
+        self.rk_keys.dedup();
+        self.rk_pairs = self
+            .rk_keys
+            .iter()
+            .filter_map(|(f, m)| {
+                let g = self.ret_keys.binary_search(f).ok()?;
+                let i = self.mults.binary_search(m).ok()?;
+                Some((g as u32, i as u32))
+            })
+            .collect();
+        self.rk_keys.clear();
     }
 
     /// The group tables for every exit config of `src` (`(side, lat_ms)` as the evaluator compiles them), searched by `threads` threads.
@@ -378,7 +403,10 @@ impl Gt {
                 .map(|_| {
                     let (next, next_chunk) = (&next, &next_chunk);
                     sc.spawn(move || {
-                        let mut k = Gt::default();
+                        let mut k = Gt {
+                            rk_on: true,
+                            ..Gt::default()
+                        };
                         loop {
                             let e0 = next.fetch_add(FLAT_CFG_CHUNK, Ordering::Relaxed);
                             if e0 >= n_e {
@@ -431,7 +459,10 @@ impl Gt {
 
     /// `from_configs` with the classes of the listed configs and a small result table (rung 12's reading of a block, for a test or a trace).
     pub fn from_configs_shared(views: &[View], cs: &[ExitC]) -> Gt {
-        let mut gt = Gt::default();
+        let mut gt = Gt {
+            rk_on: true,
+            ..Gt::default()
+        };
         for c in cs {
             gt.add(c);
             Gt::note_class(&mut gt.classes, c);
@@ -526,6 +557,7 @@ impl Gt {
                     .resize(rows.trl.len() + self.trl_keys.len(), TrE::default());
                 rows.ret
                     .resize(rows.ret.len() + self.ret_keys.len(), RetE::default());
+                rows.rk.resize(rows.rk.len() + self.rk_pairs.len(), -1);
                 continue;
             }
             for &k in &self.stop_keys {
@@ -538,6 +570,13 @@ impl Gt {
                 rows.ret.push(ret_entry(&cx, k));
             }
             mults_fill(&cx, &self.mults, &mut rows.mlvl[at..], &mut rows.mord[at..]);
+            // the return tick of a return that restarts after a take, once per (return group, first take multiple) and lot
+            let at_ret = rows.ret.len() - self.ret_keys.len();
+            for &(g, m) in &self.rk_pairs {
+                let re = rows.ret[at_ret + g as usize];
+                let ord0 = rows.mord[at + m as usize];
+                rows.rk.push(rk_entry(&cx, &re, ord0));
+            }
         }
     }
 
@@ -558,6 +597,7 @@ impl Gt {
             rx: vec![RxE::default(); self.rl_keys.len() * nl],
             mlvl: vec![0; self.mults.len() * nl],
             mord: vec![-1; self.mults.len() * nl],
+            rk: vec![-1; self.rk_pairs.len() * nl],
         };
         for r in parts {
             for (n, &l) in r.lots.iter().enumerate() {
@@ -567,6 +607,7 @@ impl Gt {
                 scatter(&mut g.rx, (&r.rx, n), (self.rl_keys.len(), nl, l));
                 scatter(&mut g.mlvl, (&r.mlvl, n), (self.mults.len(), nl, l));
                 scatter(&mut g.mord, (&r.mord, n), (self.mults.len(), nl, l));
+                scatter(&mut g.rk, (&r.rk, n), (self.rk_pairs.len(), nl, l));
             }
         }
         g
