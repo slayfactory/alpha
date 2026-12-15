@@ -8,13 +8,17 @@
 //! `wt` only are walked one after the other, and the book's decisions (which do not read a weight) are made once for them (`walk.rs`, `WSlot`).
 
 use super::mask::Entry;
-use super::spec::{check_supported, weight_index, weight_names, Axis, WEIGHT_KEY, WEIGHT_ONE};
+use super::spec::{
+    check_supported, path_value, weight_index, weight_names, Axis, PATH_CD, PATH_LN, WEIGHT_KEY,
+    WEIGHT_ONE,
+};
 use super::walk::{Margin, PortC, AX_C, AX_M, AX_MM, AX_P, AX_SG, AX_W, AX_WW};
 use crate::breakout::params::Params;
 use anyhow::{bail, Result};
 
-/// The most portfolio axes of a grid: the twelve keys at once (`c m mm s_glob w ww p busy reentry fu en wt`; the eleventh and twelfth are TK-1112's `en` and TK-1114's `wt`, TK-1110's R4 spec uses ten).
-pub const MAXAX: usize = 12;
+/// The most portfolio axes of a grid: the fourteen keys at once (`c m mm s_glob w ww p busy reentry fu en wt ln cd`; the eleventh to fourteenth are TK-1112's `en`, TK-1114's `wt` and the two rules
+/// on past trades `ln`, `cd`; TK-1110's R4 spec uses ten).
+pub const MAXAX: usize = 14;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PKey {
@@ -32,6 +36,10 @@ pub enum PKey {
     Mask,
     /// The stake weight column (TK-1114 part S): a value is `PortC::wt` — 0 for `one`, else 1 + the place in the run's weight list.
     Wt,
+    /// A rule on past trades (TK-1114 part P): skip the next entry after N losses in a row; a value is `PortC::ln`.
+    Ln,
+    /// A rule on past trades: no entry for T after the close of a stop; a value is `PortC::cd_ms` (a spec gives minutes).
+    Cd,
 }
 
 impl PKey {
@@ -49,6 +57,8 @@ impl PKey {
             "fu" => PKey::Fu,
             "en" => PKey::Mask,
             "wt" => PKey::Wt,
+            PATH_LN => PKey::Ln,
+            PATH_CD => PKey::Cd,
             _ => return None,
         })
     }
@@ -79,6 +89,8 @@ impl PKey {
             PKey::Fu => i64::from(pc.fu),
             PKey::Mask => i64::from(pc.mask),
             PKey::Wt => i64::from(pc.wt),
+            PKey::Ln => i64::from(pc.ln),
+            PKey::Cd => pc.cd_ms,
         }
     }
     fn set(self, pc: &mut PortC, v: i64) {
@@ -95,6 +107,8 @@ impl PKey {
             PKey::Fu => pc.fu = v != 0,
             PKey::Mask => pc.mask = v as u16,
             PKey::Wt => pc.wt = v as u16,
+            PKey::Ln => pc.ln = v as u32,
+            PKey::Cd => pc.cd_ms = v,
         }
     }
 }
@@ -152,6 +166,11 @@ impl PGrid {
         if axes.iter().filter(|a| a.key == "en").count() > 1 {
             bail!("the axis `en` is given twice");
         }
+        for k in [PATH_LN, PATH_CD] {
+            if axes.iter().filter(|a| a.key == k).count() > 1 {
+                bail!("the axis `{k}` is given twice");
+            }
+        }
         if axes.iter().filter(|a| a.key == WEIGHT_KEY).count() > 1 {
             bail!("the axis `{WEIGHT_KEY}` is given twice");
         }
@@ -167,8 +186,11 @@ impl PGrid {
             vec![base]
         };
         let mut order: Vec<&Axis> = axes.iter().filter(|a| a.key == "en").collect();
-        order.extend(axes.iter().filter(|a| a.key != "en" && a.key != WEIGHT_KEY));
+        let late = |k: &str| k == WEIGHT_KEY || k == PATH_LN || k == PATH_CD;
+        order.extend(axes.iter().filter(|a| a.key != "en" && !late(&a.key)));
         order.extend(axes.iter().filter(|a| a.key == WEIGHT_KEY));
+        order.extend(axes.iter().filter(|a| a.key == PATH_LN));
+        order.extend(axes.iter().filter(|a| a.key == PATH_CD));
         let mut out = Vec::new();
         let mut np_all = 1u64;
         let mut lens = Vec::new();
@@ -216,6 +238,15 @@ impl PGrid {
                         bail!("wt={t} is listed twice");
                     }
                     vals.push((i64::from(k), i as u32));
+                }
+            } else if key == PKey::Ln || key == PKey::Cd {
+                // a rule on past trades changes no field of the entry config nor of the exit: every value is valid for every entry config
+                for (i, t) in a.vals.iter().enumerate() {
+                    let v = path_value(&a.key, t)?;
+                    if vals.iter().any(|x| x.0 == v) {
+                        bail!("{}={t} is listed twice", a.key);
+                    }
+                    vals.push((v, i as u32));
                 }
             } else {
                 for (i, t) in a.vals.iter().enumerate() {

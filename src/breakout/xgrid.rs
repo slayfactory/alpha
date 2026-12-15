@@ -312,6 +312,7 @@ pub fn run(o: XOpts) -> Result<()> {
         )?,
         _ => bail!("xgrid: exactly one of --spec / --variants"),
     };
+    check_path_run(&src.path_rules_used(), o.fc, o.parity)?;
     if o.parity {
         let spec::Source::List {
             names,
@@ -420,6 +421,7 @@ pub fn run(o: XOpts) -> Result<()> {
     let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
     let mut used = plug::used_rules(&src, &views[0].rules.names);
     used.extend(mask::used_columns(&entries));
+    used.extend(plug::used_path_rules(&src));
     used.extend(
         wnames
             .iter()
@@ -429,13 +431,14 @@ pub fn run(o: XOpts) -> Result<()> {
     used.sort();
     used.dedup();
     // the columns of a masked run lie beside the superset of its batch
-    let infos = if used.is_empty() {
+    let mut infos = if used.is_empty() {
         Vec::new()
     } else if entries.is_empty() {
         plug::col_infos(&o.tables[0]).unwrap_or_default()
     } else {
         plug::col_infos(&o.tables[0].join("super")).unwrap_or_default()
     };
+    infos.extend(plug::path_infos());
     let entry_text = match &o.entries {
         Some(f) => format!("entries:{}", f.display()),
         None => o.entry.clone(),
@@ -551,6 +554,18 @@ fn weights_block(views: &[walk::View], names: &[String]) -> serde_json::Value {
         "columns": cols,
         "note": "stake = the engine's 500 $ times the weight; the money of a cell is the engine trade times its weight, the counts are the engine trades' (a weight changes no decision of the book); no engine run at another stake",
     })
+}
+
+/// The rules on past trades (TK-1114 part P) read the first-come pass: the run needs `--fc` (the portfolio model of the sweeps), and `--parity` writes the book's trade list, which a rule does not
+/// change (the pass acts after it) — a rule the run would silently not apply is refused.
+fn check_path_run(rules: &[&str], fc: bool, parity: bool) -> Result<()> {
+    if !rules.is_empty() && (!fc || parity) {
+        bail!(
+            "rules on past trades ({}) read the first-come pass: run with --fc and without --parity (the parity trace is the book's trade list, the rule acts after it)",
+            rules.join(", ")
+        );
+    }
+    Ok(())
 }
 
 /// The null built into the sweep (`nullrun.rs`): the base cell is walked once more on its own (the entry config as it is, the first config of a masked batch), the panel of the sweep is already in

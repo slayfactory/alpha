@@ -3,6 +3,8 @@
 //! TK-1114 part S: the walk is two steps — `decide` (the portfolio book: which signals trade; the trade list of the window) and `fold` (what is done with the list: the first-come filter, the
 //! money of each accepted trade times its weight). A weight changes no decision of the book, so the trade list of a window is the same for every weight value of a run; the list is kept
 //! (`WSlot`) and the next weight value of the same cell only folds it again.
+//! TK-1114 part P: a rule on past trades (`ln`, `cd`: `PortC::ln`, `PortC::cd_ms`) is one more compare of the same fold, beside `fc.busy_until` (`fold_path`): it reads the accepted trades that
+//! closed at or before the signal of the candidate, a skipped candidate does not take the place, and — like a weight — it changes no decision of the book, so the kept trade list serves every value.
 
 use super::kernel::{sig_out, ExitC, Kernel, RuleTab, SigOut};
 use super::table::{Table, F_DROPPED, F_OWNED, F_WOULD};
@@ -34,9 +36,20 @@ pub struct PortC {
     pub mask: u16,
     /// The stake weight column of the cell (TK-1114 part S, the exact axis `wt`): 0 — every trade at the engine's stake (weight 1), `k ≥ 1` — `View::wts[k - 1]`, one weight per signal row.
     pub wt: u16,
+    /// A rule on past trades of the first-come pass (TK-1114 part P, the exact axis `ln`): skip the next entry after this many losses in a row of the counted trades (`net < 0`) that closed by
+    /// the signal; 0 — off.
+    pub ln: u32,
+    /// A rule on past trades (the exact axis `cd`, minutes in a spec, ms here): no entry whose signal falls less than this long after the close of the latest counted stop; 0 — off.
+    pub cd_ms: i64,
 }
 
 impl PortC {
+    /// A rule on past trades is on: the cell is read in the first-come pass (`--fc`), the book's trade list is the same as without it.
+    #[inline]
+    pub fn path_on(&self) -> bool {
+        self.ln != 0 || self.cd_ms != 0
+    }
+
     pub fn new(p: &Params) -> Result<PortC> {
         let pc = &p.port;
         if pc.zn != 0 || pc.sre != 0 || pc.pr != 0 || pc.pw_ms != 0 {
@@ -58,6 +71,8 @@ impl PortC {
             fu: p.filt.fu,
             mask: 0,
             wt: 0,
+            ln: 0,
+            cd_ms: 0,
         })
     }
 }
@@ -303,6 +318,10 @@ pub struct Scratch {
     /// Margin walks of a window that took its trade list from a slot (no decision loop) / that made it.
     pub wc_hits: u64,
     pub wc_miss: u64,
+    /// The counted trades of the first-come pass of the variant in hand, for the rules on past trades (TK-1114 part P); reset when the variant starts (`fc.busy_until` at its start value).
+    path: PathSt,
+    /// The diagnostic of the reader parity (`P42_XPR_KEPT=<dir>`): one line per candidate of the first-come pass of a cell with a rule on past trades, with what the pass did to it.
+    kept: Option<Kept>,
     /// Bounds of the key region of the last walk (`walk` narrows them; `Margin::open()` before the first window).
     pub mg: Margin,
     /// Every trade the walk accepts (all windows' signals, owned or not), for the trade-by-trade parity (`xgrid parity`); `None` — off.
@@ -321,6 +340,30 @@ struct WSlot {
     unres: u32,
     /// The region of keys the window's own walk narrowed (from open).
     mg: Margin,
+}
+
+/// One counted trade of the first-come pass, for the rules on past trades: what the next candidate may read of it.
+#[derive(Clone, Copy, Debug)]
+struct PRec {
+    /// Its exit (absolute ms); rises with the index (one place at a time).
+    ext: i64,
+    /// Losses in a row (`net < 0`) ending at this trade, over the whole list.
+    streak: u32,
+    /// Exit of the latest stop among the counted trades up to this one (`NONE_T` — none).
+    stop_ext: i64,
+}
+
+/// The counted trades of the variant in hand (in the order the first-come pass took them) and where the last skip of the loss series left the count.
+#[derive(Default)]
+struct PathSt {
+    hist: Vec<PRec>,
+    /// Trades before this index of `hist` belong to the series a skip already used up.
+    base: usize,
+}
+
+/// The diagnostic file of the reader parity: the first-come pass of a cell with a rule, line by line.
+struct Kept {
+    w: Box<dyn std::io::Write + Send>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -368,9 +411,29 @@ impl Scratch {
             wc: Vec::with_capacity(views.len()),
             wc_hits: 0,
             wc_miss: 0,
+            path: PathSt::default(),
+            kept: Kept::open(),
             mg: Margin::open(),
             trace: None,
         }
+    }
+}
+
+impl Kept {
+    /// A file of its own per scratch in the directory `P42_XPR_KEPT`, when the variable is set (a diagnostic, not a result: a failure to open it leaves the run without the lines).
+    fn open() -> Option<Kept> {
+        use std::io::Write as _;
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let dir = std::env::var_os("P42_XPR_KEPT").filter(|x| !x.is_empty())?;
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = std::path::Path::new(&dir).join(format!("kept-{}-{n}.csv", std::process::id()));
+        let mut w = std::io::BufWriter::new(std::fs::File::create(path).ok()?);
+        writeln!(
+            w,
+            "id,window,sym,level,sig_ms,ent_ms,ext_ms,stop,net,status"
+        )
+        .ok()?;
+        Some(Kept { w: Box::new(w) })
     }
 }
 
@@ -615,8 +678,14 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
     acc: &mut Acc,
     fc: &mut Fc,
 ) {
+    // a rule on past trades is a second reader of the kept trade list, like a weight: the run that has one keeps the list of a window for the next value of the same cell (from the first
+    // such cell on; the results do not depend on where a worker starts)
+    if pc.path_on() {
+        debug_assert!(fc.on, "a rule on past trades reads the first-come pass");
+        sc.wc_on = true;
+    }
     if !sc.wc_on {
-        // no weight axis in the run: the book and the fold of before the weights
+        // no weight axis and no rule on past trades in the run: the book and the fold of before them
         decide::<REC, MASKED>(sc, v, outs, pc, &[], acc);
         fold::<false>(&mut sc.trades, &[], acc, fc);
         return;
@@ -624,10 +693,11 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
     let wcol = v.wcol(pc.wt);
     if !REC || sc.trace.is_some() || !sc.wc_keep {
         decide::<REC, MASKED>(sc, v, outs, pc, wcol, acc);
+        let ps = (&mut sc.path, &mut sc.kept);
         if pc.wt == 0 {
-            fold::<false>(&mut sc.trades, &[], acc, fc);
+            fold_any::<false>(ps, (v, pc), &mut sc.trades, &[], (acc, fc));
         } else {
-            fold::<true>(&mut sc.trades, wcol, acc, fc);
+            fold_any::<true>(ps, (v, pc), &mut sc.trades, wcol, (acc, fc));
         }
         return;
     }
@@ -639,7 +709,12 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
         col: outs.col,
         stride: outs.stride,
         fc_on: fc.on,
-        pc: PortC { wt: 0, ..*pc },
+        pc: PortC {
+            wt: 0,
+            ln: 0,
+            cd_ms: 0,
+            ..*pc
+        },
     };
     let k = match sc.wc.iter().position(|s| s.vp == vp) {
         Some(k) => k,
@@ -673,10 +748,11 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
         s.mg = own;
         s.key = Some(key);
     }
+    let ps = (&mut sc.path, &mut sc.kept);
     if pc.wt == 0 {
-        fold::<false>(&mut sc.wc[k].trades, &[], acc, fc);
+        fold_any::<false>(ps, (v, pc), &mut sc.wc[k].trades, &[], (acc, fc));
     } else {
-        fold::<true>(&mut sc.wc[k].trades, wcol, acc, fc);
+        fold_any::<true>(ps, (v, pc), &mut sc.wc[k].trades, wcol, (acc, fc));
     }
 }
 
@@ -841,6 +917,123 @@ fn fold<const WTS: bool>(trades: &mut [Tr], wcol: &[u32], acc: &mut Acc, fc: &mu
     } else {
         for tr in trades.iter() {
             acc.take::<WTS>(tr, wcol);
+        }
+    }
+}
+
+/// The fold of a cell: the plain first-come pass, or — when the cell carries a rule on past trades — the same pass with the rule (`fold_path`).
+#[inline]
+fn fold_any<const WTS: bool>(
+    (ps, kept): (&mut PathSt, &mut Option<Kept>),
+    (v, pc): (&View, &PortC),
+    trades: &mut [Tr],
+    wcol: &[u32],
+    (acc, fc): (&mut Acc, &mut Fc),
+) {
+    if pc.path_on() && fc.on {
+        fold_path::<WTS>(ps, kept, (v, pc), trades, wcol, (acc, fc));
+    } else {
+        fold::<WTS>(trades, wcol, acc, fc);
+    }
+}
+
+/// `fold` with the rules on past trades (TK-1114 part P). The pass is the first-come pass — candidates in `(entry, sym)` order, one counted position at a time, a candidate enters only when the
+/// previous counted trade has exited — with one more compare per candidate that is otherwise free to enter. The compare reads the counted trades that had closed **at or before the candidate's
+/// signal** (`ext <= signal`, the book's own `close_due` boundary; the candidate enters a few ms after its signal, and a trade that closes in between is not known when the order is placed):
+///
+/// * `ln = N`: skip the candidate when the losses in a row (`net < 0` of the engine trade; a trade of net 0 or more ends the series) at the end of those trades number N or more, counting only
+///   trades counted after the previous skip of this rule (a skip uses the series up: the entry after the skipped one starts a new count);
+/// * `cd = T`: skip the candidate when its signal falls less than T after the close of the latest of those trades that was a stop.
+///
+/// A skipped candidate is not a trade: it takes no place (`fc.busy_until` stays), has no result and is read by no later rule. Both rules look at the same candidate; the loss series is used up
+/// whenever its condition holds, whatever `cd` says. The counted trades close in the order they were counted (one place), so the ones closed by a signal are a prefix of the list and the state
+/// of the rule at the signal is read at the end of that prefix: two numbers per trade, no walk of the history. The state is reset when `fc.busy_until` is at its start value (the first
+/// window of the variant), so `eval.rs` is not opened.
+fn fold_path<const WTS: bool>(
+    ps: &mut PathSt,
+    kept: &mut Option<Kept>,
+    (v, pc): (&View, &PortC),
+    trades: &mut [Tr],
+    wcol: &[u32],
+    (acc, fc): (&mut Acc, &mut Fc),
+) {
+    let sorted = trades
+        .windows(2)
+        .all(|w| (w[0].ent, w[0].sym) <= (w[1].ent, w[1].sym));
+    if !sorted {
+        trades.sort_by_key(|x| (x.ent, x.sym));
+    }
+    if fc.busy_until == i64::MIN {
+        ps.hist.clear();
+        ps.base = 0;
+    }
+    for tr in trades.iter() {
+        let mut status = 0u8;
+        if tr.ent >= fc.busy_until {
+            let sg = &v.tb.sigs[tr.row as usize];
+            let sig = v.t0 + sg.sig_ms;
+            // the counted trades closed by the signal: the prefix `hist[..m]`
+            let mut m = ps.hist.len();
+            while m > 0 && ps.hist[m - 1].ext > sig {
+                m -= 1;
+            }
+            if pc.ln != 0 {
+                let series = if m > ps.base {
+                    ps.hist[m - 1].streak.min((m - ps.base) as u32)
+                } else {
+                    0
+                };
+                if series >= pc.ln {
+                    status |= 2;
+                    ps.base = ps.hist.len();
+                }
+            }
+            if pc.cd_ms != 0 && m > 0 {
+                let st = ps.hist[m - 1].stop_ext;
+                if st != NONE_T && sig - st < pc.cd_ms {
+                    status |= 4;
+                }
+            }
+            if status == 0 {
+                status = 1;
+                let prev = ps.hist.last().copied();
+                ps.hist.push(PRec {
+                    ext: tr.ext,
+                    streak: if tr.net < 0.0 {
+                        prev.map_or(0, |p| p.streak) + 1
+                    } else {
+                        0
+                    },
+                    stop_ext: if tr.stop {
+                        tr.ext
+                    } else {
+                        prev.map_or(NONE_T, |p| p.stop_ext)
+                    },
+                });
+                fc.busy_until = tr.ext;
+                acc.take::<WTS>(tr, wcol);
+            }
+        }
+        if let Some(k) = kept.as_mut() {
+            use std::io::Write as _;
+            let sg = &v.tb.sigs[tr.row as usize];
+            let name =
+                v.tb.meta
+                    .syms
+                    .get(usize::from(tr.sym))
+                    .map_or("?", |x| x.as_str());
+            let _ = writeln!(
+                k.w,
+                "{},{},{name},{},{},{},{},{},{:?},{status}",
+                acc.out.id,
+                v.name,
+                sg.level,
+                sg.sig_ms,
+                tr.ent - v.t0,
+                tr.ext - v.t0,
+                u8::from(tr.stop),
+                tr.net
+            );
         }
     }
 }
