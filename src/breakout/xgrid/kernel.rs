@@ -61,6 +61,20 @@ fn mix64(mut x: u64) -> u64 {
 }
 
 impl ExitC {
+    /// The inputs `fp` stands for are equal: the ladder, both lots' sizes, the notionals, the slippage, the side.
+    pub fn same_inputs(&self, o: &ExitC) -> bool {
+        let n = self.n_tp;
+        self.same_ladder(o)
+            && self.lots1[..n] == o.lots1[..n]
+            && self.lots2[..n] == o.lots2[..n]
+            && (self.n1, self.n2, self.slip_bps, self.s) == (o.n1, o.n2, o.slip_bps, o.s)
+    }
+
+    /// The take ladder (`lfp` stands for it) is equal.
+    pub fn same_ladder(&self, o: &ExitC) -> bool {
+        self.n_tp == o.n_tp && self.mults[..self.n_tp] == o.mults[..o.n_tp]
+    }
+
     pub fn new(ex: &ExitCfg, s: i64, lat_ms: i64) -> Result<ExitC> {
         if ex.n_tp == 0 || ex.n_tp > MAXTP {
             bail!("n_tp {} outside 1..={MAXTP}", ex.n_tp);
@@ -428,7 +442,43 @@ pub struct Memo2 {
     pub m: [Memo; 2],
 }
 
+/// Makes the fingerprints of a set of exit configs exact: two configs with the same `fp` (`lfp`) must have the same inputs, and a pair that does not (a 64-bit collision, odds ~1e-10 a run) gets a
+/// deterministic salt on its later member, so a result cache hit is exact, not a bet on the hash. Returns the number of salted fingerprints. Called once when a block of configs is built.
+pub fn resolve_fingerprints(cs: &mut [Option<ExitC>]) -> usize {
+    let mut salted = 0;
+    for i in 1..cs.len() {
+        let (a, b) = cs.split_at_mut(i);
+        let Some(ci) = b[0].as_mut() else { continue };
+        loop {
+            let mut changed = false;
+            for cj in a.iter().flatten() {
+                if cj.fp == ci.fp && !cj.same_inputs(ci) {
+                    ci.fp = mix64(ci.fp ^ 0x5A17_ED00_F00D_0001);
+                    changed = true;
+                    salted += 1;
+                }
+                if cj.lfp == ci.lfp && !cj.same_ladder(ci) {
+                    ci.lfp = mix64(ci.lfp ^ 0x5A17_ED00_F00D_0002);
+                    changed = true;
+                    salted += 1;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+    }
+    salted
+}
+
 impl Memo2 {
+    /// Everything kept for the lot it was bound to is void: the exit configs of the next block have their own fingerprints (checked per block), nothing may carry over.
+    pub fn reset(&self) {
+        for m in &self.m {
+            m.lot.set(0);
+        }
+    }
+
     /// Lookups and misses of the memos.
     pub fn memo_counts(&self) -> (u64, u64) {
         (

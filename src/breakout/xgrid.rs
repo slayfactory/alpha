@@ -277,6 +277,7 @@ pub fn run(o: XOpts) -> Result<()> {
         "memo_lookups": res.memo.0,
         "memo_misses": res.memo.1,
         "result_cache_hits": res.res_hits,
+        "fingerprints_salted": res.fp_salted,
         "fell_back_why_rule_degenerate": res.fell_why,
         "wall_s": res.wall_s,
         "cpu_s": res.cpu_s,

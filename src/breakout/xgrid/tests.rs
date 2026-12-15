@@ -3,7 +3,8 @@
 
 use super::index::LotIdx;
 use super::kernel::{
-    lot_out, replay, replay_ev, replay_fast, replay_seg, ExitC, Kernel, LotIn, Memo, Rule,
+    lot_out, replay, replay_ev, replay_fast, replay_seg, resolve_fingerprints, ExitC, Kernel,
+    LotIn, Memo, Rule,
 };
 use super::spec::parse_values;
 use super::table::{kind_code, walk_tape, Fnd, Lot, Table, XTick};
@@ -394,6 +395,58 @@ fn rule_exit_kernels_agree_between_ticks() {
     for i in 0..4000 {
         let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 2);
     }
+}
+
+/// The caches of the decomposed kernel are keyed by fingerprints of the config inputs; a collision between configs with different inputs is made impossible per block (`resolve_fingerprints`).
+#[test]
+fn fingerprint_collisions_are_resolved() {
+    let mk = |sets: &[(&str, &str)]| {
+        let mut p = Params::base();
+        for (k, v) in sets {
+            p.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
+        }
+        ExitC::new(&p.exit, -1, 0).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let a = mk(&[("n_tp", "8"), ("t_low", "1")]);
+    let a2 = mk(&[("n_tp", "8"), ("t_low", "1"), ("s", "3")]);
+    let b = mk(&[("n_tp", "8"), ("t_low", "1.5")]);
+    let q = mk(&[("n_tp", "8"), ("t_low", "1"), ("q", "70")]);
+    // the same inputs, the same fingerprints (the stop does not enter them); different inputs, different ones
+    assert_eq!((a.fp, a.lfp), (a2.fp, a2.lfp));
+    assert!(a.same_inputs(&a2) && !a.same_inputs(&b) && !a.same_inputs(&q));
+    assert!(a.same_ladder(&q) && !a.same_ladder(&b));
+    assert_ne!(a.fp, b.fp);
+    assert_ne!(a.fp, q.fp);
+    assert_eq!(a.lfp, q.lfp);
+    // forced collisions: the later config of a pair with different inputs is salted
+    let (mut b1, mut q1, mut a3) = (b.clone(), q.clone(), a2.clone());
+    b1.fp = a.fp;
+    b1.lfp = a.lfp;
+    q1.fp = a.fp;
+    a3.fp = a.fp;
+    let mut cs = vec![
+        Some(a.clone()),
+        Some(b1),
+        Some(q1),
+        Some(a3),
+        Some(b.clone()),
+    ];
+    let salted = resolve_fingerprints(&mut cs);
+    assert!(salted >= 3, "salted {salted}");
+    let c: Vec<&ExitC> = cs.iter().flatten().collect();
+    for i in 0..c.len() {
+        for j in 0..i {
+            // soundness: equal fingerprints only for equal inputs (a salted config may lose a hit, never gain a wrong one)
+            assert!(c[i].fp != c[j].fp || c[i].same_inputs(c[j]), "fp {i} {j}");
+            assert!(
+                c[i].lfp != c[j].lfp || c[i].same_ladder(c[j]),
+                "lfp {i} {j}"
+            );
+        }
+    }
+    // no collision: nothing is touched
+    let mut ok = vec![Some(a), Some(b), Some(q)];
+    assert_eq!(resolve_fingerprints(&mut ok), 0);
 }
 
 #[test]

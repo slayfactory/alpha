@@ -1,7 +1,7 @@
 //! TK-1108: the evaluator driver — worker threads over exit configs; per exit config the outcomes of all signals once (`kernel::sig_out`), then every portfolio config walks them
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
-use super::kernel::{kind_name, sig_out, ExitC, Kernel, Memo2, SigOut};
+use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
@@ -124,6 +124,7 @@ struct Counters {
     looks: u64,
     miss: u64,
     rhit: u64,
+    fp_salted: u64,
 }
 
 pub struct EvalRes {
@@ -145,6 +146,8 @@ pub struct EvalRes {
     pub memo: (u64, u64),
     /// Lots whose result came from the per-lot result cache.
     pub res_hits: u64,
+    /// Fingerprints that had to be salted to keep the caches exact (a 64-bit collision; expected 0).
+    pub fp_salted: u64,
     pub wall_s: f64,
     pub threads: usize,
 }
@@ -487,9 +490,12 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             break;
                         }
                         let e1 = (e0 + blk).min(n_e);
-                        let cs: Vec<Option<ExitC>> = (e0..e1)
+                        let mut cs: Vec<Option<ExitC>> = (e0..e1)
                             .map(|e| src.exit_at(e, o.side, o.lat_ms).ok())
                             .collect();
+                        // the result and ladder caches are keyed by fingerprints: made exact here, per block, and nothing carries over from the block before
+                        wk.cn.fp_salted += resolve_fingerprints(&mut cs) as u64;
+                        mm.reset();
                         for b in bufs.iter_mut().take(cs.len()) {
                             b.gen = b.gen.wrapping_add(1).max(1);
                         }
@@ -573,6 +579,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         cn.looks += c.looks;
         cn.miss += c.miss;
         cn.rhit += c.rhit;
+        cn.fp_salted += c.fp_salted;
         for (a, x) in cn.why.iter_mut().zip(c.why) {
             *a += x;
         }
@@ -594,6 +601,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         fell_why: cn.why,
         memo: (cn.looks, cn.miss),
         res_hits: cn.rhit,
+        fp_salted: cn.fp_salted,
         wall_s: t0.elapsed().as_secs_f64(),
         threads,
     })
