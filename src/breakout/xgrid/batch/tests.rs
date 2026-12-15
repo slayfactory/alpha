@@ -288,9 +288,11 @@ fn all_equal(w: &World, b: &Batch, tmpl: &Meta, tag: &str) {
 #[test]
 fn view_equals_the_single_table() {
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
-    let mut tmpl = Meta::default();
-    tmpl.window = "tw".into();
-    tmpl.format = "xgrid-table v1".into();
+    let tmpl = Meta {
+        window: "tw".into(),
+        format: "xgrid-table v1".into(),
+        ..Meta::default()
+    };
     for round in 0..6 {
         let w = world(&mut rng, 1 + round * 3);
         let b = batch_of(&w, &tmpl);
@@ -331,8 +333,10 @@ fn more_than_64_configs_use_two_mask_words() {
 #[test]
 fn disk_round_trip_keeps_every_view() {
     let mut rng = Rng(0xdead_beef_1234_5678);
-    let mut tmpl = Meta::default();
-    tmpl.window = "rt".into();
+    let tmpl = Meta {
+        window: "rt".into(),
+        ..Meta::default()
+    };
     let w = world(&mut rng, 9);
     let b = batch_of(&w, &tmpl);
     let dir = std::env::temp_dir().join(format!("xgb-rt-{}", std::process::id()));
