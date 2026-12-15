@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use anyhow::{bail, ensure, Context, Result};
+use sha2::{Digest, Sha256};
 
 use super::eval::DUMP_BYTES;
 use super::out::{fx64, FX_SCALE, NM};
@@ -121,6 +122,31 @@ impl Run {
             recs,
             variants,
         })
+    }
+
+    /// Directory name of the run (the paths of two builds' runs differ, the names do not).
+    fn name(&self) -> &str {
+        self.dir.file_name().and_then(|n| n.to_str()).unwrap_or("?")
+    }
+
+    /// sha256 over the boxes in id order (the dump files' own order is the threads' and is not part of it).
+    fn digest(&self) -> String {
+        let mut h = Sha256::new();
+        for r in &self.recs {
+            h.update(r.id.to_le_bytes());
+            h.update(r.cells.to_le_bytes());
+            for x in r.net {
+                h.update(x.to_le_bytes());
+            }
+            for x in r.n {
+                h.update(x.to_le_bytes());
+            }
+            for x in r.sum {
+                h.update(x.to_le_bytes());
+            }
+            h.update(r.unres.to_le_bytes());
+        }
+        h.finalize().iter().map(|b| format!("{b:02x}")).collect()
     }
 
     fn find(&self, id: u64) -> Option<&Rec> {
@@ -483,6 +509,18 @@ pub fn run(o: XsOpts) -> Result<()> {
         runs.iter().map(|r| r.variants).sum::<u64>(),
         t0.elapsed().as_secs_f64()
     );
+    let mut join = String::new();
+    for r in &runs {
+        let _ = writeln!(
+            join,
+            "{}\t{} boxes\t{} variants\t{}",
+            r.name(),
+            r.recs.len(),
+            r.variants,
+            r.digest()
+        );
+    }
+    fs::write(o.out.join("join.txt"), &join)?;
     let labels = labels17();
     let unit = "% of the 500 $ deposit (one place, no leverage), fixed point 4 decimals";
     let mut csv = String::from(CSV_HEAD);
@@ -498,7 +536,7 @@ pub fn run(o: XsOpts) -> Result<()> {
             p.line,
             panel.total_cells() - 1,
             records,
-            runs.get(p.base.0).map_or("?".to_string(), |r| r.dir.display().to_string()),
+            runs.get(p.base.0).map_or("?", Run::name),
             p.base.1
         );
         let mut readings: Vec<Reading> = Vec::new();
