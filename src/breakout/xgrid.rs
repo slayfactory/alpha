@@ -7,6 +7,7 @@
 //! Every figure the tool prints is «seen, not pre-registered»: the grid is a tool, not a verdict.
 
 pub mod batch;
+pub mod blk;
 pub mod eval;
 pub mod index;
 pub mod kernel;
@@ -18,6 +19,8 @@ pub mod table;
 pub mod walk;
 pub mod xcols;
 
+#[cfg(test)]
+mod blk_tests;
 #[cfg(test)]
 mod tests;
 
