@@ -1,0 +1,224 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index e36a32ef6..31af109e2 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -37,6 +37,8 @@ mimalloc = ["dep:mimalloc"]
+ r2 = []
+ # Проверки ядра коллектора на реакторе: `ShardOpts::new` берёт общий реактор процесса (весь набор тестов шардов идёт через него).
+ test-reactor = []
++# TK-1108 part E count: per-window walk records (never landed)
++walkrep = []
+ 
+ [dev-dependencies]
+ tempfile = "3"
+diff --git a/src/breakout/xgrid/walk.rs b/src/breakout/xgrid/walk.rs
+index 002ca7c25..4ecf225cf 100644
+--- a/src/breakout/xgrid/walk.rs
++++ b/src/breakout/xgrid/walk.rs
+@@ -615,6 +615,9 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
+     acc: &mut Acc,
+     fc: &mut Fc,
+ ) {
++    if wrep_on() && !sc.wc_on && !fc.on {
++        return wrep_window::<REC, MASKED>(sc, v, outs, pc, acc, fc);
++    }
+     if !sc.wc_on {
+         // no weight axis in the run: the book and the fold of before the weights
+         decide::<REC, MASKED>(sc, v, outs, pc, &[], acc);
+@@ -753,6 +756,8 @@ fn decide<const REC: bool, const MASKED: bool>(
+             continue;
+         }
+         let o = outs.get(i);
++        #[cfg(feature = "walkrep")]
++        wrep::read(i, o);
+         if pc.reentry == 0 {
+             sc.consumed[kid] = sc.gen;
+         }
+@@ -845,6 +850,187 @@ fn fold<const WTS: bool>(trades: &mut [Tr], wcol: &[u32], acc: &mut Acc, fc: &mu
+     }
+ }
+ 
++// ---- walk-repeat instrumentation (TK-1108 part E count): never landed, feature `walkrep` only ----
++#[cfg(feature = "walkrep")]
++fn wrep_on() -> bool {
++    true
++}
++#[cfg(not(feature = "walkrep"))]
++fn wrep_on() -> bool {
++    false
++}
++
++#[cfg(not(feature = "walkrep"))]
++fn wrep_window<const REC: bool, const MASKED: bool>(
++    _: &mut Scratch,
++    _: &View,
++    _: &mut LazyOuts,
++    _: &PortC,
++    _: &mut Acc,
++    _: &mut Fc,
++) {
++    unreachable!()
++}
++
++#[cfg(feature = "walkrep")]
++mod wrep {
++    use std::cell::{Cell, RefCell};
++    use std::io::Write;
++    use std::sync::atomic::{AtomicU32, Ordering};
++    use std::sync::OnceLock;
++    use std::time::Instant;
++
++    use super::Wo;
++
++    pub const NW: usize = 33;
++    static FILE_NO: AtomicU32 = AtomicU32::new(0);
++    static START: OnceLock<Instant> = OnceLock::new();
++
++    #[inline(always)]
++    pub fn rdtsc() -> u64 {
++        // SAFETY: rdtsc has no preconditions on x86_64.
++        unsafe { core::arch::x86_64::_rdtsc() }
++    }
++
++    #[inline(always)]
++    pub fn mix(h: u64, x: u64) -> u64 {
++        let h = (h ^ x).wrapping_mul(0x9E37_79B9_7F4A_7C15);
++        h ^ (h >> 29)
++    }
++
++    pub struct Rec {
++        pub buf: Vec<u64>,
++        tsc0: u64,
++        ns0: u64,
++    }
++
++    impl Rec {
++        fn new() -> Rec {
++            let st = START.get_or_init(Instant::now);
++            Rec {
++                buf: Vec::new(),
++                tsc0: rdtsc(),
++                ns0: st.elapsed().as_nanos() as u64,
++            }
++        }
++    }
++
++    impl Drop for Rec {
++        fn drop(&mut self) {
++            let st = START.get_or_init(Instant::now);
++            let (tsc1, ns1) = (rdtsc(), st.elapsed().as_nanos() as u64);
++            let dir = std::env::var("WREP_DIR").unwrap_or_else(|_| ".".into());
++            let n = FILE_NO.fetch_add(1, Ordering::Relaxed);
++            let path = format!("{}/wrep-{}-{}.bin", dir, std::process::id(), n);
++            let mut out: Vec<u8> = Vec::with_capacity(32 + self.buf.len() * 8);
++            for x in [self.tsc0, self.ns0, tsc1, ns1] {
++                out.extend_from_slice(&x.to_le_bytes());
++            }
++            for x in &self.buf {
++                out.extend_from_slice(&x.to_le_bytes());
++            }
++            if let Ok(mut f) = std::fs::File::create(path) {
++                let _ = f.write_all(&out);
++            }
++        }
++    }
++
++    thread_local! {
++        pub static RD_H: Cell<u64> = const { Cell::new(0) };
++        pub static RD_N: Cell<u64> = const { Cell::new(0) };
++        pub static REC: RefCell<Rec> = RefCell::new(Rec::new());
++    }
++
++    /// The walk read the outcome of signal row `i`.
++    #[inline(always)]
++    pub fn read(i: usize, o: Wo) {
++        RD_H.with(|h| h.set(mix(mix(mix(h.get(), i as u64), o.x as u64), o.net.to_bits())));
++        RD_N.with(|n| n.set(n.get() + 1));
++    }
++}
++
++#[cfg(feature = "walkrep")]
++fn wrep_window<const REC: bool, const MASKED: bool>(
++    sc: &mut Scratch,
++    v: &View,
++    outs: &mut LazyOuts,
++    pc: &PortC,
++    acc: &mut Acc,
++    fc: &mut Fc,
++) {
++    use wrep::{mix, rdtsc, NW, RD_H, RD_N};
++    let tw0 = rdtsc();
++    // K1: the whole outcome vector of the window as the walk could read it
++    let n = v.tb.sigs.len();
++    let mut h1: u64 = 0x1234_5678;
++    for i in 0..n {
++        let o = outs.outs[i * outs.stride + outs.col];
++        h1 = mix(mix(h1, o.x as u64), o.net.to_bits());
++    }
++    let th = rdtsc();
++    RD_H.with(|h| h.set(0x9999));
++    RD_N.with(|k| k.set(0));
++    let outer = std::mem::replace(&mut sc.mg, Margin::open());
++    let u0 = acc.out.unres;
++    let ta = rdtsc();
++    decide::<REC, MASKED>(sc, v, outs, pc, &[], acc);
++    let tb = rdtsc();
++    // K3: the trade list the book made
++    let mut h3: u64 = 0x7777;
++    for t in &sc.trades {
++        h3 = mix(h3, t.ent as u64);
++        h3 = mix(h3, t.ext as u64);
++        h3 = mix(
++            h3,
++            u64::from(t.sym) | (u64::from(t.bucket) << 16) | (u64::from(t.stop) << 24),
++        );
++        h3 = mix(h3, t.net.to_bits());
++        h3 = mix(h3, u64::from(t.row));
++    }
++    let ntr = sc.trades.len() as u64;
++    let du = acc.out.unres - u0;
++    h3 = mix(h3, u64::from(du));
++    let tc = rdtsc();
++    fold::<false>(&mut sc.trades, &[], acc, fc);
++    let td = rdtsc();
++    let own = sc.mg;
++    sc.mg = outer;
++    sc.mg.narrow(&own);
++    let mut r = [0u64; NW];
++    r[0] = acc.out.id;
++    r[1] = v.t0 as u64;
++    r[2] = (tb - ta) + (td - tc);
++    r[3] = th - tw0;
++    r[32] = td - tc;
++    r[5] = h1;
++    r[6] = RD_H.with(|h| h.get());
++    r[7] = h3;
++    r[8] = RD_N.with(|k| k.get()) | (ntr << 32);
++    r[9] = u64::from(du) | (((n as u64) << 1 | u64::from(outs.eager)) << 32);
++    r[10] = u64::from(pc.reentry)
++        | (u64::from(pc.busy) << 8)
++        | (u64::from(pc.fu) << 16)
++        | (u64::from(pc.mask) << 24)
++        | (u64::from(pc.wt) << 40);
++    let ax = [
++        pc.cool_ms,
++        i64::from(pc.m_stops),
++        pc.mm_ms,
++        i64::from(pc.s_glob),
++        pc.w_ms,
++        pc.ww_ms,
++        i64::from(pc.p),
++    ];
++    for k in 0..NAX {
++        r[11 + k] = ax[k] as u64;
++        r[18 + k] = own.lo[k] as u64;
++        r[25 + k] = own.hi[k] as u64;
++    }
++    let te = rdtsc();
++    r[4] = te - tw0;
++    wrep::REC.with(|rc| rc.borrow_mut().buf.extend_from_slice(&r));
++}
++
+ #[cfg(test)]
+ #[path = "walk_tests.rs"]
+ mod tests;
