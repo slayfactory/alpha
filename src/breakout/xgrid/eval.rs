@@ -493,32 +493,6 @@ pub fn kernel_of(rung: u8) -> Kernel {
     }
 }
 
-/// The next block of exit configs `e0..e1` from the shared counter (`None`: all are claimed). A block is `blk` configs; with `guided` (rung 11) the blocks shrink toward the end of the
-/// run — a sixth of a thread's share of the unclaimed configs, not under 16 — so that the threads finish together instead of one thread holding a full block while the others wait.
-fn claim(
-    next: &AtomicU64,
-    n_e: u64,
-    (blk, threads): (u64, u64),
-    guided: bool,
-) -> Option<(u64, u64)> {
-    if !guided {
-        let e0 = next.fetch_add(blk, AO::Relaxed);
-        return (e0 < n_e).then(|| (e0, (e0 + blk).min(n_e)));
-    }
-    let mut e0 = next.load(AO::Relaxed);
-    loop {
-        if e0 >= n_e {
-            return None;
-        }
-        let take = ((n_e - e0) / (threads * GUIDE)).clamp(MIN_BLK.min(blk), blk);
-        let e1 = (e0 + take).min(n_e);
-        match next.compare_exchange_weak(e0, e1, AO::Relaxed, AO::Relaxed) {
-            Ok(_) => return Some((e0, e1)),
-            Err(now) => e0 = now,
-        }
-    }
-}
-
 /// Signals whose outcomes the block holds before they are written to the configs' buffers (rung 11).
 const TILE: usize = 8;
 
@@ -537,10 +511,6 @@ fn flush_tile(bufs: &mut [Buf], vi: usize, (tile, rows): (&[Wo], &[usize]), bk: 
     }
 }
 
-/// Guided blocks (rung 11): the unclaimed configs are shared out `GUIDE` blocks to a thread at most, and a block is never under `MIN_BLK` configs.
-const GUIDE: u64 = 6;
-const MIN_BLK: u64 = 16;
-
 pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let t0 = Instant::now();
     let n_e = src.e_count();
@@ -550,7 +520,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     }
     // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
     // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front;
-    // 10 = 8 + the rule exits (`xr`) served by the block's tables
+    // 10 = 8 + the rule exits (`xr`) served by the block's tables; 11 = 10 + the group tables of the run built once (`gt.rs`), lean triggers, tiled scatter
     let lazy = (4..6).contains(&o.rung);
     let kernel = kernel_of(o.rung);
     // the block: `--eblock 0` is the rung's own size; at rung 8 and 9 a block is at most a sixth of a thread's share of the exit configs (but not under 16), so a small spec does not leave threads idle
@@ -620,10 +590,11 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         Source::List { .. } => 1,
                     };
                     loop {
-                        let Some((e0, e1)) = claim(&next, n_e, (blk, threads as u64), o.rung >= 11)
-                        else {
+                        let e0 = next.fetch_add(blk, AO::Relaxed);
+                        if e0 >= n_e {
                             break;
-                        };
+                        }
+                        let e1 = (e0 + blk).min(n_e);
                         let mut cs: Vec<Option<ExitC>> = (e0..e1)
                             .map(|e| src.exit_at(e, o.side, o.lat_ms).ok())
                             .collect();

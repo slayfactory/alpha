@@ -343,6 +343,7 @@ fn run_group_tables_equal_the_blocks_own() {
             name: String::new(),
             rules,
             masks: Vec::new(),
+            filt: Vec::new(),
         };
         let mut cs: Vec<Option<ExitC>> = Vec::new();
         for _ in 0..140 {
