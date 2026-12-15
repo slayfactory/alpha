@@ -36,6 +36,8 @@ pub(in crate::breakout) fn compute(
     let (syms, n_ex, store, src, env) = (ctx.syms, ctx.n_ex, ctx.store, ctx.src, ctx.env);
     let mut vs = read_variants(variants, base)?;
     let xbase: &Params = base;
+    // TK-1108 part B (`P42_XBATCH=<dir>`): one batch table of all the entry configs (variants) of the window, built after phase 2 (`xgrid/batch.rs`)
+    let xbatch = crate::breakout::xgrid::batch::Collector::from_env();
     // TK-776 V1: unit sources (`ug`, `ue`) of the run — no more than `MAX_COLS` new columns per coin (otherwise the series will not be built and the coin silently drops out)
     data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
     // TK-936 (`lq`): the signal cache on disk does not keep the deepest pivot — a ladder run on it would silently put every stop-entry at the level
@@ -367,6 +369,9 @@ pub(in crate::breakout) fn compute(
                     },
                 )?;
             }
+            if let Some(c) = &xbatch {
+                c.add(vi, (id.as_str(), p, side), port_sigs, skip.as_ref());
+            }
             let t_write = std::time::Instant::now();
             write_outputs(&dir, syms, side, &r)?;
             write_ns.fetch_add(
@@ -411,6 +416,9 @@ pub(in crate::breakout) fn compute(
         },
     );
     write_summary(out, &vs, parts)?;
+    if let Some(c) = xbatch {
+        c.finish(syms, src, xbase, threads)?;
+    }
     let total = vs.len();
     let ls = src.stat.lock().map(|g| g.clone()).unwrap_or_default();
     eprintln!(

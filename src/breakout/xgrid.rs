@@ -6,6 +6,7 @@
 //! threaded driver. The old `breakout grid` (TK-790, the entry grid §13.84) keeps its name; this is the second grid, so the command is `xgrid`.
 //! Every figure the tool prints is «seen, not pre-registered»: the grid is a tool, not a verdict.
 
+pub mod batch;
 pub mod eval;
 pub mod kernel;
 pub mod pgrid;
