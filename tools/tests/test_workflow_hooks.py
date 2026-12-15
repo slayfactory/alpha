@@ -414,10 +414,13 @@ class Artifact(unittest.TestCase):
 
 class Prompt(unittest.TestCase):
     def test_handoff_at_limit(self):
-        big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 260_000,
-                                                      "cache_creation_input_tokens": 6_000}))
+        big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 390_000,
+                                                      "cache_creation_input_tokens": 10_000}))  # 400k (В-325)
         out = H.on_prompt({"transcript_path": big, "prompt": "go"})
         self.assertIn("handoff", out["hookSpecificOutput"]["additionalContext"])
+        mid = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 290_000,
+                                                      "cache_creation_input_tokens": 10_000}))  # 300k: silent
+        self.assertIsNone(H.on_prompt({"transcript_path": mid, "prompt": "go"}))
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
