@@ -82,15 +82,20 @@ def main(farjson, outd):
         mdl = anchored(f"ap{kk}")
         dev = np.array([mdl[k] - D[c][k] for k in keys])
         a_m, a_e = agg(mdl), agg({k: D[c][k] for k in keys})
-        rows.append([c, pm(a_e["pooled"]), pm(a_m["pooled"]), f"{np.mean(np.abs(dev)):.4f}", f"{np.max(np.abs(dev)):.2f}", int(np.sum(np.abs(dev) > 0.05)), pm(a_e["y25"]) + " / " + pm(a_e["y26"]),
+        ad = np.abs(dev)
+        rows.append([c, pm(a_e["pooled"]), pm(a_m["pooled"]), f"{int(np.sum(ad <= 0.01))} of {len(ad)}", f"{int(np.sum(ad <= 0.05))} of {len(ad)}", f"{int(np.sum(ad > 0.05))} of {len(ad)}",
+                     f"{int(np.sum(ad > 0.5))} of {len(ad)}", f"{np.max(ad):.2f}", pm(a_e["y25"]) + " / " + pm(a_e["y26"]),
                      pm(a_m["y25"]) + " / " + pm(a_m["y26"])])
-    P(C.md_table(["engine cell", "engine Δ pooled", "model Δ pooled", "mean abs dev per key pp", "max dev pp", "keys dev > 0.05 pp", "engine 2025 / 2026", "model 2025 / 2026"], rows))
+    P(C.md_table(["engine cell", "engine Δ pooled", "model Δ pooled", "keys within 0.01 pp of the engine", "within 0.05 pp", "over 0.05 pp", "over 0.5 pp", "largest dev pp", "engine 2025 / 2026", "model 2025 / 2026"], rows))
     # absolute anchor of the model (for the unseen bucket): Δ_h0 engine against 0.10 x (aph0 ret - rext)
     anc = np.array([h0[k] - FPK[k] * (V[k]["aph0"][1] - FR[k]["rext"]) for k in keys])
-    off = float(np.median(anc))
-    P(f"\nAbsolute anchor (for the 27 unseen days only): Δ(p10h0, engine) − far share × (aph0 return − return at the base exit): median {off:+.4f} pp per key, mean {float(np.mean(anc)):+.4f}, "
-      f"p5 / p95 {float(np.percentile(anc, 5)):+.3f} / {float(np.percentile(anc, 95)):+.3f}, share of keys within ±0.05 pp {100 * float(np.mean(np.abs(anc - off) < 0.05)):.0f} % (m). "
-      "The unseen numbers below are this absolute model with the median offset: they are **mod**, not engine rows.\n")
+    off = 0.0                                                      # no offset: the unseen model is the far share x (return at the end - return at the base exit), nothing fitted
+    yk = lambda ks_: ([a for a, k in zip(anc, keys) if MO[k] < "2026"], [a for a, k in zip(anc, keys) if MO[k] >= "2026"])
+    a25, a26 = yk(keys)
+    P(f"\nAbsolute anchor (for the 27 unseen days only): the deviation of the engine Δ(p10h0) from far share × (aph0 return − return at the base exit), per key, {len(anc)} keys: "
+      f"within ±0.01 pp {int(np.sum(np.abs(anc) <= 0.01))}, ±0.01 … 0.05 pp {int(np.sum((np.abs(anc) > 0.01) & (np.abs(anc) <= 0.05)))}, above +0.05 pp {int(np.sum(anc > 0.05))}, below −0.05 pp {int(np.sum(anc < -0.05))}; "
+      f"above zero {int(np.sum(anc > 0))} keys, below zero {int(np.sum(anc < 0))}, at zero {int(np.sum(anc == 0))}; Σ over the keys {float(np.sum(anc)):+.2f} pp (2025 {len(a25)} keys {float(np.sum(a25)):+.2f}, 2026 {len(a26)} keys {float(np.sum(a26)):+.2f}) (m). "
+      "The unseen numbers below are this absolute model without any offset: they are **mod**, not engine rows.\n")
 
     def unseen_d(var):
         return {i: FPU[i] * (u["V"][var][1] - u["rext"]) + off for i, u in enumerate(UN)}
@@ -117,9 +122,9 @@ def main(farjson, outd):
             for th in ("5.0", "7.5", "10.0", "12.5", "15.0"):
                 n_t = sum(1 for k in ks if FR[k]["ft"][th] is not None and V[k][var][2] is not None and FR[k]["ft"][th] < V[k][var][2])
                 cells.append(f"{n_t} ({100 * n_t / max(len(ks), 1):.0f} %)")
-            cells.append(" / ".join(f"{np.percentile(mf, q):.1f}" for q in (25, 50, 75, 90)))
+            cells.append(" / ".join(f"{int(np.sum(mf >= q))}" for q in (1.0, 2.5, 5.0, 10.0)) + f" of {len(ks)}")
             rows.append(cells)
-        P(C.md_table(["period", "far stops n", "touched 5 % first", "7.5 %", "10 %", "12.5 %", "15 %", "MFE before the stop p25 / p50 / p75 / p90 %"], rows))
+        P(C.md_table(["period", "far stops n", "touched 5 % first", "7.5 %", "10 %", "12.5 %", "15 %", "stops with MFE before the stop ≥ 1 % / 2.5 % / 5 % / 10 % (n)"], rows))
         P("")
     P("### 1.2 Transition table: what each cap does to the keys of the no-take A-pre line (model labels; pp a month = Σ / 16; Δ vs the base, anchored on the engine p10h0) (m / mod)\n")
     rows = []

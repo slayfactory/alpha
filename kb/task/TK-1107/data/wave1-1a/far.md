@@ -4,14 +4,14 @@ Seen data: 16 monthly buckets 01.08.2025–13.11.2026 (615 first-come K0N keys),
 
 ## 0. Gates: the model extension against the stored engine cells (m)
 
-| engine cell | engine Δ pooled | model Δ pooled | mean abs dev per key pp | max dev pp | keys dev > 0.05 pp | engine 2025 / 2026 | model 2025 / 2026 |
-|---|---|---|---|---|---|---|---|
-| p10k4 | +2.22 | +2.30 | 0.0103 | 1.17 | 17 | +0.88 / +2.83 | +0.64 / +3.05 |
-| p10k6 | +1.11 | +1.17 | 0.0055 | 1.09 | 6 | +0.19 / +1.53 | +0.26 / +1.58 |
-| p10k8 | +1.08 | +1.12 | 0.0022 | 0.55 | 6 | -0.26 / +1.69 | -0.23 / +1.73 |
-| p10k10 | +0.91 | +0.93 | 0.0008 | 0.36 | 2 | -0.13 / +1.38 | -0.05 / +1.38 |
+| engine cell | engine Δ pooled | model Δ pooled | keys within 0.01 pp of the engine | within 0.05 pp | over 0.05 pp | over 0.5 pp | largest dev pp | engine 2025 / 2026 | model 2025 / 2026 |
+|---|---|---|---|---|---|---|---|---|---|
+| p10k4 | +2.22 | +2.30 | 565 of 615 | 598 of 615 | 17 of 615 | 4 of 615 | 1.17 | +0.88 / +2.83 | +0.64 / +3.05 |
+| p10k6 | +1.11 | +1.17 | 603 of 615 | 609 of 615 | 6 of 615 | 3 of 615 | 1.09 | +0.19 / +1.53 | +0.26 / +1.58 |
+| p10k8 | +1.08 | +1.12 | 608 of 615 | 609 of 615 | 6 of 615 | 1 of 615 | 0.55 | -0.26 / +1.69 | -0.23 / +1.73 |
+| p10k10 | +0.91 | +0.93 | 611 of 615 | 613 of 615 | 2 of 615 | 0 of 615 | 0.36 | -0.13 / +1.38 | -0.05 / +1.38 |
 
-Absolute anchor (for the 27 unseen days only): Δ(p10h0, engine) − far share × (aph0 return − return at the base exit): median +0.0047 pp per key, mean +0.0023, p5 / p95 -0.077 / +0.053, share of keys within ±0.05 pp 89 % (m). The unseen numbers below are this absolute model with the median offset: they are **mod**, not engine rows.
+Absolute anchor (for the 27 unseen days only): the deviation of the engine Δ(p10h0) from far share × (aph0 return − return at the base exit), per key, 615 keys: within ±0.01 pp 394, ±0.01 … 0.05 pp 148, above +0.05 pp 33, below −0.05 pp 40; above zero 482 keys, below zero 133, at zero 0; Σ over the keys +1.44 pp (2025 247 keys -0.61, 2026 368 keys +2.05) (m). The unseen numbers below are this absolute model without any offset: they are **mod**, not engine rows.
 
 ## 1. W-05 — the far part's MFE before the far stop; the cap k; p05k4
 
@@ -19,19 +19,19 @@ Far-stop pools (model labels, S 6 %): A-pre without a take 250 keys (engine p10h
 
 ### 1.1 MFE before the far stop, A-pre no take (p10h0 pool): count that touched a fall of X % before the stop (m)
 
-| period | far stops n | touched 5 % first | 7.5 % | 10 % | 12.5 % | 15 % | MFE before the stop p25 / p50 / p75 / p90 % |
+| period | far stops n | touched 5 % first | 7.5 % | 10 % | 12.5 % | 15 % | stops with MFE before the stop ≥ 1 % / 2.5 % / 5 % / 10 % (n) |
 |---|---|---|---|---|---|---|---|
-| 2025 | 104 | 23 (22 %) | 15 (14 %) | 10 (10 %) | 6 (6 %) | 3 (3 %) | 1.2 / 2.1 / 4.2 / 8.5 |
-| 2026 | 146 | 41 (28 %) | 21 (14 %) | 17 (12 %) | 10 (7 %) | 2 (1 %) | 1.3 / 2.6 / 5.9 / 10.4 |
-| pooled | 250 | 64 (26 %) | 36 (14 %) | 27 (11 %) | 16 (6 %) | 5 (2 %) | 1.3 / 2.5 / 5.1 / 10.3 |
+| 2025 | 104 | 23 (22 %) | 15 (14 %) | 10 (10 %) | 6 (6 %) | 3 (3 %) | 82 / 47 / 23 / 10 of 104 |
+| 2026 | 146 | 41 (28 %) | 21 (14 %) | 17 (12 %) | 10 (7 %) | 2 (1 %) | 115 / 77 / 41 / 17 of 146 |
+| pooled | 250 | 64 (26 %) | 36 (14 %) | 27 (11 %) | 16 (6 %) | 5 (2 %) | 197 / 124 / 64 / 27 of 250 |
 
 ### 1.1 MFE before the far stop, +4R take (p10k4 pool): count that touched a fall of X % before the stop (m)
 
-| period | far stops n | touched 5 % first | 7.5 % | 10 % | 12.5 % | 15 % | MFE before the stop p25 / p50 / p75 / p90 % |
+| period | far stops n | touched 5 % first | 7.5 % | 10 % | 12.5 % | 15 % | stops with MFE before the stop ≥ 1 % / 2.5 % / 5 % / 10 % (n) |
 |---|---|---|---|---|---|---|---|
-| 2025 | 94 | 13 (14 %) | 5 (5 %) | 0 (0 %) | 0 (0 %) | 0 (0 %) | 1.1 / 1.9 / 3.7 / 5.6 |
-| 2026 | 129 | 24 (19 %) | 4 (3 %) | 0 (0 %) | 0 (0 %) | 0 (0 %) | 1.0 / 2.3 / 4.3 / 6.1 |
-| pooled | 223 | 37 (17 %) | 9 (4 %) | 0 (0 %) | 0 (0 %) | 0 (0 %) | 1.1 / 2.1 / 4.0 / 6.1 |
+| 2025 | 94 | 13 (14 %) | 5 (5 %) | 0 (0 %) | 0 (0 %) | 0 (0 %) | 72 / 37 / 13 / 0 of 94 |
+| 2026 | 129 | 24 (19 %) | 4 (3 %) | 0 (0 %) | 0 (0 %) | 0 (0 %) | 98 / 60 / 24 / 0 of 129 |
+| pooled | 223 | 37 (17 %) | 9 (4 %) | 0 (0 %) | 0 (0 %) | 0 (0 %) | 170 / 97 / 37 / 0 of 223 |
 
 ### 1.2 Transition table: what each cap does to the keys of the no-take A-pre line (model labels; pp a month = Σ / 16; Δ vs the base, anchored on the engine p10h0) (m / mod)
 
@@ -73,7 +73,7 @@ Dial check (m): p05k6 +0.50 / +0.16 / +0.66 against 0.5 × p10k6 +0.56; p20k6 +2
 | 2026-10 | 31 | +4.51 | +1.59 | +3.56 | +4.21 | +3.92 | +2.26 |
 | 2026-11 | 10 | +1.78 | +1.04 | +1.56 | +3.27 | +1.36 | +0.89 |
 
-27 unseen days (24 keys, mod): p10k4 -1.57, cap 5 % -2.44, cap 7.5 % -1.28, cap 12.5 % -2.92, no take -3.02 pp over the 27 days (far labels p10k4: {'stop': 12, 'take': 6, 'cap': 1, 'pre': 5}); no cut may be chosen on these days.
+27 unseen days (24 keys, mod): p10k4 -1.68, cap 5 % -2.56, cap 7.5 % -1.39, cap 12.5 % -3.04, no take -3.13 pp over the 27 days (far labels p10k4: {'stop': 12, 'take': 6, 'cap': 1, 'pre': 5}); no cut may be chosen on these days.
 
 ## 2. W-04 — the split exit of the far part (stored-row model on the engine cells)
 
@@ -134,7 +134,7 @@ The continuations the take gives up (take keys with the hold better): 61 keys, -
 | 2026-10 | 31 | +4.51 | +3.92 | +4.22 | +4.57 | +6.33 |
 | 2026-11 | 10 | +1.78 | +1.36 | +1.57 | +2.11 | +2.19 |
 
-27 unseen days (24 keys, mod): p10k4 -1.57, p10h0 -3.02, S1 -2.29, S2 -2.07, oracle -1.26 pp over the 27 days.
+27 unseen days (24 keys, mod): p10k4 -1.68, p10h0 -3.13, S1 -2.40, S2 -2.18, oracle -1.38 pp over the 27 days.
 
 ## 3. W-06 — hold the far part only after a trail win (the k4 table; k6 and no-take beside)
 
@@ -178,7 +178,7 @@ Base exit kinds: {'stop': 42, 'trail': 132, 'rt': 441}.
 | 2026-10 | 2 | 0 | +0.88 | 0 | 0 | +0.00 | +4.51 |
 | 2026-11 | 2 | 1 | +0.15 | 2 | 1 | +0.15 | +1.78 |
 
-27 unseen days (mod): trail-win keys 3 · -0.11; other keys 21 · -1.46; all 24 · -1.57 pp over the 27 days.
+27 unseen days (mod): trail-win keys 3 · -0.12; other keys 21 · -1.56; all 24 · -1.68 pp over the 27 days.
 
 ## 4. W-17 — BTC bounce (and the alt's own bounce) as an extra exit of the held far part
 

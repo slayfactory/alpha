@@ -67,16 +67,18 @@ def main(root):
         prm = pm_ - pm_.mean(axis=1, keepdims=True)
         cor = (prm * rxc).sum(axis=1) / np.sqrt((prm * prm).sum(axis=1) * (rxc * rxc).sum())
         perm = float(np.mean(np.abs(cor) >= abs(r0) - 1e-12))
-        return f"| {name} | {'lag 1 (the month before)' if lag else 'same month'} | {len(xs)} | {r0:+.2f} | {np.percentile(bs, 5):+.2f} / {np.percentile(bs, 95):+.2f} | {100 * perm:.0f} of 100 |"
-    print("\n| far part Δ | supply used | points | Spearman ρ | 90 % bootstrap | perm |\n|---|---|---|---|---|---|")
+        return f"| {name} | {'lag 1 (the month before)' if lag else 'same month'} | {len(xs)} | {r0:+.2f} | {np.percentile(bs, 5):+.2f} / {np.percentile(bs, 95):+.2f} | {int(round(perm * 20000))} of 20000 |"
+    print("\n| far part Δ | supply used | points | Spearman ρ | 90 % bootstrap | permutations at least as extreme |\n|---|---|---|---|---|---|")
     for nm, d in (("far take alone ×2 (ledger lever)", d_far), ("p10k4 engine", d4), ("p10h0 engine", d0)):
         y = np.array([d[m] for m in months], float)
         for lag in (False, True):
             print(line(nm, y, lag))
     neg = [m for m in months if d_far[m] < 0]
     pos = [m for m in months if d_far[m] >= 0]
-    print(f"\nMonths where the far take alone was negative: {len(neg)} ({', '.join(neg)}): trail wins per month {np.mean([tw[m] for m in neg]):.1f} (median {np.median([tw[m] for m in neg]):.0f}); "
-          f"months ≥ 0: {len(pos)}: {np.mean([tw[m] for m in pos]):.1f} (median {np.median([tw[m] for m in pos]):.0f}) — a split of 16 months, no more.")
+    def bands(ms):
+        return (f"{sum(1 for m in ms if tw[m] <= 5)} of {len(ms)} months with 0–5 trail wins, {sum(1 for m in ms if 6 <= tw[m] <= 9)} with 6–9, {sum(1 for m in ms if tw[m] >= 10)} with 10 or more "
+                f"(Σ {sum(tw[m] for m in ms)} trail wins)")
+    print(f"\nMonths where the far take alone was negative: {len(neg)} ({', '.join(neg)}): {bands(neg)}; months at zero or above: {len(pos)}: {bands(pos)} — a split of 16 months, no more. (m)")
     q = {}
     for m in months:
         q.setdefault(("2025" if m < "2026" else "2026") + ("-Q1" if m[5:] in ("01", "02", "03") else "-Q2" if m[5:] in ("04", "05", "06") else "-Q3" if m[5:] in ("07", "08", "09") else "-Q4"), []).append(tw[m])

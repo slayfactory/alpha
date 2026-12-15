@@ -117,8 +117,9 @@ def main(outd):
         draws["2026"].append(-b / 11)
         draws["pooled"].append(-(a + b) / 16)
     P("### The price twin: a month-stratified random cut of the same size (same count of skipped trades in every month; 4000 draws, seed 1107) (m)\n")
-    P(C.md_table(["period", "observed skip Δ pp a month", "random cut p50", "p5 / p95", "share of random cuts at least as good"],
-                 [[k, f"{obs[k]:+.2f}", f"{np.percentile(draws[k], 50):+.2f}", f"{np.percentile(draws[k], 5):+.2f} / {np.percentile(draws[k], 95):+.2f}", f"{100 * np.mean(np.array(draws[k]) >= obs[k]):.0f} of 100"] for k in ("2025", "2026", "pooled")]))
+    P(C.md_table(["period", "observed skip Δ pp a month", "random cuts at or above the observed Δ", "random cuts above zero", "random cuts below the observed Δ"],
+                 [[k, f"{obs[k]:+.2f}", f"{int(np.sum(np.array(draws[k]) >= obs[k]))} of {len(draws[k])} ({100 * np.mean(np.array(draws[k]) >= obs[k]):.2f} %)",
+                   f"{int(np.sum(np.array(draws[k]) > 0))} of {len(draws[k])}", f"{int(np.sum(np.array(draws[k]) < obs[k]))} of {len(draws[k])}"] for k in ("2025", "2026", "pooled")]))
     P("")
     P("### Distance of the next level (thirds of the trades with a next level; seen): does the distance separate the stops? (m)\n")
     ds = [r for r in sk if r["dist"] is not None]
@@ -126,15 +127,15 @@ def main(outd):
     rows = []
     for nm, f in ((f"near ≤ {e3[0]:.2f} %", lambda d: d <= e3[0]), (f"middle ≤ {e3[1]:.2f} %", lambda d: e3[0] < d <= e3[1]), (f"far > {e3[1]:.2f} %", lambda d: d > e3[1])):
         x = [r for r in ds if f(r["dist"])]
-        cells = [nm, len(x), f"{sum(1 for r in x if r['cl'] == 'stop')} ({100 * sum(1 for r in x if r['cl'] == 'stop') / max(len(x), 1):.1f} %)", f"{sum(r['pp'] for r in x):+.2f}", f"{sum(r['pp'] for r in x) / max(len(x), 1):+.3f}"]
+        cells = [nm, len(x), f"{sum(1 for r in x if r['cl'] == 'stop')} ({100 * sum(1 for r in x if r['cl'] == 'stop') / max(len(x), 1):.1f} %)", f"{sum(r['pp'] for r in x):+.2f}"]
         for per in ("2025", "2026"):
             y = [r for r in x if (r["mo"] < "2026") == (per == "2025")]
             cells.append(f"{len(y)} · {sum(1 for r in y if r['cl'] == 'stop')} stops · {sum(r['pp'] for r in y):+.2f}")
         rows.append(cells)
     nx_ = [r for r in seen if not r["has"]]
-    P(C.md_table(["distance third", "trades", "stops (share)", "Σ pp (16 mo)", "per trade pp", "2025 n · stops · Σ", "2026 n · stops · Σ"], rows))
+    P(C.md_table(["distance third", "trades", "stops (share)", "Σ pp (16 mo)", "2025 n · stops · Σ", "2026 n · stops · Σ"], rows))
     P(f"\nWithout a next level: {len(nx_)} trades, stops {sum(1 for r in nx_ if r['cl'] == 'stop')} ({100 * sum(1 for r in nx_ if r['cl'] == 'stop') / len(nx_):.1f} %), Σ {sum(r['pp'] for r in nx_):+.2f} pp, "
-      f"per trade {sum(r['pp'] for r in nx_) / len(nx_):+.3f}. With: stops {sum(1 for r in sk if r['cl'] == 'stop')} ({100 * sum(1 for r in sk if r['cl'] == 'stop') / len(sk):.1f} %). (m)\n")
+      f"With: stops {sum(1 for r in sk if r['cl'] == 'stop')} ({100 * sum(1 for r in sk if r['cl'] == 'stop') / len(sk):.1f} %). (m)\n")
     open(f"{outd}/b1.md", "w", encoding="utf-8").write("\n".join(out) + "\n")
     print("written", f"{outd}/b1.md")
 

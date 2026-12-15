@@ -13,7 +13,10 @@ Output: one json list. srv, one process pool of --jobs workers, read only:
 """
 import json
 import multiprocessing as mp
+import os
 import sys
+
+os.environ.setdefault("P42_TICKS25", "/data/tk1055/r/tk904w/ticks")      # the 2025 tick store moved here; the old default /data/tk904/w/ticks is gone from srv (read at import of ev_tape, so set it first)
 
 import numpy as np
 
@@ -187,8 +190,13 @@ def main():
     print(f"setups {len(jobs_l)} (seen {len(pool)})", flush=True)
     with mp.Pool(jobs, initializer=init, initargs=(m0, btc, lastms)) as p:
         res = p.map(one, jobs_l, chunksize=4)
+    bad = [x for x in res if x.get("none")]
+    if bad:                                          # unreadable rows (no tick path): a silent «none» would read as a result; exit non-zero and keep the old output
+        n25 = sum(1 for x in bad if x["day"] < "2026")
+        print(f"ERROR: {len(bad)} of {len(res)} setups unreadable (2025 rows not read: {n25}); tick roots: P42_TICKS25={os.environ.get('P42_TICKS25')}; nothing written", flush=True)
+        sys.exit(2)
     json.dump(res, open(out, "w"))
-    print("written", out, len(res), "none:", sum(1 for x in res if x.get("none")), flush=True)
+    print("written", out, len(res), "none: 0", flush=True)
 
 
 if __name__ == "__main__":

@@ -118,3 +118,17 @@ def lot2_flags(root, cell, windows=None):
         for r in csv.DictReader(open(p, encoding="utf-8")):
             out[(w, r["sym"], int(r["level"]), b + int(r["sig_ms"]))] = int(r["lot2"])
     return out
+
+
+def lot2_details(root, cell, windows=None):
+    """{(w, sym, level, sig): (lot2 flag, absolute ms of the second lot's fill or 0, its fill price e8 or 0)} from short-lots.csv (entry2_ms is relative to the window start like sig_ms)."""
+    out = {}
+    for w in (windows or list(T.WINDOWS)):
+        b = T.ms_of(T.WINDOWS[w][0])
+        p = f"{root}/{w}/{cell}/short-lots.csv"
+        if not os.path.exists(p):
+            continue
+        for r in csv.DictReader(open(p, encoding="utf-8")):
+            f = int(r["lot2"])
+            out[(w, r["sym"], int(r["level"]), b + int(r["sig_ms"]))] = (f, b + int(r["entry2_ms"]) if f and r["entry2_ms"] else 0, int(r["entry2_px_e8"]) if f and r["entry2_px_e8"] else 0)
+    return out

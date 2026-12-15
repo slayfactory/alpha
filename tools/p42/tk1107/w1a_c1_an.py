@@ -3,7 +3,7 @@
 
 Rule (mirrored for the short): at the first closed bar after the entry (5 / 30 / 60 min, epoch-aligned) cover when the close is above L - d (d bps below the broken level L; a negative d = the close above L by at least that much); only trades
 still open at that close can fire. Price-alone twin: the same touched trades ranked by the close above the FILL price (adverse move in bps) — the top n with n = the rule's fires, and fixed X bps.
-Money: pp = pnl / 25 of the engine row (% of the deposit); the cover's change = f * (g_cover - g_exit) / 25 with f = pnl units per % of price move (median gross / g_exit by lot count: a model).
+Money: pp = pnl / 25 of the engine row (% of the deposit); the cover's change = 12.5 * Σ over the lots (g_cover - g_exit) / 25 with 12.5 pnl units per % of price move per filled lot (0.5 of the deposit; the second lot from `short-lots.csv`: a model).
 Months: 16 buckets of the seen window (2025 = 5, 2026 = 11) + the 27 unseen days apart (seen, used up). Every number is seen, not pre-registered.
 """
 import json
@@ -36,27 +36,32 @@ def main(src, dst):
     P("# TK-1107 Wave 1A — ST-C1 (critic item 10): the first closed bar after the entry, the close against the broken level L, with the price-alone twin (m)\n")
     P("Stored rows: K0N first-come `x_e25_cn`, 615 trades 01.08.2025–13.11.2026 (16 monthly buckets) and 24 trades of the 27 unseen days (14.11–10.12.2026: seen, used up; no cut may be chosen on them). "
       "Bars from the tick store, epoch-aligned; the first close = the next multiple of the bar length after the fill; a trade is touched when the engine exit is later than that close. "
-      "Money = % of the deposit (pp = pnl / 25); pp a month = Σ / 16 pooled, Σ / 5 for 2025, Σ / 11 for 2026. The cover's money is a model: f × (cover return − engine exit return) with the cover at the first print ≥ close + 4 ms; "
-      "f = pnl units per % of price move, median of gross ÷ exit return by lot count (below). The 30-min / 1-h / 5-min reach counts reproduce the plan's C5 (79 / 43 / 222 touched).\n")
+      "Money = % of the deposit (pp = pnl / 25); pp a month = Σ / 16 pooled, Σ / 5 for 2025, Σ / 11 for 2026. The cover's money is a model (section 0): the lots' exit returns against the cover at the first print ≥ close + 4 ms, "
+      "at 12.5 pnl units per 1 % per lot. The 30-min / 1-h / 5-min reach counts reproduce the plan's C5 (79 / 43 / 222 touched).\n")
     # calibration
-    P("## 0. Calibration of f and of the reach\n")
-    rows = []
-    fm = {}
-    for lot in (0, 1, -1):
-        xs = [r["gross"] / r["gx"] for r in seen if r["lot2"] == lot and abs(r["gx"]) > 1.5]
-        if xs:
-            fm[lot] = float(np.median(xs))
-            q = np.percentile(xs, [10, 90])
-            rows.append([f"lot2 = {lot}" if lot >= 0 else "lot2 unknown", len([r for r in seen if r["lot2"] == lot]), len(xs), f2(fm[lot]), f"{q[0]:.2f} … {q[1]:.2f}"])
-    xs = [r["gross"] / r["gx"] for r in seen if abs(r["gx"]) > 1.5]
-    fall = float(np.median(xs))
-    P(tab(["group", "trades", "with |exit return| > 1.5 %", "median f", "p10 … p90"], rows + [["all", len(seen), len(xs), f2(fall), f"{np.percentile(xs, 10):.2f} … {np.percentile(xs, 90):.2f}"]]))
+    F0 = 12.5                                         # pnl units per % of price move per filled lot: 0.5 of the deposit x 25 (the engine's lot size, not fitted)
+
+    def g2(r, g):
+        """return % of the second lot's own fill price for a price that gives `g` % against the first fill."""
+        return 100.0 * (1.0 - (1.0 - g / 100.0) * r["e"] / r["p2"])
     for r in R:
-        r["f"] = fm.get(r["lot2"], fall) if r["lot2"] in fm else fall
         r["pp"] = r["pnl"] / 25.0
+        r["gx2"] = g2(r, r["gx"]) if r["lot2"] == 1 and r["p2"] else 0.0
+    P("## 0. The cover model (no fitted figure) and its check on the stored rows\n")
+    P("One lot = 0.5 of the deposit, i.e. 12.5 pnl units per 1 % of price move (pp = pnl units / 25); the second lot (`short-lots.csv`: fill time and price) counts when it was filled. "
+      "Engine exit return of a trade = price at the exit time against each lot's own fill. The cover at the first close: lot 1 covered at the first print ≥ close + 4 ms; lot 2 covered the same way if it was filled by the close, "
+      "else never opened (its engine money drops out). Δ of a trade = 12.5 × [(cover − exit return of lot 1) + (lot 2: cover − exit return, or − exit return when never opened)] / 25 pp; fees and funding of the lots are not re-timed (m / mod). "
+      "Check of the constant on the 615 stored rows with |exit return| > 1.5 % (gross ÷ the model gross 12.5 × Σ lots' exit returns):\n")
+    rows = []
+    for nm, flt in (("one lot (lot2 = 0)", lambda r: r["lot2"] == 0), ("two lots (lot2 = 1)", lambda r: r["lot2"] == 1)):
+        sel = [r for r in seen if flt(r) and abs(r["gx"]) > 1.5]
+        w = [abs(r["gross"] / (F0 * (r["gx"] + r["gx2"])) - 1.0) for r in sel if abs(r["gx"] + r["gx2"]) > 1e-9]
+        rows.append([nm, len([r for r in seen if flt(r)]), len(sel), f"{sum(1 for v in w if v <= 0.10)} of {len(sel)}", f"{sum(1 for v in w if 0.10 < v <= 0.30)} of {len(sel)}", f"{sum(1 for v in w if v > 0.30)} of {len(sel)}"])
+    P(tab(["group", "trades", "with |exit return| > 1.5 %", "gross within ±10 % of the model", "±10 … 30 %", "over 30 %"], rows))
     ed = np.array([1e4 * (r["e"] - r["L"]) / r["L"] for r in seen])
-    P(f"Fill against the broken level L (bps, fill − L over L; the engine sells at or just above L, then the break down is expected): p0 / p10 / p50 / p90 / p100 = {' / '.join(f'{v:+.1f}' for v in np.percentile(ed, [0, 10, 50, 90, 100]))}; "
-      f"{100 * float((ed > 0).mean()):.1f} % of the 615 fills sit above L. So «the close above L − d» and «the close above the fill by X» are two rulers 9–24 bps apart on the same price: the level adds little beyond the price twin (printed below). (m)\n")
+    P(f"Fill against the broken level L (bps, fill − L over L; the engine sells at or just above L, then the break down is expected): of the 615 fills {int(np.sum(ed <= 0))} sit at or below L, "
+      f"{int(np.sum((ed > 0) & (ed <= 10)))} above L by 0–10 bps, {int(np.sum((ed > 10) & (ed <= 20)))} by 10–20 bps, {int(np.sum(ed > 20))} by more than 20 bps. "
+      "So «the close above L − d» and «the close above the fill by X» are two rulers 9–24 bps apart on the same price: the level adds little beyond the price twin (printed below). (m)\n")
     nstop = sum(1 for r in seen if r["cl"] == "stop")
     P(f"Base rate: {nstop} stops of {len(seen)} trades ({100 * nstop / len(seen):.1f} %). Reach by bar (touched = trade still open at the first close):\n")
     rr = []
@@ -72,7 +77,10 @@ def main(src, dst):
                 tc, c, gc, cn = v
                 r[f"d{b}"] = 1e4 * (r["L"] - c) / r["L"]              # depth of the close below L, bps (negative = above L)
                 r[f"a{b}"] = 1e4 * (c - r["e"]) / r["e"]              # close above the fill, bps (positive = price against the short)
-                r[f"D{b}"] = r["f"] * (gc - r["gx"]) / 25.0           # the cover's change of the trade's money, pp
+                d1 = gc - r["gx"]                                      # lot 1: cover against the engine exit, % of the first fill
+                if r["lot2"] == 1 and r["p2"]:
+                    d1 += (g2(r, gc) - r["gx2"]) if r["t2"] <= tc else -r["gx2"]
+                r[f"D{b}"] = F0 * d1 / 25.0                           # the cover's change of the trade's money, pp
                 r[f"g{b}"] = gc
 
     def stats(ts):

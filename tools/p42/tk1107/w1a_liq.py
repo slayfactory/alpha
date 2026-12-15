@@ -12,6 +12,8 @@ import json
 import os
 import sys
 
+os.environ.setdefault("P42_TICKS25", "/data/tk1055/r/tk904w/ticks")      # the 2025 tick store moved here; the old default /data/tk904/w/ticks is gone from srv (read at import of ev_tape, so set it first)
+
 import numpy as np
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
@@ -92,6 +94,9 @@ def main(farjson, changed, outd):
         a = r["ent"]
         tt, pp, okd = COL.path(r["period"], r["sym"], a, a + 24 * HOUR)
         t["n_ticks"] = len(tt)
+        if not len(tt):
+            print(f"ERROR: no tick path for {r['sym']} {r['day']} (2025 rows not read if the day is 2025); P42_TICKS25={os.environ.get('P42_TICKS25')}", flush=True)
+            sys.exit(2)
         tx = {}
         for X in XS + (10.0,):
             i = int(np.argmax(pp >= e * (1 + X / 100.0))) if len(pp) and (pp >= e * (1 + X / 100.0)).any() else -1

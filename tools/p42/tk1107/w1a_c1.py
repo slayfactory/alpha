@@ -3,13 +3,15 @@
 Stored rows (K0N stage-1 `x_e25_cn`, 615 first-come on 01.08.2025–13.11.2026; the 24 trades of the 27 unseen days as the 17th bucket, seen, used up) + the tick store (bar closes), read only, no engine.
 Bar = 5 / 30 / 60 min aligned at the epoch; the first close = the next multiple of the bar length after the entry; a trade is touched when the engine exit is later than that close.
 The cover (the rule's act) = market buy at the first print >= close + 4 ms; its money relative to the engine's own exit is f * (g_cover - g_exit) with g = short return % of the fill price at that print
-and f = pp per % of price move of the trade (the median gross / g_exit of the trades of the same lot count; a model, labelled so).
+and f = pp per % of price move of the trade (Σ gross / Σ g_exit of the trades of the same lot count; a model, labelled so).
   srv: PYTHONPATH=$PP /data/tk592/venv/bin/python w1a_c1.py <out dir>   (jobs 4)
 """
 import json
 import multiprocessing as mp
 import os
 import sys
+
+os.environ.setdefault("P42_TICKS25", "/data/tk1055/r/tk904w/ticks")      # the 2025 tick store moved here; the old default /data/tk904/w/ticks is gone from srv (read at import of ev_tape, so set it first)
 
 import numpy as np
 
@@ -69,16 +71,21 @@ def main(outd):
         r["u"] = 1
     lastms = T.LAST_MS
     T.LAST_MS = T.ms_of("2026-12-11")
-    lots = C.lot2_flags(C.ROOT55, C.BASE)
-    lots.update(C.lot2_flags(MIX, C.BASE, windows=("n1", "fwd")))
+    lots = C.lot2_details(C.ROOT55, C.BASE)
+    lots.update(C.lot2_details(MIX, C.BASE, windows=("n1", "fwd")))
     jobs = seen + un
     print("rows", len(seen), len(un), flush=True)
     with mp.Pool(4, initializer=init, initargs=(T.ms_of("2026-12-11"),)) as p:
         res = p.map(one, jobs, chunksize=4)
     for r, o in zip(jobs, res):
-        o["lot2"] = lots.get(o["k"], -1)
+        o["lot2"], o["t2"], o["p2"] = lots.get(tuple(o["k"]), (-1, 0, 0))
+    bad = [o for o in res if o.get("none")]
+    if bad:                                          # unreadable rows: exit non-zero, write nothing
+        n25 = sum(1 for o in bad if o["day"] < "2026")
+        print(f"ERROR: {len(bad)} of {len(res)} rows unreadable (2025 rows not read: {n25}); P42_TICKS25={os.environ.get('P42_TICKS25')}; nothing written", flush=True)
+        sys.exit(2)
     json.dump(res, open(f"{outd}/c1.json", "w"))
-    print("written", len(res), "none", sum(1 for o in res if o.get("none")), flush=True)
+    print("written", len(res), "none 0", flush=True)
 
 
 if __name__ == "__main__":

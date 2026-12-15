@@ -12,6 +12,8 @@ import json
 import os
 import sys
 
+os.environ.setdefault("P42_TICKS25", "/data/tk1055/r/tk904w/ticks")      # the 2025 tick store moved here; the old default /data/tk904/w/ticks is gone from srv (read at import of ev_tape, so set it first)
+
 import numpy as np
 
 import collect as COL
@@ -79,6 +81,7 @@ def main(outd, k5n_file=None):
     dipf = f"{outd}/dips.json"
     dips = json.load(open(dipf)) if os.path.exists(dipf) else {}
     T.LAST_MS = T.ms_of("2026-12-11")
+    UNREAD = []
     todo = [x for x in T8 + T7 + T3 + U8 + A7ALL if "|".join(map(str, x["k"])) not in dips]
     for x in todo:
         br = x["b"]
@@ -87,6 +90,9 @@ def main(outd, k5n_file=None):
             continue
         lv = br["level_e8"]
         t, p, okd = COL.path(br["period"], br["sym"], br["ent"], br["ext"] + 1)
+        if not len(t) and lv:
+            UNREAD.append(key)                         # no tick path for a trade that exists: do not cache a None
+            continue
         dips[key] = None if (not len(t) or not lv) else max(0.0, (lv - int(p.min())) / lv * 100.0)
     for x in A7ALL:                      # the dip at the A7 decision: lowest print from the fill to the A7 row's own exit when that exit is the tight return line
         key = "a7|" + "|".join(map(str, x["k"]))
@@ -99,6 +105,9 @@ def main(outd, k5n_file=None):
         t, p, okd = COL.path(br["period"], br["sym"], br["ent"], cr["ext"] + 1)
         dips[key] = None if not len(t) else max(0.0, (br["level_e8"] - int(p.min())) / br["level_e8"] * 100.0)
     json.dump(dips, open(dipf, "w"))
+    if UNREAD:
+        print(f"ERROR: no tick path for {len(UNREAD)} setups (2025 rows not read: {sum(1 for k in UNREAD if k.split('|')[0] in ('y08', 'y09', 'y10', 'y11', 'y12'))}); P42_TICKS25={os.environ.get('P42_TICKS25')}", flush=True)
+        sys.exit(2)
     for x in T8 + T7 + T3 + U8 + A7ALL + A8ALL:
         x["dip"] = dips.get("|".join(map(str, x["k"])))
     for x in A7ALL:
@@ -112,8 +121,8 @@ def main(outd, k5n_file=None):
         run = [x for x in xs if x["cls"] == "runner"]
         dp = [x for x in xs if x["cls"] == "deeper"]
         st = [x for x in xs if x["cls"] == "stop"]
-        pay = sum(x["d"] for x in run) / len(run) if run else float("nan")
-        cost = sum(x["d"] for x in dp) / len(dp) if dp else float("nan")
+        pay = sum(x["d"] for x in run)
+        cost = sum(x["d"] for x in dp)
         return dict(n=n, run=len(run), share=100.0 * len(run) / n if n else float("nan"), pay=pay, deeper=len(dp), cost=cost, stops=len(st), net=sum(x["d"] for x in xs))
 
     def pmo(xs, key="d"):
@@ -171,15 +180,15 @@ def main(outd, k5n_file=None):
         else:
             P("- 27 days: not counted — this cell was not run on the unseen days (no stored rows).\n")
     # ---------------- R0b reproduction + bins -----------------
-    P("## 1. The 441 control `rt` exits by dip depth: runner share, payoff, cost (A8 against the base; reproduces `kb/task/TK-1042/data/r0b.md`) (m)\n")
+    P("## 1. The 441 control `rt` exits by dip depth: runner share, Σ payoff, Σ cost (A8 against the base; reproduces `kb/task/TK-1042/data/r0b.md`) (m)\n")
     rows = []
     for per in ("2025", "2026", "pooled"):
         for lo, hi in BINS + [(0.0, 1e9)]:
             xs = [x for x in T8 if (per == "pooled" or per_of(x["b"]) == per) and x["dip"] is not None and lo <= x["dip"] < hi]
             s = summ(xs)
             rows.append([f"{per} [{lo:g}, {'∞' if hi > 1e8 else format(hi, 'g')})", s["n"], s["run"], f"{s['share']:.1f}", f2(s["pay"]), s["deeper"], f2(s["cost"]), s["stops"], f2(s["net"])])
-    P(C.md_table(["period · dip %", "control rt n", "runners n", "runner share %", "payoff per runner pp", "deeper rt n", "cost per deeper pp", "stop-outs", "Σ Δ pp (over the period)"], rows))
-    P(f"\nNo tick path for {sum(1 for x in T8 if x['dip'] is None)} of {len(T8)} setups (left out of the bins). Break-even runner share = cost / (payoff + cost) = {100 * BE:.0f} % (R0b).\n")
+    P(C.md_table(["period · dip %", "control rt n", "runners n", "runner share %", "runners' Σ payoff pp", "deeper rt n", "deeper exits' Σ cost pp", "stop-outs", "Σ Δ pp (over the period)"], rows))
+    P(f"\nNo tick path for {sum(1 for x in T8 if x['dip'] is None)} of {len(T8)} setups (left out of the bins). Quoted from R0b (TK-1042): the runner share at which the runners' Σ payoff equals the deeper exits' Σ cost was {100 * BE:.0f} % of the control rt exits; here the runner count and both Σ are in the row.\n")
     # ---------------- SM-14 -----------------
     P("## 2. SM-14 — hold to `rf 0.5` only when the dip below L is under θ (else the base exit): the bin gate on the stored A8 rows (m; the edge 0.1 % was chosen after the look)\n")
     rows = []
@@ -282,7 +291,7 @@ def main(outd, k5n_file=None):
             xs = [x for x in T8 if (per == "pooled" or per_of(x["b"]) == per) and (ccl == "both" or x["ccl"] == ccl)]
             s = summ(xs)
             rows.append([f"{per} · {ccl}", s["n"], s["run"], f"{s['share']:.1f}", f2(s["pay"]), s["deeper"], f2(s["cost"]), s["stops"], f2(s["net"]), pmo([x for x in xs if per == "pooled" or per_of(x["b"]) == per]) if per == "pooled" else ""])
-    P(C.md_table(["period · control class", "control rt n", "runners", "runner share %", "payoff per runner pp", "deeper exits", "cost per deeper pp", "stop-outs", "Σ Δ pp over the period", "pp a month pooled / 2025 / 2026"], rows))
+    P(C.md_table(["period · control class", "control rt n", "runners", "runner share %", "runners' Σ payoff pp", "deeper exits", "deeper exits' Σ cost pp", "stop-outs", "Σ Δ pp over the period", "pp a month pooled / 2025 / 2026"], rows))
     run_all = [x for x in T8 if x["cls"] == "runner"]
     P(f"\nRunners {len(run_all)}: control small minus {sum(1 for x in run_all if x['ccl'] == 'small minus')}, control small win {sum(1 for x in run_all if x['ccl'] == 'small win')}; "
       f"their Σ payoff {sum(x['d'] for x in run_all) / 16:+.2f} pp a month (the oracle); the deeper exits cost {sum(x['d'] for x in T8 if x['cls'] == 'deeper') / 16:+.2f}; net {sum(x['d'] for x in T8) / 16:+.2f} (on the rt keys). (m)\n")
