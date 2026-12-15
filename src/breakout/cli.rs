@@ -208,6 +208,12 @@ pub enum BreakoutCommand {
         /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
         #[arg(long, default_value_t = 0)]
         verify_boxes: usize,
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot.
+        #[arg(long, default_value_t = 6)]
+        rung: u8,
+        /// Exit configs per block at rung 6.
+        #[arg(long, default_value_t = 32)]
+        eblock: usize,
     },
     /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
     /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
@@ -556,6 +562,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             check,
             parity,
             verify_boxes,
+            rung,
+            eblock,
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
@@ -571,6 +579,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             check,
             parity,
             verify_boxes,
+            rung,
+            eblock,
         }),
         BreakoutCommand::Xcols {
             tables,
