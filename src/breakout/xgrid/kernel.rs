@@ -706,7 +706,7 @@ fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
 fn finish(
     c: &ExitC,
     li: &LotIn,
-    mut st: St,
+    st: &mut St,
     exit: Option<(i64, i64, u8)>,
     pending: Option<(u32, i64, i64, u8)>,
 ) -> LotRes {
@@ -810,7 +810,7 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
             pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
         }
     }
-    finish(c, li, st, exit, pending)
+    finish(c, li, &mut st, exit, pending)
 }
 
 /// The segment kernel: the same state machine as `replay`, visiting only the segment heads (the R and T ticks and the first tick of the lot). Inside a segment every threshold of the state
@@ -881,7 +881,7 @@ pub fn replay_seg(c: &ExitC, li: &LotIn) -> LotRes {
             pending = Some((t.xseq, t.xms, t.xp, kind));
         }
     }
-    finish(c, li, st, exit, pending)
+    finish(c, li, &mut st, exit, pending)
 }
 
 /// The tick index of the first tick of segment `k` (head included when `head`) whose price is at or below `x`; the A ticks of a segment fall strictly, so it is a binary search.
@@ -1081,7 +1081,7 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
             trig = Some((ix.hd[ev] as usize, kind));
         }
     }
-    ev_tail(c, li, st, trig, (rule, kcut, nh), (lp, rt_d))
+    ev_tail(c, li, &mut st, trig, (rule, kcut, nh), (lp, rt_d))
 }
 
 /// What follows a trigger found by the event kernel or by `replay_fast` (the state `st` holds the takes filled before it): the rule's cut, the exit fill, the takes that keep filling while the
@@ -1089,7 +1089,7 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
 fn ev_tail(
     c: &ExitC,
     li: &LotIn,
-    mut st: St,
+    st: &mut St,
     mut trig: Option<(usize, u8)>,
     (rule, kcut, nh): (Option<Rule>, usize, usize),
     (lp, rt_d): (i64, i64),
@@ -1128,7 +1128,7 @@ fn ev_tail(
             // takes keep filling on the R heads before the exit-fill tick
             let xseq = t.xseq;
             while st.next_tp < st.n {
-                let o = tp_ord(&mut st, c, ix, memo);
+                let o = tp_ord(st, c, ix, memo);
                 if o < 0 {
                     break;
                 }
@@ -1144,7 +1144,7 @@ fn ev_tail(
         // the rule's exit order is pending, takes keep filling on the R heads before its fill
         pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
         while st.next_tp < st.n {
-            let o = tp_ord(&mut st, c, ix, memo);
+            let o = tp_ord(st, c, ix, memo);
             if o < 0 {
                 break;
             }
@@ -1428,7 +1428,7 @@ fn search(c: &ExitC, li: &LotIn, sc: &Sc, lad: &Lad) -> (usize, u8) {
 /// and the rest of a config is a few lookups; the takes filled before the exit are replayed from the ladder (`fill_takes`, the engine's own step), the tail is the event kernel's. Equal to
 /// `replay_ev` and the reference kernel on the random tapes (`tests.rs`); a config outside the class runs `replay_ev` (counted in `Memo`).
 pub fn replay_fast(c: &ExitC, li: &LotIn) -> LotRes {
-    match try_fast(c, li, None) {
+    match try_fast(c, li, None, None) {
         Ok(r) => {
             li.memo.fast.set(li.memo.fast.get() + 1);
             r
@@ -1442,8 +1442,17 @@ pub fn replay_fast(c: &ExitC, li: &LotIn) -> LotRes {
     }
 }
 
-/// `pre`: the trigger found by `quick_search` (the same search on the state a calm first tick leaves), else searched here after the engine's own first-tick step.
-pub(super) fn try_fast(c: &ExitC, li: &LotIn, pre: Option<(usize, u8)>) -> Result<LotRes, u8> {
+/// A lot's take levels and the head ordinals above them for one ladder.
+pub(super) type Ladder<'a> = (&'a [i64], &'a [i32]);
+
+/// `pre`: the trigger found by `quick_search` (the same search on the state a calm first tick leaves), else searched here after the engine's own first-tick step. `ext`: the lot's take levels and
+/// head ordinals for this config's ladder when the caller already has them (rung 8; used with `pre`), else taken from the lot's ladder memo.
+pub(super) fn try_fast(
+    c: &ExitC,
+    li: &LotIn,
+    pre: Option<(usize, u8)>,
+    ext: Option<Ladder>,
+) -> Result<LotRes, u8> {
     if li.rule.is_some() {
         return Err(0);
     }
@@ -1460,9 +1469,16 @@ pub(super) fn try_fast(c: &ExitC, li: &LotIn, pre: Option<(usize, u8)>) -> Resul
     let t0 = &tk[h0];
     let trig = match st.on_trade(c, lp, rt_d, t0.ms, t0.p) {
         Some(kind) => Some((h0, kind)),
-        None => fast_search(c, li, &mut st, lp, rt_d, pre),
+        None => fast_search(c, li, &mut st, (lp, rt_d), pre, ext),
     };
-    Ok(ev_tail(c, li, st, trig, (None, tk.len(), nh), (lp, rt_d)))
+    Ok(ev_tail(
+        c,
+        li,
+        &mut st,
+        trig,
+        (None, tk.len(), nh),
+        (lp, rt_d),
+    ))
 }
 
 /// The earliest trigger after the first tick; `st` gets the takes filled before it. `None`: no trigger on the stored tape (the takes that fill are in `st`).
@@ -1470,15 +1486,19 @@ fn fast_search(
     c: &ExitC,
     li: &LotIn,
     st: &mut St,
-    lp: i64,
-    rt_d: i64,
+    (lp, rt_d): (i64, i64),
     pre: Option<(usize, u8)>,
+    ext: Option<Ladder>,
 ) -> Option<(usize, u8)> {
-    let ix = li.ix;
-    let tk = li.ticks;
-    let memo = li.memo;
-    let hd = &ix.hd;
     let n = c.n_tp;
+    if let (Some((lvl, ord)), Some((it, kind))) = (ext, pre) {
+        st.tps[..n].copy_from_slice(&lvl[..n]);
+        st.tps_known = n;
+        fill_before(c, li, st, ord, (it, kind));
+        return (it != NONE).then_some((it, kind));
+    }
+    let ix = li.ix;
+    let memo = li.memo;
     let slot = ladder_slot(c, (st.e, st.ea, st.unit_tp), ix, memo);
     let lads = memo.lad.borrow();
     let lad = &lads[slot];
@@ -1500,10 +1520,16 @@ fn fast_search(
         };
         search(c, li, &sc, lad)
     });
-    // the takes filled before the trigger tick (on it too for the takes and the return rule: the engine fills the takes before it checks them)
+    fill_before(c, li, st, &lad.ord, (it, kind));
+    (it != NONE).then_some((it, kind))
+}
+
+/// The takes filled before the trigger tick (on it too for the takes and the return rule: the engine fills the takes before it checks them).
+fn fill_before(c: &ExitC, li: &LotIn, st: &mut St, ord: &[i32], (it, kind): (usize, u8)) {
+    let (tk, hd) = (li.ticks, &li.ix.hd);
     let strict = kind != X_TAKES && kind != X_RETURN;
-    while st.next_tp < n {
-        let o = lad.ord[st.next_tp];
+    while st.next_tp < c.n_tp {
+        let o = ord[st.next_tp];
         if o < 0 {
             break;
         }
@@ -1514,7 +1540,6 @@ fn fast_search(
         let t = &tk[hi];
         st.fill_takes(c, t.ms, t.p);
     }
-    (it != NONE).then_some((it, kind))
 }
 
 /// The trigger of a lot whose first tick changes nothing but the running maximum, the arming and the touch (no stop, no take, no return on it), computed without building the walk state:
@@ -1597,7 +1622,7 @@ fn fast_lot_out(c: &ExitC, li: &LotIn, funds: &[Fnd]) -> LotOut {
             memo.fast.set(memo.fast.get() + 1);
             return o;
         }
-        if let Ok(r) = try_fast(c, li, Some((it, kind))) {
+        if let Ok(r) = try_fast(c, li, Some((it, kind)), None) {
             memo.fast.set(memo.fast.get() + 1);
             let o = out_of(c, li, &r, funds);
             memo.res_put(c.fp, it, kind, o);

@@ -112,10 +112,10 @@ fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, R
 }
 
 fn same(a: &Wo, b: &Wo) -> bool {
-    a.exit_all == b.exit_all
+    a.exit_all() == b.exit_all()
         && a.net.to_bits() == b.net.to_bits()
-        && a.stop == b.stop
-        && a.unres == b.unres
+        && a.stop() == b.stop()
+        && a.unres() == b.unres()
 }
 
 /// Rung 8's outcomes equal the reference kernel's (and rung 7's, which is the reference to the bit) for every config of every block, with rule columns among the configs.

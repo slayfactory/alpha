@@ -344,35 +344,50 @@ fn close_due<const REC: bool>(sc: &mut Scratch, t: i64, pc: &PortC) {
     }
 }
 
-/// What the portfolio walk reads of a signal's outcome: 24 bytes instead of the 80 of `SigOut` (a block's buffers are written lot by lot and read walk by walk, so their size is memory traffic).
+/// What the portfolio walk reads of a signal's outcome, in 16 bytes (the 80 of `SigOut`): the exit ms shifted left by two with the stop and unresolved flags in the low bits, and the net money. A
+/// block's buffers are written lot by lot and read walk by walk, so their size is memory traffic.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Wo {
-    pub exit_all: i64,
+    x: i64,
     pub net: f64,
-    pub stop: bool,
-    pub unres: bool,
 }
 
 impl Wo {
     #[inline(always)]
     pub fn of(o: &SigOut) -> Wo {
         Wo {
-            exit_all: o.exit_all,
+            x: (o.exit_all << 2) | i64::from(o.stop) | (i64::from(o.unres) << 1),
             net: o.net,
-            stop: o.stop,
-            unres: o.unres,
         }
+    }
+
+    #[inline(always)]
+    pub fn exit_all(&self) -> i64 {
+        self.x >> 2
+    }
+
+    #[inline(always)]
+    pub fn stop(&self) -> bool {
+        self.x & 1 != 0
+    }
+
+    #[inline(always)]
+    pub fn unres(&self) -> bool {
+        self.x & 2 != 0
     }
 }
 
 /// The outcomes of the signals of one window under one exit config, computed when the walk first accepts a signal (`gen` stamps the exit config; a stamp equal to it = computed). With `eager`
-/// every outcome was computed up front (rung 8: the buffer holds all of them, no stamp is kept). With `full` the whole `SigOut` is kept too (the trace of `trace_csv`).
+/// every outcome was computed up front (rung 8: the buffer holds all of them, no stamp is kept). The outcome of signal `i` is `outs[i * stride + col]`: a buffer of one config has stride 1,
+/// the block matrix of rung 9 has one row per signal and a column per config. With `full` the whole `SigOut` is kept too (the trace of `trace_csv`).
 pub struct LazyOuts<'a> {
     pub c: &'a ExitC,
     pub tb: &'a Table,
     pub seg: Kernel,
     pub rules: &'a RuleTab,
     pub outs: &'a mut [Wo],
+    pub stride: usize,
+    pub col: usize,
     pub stamp: &'a mut [u32],
     pub gen: u32,
     pub memo: &'a super::kernel::Memo2,
@@ -383,6 +398,7 @@ pub struct LazyOuts<'a> {
 impl LazyOuts<'_> {
     #[inline]
     pub fn get(&mut self, i: usize) -> Wo {
+        let at = i * self.stride + self.col;
         if !self.eager && self.stamp[i] != self.gen {
             let so = sig_out(
                 self.c,
@@ -392,13 +408,13 @@ impl LazyOuts<'_> {
                 self.rules.at(self.c.rule, i),
                 self.memo,
             );
-            self.outs[i] = Wo::of(&so);
+            self.outs[at] = Wo::of(&so);
             if let Some(f) = self.full.as_deref_mut() {
                 f[i] = so;
             }
             self.stamp[i] = self.gen;
         }
-        self.outs[i]
+        self.outs[at]
     }
 
     /// The whole outcome of signal `i` (only kept when `full` is on, for the trace).
@@ -502,9 +518,9 @@ pub fn walk<const REC: bool>(
         sc.busy[si] = true;
         sc.touched.push(sg.sym);
         let op = Open {
-            exit_ms: o.exit_all,
+            exit_ms: o.exit_all(),
             sym: sg.sym,
-            stop: o.stop,
+            stop: o.stop(),
             kid: sg.kid,
         };
         let at = sc.open.partition_point(|x| x.exit_ms <= op.exit_ms);
@@ -520,17 +536,17 @@ pub fn walk<const REC: bool>(
         }
         let b = v.bucket[i];
         if b != 255 {
-            if o.unres {
+            if o.unres() {
                 acc.out.unres += 1;
             }
             let ent = v.t0 + v.tb.lots[sg.lot_lo as usize].entry_ms;
-            let ext = v.t0 + o.exit_all;
+            let ext = v.t0 + o.exit_all();
             sc.trades.push(Tr {
                 ent,
                 ext,
                 sym: sg.sym,
                 bucket: b,
-                stop: o.stop,
+                stop: o.stop(),
                 net: o.net,
             });
         }

@@ -208,11 +208,11 @@ pub enum BreakoutCommand {
         /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
         #[arg(long, default_value_t = 0)]
         verify_boxes: usize,
-        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot).
-        #[arg(long, default_value_t = 7)]
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot, 7 + the decomposed event kernel (the exit as the earliest of independent triggers, each searched once per lot), 8 + the block's configs in groups (each group's search once per lot, a config is array reads and a minimum), 9 + one matrix of 16-byte outcomes for the block (a row a signal) and the R heads as price-ordinal pairs.
+        #[arg(long, default_value_t = 8)]
         rung: u8,
-        /// Exit configs per block at rung 6 and 7 (the per-lot searches and results are shared inside a block: 128 gave the fewest instructions a config in the measurements).
-        #[arg(long, default_value_t = 128)]
+        /// Exit configs per block at rung 6 and above (the per-lot searches and results are shared inside a block). 0 — the rung's own: 128 at rung 6 and 7, 512 at rung 8 and 9 (there at most a sixth of a thread's share of the exit configs, not under 16, so a small spec still keeps the threads busy).
+        #[arg(long, default_value_t = 0)]
         eblock: usize,
         /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
         #[arg(long)]

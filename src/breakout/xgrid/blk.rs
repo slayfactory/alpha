@@ -19,7 +19,7 @@ use super::walk::Wo;
 const NOBE: u8 = u8::MAX;
 const NOJ: u8 = u8::MAX;
 /// Slots of the per-lot result cache of a block (two ways per set).
-const RBITS: u32 = 9;
+const RBITS: u32 = 10;
 const RN: usize = 1 << RBITS;
 /// Block configs a group number fits (`u16`); configs beyond take rung 7's path.
 const MAXCFG: usize = 60_000;
@@ -41,6 +41,9 @@ struct Cfg {
     fid: u16,
     lid: u16,
     pid: u16,
+    /// The side sign and the latency of the config (the hot loops do not touch the 640-byte `ExitC`).
+    s: i64,
+    lat: i64,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -122,6 +125,13 @@ pub struct Blk {
     trl_key: Vec<(i64, i64)>,
     ret_key: Vec<i64>,
     lad_key: Vec<(usize, [i64; MAXTP], u64)>,
+    /// The distinct take multiples of the block's ladders, ascending, and per ladder the index of each of its multiples: a lot's levels and head ordinals are found once per multiple, in one pass
+    /// along the lot's R heads (`fill_mults`), not once per level of every ladder.
+    mult: Vec<i64>,
+    lad_mi: Vec<[u16; MAXTP]>,
+    mlvl: Vec<i64>,
+    mord: Vec<i32>,
+    m_st: u32,
     pid_rep: Vec<u16>,
     jstar: [Vec<u8>; 2],
     stop_t: Vec<StopE>,
@@ -177,6 +187,8 @@ impl Blk {
                     _ => NOBE,
                 },
                 n: c.n_tp as u8,
+                s: c.s,
+                lat: c.lat_ms,
                 ..Cfg::default()
             };
             if cf.ok {
@@ -242,6 +254,25 @@ impl Blk {
         self.ret_t.resize(self.ret_key.len(), RetE::default());
         self.lad_t.clear();
         self.lad_t.resize(self.lad_key.len(), LadE::default());
+        self.mult.clear();
+        for (n, m, _) in &self.lad_key {
+            self.mult.extend_from_slice(&m[..*n]);
+        }
+        self.mult.sort_unstable();
+        self.mult.dedup();
+        self.lad_mi.clear();
+        for (n, m, _) in &self.lad_key {
+            let mut mi = [0u16; MAXTP];
+            for (d, v) in mi.iter_mut().zip(&m[..*n]) {
+                *d = self.mult.partition_point(|x| x < v) as u16;
+            }
+            self.lad_mi.push(mi);
+        }
+        self.mlvl.clear();
+        self.mlvl.resize(self.mult.len(), 0);
+        self.mord.clear();
+        self.mord.resize(self.mult.len(), -1);
+        self.m_st = 0;
         self.cur = 0;
         (self.n_tab, self.n_old) = (0, 0);
         if self.rtag.len() != RN {
@@ -294,38 +325,39 @@ impl Blk {
         let cx1 = cx_of(tb, sg, l1, h1, &memo.m[0], 0);
         memo.m[0].bind(l1);
         self.pass_begin();
-        for (k, c) in cs.iter().enumerate() {
-            let Some(c) = c else { continue };
+        for k in 0..self.cfg.len() {
             let cf = self.cfg[k];
+            if cf.none {
+                continue;
+            }
             if cf.ok {
-                self.r1[k] = self.lot_b(k, c, &cx1);
-            } else {
+                self.r1[k] = self.lot_b(k, cs, &cx1);
+            } else if let Some(c) = cs[k].as_ref() {
                 self.tmp[k] = Wo::of(&sig_out(c, tb, sg, Kernel::Fast, rules.at(c.rule, i), memo));
             }
         }
         // the second lots (only of the configs that have one and whose trigger lies after the first lot's exit)
         let l2 = tb.lots.get(lo + 1);
         let mut began = false;
-        for (k, c) in cs.iter().enumerate() {
-            let Some(c) = c else { continue };
+        for k in 0..self.cfg.len() {
             let cf = self.cfg[k];
-            if !cf.ok {
+            if cf.none || !cf.ok {
                 continue;
             }
             let r1 = self.r1[k];
             let mut r2 = None;
             if let Some(l2) = l2.filter(|_| cf.split) {
-                if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + c.lat_ms < r1.exit_ms) {
+                if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + cf.lat < r1.exit_ms) {
                     let cx2 = cx_of(tb, sg, l2, h2, &memo.m[1], 1);
                     if !began {
                         memo.m[1].bind(l2);
                         self.pass_begin();
                         began = true;
                     }
-                    r2 = Some(self.lot_b(k, c, &cx2));
+                    r2 = Some(self.lot_b(k, cs, &cx2));
                 }
             }
-            self.tmp[k] = Wo::of(&combine(c.s * l1.e, &r1, r2.as_ref()));
+            self.tmp[k] = Wo::of(&combine(cf.s * l1.e, &r1, r2.as_ref()));
         }
     }
 
@@ -347,23 +379,32 @@ impl Blk {
         }
     }
 
+    /// The levels and head ordinals of every multiple of the block for this lot, in one pass along the lot's R heads (`rp` rises strictly, the multiples ascend, so the levels do too:
+    /// each search resumes by galloping from the one before; a level that falls below its predecessor — not expected — is searched from the start).
+    fn fill_mults(&mut self, cx: &Cx) {
+        let rp = &cx.ix.rpo;
+        let (mut prev_i, mut prev_tp) = (0usize, i64::MIN);
+        for (j, &m) in self.mult.iter().enumerate() {
+            let tp = cx.e + nat(cx.ea, cx.unit_tp, m);
+            self.mlvl[j] = tp;
+            let from = if tp >= prev_tp { prev_i } else { 0 };
+            let i = from + gallop(&rp[from..], tp);
+            (prev_i, prev_tp) = (i, tp);
+            self.mord[j] = rp.get(i).map_or(-1, |&(_, o)| o);
+        }
+        self.m_st = self.cur;
+    }
+
     fn ensure_lad(&mut self, lid: u16, cx: &Cx) {
-        let e = &mut self.lad_t[usize::from(lid)];
-        if e.st != self.cur {
-            let (n, mults, _) = &self.lad_key[usize::from(lid)];
-            let (mut prev_i, mut prev_tp) = (0usize, i64::MIN);
-            let rp = &cx.ix.rp;
-            for (j, &m) in mults[..*n].iter().enumerate() {
-                let tp = cx.e + nat(cx.ea, cx.unit_tp, m);
-                e.lvl[j] = tp;
-                // the levels of a ladder rise: the search resumes where the one before ended (`rp` rises strictly)
-                let i = if tp >= prev_tp {
-                    prev_i + rp[prev_i..].partition_point(|&p| p <= tp)
-                } else {
-                    rp.partition_point(|&p| p <= tp)
-                };
-                (prev_i, prev_tp) = (i, tp);
-                e.ord[j] = cx.ix.rord.get(i).map_or(-1, |&o| o as i32);
+        if self.lad_t[usize::from(lid)].st != self.cur {
+            if self.m_st != self.cur {
+                self.fill_mults(cx);
+            }
+            let e = &mut self.lad_t[usize::from(lid)];
+            let (n, _, _) = &self.lad_key[usize::from(lid)];
+            for (j, &mi) in self.lad_mi[usize::from(lid)][..*n].iter().enumerate() {
+                e.lvl[j] = self.mlvl[usize::from(mi)];
+                e.ord[j] = self.mord[usize::from(mi)];
             }
             e.st = self.cur;
         }
@@ -390,8 +431,8 @@ impl Blk {
                     0
                 } else {
                     let x = cx.e + a_dist;
-                    let i = cx.ix.rp.partition_point(|&p| p < x);
-                    let o = cx.ix.rord.get(i).map_or(-1, |&o| i64::from(o));
+                    let i = cx.ix.rpo.partition_point(|&(p, _)| p < x);
+                    let o = cx.ix.rpo.get(i).map_or(-1, |&(_, o)| i64::from(o));
                     if o > 0 {
                         o
                     } else {
@@ -438,39 +479,41 @@ impl Blk {
     }
 
     /// The lot of config `k` under the block's tables.
-    fn lot_b(&mut self, k: usize, c: &ExitC, cx: &Cx) -> LotOut {
+    fn lot_b(&mut self, k: usize, cs: &[Option<ExitC>], cx: &Cx) -> LotOut {
         let cf = self.cfg[k];
         if cx.ix.hd.is_empty() {
-            return self.old(c, cx);
+            return self.old(k, cs, cx);
         }
         self.ensure_stop(cf.sid, cx);
         if cx.p <= self.stop_t[usize::from(cf.sid)].sb {
-            return self.old(c, cx);
+            return self.old(k, cs, cx);
         }
         self.ensure_lad(cf.lid, cx);
         if cx.p > self.lad_t[usize::from(cf.lid)].lvl[0] {
-            return self.old(c, cx);
+            return self.old(k, cs, cx);
         }
         if cf.tr {
             self.ensure_trl(cf.tid, cx);
             if !self.trl_t[usize::from(cf.tid)].ok {
-                return self.old(c, cx);
+                return self.old(k, cs, cx);
             }
         }
         if cf.rt {
             self.ensure_ret(cf.fid, cx);
             if self.ret_t[usize::from(cf.fid)].early {
-                return self.old(c, cx);
+                return self.old(k, cs, cx);
             }
         }
         self.n_tab += 1;
         let (it, kind) = self.trigger(&cf, cx);
-        self.result(&cf, c, cx, it, kind)
+        self.result(&cf, (k, cs), cx, it, kind)
     }
 
-    fn old(&mut self, c: &ExitC, cx: &Cx) -> LotOut {
+    fn old(&mut self, k: usize, cs: &[Option<ExitC>], cx: &Cx) -> LotOut {
         self.n_old += 1;
-        old_lot(c, cx)
+        cs[k]
+            .as_ref()
+            .map_or_else(LotOut::default, |c| old_lot(c, cx))
     }
 
     /// The earliest trigger and its kind: `kernel::search` on the state a calm first tick leaves, with the group tables in place of the derivations and the memo lookups.
@@ -572,7 +615,14 @@ impl Blk {
 
     /// The lot's outcome for the trigger: from the block's result cache (class, tick, kind), else by the walk of rung 7 and kept.
     #[inline]
-    fn result(&mut self, cf: &Cfg, c: &ExitC, cx: &Cx, it: usize, kind: u8) -> LotOut {
+    fn result(
+        &mut self,
+        cf: &Cfg,
+        (k, cs): (usize, &[Option<ExitC>]),
+        cx: &Cx,
+        it: usize,
+        kind: u8,
+    ) -> LotOut {
         let key = u64::from(it as u32) | (u64::from(cf.pid) << 32) | (u64::from(kind) << 48);
         let h = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (64 - RBITS)) as usize;
         for w in [h, h ^ 1] {
@@ -583,8 +633,14 @@ impl Blk {
                 return self.rval[w];
             }
         }
+        let Some(c) = cs[k].as_ref() else {
+            return LotOut::default();
+        };
         let li = li_of(c, cx);
-        let Ok(r) = try_fast(c, &li, Some((it, kind))) else {
+        // the miss path is rung 7's `try_fast`, given the lot's ladder this group already has
+        let le = &self.lad_t[usize::from(cf.lid)];
+        let n = usize::from(cf.n);
+        let Ok(r) = try_fast(c, &li, Some((it, kind)), Some((&le.lvl[..n], &le.ord[..n]))) else {
             let r = replay_fast(c, &li);
             return out_of(c, &li, &r, cx.funds);
         };
@@ -602,6 +658,18 @@ impl Blk {
         self.rval[w] = o;
         o
     }
+}
+
+/// The partition point of `p <= x` over the rising R-head prices `rp` (pairs of price and ordinal), found by galloping from its start (the same as `rp.partition_point(|&(p, _)| p <= x)`).
+#[inline]
+fn gallop(rp: &[(i64, i32)], x: i64) -> usize {
+    let mut hi = 1usize;
+    while hi < rp.len() && rp[hi - 1].0 <= x {
+        hi <<= 1;
+    }
+    let end = hi.min(rp.len());
+    let lo = hi >> 1;
+    lo + rp[lo..end].partition_point(|&(p, _)| p <= x)
 }
 
 fn cx_of<'a>(
