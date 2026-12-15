@@ -4,17 +4,20 @@
 //! (`table::build` per row) makes the same rows as a table per config is the in-process check `P42_XBATCH_CHECK` (`batch.rs`).
 
 use super::*;
+use crate::breakout::ftab::{filter_sigs, skip_set, FeatTab};
 use crate::breakout::tick::{SwTag, TSig};
 use crate::breakout::trade::frac;
 use crate::breakout::xgrid::batch::{plan, CfgIn, CfgMeta};
 use crate::breakout::xgrid::eval::{self, EvalOpts, Rank};
+use crate::breakout::xgrid::plug::{ValEntry, ValTab};
 use crate::breakout::xgrid::spec::{parse_spec, Axis, Source, PORT_KEYS};
 use crate::breakout::xgrid::table::{
     walk_tape, Fnd, Lot, Meta, Sig, F_DROPPED, F_OWNED, F_OWNKEY, F_WOULD,
 };
 use crate::breakout::xgrid::walk::{PortC, VarOut, View};
+use crate::breakout::xgrid::xcols::KnownAt;
 use crate::breakout::Side;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 
 struct Rng(u64);
@@ -332,26 +335,102 @@ fn same_out(a: &VarOut, b: &VarOut) -> bool {
 /// What a test does to the masks before the run (a negative control): `None` — nothing.
 type Tamper = Option<fn(&mut [Vec<u32>])>;
 
+/// What a comparison runs: the windows' batches, the configs of the batch, the entry configs of the masked run (`res`: batch configs, or `from=` lines that put a filter on one) and, for each, the
+/// config of the batch whose own table the separate run walks (`twin`: itself, or the config the engine built with the same filter), the value columns of each window.
+struct Case {
+    bs: Vec<Batch>,
+    bes: Vec<Entry>,
+    res: Vec<Entry>,
+    twin: Vec<usize>,
+    vts: Vec<Option<ValTab>>,
+    spec: &'static str,
+    /// Compare the cells, not the boxes: the entry configs of the run hold rows the config of the separate run does not (the rows a `fu = 0` filter removes), so the margin boxes may be narrower
+    /// than the separate run's, never different in what a cell gives.
+    cell_level: bool,
+}
+
+/// What a variant gives, bit for bit (the metrics of a box): the key of the multiset of the cells of a run.
+fn outcome_key(v: &VarOut) -> Vec<u64> {
+    let mut k = vec![u64::from(v.ntr), u64::from(v.unres)];
+    k.extend(v.n.iter().map(|&x| u64::from(x)));
+    k.extend(v.net.iter().map(|x| x.to_bits()));
+    k.extend(v.sum.iter().map(|x| x.to_bits()));
+    k
+}
+
+/// The cells of the boxes `top` counted by outcome.
+fn cells_by_outcome<'a>(top: impl Iterator<Item = &'a VarOut>) -> BTreeMap<Vec<u64>, u64> {
+    let mut m = BTreeMap::new();
+    for v in top {
+        *m.entry(outcome_key(v)).or_insert(0) += v.cells;
+    }
+    m
+}
+
+fn plain_case() -> Case {
+    let es = entries();
+    Case {
+        bs: world_batches(&es),
+        twin: (0..es.len()).collect(),
+        res: es.clone(),
+        bes: es,
+        vts: vec![None, None],
+        spec: SPEC,
+        cell_level: false,
+    }
+}
+
+/// The masked views of a case: the lists of the batch configs, the `from=` ones derived from their value columns.
+fn case_views(c: &Case) -> Vec<View> {
+    c.bs.iter()
+        .zip(&c.vts)
+        .map(|(b, vt)| {
+            let mut t = b.sup.clone();
+            t.derive();
+            let mut v = View::new(t);
+            v.masks = c
+                .res
+                .iter()
+                .map(|e| {
+                    b.mask_rows(b.index_of(e.from.as_deref().unwrap_or(&e.id)).unwrap())
+                        .unwrap()
+                })
+                .collect();
+            derive_lists(
+                &mut v.masks,
+                &c.res,
+                vt.as_ref(),
+                std::path::Path::new("test"),
+            )
+            .unwrap();
+            v
+        })
+        .collect()
+}
+
+fn compare_with(rung: u8, fc: bool, tamper: Tamper) -> Result<(), String> {
+    compare_case(rung, fc, tamper, &plain_case())
+}
+
 /// The run over the entry axis against the separate run of every config: the same boxes (id up to the entry axis, cells), the same metrics to the bit, the same counters. `Err` names the first
 /// difference.
-fn compare_with(rung: u8, fc: bool, tamper: Tamper) -> Result<(), String> {
-    let es = entries();
+fn compare_case(rung: u8, fc: bool, tamper: Tamper, c: &Case) -> Result<(), String> {
+    let (es, bs) = (&c.res, &c.bs);
     let n = es.len();
-    let bs = world_batches(&es);
-    let axes = parse_spec(SPEC).unwrap();
+    let axes = parse_spec(c.spec).unwrap();
     let mut maxes = axes.clone();
     maxes.push(Axis {
         key: "en".into(),
         vals: es.iter().map(|e| e.id.clone()).collect(),
     });
-    let mut mviews = masked_views(&bs, n);
+    let mut mviews = case_views(c);
     if let Some(f) = tamper {
         mviews.iter_mut().for_each(|v| f(&mut v.masks));
     }
-    let msrc = Source::from_spec(&es[0].p, maxes, -1, 0, &[], &es).unwrap();
+    let msrc = Source::from_spec(&es[0].p, maxes, -1, 0, &[], es).unwrap();
     let mres = eval::run(&mviews, &msrc, &eopts(rung, fc)).unwrap();
     assert_eq!(mres.box_bad, 0, "the margin boxes of the mask run");
-    let p_single: u64 = parse_spec(SPEC)
+    let p_single: u64 = parse_spec(c.spec)
         .unwrap()
         .iter()
         .filter(|a| PORT_KEYS.contains(&a.key.as_str()))
@@ -362,10 +441,47 @@ fn compare_with(rung: u8, fc: bool, tamper: Tamper) -> Result<(), String> {
     let (mut boxes, mut variants, mut invalid, mut trades, mut stops) =
         (0usize, 0u64, 0u64, 0u64, 0u64);
     for (k, e) in es.iter().enumerate() {
-        let sviews = separate_views(&bs, k);
-        let ssrc = Source::from_spec(&e.p, parse_spec(SPEC).unwrap(), -1, 0, &[], &[]).unwrap();
+        let sviews = separate_views(bs, c.twin[k]);
+        let ssrc = Source::from_spec(
+            &c.bes[c.twin[k]].p,
+            parse_spec(c.spec).unwrap(),
+            -1,
+            0,
+            &[],
+            &[],
+        )
+        .unwrap();
         let sres = eval::run(&sviews, &ssrc, &eopts(rung, fc)).unwrap();
         assert_eq!(sres.box_bad, 0, "the margin boxes of config {}", e.id);
+        if c.cell_level {
+            let want = cells_by_outcome(sres.top.iter());
+            let got = cells_by_outcome(
+                mres.top
+                    .iter()
+                    .filter(|v| (v.id / p_single) % (n as u64) == k as u64),
+            );
+            if want != got {
+                return Err(format!(
+                    "config {}: the cells of the separate run give {} outcomes, the mask run {}",
+                    e.id,
+                    want.len(),
+                    got.len()
+                ));
+            }
+            trades += sres
+                .top
+                .iter()
+                .map(|v| u64::from(v.ntr) * v.cells)
+                .sum::<u64>();
+            stops += sres
+                .top
+                .iter()
+                .map(|v| u64::from(v.n[0]) * v.cells)
+                .sum::<u64>();
+            variants += sres.variants;
+            invalid += sres.invalid;
+            continue;
+        }
         for s in &sres.top {
             // id of the single run: e·P + rest; of the mask run: e·N·P + k·P + rest
             let (ex, rest) = (s.id / p_single, s.id % p_single);
@@ -393,7 +509,7 @@ fn compare_with(rung: u8, fc: bool, tamper: Tamper) -> Result<(), String> {
         variants += sres.variants;
         invalid += sres.invalid;
     }
-    if boxes != mres.top.len() {
+    if !c.cell_level && boxes != mres.top.len() {
         return Err(format!("boxes: separate {boxes}, mask {}", mres.top.len()));
     }
     if variants != mres.variants || invalid != mres.invalid {
@@ -859,5 +975,293 @@ fn the_command_writes_the_same_files() {
         e.contains("batch config b was") && e.contains("other keys"),
         "{e}"
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+// ───────────────────────────── filters on value columns (`from=` lines) ─────────────────────────────
+
+/// The value of the column `which` at a candidate, in the fixed point of a value column (scale 1000): a pure function of the key `(sym, sig_ms)`, as a feature file is. One in 17 keys has no value,
+/// one in 17 sits exactly on the threshold of the `hi` filter (500) and one in 17 on that of the `lo` filter (300) — the strict comparison of the engine is part of what is compared.
+fn col_value(sym: u16, ms: i64, which: u64) -> i32 {
+    // a key the file has no row for: the column holds «unknown» there (the engine reads «no row» as a pass, as it reads an empty cell)
+    if no_row(sym, ms) {
+        return i32::MIN;
+    }
+    let mut h = (u64::from(sym) << 48) ^ (ms as u64) ^ (which << 56);
+    h ^= h >> 31;
+    h = h.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    h ^= h >> 29;
+    match h % 17 {
+        0 => i32::MIN,
+        1 => 500,
+        2 => 300,
+        _ => ((h >> 8) % 1001) as i32,
+    }
+}
+
+const COLS: [&str; 2] = ["sigcol_a", "sigcol_b"];
+
+fn no_row(sym: u16, ms: i64) -> bool {
+    (ms / 1000 + i64::from(sym)) % 17 == 5
+}
+
+/// The engine's ftab text of the two columns over the candidates of a window (the form of `plug::export_ftab_text`: `sym,sig_ms,<names>`, the value `i / scale`, an unknown one an empty cell), without
+/// the rows of one key in 17 (the engine's «no row», which passes).
+fn ftab_text(uni: &[TSig], syms: &[String]) -> String {
+    use std::fmt::Write as _;
+    let mut keys: Vec<(u16, i64)> = uni.iter().map(|x| (x.sym, x.ms)).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    let mut t = format!("sym,sig_ms,{}\n", COLS.join(","));
+    for (sym, ms) in keys {
+        if no_row(sym, ms) {
+            continue;
+        }
+        let _ = write!(t, "{},{ms}", syms[usize::from(sym)]);
+        for (w, _) in COLS.iter().enumerate() {
+            t.push(',');
+            let v = col_value(sym, ms, w as u64);
+            if v != i32::MIN {
+                let _ = write!(t, "{}", f64::from(v) / 1000.0);
+            }
+        }
+        t.push('\n');
+    }
+    t
+}
+
+/// The value columns of the superset of a window, row by row (what `xcols` holds beside it), both known at the signal, and a third known only after the entry.
+fn window_valtab(b: &Batch) -> ValTab {
+    let mut cols: Vec<ValEntry> = COLS
+        .iter()
+        .enumerate()
+        .map(|(w, n)| ValEntry {
+            name: (*n).to_string(),
+            scale: 1000,
+            known_at: Some(KnownAt::Signal),
+            v: b.sup
+                .sigs
+                .iter()
+                .map(|g| col_value(g.sym, g.sig_ms, w as u64))
+                .collect(),
+        })
+        .collect();
+    cols.push(ValEntry {
+        name: "latecol".into(),
+        scale: 1000,
+        known_at: Some(KnownAt::Fire),
+        v: vec![1000; b.sup.sigs.len()],
+    });
+    ValTab { cols }
+}
+
+/// The batch lines the engine built (a config without a filter, and the same config with a filter `fa fo fv fu` on a column) and the lines of the run that put the same filters on the unfiltered one.
+const FILTER_BASE: &str = "a ew=5 nc24=0";
+const FILTER_TWINS: [(&str, &str); 4] = [
+    ("yh1", "fa=sigcol_a fo=hi fv=0.5 fu=1"),
+    ("yh0", "fa=sigcol_a fo=hi fv=0.5 fu=0"),
+    ("zl1", "fa=sigcol_b fo=lo fv=0.3 fu=1"),
+    ("zl0", "fa=sigcol_b fo=lo fv=0.3 fu=0"),
+];
+
+/// A case of filters on value columns: the batch is built the engine's way — the filtered configs get the stream and the skip set that `ftab::filter_sigs` / `ftab::skip_set` make over the FILE
+/// (`FeatTab::parse` of the engine's text) — and the masked run lists the unfiltered config and the `from=` lines of the same filters, which read the columns of the superset. `which`: the twins
+/// (indices into `FILTER_TWINS`) the run lists as `from=` lines.
+fn filter_case(which: &[usize], spec: &'static str, fv_hi: &str) -> Case {
+    // the twins at index 1 and 3 (`yh0`, `zl0`) are the engine's `fu = 0` tables
+    let fu0 = which.iter().any(|k| k % 2 == 1);
+    let mut rng = Rng(0x0f11_7e75);
+    let (mut bs, mut vts) = (Vec::new(), Vec::new());
+    let mut bes: Vec<Entry> = Vec::new();
+    let line = |id: &str, keys: &str| {
+        parse_entries(&format!("{id} ew=5 nc24=0 {keys}"), &Params::base())
+            .unwrap()
+            .remove(0)
+    };
+    bes.push(line("a", ""));
+    for (id, keys) in FILTER_TWINS {
+        bes.push(line(id, keys));
+    }
+    for &(name, lo, t0) in &[
+        ("w1", "2025-08-01", 1_000_000i64),
+        ("w2", "2026-03-01", 9_000_000),
+    ] {
+        let meta = tmpl(name, lo);
+        let w0 = world(&mut rng, 6, t0);
+        let stream = w0.streams[5].clone();
+        let text = ftab_text(&stream, &meta.syms);
+        let idx: HashMap<&str, u16> = meta
+            .syms
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (s.as_str(), i as u16))
+            .collect();
+        let tab = FeatTab::parse(&text, &idx, &COLS).unwrap();
+        let mut w = World {
+            streams: vec![stream.clone()],
+            skips: vec![None],
+        };
+        for e in &bes[1..] {
+            let (c, hi, fv) = (
+                tab.col(&e.p.filt.name).unwrap(),
+                e.p.filt.hi == Some(true),
+                e.p.filt.v.unwrap(),
+            );
+            if e.p.filt.fu {
+                // `fu = 1`: the dropped candidates stay in the stream and are the skip set
+                let (set, st) = skip_set(&stream, &tab, c, hi, fv);
+                assert!(st.dropped > 5 && st.no_key > 0 && st.no_value > 0, "{st:?}");
+                w.streams.push(stream.clone());
+                w.skips.push(Some(set));
+            } else {
+                // `fu = 0`: they are removed from the stream
+                w.streams.push(filter_sigs(&stream, &tab, c, hi, fv).0);
+                w.skips.push(None);
+            }
+        }
+        let b = batch_of(&w, &bes, &meta);
+        vts.push(Some(window_valtab(&b)));
+        bs.push(b);
+    }
+    // the lines of the run: the unfiltered config, and each chosen filter as a `from=` line
+    let mut res = vec![bes[0].clone()];
+    let mut twin = vec![0];
+    for &k in which {
+        let (id, keys) = FILTER_TWINS[k];
+        let keys = keys.replace("fv=0.5", &format!("fv={fv_hi}"));
+        let text = format!("d{id} from=a ew=5 nc24=0 {keys}");
+        res.extend(parse_entries(&text, &Params::base()).unwrap());
+        twin.push(k + 1);
+    }
+    Case {
+        bs,
+        bes,
+        res,
+        twin,
+        vts,
+        spec,
+        cell_level: fu0,
+    }
+}
+
+/// SPEC without `fu`: the walk reads the `fu` of the line (a table the engine built with `fu = 0` holds no dropped rows, so a `fu = 1` cell is not asked of it).
+const SPEC_NO_FU: &str = "s = 0.3 0.8 2.5
+t_low = 0.5 1
+a = 1 2
+c = 0 5 30
+m = 2 3
+mm = 30 60
+s_glob = 2 4
+w = 5 20
+p = 2 3
+reentry = 0 1
+busy = 0 1
+";
+
+/// The tests of the filters on the columns of the tables against the engine's own reader: the same boxes, to the bit, as the separate runs of the configs the engine built with the same
+/// `fa fo fv fu` out of the same values (`ftab::skip_set` / `ftab::filter_sigs` over `FeatTab::parse` of the file the column is exported to).
+#[test]
+fn value_column_filters_equal_the_engines_ftab_reader() {
+    // `fu = 1`: dropped candidates use their level up; the `fu` axis (0 and 1) is exact on them
+    for rung in [2, 7, 8] {
+        compare_case(rung, false, None, &filter_case(&[0, 2], SPEC, "0.5")).unwrap();
+    }
+    compare_case(7, true, None, &filter_case(&[0, 2], SPEC, "0.5")).unwrap();
+}
+
+#[test]
+fn value_column_filters_equal_the_engines_reader_at_fu_0_and_1() {
+    for rung in [7, 8] {
+        compare_case(
+            rung,
+            false,
+            None,
+            &filter_case(&[0, 1, 2, 3], SPEC_NO_FU, "0.5"),
+        )
+        .unwrap();
+    }
+}
+
+/// The comparison sees a filter that is not the engine's: another threshold (the ties at 0.5 are dropped by `x > 0.4999`) and a filter on the other direction.
+#[test]
+fn another_threshold_is_found_by_the_comparison() {
+    let r = compare_case(7, false, None, &filter_case(&[0, 2], SPEC, "0.4999"));
+    assert!(r.is_err(), "the threshold 0.4999 equals the engine's 0.5");
+    let r = compare_case(7, false, None, &filter_case(&[1], SPEC_NO_FU, "0.4999"));
+    assert!(
+        r.is_err(),
+        "the threshold 0.4999 at fu = 0 equals the engine's 0.5"
+    );
+}
+
+#[test]
+fn a_filter_on_a_column_known_late_or_unknown_is_refused() {
+    let c = filter_case(&[0], SPEC, "0.5");
+    let vt = c.vts[0].as_ref();
+    let mk = |keys: &str| {
+        parse_entries(&format!("x from=a ew=5 nc24=0 {keys}"), &Params::base()).unwrap()
+    };
+    let run = |es: &[Entry], vt: Option<&ValTab>| {
+        let mut m = vec![c.bs[0].mask_rows(0).unwrap(); es.len()];
+        derive_lists(&mut m, es, vt, std::path::Path::new("dir"))
+            .err()
+            .map(|e| format!("{e:#}"))
+    };
+    let e = run(&mk("fa=latecol fo=hi fv=0.5 fu=1"), vt).unwrap();
+    assert!(e.contains("latecol") && e.contains("look-ahead"), "{e}");
+    let e = run(&mk("fa=nope fo=hi fv=0.5 fu=1"), vt).unwrap();
+    assert!(
+        e.contains("nope") && e.contains("not a value column"),
+        "{e}"
+    );
+    let e = run(&mk("fa=sigcol_a fo=hi fv=0.5 fu=1"), None).unwrap();
+    assert!(e.contains("no value columns"), "{e}");
+    assert!(run(&mk("fa=sigcol_a fo=hi fv=0.5 fu=1"), vt).is_none());
+    // a line of a batch config is not touched
+    let plain = parse_entries(FILTER_BASE, &Params::base()).unwrap();
+    assert!(run(&plain, None).is_none());
+    // the lines: `from=` needs the filter; the column of the filter is what the ledger counts
+    assert!(parse_entries("x from=a ew=5", &Params::base()).is_err());
+    assert!(parse_entries("x from=a ew=5 fa=sigcol_a", &Params::base()).is_err());
+    assert_eq!(
+        used_columns(&mk("fa=sigcol_b fo=lo fv=0.3 fu=0")),
+        ["sigcol_b"]
+    );
+    assert!(used_columns(&plain).is_empty());
+}
+
+/// A filter derived from a batch config is only the batch config plus a filter: a config the batch holds with another key, or one that has a filter of its own, is refused when the batch is read.
+#[test]
+fn a_from_line_must_be_the_batch_config_plus_a_filter() {
+    let es = parse_entries(
+        &format!("{FILTER_BASE}\nb ew=5 nc24=190000 fa=s0004 fo=hi fv=0.5 fu=1"),
+        &Params::base(),
+    )
+    .unwrap();
+    let b = batch_of(
+        &world(&mut Rng(77), 2, 1_000_000),
+        &es,
+        &tmpl("w1", "2025-08-01"),
+    );
+    let dir = std::env::temp_dir().join(format!("xgrid-mask-from-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    b.write(&dir).unwrap();
+    let ok = parse_entries(
+        "d from=a ew=5 nc24=0 fa=sigcol_a fo=hi fv=0.5 fu=1\n",
+        &Params::base(),
+    )
+    .unwrap();
+    assert!(read_masked(&dir, &ok).is_ok());
+    for bad in [
+        // another key than the config `a`
+        "d from=a ew=5 nc24=5 fa=sigcol_a fo=hi fv=0.5 fu=1",
+        // `b` has a filter of its own: the engine has one filter
+        "d from=b ew=5 nc24=190000 fa=sigcol_a fo=hi fv=0.5 fu=1",
+        // no such config
+        "d from=zz ew=5 nc24=0 fa=sigcol_a fo=hi fv=0.5 fu=1",
+    ] {
+        let es = parse_entries(bad, &Params::base()).unwrap();
+        assert!(read_masked(&dir, &es).is_err(), "{bad}");
+    }
     let _ = fs::remove_dir_all(&dir);
 }

@@ -1,0 +1,24 @@
+test breakout::xgrid::plug::tests::a_value_column_exports_as_an_engine_ftab_file_and_reads_back_to_the_same_integers ... ok
+test breakout::xgrid::plug::tests::an_ftab_import_names_its_faults ... ok
+test breakout::xgrid::plug::tests::an_ftab_file_becomes_value_columns_as_the_engine_reads_it ... ok
+test breakout::xgrid::plug::tests::the_engines_own_ftab_reader_drops_what_the_mask_drops ... ok
+test breakout::xgrid::plug::tests::the_names_of_an_import_are_parsed ... ok
+test breakout::xgrid::plug::tests::the_used_rules_are_the_values_of_xr ... ok
+test breakout::xgrid::plug::tests::the_ledger_line_counts_what_a_run_used ... ok
+test breakout::xgrid::xcols::tests::a_family_that_writes_fewer_columns_than_it_declares_stops_the_run - should panic ... ok
+test breakout::xgrid::xcols::tests::a_new_column_plugs_in_with_one_function_and_one_spec_key ... ok
+test breakout::xgrid::xcols::tests::ages_timers_stuck_and_fills_on_the_synthetic_tape ... ok
+test breakout::xgrid::xcols::tests::an_old_file_gets_its_classes_from_the_registry_and_the_refs_follow_n_ref_after_sig ... ok
+test breakout::xgrid::xcols::tests::bounce_rule_of_the_btc_columns ... ok
+test breakout::xgrid::xcols::tests::dates_and_the_isolation_day ... ok
+test breakout::xgrid::xcols::tests::file_round_trip_and_row_key ... ok
+test breakout::xgrid::xcols::tests::flow_burst_and_dies_on_a_heavy_segment ... ok
+test breakout::xgrid::xcols::tests::imported_parts_merge_by_name_under_the_rows_key ... ok
+test breakout::xgrid::xcols::tests::known_at_and_checked_are_per_column ... ok
+test breakout::xgrid::xcols::tests::row_shape_follows_the_specs ... ok
+test breakout::xgrid::xcols::tests::the_exit_fill_of_every_native_moment_is_reproduced_from_the_moment_alone ... ok
+test breakout::xgrid::xcols::tests::the_native_registry_is_the_old_file_layout ... ok
+test breakout::xgrid::xcols::tests::the_registry_refuses_a_repeated_name_and_a_fill_suffix ... ok
+test result: ok. 78 passed; 0 failed; 2 ignored; 0 measured; 926 filtered out; finished in 1.60s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

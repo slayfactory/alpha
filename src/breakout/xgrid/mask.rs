@@ -10,22 +10,44 @@
 //! it sees the same rows in the same order as on the view; level ids are a relabelling; the dropped form is the config's `drop` bit with `F_WOULD` from the row class, as `Batch::view` makes it.
 
 use super::batch::Batch;
+use super::plug::ValTab;
 use super::table::Table;
-use crate::breakout::params::{parse_variant_on, Params};
+use super::walk::{MR_DROP, MR_WOULD};
+use crate::breakout::params::{parse_variant_on, FilterCfg, Params};
 use anyhow::{bail, Context, Result};
 use std::path::Path;
 
 #[cfg(test)]
 mod tests;
 
-/// An entry config of a batch run: the id of the batch config (the first token of its engine line) and its params (the base graph plus the line).
+/// An entry config of a batch run: its id (the first token of its engine line) and its params (the base graph plus the line). `from`: a config of the batch that has no filter, with this line's
+/// filter (`fa fo fv`, with `fu`) put on its rows at load — a value column of the tables, known at the signal (TK-1112 F3); `None`: the line is the batch config `id` itself.
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub id: String,
     pub p: Params,
+    pub from: Option<String>,
 }
 
-/// The entries file: one engine variant line per entry config, as given to `breakout tick --variants` when the batch was built (blank lines and `#` comments are skipped).
+/// `from=<batch config id>` out of an entry line: (the line without it, the id).
+fn take_from(line: &str) -> (String, Option<String>) {
+    let mut from = None;
+    let kept: Vec<&str> = line
+        .split_whitespace()
+        .filter(|t| match t.strip_prefix("from=") {
+            Some(v) => {
+                from = Some(v.to_string());
+                false
+            }
+            None => true,
+        })
+        .collect();
+    (kept.join(" "), from)
+}
+
+/// The entries file: one engine variant line per entry config, as given to `breakout tick --variants` when the batch was built (blank lines and `#` comments are skipped). A line with
+/// `from=<id>` is not a batch config of its own: the batch config `<id>` (no filter) with the filter of the line on a value column of the tables — `<new id> from=<id> <the keys of <id>> fa=<column>
+/// fo=<hi|lo> fv=<threshold> [fu=0|1]`.
 pub fn parse_entries(text: &str, base: &Params) -> Result<Vec<Entry>> {
     let mut out: Vec<Entry> = Vec::new();
     for line in text.lines() {
@@ -33,11 +55,15 @@ pub fn parse_entries(text: &str, base: &Params) -> Result<Vec<Entry>> {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let (id, p) = parse_variant_on(line, base).with_context(|| line.to_string())?;
+        let (text, from) = take_from(line);
+        let (id, p) = parse_variant_on(&text, base).with_context(|| line.to_string())?;
         if out.iter().any(|e| e.id == id) {
             bail!("entries: the config id {id} is given twice");
         }
-        out.push(Entry { id, p });
+        if from.is_some() && !(p.filt.on() && p.filt.hi.is_some() && p.filt.v.is_some()) {
+            bail!("entries: {id}: `from=` puts a filter on a batch config, the line needs `fa=<column> fo=<hi|lo> fv=<threshold>`");
+        }
+        out.push(Entry { id, p, from });
     }
     if out.is_empty() {
         bail!("entries: no entry config lines");
@@ -60,14 +86,27 @@ pub fn read_masked(dir: &Path, entries: &[Entry]) -> Result<(Table, Vec<Vec<u32>
     let b = Batch::read(dir)?;
     let mut masks = Vec::with_capacity(entries.len());
     for e in entries {
+        let bid = e.from.as_deref().unwrap_or(&e.id);
         let i = b
-            .index_of(&e.id)
-            .with_context(|| format!("{}: no entry config {} in the batch", dir.display(), e.id))?;
-        if b.cfgs[i].params_debug != format!("{:?}", e.p) {
+            .index_of(bid)
+            .with_context(|| format!("{}: no entry config {bid} in the batch", dir.display()))?;
+        // a `from=` line is the batch config plus a filter: the config the batch holds is the line without its filter
+        let want = if e.from.is_some() {
+            let mut q = e.p.clone();
+            q.filt = FilterCfg::default();
+            format!("{q:?}")
+        } else {
+            format!("{:?}", e.p)
+        };
+        if b.cfgs[i].params_debug != want {
             bail!(
-                "{}: the batch config {} was built with other keys than its line in --entries (graph / keys differ); rebuild the batch or pass the line it was built with",
+                "{}: the batch config {bid} was built with other keys than its line in --entries{} (graph / keys differ); rebuild the batch or pass the line it was built with",
                 dir.display(),
-                e.id
+                if e.from.is_some() {
+                    ", without the filter (`from=` adds a filter to a config that has none)"
+                } else {
+                    ""
+                }
             );
         }
         masks.push(b.mask_rows(i)?);
@@ -79,4 +118,54 @@ pub fn read_masked(dir: &Path, entries: &[Entry]) -> Result<(Table, Vec<Vec<u32>
         .unwrap_or_default();
     t.derive();
     Ok((t, masks))
+}
+
+/// The value columns the filters of the entry lines read (`from=` lines), sorted, once each: what the ledger counts as the columns the run used.
+pub fn used_columns(entries: &[Entry]) -> Vec<String> {
+    let mut u: Vec<String> = entries
+        .iter()
+        .filter(|e| e.from.is_some())
+        .map(|e| e.p.filt.name.clone())
+        .collect();
+    u.sort();
+    u.dedup();
+    u
+}
+
+/// The rows of the `from=` entries: the rows of the batch config they filter, with the rows the filter drops in their dropped form (`MR_DROP`, and `MR_WOULD` because every listed row of a config
+/// without a filter is a row the walk would take) — what `batch.rs` makes of the same candidates when the engine's `fa fo fv` was on at the build (`F_DROPPED | F_WOULD`). The decision is the
+/// engine's own, `ftab::passes` over the column (`ValTab::drop_mask`), which refuses a column that is not known at the signal (a mask on it would be look-ahead) and an unknown name. The walk
+/// then reads `fu` as it reads it on the table of the engine's filter: with `fu = 0` a dropped row is not there, with `fu = 1` it uses its level up.
+pub fn derive_lists(
+    masks: &mut [Vec<u32>],
+    entries: &[Entry],
+    vt: Option<&ValTab>,
+    dir: &Path,
+) -> Result<()> {
+    for (e, list) in entries.iter().zip(masks.iter_mut()) {
+        if e.from.is_none() {
+            continue;
+        }
+        let Some(vt) = vt else {
+            bail!(
+                "{}: the entry {} filters on the column {} but the tables have no value columns (run `breakout xcols` on the batch's `super` directory)",
+                dir.display(),
+                e.id,
+                e.p.filt.name
+            );
+        };
+        let f = &e.p.filt;
+        let drop = vt
+            .drop_mask(&f.name, f.hi == Some(true), f.v.unwrap_or(0.0))
+            .with_context(|| format!("{}: entry {}", dir.display(), e.id))?;
+        for x in list.iter_mut() {
+            let r = (*x >> 2) as usize;
+            if *x & (MR_DROP | MR_WOULD) == 0
+                && drop.get(r / 64).is_some_and(|w| w >> (r % 64) & 1 != 0)
+            {
+                *x |= MR_DROP | MR_WOULD;
+            }
+        }
+    }
+    Ok(())
 }

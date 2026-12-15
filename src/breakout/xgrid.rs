@@ -14,6 +14,7 @@ pub mod kernel;
 pub mod mask;
 pub mod out;
 pub mod pgrid;
+pub mod plug;
 pub mod select;
 pub mod spec;
 pub mod table;
@@ -67,20 +68,29 @@ type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>)>;
 
 /// One window directory: its table, its rule columns (beside the table, `breakout xcols` run on it; for a masked batch beside its superset, in `super/`) and the entry masks.
 fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
-    let (t, masks, xdir) = match pick {
+    let (t, mut masks, xdir) = match pick {
         Pick::One(id) => (batch::read_table(dir, id)?, Vec::new(), dir.to_path_buf()),
         Pick::Masked(es) => {
             let (t, m) = mask::read_masked(dir, es)?;
             (t, m, dir.join("super"))
         }
     };
-    let rt = if xdir.join("xcols.json").exists() {
+    // the columns beside the table — the native file of `breakout xcols` and the imported parts (`xcols.<tag>.json`, `plug.rs`), merged by name — when there are any
+    let x = if !xcols::part_stems(&xdir)?.is_empty() {
         let x = xcols::Xcols::read(&xdir)?;
         x.check_rows(&t.sigs, &t.meta.syms)?;
-        kernel::RuleTab::from_xcols(&x)
+        Some(x)
     } else {
-        kernel::RuleTab::default()
+        None
     };
+    // the `from=` entries: the filter of their line on a value column of these columns (TK-1112)
+    if let Pick::Masked(es) = pick {
+        let vt = x.as_ref().map(plug::ValTab::from_xcols);
+        mask::derive_lists(&mut masks, es, vt.as_ref(), &xdir)?;
+    }
+    let rt = x
+        .as_ref()
+        .map_or_else(kernel::RuleTab::default, kernel::RuleTab::from_xcols);
     Ok((t, rt, masks))
 }
 
@@ -320,7 +330,7 @@ pub fn run(o: XOpts) -> Result<()> {
     let res = eval::run(&views, &src, &eo)?;
     eval::write_top(&o.out, &src, &res, rank)?;
     let rate = res.variants as f64 / res.wall_s.max(1e-9);
-    let js = serde_json::json!({
+    let mut js = serde_json::json!({
         "variants": res.variants,
         "walks": res.walks,
         "invalid_variants": res.invalid,
@@ -355,6 +365,47 @@ pub fn run(o: XOpts) -> Result<()> {
         "side": side,
         "lat_ms": lat_ms,
     });
+    // the trial counter of the plug-in interface: one ledger line per run (`plug::ledger_line`), kept in run.json and appended to `ledger.jsonl` beside the run output (`P42_XLEDGER` overrides the path)
+    let spec_file = o.spec.as_ref().or(o.variants.as_ref());
+    let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
+    let mut used = plug::used_rules(&src, &views[0].rules.names);
+    used.extend(mask::used_columns(&entries));
+    used.sort();
+    used.dedup();
+    // the columns of a masked run lie beside the superset of its batch
+    let infos = if used.is_empty() {
+        Vec::new()
+    } else if entries.is_empty() {
+        plug::col_infos(&o.tables[0]).unwrap_or_default()
+    } else {
+        plug::col_infos(&o.tables[0].join("super")).unwrap_or_default()
+    };
+    let entry_text = match &o.entries {
+        Some(f) => format!("entries:{}", f.display()),
+        None => o.entry.clone(),
+    };
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let ledger = plug::ledger_line(
+        &spec_file.map_or(String::new(), |p| p.display().to_string()),
+        &spec_text,
+        &entry_text,
+        views.len(),
+        sigs,
+        src.total(),
+        res.variants,
+        res.walks,
+        None,
+        &used,
+        &infos,
+        ts,
+    );
+    // the counter is not optional (record §F8): the default file is `ledger.jsonl` beside the run output, `P42_XLEDGER` overrides the path (one file for many runs)
+    let ledger_path = plug::ledger_path(&o.out, std::env::var_os("P42_XLEDGER"));
+    plug::append_ledger(&ledger_path, &ledger)?;
+    js["ledger"] = ledger;
+    js["ledger_file"] = serde_json::json!(ledger_path.display().to_string());
     fs::write(o.out.join("rules.txt"), views[0].rules.names.join("\n"))?;
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
     eprintln!(
