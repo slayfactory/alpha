@@ -4,7 +4,7 @@
 dev(A)  = side * (top(tb) - last same-side print <= A) / that print           (what a replay at A sees; the TK-989 statistic is this, on the group time t >= A)
 dev(tb) = side * (top(tb) - last same-side print <= tb) / that print           (is the book consistent with the tape at its own stamp?)
 move    = side * (print <= tb  -  print <= A) / print <= A                     (the tape between the snapshot and the trigger; + = worse for us than at tb... see sign)
-Sign: + = worse for us.  Prints the means, medians, the share of legs above 20 bps, by class x year and, for rt, by the age A - tb.
+Sign: + = worse for us.  Prints counts of legs above 20 bps (k of n) and medians, no mean, by class x year and, for rt, by the age A - tb.
 
   gate_decomp.py <legs.csv> <bookdir> <out.md>
 """
@@ -57,19 +57,22 @@ def main(legs_csv, bookdir, out):
     L = []
     P = L.append
     P("# TK-1107 gate, part 4 — the offset at the trigger = book against the tape at its own stamp + the tape move between the stamp and the trigger\n")
-    P("Legs at size 500; sign + = worse for us; bps. `dev(A)` = book top at tb against the last same-side print ≤ A (the replay's view at the trigger); `dev(tb)` = the same book against the last print ≤ tb; "
-      "`move` = print(tb) against print(A) (the tape between the snapshot and the trigger). dev(A) = dev(tb) + move (to a second-order term).\n")
-    P("| class | year | n | mean dev(A) | mean dev(tb) | mean move tb→A | median dev(A) | median dev(tb) | median move | share legs with move > 20 bps | median age A − tb ms |")
-    P("|---|---|---|---|---|---|---|---|---|---|---|")
+    P("Legs at size 500; sign + = worse for us; bps; every cell is a count of legs (k of n) or a median, no mean (owner: «в среднем вообще нахуй забудь слово»). `dev(A)` = book top at tb against the last same-side print ≤ A (the replay's view at the trigger); `dev(tb)` = the same book against the last print ≤ tb; "
+      "`move` = print(tb) against print(A) (the tape between the snapshot and the trigger). dev(A) = dev(tb) + move to a second-order term, read per leg.\n")
+    P("| class | year | n | dev(A) > 20 bps | of those, move > 20 bps | of those, move ≤ 20 bps | dev(tb) > 20 bps | move > 20 bps | move < −20 bps (in our favour) | \\|move\\| ≤ 5 bps | median dev(A) | median dev(tb) | median move | median age A − tb ms |")
+    P("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for key, g in d.groupby(["cls", "year"]):
-        P(f"| {key[0]} | {key[1]} | {len(g)} | {g.dev_A.mean():+.1f} | {g.dev_tb.mean():+.1f} | {g.move.mean():+.1f} | {g.dev_A.median():+.1f} | {g.dev_tb.median():+.1f} | {g.move.median():+.1f} | {(g.move > 20).mean() * 100:.0f} % | {g.age.median():.0f} |")
+        n = len(g)
+        da = g.dev_A > 20
+        P(f"| {key[0]} | {key[1]} | {n} | {int(da.sum())} of {n} | {int((da & (g.move > 20)).sum())} | {int((da & (g.move <= 20)).sum())} | {int((g.dev_tb > 20).sum())} of {n} | {int((g.move > 20).sum())} of {n} | {int((g.move < -20).sum())} of {n} | {int((g.move.abs() <= 5).sum())} of {n} | {g.dev_A.median():+.1f} | {g.dev_tb.median():+.1f} | {g.move.median():+.1f} | {g.age.median():.0f} |")
     for cl in ("rt", "trail", "e1"):
         P(f"\n## {cl}: by the age of the snapshot (A − tb, ms)\n")
-        P("| age ms | n | mean dev(tb) | mean move tb→A | median move | share move > 20 bps |")
-        P("|---|---|---|---|---|---|")
+        P("| age ms | n | dev(tb) > 20 bps | move > 20 bps | move < −20 bps | \\|move\\| ≤ 5 bps | median move |")
+        P("|---|---|---|---|---|---|---|")
         g0 = d[d.cls == cl]
         for iv, g in g0.groupby(pd.cut(g0.age, [-1, 5, 15, 30, 60, 1e9]), observed=True):
-            P(f"| {iv} | {len(g)} | {g.dev_tb.mean():+.1f} | {g.move.mean():+.1f} | {g.move.median():+.1f} | {(g.move > 20).mean() * 100:.0f} % |")
+            n = len(g)
+            P(f"| {iv} | {n} | {int((g.dev_tb > 20).sum())} of {n} | {int((g.move > 20).sum())} of {n} | {int((g.move < -20).sum())} of {n} | {int((g.move.abs() <= 5).sum())} of {n} | {g.move.median():+.1f} |")
     open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 

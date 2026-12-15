@@ -30,6 +30,11 @@ def px_at(t, p, when):
     return np.where(i >= 0, p[np.clip(i, 0, None)], np.nan).astype(float)
 
 
+def cell(c):
+    c = c[~np.isnan(c)]
+    return f"{int((c > 20).sum())} / {int((c < -20).sum())} / {np.median(c):+.1f}"
+
+
 def main(legs_csv, bookdir, out):
     legs = pd.read_csv(legs_csv)
     legs = legs[(legs["size"] == 500) & legs.cls.isin(["e1", "e2", "rt", "trail", "stop"])]
@@ -63,21 +68,21 @@ def main(legs_csv, bookdir, out):
     L = []
     P = L.append
     P("# TK-1107 gate, part 3 — the same-side tape around the leg time A, and the vendor book top at tb\n")
-    P("Legs at size 500 (TK-989 legs.csv, TK-984 captured books). price(A + x) − price(A), bps, + = worse for us (buy exit: higher; sell entry: lower); last same-side print ≤ A + x. Mean | median per cell.\n")
+    P("Legs at size 500 (TK-989 legs.csv, TK-984 captured books). price(A + x) − price(A), bps, + = worse for us (buy exit: higher; sell entry: lower); last same-side print ≤ A + x. Each cell: legs more than 20 bps worse / legs more than 20 bps better / median (counts, no mean).\n")
     hdr = "| class · year · time | n | " + " | ".join(f"x={x}" for x in XS) + " |"
     P(hdr)
     P("|" + "---|" * (len(XS) + 2))
     for key in sorted(R):
         v = np.array([a for a, _ in R[key]])
-        P(f"| {key[0]} · {key[1]} · {key[2]} | {len(v)} | " + " | ".join(f"{np.nanmean(v[:, k]):+.1f} \\| {np.nanmedian(v[:, k]):+.1f}" for k in range(len(XS))) + " |")
-    P("\nBook top at tb against the tape price at A + x, bps, + = book worse for us; mean | median (trigger rows only):\n")
+        P(f"| {key[0]} · {key[1]} · {key[2]} | {len(v)} | " + " | ".join(cell(v[:, k]) for k in range(len(XS))) + " |")
+    P("\nBook top at tb against the tape price at A + x, bps, + = book worse for us; each cell: legs more than 20 bps worse / better / median (trigger rows only):\n")
     P(hdr)
     P("|" + "---|" * (len(XS) + 2))
     for key in sorted(R):
         if key[2] != "trigger":
             continue
         v = np.array([b for _, b in R[key]])
-        P(f"| {key[0]} · {key[1]} | {len(v)} | " + " | ".join(f"{np.nanmean(v[:, k]):+.1f} \\| {np.nanmedian(v[:, k]):+.1f}" for k in range(len(XS))) + " |")
+        P(f"| {key[0]} · {key[1]} | {len(v)} | " + " | ".join(cell(v[:, k]) for k in range(len(XS))) + " |")
     open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 

@@ -3,7 +3,7 @@
 
   r23_stopdist.py <legsdir> <trades-p1.jsonl> <m42 dir> <tk984 a/run dir> <out.md>
 
-NATR = the engine's `natr_of` (src/breakout/data.rs): the simple mean of the true ranges of the p = 30 last closed 1-minute bars ÷ the last close, >= p/2 bars with data; here read from the stored `.m42`
+NATR = the engine's `natr_of` (src/breakout/data.rs): the sum of the true ranges of the p = 30 last closed 1-minute bars ÷ p ÷ the last close, >= p/2 bars with data; here read from the stored `.m42`
 minute store (zstd day chunks, zigzag deltas, byte-shuffled; decoded in `m42.py`) at the last closed minute before the entry.  Level: `short-setup.csv` role `level` of the TK-984 p 1 cell directory.
 """
 import csv
@@ -78,7 +78,7 @@ def main(legsdir, trades, m42dir, a_run, out):
     P = P_.append
     P("# TK-1107 R23 — the stop-distance gate (skip when the stop is wider than X NATR at entry; skip when the entry left the level by more than 0.5 %)\n")
     P("Seen data, not pre-registered: direction only. K0N+e, the 628 trades of the TK-984 p 1 run, 01.08.2025–30.11.2026. Stop = 2.5 % of the entry (fixed, `s_pm 2500`). NATR30 = the engine's NATR over the 30 last closed 1-minute bars "
-      "(`natr_of`, mean true range ÷ close), decoded from the stored minute store at the last closed minute before the entry (a re-implementation of the engine formula, not the engine value; ±1 minute at the edge). "
+      "(`natr_of`, the true ranges of the 30 bars summed ÷ 30 ÷ close), decoded from the stored minute store at the last closed minute before the entry (a re-implementation of the engine formula, not the engine value; ±1 minute at the edge). "
       "«stop in NATR» = 2.5 % ÷ NATR30. Money on E (engine fills, % of the deposit, 500 $) and E+Δ at 500 $ where the legs exist. A skip gain = − Σ of the skipped trades; Σ ÷ (500 × months) × 100 = pp a month of the year.\n")
     P(f"NATR read for {int(x.natr.notna().sum())} of {len(x)} trades (the rest: no minute store / fewer than 15 bars with data).\n")
     q = x.ratio.dropna()

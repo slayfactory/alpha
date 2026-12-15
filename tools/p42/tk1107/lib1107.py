@@ -22,7 +22,11 @@ import report989 as R  # noqa: E402
 from report989 import CLS, KEY, NMIN, SIZES, YEARS, dev, per_leg  # noqa: E402
 
 MONTHS_N = {"2025": 5, "2026": 11}  # 2025 Aug-Dec, 2026 Jan-Nov (the T window to 30.11)
-WIN_LO, WIN_HI = "2025-08-01", "2026-11-30"
+# Window of every pp a month ÷ 16 of the 1B tables: the TK-984 / TK-989 engine run T, 01.08.2025-30.11.2026 (628 K0N trades: the 615 of the plan's 16 buckets
+# to 13.11 + the 11 trades of 14-30.11 + the 2 replacement trades of D1), Aug 2025-Nov 2026 = 16 calendar months.  TK1107_WIN_HI=2026-11-13 reads the plan's 16 buckets
+# instead (the 11 late trades and the 2 D1 replacements dropped: 615 K0N trades, the window of base-buckets.md) - the "window check" of summary.md.
+WIN_LO, WIN_HI = "2025-08-01", os.environ.get("TK1107_WIN_HI", "2026-11-30")
+D1_EXTRAS = {("SOMIUSDT", "2025-09-10"), ("PENGUUSDT", "2025-11-18")}  # replacement trades of D1 (q0.md): in T, not in the 615 of the 16 buckets
 CELLS = ("K0N+e", "K5N+e")
 
 
@@ -61,6 +65,8 @@ def load_trades(path):
     for ln in open(path, encoding="utf-8"):
         t = json.loads(ln)
         if not (WIN_LO <= t["day"] <= WIN_HI):
+            continue
+        if WIN_HI < "2026-11-30" and (t["sym"], t["day"]) in D1_EXTRAS:
             continue
         key = (t["sym"], t["sig"])
         if key not in tr:
@@ -124,5 +130,6 @@ def sum_wo_best(values, n=10, best="high"):
 
 
 def pooled16(g_by_year, S):
-    """(Sigma 2025 + Sigma 2026) / (S x 16) x 100: the plan's unit, pp a month over the 16 buckets."""
+    """(Sigma 2025 + Sigma 2026) / (S x 16) x 100: pp a month over the 16 calendar months of the window load_trades read
+    (default: the engine run T to 30.11, 628 K0N trades; with TK1107_WIN_HI=2026-11-13 the plan's 16 buckets, 615 trades)."""
     return sum(g_by_year.values()) / (S * 16) * 100
