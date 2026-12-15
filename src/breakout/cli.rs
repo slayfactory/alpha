@@ -167,6 +167,48 @@ pub enum BreakoutCommand {
         #[arg(long)]
         dump: Option<PathBuf>,
     },
+    /// TK-1108: the grid engine — exit × portfolio variants (hundreds of millions in one run) over per-signal tables that `breakout tick` writes with `P42_XTABLE=<dir>`
+    /// (`kb/task/TK-1108/format.md`). `--check` compares the table's base config with the engine's own outcomes, `--parity` writes per-trade files of the `--variants` cell lines.
+    Xgrid {
+        /// Table directories (one per window).
+        #[arg(long = "table", required = true)]
+        tables: Vec<PathBuf>,
+        #[arg(long)]
+        graph: Option<PathBuf>,
+        /// The engine variant line the tables were built with (`name key=value …`).
+        #[arg(long)]
+        entry: String,
+        /// Cartesian spec file: `key = v1 v2 …` or `key = lo:hi:step`, one axis per line.
+        #[arg(long)]
+        spec: Option<PathBuf>,
+        /// Explicit engine cell lines instead of a spec.
+        #[arg(long)]
+        variants: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, default_value_t = 100)]
+        topk: usize,
+        /// First-come single place across windows (the reader's `fc`).
+        #[arg(long)]
+        fc: bool,
+        /// `sum16` | `worst` | `robust`.
+        #[arg(long, default_value = "sum16")]
+        rank: String,
+        /// Binary dump of every box of equal variants (112 bytes each: id, cells, the metrics) into `<out>/dump/`.
+        #[arg(long)]
+        dump: bool,
+        /// Self-check of the table's base exit config against the engine's own per-signal outcomes stored in the table.
+        #[arg(long)]
+        check: bool,
+        /// Write the trade list of every `--variants` cell (full-precision money) for the trade-by-trade parity against the engine.
+        #[arg(long)]
+        parity: bool,
+        /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
+        #[arg(long, default_value_t = 0)]
+        verify_boxes: usize,
+    },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
     Serve {
@@ -488,6 +530,37 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 dump,
             })
         }
+        BreakoutCommand::Xgrid {
+            tables,
+            graph,
+            entry,
+            spec,
+            variants,
+            out,
+            threads,
+            topk,
+            fc,
+            rank,
+            dump,
+            check,
+            parity,
+            verify_boxes,
+        } => super::xgrid::run(super::xgrid::XOpts {
+            tables,
+            graph,
+            entry,
+            spec,
+            variants,
+            out,
+            threads,
+            topk,
+            fc,
+            rank,
+            dump,
+            check,
+            parity,
+            verify_boxes,
+        }),
         #[cfg(unix)]
         BreakoutCommand::Serve {
             cache,
