@@ -1,0 +1,6 @@
+off	rc=0	wall_ms=45436	variants=104626080 walks=745200 distinct=321204 eval_wall_s=39.04 cpu_s=304.1 null_wall_s=None
+on	rc=0	wall_ms=45355	variants=104626080 walks=745200 distinct=321204 eval_wall_s=38.45 cpu_s=299.5 null_wall_s=4.623658772
+old	rc=0	wall_ms=40799	variants=104626080 walks=745200 distinct=None eval_wall_s=38.16 cpu_s=297.4 null_wall_s=None
+off2	rc=0	wall_ms=41241	variants=104626080 walks=745200 distinct=321204 eval_wall_s=36.56 cpu_s=285.0 null_wall_s=None
+on2	rc=0	wall_ms=45791	variants=104626080 walks=745200 distinct=321204 eval_wall_s=38.43 cpu_s=295.7 null_wall_s=4.7816748140000005
+xsweepnull --reference rc=0 wall_ms=58385

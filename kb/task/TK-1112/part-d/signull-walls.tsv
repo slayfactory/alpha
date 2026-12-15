@@ -1,0 +1,19 @@
+run	rc	wall_ms	eval_wall_s	cpu_s	signal_null_wall_s	status
+mask_off	0	3051	0.438	3.07	None	off (--signal-null-draws 0)
+mask_on	0	2181	0.485	3.39	0.170766881	done
+rule_off	0	5641	2.488	18.05	None	off (--signal-null-draws 0)
+rule_on	0	4867	2.577	17.51	0.134061313	done
+ro_off	0	3243	1.284	9.73	None	off (--signal-null-draws 0)
+ro_k1	0	3355	1.362	10.02	0.098227609	done
+ro_k8	0	2997	1.184	9.01	0.495739856	done
+ro_k32	0	3536	1.217	9.16	0.936473586	done
+rp_off	0	1975	0.686	5.02	None	off (--signal-null-draws 0)
+rp_k1	0	2247	0.873	6.22	0.095463368	done
+rp_k8	0	2017	0.684	4.97	0.390836866	done
+rp_k32	0	3354	0.765	5.39	1.283138283	done
+rule_k1	0	5236	2.364	16.67	0.048927502	done
+rule_k8	0	4840	2.429	17.71	0.154909282	done
+rule_k32	0	4995	2.375	17.38	0.407654319	done
+mask_k1	0	1520	0.454	3.17	0.04938618	done
+mask_k8	0	1808	0.471	3.37	0.140676905	done
+mask_k32	0	2765	0.418	3.01	0.35302292	done

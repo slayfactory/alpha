@@ -13,10 +13,12 @@ pub mod gt;
 pub mod index;
 pub mod kernel;
 pub mod mask;
+pub mod nullrun;
 pub mod out;
 pub mod pgrid;
 pub mod plug;
 pub mod select;
+pub mod signull;
 pub mod spec;
 pub mod table;
 pub mod walk;
@@ -55,6 +57,15 @@ pub struct XOpts {
     pub rung: u8,
     pub eblock: usize,
     pub xe_cols: Option<String>,
+    /// TK-1112 part D: draws of the null built into the run (0 — off), its seed, the training months of its folds and the most distinct rows of the panel it keeps in memory.
+    pub null_draws: u32,
+    pub null_seed: u64,
+    pub null_min_train: usize,
+    pub null_max_rows: u64,
+    /// TK-1112 part D: count the distinct result vectors even when the null is off (the evaluator hashes every emitted box then; with the null on it does it anyway).
+    pub count_distinct: bool,
+    /// TK-1112 part D: the critic's null on the mask and rule axes (`signull.rs`), `draws` 0 — off.
+    pub signal_null: signull::Cfg,
 }
 
 /// Which table of a directory a run walks: the one config named by `--entry` (a single table, or a config of a batch cut out as its view), or the superset of a batch with the rows of each entry
@@ -65,7 +76,7 @@ enum Pick<'a> {
     Masked(&'a [mask::Entry]),
 }
 
-type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>)>;
+type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>, Vec<Vec<u64>>)>;
 
 /// One window directory: its table, its rule columns (beside the table, `breakout xcols` run on it; for a masked batch beside its superset, in `super/`) and the entry masks.
 fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
@@ -85,14 +96,15 @@ fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
         None
     };
     // the `from=` entries: the filter of their line on a value column of these columns (TK-1112)
+    let mut filt = Vec::new();
     if let Pick::Masked(es) = pick {
         let vt = x.as_ref().map(plug::ValTab::from_xcols);
-        mask::derive_lists(&mut masks, es, vt.as_ref(), &xdir)?;
+        filt = mask::derive_lists(&mut masks, es, vt.as_ref(), &xdir)?;
     }
     let rt = x
         .as_ref()
         .map_or_else(kernel::RuleTab::default, kernel::RuleTab::from_xcols);
-    Ok((t, rt, masks))
+    Ok((t, rt, masks, filt))
 }
 
 /// Tables of the windows, chronological by the first owned day.
@@ -126,10 +138,11 @@ fn load_views(dirs: &[PathBuf], threads: usize, pick: Pick) -> Result<Vec<walk::
     tbs.sort_by(|a, b| a.0.meta.own_lo.cmp(&b.0.meta.own_lo));
     let views: Vec<walk::View> = tbs
         .into_iter()
-        .map(|(t, rt, masks)| {
+        .map(|(t, rt, masks, filt)| {
             let mut v = walk::View::new(t);
             v.rules = rt;
             v.masks = masks;
+            v.filt = filt;
             v
         })
         .collect();
@@ -219,7 +232,7 @@ pub fn run(o: XOpts) -> Result<()> {
     } else {
         Pick::Masked(&entries)
     };
-    let views = load_views(&o.tables, o.threads, pick)?;
+    let mut views = load_views(&o.tables, o.threads, pick)?;
     if views.is_empty() {
         bail!("xgrid: no tables");
     }
@@ -309,6 +322,8 @@ pub fn run(o: XOpts) -> Result<()> {
         verify: o.verify_boxes,
         rung: o.rung,
         eblock: o.eblock,
+        panel_rows: (o.null_draws > 0).then_some(o.null_max_rows),
+        distinct_cap: (o.null_draws > 0 || o.count_distinct).then_some(o.null_max_rows),
     };
     let sigs: usize = views.iter().map(|v| v.tb.sigs.len()).sum();
     let (nl, nt, nh): (usize, usize, usize) = views.iter().fold((0, 0, 0), |a, v| {
@@ -334,6 +349,7 @@ pub fn run(o: XOpts) -> Result<()> {
     let mut js = serde_json::json!({
         "variants": res.variants,
         "walks": res.walks,
+        "distinct_result_vectors": res.collected.as_ref().and_then(|c| c.distinct),
         "invalid_variants": res.invalid,
         "box_cells_rewalked": res.box_checked,
         "box_cells_different": res.box_bad,
@@ -401,7 +417,7 @@ pub fn run(o: XOpts) -> Result<()> {
         src.total(),
         res.variants,
         res.walks,
-        None,
+        res.collected.as_ref().and_then(|c| c.distinct),
         &used,
         &infos,
         ts,
@@ -409,7 +425,38 @@ pub fn run(o: XOpts) -> Result<()> {
     // the counter is not optional (record §F8): the default file is `ledger.jsonl` beside the run output, `P42_XLEDGER` overrides the path (one file for many runs)
     let ledger_path = plug::ledger_path(&o.out, std::env::var_os("P42_XLEDGER"));
     plug::append_ledger(&ledger_path, &ledger)?;
+    let mut nb = sweep_null_block(
+        &o,
+        &views,
+        (&base, &entries),
+        &src,
+        (&eo, &res),
+        &entry_text,
+    )?;
+    // N of the null is the trial counter of the ledger line (part A): the cells as written, the cells evaluated, the walks, the distinct result vectors
+    if let Some(m) = nb.as_object_mut() {
+        m.insert(
+            "N".to_string(),
+            serde_json::json!({
+                "cells_written": ledger["cells_written"],
+                "cells": ledger["cells"],
+                "walks": ledger["walks"],
+                "distinct_result_vectors": ledger["distinct_result_vectors"],
+                "from": "the ledger line of this run (plug::ledger_line)",
+            }),
+        );
+    }
     js["ledger"] = ledger;
+    js["null"] = nb;
+    let mut snj = signal_null_block(&o, &mut views, &src, &entries, (&eo, &res))?;
+    // the p values of the judged cells are those of rows picked out of N trials: N of the ledger stands beside them (the correction for the pick is the sign-flip null's `best_row`)
+    if let Some(m) = snj.as_object_mut() {
+        m.insert(
+            "N".to_string(),
+            serde_json::json!({"cells": js["ledger"]["cells"], "walks": js["ledger"]["walks"], "from": "the ledger line of this run"}),
+        );
+    }
+    js["signal_null"] = snj;
     js["ledger_file"] = serde_json::json!(ledger_path.display().to_string());
     fs::write(o.out.join("rules.txt"), views[0].rules.names.join("\n"))?;
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
@@ -438,6 +485,116 @@ pub fn run(o: XOpts) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The null built into the sweep (`nullrun.rs`): the base cell is walked once more on its own (the entry config as it is, the first config of a masked batch), the panel of the sweep is already in
+/// memory (`EvalRes::collected`), the null redraws from it. A null that cannot be made is a line of `run.json` with its reason (`не посчитано`), never a failure of the sweep: its outputs are written.
+fn sweep_null_block(
+    o: &XOpts,
+    views: &[walk::View],
+    (base, entries): (&Params, &[mask::Entry]),
+    src: &spec::Source,
+    (eo, res): (&eval::EvalOpts, &eval::EvalRes),
+    entry_text: &str,
+) -> Result<serde_json::Value> {
+    if o.null_draws == 0 {
+        return Ok(serde_json::json!({"status": "off (--null-draws 0)"}));
+    }
+    let Some(rows) = res.collected.as_ref().and_then(|c| c.rows.as_ref()) else {
+        return Ok(serde_json::json!({
+            "status": format!("«не посчитано»: the threads' tables held more than --null-max-rows {} rows (a row two threads saw counts twice), the panel was not kept", o.null_max_rows)
+        }));
+    };
+    let t = Instant::now();
+    let made = (|| -> Result<(nullrun::SweepNull, String)> {
+        let line = match entries.first() {
+            Some(e) => format!("base en={}", e.id),
+            None => "base".to_string(),
+        };
+        let bsrc = spec::Source::from_lines(
+            base,
+            &line,
+            eo.side,
+            eo.lat_ms,
+            &views[0].rules.names,
+            entries,
+        )?;
+        let beo = eval::EvalOpts {
+            threads: 1,
+            topk: 1,
+            rank: eval::Rank::Sum16,
+            dump: None,
+            verify: 0,
+            panel_rows: None,
+            ..eo.clone()
+        };
+        let b = eval::run(views, &bsrc, &beo)?;
+        let rec = b.top.first().context("the base cell has no score")?;
+        let mut brow = [0i32; nullrun::MONTHS];
+        for (d, &x) in brow.iter_mut().zip(&rec.net) {
+            *d = nullrun::dump_net(x);
+        }
+        let mut cfg = nullrun::NullCfg::new(o.null_draws, o.null_seed, o.threads, eo.rank);
+        cfg.min_train = o.null_min_train;
+        Ok((nullrun::sweep_null(rows, &brow, &cfg)?, line))
+    })();
+    match made {
+        Ok((sn, line)) => {
+            let mut j = sn.to_json(rows, &format!("{entry_text} · {line}"));
+            if let Some(id) = sn.best.real_row.and_then(|r| rows.id.get(r)) {
+                j["best_row"]["real_best_row_describe"] = serde_json::json!(src.describe(*id));
+            }
+            j["wall_s"] = serde_json::json!(t.elapsed().as_secs_f64());
+            j["distinct_rows_kept"] = serde_json::json!(rows.nets.len());
+            let text = sn.text();
+            fs::write(o.out.join("null.txt"), &text)?;
+            eprint!("xgrid {text}");
+            eprintln!(
+                "xgrid: the null of {} draws took {:.2} s",
+                o.null_draws,
+                t.elapsed().as_secs_f64()
+            );
+            Ok(j)
+        }
+        Err(e) => {
+            eprintln!("xgrid: the null was not made: {e:#}");
+            Ok(serde_json::json!({"status": format!("«не посчитано»: {e:#}")}))
+        }
+    }
+}
+
+/// The critic's null on the mask and rule axes (`signull.rs`): the best applicable rows of the sweep against draws of the same count of signals per window and month. Never a failure of the sweep: a null that
+/// cannot be made is a line of `run.json` with its reason; a self-check that fails is said loudly.
+fn signal_null_block(
+    o: &XOpts,
+    views: &mut [walk::View],
+    src: &spec::Source,
+    entries: &[mask::Entry],
+    (eo, res): (&eval::EvalOpts, &eval::EvalRes),
+) -> Result<serde_json::Value> {
+    let cfg = &o.signal_null;
+    if cfg.draws == 0 {
+        return Ok(serde_json::json!({"status": "off (--signal-null-draws 0)"}));
+    }
+    match signull::run(views, src, &res.top, entries, eo, cfg) {
+        Ok(sn) => {
+            let text = sn.text();
+            fs::write(o.out.join("signal_null.txt"), &text)?;
+            if let Some(p) = &sn.panel {
+                fs::write(signull::panel_path(&o.out), serde_json::to_vec(p)?)?;
+            }
+            eprint!("xgrid {text}");
+            eprintln!(
+                "xgrid: the signal-level null of {} draws took {:.2} s",
+                cfg.draws, sn.wall_s
+            );
+            Ok(sn.to_json())
+        }
+        Err(e) => {
+            eprintln!("xgrid: THE SIGNAL-LEVEL NULL FAILED: {e:#}");
+            Ok(serde_json::json!({"status": format!("«не посчитано»: {e:#}")}))
+        }
+    }
 }
 
 /// Self-check: the table's base exit config must reproduce, per signal, the engine's own outcome stored in the table (`ref_net`, `ref_exit_ms`, `ref_kind`).

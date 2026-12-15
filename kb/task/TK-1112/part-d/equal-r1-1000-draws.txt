@@ -1,0 +1,10 @@
+null (модель): 1000 draws, seed 1111, 321204 rows (104626080 variants) + the base cell
+best row (sum16): real 96.0595 | draws at or above 10 | p 0.0110 | null best 5th 60.3580 95th 88.9596
+walk-forward total-expanding: sum of the differences 21.3783 over 11 folds (9 above 0) | draws at or above 13 p 0.0140 | folds above 0 at or above 32 | null sum 5th -15.3256 95th 14.3725
+walk-forward monthsup-expanding: sum of the differences 21.3783 over 11 folds (9 above 0) | draws at or above 13 p 0.0140 | folds above 0 at or above 33 | null sum 5th -14.1982 95th 15.1927
+walk-forward total-reversed: sum of the differences 27.8262 over 11 folds (7 above 0) | draws at or above 10 p 0.0110 | folds above 0 at or above 259 | null sum 5th -19.2953 95th 19.7996
+walk-forward monthsup-reversed: sum of the differences 27.2530 over 11 folds (7 above 0) | draws at or above 14 p 0.0150 | folds above 0 at or above 292 | null sum 5th -15.3617 95th 17.0361
+reference flip_null total-expanding: EQUAL to the fast null
+reference flip_null monthsup-expanding: EQUAL to the fast null
+reference flip_null total-reversed: EQUAL to the fast null
+reference flip_null monthsup-reversed: EQUAL to the fast null

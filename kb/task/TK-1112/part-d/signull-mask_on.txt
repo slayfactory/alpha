@@ -1,0 +1,11 @@
+signal-level null (same count per window × month, 400 draws, seed 1112): done
+  the best row of the sweep has no filter entry and no rule: not judged; the first row with an action is rank 254 (263 of the 271 rows looked at have none)
+  rank 254 id 250176 [mask en=dzl1] s=6 t_low=1 t_high=8 a=1 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.241, draws p50 17.573 p95 23.110 max 28.602, 64 of 400 draws ≥ real, p 0.1621; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 255 id 251256 [mask en=dzl1] s=6 t_low=1 t_high=8 a=2 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.241, draws p50 17.573 p95 23.110 max 28.602, 64 of 400 draws ≥ real, p 0.1621; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 257 id 252336 [mask en=dzl1] s=6 t_low=1 t_high=8 a=3 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.237, draws p50 17.369 p95 23.124 max 28.729, 60 of 400 draws ≥ real, p 0.1521; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 259 id 249096 [mask en=dzl1] s=6 t_low=1 t_high=5 a=3 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.233, draws p50 17.368 p95 22.984 max 28.388, 58 of 400 draws ≥ real, p 0.1471; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 263 id 247296 [mask en=dzl1] s=6 t_low=1 t_high=5 a=1 rr=3 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.195, draws p50 17.527 p95 23.002 max 27.666, 59 of 400 draws ≥ real, p 0.1496; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 264 id 248376 [mask en=dzl1] s=6 t_low=1 t_high=5 a=2 rr=3 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.195, draws p50 17.527 p95 23.002 max 27.666, 59 of 400 draws ≥ real, p 0.1496; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 265 id 249456 [mask en=dzl1] s=6 t_low=1 t_high=5 a=3 rr=3 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.195, draws p50 17.527 p95 23.002 max 27.666, 59 of 400 draws ≥ real, p 0.1496; the action changes 75 signals, the pool holds 315 (short 0)
+  rank 271 id 246936 [mask en=dzl1] s=6 t_low=1 t_high=5 a=1 rr=2 n_tp=8 rf=0.3 en=dzl1 p=2 c=0 m=2: real 21.115, draws p50 17.335 p95 22.802 max 28.148, 57 of 400 draws ≥ real, p 0.1446; the action changes 75 signals, the pool holds 315 (short 0)
+  best of 8 cells: real 21.241, best of the draws p50 17.905 p95 23.469, 71 of 400 ≥ real, p 0.1796

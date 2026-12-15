@@ -69,6 +69,9 @@ pub struct View {
     /// The entry configs of a batch seen through its superset table (`tb`), one list per config of the run (`PortC::mask`): the rows of the config's own table in the order of the union, each as
     /// `row << 2 | state` (`MR_*`). Empty — `tb` is one config's table and the walk takes every row.
     pub masks: Vec<Vec<u32>>,
+    /// The rows a `from=` entry's filter dropped, per entry config of the run (TK-1112 part D, `signull.rs`): bit `r` of `filt[e]` is set when the filter put `MR_DROP | MR_WOULD` on row `r` of the
+    /// list `masks[e]` (it had neither bit); empty for an entry that is a batch config and for a run without entry configs.
+    pub filt: Vec<Vec<u64>>,
 }
 
 /// State bits of a mask row: bit 0 — the config has the signal as a dropped candidate (`F_DROPPED`), bit 1 — and it would have traded (`F_WOULD`). 0 — the full row.
@@ -130,6 +133,7 @@ impl View {
             name,
             rules: RuleTab::default(),
             masks: Vec::new(),
+            filt: Vec::new(),
         }
     }
 }

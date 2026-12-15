@@ -362,6 +362,25 @@ impl Source {
         }
     }
 
+    /// The exit config and the portfolio config of variant `id` of the run (TK-1112 part D: the cell of a row of the top list).
+    pub fn cell_of(&self, id: u64, side: i64, lat_ms: i64) -> Result<(ExitC, PortC)> {
+        match self {
+            Source::Grid { pgrid, .. } => {
+                let pc = pgrid
+                    .portc_of_id(id)
+                    .with_context(|| format!("variant {id} stands on a value the grid left out"))?;
+                Ok((self.exit_at(id / pgrid.np_all, side, lat_ms)?, pc))
+            }
+            Source::List { exits, ports, .. } => {
+                let i = id as usize;
+                match (exits.get(i), ports.get(i)) {
+                    (Some(e), Some(p)) => Ok((e.clone(), *p)),
+                    _ => bail!("variant {id} is not in the list"),
+                }
+            }
+        }
+    }
+
     /// Text of a variant id (`exit keys · portfolio keys` for a grid, the line name for a list).
     pub fn describe(&self, id: u64) -> String {
         match self {
