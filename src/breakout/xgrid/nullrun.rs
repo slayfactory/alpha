@@ -115,21 +115,30 @@ pub struct Rows {
     pub cells: Vec<u64>,
 }
 
+/// The memory budget of a run, shared by its threads: new rows and new hashes (a row or a hash two threads saw counts twice).
+#[derive(Default)]
+pub struct Budget {
+    rows: AtomicU64,
+    hashes: AtomicU64,
+}
+
 /// What one thread (and then the run) knows of the boxes it saw.
 pub struct Collector {
-    seen: HashSet<u64, FoldBuild>,
+    /// `None`: the distinct result vectors are not counted (the null asks for the rows only).
+    seen: Option<HashSet<u64, FoldBuild>>,
     rows: Option<RowMap>,
-    /// New rows over all threads, the memory guard: past `cap` the rows are dropped (the count of distinct vectors goes on).
-    used: Arc<AtomicU64>,
-    cap: u64,
+    /// The budget: past `rows_cap` new rows the rows are dropped, past `hash_cap` new hashes the count of distinct vectors is dropped («не посчитано»); nothing else of the run changes.
+    budget: Arc<Budget>,
+    rows_cap: u64,
+    hash_cap: u64,
     pub records: u64,
     pub cells: u64,
 }
 
 /// The result of a collection.
 pub struct Collected {
-    /// Distinct result vectors (exact up to a 64-bit collision).
-    pub distinct: u64,
+    /// Distinct result vectors (exact up to a 64-bit collision); `None` when they were not asked for or went past the budget.
+    pub distinct: Option<u64>,
     /// Boxes seen and the variants they stand for.
     pub records: u64,
     pub cells: u64,
@@ -139,13 +148,14 @@ pub struct Collected {
 }
 
 impl Collector {
-    /// `keep_rows`: keep the panel (the null is on); `used` / `cap`: the row budget shared by the threads of a run.
-    pub fn new(keep_rows: bool, used: Arc<AtomicU64>, cap: u64) -> Collector {
+    /// `hashes`: count the distinct result vectors, at most that many hashes; `rows`: keep the panel (the null is on), at most that many rows; `budget`: shared by the threads of a run.
+    pub fn new(hashes: Option<u64>, rows: Option<u64>, budget: Arc<Budget>) -> Collector {
         Collector {
-            seen: HashSet::default(),
-            rows: keep_rows.then(RowMap::default),
-            used,
-            cap,
+            seen: hashes.map(|_| HashSet::default()),
+            rows: rows.map(|_| RowMap::default()),
+            budget,
+            rows_cap: rows.unwrap_or(0),
+            hash_cap: hashes.unwrap_or(0),
             records: 0,
             cells: 0,
         }
@@ -155,7 +165,13 @@ impl Collector {
     pub fn push(&mut self, v: &VarOut) {
         self.records += 1;
         self.cells += v.cells;
-        self.seen.insert(result_hash(v));
+        if let Some(seen) = self.seen.as_mut() {
+            if seen.insert(result_hash(v))
+                && self.budget.hashes.fetch_add(1, Relaxed) >= self.hash_cap
+            {
+                self.seen = None;
+            }
+        }
         if self.rows.is_some() {
             let mut r = [0i32; MONTHS];
             for (d, &x) in r.iter_mut().zip(&v.net) {
@@ -175,7 +191,7 @@ impl Collector {
             }
             Entry::Vacant(e) => {
                 e.insert((id, cells));
-                if self.used.fetch_add(1, Relaxed) >= self.cap {
+                if self.budget.rows.fetch_add(1, Relaxed) >= self.rows_cap {
                     self.rows = None;
                 }
             }
@@ -186,7 +202,10 @@ impl Collector {
     pub fn merge(&mut self, o: Collector) {
         self.records += o.records;
         self.cells += o.cells;
-        self.seen.extend(o.seen);
+        match (self.seen.as_mut(), o.seen) {
+            (Some(mine), Some(theirs)) => mine.extend(theirs),
+            _ => self.seen = None,
+        }
         match (self.rows.is_some(), o.rows) {
             (true, Some(m)) => {
                 // the rows were counted against the budget where they were first seen: no second count here
@@ -213,7 +232,7 @@ impl Collector {
             }
         });
         Collected {
-            distinct: self.seen.len() as u64,
+            distinct: self.seen.map(|s| s.len() as u64),
             records: self.records,
             cells: self.cells,
             overflow: wanted && rows.is_none(),

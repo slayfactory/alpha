@@ -135,14 +135,16 @@ pub fn used_columns(entries: &[Entry]) -> Vec<String> {
 /// The rows of the `from=` entries: the rows of the batch config they filter, with the rows the filter drops in their dropped form (`MR_DROP`, and `MR_WOULD` because every listed row of a config
 /// without a filter is a row the walk would take) — what `batch.rs` makes of the same candidates when the engine's `fa fo fv` was on at the build (`F_DROPPED | F_WOULD`). The decision is the
 /// engine's own, `ftab::passes` over the column (`ValTab::drop_mask`), which refuses a column that is not known at the signal (a mask on it would be look-ahead) and an unknown name. The walk
-/// then reads `fu` as it reads it on the table of the engine's filter: with `fu = 0` a dropped row is not there, with `fu = 1` it uses its level up.
+/// then reads `fu` as it reads it on the table of the engine's filter: with `fu = 0` a dropped row is not there, with `fu = 1` it uses its level up. Returns, per entry, the rows the filter dropped
+/// (a bit per row of the table; empty for an entry without a filter): `View::filt`.
 pub fn derive_lists(
     masks: &mut [Vec<u32>],
     entries: &[Entry],
     vt: Option<&ValTab>,
     dir: &Path,
-) -> Result<()> {
-    for (e, list) in entries.iter().zip(masks.iter_mut()) {
+) -> Result<Vec<Vec<u64>>> {
+    let mut dropped: Vec<Vec<u64>> = vec![Vec::new(); entries.len()];
+    for ((e, list), seen) in entries.iter().zip(masks.iter_mut()).zip(dropped.iter_mut()) {
         if e.from.is_none() {
             continue;
         }
@@ -158,14 +160,22 @@ pub fn derive_lists(
         let drop = vt
             .drop_mask(&f.name, f.hi == Some(true), f.v.unwrap_or(0.0))
             .with_context(|| format!("{}: entry {}", dir.display(), e.id))?;
+        // the rows the filter itself dropped (`View::filt`): the same-count null of the critic draws as many rows from the rows the filter could have dropped (`signull.rs`)
+        let rows = list
+            .iter()
+            .map(|x| (*x >> 2) as usize)
+            .max()
+            .map_or(0, |m| m + 1);
+        *seen = vec![0u64; rows.div_ceil(64)];
         for x in list.iter_mut() {
             let r = (*x >> 2) as usize;
             if *x & (MR_DROP | MR_WOULD) == 0
                 && drop.get(r / 64).is_some_and(|w| w >> (r % 64) & 1 != 0)
             {
                 *x |= MR_DROP | MR_WOULD;
+                seen[r / 64] |= 1 << (r % 64);
             }
         }
     }
-    Ok(())
+    Ok(dropped)
 }

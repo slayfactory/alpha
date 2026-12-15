@@ -286,7 +286,11 @@ fn distinct_result_vectors_are_what_the_dump_holds() {
 }
 
 fn collector(keep: bool, cap: u64) -> Collector {
-    Collector::new(keep, Arc::new(AtomicU64::new(0)), cap)
+    Collector::new(
+        Some(1_000_000),
+        keep.then_some(cap),
+        Arc::new(Budget::default()),
+    )
 }
 
 #[test]
@@ -310,9 +314,9 @@ fn the_collection_does_not_depend_on_the_order_or_the_thread() {
         })
         .collect();
     let one = |order: &[usize], parts: usize| -> Collected {
-        let used = Arc::new(AtomicU64::new(0));
+        let used = Arc::new(Budget::default());
         let mut cs: Vec<Collector> = (0..parts)
-            .map(|_| Collector::new(true, Arc::clone(&used), 1000))
+            .map(|_| Collector::new(Some(1000), Some(1000), Arc::clone(&used)))
             .collect();
         for (i, &o) in order.iter().enumerate() {
             cs[i % parts].push(&boxes[o]);
@@ -329,6 +333,7 @@ fn the_collection_does_not_depend_on_the_order_or_the_thread() {
     for (order, parts) in [(&rev, 1usize), (&fwd, 4), (&rev, 7)] {
         let b = one(order, parts);
         assert_eq!(a.distinct, b.distinct);
+        assert!(a.distinct.is_some());
         assert_eq!((a.records, a.cells), (b.records, b.cells));
         assert_eq!(a.rows, b.rows, "{parts} parts");
     }
@@ -338,7 +343,7 @@ fn the_collection_does_not_depend_on_the_order_or_the_thread() {
         "{}",
         rows.nets.len()
     );
-    assert!(a.distinct as usize >= rows.nets.len());
+    assert!(a.distinct.unwrap() as usize >= rows.nets.len());
     assert!(
         rows.id.windows(2).all(|w| w[0] < w[1]),
         "rows in the order of their first variant"
@@ -366,7 +371,7 @@ fn rows_past_the_budget_are_dropped_and_the_count_goes_on() {
     }
     let got = c.finish(true);
     assert!(got.rows.is_none() && got.overflow);
-    assert_eq!(got.distinct, 50, "the vectors are still counted");
+    assert_eq!(got.distinct, Some(50), "the vectors are still counted");
     // off: no rows, no overflow
     let mut c = collector(false, 0);
     for b in &boxes {
@@ -374,5 +379,19 @@ fn rows_past_the_budget_are_dropped_and_the_count_goes_on() {
     }
     let got = c.finish(false);
     assert!(got.rows.is_none() && !got.overflow);
-    assert_eq!(got.distinct, 50);
+    assert_eq!(got.distinct, Some(50));
+    // the hashes have a budget of their own: past it the count is «не посчитано», the rows stay
+    let mut c = Collector::new(Some(10), Some(1000), Arc::new(Budget::default()));
+    for b in &boxes {
+        c.push(b);
+    }
+    let got = c.finish(true);
+    assert_eq!(got.distinct, None);
+    assert_eq!(got.rows.unwrap().nets.len(), 50);
+    // not counting at all: no hash is made
+    let mut c = Collector::new(None, Some(1000), Arc::new(Budget::default()));
+    for b in &boxes {
+        c.push(b);
+    }
+    assert_eq!(c.finish(true).distinct, None);
 }

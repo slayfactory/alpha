@@ -8,6 +8,8 @@ struct Cli {
     cmd: TopCommand,
 }
 
+// parsed once at start: the `breakout xgrid` variant carries every flag of the sweep (TK-1112 part D added the null's), so it is the large one
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, clap::Subcommand)]
 enum TopCommand {
     /// Коллекторы рынка по WebSocket (G-022): приём, запись, health.

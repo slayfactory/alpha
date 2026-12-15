@@ -17,6 +17,7 @@ pub mod out;
 pub mod pgrid;
 pub mod plug;
 pub mod select;
+pub mod signull;
 pub mod spec;
 pub mod table;
 pub mod walk;
@@ -60,6 +61,10 @@ pub struct XOpts {
     pub null_seed: u64,
     pub null_min_train: usize,
     pub null_max_rows: u64,
+    /// TK-1112 part D: count the distinct result vectors even when the null is off (the evaluator hashes every emitted box then; with the null on it does it anyway).
+    pub count_distinct: bool,
+    /// TK-1112 part D: the critic's null on the mask and rule axes (`signull.rs`), `draws` 0 — off.
+    pub signal_null: signull::Cfg,
 }
 
 /// Which table of a directory a run walks: the one config named by `--entry` (a single table, or a config of a batch cut out as its view), or the superset of a batch with the rows of each entry
@@ -70,7 +75,7 @@ enum Pick<'a> {
     Masked(&'a [mask::Entry]),
 }
 
-type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>)>;
+type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>, Vec<Vec<u64>>)>;
 
 /// One window directory: its table, its rule columns (beside the table, `breakout xcols` run on it; for a masked batch beside its superset, in `super/`) and the entry masks.
 fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
@@ -90,14 +95,15 @@ fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
         None
     };
     // the `from=` entries: the filter of their line on a value column of these columns (TK-1112)
+    let mut filt = Vec::new();
     if let Pick::Masked(es) = pick {
         let vt = x.as_ref().map(plug::ValTab::from_xcols);
-        mask::derive_lists(&mut masks, es, vt.as_ref(), &xdir)?;
+        filt = mask::derive_lists(&mut masks, es, vt.as_ref(), &xdir)?;
     }
     let rt = x
         .as_ref()
         .map_or_else(kernel::RuleTab::default, kernel::RuleTab::from_xcols);
-    Ok((t, rt, masks))
+    Ok((t, rt, masks, filt))
 }
 
 /// Tables of the windows, chronological by the first owned day.
@@ -131,10 +137,11 @@ fn load_views(dirs: &[PathBuf], threads: usize, pick: Pick) -> Result<Vec<walk::
     tbs.sort_by(|a, b| a.0.meta.own_lo.cmp(&b.0.meta.own_lo));
     let views: Vec<walk::View> = tbs
         .into_iter()
-        .map(|(t, rt, masks)| {
+        .map(|(t, rt, masks, filt)| {
             let mut v = walk::View::new(t);
             v.rules = rt;
             v.masks = masks;
+            v.filt = filt;
             v
         })
         .collect();
@@ -224,7 +231,7 @@ pub fn run(o: XOpts) -> Result<()> {
     } else {
         Pick::Masked(&entries)
     };
-    let views = load_views(&o.tables, o.threads, pick)?;
+    let mut views = load_views(&o.tables, o.threads, pick)?;
     if views.is_empty() {
         bail!("xgrid: no tables");
     }
@@ -315,6 +322,7 @@ pub fn run(o: XOpts) -> Result<()> {
         rung: o.rung,
         eblock: o.eblock,
         panel_rows: (o.null_draws > 0).then_some(o.null_max_rows),
+        distinct_cap: (o.null_draws > 0 || o.count_distinct).then_some(o.null_max_rows),
     };
     let sigs: usize = views.iter().map(|v| v.tb.sigs.len()).sum();
     let (nl, nt, nh): (usize, usize, usize) = views.iter().fold((0, 0, 0), |a, v| {
@@ -340,7 +348,7 @@ pub fn run(o: XOpts) -> Result<()> {
     let mut js = serde_json::json!({
         "variants": res.variants,
         "walks": res.walks,
-        "distinct_result_vectors": res.collected.distinct,
+        "distinct_result_vectors": res.collected.as_ref().and_then(|c| c.distinct),
         "invalid_variants": res.invalid,
         "box_cells_rewalked": res.box_checked,
         "box_cells_different": res.box_bad,
@@ -407,7 +415,7 @@ pub fn run(o: XOpts) -> Result<()> {
         src.total(),
         res.variants,
         res.walks,
-        Some(res.collected.distinct),
+        res.collected.as_ref().and_then(|c| c.distinct),
         &used,
         &infos,
         ts,
@@ -438,6 +446,15 @@ pub fn run(o: XOpts) -> Result<()> {
     }
     js["ledger"] = ledger;
     js["null"] = nb;
+    let mut snj = signal_null_block(&o, &mut views, &src, &entries, (&eo, &res))?;
+    // the p values of the judged cells are those of rows picked out of N trials: N of the ledger stands beside them (the correction for the pick is the sign-flip null's `best_row`)
+    if let Some(m) = snj.as_object_mut() {
+        m.insert(
+            "N".to_string(),
+            serde_json::json!({"cells": js["ledger"]["cells"], "walks": js["ledger"]["walks"], "from": "the ledger line of this run"}),
+        );
+    }
+    js["signal_null"] = snj;
     js["ledger_file"] = serde_json::json!(ledger_path.display().to_string());
     fs::write(o.out.join("rules.txt"), views[0].rules.names.join("\n"))?;
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
@@ -481,7 +498,7 @@ fn sweep_null_block(
     if o.null_draws == 0 {
         return Ok(serde_json::json!({"status": "off (--null-draws 0)"}));
     }
-    let Some(rows) = res.collected.rows.as_ref() else {
+    let Some(rows) = res.collected.as_ref().and_then(|c| c.rows.as_ref()) else {
         return Ok(serde_json::json!({
             "status": format!("«не посчитано»: the threads' tables held more than --null-max-rows {} rows (a row two threads saw counts twice), the panel was not kept", o.null_max_rows)
         }));
@@ -539,6 +556,40 @@ fn sweep_null_block(
         }
         Err(e) => {
             eprintln!("xgrid: the null was not made: {e:#}");
+            Ok(serde_json::json!({"status": format!("«не посчитано»: {e:#}")}))
+        }
+    }
+}
+
+/// The critic's null on the mask and rule axes (`signull.rs`): the best applicable rows of the sweep against draws of the same count of signals per window and month. Never a failure of the sweep: a null that
+/// cannot be made is a line of `run.json` with its reason; a self-check that fails is said loudly.
+fn signal_null_block(
+    o: &XOpts,
+    views: &mut [walk::View],
+    src: &spec::Source,
+    entries: &[mask::Entry],
+    (eo, res): (&eval::EvalOpts, &eval::EvalRes),
+) -> Result<serde_json::Value> {
+    let cfg = &o.signal_null;
+    if cfg.draws == 0 {
+        return Ok(serde_json::json!({"status": "off (--signal-null-draws 0)"}));
+    }
+    match signull::run(views, src, &res.top, entries, eo, cfg) {
+        Ok(sn) => {
+            let text = sn.text();
+            fs::write(o.out.join("signal_null.txt"), &text)?;
+            if let Some(p) = &sn.panel {
+                fs::write(signull::panel_path(&o.out), serde_json::to_vec(p)?)?;
+            }
+            eprint!("xgrid {text}");
+            eprintln!(
+                "xgrid: the signal-level null of {} draws took {:.2} s",
+                cfg.draws, sn.wall_s
+            );
+            Ok(sn.to_json())
+        }
+        Err(e) => {
+            eprintln!("xgrid: THE SIGNAL-LEVEL NULL FAILED: {e:#}");
             Ok(serde_json::json!({"status": format!("«не посчитано»: {e:#}")}))
         }
     }

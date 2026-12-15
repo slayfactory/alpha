@@ -234,6 +234,29 @@ pub enum BreakoutCommand {
         /// The budget of rows (boxes with different month nets, counted per thread: a row two threads saw counts twice) the null's panel keeps in memory, about 100 bytes each; a sweep past it reports «не посчитано» for the null and still runs.
         #[arg(long, default_value_t = 40_000_000)]
         null_max_rows: u64,
+        /// Count the distinct result vectors (the ledger field) even with `--null-draws 0`: the evaluator then hashes every emitted box (one multiply-fold hash and a set insert per box, the same budget). Without
+        /// it and without the null the evaluator does not hash anything and the field is «не посчитано».
+        #[arg(long)]
+        count_distinct: bool,
+        /// TK-1112 part D: the critic's null on the mask and rule axes (`xgrid/signull.rs`, record `tk1108-turbo-critic-plugin` §3 row D): draws of the same count of signals per window and month — for a filter
+        /// entry (`from=` line) as one more mask column, for a rule exit as the timer column of the same age on the same count of signals — against the best applicable rows of the sweep; into `run.json`
+        /// (`signal_null`) and `signal_null.txt`; «не применимо» when none of them has a filter entry or a rule. 0 — off. Top.csv and the dumps are the same with it on and off.
+        #[arg(long, default_value_t = 400)]
+        signal_null_draws: usize,
+        #[arg(long, default_value_t = 1112)]
+        signal_null_seed: u64,
+        /// How many of the best applicable rows of the sweep the signal-level null judges (the place of the best of them among the best rows of the draws is reported when more than one).
+        #[arg(long, default_value_t = 1)]
+        signal_null_cells: usize,
+        /// The first draws walked a second time on the reference kernel (rung 1) and compared bit for bit.
+        #[arg(long, default_value_t = 2)]
+        signal_null_verify: usize,
+        /// The first draws whose drawn subsets are written to `signull-panel.json` with their pools (the stored panel of `tools/p42/tk1112/signull_reference.py`).
+        #[arg(long, default_value_t = 0)]
+        signal_null_panel: usize,
+        /// Memory for the drawn columns of a chunk of draws, MB.
+        #[arg(long, default_value_t = 2048)]
+        signal_null_mem_mb: u64,
     },
     /// TK-1112 part D: the null of runs already on disk (`xgrid --dump`): the same panel and the same null as the one built into a sweep, from the box dumps; `--reference` also runs `select::flip_null` on the panel of
     /// all boxes and compares the two.
@@ -655,6 +678,13 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             null_seed,
             null_min_train,
             null_max_rows,
+            count_distinct,
+            signal_null_draws,
+            signal_null_seed,
+            signal_null_cells,
+            signal_null_verify,
+            signal_null_panel,
+            signal_null_mem_mb,
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
@@ -678,6 +708,16 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             null_seed,
             null_min_train,
             null_max_rows,
+            count_distinct,
+            signal_null: super::xgrid::signull::Cfg {
+                draws: signal_null_draws,
+                seed: signal_null_seed,
+                cells: signal_null_cells,
+                verify: signal_null_verify,
+                mem_bytes: signal_null_mem_mb << 20,
+                panel_draws: signal_null_panel,
+                ..super::xgrid::signull::Cfg::default()
+            },
         }),
         BreakoutCommand::Xsweepnull {
             runs,

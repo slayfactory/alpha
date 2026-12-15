@@ -299,6 +299,18 @@ impl PGrid {
         id
     }
 
+    /// The portfolio config of variant `id` (the inverse of `id_of` on its portfolio part; TK-1112 part D): `None` when the id stands on a value the axis left out as invalid.
+    pub fn portc_of_id(&self, id: u64) -> Option<PortC> {
+        let mut rest = id % self.np_all;
+        let mut cell: Cell = [0; MAXAX];
+        for (k, a) in self.axes.iter().enumerate() {
+            let i = (rest / self.strides[k]) as u32;
+            rest %= self.strides[k];
+            cell[k] = u16::try_from(a.orig.iter().position(|&o| o == i)?).ok()?;
+        }
+        Some(self.portc(&cell))
+    }
+
     /// The text of a variant's portfolio keys (`key=value …`) from its id.
     pub fn describe(&self, id: u64) -> String {
         let mut rest = id % self.np_all;
