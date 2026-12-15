@@ -217,7 +217,10 @@ pub fn run(o: XOpts) -> Result<()> {
             let dir = o.out.join(&v.name);
             fs::create_dir_all(&dir)?;
             for ((n, e), p) in names.iter().zip(exits).zip(ports) {
-                fs::write(dir.join(format!("{n}.csv")), eval::trace_csv(v, e, p))?;
+                fs::write(
+                    dir.join(format!("{n}.csv")),
+                    eval::trace_csv(v, e, p, eval::kernel_of(o.rung)),
+                )?;
             }
         }
         eprintln!(
@@ -270,6 +273,13 @@ pub fn run(o: XOpts) -> Result<()> {
         "box_cells_different": res.box_bad,
         "variants_with_unresolved_lot": res.unres_variants,
         "signal_evals": res.sig_evals,
+        "fast_lots": res.fast_lots,
+        "fell_back_lots": res.fell_lots,
+        "memo_lookups": res.memo.0,
+        "memo_misses": res.memo.1,
+        "result_cache_hits": res.res_hits,
+        "fingerprints_salted": res.fp_salted,
+        "fell_back_why_rule_degenerate": res.fell_why,
         "wall_s": res.wall_s,
         "cpu_s": res.cpu_s,
         "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
@@ -322,6 +332,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
     let c = kernel::ExitC::new(&base.exit, side, lat_ms)?;
     let (mut n, mut bad, mut maxd) = (0usize, 0usize, 0f64);
     let mut shown = 0;
+    let memo = kernel::Memo2::default();
     for v in views {
         for sg in &v.tb.sigs {
             if sg.lot_lo == u32::MAX || sg.ref_net.is_nan() {
@@ -332,8 +343,9 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
                 kernel::Kernel::Reference,
                 kernel::Kernel::Segment,
                 kernel::Kernel::Event,
+                kernel::Kernel::Fast,
             ] {
-                let o = kernel::sig_out(&c, &v.tb, sg, seg, None);
+                let o = kernel::sig_out(&c, &v.tb, sg, seg, None, &memo);
                 let d = (o.net - sg.ref_net).abs();
                 maxd = maxd.max(d);
                 let kind_ok = o.kind == sg.ref_kind;
@@ -359,7 +371,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
             }
         }
     }
-    eprintln!("xgrid check: {n} signals × 3 kernels, {bad} mismatches, max |Δ net| {maxd:.3e}");
+    eprintln!("xgrid check: {n} signals × 4 kernels, {bad} mismatches, max |Δ net| {maxd:.3e}");
     if bad > 0 {
         bail!("{bad} of {n} signals differ from the engine");
     }

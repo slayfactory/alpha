@@ -2,9 +2,12 @@
 //! The parity on real windows (trade by trade against the engine's cells) is `tools/p42/tk1108/parity.py`.
 
 use super::index::LotIdx;
-use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn, Rule};
+use super::kernel::{
+    lot_out, replay, replay_ev, replay_fast, replay_seg, resolve_fingerprints, ExitC, Kernel,
+    LotIn, Memo, Rule,
+};
 use super::spec::parse_values;
-use super::table::{kind_code, walk_tape, Lot, Table, XTick};
+use super::table::{kind_code, walk_tape, Fnd, Lot, Table, XTick};
 use super::walk::bucket_of;
 use crate::breakout::params::Params;
 use crate::breakout::tick::{sim_fill, FillOpts, LevelCtx, SkCtx};
@@ -65,8 +68,43 @@ fn lc(lp: i64) -> LevelCtx {
     }
 }
 
+/// The keys the random configs draw from; `latx`, `xs` and `slip` shape the stored ticks and the entry, so a sibling config on the same lot keeps them.
+const GRID: [(&str, &[&str]); 15] = [
+    ("s", &["0.3", "0.8", "2.5"]),
+    ("n_tp", &["2", "3", "8"]),
+    ("t_low", &["0.5", "1", "1.5"]),
+    ("t_high", &["3", "5", "8"]),
+    ("q", &["30", "50", "100"]),
+    ("a", &["1", "2", "3"]),
+    ("rr", &["0.5", "1", "2"]),
+    ("rf", &["0", "0.1", "0.2", "0.5"]),
+    ("bm", &["0", "1", "2"]),
+    ("be", &["0", "1"]),
+    ("tr", &["0", "1"]),
+    ("rk", &["0", "1"]),
+    ("latx", &["0", "4", "50"]),
+    ("xs", &["0", "1"]),
+    ("slip", &["0", "1", "2"]),
+];
+
+/// A random draw of every key of `GRID`; with `keep` the keys that shape the tape stay as they were.
+fn random_sets(
+    rng: &mut Rng,
+    keep: Option<&[(&'static str, String)]>,
+) -> Vec<(&'static str, String)> {
+    GRID.iter()
+        .map(|&(k, v)| {
+            let old = keep.and_then(|ks| ks.iter().find(|(n, _)| *n == k));
+            match old {
+                Some((_, o)) if matches!(k, "latx" | "xs" | "slip") => (k, o.clone()),
+                _ => (k, rng.pick(v).to_string()),
+            }
+        })
+        .collect()
+}
+
 /// `rule_mode`: 0 — no rule; 1 — an external exit at the ms of a tape tick, against the engine's `xd_ms` (`xx`, TK-951); 2 — a rule moment between ticks (no engine twin: the three kernels must agree).
-fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
+fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) -> (u64, u64) {
     let tp = tape(rng, 3000, drift);
     let k0 = 5usize;
     let side = Side::Short;
@@ -77,28 +115,12 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
     let lp = s * lvl_px;
     let natr = rng.pick(&[30_000i64, 60_000, 120_000]);
     let mut p = Params::base();
-    let sets: Vec<(&str, String)> = vec![
-        ("s", rng.pick(&["0.3", "0.8", "2.5"]).to_string()),
-        ("n_tp", rng.pick(&["2", "3", "8"]).to_string()),
-        ("t_low", rng.pick(&["0.5", "1", "1.5"]).to_string()),
-        ("t_high", rng.pick(&["3", "5", "8"]).to_string()),
-        ("q", rng.pick(&["30", "50", "100"]).to_string()),
-        ("a", rng.pick(&["1", "2", "3"]).to_string()),
-        ("rr", rng.pick(&["0.5", "1", "2"]).to_string()),
-        ("rf", rng.pick(&["0", "0.1", "0.2", "0.5"]).to_string()),
-        ("bm", rng.pick(&["0", "1", "2"]).to_string()),
-        ("be", rng.pick(&["0", "1"]).to_string()),
-        ("tr", rng.pick(&["0", "1"]).to_string()),
-        ("rk", rng.pick(&["0", "1"]).to_string()),
-        ("latx", rng.pick(&["0", "4", "50"]).to_string()),
-        ("xs", rng.pick(&["0", "1"]).to_string()),
-        ("slip", rng.pick(&["0", "1", "2"]).to_string()),
-    ];
+    let sets = random_sets(rng, None);
     for (k, v) in &sets {
         p.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
     }
     if p.validate().is_err() {
-        return;
+        return (0, 0);
     }
     let ex = &p.exit;
     // TK-787 (`rp`): the level touched between the signal and the fill
@@ -174,8 +196,9 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
             })
     });
     if rule_mode != 0 && rule.is_none() {
-        return;
+        return (0, 0);
     }
+    let memo0 = Memo::default();
     let li = LotIn {
         rule,
         lot: &lot,
@@ -186,6 +209,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         notional: c.n1,
         lots: &c.lots1,
         ix: &ix,
+        memo: &memo0,
     };
     let ctx = format!(
         "{sets:?} natr {natr} drift {drift} pre {pre} ticks stored {} heads {}",
@@ -198,6 +222,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         for (name, r) in [
             ("segment", replay_seg(&c, &li)),
             ("event", replay_ev(&c, &li)),
+            ("fast", replay_fast(&c, &li)),
         ] {
             assert_eq!(
                 (r.exit_ms, r.kind, r.takes, r.n_legs),
@@ -212,13 +237,14 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
                 );
             }
         }
-        return;
+        return (0, 0);
     }
     let ctx = format!("{ctx} rule {rule:?}");
     for (name, r) in [
         ("reference", replay(&c, &li)),
         ("segment", replay_seg(&c, &li)),
         ("event", replay_ev(&c, &li)),
+        ("fast", replay_fast(&c, &li)),
     ] {
         assert!(!r.unres, "{name}: unresolved: {ctx}");
         assert_eq!(r.exit_ms, eng.exit_ms, "{name}: exit_ms: {ctx}");
@@ -239,15 +265,108 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
             );
         }
     }
+    let mut counts = memo0.counts();
+    if rule_mode == 0 {
+        // sibling configs on the same lot share one memo: the event kernel with a warm memo equals the reference kernel
+        let memo = Memo::default();
+        // funding records inside the tape: the money of the lot is checked bit for bit through the result cache too
+        let funds: Vec<Fnd> = (0..3)
+            .map(|_| Fnd {
+                ms: tp[k0 + 1 + rng.below(1500) as usize].0,
+                rate_e8: (rng.below(2000) as i64 - 1000) * 100,
+                mark: p0.abs() + rng.below(100) as i64,
+            })
+            .collect();
+        for it in 0..9 {
+            let sets2 = if it == 0 {
+                sets.clone()
+            } else {
+                random_sets(rng, Some(sets.as_slice()))
+            };
+            let mut p2 = Params::base();
+            for (k, v) in &sets2 {
+                p2.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
+            }
+            if p2.validate().is_err() {
+                continue;
+            }
+            let Ok(c2) = ExitC::new(&p2.exit, s, 0) else {
+                continue;
+            };
+            let li2 = LotIn {
+                rule: None,
+                lot: &lot,
+                ticks: &ticks,
+                lp,
+                unit_tp: natr,
+                unit_tr: natr,
+                notional: c2.n1,
+                lots: &c2.lots1,
+                ix: &ix,
+                memo: &memo,
+            };
+            let r0 = replay(&c2, &li2);
+            for (name, r) in [
+                ("event", replay_ev(&c2, &li2)),
+                ("fast", replay_fast(&c2, &li2)),
+            ] {
+                assert_eq!(
+                    (r.exit_ms, r.kind, r.takes, r.n_legs),
+                    (r0.exit_ms, r0.kind, r0.takes, r0.n_legs),
+                    "warm memo {name}: {sets2:?} {ctx}"
+                );
+                for (a, b) in r.legs[..r.n_legs].iter().zip(&r0.legs) {
+                    assert_eq!(
+                        (a.ms, a.px, a.u, a.maker),
+                        (b.ms, b.px, b.u, b.maker),
+                        "warm memo {name}: leg: {sets2:?} {ctx}"
+                    );
+                }
+            }
+            // the lot's outcome with its money, every kernel; the decomposed kernel twice (computed, then from the result cache)
+            let o0 = lot_out(&c2, Kernel::Reference, &li2, &funds);
+            let key = |o: &super::kernel::LotOut| {
+                (
+                    o.exit_ms,
+                    o.kind,
+                    o.takes,
+                    o.unres,
+                    o.gross.to_bits(),
+                    o.fees.to_bits(),
+                    o.funding.to_bits(),
+                )
+            };
+            for (name, k) in [
+                ("segment", Kernel::Segment),
+                ("event", Kernel::Event),
+                ("fast", Kernel::Fast),
+                ("fast again", Kernel::Fast),
+            ] {
+                let o = lot_out(&c2, k, &li2, &funds);
+                assert_eq!(key(&o), key(&o0), "lot outcome {name}: {sets2:?} {ctx}");
+            }
+        }
+        let c2 = memo.counts();
+        counts = (counts.0 + c2.0, counts.1 + c2.1);
+    }
     assert_eq!(s * e, eng.entry_px, "entry px: {ctx}");
+    counts
 }
 
 #[test]
 fn kernel_equals_engine_on_random_tapes() {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+    let (mut fast, mut fell) = (0, 0);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 0);
+        let (f, b) = one_case(&mut rng, [-1, 0, 1][i % 3], 0);
+        fast += f;
+        fell += b;
     }
+    // the decomposed kernel runs the configs without a rule (and with a usable trail); the check above must have exercised it, not the fallback
+    assert!(
+        fast > 20 * fell.max(1),
+        "decomposed kernel ran {fast} lots, fell back {fell}"
+    );
 }
 
 /// A rule exit at the ms of a tape tick equals the engine's external exit (`xd_ms`): own exit first on the tick, then the time exit at market on the first trade not earlier than the moment,
@@ -256,7 +375,7 @@ fn kernel_equals_engine_on_random_tapes() {
 fn rule_exit_equals_engine_external_exit() {
     let mut rng = Rng(0x1234_5678_9ABC_DEF1);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 1);
+        let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 1);
     }
 }
 
@@ -265,7 +384,7 @@ fn rule_exit_equals_engine_external_exit() {
 fn rule_exit_before_the_entry_equals_engine() {
     let mut rng = Rng(0x5151_5151_ABAB_0101);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 3);
+        let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 3);
     }
 }
 
@@ -274,8 +393,60 @@ fn rule_exit_before_the_entry_equals_engine() {
 fn rule_exit_kernels_agree_between_ticks() {
     let mut rng = Rng(0x0F0F_1234_ABCD_9876);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 2);
+        let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 2);
     }
+}
+
+/// The caches of the decomposed kernel are keyed by fingerprints of the config inputs; a collision between configs with different inputs is made impossible per block (`resolve_fingerprints`).
+#[test]
+fn fingerprint_collisions_are_resolved() {
+    let mk = |sets: &[(&str, &str)]| {
+        let mut p = Params::base();
+        for (k, v) in sets {
+            p.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
+        }
+        ExitC::new(&p.exit, -1, 0).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let a = mk(&[("n_tp", "8"), ("t_low", "1")]);
+    let a2 = mk(&[("n_tp", "8"), ("t_low", "1"), ("s", "3")]);
+    let b = mk(&[("n_tp", "8"), ("t_low", "1.5")]);
+    let q = mk(&[("n_tp", "8"), ("t_low", "1"), ("q", "70")]);
+    // the same inputs, the same fingerprints (the stop does not enter them); different inputs, different ones
+    assert_eq!((a.fp, a.lfp), (a2.fp, a2.lfp));
+    assert!(a.same_inputs(&a2) && !a.same_inputs(&b) && !a.same_inputs(&q));
+    assert!(a.same_ladder(&q) && !a.same_ladder(&b));
+    assert_ne!(a.fp, b.fp);
+    assert_ne!(a.fp, q.fp);
+    assert_eq!(a.lfp, q.lfp);
+    // forced collisions: the later config of a pair with different inputs is salted
+    let (mut b1, mut q1, mut a3) = (b.clone(), q.clone(), a2.clone());
+    b1.fp = a.fp;
+    b1.lfp = a.lfp;
+    q1.fp = a.fp;
+    a3.fp = a.fp;
+    let mut cs = vec![
+        Some(a.clone()),
+        Some(b1),
+        Some(q1),
+        Some(a3),
+        Some(b.clone()),
+    ];
+    let salted = resolve_fingerprints(&mut cs);
+    assert!(salted >= 3, "salted {salted}");
+    let c: Vec<&ExitC> = cs.iter().flatten().collect();
+    for i in 0..c.len() {
+        for j in 0..i {
+            // soundness: equal fingerprints only for equal inputs (a salted config may lose a hit, never gain a wrong one)
+            assert!(c[i].fp != c[j].fp || c[i].same_inputs(c[j]), "fp {i} {j}");
+            assert!(
+                c[i].lfp != c[j].lfp || c[i].same_ladder(c[j]),
+                "lfp {i} {j}"
+            );
+        }
+    }
+    // no collision: nothing is touched
+    let mut ok = vec![Some(a), Some(b), Some(q)];
+    assert_eq!(resolve_fingerprints(&mut ok), 0);
 }
 
 #[test]
