@@ -237,6 +237,7 @@ fn verify_box(
     let mut rng = want.id ^ 0x9E37_79B9_7F4A_7C15;
     for k in 0..nchk {
         let mut cell = b.lo;
+        #[allow(clippy::needless_range_loop)]
         for a in 0..n {
             let span = u64::from(b.hi[a] - b.lo[a]) + 1;
             cell[a] = match k {

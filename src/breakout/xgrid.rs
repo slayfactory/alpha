@@ -241,9 +241,8 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
                     if shown < 12 {
                         shown += 1;
                         eprintln!(
-                            "MISMATCH {} ({} kernel) sig_ms {} sym {}: net {:.9} vs engine {:.9}; exit_ms {} vs {}; kind {} vs {}; unres {}",
+                            "MISMATCH {} ({seg:?} kernel) sig_ms {} sym {}: net {:.9} vs engine {:.9}; exit_ms {} vs {}; kind {} vs {}; unres {}",
                             v.name,
-                            format!("{seg:?}"),
                             sg.sig_ms,
                             sg.sym,
                             o.net,

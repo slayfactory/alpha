@@ -35,11 +35,11 @@ impl Hier {
         let n = lim.min(l0.len());
         let mut i = k0;
         while i < n {
-            if i % (B * B) == 0 && i + B * B <= n && self.l2[i / (B * B)] > x {
+            if i.is_multiple_of(B * B) && i + B * B <= n && self.l2[i / (B * B)] > x {
                 i += B * B;
                 continue;
             }
-            if i % B == 0 && i + B <= n && self.l1[i / B] > x {
+            if i.is_multiple_of(B) && i + B <= n && self.l1[i / B] > x {
                 i += B;
                 continue;
             }

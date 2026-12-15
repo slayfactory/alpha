@@ -124,7 +124,7 @@ pub struct LotIn<'a> {
 /// `floor(num / den)` for `num ≥ 0` without a 128-bit division: an `f64` estimate (within ±1 of the quotient for the magnitudes of the tables), then the exact correction with 128-bit products.
 #[inline(always)]
 fn qdiv(num: i128, den: i64) -> i64 {
-    if num < 0 || num > (1i128 << 100) {
+    if !(0..=(1i128 << 100)).contains(&num) {
         return (num / i128::from(den)) as i64;
     }
     let d = i128::from(den);
