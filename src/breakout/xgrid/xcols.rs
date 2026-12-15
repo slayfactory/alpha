@@ -360,11 +360,11 @@ impl Xcols {
         for _ in 0..meta.rows {
             for (i, c) in meta.cols.iter().enumerate() {
                 if c.kind == "i32" {
-                    let v = i32::from_le_bytes(b[o..o + 4].try_into().expect("4 bytes"));
+                    let v = i32::from_le_bytes(b[o..o + 4].try_into()?);
                     x.i32s[x.slot[i]].push(v);
                     o += 4;
                 } else {
-                    let v = i64::from_le_bytes(b[o..o + 8].try_into().expect("8 bytes"));
+                    let v = i64::from_le_bytes(b[o..o + 8].try_into()?);
                     x.i64s[x.slot[i]].push(v);
                     o += 8;
                 }
@@ -875,13 +875,23 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    /// The exit fill of a fire at epoch ms `f`: the first tick with `ms ≥ f + latx` after the entry on the exit side (`bm == false` for a short), not after the horizon.
+    /// The exit fill of a fire at epoch ms `f`, as the engine's external exit (`xx`, TK-951) does it: the trigger is the first trade not earlier than `f` after the entry; the order arrives
+    /// `latx` later; the fill is the first trade of the exit side (`bm == false` for a short) with `ms ≥ trigger + latx` — the trigger trade itself only when `latx = 0` and it is on the exit
+    /// side — not after the horizon. (`f` at a trade's own moment gives the same fill as `ms ≥ f + latx`; between trades the engine's fill is later by the gap to the trigger trade.)
     fn fire(&self, f: Option<i64>) -> Fire {
         let Some(f) = f else { return NEVER };
         let sp = self.sp;
-        let want = f + self.cfg.latx;
         let end = self.si.ent + self.cfg.horizon_ms;
-        let mut j = sp.t.partition_point(|&t| t < want).max(self.ie);
+        let jt = sp.t.partition_point(|&t| t < f).max(self.ie);
+        let Some(&tt) = sp.t.get(jt) else {
+            return Fire {
+                ms: f - self.cfg.t0,
+                fill_ms: i64::MAX,
+                fill_p: 0,
+            };
+        };
+        let want = tt + self.cfg.latx;
+        let mut j = sp.t.partition_point(|&t| t < want).max(jt);
         while j < sp.t.len() && sp.t[j] <= end {
             if !self.cfg.x_side || !sp.bm[j] {
                 return Fire {
@@ -1278,14 +1288,18 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(&d) = need.get(i) else { break };
                         if let Some(v) = btc_day(&mut c, d) {
-                            res.lock().expect("btc lock").insert(d, v);
+                            res.lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                .insert(d, v);
                         }
                     }
                 });
             }
         });
         BtcTab {
-            days: res.into_inner().expect("btc lock"),
+            days: res
+                .into_inner()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
         }
     };
     // by coin
@@ -1297,7 +1311,7 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
     }
     let mut groups: Vec<(u16, Vec<usize>)> = by.into_iter().collect();
     for g in &mut groups {
-        g.1.sort_by_key(|&i| ins[i].expect("lot").ent);
+        g.1.sort_by_key(|&i| ins[i].map_or(0, |x| x.ent));
     }
     groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
     let next = AtomicUsize::new(0);
@@ -1316,14 +1330,17 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
                     };
                     let name = &tb.meta.syms[usize::from(*sym)];
                     for &i in rows {
-                        let si = ins[i].expect("lot");
+                        let Some(si) = ins[i] else { continue };
                         sp.fetch(&mut c, name, si.ent - PRE_MS, si.ent + POST_MS);
                         let mut ro = RowOut::default();
                         let n = compute(&sp, &si, &cfg, &btc, &mut sc, &mut ro);
                         local.push((i, ro, n.missing_days, n.ref_after_sig, n.p0_differs));
                     }
                 }
-                results.lock().expect("results lock").extend(local);
+                results
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .extend(local);
             });
         }
     });
@@ -1331,7 +1348,10 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
     let (mut nmiss, mut nref, mut np0) = (0usize, 0usize, 0usize);
     let nfire = fire_names().len();
     let nval = value_specs().len();
-    for (i, ro, a, b, c) in results.into_inner().expect("results lock") {
+    for (i, ro, a, b, c) in results
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    {
         rows[i] = ro;
         nmiss += usize::from(a);
         nref += usize::from(b);

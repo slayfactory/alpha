@@ -438,7 +438,7 @@ fn null_draws<P: Panel>(p: &P, cfg: &WfCfg, folds: usize) -> Vec<DrawRows> {
             })
             .collect();
         hs.into_iter()
-            .map(|h| h.join().expect("a null-draw worker panicked"))
+            .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
             .collect()
     });
     for part in parts {

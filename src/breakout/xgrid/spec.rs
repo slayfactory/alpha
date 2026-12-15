@@ -85,6 +85,13 @@ pub fn parse_spec(text: &str) -> Result<Vec<Axis>> {
     Ok(axes)
 }
 
+/// The engine's reference cells may carry the external exit `xx` (TK-951), which the grid reads as the rule column `xr` (the reference of the rule-exit parity): everything else as `check_supported`.
+pub fn check_supported_xref(p: &Params, base: &Params) -> Result<()> {
+    let mut q = p.clone();
+    q.exit.xx = base.exit.xx;
+    check_supported(&q, base)
+}
+
 /// Names the first differing field when `p` leaves the supported set around the table's base config.
 pub fn check_supported(p: &Params, base: &Params) -> Result<()> {
     let mut q = p.clone();
@@ -140,6 +147,8 @@ pub enum Source {
         base: Params,
         exit_axes: Vec<Axis>,
         pgrid: PGrid,
+        /// The fire columns of the tables (`xcols`): the values of the exit key `xr` (`none` = no rule).
+        fire_names: Vec<String>,
     },
     /// Explicit engine lines: variant `i` = E `i` with its own single portfolio config.
     List {
@@ -147,6 +156,48 @@ pub enum Source {
         exits: Vec<ExitC>,
         ports: Vec<PortC>,
     },
+}
+
+/// The exit key of the rule exit: the name of a fire column of `xcols` (the earlier of the position's own exit and the rule's fire exits), `none` = no rule.
+pub const RULE_KEY: &str = "xr";
+
+/// Index of a rule name in the fire columns; `none` → no rule; an unknown name is an error naming the first columns.
+fn rule_index(name: &str, fire_names: &[String]) -> Result<Option<usize>> {
+    if name == "none" {
+        return Ok(None);
+    }
+    match fire_names.iter().position(|n| n == name) {
+        Some(i) => Ok(Some(i)),
+        None if fire_names.is_empty() => {
+            bail!("xr={name}: the tables have no rule columns (run `alpha breakout xcols` on them)")
+        }
+        None => bail!(
+            "xr={name}: not a fire column of the tables (first of {}: {})",
+            fire_names.len(),
+            fire_names
+                .iter()
+                .take(6)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+/// `xr=NAME` out of a cell line: (the line without it, the name).
+fn take_rule(line: &str) -> (String, Option<String>) {
+    let mut rule = None;
+    let kept: Vec<&str> = line
+        .split_whitespace()
+        .filter(|t| match t.strip_prefix("xr=") {
+            Some(v) => {
+                rule = Some(v.to_string());
+                false
+            }
+            None => true,
+        })
+        .collect();
+    (kept.join(" "), rule)
 }
 
 fn radix(mut i: u64, axes: &[Axis]) -> Vec<usize> {
@@ -164,7 +215,13 @@ fn count(axes: &[Axis]) -> u64 {
 }
 
 impl Source {
-    pub fn from_spec(base: &Params, axes: Vec<Axis>, side: i64, lat_ms: i64) -> Result<Source> {
+    pub fn from_spec(
+        base: &Params,
+        axes: Vec<Axis>,
+        side: i64,
+        lat_ms: i64,
+        fire_names: &[String],
+    ) -> Result<Source> {
         let (mut ex_ax, mut po_ax) = (Vec::new(), Vec::new());
         for a in axes {
             if PORT_KEYS.contains(&a.key.as_str()) {
@@ -179,7 +236,16 @@ impl Source {
             base: base.clone(),
             exit_axes: ex_ax,
             pgrid,
+            fire_names: fire_names.to_vec(),
         };
+        // every rule name must be a fire column of the tables (a typo is not a silent `none`)
+        if let Source::Grid { exit_axes, .. } = &src {
+            for a in exit_axes.iter().filter(|a| a.key == RULE_KEY) {
+                for v in &a.vals {
+                    rule_index(v, fire_names)?;
+                }
+            }
+        }
         // compile the first and the last exit config now: an unsupported key or a bad value stops the run before the work starts
         for e in [0, src.e_count().saturating_sub(1)] {
             src.exit_at(e, side, lat_ms)?;
@@ -187,17 +253,29 @@ impl Source {
         Ok(src)
     }
 
-    pub fn from_lines(base: &Params, text: &str, side: i64, lat_ms: i64) -> Result<Source> {
+    pub fn from_lines(
+        base: &Params,
+        text: &str,
+        side: i64,
+        lat_ms: i64,
+        fire_names: &[String],
+    ) -> Result<Source> {
         let (mut names, mut exits, mut ports) = (Vec::new(), Vec::new(), Vec::new());
         for line in text.lines() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
-            let (id, p) = parse_variant_on(line, base).with_context(|| line.to_string())?;
+            // `xr=<fire column>` is not an engine key: taken out of the line before the engine parses it
+            let (line, rule) = take_rule(line);
+            let (id, p) = parse_variant_on(&line, base).with_context(|| line.to_string())?;
             check_supported(&p, base).with_context(|| id.clone())?;
             names.push(id);
-            exits.push(ExitC::new(&p.exit, side, lat_ms)?);
+            let mut ec = ExitC::new(&p.exit, side, lat_ms)?;
+            if let Some(r) = rule {
+                ec.rule = rule_index(&r, fire_names)?;
+            }
+            exits.push(ec);
             ports.push(PortC::new(&p)?);
         }
         Ok(Source::List {
@@ -225,15 +303,25 @@ impl Source {
     pub fn exit_at(&self, e: u64, side: i64, lat_ms: i64) -> Result<ExitC> {
         match self {
             Source::Grid {
-                base, exit_axes, ..
+                base,
+                exit_axes,
+                fire_names,
+                ..
             } => {
                 let mut p = base.clone();
+                let mut rule = None;
                 for (a, &k) in exit_axes.iter().zip(&radix(e, exit_axes)) {
-                    p.set(&a.key, &a.vals[k])?;
+                    if a.key == RULE_KEY {
+                        rule = rule_index(&a.vals[k], fire_names)?;
+                    } else {
+                        p.set(&a.key, &a.vals[k])?;
+                    }
                 }
                 p.validate()?;
                 check_supported(&p, base)?;
-                ExitC::new(&p.exit, side, lat_ms)
+                let mut c = ExitC::new(&p.exit, side, lat_ms)?;
+                c.rule = rule;
+                Ok(c)
             }
             Source::List { exits, .. } => Ok(exits[e as usize].clone()),
         }

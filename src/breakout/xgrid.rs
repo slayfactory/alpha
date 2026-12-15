@@ -44,13 +44,15 @@ pub struct XOpts {
     pub verify_boxes: usize,
     pub rung: u8,
     pub eblock: usize,
+    pub xe_cols: Option<String>,
 }
 
 /// Tables of the windows, chronological by the first owned day.
 fn load_views(dirs: &[PathBuf], threads: usize) -> Result<Vec<walk::View>> {
     // tables are read (and indexed) in parallel, `threads` at a time
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let slots: Vec<std::sync::Mutex<Option<Result<table::Table>>>> =
+    type Slot = Result<(table::Table, kernel::RuleTab)>;
+    let slots: Vec<std::sync::Mutex<Option<Slot>>> =
         dirs.iter().map(|_| std::sync::Mutex::new(None)).collect();
     std::thread::scope(|sc| {
         for _ in 0..threads.max(1).min(dirs.len().max(1)) {
@@ -59,7 +61,17 @@ fn load_views(dirs: &[PathBuf], threads: usize) -> Result<Vec<walk::View>> {
                 if i >= dirs.len() {
                     break;
                 }
-                let r = table::Table::read(&dirs[i]);
+                let r = table::Table::read(&dirs[i]).and_then(|t| {
+                    // the rule columns beside the table, when `breakout xcols` has been run on it
+                    let rt = if dirs[i].join("xcols.json").exists() {
+                        let x = xcols::Xcols::read(&dirs[i])?;
+                        x.check_rows(&t.sigs, &t.meta.syms)?;
+                        kernel::RuleTab::from_xcols(&x)
+                    } else {
+                        kernel::RuleTab::default()
+                    };
+                    Ok((t, rt))
+                });
                 if let Ok(mut g) = slots[i].lock() {
                     *g = Some(r);
                 }
@@ -74,8 +86,75 @@ fn load_views(dirs: &[PathBuf], threads: usize) -> Result<Vec<walk::View>> {
             None => bail!("a table was not read"),
         }
     }
-    tbs.sort_by(|a, b| a.meta.own_lo.cmp(&b.meta.own_lo));
-    Ok(tbs.into_iter().map(walk::View::new).collect())
+    tbs.sort_by(|a, b| a.0.meta.own_lo.cmp(&b.0.meta.own_lo));
+    let views: Vec<walk::View> = tbs
+        .into_iter()
+        .map(|(t, rt)| {
+            let mut v = walk::View::new(t);
+            v.rules = rt;
+            v
+        })
+        .collect();
+    if let Some(v0) = views.first() {
+        if let Some(v) = views.iter().find(|v| v.rules.names != v0.rules.names) {
+            bail!(
+                "the rule columns of window {} differ from those of {}",
+                v.name,
+                v0.name
+            );
+        }
+    }
+    Ok(views)
+}
+
+/// The engine's external-exit file (`P42_XE`, TK-951): per named rule column (cell = its place in the list, from 1) and per signal that has a lot and a fire, the signal and the fire moment in epoch ms.
+fn write_xe(views: &[walk::View], cols: &str, out: &std::path::Path) -> Result<()> {
+    use std::fmt::Write as _;
+    let names: Vec<&str> = cols
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut text = String::from("cell,sym,sig_ms,t_ms\n");
+    // windows overlap by their warm-up days: one row per (cell, coin, signal), the engine refuses a repeat
+    let mut seen = std::collections::HashSet::new();
+    for v in views {
+        for (k, n) in names.iter().enumerate() {
+            let Some(ci) = v.rules.names.iter().position(|x| x == n) else {
+                bail!("xe-cols: `{n}` is not a fire column of window {}", v.name);
+            };
+            for (i, sg) in v.tb.sigs.iter().enumerate() {
+                let Some(r) = v.rules.at(Some(ci), i) else {
+                    continue;
+                };
+                if sg.lot_lo == u32::MAX {
+                    continue;
+                }
+                let sym =
+                    v.tb.meta
+                        .syms
+                        .get(usize::from(sg.sym))
+                        .map_or("", String::as_str);
+                if !seen.insert((k, sym.to_string(), sg.sig_ms + v.t0)) {
+                    continue;
+                }
+                let _ = writeln!(
+                    text,
+                    "{},{sym},{},{}",
+                    k + 1,
+                    sg.sig_ms + v.t0,
+                    r.fire_ms + v.t0
+                );
+            }
+        }
+    }
+    fs::write(out.join("xe.csv"), text)?;
+    eprintln!(
+        "xgrid: {} rule columns written to {}/xe.csv",
+        names.len(),
+        out.display()
+    );
+    Ok(())
 }
 
 pub fn run(o: XOpts) -> Result<()> {
@@ -104,12 +183,21 @@ pub fn run(o: XOpts) -> Result<()> {
     if o.check {
         return check(&views, &base, side, lat_ms);
     }
+    if let Some(cols) = &o.xe_cols {
+        return write_xe(&views, cols, &o.out);
+    }
     let text_of = |p: &PathBuf| fs::read_to_string(p).with_context(|| p.display().to_string());
     let src = match (&o.spec, &o.variants) {
-        (Some(s), None) => {
-            spec::Source::from_spec(&base, spec::parse_spec(&text_of(s)?)?, side, lat_ms)?
+        (Some(s), None) => spec::Source::from_spec(
+            &base,
+            spec::parse_spec(&text_of(s)?)?,
+            side,
+            lat_ms,
+            &views[0].rules.names,
+        )?,
+        (None, Some(v)) => {
+            spec::Source::from_lines(&base, &text_of(v)?, side, lat_ms, &views[0].rules.names)?
         }
-        (None, Some(v)) => spec::Source::from_lines(&base, &text_of(v)?, side, lat_ms)?,
         _ => bail!("xgrid: exactly one of --spec / --variants"),
     };
     if o.parity {
@@ -233,7 +321,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
                 kernel::Kernel::Segment,
                 kernel::Kernel::Event,
             ] {
-                let o = kernel::sig_out(&c, &v.tb, sg, seg);
+                let o = kernel::sig_out(&c, &v.tb, sg, seg, None);
                 let d = (o.net - sg.ref_net).abs();
                 maxd = maxd.max(d);
                 let kind_ok = o.kind == sg.ref_kind;

@@ -648,7 +648,7 @@ impl Dump {
                 })
                 .collect();
             hs.into_iter()
-                .map(|h| h.join().expect("a prefault worker panicked"))
+                .map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
                 .collect()
         });
         res.into_iter().collect::<Result<Vec<()>>>()?;

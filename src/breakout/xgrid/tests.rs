@@ -2,7 +2,7 @@
 //! The parity on real windows (trade by trade against the engine's cells) is `tools/p42/tk1108/parity.py`.
 
 use super::index::LotIdx;
-use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn};
+use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn, Rule};
 use super::spec::parse_values;
 use super::table::{kind_code, walk_tape, Lot, Table, XTick};
 use super::walk::bucket_of;
@@ -65,7 +65,8 @@ fn lc(lp: i64) -> LevelCtx {
     }
 }
 
-fn one_case(rng: &mut Rng, drift: i64) {
+/// `rule_mode`: 0 — no rule; 1 — an external exit at the ms of a tape tick, against the engine's `xd_ms` (`xx`, TK-951); 2 — a rule moment between ticks (no engine twin: the three kernels must agree).
+fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
     let tp = tape(rng, 3000, drift);
     let k0 = 5usize;
     let side = Side::Short;
@@ -102,6 +103,11 @@ fn one_case(rng: &mut Rng, drift: i64) {
     let ex = &p.exit;
     // TK-787 (`rp`): the level touched between the signal and the fill
     let pre = rng.below(3) == 0;
+    let rule_fire = match rule_mode {
+        0 => None,
+        1 => Some(tp[k0 + 1 + rng.below(1500) as usize].0),
+        _ => Some(tp[k0 + 1 + rng.below(1500) as usize].0 + rng.below(40) as i64 + 1),
+    };
     // the engine
     let mut it = tp[k0 + 1..].iter().copied();
     let eng = sim_fill(
@@ -114,6 +120,7 @@ fn one_case(rng: &mut Rng, drift: i64) {
         FillOpts {
             lc: Some(LevelCtx {
                 pre: pre.then_some((entry_ms, false)),
+                xd_ms: if rule_mode == 1 { rule_fire } else { None },
                 ..lc(lp)
             }),
             ..FillOpts::default()
@@ -148,7 +155,23 @@ fn one_case(rng: &mut Rng, drift: i64) {
     };
     let c = ExitC::new(ex, s, 0).unwrap_or_else(|e| panic!("{e}"));
     let ix = LotIdx::build(&lot, &ticks);
+    // the rule's exit fill as `xcols` takes it: the first exit-side tick at or after `fire + latx` after the entry (frame price)
+    let rule = rule_fire.and_then(|f| {
+        let want = f + ex.lat_exit_ms;
+        tp[k0 + 1..]
+            .iter()
+            .find(|&&(ms, _, bm)| ms >= want && (!ex.x_side || !bm))
+            .map(|&(ms, px, _)| Rule {
+                fire_ms: f,
+                fill_ms: ms,
+                fill_p: s * px,
+            })
+    });
+    if rule_mode != 0 && rule.is_none() {
+        return;
+    }
     let li = LotIn {
+        rule,
         lot: &lot,
         ticks: &ticks,
         lp,
@@ -164,6 +187,28 @@ fn one_case(rng: &mut Rng, drift: i64) {
         ix.hd.len()
     );
     // the reference, the segment and the event kernel must all equal the engine
+    if rule_mode == 2 {
+        let r0 = replay(&c, &li);
+        for (name, r) in [
+            ("segment", replay_seg(&c, &li)),
+            ("event", replay_ev(&c, &li)),
+        ] {
+            assert_eq!(
+                (r.exit_ms, r.kind, r.takes, r.n_legs),
+                (r0.exit_ms, r0.kind, r0.takes, r0.n_legs),
+                "{name} vs reference with a rule: {ctx} {rule:?}"
+            );
+            for (a, b) in r.legs[..r.n_legs].iter().zip(&r0.legs) {
+                assert_eq!(
+                    (a.ms, a.px, a.u, a.maker),
+                    (b.ms, b.px, b.u, b.maker),
+                    "{name}: leg: {ctx} {rule:?}"
+                );
+            }
+        }
+        return;
+    }
+    let ctx = format!("{ctx} rule {rule:?}");
     for (name, r) in [
         ("reference", replay(&c, &li)),
         ("segment", replay_seg(&c, &li)),
@@ -195,7 +240,26 @@ fn one_case(rng: &mut Rng, drift: i64) {
 fn kernel_equals_engine_on_random_tapes() {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3]);
+        one_case(&mut rng, [-1, 0, 1][i % 3], 0);
+    }
+}
+
+/// A rule exit at the ms of a tape tick equals the engine's external exit (`xd_ms`): own exit first on the tick, then the time exit at market on the first trade not earlier than the moment,
+/// takes keep filling until its fill.
+#[test]
+fn rule_exit_equals_engine_external_exit() {
+    let mut rng = Rng(0x1234_5678_9ABC_DEF1);
+    for i in 0..4000 {
+        one_case(&mut rng, [-1, 0, 1][i % 3], 1);
+    }
+}
+
+/// A rule moment between ticks: the segment and the event kernel equal the reference kernel.
+#[test]
+fn rule_exit_kernels_agree_between_ticks() {
+    let mut rng = Rng(0x0F0F_1234_ABCD_9876);
+    for i in 0..4000 {
+        one_case(&mut rng, [-1, 0, 1][i % 3], 2);
     }
 }
 

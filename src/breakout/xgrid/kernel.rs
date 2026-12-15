@@ -4,7 +4,8 @@
 
 use super::index::{LotIdx, NO_ORD};
 use super::table::{
-    Fnd, Lot, Sig, Table, XTick, K_R, NONE_SEQ, X_BE, X_FORCED, X_RETURN, X_STOP, X_TAKES, X_TRAIL,
+    Fnd, Lot, Sig, Table, XTick, K_R, NONE_SEQ, X_BE, X_FORCED, X_RETURN, X_RULE, X_STOP, X_TAKES,
+    X_TRAIL,
 };
 use crate::breakout::costs::leg_fee_bps;
 use crate::breakout::data::SCALE;
@@ -18,6 +19,8 @@ pub const MAXTP: usize = 24;
 /// An exit config compiled once per variant: everything that does not depend on the signal.
 #[derive(Clone, Debug)]
 pub struct ExitC {
+    /// The rule column of the variant (an index into the views' `RuleTab`): the exit is the earlier of the position's own exit and the rule's fire.
+    pub rule: Option<usize>,
     pub s: i64,
     pub n_tp: usize,
     pub mults: [i64; MAXTP],
@@ -67,6 +70,7 @@ impl ExitC {
             }
         }
         Ok(ExitC {
+            rule: None,
             s,
             n_tp: ex.n_tp,
             mults,
@@ -109,7 +113,56 @@ pub struct LotRes {
     pub unres: bool,
 }
 
+/// A rule exit of a signal (`xcols.rs` fire column): the rule fires at `fire_ms` and its exit order fills at `(fill_ms, fill_p)` (frame price). The position's own exit wins when its trigger tick
+/// is at or before `fire_ms`; otherwise the exit is pending from the first tick after `fire_ms` and takes keep filling on the ticks before `fill_ms`.
+#[derive(Clone, Copy, Debug)]
+pub struct Rule {
+    pub fire_ms: i64,
+    pub fill_ms: i64,
+    pub fill_p: i64,
+}
+
+/// The fire columns of a window (`xcols.rs`) as plain arrays by rule index: `fire` (the moment the rule fires), `fill_ms`, `fill_p` (the exit fill, frame price); `i64::MAX` = never.
+#[derive(Clone, Debug, Default)]
+pub struct RuleTab {
+    pub names: Vec<String>,
+    pub fire: Vec<Vec<i64>>,
+    pub fill_ms: Vec<Vec<i64>>,
+    pub fill_p: Vec<Vec<i64>>,
+}
+
+impl RuleTab {
+    /// The rule of signal row `i` under rule column `col`: `None` when the variant has no rule, the rule never fires or its fill is not inside the horizon.
+    #[inline]
+    pub fn at(&self, col: Option<usize>, i: usize) -> Option<Rule> {
+        let k = col?;
+        let f = *self.fire.get(k)?.get(i)?;
+        let m = *self.fill_ms.get(k)?.get(i)?;
+        (f != i64::MAX && m != i64::MAX).then(|| Rule {
+            fire_ms: f,
+            fill_ms: m,
+            fill_p: self.fill_p[k][i],
+        })
+    }
+
+    /// The fire columns of a read `xcols` directory, rows checked against the table.
+    pub fn from_xcols(x: &super::xcols::Xcols) -> RuleTab {
+        let mut t = RuleTab::default();
+        for n in x.fire_cols() {
+            if let Some(f) = x.fire(n) {
+                t.names.push(n.to_string());
+                t.fire.push(f.ms.to_vec());
+                t.fill_ms.push(f.fill_ms.to_vec());
+                t.fill_p.push(f.fill_p.to_vec());
+            }
+        }
+        t
+    }
+}
+
 pub struct LotIn<'a> {
+    /// The rule exit of this signal, if the variant has one and it fires and fills inside the horizon.
+    pub rule: Option<Rule>,
     pub lot: &'a Lot,
     pub ticks: &'a [XTick],
     pub lp: i64,
@@ -126,6 +179,12 @@ pub struct LotIn<'a> {
 /// correction with 128-bit products (inline multiplies). Outside that range — or for a negative product — the engine's own division.
 #[inline(always)]
 fn mdiv(a: i64, b: i64, c: i64, den: i64) -> i64 {
+    // the common case: the product fits in 64 bits, and the division by a constant is a multiply and a shift
+    if let Some(n) = a.checked_mul(b).and_then(|x| x.checked_mul(c)) {
+        if n >= 0 {
+            return n / den;
+        }
+    }
     // multiplied by the reciprocal (a constant after inlining): the estimate only has to be within a few units, the correction below is exact
     let est = a as f64 * b as f64 * c as f64 * (1.0 / den as f64);
     let num = i128::from(a) * i128::from(b) * i128::from(c);
@@ -333,8 +392,18 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
     let mut exit: Option<(i64, i64, u8)> = None;
     let mut pending: Option<(u32, i64, i64, u8)> = None;
     for t in li.ticks {
-        if let Some((xseq, ..)) = pending {
-            if xseq != NONE_SEQ && t.seq >= xseq {
+        if let (None, Some(r)) = (pending, li.rule) {
+            if t.ms > r.fire_ms {
+                // the rule fired before this tick and no own exit was triggered: the rule's exit order is pending, the fill is the column's
+                pending = Some((0, r.fill_ms, r.fill_p, X_RULE));
+            }
+        }
+        if let Some((xseq, xms, _, kind)) = pending {
+            if kind == X_RULE {
+                if t.ms >= xms {
+                    break;
+                }
+            } else if xseq != NONE_SEQ && t.seq >= xseq {
                 break;
             }
             st.fill_takes(c, t.ms, t.p);
@@ -352,6 +421,12 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
             pending = Some((t.xseq, t.xms, t.xp, kind));
         }
     }
+    if let (None, None, Some(r)) = (exit, pending, li.rule) {
+        // no stored tick after the moment, but the raw tape reached it (the compression drops trailing ticks that change nothing): the rule fires on the way out
+        if r.fire_ms <= li.lot.last_ms {
+            pending = Some((0, r.fill_ms, r.fill_p, X_RULE));
+        }
+    }
     finish(c, li, st, exit, pending)
 }
 
@@ -359,6 +434,10 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
 /// is constant after its head, so the first trigger is the first stored A tick (a strictly falling run of prices) at or below the tightest threshold: found by one comparison against the
 /// segment's last price and a binary search. Exact by the proof in `map.md` (omitted ticks change nothing); checked against `replay` and the engine on random tapes (`tests.rs`).
 pub fn replay_seg(c: &ExitC, li: &LotIn) -> LotRes {
+    if li.rule.is_some() {
+        // a rule fires between stored ticks: the reference kernel is the specification of that case
+        return replay(c, li);
+    }
     let (mut st, lp, rt_d) = init(c, li, true);
     let ticks = li.ticks;
     let heads = &li.ix.hd[..];
@@ -429,7 +508,10 @@ fn first_in_seg(ticks: &[XTick], ix: &LotIdx, k: usize, x: i64, head: bool) -> O
     if head && ticks[h].p <= x {
         return Some(h);
     }
-    let end = ix.hd.get(k + 1).map_or(ticks.len(), |&e| e as usize);
+    let end = ix
+        .hd
+        .get(k + 1)
+        .map_or(ticks.len(), |&e| (e as usize).min(ticks.len()));
     let a = &ticks[h + 1..end];
     let i = a.partition_point(|t| t.p > x);
     (i < a.len()).then_some(h + 1 + i)
@@ -442,12 +524,25 @@ fn first_in_seg(ticks: &[XTick], ix: &LotIdx, k: usize, x: i64, head: bool) -> O
 /// argument in `map.md`; checked against `replay`, `replay_seg` and the engine on random tapes (`tests.rs`). Degenerate trail distances (≤ 0) fall back to the segment kernel.
 pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
     let ix = li.ix;
-    let nh = ix.hd.len();
+    // a rule exit: the own exit is searched only on the ticks at or before `fire_ms` (a truncated view of the same tape and index), the rule decides the rest
+    let tk_full = li.ticks;
+    let (kcut, rule) = match li.rule {
+        // the raw tape must have reached the moment (`last_ms`), else no trade at or after it exists and the rule never fires
+        Some(r) if r.fire_ms <= li.lot.last_ms => {
+            (tk_full.partition_point(|t| t.ms <= r.fire_ms), Some(r))
+        }
+        _ => (tk_full.len(), None),
+    };
+    let nh = if rule.is_some() {
+        ix.hd.partition_point(|&h| (h as usize) < kcut)
+    } else {
+        ix.hd.len()
+    };
     let (mut st, lp, rt_d) = init(c, li, true);
     if nh == 0 || (c.tr && (st.a_dist <= 0 || st.r_dist <= 0)) {
         return replay_seg(c, li);
     }
-    let tk = li.ticks;
+    let tk = &tk_full[..kcut];
     let mut exit: Option<(i64, i64, u8)> = None;
     let mut pending: Option<(u32, i64, i64, u8)> = None;
     // the first tick: always an event
@@ -582,12 +677,30 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
                 let i = ix.rp.partition_point(|&p| p <= tp);
                 let Some(&o) = ix.rord.get(i) else { break };
                 let hi = ix.hd[o as usize] as usize;
-                let tt = &tk[hi];
+                let tt = &tk_full[hi];
                 if hi <= it || (xseq != NONE_SEQ && tt.seq >= xseq) {
                     break;
                 }
                 st.fill_takes(c, tt.ms, tt.p);
             }
+        }
+    } else if let Some(r) = rule {
+        // no own exit on the ticks up to `fire_ms`: the rule's exit order is pending, takes keep filling on the R heads before its fill
+        pending = Some((0, r.fill_ms, r.fill_p, X_RULE));
+        while st.next_tp < st.n {
+            if st.next_tp >= st.tps_known {
+                st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
+                st.tps_known = st.next_tp + 1;
+            }
+            let tp = st.tps[st.next_tp];
+            let i = ix.rp.partition_point(|&p| p <= tp);
+            let Some(&o) = ix.rord.get(i) else { break };
+            let hi = ix.hd[o as usize] as usize;
+            let tt = &tk_full[hi];
+            if hi < kcut || tt.ms >= r.fill_ms {
+                break;
+            }
+            st.fill_takes(c, tt.ms, tt.p);
         }
     }
     finish(c, li, st, exit, pending)
@@ -656,12 +769,13 @@ pub fn kind_name(k: u8) -> &'static str {
         X_FORCED => "forced",
         X_RETURN => "rt",
         X_TAKES => "takes",
+        X_RULE => "tx",
         _ => "other",
     }
 }
 
 /// `run_tick`'s position: lot 1, lot 2 (cancelled when its trigger comes at or after lot 1's exit), the whole-position exit and kind, the money.
-pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel) -> SigOut {
+pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel, rule: Option<Rule>) -> SigOut {
     let run = match kernel {
         Kernel::Reference => replay,
         Kernel::Segment => replay_seg,
@@ -680,6 +794,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel) -> SigOut {
             notional: c.n1,
             lots: &c.lots1,
             ix: h1,
+            rule,
         },
     );
     let (mut gross, mut fees, mut funding) = settle(
@@ -717,6 +832,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel) -> SigOut {
                     notional: c.n2,
                     lots: &c.lots2,
                     ix: h2,
+                    rule,
                 },
             );
             let (g2, f2, u2) = settle(

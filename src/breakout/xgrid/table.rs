@@ -41,6 +41,8 @@ pub const X_TRAIL: u8 = 2;
 pub const X_FORCED: u8 = 3;
 pub const X_RETURN: u8 = 5;
 pub const X_TAKES: u8 = 13;
+/// A rule column fired before the position's own exit (`xcols.rs`): the exit is the rule's own fill.
+pub const X_RULE: u8 = 20;
 pub const X_OTHER: u8 = 99;
 
 pub fn kind_code(k: ExitKind) -> u8 {
@@ -51,6 +53,7 @@ pub fn kind_code(k: ExitKind) -> u8 {
         ExitKind::Forced => X_FORCED,
         ExitKind::Return => X_RETURN,
         ExitKind::Takes => X_TAKES,
+        ExitKind::TimeExit => X_RULE,
         _ => X_OTHER,
     }
 }
@@ -800,7 +803,7 @@ pub fn hook(dir: &Path, id: &str, inp: &BuildIn) -> Result<()> {
             continue;
         }
         let (name, pc) = crate::breakout::params::parse_variant_on(line, inp.base)?;
-        if let Err(e) = super::spec::check_supported(&pc, inp.p) {
+        if let Err(e) = super::spec::check_supported_xref(&pc, inp.p) {
             eprintln!("xgrid xref: cell {name} skipped: {e}");
             continue;
         }

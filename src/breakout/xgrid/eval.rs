@@ -213,6 +213,7 @@ fn walk_all<const REC: bool>(
             c,
             tb: &v.tb,
             seg,
+            rules: &v.rules,
             outs: out,
             stamp: st,
             gen: buf.gen,
@@ -477,7 +478,13 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                     }
                                     for (c, b) in cs.iter().zip(bufs.iter_mut()) {
                                         if let Some(c) = c {
-                                            b.outs[vi][i] = sig_out(c, &v.tb, sg, kernel);
+                                            b.outs[vi][i] = sig_out(
+                                                c,
+                                                &v.tb,
+                                                sg,
+                                                kernel,
+                                                v.rules.at(c.rule, i),
+                                            );
                                             b.stamp[vi][i] = b.gen;
                                         }
                                     }
@@ -584,6 +591,7 @@ pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
         c,
         tb: &v.tb,
         seg: Kernel::Reference,
+        rules: &v.rules,
         outs: &mut outs,
         stamp: &mut stamp,
         gen: 1,

@@ -214,6 +214,9 @@ pub enum BreakoutCommand {
         /// Exit configs per block at rung 6.
         #[arg(long, default_value_t = 32)]
         eblock: usize,
+        /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
+        #[arg(long)]
+        xe_cols: Option<String>,
     },
     /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
     /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
@@ -567,6 +570,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             verify_boxes,
             rung,
             eblock,
+            xe_cols,
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
@@ -584,6 +588,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             verify_boxes,
             rung,
             eblock,
+            xe_cols,
         }),
         BreakoutCommand::Xcols {
             tables,

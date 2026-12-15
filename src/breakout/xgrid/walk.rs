@@ -1,7 +1,7 @@
 //! TK-1108: the portfolio walk over the per-signal outcomes of one exit config (the engine's `Book`: coin busy, cooldown, coin and common stop series, level used up, places) and the
 //! per-variant metrics: net % by month (16 buckets + the 17th), stops n × L, small minuses n × S, wins n × W, worst month, months below 0.
 
-use super::kernel::{sig_out, ExitC, Kernel, SigOut};
+use super::kernel::{sig_out, ExitC, Kernel, RuleTab, SigOut};
 use super::table::{Table, F_DROPPED, F_OWNED, F_WOULD};
 use crate::breakout::data::MIN_MS;
 use crate::breakout::params::Params;
@@ -61,6 +61,8 @@ pub struct View {
     pub nkid: usize,
     pub t0: i64,
     pub name: String,
+    /// The rule columns of the window (empty when the table has no `xcols`).
+    pub rules: RuleTab,
 }
 
 /// Month bucket of an epoch day: 0..16 = 2025-08 … 2026-11 (to 13.11.2026), 16 = the 17th bucket, 255 = outside.
@@ -116,6 +118,7 @@ impl View {
             nkid,
             t0,
             name,
+            rules: RuleTab::default(),
         }
     }
 }
@@ -346,6 +349,7 @@ pub struct LazyOuts<'a> {
     pub c: &'a ExitC,
     pub tb: &'a Table,
     pub seg: Kernel,
+    pub rules: &'a RuleTab,
     pub outs: &'a mut [SigOut],
     pub stamp: &'a mut [u32],
     pub gen: u32,
@@ -355,7 +359,13 @@ impl LazyOuts<'_> {
     #[inline]
     pub fn get(&mut self, i: usize) -> SigOut {
         if self.stamp[i] != self.gen {
-            self.outs[i] = sig_out(self.c, self.tb, &self.tb.sigs[i], self.seg);
+            self.outs[i] = sig_out(
+                self.c,
+                self.tb,
+                &self.tb.sigs[i],
+                self.seg,
+                self.rules.at(self.c.rule, i),
+            );
             self.stamp[i] = self.gen;
         }
         self.outs[i]
