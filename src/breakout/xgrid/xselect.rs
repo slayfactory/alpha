@@ -202,6 +202,33 @@ pub(super) struct PanelIn {
     pub(super) line: String,
     pub(super) base: (usize, u64),
     pub(super) runs: Vec<usize>,
+    /// `where=key=v1|v2;key2=v`: only boxes whose description (first variant) holds every key with one of its values stay
+    /// (TK-1111, a panel without the outsiders of an axis, e.g. no `rf=0` box); empty = all boxes.
+    pub(super) keep: Vec<(String, Vec<String>)>,
+}
+
+/// Whether a description `k=v k2=v2 …` holds every `key` of `keep` with one of its values.
+pub(super) fn desc_matches(desc: &str, keep: &[(String, Vec<String>)]) -> bool {
+    let toks: BTreeMap<&str, &str> = desc
+        .split_whitespace()
+        .filter_map(|t| t.split_once('='))
+        .collect();
+    keep.iter().all(|(k, vs)| {
+        toks.get(k.as_str())
+            .is_some_and(|v| vs.iter().any(|w| w == v))
+    })
+}
+
+fn parse_where(v: &str) -> Result<Vec<(String, Vec<String>)>> {
+    v.split(';')
+        .filter(|t| !t.is_empty())
+        .map(|t| {
+            let (k, vs) = t
+                .split_once('=')
+                .with_context(|| format!("where: `{t}` is not key=v1|v2"))?;
+            Ok((k.to_string(), vs.split('|').map(str::to_string).collect()))
+        })
+        .collect()
 }
 
 pub(super) fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
@@ -224,7 +251,7 @@ pub(super) fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelI
         let mut t = l.split_whitespace();
         ensure!(t.next() == Some("panel"), "panel file: `{l}`");
         let name = t.next().context("panel name")?.to_string();
-        let (mut line, mut base, mut rs) = (String::new(), None, Vec::new());
+        let (mut line, mut base, mut rs, mut keep) = (String::new(), None, Vec::new(), Vec::new());
         for kv in t {
             let (k, v) = kv
                 .split_once('=')
@@ -240,6 +267,7 @@ pub(super) fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelI
                         rs.push(open(d, runs)?);
                     }
                 }
+                "where" => keep = parse_where(v)?,
                 _ => bail!("panel file: unknown key `{k}`"),
             }
         }
@@ -248,6 +276,7 @@ pub(super) fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelI
             line,
             base: base.context("a panel needs base=<dir>:<id>")?,
             runs: rs,
+            keep,
         });
     }
     Ok(out)
@@ -261,6 +290,44 @@ fn tag_of(run: usize, id: u64) -> u64 {
 /// The panel of the runs' boxes with the base cell as the last row (`cells` 1). Rows are tagged `run << 40 | id`.
 fn build_panel(runs: &[Run], p: &PanelIn) -> Result<(MemPanel, usize, u64)> {
     build_panel_cap(runs, p, None)
+}
+
+/// The boxes of the panel's runs that pass its `where` filter, in the order of the panel (run, then variant id).
+fn kept_recs<'a>(runs: &'a [Run], p: &PanelIn) -> Result<Vec<(usize, &'a Rec)>> {
+    let mut out = Vec::new();
+    for &ri in &p.runs {
+        let r = runs.get(ri).context("run index")?;
+        let src = if p.keep.is_empty() {
+            None
+        } else {
+            Some(r.source()?)
+        };
+        for x in &r.recs {
+            if src
+                .as_ref()
+                .is_some_and(|s| !desc_matches(&s.describe(x.id), &p.keep))
+            {
+                continue;
+            }
+            out.push((ri, x));
+        }
+    }
+    Ok(out)
+}
+
+/// The tightest stratum of every row of `build_panel_cap(runs, p, None)` (the same rows, the base cell last at level 0):
+/// the index of the first cap of `caps` (ascending, fixed point) that the box's loss per stop fits, `caps.len()` when none.
+pub(super) fn stratum_levels(runs: &[Run], p: &PanelIn, caps: &[i64]) -> Result<Vec<u8>> {
+    let mut out: Vec<u8> = kept_recs(runs, p)?
+        .into_iter()
+        .map(|(_, x)| {
+            let lps = -loss_per_stop(x);
+            let k = caps.iter().position(|&c| lps <= c).unwrap_or(caps.len());
+            u8::try_from(k).unwrap_or(u8::MAX)
+        })
+        .collect();
+    out.push(0);
+    Ok(out)
 }
 
 /// The loss of one stop of a box over the 17 buckets, fixed point (0 without a stop; negative otherwise).
@@ -282,16 +349,13 @@ pub(super) fn build_panel_cap(
     let mut trials = Vec::new();
     let mut cells = Vec::new();
     let mut nets: Vec<[i32; NM]> = Vec::new();
-    for &ri in &p.runs {
-        let r = runs.get(ri).context("run index")?;
-        for x in &r.recs {
-            if cap.is_some_and(|c| -loss_per_stop(x) > c) {
-                continue;
-            }
-            trials.push(tag_of(ri, x.id));
-            cells.push(x.cells);
-            nets.push(x.net);
+    for (ri, x) in kept_recs(runs, p)? {
+        if cap.is_some_and(|c| -loss_per_stop(x) > c) {
+            continue;
         }
+        trials.push(tag_of(ri, x.id));
+        cells.push(x.cells);
+        nets.push(x.net);
     }
     let records = trials.len() as u64;
     let br = runs.get(p.base.0).context("base run")?;

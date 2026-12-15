@@ -222,7 +222,7 @@ impl Rule {
     }
 }
 
-const UP: i64 = 1 << 40;
+pub(super) const UP: i64 = 1 << 40;
 
 #[derive(Clone, Debug)]
 pub struct WfCfg {
@@ -464,7 +464,7 @@ pub struct DeltaCounts {
     pub null_hits: Option<usize>,
 }
 
-fn splitmix(x: &mut u64) -> u64 {
+pub(super) fn splitmix(x: &mut u64) -> u64 {
     *x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = *x;
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -503,8 +503,8 @@ fn accumulate(scores: &mut [i64], col: &[u8], rule: Rule, sign: i64) {
 
 /// Weight of the worst month in the composite score of the TK-1111 rules (the sum stays below 2^29 fixed-point units,
 /// i.e. 54 000 % of the deposit) and of the count of months at or above 0 (at most 16).
-const WORST_W: i64 = 1 << 30;
-const UPCNT_W: i64 = 1 << 52;
+pub(super) const WORST_W: i64 = 1 << 30;
+pub(super) const UPCNT_W: i64 = 1 << 52;
 
 /// Scores of the non-additive rules over the window `ord[lo..=hi]`, one pass per month column.
 fn window_scores<P: Panel>(
@@ -604,7 +604,7 @@ fn walk<P: Panel, F: FnMut(&Step<'_>)>(
     }
 }
 
-fn pctl<T: Copy>(sorted: &[T], pct: usize) -> T {
+pub(super) fn pctl<T: Copy>(sorted: &[T], pct: usize) -> T {
     sorted[(pct * (sorted.len() - 1) + 50) / 100]
 }
 

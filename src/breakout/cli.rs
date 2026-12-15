@@ -264,6 +264,9 @@ pub enum BreakoutCommand {
         /// With `--titrate`: `key=v1|v2 key2=v` over the description of the first variant of a box.
         #[arg(long, default_value = "")]
         filter: String,
+        /// The reference null (`flip_null`, one reading per pass) instead of the fast one (all readings of a panel in one pass): the same numbers, much slower.
+        #[arg(long)]
+        null_ref: bool,
     },
     /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
     /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
@@ -663,6 +666,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             skip,
             titrate,
             filter,
+            null_ref,
         } => super::xgrid::xnull::run(super::xgrid::xnull::XnOpts {
             panels,
             out,
@@ -674,6 +678,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             skip,
             titrate,
             filter,
+            null_ref,
         }),
         BreakoutCommand::Xcols {
             tables,

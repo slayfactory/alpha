@@ -8,6 +8,7 @@
 
 pub mod batch;
 pub mod eval;
+pub mod fastnull;
 pub mod index;
 pub mod kernel;
 pub mod out;

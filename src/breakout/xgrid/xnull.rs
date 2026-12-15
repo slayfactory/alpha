@@ -21,12 +21,13 @@ use std::time::Instant;
 
 use anyhow::{ensure, Context, Result};
 
+use super::fastnull::{flip_null_many, FastNull, Reading};
 use super::out::FX_SCALE;
 use super::select::{
     flip_null, fmt_fx, rank_counts, walk_forward, FlipNull, Report, Rule, WfCfg, Window,
 };
 use super::spec::Source;
-use super::xselect::{build_panel_cap, labels17, parse_panels, pick_line, Run};
+use super::xselect::{build_panel_cap, labels17, parse_panels, pick_line, stratum_levels, Run};
 
 pub struct XnOpts {
     pub panels: PathBuf,
@@ -41,6 +42,8 @@ pub struct XnOpts {
     /// `--titrate`: run directories (comma list) whose boxes are printed instead of the nulls; `filter` = `key=v1|v2 …`.
     pub titrate: Option<String>,
     pub filter: String,
+    /// The reference null (`flip_null`, one reading per pass) instead of the fast one (`fastnull`, all readings of a panel in one pass); the same numbers.
+    pub null_ref: bool,
 }
 
 /// One procedure of the TK-1111 reading.
@@ -56,6 +59,8 @@ struct XProc {
 const CAP16: i64 = 16_000;
 const CAP25: i64 = 25_000;
 const CAP33: i64 = 33_000;
+/// The strata, tightest first (the fast null reads them as nested levels).
+const CAPS: [i64; 3] = [CAP16, CAP25, CAP33];
 
 fn procs() -> Vec<XProc> {
     let p = |name, family, rule, reverse, cap| XProc {
@@ -316,6 +321,49 @@ fn fold_text(
     t
 }
 
+/// The re-selection nulls of all procedures of a panel in one pass over its records (the strata are levels of the same
+/// rows); the full panel stays in `built` (key 0) for the walks.
+fn fast_null(
+    runs: &[Run],
+    p: &super::xselect::PanelIn,
+    ps: &[XProc],
+    o: &XnOpts,
+    built: &mut BTreeMap<i64, (super::select::MemPanel, usize, u64)>,
+) -> Result<FastNull> {
+    let t = Instant::now();
+    if let Entry::Vacant(e) = built.entry(0) {
+        e.insert(build_panel_cap(runs, p, None)?);
+    }
+    let (panel, base_row, _) = built.get(&0).context("panel")?;
+    let level = stratum_levels(runs, p, &CAPS)?;
+    let readings: Vec<Reading> = ps
+        .iter()
+        .map(|pr| Reading {
+            rule: pr.rule,
+            reverse: pr.reverse,
+            stratum: pr
+                .cap
+                .and_then(|c| CAPS.iter().position(|&x| x == c))
+                .unwrap_or(CAPS.len()),
+        })
+        .collect();
+    let mut cfg = WfCfg::new(16);
+    cfg.min_train = o.min_train;
+    cfg.seed = o.seed;
+    cfg.threads = o.threads;
+    let f = flip_null_many(panel, &level, &readings, &cfg, *base_row, o.draws)?;
+    eprintln!(
+        "xnull: panel {} fast null: {} readings x {} draws on {} records ({} distinct rows) in {:.1} s",
+        p.name,
+        readings.len(),
+        o.draws,
+        f.records,
+        f.distinct,
+        t.elapsed().as_secs_f64()
+    );
+    Ok(f)
+}
+
 fn wanted(o: &XnOpts, name: &str) -> bool {
     let only: Vec<&str> = o.only.split(',').filter(|s| !s.is_empty()).collect();
     let skip: Vec<&str> = o.skip.split(',').filter(|s| !s.is_empty()).collect();
@@ -344,7 +392,12 @@ pub fn run(o: XnOpts) -> Result<()> {
         let tp = Instant::now();
         let mut txt = format!("== panel {} (line {}) ==\n", p.name, p.line);
         let mut built: BTreeMap<i64, (super::select::MemPanel, usize, u64)> = BTreeMap::new();
-        for pr in &ps {
+        let fast = if o.null_ref {
+            None
+        } else {
+            Some(fast_null(&runs, p, &ps, &o, &mut built)?)
+        };
+        for (pi, pr) in ps.iter().enumerate() {
             let key = pr.cap.unwrap_or(0);
             if let Entry::Vacant(e) = built.entry(key) {
                 e.insert(build_panel_cap(&runs, p, pr.cap)?);
@@ -378,7 +431,10 @@ pub fn run(o: XnOpts) -> Result<()> {
                 })
                 .collect();
             let z = rank_z(&us);
-            let flip = flip_null(panel, &cfg, *base_row, o.draws)?;
+            let flip = match fast.as_ref().and_then(|f| f.nulls.get(pi)) {
+                Some(f) => f.clone(),
+                None => flip_null(panel, &cfg, *base_row, o.draws)?,
+            };
             ensure!(
                 flip.real_sum == ds.iter().map(|&d| i64::from(d)).sum::<i64>(),
                 "{} {}: the flip null's real sum differs from the walk's",

@@ -118,6 +118,7 @@ fn the_panel_of_boxes_equals_the_panel_of_variants() {
         line: "K0N".into(),
         base: (0, base_id),
         runs: vec![0],
+        keep: Vec::new(),
     };
     let (boxes, brow, records) = build_panel(&runs, &pi).unwrap();
     assert_eq!(records, 45);
