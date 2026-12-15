@@ -121,18 +121,19 @@ pub struct LotIn<'a> {
     pub ix: &'a LotIdx,
 }
 
-/// `floor(num / den)` for `num ≥ 0` without a 128-bit division: an `f64` estimate (within ±1 of the quotient for the magnitudes of the tables), then the exact correction with 128-bit products.
+/// `a · b · c / den` as the engine writes it (`i128` product, truncating division) without a 128-bit division or a 128-bit conversion call:
+/// an `f64` estimate from the three `i64` factors (each exact in `f64` below 2^53, the quotient within ±1 below 4e15), then the exact
+/// correction with 128-bit products (inline multiplies). Outside that range — or for a negative product — the engine's own division.
 #[inline(always)]
-fn qdiv(num: i128, den: i64) -> i64 {
-    if !(0..=(1i128 << 100)).contains(&num) {
-        return (num / i128::from(den)) as i64;
-    }
+fn mdiv(a: i64, b: i64, c: i64, den: i64) -> i64 {
+    // multiplied by the reciprocal (a constant after inlining): the estimate only has to be within a few units, the correction below is exact
+    let est = a as f64 * b as f64 * c as f64 * (1.0 / den as f64);
+    let num = i128::from(a) * i128::from(b) * i128::from(c);
     let d = i128::from(den);
-    let est = num as f64 / den as f64;
-    if est > 4.0e15 {
+    if !(0.0..4.0e15).contains(&est) {
         return (num / d) as i64;
     }
-    let mut q = est as i128;
+    let mut q = est as i64 as i128;
     while q * d > num {
         q -= 1;
     }
@@ -142,13 +143,10 @@ fn qdiv(num: i128, den: i64) -> i64 {
     q as i64
 }
 
-/// The engine's `nat(unit, x_m) = ea · unit · x_m / (SCALE · 1000)` with the division replaced by `qdiv`.
+/// The engine's `nat(unit, x_m) = ea · unit · x_m / (SCALE · 1000)`.
 #[inline(always)]
 fn nat(ea: i64, unit: i64, x_m: i64) -> i64 {
-    qdiv(
-        i128::from(ea) * i128::from(unit) * i128::from(x_m),
-        SCALE * 1000,
-    )
+    mdiv(ea, unit, x_m, SCALE * 1000)
 }
 
 struct St {
@@ -257,7 +255,7 @@ fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
         lots: *li.lots,
         next_tp: 0,
         rem: li.notional,
-        stop_base: e - qdiv(i128::from(ea) * i128::from(c.s_pm), 100_000),
+        stop_base: e - mdiv(ea, c.s_pm, 1, 100_000),
         be_on: false,
         armed: false,
         trail: i64::MIN,
@@ -275,7 +273,7 @@ fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
         st.tps_known = c.n_tp;
     }
     let lp = li.lp;
-    let rt_d = qdiv(i128::from(lp.abs()) * i128::from(c.rt_f_pm), 100_000);
+    let rt_d = mdiv(lp.abs(), c.rt_f_pm, 1, 100_000);
     (st, lp, rt_d)
 }
 
@@ -302,7 +300,7 @@ fn finish(
     }
     let (xm, xp, kind) = exit.unwrap_or((li.lot.last_ms, li.lot.last_p, X_FORCED));
     if kind != X_TAKES {
-        let px_frame = xp - qdiv(i128::from(xp.abs()) * i128::from(c.slip_bps), 10_000);
+        let px_frame = xp - mdiv(xp.abs(), c.slip_bps, 1, 10_000);
         st.legs[st.n_legs] = Leg {
             ms: xm,
             px: c.s * px_frame,

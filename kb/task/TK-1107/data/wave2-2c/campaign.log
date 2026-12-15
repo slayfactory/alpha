@@ -1,0 +1,38 @@
+2026-12-15T01:14:39Z start bin=/data/tk1054/p2b/bin/alpha-p2b-plain md5=5521a17b batches=1 windows=16 pool=2x4 sigc=/data/p42-sigcache
+2026-12-15T01:14:39Z waiting for the engine lock (PRIORITY=research; speed / build / byte-equal proof work = PRIORITY=speed goes first)
+2026-12-15T01:14:39Z lock held, pool 2x4
+2026-12-15T01:14:39Z queue: 16 units (GROUP=win, 0 batch-windows already done in the old queue shape)
+2026-12-15T01:14:39Z unit 1/16 plain y08 s2c
+2026-12-15T01:14:39Z unit 2/16 plain y09 s2c
+2026-12-15T01:15:06Z y08: 27 s (plain unit of 1 batches), gates PASS; out 312 KB; free 174 GB
+2026-12-15T01:15:06Z unit 3/16 plain y10 s2c
+2026-12-15T01:15:11Z y09: 32 s (plain unit of 1 batches), gates PASS; out 380 KB; free 174 GB
+2026-12-15T01:15:11Z unit 4/16 plain y11 s2c
+2026-12-15T01:16:17Z y11: 66 s (plain unit of 1 batches), gates PASS; out 568 KB; free 174 GB
+2026-12-15T01:16:17Z unit 5/16 plain y12 s2c
+2026-12-15T01:16:31Z y10: 85 s (plain unit of 1 batches), gates PASS; out 588 KB; free 174 GB
+2026-12-15T01:16:31Z unit 6/16 plain m01 s2c
+2026-12-15T01:16:39Z y12: 22 s (plain unit of 1 batches), gates PASS; out 392 KB; free 174 GB
+2026-12-15T01:16:40Z unit 7/16 plain m02 s2c
+2026-12-15T01:17:03Z m01: 32 s (plain unit of 1 batches), gates PASS; out 352 KB; free 174 GB
+2026-12-15T01:17:03Z unit 8/16 plain m03 s2c
+2026-12-15T01:17:08Z m02: 28 s (plain unit of 1 batches), gates PASS; out 412 KB; free 174 GB
+2026-12-15T01:17:09Z unit 9/16 plain m04 s2c
+2026-12-15T01:17:34Z m03: 31 s (plain unit of 1 batches), gates PASS; out 348 KB; free 174 GB
+2026-12-15T01:17:34Z unit 10/16 plain m05 s2c
+2026-12-15T01:18:02Z m05: 28 s (plain unit of 1 batches), gates PASS; out 368 KB; free 174 GB
+2026-12-15T01:18:02Z unit 11/16 plain m06 s2c
+2026-12-15T01:18:03Z m04: 54 s (plain unit of 1 batches), gates PASS; out 384 KB; free 174 GB
+2026-12-15T01:18:03Z unit 12/16 plain wa s2c
+2026-12-15T01:18:56Z m06: 54 s (plain unit of 1 batches), gates PASS; out 432 KB; free 174 GB
+2026-12-15T01:18:56Z unit 13/16 plain wb s2c
+2026-12-15T01:19:22Z wa: 79 s (plain unit of 1 batches), gates PASS; out 480 KB; free 174 GB
+2026-12-15T01:19:22Z unit 14/16 plain wc s2c
+2026-12-15T01:20:15Z wb: 79 s (plain unit of 1 batches), gates PASS; out 508 KB; free 174 GB
+2026-12-15T01:20:15Z unit 15/16 plain n1 s2c
+2026-12-15T01:20:27Z n1: 12 s (plain unit of 1 batches), gates PASS; out 244 KB; free 174 GB
+2026-12-15T01:20:27Z unit 16/16 plain fwd s2c
+2026-12-15T01:20:28Z wc: 66 s (plain unit of 1 batches), gates PASS; out 476 KB; free 174 GB
+2026-12-15T01:20:52Z fwd: 25 s (plain unit of 1 batches), gates PASS; out 288 KB; free 174 GB
+2026-12-15T01:20:52Z run done
+2026-12-15T01:20:52Z campaign done: 16 units, wall 373 s; engine processes ran 712.6 s of 746 pool-seconds (idle share 4 %), cpu user+sys 1600 s of 2984 core-seconds

@@ -37,7 +37,7 @@ A signal the engine rejects before the portfolio loop can see it (`units` not ok
 | `present` | u8 | 1 = the lot can exist. Lot 1: always 1. Lot 2: 1 when `e2 > 0` and the decision found a fill with lot 1 held open (`lot2_decision` with `lot1_exit = ∞`) |
 | `imm` | u8 | lot 2 filled at lot 1's entry (`p ≥ lp − d` already) — it never cancels |
 | `eod` | u8 | the tape ended before `horizon_ms`: a lot without a trigger exits `Forced` at `last` |
-| `unres` | u8 | the walk stopped at the horizon with the tape still running: an unresolved lot is flagged by the evaluator, never silently closed |
+| `pre` | u8 | `rp` (TK-787): a take or return level was already touched between the signal and the fill, so the lot starts as touched (the engine's `pre_touch`); the kernel starts with `touched = pre != 0`. The `unres` flag of a lot is derived at read time (the walk stopped at the horizon with the tape still running: the evaluator flags it, never silently closes it); the meta carries its count as `n_at_horizon` |
 | `entry_ms`, `p0`, `e` | i64 ×3 | fill time, frame price before slippage, frame entry price with the entry slippage (`e = p0 + frac(|p0|, slip_bps, 1e4)`) |
 | `trig_ms` | i64 | lot 2: the tick ms at which `p ≥ lp − d` fired (cancel rule: `trig_ms + lat_ms ≥ lot1_exit` ⇒ cancelled; `imm` ⇒ never) |
 | `last_ms`, `last_p` | i64 ×2 | last tick walked (the `Forced` exit) |
@@ -70,8 +70,17 @@ Takes filled in the latency window are the `R` ticks with `seq < xseq` (the engi
 ## What the evaluator takes from the variant (supported keys, v1)
 Exit: `s`, `n_tp`, `t_low`, `t_high`, `q`, `tpg`, `tpk`, `be`, `bm` (0 / 1 / 2), `tr`, `a`, `rr`, `rf`, `rk`, `w2`. Portfolio: `c`, `m`, `mm`, `s_glob`, `w`, `ww`, `p`, `busy`, `reentry` (0 / 1 / 2). Everything else must equal the table's base config or the evaluator names the field and refuses (`map.md`).
 
-## Rule columns (`xcols.*`, contract for the rule-column executor)
-`xcols.json`: `{"rows": n_sig, "cols": [{"name": "...", "kind": "i32" | "fire_ms", "scale": 1000, "note": "..."}]}`. `xcols.bin`: `n_sig` rows × `cols.len()` values, row-major, `i32` (fixed point, `i32::MIN` = unknown) or, for `fire_ms`, `i64` engine ms of the first moment the rule would fire after the entry (`i64::MAX` = never within the horizon). Row `k` = row `k` of `SIG`. A rule in the grid is `col OP threshold` (a mask on the signal) or `fire_ms` (an exit time that competes with the position's own exit: the earlier wins, the exit fill is read from the stored ticks).
+## Rule columns (`xcols.*`, written by `breakout xcols`, `src/breakout/xgrid/xcols.rs`; v1 fixed 15.12.2026, the part-C executor extended the section as marked)
+`xcols.json`: `{"format": "xcols v1", "rows": n_sig, "rows_key": …, "row_bytes": …, "cols": [{"name", "kind", "scale", "note"}, …], …counts}`; `xcols.bin`: `n_sig` rows (no header), each row the columns in `cols` order, little-endian, row `k` = row `k` of `SIG`. Kinds:
+* `i32` (fixed point, `value = i / scale`; `i32::MIN` = unknown, `i32::MAX` = «never within the 24 h scan» for the age columns) — a value column; a rule is `col OP threshold` (a mask on the signal) and the `note` says when the value is known (at the signal, or at the fire column that carries its moment, e.g. `bc5m_dL_atr` at `bc5m_ms`);
+* `fire_ms` (`i64` engine ms, `i64::MAX` = never) — the first moment the rule fires after the entry: an exit time that competes with the position's own exit, the earlier wins;
+* **added by part C** `fill_ms`, `fill_p` (`i64`; the two columns that follow every `fire_ms` column as `<name>.fill_ms`, `<name>.fill_p`) — the exit fill of that fire: the first tick of the raw tape on the exit side (`x_side`, taker buy for a short) with `ms ≥ fire_ms + latx_ms`, engine ms and frame price e8 (`fill_ms = i64::MAX`, `fill_p = 0` = none up to `entry + horizon_ms`). The compressed tape of the table holds no tick at an arbitrary moment, so the fill is stored with the fire.
+**Added by part C**, in `xcols.json`: `rows_key` (FNV-1a 64 of every row's `(sym name, 0, sig_ms le)` in order; `Xcols::check_rows(sigs, syms)` refuses a directory whose rows are not the table's), `row_bytes`, `scan_ms` (every rule scans 24 h after lot 1's entry — the 1D horizon; later = never), `tick_roots`, counts (`n_no_lot`: dropped signals, every column unknown / never; `n_missing_days`, `n_ref_after_sig`, `n_p0_differs`, `n_lot_beyond_scan`). Rows of dropped signals (`lot_lo = u32::MAX`) are unknown / never. All times are relative to lot 1 (`Lot::entry_ms`) or `sig_ms`; a rule that fires before the position exists never matters because the kernel compares with the position's own exit.
+Reader: `Xcols::read(dir)`, `check_rows`, `col_i32(name)`, `fire(name) -> FireCol { ms, fill_ms, fill_p }` (columns, one slice per name), `fire_cols()`.
+
+## Derived index (not in the file)
+
+`Table::read` builds `idx: Vec<LotIdx>` per lot from the stored ticks (`xgrid/index.rs`): the segment-head ordinals `hd`, the head minima `smin`, the running-max prices `rb`, the non-decreasing-minimum array `nd`, the R-tick list `rord` / `rp` (running-max updates by price), the first-touch ordinal `t_ord`, and block-minimum hierarchies `Hier` (blocks of 16) over `smin` and `nd`. It is rebuilt in a fraction of the load time and is why the file format did not change for the event kernel.
 
 ## Batch of entry configs (`xgrid-batch v1`, TK-1108 part B; code `src/breakout/xgrid/batch.rs`)
 
