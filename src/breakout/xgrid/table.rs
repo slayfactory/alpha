@@ -4,6 +4,7 @@
 //! engine's position state machine does for any exit config of the supported set (`R`: raises `maxp`; `A`: a strict new minimum of the frame price inside a segment
 //! that starts at the last `R` / `T` tick; `T`: the touch tick), each with its exit fill tick. Prices are integers (frame = `s·price`, ×1e8), no `f64` for price.
 
+use super::index::LotIdx;
 use crate::breakout::costs::leg_fee_bps;
 use crate::breakout::data::{t0_ms, Sym, MIN_MS};
 use crate::breakout::params::{Params, U_TP, U_TR};
@@ -145,6 +146,8 @@ pub struct Meta {
 
 #[derive(Clone, Debug, Default)]
 pub struct Table {
+    /// Derived at read: the index of every lot's stored ticks (`index.rs`).
+    pub idx: Vec<LotIdx>,
     pub meta: Meta,
     pub sigs: Vec<Sig>,
     pub lots: Vec<Lot>,
@@ -369,13 +372,37 @@ impl Table {
                 mark: r.i64(),
             });
         }
-        Ok(Table {
+        let mut tb = Table {
             meta,
             sigs,
             lots,
             ticks,
             fund,
-        })
+            ..Table::default()
+        };
+        tb.derive();
+        Ok(tb)
+    }
+
+    /// The index of every lot (`LotIdx::build`), for the segment and the event kernel.
+    pub fn derive(&mut self) {
+        let idx: Vec<LotIdx> = self
+            .lots
+            .iter()
+            .map(|l| {
+                if l.present != 0 {
+                    LotIdx::build(l, &self.ticks[l.tick_lo as usize..l.tick_hi as usize])
+                } else {
+                    LotIdx::default()
+                }
+            })
+            .collect();
+        self.idx = idx;
+    }
+
+    /// The index of lot `i` and of the lot after it (the second lot of the signal).
+    pub fn idx_of(&self, i: usize) -> (&LotIdx, &LotIdx) {
+        (&self.idx[i], self.idx.get(i + 1).unwrap_or(&self.idx[i]))
     }
 }
 

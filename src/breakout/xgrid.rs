@@ -7,6 +7,7 @@
 //! Every figure the tool prints is «seen, not pre-registered»: the grid is a tool, not a verdict.
 
 pub mod eval;
+pub mod index;
 pub mod kernel;
 pub mod pgrid;
 pub mod spec;
@@ -38,13 +39,37 @@ pub struct XOpts {
     pub check: bool,
     pub parity: bool,
     pub verify_boxes: usize,
+    pub rung: u8,
+    pub eblock: usize,
 }
 
 /// Tables of the windows, chronological by the first owned day.
-fn load_views(dirs: &[PathBuf]) -> Result<Vec<walk::View>> {
+fn load_views(dirs: &[PathBuf], threads: usize) -> Result<Vec<walk::View>> {
+    // tables are read (and indexed) in parallel, `threads` at a time
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let slots: Vec<std::sync::Mutex<Option<Result<table::Table>>>> =
+        dirs.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    std::thread::scope(|sc| {
+        for _ in 0..threads.max(1).min(dirs.len().max(1)) {
+            sc.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= dirs.len() {
+                    break;
+                }
+                let r = table::Table::read(&dirs[i]);
+                if let Ok(mut g) = slots[i].lock() {
+                    *g = Some(r);
+                }
+            });
+        }
+    });
     let mut tbs = Vec::new();
-    for d in dirs {
-        tbs.push(table::Table::read(d)?);
+    for s in slots {
+        match s.into_inner().ok().flatten() {
+            Some(Ok(t)) => tbs.push(t),
+            Some(Err(e)) => return Err(e),
+            None => bail!("a table was not read"),
+        }
     }
     tbs.sort_by(|a, b| a.meta.own_lo.cmp(&b.meta.own_lo));
     Ok(tbs.into_iter().map(walk::View::new).collect())
@@ -52,7 +77,7 @@ fn load_views(dirs: &[PathBuf]) -> Result<Vec<walk::View>> {
 
 pub fn run(o: XOpts) -> Result<()> {
     let t0 = Instant::now();
-    let views = load_views(&o.tables)?;
+    let views = load_views(&o.tables, o.threads)?;
     if views.is_empty() {
         bail!("xgrid: no tables");
     }
@@ -118,8 +143,18 @@ pub fn run(o: XOpts) -> Result<()> {
         side,
         lat_ms,
         verify: o.verify_boxes,
+        rung: o.rung,
+        eblock: o.eblock,
     };
     let sigs: usize = views.iter().map(|v| v.tb.sigs.len()).sum();
+    let (nl, nt, nh): (usize, usize, usize) = views.iter().fold((0, 0, 0), |a, v| {
+        (
+            a.0 + v.tb.lots.iter().filter(|l| l.present != 0).count(),
+            a.1 + v.tb.ticks.len(),
+            a.2 + v.tb.idx.iter().map(|i| i.hd.len()).sum::<usize>(),
+        )
+    });
+    eprintln!("xgrid: tables hold {nl} lots, {nt} stored ticks, {nh} segment heads");
     eprintln!(
         "xgrid: {} windows, {} signals, {} exit configs, {} variants as written, {} threads (tables read in {:.2} s)",
         views.len(),
@@ -141,6 +176,9 @@ pub fn run(o: XOpts) -> Result<()> {
         "variants_with_unresolved_lot": res.unres_variants,
         "signal_evals": res.sig_evals,
         "wall_s": res.wall_s,
+        "cpu_s": res.cpu_s,
+        "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
+        "rung": o.rung,
         "variants_per_s": rate,
         "threads": res.threads,
         "windows": views.len(),
@@ -150,15 +188,16 @@ pub fn run(o: XOpts) -> Result<()> {
     });
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
     eprintln!(
-        "xgrid: {} variants in {:.2} s = {:.3e} variants/s on {} threads ({} portfolio walks = {:.3e} walks/s, {} exit configs × {} signal replays); invalid {}, with an unresolved lot {}; top {} written",
+        "xgrid: {} variants in {:.3} s = {:.3e} variants/s on {} threads ({} portfolio walks = {:.3e} walks/s; cpu {:.2} s = {:.3e} s per exit config; {} exit configs); invalid {}, with an unresolved lot {}; top {} written",
         res.variants,
         res.wall_s,
         rate,
         res.threads,
         res.walks,
         res.walks as f64 / res.wall_s.max(1e-9),
+        res.cpu_s,
+        res.cpu_s / src.e_count().max(1) as f64,
         src.e_count(),
-        res.sig_evals,
         res.invalid,
         res.unres_variants,
         res.top.len()
@@ -185,33 +224,40 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
             if sg.lot_lo == u32::MAX || sg.ref_net.is_nan() {
                 continue;
             }
-            let o = kernel::sig_out(&c, &v.tb, sg);
             n += 1;
-            let d = (o.net - sg.ref_net).abs();
-            maxd = maxd.max(d);
-            let kind_ok = o.kind == sg.ref_kind;
-            if d > 1e-9 || o.exit_all != sg.ref_exit_ms || !kind_ok {
-                bad += 1;
-                if shown < 12 {
-                    shown += 1;
-                    eprintln!(
-                        "MISMATCH {} sig_ms {} sym {}: net {:.9} vs engine {:.9}; exit_ms {} vs {}; kind {} vs {}; unres {}",
-                        v.name,
-                        sg.sig_ms,
-                        sg.sym,
-                        o.net,
-                        sg.ref_net,
-                        o.exit_all,
-                        sg.ref_exit_ms,
-                        kernel::kind_name(o.kind),
-                        kernel::kind_name(sg.ref_kind),
-                        o.unres
-                    );
+            for seg in [
+                kernel::Kernel::Reference,
+                kernel::Kernel::Segment,
+                kernel::Kernel::Event,
+            ] {
+                let o = kernel::sig_out(&c, &v.tb, sg, seg);
+                let d = (o.net - sg.ref_net).abs();
+                maxd = maxd.max(d);
+                let kind_ok = o.kind == sg.ref_kind;
+                if d > 1e-9 || o.exit_all != sg.ref_exit_ms || !kind_ok {
+                    bad += 1;
+                    if shown < 12 {
+                        shown += 1;
+                        eprintln!(
+                            "MISMATCH {} ({} kernel) sig_ms {} sym {}: net {:.9} vs engine {:.9}; exit_ms {} vs {}; kind {} vs {}; unres {}",
+                            v.name,
+                            format!("{seg:?}"),
+                            sg.sig_ms,
+                            sg.sym,
+                            o.net,
+                            sg.ref_net,
+                            o.exit_all,
+                            sg.ref_exit_ms,
+                            kernel::kind_name(o.kind),
+                            kernel::kind_name(sg.ref_kind),
+                            o.unres
+                        );
+                    }
                 }
             }
         }
     }
-    eprintln!("xgrid check: {n} signals, {bad} mismatches, max |Δ net| {maxd:.3e}");
+    eprintln!("xgrid check: {n} signals × 3 kernels, {bad} mismatches, max |Δ net| {maxd:.3e}");
     if bad > 0 {
         bail!("{bad} of {n} signals differ from the engine");
     }

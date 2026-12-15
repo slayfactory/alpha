@@ -1,7 +1,8 @@
 //! TK-1108: the kernel against the engine's `sim_fill` on synthetic tapes (random exit configs, latencies, exit sides), the table round trip, the spec ranges, the month buckets.
 //! The parity on real windows (trade by trade against the engine's cells) is `tools/p42/tk1108/parity.py`.
 
-use super::kernel::{replay, ExitC, LotIn};
+use super::index::LotIdx;
+use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn};
 use super::spec::parse_values;
 use super::table::{kind_code, walk_tape, Lot, Table, XTick};
 use super::walk::bucket_of;
@@ -146,39 +147,46 @@ fn one_case(rng: &mut Rng, drift: i64) {
         ..Lot::default()
     };
     let c = ExitC::new(ex, s, 0).unwrap_or_else(|e| panic!("{e}"));
-    let r = replay(
-        &c,
-        &LotIn {
-            lot: &lot,
-            ticks: &ticks,
-            lp,
-            unit_tp: natr,
-            unit_tr: natr,
-            notional: c.n1,
-            lots: &c.lots1,
-        },
-    );
+    let ix = LotIdx::build(&lot, &ticks);
+    let li = LotIn {
+        lot: &lot,
+        ticks: &ticks,
+        lp,
+        unit_tp: natr,
+        unit_tr: natr,
+        notional: c.n1,
+        lots: &c.lots1,
+        ix: &ix,
+    };
     let ctx = format!(
-        "{sets:?} natr {natr} drift {drift} pre {pre} ticks stored {}",
-        ticks.len()
+        "{sets:?} natr {natr} drift {drift} pre {pre} ticks stored {} heads {}",
+        ticks.len(),
+        ix.hd.len()
     );
-    assert!(!r.unres, "unresolved: {ctx}");
-    assert_eq!(r.exit_ms, eng.exit_ms, "exit_ms: {ctx}");
-    assert_eq!(
-        r.kind,
-        kind_code(eng.kind),
-        "kind {:?} vs {}: {ctx}",
-        eng.kind,
-        r.kind
-    );
-    assert_eq!(r.takes, eng.takes, "takes: {ctx}");
-    assert_eq!(r.n_legs, eng.legs.len(), "legs: {ctx}");
-    for (a, b) in r.legs[..r.n_legs].iter().zip(&eng.legs) {
+    // the reference, the segment and the event kernel must all equal the engine
+    for (name, r) in [
+        ("reference", replay(&c, &li)),
+        ("segment", replay_seg(&c, &li)),
+        ("event", replay_ev(&c, &li)),
+    ] {
+        assert!(!r.unres, "{name}: unresolved: {ctx}");
+        assert_eq!(r.exit_ms, eng.exit_ms, "{name}: exit_ms: {ctx}");
         assert_eq!(
-            (a.ms, a.px, a.u, a.maker),
-            (b.ms, b.px, b.u, b.maker),
-            "leg: {ctx}"
+            r.kind,
+            kind_code(eng.kind),
+            "{name}: kind {:?} vs {}: {ctx}",
+            eng.kind,
+            r.kind
         );
+        assert_eq!(r.takes, eng.takes, "{name}: takes: {ctx}");
+        assert_eq!(r.n_legs, eng.legs.len(), "{name}: legs: {ctx}");
+        for (a, b) in r.legs[..r.n_legs].iter().zip(&eng.legs) {
+            assert_eq!(
+                (a.ms, a.px, a.u, a.maker),
+                (b.ms, b.px, b.u, b.maker),
+                "{name}: leg: {ctx}"
+            );
+        }
     }
     assert_eq!(s * e, eng.entry_px, "entry px: {ctx}");
 }

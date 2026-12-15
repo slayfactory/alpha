@@ -1,11 +1,11 @@
 //! TK-1108: the evaluator driver — worker threads over exit configs; per exit config the outcomes of all signals once (`kernel::sig_out`), then every portfolio config walks them
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
-use super::kernel::{kind_name, sig_out, ExitC, SigOut};
+use super::kernel::{kind_name, sig_out, ExitC, Kernel, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
 use super::table::F_DROPPED;
-use super::walk::{walk, Acc, Fc, Margin, Scratch, VarOut, View, NB};
+use super::walk::{walk, Acc, Fc, LazyOuts, Margin, PortC, Scratch, VarOut, View, NB};
 use anyhow::Result;
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
@@ -56,6 +56,8 @@ pub struct EvalOpts {
     pub side: i64,
     pub lat_ms: i64,
     pub verify: usize,
+    pub rung: u8,
+    pub eblock: usize,
 }
 
 struct Scored(f64, VarOut);
@@ -108,6 +110,7 @@ impl TopK {
 
 #[derive(Default, Clone, Copy)]
 struct Counters {
+    cpu_ns: u64,
     variants: u64,
     walks: u64,
     box_checked: u64,
@@ -118,6 +121,8 @@ struct Counters {
 }
 
 pub struct EvalRes {
+    /// CPU time of the worker threads (evaluation only), seconds.
+    pub cpu_s: f64,
     pub top: Vec<VarOut>,
     pub variants: u64,
     pub walks: u64,
@@ -148,9 +153,80 @@ fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
     b.extend_from_slice(&v.unres.to_le_bytes());
 }
 
+/// CPU time of the calling thread, ns (0 where the clock is not available).
+fn thread_cpu_ns() -> u64 {
+    #[cfg(unix)]
+    {
+        let mut ts = libc::timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        // SAFETY: `ts` is a valid out-pointer for the duration of the call.
+        let rc = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+        if rc == 0 {
+            return ts.tv_sec as u64 * 1_000_000_000 + ts.tv_nsec as u64;
+        }
+    }
+    0
+}
+
+/// Per-thread buffers of the outcomes of every window under the current exit config (see `walk::LazyOuts`).
+struct Buf {
+    outs: Vec<Vec<SigOut>>,
+    stamp: Vec<Vec<u32>>,
+    gen: u32,
+}
+
+impl Buf {
+    fn new(views: &[View]) -> Buf {
+        Buf {
+            outs: views
+                .iter()
+                .map(|v| vec![SigOut::default(); v.tb.sigs.len()])
+                .collect(),
+            stamp: views.iter().map(|v| vec![0u32; v.tb.sigs.len()]).collect(),
+            gen: 0,
+        }
+    }
+}
+
+/// One variant over all windows: the walk of every window in turn, the first-come state carried over.
+fn walk_all<const REC: bool>(
+    scratch: &mut Scratch,
+    views: &[View],
+    buf: &mut Buf,
+    (c, seg): (&ExitC, Kernel),
+    pc: &PortC,
+    fc_on: bool,
+    acc: &mut Acc,
+) {
+    let mut fc = Fc {
+        on: fc_on,
+        busy_until: i64::MIN,
+    };
+    for ((v, out), st) in views
+        .iter()
+        .zip(buf.outs.iter_mut())
+        .zip(buf.stamp.iter_mut())
+    {
+        let mut lz = LazyOuts {
+            c,
+            tb: &v.tb,
+            seg,
+            outs: out,
+            stamp: st,
+            gen: buf.gen,
+        };
+        walk::<REC>(scratch, v, &mut lz, pc, acc, &mut fc);
+    }
+}
+
 /// The margin-box proof: re-walk cells of the box one by one (both corners, then pseudo-random ones) and compare every metric of the box's result bit for bit.
+#[allow(clippy::too_many_arguments)]
 fn verify_box(
-    (views, outs): (&[View], &[Vec<SigOut>]),
+    views: &[View],
+    buf: &mut Buf,
+    ec: (&ExitC, Kernel),
     (pgrid, b): (&super::pgrid::PGrid, &Rect),
     (e, fc_on, nchk): (u64, bool, usize),
     scratch: &mut Scratch,
@@ -179,13 +255,7 @@ fn verify_box(
             continue;
         }
         let mut acc = Acc::new(pgrid.id_of(e, &cell));
-        let mut fc = Fc {
-            on: fc_on,
-            busy_until: i64::MIN,
-        };
-        for (v, out) in views.iter().zip(outs.iter()) {
-            walk::<false>(scratch, v, out, &pc, &mut acc, &mut fc);
-        }
+        walk_all::<false>(scratch, views, buf, ec, &pc, fc_on, &mut acc);
         cn.box_checked += 1;
         let (a, w) = (&acc.out, want);
         let same = a.ntr == w.ntr
@@ -217,142 +287,214 @@ fn verify_box(
     }
 }
 
+/// One worker thread: its scratch, its top-K and dump, and the loop over the portfolio grid of one exit config.
+struct Worker<'a> {
+    views: &'a [View],
+    src: &'a Source,
+    o: &'a EvalOpts,
+    scratch: Scratch,
+    top: TopK,
+    cn: Counters,
+    stack: Vec<Rect>,
+    dump: Vec<u8>,
+    dfile: Option<fs::File>,
+}
+
+impl Worker<'_> {
+    fn emit(&mut self, acc: &Acc) {
+        let cn = &mut self.cn;
+        cn.variants += acc.out.cells;
+        cn.walks += 1;
+        if acc.out.unres > 0 {
+            cn.unres_variants += acc.out.cells;
+        }
+        self.top.push(&acc.out);
+        if self.dfile.is_some() {
+            dump_rec(&mut self.dump, &acc.out);
+            if self.dump.len() >= 8 << 20 {
+                if let Some(f) = self.dfile.as_mut() {
+                    let _ = f.write_all(&self.dump);
+                }
+                self.dump.clear();
+            }
+        }
+    }
+
+    /// Every portfolio config of the run for exit config `e` (compiled to `c`, its outcomes in `buf`).
+    fn walks(&mut self, e: u64, ec: (&ExitC, Kernel), buf: &mut Buf) {
+        let (views, o) = (self.views, self.o);
+        match self.src {
+            Source::Grid { pgrid, .. } if o.rung >= 2 => {
+                self.cn.invalid += pgrid.np_all - pgrid.np_kept();
+                let n = pgrid.n_axes();
+                self.stack.clear();
+                self.stack.extend(pgrid.full());
+                while let Some(r) = self.stack.pop() {
+                    let cell = r.lo;
+                    let pc = pgrid.portc(&cell);
+                    if !pgrid.valid(&pc) {
+                        let b = pgrid.box_invalid(&r, &cell);
+                        self.cn.invalid += b.count(n);
+                        pgrid.split(&r, &b, &mut self.stack);
+                        continue;
+                    }
+                    self.scratch.mg = Margin::open();
+                    let mut acc = Acc::new(pgrid.id_of(e, &cell));
+                    walk_all::<true>(&mut self.scratch, views, buf, ec, &pc, o.fc, &mut acc);
+                    let b = pgrid.box_of(&r, &cell, &self.scratch.mg);
+                    acc.out.cells = b.count(n);
+                    if o.verify > 0 {
+                        verify_box(
+                            views,
+                            buf,
+                            ec,
+                            (pgrid, &b),
+                            (e, o.fc, o.verify),
+                            &mut self.scratch,
+                            &acc.out,
+                            &mut self.cn,
+                        );
+                    }
+                    self.emit(&acc);
+                    pgrid.split(&r, &b, &mut self.stack);
+                }
+            }
+            Source::Grid { pgrid, .. } => {
+                // rung 1: every variant on its own
+                self.cn.invalid += pgrid.np_all - pgrid.np_kept();
+                let n = pgrid.n_axes();
+                let Some(full) = pgrid.full() else { return };
+                let mut cell = full.lo;
+                'cells: loop {
+                    let pc = pgrid.portc(&cell);
+                    if pgrid.valid(&pc) {
+                        let mut acc = Acc::new(pgrid.id_of(e, &cell));
+                        walk_all::<false>(&mut self.scratch, views, buf, ec, &pc, o.fc, &mut acc);
+                        self.emit(&acc);
+                    } else {
+                        self.cn.invalid += 1;
+                    }
+                    let mut a = n;
+                    loop {
+                        if a == 0 {
+                            break 'cells;
+                        }
+                        a -= 1;
+                        if cell[a] < full.hi[a] {
+                            cell[a] += 1;
+                            break;
+                        }
+                        cell[a] = full.lo[a];
+                    }
+                }
+            }
+            Source::List { ports, .. } => {
+                let mut acc = Acc::new(e);
+                walk_all::<false>(
+                    &mut self.scratch,
+                    views,
+                    buf,
+                    ec,
+                    &ports[e as usize],
+                    o.fc,
+                    &mut acc,
+                );
+                self.emit(&acc);
+            }
+        }
+    }
+}
+
 pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let t0 = Instant::now();
     let n_e = src.e_count();
-    let next = AtomicU64::new(0);
     let threads = o.threads.max(1);
     if let Some(d) = &o.dump {
         fs::create_dir_all(d)?;
     }
+    // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
+    // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front
+    let lazy = (4..6).contains(&o.rung);
+    let kernel = match o.rung {
+        0..=2 => Kernel::Reference,
+        3..=4 => Kernel::Segment,
+        _ => Kernel::Event,
+    };
+    let blk = if o.rung >= 6 {
+        o.eblock.max(1) as u64
+    } else {
+        1
+    };
+    // exit configs are claimed in blocks of `blk` from one counter
+    let next = AtomicU64::new(0);
     let parts: Vec<(TopK, Counters)> = std::thread::scope(|sc| {
         let hs: Vec<_> = (0..threads)
             .map(|w| {
                 let next = &next;
                 sc.spawn(move || {
-                    let mut scratch = Scratch::new(views);
-                    let mut outs: Vec<Vec<SigOut>> = views
-                        .iter()
-                        .map(|v| vec![SigOut::default(); v.tb.sigs.len()])
-                        .collect();
-                    let mut top = TopK {
-                        k: o.topk,
-                        rank: o.rank,
-                        heap: BinaryHeap::new(),
+                    let mut wk = Worker {
+                        views,
+                        src,
+                        o,
+                        scratch: Scratch::new(views),
+                        top: TopK {
+                            k: o.topk,
+                            rank: o.rank,
+                            heap: BinaryHeap::new(),
+                        },
+                        cn: Counters::default(),
+                        stack: Vec::new(),
+                        dump: Vec::new(),
+                        dfile: o
+                            .dump
+                            .as_ref()
+                            .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                     };
-                    let mut cn = Counters::default();
-                    let mut stack: Vec<Rect> = Vec::new();
-                    let mut dump: Vec<u8> = Vec::new();
-                    let mut dfile = o
-                        .dump
-                        .as_ref()
-                        .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok());
+                    let mut bufs: Vec<Buf> = (0..blk).map(|_| Buf::new(views)).collect();
+                    let np_all = match src {
+                        Source::Grid { pgrid, .. } => pgrid.np_all,
+                        Source::List { .. } => 1,
+                    };
                     loop {
-                        let e = next.fetch_add(1, AO::Relaxed);
-                        if e >= n_e {
+                        let e0 = next.fetch_add(blk, AO::Relaxed);
+                        if e0 >= n_e {
                             break;
                         }
-                        let np_all = match src {
-                            Source::Grid { pgrid, .. } => pgrid.np_all,
-                            Source::List { .. } => 1,
-                        };
-                        let c = match src.exit_at(e, o.side, o.lat_ms) {
-                            Ok(c) => c,
-                            Err(_) => {
-                                cn.invalid += np_all;
-                                continue;
-                            }
-                        };
-                        for (v, out) in views.iter().zip(outs.iter_mut()) {
-                            for (sg, slot) in v.tb.sigs.iter().zip(out.iter_mut()) {
-                                if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
-                                    continue;
-                                }
-                                *slot = sig_out(&c, &v.tb, sg);
-                                cn.sig_evals += 1;
-                            }
+                        let e1 = (e0 + blk).min(n_e);
+                        let cs: Vec<Option<ExitC>> = (e0..e1)
+                            .map(|e| src.exit_at(e, o.side, o.lat_ms).ok())
+                            .collect();
+                        for b in bufs.iter_mut().take(cs.len()) {
+                            b.gen = b.gen.wrapping_add(1).max(1);
                         }
-                        let mut emit = |acc: &Acc, cn: &mut Counters| {
-                            cn.variants += acc.out.cells;
-                            cn.walks += 1;
-                            if acc.out.unres > 0 {
-                                cn.unres_variants += acc.out.cells;
-                            }
-                            top.push(&acc.out);
-                            if dfile.is_some() {
-                                dump_rec(&mut dump, &acc.out);
-                                if dump.len() >= 8 << 20 {
-                                    if let Some(f) = dfile.as_mut() {
-                                        let _ = f.write_all(&dump);
-                                    }
-                                    dump.clear();
-                                }
-                            }
-                        };
-                        match src {
-                            Source::Grid { pgrid, .. } => {
-                                cn.invalid += pgrid.np_all - pgrid.np_kept();
-                                let n = pgrid.n_axes();
-                                stack.clear();
-                                stack.extend(pgrid.full());
-                                while let Some(r) = stack.pop() {
-                                    let cell = r.lo;
-                                    let pc = pgrid.portc(&cell);
-                                    if !pgrid.valid(&pc) {
-                                        let b = pgrid.box_invalid(&r, &cell);
-                                        cn.invalid += b.count(n);
-                                        pgrid.split(&r, &b, &mut stack);
+                        if !lazy {
+                            // every outcome up front: lot by lot, the block's configs over one lot
+                            for (vi, v) in views.iter().enumerate() {
+                                for (i, sg) in v.tb.sigs.iter().enumerate() {
+                                    if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
                                         continue;
                                     }
-                                    scratch.mg = Margin::open();
-                                    let mut acc = Acc::new(pgrid.id_of(e, &cell));
-                                    let mut fc = Fc {
-                                        on: o.fc,
-                                        busy_until: i64::MIN,
-                                    };
-                                    for (v, out) in views.iter().zip(outs.iter()) {
-                                        walk::<true>(&mut scratch, v, out, &pc, &mut acc, &mut fc);
+                                    for (c, b) in cs.iter().zip(bufs.iter_mut()) {
+                                        if let Some(c) = c {
+                                            b.outs[vi][i] = sig_out(c, &v.tb, sg, kernel);
+                                            b.stamp[vi][i] = b.gen;
+                                        }
                                     }
-                                    let b = pgrid.box_of(&r, &cell, &scratch.mg);
-                                    acc.out.cells = b.count(n);
-                                    if o.verify > 0 {
-                                        verify_box(
-                                            (views, &outs),
-                                            (pgrid, &b),
-                                            (e, o.fc, o.verify),
-                                            &mut scratch,
-                                            &acc.out,
-                                            &mut cn,
-                                        );
-                                    }
-                                    emit(&acc, &mut cn);
-                                    pgrid.split(&r, &b, &mut stack);
                                 }
                             }
-                            Source::List { ports, .. } => {
-                                let mut acc = Acc::new(e);
-                                let mut fc = Fc {
-                                    on: o.fc,
-                                    busy_until: i64::MIN,
-                                };
-                                for (v, out) in views.iter().zip(outs.iter()) {
-                                    walk::<false>(
-                                        &mut scratch,
-                                        v,
-                                        out,
-                                        &ports[e as usize],
-                                        &mut acc,
-                                        &mut fc,
-                                    );
-                                }
-                                emit(&acc, &mut cn);
+                        }
+                        for (k, c) in cs.iter().enumerate() {
+                            match c {
+                                Some(c) => wk.walks(e0 + k as u64, (c, kernel), &mut bufs[k]),
+                                None => wk.cn.invalid += np_all,
                             }
                         }
                     }
-                    if let Some(f) = dfile.as_mut() {
-                        let _ = f.write_all(&dump);
+                    wk.cn.cpu_ns = thread_cpu_ns();
+                    if let Some(f) = wk.dfile.as_mut() {
+                        let _ = f.write_all(&wk.dump);
                     }
-                    (top, cn)
+                    (wk.top, wk.cn)
                 })
             })
             .collect();
@@ -370,6 +512,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         }
         cn.variants += c.variants;
         cn.walks += c.walks;
+        cn.cpu_ns += c.cpu_ns;
         cn.box_checked += c.box_checked;
         cn.box_bad += c.box_bad;
         cn.invalid += c.invalid;
@@ -379,6 +522,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let mut v: Vec<(f64, VarOut)> = top.heap.into_iter().map(|Reverse(s)| (s.0, s.1)).collect();
     v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
     Ok(EvalRes {
+        cpu_s: cn.cpu_ns as f64 / 1e9,
         top: v.into_iter().map(|x| x.1).collect(),
         variants: cn.variants,
         walks: cn.walks,
@@ -434,11 +578,15 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 /// reference (`xref-<cell>.csv`).
 pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
     let mut outs = vec![SigOut::default(); v.tb.sigs.len()];
-    for (sg, slot) in v.tb.sigs.iter().zip(outs.iter_mut()) {
-        if sg.lot_lo != u32::MAX && sg.flags & F_DROPPED == 0 {
-            *slot = sig_out(c, &v.tb, sg);
-        }
-    }
+    let mut stamp = vec![0u32; v.tb.sigs.len()];
+    let mut lz = LazyOuts {
+        c,
+        tb: &v.tb,
+        seg: Kernel::Reference,
+        outs: &mut outs,
+        stamp: &mut stamp,
+        gen: 1,
+    };
     let mut sc = Scratch::new(std::slice::from_ref(v));
     sc.trace = Some(Vec::new());
     let mut acc = Acc::new(0);
@@ -446,7 +594,7 @@ pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
         on: false,
         busy_until: i64::MIN,
     };
-    walk::<false>(&mut sc, v, &outs, pc, &mut acc, &mut fc);
+    walk::<false>(&mut sc, v, &mut lz, pc, &mut acc, &mut fc);
     let mut s = String::from(
         "sym,level,sig_ms,entry_ms,exit_ms,entry_px_e8,kind,takes,gross,fees,funding,net,unres\n",
     );

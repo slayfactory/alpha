@@ -2,14 +2,15 @@
 //! supported key set, run on the stored ticks only (`table.rs`); omitted ticks provably change nothing. Integer prices; `f64` only in the settlement (the same operations as
 //! `settle_tick`, in the same order, so the money equals the engine's).
 
+use super::index::{LotIdx, NO_ORD};
 use super::table::{
-    Fnd, Lot, Sig, Table, XTick, NONE_SEQ, X_BE, X_FORCED, X_RETURN, X_STOP, X_TAKES, X_TRAIL,
+    Fnd, Lot, Sig, Table, XTick, K_R, NONE_SEQ, X_BE, X_FORCED, X_RETURN, X_STOP, X_TAKES, X_TRAIL,
 };
 use crate::breakout::costs::leg_fee_bps;
 use crate::breakout::data::SCALE;
 use crate::breakout::params::ExitCfg;
 use crate::breakout::tick::{tp_lots_n, tp_mult_m};
-use crate::breakout::trade::{frac, NOTIONAL_U};
+use crate::breakout::trade::NOTIONAL_U;
 use anyhow::{bail, Result};
 
 pub const MAXTP: usize = 24;
@@ -116,12 +117,48 @@ pub struct LotIn<'a> {
     pub unit_tr: i64,
     pub notional: i64,
     pub lots: &'a [i64; MAXTP],
+    /// The index of the lot's ticks (`index.rs`): the segment kernel visits only the segment heads, the event kernel jumps by the index.
+    pub ix: &'a LotIdx,
+}
+
+/// `floor(num / den)` for `num ≥ 0` without a 128-bit division: an `f64` estimate (within ±1 of the quotient for the magnitudes of the tables), then the exact correction with 128-bit products.
+#[inline(always)]
+fn qdiv(num: i128, den: i64) -> i64 {
+    if num < 0 || num > (1i128 << 100) {
+        return (num / i128::from(den)) as i64;
+    }
+    let d = i128::from(den);
+    let est = num as f64 / den as f64;
+    if est > 4.0e15 {
+        return (num / d) as i64;
+    }
+    let mut q = est as i128;
+    while q * d > num {
+        q -= 1;
+    }
+    while (q + 1) * d <= num {
+        q += 1;
+    }
+    q as i64
+}
+
+/// The engine's `nat(unit, x_m) = ea · unit · x_m / (SCALE · 1000)` with the division replaced by `qdiv`.
+#[inline(always)]
+fn nat(ea: i64, unit: i64, x_m: i64) -> i64 {
+    qdiv(
+        i128::from(ea) * i128::from(unit) * i128::from(x_m),
+        SCALE * 1000,
+    )
 }
 
 struct St {
     e: i64,
     s: i64,
     tps: [i64; MAXTP],
+    /// Take levels `tps[..tps_known]` are computed (the segment kernel computes a level when the take before it has filled).
+    tps_known: usize,
+    ea: i64,
+    unit_tp: i64,
     n: usize,
     lots: [i64; MAXTP],
     next_tp: usize,
@@ -141,7 +178,14 @@ struct St {
 impl St {
     #[inline]
     fn fill_takes(&mut self, c: &ExitC, ms: i64, p: i64) {
-        while self.next_tp < self.n && p > self.tps[self.next_tp] {
+        while self.next_tp < self.n {
+            if self.next_tp >= self.tps_known {
+                self.tps[self.next_tp] = self.e + nat(self.ea, self.unit_tp, c.mults[self.next_tp]);
+                self.tps_known = self.next_tp + 1;
+            }
+            if p <= self.tps[self.next_tp] {
+                break;
+            }
             let lot = self.lots[self.next_tp];
             self.legs[self.n_legs] = Leg {
                 ms,
@@ -199,37 +243,95 @@ impl St {
     }
 }
 
-/// One lot over its stored ticks. The exit is the engine's: a trigger tick makes the exit pending until its exit-fill tick (stored with the trigger); takes keep filling in between.
-pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
+fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
     let e = li.lot.e;
     let ea = e.abs();
-    let nat = |unit: i64, x_m: i64| -> i64 {
-        (i128::from(ea) * i128::from(unit) * i128::from(x_m) / (i128::from(SCALE) * 1000)) as i64
-    };
     let mut st = St {
         e,
         s: c.s,
         tps: [0; MAXTP],
+        tps_known: 0,
+        ea,
+        unit_tp: li.unit_tp,
         n: c.n_tp,
         lots: *li.lots,
         next_tp: 0,
         rem: li.notional,
-        stop_base: e - frac(ea, c.s_pm, 100_000),
+        stop_base: e - qdiv(i128::from(ea) * i128::from(c.s_pm), 100_000),
         be_on: false,
         armed: false,
         trail: i64::MIN,
         maxp: li.lot.p0,
-        a_dist: nat(li.unit_tr, c.a_m),
-        r_dist: nat(li.unit_tr, c.r_m),
+        a_dist: nat(ea, li.unit_tr, c.a_m),
+        r_dist: nat(ea, li.unit_tr, c.r_m),
         touched: li.lot.pre != 0,
         legs: [Leg::default(); MAXTP + 1],
         n_legs: 0,
     };
-    for i in 0..c.n_tp {
-        st.tps[i] = e + nat(li.unit_tp, c.mults[i]);
+    if !lazy {
+        for i in 0..c.n_tp {
+            st.tps[i] = e + nat(ea, li.unit_tp, c.mults[i]);
+        }
+        st.tps_known = c.n_tp;
     }
     let lp = li.lp;
-    let rt_d = (i128::from(lp.abs()) * i128::from(c.rt_f_pm) / 100_000) as i64;
+    let rt_d = qdiv(i128::from(lp.abs()) * i128::from(c.rt_f_pm), 100_000);
+    (st, lp, rt_d)
+}
+
+/// The end of a lot's walk: the exit (or the forced close at the last tick), the closing leg, the result.
+fn finish(
+    c: &ExitC,
+    li: &LotIn,
+    mut st: St,
+    exit: Option<(i64, i64, u8)>,
+    pending: Option<(u32, i64, i64, u8)>,
+) -> LotRes {
+    let mut exit = exit;
+    // a trail distance that rounds to 0 makes the trail fire on any tick: the compressed tape does not hold those ticks — never silent
+    let mut unres = c.tr && st.r_dist <= 0;
+    if exit.is_none() {
+        match pending {
+            Some((xseq, xms, xp, kind)) if xseq != NONE_SEQ => exit = Some((xms, xp, kind)),
+            _ => {
+                // no trigger, or a trigger whose exit fill lies beyond the stored tape: the engine's `Forced` at the last tick when the tape ended, otherwise unresolved
+                unres |= li.lot.eod == 0;
+                exit = Some((li.lot.last_ms, li.lot.last_p, X_FORCED));
+            }
+        }
+    }
+    let (xm, xp, kind) = exit.unwrap_or((li.lot.last_ms, li.lot.last_p, X_FORCED));
+    if kind != X_TAKES {
+        let px_frame = xp - qdiv(i128::from(xp.abs()) * i128::from(c.slip_bps), 10_000);
+        st.legs[st.n_legs] = Leg {
+            ms: xm,
+            px: c.s * px_frame,
+            u: st.rem,
+            maker: false,
+        };
+        st.n_legs += 1;
+    }
+    LotRes {
+        exit_ms: xm,
+        kind,
+        takes: st.next_tp as u32,
+        n_legs: st.n_legs,
+        legs: st.legs,
+        unres,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kernel {
+    Reference,
+    Segment,
+    Event,
+}
+
+/// One lot over its stored ticks (the reference kernel: every stored tick, exactly the engine's state machine). The exit is the engine's: a trigger tick makes the exit pending until its
+/// exit-fill tick (stored with the trigger); takes keep filling in between.
+pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
+    let (mut st, lp, rt_d) = init(c, li, false);
     let mut exit: Option<(i64, i64, u8)> = None;
     let mut pending: Option<(u32, i64, i64, u8)> = None;
     for t in li.ticks {
@@ -252,37 +354,245 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
             pending = Some((t.xseq, t.xms, t.xp, kind));
         }
     }
-    // a trail distance that rounds to 0 makes the trail fire on any tick: the compressed tape does not hold those ticks — never silent
-    let mut unres = c.tr && st.r_dist <= 0;
-    if exit.is_none() {
-        match pending {
-            Some((xseq, xms, xp, kind)) if xseq != NONE_SEQ => exit = Some((xms, xp, kind)),
-            _ => {
-                // no trigger, or a trigger whose exit fill lies beyond the stored tape: the engine's `Forced` at the last tick when the tape ended, otherwise unresolved
-                unres |= li.lot.eod == 0;
-                exit = Some((li.lot.last_ms, li.lot.last_p, X_FORCED));
+    finish(c, li, st, exit, pending)
+}
+
+/// The segment kernel: the same state machine as `replay`, visiting only the segment heads (the R and T ticks and the first tick of the lot). Inside a segment every threshold of the state
+/// is constant after its head, so the first trigger is the first stored A tick (a strictly falling run of prices) at or below the tightest threshold: found by one comparison against the
+/// segment's last price and a binary search. Exact by the proof in `map.md` (omitted ticks change nothing); checked against `replay` and the engine on random tapes (`tests.rs`).
+pub fn replay_seg(c: &ExitC, li: &LotIn) -> LotRes {
+    let (mut st, lp, rt_d) = init(c, li, true);
+    let ticks = li.ticks;
+    let heads = &li.ix.hd[..];
+    let mut exit: Option<(i64, i64, u8)> = None;
+    let mut pending: Option<(u32, i64, i64, u8)> = None;
+    for (k, &h) in heads.iter().enumerate() {
+        let h = h as usize;
+        let t = &ticks[h];
+        if let Some((xseq, ..)) = pending {
+            if xseq != NONE_SEQ && t.seq >= xseq {
+                break;
+            }
+            st.fill_takes(c, t.ms, t.p);
+            continue;
+        }
+        let mut trig: Option<(&XTick, u8)> = None;
+        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+            trig = Some((t, kind));
+        } else {
+            let end = heads.get(k + 1).map_or(ticks.len(), |&x| x as usize);
+            if end > h + 1 {
+                // thresholds of the rest of the segment
+                let trail_lvl = if st.armed { st.trail } else { i64::MIN };
+                let sp = st.stop_base.max(trail_lvl);
+                let rl = if c.rt_f_pm > 0 && st.touched && rt_d > 0 {
+                    lp - if c.rt_k && st.next_tp > 0 { 0 } else { rt_d }
+                } else {
+                    i64::MIN
+                };
+                let thr = sp.max(rl);
+                if ticks[end - 1].p <= thr {
+                    let rel = ticks[h + 1..end].partition_point(|x| x.p > thr);
+                    let t2 = &ticks[h + 1 + rel];
+                    let kind = if t2.p <= sp {
+                        if trail_lvl > st.stop_base {
+                            X_TRAIL
+                        } else if st.be_on {
+                            X_BE
+                        } else {
+                            X_STOP
+                        }
+                    } else {
+                        X_RETURN
+                    };
+                    trig = Some((t2, kind));
+                }
+            }
+        }
+        if let Some((t, kind)) = trig {
+            if kind == X_TAKES {
+                exit = Some((t.ms, t.p, kind));
+                break;
+            }
+            if t.xseq == t.seq {
+                exit = Some((t.xms, t.xp, kind));
+                break;
+            }
+            pending = Some((t.xseq, t.xms, t.xp, kind));
+        }
+    }
+    finish(c, li, st, exit, pending)
+}
+
+/// The tick index of the first tick of segment `k` (head included when `head`) whose price is at or below `x`; the A ticks of a segment fall strictly, so it is a binary search.
+#[inline]
+fn first_in_seg(ticks: &[XTick], ix: &LotIdx, k: usize, x: i64, head: bool) -> Option<usize> {
+    let h = ix.hd[k] as usize;
+    if head && ticks[h].p <= x {
+        return Some(h);
+    }
+    let end = ix.hd.get(k + 1).map_or(ticks.len(), |&e| e as usize);
+    let a = &ticks[h + 1..end];
+    let i = a.partition_point(|t| t.p > x);
+    (i < a.len()).then_some(h + 1 + i)
+}
+
+/// The event kernel: the same state machine, but it does not walk the ticks at all. Between two events — a take fill (the first R head above the next take level), the arming of the trail
+/// (the first R head at `e + a_dist`), the first touch of the level (the T head) — the thresholds are fixed, the trail follows the running maximum, and the first trigger is found by
+/// queries on the lot's index: the first tick at or below the stop / return level (block minima) and the first segment whose depth reaches the trail distance (block minima of the depths),
+/// then a binary search inside the segment. The state is caught up (running maximum, trail) just before an event tick, which `St::on_trade` then processes as the engine does. Exact by the
+/// argument in `map.md`; checked against `replay`, `replay_seg` and the engine on random tapes (`tests.rs`). Degenerate trail distances (≤ 0) fall back to the segment kernel.
+pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
+    let ix = li.ix;
+    let nh = ix.hd.len();
+    let (mut st, lp, rt_d) = init(c, li, true);
+    if nh == 0 || (c.tr && (st.a_dist <= 0 || st.r_dist <= 0)) {
+        return replay_seg(c, li);
+    }
+    let tk = li.ticks;
+    let mut exit: Option<(i64, i64, u8)> = None;
+    let mut pending: Option<(u32, i64, i64, u8)> = None;
+    // the first tick: always an event
+    let mut ko = 0usize;
+    let mut trig: Option<(usize, u8)> = None;
+    {
+        let t = &tk[ix.hd[0] as usize];
+        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+            trig = Some((ix.hd[0] as usize, kind));
+        }
+    }
+    while trig.is_none() {
+        let rl_on = c.rt_f_pm > 0 && rt_d > 0;
+        let rl = if rl_on && st.touched {
+            lp - if c.rt_k && st.next_tp > 0 { 0 } else { rt_d }
+        } else {
+            i64::MIN
+        };
+        let l0 = st.stop_base.max(rl);
+        // the next event (a head ordinal after `ko`)
+        let mut ev = nh;
+        if st.next_tp < st.n {
+            if st.next_tp >= st.tps_known {
+                st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
+                st.tps_known = st.next_tp + 1;
+            }
+            let tp = st.tps[st.next_tp];
+            let i = ix.rp.partition_point(|&p| p <= tp);
+            if let Some(&o) = ix.rord.get(i) {
+                ev = ev.min(o as usize);
+            }
+        }
+        if c.tr && !st.armed {
+            let x = st.e + st.a_dist;
+            let i = ix.rp.partition_point(|&p| p < x);
+            if let Some(&o) = ix.rord.get(i) {
+                ev = ev.min(o as usize);
+            }
+        }
+        if rl_on && !st.touched && ix.t_ord != NO_ORD {
+            ev = ev.min(ix.t_ord as usize);
+        }
+        let ev = ev.max(ko + 1);
+        // the first trigger before the event: the stop / return level …
+        let mut best: Option<usize> = first_in_seg(tk, ix, ko, l0, false);
+        if best.is_none() {
+            if let Some(k) = ix.h_smin.first_le(&ix.smin, ko + 1, ev, l0) {
+                best = first_in_seg(tk, ix, k, l0, true);
+            }
+        }
+        // … and the trail
+        if st.armed {
+            let mut tb = first_in_seg(tk, ix, ko, ix.rb[ko] - st.r_dist, false);
+            if tb.is_none() {
+                if let Some(k) = ix.h_nd.first_le(&ix.nd, ko + 1, ev, -st.r_dist) {
+                    tb = first_in_seg(tk, ix, k, ix.rb[k] - st.r_dist, true);
+                }
+            }
+            best = match (best, tb) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            };
+        }
+        if let Some(it) = best.filter(|&i| ev >= nh || i < ix.hd[ev] as usize) {
+            // the segment of the trigger tick, the running maximum before it, the kind
+            let k = ix.hd.partition_point(|&h| h as usize <= it) - 1;
+            let is_head = ix.hd[k] as usize == it;
+            let mx = if is_head && tk[it].kind & K_R != 0 {
+                if k == 0 {
+                    li.lot.p0
+                } else {
+                    ix.rb[k - 1]
+                }
+            } else {
+                ix.rb[k]
+            };
+            let trail_lvl = if st.armed {
+                st.trail.max(mx - st.r_dist)
+            } else {
+                i64::MIN
+            };
+            let sp = st.stop_base.max(trail_lvl);
+            let kind = if tk[it].p <= sp {
+                if trail_lvl > st.stop_base {
+                    X_TRAIL
+                } else if st.be_on {
+                    X_BE
+                } else {
+                    X_STOP
+                }
+            } else {
+                X_RETURN
+            };
+            trig = Some((it, kind));
+            break;
+        }
+        if ev >= nh {
+            break;
+        }
+        // the event tick: catch the state up to just before it, then the engine's step
+        let t = &tk[ix.hd[ev] as usize];
+        let mx = if t.kind & K_R != 0 {
+            ix.rb[ev - 1]
+        } else {
+            ix.rb[ev]
+        };
+        st.maxp = st.maxp.max(mx);
+        if st.armed {
+            st.trail = st.trail.max(mx - st.r_dist);
+        }
+        ko = ev;
+        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+            trig = Some((ix.hd[ev] as usize, kind));
+        }
+    }
+    if let Some((it, kind)) = trig {
+        let t = &tk[it];
+        if kind == X_TAKES {
+            exit = Some((t.ms, t.p, kind));
+        } else if t.xseq == t.seq {
+            exit = Some((t.xms, t.xp, kind));
+        } else {
+            pending = Some((t.xseq, t.xms, t.xp, kind));
+            // takes keep filling on the R heads before the exit-fill tick
+            let xseq = t.xseq;
+            while st.next_tp < st.n {
+                if st.next_tp >= st.tps_known {
+                    st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
+                    st.tps_known = st.next_tp + 1;
+                }
+                let tp = st.tps[st.next_tp];
+                let i = ix.rp.partition_point(|&p| p <= tp);
+                let Some(&o) = ix.rord.get(i) else { break };
+                let hi = ix.hd[o as usize] as usize;
+                let tt = &tk[hi];
+                if hi <= it || (xseq != NONE_SEQ && tt.seq >= xseq) {
+                    break;
+                }
+                st.fill_takes(c, tt.ms, tt.p);
             }
         }
     }
-    let (xm, xp, kind) = exit.unwrap_or((li.lot.last_ms, li.lot.last_p, X_FORCED));
-    if kind != X_TAKES {
-        let px_frame = xp - frac(xp.abs(), c.slip_bps, 10_000);
-        st.legs[st.n_legs] = Leg {
-            ms: xm,
-            px: c.s * px_frame,
-            u: st.rem,
-            maker: false,
-        };
-        st.n_legs += 1;
-    }
-    LotRes {
-        exit_ms: xm,
-        kind,
-        takes: st.next_tp as u32,
-        n_legs: st.n_legs,
-        legs: st.legs,
-        unres,
-    }
+    finish(c, li, st, exit, pending)
 }
 
 /// `settle_tick`: (gross, fees, funding) of one lot in the engine's order of operations.
@@ -353,9 +663,15 @@ pub fn kind_name(k: u8) -> &'static str {
 }
 
 /// `run_tick`'s position: lot 1, lot 2 (cancelled when its trigger comes at or after lot 1's exit), the whole-position exit and kind, the money.
-pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig) -> SigOut {
+pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel) -> SigOut {
+    let run = match kernel {
+        Kernel::Reference => replay,
+        Kernel::Segment => replay_seg,
+        Kernel::Event => replay_ev,
+    };
     let l1 = &tb.lots[sg.lot_lo as usize];
-    let r1 = replay(
+    let (h1, h2) = tb.idx_of(sg.lot_lo as usize);
+    let r1 = run(
         c,
         &LotIn {
             lot: l1,
@@ -365,6 +681,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig) -> SigOut {
             unit_tr: sg.unit_tr,
             notional: c.n1,
             lots: &c.lots1,
+            ix: h1,
         },
     );
     let (mut gross, mut fees, mut funding) = settle(
@@ -391,7 +708,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig) -> SigOut {
     if c.split {
         let l2 = &tb.lots[sg.lot_lo as usize + 1];
         if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + c.lat_ms < r1.exit_ms) {
-            let r2 = replay(
+            let r2 = run(
                 c,
                 &LotIn {
                     lot: l2,
@@ -401,6 +718,7 @@ pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig) -> SigOut {
                     unit_tr: sg.unit_tr,
                     notional: c.n2,
                     lots: &c.lots2,
+                    ix: h2,
                 },
             );
             let (g2, f2, u2) = settle(
