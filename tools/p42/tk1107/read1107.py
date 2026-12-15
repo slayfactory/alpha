@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TK-1107 wave 1C reader: the five engine batches -> md tables by year and month with counts (no bare mean).
+"""TK-1107 wave 1C reader: the five engine batches -> md tables by year and month, every figure with its count.
 
   python3 read1107.py <run root> <out dir> [--lib <dir with ev_tape.py report.py affected.py>] [--manifest <manifest.tsv>]
   srv: /data/tk592/venv/bin/python -I read1107.py /data/tk1107c/run <out> --lib /data/tk1107c/code/lib --manifest /data/tk1107c/cells/manifest.tsv
@@ -141,6 +141,15 @@ def avg(v):
     return v[1] / v[0] if v[0] else 0.0
 
 
+def vs(v):
+    """one vessel: n trades, Σ % of the deposit, the size of one trade beside its count."""
+    return f"{v[0]} trades · Σ {f(v[1], 1)} · {f(avg(v))} % a trade" if v[0] else "0 trades"
+
+
+def yv(a, b):
+    return f"{a[0]} · {f(a[1], 1)} / {b[0]} · {f(b[1], 1)}"
+
+
 def pp(rows, yr=None):
     s = sum(x["pnl"] for x in rows if yr is None or x["mo"][:4] == yr) / 25.0
     return s / (YR[yr] if yr else 16.0)
@@ -178,7 +187,7 @@ def main():
         L = [f"# TK-1107 wave 1C · batch B-{bname.upper()} (seen data, a direction, never a verdict)\n"]
         L.append("Data sheet: engine cells on the resident engine (TK-1054 part 2 driver, plain build `alpha-p2b-plain` md5 5521a17b), 14 windows y08 … wc = 16 monthly buckets 01.08.2025 – 13.11.2026 (2025 = 5, 2026 = 11), "
                  "one place, whole deposit 500 $, no leverage, VIP 3 fee (maker 1.4 / taker 3.5 bps a leg), delay 4 ms, engine fills (измерено). Money = % of the deposit; pp a month = Σ of the 16 buckets ÷ 16 "
-                 "(2025 ÷ 5, 2026 ÷ 11). No bare mean: every level is beside its counts by year and month. The 17th bucket = the 27 days 14.11 – 10.12.2026 from the n1 + fwd window runs "
+                 "(2025 ÷ 5, 2026 ÷ 11). Every level is beside its counts by year and month. The 17th bucket = the 27 days 14.11 – 10.12.2026 from the n1 + fwd window runs "
                  "(the fwd tree ends 10.12): «seen, used up», no cut may be chosen on it.\n")
         names = [c["cell"] for c in cells]
         trials = [c for c in cells if c["row"] not in ("base", "ref", "ref (stored)")]
@@ -209,8 +218,8 @@ def main():
                          f"{('%.2f' % m['sharpe']) if m['sharpe'] else '—'} | {m['max_stops_row']} | {m['max_minus_row']} | {len(neg)} of {sum(1 for v in mo.values() if v[0])} | {worst[0]} {f(worst[1][1])} | {m['m3'][0]} of {m['m3'][1]} | "
                          f"{f(pp(r16, '2025'))} | {f(pp(r16, '2026'))} | **{f(pp(r16))}** |")
             # --- table 2: vessels and delta
-            L.append("\n### The four vessels (n × average, Σ % of the deposit over 16 buckets) and Δ against the reference (90 % 7-day-block interval, pp a month; trials = cells of the batch)\n")
-            L.append("| cell | stops n × L (Σ) | small minuses n × S (Σ) | wins n × W (Σ) | NET Σ | Δ pooled vs ref | Δ 2025 | Δ 2026 | stops n 2025 / 2026 | small n 2025 / 2026 | wins n 2025 / 2026 |")
+            L.append("\n### The four vessels (each: n trades · Σ % of the deposit over 16 buckets · the size of one trade in % beside its count; by year n · Σ) and Δ against the reference (90 % 7-day-block interval, pp a month; trials = cells of the batch)\n")
+            L.append("| cell | stops: n · Σ · % a stop | small minuses: n · Σ · % a trade | wins: n · Σ · % a win | NET Σ | Δ pooled vs ref | Δ 2025 | Δ 2026 | stops 2025 / 2026 (n · Σ) | small 2025 / 2026 (n · Σ) | wins 2025 / 2026 (n · Σ) |")
             L.append("|---|---|---|---|---|---|---|---|---|---|---|")
             for c in cl:
                 r16, _ = data[c["cell"]]
@@ -219,8 +228,8 @@ def main():
                 lo, hi = ci(r16, rf)
                 v25, v26 = vessels(r16, "2025"), vessels(r16, "2026")
                 d25, d26 = pp(r16, "2025") - pp(rf, "2025"), pp(r16, "2026") - pp(rf, "2026")
-                L.append(f"| `{c['cell']}` | {v['stop'][0]} × {f(avg(v['stop']))} ({f(v['stop'][1], 1)}) | {v['small'][0]} × {f(avg(v['small']))} ({f(v['small'][1], 1)}) | {v['win'][0]} × {f(avg(v['win']))} ({f(v['win'][1], 1)}) | "
-                         f"{f(v['net'], 1)} | **{f(pp(r16) - pp(rf))}** [{f(lo)}; {f(hi)}] | {f(d25)} | {f(d26)} | {v25['stop'][0]} / {v26['stop'][0]} | {v25['small'][0]} / {v26['small'][0]} | {v25['win'][0]} / {v26['win'][0]} |")
+                L.append(f"| `{c['cell']}` | {vs(v['stop'])} | {vs(v['small'])} | {vs(v['win'])} | "
+                         f"{f(v['net'], 1)} | **{f(pp(r16) - pp(rf))}** [{f(lo)}; {f(hi)}] | {f(d25)} | {f(d26)} | {yv(v25['stop'], v26['stop'])} | {yv(v25['small'], v26['small'])} | {yv(v25['win'], v26['win'])} |")
             # --- table 3: delta by month and without the top 2 months (critic 8) and the 17th bucket (critic 1)
             L.append("\n### Δ against the reference by month: top-2 months out, months Δ < 0, and the 17th bucket (the 27 unseen days, «seen, used up»)\n")
             L.append("| cell | Δ pooled | months Δ < 0 | the 2 months that carry the sign of Δ | Δ without those 2 (pp/mo) | their share of Δ | 17th bucket: n (stops / small / wins) | 17th net % | 17th Δ vs ref | ref 17th net % (n) |")
@@ -280,6 +289,8 @@ def main():
         # --- batch specific blocks
         if bname == "entry":
             L += entry_blocks(cells, data, lambda n: get(bname, n))
+        if bname == "ladder":
+            L += w22_blocks(cells, data)
         if bname == "lot":
             L += lot_blocks(cells, data)
         if bname == "stop":
@@ -334,8 +345,9 @@ def entry_blocks(cells, data, getter):
     L = []
     L.append("\n## SM-01 · the later entry: new stops against the reference, and what the entry price costs\n")
     L.append("«42 stops → 0» holds only on the base's own stops: each `ek` / `xb` cell has its own stops. New stops = stops of the cell whose signal (window, sym, level, sig_ms) was NOT a stop in the reference.\n")
-    L.append("| cell | stops (ref → cell) | stops that the reference also has | NEW stops n · Σ % | new stops: coin, day, % | small minuses (ref → cell) | wins (ref → cell) | trades (ref → cell) | mean entry shift vs reference entry, bps |")
-    L.append("|---|---|---|---|---|---|---|---|---|")
+    L.append("Entry price shift against the reference entry, bps, by year and month: не посчитано (the entry price column of `short-trades.csv` is not read; the count that would: the entry price of every matched trade, the shift by year and month).\n")
+    L.append("| cell | stops (ref → cell) | stops that the reference also has | NEW stops n · Σ % | new stops: coin, day, % | small minuses (ref → cell) | wins (ref → cell) | trades (ref → cell) |")
+    L.append("|---|---|---|---|---|---|---|---|")
     for c in cells:
         if not (c["row"].startswith("SM-01") and (c["cell"].split("_", 1)[1].startswith(("ek", "xb")))):
             continue
@@ -347,9 +359,8 @@ def entry_blocks(cells, data, getter):
         new = [r for r in st if key(r) not in st_ref]
         both = [r for r in st if key(r) in st_ref]
         v, vr = vessels(r16), vessels(rf)
-        sh = [(rk[key(r)]["ent"] - r["ent"]) for r in r16 if key(r) in rk]
         lst = "; ".join(f"{r['sym']} {r['day']} {f(r['pnl'] / 25.0)}" for r in sorted(new, key=lambda r: r["pnl"])[:8]) + (" …" if len(new) > 8 else "")
-        L.append(f"| `{c['cell']}` | {vr['stop'][0]} → {v['stop'][0]} | {len(both)} | {len(new)} · {f(sum(r['pnl'] for r in new) / 25.0, 1)} | {lst or '—'} | {vr['small'][0]} → {v['small'][0]} | {vr['win'][0]} → {v['win'][0]} | {vr['n']} → {v['n']} | n/a (entry price column not read) |")
+        L.append(f"| `{c['cell']}` | {vr['stop'][0]} → {v['stop'][0]} | {len(both)} | {len(new)} · {f(sum(r['pnl'] for r in new) / 25.0, 1)} | {lst or '—'} | {vr['small'][0]} → {v['small'][0]} | {vr['win'][0]} → {v['win'][0]} | {vr['n']} → {v['n']} |")
     L.append("\n## R5 · the entries at the minute boundary under delay 4 / 20 / 50 / 100 ms (K0N and K5N)\n")
     L.append("Second of the minute of the ENTRY (absolute entry ms mod 60 000): s0 = second 0 (< 1 s), s01 = seconds 0 – 1 (< 2 s). The plan's «62 entries in second 0…1» is matched to the count below.\n")
     L.append("| line | delay | n | entries s0 | s0 net % | entries s01 | s01 net % | the rest net % | all net % |")
@@ -367,7 +378,7 @@ def entry_blocks(cells, data, getter):
 def lot_blocks(cells, data):
     L = ["\n## ST-A6 / SM-02 · lot 2 against the three classes (from `short-lots.csv` of every cell; % of the deposit over the 16 buckets)\n"]
     L.append("Per class of the trade: trades with lot 2 filled, lot 1's Σ and lot 2's Σ (net1 + net2 = the trade's net, checked below). The stored rows DO carry a per-lot field (`short-lots.csv`: lot2, kind1, kind2, net1, net2), so no extra per-lot pass was needed.\n")
-    L.append("| cell | class | trades | with lot 2 | Σ lot 1 | Σ lot 2 | lot 2 share of the class money | two-lot stops: n · Σ % · mean |")
+    L.append("| cell | class | trades | with lot 2 | Σ lot 1 | Σ lot 2 | lot 2 share of the class money | two-lot stops: n · Σ % · % a stop (worst … best) |")
     L.append("|---|---|---|---|---|---|---|---|")
     bad = 0
     for c in cells:
@@ -382,9 +393,44 @@ def lot_blocks(cells, data):
             s2 = sum(r["n2"] for r in s) / 25.0
             sh = (s2 / (s1 + s2)) if abs(s1 + s2) > 1e-9 else float("nan")
             two = [r for r in l2 if cl_ == "stop"]
-            tl = f"{len(two)} · {f(sum(r['pnl'] for r in two) / 25.0, 1)} · {f(sum(r['pnl'] for r in two) / 25.0 / len(two)) if two else '—'}" if cl_ == "stop" else ""
+            tl = (f"{len(two)} · {f(sum(r['pnl'] for r in two) / 25.0, 1)} · {f(sum(r['pnl'] for r in two) / 25.0 / len(two))} % a stop in {len(two)} trades ({f(min(r['pnl'] for r in two) / 25.0)} … {f(max(r['pnl'] for r in two) / 25.0)})" if two else "0") if cl_ == "stop" else ""
             L.append(f"| `{c['cell']}` | {cl_} | {len(s)} | {len(l2)} | {f(s1, 1)} | {f(s2, 1)} | {('%.0f %%' % (100 * sh)) if sh == sh else '—'} | {tl} |")
     L.append(f"\nCheck net1 + net2 = net: {bad} rows differ by more than 1e-4 (of all rows read).\n")
+    return L
+
+
+def w22_blocks(cells, data):
+    """RULEBOOK §5 group reads for the W-22 cells: the sum without its top 3 trades, without the best coin, without the best month; the trade-by-trade list goes to w22-trades.csv."""
+    L = ["\n## W-22 · the RULEBOOK §5 group reads: the sum without its top 3 trades, without the best coin and without the best month (rows of the 16 buckets, % of the deposit, pp a month = Σ ÷ 16; the best coin / month is the cell's own)\n"]
+    L.append("| line | cell | n | Σ % | pp/mo | top 3 trades: coin day % | without its top 3 trades pp/mo | best coin: Σ % (n) | without the best coin pp/mo | Δ vs the base, both without that coin pp/mo | best month: Σ % (n) | without the best month pp/mo | the coins with a positive Σ: n of coins |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    out = ["line,cell,window,sym,day,level,kind,pnl_pct"]
+    for line, base in (("K0N", "x_e25_cn"), ("K5N", "k5n_e25")):
+        names = [base] + [c["cell"] for c in cells if c["line"] == line and c["row"] == "W-22"]
+        bcoin = {}
+        for r in data[base][0]:
+            bcoin[r["sym"]] = bcoin.get(r["sym"], 0.0) + r["pnl"] / 25.0
+        btot = sum(r["pnl"] for r in data[base][0]) / 25.0
+        for nm in names:
+            r16 = data[nm][0]
+            tot = sum(r["pnl"] for r in r16) / 25.0
+            top3 = sorted(r16, key=lambda r: -r["pnl"])[:3]
+            t3 = sum(r["pnl"] for r in top3) / 25.0
+            coin, cn = {}, {}
+            for r in r16:
+                coin[r["sym"]] = coin.get(r["sym"], 0.0) + r["pnl"] / 25.0
+                cn[r["sym"]] = cn.get(r["sym"], 0) + 1
+            bc = max(coin, key=lambda k: coin[k])
+            mo = monthly(r16)
+            bm = max(mo, key=lambda k: mo[k][1])
+            dcoin = ((tot - coin[bc]) - (btot - bcoin.get(bc, 0.0))) / 16.0
+            L.append(f"| {line} | `{nm}` | {len(r16)} | {f(tot, 1)} | {f(tot / 16)} | " + "; ".join(f"{r['sym']} {r['day']} {f(r['pnl'] / 25.0)}" for r in top3)
+                     + f" | {f((tot - t3) / 16)} | {bc} {f(coin[bc], 1)} ({cn[bc]}) | {f((tot - coin[bc]) / 16)} | {f(dcoin)} | {bm} {f(mo[bm][1], 1)} ({mo[bm][0]}) | {f((tot - mo[bm][1]) / 16)} | {sum(1 for v in coin.values() if v > 0)} of {len(coin)} |")
+            for r in r16:
+                out.append(f"{line},{nm},{r['w']},{r['sym']},{r['day']},{r['level']},{r['kind']},{r['pnl'] / 25.0:.4f}")
+    with open(os.path.join(A_.out, "w22-trades.csv"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(out) + "\n")
+    L.append("\nThe trade-by-trade list of these cells (window, coin, day, level, kind, % of the deposit) is `w22-trades.csv`. The base is the first row of each line; a Δ cell compares the cell and the base after the same coin is taken out of both.\n")
     return L
 
 
