@@ -269,6 +269,12 @@ pub fn run(o: XOpts) -> Result<()> {
         "box_cells_different": res.box_bad,
         "variants_with_unresolved_lot": res.unres_variants,
         "signal_evals": res.sig_evals,
+        "fast_lots": res.fast_lots,
+        "fell_back_lots": res.fell_lots,
+        "memo_lookups": res.memo.0,
+        "memo_misses": res.memo.1,
+        "result_cache_hits": res.res_hits,
+        "fell_back_why_rule_degenerate": res.fell_why,
         "wall_s": res.wall_s,
         "cpu_s": res.cpu_s,
         "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
@@ -324,6 +330,7 @@ fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<
                 kernel::Kernel::Reference,
                 kernel::Kernel::Segment,
                 kernel::Kernel::Event,
+                kernel::Kernel::Fast,
             ] {
                 let o = kernel::sig_out(&c, &v.tb, sg, seg, None, &memo);
                 let d = (o.net - sg.ref_net).abs();

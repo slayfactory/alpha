@@ -2,9 +2,11 @@
 //! The parity on real windows (trade by trade against the engine's cells) is `tools/p42/tk1108/parity.py`.
 
 use super::index::LotIdx;
-use super::kernel::{replay, replay_ev, replay_seg, ExitC, LotIn, Memo, Rule};
+use super::kernel::{
+    lot_out, replay, replay_ev, replay_fast, replay_seg, ExitC, Kernel, LotIn, Memo, Rule,
+};
 use super::spec::parse_values;
-use super::table::{kind_code, walk_tape, Lot, Table, XTick};
+use super::table::{kind_code, walk_tape, Fnd, Lot, Table, XTick};
 use super::walk::bucket_of;
 use crate::breakout::params::Params;
 use crate::breakout::tick::{sim_fill, FillOpts, LevelCtx, SkCtx};
@@ -101,7 +103,7 @@ fn random_sets(
 }
 
 /// `rule_mode`: 0 — no rule; 1 — an external exit at the ms of a tape tick, against the engine's `xd_ms` (`xx`, TK-951); 2 — a rule moment between ticks (no engine twin: the three kernels must agree).
-fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
+fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) -> (u64, u64) {
     let tp = tape(rng, 3000, drift);
     let k0 = 5usize;
     let side = Side::Short;
@@ -117,7 +119,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         p.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
     }
     if p.validate().is_err() {
-        return;
+        return (0, 0);
     }
     let ex = &p.exit;
     // TK-787 (`rp`): the level touched between the signal and the fill
@@ -193,8 +195,9 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
             })
     });
     if rule_mode != 0 && rule.is_none() {
-        return;
+        return (0, 0);
     }
+    let memo0 = Memo::default();
     let li = LotIn {
         rule,
         lot: &lot,
@@ -205,7 +208,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         notional: c.n1,
         lots: &c.lots1,
         ix: &ix,
-        memo: &Memo::default(),
+        memo: &memo0,
     };
     let ctx = format!(
         "{sets:?} natr {natr} drift {drift} pre {pre} ticks stored {} heads {}",
@@ -218,6 +221,7 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         for (name, r) in [
             ("segment", replay_seg(&c, &li)),
             ("event", replay_ev(&c, &li)),
+            ("fast", replay_fast(&c, &li)),
         ] {
             assert_eq!(
                 (r.exit_ms, r.kind, r.takes, r.n_legs),
@@ -232,13 +236,14 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
                 );
             }
         }
-        return;
+        return (0, 0);
     }
     let ctx = format!("{ctx} rule {rule:?}");
     for (name, r) in [
         ("reference", replay(&c, &li)),
         ("segment", replay_seg(&c, &li)),
         ("event", replay_ev(&c, &li)),
+        ("fast", replay_fast(&c, &li)),
     ] {
         assert!(!r.unres, "{name}: unresolved: {ctx}");
         assert_eq!(r.exit_ms, eng.exit_ms, "{name}: exit_ms: {ctx}");
@@ -259,11 +264,24 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
             );
         }
     }
+    let mut counts = memo0.counts();
     if rule_mode == 0 {
         // sibling configs on the same lot share one memo: the event kernel with a warm memo equals the reference kernel
         let memo = Memo::default();
-        for _ in 0..8 {
-            let sets2 = random_sets(rng, Some(sets.as_slice()));
+        // funding records inside the tape: the money of the lot is checked bit for bit through the result cache too
+        let funds: Vec<Fnd> = (0..3)
+            .map(|_| Fnd {
+                ms: tp[k0 + 1 + rng.below(1500) as usize].0,
+                rate_e8: (rng.below(2000) as i64 - 1000) * 100,
+                mark: p0.abs() + rng.below(100) as i64,
+            })
+            .collect();
+        for it in 0..9 {
+            let sets2 = if it == 0 {
+                sets.clone()
+            } else {
+                random_sets(rng, Some(sets.as_slice()))
+            };
             let mut p2 = Params::base();
             for (k, v) in &sets2 {
                 p2.set(k, v).unwrap_or_else(|e| panic!("{k}={v}: {e}"));
@@ -287,30 +305,67 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
                 memo: &memo,
             };
             let r0 = replay(&c2, &li2);
-            let r = replay_ev(&c2, &li2);
-            assert_eq!(
-                (r.exit_ms, r.kind, r.takes, r.n_legs),
-                (r0.exit_ms, r0.kind, r0.takes, r0.n_legs),
-                "warm memo: {sets2:?} {ctx}"
-            );
-            for (a, b) in r.legs[..r.n_legs].iter().zip(&r0.legs) {
+            for (name, r) in [
+                ("event", replay_ev(&c2, &li2)),
+                ("fast", replay_fast(&c2, &li2)),
+            ] {
                 assert_eq!(
-                    (a.ms, a.px, a.u, a.maker),
-                    (b.ms, b.px, b.u, b.maker),
-                    "warm memo: leg: {sets2:?} {ctx}"
+                    (r.exit_ms, r.kind, r.takes, r.n_legs),
+                    (r0.exit_ms, r0.kind, r0.takes, r0.n_legs),
+                    "warm memo {name}: {sets2:?} {ctx}"
                 );
+                for (a, b) in r.legs[..r.n_legs].iter().zip(&r0.legs) {
+                    assert_eq!(
+                        (a.ms, a.px, a.u, a.maker),
+                        (b.ms, b.px, b.u, b.maker),
+                        "warm memo {name}: leg: {sets2:?} {ctx}"
+                    );
+                }
+            }
+            // the lot's outcome with its money, every kernel; the decomposed kernel twice (computed, then from the result cache)
+            let o0 = lot_out(&c2, Kernel::Reference, &li2, &funds);
+            let key = |o: &super::kernel::LotOut| {
+                (
+                    o.exit_ms,
+                    o.kind,
+                    o.takes,
+                    o.unres,
+                    o.gross.to_bits(),
+                    o.fees.to_bits(),
+                    o.funding.to_bits(),
+                )
+            };
+            for (name, k) in [
+                ("segment", Kernel::Segment),
+                ("event", Kernel::Event),
+                ("fast", Kernel::Fast),
+                ("fast again", Kernel::Fast),
+            ] {
+                let o = lot_out(&c2, k, &li2, &funds);
+                assert_eq!(key(&o), key(&o0), "lot outcome {name}: {sets2:?} {ctx}");
             }
         }
+        let c2 = memo.counts();
+        counts = (counts.0 + c2.0, counts.1 + c2.1);
     }
     assert_eq!(s * e, eng.entry_px, "entry px: {ctx}");
+    counts
 }
 
 #[test]
 fn kernel_equals_engine_on_random_tapes() {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+    let (mut fast, mut fell) = (0, 0);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 0);
+        let (f, b) = one_case(&mut rng, [-1, 0, 1][i % 3], 0);
+        fast += f;
+        fell += b;
     }
+    // the decomposed kernel runs the configs without a rule (and with a usable trail); the check above must have exercised it, not the fallback
+    assert!(
+        fast > 20 * fell.max(1),
+        "decomposed kernel ran {fast} lots, fell back {fell}"
+    );
 }
 
 /// A rule exit at the ms of a tape tick equals the engine's external exit (`xd_ms`): own exit first on the tick, then the time exit at market on the first trade not earlier than the moment,
@@ -319,7 +374,7 @@ fn kernel_equals_engine_on_random_tapes() {
 fn rule_exit_equals_engine_external_exit() {
     let mut rng = Rng(0x1234_5678_9ABC_DEF1);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 1);
+        let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 1);
     }
 }
 
@@ -328,7 +383,7 @@ fn rule_exit_equals_engine_external_exit() {
 fn rule_exit_before_the_entry_equals_engine() {
     let mut rng = Rng(0x5151_5151_ABAB_0101);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 3);
+        let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 3);
     }
 }
 
@@ -337,7 +392,7 @@ fn rule_exit_before_the_entry_equals_engine() {
 fn rule_exit_kernels_agree_between_ticks() {
     let mut rng = Rng(0x0F0F_1234_ABCD_9876);
     for i in 0..4000 {
-        one_case(&mut rng, [-1, 0, 1][i % 3], 2);
+        let _ = one_case(&mut rng, [-1, 0, 1][i % 3], 2);
     }
 }
 

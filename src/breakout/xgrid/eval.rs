@@ -118,6 +118,12 @@ struct Counters {
     invalid: u64,
     unres_variants: u64,
     sig_evals: u64,
+    fast_lots: u64,
+    fell_lots: u64,
+    why: [u64; 2],
+    looks: u64,
+    miss: u64,
+    rhit: u64,
 }
 
 pub struct EvalRes {
@@ -131,6 +137,14 @@ pub struct EvalRes {
     pub invalid: u64,
     pub unres_variants: u64,
     pub sig_evals: u64,
+    /// Lots run by the decomposed kernel (rung 7) and lots it handed to the event kernel (outside its class).
+    pub fast_lots: u64,
+    pub fell_lots: u64,
+    pub fell_why: [u64; 2],
+    /// Lookups and misses of the per-lot search memos.
+    pub memo: (u64, u64),
+    /// Lots whose result came from the per-lot result cache.
+    pub res_hits: u64,
     pub wall_s: f64,
     pub threads: usize,
 }
@@ -423,7 +437,8 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let kernel = match o.rung {
         0..=2 => Kernel::Reference,
         3..=4 => Kernel::Segment,
-        _ => Kernel::Event,
+        5..=6 => Kernel::Event,
+        _ => Kernel::Fast,
     };
     let blk = if o.rung >= 6 {
         o.eblock.max(1) as u64
@@ -504,6 +519,23 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         }
                     }
                     wk.cn.cpu_ns = thread_cpu_ns();
+                    let (f, b) = bufs
+                        .iter()
+                        .map(|b| b.memo.counts())
+                        .fold(mm.counts(), |a, x| (a.0 + x.0, a.1 + x.1));
+                    wk.cn.fast_lots = f;
+                    wk.cn.fell_lots = b;
+                    for m in bufs.iter().map(|b| &b.memo).chain(std::iter::once(&mm)) {
+                        let (l, x) = m.memo_counts();
+                        wk.cn.looks += l;
+                        wk.cn.miss += x;
+                        wk.cn.rhit += m.res_hits();
+                    }
+                    for m in bufs.iter().map(|b| &b.memo).chain(std::iter::once(&mm)) {
+                        for (a, x) in wk.cn.why.iter_mut().zip(m.why()) {
+                            *a += x;
+                        }
+                    }
                     if let Some(f) = wk.dfile.as_mut() {
                         let _ = f.write_all(&wk.dump);
                     }
@@ -531,6 +563,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         cn.invalid += c.invalid;
         cn.unres_variants += c.unres_variants;
         cn.sig_evals += c.sig_evals;
+        cn.fast_lots += c.fast_lots;
+        cn.fell_lots += c.fell_lots;
+        cn.looks += c.looks;
+        cn.miss += c.miss;
+        cn.rhit += c.rhit;
+        for (a, x) in cn.why.iter_mut().zip(c.why) {
+            *a += x;
+        }
     }
     let mut v: Vec<(f64, VarOut)> = top.heap.into_iter().map(|Reverse(s)| (s.0, s.1)).collect();
     v.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.id.cmp(&b.1.id)));
@@ -544,6 +584,11 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         invalid: cn.invalid,
         unres_variants: cn.unres_variants,
         sig_evals: cn.sig_evals,
+        fast_lots: cn.fast_lots,
+        fell_lots: cn.fell_lots,
+        fell_why: cn.why,
+        memo: (cn.looks, cn.miss),
+        res_hits: cn.rhit,
         wall_s: t0.elapsed().as_secs_f64(),
         threads,
     })
@@ -592,6 +637,7 @@ pub fn write_top(dir: &Path, src: &Source, res: &EvalRes, rank: Rank) -> Result<
 pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
     let mut outs = vec![SigOut::default(); v.tb.sigs.len()];
     let mut stamp = vec![0u32; v.tb.sigs.len()];
+    let memo = Memo2::default();
     let mut lz = LazyOuts {
         c,
         tb: &v.tb,
@@ -600,6 +646,7 @@ pub fn trace_csv(v: &View, c: &ExitC, pc: &super::walk::PortC) -> String {
         outs: &mut outs,
         stamp: &mut stamp,
         gen: 1,
+        memo: &memo,
     };
     let mut sc = Scratch::new(std::slice::from_ref(v));
     sc.trace = Some(Vec::new());
