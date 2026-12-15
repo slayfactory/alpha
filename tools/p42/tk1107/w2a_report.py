@@ -319,6 +319,44 @@ def sec_a5(D, outd, longrows):
     # months of two headline rows
     P("\n## Month by month — two rows chosen before the look (E1 and E2 as written, cover action; changed (st·sm·wi) · Σ Δ pp)\n")
     P(month_table(D, [("E1 a=2 · 1 bp · Z none", D.items(k1)), ("E2 W30 · < 1/3 · Z none", D.items(k2))]))
+    # the favourable price twin: choice, comparison like for like, months, the best-trades test
+    P("\n## The favourable price-alone twin (take profit by price) against the tape rule — rule against rule, same fill line (prints), different trades\n")
+    ktape = R.k_a5a(5, "atr", 0.1, None, "cover")
+    n_tape = sum(1 for (i, *_r) in D.F.get(ktape, []) if not D.tr[i]["unseen"])
+    P(f"The tape rule compared is the family's largest-Σ row (E1 a = 5 · 0.1 ATR · no state filter, found after the look): {n_tape} fired seen. The twin family A5f covers the first 1-s low ≥ Y bps below the fill at age ≥ 30 s; its Y grid (10, 25, 50, 75, 100, 150, 200) is fixed and every Y is printed in the twins table "
+      f"above. The twin shown against the rule is **Y 150, the fire count nearest to {n_tape}** (the picker takes the nearest count: Y 100 fires 97, Y 150 fires 56, Y 200 fires 34). The headline comparison is model against model: the diff-model Σ of both (the absolute form rebuilds the base exit from the stored net and is printed beside it).\n")
+    rows = []
+    for Y in (50, 100, 150, 200):
+        key = R.k_a5f(30, Y)
+        it = D.F.get(key, [])
+        sd = sorted((x[1] for x in it if not D.tr[x[0]]["unseen"]), reverse=True)
+        dd = sorted((x[2] for x in it if not D.tr[x[0]]["unseen"]), reverse=True)
+        rows.append([f"take twin Y {Y}", len(sd), f2(sum(sd)), f2(sum(dd)), f2(sum(dd) / W.M16), f2(sum(dd) - sum(dd[:3])), f2(sum(dd) - sum(dd[:10])), f2(sum(sd) - sum(sd[:3])), f2(sum(sd) - sum(sd[:10]))])
+    it = D.F.get(ktape, [])
+    sd = sorted((x[1] for x in it if not D.tr[x[0]]["unseen"]), reverse=True)
+    dd = sorted((x[2] for x in it if not D.tr[x[0]]["unseen"]), reverse=True)
+    rows.append(["tape rule E1 a=5 · 0.1 ATR · none", len(sd), f2(sum(sd)), f2(sum(dd)), f2(sum(dd) / W.M16), f2(sum(dd) - sum(dd[:3])), f2(sum(dd) - sum(dd[:10])), f2(sum(sd) - sum(sd[:3])), f2(sum(sd) - sum(sd[:10]))])
+    P(W.md_table(["row", "fired seen", "Σ absolute", "Σ diff-model", "diff-model Σ ÷ 16", "diff w/o top 3", "diff w/o top 10", "abs w/o top 3", "abs w/o top 10"], rows))
+    k150 = R.k_a5f(30, 150)
+    it150 = [(i, d, dd_, h) for (i, d, dd_, h, _a, _v) in D.F.get(k150, [])]
+    seen150 = [x for x in it150 if not D.tr[x[0]]["unseen"]]
+    bym = {}
+    for i, d, dd_, h in seen150:
+        b = bym.setdefault(D.tr[i]["mo"], [0, 0.0, 0.0])
+        b[0] += 1
+        b[1] += d
+        b[2] += dd_
+    months = sorted({t["mo"] for t in D.tr if not t["unseen"]})
+    tot = sum(v[1] for v in bym.values())
+    top10 = sum(sorted((x[1] for x in seen150), reverse=True)[:10])
+    big = max(bym.items(), key=lambda kv: kv[1][1])
+    gap = sum(D.recs[i]["info"]["mnet"] - D.tr[i]["pnl"] for i, _d, _dd, _h in seen150)
+    P(f"\nTake twin Y 150 by month: positive months (absolute form) {sum(1 for m in months if bym.get(m, [0, 0, 0])[1] > 0)} of {len(months)} (diff-model {sum(1 for m in months if bym.get(m, [0, 0, 0])[2] > 0)} of {len(months)}); "
+      f"the largest month {big[0]} carries {100 * big[1][1] / tot:.0f} % of the absolute Σ; the 10 largest trades carry {f2(top10)} of {f2(tot)}; no fires in {', '.join(m for m in months if m not in bym) or 'none'}. "
+      f"The gap between the absolute and the diff-model Σ is {f2(sum(v[1] for v in bym.values()) - sum(v[2] for v in bym.values()))} pp: the model's rebuild of the base exit from the lots (the take ladder is not in it) sits above the engine's stored net on these {len(seen150)} trades by {f2(gap)} pp.\n")
+    P(month_table(D, [("take twin Y 150 (absolute)", [(i, d, h) for i, d, dd_, h in it150]), ("take twin Y 150 (diff-model)", [(i, dd_, h) for i, d, dd_, h in it150]),
+                      ("tape rule E1 a=5 · 0.1 ATR (absolute)", D.items(ktape)), ("tape rule (diff-model)", D.items_d(ktape))]))
+    longrows.extend(long_month_rows(D, [(k150, D.items(k150))], "ST-A5"))
     open(f"{outd}/st-a5.md", "w", encoding="utf-8").write("\n".join(L))
 
 

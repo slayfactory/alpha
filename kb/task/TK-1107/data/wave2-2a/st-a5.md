@@ -265,3 +265,40 @@ State at the engine exit: the taker-sell notional of the last 30 whole seconds b
 | 2026-11 | 10 (0·4·6) | 2 (0·1·1) · -0.60 | 3 (0·1·2) · -1.84 |
 | U27 (read days, seen, used up) | 24 (4·12·8) | 12 (2·7·3) · +1.73 | 11 (2·8·1) · +0.94 |
 | Σ seen (16 buckets) | 615 (42·239·334) | 180 (29·45·106) · -6.75 | 199 (37·68·94) · -31.23 |
+
+
+## The favourable price-alone twin (take profit by price) against the tape rule — rule against rule, same fill line (prints), different trades
+
+The tape rule compared is the family's largest-Σ row (E1 a = 5 · 0.1 ATR · no state filter, found after the look): 66 fired seen. The twin family A5f covers the first 1-s low ≥ Y bps below the fill at age ≥ 30 s; its Y grid (10, 25, 50, 75, 100, 150, 200) is fixed and every Y is printed in the twins table above. The twin shown against the rule is **Y 150, the fire count nearest to 66** (the picker takes the nearest count: Y 100 fires 97, Y 150 fires 56, Y 200 fires 34). The headline comparison is model against model: the diff-model Σ of both (the absolute form rebuilds the base exit from the stored net and is printed beside it).
+
+| row | fired seen | Σ absolute | Σ diff-model | diff-model Σ ÷ 16 | diff w/o top 3 | diff w/o top 10 | abs w/o top 3 | abs w/o top 10 |
+|---|---|---|---|---|---|---|---|---|
+| take twin Y 50 | 149 | +8.10 | +2.42 | +0.15 | -2.35 | -7.86 | +3.79 | -1.38 |
+| take twin Y 100 | 97 | +16.75 | +10.44 | +0.65 | +5.39 | -0.83 | +12.18 | +6.29 |
+| take twin Y 150 | 56 | +20.70 | +13.57 | +0.85 | +8.73 | +2.24 | +16.42 | +9.58 |
+| take twin Y 200 | 34 | +21.66 | +14.56 | +0.91 | +9.25 | +1.87 | +16.93 | +9.09 |
+| tape rule E1 a=5 · 0.1 ATR · none | 66 | +8.85 | +5.63 | +0.35 | +1.40 | -3.64 | +3.72 | -2.11 |
+
+
+Take twin Y 150 by month: positive months (absolute form) 13 of 16 (diff-model 10 of 16); the largest month 2026-01 carries 24 % of the absolute Σ; the 10 largest trades carry +11.12 of +20.70; no fires in 2026-07, 2026-10. The gap between the absolute and the diff-model Σ is +7.12 pp: the model's rebuild of the base exit from the lots (the take ladder is not in it) sits above the engine's stored net on these 56 trades by +7.12 pp.
+
+| bucket | trades (st·sm·wi) | take twin Y 150 (absolute) | take twin Y 150 (diff-model) | tape rule E1 a=5 · 0.1 ATR (absolute) | tape rule (diff-model) |
+|---|---|---|---|---|---|
+| 2025-08 | 30 (5·12·13) | 1 (0·0·1) · +0.49 | 1 (0·0·1) · +0.60 | 6 (2·1·3) · +1.08 | 6 (2·1·3) · +1.20 |
+| 2025-09 | 41 (4·18·19) | 3 (0·0·3) · +0.55 | 3 (0·0·3) · +0.45 | 2 (1·0·1) · +1.48 | 2 (1·0·1) · +1.51 |
+| 2025-10 | 76 (7·31·38) | 4 (0·0·4) · -0.07 | 4 (0·0·4) · -0.39 | 7 (1·1·5) · -0.77 | 7 (1·1·5) · -0.46 |
+| 2025-11 | 60 (2·21·37) | 8 (0·0·8) · +2.21 | 8 (0·0·8) · -0.33 | 8 (1·0·7) · +0.14 | 8 (1·0·7) · -1.11 |
+| 2025-12 | 40 (2·17·21) | 6 (0·0·6) · +2.15 | 6 (0·0·6) · +0.95 | 5 (0·1·4) · -1.81 | 5 (0·1·4) · -2.46 |
+| 2026-01 | 33 (4·11·18) | 9 (0·0·9) · +5.04 | 9 (0·0·9) · +5.25 | 2 (0·0·2) · +0.42 | 2 (0·0·2) · +0.58 |
+| 2026-02 | 38 (1·13·24) | 5 (0·0·5) · +1.48 | 5 (0·0·5) · -0.67 | 1 (0·1·0) · -0.00 | 1 (0·1·0) · -0.04 |
+| 2026-03 | 30 (2·15·13) | 2 (0·0·2) · +1.07 | 2 (0·0·2) · +0.77 | 2 (0·0·2) · +0.37 | 2 (0·0·2) · +0.13 |
+| 2026-04 | 38 (3·13·22) | 4 (0·1·3) · +2.55 | 4 (0·1·3) · +2.74 | 6 (2·0·4) · +3.43 | 6 (2·0·4) · +3.75 |
+| 2026-05 | 46 (2·17·27) | 4 (0·0·4) · +1.97 | 4 (0·0·4) · +1.81 | 2 (0·0·2) · -0.02 | 2 (0·0·2) · -0.34 |
+| 2026-06 | 44 (4·18·22) | 6 (0·0·6) · +2.17 | 6 (0·0·6) · +2.70 | 6 (2·0·4) · +2.27 | 6 (2·0·4) · +2.29 |
+| 2026-07 | 31 (2·11·18) | 0 (0·0·0) · +0.00 | 0 (0·0·0) · +0.00 | 3 (0·0·3) · +0.70 | 3 (0·0·3) · +1.03 |
+| 2026-08 | 36 (2·15·19) | 2 (0·0·2) · +0.83 | 2 (0·0·2) · -0.74 | 8 (0·5·3) · +1.59 | 8 (0·5·3) · -0.28 |
+| 2026-09 | 31 (1·10·20) | 1 (0·0·1) · +0.17 | 1 (0·0·1) · +0.24 | 5 (0·1·4) · -0.04 | 5 (0·1·4) · +0.24 |
+| 2026-10 | 31 (1·13·17) | 0 (0·0·0) · +0.00 | 0 (0·0·0) · +0.00 | 1 (0·0·1) · -0.74 | 1 (0·0·1) · -1.32 |
+| 2026-11 | 10 (0·4·6) | 1 (0·0·1) · +0.09 | 1 (0·0·1) · +0.19 | 2 (0·1·1) · +0.73 | 2 (0·1·1) · +0.92 |
+| U27 (read days, seen, used up) | 24 (4·12·8) | 0 (0·0·0) · +0.00 | 0 (0·0·0) · +0.00 | 2 (0·1·1) · +0.37 | 2 (0·1·1) · +0.52 |
+| Σ seen (16 buckets) | 615 (42·239·334) | 56 (0·1·55) · +20.70 | 56 (0·1·55) · +13.57 | 66 (9·11·46) · +8.85 | 66 (9·11·46) · +5.63 |

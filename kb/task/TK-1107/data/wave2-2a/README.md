@@ -2,7 +2,7 @@
 
 Label for everything here: **seen data, not pre-registered, a direction** (the critic's record on the plan is not final). Counts are «измерено», money is «модель» (prints, the lot model of `tools/p42/tk1107/w2a_lib.py`). Money = % of the deposit (500 $, position = deposit,
 no leverage), engine fee VIP 3 (maker 1.4 / taker 3.5 bps a leg, 10 % rebate as in the engine), delay 4 ms, window 01.08.2025 – 10.12.2026: 639 trades = 615 seen (16 buckets) + 24 trades of the 27 read days (the 17th bucket, seen, used up, no setting chosen on them).
-«Σ ÷ 16» = the Σ of the 16 seen buckets ÷ 16 (the plan's unit); no mean, median or per-trade figure is quoted.
+«Σ ÷ 16» = the Σ of the 16 seen buckets ÷ 16 (the plan's unit); no per-trade figure is quoted.
 
 ## Read first
 
