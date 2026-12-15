@@ -208,6 +208,12 @@ pub enum BreakoutCommand {
         /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
         #[arg(long, default_value_t = 0)]
         verify_boxes: usize,
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot.
+        #[arg(long, default_value_t = 6)]
+        rung: u8,
+        /// Exit configs per block at rung 6.
+        #[arg(long, default_value_t = 32)]
+        eblock: usize,
     },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
@@ -545,6 +551,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             check,
             parity,
             verify_boxes,
+            rung,
+            eblock,
         } => super::xgrid::run(super::xgrid::XOpts {
             tables,
             graph,
@@ -560,6 +568,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             check,
             parity,
             verify_boxes,
+            rung,
+            eblock,
         }),
         #[cfg(unix)]
         BreakoutCommand::Serve {
