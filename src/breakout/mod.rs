@@ -48,6 +48,7 @@ pub mod trade;
 pub mod universe;
 pub mod volstop;
 pub mod weak;
+pub mod xgrid;
 
 #[cfg(test)]
 mod bars42_tests;

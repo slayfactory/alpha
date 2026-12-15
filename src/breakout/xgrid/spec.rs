@@ -1,0 +1,347 @@
+//! TK-1108: the variant source of the evaluator — a cartesian spec (`key = v1 v2 …` / `key = lo:hi:step`, one line per axis) or an explicit list of engine cell lines —
+//! and the check that every variant stays inside the supported key set of the table (otherwise the field is named and the variant refused).
+
+use super::kernel::ExitC;
+use super::pgrid::PGrid;
+use super::walk::PortC;
+use crate::breakout::params::{parse_variant_on, Params};
+use anyhow::{bail, Context, Result};
+
+/// Keys of the portfolio part of a variant (they never change a trade, only which signals trade).
+pub const PORT_KEYS: [&str; 10] = [
+    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu",
+];
+
+#[derive(Clone, Debug)]
+pub struct Axis {
+    pub key: String,
+    pub vals: Vec<String>,
+}
+
+/// Values of an axis: a list (`1 2 3`, commas allowed) or a range `lo:hi:step` (inclusive, decimal arithmetic on the digits of the step and the ends).
+pub fn parse_values(v: &str) -> Result<Vec<String>> {
+    let v = v.trim();
+    if v.contains(':') && !v.contains(' ') && !v.contains(',') {
+        let parts: Vec<&str> = v.split(':').collect();
+        if parts.len() != 3 {
+            bail!("range must be lo:hi:step, got `{v}`");
+        }
+        let dec = |s: &str| s.split_once('.').map_or(0, |(_, f)| f.len());
+        let d = dec(parts[0]).max(dec(parts[1])).max(dec(parts[2]));
+        let scale = 10i64.pow(d as u32);
+        let to = |s: &str| -> Result<i64> {
+            let f: f64 = s.parse().with_context(|| format!("number `{s}`"))?;
+            Ok((f * scale as f64).round() as i64)
+        };
+        let (lo, hi, st) = (to(parts[0])?, to(parts[1])?, to(parts[2])?);
+        if st <= 0 || hi < lo {
+            bail!("range `{v}`: step must be > 0 and hi ≥ lo");
+        }
+        let mut out = Vec::new();
+        let mut x = lo;
+        while x <= hi {
+            out.push(if d == 0 {
+                format!("{x}")
+            } else {
+                // fixed digits, then trim the trailing zeros so the text equals what a person writes
+                let s = format!("{:.*}", d, x as f64 / scale as f64);
+                let s = s.trim_end_matches('0').trim_end_matches('.').to_string();
+                if s.is_empty() {
+                    "0".to_string()
+                } else {
+                    s
+                }
+            });
+            x += st;
+        }
+        return Ok(out);
+    }
+    let vals: Vec<String> = v
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect();
+    if vals.is_empty() {
+        bail!("empty axis");
+    }
+    Ok(vals)
+}
+
+pub fn parse_spec(text: &str) -> Result<Vec<Axis>> {
+    let mut axes = Vec::new();
+    for (n, line) in text.lines().enumerate() {
+        let line = line.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Some((k, v)) = line.split_once('=') else {
+            bail!("spec line {}: expected `key = values`", n + 1);
+        };
+        axes.push(Axis {
+            key: k.trim().to_string(),
+            vals: parse_values(v).with_context(|| format!("spec line {}", n + 1))?,
+        });
+    }
+    Ok(axes)
+}
+
+/// The engine's reference cells may carry the external exit `xx` (TK-951), which the grid reads as the rule column `xr` (the reference of the rule-exit parity): everything else as `check_supported`.
+pub fn check_supported_xref(p: &Params, base: &Params) -> Result<()> {
+    let mut q = p.clone();
+    q.exit.xx = base.exit.xx;
+    check_supported(&q, base)
+}
+
+/// Names the first differing field when `p` leaves the supported set around the table's base config.
+pub fn check_supported(p: &Params, base: &Params) -> Result<()> {
+    let mut q = p.clone();
+    let (e, b) = (&mut q.exit, &base.exit);
+    e.s_pm = b.s_pm;
+    e.n_tp = b.n_tp;
+    e.t_low_m = b.t_low_m;
+    e.t_high_m = b.t_high_m;
+    e.q_pct = b.q_pct;
+    e.tp_gamma_m = b.tp_gamma_m;
+    e.tp_kappa_m = b.tp_kappa_m;
+    e.be = b.be;
+    e.be_mode = b.be_mode;
+    e.tr = b.tr;
+    e.a_m = b.a_m;
+    e.r_m = b.r_m;
+    e.rt_f_pm = b.rt_f_pm;
+    e.rt_k = b.rt_k;
+    e.w2_pct = b.w2_pct;
+    let (pq, pb) = (&mut q.port, &base.port);
+    pq.cool_min = pb.cool_min;
+    pq.m_stops = pb.m_stops;
+    pq.mm_min = pb.mm_min;
+    pq.s_glob = pb.s_glob;
+    pq.w_min = pb.w_min;
+    pq.ww_min = pb.ww_min;
+    pq.p = pb.p;
+    pq.reentry = pb.reentry;
+    pq.busy = pb.busy;
+    q.filt.fu = base.filt.fu;
+    if q == *base {
+        return Ok(());
+    }
+    let (a, b) = (format!("{q:#?}"), format!("{base:#?}"));
+    let diff: Vec<String> = a
+        .lines()
+        .zip(b.lines())
+        .filter(|(x, y)| x != y)
+        .map(|(x, y)| format!("{} (table: {})", x.trim(), y.trim()))
+        .take(6)
+        .collect();
+    bail!(
+        "variant leaves the table's entry config / the supported keys — differing fields: {}",
+        diff.join("; ")
+    )
+}
+
+/// The variants of a run.
+#[allow(clippy::large_enum_variant)]
+pub enum Source {
+    /// Cartesian product: exit axes (E index, last axis fastest) × the portfolio grid (`PGrid`, decomposed into margin boxes by the evaluator).
+    Grid {
+        base: Params,
+        exit_axes: Vec<Axis>,
+        pgrid: PGrid,
+        /// The fire columns of the tables (`xcols`): the values of the exit key `xr` (`none` = no rule).
+        fire_names: Vec<String>,
+    },
+    /// Explicit engine lines: variant `i` = E `i` with its own single portfolio config.
+    List {
+        names: Vec<String>,
+        exits: Vec<ExitC>,
+        ports: Vec<PortC>,
+    },
+}
+
+/// The exit key of the rule exit: the name of a fire column of `xcols` (the earlier of the position's own exit and the rule's fire exits), `none` = no rule.
+pub const RULE_KEY: &str = "xr";
+
+/// Index of a rule name in the fire columns; `none` → no rule; an unknown name is an error naming the first columns.
+fn rule_index(name: &str, fire_names: &[String]) -> Result<Option<usize>> {
+    if name == "none" {
+        return Ok(None);
+    }
+    match fire_names.iter().position(|n| n == name) {
+        Some(i) => Ok(Some(i)),
+        None if fire_names.is_empty() => {
+            bail!("xr={name}: the tables have no rule columns (run `alpha breakout xcols` on them)")
+        }
+        None => bail!(
+            "xr={name}: not a fire column of the tables (first of {}: {})",
+            fire_names.len(),
+            fire_names
+                .iter()
+                .take(6)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+/// `xr=NAME` out of a cell line: (the line without it, the name).
+fn take_rule(line: &str) -> (String, Option<String>) {
+    let mut rule = None;
+    let kept: Vec<&str> = line
+        .split_whitespace()
+        .filter(|t| match t.strip_prefix("xr=") {
+            Some(v) => {
+                rule = Some(v.to_string());
+                false
+            }
+            None => true,
+        })
+        .collect();
+    (kept.join(" "), rule)
+}
+
+fn radix(mut i: u64, axes: &[Axis]) -> Vec<usize> {
+    let mut r = vec![0usize; axes.len()];
+    for (k, a) in axes.iter().enumerate().rev() {
+        let n = a.vals.len() as u64;
+        r[k] = (i % n) as usize;
+        i /= n;
+    }
+    r
+}
+
+fn count(axes: &[Axis]) -> u64 {
+    axes.iter().map(|a| a.vals.len() as u64).product()
+}
+
+impl Source {
+    pub fn from_spec(
+        base: &Params,
+        axes: Vec<Axis>,
+        side: i64,
+        lat_ms: i64,
+        fire_names: &[String],
+    ) -> Result<Source> {
+        let (mut ex_ax, mut po_ax) = (Vec::new(), Vec::new());
+        for a in axes {
+            if PORT_KEYS.contains(&a.key.as_str()) {
+                po_ax.push(a);
+            } else {
+                ex_ax.push(a);
+            }
+        }
+        // every value of a portfolio axis must parse, validate and stay inside the supported set (checked inside `PGrid::new`); an exit value is checked when its config is compiled
+        let pgrid = PGrid::new(base, &po_ax)?;
+        let src = Source::Grid {
+            base: base.clone(),
+            exit_axes: ex_ax,
+            pgrid,
+            fire_names: fire_names.to_vec(),
+        };
+        // every rule name must be a fire column of the tables (a typo is not a silent `none`)
+        if let Source::Grid { exit_axes, .. } = &src {
+            for a in exit_axes.iter().filter(|a| a.key == RULE_KEY) {
+                for v in &a.vals {
+                    rule_index(v, fire_names)?;
+                }
+            }
+        }
+        // compile the first and the last exit config now: an unsupported key or a bad value stops the run before the work starts
+        for e in [0, src.e_count().saturating_sub(1)] {
+            src.exit_at(e, side, lat_ms)?;
+        }
+        Ok(src)
+    }
+
+    pub fn from_lines(
+        base: &Params,
+        text: &str,
+        side: i64,
+        lat_ms: i64,
+        fire_names: &[String],
+    ) -> Result<Source> {
+        let (mut names, mut exits, mut ports) = (Vec::new(), Vec::new(), Vec::new());
+        for line in text.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            // `xr=<fire column>` is not an engine key: taken out of the line before the engine parses it
+            let (line, rule) = take_rule(line);
+            let (id, p) = parse_variant_on(&line, base).with_context(|| line.to_string())?;
+            check_supported(&p, base).with_context(|| id.clone())?;
+            names.push(id);
+            let mut ec = ExitC::new(&p.exit, side, lat_ms)?;
+            if let Some(r) = rule {
+                ec.rule = rule_index(&r, fire_names)?;
+            }
+            exits.push(ec);
+            ports.push(PortC::new(&p)?);
+        }
+        Ok(Source::List {
+            names,
+            exits,
+            ports,
+        })
+    }
+
+    pub fn e_count(&self) -> u64 {
+        match self {
+            Source::Grid { exit_axes, .. } => count(exit_axes),
+            Source::List { exits, .. } => exits.len() as u64,
+        }
+    }
+
+    /// Variants of the run as written (every combination of every axis).
+    pub fn total(&self) -> u64 {
+        match self {
+            Source::Grid { pgrid, .. } => self.e_count() * pgrid.np_all,
+            Source::List { exits, .. } => exits.len() as u64,
+        }
+    }
+
+    pub fn exit_at(&self, e: u64, side: i64, lat_ms: i64) -> Result<ExitC> {
+        match self {
+            Source::Grid {
+                base,
+                exit_axes,
+                fire_names,
+                ..
+            } => {
+                let mut p = base.clone();
+                let mut rule = None;
+                for (a, &k) in exit_axes.iter().zip(&radix(e, exit_axes)) {
+                    if a.key == RULE_KEY {
+                        rule = rule_index(&a.vals[k], fire_names)?;
+                    } else {
+                        p.set(&a.key, &a.vals[k])?;
+                    }
+                }
+                p.validate()?;
+                check_supported(&p, base)?;
+                let mut c = ExitC::new(&p.exit, side, lat_ms)?;
+                c.rule = rule;
+                Ok(c)
+            }
+            Source::List { exits, .. } => Ok(exits[e as usize].clone()),
+        }
+    }
+
+    /// Text of a variant id (`exit keys · portfolio keys` for a grid, the line name for a list).
+    pub fn describe(&self, id: u64) -> String {
+        match self {
+            Source::Grid {
+                exit_axes, pgrid, ..
+            } => {
+                let e = id / pgrid.np_all;
+                let mut s = String::new();
+                for (a, k) in exit_axes.iter().zip(radix(e, exit_axes)) {
+                    s.push_str(&format!("{}={} ", a.key, a.vals[k]));
+                }
+                s.push_str(&pgrid.describe(id));
+                s.trim_end().to_string()
+            }
+            Source::List { names, .. } => names[id as usize].clone(),
+        }
+    }
+}

@@ -35,6 +35,9 @@ pub(in crate::breakout) fn compute(
 ) -> Result<()> {
     let (syms, n_ex, store, src, env) = (ctx.syms, ctx.n_ex, ctx.store, ctx.src, ctx.env);
     let mut vs = read_variants(variants, base)?;
+    let xbase: &Params = base;
+    // TK-1108 part B (`P42_XBATCH=<dir>`): one batch table of all the entry configs (variants) of the window, built after phase 2 (`xgrid/batch.rs`)
+    let xbatch = crate::breakout::xgrid::batch::Collector::from_env();
     // TK-776 V1: unit sources (`ug`, `ue`) of the run — no more than `MAX_COLS` new columns per coin (otherwise the series will not be built and the coin silently drops out)
     data::ColTable::build(vs.iter().flat_map(|(_, p)| p.col_specs()))?;
     // TK-936 (`lq`): the signal cache on disk does not keep the deepest pivot — a ladder run on it would silently put every stop-entry at the level
@@ -334,6 +337,41 @@ pub(in crate::breakout) fn compute(
                 t_run.elapsed().as_nanos() as u64,
                 std::sync::atomic::Ordering::Relaxed,
             );
+            // TK-1108 (`P42_XTABLE=<dir>`): the per-signal table of this entry config for the grid engine (`breakout xgrid`); P42_XWIN window id, P42_XOWN `lo,hi` owned days,
+            // P42_XHORIZON_H hours of tape per lot (default 72), P42_XGRAPH the graph path for the record, P42_XCELLS cell lines whose engine result is written beside the table
+            if let Ok(xd) = std::env::var("P42_XTABLE") {
+                let own = std::env::var("P42_XOWN").unwrap_or_default();
+                let (lo, hi) = own.split_once(',').unwrap_or(("", ""));
+                let hz: i64 = std::env::var("P42_XHORIZON_H")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(72);
+                crate::breakout::xgrid::table::hook(
+                    Path::new(&xd),
+                    id,
+                    &crate::breakout::xgrid::table::BuildIn {
+                        syms,
+                        src,
+                        side,
+                        p,
+                        sigs: port_sigs,
+                        skip: skip.as_ref(),
+                        window: std::env::var("P42_XWIN").unwrap_or_default(),
+                        own: (lo.to_string(), hi.to_string()),
+                        graph: std::env::var("P42_XGRAPH").unwrap_or_default(),
+                        entry_line: id.clone(),
+                        horizon_ms: hz * 3_600_000,
+                        base: xbase,
+                        cells: std::env::var("P42_XCELLS")
+                            .ok()
+                            .filter(|v| !v.is_empty())
+                            .map(std::path::PathBuf::from),
+                    },
+                )?;
+            }
+            if let Some(c) = &xbatch {
+                c.add(vi, (id.as_str(), p, side), port_sigs, skip.as_ref());
+            }
             let t_write = std::time::Instant::now();
             write_outputs(&dir, syms, side, &r)?;
             write_ns.fetch_add(
@@ -378,6 +416,9 @@ pub(in crate::breakout) fn compute(
         },
     );
     write_summary(out, &vs, parts)?;
+    if let Some(c) = xbatch {
+        c.finish(syms, src, xbase, threads)?;
+    }
     let total = vs.len();
     let ls = src.stat.lock().map(|g| g.clone()).unwrap_or_default();
     eprintln!(

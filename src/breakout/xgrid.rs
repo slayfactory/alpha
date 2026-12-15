@@ -1,0 +1,358 @@
+//! TK-1108 (`breakout xgrid`): the grid engine — hundreds of millions of exit × portfolio variants of one entry config in one run.
+//!
+//! The entry config (which signals exist, where each lot fills) is built once per window by the engine itself into a per-signal table (`P42_XTABLE=<dir> breakout tick …`,
+//! `table.rs`, format `kb/task/TK-1108/format.md`); a variant is then the exit keys and the portfolio keys. `kernel.rs` is the engine's position state machine on the
+//! compressed tape of a lot, `walk.rs` the engine's portfolio book and the per-variant metrics, `spec.rs` the variant source (a cartesian spec or engine cell lines), `eval.rs` the
+//! threaded driver. The old `breakout grid` (TK-790, the entry grid §13.84) keeps its name; this is the second grid, so the command is `xgrid`.
+//! Every figure the tool prints is «seen, not pre-registered»: the grid is a tool, not a verdict.
+
+pub mod batch;
+pub mod eval;
+pub mod index;
+pub mod kernel;
+pub mod out;
+pub mod pgrid;
+pub mod select;
+pub mod spec;
+pub mod table;
+pub mod walk;
+pub mod xcols;
+
+#[cfg(test)]
+mod tests;
+
+use crate::breakout::params::{parse_variant_on, Params};
+use crate::breakout::tick_cli::base_of;
+use anyhow::{bail, Context, Result};
+use std::fs;
+use std::path::PathBuf;
+use std::time::Instant;
+
+pub struct XOpts {
+    pub tables: Vec<PathBuf>,
+    pub graph: Option<PathBuf>,
+    pub entry: String,
+    pub spec: Option<PathBuf>,
+    pub variants: Option<PathBuf>,
+    pub out: PathBuf,
+    pub threads: usize,
+    pub topk: usize,
+    pub fc: bool,
+    pub rank: String,
+    pub dump: bool,
+    pub check: bool,
+    pub parity: bool,
+    pub verify_boxes: usize,
+    pub rung: u8,
+    pub eblock: usize,
+    pub xe_cols: Option<String>,
+}
+
+/// Tables of the windows, chronological by the first owned day.
+fn load_views(dirs: &[PathBuf], threads: usize, entry_id: &str) -> Result<Vec<walk::View>> {
+    // tables are read (and indexed) in parallel, `threads` at a time
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    type Slot = Result<(table::Table, kernel::RuleTab)>;
+    let slots: Vec<std::sync::Mutex<Option<Slot>>> =
+        dirs.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    std::thread::scope(|sc| {
+        for _ in 0..threads.max(1).min(dirs.len().max(1)) {
+            sc.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= dirs.len() {
+                    break;
+                }
+                let r = batch::read_table(&dirs[i], entry_id).and_then(|t| {
+                    // the rule columns beside the table, when `breakout xcols` has been run on it
+                    let rt = if dirs[i].join("xcols.json").exists() {
+                        let x = xcols::Xcols::read(&dirs[i])?;
+                        x.check_rows(&t.sigs, &t.meta.syms)?;
+                        kernel::RuleTab::from_xcols(&x)
+                    } else {
+                        kernel::RuleTab::default()
+                    };
+                    Ok((t, rt))
+                });
+                if let Ok(mut g) = slots[i].lock() {
+                    *g = Some(r);
+                }
+            });
+        }
+    });
+    let mut tbs = Vec::new();
+    for s in slots {
+        match s.into_inner().ok().flatten() {
+            Some(Ok(t)) => tbs.push(t),
+            Some(Err(e)) => return Err(e),
+            None => bail!("a table was not read"),
+        }
+    }
+    tbs.sort_by(|a, b| a.0.meta.own_lo.cmp(&b.0.meta.own_lo));
+    let views: Vec<walk::View> = tbs
+        .into_iter()
+        .map(|(t, rt)| {
+            let mut v = walk::View::new(t);
+            v.rules = rt;
+            v
+        })
+        .collect();
+    if let Some(v0) = views.first() {
+        if let Some(v) = views.iter().find(|v| v.rules.names != v0.rules.names) {
+            bail!(
+                "the rule columns of window {} differ from those of {}",
+                v.name,
+                v0.name
+            );
+        }
+    }
+    Ok(views)
+}
+
+/// The engine's external-exit file (`P42_XE`, TK-951): per named rule column (cell = its place in the list, from 1) and per signal that has a lot and a fire, the signal and the fire moment in epoch ms.
+fn write_xe(views: &[walk::View], cols: &str, out: &std::path::Path) -> Result<()> {
+    use std::fmt::Write as _;
+    let names: Vec<&str> = cols
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut text = String::from("cell,sym,sig_ms,t_ms\n");
+    // windows overlap by their warm-up days: one row per (cell, coin, signal), the engine refuses a repeat
+    let mut seen = std::collections::HashSet::new();
+    for v in views {
+        for (k, n) in names.iter().enumerate() {
+            let Some(ci) = v.rules.names.iter().position(|x| x == n) else {
+                bail!("xe-cols: `{n}` is not a fire column of window {}", v.name);
+            };
+            for (i, sg) in v.tb.sigs.iter().enumerate() {
+                let Some(r) = v.rules.at(Some(ci), i) else {
+                    continue;
+                };
+                if sg.lot_lo == u32::MAX {
+                    continue;
+                }
+                let sym =
+                    v.tb.meta
+                        .syms
+                        .get(usize::from(sg.sym))
+                        .map_or("", String::as_str);
+                if !seen.insert((k, sym.to_string(), sg.sig_ms + v.t0)) {
+                    continue;
+                }
+                let _ = writeln!(
+                    text,
+                    "{},{sym},{},{}",
+                    k + 1,
+                    sg.sig_ms + v.t0,
+                    r.fire_ms + v.t0
+                );
+            }
+        }
+    }
+    fs::write(out.join("xe.csv"), text)?;
+    eprintln!(
+        "xgrid: {} rule columns written to {}/xe.csv",
+        names.len(),
+        out.display()
+    );
+    Ok(())
+}
+
+pub fn run(o: XOpts) -> Result<()> {
+    let t0 = Instant::now();
+    // a directory with `xbatch.json` is a batch of entry configs (part B): the table of the config named by the first token of `--entry`; any other directory is a single table
+    let entry_id = o.entry.split_whitespace().next().unwrap_or("");
+    let views = load_views(&o.tables, o.threads, entry_id)?;
+    if views.is_empty() {
+        bail!("xgrid: no tables");
+    }
+    let m0 = &views[0].tb.meta;
+    let load_s = t0.elapsed().as_secs_f64();
+    let base0 = base_of(o.graph.as_deref())?;
+    let (_, base) =
+        parse_variant_on(&o.entry, &base0).with_context(|| format!("--entry `{}`", o.entry))?;
+    let want = format!("{base:?}");
+    for v in &views {
+        if v.tb.meta.params_debug != want {
+            bail!(
+                "table {} was built for another entry config than --entry (graph / keys differ); rebuild or pass the line the table was built with",
+                v.name
+            );
+        }
+    }
+    let side = if m0.side == "short" { -1 } else { 1 };
+    let lat_ms = m0.lat_ms;
+    fs::create_dir_all(&o.out)?;
+    if o.check {
+        return check(&views, &base, side, lat_ms);
+    }
+    if let Some(cols) = &o.xe_cols {
+        return write_xe(&views, cols, &o.out);
+    }
+    let text_of = |p: &PathBuf| fs::read_to_string(p).with_context(|| p.display().to_string());
+    let src = match (&o.spec, &o.variants) {
+        (Some(s), None) => spec::Source::from_spec(
+            &base,
+            spec::parse_spec(&text_of(s)?)?,
+            side,
+            lat_ms,
+            &views[0].rules.names,
+        )?,
+        (None, Some(v)) => {
+            spec::Source::from_lines(&base, &text_of(v)?, side, lat_ms, &views[0].rules.names)?
+        }
+        _ => bail!("xgrid: exactly one of --spec / --variants"),
+    };
+    if o.parity {
+        let spec::Source::List {
+            names,
+            exits,
+            ports,
+        } = &src
+        else {
+            bail!("--parity needs --variants");
+        };
+        for v in &views {
+            let dir = o.out.join(&v.name);
+            fs::create_dir_all(&dir)?;
+            for ((n, e), p) in names.iter().zip(exits).zip(ports) {
+                fs::write(dir.join(format!("{n}.csv")), eval::trace_csv(v, e, p))?;
+            }
+        }
+        eprintln!(
+            "xgrid parity: {} windows × {} cells written to {}",
+            views.len(),
+            names.len(),
+            o.out.display()
+        );
+        return Ok(());
+    }
+    let rank = eval::Rank::parse(&o.rank).context("--rank sum16 | worst | robust")?;
+    let eo = eval::EvalOpts {
+        threads: o.threads,
+        topk: o.topk,
+        fc: o.fc,
+        rank,
+        dump: o.dump.then(|| o.out.join("dump")),
+        side,
+        lat_ms,
+        verify: o.verify_boxes,
+        rung: o.rung,
+        eblock: o.eblock,
+    };
+    let sigs: usize = views.iter().map(|v| v.tb.sigs.len()).sum();
+    let (nl, nt, nh): (usize, usize, usize) = views.iter().fold((0, 0, 0), |a, v| {
+        (
+            a.0 + v.tb.lots.iter().filter(|l| l.present != 0).count(),
+            a.1 + v.tb.ticks.len(),
+            a.2 + v.tb.idx.iter().map(|i| i.hd.len()).sum::<usize>(),
+        )
+    });
+    eprintln!("xgrid: tables hold {nl} lots, {nt} stored ticks, {nh} segment heads");
+    eprintln!(
+        "xgrid: {} windows, {} signals, {} exit configs, {} variants as written, {} threads (tables read in {:.2} s)",
+        views.len(),
+        sigs,
+        src.e_count(),
+        src.total(),
+        o.threads,
+        load_s
+    );
+    let res = eval::run(&views, &src, &eo)?;
+    eval::write_top(&o.out, &src, &res, rank)?;
+    let rate = res.variants as f64 / res.wall_s.max(1e-9);
+    let js = serde_json::json!({
+        "variants": res.variants,
+        "walks": res.walks,
+        "invalid_variants": res.invalid,
+        "box_cells_rewalked": res.box_checked,
+        "box_cells_different": res.box_bad,
+        "variants_with_unresolved_lot": res.unres_variants,
+        "signal_evals": res.sig_evals,
+        "wall_s": res.wall_s,
+        "cpu_s": res.cpu_s,
+        "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
+        "rung": o.rung,
+        "variants_per_s": rate,
+        "threads": res.threads,
+        "windows": views.len(),
+        "signals": sigs,
+        "rank": o.rank,
+        "fc": o.fc,
+    });
+    fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
+    eprintln!(
+        "xgrid: {} variants in {:.3} s = {:.3e} variants/s on {} threads ({} portfolio walks = {:.3e} walks/s; cpu {:.2} s = {:.3e} s per exit config; {} exit configs); invalid {}, with an unresolved lot {}; top {} written",
+        res.variants,
+        res.wall_s,
+        rate,
+        res.threads,
+        res.walks,
+        res.walks as f64 / res.wall_s.max(1e-9),
+        res.cpu_s,
+        res.cpu_s / src.e_count().max(1) as f64,
+        src.e_count(),
+        res.invalid,
+        res.unres_variants,
+        res.top.len()
+    );
+    if o.verify_boxes > 0 {
+        eprintln!(
+            "xgrid verify: {} cells re-walked one by one inside {} boxes, {} different",
+            res.box_checked, res.walks, res.box_bad
+        );
+        if res.box_bad > 0 {
+            bail!("{} cells differ from their box", res.box_bad);
+        }
+    }
+    Ok(())
+}
+
+/// Self-check: the table's base exit config must reproduce, per signal, the engine's own outcome stored in the table (`ref_net`, `ref_exit_ms`, `ref_kind`).
+fn check(views: &[walk::View], base: &Params, side: i64, lat_ms: i64) -> Result<()> {
+    let c = kernel::ExitC::new(&base.exit, side, lat_ms)?;
+    let (mut n, mut bad, mut maxd) = (0usize, 0usize, 0f64);
+    let mut shown = 0;
+    for v in views {
+        for sg in &v.tb.sigs {
+            if sg.lot_lo == u32::MAX || sg.ref_net.is_nan() {
+                continue;
+            }
+            n += 1;
+            for seg in [
+                kernel::Kernel::Reference,
+                kernel::Kernel::Segment,
+                kernel::Kernel::Event,
+            ] {
+                let o = kernel::sig_out(&c, &v.tb, sg, seg, None);
+                let d = (o.net - sg.ref_net).abs();
+                maxd = maxd.max(d);
+                let kind_ok = o.kind == sg.ref_kind;
+                if d > 1e-9 || o.exit_all != sg.ref_exit_ms || !kind_ok {
+                    bad += 1;
+                    if shown < 12 {
+                        shown += 1;
+                        eprintln!(
+                            "MISMATCH {} ({seg:?} kernel) sig_ms {} sym {}: net {:.9} vs engine {:.9}; exit_ms {} vs {}; kind {} vs {}; unres {}",
+                            v.name,
+                            sg.sig_ms,
+                            sg.sym,
+                            o.net,
+                            sg.ref_net,
+                            o.exit_all,
+                            sg.ref_exit_ms,
+                            kernel::kind_name(o.kind),
+                            kernel::kind_name(sg.ref_kind),
+                            o.unres
+                        );
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("xgrid check: {n} signals × 3 kernels, {bad} mismatches, max |Δ net| {maxd:.3e}");
+    if bad > 0 {
+        bail!("{bad} of {n} signals differ from the engine");
+    }
+    Ok(())
+}

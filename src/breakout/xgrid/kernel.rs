@@ -1,0 +1,925 @@
+//! TK-1108: the exit kernel — one lot over its compressed tape, for one exit config. It is the engine's `Pos` state machine (`tick/pos.rs`, `tick/sim.rs::sim_tail`) written for the
+//! supported key set, run on the stored ticks only (`table.rs`); omitted ticks provably change nothing. Integer prices; `f64` only in the settlement (the same operations as
+//! `settle_tick`, in the same order, so the money equals the engine's).
+
+use super::index::{LotIdx, NO_ORD};
+use super::table::{
+    Fnd, Lot, Sig, Table, XTick, K_R, NONE_SEQ, X_BE, X_FORCED, X_RETURN, X_RULE, X_STOP, X_TAKES,
+    X_TRAIL,
+};
+use crate::breakout::costs::leg_fee_bps;
+use crate::breakout::data::SCALE;
+use crate::breakout::params::ExitCfg;
+use crate::breakout::tick::{tp_lots_n, tp_mult_m};
+use crate::breakout::trade::NOTIONAL_U;
+use anyhow::{bail, Result};
+
+pub const MAXTP: usize = 24;
+
+/// The `xseq` of a rule exit whose fill is a moment (`fill_ms`), not a stored tick: the takes keep filling on the ticks before it.
+const RULE_MS_SEQ: u32 = NONE_SEQ - 1;
+
+/// An exit config compiled once per variant: everything that does not depend on the signal.
+#[derive(Clone, Debug)]
+pub struct ExitC {
+    /// The rule column of the variant (an index into the views' `RuleTab`): the exit is the earlier of the position's own exit and the rule's fire.
+    pub rule: Option<usize>,
+    pub s: i64,
+    pub n_tp: usize,
+    pub mults: [i64; MAXTP],
+    pub s_pm: i64,
+    pub a_m: i64,
+    pub r_m: i64,
+    pub tr: bool,
+    pub be: bool,
+    pub be_mode: u8,
+    pub rt_f_pm: i64,
+    pub rt_k: bool,
+    pub slip_bps: i64,
+    pub n1: i64,
+    pub n2: i64,
+    pub lots1: [i64; MAXTP],
+    pub lots2: [i64; MAXTP],
+    pub split: bool,
+    pub lat_ms: i64,
+    pub fee_m: f64,
+    pub fee_t: f64,
+}
+
+impl ExitC {
+    pub fn new(ex: &ExitCfg, s: i64, lat_ms: i64) -> Result<ExitC> {
+        if ex.n_tp == 0 || ex.n_tp > MAXTP {
+            bail!("n_tp {} outside 1..={MAXTP}", ex.n_tp);
+        }
+        if ex.rt_s != 0 {
+            bail!("rs (return hold) is not representable");
+        }
+        if ex.be_mode == 3 {
+            bail!("bm 3 (breakeven beyond the level) is not representable");
+        }
+        let mut mults = [0i64; MAXTP];
+        for (i, m) in mults.iter_mut().enumerate().take(ex.n_tp) {
+            *m = tp_mult_m(ex, i as i64, ex.n_tp as i64);
+        }
+        let (n1, n2) = ex.lots(NOTIONAL_U);
+        let mut lots1 = [0i64; MAXTP];
+        let mut lots2 = [0i64; MAXTP];
+        for (d, v) in lots1.iter_mut().zip(tp_lots_n(ex, n1)) {
+            *d = v;
+        }
+        if n2 > 0 {
+            for (d, v) in lots2.iter_mut().zip(tp_lots_n(ex, n2)) {
+                *d = v;
+            }
+        }
+        Ok(ExitC {
+            rule: None,
+            s,
+            n_tp: ex.n_tp,
+            mults,
+            s_pm: ex.s_pm,
+            a_m: ex.a_m,
+            r_m: ex.r_m,
+            tr: ex.tr,
+            be: ex.be,
+            be_mode: ex.be_mode,
+            rt_f_pm: ex.rt_f_pm,
+            rt_k: ex.rt_k,
+            slip_bps: ex.slip_bps,
+            n1,
+            n2,
+            lots1,
+            lots2,
+            split: ex.split(),
+            lat_ms,
+            fee_m: leg_fee_bps(false),
+            fee_t: leg_fee_bps(true),
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Leg {
+    pub ms: i64,
+    pub px: i64,
+    pub u: i64,
+    pub maker: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct LotRes {
+    pub exit_ms: i64,
+    pub kind: u8,
+    pub takes: u32,
+    pub n_legs: usize,
+    pub legs: [Leg; MAXTP + 1],
+    pub unres: bool,
+}
+
+/// A rule exit of a signal (`xcols.rs` fire column): the rule fires at `fire_ms` and its exit order fills at `(fill_ms, fill_p)` (frame price). The position's own exit wins when its trigger tick
+/// is at or before `fire_ms`; otherwise the exit is pending from the first tick after `fire_ms` and takes keep filling on the ticks before `fill_ms`.
+#[derive(Clone, Copy, Debug)]
+pub struct Rule {
+    pub fire_ms: i64,
+    pub fill_ms: i64,
+    pub fill_p: i64,
+}
+
+/// The fire columns of a window (`xcols.rs`) as plain arrays by rule index: `fire` (the moment the rule fires), `fill_ms`, `fill_p` (the exit fill, frame price); `i64::MAX` = never.
+#[derive(Clone, Debug, Default)]
+pub struct RuleTab {
+    pub names: Vec<String>,
+    pub fire: Vec<Vec<i64>>,
+    pub fill_ms: Vec<Vec<i64>>,
+    pub fill_p: Vec<Vec<i64>>,
+}
+
+impl RuleTab {
+    /// The rule of signal row `i` under rule column `col`: `None` when the variant has no rule, the rule never fires or its fill is not inside the horizon.
+    #[inline]
+    pub fn at(&self, col: Option<usize>, i: usize) -> Option<Rule> {
+        let k = col?;
+        let f = *self.fire.get(k)?.get(i)?;
+        let m = *self.fill_ms.get(k)?.get(i)?;
+        (f != i64::MAX && m != i64::MAX).then(|| Rule {
+            fire_ms: f,
+            fill_ms: m,
+            fill_p: self.fill_p[k][i],
+        })
+    }
+
+    /// The fire columns of a read `xcols` directory, rows checked against the table.
+    pub fn from_xcols(x: &super::xcols::Xcols) -> RuleTab {
+        let mut t = RuleTab::default();
+        for n in x.fire_cols() {
+            if let Some(f) = x.fire(n) {
+                t.names.push(n.to_string());
+                t.fire.push(f.ms.to_vec());
+                t.fill_ms.push(f.fill_ms.to_vec());
+                t.fill_p.push(f.fill_p.to_vec());
+            }
+        }
+        t
+    }
+}
+
+pub struct LotIn<'a> {
+    /// The rule exit of this signal, if the variant has one and it fires and fills inside the horizon.
+    pub rule: Option<Rule>,
+    pub lot: &'a Lot,
+    pub ticks: &'a [XTick],
+    pub lp: i64,
+    pub unit_tp: i64,
+    pub unit_tr: i64,
+    pub notional: i64,
+    pub lots: &'a [i64; MAXTP],
+    /// The index of the lot's ticks (`index.rs`): the segment kernel visits only the segment heads, the event kernel jumps by the index.
+    pub ix: &'a LotIdx,
+}
+
+/// `a · b · c / den` as the engine writes it (`i128` product, truncating division) without a 128-bit division or a 128-bit conversion call:
+/// an `f64` estimate from the three `i64` factors (each exact in `f64` below 2^53, the quotient within ±1 below 4e15), then the exact
+/// correction with 128-bit products (inline multiplies). Outside that range — or for a negative product — the engine's own division.
+#[inline(always)]
+fn mdiv(a: i64, b: i64, c: i64, den: i64) -> i64 {
+    // the common case: the product fits in 64 bits, and the division by a constant is a multiply and a shift
+    if let Some(n) = a.checked_mul(b).and_then(|x| x.checked_mul(c)) {
+        if n >= 0 {
+            return n / den;
+        }
+    }
+    // multiplied by the reciprocal (a constant after inlining): the estimate only has to be within a few units, the correction below is exact
+    let est = a as f64 * b as f64 * c as f64 * (1.0 / den as f64);
+    let num = i128::from(a) * i128::from(b) * i128::from(c);
+    let d = i128::from(den);
+    if !(0.0..4.0e15).contains(&est) {
+        return (num / d) as i64;
+    }
+    let mut q = est as i64 as i128;
+    while q * d > num {
+        q -= 1;
+    }
+    while (q + 1) * d <= num {
+        q += 1;
+    }
+    q as i64
+}
+
+/// The engine's `nat(unit, x_m) = ea · unit · x_m / (SCALE · 1000)`.
+#[inline(always)]
+fn nat(ea: i64, unit: i64, x_m: i64) -> i64 {
+    mdiv(ea, unit, x_m, SCALE * 1000)
+}
+
+struct St {
+    e: i64,
+    s: i64,
+    tps: [i64; MAXTP],
+    /// Take levels `tps[..tps_known]` are computed (the segment kernel computes a level when the take before it has filled).
+    tps_known: usize,
+    ea: i64,
+    unit_tp: i64,
+    n: usize,
+    lots: [i64; MAXTP],
+    next_tp: usize,
+    rem: i64,
+    stop_base: i64,
+    be_on: bool,
+    armed: bool,
+    trail: i64,
+    maxp: i64,
+    a_dist: i64,
+    r_dist: i64,
+    touched: bool,
+    legs: [Leg; MAXTP + 1],
+    n_legs: usize,
+}
+
+impl St {
+    #[inline]
+    fn fill_takes(&mut self, c: &ExitC, ms: i64, p: i64) {
+        while self.next_tp < self.n {
+            if self.next_tp >= self.tps_known {
+                self.tps[self.next_tp] = self.e + nat(self.ea, self.unit_tp, c.mults[self.next_tp]);
+                self.tps_known = self.next_tp + 1;
+            }
+            if p <= self.tps[self.next_tp] {
+                break;
+            }
+            let lot = self.lots[self.next_tp];
+            self.legs[self.n_legs] = Leg {
+                ms,
+                px: self.s * self.tps[self.next_tp],
+                u: lot,
+                maker: true,
+            };
+            self.n_legs += 1;
+            self.rem -= lot;
+            if c.be && matches!((c.be_mode, self.next_tp), (0, 0) | (2, 1)) {
+                self.be_on = true;
+                self.stop_base = self.stop_base.max(self.e);
+            }
+            self.next_tp += 1;
+        }
+    }
+
+    /// `Pos::on_trade_inner` for the supported keys: `Some(kind)` — an exit triggered on this trade.
+    #[inline]
+    fn on_trade(&mut self, c: &ExitC, lp: i64, rt_d: i64, ms: i64, p: i64) -> Option<u8> {
+        self.on_trade_x(c, lp, rt_d, ms, p, false)
+    }
+
+    /// `on_trade`; `rule_due` — a rule exit (the engine's external exit, `tz_due`) is due at this trade: the engine checks it after the stops and the takes and BEFORE the return rule, so the
+    /// return rule does not fire on this trade.
+    #[inline]
+    fn on_trade_x(
+        &mut self,
+        c: &ExitC,
+        lp: i64,
+        rt_d: i64,
+        ms: i64,
+        p: i64,
+        rule_due: bool,
+    ) -> Option<u8> {
+        let trail_lvl = if self.armed { self.trail } else { i64::MIN };
+        let sp = self.stop_base.max(trail_lvl);
+        if p <= sp {
+            return Some(if trail_lvl > self.stop_base {
+                X_TRAIL
+            } else if self.be_on {
+                X_BE
+            } else {
+                X_STOP
+            });
+        }
+        self.fill_takes(c, ms, p);
+        if self.rem <= 0 {
+            return Some(X_TAKES);
+        }
+        self.maxp = self.maxp.max(p);
+        if !self.armed && c.tr && self.maxp - self.e >= self.a_dist {
+            self.armed = true;
+        }
+        if self.armed {
+            self.trail = self.trail.max(self.maxp - self.r_dist);
+        }
+        if c.rt_f_pm > 0 {
+            if !self.touched && p >= lp {
+                self.touched = true;
+            }
+            if self.touched && rt_d > 0 && !rule_due {
+                let dist = if c.rt_k && self.next_tp > 0 { 0 } else { rt_d };
+                if p <= lp - dist {
+                    return Some(X_RETURN);
+                }
+            }
+        }
+        None
+    }
+}
+
+fn init(c: &ExitC, li: &LotIn, lazy: bool) -> (St, i64, i64) {
+    let e = li.lot.e;
+    let ea = e.abs();
+    let mut st = St {
+        e,
+        s: c.s,
+        tps: [0; MAXTP],
+        tps_known: 0,
+        ea,
+        unit_tp: li.unit_tp,
+        n: c.n_tp,
+        lots: *li.lots,
+        next_tp: 0,
+        rem: li.notional,
+        stop_base: e - mdiv(ea, c.s_pm, 1, 100_000),
+        be_on: false,
+        armed: false,
+        trail: i64::MIN,
+        maxp: li.lot.p0,
+        a_dist: nat(ea, li.unit_tr, c.a_m),
+        r_dist: nat(ea, li.unit_tr, c.r_m),
+        touched: li.lot.pre != 0,
+        legs: [Leg::default(); MAXTP + 1],
+        n_legs: 0,
+    };
+    if !lazy {
+        for i in 0..c.n_tp {
+            st.tps[i] = e + nat(ea, li.unit_tp, c.mults[i]);
+        }
+        st.tps_known = c.n_tp;
+    }
+    let lp = li.lp;
+    let rt_d = mdiv(lp.abs(), c.rt_f_pm, 1, 100_000);
+    (st, lp, rt_d)
+}
+
+/// The end of a lot's walk: the exit (or the forced close at the last tick), the closing leg, the result.
+fn finish(
+    c: &ExitC,
+    li: &LotIn,
+    mut st: St,
+    exit: Option<(i64, i64, u8)>,
+    pending: Option<(u32, i64, i64, u8)>,
+) -> LotRes {
+    let mut exit = exit;
+    // a trail distance that rounds to 0 makes the trail fire on any tick: the compressed tape does not hold those ticks — never silent
+    let mut unres = c.tr && st.r_dist <= 0;
+    if exit.is_none() {
+        match pending {
+            Some((xseq, xms, xp, kind)) if xseq != NONE_SEQ => exit = Some((xms, xp, kind)),
+            _ => {
+                // no trigger, or a trigger whose exit fill lies beyond the stored tape: the engine's `Forced` at the last tick when the tape ended, otherwise unresolved
+                unres |= li.lot.eod == 0;
+                exit = Some((li.lot.last_ms, li.lot.last_p, X_FORCED));
+            }
+        }
+    }
+    let (xm, xp, kind) = exit.unwrap_or((li.lot.last_ms, li.lot.last_p, X_FORCED));
+    if kind != X_TAKES {
+        let px_frame = xp - mdiv(xp.abs(), c.slip_bps, 1, 10_000);
+        st.legs[st.n_legs] = Leg {
+            ms: xm,
+            px: c.s * px_frame,
+            u: st.rem,
+            maker: false,
+        };
+        st.n_legs += 1;
+    }
+    LotRes {
+        exit_ms: xm,
+        kind,
+        takes: st.next_tp as u32,
+        n_legs: st.n_legs,
+        legs: st.legs,
+        unres,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kernel {
+    Reference,
+    Segment,
+    Event,
+}
+
+/// One lot over its stored ticks (the reference kernel: every stored tick, exactly the engine's state machine). The exit is the engine's: a trigger tick makes the exit pending until its
+/// exit-fill tick (stored with the trigger); takes keep filling in between.
+pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
+    let (mut st, lp, rt_d) = init(c, li, false);
+    let mut exit: Option<(i64, i64, u8)> = None;
+    let mut pending: Option<(u32, i64, i64, u8)> = None;
+    for (k, t) in li.ticks.iter().enumerate() {
+        // the rule is due at the first trade at or after its moment: the lot's first trade when the moment is not later, else a stored trade at exactly that ms
+        let due = li
+            .rule
+            .is_some_and(|r| (k == 0 && r.fire_ms <= t.ms) || t.ms == r.fire_ms);
+        if let (None, Some(r), true) = (pending, li.rule, k > 0) {
+            if t.ms > r.fire_ms {
+                // the rule fired before this tick and no own exit was triggered: the rule's exit order is pending, the fill is the column's (the first trade at or after the moment is not stored)
+                pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
+            }
+        }
+        if let Some((xseq, xms, _, _)) = pending {
+            if xseq == RULE_MS_SEQ {
+                if t.ms >= xms {
+                    break;
+                }
+            } else if xseq != NONE_SEQ && t.seq >= xseq {
+                break;
+            }
+            st.fill_takes(c, t.ms, t.p);
+            continue;
+        }
+        if let Some(kind) = st.on_trade_x(c, lp, rt_d, t.ms, t.p, due) {
+            if kind == X_TAKES {
+                exit = Some((t.ms, t.p, kind));
+                break;
+            }
+            if t.xseq == t.seq {
+                exit = Some((t.xms, t.xp, kind));
+                break;
+            }
+            pending = Some((t.xseq, t.xms, t.xp, kind));
+        } else if let (true, Some(r)) = (due, li.rule) {
+            if k == 0 {
+                // the rule is already in force at the lot's first trade (a second lot that fills after the moment): that trade is the trigger, its stored exit fill is the order's fill
+                if t.xseq == t.seq {
+                    exit = Some((t.xms, t.xp, X_RULE));
+                    break;
+                }
+                pending = Some((t.xseq, t.xms, t.xp, X_RULE));
+            } else {
+                pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
+            }
+        }
+    }
+    if let (None, None, Some(r)) = (exit, pending, li.rule) {
+        // no stored tick after the moment, but the raw tape reached it (the compression drops trailing ticks that change nothing): the rule fires on the way out
+        if r.fire_ms <= li.lot.last_ms {
+            pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
+        }
+    }
+    finish(c, li, st, exit, pending)
+}
+
+/// The segment kernel: the same state machine as `replay`, visiting only the segment heads (the R and T ticks and the first tick of the lot). Inside a segment every threshold of the state
+/// is constant after its head, so the first trigger is the first stored A tick (a strictly falling run of prices) at or below the tightest threshold: found by one comparison against the
+/// segment's last price and a binary search. Exact by the proof in `map.md` (omitted ticks change nothing); checked against `replay` and the engine on random tapes (`tests.rs`).
+pub fn replay_seg(c: &ExitC, li: &LotIn) -> LotRes {
+    if li.rule.is_some() {
+        // a rule fires between stored ticks: the reference kernel is the specification of that case
+        return replay(c, li);
+    }
+    let (mut st, lp, rt_d) = init(c, li, true);
+    let ticks = li.ticks;
+    let heads = &li.ix.hd[..];
+    let mut exit: Option<(i64, i64, u8)> = None;
+    let mut pending: Option<(u32, i64, i64, u8)> = None;
+    for (k, &h) in heads.iter().enumerate() {
+        let h = h as usize;
+        let t = &ticks[h];
+        if let Some((xseq, ..)) = pending {
+            if xseq != NONE_SEQ && t.seq >= xseq {
+                break;
+            }
+            st.fill_takes(c, t.ms, t.p);
+            continue;
+        }
+        let mut trig: Option<(&XTick, u8)> = None;
+        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+            trig = Some((t, kind));
+        } else {
+            let end = heads.get(k + 1).map_or(ticks.len(), |&x| x as usize);
+            if end > h + 1 {
+                // thresholds of the rest of the segment
+                let trail_lvl = if st.armed { st.trail } else { i64::MIN };
+                let sp = st.stop_base.max(trail_lvl);
+                let rl = if c.rt_f_pm > 0 && st.touched && rt_d > 0 {
+                    lp - if c.rt_k && st.next_tp > 0 { 0 } else { rt_d }
+                } else {
+                    i64::MIN
+                };
+                let thr = sp.max(rl);
+                if ticks[end - 1].p <= thr {
+                    let rel = ticks[h + 1..end].partition_point(|x| x.p > thr);
+                    let t2 = &ticks[h + 1 + rel];
+                    let kind = if t2.p <= sp {
+                        if trail_lvl > st.stop_base {
+                            X_TRAIL
+                        } else if st.be_on {
+                            X_BE
+                        } else {
+                            X_STOP
+                        }
+                    } else {
+                        X_RETURN
+                    };
+                    trig = Some((t2, kind));
+                }
+            }
+        }
+        if let Some((t, kind)) = trig {
+            if kind == X_TAKES {
+                exit = Some((t.ms, t.p, kind));
+                break;
+            }
+            if t.xseq == t.seq {
+                exit = Some((t.xms, t.xp, kind));
+                break;
+            }
+            pending = Some((t.xseq, t.xms, t.xp, kind));
+        }
+    }
+    finish(c, li, st, exit, pending)
+}
+
+/// The tick index of the first tick of segment `k` (head included when `head`) whose price is at or below `x`; the A ticks of a segment fall strictly, so it is a binary search.
+#[inline]
+fn first_in_seg(ticks: &[XTick], ix: &LotIdx, k: usize, x: i64, head: bool) -> Option<usize> {
+    let h = ix.hd[k] as usize;
+    if head && ticks[h].p <= x {
+        return Some(h);
+    }
+    let end = ix
+        .hd
+        .get(k + 1)
+        .map_or(ticks.len(), |&e| (e as usize).min(ticks.len()));
+    let a = &ticks[h + 1..end];
+    let i = a.partition_point(|t| t.p > x);
+    (i < a.len()).then_some(h + 1 + i)
+}
+
+/// The event kernel: the same state machine, but it does not walk the ticks at all. Between two events — a take fill (the first R head above the next take level), the arming of the trail
+/// (the first R head at `e + a_dist`), the first touch of the level (the T head) — the thresholds are fixed, the trail follows the running maximum, and the first trigger is found by
+/// queries on the lot's index: the first tick at or below the stop / return level (block minima) and the first segment whose depth reaches the trail distance (block minima of the depths),
+/// then a binary search inside the segment. The state is caught up (running maximum, trail) just before an event tick, which `St::on_trade` then processes as the engine does. Exact by the
+/// argument in `map.md`; checked against `replay`, `replay_seg` and the engine on random tapes (`tests.rs`). Degenerate trail distances (≤ 0) fall back to the segment kernel.
+pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
+    if let (Some(r), Some(t0)) = (li.rule, li.ticks.first()) {
+        if r.fire_ms <= t0.ms {
+            // the rule is already in force at the lot's first trade: the reference kernel ends within a few ticks
+            return replay(c, li);
+        }
+    }
+    let ix = li.ix;
+    // a rule exit: the own exit is searched only on the ticks at or before `fire_ms` (a truncated view of the same tape and index), the rule decides the rest
+    let tk_full = li.ticks;
+    let (kcut, rule) = match li.rule {
+        // the raw tape must have reached the moment (`last_ms`), else no trade at or after it exists and the rule never fires
+        Some(r) if r.fire_ms <= li.lot.last_ms => {
+            (tk_full.partition_point(|t| t.ms < r.fire_ms), Some(r))
+        }
+        _ => (tk_full.len(), None),
+    };
+    let nh = if rule.is_some() {
+        ix.hd.partition_point(|&h| (h as usize) < kcut)
+    } else {
+        ix.hd.len()
+    };
+    let (mut st, lp, rt_d) = init(c, li, true);
+    if nh == 0 || (c.tr && (st.a_dist <= 0 || st.r_dist <= 0)) {
+        return replay_seg(c, li);
+    }
+    let tk = &tk_full[..kcut];
+    let mut exit: Option<(i64, i64, u8)> = None;
+    let mut pending: Option<(u32, i64, i64, u8)> = None;
+    // the first tick: always an event
+    let mut ko = 0usize;
+    let mut trig: Option<(usize, u8)> = None;
+    {
+        let t = &tk[ix.hd[0] as usize];
+        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+            trig = Some((ix.hd[0] as usize, kind));
+        }
+    }
+    while trig.is_none() {
+        let rl_on = c.rt_f_pm > 0 && rt_d > 0;
+        let rl = if rl_on && st.touched {
+            lp - if c.rt_k && st.next_tp > 0 { 0 } else { rt_d }
+        } else {
+            i64::MIN
+        };
+        let l0 = st.stop_base.max(rl);
+        // the next event (a head ordinal after `ko`)
+        let mut ev = nh;
+        if st.next_tp < st.n {
+            if st.next_tp >= st.tps_known {
+                st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
+                st.tps_known = st.next_tp + 1;
+            }
+            let tp = st.tps[st.next_tp];
+            let i = ix.rp.partition_point(|&p| p <= tp);
+            if let Some(&o) = ix.rord.get(i) {
+                ev = ev.min(o as usize);
+            }
+        }
+        if c.tr && !st.armed {
+            let x = st.e + st.a_dist;
+            let i = ix.rp.partition_point(|&p| p < x);
+            if let Some(&o) = ix.rord.get(i) {
+                ev = ev.min(o as usize);
+            }
+        }
+        if rl_on && !st.touched && ix.t_ord != NO_ORD {
+            ev = ev.min(ix.t_ord as usize);
+        }
+        let ev = ev.max(ko + 1);
+        // the first trigger before the event: the stop / return level …
+        let mut best: Option<usize> = first_in_seg(tk, ix, ko, l0, false);
+        if best.is_none() {
+            if let Some(k) = ix.h_smin.first_le(&ix.smin, ko + 1, ev, l0) {
+                best = first_in_seg(tk, ix, k, l0, true);
+            }
+        }
+        // … and the trail
+        if st.armed {
+            let mut tb = first_in_seg(tk, ix, ko, ix.rb[ko] - st.r_dist, false);
+            if tb.is_none() {
+                if let Some(k) = ix.h_nd.first_le(&ix.nd, ko + 1, ev, -st.r_dist) {
+                    tb = first_in_seg(tk, ix, k, ix.rb[k] - st.r_dist, true);
+                }
+            }
+            best = match (best, tb) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            };
+        }
+        if let Some(it) = best.filter(|&i| ev >= nh || i < ix.hd[ev] as usize) {
+            // the segment of the trigger tick, the running maximum before it, the kind
+            let k = ix.hd.partition_point(|&h| h as usize <= it) - 1;
+            let is_head = ix.hd[k] as usize == it;
+            let mx = if is_head && tk[it].kind & K_R != 0 {
+                if k == 0 {
+                    li.lot.p0
+                } else {
+                    ix.rb[k - 1]
+                }
+            } else {
+                ix.rb[k]
+            };
+            let trail_lvl = if st.armed {
+                st.trail.max(mx - st.r_dist)
+            } else {
+                i64::MIN
+            };
+            let sp = st.stop_base.max(trail_lvl);
+            let kind = if tk[it].p <= sp {
+                if trail_lvl > st.stop_base {
+                    X_TRAIL
+                } else if st.be_on {
+                    X_BE
+                } else {
+                    X_STOP
+                }
+            } else {
+                X_RETURN
+            };
+            trig = Some((it, kind));
+            break;
+        }
+        if ev >= nh {
+            break;
+        }
+        // the event tick: catch the state up to just before it, then the engine's step
+        let t = &tk[ix.hd[ev] as usize];
+        let mx = if t.kind & K_R != 0 {
+            ix.rb[ev - 1]
+        } else {
+            ix.rb[ev]
+        };
+        st.maxp = st.maxp.max(mx);
+        if st.armed {
+            st.trail = st.trail.max(mx - st.r_dist);
+        }
+        ko = ev;
+        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+            trig = Some((ix.hd[ev] as usize, kind));
+        }
+    }
+    // the stored ticks at exactly the rule's ms are the first trades at or after it: the engine checks the stops and the takes on them, then the rule (before the return rule); the state is
+    // caught up to the cut first
+    if let (None, Some(r)) = (trig, rule) {
+        let kc2 = tk_full.partition_point(|t| t.ms <= r.fire_ms);
+        if kc2 > kcut {
+            let mx = ix.rb[nh - 1];
+            st.maxp = st.maxp.max(mx);
+            if st.armed {
+                st.trail = st.trail.max(mx - st.r_dist);
+            }
+            for (k, t) in tk_full.iter().enumerate().take(kc2).skip(kcut) {
+                if let Some(kind) = st.on_trade_x(c, lp, rt_d, t.ms, t.p, true) {
+                    trig = Some((k, kind));
+                    break;
+                }
+            }
+        }
+    }
+    if let Some((it, kind)) = trig {
+        let t = &tk_full[it];
+        if kind == X_TAKES {
+            exit = Some((t.ms, t.p, kind));
+        } else if t.xseq == t.seq {
+            exit = Some((t.xms, t.xp, kind));
+        } else {
+            pending = Some((t.xseq, t.xms, t.xp, kind));
+            // takes keep filling on the R heads before the exit-fill tick
+            let xseq = t.xseq;
+            while st.next_tp < st.n {
+                if st.next_tp >= st.tps_known {
+                    st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
+                    st.tps_known = st.next_tp + 1;
+                }
+                let tp = st.tps[st.next_tp];
+                let i = ix.rp.partition_point(|&p| p <= tp);
+                let Some(&o) = ix.rord.get(i) else { break };
+                let hi = ix.hd[o as usize] as usize;
+                let tt = &tk_full[hi];
+                if hi <= it || (xseq != NONE_SEQ && tt.seq >= xseq) {
+                    break;
+                }
+                st.fill_takes(c, tt.ms, tt.p);
+            }
+        }
+    } else if let Some(r) = rule {
+        // the rule's exit order is pending, takes keep filling on the R heads before its fill
+        pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
+        while st.next_tp < st.n {
+            if st.next_tp >= st.tps_known {
+                st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);
+                st.tps_known = st.next_tp + 1;
+            }
+            let tp = st.tps[st.next_tp];
+            let i = ix.rp.partition_point(|&p| p <= tp);
+            let Some(&o) = ix.rord.get(i) else { break };
+            let hi = ix.hd[o as usize] as usize;
+            let tt = &tk_full[hi];
+            if hi < kcut || tt.ms >= r.fill_ms {
+                break;
+            }
+            st.fill_takes(c, tt.ms, tt.p);
+        }
+    }
+    finish(c, li, st, exit, pending)
+}
+
+/// `settle_tick`: (gross, fees, funding) of one lot in the engine's order of operations.
+pub fn settle(
+    c: &ExitC,
+    lot: &Lot,
+    res: &LotRes,
+    funds: &[Fnd],
+    notional: i64,
+    entry_taker: bool,
+) -> (f64, f64, f64) {
+    let s = c.s as f64;
+    let entry_px = c.s * lot.e;
+    let e = entry_px as f64;
+    let n0 = notional as f64 / 1e6;
+    let entry_fee = n0 * (if entry_taker { c.fee_t } else { c.fee_m }) / 1e4;
+    let mut gross = 0.0;
+    let mut fees = entry_fee;
+    for leg in &res.legs[..res.n_legs] {
+        let u = leg.u as f64 / 1e6;
+        let g = u * s * (leg.px - entry_px) as f64 / e;
+        let fee = u * (leg.px as f64 / e) * (if leg.maker { c.fee_m } else { c.fee_t }) / 1e4;
+        gross += g;
+        fees += fee;
+    }
+    let mut funding = 0.0;
+    for f in funds {
+        if !(f.ms > lot.entry_ms && f.ms < res.exit_ms) {
+            continue;
+        }
+        let closed: i64 = res.legs[..res.n_legs]
+            .iter()
+            .filter(|l| l.ms < f.ms)
+            .map(|l| l.u)
+            .sum();
+        let rem = (notional - closed) as f64 / 1e6;
+        funding += -s * (f.rate_e8 as f64 / 1e8) * rem * (f.mark as f64 / e);
+    }
+    (gross, fees, funding)
+}
+
+/// The outcome of one signal (both lots) under one exit config.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SigOut {
+    pub exit_all: i64,
+    pub stop: bool,
+    pub net: f64,
+    pub kind: u8,
+    pub lot2: bool,
+    pub unres: bool,
+    pub takes: u32,
+    pub gross: f64,
+    pub fees: f64,
+    pub funding: f64,
+    pub entry_px: i64,
+}
+
+pub fn kind_name(k: u8) -> &'static str {
+    match k {
+        X_STOP => "stop",
+        X_BE => "be",
+        X_TRAIL => "trail",
+        X_FORCED => "forced",
+        X_RETURN => "rt",
+        X_TAKES => "takes",
+        X_RULE => "tx",
+        _ => "other",
+    }
+}
+
+/// `run_tick`'s position: lot 1, lot 2 (cancelled when its trigger comes at or after lot 1's exit), the whole-position exit and kind, the money.
+pub fn sig_out(c: &ExitC, tb: &Table, sg: &Sig, kernel: Kernel, rule: Option<Rule>) -> SigOut {
+    let run = match kernel {
+        Kernel::Reference => replay,
+        Kernel::Segment => replay_seg,
+        Kernel::Event => replay_ev,
+    };
+    let l1 = &tb.lots[sg.lot_lo as usize];
+    let (h1, h2) = tb.idx_of(sg.lot_lo as usize);
+    let r1 = run(
+        c,
+        &LotIn {
+            lot: l1,
+            ticks: &tb.ticks[l1.tick_lo as usize..l1.tick_hi as usize],
+            lp: sg.lp,
+            unit_tp: sg.unit_tp,
+            unit_tr: sg.unit_tr,
+            notional: c.n1,
+            lots: &c.lots1,
+            ix: h1,
+            rule,
+        },
+    );
+    let (mut gross, mut fees, mut funding) = settle(
+        c,
+        l1,
+        &r1,
+        &tb.fund[l1.fund_lo as usize..l1.fund_hi as usize],
+        c.n1,
+        true,
+    );
+    let mut out = SigOut {
+        exit_all: r1.exit_ms,
+        stop: r1.kind == X_STOP,
+        net: 0.0,
+        kind: r1.kind,
+        lot2: false,
+        unres: r1.unres,
+        takes: r1.takes,
+        gross: 0.0,
+        fees: 0.0,
+        funding: 0.0,
+        entry_px: c.s * l1.e,
+    };
+    if c.split {
+        let l2 = &tb.lots[sg.lot_lo as usize + 1];
+        if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + c.lat_ms < r1.exit_ms) {
+            let r2 = run(
+                c,
+                &LotIn {
+                    lot: l2,
+                    ticks: &tb.ticks[l2.tick_lo as usize..l2.tick_hi as usize],
+                    lp: sg.lp,
+                    unit_tp: sg.unit_tp,
+                    unit_tr: sg.unit_tr,
+                    notional: c.n2,
+                    lots: &c.lots2,
+                    ix: h2,
+                    rule,
+                },
+            );
+            let (g2, f2, u2) = settle(
+                c,
+                l2,
+                &r2,
+                &tb.fund[l2.fund_lo as usize..l2.fund_hi as usize],
+                c.n2,
+                true,
+            );
+            gross += g2;
+            fees += f2;
+            funding += u2;
+            out.kind = if r1.kind == X_STOP || r2.kind == X_STOP {
+                X_STOP
+            } else if r2.exit_ms > r1.exit_ms {
+                r2.kind
+            } else {
+                r1.kind
+            };
+            out.stop = out.kind == X_STOP;
+            out.exit_all = r1.exit_ms.max(r2.exit_ms);
+            out.unres |= r2.unres;
+            out.lot2 = true;
+            out.takes += r2.takes;
+        }
+    }
+    out.net = gross - fees + funding;
+    out.gross = gross;
+    out.fees = fees;
+    out.funding = funding;
+    out
+}

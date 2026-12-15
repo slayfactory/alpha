@@ -167,6 +167,71 @@ pub enum BreakoutCommand {
         #[arg(long)]
         dump: Option<PathBuf>,
     },
+    /// TK-1108: the grid engine — exit × portfolio variants (hundreds of millions in one run) over per-signal tables that `breakout tick` writes with `P42_XTABLE=<dir>`
+    /// (`kb/task/TK-1108/format.md`). `--check` compares the table's base config with the engine's own outcomes, `--parity` writes per-trade files of the `--variants` cell lines.
+    Xgrid {
+        /// Table directories (one per window).
+        #[arg(long = "table", required = true)]
+        tables: Vec<PathBuf>,
+        #[arg(long)]
+        graph: Option<PathBuf>,
+        /// The engine variant line the tables were built with (`name key=value …`).
+        #[arg(long)]
+        entry: String,
+        /// Cartesian spec file: `key = v1 v2 …` or `key = lo:hi:step`, one axis per line.
+        #[arg(long)]
+        spec: Option<PathBuf>,
+        /// Explicit engine cell lines instead of a spec.
+        #[arg(long)]
+        variants: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, default_value_t = 100)]
+        topk: usize,
+        /// First-come single place across windows (the reader's `fc`).
+        #[arg(long)]
+        fc: bool,
+        /// `sum16` | `worst` | `robust`.
+        #[arg(long, default_value = "sum16")]
+        rank: String,
+        /// Binary dump of every box of equal variants (112 bytes each: id, cells, the metrics) into `<out>/dump/`.
+        #[arg(long)]
+        dump: bool,
+        /// Self-check of the table's base exit config against the engine's own per-signal outcomes stored in the table.
+        #[arg(long)]
+        check: bool,
+        /// Write the trade list of every `--variants` cell (full-precision money) for the trade-by-trade parity against the engine.
+        #[arg(long)]
+        parity: bool,
+        /// Margin-box proof: re-walk this many cells of every box (both corners first) one by one and compare every metric bit for bit (0 — off).
+        #[arg(long, default_value_t = 0)]
+        verify_boxes: usize,
+        /// The speed ladder, for measuring: 1 reference kernel and every variant walked one by one, 2 + margin boxes, 3 + segment kernel, 4 + outcomes on demand, 5 + event kernel, 6 + blocks of exit configs run lot by lot.
+        #[arg(long, default_value_t = 6)]
+        rung: u8,
+        /// Exit configs per block at rung 6.
+        #[arg(long, default_value_t = 32)]
+        eblock: usize,
+        /// Rule columns (`xcols`, comma list of fire-column names): write `<out>/xe.csv` — the engine's external-exit file `P42_XE` (cell k = the k-th name) for the parity of the rule exits (`xx=k`) — and stop.
+        #[arg(long)]
+        xe_cols: Option<String>,
+    },
+    /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
+    /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
+    Xcols {
+        /// Table directories (one per window); the columns are written into the same directory.
+        #[arg(long = "table", required = true)]
+        tables: Vec<PathBuf>,
+        #[arg(long = "ticks")]
+        ticks: Vec<PathBuf>,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// Check the existing columns of the tables against their rows (`rows_key`), build nothing.
+        #[arg(long)]
+        check: bool,
+    },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
     Serve {
@@ -488,6 +553,54 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 dump,
             })
         }
+        BreakoutCommand::Xgrid {
+            tables,
+            graph,
+            entry,
+            spec,
+            variants,
+            out,
+            threads,
+            topk,
+            fc,
+            rank,
+            dump,
+            check,
+            parity,
+            verify_boxes,
+            rung,
+            eblock,
+            xe_cols,
+        } => super::xgrid::run(super::xgrid::XOpts {
+            tables,
+            graph,
+            entry,
+            spec,
+            variants,
+            out,
+            threads,
+            topk,
+            fc,
+            rank,
+            dump,
+            check,
+            parity,
+            verify_boxes,
+            rung,
+            eblock,
+            xe_cols,
+        }),
+        BreakoutCommand::Xcols {
+            tables,
+            ticks,
+            threads,
+            check,
+        } => super::xgrid::xcols::run(super::xgrid::xcols::XcOpts {
+            tables,
+            ticks,
+            threads,
+            check,
+        }),
         #[cfg(unix)]
         BreakoutCommand::Serve {
             cache,
