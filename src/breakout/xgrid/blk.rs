@@ -133,6 +133,11 @@ pub struct Blk {
     mord: Vec<i32>,
     m_st: u32,
     pid_rep: Vec<u16>,
+    /// The rule-exit group (`xr` axis): configs of the block that carry a rule column. Their own group of the layout: the block tables above never see them, and `ruled_group` runs them whole-signal.
+    /// The plugin engine moves rule exits into the fast kernel by replacing that one method; nothing of the rule-free groups depends on it.
+    xr: Vec<u32>,
+    /// The other configs the block tables do not serve (a degenerate trail, a ladder past `NOJ`, beyond `MAXCFG`): the same whole-signal path.
+    rest: Vec<u32>,
     jstar: [Vec<u8>; 2],
     stop_t: Vec<StopE>,
     lad_t: Vec<LadE>,
@@ -166,6 +171,8 @@ impl Blk {
         self.ret_key.clear();
         self.lad_key.clear();
         self.pid_rep.clear();
+        self.xr.clear();
+        self.rest.clear();
         let mut reps: Vec<&ExitC> = Vec::new();
         for (k, c) in cs.iter().enumerate() {
             let Some(c) = c else {
@@ -221,6 +228,10 @@ impl Blk {
                         (self.pid_rep.len() - 1) as u16
                     }
                 };
+            } else if c.rule.is_some() {
+                self.xr.push(k as u32);
+            } else {
+                self.rest.push(k as u32);
             }
             reps.push(c);
             self.cfg.push(cf);
@@ -332,8 +343,6 @@ impl Blk {
             }
             if cf.ok {
                 self.r1[k] = self.lot_b(k, cs, &cx1);
-            } else if let Some(c) = cs[k].as_ref() {
-                self.tmp[k] = Wo::of(&sig_out(c, tb, sg, Kernel::Fast, rules.at(c.rule, i), memo));
             }
         }
         // the second lots (only of the configs that have one and whose trigger lies after the first lot's exit)
@@ -358,6 +367,24 @@ impl Blk {
                 }
             }
             self.tmp[k] = Wo::of(&combine(cf.s * l1.e, &r1, r2.as_ref()));
+        }
+        self.ruled_group(cs, (tb, sg, i), rules, memo);
+    }
+
+    /// The rule-exit group and the configs the tables do not serve: rung 7's whole-signal outcome, config by config (the rule column's fire times are read per signal).
+    /// The one place the plugin engine replaces when rule exits move into the fast kernel.
+    fn ruled_group(
+        &mut self,
+        cs: &[Option<ExitC>],
+        (tb, sg, i): (&Table, &Sig, usize),
+        rules: &RuleTab,
+        memo: &Memo2,
+    ) {
+        for &k in self.xr.iter().chain(&self.rest) {
+            let k = k as usize;
+            if let Some(c) = cs[k].as_ref() {
+                self.tmp[k] = Wo::of(&sig_out(c, tb, sg, Kernel::Fast, rules.at(c.rule, i), memo));
+            }
         }
     }
 
