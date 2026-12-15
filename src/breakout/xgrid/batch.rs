@@ -832,7 +832,22 @@ pub fn hook(dir: &Path, inp: &BatchIn, threads: usize, check_scratch: Option<&Pa
     if let Some(sc) = check_scratch {
         let t2 = Instant::now();
         fs::create_dir_all(sc)?;
+        let t3 = Instant::now();
         let rb = Batch::read(dir)?;
+        let read_s = t3.elapsed().as_secs_f64();
+        let t4 = Instant::now();
+        let mut view_rows = 0usize;
+        for i in 0..rb.cfgs.len() {
+            view_rows += rb.view(i)?.sigs.len();
+        }
+        eprintln!(
+            "xgrid batch {}: read back in {:.2} s, the views of all {} configs in {:.2} s ({} rows)",
+            inp.window,
+            read_s,
+            rb.cfgs.len(),
+            t4.elapsed().as_secs_f64(),
+            view_rows
+        );
         let diffs = check(&rb, inp, sc, threads)?;
         eprintln!(
             "xgrid batch parity {}: {} configs, {} different ({:.1} s)",
