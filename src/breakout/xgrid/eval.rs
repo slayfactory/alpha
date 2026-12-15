@@ -2,6 +2,7 @@
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
 use super::blk::Blk;
+use super::gt::Gt;
 use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::pgrid::Rect;
 use super::spec::Source;
@@ -153,6 +154,8 @@ pub struct EvalRes {
     /// Rung 10: lots by how they met a rule column — the own exit first (or the rule does not fire in the tape), the rule's exit from the block tables, rung 7's path.
     pub rule_lots: [u64; 3],
     pub wall_s: f64,
+    /// Rung 11: wall seconds the group tables took to build (inside `wall_s`, and their CPU inside `cpu_s`).
+    pub gt_s: f64,
     pub threads: usize,
 }
 
@@ -175,7 +178,7 @@ pub(crate) fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
 }
 
 /// CPU time of the calling thread, ns (0 where the clock is not available).
-fn thread_cpu_ns() -> u64 {
+pub(super) fn thread_cpu_ns() -> u64 {
     #[cfg(unix)]
     {
         let mut ts = libc::timespec {
@@ -476,6 +479,54 @@ pub fn kernel_of(rung: u8) -> Kernel {
     }
 }
 
+/// The next block of exit configs `e0..e1` from the shared counter (`None`: all are claimed). A block is `blk` configs; with `guided` (rung 11) the blocks shrink toward the end of the
+/// run — a sixth of a thread's share of the unclaimed configs, not under 16 — so that the threads finish together instead of one thread holding a full block while the others wait.
+fn claim(
+    next: &AtomicU64,
+    n_e: u64,
+    (blk, threads): (u64, u64),
+    guided: bool,
+) -> Option<(u64, u64)> {
+    if !guided {
+        let e0 = next.fetch_add(blk, AO::Relaxed);
+        return (e0 < n_e).then(|| (e0, (e0 + blk).min(n_e)));
+    }
+    let mut e0 = next.load(AO::Relaxed);
+    loop {
+        if e0 >= n_e {
+            return None;
+        }
+        let take = ((n_e - e0) / (threads * GUIDE)).clamp(MIN_BLK.min(blk), blk);
+        let e1 = (e0 + take).min(n_e);
+        match next.compare_exchange_weak(e0, e1, AO::Relaxed, AO::Relaxed) {
+            Ok(_) => return Some((e0, e1)),
+            Err(now) => e0 = now,
+        }
+    }
+}
+
+/// Signals whose outcomes the block holds before they are written to the configs' buffers (rung 11).
+const TILE: usize = 8;
+
+/// The held outcomes (`tile`: a row a signal, `blk` columns, the signal rows `rows`) of the block's configs into their buffers: per config one look at its buffer for the whole tile, in place of
+/// one per signal.
+fn flush_tile(bufs: &mut [Buf], vi: usize, (tile, rows): (&[Wo], &[usize]), bk: &Blk) {
+    let stride = tile.len() / TILE;
+    for (k, b) in bufs.iter_mut().enumerate().take(bk.tmp.len()) {
+        if bk.is_none(k) {
+            continue;
+        }
+        let o = &mut b.outs[vi];
+        for (t, &i) in rows.iter().enumerate() {
+            o[i] = tile[t * stride + k];
+        }
+    }
+}
+
+/// Guided blocks (rung 11): the unclaimed configs are shared out `GUIDE` blocks to a thread at most, and a block is never under `MIN_BLK` configs.
+const GUIDE: u64 = 6;
+const MIN_BLK: u64 = 16;
+
 pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let t0 = Instant::now();
     let n_e = src.e_count();
@@ -499,6 +550,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         6..=7 => eb,
         _ => eb.min(n_e.div_ceil(threads as u64 * 6).max(16)),
     };
+    // rung 11: the searches every block would repeat are made once for the run (`gt.rs`)
+    let (main_cpu, gt_t0) = (thread_cpu_ns(), Instant::now());
+    let gt = (o.rung >= 11).then(|| Gt::build(views, src, (o.side, o.lat_ms), threads));
+    let gt_cpu = gt
+        .as_ref()
+        .map_or(0, |g| g.cpu_ns + thread_cpu_ns() - main_cpu);
+    let gt_s = gt_t0.elapsed().as_secs_f64();
+    let gt = gt.as_ref();
     // exit configs are claimed in blocks of `blk` from one counter
     let next = AtomicU64::new(0);
     let parts: Vec<(TopK, Counters)> = std::thread::scope(|sc| {
@@ -532,18 +591,21 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         (0..blk).map(|_| Buf::new(views, o.rung >= 8, 1)).collect()
                     };
                     let mm = Memo2::default();
+                    // rung 11: the outcomes of `TILE` signals of the block (a row a signal, a column a config) and their signal rows
+                    let mut tile =
+                        vec![Wo::default(); if o.rung >= 11 { TILE * blk as usize } else { 0 }];
+                    let mut tile_i = [0usize; TILE];
                     // rung 10: the configs with a rule column are served by the block's tables too
-                    let mut bk = Blk::new(o.rung >= 10);
+                    let mut bk = Blk::new(o.rung >= 10).lean(o.rung >= 11);
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
                     };
                     loop {
-                        let e0 = next.fetch_add(blk, AO::Relaxed);
-                        if e0 >= n_e {
+                        let Some((e0, e1)) = claim(&next, n_e, (blk, threads as u64), o.rung >= 11)
+                        else {
                             break;
-                        }
-                        let e1 = (e0 + blk).min(n_e);
+                        };
                         let mut cs: Vec<Option<ExitC>> = (e0..e1)
                             .map(|e| src.exit_at(e, o.side, o.lat_ms).ok())
                             .collect();
@@ -555,13 +617,28 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         }
                         if o.rung >= 8 {
                             // rung 8: the block's configs in groups, the searches once per group and lot (`blk.rs`); the outcomes go to the buffers of the configs
-                            bk.begin(&cs);
+                            bk.begin_g(&cs, gt);
                             for (vi, v) in views.iter().enumerate() {
+                                // rung 11: the outcomes of `TILE` signals are held and written to each config's buffer together
+                                let mut nt = 0;
                                 for (i, sg) in v.tb.sigs.iter().enumerate() {
                                     if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
                                         continue;
                                     }
-                                    bk.signal(&cs, (&v.tb, sg, i), &v.rules, &mm);
+                                    let gv = gt.and_then(|g| g.views.get(vi));
+                                    bk.signal_v(&cs, (&v.tb, sg, i), &v.rules, &mm, gv);
+                                    if o.rung >= 11 {
+                                        let at = nt * blk as usize;
+                                        tile[at..at + cs.len()]
+                                            .copy_from_slice(&bk.tmp[..cs.len()]);
+                                        tile_i[nt] = i;
+                                        nt += 1;
+                                        if nt == TILE {
+                                            flush_tile(&mut bufs, vi, (&tile, &tile_i[..nt]), &bk);
+                                            nt = 0;
+                                        }
+                                        continue;
+                                    }
                                     if o.rung == 9 {
                                         let at = i * blk as usize;
                                         bufs[0].outs[vi][at..at + cs.len()]
@@ -573,6 +650,9 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                             b.outs[vi][i] = bk.tmp[k];
                                         }
                                     }
+                                }
+                                if nt > 0 {
+                                    flush_tile(&mut bufs, vi, (&tile, &tile_i[..nt]), &bk);
                                 }
                             }
                             let (a, b, c) = bk.rule_counts();
@@ -654,7 +734,10 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         rank: o.rank,
         heap: BinaryHeap::new(),
     };
-    let mut cn = Counters::default();
+    let mut cn = Counters {
+        cpu_ns: gt_cpu,
+        ..Counters::default()
+    };
     for (t, c) in parts {
         for Reverse(s) in t.heap {
             top.push(&s.1);
@@ -700,6 +783,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         fp_salted: cn.fp_salted,
         rule_lots: cn.rule_lots,
         wall_s: t0.elapsed().as_secs_f64(),
+        gt_s,
         threads,
     })
 }
@@ -757,15 +841,19 @@ pub fn trace_csv(
     // rung 10: every outcome from the block's tables (a block of this one config), the walk reads them as the evaluator's does
     let eager = rung >= 10;
     if eager {
-        let mut bk = Blk::new(true);
+        let mut bk = Blk::new(true).lean(rung >= 11);
         bk.keep_full = true;
         let cs = [Some(c.clone())];
-        bk.begin(&cs);
+        // rung 11: the group tables of this one config (the same entries a run holds for it)
+        let gt = (rung >= 11)
+            .then(|| Gt::from_configs(std::slice::from_ref(v), std::slice::from_ref(c)));
+        bk.begin_g(&cs, gt.as_ref());
+        let gv = gt.as_ref().and_then(|g| g.views.first());
         for (i, sg) in v.tb.sigs.iter().enumerate() {
             if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
                 continue;
             }
-            bk.signal(&cs, (&v.tb, sg, i), &v.rules, &memo);
+            bk.signal_v(&cs, (&v.tb, sg, i), &v.rules, &memo, gv);
             outs[i] = bk.tmp[0];
             full[i] = bk.full[0];
         }
