@@ -215,6 +215,20 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 32)]
         eblock: usize,
     },
+    /// TK-1108 part C: the rule columns of an xgrid table (`xcols.json` + `xcols.bin` beside `xtable.bin`, `kb/task/TK-1108/format.md`): per signal the first-bar / age / BTC-bounce / tape / stuck /
+    /// timer columns from the raw tick store (`--ticks <root>`, repeatable: the first root that has the coin-day file wins).
+    Xcols {
+        /// Table directories (one per window); the columns are written into the same directory.
+        #[arg(long = "table", required = true)]
+        tables: Vec<PathBuf>,
+        #[arg(long = "ticks")]
+        ticks: Vec<PathBuf>,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// Check the existing columns of the tables against their rows (`rows_key`), build nothing.
+        #[arg(long)]
+        check: bool,
+    },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
     Serve {
@@ -570,6 +584,17 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             verify_boxes,
             rung,
             eblock,
+        }),
+        BreakoutCommand::Xcols {
+            tables,
+            ticks,
+            threads,
+            check,
+        } => super::xgrid::xcols::run(super::xgrid::xcols::XcOpts {
+            tables,
+            ticks,
+            threads,
+            check,
         }),
         #[cfg(unix)]
         BreakoutCommand::Serve {

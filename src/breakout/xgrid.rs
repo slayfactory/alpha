@@ -15,6 +15,7 @@ pub mod select;
 pub mod spec;
 pub mod table;
 pub mod walk;
+pub mod xcols;
 
 #[cfg(test)]
 mod tests;
