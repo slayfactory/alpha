@@ -1320,6 +1320,7 @@ class Install(unittest.TestCase):
         self.assertEqual(s["env"]["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"], "5")  # the native child cap: 4 + 1 floating (owner 14.12)
         self.assertEqual(s["env"]["CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"], "1")
         self.assertTrue(os.path.exists(os.path.join(c, "hooks", "session_state.py")))
+        self.assertTrue(os.path.exists(os.path.join(c, "hooks", "load_check.py")))  # the load check is installed next to the hook
         self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "^(Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__(publish_version|publish_files|create_from_type|edit_version)|Write|Edit|MultiEdit|NotebookEdit)$")  # TK-1099: anchored, the artifact WRITES only
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "^(Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send)$")
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
@@ -2071,3 +2072,270 @@ class SessionStateRepo(unittest.TestCase):
         open(os.path.join(proj, ".claude", "workflow-project-hook"), "w").write(".claude/hooks/project_hook.py\n")
         self.assertTrue(H.silent({"cwd": proj}))  # the project's dispatcher prints the state, not this one twice
         self.assertIn("SessionStart", H.HANDLERS)
+
+
+LC = H.helper("load_check")
+CL = H.helper("child_limit")
+
+
+def real_load_check(name):
+    """A second copy of load_check.py: the class below patches `measure` of the shared one."""
+    spec = importlib.util.spec_from_file_location(name, os.path.join(PW, "hooks", "load_check.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class LoadCheck(unittest.TestCase):
+    """The load check (`hooks/load_check.py`): sampled at a spawn and at the end of a child, never on a timer; an armed flag refuses the coordinator's Stop once."""
+    BUSY = {"load": 6.0, "cpus": 8, "lock": "held", "pct": 75.0}
+    ROOMY = {"load": 2.0, "cpus": 8, "lock": "free", "pct": 25.0}
+    SID = "lc-session"
+    CHILD_BRIEF = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"
+
+    def setUp(self):
+        self.proj = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.proj, ".claude"))
+        self.cfg_path = os.path.join(self.proj, ".claude", "workflow-load-host")
+        open(self.cfg_path, "w").write("srv\n/var/lock/engine.lock\n")
+        self.kids = tempfile.mkdtemp()  # never the owner's real child-limit state
+        env = mock.patch.dict(os.environ, {"CHILD_LIMIT_DIR": self.kids, "WORKFLOW_LOAD_CHECK": "on"})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("CLAUDE_PROJECT_DIR", None)  # the payload's cwd names the project, never the checkout the tests run in
+        self.sample = {"m": self.ROOMY}
+        for patch in (mock.patch.object(LC, "measure", lambda cfg, run=None, timeout=LC.SSH_S: self.sample["m"]),
+                      mock.patch.object(H, "pretool_verdict", lambda d: [])):  # the brief gate has its own tests
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def live(self, *aids, bg=True):
+        CL.save(self.SID, {"live": [{"id": "t-" + a, "type": "executor", "bg": bg, "t": time.time(), "agent": a} for a in aids], "done": [], "stopped": []})
+
+    def spawn(self, tool="Agent", **extra):
+        d = {"hook_event_name": "PreToolUse", "session_id": self.SID, "cwd": self.proj, "tool_name": tool, "tool_use_id": "u%d" % time.time_ns(),
+             "tool_input": {"description": "x", "prompt": "y", "subagent_type": "executor", "run_in_background": True}}
+        d.update(extra)
+        return H.on_pretool(d)
+
+    def child_end(self, aid="a1", **extra):
+        d = {"hook_event_name": "SubagentStop", "session_id": self.SID, "cwd": self.proj, "agent_id": aid, "agent_type": "general-purpose", "last_assistant_message": "done"}
+        d.update(extra)
+        return H.on_subagent_stop(d)
+
+    def stop(self, text="Да: 5 из 5.\nДальше — прогон.", active=False, first="Привет", sid=None):
+        path = transcript(user(first), assistant(text))
+        return H.on_stop({"hook_event_name": "Stop", "session_id": sid or self.SID, "transcript_path": path, "last_assistant_message": text, "stop_hook_active": active})
+
+    # ----- the sample: ssh under a hard timeout, any failure is «не измерено» -----
+    def test_ssh_answer_is_parsed_and_the_call_is_bounded(self):
+        calls = []
+
+        def run(argv, **kw):
+            calls.append((argv, kw))
+            return subprocess.CompletedProcess(argv, 0, "8\n1.96 4.97 4.46 3/208 2309837\nheld\n", "")
+        cfg = {"host": "srv", "lock": "/var/lock/engine.lock", "ok": True}
+        real = real_load_check("lc_real")  # measure is patched in setUp: the real one is loaded again here
+        m = real.measure(cfg, run)
+        self.assertEqual((m["load"], m["cpus"], m["lock"]), (1.96, 8, "held"))
+        self.assertEqual(real.line(m, 2), "load 2.0/8 (24 %), lock held, live children 2")
+        argv, kw = calls[0]
+        self.assertEqual((argv[0], argv[-2]), ("ssh", "srv"))
+        self.assertIn("BatchMode=yes", argv)
+        self.assertIn("/proc/loadavg", argv[-1])
+        self.assertIn("/proc/locks", argv[-1])  # the lock is READ (a flock in /proc/locks), never taken
+        self.assertLessEqual(kw["timeout"], 5)  # the hard cap of the one call
+        calls.clear()
+        m = real.measure({"host": "srv", "lock": None, "ok": True}, lambda argv, **kw: calls.append(argv) or subprocess.CompletedProcess(argv, 0, "4\n0.50 0.4 0.3 1/90 5\n", ""))
+        self.assertEqual(real.line(m, 0), "load 0.5/4 (12 %), live children 0")  # no lock named: no lock part, no lock script
+        self.assertNotIn("/proc/locks", calls[0][-1])
+
+    def test_every_failure_is_not_measured_and_never_raises(self):
+        real = real_load_check("lc_real2")
+        cfg = {"host": "srv", "lock": "/var/lock/engine.lock", "ok": True}
+
+        def raises(exc):
+            def run(argv, **kw):
+                raise exc
+            return run
+        answers = [raises(subprocess.TimeoutExpired("ssh", 4.5)), raises(FileNotFoundError("ssh")), raises(OSError("no route")),
+                   lambda argv, **kw: subprocess.CompletedProcess(argv, 255, "", "Permission denied"),
+                   lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "", ""),
+                   lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "x\ny\n", ""),
+                   lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "0\n1.0 1 1 1/1 1\n", "")]  # nproc 0: no division by zero
+        for run in answers:
+            self.assertIsNone(real.measure(cfg, run))
+        self.assertIsNone(real.measure({"host": "-oProxyCommand=evil", "lock": None, "ok": False}, lambda *a, **k: self.fail("an unusable host reached ssh")))
+        self.assertEqual(real.line(None, 3), "нагрузка: не измерено")
+
+    def test_a_hanging_ssh_is_killed_at_the_timeout(self):
+        real = real_load_check("lc_real3")
+        self.assertLessEqual(real.SSH_S, 5)
+
+        def hang(argv, **kw):  # the real subprocess.run with the real timeout, around a process that never answers
+            return subprocess.run([sys.executable, "-c", "import time; time.sleep(60)"], **kw)
+        t = time.time()
+        self.assertIsNone(real.measure({"host": "srv", "lock": None, "ok": True}, hang, timeout=0.5))
+        self.assertLess(time.time() - t, 20)  # a loose bound (a loaded machine): the point is that it returned, killed, instead of waiting 60 s
+
+    # ----- the project file -----
+    def test_no_file_no_check(self):
+        os.remove(self.cfg_path)
+        self.assertIsNone(LC.read_cfg([self.proj]))
+        self.live("a1")
+        self.assertIsNone(self.spawn())  # nothing injected
+        self.assertIsNone(self.child_end())
+        self.assertFalse(LC.armed(self.SID))
+        self.assertFalse([f for f in os.listdir(self.kids) if f.startswith("loadcheck-")])  # no state either
+        self.assertIsNone(self.stop())
+
+    def test_the_file_forms(self):
+        self.assertEqual(LC.read_cfg([self.proj]), {"host": "srv", "lock": "/var/lock/engine.lock", "ok": True})
+        open(self.cfg_path, "w").write("local\n")
+        self.assertEqual(LC.read_cfg([self.proj]), {"host": "local", "lock": None, "ok": True})
+        open(self.cfg_path, "w").write("-oProxyCommand=evil\n")
+        self.assertFalse(LC.read_cfg([self.proj])["ok"])  # named but unusable: the line says «не измерено», ssh never sees it
+        open(self.cfg_path, "w").write("srv\n/data/a b;rm\n")
+        self.assertFalse(LC.read_cfg([self.proj])["ok"])
+        open(self.cfg_path, "w").write("\n")
+        self.assertIsNone(LC.read_cfg([self.proj]))
+        open(self.cfg_path, "w").write("srv\n")
+        sub = os.path.join(self.proj, "deeper")
+        os.makedirs(sub)
+        self.assertEqual(LC.read_cfg([sub, self.proj])["host"], "srv")  # a session in a subdirectory finds the project's file
+        with mock.patch.dict(os.environ, {"WORKFLOW_LOAD_CHECK": "off"}):
+            self.assertIsNone(LC.read_cfg([self.proj]))
+
+    # ----- (a) a spawn -----
+    def test_spawn_gets_one_line_and_a_denied_spawn_none(self):
+        out = self.spawn()["hookSpecificOutput"]
+        self.assertEqual((out["hookEventName"], out["additionalContext"]), ("PreToolUse", "load 2.0/8 (25 %), lock free, live children 1"))  # N counts the child just recorded
+        self.assertNotIn("permissionDecision", out)
+        self.sample["m"] = None
+        self.assertEqual(self.spawn()["hookSpecificOutput"]["additionalContext"], "нагрузка: не измерено")  # never a block
+        self.assertIsNone(self.spawn(tool="Bash", tool_input={"command": "ls"}))  # not a spawn
+        self.assertIsNone(self.spawn(agent_id="a9"))  # a child's own call
+        with mock.patch.object(H, "pretool_verdict", lambda d: [("brief", "no brief")]):
+            r = self.spawn()["hookSpecificOutput"]
+            self.assertEqual(r["permissionDecision"], "deny")
+            self.assertNotIn("additionalContext", r)
+
+    def test_delegated_child_session_never_sees_the_check(self):
+        path = transcript(user(self.CHILD_BRIEF))
+        self.assertIsNone(self.spawn(transcript_path=path))
+        self.live("a1")
+        self.assertIsNone(self.child_end(transcript_path=path))
+        self.assertFalse(LC.armed(self.SID))
+
+    # ----- (b) the end of a child: arm, deliver -----
+    def test_child_end_arms_when_there_is_room_and_delivers_the_line_once(self):
+        self.live("a1", "a2")
+        self.assertIsNone(self.child_end("a1"))  # SubagentStop carries nothing itself
+        self.assertTrue(LC.armed(self.SID))  # P 25 % < 60 and 1 live child < 3
+        post = {"hook_event_name": "PostToolUse", "session_id": self.SID, "tool_name": "Agent", "tool_input": {}, "tool_response": {}}
+        out = H.on_posttool(dict(post))["hookSpecificOutput"]
+        self.assertEqual((out["hookEventName"], out["additionalContext"]), ("PostToolUse", "load 2.0/8 (25 %), lock free, live children 1"))
+        self.assertIsNone(H.on_posttool(dict(post)))  # once
+        self.assertIsNone(H.on_posttool(dict(post, agent_id="a5")))  # a child's call never receives it
+        self.live("a3")
+        self.child_end("a3")
+        out = H.on_prompt({"hook_event_name": "UserPromptSubmit", "session_id": self.SID, "prompt": "<task-notification><status>completed</status></task-notification>"})
+        self.assertIn("load 2.0/8 (25 %), lock free, live children 0", out["hookSpecificOutput"]["additionalContext"])  # a background end: its notification delivers it
+
+    def test_thresholds_busy_or_three_live_do_not_arm(self):
+        self.sample["m"] = self.BUSY  # 75 %
+        self.live("a1")
+        self.child_end("a1")
+        self.assertFalse(LC.armed(self.SID))
+        self.sample["m"] = {"load": 4.8, "cpus": 8, "lock": "free", "pct": 60.0}  # exactly 60 %: not below
+        self.live("a1")
+        self.child_end("a1")
+        self.assertFalse(LC.armed(self.SID))
+        self.sample["m"] = self.ROOMY
+        self.live("a1", "a2", "a3", "a4")  # one ends, 3 stay
+        self.child_end("a1")
+        self.assertFalse(LC.armed(self.SID))
+        self.live("a1", "a2", "a3")  # one ends, 2 stay
+        self.child_end("a1")
+        self.assertTrue(LC.armed(self.SID))
+
+    def test_flag_follows_the_latest_measured_sample_and_a_failed_one_keeps_it(self):
+        self.live("a1")
+        self.child_end("a1")
+        self.assertTrue(LC.armed(self.SID))
+        self.sample["m"] = None  # ssh failed: «не измерено», the flag stays as it was
+        self.live("a2")
+        self.child_end("a2")
+        self.assertTrue(LC.armed(self.SID))
+        self.assertEqual(LC.take_pending(self.SID), "нагрузка: не измерено")
+        self.sample["m"] = self.BUSY  # a measured busy machine: nothing to refuse
+        self.live("a3")
+        self.child_end("a3")
+        self.assertFalse(LC.armed(self.SID))
+
+    def test_a_foreground_child_is_not_counted_in_its_own_end(self):
+        self.live("a1", "a2", bg=False)  # foreground entries have no known agent id for the stopping one: one of them is the child that stopped
+        self.assertEqual(LC.live_count(CL, self.SID, "zz"), 1)
+        self.assertEqual(LC.live_count(CL, self.SID), 2)
+        self.assertIsNone(LC.live_count(None, self.SID))
+
+    # ----- the Stop -----
+    def test_stop_is_refused_once_and_the_retry_passes(self):
+        self.assertIsNone(self.stop())  # not armed
+        self.live("a1")
+        self.child_end("a1")
+        r = self.stop()
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("Простой: <причина>", r["reason"])
+        self.assertIn("load 2.0/8 (25 %)", r["reason"])
+        self.assertEqual(sum(ln.startswith("Сервер простаивает") for ln in r["reason"].splitlines()), 1)  # one short line of ours
+        self.assertIsNone(self.stop(active=True))
+        self.assertIsNone(self.stop())  # cleared at the refusal: the next turn is free
+
+    def test_the_escape_line_clears_the_flag(self):
+        self.live("a1")
+        self.child_end("a1")
+        self.assertIsNone(self.stop("Влит PR.\nПростой: жду критика, сервер занят чужим прогоном."))
+        self.assertFalse(LC.armed(self.SID))
+        self.live("a1")
+        self.child_end("a1")
+        self.assertIsNotNone(self.stop("Влит PR.\nПростой жду, без двоеточия и причины."))  # not the escape line
+        self.live("a1")
+        self.child_end("a1")
+        self.assertIsNotNone(self.stop("Влит PR.\nПростой:"))  # an empty reason is not a reason
+
+    def test_a_spawn_clears_the_flag(self):
+        self.live("a1")
+        self.child_end("a1")
+        self.assertTrue(LC.armed(self.SID))
+        self.spawn()  # the next link
+        self.assertFalse(LC.armed(self.SID))
+        self.assertIsNone(self.stop())
+        self.assertIsNone(LC.take_pending(self.SID))  # the (b) line is replaced by the spawn's own
+
+    def test_a_denied_spawn_does_not_clear_the_flag(self):
+        self.live("a1")
+        self.child_end("a1")
+        with mock.patch.object(H, "pretool_verdict", lambda d: [("brief", "no brief")]):
+            self.spawn()
+        self.assertTrue(LC.armed(self.SID))
+
+    def test_children_never_see_the_stop_check(self):
+        self.live("a1")
+        self.child_end("a1")
+        path = transcript(user(self.CHILD_BRIEF), assistant("Done."))
+        r = H.on_stop({"hook_event_name": "Stop", "session_id": self.SID, "transcript_path": path, "last_assistant_message": "Done."})  # a delegated child's report
+        self.assertIsNone(r)
+        self.assertTrue(LC.armed(self.SID))  # untouched
+        path = transcript(user("Привет"), assistant("Да: 5 из 5."))
+        self.assertIsNone(H.on_stop({"hook_event_name": "Stop", "session_id": self.SID, "agent_id": "a7", "transcript_path": path, "last_assistant_message": "Да: 5 из 5."}))
+        self.assertTrue(LC.armed(self.SID))
+
+    def test_stale_flag_is_not_read(self):
+        self.live("a1")
+        self.child_end("a1")
+        p = LC._path(self.SID)
+        st = json.load(open(p, encoding="utf-8"))
+        st["t"] = time.time() - LC.STALE_S - 10
+        json.dump(st, open(p, "w", encoding="utf-8"))
+        self.assertIsNone(self.stop())

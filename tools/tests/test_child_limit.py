@@ -21,7 +21,7 @@ PW = os.path.join(ROOT, "tools", "portable-workflow", "hooks")
 STATE = tempfile.mkdtemp()
 # The env is set per test (patch.dict, restored after), never at import: a joint pytest run shares one process with test_alpha_hooks, whose
 # OwnerOrder tests read ALPHA_ORDER_DIR at call time.
-ENV = {"CHILD_LIMIT_DIR": STATE, "ALPHA_HOOK_LOG": "off", "WORKFLOW_HOOK_LOG": "off",
+ENV = {"CHILD_LIMIT_DIR": STATE, "ALPHA_HOOK_LOG": "off", "WORKFLOW_HOOK_LOG": "off", "WORKFLOW_LOAD_CHECK": "off",  # TK-1113: a spawn run inside alpha would sample srv over ssh
        "ALPHA_ORDER_DIR": tempfile.mkdtemp(), "WORKFLOW_SOFT_DIR": tempfile.mkdtemp()}
 
 

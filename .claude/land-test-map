@@ -45,6 +45,8 @@
 ^\.claude/agents/                                  => tools/tests/test_workflow_hooks.py tools/tests/test_alpha_hooks.py
 # TK-1102: the marker that declares this repo's own hook (the portable hook is silent where it exists; test_workflow_hooks reads it, test_hook_launch runs the installed command against it)
 ^\.claude/workflow-project-hook$                   => tools/tests/test_workflow_hooks.py tools/tests/test_hook_launch.py
+# TK-1113: the machine the load check samples (portable load_check.py reads it; the LoadCheck tests of test_workflow_hooks feed the same reader files of their own)
+^\.claude/workflow-load-host$                      => tools/tests/test_workflow_hooks.py
 ^tools/hooks/                                      => tools/tests/test_alpha_one_build.py
 ^tools/vps-check\.sh$                              => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py
 
