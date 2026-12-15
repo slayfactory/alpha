@@ -1,10 +1,11 @@
 //! TK-1108 rung 8: the block tables (`blk.rs`) against the reference kernel and against rung 7's `sig_out` on random tapes, two lots a signal, random exit configs in blocks.
 
 use super::blk::Blk;
+use super::gt::Gt;
 use super::kernel::{resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, Rule, RuleTab};
 use super::table::{walk_tape, Fnd, Lot, Meta, Sig, Table};
 use super::tests::{random_sets, tape, Rng};
-use super::walk::Wo;
+use super::walk::{View, Wo};
 use crate::breakout::params::Params;
 use crate::breakout::trade::frac;
 use crate::breakout::Side;
@@ -316,5 +317,93 @@ fn rule_exits_in_blocks_equal_the_fast_kernel() {
     assert!(
         n_cmp > 20_000 && n_rule > 8_000 && own > 1_000 && win > 1_000 && old > 100,
         "compared {n_cmp}, rule {n_rule}, own {own}, rule exits {win}, rung 7's path {old}"
+    );
+}
+
+/// Rung 11: a block that reads its groups from the run's tables (`gt.rs`) and takes its triggers from the lean tables gives the outcomes of the block that derives them itself, to the bit,
+/// with rule columns among the configs; a block holding a key the run's tables lack (they were built from the other half of the configs) falls back to deriving the groups, and a block with
+/// no run's tables at all still takes the lean triggers, with the same outcomes.
+#[test]
+fn run_group_tables_equal_the_blocks_own() {
+    let mut rng = Rng(0x51D3_0A97_E6C4_218B);
+    let s = Side::Short.s();
+    let (mut n_cmp, mut n_rule, mut from_gt, mut fell_back) = (0usize, 0usize, 0usize, 0usize);
+    for round in 0..40 {
+        let shape: Vec<(&'static str, String)> = random_sets(&mut rng, None)
+            .into_iter()
+            .filter(|(k, _)| matches!(*k, "latx" | "xs" | "slip"))
+            .collect();
+        let (tb, rules) = table(&mut rng, &shape, 6);
+        let view = View {
+            tb,
+            bucket: Vec::new(),
+            nsym: 0,
+            nkid: 0,
+            t0: 0,
+            name: String::new(),
+            rules,
+            masks: Vec::new(),
+            filt: Vec::new(),
+        };
+        let mut cs: Vec<Option<ExitC>> = Vec::new();
+        for _ in 0..140 {
+            let sets = random_sets(&mut rng, Some(shape.as_slice()));
+            let c = params(&sets).and_then(|p| ExitC::new(&p.exit, s, 4).ok());
+            cs.push(c.map(|mut c| {
+                if rng.below(2) == 0 {
+                    c.rule = Some(rng.below(RULE_COLS as u64) as usize);
+                }
+                c
+            }));
+        }
+        resolve_fingerprints(&mut cs);
+        let all: Vec<ExitC> = cs.iter().flatten().cloned().collect();
+        let half: Vec<ExitC> = all.iter().step_by(2).cloned().collect();
+        let (gt_all, gt_half) = (
+            Gt::from_configs(std::slice::from_ref(&view), &all),
+            Gt::from_configs(std::slice::from_ref(&view), &half),
+        );
+        // the run's tables for every config, for half of them (a block may hold a key they lack), and none: the lean trigger tables serve all three
+        for (gt, full) in [
+            (Some(&gt_all), true),
+            (Some(&gt_half), false),
+            (None, false),
+        ] {
+            // blocks of 35 configs: the keys of a block are in the tables of every config, and of the half only sometimes
+            for part in cs.chunks(35) {
+                let part: Vec<Option<ExitC>> = part.to_vec();
+                let (mut own, mut grp) = (Blk::new(true), Blk::new(true).lean(true));
+                own.begin(&part);
+                grp.begin_g(&part, gt);
+                if full {
+                    assert!(grp.from_tables(), "round {round}: a block's key is missing");
+                    from_gt += 1;
+                } else if gt.is_some() && !grp.from_tables() {
+                    fell_back += 1;
+                }
+                let (m1, m2) = (Memo2::default(), Memo2::default());
+                for (i, sg) in view.tb.sigs.iter().enumerate() {
+                    own.signal(&part, (&view.tb, sg, i), &view.rules, &m1);
+                    let gv = gt.and_then(|g| g.views.first());
+                    grp.signal_v(&part, (&view.tb, sg, i), &view.rules, &m2, gv);
+                    for (k, c) in part.iter().enumerate() {
+                        let Some(c) = c else { continue };
+                        assert!(
+                            same(&own.tmp[k], &grp.tmp[k]),
+                            "round {round} signal {i} config {k} rule {:?}: own {:?} vs tables {:?}",
+                            c.rule,
+                            own.tmp[k],
+                            grp.tmp[k]
+                        );
+                        n_cmp += 1;
+                        n_rule += usize::from(c.rule.is_some());
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        n_cmp > 20_000 && n_rule > 8_000 && from_gt > 100 && fell_back > 10,
+        "compared {n_cmp}, rule {n_rule}, blocks from the tables {from_gt}, fell back {fell_back}"
     );
 }

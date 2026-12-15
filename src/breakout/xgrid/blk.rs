@@ -14,10 +14,11 @@
 //! (the plain result), else the exit is the rule's: the lot's result is then a function of the config's class (ladder, lot sizes, slippage, side) and the rule column only (the class's ladder
 //! against the lot's R heads before the rule's fill; `rule_lot` on a miss), kept in the block's result cache like any other.
 
+use super::gt::{Gt, GtView};
 use super::index::{LotIdx, NO_ORD};
 use super::kernel::{
     combine, first_after, lot_out, mdiv, nat, out_of, replay_fast, rule_lot, sig_out, trail_after,
-    try_fast, ExitC, Kernel, LotIn, LotOut, Memo, Memo2, Rule, RuleTab, SigOut, MAXTP, NONE,
+    try_fast_x, ExitC, Kernel, LotIn, LotOut, Memo, Memo2, Rule, RuleTab, SigOut, MAXTP, NONE,
 };
 use super::table::{
     Fnd, Lot, Sig, Table, XTick, K_R, X_BE, X_RETURN, X_RULE, X_STOP, X_TAKES, X_TRAIL,
@@ -26,6 +27,8 @@ use super::walk::Wo;
 
 const NOBE: u8 = u8::MAX;
 const NOJ: u8 = u8::MAX;
+/// «No such group» in the lean tables' keys.
+const NO16: u16 = u16::MAX;
 /// Slots of the per-lot result cache of a block (two ways per set).
 const RBITS: u32 = 10;
 const RN: usize = 1 << RBITS;
@@ -51,13 +54,18 @@ struct Cfg {
     pid: u16,
     /// The rule column of the config as a group number + 1 (`rl_key`), 0 — no rule (rung 10; at rungs 8 and 9 a ruled config is not `ok`).
     rid: u16,
+    /// Rung 11: no breakeven stop, so the lean tables serve the config (`Blk::trig_lean`), and its keys in them: the stop and trail pair, the take key, the return key.
+    simple: bool,
+    pair: u16,
+    kid: u16,
+    rq: u16,
     /// The side sign and the latency of the config (the hot loops do not touch the 640-byte `ExitC`).
     s: i64,
     lat: i64,
 }
 
 #[derive(Clone, Copy, Default)]
-struct StopE {
+pub(super) struct StopE {
     st: u32,
     sb: i64,
     s1: i64,
@@ -82,7 +90,7 @@ impl Default for LadE {
 }
 
 #[derive(Clone, Copy, Default)]
-struct TrE {
+pub(super) struct TrE {
     st: u32,
     ok: bool,
     armed: bool,
@@ -94,7 +102,7 @@ struct TrE {
 }
 
 #[derive(Clone, Copy, Default)]
-struct RetE {
+pub(super) struct RetE {
     st: u32,
     /// The first-tick state already returns (`quick_search` leaves such a lot to the full walk).
     early: bool,
@@ -104,9 +112,76 @@ struct RetE {
     ret: i64,
 }
 
+/// Rung 11, per lot: the earlier of a stop group and a trail group (the first tick and its kind), and whether the first tick is calm for them (`Blk::quick`'s stop and trail conditions).
+#[derive(Clone, Copy, Default)]
+struct PairE {
+    st: u32,
+    it: usize,
+    kind: u8,
+    bad: bool,
+}
+
+/// Rung 11, per lot: the tick of the take that completes the position under a ladder and lot class, and whether the first tick is calm for the ladder.
+#[derive(Clone, Copy, Default)]
+struct KtE {
+    st: u32,
+    it: usize,
+    bad: bool,
+}
+
+/// Rung 11, per lot: the return tick of a return group (with the ladder's first take when the distance drops to 0 after a take), and whether the first tick is calm for it.
+#[derive(Clone, Copy, Default)]
+struct RqE {
+    st: u32,
+    it: usize,
+    bad: bool,
+}
+
+/// The trigger groups of the lean path (rung 11) in one table. A group is a list of keys found in the block (`*_key`, one entry per distinct key) and a per-lot entry for each key, filled on
+/// first use and stamped by the lot's pass. A trigger is the earliest of its groups' ticks (`Blk::trig_lean`): the stop and trail pair, the take that completes the position, the return.
+/// A new exit mechanic adds its group here — its key list, its entry type and entry function — and one term to the minimum in `trig_lean`.
+#[derive(Default)]
+struct TrigTab {
+    /// (stop group, trail group or `NO16`) -> the earlier of the two.
+    pair_key: Vec<(u16, u16)>,
+    pair: Vec<PairE>,
+    /// (ladder group, the take that completes each lot's position) -> the tick of that take.
+    take_key: Vec<(u16, [u8; 2])>,
+    take: Vec<KtE>,
+    /// (return group or `NO16`, the return distance drops to 0 after a take, ladder group when it does) -> the return tick.
+    ret_key: Vec<(u16, bool, u16)>,
+    ret: Vec<RqE>,
+}
+
+impl TrigTab {
+    /// A new block: no keys, no entries.
+    fn clear(&mut self) {
+        self.pair_key.clear();
+        self.take_key.clear();
+        self.ret_key.clear();
+    }
+
+    /// The keys are all in: one void entry for each.
+    fn size(&mut self) {
+        self.pair.clear();
+        self.pair.resize(self.pair_key.len(), PairE::default());
+        self.take.clear();
+        self.take.resize(self.take_key.len(), KtE::default());
+        self.ret.clear();
+        self.ret.resize(self.ret_key.len(), RqE::default());
+    }
+
+    /// The pass counter wrapped: every entry is void.
+    fn void(&mut self) {
+        self.pair.iter_mut().for_each(|e| e.st = 0);
+        self.take.iter_mut().for_each(|e| e.st = 0);
+        self.ret.iter_mut().for_each(|e| e.st = 0);
+    }
+}
+
 /// How a lot meets one rule column (per lot and block, stamped like the group tables).
 #[derive(Clone, Copy, Default)]
-struct RxE {
+pub(super) struct RxE {
     st: u32,
     mode: u8,
     rule: Rule,
@@ -128,7 +203,7 @@ struct RTag {
 }
 
 /// One lot as the tables see it.
-struct Cx<'a> {
+pub(super) struct Cx<'a> {
     lot: &'a Lot,
     tk: &'a [XTick],
     ix: &'a LotIdx,
@@ -142,6 +217,9 @@ struct Cx<'a> {
     p: i64,
     memo: &'a Memo,
     lotno: usize,
+    /// Rung 11: the group tables of the run for this lot's window (`gt.rs`) and the lot's row in them.
+    gv: Option<&'a GtView>,
+    lot_ix: usize,
 }
 
 /// The state of one block of exit configs on one thread (reused from block to block).
@@ -168,6 +246,16 @@ pub struct Blk {
     /// The distinct rule columns of the block and how the current lot meets each.
     rl_key: Vec<usize>,
     rx_t: Vec<RxE>,
+    /// Rung 11: the index of each group of the block in the run's group tables (`gt.rs`), by the group's number in the block; `g_ok` — every group was found there.
+    stop_g: Vec<u32>,
+    trl_g: Vec<u32>,
+    ret_g: Vec<u32>,
+    mult_g: Vec<u32>,
+    rx_g: Vec<u32>,
+    g_ok: bool,
+    /// Rung 11: configs without a breakeven stop take their trigger from the lean tables below, filled once per lot and key and read by the config as three lookups and a minimum.
+    lean: bool,
+    trig: TrigTab,
     /// Lots by how they met a rule: the own exit before the moment (or no rule inside the tape), the rule's exit from the tables, rung 7's path.
     n_rown: u64,
     n_rwin: u64,
@@ -210,8 +298,19 @@ impl Blk {
         }
     }
 
+    /// Rung 11: the lean trigger tables and the outcome built without the whole-signal record.
+    pub fn lean(mut self, on: bool) -> Blk {
+        self.lean = on;
+        self
+    }
+
     /// A new block: its configs (`None` — an invalid variant) split into groups.
     pub fn begin(&mut self, cs: &[Option<ExitC>]) {
+        self.begin_g(cs, None);
+    }
+
+    /// A new block with the run's group tables (rung 11): the groups of the block are looked up in them by key, once, here.
+    pub fn begin_g(&mut self, cs: &[Option<ExitC>], gt: Option<&Gt>) {
         self.cfg.clear();
         self.rl_key.clear();
         self.stop_key.clear();
@@ -356,11 +455,62 @@ impl Blk {
             self.full.clear();
             self.full.resize(cs.len(), SigOut::default());
         }
+        self.g_ok = gt.is_some_and(|g| self.index_groups(g));
+        if self.lean {
+            self.lean_keys();
+        }
+    }
+
+    /// The keys of the lean tables: per config the stop and trail pair, the take key (ladder and the take that completes each lot's position) and the return key, each found once in the block.
+    fn lean_keys(&mut self) {
+        self.trig.clear();
+        for cf in &mut self.cfg {
+            cf.simple = !cf.none && cf.ok && cf.be_k == NOBE;
+            if !cf.simple {
+                continue;
+            }
+            let pair = (cf.sid, if cf.tr { cf.tid } else { NO16 });
+            cf.pair = find(&mut self.trig.pair_key, |&p| p == pair, pair);
+            let pid = usize::from(cf.pid);
+            let kq = (cf.lid, [self.jstar[0][pid], self.jstar[1][pid]]);
+            cf.kid = find(&mut self.trig.take_key, |&q| q == kq, kq);
+            let rq = match (cf.rt, cf.rk) {
+                (false, _) => (NO16, false, NO16),
+                (true, false) => (cf.fid, false, NO16),
+                (true, true) => (cf.fid, true, cf.lid),
+            };
+            cf.rq = find(&mut self.trig.ret_key, |&q| q == rq, rq);
+        }
+        self.trig.size();
+    }
+
+    /// The position of every group of the block in the run's tables (keys sorted there); false when one is missing (the block then derives its tables itself).
+    fn index_groups(&mut self, g: &Gt) -> bool {
+        fn look<K: Ord>(keys: &[K], tab: &[K], out: &mut Vec<u32>) -> bool {
+            out.clear();
+            for k in keys {
+                match tab.binary_search(k) {
+                    Ok(i) => out.push(i as u32),
+                    Err(_) => return false,
+                }
+            }
+            true
+        }
+        look(&self.stop_key, &g.stop_keys, &mut self.stop_g)
+            && look(&self.trl_key, &g.trl_keys, &mut self.trl_g)
+            && look(&self.ret_key, &g.ret_keys, &mut self.ret_g)
+            && look(&self.mult, &g.mults, &mut self.mult_g)
+            && look(&self.rl_key, &g.rl_keys, &mut self.rx_g)
     }
 
     /// (lots whose own exit came first or whose rule does not fire in the tape, lots whose exit is the rule's from the tables, lots handed to rung 7's path because of the rule) since the block began.
     pub fn rule_counts(&self) -> (u64, u64, u64) {
         (self.n_rown, self.n_rwin, self.n_rold)
+    }
+
+    /// Rung 11: the block found every one of its groups in the run's tables and reads them from there.
+    pub fn from_tables(&self) -> bool {
+        self.g_ok
     }
 
     /// (lots served by the group tables, lots handed to rung 7's path) since the block began.
@@ -383,6 +533,7 @@ impl Blk {
             self.trl_t.iter_mut().for_each(|e| e.st = 0);
             self.ret_t.iter_mut().for_each(|e| e.st = 0);
             self.rx_t.iter_mut().for_each(|e| e.st = 0);
+            self.trig.void();
             self.rtag.iter_mut().for_each(|t| t.st = 0);
             self.cur = 1;
         }
@@ -396,10 +547,23 @@ impl Blk {
         rules: &RuleTab,
         memo: &Memo2,
     ) {
+        self.signal_v(cs, (tb, sg, i), rules, memo, None);
+    }
+
+    /// `signal` with the group tables of the signal's window (rung 11), when the block found its groups in them.
+    pub fn signal_v(
+        &mut self,
+        cs: &[Option<ExitC>],
+        (tb, sg, i): (&Table, &Sig, usize),
+        rules: &RuleTab,
+        memo: &Memo2,
+        gv: Option<&GtView>,
+    ) {
+        let gv = gv.filter(|_| self.g_ok);
         let lo = sg.lot_lo as usize;
         let l1 = &tb.lots[lo];
         let (h1, h2) = tb.idx_of(lo);
-        let cx1 = cx_of(tb, sg, l1, h1, &memo.m[0], 0);
+        let cx1 = cx_of(tb, sg, (l1, h1), (&memo.m[0], 0), (gv, lo));
         memo.m[0].bind(l1);
         self.pass_begin();
         for k in 0..self.cfg.len() {
@@ -427,7 +591,7 @@ impl Blk {
             let mut r2 = None;
             if let Some(l2) = l2.filter(|_| cf.split) {
                 if l2.present != 0 && (l2.imm != 0 || l2.trig_ms + cf.lat < r1.exit_ms) {
-                    let cx2 = cx_of(tb, sg, l2, h2, &memo.m[1], 1);
+                    let cx2 = cx_of(tb, sg, (l2, h2), (&memo.m[1], 1), (gv, lo + 1));
                     if !began {
                         memo.m[1].bind(l2);
                         self.pass_begin();
@@ -439,6 +603,10 @@ impl Blk {
                         self.lot_r(k, cs, &cx2, (rules, i))
                     });
                 }
+            }
+            if self.lean && !self.keep_full {
+                self.tmp[k] = combine_wo(&r1, r2.as_ref());
+                continue;
             }
             let so = combine(cf.s * l1.e, &r1, r2.as_ref());
             self.tmp[k] = Wo::of(&so);
@@ -467,35 +635,28 @@ impl Blk {
     }
 
     fn ensure_stop(&mut self, sid: u16, cx: &Cx) {
-        let e = &mut self.stop_t[usize::from(sid)];
-        if e.st != self.cur {
-            let sb = cx.e - mdiv(cx.ea, self.stop_key[usize::from(sid)], 1, 100_000);
-            let (s1, s1g) = if cx.p > sb {
-                first_after(cx.tk, cx.ix, cx.memo, 0, sb)
-            } else {
-                (-1, 0)
+        let i = usize::from(sid);
+        if self.stop_t[i].st != self.cur {
+            let mut e = match cx.gv {
+                Some(g) => g.stop[self.stop_g[i] as usize * g.nl + cx.lot_ix],
+                None => stop_entry(cx, self.stop_key[i]),
             };
-            *e = StopE {
-                st: self.cur,
-                sb,
-                s1,
-                s1g,
-            };
+            e.st = self.cur;
+            self.stop_t[i] = e;
         }
     }
 
     /// The levels and head ordinals of every multiple of the block for this lot, in one pass along the lot's R heads (`rp` rises strictly, the multiples ascend, so the levels do too:
     /// each search resumes by galloping from the one before; a level that falls below its predecessor — not expected — is searched from the start).
     fn fill_mults(&mut self, cx: &Cx) {
-        let rp = &cx.ix.rpo;
-        let (mut prev_i, mut prev_tp) = (0usize, i64::MIN);
-        for (j, &m) in self.mult.iter().enumerate() {
-            let tp = cx.e + nat(cx.ea, cx.unit_tp, m);
-            self.mlvl[j] = tp;
-            let from = if tp >= prev_tp { prev_i } else { 0 };
-            let i = from + gallop(&rp[from..], tp);
-            (prev_i, prev_tp) = (i, tp);
-            self.mord[j] = rp.get(i).map_or(-1, |&(_, o)| o);
+        if let Some(g) = cx.gv {
+            for (j, &mg) in self.mult_g.iter().enumerate() {
+                let at = mg as usize * g.nl + cx.lot_ix;
+                self.mlvl[j] = g.mlvl[at];
+                self.mord[j] = g.mord[at];
+            }
+        } else {
+            mults_fill(cx, &self.mult, &mut self.mlvl, &mut self.mord);
         }
         self.m_st = self.cur;
     }
@@ -516,82 +677,196 @@ impl Blk {
     }
 
     fn ensure_trl(&mut self, tid: u16, cx: &Cx) {
-        let e = &mut self.trl_t[usize::from(tid)];
-        if e.st != self.cur {
-            let (a_m, r_m) = self.trl_key[usize::from(tid)];
-            let a_dist = nat(cx.ea, cx.unit_tr, a_m);
-            let r_dist = nat(cx.ea, cx.unit_tr, r_m);
-            let mut t = TrE {
-                st: self.cur,
-                ok: a_dist > 0 && r_dist > 0,
-                armed: false,
-                arm_ord: -1,
-                r_dist,
-                trail: -1,
-                trail_seg: 0,
+        let i = usize::from(tid);
+        if self.trl_t[i].st != self.cur {
+            let mut e = match cx.gv {
+                Some(g) => g.trl[self.trl_g[i] as usize * g.nl + cx.lot_ix],
+                None => trl_entry(cx, self.trl_key[i]),
             };
-            if t.ok {
-                t.armed = cx.lot.p0.max(cx.p) - cx.e >= a_dist;
-                t.arm_ord = if t.armed {
-                    0
-                } else {
-                    let x = cx.e + a_dist;
-                    let i = cx.ix.rpo.partition_point(|&(p, _)| p < x);
-                    let o = cx.ix.rpo.get(i).map_or(-1, |&(_, o)| i64::from(o));
-                    if o > 0 {
-                        o
-                    } else {
-                        -1
-                    }
-                };
-                if t.arm_ord >= 0 {
-                    (t.trail, t.trail_seg) =
-                        trail_after(cx.tk, cx.ix, cx.memo, t.arm_ord as usize, r_dist);
-                }
-            }
-            *e = t;
+            e.st = self.cur;
+            self.trl_t[i] = e;
         }
     }
 
     fn ensure_ret(&mut self, fid: u16, cx: &Cx) {
-        let e = &mut self.ret_t[usize::from(fid)];
-        if e.st != self.cur {
-            let rt_d = mdiv(cx.lp.abs(), self.ret_key[usize::from(fid)], 1, 100_000);
-            let touched = cx.lot.pre != 0 || cx.p >= cx.lp;
-            let early = touched && rt_d > 0 && cx.p <= cx.lp - rt_d;
-            let mut t = RetE {
-                st: self.cur,
-                early,
-                touch: -1,
-                l1: cx.lp - rt_d,
-                ret: -1,
+        let i = usize::from(fid);
+        if self.ret_t[i].st != self.cur {
+            let mut e = match cx.gv {
+                Some(g) => g.ret[self.ret_g[i] as usize * g.nl + cx.lot_ix],
+                None => ret_entry(cx, self.ret_key[i]),
             };
-            if rt_d > 0 && !early {
-                let touch = if touched {
-                    Some(0)
-                } else if cx.ix.t_ord != NO_ORD {
-                    Some(cx.ix.t_ord as usize)
-                } else {
-                    None
-                };
-                if let Some(kt0) = touch {
-                    t.touch = kt0 as i64;
-                    t.ret = first_after(cx.tk, cx.ix, cx.memo, kt0, t.l1).0;
-                }
-            }
-            *e = t;
+            e.st = self.cur;
+            self.ret_t[i] = e;
         }
     }
 
     /// The lot of config `k` under the block's tables.
     fn lot_b(&mut self, k: usize, cs: &[Option<ExitC>], cx: &Cx) -> LotOut {
         let cf = self.cfg[k];
-        if !self.quick(&cf, cx) {
+        self.lot_c(&cf, (k, cs), cx)
+    }
+
+    /// `lot_b` for the config's own copy of its record.
+    #[inline]
+    fn lot_c(&mut self, cf: &Cfg, (k, cs): (usize, &[Option<ExitC>]), cx: &Cx) -> LotOut {
+        let Some((it, kind)) = self.trig(cf, cx) else {
             return self.old(k, cs, cx, None);
-        }
+        };
         self.n_tab += 1;
-        let (it, kind) = self.trigger(&cf, cx);
-        self.result(&cf, (k, cs), cx, it, kind)
+        self.result(cf, (k, cs), cx, it, kind)
+    }
+
+    /// The earliest trigger and its kind when the lot is in the quick class for the config (`None`: it is not, rung 7's path serves it).
+    #[inline]
+    fn trig(&mut self, cf: &Cfg, cx: &Cx) -> Option<(usize, u8)> {
+        if self.lean && cf.simple && !cx.ix.hd.is_empty() {
+            return self.trig_lean(cf, cx);
+        }
+        if !self.quick(cf, cx) {
+            return None;
+        }
+        Some(self.trigger(cf, cx))
+    }
+
+    /// `quick` and `trigger` for a config without a breakeven stop (rung 11): the stop-and-trail pair, the take key and the return key each hold what the lot gives the group once (the same
+    /// searches `trigger` reads, with its calm-first-tick conditions), and the config takes their minimum, ties going as in `trigger`: stop or trail, then takes, then return.
+    #[inline]
+    fn trig_lean(&mut self, cf: &Cfg, cx: &Cx) -> Option<(usize, u8)> {
+        let pe = self.pair_e(cf.pair, cx);
+        let ke = self.kt_e(cf.kid, cx);
+        let re = self.rq_e(cf.rq, cx);
+        if pe.bad || ke.bad || re.bad {
+            return None;
+        }
+        let (sg, kt, rt) = (pe.it, ke.it, re.it);
+        let (it, grp) = if sg <= kt && sg <= rt {
+            (sg, 0u8)
+        } else if kt <= rt {
+            (kt, 1)
+        } else {
+            (rt, 2)
+        };
+        if it == NONE {
+            return Some((NONE, 0));
+        }
+        Some((
+            it,
+            match grp {
+                1 => X_TAKES,
+                2 => X_RETURN,
+                _ => pe.kind,
+            },
+        ))
+    }
+
+    fn pair_e(&mut self, p: u16, cx: &Cx) -> PairE {
+        let i = usize::from(p);
+        if self.trig.pair[i].st == self.cur {
+            return self.trig.pair[i];
+        }
+        let (sid, tid) = self.trig.pair_key[i];
+        self.ensure_stop(sid, cx);
+        let se = self.stop_t[usize::from(sid)];
+        let mut out = PairE {
+            st: self.cur,
+            it: NONE,
+            kind: 0,
+            bad: cx.p <= se.sb,
+        };
+        let (mut trail, mut trail_seg) = (-1i64, 0usize);
+        let (mut armed, mut arm_ord, mut r_dist) = (false, -1i64, 0i64);
+        if tid != NO16 {
+            self.ensure_trl(tid, cx);
+            let te = self.trl_t[usize::from(tid)];
+            out.bad |= !te.ok;
+            (armed, arm_ord, r_dist) = (te.armed, te.arm_ord, te.r_dist);
+            (trail, trail_seg) = (te.trail, te.trail_seg);
+        }
+        if !out.bad {
+            let at = |v: i64| if v < 0 { NONE } else { v as usize };
+            let (sg, k) = if at(se.s1) <= at(trail) {
+                (at(se.s1), se.s1g)
+            } else {
+                (at(trail), trail_seg)
+            };
+            out.it = sg;
+            if sg != NONE {
+                let (ix, tk) = (cx.ix, cx.tk);
+                let is_head = ix.hd[k] as usize == sg;
+                let mx = if is_head && tk[sg].kind & K_R != 0 {
+                    if k == 0 {
+                        cx.lot.p0
+                    } else {
+                        ix.rb[k - 1]
+                    }
+                } else {
+                    ix.rb[k]
+                };
+                let armed_at = armed || (arm_ord >= 0 && sg > ix.hd[arm_ord as usize] as usize);
+                let trail_lvl = if armed_at { mx - r_dist } else { i64::MIN };
+                out.kind = if trail_lvl > se.sb { X_TRAIL } else { X_STOP };
+            }
+        }
+        self.trig.pair[i] = out;
+        out
+    }
+
+    fn kt_e(&mut self, q: u16, cx: &Cx) -> KtE {
+        let i = usize::from(q);
+        if self.trig.take[i].st == self.cur {
+            return self.trig.take[i];
+        }
+        let (lid, js) = self.trig.take_key[i];
+        let js = usize::from(js[cx.lotno]);
+        self.ensure_lad(lid, cx);
+        let le = &self.lad_t[usize::from(lid)];
+        let out = KtE {
+            st: self.cur,
+            it: if js != usize::from(NOJ) && le.ord[js] >= 0 {
+                cx.ix.hd[le.ord[js] as usize] as usize
+            } else {
+                NONE
+            },
+            bad: cx.p > le.lvl[0],
+        };
+        self.trig.take[i] = out;
+        out
+    }
+
+    fn rq_e(&mut self, q: u16, cx: &Cx) -> RqE {
+        let i = usize::from(q);
+        if self.trig.ret[i].st == self.cur {
+            return self.trig.ret[i];
+        }
+        let (fid, rk, lid) = self.trig.ret_key[i];
+        let mut out = RqE {
+            st: self.cur,
+            it: NONE,
+            bad: false,
+        };
+        if fid != NO16 {
+            self.ensure_ret(fid, cx);
+            let re = self.ret_t[usize::from(fid)];
+            out.bad = re.early;
+            if !re.early && re.touch >= 0 {
+                let ret = if rk {
+                    self.ensure_lad(lid, cx);
+                    ret_rk(
+                        cx,
+                        self.lad_t[usize::from(lid)].ord[0],
+                        re.touch as usize,
+                        re.l1,
+                    )
+                } else {
+                    re.ret
+                };
+                if ret >= 0 {
+                    out.it = ret as usize;
+                }
+            }
+        }
+        self.trig.ret[i] = out;
+        out
     }
 
     /// The first tick of the lot is calm for the config (no stop, take, return or degenerate trail on it): the tables serve it. The group tables the config needs are filled on the way.
@@ -625,33 +900,16 @@ impl Blk {
 
     /// How the lot meets the rule column `rid` (1-based): the stored ticks before the rule's moment, the heads among them and before the rule's fill. Found once per lot.
     fn ensure_rx(&mut self, rid: u16, cx: &Cx, (rules, i): (&RuleTab, usize)) {
-        let e = &mut self.rx_t[usize::from(rid) - 1];
-        if e.st == self.cur {
+        let ri = usize::from(rid) - 1;
+        if self.rx_t[ri].st == self.cur {
             return;
         }
-        let tk = cx.tk;
-        let mut t = RxE {
-            st: self.cur,
-            mode: RX_PLAIN,
-            ..RxE::default()
+        let mut t = match cx.gv {
+            Some(g) => g.rx[self.rx_g[ri] as usize * g.nl + cx.lot_ix],
+            None => rx_entry(cx, rules.at(Some(self.rl_key[ri]), i)),
         };
-        if let Some(r) = rules.at(Some(self.rl_key[usize::from(rid) - 1]), i) {
-            t.rule = r;
-            if tk.first().is_none_or(|t0| r.fire_ms <= t0.ms) {
-                // already in force at the lot's first trade (or no stored tick): rung 7's whole-lot path
-                t.mode = RX_OLD;
-            } else if r.fire_ms <= cx.lot.last_ms {
-                let kcut = tk.partition_point(|x| x.ms < r.fire_ms);
-                if tk.get(kcut).is_some_and(|x| x.ms == r.fire_ms) {
-                    // a stored trade at exactly the moment: the engine checks the stops and the takes on it before the rule, rung 7's path does that
-                    t.mode = RX_OLD;
-                } else {
-                    t.mode = RX_CUT;
-                    t.kcut = kcut;
-                }
-            }
-        }
-        *e = t;
+        t.st = self.cur;
+        self.rx_t[ri] = t;
     }
 
     /// The lot of config `k`, which has a rule column (rung 10).
@@ -664,19 +922,20 @@ impl Blk {
     ) -> LotOut {
         let cf = self.cfg[k];
         self.ensure_rx(cf.rid, cx, (rules, i));
-        let rx = self.rx_t[usize::from(cf.rid) - 1];
-        match rx.mode {
-            RX_PLAIN => {
-                self.n_rown += 1;
-                self.lot_b(k, cs, cx)
-            }
+        let ri = usize::from(cf.rid) - 1;
+        let mode = self.rx_t[ri].mode;
+        if mode == RX_PLAIN {
+            self.n_rown += 1;
+            return self.lot_c(&cf, (k, cs), cx);
+        }
+        let rx = self.rx_t[ri];
+        match mode {
             RX_CUT => {
-                if !self.quick(&cf, cx) {
+                let Some((it, kind)) = self.trig(&cf, cx) else {
                     self.n_rold += 1;
                     return self.old(k, cs, cx, Some(rx.rule));
-                }
+                };
                 self.n_tab += 1;
-                let (it, kind) = self.trigger(&cf, cx);
                 if it < rx.kcut {
                     // the own exit comes before the rule's moment: the config's plain result
                     self.n_rown += 1;
@@ -720,7 +979,7 @@ impl Blk {
         let mut li = li_of(c, cx);
         li.rule = Some(rx.rule);
         let le = &self.lad_t[usize::from(cf.lid)];
-        let Ok(r) = rule_lot(c, &li, (&le.lvl[..n], &le.ord[..n]), rx.kcut) else {
+        let Ok(r) = rule_lot(c, &li, (&le.lvl[..n], &le.ord[..n]), rx.kcut, self.lean) else {
             self.n_rold += 1;
             return self.old(k, cs, cx, Some(rx.rule));
         };
@@ -870,7 +1129,8 @@ impl Blk {
         // the miss path is rung 7's `try_fast`, given the lot's ladder this group already has
         let le = &self.lad_t[usize::from(cf.lid)];
         let n = usize::from(cf.n);
-        let Ok(r) = try_fast(c, &li, Some((it, kind)), Some((&le.lvl[..n], &le.ord[..n]))) else {
+        let ext = Some((&le.lvl[..n], &le.ord[..n]));
+        let Ok(r) = try_fast_x(c, &li, Some((it, kind)), ext, self.lean) else {
             let r = replay_fast(c, &li);
             return out_of(c, &li, &r, cx.funds);
         };
@@ -890,6 +1150,142 @@ impl Blk {
     }
 }
 
+/// `Wo::of(&combine(..))` without the whole-signal record: lot 1, and lot 2 when it was run (the money added in the order lot 1, lot 2; a stop on either lot is the signal's stop).
+fn combine_wo(r1: &LotOut, r2: Option<&LotOut>) -> Wo {
+    let (mut gross, mut fees, mut funding) = (r1.gross, r1.fees, r1.funding);
+    let (mut exit, mut stop, mut unres) = (r1.exit_ms, r1.kind == X_STOP, r1.unres);
+    if let Some(r2) = r2 {
+        gross += r2.gross;
+        fees += r2.fees;
+        funding += r2.funding;
+        exit = exit.max(r2.exit_ms);
+        stop |= r2.kind == X_STOP;
+        unres |= r2.unres;
+    }
+    Wo::of(&SigOut {
+        exit_all: exit,
+        stop,
+        unres,
+        net: gross - fees + funding,
+        ..SigOut::default()
+    })
+}
+
+/// The stop group's search for a lot: the stop level and the first tick at or below it.
+pub(super) fn stop_entry(cx: &Cx, key: i64) -> StopE {
+    let sb = cx.e - mdiv(cx.ea, key, 1, 100_000);
+    let (s1, s1g) = if cx.p > sb {
+        first_after(cx.tk, cx.ix, cx.memo, 0, sb)
+    } else {
+        (-1, 0)
+    };
+    StopE { st: 0, sb, s1, s1g }
+}
+
+/// The trail group's search for a lot: the arming head and the first trail hit.
+pub(super) fn trl_entry(cx: &Cx, (a_m, r_m): (i64, i64)) -> TrE {
+    let a_dist = nat(cx.ea, cx.unit_tr, a_m);
+    let r_dist = nat(cx.ea, cx.unit_tr, r_m);
+    let mut t = TrE {
+        st: 0,
+        ok: a_dist > 0 && r_dist > 0,
+        armed: false,
+        arm_ord: -1,
+        r_dist,
+        trail: -1,
+        trail_seg: 0,
+    };
+    if t.ok {
+        t.armed = cx.lot.p0.max(cx.p) - cx.e >= a_dist;
+        t.arm_ord = if t.armed {
+            0
+        } else {
+            let x = cx.e + a_dist;
+            let i = cx.ix.rpo.partition_point(|&(p, _)| p < x);
+            let o = cx.ix.rpo.get(i).map_or(-1, |&(_, o)| i64::from(o));
+            if o > 0 {
+                o
+            } else {
+                -1
+            }
+        };
+        if t.arm_ord >= 0 {
+            (t.trail, t.trail_seg) = trail_after(cx.tk, cx.ix, cx.memo, t.arm_ord as usize, r_dist);
+        }
+    }
+    t
+}
+
+/// The return group's search for a lot: the touch of the level and the first return tick.
+pub(super) fn ret_entry(cx: &Cx, key: i64) -> RetE {
+    let rt_d = mdiv(cx.lp.abs(), key, 1, 100_000);
+    let touched = cx.lot.pre != 0 || cx.p >= cx.lp;
+    let early = touched && rt_d > 0 && cx.p <= cx.lp - rt_d;
+    let mut t = RetE {
+        st: 0,
+        early,
+        touch: -1,
+        l1: cx.lp - rt_d,
+        ret: -1,
+    };
+    if rt_d > 0 && !early {
+        let touch = if touched {
+            Some(0)
+        } else if cx.ix.t_ord != NO_ORD {
+            Some(cx.ix.t_ord as usize)
+        } else {
+            None
+        };
+        if let Some(kt0) = touch {
+            t.touch = kt0 as i64;
+            t.ret = first_after(cx.tk, cx.ix, cx.memo, kt0, t.l1).0;
+        }
+    }
+    t
+}
+
+/// How a lot meets a rule (`None`: no rule at the signal).
+pub(super) fn rx_entry(cx: &Cx, rule: Option<Rule>) -> RxE {
+    let tk = cx.tk;
+    let mut t = RxE {
+        st: 0,
+        mode: RX_PLAIN,
+        ..RxE::default()
+    };
+    if let Some(r) = rule {
+        t.rule = r;
+        if tk.first().is_none_or(|t0| r.fire_ms <= t0.ms) {
+            // already in force at the lot's first trade (or no stored tick): rung 7's whole-lot path
+            t.mode = RX_OLD;
+        } else if r.fire_ms <= cx.lot.last_ms {
+            let kcut = tk.partition_point(|x| x.ms < r.fire_ms);
+            if tk.get(kcut).is_some_and(|x| x.ms == r.fire_ms) {
+                // a stored trade at exactly the moment: the engine checks the stops and the takes on it before the rule, rung 7's path does that
+                t.mode = RX_OLD;
+            } else {
+                t.mode = RX_CUT;
+                t.kcut = kcut;
+            }
+        }
+    }
+    t
+}
+
+/// The levels and head ordinals of the multiples `mult` (ascending) for a lot, in one pass along the lot's R heads (`rp` rises strictly, the multiples ascend, so the levels do too: each
+/// search resumes by galloping from the one before; a level that falls below its predecessor — not expected — is searched from the start).
+pub(super) fn mults_fill(cx: &Cx, mult: &[i64], lvl: &mut [i64], ord: &mut [i32]) {
+    let rp = &cx.ix.rpo;
+    let (mut prev_i, mut prev_tp) = (0usize, i64::MIN);
+    for (j, &m) in mult.iter().enumerate() {
+        let tp = cx.e + nat(cx.ea, cx.unit_tp, m);
+        lvl[j] = tp;
+        let from = if tp >= prev_tp { prev_i } else { 0 };
+        let i = from + gallop(&rp[from..], tp);
+        (prev_i, prev_tp) = (i, tp);
+        ord[j] = rp.get(i).map_or(-1, |&(_, o)| o);
+    }
+}
+
 /// The partition point of `p <= x` over the rising R-head prices `rp` (pairs of price and ordinal), found by galloping from its start (the same as `rp.partition_point(|&(p, _)| p <= x)`).
 #[inline]
 fn gallop(rp: &[(i64, i32)], x: i64) -> usize {
@@ -902,13 +1298,13 @@ fn gallop(rp: &[(i64, i32)], x: i64) -> usize {
     lo + rp[lo..end].partition_point(|&(p, _)| p <= x)
 }
 
-fn cx_of<'a>(
+/// The lot `(lot, ix)` of a signal as the tables see it; `(memo, lotno)`: the lot's memo and its number in the signal; `(gv, lot_ix)`: the group tables of the window and the lot's row.
+pub(super) fn cx_of<'a>(
     tb: &'a Table,
     sg: &Sig,
-    lot: &'a Lot,
-    ix: &'a LotIdx,
-    memo: &'a Memo,
-    lotno: usize,
+    (lot, ix): (&'a Lot, &'a LotIdx),
+    (memo, lotno): (&'a Memo, usize),
+    (gv, lot_ix): (Option<&'a GtView>, usize),
 ) -> Cx<'a> {
     let tk = &tb.ticks[lot.tick_lo as usize..lot.tick_hi as usize];
     Cx {
@@ -928,6 +1324,8 @@ fn cx_of<'a>(
             .map_or(0, |t| t.p),
         memo,
         lotno,
+        gv,
+        lot_ix,
     }
 }
 

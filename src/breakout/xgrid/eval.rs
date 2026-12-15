@@ -2,6 +2,7 @@
 //! (`walk::walk`); a streaming top-K and an optional binary dump take the per-variant records. Output of a run: `top.csv`, `run.json`, `dump-<k>.bin`.
 
 use super::blk::Blk;
+use super::gt::Gt;
 use super::kernel::{kind_name, resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, SigOut};
 use super::nullrun::{Budget, Collected, Collector};
 use super::pgrid::Rect;
@@ -162,6 +163,8 @@ pub struct EvalRes {
     /// TK-1112 part D: the distinct result vectors of the run and, when asked, its per-month panel (`nullrun.rs`); `None` when neither was asked for.
     pub collected: Option<Collected>,
     pub wall_s: f64,
+    /// Rung 11: wall seconds the group tables took to build (inside `wall_s`, and their CPU inside `cpu_s`).
+    pub gt_s: f64,
     pub threads: usize,
 }
 
@@ -184,7 +187,7 @@ pub(crate) fn dump_rec(b: &mut Vec<u8>, v: &VarOut) {
 }
 
 /// CPU time of the calling thread, ns (0 where the clock is not available).
-fn thread_cpu_ns() -> u64 {
+pub(super) fn thread_cpu_ns() -> u64 {
     #[cfg(unix)]
     {
         let mut ts = libc::timespec {
@@ -490,6 +493,24 @@ pub fn kernel_of(rung: u8) -> Kernel {
     }
 }
 
+/// Signals whose outcomes the block holds before they are written to the configs' buffers (rung 11).
+const TILE: usize = 8;
+
+/// The held outcomes (`tile`: a row a signal, `blk` columns, the signal rows `rows`) of the block's configs into their buffers: per config one look at its buffer for the whole tile, in place of
+/// one per signal.
+fn flush_tile(bufs: &mut [Buf], vi: usize, (tile, rows): (&[Wo], &[usize]), bk: &Blk) {
+    let stride = tile.len() / TILE;
+    for (k, b) in bufs.iter_mut().enumerate().take(bk.tmp.len()) {
+        if bk.is_none(k) {
+            continue;
+        }
+        let o = &mut b.outs[vi];
+        for (t, &i) in rows.iter().enumerate() {
+            o[i] = tile[t * stride + k];
+        }
+    }
+}
+
 pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     let t0 = Instant::now();
     let n_e = src.e_count();
@@ -499,7 +520,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     }
     // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
     // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front;
-    // 10 = 8 + the rule exits (`xr`) served by the block's tables
+    // 10 = 8 + the rule exits (`xr`) served by the block's tables; 11 = 10 + the group tables of the run built once (`gt.rs`), lean triggers, tiled scatter
     let lazy = (4..6).contains(&o.rung);
     let kernel = kernel_of(o.rung);
     // the block: `--eblock 0` is the rung's own size; at rung 8 and 9 a block is at most a sixth of a thread's share of the exit configs (but not under 16), so a small spec does not leave threads idle
@@ -513,6 +534,14 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         6..=7 => eb,
         _ => eb.min(n_e.div_ceil(threads as u64 * 6).max(16)),
     };
+    // rung 11: the searches every block would repeat are made once for the run (`gt.rs`)
+    let (main_cpu, gt_t0) = (thread_cpu_ns(), Instant::now());
+    let gt = (o.rung >= 11).then(|| Gt::build(views, src, (o.side, o.lat_ms), threads));
+    let gt_cpu = gt
+        .as_ref()
+        .map_or(0, |g| g.cpu_ns + thread_cpu_ns() - main_cpu);
+    let gt_s = gt_t0.elapsed().as_secs_f64();
+    let gt = gt.as_ref();
     // exit configs are claimed in blocks of `blk` from one counter
     let next = AtomicU64::new(0);
     let budget = std::sync::Arc::new(Budget::default());
@@ -550,8 +579,12 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         (0..blk).map(|_| Buf::new(views, o.rung >= 8, 1)).collect()
                     };
                     let mm = Memo2::default();
+                    // rung 11: the outcomes of `TILE` signals of the block (a row a signal, a column a config) and their signal rows
+                    let mut tile =
+                        vec![Wo::default(); if o.rung >= 11 { TILE * blk as usize } else { 0 }];
+                    let mut tile_i = [0usize; TILE];
                     // rung 10: the configs with a rule column are served by the block's tables too
-                    let mut bk = Blk::new(o.rung >= 10);
+                    let mut bk = Blk::new(o.rung >= 10).lean(o.rung >= 11);
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
@@ -573,13 +606,28 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                         }
                         if o.rung >= 8 {
                             // rung 8: the block's configs in groups, the searches once per group and lot (`blk.rs`); the outcomes go to the buffers of the configs
-                            bk.begin(&cs);
+                            bk.begin_g(&cs, gt);
                             for (vi, v) in views.iter().enumerate() {
+                                // rung 11: the outcomes of `TILE` signals are held and written to each config's buffer together
+                                let mut nt = 0;
                                 for (i, sg) in v.tb.sigs.iter().enumerate() {
                                     if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
                                         continue;
                                     }
-                                    bk.signal(&cs, (&v.tb, sg, i), &v.rules, &mm);
+                                    let gv = gt.and_then(|g| g.views.get(vi));
+                                    bk.signal_v(&cs, (&v.tb, sg, i), &v.rules, &mm, gv);
+                                    if o.rung >= 11 {
+                                        let at = nt * blk as usize;
+                                        tile[at..at + cs.len()]
+                                            .copy_from_slice(&bk.tmp[..cs.len()]);
+                                        tile_i[nt] = i;
+                                        nt += 1;
+                                        if nt == TILE {
+                                            flush_tile(&mut bufs, vi, (&tile, &tile_i[..nt]), &bk);
+                                            nt = 0;
+                                        }
+                                        continue;
+                                    }
                                     if o.rung == 9 {
                                         let at = i * blk as usize;
                                         bufs[0].outs[vi][at..at + cs.len()]
@@ -591,6 +639,9 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                             b.outs[vi][i] = bk.tmp[k];
                                         }
                                     }
+                                }
+                                if nt > 0 {
+                                    flush_tile(&mut bufs, vi, (&tile, &tile_i[..nt]), &bk);
                                 }
                             }
                             let (a, b, c) = bk.rule_counts();
@@ -672,7 +723,10 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         rank: o.rank,
         heap: BinaryHeap::new(),
     };
-    let mut cn = Counters::default();
+    let mut cn = Counters {
+        cpu_ns: gt_cpu,
+        ..Counters::default()
+    };
     let mut col = want_col.then(|| Collector::new(o.distinct_cap, o.panel_rows, budget));
     for (t, c, k) in parts {
         if let (Some(all), Some(k)) = (col.as_mut(), k) {
@@ -723,6 +777,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         rule_lots: cn.rule_lots,
         collected: col.map(|c| c.finish(o.panel_rows.is_some())),
         wall_s: t0.elapsed().as_secs_f64(),
+        gt_s,
         threads,
     })
 }
@@ -780,15 +835,19 @@ pub fn trace_csv(
     // rung 10: every outcome from the block's tables (a block of this one config), the walk reads them as the evaluator's does
     let eager = rung >= 10;
     if eager {
-        let mut bk = Blk::new(true);
+        let mut bk = Blk::new(true).lean(rung >= 11);
         bk.keep_full = true;
         let cs = [Some(c.clone())];
-        bk.begin(&cs);
+        // rung 11: the group tables of this one config (the same entries a run holds for it)
+        let gt = (rung >= 11)
+            .then(|| Gt::from_configs(std::slice::from_ref(v), std::slice::from_ref(c)));
+        bk.begin_g(&cs, gt.as_ref());
+        let gv = gt.as_ref().and_then(|g| g.views.first());
         for (i, sg) in v.tb.sigs.iter().enumerate() {
             if sg.lot_lo == u32::MAX || sg.flags & F_DROPPED != 0 {
                 continue;
             }
-            bk.signal(&cs, (&v.tb, sg, i), &v.rules, &memo);
+            bk.signal_v(&cs, (&v.tb, sg, i), &v.rules, &memo, gv);
             outs[i] = bk.tmp[0];
             full[i] = bk.full[0];
         }
