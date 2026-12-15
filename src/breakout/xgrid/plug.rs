@@ -13,6 +13,7 @@
 
 use super::spec::Source;
 use super::table::{Sig, Table};
+use super::walk::{WtCol, WT_ONE, WT_SHIFT};
 use super::xcols::{
     self, fetch_span, fire_fill, native, part_stems, rows_key, table_inputs, valid_tag, Cache, Cfg,
     ColSpec, Fire, KnownAt, RowOut, SigIn, SourceInfo, Span, ValCol, XMeta, Xcols, FORMAT, NEVER,
@@ -886,6 +887,94 @@ impl ValTab {
         }
         Ok(bits)
     }
+}
+
+// ───────────────────────────── the stake weight (TK-1114 part S) ─────────────────────────────
+
+/// The weight of a value `v / scale` in units of 2^-20, rounded to the nearest (half up); `v` is not negative and not above `scale` (a weight of 1 is the cap).
+pub fn weight_q(v: i32, scale: i64) -> u32 {
+    let n = (i64::from(v) << WT_SHIFT) * 2 + scale;
+    (n / (2 * scale)) as u32
+}
+
+/// The weights of one window from the value column `name` of its columns: weight = value, a value column known at the signal (the stake is set when the order is placed — a column known later is
+/// look-ahead and refused, as for a mask), every value in [0, 1] (the cap: a weight above 1 is leverage, and the model is one 500 $ deposit with none); a row without a value gets the weight
+/// 0 (no information, no stake) and is counted. `two` (`spec::WEIGHT_TWO`) is the parity control: every weight 2, no column.
+pub fn weight_col(x: Option<&Xcols>, name: &str, rows: usize, window: &str) -> Result<WtCol> {
+    if name == super::spec::WEIGHT_TWO {
+        return Ok(WtCol {
+            name: name.to_string(),
+            q: vec![2 * WT_ONE; rows],
+            unknown: 0,
+            max_q: 2 * WT_ONE,
+        });
+    }
+    let Some(x) = x else {
+        bail!("wt={name}: window {window} has no columns (run `alpha breakout xcols` on it)");
+    };
+    let Some(c) = x.value(name) else {
+        bail!("wt={name}: not a value column of window {window}");
+    };
+    weight_from(&c, name, rows, window)
+}
+
+/// `weight_col` over a value column already read.
+pub fn weight_from(c: &xcols::ValCol, name: &str, rows: usize, window: &str) -> Result<WtCol> {
+    match c.known_at {
+        Some(KnownAt::Signal) => {}
+        Some(other) => bail!(
+            "wt={name}: the column is known at the {} — a stake set on it is look-ahead, refused",
+            other.name()
+        ),
+        None => bail!("wt={name}: the column has no look-ahead class (`known_at`) — refused"),
+    }
+    if c.v.len() != rows {
+        bail!(
+            "wt={name}: the column has {} rows, window {window} has {rows}",
+            c.v.len()
+        );
+    }
+    if c.scale < 1 {
+        bail!("wt={name}: the column's scale {} is not positive", c.scale);
+    }
+    let (mut q, mut unknown, mut max_q) = (Vec::with_capacity(rows), 0u32, 0u32);
+    let (mut neg, mut over, mut worst) = (0usize, 0usize, 0i64);
+    for &v in c.v {
+        if v == UNK {
+            q.push(0);
+            unknown += 1;
+            continue;
+        }
+        if v < 0 {
+            neg += 1;
+            q.push(0);
+            continue;
+        }
+        if i64::from(v) > c.scale {
+            over += 1;
+            worst = worst.max(i64::from(v));
+            q.push(0);
+            continue;
+        }
+        let w = weight_q(v, c.scale);
+        max_q = max_q.max(w);
+        q.push(w);
+    }
+    if neg > 0 {
+        bail!("wt={name}: {neg} rows of window {window} have a negative value — a weight is not below 0");
+    }
+    if over > 0 {
+        bail!(
+            "wt={name}: {over} rows of window {window} are above 1 (largest {}) — a weight above 1 is leverage, the cap is 1; scale the column",
+            worst as f64 / c.scale as f64
+        );
+    }
+    Ok(WtCol {
+        name: name.to_string(),
+        q,
+        unknown,
+        max_q,
+    })
 }
 
 // ───────────────────────────── the run ledger (the trial counter) ─────────────────────────────

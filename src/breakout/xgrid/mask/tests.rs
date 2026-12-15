@@ -1491,7 +1491,8 @@ fn the_signal_null_of_a_filter_equals_flags_set_by_hand() {
         ..Default::default()
     };
     let sn = signull::run(&mut views, &src, &res.top, &c.res, &eopts(10, false), &cfg).unwrap();
-    assert_eq!(sn.status, "done");
+    assert_eq!(sn.status, "done, 0 of 3 cells short, 0 degenerate");
+    assert!(sn.cells.iter().all(|c| c.label() == "ok"));
     assert_eq!(sn.cells.len(), 3);
     assert_eq!((sn.verified, sn.outs.len()), (2, 27));
     assert_eq!(
@@ -1499,22 +1500,19 @@ fn the_signal_null_of_a_filter_equals_flags_set_by_hand() {
         before,
         "the views are given back as they were"
     );
-    // the cells are rows of filter entries; their actions are keyed in the order they first appear
-    let mut keys: Vec<usize> = Vec::new();
+    // the cells are rows of filter entries
     for (ci, cell) in sn.cells.iter().enumerate() {
         let (_, port) = src.cell_of(cell.id, -1, 0).unwrap();
-        let entry = usize::from(port.mask);
-        assert!(c.res[entry].from.is_some(), "cell {ci} is a filter entry");
-        if !keys.contains(&entry) {
-            keys.push(entry);
-        }
+        assert!(
+            c.res[usize::from(port.mask)].from.is_some(),
+            "cell {ci} is a filter entry"
+        );
     }
     let mut compared = 0;
     for d in 0..cfg.draws {
         for (ci, cell) in sn.cells.iter().enumerate() {
             let (exit, mut port) = src.cell_of(cell.id, -1, 0).unwrap();
             let entry = usize::from(port.mask);
-            let kid = keys.iter().position(|&k| k == entry).unwrap();
             // the config's own table, the drawn rows flagged by hand
             let rviews: Vec<View> =
                 c.bs.iter()
@@ -1522,7 +1520,7 @@ fn the_signal_null_of_a_filter_equals_flags_set_by_hand() {
                     .map(|(vi, b)| {
                         let mut t = b.view(b.index_of("a").unwrap()).unwrap();
                         let pool = mask_pool(&views[vi], entry);
-                        pool.draw(draw_seed(cfg.seed, d as u64, vi, kid), |k| {
+                        pool.draw(draw_seed(cfg.seed, d as u64, vi), |k| {
                             t.sigs[k as usize].flags |= F_DROPPED | F_WOULD;
                         });
                         t.derive();
@@ -1617,7 +1615,8 @@ fn the_signal_null_of_a_rule_equals_columns_built_by_hand() {
         ..Default::default()
     };
     let sn = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
-    assert_eq!(sn.status, "done");
+    // x4 is a timer judged against itself: no freedom in its draw, said beside its p (F1)
+    assert_eq!(sn.status, "done, 0 of 3 cells short, 1 degenerate");
     assert_eq!(sn.cells.len(), 3, "x1, x2 and x4 have a rule, x3 has not");
     assert_eq!(sn.verified, 7);
     assert_eq!(lens(&views), before);
@@ -1630,7 +1629,7 @@ fn the_signal_null_of_a_rule_equals_columns_built_by_hand() {
         .cells
         .iter()
         .any(|r| r.action == "rule r_real ← timer timer_ent_20s"));
-    // every rule cell has its own action (the rows a rule changes depend on the cell's exit config): the keys are the cells in order
+    // the cells have different exit configs: an action each (the rows a rule changes depend on the cell's exit config)
     let cells: Vec<_> = sn
         .cells
         .iter()
@@ -1646,13 +1645,12 @@ fn the_signal_null_of_a_rule_equals_columns_built_by_hand() {
     let kernel = crate::breakout::xgrid::eval::kernel_of(10);
     for d in 0..cfg.draws {
         for (ci, (e, p, key)) in cells.iter().enumerate() {
-            let kid = ci;
             let base = views[0].rules.names.len();
             for (vi, v) in views.iter_mut().enumerate() {
                 let pool = rule_pool(v, (key.0, key.1), Some(key.2), e, kernel);
                 let n = v.tb.sigs.len();
                 let (mut f, mut m, mut pr) = (vec![i64::MAX; n], vec![i64::MAX; n], vec![0i64; n]);
-                pool.draw(draw_seed(cfg.seed, d as u64, vi, kid), |r| {
+                pool.draw(draw_seed(cfg.seed, d as u64, vi), |r| {
                     let r = r as usize;
                     (f[r], m[r], pr[r]) = (
                         v.rules.fire[key.1][r],
@@ -1710,4 +1708,385 @@ fn the_signal_null_of_a_rule_equals_columns_built_by_hand() {
         na.status
     );
     assert_eq!(lens(&views), before);
+}
+
+// ───────────── TK-1114 part N: the repairs of the null (F1 labels, F2 shared numbers, F3 the blind sample, the blocks, F4 the identity dump) ─────────────
+
+use crate::breakout::xgrid::signull;
+
+/// The rule fixture of part D: the plain case with its rule columns, and a list of rule lines over it.
+fn rule_lines(lines: &str) -> (Case, Vec<View>, Source) {
+    let c = plain_case();
+    let mut views = case_views(&c);
+    with_rules(&mut views);
+    let names = views[0].rules.names.clone();
+    let src = Source::from_lines(&c.res[0].p, lines, -1, 0, &names, &c.res).unwrap();
+    (c, views, src)
+}
+
+/// A sweep over rule columns × exit configs × the entries of the plain case (`xr`, `s`, `en`).
+fn rule_sweep(c: &Case, views: &[View], rung: u8) -> (Source, eval::EvalRes) {
+    let mut axes = parse_spec("s = 1.5 2.5\nxr = none r_real timer_ent_2s timer_ent_20s").unwrap();
+    axes.push(Axis {
+        key: "en".into(),
+        vals: c.res.iter().map(|e| e.id.clone()).collect(),
+    });
+    let src = Source::from_spec(&c.res[0].p, axes, -1, 0, &views[0].rules.names, &c.res).unwrap();
+    let res = eval::run(views, &src, &eopts(rung, false)).unwrap();
+    (src, res)
+}
+
+fn same_run(a: &signull::SigNull, b: &signull::SigNull) {
+    assert_eq!(a.cells.len(), b.cells.len());
+    for (x, y) in a.cells.iter().zip(&b.cells) {
+        assert_eq!(
+            (x.id, x.key, x.ge, x.short, x.degenerate),
+            (y.id, y.key, y.ge, y.short, y.degenerate)
+        );
+        assert_eq!(x.real.to_bits(), y.real.to_bits());
+        assert_eq!(x.twin.map(f64::to_bits), y.twin.map(f64::to_bits));
+        assert_eq!(
+            x.null.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            y.null.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            "the draws of cell {}",
+            x.id
+        );
+    }
+    assert_eq!(a.best_ge, b.best_ge);
+    assert_eq!(
+        a.best_null.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        b.best_null.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+    );
+    assert_eq!(a.outs.len(), b.outs.len());
+    for (x, y) in a.outs.iter().zip(&b.outs) {
+        assert!(same_out(x, y));
+    }
+}
+
+/// The cells are taken in blocks when their pools and columns do not fit the memory: the draws, the p values, the twins and the best of the cells are the same however the cells are cut.
+#[test]
+fn the_signal_null_does_not_depend_on_the_blocks() {
+    let (c, mut views, src) = rule_lines(
+        "x1 s=2.5 xr=r_real en=a\nx2 s=1.5 c=5 xr=r_real en=b\nx3 s=3 xr=r_real en=a\nx4 s=3 en=c xr=timer_ent_2s",
+    );
+    let eo = eopts(10, false);
+    let res = eval::run(&views, &src, &eo).unwrap();
+    let before = lens(&views);
+    let cfg = signull::Cfg {
+        draws: 9,
+        cells: 4,
+        verify: 3,
+        keep: true,
+        ..Default::default()
+    };
+    let one = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    assert_eq!((one.blocks, one.cells.len()), (1, 4));
+    // a memory of one byte: a block per action and a draw per chunk
+    let tiny = signull::Cfg {
+        mem_bytes: 1,
+        ..cfg.clone()
+    };
+    let cut = signull::run(&mut views, &src, &res.top, &c.res, &eo, &tiny).unwrap();
+    let keys: std::collections::BTreeSet<usize> = cut.cells.iter().map(|r| r.key).collect();
+    assert_eq!(cut.blocks, keys.len());
+    assert!(
+        keys.len() >= 3 && cut.chunks == cut.blocks * 9,
+        "{} blocks, {} chunks",
+        cut.blocks,
+        cut.chunks
+    );
+    same_run(&one, &cut);
+    // and two blocks of a few draws
+    let mid = signull::Cfg {
+        mem_bytes: 20_000,
+        ..cfg
+    };
+    let m = signull::run(&mut views, &src, &res.top, &c.res, &eo, &mid).unwrap();
+    same_run(&one, &m);
+    assert_eq!(one.verified, 3);
+    assert_eq!(
+        cut.verified, 3,
+        "the first three draws of every block, a draw per chunk"
+    );
+    assert_eq!(lens(&views), before);
+}
+
+/// Cells that differ in the portfolio keys alone have the same pools and the same drawn columns: one action between them.
+#[test]
+fn cells_with_the_same_exit_shape_share_one_action() {
+    let (c, mut views, src) = rule_lines(
+        "x1 s=2.5 xr=r_real en=a\nx5 s=2.5 c=5 xr=r_real en=a\nx2 s=1.5 xr=r_real en=a\nx6 s=2.5 xr=r_real en=b",
+    );
+    let eo = eopts(10, false);
+    let res = eval::run(&views, &src, &eo).unwrap();
+    let cfg = signull::Cfg {
+        draws: 5,
+        cells: 4,
+        ..Default::default()
+    };
+    let sn = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    let key = |name: &str| sn.cells.iter().find(|r| r.describe == name).unwrap().key;
+    assert_eq!(
+        key("x1"),
+        key("x5"),
+        "the same exit shape and entry list, another cool-off"
+    );
+    assert_ne!(
+        key("x1"),
+        key("x2"),
+        "another stop: another set of changed signals"
+    );
+    // the walks (the cool-off) are the cells' own, the pools and the draws are shared
+    let x1 = sn.cells.iter().find(|r| r.describe == "x1").unwrap();
+    let x5 = sn.cells.iter().find(|r| r.describe == "x5").unwrap();
+    assert_eq!((x1.need, x1.pool, x1.short), (x5.need, x5.pool, x5.short));
+}
+
+/// F3: the sample is drawn by the seed from the cells that have an action, stratified by rule column and entry, and does not look at the score: another top list, another real score, the same cells.
+#[test]
+fn a_blind_sample_depends_on_the_seed_and_the_sweep_alone() {
+    let c = plain_case();
+    let mut views = case_views(&c);
+    with_rules(&mut views);
+    let (src, res) = rule_sweep(&c, &views, 10);
+    let eo = eopts(10, false);
+    let cfg = signull::Cfg {
+        draws: 6,
+        sample: 9,
+        verify: 1,
+        ..Default::default()
+    };
+    let before = lens(&views);
+    let full = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    let info = full.sample.clone().expect("a sample");
+    // 3 rule columns × 5 entries are strata of 2 cells (s = 1.5, 2.5); the cells with no rule have no action
+    assert_eq!(
+        (info.asked, info.taken, info.strata),
+        (9, 9, 15),
+        "{info:?}"
+    );
+    assert_eq!(info.population + info.cells_without_action, src.total());
+    assert_eq!(info.population, 30);
+    assert!(!full.leader && full.sample.is_some());
+    assert!(full.status.starts_with("done, "), "{}", full.status);
+    // proportional: 9 of 15 strata of equal size get one cell each, never two in one stratum while another has none
+    let mut by: HashMap<(Option<usize>, u16), usize> = HashMap::new();
+    for r in &full.cells {
+        let (e, p) = src.cell_of(r.id, -1, 0).unwrap();
+        assert!(
+            e.rule.is_some(),
+            "a cell with no rule has no action to draw"
+        );
+        *by.entry((e.rule, p.mask)).or_default() += 1;
+    }
+    assert_eq!(by.len(), 9);
+    assert!(by.values().all(|&n| n == 1), "{by:?}");
+    // blind: the same cells whatever the top list says; a cell outside the list is walked for its real score
+    let short = signull::run(&mut views, &src, &res.top[..3], &c.res, &eo, &cfg).unwrap();
+    assert_eq!(
+        full.cells.iter().map(|r| r.id).collect::<Vec<_>>(),
+        short.cells.iter().map(|r| r.id).collect::<Vec<_>>()
+    );
+    for (a, b) in full.cells.iter().zip(&short.cells) {
+        assert_eq!(a.real.to_bits(), b.real.to_bits(), "cell {}", a.id);
+        assert_eq!(a.ge, b.ge);
+        assert!(b.rank == 0 || b.rank <= 3);
+    }
+    assert!(short.cells.iter().filter(|r| r.rank == 0).count() >= 6);
+    // another seed: another sample; the same seed: the same one
+    let again = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    assert_eq!(
+        again.cells.iter().map(|r| r.id).collect::<Vec<_>>(),
+        full.cells.iter().map(|r| r.id).collect::<Vec<_>>()
+    );
+    let other = signull::run(
+        &mut views,
+        &src,
+        &res.top,
+        &c.res,
+        &eo,
+        &signull::Cfg {
+            seed: 99,
+            ..cfg.clone()
+        },
+    )
+    .unwrap();
+    assert_ne!(
+        other.cells.iter().map(|r| r.id).collect::<Vec<_>>(),
+        full.cells.iter().map(|r| r.id).collect::<Vec<_>>()
+    );
+    // the best of the sample is the best real score of its cells, against the draws' best of the same cells
+    let best = full
+        .cells
+        .iter()
+        .map(|r| r.real)
+        .fold(f64::NEG_INFINITY, f64::max);
+    assert_eq!(full.best_real.to_bits(), best.to_bits());
+    assert_eq!(full.best_null.len(), 6);
+    // more than the population: every cell with an action
+    let all = signull::run(
+        &mut views,
+        &src,
+        &res.top,
+        &c.res,
+        &eo,
+        &signull::Cfg {
+            sample: 1000,
+            ..cfg
+        },
+    )
+    .unwrap();
+    assert_eq!(all.cells.len(), 30);
+    assert_eq!(lens(&views), before);
+}
+
+/// The sample of a sweep over filter entries: every cell is a filter cell, and the strata are the entries.
+#[test]
+fn a_blind_sample_of_filter_cells() {
+    let c = filter_case(&[0, 2], SPEC, "0.5");
+    let mut views = case_views(&c);
+    let (src, res) = sweep_of(&c, &views, 10);
+    let cfg = signull::Cfg {
+        draws: 5,
+        sample: 7,
+        ..Default::default()
+    };
+    let sn = signull::run(&mut views, &src, &res.top, &c.res, &eopts(10, false), &cfg).unwrap();
+    assert_eq!(sn.cells.len(), 7);
+    let info = sn.sample.clone().unwrap();
+    assert!(info.strata >= 1 && info.population > 0, "{info:?}");
+    for r in &sn.cells {
+        let (_, p) = src.cell_of(r.id, -1, 0).unwrap();
+        assert!(c.res[usize::from(p.mask)].from.is_some(), "{r:?}");
+        assert!(r.action.starts_with("mask"));
+    }
+}
+
+/// The draws of the run are, in every stratum of every pool, the `need` rows with the smallest numbers of the draw's stream (the panel of the run, checked here by a sort, in
+/// `tools/p42/tk1112/signull_reference.py` by another implementation).
+#[test]
+fn the_panel_of_a_run_is_the_smallest_numbers_of_every_stratum() {
+    use crate::breakout::xgrid::signull::{self, draw_seed, number};
+    let (c, mut views, src) =
+        rule_lines("x1 s=2.5 xr=r_real en=a\nx2 s=1.5 c=5 xr=r_real en=b\nx3 s=3 xr=r_real en=c");
+    let eo = eopts(10, false);
+    let res = eval::run(&views, &src, &eo).unwrap();
+    let cfg = signull::Cfg {
+        draws: 4,
+        cells: 3,
+        panel_draws: 4,
+        ..Default::default()
+    };
+    let sn = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    let panel = sn.panel.expect("a panel");
+    let (mut compared, mut taken) = (0, 0);
+    for dr in panel["draws"].as_array().unwrap() {
+        let d = dr["draw"].as_u64().unwrap();
+        for rec in dr["picks"].as_array().unwrap() {
+            let (key, w) = (
+                rec["key"].as_u64().unwrap() as usize,
+                rec["window"].as_u64().unwrap() as usize,
+            );
+            let win = &panel["keys"][key]["windows"][w];
+            let items: Vec<(u64, u64, u64)> = win["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    (
+                        x[0].as_u64().unwrap(),
+                        x[1].as_u64().unwrap(),
+                        x[2].as_u64().unwrap(),
+                    )
+                })
+                .collect();
+            let cnt = |k: &str, s: u64| {
+                win[k]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|x| x[0].as_u64() == Some(s))
+                    .map_or(0, |x| x[1].as_u64().unwrap())
+            };
+            let base = draw_seed(cfg.seed, d, w);
+            let mut want: Vec<u64> = Vec::new();
+            for s in 0..256u64 {
+                let mut st: Vec<(u64, u64)> = items
+                    .iter()
+                    .filter(|x| x.2 == s)
+                    .map(|x| (number(base, x.1 as u32), x.0))
+                    .collect();
+                st.sort_unstable();
+                let n = cnt("need", s).min(cnt("pool", s)) as usize;
+                want.extend(st.iter().take(n).map(|x| x.1));
+            }
+            want.sort_unstable();
+            let got: Vec<u64> = rec["picks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_u64().unwrap())
+                .collect();
+            assert_eq!(got, want, "draw {d} key {key} window {w}");
+            compared += 1;
+            taken += got.len();
+        }
+    }
+    assert_eq!(
+        compared,
+        4 * sn
+            .cells
+            .iter()
+            .map(|r| r.key)
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            * views.len()
+    );
+    assert!(taken > 0);
+}
+
+/// F4: the identity of the rows of the pools — what the engine check reads — has one line per row, as many as the counts of the cells say.
+#[test]
+fn the_identity_of_the_pools_is_written_row_by_row() {
+    let (c, mut views, src) = rule_lines("x1 s=2.5 xr=r_real en=a\nx2 s=1.5 c=5 xr=r_real en=b");
+    let eo = eopts(10, false);
+    let res = eval::run(&views, &src, &eo).unwrap();
+    let cfg = signull::Cfg {
+        draws: 3,
+        cells: 2,
+        ident: true,
+        ..Default::default()
+    };
+    let sn = signull::run(&mut views, &src, &res.top, &c.res, &eo, &cfg).unwrap();
+    let text = sn.ident.clone().expect("the identity");
+    let mut lines = text.lines();
+    assert_eq!(lines.next(), Some("key,window,kind,sym,level,sig_ms"));
+    let mut count: HashMap<(usize, String), u64> = HashMap::new();
+    for l in lines {
+        let f: Vec<&str> = l.split(',').collect();
+        assert_eq!(f.len(), 6, "{l}");
+        *count
+            .entry((f[0].parse().unwrap(), f[2].to_string()))
+            .or_default() += 1;
+        assert!(f[5].parse::<i64>().is_ok(), "{l}");
+    }
+    for r in &sn.cells {
+        let n = |k: &str| count.get(&(r.key, k.to_string())).copied().unwrap_or(0);
+        assert_eq!((n("need"), n("pool")), (r.need, r.pool));
+        assert!(r.need > 0 && r.pool > 0);
+    }
+    // off by default
+    let off = signull::run(
+        &mut views,
+        &src,
+        &res.top,
+        &c.res,
+        &eo,
+        &signull::Cfg {
+            ident: false,
+            ..cfg
+        },
+    )
+    .unwrap();
+    assert!(off.ident.is_none());
 }

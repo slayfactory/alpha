@@ -1,5 +1,8 @@
 //! TK-1108: the portfolio walk over the per-signal outcomes of one exit config (the engine's `Book`: coin busy, cooldown, coin and common stop series, level used up, places) and the
 //! per-variant metrics: net % by month (16 buckets + the 17th), stops n × L, small minuses n × S, wins n × W, worst month, months below 0.
+//! TK-1114 part S: the walk is two steps — `decide` (the portfolio book: which signals trade; the trade list of the window) and `fold` (what is done with the list: the first-come filter, the
+//! money of each accepted trade times its weight). A weight changes no decision of the book, so the trade list of a window is the same for every weight value of a run; the list is kept
+//! (`WSlot`) and the next weight value of the same cell only folds it again.
 
 use super::kernel::{sig_out, ExitC, Kernel, RuleTab, SigOut};
 use super::table::{Table, F_DROPPED, F_OWNED, F_WOULD};
@@ -29,6 +32,8 @@ pub struct PortC {
     pub fu: bool,
     /// The entry config of the run (TK-1112, the mask axis `en`): the index into `View::masks` of the rows this config walks; 0 when the table is one config's own.
     pub mask: u16,
+    /// The stake weight column of the cell (TK-1114 part S, the exact axis `wt`): 0 — every trade at the engine's stake (weight 1), `k ≥ 1` — `View::wts[k - 1]`, one weight per signal row.
+    pub wt: u16,
 }
 
 impl PortC {
@@ -52,6 +57,7 @@ impl PortC {
             busy: pc.busy,
             fu: p.filt.fu,
             mask: 0,
+            wt: 0,
         })
     }
 }
@@ -72,6 +78,28 @@ pub struct View {
     /// The rows a `from=` entry's filter dropped, per entry config of the run (TK-1112 part D, `signull.rs`): bit `r` of `filt[e]` is set when the filter put `MR_DROP | MR_WOULD` on row `r` of the
     /// list `masks[e]` (it had neither bit); empty for an entry that is a batch config and for a run without entry configs.
     pub filt: Vec<Vec<u64>>,
+    /// The stake weight columns of the run, one per `wt` value that is a column (`PortC::wt = k` reads `wts[k - 1]`); empty — the run has no weight axis (TK-1114 part S).
+    pub wts: Vec<WtCol>,
+}
+
+/// A stake weight is an integer in units of 2^-20 (no `f64` for a size): `WT_ONE` is the engine's stake. The cap of the card is 1 (a weight above 1 is leverage, and the model is one 500 $ deposit
+/// with none); the importer refuses a column above it, only the parity control `two` goes over.
+pub const WT_SHIFT: u32 = 20;
+pub const WT_ONE: u32 = 1 << WT_SHIFT;
+/// 2^-20 exactly: `net × w × WT_UNIT` is one rounding of `net × w` (an integer below 2^21) and an exact scaling, so a weight of `WT_ONE` returns `net` bit for bit and a weight of `2 × WT_ONE`
+/// exactly `2 × net`.
+const WT_UNIT: f64 = 1.0 / (1u64 << WT_SHIFT) as f64;
+
+/// One stake weight column of a window: a weight per row of its table.
+#[derive(Clone, Debug, Default)]
+pub struct WtCol {
+    pub name: String,
+    /// The weight of row `i` in units of 2^-20.
+    pub q: Vec<u32>,
+    /// Rows whose value of the column is unknown: their weight is 0 (no information, no stake).
+    pub unknown: u32,
+    /// The largest weight of the column (units of 2^-20).
+    pub max_q: u32,
 }
 
 /// State bits of a mask row: bit 0 — the config has the signal as a dropped candidate (`F_DROPPED`), bit 1 — and it would have traded (`F_WOULD`). 0 — the full row.
@@ -134,6 +162,16 @@ impl View {
             rules: RuleTab::default(),
             masks: Vec::new(),
             filt: Vec::new(),
+            wts: Vec::new(),
+        }
+    }
+
+    /// The weights of the rows for the weight column `k` of a cell (`PortC::wt`); empty for `k = 0` (every weight 1) and for a column the view does not carry.
+    #[inline]
+    pub fn wcol(&self, k: u16) -> &[u32] {
+        match usize::from(k).checked_sub(1) {
+            Some(i) => self.wts.get(i).map_or(&[][..], |c| c.q.as_slice()),
+            None => &[],
         }
     }
 }
@@ -193,6 +231,8 @@ struct Tr {
     bucket: u8,
     stop: bool,
     net: f64,
+    /// The signal row of the table: the index of the trade's weight in a weight column.
+    row: u32,
 }
 
 /// «No such event yet» for a time kept in `Scratch` (far enough below every time, no overflow on `+ pause`).
@@ -224,6 +264,17 @@ impl Margin {
             hi: [i64::MAX; NAX],
         }
     }
+
+    /// The region inside both: every bound is a max of lows and a min of highs, so narrowing by the walks of two windows in either order — or by a window's own region recorded earlier — is one result.
+    #[inline]
+    pub fn narrow(&mut self, o: &Margin) {
+        for (x, y) in self.lo.iter_mut().zip(&o.lo) {
+            *x = (*x).max(*y);
+        }
+        for (x, y) in self.hi.iter_mut().zip(&o.hi) {
+            *x = (*x).min(*y);
+        }
+    }
 }
 
 /// Scratch of one worker: reused between variants, no allocation per variant after the first.
@@ -242,15 +293,53 @@ pub struct Scratch {
     gp_base: i64,
     open: Vec<Open>,
     trades: Vec<Tr>,
+    /// The weight axis is in the run (a view carries a weight column).
+    wc_on: bool,
+    /// The trade lists of a margin walk are kept for the next weight value (`WSlot`); off with `P42_XWT_NOKEEP` set — every weight value walks the book again (the measurement of what the kept
+    /// list saves; the results are the same).
+    wc_keep: bool,
+    /// One slot per window seen by a margin walk.
+    wc: Vec<WSlot>,
+    /// Margin walks of a window that took its trade list from a slot (no decision loop) / that made it.
+    pub wc_hits: u64,
+    pub wc_miss: u64,
     /// Bounds of the key region of the last walk (`walk` narrows them; `Margin::open()` before the first window).
     pub mg: Margin,
     /// Every trade the walk accepts (all windows' signals, owned or not), for the trade-by-trade parity (`xgrid parity`); `None` — off.
     pub trace: Option<Vec<TraceRow>>,
 }
 
+/// What the weight axis keeps of a window between two walks: the trade list of the last margin walk (before the first-come filter) with what the walk read to make it. The next walk of the
+/// window that reads the same outcomes (the same buffer of the same exit config, `LazyOuts`) under the same portfolio keys but another weight takes the list and the region of keys as they are:
+/// the decisions of the book do not read a weight.
+struct WSlot {
+    /// The window (`View` address).
+    vp: usize,
+    key: Option<WKey>,
+    trades: Vec<Tr>,
+    /// Owned trades of the list that are unresolved.
+    unres: u32,
+    /// The region of keys the window's own walk narrowed (from open).
+    mg: Margin,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct WKey {
+    /// The outcome buffer, its stamp of the exit config, its column and stride: what the config's outcomes are.
+    op: usize,
+    gen: u32,
+    col: usize,
+    stride: usize,
+    fc_on: bool,
+    /// The portfolio keys with the weight set to 0.
+    pc: PortC,
+}
+
 /// One accepted trade of the walk.
 #[derive(Clone, Debug)]
 pub struct TraceRow {
+    /// The signal row of the table.
+    pub row: u32,
     pub sym: u16,
     pub level: u32,
     pub sig_ms: i64,
@@ -274,6 +363,11 @@ impl Scratch {
             gp_base: NONE_T,
             open: Vec::new(),
             trades: Vec::new(),
+            wc_on: views.iter().any(|v| !v.wts.is_empty()),
+            wc_keep: std::env::var_os("P42_XWT_NOKEEP").is_none_or(|x| x.is_empty()),
+            wc: Vec::with_capacity(views.len()),
+            wc_hits: 0,
+            wc_miss: 0,
             mg: Margin::open(),
             trace: None,
         }
@@ -453,14 +547,15 @@ impl Acc {
         }
     }
 
+    /// One accepted trade: its class is the engine trade's (`win` — the engine's net above 0), its money `net` ($ at the stake of the cell).
     #[inline]
-    fn add(&mut self, bucket: u8, stop: bool, net: f64) {
+    fn add_c(&mut self, bucket: u8, stop: bool, win: bool, net: f64) {
         let pct = net / 5.0;
         let o = &mut self.out;
         o.net[usize::from(bucket)] += pct;
         let c = if stop {
             0
-        } else if net > 0.0 {
+        } else if win {
             2
         } else {
             1
@@ -468,6 +563,28 @@ impl Acc {
         o.n[c] += 1;
         o.sum[c] += pct;
         o.ntr += 1;
+    }
+
+    #[inline]
+    fn add(&mut self, bucket: u8, stop: bool, net: f64) {
+        self.add_c(bucket, stop, net > 0.0, net);
+    }
+
+    /// An accepted trade of the list. With `WTS` its money is the engine trade's times its weight (the class stays the engine trade's, so the counts of a weighted cell are those of the unweighted
+    /// one); a weight of `WT_ONE` returns the money bit for bit.
+    #[inline]
+    fn take<const WTS: bool>(&mut self, tr: &Tr, wcol: &[u32]) {
+        if WTS {
+            let w = wcol.get(tr.row as usize).copied().unwrap_or(0);
+            self.add_c(
+                tr.bucket,
+                tr.stop,
+                tr.net > 0.0,
+                tr.net * f64::from(w) * WT_UNIT,
+            );
+        } else {
+            self.add(tr.bucket, tr.stop, tr.net);
+        }
     }
 }
 
@@ -497,6 +614,82 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
     pc: &PortC,
     acc: &mut Acc,
     fc: &mut Fc,
+) {
+    if !sc.wc_on {
+        // no weight axis in the run: the book and the fold of before the weights
+        decide::<REC, MASKED>(sc, v, outs, pc, &[], acc);
+        fold::<false>(&mut sc.trades, &[], acc, fc);
+        return;
+    }
+    let wcol = v.wcol(pc.wt);
+    if !REC || sc.trace.is_some() || !sc.wc_keep {
+        decide::<REC, MASKED>(sc, v, outs, pc, wcol, acc);
+        if pc.wt == 0 {
+            fold::<false>(&mut sc.trades, &[], acc, fc);
+        } else {
+            fold::<true>(&mut sc.trades, wcol, acc, fc);
+        }
+        return;
+    }
+    // a margin walk of a run with a weight axis: the trade list of the window is kept for the next weight value of the same cell (`WSlot`)
+    let vp = v as *const View as usize;
+    let key = WKey {
+        op: outs.outs.as_ptr() as usize,
+        gen: outs.gen,
+        col: outs.col,
+        stride: outs.stride,
+        fc_on: fc.on,
+        pc: PortC { wt: 0, ..*pc },
+    };
+    let k = match sc.wc.iter().position(|s| s.vp == vp) {
+        Some(k) => k,
+        None => {
+            sc.wc.push(WSlot {
+                vp,
+                key: None,
+                trades: Vec::new(),
+                unres: 0,
+                mg: Margin::open(),
+            });
+            sc.wc.len() - 1
+        }
+    };
+    if sc.wc[k].key == Some(key) {
+        sc.wc_hits += 1;
+        sc.mg.narrow(&sc.wc[k].mg);
+        acc.out.unres += sc.wc[k].unres;
+    } else {
+        sc.wc_miss += 1;
+        // the window's own region of keys, from open, so that the next weight value can narrow by it
+        let outer = std::mem::replace(&mut sc.mg, Margin::open());
+        let u0 = acc.out.unres;
+        decide::<REC, MASKED>(sc, v, outs, pc, wcol, acc);
+        let own = sc.mg;
+        sc.mg = outer;
+        sc.mg.narrow(&own);
+        let s = &mut sc.wc[k];
+        std::mem::swap(&mut sc.trades, &mut s.trades);
+        s.unres = acc.out.unres - u0;
+        s.mg = own;
+        s.key = Some(key);
+    }
+    if pc.wt == 0 {
+        fold::<false>(&mut sc.wc[k].trades, &[], acc, fc);
+    } else {
+        fold::<true>(&mut sc.wc[k].trades, wcol, acc, fc);
+    }
+}
+
+/// The portfolio book over the signals of one window (the engine's `Book`): the list of the trades it takes, owned ones with a month, into `sc.trades` (in the order the book took them); the
+/// owned unresolved ones are counted into `acc`. Reads no weight (`wcol` only scales what the trace of the parity writes), so its decisions, its trade list and its region of keys are the same for
+/// every weight value of the cell.
+fn decide<const REC: bool, const MASKED: bool>(
+    sc: &mut Scratch,
+    v: &View,
+    outs: &mut LazyOuts,
+    pc: &PortC,
+    wcol: &[u32],
+    acc: &mut Acc,
 ) {
     let sigs = &v.tb.sigs;
     sc.trades.clear();
@@ -574,12 +767,20 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
         let at = sc.open.partition_point(|x| x.exit_ms <= op.exit_ms);
         sc.open.insert(at, op);
         if let Some(tr) = sc.trace.as_mut() {
+            let mut out = outs.full_at(i);
+            if let Some(&w) = wcol.get(i) {
+                // the parity trace of a weighted cell: every money field of the engine trade times its weight
+                let f = |x: f64| x * f64::from(w) * WT_UNIT;
+                (out.gross, out.fees, out.funding, out.net) =
+                    (f(out.gross), f(out.fees), f(out.funding), f(out.net));
+            }
             tr.push(TraceRow {
+                row: i as u32,
                 sym: sg.sym,
                 level: sg.level,
                 sig_ms: sg.sig_ms,
                 entry_ms: v.tb.lots[sg.lot_lo as usize].entry_ms,
-                out: outs.full_at(i),
+                out,
             });
         }
         let b = v.bucket[i];
@@ -596,26 +797,8 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
                 bucket: b,
                 stop: o.stop(),
                 net: o.net,
+                row: i as u32,
             });
-        }
-    }
-    if fc.on {
-        let sorted = sc
-            .trades
-            .windows(2)
-            .all(|w| (w[0].ent, w[0].sym) <= (w[1].ent, w[1].sym));
-        if !sorted {
-            sc.trades.sort_by_key(|x| (x.ent, x.sym));
-        }
-        for tr in &sc.trades {
-            if tr.ent >= fc.busy_until {
-                fc.busy_until = tr.ext;
-                acc.add(tr.bucket, tr.stop, tr.net);
-            }
-        }
-    } else {
-        for tr in &sc.trades {
-            acc.add(tr.bucket, tr.stop, tr.net);
         }
     }
     // reset what this window touched
@@ -636,3 +819,32 @@ fn walk_rows<const REC: bool, const MASKED: bool>(
         sc.gen = 1;
     }
 }
+
+/// The fold over the trade list of one window: what is done with the trades the book took, in order — the first-come filter (the reader's `fc`: one place, a trade enters only if the previous
+/// accepted one has exited, across windows through `fc`), and the money of each accepted trade into `acc`, times its weight when `WTS` (`wcol[row]`, units of 2^-20). It reads the list and
+/// the weights only: a rule on past trades of the first-come pass (TK-1114 part P) is one more compare here, beside `fc.busy_until`; no new walk of the book.
+#[inline]
+fn fold<const WTS: bool>(trades: &mut [Tr], wcol: &[u32], acc: &mut Acc, fc: &mut Fc) {
+    if fc.on {
+        let sorted = trades
+            .windows(2)
+            .all(|w| (w[0].ent, w[0].sym) <= (w[1].ent, w[1].sym));
+        if !sorted {
+            trades.sort_by_key(|x| (x.ent, x.sym));
+        }
+        for tr in trades.iter() {
+            if tr.ent >= fc.busy_until {
+                fc.busy_until = tr.ext;
+                acc.take::<WTS>(tr, wcol);
+            }
+        }
+    } else {
+        for tr in trades.iter() {
+            acc.take::<WTS>(tr, wcol);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "walk_tests.rs"]
+mod tests;

@@ -1,0 +1,30 @@
+run	bin	rc	wall_ms	signal_null_wall_s	status
+rp_off	alpha-xgrid-n1	0	1522	None	off (--signal-null-draws 0)
+rp_k1	alpha-xgrid-n1	0	1689	0.088419847	done, 0 of 1 cells short, 0 degenerate
+rp_k8	alpha-xgrid-n1	0	1885	0.363052401	done, 0 of 8 cells short, 0 degenerate
+rp_k32	alpha-xgrid-n1	0	3071	1.465614625	done, 0 of 32 cells short, 0 degenerate
+old_rp_k1	alpha-xgrid-sn4	0	1731	0.09021955	done
+old_rp_k8	alpha-xgrid-sn4	0	2752	0.473365985	done
+old_rp_k32	alpha-xgrid-sn4	0	3278	1.386120067	done
+ro_k8	alpha-xgrid-n1	0	2746	0.461753243	done, 0 of 8 cells short, 8 degenerate
+old_ro_k8	alpha-xgrid-sn4	0	3035	0.523510794	done
+mask_off	alpha-xgrid-n1	0	1599	None	off (--signal-null-draws 0)
+mask_k8	alpha-xgrid-n1	0	1885	0.163945406	done, 0 of 8 cells short, 0 degenerate
+old_mask_k8	alpha-xgrid-sn4	0	2114	0.173406746	done
+sm_off	alpha-xgrid-n1	0	7194	None	off (--signal-null-draws 0)
+sm_k8	alpha-xgrid-n1	0	7370	0.702626311	done, 0 of 8 cells short, 2 degenerate
+sm_k32	alpha-xgrid-n1	0	7769	1.150594788	done, 0 of 32 cells short, 2 degenerate
+sm_k256	alpha-xgrid-n1	0	14189	7.739071777	done, 0 of 256 cells short, 12 degenerate
+sm_k32_seed2	alpha-xgrid-n1	0	7898	1.338207212	done, 0 of 32 cells short, 2 degenerate
+w_k1_1	alpha-xgrid-n1	0	3788	0.092631517	done, 0 of 1 cells short, 0 degenerate
+w_k8_1	alpha-xgrid-n1	0	3145	0.502060759	done, 0 of 8 cells short, 0 degenerate
+w_k32_1	alpha-xgrid-n1	0	4130	1.614174634	done, 0 of 32 cells short, 0 degenerate
+w_s32_1	alpha-xgrid-n1	0	9685	1.272812423	done, 0 of 32 cells short, 2 degenerate
+w_k1_2	alpha-xgrid-n1	0	2987	0.12281594	done, 0 of 1 cells short, 0 degenerate
+w_k8_2	alpha-xgrid-n1	0	2663	0.458803777	done, 0 of 8 cells short, 0 degenerate
+w_k32_2	alpha-xgrid-n1	0	3788	1.558996226	done, 0 of 32 cells short, 0 degenerate
+w_s32_2	alpha-xgrid-n1	0	8522	1.267391351	done, 0 of 32 cells short, 2 degenerate
+w_k1_3	alpha-xgrid-n1	0	2292	0.092740052	done, 0 of 1 cells short, 0 degenerate
+w_k8_3	alpha-xgrid-n1	0	2666	0.498160822	done, 0 of 8 cells short, 0 degenerate
+w_k32_3	alpha-xgrid-n1	0	3847	1.519384136	done, 0 of 32 cells short, 0 degenerate
+w_s32_3	alpha-xgrid-n1	0	9065	1.416765822	done, 0 of 32 cells short, 2 degenerate

@@ -6,6 +6,10 @@
 //! The records of the runs are the rows (sorted by run and variant id, so the report does not depend on the thread
 //! that wrote a box), the base cell is appended as the last row with one cell (`WfCfg::base_row`). Every run is
 //! checked complete: the cells of its boxes add up to the `variants` of its `run.json`.
+//!
+//! TK-1114 part S-A: `stake=loss-per-stop` on a panel line reads every row at the stake that gives it the base cell's loss per stop (a sizing rule: a wide stop at a smaller stake). The scale of a
+//! row is the base's loss per stop over its own, each as the dump holds it (the sum of the stop trades over their count, `Rec::sum[0] / n[0]`); all 17 month nets of the row scale by that one
+//! number, the counts stay. It is arithmetic on the dump, not an engine run (the engine has no stake key); the default (`stake=engine`) is the engine's stake and the report is the same bytes.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -228,6 +232,68 @@ struct PanelIn {
     line: String,
     base: (usize, u64),
     runs: Vec<usize>,
+    stake: Stake,
+}
+
+/// How the stake of the rows of a panel is read (TK-1114 part S-A).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stake {
+    /// The engine's: 500 $ a trade, the nets as the dump holds them.
+    Engine,
+    /// Every row at the stake that makes its loss per stop the base's.
+    LossPerStop,
+    /// The same, with no stake above the engine's (a row whose stop is tighter than the base's stays at 1: a stake above 1 is leverage, the deposit has none).
+    LossPerStopCap,
+}
+
+impl Stake {
+    fn parse(v: &str) -> Result<Stake> {
+        match v {
+            "engine" => Ok(Stake::Engine),
+            "loss-per-stop" => Ok(Stake::LossPerStop),
+            "loss-per-stop-cap1" => Ok(Stake::LossPerStopCap),
+            o => bail!("panel file: stake={o}: engine | loss-per-stop | loss-per-stop-cap1"),
+        }
+    }
+}
+
+/// The line of a panel as the report names it: a stake other than the engine's is part of the name.
+fn line_of(p: &PanelIn) -> String {
+    match p.stake {
+        Stake::Engine => p.line.clone(),
+        Stake::LossPerStop => format!("{} stake=loss-per-stop", p.line),
+        Stake::LossPerStopCap => format!("{} stake=loss-per-stop-cap1", p.line),
+    }
+}
+
+/// `num / den` rounded half away from zero (`den` is not 0).
+fn rdiv(num: i128, den: i128) -> i128 {
+    let (n, d) = if den < 0 { (-num, -den) } else { (num, den) };
+    let h = d / 2;
+    if n >= 0 {
+        (n + h) / d
+    } else {
+        -((-n + h) / d)
+    }
+}
+
+/// The month nets of box `x` at the stake that gives it the loss per stop of box `b`: each net times `(b.sum0 / b.n0) / (x.sum0 / x.n0)`, in integer arithmetic, rounded half away from zero. A box
+/// with no stop trade, or with stops that did not lose (no loss to equalise), or a base with none, is left at the engine's stake (`None`); with `cap` so is a box whose scale is above 1.
+fn scale_to_base(x: &Rec, b: &Rec, cap: bool) -> Option<[i32; NM]> {
+    let ok = |r: &Rec| r.n[0] > 0 && r.sum[0] < 0;
+    if !ok(x) || !ok(b) {
+        return None;
+    }
+    let num = i128::from(b.sum[0]) * i128::from(x.n[0]);
+    let den = i128::from(b.n[0]) * i128::from(x.sum[0]);
+    if cap && num.abs() > den.abs() {
+        return None;
+    }
+    let mut out = [0i32; NM];
+    for (o, &v) in out.iter_mut().zip(&x.net) {
+        *o = i32::try_from(rdiv(i128::from(v) * num, den)).ok()?;
+    }
+    Some(out)
 }
 
 fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
@@ -250,7 +316,8 @@ fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
         let mut t = l.split_whitespace();
         ensure!(t.next() == Some("panel"), "panel file: `{l}`");
         let name = t.next().context("panel name")?.to_string();
-        let (mut line, mut base, mut rs) = (String::new(), None, Vec::new());
+        let (mut line, mut base, mut rs, mut stake) =
+            (String::new(), None, Vec::new(), Stake::Engine);
         for kv in t {
             let (k, v) = kv
                 .split_once('=')
@@ -261,6 +328,7 @@ fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
                     let (d, id) = v.rsplit_once(':').context("base=<dir>:<id>")?;
                     base = Some((open(d, runs)?, id.parse::<u64>()?));
                 }
+                "stake" => stake = Stake::parse(v)?,
                 "runs" => {
                     for d in v.split(',') {
                         rs.push(open(d, runs)?);
@@ -274,6 +342,7 @@ fn parse_panels(text: &str, runs: &mut Vec<Run>) -> Result<Vec<PanelIn>> {
             line,
             base: base.context("a panel needs base=<dir>:<id>")?,
             runs: rs,
+            stake,
         });
     }
     Ok(out)
@@ -286,6 +355,19 @@ fn tag_of(run: usize, id: u64) -> u64 {
 
 /// The panel of the runs' boxes with the base cell as the last row (`cells` 1). Rows are tagged `run << 40 | id`.
 fn build_panel(runs: &[Run], p: &PanelIn) -> Result<(MemPanel, usize, u64)> {
+    let br = runs.get(p.base.0).context("base run")?;
+    let b = br
+        .find(p.base.1)
+        .with_context(|| format!("{}: no box with the base id {}", br.dir.display(), p.base.1))?;
+    if p.stake != Stake::Engine {
+        ensure!(
+            b.n[0] > 0 && b.sum[0] < 0,
+            "panel {}: stake=loss-per-stop needs a base cell with stop trades that lost, the base box has {} stops summing {}",
+            p.name,
+            b.n[0],
+            fmt_fx(b.sum[0])
+        );
+    }
     let mut trials = Vec::new();
     let mut cells = Vec::new();
     let mut nets: Vec<[i32; NM]> = Vec::new();
@@ -294,14 +376,14 @@ fn build_panel(runs: &[Run], p: &PanelIn) -> Result<(MemPanel, usize, u64)> {
         for x in &r.recs {
             trials.push(tag_of(ri, x.id));
             cells.push(x.cells);
-            nets.push(x.net);
+            nets.push(match p.stake {
+                Stake::Engine => x.net,
+                Stake::LossPerStop => scale_to_base(x, b, false).unwrap_or(x.net),
+                Stake::LossPerStopCap => scale_to_base(x, b, true).unwrap_or(x.net),
+            });
         }
     }
     let records = trials.len() as u64;
-    let br = runs.get(p.base.0).context("base run")?;
-    let b = br
-        .find(p.base.1)
-        .with_context(|| format!("{}: no box with the base id {}", br.dir.display(), p.base.1))?;
     trials.push(tag_of(p.base.0, b.id));
     cells.push(1);
     nets.push(b.net);
@@ -419,7 +501,7 @@ fn reading(p: &PanelIn, pr: &Proc, r: &Report, records: u64) -> Reading {
     let csv = format!(
         "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
         p.name,
-        p.line,
+        line_of(p),
         pr.name,
         r.n_trials,
         records,
@@ -565,6 +647,35 @@ pub fn run(o: XsOpts) -> Result<()> {
             runs.get(p.base.0).map_or("?", Run::name),
             p.base.1
         );
+        if p.stake != Stake::Engine {
+            let cap = p.stake == Stake::LossPerStopCap;
+            let b = runs.get(p.base.0).and_then(|r| r.find(p.base.1));
+            let (mut left, mut above, mut top) = (0u64, 0u64, 1.0f64);
+            for x in p
+                .runs
+                .iter()
+                .filter_map(|&ri| runs.get(ri))
+                .flat_map(|r| r.recs.iter())
+            {
+                match b.filter(|b| scale_to_base(x, b, cap).is_some()) {
+                    None => left += 1,
+                    Some(b) => {
+                        let k = (b.sum[0] as f64 / f64::from(b.n[0]))
+                            / (x.sum[0] as f64 / f64::from(x.n[0]));
+                        if k > 1.0 {
+                            above += 1;
+                            top = top.max(k);
+                        }
+                    }
+                }
+            }
+            let _ = writeln!(
+                txt,
+                "STAKE: every row is read at the stake that gives it the base cell's loss per stop (stops sum / stops count of its box; the 17 month nets scale by that one number, the counts stay){} — arithmetic on the dump, not an engine run, the engine has no stake key; {left} of {records} boxes stay at the engine's stake (no losing stop{}); {above} boxes are read at a stake above the engine's (leverage; the deposit has none), the largest {top:.2} times\n",
+                if cap { ", never above the engine's stake" } else { "" },
+                if cap { " or a scale above 1" } else { "" }
+            );
+        }
         let mut readings: Vec<Reading> = Vec::new();
         for pr in &PROCS {
             let mut cfg = WfCfg::new(16);
@@ -629,7 +740,7 @@ pub fn run(o: XsOpts) -> Result<()> {
                 txt,
                 "\nPANEL LABEL (the weaker of the two expanding procedures, trade-level clause pending): {l}"
             );
-            let _ = writeln!(labels_txt, "{}\t{}\t{}", p.name, p.line, l);
+            let _ = writeln!(labels_txt, "{}\t{}\t{}", p.name, line_of(p), l);
         }
         fs::write(o.out.join(format!("{}.txt", p.name)), &txt)?;
         eprintln!(
