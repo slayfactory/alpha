@@ -1,0 +1,366 @@
+== panel LOT_K0N (line K0N) · N = 4043520 variants in 28800 records (+ the base cell as the last row; N excludes it) · base = run r0a#0 ==
+
+--- procedure total-expanding ---
+walk-forward selection: 4043521 trials in 28801 records, rule: largest sum of the training months, window: expanding (months 1..k), first fold after 5 training months, money in % of the 500 $ deposit (one place, no leverage), fixed point 4 decimals
+| fold |  training months | test month |  trials |         chosen trial | training sum | test net | variants above it in the test month | null best-of-N training sum 5th..95th | draws with null training sum at or above | draws with null test net at or above (side row: absolute net, other month) |
+|    1 | 2025-08..2025-12 |    2026-01 | 4043521 | 6597073103856 (x108) |      43.1779 |   3.7987 |                  2879713 of 4043521 |                      22.7781..58.5153 |                                74 of 200 |                                         106 of 200 (null -4.5615..13.8722) |
+|    2 | 2025-08..2026-01 |    2026-02 | 4043521 | 6597071859697 (x108) |      48.2170 |  12.9322 |                   139968 of 4043521 |                      26.1914..66.3581 |                                90 of 200 |                                          31 of 200 (null -4.6898..13.8387) |
+|    3 | 2025-08..2026-02 |    2026-03 | 4043521 | 6597071840256 (x108) |      61.5791 |   0.2267 |                  1734049 of 4043521 |                      32.3830..73.9586 |                                50 of 200 |                                         153 of 200 (null -4.5615..13.7133) |
+|    4 | 2025-08..2026-03 |    2026-04 | 4043521 | 6597071840256 (x108) |      61.8058 |  13.5134 |                        0 of 4043521 |                      36.5674..79.0199 |                                85 of 200 |                                          15 of 200 (null -4.5615..13.5134) |
+|    5 | 2025-08..2026-04 |    2026-05 | 4043521 | 6597071840256 (x108) |      75.3192 |  13.4897 |                   484704 of 4043521 |                      43.1088..85.4943 |                                50 of 200 |                                          24 of 200 (null -4.2139..13.6115) |
+|    6 | 2025-08..2026-05 |    2026-06 | 4043521 | 6597071840256 (x108) |      88.8089 |  -2.3783 |                  3671569 of 4043521 |                      49.5992..93.4103 |                                18 of 200 |                                         175 of 200 (null -4.9812..13.7133) |
+|    7 | 2025-08..2026-06 |    2026-07 | 4043521 | 6597073706496 (x108) |      88.7646 |   7.2195 |                   172368 of 4043521 |                      57.4189..98.1548 |                                39 of 200 |                                          98 of 200 (null -4.9812..13.8387) |
+|    8 | 2025-08..2026-07 |    2026-08 | 4043521 | 6597073706496 (x108) |      95.9841 |  -4.4184 |                  3973537 of 4043521 |                     64.6373..102.5363 |                                34 of 200 |                                         187 of 200 (null -4.9812..13.6115) |
+|    9 | 2025-08..2026-08 |    2026-09 | 4043521 | 6597071840256 (x108) |      94.6813 |   9.1588 |                   139968 of 4043521 |                     75.8292..106.8251 |                                72 of 200 |                                          76 of 200 (null -4.4184..13.6115) |
+|   10 | 2025-08..2026-09 |    2026-10 | 4043521 | 6597071840256 (x108) |     103.8401 |   2.5755 |                   338256 of 4043521 |                     83.0487..111.5346 |                                54 of 200 |                                         135 of 200 (null -4.4184..13.6115) |
+|   11 | 2025-08..2026-10 |    2026-11 | 4043521 | 6597071840256 (x108) |     106.4156 |   3.7719 |                   370656 of 4043521 |                     96.5384..112.5658 |                                95 of 200 |                                         113 of 200 (null -5.1339..13.6115) |
+| fold | test month | base net in the test month | pick minus base | records tied at the best training score | best training month of the pick | null pick minus base, same month, 5th..95th | draws with null difference at or above | draws with a within-month rank at or above |
+|    1 |    2026-01 |                     5.2232 |         -1.4245 |                                       4 |                         17.6694 |                             -4.4370..9.5569 |                             159 of 200 |                                 155 of 200 |
+|    2 |    2026-02 |                     4.2818 |          8.6504 |                                       2 |                         19.7338 |                             -6.4630..9.5569 |                              22 of 200 |                                  30 of 200 |
+|    3 |    2026-03 |                     1.3571 |         -1.1304 |                                       2 |                         17.2529 |                             -6.4630..9.4315 |                             153 of 200 |                                 128 of 200 |
+|    4 |    2026-04 |                     3.5792 |          9.9342 |                                       2 |                         17.2529 |                             -6.3763..9.8528 |                               9 of 200 |                                   8 of 200 |
+|    5 |    2026-05 |                     8.4791 |          5.0106 |                                       2 |                         17.2529 |                             -4.7725..9.4315 |                              64 of 200 |                                  99 of 200 |
+|    6 |    2026-06 |                    -0.1200 |         -2.2583 |                                       2 |                         17.2529 |                             -6.5913..9.4315 |                             172 of 200 |                                 178 of 200 |
+|    7 |    2026-07 |                     1.8709 |          5.3486 |                                       2 |                         19.3240 |                             -6.4910..9.9342 |                              63 of 200 |                                  53 of 200 |
+|    8 |    2026-08 |                     1.9015 |         -6.3199 |                                       2 |                         19.3240 |                             -6.4910..9.9342 |                             189 of 200 |                                 189 of 200 |
+|    9 |    2026-09 |                     5.2985 |          3.8603 |                                       2 |                         17.2529 |                             -6.3199..9.9342 |                             109 of 200 |                                  46 of 200 |
+|   10 |    2026-10 |                     0.0401 |          2.5354 |                                       2 |                         17.2529 |                             -6.3199..9.8528 |                             111 of 200 |                                  81 of 200 |
+|   11 |    2026-11 |                     3.3025 |          0.4694 |                                       2 |                         17.2529 |                             -6.4910..9.9342 |                             123 of 200 |                                 113 of 200 |
+pick minus base in the same month: folds above 0: 7; at 0 (ties with the base, apart): 0; below 0: 4; sum: 24.6758; sum without the best fold: 14.7416; folds at or above the null's 90th: 1
+lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least 6, test months below 0 at most 2): yes; with the null clause (at least 4 folds at or above the null's 90th): no; test months below 0: 2; flag, not minus in each month (owner 28.09): no; null draws meeting the same core: 100 of 200
+test months read: 11; above 0: 9; below 0: 2; at 0: 0; sum of the test months: 59.8897
+null (модель): months of the panel in a random order, 200 draws, seed 1110, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row
+|   month |  trials | net above 0 | net below 0 | net at 0 | best net | worst net |
+| 2025-08 | 4043521 |     2165616 |     1877905 |        0 |   3.6395 |  -11.1064 |
+| 2025-09 | 4043521 |     2970864 |     1072657 |        0 |  11.0633 |   -8.5617 |
+| 2025-10 | 4043521 |     3404592 |      638929 |        0 |  10.7516 |   -6.6243 |
+| 2025-11 | 4043521 |     3808081 |      235440 |        0 |  21.7645 |   -8.1173 |
+| 2025-12 | 4043521 |     4035745 |        7776 |        0 |  14.1494 |   -0.8116 |
+| 2026-01 | 4043521 |     3784969 |      258552 |        0 |  15.1285 |   -8.2939 |
+| 2026-02 | 4043521 |     3889297 |      154224 |        0 |  13.8387 |   -3.8319 |
+| 2026-03 | 4043521 |     2016577 |     2026944 |        0 |   2.1849 |   -6.9052 |
+| 2026-04 | 4043521 |     4038337 |        5184 |        0 |  13.5134 |   -0.1304 |
+| 2026-05 | 4043521 |     4043521 |           0 |        0 |  19.7064 |    2.0165 |
+| 2026-06 | 4043521 |     2820096 |     1223425 |        0 |   8.3592 |   -8.1614 |
+| 2026-07 | 4043521 |     3414961 |      628560 |        0 |   8.8040 |   -3.3292 |
+| 2026-08 | 4043521 |     3000241 |     1043280 |        0 |   6.2181 |   -6.5979 |
+| 2026-09 | 4043521 |     4043521 |           0 |        0 |  10.2714 |    1.3844 |
+| 2026-10 | 4043521 |     2013985 |     2029536 |        0 |   4.4388 |   -2.4866 |
+| 2026-11 | 4043521 |     4043521 |           0 |        0 |   4.9917 |    1.2411 |
+pick of fold 1 (test 2026-01): r4a#3337200 (x108) s=8 t_low=2.5 t_high=10 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 11·-81.0368 small 328·-38.2001 wins 289·219.4140 unres 0
+pick of fold 2 (test 2026-02): r4a#2093041 (x108) s=6 t_low=2.5 t_high=10 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=1 reentry=0 | stops 14·-77.4877 small 328·-37.9080 wins 289·219.2782 unres 0
+pick of fold 3 (test 2026-03): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 4 (test 2026-04): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 5 (test 2026-05): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 6 (test 2026-06): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 7 (test 2026-07): r4a#3939840 (x108) s=12 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1194 wins 286·222.9303 unres 0
+pick of fold 8 (test 2026-08): r4a#3939840 (x108) s=12 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1194 wins 286·222.9303 unres 0
+pick of fold 9 (test 2026-09): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 10 (test 2026-10): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 11 (test 2026-11): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+own spread of the 11 differences 4.92 pp, the bar sees 4.15 pp a month; ladder / stop picks (R1 – R5): blind below ≈ 1.5 – 1.8 pp a month at 11 folds; the difference null needs ≥ 4 folds at or above its 90th
+
+--- procedure monthsup-expanding ---
+walk-forward selection: 4043521 trials in 28801 records, rule: most training months at or above 0, then the largest sum, window: expanding (months 1..k), first fold after 5 training months, money in % of the 500 $ deposit (one place, no leverage), fixed point 4 decimals
+| fold |  training months | test month |  trials |         chosen trial | training sum | test net | variants above it in the test month | null best-of-N training sum 5th..95th | draws with null training sum at or above | draws with null test net at or above (side row: absolute net, other month) |
+|    1 | 2025-08..2025-12 |    2026-01 | 4043521 | 6597073045536 (x108) |      41.7025 |   4.5175 |                  2684665 of 4043521 |                      20.5220..58.5153 |                                74 of 200 |                                         111 of 200 (null -3.7469..13.8387) |
+|    2 | 2025-08..2026-01 |    2026-02 | 4043521 | 6597071859697 (x108) |      48.2170 |  12.9322 |                   139968 of 4043521 |                      26.0072..66.3581 |                                78 of 200 |                                          37 of 200 (null -3.2334..14.4454) |
+|    3 | 2025-08..2026-02 |    2026-03 | 4043521 | 6597071840256 (x108) |      61.5791 |   0.2267 |                  1734049 of 4043521 |                      30.4751..73.9586 |                                41 of 200 |                                         161 of 200 (null -2.5672..13.7133) |
+|    4 | 2025-08..2026-03 |    2026-04 | 4043521 | 6597071840256 (x108) |      61.8058 |  13.5134 |                        0 of 4043521 |                      35.7132..79.0199 |                                71 of 200 |                                          22 of 200 (null -3.2524..14.0103) |
+|    5 | 2025-08..2026-04 |    2026-05 | 4043521 | 6597071840256 (x108) |      75.3192 |  13.4897 |                   484704 of 4043521 |                      39.4553..83.8035 |                                35 of 200 |                                          25 of 200 (null -2.3783..13.8387) |
+|    6 | 2025-08..2026-05 |    2026-06 | 4043521 | 6597071840256 (x108) |      88.8089 |  -2.3783 |                  3671569 of 4043521 |                      44.3135..91.0856 |                                13 of 200 |                                         195 of 200 (null -2.3783..14.0103) |
+|    7 | 2025-08..2026-06 |    2026-07 | 4043521 | 6597072463632 (x108) |      77.9738 |   5.9620 |                   589680 of 4043521 |                      51.5876..97.1245 |                                64 of 200 |                                         103 of 200 (null -2.2959..13.8387) |
+|    8 | 2025-08..2026-07 |    2026-08 | 4043521 | 6597072463632 (x108) |      83.9358 |   1.5164 |                  2082673 of 4043521 |                      58.8797..98.6086 |                                55 of 200 |                                         151 of 200 (null -2.3783..14.0103) |
+|    9 | 2025-08..2026-08 |    2026-09 | 4043521 | 6597072463632 (x108) |      85.4522 |   7.5596 |                   707616 of 4043521 |                     67.2137..103.5439 |                                69 of 200 |                                          86 of 200 (null -2.3783..13.5134) |
+|   10 | 2025-08..2026-09 |    2026-10 | 4043521 | 6597072463632 (x108) |      93.0118 |   1.6525 |                   902016 of 4043521 |                     73.9745..106.1194 |                                50 of 200 |                                         141 of 200 (null -2.3783..14.0103) |
+|   11 | 2025-08..2026-10 |    2026-11 | 4043521 | 6597072463632 (x108) |      94.6643 |   3.2870 |                  1061425 of 4043521 |                     85.6206..112.5658 |                                95 of 200 |                                         123 of 200 (null -2.3783..12.3307) |
+| fold | test month | base net in the test month | pick minus base | records tied at the best training score | best training month of the pick | null pick minus base, same month, 5th..95th | draws with null difference at or above | draws with a within-month rank at or above |
+|    1 |    2026-01 |                     5.2232 |         -0.7057 |                                       4 |                         13.0537 |                             -3.6269..9.4315 |                             155 of 200 |                                 153 of 200 |
+|    2 |    2026-02 |                     4.2818 |          8.6504 |                                       2 |                         19.7338 |                             -4.5371..9.5569 |                              21 of 200 |                                  29 of 200 |
+|    3 |    2026-03 |                     1.3571 |         -1.1304 |                                       2 |                         17.2529 |                             -2.5613..9.3297 |                             162 of 200 |                                 130 of 200 |
+|    4 |    2026-04 |                     3.5792 |          9.9342 |                                       2 |                         17.2529 |                             -3.1363..9.4315 |                               7 of 200 |                                   7 of 200 |
+|    5 |    2026-05 |                     8.4791 |          5.0106 |                                       2 |                         17.2529 |                             -2.2583..9.3297 |                              59 of 200 |                                  69 of 200 |
+|    6 |    2026-06 |                    -0.1200 |         -2.2583 |                                       2 |                         17.2529 |                             -2.2583..8.0906 |                             193 of 200 |                                 193 of 200 |
+|    7 |    2026-07 |                     1.8709 |          4.0911 |                                       2 |                         14.0103 |                             -2.2583..9.3297 |                              54 of 200 |                                  59 of 200 |
+|    8 |    2026-08 |                     1.9015 |         -0.3851 |                                       2 |                         14.0103 |                             -2.2583..8.0906 |                             167 of 200 |                                 163 of 200 |
+|    9 |    2026-09 |                     5.2985 |          2.2611 |                                       2 |                         14.0103 |                             -2.2583..8.0906 |                             135 of 200 |                                  79 of 200 |
+|   10 |    2026-10 |                     0.0401 |          1.6124 |                                       2 |                         14.0103 |                             -2.2583..8.0906 |                             139 of 200 |                                 103 of 200 |
+|   11 |    2026-11 |                     3.3025 |         -0.0155 |                                       2 |                         14.0103 |                             -2.2583..8.0906 |                             149 of 200 |                                 123 of 200 |
+pick minus base in the same month: folds above 0: 6; at 0 (ties with the base, apart): 0; below 0: 5; sum: 27.0648; sum without the best fold: 17.1306; folds at or above the null's 90th: 1
+lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least 6, test months below 0 at most 2): yes; with the null clause (at least 4 folds at or above the null's 90th): no; test months below 0: 1; flag, not minus in each month (owner 28.09): no; null draws meeting the same core: 152 of 200
+test months read: 11; above 0: 10; below 0: 1; at 0: 0; sum of the test months: 62.2787
+null (модель): months of the panel in a random order, 200 draws, seed 1110, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row
+|   month |  trials | net above 0 | net below 0 | net at 0 | best net | worst net |
+| 2025-08 | 4043521 |     2165616 |     1877905 |        0 |   3.6395 |  -11.1064 |
+| 2025-09 | 4043521 |     2970864 |     1072657 |        0 |  11.0633 |   -8.5617 |
+| 2025-10 | 4043521 |     3404592 |      638929 |        0 |  10.7516 |   -6.6243 |
+| 2025-11 | 4043521 |     3808081 |      235440 |        0 |  21.7645 |   -8.1173 |
+| 2025-12 | 4043521 |     4035745 |        7776 |        0 |  14.1494 |   -0.8116 |
+| 2026-01 | 4043521 |     3784969 |      258552 |        0 |  15.1285 |   -8.2939 |
+| 2026-02 | 4043521 |     3889297 |      154224 |        0 |  13.8387 |   -3.8319 |
+| 2026-03 | 4043521 |     2016577 |     2026944 |        0 |   2.1849 |   -6.9052 |
+| 2026-04 | 4043521 |     4038337 |        5184 |        0 |  13.5134 |   -0.1304 |
+| 2026-05 | 4043521 |     4043521 |           0 |        0 |  19.7064 |    2.0165 |
+| 2026-06 | 4043521 |     2820096 |     1223425 |        0 |   8.3592 |   -8.1614 |
+| 2026-07 | 4043521 |     3414961 |      628560 |        0 |   8.8040 |   -3.3292 |
+| 2026-08 | 4043521 |     3000241 |     1043280 |        0 |   6.2181 |   -6.5979 |
+| 2026-09 | 4043521 |     4043521 |           0 |        0 |  10.2714 |    1.3844 |
+| 2026-10 | 4043521 |     2013985 |     2029536 |        0 |   4.4388 |   -2.4866 |
+| 2026-11 | 4043521 |     4043521 |           0 |        0 |   4.9917 |    1.2411 |
+pick of fold 1 (test 2026-01): r4a#3278880 (x108) s=8 t_low=2 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 11·-81.0368 small 317·-37.5318 wins 300·223.6365 unres 0
+pick of fold 2 (test 2026-02): r4a#2093041 (x108) s=6 t_low=2.5 t_high=10 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=1 reentry=0 | stops 14·-77.4877 small 328·-37.9080 wins 289·219.2782 unres 0
+pick of fold 3 (test 2026-03): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 4 (test 2026-04): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 5 (test 2026-05): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 6 (test 2026-06): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 7 (test 2026-07): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 8 (test 2026-08): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 9 (test 2026-09): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 10 (test 2026-10): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 11 (test 2026-11): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+own spread of the 11 differences 4.04 pp, the bar sees 3.41 pp a month; ladder / stop picks (R1 – R5): blind below ≈ 1.5 – 1.8 pp a month at 11 folds; the difference null needs ≥ 4 folds at or above its 90th
+
+--- procedure total-rolling6 ---
+walk-forward selection: 4043521 trials in 28801 records, rule: largest sum of the training months, window: rolling, last 6 months, first fold after 5 training months, money in % of the 500 $ deposit (one place, no leverage), fixed point 4 decimals
+| fold |  training months | test month |  trials |         chosen trial | training sum | test net | variants above it in the test month | null best-of-N training sum 5th..95th | draws with null training sum at or above | draws with null test net at or above (side row: absolute net, other month) |
+|    1 | 2025-08..2025-12 |    2026-01 | 4043521 | 6597073103856 (x108) |      43.1779 |   3.7987 |                  2879713 of 4043521 |                      22.7781..58.5153 |                                74 of 200 |                                         106 of 200 (null -4.5615..13.8722) |
+|    2 | 2025-08..2026-01 |    2026-02 | 4043521 | 6597071859697 (x108) |      48.2170 |  12.9322 |                   139968 of 4043521 |                      26.1914..66.3581 |                                90 of 200 |                                          31 of 200 (null -4.6898..13.8387) |
+|    3 | 2025-09..2026-02 |    2026-03 | 4043521 | 6597073784256 (x108) |      62.3488 |  -5.4574 |                  3994273 of 4043521 |                      26.3957..67.2797 |                                22 of 200 |                                         199 of 200 (null -4.4184..13.7133) |
+|    4 | 2025-10..2026-03 |    2026-04 | 4043521 | 6597071840260 (x216) |      59.2952 |  13.5134 |                        0 of 4043521 |                      27.9625..66.6373 |                                24 of 200 |                                          13 of 200 (null -4.5615..13.5134) |
+|    5 | 2025-11..2026-04 |    2026-05 | 4043521 | 6597071840260 (x216) |      66.3622 |  13.4897 |                   484704 of 4043521 |                      27.2167..65.2207 |                                 9 of 200 |                                          17 of 200 (null -4.5802..13.6115) |
+|    6 | 2025-12..2026-05 |    2026-06 | 4043521 | 6597073706496 (x108) |      62.8820 |   3.2313 |                   553392 of 4043521 |                      24.9859..67.3925 |                                19 of 200 |                                         114 of 200 (null -4.6898..13.8387) |
+|    7 | 2026-01..2026-06 |    2026-07 | 4043521 | 6597073706496 (x108) |      53.5272 |   7.2195 |                   172368 of 4043521 |                      27.1800..64.3930 |                                47 of 200 |                                          87 of 200 (null -2.7298..13.8387) |
+|    8 | 2026-02..2026-07 |    2026-08 | 4043521 | 6597073395456 (x108) |      55.8104 |  -2.0465 |                  3726001 of 4043521 |                      26.9358..65.3583 |                                43 of 200 |                                         172 of 200 (null -4.6898..13.8722) |
+|    9 | 2026-03..2026-08 |    2026-09 | 4043521 | 6597073395456 (x108) |      40.0506 |   9.1588 |                   139968 of 4043521 |                      27.7365..65.1315 |                               139 of 200 |                                          63 of 200 (null -3.2643..13.7133) |
+|   10 | 2026-04..2026-09 |    2026-10 | 4043521 | 6597073395456 (x108) |      52.4583 |   2.5755 |                   338256 of 4043521 |                      28.9352..65.5045 |                                53 of 200 |                                         139 of 200 (null -3.0265..13.5134) |
+|   11 | 2026-05..2026-10 |    2026-11 | 4043521 | 6597073395456 (x108) |      41.5204 |   3.7719 |                   370656 of 4043521 |                      29.1431..66.3657 |                               135 of 200 |                                         103 of 200 (null -3.7469..13.8387) |
+| fold | test month | base net in the test month | pick minus base | records tied at the best training score | best training month of the pick | null pick minus base, same month, 5th..95th | draws with null difference at or above | draws with a within-month rank at or above |
+|    1 |    2026-01 |                     5.2232 |         -1.4245 |                                       4 |                         17.6694 |                             -4.4370..9.5569 |                             159 of 200 |                                 155 of 200 |
+|    2 |    2026-02 |                     4.2818 |          8.6504 |                                       2 |                         19.7338 |                             -6.4630..9.5569 |                              22 of 200 |                                  30 of 200 |
+|    3 |    2026-03 |                     1.3571 |         -6.8145 |                                       2 |                         13.0835 |                             -4.5531..9.4315 |                             199 of 200 |                                 200 of 200 |
+|    4 |    2026-04 |                     3.5792 |          9.9342 |                                       2 |                         17.3910 |                             -6.4558..9.3297 |                               5 of 200 |                                   4 of 200 |
+|    5 |    2026-05 |                     8.4791 |          5.0106 |                                       2 |                         17.3910 |                             -6.3199..9.5569 |                              65 of 200 |                                  95 of 200 |
+|    6 |    2026-06 |                    -0.1200 |          3.3513 |                                       4 |                         19.3240 |                             -4.7725..9.0314 |                              78 of 200 |                                  79 of 200 |
+|    7 |    2026-07 |                     1.8709 |          5.3486 |                                       4 |                         19.3240 |                             -3.9480..9.5569 |                              59 of 200 |                                  47 of 200 |
+|    8 |    2026-08 |                     1.9015 |         -3.9480 |                                       4 |                         19.3240 |                             -6.3199..9.8528 |                             183 of 200 |                                 179 of 200 |
+|    9 |    2026-09 |                     5.2985 |          3.8603 |                                       8 |                         19.3240 |                             -4.0973..9.5733 |                              91 of 200 |                                  47 of 200 |
+|   10 |    2026-10 |                     0.0401 |          2.5354 |                                       8 |                         19.3240 |                             -3.8433..8.8287 |                             112 of 200 |                                  61 of 200 |
+|   11 |    2026-11 |                     3.3025 |          0.4694 |                                       8 |                         19.3240 |                             -4.7725..9.8528 |                             136 of 200 |                                  84 of 200 |
+pick minus base in the same month: folds above 0: 8; at 0 (ties with the base, apart): 0; below 0: 3; sum: 26.9732; sum without the best fold: 17.0390; folds at or above the null's 90th: 1
+lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least 6, test months below 0 at most 2): yes; with the null clause (at least 4 folds at or above the null's 90th): no; test months below 0: 2; flag, not minus in each month (owner 28.09): no; null draws meeting the same core: 121 of 200
+test months read: 11; above 0: 9; below 0: 2; at 0: 0; sum of the test months: 62.1871
+null (модель): months of the panel in a random order, 200 draws, seed 1110, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row
+|   month |  trials | net above 0 | net below 0 | net at 0 | best net | worst net |
+| 2025-08 | 4043521 |     2165616 |     1877905 |        0 |   3.6395 |  -11.1064 |
+| 2025-09 | 4043521 |     2970864 |     1072657 |        0 |  11.0633 |   -8.5617 |
+| 2025-10 | 4043521 |     3404592 |      638929 |        0 |  10.7516 |   -6.6243 |
+| 2025-11 | 4043521 |     3808081 |      235440 |        0 |  21.7645 |   -8.1173 |
+| 2025-12 | 4043521 |     4035745 |        7776 |        0 |  14.1494 |   -0.8116 |
+| 2026-01 | 4043521 |     3784969 |      258552 |        0 |  15.1285 |   -8.2939 |
+| 2026-02 | 4043521 |     3889297 |      154224 |        0 |  13.8387 |   -3.8319 |
+| 2026-03 | 4043521 |     2016577 |     2026944 |        0 |   2.1849 |   -6.9052 |
+| 2026-04 | 4043521 |     4038337 |        5184 |        0 |  13.5134 |   -0.1304 |
+| 2026-05 | 4043521 |     4043521 |           0 |        0 |  19.7064 |    2.0165 |
+| 2026-06 | 4043521 |     2820096 |     1223425 |        0 |   8.3592 |   -8.1614 |
+| 2026-07 | 4043521 |     3414961 |      628560 |        0 |   8.8040 |   -3.3292 |
+| 2026-08 | 4043521 |     3000241 |     1043280 |        0 |   6.2181 |   -6.5979 |
+| 2026-09 | 4043521 |     4043521 |           0 |        0 |  10.2714 |    1.3844 |
+| 2026-10 | 4043521 |     2013985 |     2029536 |        0 |   4.4388 |   -2.4866 |
+| 2026-11 | 4043521 |     4043521 |           0 |        0 |   4.9917 |    1.2411 |
+pick of fold 1 (test 2026-01): r4a#3337200 (x108) s=8 t_low=2.5 t_high=10 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 11·-81.0368 small 328·-38.2001 wins 289·219.4140 unres 0
+pick of fold 2 (test 2026-02): r4a#2093041 (x108) s=6 t_low=2.5 t_high=10 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=1 reentry=0 | stops 14·-77.4877 small 328·-37.9080 wins 289·219.2782 unres 0
+pick of fold 3 (test 2026-03): r4a#4017600 (x108) s=12 t_low=4 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1774 wins 286·220.1694 unres 0
+pick of fold 4 (test 2026-04): r4a#2073604 (x216) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 327·-37.7323 wins 288·224.2078 unres 0
+pick of fold 5 (test 2026-05): r4a#2073604 (x216) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 327·-37.7323 wins 288·224.2078 unres 0
+pick of fold 6 (test 2026-06): r4a#3939840 (x108) s=12 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1194 wins 286·222.9303 unres 0
+pick of fold 7 (test 2026-07): r4a#3939840 (x108) s=12 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1194 wins 286·222.9303 unres 0
+pick of fold 8 (test 2026-08): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 9 (test 2026-09): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 10 (test 2026-10): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 11 (test 2026-11): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+own spread of the 11 differences 5.08 pp, the bar sees 4.29 pp a month; ladder / stop picks (R1 – R5): blind below ≈ 1.5 – 1.8 pp a month at 11 folds; the difference null needs ≥ 4 folds at or above its 90th
+
+--- procedure monthsup-rolling6 ---
+walk-forward selection: 4043521 trials in 28801 records, rule: most training months at or above 0, then the largest sum, window: rolling, last 6 months, first fold after 5 training months, money in % of the 500 $ deposit (one place, no leverage), fixed point 4 decimals
+| fold |  training months | test month |  trials |         chosen trial | training sum | test net | variants above it in the test month | null best-of-N training sum 5th..95th | draws with null training sum at or above | draws with null test net at or above (side row: absolute net, other month) |
+|    1 | 2025-08..2025-12 |    2026-01 | 4043521 | 6597073045536 (x108) |      41.7025 |   4.5175 |                  2684665 of 4043521 |                      20.5220..58.5153 |                                74 of 200 |                                         111 of 200 (null -3.7469..13.8387) |
+|    2 | 2025-08..2026-01 |    2026-02 | 4043521 | 6597071859697 (x108) |      48.2170 |  12.9322 |                   139968 of 4043521 |                      26.0072..66.3581 |                                78 of 200 |                                          37 of 200 (null -3.2334..14.4454) |
+|    3 | 2025-09..2026-02 |    2026-03 | 4043521 | 6597073784256 (x108) |      62.3488 |  -5.4574 |                  3994273 of 4043521 |                      25.5328..67.2797 |                                21 of 200 |                                         198 of 200 (null -3.1960..13.8387) |
+|    4 | 2025-10..2026-03 |    2026-04 | 4043521 | 6597071840260 (x216) |      59.2952 |  13.5134 |                        0 of 4043521 |                      27.1461..66.6373 |                                24 of 200 |                                          17 of 200 (null -3.2489..14.0103) |
+|    5 | 2025-11..2026-04 |    2026-05 | 4043521 | 6597071840260 (x216) |      66.3622 |  13.4897 |                   484704 of 4043521 |                      25.8699..65.2207 |                                 9 of 200 |                                          22 of 200 (null -2.4461..13.7133) |
+|    6 | 2025-12..2026-05 |    2026-06 | 4043521 | 6597071840256 (x108) |      62.4609 |  -2.3783 |                  3671569 of 4043521 |                      23.3039..67.3925 |                                20 of 200 |                                         182 of 200 (null -3.4154..14.0103) |
+|    7 | 2026-01..2026-06 |    2026-07 | 4043521 | 6597072463632 (x108) |      46.2501 |   5.9620 |                   589680 of 4043521 |                      25.0497..64.3930 |                                77 of 200 |                                          93 of 200 (null -2.3783..14.7175) |
+|    8 | 2026-02..2026-07 |    2026-08 | 4043521 | 6597072463632 (x108) |      44.6266 |   1.5164 |                  2082673 of 4043521 |                      24.4147..65.3583 |                                99 of 200 |                                         142 of 200 (null -2.6731..13.7133) |
+|    9 | 2026-03..2026-08 |    2026-09 | 4043521 | 6597072463632 (x108) |      34.3868 |   7.5596 |                   707616 of 4043521 |                      25.3477..65.1315 |                               164 of 200 |                                          76 of 200 (null -2.3783..13.7133) |
+|   10 | 2026-04..2026-09 |    2026-10 | 4043521 | 6597072462336 (x108) |      46.0239 |   2.5755 |                   338256 of 4043521 |                      26.1996..65.5045 |                                87 of 200 |                                         131 of 200 (null -2.3783..14.0103) |
+|   11 | 2026-05..2026-10 |    2026-11 | 4043521 | 6597072462336 (x108) |      35.0860 |   3.7719 |                   370656 of 4043521 |                      25.6885..66.3657 |                               159 of 200 |                                          96 of 200 (null -2.6731..13.8387) |
+| fold | test month | base net in the test month | pick minus base | records tied at the best training score | best training month of the pick | null pick minus base, same month, 5th..95th | draws with null difference at or above | draws with a within-month rank at or above |
+|    1 |    2026-01 |                     5.2232 |         -0.7057 |                                       4 |                         13.0537 |                             -3.6269..9.4315 |                             155 of 200 |                                 153 of 200 |
+|    2 |    2026-02 |                     4.2818 |          8.6504 |                                       2 |                         19.7338 |                             -4.5371..9.5569 |                              21 of 200 |                                  29 of 200 |
+|    3 |    2026-03 |                     1.3571 |         -6.8145 |                                       2 |                         13.0835 |                             -2.8453..9.3297 |                             198 of 200 |                                 198 of 200 |
+|    4 |    2026-04 |                     3.5792 |          9.9342 |                                       2 |                         17.3910 |                             -4.6060..8.3416 |                               3 of 200 |                                   4 of 200 |
+|    5 |    2026-05 |                     8.4791 |          5.0106 |                                       2 |                         17.3910 |                             -4.2100..9.4315 |                              66 of 200 |                                  94 of 200 |
+|    6 |    2026-06 |                    -0.1200 |         -2.2583 |                                       4 |                         13.7133 |                             -3.2695..9.0314 |                             173 of 200 |                                 183 of 200 |
+|    7 |    2026-07 |                     1.8709 |          4.0911 |                                       4 |                         12.3307 |                             -2.4541..9.5569 |                              71 of 200 |                                  81 of 200 |
+|    8 |    2026-08 |                     1.9015 |         -0.3851 |                                       4 |                         12.3307 |                             -3.6211..9.5569 |                             151 of 200 |                                 138 of 200 |
+|    9 |    2026-09 |                     5.2985 |          2.2611 |                                       8 |                         12.3307 |                             -2.2847..9.5569 |                             125 of 200 |                                 102 of 200 |
+|   10 |    2026-10 |                     0.0401 |          2.5354 |                                       8 |                         13.5134 |                             -2.8453..8.9944 |                             109 of 200 |                                  56 of 200 |
+|   11 |    2026-11 |                     3.3025 |          0.4694 |                                       8 |                         13.0652 |                             -3.6211..9.5569 |                             129 of 200 |                                  76 of 200 |
+pick minus base in the same month: folds above 0: 7; at 0 (ties with the base, apart): 0; below 0: 4; sum: 22.7886; sum without the best fold: 12.8544; folds at or above the null's 90th: 1
+lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least 6, test months below 0 at most 2): yes; with the null clause (at least 4 folds at or above the null's 90th): no; test months below 0: 2; flag, not minus in each month (owner 28.09): no; null draws meeting the same core: 132 of 200
+test months read: 11; above 0: 9; below 0: 2; at 0: 0; sum of the test months: 58.0025
+null (модель): months of the panel in a random order, 200 draws, seed 1110, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row
+|   month |  trials | net above 0 | net below 0 | net at 0 | best net | worst net |
+| 2025-08 | 4043521 |     2165616 |     1877905 |        0 |   3.6395 |  -11.1064 |
+| 2025-09 | 4043521 |     2970864 |     1072657 |        0 |  11.0633 |   -8.5617 |
+| 2025-10 | 4043521 |     3404592 |      638929 |        0 |  10.7516 |   -6.6243 |
+| 2025-11 | 4043521 |     3808081 |      235440 |        0 |  21.7645 |   -8.1173 |
+| 2025-12 | 4043521 |     4035745 |        7776 |        0 |  14.1494 |   -0.8116 |
+| 2026-01 | 4043521 |     3784969 |      258552 |        0 |  15.1285 |   -8.2939 |
+| 2026-02 | 4043521 |     3889297 |      154224 |        0 |  13.8387 |   -3.8319 |
+| 2026-03 | 4043521 |     2016577 |     2026944 |        0 |   2.1849 |   -6.9052 |
+| 2026-04 | 4043521 |     4038337 |        5184 |        0 |  13.5134 |   -0.1304 |
+| 2026-05 | 4043521 |     4043521 |           0 |        0 |  19.7064 |    2.0165 |
+| 2026-06 | 4043521 |     2820096 |     1223425 |        0 |   8.3592 |   -8.1614 |
+| 2026-07 | 4043521 |     3414961 |      628560 |        0 |   8.8040 |   -3.3292 |
+| 2026-08 | 4043521 |     3000241 |     1043280 |        0 |   6.2181 |   -6.5979 |
+| 2026-09 | 4043521 |     4043521 |           0 |        0 |  10.2714 |    1.3844 |
+| 2026-10 | 4043521 |     2013985 |     2029536 |        0 |   4.4388 |   -2.4866 |
+| 2026-11 | 4043521 |     4043521 |           0 |        0 |   4.9917 |    1.2411 |
+pick of fold 1 (test 2026-01): r4a#3278880 (x108) s=8 t_low=2 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 11·-81.0368 small 317·-37.5318 wins 300·223.6365 unres 0
+pick of fold 2 (test 2026-02): r4a#2093041 (x108) s=6 t_low=2.5 t_high=10 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=1 reentry=0 | stops 14·-77.4877 small 328·-37.9080 wins 289·219.2782 unres 0
+pick of fold 3 (test 2026-03): r4a#4017600 (x108) s=12 t_low=4 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1774 wins 286·220.1694 unres 0
+pick of fold 4 (test 2026-04): r4a#2073604 (x216) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 327·-37.7323 wins 288·224.2078 unres 0
+pick of fold 5 (test 2026-05): r4a#2073604 (x216) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 327·-37.7323 wins 288·224.2078 unres 0
+pick of fold 6 (test 2026-06): r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0
+pick of fold 7 (test 2026-07): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 8 (test 2026-08): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 9 (test 2026-09): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 10 (test 2026-10): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+pick of fold 11 (test 2026-11): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+own spread of the 11 differences 4.82 pp, the bar sees 4.07 pp a month; ladder / stop picks (R1 – R5): blind below ≈ 1.5 – 1.8 pp a month at 11 folds; the difference null needs ≥ 4 folds at or above its 90th
+
+--- procedure total-reversed ---
+walk-forward selection (REVERSED: training from the last month back, side row): 4043521 trials in 28801 records, rule: largest sum of the training months, window: expanding (months 1..k), first fold after 5 training months, money in % of the 500 $ deposit (one place, no leverage), fixed point 4 decimals
+| fold |  training months | test month |  trials |         chosen trial | training sum | test net | variants above it in the test month | null best-of-N training sum 5th..95th | draws with null training sum at or above | draws with null test net at or above (side row: absolute net, other month) |
+|    1 | 2026-07..2026-11 |    2026-06 | 4043521 | 6597071684736 (x108) |      26.7083 |  -5.7385 |                  4008529 of 4043521 |                      22.7781..58.5153 |                               173 of 200 |                                         197 of 200 (null -4.5615..13.8722) |
+|    2 | 2026-06..2026-11 |    2026-05 | 4043521 | 6597073278816 (x108) |      26.5020 |  14.0926 |                   366768 of 4043521 |                      26.1914..66.3581 |                               188 of 200 |                                           9 of 200 (null -4.6898..13.8387) |
+|    3 | 2026-05..2026-11 |    2026-04 | 4043521 | 6597073395456 (x108) |      45.2923 |  13.5134 |                        0 of 4043521 |                      32.3830..73.9586 |                               142 of 200 |                                          17 of 200 (null -4.5615..13.7133) |
+|    4 | 2026-04..2026-11 |    2026-03 | 4043521 | 6597073395456 (x108) |      58.8057 |  -3.2489 |                  3757105 of 4043521 |                      36.5674..79.0199 |                               100 of 200 |                                         177 of 200 (null -4.5615..13.5134) |
+|    5 | 2026-03..2026-11 |    2026-02 | 4043521 | 6597073395456 (x108) |      55.5568 |  13.7133 |                    11664 of 4043521 |                      43.1088..85.4943 |                               153 of 200 |                                           8 of 200 (null -4.2139..13.6115) |
+|    6 | 2026-02..2026-11 |    2026-01 | 4043521 | 6597073395456 (x108) |      69.2701 |   1.6021 |                  3517993 of 4043521 |                      49.5992..93.4103 |                               113 of 200 |                                         137 of 200 (null -4.9812..13.7133) |
+|    7 | 2026-01..2026-11 |    2025-12 | 4043521 | 6597072462336 (x108) |      72.6707 |  12.5861 |                   238464 of 4043521 |                      57.4189..98.1548 |                               135 of 200 |                                          59 of 200 (null -4.9812..13.8387) |
+|    8 | 2025-12..2026-11 |    2025-11 | 4043521 | 6597072462336 (x108) |      85.2568 |  16.3060 |                   521424 of 4043521 |                     64.6373..102.5363 |                                95 of 200 |                                           2 of 200 (null -4.9812..13.6115) |
+|    9 | 2025-11..2026-11 |    2025-10 | 4043521 | 6597072462340 (x216) |     101.7009 |   4.8050 |                  1058832 of 4043521 |                     75.8292..106.8251 |                                33 of 200 |                                         116 of 200 (null -4.4184..13.6115) |
+|   10 | 2025-10..2026-11 |    2025-09 | 4043521 | 6597071840260 (x216) |     107.6769 |  -0.0567 |                  3000240 of 4043521 |                     83.0487..111.5346 |                                24 of 200 |                                         161 of 200 (null -4.4184..13.6115) |
+|   11 | 2025-09..2026-11 |    2025-08 | 4043521 | 6597073706496 (x108) |     111.2858 |  -4.2139 |                  3451249 of 4043521 |                     96.5384..112.5658 |                                48 of 200 |                                         172 of 200 (null -5.1339..13.6115) |
+| fold | test month | base net in the test month | pick minus base | records tied at the best training score | best training month of the pick | null pick minus base, same month, 5th..95th | draws with null difference at or above | draws with a within-month rank at or above |
+|    1 |    2026-06 |                    -0.1200 |         -5.6185 |                                       8 |                         10.2714 |                             -4.4370..9.5569 |                             191 of 200 |                                 197 of 200 |
+|    2 |    2026-05 |                     8.4791 |          5.6135 |                                       8 |                         10.1387 |                             -6.4630..9.5569 |                              27 of 200 |                                  63 of 200 |
+|    3 |    2026-04 |                     3.5792 |          9.9342 |                                       8 |                         19.3240 |                             -6.4630..9.4315 |                               4 of 200 |                                   6 of 200 |
+|    4 |    2026-03 |                     1.3571 |         -4.6060 |                                       8 |                         19.3240 |                             -6.3763..9.8528 |                             182 of 200 |                                 179 of 200 |
+|    5 |    2026-02 |                     4.2818 |          9.4315 |                                       8 |                         19.3240 |                             -4.7725..9.4315 |                              12 of 200 |                                  11 of 200 |
+|    6 |    2026-01 |                     5.2232 |         -3.6211 |                                       4 |                         19.3240 |                             -6.5913..9.4315 |                             179 of 200 |                                 165 of 200 |
+|    7 |    2025-12 |                     7.1590 |          5.4271 |                                       4 |                         13.7133 |                             -6.4910..9.9342 |                              56 of 200 |                                  67 of 200 |
+|    8 |    2025-11 |                    10.4591 |          5.8469 |                                       4 |                         13.7133 |                             -6.4910..9.9342 |                              36 of 200 |                                 107 of 200 |
+|    9 |    2025-10 |                    -0.0059 |          4.8109 |                                       2 |                         16.4441 |                             -6.3199..9.9342 |                              94 of 200 |                                 137 of 200 |
+|   10 |    2025-09 |                    -0.2211 |          0.1644 |                                       2 |                         17.3910 |                             -6.3199..9.8528 |                             140 of 200 |                                 155 of 200 |
+|   11 |    2025-08 |                    -2.1359 |         -2.0780 |                                       2 |                         19.3240 |                             -6.4910..9.9342 |                             151 of 200 |                                 151 of 200 |
+pick minus base in the same month: folds above 0: 7; at 0 (ties with the base, apart): 0; below 0: 4; sum: 25.3049; sum without the best fold: 15.3707; folds at or above the null's 90th: 2
+lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least 6, test months below 0 at most 2): no; with the null clause (at least 4 folds at or above the null's 90th): no; test months below 0: 4; flag, not minus in each month (owner 28.09): no; null draws meeting the same core: 100 of 200
+test months read: 11; above 0: 7; below 0: 4; at 0: 0; sum of the test months: 63.3605
+null (модель): months of the panel in a random order, 200 draws, seed 1110, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row
+|   month |  trials | net above 0 | net below 0 | net at 0 | best net | worst net |
+| 2025-08 | 4043521 |     2165616 |     1877905 |        0 |   3.6395 |  -11.1064 |
+| 2025-09 | 4043521 |     2970864 |     1072657 |        0 |  11.0633 |   -8.5617 |
+| 2025-10 | 4043521 |     3404592 |      638929 |        0 |  10.7516 |   -6.6243 |
+| 2025-11 | 4043521 |     3808081 |      235440 |        0 |  21.7645 |   -8.1173 |
+| 2025-12 | 4043521 |     4035745 |        7776 |        0 |  14.1494 |   -0.8116 |
+| 2026-01 | 4043521 |     3784969 |      258552 |        0 |  15.1285 |   -8.2939 |
+| 2026-02 | 4043521 |     3889297 |      154224 |        0 |  13.8387 |   -3.8319 |
+| 2026-03 | 4043521 |     2016577 |     2026944 |        0 |   2.1849 |   -6.9052 |
+| 2026-04 | 4043521 |     4038337 |        5184 |        0 |  13.5134 |   -0.1304 |
+| 2026-05 | 4043521 |     4043521 |           0 |        0 |  19.7064 |    2.0165 |
+| 2026-06 | 4043521 |     2820096 |     1223425 |        0 |   8.3592 |   -8.1614 |
+| 2026-07 | 4043521 |     3414961 |      628560 |        0 |   8.8040 |   -3.3292 |
+| 2026-08 | 4043521 |     3000241 |     1043280 |        0 |   6.2181 |   -6.5979 |
+| 2026-09 | 4043521 |     4043521 |           0 |        0 |  10.2714 |    1.3844 |
+| 2026-10 | 4043521 |     2013985 |     2029536 |        0 |   4.4388 |   -2.4866 |
+| 2026-11 | 4043521 |     4043521 |           0 |        0 |   4.9917 |    1.2411 |
+pick of fold 1 (test 2026-06): r4a#1918080 (x108) s=6 t_low=0.75 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 183·-23.2325 wins 434·181.9229 unres 0
+pick of fold 2 (test 2026-05): r4a#3512160 (x108) s=10 t_low=1 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 222·-27.2271 wins 395·194.6497 unres 0
+pick of fold 3 (test 2026-04): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 4 (test 2026-03): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 5 (test 2026-02): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 6 (test 2026-01): r4a#3628800 (x108) s=10 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 9·-82.1496 small 330·-38.4741 wins 287·224.5928 unres 0
+pick of fold 7 (test 2025-12): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+pick of fold 8 (test 2025-11): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+pick of fold 9 (test 2025-10): r4a#2695684 (x216) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 325·-37.5864 wins 289·224.8463 unres 0
+pick of fold 10 (test 2025-09): r4a#2073604 (x216) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 327·-37.7323 wins 288·224.2078 unres 0
+pick of fold 11 (test 2025-08): r4a#3939840 (x108) s=12 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 7·-77.6283 small 328·-38.1194 wins 286·222.9303 unres 0
+own spread of the 11 differences 5.64 pp, the bar sees 4.76 pp a month; ladder / stop picks (R1 – R5): blind below ≈ 1.5 – 1.8 pp a month at 11 folds; the difference null needs ≥ 4 folds at or above its 90th
+
+--- procedure monthsup-reversed ---
+walk-forward selection (REVERSED: training from the last month back, side row): 4043521 trials in 28801 records, rule: most training months at or above 0, then the largest sum, window: expanding (months 1..k), first fold after 5 training months, money in % of the 500 $ deposit (one place, no leverage), fixed point 4 decimals
+| fold |  training months | test month |  trials |         chosen trial | training sum | test net | variants above it in the test month | null best-of-N training sum 5th..95th | draws with null training sum at or above | draws with null test net at or above (side row: absolute net, other month) |
+|    1 | 2026-07..2026-11 |    2026-06 | 4043521 | 6597071684736 (x108) |      26.7083 |  -5.7385 |                  4008529 of 4043521 |                      20.5220..58.5153 |                               165 of 200 |                                         199 of 200 (null -3.7469..13.8387) |
+|    2 | 2026-06..2026-11 |    2026-05 | 4043521 | 6597072462336 (x108) |      25.7927 |  13.0652 |                   580608 of 4043521 |                      26.0072..66.3581 |                               190 of 200 |                                          31 of 200 (null -3.2334..14.4454) |
+|    3 | 2026-05..2026-11 |    2026-04 | 4043521 | 6597072462336 (x108) |      38.8579 |  13.5134 |                        0 of 4043521 |                      30.4751..73.9586 |                               162 of 200 |                                          19 of 200 (null -2.5672..13.7133) |
+|    4 | 2026-04..2026-11 |    2026-03 | 4043521 | 6597072462336 (x108) |      52.3713 |  -0.4802 |                  2524609 of 4043521 |                      35.7132..79.0199 |                               121 of 200 |                                         169 of 200 (null -3.2524..14.0103) |
+|    5 | 2026-03..2026-11 |    2026-02 | 4043521 | 6597072463632 (x108) |      46.8859 |  11.7562 |                   326592 of 4043521 |                      39.4553..83.8035 |                               171 of 200 |                                          42 of 200 (null -2.3783..13.8387) |
+|    6 | 2026-02..2026-11 |    2026-01 | 4043521 | 6597072463632 (x108) |      58.6421 |   7.5855 |                  1305720 of 4043521 |                      44.3135..91.0856 |                               138 of 200 |                                          73 of 200 (null -2.3783..14.0103) |
+|    7 | 2026-01..2026-11 |    2025-12 | 4043521 | 6597072463632 (x108) |      66.2276 |  10.8473 |                   705024 of 4043521 |                      51.5876..97.1245 |                               125 of 200 |                                          65 of 200 (null -2.2959..13.8387) |
+|    8 | 2025-12..2026-11 |    2025-11 | 4043521 | 6597072463632 (x108) |      77.0749 |  14.0103 |                  1076544 of 4043521 |                      58.8797..98.6086 |                                99 of 200 |                                          12 of 200 (null -2.3783..14.0103) |
+|    9 | 2025-11..2026-11 |    2025-10 | 4043521 | 6597072463636 (x216) |      91.2502 |   5.1710 |                   751680 of 4043521 |                     67.2137..103.5439 |                                36 of 200 |                                         124 of 200 (null -2.3783..13.5134) |
+|   10 | 2025-10..2026-11 |    2025-09 | 4043521 | 6597072463636 (x216) |      96.4212 |  -0.7245 |                  3320353 of 4043521 |                     73.9745..106.1194 |                                31 of 200 |                                         176 of 200 (null -2.3783..14.0103) |
+|   11 | 2025-09..2026-11 |    2025-08 | 4043521 | 6597072463632 (x108) |      96.9801 |   0.9712 |                  1459296 of 4043521 |                     85.6206..112.5658 |                                48 of 200 |                                         161 of 200 (null -2.3783..12.3307) |
+| fold | test month | base net in the test month | pick minus base | records tied at the best training score | best training month of the pick | null pick minus base, same month, 5th..95th | draws with null difference at or above | draws with a within-month rank at or above |
+|    1 |    2026-06 |                    -0.1200 |         -5.6185 |                                       8 |                         10.2714 |                             -3.6269..9.4315 |                             194 of 200 |                                 199 of 200 |
+|    2 |    2026-05 |                     8.4791 |          4.5861 |                                       8 |                          9.1588 |                             -4.5371..9.5569 |                              58 of 200 |                                  79 of 200 |
+|    3 |    2026-04 |                     3.5792 |          9.9342 |                                       8 |                         13.0652 |                             -2.5613..9.3297 |                               3 of 200 |                                   4 of 200 |
+|    4 |    2026-03 |                     1.3571 |         -1.8373 |                                       8 |                         13.5134 |                             -3.1363..9.4315 |                             166 of 200 |                                 149 of 200 |
+|    5 |    2026-02 |                     4.2818 |          7.4744 |                                       8 |                         12.3307 |                             -2.2583..9.3297 |                              18 of 200 |                                  49 of 200 |
+|    6 |    2026-01 |                     5.2232 |          2.3623 |                                       4 |                         12.3307 |                             -2.2583..8.0906 |                             108 of 200 |                                 124 of 200 |
+|    7 |    2025-12 |                     7.1590 |          3.6883 |                                       4 |                         12.3307 |                             -2.2583..9.3297 |                              77 of 200 |                                  72 of 200 |
+|    8 |    2025-11 |                    10.4591 |          3.5512 |                                       4 |                         12.3307 |                             -2.2583..8.0906 |                              91 of 200 |                                 124 of 200 |
+|    9 |    2025-10 |                    -0.0059 |          5.1769 |                                       2 |                         14.1753 |                             -2.2583..8.0906 |                              60 of 200 |                                  98 of 200 |
+|   10 |    2025-09 |                    -0.2211 |         -0.5034 |                                       2 |                         14.1753 |                             -2.2583..8.0906 |                             175 of 200 |                                 184 of 200 |
+|   11 |    2025-08 |                    -2.1359 |          3.1071 |                                       2 |                         14.0103 |                             -2.2583..8.0906 |                              89 of 200 |                                 149 of 200 |
+pick minus base in the same month: folds above 0: 8; at 0 (ties with the base, apart): 0; below 0: 3; sum: 31.9213; sum without the best fold: 21.9871; folds at or above the null's 90th: 2
+lead row without the trade-level clause: core (sum above 0, also without the best fold, folds above 0 at least 6, test months below 0 at most 2): no; with the null clause (at least 4 folds at or above the null's 90th): no; test months below 0: 3; flag, not minus in each month (owner 28.09): no; null draws meeting the same core: 152 of 200
+test months read: 11; above 0: 8; below 0: 3; at 0: 0; sum of the test months: 69.9769
+null (модель): months of the panel in a random order, 200 draws, seed 1110, same trials, same rule and window size; the headline null scores pick minus base in the drawn month, the absolute-month column is a side row
+|   month |  trials | net above 0 | net below 0 | net at 0 | best net | worst net |
+| 2025-08 | 4043521 |     2165616 |     1877905 |        0 |   3.6395 |  -11.1064 |
+| 2025-09 | 4043521 |     2970864 |     1072657 |        0 |  11.0633 |   -8.5617 |
+| 2025-10 | 4043521 |     3404592 |      638929 |        0 |  10.7516 |   -6.6243 |
+| 2025-11 | 4043521 |     3808081 |      235440 |        0 |  21.7645 |   -8.1173 |
+| 2025-12 | 4043521 |     4035745 |        7776 |        0 |  14.1494 |   -0.8116 |
+| 2026-01 | 4043521 |     3784969 |      258552 |        0 |  15.1285 |   -8.2939 |
+| 2026-02 | 4043521 |     3889297 |      154224 |        0 |  13.8387 |   -3.8319 |
+| 2026-03 | 4043521 |     2016577 |     2026944 |        0 |   2.1849 |   -6.9052 |
+| 2026-04 | 4043521 |     4038337 |        5184 |        0 |  13.5134 |   -0.1304 |
+| 2026-05 | 4043521 |     4043521 |           0 |        0 |  19.7064 |    2.0165 |
+| 2026-06 | 4043521 |     2820096 |     1223425 |        0 |   8.3592 |   -8.1614 |
+| 2026-07 | 4043521 |     3414961 |      628560 |        0 |   8.8040 |   -3.3292 |
+| 2026-08 | 4043521 |     3000241 |     1043280 |        0 |   6.2181 |   -6.5979 |
+| 2026-09 | 4043521 |     4043521 |           0 |        0 |  10.2714 |    1.3844 |
+| 2026-10 | 4043521 |     2013985 |     2029536 |        0 |   4.4388 |   -2.4866 |
+| 2026-11 | 4043521 |     4043521 |           0 |        0 |   4.9917 |    1.2411 |
+pick of fold 1 (test 2026-06): r4a#1918080 (x108) s=6 t_low=0.75 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 183·-23.2325 wins 434·181.9229 unres 0
+pick of fold 2 (test 2026-05): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+pick of fold 3 (test 2026-04): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+pick of fold 4 (test 2026-03): r4a#2695680 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-82.2410 small 326·-37.7246 wins 290·226.2946 unres 0
+pick of fold 5 (test 2026-02): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 6 (test 2026-01): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 7 (test 2025-12): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 8 (test 2025-11): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+pick of fold 9 (test 2025-10): r4a#2696980 (x216) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 340·-41.0345 wins 274·202.6182 unres 0
+pick of fold 10 (test 2025-09): r4a#2696980 (x216) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=3 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 340·-41.0345 wins 274·202.6182 unres 0
+pick of fold 11 (test 2025-08): r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0
+own spread of the 11 differences 4.32 pp, the bar sees 3.64 pp a month; ladder / stop picks (R1 – R5): blind below ≈ 1.5 – 1.8 pp a month at 11 folds; the difference null needs ≥ 4 folds at or above its 90th
+
+read days (total, expanding, trained on the 16 buckets): pick r4a#2073600 (x108) s=6 t_low=2.5 t_high=5 q=70 w2=10 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 14·-77.4877 small 328·-37.8704 wins 289·225.6562 unres 0 | test 0.1106 | base -2.2645 | difference 2.3751
+read days (monthsup, expanding, trained on the 16 buckets): pick r4a#2696976 (x108) s=7 t_low=2.5 t_high=5 q=70 w2=30 c=0 m=2 mm=60 s_glob=3 w=10 ww=60 p=1 busy=0 fu=0 reentry=0 | stops 13·-65.5275 small 341·-41.1995 wins 275·204.0666 unres 0 | test -0.6117 | base -2.2645 | difference 1.6528
+
+PANEL LABEL (the weaker of the two expanding procedures, trade-level clause pending): noise at N (core met, null clause not)

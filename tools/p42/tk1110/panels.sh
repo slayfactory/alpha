@@ -11,6 +11,6 @@ p PORT_K0N K0N $B0 $R/r6a; p PORT_K5N K5N $B5 $R/r6b
 p UNION_K0N K0N $B0 $R/r1,$R/r3a,$R/r4a,$R/r5,$R/r6a
 p UNION_K5N K5N $B5 $R/r2,$R/r3b,$R/r4b,$R/r6b
 if [ "${2:-}" = r7 ]; then
-  e=""; for d in $(ls -d $R/r7_* | sort); do e="$e,$d"; done
+  e=""; for d in $(ls -d $R/r7_*/ | sed "s,/$,," | sort); do e="$e,$d"; done
   p ENTRY K0N $B0 ${e#,}
 fi

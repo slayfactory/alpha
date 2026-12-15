@@ -195,6 +195,21 @@ Counts and sums by month, no averages. For every panel × procedure: Δ_fold = p
 - **D9 — the dump** of the evaluator is its own 112-byte box record (TK-1108); a panel above 5e7 records (K5N R6 is not measured, nc) is read by the streaming path or deferred, written when it happens.
 - Filled in along the way: date · what deviated · why · how it affects the reading.
 
+**Deviations of the run (15.12.2026, written after the run; D13 – D24; the numbers are in `kb/task/TK-1110/results.md`, the amendments D10 – D12 are in §13):**
+
+- **D13** the OFAT line `o_reentry_2` (`fu 1 reentry 2`) is refused by the engine («fu needs reentry 0»): left out of R0a / R0b (96 of 97 lines each, `checks/dropped.txt`); frozen spec files unchanged.
+- **D14** R0d evaluates the 82 reference cells that have an engine reference on these two entry lines' tables (53 on K0N, 29 on K5N); the other 72 of the 154 belong to other entry lines.
+- **D15** A1 names 14 panels and 56 readings; §8 declares 12 panels; run: 12 panels × 2 headline readings = 24 (+ 48 side rows = 72).
+- **D16** G3 (i) fails literally: the writer files (`table.rs`, `xcols.rs`, commit 1d43ba74c, merge 3a46a165b) are newer than the stored tables (a constant and a check function changed); (ii) and (iii) pass, so the tables are reused; the batch parity (0 different) is the second proof.
+- **D17** R6 half invalid: `reentry 2` with the base `fu 1` → 69 120 000 of 138 240 000 variants invalid in R6a and R6b each; valid N = 69 120 000; the exit core × 480 000 portfolio keys give ≈ 10 distinct outcomes per exit config (2 880 boxes), so the PORT panel mixes exit-core variation and does not isolate the portfolio block.
+- **D18** the PGO pipeline needed three attempts (a spec file passed as `--variants`; the invalid D13 line); training = R0 + slices of R1 / R6 + one seeded selection report; dump files are thread-ordered, so the equiv pairs hold `top.csv`, the selection outputs and `join.txt` (sha256 of the sorted boxes).
+- **D19** G1: `top.csv` counts all 17 buckets (636 / 545) while the reader's 615 / 528 are 16 buckets (+21 / +17); the monthly reference `months_k0n.csv` ends at calendar 2026-11 while the 16th bucket ends 13.11, so only the first 15 buckets are compared.
+- **D20** evaluator calls ran on 5 – 6 threads, not 8: srv was shared with a foreign `rustc` build at nice 19 (load 4.5 – 7.8 at the start); R1's idle share 22.6 % is that.
+- **D21** the 32-line batch tables were rebuilt (12.0 min), not reused: TK-1108 holds only the K0N and K5N single tables.
+- **D22** stage 2 scope: engine on non-rule picks only; engine = grid on 642 of 642 folds without `unres`; long-horizon rerun vacuous for the engine (see §5).
+- **D23** stage 2 months by the signal day, ownership by the entry day; engine Σ16 of both bases equals the grid's.
+- **D24** A1's strict flag «0 months below 0 among the 11 picks» is printed per reading (yes in 6 of 24 headline readings: LAD_K0N both rules and the months-up rule of RET_K0N, RET_K5N, UNION_K0N, UNION_K5N), not a gate.
+
 ## 13. Amendments (written 15.12.2026 BEFORE any run, after the critic's FIX; registered `--prereg --amends`)
 
 Sections 1 – 12 above stay as registered (PS-1394 … PS-1406); each amendment below is its own Chronicle section of the protocol `P-TK1110-wide-sweep-1`. Critic record: `docs/research/reviews/tk1110-critic-2026-12-15.md`. Where a section and its amendment differ, the amendment governs.

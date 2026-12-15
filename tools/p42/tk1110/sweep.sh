@@ -14,6 +14,8 @@ e0=$(sed -n 1p $ENT); e5=$(sed -n 2p $ENT)
 tabs() { local id=$1 w d=""; for w in $(ls $TB); do d="$d --table $TB/$w/$id"; done; echo "$d"; }
 cells() { local id=$1 w f n; w=$(ls $TB | head -1); : > $OUT/cells-$id.txt
   for f in $TB/$w/$id/xref-*.csv; do n=$(basename $f .csv); n=${n#xref-}; awk -v n="$n" '$1==n' $SP/r0_ref_cells.txt >> $OUT/cells-$id.txt; done; }
+# the engine refuses `fu=1 reentry=2` (fu needs reentry 0): such a line (the OFAT cell o_reentry_2) is left out of an R0 OFAT file, the count goes to dropped.txt (deviation D13)
+okl() { awk '!(/reentry=[1-9]/ && /fu=1/)' $1; echo "$(basename $1): $(awk '(/reentry=[1-9]/ && /fu=1/)' $1 | wc -l) line(s) left out: $(awk '(/reentry=[1-9]/ && /fu=1/){print $1}' $1 | tr '\n' ' ')" >> $OUT/dropped.txt; }
 one() {  # <run id> <line K0N|K5N> <--spec|--variants> <file>
   local id=$1 ln=$2 kind=$3 file=$4 ds en
   if [ "$ln" = K0N ]; then ds=$(tabs x_e25_cn); en=$e0; else ds=$(tabs k5n_e25); en=$e5; fi
@@ -26,7 +28,7 @@ one() {  # <run id> <line K0N|K5N> <--spec|--variants> <file>
 }
 for id in $IDS; do
   case $id in
-    r0a) one r0a K0N --variants $SP/r0_k0n_ofat.txt;; r0b) one r0b K5N --variants $SP/r0_k5n_ofat.txt;; r0c) one r0c K0N --variants $SP/r0_rule.txt;;
+    r0a) okl $SP/r0_k0n_ofat.txt > $OUT/r0_k0n_ofat.txt; one r0a K0N --variants $OUT/r0_k0n_ofat.txt;; r0b) okl $SP/r0_k5n_ofat.txt > $OUT/r0_k5n_ofat.txt; one r0b K5N --variants $OUT/r0_k5n_ofat.txt;; r0c) one r0c K0N --spec $SP/r0_rule.txt;;
     r0d_k0n) cells x_e25_cn; one r0d_k0n K0N --variants $OUT/cells-x_e25_cn.txt;; r0d_k5n) cells k5n_e25; one r0d_k5n K5N --variants $OUT/cells-k5n_e25.txt;;
     r1) one r1 K0N --spec $SP/r1_lad.txt;; r2) one r2 K5N --spec $SP/r2_lad.txt;; r3a) one r3a K0N --spec $SP/r3_ret.txt;; r3b) one r3b K5N --spec $SP/r3_ret.txt;;
     r4a) one r4a K0N --spec $SP/r4_lot.txt;; r4b) one r4b K5N --spec $SP/r4_lot.txt;; r5) one r5 K0N --spec $SP/r5_rule.txt;;

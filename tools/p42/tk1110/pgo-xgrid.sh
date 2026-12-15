@@ -30,9 +30,11 @@ calls() {  # <binary> <out dir>
     local s=$(date +%s%3N)
     $BIN breakout xgrid $ds --graph $GRAPH --entry "$en" "$@" --out $D/$nm --threads $THREADS --fc --dump --verify-boxes 2 --topk 500 > $D/$nm.log 2>&1 || fail "call $nm (see $D/$nm.log)"
     echo "$nm $(( $(date +%s%3N) - s )) ms" >> $D/walls.txt; }
-  xg r0a "$d0" "$e0" --variants $SP/r0_k0n_ofat.txt
-  xg r0b "$d5" "$e5" --variants $SP/r0_k5n_ofat.txt
-  xg r0c "$d0" "$e0" --variants $SP/r0_rule.txt
+  # the engine refuses a cell line `fu=1 reentry=2` (fu needs reentry 0): the OFAT line `o_reentry_2` is left out of the two OFAT files (deviation D13 of the protocol)
+  awk '!(/reentry=[1-9]/ && /fu=1/)' $SP/r0_k0n_ofat.txt > $D/r0_k0n_ofat.txt; awk '!(/reentry=[1-9]/ && /fu=1/)' $SP/r0_k5n_ofat.txt > $D/r0_k5n_ofat.txt
+  xg r0a "$d0" "$e0" --variants $D/r0_k0n_ofat.txt
+  xg r0b "$d5" "$e5" --variants $D/r0_k5n_ofat.txt
+  xg r0c "$d0" "$e0" --spec $SP/r0_rule.txt
   xg r0d_k0n "$d0" "$e0" --variants $D/cells-x_e25_cn.txt
   xg r0d_k5n "$d5" "$e5" --variants $D/cells-k5n_e25.txt
   xg r1s "$d0" "$e0" --spec $W/slice/r1.txt
