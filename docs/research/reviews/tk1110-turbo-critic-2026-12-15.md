@@ -36,7 +36,7 @@ No «ours» here changes the object of his words, so no blocking owner question.
 
 Nulls 1 and 2 computed here (every cell: the weaker / the stronger of the two rules on that null; the reversed walk beside; rank from the grid report, sign flip on the engine Δ lists, RULE on the grid's):
 
-| panel | rank: mean place of the pick in its test month (0.50 = a random cell), z | sign flip p, 11 folds | reversed walk: rank z · sign flip p |
+| panel | rank: Σ place ÷ 11 of the pick in its test month (0.50 = a random cell), z | sign flip p, 11 folds | reversed walk: rank z · sign flip p |
 |---|---|---|---|
 | RULE_K0N (grid only) | 0.150 / 0.150, z −4.02 | 0.0029 / 0.0029 | −4.12 / −4.72 · 0.0093 / 0.0034 |
 | LAD_K0N | 0.240 / 0.240, z −2.98 | 0.0020 / 0.0020 | −1.90 / −1.91 · 0.022 / 0.018 |
@@ -81,7 +81,7 @@ So three axes move money and the walk-forward picks of every block are their pro
 
 **The vessel metric by month (axis 1) and per unit of risk** (m, engine, 11 test months, total rule; `stage2.csv`; RULE from the grid):
 
-| line | month %: mean · sd | worst month · months < 0 · months ≥ 4 % | stops n · % (per stop) | DD % · NET per DD | reversed walk (test 2025-08 … 2026-06): worst month · DD % · NET per DD | Δ without 10 best changed trades (share of Δ in them) |
+| line | month %: Σ ÷ n months · sd | worst month · months < 0 · months ≥ 4 % | stops n · % (per stop) | DD % · NET per DD | reversed walk (test 2025-08 … 2026-06): worst month · DD % · NET per DD | Δ without 10 best changed trades (share of Δ in them) |
 |---|---|---|---|---|---|---|
 | base K0N | 3.20 · 2.56 | −0.12 · 1 · 4 | 22 · −35.70 (−1.62) | 4.65 · 7.6 | −2.14 · 7.98 · 4.8 | |
 | LAD_K0N | 5.14 · 3.61 | **+1.02 · 0** · 6 | 8 · −26.64 (−3.33) | 6.99 · **8.1** | −0.99 · 7.30 · **9.0** | −0.19 (110 %) |
