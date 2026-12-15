@@ -79,7 +79,7 @@ if [ "$STEP" -le 4 ]; then
   { cat "$SPEC"; echo "c = 0 3 30"; echo "m = 2 3"; echo "en = all"; } > "$OUT/spec1.txt"
   { cat "$OUT/spec1.txt"; echo "fu = 0 1"; } > "$OUT/spec2.txt"
   for r in 1 2; do
-    $BIN breakout xgrid --table "$OUT/b2/batch" --graph $P42_GRAPH --entries "$OUT/entries$r.txt" --spec "$OUT/spec$r.txt" --out "$OUT/run$r" --threads $THREADS --rung ${RUNG:-8} --topk 100 --dump --verify-boxes 2 > "$OUT/run$r.log" 2>&1
+    $BIN breakout xgrid --table "$OUT/b2/batch" --graph $P42_GRAPH --entries "$OUT/entries$r.txt" --spec "$OUT/spec$r.txt" --out "$OUT/run$r" --threads $THREADS --rung ${RUNG:-10} --topk 100 --dump --verify-boxes 2 > "$OUT/run$r.log" 2>&1
     echo "xgrid run$r rc=$?"; grep -E "^xgrid: .* variants in|rc=" "$OUT/run$r.log" | cut -c1-260 | head -2
     python3 "$HERE/mask_pairs.py" "$OUT/run$r" "$OUT/entries$r.txt" yh1=dyh1 zl1=dzl1 $( [ $r = 1 ] && echo yh0=dyh0 zl0=dzl0 !yh1=xh1 )
   done

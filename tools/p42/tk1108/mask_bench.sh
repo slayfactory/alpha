@@ -2,13 +2,13 @@
 # TK-1112 part B: ONE run over the entry configs of batch directories (`--entries` + the spec's axis `en = all`) against N separate runs (`--entry`, one per config) on the same directories:
 # wall, CPU, idle share of the threads of each, and the equality of every box (tools/p42/tk1108/mask_equal.py on the dumps).
 #   systemd-run --unit=tk1112-mask-bench --collect -p MemoryMax=40G -p Nice=10 bash mask_bench.sh <bin> <entries file> <spec file> <out dir> <graph> <batch dir>...
-# env: THREADS (8), RUNG (7), ENGINE_LOCK_SH, SKIP_SEP=1 (the masked run only), SEP_ONLY=1
+# env: THREADS (8), RUNG (10), ENGINE_LOCK_SH, SKIP_SEP=1 (the masked run only), SEP_ONLY=1
 set -uo pipefail
 BIN=${1:?binary}; ENT=${2:?entries file}; SPEC=${3:?spec file}; OUT=${4:?out dir}; GRAPH=${5:?graph json}; shift 5
 [ $# -ge 1 ] || { echo "batch dirs?"; exit 2; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . ${ENGINE_LOCK_SH:-"$HERE/../tk1054/engine-lock.sh"}
-TH=${THREADS:-8}; RUNG=${RUNG:-7}
+TH=${THREADS:-8}; RUNG=${RUNG:-10}
 mkdir -p "$OUT"
 D=(); for d in "$@"; do D+=(--table "$d"); done
 PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }

@@ -574,6 +574,17 @@ fn mask_run_equals_separate_runs_rung8_first_come() {
     compare_with(8, true, None).unwrap();
 }
 
+/// Rung 10, the default (the configs with a rule column are served by the block's tables too).
+#[test]
+fn mask_run_equals_separate_runs_rung10() {
+    compare_with(10, false, None).unwrap();
+}
+
+#[test]
+fn mask_run_equals_separate_runs_rung10_first_come() {
+    compare_with(10, true, None).unwrap();
+}
+
 #[test]
 fn mask_run_equals_separate_runs_rung9() {
     compare_with(9, false, None).unwrap();
@@ -612,13 +623,16 @@ fn trade_lists_of_the_mask_equal_the_view() {
             for (mv, sv) in mviews.iter().zip(&sviews) {
                 let mut pc = PortC::new(&e.p).unwrap();
                 pc.cool_ms = 5 * 60_000;
-                let want =
-                    eval::trace_csv(sv, &c, &pc, crate::breakout::xgrid::kernel::Kernel::Fast);
-                pc.mask = k as u16;
-                let got =
-                    eval::trace_csv(mv, &c, &pc, crate::breakout::xgrid::kernel::Kernel::Fast);
-                rows += want.lines().count() - 1;
-                assert_eq!(want, got, "config {} exit {ei}", e.id);
+                // rung 7 (the walk's own lots) and rung 10 (every outcome from the block's tables, the default)
+                for rung in [7u8, 10] {
+                    pc.mask = 0;
+                    let kr = (eval::kernel_of(rung), rung);
+                    let want = eval::trace_csv(sv, &c, &pc, kr);
+                    pc.mask = k as u16;
+                    let got = eval::trace_csv(mv, &c, &pc, kr);
+                    rows += want.lines().count() - 1;
+                    assert_eq!(want, got, "config {} exit {ei} rung {rung}", e.id);
+                }
             }
         }
     }
@@ -813,7 +827,7 @@ fn xopts(
         check: false,
         parity: false,
         verify_boxes: 2,
-        rung: 7,
+        rung: 10,
         eblock: 8,
         xe_cols: None,
     }
@@ -1163,7 +1177,7 @@ busy = 0 1
 #[test]
 fn value_column_filters_equal_the_engines_ftab_reader() {
     // `fu = 1`: dropped candidates use their level up; the `fu` axis (0 and 1) is exact on them
-    for rung in [2, 7, 8] {
+    for rung in [2, 7, 8, 10] {
         compare_case(rung, false, None, &filter_case(&[0, 2], SPEC, "0.5")).unwrap();
     }
     compare_case(7, true, None, &filter_case(&[0, 2], SPEC, "0.5")).unwrap();
@@ -1171,7 +1185,7 @@ fn value_column_filters_equal_the_engines_ftab_reader() {
 
 #[test]
 fn value_column_filters_equal_the_engines_reader_at_fu_0_and_1() {
-    for rung in [7, 8] {
+    for rung in [7, 10] {
         compare_case(
             rung,
             false,

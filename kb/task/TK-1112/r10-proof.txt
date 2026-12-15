@@ -1,0 +1,70 @@
+binary /data/tk1112/alpha-xgrid-r10 md5 56b0404440a674ac58fc8ca0e3bd850c, rung 10
+== wa x E rung 10
+BENCH mask N=32 wall 2.23 s, cpu 2.82 s user + 1.08 s sys, idle share of 8 threads 78 %, load before 2.04
+BENCH separate (sum of 32 runs) N=32 wall 24.23 s, cpu 20.59 s user + 14.75 s sys, idle share of 8 threads 82 %, load before -
+mask_equal: N=32 P=2 exit configs=5184; boxes: separate 165888, mask 165888
+mask_equal: EQUAL, every box byte for byte
+== 5 windows x E rung 10
+BENCH mask N=32 wall 4.67 s, cpu 10.57 s user + 4.90 s sys, idle share of 8 threads 59 %, load before 1.68
+BENCH separate (sum of 32 runs) N=32 wall 65.99 s, cpu 81.73 s user + 88.00 s sys, idle share of 8 threads 68 %, load before -
+mask_equal: N=32 P=2 exit configs=5184; boxes: separate 171072, mask 171072
+mask_equal: EQUAL, every box byte for byte
+== value-column filters against the engine's reader, rung 10
+##### wa
+== 4 one xgrid run over the batch: twins and from= lines
+N=10 P=12 exit configs=5184; boxes per entry: a 5832, yh1 5832, yh0 5832, zl1 5832, zl0 5832, dyh1 5832, dyh0 5832, dzl1 5832, dzl0 5832, xh1 5832
+yh1 (engine reader) vs dyh1 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3408 outcomes vs 62208 in 3408: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3504 outcomes vs 62208 in 3504: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3408 outcomes vs 62208 in 3408: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5832 vs 5832 EQUAL; cells 62208 in 3504 outcomes vs 62208 in 3504: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5832 vs 5832 different; cells 62208 in 3408 outcomes vs 62208 in 3408: DIFFERENT
+N=5 P=24 exit configs=5184; boxes per entry: a 5832, yh1 11664, zl1 11664, dyh1 11664, dzl1 11664
+yh1 (engine reader) vs dyh1 (from= line): boxes 11664 vs 11664 EQUAL; cells 124416 in 6816 outcomes vs 124416 in 6816: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 11664 vs 11664 EQUAL; cells 124416 in 7008 outcomes vs 124416 in 7008: EQUAL
+##### y08
+== 4 one xgrid run over the batch: twins and from= lines
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2028 outcomes vs 62208 in 2028: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2136 outcomes vs 62208 in 2136: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2028 outcomes vs 62208 in 2028: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 2136 outcomes vs 62208 in 2136: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 different; cells 62208 in 2028 outcomes vs 62208 in 2028: DIFFERENT
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 4056 outcomes vs 124416 in 4056: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 4272 outcomes vs 124416 in 4272: EQUAL
+##### m03
+== 4 one xgrid run over the batch: twins and from= lines
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 1512 outcomes vs 62208 in 1512: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 888 outcomes vs 62208 in 888: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 1512 outcomes vs 62208 in 1512: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 888 outcomes vs 62208 in 888: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 different; cells 62208 in 1512 outcomes vs 62208 in 1488: DIFFERENT
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 3024 outcomes vs 124416 in 3024: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 888 outcomes vs 124416 in 888: EQUAL
+##### n1
+== 4 one xgrid run over the batch: twins and from= lines
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 177 outcomes vs 62208 in 177: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 183 outcomes vs 62208 in 183: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 177 outcomes vs 62208 in 177: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 183 outcomes vs 62208 in 183: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 different; cells 62208 in 177 outcomes vs 62208 in 177: DIFFERENT
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 177 outcomes vs 124416 in 177: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 366 outcomes vs 124416 in 366: EQUAL
+##### fwd
+== 4 one xgrid run over the batch: twins and from= lines
+N=10 P=12 exit configs=5184; boxes per entry: a 5184, yh1 5184, yh0 5184, zl1 5184, zl0 5184, dyh1 5184, dyh0 5184, dzl1 5184, dzl0 5184, xh1 5184
+yh1 (engine reader) vs dyh1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 106 outcomes vs 62208 in 106: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 530 outcomes vs 62208 in 530: EQUAL
+yh0 (engine reader) vs dyh0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 106 outcomes vs 62208 in 106: EQUAL
+zl0 (engine reader) vs dzl0 (from= line): boxes 5184 vs 5184 EQUAL; cells 62208 in 530 outcomes vs 62208 in 530: EQUAL
+yh1 (engine reader) vs xh1 (from= line) [negative control, must differ]: boxes 5184 vs 5184 EQUAL; cells 62208 in 106 outcomes vs 62208 in 106: EQUAL
+N=5 P=24 exit configs=5184; boxes per entry: a 5184, yh1 10368, zl1 10368, dyh1 10368, dzl1 10368
+yh1 (engine reader) vs dyh1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 212 outcomes vs 124416 in 212: EQUAL
+zl1 (engine reader) vs dzl1 (from= line): boxes 10368 vs 10368 EQUAL; cells 124416 in 530 outcomes vs 124416 in 530: EQUAL
+ALLDONE
+BENCH mask N=32 wall 2.21 s, cpu 2.79 s user + 0.96 s sys, idle share of 8 threads 79 %, load before 0.97   (wa x E, masked run repeated, rung 10)
+BENCH mask N=32 wall 0.84 s, cpu 2.12 s user + 0.44 s sys, idle share of 8 threads 62 %, load before 0.97   (the same, second repeat, warm)
