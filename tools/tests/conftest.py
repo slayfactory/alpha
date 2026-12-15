@@ -39,7 +39,6 @@ def pytest_sessionstart(session):
     tmp = tempfile.mkdtemp(prefix="hook-logs-")
     os.environ.setdefault("WORKFLOW_HOOK_LOG", os.path.join(tmp, "workflow.jsonl"))
     os.environ.setdefault("ALPHA_HOOK_LOG", os.path.join(tmp, "alpha.jsonl"))
-    os.environ.setdefault("WORKFLOW_LOAD_CHECK", "off")  # a hook test never calls ssh: the load check is on only where a test of load_check switches it on
 
 
 def live_log_leaks(sizes):
