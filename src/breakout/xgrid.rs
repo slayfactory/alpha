@@ -49,7 +49,7 @@ pub struct XOpts {
 }
 
 /// Tables of the windows, chronological by the first owned day.
-fn load_views(dirs: &[PathBuf], threads: usize) -> Result<Vec<walk::View>> {
+fn load_views(dirs: &[PathBuf], threads: usize, entry_id: &str) -> Result<Vec<walk::View>> {
     // tables are read (and indexed) in parallel, `threads` at a time
     let next = std::sync::atomic::AtomicUsize::new(0);
     type Slot = Result<(table::Table, kernel::RuleTab)>;
@@ -62,7 +62,7 @@ fn load_views(dirs: &[PathBuf], threads: usize) -> Result<Vec<walk::View>> {
                 if i >= dirs.len() {
                     break;
                 }
-                let r = table::Table::read(&dirs[i]).and_then(|t| {
+                let r = batch::read_table(&dirs[i], entry_id).and_then(|t| {
                     // the rule columns beside the table, when `breakout xcols` has been run on it
                     let rt = if dirs[i].join("xcols.json").exists() {
                         let x = xcols::Xcols::read(&dirs[i])?;
@@ -160,7 +160,9 @@ fn write_xe(views: &[walk::View], cols: &str, out: &std::path::Path) -> Result<(
 
 pub fn run(o: XOpts) -> Result<()> {
     let t0 = Instant::now();
-    let views = load_views(&o.tables, o.threads)?;
+    // a directory with `xbatch.json` is a batch of entry configs (part B): the table of the config named by the first token of `--entry`; any other directory is a single table
+    let entry_id = o.entry.split_whitespace().next().unwrap_or("");
+    let views = load_views(&o.tables, o.threads, entry_id)?;
     if views.is_empty() {
         bail!("xgrid: no tables");
     }

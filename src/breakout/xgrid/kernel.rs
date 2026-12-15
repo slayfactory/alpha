@@ -16,6 +16,9 @@ use anyhow::{bail, Result};
 
 pub const MAXTP: usize = 24;
 
+/// The `xseq` of a rule exit whose fill is a moment (`fill_ms`), not a stored tick: the takes keep filling on the ticks before it.
+const RULE_MS_SEQ: u32 = NONE_SEQ - 1;
+
 /// An exit config compiled once per variant: everything that does not depend on the signal.
 #[derive(Clone, Debug)]
 pub struct ExitC {
@@ -263,6 +266,21 @@ impl St {
     /// `Pos::on_trade_inner` for the supported keys: `Some(kind)` — an exit triggered on this trade.
     #[inline]
     fn on_trade(&mut self, c: &ExitC, lp: i64, rt_d: i64, ms: i64, p: i64) -> Option<u8> {
+        self.on_trade_x(c, lp, rt_d, ms, p, false)
+    }
+
+    /// `on_trade`; `rule_due` — a rule exit (the engine's external exit, `tz_due`) is due at this trade: the engine checks it after the stops and the takes and BEFORE the return rule, so the
+    /// return rule does not fire on this trade.
+    #[inline]
+    fn on_trade_x(
+        &mut self,
+        c: &ExitC,
+        lp: i64,
+        rt_d: i64,
+        ms: i64,
+        p: i64,
+        rule_due: bool,
+    ) -> Option<u8> {
         let trail_lvl = if self.armed { self.trail } else { i64::MIN };
         let sp = self.stop_base.max(trail_lvl);
         if p <= sp {
@@ -289,7 +307,7 @@ impl St {
             if !self.touched && p >= lp {
                 self.touched = true;
             }
-            if self.touched && rt_d > 0 {
+            if self.touched && rt_d > 0 && !rule_due {
                 let dist = if c.rt_k && self.next_tp > 0 { 0 } else { rt_d };
                 if p <= lp - dist {
                     return Some(X_RETURN);
@@ -391,15 +409,19 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
     let (mut st, lp, rt_d) = init(c, li, false);
     let mut exit: Option<(i64, i64, u8)> = None;
     let mut pending: Option<(u32, i64, i64, u8)> = None;
-    for t in li.ticks {
-        if let (None, Some(r)) = (pending, li.rule) {
+    for (k, t) in li.ticks.iter().enumerate() {
+        // the rule is due at the first trade at or after its moment: the lot's first trade when the moment is not later, else a stored trade at exactly that ms
+        let due = li
+            .rule
+            .is_some_and(|r| (k == 0 && r.fire_ms <= t.ms) || t.ms == r.fire_ms);
+        if let (None, Some(r), true) = (pending, li.rule, k > 0) {
             if t.ms > r.fire_ms {
-                // the rule fired before this tick and no own exit was triggered: the rule's exit order is pending, the fill is the column's
-                pending = Some((0, r.fill_ms, r.fill_p, X_RULE));
+                // the rule fired before this tick and no own exit was triggered: the rule's exit order is pending, the fill is the column's (the first trade at or after the moment is not stored)
+                pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
             }
         }
-        if let Some((xseq, xms, _, kind)) = pending {
-            if kind == X_RULE {
+        if let Some((xseq, xms, _, _)) = pending {
+            if xseq == RULE_MS_SEQ {
                 if t.ms >= xms {
                     break;
                 }
@@ -409,7 +431,7 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
             st.fill_takes(c, t.ms, t.p);
             continue;
         }
-        if let Some(kind) = st.on_trade(c, lp, rt_d, t.ms, t.p) {
+        if let Some(kind) = st.on_trade_x(c, lp, rt_d, t.ms, t.p, due) {
             if kind == X_TAKES {
                 exit = Some((t.ms, t.p, kind));
                 break;
@@ -419,12 +441,23 @@ pub fn replay(c: &ExitC, li: &LotIn) -> LotRes {
                 break;
             }
             pending = Some((t.xseq, t.xms, t.xp, kind));
+        } else if let (true, Some(r)) = (due, li.rule) {
+            if k == 0 {
+                // the rule is already in force at the lot's first trade (a second lot that fills after the moment): that trade is the trigger, its stored exit fill is the order's fill
+                if t.xseq == t.seq {
+                    exit = Some((t.xms, t.xp, X_RULE));
+                    break;
+                }
+                pending = Some((t.xseq, t.xms, t.xp, X_RULE));
+            } else {
+                pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
+            }
         }
     }
     if let (None, None, Some(r)) = (exit, pending, li.rule) {
         // no stored tick after the moment, but the raw tape reached it (the compression drops trailing ticks that change nothing): the rule fires on the way out
         if r.fire_ms <= li.lot.last_ms {
-            pending = Some((0, r.fill_ms, r.fill_p, X_RULE));
+            pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
         }
     }
     finish(c, li, st, exit, pending)
@@ -523,13 +556,19 @@ fn first_in_seg(ticks: &[XTick], ix: &LotIdx, k: usize, x: i64, head: bool) -> O
 /// then a binary search inside the segment. The state is caught up (running maximum, trail) just before an event tick, which `St::on_trade` then processes as the engine does. Exact by the
 /// argument in `map.md`; checked against `replay`, `replay_seg` and the engine on random tapes (`tests.rs`). Degenerate trail distances (≤ 0) fall back to the segment kernel.
 pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
+    if let (Some(r), Some(t0)) = (li.rule, li.ticks.first()) {
+        if r.fire_ms <= t0.ms {
+            // the rule is already in force at the lot's first trade: the reference kernel ends within a few ticks
+            return replay(c, li);
+        }
+    }
     let ix = li.ix;
     // a rule exit: the own exit is searched only on the ticks at or before `fire_ms` (a truncated view of the same tape and index), the rule decides the rest
     let tk_full = li.ticks;
     let (kcut, rule) = match li.rule {
         // the raw tape must have reached the moment (`last_ms`), else no trade at or after it exists and the rule never fires
         Some(r) if r.fire_ms <= li.lot.last_ms => {
-            (tk_full.partition_point(|t| t.ms <= r.fire_ms), Some(r))
+            (tk_full.partition_point(|t| t.ms < r.fire_ms), Some(r))
         }
         _ => (tk_full.len(), None),
     };
@@ -658,8 +697,26 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
             trig = Some((ix.hd[ev] as usize, kind));
         }
     }
+    // the stored ticks at exactly the rule's ms are the first trades at or after it: the engine checks the stops and the takes on them, then the rule (before the return rule); the state is
+    // caught up to the cut first
+    if let (None, Some(r)) = (trig, rule) {
+        let kc2 = tk_full.partition_point(|t| t.ms <= r.fire_ms);
+        if kc2 > kcut {
+            let mx = ix.rb[nh - 1];
+            st.maxp = st.maxp.max(mx);
+            if st.armed {
+                st.trail = st.trail.max(mx - st.r_dist);
+            }
+            for (k, t) in tk_full.iter().enumerate().take(kc2).skip(kcut) {
+                if let Some(kind) = st.on_trade_x(c, lp, rt_d, t.ms, t.p, true) {
+                    trig = Some((k, kind));
+                    break;
+                }
+            }
+        }
+    }
     if let Some((it, kind)) = trig {
-        let t = &tk[it];
+        let t = &tk_full[it];
         if kind == X_TAKES {
             exit = Some((t.ms, t.p, kind));
         } else if t.xseq == t.seq {
@@ -685,8 +742,8 @@ pub fn replay_ev(c: &ExitC, li: &LotIn) -> LotRes {
             }
         }
     } else if let Some(r) = rule {
-        // no own exit on the ticks up to `fire_ms`: the rule's exit order is pending, takes keep filling on the R heads before its fill
-        pending = Some((0, r.fill_ms, r.fill_p, X_RULE));
+        // the rule's exit order is pending, takes keep filling on the R heads before its fill
+        pending = Some((RULE_MS_SEQ, r.fill_ms, r.fill_p, X_RULE));
         while st.next_tp < st.n {
             if st.next_tp >= st.tps_known {
                 st.tps[st.next_tp] = st.e + nat(st.ea, st.unit_tp, c.mults[st.next_tp]);

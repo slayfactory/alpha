@@ -106,6 +106,8 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
     let rule_fire = match rule_mode {
         0 => None,
         1 => Some(tp[k0 + 1 + rng.below(1500) as usize].0),
+        // before the entry: the first trade after the fill is the trigger (a second lot that fills after the moment)
+        3 => Some(entry_ms - 1 - rng.below(50) as i64),
         _ => Some(tp[k0 + 1 + rng.below(1500) as usize].0 + rng.below(40) as i64 + 1),
     };
     // the engine
@@ -120,7 +122,11 @@ fn one_case(rng: &mut Rng, drift: i64, rule_mode: u8) {
         FillOpts {
             lc: Some(LevelCtx {
                 pre: pre.then_some((entry_ms, false)),
-                xd_ms: if rule_mode == 1 { rule_fire } else { None },
+                xd_ms: if rule_mode == 1 || rule_mode == 3 {
+                    rule_fire
+                } else {
+                    None
+                },
                 ..lc(lp)
             }),
             ..FillOpts::default()
@@ -251,6 +257,15 @@ fn rule_exit_equals_engine_external_exit() {
     let mut rng = Rng(0x1234_5678_9ABC_DEF1);
     for i in 0..4000 {
         one_case(&mut rng, [-1, 0, 1][i % 3], 1);
+    }
+}
+
+/// A rule moment before the entry: the lot's first trade is the trigger and its stored exit fill is the order's fill, as the engine's external exit on a lot that fills after the moment.
+#[test]
+fn rule_exit_before_the_entry_equals_engine() {
+    let mut rng = Rng(0x5151_5151_ABAB_0101);
+    for i in 0..4000 {
+        one_case(&mut rng, [-1, 0, 1][i % 3], 3);
     }
 }
 
