@@ -2,7 +2,10 @@
 //! numeric keys inside which every decision of the walk comes out the same (`walk::Margin`); every variant of the grid inside that region has exactly the same trades and metrics. So the grid is
 //! covered by disjoint boxes (a walk per box, not per variant): the minimum corner of an uncovered rectangle is walked, its box is cut out, the rest of the rectangle is split into at most
 //! `2 × axes` rectangles. The keys `reentry`, `busy`, `fu` are exact axes (a box holds one value of each). The result of every variant is the box's result, bit for bit.
+//! TK-1112: `en` — the entry config of a batch (`batch.rs`) — is one more exact axis, kept FIRST: a box holds one config, and the rectangle search then decomposes the slice of every config
+//! exactly as a run of that config alone does (the pieces split off along the first axis are whole slices), so the boxes, their `cells` and their metrics are those of the separate runs.
 
+use super::mask::Entry;
 use super::spec::{check_supported, Axis};
 use super::walk::{Margin, PortC, AX_C, AX_M, AX_MM, AX_P, AX_SG, AX_W, AX_WW};
 use crate::breakout::params::Params;
@@ -22,6 +25,8 @@ pub enum PKey {
     Reentry,
     Busy,
     Fu,
+    /// The entry config (TK-1112): a value is the index into the run's entry list.
+    Mask,
 }
 
 impl PKey {
@@ -37,6 +42,7 @@ impl PKey {
             "reentry" => PKey::Reentry,
             "busy" => PKey::Busy,
             "fu" => PKey::Fu,
+            "en" => PKey::Mask,
             _ => return None,
         })
     }
@@ -65,6 +71,7 @@ impl PKey {
             PKey::Reentry => i64::from(pc.reentry),
             PKey::Busy => i64::from(pc.busy),
             PKey::Fu => i64::from(pc.fu),
+            PKey::Mask => i64::from(pc.mask),
         }
     }
     fn set(self, pc: &mut PortC, v: i64) {
@@ -79,6 +86,7 @@ impl PKey {
             PKey::Reentry => pc.reentry = v as u8,
             PKey::Busy => pc.busy = v != 0,
             PKey::Fu => pc.fu = v != 0,
+            PKey::Mask => pc.mask = v as u16,
         }
     }
 }
@@ -118,32 +126,95 @@ pub struct PGrid {
     pub np_all: u64,
     /// Stride of an axis in the id (over the spec order of its values).
     strides: Vec<u64>,
-    /// `fu` needs `reentry = 0` (the base config filters candidates).
-    fu_live: bool,
+    /// `fu` needs `reentry = 0` when the entry config filters candidates: per entry config of the run (one element without an `en` axis).
+    fu_live: Vec<bool>,
+    /// The portfolio keys an entry config brings with it (`fu` of its entry line), per entry config of the run; empty without an `en` axis.
+    ent_pc: Vec<PortC>,
 }
 
 impl PGrid {
-    pub fn new(base: &Params, axes: &[Axis]) -> Result<PGrid> {
+    /// `entries`: the entry configs of the run (the batch configs `en` picks from); `base` is the first of them (or the one `--entry`). An `en` axis, when there is one, is moved to the front.
+    pub fn new(base: &Params, axes: &[Axis], entries: &[Entry]) -> Result<PGrid> {
         if axes.len() > MAXAX {
             bail!("at most {MAXAX} portfolio axes");
         }
         let base_pc = PortC::new(base)?;
+        if axes.iter().filter(|a| a.key == "en").count() > 1 {
+            bail!("the axis `en` is given twice");
+        }
+        let has_en = axes.iter().any(|a| a.key == "en");
+        let ents: Vec<&Params> = if has_en {
+            entries.iter().map(|e| &e.p).collect()
+        } else {
+            vec![base]
+        };
+        let mut order: Vec<&Axis> = axes.iter().filter(|a| a.key == "en").collect();
+        order.extend(axes.iter().filter(|a| a.key != "en"));
         let mut out = Vec::new();
         let mut np_all = 1u64;
         let mut lens = Vec::new();
-        for a in axes {
+        let (mut fu_live, mut ent_pc) = (vec![base.filt.on()], Vec::new());
+        for a in order {
             let Some(key) = PKey::parse(&a.key) else {
                 bail!("`{}` is not a portfolio key", a.key);
             };
             let mut vals: Vec<(i64, u32)> = Vec::new();
-            for (i, t) in a.vals.iter().enumerate() {
-                let mut p = base.clone();
-                p.set(&a.key, t)?;
-                if p.validate().is_err() {
-                    continue;
+            if key == PKey::Mask {
+                if entries.is_empty() {
+                    bail!("the axis `en` needs the entry configs of a batch (`--entries <file>`)");
                 }
-                check_supported(&p, base)?;
-                vals.push((key.get(&PortC::new(&p)?), i as u32));
+                for (i, t) in a.vals.iter().enumerate() {
+                    let Some(k) = entries.iter().position(|e| e.id == *t) else {
+                        bail!(
+                            "en={t}: not an entry config of --entries (first of {}: {})",
+                            entries.len(),
+                            entries
+                                .iter()
+                                .take(6)
+                                .map(|e| e.id.as_str())
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        );
+                    };
+                    if vals.iter().any(|x| x.0 == k as i64) {
+                        bail!("en={t} is listed twice");
+                    }
+                    vals.push((k as i64, i as u32));
+                }
+                fu_live = entries.iter().map(|e| e.p.filt.on()).collect();
+                for (k, e) in entries.iter().enumerate() {
+                    let mut pc = PortC::new(&e.p)?;
+                    pc.mask = k as u16;
+                    ent_pc.push(pc);
+                }
+            } else {
+                for (i, t) in a.vals.iter().enumerate() {
+                    let mut p = base.clone();
+                    p.set(&a.key, t)?;
+                    // a value is valid or not for each entry config of the run: `fu` needs a filter (`fa`), which only some of the configs have, and a line with `fu=1` takes no `reentry` — such
+                    // a value stays on the axis and `valid` refuses it for the configs it is not valid for, as the run of one config leaves it off the axis. For any other key the entry
+                    // configs must agree (nothing else is known to depend on them): a split run is asked for
+                    let oks: Vec<bool> = ents
+                        .iter()
+                        .map(|e| {
+                            let mut q = (*e).clone();
+                            q.set(&a.key, t).is_ok() && q.validate().is_ok()
+                        })
+                        .collect();
+                    if !matches!(a.key.as_str(), "fu" | "reentry")
+                        && oks.iter().any(|&x| x != oks[0])
+                    {
+                        bail!(
+                            "{}={t} is valid for some entry configs of the run and not for others: put them in separate runs",
+                            a.key
+                        );
+                    }
+                    if !oks.iter().any(|&x| x) {
+                        continue;
+                    }
+                    check_supported(&p, base)?;
+                    vals.push((key.get(&PortC::new(&p)?), i as u32));
+                }
             }
             if key.margin_axis().is_some() {
                 vals.sort();
@@ -158,8 +229,8 @@ impl PGrid {
                 texts: a.vals.clone(),
             });
         }
-        let mut strides = vec![1u64; axes.len()];
-        for k in (0..axes.len().saturating_sub(1)).rev() {
+        let mut strides = vec![1u64; out.len()];
+        for k in (0..out.len().saturating_sub(1)).rev() {
             strides[k] = strides[k + 1] * lens[k + 1];
         }
         Ok(PGrid {
@@ -167,7 +238,8 @@ impl PGrid {
             base: base_pc,
             np_all,
             strides,
-            fu_live: base.filt.on(),
+            fu_live,
+            ent_pc,
         })
     }
 
@@ -197,14 +269,25 @@ impl PGrid {
     pub fn portc(&self, cell: &Cell) -> PortC {
         let mut pc = self.base;
         for (k, a) in self.axes.iter().enumerate() {
-            a.key.set(&mut pc, a.vals[usize::from(cell[k])]);
+            let v = a.vals[usize::from(cell[k])];
+            if a.key == PKey::Mask {
+                // the entry config first (it is the first axis): its own `fu`, then the axes of the spec over it
+                pc = self.ent_pc[v as usize];
+            } else {
+                a.key.set(&mut pc, v);
+            }
         }
         pc
     }
 
-    /// The combined rule of the keys: `fu` needs `reentry = 0` when the candidates are filtered.
+    /// The combined rule of the keys: `fu` needs a filter on the entry config and `reentry = 0`; a line that carries `fu=1` takes no `reentry` ≠ 0 whatever the axis `fu` says. (A run of one config
+    /// never holds `fu` for a config without a filter, nor `reentry` ≠ 0 for a line with `fu=1` — those values are refused on the axis; in a run over entry configs they stay for the configs they
+    /// are valid for and are refused here for the others.)
     pub fn valid(&self, pc: &PortC) -> bool {
-        !(self.fu_live && pc.fu && pc.reentry != 0)
+        let m = usize::from(pc.mask);
+        // the `fu` the entry line itself carries (a value of the axis `fu` overrides `pc.fu`, not this)
+        let baked = self.ent_pc.get(m).map_or(self.base.fu, |e| e.fu);
+        !((pc.fu && (!self.fu_live[m] || pc.reentry != 0)) || (baked && pc.reentry != 0))
     }
 
     /// The variant id of a cell of exit config `e` (the exit config is the slow index).

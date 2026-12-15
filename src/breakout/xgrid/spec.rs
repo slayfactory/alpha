@@ -2,15 +2,21 @@
 //! and the check that every variant stays inside the supported key set of the table (otherwise the field is named and the variant refused).
 
 use super::kernel::ExitC;
+use super::mask::Entry;
 use super::pgrid::PGrid;
 use super::walk::PortC;
 use crate::breakout::params::{parse_variant_on, Params};
 use anyhow::{bail, Context, Result};
 
-/// Keys of the portfolio part of a variant (they never change a trade, only which signals trade).
-pub const PORT_KEYS: [&str; 10] = [
-    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu",
+/// Keys of the portfolio part of a variant (they never change a trade, only which signals trade). `en` (TK-1112) picks the entry config of a batch: it changes which signals exist, but only by
+/// masks over the one superset table, so it is walked like a portfolio key.
+pub const PORT_KEYS: [&str; 11] = [
+    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en",
 ];
+
+/// The key of the entry-config axis and the value that stands for every config of the entries file.
+pub const ENTRY_KEY: &str = "en";
+pub const ENTRY_ALL: &str = "all";
 
 #[derive(Clone, Debug)]
 pub struct Axis {
@@ -184,20 +190,20 @@ fn rule_index(name: &str, fire_names: &[String]) -> Result<Option<usize>> {
     }
 }
 
-/// `xr=NAME` out of a cell line: (the line without it, the name).
-fn take_rule(line: &str) -> (String, Option<String>) {
-    let mut rule = None;
+/// `<prefix>VALUE` (`xr=`, `en=`) out of a cell line: (the line without it, the value).
+fn take_key(line: &str, prefix: &str) -> (String, Option<String>) {
+    let mut val = None;
     let kept: Vec<&str> = line
         .split_whitespace()
-        .filter(|t| match t.strip_prefix("xr=") {
+        .filter(|t| match t.strip_prefix(prefix) {
             Some(v) => {
-                rule = Some(v.to_string());
+                val = Some(v.to_string());
                 false
             }
             None => true,
         })
         .collect();
-    (kept.join(" "), rule)
+    (kept.join(" "), val)
 }
 
 fn radix(mut i: u64, axes: &[Axis]) -> Vec<usize> {
@@ -221,17 +227,27 @@ impl Source {
         side: i64,
         lat_ms: i64,
         fire_names: &[String],
+        entries: &[Entry],
     ) -> Result<Source> {
         let (mut ex_ax, mut po_ax) = (Vec::new(), Vec::new());
-        for a in axes {
+        for mut a in axes {
+            if a.key == ENTRY_KEY && a.vals.len() == 1 && a.vals[0] == ENTRY_ALL {
+                a.vals = entries.iter().map(|e| e.id.clone()).collect();
+            }
             if PORT_KEYS.contains(&a.key.as_str()) {
                 po_ax.push(a);
             } else {
                 ex_ax.push(a);
             }
         }
+        if entries.len() > 1 && !po_ax.iter().any(|a| a.key == ENTRY_KEY) {
+            bail!(
+                "the entries file has {} configs: pick them with an `en = <id> …` axis (or `en = all`)",
+                entries.len()
+            );
+        }
         // every value of a portfolio axis must parse, validate and stay inside the supported set (checked inside `PGrid::new`); an exit value is checked when its config is compiled
-        let pgrid = PGrid::new(base, &po_ax)?;
+        let pgrid = PGrid::new(base, &po_ax, entries)?;
         let src = Source::Grid {
             base: base.clone(),
             exit_axes: ex_ax,
@@ -259,6 +275,7 @@ impl Source {
         side: i64,
         lat_ms: i64,
         fire_names: &[String],
+        entries: &[Entry],
     ) -> Result<Source> {
         let (mut names, mut exits, mut ports) = (Vec::new(), Vec::new(), Vec::new());
         for line in text.lines() {
@@ -266,8 +283,22 @@ impl Source {
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
-            // `xr=<fire column>` is not an engine key: taken out of the line before the engine parses it
-            let (line, rule) = take_rule(line);
+            // `xr=<fire column>` and `en=<entry id>` are not engine keys: taken out of the line before the engine parses it
+            let (line, rule) = take_key(line, "xr=");
+            let (line, en) = take_key(&line, "en=");
+            // the line is a variant of its entry config (`fu` needs that config's filter): parsed and checked on it
+            let ek = match (&en, entries.len()) {
+                (Some(id), _) => {
+                    Some(entries.iter().position(|e| e.id == *id).with_context(|| {
+                        format!("{line}: en={id} is not an entry config of --entries")
+                    })?)
+                }
+                (None, n) if n > 1 => {
+                    bail!("{line}: the entries file has {n} configs: name one with `en=<id>`")
+                }
+                (None, _) => None,
+            };
+            let base = ek.map_or(base, |k| &entries[k].p);
             let (id, p) = parse_variant_on(&line, base).with_context(|| line.to_string())?;
             check_supported(&p, base).with_context(|| id.clone())?;
             names.push(id);
@@ -276,7 +307,11 @@ impl Source {
                 ec.rule = rule_index(&r, fire_names)?;
             }
             exits.push(ec);
-            ports.push(PortC::new(&p)?);
+            let mut pc = PortC::new(&p)?;
+            if let Some(k) = ek {
+                pc.mask = k as u16;
+            }
+            ports.push(pc);
         }
         Ok(Source::List {
             names,

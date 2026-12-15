@@ -10,6 +10,7 @@ pub mod batch;
 pub mod eval;
 pub mod index;
 pub mod kernel;
+pub mod mask;
 pub mod out;
 pub mod pgrid;
 pub mod select;
@@ -32,6 +33,8 @@ pub struct XOpts {
     pub tables: Vec<PathBuf>,
     pub graph: Option<PathBuf>,
     pub entry: String,
+    /// TK-1112: the entry lines of a batch (one per config); the spec's `en` axis picks among them (instead of `entry`, which is then empty).
+    pub entries: Option<PathBuf>,
     pub spec: Option<PathBuf>,
     pub variants: Option<PathBuf>,
     pub out: PathBuf,
@@ -48,11 +51,39 @@ pub struct XOpts {
     pub xe_cols: Option<String>,
 }
 
+/// Which table of a directory a run walks: the one config named by `--entry` (a single table, or a config of a batch cut out as its view), or the superset of a batch with the rows of each entry
+/// config of `--entries` as a mask (TK-1112).
+#[derive(Clone, Copy)]
+enum Pick<'a> {
+    One(&'a str),
+    Masked(&'a [mask::Entry]),
+}
+
+type Slot = Result<(table::Table, kernel::RuleTab, Vec<Vec<u32>>)>;
+
+/// One window directory: its table, its rule columns (beside the table, `breakout xcols` run on it; for a masked batch beside its superset, in `super/`) and the entry masks.
+fn read_window(dir: &std::path::Path, pick: Pick) -> Slot {
+    let (t, masks, xdir) = match pick {
+        Pick::One(id) => (batch::read_table(dir, id)?, Vec::new(), dir.to_path_buf()),
+        Pick::Masked(es) => {
+            let (t, m) = mask::read_masked(dir, es)?;
+            (t, m, dir.join("super"))
+        }
+    };
+    let rt = if xdir.join("xcols.json").exists() {
+        let x = xcols::Xcols::read(&xdir)?;
+        x.check_rows(&t.sigs, &t.meta.syms)?;
+        kernel::RuleTab::from_xcols(&x)
+    } else {
+        kernel::RuleTab::default()
+    };
+    Ok((t, rt, masks))
+}
+
 /// Tables of the windows, chronological by the first owned day.
-fn load_views(dirs: &[PathBuf], threads: usize, entry_id: &str) -> Result<Vec<walk::View>> {
+fn load_views(dirs: &[PathBuf], threads: usize, pick: Pick) -> Result<Vec<walk::View>> {
     // tables are read (and indexed) in parallel, `threads` at a time
     let next = std::sync::atomic::AtomicUsize::new(0);
-    type Slot = Result<(table::Table, kernel::RuleTab)>;
     let slots: Vec<std::sync::Mutex<Option<Slot>>> =
         dirs.iter().map(|_| std::sync::Mutex::new(None)).collect();
     std::thread::scope(|sc| {
@@ -62,17 +93,7 @@ fn load_views(dirs: &[PathBuf], threads: usize, entry_id: &str) -> Result<Vec<wa
                 if i >= dirs.len() {
                     break;
                 }
-                let r = batch::read_table(&dirs[i], entry_id).and_then(|t| {
-                    // the rule columns beside the table, when `breakout xcols` has been run on it
-                    let rt = if dirs[i].join("xcols.json").exists() {
-                        let x = xcols::Xcols::read(&dirs[i])?;
-                        x.check_rows(&t.sigs, &t.meta.syms)?;
-                        kernel::RuleTab::from_xcols(&x)
-                    } else {
-                        kernel::RuleTab::default()
-                    };
-                    Ok((t, rt))
-                });
+                let r = read_window(&dirs[i], pick);
                 if let Ok(mut g) = slots[i].lock() {
                     *g = Some(r);
                 }
@@ -90,9 +111,10 @@ fn load_views(dirs: &[PathBuf], threads: usize, entry_id: &str) -> Result<Vec<wa
     tbs.sort_by(|a, b| a.0.meta.own_lo.cmp(&b.0.meta.own_lo));
     let views: Vec<walk::View> = tbs
         .into_iter()
-        .map(|(t, rt)| {
+        .map(|(t, rt, masks)| {
             let mut v = walk::View::new(t);
             v.rules = rt;
+            v.masks = masks;
             v
         })
         .collect();
@@ -160,17 +182,41 @@ fn write_xe(views: &[walk::View], cols: &str, out: &std::path::Path) -> Result<(
 
 pub fn run(o: XOpts) -> Result<()> {
     let t0 = Instant::now();
-    // a directory with `xbatch.json` is a batch of entry configs (part B): the table of the config named by the first token of `--entry`; any other directory is a single table
+    let base0 = base_of(o.graph.as_deref())?;
+    // a directory with `xbatch.json` is a batch of entry configs (part B): the table of the config named by the first token of `--entry`, or — with `--entries` — its superset table with
+    // the rows of every entry config as a mask (the spec's `en` axis walks them in one run, TK-1112); any other directory is a single table
+    let entries: Vec<mask::Entry> = match &o.entries {
+        Some(f) => {
+            if !o.entry.trim().is_empty() {
+                bail!("xgrid: --entry and --entries are two ways to name the entry config(s): give one");
+            }
+            mask::parse_entries(
+                &fs::read_to_string(f).with_context(|| f.display().to_string())?,
+                &base0,
+            )
+            .with_context(|| format!("--entries {}", f.display()))?
+        }
+        None => Vec::new(),
+    };
     let entry_id = o.entry.split_whitespace().next().unwrap_or("");
-    let views = load_views(&o.tables, o.threads, entry_id)?;
+    let pick = if entries.is_empty() {
+        Pick::One(entry_id)
+    } else {
+        Pick::Masked(&entries)
+    };
+    let views = load_views(&o.tables, o.threads, pick)?;
     if views.is_empty() {
         bail!("xgrid: no tables");
     }
     let m0 = &views[0].tb.meta;
     let load_s = t0.elapsed().as_secs_f64();
-    let base0 = base_of(o.graph.as_deref())?;
-    let (_, base) =
-        parse_variant_on(&o.entry, &base0).with_context(|| format!("--entry `{}`", o.entry))?;
+    let base = if entries.is_empty() {
+        parse_variant_on(&o.entry, &base0)
+            .with_context(|| format!("--entry `{}`", o.entry))?
+            .1
+    } else {
+        entries[0].p.clone()
+    };
     let want = format!("{base:?}");
     for v in &views {
         if v.tb.meta.params_debug != want {
@@ -197,10 +243,16 @@ pub fn run(o: XOpts) -> Result<()> {
             side,
             lat_ms,
             &views[0].rules.names,
+            &entries,
         )?,
-        (None, Some(v)) => {
-            spec::Source::from_lines(&base, &text_of(v)?, side, lat_ms, &views[0].rules.names)?
-        }
+        (None, Some(v)) => spec::Source::from_lines(
+            &base,
+            &text_of(v)?,
+            side,
+            lat_ms,
+            &views[0].rules.names,
+            &entries,
+        )?,
         _ => bail!("xgrid: exactly one of --spec / --variants"),
     };
     if o.parity {
@@ -289,6 +341,7 @@ pub fn run(o: XOpts) -> Result<()> {
         "signals": sigs,
         "rank": o.rank,
         "fc": o.fc,
+        "entry_configs": entries.len(),
     });
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
     eprintln!(
