@@ -13,24 +13,29 @@ Row: n/a — a tool; no trading claim. Metrics: n/a (speed and table equality on
 
 ## Measured (srv, 8 threads, engine lock held, signal cache warm; the srv was shared: load 4–10 during the runs)
 
-Parity: **0 different** in 372 config-tables (16 windows × 2 configs = 32; 5 windows × 4 configs = 20; 5 × 8 = 40; 5 × 32 = 160 on the merged binary; 3 × 8 + 3 × 32 = 120 again on the final binary) — each byte-equal in `xtable.bin`, `xtable.json` and the lot index; the sets include `nc24` on/off (0 / 190000: the two streams overlap, y08 N = 4 has 430 stream rows and 129 union rows), 100k…450k, `e` 0.2 / 0.25 / 0.3, night `s0004` on/off, hot `h3n`, `fu = 0` and `fu = 1`. Unit tests (7 batch tests + the lead's): 49 passed on srv; clippy clean on srv; `cargo fmt --check` clean.
+Parity: **0 different** in 412 config-tables (16 windows × 2 configs = 32; 5 windows × 4 configs = 20; 5 × 8 = 40; 5 × 32 = 160 on the first merged binary; 3 × 8 + 3 × 32 = 120 on the second; on the final merged binary (lead head d9477ab7c) wa × 32 configs = 32 and wa × the 8-config `natr_min` / `fv` set = 8) — each byte-equal in `xtable.bin`, `xtable.json` and the lot index. The sets include `nc24` on/off (0 / 190000: the two streams overlap, y08 N = 4 has 430 stream rows and 129 union rows), 100k…450k, `e` 0.2 / 0.25 / 0.3, night `s0004` on/off, hot `h3n`, `fu = 0` and `fu = 1`, and (wa, 8 configs, `batch_cfgs.py v`) `natr_min` 0.3 / 0.4 / 0.5 (streams 214 / 130 / 88 rows) and the filter threshold / direction `fv` 0.5 and 1.0, `fo` hi and lo (10, 0 and 120 dropped rows on the 130-row stream). Unit tests (7 batch tests + the lead's): 55 passed on srv; clippy clean on srv; `cargo fmt --check` clean.
 
 Rows (walked = signals with lots built; «single» = what N single tables walk): N = 2: union 86 / stream 172 on y08, walked 67 vs 121; N = 8 (y08): union 183, walked 144 vs 467; N = 32: y08 union 213, walked 175 vs 1 633 (9.3×), m03 234, 190 vs 1 990 (10.5×), wa 304, 216 vs 2 259 (10.5×). The four distinct `SigCfg` streams of the N = 8 y08 set sum to 320 rows, the union is 183: 43 % of the rows are shared across `nc24` / `e` values besides the full sharing across filters.
 
-Wall of one whole `breakout tick` call (window → tables), median of 3 repetitions, seconds; `single` = one table per line (`P42_XTABLE`, the engine's own portfolio run per variant kept, as today), `single-lean` = the same with `P42_SIGSX_ONLY` (table work only), `batch` = `P42_XBATCH` + `P42_SIGSX_ONLY`, `batch-full` = batch with the engine's portfolio run kept:
+Wall of one whole `breakout tick` call (window → tables), seconds, the three runs of each cell in the order they ran (srv shared, load 4–10; 8 threads; engine lock held; signal cache warm). Two like-for-like pairs — the pairs do the same work except the table path:
 
-| N | window | single | single-lean | batch | batch-full | table stage wall (phase 2): single-lean → batch |
-|---|---|---|---|---|---|---|
-| 2 | m03 | 12.3 | 13.2 | 8.1 | 8.0 | 7.1 → 3.3 |
-| 2 | wa | 18.5 | 17.3 | 12.9 | 10.4 | 8.1 → 3.2 |
-| 8 | m03 | 12.9 | 18.3 | 10.5 | 12.0 | 9.8 → 4.2 |
-| 8 | wa | 24.8 | 20.9 | 12.4 | 17.2 | 10.8 → 4.5 |
-| 32 | m03 | 31.3 | 30.9 | 8.7 | 11.6 | 25.5 → 3.7 |
-| 32 | wa | 36.5 | 30.0 | 11.9 | 14.2 | 21.3 → 4.0 |
+* WITHOUT the engine's own portfolio run per variant (`P42_SIGSX_ONLY`): `single-lean` (one table per line, `P42_XTABLE`) against `batch` (`P42_XBATCH`).
+* WITH the portfolio run kept: `single` (`P42_XTABLE`) against `batch-full` (`P42_XBATCH`). Comparing `single` with `batch` is NOT like for like (the batch row skips the portfolio runs) and is not used here.
 
-CPU (user + sys, s) at N = 32: single 206 / 182, batch 36.5 / 44 (m03 / wa) — 5× less; at N = 8: 64 / 75 → 35 / 42; at N = 2: 31 / 37 → 28 / 36. Engine idle share (of 8 threads): single N = 32 18–34 % idle (busy), batch 46–56 % idle: after the batch the call is bound by what is not table work (start-up and phase 1 from the signal cache, 4–9 s). The batch build alone (all threads, N = 32): 3.1 s y08, 3.0 s m03, 4.5 s wa; read back 0.3–0.5 s; the views of all 32 configs 1.0–2.3 s in total (0.03–0.07 s per config); the batch files 172–386 MB at N = 32.
+| N | window | single-lean | batch | single | batch-full |
+|---|---|---|---|---|---|
+| 2 | wa | 15.4 / 17.3 / 19.4 | 13.4 / 11.2 / 12.9 | 18.5 / 17.0 / 20.6 | 10.1 / 11.2 / 10.4 |
+| 2 | m03 | 13.2 / 11.1 / 13.8 | 8.1 / 8.1 / 11.2 | 12.2 / 12.4 / 12.3 | 7.9 / 8.0 / 9.7 |
+| 8 | wa | 20.9 / 16.8 / 21.8 | 12.4 / 12.3 / 15.8 | 24.8 / 16.8 / 25.5 | 18.0 / 13.2 / 17.2 |
+| 8 | m03 | 18.3 / 13.8 / 18.4 | 9.0 / 10.5 / 10.9 | 11.6 / 12.9 / 16.8 | 12.3 / 11.1 / 12.0 |
+| 32 | wa | 30.0 / 30.4 / 27.3 | 13.0 / 11.9 / 11.6 | 34.7 / 36.5 / 40.0 | 13.5 / 14.6 / 14.2 |
+| 32 | m03 | 30.9 / 28.3 / 48.2 | 8.4 / 8.7 / 11.4 | 31.3 / 29.4 / 40.0 | 9.5 / 11.6 / 12.7 |
 
-Noise: the spread of a cell over 3 repetitions is up to ±30 % at N ≤ 8 (srv load), so the N = 2 and N = 8 cells say «about 1.5–2× faster»; N = 32 is 3–4× (whole call) and 5–7× (table stage) with spreads that do not overlap.
+Reading: at N = 32 the batch is faster in both pairs and the runs do not overlap (wa 11.6–13.0 against 27.3–30.4 without the portfolio run, 13.5–14.6 against 34.7–40.0 with it; m03 the same). At N = 2 the batch is faster on the medians of every wa / m03 cell by 4–8 s, but single runs overlap (m03 batch 11.2 against single-lean 11.1). At N = 8 the without-portfolio pair separates (wa 12.3–15.8 against 16.8–21.8, m03 9.0–10.9 against 13.8–18.4); the with-portfolio pair at N = 8 does NOT separate on m03 (batch-full 11.1–12.3 against single 11.6–16.8) and only partly on wa (13.2–18.0 against 16.8–25.5): there the table work is a small part of a call that is mostly the engine's own portfolio runs and start-up.
+
+What the batch wall contains: the whole call — start-up, phase 1 (from the signal cache), phase 2 with the batch build on all threads, and the batch write. It does NOT contain (a) the read-back of the batch and the views of its configs, which the evaluator pays per window: at N = 32 read-back 0.3–0.7 s and all 32 views 1.0–2.3 s in total (y08 0.31 + 1.03, wa 0.46 + 1.66, m03 0.50 + 2.27; at N = 8 0.2–0.8 s and 0.3–0.6 s; N = 2 not timed) — adding them, the batch at N = 32 on wa is about 14 s instead of 11.9 s (median) and still 2× below `single-lean`; (b) any `xref-*.csv`: the batch hook writes none, and the single hook writes them only with `P42_XCELLS`, which was not set in these runs, so neither side wrote xref files here.
+
+Table stage alone (the engine's `phase 2 wall` line, medians of the 3 runs; `single-lean` → `batch`, both without portfolio runs): N = 2: wa 8.1 → 3.2, m03 7.1 → 3.3; N = 8: 10.8 → 4.5, 9.8 → 4.2; N = 32: 21.3 → 4.0 (wa), 25.5 → 3.7 (m03). CPU (user + sys, s, median) without portfolio runs, `single-lean` → `batch`: N = 32 176 → 44 (wa), 186 → 36.5 (m03); N = 8 71 → 42, 62 → 35; N = 2 40 → 36, 30 → 28; with them, `single` → `batch-full`: N = 32 182 → 50 (wa), 206 → 39 (m03). Engine idle share of 8 threads: single N = 32 18–34 % (busy), batch 46–56 %: after the batch the call is bound by what is not table work (start-up and phase 1 from the signal cache, 4–9 s). The batch build alone (all threads, N = 32): 3.1 s y08, 3.0 s m03, 4.3–4.5 s wa; the batch files 172–386 MB at N = 32.
 
 ## Weak points
 
@@ -38,10 +43,10 @@ Noise: the spread of a cell over 3 repetitions is up to ±30 % at N ≤ 8 (srv l
 * Rows are shared only between equal signal content. A different `e` changes `TSig::zone` (and the signal minute): such rows are separate rows even when the fill is the same; 43 % shared across the nc24 / e axes in the measured set, 100 % across filters. A key built on the entry decision (fill ms / price) instead of the content would share more (next step).
 * The identity ignores `lv`, `lv_n`, `deep`, `pa` on the argument that the table and the base config do not read them (`lvs`, `lq`, line signals): true for `table::build`'s accepted configs, but it is an argument over the code, not a measured fact for a run with `lvs` (then `lv` stays in the key: tested).
 * Parity compares the batch with the single `table::build` on the same streams; it does not re-prove the table against the engine (the lead's `xref` parity does that) and it takes the streams / skip sets as the engine hands them to the hook. The batch hook writes no `xref-*.csv` (`P42_XCELLS` is read by the single hook only).
-* Timings are from a shared srv (load 4–10, other builds and runs) with a warm signal cache; no cold-cache batch run was timed. The wall of the call is now bounded by the start-up and phase 1 (4–9 s), so N = 2 gains little in absolute seconds.
+* Timings are from a shared srv (load 4–10, other builds and runs) with a warm signal cache; no cold-cache batch run was timed; 3 runs per cell, so the cells say «separates / does not separate», not a ratio. The wall of the call is now bounded by the start-up and phase 1 (4–9 s), so N = 2 gains little in absolute seconds, and at N = 8 the with-portfolio pair hardly separates.
 * Memory: the collector copies each stream and skip set, the per-row tables of the whole union are alive until assembly (about the size of the final union table: 50–400 MB per window at N = 32).
 
 ## Development paths
 
 * What works: one union table per window with masks; the view equals the single table to the byte; the table stage costs about the same for N = 8 and N = 32 (3–5 s) because the walked rows grow with the union, not with N.
-* Next: (1) the evaluator reads batches — `batch::read_table(dir, id)` in `xgrid.rs::load_views` instead of `Table::read(&dirs[i])` (id = first token of `--entry`), and `--table <window>/batch` lists; (2) a mask-direct walk (skip the `view` copy) only if the copy ever shows up — it is 0.03–0.07 s per config today; (3) share rows across `e` by keying on the entry decision, which would raise the 43 %; (4) batch phase 1 itself (the candidate scan of the minute bars shared across `nc24` thresholds and `e` values) — the part that remains per `SigCfg`; (5) write `xref` per config in the batch hook if the trade-by-trade parity of the batch is wanted.
+* Next: (1) the evaluator reads batches — `batch::read_table(dir, id)` in `xgrid.rs::load_views` instead of `Table::read(&dirs[i])` (id = first token of `--entry`), and `--table <window>/batch` lists; (2) a mask-direct walk (skip the `view` copy) only if the copy ever shows up — it is 0.03–0.07 s per config today, outside the batch wall above; (3) share rows across `e` by keying on the entry decision, which would raise the 43 %; (4) batch phase 1 itself (the candidate scan of the minute bars shared across `nc24` thresholds and `e` values) — the part that remains per `SigCfg`; (5) write `xref` per config in the batch hook if the trade-by-trade parity of the batch is wanted.
