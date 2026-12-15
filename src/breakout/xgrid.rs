@@ -13,6 +13,7 @@ pub mod index;
 pub mod kernel;
 pub mod out;
 pub mod pgrid;
+pub mod plug;
 pub mod select;
 pub mod spec;
 pub mod table;
@@ -67,8 +68,8 @@ fn load_views(dirs: &[PathBuf], threads: usize, entry_id: &str) -> Result<Vec<wa
                     break;
                 }
                 let r = batch::read_table(&dirs[i], entry_id).and_then(|t| {
-                    // the rule columns beside the table, when `breakout xcols` has been run on it
-                    let rt = if dirs[i].join("xcols.json").exists() {
+                    // the columns beside the table — the native file of `breakout xcols` and the imported parts (`xcols.<tag>.json`, `plug.rs`), merged by name — when there are any
+                    let rt = if !xcols::part_stems(&dirs[i])?.is_empty() {
                         let x = xcols::Xcols::read(&dirs[i])?;
                         x.check_rows(&t.sigs, &t.meta.syms)?;
                         kernel::RuleTab::from_xcols(&x)
@@ -268,7 +269,7 @@ pub fn run(o: XOpts) -> Result<()> {
     let res = eval::run(&views, &src, &eo)?;
     eval::write_top(&o.out, &src, &res, rank)?;
     let rate = res.variants as f64 / res.wall_s.max(1e-9);
-    let js = serde_json::json!({
+    let mut js = serde_json::json!({
         "variants": res.variants,
         "walks": res.walks,
         "invalid_variants": res.invalid,
@@ -301,6 +302,37 @@ pub fn run(o: XOpts) -> Result<()> {
         "side": side,
         "lat_ms": lat_ms,
     });
+    // the trial counter of the plug-in interface: one ledger line per run (`plug::ledger_line`), kept in run.json and appended to `ledger.jsonl` beside the run output (`P42_XLEDGER` overrides the path)
+    let spec_file = o.spec.as_ref().or(o.variants.as_ref());
+    let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
+    let used = plug::used_rules(&src, &views[0].rules.names);
+    let infos = if used.is_empty() {
+        Vec::new()
+    } else {
+        plug::col_infos(&o.tables[0]).unwrap_or_default()
+    };
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let ledger = plug::ledger_line(
+        &spec_file.map_or(String::new(), |p| p.display().to_string()),
+        &spec_text,
+        &o.entry,
+        views.len(),
+        sigs,
+        src.total(),
+        res.variants,
+        res.walks,
+        None,
+        &used,
+        &infos,
+        ts,
+    );
+    // the counter is not optional (record §F8): the default file is `ledger.jsonl` beside the run output, `P42_XLEDGER` overrides the path (one file for many runs)
+    let ledger_path = plug::ledger_path(&o.out, std::env::var_os("P42_XLEDGER"));
+    plug::append_ledger(&ledger_path, &ledger)?;
+    js["ledger"] = ledger;
+    js["ledger_file"] = serde_json::json!(ledger_path.display().to_string());
     fs::write(o.out.join("rules.txt"), views[0].rules.names.join("\n"))?;
     fs::write(o.out.join("run.json"), serde_json::to_vec_pretty(&js)?)?;
     eprintln!(

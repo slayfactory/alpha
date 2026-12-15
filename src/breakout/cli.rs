@@ -245,9 +245,30 @@ pub enum BreakoutCommand {
         ticks: Vec<PathBuf>,
         #[arg(long, default_value_t = 8)]
         threads: usize,
-        /// Check the existing columns of the tables against their rows (`rows_key`), build nothing.
+        /// Check the existing columns of the tables against their rows (`rows_key`) and the native columns against the registry, build nothing.
         #[arg(long)]
         check: bool,
+        /// TK-1112: import value columns from an engine `--ftab` CSV (`sym,sig_ms,<feature>…[,asof_ms]`; `{window}` in the path = the table's window) into the imported part `xcols.<tag>`.
+        #[arg(long)]
+        from_ftab: Option<String>,
+        /// The ftab columns to import: comma list of `name[=native][:scale[:known_at]]` (scale default 1000, known_at default `signal`; `=native` compares the import with that column).
+        #[arg(long)]
+        ftab_names: Option<String>,
+        /// TK-1112: import fire columns from an engine `P42_XE` CSV (`cell,sym,sig_ms,t_ms[,asof_ms]`) into the imported part; the exit fill is read from the tape (`--ticks`).
+        #[arg(long)]
+        from_xe: Option<String>,
+        /// The xe cells in order (cell k = the k-th name): comma list of `name[=native]`.
+        #[arg(long)]
+        xe_names: Option<String>,
+        /// Name of the imported part (`xcols.<tag>.json`); default the stem of the source file.
+        #[arg(long)]
+        tag: Option<String>,
+        /// TK-1112: export value columns (comma list) of the tables as engine ftab files `<out>/ftab-<window>.csv`.
+        #[arg(long)]
+        ftab_cols: Option<String>,
+        /// Output directory of `--ftab-cols`.
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
@@ -627,11 +648,25 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             ticks,
             threads,
             check,
+            from_ftab,
+            ftab_names,
+            from_xe,
+            xe_names,
+            tag,
+            ftab_cols,
+            out,
         } => super::xgrid::xcols::run(super::xgrid::xcols::XcOpts {
             tables,
             ticks,
             threads,
             check,
+            from_ftab,
+            ftab_names,
+            from_xe,
+            xe_names,
+            tag,
+            ftab_cols,
+            out,
         }),
         #[cfg(unix)]
         BreakoutCommand::Serve {
