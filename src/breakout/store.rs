@@ -29,7 +29,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::UNIX_EPOCH;
 
 mod fold;
+mod plain;
 pub use fold::DayHead;
+pub use plain::{PlainCounters, PlainOpts};
 
 /// Store format version (part of the L2 signal cache key).
 pub const STORE_VERSION: u32 = 2;
@@ -96,6 +98,13 @@ pub struct TickStore {
     skipped: AtomicU64,
     bad: AtomicU64,
     write_err: AtomicU64,
+    /// TK-1115: the plain cache of decoded days (`P42_PLAIN`), `None` — off.
+    plain: Option<plain::PlainCache>,
+    /// Engine-path days unpacked from the `.tk` by this process (`read`): days, ticks, thread time (the decode the plain cache replaces).
+    tk_days: AtomicU64,
+    tk_ticks: AtomicU64,
+    tk_ns: AtomicU64,
+    tk_cpu_ns: AtomicU64,
 }
 
 fn put(out: &mut Vec<u8>, mut v: u64) {
@@ -496,7 +505,13 @@ fn dir_bytes(dir: &Path) -> u64 {
 }
 
 impl TickStore {
+    /// The store as the command line gives it; the plain cache comes from the environment (`P42_PLAIN`, see `plain.rs`).
     pub fn open(o: &StoreOpts) -> std::io::Result<TickStore> {
+        TickStore::open_with(o, PlainOpts::from_env().as_ref())
+    }
+
+    /// `open` with the plain cache given explicitly (`None` — without it).
+    pub fn open_with(o: &StoreOpts, plain: Option<&PlainOpts>) -> std::io::Result<TickStore> {
         fs::create_dir_all(&o.dir)?;
         let used = dir_bytes(&o.dir);
         let s = TickStore {
@@ -514,6 +529,17 @@ impl TickStore {
             skipped: AtomicU64::new(0),
             bad: AtomicU64::new(0),
             write_err: AtomicU64::new(0),
+            plain: plain.and_then(|po| match plain::PlainCache::open(po, &o.dir) {
+                Ok(c) => Some(c),
+                Err(e) => {
+                    eprintln!("plain cache: {} not opened: {e}", po.dir.display());
+                    None
+                }
+            }),
+            tk_days: AtomicU64::new(0),
+            tk_ticks: AtomicU64::new(0),
+            tk_ns: AtomicU64::new(0),
+            tk_cpu_ns: AtomicU64::new(0),
         };
         s.check_limits();
         Ok(s)
@@ -531,9 +557,64 @@ impl TickStore {
     }
 
     /// A day from the store for the engine (trades without quantity); `None` — no file, stale, corrupted (counted) — the caller reads the zip.
+    /// With the plain cache on (`P42_PLAIN`) the decoded columns of the day are mapped instead of unpacked; a day found stale or absent is unpacked from
+    /// the `.tk` as before and its columns are written for the next read.
     pub fn read(&self, name: &str, date: &str, meta: &SrcMeta) -> Option<(Vec<Tick>, LoadStat)> {
-        self.read_with(name, date, meta, false)
-            .map(|d| (d.ticks, d.stat))
+        let Some(pc) = &self.plain else {
+            return self.read_tk(name, date, meta);
+        };
+        let tk_path = self.path(name, date);
+        let tk = fs::metadata(&tk_path).ok().and_then(|m| SrcMeta::of(&m));
+        if let Some(tk) = &tk {
+            if let plain::Probe::Hit(v, st) = pc.read(name, date, tk, meta) {
+                self.hit.fetch_add(1, Ordering::Relaxed);
+                return Some((v, st));
+            }
+        }
+        let r = self.read_tk(name, date, meta);
+        // the `.tk` must be the file the key was taken from: replaced during the unpacking — no write (the next read writes)
+        let again = fs::metadata(&tk_path).ok().and_then(|m| SrcMeta::of(&m));
+        if let (Some((v, st)), Some(tk), true) = (&r, &tk, tk == again) {
+            pc.write(name, date, (tk, meta), v, st);
+        }
+        r
+    }
+
+    /// The engine path of the `.tk`: the header and block A, unpacked (timed: the cost the plain cache replaces).
+    fn read_tk(&self, name: &str, date: &str, meta: &SrcMeta) -> Option<(Vec<Tick>, LoadStat)> {
+        let (t0, c0) = (std::time::Instant::now(), plain::thread_cpu_ns());
+        let r = self
+            .read_with(name, date, meta, false)
+            .map(|d| (d.ticks, d.stat));
+        if let Some((v, _)) = &r {
+            self.tk_days.fetch_add(1, Ordering::Relaxed);
+            self.tk_ticks.fetch_add(v.len() as u64, Ordering::Relaxed);
+            self.tk_ns
+                .fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+            self.tk_cpu_ns
+                .fetch_add(plain::thread_cpu_ns().saturating_sub(c0), Ordering::Relaxed);
+        }
+        r
+    }
+
+    /// Path of the plain file of a day (`None` — the cache is off).
+    pub fn plain_path(&self, name: &str, date: &str) -> Option<PathBuf> {
+        self.plain.as_ref().map(|c| c.path(name, date))
+    }
+
+    /// Counters of the plain cache (`None` — off) and of the `.tk` unpacking of this process: days, ticks, nanoseconds.
+    pub fn plain_counters(&self) -> Option<PlainCounters> {
+        self.plain.as_ref().map(plain::PlainCache::counters)
+    }
+
+    /// Days, ticks, wall ns and thread CPU ns of the `.tk` unpacking.
+    pub fn tk_unpack(&self) -> (u64, u64, u64, u64) {
+        (
+            self.tk_days.load(Ordering::Relaxed),
+            self.tk_ticks.load(Ordering::Relaxed),
+            self.tk_ns.load(Ordering::Relaxed),
+            self.tk_cpu_ns.load(Ordering::Relaxed),
+        )
     }
 
     /// A whole day from the store (trades and quantity) for features; `None` — as for `read`.
@@ -661,6 +742,43 @@ impl TickStore {
             } else {
                 ""
             }
-        )
+        ) + &self.unpack_line()
+    }
+
+    /// Where the time of the engine path went: `.tk` unpacking against the plain cache — days, ticks, wall and thread CPU seconds, CPU ns a tick (TK-1115).
+    fn unpack_line(&self) -> String {
+        let (days, ticks, ns, cpu) = self.tk_unpack();
+        if days == 0 && self.plain.is_none() {
+            return String::new();
+        }
+        let per = |ns: u64, t: u64| if t == 0 { 0.0 } else { ns as f64 / t as f64 };
+        let sec = |ns: u64| ns as f64 / 1e9;
+        let mut s = format!(
+            "\ntick-store read: .tk unpack {days} days, {ticks} ticks, wall {:.2} s, cpu {:.2} s ({:.1} ns a tick cpu)",
+            sec(ns),
+            sec(cpu),
+            per(cpu, ticks)
+        );
+        if let Some(p) = &self.plain {
+            let c = p.counters();
+            s += &format!(
+                "; plain {} days, {} ticks, wall {:.2} s, cpu {:.2} s ({:.1} ns a tick cpu), write wall {:.2} s cpu {:.2} s, stale {} bad {} written {} skipped {} write_err {}, {:.2} GB{}",
+                c.hit,
+                c.hit_ticks,
+                sec(c.hit_ns),
+                sec(c.hit_cpu_ns),
+                per(c.hit_cpu_ns, c.hit_ticks),
+                sec(c.write_ns),
+                sec(c.write_cpu_ns),
+                c.stale,
+                c.bad,
+                c.written,
+                c.skipped,
+                c.write_err,
+                c.used_bytes as f64 / f64::from(1u32 << 30),
+                if p.is_read_only() { " (read-only)" } else { "" }
+            );
+        }
+        s
     }
 }
