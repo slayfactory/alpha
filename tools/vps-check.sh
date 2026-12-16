@@ -154,10 +154,10 @@ EOS
   RC=$?
 elif [ "$CHECK_HOST" = deck ]; then
   # Deck: one check at a time (flock), the per-check dir and the tarball are removed after the run, ~/alpha-target stays; cargo only through sdk-run
-  ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && flock -w 7200 $DROOT/.lock env ALPHA_TICKET=$LABEL CARGO_TARGET_DIR=$TGT nice -n 10 /home/deck/.local/bin/sdk-run bash -c '$CMD'; RC=\$?; cd /; rm -rf $SRC $ARCR; exit \$RC"
+  ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && flock -w 7200 $DROOT/.lock env ALPHA_TICKET=$LABEL CARGO_TARGET_DIR=$TGT nice -n 10 /home/deck/.local/bin/sdk-run bash -c 'set -o pipefail; $CMD'; RC=\$?; cd /; rm -rf $SRC $ARCR; exit \$RC"
   RC=$?
 else
-ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC   && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && export PATH=\$HOME/.cargo/bin:\$PATH && flock -w 7200 /opt/alpha-compute/.build.lock env ALPHA_TICKET=$LABEL nice -n 5 /opt/alpha-compute/sweep.sh run $TGT bash -c '$CMD'; RC=\$?; rm -rf $SRC; exit \$RC"   # TK-614: we clean up our own sources directory (≈160 MB) ourselves — the sweep timer on Sofia does not run, leftovers piled up (6 pcs = 1 GB)
+ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC   && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && export PATH=\$HOME/.cargo/bin:\$PATH && flock -w 7200 /opt/alpha-compute/.build.lock env ALPHA_TICKET=$LABEL nice -n 5 /opt/alpha-compute/sweep.sh run $TGT bash -c 'set -o pipefail; $CMD'; RC=\$?; rm -rf $SRC; exit \$RC"   # TK-614: we clean up our own sources directory (≈160 MB) ourselves — the sweep timer on Sofia does not run, leftovers piled up (6 pcs = 1 GB)
 RC=$?
 fi
 set -e
