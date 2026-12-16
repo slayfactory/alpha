@@ -69,6 +69,9 @@ pub struct Cfg {
     pub sample: usize,
     /// F4: write the identity (window, symbol, level, signal ms) of the rows each action changes (`need`) and of its pool to `SigNull::ident` (`signull-ident.csv`), for the check against the engine's trades.
     pub ident: bool,
+    /// TK-1117 (the family null): the identity of the feature code (its hash, as a number; 0 — none). It is mixed with the column name of an entry into the base seed of the entry's draw stream (`stream_seed`),
+    /// so two features — two columns of one run, or the same column of two different codes — never draw the same numbers, and a rerun of the same feature draws the same bits.
+    pub stream: u64,
 }
 
 impl Default for Cfg {
@@ -84,6 +87,7 @@ impl Default for Cfg {
             keep: false,
             sample: 0,
             ident: false,
+            stream: 0,
         }
     }
 }
@@ -120,6 +124,9 @@ pub struct Pool {
     pub need: [u32; STRATA],
     pub pool: [u32; STRATA],
     pub need_rows: Vec<u32>,
+    /// The draw takes the rows with the LARGEST numbers of the stream (the complement of every number): the entries that drop the low end of a column (`fo=lo`) draw from the other end of the numbers than the
+    /// entries that drop the high end, as their real sets lie at the two ends of the column (TK-1117: the same smallest numbers for both made the null's two ends one set).
+    pub rev: bool,
 }
 
 impl Default for Pool {
@@ -129,6 +136,7 @@ impl Default for Pool {
             need: [0; STRATA],
             pool: [0; STRATA],
             need_rows: Vec::new(),
+            rev: false,
         }
     }
 }
@@ -163,6 +171,8 @@ impl Pool {
         scratch: &mut Vec<(u64, u32)>,
         mut take: impl FnMut(u32),
     ) {
+        let rev = self.rev;
+        let num = move |r: u32| if rev { !num(r) } else { num(r) };
         let want = |s: usize| self.need[s].min(self.pool[s]);
         // the strata that need a choice (0 < want < pool) get a slice of one buffer of (number, id)
         let mut at = [usize::MAX; STRATA];
@@ -218,6 +228,53 @@ pub fn draw_seed(seed: u64, d: u64, v: usize) -> u64 {
     let mut x =
         seed ^ (d + 1).wrapping_mul(0xA24B_AED4_963E_E407) ^ (v as u64 + 1).wrapping_mul(GOLDEN);
     splitmix(&mut x)
+}
+
+/// The base seed of the stream of one feature (TK-1117): the run's seed mixed with the identity of the feature code (`code`, 0 — none) and the column name (`col`, empty — none). With neither it is `seed` itself
+/// (the rule axis of a run without a code identity draws as before); otherwise every (code, column) has its own stream, the same bits on every rerun (a fixed FNV-1a of the name, no process state).
+pub fn stream_seed(seed: u64, code: u64, col: &str) -> u64 {
+    if code == 0 && col.is_empty() {
+        return seed;
+    }
+    let mut h: u64 = 0xCBF2_9CE4_8422_2325;
+    for b in col.bytes() {
+        h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01B3);
+    }
+    let mut x = seed ^ code.wrapping_mul(0xD6E8_FEB8_6659_FD93) ^ h.wrapping_mul(GOLDEN);
+    let _ = splitmix(&mut x);
+    splitmix(&mut x)
+}
+
+/// The stream of an entry's draws: the base seed of its column under the run's code identity, and whether it draws from the high end of the numbers (`fo=lo`: the entry drops the low end of the column).
+pub fn mask_stream(e: &Entry, cfg: &Cfg) -> (u64, bool) {
+    (
+        stream_seed(cfg.seed, cfg.stream, &e.p.filt.name),
+        e.p.filt.hi == Some(false),
+    )
+}
+
+/// The distinct base seeds of the actions of a block and, per action, the index of its seed: the numbers of a (draw, window) are made once per distinct seed, the cells of one column share them.
+struct Streams {
+    seeds: Vec<u64>,
+    slot: Vec<usize>,
+}
+
+impl Streams {
+    fn of(bkeys: &[usize], per_key: &[(u64, bool)]) -> Streams {
+        let mut seeds: Vec<u64> = Vec::new();
+        let mut slot = vec![0usize; per_key.len()];
+        for &kid in bkeys {
+            let sd = per_key[kid].0;
+            slot[kid] = match seeds.iter().position(|&x| x == sd) {
+                Some(i) => i,
+                None => {
+                    seeds.push(sd);
+                    seeds.len() - 1
+                }
+            };
+        }
+        Streams { seeds, slot }
+    }
 }
 
 /// The numbers of the rows `0..n` of the stream `base` — made once per (draw, window) for every cell that looks at them.
@@ -534,6 +591,8 @@ pub struct Split {
 pub struct SigNull {
     pub draws: usize,
     pub seed: u64,
+    /// TK-1117: the code identity mixed into every entry's stream (`Cfg::stream`).
+    pub stream: u64,
     pub cells: Vec<CellRes>,
     /// Rows of the top list looked at and the ones among them without an action.
     pub scanned: usize,
@@ -618,6 +677,7 @@ impl SigNull {
             "kind": "same-count month-stratified signal-level null (RULEBOOK §3, record tk1108-turbo-critic-plugin §3 row D / §4; TK-1114 part N: one number per (draw, window, row) shared by the cells, labels, blind sample)",
             "draws": self.draws,
             "seed": self.seed,
+            "stream": self.stream,
             "strata": "window × month bucket",
             "rows_scanned_in_top_list": self.scanned,
             "rows_without_action": self.no_action,
@@ -669,6 +729,7 @@ impl SigNull {
         json!({
             "kind": "signal-null draws in draw order (TK-1117)",
             "seed": self.seed,
+            "stream": self.stream,
             "draws": self.draws,
             "sample": self.sample.as_ref().map(|s| json!({"asked": s.asked, "taken": s.taken, "population": s.population})),
             "cells": self.cells.iter().map(|c| json!({
@@ -1254,16 +1315,20 @@ fn make_draw(
     views: &[View],
     pools: &[Vec<Pool>],
     (bkeys, keys): (&[usize], &[Act]),
-    (seed, n_panel): (u64, usize),
-    (nums, scratch): (&mut Vec<u64>, &mut Vec<(u64, u32)>),
+    (st, n_panel): (&Streams, usize),
+    (nums, scratch): (&mut Vec<Vec<u64>>, &mut Vec<(u64, u32)>),
 ) -> Drawn {
     let (mut cols, mut picks) = (Vec::with_capacity(views.len()), Vec::new());
+    nums.resize_with(st.seeds.len(), Vec::new);
     for (vi, v) in views.iter().enumerate() {
-        numbers(draw_seed(seed, d as u64, vi), v.tb.sigs.len(), nums);
+        for (si, &sd) in st.seeds.iter().enumerate() {
+            numbers(draw_seed(sd, d as u64, vi), v.tb.sigs.len(), &mut nums[si]);
+        }
         let mut row = Vec::with_capacity(bkeys.len());
         for (bi, &kid) in bkeys.iter().enumerate() {
             let pool = &pools[bi][vi];
-            let num = |r: u32| nums[r as usize];
+            let nm = &nums[st.slot[kid]];
+            let num = |r: u32| nm[r as usize];
             if d < n_panel {
                 let mut ids: Vec<u32> = Vec::new();
                 pool.draw_by(num, scratch, |i| ids.push(i));
@@ -1292,7 +1357,7 @@ fn make_draws(
     views: &[View],
     pools: &[Vec<Pool>],
     ks: (&[usize], &[Act]),
-    sp: (u64, usize),
+    sp: (&Streams, usize),
     threads: usize,
 ) -> Vec<Drawn> {
     let n = threads.clamp(1, (d1 - d0).max(1));
@@ -1391,6 +1456,7 @@ pub fn run(
             no_action,
             draws: cfg.draws,
             seed: cfg.seed,
+            stream: cfg.stream,
             sample,
             status: if cfg.sample > 0 {
                 "не применимо: no cell of the sweep has a filter entry (`from=` line) or a rule exit with a timer column to draw from".to_string()
@@ -1434,6 +1500,14 @@ pub fn run(
         });
     }
     let cell_key: Vec<usize> = cells.iter().map(|c| key_of[&c.act]).collect();
+    // the stream of every action (TK-1117): its base seed under the code identity of the run and its column, and the end of the numbers it draws from; the rule axis has no column
+    let streams: Vec<(u64, bool)> = keys
+        .iter()
+        .map(|a| match *a {
+            Act::Mask { entry } => mask_stream(&entries[entry], cfg),
+            Act::Rule { .. } => (stream_seed(cfg.seed, cfg.stream, ""), false),
+        })
+        .collect();
     let mut cells_of = vec![0u64; keys.len()];
     for &k in &cell_key {
         cells_of[k] += 1;
@@ -1502,7 +1576,11 @@ pub fn run(
     for (bkeys, chunk) in &blocks {
         // the pools of the block's actions in every window (parallel over the actions)
         let t = Instant::now();
-        let pools = build_pools(bkeys, &keys, views, &shapes, kernel, eo.threads);
+        let mut pools = build_pools(bkeys, &keys, views, &shapes, kernel, eo.threads);
+        for (bi, &kid) in bkeys.iter().enumerate() {
+            pools[bi].iter_mut().for_each(|p| p.rev = streams[kid].1);
+        }
+        let block_streams = Streams::of(bkeys, &streams);
         split.pools += t.elapsed().as_secs_f64();
         let mut bpos = vec![usize::MAX; keys.len()];
         for (bi, &kid) in bkeys.iter().enumerate() {
@@ -1521,6 +1599,8 @@ pub fn run(
                 panel_keys.push(json!({
                     "key": kid,
                     "action": format!("{:?}", keys[kid]),
+                    "seed": streams[kid].0,
+                    "rev": streams[kid].1,
                     "windows": pools[bi].iter().map(|p| json!({
                         "items": p.items.iter().map(|it| json!([it.id, it.row, it.s])).collect::<Vec<_>>(),
                         "need": p.need.iter().enumerate().filter(|x| *x.1 > 0).map(|(s, &n)| json!([s, n])).collect::<Vec<_>>(),
@@ -1586,7 +1666,7 @@ pub fn run(
                 views,
                 &pools,
                 (bkeys, &keys),
-                (cfg.seed, n_panel),
+                (&block_streams, n_panel),
                 eo.threads,
             );
             for (i, dd) in drawn.into_iter().enumerate() {
@@ -1707,6 +1787,7 @@ pub fn run(
     Ok(SigNull {
         draws: cfg.draws,
         seed: cfg.seed,
+        stream: cfg.stream,
         leader: res.first().is_some_and(|r| r.rank == 1) && sample.is_none(),
         status: format!(
             "done, {n_short} of {} cells short, {n_deg} degenerate",

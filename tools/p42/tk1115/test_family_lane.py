@@ -96,6 +96,25 @@ def test_the_answer_writes_the_family_line_and_prints_k_and_both_p(tmp_path, cap
     assert F.read_records(str(led), "other") == []
 
 
+def test_the_stream_of_the_feature_code_is_in_the_record_and_the_run_key(tmp_path, capsys):
+    # TK-1117: the engine mixes the code identity into the draws; `idea_lib.py stream` prints the number idea.sh gives the engine, the record keeps what the engine says it used
+    run = mk_screened(tmp_path)
+    assert L.stream_of_sha("ab" * 32) == int("ab" * 7 + "a", 16) and 0 < L.stream_of_sha("00" * 32) == 1
+    assert L.main(["stream", "--run", str(run)]) == 0
+    assert capsys.readouterr().out.strip() == str(L.stream_of_sha("ab" * 32))
+    keys = []
+    for st in (77, 78):
+        dj = json.load(open(run / "xgrid" / "signull-draws.json"))
+        dj["stream"] = st
+        json.dump(dj, open(run / "xgrid" / "signull-draws.json", "w"))
+        led = tmp_path / f"s{st}.jsonl"
+        assert L.main(answer_args(run, led)) == 0
+        r = F.read_records(str(led), "fam")[0]
+        assert r["stream"] == st
+        keys.append(r["run_key"])
+    assert keys[0] != keys[1]
+
+
 def test_a_run_whose_engine_wrote_no_draws_is_counted_and_not_judged(tmp_path, capsys):
     run = mk_screened(tmp_path)
     os.remove(run / "xgrid" / "signull-draws.json")

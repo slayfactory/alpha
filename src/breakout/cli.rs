@@ -245,6 +245,10 @@ pub enum BreakoutCommand {
         signal_null_draws: usize,
         #[arg(long, default_value_t = 1112)]
         signal_null_seed: u64,
+        /// TK-1117: the identity of the feature code (a number, 0 — none) mixed with the column of each filter entry into its draw stream, so two features never draw the same numbers (the family null needs it) and a rerun of
+        /// the same feature draws the same bits.
+        #[arg(long, default_value_t = 0)]
+        signal_null_stream: u64,
         /// How many of the best applicable rows of the sweep the signal-level null judges (the place of the best of them among the best rows of the draws is reported when more than one).
         #[arg(long, default_value_t = 1)]
         signal_null_cells: usize,
@@ -695,6 +699,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             count_distinct,
             signal_null_draws,
             signal_null_seed,
+            signal_null_stream,
             signal_null_cells,
             signal_null_verify,
             signal_null_panel,
@@ -728,6 +733,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             signal_null: super::xgrid::signull::Cfg {
                 draws: signal_null_draws,
                 seed: signal_null_seed,
+                stream: signal_null_stream,
                 cells: signal_null_cells,
                 verify: signal_null_verify,
                 mem_bytes: signal_null_mem_mb << 20,

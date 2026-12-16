@@ -6,8 +6,11 @@ the counter and the correction:
 
   ledger   one line per run, appended to ONE file (the family ledger, all sets): the family name, the hash of the feature code, the signal-set key, the plan mode, the held-back windows, and per judged
            cell its statistic and ALL its null draws (in draw order, float32, base64). A family is rebuilt from the file alone.
-  null     the family-wide null of the same-count signal null of the engine (`signull.rs`, TK-1114 part N): the number of a draw is by (seed, draw, window, table row), so draw d of two runs on the same tables
-           is the same random numbers, and the max over the features of the draw d is the max the family would have reached under the null.
+  null     the family-wide null of the same-count signal null of the engine (`signull.rs`, TK-1114 part N): the number of a draw is by (stream, draw, window, table row), and the stream is by (feature code hash,
+           column) since the TK-1117 fix: draw d of two features is INDEPENDENT random numbers, so their null statistics T_f,d are independent and the max over the features of the draw d is the max the family
+           would have reached under the null. (Before the fix every feature drew the SAME numbers: the T_f,d of 56 noise features moved together at correlation 0.88 and the max-T null came out too LOW,
+           median 2.01 and p95 3.18 against 3.18 and 3.89 for independent draws: a positive dependence between the null statistics lowers the max, so the family p is too SMALL and the false family p <= 0.05
+           was 12 % at K = 5 and 50 % at K = 57. The dependence is anti-conservative, not conservative; `draw_dependence` below checks it on every answer.)
 
 The statistic of a judged cell is its z: (score - mean of its own draws) / sd of its own draws, so a cell of a wide null and a cell of a narrow one weigh the same. A feature (set, code hash, column) has the
 statistic T_f = the best z over its judged cells (the real best against the same cells' best under every draw: exact for the cells, as the engine's blind sample is). The family null is M_d = max over the
@@ -15,8 +18,8 @@ features f of T_f,d. Per answer, for each feature of the run: p_feature = (1 + #
 the family has screened, signal sets counted: (set key, code hash, column) once each; a saved edit of the code is a new feature.
 
 What it does not do (printed with every report): a feature that no judged cell carries (the blind sample missed it, the mask is degenerate) is counted in K and is NOT in the max (the null is then smaller than
-the family's: the label says how many); the draws of two signal sets are different random numbers on different rows, taken as independent (coin-day overlap between sets is a positive dependence, which makes the
-max-T null conservative); records with different seeds do not make one family null (refused, the per-feature p stays); the stake-weight mode has 19 shuffled controls instead of draws, no common numbers: its
+the family's: the label says how many); the draws of two signal sets are different random numbers on different rows, taken as independent (a coin-day overlap between sets makes the REAL statistics of two features dependent while the null
+draws are not: that makes the max-T null too high, the family p too large: conservative); records with different seeds do not make one family null (refused, the per-feature p stays); the stake-weight mode has 19 shuffled controls instead of draws, no common numbers: its
 features are counted in K and carry the Bonferroni bound min(1, p x K) only.
 """
 from __future__ import annotations
@@ -143,12 +146,14 @@ def judged_cells(draws_json: dict, entries: dict) -> tuple[list, np.ndarray, np.
     return meta, np.array(real, dtype=np.float64), d
 
 
-def make_run_record(*, family, ts, tag, set_name, set_key, code_sha256, feature_file, mode, run_key, windows, held, columns, screened, null, seed, draws, cells=None, real=None, draw_scores=None, wt=None) -> dict:
+def make_run_record(*, family, ts, tag, set_name, set_key, code_sha256, feature_file, mode, run_key, windows, held, columns, screened, null, seed, draws, cells=None, real=None, draw_scores=None, wt=None, stream=None) -> dict:
     """The record of one run. `cells` (meta), `real` and `draw_scores` ([n, D]) of the judged cells go in as they are (float32); `wt` carries the stake-weight features with their controls."""
     rec = {
         "family": family, "v": V, "kind": "run", "ts": ts, "tag": tag, "set": set_name, "set_key": set_key, "code_sha256": code_sha256, "feature_file": feature_file, "mode": mode, "run_key": run_key,
         "windows": list(windows), "held_back": list(held), "columns": list(columns), "screened": screened, "null": null, "seed": seed, "draws": draws,
     }
+    if stream is not None:
+        rec["stream"] = stream  # the code identity the engine mixed into the draw streams (TK-1117): absent in a record of the older shared stream
     if cells:
         a = np.asarray(draw_scores, dtype=np.float64)
         rec["cells"] = cells
@@ -219,6 +224,7 @@ def family_null(records: list, stat: str = "z", matrix: bool = False) -> dict:
     else:
         d_use = min(int(r["draws"]) for r in drawn)
         out.update(draws=d_use, seed=seeds[0])
+        out["unstreamed"] = sum(1 for r in drawn if r.get("stream") is None)  # runs of an engine older than the per-feature stream (TK-1117): drawn from ONE shared stream
         for r in drawn:
             zr, zd, keep = zcells(r, d_use, stat)
             for i, c in enumerate(r["cells"]):
@@ -254,6 +260,7 @@ def family_null(records: list, stat: str = "z", matrix: bool = False) -> dict:
             it["p_feature"] = float((1 + int((it["_td"] >= it["T"]).sum())) / (dd + 1))
             it["p_family"] = float((1 + int((m >= it["T"]).sum())) / (dd + 1))
         out["K_in_max"] = len(judged)
+        out["dependence"] = draw_dependence(np.array(judged))
     elif out["ok"]:
         out.update(ok=False, why="no feature has a judged cell with a spread in its draws")
         out["K_in_max"] = 0
@@ -273,6 +280,34 @@ def family_null(records: list, stat: str = "z", matrix: bool = False) -> dict:
                 it["bonferroni"] = None if w.get("p_ctrl") is None else min(1.0, w["p_ctrl"] * out["K"])
                 it["controls"] = w.get("k")
     return out
+
+
+CORR_WARN = 0.15  # mean pairwise correlation of the features' null statistics: independent draws give 0 +- 0.02 at 400 draws (1 / sqrt(D) per pair, averaged over pairs); 0.15 is 7 sd away
+P95_WARN = 0.30   # z: the p95 of the family max against the p95 of the same matrix with every feature's draws permuted independently (D = 400: the sd of a p95 is about 0.1)
+
+
+def draw_dependence(t_matrix: np.ndarray, seed: int = 1117) -> dict | None:
+    """The check that the family null is not built from dependent draws (TK-1117, the verifier's finding): the null statistics T_f,d of the features must not move together across d. Two numbers, both from the
+    null draws alone and NOT the null against itself: the mean pairwise correlation of the rows of `t_matrix` [features, D], and the family max of the matrix against the family max of the SAME matrix with the
+    draws of each feature permuted on their own (the independent version of this very null; a shared stream makes the first max lower than the second). `ok` False when the correlation is over CORR_WARN or
+    the p95 of the shared max is below the independent one by more than P95_WARN. None for fewer than 3 features or 50 draws."""
+    k, d = t_matrix.shape
+    if k < 3 or d < 50:
+        return None
+    sd = t_matrix.std(axis=1)
+    live = sd > 1e-12
+    n = int(live.sum())
+    if n < 3:
+        return None
+    c = np.corrcoef(t_matrix[live])
+    mean_corr = float((c.sum() - n) / (n * (n - 1)))
+    rng = np.random.default_rng(seed)
+    perm = rng.permuted(t_matrix, axis=1)  # every row shuffled on its own
+    m_sh, m_ind = t_matrix.max(axis=0), perm.max(axis=0)
+    q = lambda x: float(np.quantile(x, 0.95))  # noqa: E731
+    gap = q(m_ind) - q(m_sh)
+    ok = mean_corr <= CORR_WARN and gap <= P95_WARN
+    return {"ok": ok, "mean_corr": mean_corr, "p95_shared": q(m_sh), "p95_independent": q(m_ind), "median_shared": float(np.median(m_sh)), "median_independent": float(np.median(m_ind)), "features": n}
 
 
 def fwer_leave_one_out(t_matrix: np.ndarray, alpha: float = 0.05, step: int = 1) -> float:
@@ -311,6 +346,17 @@ def render(rep: dict, mine: list | None = None, name: str = "") -> list:
         L.append(
             f"  family null: max over the features of the draw, {rep['draws']} draws of seed {rep['seed']}, statistic {rep['stat']}; its median {float(np.median(mx)):.2f}, p95 {float(np.quantile(mx, 0.95)):.2f}, max {float(mx.max()):.2f}"
             + ("  (z = score standardised by the cell's own draws)" if rep["stat"] == "z" else "")
+        )
+    if rep.get("unstreamed"):
+        L.append(
+            f"  WARNING shared stream: {rep['unstreamed']} run(s) were drawn by an engine without the per-feature stream (TK-1117): every such feature drew the same numbers, their null statistics move together "
+            "and the family null is too LOW (p family too small); rerun them with the current engine"
+        )
+    dep = rep.get("dependence")
+    if dep is not None and not dep["ok"]:
+        L.append(
+            f"  WARNING calibration: the null statistics of the {dep['features']} features move together (mean pairwise correlation {dep['mean_corr']:.2f}, family max p95 {dep['p95_shared']:.2f} against {dep['p95_independent']:.2f} "
+            "with every feature's draws independent): the family null is too LOW and p family too SMALL, do not read it (records drawn from one shared stream, before the TK-1117 per-feature stream)"
         )
     if rep.get("lean_runs"):
         L.append(f"  LEAN: {rep['lean_runs']} run(s) judged the best rows of their sweep (chosen by the real score), not a blind sample: their p is too small and the family null built from them is not valid; rerun with a sample")

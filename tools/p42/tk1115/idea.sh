@@ -22,7 +22,7 @@
 #   FAMILY (default: $CLAUDE_SESSION_ID, else the date)  the family of features whose K is counted; FAMILY_LEDGER ($WORKROOT/family-ledger.jsonl, all sets; empty = off)  one line per run: the hash of the feature
 #      code, the family, the signal-set key, the plan mode, the held-back windows, and per judged cell its statistic and ALL its null draws; the card prints K, p per feature and the family-adjusted p (family.py)
 #   SIGNULL_SAMPLE (24)  the signal null judges this many cells drawn blind to the score (the best rows chosen by the real score lean to a false plus and cannot make a family null; SIGNULL_SAMPLE=0 = the old
-#      SIGNULL_CELLS best rows, the card says LEAN)  SIGNULL_SEED (1112, the same for every run of a set: draw d is the same random numbers in every run)
+#      SIGNULL_CELLS best rows, the card says LEAN)  SIGNULL_SEED (1112: the base seed; with the feature code's hash and the column it makes the stream of each feature, TK-1117: draw d of two features is NOT the same numbers)
 #   HOLD (on)  the LAST QUARTER of the set's windows in its order is held back (16 windows: 12 shown, `wb wc n1 fwd` held; 5: 4 + 1): features, thresholds, import, sweep and answer use the rest. HOLD=off holds nothing and the card says so.
 #   idea.sh --promote <feature>   reveals them: the same code, the entries / spec / scales of the screening run, the held-back windows only; prints the held answer and the variant the screening ranked first (chosen
 #      before the look), writes a `promote` line (reveal number of the set) into the family ledger. A feature is promoted only after it was screened in the family.
@@ -42,7 +42,7 @@ fail() { echo "idea: $*" >&2; exit 2; }
 SET=${SET:-vf5}; . "$HERE/sets/$SET.sh" || fail "no set $SET (sets/$SET.sh)"
 PLAN=${PLAN:-mask}; WT_CTRL=${WT_CTRL:-19}
 case "$PLAN" in mask | wt) ;; *) fail "PLAN=$PLAN: mask or wt" ;; esac
-if [ -z "${BIN:-}" ]; then for c in /data/tk1117/alpha-w /data/tk1115/alpha-l-plain; do [ -x "$c" ] && { BIN=$c; break; }; done; fi   # the first one writes signull-draws.json (TK-1117); the older one runs, the family step then says «not judged»
+if [ -z "${BIN:-}" ]; then for c in /data/tk1117/alpha-x /data/tk1117/alpha-w /data/tk1115/alpha-l-plain; do [ -x "$c" ] && { BIN=$c; break; }; done; fi   # the first one writes signull-draws.json (TK-1117); the older one runs, the family step then says «not judged»
 [ -x "${BIN:-}" ] || fail "no binary (BIN=…)"
 THREADS=${THREADS:-8}; WORKROOT=${WORKROOT:-/data/tk1115/work}; PROBE=${PROBE:-error}
 QS=${QS:-25 50 75}; OPS=${OPS:-hi lo}; FU=${FU:-1}
@@ -116,13 +116,17 @@ stage plan
 # ── sweep: the masked sweep with the nulls built in; the engine lock (one engine run at a time on srv) ──
 TABS=""; for w in $ACT_WINDOWS; do TABS="$TABS --table $RUN/tables/$w/batch"; done
 rm -rf "$XOUT"
+# TK-1117: every feature code draws its own random numbers (the family null needs independent draws): the engine's --signal-null-stream is the first 15 hex digits of the code's sha256 (feature.json), the same number `idea_lib.py stream` prints; an engine older than that flag runs without it
+SHA=$(grep -o '"sha256": *"[0-9a-f]*"' "$RUN/ftab/feature.json" | grep -o '[0-9a-f]\{64\}'); [ -n "$SHA" ] || fail "no feature code hash in $RUN/ftab/feature.json"
+STREAM=$((16#${SHA:0:15})); [ "$STREAM" -ne 0 ] || STREAM=1
+STREAMARG=""; XHELP=$("$BIN" breakout xgrid --help 2>&1); case "$XHELP" in *--signal-null-stream*) STREAMARG="--signal-null-stream $STREAM" ;; *) echo "idea: WARNING $BIN has no --signal-null-stream: every feature draws the same numbers, the family null is too low (the answer says so); use /data/tk1117/alpha-x or a newer build" >&2 ;; esac   # (no pipe into grep -q: pipefail + SIGPIPE)
 (
   if [ "${NO_LOCK:-0}" != 1 ]; then
     . "$ENGINE_LOCK_SH" && PRIORITY=${PRIORITY:-speed} p42_lock_acquire || { echo "idea: the engine lock is busy" >&2; exit 1; }
   fi
   echo "$(awk -v a="$T_LAST" -v b="$(date +%s.%N)" 'BEGIN{printf "%.2f", b-a}')" > "$RUN/lock_wait_s"
   P42_XLEDGER="$SETDIR/xgrid-ledger.jsonl" "$BIN" breakout xgrid $TABS --graph "$SET_GRAPH" --entries "$RUN/entries.txt" --spec "$RUN/spec.txt" --out "$XOUT" \
-    --threads "$THREADS" --dump --topk 100 --null-draws "$NULL_DRAWS" --signal-null-draws "$SIGNULL_DRAWS" $NULLSEL --signal-null-seed "$SIGNULL_SEED" > "$XLOG" 2>&1
+    --threads "$THREADS" --dump --topk 100 --null-draws "$NULL_DRAWS" --signal-null-draws "$SIGNULL_DRAWS" $NULLSEL --signal-null-seed "$SIGNULL_SEED" $STREAMARG > "$XLOG" 2>&1
 ) || { tail -5 "$XLOG" >&2; fail "the sweep failed (see $XLOG)"; }
 stage sweep
 

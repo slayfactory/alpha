@@ -27,8 +27,9 @@ def rec(col, code, real_z, null_z, *, family="fam", set_key="s1", seed=1112, mod
         cells=meta, real=real, draw_scores=scores)
 
 
-def noise_family(k, seed=7, rho=0.3):
-    """K features whose draws share a component (the numbers of a draw are shared by the runs of the same tables) and whose real value is one more draw of the same law: the global null."""
+def noise_family(k, seed=7, rho=0.0):
+    """K features whose draws share a component of weight `rho` (rho = 0: independent streams per feature, as the engine draws since the TK-1117 fix; rho > 0: ONE stream shared by all features, as it drew before) and
+    whose real value is one more draw of the same law: the global null. The real values of two features are independent in both cases (two features' real data do not move together)."""
     g = np.random.default_rng(seed)
     common = g.standard_normal(D)
     recs = []
@@ -120,11 +121,45 @@ def test_noise_features_p_feature_is_uniform_and_the_family_min_p_is_calibrated(
     hist = np.histogram(ps, bins=5, range=(0, 1))[0]
     assert hist.min() > 480 / 5 * 0.7 and hist.max() < 480 / 5 * 1.3, hist
     assert 0.44 < ps.mean() < 0.56
-    # pseudo-real: draw j of the 60 features as the real vector, the others as the null (leave one out)
+    # pseudo-real: draw j of the 60 features as the real vector, the others as the null (leave one out). This compares the null with ITSELF: it holds for a shared stream too and is no proof of calibration
+    # (see the two tests below for the check against independent real values)
     rep = F.family_null(noise_family(60, seed=300), matrix=True)
     share = F.fwer_leave_one_out(rep["T_matrix"], 0.05, step=2)
     assert 0.02 < share < 0.09, share
     assert rep["T_matrix"].shape == (60, D) and rep["T_real"].shape == (60,)
+
+
+def min_p_share(k, n_fam, rho, seed0):
+    """The share of pure-noise families (real values independent of the null draws and of each other) whose smallest family p is <= 0.05, and the family reports."""
+    hits, reps = 0, []
+    for i in range(n_fam):
+        rep = F.family_null(noise_family(k, seed=seed0 + i, rho=rho))
+        reps.append(rep)
+        hits += int(min(f["p_family"] for f in rep["features"]) <= 0.05)
+    return hits / n_fam, reps
+
+
+def test_independent_draws_give_a_false_family_p_near_five_percent_and_no_warning():
+    """The calibration against independent real values, not the null against itself: with a stream per feature, 5 % of the noise families (K = 20) have a feature at p family <= 0.05 (a 95 % band for 240
+    families is 2.6–8.2 %, here 1.5–10 %) and the dependence check stays quiet."""
+    share, reps = min_p_share(20, 240, 0.0, 5000)
+    assert 0.015 < share < 0.10, share
+    assert all(r["dependence"]["ok"] for r in reps), [round(r["dependence"]["mean_corr"], 3) for r in reps if not r["dependence"]["ok"]]
+    assert max(abs(r["dependence"]["mean_corr"]) for r in reps) < 0.1
+    assert not any("WARNING calibration" in ln for ln in F.render(reps[0], None, "fam"))
+
+
+def test_one_shared_stream_makes_the_family_null_too_low_and_the_check_warns():
+    """The finding of the verifier: draws shared by the features (correlation ~0.88, K = 40: the verifier measured 42 %) lower the max-T null, the real values are independent, the false family p <= 0.05 is several times 5 %, and the answer says so."""
+    share, reps = min_p_share(40, 120, 0.88, 7000)
+    assert share > 0.25, share
+    assert all(not r["dependence"]["ok"] for r in reps)
+    assert 0.75 < np.mean([r["dependence"]["mean_corr"] for r in reps]) < 0.95
+    ind = F.family_null(noise_family(40, seed=7000, rho=0.0))
+    sh = F.family_null(noise_family(40, seed=7000, rho=0.88))
+    assert np.quantile(sh["max_null"], 0.95) < np.quantile(ind["max_null"], 0.95) - 0.3
+    lines = F.render(sh, None, "fam")
+    assert sum("WARNING calibration" in ln for ln in lines) == 1 and "too LOW" in " ".join(lines)
 
 
 def test_a_planted_signal_survives_the_family():

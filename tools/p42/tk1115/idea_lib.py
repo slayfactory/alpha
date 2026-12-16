@@ -868,7 +868,7 @@ def family_record(a, plan, meta, js, rows):
     columns = list(meta.get("real_names", meta["names"]))
     vis, held = a.visible.split(), a.held.split()
     cells = real = draws = wt = None
-    null, seed, nd, note = {"kind": "off"}, None, 0, ""
+    null, seed, nd, note, stream = {"kind": "off"}, None, 0, "", None
     if mode == "mask":
         dpath = os.path.join(run, "xgrid", "signull-draws.json")
         if not os.path.exists(dpath):
@@ -882,19 +882,19 @@ def family_record(a, plan, meta, js, rows):
                 note = f"the judged cells could not be read ({e}): the run is counted in K and not judged"
                 null = {"kind": "error", "why": note}
             else:
-                seed, nd = dj["seed"], dj["draws"]
+                seed, nd, stream = dj["seed"], dj["draws"], dj.get("stream")
                 sm = dj.get("sample")
                 null = {"kind": "sample", "asked": sm["asked"], "taken": sm["taken"], "population": sm["population"]} if sm else {"kind": "best_rows", "cells": len(cells)}
     else:
         feats = [{"col": r["id"], "p_ctrl": r["ctrl"]["p_best_net"], "k": r["ctrl"]["k"]} for r in rows if r.get("ctrl")]
         wt = {"features": feats}
         null = {"kind": "controls", "k": feats[0]["k"] if feats else 0}
-    run_key = FAM.run_key_of(entries_txt, spec_txt, {"mode": mode, "seed": seed, "draws": nd, "null": {k: v for k, v in null.items() if k in ("kind", "asked")}, "windows": vis})
+    run_key = FAM.run_key_of(entries_txt, spec_txt, {"mode": mode, "seed": seed, "stream": stream, "draws": nd, "null": {k: v for k, v in null.items() if k in ("kind", "asked")}, "windows": vis})
     rec = FAM.make_run_record(
         family=a.family, ts=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), tag=os.path.basename(run.rstrip("/")), set_name=a.set, set_key=set_key, code_sha256=meta["sha256"],
         feature_file=meta["feature"], mode=mode, run_key=run_key, windows=vis, held=held, columns=columns,
         screened={"columns": len(columns), "entries": len(plan["entries"]) - 1, "exit_configs": plan["exit_configs"], "variants": plan["variants"]},
-        null=null, seed=seed, draws=nd, cells=cells, real=real, draw_scores=draws, wt=wt,
+        null=null, seed=seed, stream=stream, draws=nd, cells=cells, real=real, draw_scores=draws, wt=wt,
     )
     if meta.get("unchecked_known_at"):
         rec["unchecked_known_at"] = meta["unchecked_known_at"]
@@ -927,6 +927,18 @@ def family_block(a, plan, meta, js, rows):
     except Exception as e:  # the answer is not lost to the counter, and the failure is printed, not hidden
         print(f"idea: FAMILY STEP FAILED: {type(e).__name__}: {e}", file=sys.stderr)
         return [f"family null: «не посчитано» — the family step failed: {type(e).__name__}: {e}"], {"failed": f"{type(e).__name__}: {e}"}, time.time() - t0
+
+
+def stream_of_sha(sha: str) -> int:
+    """The draw-stream identity of a feature code (TK-1117): the first 15 hex digits of its sha256 as a number (60 bits: `idea.sh` computes the same in shell arithmetic), never 0 (0 means «no identity» to the engine)."""
+    return int(sha[:15], 16) or 1
+
+
+def cmd_stream(a):
+    """Print the draw-stream identity of the feature of the run (`--signal-null-stream` of the engine): every code its own draws, a rerun of the same code the same draws."""
+    meta = json.load(open(os.path.join(a.run, "ftab", "feature.json"), encoding="utf-8"))
+    print(stream_of_sha(meta["sha256"]))
+    return 0
 
 
 def cmd_answer(a):
@@ -1136,6 +1148,9 @@ def main(argv=None):
     r.add_argument("--family-ledger", default="", help="the family ledger file (all sets); empty: the family step is off")
     r.add_argument("--stamp", default="", help="the set's stamp (rows_key of every window): the signal-set key")
     r.set_defaults(fn=cmd_answer)
+    st = sp.add_parser("stream", help="the draw-stream identity of the run's feature code (for --signal-null-stream)")
+    st.add_argument("--run", required=True)
+    st.set_defaults(fn=cmd_stream)
     q = sp.add_parser("promote", help="reveal the held-back windows for a screened feature")
     q.add_argument("--run", required=True)
     q.add_argument("--set", default="?")
