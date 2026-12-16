@@ -19,6 +19,7 @@ import json
 import math
 import os
 import sys
+import zlib
 
 import numpy as np
 
@@ -26,6 +27,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import family as F  # noqa: E402
 from family_calib_stats import pool  # noqa: E402
 from family_cluster_stats import cp_ci, describe_pool, family_rate, fmt_row, null_max_cutoff  # noqa: E402
+
+
+SEED = 1117
+BLOCK_POOLED_ALL, BLOCK_POOLED_CLUSTERED, BLOCK_PLANTED = 1, 2, 3  # `np.random.default_rng([SEED, block, ...])` per block
 
 
 def families_in(ledger: str) -> list:
@@ -103,7 +108,7 @@ def planted_rows(a, ks: list, rng):
     cn, ctr, ctm, crep = pool(comp_recs, "noise_")
     fams = [f for f in families_in(a.ledger) if f.startswith("calib-pl-")]
     out, lines = [], []
-    cuts = {k: null_max_cutoff(ctm, k, rng) for k in ks}
+    cuts = {k: null_max_cutoff(ctm, k, np.random.default_rng([SEED, BLOCK_PLANTED, 0])) for k in ks}  # every block and every planted feature has its own generator: the order of the blocks cannot shift a number
     lines.append(f"planted signals in the family of K - 1 coin-day noise companions (v3 ledger, {ctm.shape[0]} companions, {ctm.shape[1]} draws); the cut c_K of the max of K noise z (95 %): " + ", ".join(f"K = {k}: {cuts[k]:.2f}" for k in ks))
     hdr = "corr   seed  realised corr (rows with a net of rows)  z (best z of the feature)  p feature  r*sqrt(rows) (модель)  | " + " | ".join(f"K = {k}: p family median [share of sets at <= 0.05]" for k in ks)
     lines.append(hdr)
@@ -122,6 +127,7 @@ def planted_rows(a, ks: list, rng):
             out.append({"name": name, "usable": False})
             continue
         j = names.index(name)
+        rng = np.random.default_rng([SEED, BLOCK_PLANTED, zlib.crc32(name.encode())])
         t_p, null_p = float(tr[j]), tm[j]
         d_use = min(len(null_p), ctm.shape[1])
         if len(null_p) != ctm.shape[1]:
@@ -179,7 +185,6 @@ def main():
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     ks = [int(x) for x in a.ks.split(",")]
-    rng = np.random.default_rng(1117)
     res: dict = {"ledger": a.ledger, "ks": ks}
     lines: list = []
     pools = []
@@ -206,19 +211,19 @@ def main():
                 d.update({"tr": tr_, "tm": tm_, "pf": [x["p_feature"] for x in rep_["features"] if x.get("p_feature") is not None]})
                 pools.append(d)
     if pools:
-        rows, pres = pooled_rows(pools, [k for k in ks if k <= 20], rng)
+        rows, pres = pooled_rows(pools, [k for k in ks if k <= 20], np.random.default_rng([SEED, BLOCK_POOLED_ALL]))
         res["pooled"] = pres
         lines.append("")
         lines += rows
         cl = [p_ for p_ in pools if not p_["name"].startswith("v2 family")]
         if 0 < len(cl) < len(pools):
-            rows, pres = pooled_rows(cl, [k for k in ks if k <= 20], rng)
+            rows, pres = pooled_rows(cl, [k for k in ks if k <= 20], np.random.default_rng([SEED, BLOCK_POOLED_CLUSTERED]))
             res["pooled_clustered_only"] = pres
             lines.append("clustered noise only (coin-wide, day-wide, coin-day; the independent v2 features left out):")
             lines += [x.replace("pooled over", "pooled over", 1) for x in rows]
     if a.companion_ledger and a.plant_log:
         lines.append("")
-        pl, pout, cuts = planted_rows(a, ks, rng)
+        pl, pout, cuts = planted_rows(a, ks, None)
         res["planted"] = pout
         res["cuts"] = cuts
         lines += pl

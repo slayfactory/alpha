@@ -134,3 +134,20 @@ def test_the_script_branches_exist():
     sh = shell_text()
     for token in ('nz_pfx()', 'coin) echo "cw calib-cw"', 'day) echo "cd calib-cd"', 'PLANTS', 'examples/planted_corr.py', 'family_v4_stats.py', 'calib-pl-'):
         assert token in sh, token
+
+
+def test_coin_and_day_seed_ranges_never_overlap_and_a_larger_request_is_refused(tmp_path):
+    import shutil
+    import subprocess
+    seeds = {"coin": {f * 1000 + i + 6000 for f in (1, 2) for i in range(1, 1000)}, "day": {f * 1000 + i + 8000 for f in (1, 2) for i in range(1, 1000)}}
+    assert not seeds["coin"] & seeds["day"]  # the range the script allows (FAMILIES <= 2, K < 1000)
+    assert {f * 1000 + i + 6000 for f in (3,) for i in range(1, 31)} & seeds["day"], "the guard exists because FAMILIES = 3 would collide"
+    bash = shutil.which("bash")
+    if bash is None:
+        return
+    script = os.path.join(HERE, "family_calib.sh").replace("\\", "/")
+    for env_extra in ({"FAMILIES": "3", "K": "30"}, {"FAMILIES": "1", "K": "1000"}):
+        env = dict(os.environ, NOISE="coin,day", **env_extra)
+        r = subprocess.run([bash, script, str(tmp_path / "out").replace("\\", "/")], env=env, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 2 and "FAMILIES <= 2" in r.stderr, (r.returncode, r.stderr[-300:])
+        assert not (tmp_path / "out").exists(), "the refusal must come before anything is written"

@@ -26,6 +26,8 @@ export SET=${SET:-u16}; FAMILIES=${FAMILIES:-5}; K=${K:-57}; export PRIORITY=${P
 NOISE=${NOISE:-iid}; WORKERS=${WORKERS:-1}
 nz_pfx() { case "$1" in iid) echo "cf calib-f" ;; cluster) echo "cc calib-c" ;; coin) echo "cw calib-cw" ;; day) echo "cd calib-cd" ;; *) echo "NOISE=$1: iid, cluster, coin or day (a comma list)" >&2; return 2 ;; esac; }
 for nz in ${NOISE//,/ }; do nz_pfx "$nz" > /dev/null || exit 2; done
+case ",$NOISE," in *,coin,*|*,day,*)  # the seeds are f x 1000 + i + 6000 (coin) / 8000 (day): coin family 3 would reuse the seeds of day family 1 (and i >= 1000 those of the next family), so the ranges are kept apart by refusing more
+  { [ "$FAMILIES" -le 2 ] && [ "$K" -lt 1000 ]; } || { echo "NOISE=coin|day: FAMILIES <= 2 and K < 1000 (the seed ranges of coin and day would overlap)" >&2; exit 2; } ;; esac
 [ -n "${DRAWS:-}" ] && export NULL_DRAWS=$DRAWS SIGNULL_DRAWS=$DRAWS
 [ "$WORKERS" -gt 1 ] && export THREADS=$(( ${THREADS:-8} / WORKERS )) NO_LOCK=1
 export CUBE=${CUBE-}   # the noise and planted features read no cube (the TK-1116 cube is off, as in the v2 proof); CUBE=<dir> turns it on
