@@ -6,12 +6,12 @@
 //! unmapped when the last column goes. Elsewhere than unix, or when `mmap` is refused, the same bytes are read into a page-aligned heap buffer (no parse, no derive).
 //!
 //! ```text
-//! header (512 bytes, little-endian)   magic "XGM1" | u32 version | u64 layout print | u64 fnv(xtable.json) | u64 len(xtable.bin) | u64 probe(xtable.bin) | u64 file len | 8 × (u64 offset, u64 count)
+//! header (512 bytes, little-endian)   magic "XGM1" | u32 version | u64 layout print | u64 fnv(xtable.json) | u64 len(xtable.bin) | u64 probe(xtable.bin) | u64 mtime(xtable.bin) in ns | u64 file len | 8 × (u64 offset, u64 count)
 //! sections (in this order)            SIG 72 B | LOT 72 B | TICK 48 B | FUND 24 B | lot index descriptors 200 B | arena u32 | arena i64 | arena (i64, i32 + 4 zero bytes) 16 B
 //! descriptor of a lot                 12 × (u64 element offset, u64 count) into the arenas — hd, rord | hp, smin, rb, nd, smin.l1, smin.l2, nd.l1, nd.l2, rp | rpo — then u32 t_ord, u32 0
 //! ```
 //!
-//! A map is used only while it belongs to its sources: the header carries the hash of `xtable.json`, the size of `xtable.bin` and a probe of it (head, tail, three inner blocks), the version of
+//! A map is used only while it belongs to its sources: the header carries the hash of `xtable.json`, the size and the modification time (ns) of `xtable.bin` and a probe of it (head, tail, three inner blocks; a sample, so the time is what catches a rewrite in place by a binary that does not know the map), the version of
 //! this format and a print of the layout (row sizes and offsets, byte order, the `(i64, i32)` tuple, and what `LotIdx::build` makes of a fixed tape). Any mismatch is a hard refusal that names
 //! the repair (`breakout xmap --table <dir>`); a corrupt file (a section out of the file, a lot range out of its section) is refused too, never read. No `unsafe` reads a byte that was not
 //! checked: every `Col` slice is bounds- and alignment-checked against the mapping that owns it. Not covered: a file truncated or rewritten in place by another process while it is mapped.
@@ -33,7 +33,7 @@ use std::os::unix::io::AsRawFd;
 pub const MAP_FILE: &str = "xtable.xm";
 const MAGIC: [u8; 4] = *b"XGM1";
 /// Bump when the file layout changes (the layout print covers the row types, the tuple and `LotIdx::build`).
-pub const MAP_VERSION: u32 = 1;
+pub const MAP_VERSION: u32 = 2;
 const HDR: usize = 512;
 const ALIGN: u64 = 64;
 const NSEC: usize = 8;
@@ -443,14 +443,31 @@ fn fnv(mut h: u64, b: &[u8]) -> u64 {
 
 const FNV0: u64 = 0xcbf2_9ce4_8422_2325;
 
-/// Size and probe of `xtable.bin`: the size, the first and the last 64 KB and three inner blocks of 4 KB. `None` when the file is not there (a table kept as a map alone).
-fn bin_probe(path: &Path) -> Result<Option<(u64, u64)>> {
+/// What a map is tied to in `xtable.bin`: the size, a probe (the first and the last 64 KB and three inner blocks of 4 KB; a sample) and the modification time in ns since the epoch. The probe misses
+/// a change between its blocks; the time catches a rewrite in place by any writer that leaves `xtable.xm` standing (a binary built before the map existed), so a map is used only while the bin
+/// is the file it was made from, byte for byte as far as the sample sees and untouched since by the clock of the file system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct BinKey {
+    len: u64,
+    probe: u64,
+    mtime_ns: u64,
+}
+
+/// The key of `xtable.bin`; `None` when the file is not there (a table kept as a map alone).
+pub(super) fn bin_key(path: &Path) -> Result<Option<BinKey>> {
     let mut f = match File::open(path) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e).with_context(|| path.display().to_string()),
     };
-    let len = f.metadata()?.len();
+    let md = f.metadata()?;
+    let len = md.len();
+    let mtime_ns = md
+        .modified()
+        .ok()
+        .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos() as u64)
+        .with_context(|| format!("{}: no modification time to tie a map to", path.display()))?;
     let mut h = fnv(FNV0, &len.to_le_bytes());
     let mut at = |o: u64, n: u64, h: &mut u64| -> Result<()> {
         let n = n.min(len.saturating_sub(o));
@@ -467,7 +484,11 @@ fn bin_probe(path: &Path) -> Result<Option<(u64, u64)>> {
             at(len / 4 * k, 4096, &mut h)?;
         }
     }
-    Ok(Some((len, h)))
+    Ok(Some(BinKey {
+        len,
+        probe: h,
+        mtime_ns,
+    }))
 }
 
 fn tuple_ok() -> bool {
@@ -587,6 +608,7 @@ struct Hdr {
     json_hash: u64,
     bin_len: u64,
     bin_probe: u64,
+    bin_mtime_ns: u64,
     file_len: u64,
     /// (offset, count) of SIG, LOT, TICK, FUND, descriptors, arena u32, arena i64, arena (i64, i32).
     sec: [(u64, u64); NSEC],
@@ -602,6 +624,7 @@ impl Hdr {
             self.json_hash,
             self.bin_len,
             self.bin_probe,
+            self.bin_mtime_ns,
             self.file_len,
         ] {
             b.extend_from_slice(&v.to_le_bytes());
@@ -628,11 +651,12 @@ impl Hdr {
             json_hash: u64_at(16),
             bin_len: u64_at(24),
             bin_probe: u64_at(32),
-            file_len: u64_at(40),
+            bin_mtime_ns: u64_at(40),
+            file_len: u64_at(48),
             sec: [(0, 0); NSEC],
         };
         for (k, s) in h.sec.iter_mut().enumerate() {
-            *s = (u64_at(48 + 16 * k), u64_at(56 + 16 * k));
+            *s = (u64_at(56 + 16 * k), u64_at(64 + 16 * k));
         }
         Ok((ver, h))
     }
@@ -683,6 +707,17 @@ fn alloc(n: &mut [u64; 3], d: &mut Desc, slot: usize, arena: usize, len: usize) 
 /// `xtable.xm` of `t` into `dir`, tied to the `xtable.json` bytes `json` and to the `xtable.bin` that is in `dir` now; the lot index is derived from the rows (`build_idx`). Written to a
 /// temporary file and renamed, so a map is either whole or absent. Returns its size.
 pub fn write_map(dir: &Path, t: &Table, json: &[u8]) -> Result<u64> {
+    let key = bin_key(&dir.join("xtable.bin"))?;
+    write_map_keyed(dir, t, json, key)
+}
+
+/// `write_map` tied to the key of `xtable.bin` taken by the caller before it read the rows, so a bin rewritten while the map is made leaves a map that is refused, not one that pairs old rows with a new bin.
+pub(super) fn write_map_keyed(
+    dir: &Path,
+    t: &Table,
+    json: &[u8],
+    key: Option<BinKey>,
+) -> Result<u64> {
     if !supported() {
         return Ok(0);
     }
@@ -758,14 +793,15 @@ pub fn write_map(dir: &Path, t: &Table, json: &[u8]) -> Result<u64> {
         json_hash: fnv(FNV0, json),
         ..Hdr::default()
     };
-    let Some((bl, bp)) = bin_probe(&dir.join("xtable.bin"))? else {
+    let Some(key) = key else {
         bail!(
             "{}: xtable.bin is not there to tie the map to",
             dir.display()
         );
     };
-    hd_.bin_len = bl;
-    hd_.bin_probe = bp;
+    hd_.bin_len = key.len;
+    hd_.bin_probe = key.probe;
+    hd_.bin_mtime_ns = key.mtime_ns;
     let mut off = HDR as u64;
     for (sec, (&c, z)) in hd_.sec.iter_mut().zip(counts.iter().zip(sizes)) {
         *sec = (off, c);
@@ -957,12 +993,21 @@ pub fn open_with(dir: &Path, meta: &Meta, json: &[u8], heap: bool) -> Result<Opt
             path.display()
         );
     }
-    if let Some((bl, bp)) = bin_probe(&dir.join("xtable.bin"))? {
-        if (bl, bp) != (h.bin_len, h.bin_probe) {
+    if let Some(k) = bin_key(&dir.join("xtable.bin"))? {
+        if (k.len, k.probe) != (h.bin_len, h.bin_probe) {
             bail!(
-                "{}: stale map (xtable.bin is not the one it was made from: {bl} bytes against {}); {repair}",
+                "{}: stale map (xtable.bin is not the one it was made from: {} bytes against {}); {repair}",
                 path.display(),
+                k.len,
                 h.bin_len
+            );
+        }
+        if k.mtime_ns != h.bin_mtime_ns {
+            bail!(
+                "{}: stale map (xtable.bin was written again after the map was made: modified at {} ns, the map was made from the file of {} ns); {repair}",
+                path.display(),
+                k.mtime_ns,
+                h.bin_mtime_ns
             );
         }
     }
@@ -1084,8 +1129,10 @@ pub fn convert(dir: &Path, force: bool) -> Result<Conv> {
         Ok(None) => "absent".to_string(),
         Err(e) => format!("{e:#}"),
     };
+    let bin = dir.join("xtable.bin");
+    let key = bin_key(&bin)?;
     let t = Table::parse_bin(dir, meta)?;
-    let n = write_map(dir, &t, &json)?;
+    let n = write_map_keyed(dir, &t, &json, key)?;
     Ok(Conv::Written(n, why))
 }
 

@@ -291,6 +291,18 @@ fn patch(path: &std::path::Path, f: impl FnOnce(&mut Vec<u8>)) {
     fs::write(path, b).unwrap();
 }
 
+/// `patch` with the modification time put back: only the size and the probe of the bin can tell that it changed.
+fn patch_keep_time(path: &std::path::Path, f: impl FnOnce(&mut Vec<u8>)) {
+    let t = fs::metadata(path).unwrap().modified().unwrap();
+    patch(path, f);
+    fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(t)
+        .unwrap();
+}
+
 #[test]
 fn a_stale_or_damaged_map_is_refused_and_converted_again() {
     let a = table(51, 40);
@@ -316,14 +328,14 @@ fn a_stale_or_damaged_map_is_refused_and_converted_again() {
     // only a byte of the bin (head), only a byte of the tail, only a length
     for (what, at) in [("head byte", 100usize), ("tail byte", usize::MAX)] {
         b.write(&dir).unwrap();
-        patch(&dir.join("xtable.bin"), |v| {
+        patch_keep_time(&dir.join("xtable.bin"), |v| {
             let i = if at == usize::MAX { v.len() - 3 } else { at };
             v[i] ^= 0x55;
         });
         expect_refused(&dir, what, "stale");
     }
     b.write(&dir).unwrap();
-    patch(&dir.join("xtable.bin"), |v| v.push(0));
+    patch_keep_time(&dir.join("xtable.bin"), |v| v.push(0));
     expect_refused(&dir, "longer bin", "stale");
     // the json
     b.write(&dir).unwrap();
@@ -344,7 +356,7 @@ fn a_stale_or_damaged_map_is_refused_and_converted_again() {
         (
             "tick section",
             "runs past",
-            Box::new(|v| v[48 + 16 * 2 + 8 + 4] = 0x7f),
+            Box::new(|v| v[56 + 16 * 2 + 8 + 4] = 0x7f),
         ),
     ];
     for (what, text, f) in cases {
@@ -370,6 +382,56 @@ fn a_stale_or_damaged_map_is_refused_and_converted_again() {
     let m = Table::read(&dir).unwrap();
     assert!(mapped_cols(&m));
     map::same(&m, &b).unwrap();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A binary built before the map existed rewrites `xtable.bin` in place (same size, same json) and leaves `xtable.xm` standing. The probe of the bin is a sample (head, tail, three inner blocks), so a
+/// change between its blocks is not seen by it; the modification time in the header is what refuses the map.
+#[test]
+fn a_bin_rewritten_in_place_is_refused_by_its_time() {
+    let t = table(71, 1500);
+    let dir = tmp("mtime");
+    t.write(&dir).unwrap();
+    let bin = dir.join("xtable.bin");
+    let len = fs::metadata(&bin).unwrap().len();
+    assert!(len > 140_000, "no byte outside the probe in {len} bytes");
+    // a byte of the middle that no block of the probe covers (the first and the last 64 KB, three inner blocks of 4 KB over 1 MB)
+    let sampled = |i: u64| {
+        i < 65_536
+            || i >= len - 65_536
+            || (len > 1 << 20 && (1..4).any(|k| (len / 4 * k..len / 4 * k + 4096).contains(&i)))
+    };
+    let at = (len / 2..len).find(|&i| !sampled(i)).unwrap() as usize;
+    assert!(Table::read(&dir).is_ok());
+    let made = fs::metadata(&bin).unwrap().modified().unwrap();
+    let set_time = |secs: u64| {
+        let f = fs::OpenOptions::new().write(true).open(&bin).unwrap();
+        f.set_modified(made + std::time::Duration::from_secs(secs))
+            .unwrap();
+    };
+    // the middle byte changed in place, the time as a later rewrite leaves it (set, not waited for: a clock tick can be longer than this test)
+    patch(&bin, |v| v[at] ^= 0x55);
+    set_time(2);
+    expect_refused(&dir, "middle byte, time later", "written again");
+    // the byte put back: the content is the one of the map, the time still is not
+    patch(&bin, |v| v[at] ^= 0x55);
+    set_time(5);
+    expect_refused(&dir, "content equal, time later", "written again");
+    // the converter ties a new map to the file as it is now
+    match map::convert(&dir, false).unwrap() {
+        Conv::Written(n, why) => assert!(n > 0 && why.contains("written again"), "{n} {why}"),
+        c => panic!("the map of a rewritten bin was not rewritten: {c:?}"),
+    }
+    let m = Table::read(&dir).unwrap();
+    assert!(mapped_cols(&m));
+    map::same(&m, &t).unwrap();
+    assert!(matches!(map::convert(&dir, false).unwrap(), Conv::Fresh));
+    // the converter takes the key of the bin before it reads the rows: a bin written again after that leaves a map that is refused, not one that pairs the old rows with the new file
+    let json = fs::read(dir.join("xtable.json")).unwrap();
+    let key = map::bin_key(&bin).unwrap();
+    set_time(9);
+    map::write_map_keyed(&dir, &t, &json, key).unwrap();
+    expect_refused(&dir, "key taken before the rewrite", "written again");
     let _ = fs::remove_dir_all(&dir);
 }
 
