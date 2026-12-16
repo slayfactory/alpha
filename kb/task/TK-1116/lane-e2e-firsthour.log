@@ -1,0 +1,4 @@
+idea: setup       0.88 s
+feat: 1 column(s) range1h_bps over 16 windows in 0.45 s (probe error, 0 findings, sha256 e1094363fbc4)
+idea: feature     0.81 s
+idea: the feature is class entry (it reads data after the signal): an entry mask or a stake weight on it is look-ahead and the engine refuses it. The feature step is done, the column files are in /data/tk1116/lanework2/u16/runs/cube_firsthour_e1094363/ftab; the sweep is skipped (an exit rule on it is a fire column, TK-1116 part W)

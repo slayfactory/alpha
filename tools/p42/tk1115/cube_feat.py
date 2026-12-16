@@ -5,23 +5,26 @@ Same command line as `python3 idea_lib.py feat …`, plus `--cube <dir>`:
 
     python3 cube_feat.py --cube /data/tk1116/cube/u16 --tables T.tsv --indir IN --feature feature.py --out OUT [--probe error|warn|off] [--allow-native-names]
 
-`feature(w)` of a `.py` feature keeps the lane's contract (a dict of float arrays, one value per row of `w`, NaN = unknown) and gets one more attribute, `w.cube`, the cube rows of the window's rows in the same order:
+`feature(w)` of a `.py` feature keeps the lane's contract (a dict of float arrays, one value per row of `w`, NaN = unknown) and gets these methods on `w` (also under `w.cube.<name>`; the cube rows of the window's rows, same order):
 
-    w.cube.pre("sell" | "buy" | "cnt" | "h" | "l" | "c", bars=slice)   [n, 1439] 1-min bars before the entry minute, oldest first (known at the signal; the last bar of a row with `F_PRE_AFTER_SIG` is not: `w.cube.pre_known()`)
-    w.cube.pre1s("last" | "hi" | "lo" | "sell" | "buy" | "cnt", bins=slice)   [n, 3600] 1-s bins of the 60 min before the signal, anchored at sig_ms (known at the signal)
-    w.cube.path("last" | "hi" | "lo" | "sell" | "buy" | "cnt", bins=slice)   [n, 86400] the 1-s path of the 24 h after the entry (known only after the entry)
-    w.cube.rec("ent_ms" | "sig_ms" | "e8" | "p0" | "pre_end_ms" | "flags" | …)   per-row scalars (epoch ms, price e8)
-    w.cube.fills(i, f_epoch_ms)   the exact exit fill of fire moments of row i (`xcols::fire_fill` on the index)
-    w.cube.btc_close(epoch_minutes)   BTCUSDT 1-min closes (price e8; 0 = the day is not in the cube)
+    w.pre("sell" | "buy" | "cnt" | "h" | "l" | "c", bars=slice)    [n, 1439] float64, 1-min bars before the entry minute, oldest first; a bar that ends after `sig_ms` (the last bar of a row with `F_PRE_AFTER_SIG`) is NaN
+    w.pre_raw(name, bars=slice)                                      the stored array (int64 / float32 / uint32) WITH that bar: an explicit opt-in, the feature must declare `KNOWN_AT = "entry"`
+    w.pre1s("last" | "hi" | "lo" | "sell" | "buy" | "cnt", bins=slice)   [n, 3600] 1-s bins of the 60 min before the signal, anchored at sig_ms (the last bin ends at the signal; class `signal`)
+    w.btc(epoch_minutes)                                             BTCUSDT 1-min close of epoch minutes (float64, NaN = the day is not in the cube); `w.btc_close` the same as price e8 (0 = absent)
+    w.path("last" | "hi" | "lo" | "sell" | "buy" | "cnt", bins=slice)   [n, 86400] the 1-s path of the 24 h after the entry (known only after the entry)
+    w.fills(i, f_epoch_ms)                                           the exact exit fill of fire moments of row i (`xcols::fire_fill` on the index)
+    w.cube.rec("ent_ms" | "sig_ms" | "e8" | "p0" | "pre_end_ms" | "flags" | …)   per-row scalars (epoch ms, price e8);  w.cube.pre_known() / pre_after_sig() / pre_ok()
 
-Look-ahead guard (a machine check on top of the lane's prefix probe): a feature that touches `w.cube.path` or `w.cube.fills` reads data after the entry, so it must declare `KNOWN_AT = "entry"` (or `"fire"`) at
-the top of the file; a file that reads them and keeps the default `"signal"` is refused. The pre bars and the pre1s bins are the signal class.
+Look-ahead guard (a machine check on top of the lane's prefix probe): a feature that reads data after the signal (`w.path`, `w.fills`, `w.pre_raw`, a BTC minute that closes after the signal) must declare
+`KNOWN_AT = "entry"` (or `"fire"`) at the top of the file; a file that does so and keeps the default `"signal"` is refused. `w.btc` takes row-aligned minutes (`[n]` or `[n, k]`). The pre bars (masked) and the
+pre1s bins are the signal class.
 
-Wiring into `idea.sh` (after part L is on master): `LIB_FEAT="python3 $HERE/cube_feat.py --cube $SET_CUBE"` in place of `$LIB feat` when the set has a cube (`SET_CUBE` in `sets/<set>.sh`).
+Wiring: `idea.sh` calls this file in place of `idea_lib.py feat` when `CUBE=<dir>` (or `SET_CUBE` in `sets/<set>.sh`) is given: `CUBE=/data/tk1116/cube/u16 SET=u16 tools/p42/tk1115/idea.sh feature.py`.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 
@@ -31,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "tk1116"))
 import idea_lib as L  # noqa: E402  (TK-1115 part L)
-from cube_lib import F_PRE24_OK, F_PRE_AFTER_SIG, CubeSet  # noqa: E402
+from cube_lib import F_PRE1S_OK, F_PRE24_OK, F_PRE_AFTER_SIG, CubeSet  # noqa: E402
 
 
 class CubeWin:
@@ -42,13 +45,22 @@ class CubeWin:
         self.n = len(self.rows)
         self._ident = self.n == cube.n and np.array_equal(self.rows, np.arange(cube.n))
 
+    def _sel(self):
+        return None if self._ident else self.rows
+
     def _take(self, a, cols):
         if cols is not None:
             a = a[:, cols]  # a lazy view of the memory map: only these columns are gathered below
         return a if self._ident else a[self.rows]
 
     def pre(self, name, bars=None):
-        return self._take(self._c.pre(name), bars)
+        """The 1-min bars known at the signal: float64, NaN in a bar that ends after `sig_ms`."""
+        return self._c.pre(name, rows=self._sel(), bars=bars)
+
+    def pre_raw(self, name, bars=None):
+        """The stored bars, the one that straddles the signal included (a bar of a row with `F_PRE_AFTER_SIG` ends after `sig_ms`): the feature then reads data after the signal and must declare `KNOWN_AT = "entry"`."""
+        self._g["post"] = True
+        return self._take(self._c.pre_raw(name), bars)
 
     def pre1s(self, name, bins=None):
         return self._take(self._c.pre1s(name), bins)
@@ -71,15 +83,43 @@ class CubeWin:
         """Every day of the 24 h before the entry was readable in the tick store."""
         return (self.rec("flags") & F_PRE24_OK) != 0
 
+    def pre1s_ok(self):
+        """Every day of the hour before the signal was readable in the tick store."""
+        return (self.rec("flags") & F_PRE1S_OK) != 0
+
     def fills(self, i, f):
         self._g["post"] = True
         return self._c.fills(int(self.rows[i]), f)
 
+    def _btc_minutes(self, minutes):
+        """Row-aligned epoch minutes `[n]` or `[n, k]`; a minute whose close (the end of the minute) is after the row's signal is data after the signal (the guard)."""
+        m = np.asarray(minutes, dtype=np.int64)
+        if m.ndim == 0 or m.shape[0] != self.n:
+            raise L.LaneError(f"BTC minutes must be row-aligned: shape [{self.n}] or [{self.n}, k], got {m.shape}")
+        sig = self.rec("sig_ms").astype(np.int64).reshape((self.n,) + (1,) * (m.ndim - 1))
+        if ((m + 1) * 60_000 > sig).any():
+            self._g["post"] = True
+        return m
+
     def btc_close(self, minutes):
-        return self._cs.btc_close(minutes)
+        return self._cs.btc_close(self._btc_minutes(minutes))
+
+    def btc(self, minutes):
+        c = self.btc_close(minutes).astype(np.float64)
+        c[c == 0] = np.nan
+        return c
 
     def take(self, idx):
         return CubeWin(self._c, self.rows[idx], self._cs, self._g)
+
+
+def _delegate(name):
+    def f(self, *a, **k):
+        return getattr(self.cube, name)(*a, **k)
+
+    f.__name__ = name
+    f.__doc__ = getattr(CubeWin, name).__doc__
+    return f
 
 
 def install(cubeset, guard):
@@ -121,14 +161,59 @@ def install(cubeset, guard):
         return out
 
     L.load_window, L.Win.take, L.call_feature, L.load_feature_module = load_window, take, call_feature, load_feature_module
+    for name in ("pre", "pre_raw", "pre1s", "path", "fills", "btc", "btc_close"):
+        setattr(L.Win, name, _delegate(name))
+
+
+def stamp(out, cubeset, guard):
+    """Record the cube in the run's `feature.json` (the answer prints `known_at_check` from it) and name the reader's guard in the look-ahead line."""
+    p = os.path.join(out, "feature.json")
+    with open(p, encoding="utf-8") as f:
+        meta = json.load(f)
+    meta["cube"] = {"root": os.path.abspath(cubeset.root), "windows": sorted(cubeset.w), "reads_after_signal": bool(guard["post"])}
+    meta["known_at_check"] = (
+        meta.get("known_at_check", "") + " + cube reader guard (pre bars NaN after the signal, BTC minutes closed by the signal, path / fills / pre_raw only with KNOWN_AT = entry|fire)"
+    ).strip(" +")
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=1)
+
+
+def check_supers(cubeset, supers):
+    """`w=dir,w=dir` (the set's superset table directories, as `idea.sh` passes them): the `rows_key` of each window's `xcols.json` must be the cube's, else the cube was written for another table set. Returns the messages."""
+    bad = []
+    for item in supers.split(","):
+        w, d = item.split("=", 1)
+        if w not in cubeset.w:
+            bad.append(f"the cube {cubeset.root} has no window {w}")
+            continue
+        p = os.path.join(d, "xcols.json")
+        if not os.path.exists(p):
+            bad.append(f"window {w}: {p} not found (run `breakout xcols` on the table once)")
+            continue
+        with open(p, encoding="utf-8") as f:
+            rk = json.load(f).get("rows_key")
+        if rk != cubeset[w].meta["rows_key"]:
+            bad.append(f"window {w}: the table's rows_key {rk} is not the cube's {cubeset[w].meta['rows_key']} (the cube was written for another table set)")
+    return bad
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cube", required=True, help="the cube directory (`breakout xcols --cube`), one folder per window")
+    ap.add_argument("--check-supers", help="w=dir,w=dir: only check that the cube belongs to these table directories (rows_key), no feature step")
     a, rest = ap.parse_known_args(argv)
-    install(CubeSet(a.cube), {"post": False, "declared": "signal"})
-    return L.main(["feat"] + rest)
+    cubeset = CubeSet(a.cube)
+    if a.check_supers:
+        bad = check_supers(cubeset, a.check_supers)
+        for m in bad:
+            print(f"idea: {m}", file=sys.stderr)
+        return 2 if bad else 0
+    guard = {"post": False, "declared": "signal"}
+    install(cubeset, guard)
+    rc = L.main(["feat"] + rest)
+    if rc == 0 and "--out" in rest:
+        stamp(rest[rest.index("--out") + 1], cubeset, guard)
+    return rc
 
 
 if __name__ == "__main__":

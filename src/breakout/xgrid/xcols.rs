@@ -1133,6 +1133,18 @@ fn agg(sp: &Span, start: i64, step: i64, nb: usize, carry0: i64, flow_bm: bool) 
     o
 }
 
+/// TK-1116: the producer's own `agg` bars as plain vectors (high, low, close, taker-sell flow as the f32-rounded f64), for the cube's equality checks (`P42_CUBE_VERIFY`, the unit tests).
+pub(super) fn agg_planes(
+    sp: &Span,
+    start: i64,
+    step: i64,
+    nb: usize,
+    carry0: i64,
+) -> (Vec<i64>, Vec<i64>, Vec<i64>, Vec<f64>) {
+    let b = agg(sp, start, step, nb, carry0, true);
+    (b.h, b.l, b.c, b.sv)
+}
+
 /// `atr14(h, l, c, carry_c)[idx]` (idx ≥ 13): the mean true range of the 14 bars ending at `idx`.
 fn atr_at(b: &Bars, carry_c: i64, idx: usize) -> f64 {
     let mut s = 0.0f64;

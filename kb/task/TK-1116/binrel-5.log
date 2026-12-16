@@ -1,0 +1,7 @@
+rbuild: id=3268010 prio=1, отмена: bash /opt/rbuild/cancel.sh 3268010
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 101G, target 1382 МБ
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 2m 22s
+d9e402101f789b6d9af1a37f541124f2  /data/tk1116/alpha-k5
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

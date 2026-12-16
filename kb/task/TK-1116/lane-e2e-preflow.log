@@ -1,0 +1,13 @@
+idea: setup       6.88 s
+feat: 4 column(s) flow15_vs_24h,buy_share15,flow5s_vs_15m,btc_ret_60m_bps over 16 windows in 0.414 s (probe error, 0 findings, sha256 9ba5dce5adea)
+idea: feature     0.72 s
+idea: import      3.70 s
+import: file rows 1944, matched 1944, unmatched 0, repeated 0, table rows without a value 0
+plan: 25 entries (base + 24 masks), 5184 exit configs x 2 portfolio x 25 = 259200 variants
+idea: plan        0.46 s
+idea: sweep      32.28 s
+known_at check: prefix probe over the signal arrays only (a datum the code reads from a file outside them is not seen: give asof_ms) + cube reader guard (pre bars NaN after the signal, BTC minutes closed by the signal, path / fills / pre_raw only with KNOWN_AT = entry|fire)
+grid: 5184 exit configs x 2 portfolio x 25 entries = 259200 variants in 141624 boxes; sweep wall 6.90 s, 8 threads
+idea: answer      0.62 s
+idea: wall save -> answer 44.66 s (sweep engine idle share of 8 threads 76 %; lock wait 10.48 s); run dir /data/tk1116/lanework2/u16/runs/cube_preflow_9ba5dce5
+exit=0

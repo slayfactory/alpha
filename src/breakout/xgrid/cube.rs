@@ -26,6 +26,7 @@ use super::table::Sig;
 use super::xcols::{
     self, rows_key, BtcTab, Cfg, Scratch, SigIn, SigNotes, Span, CHECKED_AGAINST_ENGINE, SCAN_MS,
 };
+use crate::breakout::store::free_bytes;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -51,6 +52,28 @@ pub const PRE_BARS: usize = 1439;
 /// 1-s bins of the hour before the signal.
 pub const PRE1S_BINS: usize = 3600;
 pub const REC_BYTES: usize = 88;
+/// Free space that must stay on the disk after a cube is written (the cube is refused when free < its size + this).
+pub const RESERVE_BYTES: u64 = 10 << 30;
+/// The fill index of one lot row, bytes: measured 2.6 MB a lot row on average and 3.6 MB on the busiest window of the u16 set (`tk_t` 4 B + `xs_t` 4 B + `xs_p` 8 B per print ms); the check takes 4 MB.
+pub const INDEX_BYTES_PER_LOT: u64 = 4 << 20;
+
+/// Bytes the cube of a table with `lots` lot rows takes: the planes of the path, the 1-min bars and the 1-s bins before the signal (36 bytes a bin; a row without a lot is a hole in a sparse file) plus the index estimate.
+pub fn cube_bytes(lots: u64) -> u64 {
+    lots * ((N_BINS + PRE_BARS + PRE1S_BINS) as u64 * 36 + INDEX_BYTES_PER_LOT)
+}
+
+/// Refuse a cube that leaves less than `reserve` (`RESERVE_BYTES`) free: `free` bytes on the disk, `need` = `cube_bytes`.
+pub fn check_free(free: u64, need: u64, reserve: u64) -> Result<()> {
+    if free < need.saturating_add(reserve) {
+        bail!(
+            "cube: {:.1} GB free, the cube needs about {:.1} GB and {:.0} GB must stay free: refused",
+            free as f64 / 1e9,
+            need as f64 / 1e9,
+            reserve as f64 / 1e9
+        );
+    }
+    Ok(())
+}
 
 /// The row has a lot 1 (a path); a row without one is all zero.
 pub const F_LOT: u32 = 1;
@@ -354,6 +377,10 @@ pub struct CubeWriter {
     recs: Mutex<Vec<RowRec>>,
     err: Mutex<Option<String>>,
     t_start: Instant,
+    /// `P42_CUBE_VERIFY=1`: every row's 1-min bars and 1-s bins before the signal are compared with the producer's own `xcols::agg` on the same grid (exact), the run stops on a difference. Off by default (one more pass over the span).
+    verify: bool,
+    /// Rows whose bars passed that comparison (printed by `finish` when `verify` is on).
+    verified: AtomicU64,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -362,6 +389,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 impl CubeWriter {
     /// Create `<root>/<window>/` (the files of the planes, sized and zero) for the rows `sigs`; `ins` = the producer's per-row inputs (`None` = no lot).
+    /// Refused when the disk would keep less than `RESERVE_BYTES` free after the cube (`cube_bytes`).
     pub fn create(
         root: &Path,
         window: &str,
@@ -369,6 +397,19 @@ impl CubeWriter {
         sigs: &[Sig],
         cfg: &Cfg,
         ins: &[Option<SigIn>],
+    ) -> Result<CubeWriter> {
+        Self::create_keeping(root, window, syms, sigs, cfg, ins, RESERVE_BYTES)
+    }
+
+    /// `create` with the free space to keep as a parameter (the unit tests write small cubes on a disk that may be nearly full).
+    pub fn create_keeping(
+        root: &Path,
+        window: &str,
+        syms: &[String],
+        sigs: &[Sig],
+        cfg: &Cfg,
+        ins: &[Option<SigIn>],
+        reserve: u64,
     ) -> Result<CubeWriter> {
         if window.is_empty()
             || !window
@@ -389,6 +430,13 @@ impl CubeWriter {
         }
         let dir = root.join(window);
         fs::create_dir_all(&dir)?;
+        if let Some(free) = free_bytes(&dir) {
+            check_free(
+                free,
+                cube_bytes(ins.iter().flatten().count() as u64),
+                reserve,
+            )?;
+        }
         let _ = fs::remove_file(dir.join("cube.json")); // a half-written cube must not be read
         let rows = sigs.len();
         let (r, nb, pb, sb) = (
@@ -463,6 +511,8 @@ impl CubeWriter {
             recs: Mutex::new(recs),
             err: Mutex::new(None),
             t_start: Instant::now(),
+            verify: std::env::var_os("P42_CUBE_VERIFY").is_some_and(|v| v != "0"),
+            verified: AtomicU64::new(0),
         })
     }
 
@@ -553,7 +603,11 @@ impl CubeWriter {
         // the 1-min bars before the entry minute
         let m_ent = ent.div_euclid(MIN);
         let start = (m_ent - PRE_BARS as i64) * MIN;
-        bars(sp, start, MIN, PRE_BARS, carry_before(sp, start, si.e8), cs);
+        let carry = carry_before(sp, start, si.e8);
+        bars(sp, start, MIN, PRE_BARS, carry, cs);
+        if self.verify {
+            verify_bars("1-min bars", sp, (start, MIN, PRE_BARS, carry), cs)?;
+        }
         let pb = (i * PRE_BARS) as u64;
         le_i64(&mut cs.b, &cs.ph);
         write_at(&self.f.ph, &cs.b, pb * 8)?;
@@ -569,7 +623,12 @@ impl CubeWriter {
         write_at(&self.f.pcnt, &cs.b, pb * 4)?;
         // the 1-s bins of the hour before the signal (anchored at sig_ms)
         let s1 = si.sig - PRE1S_BINS as i64 * BIN_MS;
-        bars(sp, s1, BIN_MS, PRE1S_BINS, carry_before(sp, s1, si.e8), cs);
+        let carry = carry_before(sp, s1, si.e8);
+        bars(sp, s1, BIN_MS, PRE1S_BINS, carry, cs);
+        if self.verify {
+            verify_bars("1-s bins", sp, (s1, BIN_MS, PRE1S_BINS, carry), cs)?;
+            self.verified.fetch_add(1, Ordering::Relaxed);
+        }
         let sb = (i * PRE1S_BINS) as u64;
         le_i64(&mut cs.b, &cs.pc);
         write_at(&self.f.s_last, &cs.b, sb * 8)?;
@@ -675,8 +734,16 @@ impl CubeWriter {
             &serde_json::to_vec_pretty(&meta)?,
         )?;
         let (added, conflicts) = merge_btc(&self.root, &btc.days)?;
+        let verified = if self.verify {
+            format!(
+                " verified against agg {} rows (1-min bars and 1-s bins, exact)",
+                self.verified.load(Ordering::Relaxed)
+            )
+        } else {
+            String::new()
+        };
         Ok(format!(
-            "cube {} rows {} (lots {}) tk {} xs {} btc days +{added} (conflicts {conflicts}) wall {:.2}s",
+            "cube {} rows {} (lots {}) tk {} xs {} btc days +{added} (conflicts {conflicts}){verified} wall {:.2}s",
             self.dir.display(),
             meta.rows,
             meta.rows_with_lot,
@@ -697,6 +764,29 @@ fn carry_before(sp: &Span, start: i64, e8: i64) -> i64 {
     } else {
         e8
     }
+}
+
+/// The bars just computed (`cs`: high, low, close, taker-sell flow) against the producer's own `xcols::agg` on the same grid `(start, step, nb, carry)`: exact, an error on the first difference.
+fn verify_bars(
+    what: &str,
+    sp: &Span,
+    grid: (i64, i64, usize, i64),
+    cs: &CubeScratch,
+) -> Result<()> {
+    let (start, step, nb, carry) = grid;
+    let (h, l, c, sv) = xcols::agg_planes(sp, start, step, nb, carry);
+    let same = h == cs.ph
+        && l == cs.pl
+        && c == cs.pc
+        && sv.len() == cs.sell.len()
+        && sv
+            .iter()
+            .zip(&cs.sell)
+            .all(|(&a, &b)| a.to_bits() == f64::from(b).to_bits());
+    if !same {
+        bail!("{what} from {start}: the bars of the cube are not the producer's `agg` bars");
+    }
+    Ok(())
 }
 
 /// Bars `[start + k·step, start + (k+1)·step)`, k < nb: high, low, close (an empty bar carries the last close, `carry0` before any), taker-sell / taker-buy notional (`f32` of the f64 sums), prints.

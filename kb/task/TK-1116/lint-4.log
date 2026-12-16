@@ -1,0 +1,5 @@
+rbuild: id=3268708 prio=1, отмена: bash /opt/rbuild/cancel.sh 3268708
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 100G, target 1384 МБ
+lint-gate: срабатываний 8, бюджет 8
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

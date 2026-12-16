@@ -6,3 +6,10 @@ TK-1116 negative controls of the proof (srv, 16.12.2026, window y10 of the u16 s
 3. look-ahead guard of cube_feat.py: a feature reading w.cube.path with the default KNOWN_AT = "signal" is refused
    ("the feature reads the cube's 1-s path or fills (data after the entry) but declares KNOWN_AT = "signal" (the default): add KNOWN_AT = "entry" (or "fire") to the feature file");
    the same file with KNOWN_AT = "entry" goes through, names.arg: cnt10m:1000:entry
+
+Second landing (16.12, unit tests, Deck run test-cube-deck-6.log, python 26 passed):
+- pre bar that straddles the signal: `pre_raw("c")[1, -1]` of the F_PRE_AFTER_SIG fixture row is the stored value (100 + 1438), `pre("c")[1, -1]` is NaN; the same bar of a row whose bar ends exactly at sig_ms is kept, one ms earlier it is NaN (test_pre_does_not_return_the_bar_that_straddles_the_signal).
+- verify against agg: a close / high / low / taker-sell value changed by one unit in the first, middle or last bin of the 1-s grid and of the 1-min grid makes `verify_bars` return an error (the_verify_against_agg_accepts_the_cube_bars_and_stops_on_a_changed_one).
+- free space: `create` with a reserve of 2^62 bytes is refused and writes no plane and no cube.json; free = need + reserve passes, one byte less is refused; a sum that overflows u64 is refused, not wrapped.
+- look-ahead class: a feature that calls `w.path` and keeps KNOWN_AT = "signal" is refused by `call_feature`, with "entry" it runs; `w.btc` of the minute that contains the signal marks the feature as reading past it; non-row-aligned BTC minutes are refused.
+- table set: `check_supers` names a cube whose rows_key differs from the table's, a missing xcols.json and a window the cube does not have.
