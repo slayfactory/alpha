@@ -1,0 +1,32 @@
+noise_cc1n001 rc=0 total 29.14 s; idea: wall save -> answer 28.57 s (sweep engine idle share of 2 threads 51 %; lock wait 0.02 s); run dir /data/tk1117/wo; idea: family step 0.029 s
+noise_cc1n004 rc=0 total 29.95 s; idea: wall save -> answer 29.39 s (sweep engine idle share of 2 threads 55 %; lock wait 0.05 s); run dir /data/tk1117/wo; idea: family step 0.026 s
+noise_cc1n002 rc=0 total 31.50 s; idea: wall save -> answer 31.20 s (sweep engine idle share of 2 threads 51 %; lock wait 0.05 s); run dir /data/tk1117/wo; idea: family step 0.029 s
+noise_cc1n003 rc=0 total 31.98 s; idea: wall save -> answer 31.31 s (sweep engine idle share of 2 threads 52 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.024 s
+noise_cc1n005 rc=0 total 27.43 s; idea: wall save -> answer 26.81 s (sweep engine idle share of 2 threads 54 %; lock wait 0.05 s); run dir /data/tk1117/wo; idea: family step 0.026 s
+noise_cc1n006 rc=0 total 26.65 s; idea: wall save -> answer 26.14 s (sweep engine idle share of 2 threads 50 %; lock wait 0.10 s); run dir /data/tk1117/wo; idea: family step 0.027 s
+noise_cc1n008 rc=0 total 25.43 s; idea: wall save -> answer 25.06 s (sweep engine idle share of 2 threads 56 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.020 s
+noise_cc1n007 rc=0 total 26.33 s; idea: wall save -> answer 25.96 s (sweep engine idle share of 2 threads 55 %; lock wait 0.05 s); run dir /data/tk1117/wo; idea: family step 0.025 s
+---pilot-d2000
+noise_cc1n001 rc=0 total 15.28 s; idea: wall save -> answer 14.90 s (sweep engine idle share of 8 threads 55 %; lock wait 0.08 s); run dir /data/tk1117/wo; idea: family step 0.064 s
+noise_cc1n002 rc=0 total 13.02 s; idea: wall save -> answer 12.61 s (sweep engine idle share of 8 threads 18 %; lock wait 2.14 s); run dir /data/tk1117/wo; idea: family step 0.060 s
+---pilot2
+noise_cc1n001 rc=0 total 50.54 s; idea: wall save -> answer 49.68 s (sweep engine idle share of 2 threads 55 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.083 s
+planted_weak rc=0 total 52.38 s; idea: wall save -> answer 51.91 s (sweep engine idle share of 2 threads 50 %; lock wait 0.12 s); run dir /data/tk1117/wo; idea: family step 0.047 s
+noise_cc1n002 rc=0 total 53.01 s; idea: wall save -> answer 52.66 s (sweep engine idle share of 2 threads 54 %; lock wait 0.09 s); run dir /data/tk1117/wo; idea: family step 0.064 s
+noise_cc1n003 rc=0 total 53.46 s; idea: wall save -> answer 53.00 s (sweep engine idle share of 2 threads 46 %; lock wait 0.07 s); run dir /data/tk1117/wo; idea: family step 0.082 s
+noise_cc1n007 rc=0 total 34.77 s; idea: wall save -> answer 34.35 s (sweep engine idle share of 2 threads 50 %; lock wait 0.06 s); run dir /data/tk1117/wo; idea: family step 0.066 s
+noise_cc1n006 rc=0 total 36.20 s; idea: wall save -> answer 35.80 s (sweep engine idle share of 2 threads 55 %; lock wait 0.06 s); run dir /data/tk1117/wo; idea: family step 0.081 s
+noise_cc1n004 rc=0 total 36.48 s; idea: wall save -> answer 36.10 s (sweep engine idle share of 2 threads 50 %; lock wait 0.07 s); run dir /data/tk1117/wo; idea: family step 0.074 s
+noise_cc1n005 rc=0 total 36.89 s; idea: wall save -> answer 36.49 s (sweep engine idle share of 2 threads 54 %; lock wait 0.06 s); run dir /data/tk1117/wo; idea: family step 0.080 s
+---pilot2-stats
+clustered noise (one value per coin-day): 7 features, 2000 draws; mean pairwise corr of the null T -0.0010
+  real T mean / sd / median / p90: 1.84 / 1.05 / 1.84 / 2.96   null T (all draws of all features): 1.72 / 0.55 / 1.66 / 2.45
+  p per feature 5-bin histogram [2, 2, 0, 1, 2], mean 0.494 (0.5 expected), KS p 0.884; at p <= 0.05: 1 of 7 = 14.3 % (95 % CI 0.4-57.9 %), at <= 0.10: 1, <= 0.25: 2
+  K =  5: disjoint families 0 of 1 at p <= 0.05 = 0.0 % (95 % CI 0.0-97.5 %; mean over 500 cuts 67.8 %); tail: c_K 3.25, 1 of 7 real z above it, false family rate 53.7 % (95 % CI 1.8-98.7 %)
+independent-per-signal noise (v2, contrast): 285 features, 400 draws; mean pairwise corr of the null T -0.0002
+  real T mean / sd / median / p90: 1.72 / 0.58 / 1.65 / 2.50   null T (all draws of all features): 1.72 / 0.55 / 1.65 / 2.46
+  p per feature 5-bin histogram [67, 44, 62, 52, 60], mean 0.501 (0.5 expected), KS p 0.643; at p <= 0.05: 15 of 285 = 5.3 % (95 % CI 3.0-8.5 %), at <= 0.10: 30, <= 0.25: 78
+  K =  5: disjoint families 3 of 57 at p <= 0.05 = 5.3 % (95 % CI 1.1-14.6 %; mean over 500 cuts 5.8 %); tail: c_K 3.21, 3 of 285 real z above it, false family rate 5.2 % (95 % CI 1.1-14.3 %)
+  K = 20: disjoint families 1 of 14 at p <= 0.05 = 7.1 % (95 % CI 0.2-33.9 %; mean over 500 cuts 8.9 %); tail: c_K 3.59, 1 of 285 real z above it, false family rate 6.8 % (95 % CI 0.2-32.4 %)
+  K = 57: disjoint families 0 of 5 at p <= 0.05 = 0.0 % (95 % CI 0.0-52.2 %; mean over 500 cuts 0.0 %); tail: c_K 3.88, 0 of 285 real z above it, false family rate 0.0 % (95 % CI 0.0-52.2 %)
+weak planted (corr 0.05 with the net) in the family of 7 clustered noise + itself: z 3.15 (best noise z 3.72, rank 2 of 8), p feature 0.0180, p family 0.1129 (floor 0.0005), Bonferroni 0.144; max-T null median 2.52, p95 3.38

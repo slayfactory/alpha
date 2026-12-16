@@ -114,20 +114,20 @@ fi
 # ── setup (cached): the signals of the set and its native columns known at the signal, as the engine's ftab files ──
 SUPERS=""; for w in $SET_WINDOWS; do SUPERS="$SUPERS${SUPERS:+,}$w=${SET_BATCH//\{w\}/$w}/super"; done
 [ -n "$CUBE" ] && { python3 "$HERE/cube_feat.py" --cube "$CUBE" --check-supers "$SUPERS" || exit 2; }   # the cube belongs to these tables (rows_key), else its entries and paths are another set's
-SIGCOLS=$($LIB inspect --supers "$SUPERS" --out "$SETDIR/tables.tsv" --stamp "$SETDIR/stamp.new" --hold "$HOLD") || fail "the set's tables are not readable"
-VIS_WINDOWS=$(cut -f1 "$SETDIR/tables.tsv.vis" | tr '\n' ' '); HELD_WINDOWS=$(cut -f1 "$SETDIR/tables.tsv.held" | tr '\n' ' ')   # the held-back quarter (TK-1117)
+SIGCOLS=$($LIB inspect --supers "$SUPERS" --out "$RUN/tables.tsv" --stamp "$RUN/stamp.new" --hold "$HOLD") || fail "the set's tables are not readable"
+VIS_WINDOWS=$(cut -f1 "$RUN/tables.tsv.vis" | tr '\n' ' '); HELD_WINDOWS=$(cut -f1 "$RUN/tables.tsv.held" | tr '\n' ' ')   # the held-back quarter (TK-1117)
 if [ "$PROMOTE" = 1 ]; then
   [ -n "${HELD_WINDOWS// /}" ] || fail "promote: the set $SET holds nothing back (HOLD=off or fewer than 4 windows)"
-  ACT_WINDOWS=$HELD_WINDOWS; ACT_TSV=$SETDIR/tables.tsv.held
+  ACT_WINDOWS=$HELD_WINDOWS; ACT_TSV=$RUN/tables.tsv.held
 else
-  ACT_WINDOWS=$VIS_WINDOWS; ACT_TSV=$SETDIR/tables.tsv.vis
+  ACT_WINDOWS=$VIS_WINDOWS; ACT_TSV=$RUN/tables.tsv.vis
 fi
-if ! cmp -s "$SETDIR/stamp.new" "$IN/stamp.txt" 2>/dev/null; then
+if ! cmp -s "$RUN/stamp.new" "$IN/stamp.txt" 2>/dev/null; then
   [ -n "$SIGCOLS" ] || fail "the set has no native columns (run \`breakout xcols\` on its super directories once)"
   tabs=""; for w in $SET_WINDOWS; do tabs="$tabs --table ${SET_BATCH//\{w\}/$w}/super"; done
   rm -f "$IN"/ftab-*.csv
   $BIN breakout xcols $tabs --ftab-cols "$SIGCOLS" --out "$IN" > "$SETDIR/export.log" 2>&1 || { tail -5 "$SETDIR/export.log" >&2; fail "the export of the signals failed"; }
-  cp "$SETDIR/stamp.new" "$IN/stamp.txt"
+  cp "$RUN/stamp.new" "$IN/stamp.txt"
 fi
 stage setup
 
@@ -179,16 +179,16 @@ stage sweep
 
 # ── answer ──
 if [ "$PROMOTE" = 1 ]; then
-  $LIB promote --run "$RUN" --set "$SET" --held "$HELD_WINDOWS" --tables "$ACT_TSV" --family "$FAMILY" --family-ledger "$FAMILY_LEDGER" --stamp "$SETDIR/stamp.new" || exit $?
+  $LIB promote --run "$RUN" --set "$SET" --held "$HELD_WINDOWS" --tables "$ACT_TSV" --family "$FAMILY" --family-ledger "$FAMILY_LEDGER" --stamp "$RUN/stamp.new" || exit $?
   stage promote
   TOTAL=$(awk -v a="$T_ALL" -v b="$(date +%s.%N)" 'BEGIN{printf "%.2f", b-a}')
   echo "idea: promote wall $TOTAL s on the held-back windows $HELD_WINDOWS; held run dir $HD" >&2
   exit 0
 fi
-$LIB answer --run "$RUN" --set "$SET" --windows "$(echo $VIS_WINDOWS | wc -w)" --visible "$VIS_WINDOWS" --held "$HELD_WINDOWS" --hold "$HOLD" --family "$FAMILY" --family-ledger "$FAMILY_LEDGER" --stamp "$SETDIR/stamp.new" || exit $?
+$LIB answer --run "$RUN" --set "$SET" --windows "$(echo $VIS_WINDOWS | wc -w)" --visible "$VIS_WINDOWS" --held "$HELD_WINDOWS" --hold "$HOLD" --family "$FAMILY" --family-ledger "$FAMILY_LEDGER" --stamp "$RUN/stamp.new" || exit $?
 stage answer
 IDLE=$(awk '/^  "wall_s"/ && !w {gsub(/[^0-9.]/,"",$2); w=$2} /^  "cpu_s"/ && !c {gsub(/[^0-9.]/,"",$2); c=$2} /^  "threads"/ && !t {gsub(/[^0-9.]/,"",$2); t=$2} END{ if (w>0 && c>0 && t>0) printf "%.0f %%", 100*(1-c/(w*t)); else print "n/a" }' "$RUN/xgrid/run.json")
 TOTAL=$(awk -v a="$T_ALL" -v b="$(date +%s.%N)" 'BEGIN{printf "%.2f", b-a}')
-$LIB ledger --run "$RUN" --set "$SET" --tag "$TAG" --file "$SETDIR/idea-ledger.jsonl" --family "$FAMILY" --stamp "$SETDIR/stamp.new" --visible "$VIS_WINDOWS" --held "$HELD_WINDOWS" --stages "{$STAGES,\"total\":$TOTAL}" > /dev/null &   # the idea ledger line (the hash of the feature code), off the wall
+$LIB ledger --run "$RUN" --set "$SET" --tag "$TAG" --file "$SETDIR/idea-ledger.jsonl" --family "$FAMILY" --stamp "$RUN/stamp.new" --visible "$VIS_WINDOWS" --held "$HELD_WINDOWS" --stages "{$STAGES,\"total\":$TOTAL}" > /dev/null &   # the idea ledger line (the hash of the feature code), off the wall
 echo "idea: wall save -> answer $TOTAL s (sweep engine idle share of $THREADS threads $IDLE; lock wait $(cat "$RUN/lock_wait_s") s); run dir $RUN" >&2
 wait

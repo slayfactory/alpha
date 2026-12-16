@@ -1,0 +1,20 @@
+14:16:03 gate passed, starting tk1117-v3-main
+Running as unit: tk1117-v3-main.service; invocation ID: fd56a3d364b44aff9d19893221aa0588
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 18min 27.436s
+CPU time consumed: 47min 19.237s
+Memory peak: 8G (swap: 0B)
+14:34:30 unit tk1117-v3-main ended rc=0
+---gate-lines
+14:16:03 free 13 GB, summed MemoryMax 40 GB
+1
+---pilot-log
+14:04:04 gate passed, starting tk1117-v3-pilot
+Running as unit: tk1117-v3-pilot.service
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 1min 49.095s
+CPU time consumed: 5min 17.682s
+Memory peak: 8G (swap: 0B)
+14:05:53 unit tk1117-v3-pilot ended rc=0

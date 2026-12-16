@@ -1,0 +1,13 @@
+clustered noise (one value per coin-day): 57 features, 2000 draws; mean pairwise corr of the null T +0.0004
+  real T mean / sd / median / p90: 1.72 / 0.58 / 1.63 / 2.42   null T (all draws of all features): 1.72 / 0.55 / 1.65 / 2.46
+  p per feature 5-bin histogram [13, 8, 13, 12, 11], mean 0.505 (0.5 expected), KS p 0.964; at p <= 0.05: 2 of 57 = 3.5 % (95 % CI 0.4-12.1 %), at <= 0.10: 3, <= 0.25: 14
+  K =  5: disjoint families 1 of 11 at p <= 0.05 = 9.1 % (95 % CI 0.2-41.3 %; mean over 500 cuts 10.7 %); tail: c_K 3.24, 1 of 57 real z above it, false family rate 8.5 % (95 % CI 0.2-38.9 %); model (spread x 1.06, CI 0.80-1.30): 6.6 % (1.2-14.8 %); level-matched (x 1.00): 4.8 %
+  K = 20: disjoint families 0 of 2 at p <= 0.05 = 0.0 % (95 % CI 0.0-84.2 %; mean over 500 cuts 34.8 %); tail: c_K 3.62, 1 of 57 real z above it, false family rate 29.8 % (95 % CI 0.9-86.1 %); model (spread x 1.06, CI 0.80-1.29): 7.1 % (0.7-21.3 %); level-matched (x 1.00): 4.9 %
+  K = 57: disjoint families 0 of 1 at p <= 0.05 = 0.0 % (95 % CI 0.0-97.5 %; mean over 500 cuts 0.0 %); tail: c_K 3.92, 0 of 57 real z above it, false family rate 0.0 % (95 % CI 0.0-97.5 %); model (spread x 1.06, CI 0.78-1.31): 7.5 % (0.5-28.9 %); level-matched (x 1.00): 4.7 %
+independent-per-signal noise (v2, contrast): 285 features, 400 draws; mean pairwise corr of the null T -0.0002
+  real T mean / sd / median / p90: 1.72 / 0.58 / 1.65 / 2.50   null T (all draws of all features): 1.72 / 0.55 / 1.65 / 2.46
+  p per feature 5-bin histogram [67, 44, 62, 52, 60], mean 0.501 (0.5 expected), KS p 0.643; at p <= 0.05: 15 of 285 = 5.3 % (95 % CI 3.0-8.5 %), at <= 0.10: 30, <= 0.25: 78
+  K =  5: disjoint families 3 of 57 at p <= 0.05 = 5.3 % (95 % CI 1.1-14.6 %; mean over 500 cuts 5.8 %); tail: c_K 3.21, 3 of 285 real z above it, false family rate 5.2 % (95 % CI 1.1-14.3 %); model (spread x 1.05, CI 0.96-1.14): 6.6 % (4.1-9.0 %); level-matched (x 1.00): 5.1 %
+  K = 20: disjoint families 1 of 14 at p <= 0.05 = 7.1 % (95 % CI 0.2-33.9 %; mean over 500 cuts 8.9 %); tail: c_K 3.59, 1 of 285 real z above it, false family rate 6.8 % (95 % CI 0.2-32.4 %); model (spread x 1.05, CI 0.96-1.13): 7.2 % (3.7-11.5 %); level-matched (x 1.00): 5.0 %
+  K = 57: disjoint families 0 of 5 at p <= 0.05 = 0.0 % (95 % CI 0.0-52.2 %; mean over 500 cuts 0.0 %); tail: c_K 3.88, 0 of 285 real z above it, false family rate 0.0 % (95 % CI 0.0-52.2 %); model (spread x 1.05, CI 0.96-1.14): 6.8 % (3.3-12.1 %); level-matched (x 1.00): 5.1 %
+weak planted (corr 0.05 with the net) in the family of 56 clustered noise + itself: z 3.15 (best noise z 3.72, rank 3 of 58), p feature 0.0180, p family 0.5402 (floor 0.0005), Bonferroni 1.000; max-T null median 3.19, p95 3.90

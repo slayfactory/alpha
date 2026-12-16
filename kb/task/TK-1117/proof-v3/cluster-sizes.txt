@@ -1,0 +1,13 @@
+m01: rows 97, coin-days 54, mean per coin-day 1.80, days 30, mean per day 3.2
+m02: rows 137, coin-days 61, mean per coin-day 2.25, days 27, mean per day 5.1
+m03: rows 98, coin-days 44, mean per coin-day 2.23, days 26, mean per day 3.8
+m04: rows 102, coin-days 66, mean per coin-day 1.55, days 33, mean per day 3.1
+m05: rows 119, coin-days 68, mean per coin-day 1.75, days 31, mean per day 3.8
+m06: rows 124, coin-days 61, mean per coin-day 2.03, days 32, mean per day 3.9
+wa: rows 130, coin-days 94, mean per coin-day 1.38, days 45, mean per day 2.9
+y08: rows 86, coin-days 45, mean per coin-day 1.91, days 24, mean per day 3.6
+y09: rows 115, coin-days 59, mean per coin-day 1.95, days 26, mean per day 4.4
+y10: rows 238, coin-days 123, mean per coin-day 1.93, days 36, mean per day 6.6
+y11: rows 196, coin-days 112, mean per coin-day 1.75, days 35, mean per day 5.6
+y12: rows 113, coin-days 64, mean per coin-day 1.77, days 33, mean per day 3.4
+ALL: rows 1555, coin-days 851, mean/median/max per coin-day 1.83/1/18, share of rows in coin-days with >=2 signals 0.66; day-windows 378, mean/median per day 4.1/3.0
