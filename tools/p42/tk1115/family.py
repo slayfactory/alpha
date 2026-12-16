@@ -299,15 +299,19 @@ def draw_dependence(t_matrix: np.ndarray, seed: int = 1117) -> dict | None:
     n = int(live.sum())
     if n < 3:
         return None
-    c = np.corrcoef(t_matrix[live])
+    x = t_matrix[live]
+    x = x - x.mean(axis=1, keepdims=True)
+    x = x / np.sqrt((x * x).sum(axis=1, keepdims=True))
+    c = np.einsum("id,jd->ij", x, x)  # the correlation matrix without BLAS (a thread pool of 8 on a loaded host costs more than the 1.3 M flops)
     mean_corr = float((c.sum() - n) / (n * (n - 1)))
-    rng = np.random.default_rng(seed)
-    perm = rng.permuted(t_matrix, axis=1)  # every row shuffled on its own
-    m_sh, m_ind = t_matrix.max(axis=0), perm.max(axis=0)
-    q = lambda x: float(np.quantile(x, 0.95))  # noqa: E731
-    gap = q(m_ind) - q(m_sh)
-    ok = mean_corr <= CORR_WARN and gap <= P95_WARN
-    return {"ok": ok, "mean_corr": mean_corr, "p95_shared": q(m_sh), "p95_independent": q(m_ind), "median_shared": float(np.median(m_sh)), "median_independent": float(np.median(m_ind)), "features": n}
+    out = {"ok": mean_corr <= CORR_WARN, "mean_corr": mean_corr, "p95_shared": None, "p95_independent": None, "median_shared": None, "median_independent": None, "features": n}
+    if mean_corr > CORR_WARN / 3:  # the second leg costs about as much as the first: only when the correlation is not clearly zero (independent draws give 0 +- 0.02)
+        perm = np.random.default_rng(seed).permuted(t_matrix, axis=1)  # every row shuffled on its own
+        m_sh, m_ind = t_matrix.max(axis=0), perm.max(axis=0)
+        q = lambda x: float(np.quantile(x, 0.95))  # noqa: E731
+        out.update(p95_shared=q(m_sh), p95_independent=q(m_ind), median_shared=float(np.median(m_sh)), median_independent=float(np.median(m_ind)))
+        out["ok"] = out["ok"] and out["p95_independent"] - out["p95_shared"] <= P95_WARN
+    return out
 
 
 def fwer_leave_one_out(t_matrix: np.ndarray, alpha: float = 0.05, step: int = 1) -> float:
