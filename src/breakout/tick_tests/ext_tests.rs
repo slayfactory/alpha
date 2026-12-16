@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::breakout::tick::{ext_sig, zone_at, TickTrade};
-use crate::breakout::tick_cli::parse_ext_entries;
+use crate::breakout::tick_cli::{check_ext_days, ext_sigs, parse_ext_entries, ExtRow};
 
 const LEVEL: f64 = 100.025;
 
@@ -38,6 +38,22 @@ fn ext_world(t1: usize, flip: bool) -> (Sym, MemSrc) {
     let mut m = HashMap::new();
     m.insert(("TEST".to_string(), t1 / 1440), Arc::new(ticks));
     (Sym::from_cols("TEST", c, Vec::new()), MemSrc(m))
+}
+
+/// Мир нескольких монет (одна лента на всех): имена `names`, сутки каждой — те же сделки, что у `ext_world`.
+fn ext_world_coins(t1: usize, names: &[&str]) -> (Vec<Sym>, MemSrc) {
+    let (_, src0) = ext_world(t1, false);
+    let ticks = src0.day("TEST", t1 / 1440).expect("сутки");
+    let (mut syms, mut m) = (Vec::new(), HashMap::new());
+    for n in names {
+        let mut c = level_world();
+        for mi in t1 - 5..t1 {
+            set(&mut c, mi, 99.5, 99.6, 99.4, 99.5);
+        }
+        syms.push(Sym::from_cols(n, c, Vec::new()));
+        m.insert((n.to_string(), t1 / 1440), Arc::clone(&ticks));
+    }
+    (syms, MemSrc(m))
 }
 
 fn ext_run(t1: usize, side: Side, lp: f64, id: u32) -> (Vec<TickTrade>, i64) {
@@ -126,6 +142,74 @@ fn ext_entries_list_exported_from_a_table_enters_with_repeated_levels() {
     let b = ext_sig(0, 5, (m0 + 30_000, px(LEVEL)), Side::Long, &day).expect("сигнал");
     assert_eq!((a.sym, a.level, b.sym, b.level), (0, 5, 0, 5));
     assert_ne!(a.ms, b.ms);
+}
+
+/// TK-1115 (list lane): rows of ONE ms are ordered as phase 1 orders its signals — `(ms, lx == 0, dist, sym, level)` (`sort_tsigs`) — not by `(ms, level)`: a tie across coins and levels is met by the portfolio
+/// in the same order as with phase 1. Four rows at one ms: the near-level rows (small distance) go first, among them by coin index, then the far-level row although its level number is the smallest.
+#[test]
+fn ext_sigs_order_ties_of_one_ms_as_phase_1_does() {
+    let t1 = BORN + 100;
+    let (syms, src) = ext_world_coins(t1, &["AAA", "BBB", "CCC"]);
+    let ms = (t1 as i64 / 1440) * DAY_MS + (t1 as i64 % 1440) * MIN_MS + 20_000;
+    let (near, far) = (px(LEVEL), px(LEVEL + 1.0));
+    let row = |id: u32, sym: &str, lp_e8: i64| ExtRow {
+        id,
+        sym: sym.to_string(),
+        sig_ms: ms,
+        side: Side::Long,
+        lp_e8,
+    };
+    let rows = [
+        row(3, "AAA", far),
+        row(7, "BBB", near),
+        row(5, "CCC", near),
+        row(9, "AAA", near),
+    ];
+    let (sigs, st) = ext_sigs(&rows, &syms, Side::Long, &src, 2);
+    assert_eq!((st.rows, st.used, st.no_day, st.no_trade), (4, 4, 0, 0));
+    assert!(sigs.iter().all(|s| s.ms == ms), "одна мс у всех строк");
+    assert!(
+        sigs[3].dist > sigs[0].dist && sigs[0].dist == sigs[1].dist && sigs[1].dist == sigs[2].dist
+    );
+    let order: Vec<(u16, u32)> = sigs.iter().map(|s| (s.sym, s.level)).collect();
+    assert_eq!(
+        order,
+        vec![(0, 9), (1, 7), (2, 5), (0, 3)],
+        "порядок фазы 1"
+    );
+    // the old key `(ms, level)` would have given 3, 5, 7, 9
+    let mut old: Vec<u32> = sigs.iter().map(|s| s.level).collect();
+    old.sort_unstable();
+    assert_eq!(old, vec![3, 5, 7, 9]);
+    assert_ne!(order.iter().map(|o| o.1).collect::<Vec<_>>(), old);
+}
+
+/// TK-1115 (list lane): the portfolio books the grid days `[START_DAY, START_DAY + COUNT_DAYS)` = `[14, 74)`; a row of a job's side outside them was an unsigned underflow deep in the run (a list from day 0 panicked
+/// with «index out of bounds: the len is 60 but the index is 18446744073709551604»): now an error before phase 1 that names the row; rows of the other side are not judged.
+#[test]
+fn ext_rows_outside_the_signal_days_are_refused_before_phase_1() {
+    let row = |sig_ms: i64, side: Side| ExtRow {
+        id: 4,
+        sym: "AAA".to_string(),
+        sig_ms,
+        side,
+        lp_e8: 100,
+    };
+    let sh = [Side::Short];
+    assert!(check_ext_days(&[row(14 * DAY_MS, Side::Short)], &sh).is_ok());
+    assert!(check_ext_days(&[row(74 * DAY_MS - 1, Side::Short)], &sh).is_ok());
+    let early = check_ext_days(&[row(14 * DAY_MS - 1, Side::Short)], &sh).expect_err("до суток 14");
+    let (late, e) = (74 * DAY_MS, early.to_string());
+    assert!(
+        e.contains("AAA") && e.contains("сутки 13") && e.contains("[14, 74)"),
+        "{e}"
+    );
+    assert!(check_ext_days(&[row(late, Side::Short)], &sh).is_err());
+    assert!(
+        check_ext_days(&[row(0, Side::Long)], &sh).is_ok(),
+        "строка другой стороны не судится"
+    );
+    assert!(check_ext_days(&[row(0, Side::Long)], &[Side::Short, Side::Long]).is_err());
 }
 
 #[test]

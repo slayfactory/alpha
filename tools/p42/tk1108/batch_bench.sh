@@ -7,6 +7,11 @@
 #       batch        one batch table (P42_XBATCH) with P42_SIGSX_ONLY
 #       batch-full   one batch table, the engine's portfolio run per variant kept
 #       batch-check  batch + the in-process parity of every config against table::build (P42_XBATCH_CHECK)
+#       dump         TK-1115 part LL: phase 1 only with the candidate dump (P42_SIGSX=0:9999, P42_SIGSX_ONLY, the signal cache): the window's whole signal stream, the entry-rejected rows too, written as a SIGNAL LIST
+#                    in epoch ms, `<out>/list-epoch.csv` (`id,sym,sig_ms,side,lp_e8`; the first line of the variants file is the config)
+#       batch-ext    TK-1115 part LL: one batch table built from a SIGNAL LIST instead of phase 1 (`--ext-entries`; no phase 1, no signal cache, no P42_SIGSX_ONLY — the engine refuses them with the list; the engine's
+#                    per-variant portfolio run stays, as in batch-full). env EXT_LIST: a file in epoch ms for ALL windows (the window takes its rows from its grid start to the end of its last owned day,
+#                    `siglist.py split --mode span`) or a DIRECTORY with `<window>.csv` (one window's own stream, `--mode window`). The converted file stays at `<out>/list.csv`.
 # env: THREADS (8), SIGC (signal cache dir, default /data/tk1108b/sigcache), HORIZON_H (72), CAP_GB (8), WINDOWS_SH
 set -uo pipefail
 BIN=${1:?binary}; VAR=${2:?variants file}; w=${3:?window}; MODE=${4:?mode}; OUT=${5:?out dir}
@@ -23,7 +28,7 @@ case $w in
   *) CA=${P42_CACHE[$w]}; TR=${P42_TRADES[$w]}; SY=$(cat ${P42_SYMS[$w]}); TS=$P42_TICKS ;;
 esac
 mkdir -p "$OUT" ${SIGC:+"$SIGC"}
-XE=(); 
+XE=(); EXTA=()
 case $MODE in
   prime) XE=(P42_SIGSX_ONLY=1) ;;
   single) XE=(P42_XTABLE=$OUT/tables) ;;
@@ -31,6 +36,14 @@ case $MODE in
   batch) XE=(P42_XBATCH=$OUT/batch P42_SIGSX_ONLY=1) ;;
   batch-full) XE=(P42_XBATCH=$OUT/batch) ;;
   batch-check) XE=(P42_XBATCH=$OUT/batch P42_SIGSX_ONLY=1 P42_XBATCH_CHECK=$OUT/scratch) ;;
+  dump) XE=(P42_SIGSX=0:9999 P42_SIGSX_ONLY=1) ;;
+  batch-ext)
+    XE=(P42_XBATCH=$OUT/batch); SIGC=""
+    [ -n "${EXT_LIST:-}" ] || { echo "FAIL batch-ext needs EXT_LIST (a list file in epoch ms, or a directory of <window>.csv)"; exit 2; }
+    if [ -d "$EXT_LIST" ]; then LSRC="$EXT_LIST/$w.csv"; LMODE=window; else LSRC=$EXT_LIST; LMODE=span; fi
+    python3 "$(dirname "${BASH_SOURCE[0]}")/../tk1115/siglist.py" split --list "$LSRC" --t0 "${P42_WT0[$w]}" --own "${OWN[$w]}" --mode $LMODE --window $w --symbols "$SY" --out "$OUT/list.csv" 2> "$OUT/siglist.txt"
+    rc=$?; cat "$OUT/siglist.txt" >&2; [ $rc = 0 ] || { echo "FAIL siglist $w"; exit 2; }
+    EXTA=(--ext-entries "$OUT/list.csv") ;;
   *) echo "mode?"; exit 2 ;;
 esac
 PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
@@ -40,8 +53,12 @@ TIMEFORMAT='%R %U %S'
 s=$(date +%s%N)
 t=$( { time env P42_T0=${P42_WT0[$w]} P42_SIDES=short P42_XWIN=$w P42_XOWN=${OWN[$w]} P42_XGRAPH=$P42_GRAPH P42_XHORIZON_H=${HORIZON_H:-72} "${XE[@]}" \
     $BIN breakout tick --cache $CA --trades $TR --variants $VAR --out $OUT/engine --symbols "$SY" --threads $THREADS --cap-gb ${CAP_GB:-8} \
-      --tick-store $TS --tick-store-cap-gb 2 --tick-store-min-free-gb 5 --graph $P42_GRAPH --ftab @hot ${SIGC:+--sig-cache $SIGC} > $OUT/log 2>&1; echo "rc=$?" >> $OUT/log; } 2>&1 )
+      --tick-store $TS --tick-store-cap-gb 2 --tick-store-min-free-gb 5 --graph $P42_GRAPH --ftab @hot ${SIGC:+--sig-cache $SIGC} "${EXTA[@]}" > $OUT/log 2>&1; echo "rc=$?" >> $OUT/log; } 2>&1 )
 e=$(date +%s%N)
 set -- $t
 awk -v w=$w -v m=$MODE -v n=$N -v real=$1 -v u=$2 -v sy=$3 -v th=$THREADS -v ld="$l1" 'BEGIN{ nc=th; printf "BENCH %s %s N=%d wall %.1f s, cpu %.1f s user + %.1f s sys, idle share of %d threads %.0f %%, load before %s\n", w, m, n, real, u, sy, nc, 100*(1-(u+sy)/(real*nc)), ld }'
-grep -E "фаза 1 готова|фаза 2: стена|xgrid batch|готово:|rc=" $OUT/log | cut -c1-400 | head -12
+if [ "$MODE" = dump ]; then   # the stream of the window as a list in epoch ms (the id of the config = the first word of its line)
+  CID=$(grep -vE '^\s*(#|$)' "$VAR" | head -1 | cut -d' ' -f1)
+  python3 "$(dirname "${BASH_SOURCE[0]}")/../tk1115/siglist.py" from-dump --dump "$OUT/engine/$CID/short-sigsx.csv" --t0 "${P42_WT0[$w]}" --out "$OUT/list-epoch.csv" || echo "FAIL dump list $w"
+fi
+grep -E "фаза 1 готова|фаза 2: стена|xgrid batch|готово:|rc=|ext-entries" $OUT/log | cut -c1-400 | head -12

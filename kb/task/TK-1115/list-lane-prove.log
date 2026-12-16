@@ -1,0 +1,49 @@
+Started tk1115ll-prove2.service - [systemd-run] /usr/bin/bash /data/tk1115ll/code/tools/p42/tk1115/prove_list.sh /data/tk1115ll/alpha-ll2 /data/tk1115ll/dump16/lists /data/tk1115/sets/u16 u16ll2.
+A: build_set list mode rc=0 wall 191.5 s (log /data/tk1115/sets/u16ll2/proof/build.log)
+BENCH y08 batch-ext N=1 wall 12.4 s, cpu 23.0 s user + 10.8 s sys, idle share of 8 threads 66 %, load before 2.92
+BENCH y09 batch-ext N=1 wall 7.8 s, cpu 26.2 s user + 9.1 s sys, idle share of 8 threads 43 %, load before 4.00
+BENCH y10 batch-ext N=1 wall 10.7 s, cpu 43.1 s user + 11.6 s sys, idle share of 8 threads 36 %, load before 4.37
+BENCH y11 batch-ext N=1 wall 8.5 s, cpu 34.9 s user + 9.2 s sys, idle share of 8 threads 35 %, load before 5.00
+BENCH y12 batch-ext N=1 wall 6.0 s, cpu 26.4 s user + 7.0 s sys, idle share of 8 threads 31 %, load before 4.97
+BENCH m01 batch-ext N=1 wall 7.4 s, cpu 25.9 s user + 8.3 s sys, idle share of 8 threads 42 %, load before 5.30
+BENCH m02 batch-ext N=1 wall 9.9 s, cpu 18.7 s user + 7.6 s sys, idle share of 8 threads 67 %, load before 5.03
+BENCH m03 batch-ext N=1 wall 8.6 s, cpu 22.6 s user + 8.1 s sys, idle share of 8 threads 55 %, load before 5.47
+BENCH m04 batch-ext N=1 wall 11.6 s, cpu 29.6 s user + 9.7 s sys, idle share of 8 threads 58 %, load before 6.15
+BENCH m05 batch-ext N=1 wall 9.3 s, cpu 22.1 s user + 7.3 s sys, idle share of 8 threads 60 %, load before 7.38
+BENCH m06 batch-ext N=1 wall 8.5 s, cpu 24.0 s user + 8.5 s sys, idle share of 8 threads 52 %, load before 7.51
+BENCH wa batch-ext N=1 wall 9.3 s, cpu 24.5 s user + 8.8 s sys, idle share of 8 threads 55 %, load before 7.63
+BENCH wb batch-ext N=1 wall 8.4 s, cpu 24.8 s user + 9.7 s sys, idle share of 8 threads 49 %, load before 9.02
+BENCH wc batch-ext N=1 wall 8.6 s, cpu 25.9 s user + 9.7 s sys, idle share of 8 threads 48 %, load before 9.61
+BENCH n1 batch-ext N=1 wall 4.5 s, cpu 8.3 s user + 5.3 s sys, idle share of 8 threads 63 %, load before 8.95
+BENCH fwd batch-ext N=1 wall 6.2 s, cpu 10.5 s user + 5.6 s sys, idle share of 8 threads 68 %, load before 9.04
+batches wall 141.7 s
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 45.2 s
+A: windows 16, windows with every file equal 16
+window	list_rows	signals	equal_files	different_files
+y08	86	86	6/6	none
+y09	115	115	6/6	none
+y10	238	238	6/6	none
+y11	196	196	6/6	none
+y12	113	113	6/6	none
+m01	97	97	6/6	none
+m02	137	137	6/6	none
+m03	98	98	6/6	none
+m04	102	102	6/6	none
+m05	119	119	6/6	none
+m06	124	124	6/6	none
+wa	130	130	6/6	none
+wb	156	156	6/6	none
+wc	149	149	6/6	none
+n1	30	30	6/6	none
+fwd	54	54	6/6	none
+BENCH y10 batch-full N=3 wall 23.3 s, cpu 72.5 s user + 29.7 s sys, idle share of 8 threads 45 %, load before 6.74
+BENCH y10 batch-ext N=3 wall 16.5 s, cpu 49.4 s user + 13.1 s sys, idle share of 8 threads 53 %, load before 6.67
+ext-entries short: строк 238, сигналов 238, без суток 0, без сделки ≤ sig_ms 0
+B: y10 filter lines 3: 4/4 files equal, phase 1 vs list
+BENCH m03 batch-full N=3 wall 6.4 s, cpu 28.6 s user + 7.0 s sys, idle share of 8 threads 31 %, load before 6.70
+BENCH m03 batch-ext N=3 wall 6.4 s, cpu 21.6 s user + 6.6 s sys, idle share of 8 threads 45 %, load before 6.24
+ext-entries short: строк 98, сигналов 98, без суток 0, без сделки ≤ sig_ms 0
+B: m03 filter lines 3: 4/4 files equal, phase 1 vs list
+tk1115ll-prove2.service: Deactivated successfully.
+tk1115ll-prove2.service: Consumed 17min 49.335s CPU time, 10.4G memory peak.
