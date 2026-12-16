@@ -739,3 +739,41 @@ fn imported_parts_merge_by_name_under_the_rows_key() {
     assert!(Xcols::read(&dir).is_err());
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// TK-1115 part LS: the row cache's payload of a native-columns row reads back as the same row and flags; a payload of another shape is none.
+#[test]
+fn a_row_cache_payload_of_the_native_columns_round_trips() {
+    let (nv, nf) = (value_specs().len(), fire_names().len());
+    let ro = RowOut {
+        v: (0..nv as i32).map(|k| k * 7 - 3).collect(),
+        f: (0..nf as i64)
+            .map(|k| Fire {
+                ms: k * 1000,
+                fill_ms: k * 1000 + 5,
+                fill_p: -k,
+            })
+            .collect(),
+    };
+    let res: RowRes = (ro, true, false, true);
+    let b = encode_cols(&res);
+    let back = decode_cols(&b, nv, nf).expect("same shape");
+    assert_eq!(encode_cols(&back), b);
+    assert_eq!((back.1, back.2, back.3), (true, false, true));
+    assert_eq!(back.0.v, res.0.v);
+    assert_eq!(back.0.f.len(), nf);
+    assert!(decode_cols(&b[1..], nv, nf).is_none() && decode_cols(&b, nv + 1, nf).is_none());
+    // an unbuilt row (`UNK` values, `NEVER` fires) is a row like another
+    let un = (
+        RowOut {
+            v: vec![UNK; nv],
+            f: vec![NEVER; nf],
+        },
+        false,
+        false,
+        false,
+    );
+    assert_eq!(
+        encode_cols(&decode_cols(&encode_cols(&un), nv, nf).unwrap()),
+        encode_cols(&un)
+    );
+}

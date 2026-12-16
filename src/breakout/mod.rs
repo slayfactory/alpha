@@ -34,6 +34,7 @@ pub mod orders;
 pub mod params;
 pub mod place;
 pub mod portfolio;
+pub mod rowcache;
 pub mod run_env;
 #[cfg(unix)]
 pub mod serve;
