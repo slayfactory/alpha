@@ -1,0 +1,21 @@
+build_set: NO_LOCK=1, the engine lock is NOT taken (the wall of this pass is not a speed number)
+siglist n1: file rows 30, kept 30 (grid ms = epoch ms - 1792886400000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH n1 batch-ext N=1 wall 2.5 s, cpu 3.0 s user + 1.3 s sys, idle share of 8 threads 79 %, load before 4.10
+ext-entries short: строк 30, сигналов 30, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch n1: configs 1, stream rows 30 (sum), union rows 30 (1.00 per row), walked rows 18 against 18 walked by single tables (1.00x), dropped-only rows 0, ticks 242898, funding 104; built in 1.19 s on 8 threads, written in 0.06 s (11.7 MB)
+siglist fwd: file rows 54, kept 54 (grid ms = epoch ms - 1793836800000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH fwd batch-ext N=1 wall 4.8 s, cpu 7.5 s user + 1.8 s sys, idle share of 8 threads 76 %, load before 4.10
+ext-entries short: строк 54, сигналов 54, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch fwd: configs 1, stream rows 54 (sum), union rows 54 (1.00 per row), walked rows 44 against 44 walked by single tables (1.00x), dropped-only rows 0, ticks 901093, funding 0; built in 2.91 s on 8 threads, written in 0.22 s (43.3 MB)
+batches wall 5.1 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 84, signals 84, without day 0, without trade 0 (per window: list-stats.tsv)
+helper: window slices of 84 file-row visits, kept 84; not taken: before the first signal day (T0 + 14 d) 0, after the last owned day 0, long side 0, coin not in the window universe 0
+list why: rows 84, enter the table 62 (74 %), engine trades of the base line 34; portfolio refused: level already spent 32, coin busy 0, pause 0, cap 0; entry rule refused 18: stale 0, beyond 5, zone 13 (per window: list-why.tsv)
+key check engine filter: no filter counters in the batches (the set's entry line has no `fa fo fv`)
+xcols /dev/shm/tk1115ls2/e2warm/n1/batch/super rows 30 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 17 (missing 0) wall 2.10s
+rowcache /data/tk1115/rc-ls1/bin-e9ecc65ad90a9b52: ext hit 0 miss 0, row hit 0 miss 0, cols hit 18 miss 0; stored 18, verified 18 (every 1), differing 0; gc: 0 old directories and 0 oldest records dro
+xcols /dev/shm/tk1115ls2/e2warm/fwd/batch/super rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 18 (missing 0) wall 5.89s
+rowcache /data/tk1115/rc-ls1/bin-e9ecc65ad90a9b52: ext hit 0 miss 0, row hit 0 miss 0, cols hit 44 miss 0; stored 44, verified 44 (every 1), differing 0; gc: 0 old directories and 0 oldest records dro
+native columns wall 5.9 s (after the last batch; the columns of the other windows ran beside the batches)
+xcols check ok /dev/shm/tk1115ls2/e2warm/n1/batch/super rows 30 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls2/e2warm/fwd/batch/super rows 54 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
