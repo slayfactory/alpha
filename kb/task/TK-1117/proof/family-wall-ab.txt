@@ -1,0 +1,14 @@
+# family wall: feature noise_001.py set u16 pairs 6 host srWmGAc0FI21nWLMQXs1 nproc 8 2026-12-16T08:39:50Z
+arm A run 1 wall 12.97 s lock wait 0.05 s family step 0.000 s load 3.96
+arm B run 1 wall 8.97 s lock wait 0.08 s family step 0.017 s load 4.38
+arm A run 2 wall 8.49 s lock wait 0.05 s family step 0.000 s load 4.60
+arm B run 2 wall 9.85 s lock wait 0.06 s family step 0.021 s load 4.88
+arm A run 3 wall 8.56 s lock wait 0.06 s family step 0.000 s load 5.42
+arm B run 3 wall 9.86 s lock wait 0.06 s family step 0.016 s load 5.65
+arm A run 4 wall 9.31 s lock wait 0.05 s family step 0.000 s load 6.14
+arm B run 4 wall 9.56 s lock wait 0.05 s family step 0.018 s load 7.04
+arm A run 5 wall 9.61 s lock wait 0.04 s family step 0.000 s load 7.72
+arm B run 5 wall 10.49 s lock wait 0.06 s family step 0.019 s load 8.16
+arm A run 6 wall 9.70 s lock wait 0.07 s family step 0.000 s load 8.32
+arm B run 6 wall 11.14 s lock wait 0.05 s family step 0.016 s load 8.37
+SUMMARY wall without the lock wait, median: A (part L) 9.26 s over 6 runs, B (part W) 9.79 s over 6 runs, B - A = +0.53 s; mean family step 0.018 s

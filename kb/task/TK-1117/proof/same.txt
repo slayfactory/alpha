@@ -1,0 +1,2 @@
+runs in A 57, in B 6, common 6, different 0 (draws, real scores, cells, keys bit for bit)
+the family report of the common runs: byte-identical (1050 bytes)

@@ -1,0 +1,299 @@
+FAMILY calib-p (assembled): K = 57 feature(s) screened (1 signal set(s), 57 run(s), 4136832 variants); 57 in the max-statistic null; holdout looked at 0 time(s)
+  family null: max over the features of the draw, 400 draws of seed 1112, statistic z; its median 3.17, p95 3.90, max 4.53  (z = score standardised by the cell's own draws)
+  feature                      cells   T (z)  p feature  p family   p x K
+  planted                         24    9.32     0.0025    0.0025  0.1421
+  p feature: the feature's best judged cell against the draws of the same cells; p family: against the largest statistic any screened feature reached in the same draw (K counts every code hash and signal set once).
+{
+ "families": [
+  {
+   "family": "calib-f1",
+   "K": 57,
+   "K_in_max": 57,
+   "draws": 400,
+   "unstreamed_runs": 0,
+   "mean_pairwise_corr_of_T": 0.000873961326643108,
+   "max_null_median": 3.168295984890815,
+   "max_null_p95": 3.9034932028039275,
+   "p_feature_hist5": [
+    10,
+    8,
+    11,
+    17,
+    11
+   ],
+   "p_feature_mean": 0.5321345758410989,
+   "p_feature_ks_D_p": [
+    0.1103819398871243,
+    0.4680282149680455
+   ],
+   "p_feature_le_0.05": 3,
+   "p_family_min": 0.7605985037406484,
+   "p_family_median": 1.0,
+   "false_family_p_le_0.05": false,
+   "dependence_check_ok": true
+  },
+  {
+   "family": "calib-f2",
+   "K": 57,
+   "K_in_max": 57,
+   "draws": 400,
+   "unstreamed_runs": 0,
+   "mean_pairwise_corr_of_T": -0.0010046973642685874,
+   "max_null_median": 3.173802403894907,
+   "max_null_p95": 3.7829113864399915,
+   "p_feature_hist5": [
+    17,
+    7,
+    13,
+    10,
+    10
+   ],
+   "p_feature_mean": 0.4623966399789999,
+   "p_feature_ks_D_p": [
+    0.1236820230126438,
+    0.32696682566717356
+   ],
+   "p_feature_le_0.05": 5,
+   "p_family_min": 0.16458852867830423,
+   "p_family_median": 1.0,
+   "false_family_p_le_0.05": false,
+   "dependence_check_ok": true
+  },
+  {
+   "family": "calib-f3",
+   "K": 57,
+   "K_in_max": 57,
+   "draws": 400,
+   "unstreamed_runs": 0,
+   "mean_pairwise_corr_of_T": -0.0009963272655701477,
+   "max_null_median": 3.1575341501514393,
+   "max_null_p95": 3.802878545752398,
+   "p_feature_hist5": [
+    15,
+    10,
+    14,
+    11,
+    7
+   ],
+   "p_feature_mean": 0.4619153869711686,
+   "p_feature_ks_D_p": [
+    0.11296320602003762,
+    0.4383129246950485
+   ],
+   "p_feature_le_0.05": 1,
+   "p_family_min": 0.08977556109725686,
+   "p_family_median": 1.0,
+   "false_family_p_le_0.05": false,
+   "dependence_check_ok": true
+  },
+  {
+   "family": "calib-f4",
+   "K": 57,
+   "K_in_max": 57,
+   "draws": 400,
+   "unstreamed_runs": 0,
+   "mean_pairwise_corr_of_T": 0.0004590311704514497,
+   "max_null_median": 3.212113308558015,
+   "max_null_p95": 3.898763997113942,
+   "p_feature_hist5": [
+    12,
+    8,
+    12,
+    7,
+    18
+   ],
+   "p_feature_mean": 0.541759635997725,
+   "p_feature_ks_D_p": [
+    0.14113838211488827,
+    0.19008692999565616
+   ],
+   "p_feature_le_0.05": 3,
+   "p_family_min": 0.6084788029925187,
+   "p_family_median": 1.0,
+   "false_family_p_le_0.05": false,
+   "dependence_check_ok": true
+  },
+  {
+   "family": "calib-f5",
+   "K": 57,
+   "K_in_max": 57,
+   "draws": 400,
+   "unstreamed_runs": 0,
+   "mean_pairwise_corr_of_T": 0.00026933302095212417,
+   "max_null_median": 3.188125067580556,
+   "max_null_p95": 3.881892371985162,
+   "p_feature_hist5": [
+    13,
+    11,
+    12,
+    7,
+    14
+   ],
+   "p_feature_mean": 0.506584416152601,
+   "p_feature_ks_D_p": [
+    0.11808198801242509,
+    0.3826086938217666
+   ],
+   "p_feature_le_0.05": 3,
+   "p_family_min": 0.8054862842892768,
+   "p_family_median": 1.0,
+   "false_family_p_le_0.05": false,
+   "dependence_check_ok": true
+  }
+ ],
+ "ledger": "/data/tk1117/calib/family-ledger.jsonl",
+ "disjoint_families": {
+  "n": 5,
+  "K_each": 57,
+  "share_with_p_family_le_0.05": 0.0,
+  "count": 0
+ },
+ "pooled": {
+  "features": 285,
+  "mean_pairwise_corr_of_T": -0.00019385765493938072,
+  "draws": 400
+ },
+ "resampled_subsets": {
+  "K=5": {
+   "share_p_family_le_0.05": 0.0555,
+   "se": 0.005119558086397693,
+   "subsets": 2000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  },
+  "K=20": {
+   "share_p_family_le_0.05": 0.093,
+   "se": 0.0064942667022536114,
+   "subsets": 2000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  },
+  "K=40": {
+   "share_p_family_le_0.05": 0.005,
+   "se": 0.0015771810295587506,
+   "subsets": 2000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  },
+  "K=57": {
+   "share_p_family_le_0.05": 0.0,
+   "se": 2.2360679774997898e-08,
+   "subsets": 2000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  }
+ },
+ "pseudo_real_estimator": {
+  "K=5": {
+   "share_p_family_le_0.05": 0.0475,
+   "se": 0.004756245893559331,
+   "trials": 2000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  },
+  "K=20": {
+   "share_p_family_le_0.05": 0.0475,
+   "se": 0.004756245893559331,
+   "trials": 2000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  },
+  "K=40": {
+   "share_p_family_le_0.05": 0.039,
+   "se": 0.004328914413568372,
+   "trials": 2000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  },
+  "K=57": {
+   "share_p_family_le_0.05": 0.0445,
+   "se": 0.004610843198374892,
+   "trials": 2000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  }
+ },
+ "planted": {
+  "family_of": "56 noise features of calib-f1 + planted",
+  "K": 57,
+  "result": {
+   "col": "planted",
+   "cells": 24,
+   "usable": 24,
+   "T": 9.31739056657628,
+   "p_feature": 0.0024937655860349127,
+   "p_family": 0.0024937655860349127,
+   "bonferroni": 0.14214463840399003
+  },
+  "p_family_against_each_noise_family_null": [
+   0.0024937655860349127,
+   0.0024937655860349127,
+   0.0024937655860349127,
+   0.0024937655860349127,
+   0.0024937655860349127
+  ]
+ },
+ "legacy_shared_stream": {
+  "family": "legacy w-proof",
+  "K": 57,
+  "K_in_max": 57,
+  "draws": 400,
+  "unstreamed_runs": 57,
+  "mean_pairwise_corr_of_T": 0.8838525326297205,
+  "max_null_median": 2.0094886263614438,
+  "max_null_p95": 3.1806153020765557,
+  "p_feature_hist5": [
+   15,
+   10,
+   20,
+   10,
+   1
+  ],
+  "p_feature_mean": 0.39673138582116135,
+  "p_feature_ks_D_p": [
+   0.2498664054150338,
+   0.0014253052499066117
+  ],
+  "p_feature_le_0.05": 2,
+  "p_family_min": 0.15211970074812967,
+  "p_family_median": 0.7630922693266833,
+  "false_family_p_le_0.05": false,
+  "dependence_check_ok": false,
+  "resampled_subsets": {
+   "K=5": {
+    "share_p_family_le_0.05": 0.0065,
+    "se": 0.0017969070649312946,
+    "subsets": 2000
+   },
+   "K=20": {
+    "share_p_family_le_0.05": 0.0,
+    "se": 2.2360679774997898e-08,
+    "subsets": 2000
+   },
+   "K=40": {
+    "share_p_family_le_0.05": 0.0,
+    "se": 2.2360679774997898e-08,
+    "subsets": 2000
+   },
+   "K=56": {
+    "share_p_family_le_0.05": 0.0,
+    "se": 1e-06,
+    "subsets": 1
+   }
+  },
+  "pseudo_real_estimator": {
+   "K=5": {
+    "share_p_family_le_0.05": 0.0935,
+    "se": 0.006509905913298594,
+    "trials": 2000
+   },
+   "K=20": {
+    "share_p_family_le_0.05": 0.243,
+    "se": 0.009590385810800314,
+    "trials": 2000
+   },
+   "K=40": {
+    "share_p_family_le_0.05": 0.4135,
+    "se": 0.011011760758389187,
+    "trials": 2000
+   },
+   "K=56": {
+    "share_p_family_le_0.05": 0.4825,
+    "se": 0.011173489830845151,
+    "trials": 2000
+   }
+  }
+ }
+}

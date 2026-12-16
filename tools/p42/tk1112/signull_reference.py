@@ -37,11 +37,11 @@ def number(base, row):
     return splitmix((base + row * GOLDEN) & M)[1]
 
 
-def draw(items, need, pool, base):
-    """items: [(id, row, stratum)] in pool order; returns the taken ids in pool order."""
+def draw(items, need, pool, base, rev=False):
+    """items: [(id, row, stratum)] in pool order; returns the taken ids in pool order. `rev` (TK-1117, a `fo=lo` entry): the rows with the LARGEST numbers, i.e. the smallest of the complement."""
     by = {}
     for i, r, s in items:
-        by.setdefault(s, []).append((number(base, r), i))
+        by.setdefault(s, []).append(((M ^ number(base, r)) if rev else number(base, r), i))
     taken = set()
     for s, lst in by.items():
         n = min(need.get(s, 0), pool.get(s, 0))
@@ -54,7 +54,7 @@ def main():
     path = sys.argv[1]
     negative = "--negative" in sys.argv[2:]
     p = json.load(open(path))
-    seed = p["seed"] + (1 if negative else 0)
+    shift = 1 if negative else 0
     n_draw = n_cmp = n_bad = n_items = n_shared = 0
     for dr in p["draws"]:
         d = dr["draw"]
@@ -62,11 +62,14 @@ def main():
         by_window = {}  # window -> [(key, items, need, pool, picks)]
         for rec in dr["picks"]:
             key, w = rec["key"], rec["window"]
-            win = next(k for k in p["keys"] if k["key"] == key)["windows"][w]
+            kinfo = next(k for k in p["keys"] if k["key"] == key)
+            win = kinfo["windows"][w]
+            seed = kinfo.get("seed", p["seed"]) + shift  # TK-1117: a filter entry draws from the stream of its feature (code identity, column); an older panel has the run's seed only
+            rev = bool(kinfo.get("rev", False))
             items = [(i, r, s) for i, r, s in win["items"]]
             need = {s: n for s, n in win["need"]}
             pool = {s: n for s, n in win["pool"]}
-            got = draw(items, need, pool, draw_seed(seed, d, w))
+            got = draw(items, need, pool, draw_seed(seed, d, w), rev)
             n_cmp += 1
             n_items += len(got)
             if got != rec["picks"]:
@@ -85,10 +88,10 @@ def main():
             if len(set(rec["picks"])) != len(rec["picks"]) or not set(rec["picks"]) <= set(strat):
                 n_bad += 1
                 print(f"SUBSET draw {d} key {key} window {w}: an item twice or outside the pool")
-            by_window.setdefault(w, []).append((key, items, need, pool, rec["picks"]))
+            by_window.setdefault((w, seed, rev), []).append((key, items, need, pool, rec["picks"]))
         # F2: the same row sees the same number in every key of the window and draw — two keys with the same need in a stratum: a row both pools hold is taken by both or by neither
         # when the pools are the same set in that stratum (nested pools: a row taken by the key with the larger pool is taken by the other when it is in its pool)
-        for w, recs in by_window.items():
+        for (w, _seed, _rev), recs in by_window.items():  # numbers are shared by the keys of one stream and one end only
             for a in range(len(recs)):
                 for b in range(a + 1, len(recs)):
                     ka, ia, na, pa, ta = recs[a]

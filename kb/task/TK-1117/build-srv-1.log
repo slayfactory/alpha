@@ -1,0 +1,8 @@
+rbuild: id=3235912 prio=0, отмена: bash /opt/rbuild/cancel.sh 3235912
+rbuild: слот 1, ядер 2 (сосед свободен), свободно 107G, target 1384 МБ
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 3m 19s
+rbuild-install: /data/tk1117/alpha-w.c8cba875
+c8cba8751623435dc9ac7cce747e2809  /data/tk1117/alpha-w.c8cba875
+rbuild-install: /data/tk1117/alpha-w -> alpha-w.c8cba875
+exit=0

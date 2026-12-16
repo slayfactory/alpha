@@ -17,7 +17,7 @@ summary() {  # <log>
 }
 [ "${1:-}" = "--summary" ] && { summary "${2:?log}"; exit 0; }
 F=${1:?feature file}; N=${2:-10}; LOG=${3:-/dev/stdout}
-export SET=${SET:-u16}
+export SET=${SET:-u16} FAMILY=${FAMILY:-wall-runs}   # the wall runs are not trials of the day's family (TK-1117)
 {
 echo "# wall runs: feature $(basename "$F") set $SET runs $N threads ${THREADS:-8} host $(hostname) load at start $(cut -d' ' -f1-3 /proc/loadavg) nproc $(nproc) $(date -u +%FT%TZ)"
 for mode in on off; do

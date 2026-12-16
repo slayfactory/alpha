@@ -15,6 +15,7 @@ SET=${SET:-vf5}; . "$HERE/sets/$SET.sh"
 WORKROOT=${WORKROOT:-/data/tk1115/work}; SETDIR=$WORKROOT/$SET; IN=$SETDIR/in
 OUT=${1:-$SETDIR/proof}; mkdir -p "$OUT"
 export SET WORKROOT; rc=0
+export HOLD=off FAMILY_LEDGER=   # the byte proofs read every window of the set, and a proof run is no trial of a family (TK-1117)
 WL=${SET_WINDOWS// /,}
 idea() { local tag=$1 f=$2; shift 2; env "$@" TAG="$tag" bash "$HERE/idea.sh" "$f" > "$OUT/$tag.out" 2> "$OUT/$tag.err"; local r=$?; grep -E "wall save" "$OUT/$tag.err" | sed "s/^/  [$tag] /"; return $r; }
 runsuper() { echo "$SETDIR/runs/$1/tables/$2/batch/super"; }

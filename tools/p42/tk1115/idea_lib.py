@@ -10,6 +10,8 @@ This module has the four steps that are not the engine's:
   answer  the table read from the sweep's own files (`run.json`, the dump of every box, `signal_null.txt`): per mask entry the exit configs it improves of the total, the best row against the base at the
           same exit config, trades kept, months below zero, the share of the best month in the gain, the nulls the sweep carries.
   ledger  one line per idea (the hash of the feature code, the columns, the spec, the cells) appended to the set's idea ledger.
+  (TK-1117 part W) the answer also writes its line to the FAMILY ledger and prints the family-wide null under the table (`family.py`); the last quarter of the set's windows is held back from every
+          step until `promote` (feature again, import, sweep on those windows only, the held answer and the pre-registered variant, a `promote` line in the family ledger).
 
 The engine does the keys (`sym`, `sig_ms` in the engine's ms from the grid start of the window), the fixed point (round(value × scale) into an `i32`), the look-ahead refusals of `asof_ms` and the mask; this file adds
 nothing to a decision of a trade. Money numbers of the answer are the engine's own (percent of the deposit); nothing here computes one.
@@ -334,6 +336,7 @@ def cmd_feat(a):
     kind = os.path.splitext(a.feature)[1].lower()
     t_start = time.time()
     meta = {"feature": os.path.abspath(a.feature), "sha256": file_sha256(a.feature), "kind": kind, "windows": {}}
+    forced = json.load(open(a.scales_json, encoding="utf-8"))["scales"] if getattr(a, "scales_json", None) else {}  # promote: the scales of the screening run, so a threshold means the same on the held-back windows
     unchecked = []  # why the look-ahead of this run was not checked (empty = checked); only `--allow-unchecked` lets one in
     if a.probe != "error" and not a.allow_unchecked:
         raise LaneError(
@@ -341,6 +344,7 @@ def cmd_feat(a):
         )
     if kind == ".csv":
         names, scales = convert_values_csv(a.feature, tabs, a.out, meta)
+        scales.update({n: v for n, v in forced.items() if n in scales})
         if meta.get("asof"):
             check = "asof_ms column of the file, checked by the engine's importer against the signal (the file's own claim of the last datum used)"
         elif a.allow_unchecked:
@@ -402,6 +406,7 @@ def cmd_feat(a):
         clash = [n for n in names if n in native]
         if clash and not a.allow_native_names:
             raise LaneError(f"column name(s) {clash} are native columns of the tables; name the feature differently")
+        scale_given.update({n: v for n, v in forced.items() if n in names})
         scales = {n: choose_scale([o[3][n] for o in outs], scale_given.get(n)) for n in names}
         for w, win, _, full in outs:
             write_ftab(os.path.join(a.out, f"ftab-{w}.csv"), win, {n: full[n] for n in names}, full.get("asof_ms"))
@@ -660,7 +665,7 @@ def read_dump(run):
     return rid[order], cells[order], net[order], n3[order]
 
 
-def answer(run, entries, spec_text, top_note="", wt=False):
+def answer(run, entries, spec_text, top_note="", wt=False, pre=None):
     """The answer table of a masked sweep (text, dict). Per exit config e and entry k the best box over the portfolio cells is the value; ids are `e * N * P + k * P + rest`.
     `wt`: the options are the values of the `wt` axis (`one` first), one entry config; `wt` is the LAST axis of the grid (stride 1) and an exact axis (a box holds one weight), so ids are `e * P + cell * N + k`."""
     js = json.load(open(os.path.join(run, "run.json"), encoding="utf-8"))
@@ -740,7 +745,16 @@ def answer(run, entries, spec_text, top_note="", wt=False):
                     "p_best_net": (1 + sum(x >= r["best_net"] for x in nb)) / (len(nb) + 1),
                     "p_improved": (1 + sum(x >= r["improved"] for x in ni)) / (len(ni) + 1),
                 }
-    return rows, js, {"E": E, "P": P // N if wt else P, "N": N, "boxes": int(len(rid)), "wt": wt}
+    dims = {"E": E, "P": P // N if wt else P, "N": N, "boxes": int(len(rid)), "wt": wt}
+    if pre is not None:  # TK-1117: one (entry, exit config) chosen before the look (promote: the best row of the screening answer), read out of the held-back windows
+        k, e = pre
+        j, jb = int(best_box[k, e]), int(best_box[0, e])
+        dm = net[j, :NM] - net[jb, :NM]
+        dims["pre"] = {
+            "entry": entries[k]["id"], "exit": int(e), "net": float(best[k, e]), "base_net": float(best[0, e]), "delta": float(best[k, e] - best[0, e]),
+            "trades": int(trades[j]), "trades_base": int(trades[jb]), "months_lt0": int((net[j, :16] < 0).sum()), "net_months": [float(x) for x in net[j, :NM]], "delta_months": [float(x) for x in dm],
+        }
+    return rows, js, dims
 
 
 def fmt_pct(x):
@@ -834,6 +848,118 @@ def null_lines(run, js):
     return out
 
 
+# ───────────────────────────── TK-1117 part W: the family ledger, the family null, the held-back windows ─────────────────────────────
+
+
+def _read_json(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def hold_split(windows, hold=True):
+    """The held-back windows: the LAST quarter of the set's windows in the set's order (chronological), fixed, no choice made after a look: 16 windows → 12 shown + 4 held (`u16`: wb wc n1 fwd), 5 → 4 + 1,
+    fewer than 4 → none. `hold=False` (HOLD=off) holds nothing and the answer says so. Returns (visible, held)."""
+    ws = list(windows)
+    n = len(ws) // 4 if hold else 0
+    return ws[: len(ws) - n], ws[len(ws) - n:]
+
+
+def windows_text(a):
+    held = a.held.split() if getattr(a, "held", "") else []
+    vis = a.visible.split() if getattr(a, "visible", "") else []
+    if held and vis:
+        return f"{len(vis)} of {len(vis) + len(held)} ({len(held)} held back: {' '.join(held)}; `idea.sh --promote <feature>` reveals them and says so in the family ledger)"
+    if vis:
+        return f"{len(vis)} (NO HOLDOUT: {'HOLD=off' if getattr(a, 'hold', 'on') == 'off' else 'the set has fewer than 4 windows'})"
+    return str(a.windows)
+
+
+def family_record(a, plan, meta, js, rows):
+    """The ledger record of this run (TK-1117): feature-code hash, family, signal-set key, plan mode, held-back windows, and per judged cell its statistic and all its draws (from the engine's `signull-draws.json`)."""
+    import family as FAM
+
+    run = a.run
+    mode = plan.get("mode", "mask")
+    stamp_txt = open(a.stamp, encoding="utf-8").read() if a.stamp and os.path.exists(a.stamp) else ""
+    set_key = FAM.set_key_of(stamp_txt) if stamp_txt.strip() else FAM.sha_text("no-stamp", a.set)[:16]
+    entries_txt = open(os.path.join(run, "entries.txt"), encoding="utf-8").read()
+    spec_txt = open(os.path.join(run, "spec.txt"), encoding="utf-8").read()
+    columns = list(meta.get("real_names", meta["names"]))
+    vis, held = a.visible.split(), a.held.split()
+    cells = real = draws = wt = None
+    null, seed, nd, note, stream = {"kind": "off"}, None, 0, "", None
+    if mode == "mask":
+        dpath = os.path.join(run, "xgrid", "signull-draws.json")
+        if not os.path.exists(dpath):
+            note = "the engine wrote no signull-draws.json (an engine older than TK-1117, the null is off, or no cell had an action): the run is counted in K and not judged"
+            null = {"kind": "off", "why": note}
+        else:
+            dj = _read_json(dpath)
+            try:
+                cells, real, draws = FAM.judged_cells(dj, {e["id"]: e for e in plan["entries"]})
+            except FAM.FamilyError as e:
+                note = f"the judged cells could not be read ({e}): the run is counted in K and not judged"
+                null = {"kind": "error", "why": note}
+            else:
+                seed, nd, stream = dj["seed"], dj["draws"], dj.get("stream")
+                sm = dj.get("sample")
+                null = {"kind": "sample", "asked": sm["asked"], "taken": sm["taken"], "population": sm["population"]} if sm else {"kind": "best_rows", "cells": len(cells)}
+    else:
+        feats = [{"col": r["id"], "p_ctrl": r["ctrl"]["p_best_net"], "k": r["ctrl"]["k"]} for r in rows if r.get("ctrl")]
+        wt = {"features": feats}
+        null = {"kind": "controls", "k": feats[0]["k"] if feats else 0}
+    run_key = FAM.run_key_of(entries_txt, spec_txt, {"mode": mode, "seed": seed, "stream": stream, "draws": nd, "null": {k: v for k, v in null.items() if k in ("kind", "asked")}, "windows": vis})
+    rec = FAM.make_run_record(
+        family=a.family, ts=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), tag=os.path.basename(run.rstrip("/")), set_name=a.set, set_key=set_key, code_sha256=meta["sha256"],
+        feature_file=meta["feature"], mode=mode, run_key=run_key, windows=vis, held=held, columns=columns,
+        screened={"columns": len(columns), "entries": len(plan["entries"]) - 1, "exit_configs": plan["exit_configs"], "variants": plan["variants"]},
+        null=null, seed=seed, stream=stream, draws=nd, cells=cells, real=real, draw_scores=draws, wt=wt,
+    )
+    if meta.get("unchecked_known_at"):
+        rec["unchecked_known_at"] = meta["unchecked_known_at"]
+    if note:
+        rec["note"] = note
+    return rec
+
+
+def family_block(a, plan, meta, js, rows):
+    """The family-wide null with this run in it, as card lines, and the run's line appended to the family ledger. Returns (lines, summary dict | None, wall s). Never stops the answer."""
+    if not getattr(a, "family_ledger", ""):
+        return ["family null: off (no family ledger given)"], None, 0.0
+    t0 = time.time()
+    try:
+        import family as FAM
+
+        rec = family_record(a, plan, meta, js, rows)
+        prior = FAM.read_records(a.family_ledger, a.family)
+        rep = FAM.family_null(prior + [rec])
+        mine = [(rec["mode"], rec["set_key"], rec["code_sha256"], c) for c in rec["columns"]]
+        lines = FAM.render(rep, mine, a.family)
+        if rec.get("note"):
+            lines.append("  " + rec["note"])
+        FAM.append_record(a.family_ledger, rec)
+        keep = set(mine)
+        summ = {k: rep[k] for k in ("stat", "K", "K_sets", "K_runs", "K_variants", "K_in_max", "reveals", "lean_runs", "ok", "why", "draws", "seed")}
+        summ["features"] = [f for f in rep["features"] if (f["mode"], f["set_key"], f["code"], f["col"]) in keep]
+        summ.update(family=a.family, run_key=rec["run_key"], set_key=rec["set_key"], ledger=a.family_ledger, wall_s=round(time.time() - t0, 3))
+        return lines, summ, time.time() - t0
+    except Exception as e:  # the answer is not lost to the counter, and the failure is printed, not hidden
+        print(f"idea: FAMILY STEP FAILED: {type(e).__name__}: {e}", file=sys.stderr)
+        return [f"family null: «не посчитано» — the family step failed: {type(e).__name__}: {e}"], {"failed": f"{type(e).__name__}: {e}"}, time.time() - t0
+
+
+def stream_of_sha(sha: str) -> int:
+    """The draw-stream identity of a feature code (TK-1117): the first 15 hex digits of its sha256 as a number (60 bits: `idea.sh` computes the same in shell arithmetic), never 0 (0 means «no identity» to the engine)."""
+    return int(sha[:15], 16) or 1
+
+
+def cmd_stream(a):
+    """Print the draw-stream identity of the feature of the run (`--signal-null-stream` of the engine): every code its own draws, a rerun of the same code the same draws."""
+    meta = json.load(open(os.path.join(a.run, "ftab", "feature.json"), encoding="utf-8"))
+    print(stream_of_sha(meta["sha256"]))
+    return 0
+
+
 def cmd_answer(a):
     plan = json.load(open(os.path.join(a.run, "plan.json"), encoding="utf-8"))
     meta = json.load(open(os.path.join(a.run, "ftab", "feature.json"), encoding="utf-8"))
@@ -841,7 +967,7 @@ def cmd_answer(a):
     xr = os.path.join(a.run, "xgrid")
     wt = plan.get("mode") == "wt"
     rows, js, dims = answer(xr, plan["entries"], spec_text, wt=wt)
-    head = f"IDEA ANSWER{' (stake weight)' if wt else ''}  feature {os.path.basename(meta['feature'])} sha256 {meta['sha256'][:12]}  columns {','.join(meta.get('real_names', meta['names']))}  set {a.set}  windows {a.windows}"
+    head = f"IDEA ANSWER{' (stake weight)' if wt else ''}  feature {os.path.basename(meta['feature'])} sha256 {meta['sha256'][:12]}  columns {','.join(meta.get('real_names', meta['names']))}  set {a.set}  windows {windows_text(a)}"
     unch = meta.get("unchecked_known_at")
     if unch:
         head += "\n!! UNCHECKED known_at: " + " | ".join(unch) + "  (a feature that reads a later bar looks like a win here; this run does not exclude it)"
@@ -856,15 +982,83 @@ def cmd_answer(a):
     nl = null_lines(xr, js)
     if wt:
         nl = ["engine nulls: off in the weight mode (the sign-flip null and the signal-level null of the engine were not exercised with weights, TK-1114 part S; the placebo of a weight is its shuffled controls above)"]
-    txt = render(rows, js, dims, head) + "\n" + "\n".join(nl) + "\n"
+    fl, fsum, fwall = family_block(a, plan, meta, js, rows)
+    txt = render(rows, js, dims, head) + "\n" + "\n".join(nl) + "\n" + "\n".join(fl) + "\n"
     with open(os.path.join(a.run, "answer.txt"), "w", encoding="utf-8") as f:
         f.write(txt)
     with open(os.path.join(a.run, "answer.json"), "w", encoding="utf-8") as f:
-        json.dump({"rows": rows, "dims": dims, "ledger": js.get("ledger")}, f, indent=1)
+        json.dump({"rows": rows, "dims": dims, "ledger": js.get("ledger"), "family": fsum}, f, indent=1, default=float)
     print(txt)
+    print(f"idea: family step {fwall:.3f} s", file=sys.stderr)
     if kc and kc["level"] == "fail":
         print("idea: no key of the table was found in the feature file / the engine's filter: the answer above is of an unfiltered run, exit 2", file=sys.stderr)
         return 2
+
+
+def cmd_promote(a):
+    """The reveal of the held-back windows (TK-1117): the feature run again on them with the entries, the spec and the scales of the screening run (nothing chosen after a look), the held answer, the variant the
+    screening answer ranked first read out of them, and a `promote` line in the family ledger with the number of this reveal."""
+    import family as FAM
+
+    run = a.run
+    plan = _read_json(os.path.join(run, "plan.json"))
+    meta = _read_json(os.path.join(run, "ftab", "feature.json"))
+    spec_text = open(os.path.join(run, "spec.txt"), encoding="utf-8").read()
+    hd = os.path.join(run, "held")
+    meta_h = _read_json(os.path.join(hd, "ftab", "feature.json"))
+    if meta_h["sha256"] != meta["sha256"]:
+        raise LaneError("the code of the feature changed since its screening run: a saved edit is a new feature and must be screened first")
+    # the key check of the held-back windows (the plan step is skipped by a promote): a candidate without a key in the feature file PASSES the filter, so a held window whose keys do not meet runs unfiltered; the same
+    # import_stats + key_check as `plan`, before anything is written (no reveal is counted for an invalid run)
+    tabs = read_tables(a.tables)
+    rc = import_stats(run, tabs)
+    if rc:
+        return rc
+    kc = key_check(run, tabs)
+    for ln in kc["lines"]:
+        print(ln, file=sys.stderr if kc["level"] != "ok" else sys.stdout)
+    if kc["level"] == "fail":
+        print("idea: promote refused: no key of the held-back windows was found in the feature file / the engine's filter, the held run is unfiltered, exit 2", file=sys.stderr)
+        return 2
+    wt = plan.get("mode") == "wt"
+    ans = _read_json(os.path.join(run, "answer.json"))
+    shown = [r for r in ans["rows"][1:] if not r.get("ctrl_of")]
+    if not shown:
+        raise LaneError("the screening answer has no entry to promote")
+    b = max(shown, key=lambda r: r["best_net"])  # the row the screening answer printed as the best: chosen before the held-back windows were looked at
+    k = [e["id"] for e in plan["entries"]].index(b["id"])
+    xr = os.path.join(hd, "xgrid")
+    rows, js, dims = answer(xr, plan["entries"], spec_text, wt=wt, pre=(k, b["best_exit"]))
+    pre = dims["pre"]
+    held = a.held.split()
+    recs = FAM.read_records(a.family_ledger, a.family) if a.family_ledger else []
+    stamp_txt = open(a.stamp, encoding="utf-8").read() if a.stamp and os.path.exists(a.stamp) else ""
+    set_key = FAM.set_key_of(stamp_txt) if stamp_txt.strip() else FAM.sha_text("no-stamp", a.set)[:16]
+    if a.family_ledger and not any(r.get("kind") == "run" and r["code_sha256"] == meta["sha256"] and r["set_key"] == set_key for r in recs):
+        raise LaneError(f"family {a.family}: no screening record of this feature code on this set in {a.family_ledger}: screen it first (promote reveals the held-back windows of a screened feature only)")
+    n_rev = 1 + sum(1 for r in recs if r.get("kind") == "promote" and r.get("set_key") == set_key)
+    head = f"IDEA PROMOTE — the held-back windows are revealed (reveal #{n_rev} of this set in family {a.family})  feature {os.path.basename(meta['feature'])} sha256 {meta['sha256'][:12]}  set {a.set}  held windows {' '.join(held)}"
+    head += "\nentries, thresholds, spec and scales are those of the screening run; nothing was re-chosen on these windows"
+    head += "\n" + "\n".join(kc["lines"])
+    L = [render(rows, js, dims, head), ""]
+    same = (pre["delta"] > 0) == (b["delta_best"] > 0)
+    L.append(f"pre-registered variant = the best row of the screening answer: entry {pre['entry']}, exit config {pre['exit']}")
+    L.append(f"  screening windows: net {b['best_net']:.3f}, d vs base {b['delta_best']:+.3f}, trades kept {fmt_pct(b.get('trades_kept'))}, months<0 {b['months_lt0']}")
+    L.append(f"  held-back windows: net {pre['net']:.3f}, d vs base {pre['delta']:+.3f} (base {pre['base_net']:.3f}), trades {pre['trades']} of {pre['trades_base']}, months<0 {pre['months_lt0']}; the sign of d is {'the same as' if same else 'the opposite of'} the screening's")
+    L += null_lines(xr, js)
+    L.append(f"the held-back windows of this set have now been looked at {n_rev} time(s) in this family: each reveal makes them less clean for the next feature; the p lines above belong to the held run's own blind sample, not to the pre-registered variant")
+    txt = "\n".join(L) + "\n"
+    with open(os.path.join(hd, "answer.txt"), "w", encoding="utf-8") as f:
+        f.write(txt)
+    with open(os.path.join(hd, "answer.json"), "w", encoding="utf-8") as f:
+        json.dump({"rows": rows, "dims": dims}, f, indent=1, default=float)
+    if a.family_ledger:
+        sn = (js.get("signal_null") or {}).get("best_of_cells") or {}
+        FAM.append_record(a.family_ledger, FAM.make_promote_record(
+            family=a.family, ts=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), tag=os.path.basename(run.rstrip("/")), set_name=a.set, set_key=set_key, code_sha256=meta["sha256"], held=held, reveal_no=n_rev,
+            cell={"entry": pre["entry"], "exit_config": pre["exit"], "screening_net": b["best_net"], "screening_delta": b["delta_best"]},
+            result={"net": pre["net"], "base_net": pre["base_net"], "delta": pre["delta"], "trades": pre["trades"], "trades_base": pre["trades_base"], "months_lt0": pre["months_lt0"], "same_sign": bool(same), "blind_sample_p": sn.get("p")}))
+    print(txt)
 
 
 def cmd_ledger(a):
@@ -888,6 +1082,10 @@ def cmd_ledger(a):
         "entries": len(plan["entries"]),
         "variants": plan["variants"],
         "spec_fnv64": ld.get("spec_fnv64"),
+        "family": a.family or None,  # TK-1117: the family, the signal-set key, the windows shown and the windows held back
+        "set_key": __import__("family").set_key_of(open(a.stamp, encoding="utf-8").read()) if a.stamp and os.path.exists(a.stamp) else None,
+        "windows_shown": a.visible.split(),
+        "held_back": a.held.split(),
         "engine_cells": ld.get("cells"),
         "walks": ld.get("walks"),
         "stage_s": json.loads(a.stages) if a.stages else None,
@@ -915,6 +1113,11 @@ def cmd_inspect(a):
         f.write("\n".join(lines) + "\n")
     with open(a.stamp, "w", encoding="utf-8") as f:
         f.write("\n".join(stamp) + "\n")
+    names = [ln.split("\t")[0] for ln in lines]
+    vis, held = hold_split(names, getattr(a, "hold", "on") != "off")  # TK-1117: the answer is built on `vis`; `held` waits for `promote`
+    for suffix, part in ((".vis", vis), (".held", held)):
+        with open(a.out + suffix, "w", encoding="utf-8") as f:
+            f.write("".join(ln + "\n" for ln in lines if ln.split("\t")[0] in part))
     cols = lines[0].split("\t")[2] if lines else ""
     print(cols)
 
@@ -1071,6 +1274,7 @@ def main(argv=None):
     f.add_argument("--probe", default="error", choices=["error", "warn", "off"])
     f.add_argument("--allow-unchecked", action="store_true", help="run a feature whose known_at is not checked (a values.csv without asof_ms, PROBE=warn|off); the answer and the ledger carry «UNCHECKED known_at»")
     f.add_argument("--wt-controls", type=int, default=0, help="stake-weight mode: this many shuffled copies of each column (within window and 30-day stratum) go along as the placebo of the weight")
+    f.add_argument("--scales-json", default="", help="promote: the feature.json of the screening run, whose scales are kept")
     f.add_argument("--allow-native-names", action="store_true", help="a feature column may carry the name of a native column (the byte-equality proof does)")
     f.set_defaults(fn=cmd_feat)
     p = sp.add_parser("plan")
@@ -1087,18 +1291,41 @@ def main(argv=None):
     r.add_argument("--run", required=True)
     r.add_argument("--set", default="?")
     r.add_argument("--windows", default="?")
+    r.add_argument("--visible", default="", help="the windows the answer is built on (TK-1117)")
+    r.add_argument("--held", default="", help="the held-back windows")
+    r.add_argument("--hold", default="on", choices=["on", "off"])
+    r.add_argument("--family", default="", help="the family the run belongs to (default: the session)")
+    r.add_argument("--family-ledger", default="", help="the family ledger file (all sets); empty: the family step is off")
+    r.add_argument("--stamp", default="", help="the set's stamp (rows_key of every window): the signal-set key")
     r.set_defaults(fn=cmd_answer)
+    st = sp.add_parser("stream", help="the draw-stream identity of the run's feature code (for --signal-null-stream)")
+    st.add_argument("--run", required=True)
+    st.set_defaults(fn=cmd_stream)
+    q = sp.add_parser("promote", help="reveal the held-back windows for a screened feature")
+    q.add_argument("--run", required=True)
+    q.add_argument("--set", default="?")
+    q.add_argument("--held", required=True)
+    q.add_argument("--tables", required=True, help="the tables.tsv of the held-back windows: their importer logs and engine filter counters are key-checked")
+    q.add_argument("--family", default="")
+    q.add_argument("--family-ledger", default="")
+    q.add_argument("--stamp", default="")
+    q.set_defaults(fn=cmd_promote)
     g = sp.add_parser("ledger")
     g.add_argument("--run", required=True)
     g.add_argument("--set", default="?")
     g.add_argument("--tag", required=True)
     g.add_argument("--file", required=True)
     g.add_argument("--stages", default="")
+    g.add_argument("--family", default="")
+    g.add_argument("--stamp", default="")
+    g.add_argument("--visible", default="")
+    g.add_argument("--held", default="")
     g.set_defaults(fn=cmd_ledger)
     i = sp.add_parser("inspect")
     i.add_argument("--supers", required=True, help="w=dir,w=dir: the superset table directory of each window")
     i.add_argument("--out", required=True)
     i.add_argument("--stamp", required=True)
+    i.add_argument("--hold", default="on", choices=["on", "off"], help="TK-1117: hold back the last quarter of the windows (the default); off: nothing is held, the answer says so")
     i.set_defaults(fn=cmd_inspect)
     k = sp.add_parser("keycheck")
     k.add_argument("--set-dir", required=True, help="the set directory: <set>/<window>/engine/<variant>/meta.json")

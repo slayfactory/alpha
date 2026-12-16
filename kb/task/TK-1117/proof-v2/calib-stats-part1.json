@@ -1,0 +1,95 @@
+{
+ "families": [
+  {
+   "family": "calib-f1",
+   "K": 57,
+   "K_in_max": 57,
+   "draws": 400,
+   "unstreamed_runs": 0,
+   "mean_pairwise_corr_of_T": 0.000873961326643108,
+   "max_null_median": 3.168295984890815,
+   "max_null_p95": 3.9034932028039275,
+   "p_feature_hist5": [
+    10,
+    8,
+    11,
+    17,
+    11
+   ],
+   "p_feature_mean": 0.5321345758410989,
+   "p_feature_ks_D_p": [
+    0.1103819398871243,
+    0.4680282149680455
+   ],
+   "p_feature_le_0.05": 3,
+   "p_family_min": 0.7605985037406484,
+   "p_family_median": 1.0,
+   "false_family_p_le_0.05": false,
+   "dependence_check_ok": true
+  }
+ ],
+ "ledger": "/data/tk1117/calib/family-ledger.jsonl (first 87 lines)",
+ "disjoint_families": {
+  "n": 1,
+  "K_each": 57,
+  "share_with_p_family_le_0.05": 0.0,
+  "count": 0
+ },
+ "pooled": {
+  "features": 57,
+  "mean_pairwise_corr_of_T": 0.000873961326643108,
+  "draws": 400
+ },
+ "resampled_subsets": {
+  "K=5": {
+   "share_p_family_le_0.05": 0.0,
+   "se": 3.162277660168379e-08,
+   "subsets": 1000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  },
+  "K=20": {
+   "share_p_family_le_0.05": 0.0,
+   "se": 3.162277660168379e-08,
+   "subsets": 1000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  },
+  "K=40": {
+   "share_p_family_le_0.05": 0.0,
+   "se": 3.162277660168379e-08,
+   "subsets": 1000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  },
+  "K=57": {
+   "share_p_family_le_0.05": 0.0,
+   "se": 3.162277660168379e-08,
+   "subsets": 1000,
+   "note": "overlapping resamples of the pooled noise features (not independent families)"
+  }
+ },
+ "pseudo_real_estimator": {
+  "K=5": {
+   "share_p_family_le_0.05": 0.032,
+   "se": 0.005565608681896348,
+   "trials": 1000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  },
+  "K=20": {
+   "share_p_family_le_0.05": 0.032,
+   "se": 0.005565608681896348,
+   "trials": 1000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  },
+  "K=40": {
+   "share_p_family_le_0.05": 0.042,
+   "se": 0.0063431853196954605,
+   "trials": 1000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  },
+  "K=57": {
+   "share_p_family_le_0.05": 0.043,
+   "se": 0.006414904519944158,
+   "trials": 1000,
+   "note": "simulation: each feature's own draw as its real value, null from the other half of the draws"
+  }
+ }
+}

@@ -1519,8 +1519,10 @@ fn the_signal_null_of_a_filter_equals_flags_set_by_hand() {
                     .enumerate()
                     .map(|(vi, b)| {
                         let mut t = b.view(b.index_of("a").unwrap()).unwrap();
-                        let pool = mask_pool(&views[vi], entry);
-                        pool.draw(draw_seed(cfg.seed, d as u64, vi), |k| {
+                        let (sd, rev) = signull::mask_stream(&c.res[entry], &cfg);
+                        let mut pool = mask_pool(&views[vi], entry);
+                        pool.rev = rev;
+                        pool.draw(draw_seed(sd, d as u64, vi), |k| {
                             t.sigs[k as usize].flags |= F_DROPPED | F_WOULD;
                         });
                         t.derive();
@@ -1960,6 +1962,135 @@ fn a_blind_sample_of_filter_cells() {
         assert!(c.res[usize::from(p.mask)].from.is_some(), "{r:?}");
         assert!(r.action.starts_with("mask"));
     }
+}
+
+/// TK-1117: the family null reads the draws in draw order. `by_draw` is `null` before the sort, `best_by_draw[d]` is the best of the cells under draw `d`, and a cell has the same score under draw `d` whatever other
+/// cells are judged with it (the numbers are by draw, window and row): two runs of the same tables and seed are compared draw by draw.
+#[test]
+fn the_draws_come_out_in_draw_order_and_a_cell_has_the_same_draws_in_any_run() {
+    let c = filter_case(&[0, 2], SPEC, "0.5");
+    let mut views = case_views(&c);
+    let (src, res) = sweep_of(&c, &views, 10);
+    let eo = eopts(10, false);
+    let run = |views: &mut Vec<View>, sample: usize| {
+        let cfg = signull::Cfg {
+            draws: 9,
+            sample,
+            ..Default::default()
+        };
+        signull::run(views, &src, &res.top, &c.res, &eo, &cfg).unwrap()
+    };
+    let a = run(&mut views, 7);
+    assert_eq!(a.best_by_draw.len(), 9);
+    for r in &a.cells {
+        assert_eq!(r.by_draw.len(), 9, "cell {}", r.id);
+        let mut sorted = r.by_draw.clone();
+        sorted.sort_by(f64::total_cmp);
+        assert_eq!(
+            sorted.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            r.null.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        );
+    }
+    for d in 0..9 {
+        let best = a
+            .cells
+            .iter()
+            .map(|r| r.by_draw[d])
+            .fold(f64::NEG_INFINITY, f64::max);
+        assert_eq!(a.best_by_draw[d].to_bits(), best.to_bits(), "draw {d}");
+    }
+    // another set of judged cells (a bigger sample holds the cells of the smaller one only by luck of the strata, so the cells common to both are looked up by id): the same cell, the same draws
+    let b = run(&mut views, 12);
+    let mut common = 0;
+    for x in &a.cells {
+        if let Some(y) = b.cells.iter().find(|y| y.id == x.id) {
+            common += 1;
+            assert_eq!(
+                x.by_draw.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                y.by_draw.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                "cell {} under the same seed",
+                x.id
+            );
+        }
+    }
+    assert!(common >= 1, "the two samples share no cell");
+    // the file: draw order, the real score, the label, compact and the same bytes for the same bits
+    let j = a.draws_json();
+    assert_eq!(j["draws"], 9);
+    assert_eq!(j["cells"].as_array().unwrap().len(), a.cells.len());
+    assert_eq!(j["cells"][0]["draw_scores"].as_array().unwrap().len(), 9);
+    assert_eq!(
+        serde_json::to_vec(&j).unwrap(),
+        serde_json::to_vec(&run(&mut views, 7).draws_json()).unwrap()
+    );
+}
+
+/// TK-1117 (the family null): the identity of the feature code is in the stream. The same code identity gives the same bits on a rerun, another one other draws; two columns of one run have other streams, and an
+/// entry that drops the low end of its column (`fo=lo`) draws from the high end of its numbers.
+#[test]
+fn the_feature_identity_is_in_the_stream_and_a_rerun_of_it_is_bit_identical() {
+    let c = filter_case(&[0, 2], SPEC, "0.5");
+    let mut views = case_views(&c);
+    let (src, res) = sweep_of(&c, &views, 10);
+    let eo = eopts(10, false);
+    let run = |views: &mut Vec<View>, stream: u64| {
+        let cfg = signull::Cfg {
+            draws: 9,
+            sample: 7,
+            stream,
+            panel_draws: 1,
+            ..Default::default()
+        };
+        signull::run(views, &src, &res.top, &c.res, &eo, &cfg).unwrap()
+    };
+    let bits = |sn: &signull::SigNull| -> Vec<Vec<u64>> {
+        sn.cells
+            .iter()
+            .map(|r| r.by_draw.iter().map(|v| v.to_bits()).collect())
+            .collect()
+    };
+    let (a, b, a2, z) = (
+        run(&mut views, 7),
+        run(&mut views, 8),
+        run(&mut views, 7),
+        run(&mut views, 0),
+    );
+    assert_eq!(bits(&a), bits(&a2), "a rerun of the same feature");
+    assert_eq!(
+        serde_json::to_vec(&a.draws_json()).unwrap(),
+        serde_json::to_vec(&a2.draws_json()).unwrap()
+    );
+    assert_ne!(bits(&a), bits(&b), "another feature code, the same draws");
+    assert_ne!(
+        bits(&a),
+        bits(&z),
+        "no identity and an identity, the same draws"
+    );
+    assert_eq!((a.draws_json()["stream"].as_u64(), z.stream), (Some(7), 0));
+    // the stream of every action in the panel: its column and code, and the end of the numbers
+    let panel = a.panel.expect("a panel");
+    let mut cols = std::collections::BTreeSet::new();
+    for k in panel["keys"].as_array().unwrap() {
+        let act = k["action"].as_str().unwrap();
+        let n: usize = act
+            .trim_start_matches("Mask { entry: ")
+            .trim_end_matches(" }")
+            .parse()
+            .unwrap();
+        let e = &c.res[n];
+        assert_eq!(
+            k["rev"].as_bool(),
+            Some(e.p.filt.hi == Some(false)),
+            "{act}"
+        );
+        assert_eq!(
+            k["seed"].as_u64(),
+            Some(signull::stream_seed(1112, 7, &e.p.filt.name)),
+            "{act}"
+        );
+        cols.insert(k["seed"].as_u64().unwrap());
+    }
+    assert_eq!(cols.len(), 2, "two columns, two streams");
 }
 
 /// The draws of the run are, in every stratum of every pool, the `need` rows with the smallest numbers of the draw's stream (the panel of the run, checked here by a sort, in
