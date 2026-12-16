@@ -145,7 +145,7 @@ fn table(rng: &mut Rng, shape: &[(&'static str, String)], n: usize) -> (Table, R
         meta: Meta::default(),
         sigs,
         lots,
-        ticks,
+        ticks: ticks.into(),
         fund,
     };
     tb.derive();
