@@ -19,8 +19,7 @@
 use super::super::index::{Hier, LotIdx};
 use super::super::parwrite;
 use super::{
-    build_idx_with, enc_fund, enc_rows, enc_sig, enc_tick, Fnd, Lot, Meta, Sig, Table,
-    XTick,
+    build_idx_with, enc_fund, enc_rows, enc_sig, enc_tick, Fnd, Lot, Meta, Sig, Table, XTick,
 };
 use anyhow::{bail, ensure, Context, Result};
 use std::fs::{self, File};
