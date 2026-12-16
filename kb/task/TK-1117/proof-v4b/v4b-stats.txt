@@ -1,0 +1,35 @@
+intra-day correlation of ref_net (1265 rows with a net of 1555 handed over, 12 windows):
+  by UTC day, all signals:           ICC +0.225 (95 % CI +0.145 to +0.313; permutation p 0.0005); 302 clusters, 1265 rows, 241 clusters with >= 2 rows (1204 rows), median size 3, max 38; design effect 1 + (m_w - 1) ICC = 2.71 at size-weighted mean cluster m_w 8.61
+  by UTC day, one signal per coin:   ICC -0.006 (95 % CI -0.153 to +0.140; permutation p 0.5262); 302 clusters, 601 rows, 177 clusters with >= 2 rows (476 rows), median size 2, max 9
+  by coin (contrast):                ICC +0.252 (95 % CI +0.153 to +0.340; permutation p 0.0005); 279 clusters, 1265 rows, 208 clusters with >= 2 rows (1194 rows), median size 3, max 43
+  day mask keeping 50 % of the days: rms of the standardised mean-net 1.79 (95 % CI 1.41-2.07) against 1.00 for a same-count random row subset (модель of the lane's z)
+  day mask keeping 25 % of the days: rms of the standardised mean-net 1.79 (95 % CI 1.38-2.07) against 1.00 for a same-count random row subset (модель of the lane's z)
+  day mask keeping 10 % of the days: rms of the standardised mean-net 1.76 (95 % CI 1.38-2.00) against 1.00 for a same-count random row subset (модель of the lane's z)
+  random day-wide value: rms corr x sqrt(rows) 1.80 (95 % CI 1.38-2.04) against 1.00; 95th percentile of r^2 x rows 12.1 against 3.84 (a day-wide feature can 'explain' up to 0.96 % of the variance of the net by chance, an iid one 0.30 %)
+
+v4: day-wide, first 30 (calib-cd1): 30 features, 2000 draws; mean pairwise corr of the null T +0.0002
+  real T mean / sd / median / p90: 1.90 / 0.56 / 1.85 / 2.49   null T (all draws of all features): 1.72 / 0.55 / 1.66 / 2.46
+  p per feature 5-bin histogram [7, 10, 6, 4, 3], mean 0.399 (0.5 expected), KS p 0.121; at p <= 0.05: 2 of 30 = 6.7 % (95 % CI 0.8-22.1 %), at <= 0.10: 4, <= 0.25: 10
+  K =  5: disjoint families 1 of 6 at p <= 0.05 = 16.7 % (95 % CI 0.4-64.1 %; mean over 500 cuts 16.7 %); tail: c_K 3.24, 1 of 30 real z above it, false family rate 15.6 % (95 % CI 0.4-61.1 %); model (spread x 1.02, CI 0.67-1.32): 5.6 % (0.3-14.7 %); level-matched (x 1.10): 12.6 %
+  K = 20: disjoint families 0 of 1 at p <= 0.05 = 0.0 % (95 % CI 0.0-97.5 %; mean over 500 cuts 0.2 %); tail: c_K 3.62, 0 of 30 real z above it, false family rate 0.0 % (95 % CI 0.0-91.5 %); model (spread x 1.02, CI 0.69-1.34): 5.8 % (0.0-24.4 %); level-matched (x 1.10): 16.2 %
+v4b: day-wide, new 60 (calib-cd2, calib-cd3): 60 features, 2000 draws; mean pairwise corr of the null T -0.0008
+  real T mean / sd / median / p90: 1.69 / 0.53 / 1.68 / 2.20   null T (all draws of all features): 1.72 / 0.55 / 1.66 / 2.46
+  p per feature 5-bin histogram [8, 20, 7, 13, 12], mean 0.506 (0.5 expected), KS p 0.535; at p <= 0.05: 3 of 60 = 5.0 % (95 % CI 1.0-13.9 %), at <= 0.10: 3, <= 0.25: 13
+  K =  5: disjoint families 1 of 12 at p <= 0.05 = 8.3 % (95 % CI 0.2-38.5 %; mean over 500 cuts 8.3 %); tail: c_K 3.24, 1 of 60 real z above it, false family rate 8.1 % (95 % CI 0.2-37.4 %); model (spread x 0.96, CI 0.73-1.17): 4.0 % (0.6-9.8 %); level-matched (x 0.98): 4.2 %
+  K = 20: disjoint families 0 of 3 at p <= 0.05 = 0.0 % (95 % CI 0.0-70.8 %; mean over 500 cuts 1.1 %); tail: c_K 3.61, 0 of 60 real z above it, false family rate 0.0 % (95 % CI 0.0-70.8 %); model (spread x 0.96, CI 0.74-1.18): 3.7 % (0.2-14.1 %); level-matched (x 0.98): 4.0 %
+day-wide, all 90: 90 features, 2000 draws; mean pairwise corr of the null T -0.0000
+  real T mean / sd / median / p90: 1.76 / 0.55 / 1.79 / 2.38   null T (all draws of all features): 1.72 / 0.55 / 1.66 / 2.46
+  p per feature 5-bin histogram [15, 30, 13, 17, 15], mean 0.470 (0.5 expected), KS p 0.224; at p <= 0.05: 5 of 90 = 5.6 % (95 % CI 1.8-12.5 %), at <= 0.10: 7, <= 0.25: 23
+  K =  5: disjoint families 2 of 18 at p <= 0.05 = 11.1 % (95 % CI 1.4-34.7 %; mean over 500 cuts 10.9 %); tail: c_K 3.24, 2 of 90 real z above it, false family rate 10.6 % (95 % CI 1.3-33.4 %); model (spread x 0.99, CI 0.79-1.17): 4.8 % (1.1-10.1 %); level-matched (x 1.02): 6.4 %
+  K = 20: disjoint families 1 of 4 at p <= 0.05 = 25.0 % (95 % CI 0.6-80.6 %; mean over 500 cuts 2.2 %); tail: c_K 3.62, 0 of 90 real z above it, false family rate 0.0 % (95 % CI 0.0-55.9 %); model (spread x 0.99, CI 0.79-1.17): 4.8 % (0.5-12.8 %); level-matched (x 1.02): 6.6 %
+
+lean of the real T over the null T (the proof v4 critic's point):
+  v4: day-wide, first 30 (calib-cd1): 30 features, real T mean 1.90 against null 1.72: +0.18 = +1.7 SE (SE 0.10; 95 % CI of the difference -0.01 to +0.38); mean p 0.399 (+1.9 SE under 0.5)
+  v4b: day-wide, new 60 (calib-cd2, calib-cd3): 60 features, real T mean 1.69 against null 1.72: -0.03 = -0.4 SE (SE 0.07; 95 % CI of the difference -0.16 to +0.11); mean p 0.506 (-0.2 SE under 0.5)
+  day-wide, all 90: 90 features, real T mean 1.76 against null 1.72: +0.04 = +0.7 SE (SE 0.06; 95 % CI of the difference -0.07 to +0.15); mean p 0.470 (+1.0 SE under 0.5)
+  real T mean, new minus first 30: -0.21 (SE 0.12, -1.7 SE)
+
+day-wide family rates over all features (the model rows are модель):
+  K = 5: disjoint families 2 of 18 = 11.1 % (95 % CI 1.4-34.7 %; mean over 500 cuts 10.9 %); tail 2 of 90 above c_K 3.24: 10.6 % (95 % CI 1.3-33.4 %); spread-matched 4.8 %, level-matched x 1.02: 6.4 %
+  K = 20: disjoint families 1 of 4 = 25.0 % (95 % CI 0.6-80.6 %; mean over 500 cuts 2.2 %); tail 0 of 90 above c_K 3.62: 0.0 % (95 % CI 0.0-55.9 %); spread-matched 4.8 %, level-matched x 1.02: 6.6 %
+  the level the lean asks for: x 1.02 (CI 0.96-1.09); the intra-day clustering gives x 1.79 (CI 1.41-2.07) on the z of a half-of-the-days mask (модель)

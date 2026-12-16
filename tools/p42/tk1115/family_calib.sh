@@ -19,6 +19,10 @@
 #   V4_STATS=1     the numbers of proof v4 by `family_v4_stats.py` (COMPANION = the v3 ledger, whose 57 coin-day noise features are the family companions of the planted features)
 #   WORKERS=N      N features at once inside this one process tree, THREADS/N engine threads each (8 cores): the script takes the engine lock for a chunk of CHUNK (2 x N) runs at a time and the runs go with NO_LOCK=1
 #                  (idea.sh keeps its stamp and tables per run, so concurrent runs do not share a file); default 1 = one run at a time, the lock taken per run
+#   FAM_FROM=F SEED_SHIFT=S  (proof v4b) the first family index (default 1: families F .. F+FAMILIES-1, names noise_cd<f>n<i>, family calib-cd<f>) and a shift added to the coin / day seeds, so a later batch of the same noise type
+#                  has seeds of its own (the v4 seeds 7001-7030 / 9001-9030, the planted ones 10001-20003 stay free); with a shift: S >= 30000 and ONE of coin|day per call
+#   DUMPREF=1      one more job `ref_dump` (family calib-rd): per row the UTC day, the coin, the window and `ref_net` of the signal to $OUT/plant-log/ref_dump.jsonl (the intra-day correlation of the net, `family_v4b_stats.py`)
+#   V4B_STATS=1    the numbers of proof v4b by `family_v4b_stats.py` (PRIOR_LEDGER = the v4 ledger whose day-wide family calib-cd1 joins the new ones)
 #   DRAWS=N        null draws of both nulls (default 400)    ONLY_PLANTED=1  skip the noise (the planted feature of an existing ledger)    NOISE_ONLY=1  skip the planted feature
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,8 +30,13 @@ export SET=${SET:-u16}; FAMILIES=${FAMILIES:-5}; K=${K:-57}; export PRIORITY=${P
 NOISE=${NOISE:-iid}; WORKERS=${WORKERS:-1}
 nz_pfx() { case "$1" in iid) echo "cf calib-f" ;; cluster) echo "cc calib-c" ;; coin) echo "cw calib-cw" ;; day) echo "cd calib-cd" ;; *) echo "NOISE=$1: iid, cluster, coin or day (a comma list)" >&2; return 2 ;; esac; }
 for nz in ${NOISE//,/ }; do nz_pfx "$nz" > /dev/null || exit 2; done
-case ",$NOISE," in *,coin,*|*,day,*)  # the seeds are f x 1000 + i + 6000 (coin) / 8000 (day): coin family 3 would reuse the seeds of day family 1 (and i >= 1000 those of the next family), so the ranges are kept apart by refusing more
-  { [ "$FAMILIES" -le 2 ] && [ "$K" -lt 1000 ]; } || { echo "NOISE=coin|day: FAMILIES <= 2 and K < 1000 (the seed ranges of coin and day would overlap)" >&2; exit 2; } ;; esac
+FAM_FROM=${FAM_FROM:-1}; SEED_SHIFT=${SEED_SHIFT:-0}; FAM_TO=$(( FAM_FROM + FAMILIES - 1 ))
+case ",$NOISE," in *,coin,*|*,day,*)  # the seeds are f x 1000 + i + 6000 (coin) / 8000 (day) + SEED_SHIFT: coin family 3 would reuse the seeds of day family 1 (and i >= 1000 those of the next family), so the ranges are kept apart by refusing more
+  if [ "$FAM_FROM" -eq 1 ] && [ "$SEED_SHIFT" -eq 0 ]; then
+    { [ "$FAMILIES" -le 2 ] && [ "$K" -lt 1000 ]; } || { echo "NOISE=coin|day: FAMILIES <= 2 and K < 1000 (the seed ranges of coin and day would overlap)" >&2; exit 2; }
+  else  # a later batch: its seeds sit above the planted ones (10001-20003); one noise type per call, so coin and day cannot meet
+    { [ "$SEED_SHIFT" -ge 30000 ] && [ "$K" -lt 1000 ] && [ "$NOISE" = "${NOISE%%,*}" ]; } || { echo "NOISE=coin|day with FAM_FROM > 1 or SEED_SHIFT: SEED_SHIFT >= 30000, K < 1000 and ONE noise type per call" >&2; exit 2; }
+  fi ;; esac
 [ -n "${DRAWS:-}" ] && export NULL_DRAWS=$DRAWS SIGNULL_DRAWS=$DRAWS
 [ "$WORKERS" -gt 1 ] && export THREADS=$(( ${THREADS:-8} / WORKERS )) NO_LOCK=1
 export CUBE=${CUBE-}   # the noise and planted features read no cube (the TK-1116 cube is off, as in the v2 proof); CUBE=<dir> turns it on
@@ -35,7 +44,7 @@ export BIN=${BIN:-/data/tk1117/alpha-x} WORKROOT=${WORKROOT:-/data/tk1117/work}
 OUT=${1:-/data/tk1117/calib}; mkdir -p "$OUT/noise" "$OUT/logs"
 LED=$OUT/family-ledger.jsonl; [ "${FRESH:-0}" = 1 ] && rm -f "$LED" "$OUT/walls.txt"; touch "$OUT/walls.txt"
 [ "${ONLY_PLANTED:-0}" = 1 ] && FAMILIES=0
-for nz in ${NOISE//,/ }; do read -r PFX FAMP < <(nz_pfx "$nz"); for f in $(seq 1 "$FAMILIES"); do for i in $(seq 1 "$K"); do
+for nz in ${NOISE//,/ }; do read -r PFX FAMP < <(nz_pfx "$nz"); for f in $(seq "$FAM_FROM" "$FAM_TO"); do for i in $(seq 1 "$K"); do
   n=$(printf 'noise_%s%dn%03d' "$PFX" "$f" "$i")
   if [ "$nz" = cluster ]; then
     cat > "$OUT/noise/$n.py" <<PY
@@ -65,7 +74,7 @@ PY
     cat > "$OUT/noise/$n.py" <<PY
 import zlib
 import numpy as np
-SEED = $((f * 1000 + i + seedoff))
+SEED = $((f * 1000 + i + seedoff + SEED_SHIFT))
 SCALE = {"$n": 1000000}
 
 def mix(z):  # splitmix64 finaliser, vectorised (uint64 wraps)
@@ -101,6 +110,7 @@ for pl in ${PLANTS:-}; do  # planted features of a chosen strength: <corr>:<seed
   pc=${pl%%:*}; ps=${pl##*:}; cint=$(awk -v c="$pc" 'BEGIN{printf "%03d", c*100+0.5}'); pn="planted_c${cint}s${ps}"
   sed -e "s/__NAME__/$pn/g" -e "s/__CORR__/$pc/g" -e "s/__SEED__/$((10#$cint * 1000 + ps))/g" "$HERE/examples/planted_corr.py" > "$OUT/noise/$pn.py"
 done
+if [ "${DUMPREF:-0}" = 1 ]; then cp "$HERE/examples/ref_dump.py" "$OUT/noise/ref_dump.py"; fi
 LOCKF=/data/p42-engine.lock; QD=/data/p42-engine.queue
 busy() { lslocks -n -o PATH 2>/dev/null | grep -q p42-engine.lock || [ -n "$(ls -A "$QD" 2>/dev/null)" ]; }   # a holder or a waiting ticket: not mine between runs
 wait_free() {  # block until the engine lock has been free for FREE_S seconds in a row (a busy look restarts the clock)
@@ -128,7 +138,8 @@ JOBS=$OUT/jobs.txt; : > "$JOBS"
 if [ "${NOISE_ONLY:-0}" != 1 ] && [ -z "${PLANTS:-}" ] && [ -z "${NO_PLANTED:-}" ]; then  # the planted feature first: a failure of it shows in the first seconds
   if [ -n "${WEAK:-}" ]; then echo "$HERE/examples/planted_weak.py calib-w planted_weak" >> "$JOBS"; else echo "$HERE/examples/planted_leak.py calib-p planted" >> "$JOBS"; fi
 fi
-for nz in ${NOISE//,/ }; do read -r PFX FAMP < <(nz_pfx "$nz"); for f in $(seq 1 "$FAMILIES"); do
+[ "${DUMPREF:-0}" = 1 ] && echo "$OUT/noise/ref_dump.py calib-rd ref_dump" >> "$JOBS"   # first: its failure shows in the first seconds
+for nz in ${NOISE//,/ }; do read -r PFX FAMP < <(nz_pfx "$nz"); for f in $(seq "$FAM_FROM" "$FAM_TO"); do
   for i in $(seq 1 "$K"); do n=$(printf 'noise_%s%dn%03d' "$PFX" "$f" "$i"); echo "$OUT/noise/$n.py $FAMP$f $n" >> "$JOBS"; done
 done; done
 for pl in ${PLANTS:-}; do  # the planted runs last (the critic: coin-wide and day-wide noise first)
@@ -152,6 +163,10 @@ cg=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup); [ -r "$cg/memory.peak"
 echo "== stats"
 if [ -n "${V4_STATS:-}" ]; then   # proof v4: the numbers by `family_v4_stats.py`
   python3 "$HERE/family_v4_stats.py" --ledger "$LED" --out "$OUT/v4-stats.json" --plant-log "$OUT/plant-log" ${COMPANION:+--companion-ledger "$COMPANION"} ${IID_LEDGER:+--iid-ledger "$IID_LEDGER"} > "$OUT/v4-stats.txt" 2>&1; cat "$OUT/v4-stats.txt"
+  exit 0
+fi
+if [ -n "${V4B_STATS:-}" ]; then   # proof v4b: the numbers by `family_v4b_stats.py`
+  python3 "$HERE/family_v4b_stats.py" --ledger "$LED" --out "$OUT/v4b-stats.json" --ref-dump "$OUT/plant-log/ref_dump.jsonl" ${PRIOR_LEDGER:+--prior-ledger "$PRIOR_LEDGER"} > "$OUT/v4b-stats.txt" 2>&1; cat "$OUT/v4b-stats.txt"
   exit 0
 fi
 [ "$NOISE" = cluster ] && CLUSTER_STATS=${CLUSTER_STATS:-1}   # the numbers of proof v3 come from family_cluster_stats.py (IID_LEDGER = the v2 ledger for the contrast)
