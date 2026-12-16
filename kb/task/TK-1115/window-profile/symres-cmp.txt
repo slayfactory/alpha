@@ -1,0 +1,24 @@
+== y08 full1 against res2 (restricted universe)
+xtable.bin                         c4553e7864a068024c9d0b92635a73e6 30045c7c9dc4cc22bafcd76b371c3f24 DIFFERENT
+xtable.json                        1aa51bc4141fc9f3cf88633a603a8a4a a94767c1699fa19cc1f359d6a6859c57 DIFFERENT
+xtable.xm                          22d99e1f109133abe215554a7302a8b2 c8aec6e688bb9609e8ea9a35fb721535 DIFFERENT
+files: 3, equal: False
+xtable.json keys differing: ['syms']
+header (ver,n_sig,n_lot,n_tick,n_fund) A (1, 74, 124, 980268, 2568) B (1, 74, 124, 980268, 2568)  bytes 47128280 47128280
+SIG   rows 74 / 74  DIFFERENT: rows differing positionally 74 of 74
+    field sym          rows differing     74   first row 0  A=(110,) B=(5,)
+LOT   rows 124 / 124  bytes EQUAL
+TICK  rows 980268 / 980268  bytes EQUAL
+FUND  rows 2568 / 2568  bytes EQUAL
+== wb full1 against res2 (restricted universe)
+xtable.bin                         e8aa310bb7c278844ecd3ed5225b7757 cc915c91a28ec067a5bf3385af6790c9 DIFFERENT
+xtable.json                        1201f17fd4b0263e7111f6be2f0b1d92 74589576071b1330ff7bed96cad22cc9 DIFFERENT
+xtable.xm                          7e46f275b30122bc761ac35a12684e42 0823f8fffb357b184f4eac74691c3e2c DIFFERENT
+files: 3, equal: False
+xtable.json keys differing: ['syms']
+header (ver,n_sig,n_lot,n_tick,n_fund) A (1, 133, 202, 1170371, 2016) B (1, 133, 202, 1170371, 2016)  bytes 56249528 56249528
+SIG   rows 133 / 133  DIFFERENT: rows differing positionally 133 of 133
+    field sym          rows differing    133   first row 0  A=(115,) B=(17,)
+LOT   rows 202 / 202  bytes EQUAL
+TICK  rows 1170371 / 1170371  bytes EQUAL
+FUND  rows 2016 / 2016  bytes EQUAL

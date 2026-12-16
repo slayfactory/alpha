@@ -1,0 +1,38 @@
+lock held 14:22:19; load 9.09 9.15 8.62; rustc/cargo processes: 0
+%CPU     ELAPSED COMMAND
+ 200       00:00 ps -eo pcpu,etime,args --sort=-pcpu
+84.4       00:03 gzip -d
+41.2       00:03 tar --warning=no-timestamp -xzf /opt/rbuild/in/wave2-3443017.tgz -C /opt/rbuild/pre-3711045
+ 0.8  9-03:23:23 /usr/local/bin/rclone mount box: /box --config /etc/rclone/box.conf --vfs-cache-mode full --cache-dir /data/box-cache --vfs
+pass time rc=0 whole build_set.sh wall 160.6 s; load 6.87 8.19 8.35
+BENCH y08 batch-ext N=1 wall 4.0 s, cpu 14.9 s user + 5.3 s sys, idle share of 8 threads 37 %, load before 9.09
+BENCH y09 batch-ext N=1 wall 7.8 s, cpu 23.3 s user + 7.1 s sys, idle share of 8 threads 51 %, load before 9.08
+BENCH y10 batch-ext N=1 wall 13.9 s, cpu 42.0 s user + 12.4 s sys, idle share of 8 threads 51 %, load before 8.84
+BENCH y11 batch-ext N=1 wall 10.5 s, cpu 33.1 s user + 9.5 s sys, idle share of 8 threads 50 %, load before 8.94
+BENCH y12 batch-ext N=1 wall 6.8 s, cpu 25.3 s user + 7.3 s sys, idle share of 8 threads 40 %, load before 9.33
+BENCH m01 batch-ext N=1 wall 6.6 s, cpu 22.1 s user + 7.1 s sys, idle share of 8 threads 45 %, load before 9.27
+BENCH m02 batch-ext N=1 wall 5.6 s, cpu 20.5 s user + 6.3 s sys, idle share of 8 threads 40 %, load before 9.25
+BENCH m03 batch-ext N=1 wall 6.9 s, cpu 21.6 s user + 7.3 s sys, idle share of 8 threads 48 %, load before 9.23
+BENCH m04 batch-ext N=1 wall 8.5 s, cpu 26.9 s user + 10.2 s sys, idle share of 8 threads 46 %, load before 8.79
+BENCH m05 batch-ext N=1 wall 7.5 s, cpu 21.7 s user + 7.4 s sys, idle share of 8 threads 51 %, load before 7.81
+BENCH m06 batch-ext N=1 wall 7.8 s, cpu 23.0 s user + 8.2 s sys, idle share of 8 threads 50 %, load before 7.27
+BENCH wa batch-ext N=1 wall 5.8 s, cpu 23.3 s user + 8.1 s sys, idle share of 8 threads 33 %, load before 6.30
+pass perf rc=0 whole build_set.sh wall 206.4 s; load 8.83 7.88 8.14
+BENCH y08 batch-ext N=1 wall 6.4 s, cpu 16.8 s user + 7.8 s sys, idle share of 8 threads 52 %, load before 6.87
+BENCH y09 batch-ext N=1 wall 9.4 s, cpu 27.3 s user + 10.7 s sys, idle share of 8 threads 50 %, load before 6.96
+BENCH y10 batch-ext N=1 wall 16.4 s, cpu 51.6 s user + 16.0 s sys, idle share of 8 threads 49 %, load before 6.61
+BENCH y11 batch-ext N=1 wall 9.4 s, cpu 33.4 s user + 9.4 s sys, idle share of 8 threads 43 %, load before 5.98
+BENCH y12 batch-ext N=1 wall 10.3 s, cpu 27.7 s user + 9.2 s sys, idle share of 8 threads 55 %, load before 5.52
+BENCH m01 batch-ext N=1 wall 10.7 s, cpu 23.3 s user + 9.3 s sys, idle share of 8 threads 62 %, load before 5.65
+BENCH m02 batch-ext N=1 wall 7.6 s, cpu 20.8 s user + 7.3 s sys, idle share of 8 threads 54 %, load before 5.91
+BENCH m03 batch-ext N=1 wall 8.5 s, cpu 21.1 s user + 7.5 s sys, idle share of 8 threads 58 %, load before 6.24
+BENCH m04 batch-ext N=1 wall 10.6 s, cpu 28.5 s user + 10.8 s sys, idle share of 8 threads 54 %, load before 6.14
+BENCH m05 batch-ext N=1 wall 8.4 s, cpu 22.5 s user + 7.5 s sys, idle share of 8 threads 55 %, load before 6.58
+BENCH m06 batch-ext N=1 wall 9.3 s, cpu 22.8 s user + 8.2 s sys, idle share of 8 threads 58 %, load before 6.47
+BENCH wa batch-ext N=1 wall 7.5 s, cpu 25.7 s user + 9.2 s sys, idle share of 8 threads 42 %, load before 6.07
+chain done 14:28:26; load 8.83 7.88 8.14; rustc/cargo processes: 3
+%CPU     ELAPSED COMMAND
+ 165       01:04 /opt/rbuild/rustup/toolchains/1.93.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name alpha --edition=2021 src/lib.rs --erro
+97.1       01:04 /opt/rbuild/rustup/toolchains/1.93.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name alpha --edition=2021 src/lib.rs --erro
+ 0.9       01:05 /opt/rbuild/rustup/toolchains/1.93.1-x86_64-unknown-linux-gnu/bin/cargo test --release --target-dir /opt/rbuild/target-srv 
+ 0.8  9-03:29:30 /usr/local/bin/rclone mount box: /box --config /etc/rclone/box.conf --vfs-cache-mode full --cache-dir /data/box-cache --vfs

@@ -1,0 +1,2 @@
+pass time rc=0 whole build_set.sh wall 160.6 s; load 6.87 8.19 8.35
+pass perf rc=0 whole build_set.sh wall 206.4 s; load 8.83 7.88 8.14
