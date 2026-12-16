@@ -1,0 +1,120 @@
+build_set: NO_LOCK=1, the engine lock is NOT taken (the wall of this pass is not a speed number)
+/data/tk1115/code-ls/tools/p42/tk1115/build_set.sh: line 59: p42_lock_release: command not found
+siglist y08: file rows 77, kept 77 (grid ms = epoch ms - 1752278400000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH y08 batch-ext N=1 wall 2.4 s, cpu 2.3 s user + 1.4 s sys, idle share of 8 threads 81 %, load before 10.83
+ext-entries short: строк 77, сигналов 77, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch y08: configs 1, stream rows 77 (sum), union rows 77 (1.00 per row), walked rows 63 against 63 walked by single tables (1.00x), dropped-only rows 0, ticks 1061241, funding 2541; built in 0.53 s on 8 threads, written in 0.27 s (51.0 MB)
+siglist y09: file rows 103, kept 103 (grid ms = epoch ms - 1754956800000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH y09 batch-ext N=1 wall 4.0 s, cpu 5.0 s user + 2.0 s sys, idle share of 8 threads 78 %, load before 11.43
+ext-entries short: строк 103, сигналов 103, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch y09: configs 1, stream rows 103 (sum), union rows 103 (1.00 per row), walked rows 89 against 89 walked by single tables (1.00x), dropped-only rows 0, ticks 2507132, funding 3149; built in 1.03 s on 8 threads, written in 0.60 s (120.4 MB)
+siglist y10: file rows 214, kept 214 (grid ms = epoch ms - 1757548800000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH y10 batch-ext N=1 wall 8.5 s, cpu 9.6 s user + 5.1 s sys, idle share of 8 threads 78 %, load before 12.59
+ext-entries short: строк 214, сигналов 214, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch y10: configs 1, stream rows 214 (sum), union rows 214 (1.00 per row), walked rows 175 against 175 walked by single tables (1.00x), dropped-only rows 0, ticks 4624106, funding 5760; built in 1.62 s on 8 threads, written in 1.19 s (222.1 MB)
+siglist y11: file rows 176, kept 176 (grid ms = epoch ms - 1760227200000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH y11 batch-ext N=1 wall 7.3 s, cpu 8.7 s user + 4.2 s sys, idle share of 8 threads 78 %, load before 12.59
+ext-entries short: строк 176, сигналов 176, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch y11: configs 1, stream rows 176 (sum), union rows 176 (1.00 per row), walked rows 144 against 144 walked by single tables (1.00x), dropped-only rows 0, ticks 2366772, funding 4781; built in 2.55 s on 8 threads, written in 1.22 s (113.8 MB)
+siglist y12: file rows 102, kept 102 (grid ms = epoch ms - 1762819200000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH y12 batch-ext N=1 wall 4.7 s, cpu 5.2 s user + 2.5 s sys, idle share of 8 threads 79 %, load before 10.77
+ext-entries short: строк 102, сигналов 102, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch y12: configs 1, stream rows 102 (sum), union rows 102 (1.00 per row), walked rows 83 against 83 walked by single tables (1.00x), dropped-only rows 0, ticks 1842417, funding 4258; built in 1.05 s on 8 threads, written in 0.44 s (88.6 MB)
+siglist m01: file rows 87, kept 87 (grid ms = epoch ms - 1765497600000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH m01 batch-ext N=1 wall 3.8 s, cpu 4.1 s user + 2.1 s sys, idle share of 8 threads 80 %, load before 10.77
+ext-entries short: строк 87, сигналов 87, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch m01: configs 1, stream rows 87 (sum), union rows 87 (1.00 per row), walked rows 72 against 72 walked by single tables (1.00x), dropped-only rows 0, ticks 1948859, funding 366; built in 0.83 s on 8 threads, written in 0.53 s (93.6 MB)
+siglist m02: file rows 123, kept 123 (grid ms = epoch ms - 1768176000000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH m02 batch-ext N=1 wall 3.9 s, cpu 4.4 s user + 2.2 s sys, idle share of 8 threads 79 %, load before 10.46
+ext-entries short: строк 123, сигналов 123, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch m02: configs 1, stream rows 123 (sum), union rows 123 (1.00 per row), walked rows 101 against 101 walked by single tables (1.00x), dropped-only rows 0, ticks 2227172, funding 0; built in 0.89 s on 8 threads, written in 0.47 s (106.9 MB)
+siglist m03: file rows 88, kept 88 (grid ms = epoch ms - 1770595200000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH m03 batch-ext N=1 wall 4.6 s, cpu 3.5 s user + 2.2 s sys, idle share of 8 threads 85 %, load before 9.95
+ext-entries short: строк 88, сигналов 88, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch m03: configs 1, stream rows 88 (sum), union rows 88 (1.00 per row), walked rows 74 against 74 walked by single tables (1.00x), dropped-only rows 0, ticks 2026308, funding 0; built in 1.36 s on 8 threads, written in 1.20 s (97.3 MB)
+siglist m04: file rows 92, kept 92 (grid ms = epoch ms - 1773273600000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH m04 batch-ext N=1 wall 6.7 s, cpu 6.1 s user + 4.2 s sys, idle share of 8 threads 81 %, load before 12.59
+ext-entries short: строк 92, сигналов 92, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch m04: configs 1, stream rows 92 (sum), union rows 92 (1.00 per row), walked rows 70 against 70 walked by single tables (1.00x), dropped-only rows 0, ticks 3218814, funding 0; built in 1.91 s on 8 threads, written in 2.05 s (154.5 MB)
+siglist m05: file rows 107, kept 107 (grid ms = epoch ms - 1775865600000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH m05 batch-ext N=1 wall 4.0 s, cpu 4.6 s user + 1.9 s sys, idle share of 8 threads 79 %, load before 10.46
+ext-entries short: строк 107, сигналов 107, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch m05: configs 1, stream rows 107 (sum), union rows 107 (1.00 per row), walked rows 88 against 88 walked by single tables (1.00x), dropped-only rows 0, ticks 1604833, funding 0; built in 0.78 s on 8 threads, written in 0.35 s (77.1 MB)
+siglist m06: file rows 111, kept 111 (grid ms = epoch ms - 1778544000000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH m06 batch-ext N=1 wall 3.4 s, cpu 3.9 s user + 2.0 s sys, idle share of 8 threads 78 %, load before 10.46
+ext-entries short: строк 111, сигналов 111, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch m06: configs 1, stream rows 111 (sum), union rows 111 (1.00 per row), walked rows 90 against 90 walked by single tables (1.00x), dropped-only rows 0, ticks 1437584, funding 0; built in 0.89 s on 8 threads, written in 0.33 s (69.0 MB)
+siglist wa: file rows 117, kept 117 (grid ms = epoch ms - 1781654400000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH wa batch-ext N=1 wall 4.4 s, cpu 4.6 s user + 2.5 s sys, idle share of 8 threads 79 %, load before 11.43
+ext-entries short: строк 117, сигналов 117, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch wa: configs 1, stream rows 117 (sum), union rows 117 (1.00 per row), walked rows 83 against 83 walked by single tables (1.00x), dropped-only rows 0, ticks 1333409, funding 0; built in 0.58 s on 8 threads, written in 0.33 s (64.0 MB)
+siglist wb: file rows 140, kept 140 (grid ms = epoch ms - 1784937600000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH wb batch-ext N=1 wall 5.3 s, cpu 5.6 s user + 2.7 s sys, idle share of 8 threads 80 %, load before 10.77
+ext-entries short: строк 140, сигналов 140, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch wb: configs 1, stream rows 140 (sum), union rows 140 (1.00 per row), walked rows 101 against 101 walked by single tables (1.00x), dropped-only rows 0, ticks 1188075, funding 2565; built in 0.60 s on 8 threads, written in 0.29 s (57.1 MB)
+siglist wc: file rows 134, kept 134 (grid ms = epoch ms - 1788220800000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH wc batch-ext N=1 wall 3.8 s, cpu 4.3 s user + 2.2 s sys, idle share of 8 threads 79 %, load before 11.43
+ext-entries short: строк 134, сигналов 134, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch wc: configs 1, stream rows 134 (sum), union rows 134 (1.00 per row), walked rows 108 against 108 walked by single tables (1.00x), dropped-only rows 0, ticks 1461685, funding 3676; built in 0.61 s on 8 threads, written in 0.35 s (70.3 MB)
+siglist n1: file rows 27, kept 27 (grid ms = epoch ms - 1792886400000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH n1 batch-ext N=1 wall 1.5 s, cpu 0.8 s user + 0.9 s sys, idle share of 8 threads 85 %, load before 9.79
+ext-entries short: строк 27, сигналов 27, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch n1: configs 1, stream rows 27 (sum), union rows 27 (1.00 per row), walked rows 15 against 15 walked by single tables (1.00x), dropped-only rows 0, ticks 194484, funding 50; built in 0.08 s on 8 threads, written in 0.04 s (9.3 MB)
+siglist fwd: file rows 48, kept 48 (grid ms = epoch ms - 1793836800000), before the first signal day 0, after the last owned day 0, long 0 (dropped), not in the window's universe 0 (dropped)
+BENCH fwd batch-ext N=1 wall 6.6 s, cpu 6.5 s user + 2.2 s sys, idle share of 8 threads 84 %, load before 9.95
+ext-entries short: строк 48, сигналов 48, без суток 0, без сделки ≤ sig_ms 0
+xgrid batch fwd: configs 1, stream rows 48 (sum), union rows 48 (1.00 per row), walked rows 40 against 40 walked by single tables (1.00x), dropped-only rows 0, ticks 812357, funding 0; built in 3.67 s on 8 threads, written in 0.22 s (39.0 MB)
+batches wall 37.4 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1746, signals 1746, without day 0, without trade 0 (per window: list-stats.tsv)
+helper: window slices of 1746 file-row visits, kept 1746; not taken: before the first signal day (T0 + 14 d) 0, after the last owned day 0, long side 0, coin not in the window universe 0
+list why: rows 1746, enter the table 1396 (80 %), engine trades of the base line 799; portfolio refused: level already spent 655, coin busy 0, pause 0, cap 0; entry rule refused 292: stale 5, beyond 114, zone 173 (per window: list-why.tsv)
+key check engine filter: no filter counters in the batches (the set's entry line has no `fa fo fv`)
+xcols /dev/shm/tk1115ls/c16modw/y08/batch/super rows 77 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 12 (missing 0) wall 1.24s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 58 miss 5; stored 6, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/y09/batch/super rows 103 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 6 beyond_scan 0 btc_days 18 (missing 0) wall 2.07s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 78 miss 11; stored 12, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/y10/batch/super rows 214 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 11 beyond_scan 0 btc_days 28 (missing 0) wall 3.04s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 157 miss 18; stored 21, verified 3 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/y11/batch/super rows 176 cols 357 no_lot 32 missing_days 0 ref_after_sig 0 p0_differs 15 beyond_scan 0 btc_days 28 (missing 0) wall 4.14s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 126 miss 18; stored 20, verified 2 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/y12/batch/super rows 102 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 11 beyond_scan 0 btc_days 18 (missing 0) wall 2.02s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 73 miss 10; stored 11, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/m01/batch/super rows 87 cols 357 no_lot 15 missing_days 0 ref_after_sig 0 p0_differs 5 beyond_scan 0 btc_days 13 (missing 0) wall 1.50s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 65 miss 7; stored 8, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/m02/batch/super rows 123 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 21 (missing 0) wall 4.13s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 89 miss 12; stored 13, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/m03/batch/super rows 88 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 17 (missing 0) wall 2.15s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 64 miss 10; stored 11, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/m04/batch/super rows 92 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 15 (missing 0) wall 1.24s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 63 miss 7; stored 8, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/m05/batch/super rows 107 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 19 (missing 0) wall 1.93s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 77 miss 11; stored 12, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/m06/batch/super rows 111 cols 357 no_lot 21 missing_days 0 ref_after_sig 0 p0_differs 11 beyond_scan 0 btc_days 18 (missing 0) wall 2.12s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 80 miss 10; stored 11, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/wa/batch/super rows 117 cols 357 no_lot 34 missing_days 0 ref_after_sig 0 p0_differs 20 beyond_scan 0 btc_days 22 (missing 0) wall 1.42s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 72 miss 11; stored 12, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/wb/batch/super rows 140 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 14 beyond_scan 0 btc_days 21 (missing 0) wall 1.63s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 91 miss 10; stored 11, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/wc/batch/super rows 134 cols 357 no_lot 26 missing_days 0 ref_after_sig 0 p0_differs 23 beyond_scan 0 btc_days 25 (missing 0) wall 2.04s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 95 miss 13; stored 14, verified 1 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/n1/batch/super rows 27 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 4 (missing 0) wall 0.90s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 13 miss 2; stored 2, verified 0 (every 50), differing 0
+xcols /dev/shm/tk1115ls/c16modw/fwd/batch/super rows 48 cols 357 no_lot 8 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 7 (missing 0) wall 7.19s
+rowcache /data/tk1115/rc-ls1: ext hit 0 miss 0, row hit 0 miss 0, cols hit 36 miss 4; stored 4, verified 0 (every 50), differing 0
+native columns wall 7.2 s (after the last batch; the columns of the other windows ran beside the batches)
+xcols check ok /dev/shm/tk1115ls/c16modw/y08/batch/super rows 77 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/y09/batch/super rows 103 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/y10/batch/super rows 214 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/y11/batch/super rows 176 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/y12/batch/super rows 102 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/m01/batch/super rows 87 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/m02/batch/super rows 123 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/m03/batch/super rows 88 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/m04/batch/super rows 92 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/m05/batch/super rows 107 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/m06/batch/super rows 111 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/wa/batch/super rows 117 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/wb/batch/super rows 140 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/wc/batch/super rows 134 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/n1/batch/super rows 27 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+xcols check ok /dev/shm/tk1115ls/c16modw/fwd/batch/super rows 48 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match

@@ -1,0 +1,205 @@
+binary new a54adfbd, master 53710771
+NOT QUIET (busy 21 %)
+!! pass 2_ls_plain: the machine never went quiet
+PASS 2_ls_plain rc=0 wall 117.2 s = 30.7 lists/hour; our CPU 810.7 s, foreign CPU 0.0 s (alone); load before 4.35 5.70 6.31, after 14.80 10.22 7.96; env: WIN_PAR=4 LEAN_BARS=0
+batches wall 103.8 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 4.9 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables    109.67 s
+idea: setup       0.50 s
+idea: feature     0.42 s
+idea: import      1.15 s
+idea: plan        0.32 s
+idea: sweep       4.21 s
+idea: answer      0.46 s
+idea: wall save -> answer 116.76 s (sweep engine idle share of 8 threads 36 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_2_ls_plain/runs/rh1_one_e1dcf846
+counters:
+NOT QUIET (busy 51 %)
+!! pass 3_ls_lean: the machine never went quiet
+PASS 3_ls_lean rc=0 wall 142.5 s = 25.3 lists/hour; our CPU 594.7 s, foreign CPU 459.4 s (CONTAMINATED); load before 6.21 8.46 7.54, after 16.18 12.64 9.30; env: WIN_PAR=4 LEAN_BARS=1
+batches wall 129.5 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.3 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables    132.79 s
+idea: setup       0.57 s
+idea: feature     0.44 s
+idea: import      1.51 s
+idea: plan        0.39 s
+idea: sweep       5.88 s
+idea: answer      0.47 s
+idea: wall save -> answer 142.07 s (sweep engine idle share of 8 threads 54 %; lock wait 0.06 s); run dir /dev/shm/tk1115ls-t/work/t_3_ls_lean/runs/rh1_one_e1dcf846
+counters:
+-- pass 3_ls_lean try 1 was contaminated, repeating
+PASS 3_ls_lean rc=0 wall 106.0 s = 34.0 lists/hour; our CPU 618.9 s, foreign CPU 112.1 s (CONTAMINATED); load before 9.88 11.48 9.04, after 13.83 12.93 9.85; env: WIN_PAR=4 LEAN_BARS=1
+batches wall 95.3 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.2 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     98.57 s
+idea: setup       0.46 s
+idea: feature     0.40 s
+idea: import      1.21 s
+idea: plan        0.42 s
+idea: sweep       3.87 s
+idea: answer      0.54 s
+idea: wall save -> answer 105.50 s (sweep engine idle share of 8 threads 22 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_3_ls_lean/runs/rh1_one_e1dcf846
+counters:
+-- pass 3_ls_lean try 2 was contaminated, repeating
+PASS 4_cold rc=0 wall 123.9 s = 29.1 lists/hour; our CPU 670.9 s, foreign CPU 201.6 s (CONTAMINATED); load before 10.19 12.15 9.66, after 16.11 14.33 10.81; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc
+batches wall 110.5 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 3.4 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables    114.92 s
+idea: setup       0.46 s
+idea: feature     0.28 s
+idea: import      1.68 s
+idea: plan        0.41 s
+idea: sweep       5.40 s
+idea: answer      0.40 s
+idea: wall save -> answer 123.56 s (sweep engine idle share of 8 threads 46 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_4_cold/runs/rh1_one_e1dcf846
+counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+-- pass 4_cold try 1 was contaminated, repeating
+NOT QUIET (busy 24 %)
+!! pass 4_cold: the machine never went quiet
+PASS 4_cold rc=0 wall 92.3 s = 39.0 lists/hour; our CPU 605.5 s, foreign CPU 31.6 s (alone); load before 6.94 11.86 10.27, after 12.23 12.92 10.85; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc
+batches wall 80.2 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.6 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     84.03 s
+idea: setup       0.48 s
+idea: feature     0.47 s
+idea: import      1.44 s
+idea: plan        0.42 s
+idea: sweep       4.62 s
+idea: answer      0.43 s
+idea: wall save -> answer 91.90 s (sweep engine idle share of 8 threads 35 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_4_cold/runs/rh1_one_e1dcf846
+counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+NOT QUIET (busy 89 %)
+!! pass 5_warm: the machine never went quiet
+PASS 5_warm rc=0 wall 51.5 s = 69.9 lists/hour; our CPU 134.4 s, foreign CPU 254.0 s (CONTAMINATED); load before 8.14 11.33 10.47, after 11.55 11.90 10.71; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc
+batches wall 39.9 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.0 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     41.33 s
+idea: setup       0.66 s
+idea: feature     0.41 s
+idea: import      2.05 s
+idea: plan        0.33 s
+idea: sweep       5.85 s
+idea: answer      0.45 s
+idea: wall save -> answer 51.09 s (sweep engine idle share of 8 threads 59 %; lock wait 0.07 s); run dir /dev/shm/tk1115ls-t/work/t_5_warm/runs/rh1_one_e1dcf846
+counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+-- pass 5_warm try 1 was contaminated, repeating
+NOT QUIET (busy 60 %)
+!! pass 5_warm: the machine never went quiet
+PASS 5_warm rc=0 wall 38.1 s = 94.5 lists/hour; our CPU 148.8 s, foreign CPU 91.8 s (CONTAMINATED); load before 7.75 10.54 10.33, after 11.10 11.20 10.57; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc
+batches wall 27.7 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.0 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     28.90 s
+idea: setup       0.49 s
+idea: feature     0.42 s
+idea: import      1.45 s
+idea: plan        0.45 s
+idea: sweep       5.49 s
+idea: answer      0.43 s
+idea: wall save -> answer 37.64 s (sweep engine idle share of 8 threads 21 %; lock wait 0.08 s); run dir /dev/shm/tk1115ls-t/work/t_5_warm/runs/rh1_one_e1dcf846
+counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+-- pass 5_warm try 2 was contaminated, repeating
+PASS 6_oneday_warm rc=0 wall 27.7 s = 130.0 lists/hour; our CPU 118.7 s, foreign CPU 0.0 s (alone); load before 8.99 10.73 10.43, after 7.61 10.25 10.28; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc
+batches wall 20.5 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1071, signals 1071, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.0 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     21.55 s
+idea: setup       0.55 s
+idea: feature     0.35 s
+idea: import      1.07 s
+idea: plan        0.46 s
+idea: sweep       2.69 s
+idea: answer      0.50 s
+idea: wall save -> answer 27.18 s (sweep engine idle share of 8 threads 15 %; lock wait 0.07 s); run dir /dev/shm/tk1115ls-t/work/t_6_oneday_warm/runs/rh1_one_e1dcf846
+counters: [verified 39] [row miss 0] [differing 0] [cols miss 0] [ext hit 1070] [cols hit 772] [ext miss 0] [row hit 1057] [stored 6]
+PASS 7_mod_warm rc=0 wall 52.3 s = 68.8 lists/hour; our CPU 236.5 s, foreign CPU 105.5 s (CONTAMINATED); load before 6.44 9.92 10.17, after 11.68 10.86 10.49; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc7
+batches wall 37.9 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1746, signals 1746, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 4.4 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     43.31 s
+idea: setup       0.57 s
+idea: feature     0.40 s
+idea: import      1.47 s
+idea: plan        0.33 s
+idea: sweep       5.40 s
+idea: answer      0.39 s
+idea: wall save -> answer 51.89 s (sweep engine idle share of 8 threads 43 %; lock wait 0.07 s); run dir /dev/shm/tk1115ls-t/work/t_7_mod_warm/runs/rh1_one_e1dcf846
+counters: [verified 71] [row miss 187] [differing 0] [cols miss 159] [ext hit 1556] [cols hit 1237] [ext miss 190] [row hit 1532] [stored 553]
+-- pass 7_mod_warm try 1 was contaminated, repeating
+PASS 7_mod_warm rc=0 wall 45.7 s = 78.8 lists/hour; our CPU 248.0 s, foreign CPU 0.0 s (alone); load before 6.45 9.40 10.00, after 7.14 9.20 9.90; env: WIN_PAR=4 LEAN_BARS=1 P42_ROWCACHE=/dev/shm/tk1115ls-t/rc7
+batches wall 33.2 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1746, signals 1746, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 4.6 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     38.93 s
+idea: setup       0.57 s
+idea: feature     0.42 s
+idea: import      1.11 s
+idea: plan        0.33 s
+idea: sweep       3.43 s
+idea: answer      0.43 s
+idea: wall save -> answer 45.23 s (sweep engine idle share of 8 threads 11 %; lock wait 0.06 s); run dir /dev/shm/tk1115ls-t/work/t_7_mod_warm/runs/rh1_one_e1dcf846
+counters: [verified 71] [row miss 187] [differing 0] [cols miss 159] [ext hit 1556] [cols hit 1237] [ext miss 190] [row hit 1532] [stored 553]
+NOT QUIET (busy 28 %)
+!! pass 8_oneday_nocache: the machine never went quiet
+PASS 8_oneday_nocache rc=0 wall 168.7 s = 21.3 lists/hour; our CPU 481.5 s, foreign CPU 423.4 s (CONTAMINATED); load before 5.64 8.22 9.49, after 9.10 8.25 9.25; env: WIN_PAR=4 LEAN_BARS=1
+batches wall 160.0 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1071, signals 1071, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.5 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables    163.61 s
+idea: setup       0.51 s
+idea: feature     0.38 s
+idea: import      0.86 s
+idea: plan        0.30 s
+idea: sweep       2.16 s
+idea: answer      0.43 s
+idea: wall save -> answer 168.27 s (sweep engine idle share of 8 threads 14 %; lock wait 0.06 s); run dir /dev/shm/tk1115ls-t/work/t_8_oneday_nocache/runs/rh1_one_e1dcf846
+counters:
+-- pass 8_oneday_nocache try 1 was contaminated, repeating
+PASS 8_oneday_nocache rc=0 wall 66.7 s = 54.0 lists/hour; our CPU 468.8 s, foreign CPU 0.0 s (alone); load before 7.15 7.86 9.11, after 10.95 9.07 9.46; env: WIN_PAR=4 LEAN_BARS=1
+batches wall 56.7 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1071, signals 1071, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 3.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     61.12 s
+idea: setup       0.51 s
+idea: feature     0.55 s
+idea: import      0.94 s
+idea: plan        0.30 s
+idea: sweep       2.33 s
+idea: answer      0.49 s
+idea: wall save -> answer 66.25 s (sweep engine idle share of 8 threads 21 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_8_oneday_nocache/runs/rh1_one_e1dcf846
+counters:
+PASS 1_master_seq rc=0 wall 196.9 s = 18.3 lists/hour; our CPU 841.1 s, foreign CPU 242.9 s (CONTAMINATED); load before 8.14 8.55 9.28, after 11.95 9.23 9.32; env: WIN_PAR=1
+batches wall 117.2 s
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 71.4 s
+idea: tables    189.91 s
+idea: setup       0.37 s
+idea: feature     0.38 s
+idea: import      1.16 s
+idea: plan        0.34 s
+idea: sweep       3.86 s
+idea: answer      0.51 s
+idea: wall save -> answer 196.53 s (sweep engine idle share of 8 threads 16 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_1_master_seq/runs/rh1_one_e1dcf846
+counters:
+-- pass 1_master_seq try 1 was contaminated, repeating
+PASS 1_master_seq rc=0 wall 519.0 s = 6.9 lists/hour; our CPU 862.0 s, foreign CPU 1696.8 s (CONTAMINATED); load before 8.65 8.70 9.14, after 11.29 8.23 8.36; env: WIN_PAR=1
+batches wall 422.7 s
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 75.4 s
+idea: tables    499.31 s
+idea: setup       0.36 s
+idea: feature     0.30 s
+idea: import      1.40 s
+idea: plan        0.50 s
+idea: sweep      16.22 s
+idea: answer      0.44 s
+idea: wall save -> answer 518.53 s (sweep engine idle share of 8 threads 20 %; lock wait 12.31 s); run dir /dev/shm/tk1115ls-t/work/t_1_master_seq/runs/rh1_one_e1dcf846
+counters:
+-- pass 1_master_seq try 2 was contaminated, repeating
+TIMING-DONE

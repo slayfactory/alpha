@@ -1,0 +1,15 @@
+== 1 cold (lean on, cache empty) vs u16
+GATE c16cold wall 152.6 s (rc 0), lean 1, cache /data/tk1115/rc-ls1, win_par 3, windows with 6/6 files equal 16/16
+GATE counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+batches wall 125.7 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 12.3 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 16, windows with every file equal 16
+== 2 warm, every hit recomputed and compared (VERIFY=1) vs u16
+GATE c16warmv wall 128.0 s (rc 0), lean 1, cache /data/tk1115/rc-ls1, win_par 3, windows with 6/6 files equal 16/16
+GATE counters: [verified 5413] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 1556]
+batches wall 106.9 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 6.7 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 16, windows with every file equal 16
+== 3 reference for the changed list: master binary m490, no cache, no lean
