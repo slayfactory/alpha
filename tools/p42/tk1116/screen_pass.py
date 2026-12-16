@@ -6,7 +6,7 @@
 
 Inputs: the levels file (`screen_levels.py`: `<id> <level keys> [filter keys]`), `items.tsv` (id, item, role; role base / value / old / old_no).
 Cells (`--cells`): `base` = the lane base cell (e 0.25, e2 0.05, natr_min 0.4, t1h 0.6, t24 20, fw 30 fx 240) — ONE cell a level set; `neigh` = the base cell + its 4 e and 3 e2 neighbours (8);
-`all` = no list, the full 19 200 cells a set (the old pass). A set with the fresh-level keys (`fh`) takes the window variant 0 (the engine refuses `fh` with `fw > 0`).
+`axes` = the base cell + every value of the e, e2, natr_min, t1h, t24 axes one at a time (17 cells); `all` = no list, the full 19 200 cells a set (the old pass). A set with the fresh-level keys (`fh`) takes the window variant 0 (the engine refuses `fh` with `fw > 0`).
 Work: a task = (window, shard of level sets, round-robin); `--procs` tasks at once, each `breakout grid --threads <T>` (procs × threads ≈ cores); the caller holds the engine lock and the unit's MemoryMax.
 Output (in <dir>): `<window>/s<k>/` (levels, cells list, `grid.log`, `cells.bin`, `axes.json`) · `screen-cells.tsv` (one row per set × window × cell × segment) · `screen-values.tsv` (per set × cell over the windows) ·
 `screen-picks.tsv` (the pick list) · `screen-timing.tsv` (per set × window: rows s, cells s, total s, outcomes) · `screen-walls.tsv` (per task wall) — and the pass wall on stdout.
@@ -42,6 +42,9 @@ def cell_list(mode, fresh):
     cells = [base]
     cells += [(e,) + base[1:] for e in range(5) if e != base[0]]
     cells += [base[:1] + (e2,) + base[2:] for e2 in range(4) if e2 != base[1]]
+    if mode == "axes":   # every value of every cell axis one at a time (the on-axis B1-CA values of the 398)
+        for ax in (2, 3, 4):
+            cells += [base[:ax] + (v,) + base[ax + 1:] for v in range(gg.SIZES[ax]) if v != base[ax]]
     return cells
 
 
@@ -120,7 +123,7 @@ def main():
     ap.add_argument("--items")
     ap.add_argument("--out", required=True)
     ap.add_argument("--windows", default="all")
-    ap.add_argument("--cells", default="base", choices=["base", "neigh", "all"])
+    ap.add_argument("--cells", default="base", choices=["base", "neigh", "axes", "all"])
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--shards", type=int, default=1)
@@ -190,7 +193,7 @@ def main():
                 f.write(f"{sid}\t{items[sid][0]}\t{items[sid][1]}\t{len(full[sid])}\t{s['n']}\t{s['sm']:.4f}\t{s['posw']}\t{s['worst_seg']:.4f}\t{s['worst_dd']:.4f}\t{'; '.join(picks.get(sid, []))}\n")
     with open(f"{a.out}/screen-picks.tsv", "w") as f:
         f.write("item\tset\treasons\n" + "".join(f"{items[s][0]}\t{s}\t{'; '.join(r)}\n" for s, r in picks.items()))
-    print(f"SCREEN PASS: windows {len(wins)}, level sets {len(sets)}, cells/set {1 if a.cells == 'base' else 8 if a.cells == 'neigh' else 19200}, "
+    print(f"SCREEN PASS: windows {len(wins)}, level sets {len(sets)}, cells/set {({'base': 1, 'neigh': 8, 'axes': 17}).get(a.cells, 19200)}, "
           f"tasks {len(tasks)} (procs {a.procs} × threads {a.threads}), wall {wall:.1f} s, largest process RSS {maxrss:.2f} GiB, picks {len(picks)}")
     return 0
 

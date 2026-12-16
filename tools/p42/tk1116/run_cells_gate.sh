@@ -7,8 +7,9 @@ WINS=${*:-y08 n1 wb fwd}
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENGINE_LOCK_SH=${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}
 . "$ENGINE_LOCK_SH"
-export PRIORITY=research
-if P42_MODE=shared p42_lock_acquire; then echo "lock: shared"; else echo "lock: shared refused, exclusive"; P42_MODE=exclusive p42_lock_acquire || { echo "FAIL engine lock" >&2; exit 1; }; fi
+export PRIORITY=${PRIORITY:-research}
+# P42_MODE=exclusive in the unit's environment skips the shared attempt (a shared take queues behind every exclusive ticket and starves while exclusive timing cells keep arriving)
+if [ "${P42_MODE:-}" != exclusive ] && P42_MODE=shared p42_lock_acquire; then echo "lock: shared"; else echo "lock: shared refused, exclusive"; P42_MODE=exclusive p42_lock_acquire || { echo "FAIL engine lock" >&2; exit 1; }; fi
 mkdir -p "$OUT"
 rc=0
 for w in $WINS; do
