@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>П-42 бэктестер / ресерчер — спека (визуально)</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --ink:#1b2430; --muted:#556070; --line:#dde2e9;
+  --red:#a93226; --redbg:#fdecea; --redb:#e0897f;
+  --amb:#8a5a00; --ambbg:#fff3d1; --ambb:#e3b95a;
+  --grn:#176b3a; --grnbg:#e2f5e8; --grnb:#7cc79a;
+  --blu:#1f5a9e; --blubg:#e4eefb; --blub:#8fb3e3;
+  --pur:#5b3d9a; --purbg:#ece4fa;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+code{font:12px/1.3 ui-monospace,Consolas,"Cascadia Mono",monospace;background:#eef1f5;border:1px solid #e1e6ec;border-radius:4px;padding:0 4px;white-space:normal;overflow-wrap:anywhere}
+.step code{font-size:10.5px;padding:0 3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+header.hero{background:linear-gradient(180deg,#fff,#f4f5f7);border-bottom:1px solid var(--line);padding:22px 0 14px}
+h1{margin:0 0 4px;font-size:26px;letter-spacing:-.01em}
+.meta{color:var(--muted);font-size:13px}
+.owner{margin:12px 0 0;padding:8px 12px;border-left:4px solid var(--blub);background:#fff;border-radius:0 8px 8px 0;color:#2c3745;font-size:13px}
+.owner q{quotes:"«" "»"}
+nav{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff}
+nav a:hover{background:var(--blubg);border-color:var(--blub)}
+nav .sp{flex:1}
+section{padding:26px 0 6px;scroll-margin-top:44px}
+h2{margin:0 0 4px;font-size:21px}
+h2 span.no{display:inline-block;min-width:30px;color:var(--blu)}
+.sub{color:var(--muted);margin:0 0 14px;font-size:13px}
+h3{margin:22px 0 8px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.dim{color:var(--muted)}
+small{font-size:11px}
+
+/* labels */
+.lab{display:inline-block;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:999px;vertical-align:1px;white-space:nowrap}
+.l-meas{background:var(--grnbg);color:var(--grn);border:1px solid var(--grnb)}
+.l-model{background:var(--blubg);color:var(--blu);border:1px solid var(--blub)}
+.l-guess{background:var(--purbg);color:var(--pur);border:1px solid #c3b0ea}
+.l-unchk{background:var(--ambbg);color:var(--amb);border:1px solid var(--ambb)}
+.l-none{background:#eef0f3;color:#434d5b;border:1px solid #c9cfd8}
+.legend-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--muted)}
+
+/* glossary */
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.gc{background:#fff;border:1px solid var(--line);border-left:4px solid var(--blub);border-radius:8px;padding:8px 10px;font-size:13px}
+.gc b{display:block;font-size:13.5px;margin-bottom:1px}
+.gc.t2{border-left-color:var(--ambb)} .gc.t3{border-left-color:var(--grnb)} .gc.t4{border-left-color:#c3b0ea}
+
+/* flow */
+.lg-flow{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 12px;font-size:13px}
+.lg-flow .it{display:flex;align-items:center;gap:7px}
+.sq{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid}
+.sq.r,.step.r{border-color:var(--red);background:var(--redbg)}
+.sq.a,.step.a{border-color:var(--amb);background:var(--ambbg)}
+.sq.g,.step.g{border-color:var(--grn);background:var(--grnbg)}
+.flow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));column-gap:22px;row-gap:8px}
+.step{position:relative;border:2px solid;border-radius:10px;padding:8px 8px 8px;display:flex;flex-direction:column;gap:4px;min-height:196px}
+.step:not(:nth-child(8))::after{content:"";position:absolute;right:-17px;top:46px;border-left:11px solid #7a8594;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.step .n{position:absolute;top:-10px;left:8px;background:#fff;border:2px solid #7a8594;border-radius:999px;font-size:11px;font-weight:800;width:20px;height:20px;line-height:16px;text-align:center}
+.step h4{margin:6px 0 0;font-size:14px}
+.step p{margin:0;font-size:12px;line-height:1.35}
+.step .cm{font-size:11px;line-height:1.5}
+.step .chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-weight:800;font-size:11px;padding:2px 6px;border-radius:5px;border:1.5px solid}
+.chip.r{background:#fff;border-color:var(--red);color:var(--red)}
+.chip.a{background:#fff;border-color:var(--amb);color:var(--amb)}
+.chip.g{background:#fff;border-color:var(--grn);color:var(--grn)}
+.step .tag{margin-top:auto;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.step.r .tag{color:var(--red)} .step.a .tag{color:var(--amb)} .step.g .tag{color:var(--grn)}
+.br{margin-top:-4px;border:2px solid;border-top:none;border-radius:0 0 10px 10px;text-align:center;padding:5px 8px 6px;font-size:12px;font-weight:600}
+.br.r{border-color:var(--red);color:var(--red);background:#fff8f7}
+.br.g{border-color:var(--grn);color:var(--grn);background:#f7fdf9}
+
+/* key classes */
+.funnel{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px}
+.pill b{font-size:17px}
+.pill.last{border-color:var(--red);background:var(--redbg)}
+.arr{color:#7a8594;font-size:18px}
+.kgs{display:flex;gap:6px}
+.kg{min-width:0}
+.kstack{display:flex;gap:3px;height:50px}
+.ks{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;border-radius:6px;font-size:11px;font-weight:700;border:2px solid;min-width:11px;overflow:hidden;white-space:nowrap}
+.ks b{font-size:15px}
+.ks.g,.kc.g{background:var(--grnbg);border-color:var(--grn);color:var(--grn)}
+.ks.a,.kc.a{background:var(--ambbg);border-color:var(--amb);color:var(--amb)}
+.ks.r,.kc.r{background:var(--redbg);border-color:var(--red);color:var(--red)}
+.kbr{margin-top:3px;font-size:12px;font-weight:700;border:2px solid;border-top:none;border-radius:0 0 8px 8px;text-align:center;padding:2px 4px}
+.kbr.g{border-color:var(--grn);color:var(--grn)}
+.kbr.b{border-color:var(--red);color:var(--red)}
+.kcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:10px;margin-top:14px}
+.kc{border:2px solid;border-radius:10px;padding:8px 10px;color:var(--ink);background:#fff}
+.kc.g{background:#fbfefc}.kc.a{background:#fffaf0}.kc.r{background:#fffafa}
+.kc .kh{display:flex;justify-content:space-between;align-items:baseline}
+.kc .kn{font-weight:800;font-size:15px}
+.kc .kv{font-weight:800;font-size:22px}
+.kc .kk{font-size:12.5px;color:var(--ink);margin:2px 0 4px}
+.kc .kt{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+
+/* svg */
+svg.tl{width:100%;height:auto;display:block}
+svg .ax{font:11px system-ui,sans-serif;fill:#556070}
+svg .wn{font:700 13px system-ui,sans-serif;fill:#1b2430}
+svg .wm{font:11px system-ui,sans-serif;fill:#3a4756}
+svg .wl{font:11px system-ui,sans-serif;fill:#3a4756}
+svg .cap{font:11.5px system-ui,sans-serif;fill:#556070}
+svg .seam{font:700 12px system-ui,sans-serif;fill:#a93226}
+svg .seg-t{font:700 12px system-ui,sans-serif;fill:#1b2430}
+svg .seg-s{font:11px system-ui,sans-serif;fill:#3a4756}
+.tl-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+.tl-legend i{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid #fff}
+.bks{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.bk{flex:1 1 0;min-width:60px;text-align:center;font-size:12px;font-weight:600;padding:5px 2px;border:1px solid var(--blub);background:var(--blubg);border-radius:6px}
+.bk.b17{flex:2 1 0;min-width:150px;border-color:#c3b0ea;background:var(--purbg);display:flex;flex-direction:column}
+.bk small{font-weight:400;color:#3a4756}
+
+.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.at{border:2px solid;border-radius:10px;padding:10px 12px;font-size:13px}
+.at b{display:block;font-size:14px;margin-bottom:3px}
+.at.g{border-color:var(--grn);background:var(--grnbg)}
+.at.r{border-color:var(--red);background:var(--redbg)}
+.at.n{border-color:#9aa4b2;background:#fff}
+.measure{margin-top:12px;border:2px dashed var(--blub);border-radius:10px;padding:10px 14px;background:#fff;font-size:13px}
+.measure b.h{color:var(--blu)}
+.bkbars{display:grid;gap:5px;margin:8px 0}
+.bkbar{display:flex;align-items:center;gap:8px}
+.bkbar .nm{width:44px;font-weight:700}
+.bkbar .bar{height:22px;border-radius:5px;background:#b3cdee;border:1px solid #7ea6d8;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600}
+
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+th{background:#eef1f5;text-align:left;font-size:12px;color:#3a4756;padding:7px 10px;border-bottom:1px solid var(--line)}
+td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.bd{display:inline-block;font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px;border:1.5px solid;white-space:nowrap}
+.bd.g{background:var(--grnbg);color:var(--grn);border-color:var(--grn)}
+.bd.r{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.bd.a{background:var(--ambbg);color:var(--amb);border-color:var(--amb)}
+.bd.b{background:var(--blubg);color:var(--blu);border-color:var(--blu)}
+.bd.n{background:#eef0f3;color:#434d5b;border-color:#9aa4b2}
+td .more{display:block;margin-top:4px;font-size:12.5px;color:#2c3745}
+td .src{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+td .src code{font-size:11px}
+
+/* speed */
+.sp2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sc.wide{grid-column:1/-1}
+.sc h4{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sc h4 em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);background:#eef1f5;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.brow{display:grid;grid-template-columns:54px 1fr;gap:8px;align-items:center;margin:5px 0}
+.brow .bl{font-size:12px;color:var(--muted);font-weight:600}
+.btr{position:relative;height:22px;background:#f1f3f6;border-radius:5px}
+.bf{position:absolute;top:0;bottom:0;border-radius:5px;min-width:5px}
+.bf.old{background:#9aa4b2}.bf.new{background:#2f8f5b}.bf.tgt{background:#2f8f5b}
+.bfv{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:#1b2430;padding-left:6px;white-space:nowrap}
+.btr .tg{position:absolute;right:0;top:-3px;bottom:-3px;border-right:3px solid var(--red)}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+.note.warn{color:var(--amb);font-weight:600}
+.stackbar{display:flex;height:30px;border-radius:6px;overflow:hidden;background:#f1f3f6;gap:2px}
+.seg{height:100%}
+.b0{background:#c0463a}.b1{background:#2b6cb0}.b2{background:#4f8bd0}.b3{background:#76a6dd}.b4{background:#a3c2e8}.b5{background:#c5d9f1}
+.lgs{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:8px;font-size:12.5px}
+.lg .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.lane{border:2px solid;border-radius:10px;padding:9px 11px;font-size:12.5px;background:#fff}
+.lane b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.lane.g{border-color:var(--grn)}.lane.g b{color:var(--grn)}
+.lane.b{border-color:var(--blu)}.lane.b b{color:var(--blu)}
+.lane.n{border-color:#9aa4b2}.lane.n b{color:#434d5b}
+footer{margin:30px 0 40px;color:var(--muted);font-size:12px}
+footer .wrap{border-top:1px solid var(--line);padding-top:12px}
+
+@media (max-width:1000px){
+  .flow{grid-template-columns:1fr;row-gap:22px}
+  .step{min-height:0}
+  .step:not(:nth-child(8))::after{right:auto;left:50%;top:auto;bottom:-19px;border:8px solid transparent;border-top:11px solid #7a8594;border-left-width:8px}
+  .br{grid-column:1/-1 !important}
+  .ans,.sp2,.lanes{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>П-42 бэктестер / ресерчер — спека</h1>
+    <div class="meta">master <code>302825a02</code> · 17.12.2026 · прочитано из кода и карточек, ничего не запускалось · визуальная копия <code>backtester-spec.ru.md</code></div>
+    <div class="owner">Слова владельца: <q>собрать спеку … нашего быктестера-тире-ресерчера … освежить знания в каком-то таком бодром виде, … но не с неизбыточным текстом</q> · <q>что такое всё-таки вот эти 16 окон? Они как-то влияют хоть на что-то?</q> · <q>В мд неудобно. Визуал надо какой то</q></div>
+    <div class="legend-row">Метки чисел:
+      <span class="lab l-meas">измерено</span>
+      <span class="lab l-model">модель</span>
+      <span class="lab l-guess">догадка</span>
+      <span class="lab l-unchk">не проверено</span>
+      <span class="lab l-none">не посчитано</span>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#s1">1 · Словарь</a><a href="#s2">2 · Конвейер</a><a href="#s3">3 · 16 окон</a><a href="#s4">4 · Скорость</a><a href="#s5">5 · Дефекты</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============================================================ 1 -->
+<section id="s1">
+  <h2><span class="no">1</span>Словарь</h2>
+  <p class="sub">14 терминов, одна строка на каждый</p>
+  <div class="gl">
+    <div class="gc"><b>вариант (variant)</b>одна строка конфига <code>&lt;id&gt; ключ=значение …</code> (ключи: <code>src/breakout/keys.tsv</code>)</div>
+    <div class="gc"><b>набор уровней (level set)</b>ключи, задающие уровни (<code>tf k d n_bounce tau l_days</code>, ключи свежего уровня): какие уровни есть у монеты</div>
+    <div class="gc"><b>сигнал / вход</b>сигнал = первая сделка минуты в зоне живого уровня (<code>tick/sigs.rs:113</code>); вход = исполнение лота с задержкой (<code>e e2 ez …</code>)</div>
+    <div class="gc"><b>выход (exit)</b>лесенка тейков, стоп <code>s</code>, безубыток, трейл, колонки-правила; проигрывается по тиковой ленте каждого лота</div>
+    <div class="gc"><b>ключи портфеля</b><code>c m mm s_glob w ww p busy reentry fu</code>: что книга отклоняет (остывание, паузы, слоты, потраченный уровень)</div>
+    <div class="gc t2"><b>проход по тикам («сборка», build)</b>один <code>breakout tick</code> на окно: бары → фаза 1 → фаза 2 → <code>xcols</code>; ≈158 с на значение <span class="lab l-meas">измерено</span></div>
+    <div class="gc t2"><b>окно (window)</b>один из 16 проходов по данным (§3)</div>
+    <div class="gc t2"><b>таблица (суперсет)</b>файл окна со всеми сигналами N входных конфигов и лентами лотов; конфиг — маска (<code>en</code>) поверх неё</div>
+    <div class="gc t3"><b>xgrid-свип</b><code>breakout xgrid</code>: спека выход × портфель по таблицам, ящики равных результатов считаются раз, нули встроены</div>
+    <div class="gc t3"><b>grid-скрин</b><code>breakout grid</code>: уровни раз на набор уровней, ячейка = фильтр + проход портфеля; сводки, без таблиц</div>
+    <div class="gc t3"><b>list lane (линия списков)</b><code>idea.sh</code>: сигналы (<code>--ext-entries</code>) или колонка признака (<code>--from-ftab</code>) из файла, без пересборки</div>
+    <div class="gc t3"><b>row cache (кэш строк)</b>записи по сигналу с ключом из значений и штампов данных (<code>rowcache.rs</code>)</div>
+    <div class="gc t4"><b>bench</b>В-324: вариантов/с на полном окне, рядом варианты, время, ядра</div>
+    <div class="gc t4"><b>Chronicle / kb-карточка</b>БД вердиктов (<code>chron.py</code>) / <code>kb/task/TK-N.md</code> = результат, статус, «Next»</div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="s2">
+  <h2><span class="no">2</span>Конвейер</h2>
+  <p class="sub">что требует нового прохода по тикам, что пересчёта таблицы, а что бесплатно</p>
+
+  <div class="lg-flow">
+    <span class="it"><i class="sq r"></i><b>нужен новый проход по тикам</b> (B1)</span>
+    <span class="it"><i class="sq a"></i><b>пересчёт таблицы</b> (B2: те же сигналы)</span>
+    <span class="it"><i class="sq g"></i><b>бесплатно</b> (X · F · V · нули · отчёт)</span>
+  </div>
+
+  <div class="flow">
+    <div class="step r"><div class="n">1</div><h4>Тики и бары</h4>
+      <p>zip, <code>.b42</code> → бары (80 д)</p>
+      <p class="dim">платится каждой сборкой: 1.80 из 8.08 ч <span class="lab l-model">модель</span></p>
+      <p class="cm"><code>--sig-cache</code>, кэш строк</p>
+      <span class="tag">новый проход по тикам</span></div>
+    <div class="step r"><div class="n">2</div><h4>Уровни</h4>
+      <p>фаза 1: бары, тики → какие уровни есть</p>
+      <div class="chips"><span class="chip r">B1-LS</span></div>
+      <p class="dim">ключи уровней</p>
+      <p class="cm"><code>breakout tick</code></p>
+      <span class="tag">новый проход по тикам</span></div>
+    <div class="step r"><div class="n">3</div><h4>Сигналы</h4>
+      <p>фаза 1: бары, тики → сигналы</p>
+      <div class="chips"><span class="chip r">B1-SIG</span><span class="chip r">B1-CA</span></div>
+      <p class="dim"><code>natr_p color f r ban</code> · <code>e e2 natr_min t1h t24</code></p>
+      <span class="tag">новый проход по тикам</span></div>
+    <div class="step a"><div class="n">4</div><h4>Таблица сделок</h4>
+      <p>фаза 2: сигналы, тики → таблица лотов + native-колонки</p>
+      <div class="chips"><span class="chip a">B2</span><span class="chip g">F</span></div>
+      <p class="dim">B2 — те же сигналы · F = маска, без прохода</p>
+      <p class="cm"><code>P42_XBATCH</code> · <code>xcols</code></p>
+      <span class="tag">пересчёт таблицы</span></div>
+    <div class="step g"><div class="n">5</div><h4>Выходы и портфель</h4>
+      <p>таблица, спека → <code>top.csv</code></p>
+      <div class="chips"><span class="chip g">X</span><span class="chip g">V</span></div>
+      <p class="cm"><code>breakout xgrid --table --spec</code></p>
+      <span class="tag">бесплатно</span></div>
+    <div class="step g"><div class="n">6</div><h4>Нули</h4>
+      <p>панель свипа → p; встроены в xgrid</p>
+      <p class="cm"><code>--null-draws</code> <code>--signal-null-draws</code> · семейный нуль + <code>HOLD</code> (<code>idea.sh</code>)</p>
+      <span class="tag">бесплатно</span></div>
+    <div class="step g"><div class="n">7</div><h4>Отчёт</h4>
+      <p>числа → карточка</p>
+      <p class="cm">RULEBOOK §5</p>
+      <span class="tag">бесплатно</span></div>
+    <div class="step g"><div class="n">8</div><h4>Хроника</h4>
+      <p>вердикт</p>
+      <p class="cm"><code>chron.py add</code> после записи критика</p>
+      <span class="tag">бесплатно</span></div>
+
+    <div class="br r" style="grid-column:1/5"><code>breakout tick</code>: один проход на окно · классы B1, B2 · ≈158 с на значение <span class="lab l-meas">измерено</span></div>
+    <div class="br g" style="grid-column:5/9">по готовым таблицам — пересборка не нужна</div>
+  </div>
+
+  <h3>Ключи по классам</h3>
+  <div class="funnel">
+    <span class="pill"><b>398</b> вариантов первого поколения</span><span class="arr">→</span>
+    <span class="pill"><b>209</b> разных конфигов</span><span class="arr">→</span>
+    <span class="pill last"><b>105</b> ключей сборки + <b>3</b> базовые сборки <small class="dim">(<code>count_build_keys.py</code>)</small></span>
+  </div>
+  <div class="kgs"><div class="kg" style="flex:104 1 0"><div class="kstack"><div class="ks g" style="flex:78 1 0" title="X: 78"><span>X</span><b>78</b></div><div class="ks g" style="flex:24 1 0" title="F: 24"><span>F</span><b>24</b></div><div class="ks g" style="flex:2 1 0" title="V: 2"></div></div><div class="kbr g">бесплатно · сборка не нужна</div></div><div class="kg" style="flex:105 1 0"><div class="kstack"><div class="ks a" style="flex:27 1 0" title="B2: 27"><span>B2</span><b>27</b></div><div class="ks r" style="flex:48 1 0" title="B1-CA: 48"><span>B1-CA</span><b>48</b></div><div class="ks r" style="flex:10 1 0" title="B1-SIG: 10"><span>B1-SIG</span><b>10</b></div><div class="ks r" style="flex:20 1 0" title="B1-LS: 20"><span>B1-LS</span><b>20</b></div></div><div class="kbr b">105 ключей сборки</div></div></div>
+  <div class="kcs"><div class="kc g"><div class="kh"><span class="kn">X</span><span class="kv">78</span></div><div class="kk">ключи выхода, ключи портфеля, <code>fu</code></div><div class="kt">не требует сборки</div></div><div class="kc g"><div class="kh"><span class="kn">F</span><span class="kv">24</span></div><div class="kk"><code>fa fo fv</code> = маска</div><div class="kt">без прохода</div></div><div class="kc g"><div class="kh"><span class="kn">V</span><span class="kv">2</span></div><div class="kk"><code>track</code> пуст</div><div class="kt">не требует сборки</div></div><div class="kc a"><div class="kh"><span class="kn">B2</span><span class="kv">27</span></div><div class="kk">ключ выхода вне поддерживаемого набора (<code>ls sn sg sb sr sd tt tb rs tj natr_exit_p</code>)</div><div class="kt">те же сигналы → пересчёт таблицы</div></div><div class="kc r"><div class="kh"><span class="kn">B1-CA</span><span class="kv">48</span></div><div class="kk"><code>e e2 natr_min t1h t24</code> (могут быть масками)</div><div class="kt">новый проход по тикам</div></div><div class="kc r"><div class="kh"><span class="kn">B1-SIG</span><span class="kv">10</span></div><div class="kk"><code>natr_p color f r ban</code></div><div class="kt">новый проход по тикам</div></div><div class="kc r"><div class="kh"><span class="kn">B1-LS</span><span class="kv">20</span></div><div class="kk">ключи уровней</div><div class="kt">новый проход по тикам</div></div></div>
+  <p class="note">Ширина сегмента на полосе = число конфигов класса из 209.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="s3">
+  <h2><span class="no">3</span>16 окон</h2>
+  <p class="sub">окна — куски данных для проходов, но не нейтральные</p>
+
+  <div class="ans">
+    <div class="at g"><b>Уровни и фильтры — край не чувствуют</b>прогрев 14 дн против <code>l_days</code> 7 (максимум в свипе 14); фильтры смотрят назад ≤ 1 дня.</div>
+    <div class="at r"><b>Книга портфеля — чувствует</b>холодная в первый день сигналов каждого окна (6 дней прогрева, у wa нет) <span class="lab l-unchk">размер не проверено</span></div>
+    <div class="at r"><b>Стыки месяцев — разные книги</b>месяц на стыке wa / wb / wc суммируется из двух книг <span class="lab l-unchk">размер не проверено</span></div>
+  </div>
+
+  <h3>Одно окно</h3>
+  <div class="card"><svg viewBox="0 0 1100 150" role="img" aria-label="Устройство одного окна: кэш 80 дней" class="tl">
+<path d="M199.0 30 V22 H995.5 V30" fill="none" stroke="#1b2430" stroke-width="1.4"/>
+<text x="597.2" y="16" text-anchor="middle" class="seg-t">сигналы на днях 14–73</text>
+<defs><pattern id="hatch2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#eef1f5"/><line x1="0" y1="0" x2="0" y2="4" stroke="#aab3bf" stroke-width="1.6"/></pattern></defs>
+<rect x="10.0" y="38" width="189.0" height="46" rx="3" fill="#e8edf3" stroke="#ffffff" stroke-width="1.4"/>
+<text x="104.5" y="58" text-anchor="middle" class="seg-t">прогрев уровней</text>
+<text x="104.5" y="74" text-anchor="middle" class="seg-s">14 дн</text>
+<rect x="199.0" y="38" width="81.0" height="46" rx="3" fill="url(#hatch2)" stroke="#6b7685" stroke-width="1.4"/>
+<text x="239.5" y="58" text-anchor="middle" class="seg-t">книга</text>
+<text x="239.5" y="74" text-anchor="middle" class="seg-s">6 дн</text>
+<rect x="280.0" y="38" width="405.0" height="46" rx="3" fill="#b3cdee" stroke="#ffffff" stroke-width="1.4"/>
+<text x="482.5" y="58" text-anchor="middle" class="seg-t">свои дни — они и считаются</text>
+<text x="482.5" y="74" text-anchor="middle" class="seg-s">месячное окно</text>
+<rect x="685.0" y="38" width="310.5" height="46" rx="3" fill="url(#hatch2)" stroke="#6b7685" stroke-width="1.4"/>
+<text x="840.2" y="58" text-anchor="middle" class="seg-t">после своих — не считаются</text>
+<text x="840.2" y="74" text-anchor="middle" class="seg-s">23–26 дн</text>
+<rect x="995.5" y="38" width="94.5" height="46" rx="3" fill="#ffffff" stroke="#9aa4b2" stroke-width="1.4" stroke-dasharray="4 3"/>
+<line x1="10.0" y1="84" x2="10.0" y2="92" stroke="#6b7685"/>
+<text x="10.0" y="104" text-anchor="start" class="ax">T0</text>
+<line x1="199.0" y1="84" x2="199.0" y2="92" stroke="#6b7685"/>
+<text x="199.0" y="104" text-anchor="middle" class="ax">14</text>
+<line x1="280.0" y1="84" x2="280.0" y2="92" stroke="#6b7685"/>
+<text x="280.0" y="104" text-anchor="middle" class="ax">20</text>
+<line x1="995.5" y1="84" x2="995.5" y2="92" stroke="#6b7685"/>
+<text x="995.5" y="104" text-anchor="middle" class="ax">73</text>
+<line x1="1090.0" y1="84" x2="1090.0" y2="92" stroke="#6b7685"/>
+<text x="1090.0" y="104" text-anchor="end" class="ax">80 дн</text>
+<text x="199.0" y="124" text-anchor="end" class="cap">день 14: книга пуста ▸</text>
+<text x="284.0" y="124" text-anchor="start" class="cap">◂ день 20: свои дни начинаются</text>
+<text x="1090.0" y="124" text-anchor="end" class="cap">окно = один проход движка по кэшу 80 дн от T0 · у месячного окна T0 = начало своих − 20 дн</text>
+</svg></div>
+
+  <h3>16 окон на оси времени</h3>
+  <div class="card">
+    <svg viewBox="0 0 1100 160" role="img" aria-label="16 окон на оси времени 08.2025–12.2026" class="tl">
+<defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#eceff3"/><line x1="0" y1="0" x2="0" y2="4" stroke="#6b7685" stroke-width="2"/></pattern></defs>
+<line x1="10.0" y1="16" x2="10.0" y2="34" stroke="#9aa4b2" stroke-width="1"/>
+<text x="10.0" y="11" text-anchor="start" class="ax">08.2025</text>
+<line x1="209.9" y1="16" x2="209.9" y2="34" stroke="#9aa4b2" stroke-width="1"/>
+<text x="209.9" y="11" text-anchor="middle" class="ax">11.2025</text>
+<line x1="342.5" y1="16" x2="342.5" y2="34" stroke="#9aa4b2" stroke-width="1"/>
+<text x="342.5" y="11" text-anchor="middle" class="ax">01.2026</text>
+<line x1="538.0" y1="16" x2="538.0" y2="34" stroke="#9aa4b2" stroke-width="1"/>
+<text x="538.0" y="11" text-anchor="middle" class="ax">04.2026</text>
+<line x1="735.8" y1="16" x2="735.8" y2="34" stroke="#9aa4b2" stroke-width="1"/>
+<text x="735.8" y="11" text-anchor="middle" class="ax">07.2026</text>
+<line x1="1090.0" y1="16" x2="1090.0" y2="34" stroke="#9aa4b2" stroke-width="1"/>
+<text x="1090.0" y="11" text-anchor="end" class="ax">12.2026</text>
+<rect x="10.0" y="34" width="67.4" height="42" rx="3" fill="#cfe0f5" stroke="#ffffff" stroke-width="1.5"><title>y08</title></rect>
+<text x="43.7" y="52" text-anchor="middle" class="wn">y08</text>
+<text x="43.7" y="67" text-anchor="middle" class="wm">авг</text>
+<rect x="77.4" y="34" width="65.2" height="42" rx="3" fill="#b3cdee" stroke="#ffffff" stroke-width="1.5"><title>y09</title></rect>
+<text x="110.0" y="52" text-anchor="middle" class="wn">y09</text>
+<text x="110.0" y="67" text-anchor="middle" class="wm">сен</text>
+<rect x="142.6" y="34" width="67.4" height="42" rx="3" fill="#cfe0f5" stroke="#ffffff" stroke-width="1.5"><title>y10</title></rect>
+<text x="176.2" y="52" text-anchor="middle" class="wn">y10</text>
+<text x="176.2" y="67" text-anchor="middle" class="wm">окт</text>
+<rect x="209.9" y="34" width="65.2" height="42" rx="3" fill="#b3cdee" stroke="#ffffff" stroke-width="1.5"><title>y11</title></rect>
+<text x="242.5" y="52" text-anchor="middle" class="wn">y11</text>
+<text x="242.5" y="67" text-anchor="middle" class="wm">ноя</text>
+<rect x="275.1" y="34" width="67.4" height="42" rx="3" fill="#cfe0f5" stroke="#ffffff" stroke-width="1.5"><title>y12</title></rect>
+<text x="308.8" y="52" text-anchor="middle" class="wn">y12</text>
+<text x="308.8" y="67" text-anchor="middle" class="wm">дек</text>
+<rect x="342.5" y="34" width="67.4" height="42" rx="3" fill="#b3cdee" stroke="#ffffff" stroke-width="1.5"><title>m01</title></rect>
+<text x="376.2" y="52" text-anchor="middle" class="wn">m01</text>
+<text x="376.2" y="67" text-anchor="middle" class="wm">янв</text>
+<rect x="409.8" y="34" width="60.8" height="42" rx="3" fill="#cfe0f5" stroke="#ffffff" stroke-width="1.5"><title>m02</title></rect>
+<text x="440.3" y="52" text-anchor="middle" class="wn">m02</text>
+<text x="440.3" y="67" text-anchor="middle" class="wm">фев</text>
+<rect x="470.7" y="34" width="67.4" height="42" rx="3" fill="#b3cdee" stroke="#ffffff" stroke-width="1.5"><title>m03</title></rect>
+<text x="504.4" y="52" text-anchor="middle" class="wn">m03</text>
+<text x="504.4" y="67" text-anchor="middle" class="wm">мар</text>
+<rect x="538.0" y="34" width="65.2" height="42" rx="3" fill="#cfe0f5" stroke="#ffffff" stroke-width="1.5"><title>m04</title></rect>
+<text x="570.6" y="52" text-anchor="middle" class="wn">m04</text>
+<text x="570.6" y="67" text-anchor="middle" class="wm">апр</text>
+<rect x="603.2" y="34" width="67.4" height="42" rx="3" fill="#b3cdee" stroke="#ffffff" stroke-width="1.5"><title>m05</title></rect>
+<text x="636.9" y="52" text-anchor="middle" class="wn">m05</text>
+<text x="636.9" y="67" text-anchor="middle" class="wm">май</text>
+<rect x="670.6" y="34" width="65.2" height="42" rx="3" fill="#cfe0f5" stroke="#ffffff" stroke-width="1.5"><title>m06</title></rect>
+<text x="703.2" y="52" text-anchor="middle" class="wn">m06</text>
+<text x="703.2" y="67" text-anchor="middle" class="wm">июн</text>
+<rect x="735.8" y="34" width="121.7" height="42" rx="3" fill="#e0d4f5" stroke="#ffffff" stroke-width="1.5"><title>wa: 56 дн</title></rect>
+<text x="796.6" y="52" text-anchor="middle" class="wn">wa</text>
+<text x="796.6" y="67" text-anchor="middle" class="wm">56 дн</text>
+<rect x="857.5" y="34" width="65.2" height="42" rx="3" fill="#cdbcee" stroke="#1b2430" stroke-dasharray="4 2" stroke-width="1.6"><title>wb: 30 дн</title></rect>
+<text x="890.1" y="52" text-anchor="middle" class="wn">wb</text>
+<text x="890.1" y="67" text-anchor="middle" class="wm">30 дн</text>
+<rect x="922.7" y="34" width="108.7" height="42" rx="3" fill="#e0d4f5" stroke="#1b2430" stroke-dasharray="4 2" stroke-width="1.6"><title>wc: 50 дн</title></rect>
+<text x="977.0" y="52" text-anchor="middle" class="wn">wc</text>
+<text x="977.0" y="67" text-anchor="middle" class="wm">50 дн</text>
+<rect x="1031.3" y="34" width="23.9" height="42" rx="3" fill="#e0d4f5" stroke="#1b2430" stroke-dasharray="4 2" stroke-width="1.6"><title>n1: 11 дн</title></rect>
+<text x="1043.3" y="52" text-anchor="middle" class="wn">n1</text>
+<text x="1043.3" y="26" text-anchor="middle" class="wm">11 дн</text>
+<rect x="1055.2" y="34" width="34.8" height="42" rx="3" fill="#cdbcee" stroke="#1b2430" stroke-dasharray="4 2" stroke-width="1.6"><title>fwd: 16 дн</title></rect>
+<text x="1072.6" y="52" text-anchor="middle" class="wn">fwd</text>
+<text x="1072.6" y="26" text-anchor="middle" class="wm">16 дн</text>
+<rect x="-3.0" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="64.3" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="129.5" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="196.9" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="262.1" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="329.4" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="396.8" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="457.6" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="525.0" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="590.2" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="657.6" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="818.4" y="84" width="39.1" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="900.9" y="84" width="21.7" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="1018.3" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<rect x="1042.2" y="84" width="13.0" height="10" fill="url(#hatch)" stroke="#6b7685" stroke-width="0.8"/>
+<text x="735.8" y="111" text-anchor="middle" class="wl">wa 0 д</text>
+<line x1="735.8" y1="96" x2="735.8" y2="100" stroke="#6b7685"/>
+<text x="837.9" y="111" text-anchor="middle" class="wl">wb 18 д</text>
+<line x1="837.9" y1="96" x2="837.9" y2="100" stroke="#6b7685"/>
+<text x="911.8" y="111" text-anchor="middle" class="wl">wc 10 д</text>
+<line x1="911.8" y1="96" x2="911.8" y2="100" stroke="#6b7685"/>
+<line x1="857.5" y1="30" x2="857.5" y2="94" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="3 3"/>
+<text x="857.5" y="26" text-anchor="middle" class="seam">⚑ стык</text>
+<line x1="922.7" y1="30" x2="922.7" y2="94" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="3 3"/>
+<text x="922.7" y="26" text-anchor="middle" class="seam">⚑ стык</text>
+<text x="1090.0" y="152" text-anchor="end" class="seam">⚑ стыки wa|wb и wb|wc: месяц считается из двух книг — размер не проверено</text>
+<text x="10.0" y="114" class="cap">▨ прогрев книги: дни таблицы до своих, не считаются.</text>
+<text x="10.0" y="130" class="cap">Слева от штриховки книга пуста (день 14). 6 д у 13 окон · wa 0 · wb 18 · wc 10.</text>
+</svg>
+    <div class="tl-legend">
+      <span><i style="background:#cfe0f5"></i>календарный месяц (y08–y12, m01–m06)</span>
+      <span><i style="background:#e0d4f5"></i>другая нарезка: wa 56 дн, wb 30, wc 50, n1 11, fwd 16</span>
+      <span><i style="background:#fff;border:1.6px dashed #1b2430"></i>придерживает <code>idea.sh HOLD</code>: wb wc n1 fwd</span>
+    </div>
+  </div>
+
+  <h3>Это не те же 16: корзины, по которым суммируется результат</h3>
+  <div class="card">
+    <div class="dim" style="font-size:13px">по календарному месяцу дня входа 2025-08…2026-11 плюс 17-я корзина</div>
+    <div class="bks"><span class="bk">08.2025</span><span class="bk">09.2025</span><span class="bk">10.2025</span><span class="bk">11.2025</span><span class="bk">12.2025</span><span class="bk">01.2026</span><span class="bk">02.2026</span><span class="bk">03.2026</span><span class="bk">04.2026</span><span class="bk">05.2026</span><span class="bk">06.2026</span><span class="bk">07.2026</span><span class="bk">08.2026</span><span class="bk">09.2026</span><span class="bk">10.2026</span><span class="bk">11.2026</span><span class="bk b17">14.11–10.12<small>17-я: n1 + fwd, «дни чтения»</small></span></div>
+  </div>
+
+  <h3>Что край окна меняет в результате</h3>
+  <table>
+    <thead><tr><th style="width:24%">край</th><th style="width:16%">меняет результат?</th><th>что и почему</th></tr></thead>
+    <tbody>
+      <tr><td>состояние уровней на старте</td><td><span class="bd g">нет</span></td><td>только закрытые бары прошлого; развороты живут <code>l_days</code> 7 (максимум в свипе 14); прогрев 14 дн, свои дни начинаются на 20-м<span class="src"><code>levels.rs:1</code> <code>params.rs:968</code> <code>axes.py:12</code> <code>data.rs:22</code></span></td></tr>
+      <tr><td>фильтры 24 ч / 60 мин</td><td><span class="bd g">нет</span></td><td>окно назад ≤ 1 дня<span class="src"><code>keys.tsv:22-26</code></span></td></tr>
+      <tr><td>книга (остывание, слоты, потраченные уровни)</td><td><span class="bd r">да</span> <span class="lab l-unchk">размер не проверено</span></td><td>книга пуста на первой строке таблицы (день 14); у wa прогрева 0 дней<span class="src"><code>xgrid/walk.rs:833,915,933-946</code></span></td></tr>
+      <tr><td>позиция, открытая на конце своих дней</td><td><span class="bd g">не обрезается</span></td><td>лента идёт 72 ч от входа за край, книга ведёт следующие сигналы, сделка считается в месяц входа; нет выхода за 72 ч = «не разрешена», считается; на конце данных (12-10, fwd) <code>Forced</code> по последнему тику<span class="src"><code>xgrid/table.rs:625</code> <code>kernel.rs:715-721</code></span></td></tr>
+      <tr><td>стык месяца wa / wb / wc</td><td><span class="bd r">да</span> <span class="lab l-unchk">размер не проверено</span></td><td>месяц суммируется из двух книг<span class="src"><code>xgrid/walk.rs:125-141</code></span></td></tr>
+      <tr><td>нули</td><td><span class="bd b">по окну</span></td><td>страта = окно × месяц; нуль со знаком идёт по 16 месячным корзинам<span class="src"><code>xgrid/signull.rs:11,13,47</code> <code>nullrun.rs:10-12</code></span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="measure"><b class="h">Какое измерение решит.</b>
+    <code>breakout xgrid --parity</code> одной ячейки на таблицах y10 и y11 (набор <code>u16</code>, <code>sets/u16.sh</code>); сравнить принятые сделки со входом 11-01…11-23.
+    <div class="bkbars">
+      <div class="bkbar"><span class="nm">y10</span><span class="bar" style="width:100%">книге там 37+ дней</span></div>
+      <div class="bkbar"><span class="nm">y11</span><span class="bar" style="width:76%">книге там 6–28</span></div>
+    </div>
+    Ищем строки, принятые в одной книге и отклонённые в другой.
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="s4">
+  <h2><span class="no">4</span>Скорость сейчас</h2>
+  <p class="sub">«сейчас» — <span class="lab l-meas">измерено</span>, если не помечено иначе · серый = старт, зелёный = сейчас · у каждого блока своя шкала</p>
+
+  <div class="sp2">
+    <div class="sc wide">
+      <h4>Скорость движка <em>TK-1108, В-324</em></h4>
+      <div class="sp2" style="gap:10px">
+        <div>
+          <div class="note" style="margin:0 0 4px"><b>spec C</b> · вариантов/с (rung 8, таблицы готовы)</div>
+          <div class="brow"><span class="bl">сейчас</span><div class="btr"><div class="bf tgt" style="left:35%;width:3%"></div><span class="bfv" style="left:40%">3.5–3.8e8</span><div class="tg"></div></div></div>
+          <div class="note">цель 1e9 (красная черта) не достигнута</div>
+        </div>
+        <div>
+          <div class="note" style="margin:0 0 4px"><b>spec E</b> · выходных конфигов/с (rung 8, таблицы готовы)</div>
+          <div class="brow"><span class="bl">сейчас</span><div class="btr"><div class="bf tgt" style="left:25%;width:5.4%"></div><span class="bfv" style="left:32%">6.0e3–7.3e3</span><div class="tg"></div></div></div>
+          <div class="note">цель 2.4e4 (красная черта) не достигнута</div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:8px"><span class="bd n">старт</span> 0.71 вариантов/с — 140 ячеек × 16 окон за 193 с, весь <code>tick --jobs</code></div>
+      <div class="note warn">Старт и «сейчас» несопоставимы: 0.71 — целый прогон движка, 3.5e8 — оценка по готовым таблицам, где ключи портфеля почти не связывают.</div>
+    </div>
+
+    <div class="sc">
+      <h4>Свип от начала до конца, spec E <em>TK-1108</em></h4>
+      <div class="brow"><span class="bl">старт</span><div class="btr"><div class="bf old" style="left:0;width:100%"></div><span class="bfv" style="left:0;color:#fff">5.53 с</span></div></div>
+      <div class="brow"><span class="bl">сейчас</span><div class="btr"><div class="bf new" style="left:0;width:26.4%"></div><span class="bfv" style="left:26.4%">1.46 с</span></div></div>
+      <div class="note">таблицы через mmap</div>
+    </div>
+
+    <div class="sc">
+      <h4>Идея → ответ, 16 окон <em>TK-1115</em></h4>
+      <div class="brow"><span class="bl">старт</span><div class="btr"><div class="bf old" style="left:42.6%;width:57.4%"></div><span class="bfv" style="left:0">158–371 с</span></div></div>
+      <div class="brow"><span class="bl">с нулями</span><div class="btr"><div class="bf new" style="left:3.6%;width:2.3%"></div><span class="bfv" style="left:8%">13.2–22.0 с</span></div></div>
+      <div class="brow"><span class="bl">без нулей</span><div class="btr"><div class="bf new" style="left:2%;width:1.3%"></div><span class="bfv" style="left:6%">7.3–12.2 с</span></div></div>
+    </div>
+
+    <div class="sc">
+      <h4>Лишнее значение в одном проходе <em>TK-1116</em></h4>
+      <div class="brow"><span class="bl">старт</span><div class="btr"><div class="bf old" style="left:0;width:100%"></div><span class="bfv" style="left:0;color:#fff">≈ 51 с одно значение отдельной сборкой (4 малых окна)</span></div></div>
+      <div class="brow"><span class="bl">сейчас</span><div class="btr"><div class="bf new" style="left:0;width:19.2%"></div><span class="bfv" style="left:19.2%">≈ 9,8 с внутри пакета <span class="lab l-meas">измерено</span></span></div></div>
+      <div class="note">2.25× при N = 3, 2.99× при N = 5</div>
+    </div>
+
+    <div class="sc">
+      <h4>Перепрогон всего испробованного <em>TK-1116 plan v4</em></h4>
+      <div class="brow"><span class="bl">старт</span><div class="btr"><div class="bf old" style="left:0;width:100%"></div><span class="bfv" style="left:0;color:#fff">26.1 ч</span></div></div>
+      <div class="brow"><span class="bl">сейчас</span><div style="min-width:0"><div class="stackbar" style="width:100%"><div class="seg b0" style="width:30.96%" title="сборки 8.08 ч"></div><div class="seg b1" style="width:6.09%" title="grid-пункты 1.59 ч"></div><div class="seg b2" style="width:5.21%" title="xgrid 1.36 ч"></div><div class="seg b3" style="width:4.52%" title="списки 1.18 ч"></div><div class="seg b4" style="width:2.11%" title="признаки 0.55 ч"></div><div class="seg b5" style="width:1.88%" title="вызовы 0.49 ч"></div></div></div></div>
+      <div class="note"><b>13.3 ч</b> <span class="lab l-model">модель</span> = сборки 8.08 ч + остальное 5.3 ч</div>
+      <div class="lgs"><span class="lg"><i class="sw b0"></i>сборки <b>8.08</b> ч <span class="dim">(184 × 158 с)</span></span><span class="lg"><i class="sw b1"></i>grid-пункты <b>1.59</b> ч</span><span class="lg"><i class="sw b2"></i>xgrid <b>1.36</b> ч</span><span class="lg"><i class="sw b3"></i>списки <b>1.18</b> ч</span><span class="lg"><i class="sw b4"></i>признаки <b>0.55</b> ч</span><span class="lg"><i class="sw b5"></i>вызовы <b>0.49</b> ч</span></div>
+    </div>
+  </div>
+
+  <div class="lanes">
+    <div class="lane g"><b>Внесено</b>счёт по ключам (26.1 → 13.3 ч), пакетные значения, grid-скрин</div>
+    <div class="lane b"><b>В работе</b>список ячеек для grid (<code>--cells</code>), параллельные сборки значений ключей (<code>WIN_PAR</code>, ≈ 10.6 ч <span class="lab l-model">модель</span>)</div>
+    <div class="lane n"><b>Не измерено</b>скрин + пакеты ≈ 6.8–7.1 ч <span class="lab l-guess">догадка</span>, затем хвост ≈ 4.5 ч <span class="lab l-model">модель</span></div>
+    <div class="lane n"><b>Без выигрыша за шумом, не внесено</b>кэш минутных баров, кэш простых тиков, хвост фазы 2</div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="s5">
+  <h2><span class="no">5</span>Известные дефекты</h2>
+  <p class="sub">зелёный = закрыто, красный = открыто, жёлтый = ограничение</p>
+  <table>
+    <thead><tr><th style="width:32%">дефект</th><th style="width:34%">статус</th><th>чего коснулся</th></tr></thead>
+    <tbody>
+      <tr><td><code>grid</code> не читал <code>fa fo fv fu</code> (ночной пропуск) и <code>nc24</code></td>
+          <td><span class="bd g">исправлено, внесено</span><span class="more">768 из 768 ячеек побайтно равны движку на 4 из 16 окон</span></td>
+          <td>прежние прогоны <code>grid</code> с этими ключами шли без фильтра: <span class="lab l-none">не посчитано</span></td></tr>
+      <tr><td>зона-слот <code>grid</code>: шаги <code>e</code> делили один слот с зоной меньшего шага (<code>ez = 2</code>)</td>
+          <td><span class="bd g">исправлено + тест</span><span class="more">скрыт с TK-790; разошлась одна сделка в 144 ячейках (n1, CYBERUSDT, +4 мс против +1 076 мс)</span></td>
+          <td>прошлые гриды на базах с <code>ez</code> / <code>sk</code>: <span class="lab l-none">не посчитано</span></td></tr>
+      <tr><td><code>grid</code> игнорирует или отклоняет <code>ev pl=3 swb ap reentry zn sre pr pw keep_orders</code></td>
+          <td><span class="bd r">открыто</span><span class="more">в линии K0N их нет</span></td>
+          <td>значение уровня, включающее такой ключ, не скринится</td></tr>
+      <tr><td>семейный нуль брал одни и те же числа для всех признаков</td>
+          <td><span class="bd g">исправлено</span><span class="more">ложное семейное p ≤ 0.05 было ≈ 12 % при K = 5, 50 % при K = 57</span></td>
+          <td>любое семейное p до исправления</td></tr>
+      <tr><td>list lane: кандидат без ключа проходит фильтр</td>
+          <td><span class="bd b">защищено</span><span class="more">WARN выше 1 %, FAIL если ключей нет ни у кого</span></td>
+          <td>—</td></tr>
+      <tr><td>list lane: новый уровень, чей <code>sig_ms</code> не сделка в его полосе, почти не входит</td>
+          <td><span class="bd a">открытое ограничение</span><span class="more">10 % и 0.2 %, две репетиции</span></td>
+          <td>такие строки списка</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  Источник: <code>kb/task/TK-1122/backtester-spec.ru.md</code> (английский основной файл — <code>backtester-spec.md</code>). Русская визуальная копия сделана по слову владельца «Рус вершн» и «В мд неудобно. Визуал надо какой то»: исключение из В-248. Все числа взяты из .md с теми же метками, новых чисел нет; метки <span class="lab l-meas">измерено</span> <span class="lab l-model">модель</span> <span class="lab l-guess">догадка</span> <span class="lab l-unchk">не проверено</span> <span class="lab l-none">не посчитано</span> — как в источнике. Ширины полос и позиции окон на оси — только геометрия, не данные.
+</div></footer>
+
+</body>
+</html>
