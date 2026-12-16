@@ -54,6 +54,8 @@ def build(tmp, rows):
         ue, first = np.unique(de, return_index=True)
         rec = np.zeros(1, dtype=np.dtype(REC))
         rec["sig_ms"], rec["ent_ms"], rec["pre_end_ms"] = ent - 4, ent, ent // 60000 * 60000
+        if i == 1:  # the entry minute starts 500 ms after the signal: the last pre bar ends after it (`F_PRE_AFTER_SIG`)
+            rec["sig_ms"] = rec["pre_end_ms"] - 500
         rec["sym"], rec["n_bins"] = i % 2, 86400
         rec["flags"] = cl.F_LOT | (cl.F_PRE_AFTER_SIG if i == 1 else 0)
         rec["tk_off"], rec["tk_n"] = sum(len(x) for x in tk), len(u)
@@ -73,6 +75,12 @@ def build(tmp, rows):
         {"name": "xs_t", "file": "xs_t.bin", "dtype": "<u4", "shape": [sum(len(x) for x in xs_t)]},
         {"name": "xs_p", "file": "xs_p.bin", "dtype": "<i8", "shape": [sum(len(x) for x in xs_t)]},
     ]
+    k = np.arange(cl.PRE_BARS)[None, :] + np.zeros((n, 1), dtype=np.int64)
+    for name, dt, a in (("pre_c", "<i8", 100 + k), ("pre_sell", "<f4", 1.0 + k), ("pre_cnt", "<u4", 7 + k)):
+        a.astype(dt).tofile(os.path.join(d, name + ".bin"))
+        arrays.append({"name": name, "file": name + ".bin", "dtype": dt, "shape": [n, cl.PRE_BARS]})
+    (5 + np.arange(n * cl.N_BINS, dtype="<i8")).tofile(os.path.join(d, "path_hi.bin"))
+    arrays.append({"name": "path_hi", "file": "path_hi.bin", "dtype": "<i8", "shape": [n, cl.N_BINS]})
     meta = {"format": "xcube v1", "window": "w1", "rows": n, "rows_key": "k", "syms": ["AAAUSDT", "BBBUSDT"], "t0_epoch_ms": 1_000_000, "latx_ms": LATX, "x_side": True,
             "horizon_ms": HORIZON, "rec_fields": REC, "arrays": arrays}
     with open(os.path.join(d, "cube.json"), "w", encoding="utf-8") as f:
@@ -115,7 +123,7 @@ def test_the_pre_known_count_and_the_keys(tmp_path):
     assert list(cb.pre_known()) == [1439, 1438]
     keys = cb.keys()
     assert keys[("AAAUSDT", 1_700_000_000_123 - 4 - 1_000_000)] == 0
-    assert keys[("BBBUSDT", 1_700_000_500_000 - 4 - 1_000_000)] == 1
+    assert keys[("BBBUSDT", 1_700_000_500_000 // 60000 * 60000 - 500 - 1_000_000)] == 1
 
 
 def test_btc_close_of_epoch_minutes(tmp_path):
@@ -130,3 +138,37 @@ def test_btc_close_of_epoch_minutes(tmp_path):
     cs = cl.CubeSet(root, windows=[])
     m = np.array([20_000 * 1440 + 5, 20_001 * 1440 + 7, 20_002 * 1440 + 1439, 19_999 * 1440, 20_003 * 1440])
     assert list(cs.btc_close(m)) == [1005, 0, 1000 + 2 * 1440 + 1439, 0, 0]
+
+
+def test_pre_does_not_return_the_bar_that_straddles_the_signal(tmp_path):
+    """Look-ahead hardening: the last pre bar of a `F_PRE_AFTER_SIG` row ends after `sig_ms`; `pre` gives NaN there, `pre_raw` is the explicit opt-in to the stored array."""
+    rows = []
+    for k, ent in enumerate((1_700_000_000_123, 1_700_000_500_000)):
+        t, p, bm = ticks(k, ent)
+        rows.append((ent, t, p, bm))
+    cb = cl.Cube(build(str(tmp_path), rows))
+    flag = (cb.rows["flags"] & cl.F_PRE_AFTER_SIG) != 0
+    assert list(flag) == [False, True]
+    m = cb.pre_after_mask()
+    assert m.shape == (2, cl.PRE_BARS) and not m[0].any()
+    assert m[1].sum() == 1 and m[1, -1]  # exactly the last bar of the flagged row, and every flagged row has one
+    assert (m.any(axis=1) == flag).all()
+    for name in ("c", "sell", "cnt"):
+        a = cb.pre(name)
+        assert a.dtype == np.float64 and a.shape == (2, cl.PRE_BARS)
+        assert np.isnan(a[1, -1]) and not np.isnan(a[1, :-1]).any() and not np.isnan(a[0]).any()
+    raw = cb.pre_raw("c")
+    assert raw.dtype == np.int64 and raw[1, -1] == 100 + cl.PRE_BARS - 1  # the straddling bar is in the stored array
+    assert np.array_equal(cb.pre("c")[:, :-1], raw[:, :-1].astype(np.float64))  # everything else is the stored value
+    assert cb.pre("sell").dtype == np.float64 and cb.pre("sell")[0, 3] == 4.0
+    # a selection reads the same masked values: rows then bars, bars then rows
+    sub = cb.pre("c", rows=np.array([1, 0]), bars=slice(-3, None))
+    assert sub.shape == (2, 3) and np.isnan(sub[0, -1]) and not np.isnan(sub[0, :2]).any() and not np.isnan(sub[1]).any()
+    # the boundary: a bar that ends exactly at the signal is known, one millisecond earlier is not
+    cb.rows = np.array(cb.rows)
+    end = int(cb.rows["pre_end_ms"][0])
+    cb.rows["sig_ms"][0] = end
+    assert not cb.pre_after_mask()[0].any()
+    cb.rows["sig_ms"][0] = end - 1
+    assert cb.pre_after_mask()[0].sum() == 1 and cb.pre_after_mask()[0, -1]
+    assert np.isnan(cb.pre("c")[0, -1])

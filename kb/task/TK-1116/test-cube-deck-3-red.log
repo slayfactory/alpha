@@ -1,0 +1,6 @@
+test breakout::xgrid::cube::tests::a_cube_that_leaves_less_than_the_reserve_free_is_refused ... FAILED
+thread 'breakout::xgrid::cube::tests::a_cube_that_leaves_less_than_the_reserve_free_is_refused' (153) panicked at src/breakout/xgrid/cube_tests.rs:579:5:
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 1117 filtered out; finished in 0.06s
+error: test failed, to rerun pass `--lib`
+[bus] сборка.упала: шина недоступна (URLError), в spool
+exit=101

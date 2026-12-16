@@ -1,0 +1,7 @@
+rbuild: id=3264345 prio=1, отмена: bash /opt/rbuild/cancel.sh 3264345
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 104G, target 1411 МБ
+--- хвост
+src/breakout/xgrid/cube.rs:770:51: error: strict comparison of `f32` or `f64`: help: consider comparing them within some margin of error: `(a - f64::from(b)).abs() < error_margin`
+lint-gate: строгие линты красные
+[bus] сборка.упала: шина недоступна (URLError), в spool
+exit=1

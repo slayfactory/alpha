@@ -128,7 +128,7 @@ fn write_cube(root: &Path, rows: &[(Option<SigIn>, &Span)], cfg: &Cfg) -> (Vec<R
         })
         .collect();
     let ins: Vec<Option<SigIn>> = rows.iter().map(|r| r.0).collect();
-    let cw = CubeWriter::create(root, "w1", &syms, &sigs, cfg, &ins).expect("create");
+    let cw = CubeWriter::create_keeping(root, "w1", &syms, &sigs, cfg, &ins, 0).expect("create");
     let (mut sc, mut cs) = (Scratch::default(), CubeScratch::default());
     let mut outs = Vec::new();
     for (i, (si, sp)) in rows.iter().enumerate() {
@@ -280,6 +280,35 @@ fn the_planes_equal_a_brute_force_scan_of_the_ticks() {
         "the row without a lot is zero"
     );
     assert_eq!(rc.recs[0].flags & F_PRE1S_OK, F_PRE1S_OK);
+    // the producer's own `agg` on the same bins: the 1-s bins anchored at the signal and the 1-min bars before the entry minute (high, low, close, taker-sell flow as the f32-rounded f64)
+    let c1 = sp.p[sp.t.partition_point(|&x| x < s1) - 1];
+    let (ah, al, ac, av) = xcols::agg_planes(&sp, s1, 1000, PRE1S_BINS, c1);
+    assert_eq!(
+        (&sh[..PRE1S_BINS], &so[..PRE1S_BINS], &sl[..PRE1S_BINS]),
+        (&ah[..], &al[..], &ac[..]),
+        "pre1s vs agg"
+    );
+    assert!(
+        ss[..PRE1S_BINS]
+            .iter()
+            .zip(&av)
+            .all(|(&x, &y)| f64::from(x) == y),
+        "pre1s sell vs agg"
+    );
+    let c2 = sp.p[sp.t.partition_point(|&x| x < start) - 1];
+    let (ah, al, ac, av) = xcols::agg_planes(&sp, start, MIN, PRE_BARS, c2);
+    assert_eq!(
+        (&ph[..PRE_BARS], &pl[..PRE_BARS], &pc[..PRE_BARS]),
+        (&ah[..], &al[..], &ac[..]),
+        "pre bars vs agg"
+    );
+    assert!(
+        ps[..PRE_BARS]
+            .iter()
+            .zip(&av)
+            .all(|(&x, &y)| f64::from(x) == y),
+        "pre sell vs agg"
+    );
     // the flags: the entry minute starts before the signal here (sig = ent - 4 ms, ent is 5 s into the minute)
     assert_eq!(rc.recs[0].flags & F_PRE_AFTER_SIG, 0);
     assert_eq!(rc.recs[0].flags & F_PRE24_OK, F_PRE24_OK);
@@ -436,7 +465,8 @@ fn a_bad_producer_path_stops_the_run_and_no_cube_json_is_written() {
         sig_ms: si.sig - cfg.t0,
         ..Default::default()
     }];
-    let cw = CubeWriter::create(&root, "w1", &syms, &sigs, &cfg, &[Some(si)]).expect("create");
+    let cw = CubeWriter::create_keeping(&root, "w1", &syms, &sigs, &cfg, &[Some(si)], 0)
+        .expect("create");
     // a scratch of another signal (a later entry): the flows do not match the cube's bins
     let si2 = SigIn {
         ent: si.ent + 700_000,
@@ -530,4 +560,77 @@ fn the_btc_minute_closes_of_all_days_are_one_file_that_grows() {
     assert_eq!(&cl[4 * 1440..], &day(5)[..]);
     assert!(cl[2 * 1440..4 * 1440].iter().all(|&x| x == 0));
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_cube_that_leaves_less_than_the_reserve_free_is_refused() {
+    // the estimate follows the measured u16 set: 1 556 lot rows took 11.46 GB
+    let b = cube_bytes(1556);
+    assert!(b > 11_000_000_000 && b < 12_500_000_000, "{b}");
+    assert_eq!(cube_bytes(0), 0);
+    assert!(check_free(100 << 30, b, RESERVE_BYTES).is_ok());
+    assert!(check_free(b + RESERVE_BYTES, b, RESERVE_BYTES).is_ok());
+    let e = check_free(b + RESERVE_BYTES - 1, b, RESERVE_BYTES).expect_err("one byte short");
+    assert!(format!("{e:#}").contains("refused"), "{e:#}");
+    assert!(
+        check_free(20_000_000_000, b, RESERVE_BYTES).is_err(),
+        "20 GB free is not enough for 11.6 GB + 10 GB"
+    );
+    assert!(
+        check_free(u64::MAX - 1, u64::MAX, RESERVE_BYTES).is_err(),
+        "a sum that overflows is refused, not wrapped"
+    );
+}
+
+#[test]
+fn create_checks_the_free_space_of_the_disk_before_it_writes_a_plane() {
+    let (_sp, si, cfg) = tape(5);
+    let root = tmp("free");
+    let syms = vec!["AAAUSDT".to_string()];
+    let sigs = vec![Sig {
+        sig_ms: si.sig - cfg.t0,
+        ..Default::default()
+    }];
+    // no real disk keeps 2^62 bytes free: refused before any plane exists
+    let e = CubeWriter::create_keeping(&root, "w1", &syms, &sigs, &cfg, &[Some(si)], 1 << 62)
+        .err()
+        .expect("refused");
+    assert!(format!("{e:#}").contains("refused"), "{e:#}");
+    assert!(!root.join("w1").join("path_last.bin").exists());
+    assert!(!root.join("w1").join("cube.json").exists());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_verify_against_agg_accepts_the_cube_bars_and_stops_on_a_changed_one() {
+    let (sp, si, _cfg) = tape(5);
+    let mut cs = CubeScratch::default();
+    for (start, step, nb) in [
+        (si.sig - PRE1S_BINS as i64 * 1000, 1000, PRE1S_BINS),
+        (
+            (si.ent.div_euclid(MIN) - PRE_BARS as i64) * MIN,
+            MIN,
+            PRE_BARS,
+        ),
+    ] {
+        let carry = carry_before(&sp, start, si.e8);
+        bars(&sp, start, step, nb, carry, &mut cs);
+        let grid = (start, step, nb, carry);
+        verify_bars("t", &sp, grid, &cs).expect("the same bars");
+        for k in [0, nb / 2, nb - 1] {
+            cs.pc[k] += 1;
+            assert!(verify_bars("t", &sp, grid, &cs).is_err(), "close {k}");
+            cs.pc[k] -= 1;
+            cs.ph[k] += 1;
+            assert!(verify_bars("t", &sp, grid, &cs).is_err(), "high {k}");
+            cs.ph[k] -= 1;
+            cs.pl[k] -= 1;
+            assert!(verify_bars("t", &sp, grid, &cs).is_err(), "low {k}");
+            cs.pl[k] += 1;
+            cs.sell[k] += 1.0;
+            assert!(verify_bars("t", &sp, grid, &cs).is_err(), "sell {k}");
+            cs.sell[k] -= 1.0;
+        }
+        verify_bars("t", &sp, grid, &cs).expect("restored");
+    }
 }

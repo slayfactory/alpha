@@ -1,0 +1,68 @@
+== without verify
+xcols /data/tk1116/work/u4n/tables/y10 rows 238 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 39 (missing 0) wall 14.32s
+cube /data/tk1116/cube/u4v/y10 rows 238 (lots 199) tk 71549405 xs 36294915 btc days +0 (conflicts 0) wall 10.09s
+xcols /data/tk1116/work/u4n/tables/m03 rows 98 cols 357 no_lot 18 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 37 (missing 0) wall 12.02s
+cube /data/tk1116/cube/u4v/m03 rows 98 (lots 80) tk 25129033 xs 12690858 btc days +0 (conflicts 0) wall 10.75s
+xcols /data/tk1116/work/u4n/tables/wa rows 130 cols 357 no_lot 37 missing_days 0 ref_after_sig 0 p0_differs 21 beyond_scan 0 btc_days 57 (missing 0) wall 7.88s
+cube /data/tk1116/cube/u4v/wa rows 130 (lots 93) tk 23969689 xs 12019228 btc days +0 (conflicts 0) wall 5.86s
+xcols /data/tk1116/work/u4n/tables/fwd rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 20 (missing 0) wall 8.27s
+cube /data/tk1116/cube/u4v/fwd rows 54 (lots 44) tk 20164735 xs 10229117 btc days +0 (conflicts 0) wall 7.57s
+pass with --cube: wall 42.9 s, sum of the per-window producer walls 42.5 s
+== 1 md5 gate: xcols.bin of the cube pass vs the stored one ==
+y10 xcols.bin equal (4bc6a51bc380)
+wa xcols.bin equal (0d59632dfb19)
+fwd xcols.bin equal (9e8659b6098d)
+m03 xcols.bin equal (6de5d3094631)
+== 2 Rust check: the cube's fills vs the producer's on the 14 checked fire columns ==
+cube check /data/tk1116/work/u4n/tables/y10 rows 238 lots 199 fire columns 14 fires 2448 (with a fill 2448) mismatches 0
+cube check /data/tk1116/work/u4n/tables/wa rows 130 lots 93 fire columns 14 fires 1112 (with a fill 1112) mismatches 0
+cube check /data/tk1116/work/u4n/tables/fwd rows 54 lots 44 fire columns 14 fires 561 (with a fill 561) mismatches 0
+cube check /data/tk1116/work/u4n/tables/m03 rows 98 lots 80 fire columns 14 fires 990 (with a fill 990) mismatches 0
+== 3 numpy proof and walls ==
+feature wall, cold (pages evicted, read from disk), 4 windows 520 rows: pre-signal + first-hour burst (6 columns) 0.44 s
+y10: rows 238 lots 199 | fills: 2448 fires (2448 with a fill) mismatch 0 | pre_atr1m_bps 199 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 1097 fires in 1194 cells mismatch 0
+    pre1s: 199 rows 5578289 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+wa: rows 130 lots 93 | fills: 1112 fires (1112 with a fill) mismatch 0 | pre_atr1m_bps 93 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 514 fires in 558 cells mismatch 0
+    pre1s: 93 rows 2428996 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+fwd: rows 54 lots 44 | fills: 561 fires (561 with a fill) mismatch 0 | pre_atr1m_bps 44 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 238 fires in 264 cells mismatch 0
+    pre1s: 44 rows 2299583 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+m03: rows 98 lots 80 | fills: 990 fires (990 with a fill) mismatch 0 | pre_atr1m_bps 80 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 447 fires in 480 cells mismatch 0
+    pre1s: 80 rows 2419641 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+proof wall 2.56 s over 4 windows, total mismatches 0
+feature wall from the cube, warm, 4 windows 520 rows: pre-signal feature alone 0.02 s; pre + first-hour burst (6 columns) 0.14 s (calls 0.22, 0.14)
+whole 24 h path burst (6 columns, 86 400 bins a row, one thread numpy): 1.35 s
+exit=0
+== P42_CUBE_VERIFY=1
+xcols /data/tk1116/work/u4v/tables/y10 rows 238 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 39 (missing 0) wall 14.96s
+cube /data/tk1116/cube/u4v/y10 rows 238 (lots 199) tk 71549405 xs 36294915 btc days +0 (conflicts 0) verified against agg 199 rows (1-min bars and 1-s bins, exact) wall 9.92s
+xcols /data/tk1116/work/u4v/tables/m03 rows 98 cols 357 no_lot 18 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 37 (missing 0) wall 11.21s
+cube /data/tk1116/cube/u4v/m03 rows 98 (lots 80) tk 25129033 xs 12690858 btc days +0 (conflicts 0) verified against agg 80 rows (1-min bars and 1-s bins, exact) wall 9.35s
+xcols /data/tk1116/work/u4v/tables/wa rows 130 cols 357 no_lot 37 missing_days 0 ref_after_sig 0 p0_differs 21 beyond_scan 0 btc_days 57 (missing 0) wall 6.38s
+cube /data/tk1116/cube/u4v/wa rows 130 (lots 93) tk 23969689 xs 12019228 btc days +0 (conflicts 0) verified against agg 93 rows (1-min bars and 1-s bins, exact) wall 4.73s
+xcols /data/tk1116/work/u4v/tables/fwd rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 20 (missing 0) wall 8.08s
+cube /data/tk1116/cube/u4v/fwd rows 54 (lots 44) tk 20164735 xs 10229117 btc days +0 (conflicts 0) verified against agg 44 rows (1-min bars and 1-s bins, exact) wall 6.36s
+pass with --cube: wall 41.0 s, sum of the per-window producer walls 40.6 s
+== 1 md5 gate: xcols.bin of the cube pass vs the stored one ==
+y10 xcols.bin equal (4bc6a51bc380)
+wa xcols.bin equal (0d59632dfb19)
+fwd xcols.bin equal (9e8659b6098d)
+m03 xcols.bin equal (6de5d3094631)
+== 2 Rust check: the cube's fills vs the producer's on the 14 checked fire columns ==
+cube check /data/tk1116/work/u4v/tables/y10 rows 238 lots 199 fire columns 14 fires 2448 (with a fill 2448) mismatches 0
+cube check /data/tk1116/work/u4v/tables/wa rows 130 lots 93 fire columns 14 fires 1112 (with a fill 1112) mismatches 0
+cube check /data/tk1116/work/u4v/tables/fwd rows 54 lots 44 fire columns 14 fires 561 (with a fill 561) mismatches 0
+cube check /data/tk1116/work/u4v/tables/m03 rows 98 lots 80 fire columns 14 fires 990 (with a fill 990) mismatches 0
+== 3 numpy proof and walls ==
+feature wall, cold (pages evicted, read from disk), 4 windows 520 rows: pre-signal + first-hour burst (6 columns) 0.51 s
+y10: rows 238 lots 199 | fills: 2448 fires (2448 with a fill) mismatch 0 | pre_atr1m_bps 199 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 1097 fires in 1194 cells mismatch 0
+    pre1s: 199 rows 5578289 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+wa: rows 130 lots 93 | fills: 1112 fires (1112 with a fill) mismatch 0 | pre_atr1m_bps 93 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 514 fires in 558 cells mismatch 0
+    pre1s: 93 rows 2428996 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+fwd: rows 54 lots 44 | fills: 561 fires (561 with a fill) mismatch 0 | pre_atr1m_bps 44 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 238 fires in 264 cells mismatch 0
+    pre1s: 44 rows 2299583 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+m03: rows 98 lots 80 | fills: 990 fires (990 with a fill) mismatch 0 | pre_atr1m_bps 80 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 447 fires in 480 cells mismatch 0
+    pre1s: 80 rows 2419641 prints, order violations 0, flow/count disagreements 0, rows with fewer prints than their whole minutes 0
+proof wall 2.21 s over 4 windows, total mismatches 0
+feature wall from the cube, warm, 4 windows 520 rows: pre-signal feature alone 0.02 s; pre + first-hour burst (6 columns) 0.11 s (calls 0.11, 0.12)
+whole 24 h path burst (6 columns, 86 400 bins a row, one thread numpy): 1.51 s
+exit=0

@@ -8,7 +8,8 @@ costs nothing and a feature reads only the pages it touches.
     cb = cs["y10"]                             # one window
     cb.path("last")                            # [rows, 86400] int64 price e8 of the 1-s path of the 24 h after the entry (bin k = prints with age in (k s, k+1 s])
     cb.path("sell"), cb.path("buy")            # float32 notional of taker-sell / taker-buy prints per bin;   cb.path("cnt") uint32 prints; "hi", "lo" int64
-    cb.pre("c")                                # [rows, 1439] 1-min bars before the entry minute (h l c int64, sell buy float32, cnt uint32), oldest first
+    cb.pre("c")                                # [rows, 1439] float64, 1-min bars before the entry minute, oldest first, NaN where the bar ends after the signal (h l c sell buy cnt)
+    cb.pre_raw("c")                            # the stored array (int64 / float32 / uint32), the last bar of a F_PRE_AFTER_SIG row ends after the signal
     cb.pre1s("last")                           # [rows, 3600] 1-s bins of the 60 min before the signal, anchored at sig_ms (the last bin ends at the signal); last hi lo int64, sell buy float32, cnt uint32
     cb.fills(row, f_epoch_ms)                  # the exact exit fill of fire moments of one row (`xcols::fire_fill`): (fill epoch ms, price e8), MISSING where there is none
     cs.btc_close(minute_array)                 # BTCUSDT close of epoch minutes (0 where the day is not in the file)
@@ -78,9 +79,29 @@ class Cube:
         """1-s path plane: last | hi | lo (int64 price e8), sell | buy (float32 notional), cnt (uint32); `[rows, 86400]`. Known only after the entry."""
         return self._map("path_" + name)
 
-    def pre(self, name):
-        """1-min bars before the entry minute: h | l | c (int64), sell | buy (float32), cnt (uint32); `[rows, 1439]`, oldest first, the last bar ends at `rows['pre_end_ms']`."""
+    def pre_raw(self, name):
+        """The 1-min bars before the entry minute as stored (a memory map): h | l | c (int64), sell | buy (float32), cnt (uint32); `[rows, 1439]`, oldest first, the last bar ends at `rows['pre_end_ms']`.
+        The last bar of a row whose entry minute starts after the signal (`F_PRE_AFTER_SIG`) ends after `sig_ms`: this array holds it. A feature of class `signal` uses `pre`, not this."""
         return self._map("pre_" + name)
+
+    def pre_after_mask(self, rows=None, bars=None):
+        """`[rows, bars]` bool: True for a bar that ends after the signal (not known at `sig_ms`). Bar k ends at `pre_end_ms - (1438 - k) * 60 s`. `rows` (index array / mask) and `bars` (slice / index array) select a part."""
+        r = self.rows if rows is None else self.rows[rows]
+        k = np.arange(PRE_BARS, dtype=np.int64) if bars is None else np.arange(PRE_BARS, dtype=np.int64)[bars]
+        end = r["pre_end_ms"].astype(np.int64)[:, None] - (PRE_BARS - 1 - k)[None, :] * 60000
+        return end > r["sig_ms"].astype(np.int64)[:, None]
+
+    def pre(self, name, rows=None, bars=None):
+        """The 1-min bars as known at the signal: `pre_raw` as float64 with NaN in every bar that ends after `sig_ms` (a copy; int64 prices and f32 flows are exact in float64). The default for features;
+        `pre_raw` is the explicit opt-in to the stored array. `bars` (a slice / index array over the 1439 bars) is applied before `rows`, so only these pages are read."""
+        a = self._map("pre_" + name)
+        if bars is not None:
+            a = a[:, bars]
+        if rows is not None:
+            a = a[rows]
+        a = np.array(a, dtype=np.float64)
+        a[self.pre_after_mask(rows, bars)] = np.nan
+        return a
 
     def pre1s(self, name):
         """1-s bins of the 60 minutes before the signal, anchored at `sig_ms` (bin k = prints in [sig - 3600 s + k s, + 1 s), the last bin ends at the signal): last | hi | lo (int64 price e8),

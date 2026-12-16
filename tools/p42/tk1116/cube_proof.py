@@ -45,15 +45,15 @@ def rust_round(y):
 def feat_pre(cb):
     """Pre-signal features of the last 15 whole minutes before the entry minute: ATR(14) in bps of the last close, and the taker-sell notional in thousand USD (f32 minute sums, numpy's f32 sum).
     Returns (atr_i32, flow_i32) with the engine's fixed point (x1000, x1) — `UNK` where the cube row has no lot / unreadable days."""
-    h = np.asarray(cb.pre("h")[:, -15:], dtype=np.int64)
-    l = np.asarray(cb.pre("l")[:, -15:], dtype=np.int64)
-    c = np.asarray(cb.pre("c")[:, -15:], dtype=np.int64)
+    h = np.asarray(cb.pre_raw("h")[:, -15:], dtype=np.int64)
+    l = np.asarray(cb.pre_raw("l")[:, -15:], dtype=np.int64)
+    c = np.asarray(cb.pre_raw("c")[:, -15:], dtype=np.int64)
     pc = c[:, :-1]
     tr = np.maximum(h[:, 1:] - l[:, 1:], np.maximum(np.abs(h[:, 1:] - pc), np.abs(l[:, 1:] - pc)))
     atr = tr.astype(np.float64).sum(axis=1) / 14.0
     with np.errstate(divide="ignore", invalid="ignore"):
         atr_bps = atr / c[:, -1].astype(np.float64) * 1e4
-    s = np.asarray(cb.pre("sell")[:, -15:], dtype=np.float32)
+    s = np.asarray(cb.pre_raw("sell")[:, -15:], dtype=np.float32)
     u15 = np.array([np.sum(np.ascontiguousarray(s[i])) for i in range(len(s))], dtype=np.float32)
     ok = cb.has_lot() & ((cb.rows["flags"] & F_REF_OK) != 0)
     with np.errstate(invalid="ignore"):
@@ -97,7 +97,7 @@ def check_pre1s(cb):
     busy = cnt > 0
     bad_ord = int((((lo > last) | (last > hi)) & ok[:, None]).sum())
     bad_flow = int(((flow > 0) != busy)[ok].sum())
-    pre_cnt = np.asarray(cb.pre("cnt"), dtype=np.int64)
+    pre_cnt = np.asarray(cb.pre_raw("cnt"), dtype=np.int64)
     sig = cb.rows["sig_ms"].astype(np.int64)
     pend = cb.rows["pre_end_ms"].astype(np.int64)
     k = np.arange(PRE_BARS_N)[None, :]
