@@ -46,6 +46,7 @@ if [ -n "${SIGLIST:-}" ]; then   # part LL: the set is made of the list (below, 
   if [ -d "$SIGLIST" ]; then LSHA=$(cd "$SIGLIST" && sha256sum ./*.csv | sha256sum | cut -c1-8); else LSHA=$(sha256sum "$SIGLIST" | cut -c1-8); fi
   SET=${SET:-list_$LSHA}; . "$HERE/sets/${LIST_TEMPLATE:-u16}.sh" || fail "no set template ${LIST_TEMPLATE:-u16}"
   SET_BATCH="$SETS_ROOT/$SET/{w}/batch"; SET_WINDOWS=${LIST_WINDOWS:-$SET_WINDOWS}
+  SET_CUBE=""   # the template's cube was written for the TEMPLATE's tables, not for the tables of this list (its rows_key would refuse every window); `CUBE=<dir>` still names one
 else
   SET=${SET:-vf5}; . "$HERE/sets/$SET.sh" || fail "no set $SET (sets/$SET.sh)"
 fi

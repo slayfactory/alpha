@@ -510,13 +510,26 @@ def passes(v, hi, fv):
     return not (v > fv if hi else v < fv)
 
 
+_FTAB_TEXT = {}  # path -> ((mtime_ns, size), (head, rows)): one parse of a window's ftab file for ALL the columns asked of it (the weight mode asks 20 x (1 + controls) columns: re-parsing the wide file per column was quadratic, 93 s of the plan step of 20 weights)
+
+
+def read_ftab_text_cached(path):
+    st = os.stat(path)
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _FTAB_TEXT.get(path)
+    if hit is None or hit[0] != key:
+        hit = (key, read_ftab_text(path))
+        _FTAB_TEXT[path] = hit
+    return hit[1]
+
+
 def read_import_values(ftab_dir, tabs, name, scale, total=None):
     """The fixed-point values of a column over all windows as the engine will hold them (`round(x × scale)`, half away from zero) → int64 array of the known rows. `total`: a list that gets the number of signal rows."""
     vals = []
     if total is not None:
         total.append(0)
     for w, _, _ in tabs:
-        head, rows = read_ftab_text(os.path.join(ftab_dir, f"ftab-{w}.csv"))
+        head, rows = read_ftab_text_cached(os.path.join(ftab_dir, f"ftab-{w}.csv"))
         j = head.index(name)
         seen = set()
         for r in rows:

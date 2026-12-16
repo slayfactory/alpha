@@ -1,0 +1,9 @@
+list	scope	list_rows	helper_dropped_span_side_universe	engine_without_day	engine_without_trade	entered_table	refused_in_table	refused_engine_csv	stale	beyond	zone	engine_trades	level_already_spent	busy_pause_cap	note
+rh9_ident	16 windows, base line a (graph ew=5 ex=0 lat=4, ez=2)	1944	0	0	0	1556	388	327	5	113	209	871	746	0	the old phase-1 stream as a list; 61 of the 388 table refusals sit behind a spent level in the engine run
+rh9_oneday	16 windows, base line a	1071	0	0	0	772	299	299	4	102	193	771	1	0	first row of each coin-UTC-day of the old stream
+rh9_round	16 windows, base line a	1690	0	0	0	177	1513	1485	11	597	877	104	101	0	level moved to a 2-significant-digit round number, old sig_ms; 28 of the 1513 table refusals sit behind a spent level
+rh9_delay90	16 windows, base line a	1944	0	0	0	3	1941	1941	1908	20	13	3	0	0	sig_ms + 90 s, level kept
+rh9_round	y10 only, base line a	201	0	0	0	31	170	167	4	77	86	21	13	0	single table (xgrid table a: signals 31, entry rejected 170, units bad 0)
+rh9_round	y10 only, base line a + ew=1000 ex=10000 ez=0 (counterfactual)	201	0	0	0	200	1	1	1	0	0	108	92	0	the entry keys relaxed: 200 of 201 rows enter, the rest of the line unchanged
+rh9_delay90	y10 only, base line a	238	0	0	0	0	238	238	229	6	3	0	0	0	no row enters
+rh9_delay90	y10 only, base line a + ew=1000 ex=10000 ez=0 (counterfactual)	238	0	0	0	179	59	37	37	0	0	107	94	0	the entry keys relaxed: 179 of 238 rows enter (the 37 left are stale: no taker-sell print in the 1 s before the arrival); the fill is the last print up to 1 s old, a fill assumption
