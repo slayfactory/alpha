@@ -1,0 +1,139 @@
+xcols /data/tk1116/work/u16/plain/y08 rows 86 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 31 (missing 0) wall 6.27s
+xcols /data/tk1116/work/u16/plain/y09 rows 115 cols 357 no_lot 16 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 32 (missing 0) wall 7.53s
+xcols /data/tk1116/work/u16/plain/y10 rows 238 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 38 (missing 0) wall 12.70s
+xcols /data/tk1116/work/u16/plain/y11 rows 196 cols 357 no_lot 32 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 37 (missing 0) wall 10.68s
+xcols /data/tk1116/work/u16/plain/y12 rows 113 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 12 beyond_scan 0 btc_days 37 (missing 0) wall 11.49s
+xcols /data/tk1116/work/u16/plain/m01 rows 97 cols 357 no_lot 20 missing_days 0 ref_after_sig 0 p0_differs 6 beyond_scan 0 btc_days 35 (missing 0) wall 8.42s
+xcols /data/tk1116/work/u16/plain/m02 rows 137 cols 357 no_lot 28 missing_days 0 ref_after_sig 0 p0_differs 9 beyond_scan 0 btc_days 33 (missing 0) wall 8.08s
+xcols /data/tk1116/work/u16/plain/m03 rows 98 cols 357 no_lot 18 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 32 (missing 0) wall 10.83s
+xcols /data/tk1116/work/u16/plain/m04 rows 102 cols 357 no_lot 23 missing_days 0 ref_after_sig 0 p0_differs 14 beyond_scan 0 btc_days 36 (missing 0) wall 9.23s
+xcols /data/tk1116/work/u16/plain/m05 rows 119 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 38 (missing 0) wall 8.39s
+xcols /data/tk1116/work/u16/plain/m06 rows 124 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 36 (missing 0) wall 8.46s
+xcols /data/tk1116/work/u16/plain/wa rows 130 cols 357 no_lot 37 missing_days 0 ref_after_sig 0 p0_differs 21 beyond_scan 0 btc_days 52 (missing 0) wall 6.92s
+xcols /data/tk1116/work/u16/plain/wb rows 156 cols 357 no_lot 41 missing_days 0 ref_after_sig 0 p0_differs 18 beyond_scan 0 btc_days 57 (missing 0) wall 5.46s
+xcols /data/tk1116/work/u16/plain/wc rows 149 cols 357 no_lot 35 missing_days 0 ref_after_sig 0 p0_differs 23 beyond_scan 0 btc_days 56 (missing 0) wall 5.80s
+xcols /data/tk1116/work/u16/plain/n1 rows 30 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 17 (missing 0) wall 2.51s
+xcols /data/tk1116/work/u16/plain/fwd rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 18 (missing 0) wall 5.37s
+pass default 1: wall 128.9 s, sum of the per-window producer walls 128.1 s
+xcols /data/tk1116/work/u16/tables/y08 rows 86 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 31 (missing 0) wall 5.35s
+cube /data/tk1116/cube/u16/y08 rows 86 (lots 72) tk 20164191 xs 10225815 btc days +31 (conflicts 0) wall 4.36s
+xcols /data/tk1116/work/u16/tables/y09 rows 115 cols 357 no_lot 16 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 32 (missing 0) wall 7.35s
+cube /data/tk1116/cube/u16/y09 rows 115 (lots 99) tk 42229311 xs 21675004 btc days +28 (conflicts 0) wall 6.10s
+xcols /data/tk1116/work/u16/tables/y10 rows 238 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 38 (missing 0) wall 11.69s
+cube /data/tk1116/cube/u16/y10 rows 238 (lots 199) tk 71549405 xs 36294915 btc days +31 (conflicts 0) wall 10.32s
+xcols /data/tk1116/work/u16/tables/y11 rows 196 cols 357 no_lot 32 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 37 (missing 0) wall 13.07s
+cube /data/tk1116/cube/u16/y11 rows 196 (lots 164) tk 58323532 xs 29350445 btc days +30 (conflicts 0) wall 10.71s
+xcols /data/tk1116/work/u16/tables/y12 rows 113 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 12 beyond_scan 0 btc_days 37 (missing 0) wall 10.82s
+cube /data/tk1116/cube/u16/y12 rows 113 (lots 94) tk 39360838 xs 19856790 btc days +30 (conflicts 0) wall 9.43s
+xcols /data/tk1116/work/u16/tables/m01 rows 97 cols 357 no_lot 20 missing_days 0 ref_after_sig 0 p0_differs 6 beyond_scan 0 btc_days 35 (missing 0) wall 9.74s
+cube /data/tk1116/cube/u16/m01 rows 97 (lots 77) tk 34716557 xs 17336843 btc days +29 (conflicts 0) wall 8.87s
+xcols /data/tk1116/work/u16/tables/m02 rows 137 cols 357 no_lot 28 missing_days 0 ref_after_sig 0 p0_differs 9 beyond_scan 0 btc_days 33 (missing 0) wall 9.10s
+cube /data/tk1116/cube/u16/m02 rows 137 (lots 109) tk 35770482 xs 17949056 btc days +26 (conflicts 0) wall 7.65s
+xcols /data/tk1116/work/u16/tables/m03 rows 98 cols 357 no_lot 18 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 32 (missing 0) wall 9.46s
+cube /data/tk1116/cube/u16/m03 rows 98 (lots 80) tk 25129033 xs 12690858 btc days +26 (conflicts 0) wall 8.56s
+xcols /data/tk1116/work/u16/tables/m04 rows 102 cols 357 no_lot 23 missing_days 0 ref_after_sig 0 p0_differs 14 beyond_scan 0 btc_days 36 (missing 0) wall 10.64s
+cube /data/tk1116/cube/u16/m04 rows 102 (lots 79) tk 22767264 xs 11381520 btc days +29 (conflicts 0) wall 9.69s
+xcols /data/tk1116/work/u16/tables/m05 rows 119 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 38 (missing 0) wall 9.64s
+cube /data/tk1116/cube/u16/m05 rows 119 (lots 97) tk 26918519 xs 13577454 btc days +31 (conflicts 0) wall 9.10s
+xcols /data/tk1116/work/u16/tables/m06 rows 124 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 36 (missing 0) wall 9.45s
+cube /data/tk1116/cube/u16/m06 rows 124 (lots 102) tk 26047933 xs 13146875 btc days +29 (conflicts 0) wall 8.36s
+xcols /data/tk1116/work/u16/tables/wa rows 130 cols 357 no_lot 37 missing_days 0 ref_after_sig 0 p0_differs 21 beyond_scan 0 btc_days 52 (missing 0) wall 7.43s
+cube /data/tk1116/cube/u16/wa rows 130 (lots 93) tk 23969689 xs 12019228 btc days +52 (conflicts 0) wall 6.93s
+xcols /data/tk1116/work/u16/tables/wb rows 156 cols 357 no_lot 41 missing_days 0 ref_after_sig 0 p0_differs 18 beyond_scan 0 btc_days 57 (missing 0) wall 9.59s
+cube /data/tk1116/cube/u16/wb rows 156 (lots 115) tk 24672119 xs 12405874 btc days +36 (conflicts 0) wall 6.66s
+xcols /data/tk1116/work/u16/tables/wc rows 149 cols 357 no_lot 35 missing_days 0 ref_after_sig 0 p0_differs 23 beyond_scan 0 btc_days 56 (missing 0) wall 8.87s
+cube /data/tk1116/cube/u16/wc rows 149 (lots 114) tk 26079932 xs 13088701 btc days +36 (conflicts 0) wall 7.76s
+xcols /data/tk1116/work/u16/tables/n1 rows 30 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 17 (missing 0) wall 2.28s
+cube /data/tk1116/cube/u16/n1 rows 30 (lots 18) tk 5373100 xs 2694507 btc days +11 (conflicts 0) wall 2.19s
+xcols /data/tk1116/work/u16/tables/fwd rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 18 (missing 0) wall 8.94s
+cube /data/tk1116/cube/u16/fwd rows 54 (lots 44) tk 20164735 xs 10229117 btc days +11 (conflicts 0) wall 7.83s
+pass with --cube: wall 144.6 s, sum of the per-window producer walls 143.4 s
+xcols /data/tk1116/work/u16/plain/y08 rows 86 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 31 (missing 0) wall 4.76s
+xcols /data/tk1116/work/u16/plain/y09 rows 115 cols 357 no_lot 16 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 32 (missing 0) wall 6.27s
+xcols /data/tk1116/work/u16/plain/y10 rows 238 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 38 (missing 0) wall 9.21s
+xcols /data/tk1116/work/u16/plain/y11 rows 196 cols 357 no_lot 32 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 37 (missing 0) wall 7.97s
+xcols /data/tk1116/work/u16/plain/y12 rows 113 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 12 beyond_scan 0 btc_days 37 (missing 0) wall 7.21s
+xcols /data/tk1116/work/u16/plain/m01 rows 97 cols 357 no_lot 20 missing_days 0 ref_after_sig 0 p0_differs 6 beyond_scan 0 btc_days 35 (missing 0) wall 7.70s
+xcols /data/tk1116/work/u16/plain/m02 rows 137 cols 357 no_lot 28 missing_days 0 ref_after_sig 0 p0_differs 9 beyond_scan 0 btc_days 33 (missing 0) wall 5.07s
+xcols /data/tk1116/work/u16/plain/m03 rows 98 cols 357 no_lot 18 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 32 (missing 0) wall 6.50s
+xcols /data/tk1116/work/u16/plain/m04 rows 102 cols 357 no_lot 23 missing_days 0 ref_after_sig 0 p0_differs 14 beyond_scan 0 btc_days 36 (missing 0) wall 6.17s
+xcols /data/tk1116/work/u16/plain/m05 rows 119 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 38 (missing 0) wall 5.84s
+xcols /data/tk1116/work/u16/plain/m06 rows 124 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 36 (missing 0) wall 5.25s
+xcols /data/tk1116/work/u16/plain/wa rows 130 cols 357 no_lot 37 missing_days 0 ref_after_sig 0 p0_differs 21 beyond_scan 0 btc_days 52 (missing 0) wall 5.00s
+xcols /data/tk1116/work/u16/plain/wb rows 156 cols 357 no_lot 41 missing_days 0 ref_after_sig 0 p0_differs 18 beyond_scan 0 btc_days 57 (missing 0) wall 4.05s
+xcols /data/tk1116/work/u16/plain/wc rows 149 cols 357 no_lot 35 missing_days 0 ref_after_sig 0 p0_differs 23 beyond_scan 0 btc_days 56 (missing 0) wall 4.41s
+xcols /data/tk1116/work/u16/plain/n1 rows 30 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 17 (missing 0) wall 1.73s
+xcols /data/tk1116/work/u16/plain/fwd rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 18 (missing 0) wall 6.87s
+pass default 2: wall 94.9 s, sum of the per-window producer walls 94.0 s
+== 1b the default pass: xcols.bin equal to the stored one ==
+y08 default xcols.bin equal
+y09 default xcols.bin equal
+y10 default xcols.bin equal
+y11 default xcols.bin equal
+y12 default xcols.bin equal
+m01 default xcols.bin equal
+m02 default xcols.bin equal
+m03 default xcols.bin equal
+m04 default xcols.bin equal
+m05 default xcols.bin equal
+m06 default xcols.bin equal
+wa default xcols.bin equal
+wb default xcols.bin equal
+wc default xcols.bin equal
+n1 default xcols.bin equal
+fwd default xcols.bin equal
+== 1 md5 gate: xcols.bin of the cube pass vs the stored one ==
+y08 xcols.bin equal (be5923e6b657)
+y09 xcols.bin equal (529c0c3fcded)
+y10 xcols.bin equal (4bc6a51bc380)
+y11 xcols.bin equal (8c344781df09)
+y12 xcols.bin equal (4a5e094b3ceb)
+m01 xcols.bin equal (16a06d9193b3)
+m02 xcols.bin equal (bdd4f3f41f92)
+m03 xcols.bin equal (6de5d3094631)
+m04 xcols.bin equal (c5836e581354)
+m05 xcols.bin equal (0bc5574c33d1)
+m06 xcols.bin equal (3e039067f5ed)
+wa xcols.bin equal (0d59632dfb19)
+wb xcols.bin equal (4c6a5218021b)
+wc xcols.bin equal (90825b15b125)
+n1 xcols.bin equal (8673557ff6fd)
+fwd xcols.bin equal (9e8659b6098d)
+== 2 Rust check: the cube's fills vs the producer's on the 14 checked fire columns ==
+cube check /data/tk1116/work/u16/tables/y08 rows 86 lots 72 fire columns 14 fires 905 (with a fill 905) mismatches 0
+cube check /data/tk1116/work/u16/tables/y09 rows 115 lots 99 fire columns 14 fires 1199 (with a fill 1199) mismatches 0
+cube check /data/tk1116/work/u16/tables/y10 rows 238 lots 199 fire columns 14 fires 2448 (with a fill 2448) mismatches 0
+cube check /data/tk1116/work/u16/tables/y11 rows 196 lots 164 fire columns 14 fires 1989 (with a fill 1989) mismatches 0
+cube check /data/tk1116/work/u16/tables/y12 rows 113 lots 94 fire columns 14 fires 1144 (with a fill 1144) mismatches 0
+cube check /data/tk1116/work/u16/tables/m01 rows 97 lots 77 fire columns 14 fires 932 (with a fill 932) mismatches 0
+cube check /data/tk1116/work/u16/tables/m02 rows 137 lots 109 fire columns 14 fires 1360 (with a fill 1360) mismatches 0
+cube check /data/tk1116/work/u16/tables/m03 rows 98 lots 80 fire columns 14 fires 990 (with a fill 990) mismatches 0
+cube check /data/tk1116/work/u16/tables/m04 rows 102 lots 79 fire columns 14 fires 944 (with a fill 944) mismatches 0
+cube check /data/tk1116/work/u16/tables/m05 rows 119 lots 97 fire columns 14 fires 1172 (with a fill 1172) mismatches 0
+cube check /data/tk1116/work/u16/tables/m06 rows 124 lots 102 fire columns 14 fires 1243 (with a fill 1243) mismatches 0
+cube check /data/tk1116/work/u16/tables/wa rows 130 lots 93 fire columns 14 fires 1112 (with a fill 1112) mismatches 0
+cube check /data/tk1116/work/u16/tables/wb rows 156 lots 115 fire columns 14 fires 1407 (with a fill 1407) mismatches 0
+cube check /data/tk1116/work/u16/tables/wc rows 149 lots 114 fire columns 14 fires 1381 (with a fill 1381) mismatches 0
+cube check /data/tk1116/work/u16/tables/n1 rows 30 lots 18 fire columns 14 fires 217 (with a fill 217) mismatches 0
+cube check /data/tk1116/work/u16/tables/fwd rows 54 lots 44 fire columns 14 fires 561 (with a fill 561) mismatches 0
+== 3 numpy proof and walls ==
+feature wall, cold (pages evicted, read from disk), 16 windows 1944 rows: pre-signal + first-hour burst (6 columns) 1.85 s
+y08: rows 86 lots 72 | fills: 905 fires (905 with a fill) mismatch 0 | pre_atr1m_bps 72 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 393 fires in 432 cells mismatch 0
+y09: rows 115 lots 99 | fills: 1199 fires (1199 with a fill) mismatch 0 | pre_atr1m_bps 99 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 534 fires in 594 cells mismatch 0
+y10: rows 238 lots 199 | fills: 2448 fires (2448 with a fill) mismatch 0 | pre_atr1m_bps 199 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 1097 fires in 1194 cells mismatch 0
+y11: rows 196 lots 164 | fills: 1989 fires (1989 with a fill) mismatch 0 | pre_atr1m_bps 164 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 925 fires in 984 cells mismatch 0
+y12: rows 113 lots 94 | fills: 1144 fires (1144 with a fill) mismatch 0 | pre_atr1m_bps 94 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 504 fires in 564 cells mismatch 0
+m01: rows 97 lots 77 | fills: 932 fires (932 with a fill) mismatch 0 | pre_atr1m_bps 77 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 399 fires in 462 cells mismatch 0
+m02: rows 137 lots 109 | fills: 1360 fires (1360 with a fill) mismatch 0 | pre_atr1m_bps 109 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 589 fires in 654 cells mismatch 0
+m03: rows 98 lots 80 | fills: 990 fires (990 with a fill) mismatch 0 | pre_atr1m_bps 80 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 447 fires in 480 cells mismatch 0
+m04: rows 102 lots 79 | fills: 944 fires (944 with a fill) mismatch 0 | pre_atr1m_bps 79 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 450 fires in 474 cells mismatch 0
+m05: rows 119 lots 97 | fills: 1172 fires (1172 with a fill) mismatch 0 | pre_atr1m_bps 97 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 541 fires in 582 cells mismatch 0
+m06: rows 124 lots 102 | fills: 1243 fires (1243 with a fill) mismatch 0 | pre_atr1m_bps 102 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 570 fires in 612 cells mismatch 0
+wa: rows 130 lots 93 | fills: 1112 fires (1112 with a fill) mismatch 0 | pre_atr1m_bps 93 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 514 fires in 558 cells mismatch 0
+wb: rows 156 lots 115 | fills: 1407 fires (1407 with a fill) mismatch 0 | pre_atr1m_bps 115 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 647 fires in 690 cells mismatch 0
+wc: rows 149 lots 114 | fills: 1381 fires (1381 with a fill) mismatch 0 | pre_atr1m_bps 114 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 644 fires in 684 cells mismatch 0
+n1: rows 30 lots 18 | fills: 217 fires (217 with a fill) mismatch 0 | pre_atr1m_bps 18 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 106 fires in 108 cells mismatch 0
+fwd: rows 54 lots 44 | fills: 561 fires (561 with a fill) mismatch 0 | pre_atr1m_bps 44 rows mismatch 0, pre_flow15_kusd mismatch 0 (unknown rows agree True) | burst first hour: 238 fires in 264 cells mismatch 0
+proof wall 8.52 s over 16 windows, total mismatches 0
+feature wall from the cube, warm, 16 windows 1944 rows: pre-signal feature alone 0.06 s; pre + first-hour burst (6 columns) 0.59 s (calls 0.59, 0.59)
+whole 24 h path burst (6 columns, 86 400 bins a row, one thread numpy): 6.69 s

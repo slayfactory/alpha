@@ -384,6 +384,66 @@ class Limit(Env):
             hook.on_prompt({"session_id": sid, "prompt": self.done_msg(task)})
             self.assertEqual(live(sid), [], hook.__name__)
 
+    def test_delegated_message_without_the_child_thread_part_ends_the_task(self):
+        """An async end can arrive as `Delegated task <id> (<title>) [completed]:` (no «in child thread <id>»)."""
+        self.launch(0, self.TASK + "0")
+        self.launch(1, self.TASK + "1")
+        CL.on_notification(self.sid, f"Delegated task {self.TASK}0 (исп · TK-1 · x [a] · v1) [completed]:\nProtocol ready.")
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_1"])
+        CL.on_notification(self.sid, f"Delegated task {self.TASK}1 (title) [running]:\nstill going")  # not an end
+        self.assertEqual(len(live(self.sid)), 1)
+        CL.on_notification(self.sid, f"Delegated task {self.TASK}1 (title) [failed]:\nboom")
+        self.assertEqual(live(self.sid), [])
+
+    def test_delegated_message_with_the_child_thread_part_still_ends_the_task(self):
+        self.launch(0, self.TASK + "0")
+        CL.on_notification(self.sid, self.done_msg(self.TASK + "0"))
+        self.assertEqual(live(self.sid), [])
+
+    # ---- a spawn that failed or was refused leaves no child ----
+    def post(self, n, tool, resp):
+        CL.on_post({"session_id": self.sid, "tool_use_id": f"toolu_{self.sid}_{n}", "tool_name": tool, "tool_response": resp})
+
+    def test_post_tool_use_failure_drops_the_entry(self):
+        for n, tool in enumerate(("Agent", "mcp__t3-code__delegate_task")):
+            CL.spawn_gate(spawn(self.sid, n, tool=tool))
+        CL.spawn_gate(spawn(self.sid, 2))
+        self.assertEqual(len(live(self.sid)), 3)
+        CL.on_post_failure({"hook_event_name": "PostToolUseFailure", "session_id": self.sid, "tool_name": "Agent", "tool_use_id": f"toolu_{self.sid}_0",
+                            "error": "Concurrent subagent limit reached. You can run 5 subagents at once"})
+        CL.on_post_failure({"hook_event_name": "PostToolUseFailure", "session_id": self.sid, "tool_name": "mcp__t3-code__delegate_task", "tool_use_id": f"toolu_{self.sid}_1",
+                            "error": "No project there has this repository"})
+        self.assertEqual(live(self.sid), [f"toolu_{self.sid}_2"])
+        CL.on_post_failure({"session_id": self.sid, "tool_name": "Bash", "tool_use_id": f"toolu_{self.sid}_2", "error": "x"})  # not a spawn tool: untouched
+        self.assertEqual(len(live(self.sid)), 1)
+
+    def test_both_hooks_route_post_tool_use_failure(self):
+        for hook in (AH, WH):
+            sid = "f%x" % (time.time_ns() & 0xffffffff)
+            CL.spawn_gate(spawn(sid, 0))
+            self.assertEqual(len(live(sid)), 1)
+            self.assertIn("PostToolUseFailure", hook.HANDLERS)
+            hook.main(json.dumps({"hook_event_name": "PostToolUseFailure", "session_id": sid, "tool_name": "Agent", "tool_use_id": f"toolu_{sid}_0", "error": "refused"}), standalone=False)
+            self.assertEqual(live(sid), [], hook.__name__)
+
+    def test_post_tool_use_with_an_error_response_drops_a_background_entry(self):
+        for n, (tool, resp) in enumerate([("Agent", {"is_error": True, "content": "Concurrent subagent limit reached. You can run 5 subagents at once"}),
+                                          ("Agent", "Concurrent subagent limit reached. You can run 5 subagents at once"),
+                                          ("mcp__t3-code__delegate_task", json.dumps({"error": "No project there has this repository"})),
+                                          ("mcp__t3-code__delegate_task", "Error: No project there has this repository"),
+                                          ("mcp__t3-code__delegate_task", {"ok": True}),  # no taskId: no child
+                                          ("Agent", "plain text without an agent id")]):
+            CL.spawn_gate(spawn(self.sid, n, tool=tool))
+            self.post(n, tool, resp)
+            self.assertEqual(live(self.sid), [], (n, resp))
+
+    def test_post_tool_use_of_a_real_launch_keeps_the_entry(self):
+        CL.spawn_gate(spawn(self.sid, 0))
+        CL.spawn_gate(spawn(self.sid, 1, tool="mcp__t3-code__delegate_task"))
+        self.post(0, "Agent", {"isAsync": True, "agentId": "a6c07f7a314b89422"})
+        self.post(1, "mcp__t3-code__delegate_task", {"taskId": self.TASK + "0", "childThreadId": "thread:x"})
+        self.assertEqual(len(live(self.sid)), 2)
+
     def test_top_level_thread_tools_are_not_counted(self):
         for tool in ("mcp__t3-code__t3_thread_launch", "mcp__t3-code__create_threads"):
             self.assertNotIn(tool, CL.SPAWN_NAMES)

@@ -340,6 +340,13 @@ pub enum BreakoutCommand {
         /// Output directory of `--ftab-cols`.
         #[arg(long)]
         out: Option<PathBuf>,
+        /// TK-1116: write the per-signal cube of the same pass (1-s path, 1-min bars before the entry, the exit-side fill index, BTC minute closes) into `<dir>/<window>/` and `<dir>/btc/`; the native
+        /// columns are byte-equal with and without it. With `--check-cube`: compare the cube's fills with the table's 14 engine-checked fire columns, build nothing.
+        #[arg(long)]
+        cube: Option<PathBuf>,
+        /// With `--cube`: check the cube against the tables (`xcols.bin`) instead of building.
+        #[arg(long)]
+        check_cube: bool,
     },
     /// TK-1108 part T: convert xgrid table directories to the mapped format `xtable.xm` (`xgrid/table_map.rs`): a fixed-layout file the evaluator maps without a copy or a parse, with the lot index
     /// stored. One-time per table directory (`breakout tick` with `P42_XTABLE` writes it by itself); a map that no longer belongs to its `xtable.bin` is replaced.
@@ -793,6 +800,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tag,
             ftab_cols,
             out,
+            cube,
+            check_cube,
         } => super::xgrid::xcols::run(super::xgrid::xcols::XcOpts {
             tables,
             ticks,
@@ -805,6 +814,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tag,
             ftab_cols,
             out,
+            cube,
+            check_cube,
         }),
         BreakoutCommand::Xmap {
             tables,

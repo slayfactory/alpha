@@ -1290,6 +1290,13 @@ pub struct Scratch {
     mom: Vec<Option<i64>>,
 }
 
+impl Scratch {
+    /// TK-1116: the 1-s path `build_path` wrote for the last signal of `compute`: `(last, hi, lo)` per bin (price e8) and `c0` (`c0[k]` = the f32-rounded taker-sell flow summed over the bins before k).
+    pub(super) fn path(&self) -> (&[i64], &[i64], &[i64], &[f64]) {
+        (&self.last, &self.hi, &self.lo, &self.c0)
+    }
+}
+
 fn win_fill(
     win: &mut Win,
     c0: &[f64],
@@ -2029,16 +2036,32 @@ pub fn fetch_span(sp: &mut Span, c: &mut Cache, sym: &str, si: &SigIn) {
 
 /// Build `xcols.json` + `xcols.bin` for the table directory `dir` (written into the same directory).
 pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
+    build_with(dir, roots, threads, None).map(|r| r.0)
+}
+
+/// `build`, and with `cube` = a directory also the per-signal cube of the same pass (`cube.rs`, TK-1116): `xcols.bin` is the same bytes. Returns the report and the cube's summary line.
+pub fn build_with(
+    dir: &Path,
+    roots: &[PathBuf],
+    threads: usize,
+    cube: Option<&Path>,
+) -> Result<(Report, Option<String>)> {
     let t_start = Instant::now();
     let mut tb = Table::read(dir)?;
     tb.ticks = Default::default();
     tb.fund = Vec::new();
     let (cfg, ins, beyond) = table_inputs(&tb, dir)?;
-    // BTC days
+    let cube = cube
+        .map(|r| {
+            super::cube::CubeWriter::create(r, &tb.meta.window, &tb.meta.syms, &tb.sigs, &cfg, &ins)
+        })
+        .transpose()?;
+    // BTC days (with a cube also the 24 h before the entry: a feature of the cube reads BTC's closes of the hours before the signal)
+    let btc_back = if cube.is_some() { 1440 } else { 1 };
     let mut need: Vec<i64> = Vec::new();
     for si in ins.iter().flatten() {
         let m_ent = si.ent.div_euclid(MIN);
-        for d in (m_ent - 1).div_euclid(1440)..=(m_ent + BTC_POST_MIN + 1).div_euclid(1440) {
+        for d in (m_ent - btc_back).div_euclid(1440)..=(m_ent + BTC_POST_MIN + 1).div_euclid(1440) {
             need.push(d);
         }
     }
@@ -2090,6 +2113,7 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
                 let mut c = Cache::new(roots, 4);
                 let mut sp = Span::default();
                 let mut sc = Scratch::default();
+                let mut cs = super::cube::CubeScratch::default();
                 let mut local = Vec::new();
                 loop {
                     let g = next.fetch_add(1, Ordering::Relaxed);
@@ -2102,6 +2126,9 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
                         sp.fetch(&mut c, name, si.ent - PRE_MS, si.ent + POST_MS);
                         let mut ro = RowOut::default();
                         let n = compute(&sp, &si, &cfg, &btc, &mut sc, &mut ro);
+                        if let Some(cw) = &cube {
+                            cw.row(&mut cs, i, &sp, &si, &sc, &n);
+                        }
                         local.push((i, ro, n.missing_days, n.ref_after_sig, n.p0_differs));
                     }
                 }
@@ -2152,6 +2179,7 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
         source: None,
     };
     write(dir, &meta, &rows)?;
+    let cube_line = cube.map(|cw| cw.finish(&btc)).transpose()?;
     let mut rep = Report {
         rows: rows.len(),
         wall_s: t_start.elapsed().as_secs_f64(),
@@ -2168,7 +2196,7 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
             .push((c.name, rows.iter().filter(|r| r.v[k] == UNK).count()));
     }
     rep.meta = meta;
-    Ok(rep)
+    Ok((rep, cube_line))
 }
 
 pub struct XcOpts {
@@ -2190,6 +2218,9 @@ pub struct XcOpts {
     /// Export value columns of the tables as engine ftab files `<out>/ftab-<window>.csv` (comma list of names).
     pub ftab_cols: Option<String>,
     pub out: Option<PathBuf>,
+    /// TK-1116: write the per-signal cube of the same pass into `<dir>/<window>/` (+ `<dir>/btc/`); with `check_cube` compare the fills of the cube with the table's fire columns instead.
+    pub cube: Option<PathBuf>,
+    pub check_cube: bool,
 }
 
 /// `breakout xcols`: one `xcols` directory per table (written into the table directory).
@@ -2224,14 +2255,44 @@ pub fn run(o: XcOpts) -> Result<()> {
         }
         return Ok(());
     }
+    if o.check_cube {
+        let Some(root) = &o.cube else {
+            bail!("xcols: --check-cube needs --cube <dir>");
+        };
+        let mut bad = 0usize;
+        for d in &o.tables {
+            let r = super::cube::check_fills(d, root)?;
+            println!(
+                "cube check {} rows {} lots {} fire columns {} fires {} (with a fill {}) mismatches {}",
+                d.display(),
+                r.rows,
+                r.rows_with_lot,
+                r.columns,
+                r.fires,
+                r.fires_with_fill,
+                r.mismatches
+            );
+            for l in &r.first {
+                println!("  {l}");
+            }
+            bad += r.mismatches;
+        }
+        if bad > 0 {
+            bail!("cube check: {bad} fills differ from the producer's");
+        }
+        return Ok(());
+    }
     if o.ftab_cols.is_some() || o.from_ftab.is_some() || o.from_xe.is_some() {
+        if o.cube.is_some() {
+            bail!("xcols: --cube belongs to the native build, not to the importers");
+        }
         return super::plug::run(&o);
     }
     if o.ticks.is_empty() {
         bail!("xcols: --ticks <store root> (repeatable, tried in order per coin-day)");
     }
     for d in &o.tables {
-        let r = build(d, &o.ticks, o.threads)?;
+        let (r, cube_line) = build_with(d, &o.ticks, o.threads, o.cube.as_deref())?;
         let m = &r.meta;
         println!(
             "xcols {} rows {} cols {} no_lot {} missing_days {} ref_after_sig {} p0_differs {} beyond_scan {} btc_days {} (missing {}) wall {:.2}s",
@@ -2247,6 +2308,9 @@ pub fn run(o: XcOpts) -> Result<()> {
             r.btc_missing,
             r.wall_s
         );
+        if let Some(l) = cube_line {
+            println!("{l}");
+        }
     }
     Ok(())
 }

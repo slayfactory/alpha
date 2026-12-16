@@ -1,0 +1,8 @@
+TK-1116 negative controls of the proof (srv, 16.12.2026, window y10 of the u16 set, final cube)
+1. latx_ms 4 -> 0 in a copy of cube.json (the fill rule of the index changed), cube_proof.py y10:
+   y10: rows 238 lots 199 | fills: 2448 fires (2448 with a fill) mismatch 1147 | pre_atr1m_bps 199 rows mismatch 0, pre_flow15_kusd mismatch 0 | burst first hour: 1097 fires in 1194 cells mismatch 0
+2. a fire of the first-hour burst stamped at the START of its last bin (bin_end -> ent + k*1000), check_window y10:
+   {'cells_rows': 1194, 'fires_in_hour': 1097, 'mismatch': 1097}
+3. look-ahead guard of cube_feat.py: a feature reading w.cube.path with the default KNOWN_AT = "signal" is refused
+   ("the feature reads the cube's 1-s path or fills (data after the entry) but declares KNOWN_AT = "signal" (the default): add KNOWN_AT = "entry" (or "fire") to the feature file");
+   the same file with KNOWN_AT = "entry" goes through, names.arg: cnt10m:1000:entry
