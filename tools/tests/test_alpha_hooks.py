@@ -1003,7 +1003,7 @@ class AuditBites(unittest.TestCase):
     def test_t3_spawn_tools_get_the_brief_gate(self):
         ok = "«сделай хуки»\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — x"
         t = "mcp__t3-code__"
-        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": "Child: executor\n" + ok, "role": "implementation", "isolation": "worktree"}}), [])  # TK-1120
+        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": "Child: executor\n" + ok, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}}}), [])  # TK-1120
         ids = lambda d: sorted(h[0] for h in H.pretool_verdict(d))
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}),
                          ["spawn-child", "spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
@@ -1826,8 +1826,16 @@ class DelegateChild(unittest.TestCase):
                 f.write(json.dumps(e, ensure_ascii=False) + "\n")
         return path
 
+    def test_process_the_role_records_are_guarded_like_alphas_land_records(self):  # the verifier's repro: a session writes its own record file with role verifier
+        rec = "C:/Users/x/.claude/delegate-children/abc.json"
+        denied = lambda payload: json.loads(self.proc(payload) or "{}").get("hookSpecificOutput", {}).get("permissionDecision")
+        self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {"file_path": rec, "content": "{}"}, "cwd": self.home}), "deny")
+        self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "echo x > ~/.claude/delegate-children/abc.json"}, "cwd": self.home}), "deny")
+        self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cat ~/.claude/delegate-children/abc.json"}, "cwd": self.home}), None)  # a plain read
+
     def test_the_spawn_gate_runs_alpha_rules_by_the_child_line(self):
-        gate = lambda task, **kw: self.ids({"task": task, "role": "implementation", "isolation": "worktree", **kw})
+        gate = lambda task, **kw: self.ids({"task": task, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}, **kw})
+        self.assertEqual(self.ids({"task": "Child: executor\n" + self.RUN, "role": "implementation", "isolation": "worktree"}), ["spawn-effort"])  # no effort value: no frontmatter fallback
         self.assertEqual(gate("Child: executor\n" + self.RUN), [])
         self.assertEqual(gate("Child: executor\n" + self.RUN.replace("Thesis: what we see → what we do → why money comes\n", "")), ["spawn-thesis"])  # alpha's run brief rule reads the Child role
         self.assertEqual(gate("Child: executor\n" + self.RUN, target={"options": {"effort": "high"}}), ["spawn-effort"])

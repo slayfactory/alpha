@@ -38,9 +38,9 @@ RESET_HARD = ("--hard", "--keep", "--merge")
 
 RECORDS = os.path.join(os.path.expanduser("~"), ".claude", "alpha-land-records.jsonl")   # fixed: no environment override (tests patch this attribute)
 REPORT_LINE = re.compile(r"^[\s>*_`#-]*(LAND|RETURN)[\s*_`:]+([^\s*_`:]+)[\s*_`:]+([0-9a-f]{9,40})\b", re.M)
-RECORDS_NAME = re.compile(r"alpha[-_]land[-_]rec|ALPHA_LAND_REC|alpha[-_][\w-]*[*?\[]|\.claude[/\\]\*", re.I)
+RECORDS_NAME = re.compile(r"alpha[-_]land[-_]rec|ALPHA_LAND_REC|alpha[-_][\w-]*[*?\[]|\.claude[/\\]\*|delegate[-_]child|delegate[-_][\w-]*[*?\[]", re.I)  # TK-1120: the role records of delegated children (`~/.claude/delegate-children/`) decide who may write a LAND row: same refusal
 RECORDS_ENV = re.compile(r"(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:HOME|USERPROFILE|ALPHA_LAND_RECORDS)\s*=", re.I)
-RECORDS_MSG = "The LAND records file is written only by the verifier-stop hook — no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect), nor set HOME / ALPHA_LAND_RECORDS for land.sh."
+RECORDS_MSG = "The LAND records file and the delegate-children role records are written only by the hooks — no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect), nor set HOME / ALPHA_LAND_RECORDS for land.sh."
 TOKEN_NAME = re.compile(r"land[-_]token", re.I)   # the landing token file (<git-common-dir>/land-token): written by land.sh only
 TOKEN_MSG = "The landing token is written only by land.sh — no file edit and no command may name it (only a plain read passes: one cat / head / tail / grep / wc / Get-Content / git log / git show, no redirect)."
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")

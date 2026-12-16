@@ -27,7 +27,7 @@ import sys
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _TRIGGERS = ('"agent_id"', "handoff.md", '"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push", "send_to_user")
-_LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*")
+_LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*", "delegate-", "delegate_")  # the last two: the role records of delegated children (land_gate RECORDS_NAME, TK-1120)
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
     if '"PreToolUse"' in _RAW and not any(t in _RAW for t in _TRIGGERS) \
@@ -420,10 +420,11 @@ def child_counts(d, text):
     return out
 
 
-def child_checks(d, text):
+def child_checks(d, text, final=True):
     """The SubagentStop checks of one of our children that still BLOCK -> [(id, message)]: what a machine reads or a content rule - the English language
     of the prose (В-151), dead-end words and /clear, every numbered item of the brief accounted for, the owner-rule lines of a verifier / critic record (`Scope vs owner words`, `Speed first`,
-    `False positive:` / `False negative:`). The form checks are `child_counts`."""
+    `False positive:` / `False negative:`). The form checks are `child_counts`. final=False (an interim turn of a delegated child, TK-1120): only the language and
+    the dead-end words, no item / record check."""
     agent = d.get("agent_type")
     out = []
     nums = set()
@@ -437,11 +438,11 @@ def child_checks(d, text):
         lx = lexicon()
         for pid, msg in (lx.owner_checks(text) if lx else []):
             out.append((pid, msg))
-    if SC and nums:
+    if SC and nums and final:
         why = SC.items_verdict(text, nums)
         if why:
             out.append(("child-items", why))
-    if SC and agent in RECORD_AGENTS:
+    if SC and final and agent in RECORD_AGENTS:
         why = SC.record_verdict(text, d, agent)
         if why:
             out.append(("record-lines", why))
@@ -503,8 +504,12 @@ def spawn_effort_verdict(effort, prompt, delegate=False):
     """Executor effort (В-315: xhigh is the default, high only when the task has no complex computation): the agent file's frontmatter is xhigh, so
     no parameter / xhigh / max always passes. run -> `high` lowers it = denied. edit -> `high` is accepted for documents, cards, config, hooks, text and
     refused when the brief names computing code (SC.computing_hit); below high is refused. read -> no rule. No / bad Type line -> the Type message
-    of the brief check, nothing here. delegate=True (TK-1120): `effort` is `target.options.effort` of delegate_task - the same rule, the messages name that field."""
+    of the brief check, nothing here. delegate=True (TK-1120): `effort` is `target.options.effort` of delegate_task - the same rule, the messages name that field,
+    and NO value is refused for edit / run (no frontmatter fallback for a delegate child)."""
     t = SC.brief_type(prompt)
+    if delegate and effort in (None, "") and t in ("edit", "run"):  # a delegate child loads no agent file: no value = the provider's default, not the frontmatter xhigh
+        return [("spawn-effort", "A delegate child loads no agent file, so no effort value is no xhigh: set target.options.effort to xhigh "
+                                 "(Type: edit without computing code may say high; Type: run keeps xhigh).")]
     if effort in (None, "", "xhigh", "max"):
         return []
     field = "target.options.effort" if delegate else "effort"
@@ -992,29 +997,35 @@ def delegate_remember(path, sid, role):
         pass
 
 
-def delegate_role(d):
+def delegate_role(d, verify=False):
     """The role of a delegated child session (SC.CHILD_ROLES) or None (the coordinator, a native subagent, a T3 thread without a `Child:` line). The record
-    of the session first; none -> the session's first prompt (the transcript head, else the prompt of this very event): a `[T3 Code: the agent in T3
-    thread …]` message with a `Child: <role>` line near its top is recorded and answered. Never raises (a failure = None = the coordinator rules)."""
+    of the session first; none -> the session's first prompt: the transcript head when the transcript file exists, the prompt of this very event only while
+    the file does not exist yet (the first UserPromptSubmit): a `[T3 Code: the agent in T3 thread …]` message with a `Child: <role>` line near its top is
+    recorded and answered. verify=True (the Stop of a child: the role selects the checks and a verifier's LAND row): the record is NOT trusted alone - the role is
+    re-derived from the transcript head and must be the same, else the answer is the transcript's (a forged or stale record gives a coordinator no child role and no
+    LAND row). The record file is writable by the session itself (the land gate refuses the commands that name it, a text rule) and so is the transcript
+    (not guarded): this check raises the bar, it is no proof. Never raises (a failure = None = the coordinator rules)."""
     sid = d.get("session_id")
     if not sid or d.get("agent_id") or not SC:
         return None
     try:
         path = delegate_state_path(sid)
+        rec = None
         try:
             with open(path, encoding="utf-8") as f:
-                role = (json.load(f) or {}).get("role")
-            if role in CHILD_AGENTS:
-                return role
+                rec = (json.load(f) or {}).get("role")
+            if rec not in CHILD_AGENTS:
+                rec = None
         except (OSError, ValueError, AttributeError):
             pass
+        if rec and not verify:
+            return rec
         tp = d.get("transcript_path")
-        first = (first_user_text(tp) if tp and os.path.exists(tp) else "") or d.get("prompt") or ""
-        if not FROM_AGENT.search(first):
-            return None
-        role = SC.prompt_child(first)
+        first = (first_user_text(tp) or "") if tp and os.path.exists(tp) else (d.get("prompt") or "")
+        role = SC.prompt_child(first) if FROM_AGENT.search(first) else None
         if role in CHILD_AGENTS:
-            delegate_remember(path, sid, role)
+            if role != rec:
+                delegate_remember(path, sid, role)
             return role
     except Exception:
         pass
@@ -1038,11 +1049,19 @@ def delegate_stop(d, role, text, path, active):
     relay, idle verifier) are not run. The caller sends here only a reply to a message an AGENT sent: when the OWNER types into the child's thread, the reply is an
     answer to him and keeps the owner rules (as for any delegated session)."""
     dd = dict(d, agent_type=role, agent_transcript_path=path, last_assistant_message=text or "")
-    try:
-        subagent_records(dd)
-    except Exception:
-        pass
-    if active or not text or WAITING.search(text):
+    waiting = bool(text and WAITING.search(text))  # an interim turn: no verdict is written, no report shape is asked; the language / dead-end words still are
+    if not waiting:
+        try:
+            subagent_records(dd)
+        except Exception:
+            pass
+    if active or not text:
+        return None
+    if waiting:
+        hits = child_checks(dd, text, final=False)
+        if hits:
+            log_block(d, [h[0] for h in hits], text=text)
+            return {"decision": "block", "reason": "\n".join(h[1] for h in hits)}
         return None
     counted = child_counts(dd, text)
     if counted:
@@ -1281,7 +1300,7 @@ def on_stop(d):
     if not isinstance(text, str):
         text = last_text(path)
     active = bool(d.get("stop_hook_active"))  # the retry after our block: never block twice (the project's checks still run: they clear a satisfied state)
-    role = delegate_role(d)
+    role = delegate_role(d, verify=True)  # the record is re-checked against the transcript head: the role selects the checks and a verifier's LAND row
     if role and FROM_AGENT.search(last_user_text(path)):  # a delegated child (`Child: <role>` brief, TK-1120) answering an agent: the report rules, never the coordinator's
         return delegate_stop(d, role, text, path, active)
     reply, sent = turn_reply(d, text, path)  # the markers («Не решение:», «Owner decision:», «Исполнителям: не касается», «Verifier later:», «Итог:») may stand in a message sent through the tool

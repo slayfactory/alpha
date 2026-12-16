@@ -617,7 +617,7 @@ class Wiring(Env):
         for i in range(4):
             self.assertIsNone(AH.on_pretool(self.agent(i)))
         d = spawn(self.sid, 4, tool="mcp__t3-code__delegate_task")
-        d["tool_input"].update({"task": "Child: executor\n«сделай»\nType: edit\nSplit: none — 1 part, x\nSpeed: n/a — x", "role": "implementation", "isolation": "worktree"})
+        d["tool_input"].update({"task": "Child: executor\n«сделай»\nType: edit\nSplit: none — 1 part, x\nSpeed: n/a — x", "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}})
         self.assertIsNone(AH.on_pretool(d))  # the 5th, free machine
         out = AH.on_pretool(self.agent(5))
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")

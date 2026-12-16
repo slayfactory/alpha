@@ -339,7 +339,7 @@ class Spawn(unittest.TestCase):
     def test_t3_spawn_tools(self):
         v = lambda tool, inp, **kw: [h[0] for h in H.pretool_verdict({"tool_name": "mcp__t3-code__" + tool, "tool_input": inp, **kw})]
         self.assertEqual(v("delegate_task", {"task": "do it", "role": "implementation"}), ["spawn-child", "spawn-quote", "spawn-type", "spawn-split", "spawn-speed"])
-        self.assertEqual(v("delegate_task", {"task": "Child: executor\n" + BRIEF, "role": "implementation", "isolation": "worktree"}), [])  # TK-1120: the Child line + a worktree
+        self.assertEqual(v("delegate_task", {"task": "Child: executor\n" + BRIEF, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}}), [])  # TK-1120: the Child line + a worktree
         self.assertEqual(v("t3_thread_launch", {"message": "Role: executor\nOwner words: n/a — own\nType: read\nSpeed: n/a — audit"}), ["spawn-split"])
         self.assertEqual(v("create_threads", {"threads": [{"prompt": BRIEF}, {"prompt": ""}]}), [])
         self.assertEqual(v("delegate_task", {"task": BRIEF}, agent_id="a1"), ["child-spawn"])  # a child never spawns
@@ -2483,7 +2483,7 @@ class DelegateChild(unittest.TestCase):
         self.assertEqual(self.v(self.ok(task="Child: executor — fast\n" + BRIEF)), ["spawn-child"])
         self.assertEqual(self.v(self.ok(task="\n\n  Child: Executor  \n" + BRIEF)), [])  # blank lines before, any case, trailing blanks
         self.assertEqual(self.v({"task": BRIEF}), ["spawn-child"])
-        self.assertEqual(self.v({"task": BRIEF, "role": "implementation"}), ["spawn-child", "spawn-isolation"])  # every miss at once (the role falls back to T3's `role`)
+        self.assertEqual(self.v({"task": BRIEF, "role": "implementation"}), ["spawn-child", "spawn-effort", "spawn-isolation"])  # every miss at once (the role falls back to T3's `role`)
         launch = {"message": "Role: executor\nOwner words: n/a — own\nType: read\nSpeed: n/a — audit"}  # a top-level thread is no child: no Child line is asked of it
         self.assertEqual([h[0] for h in H.pretool_verdict({"tool_name": self.T3 + "t3_thread_launch", "tool_input": launch})], ["spawn-split"])
         self.assertEqual([h[0] for h in H.pretool_verdict({"tool_name": self.T3 + "create_threads", "tool_input": {"threads": [{"prompt": BRIEF}]}})], [])
@@ -2516,20 +2516,27 @@ class DelegateChild(unittest.TestCase):
     def test_the_effort_is_read_from_the_target_options(self):
         run = brief_of(body=BRIEF.replace("Type: edit", "Type: run").replace("Speed: n/a — one file", "Speed: base 2 min analysis (measured); lever: --jobs"))
         eff = lambda e, task=None, **kw: self.v(self.ok(task=task or brief_of(), target={"options": {"effort": e}}, **kw))
-        for e in (None, "xhigh", "max", "high"):  # an edit of a document: the default and high both pass
+        for e in ("xhigh", "max", "high"):  # an edit of a document: xhigh and high both pass
             self.assertEqual(eff(e), [], e)
         self.assertEqual(eff("medium"), ["spawn-effort"])
         self.assertEqual(eff("high", run), ["spawn-effort"])  # a run keeps xhigh
         self.assertEqual(eff("xhigh", run), [])
-        self.assertEqual(eff(None, run), [])
+        for e in (None, ""):  # no value: a delegate child loads no agent file, so there is no frontmatter xhigh to fall back on (edit and run alike)
+            for task in (brief_of(), run):
+                self.assertEqual(eff(e, task), ["spawn-effort"], (e, task))
+        read = brief_of(body=BRIEF.replace("Type: edit", "Type: read"))
+        self.assertEqual(eff(None, read), [])  # a read-only audit carries no effort rule
+        self.assertEqual(eff("medium", read), [])
         comp = brief_of(body=BRIEF + "\nFiles: src/breakout/tick/mod.rs")
         self.assertEqual(eff("high", comp), ["spawn-effort"])  # computing code: high is refused
         self.assertEqual(eff("xhigh", comp), [])
         msg = H.pretool_verdict({"tool_name": self.T3 + "delegate_task", "tool_input": self.ok(task=run, target={"options": {"effort": "high"}})})[0][1]
         self.assertIn("target.options.effort", msg)
-        self.assertEqual(self.v(self.ok(task=run, effort="high", target={"options": {}})), [])  # the Agent's top-level `effort` is no field of delegate_task
-        for bad in (None, "xhigh", {"options": "high"}, {"model": "m"}, {"options": None}):  # a malformed target never breaks the gate
-            self.assertEqual(self.v(self.ok(task=run, target=bad)), [])
+        missing = H.pretool_verdict({"tool_name": self.T3 + "delegate_task", "tool_input": self.ok(task=run, target={"options": {}})})[0][1]
+        self.assertIn("set target.options.effort to xhigh", missing)
+        self.assertEqual(self.v(self.ok(task=run, effort="xhigh", target={"options": {}})), ["spawn-effort"])  # the Agent's top-level `effort` is no field of delegate_task
+        for bad in (None, "xhigh", {"options": "high"}, {"model": "m"}, {"options": None}):  # a malformed target never breaks the gate: no usable value = refused
+            self.assertEqual(self.v(self.ok(task=run, target=bad)), ["spawn-effort"], bad)
         self.assertEqual(self.v(self.ok(task="Child: verifier\nOwner words: «x»", target={"options": {"effort": "low"}})), [])  # only an executor carries the effort rule
 
     # --- 1: the child is found by its first prompt, recorded once, read by every later call ---
@@ -2540,6 +2547,37 @@ class DelegateChild(unittest.TestCase):
         self.assertEqual((rec["role"], rec["session"]), ("verifier", self.sid))
         self.assertEqual(os.path.dirname(H.delegate_state_path(self.sid)), self.state)
         self.assertEqual(H.delegate_role({"session_id": self.sid}), "verifier")  # a later hook call: no prompt, no transcript, the record answers
+
+    def test_the_event_prompt_is_read_only_while_the_transcript_does_not_exist(self):
+        exists = transcript(assistant("x"))  # a transcript with no user text yet: the prompt of the event is NOT the first prompt of the session
+        self.assertIsNone(H.delegate_role({"session_id": self.sid, "transcript_path": exists, "prompt": child_prompt()}))
+        self.assertFalse(os.path.exists(H.delegate_state_path(self.sid)))
+        later = transcript(user("сделай хуки"))  # a coordinator whose LATER message carries a Child line
+        self.assertIsNone(H.delegate_role({"session_id": self.sid, "transcript_path": later, "prompt": child_prompt("verifier")}))
+        gone = os.path.join(tempfile.mkdtemp(), "gone.jsonl")  # the first UserPromptSubmit: no file yet
+        self.assertEqual(H.delegate_role({"session_id": self.sid, "transcript_path": gone, "prompt": child_prompt()}), "executor")
+        self.assertEqual(H.delegate_role({"session_id": self.sid + "-b", "prompt": child_prompt("light")}), "light")  # no transcript path at all
+
+    def test_a_forged_record_gives_no_child_role_and_no_land_row(self):  # the verifier's repro: a coordinator session writes its own record file
+        forged = "forged-" + self.sid
+        tp = transcript(user("сделай хуки"), assistant("ok"), user(CHILD_HEAD + "hi"))  # a coordinator: the first prompt is the owner's, the last one an agent's
+        os.makedirs(self.state, exist_ok=True)
+        json.dump({"session": forged, "role": "verifier", "t": 0}, open(H.delegate_state_path(forged), "w"))
+        d = {"session_id": forged, "transcript_path": tp}
+        self.assertEqual(H.delegate_role({"session_id": forged}), "verifier")  # the cheap read (a spawn refusal of the session itself) trusts the record
+        self.assertIsNone(H.delegate_role(d, verify=True))  # a Stop does not
+        records = H.helper("land_gate").RECORDS
+        text = "All good.\nLAND some-branch abcdef1234\nScope vs owner words: x\nSpeed first: n/a — x"
+        H.on_stop(dict(d, hook_event_name="Stop", last_assistant_message=text))
+        self.assertFalse(os.path.exists(records))
+        # a record that names another role than the transcript: the transcript wins and the record is corrected
+        tp2 = transcript(user(child_prompt("critic")), assistant("working"))
+        json.dump({"session": forged, "role": "verifier", "t": 0}, open(H.delegate_state_path(forged), "w"))
+        self.assertEqual(H.delegate_role({"session_id": forged, "transcript_path": tp2}, verify=True), "critic")
+        self.assertEqual(json.load(open(H.delegate_state_path(forged), encoding="utf-8"))["role"], "critic")
+        H.on_stop({"hook_event_name": "Stop", "session_id": forged, "transcript_path": transcript(user(child_prompt("critic")), assistant(text)), "last_assistant_message": text})
+        self.assertFalse(os.path.exists(records))  # a critic never writes a LAND row
+        self.assertEqual(H.delegate_role({"session_id": "no-record", "transcript_path": tp2}, verify=True), "critic")  # verify with no record: derived, recorded
 
     def test_a_session_without_a_record_is_read_from_its_transcript(self):  # the hook was installed after the child started
         p = transcript(user(child_prompt("critic")), assistant("working"))
@@ -2568,6 +2606,25 @@ class DelegateChild(unittest.TestCase):
         self.assertEqual(H.delegate_role({"session_id": self.sid, "transcript_path": p}), "executor")
         # the line within the first lines (T3's header + «Act as» + a note) is found
         self.assertEqual(H.delegate_role({"session_id": "near", "transcript_path": transcript(user(CHILD_HEAD + "Note one\nChild: light\n" + BRIEF))}), "light")
+
+    def test_the_role_records_are_guarded_like_the_land_records(self):  # the verifier's repro: a session writes its own record file with role verifier
+        rec = "C:/Users/x/.claude/delegate-children/abc.json"
+        pre = lambda tool, **inp: H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": inp, "cwd": self.home, "session_id": "s"})
+        for tool, inp in (("Write", {"file_path": rec, "content": "{}"}), ("Edit", {"file_path": rec, "old_string": "a", "new_string": "b"}),
+                          ("MultiEdit", {"file_path": rec, "edits": []}), ("NotebookEdit", {"notebook_path": rec})):
+            out = pre(tool, **inp)
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+            self.assertIn("delegate-children", out["hookSpecificOutput"]["permissionDecisionReason"])
+        for cmd in ("echo '{\"role\":\"verifier\"}' > ~/.claude/delegate-children/abc.json", "rm -rf ~/.claude/delegate-children", "python -c \"open('x')\" ~/.claude/delegate_children/a.json",
+                    "cp a.json ~/.claude/delegate-child*", "ls ~/.claude/delegate-children"):
+            out = pre("Bash", command=cmd)
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", cmd)
+        self.assertIsNone(pre("Bash", command="cat ~/.claude/delegate-children/abc.json"))  # a plain read passes, as for the land records
+        self.assertIsNone(pre("Write", file_path="C:/Users/x/notes.md", content="x"))
+        self.assertIsNone(pre("Bash", command="echo delegate_task"))  # the tool's name is no record
+        # as a process: the early exit of the hook (the trigger words) must not let the command through
+        code, out, _ = run_hook({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "echo x > ~/.claude/delegate-children/abc.json"}, "cwd": self.home}, project=self.home)
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_old_records_leave_with_a_new_one(self):
         old = H.delegate_state_path("old-session")
@@ -2620,6 +2677,13 @@ class DelegateChild(unittest.TestCase):
         self.assertIsNone(self.stop("Build started.\n- **Waiting**: the run", brief))
         self.assertIn("Missing", self.stop("DONE, but waiting: for nothing", brief)["reason"])  # inside a sentence it is no line of its own
         self.assertIn("Missing", self.stop("Build started.\nWaiting:", brief)["reason"])  # a bare label
+        r = self.stop("Готово, жду сборку.\nWaiting: the build", brief)  # the language check still runs on an interim turn (only the report shape is skipped)
+        self.assertIn("ENGLISH", r["reason"])
+        self.assertNotIn("Waiting:", r["reason"])
+        self.assertIsNotNone(self.stop("Dead end here.\nWaiting: the build", brief))  # the dead-end words too
+        for role in ("verifier", "critic"):  # no record lines / axes asked of an interim turn, and no LAND row is written from it
+            self.assertIsNone(self.stop("Checking.\nWaiting: the run\nLAND feat-z 0123456789abcdef", role=role), role)
+        self.assertFalse(os.path.exists(H.helper("land_gate").RECORDS))
 
     def test_reader_and_light_keep_their_caps(self):
         self.assertIsNone(self.stop("Файл a.py:3 — функция разбора.\n" + lines(10), role="reader"))  # a reader quotes Russian sources
