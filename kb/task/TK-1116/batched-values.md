@@ -4,7 +4,7 @@ Owner words (the brief): «Мы все делаем чтобы ускорить�
 
 ## Result (first)
 
-- **Measured, exclusive lock, alone on srv, 3 paired rounds, fresh values, no signal cache, native columns included: one batched pass over N values against N separate builds = 2.35× at N = 3 and 3.06× at N = 5 on 4 small windows (y08, n1, wb, fwd); 1.80× at N = 3 on 4 heavy windows (y10, y11, m04, wa).** Over all 8 windows at N = 3: 377.3 s → 190.0 s = **1.99×** (the estimate's 2.2× is «модель»; the rehearsal measured 1.9× on 16 windows).
+- **Measured, exclusive lock, alone on srv, 3 paired rounds, fresh values, no signal cache, native columns included: one batched pass over N values against N separate builds = 2.25× at N = 3 and 2.99× at N = 5 on 4 small windows (y08, n1, wb, fwd); 1.91× at N = 3 on 4 heavy windows (y10, y11, m04, wa)** (median of the three per-round paired ratios; the ratios of the medians of the cells are 2.35 / 3.06 / 1.80, both shown in the table). Over all 8 windows at N = 3, per-round sums of the two sets: **2.00×** median (2.13, 2.00, 1.90; ratio of the median sums 377.3 s → 190.0 s = 1.99×). The estimate's 2.2× is «модель»; the rehearsal measured 1.9× on 16 windows.
 - **The engine pass already existed in master**: `P42_XBATCH` (TK-1108 part B) builds one union table of N entry configs per window and shares the bars load and the ONE tick-decode pass of phase 1 between all signal keys («заданий сигналов 3» in one pass); `Batch::view(i)` is the table of value i, equal to `table::build` of that value alone. What was missing: a way to put each value's table set on disk for a byte comparison, and the gate. Added: `P42_XBATCH_SPLIT=<dir>` (opt-in, default off; `batch.rs write_split`), three scripts under `tools/p42/tk1116/`.
 - **Equality: 20 of 20 (value, window) pairs byte-equal** to the master binary's own single-table hook (5 values × y08, n1, wb, fwd; `xtable.json`, `xtable.bin`, `xtable.xm` except the 8-byte mtime field of the map header: 3 of 3 files in every pair; `guard.py equiv`: 40 files, digest `f5a1238b97814de732e7371744c8c72e`).
 - **Caveat that changes the decision: the batch accepts only values that differ in the phase-1 signal keys (`SigCfg`) or the feature filter** (`batch.rs compatible`: `exit`, `port`, `mk`, `ek`, `xb` must be equal, else «put them in separate batches»). Of the 76 key-value builds in the estimate, 44 are L-70 (a phase-1 level key); the entry-fill-key items (TK-660 / 655 / 851 / 879, by the critic's reading of titles) may not fit one batch; **how many of the 398 first-generation variants differ only in signal keys: не посчитано** — it decides the lever (17.5 h of ≈ 26 h).
@@ -35,13 +35,13 @@ Unit test `split_writes_the_single_table_files_of_every_value` (`src/breakout/xg
 
 `tools/p42/tk1116/values_timing.sh`, one exclusive lock hold per set, rounds alternate the order of the cells, `SIGC` empty (phase 1 computed in every pass: a fresh value; the cache write is not paid by either side), outputs on tmpfs (`/data` had 12–14 GB free), `MemoryMax=20G`, `systemd-run`, no `pkill`. A cell = engine pass(es) + native columns, wall measured around the script.
 
-| set | N | separate (s, 3 rounds) | batched (s, 3 rounds) | median ratio |
+| set | N | separate (s, 3 rounds) | batched (s, 3 rounds) | paired median ratio (per-round ratios) · ratio of medians |
 |---|---|---|---|---|
-| small 4 (y08 n1 wb fwd) | 3 | 152.7, 151.8, 144.1 | 64.6, 70.7, 64.0 | 2.35 (2.15–2.36) |
-| small 4 | 5 | 270.4, 257.5, 250.3 | 84.2, 86.7, 83.6 | 3.06 (2.97–3.21) |
-| heavy 4 (y10 y11 m04 wa) | 3 | 252.1, 225.5, 217.2 | 125.4, 118.0, 126.0 | 1.80 (1.72–2.01) |
+| small 4 (y08 n1 wb fwd) | 3 | 152.7, 151.8, 144.1 | 64.6, 70.7, 64.0 | **2.25** (2.36, 2.15, 2.25) · 2.35 |
+| small 4 | 5 | 270.4, 257.5, 250.3 | 84.2, 86.7, 83.6 | **2.99** (3.21, 2.97, 2.99) · 3.06 |
+| heavy 4 (y10 y11 m04 wa) | 3 | 252.1, 225.5, 217.2 | 125.4, 118.0, 126.0 | **1.91** (2.01, 1.91, 1.72) · 1.80 |
 
-Logs: `time-small4.log`, `time-heavy4.log` (`CELL` lines + every step's `TIME`). Small windows, N = 3 → 5: +19.6 s for two values = **9.8 s a value** (19 % of a separate value's 51 s), fixed ≈ 35 s. Heavy windows have almost no shared signals (y10: 659 stream rows → 625 union) and a table build of 19.6 s of 28.3 s engine, so the gain there is the fixed part and the native columns only.
+How the cells were made: the N = 3 separate cell of the small set is the sum of the steps of values p, q, r inside the N = 5 separate run (the same work, not a run of its own); the batched N = 3 cell (`bat3`) always ran LAST in its round, after the N = 5 cells, so its page cache was the warmest. Heavy set: N = 3 only, `sep` and `bat` alternate by round. Logs: `time-small4.log`, `time-heavy4.log` (`CELL` lines + every step's `TIME`). Small windows, N = 3 → 5: +19.6 s for two values = **9.8 s a value** (19 % of a separate value's 51 s), fixed ≈ 35 s. Heavy windows have almost no shared signals (y10: 659 stream rows → 625 union) and a table build of 19.6 s of 28.3 s engine, so the gain there is the fixed part and the native columns only.
 
 ## What it means for the re-run (модель, two measured points per window set)
 
@@ -49,7 +49,7 @@ Per-value cost c(N) = (F + m·N) / N; the 16-window rehearsal gives F ≈ 127 s,
 
 ## Attack on this result
 
-- The 3.06× is the small-window mix (fixed cost large, signals overlapping 1.37× per row); the heavy windows give 1.80×, the 16-window rehearsal 1.9×: the number for the real set is ≈ 2× at N = 3, not 3×.
+- The 2.99× is the small-window mix (fixed cost large, signals overlapping 1.37× per row); the heavy windows give 1.91×, the 16-window rehearsal 1.9×: the number for the real set is ≈ 2× at N = 3, not 3×.
 - Separate cell = the master path as `build_set.sh` runs it (a batch of ONE line + `xcols` per value); no signal cache on either side; a repeat of a value on a warm cache skips phase 1 in the separate path, so the separate cell is the fresh-value cost.
 - Cache state: the first cell of a round meets a colder tick store (round 1 separate cells were the slowest: 270.4 and 252.1 s); the ratio medians are over three rounds with alternating order.
 - Not compared: the native columns per value (one `xcols` run on the union against `xcols` of each separate table; the columns are per row, but the row sets differ — a per-row compare through `(sym, sig_ms)` is not written); the lane consumer; windows other than the 4 + 4 above.
