@@ -1,0 +1,8 @@
+rbuild: id=3571942 prio=1, отмена: bash /opt/rbuild/cancel.sh 3571942
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 13G, target 564 МБ
+
+warning: `alpha` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 2m 09s
+f128a26629dd321755f7e0df4a578814  /data/tk1116/gcl/alpha-grid-par2
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

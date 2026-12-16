@@ -1,0 +1,27 @@
+lock held (2026-12-16T21:26:24Z, mode exclusive), load: 6.65 6.75 7.59
+cells gate y08: listA cells 192 sets 8 csv 192 trades 22072; listB cells 64 sets 8 csv 64 trades 1699; listC cells 24 sets 1 csv 24 trades 2440; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 63.6s listA 37.6s listB 10.0s listC 12.4s; segs [(20, 35), (36, 50)]
+wall gate y08 124.4 s
+cells gate n1: listA cells 192 sets 8 csv 192 trades 4239; listB cells 64 sets 8 csv 64 trades 561; listC cells 24 sets 1 csv 24 trades 371; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 20.2s listA 11.6s listB 7.2s listC 5.5s; segs [(20, 25), (26, 30)]
+wall gate n1 45.3 s
+cells gate wb: listA cells 192 sets 8 csv 192 trades 19349; listB cells 64 sets 8 csv 64 trades 2747; listC cells 24 sets 1 csv 24 trades 2092; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 97.3s listA 61.0s listB 16.1s listC 15.6s; segs [(32, 46), (47, 61)]
+wall gate wb 190.9 s
+cells gate fwd: listA cells 192 sets 8 csv 192 trades 5528; listB cells 64 sets 8 csv 64 trades 867; listC cells 24 sets 1 csv 24 trades 512; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 15.6s listA 10.6s listB 5.6s listC 6.9s; segs [(20, 27), (28, 35)]
+wall gate fwd 39.4 s
+== round 1 binary A (/data/tk1116/gcl/alpha-grid-cl2)
+task wb s0 rc=0 wall 183.7s
+task y08 s0 rc=0 wall 72.3s
+SCREEN PASS: windows 2, level sets 15, cells/set 1, tasks 2 (procs 1 × threads 8, cap-gb 2), wall 256.0 s, our CPU 873 s, foreign CPU 0.0 % of ours, largest process RSS 10.42 GiB, picks 3
+== round 1 binary B (/data/tk1116/gcl/alpha-grid-par1)
+task wb s0 rc=0 wall 98.8s
+task y08 s0 rc=0 wall 39.6s
+SCREEN PASS: windows 2, level sets 15, cells/set 1, tasks 2 (procs 1 × threads 8, cap-gb 2), wall 138.5 s, our CPU 865 s, foreign CPU 0.0 % of ours, largest process RSS 7.26 GiB, picks 3
+== round 2 binary B (/data/tk1116/gcl/alpha-grid-par1)
+task wb s0 rc=0 wall 99.3s
+task y08 s0 rc=0 wall 38.2s
+SCREEN PASS: windows 2, level sets 15, cells/set 1, tasks 2 (procs 1 × threads 8, cap-gb 2), wall 137.5 s, our CPU 865 s, foreign CPU 0.0 % of ours, largest process RSS 7.68 GiB, picks 3
+== round 2 binary A (/data/tk1116/gcl/alpha-grid-cl2)
+task wb s0 rc=0 wall 193.8s
+task y08 s0 rc=0 wall 65.8s
+SCREEN PASS: windows 2, level sets 15, cells/set 1, tasks 2 (procs 1 × threads 8, cap-gb 2), wall 259.6 s, our CPU 840 s, foreign CPU 0.0 % of ours, largest process RSS 10.35 GiB, picks 3
+round 1: screen-cells.tsv equal (61 lines)
+round 2: screen-cells.tsv equal (61 lines)
