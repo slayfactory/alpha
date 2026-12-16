@@ -1,0 +1,8 @@
+cell x_e25_cn: 636 counted trades over 16 windows, 615 in the 16 monthly buckets, 21 in the 17th (the base row of TK-1108: 615 / 528 and +21 / +17)
+enter after the exit of the latest minus, any coin: 60 min: 16 of 615 (16 of 636); 120 min: 36 of 615 (36 of 636); 240 min: 65 of 615 (66 of 636)
+enter after the exit of the latest minus, same coin: 60 min: 0 of 615 (0 of 636); 120 min: 1 of 615 (1 of 636); 240 min: 1 of 615 (1 of 636)
+enter after the exit of the latest stop, any coin: 60 min: 5 of 615 (5 of 636); 120 min: 8 of 615 (8 of 636); 240 min: 14 of 615 (14 of 636)
+enter after the exit of the latest stop, same coin: 60 min: 0 of 615 (0 of 636); 120 min: 0 of 615 (0 of 636); 240 min: 0 of 615 (0 of 636)
+enter with 1 or more losses in a row behind them (ln = 1, before the first skip): 281 of 615 (295 of 636)
+enter with 2 or more losses in a row behind them (ln = 2, before the first skip): 121 of 615 (130 of 636)
+enter with 3 or more losses in a row behind them (ln = 3, before the first skip): 54 of 615 (60 of 636)

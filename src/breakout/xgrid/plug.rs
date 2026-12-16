@@ -977,6 +977,62 @@ pub fn weight_from(c: &xcols::ValCol, name: &str, rows: usize, window: &str) -> 
     })
 }
 
+// ───────────────────────────── the rules on past trades (TK-1114 part P) ─────────────────────────────
+
+/// A rule on past trades of the first-come pass as an entry of the registry: not a column of the tables but a column of the pass — its value for a signal is computed from the counted trades that
+/// had closed by then (`walk::fold_path`). It has the look-ahead class of a column known at the signal (its inputs end at or before the signal), is a family of its own in the trial counter
+/// (`path`) and, since the engine has no such key, is never compared with the engine: its reference is the independent reader's replay (`tools/p42/tk1114/pr_reader.py`).
+#[derive(Clone, Copy, Debug)]
+pub struct PathRule {
+    /// The spec key and the token of a cell line.
+    pub key: &'static str,
+    /// The name in the ledger (`columns_used`).
+    pub name: &'static str,
+    /// What the rule's inputs end at.
+    pub known_at: KnownAt,
+    /// The unit of the key's value in a spec.
+    pub unit: &'static str,
+}
+
+pub const PATH_RULES: [PathRule; 2] = [
+    PathRule {
+        key: super::spec::PATH_LN,
+        name: "path:ln",
+        known_at: KnownAt::Signal,
+        unit: "losses in a row (0 = off)",
+    },
+    PathRule {
+        key: super::spec::PATH_CD,
+        name: "path:cd",
+        known_at: KnownAt::Signal,
+        unit: "minutes after the close of a stop (0 = off)",
+    },
+];
+
+/// The registry entries of the rules a run uses, by ledger name.
+pub fn used_path_rules(src: &Source) -> Vec<String> {
+    let keys = src.path_rules_used();
+    PATH_RULES
+        .iter()
+        .filter(|r| keys.contains(&r.key))
+        .map(|r| r.name.to_string())
+        .collect()
+}
+
+/// What the ledger knows of the rules: the family `path`, not checked against the engine (it has no such key), not imported.
+pub fn path_infos() -> Vec<ColInfo> {
+    PATH_RULES
+        .iter()
+        .map(|r| ColInfo {
+            name: r.name.to_string(),
+            family: "path".to_string(),
+            checked: false,
+            imported: false,
+            asof_absent: false,
+        })
+        .collect()
+}
+
 // ───────────────────────────── the run ledger (the trial counter) ─────────────────────────────
 
 /// What a run knows of a column of the tables (from the `xcols*.json` of a window, without the data).

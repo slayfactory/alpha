@@ -1,0 +1,65 @@
+== 1 the plain cells: the book's lists against the engine's stored files
+plain cells with a reference: 53
+xgrid parity: 16 windows × 53 cells written to /data/tk1114/prc1/par
+parity: cells 848, engine trades 42431, missing in grid 0, extra in grid 0, different 6, max |Δ| money 3.803e+01 $
+   m05 px_trail0 ('INXUSDT', '16', '2604802178') [('exit_ms', '4406378300', '2864001831'), ('net', '75.70978831808566', '40.41794915271315')] d=3.529e+01
+   y09 px_trail0 ('XPLUSDT', '8', '1785746019') [('exit_ms', '2185399966', '2044945990'), ('kind', 'rt', 'forced'), ('net', '4.2072484322563355', '42.14302485409441')] d=3.803e+01
+== 2 the list run: every plain cell and its rule twins, --fc --dump, one thread, the kept lines on
+cells: 371 lines
+xgrid: 371 variants in 0.635 s = 5.843e2 variants/s on 1 threads (371 portfolio walks = 5.843e2 walks/s; cpu 0.63 s = 1.698e-3 s per exit config; 371 exit configs); invalid 0, with an unresolved lot 7; top 100 written
+list run wall 4.7 s
+kept files: 1, lines 205903
+== 3 the independent reader
+-- over the grid's own book lists (nets to the bit of an f32)
+reader replay (src par, tamper none): rule cells 318, candidates 205902, counted 178733, status 0/1/2/4/6 = 3862/178733/22007/1241/59, skipped by ln 22066 / cd 1300
+differences: candidate counts 0, candidate order 0, status 0, stop flag 0, net text 0, dump records 0 of 318 (missing 0)
+parity PASS
+-- over the engine's stored files (sets, order and statuses exact, money to float noise)
+reader replay (src xref, tamper none): rule cells 318, candidates 205902, counted 178372, status 0/1/2/4/6 = 4260/178372/21971/1240/59, skipped by ln 22030 / cd 1299
+differences: candidate counts 0, candidate order 0, status 406, stop flag 0, net text 0, dump records 6 of 318 (missing 0)
+   px_trail0__l1 y10 币安人生USDT 0 3669769038: reader status 0, grid 1
+   px_trail0__l1 y10 PORT3USDT 24 3677075776: reader status 0, grid 1
+   px_trail0__l1 y10 KDAUSDT 24 3715903019: reader status 0, grid 2
+   px_trail0__l1 y10 YBUSDT 4 3770228781: reader status 0, grid 1
+   px_trail0__l1 y10 RECALLUSDT 2 3843039377: reader status 0, grid 2
+   px_trail0__l1 y10 DOODUSDT 28 3898336907: reader status 0, grid 1
+   px_trail0__l1 y10 RVVUSDT 3 3996245313: reader status 0, grid 2
+   px_trail0__l1 y10 RVVUSDT 4 4023590403: reader status 0, grid 1
+   px_trail0__l1 y10 EVAAUSDT 10 4066330834: reader status 0, grid 1
+   px_trail0__l1 y10 YBUSDT 8 4085755308: reader status 0, grid 2
+   px_trail0__l1 y10 GIGGLEUSDT 5 4095906815: reader status 0, grid 1
+   px_trail0__l1 y10 PUFFERUSDT 34 4186364269: reader status 0, grid 1
+   px_trail0__l1 y10 BLESSUSDT 9 4198079784: reader status 0, grid 1
+   px_trail0__l1 y10 FUSDT 24 4214473324: reader status 0, grid 1
+   px_trail0__l1 y10 42USDT 0 4249926045: reader status 0, grid 1
+   px_trail0__l1 y10 4USDT 5 4288803623: reader status 0, grid 1
+   px_trail0__l1 y10 RVVUSDT 5 4295160052: reader status 0, grid 1
+   px_trail0__l1 y10 COMMONUSDT 2 4343086092: reader status 0, grid 2
+   px_trail0__l1 y10 UBUSDT 26 4346859779: reader status 0, grid 1
+   px_trail0__l1 y10 ATUSDT 0 4356001177: reader status 0, grid 1
+parity FAIL
+== 4 negative controls: the reader's rule changed on purpose must be found
+negative control: ln_plus1 — FOUND
+negative control: strict — NOT FOUND
+negative control: entry — NOT FOUND
+negative control: cd_le — NOT FOUND
+negative control: no_reset — FOUND
+negative control: stopless — FOUND
+== 5 the counted ceiling on the stored base cells (counts only)
+cell x_e25_cn: 636 counted trades over 16 windows, 615 in the 16 monthly buckets, 21 in the 17th (the base row of TK-1108: 615 / 528 and +21 / +17)
+enter after the exit of the latest minus, any coin: 60 min: 16 of 615 (16 of 636); 120 min: 36 of 615 (36 of 636); 240 min: 65 of 615 (66 of 636)
+enter after the exit of the latest minus, same coin: 60 min: 0 of 615 (0 of 636); 120 min: 1 of 615 (1 of 636); 240 min: 1 of 615 (1 of 636)
+enter after the exit of the latest stop, any coin: 60 min: 5 of 615 (5 of 636); 120 min: 8 of 615 (8 of 636); 240 min: 14 of 615 (14 of 636)
+enter after the exit of the latest stop, same coin: 60 min: 0 of 615 (0 of 636); 120 min: 0 of 615 (0 of 636); 240 min: 0 of 615 (0 of 636)
+enter with 1 or more losses in a row behind them (ln = 1, before the first skip): 281 of 615 (295 of 636)
+enter with 2 or more losses in a row behind them (ln = 2, before the first skip): 121 of 615 (130 of 636)
+enter with 3 or more losses in a row behind them (ln = 3, before the first skip): 54 of 615 (60 of 636)
+cell k5n_e25: 545 counted trades over 16 windows, 528 in the 16 monthly buckets, 17 in the 17th (the base row of TK-1108: 615 / 528 and +21 / +17)
+enter after the exit of the latest minus, any coin: 60 min: 13 of 528 (13 of 545); 120 min: 28 of 528 (28 of 545); 240 min: 47 of 528 (48 of 545)
+enter after the exit of the latest minus, same coin: 60 min: 0 of 528 (0 of 545); 120 min: 1 of 528 (1 of 545); 240 min: 1 of 528 (1 of 545)
+enter after the exit of the latest stop, any coin: 60 min: 3 of 528 (3 of 545); 120 min: 5 of 528 (5 of 545); 240 min: 10 of 528 (10 of 545)
+enter after the exit of the latest stop, same coin: 60 min: 0 of 528 (0 of 545); 120 min: 0 of 528 (0 of 545); 240 min: 0 of 528 (0 of 545)
+enter with 1 or more losses in a row behind them (ln = 1, before the first skip): 230 of 528 (241 of 545)
+enter with 2 or more losses in a row behind them (ln = 2, before the first skip): 104 of 528 (111 of 545)
+enter with 3 or more losses in a row behind them (ln = 3, before the first skip): 45 of 528 (50 of 545)
+rc=1

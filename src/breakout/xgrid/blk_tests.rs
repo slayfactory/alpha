@@ -1,7 +1,7 @@
 //! TK-1108 rung 8: the block tables (`blk.rs`) against the reference kernel and against rung 7's `sig_out` on random tapes, two lots a signal, random exit configs in blocks.
 
 use super::blk::Blk;
-use super::gt::Gt;
+use super::gt::{Gt, ResTab};
 use super::kernel::{resolve_fingerprints, sig_out, ExitC, Kernel, Memo2, Rule, RuleTab};
 use super::table::{walk_tape, Fnd, Lot, Meta, Sig, Table};
 use super::tests::{random_sets, tape, Rng};
@@ -406,5 +406,171 @@ fn run_group_tables_equal_the_blocks_own() {
     assert!(
         n_cmp > 20_000 && n_rule > 8_000 && from_gt > 100 && fell_back > 10,
         "compared {n_cmp}, rule {n_rule}, blocks from the tables {from_gt}, fell back {fell_back}"
+    );
+}
+
+/// Rung 12: the outcomes kept in the run's result table (`gt.rs`, `ResTab`) by one block are read by the next block, by a block of another worker (a second `Blk` on the same table) and by a
+/// worker in the verifying mode (which recomputes every outcome the table gives), and every outcome equals the plain block's, to the bit; the verifying worker finds no difference. Blocks of the
+/// same configs run again over the table find their outcomes in it (a table hit is counted), blocks of other configs find the ones they share.
+#[test]
+fn run_result_table_equals_the_blocks_own() {
+    let mut rng = Rng(0x7A21_C0DE_4B5D_9E13);
+    let s = Side::Short.s();
+    let (mut n_cmp, mut hits, mut writes, mut bad) = (0usize, 0u64, 0u64, 0u64);
+    let mut rk_used = 0usize;
+    for round in 0..30 {
+        let shape: Vec<(&'static str, String)> = random_sets(&mut rng, None)
+            .into_iter()
+            .filter(|(k, _)| matches!(*k, "latx" | "xs" | "slip"))
+            .collect();
+        let (tb, rules) = table(&mut rng, &shape, 6);
+        let view = View {
+            tb,
+            bucket: Vec::new(),
+            nsym: 0,
+            nkid: 0,
+            t0: 0,
+            name: String::new(),
+            rules,
+            masks: Vec::new(),
+            filt: Vec::new(),
+            wts: Vec::new(),
+        };
+        let mut cs: Vec<Option<ExitC>> = Vec::new();
+        for _ in 0..140 {
+            let sets = random_sets(&mut rng, Some(shape.as_slice()));
+            let c = params(&sets).and_then(|p| ExitC::new(&p.exit, s, 4).ok());
+            cs.push(c.map(|mut c| {
+                if rng.below(3) == 0 {
+                    c.rule = Some(rng.below(RULE_COLS as u64) as usize);
+                }
+                c
+            }));
+        }
+        resolve_fingerprints(&mut cs);
+        let all: Vec<ExitC> = cs.iter().flatten().cloned().collect();
+        let gt = Gt::from_configs_shared(std::slice::from_ref(&view), &all);
+        assert!(!gt.views.is_empty(), "round {round}: no tables");
+        // two workers and a verifier on one table; blocks of 35 configs, the second pass over the same blocks, a third over shifted blocks
+        let mut workers = [
+            Blk::new(true).lean(true).rung12(true),
+            Blk::new(true).lean(true).rung12(true),
+            Blk::new(true).lean(true).rung12(true).verify_res(true),
+        ];
+        let shifted: Vec<Option<ExitC>> = cs[17..].to_vec();
+        for (pass, blocks) in [
+            (0, cs.chunks(35).collect::<Vec<_>>()),
+            (1, cs.chunks(35).collect::<Vec<_>>()),
+            (2, shifted.chunks(35).collect::<Vec<_>>()),
+        ] {
+            for (bi, part) in blocks.into_iter().enumerate() {
+                let part: Vec<Option<ExitC>> = part.to_vec();
+                let mut own = Blk::new(true);
+                own.begin(&part);
+                let m1 = Memo2::default();
+                let w = &mut workers[(pass + bi) % 3];
+                w.begin_g(&part, Some(&gt));
+                assert!(w.from_tables(), "round {round}: a block's key is missing");
+                rk_used += w.rk_rows();
+                let m2 = Memo2::default();
+                for (i, sg) in view.tb.sigs.iter().enumerate() {
+                    own.signal(&part, (&view.tb, sg, i), &view.rules, &m1);
+                    w.signal_v(&part, (&view.tb, sg, i), &view.rules, &m2, gt.views.first());
+                    for (k, c) in part.iter().enumerate() {
+                        if c.is_none() {
+                            continue;
+                        }
+                        assert!(
+                            same(&own.tmp[k], &w.tmp[k]),
+                            "round {round} pass {pass} block {bi} signal {i} config {k}: own {:?} vs table {:?}",
+                            own.tmp[k],
+                            w.tmp[k]
+                        );
+                        n_cmp += 1;
+                    }
+                }
+            }
+        }
+        for w in &workers {
+            let (h, p, d) = w.shared_counts();
+            (hits, writes, bad) = (hits + h, writes + p, bad + d);
+        }
+    }
+    assert_eq!(
+        bad, 0,
+        "the verifying worker found {bad} outcomes that differ"
+    );
+    assert!(
+        n_cmp > 20_000 && hits > 2_000 && writes > 500,
+        "compared {n_cmp}, table hits {hits}, table writes {writes}"
+    );
+    assert!(
+        rk_used > 100,
+        "blocks that read the run's return table: {rk_used}"
+    );
+}
+
+/// Rung 12: the run's result table under eight threads that write and read the same keys at once: a read gives the value that was written under its key or nothing, never another key's value or a
+/// half-written one (the value is a function of the key, so any mix-up shows), and a key written by one thread is read by the others once the writers are done.
+#[test]
+fn result_table_gives_the_value_of_its_key_or_nothing() {
+    use super::kernel::LotOut;
+    let (lots, rbits) = (6usize, 6u32);
+    let tab = ResTab::with_lots(lots, rbits);
+    let of = |k1: u64, k2: u64| LotOut {
+        exit_ms: (k1 as i64).wrapping_mul(31) ^ k2 as i64,
+        kind: (k2 & 7) as u8,
+        takes: (k1 ^ k2) as u32,
+        unres: k2 & 1 == 1,
+        gross: f64::from_bits(k1.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 12) * 1e-300,
+        fees: -(k2 as f64),
+        funding: (k1 as f64) / 7.0,
+    };
+    let same_out = |a: &LotOut, b: &LotOut| {
+        (a.exit_ms, a.kind, a.takes, a.unres) == (b.exit_ms, b.kind, b.takes, b.unres)
+            && a.gross.to_bits() == b.gross.to_bits()
+            && a.fees.to_bits() == b.fees.to_bits()
+            && a.funding.to_bits() == b.funding.to_bits()
+    };
+    // 150 keys over 6 regions of 64 slots with 8 probes: some neighbourhoods fill, and then a write is dropped
+    let keys: Vec<(u64, u64)> = (0..150u64)
+        .map(|i| {
+            (
+                ((i % lots as u64) << 32) | (i * 7 % 40),
+                (i % 5) << 8 | (i % 3),
+            )
+        })
+        .collect();
+    let (wrong, found) = std::thread::scope(|sc| {
+        let hs: Vec<_> = (0..8usize)
+            .map(|t| {
+                let (tab, keys, of, same_out) = (&tab, &keys, &of, &same_out);
+                sc.spawn(move || {
+                    let (mut wrong, mut found) = (0usize, 0usize);
+                    for round in 0..200 {
+                        for (j, &(k1, k2)) in keys.iter().enumerate() {
+                            if (j + t + round) % 3 == 0 {
+                                tab.put(k1, k2, &of(k1, k2));
+                            }
+                            if let Some(o) = tab.get(k1, k2) {
+                                found += 1;
+                                wrong += usize::from(!same_out(&o, &of(k1, k2)));
+                            }
+                        }
+                    }
+                    (wrong, found)
+                })
+            })
+            .collect();
+        hs.into_iter()
+            .map(|h| h.join().unwrap())
+            .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+    });
+    assert_eq!(wrong, 0, "{wrong} reads gave another key's value");
+    assert!(found > 50_000, "only {found} reads found a value");
+    assert!(
+        tab.used() > 40 && tab.used() <= 150,
+        "slots used {}",
+        tab.used()
     );
 }
