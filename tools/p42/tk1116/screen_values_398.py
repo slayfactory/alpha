@@ -61,5 +61,42 @@ def main(a):
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--classes" not in sys.argv:
     sys.exit(main(sys.argv[1:]))
+
+
+# ---- the class table (`--classes`): which of the 105 build keys the screen answers ----
+GATED = {"tf", "k", "d", "n_bounce", "e", "e2", "natr_min", "t1h", "t24"}   # key families exercised by the byte gates (grid_gate.py, cells_gate.py)
+
+
+def classes(path):
+    rows = list(csv.DictReader(open(path, encoding="utf-8"), delimiter="\t"))
+    seen, tab = set(), {}
+    for r in rows:
+        if r["cls"] not in ("B1-LS", "B1-SIG", "B2", "B1-CA") or r["build"] in seen:
+            continue
+        seen.add(r["build"])
+        keys = [kv.split("=")[0] for kv in r["keys"].split()]
+        vals = [kv.split("=") for kv in r["keys"].split()]
+        c = tab.setdefault(r["cls"], dict(total=0, long=0, answered_gated=0, answered_ungated=0, off_axis=0))
+        c["total"] += 1
+        if r["side"] == "L":
+            c["long"] += 1
+        elif r["cls"] == "B1-CA" and any(k != "e" and (k not in AXES or float(v) not in [float(x) for x in AXES[k]]) for k, v in vals):
+            c["off_axis"] += 1
+        elif all(k in GATED for k in keys):
+            c["answered_gated"] += 1
+        else:
+            c["answered_ungated"] += 1
+    print("class\tbuild keys\tlong side (grid is short-only)\toff the grid's axes\tanswered, key family gated\tanswered, family not gated")
+    tot = dict(total=0, long=0, off_axis=0, answered_gated=0, answered_ungated=0)
+    for cl in ("B1-LS", "B1-SIG", "B1-CA", "B2"):
+        c = tab[cl]
+        print(f"{cl}\t{c['total']}\t{c['long']}\t{c['off_axis']}\t{c['answered_gated']}\t{c['answered_ungated']}")
+        for k in tot:
+            tot[k] += c[k]
+    print(f"sum\t{tot['total']}\t{tot['long']}\t{tot['off_axis']}\t{tot['answered_gated']}\t{tot['answered_ungated']}")
+
+
+if __name__ == "__main__" and "--classes" in sys.argv:
+    classes(sys.argv[1])
