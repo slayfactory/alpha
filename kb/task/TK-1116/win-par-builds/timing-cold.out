@@ -1,0 +1,39 @@
+binary f709c8e79158, cold line «a tf=30 k=2 d=0.87…», windows 16, rounds 3, modes cold warm, 2026-12-16T20:15:52Z
+CELL c1_1 wp=1 cold rc=0 wall 165.8 s; our CPU 948.4 s = 5.72 cores, idle share of 8 28 %; foreign CPU 0.0 s (alone); peak anon 7.8 GB, RSS-sum 7.9 GB, cgroup 9.2 GB; md5 equal 112 of 112; load before 2.49 5.11 5.03
+batches wall 124.0 s
+native columns wall 41.5 s
+CELL c1_2 wp=2 cold rc=0 wall 148.7 s; our CPU 973.4 s = 6.55 cores, idle share of 8 18 %; foreign CPU 0.0 s (alone); peak anon 15.1 GB, RSS-sum 15.2 GB, cgroup 15.5 GB; md5 equal 112 of 112; load before 4.71 5.42 5.18
+batches wall 146.0 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.3 s (after the last batch; the columns of the other windows ran beside the batches)
+!! cell c1_4: the machine never went quiet in 20 min
+-- cell c1_4 try 1 was contaminated or failed, repeating
+CELL c1_4 wp=4 cold rc=0 wall 140.3 s; our CPU 1051.1 s = 7.49 cores, idle share of 8 6 %; foreign CPU 0.0 s (alone); peak anon 24.3 GB, RSS-sum 24.4 GB, cgroup 24.6 GB; md5 equal 112 of 112; load before 2.06 3.83 4.64
+batches wall 134.6 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 5.4 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL c2_2 wp=2 cold rc=0 wall 160.6 s; our CPU 1009.4 s = 6.29 cores, idle share of 8 21 %; foreign CPU 0.0 s (alone); peak anon 14.6 GB, RSS-sum 14.7 GB, cgroup 16.4 GB; md5 equal 112 of 112; load before 3.28 4.86 5.52
+batches wall 157.9 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.4 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL c2_4 wp=4 cold rc=0 wall 133.0 s; our CPU 1006.7 s = 7.57 cores, idle share of 8 5 %; foreign CPU 0.0 s (alone); peak anon 23.0 GB, RSS-sum 23.1 GB, cgroup 24.7 GB; md5 equal 112 of 112; load before 5.34 6.13 5.95
+batches wall 130.6 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.2 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL c2_1 wp=1 cold rc=0 wall 175.8 s; our CPU 959.7 s = 5.46 cores, idle share of 8 32 %; foreign CPU 0.0 s (alone); peak anon 7.8 GB, RSS-sum 7.8 GB, cgroup 10.7 GB; md5 equal 112 of 112; load before 12.39 11.31 8.12
+batches wall 137.5 s
+native columns wall 38.0 s
+CELL c3_4 wp=4 cold rc=0 wall 119.5 s; our CPU 904.0 s = 7.56 cores, idle share of 8 5 %; foreign CPU 0.0 s (alone); peak anon 23.4 GB, RSS-sum 23.5 GB, cgroup 25.2 GB; md5 equal 112 of 112; load before 5.10 8.81 7.78
+batches wall 116.8 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.4 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL c3_1 wp=1 cold rc=0 wall 175.7 s; our CPU 983.0 s = 5.59 cores, idle share of 8 30 %; foreign CPU 0.0 s (alone); peak anon 7.8 GB, RSS-sum 7.8 GB, cgroup 10.7 GB; md5 equal 112 of 112; load before 11.68 11.97 9.25
+batches wall 135.1 s
+native columns wall 40.3 s
+CELL c3_2 wp=2 cold rc=0 wall 151.2 s; our CPU 999.7 s = 6.61 cores, idle share of 8 17 %; foreign CPU 0.0 s (alone); peak anon 14.5 GB, RSS-sum 14.6 GB, cgroup 16.3 GB; md5 equal 112 of 112; load before 3.90 8.39 8.39
+batches wall 148.7 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.2 s (after the last batch; the columns of the other windows ran beside the batches)
+batches wall 159.9 s
+native columns wall 53.2 s
+-- cell w1_1 try 1 was contaminated or failed, repeating
+batches wall 141.7 s
+native columns wall 39.3 s
+binary f709c8e79158, cold line «a tf=30 k=2 d=0.87…», windows 16, rounds 3, modes cold warm, 2026-12-16T20:05:42Z
+CELL c1_1 wp=1 cold rc=0 wall 327.8 s; our CPU 1116.1 s = 3.40 cores, idle share of 8 57 %; foreign CPU 153.2 s (CONTAMINATED); peak anon 7.9 GB, RSS-sum 7.9 GB, cgroup 10.5 GB; md5 equal 112 of 112; load before 3.20 3.03 3.13
+batches wall 271.6 s
+native columns wall 55.9 s
