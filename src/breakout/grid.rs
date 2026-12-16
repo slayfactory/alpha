@@ -591,10 +591,6 @@ struct Thr {
 }
 
 impl Thr {
-    fn new() -> Thr {
-        Thr::on(&Axes::default())
-    }
-
     /// Пороги на заданных осях, в единицах движка (`natr_min_pm · 1000`, `t1h_u`, `t24_u`).
     fn on(ax: &Axes) -> Thr {
         Thr {

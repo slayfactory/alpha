@@ -161,7 +161,7 @@ fn row_with(sigs: [Option<(u32, i64)>; MAXE]) -> Row {
 
 #[test]
 fn steps_of_e_share_a_slot_by_tick_and_by_zone_unless_the_outcome_is_zone_blind() {
-    let thr = Thr::new();
+    let thr = Thr::on(&Axes::default());
     // три ступени e с одним тиком 7 и разными зонами, четвёртая — другой тик
     let row = || {
         row_with([
@@ -512,7 +512,7 @@ fn thresholds_follow_the_given_axes_in_engine_units() {
     p.set("t24", "2000").unwrap();
     assert_eq!(thr.t1h[1], p.sig.t1h_u);
     assert_eq!(thr.t24[1], p.sig.t24_u);
-    let d = Thr::new();
+    let d = Thr::on(&Axes::default());
     assert_eq!(d.natr.len(), NATR.len());
     assert_eq!(d.t1h.len(), T1H.len());
     assert_eq!(d.t24.len(), T24.len());
