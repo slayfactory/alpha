@@ -1,0 +1,8 @@
+binary 34fa7b07; master scripts /dev/shm/tk1115rs/cm, branch scripts /dev/shm/tk1115rs/cn; reps 1, cells cold; /data free 14G
+PASS cold_m1 rc=0 wall 84.4 s = 42.7 lists/hour; our CPU 611.4 s, foreign CPU 0.0 s (alone); load before 2.66 6.45 6.86, after 9.58 8.00 7.38; arm m; env:  P42_ROWCACHE=; /data free 14G
+  rowcache counters:
+PASS cold_r1 rc=0 wall 89.4 s = 40.3 lists/hour; our CPU 640.9 s, foreign CPU 0.0 s (alone); load before 8.18 7.76 7.31, after 10.88 9.06 7.83; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=; /data free 14G
+  rowcache counters:
+PAIR cold rep 1: windows 16, equal by coin name 16 (cmp rc 0); answer md5 df2e394ab86d / df2e394ab86d equal
+EQUIV cold rep 1: rc 0, files 96 digest e3a9679be8a904bebb0df7d2e62d7b0f
+TIMING-DONE

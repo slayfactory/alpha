@@ -3,7 +3,7 @@
 # run ALONE (waits for a quiet machine; a pass with foreign CPU over 6 % of ours is repeated). Sets, work dirs and the row caches on tmpfs (nothing is written to /data).
 #   systemd-run --unit=tk1115rs-timing --collect -p MemoryMax=20G -p Nice=10 bash rs_timing.sh      (UNIT below must match the unit's name)
 # env: CODE_M (a `git archive master tools/p42` tree: <dir>/tools/p42/…), CODE_N (the branch tree, default: this file's own tree), BIN, FEAT, OLD (the list dir of the equality / timing passes), MOD (the changed list),
-#      T (tmpfs root), REPS (3), CELLS (cold warm mod), UNIT, KEEP (0: after a pass only the digests by coin name are kept, the set is deleted — 3 GB of tmpfs a pass count against the unit; 1: both sets are kept for the full compare), EQUIV_DIR (KEEP=1 only: the formal `guard.py equiv` over every pair, a private ledger in <dir>/reg; GUARD = the guard.py to use)
+#      T (tmpfs root), REPS (3), CELLS (cold warm mod), UNIT, NOCACHE (1: no row cache; CELLS=cold only), KEEP (0: after a pass only the digests by coin name are kept, the set is deleted — 3 GB of tmpfs a pass count against the unit; 1: both sets are kept for the full compare), EQUIV_DIR (KEEP=1 only: the formal `guard.py equiv` over every pair, a private ledger in <dir>/reg; GUARD = the guard.py to use)
 # per rep and cell, both arms (the arm that goes first alternates by rep): `m` = master scripts, `r` = RESTRICT_SYMS=1 on this branch's scripts, the same binary, the same list, the same feature.
 #   cold  = an empty row cache         warm = the cache the cold pass of the same arm filled, the same list         mod = a changed list on a COPY of that warm cache (the real use: the coins of the list move)
 # after each pair: `cmp_bynames.py` over the 16 windows (tables by coin name: `sym` remapped, everything else md5) and the lane's answer (answer.txt and signal_null.txt, with the wall seconds and the set name removed) md5.
@@ -15,6 +15,7 @@ BIN=${BIN:-/data/tk1115/alpha-ls2-plain}; FEAT=${FEAT:-/data/tk1116/reh/feat/rh1
 OLD=${OLD:-/data/tk1115ll/dump16/lists}; MOD=${MOD:-/data/tk1117/lists-mod}
 T=${T:-/dev/shm/tk1115rs/t}; REPS=${REPS:-3}; CELLS=${CELLS:-cold warm mod}; UNIT=${UNIT:-tk1115rs-timing.service}
 mkdir -p "$T"; RCM=$T/rcm; RCR=$T/rcr
+[ "${NOCACHE:-0}" = 1 ] && { RCM=; RCR=; }   # NOCACHE=1: P42_ROWCACHE is empty = the row cache is off (the `cold` cell only; the `equiv` run keeps two sets and has no room for two caches)
 cpu_busy() { read -r _ a b c d e f g h _ < /proc/stat; t1=$((a+b+c+d+e+f+g+h)); i1=$((d+e)); sleep 5; read -r _ a b c d e f g h _ < /proc/stat; t2=$((a+b+c+d+e+f+g+h)); i2=$((d+e)); echo $(( 100*((t2-t1)-(i2-i1))/(t2-t1) )); }
 quiet() { local ok=0; for i in $(seq 1 36); do b=$(cpu_busy); if [ "$b" -lt 8 ]; then ok=$((ok+1)); [ $ok -ge 2 ] && return 0; else ok=0; fi; done; echo "NOT QUIET (busy $b %)"; return 1; }
 busy_j() { read -r _ a b c d e f g h i _ < /proc/stat; echo $((a+b+c+f+g+h)); }   # user nice system irq softirq steal (jiffies, no idle / iowait)
