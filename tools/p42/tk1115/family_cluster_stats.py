@@ -176,7 +176,9 @@ def fmt_row(label: str, d: dict) -> list:
     for k, v in d["K"].items():
         dj, tl, sm = v["disjoint"], v["tail"], v["scale_model"]
         rows.append(f"  K = {k:>2}: disjoint families {dj['hits_one_cut']} of {dj['families']} at p <= 0.05 = {100 * dj['share_one_cut']:.1f} % (95 % CI {100 * dj['ci95'][0]:.1f}-{100 * dj['ci95'][1]:.1f} %; mean over 500 cuts {100 * dj['share_mean_over_500_cuts']:.1f} %); "
-                    f"tail: c_K {tl['c_K']:.2f}, {tl['real_above']} of {tl['of']} real z above it, false family rate {100 * tl['false_family_rate']:.1f} % (95 % CI {100 * tl['false_family_rate_ci95'][0]:.1f}-{100 * tl['false_family_rate_ci95'][1]:.1f} %)")
+                    f"tail: c_K {tl['c_K']:.2f}, {tl['real_above']} of {tl['of']} real z above it, false family rate {100 * tl['false_family_rate']:.1f} % (95 % CI {100 * tl['false_family_rate_ci95'][0]:.1f}-{100 * tl['false_family_rate_ci95'][1]:.1f} %); "
+                    f"model (spread x {sm['spread_matched']['lambda']:.2f}, CI {sm['spread_matched']['lambda_ci95'][0]:.2f}-{sm['spread_matched']['lambda_ci95'][1]:.2f}): {100 * sm['spread_matched']['false_family_rate']:.1f} % "
+                    f"({100 * sm['spread_matched']['false_family_rate_ci95'][0]:.1f}-{100 * sm['spread_matched']['false_family_rate_ci95'][1]:.1f} %); level-matched (x {sm['mean_matched']['lambda']:.2f}): {100 * sm['mean_matched']['false_family_rate']:.1f} %")
     return rows
 
 
