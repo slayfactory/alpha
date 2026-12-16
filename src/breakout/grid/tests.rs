@@ -574,6 +574,18 @@ fn cell_keys_follow_the_given_threshold_axes() {
     );
 }
 
+/// TK-1116 (`--side`): `short` / `long`, прочее — отказ; дамп клетки называется как у `breakout tick`.
+#[test]
+fn side_option_and_dump_file() {
+    assert!(matches!(side_of("short"), Ok(Side::Short)));
+    assert!(matches!(side_of("long"), Ok(Side::Long)));
+    for bad in ["", "Short", "both", "buy"] {
+        assert!(side_of(bad).is_err(), "{bad}");
+    }
+    assert_eq!(dump_file(Side::Short), "short-trades.csv");
+    assert_eq!(dump_file(Side::Long), "long-trades.csv");
+}
+
 /// verifier TK-1116: ключ `sw` в списке клеток — отказ (отметка «уровень израсходован» одна на `(монета, уровень)`, сметание и родитель делили бы её); без `sw` — пропуск.
 #[test]
 fn list_mode_refuses_the_sweep_rule() {

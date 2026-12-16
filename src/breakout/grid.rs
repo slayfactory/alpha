@@ -24,6 +24,8 @@
 //! клетка списка — отдельное задание (потоки делят клетки, а не 19 200 клеток набора). Без `--cells` — все клетки, как прежде. Запись клетки и `short-trades.csv` совпадают с полным проходом байт в байт (гейт `cells_gate.py`).
 //! TK-1116: оси порогов клетки — параметры (`--natr-axis / --t1h-axis / --t24-axis`, по возрастанию, не более `MAXAX` значений, по умолчанию `NATR / T1H / T24`; `Axes`): значения вне стандартных осей
 //! (`natr_min` 0.6 / 0.8 / 1.0, `t1h` 0.1 … 10, `t24` 200 … 2000) — те же ранги порогов, то же правило `v >= порог`, что у движка; индексы `--cells` / `--dump` читаются по осям запуска, `axes.json` хранит их.
+//! Сторона — параметр (`--side short|long`, `GridOpts::side`; по умолчанию short): код сигналов, уровней и исходов от стороны зависит только через `Side` (знак `s` длинной системы координат), дамп — `<сторона>-trades.csv`;
+//! гейт против `breakout tick` с `P42_SIDES=<сторона>` — `axes_gate.py`.
 //! `--cells` отказывает набору с ключом `sw` (`list_mode_refusal`): сигнал сметания расходует уровень отдельно от родителя, таблица сетки этого не хранит.
 
 use super::data::{self, Sym, MIN_MS, SCALE};
@@ -192,6 +194,8 @@ pub struct GridOpts {
     pub natr_axis: Vec<f64>,
     pub t1h_axis: Vec<f64>,
     pub t24_axis: Vec<f64>,
+    /// TK-1116: сторона сделок — `Side::Short` (по умолчанию) или `Side::Long`; одна сторона на запуск, как `P42_SIDES`.
+    pub side: Side,
 }
 
 /// Строка таблицы кандидат-минут «широкого» задания.
@@ -871,6 +875,20 @@ fn in_pass(en: &Ent, ni: usize, ti: usize, t24i: usize, wi: usize, keep_dropped:
         && (!en.drop || keep_dropped)
 }
 
+/// TK-1116: `--side short|long` — одна сторона на запуск (как `P42_SIDES` у `breakout tick`).
+pub fn side_of(s: &str) -> Result<Side> {
+    match s {
+        "short" => Ok(Side::Short),
+        "long" => Ok(Side::Long),
+        other => bail!("grid: --side short|long, получено «{other}»"),
+    }
+}
+
+/// Файл сделок клетки в `--dump`: как у `breakout tick` (`write_outputs`), `<сторона>-trades.csv`.
+fn dump_file(side: Side) -> String {
+    format!("{}-trades.csv", side.name())
+}
+
 /// TK-1116 (`--cells`): ключи набора, которых список клеток не поддерживает. `sw` (правило «сметания», `TSig::sw`): сигнал, рождённый им, несёт `sw.own` и в движке расходует уровень отдельно от родителя
 /// (`run.rs`: ключ уровня `… | sw.own << 31`), а таблица сетки `sw` не хранит и держит одну отметку «уровень израсходован» на `(монета, уровень)` — родитель и сметание делили бы её (verifier TK-1116). Отказ до тяжёлой работы.
 fn list_mode_refusal(id: &str, p: &Params) -> Result<()> {
@@ -1024,7 +1042,7 @@ pub fn run(o: GridOpts) -> Result<()> {
         syms.len(),
         t0.elapsed().as_secs_f64()
     );
-    let side = Side::Short;
+    let side = o.side;
     let cx = Ctx {
         syms: &syms,
         src: &src,
@@ -1272,10 +1290,8 @@ pub fn run(o: GridOpts) -> Result<()> {
                     if let Some(label) = dump.get(&(ls_id.clone(), [ei, e2i, ni, ti, t24i, wi])) {
                         let d = o.out.join("dump").join(label);
                         let _ = fs::create_dir_all(&d);
-                        let _ = fs::write(
-                            d.join("short-trades.csv"),
-                            trades_csv(&syms, &sc.acc, &outf),
-                        );
+                        let _ =
+                            fs::write(d.join(dump_file(side)), trades_csv(&syms, &sc.acc, &outf));
                     }
                 }
             }
@@ -1306,7 +1322,7 @@ pub fn run(o: GridOpts) -> Result<()> {
     cells_f.flush()?;
     // оси и наборы — для читателя `cells.bin` (индекс оси e не равен значению, когда ось задана)
     let axes = serde_json::json!({
-        "e": e_axis, "e2": E2, "natr_min": ax.natr, "t1h": ax.t1h, "t24": ax.t24,
+        "e": e_axis, "e2": E2, "natr_min": ax.natr, "t1h": ax.t1h, "t24": ax.t24, "side": side.name(),
         "win": (0..NW).map(|w| { let (a, b) = win_of(w); [a, b] }).collect::<Vec<_>>(),
         "segs": o.segs.iter().map(|s| [s.0, s.1]).collect::<Vec<_>>(),
         "seg_bytes": SEG_BYTES,

@@ -184,6 +184,9 @@ pub enum BreakoutCommand {
         /// TK-1116: ось t24 (по умолчанию 20,50,100; значения > 0: `t24 = 0` в движке — правило выключено), как `--natr-axis`.
         #[arg(long, value_delimiter = ',')]
         t24_axis: Vec<f64>,
+        /// TK-1116: сторона сделок `short` (по умолчанию) или `long`; одна сторона на запуск (`P42_SIDES` у `breakout tick`). Дамп клетки — `<сторона>-trades.csv`.
+        #[arg(long, default_value = "short")]
+        side: String,
     },
     /// TK-1108: the grid engine — exit × portfolio variants (hundreds of millions in one run) over per-signal tables that `breakout tick` writes with `P42_XTABLE=<dir>`
     /// (`kb/task/TK-1108/format.md`). `--check` compares the table's base config with the engine's own outcomes, `--parity` writes per-trade files of the `--variants` cell lines.
@@ -683,7 +686,9 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             natr_axis,
             t1h_axis,
             t24_axis,
+            side,
         } => {
+            let side = super::grid::side_of(&side)?;
             let mut sg = Vec::new();
             for s in &segs {
                 let (a, b) = s
@@ -716,6 +721,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 natr_axis,
                 t1h_axis,
                 t24_axis,
+                side,
             })
         }
         BreakoutCommand::Xgrid {
