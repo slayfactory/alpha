@@ -100,6 +100,13 @@ def split(rows, t0_ms, own_hi_date=None, mode="span", universe=None):
     return kept, cnt
 
 
+def restricted_universe(universe, kept, extra=()):
+    """TK-1115 part RS: the coins a window's engine run needs = the coins of its kept list rows + `extra` (the reference coins), cut from the window's universe `universe` (a list, its order kept: the
+    engine sorts by name, so the relative order of the coins, and with it every tie between two coins, stays the one of the full universe). A coin of `extra` that the universe does not hold is left out."""
+    need = {r[1] for r in kept} | set(extra)
+    return [c for c in universe if c in need]
+
+
 def write_list(path, rows):
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(",".join(HEADER) + "\n")
@@ -137,6 +144,8 @@ def main(argv=None):
     s.add_argument("--mode", default="span", choices=["span", "window"])
     s.add_argument("--window", default="?")
     s.add_argument("--symbols", default="", help="the window's coin universe (comma / white space separated); rows of other coins are dropped and counted")
+    s.add_argument("--restrict-out", default="", help="TK-1115 part RS: write the comma-joined coins the window's run needs (coins of the kept rows + --restrict-extra, in the order of --symbols) to this file")
+    s.add_argument("--restrict-extra", default="BTCUSDT,ETHUSDT", help="reference coins that stay in a restricted universe (when the window's universe holds them)")
     d = sp.add_parser("from-dump")
     d.add_argument("--dump", required=True)
     d.add_argument("--t0", required=True)
@@ -151,6 +160,14 @@ def main(argv=None):
             if not kept:
                 raise ListError(f"window {a.window}: no row of the list falls in the window (t0 {a.t0}, mode {a.mode})")
             write_list(a.out, kept)
+            if a.restrict_out:
+                full = a.symbols.replace(",", " ").split()
+                if not full:
+                    raise ListError("--restrict-out needs --symbols (the universe to cut from)")
+                keep = restricted_universe(full, kept, a.restrict_extra.replace(",", " ").split())
+                with open(a.restrict_out, "w", encoding="utf-8", newline="") as f:
+                    f.write(",".join(keep) + "\n")
+                print(f"siglist {a.window}: restricted universe {len(keep)} of {len(full)} coins", file=sys.stderr)
             print(
                 f"siglist {a.window}: file rows {c['rows']}, kept {c['kept']} (grid ms = epoch ms - {t0}), before the first signal day {c['before_start']}, after the last owned day {c['after_end']}, long {c['long']} (dropped), not in the window's universe {c['not_in_universe']} (dropped)",
                 file=sys.stderr,

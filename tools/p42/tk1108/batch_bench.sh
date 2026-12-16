@@ -12,6 +12,7 @@
 #       batch-ext    TK-1115 part LL: one batch table built from a SIGNAL LIST instead of phase 1 (`--ext-entries`; no phase 1, no signal cache, no P42_SIGSX_ONLY — the engine refuses them with the list; the engine's
 #                    per-variant portfolio run stays, as in batch-full). env EXT_LIST: a file in epoch ms for ALL windows (the window takes its rows from its grid start to the end of its last owned day,
 #                    `siglist.py split --mode span`) or a DIRECTORY with `<window>.csv` (one window's own stream, `--mode window`). The converted file stays at `<out>/list.csv`.
+#      RESTRICT_SYMS=1 (batch-ext only, default 0, TK-1115 part RS): `--symbols` = the coins of the window's list rows + RESTRICT_EXTRA (BTCUSDT,ETHUSDT) cut from the window's universe (`siglist.py --restrict-out`)
 # env: THREADS (8), SIGC (signal cache dir, default /data/tk1108b/sigcache), HORIZON_H (72), CAP_GB (8), WINDOWS_SH, LOCK_HELD (1: the caller holds the engine lock — TK-1115 part LS, several windows at once under ONE hold)
 set -uo pipefail
 BIN=${1:?binary}; VAR=${2:?variants file}; w=${3:?window}; MODE=${4:?mode}; OUT=${5:?out dir}
@@ -41,8 +42,10 @@ case $MODE in
     XE=(P42_XBATCH=$OUT/batch P42_LEAN_BARS=${LEAN_BARS:-1}); SIGC=""   # TK-1115 part LS: the minute bars of the list's coins only (LEAN_BARS=0: all of the universe, as before)
     [ -n "${EXT_LIST:-}" ] || { echo "FAIL batch-ext needs EXT_LIST (a list file in epoch ms, or a directory of <window>.csv)"; exit 2; }
     if [ -d "$EXT_LIST" ]; then LSRC="$EXT_LIST/$w.csv"; LMODE=window; else LSRC=$EXT_LIST; LMODE=span; fi
-    python3 "$(dirname "${BASH_SOURCE[0]}")/../tk1115/siglist.py" split --list "$LSRC" --t0 "${P42_WT0[$w]}" --own "${OWN[$w]}" --mode $LMODE --window $w --symbols "$SY" --out "$OUT/list.csv" 2> "$OUT/siglist.txt"
+    RSA=(); [ "${RESTRICT_SYMS:-0}" = 1 ] && RSA=(--restrict-out "$OUT/symbols-restricted.txt" --restrict-extra "${RESTRICT_EXTRA:-BTCUSDT,ETHUSDT}")   # TK-1115 part RS: opt-in (default off)
+    python3 "$(dirname "${BASH_SOURCE[0]}")/../tk1115/siglist.py" split --list "$LSRC" --t0 "${P42_WT0[$w]}" --own "${OWN[$w]}" --mode $LMODE --window $w --symbols "$SY" --out "$OUT/list.csv" "${RSA[@]}" 2> "$OUT/siglist.txt"
     rc=$?; cat "$OUT/siglist.txt" >&2; [ $rc = 0 ] || { echo "FAIL siglist $w"; exit 2; }
+    [ "${RESTRICT_SYMS:-0}" = 1 ] && { SY=$(cat "$OUT/symbols-restricted.txt") && [ -n "$SY" ] || { echo "FAIL restricted universe $w"; exit 2; }; }   # the engine's `--symbols` = the coins of this window's rows + BTCUSDT, ETHUSDT (universe order)
     EXTA=(--ext-entries "$OUT/list.csv") ;;
   *) echo "mode?"; exit 2 ;;
 esac

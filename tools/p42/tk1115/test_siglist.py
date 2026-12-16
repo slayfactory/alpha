@@ -125,6 +125,27 @@ def test_cli_split_writes_the_engine_file_and_says_what_it_dropped(tmp_path):
     assert r2.returncode == 2 and "no row of the list falls in the window" in r2.stderr
 
 
+def test_restricted_universe_is_the_rows_coins_plus_the_reference_coins_in_the_universe_order(tmp_path):
+    uni = ["AAA", "BTCUSDT", "CCC", "DDD", "ETHUSDT", "ZZZ"]
+    kept = [(1, "ZZZ", 5, "short", 1), (2, "CCC", 6, "short", 1), (3, "ZZZ", 7, "short", 1)]
+    assert S.restricted_universe(uni, kept, ["BTCUSDT", "ETHUSDT"]) == ["BTCUSDT", "CCC", "ETHUSDT", "ZZZ"]
+    assert S.restricted_universe(uni, kept, ["BTCUSDT", "SOLUSDT"]) == ["BTCUSDT", "CCC", "ZZZ"]   # a reference coin the universe does not hold is left out, never added
+    assert S.restricted_universe(["A"], [], []) == []
+
+
+def test_cli_split_restrict_out_writes_the_cut_universe_and_default_is_off(tmp_path):
+    src = lst(tmp_path, [(1, "CCC", T0_MS + 15 * DAY + 1000, "short", 5), (2, "DDD", T0_MS + 16 * DAY, "short", 6), (3, "AAA", T0_MS - 5, "short", 6)])
+    out, res = tmp_path / "out.csv", tmp_path / "syms.txt"
+    base = [sys.executable, "-I", os.path.join(HERE, "siglist.py"), "split", "--list", src, "--t0", T0, "--own", "2025-10-01,2025-10-31", "--out", str(out), "--window", "y10", "--symbols", "AAA,BTCUSDT,CCC,DDD,ETHUSDT,ZZZ"]
+    r = subprocess.run(base, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert not res.exists() and "restricted" not in r.stderr
+    r = subprocess.run(base + ["--restrict-out", str(res)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert res.read_text(encoding="utf-8") == "BTCUSDT,CCC,DDD,ETHUSDT\n"   # AAA's only row is before the first signal day: its coin is not needed
+    assert "restricted universe 4 of 6 coins" in r.stderr
+
+
 @pytest.mark.skipif(os.name != "posix", reason="the scripts run on srv (a Windows `bash` on PATH is WSL)")
 @pytest.mark.parametrize("script", ["build_set.sh", "idea.sh", "dump_lists.sh", os.path.join("..", "tk1108", "batch_bench.sh")])
 def test_the_list_lane_scripts_parse_and_the_help_names_the_list_option(script):
