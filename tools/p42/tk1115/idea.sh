@@ -17,6 +17,7 @@
 # env: SET (vf5)  BIN (/data/tk1115/alpha-l-plain)  THREADS (8)  QS (25 50 75: the quantiles of a threshold)  OPS (hi lo: `hi` keeps value <= fv, `lo` keeps value >= fv)  FU (1)  PROBE (error; warn|off need ALLOW_UNCHECKED=1)
 #      ALLOW_UNCHECKED=1 (run a feature whose known_at is not checked: a values.csv without asof_ms, PROBE=warn|off; the answer header and the ledger line say «UNCHECKED known_at»)
 #      NULL_DRAWS (400: the sign-flip null with re-selection)  SIGNULL_DRAWS (400: the same-count month-stratified null of the mask axis)  SIGNULL_CELLS (8: best rows it judges)  TAG  WORKROOT
+#   CUBE=<dir>  the feature reads the signal cube (TK-1116: `w.cube.pre / pre1s / path / fills / btc_close`, `cube_feat.py`); the cube must be written for the SAME tables (`breakout xcols --cube`)
 #   SIGLIST (part LL)  the signals come from a LIST (`id,sym,sig_ms,side,lp_e8`, epoch ms, short side; `id` = the level number of the coin, the same on every signal of a level; give every candidate the definition makes, the ones
 #      that do not trade too). One file for all windows, or a directory of `<window>.csv` (the stream of ONE window, e.g. `dump_lists.sh`'s). The set is built from the list by `build_set.sh` (the engine's `--ext-entries`, no phase 1,
 #      no engine rebuild), named `list_<sha of the list>` (SET=… to name it), cached: the same list again skips the tables. BIN must be a binary of master with TK-1115 part LL. LIST_TEMPLATE (u16: windows, base line, spec,
@@ -85,7 +86,12 @@ stage setup
 
 # ── feature: outside the engine ──
 FEAT_ARGS=(--probe "$PROBE"); [ "${ALLOW_NATIVE:-0}" = 1 ] && FEAT_ARGS+=(--allow-native-names); [ "${ALLOW_UNCHECKED:-0}" = 1 ] && FEAT_ARGS+=(--allow-unchecked); [ "$PLAN" = wt ] && FEAT_ARGS+=(--wt-controls "$WT_CTRL")
-$LIB feat --tables "$SETDIR/tables.tsv" --indir "$IN" --feature "$FEATURE" --out "$RUN/ftab" "${FEAT_ARGS[@]}" || exit $?
+if [ -n "${CUBE:-}" ]; then   # TK-1116 hand-off: the feature may read the signal cube (`w.cube`, see cube_feat.py); its guard refuses a read of data after the entry unless KNOWN_AT says so
+  [ -d "$CUBE" ] || fail "no cube directory $CUBE"
+  python3 "$HERE/cube_feat.py" --cube "$CUBE" --tables "$SETDIR/tables.tsv" --indir "$IN" --feature "$FEATURE" --out "$RUN/ftab" "${FEAT_ARGS[@]}" || exit $?
+else
+  $LIB feat --tables "$SETDIR/tables.tsv" --indir "$IN" --feature "$FEATURE" --out "$RUN/ftab" "${FEAT_ARGS[@]}" || exit $?
+fi
 stage feature
 
 # ── import: the engine's no-build importer, one process a window, beside links to the set's tables ──
