@@ -8,7 +8,7 @@ The generic half of the alpha workflow, kept at the user level so a new project 
 
 | source | installed to | what |
 |---|---|---|
-| `agents/*.md` | `~/.claude/agents/` | executor, verifier, critic, turbo-critic, reader, light (same model and effort as `.claude/agents/`) |
+| `agents/*.md` | `~/.claude/agents/` | executor, verifier, critic, turbo-critic, reader, light (same model and effort as `.claude/agents/`); children start by `mcp__t3-code__delegate_task` (default, survives /clear; effort via `target.options.effort`), the native Agent only outside T3; never /clear while a native Agent child is live |
 | `skills/poteto-portable/` | `~/.claude/skills/poteto-portable/` | poteto-mode without alpha paths (named differently on purpose: a user-level skill beats a project one of the same name) |
 | `hooks/workflow_hooks.py` | `~/.claude/hooks/` | answer length 5/1/10 + 20 words a line / 80 in all, go-question, agree-opener, child report ≤ 5 lines in English, child title, short handoff + one /clear line at 265k (main chat and children; a child never asks), owner reply ≤ 5 lines / 20 words a line / 80 words; spawn gate (agent-file role, owner words, Split, effort, brief size, Replan from v3, T3 spawn tools, children do not spawn); force-push of the default branch; artifact only on request; SubagentStop: item parity, record lines, reader 15 / light 3 |
 | `hooks/shared_checks.py`, `child_limit.py`, `owner_lexicon.py` | `~/.claude/hooks/` | shared with the alpha hook: numbered items of a brief, the six record lines, the shell parser / default branch; the child limit; first line, hashes, dead-end words, /clear, event-turn silence |
