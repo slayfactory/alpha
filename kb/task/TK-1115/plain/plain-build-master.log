@@ -1,0 +1,7 @@
+rbuild: id=3433932 prio=1, отмена: bash /opt/rbuild/cancel.sh 3433932
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 16G, target 1388 МБ
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 2m 04s
+b4c3fdef126f0b8814606681a9b11a8d  /data/tk1115p/alpha-master
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

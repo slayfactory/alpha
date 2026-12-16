@@ -1,0 +1,6 @@
+rbuild: id=3434687 prio=1, отмена: bash /opt/rbuild/cancel.sh 3434687
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 12G, target 1388 МБ
+    Checking alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 1m 00s
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0
