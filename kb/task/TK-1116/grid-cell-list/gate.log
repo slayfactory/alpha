@@ -1,0 +1,9 @@
+lock: shared refused, exclusive
+cells gate y08: listA cells 192 sets 8 csv 192 trades 22072; listB cells 64 sets 8 csv 64 trades 1699; listC cells 24 sets 1 csv 24 trades 2440; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 58.5s listA 39.4s listB 7.6s listC 10.5s; segs [(20, 35), (36, 50)]
+wall y08 116.8 s
+cells gate n1: listA cells 192 sets 8 csv 192 trades 4239; listB cells 64 sets 8 csv 64 trades 561; listC cells 24 sets 1 csv 24 trades 371; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 15.4s listA 9.1s listB 5.3s listC 6.0s; segs [(20, 25), (26, 30)]
+wall n1 36.7 s
+cells gate wb: listA cells 192 sets 8 csv 192 trades 19349; listB cells 64 sets 8 csv 64 trades 2747; listC cells 24 sets 1 csv 24 trades 2092; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 108.0s listA 53.9s listB 12.3s listC 16.8s; segs [(32, 46), (47, 61)]
+wall wb 191.9 s
+cells gate fwd: listA cells 192 sets 8 csv 192 trades 5528; listB cells 64 sets 8 csv 64 trades 867; listC cells 24 sets 1 csv 24 trades 512; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 17.9s listA 11.1s listB 5.8s listC 6.9s; segs [(20, 27), (28, 35)]
+wall fwd 42.6 s

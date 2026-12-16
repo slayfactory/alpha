@@ -18,6 +18,10 @@
 //!   расходует уровень, не занимая места.
 //! - `nc24` (TK-847) — условие кандидата в `coin_rows` (число сделок монеты за 24 ч до минуты кандидата), как в `signals_for_coin`: состояние уровня от него не зависит.
 //! - ось e — параметр (`--e-axis 0.05,0.1,…`, не более `MAXE` возрастающих значений; по умолчанию `E`): K0N + e живёт на e = 0,25, которого в `E` нет. Файл `axes.json` рядом с `cells.bin` хранит оси.
+//!
+//! TK-1116: список клеток (`--cells`, формат `--dump`: `[метка] <id набора> e e2 natr t1h t24 win`, индексы осей). Считаются только перечисленные клетки перечисленных наборов (наборы без клеток пропущены):
+//! «широкое» задание берёт пороги natr_min / t1h / t24 и зону e по самым мягким ИЗ ПЕРЕЧИСЛЕННЫХ клеток, ступени e вне списка не считаются (сигнал на ступень), исходы — лениво, только те, что входят в проход клетки;
+//! клетка списка — отдельное задание (потоки делят клетки, а не 19 200 клеток набора). Без `--cells` — все клетки, как прежде. Запись клетки и `short-trades.csv` совпадают с полным проходом байт в байт (гейт `cells_gate.py`).
 
 use super::data::{self, Sym, MIN_MS, SCALE};
 use super::ftab::{skip_set, FeatTab, LIVE_HOT};
@@ -112,6 +116,8 @@ pub struct GridOpts {
     pub ftab: Option<PathBuf>,
     /// TK-1116: значения оси e, по возрастанию, не более `MAXE`; пусто — `E`.
     pub e_axis: Vec<f64>,
+    /// TK-1116: список клеток (строка `[метка] <id набора> e e2 natr t1h t24 win`); `None` — все клетки всех наборов.
+    pub cells: Option<PathBuf>,
 }
 
 /// Строка таблицы кандидат-минут «широкого» задания.
@@ -306,6 +312,7 @@ fn coin_rows(
     side: Side,
     src: &dyn TradeSrc,
     dmax: &[i64],
+    emask: u8,
 ) -> Vec<Row> {
     let levels = build_levels_far(sym, &cfg.lv, side);
     let mut outs = vec![Vec::new()];
@@ -339,7 +346,7 @@ fn coin_rows(
             let hi = if s > 0 { sym.h[t] } else { -sym.l[t] };
             let mut zmask = 0u8;
             for (i, d) in dmax.iter().enumerate() {
-                if hi >= zone_lo_of(c.lp, *d) {
+                if emask >> i & 1 == 1 && hi >= zone_lo_of(c.lp, *d) {
                     zmask |= 1 << i;
                 }
             }
@@ -729,6 +736,63 @@ fn e_axis_of(given: &[f64]) -> Result<Vec<f64>> {
     Ok(given.to_vec())
 }
 
+/// Индексы осей клетки: `[e, e2, natr_min, t1h, t24, окно]`.
+type CellIx = [usize; 6];
+
+/// `--cells`: строка `[метка] <id набора> e e2 natr t1h t24 win` (формат `--dump`, 7 или 8 полей); пустые строки и `#` пропускаются, повтор клетки — одна клетка.
+/// Индексы проверяются по осям запуска (ось e — `ne` значений): неверный индекс — ошибка, не пропуск.
+fn load_cells(path: &Path, ne: usize) -> Result<BTreeMap<String, Vec<CellIx>>> {
+    let lim = [ne, E2.len(), NATR.len(), T1H.len(), T24.len(), NW];
+    let mut m: BTreeMap<String, Vec<CellIx>> = BTreeMap::new();
+    let mut seen: HashSet<(String, CellIx)> = HashSet::new();
+    let text = fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    for (ln, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.len() != 7 && f.len() != 8 {
+            bail!(
+                "grid: --cells, строка {}: нужно `[метка] <id набора> e e2 natr t1h t24 win`, получено «{line}»",
+                ln + 1
+            );
+        }
+        let mut ix: CellIx = [0; 6];
+        for (i, v) in f[f.len() - 6..].iter().enumerate() {
+            let x: usize = v
+                .parse()
+                .with_context(|| format!("--cells, строка {}: «{v}»", ln + 1))?;
+            if x >= lim[i] {
+                bail!(
+                    "grid: --cells, строка {}: индекс {x} вне оси {i} (размер {})",
+                    ln + 1,
+                    lim[i]
+                );
+            }
+            ix[i] = x;
+        }
+        let id = f[f.len() - 7].to_string();
+        if seen.insert((id.clone(), ix)) {
+            m.entry(id).or_default().push(ix);
+        }
+    }
+    if m.is_empty() {
+        bail!("grid: --cells — ни одной клетки в {}", path.display());
+    }
+    Ok(m)
+}
+
+/// Задание прохода: пороги `n, t, t24, w` и по ступени e — маска e2 (бит `i` — клетка `(e, e2 = i)`).
+#[derive(Clone, Copy)]
+struct Job {
+    n: usize,
+    t: usize,
+    t24: usize,
+    w: usize,
+    em: [u8; MAXE],
+}
+
 /// Фильтр признаков движка для набора уровней: таблица значений по `(монета, сигнал мс)`, столбец и порог.
 /// `@hot` — живые столбцы по сигналам набора (`FeatTab::live_cols`), иначе csv файла (читается один раз на имя столбца).
 struct FiltSrc<'a> {
@@ -802,6 +866,26 @@ pub fn run(o: GridOpts) -> Result<()> {
     let t0 = Instant::now();
     let e_axis = e_axis_of(&o.e_axis)?;
     let ne = e_axis.len();
+    // наборы и список клеток читаются и проверяются до загрузки окна: опечатка в списке — отказ за секунду, не после минуты загрузки
+    let levels_text = fs::read_to_string(&o.levels)?;
+    let cells_sel = match &o.cells {
+        Some(p) => Some(load_cells(p, ne)?),
+        None => None,
+    };
+    if let Some(m) = &cells_sel {
+        // идентификатор набора в списке клеток, которого нет в файле наборов, — опечатка: громко, до тяжёлой работы
+        let known: HashSet<&str> = levels_text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| l.split_whitespace().next())
+            .collect();
+        for id in m.keys() {
+            if !known.contains(id.as_str()) {
+                bail!("grid: --cells — набора «{id}» нет в {}", o.levels.display());
+            }
+        }
+    }
     let base = super::tick_cli::base_of(Some(&o.graph))?;
     if base.port.reentry != 0
         || base.port.zn != 0
@@ -851,7 +935,6 @@ pub fn run(o: GridOpts) -> Result<()> {
         Some(p) => load_dump(p)?,
         None => HashMap::new(),
     };
-    let levels_text = fs::read_to_string(&o.levels)?;
     let mut cells_f = fs::File::create(o.out.join("cells.bin"))?;
     let thr = Thr::new();
     let nseg = o.segs.len();
@@ -871,6 +954,28 @@ pub fn run(o: GridOpts) -> Result<()> {
         }
         let tl = Instant::now();
         let ls_id = line.split_whitespace().next().unwrap_or("").to_string();
+        // TK-1116 (`--cells`): набор без перечисленных клеток не считается и в `cells.bin` / `axes.json` не попадает
+        let sel: Option<&Vec<CellIx>> = match &cells_sel {
+            Some(m) => match m.get(&ls_id) {
+                Some(v) => Some(v),
+                None => {
+                    eprintln!("набор {ls_id}: клеток в списке нет — пропущен");
+                    continue;
+                }
+            },
+            None => None,
+        };
+        // самые мягкие пороги и самая широкая зона ИЗ ПЕРЕЧИСЛЕННЫХ клеток (без списка — все оси, как прежде)
+        let (n_lo, t_lo, t24_lo, e_hi, emask) = match sel {
+            Some(v) => (
+                v.iter().map(|c| c[2]).min().unwrap_or(0),
+                v.iter().map(|c| c[3]).min().unwrap_or(0),
+                v.iter().map(|c| c[4]).min().unwrap_or(0),
+                v.iter().map(|c| c[0]).max().unwrap_or(ne - 1),
+                v.iter().fold(0u8, |m, c| m | 1 << c[0]),
+            ),
+            None => (0, 0, 0, ne - 1, ((1u16 << ne) - 1) as u8),
+        };
         let keys: String = line
             .split_whitespace()
             .skip(1)
@@ -879,10 +984,7 @@ pub fn run(o: GridOpts) -> Result<()> {
         // широкое задание: самые мягкие пороги сетки, зона e — максимум, окна нет
         let sup_line = format!(
             "{ls_id} {keys} natr_min={} t1h={} t24={} e={} fw=0 fx=0 ft=1 fc=1",
-            NATR[0],
-            T1H[0],
-            T24[0],
-            e_axis[ne - 1]
+            NATR[n_lo], T1H[t_lo], T24[t24_lo], e_axis[e_hi]
         );
         let (_, p_sup) = parse_variant_on(&sup_line, &cx.base).with_context(|| sup_line.clone())?;
         let cfg = p_sup.sig.clone();
@@ -903,7 +1005,7 @@ pub fn run(o: GridOpts) -> Result<()> {
         }
         let idx: Vec<usize> = (0..syms.len()).collect();
         let rows_by_coin = par_map(&idx, o.threads, |&i| {
-            coin_rows(&syms[i], i as u16, &cfg, side, &src, &dmax)
+            coin_rows(&syms[i], i as u16, &cfg, side, &src, &dmax, emask)
         });
         let t_rows = tl.elapsed().as_secs_f64();
         let zone_blind = p_e2.iter().all(|p| p.exit.ez == 0 && p.exit.sk == 0);
@@ -942,13 +1044,43 @@ pub fn run(o: GridOpts) -> Result<()> {
             .collect();
         let t_tab = tl.elapsed().as_secs_f64();
         let pc = p_e2[0].port.clone();
-        let mut jobs: Vec<(usize, usize, usize, usize)> = (0..NATR.len())
-            .flat_map(|n| {
-                (0..T1H.len()).flat_map(move |t| {
-                    (0..T24.len()).flat_map(move |t24| (0..NW).map(move |w| (n, t, t24, w)))
+        let mut jobs: Vec<Job> = match sel {
+            // без списка: задание — пороги, внутри все e и e2
+            None => {
+                let mut full = [0u8; MAXE];
+                full[..ne].fill((1u8 << E2.len()) - 1);
+                (0..NATR.len())
+                    .flat_map(|n| {
+                        (0..T1H.len()).flat_map(move |t| {
+                            (0..T24.len()).flat_map(move |t24| {
+                                (0..NW).map(move |w| Job {
+                                    n,
+                                    t,
+                                    t24,
+                                    w,
+                                    em: full,
+                                })
+                            })
+                        })
+                    })
+                    .collect()
+            }
+            // со списком: задание — одна клетка (потоки делят клетки списка)
+            Some(v) => v
+                .iter()
+                .map(|c| {
+                    let mut em = [0u8; MAXE];
+                    em[c[0]] = 1 << c[1];
+                    Job {
+                        n: c[2],
+                        t: c[3],
+                        t24: c[4],
+                        w: c[5],
+                        em,
+                    }
                 })
-            })
-            .collect();
+                .collect(),
+        };
         // порядок заданий — перемешан (фиксированное зерно): соседние клетки нужны одни и те же исходы, и в прямом порядке потоки идут
         // шеренгой по одним и тем же слотам, ожидая друг друга на `OnceLock` (загрузка потоков ≈ 3,6 из 7)
         let mut rng = 0x9E37_79B9_7F4A_7C15u64;
@@ -958,12 +1090,17 @@ pub fn run(o: GridOpts) -> Result<()> {
             rng ^= rng << 17;
             jobs.swap(i, (rng % (i as u64 + 1)) as usize);
         }
-        let chunks = par_map(&jobs, o.threads, |&(ni, ti, t24i, wi)| {
+        let chunks = par_map(&jobs, o.threads, |job| {
+            let (ni, ti, t24i, wi) = (job.n, job.t, job.t24, job.w);
             let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
-            let mut buf: Vec<u8> = Vec::with_capacity(ne * E2.len() * (8 + nseg * SEG_BYTES));
+            let ncells: usize = job.em.iter().map(|m| m.count_ones() as usize).sum();
+            let mut buf: Vec<u8> = Vec::with_capacity(ncells * (8 + nseg * SEG_BYTES));
             let (fw, fx) = win_of(wi);
             let mut res = vec![SegM::default(); nseg];
             for ei in 0..ne {
+                if job.em[ei] == 0 {
+                    continue;
+                }
                 let ents = &tab.ent[ei];
                 sc.pass.clear();
                 for (k, en) in ents.iter().enumerate() {
@@ -977,6 +1114,9 @@ pub fn run(o: GridOpts) -> Result<()> {
                     }
                 }
                 for e2i in 0..E2.len() {
+                    if job.em[ei] >> e2i & 1 == 0 {
+                        continue;
+                    }
                     let outf = |slot: u32| -> &Outcome {
                         outs[e2i][slot as usize].get_or_init(|| {
                             compute_outcome(

@@ -1,0 +1,164 @@
+commit a78cc9559f8265627d6808e8b2960f2d57c06797
+Author: George Stern <1993georgiy@example.com>
+Date:   Thu Dec 17 01:04:26 2026 +0400
+
+    TK-1116 grid cell list: first entry of every level computed ahead by all threads in list mode (in_pass helper, test)
+    
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+diff --git a/src/breakout/grid.rs b/src/breakout/grid.rs
+index f685a82dc..5358158f1 100644
+--- a/src/breakout/grid.rs
++++ b/src/breakout/grid.rs
+@@ -783,6 +783,16 @@ fn load_cells(path: &Path, ne: usize) -> Result<BTreeMap<String, Vec<CellIx>>> {
+     Ok(m)
+ }
+ 
++/// Запись входит в проход клетки с рангами порогов `(ni, ti, t24i)` и окном `wi` (`fw / fx` — окно варианта `wi`); отброшенная фильтром признаков — только при `fu = 1`.
++fn in_pass(en: &Ent, ni: usize, ti: usize, t24i: usize, wi: usize, keep_dropped: bool) -> bool {
++    let (fw, fx) = win_of(wi);
++    usize::from(en.rn) > ni
++        && usize::from(en.r1) > ti
++        && usize::from(en.r24) > t24i
++        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32))
++        && (!en.drop || keep_dropped)
++}
++
+ /// Задание прохода: пороги `n, t, t24, w` и по ступени e — маска e2 (бит `i` — клетка `(e, e2 = i)`).
+ #[derive(Clone, Copy)]
+ struct Job {
+@@ -1090,12 +1100,53 @@ pub fn run(o: GridOpts) -> Result<()> {
+             rng ^= rng << 17;
+             jobs.swap(i, (rng % (i as u64 + 1)) as usize);
+         }
++        let out_at = |e2i: usize, slot: u32| -> &Outcome {
++            outs[e2i][slot as usize].get_or_init(|| {
++                compute_outcome(
++                    &cx,
++                    &p_e2[e2i],
++                    &tab.slot_sig[slot as usize],
++                    slot_drop.get(slot as usize).copied().unwrap_or(false),
++                )
++            })
++        };
++        // TK-1116 (`--cells`): клетка — одно задание, почти всё её время — исходы по одному (`run_tick` на сигнал, ≈ 20 мс на тяжёлых наборах), по порядку записей в одном потоке.
++        // Исход записи от прохода не зависит, поэтому первая запись каждого уровня в списке клетки считается заранее всеми потоками; остальные — лениво, как прежде (тот же `get_or_init`, те же значения).
++        if sel.is_some() && o.threads > 1 {
++            let mut need: Vec<(u8, u32)> = Vec::new();
++            let mut seen: HashSet<(u8, u32)> = HashSet::new();
++            let mut stamp = vec![0u32; tab.nlid];
++            let mut epoch = 0u32;
++            for job in &jobs {
++                for ei in 0..ne {
++                    if job.em[ei] == 0 {
++                        continue;
++                    }
++                    epoch += 1;
++                    for en in &tab.ent[ei] {
++                        if stamp[en.lid as usize] == epoch
++                            || !in_pass(en, job.n, job.t, job.t24, job.w, keep_dropped)
++                        {
++                            continue;
++                        }
++                        stamp[en.lid as usize] = epoch;
++                        for e2i in 0..E2.len() {
++                            if job.em[ei] >> e2i & 1 == 1 && seen.insert((e2i as u8, en.slot)) {
++                                need.push((e2i as u8, en.slot));
++                            }
++                        }
++                    }
++                }
++            }
++            par_map(&need, o.threads, |&(e2i, slot)| {
++                let _ = out_at(e2i as usize, slot);
++            });
++        }
+         let chunks = par_map(&jobs, o.threads, |job| {
+             let (ni, ti, t24i, wi) = (job.n, job.t, job.t24, job.w);
+             let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
+             let ncells: usize = job.em.iter().map(|m| m.count_ones() as usize).sum();
+             let mut buf: Vec<u8> = Vec::with_capacity(ncells * (8 + nseg * SEG_BYTES));
+-            let (fw, fx) = win_of(wi);
+             let mut res = vec![SegM::default(); nseg];
+             for ei in 0..ne {
+                 if job.em[ei] == 0 {
+@@ -1104,12 +1155,7 @@ pub fn run(o: GridOpts) -> Result<()> {
+                 let ents = &tab.ent[ei];
+                 sc.pass.clear();
+                 for (k, en) in ents.iter().enumerate() {
+-                    let ok = usize::from(en.rn) > ni
+-                        && usize::from(en.r1) > ti
+-                        && usize::from(en.r24) > t24i
+-                        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32))
+-                        && (!en.drop || keep_dropped);
+-                    if ok {
++                    if in_pass(en, ni, ti, t24i, wi, keep_dropped) {
+                         sc.pass.push(k as u32);
+                     }
+                 }
+@@ -1117,16 +1163,7 @@ pub fn run(o: GridOpts) -> Result<()> {
+                     if job.em[ei] >> e2i & 1 == 0 {
+                         continue;
+                     }
+-                    let outf = |slot: u32| -> &Outcome {
+-                        outs[e2i][slot as usize].get_or_init(|| {
+-                            compute_outcome(
+-                                &cx,
+-                                &p_e2[e2i],
+-                                &tab.slot_sig[slot as usize],
+-                                slot_drop.get(slot as usize).copied().unwrap_or(false),
+-                            )
+-                        })
+-                    };
++                    let outf = |slot: u32| -> &Outcome { out_at(e2i, slot) };
+                     run_pass(&mut sc, ents, &pc, &outf);
+                     seg_metrics(&mut sc, &o.segs, &outf, &mut res);
+                     push_cell(
+diff --git a/src/breakout/grid/tests.rs b/src/breakout/grid/tests.rs
+index b0cbe53a6..7daacdfba 100644
+--- a/src/breakout/grid/tests.rs
++++ b/src/breakout/grid/tests.rs
+@@ -427,3 +427,43 @@ fn cell_job_masks_cover_listed_cells_only() {
+     assert_eq!(j.em[3] >> 2 & 1, 1);
+     assert_eq!(j.em[3] >> 1 & 1, 0);
+ }
++
++fn ent(rn: u8, r1: u8, r24: u8, w: i32, setok: bool, drop: bool) -> Ent {
++    Ent {
++        ms: 0,
++        slot: 0,
++        lid: 0,
++        w,
++        sym: 0,
++        rn,
++        r1,
++        r24,
++        setok,
++        drop,
++    }
++}
++
++/// `in_pass`: ранги порогов строго больше индексов (ранг = число порогов ≤ значения), окно варианта (30, 240) — минуты от экстремума и `setok`, отброшенная — только при `fu = 1`.
++#[test]
++fn in_pass_is_the_cell_filter() {
++    let e = ent(4, 4, 1, 100, true, false);
++    assert!(in_pass(&e, 3, 3, 0, 0, false)); // ранги 4 > 3, 4 > 3, 1 > 0; окно выключено
++    assert!(!in_pass(&e, 4, 3, 0, 0, false)); // natr: ранг 4 не больше индекса 4
++    assert!(!in_pass(&e, 3, 4, 0, 0, false));
++    assert!(!in_pass(&e, 3, 3, 1, 0, false));
++    assert!(in_pass(&e, 3, 3, 0, 1, false)); // окно 1 = fw 30, fx 240: w = 100 внутри
++    assert!(!in_pass(&ent(4, 4, 1, 20, true, false), 3, 3, 0, 1, false)); // раньше fw
++    assert!(!in_pass(&ent(4, 4, 1, 300, true, false), 3, 3, 0, 1, false)); // позже fx
++    assert!(!in_pass(
++        &ent(4, 4, 1, 100, false, false),
++        3,
++        3,
++        0,
++        1,
++        false
++    )); // набор уровня ещё не создан
++    assert!(in_pass(&ent(4, 4, 1, 300, false, false), 3, 3, 0, 0, false)); // без окна `setok` и `w` не читаются
++    let d = ent(4, 4, 1, 100, true, true);
++    assert!(!in_pass(&d, 3, 3, 0, 0, false)); // fu = 0: отброшенная выпадает
++    assert!(in_pass(&d, 3, 3, 0, 0, true)); // fu = 1: остаётся и тратит уровень
++}

@@ -1,0 +1,4 @@
+# placeholder key families of the gate that are not in the 480 (no engine filter, fu = 0, the fresh-level pair); the real key-value lines come from the count by key (TK-1116)
+G_nofilter	tf=30 k=2 d=0.8 n_bounce=2 tau=0.2	gate-families	base
+G_fu0	tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 nc24=190000 s=2.5 fa=s0004 fo=hi fv=0.5 fu=0	gate-families	value
+G_fresh	tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 fh=4 fm=50 nc24=190000 s=2.5 fa=s0004 fo=hi fv=0.5 fu=1	gate-families	value

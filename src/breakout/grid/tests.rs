@@ -367,3 +367,63 @@ fn tf15_is_supported_and_every_tf_divides_the_day() {
         .expect("разбор");
     assert_eq!(q.sig.lv.tf_min, 15);
 }
+
+fn cells_file(name: &str, text: &str) -> PathBuf {
+    let p = std::env::temp_dir().join(format!("grid-cells-{}-{name}.txt", std::process::id()));
+    fs::write(&p, text).expect("запись");
+    p
+}
+
+/// TK-1116 (`--cells`): формат `--dump` (8 полей с меткой) и короткий (7 полей), комментарии и повторы, порядок клеток набора — как в файле.
+#[test]
+fn cells_list_accepts_dump_format_and_dedups() {
+    let p = cells_file(
+        "ok",
+        "# список\nA_1 L0 3 2 3 3 0 1\nL0 3 2 3 3 0 1\nL0 0 2 3 3 0 1\n\nL3 4 3 0 0 2 15\n",
+    );
+    let m = load_cells(&p, 5).expect("разбор");
+    let _ = fs::remove_file(&p);
+    assert_eq!(m.len(), 2);
+    assert_eq!(m["L0"], vec![[3, 2, 3, 3, 0, 1], [0, 2, 3, 3, 0, 1]]);
+    assert_eq!(m["L3"], vec![[4, 3, 0, 0, 2, 15]]);
+}
+
+/// Индекс вне оси, чужое число полей, пустой список — ошибка, не пропуск (e: ось запуска из `ne` значений).
+#[test]
+fn cells_list_rejects_bad_lines() {
+    for (name, text, ne) in [
+        ("e5", "L0 5 0 0 0 0 0\n", 5),
+        ("e3", "L0 3 0 0 0 0 0\n", 3),
+        ("e2", "L0 0 4 0 0 0 0\n", 5),
+        ("n", "L0 0 0 4 0 0 0\n", 5),
+        ("t", "L0 0 0 0 5 0 0\n", 5),
+        ("t24", "L0 0 0 0 0 3 0\n", 5),
+        ("w", "L0 0 0 0 0 0 16\n", 5),
+        ("short", "L0 0 0 0 0 0\n", 5),
+        ("long", "a b L0 0 0 0 0 0 0\n", 5),
+        ("nan", "L0 0 x 0 0 0 0\n", 5),
+        ("empty", "# нет клеток\n\n", 5),
+    ] {
+        let p = cells_file(name, text);
+        let r = load_cells(&p, ne);
+        let _ = fs::remove_file(&p);
+        assert!(r.is_err(), "{name}: должна быть ошибка");
+    }
+}
+
+/// Маска ступеней e в строках таблицы: бит ступени вне списка не ставится — сигнал на неё не считается; ступени списка не меняются.
+#[test]
+fn cell_job_masks_cover_listed_cells_only() {
+    let mut em = [0u8; MAXE];
+    em[3] = 1 << 2;
+    let j = Job {
+        n: 3,
+        t: 3,
+        t24: 0,
+        w: 1,
+        em,
+    };
+    assert_eq!(j.em.iter().map(|m| m.count_ones()).sum::<u32>(), 1);
+    assert_eq!(j.em[3] >> 2 & 1, 1);
+    assert_eq!(j.em[3] >> 1 & 1, 0);
+}

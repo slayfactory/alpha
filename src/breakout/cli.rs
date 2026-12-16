@@ -172,6 +172,9 @@ pub enum BreakoutCommand {
         /// TK-1116: ось e, значения через запятую по возрастанию (не более 5; по умолчанию 0.05,0.1,0.15,0.2,0.3). Оси пишутся в `axes.json` рядом с `cells.bin`.
         #[arg(long, value_delimiter = ',')]
         e_axis: Vec<f64>,
+        /// TK-1116: список клеток (строка `[метка] <id набора> e e2 natr t1h t24 win`, индексы осей, формат `--dump`): считаются только они, наборы без клеток пропущены; без списка — все клетки.
+        #[arg(long)]
+        cells: Option<PathBuf>,
     },
     /// TK-1108: the grid engine — exit × portfolio variants (hundreds of millions in one run) over per-signal tables that `breakout tick` writes with `P42_XTABLE=<dir>`
     /// (`kb/task/TK-1108/format.md`). `--check` compares the table's base config with the engine's own outcomes, `--parity` writes per-trade files of the `--variants` cell lines.
@@ -667,6 +670,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             dump,
             ftab,
             e_axis,
+            cells,
         } => {
             let mut sg = Vec::new();
             for s in &segs {
@@ -696,6 +700,7 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 dump,
                 ftab,
                 e_axis,
+                cells,
             })
         }
         BreakoutCommand::Xgrid {

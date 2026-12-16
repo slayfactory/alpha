@@ -66,6 +66,7 @@ All 768 cells equal: 51 188 trades, no difference (измерено). A cell wit
 - e values 0.35 / 0.40 (TK-851) were not run; the axis accepts them (five values at most, ascending); the equality was shown at 0.05, 0.1, 0.15, 0.25, 0.3.
 - The screen's output is a cell summary, not the per-signal table: a value that passes the screen still needs its table build (`build_set.sh`) for the lane, nulls and xgrid exits.
 - Speed: no timing run (the task forbids it); the walls above are observations.
+- The TK-790 / TK-792 grids ran on the graph 0221 (`ez = 2`); the slot fix of the gate (section 3, defect 1) changes their cells by an unmeasured amount: their old cell summaries are not comparable with a screen on this binary until a rerun (verifier caveat, added by TK-1116 `grid-cell-list`).
 - The 398 variants of L-129 / L-130 / TK-493 and the key-by-key count of the 79 builds: not read here.
 
 ## 5. Development

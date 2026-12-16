@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""TK-1116: ONE screen pass over every level set of the re-run — `breakout grid --cells` per window, windows and level-set shards in parallel, one summary table, the pick list.
+
+  screen_pass.py --bin <alpha binary> --levels <levels.txt> --out <dir> [--items items.tsv] [--windows y08,n1,… | all] [--cells base | neigh | all]
+                 [--procs 4] [--threads 2] [--shards 1] [--cap-gb 2] [--base-id <id>]
+
+Inputs: the levels file (`screen_levels.py`: `<id> <level keys> [filter keys]`), `items.tsv` (id, item, role; role base / value / old / old_no).
+Cells (`--cells`): `base` = the lane base cell (e 0.25, e2 0.05, natr_min 0.4, t1h 0.6, t24 20, fw 30 fx 240) — ONE cell a level set; `neigh` = the base cell + its 4 e and 3 e2 neighbours (8);
+`axes` = the base cell + every value of the e, e2, natr_min, t1h, t24 axes one at a time (17 cells); `all` = no list, the full 19 200 cells a set (the old pass). A set with the fresh-level keys (`fh`) takes the window variant 0 (the engine refuses `fh` with `fw > 0`).
+Work: a task = (window, shard of level sets, round-robin); `--procs` tasks at once, each `breakout grid --threads <T>` (procs × threads ≈ cores); the caller holds the engine lock and the unit's MemoryMax.
+Output (in <dir>): `<window>/s<k>/` (levels, cells list, `grid.log`, `cells.bin`, `axes.json`) · `screen-cells.tsv` (one row per set × window × cell × segment) · `screen-values.tsv` (per set × cell over the windows) ·
+`screen-picks.tsv` (the pick list) · `screen-timing.tsv` (per set × window: rows s, cells s, total s, outcomes) · `screen-walls.tsv` (per task wall) — and the pass wall on stdout.
+
+PICK RULE (written before any screen was read; the turbo-critic plan `kb/task/TK-1116/rerun-speed-plan.md` lever C: «the pick rule is written before the screen is read and takes, per item: the base value, the best by sum,
+the steadiest by drawdown and by worst segment, and the value the old record itself named; an old «no» that the screen turns into a «yes» is always picked»). Over the pick cell (default the base cell), all windows:
+  P1 the base value (role base) · P2 the best Σ net over the windows · P3 the smallest worst drawdown (max over windows and segments of the segment's drawdown) ·
+  P4 the highest worst-segment Σ net (min over all window segments) · P5 the value the old record named (role old) ·
+  P6 an old «no» (role old_no) whose screen reading is a «yes»: Σ net over the windows above the base value's AND at least as many windows with Σ net > 0 as the base value has.
+Ties go to the first id in file order. A value picked by none of P1–P6 has a summary and no table. Net is the engine's `net` column (units as in `breakout tick`'s `short-trades.csv`); the screen is a selection aid,
+a pick is not a verdict. `neigh` cells are summarised on their own rows, only the pick cell enters the rule.
+"""
+import argparse
+import concurrent.futures as cf
+import os
+import re
+import resource
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grid_gate as gg  # noqa: E402
+
+LINE = re.compile(r"набор (\S+) \(№(\d+)\): записей (\d+) → слотов (\d+), исходов посчитано (\d+), клеток (\d+); "
+                  r"строки ([\d.]+) с, таблица ([\d.]+) с, клетки ([\d.]+) с, итого ([\d.]+) с")
+
+
+def busy_jiffies():
+    """System busy CPU seconds, all cores (/proc/stat: user + nice + system + irq + softirq + steal)."""
+    v = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+    return (sum(v[:3]) + v[5] + v[6] + (v[7] if len(v) > 7 else 0)) / os.sysconf("SC_CLK_TCK")
+
+
+def cell_list(mode, fresh):
+    base = gg.BASE_CELL[:5] + (0,) if fresh else gg.BASE_CELL
+    if mode == "base":
+        return [base]
+    cells = [base]
+    cells += [(e,) + base[1:] for e in range(5) if e != base[0]]
+    cells += [base[:1] + (e2,) + base[2:] for e2 in range(4) if e2 != base[1]]
+    if mode == "axes":   # every value of every cell axis one at a time (the on-axis B1-CA values of the 398)
+        for ax in (2, 3, 4):
+            cells += [base[:ax] + (v,) + base[ax + 1:] for v in range(gg.SIZES[ax]) if v != base[ax]]
+    return cells
+
+
+def read_levels(path):
+    sets = []
+    for ln in open(path):
+        p = ln.split()
+        if p and not p[0].startswith("#"):
+            sets.append((p[0], ln.strip()))
+    return sets
+
+
+def task_run(a, w, k, sets, env_w, segs, mode):
+    d = f"{a.out}/{w}/s{k}"
+    os.makedirs(d, exist_ok=True)
+    open(f"{d}/levels.txt", "w").write("".join(ln + "\n" for _, ln in sets))
+    cmd_cells = ""
+    if mode != "all":
+        with open(f"{d}/cells.txt", "w") as f:
+            for sid, ln in sets:
+                for c in cell_list(mode, "fh=" in ln):
+                    f.write(f"{sid} " + " ".join(map(str, c)) + "\n")
+        cmd_cells = f"--cells {d}/cells.txt"
+    segargs = " ".join(f"--seg {x}:{y}" for x, y in segs)
+    env = f"P42_T0={env_w['t0']} P42_SIDES=short"
+    cmd = (f"{env} {a.bin} breakout grid --cache {env_w['cache']} --trades {env_w['trades']} --symbols '{env_w['syms']}' --threads {a.threads} --cap-gb {a.cap_gb} "
+           f"--tick-store {env_w['ticks']} --tick-store-cap-gb 2 --tick-store-min-free-gb 5 --graph {gg.GRAPH} --ftab @hot --levels {d}/levels.txt {segargs} "
+           f"--e-axis {','.join(map(str, gg.E_AXIS))} {cmd_cells} --out {d}/out > {d}/grid.log 2>&1")
+    t = time.time()
+    rc = subprocess.run(cmd, shell=True).returncode
+    return w, k, rc, time.time() - t, d
+
+
+def decode(d, nseg):
+    import json
+    ax = json.load(open(f"{d}/out/axes.json"))
+    return ax["levels"], gg.decode_cells(f"{d}/out/cells.bin", nseg, len(ax["levels"]))
+
+
+def pick(rows, items, cell, base_id):
+    """rows: {set id: [per window: [(n, nt, sum, peak, trough, dd, sq) per seg]]} of the pick cell; returns {id: [reasons]}."""
+    summ = {}
+    for sid, wins in rows.items():
+        segs = [s for w in wins for s in w]
+        summ[sid] = dict(
+            n=sum(s[0] for s in segs), sm=sum(s[2] for s in segs),
+            posw=sum(1 for w in wins if sum(s[2] for s in w) > 0),
+            worst_dd=max(s[5] for s in segs), worst_seg=min(s[2] for s in segs))
+    by_item = {}
+    for sid, (item, role) in items.items():
+        if sid in summ:
+            by_item.setdefault(item, []).append(sid)
+    out = {}
+    for item, ids in by_item.items():
+        def add(sid, why):
+            out.setdefault(sid, []).append(f"{why}")
+        base = [s for s in ids if items[s][1] == "base"]
+        if base:
+            add(base[0], "P1 base")
+        add(max(ids, key=lambda s: (summ[s]["sm"], -ids.index(s))), "P2 best sum")
+        add(min(ids, key=lambda s: (summ[s]["worst_dd"], ids.index(s))), "P3 smallest worst drawdown")
+        add(max(ids, key=lambda s: (summ[s]["worst_seg"], -ids.index(s))), "P4 highest worst segment")
+        for s in ids:
+            if items[s][1] == "old":
+                add(s, "P5 old record's value")
+        for s in ids:
+            if items[s][1] == "old_no" and base and summ[s]["sm"] > summ[base[0]]["sm"] and summ[s]["posw"] >= summ[base[0]]["posw"]:
+                add(s, "P6 old no, screen yes")
+    return out, summ
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bin", required=True)
+    ap.add_argument("--levels", required=True)
+    ap.add_argument("--items")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--windows", default="all")
+    ap.add_argument("--cells", default="base", choices=["base", "neigh", "axes", "all"])
+    ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--shards", type=int, default=1)
+    ap.add_argument("--cap-gb", type=int, default=2)
+    ap.add_argument("--pick-cell", default=",".join(map(str, gg.BASE_CELL)))
+    a = ap.parse_args()
+    wins = list(gg.OWN) if a.windows == "all" else a.windows.split(",")
+    sets = read_levels(a.levels)
+    shards = [sets[k::a.shards] for k in range(a.shards)]
+    items = {}
+    if a.items:
+        for ln in open(a.items):
+            p = ln.rstrip("\n").split("\t")
+            if len(p) == 3:
+                items[p[0]] = (p[1], p[2])
+    for sid, _ in sets:
+        items.setdefault(sid, ("all", "value"))
+    os.makedirs(a.out, exist_ok=True)
+    envs = {w: gg.win_env(w) for w in wins}
+    segs = {w: gg.seg_days(w, envs[w]["t0"]) for w in wins}
+    tasks = [(w, k, sh) for w in wins for k, sh in enumerate(shards) if sh]
+    t0 = time.time()
+    j0, c0 = busy_jiffies(), resource.getrusage(resource.RUSAGE_CHILDREN)
+    done = []
+    with cf.ThreadPoolExecutor(a.procs) as ex:
+        futs = [ex.submit(task_run, a, w, k, sh, envs[w], segs[w], a.cells) for w, k, sh in tasks]
+        for f in cf.as_completed(futs):
+            r = f.result()
+            done.append(r)
+            print(f"task {r[0]} s{r[1]} rc={r[2]} wall {r[3]:.1f}s", flush=True)
+    wall = time.time() - t0
+    j1, c1 = busy_jiffies(), resource.getrusage(resource.RUSAGE_CHILDREN)
+    ours = (c1.ru_utime + c1.ru_stime) - (c0.ru_utime + c0.ru_stime)
+    foreign = max(0.0, (j1 - j0) - ours) / max(ours, 1e-9) * 100.0   # CPU of everything else on the box over ours; over 6 % = CONTAMINATED
+    bad = [r for r in done if r[2] != 0]
+    maxrss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1048576
+    with open(f"{a.out}/screen-walls.tsv", "w") as f:
+        f.write("window\tshard\trc\twall_s\n" + "".join(f"{w}\t{k}\t{rc}\t{t:.1f}\n" for w, k, rc, t, _ in sorted(done)))
+    if bad:
+        print("FAILED tasks:", [(r[0], r[1]) for r in bad])
+        return 1
+    # timing lines and cells
+    pick_ix = tuple(int(x) for x in a.pick_cell.split(","))
+    cells_f = open(f"{a.out}/screen-cells.tsv", "w")
+    cells_f.write("window\tset\te\te2\tnatr\tt1h\tt24\twin\tseg\tn\tnt\tsum\tpeak\ttrough\tdd\tsq\n")
+    tim_f = open(f"{a.out}/screen-timing.tsv", "w")
+    tim_f.write("window\tset\trecords\tslots\toutcomes\tcells\trows_s\tcells_s\ttotal_s\n")
+    rows = {}
+    for w, k, rc, t, d in sorted(done):
+        for ln in open(f"{d}/grid.log", errors="replace"):
+            m = LINE.search(ln)
+            if m:
+                g = m.groups()
+                tim_f.write(f"{w}\t{g[0]}\t{g[2]}\t{g[3]}\t{g[4]}\t{g[5]}\t{g[6]}\t{g[8]}\t{g[9]}\n")
+        ids, cb = decode(d, len(segs[w]))
+        for (ls, ix), sg in cb.items():
+            sid = ids[ls]
+            for si, s in enumerate(sg):
+                cells_f.write(f"{w}\t{sid}\t" + "\t".join(map(str, ix)) + f"\t{si}\t{s[0]}\t{s[1]}\t" + "\t".join(f"{x:.6f}" for x in s[2:]) + "\n")
+            if ix == pick_ix:
+                rows.setdefault(sid, {})[w] = sg
+    cells_f.close()
+    tim_f.close()
+    full = {sid: [rows[sid][w] for w in wins if w in rows[sid]] for sid in rows}
+    picks, summ = pick(full, items, pick_ix, None)
+    with open(f"{a.out}/screen-values.tsv", "w") as f:
+        f.write("set\titem\trole\twindows\tn\tsum\twindows_pos\tworst_seg_sum\tworst_dd\tpicked\n")
+        for sid, _ in sets:
+            if sid in summ:
+                s = summ[sid]
+                f.write(f"{sid}\t{items[sid][0]}\t{items[sid][1]}\t{len(full[sid])}\t{s['n']}\t{s['sm']:.4f}\t{s['posw']}\t{s['worst_seg']:.4f}\t{s['worst_dd']:.4f}\t{'; '.join(picks.get(sid, []))}\n")
+    with open(f"{a.out}/screen-picks.tsv", "w") as f:
+        f.write("item\tset\treasons\n" + "".join(f"{items[s][0]}\t{s}\t{'; '.join(r)}\n" for s, r in picks.items()))
+    print(f"SCREEN PASS: windows {len(wins)}, level sets {len(sets)}, cells/set {({'base': 1, 'neigh': 8, 'axes': 17}).get(a.cells, 19200)}, "
+          f"tasks {len(tasks)} (procs {a.procs} × threads {a.threads}, cap-gb {a.cap_gb}), wall {wall:.1f} s, our CPU {ours:.0f} s, foreign CPU {foreign:.1f} % of ours, "
+          f"largest process RSS {maxrss:.2f} GiB, picks {len(picks)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
