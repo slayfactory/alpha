@@ -20,7 +20,8 @@
 #   WORKERS=N      N features at once inside this one process tree, THREADS/N engine threads each (8 cores): the script takes the engine lock for a chunk of CHUNK (2 x N) runs at a time and the runs go with NO_LOCK=1
 #                  (idea.sh keeps its stamp and tables per run, so concurrent runs do not share a file); default 1 = one run at a time, the lock taken per run
 #   FAM_FROM=F SEED_SHIFT=S  (proof v4b) the first family index (default 1: families F .. F+FAMILIES-1, names noise_cd<f>n<i>, family calib-cd<f>) and a shift added to the coin / day seeds, so a later batch of the same noise type
-#                  has seeds of its own (the v4 seeds 7001-7030 / 9001-9030, the planted ones 10001-20003 stay free); with a shift: S >= 30000 and ONE of coin|day per call
+#                  has seeds of its own (the v4 seeds 7001-7030 / 9001-9030, the planted ones 10001-20003 stay free); with a shift: S >= 30000, K <= 500 and ONE of coin|day per call; under a shift the coin seeds
+#                  sit 500 higher than the day ones (coin 6500 + S, day 8000 + S, + f x 1000 + i): coin family f + 2 would otherwise reuse the seeds of day family f at the same S (critic, v4b); K <= 500 keeps every (type, family) range apart
 #   DUMPREF=1      one more job `ref_dump` (family calib-rd): per row the UTC day, the coin, the window and `ref_net` of the signal to $OUT/plant-log/ref_dump.jsonl (the intra-day correlation of the net, `family_v4b_stats.py`)
 #   V4B_STATS=1    the numbers of proof v4b by `family_v4b_stats.py` (PRIOR_LEDGER = the v4 ledger whose day-wide family calib-cd1 joins the new ones)
 #   DRAWS=N        null draws of both nulls (default 400)    ONLY_PLANTED=1  skip the noise (the planted feature of an existing ledger)    NOISE_ONLY=1  skip the planted feature
@@ -31,11 +32,11 @@ NOISE=${NOISE:-iid}; WORKERS=${WORKERS:-1}
 nz_pfx() { case "$1" in iid) echo "cf calib-f" ;; cluster) echo "cc calib-c" ;; coin) echo "cw calib-cw" ;; day) echo "cd calib-cd" ;; *) echo "NOISE=$1: iid, cluster, coin or day (a comma list)" >&2; return 2 ;; esac; }
 for nz in ${NOISE//,/ }; do nz_pfx "$nz" > /dev/null || exit 2; done
 FAM_FROM=${FAM_FROM:-1}; SEED_SHIFT=${SEED_SHIFT:-0}; FAM_TO=$(( FAM_FROM + FAMILIES - 1 ))
-case ",$NOISE," in *,coin,*|*,day,*)  # the seeds are f x 1000 + i + 6000 (coin) / 8000 (day) + SEED_SHIFT: coin family 3 would reuse the seeds of day family 1 (and i >= 1000 those of the next family), so the ranges are kept apart by refusing more
+case ",$NOISE," in *,coin,*|*,day,*)  # the seeds are f x 1000 + i + 6000 (coin) / 8000 (day) + SEED_SHIFT: coin family f + 2 would reuse the seeds of day family f (and i >= 1000 those of the next family), so the ranges are kept apart by refusing more (no shift) or by the 500 offset of the coin seeds (shift, K <= 500)
   if [ "$FAM_FROM" -eq 1 ] && [ "$SEED_SHIFT" -eq 0 ]; then
     { [ "$FAMILIES" -le 2 ] && [ "$K" -lt 1000 ]; } || { echo "NOISE=coin|day: FAMILIES <= 2 and K < 1000 (the seed ranges of coin and day would overlap)" >&2; exit 2; }
-  else  # a later batch: its seeds sit above the planted ones (10001-20003); one noise type per call, so coin and day cannot meet
-    { [ "$SEED_SHIFT" -ge 30000 ] && [ "$K" -lt 1000 ] && [ "$NOISE" = "${NOISE%%,*}" ]; } || { echo "NOISE=coin|day with FAM_FROM > 1 or SEED_SHIFT: SEED_SHIFT >= 30000, K < 1000 and ONE noise type per call" >&2; exit 2; }
+  else  # a later batch: its seeds sit above the planted ones (10001-20003); one noise type per call; coin seeds are offset by 500 (below), so with K <= 500 no coin seed equals a day seed at the same SEED_SHIFT
+    { [ "$SEED_SHIFT" -ge 30000 ] && [ "$K" -le 500 ] && [ "$NOISE" = "${NOISE%%,*}" ]; } || { echo "NOISE=coin|day with FAM_FROM > 1 or SEED_SHIFT: SEED_SHIFT >= 30000, K <= 500 and ONE noise type per call" >&2; exit 2; }
   fi ;; esac
 [ -n "${DRAWS:-}" ] && export NULL_DRAWS=$DRAWS SIGNULL_DRAWS=$DRAWS
 [ "$WORKERS" -gt 1 ] && export THREADS=$(( ${THREADS:-8} / WORKERS )) NO_LOCK=1
@@ -69,7 +70,7 @@ def feature(w):
     return {"$n": (h >> np.uint64(11)).astype(np.float64) * (1.0 / 9007199254740992.0)}
 PY
   elif [ "$nz" = coin ] || [ "$nz" = day ]; then
-    if [ "$nz" = coin ]; then seedoff=6000; keyline='key = np.array([zlib.crc32(str(s).encode()) for s in w.sym], dtype=np.uint64)'; what='coin (the same value on every day and in every window)'
+    if [ "$nz" = coin ]; then seedoff=6000; [ "$SEED_SHIFT" -gt 0 ] && seedoff=6500; keyline='key = np.array([zlib.crc32(str(s).encode()) for s in w.sym], dtype=np.uint64)'; what='coin (the same value on every day and in every window)'
     else seedoff=8000; keyline='key = (w.sig_epoch_ms // 86400000).astype(np.uint64)'; what='UTC day (the same value for every coin and in every window)'; fi
     cat > "$OUT/noise/$n.py" <<PY
 import zlib

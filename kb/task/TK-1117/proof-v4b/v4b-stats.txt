@@ -1,7 +1,10 @@
 intra-day correlation of ref_net (1265 rows with a net of 1555 handed over, 12 windows):
-  by UTC day, all signals:           ICC +0.225 (95 % CI +0.145 to +0.313; permutation p 0.0005); 302 clusters, 1265 rows, 241 clusters with >= 2 rows (1204 rows), median size 3, max 38; design effect 1 + (m_w - 1) ICC = 2.71 at size-weighted mean cluster m_w 8.61
+  by UTC day, all signals:           ICC +0.225 [unique rows +0.203, see the critic's block below] (95 % CI +0.145 to +0.313; permutation p 0.0005); 302 clusters, 1265 rows, 241 clusters with >= 2 rows (1204 rows), median size 3, max 38; design effect 1 + (m_w - 1) ICC = 2.71 at size-weighted mean cluster m_w 8.61
   by UTC day, one signal per coin:   ICC -0.006 (95 % CI -0.153 to +0.140; permutation p 0.5262); 302 clusters, 601 rows, 177 clusters with >= 2 rows (476 rows), median size 2, max 9
-  by coin (contrast):                ICC +0.252 (95 % CI +0.153 to +0.340; permutation p 0.0005); 279 clusters, 1265 rows, 208 clusters with >= 2 rows (1194 rows), median size 3, max 43
+  by coin (contrast; = the coin-day episode cluster, not a coin effect): ICC +0.252 [unique rows +0.173] (95 % CI +0.153 to +0.340; permutation p 0.0005); 279 clusters, 1265 rows, 208 clusters with >= 2 rows (1194 rows), median size 3, max 43
+  critic's recomputation (16.12, from plant-log/ref_dump.jsonl; 185 of the 1265 rows are the same coin and signal ms repeated by overlapping windows, 1080 unique; docs/research/reviews/tk1117-critic-proof-v4b-2026-12-16.md):
+    unique rows: UTC day +0.203, coin +0.173, (coin, UTC day) +0.712 (601 clusters), UTC day over the 601 coin-day means -0.030
+    pairs: same day + same coin 1131 pairs +0.60 (SE 0.06); same day, different coins 1735 pairs -0.08 (SE 0.02); same coin, different days 2300 pairs -0.03 (SE 0.02): the clustering is the coin-day episode cluster
   day mask keeping 50 % of the days: rms of the standardised mean-net 1.79 (95 % CI 1.41-2.07) against 1.00 for a same-count random row subset (модель of the lane's z)
   day mask keeping 25 % of the days: rms of the standardised mean-net 1.79 (95 % CI 1.38-2.07) against 1.00 for a same-count random row subset (модель of the lane's z)
   day mask keeping 10 % of the days: rms of the standardised mean-net 1.76 (95 % CI 1.38-2.00) against 1.00 for a same-count random row subset (модель of the lane's z)
