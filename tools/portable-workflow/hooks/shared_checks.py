@@ -594,7 +594,8 @@ PRECHECK_LINE = re.compile(r"(?im)^[\s>*_-]*Pre-check[\s*_]*:[\s*_]*(\S.*)$")
 LATER_ESCAPE = re.compile(r"(?im)^[\s>*_-]*(?:Verifier later|Проверяющий позже)\s*:\s*\S")
 NOTE_BLOCK = re.compile(r"<task-notification>(.*?)</task-notification>", re.S)
 NOTE_TITLE = re.compile(r'Agent "([^"]+)" finished')
-DELEGATED_RE = re.compile(r"^[ \t]*Delegated task (\S+) \((.*?)\) in child thread \S+ \[(\w+)\]:?[ \t]*\n?(.*)", re.M | re.S)
+DELEGATED_RE = re.compile(r"^[ \t]*Delegated task (\S+) \(([^\n]*?)\)(?: in child thread (\S+))? \[(\w+)\]:?[ \t]*\n?((?s:.*?))(?=^[ \t]*Delegated task \S+ \(|\Z)", re.M)
+# TK-1120: an async end is `Delegated task <id> (<title>) [completed]:` (no «in child thread <id>»); several ends may stand in one prompt, each result stops at the next «Delegated task»
 EXEC_TITLE = re.compile(r"^\s*(?:исп|executor)\b[ ·:-]*(?:[A-Z][A-Z0-9]*-\d+ · )?([a-z0-9]+(?:-[a-z0-9]+)*)?", re.I)
 VERIFIER_TASK = re.compile(r"\bRole:\s*(?:verifier|пров)\b|^\s*пров\b|\bverifier\b", re.I)
 RETURN_TOOLS = ("SendMessage", "t3_thread_send")
@@ -616,8 +617,8 @@ def executor_reports(prompt, cwd=None):
         title = t.group(1) if t else ""
         out.append((_tag(b, "task-id"), title, _tag(b, "result")))
     for m in DELEGATED_RE.finditer(prompt or ""):
-        if m.group(3).lower() == "completed":
-            out.append((m.group(1), m.group(2), m.group(4)))
+        if m.group(4).lower() == "completed":
+            out.append((m.group(1), m.group(2), m.group(5)))
     res = []
     for tid, title, result in out:
         m = EXEC_TITLE.match(title)
@@ -625,6 +626,11 @@ def executor_reports(prompt, cwd=None):
         if sha:
             res.append((tid, title, (m.group(1) or "").lower(), result, sha))
     return res
+
+
+def report_threads(prompt):
+    """{delegate task id: child thread id} of the «Delegated task … in child thread <id> […]» ends that stand in a prompt (an async end may carry no thread)."""
+    return {m.group(1): m.group(3) for m in DELEGATED_RE.finditer(prompt or "") if m.group(3)}
 
 
 def _user_text(e):
@@ -766,9 +772,23 @@ def _spawns_verifier(name, inp, keys):
     if name in ("Agent", "Task"):
         return inp.get("subagent_type") == "verifier" and names((inp.get("description") or "") + " " + (inp.get("prompt") or ""))
     if name.rsplit("__", 1)[-1] in T3_SPAWN:
-        texts = [inp.get("task"), inp.get("message")] + [t.get("prompt") for t in inp.get("threads") or [] if isinstance(t, dict)]
-        return any(isinstance(t, str) and VERIFIER_TASK.search(t[:400]) and names(t) for t in texts)
+        return any(role in ("verifier", "пров") and names(t + " " + title) for role, t, title in _t3_briefs(inp))
     return False
+
+
+def _t3_briefs(inp):
+    """[(role, brief text, title)] of a T3 spawn call (delegate_task: `task` + `title`; thread launches: `message` / `threads[].prompt`). The role is the brief's
+    first line `Child: <role>` (TK-1120) when it has one, else a verifier mention in its first 400 characters reads as «verifier» (the older `Role: verifier` form)."""
+    title = inp.get("title") if isinstance(inp.get("title"), str) else ""
+    pairs = [(inp.get("task"), title), (inp.get("message"), title)]
+    pairs += [(t.get("prompt"), t.get("title") if isinstance(t.get("title"), str) else title) for t in inp.get("threads") or [] if isinstance(t, dict)]
+    out = []
+    for t, ti in pairs:
+        if not isinstance(t, str):
+            continue
+        role = brief_child(t) or ("verifier" if VERIFIER_TASK.search(t[:400]) else "")  # brief_child: the first non-empty line `Child: <role>` of a valid role
+        out.append((role, t, ti))
+    return out
 
 
 REVERIFY = re.compile(r"re-?verif|verif|провер|\bпров\b", re.I)
@@ -792,6 +812,8 @@ def _also_starts_verifier(name, inp, keys):
         return bool(keys) and bool(REVERIFY.search(msg)) and names(msg)
     if name in ("Agent", "Task"):
         return inp.get("subagent_type") in CRITIC_KINDS and bool(keys) and names((inp.get("description") or "") + " " + (inp.get("prompt") or ""))
+    if tool in T3_SPAWN:  # a delegate critic (`Child: critic`) naming the topic / SHA, as the native critic spawn
+        return bool(keys) and any(role in CRITIC_KINDS and names(t + " " + title) for role, t, title in _t3_briefs(inp))
     if name in ("Bash", "PowerShell"):
         cmd = str(inp.get("command") or "")
         if not CLAUDE_RUN.search(cmd):
@@ -810,26 +832,34 @@ def _also_starts_verifier(name, inp, keys):
     return False
 
 
-def _returns(name, inp, tid):
-    if name.rsplit("__", 1)[-1] not in RETURN_TOOLS:
+def _returns(name, inp, tid, thread=None):
+    """A RETURN to the executor: a SendMessage to its agent id, or (a delegate child, TK-1120) a t3_thread_send to its child thread. `thread` = that thread when
+    known (the report's «in child thread <id>», or the child-limit state's task -> thread map); a delegate whose thread is unknown accepts any t3_thread_send (fail open)."""
+    tool = name.rsplit("__", 1)[-1]
+    if tool not in RETURN_TOOLS:
         return False
     to = str(inp.get("to") or inp.get("threadId") or inp.get("taskId") or "")
-    return not tid or not to or tid in to or to in tid
+    if not tid or not to or tid in to or to in tid or (thread and (thread in to or to in thread)):
+        return True
+    return tool == "t3_thread_send" and not thread and str(tid).startswith("node:")
 
 
-def idle_verdict(path, last_user, text, cwd=None):
-    """Stop of a turn woken by an executor that ended with a commit SHA: the turn must spawn that topic's verifier or send the executor a RETURN
-    (SendMessage to its agent id); else the work waits for the coordinator's next wake - one hour once (13.12). None = fine."""
+def idle_verdict(path, last_user, text, cwd=None, threads=None):
+    """Stop of a turn woken by an executor that ended with a commit SHA: the turn must spawn that topic's verifier (Agent, or a delegate_task whose brief's first
+    line is `Child: verifier`) or send the executor a RETURN (SendMessage to its agent id, t3_thread_send to its child thread); else the work waits for the
+    coordinator's next wake - one hour once (13.12). `threads` = {delegate task id: child thread id} from the child-limit state. None = fine."""
     if not path or not os.path.exists(path) or LATER_ESCAPE.search(text or ""):
         return None
     reports = executor_reports(last_user, cwd)
     if not reports:
         return None
     calls = turn_calls(path)
+    known = dict(threads or {})
+    known.update(report_threads(last_user))
     waiting = []
     for tid, title, topic, result, sha in reports:
         keys = [k for k in (topic, sha[:7]) if k]
-        if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid) or _also_starts_verifier(n, i, keys) for n, i in calls):
+        if not any(_spawns_verifier(n, i, keys) or _returns(n, i, tid, known.get(tid)) or _also_starts_verifier(n, i, keys) for n, i in calls):
             waiting.append("%s @ %s" % (title or tid, sha))
     if not waiting:
         return None

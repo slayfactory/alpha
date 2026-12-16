@@ -583,6 +583,50 @@ class Relay(Env):
             self.prompt(hook)
             self.assertEqual(self.stop(hook, "Принято.")["decision"], "block")  # no tool call, no escape: blocked as today
 
+    # ---- TK-1120 item 1: a t3_thread_send to a live delegate child's thread is the relay ----
+    THREAD = "thread:7f3a9c10-delegate-child"
+    T3SEND = "mcp__t3-code__t3_thread_send"
+
+    def delegate(self, n=0, thread=None, desc="исп · TK-1 · hooks-t3 · v1"):
+        d = spawn(self.sid, n, tool="mcp__t3-code__delegate_task")
+        d["tool_input"]["title"] = desc
+        self.assertIsNone(CL.spawn_gate(d))
+        resp = {"taskId": "node:delegated-task:abc%d" % n}
+        if thread:
+            resp["childThreadId"] = thread
+        CL.on_post({"session_id": self.sid, "tool_use_id": d["tool_use_id"], "tool_name": "mcp__t3-code__delegate_task", "tool_response": json.dumps(resp)})
+
+    def test_thread_send_to_a_delegate_child_thread_passes_for_both_hooks(self):
+        send = (self.T3SEND, {"threadId": self.THREAD, "message": "новая вводная: формат другой"})
+        for hook in (AH, WH):
+            self.sid = "d%x" % (time.time_ns() & 0xffffffff)
+            self.delegate(thread=self.THREAD)
+            self.prompt(hook)
+            self.assertIsNone(self.stop(hook, self.FREE, send), hook.__name__)
+
+    def test_thread_send_to_another_thread_or_nothing_still_blocks_for_a_delegate_child(self):
+        for hook in (AH, WH):
+            self.sid = "e%x" % (time.time_ns() & 0xffffffff)
+            self.delegate(thread=self.THREAD)
+            self.prompt(hook)
+            other = (self.T3SEND, {"threadId": "thread:someone-else", "message": "x"})
+            self.assertEqual(self.stop(hook, self.FREE, other)["decision"], "block", hook.__name__)
+            self.prompt(hook)
+            self.assertEqual(self.stop(hook, self.FREE)["decision"], "block", hook.__name__)  # nothing sent
+
+    def test_delegate_child_with_no_recorded_thread_accepts_any_thread_send(self):  # the response carried no childThreadId: the thread cannot be told, fail open
+        self.delegate(thread=None)
+        self.prompt(AH)
+        self.assertIsNone(self.stop(AH, self.FREE, (self.T3SEND, {"threadId": "thread:any", "message": "x"})))
+        self.prompt(AH)
+        self.assertEqual(self.stop(AH, self.FREE, ("SendMessage", {"to": "ffffffffff", "message": "x"}))["decision"], "block")  # a native SendMessage to a stranger: still no
+
+    def test_the_thread_is_a_key_of_the_live_delegate_child(self):
+        self.delegate(thread=self.THREAD)
+        ctx = CL.owner_prompt({"session_id": self.sid, "prompt": "новая вводная"})
+        self.assertIn("Running children (1)", ctx)
+        self.assertIn(self.THREAD.lower(), CL.load(self.sid)["asked"]["children"][0]["keys"])
+
     def test_event_turn_is_not_checked(self):
         self.child()
         self.prompt(AH)
