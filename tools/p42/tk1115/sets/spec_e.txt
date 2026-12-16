@@ -1,0 +1,9 @@
+# TK-1108 bench spec E: exit-bound — 5 184 exit configs x 2 portfolio configs
+s = 1.5 2 2.5 3 4 5 6 8
+t_low = 0.5 1 1.5 2
+t_high = 3 5 8
+a = 1 2 3
+rr = 1 2 3
+n_tp = 4 8
+rf = 0.1 0.2 0.3
+p = 2 3

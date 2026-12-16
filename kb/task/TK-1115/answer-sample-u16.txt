@@ -1,0 +1,27 @@
+IDEA ANSWER  feature mkt_state.py sha256 f75144c49be6  columns mkt_breadth60,mkt_flow60  set u16  windows 16
+grid: 5184 exit configs x 2 portfolio x 7 entries = 72576 variants in 40212 boxes; sweep wall 1.83 s, 8 threads
+unit: net = percent of the deposit (engine money), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; in-sample, the best of K entries x exit configs (read the null lines below)
+
+entry                     known kept    exits better  median d  best row net  d vs base trades kept months<0 best-month share
+-----------------------------------------------------------------------------------------------------------------------------
+a (base)                        100%               -         -       111.963          -           -        0                -
+mkt_breadth60_le25               53%      92 of 5184    -9.871        90.031    -17.372         83%        2                -
+mkt_breadth60_le75               96%    3297 of 5184    +0.298       111.977     +0.014         99%        0            >100%
+mkt_breadth60_ge75               47%     206 of 5184   -32.452        27.150    -81.849         17%        2                -
+mkt_flow60_le25                  58%      22 of 5184    -7.204       100.557    -11.186         93%        1                -
+mkt_flow60_le75                  75%    2351 of 5184    -0.249       108.904     -3.059         95%        1                -
+mkt_flow60_ge75                  25%     136 of 5184   -42.568         6.045    -93.097          5%        4                -
+
+best entry by its best row: mkt_breadth60_le75 (exit config 4385); net by bucket m01..m16,b17 (percent of the deposit), entry vs base at the same exit config:
+  entry    3.38    4.80    1.11   16.77   11.07   11.22   10.24    0.76    9.98   12.20    3.24   13.05    4.80    3.97    1.61    3.77   -3.69
+  base     3.42    5.26    1.11   16.60   11.07   11.22    9.91    0.76    9.98   12.20    3.24   13.05    4.80    3.97    1.61    3.77   -3.69
+  delta   -0.03   -0.46   +0.00   +0.18   +0.00   +0.00   +0.33   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00
+
+sign-flip null with re-selection (400 draws, модель): p of the best row 0.0200; walk-forward picks: total-expanding p 0.0748, monthsup-expanding p 0.0374, total-reversed p 0.0150, monthsup-reversed p 0.0025
+signal-level null of the mask axis (the same count of signals per window and month drawn at random, the action = the mask):
+  signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 8 cells short, 0 degenerate
+  rank 1 id 61394 [mask en=mkt_breadth60_le75] s=6 t_low=2 t_high=3 a=1 rr=2 n_tp=8 rf=0.3 en=mkt_breadth60_le75 p=2: real 111.977, draws p50 105.960 p95 115.473 max 120.412, 62 of 400 draws ≥ real, p 0.1571 [ok]; the action changes
+  rank 3 id 62108 [mask en=mkt_breadth60_le75] s=6 t_low=2 t_high=5 a=1 rr=2 n_tp=4 rf=0.3 en=mkt_breadth60_le75 p=2: real 111.944, draws p50 106.041 p95 115.851 max 120.360, 62 of 400 draws ≥ real, p 0.1571 [ok]; the action changes
+  rank 5 id 61352 [mask en=mkt_breadth60_le75] s=6 t_low=2 t_high=3 a=1 rr=2 n_tp=4 rf=0.3 en=mkt_breadth60_le75 p=2: real 111.435, draws p50 105.432 p95 114.961 max 119.730, 62 of 400 draws ≥ real, p 0.1571 [ok]; the action changes
+  best of 8 cells (0 short, 0 degenerate): real 111.977, best of the draws p50 106.212 p95 115.851, 65 of 400 ≥ real, p 0.1646
+  (5 more judged rows in /data/tk1115/work/u16/runs/mkt_state_f75144c4/xgrid/signal_null.txt)

@@ -1,0 +1,23 @@
+feat: 20 column(s) wt_calm,wt_calm_sh1,wt_calm_sh2,wt_calm_sh3,wt_calm_sh4,wt_calm_sh5,wt_calm_sh6,wt_calm_sh7,wt_calm_sh8,wt_calm_sh9,wt_calm_sh10,wt_calm_sh11,wt_calm_sh12,wt_calm_sh13,wt_calm_sh14,wt_calm_sh15,wt_calm_sh16,wt_calm_sh17,wt_calm_sh18,wt_calm_sh19 over 16 windows in 0.149 s (probe error, 0 findings, sha256 4f73dc59fdd6)
+import: file rows 1944, matched 1944, unmatched 0, repeated 0, table rows without a value 0
+plan: stake-weight mode: weights one + 1 column(s) wt_calm + 19 shuffled control(s); 5184 exit configs x 2 portfolio x 21 weights = 217728 variants
+IDEA ANSWER (stake weight)  feature wt_calm.py sha256 4f73dc59fdd6  columns wt_calm  set u16  windows 16
+known_at check: prefix probe over the signal arrays only (a datum the code reads from a file outside them is not seen: give asof_ms)
+weight columns: wt_calm mean 0.393, 388 of 1944 signals without a value (weight 0)
+grid: 5184 exit configs x 2 portfolio x 21 stake weights (`one` = the engine's stake, then the columns and their shuffled controls) = 217728 variants in 127008 boxes; sweep wall 3.22 s, 8 threads
+unit: net = percent of the deposit (engine money = the engine's net of a trade x its weight), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; a weight is in [0, 1] (no leverage), so a weight shrinks the stake (a losing exit config gets better under any weight below 1): read `d vs base` beside `mean weight`; a signal without a value has weight 0 (it keeps its place in the book, pays nothing); in-sample, the best of the exit configs x portfolio cells (read the controls below)
+
+weight                   mean weight    exits better  median d  best row net  d vs base trades kept months<0 best-month share
+-----------------------------------------------------------------------------------------------------------------------------
+one (base)                      100%               -         -       111.963          -           -        0                -
+wt_calm                          39%     148 of 5184   -27.760        39.617    -70.131        100%        0                -
+
+controls of wt_calm (19 shuffles of its values among the signals of a window and 30-day stratum): best row net min 38.296 / median 43.427 / max 50.493 against 39.617, p 0.950 = (1 + shuffles at or above) / (19 + 1); exits better min 94 / median 159 / max 226 of 5184 against 148, p 0.650
+
+best weight by its best row: wt_calm (exit config 4415); net by bucket m01..m16,b17 (percent of the deposit), weight vs base at the same exit config:
+  weight    0.95    2.69    0.54    4.95    4.63    3.57    3.08    0.68    3.85    4.95    0.87    2.87    2.22    0.92    0.89    1.95   -1.48
+  base     2.80    5.96    1.53   12.56   11.15   11.45    9.39    0.88    9.33   12.19    4.75   12.02    5.56    4.13    1.33    4.75   -3.78
+  delta   -1.85   -3.27   -0.99   -7.61   -6.51   -7.88   -6.31   -0.20   -5.48   -7.23   -3.88   -9.15   -3.33   -3.21   -0.44   -2.80   +2.31
+
+engine nulls: off in the weight mode (the sign-flip null and the signal-level null of the engine were not exercised with weights, TK-1114 part S; the placebo of a weight is its shuffled controls above)
+
