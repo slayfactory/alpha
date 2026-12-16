@@ -4,7 +4,7 @@ imports them from the repo (path relative to this file, so it works in every wor
 the style of the owner-facing reply (bps, task ids, UTC, AUC), the shell guard of the machines (local cargo / browser, Sofia owner services, pkill on srv,
 the old collector, raw-dataset delete, store-verify, ssh+sleep polling), the executor brief of the research (`Type: run`: Thesis, registered run: critic PASS, fee,
 window), the trunk gate of `land_gate.py`, and the pending owner order (TK-1022: a decision said in chat must become a card).
-Events (`.claude/settings.json`; `python -S`): UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse — each one process, the handlers are the base's.
+Events (`.claude/settings.json`; `python -S`): UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse, PostToolUseFailure (a failed spawn frees its slot) — each one process, the handlers are the base's.
 Escapes: «Подробно по запросу:» (length), «Owner decision: …» (go-question), «Reason: …» (child), «Owner words: n/a — reason» (spawn),
 «Owner delete: «…»», «Owner asked: «…»», «Не решение: reason» (a pending owner order); ids and bps in `backticks` or «…» (style).
 Any failure of a check = pass. The base missing / broken = one loud stderr line, every event passes except a PreToolUse line that holds a guarded word (denied: a

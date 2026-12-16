@@ -1037,6 +1037,13 @@ def on_posttool(d):
     return None
 
 
+def on_posttool_failure(d):
+    """A failed or refused spawn call leaves no child: its slot is freed (child_limit.on_post_failure)."""
+    if limiter():
+        limiter().on_post_failure(d)
+    return None
+
+
 # owner 13.12: a reply to a child's event reaches the owner only with a measured result (a number with a unit).
 def on_stop(d):
     path = d.get("transcript_path")
@@ -1133,7 +1140,7 @@ def on_subagent_stop(d):
     return None
 
 
-HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool, "SessionStart": on_session_start}
+HANDLERS = {"UserPromptSubmit": on_prompt, "Stop": on_stop, "SubagentStop": on_subagent_stop, "PreToolUse": on_pretool, "PostToolUse": on_posttool, "PostToolUseFailure": on_posttool_failure, "SessionStart": on_session_start}
 
 
 def main(raw=None, standalone=True):
