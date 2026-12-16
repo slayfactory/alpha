@@ -1,0 +1,71 @@
+pooled n 639 mean/trade 0.0706 sd 0.6747 rates {'stop': 0.072, 'win': 0.5352, 'small': 0.3928} means {'stop': -1.558, 'win': 0.432, 'small': -0.123}
+
+1) decomposition vs pooled odds (pp of deposit): N, expected net, actual, gap = count effect (stops, small, wins) + size effect (L,S,W)
+2025-08 | N=30 | exp +2.12 | act -2.14 | gap -4.25 | stop n 5 (exp 2.2) count -4.42 size +1.37 | small n 12 (exp 11.8) count -0.03 size +0.36 | win n 13 (exp 16.1) count -1.32 size -0.21
+2025-09 | N=41 | exp +2.89 | act -0.22 | gap -3.12 | stop n 4 (exp 3.0) count -1.63 size -0.12 | small n 18 (exp 16.1) count -0.23 size -0.27 | win n 19 (exp 21.9) count -1.27 size +0.41
+2025-10 | N=76 | exp +5.36 | act -0.01 | gap -5.37 | stop n 7 (exp 5.5) count -2.38 size +0.61 | small n 31 (exp 29.9) count -0.14 size -0.44 | win n 38 (exp 40.7) count -1.16 size -1.86
+2025-11 | N=60 | exp +4.24 | act +10.46 | gap +6.22 | stop n 2 (exp 4.3) count +3.61 size -0.83 | small n 21 (exp 23.6) count +0.32 size -0.31 | win n 37 (exp 32.1) count +2.11 size +1.33
+2025-12 | N=40 | exp +2.82 | act +7.16 | gap +4.34 | stop n 2 (exp 2.9) count +1.37 size +0.53 | small n 17 (exp 15.7) count -0.16 size +0.31 | win n 21 (exp 21.4) count -0.18 size +2.46
+Aug-Oct25 | N=147 | exp +10.38 | act -2.36 | gap -12.74 | stop n 16 (exp 10.6) count -8.44 size +1.86 | small n 61 (exp 57.7) count -0.40 size -0.35 | win n 70 (exp 78.7) count -3.75 size -1.66
+Nov-Dec25 | N=100 | exp +7.06 | act +17.62 | gap +10.56 | stop n 4 (exp 7.2) count +4.98 size -0.30 | small n 38 (exp 39.3) count +0.16 size -0.00 | win n 58 (exp 53.5) count +1.93 size +3.79
+
+2) variance share of the month result by vessel (pooled per-trade): 
+stop share of variance 47.1 %
+win share of variance 49.0 %
+small share of variance 3.9 %
+
+3) bootstrap months: k x trades a month at pooled odds (iid draws), month N=38*k; mean, sd, P(>=3), P(<0), P(most: >=9 of 16 months >=3)
+trades x1.0 (N=38)                         mean +2.68 sd 4.15 P(>=3%) 47% P(<0) 26% P(>=9 of 16) 31% P(>=12 of 16) 2%
+trades x1.5 (N=57)                         mean +4.02 sd 5.11 P(>=3%) 58% P(<0) 21% P(>=9 of 16) 67% P(>=12 of 16) 14%
+trades x2.0 (N=76)                         mean +5.38 sd 5.90 P(>=3%) 66% P(<0) 18% P(>=9 of 16) 86% P(>=12 of 16) 32%
+trades x3.0 (N=114)                        mean +8.05 sd 7.18 P(>=3%) 76% P(<0) 13% P(>=9 of 16) 98% P(>=12 of 16) 67%
+trades x4.0 (N=152)                        mean +10.71 sd 8.25 P(>=3%) 83% P(<0) 10% P(>=9 of 16) 100% P(>=12 of 16) 87%
+
+4) same N=38, a vessel changed (never-errs arithmetic, not a rule):
+base                                       mean +2.71 sd 4.15 P(>=3%) 47% P(<0) 25% P(>=9 of 16) 32% P(>=12 of 16) 2%
+all stops -> 0 (stop ceiling)              mean +6.93 sd 2.95 P(>=3%) 92% P(<0) 0% P(>=9 of 16) 100% P(>=12 of 16) 99%
+half of stops -> 0                         mean +4.74 sd 3.67 P(>=3%) 69% P(<0) 9% P(>=9 of 16) 91% P(>=12 of 16) 40%
+all small -> 0 (small ceiling)             mean +4.48 sd 4.09 P(>=3%) 65% P(<0) 13% P(>=9 of 16) 84% P(>=12 of 16) 29%
+wins x1.5                                  mean +7.03 sd 5.30 P(>=3%) 78% P(<0) 9% P(>=9 of 16) 99% P(>=12 of 16) 73%
+wins x2                                    mean +11.42 sd 6.57 P(>=3%) 91% P(<0) 3% P(>=9 of 16) 100% P(>=12 of 16) 99%
+
+5) wide coins (rng24>=35.1) by month: n, stops, sum; calm beside
+2025-08 wide n 9 stops 1 sum -0.55 | calm n 21 stops 4 sum -1.58
+2025-09 wide n 5 stops 1 sum -0.08 | calm n 36 stops 3 sum -0.14
+2025-10 wide n 21 stops 1 sum +2.05 | calm n 55 stops 6 sum -2.05
+2025-11 wide n 25 stops 1 sum +6.42 | calm n 35 stops 1 sum +4.04
+2025-12 wide n 15 stops 0 sum +2.38 | calm n 25 stops 2 sum +4.78
+2026-01 wide n 12 stops 1 sum +8.60 | calm n 21 stops 3 sum -3.37
+2026-02 wide n 12 stops 1 sum +0.43 | calm n 26 stops 0 sum +3.85
+2026-03 wide n 9 stops 0 sum +1.19 | calm n 19 stops 2 sum -0.93
+2026-04 wide n 12 stops 0 sum +3.30 | calm n 24 stops 3 sum +0.26
+2026-05 wide n 17 stops 2 sum +0.20 | calm n 28 stops 0 sum +8.22
+2026-06 wide n 16 stops 1 sum -0.37 | calm n 28 stops 3 sum +0.25
+2026-07 wide n 12 stops 0 sum +1.83 | calm n 19 stops 2 sum +0.04
+2026-08 wide n 16 stops 0 sum +3.13 | calm n 20 stops 2 sum -1.23
+2026-09 wide n 8 stops 0 sum +3.35 | calm n 23 stops 1 sum +1.95
+2026-10 wide n 11 stops 0 sum +0.24 | calm n 20 stops 1 sum -0.20
+2026-11 wide n 7 stops 0 sum +1.71 | calm n 14 stops 0 sum +2.11
+2026-12 wide n 4 stops 1 sum -0.62 | calm n 9 stops 3 sum -5.26
+wide pooled n 211 sum 33.21 mean 0.157 sd 0.720
+wide only (N=12.5/month)                   mean +1.97 sd 2.56 P(>=3%) 33% P(<0) 20% P(>=9 of 16) 4% P(>=12 of 16) 0%
+
+6) deposit busy time: hold hours by month / 720 h; setups overlap
+25-08 8.4h 25-09 3.0h 25-10 10.4h 25-11 7.4h 25-12 4.7h 26-01 3.0h 26-02 4.2h 26-03 2.6h 26-04 3.6h 26-05 2.7h 26-06 3.3h 26-07 1.4h 26-08 3.2h 26-09 1.3h 26-10 0.8h 26-11 1.4h 26-12 2.0h
+total 63.5 h of 497 days = 0.53 % busy
+
+== months.py
+base K0N+e                         mean +3.15 sd 3.39 | >=3%:  8 of 16 | <0: 4 | worst -2.14 | Aug-Oct25 -2.14 -0.22 -0.01 | 2025 >=3: 2 of 5
+far take alone x2                  mean +3.78 sd 4.81 | >=3%:  7 of 16 | <0: 4 | worst -1.67 | Aug-Oct25 -1.67 +0.64 -0.07 | 2025 >=3: 2 of 5
+stop 10 % alone                    mean +4.21 sd 3.80 | >=3%:  9 of 16 | <0: 2 | worst -1.19 | Aug-Oct25 +0.24 +1.14 +5.06 | 2025 >=3: 3 of 5
+both 6 % x2                        mean +5.24 sd 4.15 | >=3%: 10 of 16 | <0: 1 | worst -0.14 | Aug-Oct25 +2.35 +1.85 +4.90 | 2025 >=3: 3 of 5
+both 10 % x2                       mean +4.88 sd 4.22 | >=3%: 10 of 16 | <0: 1 | worst -1.74 | Aug-Oct25 +0.37 +2.24 +4.95 | 2025 >=3: 3 of 5
+base + sleeve p10k4                mean +5.37 sd 4.53 | >=3%: 12 of 16 | <0: 1 | worst -5.65 | Aug-Oct25 -5.65 +3.18 +4.55 | 2025 >=3: 4 of 5
+LAD picks (rev 2025 + exp 2026)    mean +5.43 sd 3.54 | >=3%: 11 of 16 | <0: 0 | worst +1.02 | Aug-Oct25 +2.56 +1.23 +6.49 | 2025 >=3: 3 of 5
+PORT picks (rev 2025 + exp 2026)   mean +6.12 sd 4.58 | >=3%: 12 of 16 | <0: 1 | worst -0.30 | Aug-Oct25 +1.60 +3.08 +4.95 | 2025 >=3: 4 of 5
+I-01 leg alone (A)                 mean +4.13 sd 7.04 | >=3%:  7 of 16 | <0: 5 | worst -7.84 | Aug-Oct25 +1.34 +7.40 +4.73 | 2025 >=3: 2 of 5
+base + I-01                        mean +7.28 sd 7.51 | >=3%: 11 of 16 | <0: 3 | worst -4.54 | Aug-Oct25 -0.80 +7.18 +4.72 | 2025 >=3: 3 of 5
+both 6 % + I-01                    mean +9.37 sd 8.10 | >=3%: 14 of 16 | <0: 2 | worst -5.49 | Aug-Oct25 +3.69 +9.25 +9.63 | 2025 >=3: 5 of 5
+LAD picks + I-01                   mean +9.56 sd 7.36 | >=3%: 14 of 16 | <0: 2 | worst -4.58 | Aug-Oct25 +3.90 +8.63 +11.22 | 2025 >=3: 5 of 5
+both 6 % delta: total 33.37, Aug-Oct 11.47 (34 %), best month 5.26 (16 %), last quarter -1.21 (-4 %)
+LAD expanding delta: total 21.38 best month 7.10 (33 %) last quarter 2.10 (10 %)
