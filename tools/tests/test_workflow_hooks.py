@@ -1315,7 +1315,7 @@ class Install(unittest.TestCase):
                     "skills/poteto-portable/playbooks/landing.md", "hooks/workflow_hooks.py", "hooks/child_limit.py", "hooks/land_gate.py", "hooks/shared_checks.py", "bin/land.sh", "CLAUDE.md", "settings.json"):
             self.assertTrue(os.path.exists(os.path.join(c, rel)), rel)
         s = json.load(open(os.path.join(c, "settings.json"), encoding="utf-8"))
-        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PreToolUse", "SessionStart", "Stop", "SubagentStart", "SubagentStop", "UserPromptSubmit"])  # SubagentStart: its own script (TK-1084)
+        self.assertEqual(sorted(s["hooks"]), ["PostToolUse", "PostToolUseFailure", "PreToolUse", "SessionStart", "Stop", "SubagentStart", "SubagentStop", "UserPromptSubmit"])  # SubagentStart: its own script (TK-1084)
         self.assertEqual(s["hooks"]["SessionStart"][0]["matcher"], "startup|resume|compact|clear")
         self.assertEqual(s["env"]["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"], "5")  # the native child cap: 4 + 1 floating (owner 14.12)
         self.assertEqual(s["env"]["CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"], "1")
@@ -1323,6 +1323,7 @@ class Install(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(c, "hooks", "load_check.py")))  # the load check is installed next to the hook
         self.assertEqual(s["hooks"]["PreToolUse"][0]["matcher"], "^(Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__(publish_version|publish_files|create_from_type|edit_version)|Write|Edit|MultiEdit|NotebookEdit)$")  # TK-1099: anchored, the artifact WRITES only
         self.assertEqual(s["hooks"]["PostToolUse"][0]["matcher"], "^(Agent|Task|mcp__t3-code__delegate_task|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send)$")
+        self.assertEqual(s["hooks"]["PostToolUseFailure"][0]["matcher"], "^(Agent|Task|mcp__t3-code__delegate_task)$")  # a failed or refused spawn frees its child-limit slot
         self.assertGreaterEqual(s["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 15)
         for ev in s["hooks"]:
             self.assertIn("subagent_start.py" if ev == "SubagentStart" else "workflow_hooks.py", s["hooks"][ev][0]["hooks"][0]["command"])  # the marker of a second install

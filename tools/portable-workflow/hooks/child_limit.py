@@ -426,6 +426,32 @@ AGENT_ID = re.compile(r"agentId\W{1,4}([0-9a-z]{8,})")
 TASK_ID = re.compile(r"taskId\W{1,12}(node:[^\s\"\\]+)")  # {"taskId":"node:delegated-task:...", "childThreadId": ...}
 
 
+ERROR_TEXT = re.compile(r"^\W*(?:error\b|concurrent subagent limit|no project there)|\bConcurrent subagent limit reached\b", re.I)
+
+
+def response_failed(resp):
+    """A tool response that reports an error: is_error / isError true, an "error" key, or a text that opens with an error (a refused Agent call, a failed delegate_task)."""
+    if isinstance(resp, dict):
+        return bool(resp.get("is_error") or resp.get("isError") or resp.get("error"))
+    if isinstance(resp, str):
+        t = resp.strip()
+        if t[:1] in "{[":
+            try:
+                return response_failed(json.loads(t))
+            except ValueError:
+                pass
+        return bool(ERROR_TEXT.search(t[:300]))
+    return False
+
+
+def on_post_failure(d):
+    """PostToolUseFailure: the spawn call failed or was refused, so no child exists: its entry leaves at once (it blocked real spawns for up to STALE_S)."""
+    tid = d.get("tool_use_id")
+    if not tid or (d.get("tool_name") or "") not in SPAWN_NAMES:
+        return
+    _update(d.get("session_id"), lambda st: _drop(st, lambda x: x.get("id") == tid))
+
+
 def on_post(d):
     """PostToolUse: a foreground call is over (its entry leaves); a background launch only starts (its agent id is noted, so that
     SubagentStop can find the entry)."""
@@ -447,14 +473,16 @@ def on_post(d):
     tid = d.get("tool_use_id")
     if not tid:
         return
-    resp = json.dumps(d.get("tool_response"), ensure_ascii=False, default=str)[:4000]
+    raw = d.get("tool_response")
+    resp = json.dumps(raw, ensure_ascii=False, default=str)[:4000]
     m = AGENT_ID.search(resp)
     mt = TASK_ID.search(resp)
+    failed = response_failed(raw) or (not m and not mt)  # a launch that carries no agent id / taskId did not start a child
 
     def fn(st):
         for x in st["live"]:
             if x.get("id") == tid:
-                if x.get("bg"):
+                if x.get("bg") and not failed:
                     if m:
                         x["agent"] = m.group(1)
                     if mt and x.get("type") == "t3":
@@ -479,7 +507,7 @@ def on_subagent_stop(d):
 
 
 NOTE = re.compile(r"<task-notification>(.*?)</task-notification>", re.S)
-DELEGATED = re.compile(r"^[ \t]*Delegated task (\S+) .*? in child thread \S+ \[(\w+)\]", re.M)
+DELEGATED = re.compile(r"^[ \t]*Delegated task (\S+) (?:.*? in child thread \S+|\(.*\)) \[(\w+)\]", re.M)  # the «in child thread <id>» part is not always there: an async end arrives as `Delegated task <id> (<title>) [completed]:`
 
 
 def _tag(block, name):

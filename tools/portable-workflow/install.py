@@ -13,7 +13,7 @@ Copies agents/*.md -> <home>/.claude/agents, skills/poteto-portable -> <home>/.c
 <home>/.claude/hooks; bin/land.sh -> <home>/.claude/bin; merges CLAUDE.md into <home>/.claude/CLAUDE.md between two marker lines (the rest of that file is kept); writes <home>/.claude/workflow-source (one line: the absolute path of THIS folder, forward slashes;
 `--check` compares it: missing, a folder that no longer carries the installer, or another repository's copy = a difference; a linked worktree of the same repository is the same source) so a landing in a
 project that does not carry this folder can find the installer (bin/land_lib.sh);
-registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse Agent|Task|delegate_task; SubagentStart runs its own
+registers the hook in <home>/.claude/settings.json (SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse + PostToolUse + PostToolUseFailure Agent|Task|delegate_task; SubagentStart runs its own
 subagent_start.py: the child's task card + the seven moves for a critic / verifier, TK-1084), keeping every other entry, and sets the native child cap in its `env` (CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=5, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1). Backups: <home>/.claude/backups/workflow-portable-<time>/ (nothing is deleted)."""
 import argparse
 import importlib.util
@@ -41,7 +41,8 @@ SPAWN = "Agent|Task|mcp__t3-code__delegate_task"  # the child limit counts every
 # Anchored, and only the tools a check reads (TK-1099; tools/tests/test_hook_launch.py compares both lists with the code): a tool outside them starts no hook process at all.
 PRE = "^(" + SPAWN + "|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads|mcp__t3-code__send_to_user|Bash|PowerShell|mcp__claude-artifacts__(publish_version|publish_files|create_from_type|edit_version)|Write|Edit|MultiEdit|NotebookEdit)$"  # + the other T3 spawns, the shell (force-push, land_gate), the artifact writes (not its read tools), the file tools, file edits (land_gate: the LAND records)
 POST = "^(" + SPAWN + "|mcp__t3-code__task_cancel|SendMessage|mcp__t3-code__t3_thread_send)$"  # a cancelled delegated task frees its slot; a message to a stopped child resumes it (TK-1076)
-EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST))
+POST_FAIL = "^(" + SPAWN + ")$"  # a spawn call that failed or was refused: no child exists, the child limit frees its slot
+EVENTS = (("SessionStart", "startup|resume|compact|clear"), ("UserPromptSubmit", None), ("Stop", None), ("SubagentStop", None), ("PreToolUse", PRE), ("PostToolUse", POST), ("PostToolUseFailure", POST_FAIL))
 TIMEOUT = {"PreToolUse": 20, "SubagentStart": 5}  # the 5th child waits for a 3 s RAM / CPU sample
 BIN = ("land.sh", "land_weight.py", "land_pytest.py", "land_lib.sh", "land_select.py")  # bin/ -> <home>/.claude/bin (land.sh finds ../hooks/land_gate.py)
 HELPERS = ("child_limit.py", "owner_lexicon.py", "shared_checks.py", "land_gate.py", "session_state.py", "load_check.py", START, LAUNCH)  # copied next to the hook

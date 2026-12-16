@@ -692,7 +692,7 @@ class Commands(unittest.TestCase):
                         interp = '"$P"' if event == "PreToolUse" else "python"  # the PreToolUse command picks python / python3 itself (a Mac has no `python`)
                         self.assertIn(interp + ' -S "$CLAUDE_PROJECT_DIR/tools/portable-workflow/hooks/launch.py" "$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py"', cmd, event)
                         self.assertEqual(("prefilter.sh" in cmd), event == "PreToolUse", event)  # the shell filter is only for the PreToolUse event it was built from
-        self.assertEqual(seen, 6)  # SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse
+        self.assertEqual(seen, 7)  # SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse, PostToolUseFailure
         self.assertTrue(os.path.isfile(LAUNCH))
         self.assertTrue(os.path.isfile(PREFILTER))
 
@@ -768,6 +768,17 @@ class Matchers(unittest.TestCase):
         for (fname, name), (_when, full) in CONSTANTS.items():
             held = module_constants(os.path.join(PW_HOOKS, fname))[name]
             self.assertEqual({h.rsplit("__", 1)[-1] for h in held}, {f.rsplit("__", 1)[-1] for f in full}, (fname, name))
+
+    def test_failure_event_is_registered_for_the_spawn_tools(self):
+        """PostToolUseFailure frees the slot of a spawn that failed or was refused (child_limit.on_post_failure): both registrations carry it, for the spawn tools only."""
+        inst = load(INSTALL, "install_for_failure")
+        self.assertIn("PostToolUseFailure", [e for e, _ in inst.EVENTS])
+        hooks = json.load(open(SETTINGS, encoding="utf-8"))["hooks"]
+        self.assertEqual([g["matcher"] for g in hooks["PostToolUseFailure"]], [inst.POST_FAIL])
+        for tool in ("Agent", "Task", T3 + "delegate_task"):
+            self.assertRegex(tool, inst.POST_FAIL)
+        for tool in ("Bash", "SendMessage", T3 + "task_cancel"):
+            self.assertNotRegex(tool, inst.POST_FAIL)
 
     def test_each_matcher_starts_a_hook_for_every_tool_a_check_reads_and_for_no_other(self):
         pre, post = set(), set()
