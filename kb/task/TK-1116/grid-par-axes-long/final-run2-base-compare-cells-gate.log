@@ -1,0 +1,22 @@
+lock held (2026-12-16T22:06:54Z, mode exclusive), load: 4.96 5.49 6.06
+== final binary vs the base binary on the gate lists (lanes 2, GATE_THREADS 6, cgroup memory.peak 29762920448 B)
+wb listA: old 194 files, final 194 files (axes.json without `side`), EQUAL (final wall 69.3 s)
+wb listB: old 66 files, final 66 files (axes.json without `side`), EQUAL (final wall 13.1 s)
+wall base compare lane 0 [wb] 83.0 s
+y08 listA: old 194 files, final 194 files (axes.json without `side`), EQUAL (final wall 49.7 s)
+y08 listB: old 66 files, final 66 files (axes.json without `side`), EQUAL (final wall 9.5 s)
+n1 listA: old 194 files, final 194 files (axes.json without `side`), EQUAL (final wall 11.8 s)
+n1 listB: old 66 files, final 66 files (axes.json without `side`), EQUAL (final wall 7.1 s)
+fwd listA: old 194 files, final 194 files (axes.json without `side`), EQUAL (final wall 15.6 s)
+fwd listB: old 66 files, final 66 files (axes.json without `side`), EQUAL (final wall 9.8 s)
+wall base compare lane 1 [y08 n1 fwd] 104.5 s
+cells gate wb: listA cells 192 sets 8 csv 192 trades 19349; listB cells 64 sets 8 csv 64 trades 2747; listC cells 24 sets 1 csv 24 trades 2092; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 93.9s listA 62.8s listB 15.9s listC 15.5s; segs [(32, 46), (47, 61)]
+wall cells gate wb 188.7 s
+cells gate y08: listA cells 192 sets 8 csv 192 trades 22072; listB cells 64 sets 8 csv 64 trades 1699; listC cells 24 sets 1 csv 24 trades 2440; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 66.3s listA 41.1s listB 9.5s listC 13.2s; segs [(20, 35), (36, 50)]
+wall cells gate y08 130.8 s
+cells gate n1: listA cells 192 sets 8 csv 192 trades 4239; listB cells 64 sets 8 csv 64 trades 561; listC cells 24 sets 1 csv 24 trades 371; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 19.8s listA 11.5s listB 5.7s listC 4.8s; segs [(20, 25), (26, 30)]
+wall cells gate n1 42.6 s
+cells gate fwd: listA cells 192 sets 8 csv 192 trades 5528; listB cells 64 sets 8 csv 64 trades 867; listC cells 24 sets 1 csv 24 trades 512; negative controls unknown set: refused, index off axis: refused, empty list: refused; differences 0; walls full 16.0s listA 8.9s listB 6.1s listC 6.9s; segs [(20, 27), (28, 35)]
+wall cells gate fwd 38.4 s
+guard equiv: new 5def1bd7 old 936e8820 8 pairs 1040 files md5-equal, digest 445384dfb5e65fec5955668393369d92
+par_final rc=0, cgroup memory.peak 29762920448 B

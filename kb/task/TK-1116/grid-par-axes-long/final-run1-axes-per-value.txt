@@ -1,0 +1,35 @@
+# per-value totals over 16 windows x 24 cells a set (par4, sums of the 'per value' lines of /data/tk1116/par/out/final/axes-<side>-<window>.log); 'windows with trades' = windows where the value had >= 1 trade
+side short: windows 16, differences 0
+  natr_min 0.4: cells 1760, with trades 1372, trades 32830, windows with trades 16
+  natr_min 0.6: cells 400, with trades 274, trades 2257, windows with trades 16
+  natr_min 0.8: cells 528, with trades 263, trades 1234, windows with trades 16
+  natr_min 1.0: cells 384, with trades 198, trades 555, windows with trades 16
+  t1h 0.1: cells 240, with trades 204, trades 6316, windows with trades 16
+  t1h 0.25: cells 320, with trades 258, trades 7011, windows with trades 16
+  t1h 0.6: cells 1152, with trades 791, trades 10292, windows with trades 16
+  t1h 1: cells 368, with trades 217, trades 5903, windows with trades 16
+  t1h 2: cells 320, with trades 210, trades 3754, windows with trades 16
+  t1h 5: cells 304, with trades 201, trades 2099, windows with trades 16
+  t1h 10: cells 368, with trades 226, trades 1501, windows with trades 16
+  t24 20: cells 1568, with trades 1393, trades 32781, windows with trades 16
+  t24 200: cells 416, with trades 309, trades 2866, windows with trades 16
+  t24 500: cells 400, with trades 215, trades 757, windows with trades 16
+  t24 1000: cells 368, with trades 154, trades 430, windows with trades 13
+  t24 2000: cells 320, with trades 36, trades 42, windows with trades 10
+side long: windows 16, differences 0
+  natr_min 0.4: cells 1760, with trades 1356, trades 31022, windows with trades 16
+  natr_min 0.6: cells 400, with trades 263, trades 2214, windows with trades 16
+  natr_min 0.8: cells 528, with trades 247, trades 1190, windows with trades 16
+  natr_min 1.0: cells 384, with trades 174, trades 441, windows with trades 16
+  t1h 0.1: cells 240, with trades 205, trades 6169, windows with trades 16
+  t1h 0.25: cells 320, with trades 249, trades 6590, windows with trades 16
+  t1h 0.6: cells 1152, with trades 767, trades 9312, windows with trades 16
+  t1h 1: cells 368, with trades 211, trades 5570, windows with trades 16
+  t1h 2: cells 320, with trades 200, trades 3738, windows with trades 16
+  t1h 5: cells 304, with trades 195, trades 2060, windows with trades 16
+  t1h 10: cells 368, with trades 213, trades 1428, windows with trades 16
+  t24 20: cells 1568, with trades 1371, trades 31564, windows with trades 16
+  t24 200: cells 416, with trades 296, trades 2278, windows with trades 16
+  t24 500: cells 400, with trades 190, trades 670, windows with trades 16
+  t24 1000: cells 368, with trades 136, trades 284, windows with trades 14
+  t24 2000: cells 320, with trades 47, trades 71, windows with trades 9
