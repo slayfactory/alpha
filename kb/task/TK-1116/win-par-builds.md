@@ -7,6 +7,8 @@ Source: turbo-critic plan `kb/task/TK-1116/rerun-speed-plan.md` (lever B: «`WIN
 
 **Equal and faster, but 1.32×, not the modelled 1.5×, and 24 GB instead of 8 GB.** A key-value build (one level value over 16 windows, `build_set.sh` without `SIGLIST`) gives byte-equal tables at `WIN_PAR` = 1 / 2 / 4: 9 of 9 cold cells, 112 of 112 files each (6 table files × 16 windows + 16 signal-cache files, md5 against the first `WIN_PAR=1` cell). Wall, median of 3 paired rounds, signal cache cold, 16 windows:
 
+Equiv: 21bc79e5c md5 gate scope key-value build (build_set.sh without SIGLIST), WIN_PAR 1 / 2 / 4 vs WIN_PAR=1, 9 of 9 cold cells, 112 of 112 files md5-equal; reference list `win-par-builds/ref-cold.md5` (md5 of the list 22d25772249bb9ec10ba29d66ed6c7f9); cold cache only.
+
 | WIN_PAR | walls, s | median s | mean s | vs `WIN_PAR=1` | paired ratio, rounds 1 / 2 / 3 | busy cores | idle share of 8 | peak anon memory |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 165.8, 175.8, 175.7 | 175.7 | 172.4 | 1.00× | — | 5.59 | 30 % | 7.8 GB |
@@ -43,4 +45,4 @@ Per-cell lines: `kb/task/TK-1116/win-par-builds/timing-cold.out`; the md5 refere
 
 - Works: 4 windows at once, byte-equal, 1.32× on a cold key-value build; the flag stays, the default is 4 (2 in shared mode).
 - Why it stops there: CPU-bound (5 % idle, 120 s floor). The next factor is CPU per value, not width: the batched-values pass (lever D) shares the load, series and decode between values of a window; D × B is less than the product because both draw on the same idle cores (the plan says so; this table gives B's real size, 1.32×, for that product).
-- To try next: engine threads per window at 4 windows (`JOB_THREADS`, 32 threads on 8 cores today) — see the extra cells below if they ran.
+- To try next: engine threads per window at 4 windows (`JOB_THREADS`, 32 threads on 8 cores today) — not run here; the warm-cache gate was not run either.
