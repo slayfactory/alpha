@@ -283,6 +283,8 @@ const PAGE: usize = 4096;
 pub struct MapBuf {
     ptr: *mut u8,
     len: usize,
+    /// Whether the buffer is a heap allocation (read in `Drop` where a mapping can exist, on unix; elsewhere every buffer is a heap one).
+    #[cfg_attr(not(unix), allow(dead_code))]
     heap: bool,
 }
 
