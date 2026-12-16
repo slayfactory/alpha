@@ -132,7 +132,8 @@ set -o pipefail; $B1 2>&1 | tail -3 && rb_install $TGT/release/alpha $BIN_OUT-pl
   gate)   CMD="$(all_cmd "") && $(all_cmd "--features r2")" ;;
   # TK-132 (А1 §0): the real metric — clippy cognitive_complexity (threshold 15) and too_many_lines; the code does not change,
   # clippy.toml is written only into a throwaway copy of the tree on the VPS. Output: «function @ file:line», alphabetically
-  complexity) CMD="echo cognitive-complexity-threshold = 15 > clippy.toml && cargo clippy --release $FEAT --target-dir $TGT --all-targets -j 3 -- -W clippy::cognitive_complexity -W clippy::too_many_lines 2>&1 | grep -E -A1 \"cognitive complexity of|too many lines\" | grep -E \"cognitive complexity of|too many lines|-->\" | paste - - | sed -E \"s/ *--> */ @ /\" | sort | tail -150" ;;
+  # (no match = an empty list, not a failure: grep rc 1 is tolerated, rc 2 and a red cargo still fail under pipefail)
+  complexity) CMD="echo cognitive-complexity-threshold = 15 > clippy.toml && cargo clippy --release $FEAT --target-dir $TGT --all-targets -j 3 -- -W clippy::cognitive_complexity -W clippy::too_many_lines 2>&1 | { grep -E -A1 \"cognitive complexity of|too many lines\" || [ \$? -eq 1 ]; } | { grep -E \"cognitive complexity of|too many lines|-->\" || [ \$? -eq 1 ]; } | paste - - | sed -E \"s/ *--> */ @ /\" | sort | tail -150" ;;
   # TK-702: dead code of the crate — pub(crate) on all modules, only the CLI entry points are public (tools/dead-probe.sh, a throwaway copy of the tree)
   deadcode) CMD="bash tools/dead-probe.sh $TGT-dead $J" ;;
   *) echo "неизвестно: $WHAT"; exit 2 ;;
