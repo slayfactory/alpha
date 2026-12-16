@@ -8,7 +8,7 @@
 #   stream: `dump_lists.sh` writes the phase-1 streams so). The file and the window rows are converted to the engine's grid ms by `siglist.py`; the engine counts the rows it could not stand on a trade (`list-stats.tsv`).
 #   The binary must be the one with the list parser of TK-1115 (repeated level ids, phase 1's tie order, filters with a list).
 #   After the tables the list mode prints `list why:` (rows that enter the table, the engine trades of the base line, the portfolio refusals, the entry rule refusals stale / beyond / zone) and a WARN when under half the rows enter (TK-1116; `list-why.tsv`).
-# WINDOWS AT ONCE (TK-1115 part LS; the owner: «а нахуя на это тратить 8 минут?)»): `WIN_PAR=<n>` (default 4 in list mode, 1 otherwise) runs n windows at the same time under ONE engine-lock hold (the children get LOCK_HELD=1),
+# WINDOWS AT ONCE (TK-1115 part LS; the owner: «а нахуя на это тратить 8 минут?)»): `WIN_PAR=<n>` (default 4; a key-value build in the shared lock mode, `P42_MODE=shared`, 2 — see below) runs n windows at the same time under ONE engine-lock hold (the children get LOCK_HELD=1),
 #   each window = its batch, then its native columns, then its check (the native columns of a window start the moment its batch ends, not after all 16). `JOB_THREADS` (default THREADS) = engine threads per window,
 #   `XCOLS_THREADS` (default 3) = native-column threads per window; the windows go heaviest first. The files of every window are the same bytes as with WIN_PAR=1 (a table does not depend on the thread count or on the order:
 #   `prove_list.sh` compares them by md5 with a stored set). WIN_PAR=1 is the old sequence (every batch under its own lock hold, then the three families of native columns at the same time).
@@ -30,7 +30,9 @@ if [ -n "${SIGLIST:-}" ]; then   # list mode: the list's identity is kept beside
   if [ -f "$OUT/list.sha" ] && [ "$(cat "$OUT/list.sha")" != "$LSHA" ]; then echo "build_set: the set $NAME was built from another list ($(cat "$OUT/list.sha")), this one is $LSHA — another set name" >&2; exit 2; fi
   echo "$LSHA" > "$OUT/list.sha"; echo "$SIGLIST" > "$OUT/list.path"
 fi
-WIN_PAR=${WIN_PAR:-$([ -n "${SIGLIST:-}" ] && echo 4 || echo 1)}
+# TK-1116 win-par-builds: a KEY-VALUE build (no SIGLIST) takes 4 windows at once too, after the md5 gate (the 6 table files of 16 windows + the signal cache byte-equal at 1 / 2 / 4, cold and warm cache, kb/task/TK-1116/win-par-builds.md).
+# Memory: 4 windows peak at ≈ 24 GB of anonymous memory (измерено, 16 windows, one value), over the 20 GiB MemoryMax cap of a SHARED-mode run (OOM kill), so a shared-mode key-value build defaults to 2 windows (≈ 15 GB); the list lane keeps 4. WIN_PAR=<n> still overrides.
+WIN_PAR=${WIN_PAR:-$([ -z "${SIGLIST:-}" ] && [ "${P42_MODE:-exclusive}" = shared ] && echo 2 || echo 4)}
 if [ "$WIN_PAR" -le 1 ]; then
   for w in $WINS; do
     [ -f "$OUT/$w/batch/xbatch.json" ] && { echo "$w batch exists"; continue; }
