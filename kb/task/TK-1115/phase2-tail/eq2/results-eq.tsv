@@ -1,0 +1,9 @@
+window	run	wall_s	phase1_s	phase2_s	md5_tables	log_line
+y08	m	12.6	10.5	1.7	04ea1c1a3271	built in 1.44 s on 8 threads, written in 0.29 s (55.6 MB)
+y08	b	4.7	2.8	1.6	04ea1c1a3271	built in 1.38 s on 8 threads, written in 0.19 s (55.6 MB)
+n1	m	4.3	2.6	1.4	80bc073c5384	built in 1.24 s on 8 threads, written in 0.17 s (11.7 MB)
+n1	b	4.6	3.2	1.1	80bc073c5384	built in 1.07 s on 8 threads, written in 0.04 s (11.7 MB)
+wb	m	10.2	6.6	3.2	bc28e4b68f08	built in 2.70 s on 8 threads, written in 0.53 s (67.0 MB)
+wb	b	7.2	4.7	2.1	bc28e4b68f08	built in 1.85 s on 8 threads, written in 0.22 s (67.0 MB)
+fwd	m	5.7	2.4	2.9	cf6ce6e13e70	built in 2.66 s on 8 threads, written in 0.27 s (43.3 MB)
+fwd	b	5.5	2.4	2.7	cf6ce6e13e70	built in 2.56 s on 8 threads, written in 0.15 s (43.3 MB)

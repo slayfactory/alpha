@@ -2,6 +2,7 @@
 # TK-1115 part RS: the restricted universe (`RESTRICT_SYMS=1`) against master, PAIRED, equality and throughput in one pass. One command list -> tables -> native columns -> answer (`idea.sh`), the engine lock held by the lane,
 # run ALONE (waits for a quiet machine; a pass with foreign CPU over 6 % of ours is repeated). Sets, work dirs and the row caches on tmpfs (nothing is written to /data).
 #   systemd-run --unit=tk1115rs-timing --collect -p MemoryMax=20G -p Nice=10 bash rs_timing.sh      (UNIT below must match the unit's name)
+# TK-1115 part PT: BIN_R=<binary> RS_ON=0 turns the `r` arm into "this branch's BINARY, no restriction" (master binary BIN vs BIN_R, the same scripts, the same list): lists / hour of a Rust change.
 # env: CODE_M (a `git archive master tools/p42` tree: <dir>/tools/p42/…), CODE_N (the branch tree, default: this file's own tree), BIN, FEAT, OLD (the list dir of the equality / timing passes), MOD (the changed list),
 #      T (tmpfs root), REPS (3), CELLS (cold warm mod), UNIT, NOCACHE (1: no row cache; CELLS=cold only), KEEP (0: after a pass only the digests by coin name are kept, the set is deleted — 3 GB of tmpfs a pass count against the unit; 1: both sets are kept for the full compare), EQUIV_DIR (KEEP=1 only: the formal `guard.py equiv` over every pair, a private ledger in <dir>/reg; GUARD = the guard.py to use)
 # per rep and cell, both arms (the arm that goes first alternates by rep): `m` = master scripts, `r` = RESTRICT_SYMS=1 on this branch's scripts, the same binary, the same list, the same feature.
@@ -22,11 +23,11 @@ busy_j() { read -r _ a b c d e f g h i _ < /proc/stat; echo $((a+b+c+f+g+h)); } 
 declare -A WALL
 pass1() {  # label arm(m|r) list [env…]; the set stays in $T/t_<label> until `drop`; returns 1 when foreign CPU beside it was over 6 % of ours
   local L=$1 ARM=$2 LST=$3; shift 3
-  local CODE=$CODE_M; local RS=(); [ "$ARM" = r ] && { CODE=$CODE_N; RS=(RESTRICT_SYMS=1); }
+  local CODE=$CODE_M; local RS=(); local BX=$BIN; [ "$ARM" = r ] && { CODE=$CODE_N; BX=${BIN_R:-$BIN}; [ "${RS_ON:-1}" = 1 ] && RS=(RESTRICT_SYMS=1); }   # BIN_R / RS_ON=0 (TK-1115 part PT): the r arm = another BINARY, no restriction
   rm -rf "$T/t_$L" "$T/work/t_$L"
   quiet || echo "!! pass $L: the machine never went quiet"
   local lb=$(cut -d' ' -f1-3 /proc/loadavg) s=$(date +%s.%N) j1=$(busy_j) u1=$(systemctl show -p CPUUsageNSec --value "$UNIT")
-  env SETS_ROOT=$T WORKROOT=$T/work THREADS=8 PRIORITY=speed BIN=$BIN SIGLIST=$LST SET=t_$L "${RS[@]}" "$@" bash "$CODE/tools/p42/tk1115/idea.sh" "$FEAT" > "$T/$L.out" 2> "$T/$L.log"; local rc=$?
+  env SETS_ROOT=$T WORKROOT=$T/work THREADS=8 PRIORITY=speed BIN=$BX SIGLIST=$LST SET=t_$L "${RS[@]}" "$@" bash "$CODE/tools/p42/tk1115/idea.sh" "$FEAT" > "$T/$L.out" 2> "$T/$L.log"; local rc=$?
   local e=$(date +%s.%N) j2=$(busy_j) u2=$(systemctl show -p CPUUsageNSec --value "$UNIT") w; w=$(awk -v a=$s -v b=$e 'BEGIN{printf "%.1f", b-a}')
   local mine foreign bad=0; mine=$(awk -v a=$u1 -v b=$u2 'BEGIN{printf "%.1f", (b-a)/1e9}'); foreign=$(awk -v j1=$j1 -v j2=$j2 -v m=$mine 'BEGIN{f=(j2-j1)/100-m; if (f<0) f=0; printf "%.1f", f}')
   awk -v f=$foreign -v m=$mine 'BEGIN{exit !(f > 0.06*m)}' && bad=1
@@ -69,7 +70,7 @@ pair() {  # cell rep labelM labelR: the tables by coin name and the answer (from
   fi
   [ "${KEEP:-0}" = 1 ] && rm -rf "$T/t_$a" "$T/t_$b" "$T/work/t_$a" "$T/work/t_$b"
 }
-echo "binary $(md5sum "$BIN" | cut -c1-8); master scripts $CODE_M, branch scripts $CODE_N; reps $REPS, cells $CELLS; /data free $(df -BG --output=avail /data | tail -1 | tr -d ' ')"
+echo "binary $(md5sum "$BIN" | cut -c1-8)${BIN_R:+, r arm $(md5sum "$BIN_R" | cut -c1-8)}; master scripts $CODE_M, branch scripts $CODE_N; reps $REPS, cells $CELLS; /data free $(df -BG --output=avail /data | tail -1 | tr -d ' ')"
 for rep in $(seq 1 "$REPS"); do
   if [ $((rep % 2)) = 1 ]; then ORD="m r"; else ORD="r m"; fi
   for cell in $CELLS; do
