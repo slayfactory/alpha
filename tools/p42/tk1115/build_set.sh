@@ -7,6 +7,7 @@
 #   engine rebuild). SIGLIST = ONE file `id,sym,sig_ms,side,lp_e8` in EPOCH ms for all windows (each window takes its rows from its grid start to the end of its last owned day) or a DIRECTORY of `<window>.csv` (one window's own
 #   stream: `dump_lists.sh` writes the phase-1 streams so). The file and the window rows are converted to the engine's grid ms by `siglist.py`; the engine counts the rows it could not stand on a trade (`list-stats.tsv`).
 #   The binary must be the one with the list parser of TK-1115 (repeated level ids, phase 1's tie order, filters with a list).
+#   After the tables the list mode prints `list why:` (rows that enter the table, the engine trades of the base line, the portfolio refusals, the entry rule refusals stale / beyond / zone) and a WARN when under half the rows enter (TK-1116; `list-why.tsv`).
 set -uo pipefail
 BIN=${1:?binary}; NAME=${2:?set name}; LINE=${3:?base line file (first line = the unfiltered config a …)}; shift 3
 WINS=${*:-y08 y09 y10 y11 y12 m01 m02 m03 m04 m05 m06 wa wb wc n1 fwd}
@@ -43,6 +44,8 @@ if [ "$MODE" = batch-ext ]; then   # what the engine did with the rows of each w
   # what the helper did not hand to the engine, summed over the windows (a file row not taken by a window: outside its span, the other side, a coin of another window's universe)
   cat "$OUT"/*/siglist.txt 2>/dev/null | sed -nE "s/.*file rows ([0-9]+), kept ([0-9]+) .*before the first signal day ([0-9]+), after the last owned day ([0-9]+), long ([0-9]+) \(dropped\), not in the window's universe ([0-9]+) .*/\1 \2 \3 \4 \5 \6/p" \
     | awk '{f+=$1; k+=$2; a+=$3; b+=$4; c+=$5; d+=$6} END{printf "helper: window slices of %d file-row visits, kept %d; not taken: before the first signal day (T0 + 14 d) %d, after the last owned day %d, long side %d, coin not in the window universe %d\n", f, k, a, b, c, d}'
+  # TK-1116: why the rows did or did not trade — the entry rule's refusals by reason (stale / beyond / zone), the portfolio's, the rows that entered the table; a WARN when under half enter (`list-why.tsv`)
+  python3 "$HERE/list_why.py" "$OUT" "$(cut -d' ' -f1 "$OUT/variants.txt")" $WINS
   [ "$bad" = 0 ] || exit 3
 fi
 # the native columns, one process per tick-root family (the roots are tried in order per coin-day, so windows of different families keep their own order). TK-1115 part LL: the families run AT THE SAME TIME
