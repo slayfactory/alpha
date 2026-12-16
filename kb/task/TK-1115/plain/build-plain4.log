@@ -1,0 +1,8 @@
+rbuild: id=3439902 prio=1, отмена: bash /opt/rbuild/cancel.sh 3439902
+rbuild: слот -2, ядер 3 (сосед занят), свободно 14G, target 175 МБ
+   Compiling sha2 v0.11.0
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv-2)
+    Finished `release` profile [optimized] target(s) in 4m 30s
+f64c4e03e68838c4f38e3edc86d14aa4  /data/tk1115p/alpha-plain4
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

@@ -7,7 +7,7 @@
 #   p1  plain binary, cache COLD (first read of the window's days writes the files; days shared with an earlier window are already warm)
 #   p2  plain binary, cache WARM (every day is read from the plain file)
 # eq: the md5 list of batch/ (xbatch.json, xmask.bin, super/*; not the mapped copy super/xtable.xm, which carries the mtime of xtable.bin) of m, a, p1, p2 must be the same; `results.tsv` has one line per run, `eq.txt` the verdict.
-# time: m and p2 alternate twice; the plain cache of the window is warmed first by one run (tp1, not timed). Outputs: `<root>` (put it on /dev/shm); the cache: PLAIN_DIR.
+# time: m and p2 alternate three times; the plain cache of the window is warmed first by one run (tp1, not timed). Outputs: `<root>` (put it on /dev/shm); the cache: PLAIN_DIR.
 set -uo pipefail
 MODE=${1:?eq|time}; MB=${2:?master bin}; PB=${3:?plain bin}; ROOT=${4:?root dir}; shift 4
 WINS=${*:-y08 n1 wb fwd}
@@ -59,7 +59,7 @@ if [ "$MODE" = eq ]; then
 else
   for w in $WINS; do
     run tp1 "$PB" 1 "$w"
-    for r in 1 2; do run m "$MB" 0 "$w" "-$r"; run p2 "$PB" 1 "$w" "-$r"; done
+    for r in 1 2 3; do run m "$MB" 0 "$w" "-$r"; run p2 "$PB" 1 "$w" "-$r"; done
   done
 fi
 if [ "$MODE" = time ]; then

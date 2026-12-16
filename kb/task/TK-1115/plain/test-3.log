@@ -1,0 +1,37 @@
+rbuild: id=3439849 prio=1, отмена: bash /opt/rbuild/cancel.sh 3439849
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 14G, target 498 МБ
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 4m 06s
+     Running unittests src/lib.rs (/opt/rbuild/target-srv/release/deps/alpha-673e5468e7cf1366)
+
+running 13 tests
+test breakout::store_plain_tests::plain_refuses_a_stale_key_and_rewrites_it ... ok
+test breakout::store_plain_tests::plain_columns_equal_the_unpacked_day ... ok
+test breakout::store_plain_tests::plain_switch_parses ... ok
+test breakout::store_plain_tests::plain_refuses_a_damaged_file_and_serves_the_true_day ... ok
+test breakout::store_plain_tests::plain_without_the_tk_file_is_not_used ... ok
+test breakout::store_plain_tests::plain_cap_stops_writing_not_reading ... ok
+test breakout::store_tests::parse_full_ticks_equal_plain_and_qty_follows_sort ... ok
+test breakout::xgrid::walk::tests::a_rule_that_is_off_is_the_plain_pass_in_a_run_that_has_rules ... ok
+test breakout::xgrid::walk::tests::every_weight_at_one_is_the_plain_walk ... ok
+test breakout::store_plain_tests::plain_two_stores_keep_their_own_files ... ok
+test collector::tests_followups::spread_plans_keep_the_plain_layout_for_kinds_without_measured_load ... ok
+test breakout::tick_tests::memo_tests::equal_exit_cfgs_take_the_outcome_from_memory_and_results_equal_the_plain_run ... ok
+test breakout::store_plain_tests::plain_refuses_another_store_or_plain_version ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1134 filtered out; finished in 0.08s
+
+     Running unittests src/main.rs (/opt/rbuild/target-srv/release/deps/alpha-6dbace3cc9c538b9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-feat.rs (/opt/rbuild/target-srv/release/deps/alpha_feat-4f3296006fcdd370)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

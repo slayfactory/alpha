@@ -1,0 +1,4 @@
+n1 files 4 (+ load counters 1 lines) equal m=a=p1=p2: YES
+y08 files 4 (+ load counters 1 lines) equal m=a=p1=p2: YES
+fwd files 4 (+ load counters 1 lines) equal m=a=p1=p2: YES
+wb files 4 (+ load counters 1 lines) equal m=a=p1=p2: YES
