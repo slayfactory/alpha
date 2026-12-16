@@ -5,7 +5,7 @@
 set -uo pipefail
 OUT=${1:?out dir}; ROUNDS=${2:?rounds}; shift 2
 VF=${VF:-/data/tk1112/vf}; . /data/tk1107c/code/windows1107.sh; . ${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}
-mkdir -p "$OUT"; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
+mkdir -p "$OUT"; P42_MODE=exclusive PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
 W=${WINDOWS:-"y08 m03 wa n1 fwd"}; tabs=""; for w in $W; do tabs="$tabs --table $VF/$w/b2/batch"; done
 grep -E '^a ' $VF/wa/entries1.txt > $OUT/entries_a.txt
 { grep -v '^en' $VF/wa/spec1.txt; echo "en = all"; echo "xr = nobelowL_60s nobelowL_300s nofav10_60s stuck_60s stuck_300s"; } > $OUT/spec_rule2.txt

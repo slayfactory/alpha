@@ -82,7 +82,7 @@
 ^src/breakout/keys\.tsv$                           => tools/tests/test_chron.py tools/tests/test_chron_hyp.py tools/tests/test_chron_tr.py
 
 # ---- single tools with a test ----
-^tools/land_remote\.py$                            => tools/tests/test_land_remote.py
+^tools/land_remote\.py$                            => tools/tests/test_land_remote.py tools/tests/test_engine_lock.py
 # TK-1099: the generator of .claude/hooks/prefilter.sh (the test runs it with --check and compares the shell filter with the early exit of alpha_hooks.py)
 ^tools/hook_prefilter\.py$                       => tools/tests/test_hook_launch.py
 # TK-1103: test_hook_launch.py walks the whole portable tree to scan every shell script that ships (the static no-bash-4 guard) and the installer reads agents/ skills/ docs: any file of it selects the test
@@ -100,6 +100,8 @@
 ^tools/(sprawl-base\.txt|translate_check_exceptions\.tsv|collector-offload-delete\.(service|timer))$ => -
 # TK-1086: tokens_breakdown.py / tokens_report.py are imported by tools/tests/test_tk1086_tokens.py (a synthetic transcript; it reads no real transcript, no card)
 ^tools/p42/tk1086/                                 => tools/tests/test_tk1086_tokens.py
+# TK-1115: the shared / exclusive engine lock (engine-lock.sh + engine_lock.py) and the probe of land_remote.py; the test also reads the directory (a helper of the family)
+^tools/p42/tk1054/                                 => tools/tests/test_engine_lock.py
 # research / collector / analysis scripts: one directory per task or tool, no unit tests in tools/tests (their own tests, if any, run where they are used)
 ^tools/(p42|compute|arb_stats|collector-perf|registry|collector|turbo|collector_health|analyze|collect_gap|data|systemd|box|bus|archive|netwatch|upload|p40ref|p40stats|typesafe|dashboard)/ => -
 ^src/                                              => -
