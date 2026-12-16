@@ -11,20 +11,28 @@
 //! уровень израсходован, монета занята, пауза монеты, общая пауза, потолок позиций P), без выделений памяти на клетку. Результат — компактная запись на клетку
 //! (по отрезкам суток: N, N целевых = сделки с хотя бы одним тейком, Σ P&L, пик/дно/просадка кривой закрытий).
 //! Гейт: `--dump` пишет `trades.csv` клетки в формате `breakout tick` — байт в байт против обычного прогона (`tools/p42/archive/tk790_gate.py`).
+//!
+//! TK-1116 (экран на базе K0N + e): три входа, которых не было.
+//! - `--ftab <csv|@hot>` и ключи `fa / fo / fv / fu` строки набора уровней — фильтр признаков движка (`ftab::skip_set`): признак — функция `(монета, сигнал мс)`, поэтому отброшенность — свойство записи таблицы,
+//!   а не клетки. `fu = 0` — отброшенная запись выпадает из потока (`filter_sigs`); `fu = 1` — остаётся и, пройдя проверки портфеля и имея вход (`would`: единицы выхода + решение о входе, как в `run_tick_skip`),
+//!   расходует уровень, не занимая места.
+//! - `nc24` (TK-847) — условие кандидата в `coin_rows` (число сделок монеты за 24 ч до минуты кандидата), как в `signals_for_coin`: состояние уровня от него не зависит.
+//! - ось e — параметр (`--e-axis 0.05,0.1,…`, не более `MAXE` возрастающих значений; по умолчанию `E`): K0N + e живёт на e = 0,25, которого в `E` нет. Файл `axes.json` рядом с `cells.bin` хранит оси.
 
 use super::data::{self, Sym, MIN_MS, SCALE};
+use super::ftab::{skip_set, FeatTab, LIVE_HOT};
 use super::levels::{build_levels_far, next_px};
 use super::memo::MoveMemo;
 use super::params::{parse_variant_on, Params, SigCfg};
 use super::run_env::RunEnv;
 use super::store::{StoreOpts, TickStore};
 use super::tick::{
-    candidates_group, first_signal, gate_unit, minute_range, mul_div, run_tick, CandOpts, RunOpts,
-    TSig, TradeSrc, ZipSrc, DAY_MS,
+    candidates_group, entry_decision, exit_units, first_signal, gate_unit, minute_range, mul_div,
+    nc24_count, run_tick, CandOpts, EntryDec, RunOpts, TSig, TradeSrc, ZipSrc, DAY_MS,
 };
 use super::{par_map, Side};
 use anyhow::{bail, Context, Result};
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
@@ -34,6 +42,8 @@ use std::time::Instant;
 
 /// Оси сетки (протокол §13.84, этап 1). Порядок значений — по возрастанию (ранги порогов).
 pub const E: [f64; 5] = [0.05, 0.1, 0.15, 0.2, 0.3];
+/// Наибольшее число значений оси e (размер массивов по ступеням зоны; бит `zmask` — `u8`).
+pub const MAXE: usize = 5;
 pub const E2: [f64; 4] = [0.0, 0.03, 0.05, 0.1];
 pub const NATR: [f64; 4] = [0.1, 0.2, 0.3, 0.4];
 pub const T1H: [f64; 5] = [0.3, 0.4, 0.5, 0.6, 0.7];
@@ -55,11 +65,24 @@ fn win_of(wi: usize) -> (usize, usize) {
     }
 }
 
-/// Ключи клетки в строке варианта `breakout tick` (для гейта).
+/// Ключи клетки в строке варианта `breakout tick` (для гейта), ось e по умолчанию.
 pub fn cell_keys(ei: usize, e2i: usize, ni: usize, ti: usize, t24i: usize, wi: usize) -> String {
+    cell_keys_on(&E, ei, e2i, ni, ti, t24i, wi)
+}
+
+/// То же на заданной оси e.
+pub fn cell_keys_on(
+    e: &[f64],
+    ei: usize,
+    e2i: usize,
+    ni: usize,
+    ti: usize,
+    t24i: usize,
+    wi: usize,
+) -> String {
     let mut s = format!(
         "e={} e2={} natr_min={} t1h={} t24={}",
-        E[ei], E2[e2i], NATR[ni], T1H[ti], T24[t24i]
+        e[ei], E2[e2i], NATR[ni], T1H[ti], T24[t24i]
     );
     let (fw, fx) = win_of(wi);
     if fw == 0 {
@@ -85,6 +108,10 @@ pub struct GridOpts {
     pub segs: Vec<(i64, i64)>,
     /// Файл клеток для выгрузки сделок: строка `<метка> <id набора> e e2 natr t1h t24 win` (индексы осей).
     pub dump: Option<PathBuf>,
+    /// TK-1116: таблица признаков для `fa / fo / fv` (csv движка или `@hot` — живые столбцы `h3`, `s0004`, `h3n`, `s1`).
+    pub ftab: Option<PathBuf>,
+    /// TK-1116: значения оси e, по возрастанию, не более `MAXE`; пусто — `E`.
+    pub e_axis: Vec<f64>,
 }
 
 /// Строка таблицы кандидат-минут «широкого» задания.
@@ -96,9 +123,9 @@ struct Row {
     t24: i64,
     set: u32,
     ext: u32,
-    /// Бит `i` — минута проходит зону ступени `E[i]`.
+    /// Бит `i` — минута проходит зону ступени `i` оси e.
     zmask: u8,
-    sig: [Option<TSig>; 5],
+    sig: [Option<TSig>; MAXE],
 }
 
 /// Запись отсортированного списка сигналов ступени e: признаки отбора клетки — целые.
@@ -114,10 +141,14 @@ struct Ent {
     r1: u8,
     r24: u8,
     setok: bool,
+    /// TK-1116: запись отброшена фильтром признаков (`fa`); при `fu = 0` её нет в `pass`, при `fu = 1` она расходует уровень, если `would`.
+    drop: bool,
 }
 
 struct Outcome {
     ok: bool,
+    /// Только для отброшенных записей: сделка состоялась бы (единицы выхода есть и вход не отвергнут) — тогда уровень израсходован.
+    would: bool,
     hard: bool,
     kind: &'static str,
     sym: u16,
@@ -195,8 +226,42 @@ struct Ctx<'a> {
     base: Params,
 }
 
+fn no_outcome() -> Outcome {
+    Outcome {
+        ok: false,
+        would: false,
+        hard: false,
+        kind: "",
+        sym: 0,
+        level: 0,
+        sig_min: 0,
+        sig_ms: 0,
+        entry_ms: 0,
+        exit_ms: 0,
+        entry_px: 0,
+        takes: 0,
+        gross: 0.0,
+        fees: 0.0,
+        funding: 0.0,
+        net: 0.0,
+    }
+}
+
 /// Исход сигнала: настоящий `run_tick` на одном сигнале (портфель пуст — сделка принимается; нет исхода — сделки нет).
-fn compute_outcome(cx: &Ctx, p: &Params, sg: &TSig) -> Outcome {
+/// Отброшенный фильтром признаков (`dropped`) не торгуется: считается только `would` — те же два условия, что `run_tick_skip` ставит перед расходом уровня (TK-870).
+fn compute_outcome(cx: &Ctx, p: &Params, sg: &TSig, dropped: bool) -> Outcome {
+    if dropped {
+        let sym = &cx.syms[sg.sym as usize];
+        let would = exit_units(sym, &p.exit, sg.t as usize).ok(&p.exit, false)
+            && !matches!(
+                entry_decision(cx.src, sym, cx.side, sg, &p.exit),
+                EntryDec::Reject(_)
+            );
+        return Outcome {
+            would,
+            ..no_outcome()
+        };
+    }
     let r = run_tick(
         cx.syms,
         std::slice::from_ref(sg),
@@ -209,6 +274,7 @@ fn compute_outcome(cx: &Ctx, p: &Params, sg: &TSig) -> Outcome {
     match r.trades.first() {
         Some(t) => Outcome {
             ok: true,
+            would: false,
             hard: t.kind == super::trade::ExitKind::HardStop,
             kind: t.kind.name(),
             sym: t.sym,
@@ -224,23 +290,7 @@ fn compute_outcome(cx: &Ctx, p: &Params, sg: &TSig) -> Outcome {
             funding: t.funding,
             net: t.net,
         },
-        None => Outcome {
-            ok: false,
-            hard: false,
-            kind: "",
-            sym: 0,
-            level: 0,
-            sig_min: 0,
-            sig_ms: 0,
-            entry_ms: 0,
-            exit_ms: 0,
-            entry_px: 0,
-            takes: 0,
-            gross: 0.0,
-            fees: 0.0,
-            funding: 0.0,
-            net: 0.0,
-        },
+        None => no_outcome(),
     }
 }
 
@@ -255,7 +305,7 @@ fn coin_rows(
     cfg: &SigCfg,
     side: Side,
     src: &dyn TradeSrc,
-    dmax: &[i64; 5],
+    dmax: &[i64],
 ) -> Vec<Row> {
     let levels = build_levels_far(sym, &cfg.lv, side);
     let mut outs = vec![Vec::new()];
@@ -302,7 +352,7 @@ fn coin_rows(
                 set: lv.fresh_at(seg) as u32,
                 ext: lv.ext_at(seg) as u32,
                 zmask,
-                sig: [None; 5],
+                sig: [None; MAXE],
             }
         })
         .collect();
@@ -314,8 +364,19 @@ fn coin_rows(
         let Some(ticks) = src.day(&sym.name, day) else {
             continue;
         };
+        // TK-847 (`nc24`): сделки предыдущих суток — один раз на сутки и только при включённом фильтре
+        let mut prev = None;
         for i in idxs {
             let c = cands[i];
+            if cfg.nc24 > 0 {
+                let p = prev
+                    .get_or_insert_with(|| day.checked_sub(1).and_then(|d| src.day(&sym.name, d)));
+                let pv = p.as_ref().map(|a| a.as_slice());
+                if nc24_count(pv, &ticks, c.t as usize).0 < cfg.nc24 {
+                    rows[i].zmask = 0;
+                    continue;
+                }
+            }
             let (from, to) = minute_range(&ticks, c.t as usize);
             let nxt = next_px(&levels, s, c.lp, c.t as usize);
             for (e, d) in dmax.iter().enumerate() {
@@ -356,7 +417,7 @@ fn rank(v: i64, thr: &[i64]) -> u8 {
 
 /// Таблица набора уровней: списки сигналов по ступеням зоны (в порядке движка) и слоты исходов.
 struct Table {
-    ent: [Vec<Ent>; 5],
+    ent: [Vec<Ent>; MAXE],
     slot_sig: Vec<TSig>,
     nlid: usize,
     rows: usize,
@@ -365,9 +426,12 @@ struct Table {
 /// Запись списка до сортировки: (время, расстояние, монета, уровень) — порядок движка — и запись признаков.
 type SortRec = (i64, u32, u16, u32, Ent);
 
-fn build_table(rows_by_coin: Vec<Vec<Row>>, thr: &Thr) -> Table {
+/// `zone_blind` — исход сигнала не зависит от ширины зоны (`ez = 0` и `sk = 0` у всех выходов набора): запись разных ступеней e с одним тиком делит слот.
+/// Иначе слот делят только записи с одним тиком И одной зоной: вход (`zone_top`, `ez`) и правило застрявшей позиции (`sk`) читают `TSig::zone`, а запись ступени e
+/// с общим слотом несла бы зону меньшей ступени (TK-1116: на окне n1 один вход CYBERUSDT отличался от движка на 1,1 с).
+fn build_table(rows_by_coin: Vec<Vec<Row>>, thr: &Thr, ne: usize, zone_blind: bool) -> Table {
     let mut slot_sig: Vec<TSig> = Vec::new();
-    let mut tmp: [Vec<SortRec>; 5] = Default::default();
+    let mut tmp: [Vec<SortRec>; MAXE] = Default::default();
     let mut lid = 0u32;
     let mut last: Option<(u16, u32)> = None;
     let mut nrows = 0usize;
@@ -387,17 +451,18 @@ fn build_table(rows_by_coin: Vec<Vec<Row>>, thr: &Thr) -> Table {
                 rank(r.t1h, &thr.t1h),
                 rank(r.t24, &thr.t24),
             );
-            let mut slots: [Option<(u32, u32)>; 5] = [None; 5];
-            for e in 0..5 {
+            let mut slots: [Option<(u32, i64, u32)>; MAXE] = [None; MAXE];
+            for e in 0..ne {
                 let Some(sg) = r.sig[e] else { continue };
-                let slot = match slots[..e].iter().flatten().find(|x| x.0 == sg.idx) {
-                    Some(x) => x.1,
+                let same = |x: &&(u32, i64, u32)| x.0 == sg.idx && (zone_blind || x.1 == sg.zone);
+                let slot = match slots[..e].iter().flatten().find(same) {
+                    Some(x) => x.2,
                     None => {
                         slot_sig.push(sg);
                         (slot_sig.len() - 1) as u32
                     }
                 };
-                slots[e] = Some((sg.idx, slot));
+                slots[e] = Some((sg.idx, sg.zone, slot));
                 tmp[e].push((
                     sg.ms,
                     sg.dist,
@@ -413,14 +478,15 @@ fn build_table(rows_by_coin: Vec<Vec<Row>>, thr: &Thr) -> Table {
                         r1,
                         r24,
                         setok: r.t >= r.set,
+                        drop: false,
                     },
                 ));
             }
         }
     }
     let nlid = if last.is_some() { lid as usize + 1 } else { 0 };
-    let mut ent: [Vec<Ent>; 5] = Default::default();
-    for e in 0..5 {
+    let mut ent: [Vec<Ent>; MAXE] = Default::default();
+    for e in 0..ne {
         // порядок движка: `sort_tsigs` — (время, расстояние, монета, уровень)
         tmp[e].sort_unstable_by_key(|x| (x.0, x.1, x.2, x.3));
         ent[e] = tmp[e].iter().map(|x| x.4).collect();
@@ -515,6 +581,13 @@ fn run_pass<'a>(
             continue;
         }
         let o = out(en.slot);
+        if en.drop {
+            // TK-870 (`fu`): отброшенная запись, прошедшая проверки, расходует уровень, если сделка состоялась бы; места, монеты и пауз не трогает
+            if o.would {
+                sc.cons[en.lid as usize] = sc.epoch;
+            }
+            continue;
+        }
         if !o.ok {
             continue;
         }
@@ -640,8 +713,95 @@ fn load_dump(path: &Path) -> Result<HashMap<DumpKey, String>> {
     Ok(m)
 }
 
+/// Ось e запуска: пусто — `E`; иначе от 1 до `MAXE` значений строго по возрастанию в (0; 1) (ранги зон и бит `zmask` читают порядок).
+fn e_axis_of(given: &[f64]) -> Result<Vec<f64>> {
+    if given.is_empty() {
+        return Ok(E.to_vec());
+    }
+    if given.len() > MAXE
+        || given.windows(2).any(|w| w[0] >= w[1])
+        || given.iter().any(|&e| !(e > 0.0 && e < 1.0))
+    {
+        bail!(
+            "grid: --e-axis — от 1 до {MAXE} значений по возрастанию в (0; 1), получено {given:?}"
+        );
+    }
+    Ok(given.to_vec())
+}
+
+/// Фильтр признаков движка для набора уровней: таблица значений по `(монета, сигнал мс)`, столбец и порог.
+/// `@hot` — живые столбцы по сигналам набора (`FeatTab::live_cols`), иначе csv файла (читается один раз на имя столбца).
+struct FiltSrc<'a> {
+    ftab: Option<&'a Path>,
+    syms: &'a [Sym],
+    src: &'a ZipSrc,
+    csv: Option<(String, FeatTab)>,
+}
+
+impl FiltSrc<'_> {
+    /// Множество отброшенных `(монета, сигнал мс)` по сигналам слотов набора.
+    fn dropped(
+        &mut self,
+        filt: &super::params::FilterCfg,
+        sigs: &[TSig],
+    ) -> Result<HashSet<(u16, i64)>> {
+        let (hi, fv) = (filt.hi == Some(true), filt.v.unwrap_or(0.0));
+        let Some(path) = self.ftab else {
+            bail!("grid: варианты с фильтром признаков (fa/fo/fv) требуют --ftab <csv|@hot>");
+        };
+        let live;
+        let tab: &FeatTab = if path.as_os_str() == LIVE_HOT {
+            if !["h3", "s0004", "h3n", "s1"].contains(&filt.name.as_str()) {
+                bail!(
+                    "grid: --ftab {LIVE_HOT} считает только столбцы h3, s0004, h3n, s1, в строке fa={}",
+                    filt.name
+                );
+            }
+            let tape = filt.name != "s0004" && filt.name != "s1";
+            live = FeatTab::live_cols(
+                std::slice::from_ref(&sigs.to_vec()),
+                self.syms,
+                self.src,
+                tape,
+            );
+            &live
+        } else {
+            if self.csv.as_ref().map(|c| c.0.as_str()) != Some(filt.name.as_str()) {
+                let idx: HashMap<&str, u16> = self
+                    .syms
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| (s.name.as_str(), i as u16))
+                    .collect();
+                let text = fs::read_to_string(path).with_context(|| path.display().to_string())?;
+                let t = FeatTab::parse(&text, &idx, &[filt.name.as_str()])
+                    .with_context(|| path.display().to_string())?;
+                self.csv = Some((filt.name.clone(), t));
+            }
+            self.csv
+                .as_ref()
+                .map(|c| &c.1)
+                .context("таблица признаков")?
+        };
+        let c = tab.col(&filt.name).context("нет столбца признака")?;
+        let (set, st) = skip_set(sigs, tab, c, hi, fv);
+        eprintln!(
+            "фильтр {} {} {fv}: сигналов {}, отброшено {}, без ключа {}, без значения {}",
+            filt.name,
+            if hi { "hi" } else { "lo" },
+            st.cands,
+            st.dropped,
+            st.no_key,
+            st.no_value
+        );
+        Ok(set)
+    }
+}
+
 pub fn run(o: GridOpts) -> Result<()> {
     let t0 = Instant::now();
+    let e_axis = e_axis_of(&o.e_axis)?;
+    let ne = e_axis.len();
     let base = super::tick_cli::base_of(Some(&o.graph))?;
     if base.port.reentry != 0
         || base.port.zn != 0
@@ -695,6 +855,13 @@ pub fn run(o: GridOpts) -> Result<()> {
     let mut cells_f = fs::File::create(o.out.join("cells.bin"))?;
     let thr = Thr::new();
     let nseg = o.segs.len();
+    let mut fsrc = FiltSrc {
+        ftab: o.ftab.as_deref(),
+        syms: &syms,
+        src: &src,
+        csv: None,
+    };
+    let mut ls_ids: Vec<String> = Vec::new();
     let mut ls_n = 0u16;
     let mut total_cells = 0u64;
     for line in levels_text.lines() {
@@ -712,13 +879,17 @@ pub fn run(o: GridOpts) -> Result<()> {
         // широкое задание: самые мягкие пороги сетки, зона e — максимум, окна нет
         let sup_line = format!(
             "{ls_id} {keys} natr_min={} t1h={} t24={} e={} fw=0 fx=0 ft=1 fc=1",
-            NATR[0], T1H[0], T24[0], E[4]
+            NATR[0],
+            T1H[0],
+            T24[0],
+            e_axis[ne - 1]
         );
         let (_, p_sup) = parse_variant_on(&sup_line, &cx.base).with_context(|| sup_line.clone())?;
         let cfg = p_sup.sig.clone();
+        let filt = p_sup.filt.clone();
         let track = cfg.track_pm * 1000;
-        let mut dmax = [0i64; 5];
-        for (i, e) in E.iter().enumerate() {
+        let mut dmax = vec![0i64; ne];
+        for (i, e) in e_axis.iter().enumerate() {
             let mut p_e = cfg.clone();
             p_e.e_pm = pm(*e);
             dmax[i] = p_e.zone_e8(-1).unwrap_or((pm(*e) * 1000).min(track));
@@ -726,7 +897,8 @@ pub fn run(o: GridOpts) -> Result<()> {
         // параметры выхода по e2 (портфель и выходы не зависят от остальных осей)
         let mut p_e2: Vec<Params> = Vec::new();
         for e2 in E2 {
-            let l = format!("{ls_id} {keys} e2={e2}");
+            // выход и портфель от окна не зависят; строка с `fw = 0` разбирается и при ключах «свежего уровня» (`fh` требует `fw = 0`), как «широкое» задание
+            let l = format!("{ls_id} {keys} fw=0 fx=0 ft=1 fc=1 e2={e2}");
             p_e2.push(parse_variant_on(&l, &cx.base).with_context(|| l.clone())?.1);
         }
         let idx: Vec<usize> = (0..syms.len()).collect();
@@ -734,7 +906,36 @@ pub fn run(o: GridOpts) -> Result<()> {
             coin_rows(&syms[i], i as u16, &cfg, side, &src, &dmax)
         });
         let t_rows = tl.elapsed().as_secs_f64();
-        let tab = build_table(rows_by_coin, &thr);
+        let zone_blind = p_e2.iter().all(|p| p.exit.ez == 0 && p.exit.sk == 0);
+        let mut tab = build_table(rows_by_coin, &thr, ne, zone_blind);
+        eprintln!(
+            "набор {ls_id}: ez {} sk {} → слот делят ступени e {}",
+            p_e2[0].exit.ez,
+            p_e2[0].exit.sk,
+            if zone_blind {
+                "с одним тиком"
+            } else {
+                "с одним тиком и зоной"
+            }
+        );
+        // TK-1116 (`fa`): отброшенность — свойство слота (признак — функция `(монета, сигнал мс)`); `fu = 0` — запись выпадает из потока
+        let slot_drop: Vec<bool> = if filt.on() {
+            let set = fsrc.dropped(&filt, &tab.slot_sig)?;
+            tab.slot_sig
+                .iter()
+                .map(|sg| set.contains(&(sg.sym, sg.ms)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        if filt.on() {
+            for v in tab.ent.iter_mut() {
+                for en in v.iter_mut() {
+                    en.drop = slot_drop[en.slot as usize];
+                }
+            }
+        }
+        let keep_dropped = filt.fu;
         let nslots = tab.slot_sig.len();
         let outs: Vec<Vec<OnceLock<Outcome>>> = (0..E2.len())
             .map(|_| (0..nslots).map(|_| OnceLock::new()).collect())
@@ -759,17 +960,18 @@ pub fn run(o: GridOpts) -> Result<()> {
         }
         let chunks = par_map(&jobs, o.threads, |&(ni, ti, t24i, wi)| {
             let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
-            let mut buf: Vec<u8> = Vec::with_capacity(E.len() * E2.len() * (8 + nseg * SEG_BYTES));
+            let mut buf: Vec<u8> = Vec::with_capacity(ne * E2.len() * (8 + nseg * SEG_BYTES));
             let (fw, fx) = win_of(wi);
             let mut res = vec![SegM::default(); nseg];
-            for ei in 0..E.len() {
+            for ei in 0..ne {
                 let ents = &tab.ent[ei];
                 sc.pass.clear();
                 for (k, en) in ents.iter().enumerate() {
                     let ok = usize::from(en.rn) > ni
                         && usize::from(en.r1) > ti
                         && usize::from(en.r24) > t24i
-                        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32));
+                        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32))
+                        && (!en.drop || keep_dropped);
                     if ok {
                         sc.pass.push(k as u32);
                     }
@@ -777,7 +979,12 @@ pub fn run(o: GridOpts) -> Result<()> {
                 for e2i in 0..E2.len() {
                     let outf = |slot: u32| -> &Outcome {
                         outs[e2i][slot as usize].get_or_init(|| {
-                            compute_outcome(&cx, &p_e2[e2i], &tab.slot_sig[slot as usize])
+                            compute_outcome(
+                                &cx,
+                                &p_e2[e2i],
+                                &tab.slot_sig[slot as usize],
+                                slot_drop.get(slot as usize).copied().unwrap_or(false),
+                            )
                         })
                     };
                     run_pass(&mut sc, ents, &pc, &outf);
@@ -822,8 +1029,21 @@ pub fn run(o: GridOpts) -> Result<()> {
             t0.elapsed().as_secs_f64()
         );
         ls_n += 1;
+        ls_ids.push(ls_id);
     }
     cells_f.flush()?;
+    // оси и наборы — для читателя `cells.bin` (индекс оси e не равен значению, когда ось задана)
+    let axes = serde_json::json!({
+        "e": e_axis, "e2": E2, "natr_min": NATR, "t1h": T1H, "t24": T24,
+        "win": (0..NW).map(|w| { let (a, b) = win_of(w); [a, b] }).collect::<Vec<_>>(),
+        "segs": o.segs.iter().map(|s| [s.0, s.1]).collect::<Vec<_>>(),
+        "seg_bytes": SEG_BYTES,
+        "levels": ls_ids,
+    });
+    fs::write(
+        o.out.join("axes.json"),
+        serde_json::to_string_pretty(&axes)?,
+    )?;
     if let Some(m) = src.move_memo() {
         eprintln!("{}", m.summary());
     }

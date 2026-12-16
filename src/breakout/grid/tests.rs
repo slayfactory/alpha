@@ -7,6 +7,7 @@ use super::*;
 fn out(sym: u16, entry_ms: i64, exit_ms: i64, net: f64, takes: u32, hard: bool) -> Outcome {
     Outcome {
         ok: true,
+        would: false,
         hard,
         kind: if hard { "stop" } else { "rt" },
         sym,
@@ -61,6 +62,7 @@ fn ent(ms: i64, slot: u32, lid: u32, sym: u16) -> Ent {
         r1: 5,
         r24: 3,
         setok: true,
+        drop: false,
     }
 }
 
@@ -103,6 +105,124 @@ fn cell_keys_have_engine_form() {
 }
 
 #[test]
+fn cell_keys_follow_the_given_e_axis() {
+    let e = [0.05, 0.1, 0.15, 0.25, 0.3];
+    assert_eq!(
+        cell_keys_on(&e, 3, 2, 1, 3, 0, 1),
+        "e=0.25 e2=0.05 natr_min=0.2 t1h=0.6 t24=20 fw=30 fx=240"
+    );
+    assert_eq!(
+        cell_keys_on(&E, 3, 2, 1, 3, 0, 1),
+        cell_keys(3, 2, 1, 3, 0, 1)
+    );
+}
+
+fn tsig(idx: u32, zone: i64) -> TSig {
+    TSig {
+        ms: 1_000 + i64::from(idx),
+        sym: 0,
+        level: 0,
+        dist: 0,
+        t: 10,
+        day: 0,
+        idx,
+        lp: 1_000_000,
+        far: 0,
+        ws: false,
+        nxt: 0,
+        lx: 0,
+        zone,
+        pa: 0,
+        lv: [0; 8],
+        lv_n: 0,
+        sw: Default::default(),
+        deep: 0,
+    }
+}
+
+/// Строка таблицы с сигналами ступеней e: (тик, зона) или без сигнала.
+fn row_with(sigs: [Option<(u32, i64)>; MAXE]) -> Row {
+    let mut sig = [None; MAXE];
+    for (e, s) in sigs.iter().enumerate() {
+        sig[e] = s.map(|(idx, zone)| tsig(idx, zone));
+    }
+    Row {
+        level: 0,
+        t: 10,
+        nv: 0,
+        t1h: 0,
+        t24: 0,
+        set: 0,
+        ext: 0,
+        zmask: 0b11111,
+        sig,
+    }
+}
+
+#[test]
+fn steps_of_e_share_a_slot_by_tick_and_by_zone_unless_the_outcome_is_zone_blind() {
+    let thr = Thr::new();
+    // три ступени e с одним тиком 7 и разными зонами, четвёртая — другой тик
+    let row = || {
+        row_with([
+            Some((7, 100)),
+            Some((7, 200)),
+            Some((7, 300)),
+            Some((9, 400)),
+            None,
+        ])
+    };
+    let blind = build_table(vec![vec![row()]], &thr, 4, true);
+    assert_eq!(blind.slot_sig.len(), 2, "зона не читается — слот на тик");
+    assert_eq!(blind.ent[0][0].slot, blind.ent[2][0].slot);
+    let aware = build_table(vec![vec![row()]], &thr, 4, false);
+    assert_eq!(
+        aware.slot_sig.len(),
+        4,
+        "зона читается (`ez`/`sk`) — слот на (тик, зону)"
+    );
+    for e in 0..4 {
+        let sg = aware.slot_sig[aware.ent[e][0].slot as usize];
+        assert_eq!(
+            sg.zone,
+            100 * (e as i64 + 1),
+            "запись ступени e несёт свою зону"
+        );
+    }
+    // тот же тик и та же зона делят слот и при чтении зоны
+    let same = build_table(
+        vec![vec![row_with([
+            Some((7, 100)),
+            Some((7, 100)),
+            None,
+            None,
+            None,
+        ])]],
+        &thr,
+        2,
+        false,
+    );
+    assert_eq!(same.slot_sig.len(), 1);
+}
+
+#[test]
+fn e_axis_is_validated() {
+    assert_eq!(e_axis_of(&[]).unwrap(), E.to_vec());
+    assert_eq!(
+        e_axis_of(&[0.05, 0.1, 0.15, 0.25, 0.3]).unwrap(),
+        vec![0.05, 0.1, 0.15, 0.25, 0.3]
+    );
+    assert!(e_axis_of(&[0.1, 0.1]).is_err(), "не строго по возрастанию");
+    assert!(e_axis_of(&[0.3, 0.1]).is_err());
+    assert!(e_axis_of(&[0.0, 0.1]).is_err());
+    assert!(e_axis_of(&[0.1, 1.0]).is_err());
+    assert!(
+        e_axis_of(&[0.01, 0.02, 0.03, 0.04, 0.05, 0.06]).is_err(),
+        "больше MAXE"
+    );
+}
+
+#[test]
 fn rank_counts_thresholds_reached() {
     let thr = [10, 20, 30];
     assert_eq!(rank(9, &thr), 0);
@@ -123,6 +243,49 @@ fn level_is_spent_by_first_trade_only() {
     // первая запись без сделки (нет исхода) уровень не расходует
     let o2 = [no_trade(), out(0, MIN_MS * 5, MIN_MS * 6, 2.0, 1, false)];
     assert_eq!(accepted(&e, &o2, &pc(5, 0, 99)), vec![1]);
+}
+
+/// Отброшенная запись (TK-1116, `fu = 1`): как у `run_tick_skip` — расходует уровень, если `would`, и не занимает ни места, ни монеты.
+fn dropped(mut e: Ent) -> Ent {
+    e.drop = true;
+    e
+}
+
+fn would(w: bool) -> Outcome {
+    let mut o = no_trade();
+    o.would = w;
+    o
+}
+
+#[test]
+fn dropped_entry_spends_the_level_only_when_it_would_trade() {
+    let real = out(0, MIN_MS * 5, MIN_MS * 6, 2.0, 1, false);
+    // отброшенная запись уровня 0 (would) идёт первой → вторая запись того же уровня отвергнута «уровень израсходован»
+    let e = [dropped(ent(0, 0, 0, 0)), ent(MIN_MS * 5, 1, 0, 0)];
+    assert!(accepted(&e, &[would(true), real], &pc(5, 0, 99)).is_empty());
+    // не состоялась бы (нет единиц выхода / вход отвергнут) → уровень жив
+    let real = out(0, MIN_MS * 5, MIN_MS * 6, 2.0, 1, false);
+    assert_eq!(accepted(&e, &[would(false), real], &pc(5, 0, 99)), vec![1]);
+}
+
+#[test]
+fn dropped_entry_takes_no_place_and_no_coin() {
+    // P = 1: отброшенная запись монеты 1 не занимает место — настоящая сделка монеты 0 принята
+    let long = out(0, MIN_MS * 2, MIN_MS * 9, 1.0, 1, false);
+    let e = [dropped(ent(MIN_MS, 0, 0, 1)), ent(MIN_MS * 2, 1, 1, 0)];
+    assert_eq!(accepted(&e, &[would(true), long], &pc(1, 0, 99)), vec![1]);
+    // а при полном портфеле она проверок не проходит и уровня не расходует: вторая запись её уровня торгуется
+    let first = out(0, 0, MIN_MS * 9, 1.0, 1, false);
+    let later = out(1, MIN_MS * 10, MIN_MS * 11, 1.0, 1, false);
+    let e = [
+        ent(0, 0, 0, 0),
+        dropped(ent(MIN_MS, 1, 1, 1)),
+        ent(MIN_MS * 10, 2, 1, 1),
+    ];
+    assert_eq!(
+        accepted(&e, &[first, would(true), later], &pc(1, 0, 99)),
+        vec![0, 2]
+    );
 }
 
 #[test]
