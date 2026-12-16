@@ -9,6 +9,8 @@ Source: turbo-critic plan `kb/task/TK-1116/rerun-speed-plan.md` (lever B: «`WIN
 
 Equiv: 21bc79e5c md5 gate scope key-value build (build_set.sh without SIGLIST), WIN_PAR 1 / 2 / 4 vs WIN_PAR=1, 9 of 9 cold cells, 112 of 112 files md5-equal; reference list `win-par-builds/ref-cold.md5` (md5 of the list 22d25772249bb9ec10ba29d66ed6c7f9); cold cache only.
 
+Equiv: 502b739ab md5 gate scope key-value build (build_set.sh without SIGLIST), WIN_PAR 1 / 2 / 4 vs WIN_PAR=1, 9 of 9 warm cells (phase 1 cached; cache primed at WIN_PAR=4, 16 of 16 cache files equal to the cold reference) and 2 cold cells with JOB_THREADS 4 and 2 at WIN_PAR=4, 112 of 112 files md5-equal in each; same reference list `win-par-builds/ref-cold.md5` (md5 of the list 22d25772249bb9ec10ba29d66ed6c7f9).
+
 | WIN_PAR | walls, s | median s | mean s | vs `WIN_PAR=1` | paired ratio, rounds 1 / 2 / 3 | busy cores | idle share of 8 | peak anon memory |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 165.8, 175.8, 175.7 | 175.7 | 172.4 | 1.00× | — | 5.59 | 30 % | 7.8 GB |
