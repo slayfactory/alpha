@@ -76,10 +76,12 @@ prime() {   # warm mode on its own (the cold run's cache is gone): one UNTIMED c
   exec 9>&-; p42_lock_release
   local n; n=$(comm -12 <(grep '^sig/' "$OUTD/ref-cold.md5" | LC_ALL=C sort) <(cd "$WARMSRC" && ls | LC_ALL=C sort | while read -r f; do echo "sig/$f $(md5sum "$f" | cut -c1-32)"; done | LC_ALL=C sort) | wc -l)
   echo "prime: cache of $(ls "$WARMSRC" | wc -l) files, $n equal to the cold reference's $(grep -c '^sig/' "$OUTD/ref-cold.md5")"; rm -rf "$T/prime"
+  [ "$n" = "$(grep -c '^sig/' "$OUTD/ref-cold.md5")" ]
 }
 echo "binary $(md5sum "$BIN" | cut -c1-12), cold line «$(cat "$T/cold.line" | cut -d' ' -f1-4)…», windows $(echo $WINS | wc -w), rounds $ROUNDS, modes $MODES, $(date -u +%FT%TZ)"
 for MODE in $MODES; do
-  [ "$MODE" = warm ] && [ ! -d "$WARMSRC" ] && { [ -f "$OUTD/ref-cold.md5" ] || { echo "FAIL warm needs ref-cold.md5"; exit 3; }; prime; }
+  [ "$MODE" = warm ] && [ "$(ls "$WARMSRC" 2>/dev/null | wc -l)" -lt 1 ] && { [ -f "$OUTD/ref-cold.md5" ] || { echo "FAIL warm needs ref-cold.md5"; exit 3; }; prime || { echo "FAIL prime (the warm cache was not built)"; exit 3; }; }
+  [ "$MODE" != warm ] || [ "$(ls "$WARMSRC" 2>/dev/null | wc -l)" -ge 1 ] || { echo "FAIL warm cache empty"; exit 3; }
   r=1
   while [ $r -le "$ROUNDS" ]; do
     case $(( (r-1) % 3 )) in 0) ord="1 2 4" ;; 1) ord="2 4 1" ;; *) ord="4 1 2" ;; esac
