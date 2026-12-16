@@ -1,0 +1,210 @@
+grid	side	id	source	keys	key_classes	cls	build
+L-129	both	v_natr_p_15	stage1	natr_p=15	SIG	B1-SIG	L-129|both|natr_p=15
+L-129	both	v_natr_p_60	stage1	natr_p=60	SIG	B1-SIG	L-129|both|natr_p=60
+L-129	both	v_natr_min_0p2	stage1	natr_min=0.2	CA	B1-CA	L-129|both|natr_min=0.2
+L-129	both	v_natr_min_0p3	stage1	natr_min=0.3	CA	B1-CA	L-129|both|natr_min=0.3
+L-129	both	v_natr_min_0p6	stage1	natr_min=0.6	CA	B1-CA	L-129|both|natr_min=0.6
+L-129	both	v_natr_min_0p8	stage1	natr_min=0.8	CA	B1-CA	L-129|both|natr_min=0.8
+L-129	both	v_t1h_0p25	stage1	t1h=0.25	CA	B1-CA	L-129|both|t1h=0.25
+L-129	both	v_t1h_1	stage1	t1h=1	CA	B1-CA	L-129|both|t1h=1
+L-129	both	v_t1h_2	stage1	t1h=2	CA	B1-CA	L-129|both|t1h=2
+L-129	both	v_t1h_5	stage1	t1h=5	CA	B1-CA	L-129|both|t1h=5
+L-129	both	v_t24_100	stage1	t24=100	CA	B1-CA	L-129|both|t24=100
+L-129	both	v_t24_200	stage1	t24=200	CA	B1-CA	L-129|both|t24=200
+L-129	both	v_t24_500	stage1	t24=500	CA	B1-CA	L-129|both|t24=500
+L-129	both	v_t24_1000	stage1	t24=1000	CA	B1-CA	L-129|both|t24=1000
+L-129	both	v_natr_exit_p_15	stage1	natr_exit_p=15	B2	B2	L-129|both|natr_exit_p=15
+L-129	both	v_natr_exit_p_60	stage1	natr_exit_p=60	B2	B2	L-129|both|natr_exit_p=60
+L-129	both	v_tf_30	stage1	tf=30	LS	B1-LS	L-129|both|tf=30
+L-129	both	v_tf_240	stage1	tf=240	LS	B1-LS	L-129|both|tf=240
+L-129	both	v_k_1	stage1	k=1	LS	B1-LS	L-129|both|k=1
+L-129	both	v_k_3	stage1	k=3	LS	B1-LS	L-129|both|k=3
+L-129	both	v_d_0p3	stage1	d=0.3	LS	B1-LS	L-129|both|d=0.3
+L-129	both	v_d_1	stage1	d=1	LS	B1-LS	L-129|both|d=1
+L-129	both	v_n_bounce_3	stage1	n_bounce=3	LS	B1-LS	L-129|both|n_bounce=3
+L-129	both	v_n_bounce_4	stage1	n_bounce=4	LS	B1-LS	L-129|both|n_bounce=4
+L-129	both	v_tau_0p1	stage1	tau=0.1	LS	B1-LS	L-129|both|tau=0.1
+L-129	both	v_tau_0p3	stage1	tau=0.3	LS	B1-LS	L-129|both|tau=0.3
+L-129	both	v_tau_0p5	stage1	tau=0.5	LS	B1-LS	L-129|both|tau=0.5
+L-129	both	v_l_days_3	stage1	l_days=3	LS	B1-LS	L-129|both|l_days=3
+L-129	both	v_l_days_14	stage1	l_days=14	LS	B1-LS	L-129|both|l_days=14
+L-129	both	v_track_1	stage1	track=1	V	V	
+L-129	both	v_track_3	stage1	track=3	V	V	
+L-129	both	v_e_0p1	stage1	e=0.1	CA	B1-CA	L-129|both|e=0.1
+L-129	both	v_e_0p2	stage1	e=0.2	CA	B1-CA	L-129|both|e=0.2
+L-129	both	v_e_0p5	stage1	e=0.5	CA	B1-CA	L-129|both|e=0.5
+L-129	both	v_color_0	stage1	color=0	SIG	B1-SIG	L-129|both|color=0
+L-129	both	v_f_0	stage1	f=0	SIG	B1-SIG	L-129|both|f=0
+L-129	both	v_f_0p3	stage1	f=0.3	SIG	B1-SIG	L-129|both|f=0.3
+L-129	both	v_r_5	stage1	r=5	SIG	B1-SIG	L-129|both|r=5
+L-129	both	v_r_60	stage1	r=60	SIG	B1-SIG	L-129|both|r=60
+L-129	both	v_ban_0	stage1	ban=0	SIG	B1-SIG	L-129|both|ban=0
+L-129	both	v_n_tp_4	stage1	n_tp=4	X	X	
+L-129	both	v_n_tp_12	stage1	n_tp=12	X	X	
+L-129	both	v_t_low_0p5	stage1	t_low=0.5	X	X	
+L-129	both	v_t_low_2	stage1	t_low=2	X	X	
+L-129	both	v_t_high_3	stage1	t_high=3	X	X	
+L-129	both	v_t_high_8	stage1	t_high=8	X	X	
+L-129	both	v_q_25	stage1	q=25	X	X	
+L-129	both	v_q_75	stage1	q=75	X	X	
+L-129	both	v_be_0	stage1	be=0	X	X	
+L-129	both	v_a_1	stage1	a=1	X	X	
+L-129	both	v_a_3	stage1	a=3	X	X	
+L-129	both	v_rr_1	stage1	rr=1	X	X	
+L-129	both	v_rr_3	stage1	rr=3	X	X	
+L-129	both	v_s_2	stage1	s=2	X	X	
+L-129	both	v_s_3	stage1	s=3	X	X	
+L-129	both	v_s_8	stage1	s=8	X	X	
+L-129	both	v_c_0	stage1	c=0	X	X	
+L-129	both	v_c_15	stage1	c=15	X	X	
+L-129	both	v_m_2	stage1	m=2	X	X	
+L-129	both	v_m_5	stage1	m=5	X	X	
+L-129	both	v_mm_30	stage1	mm=30	X	X	
+L-129	both	v_mm_120	stage1	mm=120	X	X	
+L-129	both	v_s_glob_3	stage1	s_glob=3	X	X	
+L-129	both	v_s_glob_6	stage1	s_glob=6	X	X	
+L-129	both	v_w_5	stage1	w=5	X	X	
+L-129	both	v_w_30	stage1	w=30	X	X	
+L-129	both	v_ww_0	stage1	ww=0	X	X	
+L-129	both	v_ww_30	stage1	ww=30	X	X	
+L-129	both	v_p_1	stage1	p=1	X	X	
+L-129	both	v_p_5	stage1	p=5	X	X	
+L-129	both	v_natr_min_1	ext	natr_min=1.0	CA	B1-CA	L-129|both|natr_min=1.0
+L-129	both	v_t1h_0.1	ext	t1h=0.1	CA	B1-CA	L-129|both|t1h=0.1
+L-129	both	v_t1h_10	ext	t1h=10.0	CA	B1-CA	L-129|both|t1h=10.0
+L-129	both	v_t24_2000	ext	t24=2000.0	CA	B1-CA	L-129|both|t24=2000.0
+L-129	both	v_k_4	ext	k=4.0	LS	B1-LS	L-129|both|k=4.0
+L-129	both	v_d_0.2	ext	d=0.2	LS	B1-LS	L-129|both|d=0.2
+L-129	both	v_n_bounce_5	ext	n_bounce=5.0	LS	B1-LS	L-129|both|n_bounce=5.0
+L-129	both	v_tau_0.05	ext	tau=0.05	LS	B1-LS	L-129|both|tau=0.05
+L-129	both	v_tau_0.8	ext	tau=0.8	LS	B1-LS	L-129|both|tau=0.8
+L-129	both	v_l_days_2	ext	l_days=2.0	LS	B1-LS	L-129|both|l_days=2.0
+L-129	both	v_l_days_21	ext	l_days=21.0	LS	B1-LS	L-129|both|l_days=21.0
+L-129	both	v_e_0.05	ext	e=0.05	CA	B1-CA	L-129|both|e=0.05
+L-129	both	v_f_0.5	ext	f=0.5	SIG	B1-SIG	L-129|both|f=0.5
+L-129	both	v_r_120	ext	r=120.0	SIG	B1-SIG	L-129|both|r=120.0
+L-129	both	v_n_tp_3	ext	n_tp=3.0	X	X	
+L-129	both	v_t_low_0.25	ext	t_low=0.25	X	X	
+L-129	both	v_t_low_3	ext	t_low=3.0	X	X	
+L-129	both	v_t_high_2	ext	t_high=2.0	X	X	
+L-129	both	v_q_90	ext	q=90.0	X	X	
+L-129	both	v_a_0.5	ext	a=0.5	X	X	
+L-129	both	v_rr_0.5	ext	rr=0.5	X	X	
+L-129	both	v_rr_4	ext	rr=4.0	X	X	
+L-129	both	v_s_1	ext	s=1.0	X	X	
+L-129	both	v_s_12	ext	s=12.0	X	X	
+L-129	both	v_c_30	ext	c=30.0	X	X	
+L-129	both	v_p_8	ext	p=8.0	X	X	
+TK-493	L	s_1	pass1	s=1	X	X	
+TK-493	L	s_1.5	pass1	s=1.5	X	X	
+TK-493	L	s_2	pass1	s=2	X	X	
+TK-493	L	s_3	pass1	s=3	X	X	
+TK-493	L	s_4	pass1	s=4	X	X	
+TK-493	L	s_6	pass1	s=6	X	X	
+TK-493	L	s_8	pass1	s=8	X	X	
+TK-493	L	ls_0.5	pass1	ls=0.5	B2	B2	TK-493|L|ls=0.5
+TK-493	L	ls_1	pass1	ls=1	B2	B2	TK-493|L|ls=1
+TK-493	L	ns_c3	pass1	sn=3 sg=0	B2	B2	TK-493|L|sg=0;sn=3
+TK-493	L	ns_c5	pass1	sn=5 sg=0	B2	B2	TK-493|L|sg=0;sn=5
+TK-493	L	ns_lin	pass1	sn=3 sg=1 sb=1	B2	B2	TK-493|L|sb=1;sg=1;sn=3
+TK-493	L	ns_geo	pass1	sn=3 sg=2 sr=1.5 bm=1	B2 X	B2	TK-493|L|sg=2;sn=3;sr=1.5
+TK-493	L	ns_step	pass1	sn=3 sg=3 sd=0.5 bm=1	B2 X	B2	TK-493|L|sd=0.5;sg=3;sn=3
+TK-493	L	tx_5_0.1	pass1	tt=5 tb=0.1	B2	B2	TK-493|L|tb=0.1;tt=5
+TK-493	L	tx_5_0.3	pass1	tt=5 tb=0.3	B2	B2	TK-493|L|tb=0.3;tt=5
+TK-493	L	tx_20_0.1	pass1	tt=20 tb=0.1	B2	B2	TK-493|L|tb=0.1;tt=20
+TK-493	L	tx_20_0.3	pass1	tt=20 tb=0.3	B2	B2	TK-493|L|tb=0.3;tt=20
+TK-493	L	rf_0.1	pass1	rf=0.1	X	X	
+TK-493	L	rf_0.3	pass1	rf=0.3	X	X	
+TK-493	L	rs_2	pass1	rs=2	B2	B2	TK-493|L|rs=2
+TK-493	L	e_0.05	pass1	e=0.05	CA	B1-CA	TK-493|L|e=0.05
+TK-493	L	e_0.1	pass1	e=0.1	CA	B1-CA	TK-493|L|e=0.1
+TK-493	L	e_0.15	pass1	e=0.15	CA	B1-CA	TK-493|L|e=0.15
+TK-493	L	e_0.2	pass1	e=0.2	CA	B1-CA	TK-493|L|e=0.2
+TK-493	L	e2_0.05	pass1	e2=0.05	CA	B1-CA	TK-493|L|e2=0.05
+TK-493	L	e2_0.1	pass1	e2=0.1	CA	B1-CA	TK-493|L|e2=0.1
+TK-493	L	bm_1	pass1	bm=1	X	X	
+TK-493	L	bm_2	pass1	bm=2	X	X	
+TK-493	L	bm_3	pass1	bm=3	X	X	
+TK-493	L	rr_1	pass1	rr=1	X	X	
+TK-493	L	rr_3	pass1	rr=3	X	X	
+TK-493	L	tj_0.25	pass1	tj=0.25	B2	B2	TK-493|L|tj=0.25
+TK-493	L	t_high_3	pass1	t_high=3	X	X	
+TK-493	L	t_high_8	pass1	t_high=8	X	X	
+TK-493	L	q_25	pass1	q=25	X	X	
+TK-493	L	q_75	pass1	q=75	X	X	
+TK-493	L	natr_min_0.2	pass1	natr_min=0.2	CA	B1-CA	TK-493|L|natr_min=0.2
+TK-493	L	natr_min_0.3	pass1	natr_min=0.3	CA	B1-CA	TK-493|L|natr_min=0.3
+TK-493	L	natr_min_0.6	pass1	natr_min=0.6	CA	B1-CA	TK-493|L|natr_min=0.6
+TK-493	L	natr_min_0.8	pass1	natr_min=0.8	CA	B1-CA	TK-493|L|natr_min=0.8
+TK-493	L	t1h_1	pass1	t1h=1	CA	B1-CA	TK-493|L|t1h=1
+TK-493	L	t1h_2	pass1	t1h=2	CA	B1-CA	TK-493|L|t1h=2
+TK-493	L	t24_100	pass1	t24=100	CA	B1-CA	TK-493|L|t24=100
+TK-493	L	t24_500	pass1	t24=500	CA	B1-CA	TK-493|L|t24=500
+TK-493	L	F_maxmv1_lo_10	pass1	fa=maxmv1 fo=lo fv=q10	F	F	
+TK-493	L	F_maxmv1_lo_20	pass1	fa=maxmv1 fo=lo fv=q20	F	F	
+TK-493	L	F_maxmv1_lo_25	pass1	fa=maxmv1 fo=lo fv=q25	F	F	
+TK-493	L	F_oi_c24_hi_10	pass1	fa=oi_c24 fo=hi fv=q10	F	F	
+TK-493	L	F_oi_c24_hi_20	pass1	fa=oi_c24 fo=hi fv=q20	F	F	
+TK-493	L	F_oi_c24_hi_25	pass1	fa=oi_c24 fo=hi fv=q25	F	F	
+TK-493	L	F_loi_turn_lo_10	pass1	fa=loi_turn fo=lo fv=q10	F	F	
+TK-493	L	F_loi_turn_lo_20	pass1	fa=loi_turn fo=lo fv=q20	F	F	
+TK-493	L	F_loi_turn_lo_25	pass1	fa=loi_turn fo=lo fv=q25	F	F	
+TK-493	S	s_1	pass1	s=1	X	X	
+TK-493	S	s_1.5	pass1	s=1.5	X	X	
+TK-493	S	s_2	pass1	s=2	X	X	
+TK-493	S	s_3	pass1	s=3	X	X	
+TK-493	S	s_4	pass1	s=4	X	X	
+TK-493	S	s_6	pass1	s=6	X	X	
+TK-493	S	s_8	pass1	s=8	X	X	
+TK-493	S	ls_0.5	pass1	ls=0.5	B2	B2	TK-493|S|ls=0.5
+TK-493	S	ls_1	pass1	ls=1	B2	B2	TK-493|S|ls=1
+TK-493	S	ns_c3	pass1	sn=3 sg=0	B2	B2	TK-493|S|sg=0;sn=3
+TK-493	S	ns_c5	pass1	sn=5 sg=0	B2	B2	TK-493|S|sg=0;sn=5
+TK-493	S	ns_lin	pass1	sn=3 sg=1 sb=1	B2	B2	TK-493|S|sb=1;sg=1;sn=3
+TK-493	S	ns_geo	pass1	sn=3 sg=2 sr=1.5 bm=1	B2 X	B2	TK-493|S|sg=2;sn=3;sr=1.5
+TK-493	S	ns_step	pass1	sn=3 sg=3 sd=0.5 bm=1	B2 X	B2	TK-493|S|sd=0.5;sg=3;sn=3
+TK-493	S	tx_5_0.1	pass1	tt=5 tb=0.1	B2	B2	TK-493|S|tb=0.1;tt=5
+TK-493	S	tx_5_0.3	pass1	tt=5 tb=0.3	B2	B2	TK-493|S|tb=0.3;tt=5
+TK-493	S	tx_20_0.3	pass1	tt=20 tb=0.3	B2	B2	TK-493|S|tb=0.3;tt=20
+TK-493	S	rf_0.1	pass1	rf=0.1	X	X	
+TK-493	S	rf_0.3	pass1	rf=0.3	X	X	
+TK-493	S	rs_20	pass1	rs=20	B2	B2	TK-493|S|rs=20
+TK-493	S	e_0.05	pass1	e=0.05	CA	B1-CA	TK-493|S|e=0.05
+TK-493	S	e_0.1	pass1	e=0.1	CA	B1-CA	TK-493|S|e=0.1
+TK-493	S	e_0.3	pass1	e=0.3	CA	B1-CA	TK-493|S|e=0.3
+TK-493	S	e2_0	pass1	e2=0	CA	B1-CA	TK-493|S|e2=0
+TK-493	S	e2_0.1	pass1	e2=0.1	CA	B1-CA	TK-493|S|e2=0.1
+TK-493	S	bm_0	pass1	bm=0	X	X	
+TK-493	S	bm_2	pass1	bm=2	X	X	
+TK-493	S	bm_3	pass1	bm=3	X	X	
+TK-493	S	rr_1	pass1	rr=1	X	X	
+TK-493	S	rr_3	pass1	rr=3	X	X	
+TK-493	S	tj_0.25	pass1	tj=0.25	B2	B2	TK-493|S|tj=0.25
+TK-493	S	t_high_3	pass1	t_high=3	X	X	
+TK-493	S	t_high_8	pass1	t_high=8	X	X	
+TK-493	S	q_25	pass1	q=25	X	X	
+TK-493	S	q_75	pass1	q=75	X	X	
+TK-493	S	natr_min_0.2	pass1	natr_min=0.2	CA	B1-CA	TK-493|S|natr_min=0.2
+TK-493	S	natr_min_0.3	pass1	natr_min=0.3	CA	B1-CA	TK-493|S|natr_min=0.3
+TK-493	S	natr_min_0.6	pass1	natr_min=0.6	CA	B1-CA	TK-493|S|natr_min=0.6
+TK-493	S	natr_min_0.8	pass1	natr_min=0.8	CA	B1-CA	TK-493|S|natr_min=0.8
+TK-493	S	t1h_1	pass1	t1h=1	CA	B1-CA	TK-493|S|t1h=1
+TK-493	S	t1h_2	pass1	t1h=2	CA	B1-CA	TK-493|S|t1h=2
+TK-493	S	t24_100	pass1	t24=100	CA	B1-CA	TK-493|S|t24=100
+TK-493	S	t24_500	pass1	t24=500	CA	B1-CA	TK-493|S|t24=500
+TK-493	S	F_tpm15_lo_10	pass1	fa=tpm15 fo=lo fv=q10	F	F	
+TK-493	S	F_tpm15_lo_20	pass1	fa=tpm15 fo=lo fv=q20	F	F	
+TK-493	S	F_tpm15_lo_25	pass1	fa=tpm15 fo=lo fv=q25	F	F	
+TK-493	S	F_cons60_hi_10	pass1	fa=cons60 fo=hi fv=q10	F	F	
+TK-493	S	F_cons60_hi_20	pass1	fa=cons60 fo=hi fv=q20	F	F	
+TK-493	S	F_cons60_hi_25	pass1	fa=cons60 fo=hi fv=q25	F	F	
+TK-493	S	F_tpm60_lo_10	pass1	fa=tpm60 fo=lo fv=q10	F	F	
+TK-493	S	F_tpm60_lo_20	pass1	fa=tpm60 fo=lo fv=q20	F	F	
+TK-493	S	F_tpm60_lo_25	pass1	fa=tpm60 fo=lo fv=q25	F	F	
+TK-493	S	F_big1800_lo_10	pass1	fa=big1800 fo=lo fv=q10	F	F	
+TK-493	S	F_big1800_lo_20	pass1	fa=big1800 fo=lo fv=q20	F	F	
+TK-493	S	F_big1800_lo_25	pass1	fa=big1800 fo=lo fv=q25	F	F	
+TK-493	S	F_since_born_h_lo_10	pass1	fa=since_born_h fo=lo fv=q10	F	F	
+TK-493	S	F_since_born_h_lo_20	pass1	fa=since_born_h fo=lo fv=q20	F	F	
+TK-493	S	F_since_born_h_lo_25	pass1	fa=since_born_h fo=lo fv=q25	F	F	
+TK-493	S	e_0.5	ext	e=0.5	CA	B1-CA	TK-493|S|e=0.5

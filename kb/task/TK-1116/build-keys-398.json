@@ -1,0 +1,42 @@
+{
+ "L-129": {
+  "charged": 97,
+  "cells": 97,
+  "builds": 52,
+  "base_builds": 1,
+  "calls": 97,
+  "classes": {
+   "B1-SIG": 10,
+   "B1-CA": 20,
+   "B2": 2,
+   "B1-LS": 20,
+   "V": 2,
+   "X": 42
+  }
+ },
+ "L-130": {
+  "charged": 55,
+  "builds": 0,
+  "base_builds": 0,
+  "builds_unpooled": 29,
+  "calls": 55,
+  "same_grid_as": "L-129"
+ },
+ "TK-493": {
+  "charged": 246,
+  "cells": 113,
+  "builds": 53,
+  "base_builds": 2,
+  "calls": 113,
+  "feature_families": 8,
+  "feature_values": 24,
+  "classes": {
+   "X": 36,
+   "B2": 25,
+   "B1-CA": 28,
+   "F": 24
+  }
+ },
+ "distinct_builds": 105,
+ "superset_builds": 57
+}
