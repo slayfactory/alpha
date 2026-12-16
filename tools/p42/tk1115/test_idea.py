@@ -379,3 +379,138 @@ def test_wt_plan_checks_the_weight_values_and_writes_the_weight_axis(tmp_path, c
     assert (run / "entries.txt").read_text().splitlines() == ["a tf=30 k=2"]  # no mask lines
     plan_j = json.load(open(run / "plan.json"))
     assert plan_j["mode"] == "wt" and plan_j["variants"] == 2 * 2 * 2 and plan_j["entries"][1] == {"id": "wf", "mean_weight": pytest.approx(0.75), "unknown": 1, "rows": 3}
+
+
+# ───────────────────────── the key check (TK-1115 part LL, the verifier's finding): a row without a key passes the filter ─────────────────────────
+
+
+def test_key_gap_is_one_rule_with_the_threshold_above_one_percent():
+    assert L.key_gap("t", 100, 0)[0] == "ok" and L.key_gap("t", 0, 0)[0] == "ok"
+    lv, line = L.key_gap("t", 100, 1)  # exactly 1 % is not above the threshold
+    assert lv == "ok" and "no_key 1 of 100" in line
+    lv, line = L.key_gap("t", 100, 2)
+    assert lv == "warn" and line.startswith("!! WARN key check t") and "no_key 2 of 100 candidates (2.0 %" in line and "PASS the filter" in line
+    lv, line = L.key_gap("t", 100, 100)  # nothing matched
+    assert lv == "fail" and line.startswith("!! FAIL key check t") and "no_key 100 of 100" in line
+    assert L.key_gap("t", 1, 1)[0] == "fail"
+
+
+def mk_plan_run(tmp_path, log, extra_win=None):
+    """A one-window run for `plan`: the importer's line `log`, a feature column of three signals."""
+    run = tmp_path / "run"
+    (run / "ftab").mkdir(parents=True)
+    tsv = tmp_path / "t.tsv"
+    tsv.write_text("w1\t1700000000000\t\n")
+    (run / "import-w1.log").write_text(log)
+    (run / "ftab" / "ftab-w1.csv").write_text("sym,sig_ms,f1\n" + "".join(f"S{i}USDT,{1000 + i},{i}\n" for i in range(3)))
+    json.dump({"feature": "/f.csv", "sha256": "0" * 64, "names": ["f1"], "scales": {"f1": 1}}, open(run / "ftab" / "feature.json", "w"))
+    base = tmp_path / "base.txt"
+    base.write_text("a tf=30 k=2\n")
+    spec = tmp_path / "spec.txt"
+    spec.write_text("s = 1 2\np = 2 3\n")
+    return run, ["plan", "--run", str(run), "--tables", str(tsv), "--base-line-file", str(base), "--spec", str(spec)]
+
+
+def test_plan_warns_loud_with_counts_above_one_percent_and_the_answer_head_carries_it(tmp_path, capsys):
+    run, argv = mk_plan_run(tmp_path, "file rows 95 matched 95 unmatched 0 repeated 0, table rows without a value 5, asof none\n")
+    assert L.main(argv) == 0  # a warning, not a refusal
+    err = capsys.readouterr().err
+    assert "!! WARN key check import" in err and "no_key 5 of 100 candidates (5.0 %" in err and "w1 5/100" in err
+    kc = json.load(open(run / "plan.json"))["key_check"]
+    assert kc["level"] == "warn" and kc["import"] == {"cands": 100, "no_key": 5} and kc["engine"] is None
+    # the answer of that run: the WARN is in the head (line 2 on, after the title and the known_at line), exit 0
+    (run / "xgrid" / "dump").mkdir(parents=True)
+    (run / "xgrid" / "dump" / "dump-0.bin").write_bytes(box(0, 1, [1.0, 1.0]) + box(1, 1, [2.0, 2.0]))
+    json.dump({"variants": 2, "invalid_variants": 0, "wall_s": 1.0, "threads": 8}, open(run / "xgrid" / "run.json", "w"))
+    plan = json.load(open(run / "plan.json"))
+    plan["entries"] = [{"id": "a"}, {"id": "m1", "kept_known": 0.5}]
+    plan["variants"] = 2
+    json.dump(plan, open(run / "plan.json", "w"))
+    (run / "spec.txt").write_text("s = 1\nen = all\n")
+    assert L.main(["answer", "--run", str(run), "--set", "t", "--windows", "1"]) == 0
+    head = open(run / "answer.txt", encoding="utf-8").read().splitlines()[:6]
+    assert any(h.startswith("!! WARN key check import") and "5 of 100" in h for h in head)
+
+
+def test_plan_below_the_threshold_is_quiet_on_stderr(tmp_path, capsys):
+    run, argv = mk_plan_run(tmp_path, "file rows 99 matched 99 unmatched 0 repeated 0, table rows without a value 1, asof none\n")
+    assert L.main(argv) == 0
+    cap = capsys.readouterr()
+    assert "WARN" not in cap.err and "key check import" in cap.out and "no_key 1 of 100" in cap.out
+    assert json.load(open(run / "plan.json"))["key_check"]["level"] == "ok"
+
+
+def test_plan_exits_2_before_the_sweep_when_no_key_meets_the_table(tmp_path, capsys):
+    run, argv = mk_plan_run(tmp_path, "file rows 3 matched 0 unmatched 3 repeated 0, table rows without a value 3, asof none\n")
+    assert L.main(argv) == 2
+    err = capsys.readouterr().err
+    assert "idea: import problem" in err or "!! FAIL key check" in err  # the older rule (a window that matched nothing) or the new one: both refuse
+    assert not (run / "plan.json").exists() and not (run / "entries.txt").exists()  # nothing is left for the sweep to run
+    # the new rule alone: the file matched some rows elsewhere (matched 2), yet every row of the TABLE is without a key (repeated keys cannot make that) -> the table's n_sig is the denominator
+    run2 = tmp_path / "r2"
+    (run2 / "tables" / "w1" / "batch" / "super").mkdir(parents=True)
+    json.dump({"n_sig": 40}, open(run2 / "tables" / "w1" / "batch" / "super" / "xtable.json", "w"))
+    (run2 / "import-w1.log").write_text("file rows 2 matched 2 unmatched 0 repeated 2, table rows without a value 40, asof none\n")
+    kc = L.key_check(str(run2), [("w1", 0, [])])
+    assert kc["level"] == "fail" and kc["import"] == {"cands": 40, "no_key": 40} and kc["lines"][0].startswith("!! FAIL key check import")
+
+
+def test_answer_exits_2_when_the_plan_says_nothing_matched(tmp_path, capsys):
+    run = mk_run(tmp_path, {"known_at_check": "asof_ms, checked"})
+    plan = json.load(open(run / "plan.json"))
+    plan["key_check"] = {"level": "fail", "lines": ["!! FAIL key check engine filter: no_key 9 of 9 candidates (100 %): nothing matched"], "import": {"cands": 9, "no_key": 0}, "engine": {"cands": 9, "no_key": 9}}
+    json.dump(plan, open(run / "plan.json", "w"))
+    assert L.main(["answer", "--run", str(run), "--set", "t", "--windows", "1"]) == 2
+    assert "!! FAIL key check engine filter" in open(run / "answer.txt", encoding="utf-8").read()
+    assert "exit 2" in capsys.readouterr().err
+
+
+def mk_engine_meta(root, w, vid, stat):
+    d = root / w / "engine" / vid
+    d.mkdir(parents=True)
+    json.dump({"id": vid, "params": "P", "short": {"trades": 1, **({"filter_[cands,dropped,no_key,no_value]": stat} if stat else {})}}, open(d / "meta.json", "w"))
+
+
+def test_keycheck_reads_the_engine_counters_of_the_batches_and_exits_2_only_when_all_are_missing(tmp_path, capsys):
+    mk_engine_meta(tmp_path, "y08", "a", [40, 5, 12, 0])
+    mk_engine_meta(tmp_path, "y09", "a", [60, 7, 0, 3])
+    argv = ["keycheck", "--set-dir", str(tmp_path), "--windows", "y08 y09"]
+    assert L.main(argv) == 0
+    out = capsys.readouterr().out
+    assert "!! WARN key check engine filter of the set: no_key 12 of 100 candidates (12.0 %" in out and "y08 12/40" in out and "y09" not in out.split("windows")[-1]
+    mk_engine_meta(tmp_path, "m01", "a", [30, 2, 30, 0])
+    assert L.main(["keycheck", "--set-dir", str(tmp_path), "--windows", "m01"]) == 2
+    assert "!! FAIL key check engine filter of the set: no_key 30 of 30" in capsys.readouterr().out
+    mk_engine_meta(tmp_path, "m02", "a", None)  # an unfiltered entry line: no counters, nothing to say, exit 0
+    assert L.main(["keycheck", "--set-dir", str(tmp_path), "--windows", "m02 wa"]) == 0
+    assert "no filter counters" in capsys.readouterr().out
+
+
+def test_plan_finds_the_engine_counters_through_the_runs_link_to_the_batch(tmp_path, capsys):
+    setd = tmp_path / "set"
+    (setd / "w1" / "batch" / "super").mkdir(parents=True)
+    (setd / "w1" / "batch" / "xbatch.json").write_text("{}")
+    mk_engine_meta(setd, "w1", "a", [50, 4, 20, 1])
+    run, argv = mk_plan_run(tmp_path, "file rows 3 matched 3 unmatched 0 repeated 0, table rows without a value 0, asof none\n")
+    (run / "tables" / "w1" / "batch").mkdir(parents=True)
+    try:
+        os.symlink(setd / "w1" / "batch" / "xbatch.json", run / "tables" / "w1" / "batch" / "xbatch.json")
+    except (OSError, NotImplementedError):
+        pytest.skip("no symlinks here")
+    assert L.main(argv) == 0
+    err = capsys.readouterr().err
+    assert "!! WARN key check engine filter (the set's entry line): no_key 20 of 50 candidates (40.0 %" in err
+    kc = json.load(open(run / "plan.json"))["key_check"]
+    assert kc["level"] == "warn" and kc["engine"] == {"cands": 50, "no_key": 20} and kc["import"]["no_key"] == 0
+
+
+def test_build_set_list_mode_calls_the_same_rule_before_its_exit(tmp_path):
+    import subprocess
+    sh = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_set.sh"), encoding="utf-8").read()
+    call = 'python3 "$HERE/idea_lib.py" keycheck --set-dir "$OUT" --windows "$WINS" || bad=1'
+    assert call in sh and sh.index(call) < sh.index('[ "$bad" = 0 ] || exit 3')  # in list mode, after the list stats, before the native columns
+    # the exit code build_set.sh relies on, through the script entry (a process, as the shell calls it)
+    mk_engine_meta(tmp_path, "y08", "a", [10, 0, 10, 0])
+    lib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "idea_lib.py")
+    r = subprocess.run([sys.executable, lib, "keycheck", "--set-dir", str(tmp_path), "--windows", "y08"], capture_output=True, text=True)
+    assert r.returncode == 2 and "!! FAIL key check" in r.stdout

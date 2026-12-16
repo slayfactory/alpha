@@ -21,6 +21,8 @@
 #      that do not trade too). One file for all windows, or a directory of `<window>.csv` (the stream of ONE window, e.g. `dump_lists.sh`'s). The set is built from the list by `build_set.sh` (the engine's `--ext-entries`, no phase 1,
 #      no engine rebuild), named `list_<sha of the list>` (SET=… to name it), cached: the same list again skips the tables. BIN must be a binary of master with TK-1115 part LL. LIST_TEMPLATE (u16: windows, base line, spec,
 #      graph of a set to copy), LIST_WINDOWS (a subset of its windows), SETS_ROOT (/data/tk1115/sets)
+#      KEY CHECK (the verifier's finding on the list lane): a candidate whose (sym, sig_ms) is not in the table has no value and PASSES a filter. The plan step reads the importer's counters (and the engine's `filter_[…]` of the set's
+#      batches when its entry line is filtered): `!! WARN key check …` when no_key / cands > 1 % (also in the answer's head), `!! FAIL …` and exit 2 when every candidate is without a key (before the sweep is spent)
 #      NO_LOCK=1 (skip the engine lock)  PRIORITY (speed: a lane sweep is seconds, it goes before waiting research jobs)  ALLOW_NATIVE=1 (a feature column may carry a native name: the proofs)  NATIVE=1 (link the
 #      native columns into the run's tables)  NO_NULL=1 (null draws 0)
 #      CUBE=<dir> (default SET_CUBE of sets/<set>.sh for a `.py` feature; `CUBE=` = none)  the per-signal cube of TK-1116 (`breakout xcols --cube`, one folder per window of the set): a `.py` feature then reads `w.pre("sell"|…)` (1-min bars before the entry, NaN
