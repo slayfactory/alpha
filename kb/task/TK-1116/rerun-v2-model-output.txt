@@ -14,6 +14,25 @@ now: list row cache + lean bars + windows at once           24.58  28.13  51.72
 now + phase-2 tail (model)                                  21.10  26.10  51.09
     EW share 86.2 % of 26.10 h (by count, now + tail, central)
 
+  C. BY BUILD KEY (v4): the 3 first-generation grids charged one engine build per DISTINCT build key (+ the grid's base builds), one lane call per swept / masked variant,
+     feature passes for group F; builds L-129 52 + 1 base, L-130 0 (same grid as L-129, pooled), TK-493 53 + 2 base; calls 97 / 55 / 113
+    pooled   rehearsal clocks, before today landings           13.64  15.12  25.63
+    pooled   now                                               12.00  14.14  25.01
+    pooled   now + phase-2 tail (model)                        10.59  13.34  24.76
+    pooled EW share 73.2 % of 13.34 h (now + tail, central); pooled (L-130 = the L-129 grid: 0 own builds)
+    unpooled rehearsal clocks, before today landings           14.89  16.51  28.30
+    unpooled now                                               13.25  15.54  27.67
+    unpooled now + phase-2 tail (model)                        11.63  14.61  27.39
+    unpooled EW share 75.5 % of 14.61 h (now + tail, central); unpooled (L-130 charged 29 builds at L-129's build share)
+    steps pooled, tail, fast     total  10.59 h  LB  0.45 h  4.3%  EW  8.30 h 78.4%  FP  0.49 h  4.6%  XG  0.99 h  9.4%  OT  0.36 h  3.4%
+    steps pooled, tail, central  total  13.34 h  LB  1.18 h  8.9%  EW  9.76 h 73.2%  FP  0.55 h  4.1%  XG  1.36 h 10.2%  OT  0.49 h  3.7%
+    steps pooled, tail, slow     total  24.76 h  LB  1.55 h  6.3%  EW 18.46 h 74.6%  FP  2.85 h 11.5%  XG  1.42 h  5.7%  OT  0.47 h  1.9%
+    builds after the count: 76 key-value + 78 phase-1 (B1) + 27 table rebuilds (B2) + 3 base = 184 (the estimate B charged 474); EW 8.08 h (B: 20.82 h)
+    lever screen over the phase-1 values (154 = 76 key-value + 78; the screen cannot take B2 keys): 0.34-0.68 h + 10 picked table builds + 27 B2 + 3 base builds 1.76 h = 2.10-2.44 h against 8.08 h: 3.3-3.8x (догадка: the 8-16 s a value is the November wall)
+    lever WIN_PAR=4 on key-value builds: EW x 1/1.5 (CPU bound <= 1.8x): 8.08 h -> 5.39 h (saves 2.69 h)
+    lever batched values (all items, 15 batches): 184 builds x 51 s + 15 x 107 s = 3.05 h against 8.08 h
+    rows x steps, pooled, tail, central, hours: row 8* LB  0.000  EW  4.743  FP  0.216  XG  0.367  OT  0.182  sum  5.508
+
 steps, stage now: hours and % of total (fast / central / slow)
   fast     total  24.58 h  LB  0.54 h  2.2%  EW 22.14 h 90.1%  FP  0.29 h  1.2%  XG  1.16 h  4.7%  OT  0.45 h  1.8%
   central  total  28.13 h  LB  1.20 h  4.3%  EW 24.51 h 87.1%  FP  0.33 h  1.2%  XG  1.51 h  5.4%  OT  0.58 h  2.1%
@@ -48,6 +67,7 @@ TK-790 / TK-792 (breakout grid, own 2 windows, November walls): 1.59 h = walls x
 items: 239 in the table = 133 in the hours + 67 plane N (not charged) + 39 row 10 (not in any hour)
 
 two runs share srv (stage tail, central): speedup per step LB 1.21x, EW 1.74x, FP 1.19x, XG 1.19x, OT 1.19x -> 26.10 h -> 15.94 h; edges: no gain (CPU-bound) 26.10 h, cap 2x 13.05 h
+two runs share srv, reading C (pooled, stage tail, central): 13.34 h -> 8.59 h; edges: no gain 13.34 h, cap 2x 6.67 h
 
 row 10: 39 items = 19 no engine mechanism (order book / liquidations: code + data, days each) + 19 with a Params name (machine time if the switch does what the title needs: 0.06 h, 363213 variants) + 1 other project
 row 10 by shape: {'limit/maker': 5, 'other project (G-016, DEX to CEX)': 1, 'order book': 17, 'NATR stop (+long)': 1, 'long': 1, 'NATR stop': 1, 'trail': 2, 'ladder': 4, 'other (entry latency = fill model)': 1, 'other (exit latency = fill model)': 1, 'third lot': 1, 'other (liquidations)': 2, 'second leg': 2}
