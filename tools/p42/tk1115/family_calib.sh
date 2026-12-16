@@ -19,6 +19,7 @@ export SET=${SET:-u16}; FAMILIES=${FAMILIES:-5}; K=${K:-57}; export PRIORITY=${P
 NOISE=${NOISE:-iid}; WORKERS=${WORKERS:-1}; case "$NOISE" in iid) PFX=cf; FAMP=calib-f ;; cluster) PFX=cc; FAMP=calib-c ;; *) echo "NOISE=$NOISE: iid or cluster" >&2; exit 2 ;; esac
 [ -n "${DRAWS:-}" ] && export NULL_DRAWS=$DRAWS SIGNULL_DRAWS=$DRAWS
 [ "$WORKERS" -gt 1 ] && export THREADS=$(( ${THREADS:-8} / WORKERS )) NO_LOCK=1
+export CUBE=${CUBE-}   # the noise and planted features read no cube (the TK-1116 cube is off, as in the v2 proof); CUBE=<dir> turns it on
 export BIN=${BIN:-/data/tk1117/alpha-x} WORKROOT=${WORKROOT:-/data/tk1117/work}
 OUT=${1:-/data/tk1117/calib}; mkdir -p "$OUT/noise" "$OUT/logs"
 LED=$OUT/family-ledger.jsonl; [ "${FRESH:-0}" = 1 ] && rm -f "$LED" "$OUT/walls.txt"; touch "$OUT/walls.txt"
