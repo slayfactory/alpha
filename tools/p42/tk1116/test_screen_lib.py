@@ -54,7 +54,7 @@ def test_axes_cell_counts():
 
 
 def test_axes_cli_and_limits():
-    assert sl.Axes().cli() == ""
+    assert sl.Axes().cli() == "--e-axis 0.05,0.1,0.15,0.25,0.3"   # e is always explicit: the grid's own default E has no 0.25
     assert sl.Axes(e=[0.25, 0.5]).cli() == "--e-axis 0.25,0.5"
     c = sl.INVOCATIONS["main"]["axes"].cli()
     assert c == ("--e-axis 0.05,0.1,0.2,0.25,0.3 --natr-axis 0.2,0.3,0.4,0.6,0.8,1 --t1h-axis 0.1,0.25,0.6,1,2,5,10 --t24-axis 20,100,200,500,1000,2000")
@@ -167,7 +167,7 @@ def test_plan_of_preset_and_override():
     p = sl.plan_of("main", e_axis="0.25,0.5", side="long")
     assert p["side"] == "long" and p["axes_obj"].v[0] == [0.25, 0.5] and p["axes_obj"].v[2] == sl.NATR_AX
     p = sl.plan_of()
-    assert p["side"] == "short" and p["axes_cli"] == "" and p["axes_obj"].v[0] == sl.DEFAULT["e"]
+    assert p["side"] == "short" and p["axes_cli"] == "--e-axis 0.05,0.1,0.15,0.25,0.3" and p["axes_obj"].v[0] == sl.DEFAULT["e"]
 
 
 # ---- the coverage table, on a synthetic run ----
@@ -256,3 +256,17 @@ def test_same_cells_compare_and_negative_control(tmp_path):
     open(f, "w").write("\n".join(lines))
     n2, bad2, first = ss.compare([str(a), str(b)])
     assert n2 == n and bad2 == 1 and first
+
+
+def test_default_axes_match_the_grid_constants():
+    """The defaults of screen_lib are the engine's: a drift (the smoke of 17.12 compared two runs through the grid's own e default 0.2 instead of 0.25) must fail here."""
+    import re
+    import grid_gate as gg
+    src = open(os.path.join(HERE, "..", "..", "..", "src", "breakout", "grid.rs"), encoding="utf-8").read()
+
+    def const(name):
+        m = re.search(r"pub const %s: \[f64; \d+\] = \[([^\]]*)\]" % name, src)
+        return [float(x) for x in m.group(1).split(",")]
+    assert const("NATR") == sl.DEFAULT["natr_min"] and const("T1H") == sl.DEFAULT["t1h"] and const("T24") == sl.DEFAULT["t24"] and const("E2") == sl.E2
+    assert const("E") == [0.05, 0.1, 0.15, 0.2, 0.3] and 0.25 not in const("E")   # why `--e-axis` is always explicit
+    assert sl.DEFAULT["e"] == gg.E_AXIS and sl.Axes().base_cell() == gg.BASE_CELL

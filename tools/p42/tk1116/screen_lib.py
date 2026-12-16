@@ -17,7 +17,9 @@ sys.path.insert(0, HERE)
 import grid_gate as gg  # noqa: E402
 
 E2 = [0.0, 0.03, 0.05, 0.1]
-DEFAULT = dict(e=[0.05, 0.1, 0.15, 0.25, 0.3], natr_min=[0.1, 0.2, 0.3, 0.4], t1h=[0.3, 0.4, 0.5, 0.6, 0.7], t24=[20.0, 50.0, 100.0])   # `breakout grid` defaults (E_AXIS of the gates)
+# natr_min / t1h / t24: the defaults of `breakout grid` (`NATR / T1H / T24` of src/breakout/grid.rs, a test compares them). e: the grid's own default `E` = 0.05 0.1 0.15 0.2 0.3 does NOT hold the lane base 0.25,
+# so every run passes `--e-axis` explicitly; the default here is `grid_gate.E_AXIS` (what every earlier pass and gate passed).
+DEFAULT = dict(e=[0.05, 0.1, 0.15, 0.25, 0.3], natr_min=[0.1, 0.2, 0.3, 0.4], t1h=[0.3, 0.4, 0.5, 0.6, 0.7], t24=[20.0, 50.0, 100.0])
 BASE = dict(e=0.25, e2=0.05, natr_min=0.4, t1h=0.6, t24=20.0)   # the lane base cell, fw 30 fx 240 (window variant 1)
 BASE_WIN = 1
 NAMES = ("e", "e2", "natr_min", "t1h", "t24")
@@ -34,10 +36,10 @@ BLOCK_WEIGHT = {"grid384": 1.0, "tf15": 10.0, "values": 5.0, "long": 3.0}   # re
 
 
 class Axes:
-    """The axes of one `breakout grid` run: e, e2 (fixed), natr_min, t1h, t24; an axis not given stays at the grid's default (no CLI flag)."""
+    """The axes of one `breakout grid` run: e, e2 (fixed), natr_min, t1h, t24; natr_min / t1h / t24 not given stay at the grid's default (no CLI flag), e is always explicit."""
 
     def __init__(self, e=None, natr_min=None, t1h=None, t24=None):
-        self.given = dict(e=e, natr_min=natr_min, t1h=t1h, t24=t24)
+        self.given = dict(e=list(e or DEFAULT["e"]), natr_min=natr_min, t1h=t1h, t24=t24)   # e is always passed (see DEFAULT)
         self.v = [list(e or DEFAULT["e"]), list(E2), list(natr_min or DEFAULT["natr_min"]), list(t1h or DEFAULT["t1h"]), list(t24 or DEFAULT["t24"])]
 
     def index(self, name, value):
