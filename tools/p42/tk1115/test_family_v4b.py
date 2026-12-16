@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -149,8 +150,52 @@ def test_a_shift_below_the_planted_range_or_mixed_noise_types_are_refused(tmp_pa
     if bash is None:
         return
     script = os.path.join(HERE, "family_calib.sh").replace("\\", "/")
-    for extra in ({"FAM_FROM": "2", "SEED_SHIFT": "0"}, {"FAM_FROM": "1", "SEED_SHIFT": "100"}, {"NOISE": "coin,day", "FAM_FROM": "2", "SEED_SHIFT": "30000"}, {"FAM_FROM": "2", "SEED_SHIFT": "30000", "K": "1000"}):
+    for extra in ({"FAM_FROM": "2", "SEED_SHIFT": "0"}, {"FAM_FROM": "1", "SEED_SHIFT": "100"}, {"NOISE": "coin,day", "FAM_FROM": "2", "SEED_SHIFT": "30000"}, {"FAM_FROM": "2", "SEED_SHIFT": "30000", "K": "1000"}, {"FAM_FROM": "2", "SEED_SHIFT": "30000", "K": "501"}):
         env = {**os.environ, "NOISE": "day", "FAMILIES": "1", "K": "3", **extra}
         r = subprocess.run([bash, script, str(tmp_path / "out").replace("\\", "/")], env=env, capture_output=True, text=True, timeout=60)
         assert r.returncode == 2 and "SEED_SHIFT >= 30000" in r.stderr, (extra, r.returncode, r.stderr[-300:])
         assert not (tmp_path / "out").exists()
+
+
+def _noise_seeds(tmp_path, tag, **env_extra):
+    """Run `family_calib.sh` with a stub lane, return the sorted SEED values written into the noise features (the noise files only, not the dump job)."""
+    code = tmp_path / ("code-" + tag)
+    (code / "examples").mkdir(parents=True)
+    shutil.copy(os.path.join(HERE, "family_calib.sh"), code / "family_calib.sh")
+    for f in ("ref_dump.py", "planted_corr.py"):
+        shutil.copy(os.path.join(HERE, "examples", f), code / "examples" / f)
+    (code / "idea.sh").write_text("#!/bin/bash\necho stub\n", newline="\n")
+    out = tmp_path / ("out-" + tag)
+    env = dict(os.environ, NO_PLANTED="1", YIELD="0", WORKERS="1", **env_extra)
+    r = subprocess.run([_bash(), str(code / "family_calib.sh").replace("\\", "/"), str(out).replace("\\", "/")], env=env, capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr[-300:]
+    return sorted(int(open(out / "noise" / p.name, encoding="utf-8").read().split("SEED = ")[1].split()[0]) for p in (out / "noise").iterdir() if p.name.startswith("noise_"))
+
+
+def test_coin_and_day_batches_under_one_shift_never_share_a_seed(tmp_path):
+    """The critic (v4b): with SEED_SHIFT the coin family f + 2 had the seeds of the day family f (6000 + (f + 2) x 1000 = 8000 + f x 1000); the coin seeds now sit 500 higher under a shift."""
+    if _bash() is None:
+        return
+    kw = dict(FAM_FROM="1", FAMILIES="4", K="3", SEED_SHIFT="30000")
+    coin = _noise_seeds(tmp_path, "coin", NOISE="coin", **kw)
+    day = _noise_seeds(tmp_path, "day", NOISE="day", **kw)
+    assert day == sorted(38000 + f * 1000 + i for f in range(1, 5) for i in range(1, 4)), day  # the v4b day seeds are unchanged (40001.. for f = 2)
+    assert coin == sorted(36500 + f * 1000 + i for f in range(1, 5) for i in range(1, 4)), coin
+    assert not set(coin) & set(day)
+    # the worst case, K = 500 (the largest K the shifted guard allows), from the offsets the script itself carries: a shell run of 500 stub jobs is minutes on Windows
+    sh = open(os.path.join(HERE, "family_calib.sh"), encoding="utf-8").read().replace("\r\n", "\n")
+    m = re.search(r'if \[ "\$nz" = coin \]; then seedoff=(\d+); \[ "\$SEED_SHIFT" -gt 0 \] && seedoff=(\d+);', sh)
+    d = re.search(r"else seedoff=(\d+); keyline='key = \(w\.sig_epoch_ms", sh)
+    assert m and d, "the seed offsets are not where the test reads them"
+    coin_off, day_off = int(m.group(2)), int(d.group(1))
+    c = {f * 1000 + i + coin_off for f in range(1, 40) for i in range(1, 501)}
+    dd = {f * 1000 + i + day_off for f in range(1, 40) for i in range(1, 501)}
+    assert len(c) == len(dd) == 39 * 500 and not c & dd
+    assert {f * 1000 + i + 6000 for f in (3,) for i in range(1, 501)} & dd, "the unshifted coin offset would collide (the old overlap)"
+
+
+def test_the_unshifted_v4_seeds_are_unchanged(tmp_path):
+    if _bash() is None:
+        return
+    assert _noise_seeds(tmp_path, "v4coin", NOISE="coin", FAMILIES="2", K="2") == [7001, 7002, 8001, 8002]
+    assert _noise_seeds(tmp_path, "v4day", NOISE="day", FAMILIES="2", K="2") == [9001, 9002, 10001, 10002]
