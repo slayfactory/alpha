@@ -1,0 +1,9 @@
+row	run	rows	trading_lots	batches_wall_s	native_columns_wall_s	build_or_tables_s	lane_call_outer_s	save_to_answer_s	note
+8	rh8_a d=0.83	1944	1556	147.2	43.3	190.9	7.89	198.8	same rows and same engine result as the base d=0.8
+8	rh8_b tau=0.17	1705	1367	119.1	34.7	154.2	8.66	162.9	first lane call refused by the set-default cube (rows_key), set file fixed, second call counted
+8	rh8_c e=0.27	2057	1681	132.1	41.0	173.4	7.23	180.7	
+8	batch N=3 (d=0.87, tau=0.13, e=0.29; one variants file)	5324 union	4330	211.8	62.1	273.9	n/a	n/a	tables and native columns only, no consumer of a 3-config table in the lane
+9	rh9_oneday	1071	772	101.4	34.3	136.36	n/a	141.3	one signal a coin a day
+9	rh9_round	1690	177	67.9	12.5	81.05	n/a	84.6	level moved to a 2-significant-digit round number, rows within 2 % kept
+9	rh9_delay90	1944	3	58.6	1.0	60.30	n/a	62.9	sig_ms + 90 s
+9	rh9_ident (old stream as a list)	1944	1556	127.5	45.9	174.16	n/a	181.1	calibration at the u16 scale
