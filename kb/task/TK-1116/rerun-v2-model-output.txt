@@ -1,0 +1,38 @@
+items rows 1-9: 133; v1 recomputed 19.96 h (first estimate 20.1 h)
+
+chain of totals, hours (fast / central / slow edge; edges move every row together, not a confidence interval)
+v1 clocks (scope table)                                     19.96  19.96  19.96
+rehearsal clocks, before today landings                      6.39   9.30  15.21
+now: list row cache + lean bars + windows at once            4.76   8.33  14.58
+now + phase-2 tail (model)                                   4.54   7.97  14.48
+
+steps, stage now: hours and % of total (fast / central / slow)
+  fast     total   4.76 h  LB  0.54 h 11.4%  EW  3.23 h 68.0%  FP  0.29 h  6.2%  XG  0.56 h 11.7%  OT  0.13 h  2.8%
+  central  total   8.33 h  LB  1.20 h 14.4%  EW  5.49 h 65.9%  FP  0.33 h  4.0%  XG  0.99 h 11.9%  OT  0.31 h  3.7%
+  slow     total  14.58 h  LB  1.55 h 10.7%  EW  9.05 h 62.0%  FP  2.64 h 18.1%  XG  1.05 h  7.2%  OT  0.29 h  2.0%
+steps, stage tail: hours and % of total (fast / central / slow)
+  fast     total   4.54 h  LB  0.45 h  9.9%  EW  3.11 h 68.5%  FP  0.29 h  6.4%  XG  0.56 h 12.3%  OT  0.13 h  2.9%
+  central  total   7.97 h  LB  1.18 h 14.9%  EW  5.15 h 64.6%  FP  0.33 h  4.1%  XG  0.99 h 12.5%  OT  0.31 h  3.9%
+  slow     total  14.48 h  LB  1.55 h 10.7%  EW  8.94 h 61.7%  FP  2.64 h 18.2%  XG  1.05 h  7.3%  OT  0.29 h  2.0%
+
+rows x steps, stage tail, central, hours
+  row 8       LB  0.000  EW  4.926  FP  0.000  XG  0.100  OT  0.052  sum  5.077
+  row 3       LB  0.000  EW  0.000  FP  0.003  XG  0.113  OT  0.020  sum  0.136
+  row 5       LB  0.000  EW  0.000  FP  0.010  XG  0.085  OT  0.077  sum  0.172
+  row 1       LB  0.000  EW  0.000  FP  0.006  XG  0.195  OT  0.045  sum  0.245
+  row 7       LB  0.000  EW  0.000  FP  0.242  XG  0.190  OT  0.000  sum  0.432
+  row 8*      LB  0.000  EW  0.132  FP  0.000  XG  0.004  OT  0.002  sum  0.138
+  row 4       LB  0.000  EW  0.000  FP  0.001  XG  0.098  OT  0.005  sum  0.104
+  row 2       LB  0.000  EW  0.000  FP  0.001  XG  0.010  OT  0.005  sum  0.016
+  row 9       LB  1.184  EW  0.000  FP  0.000  XG  0.067  OT  0.035  sum  1.286
+  row 6       LB  0.000  EW  0.000  FP  0.001  XG  0.006  OT  0.005  sum  0.012
+  row shared  LB  0.000  EW  0.092  FP  0.067  XG  0.125  OT  0.066  sum  0.350
+
+row 8 builds: 79 values in 15 items; EW per build now+tail 158.1 s
+lever batch values: saves 1.90 h (model: extra value 51 s instead of 180.8 s)
+lever entry-grid pass 16 s a value (догадка): EW row 8 builds 3.47 h -> 0.35 h
+
+two runs share srv (stage tail, central): speedup per step LB 1.21x, EW 1.74x, FP 1.19x, XG 1.19x, OT 1.19x -> 7.97 h -> 5.31 h; edges: no gain (CPU-bound) 7.97 h, cap 2x 3.98 h
+
+row 10: 39 items = 19 no engine mechanism (order book / liquidations: code + data, days each) + 19 with a Params name (machine time if the switch does what the title needs: 0.06 h, 363213 variants) + 1 other project
+row 10 by shape: {'limit/maker': 5, 'other project (G-016, DEX to CEX)': 1, 'order book': 17, 'NATR stop (+long)': 1, 'long': 1, 'NATR stop': 1, 'trail': 2, 'ladder': 4, 'other (entry latency = fill model)': 1, 'other (exit latency = fill model)': 1, 'third lot': 1, 'other (liquidations)': 2, 'second leg': 2}
