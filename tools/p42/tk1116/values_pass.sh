@@ -5,7 +5,7 @@
 #      bat    ONE `breakout tick` per window over all the value lines (`P42_XBATCH`: phase 1 per distinct signal key in one pass, ONE union table), then ONE `breakout xcols` on the union
 #      eq-sep the master reference for the md5 gate: the engine's own single-table hook per value (`P42_XTABLE`, `batch_bench.sh … single`), no native columns
 #      eq-bat `bat` + `P42_XBATCH_SPLIT=<out>/split/<w>`: the table set of every value written as its own directory (binary of TK-1116 `batch.rs write_split`)
-#      eq     compares <out>/split/<w>/<id>/{xtable.json,xtable.bin,xtable.xm} with <out>/tables/<id>/… (eq-sep) by md5 and prints `EQ <window> <id> <n equal>/<n files>`
+#      eq     compares <out>/split/<w>/<id>/{xtable.json,xtable.bin,xtable.xm} with <out>/single/<id>/<w>/tables/<id>/… (eq-sep) by md5 (the map `xtable.xm` except its mtime field) and prints `EQ <window> <id> <n equal>/<n files>`
 # values file: one engine variant line per value, `<id> key=value …` (as for `breakout tick --variants`); ids unique.
 # env: THREADS (8), SIGC (signal cache dir; EMPTY by default here = no cache, the phase 1 of every pass is computed: a fresh value), XCOLS_THREADS (3), LOCK_HELD (1: the caller holds the engine lock),
 #      ENGINE_LOCK_SH, P42_MODE (shared | exclusive, read by the lock), TIMES=1 (print the wall of every step, `TIME <mode> <window> <step> <s>`)
@@ -73,7 +73,10 @@ case $MODE in
         for f in xtable.json xtable.bin xtable.xm; do
           a=$OUT/split/$w/$id/$f; b=$OUT/single/$id/$w/tables/$id/$f
           [ -f "$a" ] && [ -f "$b" ] || { echo "MISSING $w $id $f"; bad=1; continue; }
-          n=$((n+1)); [ "$(md5sum < "$a")" = "$(md5sum < "$b")" ] && e=$((e+1))
+          n=$((n+1))
+          if [ "$f" = xtable.xm ]; then   # the map header carries the mtime of xtable.bin (bytes 40..47, `table_map.rs`): everything else of the map must be equal
+            cmp -s -n 40 "$a" "$b" && cmp -s -i 48 "$a" "$b" && e=$((e+1))
+          else [ "$(md5sum < "$a")" = "$(md5sum < "$b")" ] && e=$((e+1)); fi
         done
         echo "EQ $w $id $e/$n"; [ "$e" = "$n" ] && [ "$n" -gt 0 ] || bad=1
       done < <(ids)
