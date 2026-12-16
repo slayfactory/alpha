@@ -312,6 +312,7 @@ pub fn run(o: XOpts) -> Result<()> {
         )?,
         _ => bail!("xgrid: exactly one of --spec / --variants"),
     };
+    check_path_run(&src.path_rules_used(), o.fc, o.parity)?;
     if o.parity {
         let spec::Source::List {
             names,
@@ -396,6 +397,8 @@ pub fn run(o: XOpts) -> Result<()> {
         "rule_lots_rung7_path": res.rule_lots[2],
         "wall_s": res.wall_s,
         "group_tables_s": res.gt_s,
+        "group_tables_phase_s": res.gt_phase_s,
+        "thread_timeline_s": res.timeline,
         "cpu_s": res.cpu_s,
         "exit_configs_per_s": src.e_count() as f64 / res.wall_s.max(1e-9),
         "rung": o.rung,
@@ -415,11 +418,16 @@ pub fn run(o: XOpts) -> Result<()> {
         "side": side,
         "lat_ms": lat_ms,
     });
+    // rung 12: the result table of the run (reads, writes, and with `XGRID_VERIFY_RES` the outcomes found different on recomputation)
+    js["result_table_hits"] = serde_json::json!(res.shared[0]);
+    js["result_table_writes"] = serde_json::json!(res.shared[1]);
+    js["result_table_differences"] = serde_json::json!(res.shared[2]);
     // the trial counter of the plug-in interface: one ledger line per run (`plug::ledger_line`), kept in run.json and appended to `ledger.jsonl` beside the run output (`P42_XLEDGER` overrides the path)
     let spec_file = o.spec.as_ref().or(o.variants.as_ref());
     let spec_text = spec_file.map_or(String::new(), |p| fs::read_to_string(p).unwrap_or_default());
     let mut used = plug::used_rules(&src, &views[0].rules.names);
     used.extend(mask::used_columns(&entries));
+    used.extend(plug::used_path_rules(&src));
     used.extend(
         wnames
             .iter()
@@ -429,13 +437,14 @@ pub fn run(o: XOpts) -> Result<()> {
     used.sort();
     used.dedup();
     // the columns of a masked run lie beside the superset of its batch
-    let infos = if used.is_empty() {
+    let mut infos = if used.is_empty() {
         Vec::new()
     } else if entries.is_empty() {
         plug::col_infos(&o.tables[0]).unwrap_or_default()
     } else {
         plug::col_infos(&o.tables[0].join("super")).unwrap_or_default()
     };
+    infos.extend(plug::path_infos());
     let entry_text = match &o.entries {
         Some(f) => format!("entries:{}", f.display()),
         None => o.entry.clone(),
@@ -551,6 +560,18 @@ fn weights_block(views: &[walk::View], names: &[String]) -> serde_json::Value {
         "columns": cols,
         "note": "stake = the engine's 500 $ times the weight; the money of a cell is the engine trade times its weight, the counts are the engine trades' (a weight changes no decision of the book); no engine run at another stake",
     })
+}
+
+/// The rules on past trades (TK-1114 part P) read the first-come pass: the run needs `--fc` (the portfolio model of the sweeps), and `--parity` writes the book's trade list, which a rule does not
+/// change (the pass acts after it) — a rule the run would silently not apply is refused.
+fn check_path_run(rules: &[&str], fc: bool, parity: bool) -> Result<()> {
+    if !rules.is_empty() && (!fc || parity) {
+        bail!(
+            "rules on past trades ({}) read the first-come pass: run with --fc and without --parity (the parity trace is the book's trade list, the rule acts after it)",
+            rules.join(", ")
+        );
+    }
+    Ok(())
 }
 
 /// The null built into the sweep (`nullrun.rs`): the base cell is walked once more on its own (the entry config as it is, the first config of a masked batch), the panel of the sweep is already in

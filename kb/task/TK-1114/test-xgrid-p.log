@@ -1,0 +1,64 @@
+rbuild: id=3187174 prio=1, отмена: bash /opt/rbuild/cancel.sh 3187174
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 133G, target 1366 МБ
+test breakout::xgrid::walk::tests::every_weight_at_two_doubles_the_money_and_keeps_the_counts ... ok
+test breakout::xgrid::walk::tests::the_box_search_walks_the_weight_values_of_a_cell_in_a_row ... ok
+test breakout::xgrid::walk::tests::the_buffers_of_a_rule_walk_do_not_grow_after_the_first_pass ... ok
+test breakout::xgrid::walk::tests::the_buffers_of_a_weighted_walk_do_not_grow_after_the_first_pass ... ok
+test breakout::xgrid::walk::tests::the_cooldown_after_a_stop_runs_from_its_close_to_the_signal ... ok
+test breakout::xgrid::walk::tests::the_box_search_walks_the_values_of_a_rule_in_a_row_and_the_boxes_are_those_of_their_cells ... ok
+test breakout::xgrid::walk::tests::the_kept_list_gives_the_result_and_the_region_of_a_new_walk ... ok
+test breakout::xgrid::walk::tests::the_kept_list_serves_every_value_of_a_rule ... ok
+test breakout::xgrid::walk::tests::the_money_of_a_weighted_cell_is_the_engine_trade_times_its_weight ... ok
+test breakout::xgrid::walk::tests::the_parity_trace_of_a_weighted_cell_holds_the_engine_money_times_the_weight ... ok
+test breakout::xgrid::walk::tests::the_registry_names_the_rules_with_the_class_of_a_column_known_at_the_signal ... ok
+test breakout::xgrid::walk::tests::the_rule_axes_are_exact_and_come_last_whatever_the_spec_order ... ok
+test breakout::xgrid::walk::tests::the_rule_keys_are_not_engine_keys_and_the_cell_lines_carry_them ... ok
+test breakout::xgrid::walk::tests::the_spec_and_the_cell_lines_name_the_weight_columns ... ok
+test breakout::xgrid::walk::tests::the_state_is_reset_with_the_variant_and_carried_over_its_windows ... ok
+test breakout::xgrid::walk::tests::the_walk_of_a_cell_with_a_rule_equals_the_reference_on_the_books_own_lists ... ok
+test breakout::xgrid::walk::tests::two_windows_of_one_variant_are_one_history ... ok
+test breakout::xgrid::walk::tests::without_the_kept_list_every_weight_value_walks_the_book_again ... ok
+test breakout::xgrid::xcols::tests::a_family_that_writes_fewer_columns_than_it_declares_stops_the_run - should panic ... ok
+test breakout::xgrid::xcols::tests::a_new_column_plugs_in_with_one_function_and_one_spec_key ... ok
+test breakout::xgrid::xcols::tests::ages_timers_stuck_and_fills_on_the_synthetic_tape ... ok
+test breakout::xgrid::xcols::tests::an_old_file_gets_its_classes_from_the_registry_and_the_refs_follow_n_ref_after_sig ... ok
+test breakout::xgrid::xcols::tests::bounce_rule_of_the_btc_columns ... ok
+test breakout::xgrid::xcols::tests::dates_and_the_isolation_day ... ok
+test breakout::xgrid::xcols::tests::file_round_trip_and_row_key ... ok
+test breakout::xgrid::xcols::tests::flow_burst_and_dies_on_a_heavy_segment ... ok
+test breakout::xgrid::xcols::tests::imported_parts_merge_by_name_under_the_rows_key ... ok
+test breakout::xgrid::xcols::tests::known_at_and_checked_are_per_column ... ok
+test breakout::xgrid::xcols::tests::row_shape_follows_the_specs ... ok
+test breakout::xgrid::xcols::tests::the_exit_fill_of_every_native_moment_is_reproduced_from_the_moment_alone ... ok
+test breakout::xgrid::xcols::tests::the_native_registry_is_the_old_file_layout ... ok
+test breakout::xgrid::xcols::tests::the_registry_refuses_a_repeated_name_and_a_fill_suffix ... ok
+test breakout::xgrid::xselect::xselect_tests::a_box_record_survives_the_dump_format ... ok
+test breakout::xgrid::xselect::xselect_tests::a_stake_panel_reads_the_rows_at_the_scale_and_the_default_is_the_dump ... ok
+test breakout::xgrid::xselect::xselect_tests::an_incomplete_join_is_an_error ... ok
+test breakout::xgrid::xselect::xselect_tests::the_panel_of_boxes_equals_the_panel_of_variants ... ok
+test breakout::xgrid::xselect::xselect_tests::the_read_days_labels_are_the_16_buckets_and_the_17th ... ok
+test breakout::xgrid::xselect::xselect_tests::the_row_tag_names_the_run_and_the_variant ... ok
+test breakout::xgrid::xselect::xselect_tests::the_rows_do_not_depend_on_the_file_a_box_was_written_to ... ok
+test breakout::xgrid::xselect::xselect_tests::the_scale_is_the_base_loss_per_stop_over_the_boxes_own_by_hand ... ok
+test breakout::xgrid::xselect::xselect_tests::the_stake_key_is_read_and_a_wrong_one_refused ... ok
+test breakout::xgrid::walk::tests::the_fold_equals_a_scan_of_the_whole_history_on_random_lists ... ok
+test breakout::xgrid::xselect::xselect_tests::the_whole_reading_runs_on_a_small_join ... ok
+test breakout::xgrid::tests::rule_exit_kernels_agree_between_ticks ... ok
+test breakout::xgrid::tests::kernel_equals_engine_on_random_tapes ... ok
+
+test result: ok. 186 passed; 0 failed; 2 ignored; 0 measured; 926 filtered out; finished in 4.66s
+
+     Running unittests src/main.rs (/opt/rbuild/target-srv/release/deps/alpha-6dbace3cc9c538b9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-feat.rs (/opt/rbuild/target-srv/release/deps/alpha_feat-4f3296006fcdd370)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

@@ -10,9 +10,28 @@ use anyhow::{bail, Context, Result};
 
 /// Keys of the portfolio part of a variant (they never change a trade, only which signals trade). `en` (TK-1112) picks the entry config of a batch: it changes which signals exist, but only by
 /// masks over the one superset table, so it is walked like a portfolio key.
-pub const PORT_KEYS: [&str; 12] = [
-    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en", "wt",
+pub const PORT_KEYS: [&str; 14] = [
+    "c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en", "wt", "ln", "cd",
 ];
+
+/// The keys of the rules on past trades (TK-1114 part P). Not engine keys: they act in the first-come pass over the book's trade list and change no decision of the book, so they are exact axes
+/// of the grid (like `wt`) and tokens of a cell line (`ln=2 cd=60`). `ln = N`: skip the next entry after N losses in a row (0 — off); `cd = T`: no entry for T minutes after the close of a stop
+/// (0 — off). Both read the counted trades that closed at or before the signal (`walk::fold_path`); the registry entry of each, its look-ahead class and its family, is `plug::PATH_RULES`.
+pub const PATH_LN: &str = "ln";
+pub const PATH_CD: &str = "cd";
+
+/// The value of a rule key as the field of `PortC`: `ln` the count, `cd` milliseconds from whole minutes. A value is a whole number not below 0; 0 is the rule off.
+pub fn path_value(key: &str, text: &str) -> Result<i64> {
+    let v: u32 = text
+        .trim()
+        .parse()
+        .with_context(|| format!("{key}={text}: a whole number not below 0 (0 = off)"))?;
+    Ok(match key {
+        PATH_LN => i64::from(v),
+        PATH_CD => i64::from(v) * 60_000,
+        _ => bail!("`{key}` is not a rule on past trades"),
+    })
+}
 
 /// The key of the stake weight axis (TK-1114 part S): a value is the name of a weight column of the tables (a value column known at the signal, value = the weight, in [0, 1]) or `one` (every
 /// trade at the engine's stake). It changes no decision of the book, only the money of each accepted trade, so it is an exact axis walked after the numeric ones (`pgrid.rs`).
@@ -338,6 +357,8 @@ impl Source {
             let (line, rule) = take_key(line, "xr=");
             let (line, en) = take_key(&line, "en=");
             let (line, wt) = take_key(&line, "wt=");
+            let (line, ln) = take_key(&line, "ln=");
+            let (line, cd) = take_key(&line, "cd=");
             // the line is a variant of its entry config (`fu` needs that config's filter): parsed and checked on it
             let ek = match (&en, entries.len()) {
                 (Some(id), _) => {
@@ -366,6 +387,12 @@ impl Source {
             if let Some(w) = wt {
                 pc.wt = weight_index(&w, &wts).with_context(|| format!("{line}: wt={w}"))?;
             }
+            if let Some(x) = ln {
+                pc.ln = path_value(PATH_LN, &x).with_context(|| line.to_string())? as u32;
+            }
+            if let Some(x) = cd {
+                pc.cd_ms = path_value(PATH_CD, &x).with_context(|| line.to_string())?;
+            }
             ports.push(pc);
         }
         Ok(Source::List {
@@ -373,6 +400,35 @@ impl Source {
             exits,
             ports,
         })
+    }
+
+    /// The rules on past trades the run uses, by key (`ln`, `cd`): those with a value above 0 on an axis of the grid or in a cell line.
+    pub fn path_rules_used(&self) -> Vec<&'static str> {
+        let (mut ln, mut cd) = (false, false);
+        match self {
+            Source::Grid { pgrid, .. } => {
+                for a in &pgrid.axes {
+                    let on = a.vals.iter().any(|&v| v != 0);
+                    match a.key {
+                        super::pgrid::PKey::Ln => ln |= on,
+                        super::pgrid::PKey::Cd => cd |= on,
+                        _ => {}
+                    }
+                }
+            }
+            Source::List { ports, .. } => {
+                ln = ports.iter().any(|p| p.ln != 0);
+                cd = ports.iter().any(|p| p.cd_ms != 0);
+            }
+        }
+        let mut out = Vec::new();
+        if ln {
+            out.push(PATH_LN);
+        }
+        if cd {
+            out.push(PATH_CD);
+        }
+        out
     }
 
     pub fn e_count(&self) -> u64 {

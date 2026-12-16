@@ -1,0 +1,54 @@
+== 1 the plain cells: the book's lists against the engine's stored files
+plain cells with a reference: 53
+xgrid parity: 16 windows × 53 cells written to /data/tk1114/prc2/par
+parity: cells 848, engine trades 42431, missing in grid 0, extra in grid 0, different 6, max |Δ| money 3.803e+01 $
+   m05 px_trail0 ('INXUSDT', '16', '2604802178') [('exit_ms', '4406378300', '2864001831'), ('net', '75.70978831808566', '40.41794915271315')] d=3.529e+01
+   y09 px_trail0 ('XPLUSDT', '8', '1785746019') [('exit_ms', '2185399966', '2044945990'), ('kind', 'rt', 'forced'), ('net', '4.2072484322563355', '42.14302485409441')] d=3.803e+01
+== 2 the list run: every plain cell and its rule twins, --fc --dump, one thread, the kept lines on
+cells: 371 lines
+xgrid: 371 variants in 0.693 s = 5.356e2 variants/s on 1 threads (371 portfolio walks = 5.356e2 walks/s; cpu 0.69 s = 1.855e-3 s per exit config; 371 exit configs); invalid 0, with an unresolved lot 7; top 100 written
+list run wall 5.8 s
+kept files: 1, lines 205903
+== 3 the independent reader
+-- over the grid's own book lists (nets to the bit of an f32)
+reader replay (src par, tamper none): rule cells 318, candidates 205902, counted 178733, status 0/1/2/4/6 = 3862/178733/22007/1241/59, skipped by ln 22066 / cd 1300
+differences: candidate counts 0, candidate order 0, status 0, stop flag 0, net text 0, dump records 0 of 318 (missing 0)
+   x_e25_cn__l1: candidates 647, counted 431 (419 in the 16 buckets), skipped by ln 207, by cd 0
+   x_e25_cn__l2: candidates 647, counted 560 (543 in the 16 buckets), skipped by ln 79, by cd 0
+   x_e25_cn__l3: candidates 647, counted 604 (586 in the 16 buckets), skipped by ln 32, by cd 0
+   x_e25_cn__c60: candidates 647, counted 631 (610 in the 16 buckets), skipped by ln 0, by cd 6
+   x_e25_cn__c240: candidates 647, counted 622 (601 in the 16 buckets), skipped by ln 0, by cd 15
+   x_e25_cn__l2c120: candidates 647, counted 551 (534 in the 16 buckets), skipped by ln 81, by cd 8
+boundary cases the panel holds (rule cells, counted over the candidates of the pass): a counted trade exits in the gap (signal, entry] of a later candidate 0; exits exactly at a signal 0; the cooldown gap is exactly T 0
+parity PASS
+-- over the engine's stored files (sets, order and statuses exact, money to float noise); the cell px_trail0 is left out: its list differs from the engine's file on 6 trades in the stored panel (link 1 above)
+excluded rule cells (the plain cell differs from the engine's file in the stored panel, link 1): 6
+reader replay (src xref, tamper none): rule cells 312, candidates 202032, counted 175570, status 0/1/2/4/6 = 3555/175570/21635/1213/59, skipped by ln 21694 / cd 1272
+differences: candidate counts 0, candidate order 0, status 0, stop flag 0, net text 0, dump records 0 of 312 (missing 0)
+boundary cases the panel holds (rule cells, counted over the candidates of the pass): a counted trade exits in the gap (signal, entry] of a later candidate 0; exits exactly at a signal 0; the cooldown gap is exactly T 0
+parity PASS
+== 4 negative controls: the reader's rule changed on purpose must be found
+negative control: ln_plus1 — FOUND
+negative control: strict — NOT FOUND
+negative control: entry — NOT FOUND
+negative control: cd_le — NOT FOUND
+negative control: no_reset — FOUND
+negative control: stopless — FOUND
+== 5 the counted ceiling on the stored base cells (counts only)
+cell x_e25_cn: 636 counted trades over 16 windows, 615 in the 16 monthly buckets, 21 in the 17th (the base row of TK-1108: 615 / 528 and +21 / +17)
+enter after the exit of the latest minus, any coin: 60 min: 16 of 615 (16 of 636); 120 min: 36 of 615 (36 of 636); 240 min: 65 of 615 (66 of 636)
+enter after the exit of the latest minus, same coin: 60 min: 0 of 615 (0 of 636); 120 min: 1 of 615 (1 of 636); 240 min: 1 of 615 (1 of 636)
+enter after the exit of the latest stop, any coin: 60 min: 5 of 615 (5 of 636); 120 min: 8 of 615 (8 of 636); 240 min: 14 of 615 (14 of 636)
+enter after the exit of the latest stop, same coin: 60 min: 0 of 615 (0 of 636); 120 min: 0 of 615 (0 of 636); 240 min: 0 of 615 (0 of 636)
+enter with 1 or more losses in a row behind them (ln = 1, before the first skip): 281 of 615 (295 of 636)
+enter with 2 or more losses in a row behind them (ln = 2, before the first skip): 121 of 615 (130 of 636)
+enter with 3 or more losses in a row behind them (ln = 3, before the first skip): 54 of 615 (60 of 636)
+cell k5n_e25: 545 counted trades over 16 windows, 528 in the 16 monthly buckets, 17 in the 17th (the base row of TK-1108: 615 / 528 and +21 / +17)
+enter after the exit of the latest minus, any coin: 60 min: 13 of 528 (13 of 545); 120 min: 28 of 528 (28 of 545); 240 min: 47 of 528 (48 of 545)
+enter after the exit of the latest minus, same coin: 60 min: 0 of 528 (0 of 545); 120 min: 1 of 528 (1 of 545); 240 min: 1 of 528 (1 of 545)
+enter after the exit of the latest stop, any coin: 60 min: 3 of 528 (3 of 545); 120 min: 5 of 528 (5 of 545); 240 min: 10 of 528 (10 of 545)
+enter after the exit of the latest stop, same coin: 60 min: 0 of 528 (0 of 545); 120 min: 0 of 528 (0 of 545); 240 min: 0 of 528 (0 of 545)
+enter with 1 or more losses in a row behind them (ln = 1, before the first skip): 230 of 528 (241 of 545)
+enter with 2 or more losses in a row behind them (ln = 2, before the first skip): 104 of 528 (111 of 545)
+enter with 3 or more losses in a row behind them (ln = 3, before the first skip): 45 of 528 (50 of 545)
+rc=1

@@ -135,6 +135,10 @@ struct Counters {
     rhit: u64,
     fp_salted: u64,
     rule_lots: [u64; 3],
+    /// Rung 12: outcomes read from the run's result table, written to it, and found different on recomputation (`XGRID_VERIFY_RES`).
+    sh: [u64; 3],
+    /// The thread's timeline in seconds from the start of `run` (diagnostics): spawned, first claim, last block done, end, blocks claimed, voluntary and involuntary switches, minor faults.
+    tl: [f64; 11],
 }
 
 pub struct EvalRes {
@@ -160,12 +164,18 @@ pub struct EvalRes {
     pub fp_salted: u64,
     /// Rung 10: lots by how they met a rule column — the own exit first (or the rule does not fire in the tape), the rule's exit from the block tables, rung 7's path.
     pub rule_lots: [u64; 3],
+    /// Rung 12: outcomes read from the run's result table, written to it, and found different on recomputation (`XGRID_VERIFY_RES`, must be 0).
+    pub shared: [u64; 3],
     /// TK-1112 part D: the distinct result vectors of the run and, when asked, its per-month panel (`nullrun.rs`); `None` when neither was asked for.
     pub collected: Option<Collected>,
     pub wall_s: f64,
     /// Rung 11: wall seconds the group tables took to build (inside `wall_s`, and their CPU inside `cpu_s`).
     pub gt_s: f64,
+    /// Wall seconds of the group tables by phase (`Gt::phase_s`).
+    pub gt_phase_s: [f64; 4],
     pub threads: usize,
+    /// Per worker thread: spawned, first claim, last block done, end (seconds from the start of `run`), blocks claimed, CPU seconds, voluntary and involuntary switches, minor faults.
+    pub timeline: Vec<[f64; 12]>,
 }
 
 /// Binary record of one box of equal variants for the dump: id u64 (its first variant), cells u64 (how many variants share the metrics), 17 × f32 net, 3 × u32 n, 3 × f32 sum, u32 unres = 8 + 8 + 68 + 12 + 12 + 4 = 112 bytes.
@@ -201,6 +211,20 @@ pub(super) fn thread_cpu_ns() -> u64 {
         }
     }
     0
+}
+
+/// Voluntary and involuntary context switches and minor page faults of the calling thread (a thread that blocks switches voluntarily, a thread the machine takes a core from involuntarily).
+fn thread_switches() -> [f64; 3] {
+    #[cfg(target_os = "linux")]
+    {
+        // SAFETY: `rusage` is a plain struct of integers, valid with every field zero.
+        let mut ru: libc::rusage = unsafe { std::mem::zeroed() };
+        // SAFETY: `ru` is a valid out-pointer for the duration of the call.
+        if unsafe { libc::getrusage(libc::RUSAGE_THREAD, &mut ru) } == 0 {
+            return [ru.ru_nvcsw as f64, ru.ru_nivcsw as f64, ru.ru_minflt as f64];
+        }
+    }
+    [0.0; 3]
 }
 
 /// Per-thread buffers of the outcomes of every window under the current exit config (see `walk::LazyOuts`).
@@ -520,7 +544,8 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     }
     // the ladder: 1 reference kernel and every variant walked one by one; 2 + margin boxes; 3 + segment kernel; 4 + outcomes computed when a walk first accepts a signal;
     // 5 + event kernel; 6 + exit configs in blocks, lot by lot (a lot's index stays in the cache while the block's configs run over it), every outcome computed up front;
-    // 10 = 8 + the rule exits (`xr`) served by the block's tables; 11 = 10 + the group tables of the run built once (`gt.rs`), lean triggers, tiled scatter
+    // 10 = 8 + the rule exits (`xr`) served by the block's tables; 11 = 10 + the group tables of the run built once (`gt.rs`), lean triggers, tiled scatter;
+    // 12 = 11 + the group tables built by one pool over all windows, the run's result table (`ResTab`), the shared return search and the one-pass second lot (`blk.rs`)
     let lazy = (4..6).contains(&o.rung);
     let kernel = kernel_of(o.rung);
     // the block: `--eblock 0` is the rung's own size; at rung 8 and 9 a block is at most a sixth of a thread's share of the exit configs (but not under 16), so a small spec does not leave threads idle
@@ -536,11 +561,19 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
     };
     // rung 11: the searches every block would repeat are made once for the run (`gt.rs`)
     let (main_cpu, gt_t0) = (thread_cpu_ns(), Instant::now());
-    let gt = (o.rung >= 11).then(|| Gt::build(views, src, (o.side, o.lat_ms), threads));
+    let gt = (o.rung >= 11).then(|| {
+        if o.rung >= 12 {
+            Gt::build_flat(views, src, (o.side, o.lat_ms), threads)
+        } else {
+            Gt::build(views, src, (o.side, o.lat_ms), threads)
+        }
+    });
+    let verify_res = std::env::var_os("XGRID_VERIFY_RES").is_some();
     let gt_cpu = gt
         .as_ref()
         .map_or(0, |g| g.cpu_ns + thread_cpu_ns() - main_cpu);
     let gt_s = gt_t0.elapsed().as_secs_f64();
+    let gt_phase_s = gt.as_ref().map_or([0.0; 4], |g| g.phase_s);
     let gt = gt.as_ref();
     // exit configs are claimed in blocks of `blk` from one counter
     let next = AtomicU64::new(0);
@@ -552,6 +585,8 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                 let next = &next;
                 let budget = std::sync::Arc::clone(&budget);
                 sc.spawn(move || {
+                    let t_spawn = t0.elapsed().as_secs_f64();
+                    let (mut t_first, mut t_last, mut n_blocks) = (-1.0f64, 0.0f64, 0u32);
                     let mut wk = Worker {
                         views,
                         src,
@@ -572,28 +607,38 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                             .and_then(|d| fs::File::create(d.join(format!("dump-{w}.bin"))).ok()),
                         col: want_col.then(|| Collector::new(o.distinct_cap, o.panel_rows, budget)),
                     };
+                    let t_worker = t0.elapsed().as_secs_f64();
                     // rung 9: one matrix for the block (a row a signal, a column a config); before it one buffer a config
                     let mut bufs: Vec<Buf> = if o.rung == 9 {
                         vec![Buf::new(views, true, blk as usize)]
                     } else {
                         (0..blk).map(|_| Buf::new(views, o.rung >= 8, 1)).collect()
                     };
+                    let t_bufs = t0.elapsed().as_secs_f64();
                     let mm = Memo2::default();
                     // rung 11: the outcomes of `TILE` signals of the block (a row a signal, a column a config) and their signal rows
                     let mut tile =
                         vec![Wo::default(); if o.rung >= 11 { TILE * blk as usize } else { 0 }];
                     let mut tile_i = [0usize; TILE];
                     // rung 10: the configs with a rule column are served by the block's tables too
-                    let mut bk = Blk::new(o.rung >= 10).lean(o.rung >= 11);
+                    let mut bk = Blk::new(o.rung >= 10)
+                        .lean(o.rung >= 11)
+                        .rung12(o.rung >= 12)
+                        .verify_res(verify_res);
                     let np_all = match src {
                         Source::Grid { pgrid, .. } => pgrid.np_all,
                         Source::List { .. } => 1,
                     };
+                    let t_ready = t0.elapsed().as_secs_f64();
                     loop {
                         let e0 = next.fetch_add(blk, AO::Relaxed);
                         if e0 >= n_e {
                             break;
                         }
+                        if n_blocks == 0 {
+                            t_first = t0.elapsed().as_secs_f64();
+                        }
+                        n_blocks += 1;
                         let e1 = (e0 + blk).min(n_e);
                         let mut cs: Vec<Option<ExitC>> = (e0..e1)
                             .map(|e| src.exit_at(e, o.side, o.lat_ms).ok())
@@ -681,8 +726,27 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                                 None => wk.cn.invalid += np_all,
                             }
                         }
+                        t_last = t0.elapsed().as_secs_f64();
                     }
+                    wk.cn.sh = {
+                        let (a, b, c) = bk.shared_counts();
+                        [a, b, c]
+                    };
                     wk.cn.cpu_ns = thread_cpu_ns();
+                    let sw = thread_switches();
+                    wk.cn.tl = [
+                        t_spawn,
+                        t_first,
+                        t_last,
+                        0.0,
+                        f64::from(n_blocks),
+                        sw[0],
+                        sw[1],
+                        sw[2],
+                        t_ready,
+                        t_worker,
+                        t_bufs,
+                    ];
                     let (f, b) = bufs
                         .iter()
                         .filter_map(|b| b.memo.as_ref())
@@ -712,6 +776,7 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
                     if let Some(f) = wk.dfile.as_mut() {
                         let _ = f.write_all(&wk.dump);
                     }
+                    wk.cn.tl[3] = t0.elapsed().as_secs_f64();
                     (wk.top, wk.cn, wk.col)
                 })
             })
@@ -728,7 +793,22 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         ..Counters::default()
     };
     let mut col = want_col.then(|| Collector::new(o.distinct_cap, o.panel_rows, budget));
+    let mut timeline = Vec::new();
     for (t, c, k) in parts {
+        timeline.push([
+            c.tl[0],
+            c.tl[1],
+            c.tl[2],
+            c.tl[3],
+            c.tl[4],
+            c.cpu_ns as f64 / 1e9,
+            c.tl[5],
+            c.tl[6],
+            c.tl[7],
+            c.tl[8],
+            c.tl[9],
+            c.tl[10],
+        ]);
         if let (Some(all), Some(k)) = (col.as_mut(), k) {
             all.merge(k);
         }
@@ -750,6 +830,9 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         cn.rhit += c.rhit;
         cn.fp_salted += c.fp_salted;
         for (a, x) in cn.rule_lots.iter_mut().zip(c.rule_lots) {
+            *a += x;
+        }
+        for (a, x) in cn.sh.iter_mut().zip(c.sh) {
             *a += x;
         }
         for (a, x) in cn.why.iter_mut().zip(c.why) {
@@ -775,10 +858,13 @@ pub fn run(views: &[View], src: &Source, o: &EvalOpts) -> Result<EvalRes> {
         res_hits: cn.rhit,
         fp_salted: cn.fp_salted,
         rule_lots: cn.rule_lots,
+        shared: cn.sh,
         collected: col.map(|c| c.finish(o.panel_rows.is_some())),
         wall_s: t0.elapsed().as_secs_f64(),
         gt_s,
+        gt_phase_s,
         threads,
+        timeline,
     })
 }
 
