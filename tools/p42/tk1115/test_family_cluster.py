@@ -91,11 +91,11 @@ def test_clopper_pearson_known_values():
 
 
 def family(n, real_scale, seed=3, family_name="calib-c1"):
-    """n noise features: independent null draws (z units), the real value `real_scale` times a standard normal (1 = the null is right; 2 = the real statistic clusters and is twice as wide)."""
+    """n noise features of 6 judged cells each (the real best z is the max of 6): independent null draws (z units), the real value `real_scale` times a standard normal (1 = the null is right; 2 = the real statistic clusters and is twice as wide)."""
     g = np.random.default_rng(seed)
     out = []
     for i in range(n):
-        out.append(rec(f"noise_cc1n{i:03d}", f"{i + 1:08x}", real_scale * g.standard_normal(), g.standard_normal(D), family=family_name))
+        out.append(rec(f"noise_cc1n{i:03d}", f"{i + 1:08x}", real_scale * g.standard_normal(6), g.standard_normal((6, D)), family=family_name, cells=6))
     return out
 
 
@@ -129,3 +129,12 @@ def test_the_tail_cutoff_is_the_95th_percentile_of_the_null_max():
     c = S.null_max_cutoff(t_mat, 20, rng)
     # the 95th percentile of the max of 20 standard normals: Phi^-1(0.95^(1/20)) = 2.8 (0.05 over 20)
     assert 2.6 < c < 3.1
+
+
+def test_the_scale_model_sees_a_doubled_real_statistic_and_stays_near_one_for_a_right_null():
+    ok = stats_of(family(57, 1.0))
+    bad = stats_of(family(57, 2.0))
+    assert ok["K"]["20"]["scale_model"]["lambda_ci95"][0] < 1.0 < ok["K"]["20"]["scale_model"]["lambda_ci95"][1] + 0.1
+    assert 1.5 < bad["K"]["20"]["scale_model"]["lambda"]
+    assert bad["K"]["57"]["scale_model"]["false_family_rate"] > 0.3 > ok["K"]["57"]["scale_model"]["false_family_rate"]
+
