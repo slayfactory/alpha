@@ -1351,7 +1351,7 @@ def on_stop(d):
     checks = ext + [("child-relay", relay), ("load-idle", idle)] + reply_checks(d, text, path, last_user, owner, event, reply=reply, form=form, shown=True)
     if SC:  # an executor ended with a commit (a native notification or a T3 «Delegated task»): its verifier (or a RETURN) starts in this turn
         try:
-            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply, d.get("cwd"))))  # a skipped verifier stays a refusal (the work would wait); the message says the text is shown
+            checks.append(("idle-verifier", SC.idle_verdict(path, last_user, reply, d.get("cwd"), limiter().thread_map(d.get("session_id")) if limiter() else None)))  # a skipped verifier stays a refusal (the work would wait); the message says the text is shown
         except Exception:
             pass
     checks = [c for i, c in enumerate(checks) if c[1] and c[0] not in {x[0] for x in checks[:i] if x[1]}]  # one line per pattern id (a project's style check may repeat a base one)

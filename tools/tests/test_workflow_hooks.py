@@ -974,6 +974,70 @@ class IdleVerifier(unittest.TestCase):
         self.assertIsNotNone(self.stop(last_user=ev))
         self.assertIsNone(self.stop(tool_use("mcp__t3-code__delegate_task", task="Role: verifier\nCheck drop-orca @ 83469a2b0", role="review"), last_user=ev))
 
+    # ---- TK-1120 item 2: delegates are children too ----
+    DEV = "Delegated task node:t1 (исп · drop-orca · v1) [completed]:\n" + REPORT  # an async end: no «in child thread <id>» part
+    T3 = "mcp__t3-code__"
+
+    def test_an_async_delegated_end_without_the_thread_part_is_read(self):
+        r = self.stop(last_user=self.DEV)
+        self.assertEqual(r["decision"], "block")
+        self.assertIn("83469a2b0", r["reason"])
+        self.assertIn("исп · drop-orca · v1", r["reason"])
+        self.assertIsNone(self.stop(tool_use(self.T3 + "delegate_task", task="Child: verifier\nCheck drop-orca @ 83469a2b0", title="пров · drop-orca · v1"), last_user=self.DEV))
+        same_line = "Delegated task node:t1 (исп · drop-orca · v1) [completed]: " + self.REPORT.replace("\n", " ")  # the result starts on the same line
+        self.assertIsNotNone(self.stop(last_user=same_line, sid="iv5"))
+
+    def test_two_delegated_reports_in_one_message_each_need_their_verifier(self):
+        ev = ("Delegated task node:t1 (исп · a-one · v1) [completed]:\n" + self.REPORT + "\n"
+              "Delegated task node:t2 (исп · b-two · v1) in child thread th2 [completed]:\n" + self.REPORT)
+        v = tool_use(self.T3 + "delegate_task", task="Child: verifier\nCheck the branch of a-one.", title="пров · a-one · v1")  # the topic only: both reports share one SHA
+        r = self.stop(v, last_user=ev)
+        self.assertIn("b-two", r["reason"])
+        self.assertNotIn("a-one", r["reason"])
+
+    def test_a_delegate_with_the_child_verifier_line_counts_by_the_first_line(self):
+        ok = tool_use(self.T3 + "delegate_task", task="Child: verifier\nCheck the branch of drop-orca at 83469a2b0.\nOwner words: n/a", title="пров · v1")
+        self.assertIsNone(self.stop(ok, last_user=self.DEV))
+        by_title = tool_use(self.T3 + "delegate_task", task="Child: verifier\nCheck the branch.", title="пров · drop-orca · v1")  # the topic stands in the title
+        self.assertIsNone(self.stop(by_title, last_user=self.DEV))
+        self.assertIsNone(self.stop(tool_use(self.T3 + "delegate_task", task="Child: critic\nAttack drop-orca at 83469a2b0", title="крит · drop-orca · v1"), last_user=self.DEV))
+        # the refusal still fires: another role / topic / nothing launched
+        self.assertIsNotNone(self.stop(tool_use(self.T3 + "delegate_task", task="Child: executor\nThe verifier will check drop-orca @ 83469a2b0 later", title="исп · drop-orca · v2"), last_user=self.DEV))
+        self.assertIsNotNone(self.stop(tool_use(self.T3 + "delegate_task", task="Child: verifier\nCheck other-topic", title="пров · other-topic · v1"), last_user=self.DEV))
+        self.assertIsNotNone(self.stop(last_user=self.DEV))
+
+    def test_a_thread_send_to_a_verifier_thread_asking_to_reverify_counts(self):
+        send = tool_use(self.T3 + "t3_thread_send", threadId="thread:ver1", message="Re-verify drop-orca at 83469a2b0, same gates")
+        self.assertIsNone(self.stop(send, last_user=self.DEV))
+        ev = "Delegated task node:t1 (исп · drop-orca · v1) in child thread thread:exec1 [completed]:\n" + self.REPORT  # the executor's thread is known: only the message decides
+        self.assertIsNotNone(self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:ver1", message="thanks, noted"), last_user=ev))
+        self.assertIsNotNone(self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:ver1", message="re-verify other-topic at deadbee1"), last_user=ev))
+        self.assertIsNone(self.stop(send, last_user=ev))
+
+    def test_a_thread_send_return_to_the_executor_thread_counts(self):
+        ev = "Delegated task node:t1 (исп · drop-orca · v1) in child thread thread:exec1 [completed]:\n" + self.REPORT
+        self.assertIsNone(self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:exec1", message="RETURN: fix X"), last_user=ev))
+        self.assertIsNotNone(self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:other", message="RETURN: fix X"), last_user=ev))  # another thread
+        self.assertIsNotNone(self.stop(last_user=ev, sid="iv6"))  # nothing sent: refused
+        # the thread is not in the report (an async end): it comes from the child-limit state's task -> thread map; with no map at all any thread send counts (fail open)
+        self.assertIsNone(self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:exec1", message="RETURN: fix X"), last_user=self.DEV))
+        self.assertIsNotNone(self.stop(last_user=self.DEV, sid="iv7"))
+
+    def test_a_thread_send_return_finds_the_thread_in_the_child_limit_state(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"CHILD_LIMIT_DIR": home}):
+            L = H.limiter()
+            d = {"hook_event_name": "PreToolUse", "session_id": "ivm", "tool_name": self.T3 + "delegate_task", "tool_use_id": "toolu_m1",
+                 "tool_input": {"task": "Child: executor\nx", "title": "исп · drop-orca · v1", "mode": "async"}}
+            self.assertIsNone(L.spawn_gate(d))
+            L.on_post({"session_id": "ivm", "tool_use_id": "toolu_m1", "tool_name": d["tool_name"],
+                       "tool_response": json.dumps({"taskId": "node:t1", "childThreadId": "thread:exec1"})})
+            self.assertEqual(L.thread_map("ivm"), {"node:t1": "thread:exec1"})
+            L.on_notification("ivm", self.DEV)  # the child ended: the entry leaves, the map stays
+            self.assertEqual(L.thread_map("ivm"), {"node:t1": "thread:exec1"})
+            self.assertIsNone(self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:exec1", message="RETURN: fix X"), last_user=self.DEV, sid="ivm"))
+            r = self.stop(tool_use(self.T3 + "t3_thread_send", threadId="thread:other", message="RETURN: fix X"), last_user=self.DEV, sid="ivm")  # another thread: refused
+            self.assertIn("запусти проверяющего сейчас", r["reason"])
+
     def test_two_reports_each_need_their_verifier(self):
         ev = note("исп · a-one · v1", self.REPORT, tid="a1") + "\n" + note("исп · b-two · v1", self.REPORT, tid="a2")
         v = tool_use("Agent", subagent_type="verifier", description="пров · a-one · v1", prompt="x")

@@ -21,7 +21,9 @@ A child is recorded in PreToolUse (Agent / Task / mcp__t3-code__delegate_task, a
 - expiry: an entry older than 2 h is dropped (a lost event cannot lock spawning for ever).
 - relay of the owner's input (owner 14.12, В-310: «новые вводные до уже работающего исполнителя не доходят»): an owner prompt that finds live background
   children notes them in the same file ("asked") and adds their list to the context; the Stop of that turn is refused when no SendMessage to one of
-  them stands in the turn and no line «Исполнителям: не касается — <причина>» ends it (`owner_prompt`, `relay_verdict`).
+  them stands in the turn and no line «Исполнителям: не касается — <причина>» ends it (`owner_prompt`, `relay_verdict`). A delegate child is
+  written to with `t3_thread_send` to its `childThreadId` (TK-1120: PostToolUse of delegate_task notes it in the entry, a key like the agent id;
+  a delegate with no recorded thread accepts any t3_thread_send; the task -> thread map also outlives the entry: `thread_map`).
 - path ownership: an executor's entry keeps the brief's path-like tokens; a new executor brief naming one of a live executor's paths is refused
   («Файл X уже у исполнителя Y — режь иначе или цепочкой»); the paths leave with the entry.
 Any failure of the limiter = pass (never block work on a hook bug); a failed RAM / CPU measurement for the 5th = refuse (the 5th needs the proof)."""
@@ -134,6 +136,8 @@ def load(sid, now=None):
     live = [e for e in st.get("live") or [] if isinstance(e, dict) and now - e.get("t", 0) <= STALE_S]
     out = {"live": live, "done": [x for x in st.get("done") or [] if isinstance(x, str)][-DONE_KEEP:],
            "stopped": [e for e in st.get("stopped") or [] if isinstance(e, dict)][-STOPPED_KEEP:]}
+    if isinstance(st.get("threads"), dict):  # TK-1120: delegate task id -> its child thread id (kept after the child ends: a RETURN goes to that thread)
+        out["threads"] = dict([(k, v) for k, v in st["threads"].items() if isinstance(k, str) and isinstance(v, str)][-DONE_KEEP:])
     if isinstance(st.get("asked"), dict):
         out["asked"] = st["asked"]
     return out
@@ -424,6 +428,7 @@ def _update(sid, fn):
 
 AGENT_ID = re.compile(r"agentId\W{1,4}([0-9a-z]{8,})")
 TASK_ID = re.compile(r"taskId\W{1,12}(node:[^\s\"\\]+)")  # {"taskId":"node:delegated-task:...", "childThreadId": ...}
+THREAD_ID = re.compile(r"childThreadId\W{1,12}([^\s\"\\,}]+)")  # the thread a t3_thread_send to this child addresses (TK-1120)
 
 
 ERROR_TEXT = re.compile(r"^\W*(?:error\b|concurrent subagent limit|no project there)|\bConcurrent subagent limit reached\b", re.I)
@@ -477,6 +482,7 @@ def on_post(d):
     resp = json.dumps(raw, ensure_ascii=False, default=str)[:4000]
     m = AGENT_ID.search(resp)
     mt = TASK_ID.search(resp)
+    mth = THREAD_ID.search(resp)
     failed = response_failed(raw) or (not m and not mt)  # a launch that carries no agent id / taskId did not start a child
 
     def fn(st):
@@ -487,6 +493,9 @@ def on_post(d):
                         x["agent"] = m.group(1)
                     if mt and x.get("type") == "t3":
                         x["task"] = mt.group(1)
+                        if mth:
+                            x["thread"] = mth.group(1)
+                            st["threads"] = dict(list(st.get("threads", {}).items())[-(DONE_KEEP - 1):] + [(mt.group(1), mth.group(1))])
                 else:
                     st["live"].remove(x)
                 return
@@ -549,7 +558,23 @@ RELAY_LINE = "Вводная владельца не передана работ
 
 
 def _keys(e):
-    return [str(e[k]).lower() for k in ("agent", "aname", "task", "id") if e.get(k)]
+    return [str(e[k]).lower() for k in ("agent", "aname", "task", "id", "thread") if e.get(k)]  # "thread": a delegate child is written to by its childThreadId (t3_thread_send)
+
+
+def thread_map(sid):
+    """{delegate task id: child thread id} of this session (live, stopped and ended delegates), for a RETURN check that sees a t3_thread_send."""
+    try:
+        if not sid or not os.path.exists(state_path(sid)):
+            return {}
+        with Lock(sid):
+            st = load(sid)
+        m = dict(st.get("threads") or {})
+        for x in st["live"] + st["stopped"]:
+            if x.get("task") and x.get("thread"):
+                m[x["task"]] = x["thread"]
+        return m
+    except Exception:
+        return {}
 
 
 def owner_prompt(d):
@@ -567,7 +592,8 @@ def owner_prompt(d):
                     del st["asked"]
                     save(sid, st)
                 return None
-            st["asked"] = {"t": time.time(), "children": [{"desc": x.get("desc") or x.get("name") or x.get("type") or "", "keys": _keys(x)} for x in live]}
+            st["asked"] = {"t": time.time(), "children": [{"desc": x.get("desc") or x.get("name") or x.get("type") or "", "keys": _keys(x),
+                                                           "open": x.get("type") == "t3" and not x.get("thread")} for x in live]}  # open: a delegate whose thread is unknown
             save(sid, st)
         names = "; ".join("%s (%s)" % (x.get("desc") or x.get("name") or "no description", x.get("type") or "?") for x in live)
         return ("Running children (%d): %s. If the owner's message changes their task (new input, scope, format of the processing), SendMessage them in this turn; "
@@ -591,12 +617,14 @@ def relay_verdict(sid, calls, text):
             return None
         kids = asked.get("children") or []
         keys = [k for c in kids for k in c.get("keys") or []]
+        unknown_thread = any(c.get("open") for c in kids)  # a live delegate child whose childThreadId was not recorded: its thread cannot be told, any t3_thread_send counts
         for name, inp in calls:
-            if name.rsplit("__", 1)[-1] not in RELAY_TOOLS:
+            tool = name.rsplit("__", 1)[-1]
+            if tool not in RELAY_TOOLS:
                 continue
             inp = inp if isinstance(inp, dict) else {}
             to = str(inp.get("to") or inp.get("threadId") or inp.get("taskId") or "").lower()
-            if not keys or not to or to == "*" or any(to in k or k in to for k in keys):
+            if not keys or not to or to == "*" or any(to in k or k in to for k in keys) or (unknown_thread and tool == "t3_thread_send"):
                 return None
         return RELAY_LINE
     except Exception:
