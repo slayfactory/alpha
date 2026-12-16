@@ -9,6 +9,8 @@
 # eq: the md5 list of batch/ (everything but the mapped copy super/xtable.xm) of m, a, c, w must be the same; `results-eq.tsv` has one line per run, `eq.txt` the verdict.
 # time: per window m, c, w alternate three times (the cache directory is emptied before each c); `results-time.tsv`. Put <root> on /dev/shm; the cache goes to BARS_DIR (default <root>/bars-cache).
 # env: THREADS (8), BARS_DIR, BARS_CAP_GB (20), BARS_MIN_FREE_GB (0: the default directory is on tmpfs), REPS (3).
+#      QUIET_MAX (900 s): before every timed run the script waits until no rustc / cargo runs and the machine is at most QUIET_CPU (15) % busy (a 1 s /proc/stat sample), at most this long; a run that went
+#      ahead without a quiet machine has quiet=0 in `results-time.tsv` (with the busy % and the number of compilers seen), and such a row is not a timing of the engine alone.
 set -uo pipefail
 MODE=${1:?eq|time}; MB=${2:?master bin}; NB=${3:?new bin}; ROOT=${4:?root dir}; shift 4
 WINS=${*:-y08 n1 wb fwd}
@@ -29,12 +31,28 @@ else   # the whole chain under ONE hold of the engine lock, the children get the
 fi
 export SIGC=""   # no signal cache: phase 1 runs as in the base measurement
 export THREADS=${THREADS:-8}
-[ -s "$RES" ] || printf 'window\trun\twall_s\tload_s\tphase1_s\tphase2_s\tmd5_tables\tbars_cache_line\n' > "$RES"
+[ -s "$RES" ] || printf 'window\trun\twall_s\tload_s\tphase1_s\tphase2_s\tmd5_tables\tquiet\tbusy_pct\tcompilers\tbars_cache_line\n' > "$RES"
 
+cpu_busy() {   # the machine's busy share over 1 s, percent
+  local a b u1 n1 s1 i1 w1 q1 sq1 st1 u2 n2 s2 i2 w2 q2 sq2 st2
+  read -r _ u1 n1 s1 i1 w1 q1 sq1 st1 _ < /proc/stat; sleep 1; read -r _ u2 n2 s2 i2 w2 q2 sq2 st2 _ < /proc/stat
+  a=$(( (u2-u1)+(n2-n1)+(s2-s1)+(q2-q1)+(sq2-sq1)+(st2-st1) )); b=$(( a + (i2-i1)+(w2-w1) ))
+  [ "$b" -gt 0 ] && echo $(( 100 * a / b )) || echo 0
+}
+quiet_wait() {   # sets QUIET (1/0), BUSY, COMP: waits until no compiler runs and the machine is quiet, at most QUIET_MAX s
+  local t0; t0=$(date +%s)
+  while :; do
+    COMP=$(pgrep -c 'rustc|cargo'); BUSY=$(cpu_busy)
+    if [ "$COMP" = 0 ] && [ "$BUSY" -le "${QUIET_CPU:-15}" ]; then QUIET=1; return; fi
+    [ $(( $(date +%s) - t0 )) -gt "${QUIET_MAX:-900}" ] && { QUIET=0; return; }
+    sleep 3
+  done
+}
 run() {   # run <tag> <bin> <cache on 0|1> <window> [rep]
   local tag=$1 bin=$2 on=$3 w=$4 rep=${5:-}
   local out="$ROOT/$w/$tag$rep"
   rm -f "$out/log" 2>/dev/null
+  [ "$MODE" = time ] && quiet_wait || { QUIET=-; BUSY=-; COMP=-; }
   local ev=(); [ "$on" = 1 ] && ev=(P42_BARS="$BARS" P42_BARS_CAP_GB=${BARS_CAP_GB:-20} P42_BARS_MIN_FREE_GB=${BARS_MIN_FREE_GB:-0})
   local line; line=$(env "${ev[@]}" bash "$BB" "$bin" "$VAR" "$w" batch "$out" 2>&1 | grep -E "^BENCH|^FAIL")
   local wall ld p1 p2 md bl
@@ -45,7 +63,7 @@ run() {   # run <tag> <bin> <cache on 0|1> <window> [rep]
   md=$(cd "$out/batch" 2>/dev/null && find . -type f ! -name "*.xm" | sort | xargs md5sum 2>/dev/null | tee "$ROOT/$w/$tag$rep.md5" | md5sum | cut -c1-12)
   grep -ohE 'файлов [0-9]+, строк [0-9]+, не по порядку [0-9]+, вне суток [0-9]+, плохих строк [0-9]+, ошибок [0-9]+' "$out/log" > "$ROOT/$w/$tag$rep.stat"
   bl=$(grep -h '^bars-cache' "$out/log" | head -1 | cut -c1-700)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$w" "$tag$rep" "${wall:-FAIL}" "${ld:-}" "${p1:-}" "${p2:-}" "${md:-none}" "$bl" | tee -a "$RES"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$w" "$tag$rep" "${wall:-FAIL}" "${ld:-}" "${p1:-}" "${p2:-}" "${md:-none}" "$QUIET" "$BUSY" "$COMP" "$bl" | tee -a "$RES"
 }
 
 if [ "$MODE" = eq ]; then

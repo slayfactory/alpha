@@ -290,7 +290,6 @@ impl BarsCache {
             let (i0, j0, cnt) = ((a - t0_min) as usize, (a - m0) as usize, (b - a) as usize);
             // the key: the content of the chunk the store holds now
             let t = Instant::now();
-            s.chunk.clear();
             s.chunk.resize(len, 0);
             read_at(&f, &mut s.chunk, off)
                 .context("chunk out of file")
@@ -440,11 +439,15 @@ fn probe(path: &Path, key: &[u64; 6], buf: &mut Vec<u8>) -> Probe {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Probe::Absent,
         Err(_) => return Probe::Bad,
     };
-    if !f.metadata().is_ok_and(|m| m.len() == (HEAD + PAYLOAD) as u64) {
+    if !f
+        .metadata()
+        .is_ok_and(|m| m.len() == (HEAD + PAYLOAD) as u64)
+    {
         return Probe::Bad;
     }
-    buf.clear();
-    buf.resize(HEAD + PAYLOAD, 0);
+    if buf.len() != HEAD + PAYLOAD {
+        buf.resize(HEAD + PAYLOAD, 0); // the buffer keeps its length between days: no clearing of 57 KB a day
+    }
     if f.read_exact(buf).is_err() {
         return Probe::Bad;
     }
