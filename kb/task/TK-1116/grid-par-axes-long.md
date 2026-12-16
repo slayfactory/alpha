@@ -42,7 +42,7 @@ Test: `threshold_axes_are_validated`, `thresholds_follow_the_given_axes_in_engin
 
 `Side::Long` needed no second tick walk: `coin_rows`, the levels (`build_levels_far`), `first_signal`, `next_px`, `entry_decision` and `run_tick` already take `Side` (the long frame sign `s`), the feature filters are functions of `(coin, sig ms)`. Added: `--side short|long` (`side_of`, default short, one side a run like `P42_SIDES`), the dump file `<side>-trades.csv` (`dump_file`), `axes.json` carries `side`. Test `side_option_and_dump_file`.
 **Gate (`axes_gate.py … long`; `P42_SIDES=long` for `breakout tick`):** binary `par3`, n1 128 cells (614 trades) and y08 128 cells (1 597 trades), **0 differences** (`item23-equiv-axes-gates.log`).
-FINAL_PLACEHOLDER
+**Queued, not read when this file was written (context limit):** systemd unit `tk1116-par-final` on srv (engine-lock queue, research priority, behind another child's timing proof) runs `par_final.sh`: the FINAL binary `par4` against the base on the 4 gate lists (guard `equiv` record) and `axes_gate.py` on 16 windows × 24 cells a set × both sides. Read `/data/tk1116/par/final.log` (summary lines), `/data/tk1116/par/out/final/{final-equiv.log,equiv-row.json,axes-<side>-<window>.log}`; a run that ends non-zero or prints «differences» ≠ 0 means item 2 / 3 / the final tree is NOT proven on that window. The two-window gates above (`par2`, `par3`) stand on their own.
 
 ## 4. Pre-check
 
