@@ -326,6 +326,36 @@ EXECUTOR_BRIEF = re.compile(r"\bRole:\s*(?:executor|исп)\b", re.I)
 SPAWN_KINDS = {"executor", "verifier", "critic", "turbo-critic", "reader", "light", "Explore", "claude-code-guide"}  # a child = an agent file
 SPLIT_LINE = re.compile(r"^Split: (?:\d+ of \d+ by .+|none — .+)", re.M)  # the size of the task is counted before the spawn
 OWNER_QUOTE = re.compile(r"«[^»]+»")
+# A delegated child (TK-1120, owner «видимо мне подходят только делегейты»): `mcp__t3-code__delegate_task` is the default child, because it survives the
+# coordinator's /clear. The brief of such a child starts with ONE line `Child: <role>`; the spawn gate requires it (first non-empty line of `task`), and the
+# child's own session finds it in its first prompt (T3 puts its header and an «Act as the … sub-agent» line in front, so the session reader looks at the first lines).
+CHILD_LINE = re.compile(r"^[ \t]*Child:[ \t]*(executor|verifier|turbo-critic|critic|reader|light)[ \t]*\r?$", re.I)
+CHILD_HEAD_LINES = 10  # the Child line stands within the first non-empty lines of the child's first prompt
+
+
+def brief_child(task):
+    """The role of the brief's FIRST non-empty line `Child: <role>` (the spawn gate of `delegate_task`), else None."""
+    for ln in (task or "").splitlines():
+        if ln.strip():
+            m = CHILD_LINE.match(ln)
+            return m.group(1).lower() if m else None
+    return None
+
+
+def prompt_child(prompt):
+    """The role of a `Child: <role>` line among the first non-empty lines of a delegated child's first prompt (what the child session reads), else None."""
+    n = 0
+    for ln in (prompt or "").splitlines():
+        if ln.strip():
+            m = CHILD_LINE.match(ln)
+            if m:
+                return m.group(1).lower()
+            n += 1
+            if n >= CHILD_HEAD_LINES:
+                break
+    return None
+
+
 # The brief declares its kind on one line (TK-1067): `Type: read | edit | run`; run = an engine run or an analysis where a silent error is possible.
 # The spawn checks, the report checks and the effort rule read this line, never keywords of the text.
 TYPE_LINE = re.compile(r"^Type:[ \t]*(read|edit|run)\b", re.M | re.I)

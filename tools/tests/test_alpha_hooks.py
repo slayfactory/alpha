@@ -1003,11 +1003,12 @@ class AuditBites(unittest.TestCase):
     def test_t3_spawn_tools_get_the_brief_gate(self):
         ok = "«сделай хуки»\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — x"
         t = "mcp__t3-code__"
-        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": ok, "role": "implementation"}}), [])
+        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": "Child: executor\n" + ok, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}}}), [])  # TK-1120
         ids = lambda d: sorted(h[0] for h in H.pretool_verdict(d))
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}),
-                         ["spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
-        self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "Owner words: n/a — tooling", "role": "review"}}), [])
+                         ["spawn-child", "spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
+        self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "Child: critic\nOwner words: n/a — tooling", "role": "review"}}), [])
+        self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "Owner words: n/a — tooling", "role": "review"}}), ["spawn-child"])
         self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "x", "message": "Role: executor. go"}}),
                          ["spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
         self.assertEqual(ids({"tool_name": t + "t3_thread_launch", "tool_input": {"title": "idle"}}), [])
@@ -1791,6 +1792,112 @@ class SessionStartCost(unittest.TestCase):
     def test_the_guard_sees_a_git_call_per_card(self):  # the verifier's probe GitPerCard
         v = self.violations("git call per card")
         self.assertTrue([m for m in v if m.startswith("git processes grew")], v)
+
+
+# ---------- TK-1120: a delegate_task child is a session with the project's hooks: the brief's first line `Child: <role>` finds it ----------
+class DelegateChild(unittest.TestCase):
+    """The alpha entry: the spawn gate with alpha's brief rules, and the child session as a PROCESS (the hook Claude Code runs): detection at the first prompt,
+    the report rules at Stop, the verifier's LAND record in alpha's own records file, the coordinator-only rules (style, owner order) off."""
+    T3 = "mcp__t3-code__"
+    HEAD = '[T3 Code: the agent in T3 thread "abc" sent this message, not the user.]\n\nAct as the implementation sub-agent for this task.\n\n'
+    ITEMS = "Owner words: «x»\n1. add the flag\n2. test it\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file"
+    RUN = ("Type: run\nThesis: what we see → what we do → why money comes\nOwner words: «прогони»\nSplit: none — 1 part, one run\n"
+           "Speed: base 40 s full pass (measured); lever: parallel jobs")
+
+    def setUp(self):
+        self.state, self.home, self.orders = tempfile.mkdtemp(), tempfile.mkdtemp(), tempfile.mkdtemp()
+        self.sid = "dca-" + os.path.basename(self.state)
+        env = mock.patch.dict(os.environ, {"WORKFLOW_DELEGATE_STATE": self.state, "CHILD_LIMIT_DIR": self.home, "ALPHA_ORDER_DIR": self.orders})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def proc(self, payload):
+        env = dict(os.environ, ALPHA_HOOK_LOG=LOG, HOME=self.home, USERPROFILE=self.home, CLAUDE_PROJECT_DIR=self.home)
+        p = subprocess.run([sys.executable, "-S", HOOK], input=json.dumps(payload).encode("utf-8"), capture_output=True, env=env, timeout=30)
+        return p.stdout.decode("utf-8").strip()
+
+    def ids(self, inp, tool="delegate_task", **kw):
+        return sorted(h[0] for h in H.pretool_verdict({"tool_name": self.T3 + tool, "tool_input": inp, **kw}))
+
+    def write(self, *entries):
+        path = os.path.join(tempfile.mkdtemp(), "child.jsonl")
+        with open(path, "w", encoding="utf-8") as f:
+            for e in entries:
+                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+        return path
+
+    def test_process_the_role_records_are_guarded_like_alphas_land_records(self):  # the verifier's repro: a session writes its own record file with role verifier
+        rec = "C:/Users/x/.claude/delegate-children/abc.json"
+        denied = lambda payload: json.loads(self.proc(payload) or "{}").get("hookSpecificOutput", {}).get("permissionDecision")
+        self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {"file_path": rec, "content": "{}"}, "cwd": self.home}), "deny")
+        self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "echo x > ~/.claude/delegate-children/abc.json"}, "cwd": self.home}), "deny")
+        self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cat ~/.claude/delegate-children/abc.json"}, "cwd": self.home}), None)  # a plain read
+
+    def test_the_spawn_gate_runs_alpha_rules_by_the_child_line(self):
+        gate = lambda task, **kw: self.ids({"task": task, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}, **kw})
+        self.assertEqual(self.ids({"task": "Child: executor\n" + self.RUN, "role": "implementation", "isolation": "worktree"}), ["spawn-effort"])  # no effort value: no frontmatter fallback
+        self.assertEqual(gate("Child: executor\n" + self.RUN), [])
+        self.assertEqual(gate("Child: executor\n" + self.RUN.replace("Thesis: what we see → what we do → why money comes\n", "")), ["spawn-thesis"])  # alpha's run brief rule reads the Child role
+        self.assertEqual(gate("Child: executor\n" + self.RUN, target={"options": {"effort": "high"}}), ["spawn-effort"])
+        self.assertEqual(gate("Child: executor\n" + self.RUN, isolation="shared"), ["spawn-isolation"])
+        self.assertEqual(gate(self.RUN), ["spawn-child"])
+        self.assertEqual(gate("Child: critic\n" + self.RUN.replace("Type: run\n", "")), [])  # a critic needs no Type / Thesis / worktree
+
+    def test_an_alpha_stop_extension_is_the_coordinators(self):  # the pending owner order (TK-1022) never reaches a delegated child
+        os.makedirs(os.path.join(self.home, "kb", "decision"))
+        order = {"session": "x", "quote": "с этого момента без таблиц", "time": "2026-12-16T10:00:00", "t": time.time() + 600}  # newer than the directory made above: no card has appeared since
+        coord, child = "coord-" + self.sid, self.sid
+        for sid in (coord, child):
+            H.order_save(H.order_state_path(sid), order)
+        env = mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": self.home})
+        env.start()
+        self.addCleanup(env.stop)
+        r = H.on_stop({"transcript_path": transcript(user("что там?"), assistant("Принято.")), "session_id": coord})
+        self.assertEqual(r["decision"], "block")  # the coordinator is asked for the decision card
+        brief = self.HEAD + "Child: executor\n" + self.ITEMS
+        done = "1–2: done abc1234\nbranch x @ abc1234\nPre-check: n/a — x\nWall: n/a"
+        self.assertIsNone(H.on_stop({"transcript_path": transcript(user(brief), assistant(done)), "session_id": child, "last_assistant_message": done}))
+        self.assertTrue(os.path.exists(H.order_state_path(child)))  # untouched: not the child's duty
+
+    def test_process_the_first_prompt_records_and_stop_checks_the_report(self):
+        tp = os.path.join(tempfile.mkdtemp(), "child.jsonl")
+        prompt = self.HEAD + "Child: executor\n" + self.ITEMS
+        self.assertEqual(self.proc({"hook_event_name": "UserPromptSubmit", "session_id": self.sid, "transcript_path": tp, "prompt": prompt}), "")
+        self.assertEqual(json.load(open(os.path.join(self.state, self.sid + ".json"), encoding="utf-8"))["role"], "executor")
+        # a report with the style a coordinator is refused for (bps, a bare id, UTC) and one item missing: only the item is returned
+        report = "DONE TK-5 slip +2 bps at 12:00 UTC\n1: done abc1234\nPre-check: n/a — x\nWall: n/a"
+        tp = self.write(user(prompt), assistant(report))
+        out = json.loads(self.proc({"hook_event_name": "Stop", "session_id": self.sid, "transcript_path": tp, "last_assistant_message": report}))
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("Missing: 2", out["reason"])
+        self.assertNotIn("bps", out["reason"])
+        good = report.replace("1: done abc1234", "1–2: done abc1234")
+        self.assertEqual(self.proc({"hook_event_name": "Stop", "session_id": self.sid, "transcript_path": tp, "last_assistant_message": good}), "")
+        ru = "Готово, всё сделано"
+        out = json.loads(self.proc({"hook_event_name": "Stop", "session_id": self.sid, "transcript_path": self.write(user(prompt), assistant(ru)), "last_assistant_message": ru}))
+        self.assertIn("ENGLISH", out["reason"])
+        # the same child asks for a spawn: refused by the record
+        out = json.loads(self.proc({"hook_event_name": "PreToolUse", "session_id": self.sid, "tool_name": self.T3 + "delegate_task",
+                                    "tool_input": {"task": "Child: executor\n" + self.RUN, "role": "implementation", "isolation": "worktree"}}))
+        self.assertIn("Children do not spawn", out["hookSpecificOutput"]["permissionDecisionReason"])
+        out = json.loads(self.proc({"hook_event_name": "PreToolUse", "session_id": self.sid, "tool_name": "Agent",
+                                    "tool_input": {"subagent_type": "executor", "description": "исп · TK-1 · a · v1", "prompt": GOOD_BRIEF}}))
+        self.assertIn("Children do not spawn", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_process_a_verifier_child_lands_in_alphas_own_records(self):
+        prompt = self.HEAD + "Child: verifier\nOwner words: «x»\ncheck it"
+        rec = os.path.join(tempfile.mkdtemp(), "tk1-verifier-2026-12-16.md")
+        open(rec, "w", encoding="utf-8").write("Verdict: LAND\n- Scope vs owner words: n/a\n- Speed first: n/a\n")
+        report = "LAND feat-y 0123456789abcdef\nrecord " + rec
+        self.assertEqual(self.proc({"hook_event_name": "Stop", "session_id": self.sid, "cwd": self.home, "last_assistant_message": report,
+                                    "transcript_path": self.write(user(prompt), assistant(report))}), "")
+        rows = [json.loads(x) for x in open(os.path.join(self.home, ".claude", "alpha-" + "land-records.jsonl"), encoding="utf-8")]
+        self.assertEqual([(r["verdict"], r["branch"], r["sha"], r["agent_id"]) for r in rows], [("LAND", "feat-y", "0123456789abcdef", self.sid)])
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".claude", "land-records.jsonl")))  # not the portable file
+        bare = "LAND feat-y 0123456789abcdef"  # the report lacks the record lines: returned like a native verifier's
+        out = json.loads(self.proc({"hook_event_name": "Stop", "session_id": self.sid + "-2", "cwd": self.home, "last_assistant_message": bare,
+                                    "transcript_path": self.write(user(prompt), assistant(bare))}))
+        self.assertIn("Scope vs owner words", out["reason"])
 
 
 if __name__ == "__main__":
