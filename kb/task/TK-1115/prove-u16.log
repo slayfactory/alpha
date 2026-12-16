@@ -1,0 +1,136 @@
+== 1 identity: native columns through the lane = the producer's own bytes
+  [proof_native] idea: wall save -> answer 14.15 s (sweep engine idle share of 8 threads 73 %; lock wait 0.07 s); run dir /data/tk1115/work/u16/runs/proof_native
+  y08 pre_flow15_kusd   rows    86 byte-equal    86 different    0 scale 1 vs 1
+  y08 pre_atr1m_bps     rows    86 byte-equal    86 different    0 scale 1000 vs 1000
+  y09 pre_flow15_kusd   rows   115 byte-equal   115 different    0 scale 1 vs 1
+  y09 pre_atr1m_bps     rows   115 byte-equal   115 different    0 scale 1000 vs 1000
+  y10 pre_flow15_kusd   rows   238 byte-equal   238 different    0 scale 1 vs 1
+  y10 pre_atr1m_bps     rows   238 byte-equal   238 different    0 scale 1000 vs 1000
+  y11 pre_flow15_kusd   rows   196 byte-equal   196 different    0 scale 1 vs 1
+  y11 pre_atr1m_bps     rows   196 byte-equal   196 different    0 scale 1000 vs 1000
+  y12 pre_flow15_kusd   rows   113 byte-equal   113 different    0 scale 1 vs 1
+  y12 pre_atr1m_bps     rows   113 byte-equal   113 different    0 scale 1000 vs 1000
+  m01 pre_flow15_kusd   rows    97 byte-equal    97 different    0 scale 1 vs 1
+  m01 pre_atr1m_bps     rows    97 byte-equal    97 different    0 scale 1000 vs 1000
+  m02 pre_flow15_kusd   rows   137 byte-equal   137 different    0 scale 1 vs 1
+  m02 pre_atr1m_bps     rows   137 byte-equal   137 different    0 scale 1000 vs 1000
+  m03 pre_flow15_kusd   rows    98 byte-equal    98 different    0 scale 1 vs 1
+  m03 pre_atr1m_bps     rows    98 byte-equal    98 different    0 scale 1000 vs 1000
+  m04 pre_flow15_kusd   rows   102 byte-equal   102 different    0 scale 1 vs 1
+  m04 pre_atr1m_bps     rows   102 byte-equal   102 different    0 scale 1000 vs 1000
+  m05 pre_flow15_kusd   rows   119 byte-equal   119 different    0 scale 1 vs 1
+  m05 pre_atr1m_bps     rows   119 byte-equal   119 different    0 scale 1000 vs 1000
+  m06 pre_flow15_kusd   rows   124 byte-equal   124 different    0 scale 1 vs 1
+  m06 pre_atr1m_bps     rows   124 byte-equal   124 different    0 scale 1000 vs 1000
+  wa  pre_flow15_kusd   rows   130 byte-equal   130 different    0 scale 1 vs 1
+  wa  pre_atr1m_bps     rows   130 byte-equal   130 different    0 scale 1000 vs 1000
+  wb  pre_flow15_kusd   rows   156 byte-equal   156 different    0 scale 1 vs 1
+  wb  pre_atr1m_bps     rows   156 byte-equal   156 different    0 scale 1000 vs 1000
+  wc  pre_flow15_kusd   rows   149 byte-equal   149 different    0 scale 1 vs 1
+  wc  pre_atr1m_bps     rows   149 byte-equal   149 different    0 scale 1000 vs 1000
+  n1  pre_flow15_kusd   rows    30 byte-equal    30 different    0 scale 1 vs 1
+  n1  pre_atr1m_bps     rows    30 byte-equal    30 different    0 scale 1000 vs 1000
+  fwd pre_flow15_kusd   rows    54 byte-equal    54 different    0 scale 1 vs 1
+  fwd pre_atr1m_bps     rows    54 byte-equal    54 different    0 scale 1000 vs 1000
+identity total over the windows: byte-equal 3888, different 0
+-- the sweep of the lane against the same sweep over the producer's own columns (same entries, same spec): the boxes of the dump must be the same records
+sweep over the lane's columns vs the producer's own columns, nulls off: 72792 dump records; dump records equal, top.csv equal; top.csv: identical
+-- the same with the NULLS ON (sign-flip null with re-selection 400 draws, signal-level null 400 draws x 8 cells): the dump records, top.csv (ties on the top-k cut aside), null.txt, signal_null.txt and the null blocks of run.json must be equal (the run's own paths and wall times aside)
+  [proof_native_null] idea: wall save -> answer 17.18 s (sweep engine idle share of 8 threads 71 %; lock wait 0.04 s); run dir /data/tk1115/work/u16/runs/proof_native_null
+sweep over the lane's columns vs the producer's own columns, nulls ON: 72792 dump records; dump records equal, top.csv equal, null.txt equal, signal_null.txt equal, run.json null equal, run.json signal_null equal, the nulls really ran equal; top.csv: identical
+-- negative control: one value + 1 in the first window must be found
+  [proof_native_bad] idea: wall save -> answer 13.07 s (sweep engine idle share of 8 threads 75 %; lock wait 0.06 s); run dir /data/tk1115/work/u16/runs/proof_native_bad
+negative control: 1 row(s) found different (must be >= 1)
+== 2 market state: the example against the brute force
+  [proof_mkt] idea: wall save -> answer 12.23 s (sweep engine idle share of 8 threads 76 %; lock wait 0.07 s); run dir /data/tk1115/work/u16/runs/proof_mkt
+  y08 mkt_breadth60     rows    86 equal to the brute-force reference    86 different    0 (unknown by convention 2)
+  y08 mkt_flow60        rows    86 equal to the brute-force reference    86 different    0 (unknown by convention 2)
+  y09 mkt_breadth60     rows   115 equal to the brute-force reference   115 different    0 (unknown by convention 1)
+  y09 mkt_flow60        rows   115 equal to the brute-force reference   115 different    0 (unknown by convention 1)
+  y10 mkt_breadth60     rows   238 equal to the brute-force reference   238 different    0 (unknown by convention 1)
+  y10 mkt_flow60        rows   238 equal to the brute-force reference   238 different    0 (unknown by convention 1)
+  y11 mkt_breadth60     rows   196 equal to the brute-force reference   196 different    0 (unknown by convention 5)
+  y11 mkt_flow60        rows   196 equal to the brute-force reference   196 different    0 (unknown by convention 5)
+  y12 mkt_breadth60     rows   113 equal to the brute-force reference   113 different    0 (unknown by convention 1)
+  y12 mkt_flow60        rows   113 equal to the brute-force reference   113 different    0 (unknown by convention 1)
+  m01 mkt_breadth60     rows    97 equal to the brute-force reference    97 different    0 (unknown by convention 2)
+  m01 mkt_flow60        rows    97 equal to the brute-force reference    97 different    0 (unknown by convention 2)
+  m02 mkt_breadth60     rows   137 equal to the brute-force reference   137 different    0 (unknown by convention 3)
+  m02 mkt_flow60        rows   137 equal to the brute-force reference   137 different    0 (unknown by convention 3)
+  m03 mkt_breadth60     rows    98 equal to the brute-force reference    98 different    0 (unknown by convention 4)
+  m03 mkt_flow60        rows    98 equal to the brute-force reference    98 different    0 (unknown by convention 4)
+  m04 mkt_breadth60     rows   102 equal to the brute-force reference   102 different    0 (unknown by convention 1)
+  m04 mkt_flow60        rows   102 equal to the brute-force reference   102 different    0 (unknown by convention 1)
+  m05 mkt_breadth60     rows   119 equal to the brute-force reference   119 different    0 (unknown by convention 1)
+  m05 mkt_flow60        rows   119 equal to the brute-force reference   119 different    0 (unknown by convention 1)
+  m06 mkt_breadth60     rows   124 equal to the brute-force reference   124 different    0 (unknown by convention 1)
+  m06 mkt_flow60        rows   124 equal to the brute-force reference   124 different    0 (unknown by convention 1)
+  wa  mkt_breadth60     rows   130 equal to the brute-force reference   130 different    0 (unknown by convention 1)
+  wa  mkt_flow60        rows   130 equal to the brute-force reference   130 different    0 (unknown by convention 1)
+  wb  mkt_breadth60     rows   156 equal to the brute-force reference   156 different    0 (unknown by convention 1)
+  wb  mkt_flow60        rows   156 equal to the brute-force reference   156 different    0 (unknown by convention 1)
+  wc  mkt_breadth60     rows   149 equal to the brute-force reference   149 different    0 (unknown by convention 1)
+  wc  mkt_flow60        rows   149 equal to the brute-force reference   149 different    0 (unknown by convention 1)
+  n1  mkt_breadth60     rows    30 equal to the brute-force reference    30 different    0 (unknown by convention 4)
+  n1  mkt_flow60        rows    30 equal to the brute-force reference    30 different    0 (unknown by convention 4)
+  fwd mkt_breadth60     rows    54 equal to the brute-force reference    54 different    0 (unknown by convention 4)
+  fwd mkt_flow60        rows    54 equal to the brute-force reference    54 different    0 (unknown by convention 4)
+total equal 3888, different 0
+== 3 rust snippet against the python function (hour of the day)
+  [proof_hour_py] idea: wall save -> answer 11.58 s (sweep engine idle share of 8 threads 78 %; lock wait 0.04 s); run dir /data/tk1115/work/u16/runs/proof_hour_py
+  [proof_hour_rs] idea: wall save -> answer 17.19 s (sweep engine idle share of 8 threads 72 %; lock wait 0.06 s); run dir /data/tk1115/work/u16/runs/proof_hour_rs
+  y08 hour_utc          rows    86 equal to the brute-force reference    86 different    0 (unknown by convention 0)
+  y09 hour_utc          rows   115 equal to the brute-force reference   115 different    0 (unknown by convention 0)
+  y10 hour_utc          rows   238 equal to the brute-force reference   238 different    0 (unknown by convention 0)
+  y11 hour_utc          rows   196 equal to the brute-force reference   196 different    0 (unknown by convention 0)
+  y12 hour_utc          rows   113 equal to the brute-force reference   113 different    0 (unknown by convention 0)
+  m01 hour_utc          rows    97 equal to the brute-force reference    97 different    0 (unknown by convention 0)
+  m02 hour_utc          rows   137 equal to the brute-force reference   137 different    0 (unknown by convention 0)
+  m03 hour_utc          rows    98 equal to the brute-force reference    98 different    0 (unknown by convention 0)
+  m04 hour_utc          rows   102 equal to the brute-force reference   102 different    0 (unknown by convention 0)
+  m05 hour_utc          rows   119 equal to the brute-force reference   119 different    0 (unknown by convention 0)
+  m06 hour_utc          rows   124 equal to the brute-force reference   124 different    0 (unknown by convention 0)
+  wa  hour_utc          rows   130 equal to the brute-force reference   130 different    0 (unknown by convention 0)
+  wb  hour_utc          rows   156 equal to the brute-force reference   156 different    0 (unknown by convention 0)
+  wc  hour_utc          rows   149 equal to the brute-force reference   149 different    0 (unknown by convention 0)
+  n1  hour_utc          rows    30 equal to the brute-force reference    30 different    0 (unknown by convention 0)
+  fwd hour_utc          rows    54 equal to the brute-force reference    54 different    0 (unknown by convention 0)
+total equal 1944, different 0
+  y08 hour_utc          rows    86 equal to the brute-force reference    86 different    0 (unknown by convention 0)
+  y09 hour_utc          rows   115 equal to the brute-force reference   115 different    0 (unknown by convention 0)
+  y10 hour_utc          rows   238 equal to the brute-force reference   238 different    0 (unknown by convention 0)
+  y11 hour_utc          rows   196 equal to the brute-force reference   196 different    0 (unknown by convention 0)
+  y12 hour_utc          rows   113 equal to the brute-force reference   113 different    0 (unknown by convention 0)
+  m01 hour_utc          rows    97 equal to the brute-force reference    97 different    0 (unknown by convention 0)
+  m02 hour_utc          rows   137 equal to the brute-force reference   137 different    0 (unknown by convention 0)
+  m03 hour_utc          rows    98 equal to the brute-force reference    98 different    0 (unknown by convention 0)
+  m04 hour_utc          rows   102 equal to the brute-force reference   102 different    0 (unknown by convention 0)
+  m05 hour_utc          rows   119 equal to the brute-force reference   119 different    0 (unknown by convention 0)
+  m06 hour_utc          rows   124 equal to the brute-force reference   124 different    0 (unknown by convention 0)
+  wa  hour_utc          rows   130 equal to the brute-force reference   130 different    0 (unknown by convention 0)
+  wb  hour_utc          rows   156 equal to the brute-force reference   156 different    0 (unknown by convention 0)
+  wc  hour_utc          rows   149 equal to the brute-force reference   149 different    0 (unknown by convention 0)
+  n1  hour_utc          rows    30 equal to the brute-force reference    30 different    0 (unknown by convention 0)
+  fwd hour_utc          rows    54 equal to the brute-force reference    54 different    0 (unknown by convention 0)
+total equal 1944, different 0
+rs vs py: equal on every window
+== 4 values.csv: the same numbers as the python route
+  [proof_csv] idea: wall save -> answer 14.45 s (sweep engine idle share of 8 threads 79 %; lock wait 0.05 s); run dir /data/tk1115/work/u16/runs/proof_csv
+csv vs python route: equal on every window
+== 5 refusals
+look-ahead feature refused by the prefix probe (exit 2): idea: prefix probe: y08: `peek_next_flow` of row 20 (ENAUSDT sig_ms 2040912082) is 15930.0 with all 86 rows and nan with the first 21: it reads a later row (look-ahead); 1 of 21 rows differ; y09: `pee
+asof_ms after the signal refused by the engine's importer (exit 2): import FAILED in y08: Error: /data/tk1115/work/u16/runs/proof_asof/ftab/ftab-y08.csv line 2: AUCTIONUSDT 1470506020 has asof_ms 1470506025 after its `signal` moment 1470506020 — look-ahead, refused 
+== 6 stake weight (PLAN=wt): constant and split weights, whose money the engine's arithmetic fixes, read through the lane
+  [proof_wt] idea: wall save -> answer 12.80 s (sweep engine idle share of 8 threads 77 %; lock wait 0.04 s); run dir /data/tk1115/work/u16/runs/proof_wt
+stake-weight proof: 6048 boxes of the `one` weight, 6 weights; w_ones: a box at every `one` box ok; w_half: a box at every `one` box ok; w_zero: a box at every `one` box ok; w_even: a box at every `one` box ok; w_odd: a box at every `one` box ok; w_ones: every box equals the `one` box (bytes, but the id) ok; w_half: every net = half of the `one` net (largest deviation 0) ok; w_zero: every net = 0 (largest 0) ok; w_even + w_odd = `one` (largest deviation 1.4e-06 of percent of the deposit) ok; the answer table: w_half best row = half of `one`'s ok
+the `one` row of the weight run = the base `a` row of the mask run: best row net 111.962667 vs 111.962667, trades 711 vs 711: equal
+a weight above 1 refused before the sweep (exit 2): idea: weight column wt_over: 1944 value(s) above 1, the largest 1.5: a weight above 1 is leverage and the engine refuses it; scale the feature into [0, 1]
+a negative weight refused before the sweep (exit 2)
+-- the default weight run (nulls on, 19 shuffled controls per column): the example runs end to end and the controls are printed
+  [proof_wt_calm] idea: wall save -> answer 11.85 s (sweep engine idle share of 8 threads 77 %; lock wait 0.03 s); run dir /data/tk1115/work/u16/runs/proof_wt_calm
+controls of wt_calm (19 shuffles of its values among the signals of a window and 30-day stratum): best row net min 38.296 / median 43.427 / max 50.493 against 39.617, p 0.950 = (1 + shuffles at or above) / (19 + 1); exits better min 94 / median 159 / max 226 of 5184 against 148, p 0.650
+values.csv without asof_ms refused by default (exit 2): idea: /data/tk1115/work/u16/proof/proof_noasof.csv: no asof_ms column, so nothing shows each value was known at the signal (a value computed from a later bar lo
+  [proof_noasof_ok] idea: wall save -> answer 11.23 s (sweep engine idle share of 8 threads 74 %; lock wait 0.04 s); run dir /data/tk1115/work/u16/runs/proof_noasof_ok
+with ALLOW_UNCHECKED=1 the run goes on and the answer header says: !! UNCHECKED known_at: values.csv without an asof_ms column: nothing shows each value was known at the signal  (a featur
+PROBE=warn without the override refused (exit 2)
+PROVE rc=0

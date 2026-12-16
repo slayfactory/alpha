@@ -1,6 +1,6 @@
 #!/bin/bash
 # TK-1112 part A: the column registry and the importers on the real K0N windows (srv). Not an engine run: `breakout xcols` and the loader of `breakout xgrid` only (no engine lock).
-#   bash plug_check.sh <alpha binary> <tables root = tk1108 run7/tables> <work dir> [windows…]      env: THREADS (default 4), ENTRY (default x_e25_cn)
+#   bash plug_check.sh <alpha binary> <tables root = tk1108 run7/tables> <work dir> [windows…]      env: THREADS (default 8), ENTRY (default x_e25_cn)
 # The source tables are linked, never changed: <work>/tables/<w>/<entry>/xtable.* -> the source, the columns are rebuilt beside the links.
 #  1 registry: `xcols.bin` of every window byte-identical (md5) to the one beside the source table, `xcols --check` (rows key, native columns = registry)
 #  2 xe: the engine's external-exit file written by `xgrid --xe-cols` (the 14 columns compared with the engine), imported back with `xcols --from-xe`; every imported column equal to the native one, row by row
@@ -8,7 +8,7 @@
 #  4 ledger: a small `xgrid` run with `xr` over a checked and an unchecked column; the ledger line of `run.json` and of the default `ledger.jsonl` beside it, then the override `P42_XLEDGER`
 set -uo pipefail
 BIN=${1:?binary}; SRC=${2:?tables root}; WORK=${3:?work dir}; shift 3
-ENTRY=${ENTRY:-x_e25_cn}; THREADS=${THREADS:-4}
+ENTRY=${ENTRY:-x_e25_cn}; THREADS=${THREADS:-8}
 WINS=${*:-y08 y09 y10 y11 y12 m01 m02 m03 m04 m05 m06 wa wb wc n1 fwd}
 GRAPH=${GRAPH:-/data/p42-review/fx300rk-jw33-0221/graph.json}
 T25=/data/tk1055/r/tk904w/ticks; T47=/data/tk1055/r/tk947w/ticks; T26=/data/p42-tk599/tick-store
@@ -24,12 +24,21 @@ for w in $WINS; do
   dirs="$dirs --table $d"
 done
 
-echo "== 1 registry: the producer under the registry"
+echo "== 1 registry: the producer under the registry (one process per tick-root family, THREADS threads: TK-1115, was one process and 4 threads per window)"
 s0=$(date +%s.%N)
+# `--ticks` roots are tried in order per coin-day, so windows with different root lists keep their own process (y*: 2 roots, m0*: 3, the rest: 2 in the other order); all tables of a family go through one call
+for fam in y m o; do
+  fd=""; fr=""; fw=""
+  for w in $WINS; do
+    case $w in y*) f=y ;; m0*) f=m ;; *) f=o ;; esac
+    [ "$f" = "$fam" ] && { fd="$fd --table $WORK/tables/$w/$ENTRY"; fr=$(roots $w); fw="$fw $w"; }
+  done
+  [ -n "$fd" ] || continue
+  $BIN breakout xcols $fd $fr --threads "$THREADS" > "$WORK/build-fam-$fam.log" 2>&1 || { echo "FAIL build of the family $fam:$fw (see $WORK/build-fam-$fam.log)"; rc=1; continue; }
+done
 for w in $WINS; do
   d=$WORK/tables/$w/$ENTRY
-  $BIN breakout xcols --table "$d" $(roots $w) --threads "$THREADS" > "$WORK/build-$w.log" 2>&1 || { echo "FAIL build $w (see $WORK/build-$w.log)"; rc=1; continue; }
-  a=$(md5sum < "$d/xcols.bin" | cut -c1-32); b=$(md5sum < "$SRC/$w/$ENTRY/xcols.bin" | cut -c1-32)
+  a=$(md5sum < "$d/xcols.bin" 2>/dev/null | cut -c1-32); b=$(md5sum < "$SRC/$w/$ENTRY/xcols.bin" | cut -c1-32)
   if [ "$a" = "$b" ]; then echo "$w xcols.bin md5 equal $a"; else echo "$w xcols.bin md5 DIFFERENT new $a old $b"; rc=1; fi
   $BIN breakout xcols --table "$d" --check 2>&1 | tail -1
 done
