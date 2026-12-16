@@ -302,7 +302,7 @@ fn parallel_union_is_the_serial_union() {
     for round in 0..5 {
         let w = world(&mut rng, 1 + round * 3);
         let serial = batch_cfg(&w, &tmpl, (1, usize::MAX));
-        assert!(serial.sup.ticks.len() > 0, "the world has ticks");
+        assert!(!serial.sup.ticks.is_empty(), "the world has ticks");
         let (sb, sj) = bytes_of(&serial.sup, &format!("pu{round}-s"));
         for threads in [2usize, 3, 5, 8, 16] {
             let par = batch_cfg(&w, &tmpl, (threads, 0));

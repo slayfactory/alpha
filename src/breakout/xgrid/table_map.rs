@@ -19,7 +19,7 @@
 use super::super::index::{Hier, LotIdx};
 use super::super::parwrite;
 use super::{
-    build_idx, build_idx_with, enc_fund, enc_rows, enc_sig, enc_tick, Fnd, Lot, Meta, Sig, Table,
+    build_idx_with, enc_fund, enc_rows, enc_sig, enc_tick, Fnd, Lot, Meta, Sig, Table,
     XTick,
 };
 use anyhow::{bail, ensure, Context, Result};
@@ -1017,7 +1017,7 @@ pub(super) fn map_image_ref(t: &Table, json: &[u8], key: BinKey) -> Vec<u8> {
             Ok(())
         }
     }
-    let idx_v = build_idx(&t.lots, &t.ticks);
+    let idx_v = super::build_idx(&t.lots, &t.ticks);
     let idx: &[LotIdx] = &idx_v;
     let mut n = [0u64; 3];
     let mut descs = Vec::with_capacity(idx.len());
