@@ -1,0 +1,52 @@
+TIME eq-sep y08 single:p 9.08
+TIME eq-sep n1 single:p 6.36
+TIME eq-sep wb single:p 13.69
+TIME eq-sep fwd single:p 8.92
+TIME eq-sep y08 single:q 8.52
+TIME eq-sep n1 single:q 4.54
+TIME eq-sep wb single:q 11.28
+TIME eq-sep fwd single:q 7.55
+TIME eq-sep y08 single:r 10.41
+TIME eq-sep n1 single:r 5.29
+TIME eq-sep wb single:r 21.13
+TIME eq-sep fwd single:r 11.13
+TIME eq-sep y08 single:s 9.63
+TIME eq-sep n1 single:s 5.61
+TIME eq-sep wb single:s 18.76
+TIME eq-sep fwd single:s 9.57
+TIME eq-sep y08 single:t 10.83
+TIME eq-sep n1 single:t 5.70
+TIME eq-sep wb single:t 25.19
+TIME eq-sep fwd single:t 10.58
+DONE eq-sep
+TIME eq-bat y08 tick 12.62
+TIME eq-bat y08 xcols 5.88
+TIME eq-bat n1 tick 6.61
+TIME eq-bat n1 xcols 3.28
+TIME eq-bat wb tick 39.84
+TIME eq-bat wb xcols 10.91
+TIME eq-bat fwd tick 12.48
+TIME eq-bat fwd xcols 11.68
+DONE eq-bat
+EQ y08 p 3/3
+EQ y08 q 3/3
+EQ y08 r 3/3
+EQ y08 s 3/3
+EQ y08 t 3/3
+EQ n1 p 3/3
+EQ n1 q 3/3
+EQ n1 r 3/3
+EQ n1 s 3/3
+EQ n1 t 3/3
+EQ wb p 3/3
+EQ wb q 3/3
+EQ wb r 3/3
+EQ wb s 3/3
+EQ wb t 3/3
+EQ fwd p 3/3
+EQ fwd q 3/3
+EQ fwd r 3/3
+EQ fwd s 3/3
+EQ fwd t 3/3
+EQ-ALL equal
+Equiv: guard.py equiv scope batched-values, new 927b1c7753747f7cc3216d57bd4dc02b old f709c8e79158c752ba0cf118938036c7, 20 pairs, 40 files md5-equal, digest f5a1238b97814de732e7371744c8c72e

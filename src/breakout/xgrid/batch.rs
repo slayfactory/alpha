@@ -933,11 +933,33 @@ pub fn check(b: &Batch, inp: &BatchIn, scratch: &Path, threads: usize) -> Result
     Ok(out)
 }
 
+/// TK-1116: the masked view of every config written as `<sd>/<id>/` (`xtable.json`, `xtable.bin`, `xtable.xm` — the files of a single-table run), byte-equal to `table::build` of the config alone.
+pub fn write_split(b: &Batch, sd: &Path) -> Result<()> {
+    for (i, c) in b.cfgs.iter().enumerate() {
+        b.view(i)?.write(&sd.join(&c.id))?;
+    }
+    Ok(())
+}
+
 /// Build, write and log one batch; with `check_scratch` also the parity against the single tables (an error when one config differs).
 pub fn hook(dir: &Path, inp: &BatchIn, threads: usize, check_scratch: Option<&Path>) -> Result<()> {
     let (b, st) = build_batch(inp, threads)?;
     let t1 = Instant::now();
     b.write(dir)?;
+    // TK-1116 (`P42_XBATCH_SPLIT=<dir>`, opt-in, default off): the table SET of every value of the batch as its own directory, so that a value of a batched pass can be compared by md5 with a separate build
+    if let Some(sd) = std::env::var("P42_XBATCH_SPLIT")
+        .ok()
+        .filter(|v| !v.is_empty())
+    {
+        let ts = Instant::now();
+        write_split(&b, Path::new(&sd))?;
+        eprintln!(
+            "xgrid batch {}: split into {} value tables in {:.2} s",
+            inp.window,
+            b.cfgs.len(),
+            ts.elapsed().as_secs_f64()
+        );
+    }
     let sz = |f: &str| fs::metadata(dir.join(f)).map_or(0, |m| m.len());
     eprintln!(
         "xgrid batch {}: configs {}, stream rows {} (sum), union rows {} ({:.2} per row), walked rows {} against {} walked by single tables ({:.2}x), dropped-only rows {}, ticks {}, funding {}; built in {:.2} s on {} threads, written in {:.2} s ({:.1} MB)",
