@@ -360,6 +360,33 @@ fn disk_round_trip_keeps_every_view() {
 }
 
 #[test]
+fn split_writes_the_single_table_files_of_every_value() {
+    let mut rng = Rng(0x0123_4567_89ab_cdef);
+    let tmpl = Meta {
+        window: "sp".into(),
+        ..Meta::default()
+    };
+    let w = world(&mut rng, 5);
+    let b = batch_of(&w, &tmpl);
+    let sd = std::env::temp_dir().join(format!("xgb-split-{}", std::process::id()));
+    write_split(&b, &sd).unwrap();
+    for i in 0..w.ids.len() {
+        let want = single(&tmpl, &w.ids[i], &w.streams[i], w.skips[i].as_ref());
+        let (wb, wj) = bytes_of(&want, &format!("sp-w{i}"));
+        let d = sd.join(&w.ids[i]);
+        assert!(
+            wb == fs::read(d.join("xtable.bin")).unwrap(),
+            "value {i}: xtable.bin"
+        );
+        assert!(
+            wj == fs::read(d.join("xtable.json")).unwrap(),
+            "value {i}: xtable.json"
+        );
+    }
+    let _ = fs::remove_dir_all(&sd);
+}
+
+#[test]
 fn a_stream_out_of_the_engine_order_or_with_a_repeat_is_refused() {
     let p = Params::base();
     let a = [tsig(10, 0, 1, false, 1), tsig(20, 0, 2, false, 1)];
