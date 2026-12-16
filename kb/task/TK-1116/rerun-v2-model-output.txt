@@ -1,19 +1,27 @@
 items rows 1-9: 133; v1 recomputed 19.96 h (first estimate 20.1 h)
 
-chain of totals, hours (fast / central / slow edge; edges move every row together, not a confidence interval)
+chain of totals, hours (fast / central / slow edge; edges move clocks only, never counts, not a confidence interval)
+  A. FLOOR (v2 reading): first-generation grids L-129 / L-130 / TK-493 charged 1 build each
+    rehearsal clocks, before today landings                    8.38   9.30  15.21
+    now                                                        6.74   8.33  14.58
+    now + phase-2 tail (model)                                 6.07   7.97  14.48
+    EW share 64.6 % of 7.97 h (floor, now + tail, central)
+
+  B. BY COUNT (v3): those 3 grids counted by their variants, one engine build each (upper case: every variant a phase-1 key)
 v1 clocks (scope table)                                     19.96  19.96  19.96
-rehearsal clocks, before today landings                      6.39   9.30  15.21
-now: list row cache + lean bars + windows at once            4.76   8.33  14.58
-now + phase-2 tail (model)                                   4.54   7.97  14.48
+rehearsal clocks, before today landings                     26.22  29.11  52.35
+now: list row cache + lean bars + windows at once           24.58  28.13  51.72
+now + phase-2 tail (model)                                  21.10  26.10  51.09
+    EW share 86.2 % of 26.10 h (by count, now + tail, central)
 
 steps, stage now: hours and % of total (fast / central / slow)
-  fast     total   4.76 h  LB  0.54 h 11.4%  EW  3.23 h 68.0%  FP  0.29 h  6.2%  XG  0.56 h 11.7%  OT  0.13 h  2.8%
-  central  total   8.33 h  LB  1.20 h 14.4%  EW  5.49 h 65.9%  FP  0.33 h  4.0%  XG  0.99 h 11.9%  OT  0.31 h  3.7%
-  slow     total  14.58 h  LB  1.55 h 10.7%  EW  9.05 h 62.0%  FP  2.64 h 18.1%  XG  1.05 h  7.2%  OT  0.29 h  2.0%
+  fast     total  24.58 h  LB  0.54 h  2.2%  EW 22.14 h 90.1%  FP  0.29 h  1.2%  XG  1.16 h  4.7%  OT  0.45 h  1.8%
+  central  total  28.13 h  LB  1.20 h  4.3%  EW 24.51 h 87.1%  FP  0.33 h  1.2%  XG  1.51 h  5.4%  OT  0.58 h  2.1%
+  slow     total  51.72 h  LB  1.55 h  3.0%  EW 45.40 h 87.8%  FP  2.64 h  5.1%  XG  1.57 h  3.0%  OT  0.56 h  1.1%
 steps, stage tail: hours and % of total (fast / central / slow)
-  fast     total   4.54 h  LB  0.45 h  9.9%  EW  3.11 h 68.5%  FP  0.29 h  6.4%  XG  0.56 h 12.3%  OT  0.13 h  2.9%
-  central  total   7.97 h  LB  1.18 h 14.9%  EW  5.15 h 64.6%  FP  0.33 h  4.1%  XG  0.99 h 12.5%  OT  0.31 h  3.9%
-  slow     total  14.48 h  LB  1.55 h 10.7%  EW  8.94 h 61.7%  FP  2.64 h 18.2%  XG  1.05 h  7.3%  OT  0.29 h  2.0%
+  fast     total  21.10 h  LB  0.45 h  2.1%  EW 18.75 h 88.9%  FP  0.29 h  1.4%  XG  1.16 h  5.5%  OT  0.45 h  2.1%
+  central  total  26.10 h  LB  1.18 h  4.5%  EW 22.50 h 86.2%  FP  0.33 h  1.3%  XG  1.51 h  5.8%  OT  0.58 h  2.2%
+  slow     total  51.09 h  LB  1.55 h  3.0%  EW 44.76 h 87.6%  FP  2.64 h  5.2%  XG  1.57 h  3.1%  OT  0.56 h  1.1%
 
 rows x steps, stage tail, central, hours
   row 8       LB  0.000  EW  4.926  FP  0.000  XG  0.100  OT  0.052  sum  5.077
@@ -21,18 +29,24 @@ rows x steps, stage tail, central, hours
   row 5       LB  0.000  EW  0.000  FP  0.010  XG  0.085  OT  0.077  sum  0.172
   row 1       LB  0.000  EW  0.000  FP  0.006  XG  0.195  OT  0.045  sum  0.245
   row 7       LB  0.000  EW  0.000  FP  0.242  XG  0.190  OT  0.000  sum  0.432
-  row 8*      LB  0.000  EW  0.132  FP  0.000  XG  0.004  OT  0.002  sum  0.138
+  row 8*      LB  0.000  EW 17.479  FP  0.000  XG  0.522  OT  0.273  sum 18.274
   row 4       LB  0.000  EW  0.000  FP  0.001  XG  0.098  OT  0.005  sum  0.104
   row 2       LB  0.000  EW  0.000  FP  0.001  XG  0.010  OT  0.005  sum  0.016
   row 9       LB  1.184  EW  0.000  FP  0.000  XG  0.067  OT  0.035  sum  1.286
   row 6       LB  0.000  EW  0.000  FP  0.001  XG  0.006  OT  0.005  sum  0.012
   row shared  LB  0.000  EW  0.092  FP  0.067  XG  0.125  OT  0.066  sum  0.350
 
-row 8 builds: 79 values in 15 items; EW per build now+tail 158.1 s
-lever batch values: saves 1.90 h (model: extra value 51 s instead of 180.8 s)
-lever entry-grid pass 16 s a value (догадка): EW row 8 builds 3.47 h -> 0.35 h
+first-generation grids: 398 variants x 158.1 s = 17.5 h of EW (модель; upper case)
+row 8 builds: 76 key-value builds in 12 items (+3 first-generation grids = 79 in the floor); EW per build now+tail 158.1 s
+lever batch values (no consumer yet, a lever row only, not in any edge): saves 1.90 h on the 76 builds (model: extra value 51 s instead of 180.8 s)
+lever entry-grid pass as a SCREEN (cell summary, no per-signal table; condition: grid takes the K0N line and passes the gate): 8-16 s a value (0.5-1 s a window x 16, догадка), table builds only for the top 10 values
+  76 key-value builds (79 in the floor with the 3 first-generation grids at 1 each): EW 3.34 h -> screen 0.17-0.34 h + top-10 builds 0.50 h
+  398 first-generation variants: EW 17.48 h -> screen 0.88-1.77 h + top-10 builds 0.50 h
+TK-790 / TK-792 (breakout grid, own 2 windows, November walls): 1.59 h = walls x 4.2 (догадка); x8 by window count (16 / 2) = 3.02 h; CONDITIONAL on `breakout grid` taking the K0N line (no --ftab, e axis hardcoded 0.05-0.3, bails on reentry / zn / sre / pr / pw / keep_orders; не проверено)
+  if the grid cannot take K0N: 480 level sets (384 + 96) by engine builds = 21.1 h before the e x e2 cells (модель)
+items: 239 in the table = 133 in the hours + 67 plane N (not charged) + 39 row 10 (not in any hour)
 
-two runs share srv (stage tail, central): speedup per step LB 1.21x, EW 1.74x, FP 1.19x, XG 1.19x, OT 1.19x -> 7.97 h -> 5.31 h; edges: no gain (CPU-bound) 7.97 h, cap 2x 3.98 h
+two runs share srv (stage tail, central): speedup per step LB 1.21x, EW 1.74x, FP 1.19x, XG 1.19x, OT 1.19x -> 26.10 h -> 15.94 h; edges: no gain (CPU-bound) 26.10 h, cap 2x 13.05 h
 
 row 10: 39 items = 19 no engine mechanism (order book / liquidations: code + data, days each) + 19 with a Params name (machine time if the switch does what the title needs: 0.06 h, 363213 variants) + 1 other project
 row 10 by shape: {'limit/maker': 5, 'other project (G-016, DEX to CEX)': 1, 'order book': 17, 'NATR stop (+long)': 1, 'long': 1, 'NATR stop': 1, 'trail': 2, 'ladder': 4, 'other (entry latency = fill model)': 1, 'other (exit latency = fill model)': 1, 'third lot': 1, 'other (liquidations)': 2, 'second leg': 2}

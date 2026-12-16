@@ -52,6 +52,8 @@ BASE_SETS, CUBE_PASS, CUBE_S = 2, 2, 106.2
 AXES = 85                      # old filter-axis columns of the largest set (v1 догадка)
 AXIS = {'fast': 1.02, 'central': 8.43, 'slow': 97.0}        # batched marginal / single idea.sh call / old native family pass (FP)
 EDGES = ('fast', 'central', 'slow')
+FIRSTGEN = ('L-129', 'L-130', 'TK-493')   # first-generation grids, plane 8*: 398 variants; v2 charged 1 build each (critic FIX 1)
+FG = True                      # True: count them by variants (v3, upper case: every variant a phase-1 key); False: 1 build each (v2 floor)
 
 
 def load():
@@ -94,12 +96,10 @@ def item_cost(r, stage, edge):
         if t in GRID:
             add(d, 'EW', GRID[t])
         else:
-            n = 1 if p == '8*' else max(v, 1)
+            n = 1 if (p == '8*' and (stage == 'v1' or not FG)) else max(v, 1)
             if stage == 'v1':
                 per = [BUILD_V1] * n
-            elif edge == 'fast':
-                per = [BUILD['fast']] + [BUILD_EXTRA_BATCH] * (n - 1)
-            else:
+            else:   # the fast edge moves clocks only: the batch lever has no consumer yet (critic FIX 2), so it is a lever row, not an edge
                 per = [BUILD[edge]] * n
             tail = TAIL[edge] * WIN if stage == 'tail' else 0.0
             for b in per:
@@ -159,20 +159,33 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', '..', 'kb', 'task', 'TK-1116')
     rows = load()
     n_done = sum(1 for r in rows if r['plane'] not in ('10', 'N'))
-    res = {}
+    global FG
+    res, floor = {}, {}
     for stage in ('v1', 'base', 'now', 'tail'):
         for edge in EDGES:
-            res[(stage, edge)] = total(rows, stage, edge)
+            FG = True; res[(stage, edge)] = total(rows, stage, edge)
+            FG = False; floor[(stage, edge)] = total(rows, stage, edge)
+    FG = True
     lines = []
     P = lines.append
     # self-check: v1 reproduces the 20.1 h of the first estimate
     v1 = sum(res[('v1', 'central')][1].values()) / 3600
     P(f'items rows 1-9: {n_done}; v1 recomputed {v1:.2f} h (first estimate 20.1 h)')
     P('')
-    P('chain of totals, hours (fast / central / slow edge; edges move every row together, not a confidence interval)')
+    P('chain of totals, hours (fast / central / slow edge; edges move clocks only, never counts, not a confidence interval)')
+    P('  A. FLOOR (v2 reading): first-generation grids L-129 / L-130 / TK-493 charged 1 build each')
+    for stage, name in (('base', 'rehearsal clocks, before today landings'), ('now', 'now'), ('tail', 'now + phase-2 tail (model)')):
+        f, c, s = (sum(floor[(stage, e)][1].values()) / 3600 for e in EDGES)
+        P(f'    {name:56s} {f:6.2f} {c:6.2f} {s:6.2f}')
+    ewf = floor[('tail', 'central')][1]['EW']; totf = sum(floor[('tail', 'central')][1].values())
+    P(f'    EW share {100*ewf/totf:.1f} % of {totf/3600:.2f} h (floor, now + tail, central)')
+    P('')
+    P('  B. BY COUNT (v3): those 3 grids counted by their variants, one engine build each (upper case: every variant a phase-1 key)')
     for stage, name in (('v1', 'v1 clocks (scope table)'), ('base', 'rehearsal clocks, before today landings'), ('now', 'now: list row cache + lean bars + windows at once'), ('tail', 'now + phase-2 tail (model)')):
         f, c, s = (sum(res[(stage, e)][1].values()) / 3600 for e in EDGES)
         P(f'{name:58s} {f:6.2f} {c:6.2f} {s:6.2f}')
+    ewb = res[('tail', 'central')][1]['EW']; totb = sum(res[('tail', 'central')][1].values())
+    P(f'    EW share {100*ewb/totb:.1f} % of {totb/3600:.2f} h (by count, now + tail, central)')
     P('')
     for stage in ('now', 'tail'):
         P(f'steps, stage {stage}: hours and % of total (fast / central / slow)')
@@ -185,14 +198,28 @@ def main():
     for key, d in rb.items():
         P(f'  row {key:7s} ' + '  '.join(f'{k} {d.get(k,0)/3600:6.3f}' for k in STEPS) + f'  sum {sum(d.values())/3600:6.3f}')
     # levers on row 8 builds (central, stage tail)
-    items8 = [r for r in rows if r['plane'] in ('8', '8*') and r['task_or_entry'] not in GRID]
-    nb = sum(1 if r['plane'] == '8*' else max(r['v'], 1) for r in items8)
+    items8 = [r for r in rows if r['plane'] == '8' and r['task_or_entry'] not in GRID]   # the 79 key-value builds of the floor (8* counted apart)
+    nb = sum(max(r['v'], 1) for r in items8)
     ew_now = (BUILD['central'] - LANE - TAIL['central'] * WIN)
-    lv1 = sum(max((1 if r['plane'] == '8*' else max(r['v'], 1)) - 1, 0) for r in items8) * (BUILD['central'] - LANE - TAIL['central'] * WIN - BUILD_EXTRA_BATCH) / 3600
+    lv1 = sum(max(max(r['v'], 1) - 1, 0) for r in items8) * (BUILD['central'] - LANE - TAIL['central'] * WIN - BUILD_EXTRA_BATCH) / 3600
     P('')
-    P(f'row 8 builds: {nb} values in {len(items8)} items; EW per build now+tail {ew_now:.1f} s')
-    P(f'lever batch values: saves {lv1:.2f} h (model: extra value 51 s instead of {BUILD["central"]:.1f} s)')
-    P(f'lever entry-grid pass 16 s a value (догадка): EW row 8 builds {nb*ew_now/3600:.2f} h -> {nb*16/3600:.2f} h')
+    nfg = sum(r['v'] for r in rows if r['task_or_entry'] in FIRSTGEN)
+    nfg = sum(r['v'] for r in rows if r['task_or_entry'] in FIRSTGEN)
+    P(f'first-generation grids: {nfg} variants x {ew_now:.1f} s = {nfg*ew_now/3600:.1f} h of EW (модель; upper case)')
+    P(f'row 8 builds: {nb} key-value builds in {len(items8)} items (+3 first-generation grids = 79 in the floor); EW per build now+tail {ew_now:.1f} s')
+    P(f'lever batch values (no consumer yet, a lever row only, not in any edge): saves {lv1:.2f} h on the {nb} builds (model: extra value {BUILD_EXTRA_BATCH:.0f} s instead of {BUILD["central"]:.1f} s)')
+    P(f'lever entry-grid pass as a SCREEN (cell summary, no per-signal table; condition: grid takes the K0N line and passes the gate): 8-16 s a value (0.5-1 s a window x 16, догадка), table builds only for the top 10 values')
+    top = 10 * BUILD['central'] / 3600
+    P(f'  {nb} key-value builds (79 in the floor with the 3 first-generation grids at 1 each): EW {nb*ew_now/3600:.2f} h -> screen {nb*8/3600:.2f}-{nb*16/3600:.2f} h + top-10 builds {top:.2f} h')
+    P(f'  398 first-generation variants: EW {nfg*ew_now/3600:.2f} h -> screen {nfg*8/3600:.2f}-{nfg*16/3600:.2f} h + top-10 builds {top:.2f} h')
+    # TK-790 / TK-792 conditional (critic FIX 3)
+    g = sum(GRID.values()) / 3600
+    P(f'TK-790 / TK-792 (breakout grid, own 2 windows, November walls): {g:.2f} h = walls x 4.2 (догадка); x8 by window count (16 / 2) = {g*8/4.2:.2f} h; '
+      f'CONDITIONAL on `breakout grid` taking the K0N line (no --ftab, e axis hardcoded 0.05-0.3, bails on reentry / zn / sre / pr / pw / keep_orders; не проверено)')
+    P(f'  if the grid cannot take K0N: 480 level sets (384 + 96) by engine builds = {480*ew_now/3600:.1f} h before the e x e2 cells (модель)')
+    # item accounting
+    cn = collections.Counter(r['plane'] for r in rows)
+    P(f'items: {len(rows)} in the table = {n_done} in the hours + {cn["N"]} plane N (not charged) + {cn["10"]} row 10 (not in any hour)')
     # two runs sharing srv (engine lock shared mode): speedup of a step = min(2, cores / cores busy of one run)
     cores_busy = {'EW': 4.6, 'LB': BUSY_LIST, 'FP': 6.7, 'XG': 6.7, 'OT': 6.7}   # EW: whole-process cores of 4 windows (profile, измерено); LB 606 CPU-s / 92.3 s; lane calls: 8 threads, idle share 8-25 %
     t = res[('tail', 'central')][1]
