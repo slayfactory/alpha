@@ -102,13 +102,24 @@ def tree_object(tree):
 # a process whose command line only MENTIONS `breakout tick` (a shell, ssh, python / pytest of another agent, grep) is not an engine
 ENGINE_FILTER = 'grep -vE "^[0-9]+ ([^ ]*/)?(bash|sh|ssh|sshd|python[0-9.]*|pytest|systemd-run|grep|flock|timeout|env|cat|tail|head|awk)( |$)"'
 ENGINE_PS = 'pgrep -af "[b]reakout tick" 2>/dev/null | ' + ENGINE_FILTER + ' | head -1 | cut -c1-160'
-# the engine check: the lock file the engine campaigns hold (kb/runbook/p42-fast-run.md) and a running `breakout tick`; [b] keeps pgrep from matching this very command line
+# the engine check (TK-1115: the lock has two modes, tools/p42/tk1054/engine-lock.sh): prints why srv is busy, nothing when the tests may run.
+#   an EXCLUSIVE holder (a timing proof; `flock -s -n` fails), or a live exclusive ticket in the queue (a timing proof waits for its turn) = busy: the tests would spoil its wall;
+#   a SHARED holder (md5 / correctness runs, `flock -s -n` ok, `flock -n` fails) = not busy: those runs claim no wall and their engines are expected, so no process check;
+#   the lock free = the old check: a lock-less `breakout tick` process is still an engine run. [b] keeps pgrep from matching this very command line.
+ENGINE_QUEUE = "/data/p42-engine.queue"
+ENGINE_BUSY_FN = r"""
+engine_busy() {
+  local f X
+  if ! flock -s -n LOCKFILE true 2>/dev/null; then echo "engine lock LOCKFILE is held exclusively"; return 0; fi
+  for f in QUEUEDIR/*; do [ -e "$f" ] && [ -d "/proc/${f##*-}" ] && { echo "an exclusive taker of the engine lock is queued (${f##*/})"; return 0; }; done
+  if flock -n LOCKFILE true 2>/dev/null; then X=$(ENGINEPS); [ -n "$X" ] && echo "a breakout tick process is running: $X"; fi
+  return 0
+}
+""".replace("LOCKFILE", ENGINE_LOCK).replace("QUEUEDIR", ENGINE_QUEUE).replace("ENGINEPS", ENGINE_PS).replace("%", "%%")
 PRE = r"""
 echo "%(pre)snproc=$(nproc) load=$(cut -d' ' -f1 /proc/loadavg)"
 if [ ! -x %(base)s/venv/bin/python ] || [ ! -d %(base)s/repo.git ]; then echo "%(pre)ssetup=missing"; exit 0; fi
-BUSY=""
-flock -n %(lock)s true 2>/dev/null || BUSY="engine lock %(lock)s is held"
-X=$(%(eng)s); [ -n "$X" ] && BUSY="a breakout tick process is running: $X"
+BUSY=$(engine_busy)
 [ -n "$BUSY" ] && { echo "%(pre)sbusy=$BUSY"; exit 0; }
 LAST=$(git --git-dir=%(base)s/repo.git rev-parse -q --verify refs/keep/last 2>/dev/null)
 echo "%(pre)slast=$LAST"
@@ -183,6 +194,7 @@ land_sweep() {
 
 RUN = r"""
 set -u
+@BUSYFN@
 echo "%(pre)sstart=1"      # the first line at once: in mode "have" nothing else is printed until the queue lets the run in, and the client's watchdog gives up on a session silent for FIRST_LINE_S
 %(keep)s
 RUN=%(run)s; D=%(runs)s/$RUN; B=%(base)s; C=%(commit)s; RUNS=%(runs)s
@@ -204,8 +216,8 @@ exec 9>$B/run.lock
 T0=$(date +%%s)
 flock -w 1800 9 || { echo "land_remote: REFUSED - waited 30 min in the queue of land_remote runs"; exit 0; }
 echo "land_remote: queue wait $(( $(date +%%s) - T0 )) s"
-X=$(%(eng)s)
-if ! flock -n %(lock)s true 2>/dev/null || [ -n "$X" ]; then echo "land_remote: REFUSED - srv is busy with an engine run (checked again after the queue): ${X:-lock held}"; exit 0; fi
+BUSY=$(engine_busy)
+if [ -n "$BUSY" ]; then echo "land_remote: REFUSED - srv is busy with an engine run (checked again after the queue): $BUSY"; exit 0; fi
 T1=$(date +%%s.%%N)
 JOBS=%(jobs)s; [ "$JOBS" = auto ] && JOBS=$(nproc)
 export GIT_CONFIG_GLOBAL=$D/home/.gitconfig
@@ -272,7 +284,7 @@ def session(ssh, tree, commit, payload, args, o, mode, run):
     """ONE ssh session of the run script (preflight, then - mode "stream" - the delta pack sent through this same session, then queue / checkout / tests / cleanup); returns a dict:
     rc (the run's exit code or None), refused, got (lines of the script seen), info (its PRE lines), ship ("ok", "push", "failed: ...", ""), t_ready / t_shipped (wall times), kib, ssh_rc."""
     jobs = o["jobs"]
-    text = RUN.replace("@PHASES@", (PRE + SHIP) if mode == "stream" else "")
+    text = RUN.replace("@BUSYFN@", ENGINE_BUSY_FN).replace("@PHASES@", (PRE + SHIP) if mode == "stream" else "")
     script = text % {"pre": MARK_PRE, "run": run, "runs": RUNS, "base": BASE, "lock": ENGINE_LOCK, "eng": ENGINE_PS, "commit": commit, "jobs": jobs,
                      "jobsenv": ("" if jobs == "auto" else "-E LAND_PYTEST_JOBS=" + jobs) + (" -E LAND_PYTEST_DIST=" + o["dist"] if o.get("dist") else ""), "exit": EXIT_MARK, "keep": "KEEP=1" if o["keep"] else "", "args": " ".join(shlex.quote(a) for a in args)}
     r = {"run": run, "rc": None, "refused": False, "got": 0, "info": {}, "ship": "", "t_ready": None, "t_shipped": None, "kib": 0, "ssh_rc": None, "noise": "", "stalled": False}

@@ -7,7 +7,7 @@ set -uo pipefail
 NEW=${1:?new binary}; OLD=${2:?old binary}; SRC=${3:?source dir}; OUT=${4:?out dir}; ROUNDS=${5:-3}
 R=${R:-/data/tk1110/runs}; TB=${TB:-/data/tk1108/run5/tables}; GRAPH=${GRAPH:-/data/p42-review/fx300rk-jw33-0221/graph.json}; ENT=${ENT:-/data/tk1108/x_entry.txt}
 SPEC=${SPEC:-$SRC/kb/task/TK-1110/specs/r4_lot.txt}; HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-mkdir -p "$OUT"; . $HERE/../tk1054/engine-lock.sh; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
+mkdir -p "$OUT"; . $HERE/../tk1054/engine-lock.sh; P42_MODE=exclusive PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
 e0=$(sed -n 1p $ENT); tabs=""; for w in $(ls $TB); do tabs="$tabs --table $TB/$w/x_e25_cn"; done
 echo -e "run\tbin\tflags\trc\tinstructions_user\twall_ms\teval_wall_s\tcpu_s\ttop_md5\tdump_sha256_16" > "$OUT/gate.tsv"
 one() {  # <tag> <bin> [flags]

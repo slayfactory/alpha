@@ -80,7 +80,7 @@ class Scripts(unittest.TestCase):
     def render(self, text, **kw):
         d = dict(pre=lr.MARK_PRE, base=lr.BASE, lock=lr.ENGINE_LOCK, eng=lr.ENGINE_PS, run="r1", runs=lr.RUNS, commit="0" * 40, jobs="8", jobsenv="", exit=lr.EXIT_MARK, keep="", args="-q x.py")
         d.update(kw)
-        return text.replace("@PHASES@", lr.PRE + lr.SHIP) % d
+        return text.replace("@BUSYFN@", lr.ENGINE_BUSY_FN).replace("@PHASES@", lr.PRE + lr.SHIP) % d
 
     def test_the_scripts_are_valid_bash(self):
         for text in (self.render(lr.PRE), self.render(lr.SHIP), self.render(lr.RUN), lr.SWEEP):      # SWEEP is plain bash (its % are git's), the others are templates

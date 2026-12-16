@@ -14,7 +14,7 @@ set -uo pipefail
 NEW=${1:?new binary}; OLD=${2:?old binary}; SRC=${3:?source dir}; TB=${4:?tables dir}; OUT=${5:?out dir}; ROUNDS=${6:-2}; VERIFY=${VERIFY:-0}
 GRAPH=${GRAPH:-/data/p42-review/fx300rk-jw33-0221/graph.json}; ENT=${ENT:-/data/tk1108/x_entry.txt}; ENTRY=${ENTRY:-x_e25_cn}
 SPEC=${SPEC:-$SRC/kb/task/TK-1110/specs/r4_lot.txt}; HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-mkdir -p "$OUT"; . $HERE/../tk1054/engine-lock.sh; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
+mkdir -p "$OUT"; . $HERE/../tk1054/engine-lock.sh; P42_MODE=exclusive PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
 e0=$(grep "^$ENTRY " $ENT | head -1); tabs=""; for w in $(ls $TB); do tabs="$tabs --table $TB/$w/$ENTRY"; done
 echo -e "run\tbin\tspec_extra\tenv\trc\tinstructions_user\twall_ms\teval_wall_s\tcpu_s\ttop_md5\tdump_sha256_16" > "$OUT/pair.tsv"
 mk() { local tag=$1; shift; cp "$SPEC" "$OUT/spec-$tag.txt"; for l in "$@"; do echo "$l" >> "$OUT/spec-$tag.txt"; done; }

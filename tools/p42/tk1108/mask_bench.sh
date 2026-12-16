@@ -11,7 +11,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TH=${THREADS:-8}; RUNG=${RUNG:-10}
 mkdir -p "$OUT"
 D=(); for d in "$@"; do D+=(--table "$d"); done
-PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
+P42_MODE=exclusive PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
 { cat "$SPEC"; echo; echo "en = all"; } > "$OUT/spec-en.txt"
 N=$(grep -cvE '^\s*(#|$)' "$ENT")
 TIMEFORMAT='%R %U %S'

@@ -1,0 +1,51 @@
+binary 34fa7b07; master scripts /dev/shm/tk1115rs/cm, branch scripts /dev/shm/tk1115rs/cn; reps 3, cells cold warm mod; /data free 14G
+PASS cold_m1 rc=0 wall 94.0 s = 38.3 lists/hour; our CPU 680.0 s, foreign CPU 0.0 s (alone); load before 0.07 1.38 2.56, after 9.19 4.65 3.65; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm; /data free 14G
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PASS cold_r1 rc=0 wall 84.8 s = 42.5 lists/hour; our CPU 614.4 s, foreign CPU 0.0 s (alone); load before 7.22 4.44 3.60, after 10.43 6.29 4.33; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr; /data free 14G
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PAIR cold rep 1: windows 16, equal by coin name 16 (cmp rc 0); answer md5 df2e394ab86d / df2e394ab86d equal
+PASS warm_m1 rc=0 wall 33.0 s = 109.1 lists/hour; our CPU 153.2 s, foreign CPU 0.0 s (alone); load before 7.60 5.92 4.25, after 6.81 5.91 4.31; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm; /data free 14G
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PASS warm_r1 rc=0 wall 34.4 s = 104.7 lists/hour; our CPU 158.3 s, foreign CPU 0.0 s (alone); load before 5.37 5.63 4.25, after 7.72 6.30 4.52; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr; /data free 14G
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PAIR warm rep 1: windows 16, equal by coin name 16 (cmp rc 0); answer md5 df2e394ab86d / df2e394ab86d equal
+PASS mod_m1 rc=0 wall 52.9 s = 68.1 lists/hour; our CPU 279.8 s, foreign CPU 0.0 s (alone); load before 5.66 5.92 4.44, after 7.43 6.52 4.74; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm_mod; /data free 14G
+  rowcache counters: [verified 71] [row miss 187] [differing 0] [cols miss 159] [ext hit 1556] [cols hit 1237] [ext miss 190] [row hit 1532] [stored 553]
+PASS mod_r1 rc=0 wall 62.7 s = 57.4 lists/hour; our CPU 407.5 s, foreign CPU 0.0 s (alone); load before 5.85 6.22 4.67, after 10.21 7.60 5.26; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr_mod; /data free 14G
+  rowcache counters: [verified 17] [row miss 1719] [differing 0] [cols miss 159] [ext hit 0] [cols hit 1237] [ext miss 1746] [row hit 0] [stored 3641]
+PAIR mod rep 1: windows 16, equal by coin name 16 (cmp rc 0); answer md5 f96b5332a8e5 / f96b5332a8e5 equal
+PASS cold_r2 rc=0 wall 89.0 s = 40.4 lists/hour; our CPU 634.9 s, foreign CPU 0.0 s (alone); load before 7.44 7.14 5.16, after 11.32 8.79 5.93; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr; /data free 14G
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PASS cold_m2 rc=0 wall 88.5 s = 40.7 lists/hour; our CPU 647.9 s, foreign CPU 0.0 s (alone); load before 8.24 8.25 5.82, after 11.11 9.73 6.60; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm; /data free 14G
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PAIR cold rep 2: windows 16, equal by coin name 16 (cmp rc 0); answer md5 2d05b768ca01 / 2d05b768ca01 equal
+PASS warm_r2 rc=0 wall 36.8 s = 97.8 lists/hour; our CPU 166.2 s, foreign CPU 0.0 s (alone); load before 8.09 9.13 6.47, after 6.50 8.61 6.40; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr; /data free 14G
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PASS warm_m2 rc=0 wall 46.1 s = 78.1 lists/hour; our CPU 207.5 s, foreign CPU 0.0 s (alone); load before 5.12 8.20 6.30, after 4.79 7.66 6.21; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm; /data free 14G
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PAIR warm rep 2: windows 16, equal by coin name 16 (cmp rc 0); answer md5 2d05b768ca01 / 2d05b768ca01 equal
+PASS mod_r2 rc=0 wall 64.8 s = 55.6 lists/hour; our CPU 433.1 s, foreign CPU 0.0 s (alone); load before 3.56 7.19 6.09, after 10.72 8.95 6.79; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr_mod; /data free 14G
+  rowcache counters: [verified 17] [row miss 1719] [differing 0] [cols miss 159] [ext hit 0] [cols hit 1237] [ext miss 1746] [row hit 0] [stored 3641]
+PASS mod_m2 rc=0 wall 45.4 s = 79.3 lists/hour; our CPU 241.6 s, foreign CPU 0.0 s (alone); load before 7.87 8.42 6.66, after 8.12 8.47 6.77; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm_mod; /data free 14G
+  rowcache counters: [verified 71] [row miss 187] [differing 0] [cols miss 159] [ext hit 1556] [cols hit 1237] [ext miss 190] [row hit 1532] [stored 553]
+PAIR mod rep 2: windows 16, equal by coin name 16 (cmp rc 0); answer md5 f96b5332a8e5 / f96b5332a8e5 equal
+PASS cold_m3 rc=0 wall 91.7 s = 39.3 lists/hour; our CPU 668.6 s, foreign CPU 0.0 s (alone); load before 5.94 7.95 6.63, after 11.16 9.44 7.30; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm; /data free 14G
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PASS cold_r3 rc=0 wall 84.7 s = 42.5 lists/hour; our CPU 613.3 s, foreign CPU 0.0 s (alone); load before 8.18 8.87 7.16, after 9.93 9.82 7.68; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr; /data free 14G
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PAIR cold rep 3: windows 16, equal by coin name 16 (cmp rc 0); answer md5 2d05b768ca01 / 2d05b768ca01 equal
+PASS warm_m3 rc=0 wall 36.2 s = 99.4 lists/hour; our CPU 167.0 s, foreign CPU 0.0 s (alone); load before 7.80 9.36 7.56, after 6.47 8.85 7.46; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm; /data free 14G
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PASS warm_r3 rc=0 wall 38.7 s = 93.0 lists/hour; our CPU 175.7 s, foreign CPU 0.0 s (alone); load before 4.76 8.31 7.31, after 5.91 8.19 7.31; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr; /data free 14G
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PAIR warm rep 3: windows 16, equal by coin name 16 (cmp rc 0); answer md5 2d05b768ca01 / 2d05b768ca01 equal
+PASS mod_m3 rc=0 wall 42.6 s = 84.5 lists/hour; our CPU 233.7 s, foreign CPU 0.0 s (alone); load before 4.67 7.80 7.20, after 5.34 7.55 7.14; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115rs/t/rcm_mod; /data free 14G
+  rowcache counters: [verified 71] [row miss 187] [differing 0] [cols miss 159] [ext hit 1556] [cols hit 1237] [ext miss 190] [row hit 1532] [stored 553]
+PASS mod_r3 rc=0 wall 58.1 s = 62.0 lists/hour; our CPU 380.6 s, foreign CPU 0.0 s (alone); load before 3.95 7.09 7.00, after 9.21 8.33 7.45; arm r; env: RESTRICT_SYMS=1 P42_ROWCACHE=/dev/shm/tk1115rs/t/rcr_mod; /data free 14G
+  rowcache counters: [verified 17] [row miss 1719] [differing 0] [cols miss 159] [ext hit 0] [cols hit 1237] [ext miss 1746] [row hit 0] [stored 3641]
+PAIR mod rep 3: windows 16, equal by coin name 16 (cmp rc 0); answer md5 f96b5332a8e5 / f96b5332a8e5 equal
+SUMMARY (wall s, median of 3; ratio r/m per rep, then its median)
+SUMMARY cold: master [ 94.0 88.5 91.7 ] median 91.7 s = 39.3 lists/hour; restricted [ 84.8 89.0 84.7 ] median 84.8 s = 42.5 lists/hour; r/m per rep [ 0.902 1.006 0.924 ] median 0.924
+SUMMARY warm: master [ 33.0 46.1 36.2 ] median 36.2 s = 99.4 lists/hour; restricted [ 34.4 36.8 38.7 ] median 36.8 s = 97.8 lists/hour; r/m per rep [ 1.042 0.798 1.069 ] median 1.042
+SUMMARY mod: master [ 52.9 45.4 42.6 ] median 45.4 s = 79.3 lists/hour; restricted [ 62.7 64.8 58.1 ] median 62.7 s = 57.4 lists/hour; r/m per rep [ 1.185 1.427 1.364 ] median 1.364
+TIMING-DONE
