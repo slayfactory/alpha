@@ -53,7 +53,8 @@ else   # TK-1115 part LS: WIN_PAR windows at once under one lock hold; each job 
     echo "$tb $tx" > "$OUT/$w.times"
   }
   export -f par_job roots; export HERE BIN OUT MODE JT XTJ SIGC T25 T47 T26
-  . "$ENGINE_LOCK_SH"; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy" >&2; exit 1; }
+  # NO_LOCK=1 (owner 16.12: «нагружай сервер по максимуму чтобы ускориться»): a CORRECTNESS-only pass (md5 of the tables) runs beside another job without the lock; a timed pass never does (a speed measured beside another run is invalid)
+  if [ "${NO_LOCK:-0}" != 1 ]; then . "$ENGINE_LOCK_SH"; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy" >&2; exit 1; }; else echo "build_set: NO_LOCK=1, the engine lock is NOT taken (the wall of this pass is not a speed number)"; fi
   printf '%s\n' $ORDERED | xargs -P "$WIN_PAR" -I{} bash -c 'par_job {}'
   exec 9>&-; p42_lock_release   # the engine lock is free again: what follows only reads the logs
   for w in $WINS; do cat "$OUT/$w.bench" 2>/dev/null; done
