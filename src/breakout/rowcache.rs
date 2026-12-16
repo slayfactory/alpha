@@ -3,6 +3,7 @@
 //!   * `Ext`  — what a list row becomes in the entry step: the trade index and the distance (`ext_sig`), so the day of ticks is not read to find the trade at `sig_ms`;
 //!   * `Row`  — the one-signal table of the batch builder (`xgrid::batch::row_build`): the entry decision, both lots with their tick tapes and funding rows, the reference outcome;
 //!   * `Cols` — the native columns of one table row (`xgrid::xcols`).
+//!
 //! The KEY is the whole text of what the record depends on (the row's own values, the config, the window's own range, the stamp of the day files it reads: size and mtime of each
 //! source file, the minute-bar cache, the binary); the file keeps the key beside the payload and a read compares it, so two keys with one hash name never mix. A payload has a checksum.
 //! Sampled check (`P42_ROWCACHE_VERIFY=N`, default 50): every N-th hit is computed again and compared byte for byte; a difference is counted and the run ends with an error
