@@ -1,9 +1,9 @@
-# П-42 · TK-1123 lever 2 · the long mirror of the base as a second leg — protocol DRAFT (17.12.2026), to be registered BEFORE the first look
+# П-42 · TK-1123 lever 2 · the long mirror of the base as a second leg — protocol (registered 17.12.2026 BEFORE the first look)
 
-**Status: DRAFT for the critic. Not registered** (`chron.py psec add --prereg` is NOT run), no engine run, no grid pass, no srv compute. The protocol id `P-<NN>` is assigned at registration. Template `.claude/skills/alpha-research/templates/protocol.md`; rules `docs/research/RULEBOOK.md`; row `docs/research/VESSELS.md` § 2; plan `docs/research/reviews/tk1123-turbo-critic-2026-12-17.md` § 2 (a), rank 2, and e-1 / e-2; card `kb/task/TK-1123.md`.
+**Status: registered 17.12.2026** as a P-42 section with `chron.py psec add --prereg` (immutable; the PS and L ids are in the card `kb/task/TK-1123.md`), before any engine run, grid pass or srv compute of this protocol. Template `.claude/skills/alpha-research/templates/protocol.md`; rules `docs/research/RULEBOOK.md`; row `docs/research/VESSELS.md` § 2; plan `docs/research/reviews/tk1123-turbo-critic-2026-12-17.md` § 2 (a), rank 2, and e-1 / e-2; card `kb/task/TK-1123.md`.
 Labels: **m** measured · **model** model (arithmetic over measured numbers) · **guess**. Units: % of the deposit, position = the whole deposit, no leverage (В-274).
 **Why before the first look:** the K0N + e configuration's long side is the one object here whose 16 months nobody has read — no recorded cell exists (the old long records are another configuration, § 1) — so a reading rule written now makes the pass a true out-of-sample read of the long on the months the short was read on. After the pass the rule is immutable; an amendment is a new section with its count.
-**Approval:** critic PASS on the row and this protocol (date and record path to be filled at PASS); the owner does not approve research forks (В-165).
+**Approval:** critic PASS on the row and this protocol, 17.12.2026 (record `docs/research/reviews/tk1123-critic-2026-12-17.md`, «Re-read v3»); the owner does not approve research forks (В-165).
 
 Owner words (17.12.2026): «и мы не имеем понятия как сделать прибыль в каждом месяце или не в каждом но в большинстве без плеча от 3%?» · «да но ты смотри 2025 год вообще минусы или 0. отдавай».
 Words | our definition | decides? — «в большинстве» months = ≥ 9 of 16 months ≥ 3 % (≥ 12 beside) | ours | printed both; «без плеча» = one position of the whole deposit at a time across both legs | ours, from В-274 | yes: a second leg may not double the exposure.
@@ -77,7 +77,7 @@ Fee VIP 3, delay 4 ms, E fills. The first number — перехай (day axis = 
 The screen S is read as a surface only: the share of cells with Σ > 0 in both years, M's one-axis neighbours (same sign or not), the best cell «found on these data, best of 19,200»; it never relabels M. The outsiders O1 and O2 are read by the same rule as M and never replace it (O2 beside M is the check of «filter from the short»). A reading shown wrong at this definition (H1 – H3 not met) is a label: the direction «count» stays open (review Next 2: entry lines, K5N + e). Each reading in one of the four cells TP / FP / TN / FN with its checks. The development paths go into the report: what part works, why, the next variants incl. the outsiders.
 
 ## 12. Deviations
-(filled in along the way: the date, what deviated, why, how it affects the conclusion.) Freeze date for the unseen part: <to fill at registration>.
+(filled in along the way: the date, what deviated, why, how it affects the conclusion.) Freeze date for the unseen part: **17.12.2026** (registration, before any engine run). Unseen = the days after 10.12.2026 in the store at that date; the `fwd` link tree of the run (`/data/tk1107c/r/fwdtree`) ends at 10.12.2026, so the pass of this protocol does not read them: they stay unread, not used up (RULEBOOK § 3).
 
 ## Weak points of this draft
 1. The long's only recorded cells are another configuration and lean to zero (L-436 «не отличается от случайного», L-468 forward stopped after 2 days): the prior for M is weak; the reason of § 1 is a reason to look, not a result.

@@ -1,8 +1,8 @@
-# П-42 · TK-1123 lever 1 · the wide insurance stop with the return line, on the base K0N + e — protocol DRAFT (17.12.2026)
+# П-42 · TK-1123 lever 1 · the wide insurance stop with the return line, on the base K0N + e — protocol (registered 17.12.2026 before the first run)
 
-**Status: DRAFT for the critic. Not registered** (`chron.py psec add --prereg` is NOT run), no engine run, no srv compute. The protocol id `P-<NN>` is assigned at registration. Template `.claude/skills/alpha-research/templates/protocol.md`; rules `docs/research/RULEBOOK.md`; row `docs/research/VESSELS.md` § 2; plan and ceilings `docs/research/reviews/tk1123-turbo-critic-2026-12-17.md` § 2 (b), rank 1; card `kb/task/TK-1123.md`.
+**Status: registered 17.12.2026** as a P-42 section with `chron.py psec add --prereg` (immutable; the PS and L ids are in the card `kb/task/TK-1123.md`), before any engine run or srv compute of this protocol. Template `.claude/skills/alpha-research/templates/protocol.md`; rules `docs/research/RULEBOOK.md`; row `docs/research/VESSELS.md` § 2; plan and ceilings `docs/research/reviews/tk1123-turbo-critic-2026-12-17.md` § 2 (b), rank 1; card `kb/task/TK-1123.md`.
 Labels: **m** measured · **model** model (arithmetic over measured numbers) · **guess**. Every number below is on seen data (found on these data) unless a line says «unseen». Units: % of the deposit, position = the whole deposit, no leverage (В-274).
-**Approval:** critic PASS on the row and this protocol (date and record path to be filled at PASS); the owner does not approve research forks (В-165).
+**Approval:** critic PASS on the row and this protocol, 17.12.2026 (record `docs/research/reviews/tk1123-critic-2026-12-17.md`, «Re-read v3»); the owner does not approve research forks (В-165).
 
 Owner words (17.12.2026): «и мы не имеем понятия как сделать прибыль в каждом месяце или не в каждом но в большинстве без плеча от 3%?» · «да но ты смотри 2025 год вообще минусы или 0. отдавай».
 Words | our definition | decides? — «в большинстве» months = ≥ 9 of 16 months ≥ 3 % (≥ 12 of 16 printed beside) | ours | yes, both printed; «2025 … минусы или 0» = 2025-08 … 10 (2025-11 +10.46 and 2025-12 +7.16 are not ≤ 0, `kb/task/TK-1001.md:33-34`) | ours | the three months are a named row, not the bar.
@@ -86,7 +86,7 @@ Labels, applied as written: **«candidate, found on these data (TP not claimable
 The development paths go into the report: what part works, why, the next variants incl. the outsiders kept (stop 4 % alone, stop 10 % alone, `s 7`, tight stop × far take, K5N + e, a cap for the crossed trades, the return line looser than 0.2).
 
 ## 12. Deviations
-(filled in along the way: the date, what deviated, why, how it affects the conclusion.) Freeze date for the unseen part: <to fill at registration>.
+(filled in along the way: the date, what deviated, why, how it affects the conclusion.) Freeze date for the unseen part: **17.12.2026** (registration, before any engine run). Unseen = the days after 10.12.2026 in the store at that date; the `fwd` link tree of the run (`/data/tk1107c/r/fwdtree`) ends at 10.12.2026, so the pass of this protocol does not read them: they stay unread, not used up (RULEBOOK § 3).
 
 ## Weak points of this draft
 1. The headline `s 6` and the band are read off seen tables; the 42-setup table (§ 1) and the 16-month cells are the same data the hump came from — no part of R1 – R5 is out of sample; only the days after 10.12 are, and they are blind (§ 9).
