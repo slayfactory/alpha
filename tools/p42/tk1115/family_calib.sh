@@ -6,15 +6,49 @@
 # FAMILIES pure-noise families of K features each (every feature a seeded random value per signal, its own code hash, so its own draw stream), through the lane (`idea.sh`), one engine run at a time under the
 # engine lock (the lane takes /data/p42-engine.lock itself); then the planted feature in a family of its own (`calib-p`: the stats assemble it with 56 noise features of `calib-f1` offline).
 # One ledger, the family name per group: calib-f1 .. calib-fN. The numbers come from `family_calib_stats.py` (the real values here are real runs of random features: not the null compared with itself).
+# TK-1117 proof v3 (the critic: the noise of v2 is uniform and independent per signal, real features cluster by day and coin; the planted feature is a leak, not a power check):
+#   NOISE=cluster  every feature is ONE random value per (coin, day) (constant over the signals of a coin-day): names noise_cc<f>n<i>, families calib-c<f>; the real mask then drops whole coin-days while the
+#                  engine's null draws random same-count signals: the false rate of the family null for features that cluster. Default `iid` = the v2 noise (calib-f<f>, noise_cf<f>n<i>)
+#   WEAK=1         the planted feature in family calib-w is `examples/planted_weak.py`: the realised net + noise with sd set so that corr(value, net) = 0.05: a power check, not a leak the null must catch at z 9 (default: the strong planted_leak.py, calib-p)
+#   WORKERS=N      N features at once inside this one process tree, THREADS/N engine threads each (8 cores): the script takes the engine lock once for the whole batch and the runs go with NO_LOCK=1
+#                  (idea.sh keeps its stamp and tables per run, so concurrent runs do not share a file); default 1 = one run at a time, the lock taken per run
+#   DRAWS=N        null draws of both nulls (default 400)    ONLY_PLANTED=1  skip the noise (the planted feature of an existing ledger)    NOISE_ONLY=1  skip the planted feature
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SET=${SET:-u16}; FAMILIES=${FAMILIES:-5}; K=${K:-57}; export PRIORITY=${PRIORITY:-research}
+NOISE=${NOISE:-iid}; WORKERS=${WORKERS:-1}; case "$NOISE" in iid) PFX=cf; FAMP=calib-f ;; cluster) PFX=cc; FAMP=calib-c ;; *) echo "NOISE=$NOISE: iid or cluster" >&2; exit 2 ;; esac
+[ -n "${DRAWS:-}" ] && export NULL_DRAWS=$DRAWS SIGNULL_DRAWS=$DRAWS
+[ "$WORKERS" -gt 1 ] && export THREADS=$(( ${THREADS:-8} / WORKERS )) NO_LOCK=1
 export BIN=${BIN:-/data/tk1117/alpha-x} WORKROOT=${WORKROOT:-/data/tk1117/work}
 OUT=${1:-/data/tk1117/calib}; mkdir -p "$OUT/noise" "$OUT/logs"
 LED=$OUT/family-ledger.jsonl; [ "${FRESH:-0}" = 1 ] && rm -f "$LED" "$OUT/walls.txt"; touch "$OUT/walls.txt"
+[ "${ONLY_PLANTED:-0}" = 1 ] && FAMILIES=0
 for f in $(seq 1 "$FAMILIES"); do for i in $(seq 1 "$K"); do
-  n=$(printf 'noise_cf%dn%03d' "$f" "$i")
-  cat > "$OUT/noise/$n.py" <<PY
+  n=$(printf 'noise_%s%dn%03d' "$PFX" "$f" "$i")
+  if [ "$NOISE" = cluster ]; then
+    cat > "$OUT/noise/$n.py" <<PY
+import zlib
+import numpy as np
+SEED = $((f * 1000 + i + 500))
+SCALE = {"$n": 1000000}
+
+def mix(z):  # splitmix64 finaliser, vectorised (uint64 wraps)
+    with np.errstate(over="ignore"):
+        z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+        z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+        return z ^ (z >> np.uint64(31))
+
+
+def feature(w):
+    """ONE value per (coin, UTC day): constant over the signals of a coin-day, so a mask drops whole coin-days (the way a real feature of the state of a coin on a day does); it reads only the row's own coin and day."""
+    day = (w.sig_epoch_ms // 86400000).astype(np.uint64)
+    syms = np.array([zlib.crc32(str(s).encode()) for s in w.sym], dtype=np.uint64)
+    with np.errstate(over="ignore"):
+        h = mix(mix(np.uint64(SEED) * np.uint64(0x9E3779B97F4A7C15)) + mix(syms) * np.uint64(3) + mix(day + np.uint64(0x632BE59BD9B4E019)))
+    return {"$n": (h >> np.uint64(11)).astype(np.float64) * (1.0 / 9007199254740992.0)}
+PY
+  else
+    cat > "$OUT/noise/$n.py" <<PY
 import zlib
 import numpy as np
 SEED = $((f * 1000 + i))
@@ -25,6 +59,7 @@ def feature(w):
     rng = np.random.default_rng([SEED, zlib.crc32(w.window.encode())])
     return {"$n": rng.random(w.n)}
 PY
+  fi
 done; done
 LOCKF=/data/p42-engine.lock; QD=/data/p42-engine.queue
 busy() { lslocks -n -o PATH 2>/dev/null | grep -q p42-engine.lock || [ -n "$(ls -A "$QD" 2>/dev/null)" ]; }   # a holder or a waiting ticket: not mine between runs
@@ -37,6 +72,10 @@ wait_free() {  # block until the engine lock has been free for FREE_S seconds in
   done
 }
 [ "${YIELD:-1}" = 1 ] && { echo "waiting for the engine lock to be free for ${FREE_S:-600} s"; wait_free; }
+if [ "$WORKERS" -gt 1 ]; then  # one lock for the whole batch (a worker runs without it, NO_LOCK=1); fd 9 stays open in this shell until it exits
+  . "${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}" && p42_lock_acquire || { echo "the engine lock is busy" >&2; exit 1; }
+  YIELD=0
+fi
 run1() {  # <file> <family> <label>
   local t0 t1 rc
   grep -q "^$3 rc=0" "$OUT/walls.txt" && return 0   # done in an earlier part of this proof
@@ -47,11 +86,25 @@ run1() {  # <file> <family> <label>
   echo "$3 rc=$rc total $(awk -v a=$t0 -v b=$t1 'BEGIN{printf "%.2f", b-a}') s; $(grep -E 'wall save' "$OUT/logs/$3.err" | cut -c1-120); $(grep -E 'family step' "$OUT/logs/$3.err")" >> "$OUT/walls.txt"
   return $rc
 }
+export -f run1; export OUT LED HERE YIELD
+JOBS=$OUT/jobs.txt; : > "$JOBS"
 for f in $(seq 1 "$FAMILIES"); do
-  echo "== family $f: $K noise features"
-  for i in $(seq 1 "$K"); do n=$(printf 'noise_cf%dn%03d' "$f" "$i"); run1 "$OUT/noise/$n.py" "calib-f$f" "$n" || echo "FAILED $n"; done
+  for i in $(seq 1 "$K"); do n=$(printf 'noise_%s%dn%03d' "$PFX" "$f" "$i"); echo "$OUT/noise/$n.py $FAMP$f $n" >> "$JOBS"; done
 done
-echo "== planted"
-run1 "$HERE/examples/planted_leak.py" calib-p planted
+if [ "${NOISE_ONLY:-0}" != 1 ]; then
+  if [ -n "${WEAK:-}" ]; then echo "$HERE/examples/planted_weak.py calib-w planted_weak" >> "$JOBS"; else echo "$HERE/examples/planted_leak.py calib-p planted" >> "$JOBS"; fi
+fi
+echo "== $(wc -l < "$JOBS") runs, $WORKERS worker(s) x ${THREADS:-8} threads"
+T0=$(date +%s)
+if [ "$WORKERS" -gt 1 ]; then
+  xargs -a "$JOBS" -P "$WORKERS" -L1 bash -c 'run1 "$@" || echo "FAILED $3"' _
+else
+  while read -r a b c; do run1 "$a" "$b" "$c" || echo "FAILED $c"; done < "$JOBS"
+fi
+echo "== batch wall $(( $(date +%s) - T0 )) s"
 echo "== stats"
-python3 "$HERE/family_calib_stats.py" --ledger "$LED" --families "$FAMILIES" --planted-family calib-p ${LEGACY:+--legacy "$LEGACY" --legacy-family "${LEGACY_FAMILY:-w-proof}"} > "$OUT/calib-stats.txt" 2>&1; cat "$OUT/calib-stats.txt"
+if [ -n "${CLUSTER_STATS:-}" ]; then
+  python3 "$HERE/family_cluster_stats.py" --ledger "$LED" --out "$OUT/cluster-stats.json" ${IID_LEDGER:+--iid-ledger "$IID_LEDGER"} > "$OUT/cluster-stats.txt" 2>&1; cat "$OUT/cluster-stats.txt"
+else
+  python3 "$HERE/family_calib_stats.py" --ledger "$LED" --families "$FAMILIES" --planted-family calib-p ${LEGACY:+--legacy "$LEGACY" --legacy-family "${LEGACY_FAMILY:-w-proof}"} > "$OUT/calib-stats.txt" 2>&1; cat "$OUT/calib-stats.txt"
+fi
