@@ -783,16 +783,6 @@ fn load_cells(path: &Path, ne: usize) -> Result<BTreeMap<String, Vec<CellIx>>> {
     Ok(m)
 }
 
-/// Запись входит в проход клетки с рангами порогов `(ni, ti, t24i)` и окном `wi` (`fw / fx` — окно варианта `wi`); отброшенная фильтром признаков — только при `fu = 1`.
-fn in_pass(en: &Ent, ni: usize, ti: usize, t24i: usize, wi: usize, keep_dropped: bool) -> bool {
-    let (fw, fx) = win_of(wi);
-    usize::from(en.rn) > ni
-        && usize::from(en.r1) > ti
-        && usize::from(en.r24) > t24i
-        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32))
-        && (!en.drop || keep_dropped)
-}
-
 /// Задание прохода: пороги `n, t, t24, w` и по ступени e — маска e2 (бит `i` — клетка `(e, e2 = i)`).
 #[derive(Clone, Copy)]
 struct Job {
@@ -1100,53 +1090,12 @@ pub fn run(o: GridOpts) -> Result<()> {
             rng ^= rng << 17;
             jobs.swap(i, (rng % (i as u64 + 1)) as usize);
         }
-        let out_at = |e2i: usize, slot: u32| -> &Outcome {
-            outs[e2i][slot as usize].get_or_init(|| {
-                compute_outcome(
-                    &cx,
-                    &p_e2[e2i],
-                    &tab.slot_sig[slot as usize],
-                    slot_drop.get(slot as usize).copied().unwrap_or(false),
-                )
-            })
-        };
-        // TK-1116 (`--cells`): клетка — одно задание, почти всё её время — исходы по одному (`run_tick` на сигнал, ≈ 20 мс на тяжёлых наборах), по порядку записей в одном потоке.
-        // Исход записи от прохода не зависит, поэтому первая запись каждого уровня в списке клетки считается заранее всеми потоками; остальные — лениво, как прежде (тот же `get_or_init`, те же значения).
-        if sel.is_some() && o.threads > 1 {
-            let mut need: Vec<(u8, u32)> = Vec::new();
-            let mut seen: HashSet<(u8, u32)> = HashSet::new();
-            let mut stamp = vec![0u32; tab.nlid];
-            let mut epoch = 0u32;
-            for job in &jobs {
-                for ei in 0..ne {
-                    if job.em[ei] == 0 {
-                        continue;
-                    }
-                    epoch += 1;
-                    for en in &tab.ent[ei] {
-                        if stamp[en.lid as usize] == epoch
-                            || !in_pass(en, job.n, job.t, job.t24, job.w, keep_dropped)
-                        {
-                            continue;
-                        }
-                        stamp[en.lid as usize] = epoch;
-                        for e2i in 0..E2.len() {
-                            if job.em[ei] >> e2i & 1 == 1 && seen.insert((e2i as u8, en.slot)) {
-                                need.push((e2i as u8, en.slot));
-                            }
-                        }
-                    }
-                }
-            }
-            par_map(&need, o.threads, |&(e2i, slot)| {
-                let _ = out_at(e2i as usize, slot);
-            });
-        }
         let chunks = par_map(&jobs, o.threads, |job| {
             let (ni, ti, t24i, wi) = (job.n, job.t, job.t24, job.w);
             let mut sc = Scratch::new(syms.len(), tab.nlid, nseg);
             let ncells: usize = job.em.iter().map(|m| m.count_ones() as usize).sum();
             let mut buf: Vec<u8> = Vec::with_capacity(ncells * (8 + nseg * SEG_BYTES));
+            let (fw, fx) = win_of(wi);
             let mut res = vec![SegM::default(); nseg];
             for ei in 0..ne {
                 if job.em[ei] == 0 {
@@ -1155,7 +1104,12 @@ pub fn run(o: GridOpts) -> Result<()> {
                 let ents = &tab.ent[ei];
                 sc.pass.clear();
                 for (k, en) in ents.iter().enumerate() {
-                    if in_pass(en, ni, ti, t24i, wi, keep_dropped) {
+                    let ok = usize::from(en.rn) > ni
+                        && usize::from(en.r1) > ti
+                        && usize::from(en.r24) > t24i
+                        && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32))
+                        && (!en.drop || keep_dropped);
+                    if ok {
                         sc.pass.push(k as u32);
                     }
                 }
@@ -1163,7 +1117,16 @@ pub fn run(o: GridOpts) -> Result<()> {
                     if job.em[ei] >> e2i & 1 == 0 {
                         continue;
                     }
-                    let outf = |slot: u32| -> &Outcome { out_at(e2i, slot) };
+                    let outf = |slot: u32| -> &Outcome {
+                        outs[e2i][slot as usize].get_or_init(|| {
+                            compute_outcome(
+                                &cx,
+                                &p_e2[e2i],
+                                &tab.slot_sig[slot as usize],
+                                slot_drop.get(slot as usize).copied().unwrap_or(false),
+                            )
+                        })
+                    };
                     run_pass(&mut sc, ents, &pc, &outf);
                     seg_metrics(&mut sc, &o.segs, &outf, &mut res);
                     push_cell(

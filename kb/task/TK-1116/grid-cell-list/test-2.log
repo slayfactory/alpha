@@ -1,0 +1,10 @@
+error[E0428]: the name `ent` is defined multiple times
+error[E0061]: this function takes 4 arguments but 6 arguments were supplied
+error[E0061]: this function takes 4 arguments but 6 arguments were supplied
+error[E0061]: this function takes 4 arguments but 6 arguments were supplied
+error[E0061]: this function takes 4 arguments but 6 arguments were supplied
+error[E0061]: this function takes 4 arguments but 6 arguments were supplied
+error[E0061]: this function takes 4 arguments but 6 arguments were supplied
+error: could not compile `alpha` (lib test) due to 7 previous errors
+[bus] сборка.упала: шина недоступна (URLError), в spool
+exit=101
