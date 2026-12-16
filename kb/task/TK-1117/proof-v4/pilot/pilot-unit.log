@@ -1,0 +1,9 @@
+14:59:34 free 14 GB, summed MemoryMax 12 GB
+14:59:34 gate passed, starting tk1117-v4-pilot
+Running as unit: tk1117-v4-pilot.service; invocation ID: beffd8e622b74109a6589a3671287978
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 46.746s
+CPU time consumed: 3min 29.364s
+Memory peak: 7G (swap: 0B)
+15:00:21 unit tk1117-v4-pilot ended rc=0

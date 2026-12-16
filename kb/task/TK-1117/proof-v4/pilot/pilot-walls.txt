@@ -1,0 +1,8 @@
+noise_cw1n002 rc=0 total 23.17 s; idea: wall save -> answer 22.86 s (sweep engine idle share of 2 threads 49 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.025 s
+noise_cw1n003 rc=0 total 23.53 s; idea: wall save -> answer 23.13 s (sweep engine idle share of 2 threads 49 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.014 s
+noise_cd1n001 rc=0 total 24.22 s; idea: wall save -> answer 23.82 s (sweep engine idle share of 2 threads 38 %; lock wait 0.05 s); run dir /data/tk1117/wo; idea: family step 0.012 s
+noise_cw1n001 rc=0 total 24.50 s; idea: wall save -> answer 24.13 s (sweep engine idle share of 2 threads 52 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.015 s
+noise_cd1n003 rc=0 total 18.18 s; idea: wall save -> answer 17.77 s (sweep engine idle share of 2 threads 35 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.017 s
+planted_c020s1 rc=0 total 18.94 s; idea: wall save -> answer 18.49 s (sweep engine idle share of 2 threads 35 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.016 s
+planted_c010s1 rc=0 total 19.28 s; idea: wall save -> answer 18.96 s (sweep engine idle share of 2 threads 41 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.015 s
+noise_cd1n002 rc=0 total 19.62 s; idea: wall save -> answer 19.08 s (sweep engine idle share of 2 threads 39 %; lock wait 0.03 s); run dir /data/tk1117/wo; idea: family step 0.021 s
