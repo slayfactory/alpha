@@ -35,7 +35,7 @@ Pick rule (written in the driver's docstring before any screen was read; plan le
 
 ## 4. Timing (item 4)
 
-Paired, per level set and window, from the grid's own per-set lines: `cells_timing.py` (`timing.log`, `timing.tsv`, `timing-summary.tsv`). Exclusive lock (alone among lock holders; other users of the box were not stopped: foreign CPU 0.0–6.9 % of ours per run, 2 of 28 runs over 6 %, listed in `timing.log`), `systemd-run`, MemoryMax 20G, `--threads 7`, one warm-up run discarded, 2 rounds of {full, base, neigh} in rotating order, medians. 8 level sets a window (K0N base, tf / d / k / n_bounce values, fu = 0, no filter, the fresh-level pair).
+Paired, per level set and window, from the grid's own per-set lines: `cells_timing.py` (`timing.log`, `timing.tsv`, `timing-summary.tsv`). Exclusive lock (alone among lock holders; other users of the box were not stopped: foreign CPU 0.0–8.9 % of ours per run, 2 of 28 runs over 6 % (the y08 warm-up, discarded, and n1 `neigh` round 2), listed in `timing.log`), `systemd-run`, MemoryMax 20G, `--threads 7`, one warm-up run discarded, 2 rounds of {full, base, neigh} in rotating order, medians. 8 level sets a window (K0N base, tf / d / k / n_bounce values, fu = 0, no filter, the fresh-level pair).
 
 | window | full, sum of 8 sets | list `base` (1 cell a set) | list `neigh` (8 cells) | full / base | process wall full → base |
 |---|---|---|---|---|---|
@@ -44,14 +44,14 @@ Paired, per level set and window, from the grid's own per-set lines: `cells_timi
 | wb | 86.0 s | 7.2 s | 7.5 s | 11.9× | 90.5 → 10.8 s (8.4×) |
 | fwd | 13.15 s | 2.8 s | 3.2 s | 4.7× | 15.9 → 5.2 s (3.1×) |
 
-Per K0N-like set the list `base` takes **0.10–0.45 s after the first set on y08 / n1 / fwd and 0.35–0.70 s on wb** (the thesis's ≈ 0.5 s holds for these sets, измерено); the first set of a process pays the cold tick reads (1.25–3.2 s) in every mode; `neigh` (8 cells) costs the same as `base` ± 0.05 s a set. The full pass of the same sets: 0.2–16 s a set. Ratio full / base per set: 1.5–40.8×.
+Per K0N-like set the list `base` takes **0.10–0.45 s after the first set on y08 / n1 / fwd and 0.40–0.70 s on wb** (the thesis's ≈ 0.5 s holds for these sets, измерено); the first set of a process pays the cold tick reads (1.25–3.2 s) in every mode; `neigh` (8 cells) costs the same as `base` ± 0.05 s a set. The full pass of the same sets: 0.2–21 s a set (after the first). Ratio full / base per set: 1.5–40.8×.
 **Not the whole list.** The heavy sets are the TK-792 tf = 15 sets (96 of 526) and the low-d / k = 1 sets: on wb (4 threads, 66-set sample, `probe-sweep-2-4-1-timing.tsv`) the 48 sampled TK-790 sets took 1.25 s, the 12 tf = 15 sets 12.3 s, the 6 value sets 6.9 s a set (1 cell a set); y08 1.22 s a set mean. On the 15 heaviest sampled sets of wb (8 threads, cap 2): 183 s = 12.2 s a set; **rows 69 s, outcomes of the single cell 110 s (62 %)**: a cell is one job, its ≈ 530 outcomes (≈ 20 ms each, `run_tick` on one signal) run one after another; our CPU 851 s in 247 s wall = 3.45 of 8 cores busy.
 Whole list on n1 (11 days): 526 sets in **176.9 s** (0.34 s a set, 7 threads; largest process RSS 7.30 GiB). Two monthly windows at once (y08 + wb, 66-set sample, 2 processes × 4 threads): 84 s and 254 s.
 **The whole 16-window screen pass wall: не посчитано** (not run: it is hours of exclusive box time and this task ended at its context limit). Bound (модель, from the sample means above): 526 sets × 16 windows between y08's 1.22 s and wb's 3.8 s a set = 2.8–8.8 h of 4-thread process time, ≈ 1.4–4.4 h on 2 processes. Against it the 474 builds are 20.8 h of the plan's table («модель»). Memory fixes the layout: largest process RSS 7.3 GiB (n1), 9.7 GiB (y08 + wb, `--cap-gb 2`), 10.7 GiB (8 threads, cap 2); `--cap-gb 6` was OOM-killed at the 20 GiB cap (`cap.log` on srv) — so at most 2 processes in 20 G, `--cap-gb` 1–2.
 
 ## 5. Pre-check
 
-`vps-check test breakout::grid`: 18 passed, 0 failed (`test-1.log`; the committed `src/` equals the tested tree). `cargo fmt --check` clean. `python tools/kb.py check`: 0 errors. `py_compile` of the tools. Gate and timing ran on the binary of section header; the screen scripts ran as committed (`screen_pass.py` got a foreign-CPU line after the probe; `screen_probe.sh` ran as committed).
+`vps-check test breakout::grid`: 18 passed, 0 failed (`test-3.log` on the final tree; `test-1.log` on the tree before the list parsing moved ahead of the window load). `cargo fmt --check` clean. `python tools/kb.py check`: 0 errors. `py_compile` of the tools. Gate, timing and probes ran on the binary of the header; `screen_pass.py` got its foreign-CPU line after the n1 / sample probe (the heavy-sample run has it).
 
 ## 6. The owner's scope addition: which of the 105 build keys the one screen pass answers without an engine build
 
