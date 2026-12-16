@@ -8,6 +8,7 @@
 
 pub mod batch;
 pub mod blk;
+pub mod cube;
 pub mod eval;
 pub mod gt;
 pub mod index;

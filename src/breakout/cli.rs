@@ -340,6 +340,13 @@ pub enum BreakoutCommand {
         /// Output directory of `--ftab-cols`.
         #[arg(long)]
         out: Option<PathBuf>,
+        /// TK-1116: write the per-signal cube of the same pass (1-s path, 1-min bars before the entry, the exit-side fill index, BTC minute closes) into `<dir>/<window>/` and `<dir>/btc/`; the native
+        /// columns are byte-equal with and without it. With `--check-cube`: compare the cube's fills with the table's 14 engine-checked fire columns, build nothing.
+        #[arg(long)]
+        cube: Option<PathBuf>,
+        /// With `--cube`: check the cube against the tables (`xcols.bin`) instead of building.
+        #[arg(long)]
+        check_cube: bool,
     },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
@@ -778,6 +785,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tag,
             ftab_cols,
             out,
+            cube,
+            check_cube,
         } => super::xgrid::xcols::run(super::xgrid::xcols::XcOpts {
             tables,
             ticks,
@@ -790,6 +799,8 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tag,
             ftab_cols,
             out,
+            cube,
+            check_cube,
         }),
         #[cfg(unix)]
         BreakoutCommand::Serve {
