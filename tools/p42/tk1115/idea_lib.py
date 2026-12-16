@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import glob
 import hashlib
 import json
 import math
@@ -558,11 +559,16 @@ def mask_lines(name, scale, ivals, qs, ops, base_keys, fu):
 
 
 def cmd_plan(a):
-    rc = import_stats(a.run, read_tables(a.tables))
+    tabs = read_tables(a.tables)
+    rc = import_stats(a.run, tabs)
     if rc:
         return rc
+    kc = key_check(a.run, tabs)  # the verifier's finding: a row without a key passes the filter; WARN above 1 %, exit 2 when nothing matched (before the sweep is spent)
+    for ln in kc["lines"]:
+        print(ln, file=sys.stderr if kc["level"] != "ok" else sys.stdout)
+    if kc["level"] == "fail":
+        return 2
     meta = json.load(open(os.path.join(a.run, "ftab", "feature.json"), encoding="utf-8"))
-    tabs = read_tables(a.tables)
     base_line = next(ln for ln in open(a.base_line_file, encoding="utf-8") if ln.strip() and not ln.lstrip().startswith("#")).strip()
     bid, _, base_keys = base_line.partition(" ")
     if bid != "a":
@@ -605,9 +611,9 @@ def cmd_plan(a):
         f.write("\n".join(spec) + "\n")
     e, p = spec_counts("\n".join(spec))
     if wt:
-        plan = {"mode": "wt", "entries": wopts, "exit_configs": e, "port_variants": p, "variants": e * p}
+        plan = {"mode": "wt", "entries": wopts, "exit_configs": e, "port_variants": p, "variants": e * p, "key_check": kc}
     else:
-        plan = {"mode": "mask", "entries": [{"id": i, **inf} for i, _, inf in ents], "exit_configs": e, "port_variants": p, "variants": e * p * len(ents)}
+        plan = {"mode": "mask", "entries": [{"id": i, **inf} for i, _, inf in ents], "exit_configs": e, "port_variants": p, "variants": e * p * len(ents), "key_check": kc}
     with open(os.path.join(a.run, "plan.json"), "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=1)
     if wt:
@@ -828,6 +834,9 @@ def cmd_answer(a):
         head += "\n!! UNCHECKED known_at: " + " | ".join(unch) + "  (a feature that reads a later bar looks like a win here; this run does not exclude it)"
     else:
         head += "\nknown_at check: " + meta.get("known_at_check", "not recorded (feature.json of an older run)")
+    kc = plan.get("key_check")
+    if kc:
+        head += "\n" + "\n".join(kc["lines"])
     if wt:
         real = [o for o in plan["entries"][1:] if "ctrl_of" not in o]
         head += "\nweight columns: " + "; ".join(f"{o['id']} mean {o['mean_weight']:.3f}, {o['unknown']} of {o['rows']} signals without a value (weight 0)" for o in real)
@@ -840,6 +849,9 @@ def cmd_answer(a):
     with open(os.path.join(a.run, "answer.json"), "w", encoding="utf-8") as f:
         json.dump({"rows": rows, "dims": dims, "ledger": js.get("ledger")}, f, indent=1)
     print(txt)
+    if kc and kc["level"] == "fail":
+        print("idea: no key of the table was found in the feature file / the engine's filter: the answer above is of an unfiltered run, exit 2", file=sys.stderr)
+        return 2
 
 
 def cmd_ledger(a):
@@ -923,6 +935,118 @@ def import_stats(run, tabs):
     return 0
 
 
+# ───────────────────────────── the key check: a candidate whose key is not in the table passes the filter ─────────────────────────────
+
+NO_KEY_WARN_PCT = 1  # above this share of the candidates (percent) the check says WARN; every candidate without a key: FAIL (exit 2)
+
+
+def key_gap(label, cands, no_key, hint=""):
+    """THE rule, written once (the plan and the answer of `idea.sh`, `build_set.sh` list mode through `keycheck`, the tests). A candidate whose `(sym, sig_ms)` is not in the table has no value, and no value PASSES the
+    filter (`ftab::passes`, phase 1's semantics, unchanged): a list whose `sig_ms` do not meet the ftab runs unfiltered and only the counters show it. → (level, line): `ok` | `warn` (no_key / cands > 1 %) | `fail` (every
+    candidate without a key: nothing matched)."""
+    if cands <= 0:
+        return "ok", f"key check {label}: no candidates"
+    pct = 100.0 * no_key / cands
+    if no_key >= cands:
+        return "fail", f"!! FAIL key check {label}: no_key {no_key} of {cands} candidates (100 %): nothing matched, every row passes the filter and the filter filters nothing{hint}"
+    if no_key * 100 > cands * NO_KEY_WARN_PCT:
+        return "warn", f"!! WARN key check {label}: no_key {no_key} of {cands} candidates ({pct:.1f} %, above {NO_KEY_WARN_PCT} %): these rows have no key in the table and PASS the filter unfiltered{hint}"
+    return "ok", f"key check {label}: no_key {no_key} of {cands} candidates ({pct:.2f} %)"
+
+
+KEY_HINT = "; the list's sig_ms do not meet the table's (epoch ms instead of the engine's ms from the grid start? another window?)"
+
+
+def key_report(per_window, label):
+    """`{window: (cands, no_key)}` → {level, cands, no_key, lines} through `key_gap`; a WARN / FAIL names the windows with the largest share."""
+    if not per_window:
+        return {"level": "ok", "cands": 0, "no_key": 0, "lines": [f"key check {label}: no counters"]}
+    c = sum(v[0] for v in per_window.values())
+    n = sum(v[1] for v in per_window.values())
+    level, line = key_gap(label, c, n, KEY_HINT)
+    lines = [line]
+    if level != "ok":
+        worst = sorted(((w, v) for w, v in per_window.items() if v[1]), key=lambda x: (-x[1][1] / max(x[1][0], 1), x[0]))[:6]
+        lines.append("  windows (no_key of cands): " + ", ".join(f"{w} {v[1]}/{v[0]}" for w, v in worst))
+    return {"level": level, "cands": c, "no_key": n, "lines": lines}
+
+
+def engine_filter_counters(engine_dirs):
+    """`{window: <window>/engine}` → `{window: (cands, no_key)}`: the engine's own counters `filter_[cands,dropped,no_key,no_value]` of every variant's `meta.json` (a side section) summed; a window without a
+    filtered variant is not in the result."""
+    out = {}
+    for w, d in engine_dirs.items():
+        c = n = 0
+        seen = False
+        for mp in sorted(glob.glob(os.path.join(d, "*", "meta.json"))):
+            try:
+                m = json.load(open(mp, encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            for sec in m.values():
+                st = sec.get("filter_[cands,dropped,no_key,no_value]") if isinstance(sec, dict) else None
+                if st:
+                    seen = True
+                    c += int(st[0])
+                    n += int(st[2])
+        if seen:
+            out[w] = (c, n)
+    return out
+
+
+def import_counters(run, tabs):
+    """The importer's counters of the windows of a run: `{window: (table rows, table rows without a value)}` (a row without a value = its key is not in the feature file; a NaN value is not counted). The rows are the
+    table's `n_sig` (the run's link to `xtable.json`); without that file: matched keys + rows without a value."""
+    out = {}
+    for w, _, _ in tabs:
+        p = os.path.join(run, f"import-{w}.log")
+        m = IMP_RE.search(open(p, encoding="utf-8").read()) if os.path.exists(p) else None
+        if not m:
+            continue
+        ma, rp, wo = int(m.group(2)), int(m.group(4)), int(m.group(5))
+        rows = ma - rp + wo
+        xp = os.path.join(run, "tables", w, "batch", "super", "xtable.json")
+        if os.path.exists(xp):
+            try:
+                rows = int(json.load(open(xp, encoding="utf-8"))["n_sig"])
+            except (OSError, ValueError, KeyError):
+                pass
+        out[w] = (rows, wo)
+    return out
+
+
+def key_check(run, tabs):
+    """The key check of a run: the importer's counters (the feature column the mask / weight is made of) and, when the set's entry line carries an engine filter, the engine's `filter_[…]` counters of the set's batches
+    (`<set>/<window>/engine`, found through the run's link to the batch). → {level, lines, import, engine}; the worst level wins."""
+    imp = key_report(import_counters(run, tabs), "import (table rows without a key in the feature file)")
+    dirs = {}
+    for w, _, _ in tabs:
+        x = os.path.realpath(os.path.join(run, "tables", w, "batch", "xbatch.json"))
+        dirs[w] = os.path.join(os.path.dirname(os.path.dirname(x)), "engine")
+    eng = engine_filter_counters(dirs)
+    lines = list(imp["lines"])
+    parts = [imp]
+    if eng:
+        e = key_report(eng, "engine filter (the set's entry line)")
+        lines += e["lines"]
+        parts.append(e)
+    rank = {"ok": 0, "warn": 1, "fail": 2}
+    level = max((p["level"] for p in parts), key=rank.get)
+    return {"level": level, "lines": lines, "import": {k: imp[k] for k in ("cands", "no_key")}, "engine": ({k: parts[-1][k] for k in ("cands", "no_key")} if eng else None)}
+
+
+def cmd_keycheck(a):
+    """`keycheck --set-dir <set> --windows "w1 w2 …"`: the engine's filter counters of a set's batches (`build_set.sh` list mode). Exit 2 when every candidate is without a key."""
+    ws = a.windows.replace(",", " ").split()
+    eng = engine_filter_counters({w: os.path.join(a.set_dir, w, "engine") for w in ws})
+    if not eng:
+        print("key check engine filter: no filter counters in the batches (the set's entry line has no `fa fo fv`)")
+        return 0
+    r = key_report(eng, "engine filter of the set")
+    print("\n".join(r["lines"]))
+    return 2 if r["level"] == "fail" else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -963,6 +1087,10 @@ def main(argv=None):
     i.add_argument("--out", required=True)
     i.add_argument("--stamp", required=True)
     i.set_defaults(fn=cmd_inspect)
+    k = sp.add_parser("keycheck")
+    k.add_argument("--set-dir", required=True, help="the set directory: <set>/<window>/engine/<variant>/meta.json")
+    k.add_argument("--windows", required=True)
+    k.set_defaults(fn=cmd_keycheck)
     a = ap.parse_args(argv)
     try:
         rc = a.fn(a)

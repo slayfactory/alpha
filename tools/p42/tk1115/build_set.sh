@@ -43,6 +43,9 @@ if [ "$MODE" = batch-ext ]; then   # what the engine did with the rows of each w
   # what the helper did not hand to the engine, summed over the windows (a file row not taken by a window: outside its span, the other side, a coin of another window's universe)
   cat "$OUT"/*/siglist.txt 2>/dev/null | sed -nE "s/.*file rows ([0-9]+), kept ([0-9]+) .*before the first signal day ([0-9]+), after the last owned day ([0-9]+), long ([0-9]+) \(dropped\), not in the window's universe ([0-9]+) .*/\1 \2 \3 \4 \5 \6/p" \
     | awk '{f+=$1; k+=$2; a+=$3; b+=$4; c+=$5; d+=$6} END{printf "helper: window slices of %d file-row visits, kept %d; not taken: before the first signal day (T0 + 14 d) %d, after the last owned day %d, long side %d, coin not in the window universe %d\n", f, k, a, b, c, d}'
+  # the engine's filter counters of the batches (`filter_[cands,dropped,no_key,no_value]`, only when the entry line carries `fa fo fv`): a row whose key is not in the ftab PASSES the filter, so a list whose sig_ms do not meet the ftab runs
+  # unfiltered and only this count shows it — WARN above 1 % (the rule is `key_gap` in idea_lib.py), exit 3 when every candidate is without a key. Read from the meta.json of the batches, so a cached set warns again
+  python3 "$HERE/idea_lib.py" keycheck --set-dir "$OUT" --windows "$WINS" || bad=1
   [ "$bad" = 0 ] || exit 3
 fi
 # the native columns, one process per tick-root family (the roots are tried in order per coin-day, so windows of different families keep their own order). TK-1115 part LL: the families run AT THE SAME TIME
