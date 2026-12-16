@@ -1,0 +1,17 @@
+15:39:43 free 14 GB, summed MemoryMax 40 GB
+15:40:04 free 14 GB, summed MemoryMax 40 GB
+15:40:25 free 14 GB, summed MemoryMax 40 GB
+15:40:46 free 14 GB, summed MemoryMax 40 GB
+15:41:06 free 14 GB, summed MemoryMax 40 GB
+15:41:27 free 14 GB, summed MemoryMax 40 GB
+15:41:48 free 14 GB, summed MemoryMax 40 GB
+15:42:09 free 14 GB, summed MemoryMax 40 GB
+15:42:30 free 14 GB, summed MemoryMax 0 GB
+15:42:30 gate passed, starting tk1117-v4b-main
+Running as unit: tk1117-v4b-main.service; invocation ID: 169364763b924cb2b6d6b8055a5477c3
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 21min 30.306s
+CPU time consumed: 49min 53.781s
+Memory peak: 15.7G (swap: 0B)
+16:04:00 unit tk1117-v4b-main ended rc=0

@@ -27,7 +27,7 @@ def keyed_feature(kind, name, seed):
     keylines = re.findall(r"keyline='([^']*)'", m.group(1))
     assert len(keylines) == 2
     keyline = keylines[0] if kind == "coin" else keylines[1]
-    code = m.group(2).replace("$((f * 1000 + i + seedoff))", str(seed)).replace("$keyline", keyline).replace("$what", "x").replace("$n", name)
+    code = m.group(2).replace("$((f * 1000 + i + seedoff + SEED_SHIFT))", str(seed)).replace("$keyline", keyline).replace("$what", "x").replace("$n", name)
     ns: dict = {}
     exec(compile(code, f"feature_{kind}.py", "exec"), ns)
     return ns["feature"]
