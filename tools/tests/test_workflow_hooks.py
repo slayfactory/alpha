@@ -414,17 +414,17 @@ class Artifact(unittest.TestCase):
 
 class Prompt(unittest.TestCase):
     def test_handoff_at_limit(self):
-        big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 390_000,
-                                                      "cache_creation_input_tokens": 10_000}))  # 400k (В-325)
+        big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 290_000,
+                                                      "cache_creation_input_tokens": 10_000}))  # 300k (В-327)
         out = H.on_prompt({"transcript_path": big, "prompt": "go"})
         self.assertIn("handoff", out["hookSpecificOutput"]["additionalContext"])
-        mid = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 290_000,
-                                                      "cache_creation_input_tokens": 10_000}))  # 300k: silent
+        mid = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000,
+                                                      "cache_creation_input_tokens": 10_000}))  # 280k: silent
         self.assertIsNone(H.on_prompt({"transcript_path": mid, "prompt": "go"}))
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
-    def test_child_session_keeps_265k(self):  # В-325
+    def test_child_session_keeps_265k(self):  # В-325, В-327
         t = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": "go"}))
         out = H.on_prompt({"transcript_path": t, "prompt": "go", "agent_id": "a1"})
@@ -432,7 +432,7 @@ class Prompt(unittest.TestCase):
         child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"  # a real delegated child
         tc = transcript(user(child), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
         self.assertIn("265k", H.on_prompt({"transcript_path": tc, "prompt": "go"})["hookSpecificOutput"]["additionalContext"])
-        done = "Delegated task y (z) in child thread t [completed]:\nDONE"  # the coordinator's notice of a finished child: 400k
+        done = "Delegated task y (z) in child thread t [completed]:\nDONE"  # the coordinator's notice of a finished child: 300k
         self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": done}))
 
     def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule

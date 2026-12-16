@@ -34,4 +34,4 @@ Source: the repository `slayfactory/slaywf`, installed by its `install.py` (edit
 
 ## Where the machinery is
 - Roles: `~/.claude/agents/` (executor, verifier, critic, turbo-critic, reader, light — models in their frontmatter; a verifier is always a different model than the executor). Procedure: skill `poteto-portable`. Hook: `~/.claude/hooks/workflow_hooks.py`. Child start: `~/.claude/hooks/subagent_start.py` (SubagentStart: the seven moves for a critic / verifier; installed as is it gives nothing else — a project that passes `--cards`, `--id-prefix`, `--moves-doc` in the hook command also gets the status and «Next» of the task card named by the FIRST id of the agent description, never an id taken from the brief text).
-- Main chat: handoff at 400k tokens; child agents: 265k. Write it to the handoff file the project rules name, else `.claude/handoff.md`; never ask the owner for /clear.
+- Main chat: handoff at 300k tokens; child agents: 265k. Write it to the handoff file the project rules name, else `.claude/handoff.md`; never ask the owner for /clear.

@@ -4,7 +4,7 @@ imports this module); the project-only checks (a trading project's bps, task ids
 
 Events:
 - SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
-- UserPromptSubmit - context guard: a handoff is demanded from 400k tokens in the main chat (265k in a child) (state, open items, next step), never a /clear request;
+- UserPromptSubmit - context guard: a handoff is demanded from 300k tokens in the main chat (265k in a child) (state, open items, next step), never a /clear request;
   a child result arriving (task notification) -> a short «check before reporting» into the context.
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
@@ -38,7 +38,7 @@ import json
 import os
 import re
 
-CTX_LIMIT = 400_000  # the main chat (the coordinator): В-325, owner 15.12 «у нас в этом чате компакт должен быть на 400к»; was 265_000 (В-280)
+CTX_LIMIT = 300_000  # the main chat (the coordinator): В-327, owner 16.12 «окей главный чат тогда делаем на 300к.»; was 400_000 (В-325), 265_000 (В-280)
 CTX_LIMIT_CHILD = 265_000  # a child agent / a delegated child session: unchanged, owner 15.12 «сброс контекста у дочерних - по прежнему 265к»
 CHILD_LINES = 5
 CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light", "reader"}

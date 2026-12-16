@@ -19,7 +19,7 @@ Every other core rule (C3–C35) lives at its point of use; the map: `kb/task/TK
 
 ## Now
 
-- State — printed at session start by the SessionStart hook (worktrees + LAND records, open cards, last landings, newest `.claude/handoff*.md`, TK-1079); the old `docs/plan/coord-handoff.md` is no longer the target of the 400k main-chat handoff; П-42 (breakouts) — c539, 539 crypto contracts (В-175).
+- State — printed at session start by the SessionStart hook (worktrees + LAND records, open cards, last landings, newest `.claude/handoff*.md`, TK-1079); the old `docs/plan/coord-handoff.md` is no longer the target of the 300k main-chat handoff; П-42 (breakouts) — c539, 539 crypto contracts (В-175).
 - G-022 (Rust collectors) is on hold (В-166); collectors are STOPPED (owner 09.12 «коллектор стопаем»; restart: `systemctl start collect-binance`, unit re-created by `alpha-restore.service`), health at http://5.231.25.224:8088/; handoff — `docs/archive/plan/G-022-handoff-2026-11-13.md`.
 - srv: one run engine at a time (units get `MemoryMax 40G`). Arbitrage is off (do not start arb-live), П-40 is paused.
 

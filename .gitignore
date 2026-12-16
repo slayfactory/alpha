@@ -41,5 +41,5 @@ examples/сторонние/
 # переносной интерпретатор Python (установка в корень репо, 166 МБ) — не часть проекта; хуки берут python из PATH (аудит 13.11, Н-10)
 /Python/
 
-# the coordinator handoff at 400k tokens (main chat) (TK-1079): untracked, so a landing never sees a dirty trunk
+# the coordinator handoff at 300k tokens (main chat) (TK-1079): untracked, so a landing never sees a dirty trunk
 .claude/handoff*.md
