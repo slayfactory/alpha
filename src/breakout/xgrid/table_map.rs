@@ -17,10 +17,14 @@
 //! checked: every `Col` slice is bounds- and alignment-checked against the mapping that owns it. Not covered: a file truncated or rewritten in place by another process while it is mapped.
 
 use super::super::index::{Hier, LotIdx};
-use super::{build_idx, Fnd, Lot, Meta, Sig, Table, XTick};
+use super::super::parwrite;
+use super::{
+    build_idx, build_idx_with, enc_fund, enc_rows, enc_sig, enc_tick, Fnd, Lot, Meta, Sig, Table,
+    XTick,
+};
 use anyhow::{bail, ensure, Context, Result};
 use std::fs::{self, File};
-use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom};
 use std::mem::{align_of, offset_of, size_of};
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
@@ -668,28 +672,6 @@ impl Hdr {
 // writer
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-struct W {
-    f: BufWriter<File>,
-    pos: u64,
-}
-
-impl W {
-    fn put(&mut self, b: &[u8]) -> std::io::Result<()> {
-        self.f.write_all(b)?;
-        self.pos += b.len() as u64;
-        Ok(())
-    }
-
-    fn pad_to(&mut self, to: u64) -> std::io::Result<()> {
-        const Z: [u8; 64] = [0; 64];
-        while self.pos < to {
-            let n = (to - self.pos).min(64) as usize;
-            self.put(&Z[..n])?;
-        }
-        Ok(())
-    }
-}
-
 fn up(x: u64) -> u64 {
     x.div_ceil(ALIGN) * ALIGN
 }
@@ -709,8 +691,13 @@ fn alloc(n: &mut [u64; 3], d: &mut Desc, slot: usize, arena: usize, len: usize) 
 /// `xtable.xm` of `t` into `dir`, tied to the `xtable.json` bytes `json` and to the `xtable.bin` that is in `dir` now; the lot index is derived from the rows (`build_idx`). Written to a
 /// temporary file and renamed, so a map is either whole or absent. Returns its size.
 pub fn write_map(dir: &Path, t: &Table, json: &[u8]) -> Result<u64> {
+    write_map_with(dir, t, json, 1)
+}
+
+/// `write_map` with `threads` workers (`parwrite.rs`): the same bytes for any number.
+pub fn write_map_with(dir: &Path, t: &Table, json: &[u8], threads: usize) -> Result<u64> {
     let key = bin_key(&dir.join("xtable.bin"))?;
-    write_map_keyed(dir, t, json, key)
+    write_map_keyed_with(dir, t, json, key, threads)
 }
 
 /// `write_map` tied to the key of `xtable.bin` taken by the caller before it read the rows, so a bin rewritten while the map is made leaves a map that is refused, not one that pairs old rows with a new bin.
@@ -720,11 +707,41 @@ pub(super) fn write_map_keyed(
     json: &[u8],
     key: Option<BinKey>,
 ) -> Result<u64> {
+    write_map_keyed_with(dir, t, json, key, 1)
+}
+
+pub(super) fn write_map_keyed_with(
+    dir: &Path,
+    t: &Table,
+    json: &[u8],
+    key: Option<BinKey>,
+    threads: usize,
+) -> Result<u64> {
+    write_map_cfg(dir, t, json, key, &parwrite::Cfg::of(threads))
+}
+
+/// `write_map_keyed_with` with the piece size and the thread limit given (the tests cut the file into many small pieces).
+pub(super) fn write_map_cfg(
+    dir: &Path,
+    t: &Table,
+    json: &[u8],
+    key: Option<BinKey>,
+    cfg: &parwrite::Cfg,
+) -> Result<u64> {
+    let (threads, piece) = (cfg.threads, cfg.piece);
     if !supported() {
         return Ok(0);
     }
     // always derived here, never taken from `t.idx`: a table whose rows changed after its `derive` must not put a stale index into a file
-    let idx_v = build_idx(&t.lots, &t.ticks);
+    let t_idx = std::time::Instant::now();
+    let min_ticks = if cfg.par_min == 0 { 0 } else { 1 << 16 };
+    let idx_v = build_idx_with(&t.lots, &t.ticks, (threads, min_ticks));
+    if super::xtimes() {
+        eprintln!(
+            "xtimes map: lot index {:.3} s",
+            t_idx.elapsed().as_secs_f64()
+        );
+    }
     let idx: &[LotIdx] = &idx_v;
     // the descriptors and the sizes of the three arenas
     let mut n = [0u64; 3];
@@ -811,9 +828,276 @@ pub(super) fn write_map_keyed(
     }
     hd_.file_len = off;
     let tmp = dir.join(format!("{MAP_FILE}.tmp{}", std::process::id()));
+    let t_w = std::time::Instant::now();
     let r = (|| -> Result<()> {
-        let mut w = W {
-            f: BufWriter::with_capacity(1 << 20, File::create(&tmp)?),
+        let f = File::create(&tmp)?;
+        f.set_len(hd_.file_len)?;
+        let hdr = hd_.encode();
+        // the pieces (`parwrite.rs`): the header; the signal rows, lots, ticks, funding rows and descriptors, each cut into runs of rows; the three arenas, each cut into runs of whole lots. The gaps between the
+        // sections are holes of the file (zeros), as the padding of the old sequential writer.
+        let mut pieces = vec![parwrite::Piece {
+            off: 0,
+            len: hdr.len(),
+        }];
+        let mut jobs: Vec<Job> = vec![Job::Head];
+        for (kind, sec, size) in [
+            (Rows::Sig, 0, size_of::<Sig>()),
+            (Rows::Lot, 1, size_of::<Lot>()),
+            (Rows::Tick, 2, size_of::<XTick>()),
+            (Rows::Fund, 3, size_of::<Fnd>()),
+            (Rows::Desc, 4, DESC_BYTES),
+        ] {
+            let (off, n) = hd_.sec[sec];
+            for (p, first, k) in parwrite::cut(off, n as usize, size, piece) {
+                pieces.push(p);
+                jobs.push(Job::Rows(kind, first, first + k));
+            }
+        }
+        // arena `a` holds, for lot `k`, the arrays of slots `slots[a]` one after another, from element `descs[k].a[slots[a].0].0`
+        for (a, (first_slot, last_slot, esz)) in
+            [(0usize, 1usize, 4usize), (2, 10, 8), (11, 11, 16)]
+                .into_iter()
+                .enumerate()
+        {
+            let at = |k: usize| descs[k].a[first_slot].0;
+            let len = |k: usize| {
+                (first_slot..=last_slot)
+                    .map(|s| descs[k].a[s].1)
+                    .sum::<u64>()
+            };
+            let base = hd_.sec[5 + a].0;
+            let (mut k0, mut elems) = (0usize, 0u64);
+            for k in 0..descs.len() {
+                elems += len(k);
+                if (elems as usize) * esz >= piece || k + 1 == descs.len() {
+                    if elems > 0 {
+                        pieces.push(parwrite::Piece {
+                            off: base + at(k0) * esz as u64,
+                            len: elems as usize * esz,
+                        });
+                        jobs.push(Job::Arena(a, k0, k + 1));
+                    }
+                    (k0, elems) = (k + 1, 0);
+                }
+            }
+        }
+        let fill = |i: usize, b: &mut [u8]| match jobs[i] {
+            Job::Head => b.copy_from_slice(&hdr),
+            Job::Rows(kind, lo, hi) => match kind {
+                Rows::Sig => enc_rows(b, &t.sigs[lo..hi], size_of::<Sig>(), enc_sig),
+                Rows::Lot => enc_rows(b, &t.lots[lo..hi], size_of::<Lot>(), enc_lot_map),
+                Rows::Tick => enc_rows(b, &t.ticks[lo..hi], size_of::<XTick>(), enc_tick),
+                Rows::Fund => enc_rows(b, &t.fund[lo..hi], size_of::<Fnd>(), enc_fund),
+                Rows::Desc => enc_rows(b, &descs[lo..hi], DESC_BYTES, enc_desc),
+            },
+            Job::Arena(a, k0, k1) => enc_arena(b, a, &idx[k0..k1]),
+        };
+        parwrite::write_pieces(&f, &pieces, cfg, &fill)?;
+        Ok(())
+    })();
+    if let Err(e) = r {
+        let _ = fs::remove_file(&tmp);
+        return Err(e).with_context(|| format!("{}: writing {MAP_FILE}", dir.display()));
+    }
+    fs::rename(&tmp, dir.join(MAP_FILE))
+        .with_context(|| format!("{}: installing {MAP_FILE}", dir.display()))?;
+    if super::xtimes() {
+        eprintln!(
+            "xtimes map: file {:.3} s ({} bytes, {threads} threads)",
+            t_w.elapsed().as_secs_f64(),
+            hd_.file_len
+        );
+    }
+    Ok(hd_.file_len)
+}
+
+#[derive(Clone, Copy)]
+enum Rows {
+    Sig,
+    Lot,
+    Tick,
+    Fund,
+    Desc,
+}
+
+/// What one piece of the map file holds: the header, a run `[lo, hi)` of the rows of a section, or the arrays of the lots `[k0, k1)` in arena `a`.
+#[derive(Clone, Copy)]
+enum Job {
+    Head,
+    Rows(Rows, usize, usize),
+    Arena(usize, usize, usize),
+}
+
+/// A lot of the mapped table: its in-memory layout (`size_of::<Lot>()` bytes, the four flags padded to eight).
+fn enc_lot_map(l: &Lot, o: &mut [u8]) {
+    o[0..4].copy_from_slice(&[l.present, l.imm, l.eod, l.pre]);
+    for (i, v) in [l.entry_ms, l.p0, l.e, l.trig_ms, l.last_ms, l.last_p]
+        .into_iter()
+        .enumerate()
+    {
+        o[8 + 8 * i..16 + 8 * i].copy_from_slice(&v.to_le_bytes());
+    }
+    for (i, v) in [l.tick_lo, l.tick_hi, l.fund_lo, l.fund_hi]
+        .into_iter()
+        .enumerate()
+    {
+        o[56 + 4 * i..60 + 4 * i].copy_from_slice(&v.to_le_bytes());
+    }
+}
+
+fn enc_desc(d: &Desc, o: &mut [u8]) {
+    for (i, (a, c)) in d.a.iter().enumerate() {
+        o[16 * i..16 * i + 8].copy_from_slice(&a.to_le_bytes());
+        o[16 * i + 8..16 * i + 16].copy_from_slice(&c.to_le_bytes());
+    }
+    o[16 * NARR..16 * NARR + 4].copy_from_slice(&d.t_ord.to_le_bytes());
+}
+
+/// The arrays of the lots `idx` in arena `a` (0: `u32` heads and R ordinals; 1: the `i64` columns; 2: the `(i64, i32)` R heads, padded to 16), one lot after another.
+fn enc_arena(b: &mut [u8], a: usize, idx: &[LotIdx]) {
+    let mut at = 0usize;
+    let mut put = |x: &[u8]| {
+        b[at..at + x.len()].copy_from_slice(x);
+        at += x.len();
+    };
+    for ix in idx {
+        match a {
+            0 => {
+                for c in [&ix.hd, &ix.rord] {
+                    for x in c.iter() {
+                        put(&x.to_le_bytes());
+                    }
+                }
+            }
+            1 => {
+                let ((s1, s2), (n1, n2)) = (ix.h_smin.parts(), ix.h_nd.parts());
+                for c in [&ix.hp, &ix.smin, &ix.rb, &ix.nd, s1, s2, n1, n2, &ix.rp] {
+                    for x in c.iter() {
+                        put(&x.to_le_bytes());
+                    }
+                }
+            }
+            _ => {
+                for (p, o) in ix.rpo.iter() {
+                    put(&p.to_le_bytes());
+                    put(&o.to_le_bytes());
+                    put(&[0, 0, 0, 0]);
+                }
+            }
+        }
+    }
+}
+
+/// Removes the map of `dir` (a table is being rewritten); nothing to do when there is none.
+pub fn remove_map(dir: &Path) -> Result<()> {
+    match fs::remove_file(dir.join(MAP_FILE)) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e).with_context(|| format!("{}: removing {MAP_FILE}", dir.display())),
+    }
+}
+
+/// The writer before TK-1115 (one thread, a buffered writer, every byte in file order), kept as the reference the tests compare the piece writer with: the bytes of the map file of `t` for `json`.
+#[cfg(test)]
+pub(super) fn map_image_ref(t: &Table, json: &[u8], key: BinKey) -> Vec<u8> {
+    struct WRef {
+        f: Vec<u8>,
+        pos: u64,
+    }
+    impl WRef {
+        fn put(&mut self, b: &[u8]) -> std::io::Result<()> {
+            self.f.extend_from_slice(b);
+            self.pos += b.len() as u64;
+            Ok(())
+        }
+        fn pad_to(&mut self, to: u64) -> std::io::Result<()> {
+            while self.pos < to {
+                self.put(&[0])?;
+            }
+            Ok(())
+        }
+    }
+    let idx_v = build_idx(&t.lots, &t.ticks);
+    let idx: &[LotIdx] = &idx_v;
+    let mut n = [0u64; 3];
+    let mut descs = Vec::with_capacity(idx.len());
+    for ix in idx {
+        let LotIdx {
+            hd,
+            hp,
+            smin,
+            rb,
+            nd,
+            h_smin,
+            h_nd,
+            rord,
+            rp,
+            rpo,
+            t_ord,
+        } = ix;
+        let ((s1, s2), (n1, n2)) = (h_smin.parts(), h_nd.parts());
+        let mut d = Desc {
+            t_ord: *t_ord,
+            ..Desc::default()
+        };
+        alloc(&mut n, &mut d, 0, 0, hd.len());
+        alloc(&mut n, &mut d, 1, 0, rord.len());
+        for (slot, len) in [
+            hp.len(),
+            smin.len(),
+            rb.len(),
+            nd.len(),
+            s1.len(),
+            s2.len(),
+            n1.len(),
+            n2.len(),
+            rp.len(),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            alloc(&mut n, &mut d, 2 + slot, 1, len);
+        }
+        alloc(&mut n, &mut d, 11, 2, rpo.len());
+        descs.push(d);
+    }
+    let counts = [
+        t.sigs.len() as u64,
+        t.lots.len() as u64,
+        t.ticks.len() as u64,
+        t.fund.len() as u64,
+        descs.len() as u64,
+        n[0],
+        n[1],
+        n[2],
+    ];
+    let sizes = [
+        size_of::<Sig>() as u64,
+        size_of::<Lot>() as u64,
+        size_of::<XTick>() as u64,
+        size_of::<Fnd>() as u64,
+        DESC_BYTES as u64,
+        4,
+        8,
+        16,
+    ];
+    let mut hd_ = Hdr {
+        layout: layout_print(),
+        json_hash: fnv(FNV0, json),
+        ..Hdr::default()
+    };
+    hd_.bin_len = key.len;
+    hd_.bin_probe = key.probe;
+    hd_.bin_mtime_ns = key.mtime_ns;
+    let mut off = HDR as u64;
+    for (sec, (&c, z)) in hd_.sec.iter_mut().zip(counts.iter().zip(sizes)) {
+        *sec = (off, c);
+        off = up(off + c * z);
+    }
+    hd_.file_len = off;
+    let r = (|| -> Result<Vec<u8>> {
+        let mut w = WRef {
+            f: Vec::new(),
             pos: 0,
         };
         w.put(&hd_.encode())?;
@@ -901,25 +1185,9 @@ pub(super) fn write_map_keyed(
             w.pos,
             hd_.file_len
         );
-        w.f.flush()?;
-        Ok(())
+        Ok(w.f)
     })();
-    if let Err(e) = r {
-        let _ = fs::remove_file(&tmp);
-        return Err(e).with_context(|| format!("{}: writing {MAP_FILE}", dir.display()));
-    }
-    fs::rename(&tmp, dir.join(MAP_FILE))
-        .with_context(|| format!("{}: installing {MAP_FILE}", dir.display()))?;
-    Ok(hd_.file_len)
-}
-
-/// Removes the map of `dir` (a table is being rewritten); nothing to do when there is none.
-pub fn remove_map(dir: &Path) -> Result<()> {
-    match fs::remove_file(dir.join(MAP_FILE)) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e).with_context(|| format!("{}: removing {MAP_FILE}", dir.display())),
-    }
+    r.unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------

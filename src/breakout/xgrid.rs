@@ -16,6 +16,7 @@ pub mod kernel;
 pub mod mask;
 pub mod nullrun;
 pub mod out;
+mod parwrite;
 pub mod pgrid;
 pub mod plug;
 pub mod select;

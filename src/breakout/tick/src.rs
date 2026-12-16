@@ -79,6 +79,12 @@ pub trait TradeSrc: Sync {
         None
     }
 
+    /// TK-1115 (phase-2 tail): the size in bytes of the source file of a day (zip, else the plain csv) from the file system alone — nothing is read; 0 when the day has no file or the source has none. It orders
+    /// work (the rows of the biggest days first), never decides a result.
+    fn day_weight(&self, _sym: &str, _day: usize) -> u64 {
+        0
+    }
+
     /// TK-1115 part LS (row cache): the stamp of the source file of a day (`size:mtime`, `-` when the day has no file); `None` — the source has no files (a test source): the row cache is not used with it.
     fn day_stamp(&self, _sym: &str, _day: usize) -> Option<String> {
         None
@@ -628,6 +634,16 @@ impl TradeSrc for ZipSrc {
             .flatten()
             .filter(|d| !d.ticks.is_empty() && d.qty.len() == d.ticks.len())
             .map(Arc::new)
+    }
+
+    fn day_weight(&self, sym: &str, day: usize) -> u64 {
+        let p = self
+            .dir
+            .join(sym)
+            .join(format!("{sym}-aggTrades-{}.zip", day_string(day)));
+        fs::metadata(&p)
+            .or_else(|_| fs::metadata(p.with_extension("csv")))
+            .map_or(0, |m| m.len())
     }
 
     fn day_stamp(&self, sym: &str, day: usize) -> Option<String> {

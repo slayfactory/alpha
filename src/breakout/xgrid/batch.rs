@@ -10,7 +10,7 @@
 //! Cost: phase 1 per distinct `SigCfg` is the engine's (the signal cache serves repeats); the table work (entry decision, two tape walks per lot, the reference run) is per union row, not per
 //! config row, and runs on all threads over the rows (the single-table hook runs one table per variant thread).
 
-use super::table::{build, BuildIn, Meta, Sig, Table, F_DROPPED, F_OWNKEY, F_WOULD};
+use super::table::{build, BuildIn, Meta, Sig, Table, XTick, F_DROPPED, F_OWNKEY, F_WOULD};
 use super::walk::{MR_DROP, MR_WOULD};
 use crate::breakout::data::{t0_ms, Sym};
 use crate::breakout::params::Params;
@@ -435,6 +435,34 @@ fn append_row(dst: &mut Table, src: &Table, r: usize, kid: u32) -> Result<()> {
     Ok(())
 }
 
+/// Where one lot's ticks of a built row go in the union table: `n` ticks of row `r` from `src` (the row's own table, lot ticks from 0) to `dst` (their place among all the rows' ticks).
+struct TickCopy {
+    r: usize,
+    src: usize,
+    dst: usize,
+    n: usize,
+}
+
+/// Copy the ticks of the rows `[r0, r1)` (`rows` = their tables, `cps` = their copies, ordered) into `dst`, the slice of the union ticks that starts at `d0`; then drop the rows' tables, so the memory goes back on the
+/// worker that has just read it. Every element of `dst` is written (the copies of the group tile it, checked by the caller).
+fn copy_group(
+    rows: &mut [Table],
+    r0: usize,
+    dst: &mut [std::mem::MaybeUninit<XTick>],
+    d0: usize,
+    cps: &[TickCopy],
+) {
+    for c in cps {
+        let from = &rows[c.r - r0].ticks[c.src..c.src + c.n];
+        for (d, x) in dst[c.dst - d0..c.dst - d0 + c.n].iter_mut().zip(from) {
+            d.write(*x);
+        }
+    }
+    for t in rows.iter_mut() {
+        *t = Table::default();
+    }
+}
+
 fn placeholder(sg: &TSig, kid: u32) -> Sig {
     Sig {
         sig_ms: sg.ms,
@@ -461,11 +489,36 @@ pub struct BatchStat {
 }
 
 impl Batch {
+    #[cfg(test)]
     pub(super) fn from_built(
+        tmpl: Meta,
+        cfgs: Vec<CfgMeta>,
+        plan: &Plan,
+        built: Vec<Table>,
+    ) -> Result<Batch> {
+        Batch::from_built_par(tmpl, cfgs, plan, built, 1)
+    }
+
+    /// The union table of the built rows. Pass 1 (one thread, rows in order) decides the class and the level id of every row and lays out its SIG row and lots, with the offsets of the ticks and the funding
+    /// exactly as appending the rows one after another would; pass 2 copies the ticks, which are all of the volume, on `threads` threads, each a run of rows into its own part of the union array, and frees the row
+    /// tables there. The result is the same bytes for any `threads`.
+    pub(super) fn from_built_par(
+        tmpl: Meta,
+        cfgs: Vec<CfgMeta>,
+        plan: &Plan,
+        built: Vec<Table>,
+        threads: usize,
+    ) -> Result<Batch> {
+        Batch::from_built_cfg(tmpl, cfgs, plan, built, (threads, 1 << 16))
+    }
+
+    /// `from_built_par` with the least number of ticks for which more than one thread is used given too (the tests set it to 0).
+    pub(super) fn from_built_cfg(
         tmpl: Meta,
         mut cfgs: Vec<CfgMeta>,
         plan: &Plan,
-        built: Vec<Table>,
+        mut built: Vec<Table>,
+        (threads, par_min): (usize, usize),
     ) -> Result<Batch> {
         let nr = plan.rows.len();
         if built.len() != nr {
@@ -478,13 +531,42 @@ impl Batch {
         sup.meta.entry_line = "batch".into();
         let mut cls = Vec::with_capacity(nr);
         let mut kids: HashMap<(u16, u32, bool), u32> = HashMap::new();
-        for (r, t) in built.into_iter().enumerate() {
+        let mut cps: Vec<TickCopy> = Vec::new();
+        let mut nt = 0usize;
+        for (r, t) in built.iter().enumerate() {
             let sg = &plan.rows[r];
             let nk = kids.len() as u32;
             let kid = *kids.entry((sg.sym, sg.level, sg.sw.own)).or_insert(nk);
             if plan.walk[r] {
                 if t.sigs.len() == 1 {
-                    append_row(&mut sup, &t, 0, kid)?;
+                    let s = &t.sigs[0];
+                    if s.lot_lo == u32::MAX {
+                        bail!("xgrid batch: row {r} has no lots (a dropped form where a walked row is needed)");
+                    }
+                    let lot_lo = sup.lots.len() as u32;
+                    for k in 0..2 {
+                        let mut l = t.lots[s.lot_lo as usize + k].clone();
+                        if l.present != 0 {
+                            let n = (l.tick_hi - l.tick_lo) as usize;
+                            cps.push(TickCopy {
+                                r,
+                                src: l.tick_lo as usize,
+                                dst: nt,
+                                n,
+                            });
+                            (l.tick_lo, l.tick_hi) = (nt as u32, (nt + n) as u32);
+                            nt += n;
+                            let m = sup.fund.len() as u32;
+                            sup.fund
+                                .extend_from_slice(&t.fund[l.fund_lo as usize..l.fund_hi as usize]);
+                            (l.fund_lo, l.fund_hi) = (m, sup.fund.len() as u32);
+                        }
+                        sup.lots.push(l);
+                    }
+                    let mut ns = s.clone();
+                    ns.kid = kid;
+                    ns.lot_lo = lot_lo;
+                    sup.sigs.push(ns);
                     cls.push(
                         C_OK | if t.meta.n_ref_mismatch_entry > 0 {
                             C_REFMIS
@@ -506,9 +588,9 @@ impl Batch {
             } else {
                 let mut s = t
                     .sigs
-                    .into_iter()
-                    .next()
-                    .context("xgrid batch: a dropped row built to nothing")?;
+                    .first()
+                    .context("xgrid batch: a dropped row built to nothing")?
+                    .clone();
                 s.kid = kid;
                 cls.push(if s.flags & F_WOULD != 0 {
                     C_OK
@@ -518,6 +600,50 @@ impl Batch {
                 sup.sigs.push(s);
             }
         }
+        // pass 2: runs of rows with about the same number of ticks, one run per thread
+        let mut ticks: Vec<XTick> = Vec::with_capacity(nt);
+        let nthr = if nt < par_min {
+            1
+        } else {
+            threads.clamp(1, 16)
+        };
+        let mut cuts = vec![0usize]; // the first row of each run
+        for g in 1..nthr {
+            let want = nt * g / nthr;
+            let at = cps.partition_point(|c| c.dst + c.n <= want);
+            let r = cps.get(at).map_or(nr, |c| c.r);
+            if r > *cuts.last().unwrap_or(&0) {
+                cuts.push(r);
+            }
+        }
+        cuts.push(nr);
+        {
+            let mut spare = &mut ticks.spare_capacity_mut()[..nt];
+            let mut rest: &mut [Table] = &mut built;
+            let (mut r0, mut d0, mut c0) = (0usize, 0usize, 0usize);
+            std::thread::scope(|sc| {
+                for w in cuts.windows(2) {
+                    let r1 = w[1];
+                    let c1 = c0 + cps[c0..].partition_point(|c| c.r < r1);
+                    let d1 = cps.get(c1).map_or(nt, |c| c.dst);
+                    let (rows, rr) = std::mem::take(&mut rest).split_at_mut(r1 - r0);
+                    let (dst, dr) = std::mem::take(&mut spare).split_at_mut(d1 - d0);
+                    (rest, spare) = (rr, dr);
+                    let group = &cps[c0..c1];
+                    let (gr0, gd0) = (r0, d0);
+                    if r1 == nr {
+                        copy_group(rows, gr0, dst, gd0, group);
+                    } else {
+                        sc.spawn(move || copy_group(rows, gr0, dst, gd0, group));
+                    }
+                    (r0, d0, c0) = (r1, d1, c1);
+                }
+            });
+        }
+        // SAFETY: the runs tile `0..nt` (each ends where the next starts, the last at `nt`), the copies of a run tile its part (their `dst` are the running sums of `n`), and `copy_group` writes every element of
+        // every copy, so all `nt` elements are initialised.
+        unsafe { ticks.set_len(nt) };
+        sup.ticks = ticks.into();
         let mut b = Batch {
             tmpl,
             cfgs: Vec::new(),
@@ -664,8 +790,13 @@ impl Batch {
 
     /// `xbatch.json`, `xmask.bin` and the union table in `super/` of `dir`.
     pub fn write(&self, dir: &Path) -> Result<()> {
+        self.write_with(dir, 1)
+    }
+
+    /// `write` with `threads` workers for the big files of the union table (the same bytes for any number).
+    pub fn write_with(&self, dir: &Path, threads: usize) -> Result<()> {
         fs::create_dir_all(dir)?;
-        self.sup.write(&dir.join("super"))?;
+        self.sup.write_with(&dir.join("super"), threads)?;
         let j = BatchJson {
             format: BATCH_FORMAT.into(),
             n_rows: self.n_rows(),
@@ -792,10 +923,41 @@ pub fn build_batch(inp: &BatchIn, threads: usize) -> Result<(Batch, BatchStat)> 
     let pl = plan(&inp.cfgs)?;
     let work: Vec<usize> = (0..pl.rows.len()).collect();
     let (rc, ctx) = (rowcache::get(), row_ctx(inp));
-    let built = par_map(&work, threads, |&r| {
-        row_build_with(rc, &ctx, inp, &pl.rows[r], !pl.walk[r])
+    let tl = super::table::xtimes().then(|| Mutex::new(Vec::<(f64, f64, usize)>::new()));
+    let t_rows = Instant::now();
+    let order = work_order(inp, &pl, threads);
+    let res = par_map(&order, threads, |&r| {
+        let s = t_rows.elapsed().as_secs_f64();
+        let t = row_build_with(rc, &ctx, inp, &pl.rows[r], !pl.walk[r]);
+        if let Some(m) = &tl {
+            if let Ok(mut g) = m.lock() {
+                g.push((s, t_rows.elapsed().as_secs_f64(), r));
+            }
+        }
+        t
     });
-    let built: Vec<Table> = built.into_iter().collect::<Result<_>>()?;
+    // the results come back in the order the rows were handed out; put each in the place of its row (the first error in the order of the rows, as before)
+    let mut slots: Vec<Option<Result<Table>>> = (0..work.len()).map(|_| None).collect();
+    for (r, t) in order.iter().zip(res) {
+        slots[*r] = Some(t);
+    }
+    let built: Vec<Table> = slots
+        .into_iter()
+        .map(|t| t.context("xgrid batch: a row was not built"))
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .collect::<Result<_>>()?;
+    if let Some(m) = tl {
+        let iv = m.into_inner().unwrap_or_default();
+        xtimes_rows(
+            &iv,
+            &pl.rows,
+            inp.syms,
+            threads,
+            t_rows.elapsed().as_secs_f64(),
+        );
+    }
+    let t_from = Instant::now();
     let cfgs: Vec<CfgMeta> = inp
         .cfgs
         .iter()
@@ -805,7 +967,13 @@ pub fn build_batch(inp: &BatchIn, threads: usize) -> Result<(Batch, BatchStat)> 
             ..CfgMeta::default()
         })
         .collect();
-    let b = Batch::from_built(tmpl, cfgs, &pl, built)?;
+    let b = Batch::from_built_par(tmpl, cfgs, &pl, built, threads)?;
+    if super::table::xtimes() {
+        eprintln!(
+            "xtimes batch: from_built {:.3} s",
+            t_from.elapsed().as_secs_f64()
+        );
+    }
     let walked_rows = (0..b.n_rows())
         .filter(|&r| pl.walk[r] && b.cls[r] & C_CLASS == C_OK)
         .count();
@@ -827,6 +995,83 @@ pub fn build_batch(inp: &BatchIn, threads: usize) -> Result<(Batch, BatchStat)> 
         build_s: t0.elapsed().as_secs_f64(),
     };
     Ok((b, st))
+}
+
+/// Days after the signal's day whose files a row's walk can read (the 72 h horizon).
+const WEIGHT_DAYS: usize = 3;
+
+/// The order in which the rows are handed to the workers: the `2 × threads` rows whose days (the signal's and the next ones) have the biggest source files first, the heaviest first, then every other row in the
+/// order of the plan. A row's walk is as long as the trades of its days, and a heavy row that starts last runs alone at the end of the stage; the rest stay in plan order, which keeps the rows that read the same
+/// coin-day together (the day cache). Only the order of the work changes: each row is built from itself alone and its table goes to its own place. A source with no file sizes gives the plan order.
+fn work_order(inp: &BatchIn, pl: &Plan, threads: usize) -> Vec<usize> {
+    let n = pl.rows.len();
+    let first = (2 * threads).min(n);
+    if first == 0 || threads < 2 {
+        return (0..n).collect();
+    }
+    let w: Vec<u64> = (0..n)
+        .map(|r| {
+            let sg = &pl.rows[r];
+            let name = &inp.syms[usize::from(sg.sym)].name;
+            (0..=WEIGHT_DAYS)
+                .map(|k| inp.src.day_weight(name, usize::from(sg.day) + k))
+                .sum()
+        })
+        .collect();
+    let mut by: Vec<usize> = (0..n).collect();
+    by.sort_by(|&a, &b| w[b].cmp(&w[a]).then(a.cmp(&b)));
+    let head: HashSet<usize> = by[..first].iter().copied().filter(|&r| w[r] > 0).collect();
+    let mut order: Vec<usize> = by[..first]
+        .iter()
+        .copied()
+        .filter(|r| head.contains(r))
+        .collect();
+    order.extend((0..n).filter(|r| !head.contains(r)));
+    order
+}
+
+/// `P42_XTIMES=1`: how the row stage of `build_batch` ends — `iv` = (start s, end s, row) of every row, `wall` = the stage's wall. Prints the time from which fewer than 3 rows were in flight and the heaviest rows.
+fn xtimes_rows(iv: &[(f64, f64, usize)], rows: &[TSig], syms: &[Sym], threads: usize, wall: f64) {
+    let mut ev: Vec<(f64, i32)> = iv.iter().flat_map(|&(a, b, _)| [(a, 1), (b, -1)]).collect();
+    ev.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)));
+    let (mut cur, mut last3, mut low) = (0i32, 0.0f64, 0.0f64);
+    let mut prev = 0.0f64;
+    for &(t, d) in &ev {
+        if cur < 3 && prev < wall {
+            low += t - prev;
+        }
+        if cur >= 3 {
+            last3 = t;
+        }
+        cur += d;
+        prev = t;
+    }
+    let mut heavy: Vec<&(f64, f64, usize)> = iv.iter().collect();
+    heavy.sort_by(|x, y| (y.1 - y.0).total_cmp(&(x.1 - x.0)));
+    let top: Vec<String> = heavy
+        .iter()
+        .take(3)
+        .map(|&&(a, b, r)| {
+            format!(
+                "{} {:.3} s (start {:.3})",
+                syms.get(usize::from(rows[r].sym))
+                    .map_or("?", |s| s.name.as_str()),
+                b - a,
+                a
+            )
+        })
+        .collect();
+    let sum: f64 = iv.iter().map(|x| x.1 - x.0).sum();
+    eprintln!(
+        "xtimes rows: {} rows on {} threads, wall {:.3} s, row-seconds {:.3}, fewer than 3 rows in flight {:.3} s (the last time 3+ ran: {:.3} s), heaviest: {}",
+        iv.len(),
+        threads,
+        wall,
+        sum,
+        low,
+        last3,
+        top.join("; ")
+    );
 }
 
 /// First difference of two files, named by the section of the table format.
@@ -937,7 +1182,7 @@ pub fn check(b: &Batch, inp: &BatchIn, scratch: &Path, threads: usize) -> Result
 pub fn hook(dir: &Path, inp: &BatchIn, threads: usize, check_scratch: Option<&Path>) -> Result<()> {
     let (b, st) = build_batch(inp, threads)?;
     let t1 = Instant::now();
-    b.write(dir)?;
+    b.write_with(dir, threads)?;
     let sz = |f: &str| fs::metadata(dir.join(f)).map_or(0, |m| m.len());
     eprintln!(
         "xgrid batch {}: configs {}, stream rows {} (sum), union rows {} ({:.2} per row), walked rows {} against {} walked by single tables ({:.2}x), dropped-only rows {}, ticks {}, funding {}; built in {:.2} s on {} threads, written in {:.2} s ({:.1} MB)",

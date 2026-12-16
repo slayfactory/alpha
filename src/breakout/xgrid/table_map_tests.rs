@@ -2,6 +2,7 @@
 //! the converter; the columns' copy-on-write; the heap form of other platforms.
 
 use super::map::{self, Col, Conv, MAP_FILE};
+use super::parwrite::Cfg;
 use super::{build_idx, walk_tape, Fnd, Lot, Sig, Table, F_DROPPED};
 use std::fs;
 use std::path::PathBuf;
@@ -482,4 +483,55 @@ fn the_layout_print_follows_the_index() {
     // the print is a function of what `LotIdx::build` makes: it is stable between calls and nonzero
     assert_eq!(map::idx_print(), map::idx_print());
     assert_ne!(map::idx_print(), 0);
+}
+
+/// TK-1115: `xtable.bin` and `xtable.xm` written as pieces by several workers are, byte for byte, what the sequential writer of before wrote (`body_bytes`, `map_image_ref`), for any piece size.
+#[test]
+fn the_piece_writer_is_the_sequential_writer() {
+    for (seed, nsig) in [(1u64, 0usize), (2, 1), (3, 25), (7, 200), (9, 600)] {
+        let t = table(seed, nsig);
+        let d = tmp(&format!("pieces-{seed}"));
+        fs::create_dir_all(&d).unwrap();
+        let want_bin = t.body_bytes();
+        for (threads, piece) in [
+            (1usize, 1usize << 20),
+            (1, 100),
+            (3, 100),
+            (4, 4096),
+            (8, 1),
+        ] {
+            let cfg = Cfg {
+                threads,
+                piece,
+                par_min: 0,
+            };
+            t.write_bin_cfg(&d, &cfg).unwrap();
+            let got = fs::read(d.join("xtable.bin")).unwrap();
+            assert!(
+                got == want_bin,
+                "seed {seed}, {threads} threads, piece {piece}: xtable.bin differs"
+            );
+        }
+        let json = t.write_bin(&d).unwrap();
+        let key = map::bin_key(&d.join("xtable.bin")).unwrap().unwrap();
+        let want = map::map_image_ref(&t, &json, key);
+        assert!(want.len() >= 512);
+        for (threads, piece) in [
+            (1usize, 1usize << 20),
+            (1, 100),
+            (3, 100),
+            (4, 4096),
+            (8, 1),
+        ] {
+            let cfg = Cfg {
+                threads,
+                piece,
+                par_min: 0,
+            };
+            map::write_map_cfg(&d, &t, &json, Some(key), &cfg).unwrap();
+            let got = fs::read(d.join(MAP_FILE)).unwrap();
+            assert!(got == want, "seed {seed}, {threads} threads, piece {piece}: xtable.xm differs ({} bytes against {})", got.len(), want.len());
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
 }

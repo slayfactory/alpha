@@ -235,6 +235,11 @@ fn world(rng: &mut Rng, n: usize) -> World {
 }
 
 fn batch_of(w: &World, tmpl: &Meta) -> Batch {
+    batch_cfg(w, tmpl, (1, 1 << 16))
+}
+
+/// The batch with the union table assembled on `threads` threads from `par_min` ticks (`Batch::from_built_cfg`).
+fn batch_cfg(w: &World, tmpl: &Meta, par: (usize, usize)) -> Batch {
     let cfgs: Vec<CfgIn> = (0..w.ids.len())
         .map(|i| CfgIn {
             id: &w.ids[i],
@@ -256,7 +261,7 @@ fn batch_of(w: &World, tmpl: &Meta) -> Batch {
             ..CfgMeta::default()
         })
         .collect();
-    Batch::from_built(tmpl.clone(), metas, &pl, built).unwrap()
+    Batch::from_built_cfg(tmpl.clone(), metas, &pl, built, par).unwrap()
 }
 
 fn bytes_of(t: &Table, tag: &str) -> (Vec<u8>, Vec<u8>) {
@@ -282,6 +287,46 @@ fn all_equal(w: &World, b: &Batch, tmpl: &Meta, tag: &str) {
             first_diff(&wb, &gb)
         );
         assert!(wj == gj, "{tag} config {i}: xtable.json differs");
+    }
+}
+
+/// TK-1115: the union table assembled on several threads is, byte for byte, the one assembled on one (the rows' ticks copied by runs of rows into their own parts of the array).
+#[test]
+fn parallel_union_is_the_serial_union() {
+    let mut rng = Rng(0x1234_5678_9abc_def1);
+    let tmpl = Meta {
+        window: "tw".into(),
+        format: "xgrid-table v1".into(),
+        ..Meta::default()
+    };
+    for round in 0..5 {
+        let w = world(&mut rng, 1 + round * 3);
+        let serial = batch_cfg(&w, &tmpl, (1, usize::MAX));
+        assert!(serial.sup.ticks.len() > 0, "the world has ticks");
+        let (sb, sj) = bytes_of(&serial.sup, &format!("pu{round}-s"));
+        for threads in [2usize, 3, 5, 8, 16] {
+            let par = batch_cfg(&w, &tmpl, (threads, 0));
+            assert_eq!(
+                serial.cls, par.cls,
+                "round {round}, {threads} threads: classes"
+            );
+            let (pb, pj) = bytes_of(&par.sup, &format!("pu{round}-p{threads}"));
+            assert!(
+                sb == pb,
+                "round {round}, {threads} threads: xtable.bin differs: {:?}",
+                first_diff(&sb, &pb)
+            );
+            assert!(
+                sj == pj,
+                "round {round}, {threads} threads: xtable.json differs"
+            );
+        }
+        all_equal(
+            &w,
+            &batch_cfg(&w, &tmpl, (4, 0)),
+            &tmpl,
+            &format!("pu{round}"),
+        );
     }
 }
 

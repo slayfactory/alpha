@@ -18,8 +18,10 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
-use std::io::Write;
 use std::path::Path;
+use std::time::Instant;
+
+use super::parwrite;
 
 #[path = "table_map.rs"]
 pub mod map;
@@ -28,6 +30,12 @@ pub use map::Col;
 #[cfg(test)]
 #[path = "table_map_tests.rs"]
 mod table_map_tests;
+
+/// `P42_XTIMES=1` (TK-1115): the timers of the table stages on stderr; no effect on any file.
+pub fn xtimes() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("P42_XTIMES").is_some())
+}
 
 pub const MAGIC: [u8; 4] = *b"XGT1";
 pub const VERSION: u32 = 1;
@@ -173,20 +181,61 @@ pub struct Table {
     pub fund: Vec<Fnd>,
 }
 
-fn w64(b: &mut Vec<u8>, v: i64) {
-    b.extend_from_slice(&v.to_le_bytes());
-}
-fn wf(b: &mut Vec<u8>, v: f64) {
-    b.extend_from_slice(&v.to_le_bytes());
-}
 fn w32(b: &mut Vec<u8>, v: u32) {
     b.extend_from_slice(&v.to_le_bytes());
 }
-fn wi32(b: &mut Vec<u8>, v: i32) {
-    b.extend_from_slice(&v.to_le_bytes());
+/// The rows of a table as bytes (`xtable.bin` and, but for the lot, the mapped copy): each row is `size` bytes, little endian, the padding zero. `o` is the row's slice, zeros to start with.
+pub(super) fn enc_sig(s: &Sig, o: &mut [u8]) {
+    o[0..8].copy_from_slice(&s.sig_ms.to_le_bytes());
+    o[8..16].copy_from_slice(&s.lp.to_le_bytes());
+    o[16..24].copy_from_slice(&s.unit_tp.to_le_bytes());
+    o[24..32].copy_from_slice(&s.unit_tr.to_le_bytes());
+    o[32..40].copy_from_slice(&s.ref_net.to_le_bytes());
+    o[40..48].copy_from_slice(&s.ref_exit_ms.to_le_bytes());
+    o[48..52].copy_from_slice(&s.level.to_le_bytes());
+    o[52..56].copy_from_slice(&s.lot_lo.to_le_bytes());
+    o[56..60].copy_from_slice(&s.kid.to_le_bytes());
+    o[60..64].copy_from_slice(&s.ent_day.to_le_bytes());
+    o[64..66].copy_from_slice(&s.sym.to_le_bytes());
+    o[66..68].copy_from_slice(&s.flags.to_le_bytes());
+    o[68] = s.ref_kind;
 }
-fn w16(b: &mut Vec<u8>, v: u16) {
-    b.extend_from_slice(&v.to_le_bytes());
+
+fn enc_lot(l: &Lot, o: &mut [u8]) {
+    o[0..4].copy_from_slice(&[l.present, l.imm, l.eod, l.pre]);
+    o[4..12].copy_from_slice(&l.entry_ms.to_le_bytes());
+    o[12..20].copy_from_slice(&l.p0.to_le_bytes());
+    o[20..28].copy_from_slice(&l.e.to_le_bytes());
+    o[28..36].copy_from_slice(&l.trig_ms.to_le_bytes());
+    o[36..44].copy_from_slice(&l.last_ms.to_le_bytes());
+    o[44..52].copy_from_slice(&l.last_p.to_le_bytes());
+    o[52..56].copy_from_slice(&l.tick_lo.to_le_bytes());
+    o[56..60].copy_from_slice(&l.tick_hi.to_le_bytes());
+    o[60..64].copy_from_slice(&l.fund_lo.to_le_bytes());
+    o[64..68].copy_from_slice(&l.fund_hi.to_le_bytes());
+}
+
+pub(super) fn enc_tick(t: &XTick, o: &mut [u8]) {
+    o[0..4].copy_from_slice(&t.seq.to_le_bytes());
+    o[4] = t.kind;
+    o[8..16].copy_from_slice(&t.ms.to_le_bytes());
+    o[16..24].copy_from_slice(&t.p.to_le_bytes());
+    o[24..28].copy_from_slice(&t.xseq.to_le_bytes());
+    o[32..40].copy_from_slice(&t.xms.to_le_bytes());
+    o[40..48].copy_from_slice(&t.xp.to_le_bytes());
+}
+
+pub(super) fn enc_fund(f: &Fnd, o: &mut [u8]) {
+    o[0..8].copy_from_slice(&f.ms.to_le_bytes());
+    o[8..16].copy_from_slice(&f.rate_e8.to_le_bytes());
+    o[16..24].copy_from_slice(&f.mark.to_le_bytes());
+}
+
+/// `rows` as consecutive `size`-byte rows of `b` (`rows.len() * size` bytes), by the encoder `enc`.
+pub(super) fn enc_rows<T>(b: &mut [u8], rows: &[T], size: usize, enc: fn(&T, &mut [u8])) {
+    for (r, o) in rows.iter().zip(b.chunks_exact_mut(size)) {
+        enc(r, o);
+    }
 }
 
 struct Rd<'a> {
@@ -230,13 +279,36 @@ impl Table {
     /// `xtable.json` + `xtable.bin` into `dir`, then the mapped copy `xtable.xm` (`table_map.rs`; the derived form the evaluator opens without a parse). A map left from an earlier write
     /// is removed first, so a write that stops half way never leaves a map beside a newer `xtable.bin`.
     pub fn write(&self, dir: &Path) -> Result<()> {
-        let json = self.write_bin(dir)?;
-        map::write_map(dir, self, &json)?;
+        self.write_with(dir, 1)
+    }
+
+    /// `write` with `threads` workers for the two big files (`parwrite.rs`): the same bytes for any number of workers.
+    pub fn write_with(&self, dir: &Path, threads: usize) -> Result<()> {
+        let t0 = Instant::now();
+        let json = self.write_bin_with(dir, threads)?;
+        let t1 = Instant::now();
+        map::write_map_with(dir, self, &json, threads)?;
+        if xtimes() {
+            eprintln!(
+                "xtimes table write: bin {:.3} s, map {:.3} s ({threads} threads)",
+                (t1 - t0).as_secs_f64(),
+                t1.elapsed().as_secs_f64()
+            );
+        }
         Ok(())
     }
 
     /// The old format only (`xtable.json` + `xtable.bin`); returns the bytes of the json (what the map's header is tied to).
     pub fn write_bin(&self, dir: &Path) -> Result<Vec<u8>> {
+        self.write_bin_with(dir, 1)
+    }
+
+    /// `write_bin` with `threads` workers: the file is the bytes of `body_bytes`, cut into pieces that the workers encode and write (`parwrite.rs`).
+    pub fn write_bin_with(&self, dir: &Path, threads: usize) -> Result<Vec<u8>> {
+        self.write_bin_cfg(dir, &parwrite::Cfg::of(threads))
+    }
+
+    pub(super) fn write_bin_cfg(&self, dir: &Path, cfg: &parwrite::Cfg) -> Result<Vec<u8>> {
         fs::create_dir_all(dir)?;
         map::remove_map(dir)?;
         let mut m = self.meta.clone();
@@ -246,10 +318,62 @@ impl Table {
         m.n_fund = self.fund.len();
         let json = serde_json::to_vec_pretty(&m)?;
         fs::write(dir.join("xtable.json"), &json)?;
-        let b = self.body_bytes();
-        let mut f = fs::File::create(dir.join("xtable.bin"))?;
-        f.write_all(&b)?;
+        let t0 = Instant::now();
+        let f = fs::File::create(dir.join("xtable.bin"))?;
+        // the pieces: the header, then the signal rows, the lots, the ticks and the funding rows, each cut into runs of rows
+        let head = self.body_head();
+        let mut at = head.len() as u64;
+        let mut pieces = vec![parwrite::Piece {
+            off: 0,
+            len: head.len(),
+        }];
+        let mut what: Vec<(u8, usize, usize)> = vec![(0, 0, 0)];
+        for (kind, n, size) in [
+            (1u8, self.sigs.len(), SIG_BYTES),
+            (2, self.lots.len(), LOT_BYTES),
+            (3, self.ticks.len(), TICK_BYTES),
+            (4, self.fund.len(), FUND_BYTES),
+        ] {
+            for (p, first, k) in parwrite::cut(at, n, size, cfg.piece) {
+                pieces.push(p);
+                what.push((kind, first, k));
+            }
+            at += (n * size) as u64;
+        }
+        f.set_len(at)?;
+        let fill = |i: usize, b: &mut [u8]| {
+            let (kind, first, k) = what[i];
+            match kind {
+                0 => b.copy_from_slice(&head),
+                1 => enc_rows(b, &self.sigs[first..first + k], SIG_BYTES, enc_sig),
+                2 => enc_rows(b, &self.lots[first..first + k], LOT_BYTES, enc_lot),
+                3 => enc_rows(b, &self.ticks[first..first + k], TICK_BYTES, enc_tick),
+                _ => enc_rows(b, &self.fund[first..first + k], FUND_BYTES, enc_fund),
+            }
+        };
+        parwrite::write_pieces(&f, &pieces, cfg, &fill)?;
+        if xtimes() {
+            eprintln!(
+                "xtimes table bin: file {:.3} s ({} bytes, {} pieces, {} threads)",
+                t0.elapsed().as_secs_f64(),
+                at,
+                pieces.len(),
+                cfg.threads
+            );
+        }
         Ok(json)
+    }
+
+    /// The first 24 bytes of `xtable.bin`: the magic, the version and the four counts.
+    fn body_head(&self) -> Vec<u8> {
+        let mut b: Vec<u8> = Vec::with_capacity(24);
+        b.extend_from_slice(&MAGIC);
+        w32(&mut b, VERSION);
+        w32(&mut b, self.sigs.len() as u32);
+        w32(&mut b, self.lots.len() as u32);
+        w32(&mut b, self.ticks.len() as u32);
+        w32(&mut b, self.fund.len() as u32);
+        b
     }
 
     /// The bytes of `xtable.bin`: the magic, the counts, the signal rows, the lots, the ticks, the funding rows (also the payload of a row-cache record, `rowcache.rs`).
@@ -260,56 +384,28 @@ impl Table {
                 + self.ticks.len() * TICK_BYTES
                 + self.fund.len() * FUND_BYTES,
         );
-        b.extend_from_slice(&MAGIC);
-        w32(&mut b, VERSION);
-        w32(&mut b, self.sigs.len() as u32);
-        w32(&mut b, self.lots.len() as u32);
-        w32(&mut b, self.ticks.len() as u32);
-        w32(&mut b, self.fund.len() as u32);
-        for s in &self.sigs {
-            w64(&mut b, s.sig_ms);
-            w64(&mut b, s.lp);
-            w64(&mut b, s.unit_tp);
-            w64(&mut b, s.unit_tr);
-            wf(&mut b, s.ref_net);
-            w64(&mut b, s.ref_exit_ms);
-            w32(&mut b, s.level);
-            w32(&mut b, s.lot_lo);
-            w32(&mut b, s.kid);
-            wi32(&mut b, s.ent_day);
-            w16(&mut b, s.sym);
-            w16(&mut b, s.flags);
-            b.push(s.ref_kind);
-            b.extend_from_slice(&[0, 0, 0]);
+        b.extend_from_slice(&self.body_head());
+        for (n, size) in [
+            (self.sigs.len(), SIG_BYTES),
+            (self.lots.len(), LOT_BYTES),
+            (self.ticks.len(), TICK_BYTES),
+            (self.fund.len(), FUND_BYTES),
+        ] {
+            let at = b.len();
+            b.resize(at + n * size, 0);
         }
-        for l in &self.lots {
-            b.extend_from_slice(&[l.present, l.imm, l.eod, l.pre]);
-            w64(&mut b, l.entry_ms);
-            w64(&mut b, l.p0);
-            w64(&mut b, l.e);
-            w64(&mut b, l.trig_ms);
-            w64(&mut b, l.last_ms);
-            w64(&mut b, l.last_p);
-            w32(&mut b, l.tick_lo);
-            w32(&mut b, l.tick_hi);
-            w32(&mut b, l.fund_lo);
-            w32(&mut b, l.fund_hi);
-        }
-        for t in &self.ticks {
-            w32(&mut b, t.seq);
-            b.extend_from_slice(&[t.kind, 0, 0, 0]);
-            w64(&mut b, t.ms);
-            w64(&mut b, t.p);
-            w32(&mut b, t.xseq);
-            w32(&mut b, 0);
-            w64(&mut b, t.xms);
-            w64(&mut b, t.xp);
-        }
-        for f in &self.fund {
-            w64(&mut b, f.ms);
-            w64(&mut b, f.rate_e8);
-            w64(&mut b, f.mark);
-        }
+        let mut o = 24;
+        let n = self.sigs.len() * SIG_BYTES;
+        enc_rows(&mut b[o..o + n], &self.sigs, SIG_BYTES, enc_sig);
+        o += n;
+        let n = self.lots.len() * LOT_BYTES;
+        enc_rows(&mut b[o..o + n], &self.lots, LOT_BYTES, enc_lot);
+        o += n;
+        let n = self.ticks.len() * TICK_BYTES;
+        enc_rows(&mut b[o..o + n], &self.ticks, TICK_BYTES, enc_tick);
+        o += n;
+        let n = self.fund.len() * FUND_BYTES;
+        enc_rows(&mut b[o..o + n], &self.fund, FUND_BYTES, enc_fund);
         b
     }
 
@@ -450,15 +546,26 @@ impl Table {
 
 /// The index of every lot of a table (an absent lot has the empty default).
 pub fn build_idx(lots: &[Lot], ticks: &[XTick]) -> Vec<LotIdx> {
-    lots.iter()
-        .map(|l| {
-            if l.present != 0 {
-                LotIdx::build(l, &ticks[l.tick_lo as usize..l.tick_hi as usize])
-            } else {
-                LotIdx::default()
-            }
-        })
-        .collect()
+    build_idx_with(lots, ticks, (1, 0))
+}
+
+/// `build_idx` on `threads` threads once there are `min_ticks` ticks (a lot's index depends on its own ticks only): the same vector for any number of threads.
+pub fn build_idx_with(
+    lots: &[Lot],
+    ticks: &[XTick],
+    (threads, min_ticks): (usize, usize),
+) -> Vec<LotIdx> {
+    let one = |l: &Lot| {
+        if l.present != 0 {
+            LotIdx::build(l, &ticks[l.tick_lo as usize..l.tick_hi as usize])
+        } else {
+            LotIdx::default()
+        }
+    };
+    if threads <= 1 || ticks.len() < min_ticks {
+        return lots.iter().map(one).collect();
+    }
+    crate::breakout::par_map(lots, threads, one)
 }
 
 /// End of a lot's walk.
