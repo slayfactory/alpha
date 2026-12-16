@@ -5,7 +5,7 @@ description: "Engineering work in any project that has no project-level poteto-m
 
 # Poteto mode (portable)
 
-The chat that receives this skill is the **coordinator**. Workers and verifiers are native child agents (`~/.claude/agents/`: executor, verifier, critic, turbo-critic, reader, light; model and effort in their frontmatter), launched per `references/t3-runtime.md`. Project rules: the project's `AGENTS.md` / `CLAUDE.md`; where they name a check command, a handoff file or a trunk branch, those words win over the placeholders below. Paths are relative to this file's directory.
+The chat that receives this skill is the **coordinator**. Workers and verifiers are child agents (`~/.claude/agents/`: executor, verifier, critic, turbo-critic, reader, light; model and effort in their frontmatter) started by `mcp__t3-code__delegate_task` (a delegate child survives the coordinator's /clear; the native Agent only outside T3), launched per `references/t3-runtime.md`. Project rules: the project's `AGENTS.md` / `CLAUDE.md`; where they name a check command, a handoff file or a trunk branch, those words win over the placeholders below. Paths are relative to this file's directory.
 
 ## Token budget (read first)
 
@@ -30,8 +30,8 @@ Work within the owner's task. Reversible local changes: do them and verify. The 
 
 ## Child agents
 
-- Launch with the Agent tool: `subagent_type` = the agent, `description` = «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит; checked by the hook), `run_in_background: true`, `isolation: "worktree"` for an executor that writes code. Then end the turn: the completion arrives as a notification — no polling, no «waiting» lines to the owner.
-- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker. Executor effort: xhigh (the frontmatter, no parameter) is the default; `effort: high` only for a document / config / text edit with no complex computation (the hook refuses `high` when the brief names computing code); a research run or an analysis → xhigh; a large task → 2–4 parallel executors without asking.
+- Launch with `mcp__t3-code__delegate_task` (default; owner 16.12: «видимо мне подходят только делегейты»): `title` = «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит; checked by the hook), `mode: "async"`, `isolation: "worktree"` for an executor that writes code, `target.model` and `target.options.effort` from the role's frontmatter, brief line 1 `Child: <role>`, line 2 «Read `~/.claude/agents/<role>.md` and follow it». Outside T3 (plain CLI / headless) the native Agent tool: `subagent_type` = the agent, `description` = the title, `run_in_background: true`, `isolation: "worktree"`. Then end the turn: the completion arrives as a message `Delegated task <id> (<title>) [completed]: …` (a task notification for a native child) — no polling, no «waiting» lines to the owner.
+- Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker. Executor effort: xhigh (the frontmatter, passed as `target.options.effort`) is the default; `effort: high` only for a document / config / text edit with no complex computation (the hook refuses `high` when the brief names computing code); a research run or an analysis → xhigh; a large task → 2–4 parallel executors without asking.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's «done» is not evidence.
 - Fresh agent for new work, with consolidated scope. SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
 
