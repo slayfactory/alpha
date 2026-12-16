@@ -13,9 +13,10 @@ Same command line as `python3 idea_lib.py feat …`, plus `--cube <dir>`:
     w.btc(epoch_minutes)                                             BTCUSDT 1-min close of epoch minutes (float64, NaN = the day is not in the cube); `w.btc_close` the same as price e8 (0 = absent)
     w.path("last" | "hi" | "lo" | "sell" | "buy" | "cnt", bins=slice)   [n, 86400] the 1-s path of the 24 h after the entry (known only after the entry)
     w.fills(i, f_epoch_ms)                                           the exact exit fill of fire moments of row i (`xcols::fire_fill` on the index)
-    w.cube.rec("ent_ms" | "sig_ms" | "e8" | "p0" | "pre_end_ms" | "flags" | …)   per-row scalars (epoch ms, price e8);  w.cube.pre_known() / pre_after_sig() / pre_ok()
+    w.cube.rec("sig_ms" | "sym" | "flags")                           per-row scalars known at the signal (epoch ms; flag bits);  w.cube.pre_known() / pre_after_sig() / pre_ok() / pre1s_ok()
+    w.cube.rec("ent_ms" | "e8" | "p0" | "pre_end_ms" | "n_bins" | "tk_n" | "xs_n" | …)   the entry's record (e8 = the fill price of lot 1): class entry
 
-Look-ahead guard (a machine check on top of the lane's prefix probe): a feature that reads data after the signal (`w.path`, `w.fills`, `w.pre_raw`, a BTC minute that closes after the signal) must declare
+Look-ahead guard (a machine check on top of the lane's prefix probe): a feature that reads data after the signal (`w.path`, `w.fills`, `w.pre_raw`, a BTC minute that closes after the signal, any `w.cube.rec` field but `sig_ms` / `sym` / `flags`) must declare
 `KNOWN_AT = "entry"` (or `"fire"`) at the top of the file; a file that does so and keeps the default `"signal"` is refused. `w.btc` takes row-aligned minutes (`[n]` or `[n, k]`). The pre bars (masked) and the
 pre1s bins are the signal class.
 
@@ -35,6 +36,9 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "tk1116"))
 import idea_lib as L  # noqa: E402  (TK-1115 part L)
 from cube_lib import F_PRE1S_OK, F_PRE24_OK, F_PRE_AFTER_SIG, CubeSet  # noqa: E402
+
+
+SIGNAL_FIELDS = ("sig_ms", "sym", "flags")  # the per-row scalars known at the signal; the rest of the record is the entry's
 
 
 class CubeWin:
@@ -70,6 +74,9 @@ class CubeWin:
         return self._take(self._c.path(name), bins)
 
     def rec(self, name):
+        """A per-row scalar. `sig_ms`, `sym` and `flags` are the signal's; every other field (`ent_ms`, `e8` = the fill price of lot 1, `p0`, `pre_end_ms`, `n_bins`, the index counts `tk_n` / `xs_n` …) is data of the entry or later: the feature must declare `KNOWN_AT = "entry"`."""
+        if name not in SIGNAL_FIELDS:
+            self._g["post"] = True
         a = self._c.rows[name]
         return a if self._ident else a[self.rows]
 
@@ -172,7 +179,7 @@ def stamp(out, cubeset, guard):
         meta = json.load(f)
     meta["cube"] = {"root": os.path.abspath(cubeset.root), "windows": sorted(cubeset.w), "reads_after_signal": bool(guard["post"])}
     meta["known_at_check"] = (
-        meta.get("known_at_check", "") + " + cube reader guard (pre bars NaN after the signal, BTC minutes closed by the signal, path / fills / pre_raw only with KNOWN_AT = entry|fire)"
+        meta.get("known_at_check", "") + " + cube reader guard (pre bars NaN after the signal, BTC minutes closed by the signal, path / fills / pre_raw / rec fields other than sig_ms, sym, flags only with KNOWN_AT = entry|fire; the guard covers this API, not a read of the private `w.cube._c`)"
     ).strip(" +")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1)

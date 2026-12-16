@@ -108,3 +108,25 @@ def test_the_cube_must_belong_to_the_tables_of_the_set(lane, tmp_path):
     assert "rows_key zzz" in CF.check_supers(cs, f"w1={other}")[0]
     assert "not found" in CF.check_supers(cs, f"w1={none}")[0]
     assert "no window w9" in CF.check_supers(cs, f"w9={ok}")[0]
+
+
+def test_a_row_field_known_after_the_entry_is_refused_under_the_signal_class(lane, tmp_path):
+    """The verifier's return: `rec("e8")` (the fill price of lot 1), `p0`, `ent_ms`, `pre_end_ms` and the counts of the index are data of the entry or later; only `sig_ms`, `sym` and `flags` are the signal's."""
+    win, guard, _ = lane
+    names = list(win.cube._c.rec_dtype.names)
+    assert {"e8", "p0", "ent_ms", "pre_end_ms", "n_bins", "tk_n", "xs_n"} <= set(names)
+    for name in names:
+        guard["post"] = False
+        win.cube.rec(name)
+        assert guard["post"] == (name not in ("sig_ms", "sym", "flags")), name
+    for name in ("pre_ok", "pre1s_ok", "pre_after_sig"):  # the flag helpers are the signal class
+        guard["post"] = False
+        getattr(win.cube, name)()
+        assert not guard["post"], name
+    guard["post"] = False
+    body = '    return {"x": w.cube.rec("e8").astype(np.float64)}\n'
+    m = L.load_feature_module(feature_file(tmp_path, body, "signal"))
+    with pytest.raises(L.LaneError, match="KNOWN_AT"):
+        L.call_feature(m.feature, win)
+    m = L.load_feature_module(feature_file(tmp_path, body, "entry"))
+    assert L.call_feature(m.feature, win)["x"].shape == (2,)
