@@ -444,17 +444,6 @@ class Limit(Env):
         self.post(1, "mcp__t3-code__delegate_task", {"taskId": self.TASK + "0", "childThreadId": "thread:x"})
         self.assertEqual(len(live(self.sid)), 2)
 
-    def test_failure_event_is_registered_for_the_spawn_tools(self):
-        inst = importlib.util.spec_from_file_location("install_pf", os.path.join(ROOT, "tools", "portable-workflow", "install.py"))
-        mod = importlib.util.module_from_spec(inst)
-        inst.loader.exec_module(mod)
-        self.assertIn("PostToolUseFailure", [e for e, _ in mod.EVENTS])
-        for tool in CL.SPAWN_NAMES:
-            self.assertRegex(tool, mod.POST_FAIL)
-        self.assertNotRegex("Bash", mod.POST_FAIL)
-        hooks = json.load(open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8"))["hooks"]
-        self.assertEqual([g["matcher"] for g in hooks["PostToolUseFailure"]], [mod.POST_FAIL])
-
     def test_top_level_thread_tools_are_not_counted(self):
         for tool in ("mcp__t3-code__t3_thread_launch", "mcp__t3-code__create_threads"):
             self.assertNotIn(tool, CL.SPAWN_NAMES)

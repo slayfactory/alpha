@@ -769,6 +769,17 @@ class Matchers(unittest.TestCase):
             held = module_constants(os.path.join(PW_HOOKS, fname))[name]
             self.assertEqual({h.rsplit("__", 1)[-1] for h in held}, {f.rsplit("__", 1)[-1] for f in full}, (fname, name))
 
+    def test_failure_event_is_registered_for_the_spawn_tools(self):
+        """PostToolUseFailure frees the slot of a spawn that failed or was refused (child_limit.on_post_failure): both registrations carry it, for the spawn tools only."""
+        inst = load(INSTALL, "install_for_failure")
+        self.assertIn("PostToolUseFailure", [e for e, _ in inst.EVENTS])
+        hooks = json.load(open(SETTINGS, encoding="utf-8"))["hooks"]
+        self.assertEqual([g["matcher"] for g in hooks["PostToolUseFailure"]], [inst.POST_FAIL])
+        for tool in ("Agent", "Task", T3 + "delegate_task"):
+            self.assertRegex(tool, inst.POST_FAIL)
+        for tool in ("Bash", "SendMessage", T3 + "task_cancel"):
+            self.assertNotRegex(tool, inst.POST_FAIL)
+
     def test_each_matcher_starts_a_hook_for_every_tool_a_check_reads_and_for_no_other(self):
         pre, post = set(), set()
         for _key, (when, names) in CONSTANTS.items():
