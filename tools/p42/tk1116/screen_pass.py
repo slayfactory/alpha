@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """TK-1116: ONE screen pass over every level set of the re-run — `breakout grid --cells` per window, windows and level-set shards in parallel, one summary table, the pick list.
 
-  screen_pass.py --bin <alpha binary> --levels <levels.txt> --out <dir> [--items items.tsv] [--windows y08,n1,… | all] [--cells base | neigh | all]
-                 [--procs 4] [--threads 2] [--shards 1] [--cap-gb 2] [--base-id <id>]
+  screen_pass.py --bin <alpha binary> --levels <levels.txt> --out <dir> [--items items.tsv] [--windows y08,n1,… | all] [--cells base | neigh | axes | all]
+                 [--procs 4] [--threads 2] [--shards 1 | --split block] [--cap-gb 2] [--inv main | evar | long] [--side short | long] [--e-axis …] [--natr-axis …] [--t1h-axis …] [--t24-axis …]
+                 [--axes-ids id1,id2] [--resume]
+TK-1116 full pass: `--inv` takes the side and the axes of the run from `screen_lib.INVOCATIONS` (main / evar / long); the explicit flags override. `--axes-ids` = level sets that get the `axes` cell list
+while the rest get `--cells` (the base lines of the 398: every value of every axis of the run, one at a time). `--split block` makes a task of (window, block grid384 / tf15 / values / long) instead of a round-robin shard,
+heavy tasks first; `--resume` skips a task whose `done.json` exists (an interrupted pass). `plan.json` in <dir> holds the run's axes, side, sets and expected cells (`screen_coverage.py` reads it).
 
 Inputs: the levels file (`screen_levels.py`: `<id> <level keys> [filter keys]`), `items.tsv` (id, item, role; role base / value / old / old_no).
 Cells (`--cells`): `base` = the lane base cell (e 0.25, e2 0.05, natr_min 0.4, t1h 0.6, t24 20, fw 30 fx 240) — ONE cell a level set; `neigh` = the base cell + its 4 e and 3 e2 neighbours (8);
@@ -21,15 +25,18 @@ a pick is not a verdict. `neigh` cells are summarised on their own rows, only th
 """
 import argparse
 import concurrent.futures as cf
+import json
 import os
 import re
 import resource
 import subprocess
 import sys
 import time
+from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grid_gate as gg  # noqa: E402
+import screen_lib as sl  # noqa: E402
 
 LINE = re.compile(r"набор (\S+) \(№(\d+)\): записей (\d+) → слотов (\d+), исходов посчитано (\d+), клеток (\d+); "
                   r"строки ([\d.]+) с, таблица ([\d.]+) с, клетки ([\d.]+) с, итого ([\d.]+) с")
@@ -41,19 +48,6 @@ def busy_jiffies():
     return (sum(v[:3]) + v[5] + v[6] + (v[7] if len(v) > 7 else 0)) / os.sysconf("SC_CLK_TCK")
 
 
-def cell_list(mode, fresh):
-    base = gg.BASE_CELL[:5] + (0,) if fresh else gg.BASE_CELL
-    if mode == "base":
-        return [base]
-    cells = [base]
-    cells += [(e,) + base[1:] for e in range(5) if e != base[0]]
-    cells += [base[:1] + (e2,) + base[2:] for e2 in range(4) if e2 != base[1]]
-    if mode == "axes":   # every value of every cell axis one at a time (the on-axis B1-CA values of the 398)
-        for ax in (2, 3, 4):
-            cells += [base[:ax] + (v,) + base[ax + 1:] for v in range(gg.SIZES[ax]) if v != base[ax]]
-    return cells
-
-
 def read_levels(path):
     sets = []
     for ln in open(path):
@@ -63,29 +57,32 @@ def read_levels(path):
     return sets
 
 
-def task_run(a, w, k, sets, env_w, segs, mode):
-    d = f"{a.out}/{w}/s{k}"
+def task_run(a, plan, w, name, sets, env_w, segs):
+    d = f"{a.out}/{w}/{name}"
     os.makedirs(d, exist_ok=True)
+    if a.resume and os.path.exists(f"{d}/done.json"):
+        j = json.load(open(f"{d}/done.json"))
+        return w, name, j["rc"], j["wall"], d
     open(f"{d}/levels.txt", "w").write("".join(ln + "\n" for _, ln in sets))
     cmd_cells = ""
-    if mode != "all":
-        with open(f"{d}/cells.txt", "w") as f:
-            for sid, ln in sets:
-                for c in cell_list(mode, "fh=" in ln):
-                    f.write(f"{sid} " + " ".join(map(str, c)) + "\n")
+    if a.cells != "all":
+        open(f"{d}/cells.txt", "w").write(sl.cells_text(sets, plan["axes_ids"], plan["axes_obj"], a.cells))
         cmd_cells = f"--cells {d}/cells.txt"
     segargs = " ".join(f"--seg {x}:{y}" for x, y in segs)
-    env = f"P42_T0={env_w['t0']} P42_SIDES=short"
+    env = f"P42_T0={env_w['t0']} P42_SIDES={plan['side']}"
+    sideargs = "--side long" if plan["side"] == "long" else ""
     cmd = (f"{env} {a.bin} breakout grid --cache {env_w['cache']} --trades {env_w['trades']} --symbols '{env_w['syms']}' --threads {a.threads} --cap-gb {a.cap_gb} "
            f"--tick-store {env_w['ticks']} --tick-store-cap-gb 2 --tick-store-min-free-gb 5 --graph {gg.GRAPH} --ftab @hot --levels {d}/levels.txt {segargs} "
-           f"--e-axis {','.join(map(str, gg.E_AXIS))} {cmd_cells} --out {d}/out > {d}/grid.log 2>&1")
+           f"{plan['axes_cli']} {sideargs} {cmd_cells} --out {d}/out > {d}/grid.log 2>&1")
     t = time.time()
     rc = subprocess.run(cmd, shell=True).returncode
-    return w, k, rc, time.time() - t, d
+    wall = time.time() - t
+    if rc == 0:
+        json.dump(dict(rc=rc, wall=wall), open(f"{d}/done.json", "w"))
+    return w, name, rc, wall, d
 
 
 def decode(d, nseg):
-    import json
     ax = json.load(open(f"{d}/out/axes.json"))
     return ax["levels"], gg.decode_cells(f"{d}/out/cells.bin", nseg, len(ax["levels"]))
 
@@ -133,12 +130,20 @@ def main():
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--shards", type=int, default=1)
+    ap.add_argument("--split", default="shard", choices=["shard", "block"])
     ap.add_argument("--cap-gb", type=int, default=2)
-    ap.add_argument("--pick-cell", default=",".join(map(str, gg.BASE_CELL)))
+    ap.add_argument("--inv", choices=sorted(sl.INVOCATIONS))
+    ap.add_argument("--side", choices=["short", "long"])
+    ap.add_argument("--e-axis")
+    ap.add_argument("--natr-axis")
+    ap.add_argument("--t1h-axis")
+    ap.add_argument("--t24-axis")
+    ap.add_argument("--axes-ids")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--pick-cell")
     a = ap.parse_args()
     wins = list(gg.OWN) if a.windows == "all" else a.windows.split(",")
     sets = read_levels(a.levels)
-    shards = [sets[k::a.shards] for k in range(a.shards)]
     items = {}
     if a.items:
         for ln in open(a.items):
@@ -147,19 +152,35 @@ def main():
                 items[p[0]] = (p[1], p[2])
     for sid, _ in sets:
         items.setdefault(sid, ("all", "value"))
+    plan = sl.plan_of(a.inv, a.side, a.e_axis, a.natr_axis, a.t1h_axis, a.t24_axis, a.axes_ids, sets)
+    if a.split == "block":
+        groups = {}
+        for sid, ln in sets:
+            groups.setdefault(sl.block_of(ln, items[sid][0], plan["side"]), []).append((sid, ln))
+        shards = list(groups.items())
+    else:
+        shards = [(f"s{k}", sets[k::a.shards]) for k in range(a.shards)]
     os.makedirs(a.out, exist_ok=True)
     envs = {w: gg.win_env(w) for w in wins}
     segs = {w: gg.seg_days(w, envs[w]["t0"]) for w in wins}
-    tasks = [(w, k, sh) for w in wins for k, sh in enumerate(shards) if sh]
+    days = {w: (date.fromisoformat(gg.OWN[w][1]) - date.fromisoformat(gg.OWN[w][0])).days + 1 for w in wins}
+    tasks = [(w, nm, sh) for w in wins for nm, sh in shards if sh]
+    tasks = sl.order_tasks(tasks, days)
+    pick_ix = tuple(int(x) for x in a.pick_cell.split(",")) if a.pick_cell else plan["axes_obj"].base_cell()
+    exp_all = sl.expected_cells(sets, plan["axes_ids"], plan["axes_obj"], a.cells if a.cells != "all" else "base")
+    json.dump(dict(inv=a.inv, side=plan["side"], axes=plan["axes_obj"].as_json(), axes_cli=plan["axes_cli"], cells_mode=a.cells, axes_ids=sorted(plan["axes_ids"]), windows=wins,
+                   sets=[sid for sid, _ in sets], blocks={nm: [sid for sid, _ in sh] for nm, sh in shards}, base_cell=list(pick_ix),
+                   expected_cells={sid: [list(c) for c in cs] for sid, cs in exp_all.items()} if a.cells != "all" else None),
+              open(f"{a.out}/plan.json", "w"))
     t0 = time.time()
     j0, c0 = busy_jiffies(), resource.getrusage(resource.RUSAGE_CHILDREN)
     done = []
     with cf.ThreadPoolExecutor(a.procs) as ex:
-        futs = [ex.submit(task_run, a, w, k, sh, envs[w], segs[w], a.cells) for w, k, sh in tasks]
+        futs = [ex.submit(task_run, a, plan, w, nm, sh, envs[w], segs[w]) for w, nm, sh in tasks]
         for f in cf.as_completed(futs):
             r = f.result()
             done.append(r)
-            print(f"task {r[0]} s{r[1]} rc={r[2]} wall {r[3]:.1f}s", flush=True)
+            print(f"task {r[0]} {r[1]} rc={r[2]} wall {r[3]:.1f}s", flush=True)
     wall = time.time() - t0
     j1, c1 = busy_jiffies(), resource.getrusage(resource.RUSAGE_CHILDREN)
     ours = (c1.ru_utime + c1.ru_stime) - (c0.ru_utime + c0.ru_stime)
@@ -167,28 +188,30 @@ def main():
     bad = [r for r in done if r[2] != 0]
     maxrss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1048576
     with open(f"{a.out}/screen-walls.tsv", "w") as f:
-        f.write("window\tshard\trc\twall_s\n" + "".join(f"{w}\t{k}\t{rc}\t{t:.1f}\n" for w, k, rc, t, _ in sorted(done)))
+        f.write("window\tblock\trc\twall_s\n" + "".join(f"{w}\t{nm}\t{rc}\t{t:.1f}\n" for w, nm, rc, t, _ in sorted(done)))
     if bad:
-        print("FAILED tasks:", [(r[0], r[1]) for r in bad])
-        return 1
-    # timing lines and cells
-    pick_ix = tuple(int(x) for x in a.pick_cell.split(","))
+        print("FAILED tasks:", [(r[0], r[1]) for r in bad])   # the tables below are still written from the tasks that finished (rc 1 at the end)
+    # timing lines and cells of the finished tasks
+    axo = plan["axes_obj"]
     cells_f = open(f"{a.out}/screen-cells.tsv", "w")
-    cells_f.write("window\tset\te\te2\tnatr\tt1h\tt24\twin\tseg\tn\tnt\tsum\tpeak\ttrough\tdd\tsq\n")
+    cells_f.write("window\tset\te\te2\tnatr\tt1h\tt24\twin\tseg\tn\tnt\tsum\tpeak\ttrough\tdd\tsq\te_v\te2_v\tnatr_v\tt1h_v\tt24_v\n")
     tim_f = open(f"{a.out}/screen-timing.tsv", "w")
-    tim_f.write("window\tset\trecords\tslots\toutcomes\tcells\trows_s\tcells_s\ttotal_s\n")
+    tim_f.write("window\tblock\tset\trecords\tslots\toutcomes\tcells\trows_s\tcells_s\ttotal_s\n")
     rows = {}
-    for w, k, rc, t, d in sorted(done):
+    for w, nm, rc, t, d in sorted(done):
+        if rc != 0:
+            continue
         for ln in open(f"{d}/grid.log", errors="replace"):
             m = LINE.search(ln)
             if m:
                 g = m.groups()
-                tim_f.write(f"{w}\t{g[0]}\t{g[2]}\t{g[3]}\t{g[4]}\t{g[5]}\t{g[6]}\t{g[8]}\t{g[9]}\n")
+                tim_f.write(f"{w}\t{nm}\t{g[0]}\t{g[2]}\t{g[3]}\t{g[4]}\t{g[5]}\t{g[6]}\t{g[8]}\t{g[9]}\n")
         ids, cb = decode(d, len(segs[w]))
         for (ls, ix), sg in cb.items():
             sid = ids[ls]
+            vals = "\t".join(f"{v:g}" for v in axo.values(ix))
             for si, s in enumerate(sg):
-                cells_f.write(f"{w}\t{sid}\t" + "\t".join(map(str, ix)) + f"\t{si}\t{s[0]}\t{s[1]}\t" + "\t".join(f"{x:.6f}" for x in s[2:]) + "\n")
+                cells_f.write(f"{w}\t{sid}\t" + "\t".join(map(str, ix)) + f"\t{si}\t{s[0]}\t{s[1]}\t" + "\t".join(f"{x:.6f}" for x in s[2:]) + f"\t{vals}\n")
             if ix == pick_ix:
                 rows.setdefault(sid, {})[w] = sg
     cells_f.close()
@@ -203,10 +226,11 @@ def main():
                 f.write(f"{sid}\t{items[sid][0]}\t{items[sid][1]}\t{len(full[sid])}\t{s['n']}\t{s['sm']:.4f}\t{s['posw']}\t{s['worst_seg']:.4f}\t{s['worst_dd']:.4f}\t{'; '.join(picks.get(sid, []))}\n")
     with open(f"{a.out}/screen-picks.tsv", "w") as f:
         f.write("item\tset\treasons\n" + "".join(f"{items[s][0]}\t{s}\t{'; '.join(r)}\n" for s, r in picks.items()))
-    print(f"SCREEN PASS: windows {len(wins)}, level sets {len(sets)}, cells/set {({'base': 1, 'neigh': 8, 'axes': 17}).get(a.cells, 19200)}, "
+    ncell = {"base": 1, "neigh": 8, "axes": "1+axes"}.get(a.cells, 19200)
+    print(f"SCREEN PASS: inv {a.inv or '-'} side {plan['side']}, windows {len(wins)}, level sets {len(sets)}, cells/set {ncell}, split {a.split}, "
           f"tasks {len(tasks)} (procs {a.procs} × threads {a.threads}, cap-gb {a.cap_gb}), wall {wall:.1f} s, our CPU {ours:.0f} s, foreign CPU {foreign:.1f} % of ours, "
-          f"largest process RSS {maxrss:.2f} GiB, picks {len(picks)}")
-    return 0
+          f"largest process RSS {maxrss:.2f} GiB, failed tasks {len(bad)}")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

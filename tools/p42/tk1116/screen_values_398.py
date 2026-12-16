@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """TK-1116: the level-set / exit lines of the 398 first-generation variants for the ONE screen pass (`screen_pass.py`), from the key count `build-keys-398.tsv` (`count_build_keys.py`).
 
-  screen_values_398.py <build-keys-398.tsv> <out values.tsv>
+  screen_values_398.py <build-keys-398.tsv> <out values.tsv> [--side long] [--ca-report]
 
 Every distinct build key of class B1-LS (level-set keys), B1-SIG (other signal keys) and B2 (exit keys outside xgrid's supported set) on the SHORT side (`grid` is short-only: side `S` of TK-493 and `both` of L-129)
 becomes the K0N base line with the changed keys (`n_bounce > 2` gets `lz=0`, the graph's `lz = 1` allows only 2) — one line `id <TAB> keys <TAB> item <TAB> role` for `screen_levels.py --values`;
 item = `<grid>:<side>`, role `value`, plus one `base` line per item (the K0N base itself). The old record's own value (`old`) and its old «no» (`old_no`) are NOT in the count file: the P5 / P6 rules stay silent until a roles file adds them.
-Class B1-CA (the cell axes e / e2 / natr_min / t1h / t24) are cells of the base line, not lines: `screen_pass.py --cells axes` computes every on-axis value of the base set; the off-axis values are listed
-by `--ca-report` (printed, one line a value) — they need a build until the axes of `breakout grid` take them.
+Class B1-CA (the cell axes e / e2 / natr_min / t1h / t24) are cells of the base line, not lines: `screen_pass.py --cells base --axes-ids <base lines>` computes every value of the run's axes of the base set;
+`--ca-report` prints the values that are off the DEFAULT axes of `breakout grid` (the off-axis 18 of `grid-cell-list.md` section 6); the full pass takes them through `--natr-axis / --t1h-axis / --t24-axis` (`screen_lib.INVOCATIONS`), no build.
+`--side long` writes the TK-493 long-side lines instead (side `L`; `values-398-long.tsv`; the grid runs them with `--side long`): `V_TK-493_L_<keys>` lines + the base `B_TK-493_L`.
 """
 import csv
 import sys
@@ -16,23 +17,41 @@ K0N_BASE = "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 nc24=190000 s=2.5 fa=s0004 fo=hi 
 AXES = {"e2": [0.0, 0.03, 0.05, 0.1], "natr_min": [0.1, 0.2, 0.3, 0.4], "t1h": [0.3, 0.4, 0.5, 0.6, 0.7], "t24": [20, 50, 100]}   # `e` takes any (0; 1) value of the run's --e-axis (<= 5)
 
 
+def variant_line(r):
+    """(id, level + filter line, item) of one non-CA build key row `r` of build-keys-398.tsv: the K0N base line with the changed keys (a changed key replaces the base's value of the same key)."""
+    keys = r["keys"]
+    if any(kv.startswith("n_bounce=") and float(kv.split("=")[1]) > 2 for kv in keys.split()):
+        keys += " lz=0"
+    ks = {kv.split("=")[0] for kv in keys.split()}
+    base = " ".join(kv for kv in K0N_BASE.split() if kv.split("=")[0] not in ks)
+    sid = f"V_{r['grid']}_{r['side']}_" + keys.replace(" ", "_").replace("=", "")
+    return sid, f"{base} {keys}", f"{r['grid']}:{r['side']}"
+
+
+def base_id(item):
+    return f"B_{item.replace(':', '_')}"
+
+
 def main(a):
     if len(a) < 2:
         print(__doc__)
         return 2
+    long = "--side" in a and a[a.index("--side") + 1] == "long"
+    want = "L" if long else None
     rows = list(csv.DictReader(open(a[0], encoding="utf-8"), delimiter="\t"))
     seen, out = set(), []
     items = []
-    ca_on, ca_off, long_side = 0, [], 0
+    ca_on, ca_off, skipped = 0, [], 0
     for r in rows:
         if r["cls"] not in ("B1-LS", "B1-SIG", "B2", "B1-CA") or r["build"] in seen:
             continue
         seen.add(r["build"])
-        if r["side"] == "L":
-            long_side += 1
+        if (r["side"] == "L") != (want == "L"):
+            skipped += 1
             continue
         item = f"{r['grid']}:{r['side']}"
         if r["cls"] == "B1-CA":
+            items.append(item)   # the base line of an item that has only cell keys is still needed
             for kv in r["keys"].split():
                 k, v = kv.split("=")
                 if k == "e" or (k in AXES and float(v) in [float(x) for x in AXES[k]]):
@@ -40,22 +59,17 @@ def main(a):
                 else:
                     ca_off.append(f"{item} {kv}")
             continue
-        keys = r["keys"]
-        if any(kv.startswith("n_bounce=") and float(kv.split("=")[1]) > 2 for kv in keys.split()):
-            keys += " lz=0"
-        # a changed key replaces the base's value of the same key
-        ks = {kv.split("=")[0] for kv in keys.split()}
-        base = " ".join(kv for kv in K0N_BASE.split() if kv.split("=")[0] not in ks)
-        sid = f"V_{r['grid']}_{r['side']}_" + keys.replace(" ", "_").replace("=", "")
-        out.append((sid, f"{base} {keys}", item, "value"))
+        sid, line, item = variant_line(r)
+        out.append((sid, line, item, "value"))
         items.append(item)
     for item in dict.fromkeys(items):
-        out.insert(0, (f"B_{item.replace(':', '_')}", K0N_BASE, item, "base"))
+        out.insert(0, (base_id(item), K0N_BASE, item, "base"))
+    nb = len(dict.fromkeys(items))
     with open(a[1], "w", encoding="utf-8", newline="\n") as f:
-        f.write("# TK-1116: screen lines of the 398 variants (short side), generated by screen_values_398.py from build-keys-398.tsv\n")
+        f.write(f"# TK-1116: screen lines of the 398 variants ({'long' if long else 'short'} side), generated by screen_values_398.py from build-keys-398.tsv\n")
         for o in out:
             f.write("\t".join(o) + "\n")
-    print(f"lines {len(out)} ({len(out) - len(dict.fromkeys(items))} values + {len(dict.fromkeys(items))} bases); B1-CA on axis {ca_on}, off axis {len(ca_off)}; long side skipped {long_side}")
+    print(f"lines {len(out)} ({len(out) - nb} values + {nb} bases); B1-CA on default axis {ca_on}, off default axis {len(ca_off)}; {'short' if long else 'long'} side skipped {skipped}")
     if "--ca-report" in a:
         print("\n".join(ca_off))
     return 0
