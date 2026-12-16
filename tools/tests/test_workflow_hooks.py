@@ -209,7 +209,11 @@ class Length(unittest.TestCase):
         self.assertIsNone(H.length_verdict(skip, False))  # the three marker lines are not counted
         self.assertIsNone(H.length_verdict("итог\n```\n" + w(60) + "\n```", False))  # a code block is not prose
         self.assertIn("6 строк", H.length_verdict(lines(6), False))  # the line rule still comes first
-        self.assertIsNone(H.length_verdict(w(30), True))  # a status after a child event: the word rule is the main chat's reply only
+        three = "\n".join([w(40)] * 3)  # the after-a-child-result branch (agent_event): 3 lines are within its line cap, 120 words are not
+        self.assertEqual(H.length_verdict(three, True), "Длинно: 120 слов / строка 40 слов — сожми до тезисов")
+        self.assertEqual(H.length_verdict(three, False), "Длинно: 120 слов / строка 40 слов — сожми до тезисов")
+        self.assertIsNone(H.length_verdict("\n".join([w(20)] * 3), True))  # 60 words, 20 a line: passes
+        self.assertIn("5 строк", H.length_verdict(lines(5), True))  # the stricter line cap of the event branch is unchanged
 
     def test_agent_event_is_stricter(self):
         self.assertIsNone(H.length_verdict(lines(4), True))

@@ -295,6 +295,10 @@ class Prefilter(unittest.TestCase):
         """The shell may leave only where Python leaves; and it does leave there unless the event is over the cap or holds a character whose lower-case form is ASCII (those go to Python)."""
         rc, got, err = self.shell(pre_command(), ev, sh=sh, **kw)
         self.assertEqual(rc, 0, (label, err))
+        if '"agent_id"' in ev.lower():  # a subagent call is SAMPLED in the shell (В-327): test_subagent_calls_are_sampled_in_the_shell holds it
+            if got is not None:
+                self.assertEqual(got.rstrip("\n"), ev, label)
+            return
         left = got is None
         py_left = python_leaves_early(ev, self.words)
         self.assertFalse(left and not py_left, ("HOLE: the shell left, Python would have run the checks", label, ev[:200]))
@@ -317,7 +321,7 @@ class Prefilter(unittest.TestCase):
             open(os.path.join(root, "sess", "subagents", "agent-%s.jsonl" % aid), "w", encoding="utf-8").write(json.dumps(line) + "\n")
 
         def run(ev):
-            e = dict(os.environ, CLAUDE_PROJECT_DIR=ROOT, WORKFLOW_CTX_STATE=os.path.join(root, "state"))
+            e = dict(os.environ, CLAUDE_PROJECT_DIR=ROOT, WORKFLOW_CTX_STATE=os.path.join(root, "state"), WORKFLOW_CTX_SAMPLE="1")  # dice 1: every call reaches Python
             p = subprocess.run([BASH, "-c", pre_command()], input=json.dumps(ev).encode("utf-8"), capture_output=True, env=e, timeout=120)
             self.assertEqual(p.returncode, 0, p.stderr.decode("utf-8", "replace"))
             return p.stdout.decode("utf-8", "replace")
@@ -347,11 +351,47 @@ class Prefilter(unittest.TestCase):
         self.assertEqual(run(".claude/handoff.md", 1_000), "")
         self.assertEqual(run("docs/notes.md", 25_000), "")
 
+    def sub_event(self, aid, cmd="ls", extra=None):
+        d = {"session_id": "s", "transcript_path": "C:\\x\\y.jsonl", "cwd": ROOT, "hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": cmd}, "agent_id": aid}
+        d.update(extra or {})
+        return json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+
+    def test_subagent_calls_are_sampled_in_the_shell(self):
+        """В-327 item 2 of the second RETURN: a subagent's plain call whose child already got its note, or that the dice skip, leaves in the shell (Python never starts)."""
+        state = tempfile.mkdtemp()
+        os.makedirs(state, exist_ok=True)
+        open(os.path.join(state, "done1"), "w").close()
+        env = {"WORKFLOW_CTX_STATE": state}
+        for sample in ("1", "8"):  # a fired child never reaches Python, whatever the dice say
+            self.assertIsNone(self.shell(pre_command(), self.sub_event("done1"), env=dict(env, WORKFLOW_CTX_SAMPLE=sample))[1], sample)
+        self.assertIsNotNone(self.shell(pre_command(), self.sub_event("new1"), env=dict(env, WORKFLOW_CTX_SAMPLE="1"))[1])  # dice 1: always Python, event untouched
+        self.assertEqual(self.shell(pre_command(), self.sub_event("new1"), env=dict(env, WORKFLOW_CTX_SAMPLE="1"))[1].rstrip("\n"), self.sub_event("new1"))
+        hits = sum(self.shell(pre_command(), self.sub_event("new2"), env=dict(env, WORKFLOW_CTX_SAMPLE="4"))[1] is not None for _ in range(48))
+        self.assertTrue(3 <= hits <= 24, hits)  # about 1 in 4 (P(hits < 3) or P(hits > 24) < 0.001 at p = 0.25)
+        for sh_label, sh in posix_shells():  # dash has no $RANDOM: it always goes to Python (the safe side); bash / zsh sample
+            got = self.shell(pre_command(), self.sub_event("new3"), sh=sh, env=dict(env, WORKFLOW_CTX_SAMPLE="1"))[1]
+            self.assertIsNotNone(got, sh_label)
+        # a word of another rule beside agent_id: always Python, the marker and the dice do not matter
+        for cmd in ("git push origin x", "sleep 5", "cargo build"):
+            self.assertIsNotNone(self.shell(pre_command(), self.sub_event("done1", cmd), env=dict(env, WORKFLOW_CTX_SAMPLE="1000000"))[1], cmd)
+        self.assertIsNotNone(self.shell(pre_command(), self.sub_event("done1", "ls", {"tool_name": "Write", "tool_input": {"file_path": ".claude/handoff.md", "content": "x"}}), env=env)[1])
+        # odd ids go to Python; no agent_id and no word = the old silent leave
+        for aid in ("", "..", ".x", "a b", "a/b"):
+            self.assertIsNotNone(self.shell(pre_command(), self.sub_event(aid), env=dict(env, WORKFLOW_CTX_SAMPLE="1000000"))[1], repr(aid))
+        self.assertIsNone(self.shell(pre_command(), self.event("ls"), env=env)[1])
+        for bad in ("", "0", "x", "-3"):  # a broken override falls back to 8, never an arithmetic error
+            rc = self.shell(pre_command(), self.sub_event("new4"), env=dict(env, WORKFLOW_CTX_SAMPLE=bad))[0]
+            self.assertEqual(rc, 0, bad)
+
     def test_the_generated_file_is_current(self):
         p = subprocess.run([sys.executable, GEN, "--check"], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr)
         text = open(PREFILTER, encoding="utf-8").read()
         for w in self.words:  # every word of the early exit is in the file, as a case-insensitive pattern
+            if w == GENMOD.GUARD:  # the subagent guard word is not a pass-to-Python pattern: its own block (sampling, marker file)
+                self.assertIn("ctx-child-fired", text)
+                self.assertIn("WORKFLOW_CTX_SAMPLE", text)
+                continue
             self.assertIn(GENMOD.pattern(w.lower()), text, w)
         self.assertEqual(text.count("*) exit 0 ;;"), 1)  # the one place the shell leaves: the verifier's script (pf_attack2.py) rewrites exactly this line
         self.assertEqual(text, GENMOD.render(GENMOD.words()))

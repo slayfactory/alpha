@@ -454,12 +454,11 @@ def length_verdict(text, agent_event, reply=None):
         return None
     prose, tables, rows = measure(text)
     if agent_event:
-        if prose <= AGENT_PROSE and tables <= 1 and rows <= AGENT_ROWS:
-            return None
-        return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {AGENT_PROSE}/1/{AGENT_ROWS}. Короче."
-    if not (prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS):
+        if not (prose <= AGENT_PROSE and tables <= 1 and rows <= AGENT_ROWS):
+            return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {AGENT_PROSE}/1/{AGENT_ROWS}. Короче."
+    elif not (prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS):
         return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
-    total, longest = word_stats(text)
+    total, longest = word_stats(text)  # every owner reply, also the one after a child result (В-327)
     if total > OWNER_WORDS or longest > OWNER_LINE_WORDS:
         return f"Длинно: {total} слов / строка {longest} слов — сожми до тезисов"
     return None

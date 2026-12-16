@@ -22,8 +22,25 @@ if [ "${#HOOK_STDIN}" -le 8192 ]; then
   case $HOOK_STDIN in
     *'"PreToolUse"'*)
       case $HOOK_STDIN in
-        *'İ'*|*'K'*|*'"'[aA][gG][eE][nN][tT]'_'[iI][dD]'"'*|*[hH][aA][nN][dD][oO][fF][fF]'.'[mM][dD]*|*[tT][iI][mM][eE][oO][uU][tT]*|*[kK][iI][lL][lL]*|*[sS][tT][oO][rR][eE]'-'[vV][eE][rR][iI][fF][yY]*|*[pP][uU][sS][hH]*|*[hH][eE][aA][dD][lL][eE][sS][sS]*|*[pP][lL][aA][yY][wW][rR][iI][gG][hH][tT]*|*[pP][uU][pP][pP][eE][tT][eE][eE][rR]*|*'139.99'*|*[dD][oO][cC][kK][eE][rR]*|*[sS][oO][lL][tT][aA]*|*[sS][lL][eE][eE][pP]*|*[sS][tT][oO][rR][aA][gG][eE][bB][oO][xX]*|*[uU]'677479'*|*'/'[bB][oO][xX]'/'*|*[cC][oO][lL][lL][eE][cC][tT]*|*[tT][iI][cC][kK]'-'[sS][tT][oO][rR][eE]*|*[lL][iI][qQ]'-'[vV][eE][nN][dD][oO][rR]*|*'/'[dD][aA][tT][aA]'/'[bB][nN][wW][sS]*|*'/'[dD][aA][tT][aA]'/'[bB][bB][wW][sS]*|*'/'[dD][aA][tT][aA]'/'[hH][eE][aA][lL][tT][hH]*|*'/'[dD][aA][tT][aA]'/'[pP]'42'*|*'/'[dD][aA][tT][aA]'/'[sS][rR][vV]'-'[cC][oO][lL][dD]*|*'"'[aA][gG][eE][nN][tT]'"'*|*'"'[tT][aA][sS][kK]'"'*|*[cC][lL][aA][uU][dD][eE]'-'[aA][rR][tT][iI][fF][aA][cC][tT][sS]*|*[sS][eE][nN][dD]'_'[tT][oO]'_'[uU][sS][eE][rR]*|*[dD][eE][lL][eE][gG][aA][tT][eE]'_'[tT][aA][sS][kK]*|*[tT]'3_'[tT][hH][rR][eE][aA][dD]'_'[lL][aA][uU][nN][cC][hH]*|*[cC][rR][eE][aA][tT][eE]'_'[tT][hH][rR][eE][aA][dD][sS]*|*[cC][aA][rR][gG][oO]*|*[mM][eE][rR][gG][eE]*|*[pP][uU][lL][lL]*|*[rR][eE][sS][eE][tT]*|*[uU][pP][dD][aA][tT][eE]'-'[rR][eE][fF]*|*[bB][rR][aA][nN][cC][hH]' -'*|*[cC][hH][eE][cC][kK][oO][uU][tT]*|*[sS][wW][iI][tT][cC][hH]*|*[cC][oO][mM][mM][iI][tT]*|*[cC][hH][eE][rR][rR][yY]'-'[pP][iI][cC][kK]*|*[rR][eE][bB][aA][sS][eE]*|*[rR][eE][vV][eE][rR][tT]*|*[aA][lL][pP][hH][aA]'-'*|*[aA][lL][pP][hH][aA]'_'*|*[cC][lL][aA][uU][dD][eE]'/*'*|*[cC][lL][aA][uU][dD][eE]'\\*'*|*[hH][oO][mM][eE]*|*[uU][sS][eE][rR][pP][rR][oO][fF][iI][lL][eE]*|*' '[aA][mM]' '*|*[lL][aA][nN][dD]'.'[sS][hH]*|*[fF][eE][tT][cC][hH]*|*[lL][aA][nN][dD]'-'[tT][oO][kK][eE][nN]*|*[lL][aA][nN][dD]'_'[tT][oO][kK][eE][nN]*|*[pP][yY][tT][eE][sS][tT]*|*[vV][pP][sS]'-'[cC][hH][eE][cC][kK]*) ;;
-        *) exit 0 ;;
+        *'İ'*|*'K'*|*[hH][aA][nN][dD][oO][fF][fF]'.'[mM][dD]*|*[tT][iI][mM][eE][oO][uU][tT]*|*[kK][iI][lL][lL]*|*[sS][tT][oO][rR][eE]'-'[vV][eE][rR][iI][fF][yY]*|*[pP][uU][sS][hH]*|*[hH][eE][aA][dD][lL][eE][sS][sS]*|*[pP][lL][aA][yY][wW][rR][iI][gG][hH][tT]*|*[pP][uU][pP][pP][eE][tT][eE][eE][rR]*|*'139.99'*|*[dD][oO][cC][kK][eE][rR]*|*[sS][oO][lL][tT][aA]*|*[sS][lL][eE][eE][pP]*|*[sS][tT][oO][rR][aA][gG][eE][bB][oO][xX]*|*[uU]'677479'*|*'/'[bB][oO][xX]'/'*|*[cC][oO][lL][lL][eE][cC][tT]*|*[tT][iI][cC][kK]'-'[sS][tT][oO][rR][eE]*|*[lL][iI][qQ]'-'[vV][eE][nN][dD][oO][rR]*|*'/'[dD][aA][tT][aA]'/'[bB][nN][wW][sS]*|*'/'[dD][aA][tT][aA]'/'[bB][bB][wW][sS]*|*'/'[dD][aA][tT][aA]'/'[hH][eE][aA][lL][tT][hH]*|*'/'[dD][aA][tT][aA]'/'[pP]'42'*|*'/'[dD][aA][tT][aA]'/'[sS][rR][vV]'-'[cC][oO][lL][dD]*|*'"'[aA][gG][eE][nN][tT]'"'*|*'"'[tT][aA][sS][kK]'"'*|*[cC][lL][aA][uU][dD][eE]'-'[aA][rR][tT][iI][fF][aA][cC][tT][sS]*|*[sS][eE][nN][dD]'_'[tT][oO]'_'[uU][sS][eE][rR]*|*[dD][eE][lL][eE][gG][aA][tT][eE]'_'[tT][aA][sS][kK]*|*[tT]'3_'[tT][hH][rR][eE][aA][dD]'_'[lL][aA][uU][nN][cC][hH]*|*[cC][rR][eE][aA][tT][eE]'_'[tT][hH][rR][eE][aA][dD][sS]*|*[cC][aA][rR][gG][oO]*|*[mM][eE][rR][gG][eE]*|*[pP][uU][lL][lL]*|*[rR][eE][sS][eE][tT]*|*[uU][pP][dD][aA][tT][eE]'-'[rR][eE][fF]*|*[bB][rR][aA][nN][cC][hH]' -'*|*[cC][hH][eE][cC][kK][oO][uU][tT]*|*[sS][wW][iI][tT][cC][hH]*|*[cC][oO][mM][mM][iI][tT]*|*[cC][hH][eE][rR][rR][yY]'-'[pP][iI][cC][kK]*|*[rR][eE][bB][aA][sS][eE]*|*[rR][eE][vV][eE][rR][tT]*|*[aA][lL][pP][hH][aA]'-'*|*[aA][lL][pP][hH][aA]'_'*|*[cC][lL][aA][uU][dD][eE]'/*'*|*[cC][lL][aA][uU][dD][eE]'\\*'*|*[hH][oO][mM][eE]*|*[uU][sS][eE][rR][pP][rR][oO][fF][iI][lL][eE]*|*' '[aA][mM]' '*|*[lL][aA][nN][dD]'.'[sS][hH]*|*[fF][eE][tT][cC][hH]*|*[lL][aA][nN][dD]'-'[tT][oO][kK][eE][nN]*|*[lL][aA][nN][dD]'_'[tT][oO][kK][eE][nN]*|*[pP][yY][tT][eE][sS][tT]*|*[vV][pP][sS]'-'[cC][hH][eE][cC][kK]*) ;;
+        *)
+          # a native subagent's call that holds no other word (the child context guard, В-327): its note fires once, so a child that already got it, or a call the dice
+          # skip (1 in 8 goes on to Python), leaves here with no Python start (170 ms on Windows). An odd or empty agent_id, no $RANDOM (dash: always 0) = Python.
+          case $HOOK_STDIN in
+            *'"agent_id"'*)
+              _r=${HOOK_STDIN#*'"agent_id"'}
+              _r=${_r#*:}
+              _r=${_r#*'"'}
+              _id=${_r%%'"'*}
+              case $_id in
+                ''|.*|*[!A-Za-z0-9_.-]*) ;;
+                *)
+                  if [ -e "${WORKFLOW_CTX_STATE:-${HOME:-/nonexistent}/.claude/ctx-child-fired}/$_id" ]; then exit 0; fi
+                  case ${WORKFLOW_CTX_SAMPLE:-8} in ''|0|*[!0-9]*) _n=8 ;; *) _n=${WORKFLOW_CTX_SAMPLE:-8} ;; esac
+                  if [ $((${RANDOM:-0} % _n)) -ne 0 ]; then exit 0; fi ;;
+              esac ;;
+            *) exit 0 ;;
+          esac ;;
       esac ;;
   esac
 fi
