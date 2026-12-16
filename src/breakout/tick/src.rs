@@ -78,6 +78,11 @@ pub trait TradeSrc: Sync {
     fn qty_day(&self, _sym: &str, _day: usize) -> Option<Arc<DayTrades>> {
         None
     }
+
+    /// TK-1115 part LS (row cache): the stamp of the source file of a day (`size:mtime`, `-` when the day has no file); `None` — the source has no files (a test source): the row cache is not used with it.
+    fn day_stamp(&self, _sym: &str, _day: usize) -> Option<String> {
+        None
+    }
 }
 
 #[derive(Debug, Default, Clone)]
@@ -623,6 +628,15 @@ impl TradeSrc for ZipSrc {
             .flatten()
             .filter(|d| !d.ticks.is_empty() && d.qty.len() == d.ticks.len())
             .map(Arc::new)
+    }
+
+    fn day_stamp(&self, sym: &str, day: usize) -> Option<String> {
+        let date = day_string(day);
+        let d = self.dir.join(sym);
+        let st =
+            crate::breakout::rowcache::file_stamp(&d.join(format!("{sym}-aggTrades-{date}.zip")));
+        // a live day (the plain csv, still growing) has no stamp that says its content: the row is not cached
+        (st != "-" || !d.join(format!("{sym}-aggTrades-{date}.csv")).exists()).then_some(st)
     }
 
     fn day(&self, sym: &str, day: usize) -> Option<Arc<Vec<Tick>>> {

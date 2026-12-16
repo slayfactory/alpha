@@ -1,0 +1,13 @@
+A: build_set list mode rc=0 wall 14.9 s (log /dev/shm/tk1115ls2/e2cold/proof/build.log)
+build_set: NO_LOCK=1, the engine lock is NOT taken (the wall of this pass is not a speed number)
+BENCH n1 batch-ext N=1 wall 2.9 s, cpu 2.9 s user + 2.2 s sys, idle share of 8 threads 78 %, load before 3.41
+BENCH fwd batch-ext N=1 wall 6.2 s, cpu 8.7 s user + 3.1 s sys, idle share of 8 threads 76 %, load before 3.41
+batches wall 6.4 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 84, signals 84, without day 0, without trade 0 (per window: list-stats.tsv)
+xcols /dev/shm/tk1115ls2/e2cold/n1/batch/super rows 30 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 17 (missing 0) wall 2.77s
+xcols /dev/shm/tk1115ls2/e2cold/fwd/batch/super rows 54 cols 357 no_lot 10 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 18 (missing 0) wall 7.74s
+native columns wall 7.8 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 2, windows with every file equal 2
+window	list_rows	signals	equal_files	different_files
+n1	30	30	6/6	none
+fwd	54	54	6/6	none

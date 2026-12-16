@@ -1,0 +1,21 @@
+root before: cols ext row 
+== cold n1 fwd (new key, new directory per binary; the old flat layout of the first proof is dropped by gc when older than an hour)
+GATE e2cold wall 15.6 s (rc 0), lean 1, cache /data/tk1115/rc-ls1, win_par 2, windows with 6/6 files equal 2/2
+GATE counters: [verified 0] [row miss 54] [differing 0] [cols miss 62] [ext hit 0] [cols hit 0] [ext miss 83] [row hit 0] [stored 199]
+batches wall 6.4 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 84, signals 84, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 7.8 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 2, windows with every file equal 2
+root after cold: bin-e9ecc65ad90a9b52 
+== warm n1 fwd, every hit recomputed
+GATE e2warm wall 12.4 s (rc 0), lean 1, cache /data/tk1115/rc-ls1, win_par 2, windows with 6/6 files equal 2/2
+GATE counters: [verified 199] [row miss 0] [differing 0] [cols miss 0] [ext hit 83] [cols hit 62] [ext miss 0] [row hit 54] [stored 62]
+batches wall 5.1 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 84, signals 84, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 5.9 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 2, windows with every file equal 2
+rowcache /data/tk1115/rc-ls1/bin-e9ecc65ad90a9b52: ext hit 0 miss 53, row hit 0 miss 24, cols hit 0 miss 0; stored 77, verified 0 (every 50), differing 0; gc: 2 old directories and 0 oldest records dropped, directory 0.00 GB of cap 6.00 GB
+rowcache /data/tk1115/rc-ls1/bin-e9ecc65ad90a9b52: ext hit 0 miss 30, row hit 0 miss 30, cols hit 0 miss 0; stored 60, verified 0 (every 50), differing 0; gc: 1 old directories and 0 oldest records dropped, directory 0.00 GB of cap 6.00 GB
+rowcache /data/tk1115/rc-ls1/bin-e9ecc65ad90a9b52: ext hit 53 miss 0, row hit 24 miss 0, cols hit 0 miss 0; stored 0, verified 77 (every 1), differing 0; gc: 0 old directories and 0 oldest records dropped, directory 0.03 GB of cap 6.00 GB
+rowcache /data/tk1115/rc-ls1/bin-e9ecc65ad90a9b52: ext hit 30 miss 0, row hit 30 miss 0, cols hit 0 miss 0; stored 0, verified 60 (every 1), differing 0; gc: 0 old directories and 0 oldest records dropped, directory 0.03 GB of cap 6.00 GB
+CHAIN3-DONE

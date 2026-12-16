@@ -1,0 +1,29 @@
+binary new a54adfbd, master 53710771
+PASS 1_master_seq rc=0 wall 251.6 s = 14.3 lists/hour; our CPU 794.3 s, foreign CPU 518.2 s (CONTAMINATED); load before 11.63 9.06 7.15, after 6.49 7.27 6.83; env: WIN_PAR=1
+batches wall 204.6 s
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 38.4 s
+idea: tables    244.38 s
+idea: setup       0.55 s
+idea: feature     0.38 s
+idea: import      1.20 s
+idea: plan        0.41 s
+idea: sweep       3.69 s
+idea: answer      0.45 s
+idea: wall save -> answer 251.07 s (sweep engine idle share of 8 threads 15 %; lock wait 0.06 s); run dir /dev/shm/tk1115ls-t/work/t_1_master_seq/runs/rh1_one_e1dcf846
+counters:
+-- pass 1_master_seq try 1 was contaminated, repeating
+PASS 1_master_seq rc=0 wall 190.6 s = 18.9 lists/hour; our CPU 852.0 s, foreign CPU 171.1 s (CONTAMINATED); load before 5.57 7.05 6.77, after 8.51 7.22 6.85; env: WIN_PAR=1
+batches wall 123.4 s
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 56.7 s
+idea: tables    181.17 s
+idea: setup       0.62 s
+idea: feature     0.38 s
+idea: import      1.61 s
+idea: plan        0.38 s
+idea: sweep       5.47 s
+idea: answer      0.58 s
+idea: wall save -> answer 190.22 s (sweep engine idle share of 8 threads 53 %; lock wait 0.05 s); run dir /dev/shm/tk1115ls-t/work/t_1_master_seq/runs/rh1_one_e1dcf846
+counters:
+-- pass 1_master_seq try 2 was contaminated, repeating

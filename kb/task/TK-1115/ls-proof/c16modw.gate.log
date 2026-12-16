@@ -1,0 +1,55 @@
+A: build_set list mode rc=0 wall 45.5 s (log /dev/shm/tk1115ls/c16modw/proof/build.log)
+build_set: NO_LOCK=1, the engine lock is NOT taken (the wall of this pass is not a speed number)
+BENCH y08 batch-ext N=1 wall 2.4 s, cpu 2.3 s user + 1.4 s sys, idle share of 8 threads 81 %, load before 10.83
+BENCH y09 batch-ext N=1 wall 4.0 s, cpu 5.0 s user + 2.0 s sys, idle share of 8 threads 78 %, load before 11.43
+BENCH y10 batch-ext N=1 wall 8.5 s, cpu 9.6 s user + 5.1 s sys, idle share of 8 threads 78 %, load before 12.59
+BENCH y11 batch-ext N=1 wall 7.3 s, cpu 8.7 s user + 4.2 s sys, idle share of 8 threads 78 %, load before 12.59
+BENCH y12 batch-ext N=1 wall 4.7 s, cpu 5.2 s user + 2.5 s sys, idle share of 8 threads 79 %, load before 10.77
+BENCH m01 batch-ext N=1 wall 3.8 s, cpu 4.1 s user + 2.1 s sys, idle share of 8 threads 80 %, load before 10.77
+BENCH m02 batch-ext N=1 wall 3.9 s, cpu 4.4 s user + 2.2 s sys, idle share of 8 threads 79 %, load before 10.46
+BENCH m03 batch-ext N=1 wall 4.6 s, cpu 3.5 s user + 2.2 s sys, idle share of 8 threads 85 %, load before 9.95
+BENCH m04 batch-ext N=1 wall 6.7 s, cpu 6.1 s user + 4.2 s sys, idle share of 8 threads 81 %, load before 12.59
+BENCH m05 batch-ext N=1 wall 4.0 s, cpu 4.6 s user + 1.9 s sys, idle share of 8 threads 79 %, load before 10.46
+BENCH m06 batch-ext N=1 wall 3.4 s, cpu 3.9 s user + 2.0 s sys, idle share of 8 threads 78 %, load before 10.46
+BENCH wa batch-ext N=1 wall 4.4 s, cpu 4.6 s user + 2.5 s sys, idle share of 8 threads 79 %, load before 11.43
+BENCH wb batch-ext N=1 wall 5.3 s, cpu 5.6 s user + 2.7 s sys, idle share of 8 threads 80 %, load before 10.77
+BENCH wc batch-ext N=1 wall 3.8 s, cpu 4.3 s user + 2.2 s sys, idle share of 8 threads 79 %, load before 11.43
+BENCH n1 batch-ext N=1 wall 1.5 s, cpu 0.8 s user + 0.9 s sys, idle share of 8 threads 85 %, load before 9.79
+BENCH fwd batch-ext N=1 wall 6.6 s, cpu 6.5 s user + 2.2 s sys, idle share of 8 threads 84 %, load before 9.95
+batches wall 37.4 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1746, signals 1746, without day 0, without trade 0 (per window: list-stats.tsv)
+xcols /dev/shm/tk1115ls/c16modw/y08/batch/super rows 77 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 12 (missing 0) wall 1.24s
+xcols /dev/shm/tk1115ls/c16modw/y09/batch/super rows 103 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 6 beyond_scan 0 btc_days 18 (missing 0) wall 2.07s
+xcols /dev/shm/tk1115ls/c16modw/y10/batch/super rows 214 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 11 beyond_scan 0 btc_days 28 (missing 0) wall 3.04s
+xcols /dev/shm/tk1115ls/c16modw/y11/batch/super rows 176 cols 357 no_lot 32 missing_days 0 ref_after_sig 0 p0_differs 15 beyond_scan 0 btc_days 28 (missing 0) wall 4.14s
+xcols /dev/shm/tk1115ls/c16modw/y12/batch/super rows 102 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 11 beyond_scan 0 btc_days 18 (missing 0) wall 2.02s
+xcols /dev/shm/tk1115ls/c16modw/m01/batch/super rows 87 cols 357 no_lot 15 missing_days 0 ref_after_sig 0 p0_differs 5 beyond_scan 0 btc_days 13 (missing 0) wall 1.50s
+xcols /dev/shm/tk1115ls/c16modw/m02/batch/super rows 123 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 8 beyond_scan 0 btc_days 21 (missing 0) wall 4.13s
+xcols /dev/shm/tk1115ls/c16modw/m03/batch/super rows 88 cols 357 no_lot 14 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 17 (missing 0) wall 2.15s
+xcols /dev/shm/tk1115ls/c16modw/m04/batch/super rows 92 cols 357 no_lot 22 missing_days 0 ref_after_sig 0 p0_differs 13 beyond_scan 0 btc_days 15 (missing 0) wall 1.24s
+xcols /dev/shm/tk1115ls/c16modw/m05/batch/super rows 107 cols 357 no_lot 19 missing_days 0 ref_after_sig 0 p0_differs 16 beyond_scan 0 btc_days 19 (missing 0) wall 1.93s
+xcols /dev/shm/tk1115ls/c16modw/m06/batch/super rows 111 cols 357 no_lot 21 missing_days 0 ref_after_sig 0 p0_differs 11 beyond_scan 0 btc_days 18 (missing 0) wall 2.12s
+xcols /dev/shm/tk1115ls/c16modw/wa/batch/super rows 117 cols 357 no_lot 34 missing_days 0 ref_after_sig 0 p0_differs 20 beyond_scan 0 btc_days 22 (missing 0) wall 1.42s
+xcols /dev/shm/tk1115ls/c16modw/wb/batch/super rows 140 cols 357 no_lot 39 missing_days 0 ref_after_sig 0 p0_differs 14 beyond_scan 0 btc_days 21 (missing 0) wall 1.63s
+xcols /dev/shm/tk1115ls/c16modw/wc/batch/super rows 134 cols 357 no_lot 26 missing_days 0 ref_after_sig 0 p0_differs 23 beyond_scan 0 btc_days 25 (missing 0) wall 2.04s
+xcols /dev/shm/tk1115ls/c16modw/n1/batch/super rows 27 cols 357 no_lot 12 missing_days 0 ref_after_sig 0 p0_differs 3 beyond_scan 0 btc_days 4 (missing 0) wall 0.90s
+xcols /dev/shm/tk1115ls/c16modw/fwd/batch/super rows 48 cols 357 no_lot 8 missing_days 0 ref_after_sig 0 p0_differs 7 beyond_scan 0 btc_days 7 (missing 0) wall 7.19s
+native columns wall 7.2 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 16, windows with every file equal 16
+window	list_rows	signals	equal_files	different_files
+y08	77	77	6/6	none
+y09	103	103	6/6	none
+y10	214	214	6/6	none
+y11	176	176	6/6	none
+y12	102	102	6/6	none
+m01	87	87	6/6	none
+m02	123	123	6/6	none
+m03	88	88	6/6	none
+m04	92	92	6/6	none
+m05	107	107	6/6	none
+m06	111	111	6/6	none
+wa	117	117	6/6	none
+wb	140	140	6/6	none
+wc	134	134	6/6	none
+n1	27	27	6/6	none
+fwd	48	48	6/6	none

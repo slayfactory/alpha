@@ -1,0 +1,10 @@
+== 3 reference for the changed list: master binary m490, no cache, no lean, 2 windows at once
+modref rc=0 wall 175 s
+== 4 changed list (10 % dropped, 10 % level moved) with the warm cache vs modref
+GATE c16modw wall 57.1 s (rc 0), lean 1, cache /data/tk1115/rc-ls1, win_par 3, windows with 6/6 files equal 16/16
+GATE counters: [verified 71] [row miss 187] [differing 0] [cols miss 159] [ext hit 1556] [cols hit 1237] [ext miss 190] [row hit 1532] [stored 553]
+batches wall 37.4 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1746, signals 1746, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 7.2 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 16, windows with every file equal 16
+CHAIN2-DONE

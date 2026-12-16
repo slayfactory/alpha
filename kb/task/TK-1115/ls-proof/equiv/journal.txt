@@ -1,0 +1,31 @@
+Started tk1115-eq1.service - [systemd-run] /usr/bin/bash -c "bash /data/tk1115/eq1.sh > /data/tk1115/eq1.out 2>&1".
+Stopping tk1115-eq1.service - [systemd-run] /usr/bin/bash -c "bash /data/tk1115/eq1.sh > /data/tk1115/eq1.out 2>&1"...
+tk1115-eq1.service: Deactivated successfully.
+Stopped tk1115-eq1.service - [systemd-run] /usr/bin/bash -c "bash /data/tk1115/eq1.sh > /data/tk1115/eq1.out 2>&1".
+tk1115-eq1.service: Consumed 49.856s CPU time, 5.9G memory peak.
+Started tk1115-eq1.service - [systemd-run] /usr/bin/bash /data/tk1115/eq1.sh.
+eqold rc=0 wall 141 s
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+EQ1-DONE
+tk1115-eq1.service: Deactivated successfully.
+tk1115-eq1.service: Consumed 13min 56.199s CPU time, 11.9G memory peak.
+Started tk1115-eq2.service - [systemd-run] /usr/bin/bash /data/tk1115/eq2.sh.
+== new binary, cold cache
+GATE eqnew1 wall 126.8 s (rc 0), lean 1, cache /dev/shm/tk1115eq/rc, win_par 3, windows with 6/6 files equal 16/16
+GATE counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+batches wall 106.1 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 6.7 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 16, windows with every file equal 16
+== new binary, warm cache
+GATE eqnew2 wall 47.5 s (rc 0), lean 1, cache /dev/shm/tk1115eq/rc, win_par 3, windows with 6/6 files equal 16/16
+GATE counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+batches wall 33.4 s (3 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+A: windows 16, windows with every file equal 16
+== guard.py equiv (private ledger /data/tk1115/reg-ls; the live /data/registry/ledger.jsonl is not written)
+guard equiv: ОТКАЗ — выходы не равны побайтно (/dev/shm/tk1115eq/eqold/y08/batch ≠ /dev/shm/tk1115eq/eqnew1/y08/batch), например: ['super/xtable.xm'] — это новая версия смысла шага
+EQ2-DONE
+tk1115-eq2.service: Deactivated successfully.
+tk1115-eq2.service: Consumed 12min 7.033s CPU time, 10.5G memory peak.

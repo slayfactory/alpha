@@ -79,14 +79,20 @@ pub fn ext_sig(
     let lp = s * lp_e8;
     let p = s * ticks[idx].px;
     let dist = mul_div(lp - p, SCALE, lp.abs().max(1)).clamp(0, i128::from(u32::MAX)) as u32;
-    Some(TSig {
+    Some(ext_tsig(sym, id, (sig_ms, lp), (idx as u32, dist)))
+}
+
+/// TK-1115 part LS: the signal of an external entry from what the day of ticks gave (`idx` of the trade, `dist`) — one place for the fields, so a record of the row cache builds the same `TSig`.
+/// `lp` is the level price in the long frame (`s · lp_e8`).
+pub fn ext_tsig(sym: u16, id: u32, (sig_ms, lp): (i64, i64), (idx, dist): (u32, u32)) -> TSig {
+    TSig {
         ms: sig_ms,
         sym,
         level: id,
         dist,
         t: (sig_ms / MIN_MS) as u32,
-        day: day as u16,
-        idx: idx as u32,
+        day: (sig_ms / DAY_MS) as u16,
+        idx,
         lp,
         far: lp,
         ws: false,
@@ -98,7 +104,7 @@ pub fn ext_sig(
         lv_n: 0,
         sw: Default::default(),
         deep: 0,
-    })
+    }
 }
 
 /// The first trade among `ticks[from..to]` (trades of one minute) that gives a signal: no trade of the minute up to it

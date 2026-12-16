@@ -2,8 +2,12 @@
 //! строка `long` на ленте даёт зеркальные ноги строки `short` на зеркальной ленте (цена → 200 − цена, сторона сделки наоборот).
 
 use super::*;
+use crate::breakout::rowcache::{Kind, RowCache};
 use crate::breakout::tick::{ext_sig, zone_at, TickTrade};
-use crate::breakout::tick_cli::{check_ext_days, ext_sigs, parse_ext_entries, ExtRow};
+use crate::breakout::tick_cli::{
+    check_ext_days, ext_key, ext_sigs, ext_sigs_with, parse_ext_entries, ExtRow,
+};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const LEVEL: f64 = 100.025;
 
@@ -293,4 +297,90 @@ fn ext_sig_idx_is_the_first_trade_of_the_sig_ms_else_the_last_before() {
     assert_eq!(idx(25), Some(3));
     assert_eq!(idx(30), Some(4));
     assert_eq!(idx(9), None, "до первой сделки суток");
+}
+
+/// A source that counts the days it hands out and stamps its files with a fixed text (the row cache's view of «the same files» / «other files»).
+struct CountSrc<'a> {
+    inner: &'a MemSrc,
+    stamp: &'a str,
+    days: AtomicUsize,
+}
+
+impl TradeSrc for CountSrc<'_> {
+    fn day(&self, sym: &str, day: usize) -> Option<Arc<Vec<Tick>>> {
+        self.days.fetch_add(1, Ordering::Relaxed);
+        self.inner.day(sym, day)
+    }
+    fn day_stamp(&self, _sym: &str, _day: usize) -> Option<String> {
+        Some(self.stamp.to_string())
+    }
+}
+
+/// TK-1115 part LS: a list row whose record exists is built from it without reading the day of ticks, with the same signal; another stamp of the day file is a miss; a record that disagrees with the
+/// ticks is found by the sampled check.
+#[test]
+fn ext_row_cache_gives_the_same_signals_without_reading_the_ticks() {
+    let t1 = BORN + 100;
+    let (syms, mem) = ext_world_coins(t1, &["AAA", "BBB"]);
+    let ms = (t1 as i64 / 1440) * DAY_MS + (t1 as i64 % 1440) * MIN_MS + 20_000;
+    let row = |id: u32, sym: &str, lp_e8: i64| ExtRow {
+        id,
+        sym: sym.to_string(),
+        sig_ms: ms,
+        side: Side::Short,
+        lp_e8,
+    };
+    let rows = [
+        row(3, "AAA", px(LEVEL)),
+        row(4, "BBB", px(LEVEL + 1.0)),
+        row(5, "AAA", px(LEVEL + 2.0)),
+    ];
+    let dir = std::env::temp_dir().join(format!("rc-ext-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let rc = RowCache::new(dir.clone(), "t".into(), 0);
+    let (cold_src, warm_src, other_src) = (
+        CountSrc {
+            inner: &mem,
+            stamp: "a",
+            days: AtomicUsize::new(0),
+        },
+        CountSrc {
+            inner: &mem,
+            stamp: "a",
+            days: AtomicUsize::new(0),
+        },
+        CountSrc {
+            inner: &mem,
+            stamp: "b",
+            days: AtomicUsize::new(0),
+        },
+    );
+    let (plain, _) = ext_sigs_with(None, &rows, &syms, Side::Short, &cold_src, 1);
+    let (cold, st) = ext_sigs_with(Some(&rc), &rows, &syms, Side::Short, &cold_src, 1);
+    assert_eq!(format!("{plain:?}"), format!("{cold:?}"));
+    assert_eq!((st.rows, st.used), (3, 3));
+    assert_eq!(rc.hits(Kind::Ext), 0);
+    let (warm, st) = ext_sigs_with(Some(&rc), &rows, &syms, Side::Short, &warm_src, 1);
+    assert_eq!(
+        format!("{plain:?}"),
+        format!("{warm:?}"),
+        "the cached signals are the computed ones"
+    );
+    assert_eq!((st.rows, st.used, st.no_day, st.no_trade), (3, 3, 0, 0));
+    assert_eq!(rc.hits(Kind::Ext), 3);
+    assert_eq!(
+        warm_src.days.load(Ordering::Relaxed),
+        0,
+        "a hit reads no day of ticks"
+    );
+    let (_, _) = ext_sigs_with(Some(&rc), &rows, &syms, Side::Short, &other_src, 1);
+    assert_eq!(rc.hits(Kind::Ext), 3, "another file stamp is a miss");
+    assert!(other_src.days.load(Ordering::Relaxed) > 0);
+    // a record that is not the ticks' answer: the sampled check (every hit here) counts it
+    let strict = RowCache::new(dir.clone(), "t".into(), 1);
+    let key = ext_key("AAA", &rows[0], ms / DAY_MS, &warm_src).expect("key");
+    strict.store(Kind::Ext, &key, &[0, 0, 0, 0, 7, 0, 0, 0]);
+    let _ = ext_sigs_with(Some(&strict), &rows, &syms, Side::Short, &warm_src, 1);
+    assert_eq!(strict.bad(), 1, "the wrong record is found");
+    let _ = std::fs::remove_dir_all(dir);
 }
