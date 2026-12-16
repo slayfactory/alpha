@@ -9,6 +9,7 @@ SOFT = {"first-line", "said-quote", "dead-end", "critic-says", "rent"}  # replay
 RU = re.compile(r"[А-Яа-яЁё]{3,}")
 DEAD = re.compile(r"\bтупик\w*|\bdead[- ]?ends?\b|\bwinners?\b|\bпобедител\w*", re.I)
 CLEAR = re.compile(r"(?<![\w/.-])/clear\b")
+CLEAR_OK = re.compile(r"Контекст \d+k: передача записана, можно /clear")  # the ONE line the main chat may end a turn with at the context limit (В-327); a child report never
 CRITIC_SAYS = re.compile(r"\b(?:fable-)?критик\s+(?:говорит|сказал|утверждает|полагает)|по\s+словам\s+критика|\bcritic\s+(?:says|said|thinks)\b", re.I)
 RENT = re.compile(r"\bаренд\w*|\bнанять\b|\bнаним\b|купить\s+сервер\w*|реальн\w+\s+деньг\w*|\bхедж\w*", re.I)
 AVG = re.compile(r"\bв\s+среднем\b|\bусредн[её]нн\w*|(?<!скользящ[а-я]{2}\s)\bсредн(?:ее|его|ему|ем|им|ий|яя|ей|юю|ие|их|ими|е)\b(?!\s+(?:лини|полос|скользящ)\w*)|\b(?<!moving\s)average\w*\b(?!\s+true\s+range)|\bon\s+avg\b", re.I)  # В-322: an average hides that the parts differ; trading terms pass
@@ -95,20 +96,22 @@ def yes_no_question(owner):
     return q if len(q) > 3 and not WH.search(q) else None
 
 
-def owner_checks(text):
-    """[(id, message)] for any reply or child report: dead-end words, /clear, «critic says»."""
+def owner_checks(text, allow_clear=False):
+    """[(id, message)] for any reply or child report: dead-end words, /clear, «critic says». allow_clear: the coordinator's reply to the owner may hold the
+    CLEAR_OK line (В-327)."""
     b = bare(text)
+    cb = CLEAR_OK.sub("", b) if allow_clear else b
     out = []
     if DEAD.search(b):
         out.append(("dead-end", "Не тупик / победитель — направление и пути развития (В-282)."))
-    if CLEAR.search(b):
+    if CLEAR.search(cb):
         out.append(("ask-clear", "Не проси /clear — handoff в файл, работа продолжается."))
     return out
 
 
 def coordinator_checks(text, last_owner=None, owner_texts=None, rent=True, hashes=True):
     """[(id, message)] for the coordinator's reply to the owner (Russian text)."""
-    out = owner_checks(text)
+    out = owner_checks(text, allow_clear=True)
     b = bare(text)
     if not RU.search(b):
         return out

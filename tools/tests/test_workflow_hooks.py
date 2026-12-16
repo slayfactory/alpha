@@ -198,6 +198,23 @@ class Length(unittest.TestCase):
         self.assertIsNone(H.length_verdict("x\n```\na\nb\n```", False))
         self.assertIn("2 табл.", H.length_verdict("x\n```\na\n```\n```\nb\n```", False))
 
+    def test_owner_words_20_a_line_80_in_all(self):  # В-327 item 10
+        w = lambda n: " ".join("слово" for _ in range(n))
+        self.assertIsNone(H.length_verdict("\n".join([w(20)] * 4), False))  # 80 words, 4 lines of 20: passes
+        self.assertEqual(H.length_verdict(w(21), False), "Длинно: 21 слов / строка 21 слов — сожми до тезисов")  # one line over 20
+        self.assertEqual(H.length_verdict("\n".join([w(17)] * 5), False), "Длинно: 85 слов / строка 17 слов — сожми до тезисов")  # 85 in all
+        self.assertIsNone(H.length_verdict("\n".join(["- " + w(20)] * 4), False))  # a bullet marker is no word
+        self.assertIsNone(H.length_verdict("Подробно по запросу: " + w(60) + "\n" + w(40), False))  # the escape
+        skip = "\n".join([w(10), "Исполнителям: " + w(40), "Простой: " + w(40), "Verifier later: " + w(40)])
+        self.assertIsNone(H.length_verdict(skip, False))  # the three marker lines are not counted
+        self.assertIsNone(H.length_verdict("итог\n```\n" + w(60) + "\n```", False))  # a code block is not prose
+        self.assertIn("6 строк", H.length_verdict(lines(6), False))  # the line rule still comes first
+        three = "\n".join([w(40)] * 3)  # the after-a-child-result branch (agent_event): 3 lines are within its line cap, 120 words are not
+        self.assertEqual(H.length_verdict(three, True), "Длинно: 120 слов / строка 40 слов — сожми до тезисов")
+        self.assertEqual(H.length_verdict(three, False), "Длинно: 120 слов / строка 40 слов — сожми до тезисов")
+        self.assertIsNone(H.length_verdict("\n".join([w(20)] * 3), True))  # 60 words, 20 a line: passes
+        self.assertIn("5 строк", H.length_verdict(lines(5), True))  # the stricter line cap of the event branch is unchanged
+
     def test_agent_event_is_stricter(self):
         self.assertIsNone(H.length_verdict(lines(4), True))
         self.assertIn("5 строк", H.length_verdict(lines(5), True))
@@ -414,26 +431,93 @@ class Artifact(unittest.TestCase):
 
 class Prompt(unittest.TestCase):
     def test_handoff_at_limit(self):
-        big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 390_000,
-                                                      "cache_creation_input_tokens": 10_000}))  # 400k (В-325)
+        big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 255_000,
+                                                      "cache_creation_input_tokens": 10_000}))  # 265k (В-327)
         out = H.on_prompt({"transcript_path": big, "prompt": "go"})
         self.assertIn("handoff", out["hookSpecificOutput"]["additionalContext"])
-        mid = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 290_000,
-                                                      "cache_creation_input_tokens": 10_000}))  # 300k: silent
+        mid = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 240_000,
+                                                      "cache_creation_input_tokens": 10_000}))  # 250k: silent
         self.assertIsNone(H.on_prompt({"transcript_path": mid, "prompt": "go"}))
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
-    def test_child_session_keeps_265k(self):  # В-325
+    def test_child_session_keeps_265k(self):  # В-325, В-327
         t = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
-        self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": "go"}))
+        main = H.on_prompt({"transcript_path": t, "prompt": "go"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(H.CLEAR_LINE, main)  # the main chat: a short handoff, then the clear line (В-327)
+        self.assertIn("REPLACE the file, never append", main)
         out = H.on_prompt({"transcript_path": t, "prompt": "go", "agent_id": "a1"})
         self.assertIn("265k", out["hookSpecificOutput"]["additionalContext"])
+        self.assertNotIn(H.CLEAR_LINE, out["hookSpecificOutput"]["additionalContext"])  # a child never asks for /clear
         child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"  # a real delegated child
         tc = transcript(user(child), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
-        self.assertIn("265k", H.on_prompt({"transcript_path": tc, "prompt": "go"})["hookSpecificOutput"]["additionalContext"])
-        done = "Delegated task y (z) in child thread t [completed]:\nDONE"  # the coordinator's notice of a finished child: 400k
-        self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": done}))
+        self.assertNotIn(H.CLEAR_LINE, H.on_prompt({"transcript_path": tc, "prompt": "go"})["hookSpecificOutput"]["additionalContext"])
+        done = "Delegated task y (z) in child thread t [completed]:\nDONE"  # the coordinator's notice of a finished child: the main-chat line
+        self.assertIn(H.CLEAR_LINE, H.on_prompt({"transcript_path": t, "prompt": done})["hookSpecificOutput"]["additionalContext"])
+
+    def _handoff(self, tool, inp, cwd=None):
+        return H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": inp, "cwd": cwd or tempfile.mkdtemp()})
+
+    def test_handoff_file_over_20kb_gets_a_note(self):  # В-327 item 9
+        big = "x" * (H.HANDOFF_MAX + 1)
+        out = self._handoff("Write", {"file_path": "C:\\p\\.claude\\handoff.md", "content": big})["hookSpecificOutput"]
+        self.assertNotIn("permissionDecision", out)
+        self.assertIn(".claude/handoff-archive/", out["additionalContext"])
+        self.assertIn("REPLACED", out["additionalContext"])
+        self.assertIsNone(self._handoff("Write", {"file_path": "/p/.claude/handoff.md", "content": "x" * H.HANDOFF_MAX}))  # exactly the cap passes
+        self.assertIsNone(self._handoff("Write", {"file_path": "/p/.claude/handoff-2026-12-14.md", "content": big}))  # not the live file
+        self.assertIsNone(self._handoff("Write", {"file_path": "/p/docs/handoff.md", "content": big}))
+        self.assertIsNone(self._handoff("Read", {"file_path": "/p/.claude/handoff.md"}))
+
+    def test_handoff_edit_counts_the_file_plus_the_change(self):
+        cwd = tempfile.mkdtemp()
+        os.makedirs(os.path.join(cwd, ".claude"))
+        open(os.path.join(cwd, ".claude", "handoff.md"), "w", encoding="utf-8").write("y" * (H.HANDOFF_MAX - 10))
+        self.assertIsNone(self._handoff("Edit", {"file_path": ".claude/handoff.md", "old_string": "y", "new_string": "yy"}, cwd))  # +1 byte: under
+        out = self._handoff("Edit", {"file_path": ".claude/handoff.md", "old_string": "y", "new_string": "z" * 50}, cwd)
+        self.assertIn("handoff-archive", out["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("handoff.md", H._TRIGGERS)  # the fast exit lets the call through
+
+    def _native_child(self, tokens, aid="a1"):
+        """A session transcript with a subagent file beside it (the Claude Code layout); returns the PreToolUse payload of the subagent."""
+        root = tempfile.mkdtemp()
+        main = os.path.join(root, "sess.jsonl")
+        open(main, "w", encoding="utf-8").write(json.dumps(user("coordinator")) + "\n")
+        sub = os.path.join(root, "sess", "subagents")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "agent-%s.jsonl" % aid), "w", encoding="utf-8") as f:
+            f.write(json.dumps(assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": tokens})) + "\n")
+        return {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}, "transcript_path": main, "agent_id": aid}
+
+    def test_native_subagent_over_265k_gets_the_note_once(self):  # item 6: a native subagent never gets UserPromptSubmit
+        state = tempfile.mkdtemp()
+        with mock.patch.dict(os.environ, {H.CTX_STATE_ENV: state}):
+            low = self._native_child(250_000)
+            self.assertIsNone(H.on_pretool(low))  # 250k: silent
+            self.assertEqual(os.listdir(state), [])
+            d = self._native_child(270_000)
+            out = H.on_pretool(d)["hookSpecificOutput"]
+            self.assertEqual(out["hookEventName"], "PreToolUse")
+            self.assertNotIn("permissionDecision", out)  # a note, never a refusal
+            for w in ("270k", "265k", "commit", "Next", "not done: context 265k, resume from card"):
+                self.assertIn(w, out["additionalContext"])
+            self.assertIsNone(H.on_pretool(d))  # once per child, not on every tool call
+            d2 = self._native_child(300_000, aid="a2")
+            self.assertIn("300k", H.on_pretool(d2)["hookSpecificOutput"]["additionalContext"])  # another child: its own note
+            self.assertEqual(sorted(os.listdir(state)), ["a1", "a2"])
+
+    def test_native_subagent_note_needs_its_own_transcript(self):
+        state = tempfile.mkdtemp()
+        with mock.patch.dict(os.environ, {H.CTX_STATE_ENV: state}):
+            big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 280_000}))  # the COORDINATOR's transcript
+            self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"},
+                                            "transcript_path": big, "agent_id": "a9"}))  # no subagent file: nothing
+            main = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 280_000}))
+            self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}, "transcript_path": main}))  # the coordinator: no agent_id
+            self.assertEqual(os.listdir(state), [])
+
+    def test_native_subagent_note_survives_the_fast_exit(self):
+        self.assertIn('"agent_id"', H._TRIGGERS)  # a PreToolUse line with agent_id must not leave before the handler
 
     def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
         self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
@@ -936,7 +1020,8 @@ class ShownTextMisfires(unittest.TestCase):
             self.assertIn("Срок — одно число", r["hookSpecificOutput"]["permissionDecisionReason"], t)
         for t in (self.A, self.B1, self.SPEED):
             d = {"hook_event_name": "PreToolUse", "tool_name": SEND, "tool_input": {"message": t}, "session_id": "sm0", "transcript_path": transcript(user("привет"))}
-            self.assertIsNone(H.on_pretool(d), t)
+            r = H.on_pretool(d)  # the ETA rule only: a long fixture may meet the word-length rule (В-327)
+            self.assertTrue(r is None or "Срок" not in r["hookSpecificOutput"]["permissionDecisionReason"], t)
 
     def test_the_message_keeps_the_labelling_rule_outside_an_eta(self):
         msg = dict(H.lexicon().time_checks("Займёт 20 минут (догадка)."))["time-label"]
