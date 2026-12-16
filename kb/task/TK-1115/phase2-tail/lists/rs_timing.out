@@ -1,0 +1,155 @@
+binary f709c8e7, r arm ecc06e9f; master scripts /data/tk1115pt/code3, branch scripts /data/tk1115pt/code3; reps 3, cells cold warm; /data free 14G
+PASS cold_m1 rc=0 wall 82.6 s = 43.6 lists/hour; our CPU 590.5 s, foreign CPU 0.0 s (alone); load before 1.60 3.37 3.15, after 10.03 6.03 4.13; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcm; /data free 14G
+batches wall 70.4 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 3.7 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     75.24 s
+idea: setup       0.62 s
+idea: feature     0.37 s
+idea: import      1.11 s
+idea: plan        0.42 s
+idea: sweep       3.81 s
+idea: family step 0.031 s
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PASS cold_r1 rc=0 wall 85.5 s = 42.1 lists/hour; our CPU 618.1 s, foreign CPU 0.0 s (alone); load before 7.31 5.67 4.05, after 11.76 7.87 4.99; arm r; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcr; /data free 14G
+batches wall 74.8 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.2 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     78.11 s
+idea: setup       0.49 s
+idea: feature     0.37 s
+idea: import      1.18 s
+idea: plan        0.34 s
+idea: sweep       4.06 s
+idea: family step 0.016 s
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PAIR cold rep 1: windows 16, equal by coin name 16 (cmp rc 0); answer md5 b09fa12d3f32 / b09fa12d3f32 equal
+PASS warm_m1 rc=0 wall 35.6 s = 101.1 lists/hour; our CPU 164.5 s, foreign CPU 0.0 s (alone); load before 8.55 7.39 4.89, after 8.13 7.44 5.00; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcm; /data free 14G
+batches wall 25.5 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     26.76 s
+idea: setup       0.53 s
+idea: feature     0.49 s
+idea: import      1.69 s
+idea: plan        0.43 s
+idea: sweep       4.76 s
+idea: family step 0.019 s
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PASS warm_r1 rc=0 wall 35.7 s = 100.8 lists/hour; our CPU 170.0 s, foreign CPU 0.0 s (alone); load before 6.39 7.09 4.93, after 5.18 6.70 4.89; arm r; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcr; /data free 14G
+batches wall 24.6 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     25.88 s
+idea: setup       0.60 s
+idea: feature     0.44 s
+idea: import      1.40 s
+idea: plan        0.36 s
+idea: sweep       5.85 s
+idea: family step 0.020 s
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PAIR warm rep 1: windows 16, equal by coin name 16 (cmp rc 0); answer md5 b09fa12d3f32 / b09fa12d3f32 equal
+PASS cold_r2 rc=0 wall 88.5 s = 40.7 lists/hour; our CPU 645.5 s, foreign CPU 0.0 s (alone); load before 4.10 6.38 4.81, after 11.44 8.84 5.87; arm r; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcr; /data free 14G
+batches wall 77.5 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.7 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     81.33 s
+idea: setup       0.51 s
+idea: feature     0.38 s
+idea: import      1.11 s
+idea: plan        0.42 s
+idea: sweep       3.76 s
+idea: family step 0.022 s
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PASS cold_m2 rc=0 wall 85.3 s = 42.2 lists/hour; our CPU 615.0 s, foreign CPU 0.0 s (alone); load before 8.32 8.30 5.75, after 10.66 9.38 6.38; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcm; /data free 14G
+batches wall 74.4 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 2.5 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     78.00 s
+idea: setup       0.54 s
+idea: feature     0.41 s
+idea: import      1.06 s
+idea: plan        0.37 s
+idea: sweep       3.79 s
+idea: family step 0.019 s
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PAIR cold rep 2: windows 16, equal by coin name 16 (cmp rc 0); answer md5 b09fa12d3f32 / b09fa12d3f32 equal
+PASS warm_r2 rc=0 wall 36.2 s = 99.4 lists/hour; our CPU 176.6 s, foreign CPU 0.0 s (alone); load before 8.36 8.94 6.28, after 7.97 8.83 6.35; arm r; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcr; /data free 14G
+batches wall 26.0 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     27.46 s
+idea: setup       0.48 s
+idea: feature     0.44 s
+idea: import      2.11 s
+idea: plan        0.47 s
+idea: sweep       4.24 s
+idea: family step 0.021 s
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PASS warm_m2 rc=0 wall 34.2 s = 105.3 lists/hour; our CPU 161.3 s, foreign CPU 0.0 s (alone); load before 5.84 8.29 6.22, after 5.74 8.05 6.22; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcm; /data free 14G
+batches wall 25.2 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     26.39 s
+idea: setup       0.52 s
+idea: feature     0.36 s
+idea: import      1.12 s
+idea: plan        0.38 s
+idea: sweep       4.55 s
+idea: family step 0.017 s
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PAIR warm rep 2: windows 16, equal by coin name 16 (cmp rc 0); answer md5 b09fa12d3f32 / b09fa12d3f32 equal
+PASS cold_m3 rc=0 wall 94.3 s = 38.2 lists/hour; our CPU 673.6 s, foreign CPU 0.0 s (alone); load before 4.54 7.67 6.12, after 12.31 10.16 7.21; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcm; /data free 14G
+batches wall 79.4 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 6.5 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     87.09 s
+idea: setup       0.58 s
+idea: feature     0.40 s
+idea: import      1.08 s
+idea: plan        0.33 s
+idea: sweep       3.83 s
+idea: family step 0.018 s
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PASS cold_r3 rc=0 wall 90.8 s = 39.6 lists/hour; our CPU 659.7 s, foreign CPU 0.0 s (alone); load before 8.95 9.53 7.07, after 12.06 10.84 7.79; arm r; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcr; /data free 14G
+batches wall 77.4 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 4.5 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     83.04 s
+idea: setup       0.58 s
+idea: feature     0.49 s
+idea: import      1.23 s
+idea: plan        0.38 s
+idea: sweep       3.92 s
+idea: family step 0.021 s
+  rowcache counters: [verified 0] [row miss 1914] [differing 0] [cols miss 1556] [ext hit 0] [cols hit 0] [ext miss 1943] [row hit 0] [stored 5413]
+PAIR cold rep 3: windows 16, equal by coin name 16 (cmp rc 0); answer md5 b09fa12d3f32 / b09fa12d3f32 equal
+PASS warm_m3 rc=0 wall 33.6 s = 107.1 lists/hour; our CPU 158.3 s, foreign CPU 0.0 s (alone); load before 8.76 10.17 7.63, after 7.05 9.63 7.55; arm m; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcm; /data free 14G
+batches wall 24.6 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     25.82 s
+idea: setup       0.60 s
+idea: feature     0.41 s
+idea: import      1.36 s
+idea: plan        0.34 s
+idea: sweep       4.05 s
+idea: family step 0.021 s
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PASS warm_r3 rc=0 wall 43.2 s = 83.3 lists/hour; our CPU 206.5 s, foreign CPU 0.0 s (alone); load before 5.56 9.18 7.43, after 7.76 9.32 7.57; arm r; env:  P42_ROWCACHE=/dev/shm/tk1115pt/lt/rcr; /data free 14G
+batches wall 33.3 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+list rows 1944, signals 1944, without day 0, without trade 0 (per window: list-stats.tsv)
+native columns wall 0.1 s (after the last batch; the columns of the other windows ran beside the batches)
+idea: tables     34.71 s
+idea: setup       0.54 s
+idea: feature     0.36 s
+idea: import      1.69 s
+idea: plan        0.43 s
+idea: sweep       4.48 s
+idea: family step 0.025 s
+  rowcache counters: [verified 90] [row miss 0] [differing 0] [cols miss 0] [ext hit 1943] [cols hit 1556] [ext miss 0] [row hit 1914] [stored 22]
+PAIR warm rep 3: windows 16, equal by coin name 16 (cmp rc 0); answer md5 b09fa12d3f32 / b09fa12d3f32 equal
+SUMMARY (wall s, median of 3; ratio r/m per rep, then its median)
+SUMMARY cold: master [ 82.6 85.3 94.3 ] median 85.3 s = 42.2 lists/hour; restricted [ 85.5 88.5 90.8 ] median 88.5 s = 40.7 lists/hour; r/m per rep [ 1.035 1.038 0.963 ] median 1.035
+SUMMARY warm: master [ 35.6 34.2 33.6 ] median 34.2 s = 105.3 lists/hour; restricted [ 35.7 36.2 43.2 ] median 36.2 s = 99.4 lists/hour; r/m per rep [ 1.003 1.058 1.286 ] median 1.058
+TIMING-DONE
