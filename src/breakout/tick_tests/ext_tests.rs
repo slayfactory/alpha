@@ -85,6 +85,49 @@ fn ext_row_long_gives_the_mirror_of_the_short_row() {
     assert!(l.net < 0.0 && s.net < 0.0, "стоп убыточен в обе стороны");
 }
 
+/// TK-1115 (part X): the list a stored table or the `P42_SIGSX` dump gives — one level number on several rows of a coin (the level fires again, same price) and on several
+/// coins — passes the parse unchanged; the rows keep their `id`, and the signals made of them carry it as `level` (the walk's level key `(sym, level)`).
+#[test]
+fn ext_entries_list_exported_from_a_table_enters_with_repeated_levels() {
+    let exported = "id,sym,sig_ms,side,lp_e8\n\
+        2,AIAUSDT,1213203055,short,28001000\n\
+        0,AVNTUSDT,1248502475,short,195700000\n\
+        0,AVNTUSDT,1248541913,short,195700000\n\
+        0,AVNTUSDT,1248600000,short,195600000\n\
+        0,AIAUSDT,1250000000,short,29000000\n\
+        2,AIAUSDT,1260000000,short,28001000\n\
+        0,AVNTUSDT,1248502475,long,195700000\n";
+    let rows = parse_ext_entries(exported).expect("разбор");
+    assert_eq!(rows.len(), 7, "ни одна строка не потеряна");
+    let key = |r: &crate::breakout::tick_cli::ExtRow| (r.sym.clone(), r.id);
+    let mut ks: Vec<_> = rows.iter().map(key).collect();
+    ks.sort();
+    ks.dedup();
+    assert_eq!(
+        ks.len(),
+        3,
+        "три уровня (монета, id) на семи строках: уровни повторяются и номера общие у монет"
+    );
+    assert_eq!(rows.iter().filter(|r| r.id == 0).count(), 5);
+    // a level whose price moved between its signals (a version of the level: 5 pairs of the 891 in the 16 stored windows, up to 14.7 bps) is still one level — not refused
+    assert_eq!(
+        rows.iter()
+            .filter(|r| r.sym == "AVNTUSDT" && r.id == 0 && r.side == Side::Short)
+            .map(|r| r.lp_e8)
+            .collect::<Vec<_>>(),
+        vec![195_700_000, 195_700_000, 195_600_000]
+    );
+    // the same id on two rows of a coin gives two signals of one level
+    let t1 = BORN + 100;
+    let (_, src) = ext_world(t1, false);
+    let day = src.day("TEST", t1 / 1440).expect("сутки");
+    let m0 = (t1 as i64 / 1440) * DAY_MS + (t1 as i64 % 1440) * MIN_MS;
+    let a = ext_sig(0, 5, (m0 + 20_000, px(LEVEL)), Side::Long, &day).expect("сигнал");
+    let b = ext_sig(0, 5, (m0 + 30_000, px(LEVEL)), Side::Long, &day).expect("сигнал");
+    assert_eq!((a.sym, a.level, b.sym, b.level), (0, 5, 0, 5));
+    assert_ne!(a.ms, b.ms);
+}
+
 #[test]
 fn ext_sig_fields_idx_between_trades_and_the_short_frame() {
     let t1 = BORN + 100;
@@ -140,7 +183,12 @@ fn ext_entries_file_parse_rules() {
     assert_eq!(rows[1].side, Side::Long);
     let bad = |t: &str| parse_ext_entries(t).expect_err(t).to_string();
     assert!(bad("sym,id,sig_ms,side,lp_e8\n1,A,1,short,5\n").contains("заголовок"));
-    assert!(bad("id,sym,sig_ms,side,lp_e8\n1,A,1,short,5\n1,B,2,short,5\n").contains("повторён"));
+    // TK-1115: a repeated id is a level that fires again (or another coin's level number) — accepted; the same signal twice is a duplicated row — refused
+    assert!(bad("id,sym,sig_ms,side,lp_e8\n1,A,1,short,5\n1,A,1,short,5\n").contains("повторён"));
+    assert!(
+        bad("id,sym,sig_ms,side,lp_e8\n1,A,1,short,5\n2,A,2,short,5\n1,A,1,short,6\n")
+            .contains("строка 4")
+    );
     assert!(bad("id,sym,sig_ms,side,lp_e8\n1,A,1,up,5\n").contains("side"));
     assert!(bad("id,sym,sig_ms,side,lp_e8\n1,A,1,short\n").contains("полей 4"));
     assert!(bad("id,sym,sig_ms,side,lp_e8\n1,A,x,short,5\n").contains("sig_ms"));

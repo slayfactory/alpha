@@ -15,6 +15,8 @@ use std::sync::Arc;
 pub const EXT_HEADER: &str = "id,sym,sig_ms,side,lp_e8";
 
 /// Строка файла: `id` — номер уровня (колонка `level` результата, ключ уровня портфеля), `sig_ms` — мс от `P42_T0`, `lp_e8` — настоящая цена уровня ×1e8.
+/// TK-1115 (part X): `id` is the level number of the coin, as in phase 1 (`TSig::level`): the same level fires again with the same `id`, and the same number
+/// is used by other coins, so a list exported from a stored table or from the `P42_SIGSX` dump enters unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExtRow {
     pub id: u32,
@@ -33,7 +35,9 @@ pub struct ExtStat {
     pub no_trade: u64,
 }
 
-/// Разбор файла: заголовок `EXT_HEADER`, пять полей, `id` уникален, `side` — `short` | `long`, время и цена > 0. Ошибка называет номер строки.
+/// Разбор файла: заголовок `EXT_HEADER`, пять полей, `side` — `short` | `long`, время и цена > 0. Ошибка называет номер строки.
+/// TK-1115 (part X): an `id` may repeat (the level of a coin fires again; other coins use the same numbers); one signal — `(side, sym, id, sig_ms)` — is one row: its repeat is a
+/// duplicated row and is refused (it would enter the same trade twice). The price of a repeated `id` is not compared: the level key of the walk is `(sym, level)` in phase 1 too.
 pub fn parse_ext_entries(text: &str) -> Result<Vec<ExtRow>> {
     let mut lines = text.lines();
     let head = lines.next().unwrap_or("").trim();
@@ -41,7 +45,7 @@ pub fn parse_ext_entries(text: &str) -> Result<Vec<ExtRow>> {
         bail!("ext-entries: заголовок «{head}», нужен «{EXT_HEADER}»");
     }
     let mut rows = Vec::new();
-    let mut ids = HashSet::new();
+    let mut seen: HashSet<(Side, String, u32, i64)> = HashSet::new();
     for (i, line) in lines.enumerate() {
         let line = line.trim();
         if line.is_empty() {
@@ -73,8 +77,13 @@ pub fn parse_ext_entries(text: &str) -> Result<Vec<ExtRow>> {
         if row.sig_ms < 0 || row.lp_e8 <= 0 {
             bail!("ext-entries: строка {n}: sig_ms и lp_e8 должны быть положительными");
         }
-        if !ids.insert(row.id) {
-            bail!("ext-entries: строка {n}: id {} повторён", row.id);
+        if !seen.insert((row.side, row.sym.clone(), row.id, row.sig_ms)) {
+            bail!(
+                "ext-entries: строка {n}: сигнал (монета {}, id {}, sig_ms {}) повторён",
+                row.sym,
+                row.id,
+                row.sig_ms
+            );
         }
         rows.push(row);
     }
