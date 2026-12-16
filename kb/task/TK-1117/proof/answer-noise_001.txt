@@ -1,0 +1,33 @@
+IDEA ANSWER  feature noise_001.py sha256 91ca09a5f219  columns noise_001  set u16  windows 12 of 16 (4 held back: wb wc n1 fwd; `idea.sh --promote <feature>` reveals them and says so in the family ledger)
+known_at check: prefix probe over the signal arrays only (a datum the code reads from a file outside them is not seen: give asof_ms)
+grid: 5184 exit configs x 2 portfolio x 7 entries = 72576 variants in 39816 boxes; sweep wall 1.26 s, 8 threads
+unit: net = percent of the deposit (engine money), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; in-sample, the best of K entries x exit configs (read the null lines below)
+
+entry                     known kept    exits better  median d  best row net  d vs base trades kept months<0 best-month share
+-----------------------------------------------------------------------------------------------------------------------------
+a (base)                        100%               -         -       102.571          -           -        0                -
+noise_001_le25                   25%     411 of 5184   -31.237        23.705    -50.801         28%        3                -
+noise_001_le50                   50%     197 of 5184   -19.493        61.064    -33.715         54%        2                -
+noise_001_le75                   75%     109 of 5184   -16.424        66.554    -34.685         77%        1                -
+noise_001_ge25                   75%    1286 of 5184    -5.380        85.809    -16.761         72%        2                -
+noise_001_ge50                   50%     795 of 5184   -14.840        48.702    -53.869         46%        3                -
+noise_001_ge75                   25%     935 of 5184   -18.604        41.481    -52.761         23%        2                -
+
+best entry by its best row: noise_001_ge25 (exit config 4436); net by bucket m01..m16,b17 (percent of the deposit), entry vs base at the same exit config:
+  entry     1.25    5.19    8.49   15.82    8.33   11.55    9.30   -1.37    9.02    9.83    0.71    8.13   -0.46    0.00    0.00    0.00    0.00
+  base     2.74    4.92    0.04   17.74   10.90   12.09    9.85    0.52    9.48   13.74    2.61   13.77    4.18    0.00    0.00    0.00    0.00
+  delta   -1.49   +0.27   +8.45   -1.92   -2.56   -0.54   -0.55   -1.89   -0.46   -3.90   -1.90   -5.63   -4.64   +0.00   +0.00   +0.00   +0.00
+
+sign-flip null with re-selection (400 draws, модель): p of the best row 0.0150; walk-forward picks: total-expanding p 0.0249, monthsup-expanding p 0.0100, total-reversed p 0.0424, monthsup-reversed p 0.0349
+signal-level null of the mask axis (the same count of signals per window and month drawn at random, the action = the mask):
+  signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 24 cells short, 0 degenerate
+  rank n/a id 2713 [mask en=noise_001_ge50] s=1.5 t_low=1 t_high=3 a=2 rr=3 n_tp=4 rf=0.2 en=noise_001_ge50 p=3: real 18.584, draws p50 16.200 p95 28.885 max 40.180, 153 of 400 draws ≥ real, p 0.3840 [ok]; the action changes 637 sig
+  rank n/a id 4770 [mask en=noise_001_ge50] s=1.5 t_low=1.5 t_high=3 a=1 rr=3 n_tp=8 rf=0.2 en=noise_001_ge50 p=2: real 19.751, draws p50 19.800 p95 33.267 max 46.597, 201 of 400 draws ≥ real, p 0.5037 [ok]; the action changes 637 s
+  rank n/a id 5584 [mask en=noise_001_ge75] s=1.5 t_low=1.5 t_high=5 a=2 rr=1 n_tp=4 rf=0.3 en=noise_001_ge75 p=2: real 16.381, draws p50 14.363 p95 25.181 max 36.200, 157 of 400 draws ≥ real, p 0.3940 [ok]; the action changes 940 s
+  best of 24 cells (0 short, 0 degenerate): real 56.477, best of the draws p50 56.310 p95 68.078, 192 of 400 ≥ real, p 0.4813
+  (21 more judged rows in /data/tk1117/work/u16/runs/noise_001_91ca09a5/xgrid/signal_null.txt)
+FAMILY w-proof: K = 1 feature(s) screened (1 signal set(s), 1 run(s), 72576 variants); 1 in the max-statistic null; holdout looked at 0 time(s)
+  family null: max over the features of the draw, 400 draws of seed 1112, statistic z; its median 1.35, p95 2.63, max 3.63  (z = score standardised by the cell's own draws)
+  feature                      cells   T (z)  p feature  p family   p x K
+  noise_001                       24    0.87     0.7431    0.7431  0.7431
+  p feature: the feature's best judged cell against the draws of the same cells; p family: against the largest statistic any screened feature reached in the same draw (K counts every code hash and signal set once).

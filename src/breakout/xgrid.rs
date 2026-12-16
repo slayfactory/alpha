@@ -674,6 +674,13 @@ fn signal_null_block(
             if let Some(t) = &sn.ident {
                 fs::write(signull::ident_path(&o.out), t)?;
             }
+            // TK-1117: the draws of every cell in draw order, the input of the family null
+            if sn.applicable() {
+                fs::write(
+                    signull::draws_path(&o.out),
+                    serde_json::to_vec(&sn.draws_json())?,
+                )?;
+            }
             eprint!("xgrid {text}");
             eprintln!(
                 "xgrid: the signal-level null of {} draws took {:.2} s",

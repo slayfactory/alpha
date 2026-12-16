@@ -1,0 +1,9 @@
+engine draws file (400 draws, blind sample of 24 cells, seed 1112) -> family record 54848 bytes; family null in 2 ms
+FAMILY smoke: K = 2 feature(s) screened (1 signal set(s), 1 run(s), 72576 variants); 2 in the max-statistic null; holdout looked at 0 time(s)
+  family null: max over the features of the draw, 400 draws of seed 1112, statistic z; its median 1.40, p95 2.80, max 3.81  (z = score standardised by the cell's own draws)
+  feature                      cells   T (z)  p feature  p family   p x K
+  mkt_breadth60                   12    1.89     0.1746    0.2344  0.3491
+  mkt_flow60                      12    2.83     0.0249    0.0499  0.0499
+  p feature: the feature's best judged cell against the draws of the same cells; p family: against the largest statistic any screened feature reached in the same draw (K counts every code hash and signal set once).
+cells per column: {'mkt_breadth60': 12, 'mkt_flow60': 12}
+rerun byte-identical report: True

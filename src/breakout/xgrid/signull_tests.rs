@@ -139,6 +139,70 @@ fn the_seed_depends_on_draw_and_window_and_the_number_on_the_row() {
     assert_ne!(number(base, 7), number(base, 8));
 }
 
+/// TK-1117: the stream of a feature. Without a code identity and a column it is the run's seed (the rule axis draws as before); a code and a column each make another stream; the same ones the same.
+#[test]
+fn every_feature_has_its_own_stream_and_the_same_feature_the_same() {
+    assert_eq!(stream_seed(1112, 0, ""), 1112);
+    let a = stream_seed(1112, 5, "f1");
+    assert_eq!(a, stream_seed(1112, 5, "f1"));
+    let others = [
+        stream_seed(1112, 5, "f2"),
+        stream_seed(1112, 6, "f1"),
+        stream_seed(1112, 0, "f1"),
+        stream_seed(1112, 5, ""),
+        stream_seed(1113, 5, "f1"),
+        1112,
+    ];
+    for (i, &o) in others.iter().enumerate() {
+        assert_ne!(a, o, "{i}");
+    }
+    // 56 features (one code each, one column name): 56 different streams
+    let mut seen: Vec<u64> = (1..=56u64).map(|c| stream_seed(1112, c, "f")).collect();
+    seen.sort_unstable();
+    seen.dedup();
+    assert_eq!(seen.len(), 56);
+}
+
+/// TK-1117: the draws of two features are independent, the draws of one feature at its two ends are not the same set. A pool of 40 rows, 8 taken: two independent draws share 8 × 8 / 40 = 1.6 rows on
+/// average (a shared stream shares all 8), and the draw of the low end of the column (`rev`) and the draw of the high end of the same numbers share none (8 + 8 <= 40).
+#[test]
+fn two_features_draw_independently_and_the_two_ends_of_a_column_do_not_overlap() {
+    let items: Vec<(u32, u8)> = (0..40).map(|i| (i, 0)).collect();
+    let p = pool_of(&items, &[(0, 8)]);
+    let mut q = pool_of(&items, &[(0, 8)]);
+    q.rev = true;
+    let (mut shared, mut same_col, mut ends) = (0usize, 0usize, 0usize);
+    let n = 300u64;
+    for d in 0..n {
+        let fa = draw_seed(stream_seed(1112, 11, "f"), d, 0);
+        let fb = draw_seed(stream_seed(1112, 12, "f"), d, 0);
+        let (ta, tb) = (taken(&p, fa), taken(&p, fb));
+        shared += ta.iter().filter(|x| tb.contains(x)).count();
+        same_col += taken(&p, fa).iter().filter(|x| ta.contains(x)).count();
+        let tq = taken(&q, fa);
+        assert_eq!((ta.len(), tq.len()), (8, 8));
+        ends += ta.iter().filter(|x| tq.contains(x)).count();
+    }
+    let mean = shared as f64 / n as f64;
+    assert!(
+        mean > 1.2 && mean < 2.0,
+        "two features share {mean} rows of 8, 1.6 expected"
+    );
+    assert_eq!(
+        same_col,
+        8 * n as usize,
+        "a feature drawn twice is the same subset"
+    );
+    assert_eq!(ends, 0, "the two ends of one stream overlap");
+    // the rev draw is the 8 LARGEST numbers
+    let base = draw_seed(stream_seed(1112, 11, "f"), 0, 0);
+    let mut by_num: Vec<(u64, u32)> = (0..40u32).map(|r| (number(base, r), r)).collect();
+    by_num.sort_unstable();
+    let mut want: Vec<u32> = by_num[32..].iter().map(|x| x.1).collect();
+    want.sort_unstable();
+    assert_eq!(taken(&q, base), want);
+}
+
 /// A list of 8 rows: state 0 rows, a batch config's own dropped form (state 3 that the filter did not make), and rows the filter dropped.
 fn filtered_view() -> View {
     let mut v = view(&[0, 0, 0, 1, 1, 1, 255, 255]);
@@ -336,6 +400,7 @@ fn cell_res(short: u64, degenerate: bool) -> CellRes {
         key: 0,
         real: 0.0,
         null: vec![1.0, 2.0],
+        by_draw: vec![2.0, 1.0],
         ge: 1,
         short,
         degenerate,
