@@ -1,0 +1,11 @@
+    Checking bitflags v2.13.1
+    Checking linux-raw-sys v0.12.1
+    Checking fastrand v2.5.0
+    Checking tower-http v0.6.11
+    Checking rustix v1.1.4
+    Checking reqwest v0.12.28
+    Checking alpha v0.1.0 (/home/deck/alpha-check/3235911)
+    Checking tempfile v3.27.0
+    Finished `release` profile [optimized] target(s) in 25.14s
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

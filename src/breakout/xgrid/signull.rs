@@ -469,6 +469,8 @@ pub struct CellRes {
     pub real: f64,
     /// The draws' scores, ascending.
     pub null: Vec<f64>,
+    /// TK-1117: the same scores in draw order (`by_draw[d]` is draw `d` of the seed, whose numbers every cell and every run of the same tables shares), the order the family null reads.
+    pub by_draw: Vec<f64>,
     pub ge: usize,
     /// Signals the real action takes that the pool has no room for, per draw (the draws take the whole stratum there).
     pub short: u64,
@@ -543,6 +545,8 @@ pub struct SigNull {
     /// The best real score among the cells, and for each draw the best score among the cells (ascending).
     pub best_real: f64,
     pub best_null: Vec<f64>,
+    /// TK-1117: the best score among the cells of each draw, in draw order (`best_null` before the sort).
+    pub best_by_draw: Vec<f64>,
     pub best_ge: usize,
     pub verified: usize,
     pub status: String,
@@ -657,6 +661,29 @@ impl SigNull {
             });
         }
         j
+    }
+
+    /// TK-1117: the draws of every cell in draw order, for the family null (`signull-draws.json`, written beside `run.json`): `draw_scores[d]` is the score of the cell under draw `d` of `seed`, so two runs of the same
+    /// tables with the same seed are compared draw by draw (the numbers of a draw are by window and row, not by cell). Compact JSON; the same bits give the same bytes.
+    pub fn draws_json(&self) -> serde_json::Value {
+        json!({
+            "kind": "signal-null draws in draw order (TK-1117)",
+            "seed": self.seed,
+            "draws": self.draws,
+            "sample": self.sample.as_ref().map(|s| json!({"asked": s.asked, "taken": s.taken, "population": s.population})),
+            "cells": self.cells.iter().map(|c| json!({
+                "variant_id": c.id,
+                "action": c.action,
+                "action_key": c.key,
+                "real_score": c.real,
+                "label": c.label(),
+                "need": c.need,
+                "pool": c.pool,
+                "draw_scores": c.by_draw,
+            })).collect::<Vec<_>>(),
+            "best_real": self.best_real,
+            "best_draw_scores": self.best_by_draw,
+        })
     }
 
     pub fn text(&self) -> String {
@@ -1318,6 +1345,11 @@ pub fn panel_path(out: &std::path::Path) -> PathBuf {
     out.join("signull-panel.json")
 }
 
+/// Where the draws of the cells in draw order go (TK-1117, the input of the family null).
+pub fn draws_path(out: &std::path::Path) -> PathBuf {
+    out.join("signull-draws.json")
+}
+
 /// Where the identity of the rows of the pools goes.
 pub fn ident_path(out: &std::path::Path) -> PathBuf {
     out.join("signull-ident.csv")
@@ -1444,6 +1476,7 @@ pub fn run(
             key: kid,
             real: eo.rank.score(&c.real),
             null: Vec::with_capacity(cfg.draws),
+            by_draw: Vec::new(),
             ge: 0,
             short: 0,
             degenerate: false,
@@ -1653,10 +1686,12 @@ pub fn run(
     }
     for r in res.iter_mut() {
         r.ge = r.null.iter().filter(|&&x| x >= r.real).count();
+        r.by_draw = r.null.clone();
         r.null.sort_by(f64::total_cmp);
     }
     let best_real = res.iter().map(|r| r.real).fold(f64::NEG_INFINITY, f64::max);
     let best_ge = best_null.iter().filter(|&&x| x >= best_real).count();
+    let best_by_draw = best_null.clone();
     best_null.sort_by(f64::total_cmp);
     let panel = (n_panel > 0).then(|| {
         json!({
@@ -1683,6 +1718,7 @@ pub fn run(
         sample,
         best_real,
         best_null,
+        best_by_draw,
         best_ge,
         verified,
         wall_s: t0.elapsed().as_secs_f64(),

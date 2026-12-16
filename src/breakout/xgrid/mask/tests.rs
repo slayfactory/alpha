@@ -1962,6 +1962,67 @@ fn a_blind_sample_of_filter_cells() {
     }
 }
 
+/// TK-1117: the family null reads the draws in draw order. `by_draw` is `null` before the sort, `best_by_draw[d]` is the best of the cells under draw `d`, and a cell has the same score under draw `d` whatever other
+/// cells are judged with it (the numbers are by draw, window and row): two runs of the same tables and seed are compared draw by draw.
+#[test]
+fn the_draws_come_out_in_draw_order_and_a_cell_has_the_same_draws_in_any_run() {
+    let c = filter_case(&[0, 2], SPEC, "0.5");
+    let mut views = case_views(&c);
+    let (src, res) = sweep_of(&c, &views, 10);
+    let eo = eopts(10, false);
+    let run = |views: &mut Vec<View>, sample: usize| {
+        let cfg = signull::Cfg {
+            draws: 9,
+            sample,
+            ..Default::default()
+        };
+        signull::run(views, &src, &res.top, &c.res, &eo, &cfg).unwrap()
+    };
+    let a = run(&mut views, 7);
+    assert_eq!(a.best_by_draw.len(), 9);
+    for r in &a.cells {
+        assert_eq!(r.by_draw.len(), 9, "cell {}", r.id);
+        let mut sorted = r.by_draw.clone();
+        sorted.sort_by(f64::total_cmp);
+        assert_eq!(
+            sorted.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            r.null.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        );
+    }
+    for d in 0..9 {
+        let best = a
+            .cells
+            .iter()
+            .map(|r| r.by_draw[d])
+            .fold(f64::NEG_INFINITY, f64::max);
+        assert_eq!(a.best_by_draw[d].to_bits(), best.to_bits(), "draw {d}");
+    }
+    // another set of judged cells (a bigger sample holds the cells of the smaller one only by luck of the strata, so the cells common to both are looked up by id): the same cell, the same draws
+    let b = run(&mut views, 12);
+    let mut common = 0;
+    for x in &a.cells {
+        if let Some(y) = b.cells.iter().find(|y| y.id == x.id) {
+            common += 1;
+            assert_eq!(
+                x.by_draw.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                y.by_draw.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                "cell {} under the same seed",
+                x.id
+            );
+        }
+    }
+    assert!(common >= 1, "the two samples share no cell");
+    // the file: draw order, the real score, the label, compact and the same bytes for the same bits
+    let j = a.draws_json();
+    assert_eq!(j["draws"], 9);
+    assert_eq!(j["cells"].as_array().unwrap().len(), a.cells.len());
+    assert_eq!(j["cells"][0]["draw_scores"].as_array().unwrap().len(), 9);
+    assert_eq!(
+        serde_json::to_vec(&j).unwrap(),
+        serde_json::to_vec(&run(&mut views, 7).draws_json()).unwrap()
+    );
+}
+
 /// The draws of the run are, in every stratum of every pool, the `need` rows with the smallest numbers of the draw's stream (the panel of the run, checked here by a sort, in
 /// `tools/p42/tk1112/signull_reference.py` by another implementation).
 #[test]

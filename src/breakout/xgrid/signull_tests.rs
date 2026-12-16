@@ -336,6 +336,7 @@ fn cell_res(short: u64, degenerate: bool) -> CellRes {
         key: 0,
         real: 0.0,
         null: vec![1.0, 2.0],
+        by_draw: vec![2.0, 1.0],
         ge: 1,
         short,
         degenerate,

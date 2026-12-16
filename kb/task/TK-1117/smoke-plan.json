@@ -1,0 +1,59 @@
+{
+ "entries": [
+  {
+   "id": "a",
+   "col": null
+  },
+  {
+   "id": "mkt_breadth60_le25",
+   "col": "mkt_breadth60",
+   "op": "hi",
+   "q": 25.0,
+   "fv": 0.0,
+   "kept_known": 0.5274725274725275
+  },
+  {
+   "id": "mkt_breadth60_le75",
+   "col": "mkt_breadth60",
+   "op": "hi",
+   "q": 75.0,
+   "fv": 1.0,
+   "kept_known": 0.957613814756672
+  },
+  {
+   "id": "mkt_breadth60_ge75",
+   "col": "mkt_breadth60",
+   "op": "lo",
+   "q": 75.0,
+   "fv": 1.0,
+   "kept_known": 0.4725274725274725
+  },
+  {
+   "id": "mkt_flow60_le25",
+   "col": "mkt_flow60",
+   "op": "hi",
+   "q": 25.0,
+   "fv": 0.0,
+   "kept_known": 0.5834641548927263
+  },
+  {
+   "id": "mkt_flow60_le75",
+   "col": "mkt_flow60",
+   "op": "hi",
+   "q": 75.0,
+   "fv": 566.0,
+   "kept_known": 0.749869178440607
+  },
+  {
+   "id": "mkt_flow60_ge75",
+   "col": "mkt_flow60",
+   "op": "lo",
+   "q": 75.0,
+   "fv": 566.0,
+   "kept_known": 0.25065410779696495
+  }
+ ],
+ "exit_configs": 5184,
+ "port_variants": 2,
+ "variants": 72576
+}
