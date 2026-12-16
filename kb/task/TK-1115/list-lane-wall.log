@@ -1,0 +1,13 @@
+idea: tables    207.29 s
+idea: setup       3.34 s
+feat: 2 column(s) mkt_breadth60,mkt_flow60 over 16 windows in 0.081 s (probe error, 0 findings, sha256 f75144c49be6)
+idea: feature     0.47 s
+idea: import      1.53 s
+import: file rows 1901, matched 1901, unmatched 0, repeated 0, table rows without a value 0
+plan: 7 entries (base + 6 masks), 5184 exit configs x 2 portfolio x 7 = 72576 variants
+idea: plan        0.40 s
+idea: sweep       6.26 s
+IDEA ANSWER (table not kept here: a proxy list, a wall run, no reading) set ll_one3 windows 16
+grid: 5184 exit configs x 2 portfolio x 7 entries = 72576 variants in 40212 boxes; sweep wall 1.06 s, 8 threads
+idea: answer      0.49 s
+idea: wall save -> answer 219.80 s (sweep engine idle share of 8 threads 18 %; lock wait 0.05 s); run dir /data/tk1115/work/ll_one3/runs/mkt_state_f75144c4

@@ -1,6 +1,7 @@
 #!/bin/bash
 # TK-1115 part L — idea → answer, the no-build lane. One command from a saved feature to the answer table; the engine is NOT rebuilt (record `docs/research/reviews/tk1108-turbo-critic-idea2answer-2026-12-16.md`, part L).
 #   tools/p42/tk1115/idea.sh <feature.py | feature.rs | values.csv>          (runs on srv; srv paths are in sets/<SET>.sh)
+#   SIGLIST=<list file | dir> tools/p42/tk1115/idea.sh <feature …>          (part LL: a new signal LIST — a level definition or a trigger from new code — to the answer table in ONE command: list → tables → answer)
 #
 #   feature.py   `def feature(w): return {name: array}` over the signals of ONE window (`w.sym`, `w.sig_ms`, `w.sig_epoch_ms`, `w.cols[name]` of the native columns known at the signal; rows sorted by time);
 #                optional `SCALE = {name: int}`; an optional `asof_ms` array (the time of the last datum used, same ms as `sig_ms`) is checked by the importer against the signal. See examples/.
@@ -16,10 +17,14 @@
 # env: SET (vf5)  BIN (/data/tk1115/alpha-l-plain)  THREADS (8)  QS (25 50 75: the quantiles of a threshold)  OPS (hi lo: `hi` keeps value <= fv, `lo` keeps value >= fv)  FU (1)  PROBE (error; warn|off need ALLOW_UNCHECKED=1)
 #      ALLOW_UNCHECKED=1 (run a feature whose known_at is not checked: a values.csv without asof_ms, PROBE=warn|off; the answer header and the ledger line say «UNCHECKED known_at»)
 #      NULL_DRAWS (400: the sign-flip null with re-selection)  SIGNULL_DRAWS (400: the same-count month-stratified null of the mask axis)  SIGNULL_CELLS (8: best rows it judges)  TAG  WORKROOT
+#   SIGLIST (part LL)  the signals come from a LIST (`id,sym,sig_ms,side,lp_e8`, epoch ms, short side; `id` = the level number of the coin, the same on every signal of a level; give every candidate the definition makes, the ones
+#      that do not trade too). One file for all windows, or a directory of `<window>.csv` (the stream of ONE window, e.g. `dump_lists.sh`'s). The set is built from the list by `build_set.sh` (the engine's `--ext-entries`, no phase 1,
+#      no engine rebuild), named `list_<sha of the list>` (SET=… to name it), cached: the same list again skips the tables. BIN must be a binary of master with TK-1115 part LL. LIST_TEMPLATE (u16: windows, base line, spec,
+#      graph of a set to copy), LIST_WINDOWS (a subset of its windows), SETS_ROOT (/data/tk1115/sets)
 #      NO_LOCK=1 (skip the engine lock)  PRIORITY (speed: a lane sweep is seconds, it goes before waiting research jobs)  ALLOW_NATIVE=1 (a feature column may carry a native name: the proofs)  NATIVE=1 (link the
 #      native columns into the run's tables)  NO_NULL=1 (null draws 0)
 set -uo pipefail
-case "${1:-}" in -h | --help | "") sed -n '2,20p' "$0" | cut -c3-; exit 2 ;; esac
+case "${1:-}" in -h | --help | "") sed -n '2,28p' "$0" | cut -c3-; exit 2 ;; esac
 [ -f "$1" ] || { echo "idea: no file $1" >&2; exit 2; }
 FEATURE=$(readlink -f "$1")
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,7 +35,16 @@ stage() {  # <name>: the wall since the last stage
 }
 fail() { echo "idea: $*" >&2; exit 2; }
 
-SET=${SET:-vf5}; . "$HERE/sets/$SET.sh" || fail "no set $SET (sets/$SET.sh)"
+SETS_ROOT=${SETS_ROOT:-/data/tk1115/sets}
+if [ -n "${SIGLIST:-}" ]; then   # part LL: the set is made of the list (below, after the binary is known); its definition is the template's with the list's own table directory
+  [ -e "$SIGLIST" ] || fail "no list $SIGLIST"
+  SIGLIST=$(readlink -f "$SIGLIST")
+  if [ -d "$SIGLIST" ]; then LSHA=$(cd "$SIGLIST" && sha256sum ./*.csv | sha256sum | cut -c1-8); else LSHA=$(sha256sum "$SIGLIST" | cut -c1-8); fi
+  SET=${SET:-list_$LSHA}; . "$HERE/sets/${LIST_TEMPLATE:-u16}.sh" || fail "no set template ${LIST_TEMPLATE:-u16}"
+  SET_BATCH="$SETS_ROOT/$SET/{w}/batch"; SET_WINDOWS=${LIST_WINDOWS:-$SET_WINDOWS}
+else
+  SET=${SET:-vf5}; . "$HERE/sets/$SET.sh" || fail "no set $SET (sets/$SET.sh)"
+fi
 PLAN=${PLAN:-mask}; WT_CTRL=${WT_CTRL:-19}
 case "$PLAN" in mask | wt) ;; *) fail "PLAN=$PLAN: mask or wt" ;; esac
 BIN=${BIN:-/data/tk1115/alpha-l-plain}; [ -x "$BIN" ] || fail "no binary $BIN (BIN=…)"
@@ -46,6 +60,16 @@ STEM=$(basename "$FEATURE"); STEM=${STEM%.*}; STEM=${STEM//[^A-Za-z0-9_]/_}
 TAG=${TAG:-${STEM}_$(sha256sum "$FEATURE" | cut -c1-8)}   # the code is part of the tag: a saved edit is a new run, the old run stays
 RUN=$SETDIR/runs/$TAG
 rm -rf "$RUN"; mkdir -p "$RUN/ftab" "$RUN/tables"
+
+# ── list mode: the tables of the set from the list (`build_set.sh`: the engine's `--ext-entries`, one batch per window, the native columns) — cached per list ──
+if [ -n "${SIGLIST:-}" ]; then
+  SIGLIST=$SIGLIST SETS_ROOT=$SETS_ROOT THREADS=$THREADS bash "$HERE/build_set.sh" "$BIN" "$SET" "$SET_BASE_LINE_FILE" $SET_WINDOWS > "$SETDIR/list-build.log" 2>&1; rc=$?
+  grep -E "FAIL|WARN|build_set|list rows|batches wall|native columns wall" "$SETDIR/list-build.log" | cut -c1-240 >&2
+  [ $rc = 0 ] || fail "the tables of the list failed (rc $rc, see $SETDIR/list-build.log)"
+  miss=""; for w in $SET_WINDOWS; do [ -f "${SET_BATCH//\{w\}/$w}/super/xcols.json" ] || miss="$miss $w"; done
+  [ -z "$miss" ] || fail "no native columns in the windows:$miss (see $SETDIR/list-build.log)"
+  stage tables
+fi
 
 # ── setup (cached): the signals of the set and its native columns known at the signal, as the engine's ftab files ──
 SUPERS=""; for w in $SET_WINDOWS; do SUPERS="$SUPERS${SUPERS:+,}$w=${SET_BATCH//\{w\}/$w}/super"; done

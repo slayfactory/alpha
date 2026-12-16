@@ -3,9 +3,9 @@
 //! Форма данных: файл `id,sym,sig_ms,side,lp_e8` → `Vec<ExtRow>` → по строке стороны задания один `TSig` (`tick::ext_sig`; `zone` ставит `compute` тем же `zone_at`, что и после фазы 1)
 //! → тот же `run_tick` (вход `entry_decision`, единицы выхода, лот 2, портфель, расчёт) и те же файлы результата. Без ключа ничего не меняется.
 
-use crate::breakout::data::Sym;
+use crate::breakout::data::{Sym, COUNT_DAYS, START_DAY};
 use crate::breakout::params::SigCfg;
-use crate::breakout::tick::{ext_sig, TSig, Tick, TickCtr, TradeSrc, DAY_MS};
+use crate::breakout::tick::{ext_sig, sort_tsigs, TSig, Tick, TickCtr, TradeSrc, DAY_MS};
 use crate::breakout::{par_map, Side};
 use anyhow::{bail, Context, Result};
 use std::collections::{HashMap, HashSet};
@@ -106,7 +106,30 @@ pub fn check_ext_syms(rows: &[ExtRow], syms: &[Sym]) -> Result<()> {
     Ok(())
 }
 
-/// Сигналы стороны `side` по строкам файла: порядок `(sig_ms, id)`. Монеты — параллельно; сутки монеты читаются один раз на подряд идущие строки одних суток.
+/// TK-1115 (list lane): the portfolio books days `[START_DAY, START_DAY + COUNT_DAYS)` of the grid (`res.daily`, `settle_tick`: day − `START_DAY`); phase 1 makes signals there only. A row of a side of the jobs outside
+/// them was an unsigned underflow / out-of-bounds panic deep in the portfolio run (found with a list that covered the grid from day 0): now an error before phase 1 that names the row and the days.
+pub fn check_ext_days(rows: &[ExtRow], sides: &[Side]) -> Result<()> {
+    let (lo, hi) = (
+        START_DAY as i64 * DAY_MS,
+        (START_DAY + COUNT_DAYS) as i64 * DAY_MS,
+    );
+    if let Some(r) = rows
+        .iter()
+        .find(|r| sides.contains(&r.side) && (r.sig_ms < lo || r.sig_ms >= hi))
+    {
+        bail!(
+            "ext-entries: монета {} (id {}): sig_ms {} — сутки {} от P42_T0, сигналы только в сутках [{START_DAY}, {}) сетки",
+            r.sym,
+            r.id,
+            r.sig_ms,
+            r.sig_ms.div_euclid(DAY_MS),
+            START_DAY + COUNT_DAYS
+        );
+    }
+    Ok(())
+}
+
+/// Сигналы стороны `side` по строкам файла: порядок фазы 1 `(ms, lx == 0, dist, sym, level)` (`sort_tsigs`). Монеты — параллельно; сутки монеты читаются один раз на подряд идущие строки одних суток.
 pub fn ext_sigs(
     rows: &[ExtRow],
     syms: &[Sym],
@@ -166,7 +189,8 @@ pub fn ext_sigs(
         st.no_day += s.no_day;
         st.no_trade += s.no_trade;
     }
-    sigs.sort_unstable_by_key(|s| (s.ms, s.level));
+    // TK-1115 (list lane): phase 1's own order — ties of one ms across coins and levels fall as in phase 1, the order the portfolio meets them in (one function, no copy of the key)
+    sort_tsigs(&mut sigs);
     (sigs, st)
 }
 
@@ -186,6 +210,8 @@ pub(super) fn ext_phase1(
     threads: usize,
 ) -> Result<ExtPhase1> {
     check_ext_syms(rows, syms)?;
+    let sides: Vec<Side> = jobs.iter().map(|(_, side)| *side).collect();
+    check_ext_days(rows, &sides)?;
     let mut stats: Vec<(Side, ExtStat)> = Vec::new();
     let mut sigs: Vec<Vec<TSig>> = Vec::with_capacity(jobs.len());
     for (_, side) in jobs {

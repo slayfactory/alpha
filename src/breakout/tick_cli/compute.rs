@@ -65,7 +65,8 @@ pub(in crate::breakout) fn compute(
     } else {
         None
     };
-    // TK-825 (`--ext-entries`): the signals are given by the file — everything that reads phase 1 (signal cache, funnel, switches, universe, dumps of signals and levels, feature filter) is not applicable
+    // TK-825 (`--ext-entries`): the signals are given by the file — everything that reads phase 1 (signal cache, funnel, switches, universe, dumps of signals and levels) is not applicable.
+    // TK-1115 (list lane): the feature filter (`fa/fo/fv`, `--ftab`) is NOT in that list — it works after phase 1 on the signals' keys `(sym, sig_ms)` and rebuilt filtered tables byte-equal on ext signals (y10, m03, `h3n`)
     if ctx.ext.is_some() {
         let on = [
             (ctx.has_sig_cache, "--sig-cache"),
@@ -80,10 +81,6 @@ pub(in crate::breakout) fn compute(
             (env.watch, "P42_WATCH"),
             (env.detail, "P42_DETAIL"),
             (env.pdiag, "P42_PDIAG"),
-            (
-                vs.iter().any(|(_, p)| p.filt.on()),
-                "фильтр признаков fa/fo/fv",
-            ),
         ];
         if let Some((_, k)) = on.iter().find(|(f, _)| *f) {
             bail!("--ext-entries несовместим с {k}");

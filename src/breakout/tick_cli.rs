@@ -11,8 +11,8 @@ mod out;
 mod pdiag;
 
 pub(super) use compute::*;
+pub use ext::{check_ext_days, ext_sigs, parse_ext_entries, ExtRow};
 use ext::{ext_phase1, ExtPhase1, ExtStat};
-pub use ext::{parse_ext_entries, ExtRow};
 pub(super) use out::*;
 
 use super::data::Sym;

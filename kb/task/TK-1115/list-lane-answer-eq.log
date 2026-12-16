@@ -1,0 +1,24 @@
+# list lane — the lane's answer on the phase-1 set u16 and on the set u16ll2 built from the dumped lists (same binary alpha-ll2, same feature examples/mkt_state.py, nulls on, TAG eqchk)
+== phase-1 set u16
+idea: wall save -> answer 10.24 s (sweep engine idle share of 8 threads 10 %; lock wait 0.06 s); run dir /data/tk1115/work/u16/runs/eqchk
+== list-built set u16ll2
+idea: wall save -> answer 17.97 s (sweep engine idle share of 8 threads 51 %; lock wait 0.07 s); run dir /data/tk1115/work/u16ll2/runs/eqchk
+/data/tk1115/work/u16/runs/eqchk/answer.txt /data/tk1115ll/eq-b.txt differ: byte 337, line 3
+answer.txt DIFFERENT
+3c3
+< grid: 5184 exit configs x 2 portfolio x 7 entries = 72576 variants in 40212 boxes; sweep wall 0.86 s, 8 threads
+---
+> grid: 5184 exit configs x 2 portfolio x 7 entries = 72576 variants in 40212 boxes; sweep wall 1.25 s, 8 threads
+28c28
+<   (5 more judged rows in /data/tk1115/work/u16/runs/eqchk/xgrid/signal_null.txt)
+---
+>   (5 more judged rows in /data/tk1115/work/u16ll2/runs/eqchk/xgrid/signal_null.txt)
+8f9067160373
+17b0ff2d5e7b
+answer.json rows+dims equal: True ledger equal: False
+
+## after removing the sweep wall seconds, the set name and the run path (sed), md5 and byte compare:
+c5361e3813d491
+c5361e3813d491
+answer.txt EQUAL (28 lines)
+ledger keys that differ: entry, spec_file (paths), ts_unix_s; xgrid/signal_null.txt identical (diff rc 0)

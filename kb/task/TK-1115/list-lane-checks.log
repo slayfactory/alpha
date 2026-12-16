@@ -1,0 +1,37 @@
+# list lane: the tie test on the OLD key (ext.rs sort (ms, level)) — red; and the checks of the final tree (deck)
+## old key, test ext_tests
+warning: unused import: `sort_tsigs`
+test breakout::tick_tests::ext_tests::ext_sigs_order_ties_of_one_ms_as_phase_1_does ... FAILED
+thread 'breakout::tick_tests::ext_tests::ext_sigs_order_ties_of_one_ms_as_phase_1_does' (157) panicked at src/breakout/tick_tests/ext_tests.rs:171:5:
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 1112 filtered out; finished in 0.01s
+error: test failed, to rerun pass `--lib`
+## final tree: test ext_tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1112 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+## final tree: test xgrid
+test result: ok. 188 passed; 0 failed; 2 ignored; 0 measured; 929 filtered out; finished in 1.38s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+## final tree: clippy
+exit=0
+## final tree: lint
+lint-gate: срабатываний 8, бюджет 8
+exit=0
+## cargo fmt --check (PC): exit 0
+## python (PC): pytest tools/p42/tk1115/test_idea.py test_siglist.py: 32 passed, 4 skipped (the 4 bash -n tests run on posix)
+## the first wall run on srv: a list that covers the grid from day 0 (before the signal-day clip and guard), per window rc of the engine:
+y08 rc=0 
+y09 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551604
+y10 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+y11 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+y12 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+m01 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+m02 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551605
+m03 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+m04 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551605
+m05 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551603
+m06 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+wa rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+wb rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+wc rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+n1 rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
+fwd rc=101 index out of bounds: the len is 60 but the index is 18446744073709551602
