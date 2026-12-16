@@ -441,3 +441,30 @@ fn fields_the_signal_cache_does_not_store_do_not_split_a_row() {
     g.idx += 1;
     assert!(key_of(&a, false) != key_of(&g, false));
 }
+
+/// TK-1115 part LS: the row cache's payload of a built row (the counters and the bytes of `xtable.bin`) reads back as the same table, the dropped form too; a short or empty payload is no table.
+#[test]
+fn a_row_cache_payload_round_trips_the_one_row_table() {
+    let sg = tsig(5_000_000, 3, 7, false, 11);
+    let mut t = row_table(&sg, false);
+    t.meta.n_ref_mismatch_entry = 1;
+    t.meta.n_at_horizon = 2;
+    let b = encode_row(&t);
+    let u = decode_row(&b).expect("a payload of an encoded row");
+    assert_eq!(u.body_bytes(), t.body_bytes());
+    assert_eq!(
+        (
+            u.meta.n_ref_mismatch_entry,
+            u.meta.n_at_horizon,
+            u.meta.n_units_bad,
+            u.meta.n_entry_rej,
+            u.meta.n_dropped
+        ),
+        (1, 2, 0, 0, 0)
+    );
+    assert_eq!(encode_row(&u), b, "encode(decode(x)) = x");
+    assert!(decode_row(&b[..30]).is_none() && decode_row(&[]).is_none());
+    let d = row_table(&sg, true);
+    let dd = decode_row(&encode_row(&d)).expect("the dropped form");
+    assert_eq!(dd.body_bytes(), d.body_bytes());
+}

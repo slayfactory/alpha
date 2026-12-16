@@ -7,6 +7,10 @@
 #   engine rebuild). SIGLIST = ONE file `id,sym,sig_ms,side,lp_e8` in EPOCH ms for all windows (each window takes its rows from its grid start to the end of its last owned day) or a DIRECTORY of `<window>.csv` (one window's own
 #   stream: `dump_lists.sh` writes the phase-1 streams so). The file and the window rows are converted to the engine's grid ms by `siglist.py`; the engine counts the rows it could not stand on a trade (`list-stats.tsv`).
 #   The binary must be the one with the list parser of TK-1115 (repeated level ids, phase 1's tie order, filters with a list).
+# WINDOWS AT ONCE (TK-1115 part LS; the owner: «а нахуя на это тратить 8 минут?)»): `WIN_PAR=<n>` (default 4 in list mode, 1 otherwise) runs n windows at the same time under ONE engine-lock hold (the children get LOCK_HELD=1),
+#   each window = its batch, then its native columns, then its check (the native columns of a window start the moment its batch ends, not after all 16). `JOB_THREADS` (default THREADS) = engine threads per window,
+#   `XCOLS_THREADS` (default 3) = native-column threads per window; the windows go heaviest first. The files of every window are the same bytes as with WIN_PAR=1 (a table does not depend on the thread count or on the order:
+#   `prove_list.sh` compares them by md5 with a stored set). WIN_PAR=1 is the old sequence (every batch under its own lock hold, then the three families of native columns at the same time).
 set -uo pipefail
 BIN=${1:?binary}; NAME=${2:?set name}; LINE=${3:?base line file (first line = the unfiltered config a …)}; shift 3
 WINS=${*:-y08 y09 y10 y11 y12 m01 m02 m03 m04 m05 m06 wa wb wc n1 fwd}
@@ -25,11 +29,36 @@ if [ -n "${SIGLIST:-}" ]; then   # list mode: the list's identity is kept beside
   if [ -f "$OUT/list.sha" ] && [ "$(cat "$OUT/list.sha")" != "$LSHA" ]; then echo "build_set: the set $NAME was built from another list ($(cat "$OUT/list.sha")), this one is $LSHA — another set name" >&2; exit 2; fi
   echo "$LSHA" > "$OUT/list.sha"; echo "$SIGLIST" > "$OUT/list.path"
 fi
-for w in $WINS; do
-  [ -f "$OUT/$w/batch/xbatch.json" ] && { echo "$w batch exists"; continue; }
-  SIGC=${SIGC:-/data/tk1108b/sigcache} THREADS=${THREADS:-8} bash "$HERE/../tk1108/batch_bench.sh" "$BIN" "$OUT/variants.txt" "$w" $MODE "$OUT/$w" 2>&1 | grep -E "BENCH|FAIL|xgrid batch|ext-entries|siglist" | cut -c1-260
-done
-echo "batches wall $(awk -v a="$s0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') s"
+WIN_PAR=${WIN_PAR:-$([ -n "${SIGLIST:-}" ] && echo 4 || echo 1)}
+if [ "$WIN_PAR" -le 1 ]; then
+  for w in $WINS; do
+    [ -f "$OUT/$w/batch/xbatch.json" ] && { echo "$w batch exists"; continue; }
+    SIGC=${SIGC:-/data/tk1108b/sigcache} THREADS=${THREADS:-8} bash "$HERE/../tk1108/batch_bench.sh" "$BIN" "$OUT/variants.txt" "$w" $MODE "$OUT/$w" 2>&1 | grep -E "BENCH|FAIL|xgrid batch|ext-entries|siglist" | cut -c1-260
+  done
+  echo "batches wall $(awk -v a="$s0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') s"
+else   # TK-1115 part LS: WIN_PAR windows at once under one lock hold; each job = batch → native columns → check
+  JT=${JOB_THREADS:-${THREADS:-8}}; XTJ=${XCOLS_THREADS:-3}
+  ORDERED=""; for w in y10 y11 m04 wa wc y09 y08 y12 m01 wb m05 m06 m02 m03 fwd n1; do case " $WINS " in *" $w "*) ORDERED="$ORDERED $w" ;; esac; done   # heaviest first (measured CPU of the windows)
+  for w in $WINS; do case " $ORDERED " in *" $w "*) ;; *) ORDERED="$ORDERED $w" ;; esac; done
+  rm -f "$OUT"/*.bench "$OUT"/*.xcols "$OUT"/*.check "$OUT"/*.times
+  par_job() {   # one window: batch (engine lock held by the caller) → native columns of its table → check; times in <w>.times (end of the batch, end of the native columns)
+    local w=$1 tb tx
+    if [ -f "$OUT/$w/batch/xbatch.json" ]; then echo "$w batch exists" > "$OUT/$w.bench"
+    else LOCK_HELD=1 SIGC=${SIGC:-/data/tk1108b/sigcache} THREADS=$JT bash "$HERE/../tk1108/batch_bench.sh" "$BIN" "$OUT/variants.txt" "$w" "$MODE" "$OUT/$w" 2>&1 | grep -E "BENCH|FAIL|xgrid batch|ext-entries|siglist" | cut -c1-260 > "$OUT/$w.bench"; fi
+    tb=$(date +%s.%N)
+    if [ -f "$OUT/$w/batch/xbatch.json" ] && [ ! -f "$OUT/$w/batch/super/xcols.json" ]; then "$BIN" breakout xcols --table "$OUT/$w/batch/super" $(roots "$w") --threads "$XTJ" 2>&1 | cut -c1-200 > "$OUT/$w.xcols"; fi
+    tx=$(date +%s.%N)
+    [ -f "$OUT/$w/batch/super/xcols.json" ] && "$BIN" breakout xcols --table "$OUT/$w/batch/super" --check 2>&1 | tail -1 | cut -c1-200 > "$OUT/$w.check"
+    echo "$tb $tx" > "$OUT/$w.times"
+  }
+  export -f par_job roots; export HERE BIN OUT MODE JT XTJ SIGC T25 T47 T26
+  . "$ENGINE_LOCK_SH"; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy" >&2; exit 1; }
+  printf '%s\n' $ORDERED | xargs -P "$WIN_PAR" -I{} bash -c 'par_job {}'
+  exec 9>&-; p42_lock_release   # the engine lock is free again: what follows only reads the logs
+  for w in $WINS; do cat "$OUT/$w.bench" 2>/dev/null; done
+  TB=$(cat "$OUT"/*.times 2>/dev/null | awk '{if ($1>m) m=$1} END{printf "%.3f", m}'); TX=$(cat "$OUT"/*.times 2>/dev/null | awk '{if ($2>m) m=$2} END{printf "%.3f", m}')
+  echo "batches wall $(awk -v a="$s0" -v b="$TB" 'BEGIN{printf "%.1f", b-a}') s ($WIN_PAR windows at once, $JT engine threads each; the native columns of a window start when its batch ends)"
+fi
 if [ "$MODE" = batch-ext ]; then   # what the engine did with the rows of each window (a row it cannot stand on a trade is counted, not an error: the list must say why)
   : > "$OUT/list-stats.tsv"; bad=0
   for w in $WINS; do
@@ -48,6 +77,12 @@ fi
 # the native columns, one process per tick-root family (the roots are tried in order per coin-day, so windows of different families keep their own order). TK-1115 part LL: the families run AT THE SAME TIME
 # (`XCOLS_PAR=1`, default; 0 = one after the other as before): three processes on THREADS/3 threads each; the output of every window is the same bytes either way (proof A compares xcols.bin)
 s1=$(date +%s.%N)
+if [ "$WIN_PAR" -gt 1 ]; then   # done inside the window jobs (above): print what they wrote, in window order
+  for w in $WINS; do [ -f "$OUT/$w.xcols" ] && cat "$OUT/$w.xcols"; done
+  echo "native columns wall $(awk -v a="$TB" -v b="$TX" 'BEGIN{printf "%.1f", b-a}') s (after the last batch; the columns of the other windows ran beside the batches)"
+  for w in $WINS; do [ -f "$OUT/$w.check" ] && cat "$OUT/$w.check"; done
+  exit 0
+fi
 XT=${THREADS:-8}; [ "${XCOLS_PAR:-1}" = 1 ] && XT=$(( (XT + 2) / 3 ))
 for fam in y m o; do
   tabs=""; r=""

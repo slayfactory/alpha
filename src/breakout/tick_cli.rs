@@ -11,7 +11,7 @@ mod out;
 mod pdiag;
 
 pub(super) use compute::*;
-pub use ext::{check_ext_days, ext_sigs, parse_ext_entries, ExtRow};
+pub use ext::{check_ext_days, ext_key, ext_sigs, ext_sigs_with, parse_ext_entries, ExtRow};
 use ext::{ext_phase1, ExtPhase1, ExtStat};
 pub(super) use out::*;
 
@@ -74,6 +74,12 @@ pub fn run(
             parse_ext_entries(&text).with_context(|| p.display().to_string())
         })
         .transpose()?;
+    // TK-1115 part LS (`P42_ROWCACHE=<dir>`): the per-signal row cache of the list lane (`rowcache.rs`); the minute-bar cache of the window is part of its stamp
+    let rowcache = crate::breakout::rowcache::init_from_env(&format!(
+        "bars={}@{}",
+        cache.display(),
+        crate::breakout::rowcache::file_stamp(cache)
+    ));
     // TK-776 (`--graph`): the base of the variants — a block graph (before the data is loaded: a graph error — at once); the variant lines go on top
     let base = base_of(graph)?;
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
@@ -94,7 +100,20 @@ pub fn run(
                 .map(|o| SigCache::open(o, cache, trades, &names))
                 .transpose()
         });
-        let syms = data::load_files(&files, threads);
+        // TK-1115 part LS (`P42_LEAN_BARS=1`, with `--ext-entries`): the minute bars of the list's coins only (and BTC's); the rest of the universe keeps its place without bars
+        let keep: Option<std::collections::HashSet<String>> = ext
+            .as_ref()
+            .filter(|_| std::env::var("P42_LEAN_BARS").is_ok_and(|v| v == "1"))
+            .map(|rows| {
+                rows.iter()
+                    .map(|r| r.sym.clone())
+                    .chain(std::iter::once("BTCUSDT".to_string()))
+                    .collect()
+            });
+        let syms = match &keep {
+            Some(k) => data::load_files_keep(&files, k, threads),
+            None => data::load_files(&files, threads),
+        };
         (syms, h_store.join(), h_sig.join())
     });
     let mut syms = syms?;
@@ -181,6 +200,12 @@ pub fn run(
             jobs.len(),
             failed.join("; ")
         );
+    }
+    if let Some(rc) = rowcache {
+        eprintln!("{}", rc.summary());
+        if rc.bad() > 0 {
+            anyhow::bail!("rowcache: {} записей не совпали с пересчётом — кэш устарел, очистите каталог P42_ROWCACHE", rc.bad());
+        }
     }
     Ok(())
 }
