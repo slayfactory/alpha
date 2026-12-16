@@ -1,0 +1,95 @@
+== 1 registry: the producer under the registry (one process per tick-root family, THREADS threads: TK-1115, was one process and 4 threads per window)
+y08 xcols.bin md5 equal db39ab77b2243a777aeb06e2ba75d13d
+xcols check ok /data/tk1115/plugcheck/tables/y08/x_e25_cn rows 73 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+y09 xcols.bin md5 equal 7d06fee647fedcbf535babf37c1d8bca
+xcols check ok /data/tk1115/plugcheck/tables/y09/x_e25_cn rows 100 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+y10 xcols.bin md5 equal 6888710896655d4152779d93121b7556
+xcols check ok /data/tk1115/plugcheck/tables/y10/x_e25_cn rows 201 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+y11 xcols.bin md5 equal 89e897b3155b56efeb6778e31eff06c7
+xcols check ok /data/tk1115/plugcheck/tables/y11/x_e25_cn rows 171 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+y12 xcols.bin md5 equal 572ac7c9e6f5fadbf73c24413431e276
+xcols check ok /data/tk1115/plugcheck/tables/y12/x_e25_cn rows 95 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+m01 xcols.bin md5 equal 20dc5f43dccb058e45079b70f6f6e0ab
+xcols check ok /data/tk1115/plugcheck/tables/m01/x_e25_cn rows 78 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+m02 xcols.bin md5 equal 210521a3e0ccb6bfce74b2f11efd9415
+xcols check ok /data/tk1115/plugcheck/tables/m02/x_e25_cn rows 110 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+m03 xcols.bin md5 equal ce091b6b3c3bdc351aeed9b87e6bc1f1
+xcols check ok /data/tk1115/plugcheck/tables/m03/x_e25_cn rows 82 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+m04 xcols.bin md5 equal 58ac2eacf6acf5f3ece0575b93b80c96
+xcols check ok /data/tk1115/plugcheck/tables/m04/x_e25_cn rows 82 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+m05 xcols.bin md5 equal 6efbdea1179bdcb6071e58357d368f85
+xcols check ok /data/tk1115/plugcheck/tables/m05/x_e25_cn rows 98 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+m06 xcols.bin md5 equal 8e4c151763c370dfae01ccca0c74f9ba
+xcols check ok /data/tk1115/plugcheck/tables/m06/x_e25_cn rows 105 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+wa xcols.bin md5 equal 954b65ff0327d654be37e6622e32a6c7
+xcols check ok /data/tk1115/plugcheck/tables/wa/x_e25_cn rows 98 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+wb xcols.bin md5 equal 60d95a56b392afcadc5967e1b331d658
+xcols check ok /data/tk1115/plugcheck/tables/wb/x_e25_cn rows 118 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+wc xcols.bin md5 equal e9965fc327c926e0eabb10def15f24f8
+xcols check ok /data/tk1115/plugcheck/tables/wc/x_e25_cn rows 115 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+n1 xcols.bin md5 equal 2ea7dabcd669ace885e0888a7b6ebfa6
+xcols check ok /data/tk1115/plugcheck/tables/n1/x_e25_cn rows 18 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+fwd xcols.bin md5 equal 9ff1096d95c9fe21f2c247376d032d5e
+xcols check ok /data/tk1115/plugcheck/tables/fwd/x_e25_cn rows 45 cols 357 fire columns 115 (not compared with the engine 101) parts 1 registry match
+build wall 85.7 s
+== 2 xe: export with xgrid --xe-cols, import with xcols --from-xe
+xgrid: 14 rule columns written to /data/tk1115/plugcheck/xe/xe.csv
+xcols import y08/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 849 unmatched 13585 repeated 0, table rows without a value 173, asof absent, beyond scan 0
+y08 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import y09/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1070 unmatched 13364 repeated 0, table rows without a value 330, asof absent, beyond scan 0
+y09 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import y10/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 2274 unmatched 12160 repeated 0, table rows without a value 540, asof absent, beyond scan 0
+y10 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import y11/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1770 unmatched 12664 repeated 0, table rows without a value 624, asof absent, beyond scan 0
+y11 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import y12/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1122 unmatched 13312 repeated 0, table rows without a value 208, asof absent, beyond scan 0
+y12 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import m01/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 842 unmatched 13592 repeated 0, table rows without a value 250, asof absent, beyond scan 0
+m01 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import m02/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1304 unmatched 13130 repeated 0, table rows without a value 236, asof absent, beyond scan 0
+m02 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import m03/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 967 unmatched 13467 repeated 0, table rows without a value 181, asof absent, beyond scan 0
+m03 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import m04/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 857 unmatched 13577 repeated 0, table rows without a value 291, asof absent, beyond scan 0
+m04 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import m05/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1122 unmatched 13312 repeated 0, table rows without a value 250, asof absent, beyond scan 0
+m05 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import m06/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1210 unmatched 13224 repeated 0, table rows without a value 260, asof absent, beyond scan 0
+m06 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import wa/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1051 unmatched 13383 repeated 0, table rows without a value 321, asof absent, beyond scan 0
+wa xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import wb/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1342 unmatched 13092 repeated 0, table rows without a value 310, asof absent, beyond scan 0
+wb xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import wc/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 1303 unmatched 13131 repeated 0, table rows without a value 307, asof absent, beyond scan 0
+wc xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import n1/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 192 unmatched 14242 repeated 0, table rows without a value 60, asof absent, beyond scan 0
+n1 xe round trip: 14 of 14 imported columns equal to the native ones
+xcols import fwd/x_e25_cn -> xcols.xert: 14 columns, file rows 14434 matched 539 unmatched 13895 repeated 0, table rows without a value 91, asof absent, beyond scan 0
+fwd xe round trip: 14 of 14 imported columns equal to the native ones
+== 2b negative control: cell 1 (bc5m_ms) moved 5 s later in the file; the import must report it different, the other 13 equal
+negative control, all windows: bc5m_ms 131 rows equal, 1458 rows different
+== 3 ftab: export with xcols --ftab-cols, import with xcols --from-ftab
+xcols ftab export /data/tk1115/plugcheck/tables/fwd/x_e25_cn rows 45 -> /data/tk1115/plugcheck/ftab/ftab-fwd.csv
+imported columns compared: 48
+imported columns with a different row: 0
+xcols import y08/x_e25_cn -> xcols.ftabrt: 3 columns, file rows 73 matched 73 unmatched 0 repeated 0, table rows without a value 0, asof absent, beyond scan 0
+  imp_atr vs pre_atr1m_bps: 73 rows equal, 0 different
+  imp_flow vs pre_flow15_kusd: 73 rows equal, 0 different
+== 4 ledger: xgrid over a checked and an unchecked column, the imported column too
+xgrid: the signal-level null of 400 draws took 0.72 s
+xgrid: 16 variants in 0.102 s = 1.575e2 variants/s on 8 threads (8 portfolio walks = 7.876e1 walks/s; cpu 0.09 s = 1.165e-2 s per exit config; 8 exit configs); invalid 0, with an unresolved lot 0; top 8 written
+xgrid verify: 8 cells re-walked one by one inside 8 boxes, 0 different
+xgrid: 16 variants in 0.091 s = 1.763e2 variants/s on 8 threads (8 portfolio walks = 8.817e1 walks/s; cpu 0.09 s = 1.145e-2 s per exit config; 8 exit configs); 
+default file beside run: 1 line(s); run2 beside run: 0 file(s); override file: 1 line(s)
+ledger in run.json equals the line of the default file: True | ledger_file: /data/tk1115/plugcheck/ledger/run/ledger.jsonl
+  cells_written 16
+  cells 16
+  walks 8
+  distinct_result_vectors 8
+  columns_used_by_family {'import:xert': 1, 'timers': 2}
+  unchecked_columns_used 2
+  unchecked_column_names ['imp_bc5m_ms', 'timer_sig_30s']
+  imported_columns_used 1
+  imported_columns_without_asof_used 1
+  spec_fnv64 e8104507e7f5f080
+plug_check rc=0

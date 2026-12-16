@@ -1,0 +1,13 @@
+# wall runs: feature wt_calm.py set vf5 runs 5 threads 8 host srWmGAc0FI21nWLMQXs1 load at start 16.92 17.36 13.61 nproc 8 2026-12-16T01:11:43Z
+nulls on run 1 wall 3.30 s | setup 0.32 feature 0.37 import 0.43 plan 0.47 sweep 1.11 answer 0.57 | idle 57 % | lock wait 0.06 s | load 16.05
+nulls on run 2 wall 3.32 s | setup 0.36 feature 0.48 import 0.50 plan 0.53 sweep 0.88 answer 0.56 | idle 40 % | lock wait 0.06 s | load 15.16
+nulls on run 3 wall 3.11 s | setup 0.45 feature 0.34 import 0.41 plan 0.44 sweep 0.97 answer 0.47 | idle 54 % | lock wait 0.06 s | load 14.35
+nulls on run 4 wall 3.53 s | setup 0.38 feature 0.45 import 0.45 plan 0.55 sweep 1.13 answer 0.56 | idle 42 % | lock wait 0.06 s | load 14.35
+nulls on run 5 wall 4.66 s | setup 0.42 feature 0.38 import 1.02 plan 0.51 sweep 1.61 answer 0.71 | idle 47 % | lock wait 0.04 s | load 13.52
+nulls off run 1 wall 3.91 s | setup 0.41 feature 0.48 import 0.68 plan 0.41 sweep 1.30 answer 0.63 | idle 43 % | lock wait 0.06 s | load 12.84
+nulls off run 2 wall 4.65 s | setup 0.44 feature 0.38 import 1.03 plan 0.53 sweep 1.71 answer 0.57 | idle 44 % | lock wait 0.06 s | load 12.53
+nulls off run 3 wall 3.95 s | setup 0.39 feature 0.39 import 1.14 plan 0.54 sweep 0.93 answer 0.53 | idle 46 % | lock wait 0.06 s | load 11.93
+nulls off run 4 wall 3.51 s | setup 0.41 feature 0.43 import 0.47 plan 0.50 sweep 1.10 answer 0.60 | idle 62 % | lock wait 0.05 s | load 11.29
+nulls off run 5 wall 4.57 s | setup 0.47 feature 0.42 import 1.17 plan 0.50 sweep 1.20 answer 0.78 | idle 71 % | lock wait 0.07 s | load 10.79
+SUMMARY nulls on: 5 runs; wall save->answer as measured: min 3.11, median 3.32, max 4.66 s; without the lock wait: min 3.05, median 3.26, max 4.62 s; runs that waited for the engine lock over 1 s: 0
+SUMMARY nulls off: 5 runs; wall save->answer as measured: min 3.51, median 3.95, max 4.65 s; without the lock wait: min 3.46, median 3.89, max 4.59 s; runs that waited for the engine lock over 1 s: 0
