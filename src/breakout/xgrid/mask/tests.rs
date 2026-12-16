@@ -125,7 +125,7 @@ fn real_row(sg: &TSig, dropped: bool) -> Table {
                 (p0, lp, false),
                 (ex.lat_exit_ms, ex.x_side),
                 i64::MAX,
-                &mut t.ticks,
+                &mut t.ticks.vec_mut(),
             );
             let nf = rng.below(3) as u32;
             for _ in 0..nf {

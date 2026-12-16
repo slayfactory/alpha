@@ -2060,7 +2060,7 @@ pub fn build_with(
 ) -> Result<(Report, Option<String>)> {
     let t_start = Instant::now();
     let mut tb = Table::read(dir)?;
-    tb.ticks = Vec::new();
+    tb.ticks = Default::default();
     tb.fund = Vec::new();
     let (cfg, ins, beyond) = table_inputs(&tb, dir)?;
     let cube = cube
