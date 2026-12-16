@@ -990,6 +990,9 @@ def cmd_answer(a):
         json.dump({"rows": rows, "dims": dims, "ledger": js.get("ledger"), "family": fsum}, f, indent=1, default=float)
     print(txt)
     print(f"idea: family step {fwall:.3f} s", file=sys.stderr)
+    if kc and kc["level"] == "fail":
+        print("idea: no key of the table was found in the feature file / the engine's filter: the answer above is of an unfiltered run, exit 2", file=sys.stderr)
+        return 2
 
 
 def cmd_promote(a):
@@ -1043,9 +1046,6 @@ def cmd_promote(a):
             cell={"entry": pre["entry"], "exit_config": pre["exit"], "screening_net": b["best_net"], "screening_delta": b["delta_best"]},
             result={"net": pre["net"], "base_net": pre["base_net"], "delta": pre["delta"], "trades": pre["trades"], "trades_base": pre["trades_base"], "months_lt0": pre["months_lt0"], "same_sign": bool(same), "blind_sample_p": sn.get("p")}))
     print(txt)
-    if kc and kc["level"] == "fail":
-        print("idea: no key of the table was found in the feature file / the engine's filter: the answer above is of an unfiltered run, exit 2", file=sys.stderr)
-        return 2
 
 
 def cmd_ledger(a):
