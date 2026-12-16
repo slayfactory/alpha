@@ -11,7 +11,8 @@ What is measured (измерено), real runs of random features against the en
                 (K = 5: 11 families, K = 20: 2, K = 57: 1: the CI is wide at the large K; that is the data, not a choice);
     tail        c_K = the 95th percentile of the max of K independent draws of the null (pooled over all features' draws); e_K = the share of the n real best-z above c_K (exact CI); the false family rate
                 1 - (1 - e_K)^K (features are independent by construction: independent seeds, independent streams): the CI of e_K carries over by the monotone map. It uses all n real values at every K.
-    model       (labelled модель) real best-z = lambda x the null best-z, lambda from the means with a resampling CI; the rate at K from that single parameter: narrow CI, only as true as the one-parameter law;
+    model       (labelled модель) real best-z = null best-z with its spread widened by lambda (lambda = sd real / sd null, resampling CI; a mean-matched line beside it); the rate at K from that single parameter:
+                narrow CI, only as true as the one-parameter law;
   planted weak  the weak planted feature in the family of the 56 first clustered features + itself: its z, p of the feature, p of the family (power), the rank of its z among the real z of the noise.
 The rate is for THIS signal set (a fixed table): the real best-z of the features move together through the common outcomes of the signals; the features' own random values are independent.
 """
@@ -120,21 +121,30 @@ def tail_rate(t_real: np.ndarray, t_mat: np.ndarray, k: int, rng) -> dict:
 
 
 def scale_model(t_real: np.ndarray, t_mat: np.ndarray, k: int, rng, boot: int = 2000) -> dict:
-    """МОДЕЛЬ (not a count): the real best-z of a noise feature = lambda x the null law of the best-z (a cell's z scaled by lambda scales the max over the cells by lambda). lambda = mean real / mean null over all
-    draws, its 95 % CI by resampling the features; the false family rate = the share of K-feature null maxima above c_K / lambda. A single parameter, so the CI is far narrower than the exceedance counts at K = 20 / 57;
-    it holds only if the clustering widens the real z and does not change its shape."""
+    """МОДЕЛЬ (not a count): the real best-z of a noise feature follows the null law of the best-z with its spread widened by lambda around the null mean, T_real = mu0 + lambda x (T0 - mu0) (clustering widens the spread,
+    it does not move the centre much). lambda = sd(real T) / sd(null T), its 95 % CI by resampling the features; the false family rate = the share of K-feature null maxima above mu0 + (c_K - mu0) / lambda.
+    A second line matches the MEAN instead (T_real = lambda x T0, lambda = mean real / mean null): the two differ when the clustering changes the spread and not the level. A single parameter, so the CI is far
+    narrower than the exceedance counts at K = 20 / 57; it holds only if the one-parameter law holds."""
     n = len(t_real)
     m = null_max_samples(t_mat, k, rng)
     c = float(np.quantile(m, 0.95))
-    mu0 = float(t_mat.mean())
+    mu0, sd0 = float(t_mat.mean()), float(t_mat.std(ddof=1))
 
-    def rate(lam: float) -> float:
+    def out_of(lams, rate):
+        lam = lams[0]
+        lo, hi = float(np.quantile(lams[1:], 0.025)), float(np.quantile(lams[1:], 0.975))
+        return {"lambda": float(lam), "lambda_ci95": [lo, hi], "false_family_rate": rate(lam), "false_family_rate_ci95": [rate(lo), rate(hi)]}
+
+    def rate_spread(lam: float) -> float:
+        return float((m > mu0 + (c - mu0) / lam).mean())
+
+    def rate_mean(lam: float) -> float:
         return float((m > c / lam).mean())
 
-    lam = float(t_real.mean()) / mu0
-    lams = np.array([t_real[rng.integers(0, n, n)].mean() / mu0 for _ in range(boot)])
-    lo, hi = float(np.quantile(lams, 0.025)), float(np.quantile(lams, 0.975))
-    return {"lambda": lam, "lambda_ci95": [lo, hi], "false_family_rate": rate(lam), "false_family_rate_ci95": [rate(lo), rate(hi)], "label": "модель"}
+    bs = [t_real[rng.integers(0, n, n)] for _ in range(boot)]
+    sp = out_of([float(t_real.std(ddof=1)) / sd0] + [float(x.std(ddof=1)) / sd0 for x in bs], rate_spread)
+    mn = out_of([float(t_real.mean()) / mu0] + [float(x.mean()) / mu0 for x in bs], rate_mean)
+    return {"spread_matched": sp, "mean_matched": mn, "label": "модель"}
 
 
 def describe_pool(name: str, rep: dict, tr: np.ndarray, tm: np.ndarray, prefix: str, ks_list: list, seed: int = 1117) -> dict:

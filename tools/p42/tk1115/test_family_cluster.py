@@ -134,7 +134,7 @@ def test_the_tail_cutoff_is_the_95th_percentile_of_the_null_max():
 def test_the_scale_model_sees_a_doubled_real_statistic_and_stays_near_one_for_a_right_null():
     ok = stats_of(family(57, 1.0))
     bad = stats_of(family(57, 2.0))
-    assert ok["K"]["20"]["scale_model"]["lambda_ci95"][0] < 1.0 < ok["K"]["20"]["scale_model"]["lambda_ci95"][1] + 0.1
-    assert 1.5 < bad["K"]["20"]["scale_model"]["lambda"]
-    assert bad["K"]["57"]["scale_model"]["false_family_rate"] > 0.3 > ok["K"]["57"]["scale_model"]["false_family_rate"]
+    assert ok["K"]["20"]["scale_model"]["spread_matched"]["lambda_ci95"][0] < 1.0 < ok["K"]["20"]["scale_model"]["spread_matched"]["lambda_ci95"][1] + 0.1
+    assert 1.5 < bad["K"]["20"]["scale_model"]["spread_matched"]["lambda"]
+    assert bad["K"]["57"]["scale_model"]["spread_matched"]["false_family_rate"] > 0.3 > ok["K"]["57"]["scale_model"]["spread_matched"]["false_family_rate"]
 
