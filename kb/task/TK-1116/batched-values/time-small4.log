@@ -1,0 +1,271 @@
+pre-cell load1 4.58 rustc 0
+BENCH y08 batch N=1 wall 4.9 s, cpu 23.8 s user + 6.3 s sys, idle share of 8 threads 23 %, load before 4.58
+TIME sep y08 tick:p 4.97
+TIME sep y08 xcols 3.29
+BENCH y08 batch N=1 wall 4.6 s, cpu 21.9 s user + 6.0 s sys, idle share of 8 threads 24 %, load before 4.95
+TIME sep y08 tick:q 4.64
+TIME sep y08 xcols 3.02
+BENCH y08 batch N=1 wall 5.7 s, cpu 24.3 s user + 7.2 s sys, idle share of 8 threads 31 %, load before 4.63
+TIME sep y08 tick:r 5.72
+TIME sep y08 xcols 3.66
+BENCH y08 batch N=1 wall 5.7 s, cpu 24.1 s user + 7.9 s sys, idle share of 8 threads 30 %, load before 4.75
+TIME sep y08 tick:s 5.80
+TIME sep y08 xcols 4.44
+BENCH y08 batch N=1 wall 8.9 s, cpu 29.0 s user + 10.6 s sys, idle share of 8 threads 44 %, load before 4.92
+TIME sep y08 tick:t 8.96
+TIME sep y08 xcols 4.47
+BENCH n1 batch N=1 wall 6.3 s, cpu 16.1 s user + 8.0 s sys, idle share of 8 threads 52 %, load before 5.58
+TIME sep n1 tick:p 6.39
+TIME sep n1 xcols 2.63
+BENCH n1 batch N=1 wall 5.4 s, cpu 13.5 s user + 7.1 s sys, idle share of 8 threads 53 %, load before 5.78
+TIME sep n1 tick:q 5.51
+TIME sep n1 xcols 2.12
+BENCH n1 batch N=1 wall 6.8 s, cpu 17.7 s user + 8.9 s sys, idle share of 8 threads 51 %, load before 5.64
+TIME sep n1 tick:r 6.89
+TIME sep n1 xcols 3.02
+BENCH n1 batch N=1 wall 6.0 s, cpu 15.7 s user + 8.2 s sys, idle share of 8 threads 50 %, load before 5.67
+TIME sep n1 tick:s 6.09
+TIME sep n1 xcols 2.64
+BENCH n1 batch N=1 wall 7.6 s, cpu 18.0 s user + 9.6 s sys, idle share of 8 threads 54 %, load before 6.01
+TIME sep n1 tick:t 7.64
+TIME sep n1 xcols 3.00
+BENCH wb batch N=1 wall 16.5 s, cpu 42.3 s user + 15.5 s sys, idle share of 8 threads 56 %, load before 6.47
+TIME sep wb tick:p 16.57
+TIME sep wb xcols 5.82
+BENCH wb batch N=1 wall 9.3 s, cpu 30.1 s user + 7.7 s sys, idle share of 8 threads 49 %, load before 7.43
+TIME sep wb tick:q 9.40
+TIME sep wb xcols 4.12
+BENCH wb batch N=1 wall 14.1 s, cpu 40.5 s user + 12.0 s sys, idle share of 8 threads 53 %, load before 7.58
+TIME sep wb tick:r 14.17
+TIME sep wb xcols 6.39
+BENCH wb batch N=1 wall 14.2 s, cpu 39.4 s user + 11.5 s sys, idle share of 8 threads 55 %, load before 8.36
+TIME sep wb tick:s 14.24
+TIME sep wb xcols 5.23
+BENCH wb batch N=1 wall 15.0 s, cpu 49.7 s user + 15.5 s sys, idle share of 8 threads 46 %, load before 9.13
+TIME sep wb tick:t 15.09
+TIME sep wb xcols 7.25
+BENCH fwd batch N=1 wall 5.5 s, cpu 16.1 s user + 6.7 s sys, idle share of 8 threads 48 %, load before 8.26
+TIME sep fwd tick:p 5.57
+TIME sep fwd xcols 10.30
+BENCH fwd batch N=1 wall 6.1 s, cpu 13.8 s user + 6.7 s sys, idle share of 8 threads 58 %, load before 6.87
+TIME sep fwd tick:q 6.13
+TIME sep fwd xcols 7.22
+BENCH fwd batch N=1 wall 7.8 s, cpu 21.7 s user + 9.0 s sys, idle share of 8 threads 51 %, load before 5.64
+TIME sep fwd tick:r 7.87
+TIME sep fwd xcols 7.25
+BENCH fwd batch N=1 wall 8.1 s, cpu 19.4 s user + 8.8 s sys, idle share of 8 threads 57 %, load before 4.83
+TIME sep fwd tick:s 8.20
+TIME sep fwd xcols 7.42
+BENCH fwd batch N=1 wall 7.6 s, cpu 21.2 s user + 9.0 s sys, idle share of 8 threads 50 %, load before 4.40
+TIME sep fwd tick:t 7.69
+TIME sep fwd xcols 8.84
+CELL 1 sep 270.4 load1 4.58 rustc 0
+pre-cell load1 3.94 rustc 0
+BENCH y08 batch N=5 wall 12.2 s, cpu 51.7 s user + 9.6 s sys, idle share of 8 threads 37 %, load before 3.94
+TIME bat y08 tick 12.25
+TIME bat y08 xcols 6.24
+BENCH n1 batch N=5 wall 6.6 s, cpu 25.5 s user + 8.2 s sys, idle share of 8 threads 36 %, load before 4.18
+TIME bat n1 tick 6.67
+TIME bat n1 xcols 3.21
+BENCH wb batch N=5 wall 20.1 s, cpu 93.6 s user + 17.7 s sys, idle share of 8 threads 31 %, load before 4.44
+TIME bat wb tick 20.17
+TIME bat wb xcols 11.10
+BENCH fwd batch N=5 wall 13.6 s, cpu 45.6 s user + 9.5 s sys, idle share of 8 threads 49 %, load before 4.37
+TIME bat fwd tick 13.69
+TIME bat fwd xcols 10.73
+CELL 1 bat 84.2 load1 3.94 rustc 0
+pre-cell load1 3.89 rustc 0
+BENCH y08 batch N=3 wall 8.5 s, cpu 38.4 s user + 7.7 s sys, idle share of 8 threads 33 %, load before 3.89
+TIME bat y08 tick 8.61
+TIME bat y08 xcols 4.70
+BENCH n1 batch N=3 wall 6.4 s, cpu 23.8 s user + 9.2 s sys, idle share of 8 threads 36 %, load before 3.89
+TIME bat n1 tick 6.47
+TIME bat n1 xcols 3.30
+BENCH wb batch N=3 wall 14.9 s, cpu 65.8 s user + 14.0 s sys, idle share of 8 threads 33 %, load before 3.89
+TIME bat wb tick 14.97
+TIME bat wb xcols 8.42
+BENCH fwd batch N=3 wall 8.9 s, cpu 32.1 s user + 7.9 s sys, idle share of 8 threads 44 %, load before 4.14
+TIME bat fwd tick 9.02
+TIME bat fwd xcols 8.96
+CELL 1 bat3 64.6 load1 3.89 rustc 0
+pre-cell load1 3.40 rustc 0
+BENCH y08 batch N=5 wall 11.7 s, cpu 48.1 s user + 10.1 s sys, idle share of 8 threads 38 %, load before 3.40
+TIME bat y08 tick 11.73
+TIME bat y08 xcols 6.00
+BENCH n1 batch N=5 wall 6.3 s, cpu 23.8 s user + 8.4 s sys, idle share of 8 threads 36 %, load before 3.50
+TIME bat n1 tick 6.33
+TIME bat n1 xcols 3.51
+BENCH wb batch N=5 wall 24.5 s, cpu 103.5 s user + 20.0 s sys, idle share of 8 threads 37 %, load before 3.78
+TIME bat wb tick 24.55
+TIME bat wb xcols 10.96
+BENCH fwd batch N=5 wall 14.0 s, cpu 47.9 s user + 9.2 s sys, idle share of 8 threads 49 %, load before 4.27
+TIME bat fwd tick 14.10
+TIME bat fwd xcols 9.40
+CELL 2 bat 86.7 load1 3.40 rustc 0
+pre-cell load1 4.15 rustc 0
+BENCH y08 batch N=1 wall 6.8 s, cpu 26.7 s user + 8.4 s sys, idle share of 8 threads 35 %, load before 4.15
+TIME sep y08 tick:p 6.83
+TIME sep y08 xcols 4.03
+BENCH y08 batch N=1 wall 6.3 s, cpu 22.8 s user + 7.8 s sys, idle share of 8 threads 40 %, load before 4.26
+TIME sep y08 tick:q 6.41
+TIME sep y08 xcols 2.95
+BENCH y08 batch N=1 wall 6.7 s, cpu 27.1 s user + 9.3 s sys, idle share of 8 threads 32 %, load before 4.27
+TIME sep y08 tick:r 6.75
+TIME sep y08 xcols 3.79
+BENCH y08 batch N=1 wall 6.6 s, cpu 26.2 s user + 8.9 s sys, idle share of 8 threads 34 %, load before 4.28
+TIME sep y08 tick:s 6.67
+TIME sep y08 xcols 3.53
+BENCH y08 batch N=1 wall 7.8 s, cpu 28.8 s user + 8.9 s sys, idle share of 8 threads 39 %, load before 4.29
+TIME sep y08 tick:t 7.81
+TIME sep y08 xcols 4.41
+BENCH n1 batch N=1 wall 5.1 s, cpu 15.5 s user + 8.0 s sys, idle share of 8 threads 42 %, load before 4.56
+TIME sep n1 tick:p 5.15
+TIME sep n1 xcols 2.66
+BENCH n1 batch N=1 wall 4.9 s, cpu 15.1 s user + 7.7 s sys, idle share of 8 threads 42 %, load before 4.27
+TIME sep n1 tick:q 4.99
+TIME sep n1 xcols 2.05
+BENCH n1 batch N=1 wall 8.7 s, cpu 19.8 s user + 11.3 s sys, idle share of 8 threads 55 %, load before 4.52
+TIME sep n1 tick:r 8.74
+TIME sep n1 xcols 3.03
+BENCH n1 batch N=1 wall 6.0 s, cpu 16.8 s user + 8.9 s sys, idle share of 8 threads 47 %, load before 4.57
+TIME sep n1 tick:s 6.10
+TIME sep n1 xcols 2.37
+BENCH n1 batch N=1 wall 5.5 s, cpu 16.7 s user + 8.2 s sys, idle share of 8 threads 44 %, load before 4.69
+TIME sep n1 tick:t 5.58
+TIME sep n1 xcols 2.60
+BENCH wb batch N=1 wall 12.1 s, cpu 50.6 s user + 17.5 s sys, idle share of 8 threads 29 %, load before 4.64
+TIME sep wb tick:p 12.11
+TIME sep wb xcols 5.29
+BENCH wb batch N=1 wall 7.0 s, cpu 31.2 s user + 8.8 s sys, idle share of 8 threads 29 %, load before 4.84
+TIME sep wb tick:q 7.10
+TIME sep wb xcols 4.78
+BENCH wb batch N=1 wall 11.5 s, cpu 45.6 s user + 15.8 s sys, idle share of 8 threads 33 %, load before 5.00
+TIME sep wb tick:r 11.51
+TIME sep wb xcols 6.33
+BENCH wb batch N=1 wall 8.1 s, cpu 35.9 s user + 10.5 s sys, idle share of 8 threads 28 %, load before 4.73
+TIME sep wb tick:s 8.14
+TIME sep wb xcols 5.51
+BENCH wb batch N=1 wall 11.6 s, cpu 47.8 s user + 15.4 s sys, idle share of 8 threads 32 %, load before 4.61
+TIME sep wb tick:t 11.66
+TIME sep wb xcols 7.05
+BENCH fwd batch N=1 wall 6.3 s, cpu 17.3 s user + 7.3 s sys, idle share of 8 threads 51 %, load before 4.59
+TIME sep fwd tick:p 6.40
+TIME sep fwd xcols 7.32
+BENCH fwd batch N=1 wall 8.1 s, cpu 15.0 s user + 8.2 s sys, idle share of 8 threads 64 %, load before 4.63
+TIME sep fwd tick:q 8.17
+TIME sep fwd xcols 6.98
+BENCH fwd batch N=1 wall 10.8 s, cpu 25.3 s user + 10.8 s sys, idle share of 8 threads 58 %, load before 4.38
+TIME sep fwd tick:r 10.94
+TIME sep fwd xcols 7.48
+BENCH fwd batch N=1 wall 7.9 s, cpu 19.2 s user + 9.6 s sys, idle share of 8 threads 55 %, load before 4.21
+TIME sep fwd tick:s 8.02
+TIME sep fwd xcols 8.08
+BENCH fwd batch N=1 wall 10.0 s, cpu 23.6 s user + 10.2 s sys, idle share of 8 threads 58 %, load before 3.57
+TIME sep fwd tick:t 10.11
+TIME sep fwd xcols 7.31
+CELL 2 sep 257.5 load1 4.15 rustc 0
+pre-cell load1 3.42 rustc 0
+BENCH y08 batch N=3 wall 9.6 s, cpu 39.3 s user + 8.7 s sys, idle share of 8 threads 37 %, load before 3.42
+TIME bat y08 tick 9.64
+TIME bat y08 xcols 4.73
+BENCH n1 batch N=3 wall 6.4 s, cpu 20.6 s user + 8.1 s sys, idle share of 8 threads 44 %, load before 3.59
+TIME bat n1 tick 6.42
+TIME bat n1 xcols 3.68
+BENCH wb batch N=3 wall 17.7 s, cpu 70.5 s user + 15.4 s sys, idle share of 8 threads 39 %, load before 3.19
+TIME bat wb tick 17.73
+TIME bat wb xcols 8.73
+BENCH fwd batch N=3 wall 10.0 s, cpu 32.7 s user + 8.8 s sys, idle share of 8 threads 48 %, load before 3.46
+TIME bat fwd tick 10.11
+TIME bat fwd xcols 9.54
+CELL 2 bat3 70.7 load1 3.42 rustc 0
+pre-cell load1 3.35 rustc 0
+BENCH y08 batch N=1 wall 5.8 s, cpu 24.3 s user + 7.5 s sys, idle share of 8 threads 31 %, load before 3.35
+TIME sep y08 tick:p 5.83
+TIME sep y08 xcols 3.64
+BENCH y08 batch N=1 wall 6.4 s, cpu 23.8 s user + 7.9 s sys, idle share of 8 threads 38 %, load before 3.83
+TIME sep y08 tick:q 6.42
+TIME sep y08 xcols 3.37
+BENCH y08 batch N=1 wall 6.7 s, cpu 26.1 s user + 8.7 s sys, idle share of 8 threads 35 %, load before 3.63
+TIME sep y08 tick:r 6.76
+TIME sep y08 xcols 3.62
+BENCH y08 batch N=1 wall 6.5 s, cpu 25.7 s user + 8.4 s sys, idle share of 8 threads 34 %, load before 3.75
+TIME sep y08 tick:s 6.55
+TIME sep y08 xcols 4.28
+BENCH y08 batch N=1 wall 9.8 s, cpu 30.6 s user + 11.4 s sys, idle share of 8 threads 46 %, load before 3.56
+TIME sep y08 tick:t 9.83
+TIME sep y08 xcols 4.44
+BENCH n1 batch N=1 wall 6.3 s, cpu 17.5 s user + 9.4 s sys, idle share of 8 threads 46 %, load before 3.70
+TIME sep n1 tick:p 6.33
+TIME sep n1 xcols 2.26
+BENCH n1 batch N=1 wall 4.3 s, cpu 13.6 s user + 6.9 s sys, idle share of 8 threads 40 %, load before 4.05
+TIME sep n1 tick:q 4.32
+TIME sep n1 xcols 1.92
+BENCH n1 batch N=1 wall 5.7 s, cpu 17.2 s user + 8.3 s sys, idle share of 8 threads 44 %, load before 4.33
+TIME sep n1 tick:r 5.78
+TIME sep n1 xcols 3.04
+BENCH n1 batch N=1 wall 6.0 s, cpu 16.5 s user + 8.7 s sys, idle share of 8 threads 47 %, load before 4.25
+TIME sep n1 tick:s 6.02
+TIME sep n1 xcols 2.58
+BENCH n1 batch N=1 wall 5.8 s, cpu 16.4 s user + 8.1 s sys, idle share of 8 threads 47 %, load before 3.91
+TIME sep n1 tick:t 5.84
+TIME sep n1 xcols 2.68
+BENCH wb batch N=1 wall 12.1 s, cpu 50.5 s user + 17.5 s sys, idle share of 8 threads 30 %, load before 4.14
+TIME sep wb tick:p 12.21
+TIME sep wb xcols 5.78
+BENCH wb batch N=1 wall 7.3 s, cpu 32.6 s user + 8.9 s sys, idle share of 8 threads 29 %, load before 4.07
+TIME sep wb tick:q 7.38
+TIME sep wb xcols 4.66
+BENCH wb batch N=1 wall 9.5 s, cpu 42.7 s user + 12.0 s sys, idle share of 8 threads 28 %, load before 4.13
+TIME sep wb tick:r 9.61
+TIME sep wb xcols 5.66
+BENCH wb batch N=1 wall 8.9 s, cpu 39.0 s user + 11.0 s sys, idle share of 8 threads 30 %, load before 4.07
+TIME sep wb tick:s 8.94
+TIME sep wb xcols 5.69
+BENCH wb batch N=1 wall 11.2 s, cpu 49.1 s user + 15.4 s sys, idle share of 8 threads 28 %, load before 4.02
+TIME sep wb tick:t 11.33
+TIME sep wb xcols 7.34
+BENCH fwd batch N=1 wall 6.1 s, cpu 16.3 s user + 7.1 s sys, idle share of 8 threads 52 %, load before 4.38
+TIME sep fwd tick:p 6.15
+TIME sep fwd xcols 8.60
+BENCH fwd batch N=1 wall 7.2 s, cpu 15.0 s user + 7.3 s sys, idle share of 8 threads 61 %, load before 3.78
+TIME sep fwd tick:q 7.27
+TIME sep fwd xcols 7.64
+BENCH fwd batch N=1 wall 7.4 s, cpu 21.4 s user + 9.0 s sys, idle share of 8 threads 49 %, load before 3.23
+TIME sep fwd tick:r 7.47
+TIME sep fwd xcols 8.40
+BENCH fwd batch N=1 wall 8.3 s, cpu 18.9 s user + 9.0 s sys, idle share of 8 threads 58 %, load before 3.02
+TIME sep fwd tick:s 8.36
+TIME sep fwd xcols 6.77
+BENCH fwd batch N=1 wall 7.9 s, cpu 21.4 s user + 8.7 s sys, idle share of 8 threads 52 %, load before 3.26
+TIME sep fwd tick:t 7.99
+TIME sep fwd xcols 6.80
+CELL 3 sep 250.3 load1 3.35 rustc 0
+pre-cell load1 2.91 rustc 0
+BENCH y08 batch N=5 wall 12.4 s, cpu 48.7 s user + 9.7 s sys, idle share of 8 threads 41 %, load before 2.91
+TIME bat y08 tick 12.48
+TIME bat y08 xcols 6.05
+BENCH n1 batch N=5 wall 5.7 s, cpu 24.6 s user + 7.6 s sys, idle share of 8 threads 30 %, load before 2.80
+TIME bat n1 tick 5.80
+TIME bat n1 xcols 3.35
+BENCH wb batch N=5 wall 22.3 s, cpu 99.5 s user + 18.1 s sys, idle share of 8 threads 34 %, load before 2.98
+TIME bat wb tick 22.39
+TIME bat wb xcols 10.91
+BENCH fwd batch N=5 wall 12.4 s, cpu 44.3 s user + 8.3 s sys, idle share of 8 threads 47 %, load before 3.64
+TIME bat fwd tick 12.45
+TIME bat fwd xcols 10.01
+CELL 3 bat 83.6 load1 2.91 rustc 0
+pre-cell load1 3.72 rustc 0
+BENCH y08 batch N=3 wall 8.6 s, cpu 37.2 s user + 7.6 s sys, idle share of 8 threads 35 %, load before 3.72
+TIME bat y08 tick 8.70
+TIME bat y08 xcols 5.21
+BENCH n1 batch N=3 wall 6.5 s, cpu 20.7 s user + 8.0 s sys, idle share of 8 threads 45 %, load before 3.84
+TIME bat n1 tick 6.60
+TIME bat n1 xcols 3.68
+BENCH wb batch N=3 wall 15.3 s, cpu 66.1 s user + 14.3 s sys, idle share of 8 threads 34 %, load before 4.22
+TIME bat wb tick 15.37
+TIME bat wb xcols 7.75
+BENCH fwd batch N=3 wall 8.7 s, cpu 30.1 s user + 8.3 s sys, idle share of 8 threads 45 %, load before 4.79
+TIME bat fwd tick 8.78
+TIME bat fwd xcols 7.80
+CELL 3 bat3 64.0 load1 3.72 rustc 0
+DONE timing

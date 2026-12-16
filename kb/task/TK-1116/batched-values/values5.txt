@@ -1,0 +1,5 @@
+p tf=30 k=2 d=0.87 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5
+q tf=30 k=2 d=0.8 n_bounce=2 tau=0.13 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5
+r tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 e=0.29 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5
+s tf=30 k=2 d=0.74 n_bounce=2 tau=0.2 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5
+t tf=30 k=2 d=0.8 n_bounce=2 tau=0.27 e=0.25 e2=0.05 natr_min=0.4 t1h=0.6 t24=20 fw=30 fx=240 nc24=190000 s=2.5
