@@ -212,6 +212,9 @@ def main():
     top = 10 * BUILD['central'] / 3600
     P(f'  {nb} key-value builds (79 in the floor with the 3 first-generation grids at 1 each): EW {nb*ew_now/3600:.2f} h -> screen {nb*8/3600:.2f}-{nb*16/3600:.2f} h + top-10 builds {top:.2f} h')
     P(f'  398 first-generation variants: EW {nfg*ew_now/3600:.2f} h -> screen {nfg*8/3600:.2f}-{nfg*16/3600:.2f} h + top-10 builds {top:.2f} h')
+    f76 = (nb*8/3600 + top, nb*16/3600 + top); f398 = (nfg*8/3600 + top, nfg*16/3600 + top)
+    P(f'  factor of the screen with the top-10 builds: 76 builds {nb*ew_now/3600/f76[1]:.1f}-{nb*ew_now/3600/f76[0]:.1f}x ({f76[0]:.2f}-{f76[1]:.2f} h); '
+      f'398 variants {nfg*ew_now/3600/f398[1]:.1f}-{nfg*ew_now/3600/f398[0]:.1f}x ({f398[0]:.2f}-{f398[1]:.2f} h)')
     # TK-790 / TK-792 conditional (critic FIX 3)
     g = sum(GRID.values()) / 3600
     P(f'TK-790 / TK-792 (breakout grid, own 2 windows, November walls): {g:.2f} h = walls x 4.2 (догадка); x8 by window count (16 / 2) = {g*8/4.2:.2f} h; '

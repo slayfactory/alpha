@@ -42,6 +42,7 @@ lever batch values (no consumer yet, a lever row only, not in any edge): saves 1
 lever entry-grid pass as a SCREEN (cell summary, no per-signal table; condition: grid takes the K0N line and passes the gate): 8-16 s a value (0.5-1 s a window x 16, догадка), table builds only for the top 10 values
   76 key-value builds (79 in the floor with the 3 first-generation grids at 1 each): EW 3.34 h -> screen 0.17-0.34 h + top-10 builds 0.50 h
   398 first-generation variants: EW 17.48 h -> screen 0.88-1.77 h + top-10 builds 0.50 h
+  factor of the screen with the top-10 builds: 76 builds 4.0-5.0x (0.67-0.84 h); 398 variants 7.7-12.6x (1.39-2.27 h)
 TK-790 / TK-792 (breakout grid, own 2 windows, November walls): 1.59 h = walls x 4.2 (догадка); x8 by window count (16 / 2) = 3.02 h; CONDITIONAL on `breakout grid` taking the K0N line (no --ftab, e axis hardcoded 0.05-0.3, bails on reentry / zn / sre / pr / pw / keep_orders; не проверено)
   if the grid cannot take K0N: 480 level sets (384 + 96) by engine builds = 21.1 h before the e x e2 cells (модель)
 items: 239 in the table = 133 in the hours + 67 plane N (not charged) + 39 row 10 (not in any hour)
