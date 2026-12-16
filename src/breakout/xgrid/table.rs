@@ -21,6 +21,14 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
+#[path = "table_map.rs"]
+pub mod map;
+pub use map::Col;
+
+#[cfg(test)]
+#[path = "table_map_tests.rs"]
+mod table_map_tests;
+
 pub const MAGIC: [u8; 4] = *b"XGT1";
 pub const VERSION: u32 = 1;
 pub const NONE_SEQ: u32 = u32::MAX;
@@ -58,7 +66,9 @@ pub fn kind_code(k: ExitKind) -> u8 {
     }
 }
 
+/// `repr(C)`: the mapped table (`table_map.rs`) reads these rows straight out of the file; the offsets are asserted there at compile time.
 #[derive(Clone, Debug, Default)]
+#[repr(C)]
 pub struct Sig {
     pub sig_ms: i64,
     pub lp: i64,
@@ -78,6 +88,7 @@ pub struct Sig {
 pub const SIG_BYTES: usize = 72;
 
 #[derive(Clone, Debug, Default)]
+#[repr(C)]
 pub struct Lot {
     pub present: u8,
     pub imm: u8,
@@ -98,6 +109,7 @@ pub struct Lot {
 pub const LOT_BYTES: usize = 68;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
 pub struct XTick {
     pub seq: u32,
     pub kind: u8,
@@ -111,6 +123,7 @@ pub struct XTick {
 pub const TICK_BYTES: usize = 48;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
 pub struct Fnd {
     pub ms: i64,
     pub rate_e8: i64,
@@ -147,14 +160,16 @@ pub struct Meta {
     pub syms: Vec<String>,
 }
 
+/// `ticks` (and the arrays of the lot index) are `Col`s: a heap vector (a table being built, a batch view) or a slice of a mapped `xtable.xm` file (`table_map.rs`, zero-copy, shared by every clone). The row tables `sigs`,
+/// `lots` and `fund` stay vectors: a few thousand rows per window (about 1 MB over the 16 windows of the benches), copied out of the map at open.
 #[derive(Clone, Debug, Default)]
 pub struct Table {
-    /// Derived at read: the index of every lot's stored ticks (`index.rs`).
+    /// The index of every lot's stored ticks (`index.rs`): derived from the ticks (`derive`) or, in a mapped table, read from the file.
     pub idx: Vec<LotIdx>,
     pub meta: Meta,
     pub sigs: Vec<Sig>,
     pub lots: Vec<Lot>,
-    pub ticks: Vec<XTick>,
+    pub ticks: Col<XTick>,
     pub fund: Vec<Fnd>,
 }
 
@@ -212,15 +227,25 @@ impl<'a> Rd<'a> {
 }
 
 impl Table {
-    /// `xtable.json` + `xtable.bin` into `dir`.
+    /// `xtable.json` + `xtable.bin` into `dir`, then the mapped copy `xtable.xm` (`table_map.rs`; the derived form the evaluator opens without a parse). A map left from an earlier write
+    /// is removed first, so a write that stops half way never leaves a map beside a newer `xtable.bin`.
     pub fn write(&self, dir: &Path) -> Result<()> {
+        let json = self.write_bin(dir)?;
+        map::write_map(dir, self, &json)?;
+        Ok(())
+    }
+
+    /// The old format only (`xtable.json` + `xtable.bin`); returns the bytes of the json (what the map's header is tied to).
+    pub fn write_bin(&self, dir: &Path) -> Result<Vec<u8>> {
         fs::create_dir_all(dir)?;
+        map::remove_map(dir)?;
         let mut m = self.meta.clone();
         m.n_sig = self.sigs.len();
         m.n_lot = self.lots.len();
         m.n_tick = self.ticks.len();
         m.n_fund = self.fund.len();
-        fs::write(dir.join("xtable.json"), serde_json::to_vec_pretty(&m)?)?;
+        let json = serde_json::to_vec_pretty(&m)?;
+        fs::write(dir.join("xtable.json"), &json)?;
         let mut b: Vec<u8> = Vec::with_capacity(
             32 + self.sigs.len() * SIG_BYTES
                 + self.lots.len() * LOT_BYTES
@@ -279,13 +304,29 @@ impl Table {
         }
         let mut f = fs::File::create(dir.join("xtable.bin"))?;
         f.write_all(&b)?;
-        Ok(())
+        Ok(json)
     }
 
+    /// A table directory: the mapped copy `xtable.xm` when there is one (zero-copy, no parse, the lot index stored; a copy that does not belong to `xtable.bin` / `xtable.json` is refused,
+    /// not used — convert again with `breakout xmap`), otherwise the old files (parse and derive the lot index). `P42_XMAP=0` skips the map.
     pub fn read(dir: &Path) -> Result<Table> {
-        let meta: Meta = serde_json::from_slice(
-            &fs::read(dir.join("xtable.json")).with_context(|| dir.display().to_string())?,
-        )?;
+        let json = fs::read(dir.join("xtable.json")).with_context(|| dir.display().to_string())?;
+        let meta: Meta = serde_json::from_slice(&json)?;
+        if let Some(t) = map::open(dir, &meta, &json)? {
+            return Ok(t);
+        }
+        Table::read_bin(dir, meta)
+    }
+
+    /// The old files only: `xtable.bin` parsed into heap columns, the lot index derived.
+    pub fn read_bin(dir: &Path, meta: Meta) -> Result<Table> {
+        let mut tb = Table::parse_bin(dir, meta)?;
+        tb.derive();
+        Ok(tb)
+    }
+
+    /// `xtable.bin` parsed into heap columns; no lot index (the converter derives it itself).
+    pub fn parse_bin(dir: &Path, meta: Meta) -> Result<Table> {
         let b = fs::read(dir.join("xtable.bin")).with_context(|| dir.display().to_string())?;
         if b.len() < 24 || b[0..4] != MAGIC {
             bail!("{}: not an xgrid table", dir.display());
@@ -375,38 +416,38 @@ impl Table {
                 mark: r.i64(),
             });
         }
-        let mut tb = Table {
+        Ok(Table {
             meta,
             sigs,
             lots,
-            ticks,
+            ticks: ticks.into(),
             fund,
             ..Table::default()
-        };
-        tb.derive();
-        Ok(tb)
+        })
     }
 
     /// The index of every lot (`LotIdx::build`), for the segment and the event kernel.
     pub fn derive(&mut self) {
-        let idx: Vec<LotIdx> = self
-            .lots
-            .iter()
-            .map(|l| {
-                if l.present != 0 {
-                    LotIdx::build(l, &self.ticks[l.tick_lo as usize..l.tick_hi as usize])
-                } else {
-                    LotIdx::default()
-                }
-            })
-            .collect();
-        self.idx = idx;
+        self.idx = build_idx(&self.lots, &self.ticks);
     }
 
     /// The index of lot `i` and of the lot after it (the second lot of the signal).
     pub fn idx_of(&self, i: usize) -> (&LotIdx, &LotIdx) {
         (&self.idx[i], self.idx.get(i + 1).unwrap_or(&self.idx[i]))
     }
+}
+
+/// The index of every lot of a table (an absent lot has the empty default).
+pub fn build_idx(lots: &[Lot], ticks: &[XTick]) -> Vec<LotIdx> {
+    lots.iter()
+        .map(|l| {
+            if l.present != 0 {
+                LotIdx::build(l, &ticks[l.tick_lo as usize..l.tick_hi as usize])
+            } else {
+                LotIdx::default()
+            }
+        })
+        .collect()
 }
 
 /// End of a lot's walk.
@@ -571,7 +612,7 @@ fn walk_lot(
         (p0, lp, pre),
         (ex.lat_exit_ms, ex.x_side),
         entry_ms + inp.horizon_ms,
-        &mut t.ticks,
+        &mut t.ticks.vec_mut(),
     );
     let tick_hi = t.ticks.len() as u32;
     let fund_lo = t.fund.len() as u32;

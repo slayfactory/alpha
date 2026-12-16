@@ -2031,7 +2031,7 @@ pub fn fetch_span(sp: &mut Span, c: &mut Cache, sym: &str, si: &SigIn) {
 pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
     let t_start = Instant::now();
     let mut tb = Table::read(dir)?;
-    tb.ticks = Vec::new();
+    tb.ticks = Default::default();
     tb.fund = Vec::new();
     let (cfg, ins, beyond) = table_inputs(&tb, dir)?;
     // BTC days

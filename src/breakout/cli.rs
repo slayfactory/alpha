@@ -341,6 +341,21 @@ pub enum BreakoutCommand {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// TK-1108 part T: convert xgrid table directories to the mapped format `xtable.xm` (`xgrid/table_map.rs`): a fixed-layout file the evaluator maps without a copy or a parse, with the lot index
+    /// stored. One-time per table directory (`breakout tick` with `P42_XTABLE` writes it by itself); a map that no longer belongs to its `xtable.bin` is replaced.
+    Xmap {
+        /// Table directories (one per window; a batch directory converts its `super/` table).
+        #[arg(long = "table", required = true)]
+        tables: Vec<PathBuf>,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// Rewrite maps that are fresh too.
+        #[arg(long)]
+        force: bool,
+        /// After converting, open every map and compare it with the old files row by row.
+        #[arg(long)]
+        check: bool,
+    },
     /// TK-778: резидентный движок одного окна — минутки, склад и сигналы в памяти; запросы `breakout tick …` с теми же данными окна — через сокет Unix
     /// (`tools/p42/tk700_holdout.py`, `P42_ENGINE_SERVE`). Файлы запроса — те же байты, что у `breakout tick`.
     Serve {
@@ -790,6 +805,17 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             tag,
             ftab_cols,
             out,
+        }),
+        BreakoutCommand::Xmap {
+            tables,
+            threads,
+            force,
+            check,
+        } => super::xgrid::table::map::run(super::xgrid::table::map::XmOpts {
+            tables,
+            threads,
+            force,
+            check,
         }),
         #[cfg(unix)]
         BreakoutCommand::Serve {

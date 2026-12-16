@@ -1,19 +1,20 @@
-//! TK-1108: the per-lot index of the event kernel (`kernel::replay_ev`), derived from the stored ticks when a table is read (it is not part of the file).
+//! TK-1108: the per-lot index of the event kernel (`kernel::replay_ev`), derived from the stored ticks (`LotIdx::build`) when a table is read from `xtable.bin`; the mapped table (`xtable.xm`,
+//! `table_map.rs`) stores it and its arrays are slices of the mapped file. What `build` computes is part of that file's identity: its fingerprint is in the file header (`table_map::idx_print`).
 //!
 //! A lot's stored ticks fall into segments: a head (the first tick, or an R / T tick) followed by A ticks (strictly falling prices). Per segment the index keeps the head price, the lowest price
 //! (the last tick), the running maximum in force (`rb`: the price of the latest R head, `p0` before the first), the depth `rb − min` and two small block hierarchies that answer «the first
 //! segment from here whose lowest price is at or below x» / «whose depth is at least d» in a few dozen comparisons. The R heads have strictly rising prices, so «the first R head above a take
 //! level» is a binary search.
 
-use super::table::{Lot, XTick, K_R, K_T};
+use super::table::{Col, Lot, XTick, K_R, K_T};
 
 const B: usize = 16;
 
 /// Block minima over a base array (blocks of 16, then of 256).
 #[derive(Clone, Debug, Default)]
 pub struct Hier {
-    l1: Vec<i64>,
-    l2: Vec<i64>,
+    l1: Col<i64>,
+    l2: Col<i64>,
 }
 
 impl Hier {
@@ -22,10 +23,23 @@ impl Hier {
             .chunks(B)
             .map(|c| c.iter().copied().min().unwrap_or(i64::MAX))
             .collect();
-        let l2 = l1
+        let l2: Vec<i64> = l1
             .chunks(B)
             .map(|c| c.iter().copied().min().unwrap_or(i64::MAX))
             .collect();
+        Hier {
+            l1: l1.into(),
+            l2: l2.into(),
+        }
+    }
+
+    /// The two block levels (what the mapped table stores).
+    pub(super) fn parts(&self) -> (&Col<i64>, &Col<i64>) {
+        (&self.l1, &self.l2)
+    }
+
+    /// From stored levels.
+    pub(super) fn from_parts(l1: Col<i64>, l2: Col<i64>) -> Hier {
         Hier { l1, l2 }
     }
 
@@ -57,19 +71,19 @@ pub const NO_ORD: u32 = u32::MAX;
 #[derive(Clone, Debug, Default)]
 pub struct LotIdx {
     /// Local tick index of each segment head.
-    pub hd: Vec<u32>,
+    pub hd: Col<u32>,
     /// Price of the head, the lowest price of the segment, the running maximum in force at the segment, minus the depth.
-    pub hp: Vec<i64>,
-    pub smin: Vec<i64>,
-    pub rb: Vec<i64>,
-    pub nd: Vec<i64>,
+    pub hp: Col<i64>,
+    pub smin: Col<i64>,
+    pub rb: Col<i64>,
+    pub nd: Col<i64>,
     pub h_smin: Hier,
     pub h_nd: Hier,
     /// Ordinals and prices of the R heads (prices strictly rising).
-    pub rord: Vec<u32>,
-    pub rp: Vec<i64>,
+    pub rord: Col<u32>,
+    pub rp: Col<i64>,
     /// The same R heads as `(price, head ordinal)` pairs in one array: a search over the prices reads the ordinal from the line it ended on (rung 9).
-    pub rpo: Vec<(i64, i32)>,
+    pub rpo: Col<(i64, i32)>,
     /// Ordinal of the T head (the first touch of the level), `NO_ORD` — none.
     pub t_ord: u32,
 }
@@ -83,16 +97,28 @@ impl LotIdx {
         if ticks.is_empty() {
             return ix;
         }
+        let (mut hd, mut hp, mut smin_v, mut rb_v, mut nd) = (
+            Vec::<u32>::new(),
+            Vec::<i64>::new(),
+            Vec::<i64>::new(),
+            Vec::<i64>::new(),
+            Vec::<i64>::new(),
+        );
+        let (mut rord, mut rp, mut rpo) = (
+            Vec::<u32>::new(),
+            Vec::<i64>::new(),
+            Vec::<(i64, i32)>::new(),
+        );
         for (i, t) in ticks.iter().enumerate() {
             if i == 0 || t.kind & (K_R | K_T) != 0 {
-                ix.hd.push(i as u32);
+                hd.push(i as u32);
             }
         }
-        let nh = ix.hd.len();
+        let nh = hd.len();
         for k in 0..nh {
-            let h = ix.hd[k] as usize;
+            let h = hd[k] as usize;
             let end = if k + 1 < nh {
-                ix.hd[k + 1] as usize
+                hd[k + 1] as usize
             } else {
                 ticks.len()
             };
@@ -102,24 +128,32 @@ impl LotIdx {
             } else if k == 0 {
                 lot.p0
             } else {
-                ix.rb[k - 1]
+                rb_v[k - 1]
             };
             let smin = ticks[end - 1].p;
-            ix.hp.push(t.p);
-            ix.smin.push(smin);
-            ix.rb.push(rb);
-            ix.nd.push(smin - rb);
+            hp.push(t.p);
+            smin_v.push(smin);
+            rb_v.push(rb);
+            nd.push(smin - rb);
             if t.kind & K_R != 0 {
-                ix.rord.push(k as u32);
-                ix.rp.push(t.p);
-                ix.rpo.push((t.p, k as i32));
+                rord.push(k as u32);
+                rp.push(t.p);
+                rpo.push((t.p, k as i32));
             }
             if t.kind & K_T != 0 && ix.t_ord == NO_ORD {
                 ix.t_ord = k as u32;
             }
         }
-        ix.h_smin = Hier::build(&ix.smin);
-        ix.h_nd = Hier::build(&ix.nd);
+        ix.h_smin = Hier::build(&smin_v);
+        ix.h_nd = Hier::build(&nd);
+        ix.hd = hd.into();
+        ix.hp = hp.into();
+        ix.smin = smin_v.into();
+        ix.rb = rb_v.into();
+        ix.nd = nd.into();
+        ix.rord = rord.into();
+        ix.rp = rp.into();
+        ix.rpo = rpo.into();
         ix
     }
 }
