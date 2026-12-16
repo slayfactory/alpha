@@ -979,20 +979,27 @@ def child_transcript(d):
 def child_context_note(d):
     """PreToolUse of a native subagent (a payload with agent_id; it never gets UserPromptSubmit, so on_prompt cannot see it): once per agent_id, when
     its own context reaches CTX_LIMIT_CHILD, a line telling it to commit, save its state and «Next» into its card and end with the context report. None
-    below the limit, on a second call, without agent_id or without a readable transcript. Never raises."""
+    below the limit, on a second call (the state file is checked BEFORE the transcript is read), without agent_id or without a readable transcript.
+    Never raises."""
     try:
+        aid = d.get("agent_id")
+        if not aid:
+            return None
+        base = os.environ.get(CTX_STATE_ENV) or os.path.join(os.path.expanduser("~"), ".claude", "ctx-child-fired")
+        mark = os.path.join(base, re.sub(r"[^\w.-]", "_", str(aid)))
+        if os.path.exists(mark):
+            return None  # already told: once per child, not on every tool call
         path = child_transcript(d)
         if not path:
             return None
         n = context_tokens(path)
         if n < CTX_LIMIT_CHILD:
             return None
-        base = os.environ.get(CTX_STATE_ENV) or os.path.join(os.path.expanduser("~"), ".claude", "ctx-child-fired")
         os.makedirs(base, exist_ok=True)
         try:
-            os.close(os.open(os.path.join(base, re.sub(r"[^\w.-]", "_", str(d["agent_id"]))), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            os.close(os.open(mark, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
         except FileExistsError:
-            return None  # already told: once per child, not on every tool call
+            return None
         k = CTX_LIMIT_CHILD // 1000
         return (f"Context {n // 1000}k ≥ {k}k tokens. Stop new work now: commit what is done, write your state and «Next» (what is left, the exact next step) "
                 f"into your kb card `kb/task/TK-NNN.md`, then end with the final report. Its open items say «not done: context {k}k, resume from card»; "

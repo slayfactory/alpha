@@ -303,6 +303,34 @@ class Prefilter(unittest.TestCase):
         if len(ev) <= self.cap and not has_fold(ev):
             self.assertEqual(left, py_left, ("the shell and Python disagree", label, ev[:200]))
 
+    def test_native_subagent_call_reaches_the_child_context_guard(self):
+        """В-327 item 6 through the REAL entry (settings.json command -> prefilter.sh -> alpha_hooks.py -> workflow_hooks.py), no stub: a subagent's plain `ls` at 280k
+        gets the note once; the same call below 265k, and the coordinator's plain `ls`, leave silently."""
+        self.assertIn('"agent_id"', self.words)
+        root = tempfile.mkdtemp()
+        main = os.path.join(root, "sess.jsonl")
+        open(main, "w", encoding="utf-8").write(json.dumps({"type": "user", "message": {"content": "c"}}) + "\n")
+        os.makedirs(os.path.join(root, "sess", "subagents"))
+
+        def child(aid, tokens):
+            line = {"type": "assistant", "message": {"content": [{"type": "text", "text": "a"}], "usage": {"input_tokens": 1, "cache_read_input_tokens": tokens}}}
+            open(os.path.join(root, "sess", "subagents", "agent-%s.jsonl" % aid), "w", encoding="utf-8").write(json.dumps(line) + "\n")
+
+        def run(ev):
+            e = dict(os.environ, CLAUDE_PROJECT_DIR=ROOT, WORKFLOW_CTX_STATE=os.path.join(root, "state"))
+            p = subprocess.run([BASH, "-c", pre_command()], input=json.dumps(ev).encode("utf-8"), capture_output=True, env=e, timeout=120)
+            self.assertEqual(p.returncode, 0, p.stderr.decode("utf-8", "replace"))
+            return p.stdout.decode("utf-8", "replace")
+
+        ev = {"session_id": "sess", "transcript_path": main, "cwd": ROOT, "hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}
+        child("big", 280_000)
+        child("small", 100_000)
+        out = run(dict(ev, agent_id="big"))
+        self.assertIn("not done: context 265k, resume from card", out)
+        self.assertEqual(run(dict(ev, agent_id="big")), "")  # once per child
+        self.assertEqual(run(dict(ev, agent_id="small")), "")
+        self.assertEqual(run(ev), "")  # the coordinator: no agent_id
+
     def test_the_generated_file_is_current(self):
         p = subprocess.run([sys.executable, GEN, "--check"], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr)
