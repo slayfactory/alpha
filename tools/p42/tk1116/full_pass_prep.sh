@@ -4,7 +4,10 @@
 set -uo pipefail
 T=${1:?tools dir}; OUT=${2:?out root}
 mkdir -p "$OUT/list"
-python3 -I "$T/screen_levels.py" "$OUT/list/main" --values "$T/values-398.tsv" || exit 1
-tr -d '\r' < "$T/values-398.tsv" | grep -E '^(#|B_)' > "$OUT/list/evar-values.tsv"
+# LF copies of the values files (a `git archive` on the PC turns the .tsv into CRLF; the readers also strip CR)
+tr -d '\r' < "$T/values-398.tsv" > "$OUT/list/values-398.tsv"
+tr -d '\r' < "$T/values-398-long.tsv" > "$OUT/list/values-398-long.tsv"
+python3 -I "$T/screen_levels.py" "$OUT/list/main" --values "$OUT/list/values-398.tsv" || exit 1
+grep -E '^(#|B_)' "$OUT/list/values-398.tsv" > "$OUT/list/evar-values.tsv"
 python3 -I "$T/screen_levels.py" "$OUT/list/evar" --no-grid --values "$OUT/list/evar-values.tsv" || exit 1
-python3 -I "$T/screen_levels.py" "$OUT/list/long" --no-grid --values "$T/values-398-long.tsv" || exit 1
+python3 -I "$T/screen_levels.py" "$OUT/list/long" --no-grid --values "$OUT/list/values-398-long.tsv" || exit 1

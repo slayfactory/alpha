@@ -40,7 +40,7 @@ def main(a):
         for ln in open(values):
             if ln.startswith("#") or not ln.strip():
                 continue
-            sid, keys, item, role = ln.rstrip("\n").split("\t")
+            sid, keys, item, role = ln.rstrip("\r\n").split("\t")
             lines.append(f"{sid} {keys}")
             items.append((sid, item, role))
     ids = [i[0] for i in items]
