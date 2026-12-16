@@ -6,8 +6,8 @@
 #   shared     a CORRECTNESS run (md5 / byte-equal / null checks; no wall is claimed): flock -s on the same lock, so shared holders run side by side, never beside an exclusive holder.
 #              A live exclusive ticket in the queue (waiting or holding) keeps NEW shared takers out (they wait), so shared runs cannot starve a timing proof.
 #              Admission (engine_lock.py, serialised by flock on $P42_LOCK.admit), a refusal is immediate, loud, with the failing number, exit 1:
-#                runs now + 1 <= 2 | MemoryMax of this run <= 20 GiB (its cgroup, or P42_MEMMAX=20G) | summed MemoryMax <= 48 GiB | /data free >= 15 GiB.
-#              Start a shared run as   systemd-run --unit=<own> --collect -p MemoryMax=20G -p Nice=10 -E P42_MODE=shared bash <script>.   A cold or warm run is labelled by the caller (cache state is the caller's, not the lock's).
+#                runs now + 1 <= 2 | MemoryMax of this run <= 20 GiB (read from ITS OWN cgroup, the cap the kernel enforces; a number declared in the environment is never read; no cap = refused) | summed MemoryMax <= 48 GiB | /data free >= 15 GiB.
+#              Start a shared run as   systemd-run --unit=<own> --collect -p MemoryMax=20G -p Nice=10 -E P42_MODE=shared bash <script>   (the MemoryMax of the unit IS the declaration).   A cold or warm run is labelled by the caller (cache state is the caller's, not the lock's).
 # Mechanism (exclusive): a waiter writes a ticket $Q/<0 speed|1 research>-<ns>-<pid>; only the head ticket (lowest name whose pid is alive) tries `flock -n 9`; the lock itself stays the plain flock of the old scripts.
 # Mechanism (shared): the holders are registered as $P42_SHARED/<pid>.run (name, MemoryMax); a dead pid's entry is dropped at the next admission. Nothing preempts a RUNNING job, in either mode.
 # Limit: a script that still calls `flock` on the lock directly (run.sh, run52.sh, run45.sh ...) is an exclusive taker that does not queue - it competes for the flock as before and a shared run may overtake its wait;

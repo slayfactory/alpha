@@ -140,38 +140,57 @@ class Registry(unittest.TestCase):
         self.assertEqual(got, [("live", 5 * G, 101)])
         self.assertEqual(sorted(os.listdir(self.reg)), ["101.run"], "the dead and the garbage files are removed")
 
-    def test_the_cli_admits_two_refuses_the_third_and_release_frees_a_slot(self):
-        old = el.pid_alive
+    def cli(self, pid, caps, env=None):
+        """One `admit` of pid whose cgroup cap is caps[pid] (bytes or None = no capped unit); returns (rc, stdout, stderr)."""
+        old = (el.pid_alive, el.taker_memory_max)
         el.pid_alive = lambda p: True
-        self.addCleanup(setattr, el, "pid_alive", old)
-        env = {"P42_DATA": self.reg, "P42_MIN_FREE_GB": "0"}
-        with unittest.mock.patch.dict(os.environ, env):
-            def run(pid, mem="10G"):
-                out, err = io.StringIO(), io.StringIO()
-                with redirect_stdout(out), redirect_stderr(err):
-                    rc = el.main(["admit", "--registry", self.reg, "--pid", str(pid), "--mem", mem])
-                return rc, out.getvalue(), err.getvalue()
-            self.assertEqual(run(201)[0], 0)
-            self.assertEqual(run(202)[0], 0)
-            rc, out, err = run(203)
-            self.assertEqual(rc, 1)
-            self.assertIn("3 engine runs would run, limit 2", err)
-            self.assertIn("REFUSED", err)
-            self.assertFalse(os.path.exists(el.entry_path(self.reg, 203)), "a refused run is not registered")
-            self.assertEqual(el.main(["release", "--registry", self.reg, "--pid", "201"]), 0)
-            self.assertEqual(run(204)[0], 0)
-            rc, _, err = run(205, "40G")
-            self.assertEqual(rc, 1)
-            self.assertIn("40.0 GiB", err)
+        el.taker_memory_max = lambda p, root=None: caps.get(p)
+        self.addCleanup(lambda: (setattr(el, "pid_alive", old[0]), setattr(el, "taker_memory_max", old[1])))
+        e = dict({"P42_TEST_DATA": self.reg, "P42_TEST_MIN_FREE_GB": "0"}, **(env or {}))
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.dict(os.environ, e), redirect_stdout(out), redirect_stderr(err):
+            rc = el.main(["admit", "--registry", self.reg, "--pid", str(pid)])
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_the_cli_admits_two_refuses_the_third_and_release_frees_a_slot(self):
+        caps = {p: 10 * G for p in (201, 202, 203, 204)}
+        self.assertEqual(self.cli(201, caps)[0], 0)
+        self.assertEqual(self.cli(202, caps)[0], 0)
+        rc, out, err = self.cli(203, caps)
+        self.assertEqual(rc, 1)
+        self.assertIn("3 engine runs would run, limit 2", err)
+        self.assertIn("REFUSED", err)
+        self.assertFalse(os.path.exists(el.entry_path(self.reg, 203)), "a refused run is not registered")
+        self.assertEqual(el.main(["release", "--registry", self.reg, "--pid", "201"]), 0)
+        self.assertEqual(self.cli(204, caps)[0], 0)
+
+    def test_the_cli_refuses_a_40g_run_with_its_number(self):
+        rc, _, err = self.cli(301, {301: 40 * G})
+        self.assertEqual(rc, 1)
+        self.assertIn("40.0 GiB", err)
+        self.assertIn("20.0 GiB each", err)
+        self.assertFalse(os.path.exists(el.entry_path(self.reg, 301)))
+
+    def test_the_cli_refuses_an_uncapped_run(self):
+        rc, _, err = self.cli(302, {})
+        self.assertEqual(rc, 1)
+        self.assertIn("unknown or unbounded", err)
+        self.assertFalse(os.path.exists(el.entry_path(self.reg, 302)))
+
+    def test_a_declared_memory_max_is_never_read(self):
+        """The verifier's finding: P42_MEMMAX=10G in the environment admitted an uncapped run and a 40G run. The cgroup is the cap that is enforced."""
+        for caps, why in (({}, "unknown or unbounded"), ({303: 40 * G}, "40.0 GiB")):
+            rc, _, err = self.cli(303, caps, env={"P42_MEMMAX": "10G"})
+            self.assertEqual(rc, 1, err)
+            self.assertIn(why, err)
+        with self.assertRaises(SystemExit):      # the flag is gone too
+            with redirect_stderr(io.StringIO()):
+                el.main(["admit", "--registry", self.reg, "--pid", "1", "--mem", "10G"])
 
     def test_the_cli_disk_floor_refuses_with_the_number(self):
-        with unittest.mock.patch.dict(os.environ, {"P42_DATA": self.reg, "P42_MIN_FREE_GB": "99999999"}):
-            err = io.StringIO()
-            with redirect_stderr(err), redirect_stdout(io.StringIO()):
-                rc = el.main(["admit", "--registry", self.reg, "--pid", "1", "--mem", "1G"])
-            self.assertEqual(rc, 1)
-            self.assertIn("below", err.getvalue())
-
+        rc, _, err = self.cli(304, {304: 1 * G}, env={"P42_TEST_MIN_FREE_GB": "99999999"})
+        self.assertEqual(rc, 1)
+        self.assertIn("below", err)
 
 
 @unittest.skipUnless(SHELL_OK, "bash, flock and python3 are needed (srv has them)")
@@ -183,8 +202,25 @@ class Shell(unittest.TestCase):
         self.procs = []
         self.addCleanup(self.reap)
         self.env = dict(os.environ, P42_LOCK=self.d + "/lock", P42_Q=self.d + "/q", P42_SHARED=self.d + "/shared", P42_LOCKPY=os.path.join(LOCKDIR, "engine_lock.py"),
-                        P42_DATA=self.d, P42_MIN_FREE_GB="0", P42_MEMMAX="10G")
+                        P42_TEST_DATA=self.d, P42_TEST_MIN_FREE_GB="0", P42_TEST_CGROUP_ROOT=self.d + "/cg")
         self.env.pop("PRIORITY", None)
+        self.env.pop("P42_MEMMAX", None)
+        self.cap(10 * G)
+
+    def cap(self, val):
+        """The fixture cgroup tree: the unit this very test runs in (the holders are its children) gets memory.max = val (bytes, or the text `max`)."""
+        comps = []
+        with open("/proc/self/cgroup") as f:
+            for ln in f:
+                if ln.startswith("0::"):
+                    comps = [c for c in ln.strip()[3:].split("/") if c]
+        unit = [c for c in comps if not c.endswith(".slice")]
+        if not unit:
+            self.skipTest("the test process runs in no unit / scope cgroup (cgroup v2 needed)")
+        d = os.path.join(self.d, "cg", *comps[:comps.index(unit[-1]) + 1])
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "memory.max"), "w") as f:
+            f.write(str(val) + "\n")
 
     def reap(self):
         for p in self.procs:
@@ -261,12 +297,27 @@ class Shell(unittest.TestCase):
         b = self.start("shared", "sleep 1")        # the slot is free again
         self.assertTrue(self.got(b))
 
-    def test_a_run_without_a_memory_cap_is_refused(self):
+    def refused(self, **env):
         s, e = self.script("shared", "echo never", 1)
-        e["P42_MEMMAX"] = "infinity"      # a cap is declared, but it is no cap (the cgroup of the test run is never consulted when a spec is given)
-        p = subprocess.run([BASH, "-c", s], env=e, capture_output=True, text=True, timeout=20)
+        e.update(env)
+        return subprocess.run([BASH, "-c", s], env=e, capture_output=True, text=True, timeout=20)
+
+    def test_a_run_without_a_memory_cap_is_refused(self):
+        self.cap("max")
+        p = self.refused()
         self.assertEqual(p.returncode, 1)
         self.assertIn("unknown or unbounded", p.stderr)
+        self.assertNotIn("GOT", p.stdout)
+
+    def test_a_declared_memory_max_does_not_admit_an_uncapped_or_a_40g_run(self):
+        """The verifier's finding on beba88418: P42_MEMMAX=10G admitted both."""
+        for val, why in (("max", "unknown or unbounded"), (40 * G, "40.0 GiB")):
+            self.cap(val)
+            p = self.refused(P42_MEMMAX="10G")
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn(why, p.stderr)
+            self.assertNotIn("GOT", p.stdout)
+        self.assertEqual(os.listdir(self.d + "/shared"), [], "a refused run is not registered")
 
     def test_an_unknown_mode_is_refused(self):
         s, e = self.script("sharde", "echo never", 1)

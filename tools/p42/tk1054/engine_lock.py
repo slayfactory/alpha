@@ -10,10 +10,10 @@ A waiting exclusive taker (a live ticket in the queue directory) keeps NEW share
 
 Admission of a shared taker (a refusal names the failing number, never a silent wait):
   runs now + 1 <= MAX_RUNS (2) | MemoryMax of the new run <= MAX_EACH (20 GiB) | summed MemoryMax of the running ones + the new one <= MAX_SUM (48 GiB) | free bytes on the data disk >= MIN_FREE (15 GiB).
-A run whose MemoryMax is unknown or unbounded cannot be checked and is refused. The units are the registry of live shared holders ($P42_SHARED, one file per holder).
+The MemoryMax of the new run is read from ITS OWN cgroup (the cap the kernel enforces), never from a declaration: a run in no capped unit, or with `infinity`, or above 20 GiB is refused. The units are the registry of live shared holders ($P42_SHARED, one file per holder).
 
 CLI (called by engine-lock.sh, one process per take, under the admission flock):
-  engine_lock.py admit   --registry DIR --pid N [--name S] [--mem 20G] [--path /data]   exit 0 = admitted and registered, 1 = refused (the message on stderr)
+  engine_lock.py admit   --registry DIR --pid N [--name S] [--path /data]   exit 0 = admitted and registered, 1 = refused (the message on stderr)
   engine_lock.py release --registry DIR --pid N
   engine_lock.py status  --registry DIR [--path /data]
 """
@@ -56,7 +56,7 @@ def admit(running, new_mem, free_bytes, max_runs=MAX_RUNS, max_each=MAX_EACH, ma
     if len(running) + 1 > max_runs:
         why.append("%d engine runs would run, limit %d (running: %s)" % (len(running) + 1, max_runs, ", ".join("%s %s" % (n, fmt_gib(m)) for n, m in running) or "-"))
     if new_mem is None:
-        why.append("MemoryMax of this run is unknown or unbounded (start it as `systemd-run -p MemoryMax=%dG` or set P42_MEMMAX)" % (max_each // GIB))
+        why.append("MemoryMax of this run is unknown or unbounded (start it as `systemd-run -p MemoryMax=%dG`; a number declared in the environment is not accepted, the cgroup is the cap that is enforced)" % (max_each // GIB))
     elif new_mem > max_each:
         why.append("MemoryMax %s of this run exceeds %s each" % (fmt_gib(new_mem), fmt_gib(max_each)))
     if new_mem is not None:
@@ -109,6 +109,17 @@ def pid_alive(pid):
     return os.path.isdir("/proc/%d" % pid)
 
 
+def taker_memory_max(pid, root=None):
+    """The MemoryMax the kernel enforces on process pid: its own unit's cgroup (cgroup_memory_max), None when it is in no capped unit or the cgroup cannot be read.
+    root: the cgroup file system (env P42_TEST_CGROUP_ROOT remaps it for the tests of this file only)."""
+    root = root or os.environ.get("P42_TEST_CGROUP_ROOT") or "/sys/fs/cgroup"
+    try:
+        with open("/proc/%d/cgroup" % pid) as f:
+            return cgroup_memory_max(f.read(), root)
+    except OSError:
+        return None
+
+
 def read_registry(reg, alive=None, prune=True):
     """The live shared holders [(name, mem_bytes or None, pid)]; the file of a dead pid is removed (prune)."""
     alive = alive or pid_alive
@@ -148,14 +159,7 @@ def entry_path(reg, pid):
 
 def cmd_admit(a):
     os.makedirs(a.registry, exist_ok=True)
-    spec = a.mem or os.environ.get("P42_MEMMAX")      # a declared MemoryMax wins; none declared = the cgroup of the taker
-    mem = parse_mem(spec)
-    if not spec:
-        try:
-            with open("/proc/%d/cgroup" % a.pid) as f:
-                mem = cgroup_memory_max(f.read())
-        except OSError:
-            mem = None
+    mem = taker_memory_max(a.pid)      # the enforced cap of the taker's unit; no declaration is read
     running = [(n, m) for n, m, _ in read_registry(a.registry)]
     try:
         free = shutil.disk_usage(a.path).free
@@ -196,17 +200,16 @@ def main(argv=None):
     for name in ("admit", "release", "status"):
         p = sub.add_parser(name)
         p.add_argument("--registry", required=True)
-        p.add_argument("--path", default=os.environ.get("P42_DATA", "/data"))
+        p.add_argument("--path", default=os.environ.get("P42_TEST_DATA", "/data"))
         if name != "status":
             p.add_argument("--pid", type=int, required=True)
         if name == "admit":
             p.add_argument("--name", default="")
-            p.add_argument("--mem", default="")
-            # the limits are the critic's conditions (kb/decision/В-329); the env knobs are for the tests of this file, never to loosen a real run
-            p.add_argument("--max-runs", type=int, default=int(os.environ.get("P42_MAX_RUNS", MAX_RUNS)))
-            p.add_argument("--max-each", type=float, default=float(os.environ.get("P42_MAX_EACH_GB", MAX_EACH // GIB)), help="GiB")
-            p.add_argument("--max-sum", type=float, default=float(os.environ.get("P42_MAX_SUM_GB", MAX_SUM // GIB)), help="GiB")
-            p.add_argument("--min-free", type=float, default=float(os.environ.get("P42_MIN_FREE_GB", MIN_FREE // GIB)), help="GiB")
+            # the limits are the critic's conditions (kb/decision/В-329): flags, no environment knob loosens a real run; only the disk floor has a test-named one (the temp dir of a test is small)
+            p.add_argument("--max-runs", type=int, default=MAX_RUNS)
+            p.add_argument("--max-each", type=float, default=MAX_EACH // GIB, help="GiB")
+            p.add_argument("--max-sum", type=float, default=MAX_SUM // GIB, help="GiB")
+            p.add_argument("--min-free", type=float, default=float(os.environ.get("P42_TEST_MIN_FREE_GB", MIN_FREE // GIB)), help="GiB")
     a = ap.parse_args(argv)
     return {"admit": cmd_admit, "release": cmd_release, "status": cmd_status}[a.cmd](a)
 
