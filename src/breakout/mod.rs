@@ -63,6 +63,8 @@ mod lx_tests;
 #[cfg(test)]
 mod sigcache_tests;
 #[cfg(test)]
+mod store_plain_tests;
+#[cfg(test)]
 mod store_tests;
 #[cfg(test)]
 mod switches_tests;
