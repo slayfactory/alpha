@@ -26,7 +26,7 @@
 //! of each window day (about 15 KB) to compute the key; that is the price of keying by content. A file with another key is refused (counted as stale), the day is decoded
 //! from the store and the file is rewritten (temporary file + `rename`: a reader sees a whole file or none). There is no checksum of the payload: a flipped bit inside a whole, key-correct file is not detected.
 
-use super::bars42::{decode_day_into, i64_at, u32_at, RefHead, DAY_MIN, MAGIC_STORE};
+use super::bars42::{decode_day_into, i64_at, u32_at, RefHead, DAY_MIN, MAGIC_FULL, MAGIC_STORE};
 use super::data::{Cols, Fund, MIN_MS};
 use anyhow::{ensure, Context, Result};
 use std::cell::RefCell;
@@ -70,6 +70,9 @@ pub struct Counters {
     pub ns_hit: AtomicU64,
     pub ns_decode: AtomicU64,
     pub ns_write: AtomicU64,
+    /// Full `.b42` files (already decoded: the window is one file) read through the scratch buffer, and the thread-wall ns of those reads.
+    pub full: AtomicU64,
+    pub ns_full: AtomicU64,
 }
 
 pub struct BarsCache {
@@ -207,7 +210,7 @@ impl BarsCache {
             |a: &AtomicU64| a.load(Relaxed) as f64 / 1e9,
         );
         format!(
-            "bars-cache {}: coins {}, days hit {} / absent {} / stale {} / bad {}, written {} ({:.1} MB), skipped {}, write errors {}; thread-s: index {:.2}, chunk+key {:.2}, hit read {:.2}, unpack {:.2}, write {:.2}; dir {:.2} GB of cap {:.1} GB{}",
+            "bars-cache {}: coins {}, days hit {} / absent {} / stale {} / bad {}, written {} ({:.1} MB), skipped {}, write errors {}; thread-s: index {:.2}, chunk+key {:.2}, hit read {:.2}, unpack {:.2}, write {:.2}; full .b42 {} ({:.2}); dir {:.2} GB of cap {:.1} GB{}",
             self.dir.display(),
             g(&c.coins),
             g(&c.hit),
@@ -223,6 +226,8 @@ impl BarsCache {
             ms(&c.ns_hit),
             ms(&c.ns_decode),
             ms(&c.ns_write),
+            g(&c.full),
+            ms(&c.ns_full),
             self.used.get().map_or(0.0, |u| u.load(Relaxed) as f64 / 1e9),
             self.cap_bytes as f64 / 1e9,
             if self.read_only.load(Relaxed) { " (writing stopped)" } else { "" }
@@ -392,6 +397,33 @@ impl BarsCache {
         Ok((n, cols, fund))
     }
 
+    /// A full `.b42` (`B42\x01`: the window's columns and funding rows already decoded, 4.6 MB a coin) read in blocks through the scratch buffer straight into the five columns,
+    /// where `bars42::read_full` reads the whole file into a fresh buffer first and then converts it (a buffer of the file's size allocated, zeroed by the kernel and freed again for every
+    /// coin of every run). `Ok(None)` — not a full file (a reference, or too short to tell): the caller reads it as before. The columns and rows are those of `read_full`.
+    pub fn read_full_streamed(&self, path: &Path) -> Result<Option<(usize, Cols, Vec<Fund>)>> {
+        let ctx = || path.display().to_string();
+        let mut f = fs::File::open(path).with_context(ctx)?;
+        let mut head = [0u8; 8];
+        if f.read_exact(&mut head).is_err() || head[..4] != MAGIC_FULL {
+            return Ok(None);
+        }
+        let t = Instant::now();
+        let n = u32_at(&head, 4)? as usize;
+        ensure!(
+            f.metadata().with_context(ctx)?.len() >= (8 + COLS * n * 8 + 4) as u64,
+            "{}: short .b42",
+            path.display()
+        );
+        let r = SCRATCH.with(|c| match c.try_borrow_mut() {
+            Ok(mut s) => read_full_with(&mut f, n, &mut s.chunk),
+            Err(_) => read_full_with(&mut f, n, &mut Vec::new()),
+        });
+        let (cols, fund) = r.with_context(ctx)?;
+        self.counters.full.fetch_add(1, Relaxed);
+        self.counters.ns_full.fetch_add(ns_since(t), Relaxed);
+        Ok(Some((n, cols, fund)))
+    }
+
     /// Room for one more file: not stopped, under the cap, enough free space. Reserves the bytes (`release` gives them back when the write fails).
     fn may_write(&self, bytes: usize) -> bool {
         if self.read_only.load(Relaxed) {
@@ -430,6 +462,46 @@ impl BarsCache {
         }
         p
     }
+}
+
+/// The five columns and the funding rows of a full `.b42` after its 8-byte head, read `FULL_BLOCK` bytes at a time.
+fn read_full_with(f: &mut fs::File, n: usize, buf: &mut Vec<u8>) -> Result<(Cols, Vec<Fund>)> {
+    const FULL_BLOCK: usize = 128 << 10;
+    buf.resize(FULL_BLOCK, 0);
+    let mut col = |f: &mut fs::File| -> Result<Vec<i64>> {
+        let mut v: Vec<i64> = Vec::with_capacity(n);
+        while v.len() < n {
+            let m = (n - v.len()).min(FULL_BLOCK / 8);
+            f.read_exact(&mut buf[..m * 8])?;
+            v.extend(
+                buf[..m * 8]
+                    .chunks_exact(8)
+                    .map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])),
+            );
+        }
+        Ok(v)
+    };
+    let cols = Cols {
+        o: col(f)?,
+        h: col(f)?,
+        l: col(f)?,
+        c: col(f)?,
+        qv: col(f)?,
+    };
+    let mut nfb = [0u8; 4];
+    f.read_exact(&mut nfb)?;
+    let nf = u32::from_le_bytes(nfb) as usize;
+    let mut fund = Vec::with_capacity(nf);
+    let mut rec = [0u8; 24];
+    for _ in 0..nf {
+        f.read_exact(&mut rec)?;
+        fund.push(Fund {
+            min: i64_at(&rec, 0)? as u32,
+            rate_e8: i64_at(&rec, 8)?,
+            mark: i64_at(&rec, 16)?,
+        });
+    }
+    Ok((cols, fund))
 }
 
 /// The file of one day read whole into `buf` and its key compared.

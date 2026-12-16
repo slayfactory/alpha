@@ -255,3 +255,30 @@ fn off_unless_the_switch_is_set() {
     assert!(BarsCache::parse(|k| (k == "P42_BARS").then(String::new)).is_none());
     assert!(BarsCache::parse(|k| (k == "P42_BARS").then(|| "/x".to_string())).is_some());
 }
+
+/// A full `.b42` read in blocks gives the columns and funding rows of the whole-file read; a reference is left to the caller; a cut file is an error.
+#[test]
+fn full_file_streamed_equals_the_whole_file_read() {
+    let f = fix();
+    let (n, cols, fund) = read_b42(&f.rf).expect("plain");
+    let bytes = full_bytes(n, &cols, &fund);
+    let full = f.store.parent().expect("dir").join("FULL.b42");
+    std::fs::write(&full, &bytes).expect("full");
+    let cache = new_cache(&f, 1 << 30);
+    let (n1, c1, f1) = read_b42(&full).expect("whole");
+    let (n2, c2, f2) = cache
+        .read_full_streamed(&full)
+        .expect("streamed")
+        .expect("a full file");
+    assert_eq!(full_bytes(n1, &c1, &f1), full_bytes(n2, &c2, &f2));
+    assert_eq!(full_bytes(n2, &c2, &f2), bytes);
+    assert_eq!(c(&cache.counters.full), 1);
+    assert!(cache.read_full_streamed(&f.rf).expect("ref").is_none());
+    let cut = f.store.parent().expect("dir").join("CUT.b42");
+    std::fs::write(&cut, &bytes[..bytes.len() / 2]).expect("cut");
+    assert!(cache.read_full_streamed(&cut).is_err());
+    // funding rows cut inside the last record
+    let tail = f.store.parent().expect("dir").join("TAIL.b42");
+    std::fs::write(&tail, &bytes[..bytes.len() - 7]).expect("tail");
+    assert!(cache.read_full_streamed(&tail).is_err());
+}

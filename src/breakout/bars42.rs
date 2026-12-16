@@ -34,6 +34,12 @@ pub(super) fn i64_at(b: &[u8], p: usize) -> Result<i64> {
 
 /// A `.b42` file of either kind → (`n_min`, columns, funding rows), the reference resolved through its `.m42`.
 pub fn read_b42(path: &Path) -> Result<(usize, Cols, Vec<Fund>)> {
+    // TK-1115 part M: with `P42_BARS` a full file is read in blocks straight into the columns (no buffer of the file's size)
+    if let Some(c) = super::bars42_cache::global() {
+        if let Some(r) = c.read_full_streamed(path)? {
+            return Ok(r);
+        }
+    }
     let buf = fs::read(path).with_context(|| path.display().to_string())?;
     if buf.len() < 8 {
         bail!("{}: не .b42", path.display());
