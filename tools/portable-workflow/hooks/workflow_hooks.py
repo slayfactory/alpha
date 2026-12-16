@@ -4,9 +4,9 @@ imports this module); the project-only checks (a trading project's bps, task ids
 
 Events:
 - SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
-- UserPromptSubmit - context guard: a handoff is demanded from 300k tokens in the main chat (265k in a child) (state, open items, next step), never a /clear request;
+- UserPromptSubmit - context guard: a handoff is demanded from 265k tokens in the main chat and in a child (a short handoff file, replaced, ≤ 20 KB; the main chat then asks the owner for /clear in one line, a child never does);
   a child result arriving (task notification) -> a short «check before reporting» into the context.
-- Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
+- Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 20 words a line, ≤ 80 words in all, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
 - SubagentStop - our child agents (executor, verifier, critic, turbo-critic, light): the final report in English, ≤ 5 lines.
 - PreToolUse (matcher Agent / Task / T3 spawn tools / Bash / PowerShell / artifact writes) - ONE handler: the spawn gate (the role is an agent file,
@@ -26,7 +26,7 @@ import sys
 
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
-_TRIGGERS = ('"agent_id"', '"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push", "send_to_user")
+_TRIGGERS = ('"agent_id"', "handoff.md", '"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push", "send_to_user")
 _LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*")
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
@@ -38,13 +38,17 @@ import json
 import os
 import re
 
-CTX_LIMIT = 300_000  # the main chat (the coordinator): В-327, owner 16.12 «окей главный чат тогда делаем на 300к.»; was 400_000 (В-325), 265_000 (В-280)
+CTX_LIMIT = 265_000  # the main chat (the coordinator): В-327, owner 16.12 «окей главный чат тогда делаем на 300к.», then «раз клир выгоднее и можно срезать передачу то давай срезать передачу.» + «либо я делаю клир тоже на 265к»; was 400_000 (В-325), 265_000 (В-280)
+HANDOFF_MAX = 20 * 1024  # bytes (~5k tokens): the handoff file is REPLACED, never appended (В-327)
+CLEAR_LINE = "Контекст 265k: передача записана, можно /clear"  # the one line the main chat ends the turn with
 CTX_LIMIT_CHILD = 265_000  # a child agent / a delegated child session: unchanged, owner 15.12 «сброс контекста у дочерних - по прежнему 265к»
 CHILD_LINES = 5
 CHILD_AGENTS = {"executor", "verifier", "critic", "turbo-critic", "light", "reader"}
 CHILD_CAP = {"reader": 15, "light": 3}  # reader.md ≤ 15 lines, light.md ≤ 3; every other child CHILD_LINES
 AGENT_PROSE, AGENT_ROWS = 4, 8
 OWNER_PROSE, OWNER_TABLES, OWNER_ROWS = 5, 1, 10
+OWNER_LINE_WORDS, OWNER_WORDS = 20, 80  # owner 16.12 «по воркфлоу ты должен не оч много концентрированно говорить»: words per prose line / in all (В-327)
+WORDS_SKIP = re.compile(r"^\s*(?:[-*•]\s+)?(Исполнителям|Простой|Verifier later)\s*:", re.I)  # the lines the word count leaves out, as the escapes
 SPAWN_TOOLS = ("Agent", "Task")
 SPAWN_ROLE = {"executor": "исп", "verifier": "пров", "critic": "крит", "turbo-critic": "турбо-крит"}
 SHELL_TOOLS = ("Bash", "PowerShell")
@@ -293,6 +297,23 @@ def child_verdict(text, agent=None, items=False):
             "Only if more is truly needed, add one line «Reason: …».")
 
 
+def word_stats(text):
+    """(words in all, words of the longest line) over the prose lines of a message: tables and ``` blocks are not counted, nor the lines of WORDS_SKIP."""
+    total = longest = 0
+    in_code = False
+    for raw in text.splitlines():
+        s = raw.strip()
+        if s.startswith(("```", "~~~")):
+            in_code = not in_code
+            continue
+        if in_code or not s or s.startswith("|") or WORDS_SKIP.match(s):
+            continue
+        n = len(re.sub(r"^(?:[-*•]|\d+[.)]|#+)\s+", "", s).split())
+        total += n
+        longest = max(longest, n)
+    return total, longest
+
+
 def measure(text):
     """(prose lines, tables, table body rows) of a markdown message. A ``` block counts like a table:
     one table, every non-empty line a row, the fences themselves nothing."""
@@ -436,9 +457,12 @@ def length_verdict(text, agent_event, reply=None):
         if prose <= AGENT_PROSE and tables <= 1 and rows <= AGENT_ROWS:
             return None
         return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {AGENT_PROSE}/1/{AGENT_ROWS}. Короче."
-    if prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS:
-        return None
-    return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
+    if not (prose <= OWNER_PROSE and tables <= OWNER_TABLES and rows <= OWNER_ROWS):
+        return f"Длинно: {prose} строк текста, {tables} табл., {rows} строк в таблицах > {OWNER_PROSE}/{OWNER_TABLES}/{OWNER_ROWS}. Короче."
+    total, longest = word_stats(text)
+    if total > OWNER_WORDS or longest > OWNER_LINE_WORDS:
+        return f"Длинно: {total} слов / строка {longest} слов — сожми до тезисов"
+    return None
 
 
 def status_verdict(text, last_user, path, reply=None):
@@ -932,11 +956,16 @@ def on_prompt(d):
     path = d.get("transcript_path")
     if path and os.path.exists(path):
         n = context_tokens(path)
-        limit = CTX_LIMIT_CHILD if is_child_prompt(d) else CTX_LIMIT
-        if n >= limit:
+        child = is_child_prompt(d)
+        limit = CTX_LIMIT_CHILD if child else CTX_LIMIT
+        if n >= limit and child:
             ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the handoff (state, running work with ids, open items, next step) to "
                        f"{HANDOFF_TO}, then KEEP WORKING the plan (running tasks, next steps, the queue); only work outside the plan waits. "
                        f"Never ask the owner for /clear.{HANDOFF_NOTE}")
+        elif n >= limit:  # the main chat (В-327): a short handoff, then the owner clears (cheaper than a compact; the auto-compact stays the fallback when he is away)
+            ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the SHORT handoff (state, running work with ids, open items, next step) to "
+                       f"{HANDOFF_TO}: REPLACE the file, never append, at most {HANDOFF_MAX // 1024} KB (~5k tokens); older blocks go to .claude/handoff-archive/. "
+                       f"Launch what the plan needs first, then end the turn with ONE line to the owner: «{CLEAR_LINE}».{HANDOFF_NOTE}")
     prompt = d.get("prompt") or ""
     if limiter() and (AGENT_EVENT.search(prompt) or prompt.lstrip().startswith("Delegated task ")):  # the latter: a delegate_task child's end
         limiter().on_notification(d.get("session_id"), prompt)
@@ -1008,6 +1037,34 @@ def child_context_note(d):
         return None
 
 
+HANDOFF_FILE = re.compile(r"(?:^|[/\\])\.claude[/\\]handoff\.md$")
+
+
+def handoff_size_note(d):
+    """PreToolUse on Write / Edit / MultiEdit of `.claude/handoff.md` (В-327; a PostToolUse hook would start Python after every Write / Edit, this one only on a
+    call that names the file): a note when the file would pass HANDOFF_MAX after the call. Write: the new content; Edit: the file size plus the change.
+    None otherwise. Never raises."""
+    try:
+        tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
+        path = inp.get("file_path") or ""
+        if tool not in ("Write", "Edit", "MultiEdit") or not HANDOFF_FILE.search(path.replace("\\", "/").replace("//", "/")):
+            return None
+        enc = lambda x: len((x or "").encode("utf-8"))
+        if tool == "Write":
+            size = enc(inp.get("content"))
+        else:
+            full = path if os.path.isabs(path) else os.path.join(d.get("cwd") or os.getcwd(), path)
+            size = os.path.getsize(full) if os.path.exists(full) else 0
+            for e in (inp.get("edits") or [inp] if tool == "MultiEdit" else [inp]):
+                size += enc(e.get("new_string")) - enc(e.get("old_string"))
+        if size <= HANDOFF_MAX:
+            return None
+        return (f"The handoff file would be {size // 1024} KB > {HANDOFF_MAX // 1024} KB (~5k tokens). It is REPLACED, never appended: move the old blocks to "
+                f".claude/handoff-archive/ and keep only the state, running work with ids, open items and the next step.")
+    except Exception:
+        return None
+
+
 def on_pretool(d):
     tool = d.get("tool_name") or ""
     hits = []
@@ -1020,7 +1077,7 @@ def on_pretool(d):
         hits = [(limiter().BUSY_ID if why == limiter().BUSY_LINE else "child-limit", why)] if why else []
     if not hits:
         ctx = load_line(d, False) if limiter() and tool in limiter().SPAWN_NAMES else None  # (a) a child is being spawned: the load line, the idle flag is answered
-        note = child_context_note(d)  # a native subagent over CTX_LIMIT_CHILD (once)
+        note = child_context_note(d) or handoff_size_note(d)  # a native subagent over CTX_LIMIT_CHILD (once) / a handoff file over HANDOFF_MAX
         if note:
             ctx = (ctx + "\n" + note) if ctx else note
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}} if ctx else None

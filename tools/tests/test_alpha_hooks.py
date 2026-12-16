@@ -167,30 +167,35 @@ class CodeBlock(unittest.TestCase):
 
 
 class Prompt(unittest.TestCase):
-    def test_handoff_threshold_300k_one_limit(self):  # В-327 (was 400k В-325, 265k В-280)
-        quiet = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 280_000}))
-        self.assertIsNone(H.on_prompt({"transcript_path": quiet, "prompt": "привет"}))  # 280k passes silently
-        edge = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 299_000}))
+    def test_handoff_threshold_265k_one_limit(self):  # В-327 (was 300k, 400k В-325, 265k В-280)
+        quiet = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 250_000}))
+        self.assertIsNone(H.on_prompt({"transcript_path": quiet, "prompt": "привет"}))  # 250k passes silently
+        edge = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 264_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": edge, "prompt": "привет"}))
-        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 300_000}))
+        at = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 265_000}))
         ctx = H.on_prompt({"transcript_path": at, "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("300k", ctx)
+        self.assertIn("265k", ctx)
+        self.assertIn("Контекст 265k: передача записана, можно /clear", ctx)  # the main chat asks for the clear in one line
+        self.assertIn("REPLACE", ctx)
+        self.assertIn("20 KB", ctx)
         self.assertIn("python tools/order_sweep.py", ctx)  # TK-1022: the sweep for owner decisions without a card
         self.assertTrue(os.path.exists(os.path.join(os.path.dirname(HOOK), "..", "..", "tools", "order_sweep.py")))
         self.assertNotIn("hard limit", ctx)
         self.assertFalse(hasattr(H, "CTX_HARD"))
 
-    def test_child_limit_stays_265k(self):  # В-325: only the main chat moved to 300k
+    def test_child_limit_stays_265k(self):  # В-327: the main chat is at 265k too, but only the main chat asks for /clear
         big = assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 270_000})
-        self.assertEqual((H.W.CTX_LIMIT, H.W.CTX_LIMIT_CHILD), (300_000, 265_000))
-        self.assertIsNone(H.on_prompt({"transcript_path": transcript(big), "prompt": "привет"}))  # main chat: silent at 270k (< 300k)
+        self.assertEqual((H.W.CTX_LIMIT, H.W.CTX_LIMIT_CHILD), (265_000, 265_000))
+        main = H.on_prompt({"transcript_path": transcript(big), "prompt": "привет"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("можно /clear", main)  # the main chat: the clear line
         child = "[T3 Code: the agent in T3 thread x]\nDelegated task y (z) in child thread t [running]:\nделай"  # the real first prompt of a delegated child
         ctx = H.on_prompt({"transcript_path": transcript(user(child), big), "prompt": "дальше"})["hookSpecificOutput"]["additionalContext"]
         self.assertIn("270k ≥ 265k", ctx)
+        self.assertNotIn("можно /clear", ctx)  # a child never asks the owner for a clear
         ctx = H.on_prompt({"transcript_path": transcript(big), "prompt": "x", "agent_id": "a1"})["hookSpecificOutput"]["additionalContext"]
         self.assertIn("270k ≥ 265k", ctx)
-        notice = "Delegated task y (z) in child thread t [completed]:\nDONE"  # what the COORDINATOR receives: keeps 300k
-        self.assertIsNone(H.on_prompt({"transcript_path": transcript(user("привет"), big), "prompt": notice}))
+        notice = "Delegated task y (z) in child thread t [completed]:\nDONE"  # what the COORDINATOR receives: the main-chat limit and line
+        self.assertIn("можно /clear", H.on_prompt({"transcript_path": transcript(user("привет"), big), "prompt": notice})["hookSpecificOutput"]["additionalContext"])
 
     def test_context_guard_without_checklist(self):
         p = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 410_000}))
@@ -1041,6 +1046,13 @@ class LexiconPack(unittest.TestCase):
         self.assertIsNone(self.stop("Готово: 3 файла."))
         self.assertIsNone(self.stop("Готово: 3 файла, владельца не прошу «/clear»."))
         self.assertIsNone(self.stop("Готово: путь `/clear/x`, 3 файла."))
+
+    def test_the_clear_line_of_the_context_limit_passes_only_as_that_line(self):  # В-327
+        self.assertIsNone(self.stop("Контекст 265k: передача записана, можно /clear"))
+        self.assertIsNone(self.stop("Готово: 3 файла.\nКонтекст 265k: передача записана, можно /clear"))
+        self.assertIn("/clear", self.stop("Контекст на пределе, сделай /clear")["reason"])  # any other ask stays refused
+        lx = H.W.lexicon()
+        self.assertEqual(lx.owner_checks("Контекст 265k: передача записана, можно /clear"), [("ask-clear", lx.owner_checks("x /clear")[0][1])])  # a child report / default: still refused
 
     def test_hash_blocked_hard_ids_and_quoted_pass(self):
         self.assertIn("хэш", self.stop("Влито в master (3931aa52), 3 файла.")["reason"])

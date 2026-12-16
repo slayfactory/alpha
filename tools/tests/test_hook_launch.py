@@ -331,6 +331,22 @@ class Prefilter(unittest.TestCase):
         self.assertEqual(run(dict(ev, agent_id="small")), "")
         self.assertEqual(run(ev), "")  # the coordinator: no agent_id
 
+    def test_handoff_file_write_reaches_the_size_note_through_the_real_entry(self):
+        """В-327 item 9: a Write of `.claude/handoff.md` over 20 KB passes the prefilter (word `handoff.md`) and gets the note; a small one and another file leave silently."""
+        self.assertIn("handoff.md", self.words)
+        e = dict(os.environ, CLAUDE_PROJECT_DIR=ROOT)
+
+        def run(path, size):
+            ev = {"session_id": "s", "transcript_path": "C:\\x\\y.jsonl", "cwd": ROOT, "hook_event_name": "PreToolUse", "tool_name": "Write",
+                  "tool_input": {"file_path": path, "content": "x" * size}}
+            p = subprocess.run([BASH, "-c", pre_command()], input=json.dumps(ev).encode("utf-8"), capture_output=True, env=e, timeout=120)
+            self.assertEqual(p.returncode, 0, p.stderr.decode("utf-8", "replace"))
+            return p.stdout.decode("utf-8", "replace")
+
+        self.assertIn("handoff-archive", run(".claude/handoff.md", 25_000))
+        self.assertEqual(run(".claude/handoff.md", 1_000), "")
+        self.assertEqual(run("docs/notes.md", 25_000), "")
+
     def test_the_generated_file_is_current(self):
         p = subprocess.run([sys.executable, GEN, "--check"], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr)
