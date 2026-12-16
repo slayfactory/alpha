@@ -1,0 +1,54 @@
+== 1 identity: native columns through the lane = the producer's own bytes
+  [proof_native] idea: wall save -> answer 3.16 s (sweep engine idle share of 8 threads 60 %; lock wait 0.05 s); run dir /data/tk1115/work/vf5/runs/proof_native
+  y08 pre_flow15_kusd   rows    95 byte-equal    95 different    0 scale 1 vs 1
+  y08 pre_atr1m_bps     rows    95 byte-equal    95 different    0 scale 1000 vs 1000
+  m03 pre_flow15_kusd   rows   106 byte-equal   106 different    0 scale 1 vs 1
+  m03 pre_atr1m_bps     rows   106 byte-equal   106 different    0 scale 1000 vs 1000
+  wa  pre_flow15_kusd   rows   146 byte-equal   146 different    0 scale 1 vs 1
+  wa  pre_atr1m_bps     rows   146 byte-equal   146 different    0 scale 1000 vs 1000
+  n1  pre_flow15_kusd   rows    36 byte-equal    36 different    0 scale 1 vs 1
+  n1  pre_atr1m_bps     rows    36 byte-equal    36 different    0 scale 1000 vs 1000
+  fwd pre_flow15_kusd   rows    52 byte-equal    52 different    0 scale 1 vs 1
+  fwd pre_atr1m_bps     rows    52 byte-equal    52 different    0 scale 1000 vs 1000
+identity total over the windows: byte-equal 870, different 0
+-- the sweep of the lane against the same sweep over the producer's own columns (same entries, same spec): the boxes of the dump must be the same records
+dump boxes: lane 67392, native columns 67392, same records True; top.csv md5 lane 4db4688af25d native 4db4688af25d equal True
+-- negative control: one value + 1 in the first window must be found
+  [proof_native_bad] idea: wall save -> answer 2.92 s (sweep engine idle share of 8 threads 59 %; lock wait 0.05 s); run dir /data/tk1115/work/vf5/runs/proof_native_bad
+negative control: 1 row(s) found different (must be >= 1)
+== 2 market state: the example against the brute force
+  [proof_mkt] idea: wall save -> answer 2.86 s (sweep engine idle share of 8 threads 63 %; lock wait 0.03 s); run dir /data/tk1115/work/vf5/runs/proof_mkt
+  y08 mkt_breadth60     rows    95 equal to the brute-force reference    95 different    0 (unknown by convention 1)
+  y08 mkt_flow60        rows    95 equal to the brute-force reference    95 different    0 (unknown by convention 1)
+  m03 mkt_breadth60     rows   106 equal to the brute-force reference   106 different    0 (unknown by convention 4)
+  m03 mkt_flow60        rows   106 equal to the brute-force reference   106 different    0 (unknown by convention 4)
+  wa  mkt_breadth60     rows   146 equal to the brute-force reference   146 different    0 (unknown by convention 1)
+  wa  mkt_flow60        rows   146 equal to the brute-force reference   146 different    0 (unknown by convention 1)
+  n1  mkt_breadth60     rows    36 equal to the brute-force reference    36 different    0 (unknown by convention 3)
+  n1  mkt_flow60        rows    36 equal to the brute-force reference    36 different    0 (unknown by convention 3)
+  fwd mkt_breadth60     rows    52 equal to the brute-force reference    52 different    0 (unknown by convention 2)
+  fwd mkt_flow60        rows    52 equal to the brute-force reference    52 different    0 (unknown by convention 2)
+total equal 870, different 0
+== 3 rust snippet against the python function (hour of the day)
+  [proof_hour_py] idea: wall save -> answer 2.85 s (sweep engine idle share of 8 threads 58 %; lock wait 0.04 s); run dir /data/tk1115/work/vf5/runs/proof_hour_py
+  [proof_hour_rs] idea: wall save -> answer 4.94 s (sweep engine idle share of 8 threads 60 %; lock wait 0.05 s); run dir /data/tk1115/work/vf5/runs/proof_hour_rs
+  y08 hour_utc          rows    95 equal to the brute-force reference    95 different    0 (unknown by convention 0)
+  m03 hour_utc          rows   106 equal to the brute-force reference   106 different    0 (unknown by convention 0)
+  wa  hour_utc          rows   146 equal to the brute-force reference   146 different    0 (unknown by convention 0)
+  n1  hour_utc          rows    36 equal to the brute-force reference    36 different    0 (unknown by convention 0)
+  fwd hour_utc          rows    52 equal to the brute-force reference    52 different    0 (unknown by convention 0)
+total equal 435, different 0
+  y08 hour_utc          rows    95 equal to the brute-force reference    95 different    0 (unknown by convention 0)
+  m03 hour_utc          rows   106 equal to the brute-force reference   106 different    0 (unknown by convention 0)
+  wa  hour_utc          rows   146 equal to the brute-force reference   146 different    0 (unknown by convention 0)
+  n1  hour_utc          rows    36 equal to the brute-force reference    36 different    0 (unknown by convention 0)
+  fwd hour_utc          rows    52 equal to the brute-force reference    52 different    0 (unknown by convention 0)
+total equal 435, different 0
+rs vs py: equal on every window
+== 4 values.csv: the same numbers as the python route
+  [proof_csv] idea: wall save -> answer 2.95 s (sweep engine idle share of 8 threads 60 %; lock wait 0.04 s); run dir /data/tk1115/work/vf5/runs/proof_csv
+csv vs python route: equal on every window
+== 5 refusals
+look-ahead feature refused by the prefix probe (exit 2): idea: prefix probe: y08: `peek_next_flow` of row 22 (A2ZUSDT sig_ms 1986895795) is 525.0 with all 95 rows and nan with the first 23: it reads a later row (look-ahead); 1 of 23 rows differ; m03: `peek_
+asof_ms after the signal refused by the engine's importer (exit 2): import FAILED in y08: Error: /data/tk1115/work/vf5/runs/proof_asof/ftab/ftab-y08.csv line 2: MUBARAKUSDT 1458726809 has asof_ms 1458726814 after its `signal` moment 1458726809 — look-ahead, refused 
+PROVE rc=0

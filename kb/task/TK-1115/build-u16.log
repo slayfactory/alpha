@@ -1,0 +1,18 @@
+BENCH y08 batch N=1 wall 9.8 s, cpu 26.8 s user + 10.9 s sys, idle share of 8 threads 52 %, load before 6.84
+BENCH y09 batch N=1 wall 10.5 s, cpu 34.7 s user + 10.6 s sys, idle share of 8 threads 46 %, load before 6.76
+BENCH y10 batch N=1 wall 13.6 s, cpu 47.4 s user + 11.9 s sys, idle share of 8 threads 46 %, load before 7.10
+BENCH y11 batch N=1 wall 15.7 s, cpu 40.0 s user + 11.8 s sys, idle share of 8 threads 59 %, load before 7.33
+BENCH y12 batch N=1 wall 13.1 s, cpu 28.8 s user + 9.1 s sys, idle share of 8 threads 64 %, load before 8.80
+BENCH m01 batch N=1 wall 12.1 s, cpu 27.3 s user + 8.4 s sys, idle share of 8 threads 63 %, load before 10.58
+BENCH m02 batch N=1 wall 11.9 s, cpu 24.0 s user + 7.3 s sys, idle share of 8 threads 67 %, load before 11.07
+BENCH m03 batch N=1 wall 13.4 s, cpu 22.9 s user + 6.9 s sys, idle share of 8 threads 72 %, load before 12.16
+BENCH m04 batch N=1 wall 16.9 s, cpu 26.7 s user + 8.5 s sys, idle share of 8 threads 74 %, load before 13.68
+BENCH m05 batch N=1 wall 15.8 s, cpu 24.9 s user + 7.9 s sys, idle share of 8 threads 74 %, load before 16.08
+BENCH m06 batch N=1 wall 14.6 s, cpu 23.9 s user + 7.8 s sys, idle share of 8 threads 73 %, load before 16.52
+BENCH wa batch N=1 wall 16.0 s, cpu 30.2 s user + 9.0 s sys, idle share of 8 threads 69 %, load before 17.07
+BENCH wb batch N=1 wall 14.3 s, cpu 26.9 s user + 7.2 s sys, idle share of 8 threads 70 %, load before 18.45
+BENCH wc batch N=1 wall 16.3 s, cpu 30.2 s user + 8.2 s sys, idle share of 8 threads 71 %, load before 19.75
+BENCH n1 batch N=1 wall 7.3 s, cpu 10.9 s user + 4.7 s sys, idle share of 8 threads 73 %, load before 20.41
+BENCH fwd batch N=1 wall 9.5 s, cpu 13.9 s user + 5.3 s sys, idle share of 8 threads 75 %, load before 20.40
+batches wall 222.6 s
+native columns wall 106.2 s
