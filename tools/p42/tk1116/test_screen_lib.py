@@ -238,3 +238,21 @@ def test_coverage_full_and_negative_controls(tmp_path, capsys):
     rows = list(csv.DictReader(open(out), delimiter="\t"))
     assert all(r["status"] == "NONE" or r["status"] == "PARTIAL" for r in rows)
     assert exp  # the plan listed cells
+
+
+def test_same_cells_compare_and_negative_control(tmp_path):
+    import screen_same_cells as ss
+    a, b = tmp_path / "a", tmp_path / "b"
+    _write_run(a, ["y08"])
+    _write_run(b, ["y08"])
+    n, bad, _ = ss.compare([str(a), str(b)])
+    assert n > 0 and bad == 0
+    # change one number of one record of B: the comparison must see it
+    f = b / "screen-cells.tsv"
+    lines = open(f).read().split("\n")
+    cols = lines[1].split("\t")
+    cols[11] = "123.0"   # the `sum` column
+    lines[1] = "\t".join(cols)
+    open(f, "w").write("\n".join(lines))
+    n2, bad2, first = ss.compare([str(a), str(b)])
+    assert n2 == n and bad2 == 1 and first
