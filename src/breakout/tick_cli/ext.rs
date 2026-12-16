@@ -5,7 +5,8 @@
 
 use crate::breakout::data::{Sym, COUNT_DAYS, START_DAY};
 use crate::breakout::params::SigCfg;
-use crate::breakout::tick::{ext_sig, sort_tsigs, TSig, Tick, TickCtr, TradeSrc, DAY_MS};
+use crate::breakout::rowcache::{self, Kind, RowCache};
+use crate::breakout::tick::{ext_sig, ext_tsig, sort_tsigs, TSig, Tick, TickCtr, TradeSrc, DAY_MS};
 use crate::breakout::{par_map, Side};
 use anyhow::{bail, Context, Result};
 use std::collections::{HashMap, HashSet};
@@ -137,6 +138,30 @@ pub fn ext_sigs(
     src: &dyn TradeSrc,
     threads: usize,
 ) -> (Vec<TSig>, ExtStat) {
+    ext_sigs_with(rowcache::get(), rows, syms, side, src, threads)
+}
+
+/// The key of the entry-step record of a row: its values and the stamp of the day file (`None`: the source has no stamp, not cached).
+pub fn ext_key(name: &str, r: &ExtRow, day: i64, src: &dyn TradeSrc) -> Option<String> {
+    let st = src.day_stamp(name, usize::try_from(day).ok()?)?;
+    Some(format!(
+        "ext|{name}|{}|{}|{}|{}|{st}",
+        r.id,
+        r.sig_ms,
+        r.lp_e8,
+        r.side.name()
+    ))
+}
+
+/// `ext_sigs` with a row cache (TK-1115 part LS): a row whose record exists is built from it, the day of ticks is not read; every N-th record is checked against the ticks.
+pub fn ext_sigs_with(
+    rc: Option<&RowCache>,
+    rows: &[ExtRow],
+    syms: &[Sym],
+    side: Side,
+    src: &dyn TradeSrc,
+    threads: usize,
+) -> (Vec<TSig>, ExtStat) {
     let idx: HashMap<&str, u16> = syms
         .iter()
         .enumerate()
@@ -163,6 +188,31 @@ pub fn ext_sigs(
         for r in rs {
             st.rows += 1;
             let day = r.sig_ms / DAY_MS;
+            let key = rc.and_then(|_| ext_key(name, r, day, src));
+            let cached = rc.zip(key.as_deref()).and_then(|(c, k)| {
+                let b = c.lookup(Kind::Ext, k)?;
+                let (i, d) = (b.get(0..4)?, b.get(4..8)?);
+                Some((
+                    u32::from_le_bytes(i.try_into().ok()?),
+                    u32::from_le_bytes(d.try_into().ok()?),
+                ))
+            });
+            if let (Some((i, d)), Some(c), Some(k)) = (cached, rc, key.as_deref()) {
+                let sg = ext_tsig(*si, r.id, (r.sig_ms, side.s() * r.lp_e8), (i, d));
+                if c.verify_due() {
+                    let fresh = src
+                        .day(name, day as usize)
+                        .and_then(|t| ext_sig(*si, r.id, (r.sig_ms, r.lp_e8), side, &t));
+                    if fresh.map(|f| format!("{f:?}")) != Some(format!("{sg:?}")) {
+                        c.mismatch(k);
+                    } else {
+                        c.verified_ok();
+                    }
+                }
+                st.used += 1;
+                out.push(sg);
+                continue;
+            }
             if cur.as_ref().map(|c| c.0) != Some(day) {
                 cur = Some((day, src.day(name, day as usize)));
             }
@@ -172,6 +222,11 @@ pub fn ext_sigs(
             };
             match ext_sig(*si, r.id, (r.sig_ms, r.lp_e8), side, ticks) {
                 Some(sg) => {
+                    if let (Some(c), Some(k)) = (rc, key.as_deref()) {
+                        let mut b = sg.idx.to_le_bytes().to_vec();
+                        b.extend_from_slice(&sg.dist.to_le_bytes());
+                        c.store(Kind::Ext, k, &b);
+                    }
                     st.used += 1;
                     out.push(sg);
                 }

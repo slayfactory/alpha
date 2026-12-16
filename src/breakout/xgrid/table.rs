@@ -246,6 +246,14 @@ impl Table {
         m.n_fund = self.fund.len();
         let json = serde_json::to_vec_pretty(&m)?;
         fs::write(dir.join("xtable.json"), &json)?;
+        let b = self.body_bytes();
+        let mut f = fs::File::create(dir.join("xtable.bin"))?;
+        f.write_all(&b)?;
+        Ok(json)
+    }
+
+    /// The bytes of `xtable.bin`: the magic, the counts, the signal rows, the lots, the ticks, the funding rows (also the payload of a row-cache record, `rowcache.rs`).
+    pub fn body_bytes(&self) -> Vec<u8> {
         let mut b: Vec<u8> = Vec::with_capacity(
             32 + self.sigs.len() * SIG_BYTES
                 + self.lots.len() * LOT_BYTES
@@ -302,9 +310,7 @@ impl Table {
             w64(&mut b, f.rate_e8);
             w64(&mut b, f.mark);
         }
-        let mut f = fs::File::create(dir.join("xtable.bin"))?;
-        f.write_all(&b)?;
-        Ok(json)
+        b
     }
 
     /// A table directory: the mapped copy `xtable.xm` when there is one (zero-copy, no parse, the lot index stored; a copy that does not belong to `xtable.bin` / `xtable.json` is refused,
@@ -328,13 +334,18 @@ impl Table {
     /// `xtable.bin` parsed into heap columns; no lot index (the converter derives it itself).
     pub fn parse_bin(dir: &Path, meta: Meta) -> Result<Table> {
         let b = fs::read(dir.join("xtable.bin")).with_context(|| dir.display().to_string())?;
+        Table::from_body(&b, meta, &dir.display().to_string())
+    }
+
+    /// A table from the bytes of `xtable.bin` (`body_bytes`); `what` names the source in an error.
+    pub fn from_body(b: &[u8], meta: Meta, what: &str) -> Result<Table> {
         if b.len() < 24 || b[0..4] != MAGIC {
-            bail!("{}: not an xgrid table", dir.display());
+            bail!("{what}: not an xgrid table");
         }
-        let mut r = Rd { b: &b, o: 4 };
+        let mut r = Rd { b, o: 4 };
         let ver = r.u32();
         if ver != VERSION {
-            bail!("{}: table version {ver}, expected {VERSION}", dir.display());
+            bail!("{what}: table version {ver}, expected {VERSION}");
         }
         let (ns, nl, nt, nf) = (
             r.u32() as usize,
@@ -344,7 +355,7 @@ impl Table {
         );
         let want = 24 + ns * SIG_BYTES + nl * LOT_BYTES + nt * TICK_BYTES + nf * FUND_BYTES;
         if b.len() != want {
-            bail!("{}: size {} != {want}", dir.display(), b.len());
+            bail!("{what}: size {} != {want}", b.len());
         }
         let mut sigs = Vec::with_capacity(ns);
         for _ in 0..ns {

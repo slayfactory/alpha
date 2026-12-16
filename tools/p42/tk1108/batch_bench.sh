@@ -12,7 +12,7 @@
 #       batch-ext    TK-1115 part LL: one batch table built from a SIGNAL LIST instead of phase 1 (`--ext-entries`; no phase 1, no signal cache, no P42_SIGSX_ONLY — the engine refuses them with the list; the engine's
 #                    per-variant portfolio run stays, as in batch-full). env EXT_LIST: a file in epoch ms for ALL windows (the window takes its rows from its grid start to the end of its last owned day,
 #                    `siglist.py split --mode span`) or a DIRECTORY with `<window>.csv` (one window's own stream, `--mode window`). The converted file stays at `<out>/list.csv`.
-# env: THREADS (8), SIGC (signal cache dir, default /data/tk1108b/sigcache), HORIZON_H (72), CAP_GB (8), WINDOWS_SH
+# env: THREADS (8), SIGC (signal cache dir, default /data/tk1108b/sigcache), HORIZON_H (72), CAP_GB (8), WINDOWS_SH, LOCK_HELD (1: the caller holds the engine lock — TK-1115 part LS, several windows at once under ONE hold)
 set -uo pipefail
 BIN=${1:?binary}; VAR=${2:?variants file}; w=${3:?window}; MODE=${4:?mode}; OUT=${5:?out dir}
 . ${WINDOWS_SH:-/data/tk1107c/code/windows1107.sh}
@@ -38,7 +38,7 @@ case $MODE in
   batch-check) XE=(P42_XBATCH=$OUT/batch P42_SIGSX_ONLY=1 P42_XBATCH_CHECK=$OUT/scratch) ;;
   dump) XE=(P42_SIGSX=0:9999 P42_SIGSX_ONLY=1) ;;
   batch-ext)
-    XE=(P42_XBATCH=$OUT/batch); SIGC=""
+    XE=(P42_XBATCH=$OUT/batch P42_LEAN_BARS=${LEAN_BARS:-1}); SIGC=""   # TK-1115 part LS: the minute bars of the list's coins only (LEAN_BARS=0: all of the universe, as before)
     [ -n "${EXT_LIST:-}" ] || { echo "FAIL batch-ext needs EXT_LIST (a list file in epoch ms, or a directory of <window>.csv)"; exit 2; }
     if [ -d "$EXT_LIST" ]; then LSRC="$EXT_LIST/$w.csv"; LMODE=window; else LSRC=$EXT_LIST; LMODE=span; fi
     python3 "$(dirname "${BASH_SOURCE[0]}")/../tk1115/siglist.py" split --list "$LSRC" --t0 "${P42_WT0[$w]}" --own "${OWN[$w]}" --mode $LMODE --window $w --symbols "$SY" --out "$OUT/list.csv" 2> "$OUT/siglist.txt"
@@ -46,7 +46,9 @@ case $MODE in
     EXTA=(--ext-entries "$OUT/list.csv") ;;
   *) echo "mode?"; exit 2 ;;
 esac
-PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
+if [ "${LOCK_HELD:-0}" != 1 ]; then   # LOCK_HELD=1: the caller (build_set.sh with several windows at once, TK-1115 part LS) holds the engine lock for all its children
+  PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy"; exit 1; }
+fi
 N=$(grep -cvE '^\s*(#|$)' "$VAR")
 read -r l1 l2 l3 < /proc/loadavg
 TIMEFORMAT='%R %U %S'

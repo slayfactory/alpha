@@ -12,8 +12,9 @@
 
 use super::table::{build, BuildIn, Meta, Sig, Table, F_DROPPED, F_OWNKEY, F_WOULD};
 use super::walk::{MR_DROP, MR_WOULD};
-use crate::breakout::data::Sym;
+use crate::breakout::data::{t0_ms, Sym};
 use crate::breakout::params::Params;
+use crate::breakout::rowcache::{self, Kind, RowCache};
 use crate::breakout::tick::{SwTag, TSig, TradeSrc};
 use crate::breakout::{par_map, Side};
 use anyhow::{bail, Context, Result};
@@ -283,6 +284,102 @@ fn compatible(cfgs: &[CfgIn]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Days of the source files before / after the signal's day that the row's key stamps (the price step of the days before the entry, the tape and the reference run after it).
+const ROW_DAYS_BEFORE: i64 = 8;
+const ROW_DAYS_AFTER: i64 = 7;
+
+/// TK-1115 part LS: what every row of this batch shares in its cache key — the entry config, the base config, the side, the owned range, the horizon, the grid start.
+fn row_ctx(inp: &BatchIn) -> String {
+    format!(
+        "{:?}|{:?}|{}|{}-{}|{}|{}",
+        inp.cfgs[0].p,
+        inp.base,
+        inp.side.name(),
+        inp.own.0,
+        inp.own.1,
+        inp.horizon_ms,
+        t0_ms()
+    )
+}
+
+/// The cache key of a row: the batch's context, the coin, the signal with every field, the stamps of the source files of the days it reads. `None`: the source has no stamps.
+fn row_key(inp: &BatchIn, ctx: &str, sg: &TSig, drop_only: bool) -> Option<String> {
+    let name = &inp.syms[usize::from(sg.sym)].name;
+    let mut k = format!("row|{ctx}|{name}|{drop_only}|{sg:?}");
+    for d in i64::from(sg.day) - ROW_DAYS_BEFORE..=i64::from(sg.day) + ROW_DAYS_AFTER {
+        let st = match usize::try_from(d) {
+            Ok(d) => inp.src.day_stamp(name, d)?,
+            Err(_) => "-".into(),
+        };
+        k.push('|');
+        k.push_str(&st);
+    }
+    Some(k)
+}
+
+/// A row's table as a cache payload: the counters `from_built` reads, then the bytes of `xtable.bin`.
+fn encode_row(t: &Table) -> Vec<u8> {
+    let m = &t.meta;
+    let mut b = Vec::new();
+    for v in [
+        m.n_dropped,
+        m.n_entry_rej,
+        m.n_units_bad,
+        m.n_ref_mismatch_entry,
+        m.n_at_horizon,
+    ] {
+        b.extend_from_slice(&(v as u32).to_le_bytes());
+    }
+    b.extend_from_slice(&t.body_bytes());
+    b
+}
+
+fn decode_row(b: &[u8]) -> Option<Table> {
+    let mut c = [0usize; 5];
+    for (i, x) in c.iter_mut().enumerate() {
+        *x = u32::from_le_bytes(b.get(4 * i..4 * i + 4)?.try_into().ok()?) as usize;
+    }
+    let meta = Meta {
+        n_dropped: c[0],
+        n_entry_rej: c[1],
+        n_units_bad: c[2],
+        n_ref_mismatch_entry: c[3],
+        n_at_horizon: c[4],
+        ..Meta::default()
+    };
+    Table::from_body(b.get(20..)?, meta, "rowcache").ok()
+}
+
+/// `row_build` through the row cache (TK-1115 part LS): a record under the row's key is the row; otherwise it is built and stored; every N-th record is built again and compared.
+fn row_build_with(
+    rc: Option<&RowCache>,
+    ctx: &str,
+    inp: &BatchIn,
+    sg: &TSig,
+    drop_only: bool,
+) -> Result<Table> {
+    let Some((rc, key)) = rc.and_then(|c| Some((c, row_key(inp, ctx, sg, drop_only)?))) else {
+        return row_build(inp, sg, drop_only);
+    };
+    if let Some(b) = rc.lookup(Kind::Row, &key) {
+        if let Some(t) = decode_row(&b) {
+            if !rc.verify_due() {
+                return Ok(t);
+            }
+            let fresh = row_build(inp, sg, drop_only)?;
+            if encode_row(&fresh) == b {
+                rc.verified_ok();
+                return Ok(t);
+            }
+            rc.mismatch(&key.chars().take(160).collect::<String>());
+            return Ok(fresh);
+        }
+    }
+    let t = row_build(inp, sg, drop_only)?;
+    rc.store(Kind::Row, &key, &encode_row(&t));
+    Ok(t)
 }
 
 /// One signal through the single-table builder: the table holds the signal's row and lots (offsets from 0). `drop_only`: built as a dropped candidate (no lots, `WOULD` decided).
@@ -694,8 +791,9 @@ pub fn build_batch(inp: &BatchIn, threads: usize) -> Result<(Batch, BatchStat)> 
     tmpl.params_debug = String::new();
     let pl = plan(&inp.cfgs)?;
     let work: Vec<usize> = (0..pl.rows.len()).collect();
+    let (rc, ctx) = (rowcache::get(), row_ctx(inp));
     let built = par_map(&work, threads, |&r| {
-        row_build(inp, &pl.rows[r], !pl.walk[r])
+        row_build_with(rc, &ctx, inp, &pl.rows[r], !pl.walk[r])
     });
     let built: Vec<Table> = built.into_iter().collect::<Result<_>>()?;
     let cfgs: Vec<CfgMeta> = inp

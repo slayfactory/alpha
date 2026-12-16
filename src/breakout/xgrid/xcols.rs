@@ -19,6 +19,7 @@
 //! (the 1D horizon), `i64::MAX` after it. Prices are integers (×1e8); `f64` only where the Python reference uses it (notional sums, ratios).
 
 use super::table::{Sig, Table};
+use crate::breakout::rowcache;
 use crate::breakout::store;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -2051,6 +2052,82 @@ pub fn build(dir: &Path, roots: &[PathBuf], threads: usize) -> Result<Report> {
     build_with(dir, roots, threads, None).map(|r| r.0)
 }
 
+/// TK-1115 part LS: the row cache's key of one table row: the coin, the signal's inputs, the config, the tick roots and the stamp of every source file of the days the row reads (the coin's days of
+/// the span, BTC's days of the bounce columns), every root in order (a root whose file does not read hands the day to the next one).
+fn cols_key(roots: &[PathBuf], name: &str, si: &SigIn, cfg: &Cfg) -> String {
+    let stamps = |sym: &str, d0: i64, d1: i64| -> String {
+        let mut o = String::new();
+        for d in d0..=d1 {
+            let date = date_of_day(d);
+            for r in roots {
+                o.push('|');
+                o.push_str(&rowcache::file_stamp(
+                    &r.join(sym).join(format!("{sym}-{date}.tk")),
+                ));
+            }
+        }
+        o
+    };
+    let m_ent = si.ent.div_euclid(MIN);
+    format!(
+        "cols|{name}|{si:?}|{cfg:?}|{}|{}|{}|btc{}",
+        roots
+            .iter()
+            .map(|r| r.display().to_string())
+            .collect::<Vec<_>>()
+            .join(","),
+        all_specs().len(),
+        stamps(
+            name,
+            (si.ent - PRE_MS).div_euclid(DAY),
+            (si.ent + POST_MS - 1).div_euclid(DAY)
+        ),
+        stamps(
+            "BTCUSDT",
+            (m_ent - 1).div_euclid(1440),
+            (m_ent + BTC_POST_MIN + 1).div_euclid(1440)
+        )
+    )
+}
+
+type RowRes = (RowOut, bool, bool, bool);
+
+fn encode_cols(r: &RowRes) -> Vec<u8> {
+    let mut b = Vec::with_capacity(r.0.v.len() * 4 + r.0.f.len() * 24 + 3);
+    for v in &r.0.v {
+        b.extend_from_slice(&v.to_le_bytes());
+    }
+    for f in &r.0.f {
+        b.extend_from_slice(&f.ms.to_le_bytes());
+        b.extend_from_slice(&f.fill_ms.to_le_bytes());
+        b.extend_from_slice(&f.fill_p.to_le_bytes());
+    }
+    b.extend_from_slice(&[u8::from(r.1), u8::from(r.2), u8::from(r.3)]);
+    b
+}
+
+fn decode_cols(b: &[u8], nv: usize, nf: usize) -> Option<RowRes> {
+    if b.len() != nv * 4 + nf * 24 + 3 {
+        return None;
+    }
+    let i64_at = |o: usize| i64::from_le_bytes(b[o..o + 8].try_into().unwrap_or([0; 8]));
+    let v = (0..nv)
+        .map(|k| i32::from_le_bytes(b[k * 4..k * 4 + 4].try_into().unwrap_or([0; 4])))
+        .collect();
+    let f = (0..nf)
+        .map(|k| {
+            let o = nv * 4 + k * 24;
+            Fire {
+                ms: i64_at(o),
+                fill_ms: i64_at(o + 8),
+                fill_p: i64_at(o + 16),
+            }
+        })
+        .collect();
+    let t = nv * 4 + nf * 24;
+    Some((RowOut { v, f }, b[t] != 0, b[t + 1] != 0, b[t + 2] != 0))
+}
+
 /// `build`, and with `cube` = a directory also the per-signal cube of the same pass (`cube.rs`, TK-1116): `xcols.bin` is the same bytes. Returns the report and the cube's summary line.
 pub fn build_with(
     dir: &Path,
@@ -2070,8 +2147,39 @@ pub fn build_with(
         .transpose()?;
     // BTC days (with a cube also the 24 h before the entry: a feature of the cube reads BTC's closes of the hours before the signal)
     let btc_back = if cube.is_some() { 1440 } else { 1 };
+    // TK-1115 part LS: the records of the rows already built (not with a cube: it needs the pass); every N-th record is computed again and compared
+    let rc = if cube.is_some() {
+        None
+    } else {
+        rowcache::get()
+    };
+    let (nv, nf) = (value_specs().len(), fire_names().len());
+    let mut hit: Vec<Option<RowRes>> = vec![None; ins.len()];
+    let mut keys: Vec<Option<String>> = vec![None; ins.len()];
+    let mut recheck: Vec<Option<Vec<u8>>> = vec![None; ins.len()];
+    if let Some(rc) = rc {
+        for (i, si) in ins.iter().enumerate() {
+            let Some(si) = si else { continue };
+            let name = &tb.meta.syms[usize::from(tb.sigs[i].sym)];
+            let key = cols_key(roots, name, si, &cfg);
+            if let Some(b) = rc.lookup(rowcache::Kind::Cols, &key) {
+                if let Some(x) = decode_cols(&b, nv, nf) {
+                    if rc.verify_due() {
+                        recheck[i] = Some(b);
+                    } else {
+                        hit[i] = Some(x);
+                    }
+                }
+            }
+            keys[i] = Some(key);
+        }
+    }
     let mut need: Vec<i64> = Vec::new();
-    for si in ins.iter().flatten() {
+    for si in ins
+        .iter()
+        .zip(&hit)
+        .filter_map(|(x, h)| if h.is_none() { x.as_ref() } else { None })
+    {
         let m_ent = si.ent.div_euclid(MIN);
         for d in (m_ent - btc_back).div_euclid(1440)..=(m_ent + BTC_POST_MIN + 1).div_euclid(1440) {
             need.push(d);
@@ -2108,7 +2216,7 @@ pub fn build_with(
     // by coin
     let mut by: HashMap<u16, Vec<usize>> = HashMap::new();
     for (i, si) in ins.iter().enumerate() {
-        if si.is_some() {
+        if si.is_some() && hit[i].is_none() {
             by.entry(tb.sigs[i].sym).or_default().push(i);
         }
     }
@@ -2141,7 +2249,17 @@ pub fn build_with(
                         if let Some(cw) = &cube {
                             cw.row(&mut cs, i, &sp, &si, &sc, &n);
                         }
-                        local.push((i, ro, n.missing_days, n.ref_after_sig, n.p0_differs));
+                        let res = (ro, n.missing_days, n.ref_after_sig, n.p0_differs);
+                        if let (Some(rc), Some(k)) = (rc, &keys[i]) {
+                            let b = encode_cols(&res);
+                            match &recheck[i] {
+                                Some(old) if *old == b => rc.verified_ok(),
+                                Some(_) => rc.mismatch(k),
+                                None => {}
+                            }
+                            rc.store(rowcache::Kind::Cols, k, &b);
+                        }
+                        local.push((i, res.0, res.1, res.2, res.3));
                     }
                 }
                 results
@@ -2155,9 +2273,15 @@ pub fn build_with(
     let (mut nmiss, mut nref, mut np0) = (0usize, 0usize, 0usize);
     let nfire = fire_names().len();
     let nval = value_specs().len();
+    let cached = hit
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, h)| h.map(|(ro, a, b, c)| (i, ro, a, b, c)));
     for (i, ro, a, b, c) in results
         .into_inner()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .into_iter()
+        .chain(cached)
     {
         rows[i] = ro;
         nmiss += usize::from(a);
@@ -2303,6 +2427,8 @@ pub fn run(o: XcOpts) -> Result<()> {
     if o.ticks.is_empty() {
         bail!("xcols: --ticks <store root> (repeatable, tried in order per coin-day)");
     }
+    // TK-1115 part LS: `P42_ROWCACHE=<dir>` — the rows of the native columns already built are read back (the stamps of the tick files are in each key)
+    let rc = rowcache::init_from_env("xcols");
     for d in &o.tables {
         let (r, cube_line) = build_with(d, &o.ticks, o.threads, o.cube.as_deref())?;
         let m = &r.meta;
@@ -2322,6 +2448,12 @@ pub fn run(o: XcOpts) -> Result<()> {
         );
         if let Some(l) = cube_line {
             println!("{l}");
+        }
+    }
+    if let Some(rc) = rc {
+        println!("{}", rc.summary());
+        if rc.bad() > 0 {
+            bail!("rowcache: {} rows differ from a recomputation — the cache is stale, clear the P42_ROWCACHE directory", rc.bad());
         }
     }
     Ok(())

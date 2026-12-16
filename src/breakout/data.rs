@@ -798,6 +798,27 @@ impl Sym {
         }
     }
 
+    /// TK-1115 part LS (lean list pass): a coin of the universe whose minute bars were not read — its name and place in the list only (a row of the list never names it; a read of its bars panics, loudly).
+    pub fn bare(name: &str) -> Sym {
+        Sym {
+            name: name.to_string(),
+            o: Vec::new(),
+            h: Vec::new(),
+            l: Vec::new(),
+            c: Vec::new(),
+            qv: Vec::new(),
+            pq: Vec::new(),
+            natr: Default::default(),
+            bars: Default::default(),
+            vol: Default::default(),
+            trs: OnceLock::new(),
+            cols: Default::default(),
+            tick: OnceLock::new(),
+            ex_ticks: Vec::new(),
+            fund: Vec::new(),
+        }
+    }
+
     /// TK-1049: funding coverage of the coin: `None` — no minute bar; `Some(None)` — bars but no funding row at all; `Some(Some(gap))` — minutes between the
     /// last funding row and the last minute bar (a trade held past the last row settles with funding 0, `settle_tick`, without a message).
     pub fn fund_gap_min(&self) -> Option<Option<u32>> {
@@ -1082,6 +1103,22 @@ pub fn attach_ex_ticks(syms: &mut [Sym], cache: &Path) -> Result<usize> {
         }
     }
     Ok(n)
+}
+
+/// TK-1115 part LS: `load_files`, but the minute bars are read only for the coins in `keep`; the others stay in their places as `Sym::bare` (the universe, its order and the table's `syms` do not change).
+pub fn load_files_keep(
+    files: &[(String, PathBuf)],
+    keep: &std::collections::HashSet<String>,
+    threads: usize,
+) -> Result<Vec<Sym>> {
+    let res = par_map(files, threads, |(n, p)| -> Result<Sym> {
+        if !keep.contains(n) {
+            return Ok(Sym::bare(n));
+        }
+        let (cols, fund) = read_cache(p)?;
+        Ok(Sym::from_cols(n, cols, fund))
+    });
+    res.into_iter().collect()
 }
 
 pub fn load_files(files: &[(String, PathBuf)], threads: usize) -> Result<Vec<Sym>> {
