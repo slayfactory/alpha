@@ -1,0 +1,35 @@
+coin-wide constants (one value per coin): 30 features, 2000 draws; mean pairwise corr of the null T +0.0011
+  real T mean / sd / median / p90: 1.72 / 0.54 / 1.63 / 2.25   null T (all draws of all features): 1.72 / 0.55 / 1.66 / 2.46
+  p per feature 5-bin histogram [5, 6, 7, 6, 6], mean 0.509 (0.5 expected), KS p 0.972; at p <= 0.05: 2 of 30 = 6.7 % (95 % CI 0.8-22.1 %), at <= 0.10: 3, <= 0.25: 5
+  K =  5: disjoint families 1 of 6 at p <= 0.05 = 16.7 % (95 % CI 0.4-64.1 %; mean over 500 cuts 16.7 %); tail: c_K 3.21, 1 of 30 real z above it, false family rate 15.6 % (95 % CI 0.4-61.1 %); model (spread x 0.97, CI 0.64-1.24): 4.3 % (0.2-12.6 %); level-matched (x 1.00): 4.9 %
+  K = 20: disjoint families 0 of 1 at p <= 0.05 = 0.0 % (95 % CI 0.0-97.5 %; mean over 500 cuts 0.0 %); tail: c_K 3.61, 0 of 30 real z above it, false family rate 0.0 % (95 % CI 0.0-91.5 %); model (spread x 0.97, CI 0.64-1.23): 4.2 % (0.0-16.2 %); level-matched (x 1.00): 5.0 %
+day-wide constants (one value per UTC day): 30 features, 2000 draws; mean pairwise corr of the null T +0.0002
+  real T mean / sd / median / p90: 1.90 / 0.56 / 1.85 / 2.49   null T (all draws of all features): 1.72 / 0.55 / 1.66 / 2.46
+  p per feature 5-bin histogram [7, 10, 6, 4, 3], mean 0.399 (0.5 expected), KS p 0.121; at p <= 0.05: 2 of 30 = 6.7 % (95 % CI 0.8-22.1 %), at <= 0.10: 4, <= 0.25: 10
+  K =  5: disjoint families 1 of 6 at p <= 0.05 = 16.7 % (95 % CI 0.4-64.1 %; mean over 500 cuts 16.7 %); tail: c_K 3.24, 1 of 30 real z above it, false family rate 15.6 % (95 % CI 0.4-61.1 %); model (spread x 1.02, CI 0.67-1.32): 5.6 % (0.3-14.7 %); level-matched (x 1.10): 12.6 %
+  K = 20: disjoint families 0 of 1 at p <= 0.05 = 0.0 % (95 % CI 0.0-97.5 %; mean over 500 cuts 0.2 %); tail: c_K 3.62, 0 of 30 real z above it, false family rate 0.0 % (95 % CI 0.0-91.5 %); model (spread x 1.02, CI 0.69-1.34): 5.8 % (0.0-24.4 %); level-matched (x 1.10): 16.2 %
+coin-day constants (v3 ledger, for the pool): 57 features, 2000 draws; mean pairwise corr of the null T +0.0004
+  real T mean / sd / median / p90: 1.72 / 0.58 / 1.63 / 2.42   null T (all draws of all features): 1.72 / 0.55 / 1.65 / 2.46
+  p per feature 5-bin histogram [13, 8, 13, 12, 11], mean 0.505 (0.5 expected), KS p 0.964; at p <= 0.05: 2 of 57 = 3.5 % (95 % CI 0.4-12.1 %), at <= 0.10: 3, <= 0.25: 14
+  K =  5: disjoint families 1 of 11 at p <= 0.05 = 9.1 % (95 % CI 0.2-41.3 %; mean over 500 cuts 10.7 %); tail: c_K 3.24, 1 of 57 real z above it, false family rate 8.5 % (95 % CI 0.2-38.9 %); model (spread x 1.06, CI 0.80-1.30): 6.6 % (1.2-14.8 %); level-matched (x 1.00): 4.8 %
+  K = 20: disjoint families 0 of 2 at p <= 0.05 = 0.0 % (95 % CI 0.0-84.2 %; mean over 500 cuts 34.8 %); tail: c_K 3.62, 1 of 57 real z above it, false family rate 29.8 % (95 % CI 0.9-86.1 %); model (spread x 1.06, CI 0.80-1.29): 7.1 % (0.7-21.3 %); level-matched (x 1.00): 4.9 %
+
+pooled over 8 families, 402 features: p per feature <= 0.05: 21 of 402 = 5.2 % (95 % CI 3.3-7.9 %)
+  K =  5: tail c_K 3.23, 6 of 402 real z above it, false family rate 7.2 % (95 % CI 2.7-15.1 %); disjoint families of all pools: 5 of 78 at p <= 0.05 = 6.4 % (95 % CI 2.1-14.3 %)
+  K = 20: tail c_K 3.60, 2 of 402 real z above it, false family rate 9.5 % (95 % CI 1.2-30.3 %); disjoint families of all pools: 0 of 14 at p <= 0.05 = 0.0 % (95 % CI 0.0-23.2 %)
+clustered noise only (coin-wide, day-wide, coin-day; the independent v2 features left out):
+pooled over 3 families, 117 features: p per feature <= 0.05: 6 of 117 = 5.1 % (95 % CI 1.9-10.8 %)
+  K =  5: tail c_K 3.24, 3 of 117 real z above it, false family rate 12.2 % (95 % CI 2.6-31.6 %); disjoint families of all pools: 3 of 23 at p <= 0.05 = 13.0 % (95 % CI 2.8-33.6 %)
+  K = 20: tail c_K 3.62, 1 of 117 real z above it, false family rate 15.8 % (95 % CI 0.4-61.6 %); disjoint families of all pools: 0 of 4 at p <= 0.05 = 0.0 % (95 % CI 0.0-60.2 %)
+
+planted signals in the family of K - 1 coin-day noise companions (v3 ledger, 57 companions, 2000 draws); the cut c_K of the max of K noise z (95 %): K = 5: 3.24, K = 20: 3.61, K = 57: 3.92
+corr   seed  realised corr (rows with a net of rows)  z (best z of the feature)  p feature  r*sqrt(rows) (модель)  | K = 5: p family median [share of sets at <= 0.05] | K = 20: p family median [share of sets at <= 0.05] | K = 57: p family median [share of sets at <= 0.05]
+0.10      1  +0.102 (1265 of 1555 rows)   3.54  0.0030  3.62  | 0.0165 [100 %] | 0.0645 [0 %] | 0.1714 [0 %]
+0.10      2  +0.047 (1265 of 1555 rows)   2.33  0.1269  1.67  | 0.5145 [0 %] | 0.9455 [0 %] | 1.0000 [0 %]
+0.10      3  +0.087 (1265 of 1555 rows)   1.90  0.3288  3.08  | 0.8706 [0 %] | 1.0000 [0 %] | 1.0000 [0 %]
+0.20      1  +0.180 (1265 of 1555 rows)   3.15  0.0155  6.41  | 0.0690 [0 %] | 0.2431 [0 %] | 0.5397 [0 %]
+0.20      2  +0.233 (1265 of 1555 rows)   5.26  0.0005  8.28  | 0.0005 [100 %] | 0.0005 [100 %] | 0.0005 [100 %]
+0.20      3  +0.188 (1265 of 1555 rows)   2.81  0.0395  6.70  | 0.1809 [0 %] | 0.5512 [0 %] | 0.8986 [0 %]
+nominal corr 0.10: realised +0.078 mean (range +0.047 to +0.102), z mean 2.59 (range 1.90-3.54); p of the feature <= 0.05: 1 of 3 (95 % CI 1-91 %); K = 5: family p <= 0.05 in 1 of 3 (CI 1-91 %); K = 20: family p <= 0.05 in 0 of 3 (CI 0-71 %); K = 57: family p <= 0.05 in 0 of 3 (CI 0-71 %)
+nominal corr 0.20: realised +0.200 mean (range +0.180 to +0.233), z mean 3.74 (range 2.81-5.26); p of the feature <= 0.05: 3 of 3 (95 % CI 29-100 %); K = 5: family p <= 0.05 in 1 of 3 (CI 1-91 %); K = 20: family p <= 0.05 in 1 of 3 (CI 1-91 %); K = 57: family p <= 0.05 in 1 of 3 (CI 1-91 %)
+check of the fast family p against the engine's rule (the first 56 companions + planted_c010s1): engine 0.1719, fast 0.1719: equal

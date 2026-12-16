@@ -49,7 +49,7 @@ def pooled_rows(label_pools: list, ks: list, rng) -> list:
     pf = [x for p in label_pools for x in p["pf"]]
     k05 = int(sum(x <= 0.05 for x in pf))
     lo, hi = cp_ci(k05, len(pf))
-    rows = [f"pooled over {len(label_pools)} noise types, {n} features: p per feature <= 0.05: {k05} of {len(pf)} = {100 * k05 / len(pf):.1f} % (95 % CI {100 * lo:.1f}-{100 * hi:.1f} %)"]
+    rows = [f"pooled over {len(label_pools)} families, {n} features: p per feature <= 0.05: {k05} of {len(pf)} = {100 * k05 / len(pf):.1f} % (95 % CI {100 * lo:.1f}-{100 * hi:.1f} %)"]
     res = {"features": n, "p_le_0.05": {"count": k05, "of": len(pf), "share": k05 / len(pf), "ci95": [lo, hi]}, "K": {}}
     for k in ks:
         m = flat[rng.integers(0, len(flat), size=(40000, k))].max(axis=1)
@@ -105,7 +105,7 @@ def planted_rows(a, ks: list, rng):
     out, lines = [], []
     cuts = {k: null_max_cutoff(ctm, k, rng) for k in ks}
     lines.append(f"planted signals in the family of K - 1 coin-day noise companions (v3 ledger, {ctm.shape[0]} companions, {ctm.shape[1]} draws); the cut c_K of the max of K noise z (95 %): " + ", ".join(f"K = {k}: {cuts[k]:.2f}" for k in ks))
-    hdr = "corr   seed  realised corr (rows)   z    p feat  | " + " | ".join(f"K = {k}: p family median [share of sets at <= 0.05]" for k in ks)
+    hdr = "corr   seed  realised corr (rows with a net of rows)  z (best z of the feature)  p feature  r*sqrt(rows) (модель)  | " + " | ".join(f"K = {k}: p family median [share of sets at <= 0.05]" for k in ks)
     lines.append(hdr)
     checked = False
     for fam in sorted(fams):
@@ -152,7 +152,18 @@ def planted_rows(a, ks: list, rng):
                 row["check_engine_p_family_first"] = e["p_family"]
                 checked = True
         out.append(row)
-        lines.append(f"{corr_nom:.2f}   {seed:>4}  {r:+.3f} ({n_rows} of {handed} rows)  {t_p:5.2f}  {feat['p_feature']:.4f}  | " + " | ".join(cells))
+        lines.append(f"{corr_nom:.2f}   {seed:>4}  {r:+.3f} ({n_rows} of {handed} rows)  {t_p:5.2f}  {feat['p_feature']:.4f}  {r * math.sqrt(n_rows):.2f}  | " + " | ".join(cells))
+    for corr in sorted({o["nominal_corr"] for o in out if o.get("usable", True) and "nominal_corr" in o}):
+        grp = [o for o in out if o.get("nominal_corr") == corr]
+        cells = []
+        k1 = sum(o["p_feature"] <= 0.05 for o in grp)
+        lo, hi = cp_ci(k1, len(grp))
+        cells.append(f"p of the feature <= 0.05: {k1} of {len(grp)} (95 % CI {100 * lo:.0f}-{100 * hi:.0f} %)")
+        for k in ks:
+            kk = sum(o["K"][str(k)]["share_sets_le_0.05"] >= 0.5 for o in grp if str(k) in o["K"])
+            lo, hi = cp_ci(kk, len(grp))
+            cells.append(f"K = {k}: family p <= 0.05 in {kk} of {len(grp)} (CI {100 * lo:.0f}-{100 * hi:.0f} %)")
+        lines.append(f"nominal corr {corr:.2f}: realised {np.mean([o['realised_corr'] for o in grp]):+.3f} mean (range {min(o['realised_corr'] for o in grp):+.3f} to {max(o['realised_corr'] for o in grp):+.3f}), z mean {np.mean([o['z'] for o in grp]):.2f} (range {min(o['z'] for o in grp):.2f}-{max(o['z'] for o in grp):.2f}); " + "; ".join(cells))
     return lines, out, cuts
 
 
@@ -199,6 +210,12 @@ def main():
         res["pooled"] = pres
         lines.append("")
         lines += rows
+        cl = [p_ for p_ in pools if not p_["name"].startswith("v2 family")]
+        if 0 < len(cl) < len(pools):
+            rows, pres = pooled_rows(cl, [k for k in ks if k <= 20], rng)
+            res["pooled_clustered_only"] = pres
+            lines.append("clustered noise only (coin-wide, day-wide, coin-day; the independent v2 features left out):")
+            lines += [x.replace("pooled over", "pooled over", 1) for x in rows]
     if a.companion_ledger and a.plant_log:
         lines.append("")
         pl, pout, cuts = planted_rows(a, ks, rng)

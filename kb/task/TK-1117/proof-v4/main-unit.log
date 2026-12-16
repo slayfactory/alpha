@@ -1,0 +1,9 @@
+15:04:36 free 14 GB, summed MemoryMax 0 GB
+15:04:36 gate passed, starting tk1117-v4-main
+Running as unit: tk1117-v4-main.service
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 10min 24.296s
+CPU time consumed: 54min 6.054s
+Memory peak: 15.9G (swap: 0B)
+15:15:00 unit tk1117-v4-main ended rc=0
