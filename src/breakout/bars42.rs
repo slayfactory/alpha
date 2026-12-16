@@ -17,15 +17,15 @@ use std::path::{Path, PathBuf};
 pub const MAGIC_FULL: [u8; 4] = *b"B42\x01";
 pub const MAGIC_REF: [u8; 4] = *b"B42\x02";
 pub const MAGIC_STORE: [u8; 4] = *b"M42\x01";
-const DAY_MIN: usize = 1440;
+pub(super) const DAY_MIN: usize = 1440;
 const DAY_MS: i64 = 86_400_000;
 
-fn u32_at(b: &[u8], p: usize) -> Result<u32> {
+pub(super) fn u32_at(b: &[u8], p: usize) -> Result<u32> {
     let s = b.get(p..p + 4).context("truncated")?;
     Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
 }
 
-fn i64_at(b: &[u8], p: usize) -> Result<i64> {
+pub(super) fn i64_at(b: &[u8], p: usize) -> Result<i64> {
     let s = b.get(p..p + 8).context("truncated")?;
     Ok(i64::from_le_bytes([
         s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7],
@@ -118,6 +118,10 @@ fn read_ref(buf: &[u8], n: usize) -> Result<(usize, Cols, Vec<Fund>)> {
         t0_ms()
     );
     ensure!(h.t0_ms % DAY_MS == 0, "t0 not a UTC midnight");
+    // TK-1115 part M (`P42_BARS=<dir>`, off by default): ranged reads of the store and the decoded days kept once per coin-day (`bars42_cache`); the same columns and funding rows
+    if let Some(c) = super::bars42_cache::global() {
+        return c.read_window(&h, n);
+    }
     let st = fs::read(&h.store).with_context(|| h.store.display().to_string())?;
     ensure!(
         st.get(..4) == Some(&MAGIC_STORE[..]),
@@ -182,8 +186,15 @@ fn unzz(u: u64) -> i64 {
 
 /// One day chunk → `out` = o, h, l, c, qv (1440 each).
 pub fn decode_day(z: &[u8], out: &mut [i64; 5 * DAY_MIN]) -> Result<()> {
-    let raw = zstd::bulk::decompress(z, 5 * 8 * DAY_MIN).context("zstd")?;
-    ensure!(raw.len() == 5 * 8 * DAY_MIN, "chunk length {}", raw.len());
+    decode_day_into(z, &mut Vec::new(), out)
+}
+
+/// `decode_day` with the buffer of the unpacked bytes handed in (the cache path decodes a day without a fresh allocation).
+pub fn decode_day_into(z: &[u8], raw: &mut Vec<u8>, out: &mut [i64; 5 * DAY_MIN]) -> Result<()> {
+    raw.clear();
+    raw.resize(5 * 8 * DAY_MIN, 0);
+    let got = zstd::bulk::decompress_to_buffer(z, &mut raw[..]).context("zstd")?;
+    ensure!(got == 5 * 8 * DAY_MIN, "chunk length {got}");
     let mut d = [0i64; 5 * DAY_MIN];
     for k in 0..5 {
         for i in 0..DAY_MIN {

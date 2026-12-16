@@ -7,7 +7,7 @@ use super::data::{t0_ms, Cols, Fund, MIN_MS, N_MIN};
 const D: usize = 1440;
 
 /// A deterministic day with holes (zero minutes), zero-volume minutes and big turnover values.
-fn day(seed: i64) -> [i64; 5 * D] {
+pub(super) fn day(seed: i64) -> [i64; 5 * D] {
     let mut v = [0i64; 5 * D];
     let mut x = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
     let mut px = 1_234_500_000 + seed * 1000;

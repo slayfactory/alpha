@@ -17,6 +17,7 @@
 )]
 
 pub mod bars42;
+pub mod bars42_cache;
 pub mod cli;
 pub mod costs;
 pub mod data;
@@ -50,6 +51,8 @@ pub mod volstop;
 pub mod weak;
 pub mod xgrid;
 
+#[cfg(test)]
+mod bars42_cache_tests;
 #[cfg(test)]
 mod bars42_tests;
 #[cfg(test)]

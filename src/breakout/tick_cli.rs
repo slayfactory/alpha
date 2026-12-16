@@ -106,6 +106,9 @@ pub fn run(
         syms.len(),
         t0.elapsed().as_secs_f64()
     );
+    if let Some(l) = super::bars42_cache::line() {
+        eprintln!("{l}");
+    }
     let store = store
         .map_err(|_| anyhow::anyhow!("поток открытия склада сделок упал"))?
         .context("склад сделок")?;

@@ -1,0 +1,72 @@
+#!/bin/bash
+# TK-1115 part M (minute-bar cache): the tables of the master binary against the same engine with the minute-bar cache (`P42_BARS`), window by window, and the wall of the load.
+#   bars_proof.sh eq   <master bin> <new bin> <root> <windows…>   no engine lock, may run beside other jobs: the md5 of every table file
+#   bars_proof.sh time <master bin> <new bin> <root> <windows…>   the engine lock, ONE hold for the whole chain, alone on the engine: wall, phases, the load line
+# Runs per window (`batch_bench.sh … batch`, one unfiltered entry config of `sets/u16.base.txt`, no signal cache, as `plain_proof.sh`):
+#   m   master binary, no P42_BARS              a   new binary, P42_BARS unset (the switch is off by default)
+#   c   new binary, cache COLD (the directory is empty: every day is unpacked and written)
+#   w   new binary, cache WARM (every day is read from its plain file)
+# eq: the md5 list of batch/ (everything but the mapped copy super/xtable.xm) of m, a, c, w must be the same; `results-eq.tsv` has one line per run, `eq.txt` the verdict.
+# time: per window m, c, w alternate three times (the cache directory is emptied before each c); `results-time.tsv`. Put <root> on /dev/shm; the cache goes to BARS_DIR (default <root>/bars-cache).
+# env: THREADS (8), BARS_DIR, BARS_CAP_GB (20), BARS_MIN_FREE_GB (0: the default directory is on tmpfs), REPS (3).
+set -uo pipefail
+MODE=${1:?eq|time}; MB=${2:?master bin}; NB=${3:?new bin}; ROOT=${4:?root dir}; shift 4
+WINS=${*:-y08 n1 wb fwd}
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BB="$HERE/../tk1108/batch_bench.sh"
+mkdir -p "$ROOT"
+VAR="$ROOT/variants.txt"; grep -vE '^\s*(#|$)' "$HERE/sets/u16.base.txt" | head -1 > "$VAR"
+BARS=${BARS_DIR:-$ROOT/bars-cache}
+RES="$ROOT/results-$MODE.tsv"
+if [ "$MODE" = eq ]; then   # a stub in place of the lock: correctness runs go beside other jobs
+  printf 'p42_lock_acquire() { return 0; }\np42_lock_release() { :; }\n' > "$ROOT/nolock.sh"; export ENGINE_LOCK_SH="$ROOT/nolock.sh"
+else   # the whole chain under ONE hold of the engine lock, the children get the stub
+  . "${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}"
+  PRIORITY=speed p42_lock_acquire || { echo "bars_proof: engine lock not got"; exit 1; }
+  printf 'p42_lock_acquire() { return 0; }\np42_lock_release() { :; }\n' > "$ROOT/nolock.sh"; export ENGINE_LOCK_SH="$ROOT/nolock.sh"
+  echo "lock held $(date -u +%T); load $(cut -d' ' -f1-3 /proc/loadavg); rustc/cargo processes: $(pgrep -c 'rustc|cargo')"
+  ps -eo pcpu,etime,args --sort=-pcpu | head -5 | cut -c1-140
+fi
+export SIGC=""   # no signal cache: phase 1 runs as in the base measurement
+export THREADS=${THREADS:-8}
+[ -s "$RES" ] || printf 'window\trun\twall_s\tload_s\tphase1_s\tphase2_s\tmd5_tables\tbars_cache_line\n' > "$RES"
+
+run() {   # run <tag> <bin> <cache on 0|1> <window> [rep]
+  local tag=$1 bin=$2 on=$3 w=$4 rep=${5:-}
+  local out="$ROOT/$w/$tag$rep"
+  rm -f "$out/log" 2>/dev/null
+  local ev=(); [ "$on" = 1 ] && ev=(P42_BARS="$BARS" P42_BARS_CAP_GB=${BARS_CAP_GB:-20} P42_BARS_MIN_FREE_GB=${BARS_MIN_FREE_GB:-0})
+  local line; line=$(env "${ev[@]}" bash "$BB" "$bin" "$VAR" "$w" batch "$out" 2>&1 | grep -E "^BENCH|^FAIL")
+  local wall ld p1 p2 md bl
+  wall=$(echo "$line" | sed -nE 's/.*wall ([0-9.]+) s.*/\1/p')
+  ld=$(grep -oE 'загружено символов [0-9]+ за [0-9.]+' "$out/log" | grep -oE '[0-9.]+$' | head -1)
+  p1=$(grep -oE 'фаза 1 готова за [0-9.]+' "$out/log" | grep -oE '[0-9.]+$' | head -1)
+  p2=$(grep -oE 'фаза 2: стена [0-9.]+' "$out/log" | grep -oE '[0-9.]+$' | head -1)
+  md=$(cd "$out/batch" 2>/dev/null && find . -type f ! -name "*.xm" | sort | xargs md5sum 2>/dev/null | tee "$ROOT/$w/$tag$rep.md5" | md5sum | cut -c1-12)
+  grep -ohE 'файлов [0-9]+, строк [0-9]+, не по порядку [0-9]+, вне суток [0-9]+, плохих строк [0-9]+, ошибок [0-9]+' "$out/log" > "$ROOT/$w/$tag$rep.stat"
+  bl=$(grep -h '^bars-cache' "$out/log" | head -1 | cut -c1-700)
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$w" "$tag$rep" "${wall:-FAIL}" "${ld:-}" "${p1:-}" "${p2:-}" "${md:-none}" "$bl" | tee -a "$RES"
+}
+
+if [ "$MODE" = eq ]; then
+  for w in $WINS; do
+    rm -rf "$BARS"
+    run m "$MB" 0 "$w"; run a "$NB" 0 "$w"; run c "$NB" 1 "$w"; run w "$NB" 1 "$w"
+  done
+  : > "$ROOT/eq.txt"
+  for w in $WINS; do
+    ok=1; for t in a c w; do cmp -s "$ROOT/$w/m.md5" "$ROOT/$w/$t.md5" || ok=0; cmp -s "$ROOT/$w/m.stat" "$ROOT/$w/$t.stat" || ok=0; done
+    n=$(wc -l < "$ROOT/$w/m.md5")
+    echo "$w files $n (+ load counters $(wc -l < "$ROOT/$w/m.stat") lines) equal m=a=c=w: $([ $ok = 1 ] && echo YES || echo NO)" | tee -a "$ROOT/eq.txt"
+  done
+else
+  for w in $WINS; do
+    for r in $(seq 1 ${REPS:-3}); do
+      run m "$MB" 0 "$w" "-$r"
+      rm -rf "$BARS"; run c "$NB" 1 "$w" "-$r"
+      run w "$NB" 1 "$w" "-$r"
+    done
+  done
+  echo "chain done $(date -u +%T); load $(cut -d' ' -f1-3 /proc/loadavg); rustc/cargo processes: $(pgrep -c 'rustc|cargo')"; ps -eo pcpu,etime,args --sort=-pcpu | head -5 | cut -c1-140
+fi
+[ -d "$BARS" ] && { echo "cache size: $(du -sb "$BARS" | cut -f1) bytes, files $(find "$BARS" -name '*.bd' | wc -l)"; }
