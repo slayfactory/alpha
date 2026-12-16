@@ -1,7 +1,9 @@
 rbuild: id=3555673 prio=1, отмена: bash /opt/rbuild/cancel.sh 3555673
 rbuild: свободно 13G < 14G — target слота -2 сброшен
 rbuild: слот -2, яд   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
-    Finished `release` profile [optimized] target(s) in 2m 16s
+    Finished `relea   Compiling sha2 v0.11.0
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv-2)
+    Finished `release` profile [optimized] target(s) in 5m 50s
 757b0cbfe1425383136d26ff21daf617  /data/tk1116/gcl/alpha-grid-cl
 [bus] сборка.готова: шина недоступна (URLError), в spool
 exit=0

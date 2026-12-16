@@ -1,5 +1,43 @@
 test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 1144 filtered out; finished in 0.00s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+[bu   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 5m 22s
+     Running unittests src/lib.rs (/opt/rbuild/target-srv/release/deps/alpha-673e5468e7cf1366)
+
+running 18 tests
+test breakout::grid::tests::axes_give_19200_cells_per_set_and_9216000_nominal ... ok
+test breakout::grid::tests::cell_job_masks_cover_listed_cells_only ... ok
+test breakout::grid::tests::busy_coin_and_position_cap_reject ... ok
+test breakout::grid::tests::cell_keys_follow_the_given_e_axis ... ok
+test breakout::grid::tests::cell_keys_have_engine_form ... ok
+test breakout::grid::tests::cooldown_and_coin_pause_after_hard_stop ... ok
+test breakout::grid::tests::dropped_entry_spends_the_level_only_when_it_would_trade ... ok
+test breakout::grid::tests::cells_list_accepts_dump_format_and_dedups ... ok
+test breakout::grid::tests::dropped_entry_takes_no_place_and_no_coin ... ok
+test breakout::grid::tests::e_axis_is_validated ... ok
+test breakout::grid::tests::cells_list_rejects_bad_lines ... ok
+test breakout::grid::tests::level_is_spent_by_first_trade_only ... ok
+test breakout::grid::tests::segment_metrics_peak_trough_drawdown ... ok
+test breakout::grid::tests::rank_counts_thresholds_reached ... ok
+test breakout::grid::tests::steps_of_e_share_a_slot_by_tick_and_by_zone_unless_the_outcome_is_zone_blind ... ok
+test breakout::grid::tests::trades_csv_header_matches_tick ... ok
+test breakout::grid::tests::tf15_is_supported_and_every_tf_divides_the_day ... ok
+test breakout::grid::tests::window_index_maps_to_fw_fx ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 1144 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/opt/rbuild/target-srv/release/deps/alpha-6dbace3cc9c538b9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-feat.rs (/opt/rbuild/target-srv/release/deps/alpha_feat-4f3296006fcdd370)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
 [bus] сборка.готова: шина недоступна (URLError), в spool
 exit=0

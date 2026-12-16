@@ -35,6 +35,12 @@ LINE = re.compile(r"набор (\S+) \(№(\d+)\): записей (\d+) → сл
                   r"строки ([\d.]+) с, таблица ([\d.]+) с, клетки ([\d.]+) с, итого ([\d.]+) с")
 
 
+def busy_jiffies():
+    """System busy CPU seconds, all cores (/proc/stat: user + nice + system + irq + softirq + steal)."""
+    v = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+    return (sum(v[:3]) + v[5] + v[6] + (v[7] if len(v) > 7 else 0)) / os.sysconf("SC_CLK_TCK")
+
+
 def cell_list(mode, fresh):
     base = gg.BASE_CELL[:5] + (0,) if fresh else gg.BASE_CELL
     if mode == "base":
@@ -146,6 +152,7 @@ def main():
     segs = {w: gg.seg_days(w, envs[w]["t0"]) for w in wins}
     tasks = [(w, k, sh) for w in wins for k, sh in enumerate(shards) if sh]
     t0 = time.time()
+    j0, c0 = busy_jiffies(), resource.getrusage(resource.RUSAGE_CHILDREN)
     done = []
     with cf.ThreadPoolExecutor(a.procs) as ex:
         futs = [ex.submit(task_run, a, w, k, sh, envs[w], segs[w], a.cells) for w, k, sh in tasks]
@@ -154,6 +161,9 @@ def main():
             done.append(r)
             print(f"task {r[0]} s{r[1]} rc={r[2]} wall {r[3]:.1f}s", flush=True)
     wall = time.time() - t0
+    j1, c1 = busy_jiffies(), resource.getrusage(resource.RUSAGE_CHILDREN)
+    ours = (c1.ru_utime + c1.ru_stime) - (c0.ru_utime + c0.ru_stime)
+    foreign = max(0.0, (j1 - j0) - ours) / max(ours, 1e-9) * 100.0   # CPU of everything else on the box over ours; over 6 % = CONTAMINATED
     bad = [r for r in done if r[2] != 0]
     maxrss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1048576
     with open(f"{a.out}/screen-walls.tsv", "w") as f:
@@ -194,7 +204,8 @@ def main():
     with open(f"{a.out}/screen-picks.tsv", "w") as f:
         f.write("item\tset\treasons\n" + "".join(f"{items[s][0]}\t{s}\t{'; '.join(r)}\n" for s, r in picks.items()))
     print(f"SCREEN PASS: windows {len(wins)}, level sets {len(sets)}, cells/set {({'base': 1, 'neigh': 8, 'axes': 17}).get(a.cells, 19200)}, "
-          f"tasks {len(tasks)} (procs {a.procs} × threads {a.threads}), wall {wall:.1f} s, largest process RSS {maxrss:.2f} GiB, picks {len(picks)}")
+          f"tasks {len(tasks)} (procs {a.procs} × threads {a.threads}, cap-gb {a.cap_gb}), wall {wall:.1f} s, our CPU {ours:.0f} s, foreign CPU {foreign:.1f} % of ours, "
+          f"largest process RSS {maxrss:.2f} GiB, picks {len(picks)}")
     return 0
 
 
