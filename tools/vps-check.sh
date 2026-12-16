@@ -14,6 +14,11 @@
 # the srv runner is deployed as the version /opt/rbuild/run-srv.<md5>.sh (the shared run-srv.sh is not overwritten); a queue with priority
 # RBUILD_PRIO (0 critical-path binary, 1 default, 2 all/gate), cancel: bash /opt/rbuild/cancel.sh <id>; bin installs the binary
 # by content: $BIN_OUT-plain.<md5> + the link $BIN_OUT-plain (tools/rbuild-install.sh).
+# CHECK_HOST=deck (the Steam Deck on the LAN, owner: «можешь использовать стимдек как сервер», «ну давай там подымем»): only when asked explicitly,
+# never chosen automatically. ssh alias `deck` (user deck, no root, nothing outside /home/deck); the Sofia path: the tree as a tarball, a fresh dir
+# /home/deck/alpha-check/<id> (removed after the run), the warm target /home/deck/alpha-target (kept), nice -n 10, -j 6 (DECK_JOBS), one check at a time
+# (flock). SteamOS has no C compiler: every command runs through ~/.local/bin/sdk-run (the Freedesktop SDK flatpak). Modes: test|testdbg|check|clippy|fmt|all|gate...;
+# bin and py stay srv-only (refused).
 set -euo pipefail
 TREE="${1:?рабочее дерево}"
 WHAT="${2:-all}"
@@ -37,7 +42,10 @@ if [ -z "${CHECK_HOST:-}" ]; then
   esac
 fi
 [ "${CHECK_HOST}" = vps ] && [ -n "${INTENT:-}" ] && trap 'ssh "${KEY[@]}" root@13.140.29.171 "rm -f $INTENT" 2>/dev/null' EXIT   # the request lives until the check ends
-case "$CHECK_HOST" in srv) HOST=root@5.231.25.224 ;; vps) HOST=root@13.140.29.171 ;; *) echo "CHECK_HOST: srv|vps (calc больше не наш, В-102)"; exit 2 ;; esac
+case "$CHECK_HOST" in srv) HOST=root@5.231.25.224 ;; vps) HOST=root@13.140.29.171 ;;
+  deck) case "$WHAT" in bin|py) echo "CHECK_HOST=deck does not run '$WHAT' (srv only)"; exit 2 ;; esac
+        HOST=deck; KEY=(-o ConnectTimeout=15 -o ServerAliveInterval=30) ;;   # the alias and its key come from the PC's ssh config
+  *) echo "CHECK_HOST: srv|vps|deck (calc больше не наш, В-102)"; exit 2 ;; esac
 TAG="${VPS_TAG:-}"   # a non-empty tag — its own source directory and target: parallel calls do not overwrite each other
 SRC=/opt/alpha-compute/wave2-src$TAG-$$   # TK-169: its own directory per call — a waiter for the lock does not lose its sources to someone else's rm -rf
 # TK-169: a shared persistent target (builds go in turn under the lock — no race): registry dependencies are not
@@ -46,11 +54,13 @@ SRC=/opt/alpha-compute/wave2-src$TAG-$$   # TK-169: its own directory per call �
 # when free space < the threshold (SWEEP_SHARED_FLOOR_GB), otherwise it lives on
 TGT=/opt/alpha-compute/shared-target
 ARCR=/opt/alpha-compute/wave2$TAG.tgz
+DROOT=/home/deck/alpha-check
+if [ "$CHECK_HOST" = deck ]; then TGT=/home/deck/alpha-target; SRC=$DROOT/$TAG$$; ARCR=$DROOT/wave2$TAG-$$.tgz; fi
 # TK-169: on red — all ^error/^warning lines (+2 context), not the tail (repeated builds just for the text); true — a grep without matches does not break pipefail;
 # TK-702: VPS_ERR_LINES — the cap on lines (default 150; with hundreds of errors after a mass deletion — 3000)
 ERRS='L=$(mktemp); tee $L | tail -N; grep -A2 -e ^error -e ^warning $L | head -'${VPS_ERR_LINES:-150}'; rm -f $L; true'
 tl() { echo "| { ${ERRS/N/$1}; }"; }
-J=3; TL10="$(tl 10)"; TL15="$(tl 15)"; TL25="$(tl 25)"; TL5="| tail -5"
+J=3; [ "$CHECK_HOST" = deck ] && J="${DECK_JOBS:-6}"; TL10="$(tl 10)"; TL15="$(tl 15)"; TL25="$(tl 25)"; TL5="| tail -5"
 GREP_T="| grep -E \"^test result|FAILED|panicked|^error|^warning: unused\" | tail -40"
 if [ "$CHECK_HOST" = srv ]; then   # filters on the runner (on red — all error/warning), target and cores — from its environment
   TGT='$SLOT_TGT'; J='$JOBS'; TL10=; TL15=; TL25=; TL5=; GREP_T=
@@ -142,8 +152,12 @@ EOS
   case "$WHAT" in all|gate) PRIO=2 ;; *) PRIO=1 ;; esac
   ssh "${KEY[@]}" "$HOST" "${SRV_CORES:+SRV_CORES=$SRV_CORES }RBUILD_ID=$$ RBUILD_PRIO=${RBUILD_PRIO:-$PRIO} RBUILD_DIR=$RB bash $RUNR $ARCR $RB/in/cmd-$$.sh"
   RC=$?
+elif [ "$CHECK_HOST" = deck ]; then
+  # Deck: one check at a time (flock), the per-check dir and the tarball are removed after the run, ~/alpha-target stays; cargo only through sdk-run
+  ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && flock -w 7200 $DROOT/.lock env ALPHA_TICKET=$LABEL CARGO_TARGET_DIR=$TGT nice -n 10 /home/deck/.local/bin/sdk-run bash -c 'set -o pipefail; $CMD'; RC=\$?; cd /; rm -rf $SRC $ARCR; exit \$RC"
+  RC=$?
 else
-ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC   && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && export PATH=\$HOME/.cargo/bin:\$PATH && flock -w 7200 /opt/alpha-compute/.build.lock env ALPHA_TICKET=$LABEL nice -n 5 /opt/alpha-compute/sweep.sh run $TGT bash -c '$CMD'; RC=\$?; rm -rf $SRC; exit \$RC"   # TK-614: we clean up our own sources directory (≈160 MB) ourselves — the sweep timer on Sofia does not run, leftovers piled up (6 pcs = 1 GB)
+ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC   && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && export PATH=\$HOME/.cargo/bin:\$PATH && flock -w 7200 /opt/alpha-compute/.build.lock env ALPHA_TICKET=$LABEL nice -n 5 /opt/alpha-compute/sweep.sh run $TGT bash -c 'set -o pipefail; $CMD'; RC=\$?; rm -rf $SRC; exit \$RC"   # TK-614: we clean up our own sources directory (≈160 MB) ourselves — the sweep timer on Sofia does not run, leftovers piled up (6 pcs = 1 GB)
 RC=$?
 fi
 set -e
