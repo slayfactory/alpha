@@ -1008,6 +1008,18 @@ def cmd_promote(a):
     meta_h = _read_json(os.path.join(hd, "ftab", "feature.json"))
     if meta_h["sha256"] != meta["sha256"]:
         raise LaneError("the code of the feature changed since its screening run: a saved edit is a new feature and must be screened first")
+    # the key check of the held-back windows (the plan step is skipped by a promote): a candidate without a key in the feature file PASSES the filter, so a held window whose keys do not meet runs unfiltered; the same
+    # import_stats + key_check as `plan`, before anything is written (no reveal is counted for an invalid run)
+    tabs = read_tables(a.tables)
+    rc = import_stats(run, tabs)
+    if rc:
+        return rc
+    kc = key_check(run, tabs)
+    for ln in kc["lines"]:
+        print(ln, file=sys.stderr if kc["level"] != "ok" else sys.stdout)
+    if kc["level"] == "fail":
+        print("idea: promote refused: no key of the held-back windows was found in the feature file / the engine's filter, the held run is unfiltered, exit 2", file=sys.stderr)
+        return 2
     wt = plan.get("mode") == "wt"
     ans = _read_json(os.path.join(run, "answer.json"))
     shown = [r for r in ans["rows"][1:] if not r.get("ctrl_of")]
@@ -1027,6 +1039,7 @@ def cmd_promote(a):
     n_rev = 1 + sum(1 for r in recs if r.get("kind") == "promote" and r.get("set_key") == set_key)
     head = f"IDEA PROMOTE — the held-back windows are revealed (reveal #{n_rev} of this set in family {a.family})  feature {os.path.basename(meta['feature'])} sha256 {meta['sha256'][:12]}  set {a.set}  held windows {' '.join(held)}"
     head += "\nentries, thresholds, spec and scales are those of the screening run; nothing was re-chosen on these windows"
+    head += "\n" + "\n".join(kc["lines"])
     L = [render(rows, js, dims, head), ""]
     same = (pre["delta"] > 0) == (b["delta_best"] > 0)
     L.append(f"pre-registered variant = the best row of the screening answer: entry {pre['entry']}, exit config {pre['exit']}")
@@ -1292,6 +1305,7 @@ def main(argv=None):
     q.add_argument("--run", required=True)
     q.add_argument("--set", default="?")
     q.add_argument("--held", required=True)
+    q.add_argument("--tables", required=True, help="the tables.tsv of the held-back windows: their importer logs and engine filter counters are key-checked")
     q.add_argument("--family", default="")
     q.add_argument("--family-ledger", default="")
     q.add_argument("--stamp", default="")

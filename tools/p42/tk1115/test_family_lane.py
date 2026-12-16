@@ -132,7 +132,18 @@ def test_no_holdout_is_said_in_the_header(tmp_path, capsys):
     assert "NO HOLDOUT: HOLD=off" in open(run / "answer.txt", encoding="utf-8").read()
 
 
-def mk_held(run, sha="ab" * 32):
+HELD = "wb wc n1 fwd".split()
+IMPORT_OK = "file rows 100 matched 100 unmatched 0 repeated 0, table rows without a value 0, asof none\n"
+
+
+def mk_held(run, sha="ab" * 32, log=IMPORT_OK, n_sig=None):
+    """The held run of a promote: its feature.json and dump, the importer's line of each held window (`log`, the key check reads it), the tables file, and (n_sig) the table sizes."""
+    for w in HELD:
+        (run / f"import-{w}.log").write_text(log)
+        if n_sig:
+            (run / "tables" / w / "batch" / "super").mkdir(parents=True, exist_ok=True)
+            json.dump({"n_sig": n_sig}, open(run / "tables" / w / "batch" / "super" / "xtable.json", "w"))
+    (run / "held-tables.tsv").write_text("".join(f"{w}\t1700000000000\t\n" for w in HELD))
     hd = run / "held"
     (hd / "ftab").mkdir(parents=True)
     (hd / "xgrid" / "dump").mkdir(parents=True)
@@ -143,7 +154,7 @@ def mk_held(run, sha="ab" * 32):
 
 
 def promote_args(run, led, family="fam", stamp=None):
-    a = ["promote", "--run", str(run), "--set", "u16", "--held", "wb wc n1 fwd", "--family", family, "--family-ledger", str(led)]
+    a = ["promote", "--run", str(run), "--set", "u16", "--held", "wb wc n1 fwd", "--tables", str(run / "held-tables.tsv"), "--family", family, "--family-ledger", str(led)]
     return a + (["--stamp", str(stamp)] if stamp else [])
 
 
@@ -178,6 +189,29 @@ def test_promote_refuses_changed_code_and_an_unscreened_feature(tmp_path, capsys
     mk_held(run)
     assert L.main(promote_args(run, led, family="another")) == 2 and "no screening record" in capsys.readouterr().err
     assert [r for r in F.read_records(str(led), "fam") if r["kind"] == "promote"] == []
+
+
+def test_promote_key_checks_the_held_windows_warns_in_the_head_and_refuses_when_nothing_matched(tmp_path, capsys):
+    # the promote skips the plan step, so the key check of the plan never saw the held windows: a held window whose keys do not meet the feature file ran unfiltered and the reveal said nothing
+    run = mk_screened(tmp_path)
+    led = tmp_path / "fam.jsonl"
+    assert L.main(answer_args(run, led)) == 0
+    # every candidate of every held window without a key (the file matched 2 rows, the table has 40): exit 2, nothing written, no reveal counted
+    mk_held(run, log="file rows 2 matched 2 unmatched 0 repeated 2, table rows without a value 40, asof none\n", n_sig=40)
+    assert L.main(promote_args(run, led)) == 2
+    err = capsys.readouterr().err
+    assert "!! FAIL key check import" in err and "no_key 160 of 160 candidates" in err and "promote refused" in err
+    assert not (run / "held" / "answer.txt").exists() and [r for r in F.read_records(str(led), "fam") if r["kind"] == "promote"] == []
+    # 5 % without a key: a WARN on stderr and in the head of the held answer, the reveal goes on and is counted
+    import shutil
+    shutil.rmtree(run / "held")
+    shutil.rmtree(run / "tables")  # the table sizes of the first part
+    mk_held(run, log="file rows 95 matched 95 unmatched 0 repeated 0, table rows without a value 5, asof none\n")
+    assert L.main(promote_args(run, led)) == 0
+    assert "!! WARN key check import" in capsys.readouterr().err
+    txt = open(run / "held" / "answer.txt", encoding="utf-8").read()
+    assert "!! WARN key check import" in txt and "no_key 20 of 400 candidates" in txt and "reveal #1" in txt
+    assert len([r for r in F.read_records(str(led), "fam") if r["kind"] == "promote"]) == 1
 
 
 def test_a_forced_scale_keeps_the_screening_scale(tmp_path):

@@ -179,7 +179,7 @@ stage sweep
 
 # ── answer ──
 if [ "$PROMOTE" = 1 ]; then
-  $LIB promote --run "$RUN" --set "$SET" --held "$HELD_WINDOWS" --family "$FAMILY" --family-ledger "$FAMILY_LEDGER" --stamp "$RUN/stamp.new" || exit $?
+  $LIB promote --run "$RUN" --set "$SET" --held "$HELD_WINDOWS" --tables "$ACT_TSV" --family "$FAMILY" --family-ledger "$FAMILY_LEDGER" --stamp "$RUN/stamp.new" || exit $?
   stage promote
   TOTAL=$(awk -v a="$T_ALL" -v b="$(date +%s.%N)" 'BEGIN{printf "%.2f", b-a}')
   echo "idea: promote wall $TOTAL s on the held-back windows $HELD_WINDOWS; held run dir $HD" >&2
