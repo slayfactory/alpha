@@ -19,7 +19,7 @@ DAY = 86400000
 def cluster_feature(name="noise_cc1n001", seed=1501):
     """The feature code exactly as `family_calib.sh` writes it (the heredoc of the cluster branch, its two shell fields filled in)."""
     sh = open(os.path.join(HERE, "family_calib.sh"), encoding="utf-8").read().replace("\r\n", "\n")
-    m = re.search(r'if \[ "\$NOISE" = cluster \]; then\n\s+cat > "\$OUT/noise/\$n\.py" <<PY\n(.*?)\nPY\n', sh, re.S)
+    m = re.search(r'if \[ "\$nz" = cluster \]; then\n\s+cat > "\$OUT/noise/\$n\.py" <<PY\n(.*?)\nPY\n', sh, re.S)
     assert m, "the cluster heredoc is not in family_calib.sh"
     code = m.group(1).replace("$((f * 1000 + i + 500))", str(seed)).replace("$n", name)
     ns: dict = {}
