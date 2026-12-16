@@ -1,0 +1,16 @@
+rep 1 plain y10 wall 11.35 cpu_s 50.3 load 6.12
+rep 1 plain y11 wall 6.95 cpu_s 33.7 load 6.67
+rep 1 cube y10 wall 10.96 cpu_s 42.4 load 7.49
+rep 1 cube y11 wall 11.25 cpu_s 45.7 load 7.71
+rep 1 plain y10 wall 10.71 cpu_s 36.8 load 8.53
+rep 1 plain y11 wall 12.35 cpu_s 35.6 load 10.01
+rep 1 cube y10 wall 15.87 cpu_s 42.5 load 12.84
+rep 1 cube y11 wall 16.77 cpu_s 47.5 load 15.83
+rep 2 plain y10 wall 10.47 cpu_s 30.3 load 17.32
+rep 2 plain y11 wall 11.98 cpu_s 36.9 load 19.83
+rep 2 cube y10 wall 15.34 cpu_s 40.2 load 20.70
+rep 2 cube y11 wall 15.42 cpu_s 40.2 load 21.88
+rep 2 plain y10 wall 11.63 cpu_s 33.6 load 22.81
+rep 2 plain y11 wall 11.91 cpu_s 33.4 load 22.98
+rep 2 cube y10 wall 15.89 cpu_s 41.8 load 23.40
+rep 2 cube y11 wall 13.81 cpu_s 37.7 load 23.84
