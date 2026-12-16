@@ -33,11 +33,13 @@ Work within the owner's task. Reversible local changes: do them and verify. The 
 - Launch with `mcp__t3-code__delegate_task` (default; owner 16.12: «видимо мне подходят только делегейты»): `title` = «<роль> · [ID · ]<topic-kebab> · v<N>» (исп / пров / крит / турбо-крит; checked by the hook), `mode: "async"`, `isolation: "worktree"` for an executor that writes code, `target.model` and `target.options.effort` from the role's frontmatter, brief line 1 `Child: <role>`, line 2 «Read `~/.claude/agents/<role>.md` and follow it». Outside T3 (plain CLI / headless) the native Agent tool: `subagent_type` = the agent, `description` = the title, `run_in_background: true`, `isolation: "worktree"`. Then end the turn: the completion arrives as a message `Delegated task <id> (<title>) [completed]: …` (a task notification for a native child) — no polling, no «waiting» lines to the owner.
 - Model per role = the agent file's frontmatter. A unit's verifier is always a different model from its worker. Executor effort: xhigh (the frontmatter, passed as `target.options.effort`) is the default; `effort: high` only for a document / config / text edit with no complex computation (the hook refuses `high` when the brief names computing code); a research run or an analysis → xhigh; a large task → 2–4 parallel executors without asking.
 - You own every worker's result. Read the diff and the gate output yourself; a worker's «done» is not evidence.
-- Fresh agent for new work, with consolidated scope. SendMessage to an existing agent only when the work needs state that lives there (a RETURN fix, uncommitted changes).
+- Fresh agent for new work, with consolidated scope. `t3_thread_send` to an existing delegate child (SendMessage to a native one) only when the work needs state that lives there (a RETURN fix, uncommitted changes).
 
 ## The brief
 
 ```
+Child: <role>   (line 1; the hooks read the role from it)
+Read `~/.claude/agents/<role>.md` and follow it.   (line 2)
 GOAL         one sentence, the outcome
 OWNER WORDS  the owner's words verbatim in «…» (a task of your own: «Owner words: n/a — reason»)
 TYPE         executor: `read | edit | run` (run = an engine run or an analysis where a silent error is possible); effort and report lines follow it

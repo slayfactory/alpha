@@ -42,6 +42,8 @@ Work within the owner's task. Reversible local changes: do them and verify. Stop
 ## The brief
 
 ```
+Child: <role>   (line 1; the hooks read the role from it)
+Read `.claude/agents/<role>.md` and follow it.   (line 2)
 Owner words: «his words verbatim» — or `Owner words: n/a — <reason>` (hook spawn-quote)
 GOAL         one sentence, the outcome
 Type:        executor: `read | edit | run` — run = an engine run or an analysis where a silent error is possible; read = an audit, nothing written (hook spawn-type; the effort and the report lines follow it)
