@@ -567,6 +567,17 @@ class Land(Isolated):
         rc, out = land(self.d, "--check", "fix-y")
         self.assertEqual(rc, 0, out)
 
+    def test_fix_rust_tests_file_counts_as_test(self):
+        """foo_tests.rs and a <module>_tests/ directory are test files (the pattern knew only foo_test.rs); a look-alike (foo_testsuite.rs) is not."""
+        sha = branch(self.d, "fix-z", {"src/foo_testsuite.rs": "x\n"}, "fix the look-alike")
+        verdict("LAND fix-z %s" % sha[:9])
+        self.refuses("fix-z", why="Repro:")
+        for name, rel in (("fix-t1", "src/foo_tests.rs"), ("fix-t2", "src/foo_tests/mod.rs"), ("fix-t3", "src/foo_test.rs")):
+            sha = branch(self.d, name, {"src/foo.rs": "y\n", rel: "t\n"}, "fix the rust thing")
+            verdict("LAND %s %s" % (name, sha[:9]))
+            rc, out = land(self.d, "--check", name)
+            self.assertEqual(rc, 0, "%s: %s" % (rel, out))
+
     def test_refactor_must_cut(self):
         sha = branch(self.d, "refactor-x", {"r.py": "1\n2\n3\n"}, "restructure")
         verdict("LAND refactor-x %s" % sha[:9])

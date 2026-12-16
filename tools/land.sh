@@ -227,9 +227,9 @@ $SUBJ" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK..
   { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
     || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi
-# 4. a fix has a failing test in the diff or a «Repro:» in the card (row #97)
+# 4. a fix has a failing test in the diff or a «Repro:» in the card (row #97); a test file is tests/, test_*, *_test.* and *_tests.* (Rust foo_tests.rs), a *_test/ or *_tests/ directory, *.test.*
 if echo "$SUBJ" | grep -qiE '(^|[^a-z])fix'; then
-  if ! git diff --name-only "$TRUNK...$B" | grep -qiE '(^|/)tests?/|(^|/)test_|_test\.|\.test\.|/tests?[_-]'; then
+  if ! git diff --name-only "$TRUNK...$B" | grep -qiE '(^|/)tests?/|(^|/)test_|_tests?[./]|\.test\.|/tests?[_-]'; then
     card_has '^Repro:' || die "a fix with no test file in the diff needs a «Repro:» line in the card (pass TK-NNNN)"
   fi
 fi
