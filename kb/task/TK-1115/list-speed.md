@@ -61,10 +61,10 @@ Reading («измерено» unless marked): on the same list a seen row costs 
 
 ## Weak points (what was not checked)
 
-- **The row cache and the lean pass have no byte-equal proof yet.** Only unit tests (payload round trips, the ext cache on a counting source). The gate is `prove_list.sh` with the new binary: cold (fills the cache) and warm (all hits) and lean on/off, md5 of 6 files × 16 windows against `/data/tk1115/sets/u16`.
+- Byte-equal proof: done (section «Resume»), on the first key; the fix of the verifier's RETURN changed the key (below) and was re-proved on two windows only (section «Verifier RETURN»). The counters of the proof passes (row hit / miss 1 914, ext 1 943, cols 1 556, stored 5 413) are the `GATE counters:` lines of `ls-proof/chain1.out`, `chain2.out` and the `counters:` lines of `ls-proof/timing3.out`.
 - Lean pass: a coin not in the list has empty bars; any read of them panics (loud), but a list that makes the engine read another coin's bars (a BTC regime key is kept, `BTCUSDT` is always loaded) is not covered by the u16 proof list.
-- Row key stamps days `[d−8, d+7]` of the zip files; a source changed outside them, or the minute-bar store behind the `.b42` references (only the cache directory's own stamp is in the key), is seen only by the sampled recomputation (every 50th hit).
-- Disk: a row record is its tape (≈ 1 MB average, ≈ 1.5 GB for one 16-window list; srv `/` has 72 GB free); no eviction.
+- Row key stamps days `[d−8, d+7]` of the zip files and (since the fix) EVERY `.b42` of the job and `tick-sizes.csv` by size + mtime (`rowcache::bars_stamp`): a file rewritten in place with the same size AND the same mtime (a copy that keeps times) is still seen only by the sampled recomputation (every 50th hit); the stamp of the whole job's bar files means a rebuilt `.b42` of ANY coin starts the rows of that window over.
+- Disk (fixed after the RETURN): one directory per binary `bin-<id>`, other binaries' directories and the old flat layout removed at start when nothing wrote in them for an hour, the current one capped at `P42_ROWCACHE_MAX_GB` (default 6 GB, oldest record by mtime first, down to 90 % of the cap). FIFO, not LRU: a hit does not refresh the mtime. A row record is its tape (≈ 0.3 MB average, 1.7 GB for the 16-window list of 1 944 rows).
 - `WIN_PAR=4` walls are from a shared server (load 12–15 during the run).
 - The row cache does not remove the minute-bar load of the list's coins nor the zone (`zone_at` needs bars; zone is part of the row key).
 

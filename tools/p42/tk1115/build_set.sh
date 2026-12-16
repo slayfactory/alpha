@@ -56,7 +56,7 @@ else   # TK-1115 part LS: WIN_PAR windows at once under one lock hold; each job 
   # NO_LOCK=1 (owner 16.12: «нагружай сервер по максимуму чтобы ускориться»): a CORRECTNESS-only pass (md5 of the tables) runs beside another job without the lock; a timed pass never does (a speed measured beside another run is invalid)
   if [ "${NO_LOCK:-0}" != 1 ]; then . "$ENGINE_LOCK_SH"; PRIORITY=speed p42_lock_acquire || { echo "FAIL lock busy" >&2; exit 1; }; else echo "build_set: NO_LOCK=1, the engine lock is NOT taken (the wall of this pass is not a speed number)"; fi
   printf '%s\n' $ORDERED | xargs -P "$WIN_PAR" -I{} bash -c 'par_job {}'
-  exec 9>&-; p42_lock_release   # the engine lock is free again: what follows only reads the logs
+  [ "${NO_LOCK:-0}" = 1 ] || { exec 9>&-; p42_lock_release; }   # the engine lock is free again: what follows only reads the logs (NO_LOCK=1: it was never taken, the functions were never sourced)
   for w in $WINS; do cat "$OUT/$w.bench" 2>/dev/null; done
   TB=$(cat "$OUT"/*.times 2>/dev/null | awk '{if ($1>m) m=$1} END{printf "%.3f", m}'); TX=$(cat "$OUT"/*.times 2>/dev/null | awk '{if ($2>m) m=$2} END{printf "%.3f", m}')
   echo "batches wall $(awk -v a="$s0" -v b="$TB" 'BEGIN{printf "%.1f", b-a}') s ($WIN_PAR windows at once, $JT engine threads each; the native columns of a window start when its batch ends)"

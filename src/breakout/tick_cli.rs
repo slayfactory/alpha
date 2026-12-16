@@ -74,17 +74,16 @@ pub fn run(
             parse_ext_entries(&text).with_context(|| p.display().to_string())
         })
         .transpose()?;
-    // TK-1115 part LS (`P42_ROWCACHE=<dir>`): the per-signal row cache of the list lane (`rowcache.rs`); the minute-bar cache of the window is part of its stamp
-    let rowcache = crate::breakout::rowcache::init_from_env(&format!(
-        "bars={}@{}",
-        cache.display(),
-        crate::breakout::rowcache::file_stamp(cache)
-    ));
     // TK-776 (`--graph`): the base of the variants — a block graph (before the data is loaded: a graph error — at once); the variant lines go on top
     let base = base_of(graph)?;
     let only: Option<Vec<String>> = symbols.map(|s| s.split(',').map(str::to_string).collect());
     // TK-683: the trade store (directory walk) and the signal cache fingerprint (metadata of all days) — while the minute bars are loading, not after them
     let files = data::cache_files(cache, only.as_deref())?;
+    // TK-1115 part LS (`P42_ROWCACHE=<dir>`): the per-signal row cache of the list lane (`rowcache.rs`); the stamp of EVERY `.b42` of the job and of the price-step file is part of its key
+    // (a `.b42` is rewritten in place, the directory's mtime does not move)
+    let rowcache = crate::breakout::rowcache::init_from_env(
+        &crate::breakout::rowcache::bars_stamp(&files, cache),
+    );
     let gcd_dir = gcd_dir_of(sig_cache.as_ref(), store.as_ref());
     let (syms, store, sigcache) = std::thread::scope(|sc| {
         let h_store = sc.spawn(|| {
