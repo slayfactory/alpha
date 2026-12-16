@@ -1,0 +1,49 @@
+lock held 15:33:47; load 3.86 5.89 6.71; rustc/cargo processes: 0
+%CPU     ELAPSED COMMAND
+ 300       00:00 ps -eo pcpu,etime,args --sort=-pcpu
+20.0       00:00 /usr/bin/bash /data/tk1115p/code/tools/p42/tk1115/bars_proof.sh time /data/tk1115p/alpha-master /data/tk1115m/alpha-bars3 /
+ 2.4       00:02 sshd-session: root [priv]
+ 1.9       00:01 systemd-run --quiet --wait --pipe --collect --unit=tk1115m-time2 -p MemoryMax=40G -E QUIET_MAX=300 bash /data/tk1115p/code/
+y08	m-1	12.1	6.3	9.2	2.5	df3e438f0d24	1	0	0	
+y08	c-1	5.6	2.3	3.6	1.3	df3e438f0d24	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 482, days hit 0 / absent 23749 / stale 0 / bad 0, written 23749 (1369.5 MB), skipped 0, write errors 0; thread-s: index 0.04, chunk+key 0.44, hit read 0.32, unpack 8.78, write 6.35; full .b42 0 (0.00); dir 1.37 GB of cap 21.5 GB
+y08	w-1	4.4	1.2	2.4	1.4	df3e438f0d24	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 482, days hit 23749 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.36, chunk+key 0.53, hit read 5.28, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+y08	m-2	8.3	3.1	5.9	2.0	df3e438f0d24	1	2	0	
+y08	c-2	5.5	2.0	3.5	1.6	df3e438f0d24	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 482, days hit 0 / absent 23749 / stale 0 / bad 0, written 23749 (1369.5 MB), skipped 0, write errors 0; thread-s: index 0.04, chunk+key 0.43, hit read 0.29, unpack 7.98, write 6.04; full .b42 0 (0.00); dir 1.37 GB of cap 21.5 GB
+y08	w-2	4.5	1.2	2.6	1.2	df3e438f0d24	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 482, days hit 23749 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.34, chunk+key 0.54, hit read 5.54, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+y08	m-3	9.8	5.0	7.0	2.3	df3e438f0d24	1	0	0	
+y08	c-3	5.2	2.2	3.5	1.2	df3e438f0d24	1	2	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 482, days hit 0 / absent 23749 / stale 0 / bad 0, written 23749 (1369.5 MB), skipped 0, write errors 0; thread-s: index 0.05, chunk+key 0.48, hit read 0.31, unpack 8.64, write 6.36; full .b42 0 (0.00); dir 1.37 GB of cap 21.5 GB
+y08	w-3	4.8	1.1	2.5	1.7	df3e438f0d24	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 482, days hit 23749 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.29, chunk+key 0.51, hit read 5.19, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+n1	m-1	7.2	3.6	5.0	1.8	7a319032c488	1	13	0	
+n1	c-1	4.2	1.8	2.9	0.9	7a319032c488	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 522, days hit 0 / absent 16182 / stale 0 / bad 0, written 16182 (933.1 MB), skipped 0, write errors 0; thread-s: index 0.03, chunk+key 0.32, hit read 0.23, unpack 6.52, write 4.87; full .b42 0 (0.00); dir 0.93 GB of cap 21.5 GB
+n1	w-1	4.1	1.0	2.2	1.5	7a319032c488	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 522, days hit 16182 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.23, chunk+key 0.33, hit read 3.80, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+n1	m-2	8.3	4.4	5.8	2.0	7a319032c488	1	0	0	
+n1	c-2	4.1	1.7	2.7	0.9	7a319032c488	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 522, days hit 0 / absent 16182 / stale 0 / bad 0, written 16182 (933.1 MB), skipped 0, write errors 0; thread-s: index 0.04, chunk+key 0.32, hit read 0.23, unpack 6.26, write 4.71; full .b42 0 (0.00); dir 0.93 GB of cap 21.5 GB
+n1	w-2	4.7	1.1	2.6	1.6	7a319032c488	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 522, days hit 16182 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.19, chunk+key 0.34, hit read 4.06, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+n1	m-3	8.8	5.5	7.2	1.3	7a319032c488	1	1	0	
+n1	c-3	4.4	1.8	3.0	0.9	7a319032c488	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 522, days hit 0 / absent 16182 / stale 0 / bad 0, written 16182 (933.1 MB), skipped 0, write errors 0; thread-s: index 0.05, chunk+key 0.32, hit read 0.24, unpack 6.61, write 4.83; full .b42 0 (0.00); dir 0.93 GB of cap 21.5 GB
+n1	w-3	5.0	1.9	3.1	1.4	7a319032c488	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 522, days hit 16182 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.50, chunk+key 0.40, hit read 6.27, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+wb	m-1	12.9	5.7	9.6	2.9	2dc7a0e1a6c1	1	0	0	
+wb	c-1	7.3	2.9	5.0	1.6	2dc7a0e1a6c1	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 537, days hit 0 / absent 39487 / stale 0 / bad 0, written 39487 (2277.0 MB), skipped 0, write errors 0; thread-s: index 0.04, chunk+key 0.62, hit read 0.46, unpack 11.39, write 9.16; full .b42 0 (0.00); dir 2.28 GB of cap 21.5 GB
+wb	w-1	6.5	1.6	3.9	2.0	2dc7a0e1a6c1	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 537, days hit 39487 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.24, chunk+key 0.81, hit read 8.18, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+wb	m-2	9.4	2.3	5.7	3.2	2dc7a0e1a6c1	1	0	0	
+wb	c-2	7.6	2.9	5.1	1.9	2dc7a0e1a6c1	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 537, days hit 0 / absent 39487 / stale 0 / bad 0, written 39487 (2277.0 MB), skipped 0, write errors 0; thread-s: index 0.04, chunk+key 0.62, hit read 0.44, unpack 11.72, write 9.17; full .b42 0 (0.00); dir 2.28 GB of cap 21.5 GB
+wb	w-2	7.5	2.1	4.8	2.1	2dc7a0e1a6c1	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 537, days hit 39487 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.56, chunk+key 0.80, hit read 10.35, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+wb	m-3	8.7	2.2	5.0	3.3	2dc7a0e1a6c1	1	0	0	
+wb	c-3	7.5	3.0	5.2	1.7	2dc7a0e1a6c1	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 537, days hit 0 / absent 39487 / stale 0 / bad 0, written 39487 (2277.0 MB), skipped 0, write errors 0; thread-s: index 0.04, chunk+key 0.64, hit read 0.49, unpack 11.87, write 9.31; full .b42 0 (0.00); dir 2.28 GB of cap 21.5 GB
+wb	w-3	7.6	1.6	4.0	3.0	2dc7a0e1a6c1	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 537, days hit 39487 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.29, chunk+key 0.78, hit read 8.26, unpack 0.00, write 0.00; full .b42 0 (0.00); dir 0.00 GB of cap 21.5 GB
+fwd	m-1	7.9	1.3	3.2	4.3	679cec9c530a	1	0	0	
+fwd	c-1	6.4	1.5	2.8	2.9	679cec9c530a	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 0, days hit 0 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.00, chunk+key 0.00, hit read 0.00, unpack 0.00, write 0.00; full .b42 522 (10.40); dir 0.00 GB of cap 21.5 GB
+fwd	w-1	7.5	1.5	3.1	3.6	679cec9c530a	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 0, days hit 0 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.00, chunk+key 0.00, hit read 0.00, unpack 0.00, write 0.00; full .b42 522 (9.77); dir 0.00 GB of cap 21.5 GB
+fwd	m-2	9.7	2.7	5.1	4.2	679cec9c530a	1	0	0	
+fwd	c-2	6.5	1.6	2.8	3.0	679cec9c530a	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 0, days hit 0 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.00, chunk+key 0.00, hit read 0.00, unpack 0.00, write 0.00; full .b42 522 (10.54); dir 0.00 GB of cap 21.5 GB
+fwd	w-2	8.0	1.5	3.4	3.9	679cec9c530a	1	0	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 0, days hit 0 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.00, chunk+key 0.00, hit read 0.00, unpack 0.00, write 0.00; full .b42 522 (10.06); dir 0.00 GB of cap 21.5 GB
+fwd	m-3	8.5	1.8	4.2	3.8	679cec9c530a	1	0	0	
+fwd	c-3	6.1	1.4	2.7	2.7	679cec9c530a	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 0, days hit 0 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.00, chunk+key 0.00, hit read 0.00, unpack 0.00, write 0.00; full .b42 522 (9.62); dir 0.00 GB of cap 21.5 GB
+fwd	w-3	8.2	1.5	3.6	3.7	679cec9c530a	1	1	0	bars-cache /dev/shm/tk1115t2/bars-cache: coins 0, days hit 0 / absent 0 / stale 0 / bad 0, written 0 (0.0 MB), skipped 0, write errors 0; thread-s: index 0.00, chunk+key 0.00, hit read 0.00, unpack 0.00, write 0.00; full .b42 522 (9.96); dir 0.00 GB of cap 21.5 GB
+chain done 15:39:00; load 4.02 5.23 6.22; rustc/cargo processes: 0
+%CPU     ELAPSED COMMAND
+ 0.8  9-04:40:04 /usr/local/bin/rclone mount box: /box --config /etc/rclone/box.conf --vfs-cache-mode full --cache-dir /data/box-cache --vfs
+ 0.7  6-13:57:31 /usr/bin/python3 /opt/alpha/netwatch/netwatch.py --out /data/netwatch
+ 0.6  9-04:40:25 /sbin/init
+ 0.4  9-04:40:25 [rcu_preempt]
+exit=1

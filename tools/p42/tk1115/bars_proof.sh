@@ -7,8 +7,10 @@
 #   c   new binary, cache COLD (the directory is empty: every day is unpacked and written)
 #   w   new binary, cache WARM (every day is read from its plain file)
 # eq: the md5 list of batch/ (everything but the mapped copy super/xtable.xm) of m, a, c, w must be the same; `results-eq.tsv` has one line per run, `eq.txt` the verdict.
-# time: per window m, c, w alternate three times (the cache directory is emptied before each c); `results-time.tsv`. Put <root> on /dev/shm; the cache goes to BARS_DIR (default <root>/bars-cache).
+# time: per window m, c, w three times in a rotating order, each timed run preceded by an untimed run of the same variant (`<tag>-0`; the cache directory is emptied before each cold run); `results-time.tsv`. Put <root> on /dev/shm; the cache goes to BARS_DIR (default <root>/bars-cache).
 # env: THREADS (8), BARS_DIR, BARS_CAP_GB (20), BARS_MIN_FREE_GB (0: the default directory is on tmpfs), REPS (3).
+#      PREWARM (a directory of `.m42` stores, e.g. /data/bars/m42): its files are read once (`cat > /dev/null`) before every timed run, so the page cache holds the stores for the master binary (which reads every
+#      store whole) and for the new one alike.
 #      QUIET_MAX (900 s): before every timed run the script waits until no rustc / cargo runs and the machine is at most QUIET_CPU (15) % busy (a 1 s /proc/stat sample), at most this long; a run that went
 #      ahead without a quiet machine has quiet=0 in `results-time.tsv` (with the busy % and the number of compilers seen), and such a row is not a timing of the engine alone.
 set -uo pipefail
@@ -52,6 +54,7 @@ run() {   # run <tag> <bin> <cache on 0|1> <window> [rep]
   local tag=$1 bin=$2 on=$3 w=$4 rep=${5:-}
   local out="$ROOT/$w/$tag$rep"
   rm -f "$out/log" 2>/dev/null
+  [ -n "${PREWARM:-}" ] && cat "$PREWARM"/*.m42 > /dev/null 2>&1
   [ "$MODE" = time ] && quiet_wait || { QUIET=-; BUSY=-; COMP=-; }
   local ev=(); [ "$on" = 1 ] && ev=(P42_BARS="$BARS" P42_BARS_CAP_GB=${BARS_CAP_GB:-20} P42_BARS_MIN_FREE_GB=${BARS_MIN_FREE_GB:-0})
   local line; line=$(env "${ev[@]}" bash "$BB" "$bin" "$VAR" "$w" batch "$out" 2>&1 | grep -E "^BENCH|^FAIL")
@@ -79,10 +82,17 @@ if [ "$MODE" = eq ]; then
   done
 else
   for w in $WINS; do
+    # PAIRED: every timed run is preceded by an untimed run of the SAME variant, so each cell is measured in its own steady state (what an earlier run of another variant left in the
+    # page cache and the memory made the master's load 1.7 s after itself and 3.7-5 s after another variant's run); the order of the three variants rotates by rep.
+    ORD=("m c w" "c w m" "w m c")
     for r in $(seq 1 ${REPS:-3}); do
-      run m "$MB" 0 "$w" "-$r"
-      rm -rf "$BARS"; run c "$NB" 1 "$w" "-$r"
-      run w "$NB" 1 "$w" "-$r"
+      for t in ${ORD[$(( (r-1) % 3 ))]}; do
+        case $t in
+          m) run m "$MB" 0 "$w" "-0"; run m "$MB" 0 "$w" "-$r" ;;
+          c) rm -rf "$BARS"; run c "$NB" 1 "$w" "-0"; rm -rf "$BARS"; run c "$NB" 1 "$w" "-$r" ;;
+          w) [ -d "$BARS" ] || run c "$NB" 1 "$w" "-0"; run w "$NB" 1 "$w" "-0"; run w "$NB" 1 "$w" "-$r" ;;
+        esac
+      done
     done
   done
   echo "chain done $(date -u +%T); load $(cut -d' ' -f1-3 /proc/loadavg); rustc/cargo processes: $(pgrep -c 'rustc|cargo')"; ps -eo pcpu,etime,args --sort=-pcpu | head -5 | cut -c1-140

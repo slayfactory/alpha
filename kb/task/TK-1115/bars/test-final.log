@@ -1,0 +1,42 @@
+rbuild: id=3456022 prio=1, отмена: bash /opt/rbuild/cancel.sh 3456022
+rbuild: слот -2, ядер 3 (сосед занят), свободно 15G, target 403 МБ
+   Compiling bitflags v2.13.1
+   Compiling rustix v1.1.4
+   Compiling linux-raw-sys v0.12.1
+   Compiling tower-http v0.6.11
+   Compiling fastrand v2.5.0
+   Compiling reqwest v0.12.28
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv-2)
+   Compiling tempfile v3.27.0
+    Finished `release` profile [optimized] target(s) in 5m 14s
+     Running unittests src/lib.rs (/opt/rbuild/target-srv-2/release/deps/alpha-673e5468e7cf1366)
+
+running 11 tests
+test breakout::bars42_cache_tests::damaged_files_are_refused_and_rewritten ... ok
+test breakout::bars42_cache_tests::full_file_streamed_equals_the_whole_file_read ... ok
+test breakout::bars42_cache_tests::off_unless_the_switch_is_set ... ok
+test breakout::bars42_cache_tests::cold_and_warm_equal_the_plain_read ... ok
+test breakout::bars42_cache_tests::a_changed_chunk_never_hits ... ok
+test breakout::bars42_cache_tests::two_stores_of_one_coin_do_not_share_files ... ok
+test breakout::bars42_tests::day_chunk_round_trip_exact ... ok
+test breakout::bars42_tests::reference_with_other_t0_fails ... ok
+test breakout::bars42_cache_tests::the_cap_stops_writing_not_reading ... ok
+test breakout::bars42_tests::write_refs_cuts_at_end ... ok
+test breakout::bars42_tests::reference_reads_as_full_b42 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 1139 filtered out; finished in 0.30s
+
+     Running unittests src/main.rs (/opt/rbuild/target-srv-2/release/deps/alpha-6dbace3cc9c538b9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-feat.rs (/opt/rbuild/target-srv-2/release/deps/alpha_feat-4f3296006fcdd370)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0
