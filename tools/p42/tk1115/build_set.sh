@@ -30,7 +30,7 @@ if [ -n "${SIGLIST:-}" ]; then   # list mode: the list's identity is kept beside
   if [ -f "$OUT/list.sha" ] && [ "$(cat "$OUT/list.sha")" != "$LSHA" ]; then echo "build_set: the set $NAME was built from another list ($(cat "$OUT/list.sha")), this one is $LSHA — another set name" >&2; exit 2; fi
   echo "$LSHA" > "$OUT/list.sha"; echo "$SIGLIST" > "$OUT/list.path"
 fi
-# TK-1116 win-par-builds: a KEY-VALUE build (no SIGLIST) takes 4 windows at once too, after the md5 gate (the 6 table files of 16 windows + the signal cache byte-equal at 1 / 2 / 4, cold cache only (warm not gated), kb/task/TK-1116/win-par-builds.md).
+# TK-1116 win-par-builds: a KEY-VALUE build (no SIGLIST) takes 4 windows at once too, after the md5 gate (the 6 table files of 16 windows + the signal cache byte-equal at 1 / 2 / 4, cold and warm signal cache, 1.32x / 1.59x at 4 windows, kb/task/TK-1116/win-par-builds.md).
 # Memory: 4 windows peak at ≈ 24 GB of anonymous memory (измерено, 16 windows, one value), over the 20 GiB MemoryMax cap of a SHARED-mode run (OOM kill), so a shared-mode key-value build defaults to 2 windows (≈ 15 GB); the list lane keeps 4. WIN_PAR=<n> still overrides.
 WIN_PAR=${WIN_PAR:-$([ -z "${SIGLIST:-}" ] && [ "${P42_MODE:-exclusive}" = shared ] && echo 2 || echo 4)}
 if [ "$WIN_PAR" -le 1 ]; then

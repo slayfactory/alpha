@@ -1,0 +1,35 @@
+binary f709c8e79158, cold line «a tf=30 k=2 d=0.87…», windows 16, rounds 3, modes warm, 2026-12-16T21:48:28Z
+prime: cache of 16 files, 16 equal to the cold reference's 16
+CELL w1_1 wp=1 warm rc=0 wall 155.9 s; our CPU 833.0 s = 5.34 cores, idle share of 8 33 %; foreign CPU 0.0 s (alone); peak anon 6.1 GB, RSS-sum 6.2 GB, cgroup 7.9 GB; md5 equal 112 of 112; load before 6.91 8.67 7.12
+batches wall 115.8 s
+native columns wall 39.9 s
+CELL w1_2 wp=2 warm rc=0 wall 173.5 s; our CPU 967.2 s = 5.57 cores, idle share of 8 30 %; foreign CPU 0.0 s (alone); peak anon 11.7 GB, RSS-sum 11.7 GB, cgroup 12.2 GB; md5 equal 112 of 112; load before 4.09 6.67 6.60
+batches wall 170.5 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.6 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL w1_4 wp=4 warm rc=0 wall 97.8 s; our CPU 733.0 s = 7.49 cores, idle share of 8 6 %; foreign CPU 0.0 s (alone); peak anon 19.4 GB, RSS-sum 19.5 GB, cgroup 20.6 GB; md5 equal 112 of 112; load before 4.37 6.76 6.75
+batches wall 93.5 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 3.9 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL w2_2 wp=2 warm rc=0 wall 122.8 s; our CPU 781.3 s = 6.36 cores, idle share of 8 20 %; foreign CPU 0.0 s (alone); peak anon 11.1 GB, RSS-sum 11.2 GB, cgroup 12.8 GB; md5 equal 112 of 112; load before 9.36 9.36 7.80
+batches wall 119.6 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.9 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL w2_4 wp=4 warm rc=0 wall 95.2 s; our CPU 729.2 s = 7.66 cores, idle share of 8 4 %; foreign CPU 0.0 s (alone); peak anon 18.2 GB, RSS-sum 18.2 GB, cgroup 19.9 GB; md5 equal 112 of 112; load before 5.86 8.74 7.86
+batches wall 93.0 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 1.9 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL w2_1 wp=1 warm rc=0 wall 148.8 s; our CPU 830.6 s = 5.58 cores, idle share of 8 30 %; foreign CPU 0.0 s (alone); peak anon 6.3 GB, RSS-sum 6.3 GB, cgroup 9.3 GB; md5 equal 112 of 112; load before 10.63 10.92 8.85
+batches wall 106.5 s
+native columns wall 42.0 s
+CELL w3_4 wp=4 warm rc=0 wall 101.1 s; our CPU 764.7 s = 7.56 cores, idle share of 8 5 %; foreign CPU 0.0 s (alone); peak anon 17.2 GB, RSS-sum 17.3 GB, cgroup 18.8 GB; md5 equal 112 of 112; load before 4.30 8.27 8.21
+batches wall 98.6 s (4 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.3 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL w3_1 wp=1 warm rc=0 wall 158.2 s; our CPU 830.5 s = 5.25 cores, idle share of 8 34 %; foreign CPU 0.0 s (alone); peak anon 6.3 GB, RSS-sum 6.3 GB, cgroup 9.8 GB; md5 equal 112 of 112; load before 3.70 7.16 8.20
+batches wall 117.6 s
+native columns wall 40.2 s
+CELL w3_2 wp=2 warm rc=0 wall 139.8 s; our CPU 887.1 s = 6.35 cores, idle share of 8 21 %; foreign CPU 0.0 s (alone); peak anon 11.4 GB, RSS-sum 11.4 GB, cgroup 13.2 GB; md5 equal 112 of 112; load before 2.98 5.68 7.40
+batches wall 136.6 s (2 windows at once, 8 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.9 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL x1_4t4 wp=4 cold rc=0 wall 146.9 s; our CPU 1103.1 s = 7.51 cores, idle share of 8 6 %; foreign CPU 0.0 s (alone); peak anon 24.6 GB, RSS-sum 24.7 GB, cgroup 26.2 GB; md5 equal 112 of 112; load before 4.16 6.11 7.33
+batches wall 144.6 s (4 windows at once, 4 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.0 s (after the last batch; the columns of the other windows ran beside the batches)
+CELL x1_4t2 wp=4 cold rc=0 wall 148.5 s; our CPU 1091.7 s = 7.35 cores, idle share of 8 8 %; foreign CPU 0.0 s (alone); peak anon 26.0 GB, RSS-sum 26.1 GB, cgroup 28.0 GB; md5 equal 112 of 112; load before 3.57 7.02 7.66
+batches wall 145.7 s (4 windows at once, 2 engine threads each; the native columns of a window start when its batch ends)
+native columns wall 2.5 s (after the last batch; the columns of the other windows ran beside the batches)
