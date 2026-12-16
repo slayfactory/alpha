@@ -22,6 +22,9 @@
 //! TK-1116: список клеток (`--cells`, формат `--dump`: `[метка] <id набора> e e2 natr t1h t24 win`, индексы осей). Считаются только перечисленные клетки перечисленных наборов (наборы без клеток пропущены):
 //! «широкое» задание берёт пороги natr_min / t1h / t24 и зону e по самым мягким ИЗ ПЕРЕЧИСЛЕННЫХ клеток, ступени e вне списка не считаются (сигнал на ступень), исходы — лениво, только те, что входят в проход клетки;
 //! клетка списка — отдельное задание (потоки делят клетки, а не 19 200 клеток набора). Без `--cells` — все клетки, как прежде. Запись клетки и `short-trades.csv` совпадают с полным проходом байт в байт (гейт `cells_gate.py`).
+//! TK-1116: оси порогов клетки — параметры (`--natr-axis / --t1h-axis / --t24-axis`, по возрастанию, не более `MAXAX` значений, по умолчанию `NATR / T1H / T24`; `Axes`): значения вне стандартных осей
+//! (`natr_min` 0.6 / 0.8 / 1.0, `t1h` 0.1 … 10, `t24` 200 … 2000) — те же ранги порогов, то же правило `v >= порог`, что у движка; индексы `--cells` / `--dump` читаются по осям запуска, `axes.json` хранит их.
+//! `--cells` отказывает набору с ключом `sw` (`list_mode_refusal`): сигнал сметания расходует уровень отдельно от родителя, таблица сетки этого не хранит.
 
 use super::data::{self, Sym, MIN_MS, SCALE};
 use super::ftab::{skip_set, FeatTab, LIVE_HOT};
@@ -56,9 +59,70 @@ pub const FW: [usize; 3] = [30, 60, 120];
 pub const FX: [usize; 5] = [240, 300, 400, 600, 900];
 /// Варианты окна от пивота: 0 — правило выключено (`fw = 0`, `fx` не определён), далее `fw × fx`.
 pub const NW: usize = 16;
+/// Наибольшее число значений оси порога (`natr_min`, `t1h`, `t24`): индекс оси — байт ключа клетки, ранг порога — `u8`.
+pub const MAXAX: usize = 16;
 
 fn pm(x: f64) -> i64 {
     (x * 1000.0).round() as i64
+}
+
+/// Порог `t1h` / `t24` в единицах движка (`params`: `(f · 1e6 · 1e5).round()`).
+fn pu(x: f64) -> i64 {
+    (x * 1e6 * 1e5).round() as i64
+}
+
+/// TK-1116: оси порогов клетки — `natr_min`, `t1h`, `t24` (по умолчанию `NATR`, `T1H`, `T24`). Значения строго по возрастанию (ранг порога = число порогов ≤ значения; клетка — `ранг > индекс`),
+/// после перевода в единицы движка тоже строго по возрастанию; `t24 > 0` (в движке `t24 = 0` — правило выключено, а ранг его бы применил).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Axes {
+    pub natr: Vec<f64>,
+    pub t1h: Vec<f64>,
+    pub t24: Vec<f64>,
+}
+
+impl Default for Axes {
+    fn default() -> Axes {
+        Axes {
+            natr: NATR.to_vec(),
+            t1h: T1H.to_vec(),
+            t24: T24.to_vec(),
+        }
+    }
+}
+
+impl Axes {
+    /// Пустая ось — по умолчанию; иначе от 1 до `MAXAX` значений строго по возрастанию, положительных и конечных.
+    pub fn of(natr: &[f64], t1h: &[f64], t24: &[f64]) -> Result<Axes> {
+        let d = Axes::default();
+        let pick = |given: &[f64], dflt: Vec<f64>| {
+            if given.is_empty() {
+                dflt
+            } else {
+                given.to_vec()
+            }
+        };
+        let ax = Axes {
+            natr: pick(natr, d.natr),
+            t1h: pick(t1h, d.t1h),
+            t24: pick(t24, d.t24),
+        };
+        let check = |name: &str, v: &[f64], to_u: &dyn Fn(f64) -> i64| -> Result<()> {
+            let u: Vec<i64> = v.iter().map(|&x| to_u(x)).collect();
+            if v.len() > MAXAX
+                || v.iter().any(|&x| !(x.is_finite() && x > 0.0))
+                || u.windows(2).any(|w| w[0] >= w[1])
+            {
+                bail!(
+                    "grid: --{name}-axis — от 1 до {MAXAX} положительных значений строго по возрастанию (после перевода в единицы движка тоже), получено {v:?}"
+                );
+            }
+            Ok(())
+        };
+        check("natr", &ax.natr, &pm)?;
+        check("t1h", &ax.t1h, &pu)?;
+        check("t24", &ax.t24, &pu)?;
+        Ok(ax)
+    }
 }
 
 fn win_of(wi: usize) -> (usize, usize) {
@@ -84,9 +148,15 @@ pub fn cell_keys_on(
     t24i: usize,
     wi: usize,
 ) -> String {
+    cell_keys_ax(e, &Axes::default(), [ei, e2i, ni, ti, t24i, wi])
+}
+
+/// То же на заданных осях e и порогов; `ix` — `[e, e2, natr_min, t1h, t24, окно]`.
+pub fn cell_keys_ax(e: &[f64], ax: &Axes, ix: CellIx) -> String {
+    let [ei, e2i, ni, ti, t24i, wi] = ix;
     let mut s = format!(
         "e={} e2={} natr_min={} t1h={} t24={}",
-        e[ei], E2[e2i], NATR[ni], T1H[ti], T24[t24i]
+        e[ei], E2[e2i], ax.natr[ni], ax.t1h[ti], ax.t24[t24i]
     );
     let (fw, fx) = win_of(wi);
     if fw == 0 {
@@ -118,6 +188,10 @@ pub struct GridOpts {
     pub e_axis: Vec<f64>,
     /// TK-1116: список клеток (строка `[метка] <id набора> e e2 natr t1h t24 win`); `None` — все клетки всех наборов.
     pub cells: Option<PathBuf>,
+    /// TK-1116: значения осей порогов `natr_min` / `t1h` / `t24`, по возрастанию, не более `MAXAX`; пусто — `NATR` / `T1H` / `T24`.
+    pub natr_axis: Vec<f64>,
+    pub t1h_axis: Vec<f64>,
+    pub t24_axis: Vec<f64>,
 }
 
 /// Строка таблицы кандидат-минут «широкого» задания.
@@ -514,11 +588,15 @@ struct Thr {
 
 impl Thr {
     fn new() -> Thr {
-        let u = |f: f64| (f * 1e6 * 1e5).round() as i64;
+        Thr::on(&Axes::default())
+    }
+
+    /// Пороги на заданных осях, в единицах движка (`natr_min_pm · 1000`, `t1h_u`, `t24_u`).
+    fn on(ax: &Axes) -> Thr {
         Thr {
-            natr: NATR.iter().map(|&x| pm(x) * 1000).collect(),
-            t1h: T1H.iter().map(|&x| u(x)).collect(),
-            t24: T24.iter().map(|&x| u(x)).collect(),
+            natr: ax.natr.iter().map(|&x| pm(x) * 1000).collect(),
+            t1h: ax.t1h.iter().map(|&x| pu(x)).collect(),
+            t24: ax.t24.iter().map(|&x| pu(x)).collect(),
         }
     }
 }
@@ -740,9 +818,9 @@ fn e_axis_of(given: &[f64]) -> Result<Vec<f64>> {
 type CellIx = [usize; 6];
 
 /// `--cells`: строка `[метка] <id набора> e e2 natr t1h t24 win` (формат `--dump`, 7 или 8 полей); пустые строки и `#` пропускаются, повтор клетки — одна клетка.
-/// Индексы проверяются по осям запуска (ось e — `ne` значений): неверный индекс — ошибка, не пропуск.
-fn load_cells(path: &Path, ne: usize) -> Result<BTreeMap<String, Vec<CellIx>>> {
-    let lim = [ne, E2.len(), NATR.len(), T1H.len(), T24.len(), NW];
+/// Индексы проверяются по осям запуска (ось e — `ne` значений, оси порогов — `ax`): неверный индекс — ошибка, не пропуск.
+fn load_cells(path: &Path, ne: usize, ax: &Axes) -> Result<BTreeMap<String, Vec<CellIx>>> {
+    let lim = [ne, E2.len(), ax.natr.len(), ax.t1h.len(), ax.t24.len(), NW];
     let mut m: BTreeMap<String, Vec<CellIx>> = BTreeMap::new();
     let mut seen: HashSet<(String, CellIx)> = HashSet::new();
     let text = fs::read_to_string(path).with_context(|| path.display().to_string())?;
@@ -791,6 +869,18 @@ fn in_pass(en: &Ent, ni: usize, ti: usize, t24i: usize, wi: usize, keep_dropped:
         && usize::from(en.r24) > t24i
         && (wi == 0 || (en.setok && en.w >= fw as i32 && en.w <= fx as i32))
         && (!en.drop || keep_dropped)
+}
+
+/// TK-1116 (`--cells`): ключи набора, которых список клеток не поддерживает. `sw` (правило «сметания», `TSig::sw`): сигнал, рождённый им, несёт `sw.own` и в движке расходует уровень отдельно от родителя
+/// (`run.rs`: ключ уровня `… | sw.own << 31`), а таблица сетки `sw` не хранит и держит одну отметку «уровень израсходован» на `(монета, уровень)` — родитель и сметание делили бы её (verifier TK-1116). Отказ до тяжёлой работы.
+fn list_mode_refusal(id: &str, p: &Params) -> Result<()> {
+    if p.sig.sw != 0 {
+        bail!(
+            "grid: --cells — набор «{id}»: ключ sw={} не поддержан (уровень сметания делит отметку «израсходован» с родителем)",
+            p.sig.sw
+        );
+    }
+    Ok(())
 }
 
 /// Задание прохода: пороги `n, t, t24, w` и по ступени e — маска e2 (бит `i` — клетка `(e, e2 = i)`).
@@ -876,10 +966,11 @@ pub fn run(o: GridOpts) -> Result<()> {
     let t0 = Instant::now();
     let e_axis = e_axis_of(&o.e_axis)?;
     let ne = e_axis.len();
+    let ax = Axes::of(&o.natr_axis, &o.t1h_axis, &o.t24_axis)?;
     // наборы и список клеток читаются и проверяются до загрузки окна: опечатка в списке — отказ за секунду, не после минуты загрузки
     let levels_text = fs::read_to_string(&o.levels)?;
     let cells_sel = match &o.cells {
-        Some(p) => Some(load_cells(p, ne)?),
+        Some(p) => Some(load_cells(p, ne, &ax)?),
         None => None,
     };
     if let Some(m) = &cells_sel {
@@ -946,7 +1037,7 @@ pub fn run(o: GridOpts) -> Result<()> {
         None => HashMap::new(),
     };
     let mut cells_f = fs::File::create(o.out.join("cells.bin"))?;
-    let thr = Thr::new();
+    let thr = Thr::on(&ax);
     let nseg = o.segs.len();
     let mut fsrc = FiltSrc {
         ftab: o.ftab.as_deref(),
@@ -994,9 +1085,12 @@ pub fn run(o: GridOpts) -> Result<()> {
         // широкое задание: самые мягкие пороги сетки, зона e — максимум, окна нет
         let sup_line = format!(
             "{ls_id} {keys} natr_min={} t1h={} t24={} e={} fw=0 fx=0 ft=1 fc=1",
-            NATR[n_lo], T1H[t_lo], T24[t24_lo], e_axis[e_hi]
+            ax.natr[n_lo], ax.t1h[t_lo], ax.t24[t24_lo], e_axis[e_hi]
         );
         let (_, p_sup) = parse_variant_on(&sup_line, &cx.base).with_context(|| sup_line.clone())?;
+        if sel.is_some() {
+            list_mode_refusal(&ls_id, &p_sup)?;
+        }
         let cfg = p_sup.sig.clone();
         let filt = p_sup.filt.clone();
         let track = cfg.track_pm * 1000;
@@ -1059,10 +1153,11 @@ pub fn run(o: GridOpts) -> Result<()> {
             None => {
                 let mut full = [0u8; MAXE];
                 full[..ne].fill((1u8 << E2.len()) - 1);
-                (0..NATR.len())
+                let (nn, nt, nt24) = (ax.natr.len(), ax.t1h.len(), ax.t24.len());
+                (0..nn)
                     .flat_map(|n| {
-                        (0..T1H.len()).flat_map(move |t| {
-                            (0..T24.len()).flat_map(move |t24| {
+                        (0..nt).flat_map(move |t| {
+                            (0..nt24).flat_map(move |t24| {
                                 (0..NW).map(move |w| Job {
                                     n,
                                     t,
@@ -1211,7 +1306,7 @@ pub fn run(o: GridOpts) -> Result<()> {
     cells_f.flush()?;
     // оси и наборы — для читателя `cells.bin` (индекс оси e не равен значению, когда ось задана)
     let axes = serde_json::json!({
-        "e": e_axis, "e2": E2, "natr_min": NATR, "t1h": T1H, "t24": T24,
+        "e": e_axis, "e2": E2, "natr_min": ax.natr, "t1h": ax.t1h, "t24": ax.t24,
         "win": (0..NW).map(|w| { let (a, b) = win_of(w); [a, b] }).collect::<Vec<_>>(),
         "segs": o.segs.iter().map(|s| [s.0, s.1]).collect::<Vec<_>>(),
         "seg_bytes": SEG_BYTES,
