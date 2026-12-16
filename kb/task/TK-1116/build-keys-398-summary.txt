@@ -1,0 +1,20 @@
+TK-1116 build keys of the first-generation grids (count over the variant lists; code classes, see the docstring)
+
+L-129: 70 stage-1 non-base values (axes.py) + 26 edge extensions = 96 non-base configurations + the base = 97 (report: "97 конфигураций")
+TK-493: pass-1 cells L 54 + S 59 (long 45 + F 9, short 43 + F 15 + extension e 0.5); report m = 108 / 118 = both passes; pass 2 repeats pass 1 -> distinct configurations = cells
+
+grid     cells |      X      F      V     B2  B1-CA B1-SIG  B1-LS | distinct builds (B1 + B2)
+L-129       96 |     42      0      2      2     20     10     20 | 52
+TK-493     113 |     36     24      0     25     28      0      0 | 53
+sum        209 |     78     24      2     27     48     10     20 | 105
+
+L-130 (55 in the estimate): the same 97-configuration grid as L-129 on another universe -> pooled on today's base: 0 new builds (unpooled reading: 55 x 52 / 97 = 29.5)
+DISTINCT BUILD KEYS of the 398 charged variants: 105 (L-129 52 + L-130 0 + TK-493 53); the estimate charged 398 builds
+  of them phase-1 (B1): L-129 50, TK-493 28; table rebuilds on the same signals (B2): L-129 2, TK-493 25
+  level-set lines (B1-LS): L-129 20, TK-493 0
+  if e / e2 / natr_min / t1h / t24 ride as masks of one superset table (xgrid `en`, TK-1112; a lever, not the headline): builds 57 (L-129 32, TK-493 25)
+
+reconciliation of the charged counts: L-129 97 = 96 non-base + the base (match); L-130 55 = not reproducible from the record (step A is the L-129 grid: 97 trials, report v2 line 23); TK-493 246 vs the record: m = 108 + 118 = 226 trials = 113 distinct configurations (pass 2 repeats pass 1)
+
+L-129 configurations by changed key (class): natr_p SIG 2, natr_min CA 5, t1h CA 6, t24 CA 5, natr_exit_p B2 2, tf LS 2, k LS 3, d LS 3, n_bounce LS 3, tau LS 5, l_days LS 4, track V 2, e CA 4, color SIG 1, f SIG 3, r SIG 3, ban SIG 1, n_tp X 3, t_low X 4, t_high X 3, q X 3, be X 1, a X 3, rr X 4, s X 5, c X 3, m X 2, mm X 2, s_glob X 2, w X 2, ww X 2, p X 3
+TK-493 cells by key (class): s X 14, ls B2 4, sn B2 10, sg B2 10, sb B2 2, sr B2 2, bm X 10, sd B2 2, tt B2 7, tb B2 7, rf X 4, rs B2 2, e CA 8, e2 CA 4, rr X 4, tj B2 2, t_high X 4, q X 4, natr_min CA 8, t1h CA 4, t24 CA 4, fa F 24, fo F 24, fv F 24

@@ -7,9 +7,11 @@ the per-row x per-step hours for three edges (fast / central / slow) and four st
   -> now (list row cache + lean bars + windows at once on the list builds) -> now + phase-2 tail (model).
 Steps: LB list build, EW engine window (phase 1 + 2 + native columns), FP feature producer, XG xgrid evaluation,
 OT other fixed call overhead (setup, import, plan, answer).  Every clock below is a constant with its source.
-No engine run, no network: pure arithmetic over the CSV.  Usage: rerun_estimate_v2.py [out_dir]
+No engine run, no network: pure arithmetic over the CSV.  Usage: rerun_estimate_v2.py [out_dir] [--build-keys build-keys-398.json]
+With --build-keys (written by count_build_keys.py) a third reading C is printed: the 3 first-generation grids charged by their distinct BUILD KEYS (+ one lane call a
+sweep / mask variant) instead of one build a variant (B) or one build a grid (A); A and B stay printed unchanged.
 """
-import csv, os, sys, collections
+import csv, json, os, sys, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, '..', '..', '..', 'kb', 'task', 'TK-1116', 'rerun-everything-2026-12-16-items.csv')
@@ -53,6 +55,7 @@ AXES = 85                      # old filter-axis columns of the largest set (v1 
 AXIS = {'fast': 1.02, 'central': 8.43, 'slow': 97.0}        # batched marginal / single idea.sh call / old native family pass (FP)
 EDGES = ('fast', 'central', 'slow')
 FIRSTGEN = ('L-129', 'L-130', 'TK-493')   # first-generation grids, plane 8*: 398 variants; v2 charged 1 build each (critic FIX 1)
+BK = None                      # reading C (--build-keys): {grid: {'builds', 'base_builds', 'calls', ...}}; None = off
 FG = True                      # True: count them by variants (v3, upper case: every variant a phase-1 key); False: 1 build each (v2 floor)
 
 
@@ -95,6 +98,19 @@ def item_cost(r, stage, edge):
     elif p in ('8', '8*'):
         if t in GRID:
             add(d, 'EW', GRID[t])
+        elif BK and p == '8*' and stage != 'v1' and t in BK:
+            # reading C: one engine build per distinct build key (+ the grid's base builds), one lane call per swept / masked variant, feature passes of group F
+            k = BK[t]
+            nb = k['builds'] + k.get('base_builds', 0)
+            b = BUILD[edge]
+            tail = TAIL[edge] * WIN if stage == 'tail' else 0.0
+            for _ in range(nb):
+                add(d, 'EW', b - LANE - tail); add(d, 'XG', LANE_SPLIT['XG']); add(d, 'OT', LANE_SPLIT['OT'])
+            for _ in range(max(k['calls'] - nb, 0)):
+                add(d, 'XG', LANE_SPLIT['XG']); add(d, 'OT', LANE_SPLIT['OT'])
+            if k.get('feature_families'):
+                fi = 'central' if edge == 'slow' else edge
+                add(d, 'FP', FAM_PASS[fi] * k['feature_families']); add(d, 'XG', FAM_VAL[fi] * k['feature_values'])
         else:
             n = 1 if (p == '8*' and (stage == 'v1' or not FG)) else max(v, 1)
             if stage == 'v1':
@@ -156,16 +172,30 @@ def hrs(d):
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', '..', 'kb', 'task', 'TK-1116')
+    args = sys.argv[1:]
+    bk_path = None
+    if '--build-keys' in args:
+        i = args.index('--build-keys'); bk_path = args[i + 1]; del args[i:i + 2]
+    out = args[0] if args else os.path.join(HERE, '..', '..', '..', 'kb', 'task', 'TK-1116')
     rows = load()
     n_done = sum(1 for r in rows if r['plane'] not in ('10', 'N'))
-    global FG
-    res, floor = {}, {}
+    global FG, BK
+    res, floor, kres = {}, {}, {}
     for stage in ('v1', 'base', 'now', 'tail'):
         for edge in EDGES:
             FG = True; res[(stage, edge)] = total(rows, stage, edge)
             FG = False; floor[(stage, edge)] = total(rows, stage, edge)
     FG = True
+    bkj = json.load(open(bk_path, encoding='utf-8')) if bk_path else None
+    if bkj:
+        for variant, upool in (('pooled', True), ('unpooled', False)):
+            BK = {g: dict(bkj[g]) for g in FIRSTGEN}
+            if not upool:
+                BK['L-130']['builds'] = bkj['L-130']['builds_unpooled']
+            for stage in ('base', 'now', 'tail'):
+                for edge in EDGES:
+                    kres[(variant, stage, edge)] = total(rows, stage, edge)
+        BK = None
     lines = []
     P = lines.append
     # self-check: v1 reproduces the 20.1 h of the first estimate
@@ -187,6 +217,40 @@ def main():
     ewb = res[('tail', 'central')][1]['EW']; totb = sum(res[('tail', 'central')][1].values())
     P(f'    EW share {100*ewb/totb:.1f} % of {totb/3600:.2f} h (by count, now + tail, central)')
     P('')
+    nfg0 = sum(r['v'] for r in rows if r['task_or_entry'] in FIRSTGEN)
+    nb = sum(max(r['v'], 1) for r in rows if r['plane'] == '8' and r['task_or_entry'] not in GRID)
+    if bkj:
+        P('  C. BY BUILD KEY (v4): the 3 first-generation grids charged one engine build per DISTINCT build key (+ the grid\'s base builds), one lane call per swept / masked variant,')
+        P(f'     feature passes for group F; builds L-129 {bkj["L-129"]["builds"]} + {bkj["L-129"].get("base_builds", 0)} base, L-130 {bkj["L-130"]["builds"]} (same grid as L-129, pooled), TK-493 {bkj["TK-493"]["builds"]} + {bkj["TK-493"].get("base_builds", 0)} base; '
+          f'calls {bkj["L-129"]["calls"]} / {bkj["L-130"]["calls"]} / {bkj["TK-493"]["calls"]}')
+        for variant, name in (('pooled', 'pooled (L-130 = the L-129 grid: 0 own builds)'), ('unpooled', f'unpooled (L-130 charged {bkj["L-130"]["builds_unpooled"]} builds at L-129\'s build share)')):
+            for stage, sname in (('base', 'rehearsal clocks, before today landings'), ('now', 'now'), ('tail', 'now + phase-2 tail (model)')):
+                f, c, sl = (sum(kres[(variant, stage, e)][1].values()) / 3600 for e in EDGES)
+                P(f'    {variant:8s} {sname:48s} {f:6.2f} {c:6.2f} {sl:6.2f}')
+            tk = kres[(variant, 'tail', 'central')][1]; tt = sum(tk.values())
+            P(f'    {variant} EW share {100*tk["EW"]/tt:.1f} % of {tt/3600:.2f} h (now + tail, central); {name}')
+        for e in EDGES:
+            t = kres[('pooled', 'tail', e)][1]; T = sum(t.values())
+            P(f'    steps pooled, tail, {e:8s} total {T/3600:6.2f} h  ' + '  '.join(f'{k} {t.get(k,0)/3600:5.2f} h {100*t.get(k,0)/T:4.1f}%' for k in STEPS))
+        # levers on the key-count reading (central, tail): the builds that remain, the screen over the phase-1 values, WIN_PAR, batching
+        cl = {g: bkj[g]['classes'] for g in ('L-129', 'TK-493')}
+        b1 = sum(cl[g].get(c, 0) for g in cl for c in ('B1-CA', 'B1-SIG', 'B1-LS'))
+        b2 = sum(cl[g].get('B2', 0) for g in cl)
+        bases = bkj['L-129'].get('base_builds', 0) + bkj['TK-493'].get('base_builds', 0)
+        nbuild = nb + b1 + b2 + bases          # key-value builds (nb, 76) + the first-generation builds
+        ewb_c = ew_now_c = (BUILD['central'] - LANE - TAIL['central'] * WIN)
+        P(f'    builds after the count: {nb} key-value + {b1} phase-1 (B1) + {b2} table rebuilds (B2) + {bases} base = {nbuild} (the estimate B charged {nb + nfg0}); EW {nbuild*ew_now_c/3600:.2f} h (B: {(nb + nfg0)*ew_now_c/3600:.2f} h)')
+        top = 10 * BUILD['central'] / 3600
+        scr = (nb + b1)
+        keep = (10 + b2 + bases) * ew_now_c / 3600
+        P(f'    lever screen over the phase-1 values ({scr} = {nb} key-value + {b1}; the screen cannot take B2 keys): {scr*8/3600:.2f}-{scr*16/3600:.2f} h + 10 picked table builds + {b2} B2 + {bases} base builds {keep:.2f} h '
+          f'= {scr*8/3600+keep:.2f}-{scr*16/3600+keep:.2f} h against {nbuild*ew_now_c/3600:.2f} h: {nbuild*ew_now_c/3600/(scr*16/3600+keep):.1f}-{nbuild*ew_now_c/3600/(scr*8/3600+keep):.1f}x (догадка: the 8-16 s a value is the November wall)')
+        P(f'    lever WIN_PAR=4 on key-value builds: EW x 1/1.5 (CPU bound <= 1.8x): {nbuild*ew_now_c/3600:.2f} h -> {nbuild*ew_now_c/3600/1.5:.2f} h (saves {nbuild*ew_now_c/3600*(1-1/1.5):.2f} h)')
+        items_b = 15
+        P(f'    lever batched values (all items, 15 batches): {nbuild} builds x {BUILD_EXTRA_BATCH:.0f} s + {items_b} x {BUILD["central"]-LANE-TAIL["central"]*WIN-BUILD_EXTRA_BATCH:.0f} s = {(nbuild*BUILD_EXTRA_BATCH + items_b*(ew_now_c-BUILD_EXTRA_BATCH))/3600:.2f} h against {nbuild*ew_now_c/3600:.2f} h')
+        kc = kres[('pooled', 'tail', 'central')][0]
+        P('    rows x steps, pooled, tail, central, hours: row 8* ' + '  '.join(f'{k} {kc["8*"].get(k, 0)/3600:6.3f}' for k in STEPS) + f'  sum {sum(kc["8*"].values())/3600:6.3f}')
+        P('')
     for stage in ('now', 'tail'):
         P(f'steps, stage {stage}: hours and % of total (fast / central / slow)')
         for e in EDGES:
@@ -231,6 +295,9 @@ def main():
     P('')
     P('two runs share srv (stage tail, central): speedup per step ' + ', '.join(f'{k} {sp[k]:.2f}x' for k in STEPS)
       + f' -> {sum(t.values())/3600:.2f} h -> {tsh:.2f} h; edges: no gain (CPU-bound) {sum(t.values())/3600:.2f} h, cap 2x {sum(t.values())/7200:.2f} h')
+    if bkj:
+        tc = kres[('pooled', 'tail', 'central')][1]
+        P(f'two runs share srv, reading C (pooled, stage tail, central): {sum(tc.values())/3600:.2f} h -> {sum(tc[k] / sp[k] for k in STEPS)/3600:.2f} h; edges: no gain {sum(tc.values())/3600:.2f} h, cap 2x {sum(tc.values())/7200:.2f} h')
     # row 10: shapes whose engine mechanism has a name in src/breakout/params.rs (grep, 16.12) vs none
     r10 = [r for r in rows if r['plane'] == '10']
     NONE = ('order book', 'other (liquidations)')
@@ -243,11 +310,11 @@ def main():
     P(f'row 10: {len(r10)} items = {len(a)} no engine mechanism (order book / liquidations: code + data, days each) + {len(b)} with a Params name '
       f'(machine time if the switch does what the title needs: {hb:.2f} h, {sum(r["v"] for r in b)} variants) + {len(o)} other project')
     P('row 10 by shape: ' + str(dict(collections.Counter(r['row10_shape'] for r in r10))))
-    with open(os.path.join(out, 'rerun-v2-model-output.txt'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(out, 'rerun-v2-model-output.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
     # csv: stage, edge, row, step -> hours
     with open(os.path.join(out, 'rerun-v2-steps.csv'), 'w', encoding='utf-8', newline='') as f:
-        w = csv.writer(f); w.writerow(['stage', 'edge', 'row'] + list(STEPS) + ['hours'])
+        w = csv.writer(f, lineterminator='\n'); w.writerow(['stage', 'edge', 'row'] + list(STEPS) + ['hours'])
         for (stage, edge), (by_row, tot) in res.items():
             for key, d in by_row.items():
                 w.writerow([stage, edge, key] + [f'{d.get(k,0)/3600:.4f}' for k in STEPS] + [f'{sum(d.values())/3600:.4f}'])
