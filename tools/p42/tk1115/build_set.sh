@@ -46,6 +46,9 @@ if [ "$MODE" = batch-ext ]; then   # what the engine did with the rows of each w
     | awk '{f+=$1; k+=$2; a+=$3; b+=$4; c+=$5; d+=$6} END{printf "helper: window slices of %d file-row visits, kept %d; not taken: before the first signal day (T0 + 14 d) %d, after the last owned day %d, long side %d, coin not in the window universe %d\n", f, k, a, b, c, d}'
   # TK-1116: why the rows did or did not trade — the entry rule's refusals by reason (stale / beyond / zone), the portfolio's, the rows that entered the table; a WARN when under half enter (`list-why.tsv`)
   python3 "$HERE/list_why.py" "$OUT" "$(cut -d' ' -f1 "$OUT/variants.txt")" $WINS
+  # the engine's filter counters of the batches (`filter_[cands,dropped,no_key,no_value]`, only when the entry line carries `fa fo fv`): a row whose key is not in the ftab PASSES the filter, so a list whose sig_ms do not meet the ftab runs
+  # unfiltered and only this count shows it — WARN above 1 % (the rule is `key_gap` in idea_lib.py), exit 3 when every candidate is without a key. Read from the meta.json of the batches, so a cached set warns again
+  python3 "$HERE/idea_lib.py" keycheck --set-dir "$OUT" --windows "$WINS" || bad=1
   [ "$bad" = 0 ] || exit 3
 fi
 # the native columns, one process per tick-root family (the roots are tried in order per coin-day, so windows of different families keep their own order). TK-1115 part LL: the families run AT THE SAME TIME
