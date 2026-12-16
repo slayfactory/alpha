@@ -1,0 +1,26 @@
+# TK-1115 part RS: one-window list builds (batch-ext, THREADS=8, row cache off, y08 and wb, list = phase-1 stream, engine lock taken per run by batch_bench.sh, binary alpha-ls2-plain 34fa7b07, srv alone: busy before 0-14 %).
+# arms: A = master scripts, LEAN_BARS=1 (master default) | B = RESTRICT_SYMS=1 + LEAN_BARS=1 | C = master scripts, LEAN_BARS=0 (the state of the window profile) | D = RESTRICT_SYMS=1 + LEAN_BARS=0. Order fixed A B C D in every rep (not randomised: an order effect is possible, see the notes).
+== A y08 rep1 busy-before-0%  LEAN_BARS=1	wall 4.4 s, cpu 11.4 s user + 3.5 s sys, idle share of 8 threads 58 %, load before 0.07
+== B y08 rep1 busy-before-1%  LEAN_BARS=1 RESTRICT_SYMS=1	wall 3.4 s, cpu 9.8 s user + 2.8 s sys, idle share of 8 threads 53 %, load before 0.14
+== C y08 rep1 busy-before-0%  LEAN_BARS=0	wall 10.7 s, cpu 24.5 s user + 12.1 s sys, idle share of 8 threads 57 %, load before 0.78
+== D y08 rep1 busy-before-0%  LEAN_BARS=0 RESTRICT_SYMS=1	wall 2.5 s, cpu 8.6 s user + 1.8 s sys, idle share of 8 threads 48 %, load before 1.33
+== A wb rep1 busy-before-1%  LEAN_BARS=1	wall 5.7 s, cpu 16.5 s user + 6.4 s sys, idle share of 8 threads 50 %, load before 1.95
+== B wb rep1 busy-before-1%  LEAN_BARS=1 RESTRICT_SYMS=1	wall 4.5 s, cpu 14.6 s user + 4.5 s sys, idle share of 8 threads 47 %, load before 2.39
+== C wb rep1 busy-before-0%  LEAN_BARS=0	wall 11.8 s, cpu 33.5 s user + 15.7 s sys, idle share of 8 threads 48 %, load before 2.61
+== D wb rep1 busy-before-1%  LEAN_BARS=0 RESTRICT_SYMS=1	wall 3.9 s, cpu 13.1 s user + 3.4 s sys, idle share of 8 threads 47 %, load before 3.16
+== A y08 rep2 busy-before-0%  LEAN_BARS=1	wall 2.8 s, cpu 9.1 s user + 2.2 s sys, idle share of 8 threads 49 %, load before 2.99
+== B y08 rep2 busy-before-1%  LEAN_BARS=1 RESTRICT_SYMS=1	wall 3.2 s, cpu 10.3 s user + 3.2 s sys, idle share of 8 threads 47 %, load before 3.39
+== C y08 rep2 busy-before-1%  LEAN_BARS=0	wall 9.3 s, cpu 22.0 s user + 10.7 s sys, idle share of 8 threads 56 %, load before 3.53
+== D y08 rep2 busy-before-1%  LEAN_BARS=0 RESTRICT_SYMS=1	wall 2.7 s, cpu 9.5 s user + 2.3 s sys, idle share of 8 threads 46 %, load before 3.66
+== A wb rep2 busy-before-14%  LEAN_BARS=1	wall 5.4 s, cpu 17.0 s user + 6.0 s sys, idle share of 8 threads 47 %, load before 4.17
+== B wb rep2 busy-before-0%  LEAN_BARS=1 RESTRICT_SYMS=1	wall 4.9 s, cpu 14.4 s user + 4.8 s sys, idle share of 8 threads 51 %, load before 4.27
+== C wb rep2 busy-before-0%  LEAN_BARS=0	wall 9.8 s, cpu 30.1 s user + 12.2 s sys, idle share of 8 threads 46 %, load before 3.69
+== D wb rep2 busy-before-0%  LEAN_BARS=0 RESTRICT_SYMS=1	wall 4.3 s, cpu 13.8 s user + 3.2 s sys, idle share of 8 threads 51 %, load before 3.79
+== A y08 rep3 busy-before-0%  LEAN_BARS=1	wall 3.1 s, cpu 9.6 s user + 2.3 s sys, idle share of 8 threads 52 %, load before 3.57
+== B y08 rep3 busy-before-0%  LEAN_BARS=1 RESTRICT_SYMS=1	wall 3.6 s, cpu 10.7 s user + 2.9 s sys, idle share of 8 threads 53 %, load before 3.37
+== C y08 rep3 busy-before-1%  LEAN_BARS=0	wall 9.1 s, cpu 21.1 s user + 9.5 s sys, idle share of 8 threads 58 %, load before 3.22
+== D y08 rep3 busy-before-0%  LEAN_BARS=0 RESTRICT_SYMS=1	wall 2.3 s, cpu 8.3 s user + 1.8 s sys, idle share of 8 threads 45 %, load before 3.31
+== A wb rep3 busy-before-6%  LEAN_BARS=1	wall 6.6 s, cpu 17.1 s user + 6.4 s sys, idle share of 8 threads 55 %, load before 3.13
+== B wb rep3 busy-before-5%  LEAN_BARS=1 RESTRICT_SYMS=1	wall 5.6 s, cpu 16.3 s user + 5.4 s sys, idle share of 8 threads 51 %, load before 3.31
+== C wb rep3 busy-before-0%  LEAN_BARS=0	wall 11.0 s, cpu 32.9 s user + 15.8 s sys, idle share of 8 threads 45 %, load before 2.87
+== D wb rep3 busy-before-3%  LEAN_BARS=0 RESTRICT_SYMS=1	wall 4.4 s, cpu 14.2 s user + 3.6 s sys, idle share of 8 threads 50 %, load before 3.38
