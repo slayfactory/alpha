@@ -7,7 +7,7 @@
 #   p1  plain binary, cache COLD (first read of the window's days writes the files; days shared with an earlier window are already warm)
 #   p2  plain binary, cache WARM (every day is read from the plain file)
 # eq: the md5 list of batch/ (xbatch.json, xmask.bin, super/*; not the mapped copy super/xtable.xm, which carries the mtime of xtable.bin) of m, a, p1, p2 must be the same; `results.tsv` has one line per run, `eq.txt` the verdict.
-# time: m and p2 alternate (m p2 m p2), the plain cache of the window is built first by one p1 run (not timed).
+# time: m and p2 alternate twice; the plain cache of the window is warmed first by one run (tp1, not timed). Outputs: `<root>` (put it on /dev/shm); the cache: PLAIN_DIR.
 set -uo pipefail
 MODE=${1:?eq|time}; MB=${2:?master bin}; PB=${3:?plain bin}; ROOT=${4:?root dir}; shift 4
 WINS=${*:-y08 n1 wb fwd}
@@ -19,8 +19,12 @@ PLAIN=${PLAIN_DIR:-$ROOT/plain-cache}
 RES="$ROOT/results-$MODE.tsv"
 if [ "$MODE" = eq ]; then   # a stub in place of the lock: correctness runs go beside other jobs
   printf 'p42_lock_acquire() { return 0; }\np42_lock_release() { :; }\n' > "$ROOT/nolock.sh"; export ENGINE_LOCK_SH="$ROOT/nolock.sh"
-else
-  export ENGINE_LOCK_SH=${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}
+else   # the whole chain under ONE hold of the engine lock (no other lock-respecting job between two of its runs), the children get the stub
+  . "${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}"
+  PRIORITY=speed p42_lock_acquire || { echo "plain_proof: engine lock not got"; exit 1; }
+  printf 'p42_lock_acquire() { return 0; }\np42_lock_release() { :; }\n' > "$ROOT/nolock.sh"; export ENGINE_LOCK_SH="$ROOT/nolock.sh"
+  echo "lock held $(date -u +%T); load $(cut -d' ' -f1-3 /proc/loadavg); rustc/cargo processes: $(pgrep -c 'rustc|cargo')"
+  ps -eo pcpu,etime,args --sort=-pcpu | head -5 | cut -c1-140
 fi
 export SIGC=""   # no signal cache: phase 1 reads the ticks as well (the cache of the other binary is not a factor either)
 export THREADS=${THREADS:-8}
@@ -37,6 +41,7 @@ run() {   # run <tag> <bin> <plain on 0|1> <window> [rep]
   p1=$(grep -oE 'фаза 1 готова за [0-9.]+' "$out/log" | grep -oE '[0-9.]+$' | head -1)
   p2=$(grep -oE 'фаза 2: стена [0-9.]+' "$out/log" | grep -oE '[0-9.]+$' | head -1)
   md=$(cd "$out/batch" 2>/dev/null && find . -type f ! -name "*.xm" | sort | xargs md5sum 2>/dev/null | tee "$ROOT/$w/$tag$rep.md5" | md5sum | cut -c1-12)
+  grep -ohE 'файлов [0-9]+, строк [0-9]+, не по порядку [0-9]+, вне суток [0-9]+, плохих строк [0-9]+, ошибок [0-9]+' "$out/log" > "$ROOT/$w/$tag$rep.stat"   # the load counters of the phases: the cache must not move them
   rd=$(grep -A1 '^tick-store:' "$out/log" | grep 'tick-store read' | tr '\n' ' ' | cut -c1-600)
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$w" "$tag$rep" "${wall:-FAIL}" "${p1:-}" "${p2:-}" "${md:-none}" "$rd" | tee -a "$RES"
 }
@@ -47,13 +52,16 @@ if [ "$MODE" = eq ]; then
   done
   : > "$ROOT/eq.txt"
   for w in $WINS; do
-    ok=1; for t in a p1 p2; do cmp -s "$ROOT/$w/m.md5" "$ROOT/$w/$t.md5" || ok=0; done
+    ok=1; for t in a p1 p2; do cmp -s "$ROOT/$w/m.md5" "$ROOT/$w/$t.md5" || ok=0; cmp -s "$ROOT/$w/m.stat" "$ROOT/$w/$t.stat" || ok=0; done
     n=$(wc -l < "$ROOT/$w/m.md5")
-    echo "$w files $n md5-equal m=a=p1=p2: $([ $ok = 1 ] && echo YES || echo NO)" | tee -a "$ROOT/eq.txt"
+    echo "$w files $n (+ load counters $(wc -l < "$ROOT/$w/m.stat") lines) equal m=a=p1=p2: $([ $ok = 1 ] && echo YES || echo NO)" | tee -a "$ROOT/eq.txt"
   done
 else
   for w in $WINS; do
     run tp1 "$PB" 1 "$w"
     for r in 1 2; do run m "$MB" 0 "$w" "-$r"; run p2 "$PB" 1 "$w" "-$r"; done
   done
+fi
+if [ "$MODE" = time ]; then
+  echo "chain done $(date -u +%T); load $(cut -d' ' -f1-3 /proc/loadavg); rustc/cargo processes: $(pgrep -c 'rustc|cargo')"; ps -eo pcpu,etime,args --sort=-pcpu | head -5 | cut -c1-140
 fi

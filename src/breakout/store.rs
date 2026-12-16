@@ -557,7 +557,7 @@ impl TickStore {
     }
 
     /// A day from the store for the engine (trades without quantity); `None` — no file, stale, corrupted (counted) — the caller reads the zip.
-    /// With the plain cache on (`P42_PLAIN`) the decoded columns of the day are mapped instead of unpacked; a day found stale or absent is unpacked from
+    /// With the plain cache on (`P42_PLAIN`) the decoded columns of the day are read from the plain file instead of unpacked; a day found stale or absent is unpacked from
     /// the `.tk` as before and its columns are written for the next read.
     pub fn read(&self, name: &str, date: &str, meta: &SrcMeta) -> Option<(Vec<Tick>, LoadStat)> {
         let Some(pc) = &self.plain else {

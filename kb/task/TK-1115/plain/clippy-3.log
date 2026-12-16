@@ -1,0 +1,65 @@
+rbuild: id=3439581 prio=1, отмена: bash /opt/rbuild/cancel.sh 3439581
+rbuild: свободно 12G < 14G — target слота -2 сброшен
+rbuild: слот -2, ядер 3 (сосед занят), свободно 12G, target  МБ
+    Checking tracing v0.1.44
+    Checking idna v1.1.0
+    Checking rustls-webpki v0.103.16
+   Compiling serde_derive v1.0.230
+    Checking sync_wrapper v1.0.2
+   Compiling libdeflate-sys v1.26.1
+    Checking tower-layer v0.3.3
+   Compiling thiserror v2.0.20
+    Checking anstyle-query v1.1.5
+    Checking anstyle v1.0.14
+    Checking ryu v1.0.23
+    Checking colorchoice v1.0.5
+    Checking base64 v0.22.1
+   Compiling serde_json v1.0.157
+   Compiling crc32fast v1.5.5
+   Compiling zstd-safe v8.3.0
+    Checking ipnet v2.12.2
+    Checking is_terminal_polyfill v1.70.2
+    Checking anstream v1.0.0
+    Checking hyper-util v0.1.20
+    Checking tokio-rustls v0.26.5
+    Checking tower v0.5.3
+    Checking url v2.5.9
+    Checking chacha20 v0.10.2
+    Checking webpki-roots v1.0.10
+   Compiling thiserror-impl v2.0.20
+    Checking strsim v0.11.1
+    Checking log v0.4.34
+   Compiling heck v0.5.0
+    Checking clap_lex v1.1.0
+    Checking adler2 v2.0.1
+    Checking simd-adler32 v0.3.10
+   Compiling anyhow v1.0.104
+    Checking miniz_oxide v0.9.1
+    Checking clap_builder v4.6.6
+   Compiling clap_derive v4.6.4
+    Checking hyper-rustls v0.27.9
+    Checking rand v0.10.2
+    Checking tower-http v0.6.11
+    Checking serde_urlencoded v0.7.1
+    Checking sha1 v0.11.0
+    Checking csv-core v0.1.13
+    Checking http-body-util v0.1.5
+    Checking iana-time-zone v0.1.65
+    Checking data-encoding v2.11.1
+    Checking chrono v0.4.45
+    Checking tungstenite v0.30.0
+    Checking reqwest v0.12.28
+    Checking csv v1.4.0
+    Checking flate2 v1.1.11
+    Checking clap v4.6.6
+    Checking libdeflater v1.26.1
+    Checking sha2 v0.11.0
+   Compiling rustix v1.1.4
+    Checking linux-raw-sys v0.12.1
+    Checking fastrand v2.5.0
+    Checking tempfile v3.27.0
+    Checking zstd v0.14.4
+    Checking alpha v0.1.0 (/opt/rbuild/src-srv-2)
+    Finished `release` profile [optimized] target(s) in 2m 59s
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

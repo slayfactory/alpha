@@ -1,0 +1,13 @@
+#!/bin/bash
+# TK-1115 part P: the cost of one plain-cache day read, two readers side by side (`P42_PLAIN_IO=mmap` the mapped file, unset the buffer read), on a warm cache of the window.
+#   plain_io_ab.sh <plain bin> <root> <window> [reps]   (the cache `<root>/plain-cache` must be warm: run `plain_proof.sh eq` first; no engine lock — a per-tick CPU figure, not a wall proof)
+set -uo pipefail
+BIN=${1:?plain bin}; ROOT=${2:?root}; W=${3:?window}; REPS=${4:-3}
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export ENGINE_LOCK_SH="$ROOT/nolock.sh" SIGC="" THREADS=${THREADS:-8}
+for r in $(seq "$REPS"); do for io in mmap read; do
+  out="${ABOUT:-$ROOT/ab}/$W-$io-$r"; mkdir -p "$out"
+  env P42_PLAIN="$ROOT/plain-cache" P42_PLAIN_IO=$io bash "$HERE/../tk1108/batch_bench.sh" "$BIN" "$ROOT/variants.txt" "$W" batch "$out" > "$out/bench.txt" 2>&1
+  l=$(grep -A1 '^tick-store:' "$out/log" | grep 'tick-store read' | sed -nE 's/.*plain ([0-9]+) days, ([0-9]+) ticks, wall ([0-9.]+) s, cpu ([0-9.]+) s \(([0-9.]+) ns a tick cpu\).*/\1 days \2 ticks wall \3 cpu \4 = \5 ns\/tick/p' | tr '\n' '|')
+  printf '%s %s rep %s: %s | %s\n' "$W" "$io" "$r" "$l" "$(grep -oE 'wall [0-9.]+ s' "$out/bench.txt" | head -1)"
+done; done

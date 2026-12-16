@@ -1,8 +1,11 @@
-//! TK-1115 (plain tick cache): the decoded engine columns of a coin-day, kept once as a plain little-endian file and mapped on read.
+//! TK-1115 (plain tick cache): the decoded engine columns of a coin-day, kept once as a plain little-endian file and read whole into the converting loop (no unpacking).
 //!
 //! Why: a `.tk` day is zstd over varint deltas, so every run pays 39–57 ns a tick to unpack it (zstd + two varints a tick) against 2.0–2.2 ns for a
 //! plain pass over numbers, and a whole day is unpacked to read one print. The cache keeps what the engine path (`TickStore::read`: price, time,
 //! `bm`, the load counters; no quantity) gets out of the `.tk` once per touched coin-day, never for the whole store (the whole store plain is 362 GB).
+//!
+//! Measured (TK-1115, `kb/task/TK-1115/plain-tick-cache.md`): a plain day read costs 10–18 ns a tick of thread CPU on the loaded srv (3.5–4.5 ns the floor of an allocation + copy of the same
+//! 16-byte ticks), the `.tk` unpack 33–48 ns: the cost left is the copy of the file into a fresh `Vec<Tick>`, which a view of the file would remove (the engine takes `Arc<Vec<Tick>>`).
 //!
 //! Switch (off by default, the result does not depend on it): `P42_PLAIN=<dir>` turns it on; `P42_PLAIN_CAP_GB=<n>` caps the directory (default 25),
 //! `P42_PLAIN_MIN_FREE_GB=<n>` stops writing when the free space of the disk is below it (default 10). Reading goes on after a stop.
@@ -22,12 +25,14 @@
 //! The key is words 0–7. A file whose key differs from the `.tk` and zip on disk now is refused (counted as stale), the day is decoded from the `.tk`
 //! and the plain file is rewritten. The zip is in the key because the `.tk` is stale as soon as the zip changes, and the plain file must be refused
 //! in the same moment, not when the `.tk` has been rewritten. The write goes to a temporary file and `rename` (a reader sees a whole file or none),
-//! so a mapped file is never changed in place. There is no checksum: a flipped bit inside the columns of a whole, key-correct file is not detected
+//! so a file being read is never changed in place. There is no checksum: a flipped bit inside the columns of a whole, key-correct file is not detected
 //! (the range of the time column is checked; the length and the key are exact).
 
 use super::{free_bytes, SrcMeta, DAY_MS, DF_EVERY, STORE_VERSION};
 use crate::breakout::tick::{LoadStat, Tick};
+use std::cell::RefCell;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -76,7 +81,7 @@ pub struct PlainCounters {
     pub write_err: u64,
     pub used_bytes: u64,
     pub hit_ticks: u64,
-    /// Wall and thread CPU time of the hits (open, map, convert, unmap) and of the writes (encode, write, rename), ns.
+    /// Wall and thread CPU time of the hits (open, read, convert) and of the writes (encode, write, rename), ns.
     pub hit_ns: u64,
     pub hit_cpu_ns: u64,
     pub write_ns: u64,
@@ -127,67 +132,28 @@ pub(super) struct PlainCache {
     write_cpu_ns: AtomicU64,
 }
 
-/// The whole file as bytes: a read-only private mapping (`MAP_POPULATE`: the pages are mapped in one call, not one fault each).
-#[cfg(unix)]
-struct Bytes {
-    ptr: *mut libc::c_void,
-    len: usize,
+/// The scratch buffer of a thread keeps at most this much between two days (the biggest days are tens of MB; eight threads must not hold them all).
+const SCRATCH_KEEP: usize = 32 << 20;
+
+thread_local! {
+    static SCRATCH: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-#[cfg(unix)]
-impl Bytes {
-    /// `len` ≥ 1. A file the writer replaces is replaced by `rename`, so the mapped inode never changes under the mapping.
-    fn map(f: &fs::File, len: usize) -> Option<Bytes> {
-        use std::os::fd::AsRawFd;
-        #[cfg(target_os = "linux")]
-        const POPULATE: libc::c_int = libc::MAP_POPULATE;
-        #[cfg(not(target_os = "linux"))]
-        const POPULATE: libc::c_int = 0;
-        // SAFETY: a fresh read-only mapping of an open file; the result is checked.
-        let p = unsafe {
-            libc::mmap(
-                std::ptr::null_mut(),
-                len,
-                libc::PROT_READ,
-                libc::MAP_PRIVATE | POPULATE,
-                f.as_raw_fd(),
-                0,
-            )
-        };
-        (p != libc::MAP_FAILED).then_some(Bytes { ptr: p, len })
-    }
-
-    fn as_slice(&self) -> &[u8] {
-        // SAFETY: `ptr` is a live mapping of `len` readable bytes, unmapped only in `drop`.
-        unsafe { std::slice::from_raw_parts(self.ptr.cast::<u8>(), self.len) }
-    }
-}
-
-#[cfg(unix)]
-impl Drop for Bytes {
-    fn drop(&mut self) {
-        // SAFETY: the range is the mapping made in `map`, not used after this.
-        unsafe {
-            libc::munmap(self.ptr, self.len);
+/// The file of `len` bytes read whole into the thread's scratch buffer and handed to `run`; `None` — the file is not `len` bytes long (replaced or cut).
+fn with_file_bytes<R>(f: &fs::File, len: usize, run: impl FnOnce(&[u8]) -> R) -> Option<R> {
+    SCRATCH.with(|c| {
+        let mut own = Vec::new();
+        let mut guard = c.try_borrow_mut().ok();
+        let buf = guard.as_deref_mut().unwrap_or(&mut own);
+        buf.clear();
+        buf.reserve(len);
+        let ok = f.take(len as u64).read_to_end(buf).is_ok() && buf.len() == len;
+        let r = ok.then(|| run(buf));
+        if buf.capacity() > SCRATCH_KEEP {
+            *buf = Vec::new();
         }
-    }
-}
-
-#[cfg(not(unix))]
-struct Bytes(Vec<u8>);
-
-#[cfg(not(unix))]
-impl Bytes {
-    fn map(f: &fs::File, len: usize) -> Option<Bytes> {
-        use std::io::Read;
-        let mut v = Vec::with_capacity(len);
-        (&*f).read_to_end(&mut v).ok()?;
-        Some(Bytes(v))
-    }
-
-    fn as_slice(&self) -> &[u8] {
-        &self.0
-    }
+        r
+    })
 }
 
 fn key_words(tk: &SrcMeta, zip: &SrcMeta) -> [u64; 6] {
@@ -357,10 +323,7 @@ impl PlainCache {
         };
         let len = f.metadata().map_or(0, |m| m.len());
         let got = match usize::try_from(len).ok().filter(|&l| l >= HEAD) {
-            Some(l) => match Bytes::map(&f, l) {
-                Some(m) => decode(m.as_slice(), tk, zip),
-                None => Probe::Absent,
-            },
+            Some(l) => with_file_bytes(&f, l, |b| decode(b, tk, zip)).unwrap_or(Probe::Absent),
             None => Probe::Bad,
         };
         match &got {

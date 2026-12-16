@@ -1,0 +1,9 @@
+rbuild: id=3435408 prio=1, отмена: bash /opt/rbuild/cancel.sh 3435408
+rbuild: свободно 11G < 12G — target слота  сброшен
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 11G, target  МБ
+   Compiling zstd v0.14.4
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 5m 04s
+06ffb16d2aae2c43306fee7a13f3b9a8  /data/tk1115p/alpha-plain2
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit=0

@@ -1,0 +1,37 @@
+rbuild: id=3439304 prio=1, отмена: bash /opt/rbuild/cancel.sh 3439304
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 13G, target 430 МБ
+error: deref on an immutable reference
+   --> src/breakout/store/plain.rs:150:18
+    |
+--
+error: could not compile `alpha` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `alpha` (lib test) due to 1 previous error
+--- хвост
+    Checking clap v4.6.6
+    Checking csv v1.4.0
+    Checking flate2 v1.1.11
+    Checking libdeflater v1.26.1
+    Checking zstd v0.14.4
+    Checking anyhow v1.0.104
+    Checking sha2 v0.11.0
+    Checking linux-raw-sys v0.12.1
+    Checking fastrand v2.5.0
+    Checking rustix v1.1.4
+    Checking alpha v0.1.0 (/opt/rbuild/src-srv)
+    Checking tempfile v3.27.0
+error: deref on an immutable reference
+   --> src/breakout/store/plain.rs:150:18
+    |
+150 |         let ok = (&*f).take(len as u64).read_to_end(buf).is_ok() && buf.len() == len;
+    |                  ^^^^^ help: if you would like to reborrow, try removing `&*`: `f`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#borrow_deref_ref
+    = note: `-D clippy::borrow-deref-ref` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::borrow_deref_ref)]`
+
+error: could not compile `alpha` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `alpha` (lib test) due to 1 previous error
+[bus] сборка.упала: шина недоступна (URLError), в spool
+exit=101
