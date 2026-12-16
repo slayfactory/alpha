@@ -10,7 +10,7 @@
 #   NOISE=cluster  every feature is ONE random value per (coin, day) (constant over the signals of a coin-day): names noise_cc<f>n<i>, families calib-c<f>; the real mask then drops whole coin-days while the
 #                  engine's null draws random same-count signals: the false rate of the family null for features that cluster. Default `iid` = the v2 noise (calib-f<f>, noise_cf<f>n<i>)
 #   WEAK=1         the planted feature in family calib-w is `examples/planted_weak.py`: the realised net + noise with sd set so that corr(value, net) = 0.05: a power check, not a leak the null must catch at z 9 (default: the strong planted_leak.py, calib-p)
-#   WORKERS=N      N features at once inside this one process tree, THREADS/N engine threads each (8 cores): the script takes the engine lock once for the whole batch and the runs go with NO_LOCK=1
+#   WORKERS=N      N features at once inside this one process tree, THREADS/N engine threads each (8 cores): the script takes the engine lock for a chunk of CHUNK (2 x N) runs at a time and the runs go with NO_LOCK=1
 #                  (idea.sh keeps its stamp and tables per run, so concurrent runs do not share a file); default 1 = one run at a time, the lock taken per run
 #   DRAWS=N        null draws of both nulls (default 400)    ONLY_PLANTED=1  skip the noise (the planted feature of an existing ledger)    NOISE_ONLY=1  skip the planted feature
 set -uo pipefail
@@ -73,10 +73,7 @@ wait_free() {  # block until the engine lock has been free for FREE_S seconds in
   done
 }
 [ "${YIELD:-1}" = 1 ] && { echo "waiting for the engine lock to be free for ${FREE_S:-600} s"; wait_free; }
-if [ "$WORKERS" -gt 1 ]; then  # one lock for the whole batch (a worker runs without it, NO_LOCK=1); fd 9 stays open in this shell until it exits
-  . "${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}" && p42_lock_acquire || { echo "the engine lock is busy" >&2; exit 1; }
-  YIELD=0
-fi
+[ "$WORKERS" -gt 1 ] && YIELD=0   # the lock is taken per chunk of CHUNK runs below (a waiting speed job goes in between)
 run1() {  # <file> <family> <label>
   local t0 t1 rc
   grep -q "^$3 rc=0" "$OUT/walls.txt" && return 0   # done in an earlier part of this proof
@@ -89,16 +86,22 @@ run1() {  # <file> <family> <label>
 }
 export -f run1; export OUT LED HERE YIELD
 JOBS=$OUT/jobs.txt; : > "$JOBS"
+if [ "${NOISE_ONLY:-0}" != 1 ]; then  # the planted feature first: a failure of it shows in the first seconds
+  if [ -n "${WEAK:-}" ]; then echo "$HERE/examples/planted_weak.py calib-w planted_weak" >> "$JOBS"; else echo "$HERE/examples/planted_leak.py calib-p planted" >> "$JOBS"; fi
+fi
 for f in $(seq 1 "$FAMILIES"); do
   for i in $(seq 1 "$K"); do n=$(printf 'noise_%s%dn%03d' "$PFX" "$f" "$i"); echo "$OUT/noise/$n.py $FAMP$f $n" >> "$JOBS"; done
 done
-if [ "${NOISE_ONLY:-0}" != 1 ]; then
-  if [ -n "${WEAK:-}" ]; then echo "$HERE/examples/planted_weak.py calib-w planted_weak" >> "$JOBS"; else echo "$HERE/examples/planted_leak.py calib-p planted" >> "$JOBS"; fi
-fi
 echo "== $(wc -l < "$JOBS") runs, $WORKERS worker(s) x ${THREADS:-8} threads"
 T0=$(date +%s)
-if [ "$WORKERS" -gt 1 ]; then
-  xargs -a "$JOBS" -P "$WORKERS" -L1 bash -c 'run1 "$@" || echo "FAILED $3"' _
+if [ "$WORKERS" -gt 1 ]; then  # chunks of CHUNK runs (default 2 x WORKERS): the engine lock is taken for a chunk and given back, so a waiting speed job (its ticket is ahead of mine) waits one chunk, not the batch
+  . "${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}"
+  rm -f "$OUT"/jobs.chunk.*; split -l "${CHUNK:-$((2 * WORKERS))}" -d -a 3 "$JOBS" "$OUT/jobs.chunk."
+  for c in "$OUT"/jobs.chunk.*; do
+    p42_lock_acquire || { echo "the engine lock is busy" >&2; exit 1; }
+    xargs -a "$c" -P "$WORKERS" -L1 bash -c 'run1 "$@" || echo "FAILED $3"' _
+    exec 9>&-; p42_lock_release
+  done
 else
   while read -r a b c; do run1 "$a" "$b" "$c" || echo "FAILED $c"; done < "$JOBS"
 fi
