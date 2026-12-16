@@ -104,6 +104,7 @@ fi
 echo "== batch wall $(( $(date +%s) - T0 )) s"
 cg=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup); [ -r "$cg/memory.peak" ] && echo "== unit memory peak $(( $(cat "$cg/memory.peak") / 1048576 )) MiB"
 echo "== stats"
+[ "$NOISE" = cluster ] && CLUSTER_STATS=${CLUSTER_STATS:-1}   # the numbers of proof v3 come from family_cluster_stats.py (IID_LEDGER = the v2 ledger for the contrast)
 if [ -n "${CLUSTER_STATS:-}" ]; then
   python3 "$HERE/family_cluster_stats.py" --ledger "$LED" --out "$OUT/cluster-stats.json" ${IID_LEDGER:+--iid-ledger "$IID_LEDGER"} > "$OUT/cluster-stats.txt" 2>&1; cat "$OUT/cluster-stats.txt"
 else
