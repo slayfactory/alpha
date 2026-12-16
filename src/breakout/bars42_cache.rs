@@ -432,7 +432,10 @@ impl BarsCache {
         let used = self
             .used
             .get_or_init(|| AtomicU64::new(dir_bytes(&self.dir)));
-        if self.attempts.fetch_add(1, Relaxed) % FREE_EVERY == 0
+        if self
+            .attempts
+            .fetch_add(1, Relaxed)
+            .is_multiple_of(FREE_EVERY)
             && super::store::free_bytes(&self.dir_for_df()).is_some_and(|f| f < self.min_free_bytes)
         {
             self.read_only.store(true, Relaxed);
