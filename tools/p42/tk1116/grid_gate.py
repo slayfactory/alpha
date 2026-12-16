@@ -41,7 +41,7 @@ OWN = {  # as tools/p42/tk1108/batch_bench.sh
     "wb": ("2026-08-26", "2026-09-24"), "wc": ("2026-09-25", "2026-11-13"), "n1": ("2026-11-14", "2026-11-24"),
     "fwd": ("2026-11-25", "2026-12-10"),
 }
-# (id, level keys, filter keys): the base K0N + e set, a level value tf / d / k, the same base with fu = 0, the base without any engine filter, two fresh / pierce level keys
+# (id, level keys, filter keys): the base K0N + e set, a level value tf / d / k, the same base with fu = 0, the base without any engine filter, a fresh-level key pair (fw = 0 cells only) and n_bounce = 3
 SETS = [
     ("L0", "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2", K0N),
     ("L1", "tf=60 k=2 d=0.8 n_bounce=2 tau=0.2", K0N),
@@ -50,7 +50,7 @@ SETS = [
     ("L4", "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2", "nc24=190000 s=2.5 fa=s0004 fo=hi fv=0.5 fu=0"),
     ("L5", "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2", ""),
     ("L6", "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 fh=4 fm=50", K0N),   # the fresh-level keys of L-70 (the critic: «не проверено» that they reach the grid)
-    ("L7", "tf=30 k=2 d=0.8 n_bounce=2 tau=0.2 pk=1", K0N),          # the level key of L-65
+    ("L7", "tf=30 k=2 d=0.8 n_bounce=3 tau=0.2 lz=0", K0N),         # n_bounce = 3 needs lz = 0, as the TK-790 sets (`pk` is refused on this graph: lm = 1 excludes it)
 ]
 
 
