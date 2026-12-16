@@ -23,6 +23,8 @@
 #      graph of a set to copy), LIST_WINDOWS (a subset of its windows), SETS_ROOT (/data/tk1115/sets)
 #      NO_LOCK=1 (skip the engine lock)  PRIORITY (speed: a lane sweep is seconds, it goes before waiting research jobs)  ALLOW_NATIVE=1 (a feature column may carry a native name: the proofs)  NATIVE=1 (link the
 #      native columns into the run's tables)  NO_NULL=1 (null draws 0)
+#      CUBE=<dir> (default SET_CUBE of sets/<set>.sh for a `.py` feature; `CUBE=` = none)  the per-signal cube of TK-1116 (`breakout xcols --cube`, one folder per window of the set): a `.py` feature then reads `w.pre("sell"|…)` (1-min bars before the entry, NaN
+#      after the signal), `w.pre1s(…)` (1-s bins of the hour before the signal), `w.btc(epoch_minutes)` (BTC closes) and, for a feature that declares `KNOWN_AT = "entry"`, `w.path(…)` / `w.fills(i, f)`; see cube_feat.py and examples/cube_*.py
 set -uo pipefail
 case "${1:-}" in -h | --help | "") sed -n '2,28p' "$0" | cut -c3-; exit 2 ;; esac
 [ -f "$1" ] || { echo "idea: no file $1" >&2; exit 2; }
@@ -55,6 +57,18 @@ NULL_DRAWS=${NULL_DRAWS:-400}; SIGNULL_DRAWS=${SIGNULL_DRAWS:-400}; SIGNULL_CELL
 [ "$PLAN" = wt ] && { NULL_DRAWS=0; SIGNULL_DRAWS=0; }   # no mask axis to draw, and the engine's sign-flip null was not exercised with weights (TK-1114 part S): the placebo of a weight is its shuffled controls
 ENGINE_LOCK_SH=${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}
 LIB="python3 $HERE/idea_lib.py"
+CUBE=${CUBE-${SET_CUBE:-}}   # unset: the set's cube (SET_CUBE); `CUBE=` (empty): no cube. The feature step reads the cube beside the signals when one is given
+if [ -n "$CUBE" ] && [ "$CUBE" = "${SET_CUBE:-}" ]; then   # the set's default cube: for `.py` features, and only when it is on this machine
+  [ "${FEATURE##*.}" != py ] && CUBE=""
+  [ -n "$CUBE" ] && [ ! -f "$CUBE/btc/btc.json" ] && { echo "idea: the set's cube $CUBE is not here: running without a cube" >&2; CUBE=""; }
+fi
+[ -n "$CUBE" ] && [ "${FEATURE##*.}" != py ] && fail "CUBE=$CUBE is given: the feature must be a .py file (the cube is read by feature(w))"
+FEATCMD="$LIB feat"
+if [ -n "$CUBE" ]; then
+  [ -f "$CUBE/btc/btc.json" ] || fail "no cube at $CUBE (btc/btc.json missing): build it with \`breakout xcols --table … --cube $CUBE\`"
+  for w in $SET_WINDOWS; do [ -f "$CUBE/$w/cube.json" ] || fail "the cube $CUBE has no window $w"; done
+  FEATCMD="python3 $HERE/cube_feat.py --cube $CUBE"
+fi
 SETDIR=$WORKROOT/$SET; IN=$SETDIR/in; mkdir -p "$IN"
 STEM=$(basename "$FEATURE"); STEM=${STEM%.*}; STEM=${STEM//[^A-Za-z0-9_]/_}
 TAG=${TAG:-${STEM}_$(sha256sum "$FEATURE" | cut -c1-8)}   # the code is part of the tag: a saved edit is a new run, the old run stays
@@ -73,6 +87,7 @@ fi
 
 # ── setup (cached): the signals of the set and its native columns known at the signal, as the engine's ftab files ──
 SUPERS=""; for w in $SET_WINDOWS; do SUPERS="$SUPERS${SUPERS:+,}$w=${SET_BATCH//\{w\}/$w}/super"; done
+[ -n "$CUBE" ] && { python3 "$HERE/cube_feat.py" --cube "$CUBE" --check-supers "$SUPERS" || exit 2; }   # the cube belongs to these tables (rows_key), else its entries and paths are another set's
 SIGCOLS=$($LIB inspect --supers "$SUPERS" --out "$SETDIR/tables.tsv" --stamp "$SETDIR/stamp.new") || fail "the set's tables are not readable"
 if ! cmp -s "$SETDIR/stamp.new" "$IN/stamp.txt" 2>/dev/null; then
   [ -n "$SIGCOLS" ] || fail "the set has no native columns (run \`breakout xcols\` on its super directories once)"
@@ -85,8 +100,13 @@ stage setup
 
 # ── feature: outside the engine ──
 FEAT_ARGS=(--probe "$PROBE"); [ "${ALLOW_NATIVE:-0}" = 1 ] && FEAT_ARGS+=(--allow-native-names); [ "${ALLOW_UNCHECKED:-0}" = 1 ] && FEAT_ARGS+=(--allow-unchecked); [ "$PLAN" = wt ] && FEAT_ARGS+=(--wt-controls "$WT_CTRL")
-$LIB feat --tables "$SETDIR/tables.tsv" --indir "$IN" --feature "$FEATURE" --out "$RUN/ftab" "${FEAT_ARGS[@]}" || exit $?
+$FEATCMD --tables "$SETDIR/tables.tsv" --indir "$IN" --feature "$FEATURE" --out "$RUN/ftab" "${FEAT_ARGS[@]}" || exit $?
 stage feature
+KNOWN_CLASS=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("known_at", "signal"))' "$RUN/ftab/feature.json")
+if [ "$KNOWN_CLASS" != signal ]; then   # a column of the class entry / fire (it reads the cube's path / fills): the engine refuses an entry mask or a weight on it, so the lane stops here with the column files
+  echo "idea: the feature is class $KNOWN_CLASS (it reads data after the signal): an entry mask or a stake weight on it is look-ahead and the engine refuses it. The feature step is done, the column files are in $RUN/ftab; the sweep is skipped (an exit rule on it is a fire column, TK-1116 part W)" >&2
+  exit 3
+fi
 
 # ── import: the engine's no-build importer, one process a window, beside links to the set's tables ──
 NAMES=$(cat "$RUN/ftab/names.arg")

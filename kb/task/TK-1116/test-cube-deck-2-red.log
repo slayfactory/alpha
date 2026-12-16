@@ -1,0 +1,12 @@
+test breakout::xgrid::cube::tests::a_bad_producer_path_stops_the_run_and_no_cube_json_is_written ... FAILED
+test breakout::xgrid::cube::tests::the_two_reference_columns_of_the_producer_come_from_the_pre_bars ... FAILED
+test breakout::xgrid::cube::tests::the_planes_equal_a_brute_force_scan_of_the_ticks ... FAILED
+test breakout::xgrid::cube::tests::the_fill_index_gives_the_fill_of_fire_fill_for_every_moment ... FAILED
+thread 'breakout::xgrid::cube::tests::a_bad_producer_path_stops_the_run_and_no_cube_json_is_written' (152) panicked at src/breakout/xgrid/cube_tests.rs:468:79:
+thread 'breakout::xgrid::cube::tests::the_two_reference_columns_of_the_producer_come_from_the_pre_bars' (159) panicked at src/breakout/xgrid/cube_tests.rs:131:70:
+thread 'breakout::xgrid::cube::tests::the_planes_equal_a_brute_force_scan_of_the_ticks' (157) panicked at src/breakout/xgrid/cube_tests.rs:131:70:
+thread 'breakout::xgrid::cube::tests::the_fill_index_gives_the_fill_of_fire_fill_for_every_moment' (156) panicked at src/breakout/xgrid/cube_tests.rs:131:70:
+test result: FAILED. 5 passed; 4 failed; 0 ignored; 0 measured; 1117 filtered out; finished in 0.01s
+error: test failed, to rerun pass `--lib`
+[bus] сборка.упала: шина недоступна (URLError), в spool
+exit=101

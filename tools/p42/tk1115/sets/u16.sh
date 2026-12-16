@@ -5,3 +5,4 @@ SET_BATCH='/data/tk1115/sets/u16/{w}/batch'
 SET_BASE_LINE_FILE="$HERE/sets/u16.base.txt"
 SET_SPEC="$HERE/sets/spec_e.txt"
 SET_GRAPH=/data/p42-review/fx300rk-jw33-0221/graph.json
+SET_CUBE=/data/tk1116/cube/u16   # the per-signal cube of these 16 windows (TK-1116, `breakout xcols --table … --cube`): a `.py` feature reads `w.pre`, `w.pre1s`, `w.btc` (and `w.path` with KNOWN_AT = "entry"); `CUBE=` turns it off
