@@ -1,0 +1,52 @@
+{
+ "family": "w-proof",
+ "K": 57,
+ "K_sets": 1,
+ "K_runs": 57,
+ "K_in_max": 57,
+ "draws": 400,
+ "seed": 1112,
+ "ok": true,
+ "why": "",
+ "noise": {
+  "features": 56,
+  "judged": 56,
+  "p_feature_hist5": [
+   15,
+   10,
+   20,
+   10,
+   1
+  ],
+  "p_feature_mean": 0.39673138582116135,
+  "p_feature_le_0.05": 2,
+  "p_feature_ks_D_p": [
+   0.2498664054150338,
+   0.0014253052499066117
+  ],
+  "p_family_min": 0.15211970074812967,
+  "p_family_median": 0.7630922693266833,
+  "p_family_le_0.05": 0
+ },
+ "planted": {
+  "col": "planted",
+  "cells": 24,
+  "usable": 24,
+  "T": 9.351742890400887,
+  "p_feature": 0.0024937655860349127,
+  "p_family": 0.0024937655860349127,
+  "bonferroni": 0.14214463840399003
+ },
+ "calibration": {
+  "leave_one_draw_out_share_min_p_family_le_0.05": 0.05,
+  "draws_used": 400,
+  "features": 57,
+  "max_null_median": 2.0094886263614438,
+  "max_null_p95": 3.1806153020765557
+ }
+}
+FAMILY w-proof: K = 57 feature(s) screened (1 signal set(s), 57 run(s), 4136832 variants); 57 in the max-statistic null; holdout looked at 0 time(s)
+  family null: max over the features of the draw, 400 draws of seed 1112, statistic z; its median 2.01, p95 3.18, max 4.31  (z = score standardised by the cell's own draws)
+  feature                      cells   T (z)  p feature  p family   p x K
+  planted                         24    9.35     0.0025    0.0025  0.1421
+  p feature: the feature's best judged cell against the draws of the same cells; p family: against the largest statistic any screened feature reached in the same draw (K counts every code hash and signal set once).

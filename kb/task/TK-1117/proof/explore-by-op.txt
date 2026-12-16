@@ -1,0 +1,7 @@
+all judged cells (the card)        n 56  hist5 [15, 10, 20, 10, 1]  mean 0.397  <=0.05: 2  KS D 0.250 p 0.001
+only op lo (keeps value >= fv)     n 56  hist5 [7, 13, 8, 11, 17]  mean 0.582  <=0.05: 0  KS D 0.158 p 0.112
+only op hi (keeps value <= fv)     n 56  hist5 [13, 10, 18, 10, 5]  mean 0.453  <=0.05: 2  KS D 0.172 p 0.064
+only q 25                          n 56  hist5 [15, 13, 15, 11, 2]  mean 0.384  <=0.05: 3  KS D 0.233 p 0.004
+only q 50                          n 56  hist5 [10, 13, 22, 10, 1]  mean 0.414  <=0.05: 2  KS D 0.261 p 0.001
+only q 75                          n 56  hist5 [4, 20, 17, 14, 1]  mean 0.463  <=0.05: 0  KS D 0.199 p 0.020
+cells per entry kind over the runs: {'ge50': 224, 'ge75': 224, 'le50': 224, 'le25': 224, 'ge25': 224, 'le75': 224} cells per run min/median/max 24 24 24

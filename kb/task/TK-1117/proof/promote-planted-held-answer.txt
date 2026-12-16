@@ -1,0 +1,33 @@
+IDEA PROMOTE — the held-back windows are revealed (reveal #1 of this set in family w-proof)  feature planted_leak.py sha256 ee225310f99d  set u16  held windows wb wc n1 fwd
+entries, thresholds, spec and scales are those of the screening run; nothing was re-chosen on these windows
+grid: 5184 exit configs x 2 portfolio x 7 entries = 72576 variants in 36288 boxes; sweep wall 0.39 s, 8 threads
+unit: net = percent of the deposit (engine money), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; in-sample, the best of K entries x exit configs (read the null lines below)
+
+entry                     known kept    exits better  median d  best row net  d vs base trades kept months<0 best-month share
+-----------------------------------------------------------------------------------------------------------------------------
+a (base)                        100%               -         -        13.423          -           -        0                -
+planted_le25                     25%       0 of 5184   -11.493        -0.994    -10.297         19%        2                -
+planted_le50                     50%       0 of 5184   -11.097         0.680     -8.624         52%        1                -
+planted_le75                     75%       0 of 5184    -6.888         6.320     -4.389         89%        0                -
+planted_ge25                     75%    5184 of 5184    +3.640        16.049     +4.499         81%        0              38%
+planted_ge50                     50%    5099 of 5184    +3.304        16.700     +5.306         48%        0              52%
+planted_ge75                     25%    1346 of 5184    -1.388         9.762     +0.207         11%        0              97%
+
+best entry by its best row: planted_ge50 (exit config 1877); net by bucket m01..m16,b17 (percent of the deposit), entry vs base at the same exit config:
+  entry     0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    1.00    9.54    3.13    3.03   -1.01
+  base     0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    1.82    4.86   -0.26    4.97   -6.66
+  delta   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   -0.82   +4.67   +3.39   -1.94   +5.64
+
+
+pre-registered variant = the best row of the screening answer: entry planted_ge25, exit config 4436
+  screening windows: net 146.751, d vs base +44.180, trades kept 76%, months<0 0
+  held-back windows: net 12.590, d vs base +3.418 (base 9.172), trades 92 of 114, months<0 0; the sign of d is the same as the screening's
+sign-flip null with re-selection (400 draws, модель): p of the best row 0.6908; walk-forward picks: total-expanding p 0.5037, monthsup-expanding p 0.5786, total-reversed p 1.0000, monthsup-reversed p 1.0000
+signal-level null of the mask axis (the same count of signals per window and month drawn at random, the action = the mask):
+  signal-level null (same count per window × month, 400 draws, seed 1112): done, 0 of 24 cells short, 0 degenerate
+  rank n/a id 2713 [mask en=planted_ge50] s=1.5 t_low=1 t_high=3 a=2 rr=3 n_tp=4 rf=0.2 en=planted_ge50 p=3: real 11.200, draws p50 5.180 p95 8.135 max 9.839, 0 of 400 draws ≥ real, p 0.0025 [ok]; the action changes 147 signals, the
+  rank n/a id 4770 [mask en=planted_ge50] s=1.5 t_low=1.5 t_high=3 a=1 rr=3 n_tp=8 rf=0.2 en=planted_ge50 p=2: real 12.325, draws p50 4.684 p95 8.143 max 10.915, 0 of 400 draws ≥ real, p 0.0025 [ok]; the action changes 147 signals, 
+  rank n/a id 5584 [mask en=planted_ge75] s=1.5 t_low=1.5 t_high=5 a=2 rr=1 n_tp=4 rf=0.3 en=planted_ge75 p=2: real 8.373, draws p50 1.808 p95 4.511 max 6.912, 0 of 400 draws ≥ real, p 0.0025 [ok]; the action changes 244 signals, th
+  best of 24 cells (0 short, 0 degenerate): real 14.713, best of the draws p50 9.121 p95 11.505, 0 of 400 ≥ real, p 0.0025
+  (21 more judged rows in /data/tk1117/work/u16/runs/planted_leak_ee225310/held/xgrid/signal_null.txt)
+the held-back windows of this set have now been looked at 1 time(s) in this family: each reveal makes them less clean for the next feature; the p lines above belong to the held run's own blind sample, not to the pre-registered variant
