@@ -692,7 +692,7 @@ class Commands(unittest.TestCase):
                         interp = '"$P"' if event == "PreToolUse" else "python"  # the PreToolUse command picks python / python3 itself (a Mac has no `python`)
                         self.assertIn(interp + ' -S "$CLAUDE_PROJECT_DIR/tools/portable-workflow/hooks/launch.py" "$CLAUDE_PROJECT_DIR/.claude/hooks/alpha_hooks.py"', cmd, event)
                         self.assertEqual(("prefilter.sh" in cmd), event == "PreToolUse", event)  # the shell filter is only for the PreToolUse event it was built from
-        self.assertEqual(seen, 6)  # SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse
+        self.assertEqual(seen, 7)  # SessionStart, UserPromptSubmit, Stop, SubagentStop, PreToolUse, PostToolUse, PostToolUseFailure
         self.assertTrue(os.path.isfile(LAUNCH))
         self.assertTrue(os.path.isfile(PREFILTER))
 
