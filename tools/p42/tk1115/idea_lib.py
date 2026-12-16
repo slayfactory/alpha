@@ -25,12 +25,13 @@ import os
 import re
 import sys
 import time
+import traceback
 
 import numpy as np
 
 REC = 112  # one box of the dump (`eval::DUMP_BYTES`)
 NM = 17  # month buckets of a record: 16 selection windows + the last one
-PORT_KEYS = {"c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en", "wt"}  # `spec::PORT_KEYS`
+PORT_KEYS = {"c", "m", "mm", "s_glob", "w", "ww", "p", "busy", "reentry", "fu", "en", "wt", "ln", "cd"}  # `spec::PORT_KEYS`
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 RESERVED = {"sym", "sig_ms", "asof_ms", "window"}
 I32_LIM = 2_000_000_000
@@ -138,7 +139,14 @@ def load_feature_module(path):
 
 def call_feature(fn, w):
     """`fn(w)` → {name: float64 array of len w.n}, plus the optional `asof_ms` (int array). Names and values are checked."""
-    out = fn(w)
+    try:
+        out = fn(w)
+    except LaneError:
+        raise
+    except Exception as e:  # the author's code: say where, not a bare traceback
+        tb = traceback.extract_tb(e.__traceback__)
+        where = f" at {os.path.basename(tb[-1].filename)}:{tb[-1].lineno}" if tb else ""
+        raise LaneError(f"feature(w) of window {w.window} raised {type(e).__name__}: {e}{where}") from e
     if not isinstance(out, dict) or not out:
         raise LaneError("feature(w) must return a non-empty dict {name: array}")
     res = {}
@@ -286,14 +294,62 @@ def make_rs_compute(snippet, workdir, signal_cols):
     return fn
 
 
+def shuffle_controls(out_dir, tabs, names, k, seed_text):
+    """The placebo of a stake weight: `k` copies of each column in which the values are permuted among the signals of the same window and 30-day stratum (the distribution of the weight per month is kept, its tie to the
+    signal is cut). Written into the same ftab files (before `asof_ms`); returns {name: [control names]}. Same seed, same controls."""
+    ctl = {n: [f"{n}_sh{j + 1}" for j in range(k)] for n in names}
+    for wi, (w, t0, _) in enumerate(tabs):
+        path = os.path.join(out_dir, f"ftab-{w}.csv")
+        head, rows = read_ftab_text(path)
+        pos = {h: i for i, h in enumerate(head)}
+        ncol = len(head)
+        rows = [r + [""] * (ncol - len(r)) for r in rows]
+        strata = {}
+        for i, r in enumerate(rows):
+            strata.setdefault((t0 + int(r[1])) // (30 * 86_400_000), []).append(i)
+        new = {c: [""] * len(rows) for n in names for c in ctl[n]}
+        for n in names:
+            j = pos[n]
+            for si, (_, idx) in enumerate(sorted(strata.items())):
+                known = [i for i in idx if rows[i][j].strip() != ""]
+                for c_i, c in enumerate(ctl[n]):
+                    rng = np.random.default_rng([int(hashlib.sha256(seed_text.encode()).hexdigest()[:8], 16), wi, si, c_i, j])
+                    perm = rng.permutation(len(known))
+                    for a_i, p_i in zip(known, perm):
+                        new[c][a_i] = rows[known[int(p_i)]][j]
+        asof = pos.get("asof_ms")
+        base_cols = [i for i in range(ncol) if i != asof]
+        extra = [c for n in names for c in ctl[n]]
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            f.write(",".join([head[i] for i in base_cols] + extra + (["asof_ms"] if asof is not None else [])) + "\n")
+            for i, r in enumerate(rows):
+                f.write(",".join([r[c] for c in base_cols] + [new[c][i] for c in extra] + ([r[asof]] if asof is not None else [])) + "\n")
+    return ctl
+
+
 def cmd_feat(a):
     tabs = read_tables(a.tables)
     os.makedirs(a.out, exist_ok=True)
     kind = os.path.splitext(a.feature)[1].lower()
     t_start = time.time()
     meta = {"feature": os.path.abspath(a.feature), "sha256": file_sha256(a.feature), "kind": kind, "windows": {}}
+    unchecked = []  # why the look-ahead of this run was not checked (empty = checked); only `--allow-unchecked` lets one in
+    if a.probe != "error" and not a.allow_unchecked:
+        raise LaneError(
+            f"PROBE={a.probe}: the prefix probe would no longer stop a look-ahead feature; refused. Keep PROBE=error, or add ALLOW_UNCHECKED=1 to run it marked «UNCHECKED known_at»"
+        )
     if kind == ".csv":
         names, scales = convert_values_csv(a.feature, tabs, a.out, meta)
+        if meta.get("asof"):
+            check = "asof_ms column of the file, checked by the engine's importer against the signal (the file's own claim of the last datum used)"
+        elif a.allow_unchecked:
+            unchecked.append("values.csv without an asof_ms column: nothing shows each value was known at the signal")
+            check = "none"
+        else:
+            raise LaneError(
+                f"{a.feature}: no asof_ms column, so nothing shows each value was known at the signal (a value computed from a later bar looks like a win); refused. "
+                "Add `asof_ms` (the time of the last datum used, same ms as sig_ms; the importer refuses one after the signal), or ALLOW_UNCHECKED=1 to run it marked «UNCHECKED known_at»"
+            )
         meta.update({"names": names, "scales": scales, "known_at": "signal", "probe": "n/a (a file of values)", "probe_findings": 0})
     elif kind in (".py", ".rs"):
         scale_given = {}
@@ -325,11 +381,21 @@ def cmd_feat(a):
                         f"window {w}: row {i} ({win.sym[i]} sig_ms {win.sig_ms[i]}) has asof_ms {int(full['asof_ms'][i])} after the signal: look-ahead, refused ({late.size} rows)"
                     )
             outs.append((w, win, names, full))
+        has_asof = all("asof_ms" in o[3] for o in outs)
         if problems:
             msg = "prefix probe: " + "; ".join(problems[:6]) + (f" … ({len(problems)} findings)" if len(problems) > 6 else "")
             if a.probe == "error":
-                raise LaneError(msg + "  [PROBE=warn to go on, PROBE=off to skip]")
+                raise LaneError(msg + "  [to go on anyway: ALLOW_UNCHECKED=1 PROBE=warn; the run is then marked «UNCHECKED known_at»]")
             print("WARNING " + msg, file=sys.stderr)
+            unchecked.append(f"prefix probe findings overridden ({len(problems)}): {'; '.join(problems[:3])}")
+        if a.probe == "off":
+            unchecked.append("prefix probe off")
+        if a.probe == "off" and not has_asof:
+            check = "none"
+        elif has_asof:
+            check = ("asof_ms, checked by the engine's importer against the signal" + ("" if a.probe == "off" else " + prefix probe over the signal arrays"))
+        else:
+            check = "prefix probe over the signal arrays only (a datum the code reads from a file outside them is not seen: give asof_ms)"
         names = outs[0][2]
         native = {c for _, _, cs in tabs for c in cs}
         clash = [n for n in names if n in native]
@@ -342,6 +408,17 @@ def cmd_feat(a):
         meta.update({"names": names, "scales": scales, "known_at": getattr(m, "KNOWN_AT", "signal") if kind == ".py" else "signal", "probe": a.probe, "probe_findings": len(problems)})
     else:
         raise LaneError(f"{a.feature}: expected .py, .csv or .rs")
+    if a.wt_controls > 0:
+        real = list(meta["names"])
+        ctl = shuffle_controls(a.out, tabs, real, a.wt_controls, meta["sha256"])
+        for n in real:
+            for c in ctl[n]:
+                meta["scales"][c] = meta["scales"][n]
+            meta["names"] += ctl[n]
+        meta["controls"] = ctl
+        meta["real_names"] = real
+    meta["known_at_check"] = check
+    meta["unchecked_known_at"] = unchecked
     meta["feature_s"] = round(time.time() - t_start, 3)
     with open(os.path.join(a.out, "feature.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1)
@@ -432,9 +509,11 @@ def passes(v, hi, fv):
     return not (v > fv if hi else v < fv)
 
 
-def read_import_values(ftab_dir, tabs, name, scale):
-    """The fixed-point values of a column over all windows as the engine will hold them (`round(x × scale)`, half away from zero) → int64 array of the known rows."""
+def read_import_values(ftab_dir, tabs, name, scale, total=None):
+    """The fixed-point values of a column over all windows as the engine will hold them (`round(x × scale)`, half away from zero) → int64 array of the known rows. `total`: a list that gets the number of signal rows."""
     vals = []
+    if total is not None:
+        total.append(0)
     for w, _, _ in tabs:
         head, rows = read_ftab_text(os.path.join(ftab_dir, f"ftab-{w}.csv"))
         j = head.index(name)
@@ -444,6 +523,8 @@ def read_import_values(ftab_dir, tabs, name, scale):
             if k in seen:
                 continue
             seen.add(k)
+            if total is not None:
+                total[0] += 1
             x = _num(r[j]) if j < len(r) else math.nan
             if math.isfinite(x):
                 y = x * scale
@@ -488,11 +569,26 @@ def cmd_plan(a):
         raise LaneError(f"{a.base_line_file}: the first line must be the unfiltered config `a …` (it is `{bid}`)")
     qs = [float(x) for x in a.qs.replace(",", " ").split()]
     ops = [x for x in a.ops.replace(",", " ").split()]
+    wt = a.plan == "wt"
     ents = [("a", base_line, {"col": None})]
+    wopts = [{"id": "one", "mean_weight": 1.0, "unknown": 0}]  # the stake weight options of the `wt` axis (wt mode)
+    ctrl_of = {c: n for n, cs in meta.get("controls", {}).items() for c in cs}
     for name in meta["names"]:
         sc = meta["scales"][name]
-        iv = read_import_values(os.path.join(a.run, "ftab"), tabs, name, sc)
-        ents += mask_lines(name, sc, iv, qs, ops, base_keys, a.fu)
+        tot = []
+        iv = read_import_values(os.path.join(a.run, "ftab"), tabs, name, sc, total=tot)
+        if wt:
+            if name in ("one", "two"):
+                raise LaneError(f"column `{name}`: `one` and `two` are the engine's own stake weights; name the column differently")
+            if iv.size == 0:
+                raise LaneError(f"column {name}: no known value in any window (a weight of every signal would be 0)")
+            if iv.min() < 0:
+                raise LaneError(f"weight column {name}: {int((iv < 0).sum())} negative value(s), the smallest {iv.min() / sc:g}: a weight is in [0, 1]")
+            if iv.max() > sc:
+                raise LaneError(f"weight column {name}: {int((iv > sc).sum())} value(s) above 1, the largest {iv.max() / sc:g}: a weight above 1 is leverage and the engine refuses it; scale the feature into [0, 1]")
+            wopts.append({"id": name, "mean_weight": float(iv.mean() / sc), "unknown": int(tot[0] - iv.size), "rows": int(tot[0]), **({"ctrl_of": ctrl_of[name]} if name in ctrl_of else {})})
+        else:
+            ents += mask_lines(name, sc, iv, qs, ops, base_keys, a.fu)
     ids = [e[0] for e in ents]
     if len(set(ids)) != len(ids):
         raise LaneError(f"entry ids are not unique: {ids}")
@@ -500,14 +596,25 @@ def cmd_plan(a):
         for _, ln, _ in ents:
             f.write(ln + "\n")
     spec = [ln for ln in open(a.spec, encoding="utf-8").read().splitlines() if not re.match(r"^\s*en\s*=", ln)]
+    if wt:
+        if any(re.match(r"^\s*(wt|ln|cd)\s*=", ln) for ln in spec):
+            raise LaneError(f"{a.spec}: the set's spec has a `wt`, `ln` or `cd` axis; the weight mode adds its own `wt` axis last and needs the others out")
+        spec.append("wt = " + " ".join(o["id"] for o in wopts))
     spec.append("en = all")
     with open(os.path.join(a.run, "spec.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(spec) + "\n")
     e, p = spec_counts("\n".join(spec))
-    plan = {"entries": [{"id": i, **inf} for i, _, inf in ents], "exit_configs": e, "port_variants": p, "variants": e * p * len(ents)}
+    if wt:
+        plan = {"mode": "wt", "entries": wopts, "exit_configs": e, "port_variants": p, "variants": e * p}
+    else:
+        plan = {"mode": "mask", "entries": [{"id": i, **inf} for i, _, inf in ents], "exit_configs": e, "port_variants": p, "variants": e * p * len(ents)}
     with open(os.path.join(a.run, "plan.json"), "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=1)
-    print(f"plan: {len(ents)} entries (base + {len(ents) - 1} masks), {e} exit configs x {p} portfolio x {len(ents)} = {plan['variants']} variants")
+    if wt:
+        real = [o for o in wopts[1:] if "ctrl_of" not in o]
+        print(f"plan: stake-weight mode: weights one + {len(real)} column(s) {','.join(o['id'] for o in real)} + {len(wopts) - 1 - len(real)} shuffled control(s); {e} exit configs x {p // len(wopts)} portfolio x {len(wopts)} weights = {plan['variants']} variants")
+    else:
+        print(f"plan: {len(ents)} entries (base + {len(ents) - 1} masks), {e} exit configs x {p} portfolio x {len(ents)} = {plan['variants']} variants")
 
 
 # ───────────────────────────── the answer ─────────────────────────────
@@ -534,19 +641,23 @@ def read_dump(run):
     return rid[order], cells[order], net[order], n3[order]
 
 
-def answer(run, entries, spec_text, top_note=""):
-    """The answer table of a masked sweep (text, dict). Per exit config e and entry k the best box over the portfolio cells is the value; ids are `e * N * P + k * P + rest`."""
+def answer(run, entries, spec_text, top_note="", wt=False):
+    """The answer table of a masked sweep (text, dict). Per exit config e and entry k the best box over the portfolio cells is the value; ids are `e * N * P + k * P + rest`.
+    `wt`: the options are the values of the `wt` axis (`one` first), one entry config; `wt` is the LAST axis of the grid (stride 1) and an exact axis (a box holds one weight), so ids are `e * P + cell * N + k`."""
     js = json.load(open(os.path.join(run, "run.json"), encoding="utf-8"))
     E, P = spec_counts(spec_text)
     N = len(entries)
+    Ne = 1 if wt else N  # entry configs of the engine
     total = js["variants"] + js.get("invalid_variants", 0)
-    if E * N * P != total:
-        raise LaneError(f"the grid {E} exit x {N} entries x {P} portfolio = {E * N * P} variants, run.json counts {total}: the id layout is not what this reader expects")
+    if E * Ne * P != total:
+        raise LaneError(f"the grid {E} exit x {Ne} entries x {P} portfolio = {E * Ne * P} variants, run.json counts {total}: the id layout is not what this reader expects")
+    if wt and P % N:
+        raise LaneError(f"the weight axis has {N} values, the portfolio grid {P} cells: not a multiple, the id layout is not what this reader expects")
     rid, cells, net, n3 = read_dump(run)
     if int(cells.sum()) != js["variants"]:
         raise LaneError(f"the dump's boxes cover {int(cells.sum())} variants, run.json {js['variants']}")
-    e_i = rid // (N * P)
-    k_i = (rid // P) % N
+    e_i = rid // (Ne * P)
+    k_i = (rid % P) % N if wt else (rid // P) % N
     sum16 = net[:, :16].sum(axis=1)
     trades = n3.sum(axis=1)
     key = k_i.astype(np.int64) * E + e_i.astype(np.int64)
@@ -591,7 +702,26 @@ def answer(run, entries, spec_text, top_note=""):
             r["pos_gain"] = pos
         r["net_months"] = [float(x) for x in net[j, :NM]]
         rows.append(r)
-    return rows, js, {"E": E, "P": P, "N": N, "boxes": int(len(rid))}
+    if wt:
+        for k, ent in enumerate(entries):
+            rows[k]["kept"] = ent.get("mean_weight")
+            if "ctrl_of" in ent:
+                rows[k]["ctrl_of"] = ent["ctrl_of"]
+        real = {ent["id"]: k for k, ent in enumerate(entries) if k > 0 and "ctrl_of" not in ent}
+        for name, k in real.items():
+            cs = [rows[j] for j, ent in enumerate(entries) if ent.get("ctrl_of") == name]
+            if cs:
+                r = rows[k]
+                nb = [c["best_net"] for c in cs]
+                ni = [c["improved"] for c in cs]
+                r["ctrl"] = {
+                    "k": len(cs),
+                    "best_net_min": min(nb), "best_net_median": float(np.median(nb)), "best_net_max": max(nb),
+                    "improved_min": min(ni), "improved_median": float(np.median(ni)), "improved_max": max(ni),
+                    "p_best_net": (1 + sum(x >= r["best_net"] for x in nb)) / (len(nb) + 1),
+                    "p_improved": (1 + sum(x >= r["improved"] for x in ni)) / (len(ni) + 1),
+                }
+    return rows, js, {"E": E, "P": P // N if wt else P, "N": N, "boxes": int(len(rid)), "wt": wt}
 
 
 def fmt_pct(x):
@@ -599,32 +729,56 @@ def fmt_pct(x):
 
 
 def render(rows, js, dims, head):
+    wt = bool(dims.get("wt"))
     L = []
     L.append(head)
-    L.append(
-        f"grid: {dims['E']} exit configs x {dims['P']} portfolio x {dims['N']} entries = {js['variants']} variants in {dims['boxes']} boxes; sweep wall {js.get('wall_s', float('nan')):.2f} s, {js.get('threads', '?')} threads"
-    )
-    L.append(
-        "unit: net = percent of the deposit (engine money), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; in-sample, the best of K entries x exit configs (read the null lines below)"
-    )
+    if wt:
+        L.append(
+            f"grid: {dims['E']} exit configs x {dims['P']} portfolio x {dims['N']} stake weights (`one` = the engine's stake, then the columns and their shuffled controls) = {js['variants']} variants in {dims['boxes']} boxes; sweep wall {js.get('wall_s', float('nan')):.2f} s, {js.get('threads', '?')} threads"
+        )
+        L.append(
+            "unit: net = percent of the deposit (engine money = the engine's net of a trade x its weight), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; a weight is in [0, 1] (no leverage), "
+            "so a weight shrinks the stake (a losing exit config gets better under any weight below 1): read `d vs base` beside `mean weight`; a signal without a value has weight 0 (it keeps its place in the book, pays nothing); in-sample, the best of the exit configs x portfolio cells (read the controls below)"
+        )
+    else:
+        L.append(
+            f"grid: {dims['E']} exit configs x {dims['P']} portfolio x {dims['N']} entries = {js['variants']} variants in {dims['boxes']} boxes; sweep wall {js.get('wall_s', float('nan')):.2f} s, {js.get('threads', '?')} threads"
+        )
+        L.append(
+            "unit: net = percent of the deposit (engine money), sum over the 16 window buckets; value of an exit config = its best box over the portfolio cells; in-sample, the best of K entries x exit configs (read the null lines below)"
+        )
     L.append("")
-    hdr = f"{'entry':<24}{'known kept':>12}{'exits better':>16}{'median d':>10}{'best row net':>14}{'d vs base':>11}{'trades kept':>12}{'months<0':>9}{'best-month share':>17}"
+    hdr = f"{'weight' if wt else 'entry':<24}{'mean weight' if wt else 'known kept':>12}{'exits better':>16}{'median d':>10}{'best row net':>14}{'d vs base':>11}{'trades kept':>12}{'months<0':>9}{'best-month share':>17}"
     L.append(hdr)
     L.append("-" * len(hdr))
     for r in rows:
-        if r["id"] == "a":
-            L.append(f"{'a (base)':<24}{'100%':>12}{'-':>16}{'-':>10}{r['best_net']:>14.3f}{'-':>11}{'-':>12}{r['months_lt0']:>9}{'-':>17}")
+        if r.get("ctrl_of"):
+            continue  # a shuffled control: summarised below
+        if r["id"] in ("a", "one") and r is rows[0]:
+            L.append(f"{r['id'] + ' (base)':<24}{'100%':>12}{'-':>16}{'-':>10}{r['best_net']:>14.3f}{'-':>11}{'-':>12}{r['months_lt0']:>9}{'-':>17}")
         else:
             imp = f"{r['improved']} of {dims['E']}"
             L.append(
                 f"{r['id']:<24}{fmt_pct(r['kept']):>12}{imp:>16}{r['median_delta']:>+10.3f}{r['best_net']:>14.3f}{r['delta_best']:>+11.3f}{fmt_pct(r['trades_kept']):>12}{r['months_lt0']:>9}{fmt_pct(r['best_month_share']):>17}"
             )
     L.append("")
-    cand = [r for r in rows if r["id"] != "a"]
-    if cand:
-        b = max(cand, key=lambda r: r["best_net"])
-        L.append(f"best entry by its best row: {b['id']} (exit config {b['best_exit']}); net by bucket m01..m16,b17 (percent of the deposit), entry vs base at the same exit config:")
-        L.append("  entry " + " ".join(f"{x:7.2f}" for x in b["net_months"]))
+    shown = [r for r in rows[1:] if not r.get("ctrl_of")]
+    if wt:
+        for r in shown:
+            c = r.get("ctrl")
+            if c:
+                L.append(
+                    f"controls of {r['id']} ({c['k']} shuffles of its values among the signals of a window and 30-day stratum): best row net min {c['best_net_min']:.3f} / median {c['best_net_median']:.3f} / max {c['best_net_max']:.3f} against {r['best_net']:.3f}, "
+                    f"p {c['p_best_net']:.3f} = (1 + shuffles at or above) / ({c['k']} + 1); exits better min {c['improved_min']} / median {c['improved_median']:.0f} / max {c['improved_max']} of {dims['E']} against {r['improved']}, p {c['p_improved']:.3f}"
+                )
+            else:
+                L.append(f"controls of {r['id']}: none (WT_CTRL=0)")
+        if shown:
+            L.append("")
+    if shown:
+        b = max(shown, key=lambda r: r["best_net"])
+        L.append(f"best {'weight' if wt else 'entry'} by its best row: {b['id']} (exit config {b['best_exit']}); net by bucket m01..m16,b17 (percent of the deposit), {'weight' if wt else 'entry'} vs base at the same exit config:")
+        L.append(f"  {'weight' if wt else 'entry '} " + " ".join(f"{x:7.2f}" for x in b["net_months"]))
         base_m = [x - d for x, d in zip(b["net_months"], b["delta_months"])]
         L.append("  base  " + " ".join(f"{x:7.2f}" for x in base_m))
         L.append("  delta " + " ".join(f"{x:+7.2f}" for x in b["delta_months"]))
@@ -666,9 +820,21 @@ def cmd_answer(a):
     meta = json.load(open(os.path.join(a.run, "ftab", "feature.json"), encoding="utf-8"))
     spec_text = open(os.path.join(a.run, "spec.txt"), encoding="utf-8").read()
     xr = os.path.join(a.run, "xgrid")
-    rows, js, dims = answer(xr, plan["entries"], spec_text)
-    head = f"IDEA ANSWER  feature {os.path.basename(meta['feature'])} sha256 {meta['sha256'][:12]}  columns {','.join(meta['names'])}  set {a.set}  windows {a.windows}"
-    txt = render(rows, js, dims, head) + "\n" + "\n".join(null_lines(xr, js)) + "\n"
+    wt = plan.get("mode") == "wt"
+    rows, js, dims = answer(xr, plan["entries"], spec_text, wt=wt)
+    head = f"IDEA ANSWER{' (stake weight)' if wt else ''}  feature {os.path.basename(meta['feature'])} sha256 {meta['sha256'][:12]}  columns {','.join(meta.get('real_names', meta['names']))}  set {a.set}  windows {a.windows}"
+    unch = meta.get("unchecked_known_at")
+    if unch:
+        head += "\n!! UNCHECKED known_at: " + " | ".join(unch) + "  (a feature that reads a later bar looks like a win here; this run does not exclude it)"
+    else:
+        head += "\nknown_at check: " + meta.get("known_at_check", "not recorded (feature.json of an older run)")
+    if wt:
+        real = [o for o in plan["entries"][1:] if "ctrl_of" not in o]
+        head += "\nweight columns: " + "; ".join(f"{o['id']} mean {o['mean_weight']:.3f}, {o['unknown']} of {o['rows']} signals without a value (weight 0)" for o in real)
+    nl = null_lines(xr, js)
+    if wt:
+        nl = ["engine nulls: off in the weight mode (the sign-flip null and the signal-level null of the engine were not exercised with weights, TK-1114 part S; the placebo of a weight is its shuffled controls above)"]
+    txt = render(rows, js, dims, head) + "\n" + "\n".join(nl) + "\n"
     with open(os.path.join(a.run, "answer.txt"), "w", encoding="utf-8") as f:
         f.write(txt)
     with open(os.path.join(a.run, "answer.json"), "w", encoding="utf-8") as f:
@@ -691,6 +857,9 @@ def cmd_ledger(a):
         "feature_file": meta["feature"],
         "feature_sha256": meta["sha256"],
         "columns": meta["names"],
+        "mode": plan.get("mode", "mask"),
+        "known_at_check": meta.get("known_at_check", "not recorded"),
+        "unchecked_known_at": meta.get("unchecked_known_at"),
         "entries": len(plan["entries"]),
         "variants": plan["variants"],
         "spec_fnv64": ld.get("spec_fnv64"),
@@ -763,6 +932,8 @@ def main(argv=None):
     f.add_argument("--feature", required=True)
     f.add_argument("--out", required=True)
     f.add_argument("--probe", default="error", choices=["error", "warn", "off"])
+    f.add_argument("--allow-unchecked", action="store_true", help="run a feature whose known_at is not checked (a values.csv without asof_ms, PROBE=warn|off); the answer and the ledger carry «UNCHECKED known_at»")
+    f.add_argument("--wt-controls", type=int, default=0, help="stake-weight mode: this many shuffled copies of each column (within window and 30-day stratum) go along as the placebo of the weight")
     f.add_argument("--allow-native-names", action="store_true", help="a feature column may carry the name of a native column (the byte-equality proof does)")
     f.set_defaults(fn=cmd_feat)
     p = sp.add_parser("plan")
@@ -773,6 +944,7 @@ def main(argv=None):
     p.add_argument("--qs", default="25 50 75")
     p.add_argument("--ops", default="hi lo")
     p.add_argument("--fu", default="1")
+    p.add_argument("--plan", default="mask", choices=["mask", "wt"], help="mask: the feature is a filter (entries with `fa fo fv`); wt: the feature is a stake weight in [0, 1] (axis `wt`)")
     p.set_defaults(fn=cmd_plan)
     r = sp.add_parser("answer")
     r.add_argument("--run", required=True)

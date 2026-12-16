@@ -1,0 +1,23 @@
+# wall runs: feature mkt_state.py set u16 runs 10 threads 8 host srWmGAc0FI21nWLMQXs1 load at start 12.92 7.17 7.85 nproc 8 2026-12-16T00:36:52Z
+nulls on run 1 wall 19.52 s | setup 0.49 feature 0.40 import 4.36 plan 0.32 sweep 13.59 answer 0.35 | idle 82 % | lock wait 0.05 s | load 14.43
+nulls on run 2 wall 21.49 s | setup 0.49 feature 0.31 import 4.60 plan 0.38 sweep 15.27 answer 0.41 | idle 84 % | lock wait 0.06 s | load 16.20
+nulls on run 3 wall 13.22 s | setup 0.32 feature 0.33 import 2.87 plan 0.30 sweep 8.84 answer 0.53 | idle 71 % | lock wait 0.07 s | load 15.55
+nulls on run 4 wall 13.68 s | setup 0.45 feature 0.49 import 2.79 plan 0.27 sweep 9.27 answer 0.40 | idle 70 % | lock wait 0.04 s | load 15.55
+nulls on run 5 wall 14.95 s | setup 0.41 feature 0.39 import 3.15 plan 0.28 sweep 10.27 answer 0.43 | idle 73 % | lock wait 0.04 s | load 15.32
+nulls on run 6 wall 20.26 s | setup 0.37 feature 0.44 import 3.58 plan 0.35 sweep 15.13 answer 0.38 | idle 83 % | lock wait 0.07 s | load 16.15
+nulls on run 7 wall 17.43 s | setup 0.33 feature 0.32 import 4.29 plan 0.27 sweep 11.84 answer 0.37 | idle 76 % | lock wait 0.09 s | load 16.90
+nulls on run 8 wall 20.75 s | setup 0.39 feature 0.32 import 4.28 plan 0.38 sweep 14.93 answer 0.44 | idle 84 % | lock wait 0.04 s | load 18.56
+nulls on run 9 wall 22.00 s | setup 0.41 feature 0.41 import 3.81 plan 0.41 sweep 16.26 answer 0.68 | idle 83 % | lock wait 0.06 s | load 19.48
+nulls on run 10 wall 15.03 s | setup 0.34 feature 0.41 import 4.39 plan 0.43 sweep 9.00 answer 0.46 | idle 67 % | lock wait 0.05 s | load 18.77
+nulls off run 1 wall 12.18 s | setup 0.35 feature 0.34 import 1.81 plan 0.32 sweep 8.91 answer 0.44 | idle 66 % | lock wait 0.04 s | load 17.60
+nulls off run 2 wall 125.59 s | setup 0.42 feature 0.42 import 3.57 plan 0.34 sweep 120.38 answer 0.44 | idle 58 % | lock wait 113.29 s | load 12.16
+nulls off run 3 wall 10.57 s | setup 0.47 feature 0.47 import 1.96 plan 0.35 sweep 6.96 answer 0.35 | idle 66 % | lock wait 0.08 s | load 12.44
+nulls off run 4 wall 57.91 s | setup 0.34 feature 0.33 import 2.13 plan 0.31 sweep 54.40 answer 0.37 | idle 66 % | lock wait 47.23 s | load 11.94
+nulls off run 5 wall 41.64 s | setup 0.38 feature 0.45 import 3.41 plan 0.46 sweep 36.44 answer 0.47 | idle 53 % | lock wait 29.72 s | load 11.60
+nulls off run 6 wall 129.48 s | setup 0.42 feature 0.43 import 1.84 plan 0.47 sweep 125.90 answer 0.39 | idle 62 % | lock wait 119.75 s | load 12.71
+nulls off run 7 wall 99.22 s | setup 0.39 feature 0.37 import 2.97 plan 0.35 sweep 94.55 answer 0.57 | idle 35 % | lock wait 88.71 s | load 11.23
+nulls off run 8 wall 158.32 s | setup 0.42 feature 0.39 import 1.91 plan 0.44 sweep 154.71 answer 0.43 | idle 45 % | lock wait 151.18 s | load 7.44
+nulls off run 9 wall 7.29 s | setup 0.42 feature 0.33 import 1.32 plan 0.47 sweep 4.28 answer 0.45 | idle 42 % | lock wait 0.05 s | load 7.72
+nulls off run 10 wall 7.92 s | setup 0.39 feature 0.49 import 1.70 plan 0.33 sweep 4.46 answer 0.54 | idle 29 % | lock wait 0.05 s | load 7.89
+SUMMARY nulls on: 10 runs; wall save->answer as measured: min 13.22, median 17.43, max 22.00 s; without the lock wait: min 13.15, median 17.34, max 21.94 s; runs that waited for the engine lock over 1 s: 0
+SUMMARY nulls off: 10 runs; wall save->answer as measured: min 7.29, median 41.64, max 158.32 s; without the lock wait: min 7.14, median 10.49, max 12.30 s; runs that waited for the engine lock over 1 s: 6

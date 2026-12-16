@@ -5,18 +5,21 @@
 #   feature.py   `def feature(w): return {name: array}` over the signals of ONE window (`w.sym`, `w.sig_ms`, `w.sig_epoch_ms`, `w.cols[name]` of the native columns known at the signal; rows sorted by time);
 #                optional `SCALE = {name: int}`; an optional `asof_ms` array (the time of the last datum used, same ms as `sig_ms`) is checked by the importer against the signal. See examples/.
 #   feature.rs   a snippet `fn feature(w: &Win) -> Vec<(String, Vec<f64>)>` (host: rs_host.rs, compiled with `rustc -O`, no cargo, no engine crate; `// SCALE: name=int`)
-#   values.csv   `window,sym,sig_ms|sig_epoch_ms,<name>…[,asof_ms]` computed anywhere
+#   values.csv   `window,sym,sig_ms|sig_epoch_ms,<name>…,asof_ms` computed anywhere; `asof_ms` (the time of the last datum used) is REQUIRED: without it nothing shows the value was known at the signal and the run is refused
 #
 # Steps (the answer card prints each wall):  setup (cached per set: the signals + native columns exported by `xcols --ftab-cols`)  →  feature (compute outside the engine, the prefix probe for look-ahead, the
 # engine's ftab files)  →  import (`xcols --from-ftab`, one process a window, into `xcols.<tag>` beside links to the set's tables; the set's own files are never changed)  →  plan (entries: the base config `a` +
 # `from=a … fa=<column> fo=<hi|lo> fv=<quantile value>` mask lines; spec = the set's screening spec + `en = all`)  →  sweep (`breakout xgrid --entries`, the engine lock, the nulls built in)  →  answer.
 #
-# env: SET (vf5)  BIN (/data/tk1115/alpha-l-plain)  THREADS (8)  QS (25 50 75: the quantiles of a threshold)  OPS (hi lo: `hi` keeps value <= fv, `lo` keeps value >= fv)  FU (1)  PROBE (error|warn|off)
+#   PLAN=wt     the feature is a STAKE WEIGHT in [0, 1] (the engine's axis `wt`: money of a trade = the engine's net x the weight; a value above 1 is leverage and refused) instead of a mask; the sweep walks the weights `one` + each column
+#                + WT_CTRL (19) shuffled copies of each column (the values permuted among the signals of a window and 30-day stratum: the placebo, printed under the table); no mask, the engine's nulls off
+# env: SET (vf5)  BIN (/data/tk1115/alpha-l-plain)  THREADS (8)  QS (25 50 75: the quantiles of a threshold)  OPS (hi lo: `hi` keeps value <= fv, `lo` keeps value >= fv)  FU (1)  PROBE (error; warn|off need ALLOW_UNCHECKED=1)
+#      ALLOW_UNCHECKED=1 (run a feature whose known_at is not checked: a values.csv without asof_ms, PROBE=warn|off; the answer header and the ledger line say «UNCHECKED known_at»)
 #      NULL_DRAWS (400: the sign-flip null with re-selection)  SIGNULL_DRAWS (400: the same-count month-stratified null of the mask axis)  SIGNULL_CELLS (8: best rows it judges)  TAG  WORKROOT
 #      NO_LOCK=1 (skip the engine lock)  PRIORITY (speed: a lane sweep is seconds, it goes before waiting research jobs)  ALLOW_NATIVE=1 (a feature column may carry a native name: the proofs)  NATIVE=1 (link the
 #      native columns into the run's tables)  NO_NULL=1 (null draws 0)
 set -uo pipefail
-case "${1:-}" in -h | --help | "") sed -n '2,17p' "$0" | cut -c3-; exit 2 ;; esac
+case "${1:-}" in -h | --help | "") sed -n '2,20p' "$0" | cut -c3-; exit 2 ;; esac
 [ -f "$1" ] || { echo "idea: no file $1" >&2; exit 2; }
 FEATURE=$(readlink -f "$1")
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,11 +31,14 @@ stage() {  # <name>: the wall since the last stage
 fail() { echo "idea: $*" >&2; exit 2; }
 
 SET=${SET:-vf5}; . "$HERE/sets/$SET.sh" || fail "no set $SET (sets/$SET.sh)"
+PLAN=${PLAN:-mask}; WT_CTRL=${WT_CTRL:-19}
+case "$PLAN" in mask | wt) ;; *) fail "PLAN=$PLAN: mask or wt" ;; esac
 BIN=${BIN:-/data/tk1115/alpha-l-plain}; [ -x "$BIN" ] || fail "no binary $BIN (BIN=…)"
 THREADS=${THREADS:-8}; WORKROOT=${WORKROOT:-/data/tk1115/work}; PROBE=${PROBE:-error}
 QS=${QS:-25 50 75}; OPS=${OPS:-hi lo}; FU=${FU:-1}
 NULL_DRAWS=${NULL_DRAWS:-400}; SIGNULL_DRAWS=${SIGNULL_DRAWS:-400}; SIGNULL_CELLS=${SIGNULL_CELLS:-8}
 [ "${NO_NULL:-0}" = 1 ] && { NULL_DRAWS=0; SIGNULL_DRAWS=0; }
+[ "$PLAN" = wt ] && { NULL_DRAWS=0; SIGNULL_DRAWS=0; }   # no mask axis to draw, and the engine's sign-flip null was not exercised with weights (TK-1114 part S): the placebo of a weight is its shuffled controls
 ENGINE_LOCK_SH=${ENGINE_LOCK_SH:-/data/tk1107c/code/tk1054/engine-lock.sh}
 LIB="python3 $HERE/idea_lib.py"
 SETDIR=$WORKROOT/$SET; IN=$SETDIR/in; mkdir -p "$IN"
@@ -54,7 +60,7 @@ fi
 stage setup
 
 # ── feature: outside the engine ──
-FEAT_ARGS=(--probe "$PROBE"); [ "${ALLOW_NATIVE:-0}" = 1 ] && FEAT_ARGS+=(--allow-native-names)
+FEAT_ARGS=(--probe "$PROBE"); [ "${ALLOW_NATIVE:-0}" = 1 ] && FEAT_ARGS+=(--allow-native-names); [ "${ALLOW_UNCHECKED:-0}" = 1 ] && FEAT_ARGS+=(--allow-unchecked); [ "$PLAN" = wt ] && FEAT_ARGS+=(--wt-controls "$WT_CTRL")
 $LIB feat --tables "$SETDIR/tables.tsv" --indir "$IN" --feature "$FEATURE" --out "$RUN/ftab" "${FEAT_ARGS[@]}" || exit $?
 stage feature
 
@@ -72,7 +78,7 @@ printf '%s\n' $SET_WINDOWS | xargs -P "$THREADS" -I{} bash -c 'imp_one {}'
 stage import
 
 # ── plan ──
-$LIB plan --run "$RUN" --tables "$SETDIR/tables.tsv" --base-line-file "$SET_BASE_LINE_FILE" --spec "$SET_SPEC" --qs "$QS" --ops "$OPS" --fu "$FU" || exit $?
+$LIB plan --run "$RUN" --tables "$SETDIR/tables.tsv" --base-line-file "$SET_BASE_LINE_FILE" --spec "$SET_SPEC" --qs "$QS" --ops "$OPS" --fu "$FU" --plan "$PLAN" || exit $?
 stage plan
 
 # ── sweep: the masked sweep with the nulls built in; the engine lock (one engine run at a time on srv) ──
