@@ -1,0 +1,41 @@
+lock held (2026-12-16T21:46:18Z, mode exclusive), load: 3.15 4.37 5.61
+== item 1: old vs new binary on the gate lists
+y08 listA: old 194 files, new 194 files, EQUAL (old wall 35.7 s)
+y08 listB: old 66 files, new 66 files, EQUAL (old wall 7.9 s)
+n1 listA: old 194 files, new 194 files, EQUAL (old wall 8.3 s)
+n1 listB: old 66 files, new 66 files, EQUAL (old wall 5.3 s)
+wb listA: old 194 files, new 194 files, EQUAL (old wall 67.8 s)
+wb listB: old 66 files, new 66 files, EQUAL (old wall 11.8 s)
+fwd listA: old 194 files, new 194 files, EQUAL (old wall 9.9 s)
+fwd listB: old 66 files, new 66 files, EQUAL (old wall 5.5 s)
+guard equiv: new 6afe3bd6 old 936e8820 8 pairs 1040 files md5-equal, digest 307113f5bbfea4f37ab56bb162723ce5
+== axes gate, side short, binary /data/tk1116/gcl/alpha-grid-par2
+память исходов: ходов 140, из памяти 71, различных 69, G по ходам 2.029, G по удержанию 1.665, сверено 2 (каждое 50-е попадание), расхождений 0
+готово: наборов 8, клеток 128, 5.5 с
+tick-store: hit 77 miss 0 written 0 skipped 0 bad 0 write_err 0, объём 52.52 ГБ, из записанного: блок количества 0.00 МБ, строк 0 (только чтение)
+память в конце: сейчас 3.01 ГБ, пик 3.01 ГБ
+axes gate n1 side short: cells 128 (with trades 79), differences 0, trades in total 427, max |sum diff| 2.27e-06, segs [(20, 25), (26, 30)]
+per value: natr_min 0.4: 93 cells / 65 with trades / 394 trades; natr_min 0.6: 12 cells / 7 with trades / 21 trades; natr_min 0.8: 14 cells / 7 with trades / 12 trades; natr_min 1.0: 9 cells / 0 with trades / 0 trades; t1h 0.1: 9 cells / 7 with trades / 73 trades; t1h 0.25: 9 cells / 8 with trades / 74 trades; t1h 0.6: 67 cells / 37 with trades / 139 trades; t1h 1: 11 cells / 7 with trades / 64 trades; t1h 2: 8 cells / 7 with trades / 44 trades; t1h 5: 12 cells / 6 with trades / 18 trades; t1h 10: 12 cells / 7 with trades / 15 trades; t24 20: 82 cells / 60 with trades / 389 trades; t24 200: 13 cells / 8 with trades / 22 trades; t24 500: 10 cells / 6 with trades / 11 trades; t24 1000: 13 cells / 5 with trades / 5 trades; t24 2000: 10 cells / 0 with trades / 0 trades
+wall axes short n1 9.9 s
+память исходов: ходов 464, из памяти 200, различных 264, G по ходам 1.758, G по удержанию 1.537, сверено 4 (каждое 50-е попадание), расхождений 0
+готово: наборов 8, клеток 128, 7.7 с
+tick-store: hit 273 miss 0 written 0 skipped 0 bad 0 write_err 0, объём 0.00 ГБ, из записанного: блок количества 0.00 МБ, строк 0
+память в конце: сейчас 3.68 ГБ, пик 3.68 ГБ
+axes gate y08 side short: cells 128 (with trades 106), differences 0, trades in total 1805, max |sum diff| 2.03e-05, segs [(20, 35), (36, 50)]
+per value: natr_min 0.4: 93 cells / 84 with trades / 1720 trades; natr_min 0.6: 12 cells / 11 with trades / 70 trades; natr_min 0.8: 14 cells / 6 with trades / 9 trades; natr_min 1.0: 9 cells / 5 with trades / 6 trades; t1h 0.1: 9 cells / 9 with trades / 248 trades; t1h 0.25: 9 cells / 9 with trades / 249 trades; t1h 0.6: 67 cells / 50 with trades / 572 trades; t1h 1: 11 cells / 11 with trades / 244 trades; t1h 2: 8 cells / 8 with trades / 214 trades; t1h 5: 12 cells / 9 with trades / 162 trades; t1h 10: 12 cells / 10 with trades / 116 trades; t24 20: 82 cells / 75 with trades / 1534 trades; t24 200: 13 cells / 12 with trades / 142 trades; t24 500: 10 cells / 8 with trades / 82 trades; t24 1000: 13 cells / 11 with trades / 47 trades; t24 2000: 10 cells / 0 with trades / 0 trades
+wall axes short y08 14.2 s
+== axes gate, side long, binary /data/tk1116/gcl/alpha-grid-par3
+память исходов: ходов 169, из памяти 87, различных 82, G по ходам 2.061, G по удержанию 1.152, сверено 2 (каждое 50-е попадание), расхождений 0
+готово: наборов 8, клеток 128, 7.3 с
+tick-store: hit 94 miss 0 written 0 skipped 0 bad 0 write_err 0, объём 52.52 ГБ, из записанного: блок количества 0.00 МБ, строк 0 (только чтение)
+память в конце: сейчас 3.12 ГБ, пик 3.12 ГБ
+axes gate n1 side long: cells 128 (with trades 94), differences 0, trades in total 614, max |sum diff| 1.51e-05, segs [(20, 25), (26, 30)]
+per value: natr_min 0.4: 93 cells / 72 with trades / 534 trades; natr_min 0.6: 12 cells / 9 with trades / 48 trades; natr_min 0.8: 14 cells / 7 with trades / 24 trades; natr_min 1.0: 9 cells / 6 with trades / 8 trades; t1h 0.1: 9 cells / 8 with trades / 101 trades; t1h 0.25: 9 cells / 8 with trades / 101 trades; t1h 0.6: 67 cells / 51 with trades / 207 trades; t1h 1: 11 cells / 8 with trades / 89 trades; t1h 2: 8 cells / 6 with trades / 59 trades; t1h 5: 12 cells / 6 with trades / 38 trades; t1h 10: 12 cells / 7 with trades / 19 trades; t24 20: 82 cells / 67 with trades / 579 trades; t24 200: 13 cells / 7 with trades / 10 trades; t24 500: 10 cells / 6 with trades / 8 trades; t24 1000: 13 cells / 8 with trades / 10 trades; t24 2000: 10 cells / 6 with trades / 7 trades
+wall axes long n1 13.2 s
+память исходов: ходов 480, из памяти 225, различных 255, G по ходам 1.882, G по удержанию 1.285, сверено 5 (каждое 50-е попадание), расхождений 0
+готово: наборов 8, клеток 128, 7.8 с
+tick-store: hit 322 miss 0 written 0 skipped 0 bad 0 write_err 0, объём 0.00 ГБ, из записанного: блок количества 0.00 МБ, строк 0
+память в конце: сейчас 3.70 ГБ, пик 3.70 ГБ
+axes gate y08 side long: cells 128 (with trades 98), differences 0, trades in total 1597, max |sum diff| 9.87e-06, segs [(20, 35), (36, 50)]
+per value: natr_min 0.4: 93 cells / 76 with trades / 1511 trades; natr_min 0.6: 12 cells / 9 with trades / 47 trades; natr_min 0.8: 14 cells / 7 with trades / 21 trades; natr_min 1.0: 9 cells / 6 with trades / 18 trades; t1h 0.1: 9 cells / 8 with trades / 234 trades; t1h 0.25: 9 cells / 9 with trades / 236 trades; t1h 0.6: 67 cells / 45 with trades / 461 trades; t1h 1: 11 cells / 9 with trades / 225 trades; t1h 2: 8 cells / 8 with trades / 200 trades; t1h 5: 12 cells / 9 with trades / 141 trades; t1h 10: 12 cells / 10 with trades / 100 trades; t24 20: 82 cells / 77 with trades / 1435 trades; t24 200: 13 cells / 10 with trades / 116 trades; t24 500: 10 cells / 7 with trades / 37 trades; t24 1000: 13 cells / 3 with trades / 8 trades; t24 2000: 10 cells / 1 with trades / 1 trades
+wall axes long y08 13.9 s

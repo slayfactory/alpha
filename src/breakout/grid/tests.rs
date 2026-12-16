@@ -161,7 +161,7 @@ fn row_with(sigs: [Option<(u32, i64)>; MAXE]) -> Row {
 
 #[test]
 fn steps_of_e_share_a_slot_by_tick_and_by_zone_unless_the_outcome_is_zone_blind() {
-    let thr = Thr::new();
+    let thr = Thr::on(&Axes::default());
     // три ступени e с одним тиком 7 и разными зонами, четвёртая — другой тик
     let row = || {
         row_with([
@@ -381,7 +381,7 @@ fn cells_list_accepts_dump_format_and_dedups() {
         "ok",
         "# список\nA_1 L0 3 2 3 3 0 1\nL0 3 2 3 3 0 1\nL0 0 2 3 3 0 1\n\nL3 4 3 0 0 2 15\n",
     );
-    let m = load_cells(&p, 5).expect("разбор");
+    let m = load_cells(&p, 5, &Axes::default()).expect("разбор");
     let _ = fs::remove_file(&p);
     assert_eq!(m.len(), 2);
     assert_eq!(m["L0"], vec![[3, 2, 3, 3, 0, 1], [0, 2, 3, 3, 0, 1]]);
@@ -405,7 +405,7 @@ fn cells_list_rejects_bad_lines() {
         ("empty", "# нет клеток\n\n", 5),
     ] {
         let p = cells_file(name, text);
-        let r = load_cells(&p, ne);
+        let r = load_cells(&p, ne, &Axes::default());
         let _ = fs::remove_file(&p);
         assert!(r.is_err(), "{name}: должна быть ошибка");
     }
@@ -426,4 +426,172 @@ fn cell_job_masks_cover_listed_cells_only() {
     assert_eq!(j.em.iter().map(|m| m.count_ones()).sum::<u32>(), 1);
     assert_eq!(j.em[3] >> 2 & 1, 1);
     assert_eq!(j.em[3] >> 1 & 1, 0);
+}
+
+fn rk(rn: u8, r1: u8, r24: u8, w: i32, setok: bool, drop: bool) -> Ent {
+    Ent {
+        ms: 0,
+        slot: 0,
+        lid: 0,
+        w,
+        sym: 0,
+        rn,
+        r1,
+        r24,
+        setok,
+        drop,
+    }
+}
+
+/// `in_pass`: ранги порогов строго больше индексов (ранг = число порогов ≤ значения), окно варианта (30, 240) — минуты от экстремума и `setok`, отброшенная — только при `fu = 1`.
+#[test]
+fn in_pass_is_the_cell_filter() {
+    let e = rk(4, 4, 1, 100, true, false);
+    assert!(in_pass(&e, 3, 3, 0, 0, false)); // ранги 4 > 3, 4 > 3, 1 > 0; окно выключено
+    assert!(!in_pass(&e, 4, 3, 0, 0, false)); // natr: ранг 4 не больше индекса 4
+    assert!(!in_pass(&e, 3, 4, 0, 0, false));
+    assert!(!in_pass(&e, 3, 3, 1, 0, false));
+    assert!(in_pass(&e, 3, 3, 0, 1, false)); // окно 1 = fw 30, fx 240: w = 100 внутри
+    assert!(!in_pass(&rk(4, 4, 1, 20, true, false), 3, 3, 0, 1, false)); // раньше fw
+    assert!(!in_pass(&rk(4, 4, 1, 300, true, false), 3, 3, 0, 1, false)); // позже fx
+    assert!(!in_pass(&rk(4, 4, 1, 100, false, false), 3, 3, 0, 1, false)); // набор уровня ещё не создан
+    assert!(in_pass(&rk(4, 4, 1, 300, false, false), 3, 3, 0, 0, false)); // без окна `setok` и `w` не читаются
+    let d = rk(4, 4, 1, 100, true, true);
+    assert!(!in_pass(&d, 3, 3, 0, 0, false)); // fu = 0: отброшенная выпадает
+    assert!(in_pass(&d, 3, 3, 0, 0, true)); // fu = 1: остаётся и тратит уровень
+}
+
+/// TK-1116: оси порогов — по умолчанию `NATR` / `T1H` / `T24`; свои — строго по возрастанию (и после перевода в единицы движка), положительные, не более `MAXAX`.
+#[test]
+fn threshold_axes_are_validated() {
+    assert_eq!(Axes::of(&[], &[], &[]).unwrap(), Axes::default());
+    let ax = Axes::of(
+        &[0.4, 0.6, 0.8, 1.0],
+        &[0.1, 0.25, 0.6, 1.0, 2.0, 5.0, 10.0],
+        &[20.0, 200.0, 2000.0],
+    )
+    .unwrap();
+    assert_eq!(ax.natr, vec![0.4, 0.6, 0.8, 1.0]);
+    assert_eq!(ax.t1h.len(), 7);
+    assert_eq!(ax.t24, vec![20.0, 200.0, 2000.0]);
+    // каждая ось по отдельности: пустая — по умолчанию, остальные не меняются
+    assert_eq!(Axes::of(&[0.6], &[], &[]).unwrap().t1h, T1H.to_vec());
+    for bad in [
+        vec![0.4, 0.4],
+        vec![0.6, 0.4],
+        vec![0.0, 0.4],
+        vec![-0.1, 0.4],
+        vec![f64::NAN],
+        vec![f64::INFINITY],
+    ] {
+        assert!(Axes::of(&bad, &[], &[]).is_err(), "natr {bad:?}");
+        assert!(Axes::of(&[], &bad, &[]).is_err(), "t1h {bad:?}");
+        assert!(Axes::of(&[], &[], &bad).is_err(), "t24 {bad:?}");
+    }
+    // `natr_min` — тысячные процента: 0.0004 и 0.0003 — одно значение движка
+    assert!(Axes::of(&[0.0003, 0.0004], &[], &[]).is_err());
+    let many: Vec<f64> = (1..=MAXAX + 1).map(|i| i as f64).collect();
+    assert!(Axes::of(&[], &[], &many).is_err());
+    assert!(Axes::of(&[], &[], &many[..MAXAX]).is_ok());
+}
+
+/// Пороги в единицах движка (`natr_min_pm · 1000`, `t1h_u`, `t24_u`): как разбирает ключи `params::Params::set`.
+#[test]
+fn thresholds_follow_the_given_axes_in_engine_units() {
+    let ax = Axes::of(&[0.6, 1.0], &[0.25, 10.0], &[200.0, 2000.0]).unwrap();
+    let thr = Thr::on(&ax);
+    let base = Params::base();
+    let mut p = base.clone();
+    for (k, v) in [("natr_min", "0.6"), ("t1h", "0.25"), ("t24", "200")] {
+        p.set(k, v).unwrap();
+    }
+    assert_eq!(thr.natr[0], p.sig.natr_min_pm * 1000);
+    assert_eq!(thr.t1h[0], p.sig.t1h_u);
+    assert_eq!(thr.t24[0], p.sig.t24_u);
+    p.set("t1h", "10").unwrap();
+    p.set("t24", "2000").unwrap();
+    assert_eq!(thr.t1h[1], p.sig.t1h_u);
+    assert_eq!(thr.t24[1], p.sig.t24_u);
+    let d = Thr::on(&Axes::default());
+    assert_eq!(d.natr.len(), NATR.len());
+    assert_eq!(d.t1h.len(), T1H.len());
+    assert_eq!(d.t24.len(), T24.len());
+}
+
+/// Ранг по новой оси: клетка с индексом `i` берёт запись, чьё значение достигло порога `i` (`ранг > i`), порог — значение оси.
+#[test]
+fn rank_on_a_given_axis_counts_thresholds_reached() {
+    let ax = Axes::of(&[], &[0.25, 1.0, 10.0], &[]).unwrap();
+    let thr = Thr::on(&ax);
+    let at = |x: f64| rank(pu(x), &thr.t1h);
+    assert_eq!(
+        (at(0.2), at(0.25), at(0.9), at(1.0), at(10.0), at(11.0)),
+        (0, 1, 1, 2, 3, 3)
+    );
+}
+
+/// Индексы списка клеток проверяются по осям запуска: индекс 5 есть на оси из 7 значений и вне стандартной из 5.
+#[test]
+fn cells_list_follows_the_given_threshold_axes() {
+    let ax = Axes::of(
+        &[0.4, 0.6, 0.8, 1.0],
+        &[0.1, 0.25, 0.6, 1.0, 2.0, 5.0, 10.0],
+        &[20.0, 200.0, 500.0, 1000.0, 2000.0],
+    )
+    .unwrap();
+    let p = cells_file("axes", "L0 3 2 3 6 4 1\nL0 3 2 0 5 0 1\n");
+    let m = load_cells(&p, 5, &ax).expect("индексы на своих осях");
+    let _ = fs::remove_file(&p);
+    assert_eq!(m["L0"], vec![[3, 2, 3, 6, 4, 1], [3, 2, 0, 5, 0, 1]]);
+    for (name, text) in [
+        ("n4", "L0 3 2 4 0 0 1\n"),
+        ("t7", "L0 3 2 0 7 0 1\n"),
+        ("t24_5", "L0 3 2 0 0 5 1\n"),
+    ] {
+        let p = cells_file(name, text);
+        let r = load_cells(&p, 5, &ax);
+        let _ = fs::remove_file(&p);
+        assert!(r.is_err(), "{name}: индекс вне своей оси");
+    }
+    // на стандартных осях те же строки — вне оси
+    let p = cells_file("dflt", "L0 3 2 0 5 0 1\n");
+    let r = load_cells(&p, 5, &Axes::default());
+    let _ = fs::remove_file(&p);
+    assert!(r.is_err());
+}
+
+/// Ключи клетки в строке `breakout tick` берут значения осей запуска; на стандартных осях — как `cell_keys`.
+#[test]
+fn cell_keys_follow_the_given_threshold_axes() {
+    let ax = Axes::of(&[0.4, 0.6], &[0.1, 10.0], &[20.0, 2000.0]).unwrap();
+    assert_eq!(
+        cell_keys_ax(&E, &ax, [3, 2, 1, 1, 1, 1]),
+        "e=0.2 e2=0.05 natr_min=0.6 t1h=10 t24=2000 fw=30 fx=240"
+    );
+    assert_eq!(
+        cell_keys_ax(&E, &Axes::default(), [3, 2, 1, 3, 0, 0]),
+        cell_keys(3, 2, 1, 3, 0, 0)
+    );
+}
+
+/// TK-1116 (`--side`): `short` / `long`, прочее — отказ; дамп клетки называется как у `breakout tick`.
+#[test]
+fn side_option_and_dump_file() {
+    assert!(matches!(side_of("short"), Ok(Side::Short)));
+    assert!(matches!(side_of("long"), Ok(Side::Long)));
+    for bad in ["", "Short", "both", "buy"] {
+        assert!(side_of(bad).is_err(), "{bad}");
+    }
+    assert_eq!(dump_file(Side::Short), "short-trades.csv");
+    assert_eq!(dump_file(Side::Long), "long-trades.csv");
+}
+
+/// verifier TK-1116: ключ `sw` в списке клеток — отказ (отметка «уровень израсходован» одна на `(монета, уровень)`, сметание и родитель делили бы её); без `sw` — пропуск.
+#[test]
+fn list_mode_refuses_the_sweep_rule() {
+    let mut p = Params::base();
+    assert!(list_mode_refusal("L0", &p).is_ok());
+    p.sig.sw = 1;
+    let e = list_mode_refusal("L0", &p).unwrap_err().to_string();
+    assert!(e.contains("L0") && e.contains("sw=1"), "{e}");
 }

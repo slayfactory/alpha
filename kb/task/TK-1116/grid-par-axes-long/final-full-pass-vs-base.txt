@@ -1,0 +1,4 @@
+y08 base full 197 files, par4 full 197 files, EQUAL 
+n1 base full 197 files, par4 full 197 files, EQUAL 
+wb base full 197 files, par4 full 197 files, EQUAL 
+fwd base full 197 files, par4 full 197 files, EQUAL 

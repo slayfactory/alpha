@@ -175,6 +175,18 @@ pub enum BreakoutCommand {
         /// TK-1116: список клеток (строка `[метка] <id набора> e e2 natr t1h t24 win`, индексы осей, формат `--dump`): считаются только они, наборы без клеток пропущены; без списка — все клетки.
         #[arg(long)]
         cells: Option<PathBuf>,
+        /// TK-1116: ось natr_min, значения через запятую по возрастанию (не более 16, > 0); по умолчанию 0.1,0.2,0.3,0.4. Оси пишутся в `axes.json`; индексы `--cells` / `--dump` — по этим осям.
+        #[arg(long, value_delimiter = ',')]
+        natr_axis: Vec<f64>,
+        /// TK-1116: ось t1h (по умолчанию 0.3,0.4,0.5,0.6,0.7), как `--natr-axis`.
+        #[arg(long, value_delimiter = ',')]
+        t1h_axis: Vec<f64>,
+        /// TK-1116: ось t24 (по умолчанию 20,50,100; значения > 0: `t24 = 0` в движке — правило выключено), как `--natr-axis`.
+        #[arg(long, value_delimiter = ',')]
+        t24_axis: Vec<f64>,
+        /// TK-1116: сторона сделок `short` (по умолчанию) или `long`; одна сторона на запуск (`P42_SIDES` у `breakout tick`). Дамп клетки — `<сторона>-trades.csv`.
+        #[arg(long, default_value = "short")]
+        side: String,
     },
     /// TK-1108: the grid engine — exit × portfolio variants (hundreds of millions in one run) over per-signal tables that `breakout tick` writes with `P42_XTABLE=<dir>`
     /// (`kb/task/TK-1108/format.md`). `--check` compares the table's base config with the engine's own outcomes, `--parity` writes per-trade files of the `--variants` cell lines.
@@ -671,7 +683,12 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             ftab,
             e_axis,
             cells,
+            natr_axis,
+            t1h_axis,
+            t24_axis,
+            side,
         } => {
+            let side = super::grid::side_of(&side)?;
             let mut sg = Vec::new();
             for s in &segs {
                 let (a, b) = s
@@ -701,6 +718,10 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
                 ftab,
                 e_axis,
                 cells,
+                natr_axis,
+                t1h_axis,
+                t24_axis,
+                side,
             })
         }
         BreakoutCommand::Xgrid {
