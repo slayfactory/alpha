@@ -435,6 +435,47 @@ class Prompt(unittest.TestCase):
         done = "Delegated task y (z) in child thread t [completed]:\nDONE"  # the coordinator's notice of a finished child: 300k
         self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": done}))
 
+    def _native_child(self, tokens, aid="a1"):
+        """A session transcript with a subagent file beside it (the Claude Code layout); returns the PreToolUse payload of the subagent."""
+        root = tempfile.mkdtemp()
+        main = os.path.join(root, "sess.jsonl")
+        open(main, "w", encoding="utf-8").write(json.dumps(user("coordinator")) + "\n")
+        sub = os.path.join(root, "sess", "subagents")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "agent-%s.jsonl" % aid), "w", encoding="utf-8") as f:
+            f.write(json.dumps(assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": tokens})) + "\n")
+        return {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}, "transcript_path": main, "agent_id": aid}
+
+    def test_native_subagent_over_265k_gets_the_note_once(self):  # item 6: a native subagent never gets UserPromptSubmit
+        state = tempfile.mkdtemp()
+        with mock.patch.dict(os.environ, {H.CTX_STATE_ENV: state}):
+            low = self._native_child(250_000)
+            self.assertIsNone(H.on_pretool(low))  # 250k: silent
+            self.assertEqual(os.listdir(state), [])
+            d = self._native_child(270_000)
+            out = H.on_pretool(d)["hookSpecificOutput"]
+            self.assertEqual(out["hookEventName"], "PreToolUse")
+            self.assertNotIn("permissionDecision", out)  # a note, never a refusal
+            for w in ("270k", "265k", "commit", "Next", "not done: context 265k, resume from card"):
+                self.assertIn(w, out["additionalContext"])
+            self.assertIsNone(H.on_pretool(d))  # once per child, not on every tool call
+            d2 = self._native_child(300_000, aid="a2")
+            self.assertIn("300k", H.on_pretool(d2)["hookSpecificOutput"]["additionalContext"])  # another child: its own note
+            self.assertEqual(sorted(os.listdir(state)), ["a1", "a2"])
+
+    def test_native_subagent_note_needs_its_own_transcript(self):
+        state = tempfile.mkdtemp()
+        with mock.patch.dict(os.environ, {H.CTX_STATE_ENV: state}):
+            big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 280_000}))  # the COORDINATOR's transcript
+            self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"},
+                                            "transcript_path": big, "agent_id": "a9"}))  # no subagent file: nothing
+            main = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 280_000}))
+            self.assertIsNone(H.on_pretool({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}, "transcript_path": main}))  # the coordinator: no agent_id
+            self.assertEqual(os.listdir(state), [])
+
+    def test_native_subagent_note_survives_the_fast_exit(self):
+        self.assertIn('"agent_id"', H._TRIGGERS)  # a PreToolUse line with agent_id must not leave before the handler
+
     def test_child_result_injects_nothing(self):  # owner 13.12: injected reminder text is a text rule
         self.assertIsNone(H.on_prompt({"prompt": "<task-notification>done</task-notification>"}))
         self.assertIsNone(H.on_prompt({"prompt": "посчитай что-нибудь"}))

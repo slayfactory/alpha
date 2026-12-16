@@ -26,7 +26,7 @@ import sys
 
 _RAW = None
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
-_TRIGGERS = ('"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push", "send_to_user")
+_TRIGGERS = ('"agent_id"', '"timeout"', '"Agent"', '"Task"', "delegate_task", "t3_thread_launch", "create_threads", "claude-artifacts", "push", "send_to_user")
 _LAND_TRIGGERS = ("git", "land", "claude/*", "claude\\\\*")
 if __name__ == "__main__":
     _RAW = sys.stdin.read()
@@ -959,6 +959,48 @@ def on_prompt(d):
     return None
 
 
+CTX_STATE_ENV = "WORKFLOW_CTX_STATE"  # a directory: one empty file per child agent_id that already got the context note (tests point it at a temp dir)
+
+
+def child_transcript(d):
+    """The transcript of a native subagent (payload with agent_id): `agent_transcript_path` when the payload has it, else
+    <dir of transcript_path>/<session>/subagents/agent-<agent_id>.jsonl (the layout of Claude Code). None when neither exists: the coordinator's own
+    transcript is never used for a child (it would give the coordinator's count)."""
+    aid = d.get("agent_id")
+    if not aid:
+        return None
+    cands = [d.get("agent_transcript_path")]
+    tp = d.get("transcript_path")
+    if tp:
+        cands.append(os.path.join(os.path.splitext(tp)[0], "subagents", "agent-%s.jsonl" % aid))
+    return next((c for c in cands if c and os.path.exists(c)), None)
+
+
+def child_context_note(d):
+    """PreToolUse of a native subagent (a payload with agent_id; it never gets UserPromptSubmit, so on_prompt cannot see it): once per agent_id, when
+    its own context reaches CTX_LIMIT_CHILD, a line telling it to commit, save its state and «Next» into its card and end with the context report. None
+    below the limit, on a second call, without agent_id or without a readable transcript. Never raises."""
+    try:
+        path = child_transcript(d)
+        if not path:
+            return None
+        n = context_tokens(path)
+        if n < CTX_LIMIT_CHILD:
+            return None
+        base = os.environ.get(CTX_STATE_ENV) or os.path.join(os.path.expanduser("~"), ".claude", "ctx-child-fired")
+        os.makedirs(base, exist_ok=True)
+        try:
+            os.close(os.open(os.path.join(base, re.sub(r"[^\w.-]", "_", str(d["agent_id"]))), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            return None  # already told: once per child, not on every tool call
+        k = CTX_LIMIT_CHILD // 1000
+        return (f"Context {n // 1000}k ≥ {k}k tokens. Stop new work now: commit what is done, write your state and «Next» (what is left, the exact next step) "
+                f"into your kb card `kb/task/TK-NNN.md`, then end with the final report. Its open items say «not done: context {k}k, resume from card»; "
+                f"the coordinator then starts a fresh child from the card. Do not continue the task in this context.")
+    except Exception:
+        return None
+
+
 def on_pretool(d):
     tool = d.get("tool_name") or ""
     hits = []
@@ -971,6 +1013,9 @@ def on_pretool(d):
         hits = [(limiter().BUSY_ID if why == limiter().BUSY_LINE else "child-limit", why)] if why else []
     if not hits:
         ctx = load_line(d, False) if limiter() and tool in limiter().SPAWN_NAMES else None  # (a) a child is being spawned: the load line, the idle flag is answered
+        note = child_context_note(d)  # a native subagent over CTX_LIMIT_CHILD (once)
+        if note:
+            ctx = (ctx + "\n" + note) if ctx else note
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}} if ctx else None
     log_block(d, [h[0] for h in hits])
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
