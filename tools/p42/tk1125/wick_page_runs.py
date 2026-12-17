@@ -31,7 +31,7 @@ FLOOR_PRINTS = 3.0
 OFF_Q = 0.50
 HOW = {0: "maker at the target", 1: "taker at arming", 2: "time-out taker", 3: "end of tape", 4: "cancel-and-exit taker", 5: "hard stop taker",
        6: "fade exit taker", 7: "maker at the pulled target", 8: "stall / trail cut taker", 9: "return-reaction cut taker"}
-LAYER_ORDER = ("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig", "h2", "h3", "h1")
+LAYER_ORDER = ("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig", "h2", "h3", "h1", "h4", "h5")
 
 
 # ------------------------------------------------------------------ specs and fills
