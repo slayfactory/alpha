@@ -51,8 +51,8 @@ CTR_LAT_MS = 4                   # coin_fit.LAT: the level decided at second u r
 CTR_Q = 32                       # the centre is stored in 1/32 of the minute-bar price step (quantisation <= tick / 64)
 BAND_Q = 1024                    # the band arrays are integers in units of tick / 1024 (the unit of a rung times a multiple up to 80 stays inside 0.1 tick)
 BAND_BACK = 700                  # a reaction fill's rung level is looked for on the seconds [fill - 700 s, fill] (the touch is up to 600 s earlier)
-HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23"}   # layer builders that wrote `how` = 0 (maker exit) / 3 (any other) from the fee fit, not the kernel's code
-FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
+HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23", "a9"}   # layer builders that wrote `how` = 0 (maker exit) / 3 (any other) from the fee fit, not the kernel's code
+FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
 COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots", "lg"]
 
@@ -397,6 +397,7 @@ BAND_EXTRA = {
     "h7": "Размер заявки слоя — доля напечатанного через уровень; линии — лестница v2.",
     "h2": "Покупки слоя включены не всегда (фильтр медленного центра) — линии показывают лестницу v2.",
     "h2b": "Покупки слоя включены по счёту монеты — линии показывают лестницу v2.",
+    "a9": "Слой переставляет лимит, только когда его цель сдвинулась не меньше чем на 20 % расстояния до цены, — исполненный лимит может стоять на ступени, какой она была при постановке; нарисована текущая.",
 }
 
 
