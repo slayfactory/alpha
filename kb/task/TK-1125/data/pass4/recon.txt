@@ -1,0 +1,1 @@
+reconciliation: 16 of 16 coin-days identical to the stored pass-3 events (E, T, X columns 0..5); not identical: []; events 2035, in-state twins with an entry 165, same-depth twins 167; second run identical (twins included): True

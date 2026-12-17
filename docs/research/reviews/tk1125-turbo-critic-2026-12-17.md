@@ -323,3 +323,145 @@ Speed first: n/a — nothing ran; pass 2 took 172 s for 319 coin-days on 4 shard
 - **What does not carry at these definitions.** Any coin-day (−0.06 % a fill, both sides); shorts over rises at 4–8 deviations on a moving coin; size above the exit capacity; the last-10 key as a mode switch.
 - **Next variants, outsiders included.** (1) C1 — first. (2) The state as the mode table of his last sentence: ≥ 10 % → rest in advance; 3–10 % → deep levels only (+0.09 / +0.16 % at 8 / 16 d) or virtual; < 3 % → skip; the up-side → virtual or the reverse. (3) The exit in steps or half-way to the centre — the exit queue is the thin side at 4 d. (4) 4 d as the steady line at 500 $ a limit. (5) The reverse on the up-side at 4–8 d and the return at 16 d on the same coins. (6) A lagged state and the state's age — whether «заранее» is possible at all. (7) The ≥ 30 % bucket as a small separate object (215–380 coin-hours a month). (8) A faster centre, «повторяющийся объём», the book reaction — still not built. (9) The per-coin fit of § 6 — still his actual idea, still not tested.
 - **Not checked.** The state on un-picked days; the twin by set and in state; a lagged tag; reactions by state; Bybit capacity and Bybit beyond 20 coin-days; several limits filled in one market-wide fall; queue, impact, funding, margin; the top-10 fills; any day from 14.11.2026.
+
+## Reading of pass 3 (17.12.2026; a read-only count on the stored pass-3 and pass-2 events, no tape, no new fills)
+
+Owner words: «как критик вернется - бери в разработку» · «вообще я думаю что надо поискать и те монеты где можно будет заранее выставляться на возврат. а где виртуальными лимитками».
+
+Read: pass 3 on `t3/tk1125-unpicked-count` @ 1f0d7238f (card section «Pass 3», `kb/task/TK-1125/data/pass3/unpicked-mk1.4-tk3.5.md` §§ 1–11, `draw.json`, `recon.txt`, `tools/p42/tk1125/unpicked.py`). The pass-3 report prints the concentration as shares, not as names, so one count was made here: `tools/p42/tk1125/critic_pass3.py` on the stored events `/data/tk1125/out-unp` (1 000 un-picked coin-days) and `/data/tk1125/out-armed` (pass 2), output `kb/task/TK-1125/data/pass3/critic-reading.txt` (the pass-2 re-read is quoted in P1.5). Same units as R0: % of the notional of one limit per fill, $ at a limit of X $; line A / line B as in pass 2; L 4 ms, exit armed, no stop, fees maker 1.4 / taker 3.5 inside. Intervals: 90 % percentile bootstrap, 4 000 resamples; the unit is named. Labels: измерено / модель / догадка.
+
+Questions put: (1) does the gate of § 6 / R3 hold, given the concentration, the interval method and the uncounted rows; (2) what goes into the pre-registration for 14.11 – 13.12, or which count comes first.
+
+### P0. Answer
+
+**Partly — FIX for the reading and the card, not for the pass** (draw uniform, reconciliation 8 of 8, the R3 rule decided by code as written → branch 2; that decision is right by the letter).
+
+1. **What does not hold: the thesis cell as a state effect.** 8 d buy under, range ≥ 10 % at the fill: +0.422 % a fill, 1 256 fills. 48 % of its sum is ONE coin-day, AKEUSDT 18.07.2026 (82 fills, 78 wins, +254.7 % of one limit), and on that coin-day the time-shift twin earns the same (+247.8 %): a long entered an hour away with the same exits wins as often, so the wick adds +7 of +255 there. Another 18 % is USUSDT 22.08 (25 fills, 25 wins, +97.1 %; twin −35.7 % — a real wick day). Without the best 1 / 2 / 5 / 10 coin-days: +0.235 / +0.155 / +0.101 / +0.022 %. The 10–30 % bucket — 1 164 of the 1 256 fills — is +0.339 % with those two coin-days and +0.041 % without them (−0.019 % without the best 5). The last three months (09 – 13.11): −0.007 % a fill [−0.276, +0.250], 559 fills; the first three: +0.767 % [+0.253, +1.257].
+2. **What holds: the ≥ 30 % part.** 8 d buy under, range ≥ 30 % at the fill: +1.474 % [+0.78, +2.26], 92 fills on 55 coin-days, 47 coins, 44 calendar dates; no coin-day above 13 % of the sum; 5 of 6 months; time-shift twin −0.365 %; line B at 1 000 $ +8.37 $ [+1.83, +16.31], 5 of 6 months. It repeats the pass-2 bucket (+1.758 %, 201 fills, R1) on coin-days nobody picked — the one cell of this task with a replication. With the state known 60 s BEFORE the fill: 82 fills, +1.091 % [+0.43, +1.80], 5 of 6 months, line B at 500 $ +3.19 $ [+0.22, +6.59]; 600 s before: 86 fills, +0.786 % [+0.20, +1.48].
+3. **Best working variant, found in this reading (after the look — a lead, not a result).** The plus sorts by the level's own distance from the centre in % of price — a number known before the fill — in every state: buy under, level ≥ 4 % away, all rungs, any state: **+1.416 % a fill [+0.82, +2.03], 540 fills, 6 of 6 months, best coin-day 19 %, time-shift twin −0.03 %; line B +3.06 $ a fill at a 500 $ limit [+1.27, +4.76] and +4.01 $ at 1 000 $ [+0.71, +7.24], 6 of 6 months at every size 100 … 1 000 $; last three months +0.746 % [+0.23, +1.28]**. Levels nearer than 2 % are below zero in every state (−0.01 … −0.22 %, 60 thousand fills) but one small cell (1–2 % at range ≥ 30 %: +0.29 %, 165 fills, 91 % of it one coin-day). Re-read on the stored pass-2 events, where this cut had not been looked at: day-picked 159 coin-days +0.797 % [+0.21, +1.34], 671 fills, 5 of 6 months, line B +1.66 $ at 500 $. His «свечи с очень длинными шпилями» is this number more directly than the 60-min range is.
+4. **The one caveat that changes the decision.** The 4 % cut was picked by me from 5 depth buckets × 4 states × 2 sides after seeing them, on the same 1 000 coin-days. The unseen month must not be spent on choosing between three cells (state ≥ 10 %, state ≥ 30 %, depth ≥ 4 %) when 7 575 coin-days of the seen months were never opened and cost ≈ 20 min of srv.
+5. **So: one count first (P2, «pass 4»), then the pre-registration (P3).** The protocol text can be written in parallel; pass 4 fills two fields of it (the selector and the size).
+
+Two-axis cells (labels, not closures): 8 d in state ≥ 10 % — **framed (our cut): a lead carried by two coin-days**, not distinguishable from zero in its 10–30 % part without them; the ≥ 30 % cell — **true plus at small n on seen months, replicated once**; level ≥ 4 % from the centre — **lead, found after the look, re-read once on other coin-days of the same months**.
+
+### P1. Question 1 — the gate, opened
+
+**P1.1 The sum by name (8 d buy under, range ≥ 10 % at the fill; измерено).**
+
+| coin-day | fills | sum, % of one limit | share | wins / small / big | time-shift twin sum | in-state hours ≥ 10 % | day range |
+|---|---|---|---|---|---|---|---|
+| AKEUSDT 18.07 | 82 | +254.7 | 48 % | 78 / 3 / 1 | +247.8 | 14.5 | 53.7 % |
+| USUSDT 22.08 | 25 | +97.1 | 18 % | 25 / 0 / 0 | −35.7 | 2.1 | 28.5 % |
+| BRUSDT 19.10 | 16 | +23.8 | 4 % | 14 / 1 / 1 | +3.7 | 5.6 | 69.1 % |
+| SIRENUSDT 14.06 | 18 | +21.7 | 4 % | 10 / 6 / 2 | +10.7 | 16.9 | 270.3 % |
+| BTRUSDT 22.10 | 6 | +20.9 | 4 % | 5 / 1 / 0 | −2.6 | 3.0 | 57.8 % |
+| worst: MAGMAUSDT 24.10 | 2 | −37.6 | | | | 8.1 | |
+| worst: FOLKSUSDT 23.09 | 10 | −34.5 | | | | 4.6 | |
+
+- By calendar date: 152 dates with a fill, the best 5 dates = 95 % of the sum (18.07 +252, 22.08 +157 — several coins in one market-wide fall). By coin: 211 coins, the best 5 = 85 %.
+- AKEUSDT 18.07 is a 14.5-hour in-state day; the population mean is 1.9. It is the day pick's own kind of day (R0 item 3), met once in a uniform draw. Without it the 64 coin-days with ≥ 6 in-state hours read +0.070 % a fill (391 fills); the coin-days under 6 hours +0.317 % (783 fills; +0.20 % without USUSDT 22.08). The card's sentence «about two thirds of the day-picked 8 d value … belongs to the state, not to the pick» does not follow: without that one day the un-picked value is +0.235 %, 37 % of the day-picked +0.637 %.
+- AKEUSDT's fills sit in the lowest bucket of the pass-2 last-10 key (67 of 82 at < 0.5, 15 with no history): at L 0 most of its returns come within 4 ms — the class of § 3.6 / § 6.7, a tape that jumps between the level and the centre. Whether that is a book one can rest in is **не посчитано** (the book, or the Bybit tape of the same coin-day; on the 20 shared coin-days Bybit had 0.1 % instant returns against 3–10 % on Binance).
+- Pushed the other way: trimming only the best days is a one-sided cut. Without the best 5 AND the worst 5 coin-days the cell reads +0.221 %, and it stays +0.22 … +0.25 % for 1 … 20 trimmed from each end; 287 of 442 coin-days are positive. The body is positive at tiny size; it is not positive at a size: line B without the best 5 coin-days +0.03 $ a fill at 100 $, −0.06 at 200 $, −0.63 at 500 $, −1.99 at 1 000 $.
+- By month, all | without the best 5 coin-days (% of one limit): +95 | +73 · +263 | +8 · +176 | +79 · −12 | −12 · +9 | −36 · −0.6 | −0.6 → 4 of 6 | 3 of 6. Both sides and all depths share the shape: 8 d both sides +0.674 % in 06–08 against −0.055 % in 09–11 (1 208 / 1 006 fills); 4 d both sides +0.106 / −0.107 %.
+- 16 d buy under in state (+1.404 %, 254 fills): the same two coin-days hold 66 % (AKEUSDT 38 %, USUSDT 28 %); without them +0.555 %; last three months +0.130 % [−0.84, +1.04].
+
+**P1.2 The interval method.** The unit is not the weak point: resampling coin-days gives [+0.102, +0.766], calendar dates [+0.057, +0.801] (163 dates), coins [+0.094, +0.763] (370 coins) — измерено. The weak point is what the interval answers. With one coin-day at 48 % of the sum, a resample holds that day 0, 1, 2 … times, and the lower end is simply the reading without it; the interval takes the frequency of such a day (1 in 1 000) from a single case. «> 0 in 99 % of resamples» is true for the mean of a population that contains such a day and says nothing on whether the plus is the state. As a measurement the interval stays; as a gate it cannot stand alone — the gate needs the share of the best coin-day and the halves of the window beside it (P2, P3).
+
+**P1.3 Size.** Line B, 8 d in state, $ a fill [90 %, coin-days]: 100 $ +0.27 [+0.01, +0.55] · 200 $ +0.33 [−0.14, +0.79] · 300 $ +0.29 [−0.36, +0.94] · 500 $ +0.12 [−0.89, +1.08] · 1 000 $ −0.73 [−2.58, +1.06]; 3 / 3 / 3 / 3 / 2 of 6 months. The card's «the size at which the exit queue allows the plus is about 500 $» → by count the line is not distinguishable from zero from 200 $ up and carries ≈ 0.3 $ a fill at 100–300 $.
+
+**P1.4 The uncounted rows of R3.** (c) the in-state twin — still needed, for the ≥ 10 % cell above all (its time-shift twin is +0.204 %, of which +0.197 % is AKEUSDT: without that day the twin is +0.007 % and real − twin +0.228 %); for the ≥ 30 % and the depth cells the time-shift twin is ≤ 0 (−0.365 %, −0.03 %), so the row can lower them, not remove the sign — догадка until counted; it goes into pass 4, which reads the tape anyway. (g) the share-of-the-day's-prints split — it was a way to ask the pick question on the day-picked set; the uniform draw asks it directly, the row is dropped. (h) Bybit capacity — unchanged: before any money sentence about his venue; a line of P3.
+
+**P1.5 The depth in % (found here, after the look; измерено).** Buy under, all rungs, by the level's distance from the centre × the range 60 s before the fill (fills in brackets):
+
+| level from the centre | range < 3 % | 3–10 % | 10–30 % | ≥ 30 % | all four columns, un-picked | day-picked (pass-2 events) |
+|---|---|---|---|---|---|---|
+| < 1 % | −0.083 (29 965) | −0.097 (19 878) | −0.062 (2 187) | −0.180 (59) | −0.09 | +0.029 (5 401) |
+| 1–2 % | −0.222 (881) | −0.139 (4 709) | −0.010 (2 377) | +0.289 (165) | −0.10 | +0.064 (3 697) |
+| 2–4 % | +0.039 (114) | +0.172 (1 129) | +0.009 (1 052) | +0.582 (162) | +0.12 | +0.300 (2 003) |
+| 4–8 % | +1.334 (17) | +1.720 (185) | +1.201 (190) | +1.510 (91) | +1.46 | +0.572 (592) |
+| ≥ 8 % | — | +4.407 (16) | −0.617 (24) | +0.152 (17) | +1.02 | +2.477 (79) |
+
+- ≥ 4 %, un-picked: 540 fills, +1.416 % [+0.82, +2.03] by coin-day, [+0.64, +2.18] by date; months +108 / +234 / +277 / +51 / +90 / +5 (% of one limit), 6 of 6, and 6 of 6 without the best 5 coin-days (+55 / +86 / +86 / +51 / +90 / +5); best coin-day 19 % (AKEUSDT), best 5 dates 72 % (22.08 alone 33 %); without the best 5 coin-days +0.829 %; first / last three months +1.795 / +0.746 %. Money, $ a fill, line A | line B: 100 $ +1.28 | +0.99 · 500 $ +5.62 | +3.06 [+1.27, +4.76] · 1 000 $ +9.90 | +4.01 [+0.71, +7.24].
+- ≥ 3 %: 1 247 fills, +0.866 %, but +0.172 % without the best 5 coin-days and line B at 500 $ in 3 of 6 months; ≥ 2 %: 2 997 fills, +0.356 %, last three months +0.090 %. The step is between 2–4 % and 4–8 %.
+- Day-picked events (cut not looked at there before): ≥ 4 % 671 fills, +0.797 % [+0.21, +1.34], 5 of 6 months, best coin-day 17 %, line B +1.66 $ at 500 $ and +1.50 $ at 1 000 $, last three months +1.440 %; there the state still sorts inside the depth (≥ 4 % at range 3–10 / 10–30 / ≥ 30 %: −0.185 / +0.281 / +1.378 %, 46 / 290 / 335 fills). Random 160 coin-days: 9 fills ≥ 4 % — quiet days do not reach such levels.
+- Sell over, ≥ 4 %: un-picked +0.882 % [+0.23, +1.54], 4 of 6 months, last three months +0.081 %; day-picked +0.005 %, 2 of 6. It does not repeat — the long side only.
+- Size of the object (модель: 540 fills per 1 000 coin-days × 8 575 coin-days over 5.45 months ≈ 850 fills a month; × line B at 500 $): ≈ 2.6 thousand $ a month [1.1, 4.1] at a 500 $ limit. Found after the look, Binance tape, capacity = printed notional, no queue, limits filled at once not capped (22.08 holds a third of the sum) — a scale, not a forecast, and not for the owner before pass 4.
+- The coin's own history (pass-2 last-10 key, L 4 ms), 8 d buy under in state without AKEUSDT 18.07: no history +0.143 % (824) · < 0.5 +0.166 % (125) · 0.5–0.8 +0.533 % (160) · ≥ 0.8 +0.801 % (65); at 4 d flat (−0.18 / 0.00 / −0.06 / −0.02 %). A slope at 8 d only, 225 fills in the upper two buckets — a description for the «virtual» row, nothing more.
+
+**P1.6 The gate, in one line.** R3 branch 1 is not met by its own cell (line B at 1 000 $ −0.73 $, 2 of 6 months) and branch 2 is — but its object in the card («deep levels in state ≥ 10 %, ≈ 500 $ a limit») is wider than what the counts carry. What carries is the ≥ 30 % state (replicated) and, behind it, the depth of the level in % (a lead). The pre-registration is not opened on «8 d in state ≥ 10 %».
+
+### P2. The count first: pass 4 (≈ 1 h of an executor + ≈ 20 min of srv, no engine)
+
+- **Coin-days:** all 7 575 in-state coin-days of 2026-06-01 … 13.11 that the seed-1127 draw left (8 575 − 1 000), no new draw — never opened, same months. Beside it a control: 1 000 coin-days drawn uniformly from the coin-days with NO in-state minute (do levels ≥ 4 % get hit there at all). Time (модель from 161 s per 1 000 coin-days on 8 shards, measured): ≈ 20 min + ≈ 3 min.
+- **Pass 4b, the time axis (≈ 6 min of srv):** the tick store begins 2025-12-12 (measured by `ls`, BTCUSDT; § 6.4's «2025-07» was wrong), so 2025-12-12 … 2026-05-31 gives 5.6 never-opened months: 2 000 coin-days drawn uniformly from the in-state population of those months. It answers the one thing pass 4 cannot — whether +0.77 % in 06–08 against −0.01 % in 09–11 is a decay or two samples of noise.
+- **Code:** `unpicked.run` unchanged (columns X hold the lagged tags), plus the in-state twin (R3 row c: the same exits entered at a random in-state moment of the same coin-day) and the twin at a random moment whose level would be ≥ 4 % from the centre; the cells of `critic_pass3.py`; § 4 of the report prints the best and the worst 5 coin-days by name with their twins and the shares by calendar date.
+- **Three cells, fixed now (trial counter 3; everything else is description):** D = buy under, every rung whose level is ≥ 4 % from the centre at the fill, any state · S = buy under 8 d, range ≥ 30 % 60 s before the fill · W = buy under 8 d, range ≥ 10 % at the fill (the thesis cell of pass 3).
+- **Reading rule, written before the run (labels):** a cell «holds» when all four are true — net a fill > 0 with the lower end of the 90 % coin-day interval > 0; line B at 500 $ > 0 in ≥ 4 of 6 months; the last three months > 0; real above its in-state twin. Holds → a «rest in advance» row of the pre-registration. Positive, but the last three months ≤ 0 or not above the twin → a «virtual» row (kept, gated, described — not rested in advance). ≤ 0 → out of the table at this definition (true minus at this size and definition), the lead and its numbers stay in the card.
+- **What the bar sees (модель: interval width of this reading ÷ √7.575; 80 % power at a 5 % one-sided error = 2.5 standard errors):** D ≥ +0.33 % a fill (≈ 4 100 fills expected), S ≥ +0.37 % (≈ 620), W ≥ +0.18 % (≈ 9 500). Pass 3 read +1.42 / +1.09 / +0.42 %; W without its two coin-days +0.16 % — below the bar, which is the honest state of that cell.
+- **Limits of pass 4:** same calendar months as pass 3 — it tests coin-days, not time; 22.08 and 18.07 will show again on other coins. Time is pass 4b and then the unseen window.
+
+### P3. Question 2 — the pre-registration for 14.11 – 13.12.2026 (Chronicle, `chron.py psec add --prereg`; written while pass 4 runs, registered after it, before any outcome of the window is opened — fill counts included)
+
+| field | content |
+|---|---|
+| object | resting buy limits under a fall, exit on the return; the unit is the fill; the selector is known before the fill |
+| coin-days | every coin-day of the 639-coin universe in 14.11 – 13.12.2026, no pick and no draw (≈ 19 thousand; ≈ 50 min of srv on 8 shards, модель); the tick store holds the window to 13.12 (measured by `ls`), the state is computed from the tape, so no bars are needed |
+| selector, deciding cell | the cell that «holds» in pass 4; if D and S both hold — D (levels ≥ 4 % from the centre, rungs 4 / 8 / 16 d, any state; nearer rungs are not placed), S as the second row; if only S — S; if neither — no registration on this object, P4 |
+| mode table (his «заранее … а где виртуальными») | rest in advance: levels ≥ 4 % · virtual (real order only after the gate): levels 2–4 % gated by range ≥ 30 % 60 s before, and by the coin's own last-10 key ≥ 0.5 — two described rows · skip: levels < 2 % (un-picked −0.09 / −0.10 %; day-picked +0.03 / +0.06 % at tiny size and line B below zero) · the up-side: not placed; reported as the opposite row |
+| fills and exit | as passes 2–3, unchanged: strict through-print, one fill per rung at a time, exit = maker limit at the centre armed at fill + L, no stop, time-out 600 s by taker; the stop is the owner's open question (card), a stopped variant is a described row, not the cell |
+| latency | 4 ms; 2 ms and 230 ms beside |
+| fees | maker 1.4 / taker 3.5 bps a side (the card's main line); 2 / 5.5 beside |
+| money | line B at a 500 $ limit (size = min(500 $, entry capacity, exit capacity for wins), losses in full); line A, 100 $ and 1 000 $ beside; the largest number of limits open at once and their sum in $ (В-274) |
+| venue | the Binance store decides (the only reconciled pipeline); the Bybit tape of the same coin-days is a required companion line (row h: entry and exit capacity there) — a different sign is the label «venue split» and no money sentence about Bybit |
+| null and opposite | the in-state / same-depth twin; the continuation with a taker entry on the same fills |
+| **the number that decides** | **net $ a fill on line B at a 500 $ limit in the deciding cell, with its 90 % interval over coin-days (the interval over calendar dates beside)** |
+| outcome 1 | lower end > 0 → «true plus on unseen days at 500 $ a limit» → the engine emulation of § 8.2 and a forward shadow on Bybit; the money question goes to the owner with lines A / B |
+| outcome 2 | point > 0, interval covers 0 → «not distinguishable in one month (the bar sees ≥ X $)»; the same protocol reads again at 60 and 90 days of new data, nothing else changes — written in advance, so it is not a second try |
+| outcome 3 | point ≤ 0 → «the plus of the seen months did not carry into the month»; the lead stays with its pass-3 / pass-4 numbers; next is what changed (fills a day, the depth distribution, the 5 worst coin-days by name) — no new cut on this window |
+| report lines | wins / small / big losses with counts; by week and by calendar date; the best 5 and the worst 5 coin-days by name with their twins; the share of the best coin-day and of the best date; top-10 fills; the worst fill; the D × state table; cells S and W as rows; no medians; trial counter = 1 |
+| not in it | the per-coin fit of § 6 (predict, then update) — still his actual idea, still without an algorithm; it enters as its own protocol when one is written |
+
+What the bar of the window can see (модель: normal approximation from the pass-3 interval of cell D on line B at 500 $, one standard error ≈ 1.06 $ per 1 000 in-state coin-days; the window holds ≈ 1 000–1 600 of them): outcome 1 needs ≈ +2.1 … +2.6 $ a fill for an 80 % chance; if the truth is the pass-3 value (+3.06 $) outcome 1 comes in ≈ 90 % of cases, if it is half of that (the rate of the last three months) in ≈ 45 %. So outcome 2 is a likely honest result of one month, and the 60 / 90-day rule is part of the protocol, not an afterthought.
+
+### P4. If pass 4 holds none of the three
+
+The object «limits resting in advance» is then not registered at these definitions; what stays measured: the ≥ 30 % cell of passes 2–3 and the depth table as leads. The work goes to the «virtual» side of his sentence (the real order only after the coin showed returns: the last-10 slope at 8 d, the fall-made-the-state fills — 97 fills, +1.645 %, 5 of 6 months — and a reaction gate by depth bucket), on 2025-12 … 2026-05; the unseen window stays untouched.
+
+### P5. Framing check of pass 3 (his / ours)
+
+| in the measure | his / ours | decides? |
+|---|---|---|
+| «монеты … с очень высоким натром» → trailing 60-min range ≥ 10 % at the fill | his object, our cut | yes for the thesis cell; after this reading the cut is no longer the best sorter |
+| «свечи с очень длинными шпилями» → level ≥ 4 % from the 30-s centre | his words, our number (picked after the look from 5 buckets) | yes — the lead of P1.5; pass 4 tests it |
+| 8 deviations as the one thesis cell | ours (the pass-2 leader) | yes — it put the two coin-days into the headline |
+| line B at 1 000 $ as the gate size (my R3) | ours; he named no size (the card's open question) | yes — branch 1 against branch 2 |
+| population = coin-days with ≥ 1 in-state minute by the bars | ours (thrift of the run) | no for the cells in state; hides whether deep levels are hit elsewhere → the control draw of P2, all coin-days in P3 |
+| the tag read at the fill (previous 100-ms bin) | ours | for «заранее»: the lagged tag is the one a resting order can use — S is defined on it |
+| interval = percentile bootstrap over coin-days | ours | reads «> 0» with one coin-day at 48 % (P1.2) |
+| no stop, exit at the centre, time-out 600 s, one fill per rung | his drawing / ours | recorded assumptions, unchanged |
+| mode table of the card's Next 4 («≥ 10 % rest in advance at 8 / 16 d») | ours | not carried by the counts for 10–30 % → P3 |
+
+### P6. FIX list
+
+- `kb/task/TK-1125.md:5`, `:24` → after the un-picked 8 d number add: 48 % of its sum is one coin-day (AKEUSDT 18.07, its time-shift twin earns the same), 18 % another; without the two +0.16 %; the ≥ 30 % cell +1.47 % (92 fills) is the part that repeats pass 2.
+- `kb/task/TK-1125.md:81` → the object of branch 2 is «range ≥ 30 % known 60 s in advance (82 fills, +1.09 %)» and the depth lead, not «deep levels in state ≥ 10 %».
+- `kb/task/TK-1125.md:83` → «about 500 $» → line B is not distinguishable from zero from 200 $ up for 8 d in state (P1.3).
+- `kb/task/TK-1125.md:85` → drop «about two thirds of the day-picked 8 d value … belongs to the state, not to the pick»; put the split of P0 items 1–3; the mode table by the level's distance.
+- `kb/task/TK-1125.md:132` → Next 2 = pass 4 and 4b of P2 (rows c and h inside; row g dropped).
+- `kb/task/TK-1125.md:134` → Next 4 = the pre-registration of P3 after pass 4; the deciding cell is not «8 d in state ≥ 10 %».
+- `tools/p42/tk1125/unpicked.py:310` → § 4 prints the best / worst 5 coin-days by name with twins and the shares by calendar date (§ 6 item 6 of this record asked for names).
+- `docs/research/reviews/tk1125-turbo-critic-2026-12-17.md:189` (§ 6 item 4, mine) → the store begins 2025-12-12, not 2025-07.
+
+### P7. Axis lines and owner-rule lines (this reading)
+
+False positive: the leader of pass 3 (8 d buy under, range ≥ 10 %, un-picked: +530 % of one limit over 1 256 fills) — last quarter 09 – 13.11.2026 −0.8 % of the sum (−4.1 over 559 fills), best month 07.2026 50 %, best coin-day 48 % (its twin earns the same), best 5 coin-days 79 %, best 5 calendar dates 95 %, top-10 fills 20 %. The lead of this reading (level ≥ 4 %, +765 % over 540 fills) — last quarter 19 %, best month 36 %, best coin-day 19 %, best 5 coin-days ≈ 51 % (модель from +0.829 % without them), best 5 dates 72 %, top-10 fills not counted; 100 % of it is a cut found after the look.
+False negative: 8 d at range ≥ 30 % earns a quarter of the leader's sum (+136 % against +530 %) and is steadier on every vessel line — 5 of 6 months against 4, big losses 8 of 92 fills (9 %) against 175 of 1 256 (14 %), no coin-day above 13 %, line B > 0 at every size in 5 of 6 months against 2–3; 4 d at ≥ 30 % (+0.395 %, 415 fills, 5 of 6 months) is positive where 4 d in state is −0.032 %, and loses on size (line B −0.84 $ at 1 000 $); 8 d sell over in state has the same body as the buy side (+0.249 % without the best and worst 5 coin-days against +0.221 %) with 3 of 6 months and no repeat on day-picked days (−0.830 %).
+Scope vs owner words: «как критик вернется - бери в разработку» → one reading, one read-only count on stored events (the names the report did not print, the depth table), the spec of the next count and the content of the pre-registration; no tape run, no registration, no page, no card edit.
+Speed first: four passes of `critic_pass3.py` over the stored events, each under 100 s on srv (niced, no tape); pass 3 itself ran 161 s on 8 shards against the base 172 s for 319 coin-days on 4; pass 4 is sized on that rate (≈ 20 min for 7 575 coin-days).
+
+### Development (after pass 3)
+
+- **What works and why.** Buy limits far under the centre — a level ≥ 4 % of price away, or a coin already ≥ 30 % in range — on any coin-day of the population: a fall that deep overshoots and comes back to the 30-s centre inside 10 minutes; +1.4 … +1.5 % of the limit a fill at tiny size, line B positive up to 1 000 $ a limit, in every month of six, and the same on day-picked days (+0.80 %). The depth is known before the fill, so this is the «заранее выставляться» half of his sentence. Why it may be less: the 4 % cut is one look old; all months are seen; a third of the sum is one date; capacity and the exit queue are a model; nothing on Bybit beyond 20 coin-days.
+- **What does not carry at these definitions.** 8 d in state 10–30 % without two coin-days (+0.04 %); every level nearer than 2 % in every state; 4 d in state; shorts over rises (no repeat between the sets); the continuation on the same fills (5 of 6 cells below zero); size above ≈ 200 $ a limit for the wide cell.
+- **Next variants, outsiders included.** (1) Pass 4 and 4b — first. (2) The grid defined in % of price beside deviations: rungs at 4 / 6 / 8 % under the centre (his «лимиток может быть сколько угодно много»). (3) The AKEUSDT kind of day as its own object — 78 of 82 wins, both sides, returns inside 4 ms: a wide-spread saw; is it a book one can rest in (the book, Bybit), and can the first fills of a day tell it — his «алгоритмические высеры одноразовые … адаптироваться к ним в моменте». (4) The «virtual» rows: the last-10 slope at 8 d, the fall-made-the-state fills, reactions by depth bucket. (5) Levels 2–4 % at range ≥ 30 % (+0.582 %, 162 fills) as the nearer rung of the same grid. (6) The exit in steps for the wide cell, where line B loses from 200 $. (7) Shorts ≥ 4 % over a rise on un-picked days (+0.88 %, 4 of 6 months) — alive on one set only. (8) Limits filled at once on a market-wide date: a cap and its cost. (9) The per-coin fit of § 6 — still not tested.
+- **Not checked.** The in-state and same-depth twins; pass 4 / 4b; the worst fill and top-10 fills of the depth cell; the lagged tag at ≥ 30 % beyond 60 / 600 s; Bybit capacity and Bybit beyond 20 coin-days; queue, impact, funding, margin; the book; any day from 14.11.2026.

@@ -223,6 +223,12 @@ def select_new(seed=1126, per_month=(27, 27, 27, 27, 26, 26)):
     return old, new
 
 
+def x_block(x, n):
+    """extra() output as an (n, m) float block; a coin-day with no fills (n = 0) keeps its width (`reshape(0, -1)` is an error in numpy; pass 4 hit it on coin-days with no in-state minute)."""
+    x = np.asarray(x, np.float64)
+    return x.reshape(n, x.shape[1]) if x.ndim == 2 else x.reshape(n, -1)
+
+
 def run(out, shard, nsh, deadline, rows=None, extra=None):
     """rows = the coin-day list (sym, date, ratio, bytes, group); default = pass 2's 159 + 160. extra(day dict, events) -> (n events, m) array saved beside E as X (TK-1125 un-picked count)."""
     t_start = time.time()
@@ -263,7 +269,7 @@ def run(out, shard, nsh, deadline, rows=None, extra=None):
         evs.append(np.hstack([ev, np.full((len(ev), 1), len(meta) - 1, np.float64)]))
         tws.append(tw)
         if extra is not None:
-            xs.append(np.asarray(extra(d, ev), np.float64).reshape(len(ev), -1))
+            xs.append(x_block(extra(d, ev), len(ev)))
         log.write(f"{n} {sym} {date} {grp} ticks {len(d['t'])} events {len(ev)} capped {capped} {time.time() - t1:.1f} s\n")
         log.flush()
     E = np.concatenate(evs) if evs else np.empty((0, NCOL + 1))
