@@ -1,0 +1,16 @@
+== H6 run 1 (tk1125-h6, 3 shards, settings 0 / 9 / 13; setting 13 of this run is DISCARDED: NaN depths made the coin floor NaN = no floor in some windows; settings 0 / 9 are kept as run-pooled.npz)
+103 / 103 GTCUSDT: windows 2, fills 6, 537 s
+run: coins 103, windows 5713, fills 33657, decoder fallbacks 0, wall 537 s
+WALL run 540 s
+
+== H6 run 2 (tk1125-h6c, 5 shards, setting 13 only after the floor fix, H6_ONLY13=1)
+run: coins 103, windows 5713, fills 3907, decoder fallbacks 0, wall 217 s
+WALL run 220 s
+
+== H6 agg
+                                    check  coins  fills_run  fills_stored  coins_with_fill_diff  max_abs_net_diff_bps
+0          v2 repro vs stored burst row 0     66        830           830                     0          9.094947e-13
+1  V10 pooled floor vs stored burst row 9     90       4497          4497                     0          1.818989e-12
+2    v2 repro vs v2 headline of the v3 kb     66        830           830                     0          9.094947e-13
+agg done: h6 fills 3907 on 3003 coins 88
+WALL agg 4 s

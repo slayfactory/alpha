@@ -109,9 +109,10 @@ def rung_arrays(st, feats, y, c, sg):
     return np.vstack([low, high]), np.vstack([unit, unit])
 
 
-def run_window3(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, r1, r10, buf, feats, settings=None):
+def run_window3(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, r1, r10, buf, feats, settings=None, dfloor=None, floor_coin=None):
     """All settings over one window for the frozen variant vf -> (rows (m, 15): setting, vid, side, rung, multiple, then the 10 kernel columns t_in .. unit; the gate cache). y, c, sg, sel, r1, r10 span the whole tape slice (the live centre keeps moving)."""
     settings = SETTINGS if settings is None else settings
+    dfl = DFLOOR if dfloor is None else dfloor                       # H6 passes the coin's own floor; floor_coin (the coin's p15 of its earlier-wick depth) is only read by a RUN_WINDOW replacement
     ns1 = len(c)
     send, smin, smax = lv.second_arrays(t, p, float(w0), LAT, ns1)
     mode, fi = wo.VARIANT[vf]
@@ -129,13 +130,22 @@ def run_window3(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, r1, r10, buf, feats, 
             continue
         lb, lu = rung_arrays(st, feats, y, c, sg)
         lad = np.array(st["mult"], dtype=np.float64)
-        n = bk.machines4(t, p, i0, i1, w0, y, c, sg, np.ascontiguousarray(lb), np.ascontiguousarray(lu), 0.0 if st["fam"] == "v2" else DFLOOR, act, send, smin, smax, lad, tick, mode, 1.0, vf, prm, nofade, nofade, buf, 0)
+        n = bk.machines4(t, p, i0, i1, w0, y, c, sg, np.ascontiguousarray(lb), np.ascontiguousarray(lu), 0.0 if st["fam"] == "v2" else dfl, act, send, smin, smax, lad, tick, mode, 1.0, vf, prm, nofade, nofade, buf, 0)
         if n > CAP:
             raise RuntimeError(f"row buffer overflow: setting {st['id']} {n} rows")
         if n:
             r = buf[:n]
             rows.append(np.column_stack([np.full(n, st["id"]), r[:, 0], r[:, 1], r[:, 2], lad[r[:, 2].astype(int)], r[:, 3:13]]))
     return (np.concatenate(rows) if rows else np.zeros((0, 15))), cache
+
+
+def coin_floor(depth_known, q=15.0):
+    """The coin's own floor (sigma): the q-quantile of the finite positive depths of its earlier known wicks (the same wicks `ladder_of` uses); the pooled DFLOOR was this quantile over all coins. Needs >= 2 such depths (the window is skipped otherwise)."""
+    d = depth_known[np.isfinite(depth_known) & (depth_known > 0)]
+    return float(np.percentile(d, q))
+
+
+RUN_WINDOW = run_window3                                             # H6 (wick_h6.py) replaces it before the pool forks: the same call with the coin's own floor
 
 
 def coin_job3(job):
@@ -178,7 +188,7 @@ def coin_job3(job):
         sel[lo:hi] = lv.gate_masks(us[lo:hi], tk, retk, retflag, rank_c, lv.SELECTORS[wo.MAIN_SEL], predA)
         r1, r10 = wo.move_ranges(t, p, w0, ns + 1)
         feats = burst_features(t, p, w0, ns + 1, y, c)
-        rows, cache = run_window3(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, r1, r10, buf, feats)
+        rows, cache = RUN_WINDOW(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, r1, r10, buf, feats, floor_coin=coin_floor(depth[kn]))
         wrow[5] = int(sel.sum())
         Wr.append(wrow)
         if len(rows):
@@ -217,7 +227,7 @@ def stage_run(attrs_path, events_path, watch_path, outd, nproc=8):
             print(f"{k + 1} / {len(jobs)} {sym}: windows {len(Wr)}, fills {len(Fa)}, {time.time() - t0:.0f} s", flush=True)
     F = np.concatenate(Fs) if Fs else np.zeros((0, len(FCOLS3)))
     Wr = np.concatenate(Ws) if Ws else np.zeros((0, len(WCOLS3)))
-    np.savez_compressed(f"{outd}/run.npz", F=F, W=Wr, fcols=np.array(FCOLS3), wcols=np.array(WCOLS3), settings=np.array([s["name"] for s in SETTINGS]))
+    np.savez_compressed(f"{outd}/run.npz", F=F, W=Wr, fcols=np.array(FCOLS3), wcols=np.array(WCOLS3), settings=np.array([s["name"] for s in SETTINGS]), syms=np.array([str(s) for s in asyms]))
     print(f"run: coins {len(jobs)}, windows {len(Wr)}, fills {len(F)}, decoder fallbacks {fb}, wall {time.time() - t0:.0f} s", flush=True)
 
 

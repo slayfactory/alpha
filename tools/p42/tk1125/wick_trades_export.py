@@ -3,7 +3,7 @@
 `data/runs/wk-<layer>/trades/index.json` + `<i>.json` per fill (minute bars, the entry order e1 and the exit order, NATR30), the same files as `tk741_pagedata.py` writes for a run of the «Конструктор»,
 and one tick file per fill `data/book/<COIN>-<entry ms>.json` (format v2 of tk753_book.py: the 1 s / 10 s / tick timeframes of the tab). No page of its own, no UI of its own: the tab opens `#trades/wk-<layer>/0`.
 
-Layers (8): base = kb/task/TK-1125/data/levers/casebook-fills.csv; v1, v2a, v2c2, v3rung, v3exit, v3trig, h2, h3, h1, h1b, h2b, h8 = the headline setting of a wick-only run (wick_page_layers.json, wick_page_runs.run_fills).
+Layers (18): base = kb/task/TK-1125/data/levers/casebook-fills.csv; v1, v2a, v2c2, v3rung, v3exit, v3trig, h2, h3, h1, h2b, h1b, h4, h5, h6, h6c, h7, h8 = the headline setting of a wick-only run (wick_page_layers.json, wick_page_runs.run_fills).
 Period for all: entries 14.09.2026 00:00 UTC .. 13.11.2026 23:59 UTC (the period of the runs' per-coin-last-2-months.csv; the base takes the same entry window, its column is `usd_base` of the v1 csv).
 BEFORE the tape is read the per-coin $ of every layer is reconciled to its csv column to the cent; one coin off by 0.005 $ = exit 3, nothing is written (neither a layer nor a tick file). After the files are built the index rows are summed per coin again.
 The $ of a fill is the stored one (`usd`, 500 $ position, engine nominal 500 $ -> index lev 1: the page shows the $ as they are). The page sums a fill from its `ord` rows and the fees carried in `be_px`
@@ -52,6 +52,11 @@ LAYERS = {
     "h1": ("wk-h1", "Фитили · H1 · жизнь всплеска", "H1: нет повторного входа, пока лента всплеска не затухла; цель позиции, у которой всплеск жив дольше собственного времени затухания монеты, переносится на ближайший отскок (лимит, не стоп)"),
     "h2b": ("wk-h2b", "Фитили · H2b · переключатель по монете", "H2b: покупки как в v2, пока ни одна из прежних (виртуальных) покупок монеты в этом режиме не под водой; иначе только пока медленный центр (экспонента 1/600 с) не падает за последние 300 с; продажи и выход как в v2"),
     "h1b": ("wk-h1b", "Фитили · H1b · блок под водой", "H1b: стопка той же стороны не пополняется, пока она под водой и лента всплеска жива; цель позиции, у которой всплеск жив дольше собственного медианного времени удержания монеты, переносится на ближайший отскок"),
+    "h4": ("wk-h4", "Фитили · H4 · вход после паузы", "H4: вход тейкером через 4 мс после первой секунды (1 или 3 с) без нового экстремума после касания лесенки; режим входа выбирается по собственным прошлым сделкам монеты (walk-forward); выход как в v2; напечатано через цену входа ≥ 500 $"),
+    "h5": ("wk-h5", "Фитили · H5 · быстрый центр", "H5: ступени на быстром центре (3 или 10 с) или виртуальный лимит после рывка последней секунды выше собственного квантиля монеты (0,90 / 0,99); вариант выбирается по собственным прошлым сделкам монеты (walk-forward); выход по живому центру"),
+    "h6": ("wk-h6", "Фитили · H6 · глубина от хода всплеска", "H6: ступени лимитов от скорости идущего всплеска (j × самая быстрая секунда за 10 с за крайней ценой), нижняя граница и набор ступеней свои у каждой монеты (walk-forward); выход по живому центру"),
+    "h6c": ("wk-h6c", "Фитили · H6c · своя граница, без правила ступеней", "H6c: ступени лимитов от скорости идущего всплеска (как H6), нижняя граница своя у каждой монеты (walk-forward), все ступени включены — без правила отключения ступеней; выход по живому центру"),
+    "h7": ("wk-h7", "Фитили · H7 · размер по печати", "H7: те же входы и выходы, что v2, но размер заявки и засчитанная часть — доля напечатанного через уровень (10 %, до 2 000 $), размер монеты из её прошлых печатей"),
     "h8": ("wk-h8", "Фитили · H8 · глубина H6 + блок H1", "H8: ступени лимитов как в H6 (j × самая быстрая секунда за 10 с за крайней ценой, нижняя граница и набор ступеней свои у каждой монеты) и нет повторного входа той же стороны, пока лента всплеска не затухла (блок H1); выход по живому центру"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
@@ -69,11 +74,11 @@ KIND = {
 }
 
 
-def usd_parts(sd, p_in, p_out, kind):
-    """gross $ and the two $ the stored value may equal (entry leg maker / taker; the exit leg maker only for the target) -> (gross, usd with a maker entry, usd with a taker entry)."""
-    gross = sd * (p_out - p_in) / p_in * POS
+def usd_parts(sd, p_in, p_out, kind, pos=POS):
+    """gross $ and the two $ the stored value may equal (entry leg maker / taker; the exit leg maker only for the target) -> (gross, usd with a maker entry, usd with a taker entry). pos = the $ of the position (500; H7 sizes a fill)."""
+    gross = sd * (p_out - p_in) / p_in * pos
     fo = MK if kind in ("maker at the target", "maker at the pulled target") else TK
-    return gross, gross - (MK + fo) * POS / 1e4, gross - (TK + fo) * POS / 1e4
+    return gross, gross - (MK + fo) * pos / 1e4, gross - (TK + fo) * pos / 1e4
 
 
 # ------------------------------------------------------------------ minute bars
@@ -259,9 +264,10 @@ def ords_of(f, off, entry_market):
     code, _lab, role, typ = KIND[f["kind"]]
     ti, to = int(f["t_in"]) - off, int(f["t_out"]) - off
     pin, pout = int(round(f["pin"] * 1e8)), int(round(f["pout"] * 1e8))
-    e1 = ["e1", 0, "market" if entry_market else "limit", 1000, "f", ti, pin, "", 0, [ti, pin, 0], 1000, STAKE_E6]
+    stake = int(round(f.get("pos", POS) * 1e6))                  # the size of the position in $ x 1e6 (500 $ unless H7 sized the order)
+    e1 = ["e1", 0, "market" if entry_market else "limit", 1000, "f", ti, pin, "", 0, [ti, pin, 0], 1000, stake]
     start = ti if role == "take1" or role == "stop" else to      # the target / the stop rests from the entry; a taker exit exists at its own ms
-    ex = [role, 0, typ, 1000, "f", to, pout, "stop" if role == "stop" else "", 0, [start, pout, 0], 1000, STAKE_E6]
+    ex = [role, 0, typ, 1000, "f", to, pout, "stop" if role == "stop" else "", 0, [start, pout, 0], 1000, stake]
     return [e1, ex]
 
 
@@ -280,7 +286,8 @@ def build_fill(cd, f, with_book):
     pk["t0"] = t0
     pk["nat"] = nat[m0:m1 + 1].tolist()
     pk["sg"] = int(em - a - m0)
-    gross, ua, ub = usd_parts(f["sd"], f["pin"], f["pout"], f["kind"])
+    pos = f.get("pos", POS)
+    gross, ua, ub = usd_parts(f["sd"], f["pin"], f["pout"], f["kind"], pos)
     market = abs(ub - f["usd"]) < abs(ua - f["usd"])
     pk["ord"] = ords_of(f, t0, market)
     pk["lv"] = []
@@ -292,16 +299,16 @@ def build_fill(cd, f, with_book):
     if len(p):
         pr = p.astype(np.float64) / 1e8
         best, worst = (pr.max(), pr.min()) if f["sd"] > 0 else (pr.min(), pr.max())
-        mfe = f["sd"] * (best - f["pin"]) / f["pin"] * POS - fees
-        mae = f["sd"] * (worst - f["pin"]) / f["pin"] * POS - fees
+        mfe = f["sd"] * (best - f["pin"]) / f["pin"] * pos - fees
+        mae = f["sd"] * (worst - f["pin"]) / f["pin"] * pos - fees
         ok_t = int(bool((t == t_in).any())) + 2 * int(bool((t == t_out).any()))
     else:
         mfe = mae = None
         ok_t = 0
     pin = f["pin"]
     lg = 1 if f["sd"] > 0 else 0
-    be_px = pin * (1.0 - fees / POS)                  # the fees carrier of the page: (1 - be_px / entry) * stake = fees
-    be = pin * (1.0 + fees / POS) if lg else be_px    # the true breakeven line
+    be_px = pin * (1.0 - fees / pos)                  # the fees carrier of the page: (1 - be_px / entry) * stake = fees
+    be = pin * (1.0 + fees / pos) if lg else be_px    # the true breakeven line
     ex = dict(c_t0=t0, c_n=len(pk["c"]), be_px=be_px, be=be, mfe=None if mfe is None else round(mfe, 6), mae=None if mae is None else round(mae, 6), lg=lg, ok_sum=ok_sum, ok_t=ok_t,
               ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]))
     win = (t_in - BK_PRE_MS, t_out + BK_POST_MS) if with_book else None
@@ -404,7 +411,7 @@ def main():
     for L, F in fills.items():
         for r in F.itertuples():
             by_coin.setdefault(r.coin, []).append(dict(layer=L, i=int(r.i), sym=r.coin, sd=float(r.sd), pin=float(r.price_in), pout=float(r.price_out), t_in=float(r.t_in_ms), t_out=float(r.t_out_ms),
-                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre)))
+                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS))))
     run_id = time.strftime("%Y%m%d-%H%M%S")
     stage = os.path.join(a.stage, run_id)
     os.makedirs(stage, exist_ok=True)

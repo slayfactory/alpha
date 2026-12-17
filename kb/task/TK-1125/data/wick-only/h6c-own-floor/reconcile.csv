@@ -1,0 +1,2 @@
+check,coins,fills_run,fills_stored,fills_only_in_rerun,fills_only_in_stored,max_abs_net_diff_bps
+"own-floor re-run (setting 13) vs h6-fills.csv.gz, fill by fill",10,355,355,0,0,0.0

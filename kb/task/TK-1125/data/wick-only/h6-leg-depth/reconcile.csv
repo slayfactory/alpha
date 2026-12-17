@@ -1,0 +1,4 @@
+check,coins,fills_run,fills_stored,coins_with_fill_diff,max_abs_net_diff_bps
+v2 repro vs stored burst row 0,66,830,830,0,9.094947017729282e-13
+V10 pooled floor vs stored burst row 9,90,4497,4497,0,1.8189894035458565e-12
+v2 repro vs v2 headline of the v3 kb,66,830,830,0,9.094947017729282e-13
