@@ -1,5 +1,6 @@
-"""Tests of wick_only.py / wick_only_agg.py: the settings table, the moving statistic (only prints before the second), the gate mask, the live rungs at multiples of the LIVE sigma, the frozen variant only, the plumbing equal to the kernel,
-the chance rows (24 h / 72 h, censoring), the wick classes and the per-coin table with its null. Run on srv: `cd /data/tk1125/code-wo && /data/tk592/venv/bin/python -m pytest test_wick_only.py`."""
+"""Tests of wick_only.py / wick_kernel.py / wick_only_agg.py (v2): the settings table (5 exit rules x 11 rows + the base), the kernel copy against `levers.machines2`, the live target (re-pegged, never frozen), the fade exit,
+the Kaplan-Meier time-out (censoring, minimum, walk-forward), the moving statistic (only prints before the second), the gate mask, the live rungs at multiples of the LIVE sigma, the frozen variant only, the chance rows,
+the wick classes and the per-coin tables with their null. Run on srv: `cd /data/tk1125/code-wo2 && /data/tk592/venv/bin/python -m pytest test_wick_only.py`."""
 import os
 import sys
 
@@ -10,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coin_fit as cf
 import levers as lv
 import wick_only as wo
+import wick_kernel as wk
 import wick_only_agg as wa
 from test_coin_fit import make_tape, random_tape, DIP
 
@@ -17,22 +19,30 @@ S = wo.SETTINGS
 
 
 def test_settings_table():
-    assert len(S) == 2 + 6 + 24
+    NB = wo.NB
+    assert len(S) == 1 + 5 * NB == 56
     assert [s["id"] for s in S] == list(range(len(S)))
     assert len({s["name"] for s in S}) == len(S)
-    assert S[0]["fam"] == "base" and S[0]["lad"] == ("known", (0, 1, 2, 3, 4)) and S[0]["gate"] is None
-    assert S[1]["fam"] == "ref" and S[1]["lad"] == ("known", (2, 3, 4)) and S[1]["gate"] == ("ref", 1, 0.5)
-    assert sum(s["fam"] == "control" for s in S) == 6 and sum(s["fam"] == "live" for s in S) == 24
-    assert all(s["gate"] is None for s in S if s["fam"] == "control") and all(s["gate"] is not None for s in S if s["fam"] == "live")
-    assert S[wo.headline_id()]["fam"] == "live" and wo.headline_id() == 8
-    live = [s for s in S if s["fam"] == "live"]
+    assert S[0]["fam"] == "base" and S[0]["lad"] == ("known", (0, 1, 2, 3, 4)) and S[0]["gate"] is None and S[0]["exit"] == -1
+    assert list(S[0]["prm"]) == list(lv.BASE_P) and S[0]["fs"] == lv.FS_BASE                  # the reconcile row: frozen target, 600-s exit, the old convention
+    for e in range(5):
+        blk = [s for s in S if s["exit"] == e]
+        assert len(blk) == NB and [s["id"] for s in blk] == list(range(wo.sid(e, 0), wo.sid(e, 0) + NB))
+        assert [s["fam"] for s in blk] == ["ref"] + ["control"] * 2 + ["live"] * 8
+        assert [s["k"] for s in blk] == list(range(NB))
+        assert all(s["twin"] == wo.sid(0, s["k"]) for s in blk)                                 # the Kaplan-Meier history of a row is the same row under rule a
+        assert all(s["prm"][lv.P_LIVE] == 1 and s["prm"][lv.P_NEW] == 1 and s["prm"][lv.P_TIMEOUT] == wo.NO_TIMEOUT and s["prm"][lv.P_LAT] == 4.0 for s in blk)   # live target, no clock
+        assert all(s["fs"] == (1.0,) * 4 for s in blk)
+        h = S[wo.headline_id(e)]
+        assert h["fam"] == "live" and h["lad"] == ("live", (40.0, 55.0, 80.0)) and h["gate"] == ("live", 1, 1.5) and h["exit"] == e
+    assert [s["kind"] for s in S if s["fam"] == "ref"] == ["none", "km", "km", "sig", "rng"]
+    assert [s["q"] for s in S if s["fam"] == "ref"] == [None, 0.75, 0.9, None, None]
+    live = [s for s in S if s["fam"] == "live" and s["exit"] == 0]
     assert {s["lad"][1] for s in live} == {(40.0, 55.0, 80.0), (55.0, 80.0)}
     assert {s["gate"][2] for s in live if s["gate"][1] == 1} == {1.5, 5.0} and {s["gate"][2] for s in live if s["gate"][1] == 10} == {8.0, 20.0}
-    assert all(s["gate"][0] == "live" for s in live)                                         # the live rows never use the coin's own earlier bursts
-    ex = [s for s in S if s["fam"] == "control"][:3]
-    assert ex[0]["prm"][lv.P_LIVE] == 0 and ex[0]["fs"] == lv.FS_BASE
-    assert ex[1]["prm"][lv.P_LIVE] == 1 and ex[1]["fs"] == (1.0,) * 4 and ex[2]["prm"][lv.P_LIVE] == 1 and ex[2]["fs"] == (0.75,) * 4
-    assert all(s["prm"][lv.P_LAT] == 4.0 and s["prm"][lv.P_TIMEOUT] == 600_000.0 for s in S)  # latency 4 ms and the 600-s time-out stay as the base
+    assert S[wo.sid(0, 0)]["gate"] == ("ref", 1, 0.5) and S[wo.sid(0, 0)]["lad"] == ("known", (2, 3, 4))
+    assert all(s["gate"] is None for s in S if s["fam"] == "control") and all(s["gate"][0] == "live" for s in S if s["fam"] == "live")     # the live rows never use the coin's own earlier bursts
+    assert wo.block_ids(2, "live") == list(range(wo.sid(2, 3), wo.sid(2, 3) + 8))
 
 
 def tape_flat(move=False, extra=()):
@@ -102,11 +112,12 @@ def test_known_k_quantile_and_minimum():
     assert wo.known_k(st, np.array([True, False, False, False, False, False]), 0.5) != wo.known_k(st, np.array([True, False, False, False, False, False]), 0.5)   # < 2 finite -> NaN
 
 
-def one_setting(lad, gate=None, ex=0):
-    return dict(id=0, name="t", fam="live", lad=("live", lad), gate=gate, exit=ex, prm=wo._prm(wo.EXITS[ex][2]), fs=wo._fs(wo.EXITS[ex][1]))
+def one_setting(lad, gate=None, ex=0, prm=None):
+    k = wo.EXITS[ex]
+    return dict(id=0, name="t", fam="live", lad=("live", lad), gate=gate, exit=ex, k=3, kind=k[1], q=k[2], prm=wo._prm() if prm is None else prm, fs=(1.0,) * 4, twin=0)
 
 
-def run_one(t, p, settings, vf=0, sel=None, kref=np.nan, ladder=None):
+def run_one(t, p, settings, vf=0, sel=None, kref=np.nan, ladder=None, to_ms=None):
     w0 = 0
     ns = 3650
     y, c, sg = cf.grid_filter(t, p, w0, ns)
@@ -117,7 +128,7 @@ def run_one(t, p, settings, vf=0, sel=None, kref=np.nan, ladder=None):
     r1, r10 = wo.move_ranges(t, p, w0, ns + 1)
     buf = np.zeros((1000, 11))
     ladder = np.array([5.0, 12.0, 30.0, 70.0, 150.0]) if ladder is None else ladder
-    rows, arm, cache = wo.run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, 0.01, vf, kref, r1, r10, buf, settings)
+    rows, arm, cache = wo.run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, 0.01, vf, kref, r1, r10, buf, settings, to_ms)
     return rows, arm, y, c, sg
 
 
@@ -128,7 +139,7 @@ def test_live_rung_rests_at_a_multiple_of_the_live_sigma():
     r = rows[0]                                                                # setting, vid, sd, rung, d_sig, t_in, p_in, t_out, p_out, how, net, level, centre
     assert r[0] == 0 and r[1] == 0 and r[2] == 1 and r[3] == 0 and r[4] == 100.0
     assert r[5] == 3_600_000 and abs(r[11] - 98.0) < 1e-9                      # sigma 0.02 (the 2-bps floor of 100) -> 100 sigma = 2.00 below the centre 100.00
-    assert abs(r[8] - 100.0) < 1e-9 and r[9] == 0                              # the maker exit at the centre
+    assert abs(r[8] - 100.0) <= 0.011 and r[9] == 0                            # the maker exit at the LIVE centre (within a tick of 100.00: the centre moved a hair toward the dip)
     rows2, _, _, _, _ = run_one(t, p, [one_setting((150.0,))])                 # 150 sigma = 3.00 -> 97.00: the print 97.00 is not through it
     assert len(rows2) == 0
 
@@ -147,29 +158,43 @@ def test_gate_blocks_a_quiet_second_and_passes_a_moving_one():
     assert len(rows4) == 1                                                     # the 10-s window sees the same move
 
 
-def test_only_the_frozen_variant_is_run():
-    t, p = random_tape(1)
-    st = [dict(S[0])]
+def _rand_window(seed):
+    t, p = random_tape(seed)
+    w0 = int(t[0] // 1000) * 1000
+    ns = int((t[-1] - w0) // 1000) - 700
+    y, c, sg = cf.grid_filter(t, p, w0, ns)
+    i0 = int(np.searchsorted(t, w0 + 1_000_000))
+    i1 = int(np.searchsorted(t, w0 + ns * 1000 - 100_000))
+    cn = np.concatenate([[0.0], np.cumsum(np.ones(len(t)))])
+    return t, p, w0, ns, y, c, sg, i0, i1, cn
+
+
+def test_only_the_frozen_variant_is_run_and_the_kernel_copy_equals_machines2():
+    t, p, w0, ns, y, c, sg, i0, i1, cn = _rand_window(1)
+    ladder = np.array([5.0, 12.0, 30.0, 70.0, 150.0])
+    sel = np.ones(ns + 1, np.int8)
+    r1, r10 = wo.move_ranges(t, p, w0, ns + 1)
+    send, smin, smax = lv.second_arrays(t, p, w0, 4.0, len(c))
+    nofade = np.full(len(c), np.nan)
+    prms = [lv.BASE_P, tuple(wo._prm(0.0, 0.0, 600_000.0)), tuple(wo._prm(1.0, 1.0, 30_000.0)), tuple(wo._prm(1.0, 1.0, 3_000.0)), tuple(wo._prm(0.0, 1.0, 5_000.0)), tuple(wo._prm(1.0, 0.0, 20_000.0))]
+    nrows = 0
     for vf in range(4):
-        w0 = int(t[0] // 1000) * 1000
-        ns = int((t[-1] - w0) // 1000) - 700
-        y, c, sg = cf.grid_filter(t, p, w0, ns)
-        i0 = int(np.searchsorted(t, w0 + 1_000_000))
-        i1 = int(np.searchsorted(t, w0 + ns * 1000 - 100_000))
-        cn = np.concatenate([[0.0], np.cumsum(np.ones(len(t)))])
-        sel = np.ones(ns + 1, np.int8)
-        ladder = np.array([5.0, 12.0, 30.0, 70.0, 150.0])
-        r1, r10 = wo.move_ranges(t, p, w0, ns + 1)
-        buf = np.zeros((20000, 11))
-        rows, _, _ = wo.run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, 0.01, vf, np.nan, r1, r10, buf, st)
-        # the kernel directly at the same variant
-        send, smin, smax = lv.second_arrays(t, p, float(w0), 4.0, len(c))
-        out = np.zeros((20000, 11))
-        mode, fi = wo.VARIANT[vf]
-        n = lv.machines2(t, p, cn, i0, i1, w0, y, c, sg, sel, np.zeros(len(c), np.int8), send, smin, smax, ladder, 0.01, mode, lv.FS_BASE[fi], 0.0, 0, vf, np.array(lv.BASE_P, dtype=np.float64), out, 0)
-        assert n == len(rows) and n > 0
-        assert set(rows[:, 1]) == {float(vf)}                                  # the variant column = the frozen variant, no other
-        assert np.array_equal(rows[:, 3], out[:n, 2]) and np.array_equal(rows[:, 10], out[:n, 8])     # rung index and net bps equal the kernel's
+        for prm in prms:
+            prm = np.array(prm, dtype=np.float64)
+            st = [dict(S[0], prm=prm, fs=lv.FS_BASE)]
+            buf = np.zeros((20000, 11))
+            rows, _, _ = wo.run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, 0.01, vf, np.nan, r1, r10, buf, st)
+            send2, smin2, smax2 = send, smin, smax
+            out = np.zeros((20000, 11))
+            mode, fi = wo.VARIANT[vf]
+            n = lv.machines2(t, p, cn, i0, i1, w0, y, c, sg, sel, np.zeros(len(c), np.int8), send2, smin2, smax2, ladder, 0.01, mode, lv.FS_BASE[fi], 0.0, 0, vf, prm, out, 0)
+            assert n == len(rows)
+            nrows += n
+            if n:
+                assert set(rows[:, 1]) == {float(vf)}                          # the variant column = the frozen variant, no other
+                assert np.array_equal(rows[:, 3], out[:n, 2]) and np.array_equal(rows[:, 10], out[:n, 8]) and np.array_equal(rows[:, 9], out[:n, 7])   # rung, net bps, how: equal to the kernel's
+                assert np.array_equal(rows[:, 5], out[:n, 3]) and np.array_equal(rows[:, 7], out[:n, 5])
+    assert nrows > 40
 
 
 def test_known_rung_subset_maps_back_to_the_ladder_index():
@@ -181,7 +206,7 @@ def test_known_rung_subset_maps_back_to_the_ladder_index():
     i1 = int(np.searchsorted(t, w0 + ns * 1000 - 100_000))
     cn = np.concatenate([[0.0], np.cumsum(np.ones(len(t)))])
     ladder = np.array([5.0, 12.0, 30.0, 70.0, 150.0])
-    st = [dict(id=0, name="r", fam="ref", lad=("known", (3, 4)), gate=None, exit=0, prm=wo._prm(0.0), fs=wo._fs(None))]
+    st = [dict(S[0], lad=("known", (3, 4)))]
     r1, r10 = wo.move_ranges(t, p, w0, ns + 1)
     rows, _, _ = wo.run_window(t, p, cn, i0, i1, w0, y, c, sg, np.ones(ns + 1, np.int8), ladder, 0.01, 0, np.nan, r1, r10, np.zeros((20000, 11)), st)
     assert len(rows) > 0 and set(rows[:, 3]) <= {0.0, 1.0}                       # the position inside the passed subset
@@ -215,19 +240,19 @@ def test_wick_class_boundaries():
 
 
 def make_fills():
-    """Two coins; setting ids 0 (base), 1 (ref), 2 .. 25 the live rows (as the module); the headline id 8."""
+    """Two coins; setting ids 0 (base), 1 (ref of rule a), 4 .. 11 the live rows of rule a (as the module); the headline id 4."""
     rows = []
 
     def add(sym, k, setting, usd, wc):
         rows.append(dict(sym=sym, k=k, setting=setting, usd=usd, wc=wc))
     for k, (u, wc) in enumerate([(5.0, 0), (-3.0, 2), (4.0, 0), (-20.0, 2)]):
-        add("AAA", k, 8, u, wc)
+        add("AAA", k, 4, u, wc)
         add("AAA", k, 0, u + 1.0, wc)
-    add("AAA", 1, 8, 2.0, 0)                                                 # a second fill in episode 1
-    add("BBB", 0, 8, 1.0, 1)
+    add("AAA", 1, 4, 2.0, 0)                                                 # a second fill in episode 1
+    add("BBB", 0, 4, 1.0, 1)
     add("BBB", 0, 1, 0.5, 0)
     add("BBB", 1, 0, -1.0, 2)                                                # BBB has an episode with a base fill only
-    for s in (9, 10):
+    for s in (5, 6):
         add("BBB", 0, s, 3.0, 0)
     return pd.DataFrame(rows)
 
@@ -235,9 +260,10 @@ def make_fills():
 def test_coin_table_rows_and_null():
     F = make_fills()
     chance = pd.DataFrame(dict(coin=["AAA", "BBB"], armed_starts=[2, 1], obs24=[2, 1], new24=[1, 0], obs72=[2, 1], new72=[2, 0], list_starts=[1, 1], list_obs24=[1, 1], list_new24=[1, 0], list_obs72=[1, 1], list_new72=[1, 0]))
-    live = [s["id"] for s in S if s["fam"] == "live"]
-    T1, det1, ps1 = wa.coin_table(F, len(S), 8, 1, live, np.random.default_rng(7), chance)
-    T2, det2, ps2 = wa.coin_table(F, len(S), 8, 1, live, np.random.default_rng(7), chance)
+    live = wo.block_ids(0, "live")
+    assert live == list(range(4, 12))
+    T1, det1, ps1 = wa.coin_table(F, len(S), 4, 1, live, np.random.default_rng(7), chance)
+    T2, det2, ps2 = wa.coin_table(F, len(S), 4, 1, live, np.random.default_rng(7), chance)
     pd.testing.assert_frame_equal(T1, T2)                                      # the same seed, the same table
     a = T1[T1["coin"] == "AAA"].iloc[0]
     assert a["episodes_headline"] == 4 and a["fills_headline"] == 5 and abs(a["usd_headline"] - (5 - 3 + 2 + 4 - 20)) < 1e-9
@@ -259,9 +285,125 @@ def test_coin_table_rows_and_null():
 def test_null_of_identical_settings_equals_the_observed():
     rows = []
     for k in range(3):
-        for s in [s["id"] for s in S if s["fam"] == "live"]:
+        for s in wo.block_ids(0, "live"):
             rows.append(dict(sym="CCC", k=k, setting=s, usd=2.0, wc=0))
     chance = pd.DataFrame(dict(coin=["CCC"], armed_starts=[1], obs24=[1], new24=[0], obs72=[1], new72=[0], list_starts=[0], list_obs24=[0], list_new24=[0], list_obs72=[0], list_new72=[0]))
-    T, det, _ = wa.coin_table(pd.DataFrame(rows), len(S), 8, 1, [s["id"] for s in S if s["fam"] == "live"], np.random.default_rng(1), chance)
+    T, det, _ = wa.coin_table(pd.DataFrame(rows), len(S), 4, 1, wo.block_ids(0, "live"), np.random.default_rng(1), chance)
     r = T.iloc[0]
     assert r["usd_headline"] == 6.0 and r["null_p5"] == 6.0 and r["null_p50"] == 6.0 and r["null_p95"] == 6.0 and r["null_share_ge"] == 1.0
+
+
+# ---------------------------------------------------------------------------------------------- v2: the kernel exits, the reasons
+def _exit_path(prices):
+    """Prints every 100 ms from t = 0: prices = [(t_from_ms, price), ...] sorted, flat between."""
+    t = np.arange(0, 20_000, 100, dtype=np.int64)
+    p = np.full(len(t), prices[0][1])
+    for tf, pr in prices:
+        p[t >= tf] = pr
+    return t, p
+
+
+def _exit(t, p, ie, tgt, live, gcv, timeout=1e15, tlat=1, fstat=None, fref=None, f=1.0, lref=99.0):
+    fs = np.full(len(gcv), np.nan) if fstat is None else fstat
+    fr = np.full(len(gcv), np.nan) if fref is None else fref
+    kx, xp, how, net = wk.exit_trade3(t, p, len(t), ie, 99.0, tgt, 1.0, 1.4, 0.01, 4.0, timeout, live, f, lref, gcv, 0, tlat, fs, fr)
+    return int(t[kx]), xp, how, net
+
+
+def test_live_target_follows_the_centre_the_frozen_one_does_not():
+    t, p = _exit_path([(0, 99.0), (3_000, 100.4), (8_000, 101.6)])
+    gcv = np.where(np.arange(30) >= 1, 101.0, 100.0)                           # the live centre goes to 101.00 from the second 1
+    assert _exit(t, p, 10, 100.0, 0, gcv)[:3] == (3_000, 100.0, 0)               # frozen at the fill-moment centre 100.00: the print 100.40 fills it
+    tx, xp, how, net = _exit(t, p, 10, 100.0, 1, gcv)
+    assert (tx, xp, how) == (8_000, 101.0, 0)                                  # live: re-pegged to 101.00, filled only when the price is through 101.00 (101.60)
+    assert abs(net - ((101.0 / 99.0 - 1) * 1e4 - 2.8)) < 1e-6
+
+
+def test_no_time_out_holds_and_the_clock_closes_as_a_taker():
+    t, p = _exit_path([(0, 99.0), (3_000, 98.0)])                              # the price never comes back
+    gcv = np.full(30, 100.0)
+    tx, xp, how, net = _exit(t, p, 10, 100.0, 1, gcv)
+    assert how == 3 and tx == int(t[-1])                                       # no time-out: held to the end of the tape (a mark, how 3)
+    tx, xp, how, net = _exit(t, p, 10, 100.0, 1, gcv, timeout=2_000.0)
+    assert how == 2 and tx == 3_100 and xp == 98.0                             # the order is sent at te + 2 000 = 3 000, arrives 4 ms later: the first print at or after 3 004
+
+
+def test_fade_exit_first_print_of_a_later_second_and_target_first():
+    t, p = _exit_path([(0, 99.0), (3_000, 100.4)])
+    gcv = np.full(30, 101.0)                                                   # the target 101.00 is not reached
+    fstat = np.full(30, 5.0)
+    fstat[6:] = 1.0
+    fref = np.full(30, 2.0)
+    tx, xp, how, net = _exit(t, p, 10, 100.0, 1, gcv, fstat=fstat, fref=fref)
+    assert how == 6 and tx == 6_100 and xp == 100.4                           # second 6 = prints from 6 004: the fade closes as a taker at the first print of that second
+    fs2 = np.full(30, 5.0)
+    fs2[0] = 1.0                                                              # the fill's own second never fires (s > s_fill)
+    assert _exit(t, p, 10, 100.0, 1, gcv, fstat=fs2, fref=fref)[2] == 3        # never fades: held to the end of the tape
+    fs3 = fstat.copy()
+    fs3[6] = np.nan
+    fs3[7:] = np.nan
+    assert _exit(t, p, 10, 100.0, 1, gcv, fstat=fs3, fref=fref)[2] == 3         # an unknown statistic never fires
+    assert _exit(t, p, 10, 100.0, 1, gcv, fstat=fstat, fref=np.full(30, np.nan))[2] == 3   # an unknown reference = no rule
+    t2, p2 = _exit_path([(0, 99.0), (3_000, 100.4), (6_100, 101.6)])           # the print that makes the fade true is also through the target: the maker fill wins
+    tx, xp, how, net = _exit(t2, p2, 10, 100.0, 1, gcv, fstat=fstat, fref=fref)
+    assert how == 0 and tx == 6_100 and xp == 101.0
+
+
+def test_km_quantile():
+    u = np.arange(1.0, 11.0)
+    ev = np.ones(10, bool)
+    assert wo.km_quantile(u, ev, 0.9) == 9.0 and wo.km_quantile(u, ev, 0.75) == 8.0 and wo.km_quantile(u, ev, 0.5) == 5.0
+    ev2 = ev.copy()
+    ev2[7:] = False                                                           # the last three are censored: the curve stops at S = 0.7 -> p90 / p75 are not measured
+    assert wo.km_quantile(u, ev2, 0.9) != wo.km_quantile(u, ev2, 0.9) and wo.km_quantile(u, ev2, 0.75) != wo.km_quantile(u, ev2, 0.75)
+    assert wo.km_quantile(u, ev2, 0.3) == 3.0
+    assert wo.km_quantile(u[:4], np.ones(4, bool), 0.5) != wo.km_quantile(u[:4], np.ones(4, bool), 0.5)     # fewer than 5 events: no rule
+    # censoring early shifts the curve: with the two first fills censored the p50 of the rest is later than without them
+    ev3 = np.ones(10, bool)
+    ev3[:2] = False
+    assert wo.km_quantile(u, ev3, 0.5) >= 5.0
+    assert wo.km_quantile(np.zeros(0), np.zeros(0, bool), 0.9) != wo.km_quantile(np.zeros(0), np.zeros(0, bool), 0.9)
+
+
+def test_own_timeout_is_walk_forward_censored_and_floored():
+    t_in = np.array([0, 1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 8_000, 9_000], float) * 1000.0
+    dur = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], float) * 1000.0
+    t_out = t_in + dur
+    how = np.zeros(10)
+    D = 100_000_000.0                                                         # every fill is over by D
+    tq, nh, ne = wo.own_timeout(t_in, t_out, how, D, 0.9)
+    assert tq == 9_000.0 and nh == 10 and ne == 10
+    D2 = t_out[4]                                                             # at the exit of fill 4: fills 5.. are not entered yet in time? entered after D2 are excluded; fill 4 itself closes AT D2 (an event)
+    tq2, nh2, ne2 = wo.own_timeout(t_in, t_out, how, D2, 0.5)
+    assert nh2 == int((t_in < D2).sum()) and ne2 <= nh2
+    open_how = how.copy()
+    open_how[9] = 3                                                           # closed by the end of the tape: censored, not an event
+    assert wo.own_timeout(t_in, t_out, open_how, D, 0.9)[2] == 9
+    tq3, _, _ = wo.own_timeout(np.arange(5, dtype=float) * 1e6, np.arange(5, dtype=float) * 1e6 + 5.0, np.ones(5), 1e9, 0.9)
+    assert tq3 == 1000.0                                                      # the floor of 1 s (the holding times are 5 ms)
+    assert wo.own_timeout(np.zeros(0), np.zeros(0), np.zeros(0), 1e9, 0.9)[0] != wo.own_timeout(np.zeros(0), np.zeros(0), np.zeros(0), 1e9, 0.9)[0]
+
+
+def test_fade_arrays_rolling_reference_known_at_the_second():
+    sg = np.array([np.nan] * 5 + [3.0, 2.0, 4.0, 1.0, 5.0])
+    r10 = np.zeros(10)
+    fstat, fref = wo.fade_arrays("sig", sg, r10)
+    assert fref[5] == 3.0 and fref[6] == 2.0 and fref[7] == 2.0 and fref[8] == 1.0 and fref[9] == 1.0     # the lowest sigma up to and including the second, never a later one
+    assert fref[0] != fref[0] and np.array_equal(fstat[5:], sg[5:])
+    sg2 = np.full(2000, 2.0)
+    r2 = np.arange(2000, dtype=float) % 7
+    fstat2, fref2 = wo.fade_arrays("rng", sg2, r2)
+    assert fref2[100] != fref2[100] and fref2[400] == np.median(r2[:401] / 2.0) and abs(fstat2[10] - r2[10] / 2.0) < 1e-12       # the median needs 300 values
+
+
+def test_run_window_km_uses_the_window_timeout_and_none_means_no_clock():
+    t, p = make_tape([(3_600_000, 97.0)] + [(3_600_300 + 1_000 * k, 96.0) for k in range(10)])      # the dip never comes back
+    st = one_setting((100.0,), ex=1)
+    rows_none, *_ = run_one(t, p, [st])                                            # no entry in to_ms: no time-out
+    assert len(rows_none) == 1 and rows_none[0][9] == 3
+    rows_nan, *_ = run_one(t, p, [st], to_ms={0: np.nan})                          # the quantile not measured: no time-out either
+    assert len(rows_nan) == 1 and rows_nan[0][9] == 3
+    rows_to, *_ = run_one(t, p, [st], to_ms={0: 2_000.0})
+    assert len(rows_to) == 1 and rows_to[0][9] == 2 and rows_to[0][7] == 3_602_300     # the order is sent at 3 602 000, arrives at 3 602 004: the first print after is 3 602 300
+    rows_a, *_ = run_one(t, p, [one_setting((100.0,), ex=0)], to_ms={0: 2_000.0})   # rule a ignores a time-out
+    assert rows_a[0][9] == 3

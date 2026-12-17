@@ -1,7 +1,7 @@
-"""TK-1125 wick-only ladder: the tables of the `agg` stage (see `wick_only.py` for the settings). One row per COIN; no total is a headline, no average is a result.
-Per coin: the fills of the headline setting (the first live row, fixed before the run) at a wick (<= 2 s of a catalogue wick extreme) / near / far (> 10 min), the episodes up / down, the worst episode and fill, the base and the reference row beside it,
-the null of a random setting of the same live grid per episode (1 000 draws, p5 / p50 / p95), and the chance that a new wick comes after an armed start (24 h / 72 h). The same table for the last two months (fills from 14.09.2026 to 13.11.2026).
-Usage: python wick_only.py agg <attrs.npz> <events.npz> <watch.npz> <run dir> <kb out dir>"""
+"""TK-1125 wick-only ladder v2: the tables of the `agg` stage (see `wick_only.py` for the settings and the five exit rules). One row per COIN; no total is a headline, no average is a result: the headline is a COUNT OF COINS.
+Per coin and per exit rule (a no time-out, b75 / b90 the coin's own return time, c1 / c2 the burst has faded): the fills and $ of the headline row (ladder A, 1-s range >= 1.5 sigma), the fills closed by the rule (how 2 / 6) and by the
+end of the tape (how 3), beside the stored base and the v1 headline (600-s exit); the null of a random live row of the SAME exit rule per episode (1 000 draws, p5 / p50 / p95); the same for the last two months (fills from 14.09.2026).
+Usage: python wick_only.py agg <attrs.npz> <events.npz> <watch.npz> <run dir> <kb out dir> [<v1 kb dir>]"""
 import datetime as dt
 import os
 import sys
@@ -80,9 +80,9 @@ def chance_rows(EV, rank, widx, syms, since=None):
     return pd.DataFrame(rows)
 
 
-def coin_table(F, S, hid, rid, live_ids, rng, chance):
+def coin_table(F, S, hid, rid, live_ids, rng, chance, L=None):
     """The per-coin table of the headline setting from the fills frame F (columns sym, k, setting, usd, wc, ...). -> (table, per-coin null arrays, per-coin per-setting long frame)."""
-    L = long_table(F)
+    L = long_table(F) if L is None else L
     rows, det, per_set = [], {}, []
     for sym, g in L.groupby(level=0):
         g = g.droplevel(0)
@@ -120,7 +120,8 @@ def coin_table(F, S, hid, rid, live_ids, rng, chance):
                                 worst_episode=float(U[m, s].min()), worst_fill=float(gs["worst_fill"].min()), n_at=int(gs["n0"].sum()), usd_at=float(gs["u0"].sum()), n_near=int(gs["n1"].sum()), usd_near=float(gs["u1"].sum()),
                                 n_far=int(gs["n2"].sum()), usd_far=float(gs["u2"].sum())))
     T = pd.DataFrame(rows)
-    T = T.merge(chance, on="coin", how="left")
+    if chance is not None:
+        T = T.merge(chance, on="coin", how="left")
     T["listed_first"] = T["episodes_headline"] >= MIN_EP
     T = T.sort_values(["listed_first", "episodes_headline", "coin"], ascending=[False, False, True]).drop(columns="listed_first").reset_index(drop=True)
     return T, det, pd.DataFrame(per_set)
@@ -164,30 +165,6 @@ def headline_counts(T):
                 beat=f(h["usd_headline"] > h["usd_base"] + 0.005), ref_up=f(h["usd_ref"] > 1e-9), ref_down=f(h["usd_ref"] < -1e-9))
 
 
-def show_table(T, label):
-    t = T.copy()
-    t["episodes (any / base / headline)"] = [f"{a} / {b} / {c}" for a, b, c in zip(t["episodes_any"], t["episodes_base"], t["episodes_headline"])]
-    t["episodes up / down"] = [f"{a} / {b}" for a, b in zip(t["eps_up"], t["eps_down"])]
-    t["at a wick: fills, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["n0"], t["u0"])]
-    t["near: fills, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["n1"], t["u1"])]
-    t["far: fills, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["n2"], t["u2"])]
-    t["null p5 / p50 / p95"] = [f"{a:.0f} / {b:.0f} / {c:.0f}" for a, b, c in zip(t["null_p5"], t["null_p50"], t["null_p95"])]
-    t["base fills, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["fills_base"], t["usd_base"])]
-    t["reference fills, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["fills_ref"], t["usd_ref"])]
-    t = t[["coin", "episodes (any / base / headline)", "fills_headline", "usd_headline", "episodes up / down", "worst_episode", "worst_fill", "at a wick: fills, $", "near: fills, $", "far: fills, $", "base fills, $", "reference fills, $", "null p5 / p50 / p95", "null_share_ge"]]
-    t = t.rename(columns={"fills_headline": "fills", "usd_headline": "$ headline", "worst_episode": "worst episode $", "worst_fill": "worst fill $", "null_share_ge": "null draws >= headline"})
-    return md_table(t, {"$ headline": "{:.0f}", "worst episode $": "{:.0f}", "worst fill $": "{:.0f}", "null draws >= headline": "{:.2f}"})
-
-
-def chance_table(T):
-    t = T[["coin", "armed_starts", "obs24", "new24", "obs72", "new72", "list_starts", "list_obs24", "list_new24", "list_obs72", "list_new72"]].copy()
-    t["new wick in 24 h"] = [f"{a} of {b}" for a, b in zip(t["new24"], t["obs24"])]
-    t["new wick in 72 h"] = [f"{a} of {b}" for a, b in zip(t["new72"], t["obs72"])]
-    t["on the list: 24 h"] = [f"{a} of {b}" for a, b in zip(t["list_new24"], t["list_obs24"])]
-    t["on the list: 72 h"] = [f"{a} of {b}" for a, b in zip(t["list_new72"], t["list_obs72"])]
-    return md_table(t[["coin", "armed_starts", "new wick in 24 h", "new wick in 72 h", "on the list: 24 h", "on the list: 72 h"]].rename(columns={"armed_starts": "armed starts"}))
-
-
 def reconcile(F, outd, W):
     """The base setting of this run against the stored 8 533 fills of the frozen variant (levers shard s2)."""
     fz = np.load(f"{outd}/frozen.npz")
@@ -209,14 +186,16 @@ def reconcile(F, outd, W):
     return pd.DataFrame(rows)
 
 
-def settings_table(F, S_meta, T_all, per_set_all, hid):
-    """One row per setting: counts only (coins up / down, episodes up / down, at a wick / far)."""
+
+
+def settings_table(S_meta, per_set_all, heads):
+    """One row per setting: counts only (coins with fills / up / down, fills, episodes up / down, at a wick / far)."""
     rows = []
     for st in S_meta:
         s = st["id"]
         p = per_set_all[per_set_all["setting"] == s]
-        r = dict(id=s, family=st["fam"], setting=st["name"], coins_with_fills=len(p), coins_up=int((p["usd"] > 1e-9).sum()), coins_down=int((p["usd"] < -1e-9).sum()), fills=int(p["fills"].sum()), episodes=int(p["episodes"].sum()),
-                 eps_up=int(p["eps_up"].sum()), eps_down=int(p["eps_down"].sum()), worst_episode_min=float(p["worst_episode"].min()) if len(p) else np.nan)
+        r = dict(id=s, family=st["fam"], exit=("base" if st["exit"] < 0 else wo.EXITS[st["exit"]][0]), setting=st["name"], coins_with_fills=len(p), coins_up=int((p["usd"] > 1e-9).sum()), coins_down=int((p["usd"] < -1e-9).sum()),
+                 fills=int(p["fills"].sum()), episodes=int(p["episodes"].sum()), eps_up=int(p["eps_up"].sum()), eps_down=int(p["eps_down"].sum()), worst_episode_min=float(p["worst_episode"].min()) if len(p) else np.nan)
         for c, nm in ((0, "at"), (2, "far")):
             n, u = ("n_at", "usd_at") if c == 0 else ("n_far", "usd_far")
             q = p[p[n] > 0]
@@ -224,69 +203,120 @@ def settings_table(F, S_meta, T_all, per_set_all, hid):
             r[f"coins_{nm}"] = len(q)
             r[f"coins_{nm}_up"] = int((q[u] > 1e-9).sum())
             r[f"coins_{nm}_down"] = int((q[u] < -1e-9).sum())
-        r["usd_all_coins"] = float(p["usd"].sum())
-        r["usd_at"] = float(p["usd_at"].sum())
-        r["usd_far"] = float(p["usd_far"].sum())
-        r["headline"] = s == hid
+        r["headline"] = s in heads
         rows.append(r)
     return pd.DataFrame(rows)
 
 
-def casebook(F, outd_kb, S_meta, hid, rid, starts, coins_listed):
-    """Episode by episode (headline, reference, base) for every coin; the md of the coins with >= MIN_EP headline episodes."""
-    L = long_table(F)
+def how_classes(F, hid):
+    """Per coin, the fills of setting hid by how the position ended: reached the centre (how 0 / 1), closed by the rule (how 2 time-out / 6 fade), the end of the tape (how 3): n and $."""
+    g = F[F["setting"] == hid]
+    out = {}
+    for nm, hows in (("reach", (0, 1)), ("rule", (2, 6)), ("end", (3,))):
+        x = g[g["how"].isin(hows)].groupby("sym")["usd"].agg(["size", "sum"])
+        out[nm] = x
+    return out
+
+
+def master_table(F, Ts, v1, hids, keys):
+    """The per-coin table of the report: base and v1 beside every exit rule's headline row. Ts[e] = coin_table of exit e."""
+    T0 = Ts[0]
+    M = T0[["coin", "episodes_any", "episodes_base", "fills_base", "usd_base"]].copy()
+    if v1 is not None:
+        M = M.merge(v1[["coin", "fills_headline", "usd_headline"]].rename(columns={"fills_headline": "v1_fills", "usd_headline": "v1_usd"}), on="coin", how="left")
+    else:
+        M["v1_fills"], M["v1_usd"] = np.nan, np.nan
+    for e, key in enumerate(keys):
+        T = Ts[e]
+        x = T[["coin", "episodes_headline", "fills_headline", "usd_headline", "eps_up", "eps_down", "worst_episode", "worst_fill", "null_p5", "null_p50", "null_p95", "null_share_ge"]].rename(
+            columns={c: f"{key}_{c}" for c in ("episodes_headline", "fills_headline", "usd_headline", "eps_up", "eps_down", "worst_episode", "worst_fill", "null_p5", "null_p50", "null_p95", "null_share_ge")})
+        M = M.merge(x, on="coin", how="left")
+        hc = how_classes(F, hids[e])
+        for nm in ("reach", "rule", "end"):
+            y = hc[nm].rename(columns={"size": f"{key}_n_{nm}", "sum": f"{key}_usd_{nm}"})
+            M = M.merge(y, left_on="coin", right_index=True, how="left")
+            M[f"{key}_n_{nm}"] = M[f"{key}_n_{nm}"].fillna(0).astype(int)
+            M[f"{key}_usd_{nm}"] = M[f"{key}_usd_{nm}"].fillna(0.0)
+    return M
+
+
+def exit_counts(M, keys, dets, nulls):
+    """The headline counts per exit rule (coins with a fill of the headline row): up / down, beat the stored base, beat v1, the null of the same exit rule, whether the beat-base count is above the null p95."""
     rows = []
-    for (sym, k), g in L.groupby(level=[0, 1]):
-        g = g.droplevel([0, 1])
-        r = dict(coin=sym, episode=k, start=lva.hms4(starts.get(f"{sym}|{k}", np.nan)) if f"{sym}|{k}" in starts else "")
-        for nm, s in (("headline", hid), ("reference", rid), ("base", 0)):
-            if s in g.index:
-                x = g.loc[s]
-                r.update({f"{nm}_fills": int(x["fills"]), f"{nm}_usd": float(x["usd"]), f"{nm}_worst_fill": float(x["worst_fill"])})
-            else:
-                r.update({f"{nm}_fills": 0, f"{nm}_usd": 0.0, f"{nm}_worst_fill": np.nan})
-        if hid in g.index:
-            x = g.loc[hid]
-            r.update(h_at_n=int(x["n0"]), h_at_usd=float(x["u0"]), h_near_n=int(x["n1"]), h_near_usd=float(x["u1"]), h_far_n=int(x["n2"]), h_far_usd=float(x["u2"]))
-        else:
-            r.update(h_at_n=0, h_at_usd=0.0, h_near_n=0, h_near_usd=0.0, h_far_n=0, h_far_usd=0.0)
-        rows.append(r)
-    C = pd.DataFrame(rows).sort_values(["coin", "episode"]).reset_index(drop=True)
-    C.to_csv(f"{outd_kb}/casebook.csv", index=False)
-    md = ["# TK-1125 wick-only ladder: episode by episode (coins with >= %d headline episodes; every coin in `casebook.csv`)\n" % MIN_EP,
-          "Headline = the live row of `settings.csv` marked headline; reference = the earlier-bursts row; base = the 5-rung ladder (stored fills). $ of 500 $ positions, fees in. at / near / far = fills of the headline by the distance to a catalogue wick extreme.\n"]
-    for sym in coins_listed:
-        g = C[C["coin"] == sym]
-        t = g[["episode", "start", "headline_fills", "headline_usd", "h_at_n", "h_at_usd", "h_far_n", "h_far_usd", "headline_worst_fill", "reference_fills", "reference_usd", "base_fills", "base_usd"]]
-        md.append(f"\n## {sym}: {len(g)} episodes with a fill under some setting, {int((g['headline_fills'] > 0).sum())} with a headline fill\n")
-        md.append(md_table(t, {c: "{:.0f}" for c in t.columns if c.endswith("usd") or c.endswith("fill")}))
-    with open(f"{outd_kb}/casebook.md", "w", encoding="utf-8") as f:
-        f.write("\n".join(md) + "\n")
+    for e, key in enumerate(keys):
+        h = M[M[f"{key}_fills_headline"] > 0]
+        n = nulls[e].get("coins with a headline fill") or {}
+        v1 = h[h["v1_fills"] > 0]
+        rows.append(dict(exit=key, coins_with_fills=len(h), up=int((h[f"{key}_usd_headline"] > 1e-9).sum()), down=int((h[f"{key}_usd_headline"] < -1e-9).sum()),
+                         beat_base=int((h[f"{key}_usd_headline"] > h["usd_base"] + 0.005).sum()), beat_v1=int((v1[f"{key}_usd_headline"] > v1["v1_usd"] + 0.005).sum()), coins_with_v1=len(v1),
+                         up_null_p5=n.get("up_null", (np.nan,) * 3)[0], up_null_p50=n.get("up_null", (np.nan,) * 3)[1], up_null_p95=n.get("up_null", (np.nan,) * 3)[2], up_draws_ge=n.get("up_draws_ge", np.nan),
+                         beat_null_p5=n.get("beat_null", (np.nan,) * 3)[0], beat_null_p50=n.get("beat_null", (np.nan,) * 3)[1], beat_null_p95=n.get("beat_null", (np.nan,) * 3)[2], beat_draws_ge=n.get("beat_draws_ge", np.nan),
+                         coins_rule=int((h[f"{key}_n_rule"] > 0).sum()), coins_end=int((h[f"{key}_n_end"] > 0).sum()), coins_end_down=int((h[f"{key}_usd_end"] < -1e-9).sum()),
+                         coins_rule_down=int((h[f"{key}_usd_rule"] < -1e-9).sum())))
+    C = pd.DataFrame(rows)
+    C["beat_above_p95"] = C["beat_base"] > C["beat_null_p95"]
     return C
 
 
-def main(argv):
-    attrs_path, events_path, watch_path, outd, kb = argv[:5]
-    os.makedirs(kb, exist_ok=True)
-    M, asyms, df, rank, widx = lv.build_ctx(attrs_path, events_path, watch_path)
-    sym_of = {int(i): str(s) for i, s in enumerate(asyms)}
-    z = np.load(f"{outd}/run.npz", allow_pickle=True)
-    F = pd.DataFrame(z["F"], columns=list(wo.FCOLS))
-    Wr = pd.DataFrame(z["W"], columns=list(wo.WCOLS2))
-    S_meta = wo.SETTINGS
-    S = len(S_meta)
-    assert [s["name"] for s in S_meta] == list(z["settings"]), "the settings of the run differ from the module"
-    hid = wo.headline_id()
-    rid = next(s["id"] for s in S_meta if s["fam"] == "ref")
-    live_ids = [s["id"] for s in S_meta if s["fam"] == "live"]
-    F["coin"] = F["coin"].astype(int)
-    F["setting"] = F["setting"].astype(int)
-    F["usd"] = F["net"] * POS / 1e4
-    evs = df.copy()
-    evs["tk"] = (evs["minute"].astype(np.int64) + 1) * 60_000
-    EV = {s: np.sort(g["tk"].to_numpy().astype(np.int64)) for s, g in evs.groupby("sym")}
-    TX = {s: np.sort(g["tx_ms"].to_numpy().astype(np.int64)) for s, g in df.groupby("sym")}
-    F = lva.add_episode(F, sym_of, EV, wo.W24_MS)
+def window_coverage(Wr):
+    """The reasoned time-out per window (headline setting, windows that ran): fills in the history, fills that reached the centre, the time-out set / none (no data: < 5 reached; curve not reached)."""
+    w = Wr[Wr["status"] == 0]
+    out = []
+    for key, col in (("b75", "to75_ms"), ("b90", "to90_ms")):
+        v = w[col]
+        none = v.isna()
+        nodata = none & (w["ne_head"] < wo.MINKNOWN)
+        out.append(dict(rule=key, windows=len(w), set=int((~none).sum()), no_data=int(nodata.sum()), curve_not_reached=int((none & ~nodata).sum()),
+                        p10_s=float(np.nanpercentile(v / 1000.0, 10)) if (~none).any() else np.nan, p50_s=float(np.nanpercentile(v / 1000.0, 50)) if (~none).any() else np.nan,
+                        p90_s=float(np.nanpercentile(v / 1000.0, 90)) if (~none).any() else np.nan))
+    return pd.DataFrame(out)
+
+
+def coin_coverage(Wr, sym_of):
+    """Per coin: windows that ran, windows with a b90 time-out set, the median b90 time-out in seconds."""
+    w = Wr[Wr["status"] == 0].copy()
+    w["sym"] = w["coin"].astype(int).map(sym_of)
+    g = w.groupby("sym")
+    return pd.DataFrame(dict(windows=g.size(), b75_set=g["to75_ms"].count(), b90_set=g["to90_ms"].count(), b90_median_s=g["to90_ms"].median() / 1000.0)).reset_index().rename(columns={"sym": "coin"})
+
+
+def exit_effects(F, M, keys, hids):
+    """Per exit rule (headline row): how the fills ended (reached the centre / closed by the rule / end of the tape: n and $, pooled and only a description), the holding time quantiles, and the per-coin comparison with rule a
+    (coins where the rule's $ is above / below / equal to rule a's, among the coins with a fill under a or the rule)."""
+    rows = []
+    for e, key in enumerate(keys):
+        g = F[F["setting"] == hids[e]]
+        hold = (g["t_out"] - g["t_in"]) / 1000.0
+        r = dict(exit=key, fills=len(g))
+        for nm, hows in (("reach", (0, 1)), ("rule", (2, 6)), ("end", (3,))):
+            m = g["how"].isin(hows)
+            r[f"{nm}_n"], r[f"{nm}_usd"] = int(m.sum()), float(g.loc[m, "usd"].sum())
+        r.update(hold_p50_s=float(hold.quantile(0.5)), hold_p90_s=float(hold.quantile(0.9)), hold_p99_s=float(hold.quantile(0.99)), hold_max_s=float(hold.max()),
+                 n_over_600s=int((hold > 600).sum()), usd_over_600s=float(g.loc[hold > 600, "usd"].sum()))
+        ua = M["a_usd_headline"].fillna(0.0)
+        fa = M["a_fills_headline"].fillna(0)
+        ue = M[f"{key}_usd_headline"].fillna(0.0)
+        fe = M[f"{key}_fills_headline"].fillna(0)
+        any_ = (fa > 0) | (fe > 0)
+        d = (ue - ua)[any_]
+        r.update(coins=int(any_.sum()), coins_above_a=int((d > 0.005).sum()), coins_below_a=int((d < -0.005).sum()), coins_equal_a=int((d.abs() <= 0.005).sum()))
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def effects_md(E):
+    t = E.copy()
+    t["reached the centre: n, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["reach_n"], t["reach_usd"])]
+    t["closed by the rule: n, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["rule_n"], t["rule_usd"])]
+    t["end of the tape: n, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["end_n"], t["end_usd"])]
+    t["holding time p50 / p90 / p99 / max, s"] = [f"{a:.1f} / {b:.0f} / {c:.0f} / {d:.0f}" for a, b, c, d in zip(t["hold_p50_s"], t["hold_p90_s"], t["hold_p99_s"], t["hold_max_s"])]
+    t["held over 600 s: n, $"] = [f"{a}, {b:.0f}" for a, b in zip(t["n_over_600s"], t["usd_over_600s"])]
+    t["coins above / below / equal to rule a"] = [f"{a} / {b} / {c} of {d}" for a, b, c, d in zip(t["coins_above_a"], t["coins_below_a"], t["coins_equal_a"], t["coins"])]
+    return md_table(t[["exit", "fills", "reached the centre: n, $", "closed by the rule: n, $", "end of the tape: n, $", "holding time p50 / p90 / p99 / max, s", "held over 600 s: n, $", "coins above / below / equal to rule a"]])
+
+
+def prep(F, EV, TX, sym_of, W24):
+    F = lva.add_episode(F, sym_of, EV, W24)
     F = F[F["ep"] != ""].copy()
     F["k"] = F["ep"].str.split("|").str[1].astype(int)
     d = np.full(len(F), np.nan)
@@ -299,73 +329,154 @@ def main(argv):
         d[ix] = np.minimum(np.abs(ti - a[np.clip(j - 1, 0, len(a) - 1)]), np.abs(a[np.clip(j, 0, len(a) - 1)] - ti)) / 1000.0
     F["d_wick_s"] = d
     F["wc"] = wick_class(F["d_wick_s"])
-    starts = {}
-    for s_ in EV:
-        st = chains_of(EV, s_)
-        for k, t in enumerate(st):
-            starts[f"{s_}|{k}"] = float(t)
-    F["ep_start"] = F["ep"].map(starts)
+    return F
+
+
+def tables_for(F, S_meta, keys, hids, rids, live_ids, seed, v1):
+    """For one period: the coin table of every exit rule (own null stream), the master table, the counts."""
+    L = long_table(F)
+    S = len(S_meta)
+    Ts, dets, nulls, per_set = [], [], [], None
+    for e in range(len(keys)):
+        rng = np.random.default_rng(seed + e)
+        T, det, ps = coin_table(F, S, hids[e], rids[e], live_ids[e], rng, None, L)
+        Ts.append(T)
+        dets.append(det)
+        nulls.append(null_counts(det))
+        if per_set is None:
+            per_set = ps
+    M = master_table(F, Ts, v1, hids, keys)
+    return M, exit_counts(M, keys, dets, nulls), nulls, per_set
+
+
+def main(argv):
+    attrs_path, events_path, watch_path, outd, kb = argv[:5]
+    v1dir = argv[5] if len(argv) > 5 else None
+    os.makedirs(kb, exist_ok=True)
+    M0, asyms, df, rank, widx = lv.build_ctx(attrs_path, events_path, watch_path)
+    sym_of = {int(i): str(s) for i, s in enumerate(asyms)}
+    z = np.load(f"{outd}/run.npz", allow_pickle=True)
+    F = pd.DataFrame(z["F"], columns=list(wo.FCOLS))
+    Wr = pd.DataFrame(z["W"], columns=list(wo.WCOLS2))
+    S_meta = wo.SETTINGS
+    assert [s["name"] for s in S_meta] == list(z["settings"]), "the settings of the run differ from the module"
+    keys = list(wo.EXIT_KEYS)
+    hids = [wo.headline_id(e) for e in range(len(keys))]
+    rids = [wo.sid(e, 0) for e in range(len(keys))]
+    live_ids = [wo.block_ids(e, "live") for e in range(len(keys))]
+    F["coin"] = F["coin"].astype(int)
+    F["setting"] = F["setting"].astype(int)
+    F["usd"] = F["net"] * POS / 1e4
+    evs = df.copy()
+    evs["tk"] = (evs["minute"].astype(np.int64) + 1) * 60_000
+    EV = {s: np.sort(g["tk"].to_numpy().astype(np.int64)) for s, g in evs.groupby("sym")}
+    TX = {s: np.sort(g["tx_ms"].to_numpy().astype(np.int64)) for s, g in df.groupby("sym")}
+    F = prep(F, EV, TX, sym_of, wo.W24_MS)
     rec = reconcile(F, outd, Wr)
     rec.to_csv(f"{kb}/reconcile.csv", index=False)
     print(rec.to_string(), flush=True)
-    rng = np.random.default_rng(SEED)
-    coins_all = sorted(F["sym"].unique())
-    chance = chance_rows(EV, rank, widx, coins_all)
-    T, det, per_set = coin_table(F, S, hid, rid, live_ids, rng, chance)
+    v1a = v1b = None
+    if v1dir and os.path.exists(f"{v1dir}/per-coin.csv"):
+        v1a = pd.read_csv(f"{v1dir}/per-coin.csv")
+        v1b = pd.read_csv(f"{v1dir}/per-coin-last-2-months.csv")
+    Ma, Ca, Na, per_set = tables_for(F, S_meta, keys, hids, rids, live_ids, SEED, v1a)
     Fm = F[F["t_in"] >= M2_START].copy()
-    chance2 = chance_rows(EV, rank, widx, sorted(Fm["sym"].unique()), since=M2_START)
-    T2, det2, per_set2 = coin_table(Fm, S, hid, rid, live_ids, rng, chance2)
-    T.to_csv(f"{kb}/per-coin.csv", index=False)
-    T2.to_csv(f"{kb}/per-coin-last-2-months.csv", index=False)
+    Mb, Cb, Nb, per_set2 = tables_for(Fm, S_meta, keys, hids, rids, live_ids, SEED + 100, v1b)
+    cov = coin_coverage(Wr, sym_of)
+    Ma = Ma.merge(cov, on="coin", how="left")
+    Mb = Mb.merge(cov, on="coin", how="left")
+    Ma.to_csv(f"{kb}/per-coin.csv", index=False)
+    Mb.to_csv(f"{kb}/per-coin-last-2-months.csv", index=False)
+    Ca.assign(period="all").to_csv(f"{kb}/counts-all.csv", index=False)
+    Cb.assign(period="last 2 months").to_csv(f"{kb}/counts-last-2-months.csv", index=False)
     per_set.assign(setting_name=per_set["setting"].map(lambda i: S_meta[i]["name"])).to_csv(f"{kb}/per-coin-by-setting.csv.gz", index=False)
     per_set2.assign(setting_name=per_set2["setting"].map(lambda i: S_meta[i]["name"])).to_csv(f"{kb}/per-coin-by-setting-last-2-months.csv.gz", index=False)
-    ST = settings_table(F, S_meta, T, per_set, hid)
+    ST = settings_table(S_meta, per_set, set(hids))
     ST.to_csv(f"{kb}/settings.csv", index=False)
-    chance.to_csv(f"{kb}/chance-per-coin.csv", index=False)
-    F.drop(columns=["ep_start"]).assign(setting_name=F["setting"].map(lambda i: S_meta[i]["name"])).to_csv(f"{kb}/fills.csv.gz", index=False)
+    wc = window_coverage(Wr)
+    wc.to_csv(f"{kb}/timeout-coverage.csv", index=False)
+    Ea, Eb = exit_effects(F, Ma, keys, hids), exit_effects(Fm, Mb, keys, hids)
+    Ea.assign(period="all").to_csv(f"{kb}/exit-effects-all.csv", index=False)
+    Eb.assign(period="last 2 months").to_csv(f"{kb}/exit-effects-last-2-months.csv", index=False)
+    F.drop(columns=["ep_start"], errors="ignore").assign(setting_name=F["setting"].map(lambda i: S_meta[i]["name"])).to_csv(f"{kb}/fills.csv.gz", index=False)
     Wr.to_csv(f"{kb}/windows.csv.gz", index=False)
-    coins_listed = T[T["episodes_headline"] >= MIN_EP]["coin"].tolist()
-    casebook(F, kb, S_meta, hid, rid, starts, coins_listed)
-    n1, n2 = null_counts(det), null_counts(det2)
-    c1, c2 = headline_counts(T), headline_counts(T2)
-    pd.DataFrame([dict(period="all", group=k, **(v or {})) for k, v in n1.items()] + [dict(period="last 2 months", group=k, **(v or {})) for k, v in n2.items()]).to_csv(f"{kb}/null.csv", index=False)
-    write_report(kb, S_meta, hid, rid, T, T2, ST, rec, c1, c2, n1, n2, Wr, F)
+    write_report(kb, S_meta, keys, hids, Ma, Mb, Ca, Cb, ST, rec, wc, Wr, Ea, Eb)
     print("agg done", flush=True)
 
 
-def write_report(kb, S_meta, hid, rid, T, T2, ST, rec, c1, c2, n1, n2, Wr, F):
-    H = S_meta[hid]["name"]
-    L = ["# TK-1125 the wick-only ladder: the result PER COIN (executor, 17.12.2026)\n",
-         "Seen data 12.12.2025 - 13.11.2026, a description, nothing registered. One coin at a time; a count of coins is the only cross-coin line, no total and no average is a headline. Selector as the levers base (top 20 by 3-h NATR, 24-h volume >= 1 M$, armed 24 h after a catalogue wick), "
-         "the FROZEN variant of each armed window, 500 $ a position, maker 1.4 / taker 3.5 bps, latency 4 ms. Owner: «я сколько раз сказал не приводить средние числа и что мы в рамкых одной монеты смотрим стратегию?» · «надо хотя бы последний или предпоследний месяц» · "
-         "«рисунок монеты не должен повторяться. если на монете были всплески они с какой то вероятностю да будут в будущем».\n",
-         f"The settings are LIVE rules: rungs at fixed multiples of the live MAD sigma below / above the live Kalman centre (re-pegged every second), armed while the range of the last 1 s / 10 s of prints is >= k x the live sigma (the same numbers for every coin), exits at the 600-s base, at the live centre, "
-         f"at 75 % of the way to it. Nothing is chosen from the coin's earlier bursts or from money; one row (the reference) keeps the earlier-bursts idea. {len(S_meta)} settings in `settings.csv` (every one counted as a trial). "
-         f"Headline setting (the first live row, fixed before the run): **{H}**.\n"]
-    L.append("## The count over coins (the only cross-coin line)\n")
-    L.append(f"- All fills, 12.12.2025 - 13.11.2026: coins with a headline fill {c1['coins_h']} of {c1['coins_table']} in the table; up {c1['up']}, down {c1['down']}; episodes up {c1['eps_up']}, down {c1['eps_down']}; beat their own base {c1['beat']}. "
-             f"At a wick: {c1['at_coins']} coins, {c1['at_up']} up / {c1['at_down']} down; far from a wick: {c1['far_coins']} coins, {c1['far_up']} up / {c1['far_down']} down. Reference row (the earlier bursts): {c1['ref_up']} coins up / {c1['ref_down']} down.")
-    L.append(f"- Null (a random setting of the {len([s for s in S_meta if s['fam'] == 'live'])} live rows per episode, {N_DRAWS} draws, p5 / p50 / p95): " + fmt_null(n1.get("coins with a headline fill")))
-    L.append(f"- Last two months 14.09 - 13.11.2026: coins with a headline fill {c2['coins_h']} of {c2['coins_table']}; up {c2['up']}, down {c2['down']}; episodes up {c2['eps_up']}, down {c2['eps_down']}; beat their own base {c2['beat']}. "
-             f"At a wick: {c2['at_coins']} coins, {c2['at_up']} up / {c2['at_down']} down; far: {c2['far_coins']} coins, {c2['far_up']} up / {c2['far_down']} down; reference {c2['ref_up']} up / {c2['ref_down']} down.")
-    L.append(f"- Null, last two months: " + fmt_null(n2.get("coins with a headline fill")) + "\n")
-    L.append("## Per coin, all fills (coins with >= %d headline episodes first)\n" % MIN_EP)
-    L.append("Columns: episodes = the coin's armed episodes with a fill under any setting / under the base / under the headline; at a wick = fills within 2 s of a catalogue wick extreme (fills, $), near = 2 s - 10 min, far = farther than 10 min; "
-             "null p5 / p50 / p95 = the coin's $ when each of its episodes gets a random setting of the live rows (the share of the draws at or above the headline is the last column); base / reference = the same coin's $ under the 5-rung base and the earlier-bursts row.\n")
-    L.append(show_table(T[T["fills_headline"] > 0], "all"))
-    L.append("\nCoins with no headline fill (a fill under the base or another setting only): " + (", ".join(T[T["fills_headline"] == 0]["coin"].tolist()) or "none") + ".\n")
-    L.append("## Per coin, the last two months 14.09 - 13.11.2026 (fills with an entry in the period)\n")
-    L.append(show_table(T2[T2["fills_headline"] > 0], "m2"))
-    L.append("\nCoins of the last two months with no headline fill: " + (", ".join(T2[T2["fills_headline"] == 0]["coin"].tolist()) or "none") + ".\n")
-    L.append("## Does the burst chance repeat? Per coin, after an armed start (the start of a chain of catalogue wicks, each known within 24 h of the previous)\n")
-    L.append("`new wick in 24 h: a of n` = of the n armed starts whose 24 h are over by 13.11.2026, a were followed by another catalogue wick within 24 h of the start (72 h likewise); `on the list` = the starts at which the coin was on the top-20 list.\n")
-    L.append(chance_table(T))
-    L.append("\n## The settings (counts only; `settings.csv` has every column)\n")
-    t = ST[["id", "family", "setting", "coins_with_fills", "coins_up", "coins_down", "eps_up", "eps_down", "coins_at", "coins_at_up", "coins_at_down", "coins_far", "coins_far_up", "coins_far_down"]]
-    L.append(md_table(t))
+def _fd(n, u):
+    return f"{int(n)}, {u:.0f}"
+
+
+def per_coin_md(M, keys, first_n=0):
+    """Per coin: fills and $ of the stored base, v1 and every exit rule's headline row."""
+    rows = []
+    for _, r in M.iterrows():
+        d = {"coin": r["coin"], "episodes (any / base)": f"{int(r['episodes_any'])} / {int(r['episodes_base'])}", "base: fills, $": _fd(r["fills_base"], r["usd_base"]),
+             "v1 (600 s): fills, $": ("" if not (r["v1_fills"] == r["v1_fills"]) else _fd(r["v1_fills"], r["v1_usd"]))}
+        for key in keys:
+            f = r[f"{key}_fills_headline"]
+            d[f"{key}: fills, $"] = "" if not (f == f) or f == 0 else _fd(f, r[f"{key}_usd_headline"])
+        rows.append(d)
+    return md_table(pd.DataFrame(rows))
+
+
+def closure_md(M, keys):
+    """Per coin: for every exit rule the fills closed by the rule (n, $) and by the end of the tape (n, $); the fills that reached the centre are the rest."""
+    rows = []
+    for _, r in M.iterrows():
+        d = {"coin": r["coin"]}
+        for key in keys:
+            f = r[f"{key}_fills_headline"]
+            if not (f == f) or f == 0:
+                d[f"{key}: reached / rule / tape end"] = ""
+                continue
+            d[f"{key}: reached / rule / tape end"] = f"{int(r[f'{key}_n_reach'])}, {r[f'{key}_usd_reach']:.0f} / {int(r[f'{key}_n_rule'])}, {r[f'{key}_usd_rule']:.0f} / {int(r[f'{key}_n_end'])}, {r[f'{key}_usd_end']:.0f}"
+        rows.append(d)
+    return md_table(pd.DataFrame(rows))
+
+
+def counts_md(C, tag):
+    t = C.copy()
+    t["beat base"] = [f"{a} of {b}" for a, b in zip(t["beat_base"], t["coins_with_fills"])]
+    t["null beat p5 / p50 / p95 (draws >= obs)"] = [f"{a:.0f} / {b:.0f} / {c:.0f} ({int(d)})" for a, b, c, d in zip(t["beat_null_p5"], t["beat_null_p50"], t["beat_null_p95"], t["beat_draws_ge"])]
+    t["up / down"] = [f"{a} / {b}" for a, b in zip(t["up"], t["down"])]
+    t["null up p5 / p50 / p95 (draws >= obs)"] = [f"{a:.0f} / {b:.0f} / {c:.0f} ({int(d)})" for a, b, c, d in zip(t["up_null_p5"], t["up_null_p50"], t["up_null_p95"], t["up_draws_ge"])]
+    t["beat v1"] = [f"{a} of {b}" for a, b in zip(t["beat_v1"], t["coins_with_v1"])]
+    t["above null p95"] = np.where(t["beat_above_p95"], "yes", "no")
+    t["coins closed by the rule (down) / by the tape end (down)"] = [f"{a} ({b}) / {c} ({d})" for a, b, c, d in zip(t["coins_rule"], t["coins_rule_down"], t["coins_end"], t["coins_end_down"])]
+    t = t[["exit", "coins_with_fills", "up / down", "null up p5 / p50 / p95 (draws >= obs)", "beat base", "null beat p5 / p50 / p95 (draws >= obs)", "above null p95", "beat v1", "coins closed by the rule (down) / by the tape end (down)"]]
+    return md_table(t.rename(columns={"coins_with_fills": "coins with a fill"}))
+
+
+def write_report(kb, S_meta, keys, hids, Ma, Mb, Ca, Cb, ST, rec, wc, Wr, Ea, Eb):
+    L = ["# TK-1125 the wick-only ladder v2: live target, a reasoned time-out, PER COIN (executor, 17.12.2026)\n",
+         "Seen data 12.12.2025 - 13.11.2026, a description, nothing registered. One coin at a time; the headline is a COUNT OF COINS, no total and no average. Selector, windows, frozen variant, 500 $ a position, fees 1.4 / 3.5 bps, latency 4 ms "
+         "as v1. Owner: «короче. нужно четкое обоснование для таймаута. он не может просто так быть» · «рисунок монеты не должен повторяться. если на монете были всплески они с какой то вероятностю да будут в будущем».\n",
+         "Every exit below rests at the LIVE Kalman centre of the second (re-pegged each second, arrives 4 ms after the decision, maker) and has NO 600-s clock. Headline row of every rule = ladder A (40 / 55 / 80 sigma), 1-s range >= 1.5 sigma "
+         "(the v1 headline row, fixed before the run). The reasons:\n"]
+    for e, (key, kind, q, why) in enumerate(wo.EXITS):
+        L.append(f"- **{key}**: {why}.")
+    L.append("\nCounts of coins per exit rule, 12.12.2025 - 13.11.2026 (the null = a random live row of the SAME exit rule per episode, 1 000 draws; `above null p95` = the beat-base count is above the null p95):\n")
+    L.append(counts_md(Ca, "all"))
+    L.append("\nCounts of coins, the last two months 14.09 - 13.11.2026 (fills with an entry in the period):\n")
+    L.append(counts_md(Cb, "m2"))
+    L.append("\n## How the positions of the headline row ended, and the coins against rule a (a description of the mix, not a headline)\n")
+    L.append("All fills, 12.12.2025 - 13.11.2026:\n")
+    L.append(effects_md(Ea))
+    L.append("\nLast two months:\n")
+    L.append(effects_md(Eb))
+    L.append("\n## Coverage of the coin's own time-out (b75 / b90), windows that ran\n")
+    L.append(md_table(wc, {"p10_s": "{:.1f}", "p50_s": "{:.1f}", "p90_s": "{:.1f}"}))
+    L.append("\n`no_data` = fewer than 5 earlier fills of the coin reached the centre (no time-out); `curve_not_reached` = 5 or more did, but the Kaplan-Meier curve of the coin does not fall to 1 - q (the quantile is not measured, no time-out).\n")
+    L.append("## Per coin, all fills (base = the stored 5-rung base; v1 = the 600-s headline of v1; the others = v2 headline rows)\n")
+    L.append(per_coin_md(Ma, keys))
+    L.append("\n## Per coin, how the positions of each rule ended: reached the centre (n, $) / closed by the rule (n, $) / closed at the end of the tape (n, $)\n")
+    L.append(closure_md(Ma, keys))
+    L.append("\n## Per coin, the last two months\n")
+    L.append(per_coin_md(Mb, keys))
     L.append("\n## Reconcile (this run's base setting against the stored fills)\n")
     L.append(md_table(rec, {"usd": "{:.4f}"}))
-    st = Wr["status"].value_counts().sort_index().to_dict()
-    L.append(f"\nWindows by status (0 ok, 1 gap, 2 short, 4 no ladder): {st}.\n")
+    L.append(f"\nWindows by status (0 ok, 1 gap, 2 short, 4 no ladder): {Wr['status'].value_counts().sort_index().to_dict()}.\n")
     with open(f"{kb}/wick-only-report.md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")

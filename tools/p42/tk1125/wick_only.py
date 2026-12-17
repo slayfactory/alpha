@@ -22,17 +22,29 @@ Settings (every one a kernel setting on the frozen variant):
   Pooled quantiles of stage `stats` (2 980 bursts of 151 coins, no money): depth 15.26 / 26.43 / 38.52 / 54.03 / 80.06 sigma (p15 / 30 / 50 / 70 / 85); 1-s range / sigma 0.00 / 0.21 / 1.61 / 5.23 / 13.16 (p10 / 25 / 50 / 75 / 90);
   10-s range / sigma 0.96 / 2.32 / 7.70 / 20.11 / 39.67. The p25 of the 1-s range (0.21 sigma) is no gate, so the gates are p50 / p75: k1 = 1.5 / 5, k10 = 8 / 20; ladder A = 40 / 55 / 80 sigma, B = 55 / 80.
 Look-ahead: nothing here is fitted on money; the reference row's ladder / k come from bursts known at the window start (the last wick 20 min old, `known_mask`); the gate of a second uses only prints before it.
-Stages: stats (pooled quantiles, no money) -> frozen (windows + variant + the base fills from the stored shards) -> run (the settings on srv, tape cache) -> agg (tables per coin, last two months, null, reconcile)."""
+Stages: stats (pooled quantiles, no money) -> frozen (windows + variant + the base fills from the stored shards) -> run (the settings on srv, tape cache) -> agg (tables per coin, last two months, null, reconcile).
+
+v2 (owner 17.12: «короче. нужно четкое обоснование для таймаута. он не может просто так быть»): every live row exits at the LIVE Kalman centre (re-pegged every grid second, the order arrives 4 ms after the decision as a maker; never frozen at the
+fill-moment centre), and the 600-s time-out is gone. Five exit rules, each with its reason written next to it (`EXITS`):
+  a    no time-out: held to the live centre or to the end of the tape of the window (wend + 11 min, how 3 = a mark at that end, counted and never hidden)
+  b75, b90   the coin's OWN time to reach the live centre: the Kaplan-Meier p75 / p90 of the holding time of the coin's earlier fills of the SAME setting under rule a (a fill still open at the window start is censored there, a fill
+             closed by the end of the tape is censored), needs >= MINKNOWN (5) fills that reached the centre and the survival curve below 1 - q, else NO time-out (the quantile is not measured; the windows are counted)
+  c1   fade, literal: the live sigma (MAD of 1 800 s) is back to its lowest value of the 1 800 s before the fill
+  c2   fade, by the range: the 10-s range / sigma of the prints is back to its median of the 1 800 s before the fill (the live sigma is a median over 1 800 s and a burst of seconds hardly moves it: c1 may never fire, counted)
+The grid (the live centre / sigma) is extended to the end of the tape of the window: in v1 it stopped at the window end and the live target froze there. Entry rules, rungs and gates are the v1 rows; the virtual rung's 600-s wait for its
+retrace (variants v2 / v3, an ENTRY rule of the kernel, not an exit) is unchanged and is named, not replaced."""
 import os
 import sys
 import time
 import multiprocessing as mp
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coin_fit as cf
 import levers as lv
+import wick_kernel as wk
 from coin_fit import AI, DAY_MS, DAY0, DAY1, KNOWN, MINKNOWN, POS, PRE, POST, STEP, WARM, ladder_of, tick_of, grid_filter, known_mask
 
 LAT = 4.0
@@ -58,48 +70,119 @@ def set_grid(a, b, k1, k10):
 
 
 # ---------------------------------------------------------------------------------------------- the settings
-EXITS = (("600-s exit", None, 0.0), ("target at the live centre", 1.0, 1.0), ("target 75 % to the live centre", 0.75, 1.0))   # (name, fraction of the way, P_LIVE)
+NO_TIMEOUT = 1e15                                        # ms: "no time-out" (the order is never sent)
+NB = 11                                                  # settings of one exit block: 0 reference, 1-2 controls (live ladders A, B always armed), 3-10 the live gated rows (A x 4 gates, B x 4 gates)
+HEADLINE_K = 3                                           # the headline of a block = its first live row (ladder A, 1-s range >= the lower gate): the v1 headline row, fixed before the run
+# (key, kind, q, the reason written before the run)
+EXITS = (("a", "none", None, "no time-out: held to the live centre or to the end of the tape of the window (wend + 11 min; how 3 = a mark at that end, counted)"),
+         ("b75", "km", 0.75, "the coin's own p75 time to reach the live centre: Kaplan-Meier over the coin's earlier fills of the same setting under rule a (open fills censored at the window start); < 5 reached fills or curve above 0.25 = no time-out"),
+         ("b90", "km", 0.90, "the coin's own p90 time to reach the live centre: as b75 at 0.90"),
+         ("c1", "sig", None, "fade, literal: the live sigma is back to its lowest value of the 1 800 s before the fill"),
+         ("c2", "rng", None, "fade, by the range: the 10-s range / sigma is back to its median of the 1 800 s before the fill"))
+EXIT_KEYS = tuple(e[0] for e in EXITS)
 
 
-def _prm(live):
+def _prm(live=1.0, new=1.0, timeout=NO_TIMEOUT):
     p = list(lv.BASE_P)
     p[lv.P_LIVE] = live
+    p[lv.P_NEW] = new
+    p[lv.P_TIMEOUT] = timeout
     return np.array(p, dtype=np.float64)
 
 
-def _fs(frac):
-    return lv.FS_BASE if frac is None else (frac, frac, frac, frac)
+def sid(ex, k):
+    """The setting id of the block of exit `ex` (index into EXITS), place k of the block."""
+    return 1 + ex * NB + k
 
 
 def build_settings():
-    """The list of settings (dicts) in a fixed order: id 0 base, 1 reference, then the controls, then the live gated rows. None while the live grid is not set."""
+    """The list of settings (dicts) in a fixed order: id 0 base (the reconcile only: frozen target, 600-s exit), then for each exit rule a block of NB rows. None while the live grid is not set."""
     if LIVE_LADDER_A is None:
         return []
     S = []
 
-    def add(name, fam, lad, gate, ex):
-        en, frac, live = EXITS[ex]
-        S.append(dict(id=len(S), name=name, fam=fam, lad=lad, gate=gate, exit=ex, prm=_prm(live), fs=_fs(frac)))
-    add("base: 5 known rungs, always armed, 600-s exit", "base", ("known", (0, 1, 2, 3, 4)), None, 0)
-    add("reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50, 600-s exit", "ref", ("known", (2, 3, 4)), ("ref", 1, REF_Q), 0)
+    def add(name, fam, lad, gate, ex, k, prm, fs):
+        S.append(dict(id=len(S), name=name, fam=fam, lad=lad, gate=gate, exit=ex, k=k, kind=("base" if ex < 0 else EXITS[ex][1]), q=(None if ex < 0 else EXITS[ex][2]), prm=prm, fs=fs,
+                      twin=(0 if ex < 0 else sid(0, k))))
+    add("base: 5 known rungs, always armed, target frozen at the fill-moment centre, 600-s exit", "base", ("known", (0, 1, 2, 3, 4)), None, -1, 0, np.array(lv.BASE_P, dtype=np.float64), lv.FS_BASE)
     lads = (("A", LIVE_LADDER_A), ("B", LIVE_LADDER_B))
-    for ln, lad in lads:
-        for ex in range(3):
-            add(f"control: live ladder {ln} {tuple(int(x) for x in lad)} sigma, always armed, {EXITS[ex][0]}", "control", ("live", lad), None, ex)
-    for ln, lad in lads:
-        for gname, gate in ((f"1-s range >= {LIVE_K1[0]:g} sigma", ("live", 1, LIVE_K1[0])), (f"1-s range >= {LIVE_K1[1]:g} sigma", ("live", 1, LIVE_K1[1])),
-                            (f"10-s range >= {LIVE_K10[0]:g} sigma", ("live", 10, LIVE_K10[0])), (f"10-s range >= {LIVE_K10[1]:g} sigma", ("live", 10, LIVE_K10[1]))):
-            for ex in range(3):
-                add(f"live: ladder {ln} {tuple(int(x) for x in lad)} sigma, moving ({gname}), {EXITS[ex][0]}", "live", ("live", lad), gate, ex)
+    for ex, (key, kind, q, why) in enumerate(EXITS):
+        fs = (1.0, 1.0, 1.0, 1.0)
+        add(f"[{key}] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50", "ref", ("known", (2, 3, 4)), ("ref", 1, REF_Q), ex, 0, _prm(), fs)
+        for ln, lad in lads:
+            add(f"[{key}] control: live ladder {ln} {tuple(int(x) for x in lad)} sigma, always armed", "control", ("live", lad), None, ex, len(S) - 1 - ex * NB, _prm(), fs)
+        for ln, lad in lads:
+            for gname, gate in ((f"1-s range >= {LIVE_K1[0]:g} sigma", ("live", 1, LIVE_K1[0])), (f"1-s range >= {LIVE_K1[1]:g} sigma", ("live", 1, LIVE_K1[1])),
+                                (f"10-s range >= {LIVE_K10[0]:g} sigma", ("live", 10, LIVE_K10[0])), (f"10-s range >= {LIVE_K10[1]:g} sigma", ("live", 10, LIVE_K10[1]))):
+                add(f"[{key}] live: ladder {ln} {tuple(int(x) for x in lad)} sigma, moving ({gname})", "live", ("live", lad), gate, ex, len(S) - 1 - ex * NB, _prm(), fs)
+    assert len(S) == 1 + len(EXITS) * NB
     return S
 
 
 SETTINGS = []
-HEADLINE = "live: ladder A"                              # the headline setting = the FIRST live row (ladder A, the lower 1-s gate, the 600-s exit), fixed before the run; the others are counts in `settings.csv`
 
 
-def headline_id():
-    return next(s["id"] for s in SETTINGS if s["fam"] == "live")
+def headline_id(ex=0):
+    return sid(ex, HEADLINE_K)
+
+
+def block_ids(ex, fam):
+    return [s["id"] for s in SETTINGS if s["exit"] == ex and s["fam"] == fam]
+
+
+# ---------------------------------------------------------------------------------------------- the reasons of the exits (walk-forward, known at the window start)
+def km_quantile(u, ev, q, min_events=MINKNOWN):
+    """Kaplan-Meier time (the same unit as u) at which the share of positions that reached the target is q: the first event time with S(t) <= 1 - q. u > 0 the holding times, ev True = the target was reached,
+    False = right-censored at u. NaN when fewer than `min_events` reached the target or the curve never falls to 1 - q (the quantile is not measured)."""
+    u = np.asarray(u, dtype=np.float64)
+    ev = np.asarray(ev, dtype=bool)
+    if len(u) == 0 or int(ev.sum()) < min_events:
+        return np.nan
+    o = np.argsort(u, kind="stable")
+    u, ev = u[o], ev[o]
+    n = len(u)
+    surv = 1.0
+    i = 0
+    while i < n:
+        j = i
+        d = 0
+        while j < n and u[j] == u[i]:
+            d += int(ev[j])
+            j += 1
+        if d:
+            surv *= 1.0 - d / (n - i)
+            if surv <= 1.0 - q + 1e-12:
+                return float(u[i])
+        i = j
+    return np.nan
+
+
+def own_timeout(t_in, t_out, how, D, q):
+    """The coin's own time-out (ms) at the window start D from its earlier fills of one setting under rule a: holding time = min(t_out, D) - t_in; the target was reached (how 0 / 1) by D = an event; open at D or closed by the
+    end of the tape (how 3) = censored. Floor 1 s (as `levers.coin_return_times`). -> (time-out ms or NaN = none, fills used, fills that reached the centre)."""
+    t_in, t_out, how = np.asarray(t_in, float), np.asarray(t_out, float), np.asarray(how, float)
+    m = t_in < D
+    if not m.any():
+        return np.nan, 0, 0
+    t_in, t_out, how = t_in[m], t_out[m], how[m]
+    ev = (t_out <= D) & ((how == 0) | (how == 1))
+    u = np.maximum(np.minimum(t_out, D) - t_in, 1.0)
+    tq = km_quantile(u, ev, q)
+    return (max(tq, 1000.0) if tq == tq else np.nan), int(m.sum()), int(ev.sum())
+
+
+def fade_arrays(kind, sg, r10):
+    """(fstat, fref) of the fade exits, one value per grid second, known at the start of that second: c1 = the live sigma and its lowest value over the last NW + 1 seconds; c2 = the 10-s range in sigma units and its median over
+    the last NW + 1 seconds (>= 300 values). NaN = unknown (no fade rule from that second)."""
+    n = len(sg)
+    if kind == "sig":
+        stat = np.where(sg == sg, sg, np.nan)
+        ref = pd.Series(stat).rolling(cf.NW + 1, min_periods=1).min().to_numpy()
+    else:
+        ok = (sg == sg) & (sg > 0)
+        stat = np.where(ok, r10 / np.where(ok, sg, 1.0), np.nan)
+        ref = pd.Series(stat).rolling(cf.NW + 1, min_periods=300).median().to_numpy()
+    return np.ascontiguousarray(stat, dtype=np.float64), np.ascontiguousarray(ref, dtype=np.float64)
 
 
 # ---------------------------------------------------------------------------------------------- the tape (the cache of the levers FIX pass, else the decoder)
@@ -272,7 +355,8 @@ def stage_frozen(attrs_path, events_path, watch_path, s2dir, outd):
 
 # ---------------------------------------------------------------------------------------------- stage run (the settings, per coin)
 FCOLS = ("coin", "D", "setting", "vid", "sd", "rung", "d_sig", "t_in", "p_in", "t_out", "p_out", "how", "net", "level", "centre")
-WCOLS2 = ("coin", "D", "wend", "vf", "nk", "kref", "n_sel", "n_arm_ref", "n_arm_g0", "n_arm_g1", "n_arm_g2", "n_arm_g3", "status", "l0", "l1", "l2", "l3", "l4")
+WCOLS2 = ("coin", "D", "wend", "vf", "nk", "kref", "n_sel", "n_arm_ref", "n_arm_g0", "n_arm_g1", "n_arm_g2", "n_arm_g3", "status", "l0", "l1", "l2", "l3", "l4",
+          "nh_head", "ne_head", "to75_ms", "to90_ms", "tape_end_ms")
 VARIANT = ((0, 0), (0, 1), (1, 2), (1, 3))                  # vid -> (mode, index of the exit fraction)
 
 
@@ -280,14 +364,17 @@ def live_gates():
     return (("live", 1, LIVE_K1[0]), ("live", 1, LIVE_K1[1]), ("live", 10, LIVE_K10[0]), ("live", 10, LIVE_K10[1]))
 
 
-def run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, kref, r1, r10, buf, settings=None):
-    """All settings over one window for the frozen variant vf -> (rows (m, 15) as FCOLS without coin / D, armed seconds {'ref': n, 0..3: n}). Raises on a row-buffer overflow."""
+def run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, kref, r1, r10, buf, settings=None, to_ms=None):
+    """All settings over one window for the frozen variant vf -> (rows (m, 13) as FCOLS without coin / D, armed seconds {(window, k): n}, the gate cache). y, c, sg, sel, r1, r10 span the grid of the WHOLE tape slice (the
+    live centre keeps moving after the window end). to_ms = {setting id: time-out ms} for the Kaplan-Meier settings (absent / NaN = no time-out). Raises on a row-buffer overflow."""
     settings = SETTINGS if settings is None else settings
+    to_ms = {} if to_ms is None else to_ms
     ns1 = len(c)
     send, smin, smax = lv.second_arrays(t, p, float(w0), LAT, ns1)
-    soff = np.zeros(ns1, np.int8)
     mode, fi = VARIANT[vf]
     cache = {}
+    fcache = {}
+    nofade = np.full(ns1, np.nan)
     rows = []
     for st in settings:
         gate = st["gate"]
@@ -308,7 +395,17 @@ def run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, kref, r1, 
             lad = np.ascontiguousarray(ladder[list(st["lad"][1])], dtype=np.float64)
         else:
             lad = np.array(st["lad"][1], dtype=np.float64)
-        n = lv.machines2(t, p, cn, i0, i1, w0, y, c, sg, act, soff, send, smin, smax, lad, tick, mode, st["fs"][fi], 0.0, 0, vf, st["prm"], buf, 0)
+        prm = st["prm"]
+        fstat, fref = nofade, nofade
+        if st["kind"] == "km":
+            tov = to_ms.get(st["id"], np.nan)
+            prm = prm.copy()
+            prm[lv.P_TIMEOUT] = tov if tov == tov else NO_TIMEOUT
+        elif st["kind"] in ("sig", "rng"):
+            if st["kind"] not in fcache:
+                fcache[st["kind"]] = fade_arrays(st["kind"], sg, r10)
+            fstat, fref = fcache[st["kind"]]
+        n = wk.machines3(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, st["fs"][fi], vf, prm, fstat, fref, buf, 0)
         if n > CAP:
             raise RuntimeError(f"row buffer overflow: setting {st['id']} {n} rows")
         if n:
@@ -321,7 +418,8 @@ def run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, kref, r1, 
 
 
 def coin_job(job):
-    """One coin: every frozen window of the coin under every setting. -> (fills (m, 15), window rows (n, len(WCOLS2)), tape fallbacks)."""
+    """One coin: every frozen window of the coin (in time order) under every setting. The Kaplan-Meier time-outs of a window come from the coin's fills of EARLIER windows under rule a (the twin setting).
+    -> (fills (m, 15), window rows (n, len(WCOLS2)), tape fallbacks)."""
     sym, coin, A, ev, rank_c, wins, bs = job
     tape = Tape(sym)
     t_first, t_last, depth, cls = A[:, AI["t_first"]], A[:, AI["t_last"]], A[:, AI["depth_sig"]], A[:, AI["cls"]]
@@ -331,26 +429,30 @@ def coin_job(job):
     buf = np.zeros((CAP, 11))
     F, Wr = [], []
     gates = live_gates()
+    hist = {s["id"]: [[], [], []] for s in SETTINGS if s["exit"] == 0}      # twin id -> t_in, t_out, how of the coin's earlier fills under rule a
+    km_ids = [s for s in SETTINGS if s["kind"] == "km"]
+    hid_twin = headline_id(0)
     for D, wend, vf, nk0 in wins:
         D, wend, vf = float(D), float(wend), int(vf)
         kn = known_mask(t_last, D)
         nk = int(kn.sum())
         ladder = ladder_of(depth[kn]) if nk >= 2 else None
-        wrow = [coin, D, wend, vf, nk, np.nan, 0, 0, 0, 0, 0, 0, 0] + [np.nan] * 5
+        wrow = [coin, D, wend, vf, nk, np.nan, 0, 0, 0, 0, 0, 0, 0] + [np.nan] * 5 + [0, 0, np.nan, np.nan, np.nan]
         if ladder is None or nk < MINKNOWN:
             wrow[12] = 4
             Wr.append(wrow)
             continue
         wrow[13:18] = list(ladder)
         w0 = ((int(D - WARM)) // STEP) * STEP
-        ns = (int(wend) - w0) // STEP + 1
         t, pe8, nv, ok = tape.slice2(D - WARM, wend + cf.TIMEOUT + 60_000, need_a=D)
         if not ok or len(t) < 1000:
             wrow[12] = 1 if not ok else 2
             Wr.append(wrow)
             continue
+        wrow[22] = float(t[-1])
+        ns = (int(t[-1]) - w0) // STEP + 1                                   # the grid runs to the END of the tape (the live centre keeps moving after the window end)
         p = pe8.astype(np.float64) / 1e8
-        cn = np.concatenate([[0.0], np.cumsum(nv)])
+        cn = np.zeros(1)
         i0 = int(np.searchsorted(t, D, side="left"))
         i1 = int(np.searchsorted(t, wend, side="right"))
         tick = tick_of(pe8[i0:])
@@ -362,7 +464,14 @@ def coin_job(job):
         sel[lo:hi] = lv.gate_masks(us[lo:hi], tk, retk, retflag, rank_c, lv.SELECTORS[MAIN_SEL], predA)
         r1, r10 = move_ranges(t, p, w0, ns + 1)
         kref = known_k(bs, kn, REF_Q)
-        rows, arm, cache = run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, kref, r1, r10, buf)
+        to_ms = {}
+        for st in km_ids:
+            h = hist[st["twin"]]
+            to_ms[st["id"]], nh, ne = own_timeout(h[0], h[1], h[2], D, st["q"])
+            if st["twin"] == hid_twin:
+                wrow[18], wrow[19] = nh, ne
+                wrow[20 if st["q"] == 0.75 else 21] = to_ms[st["id"]]
+        rows, arm, cache = run_window(t, p, cn, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, kref, r1, r10, buf, None, to_ms)
         wrow[5], wrow[6] = kref, int(sel.sum())
         if kref == kref:
             wrow[7] = arm.get((1, kref), 0)
@@ -371,6 +480,12 @@ def coin_job(job):
         Wr.append(wrow)
         if len(rows):
             F.append(np.column_stack([np.full(len(rows), coin), np.full(len(rows), D), rows]))
+            for twin, h in hist.items():
+                m = rows[:, 0] == twin
+                if m.any():
+                    h[0].extend(rows[m, 5].tolist())
+                    h[1].extend(rows[m, 7].tolist())
+                    h[2].extend(rows[m, 9].tolist())
     Fa = np.concatenate(F) if F else np.zeros((0, len(FCOLS)))
     return sym, Fa, np.array(Wr, dtype=np.float64).reshape(-1, len(WCOLS2)), tape.fallback
 
