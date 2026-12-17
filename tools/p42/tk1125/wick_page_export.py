@@ -15,7 +15,14 @@ Per ARMED EPISODE with a fill (a chain of catalogue wicks of one coin, each with
   data/layers.json                          the list of layers (the page shows the layer switch when there is more than one).
 Months (GMT+4): `--months 2026-10,2026-09` = 14.10 - 13.11 and 14.09 - 13.10 (the 14th 00:00 to the next 14th 00:00); an episode belongs to the month of its FIRST fill (its later fills stay with it).
 Checks printed at the end (the numbers go to the report): $ recomputed from the two prices and the fees (to the cent), the tape has a print at the exact ms of every entry / exit, the kernel filter against the series.
-Usage (srv, nice): PYTHONPATH=<code dir> python wick_page_export.py --out /data/pages/ml/wick/data --layer base [--fills <csv>] [--months 2026-10,2026-09] [--procs 8] [--limit N]"""
+Usage (srv, nice): PYTHONPATH=<code dir> python wick_page_export.py --out /data/pages/ml/wick/data --layer base [--fills <csv>] [--months 2026-10,2026-09] [--procs 8] [--limit N]
+
+RUN LAYERS (`--run <id>`, ids and settings in `wick_page_layers.json`, the adapter in `wick_page_runs.py`): a wick-only run (v1 .. v3) with ITS OWN entries, episodes and windows instead of the stored base fills. Fills = the headline setting of the
+run's fills.csv.gz (the exit columns of the rule), entries 14.09.2026 00:00 UTC .. 13.11.2026 23:59 UTC (the period of the run's per-coin-last-2-months.csv: the per-coin $ must equal that csv to the cent, else nothing is written);
+episodes = the chains of the base's wicks that hold the entries (+ the armed episodes without a fill of the coins shown); the series file of an episode is the layer's own (`ep/<layer>/...`), it carries the run's windows: the
+selector's armed seconds (`armed`), the run's own armed seconds (`act`: selector AND the gate / trigger of the setting, recomputed from the tape and checked against the run's per-window counts) and the rung levels of the setting
+(ladder A in sigma, or the burst rungs from the per-second excursion arrays `ub`, `us`). Extra fill columns: lvl (the run's rung level), cen (the live centre at the decision), mul (the multiple), ok_arm / ok_lvl / ok_cen.
+Usage: ... wick_page_export.py --out /data/pages/ml/wick/data --run v3rung --run-root /data/tk1125/wick-layers/src [--procs 8] [--limit N]"""
 import argparse
 import datetime as dt
 import glob
@@ -47,6 +54,8 @@ KINDS = ["maker at the target", "taker at arming", "time-out taker", "end of tap
 # levers.WCOLS (the first columns the shards hold); a test compares them with levers.py
 WCOLS = ("coin", "fam", "id", "D", "wend", "status", "nk", "tick", "c0", "sg0", "r0", "r1", "r2", "r3", "r4", "t_first", "t_last", "n_ev", "pred", "armed_n", "tc50", "tc90")
 FILL_COLS = ["ep", "side", "rung", "t_in", "p_in", "t_out", "p_out", "kind", "usd", "pct", "mfe", "mae", "wick", "wcls", "dtw", "wk", "win", "ok_usd", "ok_t"]
+RUN_COLS = ["lvl", "cen", "mul", "ok_arm", "ok_lvl", "ok_cen"]       # a run layer: the run's rung level, the live centre at the decision, the multiple; checks (-1 = not checkable: a virtual-rung entry)
+LAT_MS = 4
 EP_COLS = ["coin", "start", "month", "hours", "wicks", "fills", "usd", "file", "t0", "t1"]
 
 
@@ -188,19 +197,20 @@ def usd_check(sd, p_in, p_out, kind):
 # ------------------------------------------------------------------ one coin
 def coin_job(job):
     os.nice(19)
-    sym, eps, kinds, outd, rewrite = job
+    sym, eps, kinds, outd, rewrite, rx = job
     tape = cf.CoinTape(sym)
     res_eps, res_fills = [], []
     t_job = time.time()
     for ep in eps:
-        res = one_episode(sym, ep, kinds, tape, outd, rewrite)
+        res = one_episode(sym, ep, kinds, tape, outd, rewrite, rx)
         res_eps.append(res[0])
         res_fills.extend(res[1])
     return sym, res_eps, res_fills, time.time() - t_job
 
 
-def one_episode(sym, ep, kinds, tape, outd, rewrite):
-    """ep = dict(start, fills (DataFrame), wins = list of dict(D, wend, tick, c0, sg0, lad, armed=[(t0, t1)], traded), wicks_df). -> (episode record, fill records)."""
+def one_episode(sym, ep, kinds, tape, outd, rewrite, rx=None):
+    """ep = dict(start, fills (DataFrame), wins = list of dict(D, wend, tick, c0, sg0, lad, armed=[(t0, t1)], traded), wicks_df). -> (episode record, fill records).
+    rx = None for the base; for a run layer dict(spec, layer, cid, wref): the series file is the layer's own and carries the run's armed seconds / rung arrays (wick_page_runs)."""
     F = ep["fills"]
     t_in, t_out = F["t_in_ms"].to_numpy(np.float64), F["t_out_ms"].to_numpy(np.float64)
     wins = ep["wins"]
@@ -217,8 +227,13 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite):
     if not len(t):
         raise RuntimeError(f"{sym}: no tape for the episode {ep['start']}")
     ek = f"{sym}_{int(ep['start'])}"
-    fn = f"ep/{ek}.bin.gz"
+    fn = f"ep/{rx['layer']}/{ek}.bin.gz" if rx else f"ep/{ek}.bin.gz"
     path = os.path.join(outd, fn)
+    if rx:
+        rewrite = True
+        act_s = np.zeros(n, np.int8)
+        eb_s, es_s = np.zeros(n), np.zeros(n)
+        wchk = [0, 0, 0, 0]                                             # windows checked, n_sel equal to the run's, armed seconds equal to the run's, armed seconds of the run known
     diff_max = 0.0
     wicks = ep["wicks"]
     # the filter of the kernel over the whole span, from WARM before the first second (the kernel starts each window WARM before it, the init is forgotten long before: checked below)
@@ -239,6 +254,20 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite):
         if len(tk_) < 10:
             continue
         yk, ck, sk = cf.grid_filter(tk_, pk_, wk0, nsk)
+        if rx:
+            import wick_page_runs as runs
+            ov = runs.window_overlay(rx["spec"], tk_, pk_, wk0, nsk, yk, ck, sk, w["armed"], w["tick"], w["D"], w["wend"])
+            w["act"] = runs.intervals(ov["act"], wk0)
+            wchk[0] += 1
+            try:
+                ref = rx["wref"].loc[(rx["cid"], w["D"])]
+            except KeyError:
+                ref = None
+            if ref is not None:
+                wchk[1] += int(ov["n_sel"] == int(ref["n_sel"]))
+                if ref["_arm"] == ref["_arm"]:
+                    wchk[3] += 1
+                    wchk[2] += int(ov["n_act"] == int(ref["_arm"]))
         for (a0, a1) in w["armed"]:
             sa, sb = int((a0 - wk0) // STEP), int((a1 - wk0) // STEP)
             ga = int((a0 - w0) // STEP)
@@ -250,6 +279,10 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite):
                 if ca >= 0 and m2 > 0:
                     c_s[ca:ca + m2] = ck[sa:sa + m2]
                     sg_s[ca:ca + m2] = sk[sa:sa + m2]
+                    if rx:
+                        act_s[ca:ca + m2] = ov["act"][sa:sa + m2]
+                        if ov["eb"] is not None:
+                            eb_s[ca:ca + m2], es_s[ca:ca + m2] = ov["eb"][sa:sa + m2], ov["es"][sa:sa + m2]
     if rewrite or not os.path.exists(path) or _span_short(path, x0, n):
         hi, lo, last = second_series(t, pe8, x0, n)
         tick = min(w["tick"] for w in wt)
@@ -259,16 +292,28 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite):
         cu = unit / 16.0
         ci = np.rint(c_s / cu).astype(np.int64)
         okv = np.isfinite(sg_s) & (sg_s > 0)
-        su = float(np.min(sg_s[okv]) / 256.0) if okv.any() else unit / 16.0
+        su = float(np.min(sg_s[okv]) / (16384.0 if rx else 256.0)) if okv.any() else unit / 16.0
         si = np.where(okv, np.rint(np.nan_to_num(sg_s) / su), 0).astype(np.int64)
         wl = []
         for w in wins:
-            wl.append(dict(D=int(w["D"]), wend=int(w["wend"]), tick=w["tick"], lad=[float(v) for v in w["lad"]], armed=[[int(a), int(b)] for a, b in w["armed"]], traded=bool(w["traded"]),
-                           c0=float(w["c0"]), sg0=float(w["sg0"])))
+            wl.append(dict(D=int(w["D"]), wend=int(w["wend"]), tick=w["tick"], lad=[float(v) for v in (rx["spec"]["rungs"]["mult"] if rx else w["lad"])], armed=[[int(a), int(b)] for a, b in w["armed"]],
+                           traded=bool(w["traded"]), c0=float(w["c0"]), sg0=float(w["sg0"])))
+            if rx and w["traded"]:
+                wl[-1]["armed"] = [[int(a), int(b)] for a, b in w.get("act", [])]      # the page draws the armed bar and the rungs on `armed`: for a run layer these are the run's own armed seconds
         wl_x = [dict(t=int(r["tx_ms"]), px=float(r["px"]), side=int(r["side"]), depth=None if r["depth_c"] != r["depth_c"] else round(float(r["depth_c"]), 3),
                      half=None if r["half_s"] != r["half_s"] else round(float(r["half_s"]), 2), cls=int(r["cls"])) for _, r in wicks.iterrows()]
         meta = dict(coin=sym, start=int(ep["start"]), t0=x0, step=1000, n=n, unit=unit, cu=cu, su=su, tick=tick, windows=wl, wicks=wl_x, kernel_filter_max_diff_ticks=round(diff_max, 6))
-        buf = pack_episode(meta, [("last", last // g, True), ("up", (hi - last) // g, False), ("dn", (last - lo) // g, False), ("c", ci, True), ("sg", si, False)])
+        arrs = [("last", last // g, True), ("up", (hi - last) // g, False), ("dn", (last - lo) // g, False), ("c", ci, True), ("sg", si, False)]
+        if rx:
+            rg = rx["spec"]["rungs"]
+            meta["rungs"] = dict(kind=rg["kind"], dfloor=float(rg.get("dfloor", 0.0)))
+            meta["dfloor"] = float(rg.get("dfloor", 0.0))
+            if rg["kind"] == "burst":
+                uq = tick / 256.0
+                ubi, usi = np.rint(eb_s / uq).astype(np.int64), np.rint(es_s / uq).astype(np.int64)
+                meta["uq"] = uq
+                arrs += [("ub", ubi, False), ("us", usi, False)]
+        buf = pack_episode(meta, arrs)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
         open(tmp, "wb").write(buf)
@@ -312,9 +357,31 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite):
         for q, w in enumerate(wins):
             if abs(w["D"] - float(r["window_ms"])) < 1:
                 win = q
+        rcols = []
+        if rx:
+            import wick_page_runs as runs
+            s_i = int((ti - LAT_MS - x0) // 1000)
+            m0 = int(r["vid"]) < 2                                       # a resting rung filled at its own decision second; the virtual rungs (vid 2, 3) decide at the touch, earlier
+            wtick = float(wins[win]["tick"])
+            rg = rx["spec"]["rungs"]
+            ok_arm = ok_lvl = ok_cen = -1
+            if m0 and 0 <= s_i < n:
+                ok_arm = int(act_s[s_i])
+                cq = float(ci[s_i]) * cu
+                ok_cen = int(abs(cq - float(r["centre"])) <= 0.5 * cu + 1e-12 * cq)
+                if rg["kind"] == "burst":
+                    un = float((ubi if sd > 0 else usi)[s_i]) * uq
+                else:
+                    un = float(si[s_i]) * su
+                Lc = runs.level_at(sd, float(r["mult"]), cq, un, float(si[s_i]) * su, wtick, float(rg.get("dfloor", 0.0)))
+                d_t = abs(Lc - float(r["level"])) / wtick if Lc == Lc else float("inf")
+                ok_lvl = 2 if d_t < 1e-6 else (1 if d_t <= 1.0 + 1e-6 else 0)
+            rcols = [clean(float(r["level"])), clean(float(r["centre"])), clean(float(r["mult"])), ok_arm, ok_lvl, ok_cen]
         recs.append([None, sd, int(r["rung"]), int(ti), clean(pin), int(to), clean(pout), kind, usd, round(float(r["pct_from_centre"]), 3), None if mfe != mfe else round(mfe, 2), None if mae != mae else round(mae, 2),
-                     at, wcls, None if (dtw is None or abs(dtw) > NEAR_MS) else int(dtw), wk, win, ok_usd, ok_t])
+                     at, wcls, None if (dtw is None or abs(dtw) > NEAR_MS) else int(dtw), wk, win, ok_usd, ok_t] + rcols)
     ep_rec = dict(coin=sym, start=int(ep["start"]), file=fn, t0=x0, t1=x0 + n * 1000, size=size, filter_diff=diff_max, hours=float(ep["hours"]), wicks=len(wicks))
+    if rx:
+        ep_rec["wchk"] = wchk
     return ep_rec, recs
 
 
@@ -362,6 +429,9 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="only the first N episodes (smoke)")
     ap.add_argument("--only-coin", default="")
     ap.add_argument("--rewrite-series", action="store_true")
+    ap.add_argument("--run", default="", help="a run layer of wick_page_layers.json (v1, v2a, v2c2, v3rung, v3exit, v3trig) instead of the stored base fills")
+    ap.add_argument("--run-root", default="/data/tk1125/wick-layers/src", help="the directory with <run dir>/fills.csv.gz, windows.csv.gz, per-coin-last-2-months.csv")
+    ap.add_argument("--spec-file", default="")
     a = ap.parse_args()
     t_all = time.time()
     import setups
@@ -373,10 +443,21 @@ def main():
     ev["tk"] = (ev["minute"].astype(np.int64) + 1) * 60_000
     W, I = load_windows(a.shards)
     W["sym"] = W["coin"].map({i: s for i, s in enumerate(asyms)})
-    F = pd.read_csv(a.fills, float_precision="round_trip")
+    spec = runs = None
+    if a.run:
+        import wick_page_runs as runs
+        spec = runs.spec_of(a.run, a.spec_file or None)
+        a.layer, a.title = a.run, (a.title or spec["title"])
+        a.fills = os.path.join(a.run_root, spec["dir"], "fills.csv.gz")
+        F = runs.run_fills(spec, a.run_root)
+    else:
+        F = pd.read_csv(a.fills, float_precision="round_trip")
     fills_md5 = hashlib.md5(open(a.fills, "rb").read()).hexdigest()
     E = pd.read_csv(a.episodes, float_precision="round_trip") if os.path.exists(a.episodes) else None
-    F["ep_ms"] = [parse_ms(s) for s in F["episode_start"]]
+    if E is not None:
+        E["ep_ms"] = [parse_ms(s) for s in E["episode_start"]]
+    if not spec:
+        F["ep_ms"] = [parse_ms(s) for s in F["episode_start"]]
     months = [(m, *month_ms(m)) for m in a.months.split(",")]
     lo_all, hi_all = min(m[1] for m in months), max(m[2] for m in months)
     # the side encoding of the events: +1 = a down wick (the price below the centre), a buy fill sits under it
@@ -394,11 +475,16 @@ def main():
             cls_of[ev.index.get_loc(ix)] = wick_class_of(attrs, cid, side, tx)
     ev["cls"] = cls_of
     wms = H24_MS
+    if spec:
+        starts = {s: chains(ev[ev["sym"] == s].sort_values("tk")["tk"].to_numpy(np.int64), wms)[0] for s in sorted(set(F["coin"]))}
+        F = runs.assign_episodes(F, starts)
     # the episodes with fills of the months
     groups = []
     for (sym, st), g in F.groupby(["coin", "ep_ms"]):
         first = float(g["t_in_ms"].min())
         mi = next((i for i, m in enumerate(months) if m[1] <= first < m[2]), None)
+        if mi is None and spec and first >= months[-1][2]:
+            mi = len(months) - 1                         # a run layer's period ends at 13.11 23:59 UTC, four hours after the GMT+4 edge of the last month: those entries stay in the last month
         if mi is None:
             continue
         groups.append((sym, int(st), g.copy(), mi))
@@ -410,6 +496,7 @@ def main():
     print(f"layer {a.layer}: {len(F)} fills in the csv, {len(groups)} episodes with a fill in the months {a.months}; {sum(len(g[2]) for g in groups)} fills", flush=True)
     Wm = W[(W["fam"] == 1) & (W["status"] == 0)]
     kinds = list(KINDS) + sorted(set(F["exit_kind"]) - set(KINDS))
+    wref = runs.windows_of_run(spec, a.run_root) if spec else None
     jobs, by_coin = [], {}
     for sym, st, g, mi in groups:
         cid = cid_of[sym]
@@ -433,10 +520,12 @@ def main():
         wins.sort(key=lambda x: x["D"])
         missing = [d for d in g["window_ms"].unique() if not any(abs(w["D"] - d) < 1 for w in wins)]
         assert not missing, f"{sym} {st}: windows of the fills not found in the shards: {missing[:3]}"
-        hours = float(E[(E["coin"] == sym) & (E["episode_start"] == g["episode_start"].iloc[0])]["hours_on_list"].iloc[0]) if E is not None else float("nan")
+        hh = E[(E["coin"] == sym) & (E["ep_ms"] == st)]["hours_on_list"] if E is not None else []
+        hours = float(hh.iloc[0]) if len(hh) else float("nan")
         by_coin.setdefault(sym, []).append(dict(start=st, fills=g, wins=wins, wicks=evw, hours=hours, month=mi))
     for sym, eps in by_coin.items():
-        jobs.append((sym, eps, kinds, a.out, a.rewrite_series))
+        rx = dict(spec=spec, layer=a.layer, cid=int(cid_of[sym]), wref=wref) if spec else None
+        jobs.append((sym, eps, kinds, a.out, a.rewrite_series, rx))
     jobs.sort(key=lambda j: -sum(len(e["fills"]) for e in j[1]))
     os.makedirs(os.path.join(a.out, "ep"), exist_ok=True)
     os.makedirs(os.path.join(a.out, a.layer), exist_ok=True)
@@ -468,7 +557,7 @@ def main():
         e, er, rows = ep_meta_by[(sym, st)]
         eix = len(eps_rows)
         usd = round(sum(r[8] for r in rows), 6)
-        eps_rows.append([coins.index(sym), st, e["month"], round(e["hours"], 2), er["wicks"], len(rows), usd, er["file"], er["t0"], er["t1"]])
+        eps_rows.append([coins.index(sym), st, e["month"], round(e["hours"], 2) if e["hours"] == e["hours"] else None, er["wicks"], len(rows), usd, er["file"], er["t0"], er["t1"]])
         for r in rows:
             r[0] = eix
             fill_rows.append(r)
@@ -476,8 +565,34 @@ def main():
             n_ok_usd += r[17]
             n_ok_t_in += r[18] & 1
             n_ok_t_out += (r[18] >> 1) & 1
+    if spec and not a.limit and not a.only_coin:
+        # a run layer: the armed episodes of the coins shown that the run did not fill (a row each, no chart): the chains that hold selector seconds of the run's windows inside its period
+        have = {(sym, st) for (sym, st) in ep_meta_by}
+        wr = wref.reset_index()
+        for sym in coins:
+            cid = cid_of[sym]
+            evc = ev[ev["sym"] == sym].sort_values("tk")
+            s_, e_ = chains(evc["tk"].to_numpy(np.int64), wms)
+            Wc = Wm[Wm["coin"] == cid]
+            ix = Wc.index[np.isin(Wc["D"].to_numpy(), wr[wr["coin"] == cid]["D"].to_numpy())]
+            Ic = I[(I["sel"] == MAIN_SEL) & I["w"].isin(ix)]
+            Ic = Ic[(Ic["t1"] > runs.ENTRY_FROM_MS) & (Ic["t0"] < runs.ENTRY_TO_MS)]
+            if not len(Ic):
+                continue
+            ep_of = np.searchsorted(s_, Ic["t0"].to_numpy(), side="right") - 1
+            for k in sorted(set(ep_of[ep_of >= 0].tolist())):
+                st = int(s_[k])
+                if (sym, st) in have:
+                    continue
+                first = max(float(Ic["t0"].to_numpy()[ep_of == k].min()), runs.ENTRY_FROM_MS)
+                mi = next((i for i, m in enumerate(months) if m[1] <= first < m[2]), len(months) - 1 if first >= months[-1][2] else None)
+                if mi is None:
+                    continue
+                hh = E[(E["coin"] == sym) & (E["ep_ms"] == st)]["hours_on_list"] if E is not None else []
+                nw = int(((evc["tk"] >= s_[k] - 1) & (evc["tk"] <= e_[k] - wms + 1)).sum())
+                eps_rows.append([coins.index(sym), st, mi, round(float(hh.iloc[0]), 2) if len(hh) else None, nw, 0, 0.0, None, None, None])
     # episodes without a fill (a row each, no chart): from the episodes csv, in the months by their start
-    if E is not None and not a.limit and not a.only_coin:
+    if E is not None and not a.limit and not a.only_coin and not spec:
         have = {(sym, st) for (sym, st) in ep_meta_by}
         coin_set = set(coins)
         for _, r in E[E["fills"] == 0].iterrows():
@@ -487,12 +602,36 @@ def main():
                 continue
             eps_rows.append([coins.index(r["coin"]), st, mi, round(float(r["hours_on_list"]), 2), int(r["wicks"]), 0, 0.0, None, None, None])
     diffs = [er["filter_diff"] for (_, er, _) in ep_meta_by.values()]
+    extra = {}
+    if spec:
+        col = lambda k: [r[len(FILL_COLS) + RUN_COLS.index(k)] for r in fill_rows]
+        oa, ol, oc = col("ok_arm"), col("ok_lvl"), col("ok_cen")
+        wc = np.sum([er["wchk"] for (_, er, _) in ep_meta_by.values()], axis=0) if ep_meta_by else np.zeros(4, int)
+        Fx = F[F["t_in_ms"].notna()]
+        ok_r, rrows, worst = runs.reconcile(spec, a.run_root, Fx)
+        print(f"reconcile {spec['recon']['col']}: {len(rrows)} coins, max |page $ - csv $| = {worst:.9f}; fills exported {n_fill} of {len(F)}", flush=True)
+        partial = bool(a.limit or a.only_coin)                      # a smoke run on a few episodes cannot reconcile; it is written but marked
+        if not partial and (n_fill != len(F) or not ok_r):
+            print("FAIL: the per-coin $ of the layer do not reconcile with the run's csv: nothing written", flush=True)
+            for c_, pg_, cs_ in rrows:
+                if abs(pg_ - cs_) >= 0.005:
+                    print(f"  {c_}: page {pg_:.4f} csv {cs_:.4f}", flush=True)
+            sys.exit(3)
+        extra = dict(partial=partial, run=dict(dir=spec["dir"], setting=spec["setting"], exit=spec.get("exit", ""), gate=spec["gate"], rungs=spec["rungs"]), note=spec["note"],
+                     period=dict(entry_from=runs.ENTRY_FROM_MS, entry_to=runs.ENTRY_TO_MS, label="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC (период самого прогона)"))
+        extra_checks = dict(reconcile=dict(file=spec["recon"]["file"], col=spec["recon"]["col"], coins=len(rrows), max_abs_usd=round(worst, 9)),
+                            fills_at_armed_second=[int(sum(1 for v in oa if v == 1)), int(sum(1 for v in oa if v >= 0))],
+                            rung_level_exact_within1tick_checked=[int(sum(1 for v in ol if v == 2)), int(sum(1 for v in ol if v >= 1)), int(sum(1 for v in ol if v >= 0))],
+                            centre_at_decision=[int(sum(1 for v in oc if v == 1)), int(sum(1 for v in oc if v >= 0))],
+                            windows_checked=int(wc[0]), windows_n_sel_equal=int(wc[1]), windows_armed_equal=[int(wc[2]), int(wc[3])])
+    else:
+        extra_checks = {}
     idx = dict(v=1, layer=a.layer, title=a.title or a.layer, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), tz="GMT+4",
                source=dict(fills=os.path.basename(a.fills), md5=fills_md5, rows=int(len(F))),
                months=[dict(id=m[0], label=month_label(m[0]), t_from=m[1], t_to=m[2]) for m in months], coins=coins, kinds=kinds,
-               ep_cols=EP_COLS, eps=eps_rows, fill_cols=FILL_COLS, fills=fill_rows, class_names=["A", "B", "C"],
+               ep_cols=EP_COLS, eps=eps_rows, fill_cols=FILL_COLS + (RUN_COLS if spec else []), fills=fill_rows, class_names=["A", "B", "C"], **extra,
                checks=dict(fills=n_fill, usd_to_the_cent=n_ok_usd, tape_print_at_entry_ms=n_ok_t_in, tape_print_at_exit_ms=n_ok_t_out, kernel_filter_max_diff_ticks=round(max(diffs), 9) if diffs else None,
-                           episodes_with_fills=len(ep_meta_by), series_bytes=int(sum(er["size"] for (_, er, _) in ep_meta_by.values()))))
+                           episodes_with_fills=len(ep_meta_by), series_bytes=int(sum(er["size"] for (_, er, _) in ep_meta_by.values())), **extra_checks))
     path = os.path.join(a.out, a.layer, "index.json")
     tmp = path + ".tmp"
     json.dump(idx, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -500,7 +639,8 @@ def main():
     lp = os.path.join(a.out, "layers.json")
     layers = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else []
     layers = [x for x in layers if x["id"] != a.layer] + [dict(id=a.layer, title=a.title or a.layer, index=f"{a.layer}/index.json", built=idx["built"])]
-    layers.sort(key=lambda x: (x["id"] != "base", x["id"]))
+    order = {k: i for i, k in enumerate(("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig"))}
+    layers.sort(key=lambda x: (x["id"] != "base", order.get(x["id"], 99), x["id"]))
     json.dump(layers, open(lp + ".tmp", "w", encoding="utf-8"), ensure_ascii=False)
     os.replace(lp + ".tmp", lp)
     print("checks", json.dumps(idx["checks"]), flush=True)

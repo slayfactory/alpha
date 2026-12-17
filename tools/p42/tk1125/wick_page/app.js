@@ -202,7 +202,8 @@ async function loadEp(file) {
     }
     const n = meta.n, x = new Float64Array(n), last = new Float64Array(n), hi = new Float64Array(n), lo = new Float64Array(n), c = new Float64Array(n), sg = new Float64Array(n);
     for (let i = 0; i < n; i++) { x[i] = meta.t0 / 1000 + i; last[i] = A.last[i] * meta.unit; hi[i] = last[i] + A.up[i] * meta.unit; lo[i] = last[i] - A.dn[i] * meta.unit; c[i] = A.c[i] * meta.cu; sg[i] = A.sg[i] * meta.su; }
-    return {meta, n, x, last, hi, lo, c, sg};
+    const ub = A.ub ? A.ub.map(v => v * meta.uq) : null, us = A.us ? A.us.map(v => v * meta.uq) : null;     // rungs from the burst (layer v3rung): the excursion of the running extreme, per second and side
+    return {meta, n, x, last, hi, lo, c, sg, ub, us};
   })();
   S.cache.set(file, p);
   p.catch(() => S.cache.delete(file));
@@ -306,11 +307,12 @@ function mkChart(box, D, E, select, tools) {
           for (let i = ib; i >= ia; i -= step) ctx.lineTo(X(i), Y(D.c[i] - D.sg[i]));
           ctx.closePath(); ctx.fillStyle = 'rgba(245,158,11,.10)'; ctx.fill();
         }
-        if (flags.rungs) for (let k = 0; k < 5; k++) for (const sd of [1, -1]) {
+        if (flags.rungs) for (let k = 0; k < w.lad.length; k++) for (const sd of [1, -1]) {
           ctx.beginPath(); ctx.strokeStyle = sd > 0 ? col.buy : col.sell; ctx.globalAlpha = 0.75; ctx.lineWidth = Math.max(1, 0.9 * d);
           let first = true, lx = 0, ly = 0;
           for (let i = ia; i <= ib; i += step) {
-            const raw = D.c[i] - sd * w.lad[k] * D.sg[i], L = sd > 0 ? Math.floor(raw / w.tick + 1e-9) * w.tick : Math.ceil(raw / w.tick - 1e-9) * w.tick;
+            const un = D.ub ? (sd > 0 ? D.ub[i] : D.us[i]) : D.sg[i], raw = D.c[i] - sd * w.lad[k] * un, L = sd > 0 ? Math.floor(raw / w.tick + 1e-9) * w.tick : Math.ceil(raw / w.tick - 1e-9) * w.tick;
+            if (D.ub && (!(un > 0) || sd * (D.c[i] - L) < meta.dfloor * D.sg[i])) { first = true; continue; }     // no rung that second (zero unit, or shallower than the floor)
             const x = X(i), y = Y(L); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); lx = x; ly = y;
           }
           ctx.stroke(); ctx.globalAlpha = 1;
