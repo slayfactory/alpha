@@ -1,0 +1,10 @@
+no,rule,sym,date,side,minute,tx_ms,depth_c,depth_bar,half_s,cen_s,ret_pct,repeat,decay,h_with,h_n1,width_s
+1,"typical event of AGTUSDT, one of the 3 coins with the most bursts (the event nearest to the coin's own median depth and time to half)",AGTUSDT,2026-05-07,1,29636110,1778166647072,4.3031438,4.2641209,0,2.605,5.3598139,1.2423974,0.046943937,0.060721931,165,0.001
+2,"typical event of BULLAUSDT, one of the 3 coins with the most bursts (the event nearest to the coin's own median depth and time to half)",BULLAUSDT,2026-04-16,1,29605554,1776333248912,4.5025367,3.8304808,0.028,,4.0920097,0.33763485,0.11428064,0.032285184,395,0.035
+3,"typical event of AKEUSDT, one of the 3 coins with the most bursts (the event nearest to the coin's own median depth and time to half)",AKEUSDT,2026-10-08,-1,29857567,1791454035056,4.5259687,3.4909343,3.65,430.918,8.3158439,0.34882118,0.25098128,0.55693129,272,5.045
+4,the deepest event that came back to half within 600 s,SOONUSDT,2026-04-17,-1,29606700,1776402003048,138.38713,78.571429,0,,51.792208,0.18803627,0.067790056,0.20600357,796,0
+5,the deepest event with no half return within 600 s,KOMAUSDT,2026-06-15,1,29692113,1781526782270,16.215148,5.6396149,,,9.1998704,0.14414035,0.072200594,,,
+6,"a second, deeper leg: the event whose later extreme is nearest to two more depths",RAREUSDT,2026-01-17,-1,29478037,1768682232152,3.1099764,2.658046,0.378,5.563,3.9538139,15.37401,0.23590382,0.97363789,70,2.111
+7,the deepest one-print wick (width at half depth ≤ 10 ms) not taken above,1000000BOBUSDT,2026-10-05,-1,29853064,1791183849014,23.711654,19.73535,0,54.269,22.829176,0.32791168,0.020935717,0.10085065,2059,0
+8,"the unit with the smallest spread p (HANAUSDT up, p = 0.0005): the burst nearest to its median",HANAUSDT,2026-08-26,-1,29795059,1787703543829,3.7835545,2.2142122,0.001,,2.8715365,0.51009435,0.014211825,0,63,0.001
+9,"the deepest event of the busiest date (2026-08-22, 57 events) not taken above",HUSDT,2026-08-22,-1,29789595,1787375704039,26.44346,18.715504,4.978,142.047,25.412088,0.21697273,0.13777418,0.43676352,71,5.068
