@@ -1,0 +1,5 @@
+sym,label,rule,fill,delta_in_view,file
+UAIUSDT,tail cut,exit at 1 s if not back + the side stands aside after a break exit,08.11.2026 05:21:09,634.2811314597674,exit-39-exit_at_1_s-01-UAIUSDT-tail-cut.png
+POWERUSDT,tail cut,exit at 1 s if not back + the side stands aside after a break exit,23.02.2026 23:53:12,353.88263636870613,exit-39-exit_at_1_s-02-POWERUSDT-tail-cut.png
+BRUSDT,win lost,exit at 1 s if not back + the side stands aside after a break exit,20.09.2026 14:21:07,-88.55411458250342,exit-39-exit_at_1_s-03-BRUSDT-win-lost.png
+SIRENUSDT,win lost,exit at 1 s if not back + the side stands aside after a break exit,22.03.2026 21:16:34,-372.18484113916077,exit-39-exit_at_1_s-04-SIRENUSDT-win-lost.png

@@ -1,0 +1,724 @@
+ep,base_usd,lever_usd,delta,coin,first_fill,base_fills,lever_fills,base_exits,lever_exits
+BASUSDT|12,79.17824128753048,-3958.808326160861,-4037.9865674483913,BASUSDT,24.06.2026 15:50:15,15,263,"maker at the target 9, time-out taker 6","maker at the target 6, time-out taker 2, hard stop taker 255"
+AKEUSDT|11,153.42681564520618,-985.8522112037788,-1139.279026848985,AKEUSDT,16.04.2026 10:04:13,17,109,"maker at the target 16, time-out taker 1","maker at the target 13, hard stop taker 96"
+BRUSDT|21,963.7269660941445,1.4197053761974852,-962.307260717947,BRUSDT,16.09.2026 13:50:15,77,53,"maker at the target 54, time-out taker 23","maker at the target 20, hard stop taker 33"
+AINUSDT|31,111.91634313449954,-739.6171784146113,-851.5335215491109,AINUSDT,03.10.2026 19:14:16,100,173,"maker at the target 76, taker at arming 3, time-out taker 21","maker at the target 23, time-out taker 16, hard stop taker 134"
+SIRENUSDT|10,757.1406483254927,43.67790738664318,-713.4627409388496,SIRENUSDT,21.03.2026 19:45:50,93,16,"maker at the target 72, taker at arming 1, time-out taker 20","maker at the target 8, hard stop taker 8"
+BULLAUSDT|35,0.0,-613.0050611222964,-613.0050611222964,BULLAUSDT,26.10.2026 23:05:10,0,121,,"maker at the target 25, time-out taker 6, hard stop taker 90"
+IRYSUSDT|13,510.97018463926725,-44.99769529347947,-555.9678799327467,IRYSUSDT,23.10.2026 14:36:28,30,79,"maker at the target 22, time-out taker 8","maker at the target 24, hard stop taker 55"
+AIOUSDT|3,57.24390149479211,-478.8013767216114,-536.0452782164035,AIOUSDT,12.04.2026 07:03:42,7,72,"maker at the target 2, time-out taker 5","maker at the target 3, time-out taker 3, hard stop taker 66"
+NFPUSDT|8,-180.1998543215826,-686.5010267216078,-506.30117240002517,NFPUSDT,30.06.2026 02:36:26,76,122,"maker at the target 29, time-out taker 47","maker at the target 19, time-out taker 10, hard stop taker 93"
+FHEUSDT|16,91.68235744427685,-401.8899134424175,-493.57227088669435,FHEUSDT,11.06.2026 15:40:50,8,62,"maker at the target 1, taker at arming 4, time-out taker 3","maker at the target 1, taker at arming 4, time-out taker 2, hard stop taker 55"
+ESPORTSUSDT|20,290.62788961760083,-199.4179907051201,-490.0458803227209,ESPORTSUSDT,16.07.2026 09:23:45,56,141,"maker at the target 22, time-out taker 34","maker at the target 24, time-out taker 15, hard stop taker 102"
+AKEUSDT|21,479.3063205394841,0.0,-479.3063205394841,AKEUSDT,13.08.2026 23:53:05,46,0,"maker at the target 40, taker at arming 2, time-out taker 4",
+FHEUSDT|5,473.5431864132454,-0.5081502599897831,-474.0513366732352,FHEUSDT,21.01.2026 09:35:18,20,24,"maker at the target 13, taker at arming 6, time-out taker 1","maker at the target 1, time-out taker 8, hard stop taker 15"
+ESPORTSUSDT|12,400.7949896982346,-47.43994888231795,-448.2349385805525,ESPORTSUSDT,22.06.2026 04:34:19,94,192,"maker at the target 53, time-out taker 41","maker at the target 70, time-out taker 9, hard stop taker 113"
+QUSDT|18,187.30289876640256,-250.34463229605757,-437.64753106246013,QUSDT,16.10.2026 19:16:21,127,311,"maker at the target 103, taker at arming 4, time-out taker 20","maker at the target 84, taker at arming 2, time-out taker 2, hard stop taker 223"
+UAIUSDT|26,145.9037333373066,-284.3428565789908,-430.24658991629735,UAIUSDT,21.09.2026 18:47:05,18,22,"maker at the target 7, taker at arming 3, time-out taker 8","maker at the target 2, time-out taker 1, hard stop taker 19"
+VELVETUSDT|23,0.0,-411.6104197190641,-411.6104197190641,VELVETUSDT,24.08.2026 14:55:42,0,14,,"maker at the target 1, hard stop taker 13"
+ESPORTSUSDT|11,136.6778946219687,-254.994901310506,-391.67279593247474,ESPORTSUSDT,19.06.2026 13:09:20,29,77,"maker at the target 11, time-out taker 18","maker at the target 12, time-out taker 7, hard stop taker 58"
+UAIUSDT|5,146.5340805840054,-222.1269775869786,-368.661058170984,UAIUSDT,07.03.2026 08:05:29,34,102,"maker at the target 9, time-out taker 25","maker at the target 13, time-out taker 11, hard stop taker 78"
+TRADOORUSDT|6,577.3023854276074,251.43065344053227,-325.8717319870751,TRADOORUSDT,09.04.2026 14:18:05,105,214,"maker at the target 97, taker at arming 2, time-out taker 6","maker at the target 88, time-out taker 1, hard stop taker 125"
+ARIAUSDT|12,361.8081516020932,53.67743876758466,-308.13071283450853,ARIAUSDT,02.11.2026 13:02:36,171,293,"maker at the target 106, time-out taker 65","maker at the target 206, time-out taker 2, hard stop taker 85"
+ZEREBROUSDT|19,141.0460027908125,-163.84197891499443,-304.88798170580696,ZEREBROUSDT,20.06.2026 10:00:12,11,42,"maker at the target 8, time-out taker 3","maker at the target 5, time-out taker 2, hard stop taker 35"
+AGTUSDT|52,301.26716356293673,0.0,-301.26716356293673,AGTUSDT,22.10.2026 17:36:21,66,0,"maker at the target 47, taker at arming 1, time-out taker 18",
+AKEUSDT|19,306.5394695780609,27.22070773433674,-279.31876184372413,AKEUSDT,23.07.2026 22:22:44,237,464,"maker at the target 220, taker at arming 7, time-out taker 10","maker at the target 176, taker at arming 2, hard stop taker 286"
+TACUSDT|5,305.8318151440282,27.348544450961928,-278.4832706930663,TACUSDT,30.04.2026 20:30:57,7,14,maker at the target 7,"maker at the target 6, hard stop taker 8"
+SIRENUSDT|32,0.0,-270.3402108694722,-270.3402108694722,SIRENUSDT,17.10.2026 05:03:12,0,85,,"maker at the target 19, time-out taker 12, hard stop taker 54"
+BRUSDT|28,261.87251839020206,-5.631074841768113,-267.50359323197017,BRUSDT,19.10.2026 00:18:35,26,25,"maker at the target 11, taker at arming 4, time-out taker 11","maker at the target 7, time-out taker 3, hard stop taker 15"
+AKEUSDT|22,262.6743571217369,0.0,-262.6743571217369,AKEUSDT,26.08.2026 15:43:07,62,0,"maker at the target 51, taker at arming 2, time-out taker 9",
+AINUSDT|37,285.68231838716855,23.73696608217555,-261.945352304993,AINUSDT,26.10.2026 17:01:00,105,195,"maker at the target 86, taker at arming 3, time-out taker 16","maker at the target 53, time-out taker 7, hard stop taker 135"
+BRUSDT|18,259.7947874700121,3.718461735293335,-256.0763257347188,BRUSDT,03.09.2026 16:59:07,24,34,"maker at the target 9, taker at arming 5, time-out taker 10","maker at the target 8, taker at arming 1, time-out taker 3, hard stop taker 22"
+BULLAUSDT|10,225.47490760196808,-27.684992031660293,-253.15989963362838,BULLAUSDT,10.03.2026 15:38:23,20,34,"maker at the target 6, time-out taker 14","maker at the target 6, time-out taker 7, hard stop taker 21"
+HUSDT|7,154.64558543192248,-91.5659804101206,-246.2115658420431,HUSDT,01.06.2026 05:05:14,4,10,maker at the target 4,hard stop taker 10
+PIPPINUSDT|9,232.78932986392437,-6.426264791046794,-239.21559465497117,PIPPINUSDT,28.01.2026 11:24:51,24,22,"maker at the target 17, taker at arming 7","maker at the target 7, hard stop taker 15"
+LYNUSDT|4,114.98090216762348,-120.38355857341551,-235.364460741039,LYNUSDT,02.03.2026 06:47:50,10,56,maker at the target 10,"maker at the target 10, hard stop taker 46"
+FHEUSDT|6,232.49242553677178,3.633951926361779,-228.85847361041,FHEUSDT,22.01.2026 21:34:09,9,5,"maker at the target 5, taker at arming 4",time-out taker 5
+SIRENUSDT|12,228.44898005575533,0.0,-228.44898005575533,SIRENUSDT,28.03.2026 23:31:31,60,0,"maker at the target 48, taker at arming 3, time-out taker 9",
+BRUSDT|14,162.18893012462232,-58.01661259266177,-220.2055427172841,BRUSDT,13.08.2026 01:13:45,30,27,"maker at the target 10, time-out taker 20","time-out taker 6, hard stop taker 21"
+HUSDT|18,174.55573323233637,-41.94593013998676,-216.50166337232312,HUSDT,18.08.2026 03:25:57,25,46,"maker at the target 17, taker at arming 6, time-out taker 2","maker at the target 8, time-out taker 3, hard stop taker 35"
+PTBUSDT|26,216.1394570938437,3.56176012370544,-212.57769697013828,PTBUSDT,21.10.2026 18:20:43,85,42,"maker at the target 57, taker at arming 2, time-out taker 26","maker at the target 15, time-out taker 2, hard stop taker 25"
+SIRENUSDT|14,207.59987890442838,0.0,-207.59987890442838,SIRENUSDT,09.04.2026 16:55:03,27,0,"maker at the target 24, taker at arming 2, time-out taker 1",
+TUTUSDT|4,210.26294512592014,12.09790999906567,-198.16503512685446,TUTUSDT,09.08.2026 11:17:16,5,7,"maker at the target 3, time-out taker 2","maker at the target 3, hard stop taker 4"
+VICUSDT|10,2.327468160282203,-194.92182243297538,-197.24929059325757,VICUSDT,03.08.2026 08:58:23,2,252,"maker at the target 1, time-out taker 1","maker at the target 72, time-out taker 23, hard stop taker 157"
+ESPORTSUSDT|17,183.97252208555264,-11.444703360388406,-195.41722544594106,ESPORTSUSDT,07.07.2026 21:32:19,35,67,"maker at the target 30, time-out taker 5","maker at the target 4, time-out taker 20, hard stop taker 43"
+SIRENUSDT|15,200.47987727124217,6.60108168972738,-193.8787955815148,SIRENUSDT,11.04.2026 14:05:05,20,2,"maker at the target 18, taker at arming 1, time-out taker 1","maker at the target 1, hard stop taker 1"
+AINUSDT|40,188.49300205129427,-4.593165752039535,-193.0861678033338,AINUSDT,01.11.2026 07:13:50,48,84,"maker at the target 41, time-out taker 7","maker at the target 30, time-out taker 1, hard stop taker 53"
+BULLAUSDT|29,0.0,-188.63448445074067,-188.63448445074067,BULLAUSDT,20.09.2026 13:07:54,0,67,,"maker at the target 2, time-out taker 2, hard stop taker 63"
+ESPORTSUSDT|13,168.5673926129644,-19.974624731568117,-188.54201734453252,ESPORTSUSDT,25.06.2026 17:48:34,25,47,"maker at the target 16, time-out taker 9","maker at the target 11, time-out taker 4, hard stop taker 32"
+ARIAUSDT|11,104.37544374994692,-82.58978261179948,-186.9652263617464,ARIAUSDT,23.10.2026 12:51:03,107,148,"maker at the target 56, time-out taker 51","maker at the target 67, time-out taker 15, hard stop taker 66"
+SIRENUSDT|11,186.79232512632723,0.0,-186.79232512632723,SIRENUSDT,24.03.2026 07:55:49,43,0,"maker at the target 40, time-out taker 3",
+EPICUSDT|9,160.89576266715991,-23.285597066332123,-184.18135973349203,EPICUSDT,16.10.2026 09:03:26,59,6,"maker at the target 29, time-out taker 30","maker at the target 1, hard stop taker 5"
+AIOTUSDT|17,222.17848296066865,40.79600177125074,-181.38248118941792,AIOTUSDT,08.08.2026 06:09:33,19,36,"maker at the target 18, time-out taker 1","maker at the target 15, hard stop taker 21"
+AGTUSDT|51,-202.37218154541466,-381.2093348736916,-178.83715332827694,AGTUSDT,20.10.2026 12:14:05,18,43,"maker at the target 4, time-out taker 14","maker at the target 4, time-out taker 3, hard stop taker 36"
+AKEUSDT|31,177.44601995597415,0.0,-177.44601995597415,AKEUSDT,20.09.2026 18:25:43,28,0,"maker at the target 23, time-out taker 5",
+SKYAIUSDT|6,173.72680162058552,0.0,-173.72680162058552,SKYAIUSDT,04.05.2026 09:56:24,72,0,"maker at the target 60, taker at arming 2, time-out taker 10",
+AKEUSDT|12,118.63446339054742,-48.102233884140695,-166.7366972746881,AKEUSDT,23.04.2026 17:19:25,20,43,"maker at the target 17, taker at arming 3","maker at the target 10, taker at arming 1, hard stop taker 32"
+ESPORTSUSDT|6,0.0,-165.15978084796174,-165.15978084796174,ESPORTSUSDT,28.05.2026 02:06:20,0,101,,"maker at the target 40, time-out taker 7, hard stop taker 54"
+POWERUSDT|13,101.74348871739939,-63.24652116814115,-164.99000988554053,POWERUSDT,13.09.2026 06:22:03,59,100,"maker at the target 37, time-out taker 22","maker at the target 65, taker at arming 1, time-out taker 1, hard stop taker 33"
+SIRENUSDT|13,164.36264043557344,0.0,-164.36264043557344,SIRENUSDT,30.03.2026 12:34:48,45,0,"maker at the target 42, taker at arming 1, time-out taker 2",
+BULLAUSDT|33,162.55602738342677,0.0,-162.55602738342677,BULLAUSDT,21.10.2026 08:02:21,40,0,"maker at the target 25, taker at arming 1, time-out taker 14",
+SAGAUSDT|3,0.0,-162.42834304280265,-162.42834304280265,SAGAUSDT,27.09.2026 01:02:02,0,158,,"maker at the target 93, time-out taker 12, hard stop taker 53"
+DEXEUSDT|11,252.51719252015815,91.42880649874651,-161.08838602141162,DEXEUSDT,12.07.2026 08:12:47,83,144,"maker at the target 51, time-out taker 32","maker at the target 56, time-out taker 18, hard stop taker 70"
+APRUSDT|5,0.0,-159.86643149421297,-159.86643149421297,APRUSDT,18.05.2026 17:03:26,0,96,,"maker at the target 29, time-out taker 6, hard stop taker 61"
+BLUAIUSDT|29,-15.24305136196655,-171.9773059409904,-156.73425457902385,BLUAIUSDT,16.07.2026 13:22:09,35,93,"maker at the target 16, time-out taker 19","maker at the target 22, time-out taker 1, hard stop taker 70"
+AINUSDT|13,149.9898385977665,0.0,-149.9898385977665,AINUSDT,11.04.2026 20:55:08,50,0,"maker at the target 38, taker at arming 1, time-out taker 11",
+HEMIUSDT|5,68.69138243019155,-80.66865300019118,-149.36003543038274,HEMIUSDT,04.09.2026 20:12:50,191,241,"maker at the target 152, time-out taker 39","maker at the target 117, time-out taker 22, hard stop taker 102"
+BTRUSDT|6,266.77078823056087,118.57310129158805,-148.19768693897282,BTRUSDT,12.02.2026 14:47:04,56,92,"maker at the target 46, time-out taker 10","maker at the target 47, time-out taker 4, hard stop taker 41"
+SIRENUSDT|23,140.43948143481833,0.0,-140.43948143481833,SIRENUSDT,14.06.2026 01:14:04,52,0,"maker at the target 26, taker at arming 1, time-out taker 25",
+EVAAUSDT|13,-44.800329037748114,-184.9588260013304,-140.1584969635823,EVAAUSDT,07.05.2026 06:14:04,32,71,"maker at the target 14, time-out taker 18","maker at the target 12, time-out taker 5, hard stop taker 54"
+TRADOORUSDT|16,136.96219025658962,0.0,-136.96219025658962,TRADOORUSDT,14.06.2026 07:12:43,21,0,"maker at the target 12, taker at arming 1, time-out taker 8",
+BRUSDT|5,0.0,-125.95685985244776,-125.95685985244776,BRUSDT,15.04.2026 21:25:38,0,46,,"maker at the target 7, time-out taker 6, hard stop taker 33"
+BROCCOLIF3BUSDT|11,146.54737193236627,20.940372919684727,-125.60699901268154,BROCCOLIF3BUSDT,13.04.2026 21:49:35,45,18,"maker at the target 31, taker at arming 5, time-out taker 9","maker at the target 10, taker at arming 1, hard stop taker 7"
+SIRENUSDT|31,0.0,-123.84584507130457,-123.84584507130457,SIRENUSDT,15.10.2026 15:30:01,0,92,,"maker at the target 23, time-out taker 11, hard stop taker 58"
+BANKUSDT|7,116.44540231543874,-4.870285987240187,-121.31568830267892,BANKUSDT,27.07.2026 06:19:27,17,82,"maker at the target 9, time-out taker 8","maker at the target 11, time-out taker 2, hard stop taker 69"
+SWARMSUSDT|10,0.0,-120.43638477945849,-120.43638477945849,SWARMSUSDT,28.05.2026 19:05:45,0,16,,"maker at the target 2, time-out taker 1, hard stop taker 13"
+ALLOUSDT|4,5.342568137525824,-114.92004784736405,-120.26261598488986,ALLOUSDT,25.07.2026 17:55:06,3,116,"maker at the target 1, time-out taker 2","maker at the target 60, time-out taker 1, hard stop taker 55"
+AKEUSDT|17,0.0,-116.52173539901648,-116.52173539901648,AKEUSDT,16.07.2026 11:48:10,0,130,,"maker at the target 26, time-out taker 5, hard stop taker 99"
+PLAYUSDT|37,148.99260693688842,34.10433910223958,-114.88826783464884,PLAYUSDT,22.07.2026 00:34:48,15,37,"maker at the target 3, time-out taker 12","maker at the target 2, time-out taker 10, hard stop taker 25"
+SCRTUSDT|4,187.1447505070268,72.95011755734978,-114.19463294967701,SCRTUSDT,26.08.2026 12:30:22,10,14,"maker at the target 8, taker at arming 1, time-out taker 1","maker at the target 3, taker at arming 3, hard stop taker 8"
+PIPPINUSDT|18,-157.36596813895864,-271.1633923425119,-113.79742420355325,PIPPINUSDT,03.04.2026 20:06:29,29,53,"maker at the target 18, time-out taker 11","maker at the target 5, time-out taker 5, hard stop taker 43"
+PLAYUSDT|26,112.5857447821486,2.4040293392793357,-110.18171544286926,PLAYUSDT,26.05.2026 17:31:30,14,33,maker at the target 14,"maker at the target 13, hard stop taker 20"
+SKYAIUSDT|4,71.35812495349766,-38.3269421547016,-109.68506710819926,SKYAIUSDT,29.04.2026 14:48:08,115,165,"maker at the target 94, time-out taker 21","maker at the target 109, time-out taker 4, hard stop taker 52"
+BANKUSDT|6,162.3765736658323,54.67671722101077,-107.69985644482153,BANKUSDT,25.07.2026 09:16:16,15,42,"maker at the target 12, time-out taker 3","maker at the target 12, time-out taker 2, hard stop taker 28"
+SKYAIUSDT|14,82.31879868149485,-24.722227688098897,-107.04102636959375,SKYAIUSDT,17.06.2026 11:47:57,15,35,"maker at the target 11, time-out taker 4","maker at the target 7, hard stop taker 28"
+1000000BOBUSDT|7,0.0,-105.69756430172126,-105.69756430172126,1000000BOBUSDT,01.10.2026 08:16:32,0,51,,"maker at the target 9, time-out taker 4, hard stop taker 38"
+SKYAIUSDT|11,105.60252164936382,0.0,-105.60252164936382,SKYAIUSDT,02.06.2026 11:05:03,21,0,"maker at the target 20, time-out taker 1",
+NAORISUSDT|14,65.33554234388163,-39.06652823840989,-104.40207058229151,NAORISUSDT,10.05.2026 21:11:53,13,24,"maker at the target 7, taker at arming 2, time-out taker 4","maker at the target 7, hard stop taker 17"
+UAIUSDT|24,-12.767800964928256,-114.56586935264897,-101.79806838772072,UAIUSDT,11.09.2026 10:49:13,11,23,"maker at the target 4, taker at arming 2, time-out taker 5","maker at the target 2, hard stop taker 21"
+TAKEUSDT|5,66.84033919295314,-33.64603601355796,-100.4863752065111,TAKEUSDT,19.04.2026 05:36:02,13,17,"maker at the target 5, time-out taker 8","maker at the target 1, time-out taker 2, hard stop taker 14"
+BULLAUSDT|12,93.35305480545362,-6.775102137370588,-100.1281569428242,BULLAUSDT,06.04.2026 00:55:07,53,19,"maker at the target 19, time-out taker 34","maker at the target 4, hard stop taker 15"
+BULLAUSDT|42,29.671086155563657,-68.34649513834337,-98.01758129390703,BULLAUSDT,14.11.2026 00:38:11,17,34,"maker at the target 11, time-out taker 6","maker at the target 7, time-out taker 2, hard stop taker 25"
+1000RATSUSDT|8,0.0,-97.3900868517819,-97.3900868517819,1000RATSUSDT,18.08.2026 18:04:17,0,21,,"maker at the target 1, time-out taker 2, hard stop taker 18"
+1000RATSUSDT|9,0.0,-96.72522258755747,-96.72522258755747,1000RATSUSDT,13.10.2026 07:03:46,0,66,,"maker at the target 4, time-out taker 17, hard stop taker 45"
+LABUSDT|13,149.8483181525712,53.39160189485597,-96.45671625771524,LABUSDT,01.06.2026 07:59:32,13,7,"maker at the target 6, taker at arming 7","maker at the target 3, hard stop taker 4"
+AKEUSDT|4,38.66011628864867,-57.544117818514394,-96.20423410716307,AKEUSDT,24.02.2026 23:43:23,28,59,"maker at the target 6, taker at arming 5, time-out taker 17","maker at the target 4, taker at arming 5, hard stop taker 50"
+ZEREBROUSDT|11,95.5456199905345,0.0,-95.5456199905345,ZEREBROUSDT,07.05.2026 07:20:57,6,0,time-out taker 6,
+NAORISUSDT|11,158.75819661748338,63.887141018673034,-94.87105559881034,NAORISUSDT,10.04.2026 01:43:08,14,17,maker at the target 14,"maker at the target 2, time-out taker 3, hard stop taker 12"
+ZEREBROUSDT|10,186.1936428049551,91.38304159287291,-94.81060121208218,ZEREBROUSDT,05.05.2026 09:56:03,10,15,"maker at the target 2, time-out taker 8","maker at the target 2, time-out taker 5, hard stop taker 8"
+RIVERUSDT|5,0.0,-93.734770522256,-93.734770522256,RIVERUSDT,18.02.2026 00:20:19,0,27,,"time-out taker 4, hard stop taker 23"
+BRUSDT|4,0.0,-92.13180197316755,-92.13180197316755,BRUSDT,15.04.2026 00:00:48,0,20,,"maker at the target 3, time-out taker 4, hard stop taker 13"
+CLOUSDT|17,89.55842220560788,-1.8530307186582569,-91.41145292426614,CLOUSDT,25.06.2026 05:00:00,5,8,maker at the target 5,"maker at the target 2, hard stop taker 6"
+BTRUSDT|29,86.67676649610391,-3.9926988335046794,-90.66946532960858,BTRUSDT,22.10.2026 22:25:06,13,18,maker at the target 13,"maker at the target 11, hard stop taker 7"
+KOMAUSDT|19,0.0,-90.18431199994303,-90.18431199994303,KOMAUSDT,14.09.2026 07:13:15,0,22,,"maker at the target 2, time-out taker 5, hard stop taker 15"
+ARPAUSDT|3,0.0,-90.15049611708992,-90.15049611708992,ARPAUSDT,10.10.2026 13:36:53,0,269,,"maker at the target 214, taker at arming 5, time-out taker 6, hard stop taker 44"
+USELESSUSDT|5,78.65508044642871,-10.926243747125334,-89.58132419355405,USELESSUSDT,03.09.2026 20:40:21,12,25,"maker at the target 5, time-out taker 7","maker at the target 3, time-out taker 4, hard stop taker 18"
+KOMAUSDT|13,264.58155691955386,175.64224462661198,-88.93931229294188,KOMAUSDT,30.07.2026 14:51:13,20,42,"maker at the target 5, time-out taker 15","maker at the target 8, time-out taker 9, hard stop taker 25"
+AIOTUSDT|21,105.10710854670515,17.712480630724727,-87.39462791598042,AIOTUSDT,09.10.2026 06:43:24,7,13,"maker at the target 6, time-out taker 1","maker at the target 4, hard stop taker 9"
+ESPORTSUSDT|22,182.62485268565132,96.85671120044367,-85.76814148520765,ESPORTSUSDT,27.07.2026 10:17:48,15,37,"maker at the target 6, time-out taker 9","maker at the target 10, time-out taker 1, hard stop taker 26"
+MUSDT|8,131.0655173451592,46.99669114042828,-84.06882620473093,MUSDT,13.07.2026 02:04:26,15,12,"maker at the target 8, time-out taker 7","maker at the target 6, hard stop taker 6"
+AGTUSDT|26,27.99504516566854,-53.30408366820839,-81.29912883387694,AGTUSDT,04.07.2026 05:56:27,6,21,"maker at the target 3, time-out taker 3","maker at the target 3, time-out taker 1, hard stop taker 17"
+VELVETUSDT|9,0.0,-80.37168044947784,-80.37168044947784,VELVETUSDT,29.06.2026 21:34:13,0,8,,hard stop taker 8
+CLOUSDT|16,78.6773046665137,0.0,-78.6773046665137,CLOUSDT,22.06.2026 08:50:02,20,0,"maker at the target 14, taker at arming 1, time-out taker 5",
+BUSDT|23,62.78135933468858,-15.768824622008092,-78.55018395669667,BUSDT,23.07.2026 14:39:03,36,57,"maker at the target 32, time-out taker 4","maker at the target 37, hard stop taker 20"
+PROMUSDT|3,27.624505591626942,-49.577651345888796,-77.20215693751574,PROMUSDT,29.08.2026 07:05:42,15,33,"maker at the target 9, time-out taker 6","maker at the target 6, hard stop taker 27"
+LABUSDT|16,62.23014788918132,-14.742103638416692,-76.972251527598,LABUSDT,11.06.2026 05:11:16,4,4,"maker at the target 3, taker at arming 1","maker at the target 1, hard stop taker 3"
+LABUSDT|21,76.14451059695892,0.0,-76.14451059695892,LABUSDT,17.07.2026 02:11:53,15,0,"maker at the target 10, taker at arming 1, time-out taker 4",
+LABUSDT|15,63.086244310490784,-11.063811239967468,-74.15005555045825,LABUSDT,04.06.2026 18:18:36,5,5,maker at the target 5,"time-out taker 1, hard stop taker 4"
+BULLAUSDT|15,74.01572046820444,0.0,-74.01572046820444,BULLAUSDT,25.04.2026 17:12:36,19,0,"maker at the target 14, time-out taker 5",
+TAUSDT|20,0.0,-73.90510515792265,-73.90510515792265,TAUSDT,12.09.2026 13:14:12,0,84,,"maker at the target 47, time-out taker 1, hard stop taker 36"
+HEMIUSDT|4,78.62091979873945,5.367712465643377,-73.25320733309607,HEMIUSDT,22.08.2026 16:02:05,38,47,"maker at the target 28, time-out taker 10","maker at the target 26, time-out taker 2, hard stop taker 19"
+BEATUSDT|8,0.0,-73.13293373021006,-73.13293373021006,BEATUSDT,09.06.2026 07:31:39,0,17,,"time-out taker 5, hard stop taker 12"
+SKYAIUSDT|5,79.05379971046237,6.7859352355752005,-72.26786447488718,SKYAIUSDT,01.05.2026 04:11:49,69,5,"maker at the target 60, taker at arming 1, time-out taker 8",maker at the target 5
+ZEREBROUSDT|9,72.04382703131867,1.310290272864945,-70.73353675845372,ZEREBROUSDT,04.05.2026 05:48:25,5,4,time-out taker 5,"time-out taker 1, hard stop taker 3"
+ARIAUSDT|5,0.0,-70.61613002502241,-70.61613002502241,ARIAUSDT,01.04.2026 03:25:54,0,18,,"maker at the target 4, time-out taker 3, hard stop taker 11"
+BLUAIUSDT|30,0.0,-70.02965041487028,-70.02965041487028,BLUAIUSDT,08.08.2026 13:54:50,0,62,,"maker at the target 18, time-out taker 2, hard stop taker 42"
+ICNTUSDT|4,67.912100853231,0.0,-67.912100853231,ICNTUSDT,15.04.2026 19:21:11,5,0,"maker at the target 4, time-out taker 1",
+LABUSDT|20,66.0013221037216,0.0,-66.0013221037216,LABUSDT,13.07.2026 10:02:23,12,0,"maker at the target 7, time-out taker 5",
+MUSDT|6,218.44721477099665,153.04100197209314,-65.40621279890351,MUSDT,25.06.2026 07:45:52,15,17,"maker at the target 6, time-out taker 9","maker at the target 15, hard stop taker 2"
+TAKEUSDT|4,-293.24872119805855,-358.3674362040564,-65.11871500599784,TAKEUSDT,14.04.2026 14:01:12,8,32,time-out taker 8,"time-out taker 7, hard stop taker 25"
+SIRENUSDT|21,64.19913403103831,0.0,-64.19913403103831,SIRENUSDT,04.06.2026 19:35:36,23,0,"maker at the target 16, time-out taker 7",
+TRADOORUSDT|12,74.70523289785672,11.655793526998822,-63.0494393708579,TRADOORUSDT,03.05.2026 06:21:13,18,21,"maker at the target 12, time-out taker 6","maker at the target 6, time-out taker 3, hard stop taker 12"
+ESPORTSUSDT|30,49.28952038030947,-12.865418730837597,-62.154939111147065,ESPORTSUSDT,03.11.2026 07:18:18,24,30,"maker at the target 6, time-out taker 18","maker at the target 7, time-out taker 8, hard stop taker 15"
+4USDT|5,61.01315529412686,0.0,-61.01315529412686,4USDT,05.02.2026 11:01:26,8,0,maker at the target 8,
+AGTUSDT|53,58.64829912667204,0.0,-58.64829912667204,AGTUSDT,25.10.2026 17:55:03,10,0,"maker at the target 6, taker at arming 1, time-out taker 3",
+SKYAIUSDT|3,51.60011304262156,-5.033173593245828,-56.633286635867385,SKYAIUSDT,20.04.2026 13:18:25,44,8,"maker at the target 34, time-out taker 10","maker at the target 4, hard stop taker 4"
+EPICUSDT|4,56.07993751515023,0.0,-56.07993751515023,EPICUSDT,26.07.2026 19:31:56,11,0,"maker at the target 6, time-out taker 5",
+LABUSDT|22,64.64819952981183,9.04822363531908,-55.59997589449276,LABUSDT,19.07.2026 20:17:18,6,18,maker at the target 6,"maker at the target 6, hard stop taker 12"
+PLAYUSDT|39,55.35069707241247,-0.1038248796836907,-55.454521952096165,PLAYUSDT,07.09.2026 22:09:48,9,17,"maker at the target 3, time-out taker 6","maker at the target 1, time-out taker 4, hard stop taker 12"
+BULLAUSDT|7,37.736287321441544,-16.487546527736313,-54.22383384917786,BULLAUSDT,22.02.2026 18:44:52,10,13,"maker at the target 1, time-out taker 9","maker at the target 1, time-out taker 2, hard stop taker 10"
+EVAAUSDT|32,0.0,-53.15288360621689,-53.15288360621689,EVAAUSDT,06.11.2026 09:56:30,0,45,,"maker at the target 10, hard stop taker 35"
+KOMAUSDT|14,100.63996844894206,47.8105344374296,-52.829434011512454,KOMAUSDT,03.08.2026 14:52:03,15,21,"maker at the target 8, time-out taker 7","maker at the target 8, time-out taker 2, hard stop taker 11"
+NFPUSDT|5,52.693398706169745,0.0,-52.693398706169745,NFPUSDT,10.06.2026 19:50:49,11,0,"maker at the target 9, taker at arming 2",
+AINUSDT|5,51.46244060131549,0.0,-51.46244060131549,AINUSDT,13.03.2026 02:13:37,15,0,"maker at the target 11, taker at arming 2, time-out taker 2",
+KERNELUSDT|3,0.0,-51.22460785445633,-51.22460785445633,KERNELUSDT,22.09.2026 06:17:43,0,191,,"maker at the target 90, time-out taker 16, hard stop taker 85"
+SWARMSUSDT|4,252.91550934793767,202.55404448734166,-50.361464860596016,SWARMSUSDT,08.04.2026 20:16:12,68,101,"maker at the target 66, time-out taker 2","maker at the target 35, hard stop taker 66"
+BLUAIUSDT|31,0.0,-49.8242886114097,-49.8242886114097,BLUAIUSDT,10.08.2026 22:45:47,0,137,,"maker at the target 24, time-out taker 2, hard stop taker 111"
+NILUSDT|11,48.76634810559523,0.0,-48.76634810559523,NILUSDT,31.10.2026 11:46:09,5,0,maker at the target 5,
+BULLAUSDT|9,44.05165948409385,-3.816141283994833,-47.86780076808868,BULLAUSDT,28.02.2026 02:34:48,4,13,"maker at the target 3, time-out taker 1","maker at the target 1, time-out taker 1, hard stop taker 11"
+HANAUSDT|7,45.89178793907146,-1.6536569730590642,-47.54544491213053,HANAUSDT,07.02.2026 11:33:55,9,14,"maker at the target 5, time-out taker 4","maker at the target 2, hard stop taker 12"
+EPICUSDT|8,157.42538043196993,109.99482200298257,-47.430558428987354,EPICUSDT,09.08.2026 20:01:14,51,79,"maker at the target 36, time-out taker 15","maker at the target 39, time-out taker 7, hard stop taker 33"
+SYNUSDT|12,46.679684590236796,0.0,-46.679684590236796,SYNUSDT,07.07.2026 15:17:44,27,0,"maker at the target 24, time-out taker 3",
+AGTUSDT|55,91.87067194596482,45.80132587859423,-46.06934606737059,AGTUSDT,03.11.2026 17:23:03,3,1,maker at the target 3,maker at the target 1
+LYNUSDT|9,70.64668919304697,25.237242297676193,-45.40944689537078,LYNUSDT,25.09.2026 23:45:57,11,22,"maker at the target 7, time-out taker 4","maker at the target 3, time-out taker 6, hard stop taker 13"
+SYNUSDT|14,45.22463289229616,0.0,-45.22463289229616,SYNUSDT,17.07.2026 13:04:32,20,0,"maker at the target 19, time-out taker 1",
+JCTUSDT|24,0.0,-44.60513880596049,-44.60513880596049,JCTUSDT,10.09.2026 05:28:24,0,28,,"maker at the target 2, time-out taker 3, hard stop taker 23"
+4USDT|12,0.0,-44.09923205240687,-44.09923205240687,4USDT,04.05.2026 11:05:17,0,11,,"maker at the target 2, hard stop taker 9"
+4USDT|9,0.0,-43.731783972164195,-43.731783972164195,4USDT,08.04.2026 18:43:37,0,46,,"maker at the target 8, time-out taker 4, hard stop taker 34"
+TUTUSDT|8,43.7007005680634,0.0,-43.7007005680634,TUTUSDT,05.09.2026 00:04:35,10,0,"maker at the target 8, taker at arming 1, time-out taker 1",
+ONEUSDT|4,-15.64811594103633,-58.79727247326796,-43.14915653223163,ONEUSDT,23.09.2026 21:11:20,56,83,"maker at the target 38, time-out taker 18","maker at the target 51, time-out taker 1, hard stop taker 31"
+XNYUSDT|4,42.55246546295509,0.0,-42.55246546295509,XNYUSDT,18.03.2026 17:46:53,7,0,"maker at the target 6, time-out taker 1",
+HUSDT|9,42.10558196221812,0.0,-42.10558196221812,HUSDT,14.06.2026 20:47:21,1,0,maker at the target 1,
+AKEUSDT|33,41.8423664285109,0.0,-41.8423664285109,AKEUSDT,25.09.2026 17:47:37,24,0,"maker at the target 20, time-out taker 4",
+TACUSDT|12,0.0,-40.75378249472611,-40.75378249472611,TACUSDT,11.07.2026 08:31:49,0,10,,"time-out taker 3, hard stop taker 7"
+PIPPINUSDT|13,81.19622261260758,40.912842064254676,-40.28338054835291,PIPPINUSDT,23.02.2026 08:40:04,9,13,"maker at the target 8, time-out taker 1","maker at the target 7, hard stop taker 6"
+ZEREBROUSDT|13,39.827644432660364,0.0,-39.827644432660364,ZEREBROUSDT,12.05.2026 22:18:19,2,0,maker at the target 2,
+NFPUSDT|3,31.331631213518726,-8.467656287667882,-39.79928750118661,NFPUSDT,30.05.2026 14:18:52,7,10,"maker at the target 3, time-out taker 4","maker at the target 2, time-out taker 2, hard stop taker 6"
+LABUSDT|19,39.70091814266489,0.0,-39.70091814266489,LABUSDT,07.07.2026 12:05:23,3,0,maker at the target 3,
+JELLYJELLYUSDT|5,49.394072807513915,9.827158749248406,-39.56691405826551,JELLYJELLYUSDT,15.01.2026 13:22:47,10,1,"maker at the target 9, time-out taker 1",maker at the target 1
+PTBUSDT|5,0.0,-39.45097440241066,-39.45097440241066,PTBUSDT,18.03.2026 18:57:11,0,28,,"maker at the target 4, time-out taker 5, hard stop taker 19"
+BROCCOLIF3BUSDT|9,68.88789305910157,29.971570817423665,-38.9163222416779,BROCCOLIF3BUSDT,05.04.2026 14:10:44,10,12,"maker at the target 8, taker at arming 1, time-out taker 1","maker at the target 7, hard stop taker 5"
+BTRUSDT|4,46.50755124720131,7.775033010929827,-38.73251823627149,BTRUSDT,31.01.2026 19:43:12,10,5,"maker at the target 8, taker at arming 2","maker at the target 3, hard stop taker 2"
+HEIUSDT|5,-12.990880962594638,-51.55806740271978,-38.56718644012514,HEIUSDT,06.06.2026 10:17:03,4,6,"maker at the target 1, time-out taker 3",hard stop taker 6
+BEATUSDT|15,38.79256816834625,0.9103759208241708,-37.88219224752208,BEATUSDT,02.08.2026 00:38:45,5,8,time-out taker 5,"maker at the target 2, hard stop taker 6"
+AINUSDT|22,0.0,-37.835239366554745,-37.835239366554745,AINUSDT,11.06.2026 08:45:39,0,21,,"time-out taker 5, hard stop taker 16"
+SKYAIUSDT|10,37.72408584051698,0.0,-37.72408584051698,SKYAIUSDT,30.05.2026 19:51:16,4,0,maker at the target 4,
+BULLAUSDT|30,37.601312534268544,0.0,-37.601312534268544,BULLAUSDT,27.09.2026 10:07:02,29,0,"maker at the target 24, taker at arming 1, time-out taker 4",
+BROCCOLIF3BUSDT|3,43.98845612210245,6.393095478797038,-37.59536064330541,BROCCOLIF3BUSDT,04.01.2026 19:32:23,8,16,"maker at the target 2, time-out taker 6","maker at the target 3, time-out taker 2, hard stop taker 11"
+TAUSDT|5,54.93436887379099,17.432016685957716,-37.50235218783327,TAUSDT,31.01.2026 22:33:22,9,14,"maker at the target 6, time-out taker 3","maker at the target 5, taker at arming 1, hard stop taker 8"
+UBUSDT|8,74.00296583590486,36.64649601777272,-37.35646981813214,UBUSDT,06.08.2026 08:00:04,54,72,"maker at the target 31, time-out taker 23","maker at the target 40, taker at arming 1, time-out taker 5, hard stop taker 26"
+BTRUSDT|17,36.55407378767092,0.0,-36.55407378767092,BTRUSDT,19.04.2026 13:59:51,18,0,"maker at the target 16, taker at arming 1, time-out taker 1",
+1000000BOBUSDT|8,0.0,-36.42251983310728,-36.42251983310728,1000000BOBUSDT,05.10.2026 11:18:37,0,14,,"maker at the target 3, hard stop taker 11"
+BLESSUSDT|11,32.54578128115308,-3.666683790071147,-36.21246507122423,BLESSUSDT,01.09.2026 12:07:44,5,9,"maker at the target 2, time-out taker 3","maker at the target 2, time-out taker 1, hard stop taker 6"
+PLAYUSDT|27,-69.9795578443613,-105.99241794289588,-36.01286009853459,PLAYUSDT,31.05.2026 13:11:43,2,48,time-out taker 2,"maker at the target 13, hard stop taker 35"
+AINUSDT|14,46.94482746856416,11.03203284923553,-35.91279461932862,AINUSDT,26.04.2026 19:16:21,17,14,"maker at the target 14, time-out taker 3","maker at the target 4, time-out taker 2, hard stop taker 8"
+SIRENUSDT|24,35.85976922829449,0.0,-35.85976922829449,SIRENUSDT,17.06.2026 22:28:14,14,0,"maker at the target 4, time-out taker 10",
+IRYSUSDT|14,40.551974026388656,5.00399505482659,-35.54797897156207,IRYSUSDT,28.10.2026 04:08:28,6,9,"maker at the target 5, time-out taker 1","maker at the target 4, hard stop taker 5"
+APRUSDT|8,0.0,-35.433935032626856,-35.433935032626856,APRUSDT,23.07.2026 17:23:01,0,48,,"maker at the target 8, time-out taker 9, hard stop taker 31"
+IRYSUSDT|8,4.648732866040858,-30.720597480563935,-35.36933034660479,IRYSUSDT,13.04.2026 11:30:39,2,5,time-out taker 2,hard stop taker 5
+CLOUSDT|22,35.266413211797406,0.0,-35.266413211797406,CLOUSDT,28.08.2026 00:49:16,16,0,"maker at the target 2, taker at arming 1, time-out taker 13",
+TAKEUSDT|3,0.0,-34.882822171576635,-34.882822171576635,TAKEUSDT,11.04.2026 23:31:04,0,19,,"time-out taker 7, hard stop taker 12"
+BANKUSDT|5,146.0607733498285,112.09104652987628,-33.96972681995223,BANKUSDT,23.07.2026 04:49:11,20,35,"maker at the target 11, time-out taker 9","maker at the target 11, time-out taker 6, hard stop taker 18"
+INITUSDT|3,0.0,-33.333134708650164,-33.333134708650164,INITUSDT,27.05.2026 10:51:45,0,19,,"maker at the target 8, hard stop taker 11"
+ESPORTSUSDT|15,19.150858700315784,-13.420448665824399,-32.57130736614018,ESPORTSUSDT,29.06.2026 13:26:26,4,9,"maker at the target 2, time-out taker 2","maker at the target 1, time-out taker 2, hard stop taker 6"
+KOMAUSDT|23,0.0,-32.381560637969045,-32.381560637969045,KOMAUSDT,07.11.2026 13:23:16,0,62,,"maker at the target 9, time-out taker 16, hard stop taker 37"
+LUMIAUSDT|8,-22.273225076895294,-54.390155301590504,-32.11693022469521,LUMIAUSDT,10.10.2026 12:40:54,1,3,time-out taker 1,"time-out taker 1, hard stop taker 2"
+AKEUSDT|41,0.0,-31.890705501101156,-31.890705501101156,AKEUSDT,11.11.2026 04:13:46,0,21,,"time-out taker 9, hard stop taker 12"
+ZEREBROUSDT|25,74.69517168895062,43.60805705008541,-31.087114638865216,ZEREBROUSDT,16.10.2026 06:33:01,6,8,time-out taker 6,"time-out taker 3, hard stop taker 5"
+BTRUSDT|9,303.8087930894959,273.0671195883472,-30.741673501148682,BTRUSDT,07.03.2026 21:02:01,42,49,"maker at the target 36, time-out taker 6","maker at the target 35, time-out taker 4, hard stop taker 10"
+BEATUSDT|6,0.0,-30.5958866685394,-30.5958866685394,BEATUSDT,29.05.2026 10:47:28,0,6,,hard stop taker 6
+TAKEUSDT|7,42.7229765480443,12.247950098384212,-30.47502644966009,TAKEUSDT,30.04.2026 18:20:32,6,8,"maker at the target 2, time-out taker 4","time-out taker 4, hard stop taker 4"
+SWARMSUSDT|5,27.16422856824612,-3.268301637444571,-30.43253020569069,SWARMSUSDT,11.04.2026 21:53:40,10,14,"maker at the target 8, time-out taker 2","maker at the target 5, hard stop taker 9"
+BRUSDT|15,93.792503298198,63.71087839869373,-30.08162489950427,BRUSDT,15.08.2026 05:28:00,15,29,time-out taker 15,"maker at the target 1, time-out taker 12, hard stop taker 16"
+BRUSDT|17,-39.03762103734994,-69.00824459796262,-29.970623560612673,BRUSDT,26.08.2026 07:55:58,5,21,time-out taker 5,"time-out taker 3, hard stop taker 18"
+JCTUSDT|8,72.67902189147817,42.78502804034092,-29.893993851137253,JCTUSDT,21.04.2026 11:56:46,7,10,"maker at the target 5, time-out taker 2","maker at the target 6, hard stop taker 4"
+JCTUSDT|12,-5.573031185654992,-35.46163064776251,-29.88859946210752,JCTUSDT,29.05.2026 00:57:15,7,12,time-out taker 7,"maker at the target 3, hard stop taker 9"
+ARCUSDT|8,100.45364708485357,70.83318820894362,-29.620458875909947,ARCUSDT,14.10.2026 21:06:04,7,21,"maker at the target 5, time-out taker 2","maker at the target 9, time-out taker 2, hard stop taker 10"
+DEXEUSDT|4,0.0,-29.390563020362187,-29.390563020362187,DEXEUSDT,13.06.2026 14:26:41,0,21,,"maker at the target 5, hard stop taker 16"
+BRUSDT|19,14.100583728851351,-15.20007887635181,-29.30066260520316,BRUSDT,06.09.2026 17:00:14,3,10,"maker at the target 2, time-out taker 1","maker at the target 3, hard stop taker 7"
+RESOLVUSDT|5,2.5959484168953875,-26.579514236986963,-29.17546265388235,RESOLVUSDT,26.05.2026 04:53:59,8,13,"maker at the target 6, time-out taker 2","time-out taker 2, hard stop taker 11"
+MYXUSDT|8,3.3593005277990633,-25.73585426777426,-29.095154795573325,MYXUSDT,14.03.2026 15:20:29,19,31,"maker at the target 5, time-out taker 14","maker at the target 3, time-out taker 11, hard stop taker 17"
+HANAUSDT|9,20.283796438777706,-8.797694461199587,-29.081490899977293,HANAUSDT,16.03.2026 20:49:07,2,3,"taker at arming 1, time-out taker 1","time-out taker 1, hard stop taker 2"
+AKEUSDT|25,29.00493907370673,0.0,-29.00493907370673,AKEUSDT,30.08.2026 17:29:55,7,0,maker at the target 7,
+GTCUSDT|7,0.0,-28.663660743067723,-28.663660743067723,GTCUSDT,12.10.2026 20:00:05,0,57,,"maker at the target 24, time-out taker 1, hard stop taker 32"
+XNYUSDT|25,55.57389504083551,26.940106747998513,-28.633788292836996,XNYUSDT,19.10.2026 19:50:33,8,2,"maker at the target 3, time-out taker 5",time-out taker 2
+TRADOORUSDT|14,28.347756097115667,0.0,-28.347756097115667,TRADOORUSDT,28.05.2026 06:17:07,9,0,"maker at the target 8, time-out taker 1",
+NAORISUSDT|7,56.376718905239045,28.44849300510608,-27.928225900132965,NAORISUSDT,13.03.2026 11:47:07,6,11,"maker at the target 5, time-out taker 1","maker at the target 2, hard stop taker 9"
+BLUAIUSDT|25,1.4050497469659298,-26.384347655281214,-27.789397402247143,BLUAIUSDT,07.06.2026 03:38:20,42,74,"maker at the target 31, time-out taker 11","maker at the target 38, hard stop taker 36"
+TRADOORUSDT|11,15.596796884182787,-11.977741024871674,-27.574537909054463,TRADOORUSDT,29.04.2026 21:48:27,5,25,time-out taker 5,"maker at the target 1, time-out taker 2, hard stop taker 22"
+BULLAUSDT|6,130.32204094989262,103.126560917013,-27.19548003287963,BULLAUSDT,06.02.2026 21:12:58,9,21,"maker at the target 6, time-out taker 3","maker at the target 9, time-out taker 2, hard stop taker 10"
+ARIAUSDT|9,99.11234349405132,72.09942448459495,-27.01291900945637,ARIAUSDT,13.04.2026 10:50:03,37,53,"maker at the target 27, time-out taker 10","maker at the target 36, time-out taker 1, hard stop taker 16"
+4USDT|24,26.2801183850246,0.0,-26.2801183850246,4USDT,30.10.2026 04:21:53,4,0,maker at the target 4,
+TOWNSUSDT|11,26.022173061675776,0.0,-26.022173061675776,TOWNSUSDT,30.10.2026 00:25:27,6,0,"maker at the target 4, time-out taker 2",
+ONUSDT|5,0.0,-26.00158161043531,-26.00158161043531,ONUSDT,28.07.2026 07:35:29,0,80,,"maker at the target 16, time-out taker 6, hard stop taker 58"
+BULLAUSDT|34,3.3611222491760353,-22.368115457580835,-25.72923770675687,BULLAUSDT,25.10.2026 13:29:47,1,113,time-out taker 1,"maker at the target 25, time-out taker 21, hard stop taker 67"
+UAIUSDT|33,9.905447676436703,-15.629178019635335,-25.534625696072037,UAIUSDT,11.11.2026 09:15:47,10,15,time-out taker 10,"time-out taker 4, hard stop taker 11"
+SIRENUSDT|18,29.734708381879106,4.200484156234868,-25.534224225644238,SIRENUSDT,19.04.2026 08:57:18,10,18,"maker at the target 8, time-out taker 2","maker at the target 4, time-out taker 4, hard stop taker 10"
+ESPORTSUSDT|19,21.638422182861326,-3.557984150282235,-25.19640633314356,ESPORTSUSDT,15.07.2026 15:39:22,4,7,"maker at the target 2, time-out taker 2","maker at the target 2, hard stop taker 5"
+LABUSDT|7,0.0,-25.172965540755648,-25.172965540755648,LABUSDT,13.05.2026 14:49:43,0,23,,"maker at the target 1, time-out taker 7, hard stop taker 15"
+SIRENUSDT|8,123.67645683827112,99.09391551035642,-24.582541327914697,SIRENUSDT,16.03.2026 22:36:11,69,122,"maker at the target 39, time-out taker 30","maker at the target 45, time-out taker 9, hard stop taker 68"
+BRUSDT|10,0.0,-24.434066823484645,-24.434066823484645,BRUSDT,13.05.2026 15:03:30,0,5,,hard stop taker 5
+AVAAIUSDT|12,37.72255325688167,13.313594772871209,-24.40895848401046,AVAAIUSDT,12.05.2026 22:40:12,6,7,"maker at the target 2, time-out taker 4","maker at the target 6, hard stop taker 1"
+AKEUSDT|39,0.0,-24.389883434719085,-24.389883434719085,AKEUSDT,30.10.2026 09:55:35,0,20,,"maker at the target 6, time-out taker 2, hard stop taker 12"
+JCTUSDT|27,0.0,-24.379364594332483,-24.379364594332483,JCTUSDT,27.10.2026 13:00:30,0,6,,hard stop taker 6
+JCTUSDT|28,0.0,-24.189080097608798,-24.189080097608798,JCTUSDT,29.10.2026 15:29:05,0,25,,"maker at the target 8, hard stop taker 17"
+BRUSDT|2,-160.5100348341735,-184.65645054037057,-24.146415706197075,BRUSDT,22.03.2026 01:41:45,25,56,"maker at the target 16, time-out taker 9","maker at the target 20, time-out taker 2, hard stop taker 34"
+QUSDT|10,12.335894408325274,-11.15324353364212,-23.489137941967392,QUSDT,11.05.2026 12:17:31,4,4,"maker at the target 3, time-out taker 1","time-out taker 1, hard stop taker 3"
+ACTUSDT|4,24.844133657215124,1.8931180522297169,-22.951015604985407,ACTUSDT,22.08.2026 11:18:25,3,6,maker at the target 3,"maker at the target 2, hard stop taker 4"
+PIPPINUSDT|10,31.100352010799448,8.29106818294148,-22.809283827857968,PIPPINUSDT,30.01.2026 07:29:26,6,8,"maker at the target 5, time-out taker 1","maker at the target 5, hard stop taker 3"
+NFPUSDT|7,22.79636635511198,0.0,-22.79636635511198,NFPUSDT,28.06.2026 20:01:40,82,0,"maker at the target 36, time-out taker 46",
+TUTUSDT|3,-83.2686499319616,-105.99439621918532,-22.725746287223714,TUTUSDT,03.08.2026 22:01:39,47,67,"maker at the target 17, time-out taker 30","maker at the target 20, time-out taker 9, hard stop taker 38"
+BRUSDT|11,24.721819762782516,2.0852627574528597,-22.636557005329657,BRUSDT,23.06.2026 15:45:03,6,4,"maker at the target 2, time-out taker 4","time-out taker 2, hard stop taker 2"
+SYNUSDT|16,22.18146275956495,0.0,-22.18146275956495,SYNUSDT,20.09.2026 18:32:48,23,0,"maker at the target 20, time-out taker 3",
+AKEUSDT|36,7.040643965595711,-14.925445990833461,-21.966089956429173,AKEUSDT,15.10.2026 06:24:18,5,8,"maker at the target 3, time-out taker 2","maker at the target 2, hard stop taker 6"
+AGTUSDT|58,0.0,-21.783094123351038,-21.783094123351038,AGTUSDT,12.11.2026 20:35:14,0,23,,"maker at the target 10, hard stop taker 13"
+VICUSDT|11,0.0,-21.537745378920484,-21.537745378920484,VICUSDT,05.08.2026 11:49:03,0,121,,"maker at the target 38, time-out taker 25, hard stop taker 58"
+JCTUSDT|18,70.07582906110966,49.28632276021057,-20.78950630089909,JCTUSDT,14.06.2026 10:29:48,10,19,"maker at the target 2, time-out taker 8","maker at the target 2, time-out taker 7, hard stop taker 10"
+BULLAUSDT|40,17.126654980509016,-2.9855018917218774,-20.112156872230894,BULLAUSDT,10.11.2026 18:56:48,10,13,"maker at the target 7, taker at arming 1, time-out taker 2","maker at the target 3, time-out taker 1, hard stop taker 9"
+CLOUSDT|7,39.897087281148345,20.516283729676765,-19.38080355147158,CLOUSDT,06.04.2026 20:35:28,5,7,maker at the target 5,"maker at the target 5, hard stop taker 2"
+BRUSDT|20,28.576746104584522,9.480088028757244,-19.09665807582728,BRUSDT,09.09.2026 19:24:58,4,3,"maker at the target 3, taker at arming 1",maker at the target 3
+PIPPINUSDT|17,-100.53831308280054,-119.4455596634481,-18.907246580647552,PIPPINUSDT,25.03.2026 21:20:42,18,40,"maker at the target 7, time-out taker 11","maker at the target 3, time-out taker 4, hard stop taker 33"
+AKEUSDT|34,18.770308558491628,0.0,-18.770308558491628,AKEUSDT,30.09.2026 13:12:01,4,0,maker at the target 4,
+币安人生USDT|12,0.0,-18.211353003114116,-18.211353003114116,币安人生USDT,28.06.2026 12:59:15,0,15,,"maker at the target 5, time-out taker 1, hard stop taker 9"
+HEMIUSDT|7,70.59642677171445,52.5725452468002,-18.023881524914245,HEMIUSDT,07.10.2026 12:51:34,38,48,"maker at the target 26, time-out taker 12","maker at the target 30, time-out taker 5, hard stop taker 13"
+BLUAIUSDT|24,47.364349685826795,29.46535797835987,-17.898991707466926,BLUAIUSDT,05.06.2026 22:47:01,14,31,"maker at the target 12, time-out taker 2","maker at the target 14, hard stop taker 17"
+MYXUSDT|4,1.3483295654753782,-16.496793831542085,-17.845123397017463,MYXUSDT,15.02.2026 05:21:34,3,4,"maker at the target 1, time-out taker 2",hard stop taker 4
+SIRENUSDT|33,0.0,-17.81360901452144,-17.81360901452144,SIRENUSDT,26.10.2026 21:23:15,0,11,,"maker at the target 2, time-out taker 2, hard stop taker 7"
+PROMUSDT|5,49.53935836858458,31.783778966655472,-17.755579401929108,PROMUSDT,02.09.2026 20:00:26,16,23,"maker at the target 4, time-out taker 12","maker at the target 4, time-out taker 9, hard stop taker 10"
+MYXUSDT|9,27.53678220243117,10.212322842186012,-17.324459360245157,MYXUSDT,16.03.2026 11:03:52,6,8,"maker at the target 4, time-out taker 2","maker at the target 4, hard stop taker 4"
+UAIUSDT|23,21.230343608395223,4.078328327957777,-17.152015280437446,UAIUSDT,09.09.2026 04:53:29,3,5,maker at the target 3,"maker at the target 2, hard stop taker 3"
+ESPORTSUSDT|7,0.0,-17.064314084537234,-17.064314084537234,ESPORTSUSDT,30.05.2026 20:02:40,0,34,,"maker at the target 4, time-out taker 2, hard stop taker 28"
+LUMIAUSDT|4,0.0,-16.990166555211584,-16.990166555211584,LUMIAUSDT,22.06.2026 14:21:01,0,14,,"maker at the target 2, time-out taker 3, hard stop taker 9"
+TAKEUSDT|17,-3.1569542249156104,-20.140209569915545,-16.983255344999932,TAKEUSDT,14.08.2026 20:58:11,14,32,"maker at the target 6, time-out taker 8","maker at the target 9, time-out taker 5, hard stop taker 18"
+XANUSDT|9,0.0,-16.920631131736993,-16.920631131736993,XANUSDT,28.10.2026 02:00:53,0,35,,"maker at the target 9, time-out taker 4, hard stop taker 22"
+BTRUSDT|27,16.740897117751818,0.0,-16.740897117751818,BTRUSDT,09.10.2026 07:45:54,20,0,"maker at the target 14, time-out taker 6",
+TRADOORUSDT|10,72.25616653771597,55.71905073487422,-16.537115802841747,TRADOORUSDT,27.04.2026 15:16:17,8,15,"maker at the target 4, time-out taker 4","maker at the target 3, time-out taker 4, hard stop taker 8"
+SKYAIUSDT|12,-3.393524209752032,-19.87124209320607,-16.47771788345404,SKYAIUSDT,11.06.2026 09:28:38,9,14,"maker at the target 5, time-out taker 4","maker at the target 2, time-out taker 1, hard stop taker 11"
+KOMAUSDT|9,0.31457844366098797,-16.079298458612573,-16.39387690227356,KOMAUSDT,28.05.2026 19:32:30,3,4,"maker at the target 1, time-out taker 2",hard stop taker 4
+AGTUSDT|29,20.805065179642448,4.502725926733564,-16.302339252908883,AGTUSDT,12.07.2026 18:30:37,4,7,"maker at the target 3, taker at arming 1","maker at the target 2, taker at arming 1, hard stop taker 4"
+XNYUSDT|6,16.21820370327117,0.0,-16.21820370327117,XNYUSDT,10.04.2026 11:50:57,5,0,"maker at the target 4, time-out taker 1",
+SIRENUSDT|22,15.994095543768534,0.0,-15.994095543768534,SIRENUSDT,12.06.2026 06:47:29,6,0,"maker at the target 2, time-out taker 4",
+AKEUSDT|13,55.11107965677252,39.23079375980055,-15.88028589697197,AKEUSDT,30.04.2026 03:06:22,5,14,maker at the target 5,"maker at the target 8, time-out taker 1, hard stop taker 5"
+SIRENUSDT|19,15.791334085487614,0.0,-15.791334085487614,SIRENUSDT,14.05.2026 09:46:04,31,0,"maker at the target 20, time-out taker 11",
+SKYAIUSDT|17,41.184726726787986,25.542937166678776,-15.64178956010921,SKYAIUSDT,12.08.2026 13:33:52,6,6,maker at the target 6,"maker at the target 2, time-out taker 2, hard stop taker 2"
+BLUAIUSDT|6,0.0,-15.495370681595057,-15.495370681595057,BLUAIUSDT,17.03.2026 20:16:15,0,19,,"maker at the target 3, time-out taker 2, hard stop taker 14"
+FHEUSDT|19,15.493348882488997,0.0,-15.493348882488997,FHEUSDT,22.08.2026 16:57:38,2,0,taker at arming 2,
+VELVETUSDT|5,-8.975063916602979,-24.444897072689177,-15.469833156086198,VELVETUSDT,12.06.2026 19:08:01,5,5,time-out taker 5,"time-out taker 2, hard stop taker 3"
+BRUSDT|24,63.56019687835964,48.25673195172487,-15.303464926634767,BRUSDT,04.10.2026 07:22:33,6,6,"maker at the target 4, time-out taker 2","maker at the target 4, time-out taker 1, hard stop taker 1"
+BASUSDT|7,42.24502597998089,27.05949218061926,-15.185533799361629,BASUSDT,29.04.2026 23:52:28,5,5,"maker at the target 3, time-out taker 2","maker at the target 3, time-out taker 2"
+BRUSDT|12,16.770543587411964,1.7798466464440919,-14.990696940967872,BRUSDT,29.06.2026 15:36:05,6,4,"maker at the target 5, time-out taker 1","maker at the target 3, hard stop taker 1"
+DEXEUSDT|12,12.954710366854432,-1.9756648962524377,-14.93037526310687,DEXEUSDT,13.07.2026 22:47:46,21,4,"maker at the target 11, time-out taker 10","maker at the target 2, hard stop taker 2"
+PTBUSDT|8,0.0,-14.85998399898607,-14.85998399898607,PTBUSDT,04.04.2026 22:13:30,0,3,,hard stop taker 3
+AGTUSDT|9,14.77683264381206,0.0,-14.77683264381206,AGTUSDT,07.04.2026 02:22:12,12,0,time-out taker 12,
+FHEUSDT|15,-14.01771278464858,-28.782611507106655,-14.764898722458074,FHEUSDT,01.06.2026 10:41:18,2,3,time-out taker 2,hard stop taker 3
+BRUSDT|13,-4.763978457336112,-19.40678717362692,-14.642808716290808,BRUSDT,24.07.2026 11:17:32,9,4,"maker at the target 3, time-out taker 6",hard stop taker 4
+SWARMSUSDT|7,28.754790685077474,14.323976663606114,-14.43081402147136,SWARMSUSDT,29.04.2026 14:51:41,9,12,"maker at the target 4, time-out taker 5","maker at the target 5, time-out taker 1, hard stop taker 6"
+PROMUSDT|9,0.0,-14.305240443896196,-14.305240443896196,PROMUSDT,31.10.2026 09:56:19,0,3,,hard stop taker 3
+BTRUSDT|11,19.288458301775666,5.025329796244549,-14.263128505531117,BTRUSDT,14.03.2026 14:01:50,5,9,time-out taker 5,"time-out taker 4, hard stop taker 5"
+TRUTHUSDT|5,-13.509639591890801,-27.614870040663586,-14.105230448772785,TRUTHUSDT,21.06.2026 22:20:17,5,10,time-out taker 5,"time-out taker 5, hard stop taker 5"
+AGTUSDT|33,14.098679687384072,0.0,-14.098679687384072,AGTUSDT,22.07.2026 01:32:51,2,0,maker at the target 2,
+ONGUSDT|2,12.980233382402238,-1.0864009492145414,-14.066634331616779,ONGUSDT,18.08.2026 08:42:07,24,29,"maker at the target 14, time-out taker 10","maker at the target 15, time-out taker 2, hard stop taker 12"
+BLUAIUSDT|20,18.73964446779079,4.707804538734875,-14.031839929055915,BLUAIUSDT,25.05.2026 13:58:54,21,27,"maker at the target 13, time-out taker 8","maker at the target 15, time-out taker 3, hard stop taker 9"
+XNYUSDT|20,-7.458957492396079,-21.42522752184894,-13.96627002945286,XNYUSDT,10.08.2026 08:01:21,7,11,time-out taker 7,"time-out taker 2, hard stop taker 9"
+BULLAUSDT|16,13.85835858330784,0.0,-13.85835858330784,BULLAUSDT,28.05.2026 09:46:42,8,0,"maker at the target 2, time-out taker 6",
+NAORISUSDT|4,27.353905041997468,13.790979858606725,-13.562925183390742,NAORISUSDT,14.02.2026 19:03:05,5,5,"maker at the target 3, taker at arming 1, time-out taker 1","maker at the target 1, time-out taker 2, hard stop taker 2"
+BLUAIUSDT|3,0.6449139044345202,-12.713557013936331,-13.358470918370852,BLUAIUSDT,10.02.2026 18:06:41,5,8,"maker at the target 2, time-out taker 3","maker at the target 2, time-out taker 2, hard stop taker 4"
+JCTUSDT|16,-47.95417425593818,-61.1630602105905,-13.208885954652324,JCTUSDT,11.06.2026 21:56:15,6,14,time-out taker 6,hard stop taker 14
+EVAAUSDT|20,27.149578542113353,14.034300384481753,-13.1152781576316,EVAAUSDT,29.06.2026 11:06:17,11,24,"maker at the target 7, time-out taker 4","maker at the target 6, time-out taker 3, hard stop taker 15"
+SIRENUSDT|16,8.92134751166586,-4.174660414418848,-13.09600792608471,SIRENUSDT,15.04.2026 06:25:11,3,1,maker at the target 3,hard stop taker 1
+CLOUSDT|1,12.939039038769565,0.0,-12.939039038769565,CLOUSDT,06.01.2026 07:59:42,6,0,"maker at the target 2, time-out taker 4",
+SIRENUSDT|25,12.853210016203949,0.0,-12.853210016203949,SIRENUSDT,19.06.2026 03:59:51,6,0,"maker at the target 4, time-out taker 2",
+HUSDT|22,19.60895870369388,6.816426124311571,-12.792532579382309,HUSDT,03.09.2026 13:35:25,2,2,maker at the target 2,time-out taker 2
+LABUSDT|9,35.12465445570918,22.616840083769837,-12.50781437193934,LABUSDT,17.05.2026 22:17:14,6,16,time-out taker 6,"maker at the target 3, hard stop taker 13"
+JCTUSDT|4,12.476115506998362,0.0,-12.476115506998362,JCTUSDT,18.03.2026 00:49:03,3,0,"maker at the target 2, time-out taker 1",
+JCTUSDT|21,13.139265692959652,0.8049217562631195,-12.334343936696532,JCTUSDT,15.07.2026 20:58:01,6,8,"maker at the target 1, time-out taker 5","maker at the target 1, time-out taker 3, hard stop taker 4"
+ONEUSDT|5,35.79690414317609,23.476051281121617,-12.320852862054476,ONEUSDT,29.09.2026 05:33:02,35,37,"maker at the target 25, taker at arming 2, time-out taker 8","maker at the target 25, taker at arming 1, time-out taker 2, hard stop taker 9"
+UAIUSDT|13,-12.836271089271074,-24.95312638357626,-12.116855294305187,UAIUSDT,11.06.2026 07:58:54,4,6,"maker at the target 1, time-out taker 3",hard stop taker 6
+PROMUSDT|7,-10.544033342733849,-22.59101594594332,-12.04698260320947,PROMUSDT,16.10.2026 19:28:43,5,18,time-out taker 5,"maker at the target 1, time-out taker 4, hard stop taker 13"
+UAIUSDT|31,20.899261397552344,8.932035793395642,-11.967225604156702,UAIUSDT,01.11.2026 12:01:41,6,26,"maker at the target 3, time-out taker 3","maker at the target 2, time-out taker 9, hard stop taker 15"
+GRIFFAINUSDT|10,0.0,-11.791323035303343,-11.791323035303343,GRIFFAINUSDT,04.09.2026 08:13:48,0,7,,"maker at the target 1, time-out taker 2, hard stop taker 4"
+HEIUSDT|4,33.222206496006734,21.433851662847946,-11.788354833158788,HEIUSDT,01.06.2026 10:16:45,5,6,time-out taker 5,"maker at the target 1, time-out taker 3, hard stop taker 2"
+GRIFFAINUSDT|8,0.0,-11.651602525737424,-11.651602525737424,GRIFFAINUSDT,28.06.2026 15:19:01,0,3,,hard stop taker 3
+AINUSDT|19,11.471199725760856,0.0,-11.471199725760856,AINUSDT,23.05.2026 09:49:18,7,0,"maker at the target 5, time-out taker 2",
+NAORISUSDT|17,25.49760937082312,14.147334872281645,-11.350274498541475,NAORISUSDT,18.05.2026 03:43:10,5,8,maker at the target 5,"maker at the target 5, hard stop taker 3"
+BROCCOLIF3BUSDT|6,42.50065064478509,31.235165190799734,-11.265485453985356,BROCCOLIF3BUSDT,31.01.2026 22:44:04,7,8,maker at the target 7,"maker at the target 4, hard stop taker 4"
+XPINUSDT|7,10.978598382749267,0.0,-10.978598382749267,XPINUSDT,17.08.2026 10:26:27,1,0,maker at the target 1,
+JELLYJELLYUSDT|9,10.950136857008086,0.0,-10.950136857008086,JELLYJELLYUSDT,15.05.2026 20:16:14,1,0,maker at the target 1,
+LABUSDT|12,24.743199408454075,13.8874268844801,-10.855772523973975,LABUSDT,30.05.2026 23:05:35,2,3,time-out taker 2,"time-out taker 2, hard stop taker 1"
+CLOUSDT|19,10.787929365731486,0.0,-10.787929365731486,CLOUSDT,08.07.2026 06:14:45,8,0,"maker at the target 3, time-out taker 5",
+JCTUSDT|11,10.273151455281297,-0.4729501871109387,-10.746101642392237,JCTUSDT,27.05.2026 06:26:57,4,4,"maker at the target 2, time-out taker 2","time-out taker 2, hard stop taker 2"
+TSTUSDT|13,13.53660859060464,2.839579351926412,-10.697029238678228,TSTUSDT,10.11.2026 03:30:15,3,3,"maker at the target 1, time-out taker 2","maker at the target 1, time-out taker 1, hard stop taker 1"
+MUSDT|7,33.41413752450838,22.87897576846212,-10.535161756046257,MUSDT,05.07.2026 17:25:25,5,10,"maker at the target 1, time-out taker 4","maker at the target 5, hard stop taker 5"
+NAORISUSDT|16,20.040283645494494,9.559432758213175,-10.480850887281319,NAORISUSDT,17.05.2026 10:15:42,4,3,"maker at the target 2, taker at arming 1, time-out taker 1","maker at the target 2, time-out taker 1"
+PTBUSDT|20,7.53472240365772,-2.9367643888769175,-10.471486792534638,PTBUSDT,09.08.2026 21:35:27,1,1,maker at the target 1,time-out taker 1
+ICNTUSDT|7,88.51587241332894,78.07449189480654,-10.441380518522394,ICNTUSDT,03.08.2026 16:02:27,35,49,"maker at the target 12, time-out taker 23","maker at the target 16, time-out taker 12, hard stop taker 21"
+TRUTHUSDT|11,-17.646992943481102,-28.06936921729393,-10.422376273812826,TRUTHUSDT,14.10.2026 07:56:25,27,54,"maker at the target 4, time-out taker 23","maker at the target 10, time-out taker 6, hard stop taker 38"
+XNYUSDT|10,12.481805970946972,2.1032796304325228,-10.37852634051445,XNYUSDT,07.05.2026 17:15:18,4,3,maker at the target 4,maker at the target 3
+HANAUSDT|20,10.373822926275654,0.0,-10.373822926275654,HANAUSDT,13.11.2026 03:35:53,2,0,maker at the target 2,
+UBUSDT|9,7.259498229660039,-3.0771825270588495,-10.336680756718888,UBUSDT,20.09.2026 15:22:19,26,33,"maker at the target 21, taker at arming 1, time-out taker 4","maker at the target 22, time-out taker 1, hard stop taker 10"
+ONEUSDT|8,1.90020678888953,-8.10242894212995,-10.002635731019481,ONEUSDT,08.11.2026 02:01:05,3,4,"maker at the target 2, time-out taker 1","maker at the target 2, hard stop taker 2"
+BLUAIUSDT|27,14.46536640022521,4.526067926189668,-9.939298474035542,BLUAIUSDT,19.06.2026 04:02:14,6,10,"maker at the target 5, time-out taker 1","maker at the target 7, hard stop taker 3"
+SKYAIUSDT|9,9.85068623426141,0.0,-9.85068623426141,SKYAIUSDT,30.05.2026 08:20:38,5,0,"maker at the target 4, time-out taker 1",
+BEATUSDT|11,1.720644949358657,-8.066205218079167,-9.786850167437825,BEATUSDT,21.06.2026 21:23:13,2,2,"taker at arming 1, time-out taker 1",hard stop taker 2
+TAUSDT|11,15.597248311357575,5.833517391047788,-9.763730920309786,TAUSDT,01.04.2026 05:42:06,7,9,"maker at the target 4, time-out taker 3","maker at the target 5, time-out taker 1, hard stop taker 3"
+FHEUSDT|10,1.9552274783692254,-7.732196785192312,-9.687424263561537,FHEUSDT,13.03.2026 22:20:54,2,4,time-out taker 2,"time-out taker 2, hard stop taker 2"
+XNYUSDT|16,4.880142389840198,-4.740792765056799,-9.620935154896998,XNYUSDT,23.06.2026 08:38:07,2,2,time-out taker 2,hard stop taker 2
+AIOUSDT|10,0.0,-9.53123237825356,-9.53123237825356,AIOUSDT,03.09.2026 03:26:23,0,4,,hard stop taker 4
+1000RATSUSDT|5,-10.486698611258666,-20.001395180045872,-9.514696568787206,1000RATSUSDT,23.04.2026 19:26:26,8,16,"maker at the target 1, time-out taker 7","maker at the target 3, time-out taker 3, hard stop taker 10"
+ARCUSDT|3,11.158094571905147,1.717673450508717,-9.44042112139643,ARCUSDT,16.05.2026 06:07:47,2,2,maker at the target 2,"maker at the target 1, hard stop taker 1"
+ESPORTSUSDT|21,47.95577438597302,38.74634912956217,-9.209425256410853,ESPORTSUSDT,21.07.2026 16:54:11,5,6,"maker at the target 2, time-out taker 3","maker at the target 2, time-out taker 1, hard stop taker 3"
+POWERUSDT|5,17.026742554672158,7.857706218344733,-9.169036336327425,POWERUSDT,22.02.2026 14:50:45,3,5,"maker at the target 1, time-out taker 2","maker at the target 2, hard stop taker 3"
+BROCCOLIF3BUSDT|12,16.66915254237281,7.527020725388624,-9.142131816984186,BROCCOLIF3BUSDT,08.06.2026 01:01:56,2,1,maker at the target 2,maker at the target 1
+XNYUSDT|13,-1.1160599306329857,-10.16573127185028,-9.049671341217294,XNYUSDT,06.06.2026 12:58:52,2,2,time-out taker 2,hard stop taker 2
+VELVETUSDT|11,0.0,-8.963134103362338,-8.963134103362338,VELVETUSDT,04.07.2026 15:28:34,0,7,,"time-out taker 4, hard stop taker 3"
+USELESSUSDT|6,-51.41225757914723,-60.24071100467514,-8.828453425527911,USELESSUSDT,22.09.2026 01:44:00,11,17,"maker at the target 1, time-out taker 10","maker at the target 1, time-out taker 1, hard stop taker 15"
+ICNTUSDT|6,17.91170690895475,9.087047523613899,-8.82465938534085,ICNTUSDT,27.06.2026 20:31:36,29,39,"maker at the target 10, time-out taker 19","maker at the target 14, time-out taker 5, hard stop taker 20"
+BLUAIUSDT|22,9.725587863442273,1.0043131963130598,-8.721274667129213,BLUAIUSDT,03.06.2026 06:50:09,9,14,"maker at the target 8, time-out taker 1","maker at the target 8, hard stop taker 6"
+BLESSUSDT|15,8.698104719871045,0.0,-8.698104719871045,BLESSUSDT,29.10.2026 22:07:42,5,0,"maker at the target 2, time-out taker 3",
+SYNUSDT|13,8.497727723951774,0.0,-8.497727723951774,SYNUSDT,10.07.2026 08:24:18,24,0,"maker at the target 20, time-out taker 4",
+TRADOORUSDT|17,8.47223248986999,0.0,-8.47223248986999,TRADOORUSDT,18.07.2026 04:01:00,2,0,"maker at the target 1, time-out taker 1",
+XNYUSDT|15,67.36561393103737,58.956908447713445,-8.408705483323928,XNYUSDT,12.06.2026 04:03:57,8,8,"maker at the target 2, time-out taker 6","maker at the target 2, time-out taker 5, hard stop taker 1"
+CLOUSDT|4,8.309319931565447,0.0,-8.309319931565447,CLOUSDT,04.02.2026 18:59:06,1,0,maker at the target 1,
+VANRYUSDT|6,18.823394182803874,10.548457103983985,-8.274937078819889,VANRYUSDT,05.08.2026 19:08:00,7,7,maker at the target 7,"maker at the target 4, time-out taker 1, hard stop taker 2"
+PIPPINUSDT|14,40.9062997238479,32.77995964889124,-8.126340074956659,PIPPINUSDT,26.02.2026 18:19:48,6,9,maker at the target 6,"maker at the target 6, hard stop taker 3"
+TAKEUSDT|13,29.58995346211743,21.510921521754554,-8.079031940362874,TAKEUSDT,08.07.2026 15:56:10,3,3,"maker at the target 1, time-out taker 2","maker at the target 1, time-out taker 2"
+ARCUSDT|10,1.9701119862169907,-6.106981871631616,-8.077093857848606,ARCUSDT,18.10.2026 14:39:35,1,1,time-out taker 1,hard stop taker 1
+HEMIUSDT|6,-19.10917529521346,-27.016066951568114,-7.906891656354652,HEMIUSDT,09.09.2026 02:16:51,141,170,"maker at the target 100, time-out taker 41","maker at the target 74, time-out taker 23, hard stop taker 73"
+TACUSDT|10,8.013522091946001,0.21673278549166133,-7.79678930645434,TACUSDT,04.07.2026 19:39:19,1,1,time-out taker 1,hard stop taker 1
+币安人生USDT|16,25.88786832042113,18.10284170235125,-7.785026618069882,币安人生USDT,05.09.2026 22:05:15,4,5,maker at the target 4,"maker at the target 4, hard stop taker 1"
+AINUSDT|15,-62.673435490539674,-70.42531277317734,-7.751877282637665,AINUSDT,13.05.2026 21:25:00,17,24,"maker at the target 9, time-out taker 8","maker at the target 7, time-out taker 1, hard stop taker 16"
+RIFUSDT|6,-5.002720853225629,-12.661407712903024,-7.658686859677395,RIFUSDT,27.07.2026 06:05:38,8,13,"maker at the target 1, time-out taker 7","maker at the target 4, hard stop taker 9"
+GRIFFAINUSDT|12,0.0,-7.630672699960868,-7.630672699960868,GRIFFAINUSDT,15.09.2026 18:40:45,0,3,,hard stop taker 3
+ARIAUSDT|10,12.397849411706657,4.897383351548848,-7.500466060157809,ARIAUSDT,05.05.2026 01:43:09,7,11,"maker at the target 3, time-out taker 4","maker at the target 3, time-out taker 4, hard stop taker 4"
+ZEREBROUSDT|6,7.69624207692976,0.22604662096806116,-7.470195455961699,ZEREBROUSDT,29.04.2026 15:13:21,1,2,maker at the target 1,"maker at the target 1, hard stop taker 1"
+AINUSDT|34,7.019663678577918,-0.3876532744046477,-7.4073169529825655,AINUSDT,09.10.2026 17:27:34,5,6,"maker at the target 3, time-out taker 2","maker at the target 2, time-out taker 1, hard stop taker 3"
+HANAUSDT|10,7.9234780078348965,0.6261096225139199,-7.2973683853209765,HANAUSDT,26.05.2026 00:00:59,6,11,maker at the target 6,"maker at the target 5, hard stop taker 6"
+BLUAIUSDT|16,5.914969510434448,-1.3099070690492916,-7.224876579483739,BLUAIUSDT,02.05.2026 09:04:50,3,3,maker at the target 3,"maker at the target 1, hard stop taker 2"
+EVAAUSDT|3,20.92801905159889,13.79177608883989,-7.136242962759001,EVAAUSDT,06.01.2026 06:38:32,6,8,"maker at the target 5, time-out taker 1","maker at the target 5, hard stop taker 3"
+JELLYJELLYUSDT|12,-2.166486788239821,-9.119750001864,-6.953263213624179,JELLYJELLYUSDT,13.07.2026 12:35:45,3,5,time-out taker 3,hard stop taker 5
+JCTUSDT|23,0.0,-6.734894423389155,-6.734894423389155,JCTUSDT,28.08.2026 14:29:20,0,3,,hard stop taker 3
+TACUSDT|9,15.975251032073238,9.265581196230361,-6.7096698358428775,TACUSDT,02.07.2026 05:52:28,2,2,"maker at the target 1, time-out taker 1","maker at the target 1, hard stop taker 1"
+XPINUSDT|6,6.605105707023421,0.0,-6.605105707023421,XPINUSDT,10.08.2026 08:59:45,4,0,"maker at the target 1, taker at arming 1, time-out taker 2",
+MYXUSDT|19,12.988038897893002,6.4000567260940695,-6.587982171798933,MYXUSDT,08.07.2026 14:34:02,1,1,maker at the target 1,maker at the target 1
+PLAYUSDT|41,4.765805612513518,-1.7801794150321388,-6.545985027545657,PLAYUSDT,18.09.2026 18:43:27,2,4,time-out taker 2,"time-out taker 2, hard stop taker 2"
+BLUAIUSDT|18,25.309168253198735,18.785285025630053,-6.523883227568682,BLUAIUSDT,11.05.2026 01:29:38,20,24,"maker at the target 16, time-out taker 4","maker at the target 15, time-out taker 2, hard stop taker 7"
+XNYUSDT|26,6.414494215699805,0.0,-6.414494215699805,XNYUSDT,21.10.2026 19:16:05,2,0,time-out taker 2,
+BLESSUSDT|10,2.278559293152424,-4.123522745988204,-6.402082039140629,BLESSUSDT,24.08.2026 14:36:21,3,6,"maker at the target 1, time-out taker 2","maker at the target 1, time-out taker 2, hard stop taker 3"
+GRIFFAINUSDT|6,0.0,-6.324842767295572,-6.324842767295572,GRIFFAINUSDT,06.05.2026 09:49:11,0,1,,hard stop taker 1
+PIPPINUSDT|11,11.619894387341333,5.30798445609915,-6.311909931242183,PIPPINUSDT,01.02.2026 03:05:13,2,4,maker at the target 2,"maker at the target 2, hard stop taker 2"
+BASUSDT|17,0.0,-6.301013052795661,-6.301013052795661,BASUSDT,25.08.2026 23:59:45,0,2,,time-out taker 2
+AERGOUSDT|3,-0.49970059880244105,-6.682388375325798,-6.182687776523357,AERGOUSDT,19.06.2026 08:34:38,1,2,time-out taker 1,hard stop taker 2
+SOPHUSDT|6,6.162006512006494,0.0,-6.162006512006494,SOPHUSDT,15.10.2026 15:37:38,1,0,time-out taker 1,
+LABUSDT|27,20.211127560259953,14.189885415927263,-6.021242144332691,LABUSDT,22.08.2026 11:15:32,5,7,maker at the target 5,"maker at the target 4, hard stop taker 3"
+AINUSDT|24,2.385005977286288,-3.6179738562092023,-6.00297983349549,AINUSDT,02.07.2026 19:50:06,1,1,time-out taker 1,hard stop taker 1
+ZEREBROUSDT|8,1.5853576197206785,-4.398139289382041,-5.983496909102719,ZEREBROUSDT,04.05.2026 02:01:51,5,18,time-out taker 5,"maker at the target 2, time-out taker 1, hard stop taker 15"
+BLESSUSDT|8,5.999969859480983,0.048036353986992755,-5.951933505493991,BLESSUSDT,17.08.2026 03:09:13,5,1,"maker at the target 3, time-out taker 2",time-out taker 1
+BRUSDT|8,0.0,-5.9408590981302645,-5.9408590981302645,BRUSDT,06.05.2026 16:20:22,0,1,,hard stop taker 1
+BANUSDT|12,5.923037587992878,0.0,-5.923037587992878,BANUSDT,10.07.2026 11:16:36,3,0,time-out taker 3,
+KOMAUSDT|20,0.0,-5.77759263923626,-5.77759263923626,KOMAUSDT,17.09.2026 19:08:27,0,3,,"time-out taker 1, hard stop taker 2"
+ESPORTSUSDT|14,4.969334658782238,-0.6711161984638085,-5.640450857246046,ESPORTSUSDT,28.06.2026 03:12:43,2,2,maker at the target 2,"time-out taker 1, hard stop taker 1"
+CLOUSDT|21,5.603285260050061,0.0,-5.603285260050061,CLOUSDT,25.08.2026 09:31:13,1,0,time-out taker 1,
+BASUSDT|19,0.0,-5.5869537156555324,-5.5869537156555324,BASUSDT,28.08.2026 18:30:46,0,1,,hard stop taker 1
+AGTUSDT|25,5.567213092209292,0.0,-5.567213092209292,AGTUSDT,29.05.2026 00:50:53,1,0,maker at the target 1,
+POWERUSDT|11,32.49715825745014,27.03397619456821,-5.463182062881927,POWERUSDT,07.04.2026 00:39:09,21,20,"maker at the target 16, taker at arming 5","maker at the target 18, hard stop taker 2"
+POWERUSDT|4,11.91608901082148,6.487846763800334,-5.428242247021146,POWERUSDT,17.02.2026 19:15:39,1,2,maker at the target 1,"maker at the target 1, hard stop taker 1"
+ESPORTSUSDT|8,0.0,-5.255960339312461,-5.255960339312461,ESPORTSUSDT,01.06.2026 06:51:30,0,39,,"maker at the target 8, time-out taker 15, hard stop taker 16"
+LABUSDT|8,0.0,-5.251408467773521,-5.251408467773521,LABUSDT,15.05.2026 05:26:05,0,8,,"maker at the target 1, time-out taker 1, hard stop taker 6"
+BLUAIUSDT|21,12.614525234002944,7.392699512467326,-5.221825721535618,BLUAIUSDT,27.05.2026 11:59:47,6,3,maker at the target 6,maker at the target 3
+SCRUSDT|4,6.510393156338194,1.310138247542306,-5.200254908795888,SCRUSDT,02.10.2026 04:26:17,6,8,"maker at the target 5, time-out taker 1","maker at the target 4, hard stop taker 4"
+BTRUSDT|26,5.188401511165184,0.0,-5.188401511165184,BTRUSDT,16.09.2026 20:00:53,5,0,"maker at the target 4, time-out taker 1",
+BANKUSDT|8,19.51994676603994,14.395977986078751,-5.123968779961189,BANKUSDT,05.08.2026 12:41:11,2,3,time-out taker 2,"time-out taker 2, hard stop taker 1"
+JCTUSDT|9,8.001225319396038,3.0513605442177316,-4.949864775178307,JCTUSDT,15.05.2026 18:05:18,1,1,time-out taker 1,time-out taker 1
+MUSDT|5,1.6894586970038832,-3.2413672036348484,-4.930825900638732,MUSDT,22.04.2026 05:51:42,1,1,time-out taker 1,hard stop taker 1
+NAORISUSDT|15,2.1999877750610906,-2.67863645270124,-4.87862422776233,NAORISUSDT,12.05.2026 19:15:18,1,2,time-out taker 1,"maker at the target 1, hard stop taker 1"
+PLAYUSDT|10,0.0,-4.807026369174664,-4.807026369174664,PLAYUSDT,29.03.2026 19:11:29,0,25,,"maker at the target 3, time-out taker 4, hard stop taker 18"
+BUSDT|26,0.0,-4.7967428741742815,-4.7967428741742815,BUSDT,24.10.2026 01:40:08,0,7,,"maker at the target 2, time-out taker 2, hard stop taker 3"
+BEATUSDT|23,0.0,-4.664922995220379,-4.664922995220379,BEATUSDT,27.10.2026 00:32:48,0,1,,hard stop taker 1
+IRYSUSDT|9,-20.892510775530283,-25.45001393192811,-4.557503156397825,IRYSUSDT,02.05.2026 04:21:06,7,14,"maker at the target 2, time-out taker 5","maker at the target 2, time-out taker 3, hard stop taker 9"
+HEIUSDT|9,0.0,-4.423485355247722,-4.423485355247722,HEIUSDT,29.06.2026 21:27:59,0,11,,"maker at the target 4, hard stop taker 7"
+ESPORTSUSDT|28,13.323687913763855,8.994000182528946,-4.329687731234909,ESPORTSUSDT,02.09.2026 14:07:48,2,3,maker at the target 2,"maker at the target 2, hard stop taker 1"
+JCTUSDT|5,4.299407612780559,0.0,-4.299407612780559,JCTUSDT,26.03.2026 07:21:23,4,0,time-out taker 4,
+BEATUSDT|5,22.32863145608408,18.139481760278006,-4.189149695806073,BEATUSDT,22.03.2026 22:08:39,1,1,maker at the target 1,maker at the target 1
+HEIUSDT|13,-1.3489669554155477,-5.51336844973211,-4.164401494316563,HEIUSDT,16.07.2026 20:09:23,2,2,time-out taker 2,time-out taker 2
+QUSDT|24,0.0,-4.127472527472552,-4.127472527472552,QUSDT,13.11.2026 16:54:32,0,1,,hard stop taker 1
+IRYSUSDT|6,-2.2696067590717948,-6.288697318007687,-4.019090558935892,IRYSUSDT,11.04.2026 05:24:51,1,1,time-out taker 1,hard stop taker 1
+BASUSDT|13,15.857695632345445,11.8526448711568,-4.005050761188645,BASUSDT,28.06.2026 15:52:52,4,4,time-out taker 4,time-out taker 4
+COAIUSDT|10,3.9509037772596276,0.0,-3.9509037772596276,COAIUSDT,13.08.2026 04:53:06,2,0,"maker at the target 1, time-out taker 1",
+EVAAUSDT|19,9.404159718595174,5.557580232482699,-3.846579486112476,EVAAUSDT,27.06.2026 17:01:46,5,6,"maker at the target 3, time-out taker 2","maker at the target 2, time-out taker 1, hard stop taker 3"
+HEIUSDT|17,10.687185743041526,6.886388697450003,-3.8007970455915236,HEIUSDT,17.09.2026 01:29:20,1,1,time-out taker 1,time-out taker 1
+ESPORTSUSDT|25,9.304444444444444,5.546505791505842,-3.757938652938602,ESPORTSUSDT,04.08.2026 15:56:10,1,1,maker at the target 1,maker at the target 1
+SKYAIUSDT|20,28.9772122419067,25.25525745257462,-3.7219547893320772,SKYAIUSDT,02.09.2026 07:12:10,20,2,"maker at the target 7, time-out taker 13",maker at the target 2
+FHEUSDT|8,41.38240469755071,37.76417496638223,-3.6182297311684835,FHEUSDT,04.02.2026 14:06:20,2,3,maker at the target 2,"maker at the target 2, hard stop taker 1"
+EVAAUSDT|4,6.768160221209522,3.161406858045382,-3.60675336316414,EVAAUSDT,19.01.2026 06:11:00,3,2,"maker at the target 2, taker at arming 1",maker at the target 2
+EVAAUSDT|14,3.5905785538792765,0.0,-3.5905785538792765,EVAAUSDT,15.05.2026 20:02:20,2,0,"maker at the target 1, time-out taker 1",
+MITOUSDT|11,-9.20576005967147,-12.747604687415365,-3.5418446277438953,MITOUSDT,18.06.2026 05:50:07,2,3,time-out taker 2,hard stop taker 3
+币安人生USDT|14,18.625939758743506,15.088932344005633,-3.5370074147378734,币安人生USDT,21.08.2026 14:42:01,2,3,maker at the target 2,"maker at the target 1, hard stop taker 2"
+TRUTHUSDT|4,-1.8835441361036966,-5.39137403518529,-3.5078298990815933,TRUTHUSDT,18.06.2026 12:25:50,1,1,time-out taker 1,hard stop taker 1
+UAIUSDT|17,1.622995018679952,-1.7198630136986175,-3.3428580323785697,UAIUSDT,31.07.2026 15:23:31,1,1,maker at the target 1,hard stop taker 1
+AINUSDT|17,1.9753754193126407,-1.3668749623086516,-3.3422503816212923,AINUSDT,18.05.2026 14:55:02,3,4,"maker at the target 2, time-out taker 1","maker at the target 2, hard stop taker 2"
+EVAAUSDT|5,5.778438188199985,2.4703976356691975,-3.3080405525307874,EVAAUSDT,27.01.2026 00:29:46,2,2,maker at the target 2,maker at the target 2
+AIOTUSDT|20,-1.6515184381778967,-4.905314533622599,-3.2537960954447023,AIOTUSDT,07.10.2026 16:47:58,1,1,time-out taker 1,hard stop taker 1
+BARDUSDT|7,3.2483962355534928,0.0,-3.2483962355534928,BARDUSDT,31.08.2026 18:32:30,3,0,"maker at the target 2, time-out taker 1",
+TOWNSUSDT|10,3.155952075447478,0.0,-3.155952075447478,TOWNSUSDT,30.09.2026 14:46:12,3,0,"maker at the target 2, time-out taker 1",
+UAIUSDT|11,15.543078189223333,12.555119577349107,-2.9879586118742267,UAIUSDT,08.05.2026 17:08:32,2,3,time-out taker 2,"time-out taker 2, hard stop taker 1"
+BULLAUSDT|3,-1.5729943633282248,-4.48902988276482,-2.916035519436595,BULLAUSDT,25.01.2026 12:36:47,4,6,"taker at arming 1, time-out taker 3","taker at arming 1, time-out taker 1, hard stop taker 4"
+UAIUSDT|34,10.153553500499262,7.273672938417597,-2.8798805620816648,UAIUSDT,13.11.2026 02:39:38,3,3,"maker at the target 1, time-out taker 2","maker at the target 1, time-out taker 2"
+PIPPINUSDT|12,6.025848747955199,3.223780971258629,-2.80206777669657,PIPPINUSDT,11.02.2026 18:40:07,1,1,maker at the target 1,maker at the target 1
+币安人生USDT|13,2.7880168443216644,0.0,-2.7880168443216644,币安人生USDT,14.07.2026 22:54:39,1,0,maker at the target 1,
+MITOUSDT|4,3.924234734337832,1.1447161008536262,-2.779518633484206,MITOUSDT,03.05.2026 00:00:59,1,1,maker at the target 1,maker at the target 1
+EVAAUSDT|6,17.527806712599453,14.762789420764843,-2.76501729183461,EVAAUSDT,14.04.2026 20:28:01,2,2,maker at the target 2,maker at the target 2
+1000RATSUSDT|10,0.0,-2.5978645636991984,-2.5978645636991984,1000RATSUSDT,15.10.2026 12:51:48,0,12,,"maker at the target 2, time-out taker 3, hard stop taker 7"
+HEIUSDT|8,0.0,-2.5671088512101132,-2.5671088512101132,HEIUSDT,18.06.2026 19:53:35,0,6,,"maker at the target 2, hard stop taker 4"
+4USDT|23,2.563526007158694,0.0,-2.563526007158694,4USDT,15.10.2026 09:08:13,1,0,maker at the target 1,
+BLUAIUSDT|19,9.074964187814581,6.519133969077978,-2.5558302187366033,BLUAIUSDT,17.05.2026 20:37:12,7,7,maker at the target 7,"maker at the target 6, hard stop taker 1"
+TLMUSDT|7,-1.9823175816539307,-4.511503811503866,-2.5291862298499357,TLMUSDT,02.09.2026 17:28:02,1,2,time-out taker 1,"time-out taker 1, hard stop taker 1"
+BARDUSDT|6,2.3228909796224473,0.0,-2.3228909796224473,BARDUSDT,24.07.2026 04:06:02,10,0,"maker at the target 7, time-out taker 3",
+BRUSDT|26,8.750251379521819,6.500445593303813,-2.2498057862180056,BRUSDT,07.10.2026 21:59:02,1,1,maker at the target 1,maker at the target 1
+TAUSDT|19,0.5822636860734636,-1.6596796251576609,-2.2419433112311244,TAUSDT,13.08.2026 20:06:40,3,9,"maker at the target 2, time-out taker 1","maker at the target 7, time-out taker 1, hard stop taker 1"
+KOMAUSDT|12,-1.272023182297163,-3.465791368227348,-2.193768185930185,KOMAUSDT,15.07.2026 19:08:36,1,2,time-out taker 1,"time-out taker 1, hard stop taker 1"
+VANRYUSDT|5,41.07375027263801,39.007634570158714,-2.066115702479294,VANRYUSDT,03.08.2026 10:27:12,6,6,"maker at the target 4, time-out taker 2","maker at the target 4, time-out taker 1, hard stop taker 1"
+LSKUSDT|1,32.48436304608835,30.460154919399773,-2.024208126688574,LSKUSDT,20.09.2026 22:32:45,4,5,maker at the target 4,"maker at the target 4, hard stop taker 1"
+GTCUSDT|6,0.0,-1.93601872006979,-1.93601872006979,GTCUSDT,11.10.2026 05:53:30,0,3,,"maker at the target 2, hard stop taker 1"
+JELLYJELLYUSDT|6,1.7467924528301941,0.0,-1.7467924528301941,JELLYJELLYUSDT,08.03.2026 07:51:13,1,0,maker at the target 1,
+CUSDT|3,-14.909915344465507,-16.62337271435106,-1.7134573698855533,CUSDT,10.07.2026 21:47:26,7,11,"maker at the target 1, time-out taker 6","maker at the target 2, time-out taker 3, hard stop taker 6"
+MUSDT|13,29.910457345639983,28.199282193780036,-1.7111751518599476,MUSDT,19.08.2026 12:25:26,9,12,"maker at the target 6, time-out taker 3","maker at the target 8, hard stop taker 4"
+KOMAUSDT|18,0.0,-1.6918998048145757,-1.6918998048145757,KOMAUSDT,10.09.2026 05:38:21,0,1,,hard stop taker 1
+SYNUSDT|18,8.602103768714496,6.910599503377575,-1.6915042653369214,SYNUSDT,07.10.2026 12:01:37,6,7,"maker at the target 5, time-out taker 1","maker at the target 6, hard stop taker 1"
+XNYUSDT|18,0.0,-1.5894645513138534,-1.5894645513138534,XNYUSDT,05.07.2026 10:47:48,0,1,,hard stop taker 1
+MUSDT|14,1.9286922573594885,0.38605949744920426,-1.5426327599102843,MUSDT,03.09.2026 01:44:15,2,2,"maker at the target 1, time-out taker 1","maker at the target 1, time-out taker 1"
+PIXELUSDT|3,-7.906172386220023,-9.34835160847154,-1.442179222251518,PIXELUSDT,25.09.2026 17:51:30,3,3,time-out taker 3,"time-out taker 2, hard stop taker 1"
+NAORISUSDT|22,1.3644724163063389,0.0,-1.3644724163063389,NAORISUSDT,12.06.2026 14:12:40,7,0,"maker at the target 2, time-out taker 5",
+BRUSDT|27,27.783990522180392,26.439630138055804,-1.3443603841245881,BRUSDT,18.10.2026 05:40:06,2,2,"maker at the target 1, time-out taker 1","maker at the target 1, time-out taker 1"
+ASRUSDT|4,6.187860485861766,4.895541200446939,-1.2923192854148269,ASRUSDT,06.10.2026 12:20:04,4,6,"maker at the target 1, taker at arming 1, time-out taker 2","maker at the target 2, time-out taker 2, hard stop taker 2"
+ZILUSDT|5,-1.0872234699607473,-2.3173974142777016,-1.2301739443169544,ZILUSDT,07.11.2026 00:02:34,1,1,time-out taker 1,hard stop taker 1
+ACTUSDT|5,1.7877269031406569,0.5626863401278094,-1.2250405630128474,ACTUSDT,11.11.2026 03:00:12,1,1,time-out taker 1,time-out taker 1
+DODOXUSDT|4,0.0,-1.2191009283619905,-1.2191009283619905,DODOXUSDT,06.06.2026 13:47:29,0,5,,"maker at the target 3, hard stop taker 2"
+HUSDT|13,1.1503488372092994,0.0,-1.1503488372092994,HUSDT,25.07.2026 23:32:10,1,0,taker at arming 1,
+HEIUSDT|7,0.0,-1.1477951842181533,-1.1477951842181533,HEIUSDT,15.06.2026 21:48:40,0,1,,time-out taker 1
+BULLAUSDT|32,1.089647231012684,0.0,-1.089647231012684,BULLAUSDT,10.10.2026 15:00:38,2,0,time-out taker 2,
+TAKEUSDT|18,4.774487910359745,3.6943342525113017,-1.080153657848443,TAKEUSDT,26.08.2026 11:05:41,1,1,maker at the target 1,maker at the target 1
+USELESSUSDT|7,-2.0317144251082424,-3.0125399619551017,-0.9808255368468592,USELESSUSDT,24.09.2026 02:07:54,3,3,time-out taker 3,"time-out taker 2, hard stop taker 1"
+XNYUSDT|23,-4.105012715063184,-5.031277070481696,-0.9262643554185122,XNYUSDT,21.08.2026 17:11:22,2,2,time-out taker 2,hard stop taker 2
+BROCCOLIF3BUSDT|4,-2.2307140245132513,-3.135964477138467,-0.9052504526252156,BROCCOLIF3BUSDT,10.01.2026 09:48:49,2,2,time-out taker 2,"time-out taker 1, hard stop taker 1"
+BRUSDT|3,0.8662586315128874,0.0,-0.8662586315128874,BRUSDT,06.04.2026 02:59:40,1,0,time-out taker 1,
+GUSDT|4,0.0,-0.8505933555984209,-0.8505933555984209,GUSDT,21.09.2026 03:22:19,0,9,,"maker at the target 6, hard stop taker 3"
+XNYUSDT|11,-4.850085998320371,-5.617822605848084,-0.7677366075277128,XNYUSDT,12.05.2026 19:00:03,10,12,"maker at the target 6, time-out taker 4","maker at the target 6, hard stop taker 6"
+GTCUSDT|11,0.0,-0.7320845434913656,-0.7320845434913656,GTCUSDT,22.10.2026 05:52:07,0,14,,"maker at the target 9, hard stop taker 5"
+TRUTHUSDT|12,94.36866400589912,93.67884885392502,-0.689815151974102,TRUTHUSDT,30.10.2026 00:47:26,5,5,maker at the target 5,maker at the target 5
+PROMUSDT|2,-10.863240298112798,-11.536656611331486,-0.6734163132186879,PROMUSDT,13.08.2026 22:41:56,5,11,time-out taker 5,"maker at the target 2, hard stop taker 9"
+PORTALUSDT|12,0.35989085427086204,0.0,-0.35989085427086204,PORTALUSDT,05.10.2026 03:42:52,2,0,"taker at arming 1, time-out taker 1",
+AIOTUSDT|10,0.0,-0.23431518332842804,-0.23431518332842804,AIOTUSDT,28.05.2026 13:13:44,0,7,,"time-out taker 4, hard stop taker 3"
+1000RATSUSDT|6,-0.18347339453002842,-0.32259415134698877,-0.13912075681696034,1000RATSUSDT,14.07.2026 00:55:02,2,2,"maker at the target 1, time-out taker 1","maker at the target 1, hard stop taker 1"
+FHEUSDT|21,0.0821232525665323,0.0,-0.0821232525665323,FHEUSDT,23.09.2026 21:14:22,6,0,time-out taker 6,
+PLAYUSDT|32,0.0,-0.006947496652177421,-0.006947496652177421,PLAYUSDT,22.06.2026 17:22:31,0,5,,"time-out taker 3, hard stop taker 2"
+B2USDT|6,0.0,0.00036323756924661055,0.00036323756924661055,B2USDT,24.09.2026 07:26:17,0,2,,"maker at the target 1, hard stop taker 1"
+BLUAIUSDT|28,-2.579386747153273,-2.3735972012621764,0.20578954589109655,BLUAIUSDT,03.07.2026 00:13:25,1,1,time-out taker 1,hard stop taker 1
+AGTUSDT|47,0.0,0.23631376162158155,0.23631376162158155,AGTUSDT,04.10.2026 09:20:32,0,1,,taker at arming 1
+PTBUSDT|24,42.017508216159655,42.3182779262783,0.30076971011864373,PTBUSDT,21.09.2026 08:27:54,3,4,maker at the target 3,maker at the target 4
+EVAAUSDT|9,-0.511773376017044,0.0,0.511773376017044,EVAAUSDT,20.04.2026 13:40:31,1,0,time-out taker 1,
+APRUSDT|7,-8.60893109484352,-8.077774409910013,0.5311566849335065,APRUSDT,13.07.2026 08:53:10,2,25,time-out taker 2,"maker at the target 3, time-out taker 5, hard stop taker 17"
+HMSTRUSDT|7,-3.4478469750889498,-2.844654312188229,0.6031926629007209,HMSTRUSDT,08.11.2026 13:10:17,1,1,time-out taker 1,hard stop taker 1
+BULLAUSDT|8,58.20132827648219,58.852818222159456,0.6514899456772696,BULLAUSDT,25.02.2026 04:06:38,24,52,"maker at the target 8, time-out taker 16","maker at the target 16, time-out taker 5, hard stop taker 31"
+CTSIUSDT|4,1.8974898125509243,2.600528455284578,0.7030386427336539,CTSIUSDT,13.09.2026 20:00:18,1,1,maker at the target 1,maker at the target 1
+BASUSDT|20,0.0,0.7448370625021026,0.7448370625021026,BASUSDT,03.09.2026 06:41:02,0,7,,"maker at the target 2, hard stop taker 5"
+QUSDT|19,-54.83256050069329,-53.922119998906005,0.910440501787285,QUSDT,23.10.2026 22:00:04,4,44,"maker at the target 1, time-out taker 3","maker at the target 8, time-out taker 7, hard stop taker 29"
+BANUSDT|3,0.0,0.9278914946088774,0.9278914946088774,BANUSDT,10.03.2026 18:59:26,0,2,,"maker at the target 1, hard stop taker 1"
+BEATUSDT|16,8.267311268864766,9.281986957395066,1.0146756885302999,BEATUSDT,06.08.2026 10:13:03,2,3,time-out taker 2,"time-out taker 2, hard stop taker 1"
+ZILUSDT|4,-21.674555231961996,-20.60262475638777,1.0719304755742272,ZILUSDT,20.09.2026 05:32:13,9,16,"maker at the target 3, time-out taker 6","maker at the target 7, time-out taker 1, hard stop taker 8"
+RESOLVUSDT|10,6.172581628210678,7.450690413368505,1.2781087851578263,RESOLVUSDT,07.10.2026 07:05:57,1,1,maker at the target 1,maker at the target 1
+DODOXUSDT|9,0.0,1.2837488658630516,1.2837488658630516,DODOXUSDT,16.07.2026 20:19:19,0,75,,"maker at the target 23, time-out taker 16, hard stop taker 36"
+APRUSDT|4,0.0,1.2903144320442141,1.2903144320442141,APRUSDT,03.04.2026 17:38:07,0,16,,"maker at the target 6, time-out taker 1, hard stop taker 9"
+ESPORTSUSDT|26,216.46991667033544,217.83729723265935,1.3673805623239161,ESPORTSUSDT,06.08.2026 04:27:01,13,24,"maker at the target 9, time-out taker 4","maker at the target 9, time-out taker 2, hard stop taker 13"
+BEATUSDT|18,-5.789005439005487,-4.235003885003888,1.5540015540015988,BEATUSDT,02.09.2026 07:04:20,1,1,time-out taker 1,hard stop taker 1
+RIFUSDT|5,-8.286381085664285,-6.391677625918431,1.8947034597458536,RIFUSDT,26.07.2026 02:23:58,5,6,time-out taker 5,"time-out taker 2, hard stop taker 4"
+XPINUSDT|11,0.0,1.902362770097953,1.902362770097953,XPINUSDT,02.11.2026 17:48:08,0,1,,maker at the target 1
+UAIUSDT|14,6.687731092436999,8.599953173777305,1.912222081340306,UAIUSDT,16.06.2026 18:23:58,1,1,maker at the target 1,maker at the target 1
+GUSDT|2,0.0,1.9419874248223012,1.9419874248223012,GUSDT,19.07.2026 17:02:01,0,1,,maker at the target 1
+TLMUSDT|8,-15.05903846191233,-13.083134421198867,1.9759040407134627,TLMUSDT,30.10.2026 18:02:51,3,4,"maker at the target 1, time-out taker 2","time-out taker 1, hard stop taker 3"
+AIOTUSDT|16,0.0,2.0572751895991805,2.0572751895991805,AIOTUSDT,15.07.2026 06:48:00,0,1,,maker at the target 1
+EVAAUSDT|22,-24.182226930972377,-22.108629226506945,2.0735977044654312,EVAAUSDT,09.07.2026 18:46:33,3,4,"maker at the target 1, time-out taker 2","maker at the target 1, hard stop taker 3"
+QUSDT|17,0.0,2.1000565397662747,2.1000565397662747,QUSDT,14.10.2026 22:59:50,0,1,,time-out taker 1
+GTCUSDT|8,0.0,2.189516437177656,2.189516437177656,GTCUSDT,13.10.2026 20:53:04,0,4,,"maker at the target 3, hard stop taker 1"
+GTCUSDT|14,-8.787254117678561,-6.496501172714547,2.290752944964014,GTCUSDT,09.11.2026 11:05:33,2,3,time-out taker 2,"maker at the target 1, hard stop taker 2"
+UAIUSDT|10,-1.3114229128580652,1.0202977175379693,2.3317206303960347,UAIUSDT,23.04.2026 16:01:20,1,2,time-out taker 1,"maker at the target 1, hard stop taker 1"
+BLESSUSDT|13,19.140412127582092,21.56590571821372,2.4254935906316284,BLESSUSDT,23.09.2026 18:14:04,3,4,"maker at the target 1, time-out taker 2","maker at the target 2, time-out taker 1, hard stop taker 1"
+SIRENUSDT|20,-2.496403407851033,0.0,2.496403407851033,SIRENUSDT,18.05.2026 05:49:01,1,0,time-out taker 1,
+JCTUSDT|13,3.099935073318032,5.613427566720469,2.5134924934024374,JCTUSDT,03.06.2026 03:00:25,2,2,time-out taker 2,maker at the target 2
+GTCUSDT|9,0.0,2.687410957940387,2.687410957940387,GTCUSDT,16.10.2026 07:39:25,0,3,,maker at the target 3
+AKEUSDT|32,-2.9855977122012103,0.0,2.9855977122012103,AKEUSDT,23.09.2026 07:07:27,13,0,"maker at the target 11, time-out taker 2",
+JELLYJELLYUSDT|3,29.10870947328712,32.12948021780775,3.0207707445206324,JELLYJELLYUSDT,23.12.2025 08:17:51,2,3,time-out taker 2,"time-out taker 2, hard stop taker 1"
+GUSDT|6,0.0,3.099222343027164,3.099222343027164,GUSDT,02.11.2026 05:59:04,0,2,,maker at the target 2
+SIRENUSDT|9,95.1750169477525,98.35755361780575,3.1825366700532527,SIRENUSDT,19.03.2026 10:50:17,15,28,"maker at the target 9, time-out taker 6","maker at the target 13, hard stop taker 15"
+TACUSDT|14,0.0,3.254731762224217,3.254731762224217,TACUSDT,14.07.2026 17:23:11,0,2,,"time-out taker 1, hard stop taker 1"
+APRUSDT|16,0.0,3.2827111105548696,3.2827111105548696,APRUSDT,13.10.2026 18:38:40,0,11,,"maker at the target 5, hard stop taker 6"
+APRUSDT|9,0.0,3.7023106726399746,3.7023106726399746,APRUSDT,13.08.2026 01:12:37,0,13,,"maker at the target 2, hard stop taker 11"
+IRYSUSDT|12,0.0,4.004711005542319,4.004711005542319,IRYSUSDT,28.05.2026 06:32:40,0,1,,time-out taker 1
+TAUSDT|18,3.7459644299348387,7.794618159681142,4.048653729746303,TAUSDT,25.06.2026 20:01:55,8,11,"maker at the target 6, taker at arming 1, time-out taker 1","maker at the target 9, hard stop taker 2"
+GTCUSDT|5,0.0,4.091337241860844,4.091337241860844,GTCUSDT,02.07.2026 21:02:57,0,2,,"maker at the target 1, time-out taker 1"
+POWERUSDT|12,-3.3816024942943383,0.8909820087151568,4.2725845030094955,POWERUSDT,13.08.2026 17:50:26,2,4,"maker at the target 1, time-out taker 1","maker at the target 2, taker at arming 1, hard stop taker 1"
+AINUSDT|27,32.762525438215995,37.04544290719021,4.282917468974212,AINUSDT,07.08.2026 17:07:24,6,5,maker at the target 6,maker at the target 5
+BULLAUSDT|41,2.3572500385076283,6.737971020053445,4.380720981545817,BULLAUSDT,12.11.2026 16:02:03,2,2,"maker at the target 1, taker at arming 1",maker at the target 2
+BTRUSDT|12,0.0,4.454036256265868,4.454036256265868,BTRUSDT,21.03.2026 12:02:46,0,2,,maker at the target 2
+MYXUSDT|5,0.0,4.467958656330754,4.467958656330754,MYXUSDT,02.03.2026 02:13:14,0,2,,time-out taker 2
+AGTUSDT|46,0.0,4.648999524385104,4.648999524385104,AGTUSDT,02.10.2026 20:02:30,0,3,,"maker at the target 2, hard stop taker 1"
+DEXEUSDT|10,-18.368380684861854,-13.626075392440239,4.742305292421616,DEXEUSDT,10.07.2026 04:09:18,59,93,"maker at the target 32, time-out taker 27","maker at the target 46, time-out taker 9, hard stop taker 38"
+APRUSDT|17,0.0,4.965372471207309,4.965372471207309,APRUSDT,14.10.2026 15:10:09,0,4,,"maker at the target 2, hard stop taker 2"
+4USDT|7,-5.297722902120716,0.0,5.297722902120716,4USDT,25.03.2026 08:47:05,5,0,"maker at the target 1, taker at arming 1, time-out taker 3",
+BULLAUSDT|39,-9.467566116692527,-4.017195468002856,5.450370648689671,BULLAUSDT,07.11.2026 05:00:32,2,3,time-out taker 2,"time-out taker 1, hard stop taker 2"
+PTBUSDT|22,4.830316167333948,10.34295931120681,5.512643143872862,PTBUSDT,23.08.2026 08:08:32,1,1,maker at the target 1,time-out taker 1
+APRUSDT|14,0.0,5.754999999999949,5.754999999999949,APRUSDT,29.09.2026 13:43:35,0,1,,maker at the target 1
+GTCUSDT|12,0.0,5.8533053041322525,5.8533053041322525,GTCUSDT,25.10.2026 05:08:50,0,10,,"maker at the target 4, time-out taker 4, hard stop taker 2"
+BLUAIUSDT|17,7.977861525307683,13.907394733438576,5.929533208130892,BLUAIUSDT,08.05.2026 16:30:09,4,4,maker at the target 4,"maker at the target 3, hard stop taker 1"
+BRUSDT|7,0.0,6.0527493289284156,6.0527493289284156,BRUSDT,04.05.2026 05:52:48,0,1,,maker at the target 1
+AGTUSDT|41,0.0,6.115606498648497,6.115606498648497,AGTUSDT,03.09.2026 13:32:41,0,3,,maker at the target 3
+CLOUSDT|18,-6.592920397663772,0.0,6.592920397663772,CLOUSDT,28.06.2026 15:22:48,5,0,time-out taker 5,
+JCTUSDT|29,0.0,6.668859201732863,6.668859201732863,JCTUSDT,03.11.2026 19:02:52,0,8,,"maker at the target 4, hard stop taker 4"
+TLMUSDT|5,-2.770094093497956,3.911225784152179,6.681319877650135,TLMUSDT,01.08.2026 01:44:30,7,9,"maker at the target 4, time-out taker 3","maker at the target 3, time-out taker 3, hard stop taker 3"
+SKYAIUSDT|2,122.29591598873228,129.00121748083467,6.705301492102393,SKYAIUSDT,16.04.2026 23:37:29,89,145,"maker at the target 73, time-out taker 16","maker at the target 89, time-out taker 3, hard stop taker 53"
+4USDT|21,1.0419393194656643,7.8463859960899685,6.804446676624304,4USDT,06.10.2026 20:32:32,7,5,"maker at the target 5, time-out taker 2","time-out taker 2, hard stop taker 3"
+PLAYUSDT|7,-7.0294641138487926,0.0,7.0294641138487926,PLAYUSDT,16.02.2026 21:35:19,4,0,time-out taker 4,
+XPINUSDT|4,-7.213344831859966,-0.17061199076830746,7.0427328410916585,XPINUSDT,28.07.2026 09:40:51,5,6,"maker at the target 2, time-out taker 3","maker at the target 2, time-out taker 1, hard stop taker 3"
+SCRUSDT|5,-10.25883868410623,-3.124474831549767,7.134363852556463,SCRUSDT,08.10.2026 23:59:09,1,1,time-out taker 1,hard stop taker 1
+LABUSDT|11,4.093369963369917,11.26223471583038,7.168864752460462,LABUSDT,28.05.2026 01:05:11,1,9,time-out taker 1,"maker at the target 2, hard stop taker 7"
+TAUSDT|7,3.1528583196045807,10.774332784184498,7.621474464579917,TAUSDT,04.03.2026 13:23:56,1,1,time-out taker 1,maker at the target 1
+KOMAUSDT|4,0.0,8.038408422538586,8.038408422538586,KOMAUSDT,08.04.2026 14:39:10,0,2,,maker at the target 2
+AINUSDT|36,-16.057518045429976,-7.9584890823388665,8.09902896309111,AINUSDT,24.10.2026 05:25:35,6,15,"maker at the target 2, time-out taker 4","maker at the target 2, time-out taker 2, hard stop taker 11"
+AGTUSDT|40,0.0,8.249573958900273,8.249573958900273,AGTUSDT,31.08.2026 23:58:09,0,8,,"maker at the target 4, hard stop taker 4"
+BANKUSDT|2,-12.601501982322564,-4.337149346497355,8.264352635825208,BANKUSDT,11.06.2026 01:52:21,7,10,"maker at the target 2, time-out taker 5","maker at the target 2, time-out taker 3, hard stop taker 5"
+PROMUSDT|4,-28.895097371166667,-20.62975534068258,8.265342030484089,PROMUSDT,01.09.2026 08:12:54,5,6,time-out taker 5,"time-out taker 1, hard stop taker 5"
+DEXEUSDT|5,0.0,8.339821677137785,8.339821677137785,DEXEUSDT,18.06.2026 09:55:45,0,2,,"time-out taker 1, hard stop taker 1"
+B2USDT|5,0.0,8.699345559863657,8.699345559863657,B2USDT,19.09.2026 13:52:55,0,5,,"maker at the target 2, hard stop taker 3"
+SKYAIUSDT|13,34.630269275078035,43.4144463820841,8.784177107006066,SKYAIUSDT,16.06.2026 12:13:00,8,10,"maker at the target 5, time-out taker 3","maker at the target 5, hard stop taker 5"
+BANKUSDT|4,-54.035927285649876,-45.16389952649493,8.872027759154946,BANKUSDT,17.07.2026 01:33:08,17,29,"maker at the target 3, time-out taker 14","maker at the target 5, time-out taker 4, hard stop taker 20"
+BLUAIUSDT|5,0.0,8.880316625726302,8.880316625726302,BLUAIUSDT,12.03.2026 21:24:14,0,6,,"maker at the target 3, time-out taker 1, hard stop taker 2"
+SWARMSUSDT|11,0.0,8.968483146067468,8.968483146067468,SWARMSUSDT,30.05.2026 03:01:33,0,1,,maker at the target 1
+JCTUSDT|22,0.0,9.000483528161558,9.000483528161558,JCTUSDT,07.08.2026 16:00:33,0,1,,maker at the target 1
+GUSDT|3,0.0,9.074143875097848,9.074143875097848,GUSDT,08.09.2026 19:21:50,0,5,,maker at the target 5
+4USDT|20,14.632131218225489,23.78781642914167,9.155685210916182,4USDT,11.09.2026 10:08:37,3,3,maker at the target 3,maker at the target 3
+BASUSDT|14,-18.24492167942825,-8.859106402421036,9.385815277007213,BASUSDT,14.07.2026 20:03:13,5,7,time-out taker 5,"time-out taker 2, hard stop taker 5"
+UAIUSDT|6,55.727988506177,65.14830864342572,9.420320137248723,UAIUSDT,13.03.2026 01:29:03,7,14,time-out taker 7,"maker at the target 2, time-out taker 5, hard stop taker 7"
+BEATUSDT|13,-31.069474404909307,-21.63030395497519,9.439170449934117,BEATUSDT,15.07.2026 13:10:31,6,10,time-out taker 6,"time-out taker 1, hard stop taker 9"
+BTRUSDT|7,-37.26073079202381,-27.79056826610279,9.470162525921015,BTRUSDT,14.02.2026 20:40:35,16,25,"maker at the target 5, time-out taker 11","maker at the target 5, time-out taker 5, hard stop taker 15"
+CLOUSDT|23,-9.634814987106218,0.0,9.634814987106218,CLOUSDT,03.09.2026 01:45:08,4,0,time-out taker 4,
+SKYAIUSDT|15,19.861028480339236,29.524929959856827,9.663901479517591,SKYAIUSDT,18.06.2026 20:13:30,4,4,maker at the target 4,maker at the target 4
+AINUSDT|29,108.18459977450674,117.95000841398011,9.765408639473378,AINUSDT,16.09.2026 13:31:40,10,13,maker at the target 10,"maker at the target 4, time-out taker 5, hard stop taker 4"
+EVAAUSDT|10,35.63481044076121,45.48342057786317,9.848610137101964,EVAAUSDT,22.04.2026 08:27:21,9,11,"maker at the target 7, time-out taker 2","maker at the target 8, time-out taker 1, hard stop taker 2"
+AKEUSDT|37,0.0,10.240887171664443,10.240887171664443,AKEUSDT,17.10.2026 04:22:55,0,3,,"maker at the target 2, time-out taker 1"
+AKEUSDT|14,0.0,10.273275555043586,10.273275555043586,AKEUSDT,12.05.2026 05:20:38,0,19,,"maker at the target 9, time-out taker 1, hard stop taker 9"
+4USDT|19,10.433194870720243,21.471334821787522,11.03813995106728,4USDT,22.08.2026 11:41:36,3,3,maker at the target 3,maker at the target 3
+4USDT|11,0.0,11.493606903523396,11.493606903523396,4USDT,14.04.2026 21:34:42,0,12,,"maker at the target 5, hard stop taker 7"
+VICUSDT|9,12.586373409146855,24.170404184154798,11.584030775007943,VICUSDT,02.07.2026 02:24:52,3,13,"maker at the target 2, time-out taker 1","maker at the target 6, time-out taker 3, hard stop taker 4"
+AINUSDT|18,-9.346462196658303,2.344798446120866,11.691260642779168,AINUSDT,20.05.2026 14:55:08,12,1,"maker at the target 5, time-out taker 7",maker at the target 1
+AINUSDT|23,0.0,11.778976434660956,11.778976434660956,AINUSDT,17.06.2026 07:46:06,0,2,,maker at the target 2
+BICOUSDT|5,0.0,11.865853988271915,11.865853988271915,BICOUSDT,12.08.2026 22:59:48,0,6,,"maker at the target 3, taker at arming 1, time-out taker 1, hard stop taker 1"
+AGTUSDT|45,0.0,11.95982677450326,11.95982677450326,AGTUSDT,01.10.2026 05:49:31,0,32,,"maker at the target 9, taker at arming 1, time-out taker 2, hard stop taker 20"
+TRADOORUSDT|8,23.061302382694706,35.960649758392805,12.899347375698099,TRADOORUSDT,19.04.2026 10:36:00,6,9,maker at the target 6,"maker at the target 4, hard stop taker 5"
+BICOUSDT|4,0.0,13.139975394359368,13.139975394359368,BICOUSDT,11.08.2026 11:24:15,0,14,,"maker at the target 7, hard stop taker 7"
+SIRENUSDT|30,0.0,13.281972967928699,13.281972967928699,SIRENUSDT,17.09.2026 22:11:11,0,19,,"maker at the target 5, time-out taker 7, hard stop taker 7"
+VELVETUSDT|4,80.6888068736009,93.98836182662102,13.29955495302012,VELVETUSDT,08.06.2026 13:50:02,7,14,"maker at the target 2, time-out taker 5","maker at the target 2, time-out taker 4, hard stop taker 8"
+STORJUSDT|3,67.14395562671712,80.90492331022895,13.760967683511836,STORJUSDT,25.08.2026 12:01:54,22,43,"maker at the target 3, time-out taker 19","maker at the target 5, time-out taker 14, hard stop taker 24"
+BUSDT|25,-3.0305033010227675,10.963740801990479,13.994244103013246,BUSDT,05.09.2026 11:08:30,3,50,"maker at the target 1, time-out taker 2","maker at the target 19, time-out taker 11, hard stop taker 20"
+RESOLVUSDT|6,34.2092748189512,48.293038740897515,14.083763921946314,RESOLVUSDT,25.06.2026 11:22:34,8,8,"maker at the target 7, taker at arming 1","maker at the target 2, time-out taker 5, hard stop taker 1"
+BTRUSDT|8,-27.936111118640778,-13.564375766950315,14.371735351690463,BTRUSDT,16.02.2026 09:50:56,9,9,"maker at the target 1, time-out taker 8","maker at the target 1, time-out taker 2, hard stop taker 6"
+BRUSDT|22,3.4807898753556463,19.105371951687115,15.624582076331468,BRUSDT,01.10.2026 06:29:05,2,3,"maker at the target 1, time-out taker 1","maker at the target 2, hard stop taker 1"
+PIPPINUSDT|15,55.31561348132661,71.16159693473861,15.845983453412003,PIPPINUSDT,17.03.2026 16:51:42,4,4,maker at the target 4,"maker at the target 1, time-out taker 2, hard stop taker 1"
+ESPORTSUSDT|32,36.518281989981375,52.45448103382666,15.936199043845285,ESPORTSUSDT,07.11.2026 23:59:03,5,11,time-out taker 5,"maker at the target 1, time-out taker 6, hard stop taker 4"
+MYXUSDT|25,6.938046281919467,23.381267083025655,16.443220801106186,MYXUSDT,18.09.2026 20:46:35,7,10,"maker at the target 3, time-out taker 4","maker at the target 1, time-out taker 6, hard stop taker 3"
+QUSDT|13,-16.983744304579567,0.0,16.983744304579567,QUSDT,04.09.2026 09:17:08,1,0,time-out taker 1,
+VELVETUSDT|6,0.0,17.454927459870504,17.454927459870504,VELVETUSDT,15.06.2026 19:34:03,0,3,,"maker at the target 1, time-out taker 2"
+DODOXUSDT|10,0.0,17.471003833034207,17.471003833034207,DODOXUSDT,22.07.2026 08:42:46,0,15,,"maker at the target 10, time-out taker 1, hard stop taker 4"
+VELVETUSDT|29,0.0,18.361790148037397,18.361790148037397,VELVETUSDT,07.10.2026 06:02:00,0,8,,"maker at the target 1, time-out taker 6, hard stop taker 1"
+AINUSDT|32,44.4761556783527,62.970604182986584,18.494448504633887,AINUSDT,05.10.2026 20:01:22,20,31,"maker at the target 15, time-out taker 5","maker at the target 10, time-out taker 7, hard stop taker 14"
+BICOUSDT|6,0.0,18.549840943674283,18.549840943674283,BICOUSDT,15.08.2026 05:04:16,0,16,,"maker at the target 6, hard stop taker 10"
+AKEUSDT|38,0.0,19.168380740359474,19.168380740359474,AKEUSDT,28.10.2026 03:12:03,0,9,,"maker at the target 5, time-out taker 1, hard stop taker 3"
+MUSDT|4,-14.359915248844516,5.273608382713092,19.63352363155761,MUSDT,19.04.2026 17:31:56,4,4,"maker at the target 2, time-out taker 2","maker at the target 2, hard stop taker 2"
+BULLAUSDT|18,-20.048089588445592,0.0,20.048089588445592,BULLAUSDT,21.06.2026 13:57:10,3,0,time-out taker 3,
+PORTALUSDT|3,0.0,20.08528098652631,20.08528098652631,PORTALUSDT,07.06.2026 09:38:21,0,9,,maker at the target 9
+ONGUSDT|4,0.0,20.505765333529833,20.505765333529833,ONGUSDT,22.08.2026 22:25:44,0,16,,"maker at the target 7, hard stop taker 9"
+AKEUSDT|16,0.0,20.642032773646406,20.642032773646406,AKEUSDT,04.07.2026 17:23:35,0,11,,"maker at the target 6, hard stop taker 5"
+APRUSDT|18,0.0,20.687510369451296,20.687510369451296,APRUSDT,20.10.2026 16:41:14,0,10,,"maker at the target 7, hard stop taker 3"
+PLAYUSDT|40,-64.82057409109176,-43.840779248506436,20.97979484258532,PLAYUSDT,16.09.2026 04:27:50,4,9,time-out taker 4,hard stop taker 9
+LABUSDT|5,35.02921857887104,56.305421465460974,21.276202886589935,LABUSDT,08.05.2026 18:35:36,27,63,"maker at the target 8, time-out taker 19","maker at the target 8, time-out taker 11, hard stop taker 44"
+GTCUSDT|10,0.0,21.727529052168133,21.727529052168133,GTCUSDT,18.10.2026 16:01:34,0,14,,"maker at the target 13, hard stop taker 1"
+EVAAUSDT|31,0.0,22.50719504386435,22.50719504386435,EVAAUSDT,04.11.2026 14:48:52,0,16,,"maker at the target 8, hard stop taker 8"
+4USDT|8,19.662518111166715,42.788731766706015,23.1262136555393,4USDT,07.04.2026 13:36:58,6,8,time-out taker 6,"maker at the target 2, time-out taker 4, hard stop taker 2"
+BULLAUSDT|37,-105.50025652186795,-82.02673295866659,23.47352356320137,BULLAUSDT,31.10.2026 10:01:04,14,31,"maker at the target 3, time-out taker 11","maker at the target 7, time-out taker 3, hard stop taker 21"
+BEATUSDT|7,0.0,23.55599603510348,23.55599603510348,BEATUSDT,06.06.2026 03:59:41,0,8,,"maker at the target 2, time-out taker 2, hard stop taker 4"
+INITUSDT|4,0.0,23.94503551568218,23.94503551568218,INITUSDT,23.10.2026 20:20:13,0,3,,maker at the target 3
+TLMUSDT|4,38.45779340971917,64.04504226766632,25.587248857947145,TLMUSDT,09.07.2026 22:02:04,20,27,"maker at the target 15, time-out taker 5","maker at the target 11, time-out taker 10, hard stop taker 6"
+IDOLUSDT|4,0.0,26.519022279232956,26.519022279232956,IDOLUSDT,01.07.2026 23:46:18,0,30,,"maker at the target 7, time-out taker 3, hard stop taker 20"
+TACUSDT|18,0.0,27.24187132840894,27.24187132840894,TACUSDT,28.08.2026 18:07:18,0,11,,"time-out taker 6, hard stop taker 5"
+BEATUSDT|19,0.0,27.515032261833063,27.515032261833063,BEATUSDT,10.09.2026 05:03:17,0,6,,"maker at the target 1, time-out taker 3, hard stop taker 2"
+LYNUSDT|5,65.55345646846473,93.21058377880476,27.65712731034003,LYNUSDT,06.05.2026 17:47:04,5,5,maker at the target 5,"maker at the target 1, time-out taker 4"
+KOMAUSDT|5,0.0,28.126146914747743,28.126146914747743,KOMAUSDT,14.04.2026 05:21:38,0,5,,"maker at the target 2, time-out taker 1, hard stop taker 2"
+DODOXUSDT|12,0.0,28.665360897831132,28.665360897831132,DODOXUSDT,11.08.2026 01:46:29,0,40,,"maker at the target 34, taker at arming 1, time-out taker 2, hard stop taker 3"
+MUSDT|15,0.0,29.13596462788174,29.13596462788174,MUSDT,19.09.2026 23:42:00,0,45,,"maker at the target 17, hard stop taker 28"
+AIOUSDT|4,-64.91227099504077,-35.357875249126295,29.554395745914476,AIOUSDT,11.07.2026 17:33:00,9,18,"maker at the target 4, time-out taker 5","maker at the target 6, hard stop taker 12"
+NAORISUSDT|19,-56.89921614993895,-26.572292646279884,30.326923503659067,NAORISUSDT,27.05.2026 04:12:16,5,10,time-out taker 5,hard stop taker 10
+BANUSDT|4,0.0,30.54427241146546,30.54427241146546,BANUSDT,17.03.2026 21:58:00,0,22,,"maker at the target 14, hard stop taker 8"
+ASRUSDT|2,-46.217048700241406,-15.43346958752855,30.783579112712857,ASRUSDT,22.12.2025 16:58:04,3,6,time-out taker 3,"maker at the target 1, hard stop taker 5"
+TAUSDT|21,0.0,31.63553916968536,31.63553916968536,TAUSDT,07.10.2026 19:21:53,0,9,,"maker at the target 8, hard stop taker 1"
+FORMUSDT|5,0.0,31.789957119788177,31.789957119788177,FORMUSDT,21.09.2026 23:12:41,0,29,,"maker at the target 6, time-out taker 12, hard stop taker 11"
+TRADOORUSDT|7,39.740327883294995,72.16979853077495,32.42947064747996,TRADOORUSDT,17.04.2026 00:18:21,5,4,maker at the target 5,maker at the target 4
+AINUSDT|20,-39.89756803051888,-7.009490391477992,32.888077639040894,AINUSDT,28.05.2026 20:09:00,5,5,"maker at the target 1, time-out taker 4","maker at the target 1, hard stop taker 4"
+TAUSDT|17,0.0,35.011478383435644,35.011478383435644,TAUSDT,06.06.2026 16:00:27,0,15,,"maker at the target 8, time-out taker 3, hard stop taker 4"
+JCTUSDT|30,0.0,35.17532925043196,35.17532925043196,JCTUSDT,13.11.2026 08:46:26,0,10,,"maker at the target 6, time-out taker 1, hard stop taker 3"
+JCTUSDT|17,-78.9213173173968,-43.16040451329972,35.76091280409708,JCTUSDT,12.06.2026 14:33:18,17,28,"maker at the target 3, time-out taker 14","maker at the target 3, time-out taker 3, hard stop taker 22"
+LYNUSDT|11,-48.0417901790757,-11.840142226255992,36.201647952819705,LYNUSDT,03.10.2026 18:53:01,6,60,"maker at the target 2, time-out taker 4","maker at the target 28, time-out taker 3, hard stop taker 29"
+LIGHTUSDT|10,-8.816980930683417,27.390949012237,36.207929942920416,LIGHTUSDT,25.10.2026 12:44:15,4,7,time-out taker 4,"time-out taker 2, hard stop taker 5"
+BARDUSDT|5,-36.76291570940218,0.0,36.76291570940218,BARDUSDT,18.03.2026 19:40:21,23,0,"maker at the target 14, taker at arming 2, time-out taker 7",
+BTRUSDT|28,-28.586181199156723,8.679154238780479,37.2653354379372,BTRUSDT,12.10.2026 18:56:06,26,10,"maker at the target 22, time-out taker 4",maker at the target 10
+KOMAUSDT|21,0.0,39.188873912702725,39.188873912702725,KOMAUSDT,21.09.2026 13:52:24,0,4,,maker at the target 4
+PTBUSDT|19,-68.66869207270089,-28.54277630322904,40.12591576947185,PTBUSDT,04.08.2026 06:29:14,18,27,"maker at the target 8, time-out taker 10","maker at the target 2, time-out taker 5, hard stop taker 20"
+PTBUSDT|6,0.0,40.90827006685387,40.90827006685387,PTBUSDT,23.03.2026 06:51:56,0,12,,"maker at the target 9, hard stop taker 3"
+PLAYUSDT|31,0.0,41.5969781662313,41.5969781662313,PLAYUSDT,17.06.2026 18:35:57,0,9,,"maker at the target 1, time-out taker 4, hard stop taker 4"
+BLESSUSDT|14,-42.53038404667188,0.0,42.53038404667188,BLESSUSDT,04.10.2026 19:31:22,6,0,"maker at the target 1, time-out taker 5",
+LYNUSDT|10,110.28471776863195,154.21248803510971,43.927770266477765,LYNUSDT,30.09.2026 23:47:02,42,61,"maker at the target 36, time-out taker 6","maker at the target 31, time-out taker 4, hard stop taker 26"
+SKYAIUSDT|16,3.580357266382667,48.043522935191014,44.463165668808344,SKYAIUSDT,25.06.2026 01:15:50,25,40,"maker at the target 14, time-out taker 11","maker at the target 9, time-out taker 4, hard stop taker 27"
+DEXEUSDT|6,0.0,44.753156905588256,44.753156905588256,DEXEUSDT,23.06.2026 09:32:17,0,7,,"maker at the target 2, time-out taker 2, hard stop taker 3"
+ONGUSDT|5,0.0,45.0097864842007,45.0097864842007,ONGUSDT,26.08.2026 17:15:20,0,12,,"maker at the target 6, hard stop taker 6"
+ESPORTSUSDT|23,-255.66902869131277,-208.0943778753407,47.57465081597206,ESPORTSUSDT,30.07.2026 08:51:56,21,55,"maker at the target 1, time-out taker 20","maker at the target 4, time-out taker 3, hard stop taker 48"
+1000000BOBUSDT|6,-29.2568101154574,20.631205058056555,49.888015173513956,1000000BOBUSDT,06.09.2026 17:15:30,6,22,time-out taker 6,"time-out taker 5, hard stop taker 17"
+BTRUSDT|10,-125.19804410629553,-73.92449802741878,51.27354607887675,BTRUSDT,12.03.2026 22:03:00,21,42,"maker at the target 7, time-out taker 14","maker at the target 9, time-out taker 2, hard stop taker 31"
+VELVETUSDT|28,12.753260234413737,64.73718926217978,51.983929027766045,VELVETUSDT,03.10.2026 00:10:21,3,18,time-out taker 3,"maker at the target 2, time-out taker 4, hard stop taker 12"
+TRADOORUSDT|5,-34.505142546908786,18.111963804097286,52.61710635100607,TRADOORUSDT,21.03.2026 00:06:23,6,14,"maker at the target 2, time-out taker 4","maker at the target 4, time-out taker 2, hard stop taker 8"
+AINUSDT|38,75.96750818039274,128.6069862231416,52.63947804274886,AINUSDT,29.10.2026 00:30:13,14,47,"maker at the target 13, time-out taker 1","maker at the target 21, time-out taker 3, hard stop taker 23"
+CUSDT|4,-7.597941176470599,45.99650853964862,53.59444971611922,CUSDT,18.09.2026 21:33:12,1,59,time-out taker 1,"maker at the target 25, time-out taker 13, hard stop taker 21"
+APRUSDT|6,-102.70441279349977,-45.42900659895042,57.27540619454935,APRUSDT,30.05.2026 16:32:11,13,37,"maker at the target 5, time-out taker 8","maker at the target 11, time-out taker 4, hard stop taker 22"
+UAIUSDT|28,200.18004735360688,257.8212143040305,57.64116695042361,UAIUSDT,02.10.2026 13:10:03,6,7,"maker at the target 2, time-out taker 4","maker at the target 2, time-out taker 4, hard stop taker 1"
+TACUSDT|8,403.00290006455043,461.19413681140696,58.19123674685653,TACUSDT,29.06.2026 16:23:05,32,62,"maker at the target 16, time-out taker 16","maker at the target 19, time-out taker 12, hard stop taker 31"
+UAIUSDT|25,-11.905762267602505,46.41105209744279,58.316814365045296,UAIUSDT,13.09.2026 04:03:10,20,33,"maker at the target 14, taker at arming 1, time-out taker 5","maker at the target 8, time-out taker 4, hard stop taker 21"
+ARIAUSDT|7,23.621041174354446,90.36292732232471,66.74188614797026,ARIAUSDT,06.04.2026 18:15:46,2,8,maker at the target 2,maker at the target 8
+AKEUSDT|42,0.0,66.87615995284241,66.87615995284241,AKEUSDT,12.11.2026 12:45:16,0,4,,"maker at the target 3, hard stop taker 1"
+AGTUSDT|54,-67.9287629355662,0.0,67.9287629355662,AGTUSDT,29.10.2026 09:51:47,12,0,"maker at the target 2, taker at arming 5, time-out taker 5",
+TSTUSDT|5,-69.8765681505905,0.0,69.8765681505905,TSTUSDT,14.06.2026 13:37:24,7,0,time-out taker 7,
+PLAYUSDT|28,0.0,71.70385646397722,71.70385646397722,PLAYUSDT,04.06.2026 00:59:04,0,64,,"maker at the target 15, hard stop taker 49"
+NAORISUSDT|8,20.03512813072257,95.08506245128234,75.04993432055977,NAORISUSDT,24.03.2026 19:01:05,22,43,"maker at the target 14, time-out taker 8","maker at the target 8, time-out taker 5, hard stop taker 30"
+ICNTUSDT|5,-75.33527954793551,0.0,75.33527954793551,ICNTUSDT,30.05.2026 22:32:15,6,0,"maker at the target 1, time-out taker 5",
+SKYAIUSDT|8,-76.32847830271544,0.0,76.32847830271544,SKYAIUSDT,27.05.2026 12:33:57,37,0,"maker at the target 21, time-out taker 16",
+AINUSDT|33,-109.28956416574731,-30.95136508808229,78.33819907766502,AINUSDT,07.10.2026 06:02:05,22,44,"maker at the target 14, time-out taker 8","maker at the target 9, time-out taker 3, hard stop taker 32"
+SKYAIUSDT|7,-78.78658974996792,0.0,78.78658974996792,SKYAIUSDT,21.05.2026 18:05:40,56,0,"maker at the target 35, taker at arming 5, time-out taker 16",
+TACUSDT|4,0.0,78.98354740947671,78.98354740947671,TACUSDT,29.04.2026 18:43:47,0,3,,maker at the target 3
+PIPPINUSDT|16,-193.8673906516954,-113.82282154854785,80.04456910314754,PIPPINUSDT,20.03.2026 09:58:47,12,37,"maker at the target 5, time-out taker 7","maker at the target 1, time-out taker 5, hard stop taker 31"
+TACUSDT|17,0.0,80.9258955564284,80.9258955564284,TACUSDT,23.08.2026 06:23:15,0,8,,"maker at the target 3, hard stop taker 5"
+BASUSDT|8,-51.2339428888242,30.516335559301254,81.75027844812546,BASUSDT,01.05.2026 17:27:38,5,12,"maker at the target 1, time-out taker 4","maker at the target 6, hard stop taker 6"
+ESPORTSUSDT|5,0.44266332003858605,83.71196868411369,83.2693053640751,ESPORTSUSDT,24.05.2026 22:15:24,1,194,time-out taker 1,"maker at the target 87, time-out taker 26, hard stop taker 81"
+TAUSDT|16,0.0,83.63023450401094,83.63023450401094,TAUSDT,03.06.2026 17:35:16,0,16,,"maker at the target 9, time-out taker 1, hard stop taker 6"
+LABUSDT|14,-18.431934103746638,65.78743175759053,84.21936586133717,LABUSDT,03.06.2026 01:37:10,12,31,"maker at the target 5, time-out taker 7","maker at the target 4, time-out taker 3, hard stop taker 24"
+AINUSDT|28,0.0,84.4543576321267,84.4543576321267,AINUSDT,14.09.2026 11:26:37,0,56,,"maker at the target 13, time-out taker 12, hard stop taker 31"
+SWARMSUSDT|6,-120.86659458328546,-30.977235245471743,89.88935933781372,SWARMSUSDT,27.04.2026 19:21:23,23,46,"maker at the target 10, time-out taker 13","maker at the target 16, time-out taker 3, hard stop taker 27"
+BLUAIUSDT|7,0.0,93.9282116705529,93.9282116705529,BLUAIUSDT,24.03.2026 21:10:43,0,21,,"maker at the target 11, time-out taker 1, hard stop taker 9"
+GRIFFAINUSDT|11,0.0,95.76463224061668,95.76463224061668,GRIFFAINUSDT,12.09.2026 13:03:14,0,83,,"maker at the target 35, time-out taker 6, hard stop taker 42"
+1000RATSUSDT|7,-9.014058133035217,88.04699112507674,97.06104925811196,1000RATSUSDT,31.07.2026 19:00:51,1,22,time-out taker 1,"maker at the target 9, time-out taker 1, hard stop taker 12"
+HUSDT|8,-97.84514356271247,0.0,97.84514356271247,HUSDT,09.06.2026 01:08:58,4,0,time-out taker 4,
+BEATUSDT|9,-101.2108096748792,0.0,101.2108096748792,BEATUSDT,10.06.2026 23:22:30,34,0,"maker at the target 2, time-out taker 32",
+INITUSDT|2,0.0,104.01180135620983,104.01180135620983,INITUSDT,16.02.2026 01:56:10,0,77,,"maker at the target 42, time-out taker 5, hard stop taker 30"
+HUSDT|20,54.46977671578014,159.6878457428196,105.21806902703946,HUSDT,22.08.2026 12:03:46,5,7,maker at the target 5,"maker at the target 5, hard stop taker 2"
+ESPORTSUSDT|18,-88.9481678036574,16.356235979459708,105.30440378311711,ESPORTSUSDT,11.07.2026 04:19:10,12,15,"maker at the target 4, time-out taker 8","time-out taker 10, hard stop taker 5"
+PLAYUSDT|29,0.0,107.657161491728,107.657161491728,PLAYUSDT,09.06.2026 18:35:16,0,29,,"maker at the target 8, time-out taker 3, hard stop taker 18"
+PTBUSDT|7,0.0,107.66204311838501,107.66204311838501,PTBUSDT,28.03.2026 14:51:18,0,5,,"maker at the target 3, hard stop taker 2"
+AINUSDT|39,-16.761914215357184,91.6597997576566,108.42171397301378,AINUSDT,30.10.2026 19:22:53,11,96,"maker at the target 7, time-out taker 4","maker at the target 43, taker at arming 1, time-out taker 1, hard stop taker 51"
+BULLAUSDT|36,-3.5682414829203424,106.38281748184637,109.95105896476672,BULLAUSDT,30.10.2026 07:33:06,2,23,"maker at the target 1, time-out taker 1","maker at the target 10, time-out taker 2, hard stop taker 11"
+DEXEUSDT|13,-113.4759302618372,0.0,113.4759302618372,DEXEUSDT,21.07.2026 10:05:05,22,0,"maker at the target 9, taker at arming 2, time-out taker 11",
+PLAYUSDT|12,0.0,118.67867950731792,118.67867950731792,PLAYUSDT,05.04.2026 00:01:19,0,2,,maker at the target 2
+VICUSDT|12,0.0,123.34335878703709,123.34335878703709,VICUSDT,07.08.2026 12:38:24,0,9,,"maker at the target 3, taker at arming 6"
+LABUSDT|28,-121.08871005049305,5.699868525333436,126.78857857582648,LABUSDT,11.09.2026 17:59:06,6,12,"maker at the target 1, time-out taker 5","maker at the target 4, time-out taker 1, hard stop taker 7"
+SIRENUSDT|17,34.05404325314939,164.49508994383345,130.44104669068406,SIRENUSDT,17.04.2026 13:47:50,8,8,"maker at the target 5, time-out taker 3","maker at the target 2, time-out taker 2, hard stop taker 4"
+UAIUSDT|18,-172.5025112830431,-40.75964927404044,131.74286200900266,UAIUSDT,04.08.2026 13:35:43,5,6,"maker at the target 1, time-out taker 4","maker at the target 1, hard stop taker 5"
+LABUSDT|6,-322.4115082535636,-184.91260572039036,137.49890253317326,LABUSDT,11.05.2026 15:34:29,16,60,"maker at the target 5, time-out taker 11","time-out taker 12, hard stop taker 48"
+AKEUSDT|24,-141.33434894991046,0.0,141.33434894991046,AKEUSDT,29.08.2026 08:39:44,13,0,"maker at the target 8, taker at arming 2, time-out taker 3",
+BASUSDT|6,-66.10385848167891,77.81839067780977,143.92224915948867,BASUSDT,27.04.2026 09:39:13,7,13,"maker at the target 2, time-out taker 5","maker at the target 2, time-out taker 4, hard stop taker 7"
+BRUSDT|25,-173.59953114095998,-29.231710751261097,144.3678203896989,BRUSDT,06.10.2026 11:52:10,2,4,time-out taker 2,hard stop taker 4
+MUSDT|9,-149.65313409401756,0.0,149.65313409401756,MUSDT,14.07.2026 15:09:27,8,0,"maker at the target 1, time-out taker 7",
+TAKEUSDT|6,-156.7756336824871,0.0,156.7756336824871,TAKEUSDT,23.04.2026 12:43:41,13,0,"maker at the target 4, taker at arming 2, time-out taker 7",
+DODOXUSDT|13,0.0,158.6903910194854,158.6903910194854,DODOXUSDT,12.11.2026 21:13:20,0,122,,"maker at the target 74, time-out taker 18, hard stop taker 30"
+AGTUSDT|50,0.0,170.98101888492644,170.98101888492644,AGTUSDT,18.10.2026 11:54:39,0,23,,"maker at the target 8, taker at arming 1, hard stop taker 14"
+ARIAUSDT|4,0.0,171.56735993570535,171.56735993570535,ARIAUSDT,27.03.2026 21:23:09,0,62,,"maker at the target 34, time-out taker 2, hard stop taker 26"
+AGTUSDT|32,-194.5517539829576,0.0,194.5517539829576,AGTUSDT,20.07.2026 09:31:31,9,0,"taker at arming 1, time-out taker 8",
+ESPORTSUSDT|10,-265.72105616283216,-67.7704031493393,197.95065301349285,ESPORTSUSDT,16.06.2026 15:24:56,52,102,"maker at the target 25, time-out taker 27","maker at the target 25, time-out taker 7, hard stop taker 70"
+UAIUSDT|16,-298.2138686778056,-95.8342130543682,202.37965562343737,UAIUSDT,30.07.2026 02:52:00,15,23,"maker at the target 5, time-out taker 10","maker at the target 3, hard stop taker 20"
+TACUSDT|11,-155.62749832849394,47.338471537650136,202.96596986614406,TACUSDT,07.07.2026 19:17:17,2,43,time-out taker 2,"maker at the target 2, time-out taker 15, hard stop taker 26"
+BULLAUSDT|13,-212.94304929833237,0.0,212.94304929833237,BULLAUSDT,10.04.2026 08:00:27,20,0,"maker at the target 8, time-out taker 12",
+VELVETUSDT|12,0.0,222.58389072023303,222.58389072023303,VELVETUSDT,07.07.2026 16:37:34,0,20,,"maker at the target 6, time-out taker 3, hard stop taker 11"
+ICNTUSDT|8,-16.569640336535482,209.90498975981166,226.47463009634714,ICNTUSDT,06.11.2026 17:55:38,39,62,"maker at the target 20, time-out taker 19","maker at the target 17, time-out taker 11, hard stop taker 34"
+AKEUSDT|23,-231.8867523580469,0.0,231.8867523580469,AKEUSDT,28.08.2026 01:29:54,17,0,"maker at the target 8, time-out taker 9",
+ARIAUSDT|8,-392.12712376089627,-157.29986890922578,234.8272548516705,ARIAUSDT,09.04.2026 15:35:42,137,232,"maker at the target 85, time-out taker 52","maker at the target 107, time-out taker 19, hard stop taker 106"
+EPICUSDT|5,-237.10521542078948,0.0,237.10521542078948,EPICUSDT,31.07.2026 19:38:06,9,0,"maker at the target 4, time-out taker 5",
+BTRUSDT|5,-209.877913614514,82.63437758742775,292.51229120194176,BTRUSDT,01.02.2026 07:28:34,24,29,"maker at the target 9, taker at arming 5, time-out taker 10","maker at the target 9, time-out taker 7, hard stop taker 13"
+ARIAUSDT|6,0.0,300.7623438216016,300.7623438216016,ARIAUSDT,04.04.2026 20:26:15,0,26,,"maker at the target 14, time-out taker 1, hard stop taker 11"
+AINUSDT|41,-315.87998068495756,0.0,315.87998068495756,AINUSDT,03.11.2026 00:25:20,91,0,"maker at the target 58, taker at arming 2, time-out taker 31",
+POWERUSDT|6,-577.591084150386,-245.56343729821162,332.02764685217437,POWERUSDT,23.02.2026 20:00:00,35,84,"maker at the target 14, taker at arming 1, time-out taker 20","maker at the target 21, hard stop taker 63"
+UAIUSDT|32,-388.5974963824424,-56.36348367237532,332.2340127100671,UAIUSDT,07.11.2026 15:22:20,34,77,"maker at the target 9, time-out taker 25","maker at the target 8, time-out taker 15, hard stop taker 54"
+ESPORTSUSDT|9,-490.8255017933963,-128.62436139393185,362.20114039946446,ESPORTSUSDT,08.06.2026 07:39:04,51,137,"maker at the target 20, time-out taker 31","maker at the target 35, time-out taker 13, hard stop taker 89"
+AKEUSDT|10,-387.3014264203621,0.0,387.3014264203621,AKEUSDT,14.04.2026 17:28:13,8,0,"maker at the target 3, time-out taker 5",
+BULLAUSDT|5,0.0,441.949051079667,441.949051079667,BULLAUSDT,31.01.2026 23:36:03,0,89,,"maker at the target 30, time-out taker 5, hard stop taker 54"
