@@ -123,3 +123,33 @@ Kill test: the run with re-arming on AIN and AGT; dropped when AIN's good month 
 3. FIX the label «best variant today» → h6c is below the V10 row on 15 of 28 coins in the month.
 4. One protocol on the unopened window, registered before the run: K1 (three stand-aside rules + the random null), K2 for BR / AIN / PTB / AGT, K5 for UAI / AGT / PTB, with H8 and H9 as rows of the same run and the trial count carried.
 5. A book check for the reaction fills before AIN's 40 % and EPIC's 100 % are quoted as money.
+
+## 6. Addendum: MFE / MAE of every fill (owner: «Мпп мпу и все все если есть с графиками то отдавай»)
+
+Files: `kb/task/TK-1125/h6c-critic/` — `fills-mfe-mae.csv` (3 907 fills), `per-coin-summary.csv`, one PNG per coin (18 coins with ≥ 15 fills), scripts, README. MFE / MAE = the best / worst price for the position among the prints from 4 ms after the fill to the exit print, % of entry, before fees; 1 % = 5 $. Tape pass 255 s on 5 processes (base: the 11-variant probe, 433 s). Month 14.10–13.11.2026 unless said.
+
+| coin | best-price sum, $ | net, $ | given back (winners / losers), $ | losers that had been ≥ 0.5 % in profit | winners' MAE p50 / p90 / max, % | losers' MAE median, % | median hold winners / losers, s | max drawdown, $ |
+|---|---|---|---|---|---|---|---|---|
+| AIN | +1 916 | +980 | 907 (333 / 574) | 27 of 43, net −246 | 1.1 / 3.5 / 10.2 | 6.3 | 53 / 189 | 65 (1.3 %) |
+| BULLA | +428 | +201 | 220 (71 / 149) | 8 of 12, −78 | 0.7 / 2.7 / 8.8 | 3.2 | 83 / 172 | 41 (1.6 %) |
+| Q | +1 087 | +110 | 963 (120 / 843) | 25 of 36, −464 | 1.3 / 5.1 / 10.9 | 7.9 | 35 / 353 | 437 (10.9 %) |
+| PTB | +109 | −265 | 369 (24 / 345) | 3 of 10, −55 | 0.7 / 2.1 / 2.5 | 13.0 | 99 / 223 | 309 (12.3 %) |
+| UAI | +410 | −1 469 | 1 873 (57 / 1 816) | **16 of 18, −1 665** | 0.9 / 5.7 / 7.1 | 30.5 | 99 / 717 | 1 569 (31.4 %) |
+| AGT | +586 | +119 | 460 (122 / 338) | 9 of 12, −145 | 3.0 / 8.4 / 18.4 | 9.1 | 130 / 236 | 135 |
+| IRYS | +555 | +45 | 507 (47 / 460) | 12 of 12, −251 | 2.5 / 8.2 / 12.4 | 12.1 | 70 / 204 | 162 |
+| ARIA | +592 | +141 | 431 (102 / 329) | 11 of 42, −107 | 0.4 / 1.8 / 4.4 | 2.2 | 31 / 72 | 86 |
+| ICNT | +110 | −35 | 142 (7 / 135) | 6 of 7, −99 | 0.4 / 1.1 / 1.1 | 4.1 | 80 / 435 | 104 |
+| BR (14.09–13.11) | +1 083 | +841 | 234 (188 / 46) | 5 of 5, −8 | 2.0 / 8.4 / 12.1 | 6.3 | 56 / 141 | 4 |
+
+**M1. The money is given back by the losers, not by the winners.** The winners leave 7–190 $ a coin on the table; the losers were in profit first and gave back 135–1 816 $. UAI: 16 of the 18 losers had been ≥ 0.5 % in profit; the bounce came, was small against the distance to the centre (557–1 585 bps in the break), and the far target was never reached. The losers' best price comes within seconds of the fill (median 2.9 s on AIN, 4.1 s BULLA, 4.7 s AGT, 5.3 s IRYS), the winners' best price within 22–75 s; the losers are then held 3–12 min.
+
+**M2. Where a stop would sit: only where winners and losers do not overlap.** UAI (winners never past 7.1 %, losers' median 30.5 %), PTB (2.5 % / 13.0 %), ICNT (1.1 % / 4.1 %). Stop at the p90 of the coin's **earlier** winners' MAE (walk-forward, same fills, no re-fill): UAI 6.6 % → −283 against −1 469 (13 stops, 1 a winner); ICNT 1.8 % → +14 against −35; in-sample only (too few earlier fills): PTB 2.1 % → −67 against −265. Where they overlap a stop costs: AIN 3.0 % → +298 against +980 (51 stops, 19 winners), BR 3.7 % → +323 against +841, BULLA 3.4 % → +145 against +201, ARIA 4.0 % → +96 against +141, Q (in-sample 5.1 %) → −143 against +110, AGT → −208, IRYS → −290. Reason: on these coins a winner goes 8–18 % against before it pays, and a loser's final loss is smaller than its MAE (the price comes part of the way back before the exit). This sharpens K4: a stop is a per-coin tool for UAI, PTB, ICNT, not a general one.
+
+**M3. Equity and drawdown** (charts): AIN rises over 38 episodes with a drawdown of 65 $; BULLA 41 $; Q's curve is two days (+510, −424), drawdown 437 $; PTB is flat and then one step of −287; UAI is flat, one stack of ten fills (−1 569), flat again.
+
+**K8 (new). A first take at the leg's own size, not at the far centre** («лимитки следуют за ценой» on the way out too; M1 says the bounce exists and is small). Take at 1 × V₁₀ above the entry (median V: AIN 0.79 %, UAI 0.67 %, Q 0.90 %, BULLA 0.70 %, PTB 0.64 % of the price), a maker, same fills, month / all earlier fills: **UAI +108 / +208 against −1 469 / +590; AIN +547 / +352 against +980 / −160** — both coins in plus in both periods; ICNT +12 / +29 against −35 / +40; IRYS +114 / −8 against +45 / −25. It costs where the far target is reached: BR +20 / +435 against +84 / +1 157, BULLA +42 / +380 against +201 / +551, Q +2 against +110, AGT +49 against +119; PTB −280 against −265 (its losers never bounce: median MFE 0.14 %). At 2 × V: UAI −207 / +340, AIN +841 / +240, BULLA +122 / +570, Q +109, AGT +116, BR +37 / +782.
+Kill test: the run with re-arming (a freed rung can fill again in the same leg — the what-if ignores it, and in UAI's break that is the open risk); dropped for a coin when the re-filled version is below the stored exit in both periods.
+
+**Ranking, changed rows.** UAI: K8 take at 1 V first (plus in both periods; medium, re-fill open), then K5 excursion rungs, then the 6.6 % stop of M2 (−283), then K1. AIN: K8 is the steadier row (lower in the good month, plus in the bad one) beside K2. PTB and ICNT: the M2 stop joins K3 / K2 (PTB −67, ICNT +14), tiny samples. BR, BULLA, Q, AGT: keep the far target and no stop.
+**False negative (added):** the take at 1 V is lower than the stored exit on AIN in the month (+547 against +980) and steadier — the only row here with AIN and UAI in plus in both periods.
+Not checked here: the same split on the skipped windows of A1; re-fills after an early exit; any null for K8 (six take sizes looked at on the same month).
