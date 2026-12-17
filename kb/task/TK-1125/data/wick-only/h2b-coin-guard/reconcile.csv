@@ -1,0 +1,6 @@
+item,fills_a,fills_b,matched,only_a,only_b,max_abs_net_bps,max_abs_exit_ms
+v2 (this run) vs stored v2,830,830,830,0,0,0.0,0.0
+H2 (this run) vs stored H2,547,547,547,0,0,0.0,0.0
+H2b sells vs v2 sells (the sell side is untouched),419,419,419,0,0,0.0,0.0
+H2b buys vs v2 buys (only_a = fills H2b has and v2 has not; only_b = v2 buys the switch removed),337,411,337,0,74,0.0,0.0
+H2b buys vs H2 buys (only_a = H2b buys H2 has not; only_b = H2 buys H2b has not),337,128,128,209,0,0.0,0.0

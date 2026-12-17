@@ -1,0 +1,2 @@
+period,coins,coins_v2_buy_above_zero,coins_v2_buy_below_zero,h2_buy_less_of_v2_above_zero,h2_buy_better_of_v2_below_zero,h2_buy_fills_fewer_than_v2,h2_buy_fills_more_than_v2,h2b_buy_less_of_v2_above_zero,h2b_buy_better_of_v2_below_zero,h2b_buy_fills_fewer_than_v2,h2b_buy_fills_more_than_v2
+last-month,33,7,7,7,6,14,0,2,5,7,0
