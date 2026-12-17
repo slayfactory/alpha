@@ -1,0 +1,70 @@
+Started tk1125-a9.service - [systemd-run] /usr/bin/bash /data/tk1125/code-a9/run_wick_a9.sh.
+1 / 6 BULLAUSDT: windows 42, fills 390, msg rows 64074, 26 s
+2 / 6 UAIUSDT: windows 71, fills 337, msg rows 273375, 27 s
+3 / 6 PTBUSDT: windows 25, fills 207, msg rows 45108, 31 s
+4 / 6 AGTUSDT: windows 84, fills 420, msg rows 324378, 45 s
+5 / 6 AINUSDT: windows 82, fills 1487, msg rows 249651, 47 s
+6 / 6 QUSDT: windows 24, fills 882, msg rows 149967, 55 s
+run: coins 6, windows 328, fills 3723, msg rows 1106553, decoder fallbacks 0, wall 57 s
+WALL run 60 s
+tk1125-a9.service: Deactivated successfully.
+tk1125-a9.service: Consumed 3min 2.006s CPU time, 5.5G memory peak.
+Started tk1125-a9.service - [systemd-run] /usr/bin/bash /data/tk1125/code-a9/run_wick_a9.sh.
+1 / 6 UAIUSDT: windows 71, fills 413, msg rows 669639, 20 s
+2 / 6 BULLAUSDT: windows 42, fills 492, msg rows 120451, 22 s
+3 / 6 PTBUSDT: windows 25, fills 271, msg rows 92263, 24 s
+4 / 6 AINUSDT: windows 82, fills 1796, msg rows 467840, 38 s
+5 / 6 AGTUSDT: windows 84, fills 537, msg rows 790232, 42 s
+6 / 6 QUSDT: windows 24, fills 1014, msg rows 275374, 51 s
+run: coins 6, windows 328, fills 4523, msg rows 2415799, decoder fallbacks 0, wall 56 s
+WALL run 58 s
+{'check': 'cell 1tick of this run vs h6-fills.csv.gz (month entries, the coins of the run), fill by fill', 'coins': 6, 'fills_run': 414, 'fills_stored': 414, 'only_in_run': 0, 'only_in_stored': 0, 'max_abs_net_diff_bps': 0.0, 'max_abs_tout_diff_ms': 0.0}
+agg done: steps ['1tick', 'd0.05', 'd0.2', 'g2', 'g5', 'g15', 'd0.05-g5', 'd0.2-g5', 'd0.2-g15'] coins 6 fills 4523
+WALL agg 9 s
+tk1125-a9.service: Deactivated successfully.
+tk1125-a9.service: Consumed 2min 51.939s CPU time, 5.3G memory peak.
+Started tk1125-a9.service - [systemd-run] /usr/bin/bash /data/tk1125/code-a9/run_wick_a9.sh.
+1 / 38 UAIUSDT: windows 71, fills 202, msg rows 249005, 25 s
+2 / 38 BRUSDT: windows 55, fills 44, msg rows 177956, 60 s
+3 / 38 BULLAUSDT: windows 42, fills 251, msg rows 49801, 60 s
+4 / 38 ARCUSDT: windows 33, fills 22, msg rows 82346, 70 s
+5 / 38 AINUSDT: windows 82, fills 923, msg rows 193381, 71 s
+6 / 38 AGTUSDT: windows 84, fills 261, msg rows 293234, 72 s
+7 / 38 PTBUSDT: windows 25, fills 135, msg rows 36720, 77 s
+8 / 38 ESPORTSUSDT: windows 36, fills 25, msg rows 2015, 80 s
+9 / 38 XNYUSDT: windows 18, fills 15, msg rows 3953, 84 s
+10 / 38 IRYSUSDT: windows 26, fills 119, msg rows 85637, 86 s
+11 / 38 ARIAUSDT: windows 24, fills 1079, msg rows 96202, 86 s
+12 / 38 LIGHTUSDT: windows 16, fills 20, msg rows 1625, 89 s
+13 / 38 ONEUSDT: windows 13, fills 21, msg rows 36002, 90 s
+14 / 38 BLESSUSDT: windows 12, fills 20, msg rows 48598, 93 s
+15 / 38 TRUTHUSDT: windows 13, fills 120, msg rows 50343, 94 s
+16 / 38 PLAYUSDT: windows 13, fills 0, msg rows 19270, 96 s
+17 / 38 EPICUSDT: windows 12, fills 140, msg rows 1545, 96 s
+18 / 38 ICNTUSDT: windows 12, fills 100, msg rows 47088, 96 s
+19 / 38 DUSKUSDT: windows 10, fills 0, msg rows 21819, 98 s
+20 / 38 TSTUSDT: windows 9, fills 10, msg rows 26260, 100 s
+21 / 38 HANAUSDT: windows 8, fills 0, msg rows 13782, 102 s
+22 / 38 ZEREBROUSDT: windows 12, fills 5, msg rows 31975, 103 s
+23 / 38 HMSTRUSDT: windows 7, fills 0, msg rows 15065, 104 s
+24 / 38 NILUSDT: windows 6, fills 7, msg rows 15348, 106 s
+25 / 38 SOPHUSDT: windows 5, fills 0, msg rows 0, 107 s
+26 / 38 TLMUSDT: windows 5, fills 7, msg rows 5094, 109 s
+27 / 38 ACTUSDT: windows 4, fills 0, msg rows 3168, 109 s
+28 / 38 TOWNSUSDT: windows 3, fills 41, msg rows 3595, 109 s
+29 / 38 ZILUSDT: windows 3, fills 0, msg rows 3398, 110 s
+30 / 38 4USDT: windows 2, fills 5, msg rows 2279, 112 s
+31 / 38 QUSDT: windows 24, fills 531, msg rows 114835, 114 s
+32 / 38 MITOUSDT: windows 2, fills 0, msg rows 2323, 114 s
+33 / 38 GTCUSDT: windows 2, fills 0, msg rows 3091, 116 s
+34 / 38 AIOTUSDT: windows 1, fills 0, msg rows 0, 116 s
+35 / 38 PROMUSDT: windows 1, fills 0, msg rows 0, 118 s
+36 / 38 BTRUSDT: windows 1, fills 44, msg rows 4427, 123 s
+37 / 38 AKEUSDT: windows 8, fills 25, msg rows 580, 130 s
+38 / 38 LABUSDT: windows 6, fills 0, msg rows 8010, 132 s
+run: coins 38, windows 706, fills 4172, msg rows 1749770, decoder fallbacks 0, wall 136 s
+WALL run 138 s
+{'check': 'cell 1tick of this run vs h6-fills.csv.gz (month entries, the coins of the run), fill by fill', 'coins': 26, 'fills_run': 697, 'fills_stored': 697, 'only_in_run': 0, 'only_in_stored': 0, 'max_abs_net_diff_bps': 0.0, 'max_abs_tout_diff_ms': 0.0}
+tk1125-a9.service: Main process exited, code=exited, status=1/FAILURE
+tk1125-a9.service: Failed with result 'exit-code'.
+tk1125-a9.service: Consumed 5min 45.492s CPU time, 7.9G memory peak.
