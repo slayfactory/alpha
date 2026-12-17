@@ -1,0 +1,6 @@
+item,fills_a,fills_b,matched,only_a,only_b,max_abs_net_bps,max_abs_exit_ms
+v2 (this run) vs stored v2 of the H1 run,830,830,830,0,0,4.741195880342275e-09,5.0
+H1a (this run) vs stored H1a of the H1 run (setting 101),561,561,561,0,0,4.793946573045105e-09,5.0
+FG sells vs v2 sells (the guard touches buys only),419,419,419,0,0,0.0,0.0
+S1 sells vs H1a sells,278,278,278,0,0,0.0,0.0
+H6+H1a+FG paper sells vs H6+H1a paper sells,1357,1357,1357,0,0,0.0,0.0
