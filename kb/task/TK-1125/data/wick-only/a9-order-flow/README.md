@@ -6,18 +6,20 @@ Thesis (the brief): re-pegging a rung only when its target price moves by at lea
 
 ## Reading (a direction, not a verdict)
 
-**Not an order of magnitude: the re-peg step cuts a coin's messages by 0–19 %.** The step is the smaller part of the flow: place + cancel are 67–89 % of the messages of the big coins, and 97.8–99.7 % of the cancels are the **gate going off** (the 20 rungs are cancelled when the gate «1-s range ≥ 1.5 σ» turns off and placed when it turns on; a rung rests 2.0 s on average: AIN 139 387 rung-seconds / 69 716 places). Amends are 5–21 %, the exit's own re-peg 4–12 %.
+**Not an order of magnitude: the re-peg step cuts a coin's messages by 0–19 %.** The step is the smaller part of the flow: place + cancel are 67–89 % of the messages of the big coins, and 97.8–99.7 % of the cancels are the **gate going off** (1-s range ≥ 1.5 σ is on for a second or two, 20 rungs a side come and go with it; a rung rests 2.0 s on average: AIN 139 387 rung-seconds / 69 716 places). Amends are 5–21 %, the exit's own re-peg 4–12 %.
 What the rule does buy is the venue limit: **all coins together** the 1-min peak of h6c as it is is 1 373 messages (1 155 without cancels) against the default 1 200 a minute; the step brings it to 809 (d0.2) / 1 023 (d0.05).
 The critic's count is a blanket upper bound: h6c as it is needs 24–56 % of it on the named coins (AIN 186 021 of 479 920), because a rung under the floor or in a reaction window rests nothing.
+**Doubled and tripled fills** (owner: «почему некоторые сделки задвоены некоторые затроены?»): the month has **35 groups of 2–5 fills at one coin, side, price and second (89 fills)**, all in 8 coins (AIN 14 groups / 36 fills, EPIC 7 / 19, BULLA 5 / 12, PTB 3 / 6, UAI 2 / 6, AKE 2 / 4, ICNT 1 / 2, LIGHT 1 / 4) and **all of them are reaction rows** (taker entries): the rungs have different virtual levels, but they all fire on the same print, at one market price, so one turn becomes 2–5 positions. With one order per price those 89 fills are 35 (643 instead of 697 fills in the month, no group left); the order flow hardly moves (AIN 186 021 → 183 643 messages) because the doubles are taker entries, not resting orders.
 A second mechanic found on the way, **grace** (an order the gate no longer wants keeps resting 5 s before the cancel), cuts further (× 0.49–1.00 with the step) but **changes the fills** (more fills on 18 of 26 coins) — it is a different strategy, not the same fills.
 
 ## What was run
 
 - **Base = h6c** (setting 13 of `wick_h6.py`: leg-speed depth V_10, W 10 s, 10 rungs a side, the coin's OWN floor p15, no rung rule, exit at the live centre, 500 $, 4 ms) on the **frozen windows of the month** (706 windows, 38 coins, same windows / frozen variant / selector / tape as `h6-fills.csv.gz`).
 - `wick_a9_kernel.machines_a9` = `machines4` + a state for the resting maker rungs (mode 0 = resting limit): the order is **placed** when the rung becomes wanted, **amended** when its target moved by at least a step, **cancelled** when it is no longer wanted (gate off, no unit, under the floor, level not under the last price). Reaction rows (mode 1) are virtual rungs: no resting order, a taker entry is 1 message. The exit (limit at the live centre) is counted for both: 1 place, an amend at every second its tick-rounded target moves, a forced close = cancel + taker. Every message is booked to its grid second (`msg` array, 12 columns); peaks are over absolute time.
+- **One order per price** (cells with `-m`, owner's «задвоены»): in the maker rows (mode 0) rungs of one side whose resting levels are the same price are ONE order (the lowest rung index holds it, a higher rung places / amends / cancels nothing and cannot fill, the price stays occupied until the position's exit); in the reaction rows (mode 1) rungs that fire on the same print of the same side are ONE taker order (the others are part of it until its exit). Fills are simulated again with this rule, not removed afterwards.
 - **Step** = max(1 tick, k_sig × σ_s, k_dist × distance of the level from the last price). The cells (settings 160–164): **1tick** = h6c as it is (an order is amended iff its tick-rounded level changed; a no-op re-peg is not sent), **d0.05** and **d0.2** = the two coarser steps (a rung re-pegs only when the target moved by ≥ 5 % / ≥ 20 % of its own distance from the price: far rungs rest, near rungs follow), **g5** = grace 5 s at 1 tick, **d0.2-g5** = both. The hard limits (floor, level under the price) are kept on the resting level too: a resting order that breaks them is amended whatever the step.
-- How the steps were chosen (messages only, no $ in the choice): `diag-step/` ran σ-steps (0.05 / 0.1 / 0.25 / 0.5 σ) and distance steps (0.02 / 0.05 / 0.1 / 0.2) on AIN, UAI, AGT, Q, BULLA, PTB: σ-steps cut the amends of AIN by 1–20 % (0.5 σ: 28 561 → 22 770), distance steps by 33–74 % (0.2: → 7 446), so the distance family with two values was kept for the 35 coins. `diag-grace/` ran grace 2 / 5 / 15 s with and without a step on the same six coins; g5 and d0.2-g5 were kept as the one extra mechanic. 9 + 9 + 5 cells in all, no registered trial.
-- **Reconcile (before anything was read):** cell 1tick vs `h6-fills.csv.gz` (month entries): 697 / 697 fills, 26 coins, only-in-run 0, only-in-stored 0, max |Δnet| 0.0 bps, max |Δt_out| 0 ms (`reconcile.csv`; the two diag runs: 414 / 414 on their six coins). `test_wick_a9.py` (3 passed): at 1 tick and grace 0 the new kernel equals `machines4` row by row on 4 random windows × 4 variants × floor 0 / 2; a coarser step adds no amend; grace keeps orders longer; every cancel has a reason.
+- How the steps were chosen (messages only, no $ in the choice): `diag-step/` ran σ-steps (0.05 / 0.1 / 0.25 / 0.5 σ) and distance steps (0.02 / 0.05 / 0.1 / 0.2) on AIN, UAI, AGT, Q, BULLA, PTB: σ-steps cut the amends of AIN by 1–20 % (0.5 σ: 28 561 → 22 770), distance steps by 33–74 % (0.2: → 7 446), so the distance family with two values was kept for the 35 coins. `diag-grace/` ran grace 2 / 5 / 15 s with and without a step on the same six coins; g5 and d0.2-g5 were kept as the one extra mechanic. 9 + 9 + 10 cells in all (the final 5 cells and their `-m` twins), no registered trial.
+- **Reconcile (before anything was read):** cell 1tick vs `h6-fills.csv.gz` (month entries): 697 / 697 fills, 26 coins, only-in-run 0, only-in-stored 0, max |Δnet| 0.0 bps, max |Δt_out| 0 ms (`reconcile.csv`; the two diag runs: 414 / 414 on their six coins). `test_wick_a9.py` (5 passed): at 1 tick, grace 0, merge 0 the new kernel equals `machines4` row by row on 4 random windows × 4 variants × floor 0 / 2; a coarser step adds no amend; grace keeps orders longer; every cancel has a reason; merge on a collapsed ladder is one order and one fill per side and ms, never more fills.
 
 ## 1. The count, h6c as it is (month, per coin; the eight coins with the most messages or named by the critic; all 35 coins: `tables-month.md`, `messages-fills-by-coin-step-month.csv`)
 
@@ -92,8 +94,48 @@ Binance USDⓈ-M futures: the default order limit is **300 per 10 s and 1 200 pe
 | d0.2 | 52 / 211 / 809 | 52 / 147 / 623 | 0 all · 0 without cancels | 0 all · 0 without cancels |
 | g5 | 52 / 260 / 1195 | 48 / 258 / 1137 | 0 all · 0 without cancels | 0 all · 0 without cancels |
 | d0.2-g5 | 44 / 151 / 626 | 43 / 120 / 615 | 0 all · 0 without cancels | 0 all · 0 without cancels |
-
+| 1tick-m | 52 / 292 / 1373 | 52 / 258 / 1155 | 71 all · 0 without cancels | 0 all · 0 without cancels |
+| d0.2-m | 52 / 211 / 809 | 52 / 147 / 623 | 0 all · 0 without cancels | 0 all · 0 without cancels |
 One coin alone, h6c as it is: AIN peaks 181 / 756 in 10 s / 60 s (60 % / 63 % of the account limit), ARIA 179 / 770, Q 170 / 771, AGT 152 / 619.
+
+## 4. Doubled and tripled fills: collapsed rungs merged into one order per price (month, per coin)
+
+Coins with a group at one price in one second, h6c as it is (1tick) and merged (1tick-m), and the same for the re-peg step d0.2 (d0.2-m). All 35 groups are **same-millisecond** (none is a re-fill later in the second) and all are reaction rows. Net % is over the capital of the cell itself; the fills inside the groups carried $ (AIN: 274 $ of its 980 $ sit in its 14 groups), so the merged $ are lower — the same mechanic with one position per turn, not a result. Every other coin has no group and equal numbers in both cells (`messages-fills-by-coin-step-month.csv`, `fills-duplicate-groups-month.csv`).
+
+| coin | cell | fills | net $ | net % (own capital) | taker entries | entry place / amend / cancel | all messages | groups of 2+ fills at one price in one second (fills in them) |
+|---|---|---|---|---|---|---|---|---|
+| AIN | 1tick | 165 | +980 | 19.6 | 63 | 69716 / 28561 / 69614 | 186021 | 14 (36) |
+| AIN | 1tick-m | 143 | +809 | 20.2 | 41 | 69717 / 28555 / 69615 | 183643 | 0 (0) |
+| AIN | d0.2 | 166 | +999 | 20.0 | 63 | 69695 / 7446 / 69592 | 165117 | 14 (36) |
+| AIN | d0.2-m | 144 | +828 | 20.7 | 41 | 69698 / 7441 / 69595 | 162744 | 0 (0) |
+| EPIC | 1tick | 28 | +68 | 3.4 | 28 | 0 / 0 / 0 | 755 | 7 (19) |
+| EPIC | 1tick-m | 16 | +47 | 4.7 | 16 | 0 / 0 / 0 | 422 | 0 (0) |
+| EPIC | d0.2 | 28 | +68 | 3.4 | 28 | 0 / 0 / 0 | 755 | 7 (19) |
+| EPIC | d0.2-m | 16 | +47 | 4.7 | 16 | 0 / 0 / 0 | 422 | 0 (0) |
+| BULLA | 1tick | 43 | +201 | 8.0 | 18 | 17953 / 5107 / 17928 | 45792 | 5 (12) |
+| BULLA | 1tick-m | 36 | +173 | 6.9 | 11 | 17953 / 5107 / 17928 | 44983 | 0 (0) |
+| BULLA | d0.2 | 46 | +213 | 8.5 | 18 | 17920 / 1509 / 17892 | 42440 | 5 (12) |
+| BULLA | d0.2-m | 39 | +186 | 7.4 | 11 | 17920 / 1509 / 17892 | 41631 | 0 (0) |
+| UAI | 1tick | 38 | -1469 | -29.4 | 7 | 58115 / 6902 / 58084 | 130040 | 2 (6) |
+| UAI | 1tick-m | 34 | -1491 | -29.8 | 3 | 58113 / 6899 / 58082 | 129805 | 0 (0) |
+| UAI | d0.2 | 36 | -1511 | -30.2 | 7 | 58114 / 2302 / 58085 | 125336 | 2 (6) |
+| UAI | d0.2-m | 32 | -1533 | -30.7 | 3 | 58112 / 2299 / 58083 | 125101 | 0 (0) |
+| PTB | 1tick | 23 | -265 | -10.6 | 11 | 12360 / 2683 / 12348 | 30586 | 3 (6) |
+| PTB | 1tick-m | 20 | -276 | -11.0 | 8 | 12360 / 2683 / 12348 | 30294 | 0 (0) |
+| PTB | d0.2 | 23 | -265 | -10.6 | 11 | 12360 / 703 / 12348 | 28606 | 3 (6) |
+| PTB | d0.2-m | 20 | -276 | -11.0 | 8 | 12360 / 703 / 12348 | 28314 | 0 (0) |
+| AKE | 1tick | 5 | +30 | 1.5 | 5 | 0 / 0 / 0 | 235 | 2 (4) |
+| AKE | 1tick-m | 3 | +19 | 1.9 | 3 | 0 / 0 / 0 | 157 | 0 (0) |
+| AKE | d0.2 | 5 | +30 | 1.5 | 5 | 0 / 0 / 0 | 235 | 2 (4) |
+| AKE | d0.2-m | 3 | +19 | 1.9 | 3 | 0 / 0 / 0 | 157 | 0 (0) |
+| ICNT | 1tick | 15 | -35 | -1.2 | 3 | 17650 / 3116 / 17638 | 39974 | 1 (2) |
+| ICNT | 1tick-m | 14 | -43 | -1.4 | 2 | 17649 / 3116 / 17637 | 39907 | 0 (0) |
+| ICNT | d0.2 | 17 | -42 | -1.2 | 3 | 17634 / 928 / 17620 | 37991 | 1 (2) |
+| ICNT | d0.2-m | 16 | -50 | -1.4 | 2 | 17633 / 928 / 17619 | 37924 | 0 (0) |
+| LIGHT | 1tick | 4 | -61 | -3.0 | 4 | 0 / 0 / 0 | 1304 | 1 (4) |
+| LIGHT | 1tick-m | 1 | -15 | -3.0 | 1 | 0 / 0 / 0 | 326 | 0 (0) |
+| LIGHT | d0.2 | 4 | -61 | -3.0 | 4 | 0 / 0 / 0 | 1304 | 1 (4) |
+| LIGHT | d0.2-m | 1 | -15 | -3.0 | 1 | 0 / 0 / 0 | 326 | 0 (0) |
 
 ## Fills by rung (h6c as it is, month, `fills-by-rung-month.csv`) — a pointer, not a measure of messages
 
@@ -107,8 +149,8 @@ AIN: rungs 0–3 (mult ≤ 2 leg speeds) hold 137 of 165 fills, rungs 6–9 hold
 
 ## Files
 
-`reconcile.csv` · `messages-fills-by-coin-step-month.csv` (35 coins × 5 cells: fills, net $, capital, every message class, reasons of the cancels, peaks, blanket) · `tables-month.md` / `key-coins-month.md` · `fills-vs-1tick-by-coin.csv` · `account-peaks-month.csv` · `fills-by-rung-month.csv` · `fills.csv.gz` (every fill of every cell, month) · `diag-step/`, `diag-grace/` (six coins, 9 cells each) · `run.log`. Code: `tools/p42/tk1125/wick_a9.py`, `wick_a9_kernel.py`, `wick_a9_agg.py`, `run_wick_a9.sh`, `test_wick_a9.py`.
+`reconcile.csv` · `messages-fills-by-coin-step-month.csv` (35 coins × 10 cells: fills, net $, capital, every message class, reasons of the cancels incl. merged-away, peaks, blanket) · `tables-month.md` / `key-coins-month.md` · `fills-vs-1tick-by-coin.csv` · `account-peaks-month.csv` · `fills-by-rung-month.csv` · `fills-duplicate-groups-month.csv` · `fills.csv.gz` (every fill of every cell, month) · `diag-step/`, `diag-grace/` (six coins, 9 cells each) · `run.log`. Code: `tools/p42/tk1125/wick_a9.py`, `wick_a9_kernel.py`, `wick_a9_agg.py`, `run_wick_a9.sh`, `test_wick_a9.py`.
 
 ## Wall
 
-Run 138 s on 4 shards of a shared srv (706 windows × 5 cells, 38 coins; the two diag runs of 2 shards each ran beside, 107 s and 102 s); aggregation 8–12 s; tests 6 s. Base: the h6 run, 232 s on 6 shards over all months for 9 settings — this run covers the month only (about 1/9 of the windows) with 5 cells, no slowdown.
+Final run 148 s on 6 shards of a shared srv (706 windows × 10 cells, 38 coins; the first 5-cell run 138 s on 4 shards with the two diag runs of 2 shards each beside, 107 s and 102 s); aggregation 28 s; tests 11 s. Base: the h6 run, 232 s on 6 shards over all months for 9 settings — this run covers the month only (about 1/9 of the windows) with 10 cells, no slowdown.

@@ -27,18 +27,19 @@ S13 = h6.S13
 LAD = np.array(S13["mult"], dtype=np.float64)
 LATMS = 4.0
 MONTH = (1_760_400_000_000, 1_763_078_400_000 + 86_400_000)      # 2026-10-14 00:00 UTC .. 2026-11-14 00:00 UTC (ms); fixed below from the UTC dates
-# cell = (name, k_tick, k_sig, k_dist, grace s): step = max(k_tick x tick, k_sig x sigma, k_dist x distance of the level from the last price); grace = seconds an unwanted order keeps resting before its cancel
+# cell = (name, k_tick, k_sig, k_dist, grace s, merge 0 / 1): step = max(k_tick x tick, k_sig x sigma, k_dist x distance of the level from the last price); grace = seconds an unwanted order keeps resting before its cancel
 SETS = {
     # diag-step: the steps (sigma and distance families) on a few coins - only to see the amend side; diag-grace: the grace; final: the cells reported on every coin of the month
     "diag-step": (("1tick", 1, 0, 0, 0), ("s0.05", 1, 0.05, 0, 0), ("s0.1", 1, 0.1, 0, 0), ("s0.25", 1, 0.25, 0, 0), ("s0.5", 1, 0.5, 0, 0), ("d0.02", 1, 0, 0.02, 0), ("d0.05", 1, 0, 0.05, 0), ("d0.1", 1, 0, 0.1, 0), ("d0.2", 1, 0, 0.2, 0)),
     "diag-grace": (("1tick", 1, 0, 0, 0), ("d0.05", 1, 0, 0.05, 0), ("d0.2", 1, 0, 0.2, 0), ("g2", 1, 0, 0, 2), ("g5", 1, 0, 0, 5), ("g15", 1, 0, 0, 15), ("d0.05-g5", 1, 0, 0.05, 5), ("d0.2-g5", 1, 0, 0.2, 5), ("d0.2-g15", 1, 0, 0.2, 15)),
-    "final": (("1tick", 1, 0, 0, 0), ("d0.05", 1, 0, 0.05, 0), ("d0.2", 1, 0, 0.2, 0), ("g5", 1, 0, 0, 5), ("d0.2-g5", 1, 0, 0.2, 5)),
+    "final": (("1tick", 1, 0, 0, 0), ("d0.05", 1, 0, 0.05, 0), ("d0.2", 1, 0, 0.2, 0), ("g5", 1, 0, 0, 5), ("d0.2-g5", 1, 0, 0.2, 5),
+              ("1tick-m", 1, 0, 0, 0, 1), ("d0.05-m", 1, 0, 0.05, 0, 1), ("d0.2-m", 1, 0, 0.2, 0, 1), ("g5-m", 1, 0, 0, 5, 1), ("d0.2-g5-m", 1, 0, 0.2, 5, 1)),     # -m = rungs at the same price are ONE order (owner: «почему некоторые сделки задвоены некоторые затроены?»)
 }
-CELLS = SETS[os.environ.get("A9_SET", "final")]
+CELLS = tuple(c + (0,) * (6 - len(c)) for c in SETS[os.environ.get("A9_SET", "final")])
 SETTING = {i: 160 + i for i in range(len(CELLS))}
 FCOLS = ("coin", "D", "setting", "vid", "sd", "rung", "mult", "t_in", "p_in", "t_out", "p_out", "how", "net", "level", "centre", "sigma", "unit")
 WCOLS = ("coin", "D", "wend", "vf", "nk", "n_sel", "n_act", "floor", "status")
-MCOLS = ("coin", "cell", "t", "place", "amend", "cancel", "taker", "xplace", "xamend", "xclose", "rungsec", "c_gate", "c_nan", "c_floor", "c_price")
+MCOLS = ("coin", "cell", "t", "place", "amend", "cancel", "taker", "xplace", "xamend", "xclose", "rungsec", "c_gate", "c_nan", "c_floor", "c_price", "c_merge")
 
 
 def utc_ms(y, m, d):
@@ -103,10 +104,13 @@ def coin_job(job):
         if nofade is None or len(nofade) != len(c):
             nofade = np.full(len(c), np.nan)
         mode, fi = wo.VARIANT[vf]
-        for ci, (cname, k1, k2, k3, k4) in enumerate(CELLS):
-            msg = np.zeros((len(c), 12), np.int32)
-            stp = np.array([k1, k2, k3, k4], dtype=np.float64)
-            n = machines_a9(t, p, i0, i1, w0, y, c, sg, lb, lu, fl, act, send, smin, smax, LAD, tick, mode, 1.0, vf, prm, nofade, nofade, stp, buf, 0, msg)
+        for ci, (cname, k1, k2, k3, k4, k5) in enumerate(CELLS):
+            msg = np.zeros((len(c), 13), np.int32)
+            rest = np.full((2, len(LAD), len(c)), np.nan)
+            fired = np.zeros((2, 4096, 2), np.int64)
+            nfired = np.zeros(2, np.int64)
+            stp = np.array([k1, k2, k3, k4, k5], dtype=np.float64)
+            n = machines_a9(t, p, i0, i1, w0, y, c, sg, lb, lu, fl, act, send, smin, smax, LAD, tick, mode, 1.0, vf, prm, nofade, nofade, stp, buf, 0, msg, rest, fired, nfired)
             if n > len(buf):
                 raise RuntimeError(f"row buffer overflow {n}")
             r = buf[:n]

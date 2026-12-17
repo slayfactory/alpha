@@ -74,7 +74,7 @@ def message_table(M, W, F, names, lo, hi):
         tot, p1, p10, p60, nsec = peaks(x)
         _, q1, q10, q60, _ = peaks(x, True)
         rows.append(dict(coin=coin, cell=int(cell), step=names[int(cell)], place=int(x.place.sum()), amend=int(x.amend.sum()), cancel=int(x.cancel.sum()), taker=int(x.taker.sum()), xplace=int(x.xplace.sum()), xamend=int(x.xamend.sum()), xclose=int(x.xclose.sum()),
-                         msgs=tot, peak_1s=p1, peak_10s=p10, peak_60s=p60, peak_1s_nc=q1, peak_10s_nc=q10, peak_60s_nc=q60, msg_seconds=nsec, rung_seconds=int(x.rungsec.sum()), c_gate=int(x.c_gate.sum()), c_nan=int(x.c_nan.sum()), c_floor=int(x.c_floor.sum()), c_price=int(x.c_price.sum())))
+                         msgs=tot, peak_1s=p1, peak_10s=p10, peak_60s=p60, peak_1s_nc=q1, peak_10s_nc=q10, peak_60s_nc=q60, msg_seconds=nsec, rung_seconds=int(x.rungsec.sum()), c_gate=int(x.c_gate.sum()), c_nan=int(x.c_nan.sum()), c_floor=int(x.c_floor.sum()), c_price=int(x.c_price.sum()), c_merge=int(x.c_merge.sum())))
     T = pd.DataFrame(rows)
     T["entry_msgs"] = T.place + T.amend + T.cancel
     act = Wm.groupby("sym").agg(active_s=("n_act", "sum"), windows=("D", "size")).reset_index().rename(columns={"sym": "coin"})
@@ -118,7 +118,7 @@ def build(F, M, W, names):
     R = pd.concat(R, ignore_index=True)
     T = message_table(M, W, F, names, lo, hi)
     A = T.merge(R, on=["coin", "step"], how="outer")
-    cnt = [c for c in A.columns if c in ("fills", "usd", "capital", "dd_usd", "max_loss_run", "place", "amend", "cancel", "taker", "xplace", "xamend", "xclose", "msgs", "peak_1s", "peak_10s", "peak_60s", "peak_1s_nc", "peak_10s_nc", "peak_60s_nc", "msg_seconds", "rung_seconds", "c_gate", "c_nan", "c_floor", "c_price", "entry_msgs")]
+    cnt = [c for c in A.columns if c in ("fills", "usd", "capital", "dd_usd", "max_loss_run", "place", "amend", "cancel", "taker", "xplace", "xamend", "xclose", "msgs", "peak_1s", "peak_10s", "peak_60s", "peak_1s_nc", "peak_10s_nc", "peak_60s_nc", "msg_seconds", "rung_seconds", "c_gate", "c_nan", "c_floor", "c_price", "c_merge", "entry_msgs")]
     A[cnt] = A[cnt].fillna(0)                                         # a coin with no fill in a cell, or no message in a cell, has zeros there
     base = A[A.step == names[0]].set_index("coin")
     A["msgs_x_vs_1tick"] = A.msgs / A.coin.map(base.msgs)
@@ -126,6 +126,18 @@ def build(F, M, W, names):
     A["usd_vs_1tick"] = A.usd - A.coin.map(base.usd)
     A["step"] = pd.Categorical(A.step, names, ordered=True)
     return A.sort_values(["coin", "step"]).reset_index(drop=True), lo, hi
+
+
+def dup_groups(F, lo, hi):
+    """Per coin and cell: groups of 2+ fills with the same coin, side, entry price and entry SECOND (the owner's «задвоены / затроены»): groups, fills in them, the largest group, and how many of those groups are the same millisecond (rungs collapsed on one price) against a re-fill of the same price later in that second."""
+    G = F[(F.t_in >= lo) & (F.t_in <= hi)].copy()
+    G["sec"] = (G.t_in // 1000).astype(np.int64)
+    rows = []
+    for (coin, step), x in G.groupby(["sym", "variant"], observed=True):
+        gr = x.groupby(["sd", "p_in", "sec"]).agg(n=("net", "size"), nms=("t_in", "nunique"), usd=("usd", "sum"))
+        d = gr[gr.n > 1]
+        rows.append(dict(coin=coin, step=step, fills=len(x), groups=len(d), fills_in_groups=int(d.n.sum()), largest=int(d.n.max()) if len(d) else 0, groups_same_ms=int((d.nms == 1).sum()), groups_refill_in_second=int((d.nms > 1).sum()), usd_in_groups=float(d.usd.sum())))
+    return pd.DataFrame(rows)
 
 
 def same_fills(F, names, lo, hi):
@@ -187,6 +199,8 @@ def main(argv):
     ap.to_csv(f"{kbout}/account-peaks-month.csv", index=False)
     print(ap.to_string(index=False), flush=True)
     fills_by_rung(F, names, lo, hi).to_csv(f"{kbout}/fills-by-rung-month.csv", index=False)
+    dg = dup_groups(F, lo, hi)
+    dg.to_csv(f"{kbout}/fills-duplicate-groups-month.csv", index=False)
     S = same_fills(F, names, lo, hi)
     S.to_csv(f"{kbout}/fills-vs-1tick-by-coin.csv", index=False)
     with open(f"{kbout}/tables-month.md", "w", encoding="utf-8") as fh:
