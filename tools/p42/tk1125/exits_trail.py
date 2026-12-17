@@ -427,7 +427,7 @@ def walk_forward(coin, t_in, TEX, USD, fam, nmin=NMIN, margin=0.0):
 
 
 # ---------------------------------------------------------------------------------------------- the numbers of a column
-def row_stats(u, ref, b6, tex, t_in, S1805, buck, coin_code, ep_code, ncoin, nep, end=None):
+def row_stats(u, ref, b6, tex, t_in, S1805, buck, coin_code, ep_code, ncoin, nep, end=None, vid=None):
     """Sums and counts of one option (u = its $ per fill) against the reference of the horizon (ref) and the 600-s base (b6). No average."""
     d = u - ref
     d6 = u - b6
@@ -453,6 +453,9 @@ def row_stats(u, ref, b6, tex, t_in, S1805, buck, coin_code, ep_code, ncoin, nep
     for b in range(4):
         m = buck == b
         r[f"wick{b} d_base600 $"] = float(d6[m].sum())
+    if vid is not None:
+        r["d_ref resting (v0, v1) $"] = float(d[vid < 2].sum())
+        r["d_ref virtual (v2, v3) $"] = float(d[vid >= 2].sum())
     hold = (tex - t_in) / 1000.0
     r["hold p50 s"], r["hold p90 s"], r["hold max s"] = float(np.percentile(hold, 50)), float(np.percentile(hold, 90)), float(hold.max())
     r["held > 1 h n"] = int((hold > 3600).sum())
@@ -553,6 +556,7 @@ def stage_agg(out, kb):
     mfe_after = P["mfe"] - B["fee_in"] - TK
     S1805 = P["ok"] & (mfe_after >= MFE_X) & (u600 < 0)
     buck = bk.bucket_of(fl["d_wick_s"].to_numpy(float))
+    vid = fl["vid"].to_numpy(int)
     coin_code, coin_lab = label_codes(fl["sym"].to_numpy())
     ep_code, ep_lab = label_codes(fl["ep"].to_numpy())
     coin = coin_code
@@ -563,7 +567,7 @@ def stage_agg(out, kb):
         ref = U[:, 0]
         rows = []
         for k in range(K):
-            r = row_stats(U[:, k], ref, u600, T[:, k], t_in, S1805, buck, coin_code, ep_code, len(coin_lab), len(ep_lab), EN[:, k])
+            r = row_stats(U[:, k], ref, u600, T[:, k], t_in, S1805, buck, coin_code, ep_code, len(coin_lab), len(ep_lab), EN[:, k], vid)
             r.update(opts.iloc[k].to_dict())
             rows.append(r)
         R = pd.DataFrame(rows)
@@ -603,7 +607,7 @@ def stage_agg(out, kb):
                 ch, usd, ncl = walk_forward(coin, t_in, T, U, cols, NMIN, mg)
                 tex = T[np.arange(len(ch)), ch]
                 en = EN[np.arange(len(ch)), ch]
-                r = row_stats(usd, ref, u600, tex, t_in, S1805, buck, coin_code, ep_code, len(coin_lab), len(ep_lab), en)
+                r = row_stats(usd, ref, u600, tex, t_in, S1805, buck, coin_code, ep_code, len(coin_lab), len(ep_lab), en, vid)
                 r.update(dict(family=fam, margin=mg, switched=int((ch != 0).sum()), coins_switched=int(pd.Series(coin[ch != 0]).nunique())))
                 wf.append(r)
                 vc = pd.Series(ch[ch != 0]).value_counts()
