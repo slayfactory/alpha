@@ -1,0 +1,5 @@
+variant,stored_setting,fills_run,fills_stored,only_in_run,only_in_stored,max_abs_net_diff_bps,max_abs_tout_diff_ms
+h6c,180,3907,3907,0,0,0.0,0.0
+h6c+stop,183,4105,4105,0,0,0.0,0.0
+k8b,184,4664,4664,0,0,0.0,0.0
+h6n,14,75053,75053,0,0,0.0,0.0

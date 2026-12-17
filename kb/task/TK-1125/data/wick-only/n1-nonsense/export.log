@@ -1,0 +1,30 @@
+n1: 432 fills, Σ $-114.58, 26 coins, reconcile n1_usd: max |page $ - csv $| = 0.000000000
+  EPICUSDT: 16 fills, 16 tick files, 5 s
+  PTBUSDT: 17 fills, 17 tick files, 5 s
+  UAIUSDT: 19 fills, 17 tick files, 7 s
+  TRUTHUSDT: 15 fills, 15 tick files, 2 s
+  ICNTUSDT: 12 fills, 12 tick files, 1 s
+  BTRUSDT: 6 fills, 6 tick files, 1 s
+  BULLAUSDT: 28 fills, 28 tick files, 8 s
+  TOWNSUSDT: 6 fills, 6 tick files, 0 s
+  ARCUSDT: 4 fills, 4 tick files, 1 s
+  ESPORTSUSDT: 5 fills, 5 tick files, 1 s
+  XNYUSDT: 3 fills, 3 tick files, 0 s
+  AKEUSDT: 3 fills, 3 tick files, 1 s
+  BLESSUSDT: 2 fills, 2 tick files, 1 s
+  TSTUSDT: 2 fills, 2 tick files, 0 s
+  BRUSDT: 7 fills, 7 tick files, 3 s
+  AGTUSDT: 25 fills, 21 tick files, 10 s
+  4USDT: 1 fills, 1 tick files, 0 s
+  TLMUSDT: 1 fills, 1 tick files, 0 s
+  NILUSDT: 1 fills, 1 tick files, 0 s
+  LIGHTUSDT: 1 fills, 1 tick files, 0 s
+  ZEREBROUSDT: 1 fills, 1 tick files, 1 s
+  ONEUSDT: 2 fills, 2 tick files, 1 s
+  ARIAUSDT: 91 fills, 86 tick files, 12 s
+  IRYSUSDT: 14 fills, 14 tick files, 13 s
+  AINUSDT: 94 fills, 90 tick files, 23 s
+  QUSDT: 56 fills, 56 tick files, 33 s
+n1: {"fills": 432, "long": 210, "short": 222, "usd_sum": -114.584165, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "n1_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 432, "page_sum_equals_usd": 432, "tape_print_at_entry_ms": 432, "tape_print_at_exit_ms": 432, "centre_series": 432, "centre_at_fill_equals_stored": 411, "centre_in_60s_before_fill_equals_stored": 432}
+book: 417 tick files built (17414438 prints), 0 moved to data/book, 417 kept (an existing file covers the window)
+WALL 35 s, stage /data/tk1125/wick-trades/stage/20261217-225108

@@ -1,0 +1,7 @@
+    variant  stored_setting  fills_run  fills_stored  only_in_run  only_in_stored  max_abs_net_diff_bps  max_abs_tout_diff_ms
+0       h6c             180       3907          3907            0               0                   0.0                   0.0
+1  h6c+stop             183       4105          4105            0               0                   0.0                   0.0
+2       k8b             184       4664          4664            0               0                   0.0                   0.0
+3       h6n              14      75053         75053            0               0                   0.0                   0.0
+agg done: variants ['h6c', 'h6c+Ga', 'h6c+Ga cap1', 'h6c+Ga cap3', 'h6c+Gall', 'h6c+Gb', 'h6c+Gc', 'h6c+Gd', 'h6c+stop', 'h6n', 'h6n+Ga', 'h6n+Gall', 'h6n+Gb', 'h6n+Gc', 'h6n+Gd', 'k8b', 'k8b+Ga', 'k8b+Ga cap1', 'k8b+Ga cap3', 'k8b+Gall', 'k8b+Gb', 'k8b+Gc', 'k8b+Gd'] fills 380169 coins 103
+WALL agg 260 s
