@@ -273,3 +273,31 @@ def test_coin_return_times_use_only_the_wicks_whose_600_s_are_over():
     p50, p90 = lv.coin_return_times(tk, half, 6_000_000 + 600_000)                                  # the wicks 0..6 are over (7 >= MINKNOWN): [0.5, 2, 4, 1, 600, 3, 8] s
     assert abs(p50 - 3000.0) < 1e-6 and 8000.0 < p90 <= 600_000.0
     assert lv.coin_return_times(tk, half, 3_000_000) == (600_000.0, 600_000.0)                      # fewer than 5 known: no rule
+
+
+def test_grid_filter2_equals_the_original_at_the_default_and_changes_with_the_gain():
+    t, p = random_tape(1)
+    w0 = int(t[0] // 1000) * 1000
+    ns = int((t[-1] - w0) // 1000) - 10
+    y1, c1, s1 = cf.grid_filter(t, p, w0, ns)
+    y2, c2, s2 = lv.grid_filter2(t, p, float(w0), ns, cf.KG, float(cf.NW))
+    assert np.array_equal(y1, y2) and np.allclose(c1, c2, equal_nan=True) and np.allclose(s1, s2, equal_nan=True)
+    y3, c3, s3 = lv.grid_filter2(t, p, float(w0), ns, 0.10, 600.0)
+    assert not np.allclose(c1, c3) and np.nanmax(np.abs(s1 - s3)) > 0
+
+
+def test_gate_burst_side_and_moving():
+    ns = 4000
+    w0 = 0
+    y = np.full(ns + 1, 100.0)
+    y[3000:] = 100.0 + 0.5 * np.arange(ns + 1 - 3000)                     # a move from second 3000: the 60-s range grows 30 per minute
+    sg = np.full(ns + 1, 0.1)
+    act = np.ones(ns + 1, np.int8)
+    tk = np.array([1_000_000, 2_000_000], dtype=np.int64)                  # two wicks known at 1 000 s (up, side 0) and 2 000 s (down, side 1)
+    side = np.array([0, 1])
+    a, so = lv.apply_gate((True, 0.0), act, np.zeros(ns + 1, np.int8), y, sg, w0, ns, tk, side)
+    assert a[999] == 0 and a[1000] == 1 and so[1500] == 1 and a[2500] == 1 and so[2500] == -1      # before the first wick nothing; after an up wick the buys are off (+1), after a down wick the sells (-1)
+    a2, _ = lv.apply_gate((False, 30.0), act, np.zeros(ns + 1, np.int8), y, sg, w0, ns, tk, side)
+    assert a2[2999] == 0 and a2[3100] == 1                                  # the range of 60 s = 30 -> 300 sigma from the move on, a flat tape is not armed
+    a3, _ = lv.apply_gate((True, 30.0), act, np.zeros(ns + 1, np.int8), y, sg, w0, ns, tk, side)
+    assert a3[1500] == 0 and a3[3100] == 1

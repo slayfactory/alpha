@@ -59,6 +59,64 @@ FS_BASE = (1.0, 0.5, 1.0, 0.5)                 # exit fraction of variants v0..v
 
 # ---------------------------------------------------------------------------------------------- the kernel (a copy of coin_fit.machines with parameters)
 @numba.njit(cache=True)
+def grid_filter2(t, p, w0, ns, kg, nw):
+    """coin_fit.grid_filter with the Kalman gain kg and the sigma window nw (s) as arguments (equal to it at kg = 0.05, nw = 1800)."""
+    n = t.shape[0]
+    y = np.empty(ns + 1)
+    c = np.empty(ns + 1)
+    sg = np.full(ns + 1, np.nan)
+    inn = np.zeros(ns + 1)
+    j = 0
+    last = p[0]
+    for s in range(ns + 1):
+        u = w0 + s * STEP
+        while j < n and t[j] < u:
+            last = p[j]
+            j += 1
+        y[s] = last
+    c[0] = y[0]
+    sig = np.nan
+    for s in range(1, ns + 1):
+        e = y[s] - c[s - 1]
+        inn[s] = abs(e)
+        if s >= cf.SMIN:
+            if s % 10 == 0 or sig != sig:
+                lo = max(1, s - nw + 1)
+                sig = 1.4826 * np.median(inn[lo:s + 1])
+            fl = 2e-4 * c[s - 1]
+            sg[s] = sig if sig > fl else fl
+            lim = cf.CL * sg[s]
+            if e > lim:
+                e = lim
+            elif e < -lim:
+                e = -lim
+        c[s] = c[s - 1] + kg * e
+    return y, c, sg
+
+
+def apply_gate(gate, act, soff, y, sg, w0, ns, tk, side):
+    """gate = (burst side only, moving threshold in sigma). Burst side: from the last catalogue wick known at u_s (tk = its candle close, within 24 h; none -> no order) only the side of that wick is armed (a down wick -> buys only: soff = -1 = sells off);
+    moving: the range of the last prints of the last 60 s >= threshold x sigma (a coin at rest is not armed). Returns (act, soff)."""
+    bs, mv = gate
+    a = act.copy()
+    us = w0 + np.arange(ns + 1, dtype=np.int64) * STEP
+    if bs:
+        k = np.searchsorted(tk, us, side="right") - 1
+        kk = np.maximum(k, 0)
+        ok = (k >= 0) & (us - tk[kk] <= 86_400_000) if len(tk) else np.zeros(ns + 1, bool)
+        a = (a * ok).astype(np.int8)
+        soff = np.where(side[kk] == 1, -1, 1).astype(np.int8) if len(tk) else np.zeros(ns + 1, np.int8)
+    if mv > 0:
+        r = np.zeros(ns + 1)
+        if ns + 1 > 61:
+            w = np.lib.stride_tricks.sliding_window_view(y[:ns + 1], 61)
+            r[60:] = w.max(axis=1) - w.min(axis=1)
+        ok = (sg == sg) & (r >= mv * np.where(sg == sg, sg, 1.0))
+        a = (a * ok).astype(np.int8)
+    return a, soff
+
+
+@numba.njit(cache=True)
 def tick_round(x, sd, tick):
     """The target rounded in favour of the passive side: up for a buy position (sd > 0), down for a sell."""
     if sd > 0:
@@ -381,11 +439,11 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
 
 # ---------------------------------------------------------------------------------------------- levers and selectors (the plan)
 # lever = (name, group, params override, fs override (4), fixed bps, ladder op)
-def _lv(name, group, prm=None, fs=FS_BASE, fixed=0.0, ladder=None):
+def _lv(name, group, prm=None, fs=FS_BASE, fixed=0.0, ladder=None, kal=None, gate=None):
     p = list(BASE_P)
     for k, v in (prm or {}).items():
         p[k] = v
-    return dict(name=name, group=group, prm=np.array(p, dtype=np.float64), fs=tuple(fs), fixed=float(fixed), ladder=ladder)
+    return dict(name=name, group=group, prm=np.array(p, dtype=np.float64), fs=tuple(fs), fixed=float(fixed), ladder=ladder, kal=kal, gate=gate)
 
 
 LEVERS = [
@@ -424,8 +482,14 @@ LEVERS = [
     _lv("exit at the coin's own p90 return time", "exit2", prm={P_NEW: 1.0, P_COINQ: 0.9}),
     _lv("price stop 1 x the wick depth past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 1.0}),
     _lv("price stop 2 x the wick depth past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 2.0}),
-]
+    # the owner's «есть еще дебильные допущения саботирующие намеренно страту?»: our assumptions of coin_fit tested one at a time
+    _lv("arm only the burst side (the side of the last wick)", "assume", prm={P_SIDEOFF: 1.0}, gate=(True, 0.0)),
+    _lv("arm only while the coin moves (60-s range >= 30 sigma)", "assume", gate=(False, 30.0)),
+    _lv("arm only while the coin moves (60-s range >= 60 sigma)", "assume", gate=(False, 60.0)),
+    _lv("burst side only and moving (>= 30 sigma)", "assume", prm={P_SIDEOFF: 1.0}, gate=(True, 30.0)),
+] + [_lv(f"Kalman gain {g} / sigma window {w} s", "kalman", kal=(g, w)) for g in (0.02, 0.05, 0.10) for w in (600, 1800, 3600) if (g, w) != (0.05, 1800)]
 N_LEV_OLD = 26                                  # the levers of the first run (their run indices stay as they were)
+N_LEV_EXIT = 34                                 # + the 8 of the exit family; the rest = the assumptions and the Kalman settings
 AGG_LEVERS = ("size A x2", "size B x0.5", "size B x0", "first fill of an episode only")      # applied at the aggregation on the base run (the money is linear in the size)
 
 # selector = (name, N list or 0 for no list, k wicks, W minutes, extra)
@@ -450,8 +514,10 @@ def plan_runs():
     runs = [("H", -1, li) for li in range(N_LEV_OLD)]
     runs += [("T", si, 0) for si in range(len(SELECTORS))]
     runs += [("T", MAIN_SEL, li) for li in range(1, N_LEV_OLD)]
-    runs += [("H", -1, li) for li in range(N_LEV_OLD, len(LEVERS))]
-    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_OLD, len(LEVERS))]
+    runs += [("H", -1, li) for li in range(N_LEV_OLD, N_LEV_EXIT)]
+    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_OLD, N_LEV_EXIT)]
+    runs += [("H", -1, li) for li in range(N_LEV_EXIT, len(LEVERS))]
+    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_EXIT, len(LEVERS))]
     return runs
 
 
@@ -772,12 +838,24 @@ def coin_job(job):
         ones = np.ones(ns + 1, np.int8)
         sec = {}
         tcs = coin_return_times(tk, half, D)
+        kc = {}
         for ri, (rf, si, li) in enumerate(RUNS):
             if rf != fam or ri < RUNS_FROM:
                 continue
             if fam == "T" and si not in masks:
                 continue
-            rows = run_cfg(t, p, cn, i0, i1, w0, y, c, sg, masks[si] if fam == "T" else ones, soff, sec, ladder, tick, LEVERS[li], tcs)
+            lv_ = LEVERS[li]
+            if lv_["kal"] is None:
+                yk, ck, sgk, sofk = y, c, sg, soff
+            else:
+                if lv_["kal"] not in kc:
+                    y2, c2, s2 = grid_filter2(t, p, float(w0), ns, lv_["kal"][0], float(lv_["kal"][1]))
+                    kc[lv_["kal"]] = (y2, c2, s2, run_flags(y2, c2, s2, RUN_SECONDS))
+                yk, ck, sgk, sofk = kc[lv_["kal"]]
+            actk = masks[si] if fam == "T" else ones
+            if lv_["gate"] is not None:
+                actk, sofk = apply_gate(lv_["gate"], actk, sofk, yk, sgk, w0, ns, tk, ev["side"])
+            rows = run_cfg(t, p, cn, i0, i1, w0, yk, ck, sgk, actk, sofk, sec, ladder, tick, lv_, tcs)
             if rows is None:
                 wins[wi] = wins[wi][:5] + (3,) + wins[wi][6:]
                 continue
@@ -821,7 +899,7 @@ def stage_run(attrs_path, events_path, watch_path, outd, shard, nsh, only=""):
         sym = str(asyms[c])
         A = M[M[:, AI["coin"]] == c]
         g = df[df["sym"] == sym].sort_values("tx_ms")
-        ev = dict(tk=((g["minute"].to_numpy().astype(np.int64) + 1) * 60_000).astype(np.int64), tx=g["tx_ms"].to_numpy().astype(np.int64), half=g["half_s"].to_numpy().astype(np.float64))
+        ev = dict(tk=((g["minute"].to_numpy().astype(np.int64) + 1) * 60_000).astype(np.int64), tx=g["tx_ms"].to_numpy().astype(np.int64), half=g["half_s"].to_numpy().astype(np.float64), side=g["side"].to_numpy().astype(np.int64))
         order = np.argsort(ev["tk"], kind="stable")
         ev = {k: v[order] for k, v in ev.items()}
         W, T, I = coin_job((sym, c, A, ev, rank[:, widx[sym]] if sym in widx else np.zeros(NH, np.int16), only))
