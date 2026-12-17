@@ -1,0 +1,78 @@
+setting,setting_name,rule,coins,coins_up,coins_up_a,beat_a,below_a,equal_a,coins_with_cuts,cuts,fills,period
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",s75,25,16,17,4,6,15,10,74,254,last-2-months
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",s90,25,16,17,5,5,15,10,38,254,last-2-months
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",t8,25,13,17,6,16,3,22,223,254,last-2-months
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",t20,25,14,17,5,14,6,19,159,254,last-2-months
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",g75,25,15,17,2,12,11,14,88,254,last-2-months
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",g90,25,13,17,2,9,14,11,47,254,last-2-months
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",p,25,16,17,0,10,15,10,34,254,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",s75,26,19,19,4,9,13,13,83,288,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",s90,26,20,19,5,7,14,12,44,288,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",t8,26,13,19,7,16,3,23,247,288,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",t20,26,18,19,4,17,5,21,190,288,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",g75,26,16,19,3,10,13,13,95,288,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",g90,26,17,19,3,8,15,11,59,288,last-2-months
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",p,26,19,19,2,7,17,9,50,288,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",s75,20,15,14,3,4,13,7,27,124,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",s90,20,15,14,3,2,15,5,16,124,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",t8,20,12,14,6,14,0,20,112,124,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",t20,20,12,14,3,15,2,18,92,124,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",g75,20,14,14,1,6,13,7,29,124,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",g90,20,13,14,1,5,14,6,19,124,last-2-months
+3,"[a] control: live ladder B (55, 80) sigma, always armed",p,20,13,14,0,7,13,7,20,124,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",s75,25,18,18,2,6,17,8,46,225,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",s90,25,18,18,2,5,18,7,24,225,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",t8,25,14,18,4,17,4,21,203,225,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",t20,25,15,18,2,17,6,19,148,225,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",g75,25,17,18,1,6,18,7,58,225,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",g90,25,17,18,1,5,19,6,33,225,last-2-months
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",p,25,17,18,1,8,16,9,30,225,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",s75,18,14,13,2,5,11,7,39,168,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",s90,18,14,13,3,4,11,7,25,168,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",t8,18,11,13,3,14,1,17,151,168,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",t20,18,11,13,4,12,2,16,115,168,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",g75,18,10,13,1,5,12,6,50,168,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",g90,18,10,13,1,5,12,6,32,168,last-2-months
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",p,18,12,13,2,5,11,7,20,168,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",s75,25,18,19,2,9,14,11,58,229,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",s90,25,19,19,3,7,15,10,29,229,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",t8,25,14,19,4,17,4,21,205,229,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",t20,25,17,19,3,16,6,19,152,229,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",g75,25,15,19,1,9,15,10,65,229,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",g90,25,15,19,1,8,16,9,39,229,last-2-months
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",p,25,18,19,1,8,16,9,33,229,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",s75,23,18,17,3,5,15,8,40,184,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",s90,23,17,17,3,4,16,7,26,184,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",t8,23,15,17,3,17,3,20,166,184,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",t20,23,16,17,4,13,6,17,121,184,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",g75,23,16,17,1,6,16,7,53,184,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",g90,23,15,17,1,6,16,7,34,184,last-2-months
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",p,23,16,17,1,7,15,8,27,184,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",s75,19,15,14,2,3,14,5,19,97,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",s90,19,15,14,3,1,15,4,11,97,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",t8,19,9,14,4,13,2,17,94,97,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",t20,19,11,14,2,13,4,15,73,97,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",g75,19,13,14,1,3,15,4,20,97,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",g90,19,13,14,1,3,15,4,11,97,last-2-months
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",p,19,13,14,0,4,15,4,10,97,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",s75,16,11,11,1,3,12,4,16,72,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",s90,16,12,11,3,1,12,4,10,72,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",t8,16,7,11,4,11,1,15,69,72,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",t20,16,9,11,3,10,3,13,57,72,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",g75,16,11,11,1,3,12,4,14,72,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",g90,16,10,11,1,3,12,4,11,72,last-2-months
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",p,16,10,11,0,4,12,4,9,72,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",s75,20,16,16,1,6,13,7,22,98,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",s90,20,17,16,3,2,15,5,13,98,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",t8,20,11,16,6,13,1,19,94,98,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",t20,20,12,16,4,13,3,17,75,98,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",g75,20,16,16,1,4,15,5,21,98,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",g90,20,15,16,1,4,15,5,12,98,last-2-months
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",p,20,15,16,0,5,15,5,13,98,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",s75,18,13,13,2,5,11,7,19,81,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",s90,18,13,13,3,3,12,6,13,81,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",t8,18,9,13,5,12,1,17,78,81,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",t20,18,11,13,4,11,3,15,62,81,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",g75,18,13,13,1,4,13,5,15,81,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",g90,18,12,13,1,4,13,5,12,81,last-2-months
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",p,18,11,13,0,5,13,5,11,81,last-2-months

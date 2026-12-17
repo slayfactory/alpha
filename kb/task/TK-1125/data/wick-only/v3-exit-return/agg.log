@@ -1,0 +1,46 @@
+                                              item     n           usd
+0  v2 fills of the rule-a block (settings 1 .. 11)  6768  3.598814e+04
+1                                 this run, rule a  6768  3.598814e+04
+2   matched on (coin, row, side, rung, entry time)  6768  3.598814e+04
+3                                 only in this run     0  0.000000e+00
+4                                       only in v2     0  0.000000e+00
+5        max |net bps difference| over the matched  6768  2.273737e-13
+6   max |exit time difference| ms over the matched  6768  0.000000e+00
+== all: coins 66, headline fills 830
+  rule  coins  coins_with_cuts  cuts  beat_a  below_a  equal_a  beat_null_p95  beat_draws_ge  coins_above_own_p95  up_a  up  up_null_p95  beat_base_deep_a  beat_base_deep  bdeep_null_p95
+0  s75     66               20   139       6       14       46           4.00              4                    6    51  50         51.0                25              26            24.0
+1  s90     66               16    72       7        9       50           5.00              2                    5    51  51         52.0                25              27            26.0
+2   t8     66               63   752      14       49        3          14.00            109                   11    51  42         44.0                25              17            21.0
+3  t20     66               56   519       9       47       10          13.00            643                    7    51  38         47.0                25              18            22.0
+4  g75     66               18   140       3       15       48           4.00            307                    3    51  49         51.0                25              23            25.0
+5  g90     66               17    82       4       13       49           4.05            181                    3    51  50         51.0                25              25            26.0
+6    p     66               37   136      14       23       29           9.00              0                   11    51  52         51.0                25              27            26.0
+  rule  cuts  share_of_fills  hold_p50_s  hold_p90_s  cut_better  cut_worse  cut_equal  a_win_n  a_win_delta  a_loss_n  a_loss_delta  a_end_of_tape_n  a_end_of_tape_delta
+0  s75   139        0.167470    163.7440    314.7000          50         89          0       39  -387.529734       100    432.180222                0                  0.0
+1  s90    72        0.086747    269.6690    413.6002          29         43          0       12  -123.825708        60    484.607614                0                  0.0
+2   t8   752        0.906024      2.7745     27.0958         195        557          0      527 -7717.313294       225   3474.552361                0                  0.0
+3  t20   519        0.625301      7.4090     74.0250         132        387          0      309 -5963.648844       210   2205.355097                0                  0.0
+4  g75   140        0.168675     15.4230    110.2682          37        103          0       67 -1821.701589        73    642.353599                0                  0.0
+5  g90    82        0.098795     19.2155     79.6888          21         61          0       42 -1168.775485        40    494.319879                0                  0.0
+6    p   136        0.163855     96.1755    201.1155          52         84          0       91  -114.359123        45    135.836639                0                  0.0
+== last-2-months: coins 25, headline fills 225
+  rule  coins  coins_with_cuts  cuts  beat_a  below_a  equal_a  beat_null_p95  beat_draws_ge  coins_above_own_p95  up_a  up  up_null_p95  beat_base_deep_a  beat_base_deep  bdeep_null_p95
+0  s75     25                8    46       2        6       17            2.0            310                    2    18  18         19.0                11              12            11.0
+1  s90     25                7    24       2        5       18            3.0            366                    2    18  18         19.0                11              12            11.0
+2   t8     25               21   203       4       17        4            6.0            474                    3    18  14         17.0                11               7             9.0
+3  t20     25               19   148       2       17        6            5.0            863                    2    18  15         18.0                11               7             9.0
+4  g75     25                7    58       1        6       18            2.0            509                    1    18  17         18.0                11              10            11.0
+5  g90     25                6    33       1        5       19            2.0            601                    1    18  17         19.0                11              10            11.0
+6    p     25                9    30       1        8       16            3.0            815                    0    18  17         18.0                11              10            11.0
+  rule  cuts  share_of_fills  hold_p50_s  hold_p90_s  cut_better  cut_worse  cut_equal  a_win_n  a_win_delta  a_loss_n  a_loss_delta  a_end_of_tape_n  a_end_of_tape_delta
+0  s75    46        0.204444    215.0635    297.8355          17         29          0        7   -88.222128        39    150.061015                0                  0.0
+1  s90    24        0.106667    299.7655    414.4253          12         12          0        2   -35.509276        22    227.911485                0                  0.0
+2   t8   203        0.902222      3.0900     24.0834          52        151          0      137 -2612.872549        66   1221.773009                0                  0.0
+3  t20   148        0.657778      9.7240     74.6900          31        117          0       88 -2117.604395        60    877.579863                0                  0.0
+4  g75    58        0.257778     19.9345     76.2404          14         44          0       31  -909.630473        27    388.467702                0                  0.0
+5  g90    33        0.146667     29.2850    141.3890           5         28          0       18  -412.993349        15    110.952578                0                  0.0
+6    p    30        0.133333     97.0475    230.3315           6         24          0       18   -35.371379        12    -19.597693                0                  0.0
+   windows_run  headline_x75_set  headline_x90_set  headline_g75_set  g75_p50_sigma  g90_p50_sigma  x75_p10_s  x75_p50_s  x75_p90_s  x90_p50_s  coins_with_x75  coins
+0         5713              2724              2724              2724      52.915816      81.926151    82.7258    212.422    374.281    348.985              38    103
+agg done
+WALL agg 6 s

@@ -1,0 +1,9 @@
+key,kind,parameter,reason
+a,none,,"the v2 exit: maker limit at the live Kalman centre re-pegged every second, no clock; closed as a taker only at the end of the tape of the window (the reference)"
+s75,stall,0.75,"stall: no new best price for the coin's own p75 pause: 75 % of the coin's earlier positions that reached the centre never paused longer between two new best prints (>= 5 such, else no rule)"
+s90,stall,0.9,stall: as s75 at p90
+t8,trail,8.0,trail: the close of the previous second is 8 live sigma or more under the best price; 8 = the pooled median 10-s range at the extreme of earlier bursts: a give-back larger than the noise of a burst
+t20,trail,20.0,trail: as t8 at 20 = the pooled p75 of the 10-s range at the extreme of earlier bursts
+g75,trail,0.75,"trail, the coin's own size: the close of the previous second is more under the best price than 75 % of the coin's earlier positions that reached the centre ever gave back (live sigma; >= 5 such, else no rule)"
+g90,trail,0.9,"trail, the coin's own size: as g75 at p90"
+p,tape,,tape: the print count of the last 10 s is at or below its pre-burst level (median over the 1 800 s that ended 1 800 s before the fill): the bounce has no tape behind it any more

@@ -1,0 +1,8 @@
+item,n,usd
+v2 fills of the rule-a block (settings 1 .. 11),6768,35988.14210697822
+"this run, rule a",6768,35988.14210697822
+"matched on (coin, row, side, rung, entry time)",6768,35988.14210697822
+only in this run,0,0.0
+only in v2,0,0.0
+max |net bps difference| over the matched,6768,2.2737367544323206e-13
+max |exit time difference| ms over the matched,6768,0.0
