@@ -12,6 +12,13 @@ Side: column `lg` (1 = long, 0 = short; the page of the short base has none and 
 TK-1125 (owner «а че калмана нет на гарфиках»): every trade file also carries `ctr` = the live Kalman centre per second over the tick window of the fill (5 min before the entry .. 2 min after the exit), computed by coin_fit.grid_filter from the
 SAME grid start the run used (w0 = the window start D of the fill - WARM, floored to a second; the prints of [D - WARM, ..] from the tick store), one filter per (coin, D). `ctr` = dict(t0 ms of the first second, u price step, c = first value in steps, then differences);
 the chart draws the level decided at second s from u_s to u_s+1 s. Check: the centre of the grid at the fill's decision second (t_in - 4 ms) against the stored `centre` of the fill, and against any second of the 60 s before it (a virtual entry stores the centre of the touch second); both counted per layer in check.json, not gated (the base layer stores the window-start centre c0: not comparable).
+TK-1125 (owner «диапазонов не вижу. в предыдущей версии были еще какие то линии»): every trade file also carries `bd` = the RUNG LEVELS the layer placed in the window of the fill, per second, from the same grid as `ctr`:
+  kind sg (ladder A 40 / 55 / 80 sigma, base: the 5 rungs of the window): centre -/+ m x sigma; kind V (h6 family, V10): the lowest / highest print of the last 10 s -/+ j x V10 (the fastest 1-s range of the 10 s);
+  kind E (v3rung): centre -/+ m x (the excursion of the 60-s extreme from the centre). A rung exists only on the seconds the layer was armed (the selector's intervals x the gate of the setting), with a positive finite unit,
+  and not closer to the centre than the floor (`fl` sigma: the coin's own p15 of its earlier-wick depth for h6 / h6c / h8 / h9 / k1 / k8 (k23: x 1, its scale changes per window), 15 for v3rung, none for the ladder layers).
+  Check (counted per layer in check.json, `band`): a RESTING fill (vid < 2): the rung of its side and multiple at its decision second (t_in - 4 ms), from the exact floats and from the stored integers the chart reads, equals the stored `level`;
+  a REACTION fill (vid >= 2, the entry is a taker print after the touch): its `level` is the rung of its side and multiple on some second of the 700 s before the fill.
+  Exit kinds: layers whose builder set `how` from the fee fit (h3 h4 h5 h6 h6c h7 h9 k1 k23: 0 = maker exit, else 3) showed every reaction fill (taker entry 3.5 bps + maker exit at the live centre 1.4 bps) as «конец ленты»; here the kind is read from the stored $ (fee 4.9 bps = maker exit, 7.0 = taker exit).
 One pass over the tape for all layers of a coin (a coin-day is decoded once). Usage (srv, nice):
   PYTHONPATH=/data/tk1125/code-wick python wick_trades_export.py --page /data/pages/ml [--layers base,v1,...] [--procs 8] [--limit N] [--run-root /data/tk1125/wick-layers/src]
 `--limit N` = a smoke on the first N fills of each layer (written to <page>/data/runs/wk-<layer>-smoke, the book into <stage>, never to the page's data/book)."""
@@ -42,6 +49,10 @@ CTR_WARM_MS = 7_200_000          # coin_fit.WARM: the kernel starts each window'
 CTR_STEP_MS = 1000               # coin_fit.STEP
 CTR_LAT_MS = 4                   # coin_fit.LAT: the level decided at second u rests from u + 4 ms; a fill at t_in uses the second of t_in - 4 ms
 CTR_Q = 32                       # the centre is stored in 1/32 of the minute-bar price step (quantisation <= tick / 64)
+BAND_Q = 1024                    # the band arrays are integers in units of tick / 1024 (the unit of a rung times a multiple up to 80 stays inside 0.1 tick)
+BAND_BACK = 700                  # a reaction fill's rung level is looked for on the seconds [fill - 700 s, fill] (the touch is up to 600 s earlier)
+HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23", "a9"}   # layer builders that wrote `how` = 0 (maker exit) / 3 (any other) from the fee fit, not the kernel's code
+FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
 COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots", "lg"]
 
@@ -77,7 +88,8 @@ KIND = {
     "maker at the target": ("tgt", "лимит на цели", "take1", "limit"),
     "taker at arming": ("arm", "тейкер: цель уже пройдена", "цель пройдена (тейкер)", "market"),
     "time-out taker": ("tmo", "тейкер: тайм-аут", "тайм-аут (тейкер)", "market"),
-    "end of tape": ("end", "конец ленты", "exit", "market"),
+    "end of tape": ("end", "закрытие тейкером: конец окна", "exit", "market"),
+    "taker exit (rule not stored)": ("tkr", "тейкер (правило выхода не сохранено)", "тейкер (правило не сохранено)", "market"),
     "cancel-and-exit taker": ("cx", "отмена и выход тейкером", "отмена и выход (тейкер)", "market"),
     "hard stop taker": ("stop", "жёсткий стоп, тейкер", "stop", "stop"),
     "fade exit taker": ("fade", "тейкер: всплеск затух", "затухание всплеска (тейкер)", "market"),
@@ -284,8 +296,9 @@ def ords_of(f, off, entry_market):
     return [e1, ex]
 
 
-def centre_grid(cd, cache, D, hi_ms):
-    """The Kalman grid of one window of one coin: (w0, c per second from w0) or None (no prints). Cached per D; hi_ms = the latest ms any fill of the window needs."""
+def centre_grid(cd, cache, D, hi_ms, needs=()):
+    """The Kalman grid of one window of one coin: dict(w0, c, sg, y, + the arrays the band kinds need: r1 r10 (1-s / 10-s range before the second), n1 n10, lo10 hi10 v10 (family V), eb es (family E)) or None (no prints).
+    Cached per D; hi_ms = the latest ms any fill of the window needs."""
     if D in cache:
         return cache[D]
     import coin_fit as cf
@@ -294,21 +307,32 @@ def centre_grid(cd, cache, D, hi_ms):
     res = None
     if len(t) >= 10:
         ns = (int(hi_ms) - w0) // CTR_STEP_MS + 1
-        _y, c, _sg = cf.grid_filter(np.ascontiguousarray(t, dtype=np.int64), np.ascontiguousarray(p, dtype=np.float64) / 1e8, w0, ns)
-        res = (w0, c)
+        tt, pp = np.ascontiguousarray(t, dtype=np.int64), np.ascontiguousarray(p, dtype=np.float64) / 1e8
+        y, c, sg = cf.grid_filter(tt, pp, w0, ns)
+        res = dict(w0=w0, c=c, sg=sg, y=y)
+        if needs:
+            import wick_page_runs as runs
+            ns1 = len(c)
+            res["r1"], res["r10"] = runs.move_ranges(tt, pp, w0, ns1)
+            if "trig" in needs:
+                res["n1"], res["n10"] = runs.move_counts(tt, w0, ns1)
+            if "V10" in needs:
+                res["lo10"], res["hi10"], res["v10"] = runs.burst_v(tt, pp, w0, ns1, y, 10)
+            if "E60" in needs:
+                res["eb"], res["es"] = runs.burst_excursions(tt, pp, w0, ns1, y, c, 60)
     cache[D] = res
     return res
 
 
 def centre_of_fill(grid, f, tick_e8):
-    """-> (ctr dict or None, ok: 1 when the centre of the grid at the decision second of the fill equals the stored centre to 1e-9 relative, number of seconds)."""
+    """-> (ctr dict or None, ok: 1 when the centre of the grid at the decision second of the fill equals the stored centre to 1e-9 relative, number of seconds, first second, end second)."""
     if grid is None:
-        return None, 0, 0
-    w0, c = grid
+        return None, 0, 0, 0, 0
+    w0, c = grid["w0"], grid["c"]
     s_lo = max(0, (int(f["t_in"]) - BK_PRE_MS - w0) // CTR_STEP_MS)
     s_hi = min(len(c), (int(f["t_out"]) + BK_POST_MS - w0) // CTR_STEP_MS + 2)
     if s_hi <= s_lo:
-        return None, 0, 0
+        return None, 0, 0, 0, 0
     u = max(tick_e8, 1) / 1e8 / CTR_Q
     q = np.rint(c[s_lo:s_hi] / u).astype(np.int64)
     d = np.concatenate([q[:1], np.diff(q)])
@@ -318,11 +342,165 @@ def centre_of_fill(grid, f, tick_e8):
     a = max(0, s_in - 60)
     if 0 <= s_in < len(c) and bool((np.abs(c[a:s_in + 1] - f["centre"]) <= tol).any()):
         ok |= 2
-    return dict(t0=int(w0 + s_lo * CTR_STEP_MS), u=u, c=d.tolist()), ok, int(s_hi - s_lo)
+    return dict(t0=int(w0 + s_lo * CTR_STEP_MS), u=u, c=d.tolist()), ok, int(s_hi - s_lo), int(s_lo), int(s_hi)
 
 
-def build_fill(cd, f, with_book, cache=None, dhi=None):
-    """One fill -> (the trade file dict, the row extras, the tick window or None). f = dict(layer, i, sym, sd, pin, pout, t_in, t_out, usd, kind, centre)."""
+# ------------------------------------------------------------------ the rung bands
+def band_spec_of(layer, spec):
+    """The rung family of a layer: kind sg (centre -/+ m x sigma), V (the 10-s extreme -/+ j x V10), E (centre -/+ m x the excursion of the 60-s extreme), the multiples, the gate of the setting, the floor mode."""
+    if layer == "base":
+        return dict(kind="sg", mult=None, gate=None, floor="none", dfloor=0.0)
+    rg = spec["rungs"]
+    return dict(kind="sg" if rg["kind"] == "sg" else rg["fam"], mult=[float(m) for m in rg["mult"]], gate=spec["gate"], floor=FLOOR_MODE.get(layer, "none"), dfloor=float(rg.get("dfloor", 0.0)))
+
+
+def coin_floor(depth_known, q=15.0):
+    """wick_burst.coin_floor: the q-quantile of the finite positive depths (sigma) of the coin's earlier known wicks, None when there is none."""
+    d = depth_known[np.isfinite(depth_known) & (depth_known > 0)]
+    return float(np.percentile(d, q)) if len(d) else None
+
+
+def act_of(g, ctx, gate, D):
+    """Per second of the grid: 1 when the layer is armed (the selector's intervals x the gate of the setting)."""
+    import wick_page_runs as runs
+    ns1 = len(g["c"])
+    sel = runs.selector_mask(ctx["armed"], g["w0"], ns1)
+    if gate is None:
+        return sel
+    st = runs.gate_state(gate, g["r1"], g["r10"], g.get("n1"), g.get("n10"), g["sg"], ctx["tick"], D, ctx["wend"], g["w0"], ns1)
+    return (sel * st).astype(np.int8)
+
+
+def band_note(layer, bs, fl):
+    """The text of the «диапазоны» button of the chart: exactly what is drawn for this layer, and what is not."""
+    k = bs["kind"]
+    if layer == "base":
+        t = "Ступени базы по секундам: живой центр ∓ m × σ, m — пять ступеней окна из прошлых всплесков монеты; существуют, пока включён отбор (24 ч после всплеска), без условия на диапазон секунды."
+    elif k == "sg":
+        ms = " / ".join(f"{m:g}" for m in bs["mult"])
+        g = bs["gate"]
+        t = f"Ступени по секундам: живой центр ∓ m × σ, m = {ms}; существуют, пока включён отбор монет и " + ("сработал триггер входа (диапазон секунды против собственной истории монеты)." if g.get("kind") == "trig" else f"диапазон за последнюю секунду ≥ {g['k']:g} σ.")
+    elif k == "V":
+        t = ("Ступени по секундам: за крайней ценой последних 10 с на j × V₁₀ (V₁₀ — самая быстрая секунда за 10 с), j = " + " / ".join(f"{m:g}" for m in bs["mult"]) + f"; нет ступени ближе к центру, чем граница монеты {fl:.1f} σ" +
+             (" (у слоя K2+K3 масштаб границы меняется по окнам × 0,5 / × 1 / × 2 — здесь × 1)" if layer == "k23" else "") + "; существуют, пока включён отбор монет и диапазон за секунду ≥ 1,5 σ.")
+    else:
+        t = ("Ступени по секундам: живой центр ∓ m × (отход крайней цены за 60 с от центра), m = " + " / ".join(f"{m:g}" for m in bs["mult"]) + "; нет ступени ближе 15 σ к центру; существуют, пока включён отбор монет и диапазон за секунду ≥ 1,5 σ.")
+    extra = BAND_EXTRA.get(layer)
+    return t + (" " + extra if extra else "")
+
+
+BAND_EXTRA = {
+    "h6": "Правило слоя отключает часть ступеней по монете — здесь нарисованы все 10.",
+    "h8": "Правило слоя отключает часть ступеней по монете и блок H1 не даёт повторный вход — здесь нарисованы все 10.",
+    "h3": "Вход слоя выбирается по профилю монеты (касание или виртуальный после паузы) — линии показывают лестницу v2.",
+    "h4": "Вход слоя — тейкером после паузы без нового экстремума — линии показывают лестницу v2.",
+    "h5": "Слой ставит ступени на быстром центре (3 или 10 с) — линии показывают лестницу v2 на живом центре.",
+    "h7": "Размер заявки слоя — доля напечатанного через уровень; линии — лестница v2.",
+    "h2": "Покупки слоя включены не всегда (фильтр медленного центра) — линии показывают лестницу v2.",
+    "h2b": "Покупки слоя включены по счёту монеты — линии показывают лестницу v2.",
+    "n1": "Защиты слоя (не больше двух позиций одной стороны, цель уже пройдена, одна позиция на цену, стоп стопки) убирают часть входов — здесь нарисованы все 10 ступеней.",
+    "a9": "Слой переставляет лимит, только когда его цель сдвинулась не меньше чем на 20 % расстояния до цены, — исполненный лимит может стоять на ступени, какой она была при постановке; нарисована текущая.",
+}
+
+
+def build_band(layer, bs, g, ctx, D, s_lo, s_hi, ctr, f):
+    """-> the `bd` dict of the trade file: the integers the chart needs for the seconds [s_lo, s_hi) of the grid (units tick / BAND_Q), run-length armed seconds, the multiples."""
+    tick = ctx["tick"]
+    u = tick / BAND_Q
+    ak = ("act", json.dumps(bs["gate"], sort_keys=True))
+    if ak not in g:
+        g[ak] = act_of(g, ctx, bs["gate"], D)
+    n = s_hi - s_lo
+    qz = lambda a: np.rint(np.nan_to_num(np.asarray(a[s_lo:s_hi], dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0) / u).astype(np.int64)
+    dl = lambda a: np.concatenate([a[:1], np.diff(a)]).tolist()
+    fl = ctx.get("floor") if bs["floor"] == "coin" else (bs["dfloor"] if bs["floor"] == "pool" else 0.0)
+    fl = float(fl or 0.0)
+    ix = np.flatnonzero(g[ak][s_lo:s_hi])
+    runs_ = []
+    if len(ix):
+        br = np.flatnonzero(np.diff(ix) != 1)
+        st_, en_ = np.concatenate([[0], br + 1]), np.concatenate([br, [len(ix) - 1]])
+        for a_, b_ in zip(st_, en_):
+            runs_ += [int(ix[a_]), int(ix[b_] - ix[a_] + 1)]
+    bd = dict(k=bs["kind"], t0=ctr["t0"], n=int(n), u=u, tk=tick, fl=fl, m=[float(x) for x in (bs["mult"] or f["lad"])], fm=float(f["mult"]), fs=1 if f["sd"] > 0 else -1, a=runs_, sg=dl(qz(g["sg"])), lab=band_note(layer, bs, fl))
+    if bs["kind"] == "V":
+        bd["lo"], bd["hi"], bd["vv"] = dl(qz(g["lo10"])), dl(qz(g["hi10"])), dl(qz(g["v10"]))
+    elif bs["kind"] == "E":
+        bd["eb"], bd["es"] = dl(qz(g["eb"])), dl(qz(g["es"]))
+    return bd, g[ak]
+
+
+def decode_band(bd, ctr):
+    """The arrays the chart works with (lib/bands.ts decodeBand), from the stored integers: dict(act bool, c, sg, [lo hi vv | eb es]) over the n seconds of the band."""
+    n, u = bd["n"], bd["u"]
+    A = dict(act=np.zeros(n, bool), c=np.cumsum(np.asarray(ctr["c"], dtype=np.int64))[:n] * ctr["u"])
+    a = bd["a"]
+    for i in range(0, len(a), 2):
+        A["act"][a[i]:a[i] + a[i + 1]] = True
+    for key in ("sg", "lo", "hi", "vv", "eb", "es"):
+        if key in bd:
+            A[key] = np.cumsum(np.asarray(bd[key], dtype=np.int64))[:n] * u
+    return A
+
+
+def rung_series(A, kind, tick, fl, sd, m):
+    """The rung price of side sd (+1 buy, below; -1 sell, above) and multiple m on every second (NaN: the layer places no rung): wick_burst_kernel.machines4 / wick_kernel.machines3 / the chart (lib/bands.ts rungSeries)."""
+    c, sg = A["c"], A["sg"]
+    if kind == "V":
+        base, un = (A["lo"] if sd > 0 else A["hi"]), A["vv"]
+    elif kind == "E":
+        base, un = c, (A["eb"] if sd > 0 else A["es"])
+    else:
+        base, un = c, sg
+    with np.errstate(invalid="ignore"):
+        ok = A["act"] & (sg > 0) & (un > 0)
+        raw = base - sd * m * un
+        L = np.floor(raw / tick + 1e-9) * tick if sd > 0 else np.ceil(raw / tick - 1e-9) * tick
+        if fl > 0:
+            ok = ok & (sd * (c - L) >= fl * sg)
+    return np.where(ok, L, np.nan)
+
+
+def band_checks(bd, ctr, g, act_full, f, s_lo, s_hi):
+    """The stored `level` of the fill against the rung of its side and multiple: from the exact floats of the grid and from the stored integers (what the chart draws). -> dict of 0/1 counters."""
+    o = dict(rest=0, hit=0, hit_q=0, near_q=0, react=0, seen=0, seen_q=0)
+    sd, m, lvl, tick = (1 if f["sd"] > 0 else -1), float(f["mult"]), float(f["level"]), bd["tk"]
+    if not (m == m and lvl == lvl):
+        return o
+    w0 = g["w0"]
+    s_in = int((int(f["t_in"]) - CTR_LAT_MS - w0) // CTR_STEP_MS)
+    kk = s_in - s_lo
+    tol = 1e-6 * tick
+    Q = decode_band(bd, ctr)
+    if f.get("vid", 0) < 2:                                       # a resting rung is filled at its own decision second
+        if 0 <= kk < s_hi - s_lo:
+            o["rest"] = 1
+            E = dict(act=Q["act"], c=g["c"][s_lo:s_hi], sg=g["sg"][s_lo:s_hi])
+            for key, gk in (("lo", "lo10"), ("hi", "hi10"), ("vv", "v10"), ("eb", "eb"), ("es", "es")):
+                if key in Q:
+                    E[key] = g[gk][s_lo:s_hi]
+            Lx = rung_series(E, bd["k"], tick, bd["fl"], sd, m)[kk]
+            Lq = rung_series(Q, bd["k"], tick, bd["fl"], sd, m)[kk]
+            o["hit"] = int(Lx == Lx and abs(Lx - lvl) <= tol)
+            o["hit_q"] = int(Lq == Lq and abs(Lq - lvl) <= tol)
+            o["near_q"] = int(Lq == Lq and abs(Lq - lvl) <= tick * (1 + 1e-6))
+    else:                                                         # a reaction fill: the level was set at the touch, up to 600 s earlier
+        if 0 <= kk < s_hi - s_lo:
+            o["react"] = 1
+            a, b = max(s_lo, s_in - BAND_BACK), s_in
+            Lq = rung_series(Q, bd["k"], tick, bd["fl"], sd, m)[max(0, a - s_lo):kk + 1]
+            o["seen_q"] = int(bool((np.abs(Lq - lvl) <= tol).any()))
+            Ee = dict(act=act_full[a:b + 1].astype(bool), c=g["c"][a:b + 1], sg=g["sg"][a:b + 1])
+            for key, gk in (("lo", "lo10"), ("hi", "hi10"), ("vv", "v10"), ("eb", "eb"), ("es", "es")):
+                if key in Q:
+                    Ee[key] = g[gk][a:b + 1]
+            Lx = rung_series(Ee, bd["k"], tick, bd["fl"], sd, m)
+            o["seen"] = int(bool((np.abs(Lx - lvl) <= tol).any()))
+    return o
+
+
+def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, needs=()):
+    """One fill -> (the trade file dict, the row extras, the tick window or None). f = dict(layer, i, sym, sd, pin, pout, t_in, t_out, usd, kind, centre, D, vid, mult, level, lad)."""
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     em, xm = t_in // MIN_MS, t_out // MIN_MS
     a, b = em - PRE_MIN - WARM_MIN, xm + POST_MIN + 1
@@ -342,10 +520,21 @@ def build_fill(cd, f, with_book, cache=None, dhi=None):
     pk["ord"] = ords_of(f, t0, market)
     pk["lv"] = []
     ctr, ok_ctr, n_ctr = None, 0, 0
+    bchk = dict(rest=0, hit=0, hit_q=0, near_q=0, react=0, seen=0, seen_q=0)
+    n_band, band_ctx = 0, 1
     if cache is not None and f.get("D") == f.get("D"):
-        ctr, ok_ctr, n_ctr = centre_of_fill(centre_grid(cd, cache, f["D"], dhi[f["D"]]), f, pk["tick"])
+        grid = centre_grid(cd, cache, f["D"], dhi[f["D"]], needs)
+        ctr, ok_ctr, n_ctr, s_lo, s_hi = centre_of_fill(grid, f, pk["tick"])
         if ctr is not None:
             pk["ctr"] = ctr
+            ctx = (wctx or {}).get(int(f["D"]))
+            if ctx is not None and bspecs is not None:
+                bd, act_full = build_band(f["layer"], bspecs[f["layer"]], grid, ctx, f["D"], s_lo, s_hi, ctr, f)
+                pk["bd"] = bd
+                n_band = int(sum(bd["a"][1::2]))
+                bchk = band_checks(bd, ctr, grid, act_full, f, s_lo, s_hi)
+            else:
+                band_ctx = 0
     fees = gross - f["usd"]
     # the page's sum from the stored rows
     ok_sum = int(abs(fill_sum(pk["ord"], fees, f["sd"] > 0) - f["usd"]) <= 0.005)
@@ -365,7 +554,7 @@ def build_fill(cd, f, with_book, cache=None, dhi=None):
     be_px = pin * (1.0 - fees / pos)                  # the fees carrier of the page: (1 - be_px / entry) * stake = fees
     be = pin * (1.0 + fees / pos) if lg else be_px    # the true breakeven line
     ex = dict(c_t0=t0, c_n=len(pk["c"]), be_px=be_px, be=be, mfe=None if mfe is None else round(mfe, 6), mae=None if mae is None else round(mae, 6), lg=lg, ok_sum=ok_sum, ok_t=ok_t,
-              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr)
+              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr, n_band=n_band, band_ctx=band_ctx, **{"b_" + k: v for k, v in bchk.items()})
     win = (t_in - BK_PRE_MS, t_out + BK_POST_MS) if with_book else None
     return pk, ex, win
 
@@ -379,15 +568,19 @@ def book_doc(cd, sym, entry_ms, fid, lo, hi, last_ms):
 def coin_job(job):
     """All fills of one coin (all layers) -> [(layer, i, extras)], the trade files and the tick files go to the stage."""
     os.nice(19)
-    sym, fills, stage, smoke = job
+    sym, fills, stage, smoke, wctx, bspecs, needs = job
     t_job = time.time()
     cd = CoinDays(sym)
     out, books = [], {}
-    cache, dhi = {}, {}
+    cache, dhi, left = {}, {}, {}
     for f in fills:                                                         # the latest second any fill of a window needs: one filter per (coin, D)
         dhi[f["D"]] = max(dhi.get(f["D"], 0), int(f["t_out"]) + BK_POST_MS + 2 * CTR_STEP_MS)
+        left[f["D"]] = left.get(f["D"], 0) + 1
     for f in sorted(fills, key=lambda x: x["t_in"]):
-        pk, ex, win = build_fill(cd, f, True, cache, dhi)
+        pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs)
+        left[f["D"]] -= 1
+        if left[f["D"]] == 0:
+            cache.pop(f["D"], None)                                        # the grid of a window with no fill left is not needed again
         d = os.path.join(stage, LAYERS[f["layer"]][0], "trades")
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, f"{f['i']}.json"), "w") as fh:
@@ -417,11 +610,62 @@ def load_layer(layer, run_root, base_fills):
         F = pd.read_csv(base_fills, float_precision="round_trip")
         F = F[(F["t_in_ms"] >= runs.ENTRY_FROM_MS) & (F["t_in_ms"] < runs.ENTRY_TO_MS)].copy()
         F["centre"] = F["c0"]
+        F["vid"] = 0                                                                  # the base places limits only; its rung k is the window's k-th multiple r0..r4, its level the price of the fill
+        F["mult"] = F[["r0", "r1", "r2", "r3", "r4"]].to_numpy()[np.arange(len(F)), F["rung"].astype(int).to_numpy() - 1]
+        F["level"] = F["price_in"]
         spec = dict(dir=specs["v1"]["dir"], recon=dict(file="per-coin-last-2-months.csv", col="usd_base"))
     else:
         spec = specs[layer]
         F = runs.run_fills(spec, run_root)
     return F.reset_index(drop=True), spec
+
+
+def fix_kinds(layer, F):
+    """The layers whose builder wrote `how` from the fee fit (0 = maker exit, 3 = anything else) call every reaction fill «end of tape». The stored $ tells the exit: a taker entry (3.5 bps, vid >= 2) + a maker exit at the live centre
+    (1.4) costs 4.9 bps = `maker at the target`; 7.0 bps = a taker exit of a rule the layer did not store. -> (F, rows read as maker exit, rows kept as taker exit)."""
+    if layer not in HOW_DERIVED:
+        return F, 0, 0
+    m = F["exit_kind"] == "end of tape"
+    if not m.any():
+        return F, 0, 0
+    pos = F["pos"].to_numpy(float) if "pos" in F.columns else np.full(len(F), POS)
+    gross = F["sd"].to_numpy(float) * (F["price_out"].to_numpy(float) - F["price_in"].to_numpy(float)) / F["price_in"].to_numpy(float) * pos
+    fee_bps = (gross - F["usd"].to_numpy(float)) / pos * 1e4
+    mk = m.to_numpy() & (np.abs(fee_bps - (TK + MK)) < 0.02) & (F["vid"].to_numpy() >= 2)
+    tk = m.to_numpy() & ~mk
+    F = F.copy()
+    F.loc[mk, "exit_kind"] = "maker at the target"
+    F.loc[tk, "exit_kind"] = "taker exit (rule not stored)"
+    return F, int(mk.sum()), int(tk.sum())
+
+
+def load_ctx(a, keys):
+    """keys = {(coin symbol, window start D ms)} -> {(symbol, D): dict(tick, wend, armed [(t0 ms, t1 ms)], floor)}: the tick, the end and the selector's armed intervals of the window from the shards of the levers run (as wick_page_export), the coin's
+    own floor (sigma) from the attrs (the p15 of the depth of its wicks known at D, as the kernels)."""
+    import coin_fit as cf
+    import wick_page_export as wpe
+    z = np.load(a.attrs, allow_pickle=True)
+    M, syms = z["M"], [str(x) for x in z["syms"]]
+    cid = {s_: i for i, s_ in enumerate(syms)}
+    W, I = wpe.load_windows(a.shards)
+    Wm = W[(W["fam"] == 1) & (W["status"] == 0)]
+    byD = {(int(r.coin), int(round(r.D))): r.Index for r in Wm.itertuples()}
+    Im = I[I["sel"] == wpe.MAIN_SEL]
+    arm = {int(w): [(float(x), float(y)) for x, y in zip(g["t0"], g["t1"])] for w, g in Im.groupby("w")}
+    am = {}
+    out = {}
+    for sym, D in sorted(keys):
+        c = cid.get(sym)
+        w = byD.get((c, int(D))) if c is not None else None
+        if w is None:
+            continue
+        if c not in am:
+            A = M[M[:, cf.AI["coin"]] == c]
+            am[c] = (A[:, cf.AI["t_last"]], A[:, cf.AI["depth_sig"]])
+        t_last, depth = am[c]
+        r = W.loc[w]
+        out[(sym, int(D))] = dict(tick=float(r["tick"]), wend=float(r["wend"]), armed=arm.get(int(w), []), floor=coin_floor(depth[cf.known_mask(t_last, float(D))]))
+    return out
 
 
 def kind_check(F, layer):
@@ -437,6 +681,8 @@ def main():
     ap.add_argument("--base-fills", default="/data/tk1125/levers/rep/casebook-fills.csv")
     ap.add_argument("--run-root", default="/data/tk1125/wick-layers/src")
     ap.add_argument("--stage", default="/data/tk1125/wick-trades/stage")
+    ap.add_argument("--attrs", default="/data/tk1125/coin-fit/s1/attrs.npz", help="the wick attributes (the coin's own floor)")
+    ap.add_argument("--shards", default="/data/tk1125/levers/s2", help="the shards of the levers run (the selector's armed intervals of every window)")
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0, help="a smoke: the first N fills of each layer; the result goes to wk-<layer>-smoke, nothing to the page's data/book")
     a = ap.parse_args()
@@ -447,10 +693,14 @@ def main():
     assert (cf.POS, cf.MK, cf.TK) == (POS, MK, TK), "the constants of the exporter differ from coin_fit"
     layers = a.layers.split(",")
     # 1. the fills of every layer and the per-coin reconcile BEFORE any tape is read
-    fills, spec_of = {}, {}
+    fills, spec_of, relab = {}, {}, {}
     for L in layers:
         F, spec = load_layer(L, a.run_root, a.base_fills)
+        F, n_mk, n_tk = fix_kinds(L, F)
         kind_check(F, L)
+        if n_mk or n_tk:
+            print(f"  {L}: {n_mk + n_tk} fills read as «end of tape» by the layer builder: {n_mk} maker exit after a taker entry, {n_tk} taker exit of a rule not stored", flush=True)
+        relab[L] = (n_mk, n_tk)
         ok, rows, worst = runs.reconcile(spec, a.run_root, F)
         print(f"{L}: {len(F)} fills, Σ ${F['usd'].sum():.2f}, {len(rows)} coins, reconcile {spec['recon']['col']}: max |page $ - csv $| = {worst:.9f}", flush=True)
         if not ok and not a.limit:
@@ -465,15 +715,24 @@ def main():
         F["i"] = np.arange(1, len(F) + 1)
         fills[L], spec_of[L] = F, spec
     # 2. the tape, one pass per coin for all layers
-    by_coin = {}
+    specs = runs.load_specs()
+    bspecs = {L: band_spec_of(L, specs.get(L)) for L in layers}
+    needs = {"G"} | {"V10" for b in bspecs.values() if b["kind"] == "V"} | {"E60" for b in bspecs.values() if b["kind"] == "E"} | {"trig" for b in bspecs.values() if b["gate"] and b["gate"].get("kind") == "trig"}
+    ctx_all = load_ctx(a, {(r.coin, int(r.window_ms)) for F in fills.values() for r in F.itertuples()})
+    print(f"band context: {len(ctx_all)} windows (tick, end, selector intervals, floor)", flush=True)
+    by_coin, wctx = {}, {}
     for L, F in fills.items():
         for r in F.itertuples():
             by_coin.setdefault(r.coin, []).append(dict(layer=L, i=int(r.i), sym=r.coin, sd=float(r.sd), pin=float(r.price_in), pout=float(r.price_out), t_in=float(r.t_in_ms), t_out=float(r.t_out_ms),
-                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms)))
+                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms),
+                                                       vid=int(r.vid), mult=float(r.mult), level=float(r.level), lad=[float(getattr(r, f"r{q}")) for q in range(5)] if L == "base" else None))
+            cx = ctx_all.get((r.coin, int(r.window_ms)))
+            if cx is not None:
+                wctx.setdefault(r.coin, {})[int(r.window_ms)] = cx
     run_id = time.strftime("%Y%m%d-%H%M%S")
     stage = os.path.join(a.stage, run_id)
     os.makedirs(stage, exist_ok=True)
-    jobs = sorted(((s, fl, stage, bool(a.limit)) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
+    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
     extras = {L: {} for L in layers}
     nbook = nticks = 0
     with mp.Pool(a.procs) as pool:
@@ -507,7 +766,12 @@ def main():
         n_long = sum(e["lg"] for e in ck)
         checks = dict(fills=len(rows), long=n_long, short=len(rows) - n_long, usd_sum=round(sum(x[9] for x in rows), 6), reconcile=dict(file=spec_of[L]["recon"]["file"], col=spec_of[L]["recon"]["col"], max_abs_usd=round(worst2, 9)),
                       usd_to_the_cent=int(sum(e["ok_usd"] for e in ck)), page_sum_equals_usd=int(sum(e["ok_sum"] for e in ck)), tape_print_at_entry_ms=int(sum(e["ok_t"] & 1 for e in ck)),
-                      tape_print_at_exit_ms=int(sum((e["ok_t"] >> 1) & 1 for e in ck)), centre_series=int(sum(e["n_ctr"] > 0 for e in ck)), centre_at_fill_equals_stored=int(sum(e["ok_ctr"] & 1 for e in ck)), centre_in_60s_before_fill_equals_stored=int(sum((e["ok_ctr"] >> 1) & 1 for e in ck)))
+                      tape_print_at_exit_ms=int(sum((e["ok_t"] >> 1) & 1 for e in ck)), centre_series=int(sum(e["n_ctr"] > 0 for e in ck)), centre_at_fill_equals_stored=int(sum(e["ok_ctr"] & 1 for e in ck)), centre_in_60s_before_fill_equals_stored=int(sum((e["ok_ctr"] >> 1) & 1 for e in ck)),
+                      band=dict(kind=bspecs[L]["kind"], floor=bspecs[L]["floor"], fills_with_band=int(sum(e["n_band"] > 0 for e in ck)), no_window_context=int(sum(1 - e["band_ctx"] for e in ck if e["n_ctr"] > 0)),
+                                resting_fills=int(sum(e["b_rest"] for e in ck)), resting_level_equals_rung_exact=int(sum(e["b_hit"] for e in ck)), resting_level_equals_rung_drawn=int(sum(e["b_hit_q"] for e in ck)),
+                                resting_level_within_1_tick_drawn=int(sum(e["b_near_q"] for e in ck)), reaction_fills=int(sum(e["b_react"] for e in ck)), reaction_level_is_a_rung_in_700s_exact=int(sum(e["b_seen"] for e in ck)),
+                                reaction_level_is_a_rung_in_700s_drawn=int(sum(e["b_seen_q"] for e in ck))),
+                      exit_kinds=dict(end_read_as_maker_exit_after_taker_entry=relab[L][0], end_taker_exit_rule_not_stored=relab[L][1], end_of_tape_rows=int(sum(1 for x in rows if x[8] == "end"))))
         idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo="2026-09-14", hi="2026-11-13", live_hi=None, live_ms=None, note=note,
                    sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS, trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC"), checks=checks)

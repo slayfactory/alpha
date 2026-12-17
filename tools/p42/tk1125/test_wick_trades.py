@@ -97,16 +97,112 @@ def test_centre_series_encoding_round_trips_and_checks_the_fill_second():
     """TK-1125: `ctr` = first value in steps u, then differences (lib/bars.ts decodeCentre); the check compares the centre of the grid at the decision second t_in - 4 ms with the stored centre."""
     w0 = 1_000_000_000_000
     c = 0.02 + 0.00001 * np.sin(np.arange(7500) / 400.0) + np.arange(7500) * 1e-9
+    grid = dict(w0=w0, c=c)
     f = dict(t_in=w0 + 7_300_000 + 250, t_out=w0 + 7_400_000, centre=float(c[(7_300_250 - 4) // 1000]))
-    ctr, ok, n = w.centre_of_fill((w0, c), f, 1000)             # the minute-bar price step 1e-5
-    assert ok == 3 and n == len(ctr["c"])                        # equal at the fill second and (so) within the 60 s before
-    assert ctr["t0"] == w0 + ((7_300_250 - w.BK_PRE_MS) // 1000) * 1000
+    ctr, ok, n, s_lo, s_hi = w.centre_of_fill(grid, f, 1000)    # the minute-bar price step 1e-5
+    assert ok == 3 and n == len(ctr["c"]) == s_hi - s_lo         # equal at the fill second and (so) within the 60 s before
+    assert ctr["t0"] == w0 + ((7_300_250 - w.BK_PRE_MS) // 1000) * 1000 and s_lo == (7_300_250 - w.BK_PRE_MS) // 1000
     u = ctr["u"]
     v = np.cumsum(ctr["c"]) * u                                  # decodeCentre
     s0 = (ctr["t0"] - w0) // 1000
     assert np.abs(v - c[s0:s0 + n]).max() <= u / 2 + 1e-15
     f2 = dict(f, centre=f["centre"] * (1 + 1e-6))
-    assert w.centre_of_fill((w0, c), f2, 1000)[1] == 0          # a different stored centre is not "equal"
+    assert w.centre_of_fill(grid, f2, 1000)[1] == 0             # a different stored centre is not "equal"
     f3 = dict(f, centre=float(c[(7_300_250 - 4) // 1000 - 3]))
-    assert w.centre_of_fill((w0, c), f3, 1000)[1] == 2          # the centre of the touch second 3 s before
-    assert w.centre_of_fill(None, f, 1000) == (None, 0, 0)
+    assert w.centre_of_fill(grid, f3, 1000)[1] == 2             # the centre of the touch second 3 s before
+    assert w.centre_of_fill(None, f, 1000) == (None, 0, 0, 0, 0)
+
+
+def synth_grid(ns=1200):
+    """A grid of one window as `centre_grid` returns it, from a random walk: centre, sigma, the 10-s extreme and V10, the 60-s excursions."""
+    import wick_page_runs as runs
+    rng = np.random.default_rng(7)
+    tick = 1e-5
+    w0 = 1_000_000_000_000
+    n = ns * 20
+    t = w0 + np.sort(rng.integers(0, ns * 1000, n)).astype(np.int64)
+    p = np.round(0.02 + np.cumsum(rng.normal(0, 4e-5, n)) * 0.2, 5)
+    p = np.maximum(p, 0.001)
+    import coin_fit as cf
+    y, c, sg = cf.grid_filter(t, p, w0, ns)
+    ns1 = len(c)
+    g = dict(w0=w0, c=c, sg=sg, y=y)
+    g["r1"], g["r10"] = runs.move_ranges(t, p, w0, ns1)
+    g["n1"], g["n10"] = runs.move_counts(t, w0, ns1)
+    g["lo10"], g["hi10"], g["v10"] = runs.burst_v(t, p, w0, ns1, y, 10)
+    g["eb"], g["es"] = runs.burst_excursions(t, p, w0, ns1, y, c, 60)
+    return g, tick, t, p
+
+
+def test_band_integers_round_trip_and_the_rung_formula():
+    """TK-1125: `bd` stores integers in tick / 1024; the rung the chart computes from them is the kernel's rung (tick-rounded away from the centre, none under the floor / without a unit / off the armed seconds)."""
+    for kind, layer in (("sg", "v1"), ("V", "h6c"), ("E", "v3rung")):
+        g, tick, t, p = synth_grid()
+        ns1 = len(g["c"])
+        w0 = g["w0"]
+        ctx = dict(tick=tick, wend=w0 + 1000 * (ns1 - 5), armed=[(w0 + 400_000, w0 + 700_000)], floor=2.0)
+        bs = dict(kind=kind, mult=[1.0, 2.0, 40.0] if kind == "sg" else [0.5, 1.0, 4.0], gate=dict(w=1, k=0.0), floor="coin" if kind == "V" else "none", dfloor=0.0)
+        f = dict(t_in=w0 + 600_300, t_out=w0 + 800_000, centre=float(g["c"][600]), sd=1.0, vid=0, mult=bs["mult"][1], level=0.0, lad=None)
+        ctr, ok, n, s_lo, s_hi = w.centre_of_fill(g, f, 1000)
+        bd, act_full = w.build_band(layer, bs, g, ctx, w0 + 100_000, s_lo, s_hi, ctr, f)
+        assert bd["n"] == n == s_hi - s_lo and bd["k"] == kind and len(bd["lab"]) > 40
+        A = w.decode_band(bd, ctr)
+        assert A["act"].tolist() == [bool(x) for x in act_full[s_lo:s_hi]] and A["act"].sum() == 300 - 0
+        for sd in (1, -1):
+            for m in bs["mult"]:
+                Lq = w.rung_series(A, kind, tick, bd["fl"], sd, m)
+                E = dict(act=A["act"], c=g["c"][s_lo:s_hi], sg=g["sg"][s_lo:s_hi])
+                for key, gk in (("lo", "lo10"), ("hi", "hi10"), ("vv", "v10"), ("eb", "eb"), ("es", "es")):
+                    if key in A:
+                        E[key] = g[gk][s_lo:s_hi]
+                Lx = w.rung_series(E, kind, tick, bd["fl"], sd, m)
+                assert np.array_equal(np.isnan(Lq), np.isnan(Lx)) or (np.isnan(Lq) != np.isnan(Lx)).mean() < 0.02    # the floor edge may flip on a quantised input
+                both = ~np.isnan(Lq) & ~np.isnan(Lx)
+                assert (np.abs(Lq - Lx)[both] <= tick * (1 + 1e-6)).all()              # one tick at most
+                assert np.isnan(Lq[~A["act"]]).all()                                    # no rung off the armed seconds
+                ok_ = ~np.isnan(Lq)
+                if ok_.any():
+                    assert ((Lq[ok_] < A["c"][ok_] - 1e-12) if sd > 0 else (Lq[ok_] > A["c"][ok_] + 1e-12)).all()   # buy rungs below the centre, sell above it
+                    assert np.allclose(np.round(Lq[ok_] / tick) * tick, Lq[ok_], atol=tick * 1e-6)                  # on the tick grid
+        assert bd["fl"] == (2.0 if kind == "V" else 0.0)
+
+
+def test_band_check_counts_a_resting_fill_on_its_rung():
+    g, tick, t, p = synth_grid()
+    ns1 = len(g["c"])
+    w0 = g["w0"]
+    ctx = dict(tick=tick, wend=w0 + 1000 * (ns1 - 5), armed=[(w0 + 300_000, w0 + 900_000)], floor=None)
+    bs = dict(kind="V", mult=[0.5, 1.0, 4.0], gate=dict(w=1, k=0.0), floor="none", dfloor=0.0)
+    f = dict(t_in=w0 + 600_300, t_out=w0 + 800_000, centre=float(g["c"][600]), sd=1.0, vid=0, mult=1.0, level=0.0, lad=None)
+    ctr, ok, n, s_lo, s_hi = w.centre_of_fill(g, f, 1000)
+    bd, act_full = w.build_band("h6c", bs, g, ctx, w0 + 100_000, s_lo, s_hi, ctr, f)
+    A = w.decode_band(bd, ctr)
+    k = (600_300 - 4) // 1000 - s_lo
+    L = w.rung_series(A, "V", tick, 0.0, 1, 1.0)[k]
+    assert L == L
+    f1 = dict(f, level=float(L))
+    o = w.band_checks(bd, ctr, g, act_full, f1, s_lo, s_hi)
+    assert (o["rest"], o["hit_q"], o["near_q"], o["react"]) == (1, 1, 1, 0) and o["hit"] in (0, 1)
+    o = w.band_checks(bd, ctr, g, act_full, dict(f, level=float(L) + 10.5 * tick), s_lo, s_hi)
+    assert (o["rest"], o["hit_q"], o["near_q"]) == (1, 0, 0)                                    # a level off the rung is counted as a miss
+    fr = dict(f1, vid=2)                                                                        # a reaction fill: the rung is seen in the 700 s before
+    o = w.band_checks(bd, ctr, g, act_full, fr, s_lo, s_hi)
+    assert (o["react"], o["rest"], o["seen_q"], o["seen"]) == (1, 0, 1, 1)
+    o = w.band_checks(bd, ctr, g, act_full, dict(fr, level=float(L) + 0.5 * tick), s_lo, s_hi)          # half a tick off the grid: no second has it
+    assert (o["react"], o["seen_q"], o["seen"]) == (1, 0, 0)
+
+
+def test_fix_kinds_reads_a_reaction_fill_as_a_maker_exit():
+    """The builders of h3 h4 h5 h6 h6c h7 h9 k1 k23 set how = 3 for any non-maker fee fit: a reaction fill (taker entry 3.5 + maker exit 1.4) is not «end of tape»."""
+    import pandas as pd
+    rows = []
+    for vid, fee in ((2, w.TK + w.MK), (2, 2 * w.TK), (0, w.MK + w.TK)):
+        pin, pout, sd = 0.02, 0.0204, 1.0
+        gross = sd * (pout - pin) / pin * w.POS
+        rows.append(dict(sd=sd, price_in=pin, price_out=pout, usd=gross - fee * w.POS / 1e4, vid=vid, exit_kind="end of tape"))
+    rows.append(dict(sd=1.0, price_in=0.02, price_out=0.0204, usd=1.0, vid=2, exit_kind="maker at the target"))
+    F = pd.DataFrame(rows)
+    out, n_mk, n_tk = w.fix_kinds("h6c", F)
+    assert out["exit_kind"].tolist() == ["maker at the target", "taker exit (rule not stored)", "taker exit (rule not stored)", "maker at the target"] and (n_mk, n_tk) == (1, 2)
+    assert w.fix_kinds("v1", F)[0]["exit_kind"].tolist() == F["exit_kind"].tolist()            # a layer with the kernel's own `how` is left as it is
+    assert w.KIND["end of tape"][1] == "закрытие тейкером: конец окна"
