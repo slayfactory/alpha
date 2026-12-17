@@ -1,0 +1,9 @@
+comparison,coins,above,below,equal,p_two_sided,period
+"v3 vs v2 gate head, on the union of their episodes",69,24,26,19,0.887724827340783,all
+"v3 vs v2 gate head, on v3's episodes",69,24,26,19,0.887724827340783,all
+"v3 vs control A always armed, on v3's episodes",69,13,22,34,0.17546524899080396,all
+"v3 vs control A always armed, on the union",69,13,22,34,0.17546524899080396,all
+"v3 vs the base's deep fills (>= 38 sigma), on v3's episodes",69,28,41,0,0.14803218069275836,all
+"v3 vs the base's deep fills (>= 38 sigma), on the union",69,28,41,0,0.14803218069275836,all
+"v2 gate head vs control A always armed, on v2's episodes",66,18,30,18,0.11140289106101875,all
+"v2 gate head vs the base's deep fills (>= 38 sigma), on v2's episodes",66,25,41,0,0.06401750413722564,all

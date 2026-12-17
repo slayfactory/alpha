@@ -1,0 +1,136 @@
+Started tk1125-wo3.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wo3/run_wick_trigger.sh.
+Stopping tk1125-wo3.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wo3/run_wick_trigger.sh...
+tk1125-wo3.service: Deactivated successfully.
+Stopped tk1125-wo3.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wo3/run_wick_trigger.sh.
+tk1125-wo3.service: Consumed 9min 124ms CPU time, 18.1G memory peak.
+Started tk1125-wo3.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wo3/run_wick_trigger.sh.
+1 / 103 UAIUSDT: windows 227, fills 700, null 1018 s, 1087 s
+2 / 103 SKYAIUSDT: windows 187, fills 1053, null 1012 s, 1126 s
+3 / 103 AINUSDT: windows 220, fills 1355, null 1065 s, 1202 s
+4 / 103 AKEUSDT: windows 192, fills 1704, null 1036 s, 1245 s
+5 / 103 ESPORTSUSDT: windows 269, fills 1298, null 1190 s, 1304 s
+6 / 103 NAORISUSDT: windows 129, fills 222, null 321 s, 1542 s
+7 / 103 SIRENUSDT: windows 227, fills 821, null 1312 s, 1578 s
+8 / 103 ZEREBROUSDT: windows 128, fills 167, null 353 s, 1622 s
+9 / 103 BRUSDT: windows 299, fills 770, null 1430 s, 1628 s
+10 / 103 LABUSDT: windows 235, fills 624, null 1384 s, 1645 s
+11 / 103 AGTUSDT: windows 184, fills 642, null 478 s, 1647 s
+12 / 103 BULLAUSDT: windows 162, fills 650, null 505 s, 1676 s
+13 / 103 HUSDT: windows 121, fills 82, null 433 s, 1792 s
+14 / 103 BLUAIUSDT: windows 88, fills 367, null 193 s, 1887 s
+15 / 103 BASUSDT: windows 112, fills 158, null 303 s, 1900 s
+16 / 103 FHEUSDT: windows 95, fills 119, null 255 s, 1904 s
+17 / 103 CLOUSDT: windows 101, fills 191, null 279 s, 1922 s
+18 / 103 TRADOORUSDT: windows 94, fills 607, null 278 s, 1940 s
+19 / 103 JCTUSDT: windows 87, fills 189, null 164 s, 1968 s
+20 / 103 BEATUSDT: windows 90, fills 245, null 360 s, 2048 s
+21 / 103 XNYUSDT: windows 74, fills 109, null 135 s, 2084 s
+22 / 103 PIPPINUSDT: windows 114, fills 231, null 534 s, 2140 s
+23 / 103 EVAAUSDT: windows 83, fills 209, null 226 s, 2146 s
+24 / 103 BTRUSDT: windows 80, fills 350, null 230 s, 2149 s
+25 / 103 PLAYUSDT: windows 72, fills 167, null 176 s, 2162 s
+26 / 103 TAKEUSDT: windows 69, fills 137, null 128 s, 2185 s
+27 / 103 IRYSUSDT: windows 77, fills 194, null 244 s, 2193 s
+28 / 103 TACUSDT: windows 79, fills 124, null 311 s, 2247 s
+29 / 103 MYXUSDT: windows 68, fills 80, null 167 s, 2318 s
+30 / 103 4USDT: windows 54, fills 79, null 118 s, 2319 s
+31 / 103 PTBUSDT: windows 58, fills 352, null 162 s, 2321 s
+32 / 103 MUSDT: windows 61, fills 179, null 193 s, 2351 s
+33 / 103 HEMIUSDT: windows 56, fills 435, null 183 s, 2355 s
+34 / 103 PROMUSDT: windows 56, fills 180, null 167 s, 2361 s
+35 / 103 BROCCOLIF3BUSDT: windows 45, fills 130, null 72 s, 2439 s
+36 / 103 ARIAUSDT: windows 54, fills 486, null 200 s, 2467 s
+37 / 103 ARCUSDT: windows 50, fills 25, null 140 s, 2469 s
+38 / 103 NFPUSDT: windows 53, fills 370, null 154 s, 2488 s
+39 / 103 EPICUSDT: windows 47, fills 209, null 139 s, 2498 s
+40 / 103 LYNUSDT: windows 47, fills 284, null 150 s, 2513 s
+41 / 103 BANKUSDT: windows 68, fills 266, null 336 s, 2520 s
+42 / 103 DEXEUSDT: windows 51, fills 280, null 192 s, 2522 s
+43 / 103 HANAUSDT: windows 42, fills 39, null 89 s, 2565 s
+44 / 103 SYNUSDT: windows 45, fills 107, null 128 s, 2580 s
+45 / 103 BLESSUSDT: windows 41, fills 57, null 107 s, 2612 s
+46 / 103 HEIUSDT: windows 42, fills 37, null 117 s, 2615 s
+47 / 103 KOMAUSDT: windows 39, fills 102, null 121 s, 2647 s
+48 / 103 ICNTUSDT: windows 34, fills 216, null 82 s, 2652 s
+49 / 103 USELESSUSDT: windows 45, fills 35, null 177 s, 2658 s
+50 / 103 AIOTUSDT: windows 32, fills 126, null 56 s, 2674 s
+51 / 103 SWARMSUSDT: windows 36, fills 252, null 144 s, 2676 s
+52 / 103 MITOUSDT: windows 28, fills 3, null 57 s, 2719 s
+53 / 103 RIFUSDT: windows 32, fills 13, null 110 s, 2732 s
+54 / 103 RESOLVUSDT: windows 27, fills 20, null 56 s, 2736 s
+55 / 103 POWERUSDT: windows 34, fills 247, null 133 s, 2740 s
+56 / 103 JELLYJELLYUSDT: windows 29, fills 41, null 88 s, 2746 s
+57 / 103 TSTUSDT: windows 28, fills 62, null 77 s, 2757 s
+58 / 103 TAUSDT: windows 26, fills 36, null 42 s, 2783 s
+59 / 103 ONEUSDT: windows 31, fills 94, null 133 s, 2789 s
+60 / 103 TRUTHUSDT: windows 27, fills 141, null 75 s, 2800 s
+61 / 103 TLMUSDT: windows 24, fills 36, null 58 s, 2808 s
+62 / 103 币安人生USDT: windows 26, fills 26, null 68 s, 2816 s
+63 / 103 TUTUSDT: windows 19, fills 62, null 50 s, 2818 s
+64 / 103 CHILLGUYUSDT: windows 15, fills 0, null 26 s, 2829 s
+65 / 103 SCRUSDT: windows 16, fills 7, null 38 s, 2829 s
+66 / 103 QUSDT: windows 38, fills 553, null 249 s, 2832 s
+67 / 103 LIGHTUSDT: windows 16, fills 41, null 42 s, 2832 s
+68 / 103 UBUSDT: windows 27, fills 115, null 92 s, 2835 s
+69 / 103 AVAAIUSDT: windows 14, fills 6, null 28 s, 2837 s
+70 / 103 XPINUSDT: windows 13, fills 10, null 17 s, 2847 s
+71 / 103 BUSDT: windows 13, fills 55, null 28 s, 2850 s
+72 / 103 AIOUSDT: windows 11, fills 16, null 27 s, 2861 s
+73 / 103 1000RATSUSDT: windows 11, fills 30, null 31 s, 2864 s
+74 / 103 DUSKUSDT: windows 11, fills 0, null 28 s, 2866 s
+75 / 103 VANRYUSDT: windows 11, fills 13, null 27 s, 2867 s
+76 / 103 HMSTRUSDT: windows 10, fills 1, null 21 s, 2869 s
+77 / 103 BARDUSDT: windows 11, fills 44, null 36 s, 2870 s
+78 / 103 STORJUSDT: windows 10, fills 57, null 21 s, 2872 s
+79 / 103 CTSIUSDT: windows 8, fills 1, null 8 s, 2876 s
+80 / 103 COAIUSDT: windows 9, fills 2, null 16 s, 2883 s
+81 / 103 APRUSDT: windows 9, fills 15, null 19 s, 2886 s
+82 / 103 ASRUSDT: windows 7, fills 41, null 15 s, 2886 s
+83 / 103 ZILUSDT: windows 10, fills 10, null 26 s, 2889 s
+84 / 103 AERGOUSDT: windows 5, fills 1, null 7 s, 2894 s
+85 / 103 ONGUSDT: windows 8, fills 26, null 22 s, 2895 s
+86 / 103 NILUSDT: windows 6, fills 5, null 18 s, 2897 s
+87 / 103 ACTUSDT: windows 5, fills 4, null 11 s, 2898 s
+88 / 103 LSKUSDT: windows 6, fills 4, null 25 s, 2900 s
+89 / 103 PIXELUSDT: windows 5, fills 3, null 8 s, 2900 s
+90 / 103 SOPHUSDT: windows 6, fills 12, null 17 s, 2902 s
+91 / 103 PORTALUSDT: windows 5, fills 2, null 8 s, 2903 s
+92 / 103 BANUSDT: windows 4, fills 12, null 9 s, 2905 s
+93 / 103 1000000BOBUSDT: windows 3, fills 6, null 3 s, 2905 s
+94 / 103 GIGGLEUSDT: windows 4, fills 0, null 9 s, 2907 s
+95 / 103 VICUSDT: windows 4, fills 5, null 6 s, 2908 s
+96 / 103 TOWNSUSDT: windows 4, fills 9, null 8 s, 2908 s
+97 / 103 SCRTUSDT: windows 2, fills 55, null 2 s, 2909 s
+98 / 103 CUSDT: windows 3, fills 8, null 6 s, 2910 s
+99 / 103 GRASSUSDT: windows 4, fills 0, null 12 s, 2911 s
+100 / 103 LUMIAUSDT: windows 2, fills 1, null 6 s, 2914 s
+101 / 103 GTCUSDT: windows 2, fills 2, null 4 s, 2915 s
+102 / 103 ALLOUSDT: windows 1, fills 3, null 5 s, 2915 s
+103 / 103 VELVETUSDT: windows 14, fills 46, null 75 s, 2916 s
+run: coins 103, windows 5713, fills 19813, settings 19, draws 1000, null wall (sum over coins) 20755 s, decoder fallbacks 0, wall 2916 s
+WALL run 2919 s
+fills 19813 (without an episode, dropped: 0), draws 1000
+                                             item  fills           usd
+0         stored base fills of the frozen variant   8533  16765.909173
+1                          this run, base setting   8533  16765.909173
+2       matched on (coin, side, rung, entry time)   8533  16765.909173
+3                                only in this run      0      0.000000
+4                          only in the stored set      0      0.000000
+5       max |net bps difference| over the matched   8533      0.000000
+6  max |exit time difference| ms over the matched   8533      0.000000
+7             windows run / not run (status != 0)   5713      0.000000
+   id  fills_this_run  fills_v2  matched  only_this_run  only_v2  max_abs_net_bps  max_abs_exit_ms
+0   1            1071      1071     1071              0        0     2.273737e-13              0.0
+1   2             451       451      451              0        0     2.273737e-13              0.0
+2   3             830       830      830              0        0     2.273737e-13              0.0
+3   4             606       606      606              0        0     2.273737e-13              0.0
+4   5             843       843      843              0        0     2.273737e-13              0.0
+5   6             667       667      667              0        0     2.273737e-13              0.0
+6   7             360       360      360              0        0     2.273737e-13              0.0
+7   8             280       280      280              0        0     2.273737e-13              0.0
+8   9             369       369      369              0        0     2.273737e-13              0.0
+9  10             307       307      307              0        0     2.273737e-13              0.0
+agg done
+WALL agg 6 s
+tk1125-wo3.service: Deactivated successfully.
+tk1125-wo3.service: Consumed 5h 42min 29.836s CPU time, 20.7G memory peak.

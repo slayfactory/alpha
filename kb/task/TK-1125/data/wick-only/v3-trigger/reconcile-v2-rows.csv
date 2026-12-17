@@ -1,0 +1,11 @@
+id,setting,fills_this_run,fills_v2,matched,only_this_run,only_v2,max_abs_net_bps,max_abs_exit_ms
+1,"[a] control: live ladder A (40, 55, 80) sigma, always armed",1071,1071,1071,0,0,2.2737367544323206e-13,0.0
+2,"[a] control: live ladder B (55, 80) sigma, always armed",451,451,451,0,0,2.2737367544323206e-13,0.0
+3,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",830,830,830,0,0,2.2737367544323206e-13,0.0
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",606,606,606,0,0,2.2737367544323206e-13,0.0
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",843,843,843,0,0,2.2737367544323206e-13,0.0
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",667,667,667,0,0,2.2737367544323206e-13,0.0
+7,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",360,360,360,0,0,2.2737367544323206e-13,0.0
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",280,280,280,0,0,2.2737367544323206e-13,0.0
+9,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",369,369,369,0,0,2.2737367544323206e-13,0.0
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",307,307,307,0,0,2.2737367544323206e-13,0.0
