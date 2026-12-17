@@ -1,0 +1,5 @@
+part,fills,usd,timeouts_below_zero_usd,losing_fills,coins,coins_up,coins_down,episodes,episodes_up,episodes_down
+since the last wick <= 1 h,797,4748.937017304479,-2894.7163533968173,149,69,54,15,170,134,36
+since the last wick 1-6 h,2720,5093.54903904095,-9560.251556534608,628,93,66,27,389,290,99
+since the last wick 6-24 h,5013,6925.102383312351,-23196.82757135631,1303,81,57,24,385,275,110
+since the last wick > 24 h,3,-1.6792661940993177,-6.300934816119894,1,2,1,1,2,1,1

@@ -50,10 +50,12 @@ HALF_BACK_S = 10.0                             # the last wick "returned" = half
 CAP = 400_000
 
 # parameter vector of the kernel
-P_LAT, P_TIMEOUT, P_CANCEL, P_TURN, P_TRIG, P_THR, P_LAG, P_LIVE, P_STOPK, P_SIDEOFF, P_NEW, P_STOPW, P_COINQ = range(13)
+P_LAT, P_TIMEOUT, P_CANCEL, P_TURN, P_TRIG, P_THR, P_LAG, P_LIVE, P_STOPK, P_SIDEOFF, P_NEW, P_STOPW, P_COINQ, P_COOL, P_SIDESTOP = range(15)
 # P_NEW = 1: the exit convention of the owner's exit family (a time-out exit is ordered at te + timeout and arrives lat later; the virtual rung keeps waiting 600 s for its retrace whatever the time-out);
 # P_STOPW > 0: a price stop P_STOPW x the wick depth (the fill's distance from the centre) beyond the fill; P_COINQ > 0: the time-out is the quantile P_COINQ of the coin's own earlier time to half back (set per window)
-BASE_P = (4.0, 600_000.0, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+# TK-1125 item 9 (turbo-critic L4): P_COOL > 0: after a break exit (time-out, cancel-and-exit or stop taker) the rung does not enter again for P_COOL ms; P_COOL < 0: it waits until the last price known is back at the centre (a buy rung: y >= centre);
+# P_SIDESTOP = k > 1: every position of the side is stopped at the level k x the deepest rung's depth from the centre (a price level past rung 5, the same for all rungs of the side); both default 0 = the old kernel (a prm vector of 13 values is still valid)
+BASE_P = (4.0, 600_000.0, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 FS_BASE = (1.0, 0.5, 1.0, 0.5)                 # exit fraction of variants v0..v3 (v0 / v1 resting, v2 / v3 virtual)
 
 
@@ -94,10 +96,27 @@ def grid_filter2(t, p, w0, ns, kg, nw):
     return y, c, sg
 
 
-def apply_gate(gate, act, soff, y, sg, w0, ns, tk, side):
-    """gate = (burst side only, moving threshold in sigma). Burst side: from the last catalogue wick known at u_s (tk = its candle close, within 24 h; none -> no order) only the side of that wick is armed (a down wick -> buys only: soff = -1 = sells off);
-    moving: the range of the last prints of the last 60 s >= threshold x sigma (a coin at rest is not armed). Returns (act, soff)."""
-    bs, mv = gate
+def range60(y, ns):
+    """r[s] = the range (max - min) of the last prices y[s-60 .. s] (0 for s < 60)."""
+    r = np.zeros(ns + 1)
+    if ns + 1 > 61:
+        w = np.lib.stride_tricks.sliding_window_view(y[:ns + 1], 61)
+        r[60:] = w.max(axis=1) - w.min(axis=1)
+    return r
+
+
+def rest_range(r):
+    """The coin's rest 60-s range at second s = the median of r over the 1 800 s BEFORE s (causal; NaN before 300 s)."""
+    import pandas as pd
+    return pd.Series(r).rolling(1800, min_periods=300).median().shift(1).to_numpy()
+
+
+def apply_gate(gate, act, soff, y, sg, w0, ns, tk, side, ladder=None):
+    """gate = (burst side only, moving threshold[, unit]). Burst side: from the last catalogue wick known at u_s (tk = its candle close, within 24 h; none -> no order) only the side of that wick is armed (a down wick -> buys only: soff = -1 = sells off);
+    moving: the range of the last prints of the last 60 s >= threshold x the unit (a coin at rest is not armed); unit 0 = sigma (the old rows), 1 = the distance of rung 1 of the row's own ladder (ladder[0] x sigma),
+    2 = the coin's rest 60-s range (the median of the 60-s range over the 1 800 s before; TK-1125 item 9). Returns (act, soff)."""
+    bs, mv = gate[0], gate[1]
+    unit = gate[2] if len(gate) > 2 else 0
     a = act.copy()
     us = w0 + np.arange(ns + 1, dtype=np.int64) * STEP
     if bs:
@@ -107,11 +126,14 @@ def apply_gate(gate, act, soff, y, sg, w0, ns, tk, side):
         a = (a * ok).astype(np.int8)
         soff = np.where(side[kk] == 1, -1, 1).astype(np.int8) if len(tk) else np.zeros(ns + 1, np.int8)
     if mv > 0:
-        r = np.zeros(ns + 1)
-        if ns + 1 > 61:
-            w = np.lib.stride_tricks.sliding_window_view(y[:ns + 1], 61)
-            r[60:] = w.max(axis=1) - w.min(axis=1)
-        ok = (sg == sg) & (r >= mv * np.where(sg == sg, sg, 1.0))
+        r = range60(y, ns)
+        if unit == 0:
+            ok = (sg == sg) & (r >= mv * np.where(sg == sg, sg, 1.0))
+        elif unit == 1:
+            ok = (sg == sg) & (r >= mv * ladder[0] * np.where(sg == sg, sg, 1.0))
+        else:
+            rest = rest_range(r)
+            ok = (sg == sg) & (rest > 0) & (r >= mv * np.where(rest > 0, rest, 1.0))
         a = (a * ok).astype(np.int8)
     return a, soff
 
@@ -306,6 +328,9 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
     tlat = 1 if prm[10] > 0 else 0
     twait = 600_000.0 if prm[10] > 0 else timeout
     stopw = prm[11]
+    cool = prm[13] if prm.shape[0] > 13 else 0.0
+    sidestop = prm[14] if prm.shape[0] > 14 else 0.0
+    dmax = ladder[ladder.shape[0] - 1]
     for sdi in range(2):
         sd = 1.0 if sdi == 0 else -1.0
         for r in range(ladder.shape[0]):
@@ -319,7 +344,12 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
             iext = 0
             text = 0
             checked = False
+            cool_until = 0.0
+            waitc = False
             while i < i1:
+                if t[i] < cool_until:
+                    i += 1
+                    continue
                 s = int((t[i] - lat - w0) // STEP)
                 if s < 0 or s >= ns:
                     i += 1
@@ -334,6 +364,13 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                     i = nxt
                     continue
                 cc = gc[s]
+                if waitc:
+                    if sd * (gy[s] - cc) >= 0:
+                        waitc = False
+                    else:
+                        touched = False
+                        i = nxt
+                        continue
                 raw = cc - sd * d * ss
                 if sd > 0:
                     L = np.floor(raw / tick + 1e-9) * tick
@@ -359,7 +396,12 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                         else:
                             tgt = L + f * (cc - L)
                         tgt = tick_round(tgt, sd, tick)
-                        kx, xp, how, net = exit_trade2(t, p, n, i, L, tgt, sd, MK, tick, lat, timeout, cancel, stopk * ss + stopw * sd * (cc - L), live, f, L, gc, w0, tlat)
+                        sdist = stopk * ss + stopw * sd * (cc - L)
+                        if sidestop > 0:
+                            ssd = sd * (L - cc) + sidestop * dmax * ss
+                            if ssd > 0 and (sdist <= 0 or ssd < sdist):
+                                sdist = ssd
+                        kx, xp, how, net = exit_trade2(t, p, n, i, L, tgt, sd, MK, tick, lat, timeout, cancel, sdist, live, f, L, gc, w0, tlat)
                         if nout < out.shape[0]:
                             out[nout, 0] = vid
                             out[nout, 1] = sd
@@ -374,6 +416,11 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                             out[nout, 10] = cc
                         nout += 1
                         i = kx + 1
+                        if cool != 0 and (how == 2 or how == 4 or how == 5):
+                            if cool > 0:
+                                cool_until = t[kx] + cool
+                            else:
+                                waitc = True
                         continue
                     i += 1
                 else:
@@ -415,7 +462,12 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                                     tgt = L0 + f * (c0 - L0)
                                 tgt = tick_round(tgt, sd, tick)
                                 if sd * (tgt - p[j]) > half:
-                                    kx, xp, how, net = exit_trade2(t, p, n, j, p[j], tgt, sd, TK, tick, lat, timeout, cancel, stopk * ss + stopw * full, live, f, L0, gc, w0, tlat)
+                                    sdist = stopk * ss + stopw * full
+                                    if sidestop > 0:
+                                        ssd = sd * (p[j] - c0) + sidestop * dmax * ss
+                                        if ssd > 0 and (sdist <= 0 or ssd < sdist):
+                                            sdist = ssd
+                                    kx, xp, how, net = exit_trade2(t, p, n, j, p[j], tgt, sd, TK, tick, lat, timeout, cancel, sdist, live, f, L0, gc, w0, tlat)
                                     if nout < out.shape[0]:
                                         out[nout, 0] = vid
                                         out[nout, 1] = sd
@@ -430,6 +482,11 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                                         out[nout, 10] = c0
                                     nout += 1
                                     i = kx + 1
+                                    if cool != 0 and (how == 2 or how == 4 or how == 5):
+                                        if cool > 0:
+                                            cool_until = t[kx] + cool
+                                        else:
+                                            waitc = True
                                     continue
                         elif t[i] - tt > twait:
                             touched = False
@@ -439,11 +496,11 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
 
 # ---------------------------------------------------------------------------------------------- levers and selectors (the plan)
 # lever = (name, group, params override, fs override (4), fixed bps, ladder op)
-def _lv(name, group, prm=None, fs=FS_BASE, fixed=0.0, ladder=None, kal=None, gate=None):
+def _lv(name, group, prm=None, fs=FS_BASE, fixed=0.0, ladder=None, kal=None, gate=None, own=False):
     p = list(BASE_P)
     for k, v in (prm or {}).items():
         p[k] = v
-    return dict(name=name, group=group, prm=np.array(p, dtype=np.float64), fs=tuple(fs), fixed=float(fixed), ladder=ladder, kal=kal, gate=gate)
+    return dict(name=name, group=group, prm=np.array(p, dtype=np.float64), fs=tuple(fs), fixed=float(fixed), ladder=ladder, kal=kal, gate=gate, own=own)
 
 
 LEVERS = [
@@ -480,14 +537,34 @@ LEVERS = [
     _lv("exit at 30 s if not back", "exit2", prm={P_NEW: 1.0, P_TIMEOUT: 30_000.0}),
     _lv("exit at the coin's own p50 return time", "exit2", prm={P_NEW: 1.0, P_COINQ: 0.5}),
     _lv("exit at the coin's own p90 return time", "exit2", prm={P_NEW: 1.0, P_COINQ: 0.9}),
-    _lv("price stop 1 x the wick depth past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 1.0}),
-    _lv("price stop 2 x the wick depth past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 2.0}),
+    _lv("price stop 1 x the fill's own distance from the centre past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 1.0}),
+    _lv("price stop 2 x the fill's own distance from the centre past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 2.0}),
     # the owner's «есть еще дебильные допущения саботирующие намеренно страту?»: our assumptions of coin_fit tested one at a time
     _lv("arm only the burst side (the side of the last wick)", "assume", prm={P_SIDEOFF: 1.0}, gate=(True, 0.0)),
     _lv("arm only while the coin moves (60-s range >= 30 sigma)", "assume", gate=(False, 30.0)),
     _lv("arm only while the coin moves (60-s range >= 60 sigma)", "assume", gate=(False, 60.0)),
     _lv("burst side only and moving (>= 30 sigma)", "assume", prm={P_SIDEOFF: 1.0}, gate=(True, 30.0)),
 ] + [_lv(f"Kalman gain {g} / sigma window {w} s", "kalman", kal=(g, w)) for g in (0.02, 0.05, 0.10) for w in (600, 1800, 3600) if (g, w) != (0.05, 1800)]
+N_LEV_V1 = len(LEVERS)                          # the levers of the three runs before the FIX pass (their run indices stay as they were)
+KAL_SET = tuple((g, w) for g in (0.02, 0.05, 0.10) for w in (600, 1800, 3600) if (g, w) != (0.05, 1800))
+# TK-1125 item 9 (turbo-critic L4 item 9), one assumption at a time against the base:
+LEVERS += [_lv(f"Kalman gain {g} / sigma window {w} s, ladder in its own sigma", "kalman2", kal=(g, w), own=True) for g, w in KAL_SET]
+LEVERS += [
+    _lv("arm only while the 60-s range >= 0.5 x the distance of rung 1", "moving2", gate=(False, 0.5, 1)),
+    _lv("arm only while the 60-s range >= 1 x the distance of rung 1", "moving2", gate=(False, 1.0, 1)),
+    _lv("arm only while the 60-s range >= 3 x the coin's rest 60-s range", "moving2", gate=(False, 3.0, 2)),
+    _lv("arm only while the 60-s range >= 6 x the coin's rest 60-s range", "moving2", gate=(False, 6.0, 2)),
+    _lv("burst side only and the 60-s range >= 1 x the distance of rung 1", "moving2", prm={P_SIDEOFF: 1.0}, gate=(True, 1.0, 1)),
+    _lv("burst side only and the 60-s range >= 3 x the coin's rest 60-s range", "moving2", prm={P_SIDEOFF: 1.0}, gate=(True, 3.0, 2)),
+    _lv("re-arm cool-down: a rung stays off 60 s after a break exit", "rearm", prm={P_COOL: 60_000.0}),
+    _lv("re-arm cool-down: a rung stays off 300 s after a break exit", "rearm", prm={P_COOL: 300_000.0}),
+    _lv("re-arm cool-down: a rung stays off until the price is back at the centre", "rearm", prm={P_COOL: -1.0}),
+    _lv("side stop at 1.25 x the depth of the deepest rung (from the centre)", "sidestop", prm={P_SIDESTOP: 1.25}),
+    _lv("side stop at 1.5 x the depth of the deepest rung (from the centre)", "sidestop", prm={P_SIDESTOP: 1.5}),
+    _lv("side stop at 1.5 x the deepest rung + the rung stays off until the price is back at the centre", "sidestop", prm={P_SIDESTOP: 1.5, P_COOL: -1.0}),
+    _lv("exit at 10 s if not back + the rung stays off until the price is back at the centre", "rearm", prm={P_NEW: 1.0, P_TIMEOUT: 10_000.0, P_COOL: -1.0}),
+    _lv("exit at 30 s if not back + the rung stays off until the price is back at the centre", "rearm", prm={P_NEW: 1.0, P_TIMEOUT: 30_000.0, P_COOL: -1.0}),
+]
 N_LEV_OLD = 26                                  # the levers of the first run (their run indices stay as they were)
 N_LEV_EXIT = 34                                 # + the 8 of the exit family; the rest = the assumptions and the Kalman settings
 AGG_LEVERS = ("size A x2", "size B x0.5", "size B x0", "first fill of an episode only")      # applied at the aggregation on the base run (the money is linear in the size)
@@ -516,13 +593,15 @@ def plan_runs():
     runs += [("T", MAIN_SEL, li) for li in range(1, N_LEV_OLD)]
     runs += [("H", -1, li) for li in range(N_LEV_OLD, N_LEV_EXIT)]
     runs += [("T", MAIN_SEL, li) for li in range(N_LEV_OLD, N_LEV_EXIT)]
-    runs += [("H", -1, li) for li in range(N_LEV_EXIT, len(LEVERS))]
-    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_EXIT, len(LEVERS))]
+    runs += [("H", -1, li) for li in range(N_LEV_EXIT, N_LEV_V1)]
+    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_EXIT, N_LEV_V1)]
+    runs += [("H", -1, li) for li in range(N_LEV_V1, len(LEVERS))]          # the item-9 levers (the FIX pass), added over the same windows
+    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_V1, len(LEVERS))]
     return runs
 
 
 RUNS = plan_runs()
-RUNS_FROM = int(os.environ.get("RUNS_FROM", "0"))      # only the runs with an index >= this (the added levers: RUNS_FROM = the first of the added runs)
+RUNS_FROM = RUNS.index(("H", -1, N_LEV_V1)) if os.environ.get("RUNS_FROM", "0") == "v2" else int(os.environ.get("RUNS_FROM", "0"))      # only the runs with an index >= this (the added levers: RUNS_FROM = the first of the added runs; "v2" = the item-9 levers)
 
 
 def lever_ladder(ladder, op):
@@ -555,6 +634,45 @@ class CoinTape2(cf.CoinTape):
         if not ts:
             return np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0), False
         return np.concatenate(ts), np.concatenate(ps), np.concatenate(qs), ok
+
+
+class CachedTape:
+    """The decoded prints of a coin over its window stretches (stage tape_cache), the same interface as CoinTape2.slice2: slice2(a, b, need_a) = the prints of [a, b) and the same `complete` flag
+    (a day without a readable file inside [a, b) that ends after need_a makes it False). A window is always inside one stretch (the stretches are the union of the windows' [D - WARM, wend + 660 s])."""
+
+    def __init__(self, path):
+        z = np.load(path)
+        self.a, self.b, self.off = z["a"], z["b"], z["off"]
+        self.t, self.pe8, self.nv = z["t"], z["pe8"], z["nv"]
+        self.miss = set(int(x) for x in z["miss"])
+
+    def slice2(self, a, b, need_a=None):
+        need_a = a if need_a is None else need_a
+        k = int(np.searchsorted(self.a, a, side="right")) - 1
+        if k < 0 or b > self.b[k]:
+            raise KeyError(f"window [{a}, {b}) is not inside a cached stretch")
+        o0, o1 = int(self.off[k]), int(self.off[k + 1])
+        t = self.t[o0:o1]
+        i, j = np.searchsorted(t, [a, b], side="left")
+        ok = True
+        any_day = False
+        for d in range(int(a // DAY_MS), int((b - 1) // DAY_MS) + 1):
+            if d in self.miss:
+                if d * DAY_MS + DAY_MS > need_a:
+                    ok = False
+            else:
+                any_day = True
+        if not any_day:
+            return np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0), False
+        return t[i:j], self.pe8[o0:o1][i:j], self.nv[o0:o1][i:j], ok
+
+
+def open_tape(sym):
+    """The cached tape of the coin when TAPE_CACHE names a directory that holds it, else the decoder of the tick store."""
+    d = os.environ.get("TAPE_CACHE", "")
+    if d and os.path.exists(f"{d}/{sym}.npz"):
+        return CachedTape(f"{d}/{sym}.npz")
+    return CoinTape2(sym)
 
 
 # ---------------------------------------------------------------------------------------------- the watchlist
@@ -760,8 +878,9 @@ T_END = (DAY1 + 1) * DAY_MS - 700_000          # the last instant a window may e
 def coin_job(job):
     """One coin: the fit-history windows (H, the burst windows of coin_fit) under every kernel lever + the armed windows (T, <= 2 h each, the whole armed time of the coin) under the selectors / levers of RUNS.
     -> (window rows, trade rows, armed intervals)."""
-    sym, coin, A, ev, rank_c, only = job
-    tape = CoinTape2(sym)
+    sym, coin, A, ev, rank_c, only = job[:6]
+    AK = job[6] if len(job) > 6 else None                  # depth_sig of every burst in the sigma of each KAL_SET setting (stage attrs_kal): the ladder of a "ladder in its own sigma" row
+    tape = open_tape(sym)
     n = len(A)
     t_first, t_last, depth, cls = A[:, AI["t_first"]], A[:, AI["t_last"]], A[:, AI["depth_sig"]], A[:, AI["cls"]]
     tk, tx, half = ev["tk"], ev["tx"], ev["half"]
@@ -845,6 +964,13 @@ def coin_job(job):
             if fam == "T" and si not in masks:
                 continue
             lv_ = LEVERS[li]
+            lad_use = ladder
+            if lv_["own"]:
+                if AK is None:
+                    continue
+                lad_use = ladder_of(AK[:, KAL_SET.index(lv_["kal"])][kn])
+                if lad_use is None:
+                    continue
             if lv_["kal"] is None:
                 yk, ck, sgk, sofk = y, c, sg, soff
             else:
@@ -854,8 +980,8 @@ def coin_job(job):
                 yk, ck, sgk, sofk = kc[lv_["kal"]]
             actk = masks[si] if fam == "T" else ones
             if lv_["gate"] is not None:
-                actk, sofk = apply_gate(lv_["gate"], actk, sofk, yk, sgk, w0, ns, tk, ev["side"])
-            rows = run_cfg(t, p, cn, i0, i1, w0, yk, ck, sgk, actk, sofk, sec, ladder, tick, lv_, tcs)
+                actk, sofk = apply_gate(lv_["gate"], actk, sofk, yk, sgk, w0, ns, tk, ev["side"], lad_use)
+            rows = run_cfg(t, p, cn, i0, i1, w0, yk, ck, sgk, actk, sofk, sec, lad_use, tick, lv_, tcs)
             if rows is None:
                 wins[wi] = wins[wi][:5] + (3,) + wins[wi][6:]
                 continue
@@ -864,6 +990,68 @@ def coin_job(job):
     W = np.array(wins, dtype=np.float64).reshape(-1, len(WCOLS))
     T = np.concatenate(trades) if trades else np.zeros((0, len(TCOLS)))
     return W, T, np.array(armed_iv, dtype=np.float64).reshape(-1, 4)
+
+
+def window_spans(A, tk, rank_c):
+    """The tape spans [D - WARM, wend + TIMEOUT + 60 s] of every window of one coin (the history windows of every burst and the armed windows), merged into disjoint stretches [(a, b)]."""
+    t_first, t_last = A[:, AI["t_first"]], A[:, AI["t_last"]]
+    sp = [(float(t_first[k] - PRE - cf.WARM), float(t_last[k] + POST + cf.TIMEOUT + 60_000)) for k in range(len(A))]
+    sp += [(float(D0 - cf.WARM), float(E + cf.TIMEOUT + 60_000)) for D0, E in build_windows(tk, rank_c, T_END)]
+    sp.sort()
+    out = []
+    for a, b in sp:
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return [(int(a), int(b)) for a, b in out]
+
+
+def _cache_coin(job):
+    sym, A, tk, rank_c, outd = job
+    tape = CoinTape2(sym)
+    spans = window_spans(A, tk, rank_c)
+    ts, ps, qs, off, miss = [], [], [], [0], set()
+    for a, b in spans:
+        for d in range(int(a // DAY_MS), int((b - 1) // DAY_MS) + 1):
+            if tape.day(d) is None:
+                miss.add(d)
+        t, pe8, nv, _ = tape.slice2(a, b, need_a=a)
+        ts.append(t)
+        ps.append(pe8)
+        qs.append(nv)
+        off.append(off[-1] + len(t))
+    t = np.concatenate(ts) if ts else np.zeros(0, np.int64)
+    np.savez_compressed(f"{outd}/{sym}.npz", a=np.array([x[0] for x in spans], np.int64), b=np.array([x[1] for x in spans], np.int64), off=np.array(off, np.int64), t=t,
+                        pe8=np.concatenate(ps) if ps else np.zeros(0, np.int64), nv=np.concatenate(qs) if qs else np.zeros(0), miss=np.array(sorted(miss), np.int64))
+    return sym, len(spans), len(t)
+
+
+def stage_tape_cache(attrs_path, events_path, watch_path, outd):
+    """The decoded tape of every coin of the run over its window stretches (history windows + armed windows), once; a run with TAPE_CACHE=<outd> reads it instead of the tick store."""
+    M, asyms, df, rank, widx = build_ctx(attrs_path, events_path, watch_path)
+    os.makedirs(outd, exist_ok=True)
+    coins = np.unique(M[:, AI["coin"]]).astype(int)
+    coins = [c for c in coins if int((M[:, AI["coin"]] == c).sum()) >= MINKNOWN + 1]
+    jobs = []
+    for c in coins:
+        sym = str(asyms[c])
+        g = df[df["sym"] == sym].sort_values("tx_ms")
+        tk = np.sort(((g["minute"].to_numpy().astype(np.int64) + 1) * 60_000).astype(np.int64))
+        jobs.append((sym, M[M[:, AI["coin"]] == c], tk, rank[:, widx[sym]] if sym in widx else np.zeros(NH, np.int16), outd))
+    only = os.environ.get("ONLY_SYMS", "")
+    if only:
+        jobs = [j for j in jobs if j[0] in set(only.split(","))]
+    jobs.sort(key=lambda j: -len(j[1]))
+    t0 = time.time()
+    n_sp = n_pr = 0
+    with mp.Pool(8) as pool:
+        for k, (sym, a, b) in enumerate(pool.imap_unordered(_cache_coin, jobs, chunksize=1)):
+            n_sp += a
+            n_pr += b
+            if k % 20 == 0:
+                print(f"{k + 1} / {len(jobs)} coins, {n_pr} prints, {time.time() - t0:.0f} s", flush=True)
+    print(f"tape cache: coins {len(jobs)}, stretches {n_sp}, prints {n_pr}, wall {time.time() - t0:.0f} s", flush=True)
 
 
 def build_ctx(attrs_path, events_path, watch_path):
@@ -879,6 +1067,8 @@ def build_ctx(attrs_path, events_path, watch_path):
 
 def stage_run(attrs_path, events_path, watch_path, outd, shard, nsh, only=""):
     M, asyms, df, rank, widx = build_ctx(attrs_path, events_path, watch_path)
+    kpath = os.environ.get("ATTRS_KAL", "")
+    MK = np.load(kpath)["K"] if kpath else None                # (len(M), len(KAL_SET)), the row order of M
     coins = np.unique(M[:, AI["coin"]]).astype(int)
     cnt = {c: int((M[:, AI["coin"]] == c).sum()) for c in coins}
     coins = [c for c in coins if cnt[c] >= MINKNOWN + 1]
@@ -902,7 +1092,7 @@ def stage_run(attrs_path, events_path, watch_path, outd, shard, nsh, only=""):
         ev = dict(tk=((g["minute"].to_numpy().astype(np.int64) + 1) * 60_000).astype(np.int64), tx=g["tx_ms"].to_numpy().astype(np.int64), half=g["half_s"].to_numpy().astype(np.float64), side=g["side"].to_numpy().astype(np.int64))
         order = np.argsort(ev["tk"], kind="stable")
         ev = {k: v[order] for k, v in ev.items()}
-        W, T, I = coin_job((sym, c, A, ev, rank[:, widx[sym]] if sym in widx else np.zeros(NH, np.int16), only))
+        W, T, I = coin_job((sym, c, A, ev, rank[:, widx[sym]] if sym in widx else np.zeros(NH, np.int16), only, None if MK is None else MK[M[:, AI["coin"]] == c]))
         if len(T):
             T = T.copy()
             T[:, 0] += off
@@ -925,6 +1115,75 @@ def _run_shard(args):
     stage_run(*args)
 
 
+def _kal_coin(job):
+    sym, idx, side, te, pe = job
+    tape = cf.CoinTape(sym)
+    out = np.full((len(idx), len(KAL_SET)), np.nan)
+    for k in range(len(idx)):
+        a, b = te[k] - cf.WARM, te[k] + 601_000
+        t, pe8, ok = tape.slice(a, b, need_a=te[k] - 1000)
+        if len(t) < 100 or not ok:
+            continue
+        p = pe8.astype(np.float64) / 1e8
+        w0 = (int(a) // STEP) * STEP
+        ns = (int(te[k]) + 601_000 - w0) // STEP
+        u = (int(te[k]) - cf.LAT - w0) // STEP
+        for j, (g, w) in enumerate(KAL_SET):
+            y, c, sg = grid_filter2(t, p, float(w0), ns, g, float(w))
+            D = side[k] * (c[u] - pe[k])
+            if D > 0 and sg[u] == sg[u]:
+                out[k, j] = D / sg[u]
+    return idx, out
+
+
+def stage_attrs_kal(attrs_path, out_path):
+    """depth_sig of every burst of attrs.npz recomputed in the Kalman centre and the MAD sigma of each KAL_SET setting (the burst's own filter, the same instant and tape as coin_fit.burst_attrs): the ladder of a Kalman row in its OWN sigma
+    (turbo-critic L4 item 9). Only the bursts that have a base depth_sig are computed. Also checks the base setting (0.05, 1800) against the stored depth_sig."""
+    z = np.load(attrs_path, allow_pickle=True)
+    M, syms = z["M"], z["syms"]
+    ok = np.isfinite(M[:, AI["depth_sig"]])
+    jobs = []
+    for c in np.unique(M[:, AI["coin"]]).astype(int):
+        ix = np.nonzero((M[:, AI["coin"]] == c) & ok)[0]
+        if len(ix):
+            jobs.append((str(syms[c]), ix, M[ix, AI["side"]], M[ix, AI["t_ext"]], M[ix, AI["p_ext"]]))
+    jobs.sort(key=lambda j: -len(j[1]))
+    t0 = time.time()
+    K = np.full((len(M), len(KAL_SET)), np.nan)
+    with mp.Pool(8) as pool:
+        for ix, o in pool.imap_unordered(_kal_coin, jobs, chunksize=1):
+            K[ix] = o
+    # the check of the machinery: the base setting through grid_filter2 at the first burst of the largest coins equals the stored depth_sig
+    ix0 = np.nonzero(ok)[0][:200]
+    chk = _kal_check(M, syms, ix0)
+    np.savez_compressed(out_path, K=K, kal=np.array([f"{g}/{w}" for g, w in KAL_SET]))
+    fin = np.isfinite(K)
+    print(f"attrs_kal: bursts with a base depth {int(ok.sum())}; finite per setting {fin.sum(axis=0).tolist()}; base setting through grid_filter2 vs stored depth_sig on {chk[0]} bursts: max |diff| {chk[1]:.3e}; wall {time.time() - t0:.0f} s", flush=True)
+
+
+def _kal_check(M, syms, ix):
+    d, n = 0.0, 0
+    tapes = {}
+    for k in ix:
+        sym = str(syms[int(M[k, AI["coin"]])])
+        tape = tapes.setdefault(sym, cf.CoinTape(sym))
+        te, pe, side = M[k, AI["t_ext"]], M[k, AI["p_ext"]], M[k, AI["side"]]
+        a, b = te - cf.WARM, te + 601_000
+        t, pe8, okk = tape.slice(a, b, need_a=te - 1000)
+        if len(t) < 100 or not okk:
+            continue
+        p = pe8.astype(np.float64) / 1e8
+        w0 = (int(a) // STEP) * STEP
+        ns = (int(te) + 601_000 - w0) // STEP
+        u = (int(te) - cf.LAT - w0) // STEP
+        y, c, sg = grid_filter2(t, p, float(w0), ns, 0.05, 1800.0)
+        D = side * (c[u] - pe)
+        if D > 0 and sg[u] == sg[u]:
+            d = max(d, abs(D / sg[u] - M[k, AI["depth_sig"]]))
+            n += 1
+    return n, d
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "watch":
@@ -937,6 +1196,10 @@ if __name__ == "__main__":
             n = 8
             with mp.Pool(n) as pool:
                 pool.map(_run_shard, [(attrs, events, watch, outd, s, n) for s in range(n)])
+    elif cmd == "tape_cache":
+        stage_tape_cache(*sys.argv[2:6])
+    elif cmd == "attrs_kal":
+        stage_attrs_kal(sys.argv[2], sys.argv[3])
     elif cmd == "agg":
         import levers_agg
         levers_agg.main(sys.argv[2:])

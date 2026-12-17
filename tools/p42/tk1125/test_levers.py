@@ -301,3 +301,76 @@ def test_gate_burst_side_and_moving():
     assert a2[2999] == 0 and a2[3100] == 1                                  # the range of 60 s = 30 -> 300 sigma from the move on, a flat tape is not armed
     a3, _ = lv.apply_gate((True, 30.0), act, np.zeros(ns + 1, np.int8), y, sg, w0, ns, tk, side)
     assert a3[1500] == 0 and a3[3100] == 1
+
+
+# ---------------------------------------------------------------------------------------------- TK-1125 item 9 (turbo-critic L4): cool-down, side stop, gate units, own-sigma ladder
+IDX["cool"], IDX["sidestop"] = 13, 14
+
+
+def test_kernel_with_the_two_new_zero_settings_equals_the_old_one():
+    for seed in range(3):
+        t, p = random_tape(seed)
+        w0 = int(t[0] // 1000) * 1000
+        ns = int((t[-1] - w0) // 1000) - 700
+        y, c, sg = cf.grid_filter(t, p, w0, ns)
+        i0 = int(np.searchsorted(t, w0 + 1_000_000))
+        i1 = int(np.searchsorted(t, w0 + ns * 1000 - 100_000))
+        ladder = np.array([5.0, 12.0, 30.0, 70.0, 150.0])
+        cn = np.concatenate([[0.0], np.cumsum(np.ones(len(t)))])
+        act = np.ones(len(c), np.int8)
+        soff = lv.run_flags(y, c, sg, lv.RUN_SECONDS)
+        send, smin, smax = lv.second_arrays(t, p, float(w0), 4.0, len(c))
+        for mode in (0, 1):
+            o_old, o_new = np.zeros((20000, 11)), np.zeros((20000, 11))
+            p13 = prm()[:13].copy()
+            n1 = lv.machines2(t, p, cn, i0, i1, w0, y, c, sg, act, soff, send, smin, smax, ladder, 0.01, mode, 1.0, 0.0, 0, 0, p13, o_old, 0)
+            n2 = lv.machines2(t, p, cn, i0, i1, w0, y, c, sg, act, soff, send, smin, smax, ladder, 0.01, mode, 1.0, 0.0, 0, 0, prm(), o_new, 0)
+            assert n1 == n2 and n1 > 0 and np.array_equal(o_old[:n1], o_new[:n2]), (seed, mode)
+
+
+def test_rearm_cooldown_after_a_break_exit():
+    # a 12-s cycle: 7 s at 97.5 (the buy rung at 98.00 fills at the first print, then the 5-s time-out exit), 5 s at 98.5 (the rung is placed again), the centre stays near 100
+    t, p = make_tape([(3_600_000, 97.0)] + [(3_600_000 + 1000 * k, 97.5 if k % 12 < 7 else 98.5) for k in range(1, 49)])
+    buys = lambda tr: sorted([x for x in tr if x[1] == 1], key=lambda x: x[3])
+    base = buys(run2(t, p, [100.0], 0, 1.0, timeout=5000.0))
+    c20 = buys(run2(t, p, [100.0], 0, 1.0, timeout=5000.0, cool=20_000.0))
+    cw = buys(run2(t, p, [100.0], 0, 1.0, timeout=5000.0, cool=-1.0))
+    assert len(base) == 5 and all(x[7] == 2 for x in base[:-1])             # the rung re-arms at once after every time-out exit: fills at 0, 12, 24, 36, 48 s
+    assert [x[3] - 3_600_000 for x in c20] == [0, 36_000] and c20[1][3] - c20[0][5] >= 20_000      # 20 s off after the first break exit at +6 s: the fills at 12 and 24 s are skipped; the second exit at +42 s keeps it off at 48 s
+    assert len(cw) == 1 and cw[0][3] == base[0][3]                          # the price never comes back to the centre inside the window: the rung stays off
+    cv = buys(run2(t, p, [100.0], 1, 1.0, timeout=5000.0, cool=-1.0))      # the virtual rung too: never more than without the cool-down
+    cv0 = buys(run2(t, p, [100.0], 1, 1.0, timeout=5000.0))
+    assert len(cv) <= len(cv0) and len(cv) <= 1
+
+
+def test_side_stop_past_the_deepest_rung_is_one_price_level_for_every_rung():
+    t, p = make_tape([(3_600_000, 97.0), (3_600_300, 96.9), (3_600_500, 96.8)])
+    for ladder in ([100.0], [50.0, 100.0]):
+        base = [x for x in run2(t, p, ladder, 0, 1.0) if x[1] == 1]
+        st = [x for x in run2(t, p, ladder, 0, 1.0, sidestop=1.25) if x[1] == 1]    # level = centre - 1.25 x 100 x 0.02 = 97.5; the print 96.9 is past it -> the market order arrives at +304 ms
+        assert len(base) == len(ladder) and all(x[7] == 3 for x in base)
+        assert len(st) == len(ladder) and all(x[7] == 5 and x[5] == 3_600_500 and abs(x[6] - 96.8) < 1e-9 for x in st), st
+    keep = [x for x in run2(t, p, [100.0], 0, 1.0, sidestop=1.01) if x[1] == 1]      # level 97.98: already past at the fill print itself; stopd = 0.02 x ... still a stop
+    assert len(keep) == 1
+
+
+def test_gate_units_rung_distance_and_rest_range():
+    ns = 4000
+    w0 = 0
+    y = np.full(ns + 1, 100.0)
+    y[:3000] += 0.1 * (np.arange(3000) % 2)                               # rest: a 60-s range of 0.1
+    y[3000:] = 100.0 + 0.5 * np.arange(ns + 1 - 3000)                     # from 3000 s a move of 30 per minute
+    sg = np.full(ns + 1, 0.1)
+    act = np.ones(ns + 1, np.int8)
+    tk, side = np.array([], dtype=np.int64), np.array([], dtype=np.int64)
+    lad = np.array([50.0, 100.0])                                         # rung 1 = 50 sigma = 5.0 in price
+    a1, _ = lv.apply_gate((False, 1.0, 1), act, np.zeros(ns + 1, np.int8), y, sg, w0, ns, tk, side, lad)
+    assert a1[2500] == 0 and a1[3005] == 0 and a1[3100] == 1               # 0.1 and 2.5 are under 5.0, 30 is over
+    a2, _ = lv.apply_gate((False, 3.0, 2), act, np.zeros(ns + 1, np.int8), y, sg, w0, ns, tk, side)
+    assert a2[2500] == 0 and a2[3100] == 1 and a2[200] == 0                # at rest r = 0.1 < 3 x 0.1; no rest range before 300 s -> not armed
+
+
+def test_own_sigma_levers_are_listed_with_their_setting():
+    own = [l for l in lv.LEVERS if l["own"]]
+    assert len(own) == len(lv.KAL_SET) == 8 and all(l["kal"] in lv.KAL_SET for l in own)
+    assert len(lv.RUNS) == len(set(lv.RUNS)) and lv.RUNS.index(("H", -1, lv.N_LEV_V1)) > lv.RUNS.index(("T", lv.MAIN_SEL, lv.N_LEV_V1 - 1))

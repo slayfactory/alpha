@@ -1,0 +1,11 @@
+family,decisions,decisions_with_a_removed_fill,removed_fill_decision_pairs,removed_base_fill_decision_pairs,distinct_setting_fills_removed,distinct_base_fills_removed,choice_changed,no_close_time,beat_unguarded,beat_guarded,coins,ge5_beat_unguarded,ge5_beat_guarded
+exit clock (close at once if not back within T),382,0,0,0,0,0,0,0,9,9,65,7,7
+exit clock with the side standing aside after a break exit,382,0,0,0,0,0,0,0,10,10,65,6,6
+exit target and hold,382,0,0,0,0,0,0,0,19,19,65,13,13
+stops,382,0,0,0,0,0,0,0,6,6,65,5,5
+ladder depth,462,0,0,0,0,0,0,0,35,35,68,23,23
+"Kalman gain / sigma window, ladder in its own sigma",548,0,0,0,0,0,0,0,39,39,75,27,27
+"arming gate (burst side, moving)",382,0,0,0,0,0,0,0,8,8,65,5,5
+re-arm of a rung,382,0,0,0,0,0,0,0,12,12,65,9,9
+return reaction,382,0,0,0,0,0,0,0,13,13,65,9,9
+cancel-and-exit,382,0,0,0,0,0,0,0,5,5,65,2,2

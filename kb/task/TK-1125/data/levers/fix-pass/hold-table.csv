@@ -1,0 +1,5 @@
+part,fills,usd,episodes,coins
+exit within 10 s of the fill (not a time-out),1879,13145.262717447706,289,68
+maker / arming exit after 10 s (slow return),3527,31339.097769866697,395,85
+time-out above zero,1064,7939.645102253133,306,85
+time-out below zero (the tails),2063,-35658.09641610386,381,88
