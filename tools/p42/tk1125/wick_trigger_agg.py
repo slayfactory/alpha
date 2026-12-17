@@ -1,7 +1,8 @@
 """TK-1125 wick-only v3 (the entry trigger): the tables of the `agg` stage (see `wick_trigger.py` for the rows and the two nulls). One row per COIN; no total is a headline, no average is a result: the headline is a COUNT OF COINS.
 Per coin: the v3 headline row (ladder A, 1-s range jump above the coin's own prior-30-min q99), the v2 gate headline (ladder A, 1-s range >= 1.5 sigma), the always-armed control A and the stored base's deep fills (rung >= 38 sigma),
 compared on the SAME episodes; the family shuffle (v2's null: a random row of the 8 rows per episode) and the timing shuffle (the armed state rolled over the selector seconds of every window), 1 000 draws each;
-the same for the last two months (fills with an entry from 14.09.2026).
+the same for the last two months (fills with an entry from 14.09.2026). A DRAW COUNTS ONLY WHEN IT FILLS (the verifier's rule from v2): per-coin quantiles over the draws with a fill, the
+count-of-coins nulls add a coin to a draw only if that coin's draw filled.
 Usage: python wick_trigger.py agg <attrs.npz> <events.npz> <watch.npz> <run dir> <kb out dir> [<v2 kb dir>]"""
 import os
 import sys
@@ -66,12 +67,34 @@ def episode_data(F):
 
 
 def pct(a):
+    """p5 / p50 / p95 of the draws; NaN when there is no draw."""
+    if len(a) == 0:
+        return float("nan"), float("nan"), float("nan")
     return float(np.percentile(a, 5)), float(np.percentile(a, 50)), float(np.percentile(a, 95))
 
 
+def filled_stats(tot, nfill, obs):
+    """The null of one coin from its draws: quantiles of $ over the draws that FILLED only, the share of draws that filled, the share of filled draws with $ >= the observed."""
+    f = np.asarray(nfill) > 0
+    p5, p50, p95 = pct(np.asarray(tot)[f])
+    return p5, p50, p95, float(f.mean()), (float((np.asarray(tot)[f] >= obs - 1e-9).mean()) if f.any() else float("nan"))
+
+
+def count_null(draws, base):
+    """Counts of coins per draw: draws = [(tot (N,), nfill (N,)) per coin], base = the coins' base $. A coin is added to a draw ONLY WHEN that draw filled -> (coins up (N,), coins above the base (N,))."""
+    up = np.zeros(N_DRAWS, int)
+    beat = np.zeros(N_DRAWS, int)
+    for (tot, nf), b in zip(draws, base):
+        f = np.asarray(nf) > 0
+        up += (f & (np.asarray(tot) > TOL))
+        beat += (f & (np.asarray(tot) > b + TOL))
+    return up, beat
+
+
 def coin_table(res, timing, period):
-    """The per-coin table of one period."""
+    """The per-coin table of one period -> (table, {(tag, kind): (draws per coin with observed fills, base $ of those coins)} for the count-of-coins nulls)."""
     rows = []
+    cn = {}
     for j, sym in enumerate(sorted(res)):
         ks, U, NF, DU = res[sym]
         E = len(ks)
@@ -90,22 +113,29 @@ def coin_table(res, timing, period):
             r[f"deep_on_{nm}"] = float(DU["A"][m].sum())
         rng = np.random.default_rng([SEED, period, j])
         for tag, ids in (("v3", wt.TRIG_IDS), ("v2", wt.V2_GATE_IDS)):
-            Pm = U[:, list(ids)]
+            Pm, Nm = U[:, list(ids)], NF[:, list(ids)]
             idx = rng.integers(0, len(ids), (N_DRAWS, E))
-            tot = Pm[np.arange(E)[None, :], idx].sum(axis=1)
-            p5, p50, p95 = pct(tot)
-            obs = r[f"{tag}_usd"]
-            r.update({f"{tag}_fam_p5": p5, f"{tag}_fam_p50": p50, f"{tag}_fam_p95": p95, f"{tag}_fam_share_ge": float((tot >= obs - 1e-9).mean())})
+            rr = np.arange(E)[None, :]
+            tot, nf = Pm[rr, idx].sum(axis=1), Nm[rr, idx].sum(axis=1)
+            p5, p50, p95, fs, sh = filled_stats(tot, nf, r[f"{tag}_usd"])
+            r.update({f"{tag}_fam_p5": p5, f"{tag}_fam_p50": p50, f"{tag}_fam_p95": p95, f"{tag}_fam_fill_share": fs, f"{tag}_fam_share_ge": sh})
+            if r[f"{tag}_fills"] > 0:
+                cn.setdefault((tag, "fam"), ([], []))
+                cn[(tag, "fam")][0].append((tot, nf))
+                cn[(tag, "fam")][1].append(r["base_usd"])
         for tag, sid in (("v3", wt.ID_HEAD), ("v2", wt.ID_V2_HEAD)):
             a = timing.get((sym, sid))
-            obs = r[f"{tag}_usd"]
             if a is None:
-                a = np.zeros(N_DRAWS)
-            p5, p50, p95 = pct(a)
-            r.update({f"{tag}_tim_p5": p5, f"{tag}_tim_p50": p50, f"{tag}_tim_p95": p95, f"{tag}_tim_share_ge": float((a >= obs - 1e-9).mean())})
+                a = (np.zeros(N_DRAWS), np.zeros(N_DRAWS))
+            p5, p50, p95, fs, sh = filled_stats(a[0], a[1], r[f"{tag}_usd"])
+            r.update({f"{tag}_tim_p5": p5, f"{tag}_tim_p50": p50, f"{tag}_tim_p95": p95, f"{tag}_tim_fill_share": fs, f"{tag}_tim_share_ge": sh})
+            if r[f"{tag}_fills"] > 0:
+                cn.setdefault((tag, "tim"), ([], []))
+                cn[(tag, "tim")][0].append(a)
+                cn[(tag, "tim")][1].append(r["base_usd"])
         rows.append(r)
     T = pd.DataFrame(rows)
-    return T.sort_values(["v3_eps", "coin"], ascending=[False, True]).reset_index(drop=True)
+    return T.sort_values(["v3_eps", "coin"], ascending=[False, True]).reset_index(drop=True), cn
 
 
 def cmp(a, b):
@@ -114,17 +144,26 @@ def cmp(a, b):
     return up, dn, len(d) - up - dn, binom_two_sided(up, dn)
 
 
-def head_counts(T):
-    """The headline counts of one period: for the v3 and the v2 head row and the control: coins with fills, up, down, above the family p95, above the timing p95; and the v3 row against the others on the same episodes."""
+def head_counts(T, cn):
+    """The headline counts of one period: for the v3 and the v2 head row and the control: coins with fills, up, down, beat the coin's own base, above the family / timing p95 of the FILLED draws, and the count-of-coins nulls
+    (a coin is added to a draw only when its draw filled); then the v3 row against the others on the same episodes."""
     rows = []
     for tag, nm in (("v3", "v3 headline: ladder A, 1-s range jump above the coin's own q99"), ("v2", "v2 gate headline: ladder A, 1-s range >= 1.5 sigma"), ("ctrl", "control: ladder A always armed")):
         h = T[T[f"{tag}_fills"] > 0]
-        r = dict(row=nm, coins_with_fills=len(h), up=int((h[f"{tag}_usd"] > TOL).sum()), down=int((h[f"{tag}_usd"] < -TOL).sum()))
-        for nl in ("fam", "tim"):
-            if tag != "ctrl":
+        r = dict(row=nm, coins_with_fills=len(h), up=int((h[f"{tag}_usd"] > TOL).sum()), down=int((h[f"{tag}_usd"] < -TOL).sum()), beat_base=int((h[f"{tag}_usd"] > h["base_usd"] + TOL).sum()))
+        if tag != "ctrl":
+            for nl in ("fam", "tim"):
                 r[f"above_{nl}_p95"] = int((h[f"{tag}_usd"] > h[f"{tag}_{nl}_p95"] + 1e-9).sum())
                 r[f"below_{nl}_p5"] = int((h[f"{tag}_usd"] < h[f"{tag}_{nl}_p5"] - 1e-9).sum())
+                r[f"never_fills_{nl}"] = int(h[f"{tag}_{nl}_p95"].isna().sum())
+                r[f"mean_fill_share_{nl}"] = float(h[f"{tag}_{nl}_fill_share"].mean())
                 r[f"mean_share_ge_{nl}"] = float(h[f"{tag}_{nl}_share_ge"].mean())
+                if (tag, nl) in cn:
+                    up, bt = count_null(*cn[(tag, nl)])
+                    for nmk, obs, a in (("up", r["up"], up), ("beat_base", r["beat_base"], bt)):
+                        p5, p50, p95 = pct(a)
+                        r[f"{nmk}_null_{nl}_p5_p50_p95"] = f"{p5:.0f} / {p50:.0f} / {p95:.0f}"
+                        r[f"{nmk}_null_{nl}_draws_ge"] = int((a >= obs).sum())
         rows.append(r)
     C = pd.DataFrame(rows)
     comp = []
@@ -219,12 +258,12 @@ def prep_F(z, df, sym_of):
     return F, n0 - len(F)
 
 
-def timing_dict(z, key):
+def timing_dict(z, key, nkey):
     out = {}
     if "null_sym" not in z.files:
         return out
-    for s, sid, a in zip(z["null_sym"], z["null_sid"], z[key]):
-        out[(str(s), int(sid))] = a
+    for s, sid, a, n in zip(z["null_sym"], z["null_sid"], z[key], z[nkey]):
+        out[(str(s), int(sid))] = (a, n)
     return out
 
 
@@ -253,11 +292,11 @@ def main(argv):
     else:
         rec2 = None
     out = {}
-    for pi, (period, Fp, key) in enumerate((("all", F, "null_all"), ("last 2 months", F[F["t_in"] >= wt.M2_START], "null_m2"))):
+    for pi, (period, Fp, key, nkey) in enumerate((("all", F, "null_all", "null_n_all"), ("last 2 months", F[F["t_in"] >= wt.M2_START], "null_m2", "null_n_m2"))):
         res = episode_data(Fp)
-        timing = timing_dict(z, key)
-        T = coin_table(res, timing, pi)
-        C, K = head_counts(T)
+        timing = timing_dict(z, key, nkey)
+        T, cn = coin_table(res, timing, pi)
+        C, K = head_counts(T, cn)
         R = row_table(res, S_ALL)
         tag = "all" if pi == 0 else "last-2-months"
         T.to_csv(f"{kb}/per-coin{'' if pi == 0 else '-last-2-months'}.csv", index=False)
@@ -282,9 +321,9 @@ def per_coin_md(T):
     for _, r in T.iterrows():
         rows.append({"coin": r["coin"], "episodes": int(r["episodes_any"]), "base: fills, $": _fd(r["base_fills"], r["base_usd"]),
                      "v3: fills, $": "" if r["v3_fills"] == 0 else _fd(r["v3_fills"], r["v3_usd"]),
-                     "v3 timing null p5 / p95": "" if r["v3_fills"] == 0 else f"{r['v3_tim_p5']:.0f} / {r['v3_tim_p95']:.0f}",
+                     "v3 timing null p5 / p95 (share of draws that filled)": "" if r["v3_fills"] == 0 else f"{r['v3_tim_p5']:.0f} / {r['v3_tim_p95']:.0f} ({r['v3_tim_fill_share']:.2f})",
                      "v2 gate: fills, $": "" if r["v2_fills"] == 0 else _fd(r["v2_fills"], r["v2_usd"]),
-                     "v2 timing null p5 / p95": "" if r["v2_fills"] == 0 else f"{r['v2_tim_p5']:.0f} / {r['v2_tim_p95']:.0f}",
+                     "v2 timing null p5 / p95 (share of draws that filled)": "" if r["v2_fills"] == 0 else f"{r['v2_tim_p5']:.0f} / {r['v2_tim_p95']:.0f} ({r['v2_tim_fill_share']:.2f})",
                      "control A: fills, $": "" if r["ctrl_fills"] == 0 else _fd(r["ctrl_fills"], r["ctrl_usd"]),
                      "on v3's episodes: v3 / v2 / control / base-deep $": "" if r["v3_fills"] == 0 else f"{r['v3_on_v3eps']:.0f} / {r['v2_on_v3eps']:.0f} / {r['ctrl_on_v3eps']:.0f} / {r['deep_on_v3eps']:.0f}"})
     return md(pd.DataFrame(rows))
@@ -296,7 +335,7 @@ def write_report(kb, out, ws, rec, rec2, Wr, dropped):
          "(live centre target, no time-out). Rows, trigger and nulls: `tools/p42/tk1125/wick_trigger.py`. Headline row fixed before the run: ladder A (40 / 55 / 80 sigma), 1-s range jump above the coin's own prior-30-min q99; 8 trigger rows in all.\n"]
     for period, (T, C, K, R) in out.items():
         L.append(f"\n## Counts of coins, {'12.12.2025 - 13.11.2026' if period == 'all' else '14.09 - 13.11.2026'}\n")
-        L.append(md(C, {"mean_share_ge_fam": "{:.3f}", "mean_share_ge_tim": "{:.3f}"}))
+        L.append(md(C, {f"mean_{k}_{nl}": "{:.3f}" for k in ("share_ge", "fill_share") for nl in ("fam", "tim")}))
         L.append("\nThe v3 headline against the others, per coin, on the same episodes (above = coins where v3 earns more; ties within 0.005 $):\n")
         L.append(md(K, {"p_two_sided": "{:.4f}"}))
         L.append("\nEvery row, counts of coins (the row against the v2 head, the always-armed control of its ladder and the base's same-depth fills, on the row's own episodes):\n")

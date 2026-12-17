@@ -196,3 +196,17 @@ def test_episode_data():
     assert ks.tolist() == [0, 1] and U[:, 0].tolist() == [1.0, -3.0] and U[:, 3].tolist() == [2.0, 4.0] and NF[:, 3].tolist() == [1, 1]
     assert DU["A"].tolist() == [0.0, -3.0]                                                     # the base's fills at >= 38 sigma only (setting 0)
     assert DU["B"].tolist() == [0.0, 0.0] and res["B"][3]["B"].tolist() == [5.0]                  # the B threshold is 52 sigma: the 50-sigma fill is not deep for a B row
+
+
+def test_a_draw_counts_only_when_it_fills():
+    n = wta.N_DRAWS
+    tot = np.zeros(n)
+    nf = np.zeros(n)
+    tot[:10], nf[:10] = 5.0, 1                                                                 # 10 draws filled and earned 5 $, the others are empty (0 $, 0 fills)
+    up, beat = wta.count_null([(tot, nf)], [-10.0])                                            # the coin's base lost 10 $: the v2 null counted all n empty draws as a beat
+    assert int(up.sum()) == 10 and int(beat.sum()) == 10 and up.shape == (n,)
+    p5, p50, p95, fs, sh = wta.filled_stats(tot, nf, 5.0)
+    assert (p5, p50, p95) == (5.0, 5.0, 5.0) and abs(fs - 10 / n) < 1e-12 and sh == 1.0       # quantiles over the 10 filled draws only
+    assert np.isnan(wta.filled_stats(np.zeros(n), np.zeros(n), 1.0)[2])                         # never fills: no quantile, no comparison
+    up2, beat2 = wta.count_null([(tot, nf), (np.full(n, 3.0), np.ones(n))], [-10.0, 4.0])      # a second coin that always fills: above zero in every draw, never above its base 4 $
+    assert up2.min() == 1 and up2[:10].tolist() == [2] * 10 and int(beat2.sum()) == 10

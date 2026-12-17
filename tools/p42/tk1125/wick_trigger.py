@@ -14,7 +14,8 @@ HEADLINE row (fixed before the run) = ladder A, 1-s range jump above the coin's 
 
 Null: (1) FAMILY shuffle as in v2 (a random row of the 8 trigger rows per episode, 1 000 draws); (2) TIMING shuffle for the headline row and for the v2 headline row (1 000 draws): in every window the armed state is rolled
 circularly over the seconds of the selector (the armed share inside the selector and the length of every armed stretch stay, the link to the burst is cut), the kernel is rerun. Fills of the last two months (14.09 - 13.11.2026)
-are counted in the same draws.
+are counted in the same draws. A DRAW COUNTS ONLY WHEN IT FILLS (verifier of v2: an empty draw counted as a beat on a coin whose base lost money, about 1.55 coins a draw): the per-coin quantiles are over the draws with at
+least one fill, the count-of-coins nulls add a coin to a draw only if that coin's draw filled; the share of empty draws is reported.
 Seen data only (the days of the tick store 2025-12-12 .. 2026-11-13), a DESCRIPTION, NOT a registered trial, no engine."""
 import os
 import sys
@@ -184,7 +185,7 @@ def run_window3(t, p, i0, i1, w0, y, c, sg, sel, ladder, tick, vf, r1, r10, n1, 
 
 
 def null_window(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, states, coin, D, buf, m2_start):
-    """The timing shuffle of one window for the rows of NULL_IDS: N_DRAWS draws -> {setting id: (usd_all (N_DRAWS,), usd_m2 (N_DRAWS,))}."""
+    """The timing shuffle of one window for the rows of NULL_IDS: N_DRAWS draws -> {setting id: (usd_all, usd_m2, fills_all, fills_m2), each (N_DRAWS,)}. The fills are kept: a draw that did not fill is not a result (the verifier's rule)."""
     ns1 = len(c)
     sel_idx = np.flatnonzero(sel)
     m = len(sel_idx)
@@ -204,7 +205,7 @@ def null_window(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, states, coin, D, buf,
         if not state[sel_idx].any():
             continue
         lad = np.array(st["lad"][1], dtype=np.float64)
-        ua, um = np.zeros(N_DRAWS), np.zeros(N_DRAWS)
+        ua, um, na, nm = np.zeros(N_DRAWS), np.zeros(N_DRAWS), np.zeros(N_DRAWS), np.zeros(N_DRAWS)
         for d in range(N_DRAWS):
             act = shift_state(state, sel_idx, offs[d])
             n = wk.machines3(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, st["fs"][fi], vf, st["prm"], nofade, nofade, buf, 0)
@@ -212,8 +213,11 @@ def null_window(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, states, coin, D, buf,
                 r = buf[:n]
                 u = r[:, 8] * POS / 1e4
                 ua[d] = u.sum()
-                um[d] = u[r[:, 3] >= m2_start].sum()
-        out[sid] = (ua, um)
+                na[d] = n
+                m2 = r[:, 3] >= m2_start
+                um[d] = u[m2].sum()
+                nm[d] = int(m2.sum())
+        out[sid] = (ua, um, na, nm)
     return out
 
 
@@ -230,7 +234,7 @@ def coin_job(job):
     retflag = np.nan_to_num(half, nan=1e9) <= lv.HALF_BACK_S
     buf = np.zeros((wo.CAP, 11))
     F, Wr = [], []
-    tot = {sid: (np.zeros(N_DRAWS), np.zeros(N_DRAWS)) for sid in NULL_IDS}
+    tot = {sid: tuple(np.zeros(N_DRAWS) for _ in range(4)) for sid in NULL_IDS}
     tnull = 0.0
     do_null = os.environ.get("NO_NULL", "") == ""
     for D, wend, vf, nk0 in wins:
@@ -271,9 +275,9 @@ def coin_job(job):
             F.append(np.column_stack([np.full(len(rows), coin), np.full(len(rows), D), rows]))
         if do_null:
             t0 = time.time()
-            for sid, (ua, um) in null_window(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, states, coin, D, buf, M2_START).items():
-                tot[sid][0][:] += ua
-                tot[sid][1][:] += um
+            for sid, arrs in null_window(t, p, i0, i1, w0, y, c, sg, sel, tick, vf, states, coin, D, buf, M2_START).items():
+                for j in range(4):
+                    tot[sid][j][:] += arrs[j]
             tnull += time.time() - t0
     Fa = np.concatenate(F) if F else np.zeros((0, len(wo.FCOLS)))
     return sym, Fa, np.array(Wr, dtype=np.float64).reshape(-1, len(WCOLS3)), tot, tape.fallback, tnull
@@ -307,16 +311,15 @@ def stage_run(attrs_path, events_path, watch_path, outd, nproc=8):
             Ws.append(Wr)
             fb += f
             tn += tnull
-            for sid, (ua, um) in tot.items():
-                null_rows.append((sym, sid, ua, um))
+            for sid, arrs in tot.items():
+                null_rows.append((sym, sid) + tuple(arrs))
             print(f"{k + 1} / {len(jobs)} {sym}: windows {len(Wr)}, fills {len(Fa)}, null {tnull:.0f} s, {time.time() - t0:.0f} s", flush=True)
     F = np.concatenate(Fs) if Fs else np.zeros((0, len(wo.FCOLS)))
     Wr = np.concatenate(Ws) if Ws else np.zeros((0, len(WCOLS3)))
     nsym = np.array([r[0] for r in null_rows])
     nsid = np.array([r[1] for r in null_rows], dtype=int)
-    nua = np.array([r[2] for r in null_rows]).reshape(len(null_rows), N_DRAWS)
-    num = np.array([r[3] for r in null_rows]).reshape(len(null_rows), N_DRAWS)
-    np.savez_compressed(f"{outd}/run.npz", F=F, W=Wr, fcols=np.array(wo.FCOLS), wcols=np.array(WCOLS3), settings=np.array([s["name"] for s in SETTINGS]), null_sym=nsym, null_sid=nsid, null_all=nua, null_m2=num)
+    nua, num, nna, nnm = (np.array([r[2 + j] for r in null_rows]).reshape(len(null_rows), N_DRAWS) for j in range(4))
+    np.savez_compressed(f"{outd}/run.npz", F=F, W=Wr, fcols=np.array(wo.FCOLS), wcols=np.array(WCOLS3), settings=np.array([s["name"] for s in SETTINGS]), null_sym=nsym, null_sid=nsid, null_all=nua, null_m2=num, null_n_all=nna, null_n_m2=nnm)
     print(f"run: coins {len(jobs)}, windows {len(Wr)}, fills {len(F)}, settings {len(SETTINGS)}, draws {N_DRAWS}, null wall (sum over coins) {tn:.0f} s, decoder fallbacks {fb}, wall {time.time() - t0:.0f} s", flush=True)
 
 
