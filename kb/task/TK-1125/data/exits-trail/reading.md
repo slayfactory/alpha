@@ -5,7 +5,7 @@ Seen data 12.12.2025 - 13.11.2026, same 8 533 fills as `breaks.py`. Owner words:
 
 ## Per coin (the coin's own setting, chosen at each episode start from its earlier closed fills only, 1 519 options, margin 0 $)
 - Coins where the own choice beat the 600-s base on the later episodes: 34 of 59 (24 lost, 1 equal); coins with >= 5 armed episodes: 24 of 42 (18 lost). Later episodes: 183 up / 132 down / 20 same (of 335).
-- Blind check, a random setting per episode from the same options (200 draws): 22 / 26 / 31 coins beat the base (5th / 50th / 95th percentile); the observed 34 is above all 200 draws. With the 600-s options only: choice 31 of 59, random 18 / 22 / 27.
+- Blind check, a random setting per episode from the same options (200 draws): 22 / 26 / 31 coins beat the base (5th / 50th / 95th percentile); the observed 34 is above all 200 draws, but this is the WEAKER null. The verifier's blind check, the chosen settings SHUFFLED across the episodes (1 000 draws): 30 / 35 / 39 coins beat the base (p5 / p50 / p95), so 34 of 59 sits at the median: the per-coin choice shows no signal over a shuffle. With the 600-s options only: choice 31 of 59, random 18 / 22 / 27.
 - Margin 100 $: 29 of 59 (19 lost). 600-s options only, margin 0: 31 of 59 (26 lost); >= 5 episodes 20 of 42 (21 lost).
 - The risk sits in the no-time-out settings: the choice picks a `noTO` setting in 267 of 335 later episodes. 7 coins have a later episode below -500 $ under their own choice, 0 under the 600-s base. Worst: AINUSDT 26.10.2026 (`noTO T125`, 105 fills) +286 $ base -> -6 990 $;
   NFPUSDT 30.06.2026 (`noTO hold`) -180 -> -5 745 $; ESPORTSUSDT 16.06.2026 -266 -> -2 357 $. With the 600-s options only: no later episode below -500 $.
@@ -22,9 +22,9 @@ Seen data 12.12.2025 - 13.11.2026, same 8 533 fills as `breaks.py`. Owner words:
 - Wick split of the rule rows (`by-wick-*.csv`, `rules-*.csv` columns `wick0..3`): the T75 gain is +304 $ within 2 s of a wick and +1 591 $ farther than 10 min.
 
 ## What works, what not, next
-- Works a little: a target 75 % of the way to the LIVE centre (resting fills only) and a trail armed at half the way after 30 s; both keep +1.7 .. +1.9 k$ of 16.8 k$; 44 (target) and 55 (trail) coins are below their base.
+- Per coin, no setting is up on most coins: the 75 % target (resting fills only) is up on 54 coins, down on 44, equal on 1 (of 99; `per-coin-h600.csv.gz`, option 4); the trail armed at half the way after 30 s is up on 34, down on 55, equal on 10 (option 78). Detail line only, not the headline: the totals over all coins are +1.9 k$ (target) and +1.8 k$ (trail) of 16.8 k$.
 - Does not work: any stop armed in the first seconds or at 10 / 25 % of the way (-2 k$ .. -10 k$); targets past the centre; no time-out in any form as a rule for all coins.
-- The coin's own choice carries a signal the random setting does not (34 vs <= 31 coins), but the 1 519-option choice puts a few coins into a deep no-time-out episode: next count = the choice among the 600-s options with a hard cap on the open loss per episode, and the same choice over >= 40 earlier closed fills.
+- The coin's own choice shows no signal over a shuffle of the chosen settings (34 of 59 at the median of 30 / 35 / 39; the 200-draw random-setting null, 22 / 26 / 31, is the weaker one), and the 1 519-option choice puts a few coins into a deep no-time-out episode: next count = the choice among the 600-s options with a hard cap on the open loss per episode, and the same choice over >= 40 earlier closed fills.
 - Not checked: re-fills of freed rungs (frozen variant, no later fill is simulated), liquidation / margin of positions held for days, queue position of the limit that is re-placed each second, a critic read.
 
 ## Reconcile (all from the stored data, `reconcile.csv`)

@@ -110,7 +110,7 @@ Setting labels: `600s` = cut by the 600-s time-out, `noTO` = no time-out (held t
 
 **Coins where the coin's own choice beat its base on its later episodes: 34 of 59** (lost to it: 24; the same: 1). Of the 42 coins with >= 5 armed episodes that had a later episode: 24 beat their base, 18 lost to it.
 
-Blind check (a random setting per episode from the same options, no fit, 200 draws; same coins, same later episodes): coins beating their base = 22 / 26 / 31 (5th / 50th / 95th percentile of the draws) of 59; with the 600-s options only 18 / 22 / 27; draws with at least the observed 34: 0 of 200.
+Blind check (a random setting per episode from the same options, no fit, 200 draws; same coins, same later episodes): coins beating their base = 22 / 26 / 31 (5th / 50th / 95th percentile of the draws) of 59; with the 600-s options only 18 / 22 / 27; draws with at least the observed 34: 0 of 200. This is the weaker null; the verifier's blind check, the chosen settings shuffled across the episodes (1 000 draws), gives 30 / 35 / 39 coins beating the base (p5 / p50 / p95), so 34 of 59 sits at the median: the per-coin choice shows no signal over a shuffle.
 
 Casebook (episode by episode in time order, every coin): `casebook-all-m0.csv`; coins with >= 5 episodes in `casebook.md`. Other choices: `percoin-all-m100.csv` (margin 100 $), `percoin-600s-m0.csv` (600-s options only). Rule-level sums (the 1 805, wins cut, at a wick vs far): `rules-detail.md`, `rules-h600.csv`, `rules-hend.csv`.
 
