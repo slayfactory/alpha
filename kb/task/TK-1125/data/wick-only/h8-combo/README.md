@@ -41,3 +41,10 @@ Thesis (brief): stacking the pieces that worked on some coins makes one kernel t
 ## Trades-tab layer `wk-h8`
 
 S5 (setting 207) = H6 depth + H1 block, 637 fills (entries 14.09–13.11.2026) exported by `wick_trades_export.py --layers h8` (reconcile to `s5_usd` before any write: max |page − csv| = 0.000000000 $; $ to the cent 637 / 637, page sum = stored $ 637 / 637, a tape print at the exact entry and exit ms 637 / 637; long 333 / short 304; export 31 s). Chosen by the most coins above v2 among the stacks (S5: 21 of 41 in two months, 11 of 26 in the month; S6 13 / 10, S1 5 / 7, S2 6 / 7, S3 4 / 6). Publishing: see the end of this file.
+
+## Publishing
+
+- Layer data (637 fills of S5, setting 207; page sum = stored $ to the cent on 637 of 637) were written to the live page first; the tab `#trades/wk-h8/0` reads `data/runs/wk-h8/trades/index.json` (637 rows, files 1.json … 637.json answer 200).
+- Before publishing the app, the live `TR_RUNS` was read from the served `trades.js` (17 entries: wk-base … wk-h7, the same 17 as master's `App.tsx`); the app was published with all 17 kept plus `wk-h8` = 18 entries (re-read after publishing: 18, last three `wk-h6c`, `wk-h7`, `wk-h8`).
+- Published by `tools/p42/publish.sh --no-restart --sha ba1b80bae` (the merge of master into this branch, which contains master); the script's check: md5 of all 20 uploaded files served by :8090 = git / build; `VERSION` sha = ba1b80bae0e259323757ac3c74ece6a1908de087.
+- The repo `App.tsx` carries master's 17 entries + `wk-h8`; a layer another branch publishes later is merged the same way (read the live list first).
