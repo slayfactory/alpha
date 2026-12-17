@@ -1,0 +1,125 @@
+
+===== set all · the 8 d cells of the rule, by the same-rung stack =====
+  coin-days of the set with >= 1 stacked fill of any rung, either side: 126 of 319; stacked fills 977 of 37022
+  S 8 d, range >= 30 % 60 s before · all                     fills 0
+  S 8 d, range >= 30 % 60 s before · same rung free          fills 0
+  S 8 d, range >= 30 % 60 s before · same rung still open (stacked) fills 0
+  W 8 d, range >= 10 % at the fill · all                     fills    923 cd   125 net/fill +0.641 % [+0.254, +1.005] sum    +591.9 months>0 5/6 last3 +0.455 (492) best-cd 23% best-month 43% top-10 fills 21% B500 +1.73 $ (months>0 4/6) wins 57% big 16%
+  W 8 d, range >= 10 % at the fill · same rung free          fills    871 cd   125 net/fill +0.446 % [+0.095, +0.775] sum    +388.7 months>0 5/6 last3 +0.385 (474) best-cd 13% best-month 30% top-10 fills 32% B500 +1.08 $ (months>0 4/6) wins 55% big 17%
+  W 8 d, range >= 10 % at the fill · same rung still open (stacked) fills     52 cd     9 net/fill +3.907 % [+1.521, +4.639] sum    +203.2 months>0 5/6 last3 +2.305 (18) best-cd 79% best-month 79% top-10 fills 25% B500 +12.59 $ (months>0 5/6) wins 94% big 0%
+
+===== set all (319 coin-days, 2026-06 .. 2026-11) · D buy under, level >= 4 % =====
+  all                                                        fills    680 cd   111 net/fill +0.798 % [+0.183, +1.367] sum    +542.7 months>0 5/6 last3 +1.383 (294) best-cd 17% best-month 35% top-10 fills 33% B500 +1.56 $ (months>0 4/6) wins 48% big 23%
+     same rung free at L 4 ms (the tool's «one fill per rung») fills    645 cd   111 net/fill +0.571 % [-0.066, +1.194] sum    +368.6 months>0 4/6 last3 +1.352 (292) best-cd 25% best-month 48% top-10 fills 49% B500 +0.84 $ (months>0 3/6) wins 45% big 25%
+     same rung still open at L 4 ms (stacked)                fills     35 cd     4 net/fill +4.977 % [+1.246, +5.968] sum    +174.2 months>0 2/6 last3 +5.968 (2) best-cd 92% best-month 93% top-10 fills 31% B500 +14.90 $ (months>0 2/6) wins 97% big 0%
+  1. trim (net / fill %): n | without the best n | without the worst n | without both
+       1 | +0.701 | +0.963 | +0.874
+       2 | +0.627 | +1.100 | +0.968
+       5 | +0.400 | +1.309 | +1.007
+      10 | -0.017 | +1.519 | +0.877
+      20 | -0.594 | +1.971 | +0.996
+      50 | -1.699 | +2.685 | +1.481
+     coin-days with a fill 111, positive 71; coins 64
+  2. where the sum sits: coin-days by the number of the cell's fills on the coin-day (known only after the day)
+     fills 1-3: coin-days 51, fills 95, sum +124.3, net/fill +1.308, positive coin-days 39
+     fills 4-10: coin-days 42, fills 269, sum +204.9, net/fill +0.762, positive coin-days 22
+     fills 11-30: coin-days 16, fills 230, sum +43.0, net/fill +0.187, positive coin-days 8
+     fills 31-inf: coin-days 2, fills 86, sum +170.6, net/fill +1.984, positive coin-days 2
+  3. the ordinal of the fill among the cell's fills of the coin-day (known before the fill)
+     ordinal 1-1                                             fills    111 cd   111 net/fill +0.515 % [-1.206, +1.799] sum     +57.2 months>0 5/6 last3 +0.849 (56) best-cd 15% best-month 96% top-10 fills 125% B500 +1.32 $ (months>0 4/6) wins 37% big 20%
+     ordinal 2-3                                             fills    164 cd    90 net/fill +0.557 % [-0.794, +1.883] sum     +91.4 months>0 4/6 last3 +2.046 (86) best-cd 38% best-month 89% top-10 fills 156% B500 +0.81 $ (months>0 4/6) wins 47% big 25%
+     ordinal 4-10                                            fills    269 cd    60 net/fill +0.921 % [+0.165, +1.630] sum    +247.7 months>0 5/6 last3 +1.187 (121) best-cd 14% best-month 42% top-10 fills 52% B500 +2.02 $ (months>0 4/6) wins 48% big 24%
+     ordinal 11-30                                           fills    110 cd    18 net/fill +1.855 % [+0.193, +3.010] sum    +204.0 months>0 4/6 last3 +1.274 (31) best-cd 49% best-month 48% top-10 fills 46% B500 +5.60 $ (months>0 4/6) wins 55% big 22%
+     ordinal 31-inf                                          fills     26 cd     2 net/fill -2.215 % [-4.529, +2.991] sum     -57.6 months>0 1/6 last3 +nan (0) best-cd n/a best-month n/a top-10 fills n/a B500 -14.50 $ (months>0 1/6) wins 62% big 31%
+  4. the last VISIBLE outcome of the cell on the coin-day (resolved + 4 ms before this fill)
+     no visible outcome yet (resting blind)                  fills    115 cd   111 net/fill +0.371 % [-1.435, +1.784] sum     +42.7 months>0 5/6 last3 +1.031 (59) best-cd 38% best-month 128% top-10 fills 179% B500 +0.32 $ (months>0 5/6) wins 37% big 20%
+     the last visible outcome was a return                   fills    286 cd    69 net/fill +1.247 % [+0.578, +1.819] sum    +356.7 months>0 6/6 last3 +1.416 (105) best-cd 21% best-month 27% top-10 fills 42% B500 +3.32 $ (months>0 6/6) wins 56% big 22%
+     the last visible outcome was a time-out                 fills    279 cd    80 net/fill +0.514 % [-0.421, +1.437] sum    +143.4 months>0 4/6 last3 +1.517 (130) best-cd 45% best-month 83% top-10 fills 93% B500 +0.27 $ (months>0 3/6) wins 44% big 27%
+     no visible time-out so far on the coin-day              fills    188 cd   111 net/fill +0.708 % [-0.668, +1.804] sum    +133.1 months>0 5/6 last3 +0.809 (87) best-cd 32% best-month 92% top-10 fills 94% B500 +1.53 $ (months>0 4/6) wins 43% big 22%
+     >= 1 visible time-out so far (kill rule drops)          fills    492 cd    80 net/fill +0.833 % [+0.197, +1.436] sum    +409.7 months>0 5/6 last3 +1.624 (207) best-cd 25% best-month 38% top-10 fills 38% B500 +1.57 $ (months>0 4/6) wins 49% big 24%
+     >= 2 visible time-outs so far                           fills    327 cd    58 net/fill +0.450 % [-0.284, +1.099] sum    +147.3 months>0 4/6 last3 +0.977 (134) best-cd 50% best-month 55% top-10 fills 94% B500 +0.15 $ (months>0 2/6) wins 44% big 28%
+     no time-out so far AND a return seen (virtual row)      fills     73 cd    36 net/fill +1.238 % [-0.640, +2.891] sum     +90.4 months>0 3/6 last3 +0.343 (28) best-cd 38% best-month 74% top-10 fills 129% B500 +3.44 $ (months>0 3/6) wins 53% big 25%
+  5. the cell's positions of the coin still open at the fill
+     open 0                                                  fills    597 cd   111 net/fill +0.507 % [-0.031, +1.014] sum    +302.7 months>0 5/6 last3 +1.088 (274) best-cd 21% best-month 54% top-10 fills 42% B500 +0.85 $ (months>0 4/6) wins 45% big 24%
+     open 1-2                                                fills     55 cd    30 net/fill +1.802 % [-1.479, +5.011] sum     +99.1 months>0 4/6 last3 +5.428 (20) best-cd 37% best-month 50% top-10 fills 157% B500 +2.58 $ (months>0 4/6) wins 51% big 25%
+     open >= 3                                               fills     28 cd     1 net/fill +5.033 % [+0.000, +5.033] sum    +140.9 months>0 1/6 last3 +nan (0) best-cd 100% best-month 100% top-10 fills 36% B500 +14.74 $ (months>0 1/6) wins 100% big 0%
+     open 0 and no visible time-out so far (flat, not burned) fills    175 cd   111 net/fill +0.521 % [-0.687, +1.428] sum     +91.1 months>0 5/6 last3 +0.619 (79) best-cd 22% best-month 97% top-10 fills 85% B500 +1.47 $ (months>0 4/6) wins 42% big 21%
+     open 0, no time-out so far, range 60 s before < 10 %    fills 0
+     largest number of the cell's positions open at once on one coin-day: 19
+  6. the state 60 s before the fill (trailing 60-min range) and the rung
+     range 60 s before < 10 % (the fall makes the state)     fills 0
+     range 60 s before >= 10 % (already in state)            fills 0
+     range 60 s before unknown (first minutes)               fills    680 cd   111 net/fill +0.798 % [+0.183, +1.367] sum    +542.7 months>0 5/6 last3 +1.383 (294) best-cd 17% best-month 35% top-10 fills 33% B500 +1.56 $ (months>0 4/6) wins 48% big 23%
+     rung 4 d                                                fills    260 cd    77 net/fill +0.472 % [-0.406, +1.284] sum    +122.8 months>0 4/6 last3 +1.874 (107) best-cd 39% best-month 84% top-10 fills 104% B500 +0.02 $ (months>0 3/6) wins 52% big 27%
+     rung 8 d                                                fills    322 cd    97 net/fill +1.140 % [+0.326, +1.811] sum    +367.1 months>0 5/6 last3 +0.616 (132) best-cd 36% best-month 44% top-10 fills 34% B500 +2.97 $ (months>0 4/6) wins 48% big 21%
+     rung 16 d                                               fills     98 cd    55 net/fill +0.540 % [-1.570, +2.237] sum     +52.9 months>0 4/6 last3 +2.268 (55) best-cd 52% best-month 101% top-10 fills 241% B500 +1.05 $ (months>0 4/6) wins 33% big 22%
+  7. the rung's own last-10 key (returns later than 4 ms among its last 10 visible outcomes on the coin-day)
+     no key (< 10 visible outcomes)                          fills    377 cd   103 net/fill +0.947 % [-0.048, +1.851] sum    +357.0 months>0 5/6 last3 +1.265 (167) best-cd 33% best-month 41% top-10 fills 45% B500 +2.17 $ (months>0 4/6) wins 43% big 21%
+     key < 0.5                                               fills     68 cd    25 net/fill +0.263 % [-0.852, +2.373] sum     +17.9 months>0 4/6 last3 +1.386 (23) best-cd 92% best-month 150% top-10 fills 367% B500 -1.78 $ (months>0 3/6) wins 62% big 22%
+     key 0.5-0.8                                             fills    144 cd    54 net/fill +0.335 % [-1.194, +1.770] sum     +48.2 months>0 4/6 last3 +1.219 (57) best-cd 208% best-month 119% top-10 fills 252% B500 -0.60 $ (months>0 4/6) wins 47% big 31%
+     key >= 0.8                                              fills     91 cd    39 net/fill +1.315 % [+0.307, +2.332] sum    +119.7 months>0 5/6 last3 +1.999 (47) best-cd 16% best-month 33% top-10 fills 60% B500 +4.96 $ (months>0 4/6) wins 56% big 21%
+  8. the per-coin mode: the coin's own earlier coin-days of this cell (sets a and b pooled, earlier dates only)
+     no earlier fill of the coin                             fills    426 cd    64 net/fill +1.336 % [+0.765, +1.896] sum    +569.1 months>0 6/6 last3 +1.605 (182) best-cd 16% best-month 26% top-10 fills 30% B500 +3.69 $ (months>0 6/6) wins 50% big 22%
+     earlier sum > 0                                         fills    161 cd    34 net/fill +0.172 % [-1.718, +1.789] sum     +27.7 months>0 5/6 last3 +2.094 (83) best-cd 186% best-month 404% top-10 fills 353% B500 +0.32 $ (months>0 5/6) wins 42% big 20%
+     earlier sum <= 0                                        fills     93 cd    13 net/fill -0.581 % [-1.619, +0.321] sum     -54.0 months>0 2/6 last3 -2.041 (29) best-cd n/a best-month n/a top-10 fills n/a B500 -6.01 $ (months>0 1/6) wins 45% big 34%
+     earlier >= 3 coin-days with a fill, sum > 0             fills     13 cd     3 net/fill -0.042 % [-2.892, +1.272] sum      -0.5 months>0 1/6 last3 +1.224 (9) best-cd n/a best-month n/a top-10 fills n/a B500 -0.60 $ (months>0 1/6) wins 15% big 8%
+     earlier >= 3 coin-days with a fill, sum <= 0            fills      3 cd     1 net/fill +1.302 % [+0.000, +1.302] sum      +3.9 months>0 1/6 last3 +1.302 (3) best-cd 100% best-month 100% top-10 fills 100% B500 +2.70 $ (months>0 1/6) wins 33% big 33%
+  9. largest number of the cell's positions open at once over the set (all coins of the set): 19 on 2026-08-09
+
+===== set all (319 coin-days, 2026-06 .. 2026-11) · sell over, level >= 4 % =====
+  all                                                        fills    600 cd   102 net/fill +0.021 % [-0.747, +0.828] sum     +12.6 months>0 3/6 last3 -0.566 (276) best-cd 1567% best-month 2178% top-10 fills 1183% B500 -1.39 $ (months>0 1/6) wins 44% big 28%
+     same rung free at L 4 ms (the tool's «one fill per rung») fills    581 cd   102 net/fill -0.161 % [-0.750, +0.465] sum     -93.8 months>0 2/6 last3 -0.432 (274) best-cd n/a best-month n/a top-10 fills n/a B500 -2.22 $ (months>0 1/6) wins 43% big 29%
+     same rung still open at L 4 ms (stacked)                fills     19 cd     3 net/fill +5.598 % [-18.929, +8.760] sum    +106.4 months>0 2/6 last3 -18.929 (2) best-cd 132% best-month 132% top-10 fills 82% B500 +24.04 $ (months>0 2/6) wins 89% big 11%
+  1. trim (net / fill %): n | without the best n | without the worst n | without both
+       1 | -0.329 | +0.198 | -0.153
+       2 | -0.396 | +0.339 | -0.078
+       5 | -0.596 | +0.718 | +0.088
+      10 | -0.887 | +1.134 | +0.177
+      20 | -1.307 | +1.684 | +0.217
+      50 | -2.131 | +2.800 | +0.485
+     coin-days with a fill 102, positive 57; coins 63
+  2. where the sum sits: coin-days by the number of the cell's fills on the coin-day (known only after the day)
+     fills 1-3: coin-days 50, fills 93, sum +19.3, net/fill +0.207, positive coin-days 30
+     fills 4-10: coin-days 36, fills 224, sum +177.3, net/fill +0.792, positive coin-days 23
+     fills 11-30: coin-days 14, fills 208, sum -324.9, net/fill -1.562, positive coin-days 3
+     fills 31-inf: coin-days 2, fills 75, sum +140.9, net/fill +1.879, positive coin-days 1
+  3. the ordinal of the fill among the cell's fills of the coin-day (known before the fill)
+     ordinal 1-1                                             fills    102 cd   102 net/fill -1.455 % [-2.900, -0.190] sum    -148.5 months>0 1/6 last3 -2.616 (51) best-cd n/a best-month n/a top-10 fills n/a B500 -8.57 $ (months>0 1/6) wins 32% big 36%
+     ordinal 2-3                                             fills    147 cd    80 net/fill -0.960 % [-2.086, +0.127] sum    -141.2 months>0 0/6 last3 -1.248 (66) best-cd n/a best-month n/a top-10 fills n/a B500 -4.85 $ (months>0 0/6) wins 31% big 35%
+     ordinal 4-10                                            fills    228 cd    52 net/fill +0.276 % [-0.915, +1.465] sum     +63.0 months>0 4/6 last3 +0.303 (114) best-cd 49% best-month 165% top-10 fills 152% B500 +0.20 $ (months>0 4/6) wins 49% big 25%
+     ordinal 11-30                                           fills    108 cd    16 net/fill +1.657 % [-1.233, +4.582] sum    +179.0 months>0 3/6 last3 +0.554 (45) best-cd 99% best-month 103% top-10 fills 67% B500 +4.59 $ (months>0 3/6) wins 62% big 19%
+     ordinal 31-inf                                          fills     15 cd     2 net/fill +4.014 % [+0.000, +5.796] sum     +60.2 months>0 2/6 last3 +nan (0) best-cd 96% best-month 96% top-10 fills 125% B500 +14.14 $ (months>0 2/6) wins 47% big 13%
+  4. the last VISIBLE outcome of the cell on the coin-day (resolved + 4 ms before this fill)
+     no visible outcome yet (resting blind)                  fills    112 cd   102 net/fill -1.195 % [-2.577, +0.074] sum    -133.8 months>0 1/6 last3 -2.550 (54) best-cd n/a best-month n/a top-10 fills n/a B500 -7.04 $ (months>0 1/6) wins 30% big 35%
+     the last visible outcome was a return                   fills    217 cd    57 net/fill +0.845 % [-0.592, +2.187] sum    +183.5 months>0 4/6 last3 +0.610 (99) best-cd 80% best-month 93% top-10 fills 61% B500 +2.79 $ (months>0 4/6) wins 55% big 24%
+     the last visible outcome was a time-out                 fills    271 cd    72 net/fill -0.137 % [-1.361, +1.094] sum     -37.1 months>0 3/6 last3 -0.643 (123) best-cd n/a best-month n/a top-10 fills n/a B500 -2.40 $ (months>0 2/6) wins 41% big 29%
+     no visible time-out so far on the coin-day              fills    153 cd   102 net/fill -0.926 % [-2.140, +0.112] sum    -141.7 months>0 1/6 last3 -1.732 (73) best-cd n/a best-month n/a top-10 fills n/a B500 -5.30 $ (months>0 1/6) wins 33% big 33%
+     >= 1 visible time-out so far (kill rule drops)          fills    447 cd    73 net/fill +0.345 % [-0.649, +1.386] sum    +154.3 months>0 3/6 last3 -0.147 (203) best-cd 132% best-month 194% top-10 fills 93% B500 -0.05 $ (months>0 2/6) wins 48% big 26%
+     >= 2 visible time-outs so far                           fills    352 cd    53 net/fill +0.649 % [-0.572, +1.917] sum    +228.5 months>0 4/6 last3 +0.322 (159) best-cd 89% best-month 120% top-10 fills 63% B500 +0.87 $ (months>0 3/6) wins 51% big 24%
+     no time-out so far AND a return seen (virtual row)      fills     41 cd    26 net/fill -0.192 % [-2.622, +1.848] sum      -7.9 months>0 3/6 last3 +0.591 (19) best-cd n/a best-month n/a top-10 fills n/a B500 -0.55 $ (months>0 3/6) wins 41% big 29%
+  5. the cell's positions of the coin still open at the fill
+     open 0                                                  fills    518 cd   102 net/fill -0.464 % [-1.081, +0.161] sum    -240.4 months>0 1/6 last3 -0.612 (247) best-cd n/a best-month n/a top-10 fills n/a B500 -3.74 $ (months>0 1/6) wins 43% big 29%
+     open 1-2                                                fills     66 cd    30 net/fill +1.732 % [-0.476, +3.944] sum    +114.3 months>0 4/6 last3 -0.442 (28) best-cd 54% best-month 62% top-10 fills 121% B500 +8.64 $ (months>0 3/6) wins 39% big 27%
+     open >= 3                                               fills     16 cd     2 net/fill +8.667 % [+0.000, +8.759] sum    +138.7 months>0 2/6 last3 +7.283 (1) best-cd 95% best-month 95% top-10 fills 63% B500 +33.32 $ (months>0 2/6) wins 100% big 0%
+     open 0 and no visible time-out so far (flat, not burned) fills    141 cd   102 net/fill -1.056 % [-2.303, -0.018] sum    -148.9 months>0 1/6 last3 -1.746 (70) best-cd n/a best-month n/a top-10 fills n/a B500 -6.13 $ (months>0 1/6) wins 35% big 34%
+     open 0, no time-out so far, range 60 s before < 10 %    fills 0
+     largest number of the cell's positions open at once on one coin-day: 18
+  6. the state 60 s before the fill (trailing 60-min range) and the rung
+     range 60 s before < 10 % (the fall makes the state)     fills 0
+     range 60 s before >= 10 % (already in state)            fills 0
+     range 60 s before unknown (first minutes)               fills    600 cd   102 net/fill +0.021 % [-0.747, +0.828] sum     +12.6 months>0 3/6 last3 -0.566 (276) best-cd 1567% best-month 2178% top-10 fills 1183% B500 -1.39 $ (months>0 1/6) wins 44% big 28%
+     rung 4 d                                                fills    161 cd    51 net/fill -0.634 % [-1.839, +0.724] sum    -102.0 months>0 2/6 last3 -0.337 (69) best-cd n/a best-month n/a top-10 fills n/a B500 -5.19 $ (months>0 2/6) wins 55% big 34%
+     rung 8 d                                                fills    253 cd    77 net/fill -0.599 % [-1.602, +0.384] sum    -151.5 months>0 2/6 last3 -1.046 (117) best-cd n/a best-month n/a top-10 fills n/a B500 -4.47 $ (months>0 1/6) wins 42% big 28%
+     rung 16 d                                               fills    186 cd    77 net/fill +1.430 % [-0.028, +2.871] sum    +266.0 months>0 4/6 last3 -0.119 (90) best-cd 66% best-month 74% top-10 fills 47% B500 +6.09 $ (months>0 5/6) wins 38% big 23%
+  7. the rung's own last-10 key (returns later than 4 ms among its last 10 visible outcomes on the coin-day)
+     no key (< 10 visible outcomes)                          fills    350 cd    93 net/fill +0.172 % [-0.886, +1.223] sum     +60.1 months>0 3/6 last3 -0.859 (156) best-cd 251% best-month 355% top-10 fills 199% B500 -0.25 $ (months>0 3/6) wins 40% big 28%
+     key < 0.5                                               fills     79 cd    30 net/fill -1.458 % [-3.117, +0.476] sum    -115.2 months>0 3/6 last3 -2.814 (44) best-cd n/a best-month n/a top-10 fills n/a B500 -9.63 $ (months>0 2/6) wins 43% big 32%
+     key 0.5-0.8                                             fills    111 cd    44 net/fill +0.309 % [-1.197, +1.854] sum     +34.3 months>0 4/6 last3 +1.583 (47) best-cd 69% best-month 148% top-10 fills 269% B500 -0.68 $ (months>0 4/6) wins 51% big 25%
+     key >= 0.8                                              fills     60 cd    26 net/fill +0.554 % [-1.243, +1.865] sum     +33.3 months>0 4/6 last3 +0.935 (29) best-cd 65% best-month 112% top-10 fills 247% B500 +1.50 $ (months>0 4/6) wins 55% big 30%
+  8. the per-coin mode: the coin's own earlier coin-days of this cell (sets a and b pooled, earlier dates only)
+     no earlier fill of the coin                             fills    401 cd    63 net/fill -0.247 % [-1.302, +0.864] sum     -99.1 months>0 1/6 last3 -1.054 (176) best-cd n/a best-month n/a top-10 fills n/a B500 -2.98 $ (months>0 1/6) wins 44% big 29%
+     earlier sum > 0                                         fills    113 cd    23 net/fill -0.486 % [-1.489, +0.654] sum     -54.9 months>0 2/6 last3 -0.337 (72) best-cd n/a best-month n/a top-10 fills n/a B500 -3.20 $ (months>0 3/6) wins 42% big 33%
+     earlier sum <= 0                                        fills     86 cd    16 net/fill +1.938 % [+1.120, +2.828] sum    +166.6 months>0 6/6 last3 +1.908 (28) best-cd 21% best-month 31% top-10 fills 39% B500 +8.40 $ (months>0 6/6) wins 50% big 16%
+     earlier >= 3 coin-days with a fill, sum > 0             fills      2 cd     1 net/fill -8.878 % [-8.878, +0.000] sum     -17.8 months>0 0/6 last3 -8.878 (2) best-cd n/a best-month n/a top-10 fills n/a B500 -52.59 $ (months>0 0/6) wins 50% big 50%
+     earlier >= 3 coin-days with a fill, sum <= 0            fills     15 cd     2 net/fill +1.191 % [+0.000, +2.195] sum     +17.9 months>0 2/6 last3 +0.690 (10) best-cd 61% best-month 61% top-10 fills 186% B500 +6.51 $ (months>0 2/6) wins 40% big 13%
+  9. largest number of the cell's positions open at once over the set (all coins of the set): 18 on 2026-08-09
