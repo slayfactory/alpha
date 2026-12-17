@@ -1,0 +1,4 @@
+list,distinct_coins,on_at_once_min,on_at_once_max,events_on_list,events_on_list_fitted_coins,coins_with_wick_while_on_list
+top 10,449,10,10,387,362,109
+top 20,465,20,20,1016,903,210
+top 40,476,40,40,2279,1984,311

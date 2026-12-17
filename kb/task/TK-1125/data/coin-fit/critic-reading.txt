@@ -1,0 +1,239 @@
+? rows 83 depth_sig nan 83 side+1 35 coins 53
+join miss 0
+=== A. the fit by the actual class of the window burst, vessels, sides, time-outs
+rows 2192 coins 145 fit -7155 fills 6856.0
+--- A. fit by ACTUAL class of the window burst (window-level)
+A bursts 564 traded 326 fit$ 8272 bs$ 7321 other$ 951 fills 1656 TO 533 | won 265 10324 small 46 -359 tail 15 -1693
+B bursts 104 traded 54 fit$ -9699 bs$ -9797 other$ 98 fills 329 TO 263 | won 10 244 small 16 -309 tail 28 -9635
+C bursts 1441 traded 761 fit$ -592 bs$ 3207 other$ -3799 fills 4564 TO 1635 | won 483 23788 small 175 -1900 tail 103 -22479
+? bursts 83 traded 34 fit$ -5136 bs$ 812 other$ -5948 fills 307 TO 163 | won 8 1208 small 3 -36 tail 23 -6308
+--- forced variants by actual class (window-level, both sides / burst side)
+A 564 v0:12463/12885 v1:14255/14066 v2:7904/8526 v3:8448/8893 v4:10453/10930 v5:12702/13083
+B 104 v0:-20172/-20347 v1:-19637/-19698 v2:-18367/-18458 v3:-17623/-17662 v4:-22883/-22863 v5:-20194/-20370
+C 1441 v0:1310/9936 v1:594/9193 v2:-5189/2943 v3:-5367/2849 v4:-823/7514 v5:1613/10233
+? 83 v0:-25007/298 v1:-23639/115 v2:-21628/489 v3:-20343/304 v4:-25581/301 v5:-25053/318
+all v0:-31407/2773 L106 S-31513 TO6784 nf13148 v1:-28428/3675 L-2581 S-25846 TO3792 nf16894 v2:-37279/-6500 L-6271 S-31008 TO6804 nf12840 v3:-34885/-5616 L-6807 S-28078 TO3751 nf15003 v4:-38834/-4118 L-5291 S-33543 TO7113 nf13115 v5:-30933/3264 L668 S-31601 TO6865 nf13467
+--- fit long / short by class
+A L 3096 S 5176
+B L -3915 S -5783
+C L 3943 S -4535
+? L -2291 S -2845
+burst side 1 n 553 L 2814 S -6717 bs 2814
+burst side -1 n 622 L -1981 S -1271 bs -1271
+worst 10 windows -8817 [('BUSDT', '2026-09-05', 'B', -1365), ('PLAYUSDT', '2026-05-31', '?', -1161), ('PLAYUSDT', '2026-03-28', 'B', -874), ('BTRUSDT', '2026-08-11', 'C', -870), ('ESPORTSUSDT', '2026-05-25', 'C', -843), ('TUTUSDT', '2026-08-09', 'C', -827), ('AGTUSDT', '2026-05-08', 'B', -773), ('NAORISUSDT', '2026-06-21', 'C', -751), ('EVAAUSDT', '2026-07-12', 'C', -704), ('AIOUSDT', '2026-07-31', 'B', -647)]
+worst 50 -25054 by class Counter({'C': 27, 'B': 13, '?': 9, 'A': 1})
+best 10 4580 [('MYXUSDT', '2026-08-22', 'A', 343), ('TRADOORUSDT', '2026-04-11', 'C', 346), ('币安人生USDT', '2026-08-22', 'C', 354), ('LABUSDT', '2026-06-01', 'A', 370), ('VANRYUSDT', '2026-08-03', '?', 372), ('PTBUSDT', '2026-10-23', 'A', 405), ('SKYAIUSDT', '2026-04-20', 'C', 409), ('LABUSDT', '2026-06-04', 'C', 430), ('SIRENUSDT', '2026-03-22', 'C', 448), ('HUSDT', '2026-08-22', 'C', 1103)]
+windows neg 297 -42718 pos 766 35564
+windows no timeouts 494 17812 with timeouts 681 -24966 by class {'A': (165, 2467), 'B': (50, -9739), 'C': (436, -12220), '?': (30, -5474)}
+=== B. lever 1: the selector known before the decision (every cut found after the look)
+--- lever 1: selector tightness, ex ante columns
+all                                n 2192 coins 145 fit    -7155 up/dn 46/56 | v0   -31407 v0bs    2773 v1   -28428 top3   15896 mon+ 5/12 | A564 B104 C1441 ?83
+NATR rank >= 0.9                   n 2192 coins 145 fit    -7155 up/dn 46/56 | v0   -31407 v0bs    2773 v1   -28428 top3   15896 mon+ 5/12 | A564 B104 C1441 ?83
+NATR rank >= 0.95                  n 1226 coins 126 fit    -7572 up/dn 43/47 | v0   -23658 v0bs    3566 v1   -22666 top3   15493 mon+ 4/12 | A251 B62 C864 ?49
+NATR rank >= 0.98                  n  405 coins  89 fit    -1787 up/dn 31/25 | v0   -17254 v0bs   -4806 v1   -13287 top3    2503 mon+ 4/12 | A53 B19 C320 ?13
+NATR rank >= 0.99                  n  183 coins  61 fit    -2103 up/dn 20/17 | v0   -13379 v0bs   -5292 v1   -10472 top3    1144 mon+ 3/12 | A20 B8 C148 ?7
+NATR rank >= 0.995                 n   70 coins  30 fit    -2317 up/dn 9/11 | v0    -6634 v0bs   -4870 v1    -5385 top3     803 mon+ 5/12 | A6 B3 C59 ?2
+natr_pct >= 0.43 (q0.5)            n 1096 coins 123 fit    -2674 up/dn 51/39 | v0   -31919 v0bs   -7309 v1   -24964 top3    3093 mon+ 3/12 | A226 B58 C769 ?43
+natr_pct >= 0.59 (q0.75)           n  548 coins  93 fit     -919 up/dn 41/26 | v0   -17493 v0bs   -3064 v1   -12358 top3    2765 mon+ 4/12 | A87 B28 C413 ?20
+natr_pct >= 0.84 (q0.9)            n  220 coins  69 fit      664 up/dn 24/17 | v0   -11528 v0bs   -2547 v1    -7912 top3    2162 mon+ 4/12 | A26 B10 C175 ?9
+n_known >= 5                       n 2192 coins 145 fit    -7155 up/dn 46/56 | v0   -31407 v0bs    2773 v1   -28428 top3   15896 mon+ 5/12 | A564 B104 C1441 ?83
+n_known >= 10                      n 1613 coins  97 fit    -2855 up/dn 37/37 | v0   -15881 v0bs    8855 v1   -12635 top3   15803 mon+ 5/11 | A434 B75 C1046 ?58
+n_known >= 20                      n  916 coins  48 fit     -641 up/dn 20/23 | v0   -18364 v0bs   -4384 v1   -11787 top3    3794 mon+ 3/9 | A237 B42 C605 ?32
+n_known >= 40                      n  275 coins  15 fit      822 up/dn 5/5 | v0    -5341 v0bs     151 v1    -3575 top3    1772 mon+ 3/7 | A61 B14 C187 ?13
+prev burst <= 6 h                  n  163 coins  63 fit     2530 up/dn 34/10 | v0     1651 v0bs    1173 v1     2739 top3    1032 mon+ 8/12 | A50 B7 C103 ?3
+prev burst <= 24 h                 n  538 coins  95 fit     5312 up/dn 49/18 | v0    13946 v0bs   15858 v1    10470 top3   14980 mon+ 6/12 | A145 B19 C363 ?11
+prev burst <= 72 h                 n 1031 coins 110 fit     8573 up/dn 55/23 | v0     7022 v0bs   15599 v1     7297 top3   15690 mon+ 7/12 | A262 B36 C709 ?24
+prev burst <= 168 h                n 1420 coins 120 fit     5048 up/dn 52/33 | v0     -471 v0bs   14998 v1      444 top3   16076 mon+ 5/12 | A374 B56 C955 ?35
+prev burst > 168 h                 n  772 coins 132 fit   -12202 up/dn 37/56 | v0   -30936 v0bs  -12225 v1   -28871 top3    1623 mon+ 1/11 | A190 B48 C486 ?48
+>= 1 bursts in last 24 h           n  538 coins  95 fit     5312 up/dn 49/18 | v0    13946 v0bs   15858 v1    10470 top3   14980 mon+ 6/12 | A145 B19 C363 ?11
+>= 2 bursts in last 24 h           n  167 coins  48 fit     1785 up/dn 24/9 | v0    -1060 v0bs    -582 v1      630 top3    1234 mon+ 7/12 | A43 B4 C116 ?4
+>= 3 bursts in last 24 h           n   34 coins  18 fit      794 up/dn 9/4 | v0     -578 v0bs    -557 v1      341 top3     598 mon+ 4/9 | A9 B0 C25 ?0
+>= 5 bursts in last 24 h           n 0
+>= 3 bursts in last 7 d            n  566 coins  77 fit     5455 up/dn 41/16 | v0    -1340 v0bs    2977 v1     3683 top3    2958 mon+ 7/12 | A141 B18 C397 ?10
+>= 5 bursts in last 7 d            n  201 coins  40 fit     4542 up/dn 24/7 | v0     2534 v0bs    3539 v1     5487 top3    2306 mon+ 9/12 | A40 B6 C150 ?5
+>= 10 bursts in last 7 d           n   23 coins   6 fit       56 up/dn 4/2 | v0     -484 v0bs    -497 v1      393 top3     151 mon+ 3/6 | A1 B1 C21 ?0
+crowd == 0                         n 1299 coins 133 fit    -7525 up/dn 50/46 | v0   -31986 v0bs   -9699 v1   -29441 top3    2343 mon+ 4/12 | A337 B62 C856 ?44
+crowd == 1                         n  601 coins 118 fit     -625 up/dn 42/35 | v0     1646 v0bs   11076 v1    -1290 top3   14351 mon+ 3/12 | A156 B28 C388 ?29
+crowd >= 3                         n  140 coins  74 fit     3145 up/dn 29/12 | v0     2043 v0bs    2997 v1     4474 top3    1949 mon+ 5/9 | A35 B3 C94 ?8
+earlier A share >= 0.3             n  621 coins  71 fit     1696 up/dn 32/20 | v0     5056 v0bs   13757 v1     2545 top3   15891 mon+ 8/12 | A216 B34 C352 ?19
+earlier A share >= 0.5             n  167 coins  24 fit     -702 up/dn 10/8 | v0     8022 v0bs   13042 v1     3342 top3   13540 mon+ 7/11 | A68 B6 C88 ?5
+best earlier-8 sum > 0             n 1175 coins 102 fit    -7155 up/dn 46/56 | v0   -11146 v0bs   -2009 v1    -6500 top3    4049 mon+ 4/12 | A326 B54 C761 ?34
+best earlier-8 sum > 100           n  863 coins  83 fit     -670 up/dn 41/42 | v0    -4385 v0bs    2479 v1     -312 top3    4110 mon+ 6/12 | A239 B39 C555 ?30
+best earlier-8 sum > 300           n  310 coins  49 fit      151 up/dn 25/24 | v0    -2451 v0bs     240 v1      222 top3    1839 mon+ 4/11 | A75 B12 C212 ?11
+best earlier-8 sum > 600           n   70 coins  14 fit     2699 up/dn 12/2 | v0     1749 v0bs    1498 v1     2540 top3     945 mon+ 9/9 | A18 B1 C51 ?0
+>=2 in 24h & rank>=.98             n   56 coins  26 fit      364 up/dn 9/6 | v0    -2152 v0bs   -1422 v1    -1109 top3     860 mon+ 6/11 | A8 B2 C44 ?2
+>=3 in 24h & crowd<=1              n   31 coins  18 fit      899 up/dn 9/4 | v0     -344 v0bs    -602 v1      338 top3     567 mon+ 5/9 | A9 B0 C22 ?0
+--- class repeat by gap (consecutive traded bursts of one coin, both classified)
+('<=24h', 'A') 80 0.450
+('<=24h', 'B') 18 0.333
+('<=24h', 'B->B') 18 0.000
+('<=24h', 'C') 217 0.171
+('<=24h', 'x->B') 297 0.030
+('<=6h', 'A') 57 0.404
+('<=6h', 'B') 11 0.273
+('<=6h', 'B->B') 11 0.000
+('<=6h', 'C') 188 0.223
+('<=6h', 'x->B') 245 0.029
+('<=7d', 'A') 215 0.353
+('<=7d', 'B') 33 0.303
+('<=7d', 'B->B') 33 0.061
+('<=7d', 'C') 514 0.251
+('<=7d', 'x->B') 729 0.045
+('>7d', 'A') 159 0.289
+('>7d', 'B') 33 0.303
+('>7d', 'B->B') 33 0.061
+('>7d', 'C') 376 0.247
+('>7d', 'x->B') 535 0.064
+=== C. the recency and top-20 rows opened: class, vessel, month, concentration
+q60 quantiles [59104, 147966, 450651, 1232020, 3717251, 20840260] q60*24<1M: 11 q60<1M 964
+all                        n 2192 tr 1175 coins 145 fit   -7155 up/dn 46/56 top3   4331 bot3  -5266 top10w  4580 mon+ 6/12 best 2026-06 1262 lastQ -4838 | cls {'A': 8272, 'B': -9699, 'C': -592, '?': -5136} | won 766 35564 small 240 -2603 tail 169 -40115 | L 833 S -7988 fills 6856
+gap<=6h                    n  163 tr  101 coins  63 fit    2530 up/dn 34/10 top3   1114 bot3   -777 top10w  2258 mon+ 9/12 best 2026-08 734 lastQ 716 | cls {'A': 1300, 'B': -223, 'C': 1662, '?': -208} | won 72 4319 small 18 -160 tail 11 -1629 | L 1330 S 1200 fills 759
+gap<=24h                   n  538 tr  310 coins  95 fit    5312 up/dn 49/18 top3   1976 bot3  -1422 top10w  3114 mon+ 9/12 best 2026-04 1291 lastQ 2020 | cls {'A': 3016, 'B': -1020, 'C': 3525, '?': -208} | won 225 11298 small 59 -673 tail 26 -5313 | L 3058 S 2254 fills 1939
+gap 24-72h                 n  493 tr  250 coins  91 fit    3261 up/dn 41/18 top3   2996 bot3  -1300 top10w  3604 mon+ 7/11 best 2026-06 2091 lastQ -243 | cls {'A': 2258, 'B': -255, 'C': 1075, '?': 183} | won 170 8871 small 55 -569 tail 25 -5041 | L 1814 S 1447 fills 1393
+gap<=72h                   n 1031 tr  560 coins 110 fit    8573 up/dn 55/23 top3   3299 bot3  -1489 top10w  4519 mon+ 10/12 best 2026-06 3228 lastQ 1777 | cls {'A': 5273, 'B': -1275, 'C': 4599, '?': -25} | won 395 20169 small 114 -1242 tail 51 -10354 | L 4871 S 3702 fills 3332
+    months {'2025-12': 15, '2026-01': 273, '2026-02': -365, '2026-03': 356, '2026-04': 763, '2026-05': -1421, '2026-06': 3228, '2026-07': 1070, '2026-08': 2877, '2026-09': 1114, '2026-10': 365, '2026-11': 299}
+gap 72-168h                n  389 tr  202 coins  94 fit   -3525 up/dn 37/25 top3    987 bot3  -3108 top10w  1446 mon+ 5/12 best 2026-07 359 lastQ -982 | cls {'A': 1110, 'B': -1698, 'C': -1935, '?': -1002} | won 137 4905 small 34 -431 tail 31 -7999 | L -355 S -3170 fills 1053
+gap 168-720h               n  579 tr  319 coins 110 fit   -6706 up/dn 34/41 top3   1165 bot3  -2382 top10w  2343 mon+ 2/11 best 2026-02 112 lastQ -3086 | cls {'A': 1888, 'B': -3842, 'C': -1585, '?': -3167} | won 182 8292 small 73 -696 tail 64 -14302 | L -3109 S -3597 fills 1868
+    months {'2026-01': -95, '2026-02': 112, '2026-03': 84, '2026-04': -65, '2026-05': -784, '2026-06': -1470, '2026-07': -829, '2026-08': -572, '2026-09': -1837, '2026-10': -654, '2026-11': -595}
+gap>720h                   n  193 tr   94 coins 108 fit   -5497 up/dn 33/29 top3    632 bot3  -3055 top10w  1182 mon+ 3/10 best 2026-11 173 lastQ -2548 | cls {'A': 1, 'B': -2884, 'C': -1671, '?': -942} | won 52 2197 small 19 -234 tail 23 -7460 | L -575 S -4922 fills 603
+    months {'2026-02': 13, '2026-03': -810, '2026-04': -97, '2026-05': -544, '2026-06': 94, '2026-07': -561, '2026-08': -1044, '2026-09': -2087, '2026-10': -634, '2026-11': 173}
+rank>=.966 (top20 of 592)  n  808 tr  426 coins 110 fit   -5605 up/dn 37/41 top3   3008 bot3  -4600 top10w  4241 mon+ 4/12 best 2026-04 971 lastQ -3640 | cls {'A': 2878, 'B': -6441, 'C': 708, '?': -2751} | won 246 16090 small 108 -1091 tail 72 -20604 | L -2473 S -3132 fills 2624
+rank<.966                  n 1384 tr  749 coins 141 fit   -1549 up/dn 53/43 top3   2046 bot3  -2678 top10w  3130 mon+ 5/12 best 2026-06 492 lastQ -1198 | cls {'A': 5393, 'B': -3258, 'C': -1300, '?': -2385} | won 520 19474 small 132 -1513 tail 97 -19511 | L 3306 S -4855 fills 4232
+rank>=.966 & gap<=72h      n  442 tr  222 coins  81 fit    3451 up/dn 27/20 top3   2864 bot3  -1885 top10w  4166 mon+ 8/12 best 2026-08 1976 lastQ 737 | cls {'A': 2482, 'B': -954, 'C': 2165, '?': -242} | won 140 10571 small 55 -607 tail 27 -6512 | L 643 S 2808 fills 1488
+rank>=.966 & gap>72h       n  366 tr  204 coins 106 fit   -9057 up/dn 35/37 top3    830 bot3  -4297 top10w  1904 mon+ 2/11 best 2026-04 62 lastQ -4378 | cls {'A': 397, 'B': -5487, 'C': -1457, '?': -2509} | won 106 5519 small 53 -483 tail 45 -14092 | L -3116 S -5940 fills 1136
+rank<.966 & gap<=72h       n  589 tr  338 coins 100 fit    5122 up/dn 55/16 top3   1494 bot3  -1226 top10w  2326 mon+ 9/12 best 2026-06 1636 lastQ 1040 | cls {'A': 2792, 'B': -321, 'C': 2434, '?': 217} | won 255 9598 small 59 -635 tail 24 -3841 | L 4228 S 894 fills 1844
+gap<=72h & crowd==0        n  624 tr  349 coins  97 fit    2948 up/dn 51/16 top3   1531 bot3  -1984 top10w  2804 mon+ 9/12 best 2026-06 1701 lastQ 961 | cls {'A': 3158, 'B': -1183, 'C': 1256, '?': -283} | won 253 10927 small 62 -588 tail 34 -7391 | L 2153 S 795 fills 2153
+gap>168h & crowd==0        n  439 tr  240 coins 118 fit   -8289 up/dn 39/43 top3    822 bot3  -2709 top10w  1347 mon+ 2/11 best 2026-02 195 lastQ -2434 | cls {'A': 793, 'B': -3631, 'C': -2763, '?': -2689} | won 141 4930 small 48 -486 tail 51 -12733 | L -2400 S -5889 fills 1401
+gap>168h & crowd>=1        n  333 tr  173 coins 109 fit   -3913 up/dn 39/30 top3   1161 bot3  -2676 top10w  2426 mon+ 5/11 best 2026-08 776 lastQ -3200 | cls {'A': 1095, 'B': -3095, 'C': -493, '?': -1420} | won 93 5559 small 44 -444 tail 36 -9028 | L -1283 S -2630 fills 1070
+hot: stood aside 471 forced$ 5480 v4 shared 3521 cr 5630
+cold: stood aside 359 forced$ -29230 v4 shared -34615
+hot: days 280 coins/day median 3 p90 5 max 8
+all: days 304 coins/day median 6 p90 10 max 20
+=== D. case by case: the worst 30 and best 15 traded windows; the stood-aside; levers by the windows they change
+WORST 30
+| B | 05.09.2026 10:18 | up | 59.1 | B | C | >30d | 0.983 | rest f1 | 6 | 6 | -1366 | 0 | -1365 | r60 0.14 |
+| PLAY | 31.05.2026 13:02 | down | nan | ? | C | 117h | 0.979 | rest f.5 | 7 | 7 | 0 | -1161 | -1161 | r60 nan |
+| PLAY | 29.03.2026 01:12 | up | 33.8 | B | C | >30d | 0.992 | rest f1 | 12 | 5 | -925 | 51 | -874 | r60 0.15 |
+| BTR | 11.08.2026 08:53 | up | 4.3 | C | C | >30d | 0.962 | virt f.5 | 11 | 5 | -871 | 1 | -870 | r60 0.92 |
+| ESPORTS | 25.05.2026 15:47 | down | 9.2 | C | C | 19h | 0.998 | rest f1 | 4 | 3 | -843 | 0 | -843 | r60 1.83 |
+| TUT | 09.08.2026 11:16 | down | 30.0 | C | C | 132h | 0.998 | virt f1 | 25 | 8 | -748 | -80 | -827 | r60 0.21 |
+| AGT | 08.05.2026 05:49 | up | 34.5 | B | A | 10h | 0.971 | virt f1 | 5 | 5 | -773 | 0 | -773 | r60 0.20 |
+| NAORIS | 22.06.2026 01:42 | up | 23.4 | C | A | 242h | 0.920 | rest f.5 | 10 | 5 | -753 | 2 | -751 | r60 0.10 |
+| EVAA | 12.07.2026 04:34 | up | 5.3 | C | C | 62h | 0.998 | virt f.5 | 6 | 6 | 0 | -704 | -704 | r60 1.33 |
+| AIO | 31.07.2026 08:50 | down | 22.7 | B | C | 187h | 0.985 | rest f.5 | 9 | 8 | -647 | 0 | -647 | r60 0.19 |
+| CLO | 07.05.2026 13:28 | up | 34.1 | B | C | >30d | 0.936 | rest f.5 | 6 | 5 | -593 | 0 | -593 | r60 0.27 |
+| BULLA | 25.01.2026 14:25 | down | 7.5 | C | C | 23h | 0.960 | rest f.5 | 14 | 10 | 0 | -535 | -535 | r60 1.04 |
+| ONG | 20.08.2026 17:31 | up | 15.1 | C | C | 59h | 0.932 | virt f1 | 8 | 8 | -529 | 0 | -529 | r60 0.17 |
+| KOMA | 07.09.2026 14:09 | down | nan | ? | A | 287h | 0.979 | virt f1 | 9 | 7 | 2 | -525 | -523 | r60 nan |
+| AKE | 30.04.2026 02:57 | up | 17.1 | C | C | 150h | 0.969 | rest f.5 | 9 | 5 | -519 | 0 | -519 | r60 0.37 |
+| POWER | 23.02.2026 23:56 | down | 15.3 | C | C | 5h | 0.992 | rest f1 | 18 | 13 | -354 | -161 | -514 | r60 0.36 |
+| XPIN | 17.08.2026 09:09 | down | 10.1 | C | C | 170h | 0.961 | rest f.5 | 10 | 7 | -498 | 0 | -498 | r60 0.17 |
+| AIOT | 28.05.2026 06:42 | down | 21.1 | B | C | 333h | 0.988 | rest f1 | 7 | 7 | -477 | 0 | -477 | r60 0.35 |
+| AGT | 03.11.2026 16:56 | up | 8.1 | C | A | 111h | 0.998 | rest f.5 | 19 | 6 | -473 | 0 | -473 | r60 0.86 |
+| TAC | 29.06.2026 11:22 | down | nan | ? | C | 644h | 0.911 | rest f1 | 8 | 8 | 0 | -471 | -471 | r60 nan |
+| BLUAI | 11.03.2026 00:32 | up | 13.0 | B | C | 688h | 0.937 | virt f1 | 8 | 8 | -458 | 0 | -458 | r60 0.20 |
+| 1000RATS | 31.07.2026 17:57 | up | 22.3 | C | C | 426h | 0.902 | virt f1 | 6 | 6 | -455 | 0 | -455 | r60 0.12 |
+| HEI | 06.06.2026 10:13 | up | 12.3 | B | C | 126h | 0.971 | virt f1 | 5 | 5 | -439 | 0 | -439 | r60 0.25 |
+| XNY | 23.10.2026 20:28 | up | 3.2 | C | C | 54h | 0.980 | virt f1 | 8 | 8 | -425 | 0 | -425 | r60 1.18 |
+| BR | 14.04.2026 18:25 | down | 8.1 | C | C | 218h | 0.942 | virt f.5 | 9 | 5 | 0 | -421 | -421 | r60 1.47 |
+| AIN | 16.03.2026 12:09 | down | 4.6 | C | C | 36h | 0.992 | rest f.5 | 14 | 10 | 0 | -418 | -418 | r60 0.74 |
+| C | 18.09.2026 20:19 | down | 3.4 | C | C | >30d | 0.983 | rest f1 | 22 | 6 | 3 | -421 | -418 | r60 1.62 |
+| SWARMS | 21.05.2026 11:52 | down | 12.5 | B | C | 357h | 0.969 | virt f1 | 9 | 9 | -414 | 0 | -414 | r60 0.13 |
+| 1000000BOB | 06.09.2026 16:07 | down | 2.6 | C | C | >30d | 0.965 | rest f1 | 7 | 7 | 0 | -408 | -408 | r60 0.86 |
+| BLUAI | 08.08.2026 10:29 | up | 12.1 | C | C | 549h | 0.911 | virt f1 | 12 | 8 | -412 | 5 | -407 | r60 0.45 |
+BEST 15
+| H | 22.08.2026 09:15 | up | 20.0 | C | C | 26h | 0.987 | rest f.5 | 50 | 0 | 967 | 136 | 1103 | r60 0.98 |
+| SIREN | 22.03.2026 21:24 | up | 31.5 | C | C | 10h | 0.996 | rest f.5 | 24 | 3 | 348 | 100 | 448 | r60 0.76 |
+| LAB | 04.06.2026 13:38 | down | 18.7 | C | C | 35h | 0.935 | rest f.5 | 19 | 4 | 430 | 0 | 430 | r60 0.64 |
+| SKYAI | 20.04.2026 12:17 | down | 8.2 | C | C | 15h | 0.969 | virt f1 | 124 | 5 | 227 | 182 | 409 | r60 0.70 |
+| PTB | 23.10.2026 12:31 | down | 17.7 | A | C | 3h | 0.970 | virt f.5 | 13 | 0 | 403 | 2 | 405 | r60 0.97 |
+| VANRY | 03.08.2026 07:40 | down | nan | ? | C | 118h | 0.964 | virt f1 | 17 | 8 | 393 | -21 | 372 | r60 nan |
+| LAB | 01.06.2026 05:04 | up | 15.1 | A | C | 31h | 0.992 | rest f1 | 8 | 0 | 370 | 0 | 370 | r60 0.88 |
+| 币安人生 | 22.08.2026 09:12 | down | 16.2 | C | C | 1h | 0.919 | rest f.5 | 21 | 0 | 354 | 0 | 354 | r60 0.79 |
+| TRADOOR | 11.04.2026 13:34 | up | 6.9 | C | C | 1h | 0.988 | rest f.5 | 87 | 0 | 155 | 192 | 346 | r60 1.29 |
+| MYX | 22.08.2026 09:16 | up | 12.1 | A | C | 612h | 0.917 | rest f.5 | 23 | 0 | 233 | 109 | 343 | r60 0.99 |
+| FHE | 22.08.2026 09:13 | up | nan | ? | C | 526h | 0.940 | rest f.5 | 51 | 3 | 278 | 58 | 336 | r60 nan |
+| LAB | 02.06.2026 17:19 | up | 8.6 | C | C | 35h | 0.989 | rest f.5 | 17 | 0 | 330 | 0 | 330 | r60 1.27 |
+| PTB | 22.08.2026 09:14 | up | nan | ? | C | 69h | 0.925 | rest f.5 | 15 | 0 | 62 | 261 | 324 | r60 nan |
+| HMSTR | 22.08.2026 09:11 | down | 36.8 | C | C | >30d | 0.934 | rest f.5 | 22 | 3 | 239 | 60 | 299 | r60 0.48 |
+| 4 | 22.08.2026 09:14 | up | 9.4 | A | C | 200h | 0.972 | rest f.5 | 20 | 0 | 68 | 230 | 298 | r60 1.07 |
+ASIDE worst forced 8
+TACUSDT 07.07.2026 19:08 ? gap 78h -1960 -1960
+B2USDT 19.09.2026 12:04 ? gap 336h -1669 -1669
+BULLAUSDT 05.09.2026 07:03 B gap 64h -1457 -1538
+QUSDT 27.09.2026 00:25 C gap 12h -1069 -976
+VELVETUSDT 24.08.2026 15:52 C gap 1h -1057 -1064
+BUSDT 14.04.2026 11:59 B gap 211h -995 -942
+QUSDT 27.09.2026 18:44 ? gap 9h -882 -882
+ALCHUSDT 15.04.2026 19:45 B gap 1658h -814 -813
+ASIDE best forced 8
+TUTUSDT 22.08.2026 09:18 A gap 309h 307 116
+ONEUSDT 23.09.2026 18:13 C gap 981h 332 299
+BLUAIUSDT 11.08.2026 02:04 C gap 3h 357 216
+VICUSDT 07.08.2026 12:37 A gap 27h 389 631
+VELVETUSDT 22.08.2026 09:11 C gap 128h 404 125
+BARDUSDT 18.03.2026 17:31 C gap 279h 415 397
+ARIAUSDT 06.04.2026 10:31 A gap 24h 535 535
+MITOUSDT 23.10.2026 12:35 C gap 9h 6345 13053
+aside sum forced -22845 n 1017 aside v0 -20260
+traded, gap>72h: windows 615 coins 97 fit$ -15728 tails 118 wins 371
+traded, gap<=72h: windows 560 coins 79 fit$ 8573 tails 51 wins 395
+traded B: windows 54 coins 38 fit$ -9699 tails 28 wins 10
+traded B gap<=72h: windows 14 coins 10 fit$ -1275 tails 5 wins 4
+traded ?: windows 34 coins 29 fit$ -5136 tails 23 wins 8
+traded other-side loss < -50: windows 68 coins 47 fit$ -14989 tails 63 wins 2
+traded burst-side loss < -50: windows 110 coins 58 fit$ -26329 tails 107 wins 1
+tails: windows 169 coins 70 fit$ -40115 tails 169 wins 0
+tails gap>72h: windows 118 coins 66 fit$ -29761 tails 118 wins 0
+tails: other side carries > half: windows 61 coins 42 fit$ -13797 tails 61 wins 0
+tails: burst side carries > half: windows 108 coins 57 fit$ -26317 tails 108 wins 0
+tails with 0 timeouts: windows 0 coins 0 fit$ 0 tails 0 wins 0
+ tails A 15 burst-side$ -1159 other$ -534 gap>72h 10 virt 5
+ tails B 28 burst-side$ -9754 other$ 119 gap>72h 23 virt 9
+ tails C 103 burst-side$ -15238 other$ -7241 gap>72h 66 virt 35
+ tails ? 23 burst-side$ 30 other$ -6337 gap>72h 19 virt 11
+C tails r60<0.5: 23 of 103  t_half>60s: 16
+C wins r60<0.5: 21 of 483
+PLAYUSDT bursts 56 traded 22 fit -2431 | gap<=72h: 8 60 | gap>72h: 14 -2491 | worst3 [('31.05.2026', '?', -1161), ('29.03.2026', 'B', -874), ('05.05.2026', 'C', -305)]
+BUSDT bursts 27 traded 2 fit -1362 | gap<=72h: 1 3 | gap>72h: 1 -1365 | worst3 [('05.09.2026', 'B', -1365), ('25.07.2026', 'C', 3)]
+BTRUSDT bursts 36 traded 16 fit -1473 | gap<=72h: 8 -33 | gap>72h: 8 -1441 | worst3 [('11.08.2026', 'C', -870), ('12.03.2026', 'C', -359), ('22.10.2026', 'C', -340)]
+AGTUSDT bursts 103 traded 48 fit -1216 | gap<=72h: 31 -485 | gap>72h: 17 -732 | worst3 [('08.05.2026', 'B', -773), ('03.11.2026', 'C', -473), ('09.08.2026', '?', -291)]
+HUSDT bursts 30 traded 30 fit 1960 | gap<=72h: 14 1446 | gap>72h: 16 515 | worst3 [('24.09.2026', 'C', -126), ('08.06.2026', 'C', 0), ('06.08.2026', 'A', 0)]
+MITOUSDT bursts 15 traded 12 fit -274 | gap<=72h: 5 69 | gap>72h: 7 -342 | worst3 [('21.10.2026', 'C', -256), ('14.05.2026', 'A', -67), ('10.09.2026', 'C', -65)]
+=== E. days, coins hot against cold, the controls by recency, the exposure of a hot-coin rule
+best days: [('22.08.2026', 24, 19, 3672, 1998), ('04.06.2026', 12, 11, 972, 733), ('11.04.2026', 13, 8, 730, 730), ('30.06.2026', 7, 4, 471, 471), ('02.10.2026', 8, 6, 431, 170), ('25.06.2026', 21, 14, 405, 187)]
+worst days: [('29.03.2026', 3, 2, -874, 0), ('11.08.2026', 7, 7, -888, -24), ('09.08.2026', 15, 11, -926, 144), ('31.05.2026', 3, 3, -1133, 28), ('31.07.2026', 11, 10, -1280, 49), ('05.09.2026', 10, 9, -1307, 0)]
+hot: days 277 positive 174 negative 58 best3 days 3461 worst3 -2195 total 8573
+cold: days 282 positive 136 negative 100 best3 days 2328 worst3 -3796 total -15728
+coins with both:  84 hot>cold on 62 hot<cold 22
+controls all: windows 2172 traded 1195 fit$ 501 fills 807 v0$ -362 v0 fills 2506 tails 8 worst -284
+controls gap<=24h: windows 328 traded 177 fit$ 259 fills 141 v0$ -21 v0 fills 446 tails 3 worst -120
+controls gap<=72h: windows 764 traded 417 fit$ 271 fills 298 v0$ -245 v0 fills 958 tails 6 worst -284
+controls gap 72-168h: windows 472 traded 271 fit$ 32 fills 169 v0$ -383 v0 fills 462 tails 1 worst -145
+controls gap>168h: windows 936 traded 507 fit$ 198 fills 340 v0$ 266 v0 fills 1086 tails 1 worst -71
+catalogue bursts with a next one 3197 next within 24h 834 within 72h 1422 total bursts 3574
+union of 72 h after every catalogued burst: coin-hours 187560  24h: 72292
+=== F. the chosen mode (resting / virtual) and the 25 % turn by class
+resting chosen 830 coins 86 fit$ 23 tails 109 -24949 wins 558 26787 {'A': 6984, 'B': -6243, 'C': 2374, '?': -3093} same windows v0 -2694 v2 -4865
+virtual chosen 345 coins 67 fit$ -7178 tails 60 -15166 wins 208 8776 {'A': 1288, 'B': -3456, 'C': -2966, '?': -2043} same windows v0 -8453 v2 -8370
+A v2 better by >50: 19 2141  v0 better by >50: 25 3389
+B v2 better by >50: 20 2145  v0 better by >50: 6 595
+C v2 better by >50: 59 6447  v0 better by >50: 38 9117
+? v2 better by >50: 15 3681  v0 better by >50: 2 231
+B worst v0 8: [('BULLA', '2026-09-05', -1538, -1595, 'aside', '64h'), ('B', '2026-09-05', -1365, -1321, 'traded', '1013h'), ('B', '2026-04-14', -942, -995, 'aside', '211h'), ('PLAY', '2026-03-28', -874, -867, 'traded', '807h'), ('ALCH', '2026-07-13', -836, -758, 'aside', '1530h'), ('ALCH', '2026-04-15', -813, -752, 'aside', '1658h'), ('AGT', '2026-05-08', -781, -773, 'traded', '10h'), ('VELVET', '2026-06-12', -645, -404, 'traded', '103h')]
+B windows v0<-50: 66 v0>0: 15 of 104 ; gap<=72h: 36 gap>72h 68
+gap<=72h bursts 1031 A 262 B 36 ? 24 v0 tails(<-50) 158 v0 tails $ -35536 v0 wins $ 45100
+gap>72h bursts 1161 A 302 B 68 ? 59 v0 tails(<-50) 261 v0 tails $ -64362 v0 wins $ 29125
+tails depth_pct>=10: 55 -17329  <5: 56 -9453
+worst30: loss per time-out $ [-228, -166, -175, -174, -281, -103, -155, -150, -117, -81, -119, -54, -66, -75, -104, -40, -71, -68, -79, -59, -57, -76, -88, -53, -84, -42, -70, -46, -58, -51]
+=== G. hot (previous burst <= 72 h) against the rest: coins, months, the shared ladder without its largest window
+gap<=72h                   n 1031 tr  560 coins 110 fit    8573 up/dn 55/23 top3   3299 bot3  -1489 top10w  4519 mon+ 10/12 best 2026-06 3228 lastQ 1777 | cls {'A': 5273, 'B': -1275, 'C': 4599, '?': -25} | won 395 20169 small 114 -1242 tail 51 -10354 | L 4871 S 3702 fills 3332
+    months {'2025-12': 15, '2026-01': 273, '2026-02': -365, '2026-03': 356, '2026-04': 763, '2026-05': -1421, '2026-06': 3228, '2026-07': 1070, '2026-08': 2877, '2026-09': 1114, '2026-10': 365, '2026-11': 299}
+    v0 7022 shared v4 3521 forced 5480 class rule 5630 | largest shared window MITOUSDT 23.10.2026 12:35 14185 v0 13053 fit 0 | stood aside 471 their forced $ -3093
+    traded windows 560 coins 79 L 4871 S 3702 burst side 8823 other side -250 wins 395 20169
+gap>72h                    n 1161 tr  615 coins 138 fit  -15728 up/dn 38/58 top3   1672 bot3  -5297 top10w  2751 mon+ 3/12 best 2026-02 78 lastQ -6616 | cls {'A': 2998, 'B': -8424, 'C': -5191, '?': -5111} | won 371 15394 small 126 -1361 tail 118 -29761 | L -4039 S -11689 fills 3524
+    months {'2025-12': 13, '2026-01': 23, '2026-02': 78, '2026-03': -1072, '2026-04': -133, '2026-05': -2389, '2026-06': -1966, '2026-07': -1031, '2026-08': -2634, '2026-09': -3689, '2026-10': -2060, '2026-11': -867}
+    v0 -38429 shared v4 -42355 forced -35480 class rule -35969 | largest shared window ALCHUSDT 22.08.2026 09:16 405 v0 302 fit 0 | stood aside 546 their forced $ -19752
+    traded windows 615 coins 97 L -4039 S -11689 burst side -7280 other side -8448 wins 371 15394
+22.08.2026: bursts 24 coins 19 fit 3672 between 09:05 and 09:25 GMT+4: 19 3455
+hot without 22.08.2026: 6575
