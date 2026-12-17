@@ -339,18 +339,41 @@ def rule_net(cond, OP, NT, base_bps):
     return net, np.where(anyc, m, -1)
 
 
+# ---------------------------------------------------------------------------------------------- when a fill is known (the walk-forward may use a fill only after its close)
+def option_close_times(t_out, cut_m, TX, t_nt, p_cut, p_tex, p_part):
+    """When the $ of every option of every fill is known (ms), the columns of NR: 0 hold = the base exit; a tape rule = the exit print of its cut (cut_m the checkpoint, -1 = none; TX the exit time per checkpoint), else the base exit;
+    no time-out = its own exit (t_nt, up to days after the base exit); a breakeven / trailing stop = its cut print (p_cut, p_tex), else the base exit; a partial take = the base exit (the other half closes there, p_part).
+    -> (n, 1 + len(cut_m) + 1 + len(p_part))."""
+    n = len(t_out)
+    rows = np.arange(n)
+    t_out = np.asarray(t_out, float)
+    cols = [t_out]
+    for m in cut_m:
+        cols.append(np.where(m >= 0, TX[rows, np.maximum(m, 0)], t_out))
+    cols.append(np.asarray(t_nt, float))
+    for j, part in enumerate(p_part):
+        cols.append(t_out if part else np.where(p_cut[:, j], p_tex[:, j], t_out))
+    return np.column_stack(cols)
+
+
+def known_at(TC, cols):
+    """The instant a fill may enter the fit of a family: when every option of the family has closed it (the largest close time over the family's columns). The hold column is the base exit, every other option closes at or before it
+    except the no time-out one, so a family without no time-out is known at the base exit, and one with it at the no time-out close (up to 5.6 days later)."""
+    return TC[:, cols].max(axis=1)
+
+
 # ---------------------------------------------------------------------------------------------- the walk-forward
-def walk_forward(coin, t_in, t_out, NR, nmin=NMIN, margin=0.0):
-    """NR (n, K1) the $ of every fill under every option (column 0 = hold). For each fill the option with the highest sum of $ over the coin's earlier fills (base exit <= the fill's time); fewer than nmin of them, or a gain over hold
-    below margin -> hold. -> (chosen (n,), usd (n,), nearlier (n,))."""
+def walk_forward(coin, t_in, t_known, NR, nmin=NMIN, margin=0.0):
+    """NR (n, K1) the $ of every fill under every option (column 0 = hold). For each fill the option with the highest sum of $ over the coin's earlier fills (known at or before the fill's time: t_known = the close of the last option of the family,
+    `known_at`, NOT the base exit); fewer than nmin of them, or a gain over hold below margin -> hold. -> (chosen (n,), usd (n,), nearlier (n,))."""
     n, K1 = NR.shape
     chosen = np.zeros(n, int)
     nearl = np.zeros(n, int)
     for c in np.unique(coin):
         ix = np.nonzero(coin == c)[0]
-        order = ix[np.argsort(t_out[ix], kind="stable")]
+        order = ix[np.argsort(t_known[ix], kind="stable")]
         cs = np.vstack([np.zeros(K1), np.cumsum(NR[order], axis=0)])
-        to = t_out[order]
+        to = t_known[order]
         for i in ix:
             k = int(np.searchsorted(to, t_in[i], side="right"))
             nearl[i] = k
@@ -435,7 +458,7 @@ def random_cut(OP, NT, base_bps, counts, rng, reps):
 def stage_agg(out):
     fl = pd.read_pickle(f"{out}/fills-sorted.pkl")
     z = np.load(f"{out}/feat.npz")
-    F, NT, OP, A, OK = z["F"], z["NT"], z["OP"], z["A"], z["OK"]
+    F, NT, OP, A, OK, TX = z["F"], z["NT"], z["OP"], z["A"], z["OK"], z["TX"]
     n = len(fl)
     base_bps = fl["net"].to_numpy()
     base_usd = base_bps * POS / 1e4
@@ -469,6 +492,11 @@ def stage_agg(out):
         CUT = np.column_stack([CUT, np.where(c_, 0, -1)])
         names.append(nm)
         groups.append(gr)
+    # ---- when the $ of every option of a fill is known (its own close): the walk-forward uses a fill only after the close of every option of the family (the verifier's look-ahead: no time-out closes up to 5.6 days after the base exit)
+    TC = option_close_times(t_out, [m_ for m_ in cuts], TX, HD["t_exit_nt"].to_numpy(), PZ["CUT"], PZ["TEX"], [r_[0] == "part" for r_ in PROT])
+    assert TC.shape == NR.shape
+    d_nt = (TC[:, 1 + len(fam)] - t_out) / 86_400_000.0
+    print(f"close time: no time-out later than the base exit for {int((d_nt > 0).sum())} fills, longest delay {d_nt.max():.2f} days; any other option later than the base exit {int((np.delete(TC, 1 + len(fam), axis=1) > t_out[:, None]).sum())}", flush=True)
     # ---- fixed rules, all fills
     rows, tw_rows = [], []
     for k, (nm, gr, _) in enumerate(fam, start=1):
@@ -509,7 +537,8 @@ def stage_agg(out):
     keep = {}
     for fn_, cols in fams.items():
         for mg in MARGINS:
-            ch, u, ne = walk_forward(coin, t_in, t_out, NR[:, cols], NMIN, mg)
+            tk_ = known_at(TC, cols)
+            ch, u, ne = walk_forward(coin, t_in, tk_, NR[:, cols], NMIN, mg)
             cutf = CUT[np.arange(n), np.array(cols)[ch]] >= 0
             cu, cd, cf_, _ = up_down(coin, base_usd, u)
             eu, ed, ef, _ = up_down(ep, base_usd, u)
@@ -527,9 +556,9 @@ def stage_agg(out):
                             continue
                         nb, _ = rule_net(conds[k - 1][perm], OP, NT, base_bps)
                         NRp[:, k] = nb * POS / 1e4
-                    nulls.append(walk_forward(coin, t_in, t_out, NRp[:, cols], NMIN, mg)[1].sum())
+                    nulls.append(walk_forward(coin, t_in, tk_, NRp[:, cols], NMIN, mg)[1].sum())
             row = dict(family=fn_, margin_usd=mg, usd=float(u.sum()), change_vs_base=float(u.sum() - base_usd.sum()), fills_cut=int(cutf.sum()), fills_with_a_choice=int((ch > 0).sum()), coins_up=cu, coins_down=cd, coins_flat=cf_,
-                       episodes_up=eu, episodes_down=ed, episodes_flat=ef, fills_with_no_history=int((ne < NMIN).sum()))
+                       episodes_up=eu, episodes_down=ed, episodes_flat=ef, fills_with_no_history=int((ne < NMIN).sum()), fills_known_after_base_exit=int((tk_ > t_out).sum()))
             if nulls:
                 row.update(null_p5=float(np.percentile(nulls, 5)), null_p50=float(np.percentile(nulls, 50)), null_p95=float(np.percentile(nulls, 95)), above_null_p95=bool(u.sum() > np.percentile(nulls, 95)))
             wf_rows.append(row)

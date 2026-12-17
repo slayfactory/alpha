@@ -269,20 +269,20 @@
 
 ## Walk-forward per coin (the coin's own earlier fills choose the rule)
 
-| family | margin_usd | usd | change_vs_base | fills_cut | fills_with_a_choice | coins_up | coins_down | coins_flat | episodes_up | episodes_down | episodes_flat | fills_with_no_history | null_p5 | null_p50 | null_p95 | above_null_p95 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| all 24 rules | 0 | 16 273 | -493 | 2 233 | 4 683 | 13 | 37 | 49 | 77 | 142 | 344 | 1 559 | 14 601 | 15 281 | 16 236 | True |
-| all 24 rules | 100 | 15 375 | -1 391 | 1 611 | 3 174 | 8 | 20 | 71 | 45 | 98 | 420 | 1 559 | 14 535 | 15 172 | 15 791 | False |
-| clock rules only (control) | 0 | 15 347 | -1 418 | 2 573 | 3 856 | 11 | 33 | 55 | 65 | 131 | 367 | 1 559 |  |  |  |  |
-| clock rules only (control) | 100 | 15 375 | -1 391 | 1 748 | 2 699 | 7 | 17 | 75 | 40 | 82 | 441 | 1 559 |  |  |  |  |
-| signal rules only | 0 | 15 838 | -928 | 1 533 | 4 622 | 14 | 36 | 49 | 69 | 137 | 357 | 1 559 | 13 877 | 14 692 | 15 612 | True |
-| signal rules only | 100 | 15 468 | -1 298 | 1 037 | 3 013 | 7 | 17 | 75 | 39 | 87 | 437 | 1 559 | 14 429 | 15 384 | 16 226 | False |
-| hold 600 s vs no time-out | 0 | 15 406 | -1 360 | 1 483 | 4 331 | 34 | 17 | 48 | 172 | 62 | 329 | 1 559 |  |  |  |  |
-| hold 600 s vs no time-out | 100 | 13 117 | -3 649 | 1 139 | 3 362 | 23 | 15 | 61 | 130 | 51 | 382 | 1 559 |  |  |  |  |
-| profit-protecting exits only (13) | 0 | 15 349 | -1 417 | 2 572 | 3 870 | 11 | 31 | 57 | 65 | 137 | 361 | 1 559 |  |  |  |  |
-| profit-protecting exits only (13) | 100 | 15 496 | -1 270 | 1 480 | 2 260 | 5 | 16 | 78 | 27 | 90 | 446 | 1 559 |  |  |  |  |
-| everything (24 + no time-out + 13) | 0 | 20 335 | 3 569 | 2 586 | 6 204 | 34 | 23 | 42 | 181 | 109 | 273 | 1 559 |  |  |  |  |
-| everything (24 + no time-out + 13) | 100 | 18 076 | 1 310 | 2 018 | 4 809 | 24 | 18 | 57 | 136 | 85 | 342 | 1 559 |  |  |  |  |
+| family | margin_usd | usd | change_vs_base | fills_cut | fills_with_a_choice | coins_up | coins_down | coins_flat | episodes_up | episodes_down | episodes_flat | fills_with_no_history | fills_known_after_base_exit | null_p5 | null_p50 | null_p95 | above_null_p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all 24 rules | 0 | 16 273 | -493 | 2 233 | 4 683 | 13 | 37 | 49 | 77 | 142 | 344 | 1 559 | 0 | 14 601 | 15 281 | 16 236 | True |
+| all 24 rules | 100 | 15 375 | -1 391 | 1 611 | 3 174 | 8 | 20 | 71 | 45 | 98 | 420 | 1 559 | 0 | 14 535 | 15 172 | 15 791 | False |
+| clock rules only (control) | 0 | 15 347 | -1 418 | 2 573 | 3 856 | 11 | 33 | 55 | 65 | 131 | 367 | 1 559 | 0 |  |  |  |  |
+| clock rules only (control) | 100 | 15 375 | -1 391 | 1 748 | 2 699 | 7 | 17 | 75 | 40 | 82 | 441 | 1 559 | 0 |  |  |  |  |
+| signal rules only | 0 | 15 838 | -928 | 1 533 | 4 622 | 14 | 36 | 49 | 69 | 137 | 357 | 1 559 | 0 | 13 877 | 14 692 | 15 612 | True |
+| signal rules only | 100 | 15 468 | -1 298 | 1 037 | 3 013 | 7 | 17 | 75 | 39 | 87 | 437 | 1 559 | 0 | 14 429 | 15 384 | 16 226 | False |
+| hold 600 s vs no time-out | 0 | 12 328 | -4 437 | 1 611 | 4 861 | 39 | 14 | 46 | 177 | 58 | 328 | 1 661 | 3 117 |  |  |  |  |
+| hold 600 s vs no time-out | 100 | 10 343 | -6 423 | 1 291 | 3 823 | 27 | 14 | 58 | 137 | 48 | 378 | 1 661 | 3 117 |  |  |  |  |
+| profit-protecting exits only (13) | 0 | 15 349 | -1 417 | 2 572 | 3 870 | 11 | 31 | 57 | 65 | 137 | 361 | 1 559 | 0 |  |  |  |  |
+| profit-protecting exits only (13) | 100 | 15 496 | -1 270 | 1 480 | 2 260 | 5 | 16 | 78 | 27 | 90 | 446 | 1 559 | 0 |  |  |  |  |
+| everything (24 + no time-out + 13) | 0 | 11 081 | -5 685 | 2 425 | 6 223 | 37 | 20 | 42 | 185 | 100 | 278 | 1 661 | 3 117 |  |  |  |  |
+| everything (24 + no time-out + 13) | 100 | 9 066 | -7 700 | 1 955 | 4 939 | 27 | 15 | 57 | 142 | 78 | 343 | 1 661 | 3 117 |  |  |  |  |
 
 ### Walk-forward by the distance of the fill to a wick extreme
 
@@ -302,16 +302,16 @@
 | walk-forward, signal rules only, margin 0 | farther than 10 min | 7 501 | 11 846 | 10 913 | -933 | 1 368 | 15 | 35 | 60 | 137 | 215 | 4 526 | 621 | -6 461 |
 | walk-forward, hold 600 s vs no time-out, margin 0 | within 2 s of a wick extreme | 272 | 3 533 | 3 704 | 171 | 20 | 7 | 0 | 7 | 1 | 2 | 73 | 0 | 0 |
 | walk-forward, hold 600 s vs no time-out, margin 0 | 2-60 s from one | 222 | 1 083 | 1 519 | 436 | 26 | 9 | 1 | 11 | 1 | 12 | 358 | 0 | 0 |
-| walk-forward, hold 600 s vs no time-out, margin 0 | 1-10 min from one | 538 | 304 | 147 | -156 | 78 | 15 | 6 | 26 | 7 | 30 | 1 945 | 5 | -553 |
-| walk-forward, hold 600 s vs no time-out, margin 0 | farther than 10 min | 7 501 | 11 846 | 10 036 | -1 810 | 1 359 | 35 | 16 | 168 | 55 | 387 | 11 184 | 37 | -2 015 |
+| walk-forward, hold 600 s vs no time-out, margin 0 | 1-10 min from one | 538 | 304 | 211 | -93 | 80 | 16 | 6 | 27 | 7 | 32 | 2 008 | 5 | -553 |
+| walk-forward, hold 600 s vs no time-out, margin 0 | farther than 10 min | 7 501 | 11 846 | 6 895 | -4 951 | 1 485 | 38 | 15 | 174 | 52 | 447 | 14 055 | 43 | -5 428 |
 | walk-forward, profit-protecting exits only (13), margin 0 | within 2 s of a wick extreme | 272 | 3 533 | 2 856 | -677 | 93 | 1 | 16 | 4 | 31 | 2 | 54 | 17 | -299 |
 | walk-forward, profit-protecting exits only (13), margin 0 | 2-60 s from one | 222 | 1 083 | 905 | -178 | 51 | 3 | 13 | 6 | 19 | 5 | 139 | 11 | -188 |
 | walk-forward, profit-protecting exits only (13), margin 0 | 1-10 min from one | 538 | 304 | 253 | -51 | 159 | 9 | 12 | 18 | 28 | 21 | 801 | 31 | -303 |
 | walk-forward, profit-protecting exits only (13), margin 0 | farther than 10 min | 7 501 | 11 846 | 11 335 | -511 | 2 269 | 12 | 30 | 59 | 129 | 273 | 6 674 | 385 | -3 909 |
-| walk-forward, everything (24 + no time-out + 13), margin 0 | within 2 s of a wick extreme | 272 | 3 533 | 3 444 | -89 | 52 | 5 | 5 | 8 | 11 | 2 | 54 | 8 | -146 |
-| walk-forward, everything (24 + no time-out + 13), margin 0 | 2-60 s from one | 222 | 1 083 | 1 529 | 446 | 56 | 11 | 5 | 15 | 10 | 15 | 427 | 10 | -241 |
-| walk-forward, everything (24 + no time-out + 13), margin 0 | 1-10 min from one | 538 | 304 | 850 | 546 | 128 | 18 | 10 | 35 | 18 | 37 | 2 144 | 14 | -462 |
-| walk-forward, everything (24 + no time-out + 13), margin 0 | farther than 10 min | 7 501 | 11 846 | 14 512 | 2 666 | 2 350 | 35 | 22 | 174 | 104 | 506 | 13 680 | 401 | -6 408 |
+| walk-forward, everything (24 + no time-out + 13), margin 0 | within 2 s of a wick extreme | 272 | 3 533 | 3 439 | -94 | 54 | 5 | 4 | 8 | 12 | 2 | 54 | 10 | -180 |
+| walk-forward, everything (24 + no time-out + 13), margin 0 | 2-60 s from one | 222 | 1 083 | 1 538 | 455 | 55 | 11 | 5 | 15 | 9 | 15 | 427 | 10 | -241 |
+| walk-forward, everything (24 + no time-out + 13), margin 0 | 1-10 min from one | 538 | 304 | 757 | 453 | 127 | 18 | 10 | 35 | 18 | 36 | 2 052 | 14 | -462 |
+| walk-forward, everything (24 + no time-out + 13), margin 0 | farther than 10 min | 7 501 | 11 846 | 5 348 | -6 499 | 2 189 | 36 | 21 | 177 | 95 | 522 | 14 992 | 298 | -8 461 |
 
 ## The named episodes of the levers card (base $ must equal the card's)
 

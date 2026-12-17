@@ -138,6 +138,45 @@ def test_walk_forward_needs_the_history_and_a_real_gain():
     assert np.allclose(usd, NR[np.arange(len(ch)), ch])
 
 
+def test_option_close_times_each_option_closes_at_its_own_print():
+    t_out = np.array([1000.0, 2000.0, 3000.0])
+    TX = np.full((3, bk.NC), np.nan)
+    TX[0, 2], TX[2, 5] = 400.0, 2500.0
+    cut_m = [np.array([2, -1, 5]), np.array([-1, -1, -1])]                          # two tape rules: a cut at checkpoint 2 of fill 0, at checkpoint 5 of fill 2
+    t_nt = np.array([1000.0, 2000.0 + 5e8, 3000.0])                                 # fill 1 stays open 5.8 days longer under no time-out
+    p_cut = np.array([[True, False, False], [False, True, False], [False, False, True]])
+    p_tex = np.array([[700.0, np.nan, np.nan], [np.nan, 1500.0, np.nan], [np.nan, np.nan, 100.0]])
+    TC = bk.option_close_times(t_out, cut_m, TX, t_nt, p_cut, p_tex, [False, False, True])     # the third protect option is a partial take: its other half closes at the base exit
+    assert TC.shape == (3, 1 + 2 + 1 + 3)
+    assert TC[0].tolist() == [1000.0, 400.0, 1000.0, 1000.0, 700.0, 1000.0, 1000.0]
+    assert TC[1].tolist() == [2000.0, 2000.0, 2000.0, 2000.0 + 5e8, 2000.0, 1500.0, 2000.0]
+    assert TC[2].tolist() == [3000.0, 2500.0, 3000.0, 3000.0, 3000.0, 3000.0, 3000.0]
+    assert bk.known_at(TC, [0, 1, 2]).tolist() == t_out.tolist()                    # no time-out not in the family: known at the base exit
+    assert bk.known_at(TC, [0, 3]).tolist() == [1000.0, 2000.0 + 5e8, 3000.0]       # in the family: known at the no time-out close
+    assert bk.known_at(TC, list(range(7))).tolist() == [1000.0, 2000.0 + 5e8, 3000.0]
+
+
+def test_walk_forward_waits_for_the_no_time_out_close():
+    n = 30
+    coin = np.zeros(n, int)
+    t_in = np.arange(n) * 3_600_000.0                                               # a fill an hour, each 600 s long at the base
+    t_out = t_in + 600_000.0
+    NR = np.column_stack([np.full(n, -1.0), np.full(n, 100.0)])                     # no time-out always pays more than the hold
+    tc_late = np.column_stack([t_out, t_in + 10 * 86_400_000.0])                    # no time-out closes 10 days after the fill: nothing of it is known in these 30 hours
+    ch, usd, ne = bk.walk_forward(coin, t_in, bk.known_at(tc_late, [0, 1]), NR, nmin=bk.NMIN)
+    assert (ch == 0).all() and (ne == 0).all()
+    ch_old, _, ne_old = bk.walk_forward(coin, t_in, t_out, NR, nmin=bk.NMIN)        # the old rule (known at the base exit) saw the future: it chose no time-out from the 20th fill on
+    assert (ch_old[bk.NMIN:] == 1).all() and (ne_old[1:] == np.arange(1, n)).all()
+    tc_70 = np.column_stack([t_out, t_in + 4_200_000.0])                            # no time-out closes 70 min after the fill: fill j is known before fill j + 2, not before j + 1
+    ch, usd, ne = bk.walk_forward(coin, t_in, bk.known_at(tc_70, [0, 1]), NR, nmin=bk.NMIN)
+    assert ne.tolist() == [max(i - 1, 0) for i in range(n)]
+    assert (ch[:bk.NMIN + 1] == 0).all() and (ch[bk.NMIN + 1:] == 1).all()
+    NR2 = NR.copy()
+    NR2[(t_in + 4_200_000.0) > t_in[25]] = -1e6                                     # change every fill whose no time-out close is after fill 25's decision (fills 24, 25 ...): fill 25 must not move
+    ch2, _, ne2 = bk.walk_forward(coin, t_in, bk.known_at(tc_70, [0, 1]), NR2, nmin=bk.NMIN)
+    assert ch2[25] == ch[25] and ne2[25] == ne[25]
+
+
 def test_vessels_and_tails_wins():
     base = np.array([10.0, 3.0, -2.0, -50.0, -50.0, -50.0, 5.0])
     new = np.array([10.0, -1.0, -2.0, 1.0, -20.0, -80.0, 4.0])
