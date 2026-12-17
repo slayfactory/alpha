@@ -11,7 +11,7 @@ Money in $ of 500 $ positions, fees included (maker 1.4 / taker 3.5 bps a leg), 
 
 ## 2. The headline sums (not a pooled per-fill average; the per-coin table is section 3)
 
-- Fit by the last 8 earlier windows  burst windows: **-7 155 $** on 6 856 fills  1175 windows traded and 1017 stood aside (best earlier sum ≤ 0); 2 594 fills ended by the 600-s time-out.
+- Fit by the last 8 earlier windows  burst windows: **-7 155 $** on 6 856 fills  1175 windows traded and 1017 stood aside (best earlier sum ≤ 0); 2 594 fills ended by the 600-s time-out. By traded window (turbo-critic count, `critic-reading.txt` D): 766 won +35 564 $ · 240 small −2 603 $ · 169 tails −40 115 $, all 169 with a time-out. The coin count (46 up / 56 down) is not a selection (owner: «46 монет не могут быть выборкой»).
 - Shared ladder  the same bursts (resting  f = 1  one ladder for all coins): -38 834 $ on 13 115 fills. Class rule (A → resting  C → virtual f .5  B aside): -30 340 $. The best variant forced even when its earlier sum is ≤ 0: -30 000 $.
 - Controls with the same fit: 501 $ on 807 fills in 2172 windows (977 stood aside); per window 0.2 $ against -3.3 $ in the burst windows.
 - Queue-free diagnostic (a print AT the level counts as a fill  v5): 13 467 fills / -30 933 $ against 13 148 fills / -31 407 $ for the strict print-through rule (v0) on the same windows.
@@ -214,6 +214,8 @@ Columns: resting / virtual = the number of bursts for which the fit chose that m
 | set | coin | usd_coin | bursts | example_time_gmt4 | side | depth_pct | cls | mode | example_usd |
 |---|---|---|---|---|---|---|---|---|---|
 | best | HUSDT | 1 960.1 | 30 | 22.08.2026 09:15:04 | up wick (sell) | 20.0 | C | resting f.5 | 1 103.5 |
+
+Note (turbo-critic): HUSDT and FHEUSDT are the market-wide minute 22.08.2026 09:11 - 09:18 GMT+4 (19 bursts in 20 minutes, +3 455 $ of the fit), not coin-specific cases.
 | best | LABUSDT | 1 333.2 | 41 | 04.06.2026 13:38:14 | down wick (buy) | 18.7 | C | resting f.5 | 429.9 |
 | best | FHEUSDT | 1 037.3 | 21 | 22.08.2026 09:13:48 | up wick (sell) |  | ? | resting f.5 | 335.6 |
 | best | ZEREBROUSDT | 886.0 | 32 | 20.06.2026 09:57:24 | up wick (sell) | 34.4 | C | resting f.5 | 167.2 |

@@ -1,0 +1,5 @@
+sym,label,rule,fill,delta_in_view,file
+UAIUSDT,tail cut,exit at the coins own p90 return time + the side stands aside after a break exit,08.11.2026 05:20:11,756.9546007250493,exit-44-exit_at_the_coins_own_p90-01-UAIUSDT-tail-cut.png
+POWERUSDT,tail cut,exit at the coins own p90 return time + the side stands aside after a break exit,23.02.2026 23:53:12,350.8088028885119,exit-44-exit_at_the_coins_own_p90-02-POWERUSDT-tail-cut.png
+SIRENUSDT,win lost,exit at the coins own p90 return time + the side stands aside after a break exit,22.03.2026 21:16:34,-372.18484113916077,exit-44-exit_at_the_coins_own_p90-03-SIRENUSDT-win-lost.png
+TRADOORUSDT,win lost,exit at the coins own p90 return time + the side stands aside after a break exit,10.04.2026 18:13:27,-36.182406892023806,exit-44-exit_at_the_coins_own_p90-04-TRADOORUSDT-win-lost.png
