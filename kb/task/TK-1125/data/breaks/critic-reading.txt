@@ -1,0 +1,215 @@
+fills 8533, base $ 16765.91, tails 1347 -34019, wins 6452 52439, minus 2081 -35673
+
+== A. the scale: the way from the entry to the target (bps of the entry price) and the rung depth
+way to the target p10/p25/p50/p75/p90: [ 42.  73. 139. 260. 453.] ; rung depth: [ 71. 113. 211. 364. 600.] ; fills with a way <= 0: 0
+  +10 bps before fees is under a quarter of the way on 7746 fills, under a half on 8413, the whole way or more on 23
+  +30 bps before fees is under a quarter of the way on 4797 fills, under a half on 6934, the whole way or more on 396
+  +50 bps before fees is under a quarter of the way on 2969 fills, under a half on 5381, the whole way or more on 1221
+  +100 bps before fees is under a quarter of the way on 1077 fills, under a half on 2969, the whole way or more on 3152
+
+== B. the best open profit as a share of the way to the target (prints before the base exit)
+  went >= 25 % of the way: closed in minus 1614 fills -25485 $ (tails 983 -24100 $; coins 86, episodes 359); closed in plus 6439 52348 $
+  went >= 50 % of the way: closed in minus 1044 fills -16139 $ (tails 608 -15213 $; coins 80, episodes 298); closed in plus 6320 51813 $
+  went >= 75 % of the way: closed in minus 538 fills -8646 $ (tails 300 -8162 $; coins 67, episodes 218); closed in plus 5940 49368 $
+  went >= 90 % of the way: closed in minus 266 fills -4902 $ (tails 160 -4691 $; coins 46, episodes 126); closed in plus 5637 46866 $
+    >= 50 % then minus, within 2 s of a wick extreme: 14 fills -248 $
+    >= 50 % then minus, 2-60 s from one: 15 fills -231 $
+    >= 50 % then minus, 1-10 min from one: 46 fills -1268 $
+    >= 50 % then minus, farther than 10 min: 969 fills -14393 $
+
+== C. the target moved nearer on the same fills (the partial-take rows doubled: the WHOLE position leaves at q of the way, a maker)
+  whole exit at 25 % of the way: $ 9136 (vs base -7630), coins up/down 30/69, episodes 169/386, tails 376 (-10157 $), wins 7953, months below zero 1 of 12, worst month -9, best month 2058
+      within 2 s of a wick extreme: -2511 $, tails 11 -> 0
+      2-60 s from one: -662 $, tails 39 -> 12
+      1-10 min from one: -377 $, tails 90 -> 28
+      farther than 10 min: -4080 $, tails 1207 -> 336
+  whole exit at 50 % of the way: $ 16093 (vs base -673), coins up/down 36/61, episodes 196/346, tails 746 (-19030 $), wins 7458, months below zero 1 of 12, worst month -16, best month 3403
+      within 2 s of a wick extreme: -1449 $, tails 11 -> 0
+      2-60 s from one: -557 $, tails 39 -> 29
+      1-10 min from one: -156 $, tails 90 -> 54
+      farther than 10 min: +1489 $, tails 1207 -> 663
+
+== D. the exit surface on the same fills: target at q of the way x time-out T (a taker at T + 4 ms); cell = $ / tails / tail $ / coins up-down against the base
+  target 1.00 x time-out  10 s: $    8463 (  -8303), tails 1052  -14724 $, coins 32/66, episodes 186/348
+  target 1.00 x time-out  30 s: $   12482 (  -4284), tails 1138  -17969 $, coins 38/60, episodes 193/327
+  target 1.00 x time-out  60 s: $   16220 (   -546), tails 1155  -19699 $, coins 44/54, episodes 208/302
+  target 1.00 x time-out 120 s: $   16205 (   -561), tails 1242  -23770 $, coins 43/54, episodes 209/289
+  target 1.00 x time-out 300 s: $   16301 (   -465), tails 1387  -29969 $, coins 44/53, episodes 213/266
+  target 1.00 x time-out 600 s: $   16766 (     +0), tails 1347  -34019 $, coins 0/0, episodes 0/0
+  target 0.50 x time-out  10 s: $    9776 (  -6990), tails  783  -11035 $, coins 36/63, episodes 180/382
+  target 0.50 x time-out  30 s: $   12419 (  -4347), tails  799  -12798 $, coins 42/57, episodes 186/377
+  target 0.50 x time-out  60 s: $   14472 (  -2294), tails  786  -13621 $, coins 41/58, episodes 192/371
+  target 0.50 x time-out 120 s: $   14994 (  -1772), tails  792  -15532 $, coins 42/57, episodes 198/364
+  target 0.50 x time-out 300 s: $   15133 (  -1632), tails  805  -17878 $, coins 37/62, episodes 210/353
+  target 0.50 x time-out 600 s: $   16093 (   -673), tails  746  -19030 $, coins 36/61, episodes 196/346
+  target 0.25 x time-out  10 s: $    5761 ( -11005), tails  544   -7813 $, coins 30/69, episodes 169/393
+  target 0.25 x time-out  30 s: $    7122 (  -9644), tails  534   -8342 $, coins 30/69, episodes 173/390
+  target 0.25 x time-out  60 s: $    7922 (  -8844), tails  496   -8879 $, coins 28/71, episodes 175/388
+  target 0.25 x time-out 120 s: $    8368 (  -8397), tails  478   -9486 $, coins 30/69, episodes 174/388
+  target 0.25 x time-out 300 s: $    8622 (  -8144), tails  425  -10050 $, coins 31/68, episodes 172/391
+  target 0.25 x time-out 600 s: $    9136 (  -7630), tails  376  -10157 $, coins 30/69, episodes 169/386
+
+== E. where the tails and the late wins stand at an age (marked as a taker at the checkpoint; every tail is a time-out)
+    1 s: open 7473; tails open 1347 marked -4057 $ (final -34019); wins still open 5409 marked 1330 $ (final 44388); all open: marked -3303 $, final 8729 $, the hold from here +12033 $, coins up/down for holding on 72/25
+    3 s: open 7194; tails open 1347 marked -4804 $ (final -34019); wins still open 5130 marked 1708 $ (final 42795); all open: marked -3861 $, final 7137 $, the hold from here +10998 $, coins up/down for holding on 63/34
+   10 s: open 6643; tails open 1347 marked -6371 $ (final -34019); wins still open 4579 marked 2568 $ (final 39228); all open: marked -4733 $, final 3570 $, the hold from here +8303 $, coins up/down for holding on 66/32
+   30 s: open 5847; tails open 1347 marked -9588 $ (final -34019); wins still open 3783 marked 3881 $ (final 33199); all open: marked -6744 $, final -2459 $, the hold from here +4284 $, coins up/down for holding on 60/38
+   60 s: open 5237; tails open 1347 marked -12092 $ (final -34019); wins still open 3174 marked 4887 $ (final 27928); all open: marked -8276 $, final -7730 $, the hold from here +546 $, coins up/down for holding on 54/44
+  120 s: open 4561; tails open 1347 marked -17631 $ (final -34019); wins still open 2498 marked 4862 $ (final 22090); all open: marked -14129 $, final -13568 $, the hold from here +561 $, coins up/down for holding on 54/43
+  300 s: open 3729; tails open 1347 marked -25775 $ (final -34019); wins still open 1666 marked 5618 $ (final 14047); all open: marked -22076 $, final -21612 $, the hold from here +465 $, coins up/down for holding on 53/44
+
+== F. the breakeven stop opened
+  breakeven after +10 bps: stopped wins keep 892 of 43264 $; cut 7195 fills (wins 5310, tails 1204, small minus 681); the cut fills were worth 10819 $ under the base and 56 $ stopped: given up 10763 $ = 1.50 $ a stopped position; exit print back above breakeven on 3523 of them; cut within 1 s of the fill 5412, 1-10 s 972, later 811
+      stopped within 1 s: 5412 fills, given up 10925 $ (2.02 $ each), tails among them 913, wins 4088
+      1-10 s: 972 fills, given up -103 $ (-0.11 $ each), tails among them 170, wins 694
+      10-60 s: 495 fills, given up -43 $ (-0.09 $ each), tails among them 77, wins 336
+      after 60 s: 316 fills, given up -16 $ (-0.05 $ each), tails among them 44, wins 192
+  breakeven after +20 bps: stopped wins keep 1207 of 41220 $; cut 6417 fills (wins 4690, tails 1125, small minus 602); the cut fills were worth 10342 $ under the base and 542 $ stopped: given up 9800 $ = 1.53 $ a stopped position; exit print back above breakeven on 3321 of them; cut within 1 s of the fill 4286, 1-10 s 1001, later 1130
+      stopped within 1 s: 4286 fills, given up 9820 $ (2.29 $ each), tails among them 738, wins 3261
+      1-10 s: 1001 fills, given up 57 $ (0.06 $ each), tails among them 207, wins 712
+      10-60 s: 653 fills, given up 209 $ (0.32 $ each), tails among them 107, wins 438
+      after 60 s: 477 fills, given up -286 $ (-0.60 $ each), tails among them 73, wins 279
+  breakeven after +30 bps: stopped wins keep 1388 of 38672 $; cut 5707 fills (wins 4124, tails 1033, small minus 550); the cut fills were worth 10039 $ under the base and 836 $ stopped: given up 9203 $ = 1.61 $ a stopped position; exit print back above breakeven on 3023 of them; cut within 1 s of the fill 3499, 1-10 s 911, later 1297
+      stopped within 1 s: 3499 fills, given up 9587 $ (2.74 $ each), tails among them 593, wins 2676
+      1-10 s: 911 fills, given up 60 $ (0.07 $ each), tails among them 212, wins 633
+      10-60 s: 700 fills, given up 249 $ (0.36 $ each), tails among them 135, wins 472
+      after 60 s: 597 fills, given up -693 $ (-1.16 $ each), tails among them 93, wins 343
+  breakeven after +50 bps: stopped wins keep 1721 of 34040 $; cut 4539 fills (wins 3231, tails 870, small minus 438); the cut fills were worth 9191 $ under the base and 1341 $ stopped: given up 7850 $ = 1.73 $ a stopped position; exit print back above breakeven on 2538 of them; cut within 1 s of the fill 2513, 1-10 s 731, later 1295
+      stopped within 1 s: 2513 fills, given up 6867 $ (2.73 $ each), tails among them 458, wins 1898
+      1-10 s: 731 fills, given up 1616 $ (2.21 $ each), tails among them 153, wins 530
+      10-60 s: 631 fills, given up -136 $ (-0.22 $ each), tails among them 137, wins 409
+      after 60 s: 664 fills, given up -497 $ (-0.75 $ each), tails among them 122, wins 394
+  breakeven after +100 bps: stopped wins keep 1836 of 24570 $; cut 2660 fills (wins 1851, tails 565, small minus 244); the cut fills were worth 6578 $ under the base and 1575 $ stopped: given up 5003 $ = 1.88 $ a stopped position; exit print back above breakeven on 1584 of them; cut within 1 s of the fill 1355, 1-10 s 364, later 941
+      stopped within 1 s: 1355 fills, given up 3954 $ (2.92 $ each), tails among them 251, wins 1025
+      1-10 s: 364 fills, given up 1597 $ (4.39 $ each), tails among them 69, wins 265
+      10-60 s: 401 fills, given up 272 $ (0.68 $ each), tails among them 106, wins 253
+      after 60 s: 540 fills, given up -820 $ (-1.52 $ each), tails among them 139, wins 308
+  trail 25 % back after +20 bps: stopped wins keep 4949 of 46438 $; cut 7365 fills (wins 5638, tails 1125, small minus 602); the cut fills were worth 15559 $ under the base and 5284 $ stopped: given up 10275 $ = 1.40 $ a stopped position; exit print back above breakeven on 5679 of them; cut within 1 s of the fill 5337, 1-10 s 1068, later 960
+      stopped within 1 s: 5337 fills, given up 10494 $ (1.97 $ each), tails among them 855, wins 4138
+      1-10 s: 1068 fills, given up -335 $ (-0.31 $ each), tails among them 169, wins 804
+      10-60 s: 585 fills, given up 372 $ (0.64 $ each), tails among them 61, wins 438
+      after 60 s: 375 fills, given up -256 $ (-0.68 $ each), tails among them 40, wins 258
+  trail 50 % back after +20 bps: stopped wins keep 4061 of 45280 $; cut 7072 fills (wins 5345, tails 1125, small minus 602); the cut fills were worth 14401 $ under the base and 4245 $ stopped: given up 10156 $ = 1.44 $ a stopped position; exit print back above breakeven on 5181 of them; cut within 1 s of the fill 5007, 1-10 s 1052, later 1013
+      stopped within 1 s: 5007 fills, given up 10442 $ (2.09 $ each), tails among them 819, wins 3855
+      1-10 s: 1052 fills, given up -260 $ (-0.25 $ each), tails among them 182, wins 788
+      10-60 s: 604 fills, given up 257 $ (0.42 $ each), tails among them 79, wins 428
+      after 60 s: 409 fills, given up -282 $ (-0.69 $ each), tails among them 45, wins 274
+  trail 75 % back after +20 bps: stopped wins keep 2487 of 43067 $; cut 6641 fills (wins 4914, tails 1125, small minus 602); the cut fills were worth 12188 $ under the base and 2237 $ stopped: given up 9951 $ = 1.50 $ a stopped position; exit print back above breakeven on 4139 of them; cut within 1 s of the fill 4523, 1-10 s 1017, later 1101
+      stopped within 1 s: 4523 fills, given up 10119 $ (2.24 $ each), tails among them 763, wins 3458
+      1-10 s: 1017 fills, given up -312 $ (-0.31 $ each), tails among them 207, wins 726
+      10-60 s: 654 fills, given up 348 $ (0.53 $ each), tails among them 98, wins 450
+      after 60 s: 447 fills, given up -203 $ (-0.45 $ each), tails among them 57, wins 280
+  trail 25 % back after +50 bps: stopped wins keep 8889 of 43773 $; cut 5863 fills (wins 4555, tails 870, small minus 438); the cut fills were worth 18924 $ under the base and 10443 $ stopped: given up 8482 $ = 1.45 $ a stopped position; exit print back above breakeven on 5060 of them; cut within 1 s of the fill 3436, 1-10 s 1035, later 1392
+      stopped within 1 s: 3436 fills, given up 7708 $ (2.24 $ each), tails among them 553, wins 2682
+      1-10 s: 1035 fills, given up 963 $ (0.93 $ each), tails among them 149, wins 812
+      10-60 s: 781 fills, given up 407 $ (0.52 $ each), tails among them 100, wins 603
+      after 60 s: 611 fills, given up -597 $ (-0.98 $ each), tails among them 68, wins 458
+  trail 50 % back after +50 bps: stopped wins keep 6554 of 40812 $; cut 5386 fills (wins 4078, tails 870, small minus 438); the cut fills were worth 15963 $ under the base and 7729 $ stopped: given up 8234 $ = 1.53 $ a stopped position; exit print back above breakeven on 4486 of them; cut within 1 s of the fill 3109, 1-10 s 913, later 1364
+      stopped within 1 s: 3109 fills, given up 7468 $ (2.40 $ each), tails among them 527, wins 2397
+      1-10 s: 913 fills, given up 1008 $ (1.10 $ each), tails among them 151, wins 696
+      10-60 s: 726 fills, given up 295 $ (0.41 $ each), tails among them 116, wins 533
+      after 60 s: 638 fills, given up -537 $ (-0.84 $ each), tails among them 76, wins 452
+  trail 75 % back after +50 bps: stopped wins keep 3822 of 37065 $; cut 4872 fills (wins 3564, tails 870, small minus 438); the cut fills were worth 12217 $ under the base and 4208 $ stopped: given up 8009 $ = 1.64 $ a stopped position; exit print back above breakeven on 3755 of them; cut within 1 s of the fill 2748, 1-10 s 812, later 1312
+      stopped within 1 s: 2748 fills, given up 6838 $ (2.49 $ each), tails among them 489, wins 2087
+      1-10 s: 812 fills, given up 1681 $ (2.07 $ each), tails among them 159, wins 600
+      10-60 s: 674 fills, given up -25 $ (-0.04 $ each), tails among them 130, wins 460
+      after 60 s: 638 fills, given up -485 $ (-0.76 $ each), tails among them 92, wins 417
+  breakeven stop armed after >= half of the fill's own way (grid 10..100 bps; 5564 fills have such an X, the others keep the base): $ 15254 (vs base -1512), coins up/down 25/58, episodes 105/230, tails 1187 (-30124 $), wins 5909, months below zero 1 of 12, worst month -11, best month 2550
+      it stops 1915: wins 1506 (-6009 $), tails 218 (+4125 $)
+
+== G. the walk-forward with every outcome known only when it happened
+  no time-out outcomes that the executor's walk-forward treats as known at the base exit although the position is still open: 3117 fills; known later by p50 4138 s, p90 66590 s, max 5.6 days
+  everything (24 + no time-out + 13), known at the base exit (as run), margin 0: $ 20335 (+3569), coins 34/23, episodes 181/109; chosen: clock 1004 fills -706 $; nolimit 3728 fills +2580 $; protect 422 fills +1703 $; signal rules 1050 fills -9 $
+  everything (24 + no time-out + 13), known at the base exit (as run), margin 100: $ 18076 (+1310), coins 24/18, episodes 136/85; chosen: clock 803 fills -727 $; nolimit 2950 fills +669 $; protect 297 fills +1641 $; signal rules 759 fills -272 $
+  everything, the fill enters the history when its no-time-out exit is over, margin 0: $ 11081 (-5685), coins 37/20, episodes 185/100; chosen: clock 741 fills -781 $; nolimit 4438 fills -5333 $; protect 288 fills +1227 $; signal rules 756 fills -797 $
+      best 3 coins {'JCTUSDT': 776.0, 'POWERUSDT': 773.0, 'UAIUSDT': 632.0}, without them -7866 $; best 5 episodes +3297 $, without them -8982 $; worst 3 coins {'AINUSDT': -2917.0, 'ESPORTSUSDT': -4220.0, 'NFPUSDT': -5295.0}
+  everything, the fill enters the history when its no-time-out exit is over, margin 100: $ 9066 (-7700), coins 27/15, episodes 142/78; chosen: clock 576 fills -696 $; nolimit 3467 fills -7717 $; protect 247 fills +1171 $; signal rules 649 fills -457 $
+  everything without the no-time-out option (37 options), known at the base exit, margin 0: $ 16824 (+58), coins 15/36, episodes 85/151; chosen: clock 1785 fills -819 $; protect 1002 fills +1700 $; signal rules 2139 fills -823 $
+  everything without the no-time-out option (37 options), known at the base exit, margin 100: $ 15655 (-1111), coins 9/20, episodes 48/99; chosen: clock 1405 fills -1665 $; protect 589 fills +1379 $; signal rules 1266 fills -825 $
+  hold vs no time-out, as run, margin 0: $ 15406 (-1360), coins 34/17, episodes 172/62; chosen: nolimit 4331 fills -1360 $; signal rules 0 fills +0 $
+  hold vs no time-out, as run, margin 100: $ 13117 (-3649), coins 23/15, episodes 130/51; chosen: nolimit 3362 fills -3649 $; signal rules 0 fills +0 $
+  hold vs no time-out, known when over, margin 0: $ 12328 (-4437), coins 39/14, episodes 177/58; chosen: nolimit 4861 fills -4437 $; signal rules 0 fills +0 $
+  hold vs no time-out, known when over, margin 100: $ 10343 (-6423), coins 27/14, episodes 137/48; chosen: nolimit 3823 fills -6423 $; signal rules 0 fills +0 $
+
+== H. the partial take inside the first 4 ms after the fill (the limit could not rest yet)
+  partial take: half at 25 % of the way to the target, the rest as the base: 3161 of 8031 takes within 4 ms; their half-take adds -2019 $
+  partial take: half at 50 % of the way to the target, the rest as the base: 2020 of 7346 takes within 4 ms; their half-take adds +777 $
+
+== K. what an OPEN position is still worth from a checkpoint on (final $ of the base minus its taker mark there), by its state at the checkpoint
+  1 s, progress x (rung depths toward the centre): [-1e+18,-1) n 202 rest +1675 $ tails 85 coins +30/-12 | [-1,-0.5) n 339 rest +1540 $ tails 109 coins +42/-13 | [-0.5,-0.1) n 1436 rest +2644 $ tails 346 coins +51/-24 | [-0.1,0.1) n 2696 rest +3739 $ tails 515 coins +63/-28 | [0.1,0.5) n 2520 rest +2438 $ tails 283 coins +55/-37 | [0.5,1e+18) n 280 rest -4 $ tails 9 coins +32/-14
+  1 s, flow against sh (last second): [0,0.3) n 1202 rest +68 $ tails 165 coins +50/-34 | [0.3,0.5) n 2414 rest +1793 $ tails 394 coins +56/-34 | [0.5,0.7) n 2856 rest +6201 $ tails 586 coins +61/-27 | [0.7,0.85) n 761 rest +3396 $ tails 171 coins +46/-21 | [0.85,1.0001) n 202 rest +214 $ tails 29 coins +32/-12
+  1 s, tape speed D: [0,0.1) n 346 rest +594 $ tails 29 coins +42/-12 | [0.1,0.5) n 2324 rest +2514 $ tails 339 coins +63/-31 | [0.5,1) n 2249 rest +4480 $ tails 394 coins +63/-24 | [1,2) n 1577 rest +1681 $ tails 347 coins +56/-26 | [2,1e+18) n 977 rest +2764 $ tails 238 coins +44/-26
+  1 s, flow against since the fill sc: [0,0.3) n 1202 rest +68 $ tails 165 coins +50/-34 | [0.3,0.5) n 2414 rest +1793 $ tails 394 coins +56/-34 | [0.5,0.7) n 2856 rest +6201 $ tails 586 coins +61/-27 | [0.7,0.85) n 761 rest +3396 $ tails 171 coins +46/-21 | [0.85,1.0001) n 202 rest +214 $ tails 29 coins +32/-12
+  3 s, progress x (rung depths toward the centre): [-1e+18,-1) n 240 rest +1905 $ tails 103 coins +30/-14 | [-1,-0.5) n 445 rest +2003 $ tails 149 coins +45/-13 | [-0.5,-0.1) n 1466 rest +2503 $ tails 376 coins +49/-31 | [-0.1,0.1) n 2146 rest +2520 $ tails 420 coins +55/-34 | [0.1,0.5) n 2520 rest +2171 $ tails 282 coins +61/-30 | [0.5,1e+18) n 377 rest -104 $ tails 17 coins +35/-17
+  3 s, flow against sh (last second): [0,0.3) n 1592 rest +843 $ tails 241 coins +52/-32 | [0.3,0.5) n 1769 rest +3818 $ tails 341 coins +55/-27 | [0.5,0.7) n 2103 rest +3445 $ tails 479 coins +57/-22 | [0.7,0.85) n 953 rest +2031 $ tails 184 coins +46/-29 | [0.85,1.0001) n 616 rest +443 $ tails 89 coins +49/-19
+  3 s, tape speed D: [0,0.1) n 2648 rest +2458 $ tails 334 coins +63/-27 | [0.1,0.5) n 2989 rest +4093 $ tails 638 coins +59/-33 | [0.5,1) n 899 rest +2680 $ tails 210 coins +48/-23 | [1,2) n 409 rest +1625 $ tails 101 coins +39/-23 | [2,1e+18) n 249 rest +141 $ tails 64 coins +35/-17
+  3 s, flow against since the fill sc: [0,0.3) n 836 rest -438 $ tails 106 coins +47/-30 | [0.3,0.5) n 2393 rest +2322 $ tails 372 coins +53/-38 | [0.5,0.7) n 3335 rest +6543 $ tails 744 coins +60/-29 | [0.7,0.85) n 503 rest +2064 $ tails 110 coins +48/-17 | [0.85,1.0001) n 115 rest +164 $ tails 15 coins +22/-8
+  10 s, progress x (rung depths toward the centre): [-1e+18,-1) n 380 rest +2592 $ tails 167 coins +35/-19 | [-1,-0.5) n 533 rest +1259 $ tails 207 coins +46/-16 | [-0.5,-0.1) n 1340 rest +1717 $ tails 378 coins +55/-26 | [-0.1,0.1) n 1395 rest +1701 $ tails 270 coins +48/-37 | [0.1,0.5) n 2460 rest +1393 $ tails 293 coins +58/-36 | [0.5,1e+18) n 535 rest -359 $ tails 32 coins +36/-21
+  10 s, flow against sh (last second): [0,0.3) n 1882 rest +1733 $ tails 312 coins +52/-40 | [0.3,0.5) n 1414 rest +1913 $ tails 344 coins +44/-30 | [0.5,0.7) n 1388 rest +2223 $ tails 353 coins +49/-25 | [0.7,0.85) n 789 rest +1418 $ tails 177 coins +48/-29 | [0.85,1.0001) n 824 rest +418 $ tails 141 coins +44/-29
+  10 s, tape speed D: [0,0.1) n 3904 rest +3148 $ tails 632 coins +59/-38 | [0.1,0.5) n 1906 rest +1884 $ tails 494 coins +51/-31 | [0.5,1) n 453 rest +1613 $ tails 118 coins +47/-16 | [1,2) n 236 rest +1274 $ tails 64 coins +26/-21 | [2,1e+18) n 144 rest +384 $ tails 39 coins +31/-11
+  10 s, flow against since the fill sc: [0,0.3) n 444 rest -270 $ tails 52 coins +42/-21 | [0.3,0.5) n 2377 rest +1565 $ tails 365 coins +56/-34 | [0.5,0.7) n 3489 rest +5618 $ tails 863 coins +58/-34 | [0.7,0.85) n 289 rest +1023 $ tails 60 coins +37/-18 | [0.85,1.0001) n 37 rest +35 $ tails 7 coins +12/-10
+  30 s, progress x (rung depths toward the centre): [-1e+18,-1) n 497 rest +2889 $ tails 256 coins +36/-21 | [-1,-0.5) n 580 rest +1282 $ tails 234 coins +43/-26 | [-0.5,-0.1) n 1143 rest +504 $ tails 350 coins +42/-35 | [-0.1,0.1) n 1001 rest -119 $ tails 231 coins +49/-31 | [0.1,0.5) n 1921 rest -667 $ tails 244 coins +52/-37 | [0.5,1e+18) n 705 rest +395 $ tails 32 coins +43/-25
+  30 s, flow against sh (last second): [0,0.3) n 1659 rest +451 $ tails 331 coins +48/-39 | [0.3,0.5) n 1003 rest +3083 $ tails 251 coins +48/-23 | [0.5,0.7) n 1052 rest +1120 $ tails 329 coins +38/-36 | [0.7,0.85) n 665 rest +306 $ tails 184 coins +40/-27 | [0.85,1.0001) n 926 rest -635 $ tails 176 coins +44/-33
+  30 s, tape speed D: [0,0.1) n 4126 rest +162 $ tails 835 coins +55/-40 | [0.1,0.5) n 1250 rest +3070 $ tails 352 coins +54/-28 | [0.5,1) n 249 rest +467 $ tails 89 coins +32/-19 | [1,2) n 120 rest +252 $ tails 38 coins +20/-20 | [2,1e+18) n 102 rest +334 $ tails 33 coins +22/-16
+  30 s, flow against since the fill sc: [0,0.3) n 219 rest +175 $ tails 19 coins +38/-11 | [0.3,0.5) n 2108 rest -19 $ tails 357 coins +53/-35 | [0.5,0.7) n 3347 rest +3684 $ tails 928 coins +49/-44 | [0.7,0.85) n 150 rest +69 $ tails 42 coins +21/-19 | [0.85,1.0001) n 18 rest +74 $ tails 1 coins +8/-4
+  60 s, progress x (rung depths toward the centre): [-1e+18,-1) n 547 rest +2010 $ tails 309 coins +33/-27 | [-1,-0.5) n 566 rest +368 $ tails 273 coins +37/-30 | [-0.5,-0.1) n 977 rest -670 $ tails 342 coins +36/-43 | [-0.1,0.1) n 802 rest -275 $ tails 188 coins +41/-36 | [0.1,0.5) n 1613 rest -814 $ tails 201 coins +50/-40 | [0.5,1e+18) n 732 rest -74 $ tails 34 coins +37/-29
+  60 s, flow against sh (last second): [0,0.3) n 1491 rest +766 $ tails 338 coins +45/-43 | [0.3,0.5) n 846 rest -1632 $ tails 302 coins +32/-37 | [0.5,0.7) n 854 rest +1111 $ tails 256 coins +45/-21 | [0.7,0.85) n 550 rest +364 $ tails 164 coins +32/-34 | [0.85,1.0001) n 925 rest -212 $ tails 212 coins +40/-37
+  60 s, tape speed D: [0,0.1) n 3961 rest -857 $ tails 897 coins +55/-42 | [0.1,0.5) n 939 rest +833 $ tails 328 coins +40/-33 | [0.5,1) n 184 rest +127 $ tails 67 coins +29/-19 | [1,2) n 89 rest +133 $ tails 34 coins +22/-14 | [2,1e+18) n 64 rest +310 $ tails 21 coins +17/-10
+  60 s, flow against since the fill sc: [0,0.3) n 115 rest -53 $ tails 13 coins +21/-15 | [0.3,0.5) n 1840 rest -593 $ tails 310 coins +57/-34 | [0.5,0.7) n 3170 rest +1054 $ tails 998 coins +44/-50 | [0.7,0.85) n 100 rest +27 $ tails 24 coins +21/-13 | [0.85,1.0001) n 12 rest +111 $ tails 2 coins +5/-1
+  120 s, progress x (rung depths toward the centre): [-1e+18,-1) n 641 rest +1638 $ tails 429 coins +34/-29 | [-1,-0.5) n 564 rest +230 $ tails 286 coins +34/-35 | [-0.5,-0.1) n 847 rest -683 $ tails 323 coins +39/-40 | [-0.1,0.1) n 644 rest -1151 $ tails 168 coins +35/-43 | [0.1,0.5) n 1273 rest +474 $ tails 115 coins +52/-34 | [0.5,1e+18) n 592 rest +53 $ tails 26 coins +45/-20
+  120 s, flow against sh (last second): [0,0.3) n 1323 rest +515 $ tails 354 coins +47/-37 | [0.3,0.5) n 690 rest +289 $ tails 266 coins +35/-28 | [0.5,0.7) n 560 rest +218 $ tails 240 coins +33/-27 | [0.7,0.85) n 455 rest -194 $ tails 163 coins +34/-30 | [0.85,1.0001) n 891 rest -188 $ tails 222 coins +44/-36
+  120 s, tape speed D: [0,0.1) n 3624 rest +129 $ tails 929 coins +59/-36 | [0.1,0.5) n 690 rest +161 $ tails 299 coins +37/-34 | [0.5,1) n 130 rest +882 $ tails 57 coins +28/-13 | [1,2) n 64 rest +40 $ tails 31 coins +13/-16 | [2,1e+18) n 53 rest -650 $ tails 31 coins +9/-17
+  120 s, flow against since the fill sc: [0,0.3) n 48 rest -35 $ tails 6 coins +14/-9 | [0.3,0.5) n 1526 rest -117 $ tails 281 coins +56/-33 | [0.5,0.7) n 2936 rest +546 $ tails 1045 coins +47/-47 | [0.7,0.85) n 48 rest +41 $ tails 15 coins +13/-10 | [0.85,1.0001) n 3 rest +125 $ tails 0 coins +1/-0
+
+== L. the one rule above its random cut: flow against >= 0.85 and no progress
+  cut at 1 s: 197 fills, change -197 $, tails 29 (+489), wins 127 (-735)
+  cut at 2 s: 284 fills, change +214 $, tails 46 (+938), wins 179 (-814)
+  cut at 3 s: 290 fills, change -221 $, tails 57 (+851), wins 191 (-1120)
+  cut at 5 s: 262 fills, change -199 $, tails 52 (+718), wins 159 (-942)
+  cut at 10 s: 297 fills, change -475 $, tails 74 (+902), wins 172 (-1350)
+  cut at 20 s: 258 fills, change +83 $, tails 71 (+1253), wins 155 (-1170)
+  cut at 30 s: 246 fills, change +346 $, tails 69 (+1349), wins 133 (-924)
+  cut at 60 s: 232 fills, change +476 $, tails 96 (+1296), wins 96 (-844)
+  cut at 120 s: 229 fills, change +383 $, tails 102 (+1149), wins 86 (-807)
+  cut at 300 s: 168 fills, change -121 $, tails 77 (+383), wins 48 (-417)
+  by month: {'2025-12': 33.0, '2026-01': -84.0, '2026-02': 450.0, '2026-03': 61.0, '2026-04': -440.0, '2026-05': -124.0, '2026-06': 100.0, '2026-07': 471.0, '2026-08': -232.0, '2026-09': -71.0, '2026-10': 39.0, '2026-11': 85.0}
+  the 10 best fills +1007 $, the 10 worst -395 $; total +289 $; last quarter of the fills by time +218 $
+  best 3 coins {'NFPUSDT': 506.0, 'AINUSDT': 443.0, 'AKEUSDT': 380.0}, worst 3 {'NAORISUSDT': -167.0, 'TRADOORUSDT': -205.0, 'AIOTUSDT': -303.0}
+  coins up in the first half of their fills 40: their second half +411 $ (14 up / 21 down); coins down in the first half 40: second half -406 $
+
+== M. the vessels of the rows side by side (same fills)
+  base (600-s hold): $ 16766 (vs base +0), coins up/down 0/0, episodes 0/0, tails 1347 (-34019 $), wins 6452, months below zero 1 of 12, worst month -11, best month 2726
+  flow against >= 0.85, no progress: $ 17055 (vs base +289), coins up/down 40/51, episodes 157/245, tails 1111 (-25771 $), wins 5438, months below zero 0 of 12, worst month 22, best month 2765
+  clock 60 s: $ 16220 (vs base -546), coins up/down 44/54, episodes 208/302, tails 1155 (-19699 $), wins 5920, months below zero 0 of 12, worst month 7, best month 2783
+  no time-out: $ 8932 (vs base -7833), coins up/down 70/25, episodes 339/114, tails 618 (-68093 $), wins 7871, months below zero 4 of 12, worst month -4413, best month 4246
+  breakeven stop after +100 bps open profit: $ 11763 (vs base -5003), coins up/down 25/61, episodes 124/269, tails 923 (-18220 $), wins 6185, months below zero 2 of 12, worst month -223, best month 2264
+  partial take: half at 50 % of the way to the target, the res: $ 16429 (vs base -337), coins up/down 36/61, episodes 196/346, tails 1053 (-24146 $), wins 6785, months below zero 1 of 12, worst month -13, best month 3064
+  whole exit at 50 % of the way: $ 16093 (vs base -673), coins up/down 36/61, episodes 196/346, tails 746 (-19030 $), wins 7458, months below zero 1 of 12, worst month -16, best month 3403
+
+== N. the age x position rule that section K points at (seen after the look; a lead, not a result): at the checkpoint a position standing in a band of x (rung depths toward the centre) leaves as a taker, the others keep the base
+  60 s, within half a rung depth of the entry [-0.5, 0.5) [3392 cut: tails 731 +15057 $, wins 2144 -14408 $]: $ 18525 (vs base +1759), coins up/down 47/48, episodes 205/276, tails 903 (-20814 $), wins 6218, months below zero 0 of 12, worst month 2, best month 3463
+      by wick distance: within 2 s of a wick extreme +12; 2-60 s from one -276; 1-10 min from one +344; farther than 10 min +1680; coins up in the first half of their fills 45 -> second half -260 $ (18 up / 27 down), coins down in the first half 42 -> second half -349 $; last quarter by time +840 $; best month +737, months up 7 of 12; 10 best fills +1357 $
+  120 s, the same band [2764 cut: tails 606 +10409 $, wins 1648 -10066 $]: $ 18125 (vs base +1360), coins up/down 49/47, episodes 193/271, tails 993 (-24661 $), wins 6301, months below zero 1 of 12, worst month -4, best month 3311
+      by wick distance: within 2 s of a wick extreme +103; 2-60 s from one -28; 1-10 min from one -68; farther than 10 min +1352; coins up in the first half of their fills 45 -> second half +134 $ (19 up / 25 down), coins down in the first half 41 -> second half +97 $; last quarter by time +796 $; best month +585, months up 8 of 12; 10 best fills +1117 $
+  the first of 60 / 120 / 300 s, the same band [3976 cut: tails 842 +16370 $, wins 2500 -16598 $]: $ 17846 (vs base +1081), coins up/down 46/51, episodes 212/284, tails 862 (-19718 $), wins 6134, months below zero 1 of 12, worst month -63, best month 3500
+      by wick distance: within 2 s of a wick extreme +15; 2-60 s from one -262; 1-10 min from one +6; farther than 10 min +1322; coins up in the first half of their fills 45 -> second half -415 $ (18 up / 26 down), coins down in the first half 45 -> second half -515 $; last quarter by time +790 $; best month +774, months up 7 of 12; 10 best fills +1357 $
+  30 s, band [-0.1, 0.5) [2922 cut: tails 475 +11673 $, wins 2093 -12235 $]: $ 17552 (vs base +786), coins up/down 36/57, episodes 178/291, tails 882 (-23381 $), wins 6636, months below zero 1 of 12, worst month -6, best month 2882
+      by wick distance: within 2 s of a wick extreme -421; 2-60 s from one -365; 1-10 min from one +205; farther than 10 min +1367; coins up in the first half of their fills 31 -> second half +366 $ (14 up / 16 down), coins down in the first half 55 -> second half +58 $; last quarter by time +337 $; best month +763, months up 7 of 12; 10 best fills +1668 $
+  the mirror: 60 s, deeper than half a rung depth beyond the entry (x < -0.5) [1113 cut: tails 582 +5894 $, wins 377 -7381 $]: $ 14387 (vs base -2379), coins up/down 31/42, episodes 97/153, tails 1633 (-33629 $), wins 6075, months below zero 1 of 12, worst month -6, best month 2123
+      by wick distance: within 2 s of a wick extreme +31; 2-60 s from one -422; 1-10 min from one -999; farther than 10 min -989; coins up in the first half of their fills 29 -> second half -119 $ (10 up / 13 down), coins down in the first half 37 -> second half -1175 $; last quarter by time -565 $; best month +166, months up 3 of 12; 10 best fills +1496 $
+  the mirror: 30 s, x < -0.5 [1077 cut: tails 490 +5223 $, wins 439 -8467 $]: $ 12595 (vs base -4171), coins up/down 27/44, episodes 90/164, tails 1680 (-34890 $), wins 6013, months below zero 1 of 12, worst month -186, best month 2058
+      by wick distance: within 2 s of a wick extreme +3; 2-60 s from one -1020; 1-10 min from one +11; farther than 10 min -3164; coins up in the first half of their fills 29 -> second half -1868 $ (9 up / 15 down), coins down in the first half 35 -> second half -1388 $; last quarter by time -1384 $; best month +360, months up 3 of 12; 10 best fills +1253 $
+
+== O. the money by the rung of the ladder (0 = the shallowest) and by the variant; the size is flat 500 $
+  rung 0: fills 5128, $ 5423 (1.06 $ a fill), wins 3887, tails 754 (-17599 $), coins up/down 69/30, months below zero 1 of 12, way to the target p50 105 bps, at a wick (<= 2 s) 77
+  rung 1: fills 1881, $ 4799 (2.55 $ a fill), wins 1425, tails 319 (-8065 $), coins up/down 69/20, months below zero 0 of 12, way to the target p50 173 bps, at a wick (<= 2 s) 69
+  rung 2: fills 833, $ 2709 (3.25 $ a fill), wins 621, tails 145 (-4348 $), coins up/down 57/21, months below zero 3 of 12, way to the target p50 237 bps, at a wick (<= 2 s) 60
+  rung 3: fills 460, $ 2362 (5.13 $ a fill), wins 346, tails 84 (-2574 $), coins up/down 46/15, months below zero 2 of 11, way to the target p50 302 bps, at a wick (<= 2 s) 43
+  rung 4: fills 231, $ 1473 (6.37 $ a fill), wins 173, tails 45 (-1433 $), coins up/down 38/13, months below zero 2 of 11, way to the target p50 357 bps, at a wick (<= 2 s) 23
+  size rising with the depth 0.5 / 1 / 1.5 / 2 / 2.5: $ 19980 on 0.84 of the base notional, tail $ -32117, coins up/down 73/26, months below zero 3, worst month -404; worst episode -799 $ (base -578)
+  the shallowest rung at half size: $ 14054 on 0.70 of the base notional, tail $ -25220, coins up/down 77/22, months below zero 3, worst month -56; worst episode -511 $ (base -578)
+  no shallowest rung: $ 11343 on 0.40 of the base notional, tail $ -16420, coins up/down 71/18, months below zero 3, worst month -214; worst episode -445 $ (base -578)
+  variant 0 (exit fraction 1.0, resting): fills 2236, $ 4244, tails 455 (-11863 $)
+  variant 1 (exit fraction 0.5, resting): fills 3604, $ 10033, tails 463 (-12011 $)
+  variant 2 (exit fraction 1.0, virtual): fills 1639, $ 1906, tails 293 (-6783 $)
+  variant 3 (exit fraction 0.5, virtual): fills 1054, $ 583, tails 136 (-3362 $)
