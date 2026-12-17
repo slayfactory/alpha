@@ -1,0 +1,13 @@
+01:17:47 start avail=  13G
+2026/12/17 01:19:01 NOTICE: sftp://u677479@u677479.your-storagebox.de:23/alpha/srv-park-2026-12-17/tk926-shadow-cache: 0 differences found
+2026/12/17 01:19:01 NOTICE: sftp://u677479@u677479.your-storagebox.de:23/alpha/srv-park-2026-12-17/tk926-shadow-cache: 522 matching files
+01:19:02 tk926 size-check OK local files=522 bytes=2405955360 box(count bytes)=522 2405955360
+01:19:02 tk926 REMOVED /data/tk926/shadow/cache (2.24 G) avail= 157G
+2026/12/17 01:20:08 NOTICE: sftp://u677479@u677479.your-storagebox.de:23/alpha/srv-park-2026-12-17/tk962-shadow-cache: 0 differences found
+2026/12/17 01:20:08 NOTICE: sftp://u677479@u677479.your-storagebox.de:23/alpha/srv-park-2026-12-17/tk962-shadow-cache: 522 matching files
+01:20:09 tk962 size-check OK local files=522 bytes=2405955360 box(count bytes)=522 2405955360
+01:20:09 tk962 REMOVED /data/tk962/shadow/cache (2.24 G) avail= 160G
+01:20:10 P01 tar start: 194898 entries
+01:27:52 P01 tar rc=0 stream_bytes=21051883520 box_bytes=21051883520
+01:28:13 P01 REMOVED /data/spot/tick-store avail= 176G
+01:28:13 park done avail= 176G

@@ -1,0 +1,8 @@
+D05 removed=8 du_before=23.81G avail_now=54.1G paths: /data/tk1116/reh/sets/rh8_a /data/tk1116/reh/sets/rh8_b /data/tk1116/reh/sets/rh8_c /data/tk1116/reh/sets/rh8b3 /data/tk1116/reh/sets/rh9_delay90 /data/tk1116/reh/sets/rh9_ident /data/tk1116/reh/sets/rh9_oneday /data/tk1116/reh/sets/rh9_round
+D06 removed=8 du_before=1.99G avail_now=63.2G paths: /data/tk1116/reh/work/rh8_a /data/tk1116/reh/work/rh8_b /data/tk1116/reh/work/rh8_c /data/tk1116/reh/work/rh9_delay90 /data/tk1116/reh/work/rh9_ident /data/tk1116/reh/work/rh9_oneday /data/tk1116/reh/work/rh9_round /data/tk1116/reh/work/u16
+D07 removed=1 du_before=2.61G avail_now=66.8G paths: /data/tk1116/cube/u4v
+D08 removed=3 du_before=5.83G avail_now=75.6G paths: /data/tk1115/sets/ll_one3 /data/tk1115/sets/u16ll /data/tk1115/sets/u16ll2
+D09 removed=29 du_before=5.24G avail_now=88.9G paths: /data/tk1115x/be-a-y10 /data/tk1115x/be-f-y10 /data/tk1115x/bp-a-y10 /data/tk1115x/bp-f-y10 /data/tk1115x/e-lvl-y10 /data/tk1115x/e-row-y10 /data/tk1115x/e2row-y10 /data/tk1115x/eb-lvl-y10 /data/tk1115x/eb2-y10 /data/tk1115x/eb3-y10 /data/tk1115x/ef-k5-y10 /data/tk1115x/ef-s0-y10 /data/tk1115x/etab-
+D10 removed=3 du_before=1.37G avail_now=92.3G paths: /data/tk1115p/eq/fwd /data/tk1115p/eq/wb /data/tk1115p/eq/y08
+D11 removed=2 du_before=2.05G avail_now=95.3G paths: /data/tk1115pc/sets/r0 /data/tk1115pc/sets/r1
+worker 2 done 01:17:49 avail=  96G
