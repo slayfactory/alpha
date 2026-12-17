@@ -1,0 +1,29 @@
+k23: 1298 fills, Σ $702.76, 25 coins, reconcile k23_usd: max |page $ - csv $| = 0.000000000
+  BULLAUSDT: 124 fills, 100 tick files, 8 s
+  UAIUSDT: 86 fills, 48 tick files, 2 s
+  ARIAUSDT: 183 fills, 170 tick files, 11 s
+  EPICUSDT: 58 fills, 33 tick files, 1 s
+  AGTUSDT: 59 fills, 39 tick files, 7 s
+  ICNTUSDT: 45 fills, 34 tick files, 1 s
+  BRUSDT: 53 fills, 42 tick files, 8 s
+  AKEUSDT: 25 fills, 22 tick files, 1 s
+  TRUTHUSDT: 19 fills, 15 tick files, 2 s
+  BTRUSDT: 15 fills, 15 tick files, 1 s
+  PTBUSDT: 13 fills, 11 tick files, 0 s
+  TOWNSUSDT: 6 fills, 6 tick files, 0 s
+  ARCUSDT: 4 fills, 4 tick files, 0 s
+  LIGHTUSDT: 4 fills, 1 tick files, 0 s
+  XNYUSDT: 3 fills, 3 tick files, 0 s
+  BLESSUSDT: 3 fills, 3 tick files, 1 s
+  ONEUSDT: 3 fills, 3 tick files, 1 s
+  4USDT: 2 fills, 2 tick files, 0 s
+  TSTUSDT: 2 fills, 2 tick files, 0 s
+  ZEREBROUSDT: 1 fills, 1 tick files, 1 s
+  TLMUSDT: 1 fills, 1 tick files, 0 s
+  NILUSDT: 1 fills, 1 tick files, 0 s
+  IRYSUSDT: 20 fills, 19 tick files, 9 s
+  AINUSDT: 397 fills, 348 tick files, 55 s
+  QUSDT: 171 fills, 169 tick files, 85 s
+k23: {"fills": 1298, "long": 631, "short": 667, "usd_sum": 702.76208, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "k23_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 1298, "page_sum_equals_usd": 1298, "tape_print_at_entry_ms": 1298, "tape_print_at_exit_ms": 1298}
+book: 1092 tick files built (52296404 prints), 610 moved to data/book, 482 kept (an existing file covers the window)
+WALL 87 s, stage /data/tk1125/wick-trades/stage-k23/20261217-213613
