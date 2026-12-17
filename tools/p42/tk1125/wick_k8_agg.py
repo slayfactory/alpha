@@ -157,6 +157,42 @@ def a8_case(F, sym="UAIUSDT", t0="2026-11-08 01:15:00", t1="2026-11-08 01:40:00"
     return "\n".join(out) + "\n"
 
 
+HOW_NAME = {0: "0 maker limit at the live-centre target", 1: "1 taker: target already through at arrival", 2: "2 time-out taker", 3: "3 end of tape taker", 7: "7 maker take (entry + k V)", 8: "8 stop taker"}
+
+
+def episode_md(F, sym="UAIUSDT", t0="2026-11-08 01:15:00", t1="2026-11-08 01:40:00"):
+    """Every fill entered in the window, per variant: rung, entry time and price, exit time and price, how, hold, $ (the owner's «че в сделке делаем?» on UAI 08.11 01:20 UTC)."""
+    lo, hi = pd.Timestamp(t0, tz="UTC").value // 10**6, pd.Timestamp(t1, tz="UTC").value // 10**6
+    G = F[(F.sym == sym) & (F.t_in >= lo) & (F.t_in < hi)].sort_values(["t_in", "rung"])
+    out = [f"# {sym} {t0} .. {t1} UTC: every fill entered in the window, per variant (buys: every fill here is a buy)\n",
+           "how 0 = a maker limit at the target: the exit order rests at the live Kalman centre (re-pegged every second) and fills when a print goes through it; the centre lags the price, so in a fall the exit is the centre sliding down to the price, not a bounce — "
+           "the fill is a maker fill at the centre of that second and the result is the loss. how 7 = the maker take at entry + k x V10, how 8 = the stop (a taker 4 ms after the first print at the stop level), how 1 = the take / target was already through when the exit order arrived (taker).\n"]
+    out.append("## Summary: what happens to the fills of the window under each variant ($ = net after fees, 500 $ a fill)\n")
+    out.append("| variant | fills | maker take (how 7): n, $ | stop (how 8): n, $ | taker at arrival (how 1): n, $ | centre exit (how 0): n, $ | total $ | worst fill $ | first / last exit UTC |")
+    out.append("|---|---|---|---|---|---|---|---|---|")
+    for v in ORDER:
+        g = G[G.variant == v]
+        if g.empty:
+            continue
+        cells = []
+        for hw in (7, 8, 1, 0):
+            x = g[g.how.astype(int) == hw]
+            cells.append(f"{len(x)}, {x.usd.sum():+.0f}")
+        out.append(f"| {v} | {len(g)} | " + " | ".join(cells) + f" | {g.usd.sum():+.0f} | {g.usd.min():.0f} | {pd.to_datetime(g.t_out.min(), unit='ms').strftime('%H:%M:%S')} / {pd.to_datetime(g.t_out.max(), unit='ms').strftime('%H:%M:%S')} |")
+    out.append("")
+    for v in ORDER:
+        g = G[G.variant == v]
+        if g.empty:
+            continue
+        out.append(f"## {v}: {len(g)} fills, {g.usd.sum():+.0f} $ (worst {g.usd.min():.0f} $), the last exit {pd.to_datetime(g.t_out.max(), unit='ms').strftime('%H:%M:%S')}\n")
+        out.append("| # | rung (x V10) | entry UTC | entry price | exit UTC | exit price | how | hold s | $ |")
+        out.append("|---|---|---|---|---|---|---|---|---|")
+        for i, (_, r) in enumerate(g.iterrows(), 1):
+            out.append(f"| {i} | {r.mult:g} | {pd.to_datetime(r.t_in, unit='ms').strftime('%H:%M:%S.%f')[:-3]} | {r.p_in:.4f} | {pd.to_datetime(r.t_out, unit='ms').strftime('%H:%M:%S.%f')[:-3]} | {r.p_out:.4f} | {HOW_NAME[int(r.how)]} | {(r.t_out - r.t_in) / 1000.0:.1f} | {r.usd:+.0f} |")
+        out.append("")
+    return "\n".join(out) + "\n"
+
+
 def msgs(F, W, per):
     """The critic's A9 (order messages), per coin and variant, over the run windows STARTING in the period: the ladder = the entry-side orders that exist in a gate-active second and changed level (place / amend), the upper bound = 20 rungs x every
     gate-active second (the critic's count); the exit side = the resting exit order placed once and amended each second its level changes, a stop adds 2, a taker at arrival is 1 (measured per fill in the kernel). A rung inside a position sends no
@@ -250,8 +286,64 @@ def charts(outd, pngd, coins=None):
     print("charts written", pngd)
 
 
+def dup_groups(F, per, variant="h6c"):
+    """Groups of fills of ONE coin and side at one price in one calendar second from DIFFERENT rungs (the owner's «задвоены / затроены»): groups and fills in them, per coin."""
+    a, b = PERIODS[per]
+    lo, hi = ha.ms(a), ha.ms(b, True)
+    G = F[(F.variant == variant) & (F.t_in >= lo) & (F.t_in <= hi)].copy()
+    G["sec"] = (G.t_in // 1000).astype(np.int64)
+    G["px"] = G.p_in.round(12)
+    g = G.groupby(["sym", "sd", "px", "sec"]).agg(n=("rung", "size"), nr=("rung", "nunique")).reset_index()
+    g = g[g.nr > 1]
+    return g.groupby("sym").agg(groups=("n", "size"), fills_in_groups=("n", "sum")).reset_index()
+
+
+def refill_groups(F, per):
+    """The OTHER owner problem: ONE rung filled again at the SAME price in the same calendar second after its own exit (per coin and variant: groups and the fills after the first, month)."""
+    a, b = PERIODS[per]
+    lo, hi = ha.ms(a), ha.ms(b, True)
+    G = F[(F.t_in >= lo) & (F.t_in <= hi)].copy()
+    G["sec"] = (G.t_in // 1000).astype(np.int64)
+    G["px"] = G.p_in.round(12)
+    g = G.groupby(["sym", "variant", "sd", "rung", "px", "sec"]).size().reset_index(name="n")
+    g = g[g.n > 1]
+    r = g.groupby(["sym", "variant"]).agg(groups=("n", "size"), extra_fills=("n", lambda x: int((x - 1).sum()))).reset_index()
+    return r
+
+
+def guard_cmp(Fg, Fn, per):
+    """Per coin and variant: fills, $ and drawdown with the guard (one order per price) and without it (the run of h6c as it was), the month only."""
+    Rg, Rn = risk_long(Fg, per), risk_long(Fn, per)
+    cols = ["coin", "variant", "fills", "usd", "dd_usd", "worst_usd", "max_loss_run"]
+    m = Rn[cols].astype({"variant": str}).merge(Rg[cols].astype({"variant": str}), on=["coin", "variant"], how="outer", suffixes=("_noguard", "_guard"))
+    num = [c for c in m.columns if c not in ("coin", "variant")]
+    m[num] = m[num].fillna(0)
+    m["removed"] = (m.fills_noguard - m.fills_guard).astype(int)
+    m["usd_diff"] = m.usd_guard - m.usd_noguard
+    return m
+
+
+def guard_md(M, Gn, Gg, per):
+    out = [f"### {per}: one order per price (guard) against h6c as it was - fills removed and $ with / without it, per coin (no sums)", ""]
+    for v in ("h6c", "take1V+stop", "switch-20"):
+        x = M[M.variant == v].sort_values("removed", ascending=False)
+        x = x[(x.fills_noguard > 0) | (x.fills_guard > 0)]
+        out += [f"#### {v}", "", "| coin | fills without | fills with | removed | $ without | $ with | difference $ | drawdown $ without / with | worst fill $ without / with | losses in a row without / with |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for _, r in x.iterrows():
+            out.append(f"| {r.coin.replace('USDT', '')} | {int(r.fills_noguard)} | {int(r.fills_guard)} | {int(r.removed)} | {r.usd_noguard:+.0f} | {r.usd_guard:+.0f} | {r.usd_diff:+.0f} | {r.dd_usd_noguard:.0f} / {r.dd_usd_guard:.0f} | {r.worst_usd_noguard:.0f} / {r.worst_usd_guard:.0f} | {int(r.max_loss_run_noguard)} / {int(r.max_loss_run_guard)} |")
+        out.append("")
+    gn = Gn.set_index("sym")
+    gg = Gg.set_index("sym") if len(Gg) else Gg
+    out += ["#### groups of fills of different rungs at one price in one calendar second (h6c)", "", "| coin | groups without | fills in them | groups with | fills in them |", "|---|---|---|---|---|"]
+    for c in gn.sort_values("fills_in_groups", ascending=False).index:
+        a = gg.loc[c] if len(Gg) and c in gg.index else None
+        out.append(f"| {c.replace('USDT', '')} | {int(gn.loc[c, 'groups'])} | {int(gn.loc[c, 'fills_in_groups'])} | {int(a['groups']) if a is not None else 0} | {int(a['fills_in_groups']) if a is not None else 0} |")
+    return "\n".join(out) + "\n"
+
+
 def main(argv):
     outd, kbout, h6kb = argv[:3]
+    noguard = argv[3] if len(argv) > 3 else None                 # the run dir of h6c as it was (guard off): the with / without table
     os.makedirs(kbout, exist_ok=True)
     F, W = load(outd)
     H = pd.read_csv(f"{h6kb}/h6-fills.csv.gz", float_precision="round_trip")
@@ -274,8 +366,23 @@ def main(argv):
         whatif(F, per).to_csv(f"{kbout}/whatif-vs-real-{per}.csv", index=False)
         a8_table(F, per).to_csv(f"{kbout}/a8-{per}.csv", index=False)
         msgs(F, W, per).to_csv(f"{kbout}/messages-{per}.csv", index=False)
+    if noguard:
+        Fn, _ = load(noguard)
+        recn = reconcile(Fn, H)
+        pd.DataFrame([recn]).to_csv(f"{kbout}/reconcile-noguard.csv", index=False)
+        print("noguard", recn, flush=True)
+        for per in PERIODS:
+            M = guard_cmp(F, Fn, per)
+            M.to_csv(f"{kbout}/guard-{per}.csv", index=False)
+            refill_groups(F, per).to_csv(f"{kbout}/refill-{per}.csv", index=False)
+            refill_groups(Fn, per).to_csv(f"{kbout}/refill-noguard-{per}.csv", index=False)
+            Gn, Gg = dup_groups(Fn, per), dup_groups(F, per)
+            with open(f"{kbout}/guard-{per}.md", "w", encoding="utf-8") as fh:
+                fh.write(guard_md(M, Gn, Gg, per))
     with open(f"{kbout}/a8-uai-2026-11-08.md", "w", encoding="utf-8") as fh:
         fh.write(a8_case(F))
+    with open(f"{kbout}/uai-2026-11-08-episode.md", "w", encoding="utf-8") as fh:
+        fh.write(episode_md(F))
     print("agg done: variants", sorted(F.variant.unique()), "fills", len(F), "coins", F.sym.nunique(), flush=True)
 
 
