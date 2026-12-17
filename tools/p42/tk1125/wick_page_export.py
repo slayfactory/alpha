@@ -639,7 +639,7 @@ def main():
     lp = os.path.join(a.out, "layers.json")
     layers = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else []
     layers = [x for x in layers if x["id"] != a.layer] + [dict(id=a.layer, title=a.title or a.layer, index=f"{a.layer}/index.json", built=idx["built"])]
-    order = {k: i for i, k in enumerate(("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig", "h3"))}
+    order = {k: i for i, k in enumerate(("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig", "h2", "h3"))}
     layers.sort(key=lambda x: (x["id"] != "base", order.get(x["id"], 99), x["id"]))
     json.dump(layers, open(lp + ".tmp", "w", encoding="utf-8"), ensure_ascii=False)
     os.replace(lp + ".tmp", lp)
