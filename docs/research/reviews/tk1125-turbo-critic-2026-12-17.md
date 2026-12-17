@@ -573,3 +573,137 @@ Speed first: `critic_pass4.py` over the stored events of passes 4, 3 and 2 — 8
 - **What does not carry at these definitions.** The refill of a rung whose position is still open, taken blind (−4.2 % a fill on set a) — his «чудовищно плохо» without a reaction; a seen return as the gate of the next fill; the kill rule after a seen time-out (2 of 4 samples); the range ≥ 30 % state as a selector at this depth; the coin's own record as a mode switch (one set of two); levels nearer than 2 %; W at any size above tiny.
 - **Next variants, outsiders included.** (1) Pass 5 — first. (2) The refill with a tape reaction as its trigger (repeating volume, tape speed, decay), described on never-opened coin-days inside pass 5, then its own protocol by § 6 — predict on the first refills of a coin-day, update, score the later ones; the saw days (HFTUSDT 07.08, MITOUSDT 23.10 against 1000000BOBUSDT 05.10, UAIUSDT 21.09) are its material. (3) The first touch from quiet as its own row (range 60 s before < 10 %; with no position and no seen time-out +2.015 % [+1.734, +2.281] on set a, +0.968 % on set b, +1.772 % in pass 3). (4) The sell mirror on a free rung — positive in both half-years. (5) A cap on positions per coin and per date (148 at once on 22.08) with its cost. (6) Levels 2–4 %: +0.245 % on set b (5 of 6 months), −0.164 % on set a — the same machine may move it. (7) The exit in steps where line B is thin (set b +0.68 $). (8) The per-coin fit of § 6 — still his actual idea, still without an algorithm; the coin's name as a prior stays an outsider (+0.16).
 - **Not checked.** The exact one-position machine (fills hidden by the L 0 list); the tape reactions at this depth; the peak number of positions under the corrected machine and its $; a stop; Bybit beyond 20 coin-days and Bybit capacity; queue, impact, funding, the book; any day from 14.11.2026.
+
+## Reading of pass 5 (17.12.2026; a read-only count on the stored events of passes 5 and 4 — no tape, no new fills)
+
+Owner words: «как критик вернется - бери в разработку» · «вообще я думаю что надо поискать и те монеты где можно будет заранее выставляться на возврат. а где виртуальными лимитками» · «скорее всего без реакций на возврат это будет чудовищно плохо».
+
+Read: pass 5 on `t3/tk1125-pass5` @ 7add46a87 (card section «Pass 5», State, Next; `kb/task/TK-1125/data/pass5/pass5-mk1.4-tk3.5.md` §§ 0 – 8; `tools/p42/tk1125/pass5.py`; the diff of the report step b76e98921 → 6c8f63cc5). One count was made here: `tools/p42/tk1125/critic_pass5.py` on `/data/tk1125/out-p5` + `/data/tk1125/out-p4`, output `kb/task/TK-1125/data/pass5/critic-reading.txt` (sections A – H). Units as before: % of the notional of one limit per fill, L 4 ms, one position per rung, exit armed, no stop, fees maker 1.4 / taker 3.5 inside; line B at a 500 $ limit; intervals = 90 % percentile bootstrap, 4 000 resamples, the unit named. H1 = sets i + b together = the whole in-state population of 12.12.2025 – 31.05.2026 (8 580 coin-days). Labels: измерено / модель / догадка. Every split of this section was made after the look: a description and a lead, not a trial.
+
+Questions put: (1) does the gate hold given the concentration, the 144 positions open at once and the non-independence of sets b and i; (2) if yes, the exact pre-registration for 14.11 – 13.12.2026.
+
+### T0. Answer
+
+**PASS — the gate holds, and the registration text is written: `kb/task/TK-1125/prereg-window-2026-12-17.md`.** The deciding line changes in one place against the card's Next 2: it carries a cap of 25 positions open at once (12 500 $ at a 500 $ limit) and is read with two intervals, over coin-days and over calendar dates.
+
+1. **The number that decides (измерено).** With at most 25 positions open at once the cell D1 reads **+0.759 % a fill [+0.538, +0.978] on the whole first half-year (3 260 fills) and +0.849 % [+0.430, +1.301] on set a (3 455 fills)**; line B at 500 $: **+1.89 $ a fill [+0.86, +2.92] and +1.61 $ [+0.26, +3.06]**; the intervals over dates are [+0.71, +3.03] and [+0.16, +3.10] $. Line B is positive in 5 of 6 months in each half-year, the last three months read +0.653 % and +0.991 %, real − same-depth twin +1.175 % and +1.064 %. All four conditions of the written rule stay true under the cap and under the wider unit of noise. Without the cap the two half-years differ by a factor of 1.8 (+0.777 % against +1.364 %); with it they read the same.
+2. **The concentration (question 1 a).** On set i the month 04.2026 is the busiest month, not a richer one: 43 % of the fills at +1.136 % a fill, below 01.2026 (+1.217 %) and 02.2026 (+1.452 %); without it +0.675 % a fill and line B +1.57 $. On set a the date 22.08.2026 holds 41 % of the sum and 52 % of the line-B money; without it +0.880 % a fill and +1.76 $. The interval over dates keeps the lower end above zero on both sets without any cap (i: +0.874 % [+0.579, +1.172]; a: +1.364 % [+0.560, +2.196]). What the trim also shows: without the best 10 % of dates line B is below zero on all three sets (−0.29 / −0.52 / −2.06 $ a fill) — the money comes on about one date in ten; without the best 5 and the worst 5 dates the cell reads +0.824 % (i) and +0.629 % (a).
+3. **The 144 positions (question 1 b).** The peak is a plus moment, and that is the problem with it. Moments when ≥ 10 coins are filled inside the same 10 minutes: 10 on set a (463 fills, +6.2 % a fill, **+9 706 $ of the +12 608 $ of line B = 77 %**) and 3 on the first half-year (93 fills, +1 225 $ of +6 415 $). 12 of the 13 were positive; the one below zero (−78 $, 13 coins) is the first ten minutes of the 22.08 fall, and on each of their 10 dates these moments sum above zero. A market-wide fall that does not come back inside 10 minutes is not in the 12 months, so the sample prices this tail at zero. The cap is the answer the counts allow: it costs 56 % of set a's line-B money (+5 545 $ against +12 608 $) and 4 % of the first half-year's (+6 172 $ against +6 415 $). Fills where the coin is alone in its 10 minutes carry the rest: +0.747 % and +2.11 $ a fill (2 457 fills, first half-year), +0.555 % and +0.99 $ (2 666 fills, set a).
+4. **Sets b and i (question 1 c).** They are one population split at random, so the honest unit of the first half-year is the two together: +0.777 % [+0.557, +0.995] over coin-days, [+0.503, +1.053] over dates, line B +1.96 $ [+0.93, +2.99]; the rule reads «HOLDS» on it too. The gap i − b (+0.427 points) is inside the noise of the draw: 17 % of 4 000 random splits of the same size give a gap as large, and a random 2 000 of the 8 580 reads between +0.37 % and +1.16 % in 90 % of the draws. Set b is neither a failed replicate nor an independent one.
+5. **The one caveat that changes the decision: one month is too short for this line.** The 12 seen calendar months read by the rule of the window give outcome 1 (lower end above zero) in 4, «not distinguishable» in 6, at or below zero in 2 (03.2026 −4.23 $ a fill, 07.2026 −0.95 $); of the 279 seen 30-day windows outcome 1 comes in 94 and a point ≤ 0 in 42. The registration therefore says «expected: unclear» before the run and carries the reads at 60 and 90 dates inside it.
+
+Two-axis cell (a label, not a closure): D1 with one position per rung — **true plus at tiny size in both half-years on coin-days never opened (set i is clean of both looks: the 4 % cut and the one-position correction); at 500 $ a limit a plus under the capacity model, lower end above zero by both units; unseen days not read; the correlated-loss tail not in the sample.**
+
+### T1. The count, opened (измерено; `critic-reading.txt`)
+
+**Noise by the unit (D1, no cap):**
+
+| set | fills | dates with a fill | net / fill [coin-days] | [dates] | line B at 500 $ / fill [coin-days] | [dates] | dates above zero |
+|---|---|---|---|---|---|---|---|
+| i, 6 580 coin-days | 2 531 | 170 of 171 | +0.874 % [+0.620, +1.125] | [+0.579, +1.172] | +2.33 $ [+1.14, +3.50] | [+1.04, +3.63] | 113 of 170 |
+| a, 7 575 | 3 741 | 166 of 166 | +1.364 % [+0.973, +1.780] | [+0.560, +2.196] | +3.37 $ [+2.08, +4.72] | [+0.70, +6.20] | 115 of 166 |
+| b, 2 000 | 743 | 143 of 171 | +0.447 % [+0.025, +0.858] | [−0.002, +0.907] | +0.69 $ [−1.31, +2.61] | [−1.46, +2.85] | 91 of 143 |
+| H1 = i + b, 8 580 | 3 274 | 171 of 171 | +0.777 % [+0.557, +0.995] | [+0.503, +1.053] | +1.96 $ [+0.93, +2.99] | [+0.75, +3.12] | 110 of 171 |
+| all three, 16 155 | 7 015 | 337 of 337 | +1.090 % [+0.861, +1.344] | [+0.644, +1.593] | +2.71 $ [+1.86, +3.59] | [+1.18, +4.39] | 225 of 337 |
+
+**By month: share of the fills and the rate (D1, no cap):**
+
+| | month 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| H1, 12.2025 – 05.2026: fills (share), net / fill | 307 (9 %), +0.338 % | 364 (11 %), +1.337 % | 402 (12 %), +1.288 % | 358 (11 %), −0.572 % | 1 346 (41 %), +1.053 % | 497 (15 %), +0.450 % |
+| a, 06 – 11.2026 | 715 (19 %), +0.729 % | 530 (14 %), −0.005 % | 943 (25 %), +3.004 % | 601 (16 %), +1.085 % | 727 (19 %), +1.321 % | 225 (6 %), +0.618 % |
+
+Without one month the cell reads +0.585 … +0.943 % on H1 and +0.811 … +1.590 % on set a (line B +1.20 … +2.72 $ and +1.51 … +4.08 $). 10 of the 12 months are above zero.
+
+**The cap on positions open at once** (first come in time; a fill is taken when fewer than K taken positions are known open, knowledge and cancel 8 ms late; an approximation from the one-position list):
+
+| set | K | capital at 500 $ | fills taken | net / fill [coin-days] | line B sum | line B / fill [coin-days] | [dates] | months B > 0 | best date share | dates with a skip |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H1 | 10 | 5 000 $ | 3 216 (98 %) | +0.704 % [+0.476, +0.925] | +5 522 $ | +1.72 $ [+0.68, +2.74] | [+0.58, +2.84] | 5 of 6 | 7 % | 2 |
+| H1 | **25** | 12 500 $ | 3 260 (100 %) | **+0.759 % [+0.538, +0.978]** | +6 172 $ | **+1.89 $ [+0.86, +2.92]** | [+0.71, +3.03] | 5 of 6 | 10 % | 1 |
+| H1 | none | 18 000 $ (36 at once) | 3 274 | +0.777 % [+0.557, +0.995] | +6 415 $ | +1.96 $ [+0.93, +2.99] | [+0.75, +3.12] | 5 of 6 | 13 % | 0 |
+| a | 10 | 5 000 $ | 3 384 (90 %) | +0.769 % [+0.340, +1.235] | +4 202 $ | +1.24 $ [−0.14, +2.73] | [−0.19, +2.73] | 4 of 6 | 29 % | 7 |
+| a | **25** | 12 500 $ | 3 455 (92 %) | **+0.849 % [+0.430, +1.301]** | +5 545 $ | **+1.61 $ [+0.26, +3.06]** | [+0.16, +3.10] | 5 of 6 | 25 % | 3 |
+| a | 50 | 25 000 $ | 3 549 (95 %) | +0.968 % [+0.565, +1.401] | +7 188 $ | +2.03 $ [+0.71, +3.44] | [+0.44, +3.58] | 5 of 6 | 22 % | 1 |
+| a | none | 72 000 $ (144 at once) | 3 741 | +1.364 % [+0.973, +1.780] | +12 608 $ | +3.37 $ [+2.08, +4.72] | [+0.70, +6.20] | 5 of 6 | 41 % | 0 |
+
+Every lower cap reads lower on both sets, so the cap is not a selected cell: the richest row is «none». At 10 positions the line-B interval of set a covers zero.
+
+**Where the money sits: fills by the number of coins filled in the same 10 minutes (no cap; line B at 500 $):**
+
+| coins at once | H1: buckets · fills · net / fill · line B sum | a: buckets · fills · net / fill · line B sum |
+|---|---|---|
+| 1 | 2 294 · 2 457 · +0.747 % · +5 172 $ | 2 410 · 2 666 · +0.555 % · +2 649 $ |
+| 2 – 4 | 285 · 689 · +0.343 % · −216 $ | 217 · 586 · +1.257 % · +343 $ |
+| 5 – 9 | 6 · 35 · +1.901 % · +234 $ | 4 · 26 · +0.136 % · −90 $ |
+| ≥ 10 | 3 · 93 · +4.364 % · +1 225 $ | 10 · 463 · +6.225 % · +9 706 $ |
+
+**The 12 seen months read by the rule of the window** (D1 at 25 positions, line B at 500 $ a fill, 90 % over the coin-days of the month; the month's sum as a share of 12 500 $ — модель: capacity = printed notional, no queue, Binance tape, set a = 88 % of its population):
+
+| month | 12.2025 | 01.2026 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 (13 days) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| line B / fill | +0.41 $ | +3.83 $ | +4.59 $ | −4.23 $ | +3.05 $ | +0.54 $ | +1.93 $ | −0.95 $ | +3.26 $ | +2.61 $ | +0.49 $ | +2.34 $ |
+| outcome | 2 | 1 | 1 | 3 | 1 | 2 | 2 | 3 | 2 | 1 | 2 | 2 |
+| sum, share of 12 500 $ | +1.0 % | +10.7 % | +14.8 % | −12.1 % | +32.8 % | +2.2 % | +11.0 % | −4.0 % | +18.4 % | +12.0 % | +2.8 % | +4.2 % |
+
+Outcome 1 / 2 / 3: 4 / 6 / 2 at 25 positions; 5 / 5 / 2 with no cap by the coin-day interval and 4 / 6 / 2 by the date interval; 3 / 6 / 3 at 10 positions. Rolling 30-day windows at 25 positions: outcome 1 in 69 of 142 (H1) and 25 of 137 (a); point ≤ 0 in 24 and 18. Money path by date at 25 positions: the longest run below the earlier high 37 dates (H1) and 34 (a); the largest draw-down −1 728 $ (ends 28.03.2026) and −994 $; the worst date −485 $ and −805 $; dates above / below zero 105 / 66 and 105 / 61.
+
+**The report step changed after the run began:** the diff touches the twin of rows S and W (in-state) and the wording of the combined label. For D1 the four conditions are computed as in the header written before the results; its real − twin (+1.296 % / +1.448 %) is far from the border the change could move. The label is not affected.
+
+### T2. Question 2 — the pre-registration
+
+The text, ready for `python tools/chron.py psec add P-TK1125-wick-limits --new-title "П-TK1125 · Buy limits resting under a wick, one position per rung: the unseen window 14.11 – 13.12.2026" --heading "1. The window 14.11 – 13.12.2026 — written 17.12.2026 BEFORE the run" --body-file kb/task/TK-1125/prereg-window-2026-12-17.md --prereg`: **`kb/task/TK-1125/prereg-window-2026-12-17.md`** (sections 1 – 12 of the protocol template). What it fixes and why:
+
+| field | content | why |
+|---|---|---|
+| object | a buy limit resting ≥ 4 % under the 30-s centre, rungs 4 / 8 / 16 d, one position per rung, any state | the cell of pass 5, unchanged; the run code is the committed one (6c8f63cc5), no new machine before the window |
+| coin-days | every coin-day of the 639-coin universe, 14.11 – 13.12.2026, no pick, no draw | the object carries no day label; the control of pass 4 found 0 fills outside the in-state population |
+| cap | 25 positions open at once = 12 500 $; rows «none» and 10 beside | capital and the tail of T0 item 3; 25 leaves H1 untouched (1 date with a skip) and cuts the three mass dates of set a; the richest row is «none», so the cap cannot flatter |
+| exit | maker limit at the centre armed at fill + 4 ms, no stop, time-out 600 s by taker | unchanged; the stop is the owner's open question |
+| fees, latency | maker 1.4 / taker 3.5; 4 ms; 2 / 5.5 and 2 ms, 230 ms beside | unchanged |
+| the number that decides | net $ a fill on line B at 500 $ on the capped row, 90 % intervals over coin-days and over the 30 dates | money at his size; the date interval because up to 144 fills share one date |
+| outcome 1 | point > 0, both lower ends > 0 → «plus on unseen days at 500 $ a limit and 25 positions at once» → engine emulation (§ 8.2), forward shadow on Bybit, the size question to the owner | |
+| outcome 2 | point > 0, an interval covers zero → «not distinguishable in N dates» → the same protocol reads again at 60 and 90 dates, cumulative | 6 of 12 seen months read so |
+| outcome 3 | point ≤ 0 → «a month at or below zero»; at the 90-date read → «the plus of the 12 seen months is not in the 90 new days at this definition and size» | 2 of 12 seen months, 42 of 279 windows; one such month is not a refutation |
+| beside any outcome | real ≤ same-depth twin → «plus, not distinguishable from the day's move»; three looks ≈ 0.10 chance of a false outcome 1 (модель) | |
+| trial counter | 1 (the task's counter 4 → 5) | |
+| cost | ≈ 1 h of srv on 8 shards (модель from 2 075 s per 11 225 coin-days), report ≈ 3 min, no engine | |
+
+### T3. Framing check of pass 5 and of the registration (his / ours)
+
+| in the measure | his / ours | decides? |
+|---|---|---|
+| one position per rung | ours (the correction of pass 4); his «лимиток может быть сколько угодно много» is the stacked line | yes; the stacked line stays beside (set a: +0.134 % on the stacked coin-days against +1.352 %) and its refills are the «virtual» row |
+| the 4 % cut | ours, found on pass 3 (set a's months); set i is the first sample after it | no longer: set i holds it without the look |
+| 25 positions at once, 500 $ a limit | ours; his answer to «one limit in dollars and how many at once» is still open | yes for the money (set a: +12 608 $ → +5 545 $); the question goes to him with the table of T1, the registration does not wait — rows «none» and 10 are in it |
+| first come in time under the cap | ours | small on H1; on set a it decides which 25 of 144 fills are kept — a first-come bot is the plain reading |
+| no stop, time-out 600 s | his drawing / ours; his open question | yes for the tail: 281 of 2 531 fills lose at least the distance to the centre, −11.70 % each |
+| «без реакций на возврат это будет чудовищно плохо» | his | measured both ways: on a free rung, no reaction, +0.76 … +0.85 % a fill; on the refill of a busy rung, no reaction, −4.2 % (698 refills, set a) and −0.33 % (128, set i). His sentence is true of the refill, not of the first touch |
+| «заранее … а где виртуальными» as a property of the coin | his | the counts put the split in the moment, not in the name (Q2): rest in advance on a free rung, virtual on a busy one; the per-coin mode stays an outsider |
+| the interval over coin-days as the unit | ours (pass 4 rule) | understates on set a: [+0.973, +1.780] against [+0.560, +2.196] over dates; the registration requires both |
+| the month as the unit of the window | ours | yes: one month reads outcome 1 in 4 of 12; the 60 / 90-date reads are written in |
+
+### T4. FIX list (card text; none blocks the registration)
+
+- `kb/task/TK-1125.md:189` → after the pooled +0.777 %: [+0.557, +0.995] over coin-days, [+0.503, +1.053] over dates; the gap i − b is inside the noise of the draw (17 % of random splits).
+- `kb/task/TK-1125.md:189` → «Bar of the window (модель …) ≈ +0.70 % … +1.21 %» → the seen months read by the rule: outcome 1 / 2 / 3 = 4 / 6 / 2 at 25 positions; the scaled coin-day bar understates the noise of a month.
+- `kb/task/TK-1125.md:195` → «one month carries the sum of D1 on set i» → 04.2026 is the busiest month (43 % of the fills at +1.136 % a fill, below 01.2026 and 02.2026); without it +0.675 %.
+- `kb/task/TK-1125.md:195` → «144 positions … a sizing question that no number of this pass settles» → the cap table of T1 (25 positions: +0.759 % / +0.849 %, line B +1.89 / +1.61 $ a fill); moments with ≥ 10 coins at once hold 77 % of set a's line-B money, 12 of 13 positive in 12 months (all 10 dates).
+- `kb/task/TK-1125.md:195` → add: without the best 10 % of dates line B is below zero on all three sets.
+- `kb/task/TK-1125.md:202` → Next 2: the text is `kb/task/TK-1125/prereg-window-2026-12-17.md`; the deciding number is line B at 500 $ under 25 positions with both intervals; reads at 30 / 60 / 90 dates.
+- `kb/task/TK-1125.md:205` → Next 5: «a cap on positions … with its cost» is counted; add the stress date (Development 2).
+- `kb/task/TK-1125.md:207` → the owner question gets its numbers: 25 positions × 500 $ is ours; 10 / 25 / 50 / none = 5 000 / 12 500 / 25 000 / 72 000 $.
+- `docs/research/reviews/tk1125-turbo-critic-2026-12-17.md:424` (P3, mine) → «outcome 1 comes in ≈ 90 % of cases» was about twice too hopeful: the seen months give 5 of 12 with no cap; `:417` → both intervals decide, not the coin-day one alone.
+
+### T5. Axis lines and owner-rule lines (this reading)
+
+False positive: D1 on set i (+2 212 % over 2 531 fills) — last quarter 03 – 05.2026 58 % of the sum, best month 56 % (with 43 % of the fills), best date 11 %, top-10 fills 10 %, without the best 10 % of dates +0.240 % a fill and line B −0.29 $. D1 on set a (+5 103 % over 3 741 fills) — last quarter 34 %, best month 56 %, best date 41 % (52 % of line B), moments with ≥ 10 coins at once 77 % of line B, top-10 fills 4 %; with 25 positions at once the best date falls to 25 % and the cell to +0.849 %. The plus of a mass moment has no minus twin in the sample (12 of 13 ten-minute moments positive, all 10 of their dates).
+False negative: the first D1 fill of a coin-day is steadier and not lower per fill — H1 +0.824 % [dates +0.515, +1.152], line B +2.22 $; set a +0.951 % [+0.333, +1.604], +2.57 $ — and loses 47 % and 62 % of the line-B sum (+3 394 $ against +6 415 $; +4 728 $ against +12 608 $). The capped row loses 4 % and 56 % of the sum and makes the two half-years equal. The quiet-minute row (range 60 s before < 10 %) is higher per fill on both sets (+0.934 % / +1.958 %; line B +2.97 / +6.78 $) with 29 % and 37 % of the fills. The fills alone in their 10 minutes: +0.747 % / +0.555 %, 81 % and 21 % of the line-B sum.
+Scope vs owner words: «как критик вернется - бери в разработку» → one reading, one read-only count on stored events (the unit of noise, the cap, the seen months by the rule of the window), the registration text; no tape run, no registration made, no card edit, no page.
+Speed first: `critic_pass5.py` over the stored events — 117 s on srv, one niced unit, no tape; pass 5 itself 2 075 s on 8 shards for 11 225 coin-days (× 1.12 of the base: two machines per tape read); the window is sized on that rate (≈ 1 h).
+
+### Development (after pass 5)
+
+- **What works and why.** A buy limit resting ≥ 4 % under the 30-s centre on a free rung: +0.76 % (first half-year) and +0.85 % (second) of the limit a fill at no more than 25 positions at once, line B +1.89 and +1.61 $ at 500 $, 10 of 12 months above zero, above the same-depth twin by more than one point — the plus is the wick, not the day. It is the «заранее выставляться» half of his sentence and it needs no reaction. A coin filled alone in its 10 minutes carries it in both half-years (+0.75 / +0.56 %); market-wide falls add a large and so far one-sided extra that needs capital. Why it may be less: the capacity model (a strict print is a fill whatever the queue), no crash in the 12 months, one month in six at or below zero, Binance tape only.
+- **Next variants, outsiders included.** (1) Register the text and run the window (≈ 1 h of srv); reads at 60 and 90 dates as written. (2) A stress date before any money sentence: the frozen machine on the largest market-wide fall the public tape holds before the store begins (догадка: 10 – 11.10.2025; one or two dates of the universe, a download plus ≈ 3 min of srv) — the minus twin of 22.08.2026 that the sample lacks; it touches no unseen day. (3) The refill with a tape reaction as its own protocol (§ 6): the skipped refills below the earlier fill's volume read +6.4 % (50) against −4.7 % at or above it (669) — too few dates to read, the right material. (4) The first fill of a coin-day and the quiet-minute row as registered described rows — steadier per fill. (5) The cap rule itself: first come is the plain one; a cap per date or one that keeps the deepest rungs is a variant with its own count. (6) The exit in steps where line B is thin (fills with 2 – 4 coins at once: +0.343 % at tiny size, −216 $ on line B in H1). (7) The sell mirror (+0.463 % on i, +0.949 % on a, last three months of a −0.180 %). (8) Levels 2 – 4 % and the per-coin fit of § 6 stay outsiders.
+- **Not checked.** A market-wide fall with no return inside 10 minutes; the cap inside the fill machine (a skipped fill frees the rung); order and re-quote limits for three resting limits on 639 coins; queue position, impact, the book, funding; Bybit beyond 20 coin-days; the date interval under the cap month by month; any day from 14.11.2026.

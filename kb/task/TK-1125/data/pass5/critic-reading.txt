@@ -1,0 +1,230 @@
+events 1944019, coin-days 16155 (i 6580, a 7575, b 2000), dates 337 (2025-12-12 … 2026-11-13); D1 fills 7015; classes of the D1 fills at L 4 ms: 1: 2515, 3: 4480, 4: 20
+
+## A. Noise by the unit: net % of one limit per fill and line B at 500 $ per fill; 90 % bootstrap over coin-days | over calendar dates (4 000 resamples, ratio of sums, every unit of the set)
+
+| set · cell | fills | coin-days with a fill | dates with a fill / dates | net / fill [coin-days] | [dates] | B at 500 $ / fill [coin-days] | [dates] | dates > 0 |
+|---|---|---|---|---|---|---|---|---|
+| i · D1 | 2531 | 1168 | 170 / 171 | +0.874 % [+0.620, +1.125] | [+0.579, +1.172] | +2.333 $ [+1.141, +3.495] | [+1.038, +3.626] | 113 of 170 |
+| i · D1 first touch per rung | 1637 | 1168 | 170 / 171 | +0.769 % [+0.513, +1.018] | [+0.456, +1.079] | +1.817 $ [+0.599, +3.036] | [+0.480, +3.100] | 112 of 170 |
+| i · D1 first fill of the coin-day | 1168 | 1168 | 170 / 171 | +0.782 % [+0.518, +1.038] | [+0.451, +1.131] | +1.843 $ [+0.597, +3.055] | [+0.451, +3.219] | 109 of 170 |
+| i · D1 range 60 s before < 10 % | 722 | 603 | 155 / 171 | +0.934 % [+0.637, +1.218] | [+0.442, +1.450] | +2.966 $ [+1.523, +4.346] | [+1.082, +4.697] | 112 of 155 |
+| a · D1 | 3741 | 1839 | 166 / 166 | +1.364 % [+0.973, +1.780] | [+0.560, +2.196] | +3.370 $ [+2.081, +4.715] | [+0.699, +6.198] | 115 of 166 |
+| a · D1 first touch per rung | 2497 | 1839 | 166 / 166 | +0.963 % [+0.749, +1.177] | [+0.327, +1.698] | +2.700 $ [+1.715, +3.686] | [+0.158, +5.555] | 105 of 166 |
+| a · D1 first fill of the coin-day | 1839 | 1839 | 166 / 166 | +0.951 % [+0.738, +1.160] | [+0.333, +1.604] | +2.571 $ [+1.613, +3.531] | [+0.096, +5.145] | 100 of 166 |
+| a · D1 range 60 s before < 10 % | 1394 | 1104 | 163 / 166 | +1.958 % [+1.692, +2.237] | [+0.792, +3.144] | +6.784 $ [+5.687, +7.868] | [+2.733, +10.664] | 110 of 163 |
+| b · D1 | 743 | 361 | 143 / 171 | +0.447 % [+0.025, +0.858] | [-0.002, +0.907] | +0.685 $ [-1.307, +2.610] | [-1.457, +2.853] | 91 of 143 |
+| H1 = i + b · D1 | 3274 | 1529 | 171 / 171 | +0.777 % [+0.557, +0.995] | [+0.503, +1.053] | +1.959 $ [+0.928, +2.985] | [+0.752, +3.118] | 110 of 171 |
+| H1 = i + b · D1 first touch per rung | 2131 | 1529 | 171 / 171 | +0.760 % [+0.527, +0.984] | [+0.484, +1.053] | +1.889 $ [+0.792, +2.950] | [+0.721, +3.066] | 113 of 171 |
+| H1 = i + b · D1 first fill of the coin-day | 1529 | 1529 | 171 / 171 | +0.824 % [+0.592, +1.049] | [+0.515, +1.152] | +2.220 $ [+1.098, +3.310] | [+0.955, +3.501] | 114 of 171 |
+| H1 = i + b · D1 range 60 s before < 10 % | 950 | 790 | 160 / 171 | +0.923 % [+0.670, +1.169] | [+0.471, +1.418] | +3.008 $ [+1.757, +4.191] | [+1.250, +4.717] | 112 of 160 |
+| i + b + a · D1 | 7015 | 3368 | 337 / 337 | +1.090 % [+0.861, +1.344] | [+0.644, +1.593] | +2.712 $ [+1.862, +3.593] | [+1.183, +4.386] | 225 of 337 |
+
+## B. D1 by month and by date: the rate and the share of fills; leave-outs; the same-depth twin on the best dates
+
+- i: 2531 fills, sum +2212.3 %, +0.874 % a fill, B at 500 $ sum +5906 $
+  - by month (fills, share of fills, net / fill, share of the sum, B at 500 $ / fill): 2025-12 223, 9%, +0.696 %, 7%, +1.81 $; 2026-01 277, 11%, +1.217 %, 15%, +3.63 $; 2026-02 296, 12%, +1.452 %, 19%, +5.44 $; 2026-03 268, 11%, -0.648 %, -8%, -4.64 $; 2026-04 1095, 43%, +1.136 %, 56%, +3.33 $; 2026-05 372, 15%, +0.592 %, 10%, +1.29 $
+  - without one month, net / fill (B at 500 $ / fill): −2025-12: +0.891 % (+2.38 $); −2026-01: +0.832 % (+2.17 $); −2026-02: +0.798 % (+1.92 $); −2026-03: +1.054 % (+3.16 $); −2026-04: +0.675 % (+1.57 $); −2026-05: +0.923 % (+2.51 $)
+  - best 5 dates: 2026-01-31 +250.8 % (64 fills, +3.92 % a fill, B 500 $ +766 $, same-depth twin sum +68.3 %, peak open 25); 2026-04-04 +162.5 % (50 fills, +3.25 % a fill, B 500 $ +626 $, same-depth twin sum -2.1 %, peak open 3); 2026-04-17 +129.9 % (79 fills, +1.64 % a fill, B 500 $ +573 $, same-depth twin sum -30.5 %, peak open 5); 2026-04-09 +129.6 % (23 fills, +5.64 % a fill, B 500 $ +520 $, same-depth twin sum +35.4 %, peak open 3); 2026-04-05 +117.1 % (38 fills, +3.08 % a fill, B 500 $ +468 $, same-depth twin sum -53.6 %, peak open 3)
+  - worst 5 dates: 2026-03-18 -83.6 % (17 fills, -4.92 % a fill, B 500 $ -399 $, same-depth twin sum -22.3 %, peak open 2); 2026-03-20 -75.3 % (13 fills, -5.79 % a fill, B 500 $ -306 $, same-depth twin sum -29.2 %, peak open 2); 2026-01-01 -65.7 % (9 fills, -7.30 % a fill, B 500 $ -280 $, same-depth twin sum -30.0 %, peak open 2); 2026-05-28 -63.4 % (24 fills, -2.64 % a fill, B 500 $ -330 $, same-depth twin sum +35.5 %, peak open 4); 2026-04-18 -62.1 % (63 fills, -0.99 % a fill, B 500 $ -438 $, same-depth twin sum -129.0 %, peak open 5)
+  - without the best date: +0.795 % a fill (2467 fills), B at 500 $ +2.08 $ a fill; real − same-depth twin +1.255 %
+  - without the best 5 dates: +0.625 % a fill (2277 fills), B at 500 $ +1.30 $ a fill; real − same-depth twin +1.101 %
+  - without the best 5 and the worst 5 dates: +0.824 % a fill (2151 fills), B at 500 $ +2.19 $ a fill; real − same-depth twin +1.247 %
+  - without the best 10 % of dates: +0.240 % a fill (1868 fills), B at 500 $ -0.29 $ a fill; real − same-depth twin +0.682 %
+  - dates with a fill: 170, positive 113; B at 500 $ positive 109; the best date's share of the sum 11%, of B at 500 $ 13%
+- a: 3741 fills, sum +5103.4 %, +1.364 % a fill, B at 500 $ sum +12608 $
+  - by month (fills, share of fills, net / fill, share of the sum, B at 500 $ / fill): 2026-06 715, 19%, +0.729 %, 10%, +1.93 $; 2026-07 530, 14%, -0.005 %, -0%, -0.95 $; 2026-08 943, 25%, +3.004 %, 56%, +8.89 $; 2026-09 601, 16%, +1.085 %, 13%, +3.26 $; 2026-10 727, 19%, +1.321 %, 19%, +1.18 $; 2026-11 225, 6%, +0.618 %, 3%, +2.34 $
+  - without one month, net / fill (B at 500 $ / fill): −2026-06: +1.514 % (+3.71 $); −2026-07: +1.590 % (+4.08 $); −2026-08: +0.811 % (+1.51 $); −2026-09: +1.418 % (+3.39 $); −2026-10: +1.375 % (+3.90 $); −2026-11: +1.412 % (+3.44 $)
+  - best 5 dates: 2026-08-22 +2080.5 % (307 fills, +6.78 % a fill, B 500 $ +6579 $, same-depth twin sum +447.7 %, peak open 144); 2026-08-07 +743.2 % (87 fills, +8.54 % a fill, B 500 $ +2358 $, same-depth twin sum -102.2 %, peak open 3); 2026-10-23 +569.4 % (115 fills, +4.95 % a fill, B 500 $ +350 $, same-depth twin sum -249.7 %, peak open 3); 2026-10-07 +218.4 % (53 fills, +4.12 % a fill, B 500 $ +940 $, same-depth twin sum +58.1 %, peak open 48); 2026-09-23 +199.9 % (64 fills, +3.12 % a fill, B 500 $ +733 $, same-depth twin sum -3.0 %, peak open 47)
+  - worst 5 dates: 2026-08-24 -170.9 % (19 fills, -8.99 % a fill, B 500 $ -805 $, same-depth twin sum -41.1 %, peak open 3); 2026-06-08 -135.7 % (36 fills, -3.77 % a fill, B 500 $ -734 $, same-depth twin sum -28.7 %, peak open 3); 2026-10-27 -99.4 % (32 fills, -3.11 % a fill, B 500 $ -601 $, same-depth twin sum -39.6 %, peak open 4); 2026-07-08 -90.6 % (35 fills, -2.59 % a fill, B 500 $ -421 $, same-depth twin sum -50.9 %, peak open 2); 2026-10-24 -69.0 % (40 fills, -1.73 % a fill, B 500 $ -404 $, same-depth twin sum -54.4 %, peak open 6)
+  - without the best date: +0.880 % a fill (3434 fills), B at 500 $ +1.76 $ a fill; real − same-depth twin +1.102 %
+  - without the best 5 dates: +0.415 % a fill (3115 fills), B at 500 $ +0.53 $ a fill; real − same-depth twin +0.564 %
+  - without the best 5 and the worst 5 dates: +0.629 % a fill (2953 fills), B at 500 $ +1.56 $ a fill; real − same-depth twin +0.714 %
+  - without the best 10 % of dates: +0.159 % a fill (2786 fills), B at 500 $ -0.52 $ a fill; real − same-depth twin +0.384 %
+  - dates with a fill: 166, positive 115; B at 500 $ positive 105; the best date's share of the sum 41%, of B at 500 $ 52%
+- b: 743 fills, sum +332.2 %, +0.447 % a fill, B at 500 $ sum +509 $
+  - by month (fills, share of fills, net / fill, share of the sum, B at 500 $ / fill): 2025-12 84, 11%, -0.613 %, -15%, -3.31 $; 2026-01 87, 12%, +1.717 %, 45%, +6.66 $; 2026-02 106, 14%, +0.830 %, 26%, +2.20 $; 2026-03 90, 12%, -0.345 %, -9%, -2.98 $; 2026-04 251, 34%, +0.693 %, 52%, +1.81 $; 2026-05 125, 17%, +0.028 %, 1%, -1.68 $
+  - without one month, net / fill (B at 500 $ / fill): −2025-12: +0.582 % (+1.19 $); −2026-01: +0.279 % (-0.11 $); −2026-02: +0.383 % (+0.43 $); −2026-03: +0.556 % (+1.19 $); −2026-04: +0.322 % (+0.11 $); −2026-05: +0.532 % (+1.16 $)
+  - best 5 dates: 2026-01-31 +78.1 % (19 fills, +4.11 % a fill, B 500 $ +294 $, same-depth twin sum +2.0 %, peak open 12); 2026-04-12 +51.1 % (22 fills, +2.32 % a fill, B 500 $ +204 $, same-depth twin sum +11.2 %, peak open 2); 2026-04-09 +36.4 % (15 fills, +2.43 % a fill, B 500 $ +127 $, same-depth twin sum -5.8 %, peak open 3); 2026-04-18 +34.3 % (22 fills, +1.56 % a fill, B 500 $ +146 $, same-depth twin sum -7.5 %, peak open 2); 2026-02-01 +31.9 % (6 fills, +5.31 % a fill, B 500 $ +137 $, same-depth twin sum +20.7 %, peak open 2)
+  - worst 5 dates: 2026-05-25 -94.6 % (11 fills, -8.60 % a fill, B 500 $ -495 $, same-depth twin sum -119.4 %, peak open 2); 2026-04-14 -45.2 % (25 fills, -1.81 % a fill, B 500 $ -211 $, same-depth twin sum -29.0 %, peak open 2); 2026-04-24 -39.8 % (25 fills, -1.59 % a fill, B 500 $ -264 $, same-depth twin sum +4.1 %, peak open 3); 2025-12-20 -32.6 % (6 fills, -5.43 % a fill, B 500 $ -163 $, same-depth twin sum -8.7 %, peak open 2); 2025-12-21 -31.5 % (21 fills, -1.50 % a fill, B 500 $ -132 $, same-depth twin sum -24.9 %, peak open 2)
+  - without the best date: +0.351 % a fill (724 fills), B at 500 $ +0.30 $ a fill; real − same-depth twin +0.744 %
+  - without the best 5 dates: +0.153 % a fill (659 fills), B at 500 $ -0.61 $ a fill; real − same-depth twin +0.613 %
+  - without the best 5 and the worst 5 dates: +0.603 % a fill (571 fills), B at 500 $ +1.51 $ a fill; real − same-depth twin +0.822 %
+  - without the best 10 % of dates: -0.173 % a fill (563 fills), B at 500 $ -2.06 $ a fill; real − same-depth twin +0.371 %
+  - dates with a fill: 143, positive 91; B at 500 $ positive 90; the best date's share of the sum 24%, of B at 500 $ 58%
+- H1 = i + b: 3274 fills, sum +2544.5 %, +0.777 % a fill, B at 500 $ sum +6415 $
+  - by month (fills, share of fills, net / fill, share of the sum, B at 500 $ / fill): 2025-12 307, 9%, +0.338 %, 4%, +0.41 $; 2026-01 364, 11%, +1.337 %, 19%, +4.35 $; 2026-02 402, 12%, +1.288 %, 20%, +4.59 $; 2026-03 358, 11%, -0.572 %, -8%, -4.23 $; 2026-04 1346, 41%, +1.053 %, 56%, +3.05 $; 2026-05 497, 15%, +0.450 %, 9%, +0.54 $
+  - without one month, net / fill (B at 500 $ / fill): −2025-12: +0.823 % (+2.12 $); −2026-01: +0.707 % (+1.66 $); −2026-02: +0.706 % (+1.59 $); −2026-03: +0.943 % (+2.72 $); −2026-04: +0.585 % (+1.20 $); −2026-05: +0.836 % (+2.21 $)
+  - best 5 dates: 2026-01-31 +328.9 % (83 fills, +3.96 % a fill, B 500 $ +1060 $, same-depth twin sum +70.3 %, peak open 36); 2026-04-09 +166.0 % (38 fills, +4.37 % a fill, B 500 $ +647 $, same-depth twin sum +29.6 %, peak open 3); 2026-04-04 +161.2 % (52 fills, +3.10 % a fill, B 500 $ +615 $, same-depth twin sum +7.7 %, peak open 3); 2026-04-17 +151.0 % (99 fills, +1.53 % a fill, B 500 $ +659 $, same-depth twin sum -71.3 %, peak open 5); 2026-04-05 +136.8 % (46 fills, +2.97 % a fill, B 500 $ +565 $, same-depth twin sum -32.7 %, peak open 3)
+  - worst 5 dates: 2026-03-18 -100.8 % (22 fills, -4.58 % a fill, B 500 $ -485 $, same-depth twin sum -33.7 %, peak open 2); 2026-05-25 -88.2 % (20 fills, -4.41 % a fill, B 500 $ -481 $, same-depth twin sum -132.7 %, peak open 2); 2026-03-20 -69.0 % (15 fills, -4.60 % a fill, B 500 $ -275 $, same-depth twin sum -28.5 %, peak open 3); 2026-01-01 -68.4 % (16 fills, -4.27 % a fill, B 500 $ -293 $, same-depth twin sum -29.5 %, peak open 2); 2026-05-28 -63.4 % (24 fills, -2.64 % a fill, B 500 $ -330 $, same-depth twin sum +35.5 %, peak open 4)
+  - without the best date: +0.694 % a fill (3191 fills), B at 500 $ +1.68 $ a fill; real − same-depth twin +1.139 %
+  - without the best 5 dates: +0.541 % a fill (2956 fills), B at 500 $ +0.97 $ a fill; real − same-depth twin +0.999 %
+  - without the best 5 and the worst 5 dates: +0.696 % a fill (2859 fills), B at 500 $ +1.66 $ a fill; real − same-depth twin +1.103 %
+  - without the best 10 % of dates: +0.210 % a fill (2365 fills), B at 500 $ -0.37 $ a fill; real − same-depth twin +0.695 %
+  - dates with a fill: 171, positive 110; B at 500 $ positive 105; the best date's share of the sum 13%, of B at 500 $ 17%
+
+## C. The seen calendar months read by the rule of the window: D1, line B at 500 $ per fill, 90 % interval over the coin-days of the month | over its dates; the outcome label (1 lower end > 0, 2 point > 0, 3 point <= 0)
+
+| half-year · month | in-state coin-days | fills | net / fill | B at 500 $ / fill [coin-days] | label | [dates] | label |
+|---|---|---|---|---|---|---|---|
+| H1 = i + b · 2025-12 | 807 | 307 | +0.338 % | +0.409 $ [-3.556, +4.377] | 2 | [-3.764, +4.124] | 2 |
+| H1 = i + b · 2026-01 | 1833 | 364 | +1.337 % | +4.351 $ [+1.643, +6.869] | 1 | [+0.168, +7.528] | 1 |
+| H1 = i + b · 2026-02 | 1697 | 402 | +1.288 % | +4.586 $ [+2.006, +7.219] | 1 | [+1.822, +6.769] | 1 |
+| H1 = i + b · 2026-03 | 1191 | 358 | -0.572 % | -4.227 $ [-7.948, -0.675] | 3 | [-7.448, -0.660] | 3 |
+| H1 = i + b · 2026-04 | 1755 | 1346 | +1.053 % | +3.049 $ [+1.592, +4.522] | 1 | [+1.353, +4.955] | 1 |
+| H1 = i + b · 2026-05 | 1297 | 497 | +0.450 % | +0.544 $ [-2.079, +2.880] | 2 | [-2.061, +2.830] | 2 |
+| a · 2026-06 | 1783 | 715 | +0.729 % | +1.926 $ [-0.249, +3.945] | 2 | [-0.409, +3.868] | 2 |
+| a · 2026-07 | 1060 | 530 | -0.005 % | -0.953 $ [-3.250, +1.231] | 3 | [-3.279, +1.204] | 3 |
+| a · 2026-08 | 1637 | 943 | +3.004 % | +8.895 $ [+5.021, +12.715] | 1 | [-1.366, +14.417] | 2 |
+| a · 2026-09 | 1337 | 601 | +1.085 % | +3.263 $ [+1.601, +5.002] | 1 | [+0.877, +5.439] | 1 |
+| a · 2026-10 | 1376 | 727 | +1.321 % | +1.183 $ [-1.189, +3.274] | 2 | [-2.292, +4.347] | 2 |
+| a · 2026-11 | 382 | 225 | +0.618 % | +2.344 $ [-0.746, +5.533] | 2 | [-0.464, +5.533] | 2 |
+
+- 12 seen months, outcome 1 / 2 / 3 by the coin-day interval: [5, 5, 2]; by the date interval: [4, 6, 2]
+- H1 = i + b: rolling 30-day windows (step 1 day) 142; net / fill > 0 in 124; B at 500 $ / fill > 0 in 118; lower end of the coin-day interval of B > 0 (outcome 1) in 69; B / fill min -4.87 $, quartiles +0.49 / +2.15 / +3.22 $, max +6.27 $; fills per window 262 … 1346, in-state coin-days per window 1111 … 2470
+- a: rolling 30-day windows (step 1 day) 137; net / fill > 0 in 132; B at 500 $ / fill > 0 in 120; lower end of the coin-day interval of B > 0 (outcome 1) in 64; B / fill min -1.42 $, quartiles +1.09 / +2.87 / +3.92 $, max +9.90 $; fills per window 478 … 955, in-state coin-days per window 942 … 1808
+
+## D. D1 under a cap K on the positions open at once over the whole set (first come in time; a fill is taken when fewer than K taken positions are known open, knowledge and cancel 2 L = 8 ms late; an approximation from the one-position list: a skipped fill frees no later fill that the list does not hold)
+
+| set | K | capital at 500 $ | fills taken | share | net / fill [coin-days] | [dates] | sum, % | B at 500 $ sum | B / fill [coin-days] | [dates] | months B > 0 | last three months net / fill | best date share | peak open | dates with a skip | B sum / capital |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| i | 3 | 1,500 $ | 2436 | 96% | +0.763 % [+0.503, +1.023] | [+0.492, +1.034] | +1858.2 | +4821 $ | +1.979 $ [+0.770, +3.184] | [+0.750, +3.228] | 5 of 6 | +0.731 % | 9% | 4 | 12 | 3.21 |
+| i | 5 | 2,500 $ | 2473 | 98% | +0.786 % [+0.526, +1.042] | [+0.516, +1.056] | +1944.8 | +5142 $ | +2.079 $ [+0.873, +3.269] | [+0.852, +3.322] | 5 of 6 | +0.746 % | 8% | 5 | 4 | 2.06 |
+| i | 10 | 5,000 $ | 2496 | 99% | +0.817 % [+0.558, +1.068] | [+0.540, +1.090] | +2038.3 | +5396 $ | +2.162 $ [+0.967, +3.341] | [+0.926, +3.411] | 5 of 6 | +0.744 % | 8% | 10 | 2 | 1.08 |
+| i | 15 | 7,500 $ | 2512 | 99% | +0.842 % [+0.588, +1.092] | [+0.558, +1.121] | +2116.4 | +5618 $ | +2.237 $ [+1.049, +3.405] | [+0.992, +3.503] | 5 of 6 | +0.744 % | 8% | 15 | 1 | 0.75 |
+| i | 25 | 12,500 $ | 2531 | 100% | +0.874 % [+0.620, +1.125] | [+0.579, +1.172] | +2212.3 | +5906 $ | +2.333 $ [+1.141, +3.495] | [+1.038, +3.626] | 5 of 6 | +0.744 % | 11% | 25 | 0 | 0.47 |
+| i | 50 | 25,000 $ | 2531 | 100% | +0.874 % [+0.620, +1.125] | [+0.579, +1.172] | +2212.3 | +5906 $ | +2.333 $ [+1.141, +3.495] | [+1.038, +3.626] | 5 of 6 | +0.744 % | 11% | 25 | 0 | 0.24 |
+| i | 100 | 50,000 $ | 2531 | 100% | +0.874 % [+0.620, +1.125] | [+0.579, +1.172] | +2212.3 | +5906 $ | +2.333 $ [+1.141, +3.495] | [+1.038, +3.626] | 5 of 6 | +0.744 % | 11% | 25 | 0 | 0.12 |
+| i | none | 12,500 $ | 2531 | 100% | +0.874 % [+0.620, +1.125] | [+0.579, +1.172] | +2212.3 | +5906 $ | +2.333 $ [+1.141, +3.495] | [+1.038, +3.626] | 5 of 6 | +0.744 % | 11% | 25 | 0 | 0.47 |
+| H1 = i + b | 3 | 1,500 $ | 3136 | 96% | +0.662 % [+0.433, +0.884] | [+0.413, +0.898] | +2076.5 | +4973 $ | +1.586 $ [+0.527, +2.626] | [+0.451, +2.687] | 5 of 6 | +0.648 % | 8% | 4 | 16 | 3.32 |
+| H1 = i + b | 5 | 2,500 $ | 3189 | 97% | +0.678 % [+0.452, +0.901] | [+0.433, +0.913] | +2163.1 | +5284 $ | +1.657 $ [+0.614, +2.694] | [+0.529, +2.783] | 5 of 6 | +0.655 % | 8% | 6 | 5 | 2.11 |
+| H1 = i + b | 10 | 5,000 $ | 3216 | 98% | +0.704 % [+0.476, +0.925] | [+0.455, +0.943] | +2263.5 | +5522 $ | +1.717 $ [+0.680, +2.744] | [+0.582, +2.840] | 5 of 6 | +0.653 % | 7% | 10 | 2 | 1.10 |
+| H1 = i + b | 15 | 7,500 $ | 3235 | 99% | +0.729 % [+0.503, +0.949] | [+0.474, +0.973] | +2357.7 | +5852 $ | +1.809 $ [+0.775, +2.842] | [+0.643, +2.942] | 5 of 6 | +0.653 % | 7% | 15 | 2 | 0.78 |
+| H1 = i + b | 25 | 12,500 $ | 3260 | 100% | +0.759 % [+0.538, +0.978] | [+0.491, +1.020] | +2475.1 | +6172 $ | +1.893 $ [+0.861, +2.919] | [+0.713, +3.029] | 5 of 6 | +0.653 % | 10% | 25 | 1 | 0.49 |
+| H1 = i + b | 50 | 25,000 $ | 3274 | 100% | +0.777 % [+0.557, +0.995] | [+0.503, +1.053] | +2544.5 | +6415 $ | +1.959 $ [+0.928, +2.985] | [+0.752, +3.118] | 5 of 6 | +0.653 % | 13% | 36 | 0 | 0.26 |
+| H1 = i + b | 100 | 50,000 $ | 3274 | 100% | +0.777 % [+0.557, +0.995] | [+0.503, +1.053] | +2544.5 | +6415 $ | +1.959 $ [+0.928, +2.985] | [+0.752, +3.118] | 5 of 6 | +0.653 % | 13% | 36 | 0 | 0.13 |
+| H1 = i + b | none | 18,000 $ | 3274 | 100% | +0.777 % [+0.557, +0.995] | [+0.503, +1.053] | +2544.5 | +6415 $ | +1.959 $ [+0.928, +2.985] | [+0.752, +3.118] | 5 of 6 | +0.653 % | 13% | 36 | 0 | 0.36 |
+| a | 3 | 1,500 $ | 3278 | 88% | +0.686 % [+0.238, +1.167] | [+0.243, +1.160] | +2247.4 | +3010 $ | +0.918 $ [-0.515, +2.451] | [-0.535, +2.456] | 4 of 6 | +0.760 % | 33% | 4 | 23 | 2.01 |
+| a | 5 | 2,500 $ | 3330 | 89% | +0.718 % [+0.280, +1.195] | [+0.277, +1.188] | +2389.4 | +3498 $ | +1.051 $ [-0.364, +2.562] | [-0.395, +2.562] | 4 of 6 | +0.777 % | 31% | 6 | 12 | 1.40 |
+| a | 10 | 5,000 $ | 3384 | 90% | +0.769 % [+0.340, +1.235] | [+0.338, +1.231] | +2602.1 | +4202 $ | +1.242 $ [-0.144, +2.727] | [-0.185, +2.733] | 4 of 6 | +0.872 % | 29% | 11 | 7 | 0.84 |
+| a | 15 | 7,500 $ | 3415 | 91% | +0.801 % [+0.376, +1.263] | [+0.372, +1.261] | +2735.1 | +4722 $ | +1.383 $ [+0.013, +2.849] | [-0.051, +2.882] | 5 of 6 | +0.944 % | 27% | 15 | 4 | 0.63 |
+| a | 25 | 12,500 $ | 3455 | 92% | +0.849 % [+0.430, +1.301] | [+0.419, +1.306] | +2932.6 | +5545 $ | +1.605 $ [+0.256, +3.062] | [+0.164, +3.097] | 5 of 6 | +0.991 % | 25% | 26 | 3 | 0.44 |
+| a | 50 | 25,000 $ | 3549 | 95% | +0.968 % [+0.565, +1.401] | [+0.510, +1.437] | +3433.8 | +7188 $ | +2.025 $ [+0.707, +3.444] | [+0.441, +3.579] | 5 of 6 | +1.128 % | 22% | 51 | 1 | 0.29 |
+| a | 100 | 50,000 $ | 3630 | 97% | +1.110 % [+0.713, +1.535] | [+0.551, +1.657] | +4029.2 | +9479 $ | +2.611 $ [+1.319, +4.001] | [+0.659, +4.556] | 5 of 6 | +1.128 % | 25% | 100 | 1 | 0.19 |
+| a | none | 72,000 $ | 3741 | 100% | +1.364 % [+0.973, +1.780] | [+0.560, +2.196] | +5103.4 | +12608 $ | +3.370 $ [+2.081, +4.715] | [+0.699, +6.198] | 5 of 6 | +1.128 % | 41% | 144 | 0 | 0.18 |
+
+## E. D1, line B at 500 $ a limit, by date of the fill: the path and the 10-minute buckets (the whole set trades at once)
+
+- H1 = i + b, cap none: sum +6415 $ over 171 dates; worst date 2026-03-18 -485 $, best date 2026-01-31 +1060 $; largest draw-down -1728 $ (ends 2026-03-28), longest run below the earlier high 37 dates; dates > 0: 105, < 0: 66
+  - worst 5 ten-minute buckets: 2026-05-25 11:30 -598 $ (2 fills, -59.80 % a fill); 2026-03-04 22:10 -300 $ (2 fills, -30.02 % a fill); 2026-03-28 01:10 -276 $ (1 fills, -55.18 % a fill); 2026-04-24 18:20 -238 $ (1 fills, -47.56 % a fill); 2026-04-03 00:00 -231 $ (3 fills, -15.40 % a fill)
+  - best 5 ten-minute buckets: 2026-01-31 17:10 +606 $ (37 fills, +4.22 % a fill); 2025-12-31 20:20 +403 $ (5 fills, +17.47 % a fill); 2026-01-31 18:40 +335 $ (29 fills, +4.73 % a fill); 2026-02-06 00:10 +284 $ (27 fills, +4.17 % a fill); 2026-02-26 08:20 +251 $ (7 fills, +8.32 % a fill)
+  - buckets with >= 20 fills: 3, positive 3, their sum +1225 $ on 93 fills; buckets with >= 10 fills: 3, positive 3, sum +1225 $ on 93 fills; fills alone in their bucket (1 fill): 2149, +0.980 % a fill
+- H1 = i + b, cap 25: sum +6172 $ over 171 dates; worst date 2026-03-18 -485 $, best date 2026-01-31 +817 $; largest draw-down -1728 $ (ends 2026-03-28), longest run below the earlier high 37 dates; dates > 0: 105, < 0: 66
+  - worst 5 ten-minute buckets: 2026-05-25 11:30 -598 $ (2 fills, -59.80 % a fill); 2026-03-04 22:10 -300 $ (2 fills, -30.02 % a fill); 2026-03-28 01:10 -276 $ (1 fills, -55.18 % a fill); 2026-04-24 18:20 -238 $ (1 fills, -47.56 % a fill); 2026-04-03 00:00 -231 $ (3 fills, -15.40 % a fill)
+  - best 5 ten-minute buckets: 2025-12-31 20:20 +403 $ (5 fills, +17.47 % a fill); 2026-01-31 17:10 +393 $ (26 fills, +3.91 % a fill); 2026-01-31 18:40 +306 $ (26 fills, +4.71 % a fill); 2026-02-06 00:10 +284 $ (27 fills, +4.17 % a fill); 2026-02-26 08:20 +251 $ (7 fills, +8.32 % a fill)
+  - buckets with >= 20 fills: 3, positive 3, their sum +982 $ on 79 fills; buckets with >= 10 fills: 3, positive 3, sum +982 $ on 79 fills; fills alone in their bucket (1 fill): 2149, +0.980 % a fill
+- H1 = i + b, cap 10: sum +5522 $ over 171 dates; worst date 2026-03-18 -485 $, best date 2026-04-17 +659 $; largest draw-down -1728 $ (ends 2026-03-28), longest run below the earlier high 37 dates; dates > 0: 105, < 0: 66
+  - worst 5 ten-minute buckets: 2026-05-25 11:30 -598 $ (2 fills, -59.80 % a fill); 2026-03-04 22:10 -300 $ (2 fills, -30.02 % a fill); 2026-03-28 01:10 -276 $ (1 fills, -55.18 % a fill); 2026-04-24 18:20 -238 $ (1 fills, -47.56 % a fill); 2026-04-03 00:00 -231 $ (3 fills, -15.40 % a fill)
+  - best 5 ten-minute buckets: 2025-12-31 20:20 +403 $ (5 fills, +17.47 % a fill); 2026-02-26 08:20 +251 $ (7 fills, +8.32 % a fill); 2026-04-20 08:40 +213 $ (4 fills, +14.91 % a fill); 2026-04-05 09:50 +148 $ (3 fills, +10.20 % a fill); 2026-01-31 18:40 +139 $ (10 fills, +4.61 % a fill)
+  - buckets with >= 20 fills: 0, positive 0, their sum +0 $ on 0 fills; buckets with >= 10 fills: 3, positive 3, sum +349 $ on 36 fills; fills alone in their bucket (1 fill): 2150, +0.981 % a fill
+- a, cap none: sum +12608 $ over 166 dates; worst date 2026-08-24 -805 $, best date 2026-08-22 +6579 $; largest draw-down -994 $ (ends 2026-10-28), longest run below the earlier high 34 dates; dates > 0: 105, < 0: 61
+  - worst 5 ten-minute buckets: 2026-06-08 21:00 -665 $ (3 fills, -44.34 % a fill); 2026-08-24 11:50 -541 $ (3 fills, -42.25 % a fill); 2026-08-27 02:10 -291 $ (2 fills, -29.10 % a fill); 2026-08-03 07:50 -274 $ (3 fills, -16.78 % a fill); 2026-10-27 16:50 -267 $ (2 fills, -26.71 % a fill)
+  - best 5 ten-minute buckets: 2026-08-22 05:10 +6569 $ (265 fills, +7.76 % a fill); 2026-08-07 08:50 +2506 $ (57 fills, +13.03 % a fill); 2026-10-07 02:00 +959 $ (49 fills, +4.53 % a fill); 2026-09-23 14:10 +843 $ (51 fills, +4.36 % a fill); 2026-10-15 02:20 +377 $ (17 fills, +4.97 % a fill)
+  - buckets with >= 20 fills: 5, positive 5, their sum +11246 $ on 506 fills; buckets with >= 10 fills: 12, positive 11, sum +12581 $ on 604 fills; fills alone in their bucket (1 fill): 2239, +0.702 % a fill
+- a, cap 25: sum +5545 $ over 166 dates; worst date 2026-08-24 -805 $, best date 2026-08-07 +2358 $; largest draw-down -994 $ (ends 2026-10-28), longest run below the earlier high 34 dates; dates > 0: 105, < 0: 61
+  - worst 5 ten-minute buckets: 2026-06-08 21:00 -665 $ (3 fills, -44.34 % a fill); 2026-08-24 11:50 -541 $ (3 fills, -42.25 % a fill); 2026-08-27 02:10 -291 $ (2 fills, -29.10 % a fill); 2026-08-03 07:50 -274 $ (3 fills, -16.78 % a fill); 2026-10-27 16:50 -267 $ (2 fills, -26.71 % a fill)
+  - best 5 ten-minute buckets: 2026-08-07 08:50 +2506 $ (57 fills, +13.03 % a fill); 2026-08-22 05:10 +480 $ (28 fills, +5.23 % a fill); 2026-10-07 02:00 +444 $ (26 fills, +3.85 % a fill); 2026-09-23 14:10 +384 $ (25 fills, +3.33 % a fill); 2026-10-15 02:20 +377 $ (17 fills, +4.97 % a fill)
+  - buckets with >= 20 fills: 5, positive 5, their sum +4184 $ on 220 fills; buckets with >= 10 fills: 12, positive 11, sum +5519 $ on 318 fills; fills alone in their bucket (1 fill): 2239, +0.702 % a fill
+- a, cap 10: sum +4202 $ over 166 dates; worst date 2026-08-24 -805 $, best date 2026-08-07 +2358 $; largest draw-down -994 $ (ends 2026-10-28), longest run below the earlier high 34 dates; dates > 0: 105, < 0: 61
+  - worst 5 ten-minute buckets: 2026-06-08 21:00 -665 $ (3 fills, -44.34 % a fill); 2026-08-24 11:50 -541 $ (3 fills, -42.25 % a fill); 2026-08-27 02:10 -291 $ (2 fills, -29.10 % a fill); 2026-08-03 07:50 -274 $ (3 fills, -16.78 % a fill); 2026-10-27 16:50 -267 $ (2 fills, -26.71 % a fill)
+  - best 5 ten-minute buckets: 2026-08-07 08:50 +2506 $ (57 fills, +13.03 % a fill); 2026-10-23 08:40 +369 $ (84 fills, +6.83 % a fill); 2026-08-22 05:20 +231 $ (12 fills, +4.99 % a fill); 2026-10-15 02:20 +220 $ (10 fills, +4.94 % a fill); 2026-10-08 15:20 +175 $ (10 fills, +4.22 % a fill)
+  - buckets with >= 20 fills: 2, positive 2, their sum +2876 $ on 141 fills; buckets with >= 10 fills: 11, positive 10, sum +4084 $ on 239 fills; fills alone in their bucket (1 fill): 2239, +0.702 % a fill
+
+## F. Set b against set i (b = a uniform 2 000 of the 8 580 in-state coin-days of 12.2025 - 05.2026, i = the other 6 580): the gap against 4 000 random splits of the same size
+
+- net / fill: i − b = +0.427 points; random splits: 5 % … 95 % -0.512 … +0.520, share with |gap| >= the observed 0.17
+- B at 500 $ / fill: i − b = +1.65 $; random splits: 5 % … 95 % -2.36 … +2.37 $, share with |gap| >= the observed 0.26
+- a random 2 000 of the 8 580: net / fill of D1 5 % … 95 % of the splits [0.366, 1.16]
+
+## G. D1 under the cap, read by the rule of the window: line B at 500 $ per fill by seen calendar month [90 % over the coin-days of the month], the outcome label, the month's sum and its share of the capital K x 500 $
+
+
+| cap 25 · half-year · month | fills | net / fill [coin-days] | B at 500 $ / fill [coin-days] | label | B sum | of the capital |
+|---|---|---|---|---|---|---|
+| 25 · H1 = i + b · 2025-12 | 307 | +0.338 % [-0.492, +1.170] | +0.409 $ [-3.556, +4.377] | 2 | +126 $ | +1.0% |
+| 25 · H1 = i + b · 2026-01 | 350 | +1.192 % [+0.572, +1.770] | +3.831 $ [+1.089, +6.434] | 1 | +1341 $ | +10.7% |
+| 25 · H1 = i + b · 2026-02 | 402 | +1.288 % [+0.734, +1.868] | +4.586 $ [+2.006, +7.219] | 1 | +1844 $ | +14.8% |
+| 25 · H1 = i + b · 2026-03 | 358 | -0.572 % [-1.367, +0.167] | -4.227 $ [-7.948, -0.675] | 3 | -1513 $ | -12.1% |
+| 25 · H1 = i + b · 2026-04 | 1346 | +1.053 % [+0.734, +1.373] | +3.049 $ [+1.592, +4.522] | 1 | +4105 $ | +32.8% |
+| 25 · H1 = i + b · 2026-05 | 497 | +0.450 % [-0.097, +0.936] | +0.544 $ [-2.079, +2.880] | 2 | +270 $ | +2.2% |
+| 25 · a · 2026-06 | 715 | +0.729 % [+0.281, +1.163] | +1.926 $ [-0.249, +3.945] | 2 | +1377 $ | +11.0% |
+| 25 · a · 2026-07 | 530 | -0.005 % [-0.482, +0.461] | -0.953 $ [-3.250, +1.231] | 3 | -505 $ | -4.0% |
+| 25 · a · 2026-08 | 706 | +1.308 % [-0.055, +2.862] | +3.256 $ [-1.899, +8.692] | 2 | +2299 $ | +18.4% |
+| 25 · a · 2026-09 | 575 | +0.892 % [+0.501, +1.282] | +2.612 $ [+0.914, +4.386] | 1 | +1502 $ | +12.0% |
+| 25 · a · 2026-10 | 704 | +1.191 % [+0.111, +2.283] | +0.491 $ [-1.965, +2.615] | 2 | +345 $ | +2.8% |
+| 25 · a · 2026-11 | 225 | +0.618 % [-0.018, +1.287] | +2.344 $ [-0.746, +5.533] | 2 | +527 $ | +4.2% |
+
+- cap 25: 12 seen months, outcome 1 / 2 / 3: [4, 6, 2]
+- cap 25, H1 = i + b: rolling 30-day windows 142; B / fill > 0 in 118, its lower end > 0 (outcome 1) in 69, point <= 0 (outcome 3) in 24; net / fill > 0 in 124, its lower end > 0 in 82; B / fill min -4.87 $, quartiles +0.49 / +2.15 / +3.22 $; window sum min -1689 $, quartiles +214 / +1101 / +2408 $, max +4443 $; real − same-depth twin over the set +1.175 %; B at 100 $ / fill +0.635 $
+- cap 25, a: rolling 30-day windows 137; B / fill > 0 in 119, its lower end > 0 (outcome 1) in 25, point <= 0 (outcome 3) in 18; net / fill > 0 in 132, its lower end > 0 in 75; B / fill min -1.42 $, quartiles +0.54 / +1.45 / +2.38 $; window sum min -683 $, quartiles +319 / +901 / +1377 $, max +3328 $; real − same-depth twin over the set +1.064 %; B at 100 $ / fill +0.620 $
+
+| cap 10 · half-year · month | fills | net / fill [coin-days] | B at 500 $ / fill [coin-days] | label | B sum | of the capital |
+|---|---|---|---|---|---|---|
+| 10 · H1 = i + b · 2025-12 | 307 | +0.338 % [-0.492, +1.170] | +0.409 $ [-3.556, +4.377] | 2 | +126 $ | +2.5% |
+| 10 · H1 = i + b · 2026-01 | 319 | +0.856 % [+0.198, +1.467] | +2.871 $ [-0.116, +5.634] | 2 | +916 $ | +18.3% |
+| 10 · H1 = i + b · 2026-02 | 389 | +1.157 % [+0.580, +1.752] | +4.160 $ [+1.498, +6.860] | 1 | +1618 $ | +32.4% |
+| 10 · H1 = i + b · 2026-03 | 358 | -0.572 % [-1.367, +0.167] | -4.227 $ [-7.948, -0.675] | 3 | -1513 $ | -30.3% |
+| 10 · H1 = i + b · 2026-04 | 1346 | +1.053 % [+0.734, +1.373] | +3.049 $ [+1.592, +4.522] | 1 | +4105 $ | +82.1% |
+| 10 · H1 = i + b · 2026-05 | 497 | +0.450 % [-0.097, +0.936] | +0.544 $ [-2.079, +2.880] | 2 | +270 $ | +5.4% |
+| 10 · a · 2026-06 | 715 | +0.729 % [+0.281, +1.163] | +1.926 $ [-0.249, +3.945] | 2 | +1377 $ | +27.5% |
+| 10 · a · 2026-07 | 530 | -0.005 % [-0.482, +0.461] | -0.953 $ [-3.250, +1.231] | 3 | -505 $ | -10.1% |
+| 10 · a · 2026-08 | 683 | +1.191 % [-0.225, +2.816] | +2.758 $ [-2.585, +8.385] | 2 | +1884 $ | +37.7% |
+| 10 · a · 2026-09 | 558 | +0.811 % [+0.416, +1.213] | +2.190 $ [+0.445, +4.013] | 1 | +1222 $ | +24.4% |
+| 10 · a · 2026-10 | 673 | +1.007 % [-0.156, +2.173] | -0.449 $ [-3.030, +1.713] | 3 | -302 $ | -6.0% |
+| 10 · a · 2026-11 | 225 | +0.618 % [-0.018, +1.287] | +2.344 $ [-0.746, +5.533] | 2 | +527 $ | +10.5% |
+
+- cap 10: 12 seen months, outcome 1 / 2 / 3: [3, 6, 3]
+- cap 10, H1 = i + b: rolling 30-day windows 142; B / fill > 0 in 118, its lower end > 0 (outcome 1) in 69, point <= 0 (outcome 3) in 24; net / fill > 0 in 124, its lower end > 0 in 81; B / fill min -4.87 $, quartiles +0.49 / +2.15 / +3.18 $; window sum min -1689 $, quartiles +214 / +993 / +1977 $, max +4443 $; real − same-depth twin over the set +1.139 %; B at 100 $ / fill +0.584 $
+- cap 10, a: rolling 30-day windows 137; B / fill > 0 in 100, its lower end > 0 (outcome 1) in 9, point <= 0 (outcome 3) in 37; net / fill > 0 in 132, its lower end > 0 in 54; B / fill min -1.42 $, quartiles -0.03 / +0.82 / +1.91 $; window sum min -690 $, quartiles -15 / +438 / +1169 $, max +2913 $; real − same-depth twin over the set +1.000 %; B at 100 $ / fill +0.540 $
+
+| cap none · half-year · month | fills | net / fill [coin-days] | B at 500 $ / fill [coin-days] | label | B sum | of the capital |
+|---|---|---|---|---|---|---|
+| none · H1 = i + b · 2025-12 | 307 | +0.338 % [-0.492, +1.170] | +0.409 $ [-3.556, +4.377] | 2 | +126 $ | n/a |
+| none · H1 = i + b · 2026-01 | 364 | +1.337 % [+0.729, +1.909] | +4.351 $ [+1.643, +6.869] | 1 | +1584 $ | n/a |
+| none · H1 = i + b · 2026-02 | 402 | +1.288 % [+0.734, +1.868] | +4.586 $ [+2.006, +7.219] | 1 | +1844 $ | n/a |
+| none · H1 = i + b · 2026-03 | 358 | -0.572 % [-1.367, +0.167] | -4.227 $ [-7.948, -0.675] | 3 | -1513 $ | n/a |
+| none · H1 = i + b · 2026-04 | 1346 | +1.053 % [+0.734, +1.373] | +3.049 $ [+1.592, +4.522] | 1 | +4105 $ | n/a |
+| none · H1 = i + b · 2026-05 | 497 | +0.450 % [-0.097, +0.936] | +0.544 $ [-2.079, +2.880] | 2 | +270 $ | n/a |
+| none · a · 2026-06 | 715 | +0.729 % [+0.281, +1.163] | +1.926 $ [-0.249, +3.945] | 2 | +1377 $ | n/a |
+| none · a · 2026-07 | 530 | -0.005 % [-0.482, +0.461] | -0.953 $ [-3.250, +1.231] | 3 | -505 $ | n/a |
+| none · a · 2026-08 | 943 | +3.004 % [+1.958, +4.073] | +8.895 $ [+5.021, +12.715] | 1 | +8388 $ | n/a |
+| none · a · 2026-09 | 601 | +1.085 % [+0.695, +1.477] | +3.263 $ [+1.601, +5.002] | 1 | +1961 $ | n/a |
+| none · a · 2026-10 | 727 | +1.321 % [+0.285, +2.369] | +1.183 $ [-1.189, +3.274] | 2 | +860 $ | n/a |
+| none · a · 2026-11 | 225 | +0.618 % [-0.018, +1.287] | +2.344 $ [-0.746, +5.533] | 2 | +527 $ | n/a |
+
+- cap none: 12 seen months, outcome 1 / 2 / 3: [5, 5, 2]
+- cap none, H1 = i + b: rolling 30-day windows 142; B / fill > 0 in 118, its lower end > 0 (outcome 1) in 69, point <= 0 (outcome 3) in 24; net / fill > 0 in 124, its lower end > 0 in 82; B / fill min -4.87 $, quartiles +0.49 / +2.15 / +3.22 $; window sum min -1689 $, quartiles +214 / +1101 / +2628 $, max +4443 $; real − same-depth twin over the set +1.189 %; B at 100 $ / fill +0.652 $
+- cap none, a: rolling 30-day windows 137; B / fill > 0 in 120, its lower end > 0 (outcome 1) in 64, point <= 0 (outcome 3) in 17; net / fill > 0 in 132, its lower end > 0 in 100; B / fill min -1.42 $, quartiles +1.09 / +2.87 / +3.92 $; window sum min -683 $, quartiles +642 / +1731 / +2479 $, max +9417 $; real − same-depth twin over the set +1.448 %; B at 100 $ / fill +1.055 $
+
+## H. D1 by the number of coins with a D1 fill in the same 10-minute bucket (the whole set at once): fills, net / fill, line B per fill at 100 $ and 500 $, the B at 500 $ sum
+
+| set · cap | coins in the bucket | buckets | fills | net / fill | B at 100 $ / fill | B at 500 $ / fill | B at 500 $ sum | wins / time-outs and day ends |
+|---|---|---|---|---|---|---|---|---|
+| H1 = i + b · none | 1 | 2294 | 2457 | +0.747 % | +0.641 $ | +2.105 $ | +5172 $ | 820 / 1637 |
+| H1 = i + b · none | 2 – 4 | 285 | 689 | +0.343 % | +0.209 $ | -0.314 $ | -216 $ | 236 / 453 |
+| H1 = i + b · none | 5 – 9 | 6 | 35 | +1.901 % | +1.753 $ | +6.682 $ | +234 $ | 11 / 24 |
+| H1 = i + b · none | >= 10 | 3 | 93 | +4.364 % | +3.805 $ | +13.172 $ | +1225 $ | 70 / 23 |
+| H1 = i + b · 25 | 1 | 2294 | 2457 | +0.747 % | +0.641 $ | +2.105 $ | +5172 $ | 820 / 1637 |
+| H1 = i + b · 25 | 2 – 4 | 285 | 689 | +0.343 % | +0.209 $ | -0.314 $ | -216 $ | 236 / 453 |
+| H1 = i + b · 25 | 5 – 9 | 6 | 35 | +1.901 % | +1.753 $ | +6.682 $ | +234 $ | 11 / 24 |
+| H1 = i + b · 25 | >= 10 | 3 | 79 | +4.260 % | +3.684 $ | +12.431 $ | +982 $ | 58 / 21 |
+| a · none | 1 | 2410 | 2666 | +0.555 % | +0.435 $ | +0.994 $ | +2649 $ | 852 / 1814 |
+| a · none | 2 – 4 | 217 | 586 | +1.257 % | +0.599 $ | +0.586 $ | +343 $ | 236 / 350 |
+| a · none | 5 – 9 | 4 | 26 | +0.136 % | -0.357 $ | -3.456 $ | -90 $ | 4 / 22 |
+| a · none | >= 10 | 10 | 463 | +6.225 % | +5.278 $ | +20.963 $ | +9706 $ | 286 / 177 |
+| a · 25 | 1 | 2410 | 2666 | +0.555 % | +0.435 $ | +0.994 $ | +2649 $ | 852 / 1814 |
+| a · 25 | 2 – 4 | 217 | 586 | +1.257 % | +0.599 $ | +0.586 $ | +343 $ | 236 / 350 |
+| a · 25 | 5 – 9 | 4 | 26 | +0.136 % | -0.357 $ | -3.456 $ | -90 $ | 4 / 22 |
+| a · 25 | >= 10 | 10 | 177 | +4.020 % | +3.617 $ | +14.931 $ | +2643 $ | 74 / 103 |
+
+- H1 = i + b, no cap, the buckets with >= 10 coins filled at once (UTC start, coins, fills, net % of one limit, line B at 500 $): 2026-01-31 17:10 35 coins, 37 fills, +156.3 %, +606 $; 2026-01-31 18:40 29 coins, 29 fills, +137.1 %, +335 $; 2026-02-06 00:10 23 coins, 27 fills, +112.5 %, +284 $; positive by line B 3 of 3
+- a, no cap, the buckets with >= 10 coins filled at once (UTC start, coins, fills, net % of one limit, line B at 500 $): 2026-06-04 02:00 10 coins, 14 fills, +64.5 %, +106 $; 2026-08-22 05:00 13 coins, 13 fills, -15.7 %, -78 $; 2026-08-22 05:10 125 coins, 265 fills, +2056.0 %, +6569 $; 2026-08-22 05:20 10 coins, 12 fills, +59.9 %, +231 $; 2026-09-09 22:00 10 coins, 12 fills, +45.5 %, +183 $; 2026-09-23 14:10 44 coins, 51 fills, +222.4 %, +843 $; 2026-10-07 02:00 46 coins, 49 fills, +222.0 %, +959 $; 2026-10-08 15:20 15 coins, 15 fills, +75.0 %, +296 $; 2026-10-15 02:20 17 coins, 17 fills, +84.5 %, +377 $; 2026-10-29 20:40 15 coins, 15 fills, +68.2 %, +220 $; positive by line B 9 of 10

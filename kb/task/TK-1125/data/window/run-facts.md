@@ -1,0 +1,34 @@
+# TK-1125 window run facts (srv, 17.12.2026; measured)
+
+- draw: {"first": "2026-11-14", "last": "2026-12-13", "coin_days": 15558, "coins": 521, "dates": 30, "rule": "ws.day_rows (a coin with >= 60 day files) and a file >= 20 000 bytes (the rule of pass4.coin_days); no pick, no draw; the seeded shuffle only balances the shards", "sample": null}
+- start 2026-12-17T05:18:42Z, the last shard ended before 05:57:43Z; exit codes of the 8 shards: 0 0 0 0 0 0 0 0 
+- shard walls (s) from the run logs: 2212 s 2193 s 2249 s 2228 s 2251 s 2225 s 2235 s 2291 s 
+- code dir /data/tk1125/code-win, md5 as in PS-1417; out dir /data/tk1125/out-win (207 MB); units tk1125-win-draw, tk1125-win-s0..s7 (MemoryMax 7G, Nice 19), tk1125-win-agg (the report, 67 s, one run)
+- coin-days skipped by prep_day (no tape or < 5 000 prints), 27 of 15 558:
+  - ARKMUSDT 2026-12-01 w skipped
+  - ARKMUSDT 2026-12-02 w skipped
+  - COWUSDT 2026-12-13 w skipped
+  - DIAUSDT 2026-11-28 w skipped
+  - FIDAUSDT 2026-11-26 w skipped
+  - FLOWUSDT 2026-12-13 w skipped
+  - GASUSDT 2026-11-19 w skipped
+  - GOATUSDT 2026-12-12 w skipped
+  - IMXUSDT 2026-12-12 w skipped
+  - KNCUSDT 2026-11-19 w skipped
+  - KNCUSDT 2026-11-22 w skipped
+  - KNCUSDT 2026-12-07 w skipped
+  - LPTUSDT 2026-11-22 w skipped
+  - REDUSDT 2026-12-12 w skipped
+  - SNXUSDT 2026-12-12 w skipped
+  - SPELLUSDT 2026-12-13 w skipped
+  - TOSHIUSDT 2026-11-26 w skipped
+  - TOSHIUSDT 2026-12-06 w skipped
+  - TOSHIUSDT 2026-12-07 w skipped
+  - TOSHIUSDT 2026-12-11 w skipped
+  - TOSHIUSDT 2026-12-13 w skipped
+  - WOOUSDT 2026-11-28 w skipped
+  - WOOUSDT 2026-12-02 w skipped
+  - ZRXUSDT 2026-12-08 w skipped
+  - ZRXUSDT 2026-12-09 w skipped
+  - ZRXUSDT 2026-12-10 w skipped
+  - ZRXUSDT 2026-12-11 w skipped
