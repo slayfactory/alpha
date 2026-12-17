@@ -189,8 +189,7 @@ def tables_md(res):
         out.append("")
         e = pd.DataFrame({"rule": E["rule"], "cut fills": E["cuts"], "share of the fills": [f"{x:.1%}" for x in E["share_of_fills"]], "hold to the cut p50 / p90, s": [f"{a:.0f} / {b:.0f}" for a, b in zip(E["hold_p50_s"], E["hold_p90_s"])],
                           "cut vs rule a, fill by fill: better / worse": [f"{a} / {b}" for a, b in zip(E["cut_better"], E["cut_worse"])],
-                          "rule a would have won: n, $ given up": [f"{a}, {b:.0f}" for a, b in zip(E["a_win_n"], E["a_win_delta"])],
-                          "rule a would have lost: n, $ saved": [f"{a}, {b:.0f}" for a, b in zip(E["a_loss_n"], E["a_loss_delta"])]})
+                          "cuts on fills rule a would have won": E["a_win_n"], "cuts on fills rule a would have lost": E["a_loss_n"]})
         out.append(wa.md_table(e))
         out.append("")
     return "\n".join(out)

@@ -1,6 +1,8 @@
 # TK-1125 wick-only v3, lever 1: the exit decided by the price's return reaction (17.12.2026)
 
-**Result (seen data, a description, not a registered trial; label: direction).** No return-reaction exit beats the v2 exit (a maker limit at the live Kalman centre, no clock) per coin: the best of seven on counts, the tape rule `p`, is above it on 14 of 66 coins and below on 23 (sign test p 0.094); in the last two months 1 of 25 above, 8 below. Literally, «beats on more coins than the shuffle p95» holds for 3 of 7 rules on all data (`s75` 6 against p95 4, `s90` 7 against 5, `p` 14 against 9) and for none in the last two months (2 against 2, 2 against 3, 1 against 3), and every rule is below rule a on more coins than it is above — the shuffle p95 is a low bar here, the sign test is the plain one.
+**Result (seen data, a description, not a registered trial; label: direction).** No return-reaction exit beats the v2 exit (a maker limit at the live Kalman centre, no clock) per coin: the best of seven on counts, the tape rule `p`, is above it on 14 of 66 coins and below on 23 (sign test p 0.094); in the last two months 1 of 25 above, 8 below. Literally, «beats on more coins than the shuffle p95» holds against null A (random fills, each cut at a random time of its hold) for 3 of 7 rules on all data (`s75` 6 against p95 4, `s90` 7 against 5, `p` 14 against 9) and for none in the last two months (2 against 2, 2 against 3, 1 against 3). Against null B (the rule's own cut fills, random time) `s75` and `s90` fail (881 and 661 of 1 000 draws reach their count); only `p` clears both. Null A lowers the bar: a random time can fall BEFORE the bounce, where no reaction rule can fire (every rule is unarmed until the price is above the entry limit), so null A cuts at moments the rules cannot, and every rule is below rule a on more coins than it is above; the sign test against rule a is the plain bar.
+
+Multiple testing: seven rules on one headline row (g75 / g90 added post hoc), two nulls, two periods; at p95 about 0.35 of seven rules clear a null by chance, 3 cleared null A (`s75` and `s90` are nested cuts of one stall, close to one look), one clears null B (`p`) and it does not repeat in the last two months (1 above against null p95 3) — one rule of seven looks, uncorrected, in one sample: a direction, not a finding.
 
 Owner words: «… можно приделать какую нибудь реакцию на возврат чтобы было за что зацепиться нупример реакцией может быть повторяющийся объём или скорость ленты или затухание … важно адаптироваться к ним в моменте на монете свои рисунки» · «короче. нужно четкое обоснование для таймаута. он не может просто так быть».
 Thesis (brief): an exit decided by the price's return reaction beats the v2 live-Kalman exit per coin on more coins than the shuffle p95.
@@ -23,7 +25,7 @@ Base: branch `t3/tk1125-wick-only-live-target` @ 39b28f80a (v2 machinery); bars:
 
 g75 / g90 were added after the first run (5 rules) showed t8 / t20 losing: a post-hoc variant, counted: **7 rules on one headline row** (the counts of the five first rules are identical in both runs). The coin-own measures use only fills closed before the window start (walk-forward) and only fills that reached the centre (winners): by construction about 25 % / 10 % of the winners lie beyond the p75 / p90.
 
-**Bars (critic record).** (iii) against rule a on the same fills: coins above / below / equal, the plain sign test, and two shuffle nulls of 1 000 draws; (ii) against the base's deep fills (≥ 38 sigma) on the same episodes — rule a itself reproduces the critic's 25 of 66; (i) the row up on its own coin. Null A (random cut): for each coin k random fills of the coin's headline fills, k = the number the rule cut there, each cut at a random time uniform over the fill's own holding time (a taker, 4 ms), the rest as rule a. Null B (same fills, random time): the fills the rule actually cut, each at a random time of its holding time. Null A asks whether the rule's choice of fills AND time beats random cuts; null B whether its cut TIME beats a random time on the same fills. Both nulls keep the coin's own fills in every draw (a draw only moves which of them is cut and when), so no draw can be empty: the empty-draw-counts-as-a-beat flaw the verifier found in the v2 null (a coin whose base lost money, a draw that fills nothing) cannot arise (`test_null_has_no_empty_draw_every_draw_carries_the_coin_fills`). Last two months = fills from 14.09.2026 (25 coins, 225 fills). No pooled sum is a headline; pooled dollars below are a description.
+**Bars (critic record).** (iii) against rule a on the same fills: coins above / below / equal, the plain sign test, and two shuffle nulls of 1 000 draws; (ii) against the base's deep fills (≥ 38 sigma) on the same episodes — rule a itself reproduces the critic's 25 of 66; (i) the row up on its own coin. Null A (random cut): for each coin k random fills of the coin's headline fills, k = the number the rule cut there, each cut at a random time uniform over the fill's own holding time (a taker, 4 ms), the rest as rule a. Null B (same fills, random time): the fills the rule actually cut, each at a random time of its holding time. Null A asks whether the rule's choice of fills AND time beats random cuts; null B whether its cut TIME beats a random time on the same fills. Both nulls keep the coin's own fills in every draw (a draw only moves which of them is cut and when), so no draw can be empty: the empty-draw-counts-as-a-beat flaw the verifier found in the v2 null (a coin whose base lost money, a draw that fills nothing) cannot arise (`test_null_has_no_empty_draw_every_draw_carries_the_coin_fills`). Last two months = fills from 14.09.2026 (25 coins, 225 fills). No pooled sum is used anywhere: counts of coins only.
 
 ## Counts of coins (headline row)
 
@@ -39,15 +41,15 @@ g75 / g90 were added after the first run (5 rules) showed t8 / t20 losing: a pos
 | g90 | 17 | 82 | 4 / 13 / 49 | 0.025 | 0 / 2 / 4 (181) | 2 / 4 / 6 (744) | 3 | 50 ; 51 | 25 ; 26 |
 | p | 37 | 136 | 14 / 23 / 29 | 0.094 | 3 / 6 / 9 (0) | 5 / 8 / 10 (0) | 11 | 52 ; 51 | 27 ; 26 |
 
-| rule | cut fills | share of the fills | hold to the cut p50 / p90, s | cut vs rule a, fill by fill: better / worse | rule a would have won: n, $ given up | rule a would have lost: n, $ saved |
+| rule | cut fills | share of the fills | hold to the cut p50 / p90, s | cut vs rule a, fill by fill: better / worse | cuts on fills rule a would have won | cuts on fills rule a would have lost |
 |---|---|---|---|---|---|---|
-| s75 | 139 | 16.7% | 164 / 315 | 50 / 89 | 39, -388 | 100, 432 |
-| s90 | 72 | 8.7% | 270 / 414 | 29 / 43 | 12, -124 | 60, 485 |
-| t8 | 752 | 90.6% | 3 / 27 | 195 / 557 | 527, -7717 | 225, 3475 |
-| t20 | 519 | 62.5% | 7 / 74 | 132 / 387 | 309, -5964 | 210, 2205 |
-| g75 | 140 | 16.9% | 15 / 110 | 37 / 103 | 67, -1822 | 73, 642 |
-| g90 | 82 | 9.9% | 19 / 80 | 21 / 61 | 42, -1169 | 40, 494 |
-| p | 136 | 16.4% | 96 / 201 | 52 / 84 | 91, -114 | 45, 136 |
+| s75 | 139 | 16.7% | 164 / 315 | 50 / 89 | 39 | 100 |
+| s90 | 72 | 8.7% | 270 / 414 | 29 / 43 | 12 | 60 |
+| t8 | 752 | 90.6% | 3 / 27 | 195 / 557 | 527 | 225 |
+| t20 | 519 | 62.5% | 7 / 74 | 132 / 387 | 309 | 210 |
+| g75 | 140 | 16.9% | 15 / 110 | 37 / 103 | 67 | 73 |
+| g90 | 82 | 9.9% | 19 / 80 | 21 / 61 | 42 | 40 |
+| p | 136 | 16.4% | 96 / 201 | 52 / 84 | 91 | 45 |
 
 ### last-2-months: 25 coins with a headline fill, 225 fills
 
@@ -61,34 +63,34 @@ g75 / g90 were added after the first run (5 rules) showed t8 / t20 losing: a pos
 | g90 | 6 | 33 | 1 / 5 / 19 | 0.109 | 0 / 1 / 2 (601) | 1 / 1 / 2 (987) | 1 | 17 ; 19 | 10 ; 11 |
 | p | 9 | 30 | 1 / 8 / 16 | 0.020 | 0 / 1 / 3 (815) | 0 / 1 / 3 (865) | 0 | 17 ; 18 | 10 ; 11 |
 
-| rule | cut fills | share of the fills | hold to the cut p50 / p90, s | cut vs rule a, fill by fill: better / worse | rule a would have won: n, $ given up | rule a would have lost: n, $ saved |
+| rule | cut fills | share of the fills | hold to the cut p50 / p90, s | cut vs rule a, fill by fill: better / worse | cuts on fills rule a would have won | cuts on fills rule a would have lost |
 |---|---|---|---|---|---|---|
-| s75 | 46 | 20.4% | 215 / 298 | 17 / 29 | 7, -88 | 39, 150 |
-| s90 | 24 | 10.7% | 300 / 414 | 12 / 12 | 2, -36 | 22, 228 |
-| t8 | 203 | 90.2% | 3 / 24 | 52 / 151 | 137, -2613 | 66, 1222 |
-| t20 | 148 | 65.8% | 10 / 75 | 31 / 117 | 88, -2118 | 60, 878 |
-| g75 | 58 | 25.8% | 20 / 76 | 14 / 44 | 31, -910 | 27, 388 |
-| g90 | 33 | 14.7% | 29 / 141 | 5 / 28 | 18, -413 | 15, 111 |
-| p | 30 | 13.3% | 97 / 230 | 6 / 24 | 18, -35 | 12, -20 |
+| s75 | 46 | 20.4% | 215 / 298 | 17 / 29 | 7 | 39 |
+| s90 | 24 | 10.7% | 300 / 414 | 12 / 12 | 2 | 22 |
+| t8 | 203 | 90.2% | 3 / 24 | 52 / 151 | 137 | 66 |
+| t20 | 148 | 65.8% | 10 / 75 | 31 / 117 | 88 | 60 |
+| g75 | 58 | 25.8% | 20 / 76 | 14 / 44 | 31 | 27 |
+| g90 | 33 | 14.7% | 29 / 141 | 5 / 28 | 18 | 15 |
+| p | 30 | 13.3% | 97 / 230 | 6 / 24 | 18 | 12 |
 
 
 Column «coins up» = the row's own coin total above zero; «above the base's deep fills» = the row's $ on the coin above the base's fills of ≥ 38 sigma on the same episodes (rule a: 25 of 66, 11 of 25); nulls A for these two columns.
 
 ## Reading
 
-**Best working variant first: the tape rule `p`.** It is the only rule above BOTH nulls on all data: above rule a on 14 coins against null A p95 9 and null B p95 10 (0 of 1 000 draws reach 14 in either), 11 coins above their own null p95 (chance ≈ 2 of 37). It cuts 136 fills (16 %) at a median 96 s of a 147 s median hold. But it is money-neutral: of the 136 cuts 91 are fills rule a would have won (−114 $ given up) and 45 fills it would have lost (+136 $ saved); pooled +21.5 $ on 4 331 $; 14 coins above (+170 $) and 23 below (−148 $), median |difference| of the 37 changed coins 4.8 $. In the last two months it is 1 above, 8 below (sign p 0.020 against it).
+**Best working variant first: the tape rule `p`.** It is the only rule above BOTH nulls on all data: above rule a on 14 coins against null A p95 9 and null B p95 10 (0 of 1 000 draws reach 14 in either), 11 coins above their own null p95 (chance ≈ 2 of 37). It cuts 136 fills (16 %) at a median 96 s of a 147 s median hold. But it does not win against holding: of the 136 cuts 91 fall on fills rule a would have won and 45 on fills it would have lost; per coin 14 above, 23 below, 29 unchanged (sign p 0.094 against it); in the last two months 1 above, 8 below (sign p 0.020 against it).
 
 **The one caveat that changes the decision:** against holding to the live centre every rule is below on more coins than above, on all data and in the last two months (above / below: s75 6 / 14, s90 7 / 9, t8 14 / 49, t20 9 / 47, g75 3 / 15, g90 4 / 13, p 14 / 23; last two months 2 / 6, 2 / 5, 4 / 17, 2 / 17, 1 / 6, 1 / 5, 1 / 8). The same sign holds on the other ten rows of the block on all data (`rows-by-rule-all.csv`: in none of the 11 rows does any rule have more coins above than below; one tie, s90 row 8, 4 / 4; for `p` the median over 11 rows is 11 above, 23 below, s90 6 / 8). In the last two months only s90 is above on more coins in 4 of 11 rows (3 against 1–2 coins, rows of 16–20 coins). No rule is a replacement for the v2 exit; none gives a measured reason to cut.
 
 **What part works, and why.**
-- The stall rules flag the failing returns. `s90` cuts 72 fills: 60 are fills rule a would lose (+485 $ saved), 12 would win (−124 $); `s75` cuts 139: 100 / 39 (+432 / −388 $). On the 75 fills that lose more than 20 $ under rule a (−3 496 $) `s75` cuts 42 (+762 $), `s90` 29 (+635 $), `g75` 34 (+923 $); the tape rule only 8 (+71 $). Mechanism: a return that pauses longer than 90 % of the coin's own earlier winners ever paused is a loser in 5 of 6 cases.
+- The stall rules flag the failing returns. `s90` cuts 72 fills: 60 are fills rule a would lose, 12 would win; `s75` cuts 139: 100 / 39. Of the 75 fills that lose more than 20 $ under rule a, `s75` cuts 42, `s90` 29, `g75` 34; the tape rule only 8. Mechanism: a return that pauses longer than 90 % of the coin's own earlier winners ever paused is a loser in 5 of 6 cases.
 - That is selection, not timing: null A (random fills) is cleared by s75 / s90 (6 / 7 coins above against p95 4 / 5; 4 and 2 of 1 000 draws), null B (same fills, random time) is not (881 and 661 of 1 000 draws reach their count). The stall knows WHICH fills fail; the moment of its cut is no better than a random moment of the hold.
-- It is a thin result: the stall rules act on 20 / 16 of 66 coins (X is set in 2 724 of 5 713 windows, 48 %, and on 38 of 103 coins: p10 / p50 / p90 of X75 = 83 / 212 / 374 s, X90 p50 349 s); `s90` pooled +361 $ is 4 coins (ESPORTS +194, LAB +186, AIN +97, UAI +95: +571 of +597 $ of gains) against 9 coins below (−237 $); in the last two months 2 above, 5 below.
-- The cuts that hit winners (17 % of s90's, 28 % of s75's) cost the taker fee and the part of the way left to the centre: a stall cut is a taker at 3.5 bps against the resting maker at 1.4 bps, so even the 83 %-right s90 flag only reaches about break-even (+361 $ pooled, 7 coins above, 9 below).
+- It is a thin result: the stall rules act on 20 / 16 of 66 coins (X is set in 2 724 of 5 713 windows, 48 %, and on 38 of 103 coins: p10 / p50 / p90 of X75 = 83 / 212 / 374 s, X90 p50 349 s); `s90` changes 16 coins: 7 above, 9 below, led by ESPORTS (+194 $ on that coin), LAB (+186 $), AIN (+97 $), UAI (+95 $) above and AKE (−119 $), AGT (−44 $) below; in the last two months 2 above, 5 below.
+- The cuts that hit winners (17 % of s90's, 28 % of s75's) cost the taker fee and the part of the way left to the centre: a stall cut is a taker at 3.5 bps against the resting maker at 1.4 bps, so even the 83 %-right s90 flag does not win per coin (7 coins above, 9 below).
 
-**Why the trails lose.** t8 cuts 91 % of the fills (median 3 s after the fill), t20 63 %: 8 and 20 sigma are the size of a burst's own noise, the returns are 40–80 sigma long, so the trail fires on the bounce itself (t8: 527 winners cut −7 717 $, 225 losers +3 475 $; pooled 88 $ against 4 331 $). The coin-own size (g75 / g90, median 53 / 82 sigma) cuts fewer (17 / 10 % of the fills) but about half of its cuts are winners (g75: 67 of 140; −1 822 $ given up, +642 $ saved): winners give back as much as losers do before they return.
+**Why the trails lose.** t8 cuts 91 % of the fills (median 3 s after the fill), t20 63 %: 8 and 20 sigma are the size of a burst's own noise, the returns are 40–80 sigma long, so the trail fires on the bounce itself (t8: 527 of its 752 cuts fall on fills rule a would have won, 225 on fills it would have lost; above rule a on 14 coins, below on 49). The coin-own size (g75 / g90, median 53 / 82 sigma) cuts fewer (17 / 10 % of the fills) but about half of its cuts are winners (g75: 67 of 140 cuts; above rule a on 3 coins, below on 15): winners give back as much as losers do before they return.
 
-**Pooled dollars (a description, not a result; headline row, all fills / last two months).** a 4 331 / 1 533; s75 4 376 / 1 595; s90 4 692 / 1 726; t8 88 / 142; t20 573 / 293; g75 3 152 / 1 012; g90 3 657 / 1 231; p 4 353 / 1 478. The sign of the gain of s90 and s75 over rule a in dollars (+361 and +45) does not hold per coin (sign test p 0.40 and 0.058 against).
+**No pooled dollars.** The reading rests on counts of coins; a sum over coins hides which coins carry it (`per-coin.csv` has the dollars of each coin). The stall rules cut more fills rule a loses than fills it wins (60 / 12 and 100 / 39), yet per coin they are not above rule a (7 / 9 and 6 / 14, sign test p 0.40 and 0.058 against).
 
 ## What to try next (not run)
 
