@@ -5,7 +5,8 @@ const GM = 4 * 3600 * 1000;
 const $ = (s, r = document) => r.querySelector(s);
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const KIND_RU = {'maker at the target': 'лимит на цели', 'taker at arming': 'тейкер: цель уже пройдена', 'time-out taker': 'тейкер: тайм-аут', 'end of tape': 'конец ленты',
-  'cancel-and-exit taker': 'отмена + выход тейкером', 'hard stop taker': 'жёсткий стоп, тейкер'};
+  'cancel-and-exit taker': 'отмена + выход тейкером', 'hard stop taker': 'жёсткий стоп, тейкер', 'fade exit taker': 'тейкер: всплеск затух',
+  'stall / trail cut taker': 'тейкер: стоп по паузе / откату', 'return-reaction cut taker': 'тейкер: за отскоком нет ленты'};
 const CLS_NAME = ['A', 'B', 'C'];
 const CLS_RU = ['A — шпиль со всосом (назад ≥ 80 % за 1 с)', 'B — слом, «в отсечку» (новый диапазон на новом уровне)', 'C — остальное (медленный возврат)'];
 const SS = {};                      // state
@@ -36,6 +37,8 @@ async function loadLayer(id) {
   SS.layer = lay;
   const IX = await getJSON('data/' + lay.index);
   SS.IX = IX;
+  try { localStorage.setItem('wick-layer', lay.id); } catch (e) {}
+  const nt = $('#note'); if (nt) { nt.textContent = IX.note ? IX.note + (IX.period ? ' · ' + IX.period.label : '') : ''; nt.hidden = !IX.note; }
   SS.EP = IX.eps.map((r, i) => ({i, coin: IX.coins[r[0]], start: r[1], month: r[2], hours: r[3], wicks: r[4], nf: r[5], usd: r[6], file: r[7], t0: r[8], t1: r[9], fills: []}));
   SS.FL = IX.fills.map((r, i) => {
     const o = {i}; IX.fill_cols.forEach((c, k) => { o[c] = r[k]; });
@@ -71,7 +74,7 @@ function buildBar() {
   const mb = $('#months'); mb.replaceChildren();
   SS.IX.months.forEach((m, i) => mb.append(h('button', {role: 'tab', 'aria-selected': String(S.month === i), onclick: () => { S.month = i; S.f.coin = ''; buildBar(); route(); }}, m.label)));
   const ls = $('#layer');
-  if (SS.layers.length > 1) { ls.hidden = false; ls.replaceChildren(...SS.layers.map(l => h('option', {value: l.id, selected: l.id === SS.layer.id}, l.title))); ls.onchange = async () => { await loadLayer(ls.value); buildBar(); route(); }; } else ls.hidden = true;
+  if (SS.layers.length > 1) { ls.hidden = false; ls.replaceChildren(...SS.layers.map(l => h('option', {value: l.id, selected: l.id === SS.layer.id}, l.title))); ls.onchange = async () => { S.f.kind = ''; S.f.coin = ''; location.hash = '#/'; await loadLayer(ls.value); buildBar(); fitBar(); route(); }; } else ls.hidden = true;
   const F = S.f, fb = $('#filters'); fb.replaceChildren();
   const coin = h('select', {id: 'f-coin', onchange: e => { F.coin = e.target.value; chg(); }}, h('option', {value: ''}, 'все монеты'), ...SS.coinsM[S.month].map(c => h('option', {value: c, selected: c === F.coin}, c)));
   const kind = h('select', {onchange: e => { F.kind = e.target.value; chg(); }}, h('option', {value: ''}, 'любой выход'), ...SS.IX.kinds.map((k, i) => h('option', {value: String(i), selected: String(i) === F.kind}, kindRu(k))));
@@ -173,7 +176,7 @@ function viewCoin(app, coin) {
     main.append(h('h1', {}, coin), h('div', {class: 'sub'}, `сделок ${sel.length} · `, h('b', {class: usd >= 0 ? 'pos' : 'neg'}, fmtUsd(usd) + ' $')));
     for (const e of eps) {
       const fl = e.fills.filter(passes), eu = fl.reduce((a, f) => a + f.usd, 0), w = fl.filter(f => f.usd > 0).length, l = fl.filter(f => f.usd < 0).length;
-      main.append(h('div', {class: 'eph'}, h('b', {}, h('a', {href: e.nf ? `#/e/${e.i}` : null}, 'эпизод с ' + fmtDT(e.start))), h('span', {class: 'muted'}, `вооружено ${e.hours.toFixed(1)} ч · шпилей ${e.wicks} · сделок ${fl.length} из ${e.nf}${fl.length ? ` (плюс ${w}, минус ${l})` : ''}`),
+      main.append(h('div', {class: 'eph'}, h('b', {}, h('a', {href: e.nf ? `#/e/${e.i}` : null}, 'эпизод с ' + fmtDT(e.start))), h('span', {class: 'muted'}, `вооружено ${e.hours == null ? '—' : e.hours.toFixed(1)} ч · шпилей ${e.wicks} · сделок ${fl.length} из ${e.nf}${fl.length ? ` (плюс ${w}, минус ${l})` : ''}`),
         e.nf ? h('span', {class: eu >= 0 ? 'pos' : 'neg'}, fmtUsd(eu) + ' $') : h('span', {class: 'muted'}, 'сделок не было')));
       if (fl.length) main.append(fillTable(fl));
     }
@@ -202,7 +205,9 @@ async function loadEp(file) {
     }
     const n = meta.n, x = new Float64Array(n), last = new Float64Array(n), hi = new Float64Array(n), lo = new Float64Array(n), c = new Float64Array(n), sg = new Float64Array(n);
     for (let i = 0; i < n; i++) { x[i] = meta.t0 / 1000 + i; last[i] = A.last[i] * meta.unit; hi[i] = last[i] + A.up[i] * meta.unit; lo[i] = last[i] - A.dn[i] * meta.unit; c[i] = A.c[i] * meta.cu; sg[i] = A.sg[i] * meta.su; }
-    return {meta, n, x, last, hi, lo, c, sg};
+    let ub = null, us = null;                                   // rungs from the burst: the excursion of the running extreme from the centre, per second and side (price units)
+    if (A.ub) { ub = new Float64Array(n); us = new Float64Array(n); for (let i = 0; i < n; i++) { ub[i] = A.ub[i] * meta.uq; us[i] = A.us[i] * meta.uq; } }
+    return {meta, n, x, last, hi, lo, c, sg, ub, us};
   })();
   S.cache.set(file, p);
   p.catch(() => S.cache.delete(file));
@@ -236,7 +241,7 @@ function viewEpisode(app, ei, f0) {
     tableBox.querySelectorAll('tr.sel').forEach(r => r.classList.remove('sel'));
     const tr = tableBox.querySelector(`tr[data-fi="${fi}"]`); if (tr) { tr.classList.add('sel'); }
     info.classList.remove('muted');
-    info.replaceChildren(h('div', {}, h('b', {class: f.side > 0 ? 'buy' : 'sell'}, f.side > 0 ? 'Покупка' : 'Продажа'), ` · лимит ${f.rung} · вход ${fmtDT(f.tin, true)} по ${fmtP(f.pin)} → ${kindRu(SS.IX.kinds[f.kind])} ${fmtDT(f.tout, true)} по ${fmtP(f.pout)} · держали ${((f.tout - f.tin) / 1000).toFixed(1)} с · `, h('b', {class: f.usd >= 0 ? 'pos' : 'neg'}, fmtUsd(f.usd) + ' $')));
+    info.replaceChildren(h('div', {}, h('b', {class: f.side > 0 ? 'buy' : 'sell'}, f.side > 0 ? 'Покупка' : 'Продажа'), ` · лимит ${f.rung}${f.lvl != null ? ` (уровень ${fmtP(f.lvl)}, ×${fmtP(f.mul)}, живой центр ${fmtP(f.cen)})` : ''} · вход ${fmtDT(f.tin, true)} по ${fmtP(f.pin)} → ${kindRu(SS.IX.kinds[f.kind])} ${fmtDT(f.tout, true)} по ${fmtP(f.pout)} · держали ${((f.tout - f.tin) / 1000).toFixed(1)} с · `, h('b', {class: f.usd >= 0 ? 'pos' : 'neg'}, fmtUsd(f.usd) + ' $')));
     if (chart) { if (zoom) chart.zoomTo(f.tin / 1000 - 90, f.tout / 1000 + 90); chart.redraw(); }
     if (tr && zoom) tr.scrollIntoView({block: 'nearest'});
   }
@@ -261,6 +266,14 @@ function mkChart(box, D, E, select, tools) {
   const full = [T0, T0 + n - 1];
   const fills = E.fills;
   const wins = meta.windows;
+  const rg = meta.rungs || {kind: 'sg', dfloor: 0};
+  function levelAt(w, k, sd, i) {                                       // centre - side x m x unit, rounded to the tick away from the centre (the kernel's level)
+    const un = rg.kind === 'burst' ? (sd > 0 ? D.ub[i] : D.us[i]) : D.sg[i];
+    if (!(un > 0) || !(D.sg[i] > 0)) return null;
+    const raw = D.c[i] - sd * w.lad[k] * un, L = sd > 0 ? Math.floor(raw / w.tick + 1e-9) * w.tick : Math.ceil(raw / w.tick - 1e-9) * w.tick;
+    if (rg.dfloor > 0 && sd * (D.c[i] - L) < rg.dfloor * D.sg[i]) return null;
+    return L;
+  }
   const col = {mfg: cssv('--mfg'), grid: cssv('--border'), buy: cssv('--buy'), sell: cssv('--sell'), pos: cssv('--pos'), neg: cssv('--neg'), acc: cssv('--accent'), fg: cssv('--fg'), cls: [cssv('--cA'), cssv('--cB'), cssv('--cC')]};
   const yRange = (u, mn, mx) => { let sp = mx - mn; if (!(sp > 0)) sp = Math.abs(mx) * 1e-4 || meta.tick; return [mn - sp * 0.06, mx + sp * 0.06]; };
   const opts = {
@@ -291,12 +304,16 @@ function mkChart(box, D, E, select, tools) {
     // armed bar
     for (const w of wins) for (const [a0, a1] of w.armed) {
       const xa = u.valToPos(a0 / 1000, 'x', true), xb = u.valToPos(a1 / 1000, 'x', true);
-      ctx.fillStyle = w.traded ? col.acc : 'rgba(148,163,184,.55)'; ctx.fillRect(xa, bb.top, Math.max(1, xb - xa), 5 * d);
+      ctx.fillStyle = w.traded && !w.act ? col.acc : 'rgba(148,163,184,.55)'; ctx.fillRect(xa, bb.top, Math.max(1, xb - xa), 5 * d);
+    }
+    for (const w of wins) if (w.act) for (const [a0, a1] of w.act) {                 // a run layer: the seconds the run itself was armed (the selector AND its gate / trigger)
+      const xa = u.valToPos(a0 / 1000, 'x', true), xb = u.valToPos(a1 / 1000, 'x', true);
+      ctx.fillStyle = col.acc; ctx.fillRect(xa, bb.top + 6 * d, Math.max(1, xb - xa), 5 * d);
     }
     // band and ladder of windows with fills, on their armed seconds
     for (const w of wins) {
       if (!w.traded) continue;
-      for (const [a0, a1] of w.armed) {
+      for (const [a0, a1] of (w.act || w.armed)) {
         const ia = Math.max(i0, ix(a0 / 1000)), ib = Math.min(i1, ix(a1 / 1000) - 1);
         if (ib <= ia) continue;
         if (flags.band) {
@@ -306,12 +323,13 @@ function mkChart(box, D, E, select, tools) {
           for (let i = ib; i >= ia; i -= step) ctx.lineTo(X(i), Y(D.c[i] - D.sg[i]));
           ctx.closePath(); ctx.fillStyle = 'rgba(245,158,11,.10)'; ctx.fill();
         }
-        if (flags.rungs) for (let k = 0; k < 5; k++) for (const sd of [1, -1]) {
+        if (flags.rungs) for (let k = 0; k < w.lad.length; k++) for (const sd of [1, -1]) {
           ctx.beginPath(); ctx.strokeStyle = sd > 0 ? col.buy : col.sell; ctx.globalAlpha = 0.75; ctx.lineWidth = Math.max(1, 0.9 * d);
-          let first = true, lx = 0, ly = 0;
+          let first = true, gap = true, lx = 0, ly = 0;
           for (let i = ia; i <= ib; i += step) {
-            const raw = D.c[i] - sd * w.lad[k] * D.sg[i], L = sd > 0 ? Math.floor(raw / w.tick + 1e-9) * w.tick : Math.ceil(raw / w.tick - 1e-9) * w.tick;
-            const x = X(i), y = Y(L); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); lx = x; ly = y;
+            const L = levelAt(w, k, sd, i);                       // the rung the run placed that second; none (a gap) when the burst unit is 0 or the rung is shallower than the floor
+            if (L == null) { gap = true; continue; }
+            const x = X(i), y = Y(L); if (gap) { ctx.moveTo(x, y); gap = false; } else ctx.lineTo(x, y); first = false; lx = x; ly = y;
           }
           ctx.stroke(); ctx.globalAlpha = 1;
           if (!first && lx > bb.left && lx < bb.left + bb.width && ly > bb.top && ly < bb.top + bb.height) { ctx.fillStyle = sd > 0 ? col.buy : col.sell; ctx.font = `${10 * d}px sans-serif`; ctx.fillText(String(k + 1), lx - 10 * d, ly - 2 * d); }
@@ -402,8 +420,6 @@ async function init() {
     await loadLayer(id);
   } catch (e) { $('#app').replaceChildren(h('p', {class: 'pad neg'}, 'Данные не загрузились: ' + e.message)); return; }
   const th = $('#theme'); th.onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('p42-theme', d ? 'dark' : 'light'); } catch (e) {} route(); };
-  const ck = SS.IX.checks || {};
-  $('#foot').textContent = '';
   window.__wick = {S, SS};
   buildBar();
   fitBar();
