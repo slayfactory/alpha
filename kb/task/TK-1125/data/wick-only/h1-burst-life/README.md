@@ -37,7 +37,7 @@ One reference (the mean), five variants, one threshold (3×), one quantile (p75)
 
 ## Files
 
-`fills.csv.gz` (all five variants; `setting` 4 = v2, 101 = (a), 102 = (b), 103 = H1, 104 = H1c; columns of the v2 runs + `fade_ms` = time from the fill to the fade second, `tpull_ms`), `windows.csv.gz`, `per-coin-month.csv`, `per-coin-2months.csv` (= `per-coin-last-2-months.csv`), `classes-month.csv`, `classes-2months.csv`, `counts-of-coins.csv`, `bursts-AIN-UAI-ICNT-AGT.csv` (every v2 fill alive > 2 min with the outcome under H1 / H1c) and `-grouped.csv` (one row a burst), `h1-added-fills-*.csv`, `v2-fills-with-burst-life-and-h1-outcome-2months.csv.gz`, `block-check-fills-inside-a-block.csv`, `reconcile.csv`, `run.log`, `tables-body.md` (the tables below). Trades tab: layer `wk-h1` («Фитили · H1 · жизнь всплеска»), H1 = setting 103, the fills of 14.09–13.11.
+`fills.csv.gz` (all five variants; `setting` 4 = v2, 101 = (a), 102 = (b), 103 = H1, 104 = H1c; columns of the v2 runs + `fade_ms` = time from the fill to the fade second, `tpull_ms`), `windows.csv.gz`, `per-coin-month.csv`, `per-coin-2months.csv` (= `per-coin-last-2-months.csv`), `classes-month.csv`, `classes-2months.csv`, `counts-of-coins.csv`, `bursts-AIN-UAI-ICNT-AGT.csv` (every v2 fill alive > 2 min with the outcome under H1 / H1c) and `-grouped.csv` (one row a burst), `h1-added-fills-*.csv`, `v2-fills-with-burst-life-and-h1-outcome-2months.csv.gz`, `block-check-fills-inside-a-block.csv`, `reconcile.csv`, `run.log`, `tables-body.md` (the tables below). Trades tab: layer `wk-h1` («Фитили · H1 · жизнь всплеска»), H1 = setting 103, the fills of 14.09–13.11 (147 fills on 25 coins, re-exported after the rerun; the page's per-coin $ equal `per-coin-last-2-months.csv` to the cent).
 
 ## Wall
 
