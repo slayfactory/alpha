@@ -1,5 +1,6 @@
 # TK-1125 the ladder inside an armed episode (seen data 12.12.2025 - 13.11.2026, nothing registered; the levers base, the variant of each window as the base chose it)
 
+- **Look-ahead caveat (verifier): the «instant» settings a1, a2, a3, a1b10, a1b20, a2b10, a2b20, a1b10c use a wick before the catalogue can know it (a catalogue event needs its candle close; 279 of 283 armed bursts have t_ext before the first event's candle close): each is an «upper bound (look-ahead up to 60 s)». The headline is a1c: −4 612 $ against the base (a1 −4 120 $ is the upper bound); at a wick a1c +328 $ (269 fills vs 272), not +731 $. «No fill uses a wick before it is known» holds against the candle close for a1c only.**
 - reconciliation of the base setting against the levers casebook (top 20, armed 24 h): 8533 reference fills, 8533 fills here, 8533 matched, 0 only in the reference, 0 only here; max |difference of $| 0.000000; total reference 16,765.91 $, here 16,765.91 $
 - armed episodes of the main selector 1412; bursts in the armed time 283
 

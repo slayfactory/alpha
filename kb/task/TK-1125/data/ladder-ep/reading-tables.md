@@ -1,9 +1,11 @@
+Instant settings (a1, a2, a3, a1b10, a1b20, a2b10, a2b20, a1b10c) are each «upper bound (look-ahead up to 60 s)»: a catalogue event needs its candle close; 279 of 283 armed bursts have t_ext before the first event's candle close. The headline is a1c (wick +328 $ vs base: 269 fills vs 272), not a1 (+731 $).
+
 ## T1 the part at a wick (fills within 2 s of a catalogue wick extreme) against the base, by episode and coin; rest = every other fill
 
 | key | wick_fills | wick_usd | wick_ep_better | wick_ep_better_usd | wick_ep_worse | wick_ep_worse_usd | wick_coin_better | wick_coin_worse | far_ep_better | far_ep_worse | rest_usd_vs_base |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| a1 | 281 | 4 264 | 17 | 1 071 | 15 | -340 | 12 | 9 | 82 | 96 | -4 851 |
-| a1c | 269 | 3 861 | 11 | 660 | 14 | -332 | 9 | 10 | 84 | 93 | -4 940 |
+| a1 [upper bound] | 281 | 4 264 | 17 | 1 071 | 15 | -340 | 12 | 9 | 82 | 96 | -4 851 |
+| a1c [headline] | 269 | 3 861 | 11 | 660 | 14 | -332 | 9 | 10 | 84 | 93 | -4 940 |
 | a2 | 275 | 3 513 | 11 | 69 | 8 | -89 | 9 | 7 | 131 | 105 | -281 |
 | a3 | 232 | 3 135 | 9 | 197 | 18 | -595 | 7 | 13 | 74 | 107 | -3 604 |
 | b10 | 578 | 7 836 | 63 | 4 494 | 4 | -191 | 33 | 2 | 354 | 129 | 13 139 |
@@ -25,7 +27,7 @@
 | 4 | 1 365 | 453 | 460 | 473 | 1 420 | 2 276 | 2 362 | 2 510 |
 | 5 | 1 054 | 226 | 231 | 232 | 1 146 | 1 454 | 1 473 | 1 453 |
 
-## T3 the 8 worst and the 8 best episodes of a1 against the base
+## T3 the 8 worst and the 8 best episodes of a1 [upper bound, look-ahead up to 60 s] against the base
 
 | episode | vs_base_usd | start | bursts | base_usd | a1_usd |
 |---|---|---|---|---|---|
