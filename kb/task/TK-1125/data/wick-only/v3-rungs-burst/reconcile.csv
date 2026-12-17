@@ -1,0 +1,8 @@
+item,fills,value
+"stored v2 headline fills (setting 4, rule a)",830,
+"this run, setting 0",830,
+"matched on (coin, side, rung, entry time)",830,
+only in this run,0,
+only in the stored v2 set,0,
+max |net bps difference| over the matched,830,2.2737367544323206e-13
+max |exit time difference| ms over the matched,830,0.0

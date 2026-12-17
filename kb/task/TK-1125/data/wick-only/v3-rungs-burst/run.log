@@ -1,0 +1,121 @@
+Started tk1125-wb.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wb/run_wick_burst.sh.
+1 / 103 UAIUSDT: windows 227, fills 1253, 110 s
+2 / 103 SKYAIUSDT: windows 187, fills 1240, 163 s
+3 / 103 ESPORTSUSDT: windows 269, fills 1907, 180 s
+4 / 103 AINUSDT: windows 220, fills 1903, 181 s
+5 / 103 AGTUSDT: windows 184, fills 829, 225 s
+6 / 103 NAORISUSDT: windows 129, fills 263, 228 s
+7 / 103 AKEUSDT: windows 192, fills 1583, 246 s
+8 / 103 ZEREBROUSDT: windows 128, fills 191, 247 s
+9 / 103 BULLAUSDT: windows 162, fills 1157, 272 s
+10 / 103 BRUSDT: windows 299, fills 1642, 289 s
+11 / 103 BASUSDT: windows 112, fills 324, 290 s
+12 / 103 CLOUSDT: windows 101, fills 379, 294 s
+13 / 103 FHEUSDT: windows 95, fills 201, 306 s
+14 / 103 TRADOORUSDT: windows 94, fills 744, 322 s
+15 / 103 HUSDT: windows 121, fills 134, 331 s
+16 / 103 BLUAIUSDT: windows 88, fills 435, 332 s
+17 / 103 JCTUSDT: windows 87, fills 287, 342 s
+18 / 103 SIRENUSDT: windows 227, fills 1211, 346 s
+19 / 103 LABUSDT: windows 235, fills 1504, 352 s
+20 / 103 PIPPINUSDT: windows 114, fills 474, 360 s
+21 / 103 XNYUSDT: windows 74, fills 121, 375 s
+22 / 103 TAKEUSDT: windows 69, fills 269, 393 s
+23 / 103 BTRUSDT: windows 80, fills 243, 393 s
+24 / 103 BEATUSDT: windows 90, fills 504, 395 s
+25 / 103 EVAAUSDT: windows 83, fills 261, 405 s
+26 / 103 IRYSUSDT: windows 77, fills 332, 410 s
+27 / 103 PLAYUSDT: windows 72, fills 429, 413 s
+28 / 103 MYXUSDT: windows 68, fills 132, 425 s
+29 / 103 TACUSDT: windows 79, fills 293, 426 s
+30 / 103 PTBUSDT: windows 58, fills 381, 430 s
+31 / 103 MUSDT: windows 61, fills 222, 437 s
+32 / 103 HEMIUSDT: windows 56, fills 135, 437 s
+33 / 103 PROMUSDT: windows 56, fills 262, 441 s
+34 / 103 4USDT: windows 54, fills 171, 441 s
+35 / 103 BROCCOLIF3BUSDT: windows 45, fills 155, 457 s
+36 / 103 ARCUSDT: windows 50, fills 163, 464 s
+37 / 103 DEXEUSDT: windows 51, fills 241, 466 s
+38 / 103 EPICUSDT: windows 47, fills 178, 467 s
+39 / 103 NFPUSDT: windows 53, fills 402, 468 s
+40 / 103 LYNUSDT: windows 47, fills 403, 470 s
+41 / 103 HANAUSDT: windows 42, fills 66, 479 s
+42 / 103 ARIAUSDT: windows 54, fills 200, 481 s
+43 / 103 SYNUSDT: windows 45, fills 90, 483 s
+44 / 103 BLESSUSDT: windows 41, fills 107, 484 s
+45 / 103 HEIUSDT: windows 42, fills 25, 488 s
+46 / 103 USELESSUSDT: windows 45, fills 121, 493 s
+47 / 103 KOMAUSDT: windows 39, fills 230, 494 s
+48 / 103 ICNTUSDT: windows 34, fills 287, 494 s
+49 / 103 SWARMSUSDT: windows 36, fills 226, 500 s
+50 / 103 AIOTUSDT: windows 32, fills 191, 501 s
+51 / 103 BANKUSDT: windows 68, fills 507, 504 s
+52 / 103 RIFUSDT: windows 32, fills 120, 504 s
+53 / 103 MITOUSDT: windows 28, fills 44, 506 s
+54 / 103 JELLYJELLYUSDT: windows 29, fills 233, 506 s
+55 / 103 TSTUSDT: windows 28, fills 71, 511 s
+56 / 103 RESOLVUSDT: windows 27, fills 67, 512 s
+57 / 103 ONEUSDT: windows 31, fills 115, 512 s
+58 / 103 TRUTHUSDT: windows 27, fills 208, 513 s
+59 / 103 TAUSDT: windows 26, fills 33, 514 s
+60 / 103 SCRUSDT: windows 16, fills 12, 518 s
+61 / 103 TLMUSDT: windows 24, fills 4, 519 s
+62 / 103 CHILLGUYUSDT: windows 15, fills 40, 522 s
+63 / 103 AVAAIUSDT: windows 14, fills 32, 522 s
+64 / 103 LIGHTUSDT: windows 16, fills 28, 525 s
+65 / 103 UBUSDT: windows 27, fills 110, 526 s
+66 / 103 XPINUSDT: windows 13, fills 12, 528 s
+67 / 103 币安人生USDT: windows 26, fills 50, 529 s
+68 / 103 BUSDT: windows 13, fills 91, 529 s
+69 / 103 TUTUSDT: windows 19, fills 21, 530 s
+70 / 103 POWERUSDT: windows 34, fills 296, 531 s
+71 / 103 1000RATSUSDT: windows 11, fills 13, 532 s
+72 / 103 DUSKUSDT: windows 11, fills 10, 532 s
+73 / 103 AIOUSDT: windows 11, fills 51, 533 s
+74 / 103 HMSTRUSDT: windows 10, fills 0, 534 s
+75 / 103 BARDUSDT: windows 11, fills 31, 534 s
+76 / 103 STORJUSDT: windows 10, fills 152, 534 s
+77 / 103 ZILUSDT: windows 10, fills 4, 535 s
+78 / 103 VANRYUSDT: windows 11, fills 26, 535 s
+79 / 103 CTSIUSDT: windows 8, fills 4, 535 s
+80 / 103 ASRUSDT: windows 7, fills 18, 536 s
+81 / 103 COAIUSDT: windows 9, fills 0, 536 s
+82 / 103 ACTUSDT: windows 5, fills 6, 538 s
+83 / 103 APRUSDT: windows 9, fills 59, 538 s
+84 / 103 AERGOUSDT: windows 5, fills 24, 539 s
+85 / 103 SOPHUSDT: windows 6, fills 23, 539 s
+86 / 103 LSKUSDT: windows 6, fills 0, 539 s
+87 / 103 NILUSDT: windows 6, fills 6, 540 s
+88 / 103 GIGGLEUSDT: windows 4, fills 0, 540 s
+89 / 103 PORTALUSDT: windows 5, fills 0, 540 s
+90 / 103 TOWNSUSDT: windows 4, fills 35, 541 s
+91 / 103 GRASSUSDT: windows 4, fills 4, 541 s
+92 / 103 1000000BOBUSDT: windows 3, fills 6, 542 s
+93 / 103 ONGUSDT: windows 8, fills 0, 542 s
+94 / 103 BANUSDT: windows 4, fills 28, 542 s
+95 / 103 PIXELUSDT: windows 5, fills 3, 543 s
+96 / 103 SCRTUSDT: windows 2, fills 23, 543 s
+97 / 103 VICUSDT: windows 4, fills 0, 543 s
+98 / 103 CUSDT: windows 3, fills 0, 543 s
+99 / 103 LUMIAUSDT: windows 2, fills 0, 545 s
+100 / 103 ALLOUSDT: windows 1, fills 0, 545 s
+101 / 103 GTCUSDT: windows 2, fills 0, 546 s
+102 / 103 QUSDT: windows 38, fills 830, 546 s
+103 / 103 VELVETUSDT: windows 14, fills 17, 549 s
+run: coins 103, windows 5713, fills 27968, decoder fallbacks 0, wall 549 s
+WALL run 551 s
+tk1125-wb.service: Deactivated successfully.
+tk1125-wb.service: Consumed 28min 8.347s CPU time, 20.9G memory peak.
+Started tk1125-wb-agg2.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wb/run_wick_burst.sh.
+                                             item  fills         value
+0    stored v2 headline fills (setting 4, rule a)    830           NaN
+1                             this run, setting 0    830           NaN
+2       matched on (coin, side, rung, entry time)    830           NaN
+3                                only in this run      0           NaN
+4                       only in the stored v2 set      0           NaN
+5       max |net bps difference| over the matched    830  2.273737e-13
+6  max |exit time difference| ms over the matched    830  0.000000e+00
+agg done
+WALL agg 10 s
+tk1125-wb-agg2.service: Deactivated successfully.
+tk1125-wb-agg2.service: Consumed 10.144s CPU time, 145.1M memory peak.
