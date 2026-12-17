@@ -293,6 +293,43 @@ def test_null_of_identical_settings_equals_the_observed():
     assert r["usd_headline"] == 6.0 and r["null_p5"] == 6.0 and r["null_p50"] == 6.0 and r["null_p95"] == 6.0 and r["null_share_ge"] == 1.0
 
 
+def test_empty_draw_is_not_a_beat_of_a_losing_base():
+    """A coin whose base lost money: a draw that does not fill (no live row of its episode traded, $ 0) is no beat of the base; the headline always has a fill (the verifier's RETURN, 17.12.2026)."""
+    k = wo.block_ids(0, "live")
+    rows = [dict(sym="LOSE", k=0, setting=0, usd=-5.0, wc=0), dict(sym="LOSE", k=0, setting=4, usd=2.0, wc=0)]     # one episode: base -5, headline row +2, no other live row traded
+    chance = pd.DataFrame(dict(coin=["LOSE"], armed_starts=[1], obs24=[1], new24=[0], obs72=[1], new72=[0], list_starts=[0], list_obs24=[0], list_new24=[0], list_obs72=[0], list_new72=[0]))
+    T, det, _ = wa.coin_table(pd.DataFrame(rows), len(S), 4, 1, k, np.random.default_rng(3), chance)
+    tot, u, base, tr, nfd = det["LOSE"]
+    assert tr and u == 2.0 and base == -5.0
+    assert ((nfd > 0) == (tot != 0.0)).all()                                          # a draw fills exactly when its $ is not 0 here
+    share = float((nfd > 0).mean())
+    assert 0.0 < share < 0.4 and abs(T.iloc[0]["null_share_fills"] - share) < 1e-12   # 1 of the 8 live rows fills: about 1 draw of 8, not all
+    d = wa.null_counts(det)["coins with a headline fill"]
+    assert d["beat_obs"] == 1                                                         # 2 > -5 and it fills
+    assert d["beat_null"][1] == 0.0                                                   # the median draw is empty -> no beat (the old count gave 1 here: 0 > -5)
+    assert d["beat_draws_ge"] == int((nfd > 0).sum())                                 # a draw reaches the observed 1 only when it fills (any fill here is +2 > -5)
+
+
+def test_null_counts_empty_draws_by_hand():
+    """Hand-made det: two coins with a headline fill, base -5 and +1; draws 0 / 0 / 3 (the first two empty). Beat counts per draw: coin 1 only when it fills; coin 2 (base +1): 3 > 1 only."""
+    n = wa.N_DRAWS
+    tot1 = np.zeros(n)
+    tot1[:10] = 3.0
+    nf1 = np.zeros(n, int)
+    nf1[:10] = 1
+    tot2 = np.zeros(n)
+    tot2[:10] = 3.0
+    nf2 = np.zeros(n, int)
+    nf2[:10] = 1
+    det = {"A": (tot1, 2.0, -5.0, True, nf1), "B": (tot2, 4.0, 1.0, True, nf2), "C": (np.zeros(n), 0.0, -5.0, False, np.zeros(n, int))}
+    out = wa.null_counts(det)
+    h = out["coins with a headline fill"]
+    assert h["coins"] == 2 and h["beat_obs"] == 2 and h["beat_null"] == (0.0, 0.0, 0.0) and h["beat_draws_ge"] == 10     # 10 of 1000 draws fill on both coins (count 2), 990 are empty (count 0)
+    a = out["all coins in the table"]
+    assert a["coins"] == 3 and a["beat_obs"] == 2                                     # coin C has no headline fill: not a beat although 0 > -5
+    assert a["beat_null"][2] == 0.0                                                   # the empty draws of C add nothing
+
+
 # ---------------------------------------------------------------------------------------------- v2: the kernel exits, the reasons
 def _exit_path(prices):
     """Prints every 100 ms from t = 0: prices = [(t_from_ms, price), ...] sorted, flat between."""

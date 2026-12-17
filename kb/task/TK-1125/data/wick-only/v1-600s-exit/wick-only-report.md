@@ -10,9 +10,9 @@ The settings are LIVE rules: rungs at fixed multiples of the live MAD sigma belo
 ## The count over coins (the only cross-coin line)
 
 - All fills, 12.12.2025 - 13.11.2026: coins with a headline fill 66 of 99 in the table; up 48, down 18; episodes up 155, down 65; beat their own base 13. At a wick: 20 coins, 18 up / 2 down; far from a wick: 63 coins, 45 up / 18 down. Reference row (the earlier bursts): 44 coins up / 19 down.
-- Null (a random setting of the 24 live rows per episode, 1000 draws, p5 / p50 / p95): coins up 48 of 66 (null 39 / 43 / 47, draws with at least this 34 of 1000); beat their base 13 of 66 (null 11 / 13 / 15, draws with at least this 590 of 1000)
+- Null (a random setting of the 24 live rows per episode, 1000 draws, p5 / p50 / p95): coins up 48 of 66 (null 39 / 43 / 47, draws with at least this 34 of 1000); beat their base 13 of 66 (null 9 / 11 / 14, draws with at least this 188 of 1000)
 - Last two months 14.09 - 13.11.2026: coins with a headline fill 25 of 53; up 19, down 6; episodes up 35, down 16; beat their own base 6. At a wick: 4 coins, 4 up / 0 down; far: 22 coins, 16 up / 6 down; reference 17 up / 4 down.
-- Null, last two months: coins up 19 of 25 (null 13 / 15 / 18, draws with at least this 22 of 1000); beat their base 6 of 25 (null 3 / 4 / 6, draws with at least this 86 of 1000)
+- Null, last two months: coins up 19 of 25 (null 13 / 15 / 18, draws with at least this 22 of 1000); beat their base 6 of 25 (null 2 / 3 / 5, draws with at least this 27 of 1000)
 
 ## Per coin, all fills (coins with >= 5 headline episodes first)
 

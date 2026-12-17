@@ -1,0 +1,45 @@
+--- a/tools/p42/tk1125/wick_only_agg.py (a6fcb57d9, the v1 file)
++++ b/tools/p42/tk1125/wick_only_agg.py (v1 with the null fix)
+@@ -108,9 +108,11 @@
+         Pm = U[:, live_ids]
+         idx = rng.integers(0, len(live_ids), (N_DRAWS, E))
+         tot = Pm[np.arange(E)[None, :], idx].sum(axis=1)
+-        r.update(null_p5=float(np.percentile(tot, 5)), null_p50=float(np.percentile(tot, 50)), null_p95=float(np.percentile(tot, 95)), null_share_ge=float((tot >= u.sum() - 1e-9).mean()))
++        nfd = NF[:, live_ids][np.arange(E)[None, :], idx].sum(axis=1)                  # fills of each draw: an empty draw is not a row that traded
++        r.update(null_p5=float(np.percentile(tot, 5)), null_p50=float(np.percentile(tot, 50)), null_p95=float(np.percentile(tot, 95)), null_share_ge=float((tot >= u.sum() - 1e-9).mean()),
++                 null_share_fills=float((nfd > 0).mean()))
+         rows.append(r)
+-        det[sym] = (tot, float(u.sum()), float(U[:, 0].sum()), bool(tr.any()))
++        det[sym] = (tot, float(u.sum()), float(U[:, 0].sum()), bool(tr.any()), nfd)
+         for s in range(S):
+             m = NF[:, s] > 0
+             if not m.any():
+@@ -127,8 +129,9 @@
+ 
+ 
+ def null_counts(det):
+-    """The counts over coins and their null: coins with a headline fill whose $ > 0 / that beat the base; the same under a random setting of the grid per episode (N_DRAWS draws, p5 / p50 / p95)."""
+-    cs = [c for c, (_, _, _, tr) in det.items()]
++    """The counts over coins and their null: coins with a headline fill whose $ > 0 / that beat the base; the same under a random setting of the grid per episode (N_DRAWS draws, p5 / p50 / p95).
++    Like for like: a row (the observed headline or a draw) counts as «beat the base» only when it FILLS; an empty row (no fill, $ 0) is no beat even where the base lost money (before this fix an empty draw beat a losing base)."""
++    cs = [c for c in det]
+     cs_h = [c for c in cs if det[c][3]]
+     out = {}
+     for tag, sel in (("all coins in the table", cs), ("coins with a headline fill", cs_h)):
+@@ -136,13 +139,13 @@
+             out[tag] = None
+             continue
+         up_obs = sum(int(det[c][1] > 1e-9) for c in sel)
+-        beat_obs = sum(int(det[c][1] > det[c][2] + 0.005) for c in sel)
++        beat_obs = sum(int(det[c][3] and det[c][1] > det[c][2] + 0.005) for c in sel)
+         up = np.zeros(N_DRAWS, int)
+         beat = np.zeros(N_DRAWS, int)
+         for c in sel:
+-            tot = det[c][0]
++            tot, nfd = det[c][0], det[c][4]
+             up += (tot > 1e-9)
+-            beat += (tot > det[c][2] + 0.005)
++            beat += (nfd > 0) & (tot > det[c][2] + 0.005)
+         pc = lambda a: (float(np.percentile(a, 5)), float(np.percentile(a, 50)), float(np.percentile(a, 95)))
+         out[tag] = dict(coins=len(sel), up_obs=up_obs, up_null=pc(up), up_draws_ge=int((up >= up_obs).sum()), beat_obs=beat_obs, beat_null=pc(beat), beat_draws_ge=int((beat >= beat_obs).sum()))
+     return out
