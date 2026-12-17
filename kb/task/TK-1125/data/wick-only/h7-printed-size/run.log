@@ -1,0 +1,9 @@
+== H7 run (tk1125-h7b, 3 shards; the first start tk1125-h7 failed at once on a wrong kb path, no output)
+VELVETUSDT 1 fills  270 s
+WALL run 270 s; fills 830 of 830 stored; tape fallbacks 0
+WALL run 273 s
+
+== H7 agg
+{'v2_fills_stored': 830, 'fills_in_run': 830, 'unmatched': 0, 'max_abs_net_diff_bps': 0.0, 'coins': 66}
+agg done: fills 830 coins 66
+WALL agg 2 s

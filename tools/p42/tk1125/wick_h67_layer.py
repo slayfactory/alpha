@@ -20,7 +20,7 @@ def how_of(sd, p_in, p_out, net):
 
 
 def h6(outd, v3kb, rund):
-    H = pd.read_csv(f"{outd}/h6-fills.csv.gz", float_precision="round_trip")
+    H = pd.read_csv(f"{outd}/kb/h6-fills.csv.gz", float_precision="round_trip")
     H = H[H.on].copy()
     f = pd.DataFrame({"coin": H.coin.astype(int), "D": H.D, "setting": 4, "vid": H.vid, "sd": H.sd, "rung": H.rung, "d_sig": H.mult, "mult": H.mult, "t_in": H.t_in, "p_in": H.p_in, "t_out": H.t_out, "p_out": H.p_out,
                       "how": how_of(H.sd.to_numpy(), H.p_in.to_numpy(), H.p_out.to_numpy(), H.net.to_numpy()), "net": H.net, "level": H.level, "centre": H.centre, "usd": H.net * POS / 1e4, "sym": H.sym, "k": 0, "pos": POS})
