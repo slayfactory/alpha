@@ -33,14 +33,14 @@ def _args(seed):
     return t, p, w0, y, c, sg, i0, i1, act, send, smin, smax, np.ascontiguousarray(lb), np.ascontiguousarray(lu)
 
 
-def _k8(seed, vf, rule=0, swmode=0, swn=20, nmin=10, floor=0.0, logs=None):
+def _k8(seed, vf, rule=0, swmode=0, swn=20, nmin=10, floor=0.0, logs=None, guard=0, tick=0.01):
     t, p, w0, y, c, sg, i0, i1, act, send, smin, smax, lb, lu = _args(seed)
     ns1 = len(c)
     prm = wo._prm()
     mode, _ = wo.VARIANT[vf]
     out = np.zeros((50000, 18))
     lt, lnet, lst = logs if logs is not None else (np.zeros(5000), np.zeros((5000, len(RT))), np.zeros(2, np.int64))
-    n = kk.machines8(t, p, i0, i1, w0, y, c, sg, lb, lu, floor, act, send, smin, smax, LAD, 0.01, mode, 1.0, vf, prm, RT, RS, rule, swmode, swn, nmin, lt, lnet, lst, out, 0)
+    n = kk.machines8(t, p, i0, i1, w0, y, c, sg, lb, lu, floor, act, send, smin, smax, LAD, tick, mode, 1.0, vf, prm, RT, RS, rule, swmode, swn, nmin, guard, lt, lnet, lst, out, 0)
     return out[:n]
 
 
@@ -150,7 +150,7 @@ def test_switch_runs_and_logs():
 
 
 def test_take_and_stop_rearm_on_the_next_grid_second():
-    """A rung freed by a take (how 7) or a stop (how 8) fills again no earlier than the next decision second: the grid second of the next entry (t_in - lat - w0) // 1000 > that of the exit."""
+    """A rung freed by a take (how 7), a stop (how 8) or a taker exit at arrival (how 1) under a take / stop rule fills again no earlier than the next decision second: the grid second of the next entry (t_in - lat - w0) // 1000 > that of the exit."""
     t_, p_, w0, y, c, sg, i0, i1, act, send, smin, smax, lb, lu = _args(2)
     seen = 0
     for rule in (1, 3, 4, 5):
@@ -160,7 +160,34 @@ def test_take_and_stop_rearm_on_the_next_grid_second():
                 x = a[(a[:, 1] == sd) & (a[:, 2] == rg)]
                 x = x[np.argsort(x[:, 3])]
                 for k in range(len(x) - 1):
-                    if x[k, 7] in (7.0, 8.0):
+                    if x[k, 7] in (7.0, 8.0, 1.0):
                         seen += 1
                         assert int((x[k + 1, 3] - 4.0 - w0) // 1000) > int((x[k, 5] - 4.0 - w0) // 1000)
     assert seen > 0
+
+
+def _dup_groups(a, w0):
+    """Groups of fills of one side with the same entry price in the same grid second of the decision (the doubled / tripled fills of the owner: different rungs)."""
+    seen = {}
+    for row in a:
+        key = (row[1], round(float(row[4]), 9), int((row[3] - 4.0 - w0) // 1000))
+        seen.setdefault(key, set()).add(int(row[2]))                  # DIFFERENT rungs on one price (the same rung re-filled after an exit is the other problem, not this guard)
+    return sum(1 for v in seen.values() if len(v) > 1)
+
+
+def test_guard_one_order_per_price():
+    """guard = 0 leaves rungs that land on one tick (a limit entry, vf 0) or fire on one print (a reaction entry, vf 2) as several fills at one price in one second; guard = 1 leaves none (fewer fills overall)."""
+    for vf in (0, 2):
+        d0 = d1 = n0 = n1 = 0
+        for seed in range(6):
+            for tick in (0.05, 0.2):
+                w0 = _args(seed)[2]
+                a0 = _k8(seed, vf, tick=tick)
+                a1 = _k8(seed, vf, guard=1, tick=tick)
+                d0 += _dup_groups(a0, w0)
+                d1 += _dup_groups(a1, w0)
+                n0 += len(a0)
+                n1 += len(a1)
+        assert d0 > 0
+        assert d1 == 0
+        assert n1 < n0
