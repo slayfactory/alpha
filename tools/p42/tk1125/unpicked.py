@@ -194,6 +194,41 @@ def recon(out, picked_out, shard=3, nsh=40):
     print(msg)
 
 
+def twin_net(Tt, side, D, l=2):
+    """Net bps of a twin trade at latency index l (NaN where the twin has no entry): the target hit pays D, else the marked exit; fees as a fill's. Tt = columns of `T` (time-shift twin) or a twin block of `X`."""
+    tc, txp, ttk, ent = Tt[:, 2 + 4 * l], Tt[:, 3 + 4 * l], Tt[:, 5 + 4 * l], Tt[:, 0]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        gt = np.where(tc == 1, D, side * (txp - ent) / ent * 1e4)
+        nt = gt - np.where(tc == 1, wa.MK + np.where(ttk == 1, wa.TK, wa.MK), wa.MK + wa.TK)
+    return np.where(np.isnan(ent), np.nan, nt)
+
+
+def names_block(label, m, cd, net, nt, meta, k=5):
+    """Markdown bullets for one cut (turbo-critic FIX, `unpicked.py` § 4): the best and the worst k coin-days BY NAME with fills, sum in % of one limit, share of the cut's sum,
+    the time-shift twin's sum on the same fills and the coin-day's in-state hours; the best k calendar dates and coins."""
+    if not m.any():
+        return f"- {label}: no fills\n"
+    syms = np.array([x["sym"] for x in meta])
+    dates = np.array([x["date"] for x in meta])
+    tot = net[m].sum()
+    cs = pd.Series(net[m]).groupby(cd[m]).sum().sort_values(ascending=False)
+
+    def one(c_):
+        mm = m & (cd == c_)
+        share = f"{net[mm].sum() / tot:.0%}" if tot > 0 else "n/a"
+        return f"{syms[c_]} {dates[c_]} ({int(mm.sum())} fills, {net[mm].sum() / 100:+.1f} %, share {share}, twin {np.nansum(nt[mm]) / 100:+.1f} %, in-state h {meta[c_]['h10']:.1f})"
+    ds = pd.Series(net[m]).groupby(dates[cd[m]]).sum().sort_values(ascending=False)
+    ss = pd.Series(net[m]).groupby(syms[cd[m]]).sum().sort_values(ascending=False)
+
+    def sh(x):
+        return f"{x.head(k).sum() / tot:.0%}" if tot > 0 else "n/a"
+    return (f"- {label}: {int(m.sum())} fills, sum {tot / 100:+.1f} % of one limit, {len(cs)} coin-days, {len(ds)} dates, {len(ss)} coins\n"
+            f"  - best {k} coin-days: " + "; ".join(one(c_) for c_ in cs.head(k).index) + "\n"
+            f"  - worst {k} coin-days: " + "; ".join(one(c_) for c_ in cs.tail(k).index) + "\n"
+            f"  - best {k} dates ({sh(ds)} of the sum): " + ", ".join(f"{d} {v / 100:+.1f}" for d, v in ds.head(k).items())
+            + f"; best {k} coins ({sh(ss)}): " + ", ".join(f"{d} {v / 100:+.1f}" for d, v in ss.head(k).items()) + "\n")
+
+
 def line_ab(A, X, kind):
     """Money per fill ($) at a limit of X $, L 4 ms: line A size = min(X, capA); line B size = min(X, capA, capX) for wins, losses in full."""
     gross, net, cls, D = wa.outcome(A["E"], 2)
@@ -327,6 +362,13 @@ def agg(out, picked_out):
                 keep10 = np.sort(net[m])[:-10] if m.sum() > 10 else np.array([])
                 W(f"| range {lab} · k {kk:g} · {SN[sd]} | {int(m.sum())} | {tot / 100:+.1f} | {sh[0]} | {sh[1]} | {sh[2]} | "
                   f"{(net[keep].mean() / 100 if keep.any() else float('nan')):+.3f} % | {(keep10.mean() / 100 if len(keep10) else float('nan')):+.3f} % | {net[m].min() / 100:+.1f} % | {len(cdsum)} |\n")
+    W("\n### 4b. The best and the worst 5 coin-days of each cut by name (the turbo-critic's FIX: the table above prints shares, not names); twin = the time-shift twin's sum on the same fills\n\n")
+    net4 = net_of(U, 2)[1]
+    nt4 = twin_net(U["T"], U["side"], net_of(U, 2)[3], 2)
+    for nm, lab in (("in-state", ">= 10 %"), (">= 30", ">= 30 %")):
+        for kk in KS:
+            for sd in (1, -1):
+                W(names_block(f"range {lab} · k {kk:g} · {SN[sd]}", (U["k"] == kk) & (U["side"] == sd) & cut(U, nm), U["cd"], net4, nt4, meta))
 
     W("\n## 5. Money at a size, L 4 ms (модель: no queue, no impact, capacity = the notional printed in the sweep). Line A: size = min(X, capA), the exit always completes; line B: size = min(X, capA, capX) for wins, losses in full. "
       "$ per fill at a limit of X $; per 1 000 $ of the limit = $ per fill × 1 000 / X (equal at X = 1 000). Months > 0 on line B at 1 000 $ in the last column.\n\n"
