@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """TK-1125 H1b kernel: the H1 kernel (`wick_h1_kernel.machines5`) with a block that reads the STATE of the same-side stack in the moment, and not the tape alone.
 
-block = 0   no block (v2 rule a).
-block = 1   the H1 rule (a), unchanged: from the first same-side fill + lat until the tape of the burst has faded (the control: reproduces the stored H1 fills).
+block = 0   no block (v2 rule a). (The H1 rule, a block until the fade, is `wick_h1_kernel.machines5`; the driver runs it as the control.)
 block = 2   H1b: a candidate fill of a side at te is NOT taken when, at the decision time td = te - lat (the cancel needs lat to arrive), the same-side stack is UNDER WATER and the tape is ALIVE:
               stack = the same-side positions open at td (filled at or before td, their exit after td);
               under water = the sum over them of sd * (mark - entry) / entry < 0, mark = the last print BEFORE td;
@@ -11,10 +10,10 @@ block = 2   H1b: a candidate fill of a side at te is NOT taken when, at the deci
 block = 3   as 2, and the oldest open position of the stack is at least `agemin` old at td (agemin = the coin's own p50 hold: a stack that has stayed open longer than half of the coin's own positions do);
             agemin NaN = not measured = no block.
 A blocked rung is armed fresh: the scan restarts at the next grid second (a new touch is needed).
-STATE ACROSS WINDOWS (the verifier's finding on H1, where the block was reset at each window start): `bst` (bfrom x2, buntil x2) and the stack arrays + `st[0]` = the number of stored positions are passed in and
-updated in place, so a stack or a block that is still open at the end of a window is still there at the start of the next window of the same coin; the caller prunes the closed ones and caps a block at the end of the tape of the window.
+STATE ACROSS WINDOWS (the verifier's finding on H1, where the block was reset at each window start): the stack arrays + `st[0]` = the number of stored positions are passed in and updated in place, so a stack that is still open at the end of
+a window is still there at the start of the next window of the same coin (its exit time was fixed in its own window; a position still open at the end of its tape is closed there); the caller prunes the closed ones.
 `tpull` and the exit are those of `wick_h1_kernel.exit_trade5` (pull of the resting target to the nearest bounce when the burst is still alive tpull ms after the fill).
-block = 0 and tpull = NaN reproduces `wick_kernel.machines3` (v2 rule a); block = 1 with the same tpull reproduces `wick_h1_kernel.machines5`."""
+block = 0 and tpull = NaN reproduces `wick_kernel.machines3` (v2 rule a)."""
 import numba
 import numpy as np
 
@@ -45,7 +44,7 @@ def stack_state(t, p, td, sd, npos, pside, pte, pep, ptx, pfd):
 
 
 @numba.njit(cache=True)
-def machines6(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick, mode, f, vid, lat, turn, twait, block, bdelay, agemin, tpull, fstat, fthr, bst, pside, pte, pep, ptx, pfd, st, out, nout):
+def machines6(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick, mode, f, vid, lat, turn, twait, block, agemin, tpull, fstat, fthr, pside, pte, pep, ptx, pfd, st, out, nout):
     """All rungs of both sides, fills taken in time order. out rows: vid, sd, rung, t_in, p_in, t_out, p_out, how, net, level, centre, fade_ms (te -> start of the fade second, NaN = never / no reference), tpull,
     n_open (the same-side stack at td), ret_bps (its sum of returns at td)."""
     n = t.shape[0]
@@ -59,8 +58,6 @@ def machines6(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick,
         sd = 1.0 if key < nr else -1.0
         has[key] = next_entry(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, sd, ladder[key % nr], tick, mode, f, lat, turn, twait, res)
         cand[key, :] = res
-    bfrom = bst[0:2]
-    buntil = bst[2:4]
     cap = out.shape[0]
     pcap = pside.shape[0]
     npos = int(st[0])
@@ -73,19 +70,10 @@ def machines6(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick,
                 best = key
         if best < 0:
             break
-        sdi = 0 if best < nr else 1
-        sd = 1.0 if sdi == 0 else -1.0
+        sd = 1.0 if best < nr else -1.0
         r = best % nr
         ie = bi
         te = t[ie]
-        if block == 1 and te >= bfrom[sdi] and te < buntil[sdi]:
-            j = int(np.searchsorted(t, buntil[sdi]))
-            if j >= i1:
-                has[best] = False
-                continue
-            has[best] = next_entry(t, p, j, i1, w0, gy, gc, gs, act, send, smin, smax, sd, ladder[r], tick, mode, f, lat, turn, twait, res)
-            cand[best, :] = res
-            continue
         td = te - lat
         cnt, ret, alive, age = stack_state(t, p, td, sd, npos, pside, pte, pep, ptx, pfd)
         if block >= 2 and cnt > 0 and ret < 0.0 and alive and (block == 2 or (agemin == agemin and age >= agemin)):
@@ -142,17 +130,6 @@ def machines6(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick,
         else:
             st[1] += 1
         nout += 1
-        if block == 1 and fthr[sf] == fthr[sf] and bdelay == bdelay:
-            nu = (w0 + fs * STEP + lat) if fs >= 0 else BIG
-            bs = te + lat
-            if bdelay > lat:
-                bs = te + bdelay
-            if te < buntil[sdi]:
-                if nu > buntil[sdi]:
-                    buntil[sdi] = nu
-            else:
-                bfrom[sdi] = bs
-                buntil[sdi] = nu
         has[best] = next_entry(t, p, kx + 1, i1, w0, gy, gc, gs, act, send, smin, smax, sd, ladder[r], tick, mode, f, lat, turn, twait, res)
         cand[best, :] = res
     return nout

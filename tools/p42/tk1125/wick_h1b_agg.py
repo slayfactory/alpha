@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""TK-1125 H1b aggregation (executor, 17.12.2026): per-coin tables of base vs v2 vs H1 (as stored, state reset per window) vs H1 (state carried) vs the H1b variants, the reconcile of the control variants to the stored runs, the fills in the format of
+"""TK-1125 H1b aggregation (executor, 17.12.2026): per-coin tables of base vs v2 vs H1 (as landed) vs the H1b variants, the reconcile of the control variants to the stored runs, the fills in the format of
 the Trades-tab exporter (`fills.csv.gz`, `windows.csv.gz`, `per-coin-last-2-months.csv` with the column `h1b_usd`). Every number is per coin; no pooled sum and no average anywhere.
 Periods (entries, UTC): month 14.10 .. 13.11.2026, two months 14.09 .. 13.11.2026.
-  python wick_h1b_agg.py <attrs> <events> <watch> <wick-only-v2 dir (frozen.npz, run.npz)> <h1b run dir> <out kb dir> <stored H1 median-ref fills.csv.gz>"""
+  python wick_h1b_agg.py <attrs> <events> <watch> <wick-only-v2 dir (frozen.npz, run.npz)> <h1b run dir> <out kb dir> <stored H1 fills.csv.gz (landed)>"""
 import datetime as dt
 import os
 import sys
@@ -24,7 +24,7 @@ def ms(y, m, d):
 
 
 PERIODS = {"month": (ms(2026, 10, 14), ms(2026, 11, 14)), "2months": (ms(2026, 9, 14), ms(2026, 11, 14))}
-VNAME = {0: "v2", 6: "h1s", 1: "h1", 2: "pull50", 3: "blk", 4: "h1b", 5: "h1bage"}        # variant -> column prefix (h1s = H1 as stored, state reset per window)
+VNAME = {0: "v2", 1: "h1", 2: "pull50", 3: "blk", 4: "h1b", 5: "h1bage"}                # variant -> column prefix (h1 = H1 as landed)
 SHOW = ("AGTUSDT", "AKEUSDT", "BRUSDT", "LYNUSDT", "UAIUSDT", "AINUSDT", "ICNTUSDT")
 FAST_MS, ALIVE_MS = 30_000.0, 120_000.0
 KEY = ["coin", "sd", "rung", "t_in"]
@@ -43,10 +43,9 @@ def per_coin(base, F, lo, hi):
     for nm, x in parts.items():
         T[f"{nm}_fills"] = x["size"].reindex(syms).fillna(0).astype(int)
         T[f"{nm}_usd"] = x["sum"].reindex(syms).fillna(0.0).round(2)
-    for nm in ("h1s", "h1", "pull50", "blk", "h1b", "h1bage"):
+    for nm in ("h1", "pull50", "blk", "h1b", "h1bage"):
         T[f"{nm}_minus_v2_usd"] = (T[f"{nm}_usd"] - T["v2_usd"]).round(2)
     T["h1b_minus_h1_usd"] = (T["h1b_usd"] - T["h1_usd"]).round(2)
-    T["h1b_minus_h1s_usd"] = (T["h1b_usd"] - T["h1s_usd"]).round(2)
     return T.reset_index()
 
 
@@ -64,18 +63,18 @@ def classes(F, lo, hi):
 
 
 def class_table(C, F, lo, hi):
-    """Per coin x class of the v2 fills: what H1 (stored), H1 (carried), H1b and H1b-age did with the same fills (kept: n and v2 $ -> own $; not filled: n and the v2 $ lost or saved); the fills a variant has that v2 has not."""
+    """Per coin x class of the v2 fills: what H1, H1b and H1b-age did with the same fills (kept: n and v2 $ -> own $; not filled: n and the v2 $ lost or saved); the fills a variant has that v2 has not."""
     rows = []
     for (sym, cls), g in C.groupby(["sym", "cls"]):
         r = dict(coin=sym, cls=cls, v2_fills=len(g), v2_usd=round(g["v2_usd"].sum(), 2))
-        for nm in ("h1s", "h1", "h1b", "h1bage"):
+        for nm in ("h1", "h1b", "h1bage"):
             kept = g[f"{nm}_usd"].notna()
             r.update({f"{nm}_kept": int(kept.sum()), f"{nm}_usd_on_kept": round(g.loc[kept, f"{nm}_usd"].sum(), 2), f"v2_usd_on_{nm}_kept": round(g.loc[kept, "v2_usd"].sum(), 2),
                       f"{nm}_not_filled": int((~kept).sum()), f"v2_usd_on_{nm}_not_filled": round(g.loc[~kept, "v2_usd"].sum(), 2), f"{nm}_pulled": int((g[f"{nm}_how"] == 7).sum())})
         rows.append(r)
     T = pd.DataFrame(rows)
     adds = []
-    for nm in ("h1s", "h1", "h1b", "h1bage"):
+    for nm in ("h1", "h1b", "h1bage"):
         v = [k for k, x in VNAME.items() if x == nm][0]
         FH = F[F["variant"] == v]
         h = FH[(FH["t_in"] >= lo) & (FH["t_in"] < hi)].merge(C[KEY].assign(_v2=1), on=KEY, how="left")
@@ -120,7 +119,7 @@ def reconcile(F, v2run, stored_h1):
                      dict(item=f"{name}: max |exit time difference| ms", n=float((both["t_out_ref"] - both["t_out_new"]).abs().max()) if len(both) else np.nan)])
 
     one("v2 (setting 4) vs the stored v2 run", S, F[F["variant"] == 0])
-    one("H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits)", stored_h1, F[F["variant"] == 6], rounded=True)
+    one("H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits)", stored_h1, F[F["variant"] == 1], rounded=True)
     return pd.DataFrame(rows)
 
 

@@ -22,14 +22,14 @@ def nd(n, u):
 
 def main(kb):
     print("## Per coin: base vs v2 vs H1 vs H1b (fills / $ per coin; entries by UTC date)\n")
-    print("Columns: base = the stored base layer (5 known rungs, always armed, 600-s exit); v2 = rule a of the wick-only v2 headline row; H1 stored = H1 as in the H1 run (block reset at each window start; median reference); "
-          "H1 = the same rule with the block carried across the windows of the coin; H1b = the under-water block + the pull at the coin's own p50 hold; H1b-age = H1b whose block also needs the oldest open position to be older than the coin's own p50 hold. "
+    print("Columns: base = the stored base layer (5 known rungs, always armed, 600-s exit); v2 = rule a of the wick-only v2 headline row; H1 = H1 as landed (block carried across the windows of the coin; mean reference); "
+          "H1b = the under-water block + the pull at the coin's own p50 hold; H1b-age = H1b whose block also needs the oldest open position to be older than the coin's own p50 hold. "
           "A coin with a fill in none of the columns in the period is not listed.\n")
     for pn, title in (("month", "14.10 – 13.11.2026"), ("2months", "14.09 – 13.11.2026 (two months)")):
         T = pd.read_csv(f"{kb}/per-coin-{pn}.csv")
         T = T[(T[[c for c in T.columns if c.endswith("_fills")]].sum(axis=1) > 0)]
         R = pd.DataFrame({"coin": T["coin"].str.replace("USDT", "", regex=False), "base n / $": [nd(a, b) for a, b in zip(T["base_fills"], T["base_usd"])], "v2 n / $": [nd(a, b) for a, b in zip(T["v2_fills"], T["v2_usd"])],
-                          "H1 stored n / $": [nd(a, b) for a, b in zip(T["h1s_fills"], T["h1s_usd"])], "H1 n / $": [nd(a, b) for a, b in zip(T["h1_fills"], T["h1_usd"])],
+                          "H1 n / $": [nd(a, b) for a, b in zip(T["h1_fills"], T["h1_usd"])],
                           "H1b n / $": [nd(a, b) for a, b in zip(T["h1b_fills"], T["h1b_usd"])], "H1b-age n / $": [nd(a, b) for a, b in zip(T["h1bage_fills"], T["h1bage_usd"])],
                           "H1b − v2 $": T["h1b_minus_v2_usd"].map(lambda x: f"{x:+.0f}"), "H1b − H1 $": T["h1b_minus_h1_usd"].map(lambda x: f"{x:+.0f}"), "H1b-age − v2 $": T["h1bage_minus_v2_usd"].map(lambda x: f"{x:+.0f}")})
         print(f"### {title}\n")
@@ -55,7 +55,7 @@ def main(kb):
         K = pd.read_csv(f"{kb}/classes-{pn}.csv")
         K = K[K["coin"].isin(NAMED)]
         R = pd.DataFrame({"coin": K["coin"].str.replace("USDT", "", regex=False), "burst life of the v2 fill": K["cls"], "v2 n / $": [nd(a, b) for a, b in zip(K["v2_fills"], K["v2_usd"])],
-                          "H1 stored: n kept, v2 $ → H1 $": [f"{int(a)}, {b:+.0f} → {c:+.0f}" for a, b, c in zip(K["h1s_kept"], K["v2_usd_on_h1s_kept"], K["h1s_usd_on_kept"])], "H1 stored not filled: n, v2 $": [f"{int(a)}, {b:+.0f}" for a, b in zip(K["h1s_not_filled"], K["v2_usd_on_h1s_not_filled"])],
+                          "H1: n kept, v2 $ → H1 $": [f"{int(a)}, {b:+.0f} → {c:+.0f}" for a, b, c in zip(K["h1_kept"], K["v2_usd_on_h1_kept"], K["h1_usd_on_kept"])], "H1 not filled: n, v2 $": [f"{int(a)}, {b:+.0f}" for a, b in zip(K["h1_not_filled"], K["v2_usd_on_h1_not_filled"])],
                           "H1b: n kept, v2 $ → H1b $": [f"{int(a)}, {b:+.0f} → {c:+.0f}" for a, b, c in zip(K["h1b_kept"], K["v2_usd_on_h1b_kept"], K["h1b_usd_on_kept"])], "H1b not filled: n, v2 $": [f"{int(a)}, {b:+.0f}" for a, b in zip(K["h1b_not_filled"], K["v2_usd_on_h1b_not_filled"])],
                           "H1b-age: n kept, v2 $ → $": [f"{int(a)}, {b:+.0f} → {c:+.0f}" for a, b, c in zip(K["h1bage_kept"], K["v2_usd_on_h1bage_kept"], K["h1bage_usd_on_kept"])], "H1b-age not filled: n, v2 $": [f"{int(a)}, {b:+.0f}" for a, b in zip(K["h1bage_not_filled"], K["v2_usd_on_h1bage_not_filled"])],
                           "pulled exits H1b / H1b-age": [f"{int(a)} / {int(b)}" for a, b in zip(K["h1b_pulled"], K["h1bage_pulled"])]})

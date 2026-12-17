@@ -4,10 +4,10 @@
 Owner words: «страта должна развиваться на каждой монете в топ волатильности индивидуально, исходя поначалу из общего подхода. никаких средних или общих значений» · «нужно четкое обоснование для таймаута. он не может просто так быть».
 Spec: the Next of `kb/task/TK-1125/data/wick-only/h1-burst-life/README.md`: (1) block a side's re-arm only while the same-side stack is UNDER WATER and the tape is alive (the state in the moment, `wick_h1b_kernel.py`); (2) pull the target of a position whose burst is
 still alive at the coin's own p50 HOLD time (the Kaplan-Meier median of the time to exit of the coin's EARLIER v2 fills, walk-forward, `wick_only.own_timeout` q = 0.5), not the p75 fade.
-The verifier's finding on H1 is fixed here: the block / the stack are CARRIED across the windows of a coin (H1 reset them at each window start; variant 6 keeps that behaviour only to reconcile with the stored H1 run).
-One fade reference everywhere = the code default (the coin's own MEDIAN of the 10-s notional over the 1 800 s that ended 60 s before; `H1_REF` is not set).
-Seven variants on the SAME windows / frozen variant / selector / tape as v2 (stage `run` of `wick_only.py`): 0 = v2 rule a (reconciled to the stored v2 fills), 1 = H1 (a + b p75 fade) with the state carried, 2 = pull at p50 hold only (no block),
-3 = under-water block only (no pull), 4 = H1b = under-water block + p50 pull, 5 = H1b-age = as 4 but the block needs the oldest open position to be older than the coin's own p50 hold, 6 = H1 as stored (state reset per window; reconciled to the stored median-ref run).
+The verifier's finding on H1 is fixed on master (the H1 kernel carries its block across the windows of a coin, `wick_h1_kernel.machines5` with `cb`) and here for the stack (`wick_h1b_kernel.py`).
+One fade reference everywhere = the code default of `wick_h1.tape_arrays` (the coin's own MEAN of the 10-s notional over the 1 800 s that ended 60 s before), the same as the landed H1.
+Six variants on the SAME windows / frozen variant / selector / tape as v2 (stage `run` of `wick_only.py`): 0 = v2 rule a (reconciled to the stored v2 fills), 1 = H1 (a + b p75 fade) by the H1 kernel as landed (reconciled to its stored fills), 2 = pull at p50 hold only (no block),
+3 = under-water block only (no pull), 4 = H1b = under-water block + p50 pull, 5 = H1b-age = as 4 but the block needs the oldest open position to be older than the coin's own p50 hold.
 Seen days only (2025-12-12 .. 2026-11-13), a description, nothing registered, no critic record.
   PYTHONPATH=<code> python wick_h1b.py run <attrs> <events> <watch> <wo-out-dir with frozen.npz and stats/> <out-dir> [nproc]"""
 import os
@@ -29,12 +29,12 @@ from coin_fit import AI, MINKNOWN, STEP, WARM, ladder_of, tick_of, grid_filter, 
 
 LAT = wo.LAT
 CAP = 100_000
-# (variant, block mode, pull kind, reset the state per window): block 0 none, 1 = H1 (until the fade), 2 = under water + alive, 3 = + oldest open position older than the coin's p50 hold; pull 0 none, 1 = p75 fade (H1), 2 = p50 hold
-VAR = ((0, 0, 0, False), (1, 1, 1, False), (2, 0, 2, False), (3, 2, 0, False), (4, 2, 2, False), (5, 3, 2, False), (6, 1, 1, True))
-SETTING = {0: 4, 1: 111, 2: 112, 3: 113, 4: 114, 5: 115, 6: 103}                     # setting ids written to the fills (4 = the v2 headline row, 103 = H1 of the stored run)
-NAMES = {0: "v2 (rule a)", 1: "H1 (state carried)", 2: "pull at p50 hold only", 3: "under-water block only", 4: "H1b = under-water block + p50 pull", 5: "H1b-age = block after the p50 hold + p50 pull", 6: "H1 as stored (state reset per window)"}
+# (variant, block mode, pull kind): block 0 none, 2 = under water + alive, 3 = + oldest open position older than the coin's p50 hold; pull 0 none, 1 = p75 fade (H1), 2 = p50 hold. Variant 1 is the H1 kernel as landed (block until the fade).
+VAR = ((0, 0, 0), (1, 1, 1), (2, 0, 2), (3, 2, 0), (4, 2, 2), (5, 3, 2))
+SETTING = {0: 4, 1: 103, 2: 112, 3: 113, 4: 114, 5: 115}                             # setting ids written to the fills (4 = the v2 headline row, 103 = H1 as landed)
+NAMES = {0: "v2 (rule a)", 1: "H1 (as landed)", 2: "pull at p50 hold only", 3: "under-water block only", 4: "H1b = under-water block + p50 pull", 5: "H1b-age = block after the p50 hold + p50 pull"}
 FCOLS = wo.FCOLS + ("fade_ms", "tpull_ms", "n_open", "stack_ret_bps")
-REF_KIND = h1.REF_KIND
+REF_KIND = "mean"                                           # wick_h1.tape_arrays: the only reference of the landed H1
 PCAP = 50_000
 
 
@@ -47,7 +47,7 @@ def coin_job(job):
     retflag = np.nan_to_num(half, nan=1e9) <= lv.HALF_BACK_S
     buf = np.zeros((CAP, 15))
     NV = len(VAR)
-    bst = [np.zeros(4) for _ in range(NV)]
+    cbs = {var: np.full((2, 3), np.nan) for var, _, _ in VAR}               # the H1 kernel's block state carried across the coin's windows (variant 1)
     stk = [tuple(np.zeros(PCAP) for _ in range(5)) for _ in range(NV)]
     sti = [np.zeros(2, np.int64) for _ in range(NV)]
     st = wo.SETTINGS[wo.headline_id(0)]
@@ -101,7 +101,7 @@ def coin_job(job):
         lad = np.array(st["lad"][1], dtype=np.float64)
         mode, fi = wo.VARIANT[vf]
         f = st["fs"][fi]
-        for var, block, pull, reset in VAR:
+        for var, block, pull in VAR:
             tpv = tp if pull == 1 else (t50 if pull == 2 else np.nan)
             ps = stk[var]
             si = sti[var]
@@ -111,13 +111,14 @@ def coin_job(job):
             for a_ in ps:
                 a_[:kn_] = a_[:ns0][keep]
             si[0] = kn_
-            if reset:
-                bst[var][:] = 0.0                                # variant 6 = H1 as stored: the block starts empty in every window
-            n = hb.machines6(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, f, vf, lat, turn, twait, block, -1.0, t50, tpv, fstat, fthr, bst[var], ps[0], ps[1], ps[2], ps[3], ps[4], si, buf, 0)
-            if si[1]:
-                raise RuntimeError(f"position buffer overflow {int(si[1])}")
-            if not reset:
-                bst[var][2:4] = np.minimum(bst[var][2:4], float(t[-1]) + lat)       # a burst not faded by the end of the tape of the window is taken as ended there
+            if var == 1:
+                n = hk.machines5(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, f, vf, lat, turn, twait, 1, -1.0, tpv, fstat, fthr, cbs[var], buf, 0)
+                if n <= CAP:
+                    buf[:n, 13:15] = np.nan
+            else:
+                n = hb.machines6(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, f, vf, lat, turn, twait, block, t50, tpv, fstat, fthr, ps[0], ps[1], ps[2], ps[3], ps[4], si, buf, 0)
+                if si[1]:
+                    raise RuntimeError(f"position buffer overflow {int(si[1])}")
             if n > CAP:
                 raise RuntimeError(f"row buffer overflow {n}")
             if not n:

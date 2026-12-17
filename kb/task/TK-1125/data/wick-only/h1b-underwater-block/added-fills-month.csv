@@ -1,3 +1,6 @@
-coin,h1s_added_fills,h1s_added_usd,h1_added_fills,h1_added_usd,h1b_added_fills,h1b_added_usd,h1bage_added_fills,h1bage_added_usd
-AINUSDT,2,39.94,2,39.94,2,39.94,0.0,0.0
-QUSDT,2,-1.57,2,-1.57,2,-1.57,0.0,0.0
+coin,h1_added_fills,h1_added_usd,h1b_added_fills,h1b_added_usd,h1bage_added_fills,h1bage_added_usd
+AGTUSDT,2.0,-29.71,0.0,0.0,0.0,0.0
+AINUSDT,3.0,51.2,3.0,51.2,0.0,0.0
+BULLAUSDT,1.0,36.53,1.0,37.02,0.0,0.0
+QUSDT,5.0,-16.01,3.0,-10.5,0.0,0.0
+IRYSUSDT,0.0,0.0,1.0,43.85,0.0,0.0

@@ -6,10 +6,10 @@ v2 (setting 4) vs the stored v2 run: only in the stored,0.0
 v2 (setting 4) vs the stored v2 run: only in this run,0.0
 v2 (setting 4) vs the stored v2 run: max |net bps difference|,0.0
 v2 (setting 4) vs the stored v2 run: max |exit time difference| ms,0.0
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): stored fills",533.0
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): this run",533.0
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): matched on (coin, side, rung, entry time)",533.0
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): only in the stored",0.0
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): only in this run",0.0
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): max |net bps difference|",4.793946573045105e-09
-"H1 as stored (setting 103, state reset) vs the stored H1 median-ref run (csv, times to 12 digits): max |exit time difference| ms",0.0
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): stored fills",562.0
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): this run",562.0
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): matched on (coin, side, rung, entry time)",562.0
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): only in the stored",0.0
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): only in this run",0.0
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): max |net bps difference|",4.793946573045105e-09
+"H1 (setting 103) vs the stored H1 run as landed (csv, times to 12 digits): max |exit time difference| ms",0.0
