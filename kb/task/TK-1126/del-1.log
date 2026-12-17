@@ -1,0 +1,8 @@
+D01 removed=27 du_before=41.13G avail_now=108.8G paths: /data/tk1117/sets/g16cold /data/tk1117/sets/g16cold.gate.log /data/tk1117/sets/g16lean /data/tk1117/sets/g16lean.gate.log /data/tk1117/sets/g16modnc /data/tk1117/sets/g16modnc.gate.log /data/tk1117/sets/g16modwc /data/tk1117/sets/g16modwc.gate.log /data/tk1117/sets/g16warm /data/tk1117/sets/g16warm.
+D02 removed=4 du_before=4.58G avail_now=117.3G paths: /data/tk1117/rc-gate16 /data/tk1117/rc-gate4 /data/tk1117/rc-tA /data/tk1117/rc-tB
+D03 removed=1 du_before=2.76G avail_now=128.2G paths: /data/tk1117/work/u16
+D04 removed=1 du_before=0.24G avail_now=128.5G paths: /data/tk1117/prof
+D21 size-check OK local=9536000000 box=9536000000
+D21 removed=1 du_before=8.88G avail_now=138.3G paths: /data/chron/backup/chron-full-2026-12-13.sqlite
+D22 removed=1 du_before=7.01G avail_now=154.8G paths: /data/spot/klines
+worker 1 done 01:18:35 avail= 155G
