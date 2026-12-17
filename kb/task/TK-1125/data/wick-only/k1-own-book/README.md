@@ -63,7 +63,7 @@ Counts over the 56 coins with a fill in at least one variant (`counts-month.md`;
 ## Trades-tab layer `wk-k1`
 
 2 180 fills (entries 14.10–13.11.2026 — the month only, owner; 47 coins) of K1 exported by `wick_trades_export.py --layers k1` from the run dir `k1-own-book` (srv `/data/tk1125/wick-layers/src/k1-own-book`, written by `wick_k1_agg.py layer`): per-coin `k1_usd` reconciled to the cent before any write (max |page − csv| = 0.0 $; the csv keeps the exporter's name `per-coin-last-2-months.csv`, the file holds the month), $ to the cent 2 180 / 2 180, page sum = stored $ 2 180 / 2 180 (Σ $ 3 822.16, the page check, not a result), a tape print at the exact entry and exit ms 2 180 / 2 180; export 61 s (`export.log`). The other layers show 14.09–13.11; this one is one month.
-@@PUBLISHED@@
+**Published.** Before publishing the live `TR_RUNS` was read from the served `trades.js` (19 entries: base … h9; VERSION 20:48 UTC; `live-tr-runs-before-publish.txt`) and read again right before the upload (unchanged); the app was published with the same 19 + `wk-k1` (`publish.sh --no-restart` from `d0320109f`, md5 of all 20 files = the SHA); afterwards the served `TR_RUNS` has 20 entries, every earlier one kept in the same order, and `data/runs/wk-k1/trades/index.json`, `wk-h9`, `wk-h8` answer 200 (`#trades/wk-k1/0`). Master moved (the critic review landed) before the publish: merged into the branch, the registry (`wick_page_layers.json`, `wick_trades_export.LAYERS`, `LAYER_ORDER`, `App.tsx` `TR_RUNS`) = master + k1.
 
 ## Wall
 
