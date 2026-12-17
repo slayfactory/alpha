@@ -1,11 +1,11 @@
-family,settings,coins_with_a_later_episode,beat_own_base,equal,worse,coins_ge5_episodes,ge5_beat,ge5_equal,ge5_worse
-exit clock (close at once if not back within T),6,65,9,26,30,44,7,14,23
-exit clock with the side standing aside after a break exit,7,65,10,25,30,44,6,15,23
-exit target and hold,8,65,19,9,37,44,13,2,29
-stops,10,65,6,32,27,44,5,15,24
-ladder depth,5,68,35,1,32,49,23,0,26
-"Kalman gain / sigma window, ladder in its own sigma",8,75,39,3,33,54,27,0,27
-"arming gate (burst side, moving)",10,65,8,18,39,44,5,11,28
-re-arm of a rung,7,65,12,23,30,44,9,13,22
-return reaction,4,65,13,35,17,44,9,21,14
-cancel-and-exit,3,65,5,38,22,44,2,25,17
+family,settings,coins_with_a_later_episode,beat_own_base,equal,worse,null_p5,null_p50,null_p95,draws_at_least_observed,above_p95,coins_ge5_episodes,ge5_beat,ge5_equal,ge5_worse,ge5_null_p5,ge5_null_p50,ge5_null_p95,ge5_above_p95
+exit clock (close at once if not back within T),6,65,9,26,30,13.0,16.0,19.0,1000,False,44,7,14,23,10.0,13.0,16.0,False
+exit clock with the side standing aside after a break exit,7,65,10,25,30,13.0,16.0,19.0,1000,False,44,6,15,23,8.0,11.0,14.0,False
+exit target and hold,8,65,19,9,37,30.0,34.0,38.0,1000,False,44,13,2,29,22.0,25.0,29.0,False
+stops,10,65,6,32,27,9.0,12.0,16.0,1000,False,44,5,15,24,8.0,11.0,14.0,False
+ladder depth,5,68,35,1,32,40.0,43.0,47.0,1000,False,49,23,0,26,28.0,31.0,35.0,False
+"Kalman gain / sigma window, ladder in its own sigma",8,75,39,3,33,49.0,53.0,57.0,1000,False,54,27,0,27,36.0,40.0,45.0,False
+"arming gate (burst side, moving)",10,65,8,18,39,17.0,20.0,24.0,1000,False,44,5,11,28,12.0,15.0,19.0,False
+re-arm of a rung,7,65,12,23,30,15.0,19.0,22.0,1000,False,44,9,13,22,11.0,15.0,18.0,False
+return reaction,4,65,13,35,17,16.0,19.0,22.0,1000,False,44,9,21,14,11.0,14.0,17.0,False
+cancel-and-exit,3,65,5,38,22,7.0,9.0,12.0,1000,False,44,2,25,17,4.0,6.0,8.0,False

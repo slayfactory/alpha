@@ -1,100 +1,100 @@
-coin,episodes,fills_base,usd_base_all,later_episodes,usd_base_later,usd_chosen_later,later_up,later_down,chosen_for_the_last_episode,times_not_base,best_setting_over_all_episodes,usd_best_setting_over_all
-AINUSDT,22,567,551.002006809675,20,349.54972761059287,0.5425767414818097,1,4,base,5,arm only the burst side (the side of the last wick),290.8985024585688
-ESPORTSUSDT,22,453,675.7179905433171,20,681.0104096550147,776.3344527708697,4,16,arm only while the coin moves (60-s range >= 30 sigma),20,arm only while the coin moves (60-s range >= 30 sigma),817.6864960696918
-BULLAUSDT,21,293,577.6762606917214,19,448.927214105157,448.927214105157,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,462.94497801976223
-BRUSDT,18,244,1552.07572037792,16,1711.7194965805809,1336.4882136608142,1,6,base,7,arm only the burst side (the side of the last wick),1115.4617904006848
-SIRENUSDT,18,526,2319.0265439832974,16,2100.1750701972737,1728.3342576228285,0,1,base,1,arm only while the 60-s range >= 0.5 x the distance of rung 1,1949.5873102596522
-UAIUSDT,18,181,-263.7468733136312,16,-466.0089424038137,-442.1006702482003,5,9,burst side only and the 60-s range >= 3 x the coin's rest 60-s range,16,burst side only and the 60-s range >= 3 x the coin's rest 60-s range,-146.62741019585738
-AKEUSDT,17,535,936.2841845982807,15,886.2886584735664,525.0919174580026,2,10,arm only the burst side (the side of the last wick),13,arm only the burst side (the side of the last wick),1213.2937528773548
-SKYAIUSDT,17,599,703.2558494495958,15,529.3598204182418,510.81374920482995,5,5,arm only while the 60-s range >= 0.5 x the distance of rung 1,14,arm only while the 60-s range >= 0.5 x the distance of rung 1,714.7307896712063
-BLUAIUSDT,16,181,158.27298497035295,14,142.0216290114093,134.05980510828402,0,2,base,2,arm only while the 60-s range >= 1 x the distance of rung 1,193.55515132784626
-LABUSDT,15,133,178.92907828426144,13,466.3113679589539,258.1341457068398,2,9,arm only the burst side (the side of the last wick),13,arm only the burst side (the side of the last wick),441.0029380383187
-BTRUSDT,13,265,352.67674895109474,11,516.0471113184075,469.1478083587242,3,6,arm only the burst side (the side of the last wick),11,arm only the burst side (the side of the last wick),541.2717253147769
-AGTUSDT,11,143,70.17627194035155,9,49.83222620433021,-199.49494347722202,2,3,burst side only and moving (>= 30 sigma),6,burst side only and moving (>= 30 sigma),134.91577934062957
-EVAAUSDT,11,76,57.28722208421932,9,29.591042811410915,26.00046425753164,0,1,base,1,arm only while the coin moves (60-s range >= 60 sigma),51.48407958530748
-JCTUSDT,11,67,61.59542885433181,9,44.81990573455288,18.649028431889782,0,2,arm only the burst side (the side of the last wick),2,arm only the burst side (the side of the last wick),164.16190065888685
-TRADOORUSDT,11,187,946.1160450245981,9,403.3188021438996,403.3188021438996,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,855.6174402285866
-XNYUSDT,11,57,187.95650457817348,9,129.18583541194724,129.18583541194724,0,0,base,0,arm only the burst side (the side of the last wick),131.41727458771635
-BEATUSDT,10,54,-50.228447822335404,8,-59.14528142108573,-67.4125926899505,0,1,arm only the burst side (the side of the last wick),6,arm only the burst side (the side of the last wick),10.594233753428135
-CLOUSDT,10,71,264.8110655764139,8,243.5627066060789,243.5627066060789,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,249.79255167335134
-NAORISUSDT,10,82,320.0626280970702,8,236.33200414983364,210.97156213362237,0,1,base,1,arm only while the coin moves (60-s range >= 30 sigma),262.0172980856321
-PIPPINUSDT,10,111,7.181888954347869,8,-256.70779292037594,-256.70779292037594,0,0,base,0,arm only the burst side (the side of the last wick),21.99659394150541
-FHEUSDT,9,52,848.5757753541577,7,369.07017450737544,369.07017450737544,0,0,base,0,arm only the burst side (the side of the last wick),677.364891604296
-MUSDT,9,60,257.54530674068167,7,266.80234384665005,15.287054657091796,1,4,arm only while the 60-s range >= 0.5 x the distance of rung 1,5,arm only while the 60-s range >= 0.5 x the distance of rung 1,269.1225174626146
-ZEREBROUSDT,9,49,685.8583018243119,7,676.5767021276614,604.5328750963428,0,1,base,1,arm only while the 60-s range >= 0.5 x the distance of rung 1,390.73359392621967
-4USDT,8,37,130.32886030376756,6,74.61342791176139,67.4729284718362,1,3,arm only while the 60-s range >= 6 x the coin's rest 60-s range,5,arm only while the 60-s range >= 6 x the coin's rest 60-s range,159.15752799380664
-HUSDT,7,42,348.6908413204478,5,291.8903994512378,96.34568862203858,0,3,base,3,arm only the burst side (the side of the last wick),168.7472999394989
-PLAYUSDT,7,50,179.86525835466114,5,74.30897768636135,13.79949822238838,0,3,arm only while the 60-s range >= 0.5 x the distance of rung 1,4,arm only while the 60-s range >= 6 x the coin's rest 60-s range,180.8217742803202
-TAKEUSDT,7,58,-309.2535519919866,5,-82.84516998688125,0.0,2,3,arm only while the coin moves (60-s range >= 60 sigma),5,arm only while the coin moves (60-s range >= 60 sigma),0.0
-ARIAUSDT,6,461,209.18770567125628,4,577.6937882577981,140.421754020767,0,4,arm only while the 60-s range >= 6 x the coin's rest 60-s range,4,arm only while the 60-s range >= 1 x the distance of rung 1,231.63289987467158
-BANKUSDT,6,78,377.76526682916705,4,444.4026960971395,272.87840384537327,1,3,arm only while the coin moves (60-s range >= 60 sigma),4,arm only while the coin moves (60-s range >= 60 sigma),563.9805344539345
-BASUSDT,6,41,1.6982398499254465,4,25.55707235162348,-13.573574956461592,1,3,arm only while the coin moves (60-s range >= 60 sigma),4,arm only while the coin moves (60-s range >= 60 sigma),49.468901968421605
-BLESSUSDT,6,27,26.13244323456776,4,17.85391408193435,17.85391408193435,0,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,1,arm only while the 60-s range >= 1 x the distance of rung 1,64.54845904427901
-BROCCOLIF3BUSDT,6,74,316.36281027621493,4,274.60506817862574,256.59811615257723,0,2,base,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,241.93263338855832
-POWERUSDT,6,121,-417.78920810433726,4,-446.7320396698309,-586.3509715622536,1,2,burst side only and moving (>= 30 sigma),3,arm only the burst side (the side of the last wick),-153.0287483542594
-HANAUSDT,5,20,98.82902491309942,3,32.653440535250255,32.653440535250255,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,68.7111279423476
-ICNTUSDT,5,114,82.43476029104369,3,89.8579389857482,-43.87142378751227,1,2,arm only the burst side (the side of the last wick),3,arm only the burst side (the side of the last wick),29.546850215028655
-IRYSUSDT,5,46,533.0087739970946,3,530.6296478901256,284.54658057696054,0,3,arm only while the 60-s range >= 1 x the distance of rung 1,3,arm only while the 60-s range >= 1 x the distance of rung 1,544.8823541590555
-JELLYJELLYUSDT,5,17,89.03322480239949,3,10.53044252159846,10.53044252159846,0,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,3,arm only while the 60-s range >= 0.5 x the distance of rung 1,89.70142503061031
-LYNUSDT,5,74,313.42397541869144,3,132.88961678260324,114.81541597946159,0,1,base,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,310.6665815793538
-MYXUSDT,5,36,52.170497475518076,3,47.462867382243644,10.162968921106486,1,2,arm only while the 60-s range >= 6 x the coin's rest 60-s range,3,arm only while the 60-s range >= 6 x the coin's rest 60-s range,66.52389107146234
-PROMUSDT,5,46,26.86149294819821,3,10.100227654684064,12.836911507590024,2,1,arm only while the 60-s range >= 1 x the distance of rung 1,3,arm only while the coin moves (60-s range >= 30 sigma),63.65362651003173
-PTBUSDT,5,108,201.85331180829414,3,262.9872814773373,366.0585335515859,1,1,arm only the burst side (the side of the last wick),3,arm only the burst side (the side of the last wick),432.97394607319893
-SYNUSDT,5,100,131.18561173476417,3,76.00819942057561,76.00819942057561,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,93.6761665768388
-TACUSDT,5,44,577.195990004104,3,-131.6387252044747,-131.6387252044747,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,656.112141261119
-TAUSDT,5,28,78.01270362076146,3,19.925476427365876,4.328228116008303,0,1,base,1,arm only the burst side (the side of the last wick),71.76215791785032
-DEXEUSDT,4,185,133.62759194031355,2,-100.52121989498278,-108.39808574621912,0,1,base,1,arm only the burst side (the side of the last wick),310.1423530498373
-EPICUSDT,4,130,137.29586519349058,2,318.3211430991298,152.23250333862592,0,2,arm only the burst side (the side of the last wick),2,arm only the burst side (the side of the last wick),268.80011356700015
-HEIUSDT,4,12,29.569544321038073,2,9.338218787625978,9.338218787625978,0,0,base,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,24.64441165281474
-HEMIUSDT,4,408,198.799553705432,2,51.48725147650099,51.48725147650099,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,170.58060447002094
-KOMAUSDT,4,39,364.26408062985973,2,365.2215253684959,128.87936940007276,0,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,366.8853786316781
-NFPUSDT,4,176,-73.37845804678213,2,-157.4034879664706,-157.4034879664706,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,170.38570273779928
-QUSDT,4,136,127.82248836945499,2,132.47033826570927,99.90387723023262,1,1,arm only the burst side (the side of the last wick),2,arm only the burst side (the side of the last wick),440.58226282850296
-SWARMSUSDT,4,110,187.96793401797578,2,-92.111803898208,-131.92052452712875,0,2,arm only while the coin moves (60-s range >= 30 sigma),2,arm only while the coin moves (60-s range >= 30 sigma),245.33451828256534
-TLMUSDT,4,31,18.64634327265496,2,-17.04135604356626,-15.05903846191233,1,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,44.75971848154755
-TRUTHUSDT,4,38,61.32848733442352,2,76.72167106241801,-104.18685039920982,0,2,arm only while the coin moves (60-s range >= 60 sigma),2,arm only while the coin moves (60-s range >= 60 sigma),51.64837771904138
-1000RATSUSDT,3,11,-19.68423013882391,1,-9.014058133035217,0.0,1,0,arm only while the coin moves (60-s range >= 30 sigma),1,arm only while the coin moves (60-s range >= 30 sigma),20.913837531468317
-AIOTUSDT,3,27,325.6340730691959,1,105.10710854670515,103.89910766857528,0,1,arm only while the 60-s range >= 1 x the distance of rung 1,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,375.1963179149565
-ARCUSDT,3,10,113.58185364297572,1,1.9701119862169907,1.9701119862169907,0,0,base,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,105.81645706646984
-BARDUSDT,3,36,-31.191628494226237,1,3.2483962355534928,0.0,0,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,10.562458402007097
-ONEUSDT,3,94,22.048994991029293,1,1.90020678888953,1.90020678888953,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),7.5236735677565445
-RESOLVUSDT,3,17,42.97780486405727,1,6.172581628210678,6.172581628210678,0,0,base,0,arm only the burst side (the side of the last wick),25.890435676507
-TUTUSDT,3,62,170.69499576202193,1,43.7007005680634,27.259336067456417,0,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,288.4631667336837
-USELESSUSDT,3,26,25.21110844217324,1,-2.0317144251082424,1.4849878667611707,1,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,53.40346302599429
-VELVETUSDT,3,15,84.46700319141166,1,12.753260234413737,-0.9032411795682126,0,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,122.2971446869821
-XPINUSDT,3,10,10.370359257912721,1,10.978598382749267,0.0,0,1,arm only the burst side (the side of the last wick),1,arm only while the 60-s range >= 0.5 x the distance of rung 1,4.431465636307567
-币安人生USDT,3,7,47.3018249234863,1,25.88786832042113,25.88786832042113,0,0,base,0,arm only the burst side (the side of the last wick),28.675885164742795
-ACTUSDT,2,4,26.631860560355783,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,24.844133657215124
-AIOUSDT,2,16,-7.668369500248659,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0
-APRUSDT,2,15,-111.3133438883433,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0
-ASRUSDT,2,7,-40.029188214379644,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),6.187860485861766
-BUSDT,2,39,59.75085603366581,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,51.746638075623196
-CUSDT,2,8,-22.507856520936105,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0
-MITOUSDT,2,3,-5.281525325333638,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0
-ONGUSDT,2,26,14.180225373597622,0,0.0,0.0,0,0,base,0,burst side only and the 60-s range >= 1 x the distance of rung 1,20.893070366344627
-RIFUSDT,2,13,-13.289101938889914,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0
-SCRUSDT,2,7,-3.7484455277680366,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,7.200782713471077
-SOPHUSDT,2,4,30.824245376294044,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,30.824245376294044
-TOWNSUSDT,2,9,29.178125137123253,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,31.832425522234637
-TSTUSDT,2,10,-56.33995955998586,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,-15.447862736861765
-UBUSDT,2,80,81.2624640655649,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),61.555694473960784
-VANRYUSDT,2,13,59.89714445544188,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,56.349412996724865
-VICUSDT,2,5,14.913841569429058,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,16.956455507773725
-ZILUSDT,2,10,-22.761778701922744,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0
-1000000BOBUSDT,1,6,-29.2568101154574,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0
-AERGOUSDT,1,1,-0.49970059880244105,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0
-ALLOUSDT,1,3,5.342568137525824,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),5.342568137525824
-AVAAIUSDT,1,6,37.72255325688167,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,27.095307360937777
-BANUSDT,1,3,5.923037587992878,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),5.923037587992878
-COAIUSDT,1,2,3.9509037772596276,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),3.9509037772596276
-CTSIUSDT,1,1,1.8974898125509243,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),1.8974898125509243
-GTCUSDT,1,2,-8.787254117678561,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),0.0
-HMSTRUSDT,1,1,-3.4478469750889498,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),0.0
-LIGHTUSDT,1,4,-8.816980930683417,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),69.22588660934568
-LSKUSDT,1,4,32.48436304608835,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),32.48436304608835
-LUMIAUSDT,1,1,-22.273225076895294,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0
-NILUSDT,1,5,48.76634810559523,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,48.92294549400894
-PIXELUSDT,1,3,-7.906172386220023,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0
-PORTALUSDT,1,2,0.35989085427086204,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),0.18134962805523874
-SCRTUSDT,1,10,187.1447505070268,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),188.96409987760816
-STORJUSDT,1,22,67.14395562671712,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),110.8466731343291
+coin,episodes,fills_base,usd_base_all,later_episodes,usd_base_later,usd_chosen_later,later_up,later_down,chosen_for_the_last_episode,times_not_base,best_setting_over_all_episodes,usd_best_setting_over_all,usd_chosen_later_unguarded,choice_changed_by_guard,fills_removed
+AINUSDT,22,567,551.002006809675,20,349.54972761059287,0.5425767414818097,1,4,base,5,arm only the burst side (the side of the last wick),290.8985024585688,0.5425767414818097,0,0
+ESPORTSUSDT,22,453,675.7179905433171,20,681.0104096550147,776.3344527708697,4,16,arm only while the coin moves (60-s range >= 30 sigma),20,arm only while the coin moves (60-s range >= 30 sigma),817.6864960696918,776.3344527708697,0,0
+BULLAUSDT,21,293,577.6762606917214,19,448.927214105157,448.927214105157,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,462.94497801976223,448.927214105157,0,0
+BRUSDT,18,244,1552.07572037792,16,1711.7194965805809,1336.4882136608142,1,6,base,7,arm only the burst side (the side of the last wick),1115.4617904006848,1336.4882136608142,0,0
+SIRENUSDT,18,526,2319.0265439832974,16,2100.1750701972737,1728.3342576228285,0,1,base,1,arm only while the 60-s range >= 0.5 x the distance of rung 1,1949.5873102596522,1728.3342576228285,0,0
+UAIUSDT,18,181,-263.7468733136312,16,-466.0089424038137,-442.1006702482003,5,9,burst side only and the 60-s range >= 3 x the coin's rest 60-s range,16,burst side only and the 60-s range >= 3 x the coin's rest 60-s range,-146.62741019585738,-442.1006702482003,0,0
+AKEUSDT,17,535,936.2841845982807,15,886.2886584735664,525.0919174580026,2,10,arm only the burst side (the side of the last wick),13,arm only the burst side (the side of the last wick),1213.2937528773548,525.0919174580026,0,0
+SKYAIUSDT,17,599,703.2558494495958,15,529.3598204182418,510.81374920482995,5,5,arm only while the 60-s range >= 0.5 x the distance of rung 1,14,arm only while the 60-s range >= 0.5 x the distance of rung 1,714.7307896712063,510.81374920482995,0,0
+BLUAIUSDT,16,181,158.27298497035295,14,142.0216290114093,134.05980510828402,0,2,base,2,arm only while the 60-s range >= 1 x the distance of rung 1,193.55515132784626,134.05980510828402,0,0
+LABUSDT,15,133,178.92907828426144,13,466.3113679589539,258.1341457068398,2,9,arm only the burst side (the side of the last wick),13,arm only the burst side (the side of the last wick),441.0029380383187,258.1341457068398,0,0
+BTRUSDT,13,265,352.67674895109474,11,516.0471113184075,469.1478083587242,3,6,arm only the burst side (the side of the last wick),11,arm only the burst side (the side of the last wick),541.2717253147769,469.1478083587242,0,0
+AGTUSDT,11,143,70.17627194035155,9,49.83222620433021,-199.49494347722202,2,3,burst side only and moving (>= 30 sigma),6,burst side only and moving (>= 30 sigma),134.91577934062957,-199.49494347722202,0,0
+EVAAUSDT,11,76,57.28722208421932,9,29.591042811410915,26.00046425753164,0,1,base,1,arm only while the coin moves (60-s range >= 60 sigma),51.48407958530748,26.00046425753164,0,0
+JCTUSDT,11,67,61.59542885433181,9,44.81990573455288,18.649028431889782,0,2,arm only the burst side (the side of the last wick),2,arm only the burst side (the side of the last wick),164.16190065888685,18.649028431889782,0,0
+TRADOORUSDT,11,187,946.1160450245981,9,403.3188021438996,403.3188021438996,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,855.6174402285866,403.3188021438996,0,0
+XNYUSDT,11,57,187.95650457817348,9,129.18583541194724,129.18583541194724,0,0,base,0,arm only the burst side (the side of the last wick),131.41727458771635,129.18583541194724,0,0
+BEATUSDT,10,54,-50.228447822335404,8,-59.14528142108573,-67.4125926899505,0,1,arm only the burst side (the side of the last wick),6,arm only the burst side (the side of the last wick),10.594233753428135,-67.4125926899505,0,0
+CLOUSDT,10,71,264.8110655764139,8,243.5627066060789,243.5627066060789,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,249.79255167335134,243.5627066060789,0,0
+NAORISUSDT,10,82,320.0626280970702,8,236.33200414983364,210.97156213362237,0,1,base,1,arm only while the coin moves (60-s range >= 30 sigma),262.0172980856321,210.97156213362237,0,0
+PIPPINUSDT,10,111,7.181888954347869,8,-256.70779292037594,-256.70779292037594,0,0,base,0,arm only the burst side (the side of the last wick),21.99659394150541,-256.70779292037594,0,0
+FHEUSDT,9,52,848.5757753541577,7,369.07017450737544,369.07017450737544,0,0,base,0,arm only the burst side (the side of the last wick),677.364891604296,369.07017450737544,0,0
+MUSDT,9,60,257.54530674068167,7,266.80234384665005,15.287054657091796,1,4,arm only while the 60-s range >= 0.5 x the distance of rung 1,5,arm only while the 60-s range >= 0.5 x the distance of rung 1,269.1225174626146,15.287054657091796,0,0
+ZEREBROUSDT,9,49,685.8583018243119,7,676.5767021276614,604.5328750963428,0,1,base,1,arm only while the 60-s range >= 0.5 x the distance of rung 1,390.73359392621967,604.5328750963428,0,0
+4USDT,8,37,130.32886030376756,6,74.61342791176139,67.4729284718362,1,3,arm only while the 60-s range >= 6 x the coin's rest 60-s range,5,arm only while the 60-s range >= 6 x the coin's rest 60-s range,159.15752799380664,67.4729284718362,0,0
+HUSDT,7,42,348.6908413204478,5,291.8903994512378,96.34568862203858,0,3,base,3,arm only the burst side (the side of the last wick),168.7472999394989,96.34568862203858,0,0
+PLAYUSDT,7,50,179.86525835466114,5,74.30897768636135,13.79949822238838,0,3,arm only while the 60-s range >= 0.5 x the distance of rung 1,4,arm only while the 60-s range >= 6 x the coin's rest 60-s range,180.8217742803202,13.79949822238838,0,0
+TAKEUSDT,7,58,-309.2535519919866,5,-82.84516998688125,0.0,2,3,arm only while the coin moves (60-s range >= 60 sigma),5,arm only while the coin moves (60-s range >= 60 sigma),0.0,0.0,0,0
+ARIAUSDT,6,461,209.18770567125628,4,577.6937882577981,140.421754020767,0,4,arm only while the 60-s range >= 6 x the coin's rest 60-s range,4,arm only while the 60-s range >= 1 x the distance of rung 1,231.63289987467158,140.421754020767,0,0
+BANKUSDT,6,78,377.76526682916705,4,444.4026960971395,272.87840384537327,1,3,arm only while the coin moves (60-s range >= 60 sigma),4,arm only while the coin moves (60-s range >= 60 sigma),563.9805344539345,272.87840384537327,0,0
+BASUSDT,6,41,1.6982398499254465,4,25.55707235162348,-13.573574956461592,1,3,arm only while the coin moves (60-s range >= 60 sigma),4,arm only while the coin moves (60-s range >= 60 sigma),49.468901968421605,-13.573574956461592,0,0
+BLESSUSDT,6,27,26.13244323456776,4,17.85391408193435,17.85391408193435,0,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,1,arm only while the 60-s range >= 1 x the distance of rung 1,64.54845904427901,17.85391408193435,0,0
+BROCCOLIF3BUSDT,6,74,316.36281027621493,4,274.60506817862574,256.59811615257723,0,2,base,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,241.93263338855832,256.59811615257723,0,0
+POWERUSDT,6,121,-417.78920810433726,4,-446.7320396698309,-586.3509715622536,1,2,burst side only and moving (>= 30 sigma),3,arm only the burst side (the side of the last wick),-153.0287483542594,-586.3509715622536,0,0
+HANAUSDT,5,20,98.82902491309942,3,32.653440535250255,32.653440535250255,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,68.7111279423476,32.653440535250255,0,0
+ICNTUSDT,5,114,82.43476029104369,3,89.8579389857482,-43.87142378751227,1,2,arm only the burst side (the side of the last wick),3,arm only the burst side (the side of the last wick),29.546850215028655,-43.87142378751227,0,0
+IRYSUSDT,5,46,533.0087739970946,3,530.6296478901256,284.54658057696054,0,3,arm only while the 60-s range >= 1 x the distance of rung 1,3,arm only while the 60-s range >= 1 x the distance of rung 1,544.8823541590555,284.54658057696054,0,0
+JELLYJELLYUSDT,5,17,89.03322480239949,3,10.53044252159846,10.53044252159846,0,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,3,arm only while the 60-s range >= 0.5 x the distance of rung 1,89.70142503061031,10.53044252159846,0,0
+LYNUSDT,5,74,313.42397541869144,3,132.88961678260324,114.81541597946159,0,1,base,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,310.6665815793538,114.81541597946159,0,0
+MYXUSDT,5,36,52.170497475518076,3,47.462867382243644,10.162968921106486,1,2,arm only while the 60-s range >= 6 x the coin's rest 60-s range,3,arm only while the 60-s range >= 6 x the coin's rest 60-s range,66.52389107146234,10.162968921106486,0,0
+PROMUSDT,5,46,26.86149294819821,3,10.100227654684064,12.836911507590024,2,1,arm only while the 60-s range >= 1 x the distance of rung 1,3,arm only while the coin moves (60-s range >= 30 sigma),63.65362651003173,12.836911507590024,0,0
+PTBUSDT,5,108,201.85331180829414,3,262.9872814773373,366.0585335515859,1,1,arm only the burst side (the side of the last wick),3,arm only the burst side (the side of the last wick),432.97394607319893,366.0585335515859,0,0
+SYNUSDT,5,100,131.18561173476417,3,76.00819942057561,76.00819942057561,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,93.6761665768388,76.00819942057561,0,0
+TACUSDT,5,44,577.195990004104,3,-131.6387252044747,-131.6387252044747,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,656.112141261119,-131.6387252044747,0,0
+TAUSDT,5,28,78.01270362076146,3,19.925476427365876,4.328228116008303,0,1,base,1,arm only the burst side (the side of the last wick),71.76215791785032,4.328228116008303,0,0
+DEXEUSDT,4,185,133.62759194031355,2,-100.52121989498278,-108.39808574621912,0,1,base,1,arm only the burst side (the side of the last wick),310.1423530498373,-108.39808574621912,0,0
+EPICUSDT,4,130,137.29586519349058,2,318.3211430991298,152.23250333862592,0,2,arm only the burst side (the side of the last wick),2,arm only the burst side (the side of the last wick),268.80011356700015,152.23250333862592,0,0
+HEIUSDT,4,12,29.569544321038073,2,9.338218787625978,9.338218787625978,0,0,base,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,24.64441165281474,9.338218787625978,0,0
+HEMIUSDT,4,408,198.799553705432,2,51.48725147650099,51.48725147650099,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,170.58060447002094,51.48725147650099,0,0
+KOMAUSDT,4,39,364.26408062985973,2,365.2215253684959,128.87936940007276,0,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,366.8853786316781,128.87936940007276,0,0
+NFPUSDT,4,176,-73.37845804678213,2,-157.4034879664706,-157.4034879664706,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,170.38570273779928,-157.4034879664706,0,0
+QUSDT,4,136,127.82248836945499,2,132.47033826570927,99.90387723023262,1,1,arm only the burst side (the side of the last wick),2,arm only the burst side (the side of the last wick),440.58226282850296,99.90387723023262,0,0
+SWARMSUSDT,4,110,187.96793401797578,2,-92.111803898208,-131.92052452712875,0,2,arm only while the coin moves (60-s range >= 30 sigma),2,arm only while the coin moves (60-s range >= 30 sigma),245.33451828256534,-131.92052452712875,0,0
+TLMUSDT,4,31,18.64634327265496,2,-17.04135604356626,-15.05903846191233,1,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,2,arm only while the 60-s range >= 0.5 x the distance of rung 1,44.75971848154755,-15.05903846191233,0,0
+TRUTHUSDT,4,38,61.32848733442352,2,76.72167106241801,-104.18685039920982,0,2,arm only while the coin moves (60-s range >= 60 sigma),2,arm only while the coin moves (60-s range >= 60 sigma),51.64837771904138,-104.18685039920982,0,0
+1000RATSUSDT,3,11,-19.68423013882391,1,-9.014058133035217,0.0,1,0,arm only while the coin moves (60-s range >= 30 sigma),1,arm only while the coin moves (60-s range >= 30 sigma),20.913837531468317,0.0,0,0
+AIOTUSDT,3,27,325.6340730691959,1,105.10710854670515,103.89910766857528,0,1,arm only while the 60-s range >= 1 x the distance of rung 1,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,375.1963179149565,103.89910766857528,0,0
+ARCUSDT,3,10,113.58185364297572,1,1.9701119862169907,1.9701119862169907,0,0,base,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,105.81645706646984,1.9701119862169907,0,0
+BARDUSDT,3,36,-31.191628494226237,1,3.2483962355534928,0.0,0,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,10.562458402007097,0.0,0,0
+ONEUSDT,3,94,22.048994991029293,1,1.90020678888953,1.90020678888953,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),7.5236735677565445,1.90020678888953,0,0
+RESOLVUSDT,3,17,42.97780486405727,1,6.172581628210678,6.172581628210678,0,0,base,0,arm only the burst side (the side of the last wick),25.890435676507,6.172581628210678,0,0
+TUTUSDT,3,62,170.69499576202193,1,43.7007005680634,27.259336067456417,0,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,288.4631667336837,27.259336067456417,0,0
+USELESSUSDT,3,26,25.21110844217324,1,-2.0317144251082424,1.4849878667611707,1,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,1,arm only while the 60-s range >= 6 x the coin's rest 60-s range,53.40346302599429,1.4849878667611707,0,0
+VELVETUSDT,3,15,84.46700319141166,1,12.753260234413737,-0.9032411795682126,0,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,1,arm only while the 60-s range >= 3 x the coin's rest 60-s range,122.2971446869821,-0.9032411795682126,0,0
+XPINUSDT,3,10,10.370359257912721,1,10.978598382749267,0.0,0,1,arm only the burst side (the side of the last wick),1,arm only while the 60-s range >= 0.5 x the distance of rung 1,4.431465636307567,0.0,0,0
+币安人生USDT,3,7,47.3018249234863,1,25.88786832042113,25.88786832042113,0,0,base,0,arm only the burst side (the side of the last wick),28.675885164742795,25.88786832042113,0,0
+ACTUSDT,2,4,26.631860560355783,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,24.844133657215124,0.0,0,0
+AIOUSDT,2,16,-7.668369500248659,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0,0.0,0,0
+APRUSDT,2,15,-111.3133438883433,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0,0.0,0,0
+ASRUSDT,2,7,-40.029188214379644,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),6.187860485861766,0.0,0,0
+BUSDT,2,39,59.75085603366581,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,51.746638075623196,0.0,0,0
+CUSDT,2,8,-22.507856520936105,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0,0.0,0,0
+MITOUSDT,2,3,-5.281525325333638,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0,0.0,0,0
+ONGUSDT,2,26,14.180225373597622,0,0.0,0.0,0,0,base,0,burst side only and the 60-s range >= 1 x the distance of rung 1,20.893070366344627,0.0,0,0
+RIFUSDT,2,13,-13.289101938889914,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0,0.0,0,0
+SCRUSDT,2,7,-3.7484455277680366,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,7.200782713471077,0.0,0,0
+SOPHUSDT,2,4,30.824245376294044,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 3 x the coin's rest 60-s range,30.824245376294044,0.0,0,0
+TOWNSUSDT,2,9,29.178125137123253,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,31.832425522234637,0.0,0,0
+TSTUSDT,2,10,-56.33995955998586,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 1 x the distance of rung 1,-15.447862736861765,0.0,0,0
+UBUSDT,2,80,81.2624640655649,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),61.555694473960784,0.0,0,0
+VANRYUSDT,2,13,59.89714445544188,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,56.349412996724865,0.0,0,0
+VICUSDT,2,5,14.913841569429058,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,16.956455507773725,0.0,0,0
+ZILUSDT,2,10,-22.761778701922744,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0,0.0,0,0
+1000000BOBUSDT,1,6,-29.2568101154574,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0,0.0,0,0
+AERGOUSDT,1,1,-0.49970059880244105,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 60 sigma),0.0,0.0,0,0
+ALLOUSDT,1,3,5.342568137525824,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),5.342568137525824,0.0,0,0
+AVAAIUSDT,1,6,37.72255325688167,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 0.5 x the distance of rung 1,27.095307360937777,0.0,0,0
+BANUSDT,1,3,5.923037587992878,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),5.923037587992878,0.0,0,0
+COAIUSDT,1,2,3.9509037772596276,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),3.9509037772596276,0.0,0,0
+CTSIUSDT,1,1,1.8974898125509243,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),1.8974898125509243,0.0,0,0
+GTCUSDT,1,2,-8.787254117678561,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),0.0,0.0,0,0
+HMSTRUSDT,1,1,-3.4478469750889498,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),0.0,0.0,0,0
+LIGHTUSDT,1,4,-8.816980930683417,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),69.22588660934568,0.0,0,0
+LSKUSDT,1,4,32.48436304608835,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),32.48436304608835,0.0,0,0
+LUMIAUSDT,1,1,-22.273225076895294,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0,0.0,0,0
+NILUSDT,1,5,48.76634810559523,0,0.0,0.0,0,0,base,0,arm only while the 60-s range >= 6 x the coin's rest 60-s range,48.92294549400894,0.0,0,0
+PIXELUSDT,1,3,-7.906172386220023,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),0.0,0.0,0,0
+PORTALUSDT,1,2,0.35989085427086204,0,0.0,0.0,0,0,base,0,arm only the burst side (the side of the last wick),0.18134962805523874,0.0,0,0
+SCRTUSDT,1,10,187.1447505070268,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),188.96409987760816,0.0,0,0
+STORJUSDT,1,22,67.14395562671712,0,0.0,0.0,0,0,base,0,arm only while the coin moves (60-s range >= 30 sigma),110.8466731343291,0.0,0,0
