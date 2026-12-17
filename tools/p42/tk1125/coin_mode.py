@@ -340,6 +340,13 @@ def task(cb):
     take = admit_sets(allowed)
     res = dict(cb=cb, nclass=int(allowed.sum()))
     res["S"] = {nm: rowstat(sample_S(nm), take, allowed) for nm in SAMPLES}
+    wm = smask("W", F["set"], F["day"])
+    d412 = day_idx("2026-12-04")
+    isb = F["sym"] == "BULLAUSDT"
+    res["LO"] = {}
+    for tag, m in (("W as read", wm), ("without 04.12", wm & (F["day"] != d412)), ("without BULLAUSDT", wm & ~isb), ("without both", wm & (F["day"] != d412) & ~isb)):
+        mm = take & m
+        res["LO"][tag] = (int(mm.sum()), float(F["B"][mm].mean()) if mm.any() else None, float(F["B"][mm].sum()))
     ms = {}
     for mk in MONTHS:
         ms[mk] = rowstat(month_S(mk), take, allowed)
@@ -509,6 +516,19 @@ def sec_null(nu, held_obs, md):
     return out + "\n"
 
 
+def sec_leaveout(w, R, md):
+    w("The window W with its two tail events left out (the fall of 04.12.2026 and the coin BULLAUSDT, both named by the turbo-critic's reading; cap 25 applied before the leave-out; fills · line B a fill · B sum), column = " + MODE_NAME[md] + ":\n\n")
+    w("| L | row | W as read | without 04.12 | without BULLAUSDT | without both |\n|---|---|---|---|---|---|\n")
+    for L in LS:
+        for lab_, cb in [("all fills", ALL)] + [(f"column {xl(c_[2])}", c_) for c_ in cbs_of(md, L)]:
+            cells = []
+            for tag in ("W as read", "without 04.12", "without BULLAUSDT", "without both"):
+                n_, b_, s_ = R[cb]["LO"][tag]
+                cells.append("0" if n_ == 0 else f"{n_} · {b_:+.2f} $ · {s_:+,.0f} $")
+            w(f"| {L} | {lab_} | " + " | ".join(cells) + " |\n")
+    w("\n")
+
+
 def mstart(mk):
     return max(0, (_date(mk[0], mk[1], 1) - STORE0).days)
 
@@ -657,6 +677,8 @@ def report(cache, out_md, jobs):
         w(pre(3) + f"The reading rule evaluated (line B a fill under the cap: row X minus the row «none» of the same L, in H1c / a / W), column = {MODE_NAME[md]}\n\n")
         held[md] = sec_rule(w, R, md)
         w(sec_null(NU[md], held[md], md))
+        if md == "count":
+            sec_leaveout(w, R, md)
         w(pre(4) + f"Month by month (13 calendar months 12.2025 – 12.2026, all stored sets; cap 25; line B at 500 $; † = the history of the month is shorter than L days), column = {MODE_NAME[md]}\n\n")
         w("Cell: fills · B sum · B a fill · label of the registered rule on that month (the 90 % intervals of the month's coin-days and dates). 12.2025 = 12 – 31.12, 12.2026 = 1 – 13.12.\n\n")
         sec_months(w, R, md, cells=(md == "count"))
