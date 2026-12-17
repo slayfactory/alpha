@@ -1,0 +1,4 @@
+reading,A (564 bursts),B (104 bursts),C (1441 bursts)
+v0 resting: a fill within 2 s of the extreme,441,20,751
+v5 touch-fill: a fill within 2 s of the extreme,441,19,754
+v2 virtual: the entry 0 - 10 s after the extreme,389,20,567
