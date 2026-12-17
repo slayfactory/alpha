@@ -529,6 +529,33 @@ def reading_tables(outd, base, results, frozen, names, groups, LV, LVF, changes,
            f"\nrule total - base total = the change on the same fills - the base-only $ (lost) + the rule-only $ (`check` = 0). The `break exit` of the 'side stands aside' filter counts every time-out exit, including {len(brk)} time-outs above zero ({brk['usd'].sum():+,.0f} $) of the base; "
            f"the side stays aside to the end of the armed window (a window is at most 120 min: median {float(wl_ms.median()):.0f} min, quartiles {float(wl_ms.quantile(.25)):.0f} / {float(wl_ms.quantile(.75)):.0f}), with the fills entered before the break exit kept."]
     open(f"{outd}/reading-frozen.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    # ---- per coin (owner 17.12: «в рамках одной монеты смотрим стратегию»; no total over coins as the headline): one row per coin and family of settings, the setting chosen on the coin's EARLIER episodes read on its LATER ones
+    os.makedirs(f"{outd}/per-coin", exist_ok=True)
+    pcm = ["# TK-1125 levers PER COIN, FROZEN variant column (seen data 12.12.2025 - 13.11.2026, measured; nothing registered)\n",
+           "Owner (17.12.2026): «в рамках одной монеты смотрим стратегию» · «не приводить средние числа». One row per coin; coins with at least 5 episodes with a fill first (the rest are in the csv). An EPISODE = a chain of catalogue wicks of the coin armed 24 h "
+           "(the unit of the casebook), counted when the base or any setting of the family has a fill in it. For each episode from the third on, the setting is chosen from the coin's EARLIER episodes only (the largest sum of $ over them, the base if none beats it), "
+           "and its $ in this episode is read against the base's $ in the same episode: `usd_chosen_later` against `usd_base_later`. `usd_base_all` = the coin's base over all its episodes. No pooled mean is a result; the one cross-coin line is a count.\n"]
+    summ = []
+    for fam, prefixes in rd.FAMILIES:
+        rules = rd.family_rules(frozen, names, prefixes)
+        if not rules:
+            continue
+        df, P = rd.per_coin_family(base, rules)
+        fn = fam.split(" (")[0].split(" /")[0].replace(" ", "-").replace(",", "")
+        df.to_csv(f"{outd}/per-coin/{fn}.csv", index=False)
+        P.to_csv(f"{outd}/per-coin/{fn}-episodes.csv")
+        a, b = rd.per_coin_summary(df)
+        summ.append(dict(family=fam, settings=len(rules), coins_with_a_later_episode=a[3], beat_own_base=a[0], equal=a[1], worse=a[2], coins_ge5_episodes=b[3], ge5_beat=b[0], ge5_equal=b[1], ge5_worse=b[2]))
+        pcm.append(f"\n## {fam}\n")
+        pcm.append("Settings: " + "; ".join(n for n, _ in rules) + ".\n")
+        pcm.append(f"Coins where the setting chosen on the coin's earlier episodes beat the coin's own base on its later episodes: {a[0]} of {a[3]} (equal {a[1]}, worse {a[2]}); of the coins with at least 5 episodes {b[0]} of {b[3]} (equal {b[1]}, worse {b[2]}).\n")
+        cols = ["coin", "episodes", "fills_base", "usd_base_all", "later_episodes", "usd_base_later", "usd_chosen_later", "later_up", "later_down", "chosen_for_the_last_episode", "times_not_base", "best_setting_over_all_episodes", "usd_best_setting_over_all"]
+        pcm.append(ag.md(df[df["episodes"] >= rd.MIN_EPISODES][cols], 0))
+    SM = pd.DataFrame(summ)
+    SM.to_csv(f"{outd}/per-coin/summary.csv", index=False)
+    pcm.insert(2, "## The cross-coin counts (coins where the setting chosen on the coin's own earlier episodes beat the coin's base on its later episodes)\n\n" + ag.md(SM, 0) + "\n")
+    open(f"{outd}/per-coin.md", "w", encoding="utf-8").write("\n".join(pcm) + "\n")
+    print(SM.to_string(), flush=True)
     print(t1.to_string(), flush=True)
     print(wt.to_string(), flush=True)
     print(ht.to_string(), flush=True)

@@ -146,3 +146,84 @@ def coin_clock_lines(W):
     q5 = np.nanquantile(r50[r50 < 600_000], [0.25, 0.5, 0.75]) / 1000.0 if (r50 < 600_000).any() else [np.nan] * 3
     return dict(windows=len(A), windows_with_a_rule=int(have.sum()), p50_at_floor=int((r50 <= 1000.0).sum()), p50_q=q5.tolist() if hasattr(q5, "tolist") else list(q5), p90_q=q.tolist() if hasattr(q, "tolist") else list(q),
                 p90_at_600=int((r90 >= 600_000).sum()), p50_at_600=int((r50 >= 600_000).sum()))
+
+
+# ---------------------------------------------------------------------------------------------- per coin (owner 17.12: «в рамках одной монеты смотрим стратегию», no totals over coins as the headline)
+FAMILIES = (
+    ("exit clock (close at once if not back within T)", ("exit at 1 s if not back", "exit at 3 s if not back", "exit at 10 s if not back", "exit at 30 s if not back", "exit at the coin's own p50 return time", "exit at the coin's own p90 return time")),
+    ("exit clock with the side standing aside after a break exit", ("base (600-s time-out) + the side stands aside after a break exit", "exit at 1 s if not back + the side stands aside after a break exit", "exit at 3 s if not back + the side stands aside after a break exit",
+                                                                     "exit at 10 s if not back + the side stands aside after a break exit", "exit at 30 s if not back + the side stands aside after a break exit",
+                                                                     "exit at the coin's own p50 return time + the side stands aside after a break exit", "exit at the coin's own p90 return time + the side stands aside after a break exit")),
+    ("exit target and hold", ("exit to the centre", "exit half way", "exit fixed 50 bps", "exit fixed 100 bps", "exit fixed 200 bps", "time-out 30 s", "time-out 120 s", "exit target on the live centre")),
+    ("stops", ("hard stop 4 sigma", "hard stop 8 sigma", "hard stop 16 sigma", "price stop 1 x", "price stop 2 x", "side stop at 1.25", "side stop at 1.5 x the depth of the deepest rung (from", "side stop at 1.5 x the deepest rung")),
+    ("ladder depth", ("ladder x0.75", "ladder x1.25", "ladder x1.5", "deepest 3 rungs only", "shallowest 3 rungs only")),
+    ("Kalman gain / sigma window, ladder in its own sigma", ("Kalman gain 0.02 / sigma window 600 s, ladder", "Kalman gain 0.02 / sigma window 1800 s, ladder", "Kalman gain 0.02 / sigma window 3600 s, ladder", "Kalman gain 0.05 / sigma window 600 s, ladder",
+                                                          "Kalman gain 0.05 / sigma window 3600 s, ladder", "Kalman gain 0.1 / sigma window 600 s, ladder", "Kalman gain 0.1 / sigma window 1800 s, ladder", "Kalman gain 0.1 / sigma window 3600 s, ladder")),
+    ("arming gate (burst side, moving)", ("arm only the burst side", "arm only while", "burst side only")),
+    ("re-arm of a rung", ("re-arm cool-down", "exit at 10 s if not back + the rung", "exit at 30 s if not back + the rung", "no re-arm of a rung", "one fill per side and window")),
+    ("return reaction", ("reaction: turn 10 %", "reaction: turn 50 %", "reaction: volume repeat", "reaction: tape decay")),
+    ("cancel-and-exit", ("cancel-and-exit 50 ms", "cancel-and-exit 200 ms", "cancel-and-exit 1000 ms")),
+)
+MIN_EPISODES = 5                                 # coins with at least this many episodes with a fill are listed first
+MIN_EARLIER = 2                                  # episodes of the coin that must be earlier before a setting is chosen for it
+
+
+def family_rules(frozen, names, prefixes):
+    """The (name, fills) of the frozen rows whose name starts with one of the prefixes, in the order of the prefixes."""
+    out, seen = [], set()
+    for pre in prefixes:
+        exact = [li for li in sorted(frozen) if li and names[li] == pre]
+        for li in (exact or [li for li in sorted(frozen) if li and names[li].startswith(pre)]):
+            if li not in seen:
+                seen.add(li)
+                out.append((names[li], frozen[li]))
+    return out
+
+
+def per_coin_family(base, rules):
+    """One row per coin for one family of settings of a lever. The unit is the coin's episode with a fill (base or any setting), in time order. The setting for an episode is chosen from the coin's EARLIER episodes only (the largest sum
+    of $ over them, the base if no setting beats it; no choice before MIN_EARLIER earlier episodes), then its $ in that episode is read: `usd_chosen_later` against `usd_base_later` on the same episodes. Also every setting's $ over all of the coin's episodes."""
+    ser = {"base": base.groupby(["sym", "ep"])["usd"].sum()}
+    for n, fl in rules:
+        ser[n] = fl.groupby(["sym", "ep"])["usd"].sum()
+    P = pd.DataFrame(ser).fillna(0.0)
+    fills_b = base.groupby("sym").size()
+    settings = list(P.columns)
+    rows = []
+    for sym, g in P.groupby(level=0):
+        g = g.copy()
+        g["k"] = [int(e.split("|")[1]) for e in g.index.get_level_values(1)]
+        g = g.sort_values("k")
+        n = len(g)
+        cnt = {s: 0 for s in settings}
+        ub = uc = 0.0
+        up = dn = ev = 0
+        last = "base"
+        for j in range(MIN_EARLIER, n):
+            prev = g.iloc[:j][settings].sum()
+            best = prev.drop("base").idxmax() if len(settings) > 1 else "base"
+            if not prev[best] > prev["base"]:
+                best = "base"
+            u, b = float(g.iloc[j][best]), float(g.iloc[j]["base"])
+            ub += b
+            uc += u
+            up += int(u > b)
+            dn += int(u < b)
+            ev += 1
+            cnt[best] += 1
+            last = best
+        tot = g[settings].sum()
+        bs = tot.drop("base").idxmax() if len(settings) > 1 else "base"
+        rows.append(dict(coin=sym, episodes=n, fills_base=int(fills_b.get(sym, 0)), usd_base_all=float(tot["base"]), later_episodes=ev, usd_base_later=ub, usd_chosen_later=uc, later_up=up, later_down=dn,
+                         chosen_for_the_last_episode=last, times_not_base=int(sum(v for k, v in cnt.items() if k != "base")), best_setting_over_all_episodes=bs, usd_best_setting_over_all=float(tot[bs])))
+    df = pd.DataFrame(rows)
+    df["listed_first"] = df["episodes"] >= MIN_EPISODES
+    return df.sort_values(["listed_first", "episodes", "coin"], ascending=[False, False, True]).drop(columns="listed_first").reset_index(drop=True), P
+
+
+def per_coin_summary(df):
+    """The only cross-coin line: coins where the setting chosen on the coin's earlier episodes beat the coin's own base on its later episodes: N of M (M = coins with a later episode), equal, worse; and for the coins with >= MIN_EPISODES."""
+    d = df[df["later_episodes"] > 0]
+    big = d[d["episodes"] >= MIN_EPISODES]
+    f = lambda x: (int((x["usd_chosen_later"] > x["usd_base_later"] + 0.005).sum()), int(((x["usd_chosen_later"] - x["usd_base_later"]).abs() <= 0.005).sum()), int((x["usd_chosen_later"] < x["usd_base_later"] - 0.005).sum()), len(x))
+    return f(d), f(big)
