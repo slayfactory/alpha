@@ -1,0 +1,17 @@
+  PTBUSDT: 2 fills, 2 tick files, 0 s
+  HAEDALUSDT: 2 fills, 2 tick files, 0 s
+  TSTUSDT: 2 fills, 2 tick files, 0 s
+  ONEUSDT: 3 fills, 3 tick files, 1 s
+  MITOUSDT: 1 fills, 1 tick files, 0 s
+  4USDT: 1 fills, 1 tick files, 0 s
+  TLMUSDT: 1 fills, 1 tick files, 0 s
+  NILUSDT: 1 fills, 1 tick files, 0 s
+  ZEREBROUSDT: 1 fills, 1 tick files, 1 s
+  GUSDT: 1 fills, 1 tick files, 0 s
+  IRYSUSDT: 13 fills, 13 tick files, 13 s
+  IDOLUSDT: 666 fills, 581 tick files, 59 s
+k1: {"fills": 2180, "long": 1065, "short": 1115, "usd_sum": 3822.158279, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "k1_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 2180, "page_sum_equals_usd": 2180, "tape_print_at_entry_ms": 2180, "tape_print_at_exit_ms": 2180}
+book: 1900 tick files built (50878918 prints), 1532 moved to data/book, 368 kept (an existing file covers the window)
+WALL 61 s, stage /data/tk1125/wick-trades/stage-k1/20261217-213014
+
+[exited with code 0]

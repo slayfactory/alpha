@@ -1,0 +1,2 @@
+check,fills_run,fills_stored,in_both,equal_net,only_in_run,only_in_stored,max_abs_net_diff_bps_where_both
+"run (src 0, maker) vs h6-fills.csv.gz (frozen mode), fill by fill",4155,3907,2933,2932,1222,974,44.2836866033222
