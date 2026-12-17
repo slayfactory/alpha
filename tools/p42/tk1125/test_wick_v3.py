@@ -259,3 +259,26 @@ def test_own_quantile_giveback_and_trail_rule_with_the_coin_own_size():
     t, p = path([(0, 99.0), (1000, 98.9), (2000, 99.2), (3000, 100.0), (5000, 99.0)])
     res = ex(t, p, kinds=(2, 2), par=(5.0, NAN), sg=0.1)                               # a coin-own size of 5 sigma fires, an unknown one does not
     assert tx(t, res, 1)[2] == 8 and tx(t, res, 2)[2] == 3
+
+
+def test_null_has_no_empty_draw_every_draw_carries_the_coin_fills():
+    """The verifier's flaw of the v2 null (a draw that fills nothing counted as a beat on a coin whose base lost money) cannot arise here: a draw only moves the cut of the coin's OWN headline fills."""
+    import wick_v3_agg as wa3
+    n = 6
+    Fh = pd.DataFrame(dict(sym=["A"] * n, k=[0, 0, 1, 1, 2, 2], usd_a=[-5.0, -4.0, -3.0, -6.0, -2.0, -1.0], t_in=np.arange(n, dtype=float)))
+    for key in w3.RK[1:]:
+        Fh[f"usd_{key}"] = Fh["usd_a"]
+        Fh[f"how_{key}"] = 0
+    B = pd.DataFrame(dict(sym=["A"], k=[0], d_sig=[50.0], usd=[-100.0]))                 # the base's deep fills on the coin lost 100 $; the row lost 21 $
+    RN = np.full((n, wa3.N_DRAWS), -1000.0, np.float32)                                  # a random cut = -1000 bps = -50 $
+    T, det = wa3.coin_tables(Fh, RN, B, np.random.default_rng(1))
+    C = wa3.counts(T, det)
+    assert (C["coins"] == 1).all() and (C["beat_a"] == 0).all() and (C["beat_null_p95"] == 0).all()                  # nothing cut: no beat of rule a in any draw
+    assert (C["beat_base_deep"] == 1).all() and (C["bdeep_null_p5"] == 1).all() and (C["bdeep_null_p95"] == 1).all()  # -21 $ > -100 $ on the same fills, in the observation and in every draw: nothing changes with a draw
+    Fh["how_s75"] = [7, 7, 0, 0, 0, 0]
+    Fh["usd_s75"] = Fh["usd_a"] - 10.0
+    T, det = wa3.coin_tables(Fh, RN, B, np.random.default_rng(2))
+    C = wa3.counts(T, det).set_index("rule")
+    assert C.loc["s75", "below_a"] == 1 and C.loc["s75", "beat_null_p95"] == 0                                       # two cuts, observed -20 $; random cuts at -50 $ each: never a beat
+    assert C.loc["s75", "beat_base_deep"] == 1 and C.loc["s75", "bdeep_null_p95"] == 0                              # -41 $ above -100 $, but a random-cut draw lands at -111 $ (below): counted only from the fills it has
+    assert (det["A"]["s75"][0] < 0).all()
