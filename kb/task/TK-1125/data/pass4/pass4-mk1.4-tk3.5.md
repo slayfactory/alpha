@@ -82,6 +82,15 @@ months in the set: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11; coin-da
 | level 2–4 %, ungated | 17761 (4807) | -0.161 | 2 of 6 | nan% | -1.55 $ | -0.421 (7922) |
 | level < 2 % (skip) | 466418 (7574) | -0.082 | 0 of 6 | nan% | -0.82 $ | -0.098 (193224) |
 
+### 9. Positions open at the fill and at once (a description; a position is open from its fill to its L 4 ms exit print; $ = positions × the limit)
+
+| cell | fills | fills with >= 1 other position of the cell open on the coin-day | >= 3 others | mean others open | largest number open at once on one coin-day | largest number open at once over the set (UTC instant) | its sum at a 500 $ limit | at 1 000 $ |
+|---|---|---|---|---|---|---|---|---|
+| D · buy under, level >= 4 % from the centre, any state | 4368 | 21.9% | 13.0% | 4.052 | 106 (1000000BOBUSDT 2026-10-05) | 148 (2026-08-22 05:12:11) | 74,000 $ | 148,000 $ |
+| S · buy under 8 d, range >= 30 % 60 s before the fill | 739 | 13.0% | 8.3% | 0.792 | 23 (UAIUSDT 2026-09-21) | 23 (2026-09-21 16:56:05) | 11,500 $ | 23,000 $ |
+| W · buy under 8 d, range >= 10 % at the fill | 9185 | 8.2% | 5.1% | 0.928 | 60 (BRUSDT 2026-09-03) | 61 (2026-09-03 15:19:09) | 30,500 $ | 61,000 $ |
+| sell over, level >= 4 % from the centre (the opposite row, a description) | 2385 | 17.5% | 9.6% | 1.349 | 34 (UAIUSDT 2026-11-06) | 41 (2026-08-22 05:19:41) | 20,500 $ | 41,000 $ |
+
 ## set b (pass 4b) — 2000 in-state coin-days, 2025-12-12 … 2026-05-31 (the time axis)
 
 months in the set: 2025-12, 2026-01, 2026-02, 2026-03, 2026-04, 2026-05; coin-days 2000, calendar dates 171
@@ -161,6 +170,15 @@ months in the set: 2025-12, 2026-01, 2026-02, 2026-03, 2026-04, 2026-05; coin-da
 | level 2–4 %, ungated | 3873 (1161) | +0.248 | 5 of 6 | 5% | +0.03 $ | +0.287 (2336) |
 | level < 2 % (skip) | 113252 (1972) | -0.037 | 0 of 6 | nan% | -0.63 $ | -0.026 (62754) |
 
+### 9. Positions open at the fill and at once (a description; a position is open from its fill to its L 4 ms exit print; $ = positions × the limit)
+
+| cell | fills | fills with >= 1 other position of the cell open on the coin-day | >= 3 others | mean others open | largest number open at once on one coin-day | largest number open at once over the set (UTC instant) | its sum at a 500 $ limit | at 1 000 $ |
+|---|---|---|---|---|---|---|---|---|
+| D · buy under, level >= 4 % from the centre, any state | 764 | 7.9% | 1.7% | 0.194 | 12 (COLLECTUSDT 2026-03-11) | 12 (2026-01-31 17:12:29) | 6,000 $ | 12,000 $ |
+| S · buy under 8 d, range >= 30 % 60 s before the fill | 112 | 0.9% | 0.0% | 0.009 | 2 (DRIFTUSDT 2026-04-16) | 2 (2026-04-14 16:16:44) | 1,000 $ | 2,000 $ |
+| W · buy under 8 d, range >= 10 % at the fill | 1898 | 2.4% | 0.6% | 0.074 | 12 (COLLECTUSDT 2026-03-11) | 12 (2026-03-11 11:26:06) | 6,000 $ | 12,000 $ |
+| sell over, level >= 4 % from the centre (the opposite row, a description) | 508 | 6.3% | 0.6% | 0.083 | 5 (FIGHTUSDT 2026-05-23) | 5 (2026-04-09 22:36:33) | 2,500 $ | 5,000 $ |
+
 ## control — 999 coin-days with no in-state minute, 2026-06-01 … 11-13
 
 months in the set: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11; coin-days 999, calendar dates 165
@@ -219,6 +237,11 @@ months in the set: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11; coin-da
 | level 2–4 %, last-10 key >= 0.5 | 2 (2) | +2.296 | 1 of 6 | 56% | +9.91 $ | +2.296 (2) |
 | level 2–4 %, ungated | 37 (32) | +0.719 | 6 of 6 | 38% | +3.09 $ | +0.773 (19) |
 | level < 2 % (skip) | 39349 (989) | -0.033 | 0 of 6 | nan% | -0.41 $ | -0.035 (17473) |
+
+### 9. Positions open at the fill and at once (a description; a position is open from its fill to its L 4 ms exit print; $ = positions × the limit)
+
+| cell | fills | fills with >= 1 other position of the cell open on the coin-day | >= 3 others | mean others open | largest number open at once on one coin-day | largest number open at once over the set (UTC instant) | its sum at a 500 $ limit | at 1 000 $ |
+|---|---|---|---|---|---|---|---|---|
 
 ## 8. The written reading rule (header of `pass4.py`), decided by code on set a
 
