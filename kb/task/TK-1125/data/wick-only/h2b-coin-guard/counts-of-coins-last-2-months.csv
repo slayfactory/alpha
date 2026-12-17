@@ -1,0 +1,11 @@
+comparison,coins,a_above,a_below,tie,period
+H2b total vs v2 total,53,5,4,44,last-2-months
+H2b total vs H2 total,53,12,7,34,last-2-months
+H2 total vs v2 total,53,5,14,34,last-2-months
+H2b total vs base total,53,15,38,0,last-2-months
+H2b buys vs v2 buys,53,5,4,44,last-2-months
+H2b buys vs H2 buys,53,12,7,34,last-2-months
+H2 buys vs v2 buys,53,5,14,34,last-2-months
+H2b worst stack vs v2 worst stack (higher = better),53,5,2,46,last-2-months
+H2b worst stack vs H2 worst stack (higher = better),53,4,9,40,last-2-months
+H2b buys vs H2b sells (buys above sells),53,8,17,28,last-2-months
