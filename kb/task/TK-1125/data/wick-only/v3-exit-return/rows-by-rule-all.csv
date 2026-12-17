@@ -1,0 +1,78 @@
+setting,setting_name,rule,coins,coins_up,coins_up_a,beat_a,below_a,equal_a,coins_with_cuts,cuts,fills,period
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",s75,72,53,52,11,16,45,27,198,984,all
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",s90,72,53,52,11,12,49,23,103,984,all
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",t8,72,39,52,15,52,5,67,852,984,all
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",t20,72,44,52,12,45,15,57,556,984,all
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",g75,72,50,52,7,20,45,27,209,984,all
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",g90,72,52,52,7,16,49,23,107,984,all
+1,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",p,72,53,52,18,24,30,42,167,984,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",s75,71,55,53,8,23,40,31,227,1071,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",s90,71,55,53,11,15,45,26,119,1071,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",t8,71,48,53,17,52,2,69,932,1071,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",t20,71,44,53,12,52,7,64,656,1071,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",g75,71,50,53,8,19,44,27,210,1071,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",g90,71,53,53,7,16,48,23,120,1071,all
+2,"[a] control: live ladder A (40, 55, 80) sigma, always armed",p,71,54,53,15,31,25,46,231,1071,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",s75,60,45,45,5,8,47,13,56,451,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",s90,60,45,45,3,7,50,10,28,451,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",t8,60,38,45,16,43,1,59,412,451,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",t20,60,35,45,12,43,5,55,313,451,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",g75,60,45,45,1,9,50,10,49,451,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",g90,60,44,45,1,7,52,8,30,451,all
+3,"[a] control: live ladder B (55, 80) sigma, always armed",p,60,46,45,8,25,27,33,93,451,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",s75,66,50,51,6,14,46,20,139,830,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",s90,66,51,51,7,9,50,16,72,830,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",t8,66,42,51,14,49,3,63,752,830,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",t20,66,38,51,9,47,10,56,519,830,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",g75,66,49,51,3,15,48,18,140,830,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",g90,66,50,51,4,13,49,17,82,830,all
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",p,66,52,51,14,23,29,37,136,830,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",s75,59,45,44,5,10,44,15,89,606,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",s90,59,45,44,7,8,44,15,48,606,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",t8,59,38,44,13,43,3,56,552,606,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",t20,59,31,44,11,40,8,51,401,606,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",g75,59,40,44,3,10,46,13,89,606,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",g90,59,41,44,3,7,49,10,44,606,all
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",p,59,46,44,13,18,28,31,84,606,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",s75,66,48,50,7,18,41,25,152,843,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",s90,66,50,50,8,13,45,21,73,843,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",t8,66,44,50,17,47,2,64,755,843,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",t20,66,39,50,12,46,8,58,519,843,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",g75,66,47,50,3,18,45,21,144,843,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",g90,66,48,50,4,15,47,19,82,843,all
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",p,66,51,50,12,27,27,39,147,843,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",s75,61,48,48,7,9,45,16,99,667,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",s90,61,48,48,6,9,46,15,55,667,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",t8,61,41,48,12,46,3,58,602,667,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",t20,61,35,48,12,40,9,52,419,667,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",g75,61,46,48,2,12,47,14,101,667,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",g90,61,48,48,4,9,48,13,51,667,all
+7,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",p,61,49,48,11,27,23,38,115,667,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",s75,53,42,42,3,7,43,10,41,360,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",s90,53,42,42,4,4,45,8,19,360,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",t8,53,32,42,10,41,2,51,344,360,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",t20,53,31,42,7,37,9,44,258,360,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",g75,53,42,42,1,6,46,7,30,360,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",g90,53,41,42,1,4,48,5,14,360,all
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",p,53,42,42,9,17,27,26,59,360,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",s75,46,34,34,2,6,38,8,31,280,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",s90,46,35,34,3,4,39,7,15,280,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",t8,46,24,34,12,33,1,45,268,280,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",t20,46,26,34,10,30,6,40,210,280,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",g75,46,34,34,1,7,38,8,24,280,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",g90,46,34,34,1,4,41,5,12,280,all
+9,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",p,46,34,34,7,14,25,21,40,280,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",s75,54,41,42,2,10,42,12,41,369,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",s90,54,42,42,4,6,44,10,21,369,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",t8,54,32,42,13,39,2,52,345,369,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",t20,54,33,42,11,35,8,46,256,369,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",g75,54,42,42,1,8,45,9,32,369,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",g90,54,41,42,1,5,48,6,16,369,all
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",p,54,42,42,6,20,28,26,64,369,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",s75,50,39,39,3,8,39,11,36,307,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",s90,50,39,39,3,6,41,9,18,307,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",t8,50,32,39,11,37,2,48,291,307,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",t20,50,30,39,11,31,8,42,221,307,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",g75,50,37,39,1,8,41,9,24,307,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",g90,50,38,39,1,4,45,5,12,307,all
+11,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",p,50,38,39,6,20,24,26,53,307,all
