@@ -31,7 +31,7 @@ FLOOR_PRINTS = 3.0
 OFF_Q = 0.50
 HOW = {0: "maker at the target", 1: "taker at arming", 2: "time-out taker", 3: "end of tape", 4: "cancel-and-exit taker", 5: "hard stop taker",
        6: "fade exit taker", 7: "maker at the pulled target", 8: "stall / trail cut taker", 9: "return-reaction cut taker"}
-LAYER_ORDER = ("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig", "h2", "h3", "h1")
+LAYER_ORDER = ("v1", "v2a", "v2c2", "v3rung", "v3exit", "v3trig", "h2", "h3", "h1", "h6", "h7")
 
 
 # ------------------------------------------------------------------ specs and fills
@@ -74,6 +74,8 @@ def run_fills(spec, root, from_ms=ENTRY_FROM_MS, to_ms=ENTRY_TO_MS):
     out["level"] = F["level"]
     out["centre"] = F["centre"]
     out["vid"] = F["vid"].astype(int)
+    if "pos" in F.columns:                                                    # H7: the counted size of the position in $ (the exporter draws the order with it)
+        out["pos"] = F["pos"].astype(float)
     out["mult"] = F["mult"] if "mult" in F.columns else F["d_sig"]            # v3 rungs: the multiple of the burst unit; the ladder runs: the multiple of the live sigma
     return out.reset_index(drop=True)
 
