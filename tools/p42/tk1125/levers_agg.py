@@ -21,6 +21,9 @@ VN = ("resting, exit at the centre", "resting, exit half way", "virtual, exit at
 HOW = {0: "maker at the target", 1: "taker at arming", 2: "time-out taker", 3: "end of tape", 4: "cancel-and-exit taker", 5: "hard stop taker"}
 
 
+OVF = []                                        # windows that overflowed the row buffer only in an added run
+
+
 def hms4(ms):
     return ag.hms4(ms)
 
@@ -34,10 +37,24 @@ def mon4(ms):
 
 
 def load(shard_dir):
+    """shard_dir = one directory or several joined by commas: the first holds the windows (W, I) and the first runs, the next ones hold the runs added later over the SAME windows (same coin job, same order);
+    their W rows are checked against the first (equal number, equal D) and only the two columns tc50 / tc90 are taken from them."""
+    dirs = shard_dir.split(",")
     Ws, Ts, Is, off = [], [], [], 0
-    for f in sorted(glob.glob(f"{shard_dir}/shard*.npz")):
+    for f in sorted(glob.glob(f"{dirs[0]}/shard*.npz")):
         s = np.load(f, allow_pickle=True)
         W, T, I = s["W"], s["T"].copy(), s["I"].copy()
+        tcs = None
+        for d in dirs[1:]:
+            s2 = np.load(os.path.join(d, os.path.basename(f)), allow_pickle=True)
+            W2 = s2["W"]
+            assert len(W2) == len(W) and np.allclose(W2[:, 3], W[:, 3], equal_nan=True), f"the added run {d} has other windows than the first run ({os.path.basename(f)})"
+            T = np.concatenate([T, s2["T"]]) if len(s2["T"]) else T
+            if W2.shape[1] >= 22:
+                tcs = W2[:, 20:22]
+                OVF.append(int(((W2[:, 5] == 3) & (W[:, 5] != 3)).sum()))
+        if W.shape[1] == 20:
+            W = np.column_stack([W, tcs if tcs is not None else np.full((len(W), 2), np.nan)])
         if len(T):
             T[:, 0] += off
         if len(I):
@@ -56,6 +73,18 @@ def load(shard_dir):
     I["w"] = I["w"].astype(int)
     I["sel"] = I["sel"].astype(int)
     return W, T, I
+
+
+def side_off_filter(Tr):
+    """The side stands aside after a break exit: in a window, for a variant and a side, every fill that starts after the first break exit (how 2 time-out, 4 cancel-and-exit, 5 stop) of that side is dropped.
+    The rungs are independent machines (a fill has no state of the others), so this equals the simulation with the side switched off at that instant (the 4 ms between the decision and the exit order ignored)."""
+    if not len(Tr):
+        return Tr
+    brk = Tr["how"].isin([2, 4, 5])
+    tb = Tr.loc[brk].groupby(["w", "vid", "sd"])["t_out"].min().rename("tb")
+    X = Tr.join(tb, on=["w", "vid", "sd"])
+    keep = X["tb"].isna() | (X["t_in"] <= X["tb"])
+    return Tr[keep.to_numpy()]
 
 
 def h_money(W, T):
@@ -157,13 +186,24 @@ def conc(I, W, si, decided, fills):
     return tuple(out)
 
 
+_CH = {}
+
+
+def chains_c(s, EV, Wms):
+    key = (s, Wms)
+    if key not in _CH:
+        _CH[key] = chains(EV.get(s, np.zeros(0, np.int64)), Wms)
+    return _CH[key]
+
+
 def n_episodes_armed(I, W, si, decided, EV, Wms, sym_of):
     """Episodes (chains) with an armed second of the selector inside a decided window."""
     Is = I[(I["sel"] == si) & I["w"].isin(decided)]
+    coin_of = W["coin"].to_dict()
     seen = set()
     for w, t0 in zip(Is["w"], Is["t0"]):
-        s = sym_of[int(W.loc[w, "coin"])]
-        st, en = chains(EV.get(s, np.zeros(0, np.int64)), Wms)
+        s = sym_of[int(coin_of[w])]
+        st, en = chains_c(s, EV, Wms)
         k = int(np.searchsorted(st, t0, side="right") - 1)
         if k >= 0:
             seen.add((s, k))
@@ -188,6 +228,150 @@ def stat_row(name, eps_armed, fills, extra=None):
     if extra:
         r.update(extra)
     return r
+
+
+TAIL_USD = -5.0                                 # a fill that loses more than 5 $ at 500 $ is a tail (the vessel split of item 1)
+BUCKETS = ((0, 1), (1, 3), (3, 10), (10, 30), (30, 120), (120, 599.9), (599.9, 1e9))
+BUCKET_NAMES = ("<= 1 s", "1-3 s", "3-10 s", "10-30 s", "30-120 s", "120-600 s", "600 s (the time-out)")
+KEYF = ["w", "sd", "rung", "t_in"]
+
+
+def fill_vessel(u):
+    return np.where(u > 0, "win", np.where(u >= TAIL_USD, "small minus", "tail"))
+
+
+def time_buckets(base, W):
+    """The base fills of the main selector by the time from the fill to the exit (s), by vessel: counts and $ (sums, no averages)."""
+    d = (base["t_out"] - base["t_in"]) / 1000.0
+    b = np.full(len(base), len(BUCKETS) - 1)
+    for k, (lo, hi) in enumerate(BUCKETS):
+        b = np.where((d > lo) & (d <= hi) if k else (d <= hi), k, b)
+    ves = fill_vessel(base["usd"].to_numpy())
+    rows = []
+    for k, nm in enumerate(BUCKET_NAMES):
+        r = dict(fill_to_exit=nm)
+        tot_n, tot_u = 0, 0.0
+        for v in ("win", "small minus", "tail"):
+            m = (b == k) & (ves == v)
+            r[f"{v} n"] = int(m.sum())
+            r[f"{v} usd"] = float(base["usd"].to_numpy()[m].sum())
+            tot_n += int(m.sum())
+            tot_u += float(base["usd"].to_numpy()[m].sum())
+        r["all n"] = tot_n
+        r["all usd"] = tot_u
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def compare(base, fl):
+    """The fills of a lever against the base fills (same window, side, rung and entry time = the same fill) -> the merged table with the vessel of each side."""
+    cb = ["w", "sd", "rung", "t_in", "how", "usd", "t_out", "ep", "sym", "p_in", "p_out"]
+    cl = ["w", "sd", "rung", "t_in", "how", "usd", "t_out", "ep", "p_out", "p_in"]
+    m = base[cb].merge(fl[cl], on=KEYF, how="outer", suffixes=("_b", "_l"), indicator=True)
+    m["ep"] = m["ep_b"].where(m["ep_b"].notna() & (m["ep_b"] != ""), m["ep_l"])
+    m["vb"] = np.where(m["usd_b"].notna(), fill_vessel(m["usd_b"].fillna(0.0).to_numpy()), "")
+    m["vl"] = np.where(m["usd_l"].notna(), fill_vessel(m["usd_l"].fillna(0.0).to_numpy()), "")
+    m["delta"] = m["usd_l"].fillna(0.0) - m["usd_b"].fillna(0.0)
+    return m
+
+
+def cmp_row(name, m, tot0, tot):
+    both = m[m["_merge"] == "both"]
+    ob, ol = m[m["_merge"] == "left_only"], m[m["_merge"] == "right_only"]
+    r = dict(lever=name)
+    for v, key in (("tail", "tails"), ("win", "wins"), ("small minus", "small minuses")):
+        b_all = m[m["vb"] == v]
+        bb = both[both["vb"] == v]
+        r[f"base {key} n"] = len(b_all)
+        r[f"base {key} usd"] = float(b_all["usd_b"].sum())
+        r[f"{key} same fill n"] = len(bb)
+        r[f"{key} same fill usd base"] = float(bb["usd_b"].sum())
+        r[f"{key} same fill usd lever"] = float(bb["usd_l"].sum())
+        if v == "tail":
+            r["tails cut to small or win n"] = int((bb["vl"] != "tail").sum())
+            r["tails smaller n"] = int(((bb["vl"] == "tail") & (bb["usd_l"] > bb["usd_b"] + 0.005)).sum())
+            r["tails unchanged n"] = int((bb["delta"].abs() <= 0.005).sum())
+            r["tails worse n"] = int((bb["delta"] < -0.005).sum())
+        if v == "win":
+            r["wins kept n"] = int((bb["usd_l"] > 0).sum())
+            r["wins cut short n"] = int(((bb["usd_l"] > 0) & (bb["delta"] < -0.005)).sum())
+            r["wins lost n (lever <= 0)"] = int((bb["usd_l"] <= 0).sum())
+            r["wins lost usd"] = float(bb.loc[bb["usd_l"] <= 0, "delta"].sum())
+    r["base fills with no same fill under the lever n"] = len(ob)
+    r["base fills with no same fill under the lever usd"] = float(ob["usd_b"].sum())
+    r["lever fills with no same fill in the base n"] = len(ol)
+    r["lever fills with no same fill in the base usd"] = float(ol["usd_l"].sum())
+    r["check: delta total"] = tot - tot0
+    r["check: delta of the parts"] = float(m["delta"].sum())
+    return r
+
+
+def exit_family(outd, base, results, names, groups, W, sym_of):
+    """Per exit rule: which tails it cuts and which wins it loses, by fill (same window, side, rung, entry), by episode; counts and sums only."""
+    os.makedirs(f"{outd}/exit-family", exist_ok=True)
+    tot0 = float(base["usd"].sum())
+    tb = time_buckets(base, W)
+    tb.to_csv(f"{outd}/exit-family/fill-to-exit-time-base.csv", index=False)
+    rows = []
+    md = ["# Exit family: which tails each exit rule cuts and which wins it loses (main selector, base = the 600-s time-out, no stop = the old assumption)\n",
+          "Owner: «что значит висели 600 секунд?))) зачем?)» - the 600-s hold without a stop was our assumption, never his. A fill = one limit order that was hit (window, side, rung, entry time); "
+          "the same fill is matched between the base and the rule. Vessels: win = the fill nets > 0 $; small minus = 0 to -5 $; tail = loses more than 5 $ (500 $ a position, fees in). "
+          "Sums and counts only. Seen data, nothing registered.\n",
+          "\n## The base fills by the time from the fill to the exit (how long the wins take)\n", ag.md(tb, 0)]
+    for li in sorted(results):
+        if groups[li] not in ("exit", "stop", "exit2", "exit3", "cancel"):
+            continue
+        m = compare(base, results[li])
+        tot = float(results[li]["usd"].sum())
+        rows.append(cmp_row(names[li], m, tot0, tot))
+        if groups[li] not in ("exit2", "exit3"):
+            continue
+        mc = m.copy()
+        mc["pred"] = mc["w"].map(W["pred"]).map({0.0: "A", 1.0: "B", 2.0: "C"}).fillna("?")
+        mc["coin_p90_s"] = mc["w"].map(W["tc90"]) / 1000.0
+        mc["coin_p50_s"] = mc["w"].map(W["tc50"]) / 1000.0
+        ch = mc[(mc["delta"].abs() > 0.005) | (mc["_merge"] != "both")].copy()
+        tn = names[li].replace(" ", "_").replace("'", "").replace("%", "pct").replace("/", "-")
+        out = pd.DataFrame(dict(coin=ch["sym"].fillna(ch["w"].map(W["sym"])), episode=ch["ep"], fill_time=ch["t_in"].map(hms4), side=np.where(ch["sd"] > 0, "buy", "sell"), rung=ch["rung"].astype(int) + 1,
+                                expected_class=ch["pred"], coin_p50_s=ch["coin_p50_s"], coin_p90_s=ch["coin_p90_s"], same_fill=ch["_merge"].map({"both": "yes", "left_only": "base only", "right_only": "rule only"}),
+                                base_exit=ch["how_b"].map(lambda k: HOW.get(int(k), "") if k == k else ""), base_exit_time=ch["t_out_b"].map(lambda x: hms4(x) if x == x else ""), base_usd=ch["usd_b"], base_vessel=ch["vb"],
+                                rule_exit=ch["how_l"].map(lambda k: HOW.get(int(k), "") if k == k else ""), rule_exit_time=ch["t_out_l"].map(lambda x: hms4(x) if x == x else ""), rule_usd=ch["usd_l"], rule_vessel=ch["vl"], delta_usd=ch["delta"],
+                                t_in_ms=ch["t_in"], price_in=ch["p_in_b"].fillna(ch["p_in_l"]), base_t_out_ms=ch["t_out_b"], base_price_out=ch["p_out_b"], rule_t_out_ms=ch["t_out_l"], rule_price_out=ch["p_out_l"], sd=ch["sd"],
+                                window_ms=ch["w"].map(W["D"]), c0=ch["w"].map(W["c0"]), sg0=ch["w"].map(W["sg0"]), r0=ch["w"].map(W["r0"]), r1=ch["w"].map(W["r1"]), r2=ch["w"].map(W["r2"]), r3=ch["w"].map(W["r3"]), r4=ch["w"].map(W["r4"])))
+        out.sort_values("delta_usd").to_csv(f"{outd}/exit-family/{li:02d}-{tn}-fills-changed.csv", index=False)
+        bo = mc[mc["_merge"] == "both"]
+        g = pd.DataFrame(dict(
+            tails_cut_n=bo.groupby("ep").apply(lambda x: int(((x["vb"] == "tail") & (x["vl"] != "tail")).sum())),
+            tails_cut_usd=bo.groupby("ep").apply(lambda x: float(x.loc[(x["vb"] == "tail") & (x["vl"] != "tail"), "delta"].sum())),
+            tails_smaller_n=bo.groupby("ep").apply(lambda x: int(((x["vb"] == "tail") & (x["vl"] == "tail") & (x["delta"] > 0.005)).sum())),
+            wins_lost_n=bo.groupby("ep").apply(lambda x: int(((x["vb"] == "win") & (x["usd_l"] <= 0)).sum())),
+            wins_lost_usd=bo.groupby("ep").apply(lambda x: float(x.loc[(x["vb"] == "win") & (x["usd_l"] <= 0), "delta"].sum())),
+            wins_cut_short_n=bo.groupby("ep").apply(lambda x: int(((x["vb"] == "win") & (x["usd_l"] > 0) & (x["delta"] < -0.005)).sum()))))
+        tot_ep = mc.groupby("ep").agg(base_usd=("usd_b", "sum"), rule_usd=("usd_l", "sum"), base_fills=("usd_b", "count"), rule_fills=("usd_l", "count"), delta_usd=("delta", "sum"))
+        g = tot_ep.join(g, how="left").fillna(0)
+        g = g[(g["delta_usd"].abs() > 0.005)].copy()
+        g["coin"] = g.index.str.split("|").str[0]
+        g = g.sort_values("delta_usd")
+        g.reset_index().rename(columns={"ep": "episode"}).to_csv(f"{outd}/exit-family/{li:02d}-{tn}-episodes.csv", index=False)
+        ne = int((g["tails_cut_n"] > 0).sum())
+        nw = int((g["wins_lost_n"] > 0).sum())
+        md.append(f"\n## {names[li]}\n")
+        r = rows[-1]
+        md.append(f"- total {tot:+,.0f} $ against the base {tot0:+,.0f} $ (delta {tot - tot0:+,.0f} $); episodes changed {len(g)}, episodes with a tail cut {ne}, episodes with a win lost {nw}.")
+        md.append(f"- tails of the base {r['base tails n']} ({r['base tails usd']:+,.0f} $): the same fill under the rule {r['tails same fill n']}, cut to a small minus or a win {r['tails cut to small or win n']}, still a tail but smaller {r['tails smaller n']}, unchanged {r['tails unchanged n']}, worse {r['tails worse n']}; their $ {r['tails same fill usd base']:+,.0f} -> {r['tails same fill usd lever']:+,.0f}.")
+        md.append(f"- wins of the base {r['base wins n']} ({r['base wins usd']:+,.0f} $): the same fill {r['wins same fill n']}, kept {r['wins kept n']} (cut short {r['wins cut short n']}), lost (rule nets <= 0) {r['wins lost n (lever <= 0)']} ({r['wins lost usd']:+,.0f} $); their $ {r['wins same fill usd base']:+,.0f} -> {r['wins same fill usd lever']:+,.0f}.")
+        md.append(f"- fills only in the base {r['base fills with no same fill under the lever n']} ({r['base fills with no same fill under the lever usd']:+,.0f} $), only under the rule {r['lever fills with no same fill in the base n']} ({r['lever fills with no same fill in the base usd']:+,.0f} $).")
+        md.append("\nEpisodes where the rule cuts the most (every one is in the episodes csv): episode | base $ | rule $ | tails cut n / $ | wins lost n / $")
+        for ep, x in g.head(10).iterrows():
+            md.append(f"- {ep} | {x['base_usd']:+.0f} | {x['rule_usd']:+.0f} | {int(x['tails_cut_n'])} / {x['tails_cut_usd']:+.0f} | {int(x['wins_lost_n'])} / {x['wins_lost_usd']:+.0f}")
+        md.append("\nEpisodes where the rule loses the most:")
+        for ep, x in g.tail(10).iloc[::-1].iterrows():
+            md.append(f"- {ep} | {x['base_usd']:+.0f} | {x['rule_usd']:+.0f} | {int(x['tails_cut_n'])} / {x['tails_cut_usd']:+.0f} | {int(x['wins_lost_n'])} / {x['wins_lost_usd']:+.0f}")
+    CR = pd.DataFrame(rows)
+    CR.to_csv(f"{outd}/exit-family/tails-and-wins-per-rule.csv", index=False)
+    md.insert(4, "\n## Per rule: the tails and the wins of the base under each exit-type rule\n\n" + ag.md(CR, 0))
+    open(f"{outd}/exit-family/exit-family.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    return tb, CR
 
 
 def main(argv):
@@ -286,6 +470,14 @@ def main(argv):
         extra = dict(armed_coin_hours=hrs, bursts_in_armed_time=nb, bursts_with_fill=nbf, coins_armed=cc[0], armed_per_hour_median=cc[1], armed_per_hour_max=cc[2], fill_coins_per_hour_median=cc[3], fill_coins_per_hour_max=cc[4])
         rows.append(stat_row(sel["name"], eps, fl, extra))
     SELT = pd.DataFrame(rows)
+    # the reading rule of the turbo-critic (F4), written before the run: holds = the episodes' money above zero with episodes up > down and >= 8 of 12 months up, at 24 h AND at 72 h; a lead = one of the two; otherwise the money was in the outcome-chosen window
+    def holds(r):
+        return bool(r["usd"] > 0 and r["episodes_up"] > r["episodes_down"] and r["months_up"] >= 8)
+    h24 = holds(SELT[SELT["row"] == "top 20, armed 24 h"].iloc[0])
+    h72 = holds(SELT[SELT["row"] == "top 20, armed 72 h"].iloc[0])
+    label = "holds" if (h24 and h72) else ("a lead (one H only: " + ("24 h" if h24 else "72 h") + ")" if (h24 or h72) else "the money was in the outcome-chosen window (rule: neither H holds)")
+    notes.append(f"reading rule of the turbo-critic F4 applied by code: top 20 armed 24 h holds = {h24}, armed 72 h holds = {h72} -> {label}")
+    print(notes[-1], flush=True)
     SELT.to_csv(f"{outd}/selectors.csv", index=False)
     print(SELT[["row", "episodes_armed", "episodes_with_fill", "fills", "usd", "coins", "up", "down"]].to_string(), flush=True)
     # ---------------------------------------------------------------- the levers on the main selector
@@ -324,6 +516,23 @@ def main(argv):
         names[li] = k
         groups[li] = "size" if k.startswith("size") else "fills"
         results[li] = fn(base)
+    # the exit rules + the side off after a break exit (the base and every rule of the exit family): the same fills, the later ones of the side after the first break exit dropped, history and armed windows alike
+    so_levers = [0] + [li for li in range(lv.N_LEV_OLD, len(lv.LEVERS))]
+    for li0 in so_levers:
+        rh = lv.RUNS.index(("H", -1, li0))
+        rt = lv.RUNS.index(("T", si, li0))
+        Hf = side_off_filter(T[T["run"] == rh])
+        S2 = np.zeros((len(W), 4))
+        np.add.at(S2, (Hf["w"].to_numpy(), Hf["vid"].to_numpy()), Hf["net"].to_numpy() * POS / 1e4)
+        vf2, _ = decide(W, S2, pool)
+        Tf = side_off_filter(T[T["run"] == rt])
+        Tr2 = run_fills(Tf, rt, vf2, W)
+        dec2 = {w for w in armed_w[si] if vf2.get(w, np.nan) == vf2.get(w, np.nan)}
+        li = len(names)
+        names[li] = ("base (600-s time-out)" if li0 == 0 else lv.LEVERS[li0]["name"]) + " + the side stands aside after a break exit"
+        groups[li] = "exit3"
+        results[li] = add_episode(Tr2[Tr2["w"].isin(dec2)], sym_of, EV, Wms)
+        print(f"side off after a break exit: {names[li]}: {len(results[li])} fills, {results[li]['usd'].sum():+.0f} $", flush=True)
     lrows, changes = [], {}
     mo_b = base.groupby(base["t_in"].map(mon4))["usd"].sum()
     for li in sorted(results):
@@ -347,6 +556,8 @@ def main(argv):
             nchg = int((delta_coin.abs() > 1e-9).sum())
             if nchg <= 3 or sh3 >= 1.0:
                 note = "carried by <= 3 coins"
+        if li == 0:
+            note = "the old assumption: 600-s time-out, no stop"
         lrows.append(dict(lever=names[li], group=groups[li], usd=tot, delta=d, fills=len(fl), episodes_changed=int((dep.abs() > 1e-9).sum()), episodes_up=int((dep > 1e-9).sum()), episodes_down=int((dep < -1e-9).sum()),
                           coins_up=int((delta_coin > 1e-9).sum()), coins_down=int((delta_coin < -1e-9).sum()), share_best3_coins=sh3, share_best_month=shm, note=note))
         if li:
@@ -369,6 +580,9 @@ def main(argv):
     LV = pd.DataFrame(lrows)
     LV.to_csv(f"{outd}/levers.csv", index=False)
     print(LV[["lever", "usd", "delta", "fills", "coins_up", "coins_down", "share_best3_coins", "note"]].to_string(), flush=True)
+    TB, CR = exit_family(outd, base, results, names, groups, W, sym_of)
+    print(TB.to_string(), flush=True)
+    print(CR[[c for c in CR.columns if c in ('lever', 'base tails n', 'tails same fill n', 'tails cut to small or win n', 'tails smaller n', 'tails worse n', 'base wins n', 'wins same fill n', 'wins lost n (lever <= 0)', 'wins lost usd', 'check: delta total', 'check: delta of the parts')]].to_string(), flush=True)
     # ---------------------------------------------------------------- the casebook of the main selector
     casebook(outd, W, A, M, asyms, base, vf_by_li[0], sc_by_li[0], I, si, evs, EV, Wms, sym_of)
     # ---------------------------------------------------------------- the report
@@ -381,6 +595,11 @@ def main(argv):
     rep.append(ag.md(SELT, 0))
     rep.append("\n## Levers on the main selector (each alone against the base)\n")
     rep.append(ag.md(LV, 2))
+    rep.append("\nThe row `base` is the 600-s time-out with no stop: the old assumption, not the owner's. The rows of group exit2 are the owner's exit family (the 4 ms counted in the time-out exit); the rows of group exit3 are the same rules with the side standing aside after its first break exit in the window.\n")
+    rep.append("\n## The base fills by the time from the fill to the exit\n")
+    rep.append(ag.md(TB, 0))
+    rep.append("\n## Tails and wins of the base under each exit-type rule (same fill matched)\n")
+    rep.append(ag.md(CR, 0))
     open(f"{outd}/levers-report.md", "w", encoding="utf-8").write("\n".join(rep) + "\n")
     json.dump(dict(armed_windows_with_fit=int(len(Tw)), decided_base=int(vf_by_li[0].notna().sum()), main_episodes_armed=len(eps_base)), open(f"{outd}/meta.json", "w"))
     print("done", flush=True)

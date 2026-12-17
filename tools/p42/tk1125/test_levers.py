@@ -9,7 +9,7 @@ import coin_fit as cf
 import levers as lv
 from test_coin_fit import make_tape, random_tape, DIP
 
-IDX = {"lat": 0, "timeout": 1, "cancel": 2, "turn": 3, "trig": 4, "thr": 5, "lag": 6, "live": 7, "stopk": 8, "sideoff": 9}
+IDX = {"lat": 0, "timeout": 1, "cancel": 2, "turn": 3, "trig": 4, "thr": 5, "lag": 6, "live": 7, "stopk": 8, "sideoff": 9, "new": 10, "stopw": 11, "coinq": 12}
 
 
 def prm(**kw):
@@ -226,3 +226,50 @@ def test_rank_table():
     r = lv.rank_table(NAT, Q)
     assert r[0].tolist() == [2, 1, 0, 0]               # coin 2 has too little volume, coin 3 no NATR
     assert r[1].tolist() == [3, 4, 1, 2]
+
+
+def test_exit_family_timeout_counts_the_latency_and_the_old_one_does_not():
+    t, p = make_tape([(3_600_000, 97.0), (3_600_900, 97.4), (3_601_000, 97.5), (3_601_002, 97.2), (3_601_003, 97.1), (3_601_004, 97.0), (3_601_100, 96.9)] + [(3_601_100 + 1000 * k, 96.9) for k in range(1, 30)])
+    old = [x for x in run2(t, p, [100.0], 0, 1.0, timeout=1_000.0) if x[1] == 1][0]                  # the old convention: the first print more than 1 000 ms after the fill (+1 000 is not enough) = the print at +1 002
+    new = [x for x in run2(t, p, [100.0], 0, 1.0, timeout=1_000.0, new=1.0) if x[1] == 1][0]         # the exit family: ordered at +1 000, arrives at +1 004: the first print at or after is 97.0 at +1 004
+    assert old[7] == 2 and old[5] == 3_601_002 and abs(old[6] - 97.2) < 1e-9
+    assert new[7] == 2 and new[5] == 3_601_004 and abs(new[6] - 97.0) < 1e-9
+
+
+def test_price_stop_in_wick_depth_past_the_fill():
+    t, p = make_tape([(3_600_000, 97.0), (3_600_300, 96.5), (3_600_900, 95.6), (3_601_000, 95.5)])  # the buy at 98.00 with the centre 100.00: wick depth 2.00
+    base = [x for x in run2(t, p, [100.0], 0, 1.0) if x[1] == 1][0]
+    s1 = [x for x in run2(t, p, [100.0], 0, 1.0, new=1.0, stopw=1.0) if x[1] == 1][0]               # the stop 2.00 beyond the fill = 96.00: the print 95.6 at +900 ms breaks it, the order arrives +904 ms, the first print at or after is 95.5
+    s2 = [x for x in run2(t, p, [100.0], 0, 1.0, new=1.0, stopw=2.0) if x[1] == 1][0]               # the stop 4.00 beyond = 94.00: never reached
+    assert base[7] == 3 and s1[7] == 5 and s1[5] == 3_601_000 and abs(s1[6] - 95.5) < 1e-9 and s2[7] == 3
+
+
+def test_new_convention_equals_the_base_without_a_timeout_or_a_stop():
+    for seed in range(3):
+        t, p = random_tape(seed)
+        w0 = int(t[0] // 1000) * 1000
+        ns = int((t[-1] - w0) // 1000) - 700
+        y, c, sg = cf.grid_filter(t, p, w0, ns)
+        i0 = int(np.searchsorted(t, w0 + 1_000_000))
+        i1 = int(np.searchsorted(t, w0 + ns * 1000 - 100_000))
+        ladder = np.array([5.0, 12.0, 30.0, 70.0, 150.0])
+        cn = np.concatenate([[0.0], np.cumsum(np.ones(len(t)))])
+        act = np.ones(len(c), np.int8)
+        soff = lv.run_flags(y, c, sg, lv.RUN_SECONDS)
+        for mode in (0, 1):
+            res = []
+            for kw in ({}, {"new": 1.0}):
+                pr = prm(**kw)
+                send, smin, smax = lv.second_arrays(t, p, float(w0), float(pr[0]), len(c))
+                out = np.zeros((4000, 11))
+                n = lv.machines2(t, p, cn, i0, i1, w0, y, c, sg, act, soff, send, smin, smax, ladder, 0.01, mode, 1.0, 0.0, 0, 0, pr, out, 0)
+                res.append(out[:n].copy())
+            assert res[0].shape == res[1].shape and np.allclose(res[0][np.isfinite(res[0])], res[1][np.isfinite(res[1])]), (seed, mode)
+
+
+def test_coin_return_times_use_only_the_wicks_whose_600_s_are_over():
+    tk = np.arange(10, dtype=np.int64) * 1_000_000
+    half = np.array([0.5, 2.0, 4.0, 1.0, np.nan, 3.0, 8.0, 2.0, 1.0, 1.0])
+    p50, p90 = lv.coin_return_times(tk, half, 6_000_000 + 600_000)                                  # the wicks 0..6 are over (7 >= MINKNOWN): [0.5, 2, 4, 1, 600, 3, 8] s
+    assert abs(p50 - 3000.0) < 1e-6 and 8000.0 < p90 <= 600_000.0
+    assert lv.coin_return_times(tk, half, 3_000_000) == (600_000.0, 600_000.0)                      # fewer than 5 known: no rule

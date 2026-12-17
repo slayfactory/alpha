@@ -50,8 +50,10 @@ HALF_BACK_S = 10.0                             # the last wick "returned" = half
 CAP = 400_000
 
 # parameter vector of the kernel
-P_LAT, P_TIMEOUT, P_CANCEL, P_TURN, P_TRIG, P_THR, P_LAG, P_LIVE, P_STOPK, P_SIDEOFF = range(10)
-BASE_P = (4.0, 600_000.0, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+P_LAT, P_TIMEOUT, P_CANCEL, P_TURN, P_TRIG, P_THR, P_LAG, P_LIVE, P_STOPK, P_SIDEOFF, P_NEW, P_STOPW, P_COINQ = range(13)
+# P_NEW = 1: the exit convention of the owner's exit family (a time-out exit is ordered at te + timeout and arrives lat later; the virtual rung keeps waiting 600 s for its retrace whatever the time-out);
+# P_STOPW > 0: a price stop P_STOPW x the wick depth (the fill's distance from the centre) beyond the fill; P_COINQ > 0: the time-out is the quantile P_COINQ of the coin's own earlier time to half back (set per window)
+BASE_P = (4.0, 600_000.0, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 FS_BASE = (1.0, 0.5, 1.0, 0.5)                 # exit fraction of variants v0..v3 (v0 / v1 resting, v2 / v3 virtual)
 
 
@@ -65,11 +67,11 @@ def tick_round(x, sd, tick):
 
 
 @numba.njit(cache=True)
-def exit_trade2(t, p, n, ie, entry_p, tgt, sd, fee_in, tick, lat, timeout, cancel, stopd, live, f, lref, gcv, w0):
+def exit_trade2(t, p, n, ie, entry_p, tgt, sd, fee_in, tick, lat, timeout, cancel, stopd, live, f, lref, gcv, w0, tlat=0):
     """The exit of a position entered at print ie: (index of the exit print, exit price, how, net bps). how 0 maker at the target, 1 taker at the arming instant, 2 time-out taker, 3 end of tape taker,
     4 cancel-and-exit taker (cancel > 0: at te + cancel the last print known is still >= 1 tick through the entry price -> the market exit arrives at te + cancel + lat),
     5 hard stop taker (stopd > 0: a print more than stopd beyond the entry price -> the market order arrives lat later, the first print at or after is the exit).
-    live = 1: the target is re-pegged every second to lref + f x (the centre of that second - lref) (the limit follows the price)."""
+    live = 1: the target is re-pegged every second to lref + f x (the centre of that second - lref) (the limit follows the price). tlat = 1: the time-out order is sent at te + timeout and arrives lat later (the first print at or after is the exit)."""
     half = 0.5 * tick
     te = t[ie]
     ta = te + lat
@@ -133,7 +135,7 @@ def exit_trade2(t, p, n, ie, entry_p, tgt, sd, fee_in, tick, lat, timeout, cance
                 how = 0
                 fee = MK
                 break
-            if t[k] - te > timeout:
+            if (t[k] >= te + timeout + lat) if tlat > 0 else (t[k] - te > timeout):
                 kx = k
                 xp = p[k]
                 how = 2
@@ -226,7 +228,7 @@ def second_arrays(t, p, w0, lat, ns):
 @numba.njit(cache=True)
 def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, ladder, tick, mode, f, fixed, touch_fill, vid, prm, out, nout):
     """Both sides x every rung of one variant over the prints i0 .. i1-1 (entries); exits may run on to the end of the arrays. As coin_fit.machines plus: act[s] == 0 -> no order that second (a virtual rung is forgotten),
-    soff[s] == sd (and prm sideoff) -> the side is off that second (a run), prm = (lat, timeout, cancel, turn, trig, thr, lag, live, stopk, sideoff),
+    soff[s] == sd (and prm sideoff) -> the side is off that second (a run), prm = (lat, timeout, cancel, turn, trig, thr, lag, live, stopk, sideoff, new, stopw, coinq),
     fixed > 0 -> the exit target is fixed bps from the fill instead of the fraction f of the way to the centre, stopk > 0 -> a hard stop stopk x sigma beyond the fill.
     send[s] = the first print of the next second (second s = the prints with t in [w0 + s STEP + lat, w0 + (s+1) STEP + lat)), smin / smax = the lowest / highest price of second s: a second in which no print can fill or touch is skipped whole
     (the same result as the print-by-print loop of coin_fit.machines: the level, the gate and the last price known are constant within a second)."""
@@ -243,6 +245,9 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
     live = 1 if (prm[7] > 0 and fixed <= 0) else 0
     stopk = prm[8]
     useoff = prm[9] > 0
+    tlat = 1 if prm[10] > 0 else 0
+    twait = 600_000.0 if prm[10] > 0 else timeout
+    stopw = prm[11]
     for sdi in range(2):
         sd = 1.0 if sdi == 0 else -1.0
         for r in range(ladder.shape[0]):
@@ -296,7 +301,7 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                         else:
                             tgt = L + f * (cc - L)
                         tgt = tick_round(tgt, sd, tick)
-                        kx, xp, how, net = exit_trade2(t, p, n, i, L, tgt, sd, MK, tick, lat, timeout, cancel, stopk * ss, live, f, L, gc, w0)
+                        kx, xp, how, net = exit_trade2(t, p, n, i, L, tgt, sd, MK, tick, lat, timeout, cancel, stopk * ss + stopw * sd * (cc - L), live, f, L, gc, w0, tlat)
                         if nout < out.shape[0]:
                             out[nout, 0] = vid
                             out[nout, 1] = sd
@@ -352,7 +357,7 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                                     tgt = L0 + f * (c0 - L0)
                                 tgt = tick_round(tgt, sd, tick)
                                 if sd * (tgt - p[j]) > half:
-                                    kx, xp, how, net = exit_trade2(t, p, n, j, p[j], tgt, sd, TK, tick, lat, timeout, cancel, stopk * ss, live, f, L0, gc, w0)
+                                    kx, xp, how, net = exit_trade2(t, p, n, j, p[j], tgt, sd, TK, tick, lat, timeout, cancel, stopk * ss + stopw * full, live, f, L0, gc, w0, tlat)
                                     if nout < out.shape[0]:
                                         out[nout, 0] = vid
                                         out[nout, 1] = sd
@@ -368,7 +373,7 @@ def machines2(t, p, cn, i0, i1, w0, gy, gc, gs, act, soff, send, smin, smax, lad
                                     nout += 1
                                     i = kx + 1
                                     continue
-                        elif t[i] - tt > timeout:
+                        elif t[i] - tt > twait:
                             touched = False
                         i += 1
     return nout
@@ -410,7 +415,17 @@ LEVERS = [
     _lv("reaction: volume repeat", "reaction", prm={P_TRIG: 1.0, P_THR: 1.0, P_LAG: 500.0}),
     _lv("reaction: tape decay", "reaction", prm={P_TRIG: 2.0, P_THR: 0.5, P_LAG: 2000.0}),
     _lv("latency 2 ms", "latency", prm={P_LAT: 2.0}),
+    # the owner's exit family (14 lever settings above are the first run; these 8 are added after «что значит висели 600 секунд?))) зачем?)»): the exit is ordered at the instant, the 4 ms counted
+    _lv("exit at 1 s if not back", "exit2", prm={P_NEW: 1.0, P_TIMEOUT: 1_000.0}),
+    _lv("exit at 3 s if not back", "exit2", prm={P_NEW: 1.0, P_TIMEOUT: 3_000.0}),
+    _lv("exit at 10 s if not back", "exit2", prm={P_NEW: 1.0, P_TIMEOUT: 10_000.0}),
+    _lv("exit at 30 s if not back", "exit2", prm={P_NEW: 1.0, P_TIMEOUT: 30_000.0}),
+    _lv("exit at the coin's own p50 return time", "exit2", prm={P_NEW: 1.0, P_COINQ: 0.5}),
+    _lv("exit at the coin's own p90 return time", "exit2", prm={P_NEW: 1.0, P_COINQ: 0.9}),
+    _lv("price stop 1 x the wick depth past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 1.0}),
+    _lv("price stop 2 x the wick depth past the fill", "exit2", prm={P_NEW: 1.0, P_STOPW: 2.0}),
 ]
+N_LEV_OLD = 26                                  # the levers of the first run (their run indices stay as they were)
 AGG_LEVERS = ("size A x2", "size B x0.5", "size B x0", "first fill of an episode only")      # applied at the aggregation on the base run (the money is linear in the size)
 
 # selector = (name, N list or 0 for no list, k wicks, W minutes, extra)
@@ -432,13 +447,16 @@ MAIN_SEL = 1
 
 def plan_runs():
     """[(fam, selector or -1, lever)]: H = the fit history windows (ungated) under every kernel lever; T = the cases: every selector under the base, the main selector under every kernel lever."""
-    runs = [("H", -1, li) for li in range(len(LEVERS))]
+    runs = [("H", -1, li) for li in range(N_LEV_OLD)]
     runs += [("T", si, 0) for si in range(len(SELECTORS))]
-    runs += [("T", MAIN_SEL, li) for li in range(1, len(LEVERS))]
+    runs += [("T", MAIN_SEL, li) for li in range(1, N_LEV_OLD)]
+    runs += [("H", -1, li) for li in range(N_LEV_OLD, len(LEVERS))]
+    runs += [("T", MAIN_SEL, li) for li in range(N_LEV_OLD, len(LEVERS))]
     return runs
 
 
 RUNS = plan_runs()
+RUNS_FROM = int(os.environ.get("RUNS_FROM", "0"))      # only the runs with an index >= this (the added levers: RUNS_FROM = the first of the added runs)
 
 
 def lever_ladder(ladder, op):
@@ -618,18 +636,18 @@ def predict_class(cls, tl, D):
 
 
 # ---------------------------------------------------------------------------------------------- the run of one coin
-WCOLS = ("coin", "fam", "id", "D", "wend", "status", "nk", "tick", "c0", "sg0", "r0", "r1", "r2", "r3", "r4", "t_first", "t_last", "n_ev", "pred", "armed_n")
+WCOLS = ("coin", "fam", "id", "D", "wend", "status", "nk", "tick", "c0", "sg0", "r0", "r1", "r2", "r3", "r4", "t_first", "t_last", "n_ev", "pred", "armed_n", "tc50", "tc90")
 TCOLS = ("w", "run", "vid", "sd", "rung", "t_in", "p_in", "t_out", "p_out", "how", "net", "level", "centre")
 _OUT = None
 NAN = float("nan")
 
 
-def wrow(coin, fam, ident, D, wend, status, nk, tick=0.0, c0=NAN, sg0=NAN, lad=None, tf=NAN, tl=NAN, nev=0, pred=NAN, armed=0):
-    """One window row of WCOLS (20 values)."""
+def wrow(coin, fam, ident, D, wend, status, nk, tick=0.0, c0=NAN, sg0=NAN, lad=None, tf=NAN, tl=NAN, nev=0, pred=NAN, armed=0, tc50=NAN, tc90=NAN):
+    """One window row of WCOLS (22 values)."""
     lad5 = [NAN] * 5
     if lad is not None:
         lad5[:len(lad)] = list(lad)
-    return (coin, fam, ident, D, wend, status, nk, tick, c0, sg0, *lad5, tf, tl, nev, pred, armed)
+    return (coin, fam, ident, D, wend, status, nk, tick, c0, sg0, *lad5, tf, tl, nev, pred, armed, tc50, tc90)
 
 
 def _outbuf():
@@ -639,12 +657,25 @@ def _outbuf():
     return _OUT
 
 
-def run_cfg(t, p, cn, i0, i1, w0, y, c, sg, act, soff, sec, ladder, tick, lever):
+def coin_return_times(tk, half, D):
+    """The coin's own time to half back (ms) from the wicks whose 600 s are over before D: (p50, p90), floor 1 s, a wick that never came back in 600 s counts as 600 s, fewer than MINKNOWN such wicks -> 600 s (no rule)."""
+    m = tk + 600_000 <= D
+    if int(m.sum()) < MINKNOWN:
+        return 600_000.0, 600_000.0
+    h = np.where(np.isfinite(half[m]), half[m], 600.0)
+    h = np.minimum(h, 600.0) * 1000.0
+    return (float(min(max(np.quantile(h, 0.5), 1000.0), 600_000.0)), float(min(max(np.quantile(h, 0.9), 1000.0), 600_000.0)))
+
+
+def run_cfg(t, p, cn, i0, i1, w0, y, c, sg, act, soff, sec, ladder, tick, lever, tcs=(NAN, NAN)):
     """The four variants of one lever setting over one window -> rows (m, 11) or None on overflow. sec = {lat: second_arrays}."""
     out = _outbuf()
     nout = 0
     lad = np.ascontiguousarray(lever_ladder(ladder, lever["ladder"]), dtype=np.float64)
     prm = lever["prm"]
+    if prm[P_COINQ] > 0:
+        prm = prm.copy()
+        prm[P_TIMEOUT] = tcs[0] if prm[P_COINQ] < 0.7 else tcs[1]
     fs = lever["fs"]
     lat = float(prm[P_LAT])
     if lat not in sec:
@@ -683,7 +714,7 @@ def coin_job(job):
         for q, (D0, E) in enumerate(build_windows(tk, rank_c, T_END)):
             items.append((float(D0), float(E), "T", q, float(D0)))
     items.sort(key=lambda x: (x[0], x[2]))
-    need_sel = sorted({r[1] for r in RUNS if r[0] == "T"})
+    need_sel = sorted({r[1] for ri_, r in enumerate(RUNS) if r[0] == "T" and ri_ >= RUNS_FROM})
     tj = time.time()
     for itn, (D, wend, fam, ident, ef) in enumerate(items):
         if itn % 200 == 0:
@@ -734,18 +765,19 @@ def coin_job(job):
         s0 = min(max((int(D) - w0) // STEP, 0), ns)
         wi = len(wins)
         if fam == "H":
-            wins.append(wrow(coin, 0, ident, D, wend, 0, nk, tick, c[s0], sg[s0], ladder, t_first[ident], t_last[ident]))
+            wins.append(wrow(coin, 0, ident, D, wend, 0, nk, tick, c[s0], sg[s0], ladder, t_first[ident], t_last[ident], 0, NAN, 0, *coin_return_times(tk, half, D)))
         else:
             i_, j_ = int(np.searchsorted(tk, D, side="left")), int(np.searchsorted(tk, wend, side="right"))
-            wins.append(wrow(coin, 1, ident, D, wend, 0, nk, tick, c[s0], sg[s0], ladder, tk[i_] if j_ > i_ else NAN, tk[j_ - 1] if j_ > i_ else NAN, j_ - i_, predict_class(cls, t_last, D)[0], int(sum(m.sum() for m in masks.values()))))
+            wins.append(wrow(coin, 1, ident, D, wend, 0, nk, tick, c[s0], sg[s0], ladder, tk[i_] if j_ > i_ else NAN, tk[j_ - 1] if j_ > i_ else NAN, j_ - i_, predict_class(cls, t_last, D)[0], int(sum(m.sum() for m in masks.values())), *coin_return_times(tk, half, D)))
         ones = np.ones(ns + 1, np.int8)
         sec = {}
+        tcs = coin_return_times(tk, half, D)
         for ri, (rf, si, li) in enumerate(RUNS):
-            if rf != fam:
+            if rf != fam or ri < RUNS_FROM:
                 continue
             if fam == "T" and si not in masks:
                 continue
-            rows = run_cfg(t, p, cn, i0, i1, w0, y, c, sg, masks[si] if fam == "T" else ones, soff, sec, ladder, tick, LEVERS[li])
+            rows = run_cfg(t, p, cn, i0, i1, w0, y, c, sg, masks[si] if fam == "T" else ones, soff, sec, ladder, tick, LEVERS[li], tcs)
             if rows is None:
                 wins[wi] = wins[wi][:5] + (3,) + wins[wi][6:]
                 continue
