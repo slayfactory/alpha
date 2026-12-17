@@ -223,15 +223,18 @@ def select_new(seed=1126, per_month=(27, 27, 27, 27, 26, 26)):
     return old, new
 
 
-def run(out, shard, nsh, deadline):
+def run(out, shard, nsh, deadline, rows=None, extra=None):
+    """rows = the coin-day list (sym, date, ratio, bytes, group); default = pass 2's 159 + 160. extra(day dict, events) -> (n events, m) array saved beside E as X (TK-1125 un-picked count)."""
     t_start = time.time()
-    old, new = select_new()
-    order = [r for r in old + new]
+    if rows is None:
+        old, new = select_new()
+        rows = old + new
+    order = [r for r in rows]
     # interleave old / new across shards by position in the joint list
     order = order[shard::nsh]
     buf = np.empty((MAXEV, NCOL))
     tbuf = np.empty((MAXEV, NTW))
-    evs, tws, meta = [], [], []
+    evs, tws, xs, meta = [], [], [], []
     log = open(os.path.join(out, f"run-{shard}.log"), "w")
     for n, (sym, date, ratio, size, grp) in enumerate(order):
         if time.time() - t_start > deadline:
@@ -259,11 +262,17 @@ def run(out, shard, nsh, deadline):
                          day_rng=round(float((np.nanmax(last) / np.nanmin(last) - 1) * 100), 1), events=len(ev), **hrs))
         evs.append(np.hstack([ev, np.full((len(ev), 1), len(meta) - 1, np.float64)]))
         tws.append(tw)
+        if extra is not None:
+            xs.append(np.asarray(extra(d, ev), np.float64).reshape(len(ev), -1))
         log.write(f"{n} {sym} {date} {grp} ticks {len(d['t'])} events {len(ev)} capped {capped} {time.time() - t1:.1f} s\n")
         log.flush()
     E = np.concatenate(evs) if evs else np.empty((0, NCOL + 1))
     T = np.concatenate(tws) if tws else np.empty((0, NTW))
-    np.savez_compressed(os.path.join(out, f"events-{shard}.npz"), E=E, T=T)
+    if extra is not None:
+        X = np.concatenate(xs) if xs else np.empty((0, 1))
+        np.savez_compressed(os.path.join(out, f"events-{shard}.npz"), E=E, T=T, X=X)
+    else:
+        np.savez_compressed(os.path.join(out, f"events-{shard}.npz"), E=E, T=T)
     json.dump(dict(meta=meta, planned=len(order), wall=round(time.time() - t_start, 1)), open(os.path.join(out, f"meta-{shard}.json"), "w"))
     log.write(f"done {len(meta)} of {len(order)} coin-days, events {len(E)}, wall {time.time() - t_start:.0f} s\n")
     log.close()
