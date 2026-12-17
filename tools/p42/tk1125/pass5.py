@@ -487,7 +487,9 @@ def agg(out, p4_out=P4_OUT):
                 tws.append(f"{nm_} {np.nanmean(ntv[mt]) / 100:+.3f} % ({int(mt.sum())})" if mt.any() else f"{nm_} n/a")
             mt = m & ~np.isnan(ntD)
             rmt = f" · real − twin {(net[mt].mean() - np.nanmean(ntD[mt])) / 100:+.3f} %" if mt.any() else ""
-            above = bool(mt.any() and net[mt].mean() > np.nanmean(ntD[mt]))
+            ntR = ntS if cn[0] in "SW" and cn[1] == " " else ntD                  # the twin of the written rule: S, W in-state, D1 same-depth
+            mr = m & ~np.isnan(ntR)
+            above = bool(mr.any() and net[mr].mean() > np.nanmean(ntR[mr]))
             f_l2 = wa.outcome(E, 1)[1][m].mean() / 100
             f_l230 = wa.outcome(E, 3)[1][m].mean() / 100
             n2 = wa.outcome(E, LIDX, 2.0, 5.5)[1]
@@ -500,7 +502,7 @@ def agg(out, p4_out=P4_OUT):
                       f"{(net[keep].mean() / 100 if keep.any() else float('nan')):+.3f} % | {n / ng:.3f} | " + " · ".join(tws) + rmt + " |\n")
             if cn.startswith("D1") and cn in ("D1", FIRST[1]):
                 names.append(up.names_block(cn, m, cd, net, ntT, meta))
-            R[(g, cn)] = dict(n=n, mean=mean, lo=lo, mpos=mpos, nm=len(months), mb5=mb5, last=lmean, above=above, se=se, msum=msum)
+            R[(g, cn)] = dict(n=n, mean=mean, lo=lo, mpos=mpos, nm=len(months), mb5=mb5, last=lmean, above=above, se=se, msum=msum, twin="in-state" if ntR is ntS else "same-depth")
         W("### 1. Result and noise\n\n" + H1 + "".join(T1) + "\n### 2. Money at a size and beside (latency, fees)\n\n" + H2 + "".join(T2) + "\n### 3. Concentration and twins\n\n" + H3 + "".join(T3))
         W("\n### 4. By name: the best and the worst 5 coin-days of D1 and of its first touch (twin = the time-shift twin's sum on the same fills), best dates and coins\n\n" + "".join(names))
         W("\n### 5. By month: net sum in % of one limit (fills); B at 500 $ sum in $ in brackets\n\n| cell | " + " | ".join(p4.mlabel(x) for x in months) + " |\n|" + "---|" * (len(months) + 1) + "\n")
@@ -521,10 +523,10 @@ def agg(out, p4_out=P4_OUT):
             W(f"| {cn} | {int(m.sum())} | {(oth >= 1).mean():.1%} | {(oth >= 3).mean():.1%} | {oth.mean():.3f} | {int(oth.max()) + 1} ({meta[cd[m][im]]['sym']} {meta[cd[m][im]]['date']}) | {pk} ({when}) | {pk * 500:,} $ | {pk * 1000:,} $ |\n")
 
     # ---- the rule by code
-    W("\n## 7. The written reading rule (header of `pass5.py`), decided by code on D1\n\n| set | (1) net > 0 and 90 % lower end > 0 | (2) line B at 500 $ > 0 in >= 4 of 6 months | (3) last three months > 0 | (4) real above the same-depth twin | label on this set |\n|" + "---|" * 6 + "\n")
-    holds, pos_ = {}, {}
-    for g in ("i", "a", "b"):
-        r = R.get((g, "D1"))
+    W("\n## 7. The written reading rule (header of `pass5.py`), decided by code: D1 on every set, S and W of pass 4 under the same machine (the rule of pass 4 again, on the corrected set a)\n\n| cell · set | (1) net > 0 and 90 % lower end > 0 | (2) line B at 500 $ > 0 in >= 4 of 6 months | (3) last three months > 0 | (4) real above its twin (D1: same-depth, S and W: in-state) | label on this set |\n|" + "---|" * 6 + "\n")
+    holds, conds = {}, {}
+    for g, cn in [(g_, "D1") for g_ in ("i", "a", "b")] + [(g_, c_) for g_ in ("a", "i", "b") for c_ in ("S 8 d, range >= 30 % 60 s before", "W 8 d, range >= 10 % at the fill")]:
+        r = R.get((g, cn))
         if r is None:
             continue
         c1, c2, c3, c4 = (r["mean"] > 0 and r["lo"] > 0), r["mb5"] >= 4, bool(r["last"] > 0), bool(r["above"])
@@ -536,18 +538,20 @@ def agg(out, p4_out=P4_OUT):
             lab = "positive, (3) or (4) fails -> virtual"
         else:
             lab = f"positive, (3) and (4) true, but {'(1)' if not c1 else ''}{' and ' if (not c1 and not c2) else ''}{'(2)' if not c2 else ''} fails: NOT defined by the written rule"
-        holds[g] = all((c1, c2, c3, c4))
-        pos_[g] = r["mean"] > 0
-        W(f"| {g} | {c1} ({r['mean'] / 100:+.3f} %, lower end {r['lo'] / 100:+.3f} %) | {c2} ({r['mb5']} of {r['nm']}) | {c3} ({r['last'] / 100:+.3f} %) | {c4} | {lab} |\n")
-    if holds.get("i") and holds.get("a"):
+        if cn == "D1":
+            holds[g] = all((c1, c2, c3, c4))
+            conds[g] = (c1, c2, c3, c4, r["mean"], lab)
+        W(f"| {cn[:2].strip()} · {g} | {c1} ({r['mean'] / 100:+.3f} %, lower end {r['lo'] / 100:+.3f} %) | {c2} ({r['mb5']} of {r['nm']}) | {c3} ({r['last'] / 100:+.3f} %) | {c4} | {lab} |\n")
+    ci, ca = conds.get("i"), conds.get("a")
+    if ci and ca and holds["i"] and holds["a"]:
         lab = "D1 HOLDS on set i AND on the corrected set a -> the deciding cell of P3, row «rest in advance»"
-    elif pos_.get("i") and not holds.get("i"):
-        lab = "set i is positive with (3) or (4) false -> «virtual» by the written rule (or a combination the rule does not define, see the table)"
-    elif pos_.get("i") is False:
-        lab = "set i net <= 0 -> out at this definition"
+    elif ci and ci[4] <= 0:
+        lab = "net <= 0 on set i -> out at this definition"
+    elif ci and ci[4] > 0 and ((not ci[2]) or (not ci[3])):
+        lab = "positive on set i with (3) or (4) false -> «virtual» by the written rule"
     else:
-        lab = "set i holds, the corrected set a does not -> a combination the written rule does not define; printed, no label invented"
-    W(f"\n- Label of D1 by the written rule: **{lab}**.\n")
+        lab = "a combination the written rule does not define (positive on set i with (3) and (4) true but not holding, or holding on set i and not on the corrected set a): printed, no label invented"
+    W(f"\n- Label of D1 by the written rule: **{lab}**. Set i: {conds['i'][5] if ci else 'n/a'}; corrected set a: {conds['a'][5] if ca else 'n/a'}.\n")
 
     # ---- the stacked line beside, the rung-free approximation, the reactions at the skipped refills
     W("\n## 8. Beside: the stacked line (his «сколько угодно много»), the critic's rung-free approximation, the skipped refills\n\n")
