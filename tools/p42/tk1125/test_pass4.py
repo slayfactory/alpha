@@ -99,7 +99,18 @@ def test_extra4_twins_for_the_buy_rows_of_the_cells_only():
     assert np.array_equal(x, again, equal_nan=True)                    # seeded: the same twins on a second call
 
 
+def test_a_coin_day_with_no_fills_keeps_the_width_of_X():
+    d = _day()
+    ev = np.zeros((0, wa.NCOL))
+    x = p4.extra4(d, ev)
+    assert x.shape == (0, p4.NX)
+    assert wa.x_block(x, 0).shape == (0, p4.NX)                         # the pass-4 crash: reshape(0, -1) of an empty array
+    full = np.arange(12.0).reshape(3, 4)
+    assert np.array_equal(wa.x_block(full, 3), full) and wa.x_block(np.arange(3.0), 3).shape == (3, 1)
+
+
 if __name__ == "__main__":
+    test_a_coin_day_with_no_fills_keeps_the_width_of_X()
     test_twin_exits_equal_a_naive_replay()
     test_candidates_state_and_depth()
     test_extra4_twins_for_the_buy_rows_of_the_cells_only()
