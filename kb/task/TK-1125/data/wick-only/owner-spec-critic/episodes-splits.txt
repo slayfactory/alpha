@@ -1,0 +1,27 @@
+
+SHARP vs SLIDE (share of the 60-s range made in the last 10 s >= 0.5): [sharp] $>0 on 41 coins, $<0 on 9 | [slide] $>0 on 31, $<0 on 12
+   AGT 33/+842 vs 20/+337 · AIN 71/+707 vs 27/+308 · AKE 25/+279 vs 11/-78 · BULLA 44/+722 vs 17/+25 · IDOL 248/+302 vs 82/-241 · LIGHT 0/+0 vs 1/-240 · LYN 14/-422 vs 9/+31 · PARTI 23/+221 vs 8/+139 · PTB 14/-336 vs 11/+37 · Q 97/+454 vs 33/-696 · SIREN 18/+56 vs 11/-491 · UAI 15/-106 vs 14/-2448
+
+neighbour 0.33: [>=0.33] $>0 on 43 coins, $<0 on 10 | [<0.33] $>0 on 19, $<0 on 13
+   AGT 41/+989 vs 12/+189 · AIN 88/+981 vs 10/+33 · AKE 35/+254 vs 1/-53 · BULLA 51/+786 vs 10/-39 · IDOL 304/+144 vs 26/-83 · LIGHT 0/+0 vs 1/-240 · LYN 19/-391 vs 4/+1 · PARTI 29/+380 vs 2/-21 · PTB 21/-318 vs 4/+19 · Q 116/+532 vs 14/-774 · SIREN 23/+139 vs 6/-574 · UAI 20/-442 vs 9/-2112
+
+neighbour 0.9: [>=0.9] $>0 on 32 coins, $<0 on 11 | [<0.9] $>0 on 40, $<0 on 11
+   AGT 5/+236 vs 48/+943 · AIN 20/+46 vs 78/+968 · AKE 9/+160 vs 27/+41 · BULLA 8/+192 vs 53/+556 · IDOL 40/+43 vs 290/+18 · LIGHT 0/+0 vs 1/-240 · LYN 3/-98 vs 20/-293 · PARTI 7/+38 vs 24/+322 · PTB 4/+30 vs 21/-329 · Q 23/-108 vs 107/-134 · SIREN 6/+26 vs 23/-461 · UAI 7/-294 vs 22/-2260
+
+OWNER EXAMPLE 1 type: against the 60-min drift AND no hourly level pierced: [type 1] $>0 on 26 coins, $<0 on 11 | [other] $>0 on 41, $<0 on 11
+   AGT 7/+206 vs 46/+973 · AIN 23/+150 vs 75/+864 · AKE 1/-39 vs 35/+240 · BULLA 13/+125 vs 48/+622 · IDOL 98/+42 vs 232/+19 · LIGHT 0/+0 vs 1/-240 · LYN 5/-67 vs 18/-324 · PARTI 5/+65 vs 26/+295 · PTB 9/+119 vs 16/-417 · Q 37/-38 vs 93/-204 · SIREN 8/+79 vs 21/-514 · UAI 1/-1 vs 28/-2553
+
+minute-long slide that IS the 10-min range: sh10_60 < 0.5 and sh60_600 >= 0.5: [slide = the 10-min range] $>0 on 30 coins, $<0 on 11 | [other] $>0 on 42, $<0 on 9
+   AGT 17/+398 vs 36/+781 · AIN 17/+239 vs 81/+775 · AKE 6/-69 vs 30/+270 · BULLA 13/+136 vs 48/+611 · IDOL 53/-177 vs 277/+238 · LIGHT 1/-240 vs 0/+0 · LYN 6/+3 vs 17/-394 · PARTI 6/+124 vs 25/+236 · PTB 9/+62 vs 16/-361 · Q 24/-500 vs 106/+258 · SIREN 8/-553 vs 21/+118 · UAI 13/-2418 vs 16/-136
+
+OWN-MEDIAN SPLITS (coins with >= 12 episodes): feature | coins | above-median half earns more | less | named: above $ / below $
+ sweep_usd      21 | 15 | 5 | AGT +927/+252 · AIN +636/+379 · AKE +221/-20 · BULLA +634/+114 · IDOL +77/-16 · LYN -205/-185 · PARTI +296/+64 · PTB -313/+14 · Q +236/-478 · SIREN -522/+87 · UAI -2288/-267
+ sweep_lv       21 | 15 | 6 | AGT +755/+424 · AIN +517/+498 · AKE +6/+195 · BULLA +489/+258 · IDOL -96/+157 · LYN -210/-181 · PARTI +327/+33 · PTB -227/-72 · Q +206/-448 · SIREN +72/-507 · UAI -2201/-353
+ imp_bps_per_k  21 | 6 | 15 | AGT +321/+858 · AIN +255/+759 · AKE +8/+193 · BULLA +209/+538 · IDOL -11/+72 · LYN +10/-401 · PARTI +149/+211 · PTB -83/-215 · Q -978/+736 · SIREN +142/-577 · UAI -2025/-529
+ burn1          21 | 14 | 7 | AGT +816/+363 · AIN +791/+223 · AKE +300/-99 · BULLA +669/+78 · IDOL +98/-37 · LYN -378/-13 · PARTI +35/+325 · PTB -348/+50 · Q +501/-743 · SIREN +31/-466 · UAI -563/-1991
+ burn10         21 | 15 | 6 | AGT +848/+330 · AIN +441/+573 · AKE +236/-35 · BULLA +579/+169 · IDOL +283/-222 · LYN -349/-41 · PARTI +9/+351 · PTB -348/+49 · Q +805/-1047 · SIREN +34/-469 · UAI -438/-2116
+ sh10_60        21 | 14 | 7 | AGT +738/+441 · AIN +560/+455 · AKE +249/-48 · BULLA +583/+165 · IDOL +137/-76 · LYN -389/-2 · PARTI +142/+218 · PTB -251/-47 · Q +397/-638 · SIREN +37/-473 · UAI -106/-2448
+ r10_bps        21 | 16 | 5 | AGT +879/+300 · AIN +375/+640 · AKE +144/+57 · BULLA +517/+230 · IDOL +112/-51 · LYN -296/-95 · PARTI +244/+116 · PTB -203/-96 · Q +255/-497 · SIREN +60/-496 · UAI -782/-1772
+ age_h          21 | 6 | 15 | AGT +524/+655 · AIN +680/+335 · AKE -61/+262 · BULLA +488/+259 · IDOL -168/+228 · LYN -333/-57 · PARTI +146/+213 · PTB -350/+51 · Q -921/+679 · SIREN -569/+133 · UAI -2753/+199
+ er60           21 | 14 | 7 | AGT +433/+746 · AIN +362/+652 · AKE +2/+199 · BULLA +433/+315 · IDOL +174/-113 · LYN -88/-303 · PARTI +242/+118 · PTB +9/-308 · Q -1073/+831 · SIREN +73/-509 · UAI -1262/-1292
+ dV             21 | 8 | 13 | AGT +304/+875 · AIN +266/+749 · AKE -18/+219 · BULLA +230/+517 · IDOL +75/-14 · LYN +16/-407 · PARTI +231/+129 · PTB -272/-26 · Q -864/+622 · SIREN -482/+46 · UAI -2518/-36

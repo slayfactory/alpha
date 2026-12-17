@@ -1,0 +1,22 @@
+share of the entry-to-centre distance captured at the exit (exit - entry)/(centre at entry - entry): coin | all fills p25 p50 p75 | fills with capture >= 0.9 | fills with capture < 0 (centre crossed the entry) n/$ | their hold p50 s
+IDOLUSDT      -0.09 +0.31 +0.59 |   5% | 198   -1689 |    81
+QUSDT         -0.10 +0.48 +0.76 |  12% |  90   -2590 |   218
+AINUSDT       -0.05 +0.36 +0.67 |   7% |  63    -505 |   201
+ARIAUSDT      -0.08 +0.30 +0.59 |   6% |  42    -246 |    72
+BULLAUSDT     +0.07 +0.42 +0.67 |   3% |  28    -285 |   188
+AGTUSDT       +0.06 +0.37 +0.65 |   4% |  27    -348 |   228
+BTRUSDT       -0.02 +0.30 +0.59 |   1% |  29    -175 |    71
+UAIUSDT       -0.95 -0.14 +0.45 |   1% |  49   -2998 |   568
+AKEUSDT       -0.10 +0.38 +0.58 |   0% |  22    -259 |   168
+CYBERUSDT     -1.19 -0.16 +0.57 |   4% |  36    -102 |    56
+THEUSDT       +0.22 +0.59 +0.74 |   6% |  11     -28 |    80
+SIRENUSDT     -0.38 +0.09 +0.54 |   0% |  27    -660 |   130
+PARTIUSDT     +0.04 +0.32 +0.58 |   0% |  13     -99 |   199
+EVAAUSDT      +0.11 +0.43 +0.62 |   0% |  12     -45 |   162
+LYNUSDT       -1.53 -0.14 +0.45 |   0% |  28    -516 |   271
+PTBUSDT       -0.72 +0.11 +0.33 |   0% |  18    -498 |   235
+TAUSDT        +0.13 +0.44 +0.62 |   0% |   7     -24 |    85
+DODOXUSDT     +0.26 +0.59 +0.71 |   0% |   4      -5 |    70
+EPICUSDT      +0.11 +0.33 +0.80 |  14% |   6     -17 |    63
+KOMAUSDT      -0.05 +0.22 +0.45 |   0% |   7     -20 |   161
+coins where the median fill captures < 50 % of the distance: 29 of 32

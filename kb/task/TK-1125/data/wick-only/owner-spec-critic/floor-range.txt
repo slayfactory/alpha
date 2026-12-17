@@ -1,0 +1,6 @@
+coins with month windows 71
+lowest floors: [('CYBERUSDT', 1.0, 1.0, 9), ('THEUSDT', 1.7, 2.0, 10), ('IDOLUSDT', 3.6, 9.2, 87), ('MOVRUSDT', 4.5, 5.1, 3), ('DODOXUSDT', 5.2, 6.2, 12), ('ARIAUSDT', 5.4, 5.6, 24), ('CROSSUSDT', 5.7, 7.9, 4), ('BTRUSDT', 6.0, 9.1, 20)]
+highest: [('LIGHTUSDT', 26.0, 27.8, 17), ('PLAYUSDT', 26.9, 28.7, 19), ('DUSKUSDT', 28.2, 28.4, 10), ('ZEREBROUSDT', 29.5, 29.6, 12), ('LABUSDT', 31.4, 31.5, 6)]
+coins whose floor moved by > 20 % inside the month: 24 of 71
+fills on the 4 lowest-floor coins: [('CYBERUSDT', 70, -22), ('THEUSDT', 67, 111), ('IDOLUSDT', 666, 61), ('MOVRUSDT', 5, 17)] of 2717
+fills whose sigma is the 2-bps floor of the code: 3 of 2717 [('AINUSDT', 3)]

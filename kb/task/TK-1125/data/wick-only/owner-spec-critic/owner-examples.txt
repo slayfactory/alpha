@@ -1,0 +1,243 @@
+== h2-sell-first\fills.csv.gz 5
+  AKEUSDT 30.09 13:12:01.684 GMT+4 set 0 var  vid 1.0 sd +1 rung 0.0 j  p_in 0.036448999999999995 p_out 0.036830999999999996 how 0.0 hold 7.2s usd +5.10 depth 205bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.055 GMT+4 set 0 var  vid 1.0 sd +1 rung 1.0 j  p_in 0.035755999999999996 p_out 0.036467 how 0.0 hold 3.8s usd +9.80 depth 382bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:16:10.562 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0022982 p_out 0.0023356 how 2.0 hold 600.2s usd -8.38 depth 86bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.875 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0023761 p_out 0.0023639999999999998 how 0.0 hold 25.4s usd +2.41 depth 102bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:33:29.236 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.002392 p_out 0.0023716 how 1.0 hold 0.0s usd +4.02 depth 118bps nansig nanV V/sig nan mfe  mae 
+== h2b-coin-guard\fills.csv.gz 5
+  AKEUSDT 30.09 13:12:01.684 GMT+4 set 0 var  vid 1.0 sd +1 rung 0.0 j  p_in 0.036448999999999995 p_out 0.036830999999999996 how 0.0 hold 7.2s usd +5.10 depth 205bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.055 GMT+4 set 0 var  vid 1.0 sd +1 rung 1.0 j  p_in 0.035755999999999996 p_out 0.036467 how 0.0 hold 3.8s usd +9.80 depth 382bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:16:10.562 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0022982 p_out 0.0023356 how 2.0 hold 600.2s usd -8.38 depth 86bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.875 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0023761 p_out 0.0023639999999999998 how 0.0 hold 25.4s usd +2.41 depth 102bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:33:29.236 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.002392 p_out 0.0023716 how 1.0 hold 0.0s usd +4.02 depth 118bps nansig nanV V/sig nan mfe  mae 
+== h6-leg-depth\fills.csv.gz 3
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 4 var  vid 1 sd +1 rung 0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0 hold 14.1s usd +16.22 depth 350bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 4 var  vid 1 sd +1 rung 1 j 1.0 p_in 0.035615 p_out 0.037048 how 0 hold 14.1s usd +19.98 depth 420bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 4 var  vid 1 sd +1 rung 2 j 1.5 p_in 0.035356 p_out 0.037048 how 0 hold 14.1s usd +23.79 depth 490bps nansig nanV V/sig nan mfe  mae 
+== h6-leg-depth\h6-fills.csv.gz 4
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 13 var  vid 1 sd +1 rung 0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 13 var  vid 1 sd +1 rung 1 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 13 var  vid 1 sd +1 rung 2 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 13 var  vid 1 sd -1 rung 0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+== h6c-own-floor\h6n-fills.csv.gz 30
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:20.998 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037427999999999996 p_out 0.037096 how 0.0 hold 3.3s usd +4.30 depth 100bps 6.1sig 1.2V V/sig 4.9 mfe  mae 
+  AKEUSDT 30.09 13:12:56.374 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.037061 p_out 0.037146 how 0.0 hold 0.3s usd +1.01 depth 23bps 1.4sig 0.6V V/sig 2.3 mfe  mae 
+  AKEUSDT 30.09 13:16:31.944 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.037103 p_out 0.037148 how 0.0 hold 24.2s usd +0.47 depth 96bps 4.6sig 2.6V V/sig 1.7 mfe  mae 
+  AKEUSDT 30.09 13:16:32.375 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.036848 p_out 0.037148 how 0.0 hold 23.7s usd +3.93 depth 160bps 7.6sig 2.6V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:32.376 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.036732 p_out 0.037148 how 0.0 hold 23.7s usd +5.52 depth 191bps 9.1sig 3.1V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:46.584 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037079999999999995 p_out 0.037059 how 1.0 hold 0.0s usd +0.04 depth -40bps -1.8sig -0.8V V/sig 2.3 mfe  mae 
+  AKEUSDT 30.09 13:19:02.705 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.036639 p_out 0.037076 how 0.0 hold 16.1s usd +5.82 depth 193bps 8.0sig 1.5V V/sig 5.2 mfe  mae 
+  AKEUSDT 30.09 13:19:18.780 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.037022 how 1.0 hold 0.0s usd -0.47 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.793 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.03704 how 1.0 hold 0.0s usd -0.72 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.797 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.037027 how 1.0 hold 0.0s usd -0.54 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.801 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.037048 how 1.0 hold 0.0s usd -0.83 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.805 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.037075 how 0.0 hold 0.0s usd -1.09 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.844 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.037018 how 1.0 hold 0.0s usd -0.42 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.855 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.037001 how 1.0 hold 0.0s usd -0.19 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  AKEUSDT 30.09 13:19:18.950 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.037004999999999996 p_out 0.03703 how 1.0 hold 0.1s usd -0.58 depth -19bps -0.8sig -0.3V V/sig 3.1 mfe  mae 
+  ONEUSDT 29.09 13:17:52.779 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023225 p_out 0.0023187 how 0.0 hold 29.8s usd +0.68 depth 46bps 6.3sig 3.4V V/sig 1.8 mfe  mae 
+  ONEUSDT 29.09 13:18:33.171 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023198999999999997 p_out 0.0023179999999999997 how 0.0 hold 0.5s usd +0.27 depth 8bps 1.1sig 0.7V V/sig 1.7 mfe  mae 
+  ONEUSDT 29.09 13:18:33.238 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 1.0 j 1.0 p_in 0.0023213 p_out 0.0023179999999999997 how 0.0 hold 0.5s usd +0.57 depth 14bps 2.0sig 1.1V V/sig 1.7 mfe  mae 
+  ONEUSDT 29.09 13:19:06.398 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023209 p_out 0.0023204 how 0.0 hold 17.8s usd -0.03 depth 14bps 1.9sig 1.1V V/sig 1.8 mfe  mae 
+  ONEUSDT 29.09 13:19:59.566 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023246 p_out 0.0023305 how 0.0 hold 39.0s usd -1.41 depth 17bps 2.3sig 1.5V V/sig 1.5 mfe  mae 
+  ONEUSDT 29.09 13:19:59.595 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 1.0 j 1.0 p_in 0.0023259 p_out 0.0023305 how 0.0 hold 39.0s usd -1.13 depth 23bps 3.1sig 2.0V V/sig 1.5 mfe  mae 
+  ONEUSDT 29.09 13:25:02.875 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023412999999999997 p_out 0.0023374 how 0.0 hold 6.4s usd +0.69 depth 19bps 2.4sig 0.8V V/sig 3.1 mfe  mae 
+  ONEUSDT 29.09 13:30:02.495 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.0023445 p_out 0.0023493 how 0.0 hold 10.4s usd +0.88 depth 35bps 4.3sig 1.7V V/sig 2.6 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  ONEUSDT 29.09 13:38:10.405 GMT+4 set 14.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.0024185 p_out 0.0024221 how 0.0 hold 8.4s usd +0.60 depth 20bps 1.7sig 1.0V V/sig 1.8 mfe  mae 
+  ONEUSDT 29.09 13:46:17.600 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0024167 p_out 0.0024191 how 0.0 hold 33.5s usd -0.64 depth 54bps 4.0sig 1.5V V/sig 2.6 mfe  mae 
+  ONEUSDT 29.09 13:46:17.601 GMT+4 set 14.0 var  vid 1.0 sd -1 rung 1.0 j 1.0 p_in 0.0024208999999999997 p_out 0.0024191 how 0.0 hold 33.5s usd +0.23 depth 72bps 5.2sig 2.0V V/sig 2.6 mfe  mae 
+== h8-combo\fills.csv.gz 2
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 207 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 207 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps nansig nanV V/sig nan mfe  mae 
+== h8-combo\h8-fills.csv.gz 9
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 206 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps nansig 2.5V V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 206 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps nansig 3.0V V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 207 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps nansig 2.5V V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 207 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps nansig 3.0V V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 208 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps nansig 2.5V V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 208 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps nansig 3.0V V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 209 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps nansig 3.0V V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 206 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps nansig 1.6V V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 208 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps nansig 1.6V V/sig nan mfe  mae 
+== h9-stack-cap\fills.csv.gz 18
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 132.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 132.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 132.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 133.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 133.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 133.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 133.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 134.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 134.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 134.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 134.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 130.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 130.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 130.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 130.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 131.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 131.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 131.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+== k1-own-book\fills.csv.gz 4
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set  var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set  var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set  var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set  var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+== k2k3-floor-entry\fills.csv.gz 61
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 151.0 var K2 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 151.0 var K2 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 151.0 var K2 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:16:32.375 GMT+4 set 151.0 var K2 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.036848 p_out 0.037148 how 0.0 hold 23.7s usd +3.93 depth 160bps 7.6sig 2.6V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:32.376 GMT+4 set 151.0 var K2 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.036732 p_out 0.037148 how 0.0 hold 23.7s usd +5.52 depth 191bps 9.1sig 3.1V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:19:02.705 GMT+4 set 151.0 var K2 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.036639 p_out 0.037076 how 0.0 hold 16.1s usd +5.82 depth 193bps 8.0sig 1.5V V/sig 5.2 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 150.0 var K2 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 155.0 var K23 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 155.0 var K23 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 155.0 var K23 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:16:32.375 GMT+4 set 155.0 var K23 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.036848 p_out 0.037148 how 0.0 hold 23.7s usd +3.93 depth 160bps 7.6sig 2.6V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:32.376 GMT+4 set 155.0 var K23 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.036732 p_out 0.037148 how 0.0 hold 23.7s usd +5.52 depth 191bps 9.1sig 3.1V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:19:02.705 GMT+4 set 155.0 var K23 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.036639 p_out 0.037076 how 0.0 hold 16.1s usd +5.82 depth 193bps 8.0sig 1.5V V/sig 5.2 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 153.0 var K23 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.060 GMT+4 set 154.0 var K3 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.0355 p_out 0.037048 how 0.0 hold 14.1s usd +21.56 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.060 GMT+4 set 154.0 var K3 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.0355 p_out 0.037048 how 0.0 hold 14.1s usd +21.56 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:05.338 GMT+4 set 154.0 var K3 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.03568 p_out 0.037048 how 0.0 hold 12.8s usd +18.93 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 153.0 var K3 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 151.0 var f0.5 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 151.0 var f0.5 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 151.0 var f0.5 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:16:32.375 GMT+4 set 151.0 var f0.5 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.036848 p_out 0.037148 how 0.0 hold 23.7s usd +3.93 depth 160bps 7.6sig 2.6V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:32.376 GMT+4 set 151.0 var f0.5 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.036732 p_out 0.037148 how 0.0 hold 23.7s usd +5.52 depth 191bps 9.1sig 3.1V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:19:02.705 GMT+4 set 151.0 var f0.5 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.036639 p_out 0.037076 how 0.0 hold 16.1s usd +5.82 depth 193bps 8.0sig 1.5V V/sig 5.2 mfe  mae 
+  ONEUSDT 29.09 13:17:52.779 GMT+4 set 151.0 var f0.5 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023225 p_out 0.0023187 how 0.0 hold 29.8s usd +0.68 depth 46bps 6.3sig 3.4V V/sig 1.8 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 151.0 var f0.5 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:16:32.375 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.036848 p_out 0.037148 how 0.0 hold 23.7s usd +3.93 depth 160bps 7.6sig 2.6V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:32.376 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.036732 p_out 0.037148 how 0.0 hold 23.7s usd +5.52 depth 191bps 9.1sig 3.1V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:19:02.705 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.036639 p_out 0.037076 how 0.0 hold 16.1s usd +5.82 depth 193bps 8.0sig 1.5V V/sig 5.2 mfe  mae 
+  ONEUSDT 29.09 13:17:52.779 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023225 p_out 0.0023187 how 0.0 hold 29.8s usd +0.68 depth 46bps 6.3sig 3.4V V/sig 1.8 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 155.0 var f0.5-maker vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.060 GMT+4 set 156.0 var f0.5-react vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.0355 p_out 0.037048 how 0.0 hold 14.1s usd +21.56 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.060 GMT+4 set 156.0 var f0.5-react vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.0355 p_out 0.037048 how 0.0 hold 14.1s usd +21.56 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:05.338 GMT+4 set 156.0 var f0.5-react vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.03568 p_out 0.037048 how 0.0 hold 12.8s usd +18.93 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:16:32.380 GMT+4 set 156.0 var f0.5-react vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.036786 p_out 0.037148 how 0.0 hold 23.7s usd +4.68 depth 160bps 7.6sig 2.6V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:16:34.006 GMT+4 set 156.0 var f0.5-react vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.036809 p_out 0.037148 how 0.0 hold 22.1s usd +4.36 depth 191bps 9.1sig 3.1V V/sig 2.9 mfe  mae 
+  AKEUSDT 30.09 13:19:03.056 GMT+4 set 156.0 var f0.5-react vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.036792 p_out 0.037076 how 0.0 hold 15.8s usd +3.61 depth 193bps 8.0sig 1.5V V/sig 5.2 mfe  mae 
+== k8-leg-take\fills.csv.gz 32
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 180.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 180.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 180.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 180.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 183.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 183.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 183.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 183.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 187.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 187.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 187.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 187.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 186.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 186.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 186.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 186.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 181.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.036392 how 7.0 hold 3.8s usd +7.08 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 145.23 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 181.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.036133 how 7.0 hold 2.4s usd +7.13 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 146.00 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 181.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.035873999999999996 how 7.0 hold 2.2s usd +7.19 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 146.79 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 181.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023647 how 7.0 hold 24.9s usd +4.20 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 87.197 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 184.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.036392 how 7.0 hold 3.8s usd +7.08 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 145.23 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 184.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.036133 how 7.0 hold 2.4s usd +7.13 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 146.00 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 184.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.035873999999999996 how 7.0 hold 2.2s usd +7.19 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 146.79 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 184.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023647 how 7.0 hold 24.9s usd +4.20 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 87.197 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 182.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.03691 how 7.0 hold 4.9s usd +14.30 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 289.06 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 182.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.036650999999999996 how 7.0 hold 4.7s usd +14.40 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 294.25 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 182.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.036392 how 7.0 hold 3.8s usd +14.51 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 293.86 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 182.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 185.0 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.03691 how 7.0 hold 4.9s usd +14.30 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 289.06 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 185.0 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.036650999999999996 how 7.0 hold 4.7s usd +14.40 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 294.25 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 185.0 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.036392 how 7.0 hold 3.8s usd +14.51 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 293.86 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 185.0 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+== n1-nonsense\fills.csv.gz 60
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 200.0 var h6c vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 200.0 var h6c vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 200.0 var h6c vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 200.0 var h6c vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 201.0 var h6c+Ga vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 201.0 var h6c+Ga vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 201.0 var h6c+Ga vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 206.0 var h6c+Ga cap1 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 206.0 var h6c+Ga cap1 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 207.0 var h6c+Ga cap3 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 207.0 var h6c+Ga cap3 vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 207.0 var h6c+Ga cap3 vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 207.0 var h6c+Ga cap3 vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 205.0 var h6c+Gall vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 205.0 var h6c+Gall vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 205.0 var h6c+Gall vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 202.0 var h6c+Gb vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 202.0 var h6c+Gb vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 202.0 var h6c+Gb vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 202.0 var h6c+Gb vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 203.0 var h6c+Gc vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 203.0 var h6c+Gc vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 203.0 var h6c+Gc vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 203.0 var h6c+Gc vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 204.0 var h6c+Gd vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 204.0 var h6c+Gd vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 204.0 var h6c+Gd vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 204.0 var h6c+Gd vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 208.0 var h6c+stop vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 338.96 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 208.0 var h6c+stop vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 414.15 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 208.0 var h6c+stop vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 490.44 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 208.0 var h6c+stop vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 93.485 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 210.0 var k8b vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.036392 how 7.0 hold 3.8s usd +7.08 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 145.23 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 210.0 var k8b vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.036133 how 7.0 hold 2.4s usd +7.13 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 146.00 mae -128.03
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 210.0 var k8b vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.035873999999999996 how 7.0 hold 2.2s usd +7.19 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe 146.79 mae -55.718
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 210.0 var k8b vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023647 how 7.0 hold 24.9s usd +4.20 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 87.197 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 211.0 var k8b+Ga vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.036392 how 7.0 hold 3.8s usd +7.08 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 145.23 mae -199.30
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 211.0 var k8b+Ga vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.036133 how 7.0 hold 2.4s usd +7.13 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe 146.00 mae -128.03
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 211.0 var k8b+Ga vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023647 how 7.0 hold 24.9s usd +4.20 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe 87.197 mae 0.0
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 216.0 var k8b+Ga cap1 vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.036392 how 7.0 hold 3.8s usd +7.08 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe 145.23 mae -199.30
+== v1-600s-exit\fills.csv.gz 5
+  AKEUSDT 30.09 13:12:01.684 GMT+4 set 0 var  vid 1.0 sd +1 rung 0.0 j  p_in 0.036448999999999995 p_out 0.036830999999999996 how 0.0 hold 7.2s usd +5.10 depth 205bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.055 GMT+4 set 0 var  vid 1.0 sd +1 rung 1.0 j  p_in 0.035755999999999996 p_out 0.036467 how 0.0 hold 3.8s usd +9.80 depth 382bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:16:10.562 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0022982 p_out 0.0023356 how 2.0 hold 600.2s usd -8.38 depth 86bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.875 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0023761 p_out 0.0023639999999999998 how 0.0 hold 25.4s usd +2.41 depth 102bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:33:29.236 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.002392 p_out 0.0023716 how 1.0 hold 0.0s usd +4.02 depth 118bps nansig nanV V/sig nan mfe  mae 
+== v2-live-target\fills.csv.gz 5
+  AKEUSDT 30.09 13:12:01.684 GMT+4 set 0 var  vid 1.0 sd +1 rung 0.0 j  p_in 0.036448999999999995 p_out 0.036830999999999996 how 0.0 hold 7.2s usd +5.10 depth 205bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.055 GMT+4 set 0 var  vid 1.0 sd +1 rung 1.0 j  p_in 0.035755999999999996 p_out 0.036467 how 0.0 hold 3.8s usd +9.80 depth 382bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:16:10.562 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0022982 p_out 0.0023356 how 2.0 hold 600.2s usd -8.38 depth 86bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.875 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0023761 p_out 0.0023639999999999998 how 0.0 hold 25.4s usd +2.41 depth 102bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:33:29.236 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.002392 p_out 0.0023716 how 1.0 hold 0.0s usd +4.02 depth 118bps nansig nanV V/sig nan mfe  mae 
+== v3-rungs-burst\fills.csv.gz 20
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 1 var  vid 1.0 sd +1 rung 0.0 j 1.5 p_in 0.035611 p_out 0.037048 how 0.0 hold 14.1s usd +20.04 depth 421bps 26.4sig 1.5V V/sig 17.6 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 2 var  vid 1.0 sd +1 rung 0.0 j 1.5 p_in 0.035611 p_out 0.037048 how 0.0 hold 14.1s usd +20.04 depth 421bps 26.4sig 1.5V V/sig 17.6 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 3 var  vid 1.0 sd +1 rung 0.0 j 1.5 p_in 0.035611 p_out 0.037048 how 0.0 hold 14.1s usd +20.04 depth 421bps 26.4sig 1.5V V/sig 17.6 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 4 var  vid 1.0 sd +1 rung 0.0 j 1.5 p_in 0.035611 p_out 0.037048 how 0.0 hold 14.1s usd +20.04 depth 421bps 26.4sig 1.5V V/sig 17.6 mfe  mae 
+  AKEUSDT 30.09 13:12:04.057 GMT+4 set 5 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035592 p_out 0.037048 how 0.0 hold 14.1s usd +20.31 depth 426bps 26.7sig 1.5V V/sig 18.2 mfe  mae 
+  AKEUSDT 30.09 13:12:04.057 GMT+4 set 6 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035592 p_out 0.037048 how 0.0 hold 14.1s usd +20.31 depth 426bps 26.7sig 1.5V V/sig 18.2 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 9 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 9 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 9 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.054 GMT+4 set 10 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035873999999999996 p_out 0.037048 how 0.0 hold 14.1s usd +16.22 depth 350bps 22.0sig 2.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 10 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035615 p_out 0.037048 how 0.0 hold 14.1s usd +19.98 depth 420bps 26.3sig 3.0V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.062 GMT+4 set 10 var  vid 1.0 sd +1 rung 2.0 j 1.5 p_in 0.035356 p_out 0.037048 how 0.0 hold 14.1s usd +23.79 depth 490bps 30.7sig 3.5V V/sig 8.7 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 11 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035694 p_out 0.037048 how 0.0 hold 14.1s usd +18.83 depth 399bps 25.0sig 1.7V V/sig 14.8 mfe  mae 
+  AKEUSDT 30.09 13:12:04.065 GMT+4 set 11 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035255 p_out 0.037048 how 0.0 hold 14.1s usd +25.29 depth 517bps 32.4sig 2.2V V/sig 14.8 mfe  mae 
+  AKEUSDT 30.09 13:12:04.056 GMT+4 set 12 var  vid 1.0 sd +1 rung 0.0 j 0.5 p_in 0.035694 p_out 0.037048 how 0.0 hold 14.1s usd +18.83 depth 399bps 25.0sig 1.7V V/sig 14.8 mfe  mae 
+  AKEUSDT 30.09 13:12:04.065 GMT+4 set 12 var  vid 1.0 sd +1 rung 1.0 j 1.0 p_in 0.035255 p_out 0.037048 how 0.0 hold 14.1s usd +25.29 depth 517bps 32.4sig 2.2V V/sig 14.8 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 9 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 10 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 11 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+  ONEUSDT 29.09 13:30:19.890 GMT+4 set 12 var  vid 1.0 sd -1 rung 0.0 j 0.5 p_in 0.0023853999999999998 p_out 0.0023638 how 0.0 hold 40.6s usd +4.39 depth 142bps 17.2sig 1.6V V/sig 10.7 mfe  mae 
+== v3-trigger\fills.csv.gz 5
+  AKEUSDT 30.09 13:12:01.684 GMT+4 set 0 var  vid 1.0 sd +1 rung 0.0 j  p_in 0.036448999999999995 p_out 0.036830999999999996 how 0.0 hold 7.2s usd +5.10 depth 205bps nansig nanV V/sig nan mfe  mae 
+  AKEUSDT 30.09 13:12:04.055 GMT+4 set 0 var  vid 1.0 sd +1 rung 1.0 j  p_in 0.035755999999999996 p_out 0.036467 how 0.0 hold 3.8s usd +9.80 depth 382bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:16:10.562 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0022982 p_out 0.0023356 how 2.0 hold 600.2s usd -8.38 depth 86bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:30:19.875 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.0023761 p_out 0.0023639999999999998 how 0.0 hold 25.4s usd +2.41 depth 102bps nansig nanV V/sig nan mfe  mae 
+  ONEUSDT 29.09 13:33:29.236 GMT+4 set 0 var  vid 1.0 sd -1 rung 0.0 j  p_in 0.002392 p_out 0.0023716 how 1.0 hold 0.0s usd +4.02 depth 118bps nansig nanV V/sig nan mfe  mae 
