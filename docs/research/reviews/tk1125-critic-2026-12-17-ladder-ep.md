@@ -7,12 +7,14 @@ Owner words: «лимиток может быть сколько угодно м
 Counts were recomputed by the critic from the branch's own tables (scratch scripts, not committed): per coin from `coins.csv` (`usd_*`, `committed_*`, `tail_*`), per episode and per rung from `fills.csv.gz` (peak open $ = the sweep of entry / exit instants, 500 $ a position, the executor's `committed_at_once`).
 
 ## Scope vs owner words
+Scope vs owner words: the run is narrower than «сколько угодно много» (denser rungs in the same band, no deeper rung) and does not count «в плюс и обратно в минус»; details below.
 - «лимиток может быть сколько угодно много»: the run tested **more rungs inside the same depth band**, not more depth. `rungs_of` puts R rungs at `linspace(0.15, 0.85, R)` of the depths: rung 1 (15 %) and the last rung (85 %) are the same in base / b10 / b20 (rung 1: 5 128 fills, last rung: 231 fills, +1 473 $ in all three). No setting put a rung beyond the 85 % quantile, so the long wicks («очень длинными шпилями») past the deepest rung are not reached by any ladder here. «more rungs = size» is a statement about density, not about «сколько угодно».
 - «лимитки следуют за ценой»: the entry rungs already follow the Kalman centre each second (base); setting c moves the exit target too. Neither moves the depth with the wick in progress.
 - «в плюс и потом обратно в минус»: not counted by the executor (no favourable-excursion field in `fills.csv`); a lower bound is given below.
 - «в средние числа уводишь»: the report's «money per $ at once 3.4 / 3.4 / 3.5» is a pooled average; per coin and per episode it is a spread, not equal (item 1).
 
 ## Speed first
+Speed first: no speed finding; run 242 s for 13 settings, read-only review.
 Read-only, ~25 min wall, no run. The executor's run (242 s for 13 settings, vf ≈ 1 min, agg 58 s against the 16-min levers pass) is not a speed problem; nothing in this reading needs a re-run except the untested variants listed in item 3.
 
 ## 1. «More rungs = size, not shape»: true as the median, not per coin / per episode
@@ -60,6 +62,10 @@ The verifier's look-ahead finding (the instant settings know a wick before its c
 5. **Depth in pre-wick sigma** (`depth_sig`, sigma at the instant before the extreme) is replayed with the sigma of the moment; after a high-volatility wick the sigma is larger, so the same own depth lands further in price. Not checked by the critic; worth one table (own rung distance in bps vs the wick's distance in bps).
 6. **Exit and reaction unchanged**: 25 % turn (`P_TURN = 0.25`), the frozen resting / virtual variant, target at / half way to the pre-wick centre, 600-s time-out. The refit fits depths only; the owner's «подгонка» of the reaction per coin is not part of it.
 7. One position per rung: when a rung moves, its old position stays open — the a1c fill count (14 068 vs 8 533) is partly this re-arming; not separated in the tables.
+
+## Critic axes
+False positive: c +619 $ is five episodes (ARIAUSDT|8 +839 alone; without the top 5 −1 619 $); b20 +69 586 $: top coin SIRENUSDT +10 216 $ (15 %), last-quarter / best-month shares not counted for this reading.
+False negative: the refit's −4 612 $ (a1c) is partly built in by our choices (item 3: 2 wicks, rungs only between two depths, no switch-off, sides pooled); the variants that would remove them were not run, so «the thesis does not hold» covers this construction only.
 
 ## Claims to fix in `reading.md`
 - Item 4: «size, not shape» → per coin / per episode spread above; «no deeper rung was tested».
