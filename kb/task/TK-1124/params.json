@@ -1,0 +1,212 @@
+{
+ "fit": {
+  "n0": {
+   "value": 39.1482,
+   "source": "639 trades / 16.32 months (16 full + 10 days of 2026-12)"
+  },
+  "sd_n": {
+   "value": 13.2004,
+   "source": "sd of the number of trades over the 16 full months (21 ... 76)"
+  },
+  "stop": {
+   "value": 0.072,
+   "source": "46 stops / 639 trades"
+  },
+  "small": {
+   "value": 0.3928,
+   "source": "251 small minuses / 639 trades"
+  },
+  "W": {
+   "value": 0.4317,
+   "source": "mean of the 342 wins, % of deposit"
+  },
+  "S": {
+   "value": 0.123,
+   "source": "mean of the 251 small minuses"
+  },
+  "L": {
+   "value": 1.5578,
+   "source": "mean of the 46 stops"
+  },
+  "cvW": {
+   "value": 1.2412,
+   "source": "sd / mean inside the wins"
+  },
+  "cvS": {
+   "value": 0.7157,
+   "source": "sd / mean inside the small minuses"
+  },
+  "cvL": {
+   "value": 0.3714,
+   "source": "sd / mean inside the stops"
+  }
+ },
+ "edge_se": 0.0267,
+ "regime": {
+  "q_edge": 0.3,
+  "s_bad_edge": 0.1393,
+  "lr": 0.05,
+  "p_lr": 0.37
+ },
+ "owner": {
+  "n0": 32,
+  "sd_n": 0,
+  "stop": 0.053,
+  "small": 0.38,
+  "W": 0.42,
+  "S": 0.12,
+  "L": 1.6,
+  "cvW": 0,
+  "cvS": 0,
+  "cvL": 0
+ },
+ "measured": {
+  "months": [
+   -2.1359,
+   -0.2211,
+   -0.0059,
+   10.4591,
+   7.159,
+   5.2232,
+   4.2818,
+   1.3571,
+   3.5792,
+   8.4791,
+   -0.12,
+   1.8709,
+   1.9015,
+   5.2985,
+   0.0401,
+   3.824,
+   -5.884
+  ],
+  "trades": [
+   30,
+   41,
+   76,
+   60,
+   40,
+   33,
+   38,
+   30,
+   38,
+   46,
+   44,
+   31,
+   36,
+   31,
+   31,
+   21,
+   13
+  ],
+  "stops": [
+   5,
+   4,
+   7,
+   2,
+   2,
+   4,
+   1,
+   2,
+   3,
+   2,
+   4,
+   2,
+   2,
+   1,
+   1,
+   0,
+   4
+  ],
+  "rows": {
+   "neg": 5.0,
+   "ge3": 8.0,
+   "worst_month": -5.884,
+   "worst_quarter": -2.363,
+   "sd": 4.048,
+   "run": 3.0,
+   "total": 45.1063,
+   "stops_q": 16.0
+  }
+ },
+ "default_rows": {
+  "neg": {
+   "obs": 5.0,
+   "lo": 2.0,
+   "hi": 8.0,
+   "mean": 4.4215,
+   "p_le": 0.7353,
+   "p_ge": 0.4658,
+   "ok": true
+  },
+  "ge3": {
+   "obs": 8.0,
+   "lo": 4.0,
+   "hi": 11.0,
+   "mean": 7.5687,
+   "p_le": 0.6763,
+   "p_ge": 0.5128,
+   "ok": true
+  },
+  "worst_month": {
+   "obs": -5.884,
+   "lo": -9.1643,
+   "hi": -1.3109,
+   "mean": -4.7549,
+   "p_le": 0.2828,
+   "p_ge": 0.7171,
+   "ok": true
+  },
+  "worst_quarter": {
+   "obs": -2.363,
+   "lo": -8.6986,
+   "hi": 7.1607,
+   "mean": -0.2629,
+   "p_le": 0.3139,
+   "p_ge": 0.6862,
+   "ok": true
+  },
+  "sd": {
+   "obs": 4.048,
+   "lo": 2.9011,
+   "hi": 5.5813,
+   "mean": 4.1794,
+   "p_le": 0.4531,
+   "p_ge": 0.547,
+   "ok": true
+  },
+  "run": {
+   "obs": 3.0,
+   "lo": 1.0,
+   "hi": 3.0,
+   "mean": 1.836,
+   "p_le": 0.9546,
+   "p_ge": 0.1845,
+   "ok": true
+  },
+  "total": {
+   "obs": 45.1063,
+   "lo": 16.726,
+   "hi": 74.3343,
+   "mean": 45.1625,
+   "p_le": 0.5024,
+   "p_ge": 0.4975,
+   "ok": true
+  },
+  "stops_q": {
+   "obs": 16.0,
+   "lo": 9.0,
+   "hi": 17.0,
+   "mean": 12.3581,
+   "p_le": 0.9375,
+   "p_ge": 0.1129,
+   "ok": true
+  }
+ },
+ "normal": {
+  "month_skew": 0.187,
+  "month_kurt": 0.507,
+  "meas_skew": 0.5,
+  "meas_kurt": -0.588
+ }
+}

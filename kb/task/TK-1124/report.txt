@@ -1,0 +1,172 @@
+== 1. Reconcile: trades -> months -> total
+trades: 639 (expected 639) | classes win/small/stop: [342, 251, 46] (342/251/46)
+sum per month vs month.csv: 17 months, max |diff| = 0.00004 pp (the csv is rounded to 4 decimals)
+total: trades 45.1063 | month.csv 45.1066 | card +45.11
+
+== 2. Fitted values (every one counted on the 639 trades / 17 months)
+  n0    =   39.1482   639 trades / 16.32 months (16 full + 10 days of 2026-12)
+  sd_n  =   13.2004   sd of the number of trades over the 16 full months (21 ... 76)
+  stop  =    0.0720   46 stops / 639 trades
+  small =    0.3928   251 small minuses / 639 trades
+  W     =    0.4317   mean of the 342 wins, % of deposit
+  S     =    0.1230   mean of the 251 small minuses
+  L     =    1.5578   mean of the 46 stops
+  cvW   =    1.2412   sd / mean inside the wins
+  cvS   =    0.7157   sd / mean inside the small minuses
+  cvL   =    0.3714   sd / mean inside the stops
+  edge a trade = 0.0706 % (se 0.0267); a full month at n0 = 2.76 %; sd of one trade = 0.6752
+
+== 3. Regime of bad months (higher stop share): is it in the data?
+  one stop share 0.0720: log-lik -32.144; best two-state fit q=0.05, bad share 0.185: log-lik -32.118
+  likelihood-ratio 0.05, parametric bootstrap p = 0.37 (1500 draws): the stop counts of the 17 months do not need a bad-month state
+  16 full months: chi-square of stop counts around one share = 13.0 on 15 df (expected 15): no extra spread; the single odd month is 2026-12 (4 stops in 13 trades)
+  strongest regime the data still allow (log-lik within 1.92 of the single share), with 30% bad months: bad-month stop share 0.139, good-month 0.043
+  window 2025-08 ... 10: 16 stops in 147 trades, 10.6 expected: chance of >= 16 for that one window named after looking = 0.065
+
+== 4. Calibration: 17-period histories, 20000 per generator, seed 1124
+measured: neg 5.000, ge3 8.000, worst_month -5.884, worst_quarter -2.363, sd 4.048, run 3.000, total 45.106, stops_q 16.000
+band 5-95 % = values with both tails >= 5 %; 'match' = measured inside the band; tails = share of model histories <= / >= measured
+
+[A. owner page: his defaults, fixed sizes]  rows matching: 2 of 8
+  row                                measured   model band         model mean   tails (<= / >=)   verdict
+  negative months (of 17)                5.00      0.00 ..   4.00        2.00   0.990 / 0.040   FAILS
+  months >= 3 % (of 17)                  8.00      6.00 ..  13.00        9.42   0.320 / 0.831   matches
+  worst month, %                        -5.88     -5.10 ..   0.56       -1.91   0.025 / 0.975   FAILS
+  worst quarter (5 full), %             -2.36     -1.50 ..   9.88        4.62   0.032 / 0.968   FAILS
+  spread of months (sd), pp              4.05      1.95 ..   3.57        2.74   0.993 / 0.007   FAILS
+  longest run of negative months         3.00      0.00 ..   2.00        1.08   0.999 / 0.019   FAILS
+  total, % (fitted)                     45.11     37.42 ..  74.48       56.30   0.161 / 0.839   matches
+  most stops in a quarter               16.00      5.00 ..  11.00        7.83   1.000 / 0.000   FAILS
+
+[B. fitted shares and sizes, one fixed size per vessel, Poisson trades]  rows matching: 8 of 8
+  row                                measured   model band         model mean   tails (<= / >=)   verdict
+  negative months (of 17)                5.00      1.00 ..   6.00        3.45   0.890 / 0.247   matches
+  months >= 3 % (of 17)                  8.00      5.00 ..  11.00        7.92   0.615 / 0.581   matches
+  worst month, %                        -5.88     -7.21 ..  -0.53       -3.48   0.124 / 0.876   matches
+  worst quarter (5 full), %             -2.36     -5.64 ..   7.77        1.53   0.163 / 0.838   matches
+  spread of months (sd), pp              4.05      2.30 ..   4.22        3.22   0.915 / 0.085   matches
+  longest run of negative months         3.00      1.00 ..   3.00        1.52   0.983 / 0.093   matches
+  total, % (fitted)                     45.11     22.87 ..  66.89       45.09   0.494 / 0.506   matches
+  most stops in a quarter               16.00      9.00 ..  16.00       11.93   0.969 / 0.063   matches
+
+[C. DEFAULT: fitted three vessels, spread of sizes, spread of the flow, no regime]  rows matching: 8 of 8
+  row                                measured   model band         model mean   tails (<= / >=)   verdict
+  negative months (of 17)                5.00      2.00 ..   8.00        4.42   0.735 / 0.466   matches
+  months >= 3 % (of 17)                  8.00      4.00 ..  11.00        7.57   0.676 / 0.513   matches
+  worst month, %                        -5.88     -9.16 ..  -1.31       -4.75   0.283 / 0.717   matches
+  worst quarter (5 full), %             -2.36     -8.70 ..   7.16       -0.26   0.314 / 0.686   matches
+  spread of months (sd), pp              4.05      2.90 ..   5.58        4.18   0.453 / 0.547   matches
+  longest run of negative months         3.00      1.00 ..   3.00        1.84   0.955 / 0.184   matches
+  total, % (fitted)                     45.11     16.73 ..  74.33       45.16   0.502 / 0.498   matches
+  most stops in a quarter               16.00      9.00 ..  17.00       12.36   0.938 / 0.113   matches
+
+[D. C + regime at the edge the data allow (q 30%, bad stop share 0.139)]  rows matching: 8 of 8
+  row                                measured   model band         model mean   tails (<= / >=)   verdict
+  negative months (of 17)                5.00      2.00 ..   8.00        4.74   0.673 / 0.539   matches
+  months >= 3 % (of 17)                  8.00      5.00 ..  12.00        8.30   0.545 / 0.653   matches
+  worst month, %                        -5.88    -15.05 ..  -2.38       -8.10   0.697 / 0.303   matches
+  worst quarter (5 full), %             -2.36    -15.58 ..   7.55       -3.12   0.511 / 0.489   matches
+  spread of months (sd), pp              4.05      3.66 ..   7.29        5.39   0.108 / 0.892   matches
+  longest run of negative months         3.00      1.00 ..   4.00        1.95   0.941 / 0.221   matches
+  total, % (fitted)                     45.11      8.50 ..  82.47       45.40   0.491 / 0.509   matches
+  most stops in a quarter               16.00      8.00 ..  21.00       14.07   0.751 / 0.325   matches
+
+[E. real trades drawn independently (flow as in C)]  rows matching: 7 of 7
+  row                                measured   model band         model mean   tails (<= / >=)   verdict
+  negative months (of 17)                5.00      2.00 ..   8.00        4.43   0.735 / 0.461   matches
+  months >= 3 % (of 17)                  8.00      4.00 ..  11.00        7.57   0.678 / 0.514   matches
+  worst month, %                        -5.88     -9.22 ..  -1.35       -4.79   0.290 / 0.710   matches
+  worst quarter (5 full), %             -2.36     -8.69 ..   7.21       -0.32   0.317 / 0.683   matches
+  spread of months (sd), pp              4.05      2.90 ..   5.59        4.17   0.461 / 0.539   matches
+  longest run of negative months         3.00      1.00 ..   3.00        1.84   0.954 / 0.185   matches
+  total, % (fitted)                     45.11     16.92 ..  73.22       44.96   0.507 / 0.493   matches
+
+[F. real calendar in blocks of 7 days]  rows matching: 7 of 7
+  row                                measured   model band         model mean   tails (<= / >=)   verdict
+  negative months (of 17)                5.00      2.00 ..   7.00        4.43   0.732 / 0.468   matches
+  months >= 3 % (of 17)                  8.00      4.00 ..  11.00        7.74   0.648 / 0.543   matches
+  worst month, %                        -5.88     -8.77 ..  -1.36       -4.69   0.272 / 0.728   matches
+  worst quarter (5 full), %             -2.36     -8.64 ..   7.44       -0.20   0.312 / 0.688   matches
+  spread of months (sd), pp              4.05      2.91 ..   5.36        4.09   0.491 / 0.509   matches
+  longest run of negative months         3.00      1.00 ..   3.00        1.85   0.954 / 0.189   matches
+  total, % (fitted)                     45.11     17.11 ..  73.29       45.03   0.500 / 0.500   matches
+
+[G. DEFAULT generator against the 16 full months only (the 10-day month removed)]
+  negative months (of 16)                4.00      1.00 ..   7.00        4.10   0.606 / 0.618   matches
+  months >= 3 % (of 16)                  8.00      4.00 ..  11.00        7.39   0.712 / 0.476   matches
+  worst month, %                        -2.14     -9.19 ..  -1.24       -4.73   0.874 / 0.126   matches
+  worst quarter (5 full), %             -2.36     -8.67 ..   7.15       -0.35   0.318 / 0.682   matches
+  spread of months (sd), pp              3.51      2.93 ..   5.74        4.25   0.201 / 0.799   matches
+  longest run of negative months         3.00      1.00 ..   3.00        1.79   0.956 / 0.170   matches
+  total, % (fitted)                     50.99     15.81 ..  72.74       44.12   0.656 / 0.344   matches
+
+[H. DEFAULT with the edge moved by +-1 standard error of the mean trade (0.0267 %): rows matching]
+  edge -1 se (win mean 0.382): matches 8 of 8; failing: none
+  edge +1 se (win mean 0.482): matches 8 of 8; failing: none
+
+== 5. Normal or not (full months)
+  model month: mean 2.76, sd 4.32, skew 0.19, excess kurtosis 0.51; 1-in-20 worst -4.10 (normal curve -4.34); 1-in-100 worst -7.19 (normal -7.28)
+  tail beyond 2 sd, model / normal: left x0.90, right x1.27
+  measured 16 full months: mean 3.19, sd 3.51, skew 0.50, excess kurtosis -0.59; worst -2.14; (16 numbers: skew and kurtosis are loose, se of skew about 0.6)
+  model quarter: mean 8.30, sd 7.49, skew 0.11, excess kurtosis 0.17
+  model total (17 periods): mean 45.11, sd 17.50, skew 0.03, excess kurtosis 0.02
+
+== 6. Three vessels or four? (owner: why three) The 4th vessel = big wins split from the wins
+  cut: a win >= 1.170 % of the deposit (the 90th percentile of the 342 wins; about the size of one stop, median stop 1.295); 35 big wins = 59.62 of 147.64 win money (40.4%); the other 307 wins: mean 0.2867, cv 0.987; big wins: mean 1.7035, cv 0.323
+  3 vessels, one gamma for the wins: share of win money in the top tenth: measured 0.404, model band 0.366 .. 0.431, tails 0.625 / 0.375 -> matches
+  3 vessels, one gamma for the wins: largest win, %: measured 3.649, model band 2.577 .. 5.083, tails 0.592 / 0.408 -> matches
+  3 vessels, maximum-likelihood gamma (shape 0.839, cv 1.09): share of win money in the top tenth: measured 0.404, model band 0.331 .. 0.387 -> FAILS (the model keeps the mean-and-spread gamma, cv 1.24)
+  win sizes, the 342 wins (log-lik / AIC / BIC):
+    one gamma by mean and spread (the model's)         -57.97 /  119.9 /  127.6
+    one gamma by likelihood                            -50.99 /  106.0 /  113.6
+    one lognormal                                      -43.50 /   91.0 /   98.7
+    two gammas mixed (a 4th vessel, 5 parameters)      -28.55 /   67.1 /   86.3
+  rows matching: 3 vessels 9 of 9, 4 vessels 9 of 9   (the 9th row: best month)
+  row                                measured   3 vessels: band        tails            4 vessels: band        tails
+  negative months (of 17)                5.00      2.00 ..   8.00 0.732/0.468 ok      2.00 ..   8.00 0.731/0.471 ok
+  months >= 3 % (of 17)                  8.00      4.00 ..  11.00 0.675/0.514 ok      4.00 ..  11.00 0.681/0.505 ok
+  worst month, %                        -5.88     -9.32 ..  -1.34 0.286/0.714 ok     -9.18 ..  -1.35 0.283/0.717 ok
+  worst quarter (5 full), %             -2.36     -8.83 ..   7.25 0.323/0.677 ok     -8.72 ..   7.25 0.321/0.679 ok
+  spread of months (sd), pp              4.05      2.91 ..   5.64 0.460/0.540 ok      2.89 ..   5.60 0.459/0.541 ok
+  longest run of negative months         3.00      1.00 ..   3.00 0.952/0.186 ok      1.00 ..   3.00 0.953/0.186 ok
+  total, % (fitted)                     45.11     15.99 ..  73.91 0.503/0.497 ok     16.37 ..  73.75 0.509/0.491 ok
+  best month, % (extra row)             10.46      6.68 ..  16.16 0.495/0.505 ok      6.68 ..  16.09 0.500/0.500 ok
+  most stops in a quarter               16.00      9.00 ..  17.00 0.932/0.119 ok      9.00 ..  17.00 0.930/0.118 ok
+  model month, 3 vessels: skew 0.18, excess kurtosis 0.53, sd 4.33; 4 vessels: skew 0.18, excess kurtosis 0.49, sd 4.32
+  4-vessel values: big share 0.0548, big mean 1.7035, big cv 0.3234, ordinary win mean 0.2867, ordinary win cv 0.9871
+
+== 7. Third tier: 21 figures of a 17-period history, simulated trade by trade (20000 histories, seed 1129)
+
+[DEFAULT: fitted three vessels, spread of sizes and flow, no clusters]  checks matching: 15 of 15 (the other 6 figures follow from the fitted means and are not checks)
+  figure                                              kind   measured   model band          model mean   tails (<= / >=)   verdict
+  expectancy a trade, %                              fit      0.071      0.026 ..    0.114       0.070   0.502 / 0.497   matches
+  average win, %                                     fit      0.432      0.385 ..    0.481       0.432   0.509 / 0.491   matches
+  average loss (small + stop), %                     fit     -0.345     -0.401 ..   -0.291      -0.345   0.493 / 0.507   matches
+  risk / reward (avg win / avg loss)                 fit      1.250      1.032 ..    1.528       1.261   0.501 / 0.499   matches
+  profit factor                                      fit      1.440      1.143 ..    1.828       1.457   0.501 / 0.499   matches
+  largest win, %                                     test     3.649      2.558 ..    5.146       3.613   0.590 / 0.410   matches
+  largest loss, %                                    test    -3.053     -3.930 ..   -2.500      -3.119   0.511 / 0.489   matches
+  most losing trades in a row                        test     9.000      6.000 ..   11.000       7.874   0.855 / 0.292   matches
+  Sharpe (monthly, annualised, 16 full months)       test     3.146      0.799 ..    4.054       2.322   0.810 / 0.190   matches
+  total, %                                           fit     45.106     16.432 ..   74.145      44.963   0.506 / 0.494   matches
+  max drawdown (closed trades), % of deposit         test     9.113      5.621 ..   16.916      10.040   0.473 / 0.527   matches
+  longest wait for a new high, months                test     1.637      1.565 ..    8.416       3.950   0.062 / 0.938   matches
+  months in plus (of 17)                             test    12.000      9.000 ..   15.000      12.547   0.471 / 0.729   matches
+  months >= 3 % (of 17)                              test     8.000      4.000 ..   11.000       7.567   0.681 / 0.509   matches
+  quarters in plus (of 5)                            test     4.000      3.000 ..    5.000       4.342   0.504 / 0.867   matches
+  worst month, %                                     test    -5.884     -9.181 ..   -1.391      -4.793   0.291 / 0.709   matches
+  worst quarter, %                                   test    -2.363     -8.827 ..    7.256      -0.328   0.319 / 0.681   matches
+  1-in-20 worst month (5th pct of 16), %             test    -0.700     -6.283 ..   -0.447      -3.148   0.930 / 0.070   matches
+  spread of months (sd), pp                          test     4.048      2.915 ..    5.642       4.188   0.457 / 0.543   matches
+  longest run of negative months                     test     3.000      1.000 ..    3.000       1.845   0.953 / 0.185   matches
+  most stops in a quarter                            test    16.000      9.000 ..   17.000      12.424   0.932 / 0.119   matches
+
+[owner page: his defaults, fixed sizes]  checks matching 6 of 15; failing: largest win, %, largest loss, %, max drawdown (closed trades), % of deposit, months in plus (of 17), worst month, %, worst quarter, %, spread of months (sd), pp, longest run of negative months, most stops in a quarter
+
+[fitted shares and sizes, fixed size per vessel, Poisson trades]  checks matching 13 of 15; failing: largest win, %, largest loss, %
+
+[clusters at the edge of the data (q 30%, bad stop share 0.139)]  checks matching 13 of 15; failing: longest wait for a new high, months, 1-in-20 worst month (5th pct of 16), %
+
+[leverage 2 on model and measured]  checks matching 15 of 15; expectancy model 0.142 / measured 0.141; max drawdown model 20.0 / measured 18.2
+
+== Labels: every number above is measured on the stored trades (измерено) or simulated from the fitted model (модель); nothing here is a trading verdict.
