@@ -1,0 +1,115 @@
+sym,picked_windows,variant,windows,thin_windows
+4,{'f0.5': 2},K2,2,0
+ACT,{'h6c': 4},K2,4,4
+AGT,{'f2': 84},K2,84,0
+AIN,{'f0.5': 82},K2,82,0
+AIOT,{'h6c': 1},K2,1,0
+AKE,{'f0.5': 8},K2,8,0
+ARC,{'h6c': 33},K2,33,33
+ARIA,"{'h6c': 16, 'f0.5': 8}",K2,24,0
+BLESS,{'h6c': 12},K2,12,2
+BR,{'f0.5': 55},K2,55,0
+BTR,{'h6c': 1},K2,1,0
+BULLA,{'f0.5': 42},K2,42,0
+DUSK,{'h6c': 10},K2,10,10
+EPIC,{'f0.5': 12},K2,12,0
+ESPORTS,{'f2': 36},K2,36,0
+GTC,{'h6c': 2},K2,2,2
+HANA,{'h6c': 8},K2,8,8
+HMSTR,{'h6c': 7},K2,7,7
+ICNT,"{'f0.5': 11, 'h6c': 1}",K2,12,0
+IRYS,"{'f0.5': 15, 'f2': 8, 'h6c': 3}",K2,26,3
+LAB,{'f2': 6},K2,6,0
+LIGHT,{'h6c': 16},K2,16,16
+MITO,{'h6c': 1},K2,1,1
+NIL,{'h6c': 6},K2,6,6
+ONE,{'h6c': 13},K2,13,0
+PLAY,{'h6c': 13},K2,13,0
+PROM,{'f2': 1},K2,1,0
+PTB,{'f2': 24},K2,24,0
+Q,"{'h6c': 13, 'f0.5': 9, 'f2': 2}",K2,24,9
+SOPH,{'h6c': 5},K2,5,5
+TLM,{'h6c': 5},K2,5,5
+TOWNS,{'h6c': 3},K2,3,3
+TRUTH,"{'f2': 9, 'h6c': 4}",K2,13,4
+TST,{'h6c': 9},K2,9,9
+UAI,{'f0.5': 71},K2,71,0
+XNY,{'h6c': 18},K2,18,18
+ZEREBRO,{'h6c': 12},K2,12,12
+ZIL,{'h6c': 3},K2,3,0
+4,{'maker': 2},K3,2,0
+ACT,{'h6c': 4},K3,4,4
+AGT,"{'react': 69, 'maker': 15}",K3,84,0
+AIN,{'maker': 82},K3,82,0
+AIOT,{'react': 1},K3,1,0
+AKE,{'react': 8},K3,8,0
+ARC,{'h6c': 33},K3,33,33
+ARIA,{'maker': 24},K3,24,0
+BLESS,"{'react': 10, 'h6c': 2}",K3,12,2
+BR,{'react': 55},K3,55,0
+BTR,{'maker': 1},K3,1,0
+BULLA,{'maker': 42},K3,42,0
+DUSK,{'h6c': 10},K3,10,10
+EPIC,{'react': 12},K3,12,0
+ESPORTS,{'maker': 36},K3,36,0
+GTC,{'h6c': 2},K3,2,2
+HANA,{'h6c': 8},K3,8,8
+HMSTR,{'h6c': 7},K3,7,7
+ICNT,"{'maker': 11, 'react': 1}",K3,12,0
+IRYS,"{'maker': 23, 'h6c': 3}",K3,26,3
+LAB,{'maker': 6},K3,6,0
+LIGHT,{'h6c': 16},K3,16,16
+MITO,{'h6c': 1},K3,1,1
+NIL,{'h6c': 6},K3,6,6
+ONE,{'maker': 13},K3,13,0
+PLAY,{'maker': 13},K3,13,0
+PROM,{'maker': 1},K3,1,0
+PTB,{'react': 24},K3,24,0
+Q,"{'maker': 15, 'h6c': 9}",K3,24,9
+SOPH,{'h6c': 5},K3,5,5
+TLM,{'h6c': 5},K3,5,5
+TOWNS,{'h6c': 3},K3,3,3
+TRUTH,"{'react': 9, 'h6c': 4}",K3,13,4
+TST,{'h6c': 9},K3,9,9
+UAI,{'react': 71},K3,71,0
+XNY,{'h6c': 18},K3,18,18
+ZEREBRO,{'h6c': 12},K3,12,12
+ZIL,{'maker': 3},K3,3,0
+4,{'f0.5-maker': 2},K23,2,0
+ACT,{'h6c': 4},K23,4,4
+AGT,"{'f2-maker': 43, 'f0.5-react': 41}",K23,84,0
+AIN,{'f0.5-maker': 82},K23,82,0
+AIOT,{'react': 1},K23,1,0
+AKE,{'f0.5-maker': 8},K23,8,0
+ARC,{'h6c': 33},K23,33,33
+ARIA,"{'maker': 16, 'f0.5-maker': 8}",K23,24,0
+BLESS,"{'react': 10, 'h6c': 2}",K23,12,2
+BR,{'f0.5-react': 55},K23,55,0
+BTR,{'f0.5-maker': 1},K23,1,0
+BULLA,{'f0.5-maker': 42},K23,42,0
+DUSK,{'h6c': 10},K23,10,10
+EPIC,{'f0.5-react': 12},K23,12,0
+ESPORTS,{'f2-maker': 36},K23,36,0
+GTC,{'h6c': 2},K23,2,2
+HANA,{'h6c': 8},K23,8,8
+HMSTR,{'h6c': 7},K23,7,7
+ICNT,"{'f0.5-maker': 11, 'react': 1}",K23,12,0
+IRYS,"{'f0.5-maker': 15, 'f2-maker': 8, 'h6c': 3}",K23,26,3
+LAB,{'f2-maker': 6},K23,6,0
+LIGHT,{'h6c': 16},K23,16,16
+MITO,{'h6c': 1},K23,1,1
+NIL,{'h6c': 6},K23,6,6
+ONE,{'maker': 13},K23,13,0
+PLAY,{'maker': 13},K23,13,0
+PROM,{'f2-react': 1},K23,1,0
+PTB,"{'f2-maker': 15, 'react': 9}",K23,24,0
+Q,"{'h6c': 9, 'f0.5-maker': 9, 'maker': 4, 'f2-maker': 1, 'f2-react': 1}",K23,24,9
+SOPH,{'h6c': 5},K23,5,5
+TLM,{'h6c': 5},K23,5,5
+TOWNS,{'h6c': 3},K23,3,3
+TRUTH,"{'react': 7, 'h6c': 4, 'f2-maker': 2}",K23,13,4
+TST,{'h6c': 9},K23,9,9
+UAI,{'f0.5-react': 71},K23,71,0
+XNY,{'h6c': 18},K23,18,18
+ZEREBRO,{'h6c': 12},K23,12,12
+ZIL,{'maker': 3},K23,3,0
