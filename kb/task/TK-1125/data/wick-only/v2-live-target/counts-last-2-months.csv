@@ -1,0 +1,6 @@
+exit,coins_with_fills,up,down,beat_base,beat_v1,coins_with_v1,up_null_p5,up_null_p50,up_null_p95,up_draws_ge,beat_null_p5,beat_null_p50,beat_null_p95,beat_draws_ge,coins_rule,coins_end,coins_end_down,coins_rule_down,beat_above_p95,period
+a,25,18,7,5,9,25,13.0,15.0,18.0,52,3.0,4.0,6.0,388,0,0,0,0,False,last 2 months
+b75,25,18,7,5,10,25,13.0,15.0,18.0,88,3.0,4.0,6.0,431,9,0,0,9,False,last 2 months
+b90,25,18,7,5,10,25,13.0,16.0,18.0,78,3.0,4.0,6.0,464,6,0,0,6,False,last 2 months
+c1,25,18,7,5,8,25,13.0,15.0,17.0,36,3.0,4.0,6.0,377,7,0,0,4,False,last 2 months
+c2,25,19,6,5,9,25,13.0,15.0,18.0,12,3.0,4.0,6.0,380,15,0,0,7,False,last 2 months

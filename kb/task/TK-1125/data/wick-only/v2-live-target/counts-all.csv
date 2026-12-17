@@ -1,0 +1,6 @@
+exit,coins_with_fills,up,down,beat_base,beat_v1,coins_with_v1,up_null_p5,up_null_p50,up_null_p95,up_draws_ge,beat_null_p5,beat_null_p50,beat_null_p95,beat_draws_ge,coins_rule,coins_end,coins_end_down,coins_rule_down,beat_above_p95,period
+a,66,51,15,13,34,66,40.0,44.0,47.0,0,10.0,12.0,14.0,326,0,0,0,0,False,all
+b75,66,49,17,13,33,66,41.0,44.0,48.0,19,10.0,12.0,14.0,277,21,0,0,18,False,all
+b90,66,50,16,13,33,66,41.0,44.0,48.0,3,10.0,12.0,14.0,293,17,0,0,14,False,all
+c1,66,51,15,13,33,66,40.0,44.0,47.0,1,10.0,12.0,14.0,337,19,0,0,10,False,all
+c2,66,51,15,14,31,66,40.0,44.0,48.0,1,10.0,12.0,14.0,56,52,0,0,19,False,all

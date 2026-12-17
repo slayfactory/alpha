@@ -1,0 +1,5 @@
+period,group,coins,up_obs,up_null,up_draws_ge,beat_obs,beat_null,beat_draws_ge
+all,all coins in the table,99,48,"(39.0, 43.0, 47.0)",39,26,"(24.0, 26.0, 28.0)",590
+all,coins with a headline fill,66,48,"(39.0, 43.0, 47.0)",34,13,"(11.0, 13.0, 15.0)",590
+last 2 months,all coins in the table,53,19,"(13.0, 15.0, 18.0)",22,17,"(14.0, 15.0, 17.0)",86
+last 2 months,coins with a headline fill,25,19,"(13.0, 15.0, 18.0)",22,6,"(3.0, 4.0, 6.0)",86

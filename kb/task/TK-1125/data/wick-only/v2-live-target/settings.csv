@@ -1,0 +1,57 @@
+id,family,exit,setting,coins_with_fills,coins_up,coins_down,fills,episodes,eps_up,eps_down,worst_episode_min,fills_at,coins_at,coins_at_up,coins_at_down,fills_far,coins_far,coins_far_up,coins_far_down,headline
+0,base,base,"base: 5 known rungs, always armed, target frozen at the fill-moment centre, 600-s exit",99,76,23,8533,563,412,151,-577.591084150386,272,38,36,2,7501,96,69,27,False
+1,ref,a,"[a] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",72,52,20,984,241,179,62,-431.9685780062853,58,21,20,1,737,69,49,20,False
+2,control,a,"[a] control: live ladder A (40, 55, 80) sigma, always armed",71,53,18,1071,263,194,69,-363.5221887406241,92,29,29,0,792,68,50,18,False
+3,control,a,"[a] control: live ladder B (55, 80) sigma, always armed",60,45,15,451,174,130,44,-264.48431596181786,41,23,23,0,316,53,40,13,False
+4,live,a,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",66,51,15,830,220,161,59,-408.93511858447164,50,19,19,0,615,63,46,17,True
+5,live,a,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",59,44,15,606,179,129,50,-308.73560527767665,24,14,14,0,451,55,40,15,False
+6,live,a,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",66,50,16,843,226,167,59,-444.02657489515127,56,22,22,0,628,63,46,17,False
+7,live,a,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",61,48,13,667,191,136,55,-479.05388728740115,36,17,17,0,501,58,45,13,False
+8,live,a,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",53,42,11,360,138,105,33,-264.20701738142304,24,15,15,0,253,47,36,11,False
+9,live,a,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",46,34,12,280,112,80,32,-308.73560527767665,10,8,8,0,200,42,31,11,False
+10,live,a,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",54,42,12,369,142,105,37,-264.20701738142304,26,16,16,0,261,47,36,11,False
+11,live,a,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",50,39,11,307,122,91,31,-308.73560527767665,16,13,13,0,218,44,33,11,False
+12,ref,b75,"[b75] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",72,52,20,1050,241,180,61,-396.0809789481387,58,21,20,1,793,69,48,21,False
+13,control,b75,"[b75] control: live ladder A (40, 55, 80) sigma, always armed",71,53,18,1140,263,194,69,-348.1618023019286,92,29,29,0,851,68,50,18,False
+14,control,b75,"[b75] control: live ladder B (55, 80) sigma, always armed",60,45,15,465,174,130,44,-214.52878215604164,41,23,23,0,328,53,40,13,False
+15,live,b75,"[b75] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",66,49,17,893,220,161,59,-334.77851479595483,50,19,19,0,670,63,45,18,True
+16,live,b75,"[b75] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",59,45,14,636,179,127,52,-235.0268608962904,24,14,14,0,478,55,39,16,False
+17,live,b75,"[b75] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",66,48,18,898,226,168,58,-333.55349882310577,56,22,22,0,675,63,45,18,False
+18,live,b75,"[b75] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",61,49,12,698,191,135,56,-215.0863960283786,36,17,17,0,528,58,45,13,False
+19,live,b75,"[b75] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",53,42,11,375,138,105,33,-214.52878215604164,24,15,15,0,268,47,36,11,False
+20,live,b75,"[b75] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",46,35,11,289,112,81,31,-192.6618539563358,10,8,8,0,209,42,31,11,False
+21,live,b75,"[b75] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",54,41,13,382,142,105,37,-214.52878215604164,26,16,16,0,274,47,35,12,False
+22,live,b75,"[b75] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",50,39,11,317,122,93,29,-214.52878215604164,16,13,13,0,228,44,33,11,False
+23,ref,b90,"[b90] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",72,53,19,1019,241,179,62,-384.0177262138254,59,21,20,1,765,69,49,20,False
+24,control,b90,"[b90] control: live ladder A (40, 55, 80) sigma, always armed",71,54,17,1102,263,195,68,-334.77851479595483,92,29,29,0,817,68,51,17,False
+25,control,b90,"[b90] control: live ladder B (55, 80) sigma, always armed",60,45,15,455,174,131,43,-214.52878215604164,41,23,23,0,318,53,39,14,False
+26,live,b90,"[b90] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",66,50,16,856,220,161,59,-334.77851479595483,50,19,19,0,635,63,46,17,True
+27,live,b90,"[b90] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",59,45,14,620,179,129,50,-235.0268608962904,24,14,14,0,462,55,39,16,False
+28,live,b90,"[b90] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",66,50,16,866,226,166,60,-314.4662170886904,56,22,22,0,645,63,46,17,False
+29,live,b90,"[b90] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",61,48,13,679,191,136,55,-308.20358585072614,36,17,17,0,509,58,44,14,False
+30,live,b90,"[b90] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",53,42,11,363,138,106,32,-214.52878215604164,24,15,15,0,256,47,35,12,False
+31,live,b90,"[b90] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",46,35,11,282,112,81,31,-191.2649067583436,10,8,8,0,202,42,31,11,False
+32,live,b90,"[b90] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",54,42,12,371,142,106,36,-214.52878215604164,26,16,16,0,263,47,35,12,False
+33,live,b90,"[b90] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",50,39,11,309,122,92,30,-214.52878215604164,16,13,13,0,220,44,33,11,False
+34,ref,c1,"[c1] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",72,52,20,1051,241,180,61,-431.9685780062853,58,21,20,1,802,69,50,19,False
+35,control,c1,"[c1] control: live ladder A (40, 55, 80) sigma, always armed",71,53,18,1161,263,194,69,-363.5221887406241,93,29,29,0,876,68,51,17,False
+36,control,c1,"[c1] control: live ladder B (55, 80) sigma, always armed",60,45,15,507,174,128,46,-264.48431596181786,41,23,23,0,368,53,41,12,False
+37,live,c1,"[c1] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",66,51,15,894,220,164,56,-408.93511858447164,50,19,19,0,674,63,47,16,True
+38,live,c1,"[c1] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",59,44,15,656,179,131,48,-308.73560527767665,24,14,14,0,498,55,41,14,False
+39,live,c1,"[c1] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",66,50,16,910,226,168,58,-444.02657489515127,56,22,22,0,692,63,47,16,False
+40,live,c1,"[c1] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",61,47,14,718,191,137,54,-479.05388728740115,36,17,17,0,549,58,45,13,False
+41,live,c1,"[c1] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",53,42,11,405,138,106,32,-264.20701738142304,24,15,15,0,294,47,37,10,False
+42,live,c1,"[c1] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",46,34,12,318,112,80,32,-308.73560527767665,10,8,8,0,236,42,31,11,False
+43,live,c1,"[c1] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",54,41,13,416,142,106,36,-264.20701738142304,26,16,16,0,306,47,36,11,False
+44,live,c1,"[c1] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",50,39,11,346,122,91,31,-308.73560527767665,16,13,13,0,255,44,33,11,False
+45,ref,c2,"[c2] reference: earlier-wick rungs 50/70/85 %, 1-s gate at the coin's own earlier p50",72,55,17,996,241,184,57,-452.59179731087886,58,21,20,1,748,69,50,19,False
+46,control,c2,"[c2] control: live ladder A (40, 55, 80) sigma, always armed",71,55,16,1099,263,196,67,-385.3030147008118,95,29,29,0,812,68,50,18,False
+47,control,c2,"[c2] control: live ladder B (55, 80) sigma, always armed",60,45,15,458,174,132,42,-278.2818755911432,43,23,23,0,319,53,39,14,False
+48,live,c2,"[c2] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",66,51,15,839,220,165,55,-429.3261109719429,50,19,19,0,622,63,47,16,True
+49,live,c2,"[c2] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",59,45,14,611,179,132,47,-322.53861549334886,24,14,14,0,456,55,42,13,False
+50,live,c2,"[c2] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",66,50,16,851,226,172,54,-466.4643148554381,56,22,22,0,634,63,47,16,False
+51,live,c2,"[c2] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",61,47,14,669,191,139,52,-499.44487967487237,36,17,17,0,503,58,44,14,False
+52,live,c2,"[c2] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",53,42,11,361,138,107,31,-278.01002759709525,24,15,15,0,253,47,37,10,False
+53,live,c2,"[c2] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",46,34,12,280,112,81,31,-322.53861549334886,10,8,8,0,200,42,31,11,False
+54,live,c2,"[c2] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",54,41,13,369,142,105,37,-278.01002759709525,26,16,16,0,261,47,35,12,False
+55,live,c2,"[c2] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",50,39,11,307,122,91,31,-322.53861549334886,16,13,13,0,218,44,33,11,False
