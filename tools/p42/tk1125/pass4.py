@@ -276,6 +276,32 @@ def mlabel(key):
     return f"{key // 12}-{key % 12 + 1:02d}"
 
 
+def open_counts(ti, dt, cl):
+    """Positions of the same cluster `cl` (coin-day) open at the start of each position: a position is open on [ti, ti + max(dt, 1)) ms, one that ends at the instant another starts is closed. Returns the number of OTHER open positions."""
+    others = np.zeros(len(ti))
+    end = ti + np.maximum(dt, 1.0)
+    order = np.lexsort((ti, cl))
+    for grp in np.split(order, np.flatnonzero(np.diff(cl[order])) + 1):
+        if len(grp) < 2:
+            continue
+        s_, e_ = ti[grp], end[grp]
+        others[grp] = np.searchsorted(np.sort(s_), s_, "right") - np.searchsorted(np.sort(e_), s_, "right") - 1
+    return others
+
+
+def peak_open(ti, dt):
+    """The largest number of positions open at once over all the given positions and the instant (ms) it is reached; (0, nan) for none. At an equal instant the ends come first."""
+    n = len(ti)
+    if not n:
+        return 0, float("nan")
+    tt = np.concatenate([ti, ti + np.maximum(dt, 1.0)])
+    dd = np.concatenate([np.ones(n), -np.ones(n)])
+    o = np.lexsort((dd, tt))
+    c = np.cumsum(dd[o])
+    k = int(np.argmax(c))
+    return int(c[k]), float(tt[o][k])
+
+
 def agg(out):
     E, T, X, meta, planned, wall = up.load_set(out)
     assert X is not None and X.shape[1] == NX and len(X) == len(E), "run the `run` step of this tool (columns X)"
@@ -435,6 +461,19 @@ def agg(out):
             mp = sum(1 for x in months if net[mm & (mnum == x)].sum() > 0)
             lq = mm & np.isin(mnum, last3)
             W(f"| {lab} | {int(mm.sum())} ({len(cs_)}) | {net[mm].mean() / 100:+.3f} | {mp} of {len(months)} | {(cs_.max() / cs_.sum() if cs_.sum() > 0 else float('nan')):.0%} | {LINE[('B', 500)][mm].mean():+.2f} $ | {(net[lq].mean() / 100 if lq.any() else float('nan')):+.3f} ({int(lq.sum())}) |\n")
+        # positions open at the fill and at once (turbo-critic FIX on pass 4, 17.12.2026: the stack was not printed); a description, no number of §§ 1 - 8 depends on it
+        W("\n### 9. Positions open at the fill and at once (a description; a position is open from its fill to its L 4 ms exit print; $ = positions × the limit)\n\n"
+          "| cell | fills | fills with >= 1 other position of the cell open on the coin-day | >= 3 others | mean others open | largest number open at once on one coin-day | largest number open at once over the set (UTC instant) | its sum at a 500 $ limit | at 1 000 $ |\n|" + "---|" * 9 + "\n")
+        tms, dtm = E[:, 2], E[:, 12 + 6 * 2 + 2]
+        for cn in ("D", "S", "W", "D-sell"):
+            m = (CELL.get(cn) if cn in CELL else DESC[cn]) & inset
+            if not m.any():
+                continue
+            oth = open_counts(tms[m], dtm[m], cd[m])
+            im = int(np.argmax(oth))
+            pk, tpk = peak_open(tms[m], dtm[m])
+            when = str(np.datetime64(int(tpk), "ms")).replace("T", " ")[:19]
+            W(f"| {NAME[cn]} | {int(m.sum())} | {(oth >= 1).mean():.1%} | {(oth >= 3).mean():.1%} | {oth.mean():.3f} | {int(oth.max()) + 1} ({meta[cd[m][im]]['sym']} {meta[cd[m][im]]['date']}) | {pk} ({when}) | {pk * 500:,} $ | {pk * 1000:,} $ |\n")
     # the rule, by code
     W("\n## 8. The written reading rule (header of `pass4.py`), decided by code on set a\n\n| cell | (1) net > 0 and 90 % lower end > 0 | (2) line B at 500 $ > 0 in >= 4 of 6 months | (3) last three months > 0 | (4) real above its twin | twin of the rule | label by the rule |\n|" + "---|" * 7 + "\n")
     holds = {}

@@ -46,7 +46,46 @@ def test_last10_counts_only_late_returns_and_visible_outcomes():
     assert np.isnan(r[10]) and r[11] == 1.0     # fill 10 sees outcomes 0..8 only (9 of them); fill 11 sees 0..9 (10)
 
 
+def _stack_tape():
+    # centre 100, d 0.1 -> the k = 4 buy level is 99.60; fill A at 200 ms, an instant return at 201 (L 0 exit; L 4 needs dt > 4), a second print through the level at 202 while A is open at L 4
+    t = np.array([100, 200, 201, 202, 210, 211, 300, 400], np.int64)
+    p = np.array([100.0, 99.5, 100.1, 99.5, 100.2, 99.5, 100.3, 100.3])
+    nb = 10
+    return t, p, np.full(nb, 100.0), np.full(nb, 0.1), np.zeros(nb)
+
+
+def test_rearm_one_position_per_rung_and_the_stack():
+    t, p, c, d, rng = _stack_tape()
+    nv = np.ones(len(t))
+    out = np.empty((50, wa.NCOL))
+    tw = np.empty((50, wa.NTW))
+    n0 = wa.scan_armed(t, p, nv, c, d, rng, 0, 0.01, 1, 4.0, wa.LATS, out, tw, 0)
+    e0 = out[:n0].copy()
+    assert list(e0[:, 2]) == [200.0, 202.0, 211.0]                                   # the stack: the L 0 outcome (print at 201) re-arms the rung while the L 4 ms position is open
+    assert list(e0[:, 12 + 6 * 2 + 2]) == [10.0, 8.0, 89.0]                          # L 4 ms exit dt of the three: 210, 210, 300
+    n1 = wa.scan_armed(t, p, nv, c, d, rng, 0, 0.01, 1, 4.0, wa.LATS, out, tw, 2)
+    assert n1 == 1 and out[0, 2] == 200.0                                            # one position: the rung re-arms 4 ms after the exit print (214 ms); the next print through the level is not after a print above it
+    assert np.array_equal(out[0], e0[0], equal_nan=True)                             # the first fill is the same row under both machines
+
+
+def test_rearm_waits_l_ms_after_the_exit():
+    t = np.array([100, 200, 205, 210, 214, 215, 300], np.int64)
+    p = np.array([100.0, 99.5, 100.2, 100.2, 99.5, 99.5, 100.3])
+    c, d, rng = np.full(10, 100.0), np.full(10, 0.1), np.zeros(10)
+    out = np.empty((50, wa.NCOL))
+    tw = np.empty((50, wa.NTW))
+    # A fills at 200, L 4 exit print at 205 (dt 5 > 4); the rung re-arms at the first print later than 209: 210 (p 100.2 is above the level); the print at 214 (99.5, previous 100.2) is a fill
+    n1 = wa.scan_armed(t, p, np.ones(len(t)), c, d, rng, 0, 0.01, 1, 4.0, wa.LATS, out, tw, 2)
+    assert list(out[:n1, 2]) == [200.0, 214.0]
+    t2 = np.array([100, 200, 205, 206, 300], np.int64)
+    p2 = np.array([100.0, 99.5, 100.2, 99.5, 100.3])
+    n2 = wa.scan_armed(t2, p2, np.ones(len(t2)), c, d, rng, 0, 0.01, 1, 4.0, wa.LATS, out, tw, 2)
+    assert n2 == 1                                                                     # a print 1 ms after the exit print is inside the latency: the rung is not re-armed yet
+
+
 if __name__ == "__main__":
+    test_rearm_one_position_per_rung_and_the_stack()
+    test_rearm_waits_l_ms_after_the_exit()
     test_armed_exit_latencies_and_taker_flag()
     test_open_at_day_end_is_kept()
     test_last10_counts_only_late_returns_and_visible_outcomes()

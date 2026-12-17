@@ -2,8 +2,10 @@
 """TK-1125 pass 2 (seen data, descriptive, NOT a trial, no engine): resting limits under falls / over rises, NO stop, exit by a limit at the centre ARMED at fill + L ms.
 
 Same definitions as `wick_sample.py` (centre = EMA half-life 30 s on a 100-ms grid, d = 1.4826 x rolling median |last - centre| over 300 s, level = centre -/+ k d, k = 4 / 8 / 16, quote <= 0.1-0.2 s old;
-virtual fill = the first print STRICTLY through the level after a print not through it; one fill per rung (side, k) at a time: the next fill is looked for after the first-passage outcome — as pass 1, so the fills
-are the same events). All definitions are OURS; the owner named none. Data: 2026-06-01 .. 2026-11-13 only (days from 14.11.2026 are never opened).
+virtual fill = the first print STRICTLY through the level after a print not through it; one fill per rung (side, k) at a time AT THE FIRST-PASSAGE (L 0) OUTCOME: the next fill is looked for after the L 0 exit — as pass 1, so the fills
+are the same events. THE STACK: a position of a later latency (L 4 ms) can still be open then, so on the L 4 ms line the same rung is refilled while its earlier position is open (pass 4, cell D on set a: 698 of 4 368 fills,
+up to 146 positions at once on one coin-day; turbo-critic reading of pass 4, 17.12.2026). `rearm` = the latency index whose exit re-arms the rung: 0 = the first-passage outcome (this stack, the default, pass 1 - 4), 2 = the outcome of
+L 4 ms + L, the next fill is looked for at the first print later than the exit print + L ms = one position per rung at the latency of the line (pass 5; `pass5.py`). All definitions are OURS; the owner named none. Data: 2026-06-01 .. 2026-11-13 only (days from 14.11.2026 are never opened).
 
 Per fill, for each latency L in (0, 2, 4, 230) ms (L = 0 is the old instant reading = first passage; the owner's base 4 ms, 2 ms «нормально если в колокации», 230 ms ours):
   exit = a sell (buy fills) / buy (sell fills) limit at the centre frozen at the fill, ARMED at fill + L, filled by the first print STRICTLY through it with dt > L (a print at dt <= L cannot fill it); price = the centre, maker.
@@ -103,7 +105,7 @@ def armed(t, p, i, target, side, tick, lat, res):
 
 
 @numba.njit(cache=True)
-def scan_armed(t, p, nv, c, d, rng, t0, tick, side, k, lat, out, tw):
+def scan_armed(t, p, nv, c, d, rng, t0, tick, side, k, lat, out, tw, rearm):
     n = t.shape[0]
     nb = c.shape[0]
     nl = lat.shape[0]
@@ -203,7 +205,11 @@ def scan_armed(t, p, nv, c, d, rng, t0, tick, side, k, lat, out, tw):
                 for m in range(4):
                     w[2 + 4 * l + m] = res2[l, m]
         ne += 1
-        i = j0 + 1
+        if rearm == 0:
+            i = j0 + 1
+        else:
+            jx = int(res[rearm, 5])                          # exit print of the latency `rearm`; the rung re-arms L ms after it (the bot learns of the exit L ms late)
+            i = np.searchsorted(t, t[jx] + lat[rearm], side="right")
     return ne
 
 
@@ -253,7 +259,7 @@ def run(out, shard, nsh, deadline, rows=None, extra=None):
         parts, tparts, capped = [], [], 0
         for k in KS:
             for side in (1, -1):
-                ne = scan_armed(d["t"], d["p"], d["nv"], d["c"], d["dev"], d["rng"], d["t0"], d["tick"], side, k, LATS, buf, tbuf)
+                ne = scan_armed(d["t"], d["p"], d["nv"], d["c"], d["dev"], d["rng"], d["t0"], d["tick"], side, k, LATS, buf, tbuf, 0)
                 if ne >= MAXEV:
                     capped += 1
                 if ne:
