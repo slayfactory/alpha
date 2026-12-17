@@ -1,0 +1,25 @@
+basis,threshold_bps,bucket,fills,fills_reached,reached_and_closed_in_minus,usd_lost
+after fees (closed as a taker at the best print),10,within 2 s of a wick extreme,272,271,15,-248.73026283572156
+after fees (closed as a taker at the best print),10,2-60 s from one,222,214,38,-790.4844912220651
+after fees (closed as a taker at the best print),10,1-10 min from one,538,533,108,-3649.922841349526
+after fees (closed as a taker at the best print),10,farther than 10 min,7501,7204,1644,-26882.56071397038
+after fees (closed as a taker at the best print),30,within 2 s of a wick extreme,272,271,15,-248.73026283572156
+after fees (closed as a taker at the best print),30,2-60 s from one,222,205,33,-699.8299862897952
+after fees (closed as a taker at the best print),30,1-10 min from one,538,474,97,-3193.609598946324
+after fees (closed as a taker at the best print),30,farther than 10 min,7501,6630,1361,-23460.523649832605
+after fees (closed as a taker at the best print),50,within 2 s of a wick extreme,272,269,15,-248.73026283572156
+after fees (closed as a taker at the best print),50,2-60 s from one,222,196,32,-682.547979016922
+after fees (closed as a taker at the best print),50,1-10 min from one,538,402,79,-2486.1604816148674
+after fees (closed as a taker at the best print),50,farther than 10 min,7501,5806,1112,-20245.312205638675
+before fees (the price only),10,within 2 s of a wick extreme,272,272,15,-248.73026283572156
+before fees (the price only),10,2-60 s from one,222,215,39,-801.5071554420781
+before fees (the price only),10,1-10 min from one,538,536,110,-3759.474860030453
+before fees (the price only),10,farther than 10 min,7501,7324,1734,-27649.03401083371
+before fees (the price only),30,within 2 s of a wick extreme,272,271,15,-248.73026283572156
+before fees (the price only),30,2-60 s from one,222,209,34,-709.0582731978732
+before fees (the price only),30,1-10 min from one,538,493,99,-3266.4845433966466
+before fees (the price only),30,farther than 10 min,7501,6844,1448,-24423.679834888542
+before fees (the price only),50,within 2 s of a wick extreme,272,270,15,-248.73026283572156
+before fees (the price only),50,2-60 s from one,222,199,32,-682.547979016922
+before fees (the price only),50,1-10 min from one,538,422,85,-2888.4409663425367
+before fees (the price only),50,farther than 10 min,7501,6036,1186,-21042.258847528137
