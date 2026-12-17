@@ -166,3 +166,93 @@ def test_random_cut_keeps_the_count_and_the_base_when_the_cut_equals_the_base():
     for v in out:
         assert v < base.sum() * bk.POS / 1e4 + 1e-6 and abs(v) < 1e6
     assert len(out) == 5
+
+
+def test_wick_distance_buckets():
+    d = np.array([0.0, 2.0, 2.1, 60.0, 61.0, 600.0, 601.0, np.nan])
+    assert list(bk.bucket_of(d)) == [0, 0, 1, 1, 2, 2, 3, 3]
+
+
+# ---------------------------------------------------------------------------------------------- the profit-protecting exits, the hold, the open profit
+def path(prices, dt=100.0, te=100_000.0):
+    t = te + dt * np.arange(1, len(prices) + 1)
+    return t, np.array(prices, dtype=float)
+
+
+def prot_index(kind, *args):
+    return [i for i, r in enumerate(bk.PROT) if r[0] == kind and tuple(r[1:]) == args][0]
+
+
+def test_protect_counts_and_names():
+    assert len(bk.PROT) == 13 and len(bk.prot_names()) == 13 and len(set(bk.prot_names())) == 13
+
+
+def test_breakeven_stop_waits_for_the_profit_then_closes_at_the_next_print():
+    t, p = path([10.02, 10.05, 10.002, 9.9, 9.95])
+    mfe, mfe_t, net, cut, tex = bk.protect_fill(t, p, 100_000.0, 200_000.0, 1.0, 10.0, 10.2, 0.01, bk.MK, 30.0)
+    assert abs(mfe - 50.0) < 1e-9 and mfe_t == 200.0
+    j = prot_index("be", 10)
+    assert cut[j] and tex[j] == t[3]                                    # the decision at the 3rd print (2 bps <= 4.9), the exit at the next print (9.9)
+    assert abs(net[j] - (-100.0 - bk.MK - bk.TK)) < 1e-9
+    assert not cut[prot_index("be", 100)]                                # +100 bps was never reached
+
+
+def test_trailing_stop_gives_back_a_share_of_the_best_profit():
+    t, p = path([10.03, 10.05, 10.024, 10.01, 9.99])
+    mfe, mfe_t, net, cut, tex = bk.protect_fill(t, p, 100_000.0, 200_000.0, 1.0, 10.0, 10.2, 0.01, bk.MK, 30.0)
+    j = prot_index("trail", 20, 0.5)
+    assert cut[j] and tex[j] == t[3]                                    # 24 bps <= 50 % of 50 at the 3rd print, the exit at the 4th (10.01 = +10 bps)
+    assert abs(net[j] - (10.0 - bk.MK - bk.TK)) < 1e-6
+    assert not cut[prot_index("be", 10)] or tex[prot_index("be", 10)] > t[3]      # the breakeven (4.9 bps) is hit later: 10.01 is +10 bps, 9.99 is -10
+
+
+def test_partial_take_halves_the_trade():
+    t, p = path([10.02, 10.06, 10.08, 9.9])
+    mfe, mfe_t, net, cut, tex = bk.protect_fill(t, p, 100_000.0, 200_000.0, 1.0, 10.0, 10.1, 0.01, bk.MK, -30.0)
+    j = prot_index("part", 0.5)
+    assert cut[j] and tex[j] == t[1]                                    # 10.05 + half a tick is passed by 10.06
+    assert abs(net[j] - (0.5 * (50.0 - 2 * bk.MK) + 0.5 * (-30.0))) < 1e-9
+
+
+def test_a_cut_after_the_base_exit_is_not_a_cut():
+    t, p = path([10.05, 10.002])
+    mfe, mfe_t, net, cut, tex = bk.protect_fill(t, p, 100_000.0, 100_250.0, 1.0, 10.0, 10.2, 0.01, bk.MK, 30.0)   # the decision at 100 200, the exit would be after 100 204 >= t_out
+    assert not cut[prot_index("be", 10)]
+
+
+class Stub:
+    def __init__(self, days):
+        self.days = days
+
+    def day(self, d):
+        return self.days.get(d)
+
+
+def stub_day(d, secs, prices):
+    t = d * bk.DAY_MS + np.array(secs, dtype=np.int64) * 1000
+    return t, (np.array(prices) * 1e8).astype(np.int64), np.ones(len(t)), np.ones(len(t), bool)
+
+
+def test_scan_items_follows_the_hold_over_days_and_stops_at_the_target_or_the_end():
+    D = bk.cf.DAY0 + 5
+    tape = Stub({D: stub_day(D, [10, 20, 30], [9.5, 9.0, 9.4]), D + 1: stub_day(D + 1, [10, 20, 30], [10.2, 10.6, 9.9])})
+    t0 = D * bk.DAY_MS + 5_000
+    a = dict(start=float(t0), end=float((D + 1) * bk.DAY_MS + 50_000), sd=1.0, p_in=10.0, tgt=10.5, half=0.005, mae=0.0, p_base=9.0)
+    b = dict(start=float(t0), end=float((D + 1) * bk.DAY_MS + 15_000), sd=1.0, p_in=10.0, tgt=10.5, half=0.005, mae=0.0, p_base=9.0)
+    bk.scan_items(tape, [a, b])
+    assert a["kind"] == "target" and a["t_exit"] == (D + 1) * bk.DAY_MS + 20_000 and a["p_exit"] == 10.5
+    assert abs(a["mae"] - 0.1) < 1e-9                                    # 9.0 against 10.0
+    assert b["kind"] == "episode end" and abs(b["p_exit"] - 10.2) < 1e-6 and abs(b["mae"] - 0.1) < 1e-9
+
+
+def test_scan_items_marks_a_missing_tape_and_a_tape_end():
+    D = bk.cf.DAY1
+    tape = Stub({D: stub_day(D, [10, 20], [9.5, 9.0])})
+    a = dict(start=float(D * bk.DAY_MS + 5_000), end=float((D + 3) * bk.DAY_MS), sd=1.0, p_in=10.0, tgt=10.5, half=0.005, mae=0.0, p_base=9.7)
+    bk.scan_items(tape, [a])
+    assert a["kind"] == "tape end" and a["p_exit"] == 9.0
+
+
+def test_peak_open_counts_overlaps():
+    assert bk.peak_open(np.array([0.0, 1.0, 2.0]), np.array([1.0, 5.0, 3.0])) == 2
+    assert bk.peak_open(np.array([0.0, 1.0]), np.array([1.0, 2.0])) == 1       # a close at the same instant frees first

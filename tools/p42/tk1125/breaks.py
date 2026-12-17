@@ -206,15 +206,29 @@ def stage_fills(attrs, events, watch, shard_dir, out):
             if kk >= 0 and ti <= tl[kk] + POST:
                 cls[ix] = {0: "A", 1: "B", 2: "C"}.get(int(cl[kk]), "-") if cl[kk] == cl[kk] else "-"
     fl["cls"] = cls
+    # the distance (s) of the fill to the nearest catalogue wick extreme of the coin (the turbo-critic's split: within 2 s = at the wick; 272 fills, +3 533 $ expected)
+    txs = {s_: np.sort(g["tx_ms"].to_numpy().astype(np.int64)) for s_, g in df.groupby("sym")}
+    dws = np.full(len(fl), np.nan)
+    for s_, g in fl.groupby("sym"):
+        a = txs.get(s_)
+        if a is None or not len(a):
+            continue
+        ti = g["t_in"].to_numpy()
+        k = np.searchsorted(a, ti)
+        dws[g.index] = np.minimum(np.abs(ti - a[np.clip(k - 1, 0, len(a) - 1)]), np.abs(a[np.clip(k, 0, len(a) - 1)] - ti)) / 1000.0
+    fl["d_wick_s"] = dws
     # the start of the episode (GMT+4) for the case tables
-    st = {}
+    st, en_ = {}, {}
     for s, tk in EV.items():
-        a, _ = la.chains(tk, Wms)
-        st[s] = a
+        a, b_ = la.chains(tk, Wms)
+        st[s], en_[s] = a, b_
     fl["ep_start"] = [la.hms4(st[ep.split("|")[0]][int(ep.split("|")[1])]) if ep else "" for ep in fl["ep"]]
+    fl["ep_end"] = [float(en_[ep.split("|")[0]][int(ep.split("|")[1])]) if ep else np.nan for ep in fl["ep"]]       # the last wick known + 24 h = the end of the armed episode
     fl["usd"] = fl["net"] * POS / 1e4
     os.makedirs(out, exist_ok=True)
     fl.to_pickle(f"{out}/fills.pkl")
+    bk_ = bucket_of(fl["d_wick_s"].to_numpy())
+    print("wick distance: " + "; ".join(f"{BN[b]} {int((bk_ == b).sum())} fills {fl['usd'].to_numpy()[bk_ == b].sum():.0f} $" for b in range(4)), flush=True)
     print(f"base fills {len(fl)} usd {fl['usd'].sum():.2f} coins {fl['coin'].nunique()} episodes {fl['ep'].nunique()}; classes {fl['cls'].value_counts().to_dict()}; tc50 known {int(fl['tc50'].notna().sum())}", flush=True)
 
 
@@ -351,6 +365,15 @@ def walk_forward(coin, t_in, t_out, NR, nmin=NMIN, margin=0.0):
 
 
 # ---------------------------------------------------------------------------------------------- the readings
+BN = ("within 2 s of a wick extreme", "2-60 s from one", "1-10 min from one", "farther than 10 min")
+
+
+def bucket_of(d):
+    """0 = within 2 s of a catalogue wick extreme of the coin, 1 = 2-60 s, 2 = 1-10 min, 3 = farther (or the coin has no wick)."""
+    d = np.asarray(d, dtype=float)
+    return np.where(d <= 2.0, 0, np.where(d <= 60.0, 1, np.where(d <= 600.0, 2, 3)))
+
+
 def vessel(u):
     return np.where(u > 0, "win", np.where(u >= TAIL_USD, "small minus", "tail"))
 
@@ -435,6 +458,17 @@ def stage_agg(out):
     names = ["hold"] + [nm for nm, _, _ in fam]
     groups = ["hold"] + [g for _, g, _ in fam]
     print(f"fills {n}, with a tape {int(OK.sum())}, base $ {base_usd.sum():.2f}; rules {len(fam)}", flush=True)
+    # ---- the direct rules: no time-out (hold stage) and the profit-protecting exits (protect stage); the same fills, the variant frozen
+    HD = pd.read_pickle(f"{out}/hold.pkl")
+    PZ = np.load(f"{out}/protect.npz")
+    direct = [(NOLIMIT, "nolimit", HD["usd_nt"].to_numpy(), (HD["kind"] != "unchanged").to_numpy())]
+    for j, nm in enumerate(prot_names()):
+        direct.append((nm, "protect", np.where(PZ["CUT"][:, j], PZ["NET"][:, j], base_bps) * POS / 1e4, PZ["CUT"][:, j]))
+    for nm, gr, u_, c_ in direct:
+        NR = np.column_stack([NR, u_])
+        CUT = np.column_stack([CUT, np.where(c_, 0, -1)])
+        names.append(nm)
+        groups.append(gr)
     # ---- fixed rules, all fills
     rows, tw_rows = [], []
     for k, (nm, gr, _) in enumerate(fam, start=1):
@@ -451,14 +485,26 @@ def stage_agg(out):
         tw = dict(rule=nm)
         tw.update(tails_wins(base_usd, u, cut))
         tw_rows.append(tw)
+    for nm, gr, u, cut in direct:
+        cu, cd, cf_, _ = up_down(coin, base_usd, u)
+        eu, ed, ef, _ = up_down(ep, base_usd, u)
+        rows.append(dict(rule=nm, group=gr, fills_cut=int(cut.sum()), usd=float(u.sum()), change_vs_base=float(u.sum() - base_usd.sum()), coins_up=cu, coins_down=cd, coins_flat=cf_, episodes_up=eu, episodes_down=ed, episodes_flat=ef))
+        tw = dict(rule=nm)
+        tw.update(tails_wins(base_usd, u, cut))
+        tw_rows.append(tw)
     RULES = pd.DataFrame(rows)
     TW = pd.DataFrame(tw_rows)
     RULES.to_csv(f"{out}/rules.csv", index=False)
     TW.to_csv(f"{out}/tails-and-wins-per-rule.csv", index=False)
     print(RULES[["rule", "fills_cut", "usd", "change_vs_base", "coins_up", "coins_down", "episodes_up", "episodes_down"]].to_string(), flush=True)
     # ---- walk-forward
-    fams = {"all 24 rules": list(range(len(names))), "clock rules only (control)": [0] + [i + 1 for i, (_, g, _) in enumerate(fam) if g == "clock"],
-            "signal rules only": [0] + [i + 1 for i, (_, g, _) in enumerate(fam) if g != "clock"]}
+    ix_clock = [i for i, g in enumerate(groups) if g == "clock"]
+    ix_sig = [i for i, g in enumerate(groups) if g not in ("hold", "clock", "nolimit", "protect")]
+    ix_prot = [i for i, g in enumerate(groups) if g == "protect"]
+    ix_nl = [i for i, g in enumerate(groups) if g == "nolimit"]
+    fams = {"all 24 rules": [0] + ix_clock + ix_sig, "clock rules only (control)": [0] + ix_clock, "signal rules only": [0] + ix_sig,
+            "hold 600 s vs no time-out": [0] + ix_nl, "profit-protecting exits only (13)": [0] + ix_prot, "everything (24 + no time-out + 13)": list(range(len(names)))}
+    NULL_FAMS = ("all 24 rules", "signal rules only")
     wf_rows = []
     keep = {}
     for fn_, cols in fams.items():
@@ -469,7 +515,7 @@ def stage_agg(out):
             eu, ed, ef, _ = up_down(ep, base_usd, u)
             # permutation null: the condition matrices permuted among the fills of the coin
             nulls = []
-            if fn_ != "clock rules only (control)":
+            if fn_ in NULL_FAMS:
                 for r in range(N_PERM):
                     NRp = NR.copy()
                     perm = np.arange(n)
@@ -491,6 +537,63 @@ def stage_agg(out):
             print(row, flush=True)
     WF = pd.DataFrame(wf_rows)
     WF.to_csv(f"{out}/walkforward.csv", index=False)
+    # ---- the same readings split by the distance of the fill to a catalogue wick extreme (the turbo-critic's split: the wick part is the owner's object)
+    BKT = bucket_of(fl["d_wick_s"].to_numpy())
+    brow = []
+
+    def add_bucket_rows(label, group, u_, cut_, cutm_):
+        for b in range(4):
+            m = BKT == b
+            if not m.any():
+                continue
+            cu_, cd_, _, _ = up_down(coin[m], base_usd[m], u_[m])
+            eu_, ed_, _, _ = up_down(ep[m], base_usd[m], u_[m])
+            tw_ = tails_wins(base_usd[m], u_[m], cut_[m])
+            r = dict(rule=label, bucket=BN[b], fills=int(m.sum()), base_usd=float(base_usd[m].sum()), usd=float(u_[m].sum()), change=float(u_[m].sum() - base_usd[m].sum()), fills_cut=int(cut_[m].sum()), coins_up=cu_, coins_down=cd_,
+                     episodes_up=eu_, episodes_down=ed_, base_tails=tw_["base tail n"], base_tails_usd=tw_["base tail $"], tails_cut_not_tail=tw_["tails cut, now not a tail n"], tails_cut_not_tail_usd=tw_["tails cut, now not a tail $ change"],
+                     base_wins=tw_["base win n"], base_wins_usd=tw_["base win $"], wins_cut_to_le0=tw_["wins cut, now <= 0 n"], wins_cut_to_le0_usd=tw_["wins cut, now <= 0 $ change"],
+                     wins_cut_short=tw_["wins cut, still a win (cut short) n"], wins_cut_short_usd=tw_["wins cut, still a win $ change"])
+            if group not in ("clock", "wf") and cutm_ is not None and cut_[m].any():
+                counts = np.bincount(cutm_[m][cut_[m]], minlength=NC)
+                rc = random_cut(OP[m], NT[m], base_bps[m], counts, rng, N_RAND)
+                r.update(random_p5=float(np.percentile(rc, 5)), random_p50=float(np.percentile(rc, 50)), random_p95=float(np.percentile(rc, 95)))
+                r["above_random_p95"] = bool(u_[m].sum() > r["random_p95"])
+            brow.append(r)
+
+    for k, (nm, gr, _) in enumerate(fam, start=1):
+        add_bucket_rows(nm, gr, NR[:, k], cuts[k - 1] >= 0, cuts[k - 1])
+    for nm, gr, u_, c_ in direct:
+        add_bucket_rows(nm, gr, u_, c_, None)
+    for fn_ in fams:
+        ch_, u_, cols_, cutf_ = keep[(fn_, 0.0)]
+        add_bucket_rows(f"walk-forward, {fn_}, margin 0", "wf", u_, cutf_, None)
+    BUCK = pd.DataFrame(brow)
+    BUCK.to_csv(f"{out}/by-wick-distance.csv", index=False)
+    base_b = pd.DataFrame([dict(bucket=BN[b], fills=int((BKT == b).sum()), usd=float(base_usd[BKT == b].sum()), wins=int((vessel(base_usd[BKT == b]) == "win").sum()), wins_usd=float(base_usd[(BKT == b) & (base_usd > 0)].sum()),
+                                small_minus=int((vessel(base_usd[BKT == b]) == "small minus").sum()), tails=int((vessel(base_usd[BKT == b]) == "tail").sum()), tails_usd=float(base_usd[(BKT == b) & (base_usd < TAIL_USD)].sum()),
+                                coins=int(len(np.unique(coin[BKT == b]))), episodes=int(len(np.unique(ep[BKT == b])))) for b in range(4)])
+    base_b.to_csv(f"{out}/base-by-wick-distance.csv", index=False)
+    print(base_b.round(0).to_string(), flush=True)
+    # ---- the named episodes of the levers card (their base $ must equal the card's numbers)
+    named = [("BRUSDT", 21, 963.73), ("SIRENUSDT", 10, 757.14), ("TRADOORUSDT", 6, 577.30), ("POWERUSDT", 6, -577.59), ("ESPORTSUSDT", 9, -490.83), ("UAIUSDT", 32, -388.60)]
+    ep_usd = {nm: pd.Series(NR[:, k], index=fl.index).groupby(fl["ep"]).sum() for k, nm in enumerate(names)}
+    show = ["clock 10 s", "clock 60 s", "price only: new extreme >= 0.5 rung depths", "tape not decaying: no progress and D >= 1.0", "flow against: no progress and share >= 0.85", "tape died, no progress (D <= 0.1, from 10 s)", NOLIMIT,
+            "breakeven stop after +30 bps open profit", "trailing stop: armed at +20 bps, 50 % of the best profit given back", "partial take: half at 50 % of the way to the target, the rest as the base"]
+    ch0, u0, cols0, cutf0 = keep[("all 24 rules", 0.0)]
+    wf_ep = pd.Series(u0, index=fl.index).groupby(fl["ep"]).sum()
+    nrows = []
+    for sym_, k_, card in named:
+        e_ = f"{sym_}|{k_}"
+        if e_ not in ep_usd["hold"].index:
+            nrows.append(dict(episode=e_, card_usd=card, note="no fill"))
+            continue
+        r = dict(episode=e_, start=fl.loc[fl["ep"] == e_, "ep_start"].iloc[0], card_usd=card, base_usd=float(ep_usd["hold"][e_]), fills=int((fl["ep"] == e_).sum()))
+        for nm in show:
+            r[nm] = float(ep_usd[nm][e_])
+        r["walk-forward all 24"] = float(wf_ep[e_])
+        nrows.append(r)
+    pd.DataFrame(nrows).to_csv(f"{out}/named-episodes.csv", index=False)
+    print(pd.DataFrame(nrows).round(1).to_string(), flush=True)
     # ---- the cases of the walk-forward over all rules, margin 0: per coin, per episode, per fill
     ch, u, cols, cutf = keep[("all 24 rules", 0.0)]
     fl = fl.copy()
@@ -526,7 +629,412 @@ def stage_agg(out):
     # base vessels by the burst class, the clock-time table for the reading
     bt = fl.groupby(["cls", "wf_vessel_base"]).agg(n=("usd", "size"), usd=("base_usd", "sum")).reset_index()
     bt.to_csv(f"{out}/base-vessels-by-burst-class.csv", index=False)
+    # ---- every fixed rule per coin and per episode next to the base (wide tables), and the cases of two more walk-forward families
+    wide = pd.DataFrame(NR, columns=names, index=fl.index)
+    wide.groupby(fl["sym"]).sum().to_csv(f"{out}/per-coin-all-rules.csv")
+    ew = wide.groupby(fl["ep"]).sum()
+    ew.insert(0, "start", fl.groupby("ep")["ep_start"].first())
+    ew.to_csv(f"{out}/per-episode-all-rules.csv")
+    for tag, fn_ in (("protect", "profit-protecting exits only (13)"), ("nolimit", "hold 600 s vs no time-out"), ("everything", "everything (24 + no time-out + 13)")):
+        ch_, u_, cols_, cutf_ = keep[(fn_, 0.0)]
+        fx = fl[["sym", "ep", "ep_start"]].copy()
+        fx["base_usd"], fx["wf_usd"], fx["wf_cut"], fx["wf_rule"] = base_usd, u_, cutf_, [names[cols_[c]] for c in ch_]
+        fx["vessel_base"], fx["vessel_wf"] = vessel(base_usd), vessel(u_)
+        g1 = fx.groupby("sym").agg(fills=("base_usd", "size"), base_usd=("base_usd", "sum"), wf_usd=("wf_usd", "sum"), cut=("wf_cut", "sum"), base_tails=("vessel_base", lambda x: int((x == "tail").sum())), wf_tails=("vessel_wf", lambda x: int((x == "tail").sum())),
+                                    base_wins=("vessel_base", lambda x: int((x == "win").sum())), wf_wins=("vessel_wf", lambda x: int((x == "win").sum())))
+        g1["change"] = g1["wf_usd"] - g1["base_usd"]
+        g1.sort_values("change").to_csv(f"{out}/per-coin-walkforward-{tag}.csv")
+        g2 = fx.groupby(["sym", "ep", "ep_start"]).agg(fills=("base_usd", "size"), base_usd=("base_usd", "sum"), wf_usd=("wf_usd", "sum"), cut=("wf_cut", "sum"), base_tails=("vessel_base", lambda x: int((x == "tail").sum())),
+                                                       wf_tails=("vessel_wf", lambda x: int((x == "tail").sum())), base_wins=("vessel_base", lambda x: int((x == "win").sum())), wf_wins=("vessel_wf", lambda x: int((x == "win").sum()))).reset_index()
+        g2["change"] = g2["wf_usd"] - g2["base_usd"]
+        g2.sort_values("change").to_csv(f"{out}/per-episode-walkforward-{tag}.csv", index=False)
+        tw_ = dict(rule=f"walk-forward, {fn_}, margin 0")
+        tw_.update(tails_wins(base_usd, u_, cutf_))
+        pd.DataFrame([tw_]).to_csv(f"{out}/tails-and-wins-walkforward-{tag}.csv", index=False)
+    # ---- the open profit (MFE) of every fill before its base exit and what it closed at (owner: «уходят в плюс и потом обратно в минус»)
+    mfe = PZ["MFE"]
+    fee_in = fl["fee_in"].to_numpy()
+    after = mfe - fee_in - TK
+    minus = base_usd < 0
+    mrows, bmrows = [], []
+    for basis, v in (("after fees (closed as a taker at the best print)", after), ("before fees (the price only)", mfe)):
+        for T in (10, 30, 50):
+            reach = v >= T
+            m = reach & minus
+            mrows.append(dict(basis=basis, threshold_bps=T, fills_reached=int(reach.sum()), reached_and_closed_in_minus=int(m.sum()), usd_lost=float(base_usd[m].sum()), of_them_tails=int((m & (base_usd < TAIL_USD)).sum()), tails_usd=float(base_usd[m & (base_usd < TAIL_USD)].sum()),
+                              of_them_small_minus=int((m & (base_usd >= TAIL_USD)).sum()), of_them_time_out=int((m & (fl["how"].to_numpy() == 2)).sum()), coins=int(len(np.unique(coin[m]))), episodes=int(len(np.unique(ep[m]))),
+                              base_fills_in_minus=int(minus.sum()), base_minus_usd=float(base_usd[minus].sum())))
+            for b in range(4):
+                mb = m & (BKT == b)
+                bmrows.append(dict(basis=basis, threshold_bps=T, bucket=BN[b], fills=int((BKT == b).sum()), fills_reached=int((reach & (BKT == b)).sum()), reached_and_closed_in_minus=int(mb.sum()), usd_lost=float(base_usd[mb].sum())))
+    pd.DataFrame(mrows).to_csv(f"{out}/mfe-summary.csv", index=False)
+    pd.DataFrame(bmrows).to_csv(f"{out}/mfe-by-wick-distance.csv", index=False)
+    print(pd.DataFrame(mrows)[["basis", "threshold_bps", "fills_reached", "reached_and_closed_in_minus", "usd_lost", "of_them_tails", "tails_usd"]].to_string(), flush=True)
+    mf = fl[["sym", "ep", "ep_start", "t_in", "sd", "vid", "how", "d_wick_s"]].copy()
+    mf["mfe_before_fees_bps"], mf["mfe_after_fees_bps"], mf["mfe_time_s"] = mfe, after, PZ["MFT"] / 1000.0
+    mf["base_usd"], mf["base_close"] = base_usd, np.where(base_usd > 0, "plus", "minus")
+    mf.to_csv(f"{out}/mfe-per-fill.csv.gz", index=False)
+    for tag, key in (("coin", "sym"), ("episode", "ep")):
+        d = pd.DataFrame({key: fl[key], "fills": 1, "base_usd": base_usd})
+        for T in (10, 30, 50):
+            d[f"reached_{T}_bps_closed_minus_n"] = ((after >= T) & minus).astype(int)
+            d[f"reached_{T}_bps_closed_minus_usd"] = np.where((after >= T) & minus, base_usd, 0.0)
+        agg = d.groupby(key).sum()
+        if tag == "episode":
+            agg.insert(0, "start", fl.groupby("ep")["ep_start"].first())
+        agg.sort_values("reached_10_bps_closed_minus_usd").to_csv(f"{out}/mfe-per-{tag}.csv")
+    # ---- the hold: the longest hold and the deepest open loss per fill, the base against no time-out
+    h_b, h_n = (t_out - t_in) / 1000.0, (HD["t_exit_nt"].to_numpy() - t_in) / 1000.0
+    m_b, m_n = HD["mae_base"].to_numpy() * POS, HD["mae_nt"].to_numpy() * POS
+    hrows = []
+    for lab, h, mm, u_, tex in (("600-s hold (the base)", h_b, m_b, base_usd, t_out), (NOLIMIT, h_n, m_n, HD["usd_nt"].to_numpy(), HD["t_exit_nt"].to_numpy())):
+        kinds = HD["kind"].to_numpy() if lab == NOLIMIT else np.full(n, "base")
+        hrows.append(dict(row=lab, fills=n, usd=float(u_.sum()), hold_p50_s=float(np.percentile(h, 50)), hold_p90_s=float(np.percentile(h, 90)), hold_p99_s=float(np.percentile(h, 99)), hold_max_s=float(h.max()), hold_max_days=float(h.max() / 86400.0),
+                          fills_held_over_1h=int((h > 3600).sum()), fills_held_over_1d=int((h > 86400).sum()), fills_held_over_7d=int((h > 7 * 86400).sum()), open_loss_p50_usd=float(np.percentile(mm, 50)), open_loss_p90_usd=float(np.percentile(mm, 90)),
+                          open_loss_p99_usd=float(np.percentile(mm, 99)), open_loss_max_usd=float(mm.max()), fills_open_loss_ge_25_usd=int((mm >= 25).sum()), fills_open_loss_ge_50_usd=int((mm >= 50).sum()), fills_open_loss_ge_100_usd=int((mm >= 100).sum()),
+                          fills_open_loss_ge_200_usd=int((mm >= 200).sum()), marked_at_episode_end=int((kinds == "episode end").sum()), marked_at_episode_end_usd=float(u_[kinds == "episode end"].sum()), marked_at_tape_end=int((kinds == "tape end").sum()),
+                          marked_at_tape_end_usd=float(u_[kinds == "tape end"].sum()), peak_positions_open_at_once=peak_open(t_in, tex), peak_open_one_coin=max(peak_open(t_in[coin == c], tex[coin == c]) for c in np.unique(coin))))
+    pd.DataFrame(hrows).to_csv(f"{out}/hold-summary.csv", index=False)
+    hp = fl[["sym", "ep", "ep_start", "t_in", "sd", "vid", "how"]].copy()
+    hp["hold_s_base"], hp["hold_s_no_timeout"], hp["open_loss_usd_base"], hp["open_loss_usd_no_timeout"] = h_b, h_n, m_b, m_n
+    hp["usd_base"], hp["usd_no_timeout"], hp["no_timeout_exit"] = base_usd, HD["usd_nt"].to_numpy(), HD["kind"].to_numpy()
+    hp.to_csv(f"{out}/hold-per-fill.csv.gz", index=False)
+    top = pd.concat([hp.sort_values("hold_s_no_timeout", ascending=False).head(15).assign(list="longest hold"), hp.sort_values("open_loss_usd_no_timeout", ascending=False).head(15).assign(list="deepest open loss")])
+    top.to_csv(f"{out}/hold-top-fills.csv", index=False)
+    print(pd.DataFrame(hrows).round(0).T.to_string(), flush=True)
     print("per coin up/down", int((pc["change"] > 1e-9).sum()), int((pc["change"] < -1e-9).sum()), "per episode up/down", int((pe["change"] > 1e-9).sum()), int((pe["change"] < -1e-9).sum()), flush=True)
+
+
+def stage_spot(out, n=25):
+    """An independent check of the stored features and cut exits: n random (fill, checkpoint) pairs recomputed by plain loops over a freshly read tape."""
+    fl = pd.read_pickle(f"{out}/fills-sorted.pkl")
+    z = np.load(f"{out}/feat.npz")
+    F, NT, OP, A = z["F"], z["NT"], z["OP"], z["A"]
+    rng = np.random.default_rng(7)
+    pairs = np.argwhere(OP)
+    pick = pairs[rng.choice(len(pairs), n, replace=False)]
+    tapes = {}
+    bad = 0
+    for i, m in pick:
+        r = fl.iloc[i]
+        tape = tapes.setdefault(r["sym"], cf.CoinTape(r["sym"]))
+        te, a = float(r["t_in"]), float(A[i, m])
+        tt = te + a * 1000.0
+        t, p, nv, tb = slice4(tape, te - 1500.0, tt + 31_000.0)
+        sd, p_in, d0 = float(r["sd"]), float(r["p_in"]), float(r["d0"])
+        jx = next(k for k in range(len(t)) if t[k] >= tt + LAT)
+        net_c = sd * (p[jx] - p_in) / p_in * 1e4 - float(r["fee_in"]) - TK
+        last = max(k for k in range(len(t)) if t[k] <= tt)
+        x = sd * (p[last] - p_in) / d0
+        e = max([0.0] + [sd * (p_in - p[k]) / d0 for k in range(len(t)) if te < t[k] <= tt])
+        w = min(a * 1000.0, 1000.0)
+        pre = sum(nv[k] for k in range(len(t)) if te - w < t[k] <= te)
+        rec = sum(nv[k] for k in range(len(t)) if tt - w < t[k] <= tt)
+        D = rec / pre if pre > 0 else float("nan")
+        ok = abs(net_c - NT[i, m]) < 1e-6 and abs(x - F[i, m, FI["x"]]) < 1e-9 and abs(e - F[i, m, FI["e"]]) < 1e-9 and (abs(D - F[i, m, FI["D"]]) < 1e-9 or (D != D and F[i, m, FI["D"]] != F[i, m, FI["D"]]))
+        bad += 0 if ok else 1
+        if not ok:
+            print("MISMATCH", r["sym"], i, m, net_c, NT[i, m], x, F[i, m, FI["x"]], e, F[i, m, FI["e"]], D, F[i, m, FI["D"]], flush=True)
+    print(f"spot-check: {n} (fill, checkpoint) pairs recomputed by plain loops, mismatches {bad}", flush=True)
+
+
+def auc_of(v, y):
+    """P(feature of a tail > feature of a win) with ties at half (the Mann-Whitney U / (n1 n0)); NaN when a class is empty."""
+    m = np.isfinite(v)
+    v, y = v[m], y[m]
+    n1, n0 = int(y.sum()), int((~y).sum())
+    if n1 == 0 or n0 == 0:
+        return np.nan, n1, n0
+    r = pd.Series(v).rank().to_numpy()
+    return float((r[y].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)), n1, n0
+
+
+def stage_auc(out):
+    """At every checkpoint, among the fills still open there (so the wins are the slow wins): how well each feature separates the tails (base $ < -5) from the wins (> 0). AUC 0.5 = none; the break hypothesis says > 0.5 for e, D, sh, sc, R and < 0.5 for x, b."""
+    fl = pd.read_pickle(f"{out}/fills-sorted.pkl")
+    z = np.load(f"{out}/feat.npz")
+    F, OP, A = z["F"], z["OP"], z["A"]
+    u = fl["net"].to_numpy() * POS / 1e4
+    BKT = bucket_of(fl["d_wick_s"].to_numpy())
+    rows = []
+    for sub, msk in (("all fills", np.ones(len(fl), bool)), ("at a wick (within 60 s)", BKT <= 1), ("far from a wick (> 10 min)", BKT == 3)):
+        for m in (CK.index(1.0), CK.index(3.0), CK.index(10.0), CK.index(30.0), CK.index(60.0), CK.index(120.0)):
+            o = OP[:, m] & msk & ((u > 0) | (u < TAIL_USD))
+            for f in ("x", "b", "e", "D", "sh", "sc", "R"):
+                a, n1, n0 = auc_of(F[o, m, FI[f]], u[o] < TAIL_USD)
+                rows.append(dict(subset=sub, checkpoint_s=CK[m], feature=f, tails=n1, slow_wins=n0, auc_tail_above_win=a))
+    pd.DataFrame(rows).to_csv(f"{out}/auc.csv", index=False)
+    print(f"auc table {len(rows)} rows", flush=True)
+
+
+def md_table(df, fmt=None):
+    """A DataFrame as a markdown table; floats with 0 decimals unless fmt gives a format per column."""
+    fmt = fmt or {}
+    cols = list(df.columns)
+    out = ["| " + " | ".join(str(c) for c in cols) + " |", "|" + "---|" * len(cols)]
+    for _, r in df.iterrows():
+        cells = []
+        for c in cols:
+            v = r[c]
+            if isinstance(v, (float, np.floating)):
+                cells.append("" if v != v else (fmt[c].format(v) if c in fmt else f"{v:,.0f}".replace(",", " ")))
+            elif isinstance(v, (int, np.integer)) and not isinstance(v, bool):
+                cells.append(f"{int(v):,}".replace(",", " "))
+            else:
+                cells.append(str(v))
+        out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+def stage_report(out):
+    """breaks-report.md: every table of the card section, generated from the CSVs of the agg stage."""
+    R = pd.read_csv(f"{out}/rules.csv")
+    TW = pd.read_csv(f"{out}/tails-and-wins-per-rule.csv")
+    WF = pd.read_csv(f"{out}/walkforward.csv")
+    BU = pd.read_csv(f"{out}/by-wick-distance.csv")
+    BB = pd.read_csv(f"{out}/base-by-wick-distance.csv")
+    NE = pd.read_csv(f"{out}/named-episodes.csv")
+    PC = pd.read_csv(f"{out}/per-coin-walkforward.csv")
+    PE = pd.read_csv(f"{out}/per-episode-walkforward.csv")
+    AU = pd.read_csv(f"{out}/auc.csv")
+    L = ["# Break signal at the return: the tables (generated by `breaks.py report`; seen data 12.12.2025 - 13.11.2026, descriptive, nothing registered)", ""]
+    L += ["## Base: the 8 533 fills of the levers base (top 20, armed 24 h, the 600-s hold, the variant frozen as chosen), by the distance of the fill to a catalogue wick extreme", "", md_table(BB), ""]
+    t = R.merge(TW[["rule", "tails cut, now not a tail n", "tails cut, now not a tail $ change", "wins cut, now <= 0 n", "wins cut, now <= 0 $ change", "wins cut, still a win (cut short) n", "wins cut, still a win $ change"]], on="rule")
+    t = t.rename(columns={"tails cut, now not a tail n": "tails cut n", "tails cut, now not a tail $ change": "tails cut $", "wins cut, now <= 0 n": "wins lost n", "wins cut, now <= 0 $ change": "wins lost $", "wins cut, still a win (cut short) n": "wins cut short n", "wins cut, still a win $ change": "wins cut short $"})
+    t["random cut p5 .. p95 $"] = [("" if r != r else f"{r:,.0f} .. {q:,.0f}".replace(",", " ")) for r, q in zip(t["random_p5"], t["random_p95"])]
+    t["vs base $"] = t["change_vs_base"]
+    t["coins up / down"] = [f"{a} / {b}" for a, b in zip(t["coins_up"], t["coins_down"])]
+    t["episodes up / down"] = [f"{a} / {b}" for a, b in zip(t["episodes_up"], t["episodes_down"])]
+    L += ["## Fixed rules on the same fills (all 8 533): $ at 500 $, the base is +16 766 $", "", md_table(t[["rule", "fills_cut", "usd", "vs base $", "random cut p5 .. p95 $", "coins up / down", "episodes up / down", "tails cut n", "tails cut $", "wins lost n", "wins lost $", "wins cut short n", "wins cut short $"]]), ""]
+    pv = BU[~BU["rule"].str.startswith("walk-forward")].pivot(index="rule", columns="bucket", values="change").reindex(R["rule"])[list(BN)].reset_index()
+    L += ["## The change against the base by the distance of the fill to a wick extreme ($, same fills)", "", md_table(pv), ""]
+    for b in BN:
+        x = BU[(BU["bucket"] == b) & ~BU["rule"].str.startswith("walk-forward")][["rule", "fills_cut", "base_usd", "usd", "change", "coins_up", "coins_down", "episodes_up", "episodes_down", "tails_cut_not_tail", "tails_cut_not_tail_usd", "wins_cut_to_le0", "wins_cut_to_le0_usd", "random_p5", "random_p95"]]
+        L += [f"### {b}", "", md_table(x), ""]
+    L += ["## Walk-forward per coin (the coin's own earlier fills choose the rule)", "", md_table(WF), ""]
+    wb = BU[BU["rule"].str.startswith("walk-forward")][["rule", "bucket", "fills", "base_usd", "usd", "change", "fills_cut", "coins_up", "coins_down", "episodes_up", "episodes_down", "tails_cut_not_tail", "tails_cut_not_tail_usd", "wins_cut_to_le0", "wins_cut_to_le0_usd"]]
+    L += ["### Walk-forward by the distance of the fill to a wick extreme", "", md_table(wb), ""]
+    L += ["## The named episodes of the levers card (base $ must equal the card's)", "", md_table(NE, {c: "{:,.2f}" for c in NE.columns if c not in ("episode", "start", "note")}), ""]
+    L += ["## Walk-forward (all 24 rules, margin 0): per coin, the 10 coins it helps most and the 10 it hurts most", "", md_table(PC.sort_values("change", ascending=False).head(10).reset_index()), "", md_table(PC.sort_values("change").head(10).reset_index()), ""]
+    L += ["## Walk-forward: per episode, the 10 it helps most and the 10 it hurts most", "", md_table(PE.sort_values("change", ascending=False).head(10)), "", md_table(PE.sort_values("change").head(10)), ""]
+    au = AU.pivot_table(index=["subset", "feature"], columns="checkpoint_s", values="auc_tail_above_win").round(2).reset_index()
+    nn = AU[(AU["feature"] == "x")][["subset", "checkpoint_s", "tails", "slow_wins"]]
+    L += ["## AUC: P(feature of a tail fill > feature of a slow win) among the fills still open at the checkpoint (0.5 = no separation)", "", md_table(au, {c: "{:.2f}" for c in au.columns if c not in ("subset", "feature")}), "", md_table(nn), ""]
+    open(f"{out}/breaks-report.md", "w", encoding="utf-8").write("\n".join(L) + "\n")
+    print(f"report written, {len(L)} blocks", flush=True)
+
+
+# ---------------------------------------------------------------------------------------------- no time-out: hold to the target or to the end of the armed episode
+FS_VID = (1.0, 0.5, 1.0, 0.5)                   # the exit fraction of the variants (levers.FS_BASE)
+T_END_MS = float((cf.DAY1 + 1) * DAY_MS - 1)    # the last instant of the seen tape
+
+
+def tick_round_py(x, sd, tick):
+    """levers.tick_round: the target rounded in favour of the passive side."""
+    return np.ceil(x / tick - 1e-9) * tick if sd > 0 else np.floor(x / tick + 1e-9) * tick
+
+
+def scan_items(tape, items):
+    """Open positions (those the 600-s time-out closed) followed forward day by day (every day of the tape read once for all of them): each item = dict(start, end, sd, p_in, tgt, half, mae) with start = the base exit time
+    (nothing crossed the target up to and including it), end = where the hold stops (ms). The exit is the first print with sd (p - tgt) > half (a maker at the target), else the last print at or before `end` (a taker mark: the episode end),
+    or the last print of the tape. Adds kind ('target' / 'episode end' / 'tape end'), t_exit, p_exit, mae (the deepest open loss as a fraction of the entry price, gross of fees, over the whole hold). Missing days are skipped (counted in `gaps`)."""
+    if not items:
+        return
+    d0 = int(min(it["start"] for it in items) // DAY_MS)
+    d1 = int(max(min(it["end"], T_END_MS) for it in items) // DAY_MS)
+    for it in items:
+        it["done"] = False
+        it["last"] = None
+        it["gaps"] = 0
+    for d in range(d0, d1 + 1):
+        act = [it for it in items if not it["done"] and it["start"] < (d + 1) * DAY_MS and it["end"] >= d * DAY_MS]
+        if not act:
+            continue
+        r = tape.day(d)
+        if r is None:
+            for it in act:
+                it["gaps"] += 1
+            continue
+        t, p = r[0], r[1].astype(np.float64) / 1e8
+        for it in act:
+            a = int(np.searchsorted(t, it["start"], side="right"))
+            b = int(np.searchsorted(t, it["end"], side="right"))
+            if a >= b:
+                continue
+            seg = p[a:b]
+            hit = it["sd"] * (seg - it["tgt"]) > it["half"]
+            if hit.any():
+                kh = int(hit.argmax())
+                if kh > 0:
+                    it["mae"] = max(it["mae"], float((-it["sd"] * (seg[:kh] - it["p_in"]) / it["p_in"]).max()))
+                it.update(done=True, kind="target", t_exit=float(t[a + kh]), p_exit=float(it["tgt"]))
+            else:
+                it["mae"] = max(it["mae"], float((-it["sd"] * (seg - it["p_in"]) / it["p_in"]).max()))
+                it["last"] = (float(t[b - 1]), float(seg[-1]))
+    for it in items:
+        if not it["done"]:
+            tl, pl = it["last"] if it["last"] is not None else (it["start"], it["p_base"])
+            it.update(kind="episode end" if it["end"] <= T_END_MS else "tape end", t_exit=tl, p_exit=pl)
+
+
+def coin_hold(job):
+    sym, fl = job
+    tape = cf.CoinTape(sym)
+    n = len(fl)
+    res = dict(usd_nt=np.full(n, np.nan), t_exit_nt=np.full(n, np.nan), kind=np.array(["unchanged"] * n, dtype=object), mae_base=np.zeros(n), mae_nt=np.zeros(n), tgt=np.zeros(n), tgt_ok=np.zeros(n, bool), gaps=np.zeros(n, int))
+    items = []
+    for i, r in enumerate(fl.itertuples(index=False)):
+        sd, p_in, te, tout = float(r.sd), float(r.p_in), float(r.t_in), float(r.t_out)
+        t, p, _, _ = slice4(tape, te, tout + 1.0)
+        m = t > te
+        res["mae_base"][i] = max(0.0, float((-sd * (p[m] - p_in) / p_in).max())) if m.any() else 0.0
+        tgt = tick_round_py(float(r.level) + FS_VID[int(r.vid)] * (float(r.centre) - float(r.level)), sd, float(r.tick))
+        res["tgt"][i] = tgt
+        if int(r.how) == 0:
+            res["tgt_ok"][i] = abs(float(r.p_out) - tgt) <= 1e-9 * abs(tgt) + 1e-9
+        res["mae_nt"][i] = res["mae_base"][i]
+        res["usd_nt"][i] = float(r.net) * POS / 1e4
+        res["t_exit_nt"][i] = tout
+        if int(r.how) in (2, 3):
+            items.append(dict(i=i, start=tout, end=max(float(r.ep_end), tout), sd=sd, p_in=p_in, tgt=tgt, half=0.5 * float(r.tick), mae=res["mae_base"][i], p_base=float(r.p_out), fee_in=float(r.fee_in)))
+    scan_items(tape, items)
+    for it in items:
+        i = it["i"]
+        fee = MK if it["kind"] == "target" else TK
+        res["usd_nt"][i] = (it["sd"] * (it["p_exit"] - it["p_in"]) / it["p_in"] * 1e4 - it["fee_in"] - fee) * POS / 1e4
+        res["t_exit_nt"][i] = it["t_exit"]
+        res["kind"][i] = it["kind"]
+        res["mae_nt"][i] = it["mae"]
+        res["gaps"][i] = it["gaps"]
+    return sym, res
+
+
+def stage_hold(out, nproc):
+    fl = pd.read_pickle(f"{out}/fills-sorted.pkl")
+    jobs = [(s, g) for s, g in fl.groupby("sym")]
+    jobs.sort(key=lambda j: -len(j[1]))
+    t0 = time.time()
+    got = {}
+    with mp.Pool(nproc) as pool:
+        for k, (s, r) in enumerate(pool.imap_unordered(coin_hold, jobs)):
+            got[s] = r
+            if k % 10 == 0:
+                print(f"hold {k + 1} / {len(jobs)} coins, {time.time() - t0:.0f} s", flush=True)
+    H = pd.DataFrame(index=fl.index, columns=["usd_nt", "t_exit_nt", "kind", "mae_base", "mae_nt", "tgt", "tgt_ok", "gaps"])
+    for s, g in fl.groupby("sym"):
+        r = got[s]
+        for c in H.columns:
+            H.loc[g.index, c] = r[{"mae_base": "mae_base", "mae_nt": "mae_nt"}.get(c, c)]
+    for c in ("usd_nt", "t_exit_nt", "mae_base", "mae_nt", "tgt", "gaps"):
+        H[c] = H[c].astype(float)
+    H["tgt_ok"] = H["tgt_ok"].astype(bool)
+    H.to_pickle(f"{out}/hold.pkl")
+    tgt_n = int((fl["how"] == 0).sum())
+    print(f"hold done: fills {len(fl)}, targets reconstructed equal to the stored maker exit price {int(H['tgt_ok'][fl['how'] == 0].sum())} of {tgt_n}, kinds {H['kind'].value_counts().to_dict()}, wall {time.time() - t0:.0f} s", flush=True)
+
+
+def peak_open(t_in, t_exit):
+    """The largest number of positions open at once (a close at the same ms as an open frees first)."""
+    ev = np.concatenate([np.column_stack([t_in, np.ones(len(t_in))]), np.column_stack([t_exit, -np.ones(len(t_exit))])])
+    ev = ev[np.lexsort((ev[:, 1], ev[:, 0]))]
+    return int(np.cumsum(ev[:, 1]).max())
+
+
+# ---------------------------------------------------------------------------------------------- the open profit (MFE) and the profit-protecting exits
+# (owner, looking at the fill charts of the 600-s base: «некоторые открывают сделки, уходят в плюс и потом обратно в минус. это хуета какая то»; written before the run)
+PROT = [("be", x) for x in (10, 20, 30, 50, 100)] + [("trail", x, y) for x in (20, 50) for y in (0.25, 0.5, 0.75)] + [("part", q) for q in (0.25, 0.5)]
+NOLIMIT = "no time-out: hold to the target or to the end of the armed episode (mark to the last print)"
+
+
+def prot_names():
+    out = []
+    for r in PROT:
+        if r[0] == "be":
+            out.append(f"breakeven stop after +{r[1]} bps open profit")
+        elif r[0] == "trail":
+            out.append(f"trailing stop: armed at +{r[1]} bps, {int(r[2] * 100)} % of the best profit given back")
+        else:
+            out.append(f"partial take: half at {int(r[1] * 100)} % of the way to the target, the rest as the base")
+    return out
+
+
+def protect_fill(t, p, te, t_out, sd, p_in, tgt, tick, fee_in, net_base_bps):
+    """The path of one fill from the fill to its base exit (prints with te < t <= t_out) -> (mfe gross bps, time to it ms, NET (KP,) bps, CUT (KP,), TEX (KP,)).
+    g = sd (p - p_in) / p_in in bps = the open profit before fees; M = its running maximum. Breakeven X: once M >= X (before this print) the first print with g <= fee_in + taker (the price at which a taker exit nets zero) is the decision;
+    trailing (X, Y): once M >= X the first print with g <= (1 - Y) M; both close as a taker at the first print >= decision + 4 ms, only if that print is before the base exit. Partial q: half at p_in + q (target - p_in) as a maker
+    limit resting from the fill (filled by the first print through it by half a tick), the other half keeps the base exit; its net = 0.5 (partial net) + 0.5 (base net)."""
+    KP = len(PROT)
+    net = np.full(KP, np.nan)
+    cut = np.zeros(KP, bool)
+    tex = np.full(KP, np.nan)
+    m = t > te
+    t, p = t[m], p[m]
+    n = len(t)
+    if n == 0:
+        return 0.0, np.nan, net, cut, tex
+    g = sd * (p - p_in) / p_in * 1e4
+    M = np.maximum.accumulate(g)
+    Mp = np.concatenate([[-np.inf], M[:-1]])
+    kmax = int(np.argmax(g))
+    mfe = max(0.0, float(g[kmax]))
+    mfe_t = float(t[kmax] - te) if g[kmax] > 0 else np.nan
+    be = fee_in + TK
+    for j, r in enumerate(PROT):
+        if r[0] in ("be", "trail"):
+            c = (Mp >= r[1]) & (g <= (be if r[0] == "be" else (1.0 - r[2]) * Mp))
+            if not c.any():
+                continue
+            k = int(c.argmax())
+            jx = int(np.searchsorted(t, t[k] + LAT, side="left"))
+            if jx >= n or t[jx] >= t_out:
+                continue
+            net[j], cut[j], tex[j] = g[jx] - fee_in - TK, True, t[jx]
+        else:
+            if not (sd * (tgt - p_in) > 0):
+                continue
+            pl = p_in + r[1] * (tgt - p_in)
+            hit = sd * (p - pl) > 0.5 * tick
+            if hit.any():
+                k = int(hit.argmax())
+                half = sd * (pl - p_in) / p_in * 1e4 - fee_in - MK
+                net[j], cut[j], tex[j] = 0.5 * half + 0.5 * net_base_bps, True, t[k]
+    return mfe, mfe_t, net, cut, tex
+
+
+def coin_protect(job):
+    sym, fl, tg = job
+    tape = cf.CoinTape(sym)
+    n = len(fl)
+    KP = len(PROT)
+    MFE, MFT = np.zeros(n), np.full(n, np.nan)
+    NET, CUT, TEX = np.full((n, KP), np.nan), np.zeros((n, KP), bool), np.full((n, KP), np.nan)
+    for i, r in enumerate(fl.itertuples(index=False)):
+        te, tout = float(r.t_in), float(r.t_out)
+        t, p, _, _ = slice4(tape, te, tout + 1.0)
+        if len(t) == 0:
+            continue
+        MFE[i], MFT[i], NET[i], CUT[i], TEX[i] = protect_fill(t, p, te, tout, float(r.sd), float(r.p_in), float(tg[i]), float(r.tick), float(r.fee_in), float(r.net))
+    return sym, MFE, MFT, NET, CUT, TEX
+
+
+def stage_protect(out, nproc):
+    fl = pd.read_pickle(f"{out}/fills-sorted.pkl")
+    H = pd.read_pickle(f"{out}/hold.pkl")                                   # the reconstructed target of every fill
+    jobs = [(s, g, H.loc[g.index, "tgt"].to_numpy()) for s, g in fl.groupby("sym")]
+    jobs.sort(key=lambda j: -len(j[1]))
+    t0 = time.time()
+    got = {}
+    with mp.Pool(nproc) as pool:
+        for k, r in enumerate(pool.imap_unordered(coin_protect, jobs)):
+            got[r[0]] = r
+    n, KP = len(fl), len(PROT)
+    MFE, MFT, NET, CUT, TEX = np.zeros(n), np.full(n, np.nan), np.full((n, KP), np.nan), np.zeros((n, KP), bool), np.full((n, KP), np.nan)
+    for s, g in fl.groupby("sym"):
+        _, a, b, c, d, e = got[s]
+        ix = g.index.to_numpy()
+        MFE[ix], MFT[ix], NET[ix], CUT[ix], TEX[ix] = a, b, c, d, e
+    np.savez_compressed(f"{out}/protect.npz", MFE=MFE, MFT=MFT, NET=NET, CUT=CUT, TEX=TEX)
+    print(f"protect done: fills {n}, rules {KP}, cut per rule {CUT.sum(axis=0).tolist()}, wall {time.time() - t0:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
@@ -537,5 +1045,15 @@ if __name__ == "__main__":
         stage_feat(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 4)
     elif cmd == "agg":
         stage_agg(sys.argv[2])
+    elif cmd == "protect":
+        stage_protect(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 4)
+    elif cmd == "hold":
+        stage_hold(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 4)
+    elif cmd == "spot":
+        stage_spot(sys.argv[2])
+    elif cmd == "auc":
+        stage_auc(sys.argv[2])
+    elif cmd == "report":
+        stage_report(sys.argv[2])
     else:
         raise SystemExit(f"unknown command {cmd}")
