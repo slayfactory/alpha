@@ -114,14 +114,14 @@ export const FILL_SHORT = (o: Ord): string => {
   return ({nx: 'выход nx', tu: 'выход tu', tx: 'выход tx', trail_limit: 'лимитный трейл', exit: 'конец данных'} as Record<string, string>)[o.role] || o.role;
 };
 export type FillRow = {t: number; what: string; px: number; share: number; usd: number | null; entry: boolean};
-export function fillRows(ords: Ord[], fees: number, stake: number): {rows: FillRow[]; sum: number} {
-  const f = ords.filter(o => o.kind === 'f' && o.fsz > 0), entry = new Map<number, number>();
+export function fillRows(ords: Ord[], fees: number, stake: number, lg = false): {rows: FillRow[]; sum: number} {      // TK-1125: lg — лонг (строка описи `lg`): знак (вход − выход) обратный
+  const d = lg ? -1 : 1, f = ords.filter(o => o.kind === 'f' && o.fsz > 0), entry = new Map<number, number>();
   for (const o of f) if (o.grp === 'e1' || o.grp === 'e2') entry.set(o.lot, o.endPx);
   const ex = f.filter(o => o.grp !== 'e1' && o.grp !== 'e2'), tot = ex.reduce((a, o) => a + o.fsz, 0);
   const two = new Set(f.map(o => o.lot)).size > 1;
   const rows: FillRow[] = f.map(o => {
     const inn = o.grp === 'e1' || o.grp === 'e2', e = entry.get(o.lot);
-    const usd = inn ? null : (e ? o.fsz * (e - o.endPx) / e : 0) - (tot > 0 ? fees * o.fsz / tot : 0);
+    const usd = inn ? null : (e ? o.fsz * d * (e - o.endPx) / e : 0) - (tot > 0 ? fees * o.fsz / tot : 0);
     return {t: o.end, what: FILL_SHORT(o) + (two && !inn && o.grp !== 'rt' && o.grp !== 'other' ? ' · лот ' + (o.lot + 1) : ''), px: o.endPx, share: o.fsz / stake * 100, usd, entry: inn};
   }).sort((a, b) => a.t - b.t || (a.entry === b.entry ? 0 : a.entry ? -1 : 1));
   return {rows, sum: rows.reduce((a, r) => a + (r.usd ?? 0), 0)};

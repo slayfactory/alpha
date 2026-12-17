@@ -2,7 +2,8 @@
 # TK-764 (audit B1, B2): the only upload of the П-42 page code on :8090 — from one git SHA, everything at once: the trades-app app (funnel.*, trades.*), the page sources
 # (template, tk593_page.py, the tk741_trades.js bridge, the schema), the server ml_page_server.py; rebuilds index.html (the data/ is not recomputed), restarts the unit,
 # writes /data/pages/ml/VERSION (SHA, time, the page's engine, md5 of every uploaded file; the page footer shows the SHA and time) and checks the md5 served by :8090 against git / the build.
-#   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild] [--rollback]
+#   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild] [--rollback] [--no-restart]
+# --no-restart (TK-1125): everything is uploaded the same way but the page unit is NOT restarted (static files are served by mtime, the server code is unchanged: the check below compares the served md5 with git).
 # Conditions: the tools/p42 tree is clean (what is in the commit gets uploaded), the SHA contains master (a rollback to an old SHA — only with an explicit --rollback; the previous app lies in /data/pages/_prev/trades-app until the next upload). The app is built on Sofia from `git archive <SHA>` (trades-app/build.sh, BUILD_SHA);
 # a ready dist of the same trades-app tree (dist/BUILD_TREE) is not rebuilt (--rebuild — rebuild).
 # The page's engine (B3): /data/p42-live/bin/alpha — a link to the binary that computed the «30 days» set of «Trades»; review_loop.sh computes with it by default; the md5 is in VERSION.
@@ -11,8 +12,8 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../_ssh.sh"
 cd "$(dirname "$0")"
-SHA=HEAD; REBUILD=0; ROLLBACK=0
-while [ $# -gt 0 ]; do case $1 in --sha) SHA=$2; shift 2;; --rebuild) REBUILD=1; shift;; --rollback) ROLLBACK=1; shift;; *) echo "неизвестный ключ $1"; sed -n 2,10p "$0"; exit 2;; esac; done
+SHA=HEAD; REBUILD=0; ROLLBACK=0; NORESTART=0
+while [ $# -gt 0 ]; do case $1 in --sha) SHA=$2; shift 2;; --rebuild) REBUILD=1; shift;; --rollback) ROLLBACK=1; shift;; --no-restart) NORESTART=1; shift;; *) echo "неизвестный ключ $1"; sed -n 2,10p "$0"; exit 2;; esac; done
 SHA=$(git rev-parse --verify "$SHA^{commit}")
 [ -z "$(git status --porcelain -- .)" ] || { echo "tools/p42 не чистое — сначала коммит (выкладывается только коммит)"; git status --short -- . | head; exit 2; }
 [ "$ROLLBACK" = 1 ] || git merge-base --is-ancestor master "$SHA" || { echo "$SHA не содержит master — сначала git merge master (откат — --rollback)"; exit 2; }
@@ -39,7 +40,7 @@ CF=$(git -C "$(git rev-parse --show-toplevel)" ls-tree --name-only "$SHA:tools/p
 { git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --format=tar "$SHA:tools/p42" $CF; } | ssh "${KEY[@]}" "$HOST" "rm -rf $CTOR_CODE.new && mkdir -p $CTOR_CODE.new && tar -x -C $CTOR_CODE.new"
 git -C "$(git rev-parse --show-toplevel)" -c core.autocrlf=false archive --format=tar "$SHA:.claude/skills/alpha-research/scripts" selection_bias.py | ssh "${KEY[@]}" "$HOST" "tar -x -C $CTOR_CODE.new && rm -rf $CTOR_CODE.old && { [ ! -d $CTOR_CODE ] || mv $CTOR_CODE $CTOR_CODE.old; } && mv $CTOR_CODE.new $CTOR_CODE && rm -rf $CTOR_CODE.old && echo \"код «Конструктора»: \$(ls $CTOR_CODE | wc -l) файлов → $CTOR_CODE\""
 TIME=$(date -u +%Y-%m-%dT%H:%MZ)
-ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME PREV=$PREV bash -s" <<REMOTE
+ssh "${KEY[@]}" "$HOST" "ROOT=$ROOT SRCD=$SRCD PORT=$PORT UNIT=$UNIT LIVE=$LIVE LIVE_TARGET=$LIVE_TARGET SHA=$SHA TIME=$TIME PREV=$PREV NORESTART=$NORESTART bash -s" <<REMOTE
 set -e
 cd \$ROOT
 # приложение: подмена каталога целиком (лишних файлов прежних выкладок не остаётся); прежнее — в $PREV/trades-app (откат руками: mv), старшее удаляется
@@ -52,7 +53,7 @@ md5sum \$SRCD/ml_page_server.py | cut -d' ' -f1 > \$SRCD/.server.md5
 $EXP
 EXP
   echo "\$(md5sum < index.html | cut -d' ' -f1)  index.html"; } > VERSION.new && mv -f VERSION.new VERSION
-systemctl restart \$UNIT
+[ "\$NORESTART" = 1 ] || systemctl restart \$UNIT
 for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null http://127.0.0.1:\$PORT/VERSION && break; sleep 0.5; done
 REMOTE
 # check: md5 of what :8090 serves against git / the build (VERSION)
