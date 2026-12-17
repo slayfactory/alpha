@@ -1283,3 +1283,120 @@ Two facts the card's exit table hides. (a) The size of each row is mostly not th
 - **What loses and why.** The wait: the fills far from a wick hold 86 % of the tail money; the clock does not fix it because it sells into the open wick, starts before the turn and lets the rung buy again; the stops sit inside the ladder.
 - **Next, by ceiling × chance.** (1) The frozen-choice columns — minutes, decides how every row is read. (2) The wick part as its own row: armed short after a wick (≤ 1 h: +4 749 $, tails −2 894 $) and, untested, the first wick of a chain — the top 20 on every listed hour, the ladder from the same hours. (3) The exit by the path with a rung cool-down and one side stop past rung 5, read on the named tail episodes (ARIAUSDT 09.04, NFPUSDT 30.06, ESPORTSUSDT 16.06 and 07.06, UAIUSDT 07.11, POWERUSDT 23.02) and on the named slow winners (BRUSDT 16.09, SIRENUSDT 21.03, TRADOORUSDT 09.04). (4) Size by rung from the stored fills.
 - **Not checked.** What the far fills are on the tape; the queue and the impact of a taker exit; any frozen-choice number (the placebo is a proxy by fill count); the 1-s decision grid; the item-4 run itself; Bybit; any date after 13.11.2026.
+
+## Reading of the break signal (17.12.2026; a read-only count on the stored arrays of `breaks.py` — no tape, no new fills, no date after 13.11.2026)
+
+Owner words: «некоторые открывают сделки, уходят в плюс и потом обратно в минус. это хуета какая то» · «некоторые сделки пересиживают стоп, что в целом может быть и нормально» · «что значит висели 600 секунд?))) зачем?)» · «скорее всего без реакций на возврат это будет чудовищно плохо» · «опять ты блять в средние числа уводишь зачем» · arrived during the reading: «трейлы надо сделать и какие нибудь выходы по возврату к калману или под него» · the idea: «монеты часто ускоряются с высоким натром … свечи с очень длинными шпилями … лимитки следуют за ценой. задержка 4 мс. лимиток может быть сколько угодно много можно приделать какую нибудь реакцию на возврат чтобы было за что зацепиться нупример реакцией может быть повторяющийся объём или скорость ленты или затухание … это не должно быть переносимым это должно быть именно подгонкой … важно адаптироваться к ним в моменте на монете свои рисунки».
+
+Read: `t3/tk1125-break-signal-return` @ 218b2322a — the card section «Break signal at the return», `kb/task/TK-1125/data/breaks/` (rules, tails-and-wins, by-wick-distance, walkforward, mfe, hold, auc, the per-fill files), `tools/p42/tk1125/breaks.py` line by line (features, rules, walk-forward, no time-out, protect), the lever table of the landed levers run for the exits already tried with re-fills. One count made here: `tools/p42/tk1125/critic_breaks.py` on the stored `fills-sorted.pkl`, `feat.npz`, `hold.pkl`, `protect.npz` of srv → `kb/task/TK-1125/data/breaks/critic-reading.txt` (sections A – O; 4 s). Every number below is measured («измерено») on those arrays unless marked; every cut of mine was made after the look — a description, not a trial; no per-fill average is a reading (a «$ a position» below is a sum divided by its count, given only next to the sum).
+
+### B0. Answer
+
+**FIX** (card text, one walk-forward family, one exit model; the executor's fixed-rule numbers reproduce and stand).
+
+1. **«Protecting profit loses» is real as money per coin and per episode, but the loss is not «protection costs the slow wins»: it is the first second after the fill.** Breakeven after +10 bps: 7 195 stops, −10 763 $; 5 412 of them fire within 1 s of the fill and give up 10 925 $; the 1 783 later ones give up −162 $ (a gain). The same in every one of the 11 stop rows: the stops that fire after 10 s of age change each row by −145 … +633 $ (800 – 1 400 stops), those after 60 s add to every row (+16 … +820 $) (B1).
+2. **The 1 805 fills are not a state a stop can use.** «+10 bps after fees» is reached by 8 222 of 8 533 fills; 6 417 of them close in plus (+52 428 $) and 1 805 in minus (−31 572 $) — 87 % of all 2 081 losing fills. The way from the entry to the target is 139 bps at the median (42 – 453 at p10 – p90): +10 bps is under a quarter of the way on 7 746 fills. In the trade's own units: 1 044 losing fills went ≥ half of the way first (−16 139 $; 608 tails −15 213 $), 266 went ≥ 90 % of it (−4 902 $) — and 6 320 winning fills passed the same half-way state (+51 813 $) (B1).
+3. **Look-ahead: the tape features and the stop decisions are clean; two places are not.** (a) The walk-forward families with the «no time-out» option read that option's outcome at the base exit while the position is still open (3 117 fills; known later by 4 138 s at p50, 5.6 days at most): «everything» +3 569 $ becomes **−5 685 $** (margin 0) and −7 700 $ (margin 100) when a fill enters the history only after its no-time-out exit; «hold vs no time-out» −1 360 → −4 437 $; «everything» without that option +58 $ (coins 15 up / 36 down). The verifier found the same independently (coordinator's note); these are the sizes. (b) The partial take fills inside the first 4 ms after the fill, before the limit can rest: 2 020 of 7 346 takes (50 % row, +777 $ of its −337 $) and 3 161 of 8 031 (25 % row, −2 019 $) (B2).
+4. **What an open position is still worth depends on where it stands, and the rule family cut the wrong side.** From the taker mark at 60 s to the base exit: positions deeper than half a rung depth beyond the entry +2 378 $ (1 113 positions, 582 tails among them), positions within half a rung depth of the entry −1 759 $ (3 392, 731 tails), positions past half of the way −74 $ (732). The executor's price rules cut on a NEW EXTREME (the deep ones) and «no progress x < 0.1» puts the deep and the hovering in one bucket. His two sentences are both in the data: «пересиживают стоп, что в целом может быть и нормально» — the deep ones pay for the wait; «уходят в плюс и потом обратно в минус» — the hovering ones do not (B3).
+5. **«Зачем 600 секунд»: after 60 s the hold is a wash in money and the whole growth of the tails.** Holding on from 60 s: +546 $ on 5 237 positions (54 coins up / 44 down); from 120 s +561 $, from 300 s +465 $. The 1 347 tails are all time-outs: marked −12 092 $ at 60 s, −34 019 $ at 600 s; the 3 174 wins still open at 60 s add +23 041 $ over the same stretch (B3).
+6. Next lever by ceiling × chance: B4.
+
+### B1. Item 1 — the protect exits opened (`critic-reading.txt` A, B, F)
+
+**The money of one row, opened (breakeven after +10 bps).** Stops 7 195 of 8 533 fills: 5 310 wins (their +43 264 $ becomes +892 $), 1 204 tails (+30 239 $), 681 small minuses (+1 370 $). The stopped positions were worth +10 819 $ under the base and +56 $ stopped.
+
+| stop row | stops | change $ | within 1 s of the fill: stops / given up $ | 1 – 10 s | after 10 s: stops / given up $ | coins up / down |
+|---|---|---|---|---|---|---|
+| breakeven +10 bps | 7 195 | −10 763 | 5 412 / 10 925 | 972 / −103 | 811 / −59 | 30 / 68 |
+| breakeven +30 | 5 707 | −9 203 | 3 499 / 9 587 | 911 / 60 | 1 297 / −444 | 30 / 68 |
+| breakeven +100 | 2 660 | −5 003 | 1 355 / 3 954 | 364 / 1 597 | 941 / −548 | 25 / 61 |
+| trail +20, 25 % back | 7 365 | −10 275 | 5 337 / 10 494 | 1 068 / −335 | 960 / 116 | 29 / 70 |
+| trail +50, 25 % back | 5 863 | −8 482 | 3 436 / 7 708 | 1 035 / 963 | 1 392 / −190 | 25 / 72 |
+| trail +50, 75 % back | 4 872 | −8 009 | 2 748 / 6 838 | 812 / 1 681 | 1 312 / −510 | 28 / 68 |
+
+(«given up» = base $ minus stopped $ of those positions; a negative number is a gain. The other five rows are in section F of the file and read the same.)
+
+**Which mechanics of the 13 exits made them lose (for the trailing / Kalman-exit module now being built):**
+
+1. **Armed from the first print after the fill.** 51 – 75 % of the stops of every row fire in the first second, and that second holds 79 – 102 % of the row's loss. A fill happens inside a burst of prints: on 2 020 fills a print half of the way to the target comes within 4 ms of the fill print. The «best profit so far» and the «back to breakeven» are the two sides of that burst, not a move that came and went. A position stopped in the first second gives up 1.97 – 2.92 $ — more than a fresh fill earns (16 766 $ / 8 533 = 1.96 $): the stop removes the fast return, the part that pays (exits of the base within 1 s: 1 054 fills, +8 020 $).
+2. **The threshold in bps, not in the fill's own way.** +10 / +30 bps are under a quarter of the way on 7 746 / 4 797 fills; the rung depth is 211 bps at the median. A breakeven stop armed only after ≥ half of the fill's own way (the smallest grid X that is ≥ half of the way; 5 564 fills have one): −1 512 $ instead of −5 003 … −10 763 $ (stops 1 915: wins 1 506 −6 009 $, tails 218 +4 125 $).
+3. **One print is the trigger.** After a «back to breakeven» print the print 4 ms later is above breakeven again on 3 523 of the 7 195 stops (+10 row): the trigger was one low print. A long's stop sells at the bid, so the modelled exit (the next print, either side) flatters the stop there; the real row is worse, not better.
+4. **The stop sits at the entry — where the ladder buys.** A position back at its entry after +10 … +100 bps is worth +1.50 … +1.88 $ on from there (10 763 $ / 7 195 … 5 003 $ / 2 660), a fresh fill +1.96 $: «it was in profit» leaves no mark on what follows; the stop sells for zero what the limit beside it would buy.
+5. **The trail distance is a share of the profit from the entry**: armed at +20 bps, «25 % back» is 5 bps — inside one print's jump on a coin whose way is 139 bps.
+6. **A taker on a print for a maker's target**: 2.1 bps × 500 $ = 0.105 $ a stop, 755 $ of the 10 763 $ (model) — the fee and the 4 ms are NOT the cause.
+7. **Same fills**: a stopped win is lost whole; in the kernel the rung re-arms and may buy again (the clock exits with re-fills read worse, 22 300 fills; unknown for a stop that fires after 10 s).
+8. **One X / Y for every coin and every rung** (the walk-forward only chooses among the 13 fixed rows by the coin's whole history: −1 417 / −1 270 $).
+
+**Per coin / per episode.** The loss is broad, not three coins: 25 – 30 coins up against 61 – 72 down, episodes 124 – 167 up / 269 – 394 down in every stop row; the coin's own earlier fills do not find the coins where a stop pays (walk-forward «protect only» −1 417 $, coins 11 up / 31 down). So «a fixed stop from the first print loses on most coins» is measured; «protecting profit cannot pay» is NOT — no row armed by age, sized in the fill's own units or exiting as a maker exists yet.
+
+**The cure that is in the tables: take the profit nearer, not a stop behind it.** The partial rows doubled (the whole position leaves at q of the way, a maker): at 50 % of the way +16 093 $ (−673 $; coins 36 up / 61 down), tails 1 347 → 746, tail money −34 019 → −19 030 $, wins 6 452 → 7 458; far from a wick +1 489 $ (tails 1 207 → 663), within 2 s of a wick extreme −1 449 $ (the pin returns the whole way). At 25 % of the way −7 630 $. Both carry the 4-ms flaw of item 3 (b). With re-fills the levers run read «exit half way» +543 $, «fixed 100 bps» +1 677 $, «live centre» −723 $ — the same flat surface.
+
+### B2. Item 2 — look-ahead (code, line by line)
+
+| object | where | reading |
+|---|---|---|
+| x, b, e, D, sh, sc, R | `breaks.py` `fill_features` | prints with t ≤ fill + a only (`searchsorted(t, tt, "right")`), the pre-window (te − w, te]; the cut exit = the first print at or after tt + 4 ms; a cut exists only when that print is before the base exit. Clean. |
+| the coin's p50 / p90, the own-profile gates | `tc50` / `tc90` of the window | from earlier wicks only (read in the levers section). Clean. |
+| breakeven / trail | `protect_fill` | the running best is taken BEFORE the deciding print (`Mp`), the exit is the first print ≥ decision + 4 ms. Clean in time; the arming from the first print is a model choice (B1), not a leak. |
+| partial take | `protect_fill`, the `part` branch | the limit «rests from the fill»: a print through it at any t > te fills it. **Not clean**: 2 020 / 3 161 takes inside 4 ms. The base's own maker exit waits (no base exit before 4 ms: 0 fills at 0 – 4 ms, 293 at 4 – 10 ms). |
+| MFE | `protect_fill` | every print up to and including the base exit: a description (the exit print of a win is inside it); not used by a rule. |
+| walk-forward, 24 rules / clock / signal / protect | `walk_forward`: earlier fills with base exit ≤ the fill's time | a cut exit is never later than the base exit. Clean. |
+| walk-forward with «no time-out» | the same history rule on `usd_nt` | **look-ahead**: 3 117 fills are still open at their base exit. As run +3 569 / +1 310 $ (the option chosen on 3 728 fills, +2 580 $); known when over −5 685 / −7 700 $ (chosen on 4 438 fills, −5 333 $; without the best 3 coins −7 866 $); «hold vs no time-out» −4 437 / −6 423 $. |
+| wick distance, class A / B / C | `stage_fills` | ex post (the catalogue wick is known at its candle close, the fill is at the extreme): a split of a table, never a filter of a rule. «At the wick» cannot be traded as a condition without a live proxy. |
+
+The executor's fixed-rule table, the random cuts and the wick split reproduce (base 16 765.91 $; «everything» as run 20 335 $; at the wick 2 of 44 rows above zero, both «no time-out»).
+
+### B3. Item 3 — what is still ours, and what the open position says (`critic-reading.txt` D, E, K, N, O)
+
+**The hold by age (same fills, a taker at the age).** Time-out 10 / 30 / 60 / 120 / 300 / 600 s: 8 463 / 12 482 / 16 220 / 16 205 / 16 301 / 16 766 $; tail money −14 724 / −17 969 / −19 699 / −23 770 / −29 969 / −34 019 $. No time-out 8 932 $ (682 positions never back, −67 403 $). The money is made in the first minute (base exits within 60 s: 3 291 fills, +24 457 $) and the positions not back by then are already −8 276 $ at the mark; 60 → 600 s adds +546 $ and −21 927 $ of tail.
+
+**What an open position is still worth (final $ of the base minus its taker mark at the checkpoint), by where it stands (x in rung depths toward the centre):**
+
+| age | deeper than 0.5 beyond the entry | within 0.5 of the entry | past half of the way |
+|---|---|---|---|
+| 1 s | 541 positions, +3 215 $ | 6 652, +8 821 $ | 280, −4 $ |
+| 10 s | 913, +3 851 $ | 5 195, +4 811 $ | 535, −359 $ |
+| 30 s | 1 077, +4 171 $ | 4 065, −282 $ | 705, +395 $ |
+| 60 s | 1 113, +2 378 $ | 3 392, −1 759 $ | 732, −74 $ |
+| 120 s | 1 205, +1 868 $ | 2 764, −1 360 $ | 592, +53 $ |
+
+The deep positions are worth holding at every age (coins 30 – 46 up / 12 – 35 down per bin; at 120 s the shallower deep bin is even, 34 / 35); the hovering ones are worth nothing from 30 s on. By flow and tape speed no bin separates (flow against ≥ 0.85 at 1 – 10 s: +214 … +443 $ left — a cut there loses). The AUC table of the report (x at 120 s 0.17, i.e. 0.83) is the time-out's own echo — the price at 120 s against the price at 600 s — not a signal: the money statistic is the row against its random cut.
+
+**The row that the table points at (seen after the look; a lead):** at 60 s a position within half a rung depth of the entry leaves as a taker, the rest keep the base: +1 759 $ (18 525 $), coins 47 up / 48 down, tails 1 347 → 903, tail money → −20 814 $, 0 months below zero; no persistence by coin (coins up in the first half of their fills: second half −260 $). Its mirror (cut the deep ones at 60 s): −2 379 $, at 30 s −4 171 $. Money-neutral by coin, a third off the tails — the same shape as the nearer target.
+
+**The framing check («his» / «ours»).**
+
+| condition | whose | effect |
+|---|---|---|
+| «in profit» = +10 / 30 / 50 bps | ours (his: «уходят в плюс» on a chart) | 96 % of fills qualify; in his sense (≥ half of the way) 1 044 fills, −16 139 $ |
+| the reaction read on a clock from the FILL, used only to EXIT | ours (his: «реакцию на возврат чтобы было за что зацепиться» — a hook on the return) | a rung-0 fill precedes the extreme; the entry use is in the earlier sections, not here |
+| «no progress» = x < 0.1; a new extreme = a break | ours | joins the deep (+) and the hovering (−); the price rules cut the paying side |
+| thresholds fixed for all coins; the fit = a choice among fixed rows by ≥ 20 earlier fills of the coin, any age | ours (his: «в моменте», «одноразовые», «на монете свои рисунки») | no threshold fitted, no fit inside the episode |
+| five rungs, 500 $ each | ours (his: «лимиток может быть сколько угодно много») | $ a fill by rung 0 … 4: 1.06 / 2.55 / 3.25 / 5.13 / 6.37 (sums 5 423 / 4 799 / 2 709 / 2 362 / 1 473 $ on 5 128 / 1 881 / 833 / 460 / 231 fills; coins 69 / 30 … 38 / 13) — the ladder stops where the fill pays most |
+| a taker on the next print, either side | ours | flatters a stop (B1.3) |
+| same fills, the variant frozen | ours, declared | no re-fill, no stand-aside |
+| the end of the no-time-out hold = the last wick + 24 h | ours | 682 marks, −67 403 $ |
+
+### B4. FIX list (card `kb/task/TK-1125.md` @ 218b2322a, `breaks.py`)
+
+1. `kb/task/TK-1125.md:398` (item 1) → add the scale and the other side: the way to the target 139 bps at the median, +10 bps under a quarter of it on 7 746 fills; 6 417 fills through the same +10 bps state close in plus (+52 428 $); in shares of the way: ≥ 50 % then minus 1 044 fills −16 139 $, ≥ 90 % 266 fills −4 902 $.
+2. `kb/task/TK-1125.md:402` (item 3) → replace «the slow wins are the same fills as the open-profit tails» by the split by the age of the stop (table B1) and state the partial rows' 4-ms flaw (2 020 / 3 161 takes).
+3. `kb/task/TK-1125.md:406` (item 5), `walkforward.csv`, `breaks.py:355` → the «no time-out» column enters a fill's history at `t_exit_nt`; the rows «everything» and «hold vs no time-out» re-stated (−5 685 / −7 700 and −4 437 / −6 423 $); the phrase «does not beat the hold except in the family of 38 options» (`:408`) goes.
+4. `breaks.py:992-1000` → the partial-take limit rests from fill + 4 ms.
+5. `kb/task/TK-1125.md:404` (item 4) → one line: the price rules cut the positions that are worth the most on from the checkpoint (table B3); the AUC table is not a money statistic.
+6. `kb/task/TK-1125.md:410` (weak points) → the wick distance and the class are ex post (a split, not a filter); the taker exit on either side's print flatters a stop.
+7. The new trailing / Kalman-exit module → arm by age (rows at ≥ 1 s and ≥ 10 s beside «from the first print»), distances in the fill's own units (share of the way, rung depths, the sigma of the moment), a trigger that is not one print, every order 4 ms after its cause, the exit at / short of the centre as a resting maker limit, every row printed by the age of its exit and by wick distance, the «no time-out» column never in a walk-forward history before its exit.
+
+### B5. Axis lines and owner-rule lines (this reading)
+
+False positive: the only row above its random cut, «flow against ≥ 0.85, no progress» +289 $ — its 10 best fills are +1 007 $ (348 % of the sum), its best month +471 $ (163 %; 7 of 12 months up), the last quarter of the fills +218 $ (75 %), coins 40 up / 51 down, coins up in the first half of their fills 40 → second half +411 $ with 14 up / 21 down; the walk-forward «everything» +3 569 $ is −5 685 $ without the look-ahead (100 % of its edge).
+False negative: three lower or equal rows are steadier inside the vessels and lose at most 4 % of the money (the band row gains) — «clock 60 s» −546 $ (tails 1 347 → 1 155, tail money −34 019 → −19 699 $, months below zero 1 → 0), the whole exit at 50 % of the way −673 $ (tails → 746, tail money → −19 030 $, wins 6 452 → 7 458), the 60-s band row +1 759 $ (tails → 903, −20 814 $; seen after the look); «no time-out» loses 7 833 $ and is the only row up at the wick (+242 $, 9 coins up / 1 down).
+Scope vs owner words: the executor's count is his three sentences and no more — «уходят в плюс и потом обратно в минус» (MFE, 13 exits), «что значит висели 600 секунд» (no time-out, clocks), «реакцию на возврат» (24 tape rules) — but narrower in three places: profit in bps not in the trade's way, the reaction only as an exit on a clock from the fill, the fit not «в моменте»; my part is one reading and one read-only count, no tape run, no card edit, no page.
+Speed first: the executor's pipeline about 5 min on 4 niced processes against the 16-min base of one levers run; `critic_breaks.py` 4 s on the stored arrays, no tape.
+
+### Development (after the break signal)
+
+- **What works and why (my reasoning, not a verdict).** The fill is paid in its first minute (+24 457 $ of exits within 60 s) and deeper pays more (1.06 → 6.37 $ a fill from rung 0 to rung 4; a position ≥ half a rung depth under water is still worth +2 378 … +4 171 $ at 10 – 60 s). A wick limit wants the whole way back and no exit rule (272 fills, 15 losers; every rule ≤ 0 there).
+- **What loses and why.** The position that hovers near its entry after 30 – 60 s (−1 759 $ on from 60 s, 731 of the 1 347 tails stand there) and the stretch 60 → 600 s as a whole (+546 $ for −21 927 $ more tail). A stop from the first print loses the fast return; a stop on a new extreme sells the deep positions.
+- **Next, by ceiling × chance.** (1) **Trailing and exits at / short of the Kalman centre, built by FIX 7** — ceiling in money about ±2 000 $ (the exit surface is flat: 14 994 – 18 525 $ over the cells with a time-out ≥ 120 s and a target ≥ half of the way, the band row included), ceiling in the vessel large (tail money −34 019 → about −19 000 … −21 000 $, tails −33 … −45 %); chance high for the vessel, low for money; first rows: target at 50 % and 75 % of the way to the LIVE centre for the far fills with the whole way kept where the move into the fill was fast (a live proxy of the wick), the 60-s band exit as a maker, a trail armed after 10 s in rung depths. (2) **More and deeper rungs, size by depth** («лимиток может быть сколько угодно много») — the gradient by rung is monotone on 5 rungs and the deep positions hold the remaining value; size 0.5 / 1 / 1.5 / 2 / 2.5 on the same fills +3 214 $ on 0.84 of the notional (coins 73 up / 26 down) with the worst episode −799 against −578 $ and 3 months below zero against 1; rungs 5 – 8 need the kernel (new fills; ceiling not counted: the count that decides = fills beyond rung 4 at the same spacing). (3) **The fit of the reaction in the moment** — thresholds per coin from the fills of the SAME episode, the reaction anchored at the extreme (time since the last new extreme), read first on the hovering positions at 30 – 120 s where the state has material (3 392 positions at 60 s); the flow row's lift over its random cut is +1 431 … +3 961 $, its persistence by coin weak — chance low to medium. (4) Outsiders that stay alive: «no time-out» on the wick part only (+242 $, 9 / 1 coins); a 60 – 120 s time-out in the kernel with re-fills (same money on a tenth of the holding time; levers 120 s −630 $, 30 s −2 876 $).
+- **Not checked.** Any stop armed by age (the stored arrays hold only the first trigger); the exits as makers; re-fills after any exit of this section; the bid / ask at a stop; rungs beyond the fifth; a permutation null for my rows (the band, the size by rung, the breakeven after half of the way are single looks); Bybit; any date after 13.11.2026.
