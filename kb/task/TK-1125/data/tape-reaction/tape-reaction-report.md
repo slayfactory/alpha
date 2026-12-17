@@ -393,7 +393,78 @@ Without the best coin-days of the RESTING row (HFTUSDT 2026-08-07 +2,254 $, MITO
 | often | turn / taker | -1.26 $ · -4,107 $ | +0.29 $ · +943 $ | +0.29 $ · 100.0 % | +951 $ · 100.0 % |
 | often | turn / maker | -4.42 $ · -14,287 $ | +0.23 $ · +728 $ | +0.23 $ · 100.0 % | +731 $ · 100.0 % |
 
-## 8. The whole wait-only grid (every touch still open at touch + w, no condition; P, cap 25, B sum · fills · B a fill)
+## 8. Per coin (P, cap 25, line B at 500 $; shared parameters, the baseline; **the per-coin fit in the moment is NOT in this count**)
+
+**rare**: 375 coins with a resting fill; coins UP / DOWN / equal against the resting limit (the reaction row's B sum on the coin above / below / equal to the resting row's, over the coins with a resting fill), and the coins above zero:
+
+| row | coins up | coins down | equal | coins above zero (resting: 246) | coins entered |
+|---|---|---|---|---|---|
+| decay / taker | 142 | 233 | 0 | 236 | 373 |
+| decay / maker | 136 | 239 | 0 | 239 | 375 |
+| flip / taker | 144 | 231 | 0 | 242 | 374 |
+| flip / maker | 154 | 221 | 0 | 238 | 370 |
+| repeat / taker | 138 | 237 | 0 | 210 | 347 |
+| repeat / maker | 146 | 229 | 0 | 216 | 346 |
+| turn / taker | 76 | 299 | 0 | 212 | 375 |
+| turn / maker | 40 | 335 | 0 | 166 | 374 |
+
+**often**: 137 coins with a resting fill; coins UP / DOWN / equal against the resting limit (the reaction row's B sum on the coin above / below / equal to the resting row's, over the coins with a resting fill), and the coins above zero:
+
+| row | coins up | coins down | equal | coins above zero (resting: 86) | coins entered |
+|---|---|---|---|---|---|
+| decay / taker | 51 | 86 | 0 | 81 | 137 |
+| decay / maker | 52 | 85 | 0 | 79 | 136 |
+| flip / taker | 50 | 87 | 0 | 81 | 137 |
+| flip / maker | 53 | 84 | 0 | 81 | 137 |
+| repeat / taker | 55 | 82 | 0 | 69 | 128 |
+| repeat / maker | 56 | 81 | 0 | 70 | 127 |
+| turn / taker | 23 | 114 | 0 | 66 | 137 |
+| turn / maker | 8 | 128 | 1 | 44 | 137 |
+
+**all**: 374 coins with a resting fill; coins UP / DOWN / equal against the resting limit (the reaction row's B sum on the coin above / below / equal to the resting row's, over the coins with a resting fill), and the coins above zero:
+
+| row | coins up | coins down | equal | coins above zero (resting: 246) | coins entered |
+|---|---|---|---|---|---|
+| decay / taker | 140 | 234 | 0 | 236 | 372 |
+| decay / maker | 134 | 240 | 0 | 237 | 373 |
+| flip / taker | 137 | 237 | 0 | 242 | 372 |
+| flip / maker | 144 | 230 | 0 | 236 | 369 |
+| repeat / taker | 136 | 238 | 0 | 207 | 347 |
+| repeat / maker | 141 | 233 | 0 | 205 | 344 |
+| turn / taker | 72 | 302 | 0 | 210 | 375 |
+| turn / maker | 36 | 338 | 0 | 159 | 373 |
+
+The 25 coins with the most resting fills (all fills; the class of a coin changes from day to day): fills · resting B sum | decay / taker | flip / taker | flip / taker against resting
+
+| coin | resting fills · B sum | decay / taker fills · B sum | flip / taker fills · B sum | flip / taker vs resting |
+|---|---|---|---|---|
+| ESPORTSUSDT | 197 · +47 $ | 194 · +480 $ | 194 · +419 $ | up (+372 $) |
+| AKEUSDT | 188 · +471 $ | 186 · +313 $ | 186 · +278 $ | down (-193 $) |
+| BULLAUSDT | 175 · -1,150 $ | 171 · -965 $ | 171 · -975 $ | up (+175 $) |
+| AIOTUSDT | 137 · +65 $ | 135 · +164 $ | 135 · +114 $ | up (+49 $) |
+| AGTUSDT | 133 · -122 $ | 119 · -39 $ | 119 · -28 $ | up (+94 $) |
+| SIRENUSDT | 131 · +167 $ | 131 · +145 $ | 132 · +99 $ | down (-67 $) |
+| LABUSDT | 129 · -412 $ | 129 · -411 $ | 129 · -384 $ | up (+29 $) |
+| EVAAUSDT | 128 · +387 $ | 128 · +262 $ | 128 · +226 $ | down (-161 $) |
+| RAVEUSDT | 114 · +115 $ | 111 · +15 $ | 114 · +115 $ | up (+1 $) |
+| 龙虾USDT | 110 · +345 $ | 110 · +163 $ | 110 · +108 $ | down (-237 $) |
+| BTWUSDT | 110 · +490 $ | 101 · +327 $ | 101 · +256 $ | down (-234 $) |
+| BSBUSDT | 102 · +9 $ | 102 · -239 $ | 102 · -183 $ | down (-192 $) |
+| QUSDT | 97 · -59 $ | 95 · -60 $ | 95 · +56 $ | up (+115 $) |
+| VELVETUSDT | 96 · -168 $ | 95 · -86 $ | 95 · -195 $ | down (-27 $) |
+| BLESSUSDT | 96 · -524 $ | 96 · -457 $ | 96 · -467 $ | up (+57 $) |
+| UAIUSDT | 95 · -897 $ | 84 · -894 $ | 84 · -863 $ | up (+34 $) |
+| AINUSDT | 91 · -239 $ | 90 · -196 $ | 89 · -184 $ | up (+55 $) |
+| GUAUSDT | 88 · +425 $ | 82 · +658 $ | 82 · +604 $ | up (+178 $) |
+| MITOUSDT | 88 · +422 $ | 6 · +52 $ | 5 · +44 $ | down (-378 $) |
+| JCTUSDT | 75 · +332 $ | 75 · +299 $ | 75 · +301 $ | down (-32 $) |
+| BRUSDT | 71 · -252 $ | 67 · -354 $ | 67 · -338 $ | down (-86 $) |
+| LYNUSDT | 67 · -473 $ | 67 · -450 $ | 67 · -492 $ | down (-18 $) |
+| ARIAUSDT | 66 · +179 $ | 66 · +251 $ | 65 · +245 $ | up (+66 $) |
+| HFTUSDT | 65 · +2,275 $ | 36 · +577 $ | 31 · +178 $ | down (-2,097 $) |
+| TAKEUSDT | 64 · -315 $ | 62 · -171 $ | 62 · -78 $ | up (+237 $) |
+
+## 9. The whole wait-only grid (every touch still open at touch + w, no condition; P, cap 25, B sum · fills · B a fill)
 
 | class | delay | taker | maker |
 |---|---|---|---|

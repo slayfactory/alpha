@@ -724,6 +724,34 @@ def cmd_agg(cache, fills, out, report, nperm=500):
                 ob, os_ = (o["B"], o["Bsum"]) if o["n"] else (float("nan"), 0.0)
                 w(f"| {g} | {names[v]} | {ob:+.2f} $ · {os_:+,.0f} $ | {ow['B']:+.2f} $ · {ow['Bsum']:+,.0f} $ | {bpf.mean():+.2f} $ · {float((bpf >= ob).mean()) * 100:.1f} % | {bsum.mean():+,.0f} $ · {float((bsum >= os_).mean()) * 100:.1f} % |")
     w("")
+    # per coin (the owner's correction: no pooled average as the headline; the per-coin fit in the moment is a separate count)
+    w(f"## {sec}. Per coin (P, cap 25, line B at 500 $; shared parameters, the baseline; **the per-coin fit in the moment is NOT in this count**)\n")
+    sec += 1
+    syms, inv = np.unique(F["sym"], return_inverse=True)
+    react_all = [1 + r * NM + m for r in range(NR) for m in range(NM)]
+
+    def per_coin(g, vi):
+        tk_ = res[(g, vi)]["take"] & SM["P"]
+        return np.bincount(inv[tk_], weights=VV[vi]["B"][tk_], minlength=len(syms)), np.bincount(inv[tk_], minlength=len(syms))
+    for g, _ in GROUPS:
+        r0, n0 = per_coin(g, 0)
+        has = n0 > 0
+        w(f"**{g}**: {int(has.sum())} coins with a resting fill; coins UP / DOWN / equal against the resting limit (the reaction row's B sum on the coin above / below / equal to the resting row's, over the coins with a resting fill), and the coins above zero:\n")
+        w("| row | coins up | coins down | equal | coins above zero (resting: " + str(int(((r0 > 0) & has).sum())) + ") | coins entered |\n|---|---|---|---|---|---|")
+        for vi in react_all:
+            rv, nv_ = per_coin(g, vi)
+            up, dn = int(((rv > r0 + 1e-9) & has).sum()), int(((rv < r0 - 1e-9) & has).sum())
+            w(f"| {names[vi]} | {up} | {dn} | {int(has.sum()) - up - dn} | {int(((rv > 0) & has).sum())} | {int((nv_ > 0).sum())} |")
+        w("")
+    r0, n0 = per_coin("all", 0)
+    rd, nd = per_coin("all", 1)
+    rf, nf = per_coin("all", 1 + 1 * NM)
+    o_ = np.argsort(-n0)[:25]
+    w("The 25 coins with the most resting fills (all fills; the class of a coin changes from day to day): fills · resting B sum | decay / taker | flip / taker | flip / taker against resting\n")
+    w("| coin | resting fills · B sum | decay / taker fills · B sum | flip / taker fills · B sum | flip / taker vs resting |\n|---|---|---|---|---|")
+    for c in o_:
+        w(f"| {syms[c]} | {int(n0[c])} · {r0[c]:+,.0f} $ | {int(nd[c])} · {rd[c]:+,.0f} $ | {int(nf[c])} · {rf[c]:+,.0f} $ | {'up' if rf[c] > r0[c] + 1e-9 else ('down' if rf[c] < r0[c] - 1e-9 else 'equal')} ({rf[c] - r0[c]:+,.0f} $) |")
+    w("")
     # wait grid
     w(f"## {sec}. The whole wait-only grid (every touch still open at touch + w, no condition; P, cap 25, B sum · fills · B a fill)\n")
     sec += 1
