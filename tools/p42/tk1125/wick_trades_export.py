@@ -3,7 +3,7 @@
 `data/runs/wk-<layer>/trades/index.json` + `<i>.json` per fill (minute bars, the entry order e1 and the exit order, NATR30), the same files as `tk741_pagedata.py` writes for a run of the «Конструктор»,
 and one tick file per fill `data/book/<COIN>-<entry ms>.json` (format v2 of tk753_book.py: the 1 s / 10 s / tick timeframes of the tab). No page of its own, no UI of its own: the tab opens `#trades/wk-<layer>/0`.
 
-Layers (7): base = kb/task/TK-1125/data/levers/casebook-fills.csv; v1, v2a, v2c2, v3rung, v3exit, v3trig = the headline setting of a wick-only run (wick_page_layers.json, wick_page_runs.run_fills).
+Layers (8): base = kb/task/TK-1125/data/levers/casebook-fills.csv; v1, v2a, v2c2, v3rung, v3exit, v3trig, h2, h1 = the headline setting of a wick-only run (wick_page_layers.json, wick_page_runs.run_fills).
 Period for all: entries 14.09.2026 00:00 UTC .. 13.11.2026 23:59 UTC (the period of the runs' per-coin-last-2-months.csv; the base takes the same entry window, its column is `usd_base` of the v1 csv).
 BEFORE the tape is read the per-coin $ of every layer is reconciled to its csv column to the cent; one coin off by 0.005 $ = exit 3, nothing is written (neither a layer nor a tick file). After the files are built the index rows are summed per coin again.
 The $ of a fill is the stored one (`usd`, 500 $ position, engine nominal 500 $ -> index lev 1: the page shows the $ as they are). The page sums a fill from its `ord` rows and the fees carried in `be_px`
@@ -47,6 +47,8 @@ LAYERS = {
     "v3rung": ("wk-v3rung", "Фитили · v3 · ступени всплеска", "v3: ступени входа от размаха всплеска (burst), выход по живому центру"),
     "v3exit": ("wk-v3exit", "Фитили · v3 · выход на возврате", "v3: выход тейкером, когда цена вернулась и реакция на возврат погасла"),
     "v3trig": ("wk-v3trig", "Фитили · v3 · вход по триггеру", "v3: вход только когда сработал триггер (диапазон за 1 с / 10 с против собственной медианы)"),
+    "h2": ("wk-h2", "Фитили · H2 · продажи первыми", "H2: продажи как в v2, покупки только пока медленный центр (экспонента 1/600 с) не падает за последние 300 с; выход по живому центру"),
+    "h1": ("wk-h1", "Фитили · H1 · жизнь всплеска", "H1: нет повторного входа, пока лента всплеска не затухла; цель позиции, у которой всплеск жив дольше собственного времени затухания монеты, переносится на ближайший отскок (лимит, не стоп)"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -59,13 +61,14 @@ KIND = {
     "fade exit taker": ("fade", "тейкер: всплеск затух", "затухание всплеска (тейкер)", "market"),
     "return-reaction cut taker": ("rcut", "тейкер: реакция на возврат", "реакция на возврат (тейкер)", "market"),
     "stall / trail cut taker": ("scut", "тейкер: застой или трейл", "застой или трейл (тейкер)", "market"),
+    "maker at the pulled target": ("pull", "лимит на ближайшем отскоке", "take1", "limit"),
 }
 
 
 def usd_parts(sd, p_in, p_out, kind):
     """gross $ and the two $ the stored value may equal (entry leg maker / taker; the exit leg maker only for the target) -> (gross, usd with a maker entry, usd with a taker entry)."""
     gross = sd * (p_out - p_in) / p_in * POS
-    fo = MK if kind == "maker at the target" else TK
+    fo = MK if kind in ("maker at the target", "maker at the pulled target") else TK
     return gross, gross - (MK + fo) * POS / 1e4, gross - (TK + fo) * POS / 1e4
 
 
