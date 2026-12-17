@@ -5,10 +5,10 @@ Owner: «а нужно чтобы он не денег добавил а иди�
 Fills: arrays sym, sd, rung, t_in, t_out (ms), p_in, net (bps of the 500-$ position), usd. A STACK = a maximal chain of same-coin, same-side positions whose open intervals [t_in, t_out) overlap (connected components), size s.
 Classes (every threshold is one round number; an episode of a class is counted once):
   a  ladder against a running leg: a stack of >= 3 positions at >= 3 different entry prices whose total net < 0 (the ladder added three or more times while the first was still open and the stack ended under water);
-  b  in-out churn: a position held < 1 s (t_out - t_in < 1000 ms); an episode = the b-fills of one coin, side and rung in the same second; b0 = the subset held <= 10 ms;
+  b  in-out churn at a loss: a position held < 1 s (t_out - t_in < 1000 ms) that lost (net < 0); an episode = the b-fills of one coin, side and rung in the same second; b0 = the subset held <= 10 ms (a fast winner is not counted);
   c  stack under a collapse with no exit: a stack of >= 2 positions in which at least one lost >= 10 % of its notional (net <= -1000 bps) - it sat until the exit at the centre;
   d  rungs collapsed onto one price: >= 2 DIFFERENT rungs of one coin and side filled at the same price in the same second (group = coin, side, price, second); an episode = a group; `dup` = the fills beyond the first of a group;
-  e  a lone position that lost >= 5 % of its notional (stack size 1, net <= -500 bps), held against the move to the exit;
+  e  a deep loser: one position that lost >= 5 % of its notional (net <= -500 bps), held against the move to the exit (the loss is counted whether or not it sits in an a / c stack);
   f  one print fills >= 2 rungs: >= 2 fills of one coin and side with the same entry millisecond; an episode = a group.
 Also reported per coin: n (fills), usd, the same-rung re-fill groups of the owner's message (g_same: >= 2 fills of the SAME rung, price and second)."""
 import numpy as np
@@ -57,10 +57,10 @@ def classify(sym, sd, rung, t_in, t_out, p_in, net, usd):
     out = {"sid": sid, "size": size}
     out["ep_a"] = np.where((size >= 3) & (ndist >= 3) & (tot < 0), sid, -1)
     out["ep_c"] = np.where((size >= 2) & (minnet <= -1000.0), sid, -1)
-    out["flag_e"] = (size == 1) & (net <= -500.0)
+    out["flag_e"] = net <= -500.0
     held = t_out - t_in
-    fast = held < 1000.0
-    out["b0"] = held <= 10.0
+    fast = (held < 1000.0) & (net < 0.0)
+    out["b0"] = (held <= 10.0) & (net < 0.0)
     sec = (t_in // 1000).astype(np.int64)
 
     def groups(keys, mask):
