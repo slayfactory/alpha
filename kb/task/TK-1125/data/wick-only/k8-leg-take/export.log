@@ -1,0 +1,30 @@
+k8: 732 fills, Σ $69.51, 26 coins, reconcile k8_usd: max |page $ - csv $| = 0.000000000
+  ARIAUSDT: 149 fills, 136 tick files, 11 s
+  AGTUSDT: 52 fills, 42 tick files, 10 s
+  BULLAUSDT: 44 fills, 36 tick files, 3 s
+  AINUSDT: 173 fills, 134 tick files, 26 s
+  EPICUSDT: 28 fills, 16 tick files, 0 s
+  UAIUSDT: 40 fills, 27 tick files, 2 s
+  PTBUSDT: 23 fills, 20 tick files, 1 s
+  TRUTHUSDT: 21 fills, 21 tick files, 2 s
+  ICNTUSDT: 15 fills, 13 tick files, 0 s
+  BRUSDT: 7 fills, 7 tick files, 2 s
+  BTRUSDT: 7 fills, 7 tick files, 0 s
+  TOWNSUSDT: 6 fills, 6 tick files, 0 s
+  AKEUSDT: 5 fills, 3 tick files, 0 s
+  ESPORTSUSDT: 5 fills, 5 tick files, 1 s
+  ARCUSDT: 4 fills, 4 tick files, 0 s
+  LIGHTUSDT: 4 fills, 1 tick files, 0 s
+  XNYUSDT: 3 fills, 3 tick files, 0 s
+  BLESSUSDT: 3 fills, 3 tick files, 1 s
+  ONEUSDT: 3 fills, 3 tick files, 1 s
+  TSTUSDT: 2 fills, 2 tick files, 0 s
+  ZEREBROUSDT: 1 fills, 1 tick files, 1 s
+  4USDT: 1 fills, 1 tick files, 0 s
+  TLMUSDT: 1 fills, 1 tick files, 0 s
+  NILUSDT: 1 fills, 1 tick files, 0 s
+  IRYSUSDT: 28 fills, 28 tick files, 26 s
+  QUSDT: 106 fills, 104 tick files, 57 s
+k8: {"fills": 732, "long": 343, "short": 389, "usd_sum": 69.512857, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "k8_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 732, "page_sum_equals_usd": 732, "tape_print_at_entry_ms": 732, "tape_print_at_exit_ms": 732}
+book: 625 tick files built (37661215 prints), 23 moved to data/book, 602 kept (an existing file covers the window)
+WALL 59 s, stage /data/tk1125/wick-trades/stage-k8/20261217-215544
