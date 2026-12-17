@@ -440,7 +440,8 @@ def casebook(outd, W, A, M, asyms, fills, vf, sc, I, si, evs, EV, Wms, sym_of):
                 pct = abs(f_["p_in"] - r["c0"]) / r["c0"] * 100
                 items.append((f_["t_in"], f"FILL {hms4(f_['t_in'])} {'buy' if f_['sd'] > 0 else 'sell'} rung {int(f_['rung']) + 1} at {f_['p_in']:.6g} ({pct:.1f} % from the centre) -> {HOW[int(f_['how'])]} at {hms4(f_['t_out'])} price {f_['p_out']:.6g}: **{f_['usd']:+.2f} $**"))
                 fill_rows.append(dict(coin=sym, episode_start=hms4(st[k]), fill_time=hms4(f_["t_in"]), side="buy" if f_["sd"] > 0 else "sell", rung=int(f_["rung"]) + 1, price_in=f_["p_in"], pct_from_centre=pct,
-                                      exit_kind=HOW[int(f_["how"])], exit_time=hms4(f_["t_out"]), price_out=f_["p_out"], usd=f_["usd"], window_start=hms4(r["D"])))
+                                      exit_kind=HOW[int(f_["how"])], exit_time=hms4(f_["t_out"]), price_out=f_["p_out"], usd=f_["usd"], window_start=hms4(r["D"]),
+                                      t_in_ms=f_["t_in"], t_out_ms=f_["t_out"], sd=f_["sd"], window_ms=r["D"], c0=r["c0"], sg0=r["sg0"], r0=r["r0"], r1=r["r1"], r2=r["r2"], r3=r["r3"], r4=r["r4"], tick=r["tick"]))
             for _, line in sorted(items, key=lambda x: x[0]):
                 md.append(f"- {line}")
             n_f = len(e_fl)

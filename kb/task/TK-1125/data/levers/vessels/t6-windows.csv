@@ -1,0 +1,4 @@
+kind,windows,usd,with_timeout
+small window (0 to -50 $),128,-2603.329238395533,128
+tail window (below -50 $),169,-40114.91641842715,169
+won window,766,35563.52307027966,384

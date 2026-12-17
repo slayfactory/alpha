@@ -1,0 +1,13 @@
+kind,cls,windows,usd,with_timeout
+small window (0 to -50 $),A,22,-358.7670378590075,22
+small window (0 to -50 $),B,13,-308.59159609199213,13
+small window (0 to -50 $),C,92,-1900.3792196508434,92
+small window (0 to -50 $),none,1,-35.59138479369025,1
+tail window (below -50 $),A,15,-1693.4845041935507,15
+tail window (below -50 $),B,28,-9634.608697371772,28
+tail window (below -50 $),C,103,-22479.20875184624,103
+tail window (below -50 $),none,23,-6307.61446501559,23
+won window,A,265,10323.766448249715,128
+won window,B,10,244.47656567981034,9
+won window,C,483,23787.74203357732,241
+won window,none,8,1207.5380227728147,6
