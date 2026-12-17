@@ -1,0 +1,40 @@
+key,burst,bursts_in_armed_time,with_fill,usd_in_burst_spans
+base,1st burst of the episode,0,0,0.0
+base,2nd,159,54,2611.2897984115316
+base,3rd and later,124,49,2064.544379973274
+a1,1st burst of the episode,0,0,0.0
+a1,2nd,159,60,3123.7242730765765
+a1,3rd and later,124,41,2347.5539708248207
+a1c,1st burst of the episode,0,0,0.0
+a1c,2nd,159,58,2701.125366428527
+a1c,3rd and later,124,40,2259.575388981558
+a2,1st burst of the episode,0,0,0.0
+a2,2nd,159,55,2486.9278394448756
+a2,3rd and later,124,49,2076.9888870756704
+a3,1st burst of the episode,0,0,0.0
+a3,2nd,159,59,2262.0543530616123
+a3,3rd and later,124,43,1823.3492809942015
+b10,1st burst of the episode,0,0,0.0
+b10,2nd,159,58,5477.417748364593
+b10,3rd and later,124,51,4705.986927862768
+b20,1st burst of the episode,0,0,0.0
+b20,2nd,159,57,10959.547221021772
+b20,3rd and later,124,52,9527.673591005705
+a1b10,1st burst of the episode,0,0,0.0
+a1b10,2nd,159,64,6526.889808913422
+a1b10,3rd and later,124,41,5005.551256275443
+a1b20,1st burst of the episode,0,0,0.0
+a1b20,2nd,159,63,13040.367681228478
+a1b20,3rd and later,124,42,10268.46697295892
+a2b10,1st burst of the episode,0,0,0.0
+a2b10,2nd,159,59,5254.241097001813
+a2b10,3rd and later,124,52,4697.775699285976
+a2b20,1st burst of the episode,0,0,0.0
+a2b20,2nd,159,58,10474.205844668544
+a2b20,3rd and later,124,53,9505.482472467444
+c,1st burst of the episode,0,0,0.0
+c,2nd,159,57,2437.9561151230887
+c,3rd and later,124,51,2093.641908770792
+a1b10c,1st burst of the episode,0,0,0.0
+a1b10c,2nd,159,65,5780.924087440448
+a1b10c,3rd and later,124,42,4266.518717427304
