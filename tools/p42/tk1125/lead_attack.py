@@ -3,7 +3,7 @@
 
 Tables: (1) line A split by how fast the outcome came (<= 2 ms = the sweep itself or a bounce inside it; no order can act there); (2) the share of instant continuations by the level distance;
 (3) the lead (last-10 return share >= 0.7 and >= 0.9; OUR cut points, fixed before the look at this table, the data were seen once): months, coin-days, concentration, side, day group, and the same money when a return
-that came within L ms of the fill is counted as no exit (flat at the level, fees paid) for L = 4 / 230 ms (a bound: the exit order cannot be resting before the fill).
+that came within L ms of the fill is counted as no exit (flat at the level, fees paid) for L = 4 / 230 ms (an ASSUMPTION, not a bound: the exit order cannot be resting before the fill; pass 2 `wick_armed.py` arms the exit instead).
 
   srv: FEE_MK=1.4 FEE_TK=3.5 /data/tk592/venv/bin/python lead_attack.py <out dir>
 """

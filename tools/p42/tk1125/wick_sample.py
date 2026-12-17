@@ -198,8 +198,8 @@ def scan(t, p, nv, tb, c, d, rng, t0, tick, side, k, lag, lat, sm, out):
     return ne
 
 
-def select(seed=1125):
-    rnd = random.Random(seed)
+def day_rows():
+    """All coin-days of the window FIRST_DAY .. LAST_DAY with >= 60 days of the coin: (sym, date, size / the coin's median size, bytes)."""
     rows = []
     for sym in sorted(os.listdir(ROOT)):
         try:
@@ -213,6 +213,12 @@ def select(seed=1125):
             date = name[len(sym) + 1:-3]
             if FIRST_DAY <= date <= LAST_DAY:
                 rows.append((sym, date, s / med, s))
+    return rows
+
+
+def select(seed=1125):
+    rnd = random.Random(seed)
+    rows = day_rows()
     by_month = {}
     for r in rows:
         by_month.setdefault(r[1][:7], []).append(r)
@@ -236,7 +242,8 @@ def select(seed=1125):
     return order, len(rows)
 
 
-def process(sym, date, buf):
+def prep_day(sym, date):
+    """One coin-day -> dict(t, p, nv, tb, c, dev, rng, t0, tick, last) or None; the centre / deviation / trailing-range definitions of the header."""
     day = (dt.date.fromisoformat(date) - dt.date(1970, 1, 1)).days
     r = read_day_file(f"{ROOT}/{sym}/{sym}-{date}.tk", day)
     if r is None:
@@ -259,17 +266,22 @@ def process(sym, date, buf):
     dev = (s - c).abs().rolling(MADW, min_periods=MADW).median().to_numpy() * 1.4826
     dev = np.maximum(dev, np.maximum(2e-4 * last, tick))
     rng = ((s.rolling(RNGW, min_periods=6000).max() / s.rolling(RNGW, min_periods=6000).min() - 1) * 100).to_numpy()
-    c = c.to_numpy()
+    return dict(t=t, p=p, nv=nv, tb=tb.astype(np.bool_), c=c.to_numpy(), dev=dev, rng=rng, t0=t0, tick=tick, last=last)
+
+
+def process(sym, date, buf):
+    d = prep_day(sym, date)
+    if d is None:
+        return None
     parts = []
-    tb8 = tb.astype(np.bool_)
     for lag in LAGS:
         for k in KS:
             for side in (1, -1):
-                ne = scan(t, p, nv, tb8, c, dev, rng, t0, tick, side, k, lag, LAT, SM, buf)
+                ne = scan(d["t"], d["p"], d["nv"], d["tb"], d["c"], d["dev"], d["rng"], d["t0"], d["tick"], side, k, lag, LAT, SM, buf)
                 if ne:
                     parts.append(buf[:ne].copy())
-    day_rng = (np.nanmax(last) / np.nanmin(last) - 1) * 100
-    return (np.concatenate(parts) if parts else np.empty((0, NCOL))), len(t), tick, day_rng
+    day_rng = (np.nanmax(d["last"]) / np.nanmin(d["last"]) - 1) * 100
+    return (np.concatenate(parts) if parts else np.empty((0, NCOL))), len(d["t"]), d["tick"], day_rng
 
 
 def run(out, deadline):

@@ -95,7 +95,7 @@ for kk in np.unique(k):
             if m.any():
                 v = side[m] * (exit_p[m] - e[m]) / e[m] * 1e4 - np.where(cls[m] == 1, TK + MK, 2 * TK)
                 f.write(f"| k {kk:g} · {RN[r]} · {L} ms | {int(m.sum())} | {(cls[m] == 1).mean():.2f} | {(side[m] * (e[m] - PL[m]) / PL[m] * 1e4).mean():+.1f} | {v.mean():+.1f} | {v.sum():+.0f} | {v.min():+.0f} |\n")
-f.write("\n## 5. The same line when a return that came within L ms of the fill is counted as no exit (flat at the level, fees paid): the exit order cannot rest before the fill (a bound, not a fill model)\n\n"
+f.write("\n## 5. The same line when a return that came within L ms of the fill is counted as no exit (flat at the level, fees paid): the exit order cannot rest before the fill (an ASSUMPTION — a flat exit at the level, not a fill model; pass 2 `wick_armed.py` replaces it with armed exits)\n\n"
         "| cut | n | returns within 4 ms | L 4 ms: net / trade | net sum | positive coin-days | L 230 ms: net / trade | net sum | without the worst 5 and best 5 coin-days (L 4 ms): net sum |\n|" + "---|" * 9 + "\n")
 rb = np.digitize(np.nan_to_num(rng, nan=-1), [3, 10, 30])
 for kk in np.unique(k):
@@ -110,7 +110,7 @@ for kk in np.unique(k):
         g = pd.Series(v4[m]).groupby(cd[m]).sum().sort_values()
         mid = g.iloc[5:-5].sum() if len(g) > 10 else float("nan")
         f.write(f"| k {kk:g} · {nm} | {int(m.sum())} | {int((m & (cls == 1) & (exit_dt <= 4)).sum())} | {v4[m].mean():+.1f} | {v4[m].sum():+.0f} | {int((g > 0).sum())} of {len(g)} | {v230[m].mean():+.1f} | {v230[m].sum():+.0f} | {mid:+.0f} |\n")
-f.write("\n## 6. By month, L 4 ms bound: net sum (n)\n\n| month | " + " | ".join(f"k {kk:g}" for kk in np.unique(k)) + " | " + " | ".join(f"k {kk:g} buy under" for kk in np.unique(k)) + " |\n|" + "---|" * (1 + 2 * len(np.unique(k))) + "\n")
+f.write("\n## 6. By month, L 4 ms flat-exit assumption: net sum (n)\n\n| month | " + " | ".join(f"k {kk:g}" for kk in np.unique(k)) + " | " + " | ".join(f"k {kk:g} buy under" for kk in np.unique(k)) + " |\n|" + "---|" * (1 + 2 * len(np.unique(k))) + "\n")
 v4 = np.where((cls == 1) & (exit_dt <= 4), -(MK + TK), net)
 for mo in sorted(set(month)):
     cells = [f"{v4[(k == kk) & (month == mo)].sum():+.0f} ({int(((k == kk) & (month == mo)).sum())})" for kk in np.unique(k)]
