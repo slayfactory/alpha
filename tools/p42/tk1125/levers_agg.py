@@ -105,6 +105,30 @@ def pools(W):
     return {c: (g["t_last"].to_numpy(), g.index.to_numpy()) for c, g in H.groupby("coin")}
 
 
+def choose_n(pool_tl, pool_idx, S, D):
+    """As coin_fit_agg.choose over any number of columns (options): the best sum of the coin's last MEVAL earlier burst windows, -1 = stand aside when it is <= 0."""
+    m = np.nonzero(pool_tl + KNOWN <= D)[0]
+    m = m[-cf.MEVAL:]
+    if len(m) < cf.MINEVAL:
+        return None
+    sc = S[pool_idx[m]].sum(axis=0)
+    b = int(np.argmax(sc))
+    return b if sc[b] > 0 else -1
+
+
+def decide_n(W, S, pool):
+    vf = pd.Series(np.nan, index=W.index)
+    Tw = W[(W["fam"] == 1) & (W["status"] == 0)]
+    for w, r in Tw.iterrows():
+        pl = pool.get(int(r["coin"]))
+        if pl is None:
+            continue
+        b = choose_n(pl[0], pl[1], S, r["D"])
+        if b is not None:
+            vf[w] = b
+    return vf
+
+
 def decide(W, S, pool):
     """vf per armed window (NaN = not decided: fewer than 3 evaluation windows; -1 = stand aside) and the scores."""
     vf = pd.Series(np.nan, index=W.index)
@@ -306,6 +330,56 @@ def cmp_row(name, m, tot0, tot):
     return r
 
 
+def vessel_row(fl):
+    u = fl["usd"].to_numpy()
+    w, tl = u > 0, u < TAIL_USD
+    sm = ~w & ~tl
+    return dict(wins_n=int(w.sum()), wins_usd=float(u[w].sum()), small_minus_n=int(sm.sum()), small_minus_usd=float(u[sm].sum()), tails_n=int(tl.sum()), tails_usd=float(u[tl].sum()))
+
+
+ASSUMPTIONS = (
+    ("1. the grid rests on both sides from before the burst (fills on ordinary noise)", ("arm only the burst side", "arm only while the coin moves", "burst side only and moving")),
+    ("2. a rung re-arms after its position closed (re-entry into the same falling move)", ("no re-arm of a rung", "one fill per side and window", "first fill of an episode only")),
+    ("3. 500 $ flat on every rung", ("size grows with depth",)),
+    ("4. the exit target = the centre fixed at the entry", ("exit target on the live centre",)),
+    ("5. the Kalman gain 0.05 / s and the 1 800-s sigma, the same for every coin", ("Kalman gain",)),
+    ("6. the only return reaction of a virtual limit is a 25 % retrace", ("reaction: turn 10 %", "reaction: turn 50 %", "return reaction threshold fitted per coin")),
+)
+
+
+def assumptions_report(outd, base, results, names, groups, changes, LV):
+    """One block per assumption: the rows (total, change, fills, coins, the vessels wins / small minus / tails with counts and $), and per burst (armed episode) where it gains and where it loses; counts and sums only."""
+    vrows = []
+    for li in sorted(results):
+        r = vessel_row(results[li])
+        r.update(lever=names[li], group=groups[li], usd=float(results[li]["usd"].sum()), fills=len(results[li]))
+        vrows.append(r)
+    VR = pd.DataFrame(vrows)[["lever", "group", "fills", "usd", "wins_n", "wins_usd", "small_minus_n", "small_minus_usd", "tails_n", "tails_usd"]]
+    VR.to_csv(f"{outd}/vessels-per-lever.csv", index=False)
+    md = ["# The assumptions of coin_fit tested one at a time (main selector: top 20, armed 24 h; the base = the 600-s hold)\n",
+          "Owner: «есть еще дебильные допущения саботирующие намеренно страту? как вот этот тайм бейсд?». None of the six is his. Each row = that assumption changed ALONE against the base on the same armed windows; the fit history windows are re-run under the same setting. "
+          "Vessels of a row = its fills by $ at its own sizes: win > 0, small minus 0 to -5, tail < -5. Sums and counts only; the per-burst lists are the armed episodes where the row changes the most.\n"]
+    b = VR[VR["lever"] == "base"].iloc[0]
+    for title, keys in ASSUMPTIONS:
+        md.append(f"\n## {title}\n")
+        sel = [li for li in sorted(results) if any(names[li].startswith(k) for k in keys)]
+        t = [dict(row="base (the old setting)", usd=b["usd"], change=0.0, fills=int(b["fills"]), coins_up_down="", wins=f"{int(b['wins_n'])} / {b['wins_usd']:+,.0f}", small_minus=f"{int(b['small_minus_n'])} / {b['small_minus_usd']:+,.0f}", tails=f"{int(b['tails_n'])} / {b['tails_usd']:+,.0f}")]
+        for li in sel:
+            v = VR[VR["lever"] == names[li]].iloc[0]
+            lr = LV[LV["lever"] == names[li]].iloc[0]
+            t.append(dict(row=names[li], usd=v["usd"], change=v["usd"] - b["usd"], fills=int(v["fills"]), coins_up_down=f"{int(lr['coins_up'])} / {int(lr['coins_down'])}", wins=f"{int(v['wins_n'])} / {v['wins_usd']:+,.0f}", small_minus=f"{int(v['small_minus_n'])} / {v['small_minus_usd']:+,.0f}", tails=f"{int(v['tails_n'])} / {v['tails_usd']:+,.0f}"))
+        md.append(ag.md(pd.DataFrame(t), 0))
+        for li in sel:
+            ch = changes.get(li)
+            if ch is None or not len(ch):
+                continue
+            md.append(f"\n### {names[li]}: {len(ch)} episodes changed ({int((ch['delta'] > 0).sum())} up / {int((ch['delta'] < 0).sum())} down); the ones that change the most (episode | first fill GMT+4 | base $ (fills) -> row $ (fills))\n")
+            for _, x in pd.concat([ch.sort_values('delta', ascending=False).head(6), ch.sort_values('delta').head(6)]).iterrows():
+                md.append(f"- {x['ep']} | {x['first_fill']} | {x['base_usd']:+.0f} ({int(x['base_fills'])}) -> {x['lever_usd']:+.0f} ({int(x['lever_fills'])}) | base exits: {x['base_exits']} | row exits: {x['lever_exits']}")
+    open(f"{outd}/assumptions.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    return VR
+
+
 def exit_family(outd, base, results, names, groups, W, sym_of):
     """Per exit rule: which tails it cuts and which wins it loses, by fill (same window, side, rung, entry), by episode; counts and sums only."""
     os.makedirs(f"{outd}/exit-family", exist_ok=True)
@@ -319,7 +393,7 @@ def exit_family(outd, base, results, names, groups, W, sym_of):
           "Sums and counts only. Seen data, nothing registered.\n",
           "\n## The base fills by the time from the fill to the exit (how long the wins take)\n", ag.md(tb, 0)]
     for li in sorted(results):
-        if groups[li] not in ("exit", "stop", "exit2", "exit3", "cancel"):
+        if groups[li] not in ("exit", "stop", "exit2", "exit3", "cancel", "assume", "assume2", "kalman"):
             continue
         m = compare(base, results[li])
         tot = float(results[li]["usd"].sum())
@@ -533,6 +607,67 @@ def main(argv):
         groups[li] = "exit3"
         results[li] = add_episode(Tr2[Tr2["w"].isin(dec2)], sym_of, EV, Wms)
         print(f"side off after a break exit: {names[li]}: {len(results[li])} fills, {results[li]['usd'].sum():+.0f} $", flush=True)
+    # ---- the assumptions of coin_fit (owner: «есть еще дебильные допущения саботирующие намеренно страту?»), one at a time against the base ----
+    def rows_of(li0, kind):
+        return T[T["run"] == lv.RUNS.index((kind, -1 if kind == "H" else si, li0))]
+
+    def first_per(keys):
+        def f(Tr):
+            return Tr.sort_values("t_in", kind="stable").drop_duplicates(["w", "vid"] + keys, keep="first") if len(Tr) else Tr
+        return f
+
+    def scale_depth(power):
+        def f(Tr):
+            Tr = Tr.copy()
+            Tr["net"] = Tr["net"] * 5.0 * (Tr["rung"] + 1) ** power / sum((k + 1) ** power for k in range(5))
+            return Tr
+        return f
+
+    def derived(fn, name, group, li0=0):
+        Hf = fn(rows_of(li0, "H"))
+        S2 = np.zeros((len(W), 4))
+        np.add.at(S2, (Hf["w"].to_numpy(), Hf["vid"].to_numpy()), Hf["net"].to_numpy() * POS / 1e4)
+        vf2, _ = decide(W, S2, pool)
+        Tf = fn(rows_of(li0, "T"))
+        rt = lv.RUNS.index(("T", si, li0))
+        Tr2 = run_fills(Tf, rt, vf2, W)
+        dec2 = {w for w in armed_w[si] if vf2.get(w, np.nan) == vf2.get(w, np.nan)}
+        li = len(names)
+        names[li], groups[li] = name, group
+        results[li] = add_episode(Tr2[Tr2["w"].isin(dec2)], sym_of, EV, Wms)
+        print(f"derived {name}: {len(results[li])} fills, {results[li]['usd'].sum():+.0f} $", flush=True)
+
+    derived(first_per(["sd", "rung"]), "no re-arm of a rung within the window (one fill per rung and window)", "assume2")
+    derived(first_per(["sd"]), "one fill per side and window", "assume2")
+    derived(scale_depth(1), "size grows with depth 1:2:3:4:5 (same notional for a full ladder)", "assume2")
+    derived(scale_depth(2), "size grows with depth 1:4:9:16:25 (same notional for a full ladder)", "assume2")
+    nm2li = {lv.LEVERS[k]["name"]: k for k in range(len(lv.LEVERS))}
+
+    def fitted(opts, name):
+        """The per-coin choice among options (li, vid) by the money of the coin's last 8 earlier burst windows (as the variant choice); the options' history money from their own history runs."""
+        Sx = np.column_stack([SH[l][:, v] for l, v in opts])
+        vfx = decide_n(W, Sx, pool)
+        parts = []
+        for o, (l, v) in enumerate(opts):
+            ws = set(vfx[vfx == o].index)
+            if not ws:
+                continue
+            Tr = rows_of(l, "T")
+            Tr = Tr[(Tr["vid"] == v) & Tr["w"].isin(ws)].copy()
+            Tr["usd"] = Tr["net"] * POS / 1e4
+            Tr["coin"] = Tr["w"].map(W["coin"])
+            parts.append(Tr)
+        Tr = pd.concat(parts) if parts else rows_of(0, "T").iloc[:0].assign(usd=0.0, coin=0)
+        dec = {w for w in armed_w[si] if vfx.get(w, np.nan) == vfx.get(w, np.nan)}
+        li = len(names)
+        names[li], groups[li] = name, "assume2"
+        results[li] = add_episode(Tr[Tr["w"].isin(dec)], sym_of, EV, Wms)
+        print(f"fitted {name}: {len(opts)} options, {len(results[li])} fills, {results[li]['usd'].sum():+.0f} $", flush=True)
+
+    t10, t50 = nm2li["reaction: turn 10 %"], nm2li["reaction: turn 50 %"]
+    fitted([(0, v) for v in range(4)] + [(t10, 2), (t10, 3), (t50, 2), (t50, 3)], "return reaction threshold fitted per coin (retrace 10 / 25 / 50 % for the virtual limits; 8 options)")
+    kl = [0] + [k for k in range(len(lv.LEVERS)) if lv.LEVERS[k]["group"] == "kalman"]
+    fitted([(l, v) for l in kl for v in range(4)], "Kalman gain and sigma window fitted per coin (9 settings x 4 variants = 36 options)")
     lrows, changes = [], {}
     mo_b = base.groupby(base["t_in"].map(mon4))["usd"].sum()
     for li in sorted(results):
@@ -576,9 +711,11 @@ def main(argv):
             ch["lever_exits"] = ch["ep"].map(fl.groupby("ep").apply(exits_of)).fillna("")
             ch = ch.sort_values("delta")
             changes[li] = ch
-            ch.to_csv(f"{outd}/lever-{li:02d}-" + names[li].replace(" ", "_").replace("%", "pct").replace("/", "-") + "-episodes.csv", index=False)
+            ch.to_csv(f"{outd}/lever-{li:02d}-" + names[li].replace(" ", "_").replace("%", "pct").replace("/", "-").replace(":", "-").replace("'", "") + "-episodes.csv", index=False)
     LV = pd.DataFrame(lrows)
     LV.to_csv(f"{outd}/levers.csv", index=False)
+    VR = assumptions_report(outd, base, results, names, groups, changes, LV)
+    print(VR.to_string(), flush=True)
     print(LV[["lever", "usd", "delta", "fills", "coins_up", "coins_down", "share_best3_coins", "note"]].to_string(), flush=True)
     TB, CR = exit_family(outd, base, results, names, groups, W, sym_of)
     print(TB.to_string(), flush=True)
