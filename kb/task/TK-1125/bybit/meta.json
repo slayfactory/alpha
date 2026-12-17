@@ -1,0 +1,387 @@
+{
+ "meta": [
+  {
+   "sym": "LABUSDT",
+   "date": "2026-06-02",
+   "grp": "enr",
+   "prints": [
+    18465618,
+    7713709
+   ],
+   "tick": [
+    1e-05,
+    0.0001
+   ],
+   "med_price": [
+    18.5411,
+    19.0499
+   ],
+   "price_ratio": 1.0274417375452374,
+   "bybit_rpi_share": 0.04079179030476778
+  },
+  {
+   "sym": "VELVETUSDT",
+   "date": "2026-06-11",
+   "grp": "enr",
+   "prints": [
+    16275595,
+    3151982
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.8926,
+    0.89067
+   ],
+   "price_ratio": 0.9978377772798566,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "BERAUSDT",
+   "date": "2026-06-17",
+   "grp": "ctl",
+   "prints": [
+    34606,
+    45590
+   ],
+   "tick": [
+    0.0001,
+    0.0001
+   ],
+   "med_price": [
+    0.2561,
+    0.2563
+   ],
+   "price_ratio": 1.0007809449433813,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "ESPORTSUSDT",
+   "date": "2026-06-18",
+   "grp": "enr",
+   "prints": [
+    9130982,
+    5947176
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.10005,
+    0.09997
+   ],
+   "price_ratio": 0.9992003998001,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "TAIKOUSDT",
+   "date": "2026-07-01",
+   "grp": "enr",
+   "prints": [
+    1934353,
+    4533733
+   ],
+   "tick": [
+    0.0001,
+    1e-05
+   ],
+   "med_price": [
+    0.1233,
+    0.12368
+   ],
+   "price_ratio": 1.0030819140308191,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "VANRYUSDT",
+   "date": "2026-07-06",
+   "grp": "enr",
+   "prints": [
+    2319762,
+    3343435
+   ],
+   "tick": [
+    1e-06,
+    1e-06
+   ],
+   "med_price": [
+    0.00705,
+    0.007062
+   ],
+   "price_ratio": 1.0017021276595743,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "BANKUSDT",
+   "date": "2026-07-27",
+   "grp": "enr",
+   "prints": [
+    11757907,
+    7293204
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.35925,
+    0.35959
+   ],
+   "price_ratio": 1.000946416144746,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "HEIUSDT",
+   "date": "2026-08-05",
+   "grp": "enr",
+   "prints": [
+    6704137,
+    1615568
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.18502,
+    0.18543
+   ],
+   "price_ratio": 1.002215976651173,
+   "bybit_rpi_share": 0.038673704851792064
+  },
+  {
+   "sym": "ONGUSDT",
+   "date": "2026-08-26",
+   "grp": "enr",
+   "prints": [
+    5483405,
+    5077224
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.10495,
+    0.10525
+   ],
+   "price_ratio": 1.0028585040495475,
+   "bybit_rpi_share": 0.01711053126669219
+  },
+  {
+   "sym": "SKRUSDT",
+   "date": "2026-08-31",
+   "grp": "enr",
+   "prints": [
+    7368610,
+    3939598
+   ],
+   "tick": [
+    1e-06,
+    1e-06
+   ],
+   "med_price": [
+    0.027496,
+    0.028115
+   ],
+   "price_ratio": 1.0225123654349724,
+   "bybit_rpi_share": 0.025773695691793934
+  },
+  {
+   "sym": "BTRUSDT",
+   "date": "2026-09-01",
+   "grp": "enr",
+   "prints": [
+    5241851,
+    4362535
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.09632,
+    0.09635
+   ],
+   "price_ratio": 1.0003114617940199,
+   "bybit_rpi_share": 0.03493840164033068
+  },
+  {
+   "sym": "POPCATUSDT",
+   "date": "2026-09-12",
+   "grp": "ctl",
+   "prints": [
+    8518,
+    10921
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.04874,
+    0.04866
+   ],
+   "price_ratio": 0.9983586376692656,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "QNTUSDT",
+   "date": "2026-09-28",
+   "grp": "enr",
+   "prints": [
+    7035930,
+    3757510
+   ],
+   "tick": [
+    0.01,
+    0.01
+   ],
+   "med_price": [
+    243.77,
+    243.73
+   ],
+   "price_ratio": 0.9998359108996184,
+   "bybit_rpi_share": 0.06481180356140104
+  },
+  {
+   "sym": "RLCUSDT",
+   "date": "2026-10-06",
+   "grp": "enr",
+   "prints": [
+    3264931,
+    2555624
+   ],
+   "tick": [
+    0.0001,
+    0.0001
+   ],
+   "med_price": [
+    0.8036,
+    0.8048
+   ],
+   "price_ratio": 1.001493280238925,
+   "bybit_rpi_share": 0.07709545692167549
+  },
+  {
+   "sym": "DOODUSDT",
+   "date": "2026-10-21",
+   "grp": "enr",
+   "prints": [
+    2414965,
+    3803666
+   ],
+   "tick": [
+    5e-07,
+    1e-06
+   ],
+   "med_price": [
+    0.002821,
+    0.002817
+   ],
+   "price_ratio": 0.9985820630981921,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "ORDERUSDT",
+   "date": "2026-10-24",
+   "grp": "enr",
+   "prints": [
+    3622821,
+    4287844
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.06031,
+    0.06134
+   ],
+   "price_ratio": 1.017078428121373,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "ESPORTSUSDT",
+   "date": "2026-11-01",
+   "grp": "enr",
+   "prints": [
+    4882328,
+    2705298
+   ],
+   "tick": [
+    1e-06,
+    1e-06
+   ],
+   "med_price": [
+    0.013181,
+    0.01318
+   ],
+   "price_ratio": 0.9999241332220621,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "RENDERUSDT",
+   "date": "2026-11-09",
+   "grp": "ctl",
+   "prints": [
+    39606,
+    46135
+   ],
+   "tick": [
+    0.001,
+    0.001
+   ],
+   "med_price": [
+    1.594,
+    1.593
+   ],
+   "price_ratio": 0.9993726474278544,
+   "bybit_rpi_share": 0.0
+  },
+  {
+   "sym": "ARIAUSDT",
+   "date": "2026-11-12",
+   "grp": "enr",
+   "prints": [
+    3380044,
+    1326989
+   ],
+   "tick": [
+    1e-05,
+    1e-05
+   ],
+   "med_price": [
+    0.19257,
+    0.19223
+   ],
+   "price_ratio": 0.9982344082671237,
+   "bybit_rpi_share": 0.16107292524655442
+  },
+  {
+   "sym": "AKEUSDT",
+   "date": "2026-11-13",
+   "grp": "enr",
+   "prints": [
+    5651252,
+    3947087
+   ],
+   "tick": [
+    5e-07,
+    1e-06
+   ],
+   "med_price": [
+    0.006329,
+    0.006316
+   ],
+   "price_ratio": 0.9979459630273345,
+   "bybit_rpi_share": 0.07673811091572089
+  }
+ ],
+ "drops": [],
+ "wall": 138.6,
+ "planned": 20
+}
