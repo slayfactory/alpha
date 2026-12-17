@@ -119,11 +119,7 @@ function sidebar(active) {
 function passes0(f) { return passes(f); }
 const hasFilters = () => { const F = S.f; return !!(F.kind !== '' || F.res || F.pm || F.wick || F.cls !== ''); };
 function rerenderSide() { const old = $('#side'); if (old) old.replaceWith(sidebar(old.dataset.active)); }
-function note() {
-  return h('div', {class: 'note'}, 'Времена GMT+4. $ — позиция 500 $, комиссии учтены (мейкер 1,4 bps, тейкер 3,5 bps за ногу). Суммы — только по одной монете или одному эпизоду; средних нет. Эпизод относится к месяцу по первой сделке. ',
-    '«У шпиля» — вход не позже 2 с от экстремума шпиля каталога той же стороны; иначе «вне шпиля» (в скобках — расстояние до ближайшего шпиля той же стороны, если он в пределах часа). ',
-    'Класс шпиля (A — шпиль со всосом, B — слом, C — остальное) известен только через 60–300 с после шпиля: это метка задним числом, а не то, что стратегия знала в момент входа.');
-}
+function note() { return null; }
 
 // ------------------------------------------------------------------ tables
 function fillRow(f, opt = {}) {
@@ -131,18 +127,17 @@ function fillRow(f, opt = {}) {
     opt.coin ? h('td', {class: 'l'}, e.coin) : null,
     h('td', {class: 'l'}, fmtDM(f.tin, true)),
     h('td', {class: f.side > 0 ? 'buy' : 'sell'}, f.side > 0 ? 'покупка' : 'продажа'),
-    h('td', {}, f.rung), h('td', {}, fmtP(f.pin)), h('td', {}, f.pct.toFixed(1) + ' %'),
-    h('td', {}, fmtDM(f.tout, true)), h('td', {}, fmtP(f.pout)), h('td', {class: 'l'}, kindRu(SS.IX.kinds[f.kind])),
+    h('td', {}, f.rung), h('td', {}, fmtP(f.pin)),
+    h('td', {}, fmtDM(f.tout, true)), h('td', {class: 'l'}, kindRu(SS.IX.kinds[f.kind])),
     h('td', {class: f.usd >= 0 ? 'pos' : 'neg'}, fmtUsd(f.usd)),
     h('td', {title: 'лучшая цена за время сделки против цены входа, bps до комиссий'}, f.mfe == null ? '' : f.mfe.toFixed(1)),
     h('td', {title: 'худшая цена за время сделки против цены входа, bps'}, f.mae == null ? '' : f.mae.toFixed(1)),
-    h('td', {class: 'l'}, clsBadge(f)),
-    h('td', {title: 'контроль: $ пересчитан из двух цен и комиссий до цента; на ленте есть сделка в ту же миллисекунду входа и выхода'}, (f.ok_usd ? '✓' : '✗') + ((f.ok_t & 3) === 3 ? '✓' : '✗')));
+    h('td', {class: 'l'}, clsBadge(f)));
   return tr;
 }
 function fillTable(fills, opt = {}) {
   const th = (t, c, tt) => h('th', {class: c || '', title: tt || ''}, t);
-  return h('div', {class: 'tw'}, h('table', {}, h('thead', {}, h('tr', {}, opt.coin ? th('монета', 'l') : null, th('вход (GMT+4)', 'l'), th('сторона'), th('лимит'), th('цена входа'), th('от центра'), th('выход'), th('цена выхода'), th('вид выхода', 'l'), th('$'), th('в плюс, bps', '', 'лучшая цена за время сделки против входа, до комиссий'), th('против, bps'), th('шпиль', 'l'), th('✓', '', '$ пересчитан / лента'))),
+  return h('div', {class: 'tw'}, h('table', {}, h('thead', {}, h('tr', {}, opt.coin ? th('монета', 'l') : null, th('вход (GMT+4)', 'l'), th('сторона'), th('лимит'), th('цена входа'), th('выход'), th('вид выхода', 'l'), th('$'), th('в плюс, bps'), th('против, bps'), th('шпиль', 'l'))),
     h('tbody', {}, fills.map(f => fillRow(f, {coin: opt.coin, dim: opt.dim ? !passes(f) : false, onclick: opt.onclick})))));
 }
 
@@ -157,7 +152,7 @@ function viewHome(app) {
     const ts = S.tsort || 't';
     fl = fl.slice().sort(ts === 'usd' ? (a, b) => a.usd - b.usd : ts === 'usd-' ? (a, b) => b.usd - a.usd : ts === 'mfe' ? (a, b) => (b.mfe || 0) - (a.mfe || 0) : (a, b) => a.tin - b.tin);
     setCnt(`${fl.length} сделок`);
-    main.append(h('h1', {}, 'Все сделки месяца ' + SS.IX.months[S.month].label), h('div', {class: 'sub'}, `${SS.layer.title} · по фильтрам: ${fl.length} сделок. Клик по строке — график эпизода с этой сделкой. `, 'Порядок: ', sortSel), note());
+    main.append(h('h1', {}, 'Все сделки месяца ' + SS.IX.months[S.month].label), h('div', {class: 'sub'}, `${fl.length} сделок · `, sortSel));
     const shown = fl.slice(0, S.more);
     main.append(fillTable(shown, {coin: true}));
     if (fl.length > shown.length) main.append(h('p', {}, h('button', {class: 'btn', onclick: () => { S.more += 500; render(); }}, `показать ещё (осталось ${fl.length - shown.length})`)));
@@ -175,7 +170,7 @@ function viewCoin(app, coin) {
     const eps = SS.EP.filter(e => e.coin === coin && e.month === S.month).sort((a, b) => a.start - b.start);
     const all = eps.flatMap(e => e.fills), sel = all.filter(passes), usd = sel.reduce((a, f) => a + f.usd, 0);
     setCnt(`${coin}: ${sel.length} из ${all.length} сделок`);
-    main.append(h('h1', {}, coin), h('div', {class: 'sub'}, `${SS.IX.months[S.month].label}: эпизодов ${eps.length}, сделок по фильтрам ${sel.length} из ${all.length}, итог по монете `, h('b', {class: usd >= 0 ? 'pos' : 'neg'}, fmtUsd(usd) + ' $')), note());
+    main.append(h('h1', {}, coin), h('div', {class: 'sub'}, `сделок ${sel.length} · `, h('b', {class: usd >= 0 ? 'pos' : 'neg'}, fmtUsd(usd) + ' $')));
     for (const e of eps) {
       const fl = e.fills.filter(passes), eu = fl.reduce((a, f) => a + f.usd, 0), w = fl.filter(f => f.usd > 0).length, l = fl.filter(f => f.usd < 0).length;
       main.append(h('div', {class: 'eph'}, h('b', {}, h('a', {href: e.nf ? `#/e/${e.i}` : null}, 'эпизод с ' + fmtDT(e.start))), h('span', {class: 'muted'}, `вооружено ${e.hours.toFixed(1)} ч · шпилей ${e.wicks} · сделок ${fl.length} из ${e.nf}${fl.length ? ` (плюс ${w}, минус ${l})` : ''}`),
@@ -222,13 +217,13 @@ function viewEpisode(app, ei, f0) {
   const prev = SS.EP.filter(e => e.coin === E.coin && e.month === E.month && e.nf && e.start < E.start).pop(), next = SS.EP.filter(e => e.coin === E.coin && e.month === E.month && e.nf && e.start > E.start).sort((a, b) => a.start - b.start)[0];
   const usd = E.fills.reduce((a, f) => a + f.usd, 0);
   const chartBox = h('div', {class: 'chartbox'}, h('div', {class: 'pad muted'}, 'Загрузка ленты эпизода…'));
-  const info = h('div', {class: 'info muted'}, 'Клик по сделке (в таблице или на графике) — приблизить к ней. Колесо — масштаб по времени, перетаскивание — сдвиг, двойной клик — весь эпизод.');
+  const info = h('div', {class: 'info muted'}, '');
   const tools = h('div', {class: 'tools'});
   const tableBox = h('div', {});
   main.append(h('div', {class: 'sub'}, h('a', {href: '#/c/' + encodeURIComponent(E.coin)}, '← ' + E.coin), prev ? [' · ', h('a', {href: '#/e/' + prev.i}, '← прошлый эпизод')] : null, next ? [' · ', h('a', {href: '#/e/' + next.i}, 'следующий эпизод →')] : null),
-    h('h1', {}, `${E.coin} · эпизод с ${fmtDT(E.start)}`), h('div', {class: 'sub'}, `вооружено ${E.hours.toFixed(1)} ч · шпилей ${E.wicks} · сделок ${E.nf} · итог эпизода `, h('b', {class: usd >= 0 ? 'pos' : 'neg'}, fmtUsd(usd) + ' $')),
-    tools, chartBox, h('div', {class: 'legend', html: `<span><i style="border-color:#60a5fa"></i>цена: последняя за секунду, серая лента — минимум и максимум каждой секунды</span><span><i style="border-color:#f59e0b"></i>центр (Калман ядра)</span><span><i style="border-color:#f59e0b;border-top-style:dotted"></i>полоса ±1 MAD-σ</span><span><i style="border-color:var(--buy)"></i>лимиты на покупку 1–5</span><span><i style="border-color:var(--sell)"></i>лимиты на продажу 1–5</span><span>▲ вход покупки, ▼ вход продажи, линия вход → выход: зелёная — плюс, красная — минус</span><span>◆ шпиль каталога (A / B / C)</span><span>полоска сверху: вооружено (синяя — окно с ордерами и сделками, серая — окно без сделок)</span>`}),
-    info, h('div', {class: 'note'}, 'Центр и σ внутри вооружённых окон — значения ядра (фильтр окна стартует за 2 ч до окна); вне окон — тот же фильтр от начала ленты эпизода, на стыке возможен скачок. Лимиты рисуются только в окнах, где были сделки: уровень = центр ∓ глубина × σ, округлён до тика, как в ядре.'), tableBox, note());
+    h('h1', {}, `${E.coin} · эпизод с ${fmtDT(E.start)}`), h('div', {class: 'sub'}, `сделок ${E.nf} · `, h('b', {class: usd >= 0 ? 'pos' : 'neg'}, fmtUsd(usd) + ' $')),
+    tools, chartBox, h('div', {class: 'legend', html: `<span><i style="border-color:#60a5fa"></i>цена</span><span><i style="border-color:#f59e0b"></i>центр</span><span><i style="border-color:var(--buy)"></i><i style="border-color:var(--sell)"></i>лимиты</span><span>▲▼ вход · ◆ шпиль</span>`}),
+    info, tableBox);
   let chart = null;
   const rows = () => E.fills.slice().sort((a, b) => a.tin - b.tin);
   const renderTable = () => {
@@ -241,8 +236,7 @@ function viewEpisode(app, ei, f0) {
     tableBox.querySelectorAll('tr.sel').forEach(r => r.classList.remove('sel'));
     const tr = tableBox.querySelector(`tr[data-fi="${fi}"]`); if (tr) { tr.classList.add('sel'); }
     info.classList.remove('muted');
-    info.replaceChildren(h('div', {}, h('b', {class: f.side > 0 ? 'buy' : 'sell'}, f.side > 0 ? 'Покупка' : 'Продажа'), ` · лимит ${f.rung} · вход ${fmtDT(f.tin, true)} по ${fmtP(f.pin)} (${f.pct.toFixed(1)} % от центра) → ${kindRu(SS.IX.kinds[f.kind])} ${fmtDT(f.tout, true)} по ${fmtP(f.pout)} · держали ${((f.tout - f.tin) / 1000).toFixed(1)} с · `, h('b', {class: f.usd >= 0 ? 'pos' : 'neg'}, fmtUsd(f.usd) + ' $')),
-      h('div', {class: 'muted'}, `лучшая цена за время сделки ${f.mfe == null ? '—' : f.mfe.toFixed(1)} bps в плюс, худшая ${f.mae == null ? '—' : f.mae.toFixed(1)} bps против входа (до комиссий) · шпиль: `, clsBadge(f)));
+    info.replaceChildren(h('div', {}, h('b', {class: f.side > 0 ? 'buy' : 'sell'}, f.side > 0 ? 'Покупка' : 'Продажа'), ` · лимит ${f.rung} · вход ${fmtDT(f.tin, true)} по ${fmtP(f.pin)} → ${kindRu(SS.IX.kinds[f.kind])} ${fmtDT(f.tout, true)} по ${fmtP(f.pout)} · держали ${((f.tout - f.tin) / 1000).toFixed(1)} с · `, h('b', {class: f.usd >= 0 ? 'pos' : 'neg'}, fmtUsd(f.usd) + ' $')));
     if (chart) { if (zoom) chart.zoomTo(f.tin / 1000 - 90, f.tout / 1000 + 90); chart.redraw(); }
     if (tr && zoom) tr.scrollIntoView({block: 'nearest'});
   }
@@ -394,8 +388,7 @@ function mkChart(box, D, E, select, tools) {
   const chk = (t, k) => h('label', {class: 'chk'}, h('input', {type: 'checkbox', checked: flags[k], onchange: e => { flags[k] = e.target.checked; u.redraw(false); }}), t);
   tools.replaceChildren(btn('весь эпизод', () => api.zoomTo(full[0], full[1])), btn('все сделки', api.fitFills), btn('−', () => { const m = (u.scales.x.min + u.scales.x.max) / 2; setX(m - span(), m + span()); }, 'отдалить'), btn('+', () => { const m = (u.scales.x.min + u.scales.x.max) / 2; setX(m - span() / 4, m + span() / 4); }, 'приблизить'),
     btn('←', () => setX(u.scales.x.min - span() / 2, u.scales.x.max - span() / 2)), btn('→', () => setX(u.scales.x.min + span() / 2, u.scales.x.max + span() / 2)),
-    chk('лимиты', 'rungs'), chk('полоса σ', 'band'), chk('шпили', 'wicks'),
-    h('span', {class: 'muted'}, `лента: ${n} с, 1 секунда = мин / макс / последняя; фильтры сверху гасят сделки, не подходящие под них`));
+    chk('лимиты', 'rungs'), chk('полоса σ', 'band'), chk('шпили', 'wicks'));
   return api;
 }
 
@@ -410,7 +403,7 @@ async function init() {
   } catch (e) { $('#app').replaceChildren(h('p', {class: 'pad neg'}, 'Данные не загрузились: ' + e.message)); return; }
   const th = $('#theme'); th.onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('p42-theme', d ? 'dark' : 'light'); } catch (e) {} route(); };
   const ck = SS.IX.checks || {};
-  $('#foot').textContent = `${SS.layer.title} · собрано ${SS.IX.built} UTC · источник ${SS.IX.source.fills} (md5 ${SS.IX.source.md5.slice(0, 8)}) · проверки: $ пересчитан до цента ${ck.usd_to_the_cent}/${ck.fills}, на ленте есть сделка в миллисекунду входа ${ck.tape_print_at_entry_ms}/${ck.fills} и выхода ${ck.tape_print_at_exit_ms}/${ck.fills}`;
+  $('#foot').textContent = '';
   window.__wick = {S, SS};
   buildBar();
   fitBar();
