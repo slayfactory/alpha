@@ -248,4 +248,4 @@ Runs 3 and 4 share the pass of run 1. Runs 2 and 5 are parameter changes of it. 
 - The claim that event-driven levels would leave only gap fills is from the code, not from a run (run 7).
 - The public depth files as «coarse snapshots» is from memory of the format; the raw is deleted, not re-read.
 - The N2 executor's actual base and settings were not read (its branch had no commit); section 5 goes by the brief.
-- Card `kb/task/TK-1125.md` not edited (the N2 executor writes to it); `kb.py check` not run for that reason.
+- Card `kb/task/TK-1125.md` not edited (the N2 executor writes to it); `kb.py check` ran in the commit hook: 0 errors.
