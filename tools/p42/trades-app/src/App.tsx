@@ -266,7 +266,7 @@ async function loadBook(sym: string, entryMs: number, v: number): Promise<Book |
 }
 
 // заявки и уровни сетапа (TK-745): видимость групп переживает смену сделки; данные — в файле сделки (`ord`, `lv`)
-const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true, ctr: true};
+const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true, ctr: true, bd: true};
 const SHORT: Record<string, string> = {e1: 'e1', e2: 'e2', take: 'тейки', stop: 'стоп', rt: 'rt', other: 'прочие'};      // подписи кнопок заявок в шапке графика (полные — в подсказке)
 
 function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean; show: Record<string, boolean>; onToggle: (k: string) => void}) {
@@ -286,6 +286,7 @@ function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean;
     <div data-f="olegend" role="group" aria-label="Заявки" className="flex shrink-0 items-center gap-0.5">
       {GRPS.filter(g => g !== 'other' || n(g) > 0).map(g => btn(g, SHORT[g] || GRP_RU[g], c.grp[g], n(g), GRP_TIP[g]))}
       {m.ctr ? btn('ctr', 'центр', c.ctr, m.ctr.v.length, 'Живой центр движка (фильтр Калмана на последней цене, шаг 1 с, усиление 0,05; уровень, решённый на секунде, действует до следующей): та же линия, по которой движок ставил ступени и цель выхода. Рисуется на окне сделки: 5 мин до входа … 2 мин после выхода.') : null}
+      {m.bd ? btn('bd', 'диапазоны', c.band, m.bd.armed, m.bd.lab + ' Покупки — ниже центра, продажи — выше; ступень этой сделки толще и подписана. Число на кнопке — секунды окна, в которые ступени стояли.') : null}
       {btn('lv', 'уровни', c.pivot, m.lvs.length, 'Торгуемый уровень и версии его цены, зона входа, каждый пивот-член (своя цена, от времени пивота), следующий уровень и прочие уровни монеты на сигнале с причиной (жив / убит проколом, сделкой на уровне, запретом / уже торговался).', true)}
     </div>
   );
