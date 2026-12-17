@@ -27,3 +27,9 @@ Thesis (brief): H6's gain comes from the leg-speed rungs, not from the per-coin 
 ## Trades-tab layer `wk-h6c`
 
 1 089 fills (entries 14.09–13.11.2026, 59 coins) exported by `wick_trades_export.py --layers h6c` from the run dir `h6c-own-floor` (every setting-13 fill, no rung rule): per-coin `h6c_usd` reconciled to the cent before any write (max |page − csv| = 0.000000000 $), $ to the cent 1 089 / 1 089, page sum = stored $ 1 089 / 1 089, a tape print at the exact entry and exit ms 1 089 / 1 089. Registered: `LAYERS`, `wick_page_layers.json`, `LAYER_ORDER`, `App.tsx` `TR_RUNS`.
+
+**Published.** Before publishing the live `TR_RUNS` was read from the served `trades.js` (16 entries: base … h1b, h4, h5, h6, h7; VERSION 19:49 UTC); the app was published with the same 16 + `wk-h6c` (`publish.sh --no-restart` from `4257bbbb8`, md5 of all 20 files = the SHA); afterwards the served `TR_RUNS` has 17 entries, every one kept, and `data/runs/wk-h6c`, `wk-h6`, `wk-h4`, `wk-h5`, `wk-h7` answer 200 (`#trades/wk-h6c/0`). The repo `App.tsx` / `wick_trades_export.LAYERS` / `wick_page_layers.json` / `LAYER_ORDER` = master (H4, H5, H6, H7 landed) + h6c, in the live order; the branch has master merged, no conflict left.
+
+## Pre-check
+
+Unit tests `test_wick_h6c.py` 4 / 4 (no-floor window = V10 row with `dfloor = 0` fill by fill, own mode = the H6 window, the layer builder keeps every fill), with `test_wick_h67.py` and `test_wick_trades.py` 6 / 6 (the app tab texts = the exporter's `LAYERS`); one failure outside this change: `test_wick_page.py::test_specs_are_complete_and_titles_russian` (`h2` has no `arm_ref` — the same on master). Reconcile: the re-run of setting 13 on 10 coins = `h6-fills.csv.gz`, 355 / 355 fills, max |Δnet| 0.0 bps.
