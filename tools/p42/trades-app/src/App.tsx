@@ -38,7 +38,7 @@ const TR_PER: Per[] = [['c5n', 'База + ночь + перегретая · 2,
 const TR_SHOW = ['c5n'];      // TK-892: «Сделки» show only these periods (owner 06.12 «лишнее убери из сделок»); to restore the others: TR_SHOW = TR_PER.map(p => p[0]) (data stay on the page)
 const TR_VIS = TR_PER.filter(p => TR_SHOW.includes(p[0]));
 // TK-1125: the wick layers (shpili: data/runs/wk-<слой>/trades, the same files as any run) sit in the same selector as the periods; the texts equal LAYERS of tools/p42/tk1125/wick_trades_export.py (test_wick_trades.py compares)
-export const TR_RUNS: [string, string][] = [['wk-base', 'Фитили · база'], ['wk-v1', 'Фитили · v1 · выход 600 с'], ['wk-v2a', 'Фитили · v2 · цель a'], ['wk-v2c2', 'Фитили · v2 · затухание c2'], ['wk-v3rung', 'Фитили · v3 · ступени всплеска'], ['wk-v3exit', 'Фитили · v3 · выход на возврате'], ['wk-v3trig', 'Фитили · v3 · вход по триггеру'], ['wk-h2', 'Фитили · H2 · продажи первыми'], ['wk-h3', 'Фитили · H3 · профиль монеты'], ['wk-h1', 'Фитили · H1 · жизнь всплеска'], ['wk-h2b', 'Фитили · H2b · переключатель по монете'], ['wk-h1b', 'Фитили · H1b · блок под водой'], ['wk-h4', 'Фитили · H4 · вход после паузы'], ['wk-h5', 'Фитили · H5 · быстрый центр'], ['wk-h6', 'Фитили · H6 · глубина от хода всплеска'], ['wk-h6c', 'Фитили · H6c · своя граница, без правила ступеней'], ['wk-h7', 'Фитили · H7 · размер по печати'], ['wk-h8', 'Фитили · H8 · глубина H6 + блок H1'], ['wk-h9', 'Фитили · H9 · потолок стопки'], ['wk-k1', 'Фитили · K1 · свой счёт монеты'], ['wk-k23', 'Фитили · K2+K3 · граница и вход по монете'], ['wk-k8', 'Фитили · K8 · тейк и стоп по монете'], ['wk-a9', 'Фитили · A9 · шаг перестановки, один ордер на цену']];
+export const TR_RUNS: [string, string][] = [['wk-base', 'Фитили · база'], ['wk-v1', 'Фитили · v1 · выход 600 с'], ['wk-v2a', 'Фитили · v2 · цель a'], ['wk-v2c2', 'Фитили · v2 · затухание c2'], ['wk-v3rung', 'Фитили · v3 · ступени всплеска'], ['wk-v3exit', 'Фитили · v3 · выход на возврате'], ['wk-v3trig', 'Фитили · v3 · вход по триггеру'], ['wk-h2', 'Фитили · H2 · продажи первыми'], ['wk-h3', 'Фитили · H3 · профиль монеты'], ['wk-h1', 'Фитили · H1 · жизнь всплеска'], ['wk-h2b', 'Фитили · H2b · переключатель по монете'], ['wk-h1b', 'Фитили · H1b · блок под водой'], ['wk-h4', 'Фитили · H4 · вход после паузы'], ['wk-h5', 'Фитили · H5 · быстрый центр'], ['wk-h6', 'Фитили · H6 · глубина от хода всплеска'], ['wk-h6c', 'Фитили · H6c · своя граница, без правила ступеней'], ['wk-h7', 'Фитили · H7 · размер по печати'], ['wk-h8', 'Фитили · H8 · глубина H6 + блок H1'], ['wk-h9', 'Фитили · H9 · потолок стопки'], ['wk-k1', 'Фитили · K1 · свой счёт монеты'], ['wk-k23', 'Фитили · K2+K3 · граница и вход по монете'], ['wk-k8', 'Фитили · K8 · тейк и стоп по монете'], ['wk-a9', 'Фитили · A9 · шаг перестановки, один ордер на цену', ['wk-n1', 'Фитили · N1 · без глупостей']];
 const isWk = (r?: string) => !!r && TR_RUNS.some(x => x[0] === r);
 const perOf = (k: string) => TR_PER.find(p => p[0] === k) || TR_PER[0];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
@@ -266,7 +266,7 @@ async function loadBook(sym: string, entryMs: number, v: number): Promise<Book |
 }
 
 // заявки и уровни сетапа (TK-745): видимость групп переживает смену сделки; данные — в файле сделки (`ord`, `lv`)
-const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true};
+const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true, ctr: true};
 const SHORT: Record<string, string> = {e1: 'e1', e2: 'e2', take: 'тейки', stop: 'стоп', rt: 'rt', other: 'прочие'};      // подписи кнопок заявок в шапке графика (полные — в подсказке)
 
 function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean; show: Record<string, boolean>; onToggle: (k: string) => void}) {
@@ -285,6 +285,7 @@ function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean;
   return (
     <div data-f="olegend" role="group" aria-label="Заявки" className="flex shrink-0 items-center gap-0.5">
       {GRPS.filter(g => g !== 'other' || n(g) > 0).map(g => btn(g, SHORT[g] || GRP_RU[g], c.grp[g], n(g), GRP_TIP[g]))}
+      {m.ctr ? btn('ctr', 'центр', c.ctr, m.ctr.v.length, 'Живой центр движка (фильтр Калмана на последней цене, шаг 1 с, усиление 0,05; уровень, решённый на секунде, действует до следующей): та же линия, по которой движок ставил ступени и цель выхода. Рисуется на окне сделки: 5 мин до входа … 2 мин после выхода.') : null}
       {btn('lv', 'уровни', c.pivot, m.lvs.length, 'Торгуемый уровень и версии его цены, зона входа, каждый пивот-член (своя цена, от времени пивота), следующий уровень и прочие уровни монеты на сигнале с причиной (жив / убит проколом, сделкой на уровне, запретом / уже торговался).', true)}
     </div>
   );

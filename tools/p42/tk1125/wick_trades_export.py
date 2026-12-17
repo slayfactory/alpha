@@ -3,12 +3,15 @@
 `data/runs/wk-<layer>/trades/index.json` + `<i>.json` per fill (minute bars, the entry order e1 and the exit order, NATR30), the same files as `tk741_pagedata.py` writes for a run of the «Конструктор»,
 and one tick file per fill `data/book/<COIN>-<entry ms>.json` (format v2 of tk753_book.py: the 1 s / 10 s / tick timeframes of the tab). No page of its own, no UI of its own: the tab opens `#trades/wk-<layer>/0`.
 
-Layers (23): base = kb/task/TK-1125/data/levers/casebook-fills.csv; v1, v2a, v2c2, v3rung, v3exit, v3trig, h2, h3, h1, h2b, h1b, h4, h5, h6, h6c, h7, h8, h9, k1, k23, k8, a9 = the headline setting of a wick-only run (wick_page_layers.json, wick_page_runs.run_fills).
+Layers (24): base = kb/task/TK-1125/data/levers/casebook-fills.csv; v1, v2a, v2c2, v3rung, v3exit, v3trig, h2, h3, h1, h2b, h1b, h4, h5, h6, h6c, h7, h8, h9, k1, k23, k8, a9, n1 = the headline setting of a wick-only run (wick_page_layers.json, wick_page_runs.run_fills).
 Period for all: entries 14.09.2026 00:00 UTC .. 13.11.2026 23:59 UTC (the period of the runs' per-coin-last-2-months.csv; the base takes the same entry window, its column is `usd_base` of the v1 csv).
 BEFORE the tape is read the per-coin $ of every layer is reconciled to its csv column to the cent; one coin off by 0.005 $ = exit 3, nothing is written (neither a layer nor a tick file). After the files are built the index rows are summed per coin again.
 The $ of a fill is the stored one (`usd`, 500 $ position, engine nominal 500 $ -> index lev 1: the page shows the $ as they are). The page sums a fill from its `ord` rows and the fees carried in `be_px`
 (fees = gross - usd; be_px = entry (1 - fees / 500)); `be` is the true breakeven (long: above the entry). The exporter repeats the page's sum for every fill and counts the fills that do not return the stored $ to the cent.
 Side: column `lg` (1 = long, 0 = short; the page of the short base has none and reads every row as a short).
+TK-1125 (owner «а че калмана нет на гарфиках»): every trade file also carries `ctr` = the live Kalman centre per second over the tick window of the fill (5 min before the entry .. 2 min after the exit), computed by coin_fit.grid_filter from the
+SAME grid start the run used (w0 = the window start D of the fill - WARM, floored to a second; the prints of [D - WARM, ..] from the tick store), one filter per (coin, D). `ctr` = dict(t0 ms of the first second, u price step, c = first value in steps, then differences);
+the chart draws the level decided at second s from u_s to u_s+1 s. Check: the centre of the grid at the fill's decision second (t_in - 4 ms) against the stored `centre` of the fill, and against any second of the 60 s before it (a virtual entry stores the centre of the touch second); both counted per layer in check.json, not gated (the base layer stores the window-start centre c0: not comparable).
 One pass over the tape for all layers of a coin (a coin-day is decoded once). Usage (srv, nice):
   PYTHONPATH=/data/tk1125/code-wick python wick_trades_export.py --page /data/pages/ml [--layers base,v1,...] [--procs 8] [--limit N] [--run-root /data/tk1125/wick-layers/src]
 `--limit N` = a smoke on the first N fills of each layer (written to <page>/data/runs/wk-<layer>-smoke, the book into <stage>, never to the page's data/book)."""
@@ -35,6 +38,10 @@ MIN_MS = 60_000
 PRE_MIN, POST_MIN, WARM_MIN = 1440, 60, 45      # the file holds a day of minute bars before the entry minute and an hour after the exit minute; 45 more minutes before it warm up NATR30 (cut off)
 BK_PRE_MS, BK_POST_MS = 5 * MIN_MS, 2 * MIN_MS   # the tick file of a fill: 5 min before the entry .. 2 min after the exit (the wick comes seconds before the fill; the smoke's 15 + 5 min gave 1.9 MB a file)
 STAKE_E6 = int(POS * 1e6)
+CTR_WARM_MS = 7_200_000          # coin_fit.WARM: the kernel starts each window's filter this long before the window start D
+CTR_STEP_MS = 1000               # coin_fit.STEP
+CTR_LAT_MS = 4                   # coin_fit.LAT: the level decided at second u rests from u + 4 ms; a fill at t_in uses the second of t_in - 4 ms
+CTR_Q = 32                       # the centre is stored in 1/32 of the minute-bar price step (quantisation <= tick / 64)
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
 COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots", "lg"]
 
@@ -63,6 +70,7 @@ LAYERS = {
     "k23": ("wk-k23", "Фитили · K2+K3 · граница и вход по монете", "K2+K3: ступени H6c; на каждой монете в момент окна по её прежним закрытым сделкам выбираются масштаб нижней границы (× 0,5 / × 1 / × 2) и режим входа (лимит в покое или реакция на возврат); пока у монеты меньше 10 прежних сделок H6c, берётся H6c; выход по живому центру"),
     "k8": ("wk-k8", "Фитили · K8 · тейк и стоп по монете", "K8: ступени H6c (от скорости идущего всплеска, нижняя граница своя у каждой монеты, все ступени включены) и выход, который выбирается по монете в момент заявки: по живому центру, лимитный тейк на 1 или 2 скорости ноги (V₁₀) выше входа, стоп тейкером на 2 расстояния от входа до центра, или тейк со стопом; выбор — по сумме результатов прежних сделок этой монеты (20 последних, закрытых при любом из правил к моменту решения), по живому центру, пока таких сделок меньше 10; освободившаяся ступень заново ставится в следующую секунду после тейка или стопа"),
     "a9": ("wk-a9", "Фитили · A9 · шаг перестановки, один ордер на цену", "A9: ступени H6c; лимит переставляется, только когда его цель сдвинулась не меньше чем на 20 % своего расстояния до цены (дальние ступени стоят, ближние следуют), не меньше одного тика; выход по живому центру; ступени, схлопнувшиеся в одну цену, — один ордер и одна сделка (не задвоено)"),
+    "n1": ("wk-n1", "Фитили · N1 · без глупостей", "N1: ступени H6c с четырьмя механическими защитами от глупостей: не больше двух позиций одной стороны по монете (ступени не набирают стопку против идущего всплеска); не входить, когда цель уже пройдена, и ставить ступень заново только в следующую секунду; одна позиция на цену (слипшиеся ступени — один ордер); стоп на 2 расстояния от входа до центра, а стоп одной позиции закрывает всю стопку стороны и выключает сторону до конца окна"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -276,7 +284,44 @@ def ords_of(f, off, entry_market):
     return [e1, ex]
 
 
-def build_fill(cd, f, with_book):
+def centre_grid(cd, cache, D, hi_ms):
+    """The Kalman grid of one window of one coin: (w0, c per second from w0) or None (no prints). Cached per D; hi_ms = the latest ms any fill of the window needs."""
+    if D in cache:
+        return cache[D]
+    import coin_fit as cf
+    w0 = ((int(D) - CTR_WARM_MS) // CTR_STEP_MS) * CTR_STEP_MS
+    t, p, _q, _bm, _qd, _miss = cd.prints(w0, int(hi_ms))
+    res = None
+    if len(t) >= 10:
+        ns = (int(hi_ms) - w0) // CTR_STEP_MS + 1
+        _y, c, _sg = cf.grid_filter(np.ascontiguousarray(t, dtype=np.int64), np.ascontiguousarray(p, dtype=np.float64) / 1e8, w0, ns)
+        res = (w0, c)
+    cache[D] = res
+    return res
+
+
+def centre_of_fill(grid, f, tick_e8):
+    """-> (ctr dict or None, ok: 1 when the centre of the grid at the decision second of the fill equals the stored centre to 1e-9 relative, number of seconds)."""
+    if grid is None:
+        return None, 0, 0
+    w0, c = grid
+    s_lo = max(0, (int(f["t_in"]) - BK_PRE_MS - w0) // CTR_STEP_MS)
+    s_hi = min(len(c), (int(f["t_out"]) + BK_POST_MS - w0) // CTR_STEP_MS + 2)
+    if s_hi <= s_lo:
+        return None, 0, 0
+    u = max(tick_e8, 1) / 1e8 / CTR_Q
+    q = np.rint(c[s_lo:s_hi] / u).astype(np.int64)
+    d = np.concatenate([q[:1], np.diff(q)])
+    s_in = (int(f["t_in"]) - CTR_LAT_MS - w0) // CTR_STEP_MS
+    tol = 1e-9 * abs(f["centre"])
+    ok = int(0 <= s_in < len(c) and abs(float(c[s_in]) - f["centre"]) <= tol)
+    a = max(0, s_in - 60)
+    if 0 <= s_in < len(c) and bool((np.abs(c[a:s_in + 1] - f["centre"]) <= tol).any()):
+        ok |= 2
+    return dict(t0=int(w0 + s_lo * CTR_STEP_MS), u=u, c=d.tolist()), ok, int(s_hi - s_lo)
+
+
+def build_fill(cd, f, with_book, cache=None, dhi=None):
     """One fill -> (the trade file dict, the row extras, the tick window or None). f = dict(layer, i, sym, sd, pin, pout, t_in, t_out, usd, kind, centre)."""
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     em, xm = t_in // MIN_MS, t_out // MIN_MS
@@ -296,6 +341,11 @@ def build_fill(cd, f, with_book):
     market = abs(ub - f["usd"]) < abs(ua - f["usd"])
     pk["ord"] = ords_of(f, t0, market)
     pk["lv"] = []
+    ctr, ok_ctr, n_ctr = None, 0, 0
+    if cache is not None and f.get("D") == f.get("D"):
+        ctr, ok_ctr, n_ctr = centre_of_fill(centre_grid(cd, cache, f["D"], dhi[f["D"]]), f, pk["tick"])
+        if ctr is not None:
+            pk["ctr"] = ctr
     fees = gross - f["usd"]
     # the page's sum from the stored rows
     ok_sum = int(abs(fill_sum(pk["ord"], fees, f["sd"] > 0) - f["usd"]) <= 0.005)
@@ -315,7 +365,7 @@ def build_fill(cd, f, with_book):
     be_px = pin * (1.0 - fees / pos)                  # the fees carrier of the page: (1 - be_px / entry) * stake = fees
     be = pin * (1.0 + fees / pos) if lg else be_px    # the true breakeven line
     ex = dict(c_t0=t0, c_n=len(pk["c"]), be_px=be_px, be=be, mfe=None if mfe is None else round(mfe, 6), mae=None if mae is None else round(mae, 6), lg=lg, ok_sum=ok_sum, ok_t=ok_t,
-              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]))
+              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr)
     win = (t_in - BK_PRE_MS, t_out + BK_POST_MS) if with_book else None
     return pk, ex, win
 
@@ -333,8 +383,11 @@ def coin_job(job):
     t_job = time.time()
     cd = CoinDays(sym)
     out, books = [], {}
+    cache, dhi = {}, {}
+    for f in fills:                                                         # the latest second any fill of a window needs: one filter per (coin, D)
+        dhi[f["D"]] = max(dhi.get(f["D"], 0), int(f["t_out"]) + BK_POST_MS + 2 * CTR_STEP_MS)
     for f in sorted(fills, key=lambda x: x["t_in"]):
-        pk, ex, win = build_fill(cd, f, True)
+        pk, ex, win = build_fill(cd, f, True, cache, dhi)
         d = os.path.join(stage, LAYERS[f["layer"]][0], "trades")
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, f"{f['i']}.json"), "w") as fh:
@@ -416,7 +469,7 @@ def main():
     for L, F in fills.items():
         for r in F.itertuples():
             by_coin.setdefault(r.coin, []).append(dict(layer=L, i=int(r.i), sym=r.coin, sd=float(r.sd), pin=float(r.price_in), pout=float(r.price_out), t_in=float(r.t_in_ms), t_out=float(r.t_out_ms),
-                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS))))
+                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms)))
     run_id = time.strftime("%Y%m%d-%H%M%S")
     stage = os.path.join(a.stage, run_id)
     os.makedirs(stage, exist_ok=True)
@@ -454,7 +507,7 @@ def main():
         n_long = sum(e["lg"] for e in ck)
         checks = dict(fills=len(rows), long=n_long, short=len(rows) - n_long, usd_sum=round(sum(x[9] for x in rows), 6), reconcile=dict(file=spec_of[L]["recon"]["file"], col=spec_of[L]["recon"]["col"], max_abs_usd=round(worst2, 9)),
                       usd_to_the_cent=int(sum(e["ok_usd"] for e in ck)), page_sum_equals_usd=int(sum(e["ok_sum"] for e in ck)), tape_print_at_entry_ms=int(sum(e["ok_t"] & 1 for e in ck)),
-                      tape_print_at_exit_ms=int(sum((e["ok_t"] >> 1) & 1 for e in ck)))
+                      tape_print_at_exit_ms=int(sum((e["ok_t"] >> 1) & 1 for e in ck)), centre_series=int(sum(e["n_ctr"] > 0 for e in ck)), centre_at_fill_equals_stored=int(sum(e["ok_ctr"] & 1 for e in ck)), centre_in_60s_before_fill_equals_stored=int(sum((e["ok_ctr"] >> 1) & 1 for e in ck)))
         idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo="2026-09-14", hi="2026-11-13", live_hi=None, live_ms=None, note=note,
                    sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS, trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC"), checks=checks)

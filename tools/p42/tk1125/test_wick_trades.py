@@ -91,3 +91,22 @@ def test_tab_texts_equal_the_app():
     block = re.search(r"const TR_RUNS[^=]*= \[(.*?)\];", app, re.S).group(1)
     got = re.findall(r"\['(wk-[a-z0-9]+)', '([^']+)'\]", block)
     assert got == [(v[0], v[1]) for v in w.LAYERS.values()]
+
+
+def test_centre_series_encoding_round_trips_and_checks_the_fill_second():
+    """TK-1125: `ctr` = first value in steps u, then differences (lib/bars.ts decodeCentre); the check compares the centre of the grid at the decision second t_in - 4 ms with the stored centre."""
+    w0 = 1_000_000_000_000
+    c = 0.02 + 0.00001 * np.sin(np.arange(7500) / 400.0) + np.arange(7500) * 1e-9
+    f = dict(t_in=w0 + 7_300_000 + 250, t_out=w0 + 7_400_000, centre=float(c[(7_300_250 - 4) // 1000]))
+    ctr, ok, n = w.centre_of_fill((w0, c), f, 1000)             # the minute-bar price step 1e-5
+    assert ok == 3 and n == len(ctr["c"])                        # equal at the fill second and (so) within the 60 s before
+    assert ctr["t0"] == w0 + ((7_300_250 - w.BK_PRE_MS) // 1000) * 1000
+    u = ctr["u"]
+    v = np.cumsum(ctr["c"]) * u                                  # decodeCentre
+    s0 = (ctr["t0"] - w0) // 1000
+    assert np.abs(v - c[s0:s0 + n]).max() <= u / 2 + 1e-15
+    f2 = dict(f, centre=f["centre"] * (1 + 1e-6))
+    assert w.centre_of_fill((w0, c), f2, 1000)[1] == 0          # a different stored centre is not "equal"
+    f3 = dict(f, centre=float(c[(7_300_250 - 4) // 1000 - 3]))
+    assert w.centre_of_fill((w0, c), f3, 1000)[1] == 2          # the centre of the touch second 3 s before
+    assert w.centre_of_fill(None, f, 1000) == (None, 0, 0)
