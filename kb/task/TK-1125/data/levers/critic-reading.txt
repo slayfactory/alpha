@@ -1,0 +1,285 @@
+A0 fills 8533 usd 16766 coins 99 episodes with fill 563
+A1 by coin: n 99 up 76 +18295 / down 23 -1529; top 3 4817, top 10 9822, top 20 13625, top 50 17675; the best 38 alone sum to the total; worst 3 -991, worst 10 -1383, worst 20 -1522; median 59.8
+coin
+SIRENUSDT      2319.0
+BRUSDT         1552.0
+TRADOORUSDT     946.0
+AKEUSDT         936.0
+FHEUSDT         849.0
+SKYAIUSDT       703.0
+ZEREBROUSDT     686.0
+ESPORTSUSDT     676.0
+BULLAUSDT       578.0
+TACUSDT         577.0
+coin
+TSTUSDT      -56.0
+NFPUSDT      -73.0
+APRUSDT     -111.0
+UAIUSDT     -264.0
+TAKEUSDT    -309.0
+POWERUSDT   -418.0
+A2 by episode: n 563 up 412 +27333 / down 151 -10567; top 3 2298, top 10 5234, top 20 8037, top 50 13963; the best 70 alone sum to the total; worst 3 -1461, worst 10 -3732, worst 20 -5824; median 13.0
+ep
+BRUSDT|16.09.2026 13:46:00         964.0
+SIRENUSDT|21.03.2026 18:42:00      757.0
+TRADOORUSDT|09.04.2026 13:06:00    577.0
+IRYSUSDT|23.10.2026 14:36:00       511.0
+AKEUSDT|13.08.2026 23:53:00        479.0
+FHEUSDT|21.01.2026 09:35:00        474.0
+TACUSDT|29.06.2026 11:23:00        403.0
+ESPORTSUSDT|21.06.2026 10:59:00    401.0
+ARIAUSDT|02.11.2026 12:55:00       362.0
+AKEUSDT|23.07.2026 20:06:00        307.0
+TACUSDT|30.04.2026 07:02:00        306.0
+BTRUSDT|07.03.2026 19:17:00        304.0
+ep
+UAIUSDT|30.07.2026 02:51:00       -298.0
+AINUSDT|02.11.2026 22:39:00       -316.0
+LABUSDT|11.05.2026 11:20:00       -322.0
+AKEUSDT|14.04.2026 06:33:00       -387.0
+UAIUSDT|07.11.2026 12:44:00       -389.0
+ARIAUSDT|09.04.2026 14:29:00      -392.0
+ESPORTSUSDT|07.06.2026 10:35:00   -491.0
+POWERUSDT|23.02.2026 17:43:00     -578.0
+A3 by month of the fill
+          fills     usd  eps  coins  to_neg
+month                                     
+2025-12      6   -11.0    3      3   -46.0
+2026-01    125  1272.0   17     10   -35.0
+2026-02    277    57.0   25     14 -1758.0
+2026-03    649  2115.0   35     22 -2610.0
+2026-04   1219  1987.0   63     31 -5398.0
+2026-05    692   527.0   68     33 -2570.0
+2026-06   1048  2478.0   76     33 -4558.0
+2026-07   1113   900.0   74     43 -5075.0
+2026-08    738  2363.0   60     39 -2289.0
+2026-09    992  2219.0   59     41 -2565.0
+2026-10   1195  2758.0   66     34 -6305.0
+2026-11    479   102.0   23     14 -2449.0
+A3b month usd without its best 3 episodes: {'2025-12': 0, '2026-01': 333, '2026-02': -421, '2026-03': 825, '2026-04': 871, '2026-05': 55, '2026-06': 1455, '2026-07': 38, '2026-08': 1399, '2026-09': 818, '2026-10': 1660, '2026-11': -540}
+B1 by rung
+       fills     usd  wins  win_usd  to_n  to_neg_usd  med_pct  le1  le1_usd
+rung                                                                       
+1      5128  5422.8  3887  24117.9  1704    -18686.4      2.9  628   3476.8
+2      1881  4799.1  1425  13172.0   745     -8370.6      3.6  221   1923.6
+3       833  2709.4   621   7202.8   357     -4491.5      4.5  110   1179.4
+4       460  2362.0   346   5010.8   213     -2648.8      5.4   61    949.1
+5       231  1472.6   173   2935.4   108     -1460.7      6.3   35    495.6
+B2 by side
+       fills     usd  coins_up
+side                         
+buy    4211  8378.0         0
+sell   4322  8388.0         0
+B3 by exit kind
+                      fills      usd      pos      neg
+exit_kind                                            
+maker at the target   5231  42413.0  42414.0     -1.0
+taker at arming        175   2071.0   2085.0    -14.0
+time-out taker        3127 -27718.0   7940.0 -35658.0
+B4 pct_from_centre of the fill (abs %), quantiles: {0.1: 0.64, 0.25: 1.56, 0.5: 3.37, 0.75: 6.45, 0.9: 11.41}
+                 fills     usd  to_neg  le1_usd
+pct_from_centre                                
+(0.0, 0.5]         647   189.0 -1869.0    343.0
+(0.5, 1.0]         743   536.0 -1698.0    298.0
+(1.0, 2.0]        1328  1134.0 -3522.0    636.0
+(2.0, 3.0]        1149  1775.0 -3223.0    625.0
+(3.0, 5.0]        1713  2391.0 -6983.0   1639.0
+(5.0, 10.0]       1880  5201.0 -9764.0   2573.0
+(10.0, 100.0]     1063  4884.0 -8599.0   1909.0
+C1 fills by the time from the NEAREST catalogue wick extreme of the coin (either side)
+                   fills     usd  same_side  wins   to_neg  coins  eps
+wb                                                                   
+> 1 h before        833  1666.0        473   624  -3013.0     48  117
+10-60 min before    144    41.0        106   104   -631.0     20   32
+1-10 min before     236  -457.0        143   190  -1967.0     20   37
+2-60 s before       123   771.0        114   106   -510.0     23   39
+within 2 s          272  3533.0        266   257   -249.0     38   71
+2-60 s after         99   312.0         71    70   -437.0     29   42
+1-10 min after      302   760.0        162   236  -1836.0     48   89
+10-60 min after     279  2144.0        154   233   -475.0     57  102
+1-6 h after        2301  4541.0       1268  1740  -8150.0     91  372
+> 6 h after        3944  3454.0       2043  2892 -18390.0     78  350
+C2 fills within 60 s of a catalogue wick extreme: 494 usd 4616 (same side 451 usd 4011; other side 43 usd 605); within 10 min: 1032 usd 4920; farther than 10 min: 7501 usd 11846; farther than 1 h: 7078 usd 9661
+C3 far (> 10 min) fills by rung
+       fills     usd
+rung               
+1      4752  4737.0
+2      1621  3447.0
+3       636  1368.0
+4       334  1284.0
+5       158  1010.0
+C3b near (<= 60 s) fills by rung
+       fills     usd  le1
+rung                    
+1       151   844.0   30
+2       127  1256.0   28
+3       104  1210.0   25
+4        71   793.0   18
+5        41   514.0   10
+C4 coins: far-from-wick money up 69 / down 27; at-the-wick (<= 10 min) money up 45 / down 16 of 61 coins with such a fill
+C4b episodes: far up 396 / down 143; at the wick up 109 / down 43
+C5 return time of the wins, at the wick (<= 60 s) vs far (> 10 min):
+  <= 60 s of a wick: wins 433 +5813; <= 1 s 110 +1127; 1-10 s 69 +621; 10-600 s 200 +3239; at the time-out 54 +827; tails (time-out < 0) 60 -1196
+  > 10 min from a wick: wins 5593 +42519; <= 1 s 834 +6538; 1-10 s 660 +4033; 10-600 s 3127 +25287; at the time-out 972 +6661; tails (time-out < 0) 1892 -30660
+D1 per episode, money that exists only because of the hold beyond 10 s (slow maker wins + time-out exits above zero + time-out exits below zero): episodes 563; hold part > 0 on 351 (+17600), < 0 on 184 (-13979), = 0 on 28; sum slow wins +31339, time-out above zero +7940, time-out below zero -35658, fast (<= 10 s) part 13145
+D1b episodes with a tail money (time-out < 0): 381; of them with slow wins too: 282; episodes with slow wins and no time-out loss: 113 (+3293); fast part alone > 0 on 289 episodes
+D1c the 10 episodes with the largest time-out loss:
+                                    usd  fills  to_pos  to_neg   slow   fast   hold
+ep                                                                                
+ARIAUSDT|09.04.2026 14:29:00    -392.0    137   115.0 -1382.0  774.0  102.0 -494.0
+NFPUSDT|30.06.2026 02:35:00     -180.0     76   247.0  -968.0  529.0   11.0 -191.0
+ESPORTSUSDT|16.06.2026 13:37:00 -266.0     52   106.0  -885.0  497.0   17.0 -282.0
+UAIUSDT|07.11.2026 12:44:00     -389.0     34   248.0  -878.0  167.0   74.0 -463.0
+AINUSDT|03.10.2026 18:28:00      112.0    100     1.0  -849.0  448.0  512.0 -400.0
+POWERUSDT|23.02.2026 17:43:00   -578.0     35     0.0  -745.0  149.0   18.0 -596.0
+ESPORTSUSDT|07.06.2026 10:35:00 -491.0     51    85.0  -732.0  157.0    0.0 -491.0
+AGTUSDT|22.10.2026 10:46:00      301.0     66     6.0  -643.0  307.0  631.0 -330.0
+AINUSDT|02.11.2026 22:39:00     -316.0     91    34.0  -640.0  184.0  106.0 -422.0
+QUSDT|16.10.2026 07:57:00        187.0    127    12.0  -611.0  360.0  426.0 -239.0
+D1d time-out loss -35658: the worst 10 episodes -8334, 20 -13203, 50 -21863, 100 -29197
+D2 per coin: the hold part (beyond 10 s) > 0 on 66 coins (+9384), < 0 on 32 (-5763); fast part > 0 on 68 coins, sum 13145; coins where >= half of the wins return within 1 s: 12 of 99; coins with fast > hold: 55
+E1 exit rules: per episode and per coin (rule - base), split by the sign of the base episode
+  26-exit_at_1_s_if_not_back-episodes.csv: eps changed 739; better 237 +11765 / worse 502 -32153; on base-up episodes -27487 (399), on base-down/zero 7099 (340); coins better 28 +2372 / worse 84 -22760; coins up under the rule 48 / down 55; rule fills 22300 vs base 8512; episodes with rule_fills = 0 and base fills: 147 (base 4058); episodes with base_fills = 0 and rule fills: 189 (rule -839)
+  27-exit_at_3_s_if_not_back-episodes.csv: eps changed 741; better 260 +12050 / worse 481 -28827; on base-up episodes -24595 (398), on base-down/zero 7818 (343); coins better 32 +2274 / worse 84 -19051; coins up under the rule 54 / down 60; rule fills 20574 vs base 8502; episodes with rule_fills = 0 and base fills: 118 (base 2345); episodes with base_fills = 0 and rule fills: 192 (rule 168)
+  28-exit_at_10_s_if_not_back-episodes.csv: eps changed 754; better 298 +14762 / worse 456 -25775; on base-up episodes -19748 (397), on base-down/zero 8735 (357); coins better 39 +4435 / worse 74 -15449; coins up under the rule 74 / down 37; rule fills 19067 vs base 8485; episodes with rule_fills = 0 and base fills: 72 (base 1410); episodes with base_fills = 0 and rule fills: 207 (rule 600)
+  29-exit_at_30_s_if_not_back-episodes.csv: eps changed 693; better 310 +16313 / worse 383 -20099; on base-up episodes -15363 (389), on base-down/zero 11577 (304); coins better 53 +5876 / worse 60 -9662; coins up under the rule 84 / down 26; rule fills 14295 vs base 8464; episodes with rule_fills = 0 and base fills: 58 (base 90); episodes with base_fills = 0 and rule fills: 153 (rule 2637)
+  30-exit_at_the_coins_own_p50_return_time-episodes.csv: eps changed 701; better 222 +12693 / worse 479 -31783; on base-up episodes -26380 (397), on base-down/zero 7291 (304); coins better 27 +2237 / worse 75 -21327; coins up under the rule 48 / down 49; rule fills 22616 vs base 8501; episodes with rule_fills = 0 and base fills: 99 (base 1009); episodes with base_fills = 0 and rule fills: 153 (rule -1021)
+  31-exit_at_the_coins_own_p90_return_time-episodes.csv: eps changed 696; better 276 +14908 / worse 420 -25736; on base-up episodes -20714 (393), on base-down/zero 9886 (303); coins better 38 +3176 / worse 64 -14005; coins up under the rule 65 / down 34; rule fills 17939 vs base 8470; episodes with rule_fills = 0 and base fills: 66 (base 1550); episodes with base_fills = 0 and rule fills: 152 (rule 1307)
+  32-price_stop_1_x_the_wick_depth_past_the_fill-episodes.csv: eps changed 560; better 172 +7392 / worse 388 -51957; on base-up episodes -29503 (339), on base-down/zero -15062 (221); coins better 28 +1394 / worse 77 -45959; coins up under the rule 53 / down 48; rule fills 11682 vs base 8189; episodes with rule_fills = 0 and base fills: 72 (base 2643); episodes with base_fills = 0 and rule fills: 86 (rule -3023)
+  33-price_stop_2_x_the_wick_depth_past_the_fill-episodes.csv: eps changed 456; better 144 +5467 / worse 312 -49886; on base-up episodes -32630 (266), on base-down/zero -11789 (190); coins better 20 +1443 / worse 76 -45862; coins up under the rule 43 / down 47; rule fills 9596 vs base 7563; episodes with rule_fills = 0 and base fills: 54 (base 1793); episodes with base_fills = 0 and rule fills: 72 (rule -3333)
+  38-base_(600-s_time-out)_+_the_side_stands_aside_after_a_bre: eps changed 315; better 115 +8153 / worse 200 -9702; on base-up episodes -5209 (183), on base-down/zero 3661 (132); coins better 32 +5011 / worse 54 -6560; coins up under the rule 56 / down 28; rule fills 7509 vs base 6512; episodes with rule_fills = 0 and base fills: 16 (base 709); episodes with base_fills = 0 and rule fills: 58 (rule 1474)
+  39-exit_at_1_s_if_not_back_+_the_side_stands_aside_after_a_b: eps changed 913; better 385 +15840 / worse 528 -26733; on base-up episodes -23532 (402), on base-down/zero 12638 (511); coins better 40 +4722 / worse 83 -15616; coins up under the rule 75 / down 46; rule fills 7926 vs base 8520; episodes with rule_fills = 0 and base fills: 73 (base 2116); episodes with base_fills = 0 and rule fills: 360 (rule 2253)
+  40-exit_at_3_s_if_not_back_+_the_side_stands_aside_after_a_b: eps changed 912; better 406 +16290 / worse 506 -26993; on base-up episodes -23842 (398), on base-down/zero 13139 (514); coins better 47 +4696 / worse 77 -15399; coins up under the rule 76 / down 46; rule fills 8506 vs base 8505; episodes with rule_fills = 0 and base fills: 69 (base 1576); episodes with base_fills = 0 and rule fills: 363 (rule 2834)
+  41-exit_at_10_s_if_not_back_+_the_side_stands_aside_after_a_: eps changed 890; better 408 +17810 / worse 482 -25402; on base-up episodes -21276 (400), on base-down/zero 13683 (490); coins better 51 +6635 / worse 75 -14228; coins up under the rule 83 / down 38; rule fills 9405 vs base 8495; episodes with rule_fills = 0 and base fills: 75 (base 1538); episodes with base_fills = 0 and rule fills: 340 (rule 3246)
+  42-exit_at_30_s_if_not_back_+_the_side_stands_aside_after_a_: eps changed 833; better 385 +18943 / worse 448 -24229; on base-up episodes -18746 (396), on base-down/zero 13460 (437); coins better 49 +7144 / worse 74 -12430; coins up under the rule 82 / down 34; rule fills 9703 vs base 8477; episodes with rule_fills = 0 and base fills: 76 (base 1333); episodes with base_fills = 0 and rule fills: 286 (rule 3493)
+  43-exit_at_the_coins_own_p50_return_time_+_the_side_stands_a: eps changed 830; better 348 +16206 / worse 482 -25850; on base-up episodes -22355 (402), on base-down/zero 12711 (428); coins better 41 +4816 / worse 74 -14460; coins up under the rule 72 / down 39; rule fills 7881 vs base 8521; episodes with rule_fills = 0 and base fills: 46 (base 1489); episodes with base_fills = 0 and rule fills: 277 (rule 2228)
+  44-exit_at_the_coins_own_p90_return_time_+_the_side_stands_a: eps changed 810; better 351 +17771 / worse 459 -25737; on base-up episodes -20968 (398), on base-down/zero 13002 (412); coins better 44 +6205 / worse 72 -14171; coins up under the rule 73 / down 40; rule fills 9605 vs base 8490; episodes with rule_fills = 0 and base fills: 46 (base 1096); episodes with base_fills = 0 and rule fills: 261 (rule 2499)
+  45-price_stop_1_x_the_wick_depth_past_the_fill_+_the_side_st: eps changed 687; better 270 +13249 / worse 417 -26687; on base-up episodes -20665 (343), on base-down/zero 7228 (344); coins better 39 +3697 / worse 78 -17135; coins up under the rule 58 / down 45; rule fills 8020 vs base 8262; episodes with rule_fills = 0 and base fills: 101 (base 1989); episodes with base_fills = 0 and rule fills: 207 (rule 974)
+  46-price_stop_2_x_the_wick_depth_past_the_fill_+_the_side_st: eps changed 570; better 221 +11767 / worse 349 -24294; on base-up episodes -17024 (288), on base-down/zero 4497 (282); coins better 35 +3851 / worse 74 -16378; coins up under the rule 53 / down 44; rule fills 7461 vs base 7860; episodes with rule_fills = 0 and base fills: 95 (base 1608); episodes with base_fills = 0 and rule fills: 157 (rule -658)
+E2 same-fill per coin (changed fills)
+  31-exit_at_the_coins_own_p90_return_time-fills-cha: rows 19568; same fill 5217 delta -6218 (base tails 19763 on 980, base wins -26725 on 3709); not same: base only 2441 usd 4971; rule only 11910 usd 361
+    per coin, same fills only: net > 0 on 32 coins (+3230), < 0 on 62 (-9448); coins where the tails cut exceed the wins lost: 28 of 94
+    same fills by rung: {1: {'n': 3056, 'net': -2245.0, 'tails': 10004.0, 'wins': -12580.0}, 2: {'n': 1193, 'net': -2021.0, 'tails': 4529.0, 'wins': -6748.0}, 3: {'n': 539, 'net': -843.0, 'tails': 2602.0, 'wins': -3566.0}, 4: {'n': 291, 'net': -625.0, 'tails': 1670.0, 'wins': -2352.0}, 5: {'n': 138, 'net': -484.0, 'tails': 958.0, 'wins': -1479.0}}
+    coin p50 s over windows: at the 1-s floor 1576 of 2906, median 1.0, p90 of it 4.3; coin p90 s: median 10.5, quartiles 7.0 / 15.5, at 600 s (no rule) 0, at the floor 18
+  38-base_(600-s_time-out)_+_the_side_stands_aside_a: rows 6276; same fill 649 delta 177 (base tails 1372 on 56, base wins -1362 on 545); not same: base only 2315 usd 5724; rule only 3312 usd 3998
+    per coin, same fills only: net > 0 on 18 coins (+563), < 0 on 12 (-386); coins where the tails cut exceed the wins lost: 14 of 30
+    same fills by rung: {1: {'n': 438, 'net': 119.0, 'tails': 999.0, 'wins': -1023.0}, 2: {'n': 140, 'net': 120.0, 'tails': 261.0, 'wins': -182.0}, 3: {'n': 46, 'net': -37.0, 'tails': 67.0, 'wins': -86.0}, 4: {'n': 21, 'net': -13.0, 'tails': 45.0, 'wins': -58.0}, 5: {'n': 4, 'net': -12.0, 'tails': 0.0, 'wins': -12.0}}
+    coin p50 s over windows: at the 1-s floor 518 of 1191, median 1.8, p90 of it 6.0; coin p90 s: median 12.5, quartiles 8.7 / 18.9, at 600 s (no rule) 0, at the floor 1
+  39-exit_at_1_s_if_not_back_+_the_side_stands_aside: rows 13445; same fill 2285 delta -1968 (base tails 9022 on 452, base wins -11329 on 1606); not same: base only 5877 usd 12109; rule only 5283 usd 3183
+    per coin, same fills only: net > 0 on 32 coins (+2582), < 0 on 50 (-4550); coins where the tails cut exceed the wins lost: 31 of 82
+    same fills by rung: {1: {'n': 1598, 'net': -788.0, 'tails': 6320.0, 'wins': -7357.0}, 2: {'n': 419, 'net': -733.0, 'tails': 1387.0, 'wins': -2177.0}, 3: {'n': 159, 'net': -175.0, 'tails': 746.0, 'wins': -932.0}, 4: {'n': 70, 'net': -147.0, 'tails': 347.0, 'wins': -512.0}, 5: {'n': 39, 'net': -123.0, 'tails': 222.0, 'wins': -351.0}}
+    coin p50 s over windows: at the 1-s floor 2037 of 4072, median 1.0, p90 of it 4.4; coin p90 s: median 11.6, quartiles 7.3 / 16.8, at 600 s (no rule) 0, at the floor 22
+  44-exit_at_the_coins_own_p90_return_time_+_the_sid: rows 13962; same fill 2881 delta -1876 (base tails 10406 on 587, base wins -12703 on 1997); not same: base only 4983 usd 10195; rule only 6098 usd 4105
+    per coin, same fills only: net > 0 on 40 coins (+3968), < 0 on 53 (-5844); coins where the tails cut exceed the wins lost: 40 of 93
+    same fills by rung: {1: {'n': 1841, 'net': -1152.0, 'tails': 6276.0, 'wins': -7656.0}, 2: {'n': 598, 'net': -572.0, 'tails': 2043.0, 'wins': -2703.0}, 3: {'n': 265, 'net': -123.0, 'tails': 1195.0, 'wins': -1359.0}, 4: {'n': 119, 'net': 18.0, 'tails': 627.0, 'wins': -670.0}, 5: {'n': 58, 'net': -46.0, 'tails': 264.0, 'wins': -314.0}}
+    coin p50 s over windows: at the 1-s floor 1785 of 3739, median 1.1, p90 of it 4.7; coin p90 s: median 11.7, quartiles 7.4 / 16.8, at 600 s (no rule) 0, at the floor 20
+
+X1 fills within 2 s of a catalogue wick extreme (the limit at the wick itself)
+  fills 272 usd 3533 coins 38 (up 36 / down 2) episodes 71 (up 69 / down 2); same side 266; before the extreme 194 at / after 78
+  wins 257 +3782: <= 1 s 81 +981; 1-10 s 38 +385; 10-60 s 63 +1213; 60-600 s 37 +598; at the time-out 38 +604; losses 15 -249
+  by rung: {1: {'n': 77, 'usd': 753.0}, 2: {'n': 69, 'usd': 753.0}, 3: {'n': 60, 'usd': 871.0}, 4: {'n': 43, 'usd': 708.0}, 5: {'n': 23, 'usd': 448.0}}
+  by month: {'2026-01': 306.0, '2026-02': 14.0, '2026-03': 349.0, '2026-04': 231.0, '2026-05': 135.0, '2026-06': 467.0, '2026-07': 552.0, '2026-08': 336.0, '2026-09': 247.0, '2026-10': 719.0, '2026-11': 179.0}
+  best 3 coins {'ESPORTSUSDT': 594.0, 'PTBUSDT': 379.0, 'UAIUSDT': 322.0} = 1295; best 10 2621
+  episodes with a fill within 60 s of a wick: 102 of 563, money of those fills 4616
+X2 hours since the last catalogue wick extreme BEFORE the fill
+          fills     usd    tails  coins  eps  eps_up
+since                                               
+<= 2 s       45   826.0      0.0     15   18       0
+2-60 s      102   334.0   -437.0     29   43       0
+1-60 min    650  3589.0  -2457.0     67  156       0
+1-3 h      1377  3298.0  -4232.0     88  299       0
+3-6 h      1343  1796.0  -5328.0     77  254       0
+6-12 h     2025  2715.0  -9642.0     74  275       0
+12-24 h    2988  4210.0 -13555.0     76  309       0
+> 24 h        3    -2.0     -6.0      2    2       0
+  since the last wick <= 1 h: fills 797 usd 4749; coins up 54 / down 15; episodes up 134 / down 36; months up 10 / down 1; best 3 coins 1163
+  since the last wick 1-6 h: fills 2720 usd 5094; coins up 66 / down 27; episodes up 290 / down 99; months up 10 / down 2; best 3 coins 1939
+  since the last wick 6-24 h: fills 5013 usd 6925; coins up 57 / down 24; episodes up 275 / down 110; months up 9 / down 3; best 3 coins 2660
+  since the last wick > 24 h: fills 3 usd -2; coins up 1 / down 1; episodes up 1 / down 1; months up 1 / down 1; best 3 coins -2
+X3 stops against the coin's own ladder (rung depths in sigma of the fill's window), one row per window
+  windows 2174; median rung depths in sigma [17.0, 25.9, 37.2, 50.9, 67.1]; sigma in bps of the centre median 13.1; rung 1 in % of the centre median 2.17, rung 5 9.03
+  hard stop 4 sigma past the fill: above (inside) rung 2 on 1891 windows for rung 1; rung-1 stop inside the ladder (shallower than rung 5) on 2174 of 2174; rung-3 stop inside the ladder on 2162
+  hard stop 8 sigma past the fill: above (inside) rung 2 on 1186 windows for rung 1; rung-1 stop inside the ladder (shallower than rung 5) on 2174 of 2174; rung-3 stop inside the ladder on 2100
+  hard stop 16 sigma past the fill: above (inside) rung 2 on 249 windows for rung 1; rung-1 stop inside the ladder (shallower than rung 5) on 2160 of 2174; rung-3 stop inside the ladder on 1933
+  price stop 1 x the fill's distance: rung-1 stop shallower than rung 5 on 2132 of 2174 windows, shallower than rung 3 on 1325; rung-2 stop shallower than rung 5 on 1807
+  price stop 2 x the fill's distance: rung-1 stop shallower than rung 5 on 1710 of 2174 windows, shallower than rung 3 on 449; rung-2 stop shallower than rung 5 on 751
+  the moving gate of item 4 (60-s range >= 30 / 60 sigma): rung 1 is shallower than 30 sigma on 2103 of 2174 windows, rung 5 shallower than 30 sigma on 17; rung 1 shallower than 60 sigma on 2174, rung 5 on 668
+X4 same-fill delta of the stored rules by the distance of the fill to the nearest catalogue wick
+  31-exit_at_the_coins_own_p90_return_time-fills-cha | <= 2 s of a wick: same fills changed 123; base tails 4 delta +21; base wins 118 delta -934 (became <= 0: 16); net -912
+  31-exit_at_the_coins_own_p90_return_time-fills-cha | 2-60 s: same fills changed 129; base tails 21 delta +295; base wins 104 delta -1839 (became <= 0: 62); net -1516
+  31-exit_at_the_coins_own_p90_return_time-fills-cha | 1-10 min: same fills changed 298; base tails 67 delta +2588; base wins 217 delta -2452 (became <= 0: 81); net 155
+  31-exit_at_the_coins_own_p90_return_time-fills-cha | > 10 min: same fills changed 4667; base tails 888 delta +16860; base wins 3270 delta -21499 (became <= 0: 1199); net -3945
+    rule-only fills: 11910 usd 361; of them within 60 s after a same-rung rule exit: not in the table; by wick distance <= 60 s 484 usd 823, > 10 min 10685 usd -39
+    base-only fills: 2441 usd 4971; windows with base-only fills and NO rule fill at all (the variant moved to stand aside or to a variant that did not fill): 324 windows, 1357 fills usd 3297
+  38-base_(600-s_time-out)_+_the_side_stands_aside_a | <= 2 s of a wick: same fills changed 16; base tails 0 delta +0; base wins 16 delta -74 (became <= 0: 0); net -74
+  38-base_(600-s_time-out)_+_the_side_stands_aside_a | 2-60 s: same fills changed 5; base tails 0 delta +0; base wins 5 delta -47 (became <= 0: 0); net -47
+  38-base_(600-s_time-out)_+_the_side_stands_aside_a | 1-10 min: same fills changed 21; base tails 2 delta +51; base wins 19 delta -46 (became <= 0: 0); net 5
+  38-base_(600-s_time-out)_+_the_side_stands_aside_a | > 10 min: same fills changed 607; base tails 54 delta +1321; base wins 505 delta -1194 (became <= 0: 28); net 293
+    rule-only fills: 3312 usd 3998; of them within 60 s after a same-rung rule exit: not in the table; by wick distance <= 60 s 117 usd 1360, > 10 min 3057 usd 1822
+    base-only fills: 2315 usd 5724; windows with base-only fills and NO rule fill at all (the variant moved to stand aside or to a variant that did not fill): 347 windows, 1124 fills usd 3730
+  39-exit_at_1_s_if_not_back_+_the_side_stands_aside | <= 2 s of a wick: same fills changed 70; base tails 9 delta +210; base wins 57 delta -560 (became <= 0: 20); net -354
+  39-exit_at_1_s_if_not_back_+_the_side_stands_aside | 2-60 s: same fills changed 72; base tails 16 delta +426; base wins 52 delta -694 (became <= 0: 32); net -245
+  39-exit_at_1_s_if_not_back_+_the_side_stands_aside | 1-10 min: same fills changed 99; base tails 25 delta +1093; base wins 70 delta -741 (became <= 0: 41); net 358
+  39-exit_at_1_s_if_not_back_+_the_side_stands_aside | > 10 min: same fills changed 2044; base tails 402 delta +7294; base wins 1427 delta -9334 (became <= 0: 512); net -1727
+    rule-only fills: 5283 usd 3183; of them within 60 s after a same-rung rule exit: not in the table; by wick distance <= 60 s 236 usd 457, > 10 min 4886 usd 2533
+    base-only fills: 5877 usd 12109; windows with base-only fills and NO rule fill at all (the variant moved to stand aside or to a variant that did not fill): 430 windows, 1631 fills usd 3594
+  44-exit_at_the_coins_own_p90_return_time_+_the_sid | <= 2 s of a wick: same fills changed 72; base tails 9 delta +225; base wins 59 delta -435 (became <= 0: 8); net -206
+  44-exit_at_the_coins_own_p90_return_time_+_the_sid | 2-60 s: same fills changed 91; base tails 24 delta +233; base wins 61 delta -863 (became <= 0: 37); net -621
+  44-exit_at_the_coins_own_p90_return_time_+_the_sid | 1-10 min: same fills changed 163; base tails 38 delta +1147; base wins 116 delta -907 (became <= 0: 42); net 254
+  44-exit_at_the_coins_own_p90_return_time_+_the_sid | > 10 min: same fills changed 2555; base tails 516 delta +8802; base wins 1761 delta -10499 (became <= 0: 575); net -1303
+    rule-only fills: 6098 usd 4105; of them within 60 s after a same-rung rule exit: not in the table; by wick distance <= 60 s 251 usd 1196, > 10 min 5648 usd 3011
+    base-only fills: 4983 usd 10195; windows with base-only fills and NO rule fill at all (the variant moved to stand aside or to a variant that did not fill): 217 windows, 1023 fills usd 3017
+X5 does a coin keep its sign under a clock rule (delta of its changed episodes, earlier half against later half, coins with >= 4 changed episodes)
+  rule 26: coins 68: better in both halves 6, better then worse 9, worse then better 7, worse in both 46; of the coins better in the earlier half the later half is better on 6 of 15, of the coins worse earlier on 7 of 53
+  rule 28: coins 68: better in both halves 8, better then worse 15, worse then better 14, worse in both 31; of the coins better in the earlier half the later half is better on 8 of 23, of the coins worse earlier on 14 of 45
+  rule 29: coins 66: better in both halves 12, better then worse 17, worse then better 17, worse in both 20; of the coins better in the earlier half the later half is better on 12 of 29, of the coins worse earlier on 17 of 37
+  rule 31: coins 64: better in both halves 5, better then worse 16, worse then better 19, worse in both 24; of the coins better in the earlier half the later half is better on 5 of 21, of the coins worse earlier on 19 of 43
+  rule 39: coins 76: better in both halves 11, better then worse 17, worse then better 17, worse in both 31; of the coins better in the earlier half the later half is better on 11 of 28, of the coins worse earlier on 17 of 48
+  rule 44: coins 69: better in both halves 12, better then worse 15, worse then better 19, worse in both 23; of the coins better in the earlier half the later half is better on 12 of 27, of the coins worse earlier on 19 of 42
+X6 every lever row: the delta in the changed episodes whose fill COUNT is the same against those whose fill set changed (the variant of the window re-chosen on the lever's history money, or re-entries)
+  01-exit_to_the_centre-episodes.csv       changed eps  296 delta    -3245 | same fill count  121 eps      521 | other  175 eps    -3766 | fills only in the base  47 eps    -348 | only under the lever   1 eps       4 | fills 5180 -> 3519
+  02-exit_half_way-episodes.csv            changed eps  281 delta      543 | same fill count  132 eps    -1087 | other  149 eps     1630 | fills only in the base  27 eps    -561 | only under the lever   0 eps       0 | fills 4765 -> 4959
+  03-exit_fixed_50_bps-episodes.csv        changed eps  604 delta      317 | same fill count  119 eps     -190 | other  485 eps      507 | fills only in the base  46 eps    -826 | only under the lever  49 eps     374 | fills 8517 -> 15032
+  04-exit_fixed_100_bps-episodes.csv       changed eps  568 delta     1677 | same fill count  188 eps     -700 | other  380 eps     2376 | fills only in the base  41 eps   -1234 | only under the lever  28 eps     572 | fills 8494 -> 10727
+  05-exit_fixed_200_bps-episodes.csv       changed eps  541 delta     1218 | same fill count  241 eps     -549 | other  300 eps     1767 | fills only in the base  48 eps    -259 | only under the lever  28 eps     811 | fills 8425 -> 8709
+  06-time-out_30_s-episodes.csv            changed eps  704 delta    -2876 | same fill count  147 eps    -1111 | other  557 eps    -1765 | fills only in the base  60 eps    -272 | only under the lever 164 eps    3099 | fills 8464 -> 14551
+  07-time-out_120_s-episodes.csv           changed eps  627 delta     -630 | same fill count  258 eps    -1160 | other  369 eps      529 | fills only in the base  37 eps     195 | only under the lever 108 eps    2369 | fills 8404 -> 11142
+  08-exit_target_on_the_live_centre-episod changed eps  610 delta     -723 | same fill count  324 eps    -1853 | other  286 eps     1130 | fills only in the base  27 eps    -370 | only under the lever  61 eps    1150 | fills 8492 -> 9962
+  09-hard_stop_4_sigma-episodes.csv        changed eps  728 delta   -26048 | same fill count   42 eps     -225 | other  686 eps   -25824 | fills only in the base 154 eps   -3160 | only under the lever 174 eps   -2660 | fills 8518 -> 21464
+  10-hard_stop_8_sigma-episodes.csv        changed eps  723 delta   -23732 | same fill count   78 eps     -158 | other  645 eps   -23574 | fills only in the base 118 eps   -1901 | only under the lever 177 eps    -905 | fills 8504 -> 16703
+  11-hard_stop_16_sigma-episodes.csv       changed eps  673 delta   -35517 | same fill count  102 eps     -900 | other  571 eps   -34617 | fills only in the base 103 eps   -2185 | only under the lever 158 eps   -3341 | fills 8374 -> 13582
+  12-far_side_off_in_a_run-episodes.csv    changed eps  565 delta    -5133 | same fill count   46 eps      136 | other  519 eps    -5270 | fills only in the base  85 eps    -986 | only under the lever 110 eps    1373 | fills 8036 -> 6965
+  13-ladder_x0.75-episodes.csv             changed eps  667 delta     3449 | same fill count   22 eps      169 | other  645 eps     3280 | fills only in the base  53 eps   -1168 | only under the lever 104 eps    1432 | fills 8533 -> 14135
+  14-ladder_x1.25-episodes.csv             changed eps  610 delta    -2434 | same fill count   37 eps      101 | other  573 eps    -2535 | fills only in the base  89 eps    -563 | only under the lever  49 eps    1037 | fills 8527 -> 5642
+  15-ladder_x1.5-episodes.csv              changed eps  639 delta    -6035 | same fill count   14 eps       82 | other  625 eps    -6116 | fills only in the base 173 eps   -2284 | only under the lever  78 eps     678 | fills 8527 -> 3961
+  16-deepest_3_rungs_only-episodes.csv     changed eps  611 delta   -10752 | same fill count    1 eps       92 | other  610 eps   -10843 | fills only in the base 277 eps   -3863 | only under the lever  50 eps    -241 | fills 8529 -> 1742
+  17-shallowest_3_rungs_only-episodes.csv  changed eps  350 delta    -5164 | same fill count   60 eps     -119 | other  290 eps    -5044 | fills only in the base  49 eps    -337 | only under the lever  17 eps     880 | fills 6942 -> 5745
+  18-cancel-and-exit_50_ms-episodes.csv    changed eps  545 delta   -20333 | same fill count   83 eps     -913 | other  462 eps   -19420 | fills only in the base  75 eps   -1601 | only under the lever  36 eps    -149 | fills 8389 -> 11824
+  19-cancel-and-exit_200_ms-episodes.csv   changed eps  565 delta   -16872 | same fill count   79 eps     -197 | other  486 eps   -16675 | fills only in the base  58 eps   -1009 | only under the lever  68 eps    -401 | fills 8351 -> 12435
+  20-cancel-and-exit_1000_ms-episodes.csv  changed eps  564 delta    -9346 | same fill count   59 eps     -535 | other  505 eps    -8811 | fills only in the base  36 eps    -514 | only under the lever  96 eps     366 | fills 8283 -> 13028
+  21-reaction_turn_10_pct-episodes.csv    changed eps  204 delta      788 | same fill count  152 eps      161 | other   52 eps      627 | fills only in the base   8 eps     -78 | only under the lever   2 eps      66 | fills 3612 -> 3536
+  22-reaction_turn_50_pct-episodes.csv    changed eps  369 delta    -2076 | same fill count  129 eps     -824 | other  240 eps    -1251 | fills only in the base   5 eps     -60 | only under the lever  96 eps    -684 | fills 5034 -> 6662
+  23-reaction_volume_repeat-episodes.csv  changed eps  307 delta    -1822 | same fill count   96 eps      227 | other  211 eps    -2049 | fills only in the base  39 eps    -572 | only under the lever  38 eps      70 | fills 4926 -> 4431
+  24-reaction_tape_decay-episodes.csv     changed eps  258 delta      839 | same fill count  153 eps      336 | other  105 eps      503 | fills only in the base  10 eps     -86 | only under the lever  12 eps    1228 | fills 4174 -> 4133
+  25-latency_2_ms-episodes.csv             changed eps  384 delta     8045 | same fill count  162 eps       46 | other  222 eps     7999 | fills only in the base  10 eps    -170 | only under the lever  20 eps    1335 | fills 7377 -> 8760
+  26-exit_at_1_s_if_not_back-episodes.csv  changed eps  739 delta   -20388 | same fill count   58 eps     -524 | other  681 eps   -19864 | fills only in the base 147 eps   -4058 | only under the lever 189 eps    -839 | fills 8512 -> 22300
+  27-exit_at_3_s_if_not_back-episodes.csv  changed eps  741 delta   -16777 | same fill count   81 eps     -632 | other  660 eps   -16145 | fills only in the base 118 eps   -2345 | only under the lever 192 eps     168 | fills 8502 -> 20574
+  28-exit_at_10_s_if_not_back-episodes.csv changed eps  754 delta   -11013 | same fill count  103 eps     -513 | other  651 eps   -10500 | fills only in the base  72 eps   -1410 | only under the lever 207 eps     600 | fills 8485 -> 19067
+  29-exit_at_30_s_if_not_back-episodes.csv changed eps  693 delta    -3786 | same fill count  151 eps     -769 | other  542 eps    -3017 | fills only in the base  58 eps     -90 | only under the lever 153 eps    2637 | fills 8464 -> 14295
+  30-exit_at_the_coin's_own_p50_return_tim changed eps  701 delta   -19089 | same fill count   72 eps     -627 | other  629 eps   -18462 | fills only in the base  99 eps   -1009 | only under the lever 153 eps   -1021 | fills 8501 -> 22616
+  31-exit_at_the_coin's_own_p90_return_tim changed eps  696 delta   -10828 | same fill count  113 eps     -544 | other  583 eps   -10284 | fills only in the base  66 eps   -1550 | only under the lever 152 eps    1307 | fills 8470 -> 17939
+  32-price_stop_1_x_the_wick_depth_past_th changed eps  561 delta   -44565 | same fill count  123 eps     -459 | other  438 eps   -44106 | fills only in the base  72 eps   -2643 | only under the lever  87 eps   -3023 | fills 8189 -> 11691
+  33-price_stop_2_x_the_wick_depth_past_th changed eps  456 delta   -44419 | same fill count  113 eps     -612 | other  343 eps   -43807 | fills only in the base  54 eps   -1793 | only under the lever  72 eps   -3333 | fills 7563 -> 9596
+  34-size_A_x2-episodes.csv                changed eps   53 delta     1520 | same fill count   53 eps     1520 | other    0 eps        0 | fills only in the base   0 eps       0 | only under the lever   0 eps       0 | fills 502 -> 502
+  35-size_B_x0.5-episodes.csv              changed eps    0 delta        0 | same fill count    0 eps        0 | other    0 eps        0 | fills only in the base   0 eps       0 | only under the lever   0 eps       0 | fills 0 -> 0
+  36-size_B_x0-episodes.csv                changed eps    0 delta        0 | same fill count    0 eps        0 | other    0 eps        0 | fills only in the base   0 eps       0 | only under the lever   0 eps       0 | fills 0 -> 0
+  37-first_fill_of_an_episode_only-episode changed eps  496 delta   -15625 | same fill count    0 eps        0 | other  496 eps   -15625 | fills only in the base   0 eps       0 | only under the lever   0 eps       0 | fills 8466 -> 496
+  38-base_(600-s_time-out)_+_the_side_stan changed eps  315 delta    -1549 | same fill count   35 eps       46 | other  280 eps    -1595 | fills only in the base  16 eps    -709 | only under the lever  58 eps    1474 | fills 6512 -> 7509
+  39-exit_at_1_s_if_not_back_+_the_side_st changed eps  913 delta   -10894 | same fill count  132 eps    -1272 | other  781 eps    -9621 | fills only in the base  73 eps   -2116 | only under the lever 360 eps    2253 | fills 8520 -> 7926
+  40-exit_at_3_s_if_not_back_+_the_side_st changed eps  912 delta   -10703 | same fill count  142 eps     -435 | other  770 eps   -10268 | fills only in the base  69 eps   -1576 | only under the lever 363 eps    2834 | fills 8505 -> 8506
+  41-exit_at_10_s_if_not_back_+_the_side_s changed eps  890 delta    -7592 | same fill count  163 eps     -407 | other  727 eps    -7185 | fills only in the base  75 eps   -1538 | only under the lever 340 eps    3246 | fills 8495 -> 9405
+  42-exit_at_30_s_if_not_back_+_the_side_s changed eps  833 delta    -5286 | same fill count  185 eps     -493 | other  648 eps    -4793 | fills only in the base  76 eps   -1333 | only under the lever 286 eps    3493 | fills 8477 -> 9703
+  43-exit_at_the_coin's_own_p50_return_tim changed eps  830 delta    -9644 | same fill count  142 eps     -256 | other  688 eps    -9388 | fills only in the base  46 eps   -1489 | only under the lever 277 eps    2228 | fills 8521 -> 7881
+  44-exit_at_the_coin's_own_p90_return_tim changed eps  810 delta    -7966 | same fill count  179 eps     -450 | other  631 eps    -7516 | fills only in the base  46 eps   -1096 | only under the lever 261 eps    2499 | fills 8490 -> 9605
+  45-price_stop_1_x_the_wick_depth_past_th changed eps  687 delta   -13438 | same fill count  116 eps     -358 | other  571 eps   -13080 | fills only in the base 101 eps   -1989 | only under the lever 207 eps     974 | fills 8262 -> 8020
+  46-price_stop_2_x_the_wick_depth_past_th changed eps  570 delta   -12527 | same fill count   95 eps     -788 | other  475 eps   -11740 | fills only in the base  95 eps   -1608 | only under the lever 157 eps    -658 | fills 7860 -> 7461

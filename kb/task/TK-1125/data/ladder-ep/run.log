@@ -1,0 +1,241 @@
+  AKEUSDT: window 186 / 989, 11 s
+  AGTUSDT: window 605 / 1184, 13 s
+  AINUSDT: window 279 / 809, 13 s
+  BULLAUSDT: window 285 / 982, 13 s
+  ESPORTSUSDT: window 263 / 791, 15 s
+  LABUSDT: window 213 / 773, 18 s
+  BRUSDT: window 296 / 682, 18 s
+  UAIUSDT: window 339 / 805, 19 s
+  AGTUSDT: window 995 / 1184, 23 s
+  UAIUSDT: window 541 / 805, 27 s
+  BULLAUSDT: window 422 / 982, 26 s
+  BRUSDT: window 409 / 682, 27 s
+  AKEUSDT: window 415 / 989, 28 s
+  ESPORTSUSDT: window 344 / 791, 28 s
+  AINUSDT: window 558 / 809, 29 s
+  AGTUSDT: window 1071 / 1184, 34 s
+  UAIUSDT: window 739 / 805, 35 s
+  ESPORTSUSDT: window 459 / 791, 36 s
+shard 0: AGTUSDT windows 466 trades 5018  36 s
+shard 2: BULLAUSDT windows 385 trades 6981  36 s
+  AKEUSDT: window 506 / 989, 41 s
+  SIRENUSDT: window 205 / 760, 7 s
+  LABUSDT: window 329 / 773, 43 s
+  UAIUSDT: window 803 / 805, 44 s
+shard 3: UAIUSDT windows 351 trades 4353  44 s
+  ESPORTSUSDT: window 590 / 791, 47 s
+  AINUSDT: window 740 / 809, 47 s
+shard 2: VELVETUSDT windows 277 trades 381  50 s
+  AKEUSDT: window 689 / 989, 52 s
+shard 4: AINUSDT windows 342 trades 24351  53 s
+  BRUSDT: window 461 / 682, 55 s
+  ESPORTSUSDT: window 730 / 791, 57 s
+  BLUAIUSDT: window 353 / 656, 5 s
+shard 6: ESPORTSUSDT windows 336 trades 10530  62 s
+shard 1: AKEUSDT windows 427 trades 11451  65 s
+shard 3: QUSDT windows 225 trades 3036  65 s
+  BLUAIUSDT: window 502 / 656, 13 s
+  BRUSDT: window 544 / 682, 66 s
+shard 4: BLUAIUSDT windows 219 trades 3893  67 s
+  BEATUSDT: window 405 / 651, 19 s
+  LABUSDT: window 417 / 773, 71 s
+  BTRUSDT: window 183 / 595, 11 s
+  EVAAUSDT: window 217 / 640, 8 s
+  NAORISUSDT: window 185 / 563, 7 s
+  SIRENUSDT: window 273 / 760, 38 s
+  PLAYUSDT: window 797 / 942, 9 s
+shard 2: BEATUSDT windows 165 trades 1249  75 s
+  BTRUSDT: window 311 / 595, 14 s
+shard 1: PLAYUSDT windows 285 trades 1208  78 s
+shard 6: BTRUSDT windows 200 trades 10312  79 s
+  BRUSDT: window 609 / 682, 78 s
+shard 6: IDOLUSDT windows 152 trades 0  79 s
+  NAORISUSDT: window 318 / 563, 15 s
+  BASUSDT: window 186 / 433, 9 s
+shard 3: EVAAUSDT windows 165 trades 2103  84 s
+  LABUSDT: window 572 / 773, 85 s
+shard 4: NAORISUSDT windows 159 trades 2005  86 s
+  PIPPINUSDT: window 194 / 516, 8 s
+  TRADOORUSDT: window 194 / 416, 8 s
+shard 5: BRUSDT windows 340 trades 5631  88 s
+  TAKEUSDT: window 331 / 438, 8 s
+  BASUSDT: window 300 / 433, 18 s
+shard 3: TAKEUSDT windows 127 trades 1426  93 s
+  LABUSDT: window 748 / 773, 94 s
+shard 7: LABUSDT windows 301 trades 3360  94 s
+shard 6: TRADOORUSDT windows 115 trades 5878  95 s
+shard 2: BASUSDT windows 135 trades 1018  95 s
+  TAUSDT: window 269 / 388, 3 s
+shard 3: TAUSDT windows 97 trades 1319  96 s
+  SIRENUSDT: window 384 / 760, 64 s
+shard 2: BROCCOLIF3BUSDT windows 97 trades 2931  99 s
+  CLOUSDT: window 408 / 598, 13 s
+  PIPPINUSDT: window 314 / 516, 24 s
+shard 6: HEIUSDT windows 92 trades 313  102 s
+shard 6: GTCUSDT windows 82 trades 34  103 s
+  XNYUSDT: window 306 / 474, 6 s
+  TACUSDT: window 134 / 496, 9 s
+shard 3: XNYUSDT windows 85 trades 2353  106 s
+shard 5: CLOUSDT windows 216 trades 1727  106 s
+shard 2: KOMAUSDT windows 86 trades 860  109 s
+  HUSDT: window 237 / 511, 25 s
+  ZEREBROUSDT: window 175 / 473, 5 s
+shard 1: PIPPINUSDT windows 168 trades 2681  114 s
+  IRYSUSDT: window 207 / 299, 8 s
+  MUSDT: window 193 / 280, 12 s
+shard 6: MUSDT windows 70 trades 1382  116 s
+shard 1: APRUSDT windows 137 trades 327  116 s
+shard 6: PORTALUSDT windows 57 trades 34  116 s
+  SIRENUSDT: window 467 / 760, 81 s
+shard 7: TACUSDT windows 196 trades 1184  117 s
+  ARIAUSDT: window 208 / 361, 3 s
+  HUSDT: window 396 / 511, 35 s
+  ZEREBROUSDT: window 244 / 473, 16 s
+  BLESSUSDT: window 246 / 267, 7 s
+shard 6: BLESSUSDT windows 51 trades 538  124 s
+shard 2: MYXUSDT windows 79 trades 907  123 s
+  JCTUSDT: window 205 / 561, 8 s
+shard 4: HUSDT windows 121 trades 1698  125 s
+shard 6: ONGUSDT windows 36 trades 410  126 s
+shard 6: SAGAUSDT windows 33 trades 0  126 s
+shard 3: IRYSUSDT windows 77 trades 1239  129 s
+  SIRENUSDT: window 598 / 760, 95 s
+shard 6: RESOLVUSDT windows 27 trades 354  131 s
+shard 7: JCTUSDT windows 151 trades 1545  131 s
+  ZEREBROUSDT: window 443 / 473, 25 s
+  ARCUSDT: window 170 / 217, 8 s
+shard 6: NILUSDT windows 22 trades 123  132 s
+shard 6: AGLDUSDT windows 15 trades 0  132 s
+shard 6: FORMUSDT windows 10 trades 0  132 s
+shard 6: FUSDT windows 9 trades 0  132 s
+shard 6: ONTUSDT windows 7 trades 0  132 s
+shard 6: BANANAS31USDT windows 4 trades 0  132 s
+shard 5: ZEREBROUSDT windows 154 trades 1156  132 s
+shard 6: GUNUSDT windows 1 trades 0  132 s
+shard 6 done: coins 19, windows 1319, trades 29908, wall 132 s
+  UBUSDT: window 212 / 235, 4 s
+shard 0: SIRENUSDT windows 294 trades 27843  132 s
+shard 2: ARCUSDT windows 63 trades 621  133 s
+shard 3: UBUSDT windows 62 trades 1257  134 s
+shard 1: ARIAUSDT windows 99 trades 25996  134 s
+shard 3: 1000RATSUSDT windows 55 trades 242  136 s
+shard 3: MOVRUSDT windows 40 trades 0  136 s
+shard 3: BICOUSDT windows 34 trades 0  136 s
+shard 3: GRIFFAINUSDT windows 30 trades 0  136 s
+shard 3: B2USDT windows 24 trades 0  136 s
+  TUTUSDT: window 184 / 217, 5 s
+  FHEUSDT: window 220 / 383, 13 s
+shard 3: CHILLGUYUSDT windows 16 trades 0  138 s
+shard 2: TUTUSDT windows 56 trades 939  139 s
+  PTBUSDT: window 492 / 520, 8 s
+shard 3: DUSKUSDT windows 11 trades 0  140 s
+shard 3: ZILUSDT windows 10 trades 209  142 s
+shard 3: ARPAUSDT windows 7 trades 0  142 s
+shard 5: PTBUSDT windows 116 trades 15180  142 s
+shard 7: LYNUSDT windows 102 trades 1606  143 s
+shard 3: ACTUSDT windows 5 trades 97  143 s
+shard 3: SCRTUSDT windows 2 trades 275  143 s
+shard 3 done: coins 19, windows 1423, trades 17909, wall 143 s
+shard 4: FHEUSDT windows 95 trades 1284  144 s
+shard 4: ONUSDT windows 84 trades 0  144 s
+shard 1: POWERUSDT windows 87 trades 2173  145 s
+shard 1: DODOXUSDT windows 80 trades 0  145 s
+shard 1: FOLKSUSDT windows 65 trades 0  145 s
+shard 1: PUMPBTCUSDT windows 56 trades 0  145 s
+shard 4: LIGHTUSDT windows 72 trades 110  147 s
+shard 4: TAGUSDT windows 59 trades 0  147 s
+shard 1: LUMIAUSDT windows 46 trades 17  147 s
+shard 5: HANAUSDT windows 95 trades 496  149 s
+shard 1: MITOUSDT windows 35 trades 48  153 s
+  DEXEUSDT: window 166 / 245, 6 s
+shard 7: 4USDT windows 89 trades 954  156 s
+shard 2: USELESSUSDT windows 45 trades 613  156 s
+  SKYAIUSDT: window 144 / 492, 24 s
+shard 7: VICUSDT windows 82 trades 97  157 s
+shard 2: AIOUSDT windows 34 trades 546  158 s
+shard 2: XPINUSDT windows 31 trades 311  160 s
+shard 2: ALCHUSDT windows 26 trades 0  161 s
+shard 2: 1000000BOBUSDT windows 16 trades 168  161 s
+shard 2: ALLOUSDT windows 12 trades 49  162 s
+shard 2: THEUSDT windows 10 trades 0  162 s
+shard 2: CTSIUSDT windows 8 trades 13  163 s
+shard 2: YBUSDT windows 6 trades 0  163 s
+shard 2: KGENUSDT windows 4 trades 0  163 s
+shard 2 done: coins 19, windows 1535, trades 17587, wall 163 s
+  NFPUSDT: window 165 / 174, 18 s
+shard 5: DEXEUSDT windows 82 trades 5845  164 s
+shard 5: FLOCKUSDT windows 70 trades 0  164 s
+shard 1: RIFUSDT windows 32 trades 403  167 s
+shard 4: NFPUSDT windows 53 trades 3138  167 s
+  PROMUSDT: window 144 / 200, 12 s
+shard 7: PROMUSDT windows 70 trades 1083  170 s
+shard 4: ICNTUSDT windows 39 trades 2879  173 s
+shard 4: FFUSDT windows 34 trades 0  173 s
+shard 1: TRUTHUSDT windows 27 trades 878  174 s
+shard 1: GUSDT windows 17 trades 0  174 s
+shard 1: VTHOUSDT windows 13 trades 0  174 s
+  EPICUSDT: window 214 / 247, 11 s
+  SKYAIUSDT: window 243 / 492, 43 s
+shard 1: STORJUSDT windows 10 trades 409  177 s
+shard 1: BELUSDT windows 8 trades 0  177 s
+shard 5: EPICUSDT windows 57 trades 3889  177 s
+shard 4: JELLYJELLYUSDT windows 29 trades 310  178 s
+shard 7: SWARMSUSDT windows 57 trades 1894  180 s
+shard 1: LSKUSDT windows 6 trades 80  180 s
+shard 1: GRASSUSDT windows 4 trades 0  180 s
+shard 1 done: coins 19, windows 1602, trades 45671, wall 181 s
+shard 4: TLMUSDT windows 24 trades 752  182 s
+shard 4: HOTUSDT windows 16 trades 0  182 s
+shard 7: AVAAIUSDT windows 48 trades 103  182 s
+  TSTUSDT: window 265 / 272, 6 s
+shard 7: BANUSDT windows 35 trades 92  183 s
+shard 5: TSTUSDT windows 53 trades 261  183 s
+shard 4: VANRYUSDT windows 11 trades 245  184 s
+shard 4: COAIUSDT windows 9 trades 35  185 s
+shard 4: ASRUSDT windows 7 trades 182  186 s
+shard 7: BARDUSDT windows 32 trades 665  187 s
+shard 4: AERGOUSDT windows 5 trades 16  186 s
+shard 4: BANANAUSDT windows 1 trades 0  186 s
+shard 7: SOLVUSDT windows 27 trades 0  187 s
+shard 4 done: coins 19, windows 1379, trades 40898, wall 187 s
+shard 7: SOPHUSDT windows 22 trades 104  188 s
+shard 7: CROSSUSDT windows 15 trades 0  188 s
+shard 7: HAEDALUSDT windows 10 trades 0  188 s
+shard 7: KERNELUSDT windows 9 trades 0  188 s
+shard 7: PROMPTUSDT windows 7 trades 0  188 s
+  SKYAIUSDT: window 385 / 492, 56 s
+shard 7: GIGGLEUSDT windows 4 trades 0  188 s
+shard 7 done: coins 18, windows 1257, trades 12687, wall 188 s
+shard 5: ONEUSDT windows 37 trades 1748  192 s
+shard 5: PARTIUSDT windows 34 trades 0  192 s
+shard 5: RIVERUSDT windows 29 trades 0  192 s
+shard 5: ACEUSDT windows 22 trades 0  192 s
+shard 0: SKYAIUSDT windows 188 trades 11539  193 s
+shard 5: SCRUSDT windows 16 trades 128  194 s
+shard 5: CUSDT windows 10 trades 177  194 s
+shard 5: CYBERUSDT windows 9 trades 0  194 s
+shard 5: MMTUSDT windows 7 trades 0  194 s
+shard 0: BUSDT windows 138 trades 570  195 s
+shard 5: PIXELUSDT windows 5 trades 686  195 s
+shard 5: COTIUSDT windows 1 trades 0  195 s
+shard 5 done: coins 19, windows 1353, trades 36924, wall 195 s
+  SYNUSDT: window 372 / 394, 6 s
+shard 0: SYNUSDT windows 100 trades 1609  201 s
+shard 0: AIOTUSDT windows 88 trades 1199  204 s
+shard 0: 币安人生USDT windows 82 trades 173  208 s
+  BANKUSDT: window 155 / 211, 14 s
+shard 0: BANKUSDT windows 68 trades 1685  230 s
+  HEMIUSDT: window 167 / 176, 7 s
+shard 0: HEMIUSDT windows 56 trades 7536  238 s
+shard 0: INITUSDT windows 47 trades 0  238 s
+shard 0: ERAUSDT windows 35 trades 0  238 s
+shard 0: NOMUSDT windows 32 trades 0  238 s
+shard 0: TOWNSUSDT windows 27 trades 215  239 s
+shard 0: XANUSDT windows 22 trades 0  239 s
+shard 0: SAHARAUSDT windows 15 trades 0  239 s
+shard 0: HMSTRUSDT windows 10 trades 16  240 s
+shard 0: AVAUSDT windows 8 trades 0  240 s
+shard 0: IOTXUSDT windows 6 trades 0  240 s
+shard 0: GPSUSDT windows 4 trades 0  240 s
+shard 0 done: coins 19, windows 1686, trades 57403, wall 240 s
+WALL run 242 s
