@@ -67,7 +67,7 @@ Each h6c fill missing under all four guards is attributed by the state at its en
 | LIGHT | −61 → −15 | 0 | 3 / −46 | 0 | 0 |
 | UAI | −1 469 → −112 | 15 / −1 027 | 3 / +6 | 1 / −110 | 2: −108 against −335 |
 
-- **AIN, −599 $:** the stop family is 60 % (block 222 + stop and flush 135), one-price 21 % (126), cap 19 % (114). Half of it is one day, 31.10: one-price 6 fills −113, block 10 fills −109, cap 2 fills −38, stop + flush −40. The refused fills are AIN's winners: the 12 same-price fills earn +10.5 $ each.
+- **AIN, −599 $:** the stop family is 60 % (block 222 + stop and flush 135), one-price 21 % (126), cap 19 % (114). Half of it is one day, 31.10: one-price 6 fills −113, block 10 fills −109, cap 2 fills −38, stop + flush −40. The refused fills are AIN's profitable fills: the 12 same-price fills earn +10.5 $ each.
 - **BULLA, −126 $:** the cap is 72 % (8 fills, +90; 6 of them on 22.10, +84), one-price 22 % (7 fills, +27), the stop 6 % (8 $). The stack stop alone leaves BULLA at +193.
 - **AGT, −147 $:** the cap is 54 % (17 fills, +80: 23.10 seven fills +52, 29.10 three fills +45; on 21.10 it saved 17 $), the stop family 46 % (one stop and one flush −46 against +4, block 5 fills +17).
 - **The cap refuses the better-priced rungs.** It counts in rung order, so in a sweep it keeps the two rungs nearest the centre and refuses the deeper ones. Fills entered with two or more same-side positions already open are profitable on 8 coins in h6c (AIN 54 fills +339, Q 37 +167, AGT 18 +102, ARIA 32 +92, BULLA 10 +88, TRUTH 6 +43, IRYS 5 +13, EPIC +7) and lose on 3 (UAI 18 fills −1 132, PTB 3 −74, ICNT 4 −51). The cap is a premium paid by 8 coins for one event on one coin.
