@@ -5,8 +5,8 @@ import {POS} from '@/lib/position';
 import {fillRows, fmtSec, stopInfo, type Ord} from '@/lib/orders';
 import {money, num, trPxF} from '@/lib/fmt';
 
-export function Fills({ords, pnl, fees}: {ords: Ord[]; pnl: number; fees: number}) {
-  const {rows, sum} = fillRows(ords, fees, stake()), stops = stopInfo(ords), ok = Math.abs(sum - pnl) <= 0.01 * POS.scale;      // допуск — 1 цент движка в $ позиции
+export function Fills({ords, pnl, fees, lg}: {ords: Ord[]; pnl: number; fees: number; lg?: boolean}) {
+  const {rows, sum} = fillRows(ords, fees, stake(), lg), stops = stopInfo(ords), ok = Math.abs(sum - pnl) <= 0.01 * POS.scale;      // допуск — 1 цент движка в $ позиции
   if (!rows.length) return null;
   const same = stops.length > 1 && stops.every(s => s.px === stops[0].px && s.hit === stops[0].hit);      // обе части на одной цене и с одним исходом — одна строка
   const sl = (same ? [stops[0]] : stops).map(s => `${stops.length > 1 && !same ? `лот ${s.lot + 1}: ` : ''}${trPxF(s.px)}${s.last !== s.px ? ' → ' + trPxF(s.last) : ''} — ${s.hit ? 'сработал' : 'не сработал'}`);

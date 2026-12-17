@@ -5,7 +5,7 @@ import {isTick, tickBars, type Book} from '@/lib/book';
 import {ints, num, pad2, trPx} from '@/lib/fmt';
 import {Overlay, ovColors} from '@/components/overlay';
 
-export type Trade = {i: number; sym: string; entry_ms: number; exit_ms: number; entry_px: number; exit_px: number; lvl: number; kind: string; be_px: number; be?: number | null};
+export type Trade = {lg?: number; i: number; sym: string; entry_ms: number; exit_ms: number; entry_px: number; exit_px: number; lvl: number; kind: string; be_px: number; be?: number | null};
 // TK-810: линия «безубыток» — `be` (по вошедшим частям, fill_px.breakeven); `be_px` — прежняя оценка «обе части по цене первой» (страница берёт из неё комиссии сделки)
 export const beOf = (x: {[k: string]: any}): number => x.be ?? x.be_px;
 
@@ -230,9 +230,9 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
     const near = (ms: number) => { let k = Math.min(bars.length - 1, Math.max(0, (bucket(ms, tfSec) - b0) / tfSec)); while (k > 0 && !bars[k]) k--; return bars[k] ? bars[k]!.time : null; };
     const te = near(x.entry_ms);
     const mk: SeriesMarker<Time>[] = [];
-    if (te != null) mk.push({time: te as UTCTimestamp, position: 'aboveBar', color: lc.entry, shape: 'arrowDown', text: 'вход ' + trPx(x.entry_px)});
+    if (te != null) mk.push({time: te as UTCTimestamp, position: x.lg ? 'belowBar' : 'aboveBar', color: lc.entry, shape: x.lg ? 'arrowUp' : 'arrowDown', text: 'вход ' + trPx(x.entry_px)});      // TK-1125: лонг — стрелка вверх под свечой
     const barAt = (t: number | null) => t == null ? undefined : bars.find(b => b && b.time === t);
-    s.mkE.setData(te != null && barAt(te) ? [{time: te as UTCTimestamp, value: barAt(te)!.high}] : []);
+    s.mkE.setData(te != null && barAt(te) ? [{time: te as UTCTimestamp, value: x.lg ? barAt(te)!.low : barAt(te)!.high}] : []);
     s.mk = mk; paintOv(s);
     s.natv = tick ? natFill(minutes, tfSec, b0, bars.length) : aggregateNat(minutes, tfSec, b0, bars.length);
     s.nat.setData(s.natv.map((v, k) => v == null ? {time: (b0 + k * tfSec) as UTCTimestamp} : {time: (b0 + k * tfSec) as UTCTimestamp, value: v}) as any);

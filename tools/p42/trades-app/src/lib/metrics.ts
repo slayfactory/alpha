@@ -12,20 +12,20 @@ export const stake = () => POS.pos;      // TK-861: функция — плеч�
 export type TradeMetrics = {gross: number; fees: number; risk: number | null; rr: number | null; rrPlan: number | null; mpp: number; mpu: number};
 type Ev = {t: number; lot: number; px: number; size: number; inn: boolean};
 
-export function tradeMetrics(m: Minutes, pnl: number, fees: number): TradeMetrics | null {
-  const evs: Ev[] = [];
+export function tradeMetrics(m: Minutes, pnl: number, fees: number, lg = false): TradeMetrics | null {      // TK-1125: lg — лонг: d = −1 переворачивает знак «вход − цена» (у шорта d = 1)
+  const d = lg ? -1 : 1, evs: Ev[] = [];
   for (const o of m.ords) if (o.kind === 'f' && o.fsz > 0) evs.push({t: o.end, lot: o.lot, px: o.endPx, size: o.fsz, inn: o.grp === 'e1' || o.grp === 'e2'});
   if (!evs.some(e => e.inn)) return null;
   evs.sort((a, b) => a.t - b.t || (a.inn === b.inn ? 0 : a.inn ? -1 : 1));
   const open = new Map<number, {px: number; size: number}>();
   let real = 0, mpp = 0, mpu = 0;
-  const eq = (p: number) => { let e = real; for (const l of open.values()) e += l.size * (l.px - p) / l.px; return e; };
+  const eq = (p: number) => { let e = real; for (const l of open.values()) e += l.size * d * (l.px - p) / l.px; return e; };
   const upd = (p: number) => { const e = eq(p); if (e > mpp) mpp = e; if (e < mpu) mpu = e; };
   const entry = new Map<number, {px: number; size: number}>();
   for (let i = 0; i < evs.length; i++) {
     const e = evs[i];
     if (e.inn) { open.set(e.lot, {px: e.px, size: e.size}); entry.set(e.lot, {px: e.px, size: e.size}); }
-    else { const l = open.get(e.lot); if (!l) continue; const s = Math.min(e.size, l.size); real += s * (l.px - e.px) / l.px; l.size -= s; if (l.size <= 1e-9) open.delete(e.lot); }
+    else { const l = open.get(e.lot); if (!l) continue; const s = Math.min(e.size, l.size); real += s * d * (l.px - e.px) / l.px; l.size -= s; if (l.size <= 1e-9) open.delete(e.lot); }
     upd(e.px);
     const next = evs[i + 1];
     if (!next || !open.size) continue;
@@ -40,12 +40,12 @@ export function tradeMetrics(m: Minutes, pnl: number, fees: number): TradeMetric
   for (const [lot, l] of entry) {
     const st = m.ords.find(o => o.role === 'stop' && o.lot === lot);
     if (!st) { risk = null; break; }
-    risk += l.size * (st.segs[0].px - l.px) / l.px;
+    risk += l.size * -d * (l.px - st.segs[0].px) / l.px;
     sz += l.size;
   }
   const stopDist = sz > 0 && risk != null ? risk / sz : null;      // средняя дистанция начального стопа, доля цены
   let tw = 0, td = 0;
-  for (const o of m.ords) { const l = entry.get(o.lot); if (o.grp === 'take' && l && o.pm > 0) { tw += o.pm; td += o.pm * (l.px - o.segs[0].px) / l.px; } }      // лестница: дистанция каждого тейка от входа своей части
+  for (const o of m.ords) { const l = entry.get(o.lot); if (o.grp === 'take' && l && o.pm > 0) { tw += o.pm; td += o.pm * d * (l.px - o.segs[0].px) / l.px; } }      // лестница: дистанция каждого тейка от входа своей части
   if (risk != null) risk += fees;
   return {gross: real, fees, risk, rr: risk != null && risk > 0 ? pnl / risk : null, rrPlan: tw > 0 && stopDist != null && stopDist > 0 ? (td / tw) / stopDist : null, mpp, mpu};
 }

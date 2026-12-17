@@ -37,6 +37,9 @@ type Per = [string, string, string[], string, {sw: boolean; rv: boolean}];
 const TR_PER: Per[] = [['c5n', 'База + ночь + перегретая · 2,5 % · плечо 5', ['C5N'], 'data/trades-c5n', {sw: false, rv: false}], ['k0n', 'База + ночь · 2,5 % · плечо 5', ['K0N'], 'data/trades-k0n', {sw: false, rv: false}], ['b25', 'База 2,5 % · плечо 5', ['B25'], 'data/trades-b25', {sw: false, rv: false}], ['base', 'База (бот)', ['BASE'], 'data/trades-base', {sw: false, rv: false}], ['d30', '25.09–24.11', ['D30'], 'data/trades', {sw: true, rv: false}], ['q3', '01.07–30.09', ['Q3'], 'data/trades-q3', {sw: false, rv: true}]];
 const TR_SHOW = ['c5n'];      // TK-892: «Сделки» show only these periods (owner 06.12 «лишнее убери из сделок»); to restore the others: TR_SHOW = TR_PER.map(p => p[0]) (data stay on the page)
 const TR_VIS = TR_PER.filter(p => TR_SHOW.includes(p[0]));
+// TK-1125: the wick layers (shpili: data/runs/wk-<слой>/trades, the same files as any run) sit in the same selector as the periods; the texts equal LAYERS of tools/p42/tk1125/wick_trades_export.py (test_wick_trades.py compares)
+export const TR_RUNS: [string, string][] = [['wk-base', 'Фитили · база'], ['wk-v1', 'Фитили · v1 · выход 600 с'], ['wk-v2a', 'Фитили · v2 · цель a'], ['wk-v2c2', 'Фитили · v2 · затухание c2'], ['wk-v3rung', 'Фитили · v3 · ступени всплеска'], ['wk-v3exit', 'Фитили · v3 · выход на возврате'], ['wk-v3trig', 'Фитили · v3 · вход по триггеру']];
+const isWk = (r?: string) => !!r && TR_RUNS.some(x => x[0] === r);
 const perOf = (k: string) => TR_PER.find(p => p[0] === k) || TR_PER[0];
 const ddmm = (ms: number) => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('.');
 const perLabel = (rs: Record<string, any>[], p: Per) => { const e = rs.filter(x => p[2].includes(x.per)).map(x => x.entry_ms), nm = p[0] === 'base' || p[0] === 'b25' || p[0] === 'k0n' || p[0] === 'c5n' ? p[1] + ' · ' : ''; return e.length ? `${nm}${ddmm(Math.min(...e))}–${ddmm(Math.max(...e))} · ${e.length}` : `${p[1]} · 0`; };
@@ -46,7 +49,7 @@ const MP_TIP: Record<string, string> = {pct: 'P&L сделки в % от мар�
 const hasMp = (idx: any) => idx.cols.includes('mfe');
 
 const WIN_TIP = 'Прибыльных сделок из всех (P&L после комиссий > 0). Сделка с P&L = 0 (безубыток) и убыточные — не прибыльные.';
-const sub = () => 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';      // TK-861: на момент показа (плечо прогона)
+const sub = (idx?: any) => idx?.sub ? idx.sub + ' · после комиссий · ' + POS.label : 'шорт, база без выхода по времени · после комиссий · ' + POS.label + ' · время GMT+4 · кластеры найдены на этих данных';      // TK-1125: у прогона с `sub` в описи — свой подзаголовок (фитили: лонг и шорт)      // TK-861: на момент показа (плечо прогона)
 type Row = Record<string, any>;
 // В-238: строка сделки из описи (index.json / sw.json, $ движка на номинал 500 $) — P&L сразу в $ на позицию 1 500 $ (× POS.scale); дальше страница считает только в них
 const rowOf = (cols: string[], a: any[]): Row => { const R: Row = {}; cols.forEach((c, k) => { R[c] = a[k]; }); R.pnl = usd(R.pnl); if (R.mfe != null) { R.mfe = usd(R.mfe); R.mae = usd(R.mae); } return R; };
@@ -318,7 +321,7 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
   }, [menu]);
   const wantBook = isTick(tf), gotBook = book !== null && book !== 'none', ctf = wantBook && !gotBook ? '1m' : tf;      // тики ещё не пришли (или их нет) — график остаётся на минутках
   const kind = idx.kinds[x.kind] || x.kind;
-  const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * stake()) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
+  const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * stake(), !!x.lg) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
   useEffect(() => {
     let live = true;
     const near = () => { for (const d of [1, -1, 2]) { const y = nav.at(d); if (y != null) prefetch(y, idx.v); } };      // TK-758: соседи по таблице — заранее (← → на полном экране, клик по соседней строке)
@@ -379,7 +382,7 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
         {wantBook && !gotBook ? <div data-f="book-status" className="mb-1.5 text-[12px] text-muted-foreground">{berr ? 'тики не загрузились: ' + berr : book === 'none' ? 'тиков нет: для этой сделки файл не построен' : 'загрузка тиков…'}</div> : null}
         {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
-        {mins ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * stake()} /> : null}
+        {mins ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * stake()} lg={!!x.lg} /> : null}
         <Metrics pnl={x.pnl} mt={mt} mfe={x.mfe} mae={x.mae} />
         {mins ? <Review dg={mins.dg} /> : null}
       </CardContent>
@@ -542,12 +545,13 @@ export function App() {
   return (
     <TooltipProvider delayDuration={250}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
-        <h2 className="text-xl font-bold tracking-tight">Сделки{S.run ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
-        <span id="tr-sub" className="text-xs text-muted-foreground">{sub()}</span>
+        <h2 className="text-xl font-bold tracking-tight">Сделки{S.run && !isWk(S.run) ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
+        <span id="tr-sub" className="text-xs text-muted-foreground">{sub(idx)}</span>
       </div>
-      {S.run ? null : <Tabs value={S.per} onValueChange={k => update({per: k, open: null, cl: 0})} className="my-3">
+      {S.run && !isWk(S.run) ? null : <Tabs value={S.run || S.per} onValueChange={k => update(isWk(k) ? {run: k, open: null, cl: 0} : {run: '', per: k, open: null, cl: 0})} className="my-3">
         <TabsList id="tr-per" aria-label="Период" className="max-w-full">
-          {TR_VIS.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]} className="whitespace-normal text-left">{p[0] === S.per ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
+          {TR_VIS.map(p => <TabsTrigger key={p[0]} value={p[0]} data-per={p[0]} className="whitespace-normal text-left">{p[0] === S.per && !S.run ? perLabel(base, p) : labs[p[0]] || p[1]}</TabsTrigger>)}
+          {TR_RUNS.map(r => <TabsTrigger key={r[0]} value={r[0]} data-per={r[0]} className="whitespace-normal text-left">{r[1]}</TabsTrigger>)}
         </TabsList>
       </Tabs>}
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
