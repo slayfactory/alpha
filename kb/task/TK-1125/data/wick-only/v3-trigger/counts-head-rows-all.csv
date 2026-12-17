@@ -1,0 +1,4 @@
+row,coins_with_fills,up,down,beat_base,above_fam_p95,below_fam_p5,never_fills_fam,mean_fill_share_fam,mean_share_ge_fam,up_null_fam_p5_p50_p95,up_null_fam_draws_ge,beat_base_null_fam_p5_p50_p95,beat_base_null_fam_draws_ge,above_tim_p95,below_tim_p5,never_fills_tim,mean_fill_share_tim,mean_share_ge_tim,up_null_tim_p5_p50_p95,up_null_tim_draws_ge,beat_base_null_tim_p5_p50_p95,beat_base_null_tim_draws_ge,period
+"v3 headline: ladder A, 1-s range jump above the coin's own q99",69,52,17,13,5.0,1.0,0.0,0.9315217391304347,0.4971332675232493,46 / 48 / 52,53.0,10 / 12 / 13,240.0,29.0,1.0,0.0,0.6517826086956522,0.34841781570552594,26 / 32 / 37,0.0,4 / 6 / 9,0.0,all
+"v2 gate headline: ladder A, 1-s range >= 1.5 sigma",66,51,15,13,9.0,2.0,0.0,0.8700757575757575,0.4464189462735872,40 / 44 / 47,0.0,9 / 11 / 13,55.0,32.0,3.0,0.0,0.5161969696969696,0.3296162946539939,18 / 23 / 29,0.0,3 / 5 / 7,0.0,all
+control: ladder A always armed,71,53,18,12,,,,,,,,,,,,,,,,,,,all

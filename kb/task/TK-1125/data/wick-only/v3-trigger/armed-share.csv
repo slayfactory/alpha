@@ -1,0 +1,20 @@
+id,setting,windows,windows_armed,share_median,share_p90,share_mean
+0,"base: 5 known rungs, always armed, target frozen at the fill-moment centre, 600-s exit",5707,5707,1.0,1.0,1.0
+1,"[a] control: live ladder A (40, 55, 80) sigma, always armed",5707,5707,1.0,1.0,1.0
+2,"[a] control: live ladder B (55, 80) sigma, always armed",5707,5707,1.0,1.0,1.0
+3,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 1.5 sigma)",5707,5666,0.026385224274406333,0.0531870573531454,0.03170226836116398
+4,"[a] live: ladder A (40, 55, 80) sigma, moving (1-s range >= 5 sigma)",5707,5257,0.0011109568115539507,0.0036370613596017095,0.0019381101358856496
+5,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 8 sigma)",5707,5083,0.0060185185185185185,0.02055270101374809,0.009670833303033036
+6,"[a] live: ladder A (40, 55, 80) sigma, moving (10-s range >= 20 sigma)",5707,1823,0.0,0.002777392028884877,0.0010704285192958227
+7,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 1.5 sigma)",5707,5666,0.026385224274406333,0.0531870573531454,0.03170226836116398
+8,"[a] live: ladder B (55, 80) sigma, moving (1-s range >= 5 sigma)",5707,5257,0.0011109568115539507,0.0036370613596017095,0.0019381101358856496
+9,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 8 sigma)",5707,5083,0.0060185185185185185,0.02055270101374809,0.009670833303033036
+10,"[a] live: ladder B (55, 80) sigma, moving (10-s range >= 20 sigma)",5707,1823,0.0,0.002777392028884877,0.0010704285192958227
+11,"[a] trigger: ladder A (40, 55, 80) sigma, ARM on a 1-s range jump above the coin's own prior-30-min q99 (floor 2 ticks), PULL when the 10-s statistic is back to its own median",5707,5643,0.1320649909734759,0.18858491876128317,0.13635311799008784
+12,"[a] trigger: ladder A (40, 55, 80) sigma, ARM on a 1-s range jump above the coin's own prior-30-min q95 (floor 2 ticks), PULL when the 10-s statistic is back to its own median",5707,5678,0.31940008332176084,0.38460536267087847,0.31478236373764207
+13,"[a] trigger: ladder A (40, 55, 80) sigma, ARM on a 1-s print count jump above the coin's own prior-30-min q99 (floor 3 prints), PULL when the 10-s statistic is back to its own median",5707,5652,0.157755867240661,0.24143640444203543,0.16626217765517903
+14,"[a] trigger: ladder A (40, 55, 80) sigma, ARM on a 1-s print count jump above the coin's own prior-30-min q95 (floor 3 prints), PULL when the 10-s statistic is back to its own median",5707,5680,0.3313428690459658,0.4079205490631324,0.3317971223746174
+15,"[a] trigger: ladder B (55, 80) sigma, ARM on a 1-s range jump above the coin's own prior-30-min q99 (floor 2 ticks), PULL when the 10-s statistic is back to its own median",5707,5643,0.1320649909734759,0.18858491876128317,0.13635311799008784
+16,"[a] trigger: ladder B (55, 80) sigma, ARM on a 1-s range jump above the coin's own prior-30-min q95 (floor 2 ticks), PULL when the 10-s statistic is back to its own median",5707,5678,0.31940008332176084,0.38460536267087847,0.31478236373764207
+17,"[a] trigger: ladder B (55, 80) sigma, ARM on a 1-s print count jump above the coin's own prior-30-min q99 (floor 3 prints), PULL when the 10-s statistic is back to its own median",5707,5652,0.157755867240661,0.24143640444203543,0.16626217765517903
+18,"[a] trigger: ladder B (55, 80) sigma, ARM on a 1-s print count jump above the coin's own prior-30-min q95 (floor 3 prints), PULL when the 10-s statistic is back to its own median",5707,5680,0.3313428690459658,0.4079205490631324,0.3317971223746174
