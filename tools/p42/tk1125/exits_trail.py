@@ -29,6 +29,9 @@ Per-coin walk-forward («fitted per coin on its earlier bursts only»): at a fil
 fill's entry time; >= NMIN = 20 such fills, gain > 0 and >= the margin (0 / 100 $) else the reference; families: targets (9), trails (75), combos (675), everything (759).
 The 1 805 «in plus then minus» = the fills whose best open profit before the 600-s base exit was >= +10 bps after fees (taker exit) and that closed in minus under the 600-s base (reproduced here: count and $).
 Vessels: win > 0 $, small minus -5 .. 0 $, tail < -5 $ (500 $ a position). No average is a result: sums, counts, coins / episodes up / down.
+RESULT PER COIN (owner: «бля вот скажи мне ты тупой? я сколько раз сказал не приводить средние числа и что мы в рамках одной монеты смотрим стратегию?»): stage `percoin` = for each coin, at the START of each of its episodes the setting is chosen from the coin's EARLIER
+closed fills only (>= 20, gain over the 600-s base > 0, margin 0 / 100 $) among the 1 519 options of both horizons (variants: + margin 100 $, + the 600-s options only), and every fill of the episode uses it; the table has one row per coin (coins with >= 5 armed
+episodes first), a casebook episode by episode in time order, and the only cross-coin line = «coins where the coin's own choice beat its base: N of M» next to the blind check (a random setting per episode, 200 draws). Stages: replay (srv, one pool) -> agg -> percoin.
 """
 import multiprocessing as mp
 import os
@@ -56,6 +59,8 @@ WARM_F = 3_600_000                               # ms of tape before the first f
 T_END_MS = float((DAY1 + 1) * DAY_MS - 1)        # the last instant of the seen tape (13.11.2026)
 MIN_PATH_MS = 601_000                            # the path of a fill reaches at least the 600-s time-out print
 MFE_X = 10.0                                     # bps after fees (the 1 805)
+N_NULL = 200                                     # draws of the blind check (a random setting per episode)
+SEED = 20261217
 HORIZONS = ("h600", "hend")
 HNAME = {"h600": "600-s time-out (as the base)", "hend": "no time-out: hold to the target or to the end of the armed episode (mark to the last print)"}
 
@@ -398,15 +403,16 @@ def horizon_options(P, B, h, opts):
 
 
 # ---------------------------------------------------------------------------------------------- the per-coin walk-forward
-def walk_forward(coin, t_in, TEX, USD, fam, nmin=NMIN, margin=0.0):
+def walk_forward(coin, t_in, TEX, USD, fam, nmin=NMIN, margin=0.0, t_dec=None):
     """USD (n, K) $ of every fill under every option, TEX (n, K) exit time; column 0 = the reference. For each fill, among the options of `fam`: the one with the highest gain over the reference summed over the coin's EARLIER fills
-    whose close under BOTH it and the reference is at or before this fill's entry; >= nmin such fills, gain > 0 and >= margin, else the reference. -> chosen (n,) column, usd (n,), nclosed (n,) closed fills behind the choice."""
+    whose close under BOTH it and the reference is at or before the decision instant (the fill's entry, or t_dec); >= nmin such fills, gain > 0 and >= margin, else the reference. -> chosen (n,) column, usd (n,), nclosed (n,) closed fills behind the choice."""
     n = USD.shape[0]
     chosen = np.zeros(n, int)
     ncl = np.zeros(n, int)
+    t_dec = t_in if t_dec is None else t_dec                 # the instant of the decision of a fill: its own entry, or the start of its episode (every fill of an episode uses the choice made at that start)
     for c in np.unique(coin):
         ix = np.nonzero(coin == c)[0]
-        ti = t_in[ix]
+        ti = t_dec[ix]
         best_g = np.full(len(ix), -np.inf)
         best_k = np.zeros(len(ix), int)
         best_n = np.zeros(len(ix), int)
@@ -511,7 +517,9 @@ def reconcile(fl, hd, B, P):
     st_ms = P["st_t"] - B["t_in"][:, None]
     add("earliest target exit after the fill, ms (>= 4 by construction)", float(np.nanmin(tq_ms)))
     add("earliest stop exit after the fill, ms (>= 8: the decision print >= 4 ms, the order 4 ms later)", float(np.nanmin(st_ms)))
-    add("target exits within 20 ms of the fill, all q", int(np.nansum(tq_ms <= 20)))
+    add("target exits within 20 ms of the fill, all q: taker (marketable when placed) / maker", f"{int(np.nansum((tq_ms <= 20) & (P['tq_k'] == 2)))} / {int(np.nansum((tq_ms <= 20) & (P['tq_k'] == 1)))}")
+    add("stop exits within 20 ms of the fill, all trails", int(np.nansum(st_ms <= 20)))
+    add("base exits within 20 ms of the fill (600-s base: how 0 maker / how 1 taker)", f"{int(((B['t_out'] - B['t_in'] <= 20) & (B['how'] == 0)).sum())} / {int(((B['t_out'] - B['t_in'] <= 20) & (B['how'] == 1)).sum())}")
     add("target exits that were marketable when placed (taker) / maker, all q", f"{int((P['tq_k'] == 2).sum())} / {int((P['tq_k'] == 1).sum())}")
     add("target exits per q (maker + taker, within the path)", ", ".join(f"{q:g}: {int((P['tq_k'][:, i] > 0).sum())}" for i, q in enumerate(Q_GRID)))
     return pd.DataFrame(rows, columns=["check", "value"])
@@ -528,6 +536,18 @@ def md_table(df, fmt=None):
 
 def vessel_counts(u):
     return int((u > 0).sum()), int(((u <= 0) & (u >= bk.TAIL_USD)).sum()), int((u < bk.TAIL_USD).sum())
+
+
+def concentration(label, ref, u, coin_code, ep_code):
+    """The change against the reference and how much of it sits in the best / worst coins and episodes (sums and counts, no average)."""
+    d = u - ref
+    sc = np.bincount(coin_code, weights=d)
+    se = np.bincount(ep_code, weights=d)
+    tot = float(d.sum())
+    c3, e5 = float(np.sort(sc)[::-1][:3].sum()), float(np.sort(se)[::-1][:5].sum())
+    w3, w5 = float(np.sort(sc)[:3].sum()), float(np.sort(se)[:5].sum())
+    return dict(option=label, change=tot, best3_coins=c3, change_without_best3_coins=tot - c3, best5_episodes=e5, change_without_best5_episodes=tot - e5, worst3_coins=w3, worst5_episodes=w5,
+                coins_up=int((sc > 1e-9).sum()), coins_down=int((sc < -1e-9).sum()), episodes_up=int((se > 1e-9).sum()), episodes_down=int((se < -1e-9).sum()))
 
 
 def long_group(keys, ref, new, label, name):
@@ -629,6 +649,12 @@ def stage_agg(out, kb):
             for _, rr in top.iterrows():
                 sel[f"best {fam} #{int(rr['opt'])}: {rr['name']}"] = U[:, int(rr["opt"])]
         sel.update(selected)
+        ccs = [concentration(lab, ref, u, coin_code, ep_code) for lab, u in sel.items() if lab != "reference"]
+        for fam, nt in (("trail", 8), ("combo", 8)):
+            for _, rr in R[R["family"] == fam].sort_values("usd", ascending=False).head(nt).iterrows():
+                if f"best {fam} #{int(rr['opt'])}: {rr['name']}" not in sel:
+                    ccs.append(concentration(f"{fam} #{int(rr['opt'])}: {rr['name']}", ref, U[:, int(rr["opt"])], coin_code, ep_code))
+        pd.DataFrame(ccs).to_csv(f"{kb}/concentration-{h}.csv", index=False)
         lc, le = [], []
         for lab, u in sel.items():
             lc += long_group(fl["sym"].to_numpy(), ref, u, lab, "coin")
@@ -643,8 +669,8 @@ def stage_agg(out, kb):
 
 def stage_report(out, kb, tabs, rec, S1805, u600):
     L = []
-    L.append("# TK-1125 trailing stops and exits at the return to the live Kalman centre (executor, 17.12.2026)\n")
-    L.append("Seen data 12.12.2025 - 13.11.2026, a description, nothing registered. Same 8 533 fills as `breaks.py`, frozen variant, 500 $, maker 1.4 / taker 3.5 bps, latency 4 ms. No average is a result: sums, counts, coins / episodes up / down.\n")
+    L.append("# TK-1125 trailing stops and exits at the live Kalman centre: the rule-level DETAIL (sums over all coins; NOT the result for a coin - the per-coin result is `exits-trail-report.md`)\n")
+    L.append("Seen data 12.12.2025 - 13.11.2026, a description, nothing registered. Same 8 533 fills as `breaks.py`, frozen variant, 500 $, maker 1.4 / taker 3.5 bps, latency 4 ms. Sums and counts only.\n")
     L.append("Rules (written before the run, see the module docstring): targets at 10 / 25 / 50 / 75 % of the way to the live centre, at it, past it by 10 / 25 / 50 / 100 %; trails fix(x, Y) / centre(Z) / cross(Y) with age 0 / 1 / 3 / 10 / 30 s; combos = half at a target + rest on a trail. 760 options a horizon, 2 horizons = 1 520 rows (trials).\n")
     L.append("## Reconcile\n")
     L.append(md_table(rec))
@@ -653,21 +679,181 @@ def stage_report(out, kb, tabs, rec, S1805, u600):
         L.append(f"\n## Horizon `{h}`: {HNAME[h]}; reference {ref.sum():.0f} $ (the 600-s base {u600.sum():.0f} $)\n")
         cols = ["name", "usd", "d_ref", "coins up", "coins down", "eps up", "eps down", "tail cut n", "tail cut $ change", "win cut n", "win cut $ change", "1805 saved n", "1805 saved $", "base wins cut n", "base wins cut $", "hold p90 s", "peak open"]
         rr = R.copy()
-        fm = {c: "{:,.0f}" for c in cols if c != "name"}
+        fm = {c: "{:.0f}" for c in cols if c != "name"}
         L.append("### Targets (all 9)\n")
         L.append(md_table(rr[rr["family"] == "target"][cols], fm))
         L.append("\n### Trails by age (change against the reference, $; the same rule at 0 / 1 / 3 / 10 / 30 s)\n")
         ag = pd.read_csv(f"{kb}/age-rows-{h}.csv")
-        L.append(md_table(ag[["rule"] + [c for c in ag.columns if c.startswith("d_ref")]], {c: "{:,.0f}" for c in ag.columns if c.startswith("d_ref")}))
+        L.append(md_table(ag[["rule"] + [c for c in ag.columns if c.startswith("d_ref")]], {c: "{:.0f}" for c in ag.columns if c.startswith("d_ref")}))
         L.append("\n### Trails: the 8 best by money (change against the reference)\n")
         L.append(md_table(rr[rr["family"] == "trail"].sort_values("usd", ascending=False).head(8)[cols], fm))
         L.append("\n### Combos: the 8 best by money\n")
         L.append(md_table(rr[rr["family"] == "combo"].sort_values("usd", ascending=False).head(8)[cols], fm))
         L.append("\n### Walk-forward per coin (the choice among a family, earlier closed fills of the coin only)\n")
         wc = ["family", "margin", "usd", "d_ref", "switched", "coins up", "coins down", "eps up", "eps down", "tail cut n", "tail cut $ change", "win cut n", "win cut $ change", "1805 saved n", "1805 saved $", "base wins cut n", "base wins cut $"]
-        L.append(md_table(W[wc], {c: "{:,.0f}" for c in wc if c not in ("family",)}))
+        L.append(md_table(W[wc], {c: "{:.0f}" for c in wc if c not in ("family",)}))
+        L.append("\n### At a wick vs far: change against the 600-s base, $ (within 2 s of a wick extreme / 2-60 s / 1-10 min / farther than 10 min; 272 / 222 / 538 / 7 501 fills)\n")
+        keyrows = [R[R["family"] == "target"].sort_values("usd", ascending=False).head(3), R[R["family"] == "trail"].sort_values("usd", ascending=False).head(3), R[R["family"] == "combo"].sort_values("usd", ascending=False).head(3)]
+        wk = pd.concat(keyrows)[["name", "wick0 d_base600 $", "wick1 d_base600 $", "wick2 d_base600 $", "wick3 d_base600 $"]]
+        ww = W.copy()
+        ww["name"] = "walk-forward " + ww["family"] + ", margin " + ww["margin"].astype(int).astype(str)
+        L.append(md_table(pd.concat([wk, ww[wk.columns]]), {c: "{:.0f}" for c in wk.columns if c != "name"}))
+        L.append("\n### Concentration: the change against the reference without the best 3 coins / best 5 episodes\n")
+        cc = pd.read_csv(f"{kb}/concentration-{h}.csv")
+        L.append(md_table(cc[["option", "change", "best3_coins", "change_without_best3_coins", "best5_episodes", "change_without_best5_episodes", "coins_up", "coins_down", "episodes_up", "episodes_down"]], {c: "{:.0f}" for c in cc.columns if c != "option"}))
+    with open(f"{kb}/rules-detail.md", "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+
+
+# ---------------------------------------------------------------------------------------------- the result per coin (owner: «мы в рамках одной монеты смотрим стратегию», «не приводить средние числа»)
+def short_trail(sp):
+    kind, a, b, age = sp
+    return f"fix x{a:g} Y{b:g} A{age}" if kind == 0 else (f"centre Z{a:g} A{age}" if kind == 1 else f"cross Y{b:g} A{age}")
+
+
+def short_names(opts):
+    """Short labels of the 1 520 columns of the per-coin choice: col 0 = the 600-s base, 1..759 = `600s` options, 760 = no time-out hold, 761..1519 = `noTO` options."""
+    sp = trail_specs()
+    base = ["" for _ in range(len(opts))]
+    for i, r in opts.iterrows():
+        if r["family"] == "ref":
+            base[i] = "hold"
+        elif r["family"] == "target":
+            base[i] = f"T{int(round(r['q'] * 100))}"
+        elif r["family"] == "trail":
+            base[i] = short_trail(sp[int(r["trail"])])
+        else:
+            base[i] = f"T{int(round(r['q'] * 100))} + {short_trail(sp[int(r['trail'])])}"
+    return ["600-s base"] + [f"600s {b}" for b in base[1:]] + ["noTO hold"] + [f"noTO {b}" for b in base[1:]]
+
+
+def stage_percoin(out, kb):
+    t0 = time.time()
+    fl, hd, B = load_base(out)
+    P = dict(np.load(f"{out}/primitives.npz"))
+    opts = build_options()
+    names = short_names(opts)
+    U6, T6, _ = horizon_options(P, B, "h600", opts)
+    Ue, Te, _ = horizon_options(P, B, "hend", opts)
+    U = np.hstack([U6, Ue])
+    T = np.hstack([T6, Te])
+    K = U.shape[1]
+    coin_code, coin_lab = label_codes(fl["sym"].to_numpy())
+    ep = fl["ep"].to_numpy()
+    t_in = B["t_in"]
+    t_dec = pd.Series(t_in).groupby(ep).transform("min").to_numpy()                 # the start of the episode: the setting is chosen then, from the coin's earlier closed fills only
+    u0 = U[:, 0]
+    buck = bk.bucket_of(fl["d_wick_s"].to_numpy(float))
+    variants = {"all-m0": (list(range(1, K)), 0.0, "all 1 519 options (600-s and no time-out), margin 0 $"), "all-m100": (list(range(1, K)), 100.0, "all 1 519 options, margin 100 $"),
+                "600s-m0": (list(range(1, 760)), 0.0, "the 759 options with the 600-s time-out only, margin 0 $")}
+    # the base exits of the coin that closed before the episode start (the data the fit had)
+    nfit = np.zeros(len(fl), int)
+    for c in np.unique(coin_code):
+        ix = np.nonzero(coin_code == c)[0]
+        to = np.sort(T[ix, 0])
+        nfit[ix] = np.searchsorted(to, t_dec[ix], side="right")
+    ep_first = pd.Series(t_in).groupby(ep).transform("min").to_numpy()
+    for vn, (cols, mg, desc) in variants.items():
+        ch, usd, ncl = walk_forward(coin_code, t_in, T, U, cols, NMIN, mg, t_dec)
+        df = pd.DataFrame({"sym": fl["sym"].to_numpy(), "ep": ep, "t_dec": t_dec, "t_in": t_in, "base": u0, "choice": usd, "opt": ch, "nfit": nfit, "bucket": buck, "start": fl["ep_start"].to_numpy()})
+        rows_e = []
+        for (sy, e), g in df.groupby(["sym", "ep"], sort=False):
+            b, c_ = g["base"].to_numpy(), g["choice"].to_numpy()
+            o = int(g["opt"].iloc[0])
+            has = bool(g["nfit"].iloc[0] >= NMIN)
+            rows_e.append(dict(sym=sy, ep=e, t_dec=float(g["t_dec"].iloc[0]), start=g["start"].iloc[0], fills=len(g), has_fit=has, setting=names[o] if has else "no fit yet (< 20 closed fills)",
+                               opt=o if has else -1, base_usd=float(b.sum()), choice_usd=float(c_.sum()), change=float(c_.sum() - b.sum()), closed_fills_behind=int(g["nfit"].iloc[0]),
+                               base_wins=int((b > 0).sum()), base_small=int(((b <= 0) & (b >= bk.TAIL_USD)).sum()), base_tails=int((b < bk.TAIL_USD).sum()), wins=int((c_ > 0).sum()),
+                               small=int(((c_ <= 0) & (c_ >= bk.TAIL_USD)).sum()), tails=int((c_ < bk.TAIL_USD).sum()), base_worst_fill=float(b.min()), worst_fill=float(c_.min()),
+                               wick_fills=int((g["bucket"] == 0).sum()), wick_base_usd=float(b[(g["bucket"] == 0).to_numpy()].sum()), wick_choice_usd=float(c_[(g["bucket"] == 0).to_numpy()].sum()),
+                               far_fills=int((g["bucket"] == 3).sum()), far_base_usd=float(b[(g["bucket"] == 3).to_numpy()].sum()), far_choice_usd=float(c_[(g["bucket"] == 3).to_numpy()].sum())))
+        E = pd.DataFrame(rows_e).sort_values(["sym", "t_dec"]).reset_index(drop=True)
+        E["n_in_coin"] = E.groupby("sym").cumcount() + 1
+        E.to_csv(f"{kb}/casebook-{vn}.csv", index=False)
+        rows_c = []
+        for sy, g in E.groupby("sym", sort=False):
+            lat = g[g["has_fit"]]
+            used = lat[lat["opt"] > 0]["setting"].value_counts()
+            rows_c.append(dict(coin=sy, episodes=len(g), fills=int(g["fills"].sum()), base_usd_all=float(g["base_usd"].sum()), worst_episode_base=float(g["base_usd"].min()),
+                               later_episodes=len(lat), later_fills=int(lat["fills"].sum()), base_usd_later=float(lat["base_usd"].sum()), choice_usd_later=float(lat["choice_usd"].sum()),
+                               change_later=float(lat["choice_usd"].sum() - lat["base_usd"].sum()), eps_up=int((lat["change"] > 1e-9).sum()), eps_down=int((lat["change"] < -1e-9).sum()),
+                               eps_same=int((lat["change"].abs() <= 1e-9).sum()), eps_on_base=int((lat["opt"] == 0).sum()), settings_used=int(len(used)),
+                               setting_most_used=(used.index[0] if len(used) else "the 600-s base only"), setting_most_used_eps=int(used.iloc[0]) if len(used) else 0,
+                               worst_episode_later_base=float(lat["base_usd"].min()) if len(lat) else np.nan, worst_episode_later_choice=float(lat["choice_usd"].min()) if len(lat) else np.nan,
+                               wick_fills_later=int(lat["wick_fills"].sum()), wick_base_later=float(lat["wick_base_usd"].sum()), wick_choice_later=float(lat["wick_choice_usd"].sum()),
+                               far_fills_later=int(lat["far_fills"].sum()), far_base_later=float(lat["far_base_usd"].sum()), far_choice_later=float(lat["far_choice_usd"].sum()),
+                               later_base_wins=int(lat["base_wins"].sum()), later_base_small=int(lat["base_small"].sum()), later_base_tails=int(lat["base_tails"].sum()),
+                               later_wins=int(lat["wins"].sum()), later_small=int(lat["small"].sum()), later_tails=int(lat["tails"].sum())))
+        Cc = pd.DataFrame(rows_c)
+        Cc["five_plus"] = Cc["episodes"] >= 5
+        Cc = Cc.sort_values(["five_plus", "episodes", "coin"], ascending=[False, False, True]).reset_index(drop=True)
+        Cc.to_csv(f"{kb}/percoin-{vn}.csv", index=False)
+        print(f"percoin {vn}: coins {len(Cc)}, with a later episode {int((Cc['later_episodes'] > 0).sum())}, wall {time.time() - t0:.0f} s", flush=True)
+        if vn == "all-m0":
+            main_c, main_e, main_desc = Cc, E, desc
+    # the blind check: a RANDOM setting per episode (the same episodes, the same options, no fit) -> how many coins beat their base by chance
+    rng = np.random.default_rng(SEED)
+    ep_code, ep_lab = label_codes(ep)
+    has_ep = main_e.set_index("ep")["has_fit"].reindex(ep_lab).to_numpy().astype(bool)
+    later = has_ep[ep_code]
+    coins_with = np.unique(coin_code[later])
+    n_d = np.zeros(N_NULL, int)
+    n_d600 = np.zeros(N_NULL, int)
+    for d in range(N_NULL):
+        for hi, store in ((K, n_d), (760, n_d600)):
+            pick = rng.integers(1, hi, len(ep_lab))
+            usd = U[np.arange(len(fl)), pick[ep_code]]
+            ch = np.bincount(coin_code[later], weights=(usd - u0)[later], minlength=len(coin_lab))
+            store[d] = int((ch[coins_with] > 1e-9).sum())
+    nulls = dict(coins_with_a_later_episode=len(coins_with), draws=N_NULL, **{f"all_p{q}": float(np.percentile(n_d, q)) for q in (5, 50, 95)}, **{f"600s_p{q}": float(np.percentile(n_d600, q)) for q in (5, 50, 95)},
+                 observed=int((main_c["change_later"] > 1e-9).sum()), draws_with_at_least_observed=int((n_d >= int((main_c["change_later"] > 1e-9).sum())).sum()))
+    pd.DataFrame([nulls]).to_csv(f"{kb}/null-random-setting.csv", index=False)
+    print("null:", nulls, flush=True)
+    stage_percoin_report(kb, main_c, main_e, main_desc, nulls)
+    print(f"percoin done, wall {time.time() - t0:.0f} s", flush=True)
+
+
+def stage_percoin_report(kb, Cc, E, desc, nulls):
+    rec = pd.read_csv(f"{kb}/reconcile.csv")
+    L = []
+    L.append("# TK-1125 trailing stops and exits at the live Kalman centre - the result PER COIN (executor, 17.12.2026)\n")
+    L.append("Seen data 12.12.2025 - 13.11.2026, a description, nothing registered. One coin at a time: the same 8 533 fills as `breaks.py` (frozen variant, 500 $, maker 1.4 / taker 3.5 bps, latency 4 ms), the 600-s hold = the base. "
+             "The setting of a coin is chosen at the START of each of its episodes from the coin's EARLIER closed fills only (>= 20 closed fills; the gain over the 600-s base, margin 0 $), among " + desc + "; "
+             "all fills of the episode use it. `later` = the episodes that had a fit (>= 20 closed earlier fills of the coin); the first episodes of a coin stay on the 600-s base and are not in the `later` columns. No sums over coins, no averages.\n")
+    L.append("Setting labels: `600s` = cut by the 600-s time-out, `noTO` = no time-out (held to the target or the end of the armed episode); `Tq` = target at q % of the way from the fill to the live Kalman centre (T10 .. T75 short of it, T100 at it, T110 .. T200 past it); "
+             "`fix xX YY AA` = trail armed at X of the way to the live centre, YY of the best profit given back, age >= AA s; `centre Z..` = trail Z sigma behind the live centre (ratchet); `cross Y..` = armed when the live centre is crossed; `Tq + trail` = half at the target, the rest on the trail.\n")
+    L.append("## Per coin (coins with >= 5 armed episodes first)\n")
+    show = Cc.copy()
+    show["episodes later (up / down / same)"] = [f"{a} ({b} / {c} / {d})" for a, b, c, d in zip(show["later_episodes"], show["eps_up"], show["eps_down"], show["eps_same"])]
+    show["setting used most (episodes)"] = [f"{a} ({b})" for a, b in zip(show["setting_most_used"], show["setting_most_used_eps"])]
+    tab = show[["coin", "episodes", "fills", "base_usd_all", "episodes later (up / down / same)", "setting used most (episodes)", "settings_used", "base_usd_later", "choice_usd_later", "change_later", "worst_episode_later_base", "worst_episode_later_choice"]].rename(columns={
+        "base_usd_all": "$ 600-s base, all", "settings_used": "settings used", "base_usd_later": "$ base, later", "choice_usd_later": "$ own choice, later", "change_later": "change, later", "worst_episode_later_base": "worst episode, base", "worst_episode_later_choice": "worst episode, choice"})
+    L.append(md_table(tab, {c: "{:.0f}" for c in tab.columns if c not in ("coin", "episodes later (up / down / same)", "setting used most (episodes)")}))
+    has = Cc[Cc["later_episodes"] > 0]
+    n_up = int((has["change_later"] > 1e-9).sum())
+    n_dn = int((has["change_later"] < -1e-9).sum())
+    L.append(f"\n**Coins where the coin's own choice beat its base on its later episodes: {n_up} of {len(has)}** (lost to it: {n_dn}; the same: {len(has) - n_up - n_dn}). Of the {int((has['episodes'] >= 5).sum())} coins with >= 5 armed episodes that had a later episode: "
+             f"{int(((has['episodes'] >= 5) & (has['change_later'] > 1e-9)).sum())} beat their base, {int(((has['episodes'] >= 5) & (has['change_later'] < -1e-9)).sum())} lost to it.\n")
+    L.append(f"Blind check (a random setting per episode from the same options, no fit, {nulls['draws']} draws; same coins, same later episodes): coins beating their base = {nulls['all_p5']:.0f} / {nulls['all_p50']:.0f} / {nulls['all_p95']:.0f} "
+             f"(5th / 50th / 95th percentile of the draws) of {nulls['coins_with_a_later_episode']}; with the 600-s options only {nulls['600s_p5']:.0f} / {nulls['600s_p50']:.0f} / {nulls['600s_p95']:.0f}; draws with at least the observed {nulls['observed']}: {nulls['draws_with_at_least_observed']} of {nulls['draws']}.\n")
+    L.append("Casebook (episode by episode in time order, every coin): `casebook-all-m0.csv`; coins with >= 5 episodes in `casebook.md`. Other choices: `percoin-all-m100.csv` (margin 100 $), `percoin-600s-m0.csv` (600-s options only). Rule-level sums (the 1 805, wins cut, at a wick vs far): `rules-detail.md`, `rules-h600.csv`, `rules-hend.csv`.\n")
+    L.append("## Reconcile (the replay against what is stored)\n")
+    L.append(md_table(rec))
     with open(f"{kb}/exits-trail-report.md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
+    C = ["# TK-1125 per-coin casebook: episode by episode in time order (coins with >= 5 armed episodes; every coin in `casebook-all-m0.csv`)\n",
+         "Setting = chosen at the episode start from the coin's earlier closed fills only (`no fit yet` = fewer than 20 closed fills: the 600-s base). $ of 500 $ positions, fees in. Wins / small minus (-5 .. 0 $) / tails (< -5 $) of the base | of the choice.\n"]
+    big = Cc[Cc["episodes"] >= 5]["coin"].tolist()
+    for sy in big:
+        g = E[E["sym"] == sy]
+        C.append(f"\n## {sy}: {len(g)} episodes, {int(g['fills'].sum())} fills\n")
+        t = g[["n_in_coin", "start", "fills", "setting", "base_usd", "choice_usd", "change", "base_worst_fill", "worst_fill"]].copy()
+        t["base w / s / t"] = [f"{a} / {b} / {c}" for a, b, c in zip(g["base_wins"], g["base_small"], g["base_tails"])]
+        t["choice w / s / t"] = [f"{a} / {b} / {c}" for a, b, c in zip(g["wins"], g["small"], g["tails"])]
+        t = t.rename(columns={"n_in_coin": "#", "base_usd": "$ base", "choice_usd": "$ choice", "base_worst_fill": "worst fill, base", "worst_fill": "worst fill, choice"})
+        C.append(md_table(t, {c: "{:.0f}" for c in ("$ base", "$ choice", "change", "worst fill, base", "worst fill, choice")}))
+    with open(f"{kb}/casebook.md", "w", encoding="utf-8") as f:
+        f.write("\n".join(C) + "\n")
 
 
 if __name__ == "__main__":
@@ -676,5 +862,7 @@ if __name__ == "__main__":
         stage_replay(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 4, set(sys.argv[4].split(",")) if len(sys.argv) > 4 else None)
     elif cmd == "agg":
         stage_agg(sys.argv[2], sys.argv[3])
+    elif cmd == "percoin":
+        stage_percoin(sys.argv[2], sys.argv[3])
     else:
         raise SystemExit(f"unknown command {cmd}")

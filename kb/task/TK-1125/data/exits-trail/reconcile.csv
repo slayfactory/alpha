@@ -1,0 +1,20 @@
+check,value
+fills,8533
+"tape ok (entry print found, path read)",8533
+path ends: episode end / tape end / gap,8396 / 20 / 117
+filter warm-up < 1 h before the fill,0
+base net recomputed from p_in / p_out / how: max |diff| bps,0.0
+time-out fills (how 2): my 600-s print equals the stored exit time and price,3127 of 3127
+fills with the best open profit >= +10 bps after fees that closed in minus (1 805 in breaks.py),"1805, -31571.70 $"
+fills that reached +10 bps after fees (8 222 in breaks.py),8222
+resting fills: my live centre of the fill second equals the stored centre within 1 tick,5840 of 5840
+resting fills: ... within 1e-6 of the price,5831 of 5840
+virtual fills: ... within 1 tick (the decision second can be earlier),1824 of 2693
+"fills without a way to the live centre at the fill (D <= 0: no x-trail, no target at arming)",16
+"earliest target exit after the fill, ms (>= 4 by construction)",4.0
+"earliest stop exit after the fill, ms (>= 8: the decision print >= 4 ms, the order 4 ms later)",8.0
+"target exits within 20 ms of the fill, all q: taker (marketable when placed) / maker",3416 / 3841
+"stop exits within 20 ms of the fill, all trails",23831
+base exits within 20 ms of the fill (600-s base: how 0 maker / how 1 taker),382 / 175
+"target exits that were marketable when placed (taker) / maker, all q",21991 / 51527
+"target exits per q (maker + taker, within the path)","0.1: 8435, 0.25: 8350, 0.5: 8265, 0.75: 8222, 1: 8192, 1.1: 8182, 1.25: 8148, 1.5: 8018, 2: 7706"

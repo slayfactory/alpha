@@ -206,3 +206,24 @@ def test_walk_forward_uses_only_closed_fills_and_never_the_fills_own_result():
     assert ch2[25] == 1 and usd2[25] == -1e6                                                             # its own result does not change its own choice
     ch3, _, _ = et.walk_forward(coin, t_in, TEX, USD, [1], nmin=20, margin=300.0)
     assert ch3[20] == 0 and ch3[25] == 0                                                                 # margin 300 $: the gain 250 $ at fill 25 is not enough
+
+
+def test_walk_forward_decision_at_the_episode_start():
+    n = 30
+    t_in = np.arange(n) * 100.0
+    TEX = np.tile((t_in + 50.0)[:, None], (1, 2))
+    USD = np.zeros((n, 2))
+    USD[:, 1] = 10.0
+    coin = np.zeros(n, int)
+    t_dec = t_in.copy()
+    t_dec[20:] = t_in[20]                                                                                # fills 20 .. 29 are one episode that starts at 2 000 ms
+    ch, usd, ncl = et.walk_forward(coin, t_in, TEX, USD, [1], 20, 0.0, t_dec)
+    assert (ch[20:] == 1).all() and (ncl[20:] == 20).all()                                               # all ten use the 20 closed fills of the start, not the fills of their own episode
+    ch2, _, ncl2 = et.walk_forward(coin, t_in, TEX, USD, [1], 20, 0.0)
+    assert ncl2[29] == 29                                                                                # the per-fill version of the same data sees more
+
+
+def test_short_names_cover_the_1520_columns():
+    nm = et.short_names(et.build_options())
+    assert len(nm) == 1520 and len(set(nm)) == 1520
+    assert nm[0] == "600-s base" and nm[760] == "noTO hold" and nm[1].startswith("600s T10") and nm[761].startswith("noTO T10")
