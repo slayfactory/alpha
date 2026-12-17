@@ -1,0 +1,4 @@
+run: coins 103, windows 5713, fills 28080, decoder fallbacks 0, wall 169 s
+WALL run 172 s
+armed windows of the main selector 11689, decided 11554 (stood aside 5841), run 5713 windows on 103 coins, variants {0: 1896, 1: 2182, 2: 943, 3: 692}; base fills of the frozen variant 8533, 16765.91 $
+WALL frozen 24 s
