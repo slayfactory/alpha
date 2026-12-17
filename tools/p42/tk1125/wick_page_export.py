@@ -299,7 +299,7 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite, rx=None):
             wl.append(dict(D=int(w["D"]), wend=int(w["wend"]), tick=w["tick"], lad=[float(v) for v in (rx["spec"]["rungs"]["mult"] if rx else w["lad"])], armed=[[int(a), int(b)] for a, b in w["armed"]],
                            traded=bool(w["traded"]), c0=float(w["c0"]), sg0=float(w["sg0"])))
             if rx and w["traded"]:
-                wl[-1]["act"] = w.get("act", [])
+                wl[-1]["armed"] = [[int(a), int(b)] for a, b in w.get("act", [])]      # the page draws the armed bar and the rungs on `armed`: for a run layer these are the run's own armed seconds
         wl_x = [dict(t=int(r["tx_ms"]), px=float(r["px"]), side=int(r["side"]), depth=None if r["depth_c"] != r["depth_c"] else round(float(r["depth_c"]), 3),
                      half=None if r["half_s"] != r["half_s"] else round(float(r["half_s"]), 2), cls=int(r["cls"])) for _, r in wicks.iterrows()]
         meta = dict(coin=sym, start=int(ep["start"]), t0=x0, step=1000, n=n, unit=unit, cu=cu, su=su, tick=tick, windows=wl, wicks=wl_x, kernel_filter_max_diff_ticks=round(diff_max, 6))
@@ -307,6 +307,7 @@ def one_episode(sym, ep, kinds, tape, outd, rewrite, rx=None):
         if rx:
             rg = rx["spec"]["rungs"]
             meta["rungs"] = dict(kind=rg["kind"], dfloor=float(rg.get("dfloor", 0.0)))
+            meta["dfloor"] = float(rg.get("dfloor", 0.0))
             if rg["kind"] == "burst":
                 uq = tick / 256.0
                 ubi, usi = np.rint(eb_s / uq).astype(np.int64), np.rint(es_s / uq).astype(np.int64)
