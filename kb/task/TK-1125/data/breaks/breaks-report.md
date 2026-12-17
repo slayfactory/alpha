@@ -427,3 +427,149 @@
 | far from a wick (> 10 min) | 60 | 1 207 | 2 884 |
 | far from a wick (> 10 min) | 120 | 1 207 | 2 275 |
 
+## The open profit (MFE) of the 8 533 base fills before their base exit: how many reached +10 / +30 / +50 bps and closed in minus (owner: «уходят в плюс и потом обратно в минус»)
+
+after fees = the best print at or after which a taker exit would have netted that many bps; before fees = the price only; `usd_lost` = the base $ of those fills (500 $ a position).
+
+| basis | threshold_bps | fills_reached | reached_and_closed_in_minus | usd_lost | of_them_tails | tails_usd | of_them_small_minus | of_them_time_out | coins | episodes | base_fills_in_minus | base_minus_usd |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| after fees (closed as a taker at the best print) | 10 | 8 222 | 1 805 | -31 572 | 1 156 | -30 129 | 649 | 1 791 | 87 | 368 | 2 081 | -35 673 |
+| after fees (closed as a taker at the best print) | 30 | 7 580 | 1 506 | -27 603 | 981 | -26 447 | 525 | 1 492 | 86 | 348 | 2 081 | -35 673 |
+| after fees (closed as a taker at the best print) | 50 | 6 673 | 1 238 | -23 663 | 826 | -22 768 | 412 | 1 229 | 79 | 308 | 2 081 | -35 673 |
+| before fees (the price only) | 10 | 8 347 | 1 898 | -32 459 | 1 204 | -30 908 | 694 | 1 883 | 88 | 378 | 2 081 | -35 673 |
+| before fees (the price only) | 30 | 7 817 | 1 596 | -28 648 | 1 033 | -27 413 | 563 | 1 582 | 87 | 358 | 2 081 | -35 673 |
+| before fees (the price only) | 50 | 6 927 | 1 318 | -24 862 | 870 | -23 879 | 448 | 1 308 | 81 | 317 | 2 081 | -35 673 |
+
+### By the distance of the fill to a wick extreme (the same counts)
+
+| basis | threshold_bps | bucket | fills | fills_reached | reached_and_closed_in_minus | usd_lost |
+|---|---|---|---|---|---|---|
+| after fees (closed as a taker at the best print) | 10 | within 2 s of a wick extreme | 272 | 271 | 15 | -249 |
+| after fees (closed as a taker at the best print) | 10 | 2-60 s from one | 222 | 214 | 38 | -790 |
+| after fees (closed as a taker at the best print) | 10 | 1-10 min from one | 538 | 533 | 108 | -3 650 |
+| after fees (closed as a taker at the best print) | 10 | farther than 10 min | 7 501 | 7 204 | 1 644 | -26 883 |
+| after fees (closed as a taker at the best print) | 30 | within 2 s of a wick extreme | 272 | 271 | 15 | -249 |
+| after fees (closed as a taker at the best print) | 30 | 2-60 s from one | 222 | 205 | 33 | -700 |
+| after fees (closed as a taker at the best print) | 30 | 1-10 min from one | 538 | 474 | 97 | -3 194 |
+| after fees (closed as a taker at the best print) | 30 | farther than 10 min | 7 501 | 6 630 | 1 361 | -23 461 |
+| after fees (closed as a taker at the best print) | 50 | within 2 s of a wick extreme | 272 | 269 | 15 | -249 |
+| after fees (closed as a taker at the best print) | 50 | 2-60 s from one | 222 | 196 | 32 | -683 |
+| after fees (closed as a taker at the best print) | 50 | 1-10 min from one | 538 | 402 | 79 | -2 486 |
+| after fees (closed as a taker at the best print) | 50 | farther than 10 min | 7 501 | 5 806 | 1 112 | -20 245 |
+| before fees (the price only) | 10 | within 2 s of a wick extreme | 272 | 272 | 15 | -249 |
+| before fees (the price only) | 10 | 2-60 s from one | 222 | 215 | 39 | -802 |
+| before fees (the price only) | 10 | 1-10 min from one | 538 | 536 | 110 | -3 759 |
+| before fees (the price only) | 10 | farther than 10 min | 7 501 | 7 324 | 1 734 | -27 649 |
+| before fees (the price only) | 30 | within 2 s of a wick extreme | 272 | 271 | 15 | -249 |
+| before fees (the price only) | 30 | 2-60 s from one | 222 | 209 | 34 | -709 |
+| before fees (the price only) | 30 | 1-10 min from one | 538 | 493 | 99 | -3 266 |
+| before fees (the price only) | 30 | farther than 10 min | 7 501 | 6 844 | 1 448 | -24 424 |
+| before fees (the price only) | 50 | within 2 s of a wick extreme | 272 | 270 | 15 | -249 |
+| before fees (the price only) | 50 | 2-60 s from one | 222 | 199 | 32 | -683 |
+| before fees (the price only) | 50 | 1-10 min from one | 538 | 422 | 85 | -2 888 |
+| before fees (the price only) | 50 | farther than 10 min | 7 501 | 6 036 | 1 186 | -21 042 |
+
+### Per coin: the 15 coins that lost most on fills that reached +10 bps (after fees) and closed in minus (87 of 99 coins have at least one; all coins in `mfe-per-coin.csv`)
+
+| sym | fills | base_usd | reached_10_bps_closed_minus_n | reached_10_bps_closed_minus_usd | reached_30_bps_closed_minus_n | reached_30_bps_closed_minus_usd | reached_50_bps_closed_minus_n | reached_50_bps_closed_minus_usd |
+|---|---|---|---|---|---|---|---|---|
+| AINUSDT | 567 | 551 | 97 | -2,610 | 82 | -2,390 | 68 | -1,990 |
+| ESPORTSUSDT | 453 | 676 | 112 | -2,400 | 97 | -2,090 | 92 | -1,956 |
+| UAIUSDT | 181 | -264 | 68 | -2,128 | 64 | -2,105 | 62 | -2,035 |
+| ARIAUSDT | 461 | 209 | 123 | -2,074 | 101 | -1,672 | 82 | -1,309 |
+| AKEUSDT | 535 | 936 | 65 | -1,933 | 59 | -1,771 | 48 | -1,297 |
+| SIRENUSDT | 526 | 2,319 | 97 | -1,684 | 89 | -1,563 | 76 | -1,323 |
+| AGTUSDT | 143 | 70 | 43 | -1,399 | 42 | -1,385 | 41 | -1,365 |
+| BULLAUSDT | 293 | 578 | 75 | -1,295 | 68 | -1,215 | 60 | -1,145 |
+| NFPUSDT | 176 | -73 | 45 | -1,193 | 40 | -1,031 | 27 | -858 |
+| SKYAIUSDT | 599 | 703 | 89 | -1,130 | 64 | -895 | 42 | -636 |
+| LABUSDT | 133 | 179 | 35 | -956 | 35 | -956 | 30 | -603 |
+| BRUSDT | 244 | 1,552 | 48 | -864 | 46 | -848 | 42 | -776 |
+| POWERUSDT | 121 | -418 | 36 | -841 | 29 | -591 | 23 | -503 |
+| BTRUSDT | 265 | 353 | 52 | -660 | 44 | -573 | 36 | -486 |
+| QUSDT | 136 | 128 | 22 | -651 | 19 | -633 | 19 | -633 |
+
+### Per episode: the 15 episodes that lost most the same way (368 of 563 episodes have at least one; all in `mfe-per-episode.csv`)
+
+| ep | start | fills | base_usd | reached_10_bps_closed_minus_n | reached_10_bps_closed_minus_usd | reached_30_bps_closed_minus_n | reached_30_bps_closed_minus_usd | reached_50_bps_closed_minus_n | reached_50_bps_closed_minus_usd |
+|---|---|---|---|---|---|---|---|---|---|
+| ARIAUSDT|8 | 09.04.2026 14:29:00 | 137 | -392 | 41 | -1,327 | 38 | -1,061 | 35 | -810 |
+| NFPUSDT|8 | 30.06.2026 02:35:00 | 76 | -180 | 21 | -927 | 19 | -811 | 15 | -783 |
+| UAIUSDT|32 | 07.11.2026 12:44:00 | 34 | -389 | 13 | -878 | 13 | -878 | 13 | -878 |
+| AINUSDT|31 | 03.10.2026 18:28:00 | 100 | 112 | 20 | -849 | 20 | -849 | 19 | -693 |
+| ESPORTSUSDT|9 | 07.06.2026 10:35:00 | 51 | -491 | 19 | -731 | 18 | -704 | 18 | -704 |
+| POWERUSDT|6 | 23.02.2026 17:43:00 | 35 | -578 | 19 | -707 | 15 | -476 | 14 | -414 |
+| ESPORTSUSDT|10 | 16.06.2026 13:37:00 | 52 | -266 | 19 | -693 | 17 | -633 | 17 | -633 |
+| AGTUSDT|52 | 22.10.2026 10:46:00 | 66 | 301 | 16 | -643 | 16 | -643 | 16 | -643 |
+| AINUSDT|41 | 02.11.2026 22:39:00 | 91 | -316 | 21 | -615 | 19 | -586 | 14 | -497 |
+| AINUSDT|37 | 26.10.2026 16:53:00 | 105 | 286 | 13 | -582 | 13 | -582 | 12 | -496 |
+| QUSDT|18 | 16.10.2026 07:57:00 | 127 | 187 | 17 | -571 | 14 | -553 | 14 | -553 |
+| LABUSDT|6 | 11.05.2026 11:20:00 | 16 | -322 | 5 | -559 | 5 | -559 | 2 | -214 |
+| IRYSUSDT|13 | 23.10.2026 14:36:00 | 30 | 511 | 8 | -529 | 8 | -529 | 8 | -529 |
+| BULLAUSDT|13 | 10.04.2026 07:43:00 | 20 | -213 | 10 | -489 | 10 | -489 | 10 | -489 |
+| AKEUSDT|10 | 14.04.2026 06:33:00 | 8 | -387 | 5 | -403 | 5 | -403 | 4 | -333 |
+
+## The hold: the 600-s base against no time-out (hold in s, open loss = the deepest price move against the position before fees, on a 500 $ position, hold_max_days in days)
+
+| metric | 600-s hold (the base) | no time-out: hold to the target or to the end of the armed episode (mark to the last print) |
+|---|---|---|
+| fills | 8 533 | 8 533 |
+| usd | 16 766 | 8 932 |
+| hold_p50_s | 164 | 164 |
+| hold_p90_s | 601 | 16 157 |
+| hold_p99_s | 606 | 105 941 |
+| hold_max_s | 634 | 484 087 |
+| hold_max_days | 0.01 | 5.60 |
+| fills_held_over_1h | 0 | 1 758 |
+| fills_held_over_1d | 0 | 147 |
+| fills_held_over_7d | 0 | 0 |
+| open_loss_p50_usd | 5.5 | 6.3 |
+| open_loss_p90_usd | 34.1 | 63.8 |
+| open_loss_p99_usd | 112.9 | 330.6 |
+| open_loss_max_usd | 480.0 | 4 794.8 |
+| fills_open_loss_ge_25_usd | 1 271 | 1 910 |
+| fills_open_loss_ge_50_usd | 495 | 1 060 |
+| fills_open_loss_ge_100_usd | 124 | 505 |
+| fills_open_loss_ge_200_usd | 14 | 185 |
+| marked_at_episode_end | 0 | 682 |
+| marked_at_episode_end_usd | 0 | -67 403 |
+| marked_at_tape_end | 0 | 2 |
+| marked_at_tape_end_usd | 0 | -147 |
+| peak_positions_open_at_once | 15 | 27 |
+| peak_open_one_coin | 10 | 19 |
+
+### The 15 longest holds and the 15 deepest open losses under no time-out (sd +1 a buy, -1 a sell; $ on a 500 $ position)
+
+| list | sym | ep_start | sd | hold_s_no_timeout | open_loss_usd_no_timeout | usd_base | usd_no_timeout | no_timeout_exit |
+|---|---|---|---|---|---|---|---|---|
+| longest hold | BRUSDT | 16.09.2026 13:46:00 | -1 | 484,087 | 663 | -7.7 | -448.2 | episode end |
+| longest hold | UAIUSDT | 01.11.2026 11:58:00 | +1 | 374,298 | 318 | 5.7 | -255.6 | episode end |
+| longest hold | UAIUSDT | 01.11.2026 11:58:00 | +1 | 374,266 | 319 | -0.5 | -257.1 | episode end |
+| longest hold | BRUSDT | 16.09.2026 13:46:00 | -1 | 307,614 | 275 | 4.6 | -132.3 | episode end |
+| longest hold | BRUSDT | 16.09.2026 13:46:00 | -1 | 307,607 | 261 | 13.8 | -120.2 | episode end |
+| longest hold | AINUSDT | 02.11.2026 22:39:00 | -1 | 200,212 | 141 | -18.3 | 18.0 | target |
+| longest hold | AINUSDT | 02.11.2026 22:39:00 | -1 | 200,210 | 149 | -24.0 | 9.5 | target |
+| longest hold | AINUSDT | 02.11.2026 22:39:00 | -1 | 200,210 | 136 | -13.6 | 15.7 | target |
+| longest hold | UAIUSDT | 12.09.2026 17:17:00 | +1 | 181,227 | 176 | -64.5 | -152.4 | episode end |
+| longest hold | UAIUSDT | 12.09.2026 17:17:00 | +1 | 181,227 | 186 | -78.3 | -163.4 | episode end |
+| longest hold | UAIUSDT | 12.09.2026 17:17:00 | +1 | 181,227 | 169 | -55.8 | -145.4 | episode end |
+| longest hold | ESPORTSUSDT | 16.07.2026 09:02:00 | -1 | 174,107 | 747 | -33.3 | -279.2 | episode end |
+| longest hold | ESPORTSUSDT | 16.07.2026 09:02:00 | -1 | 174,107 | 740 | -30.3 | -274.7 | episode end |
+| longest hold | ESPORTSUSDT | 16.07.2026 09:02:00 | -1 | 174,107 | 727 | -24.6 | -266.4 | episode end |
+| longest hold | ESPORTSUSDT | 16.07.2026 09:02:00 | -1 | 174,107 | 720 | -21.9 | -262.5 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 129,816 | 4,795 | -14.0 | -787.2 | episode end |
+| deepest open loss | IRYSUSDT | 23.10.2026 14:36:00 | -1 | 69,450 | 4,518 | -46.5 | -73.8 | episode end |
+| deepest open loss | IRYSUSDT | 23.10.2026 14:36:00 | -1 | 69,444 | 4,350 | -25.5 | -54.6 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 64,391 | 4,324 | -114.1 | -672.7 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 116,034 | 4,265 | 9.1 | -658.4 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 116,034 | 4,265 | 9.1 | -658.4 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 116,034 | 4,265 | 9.1 | -658.4 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 116,034 | 4,265 | 9.1 | -658.4 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 116,034 | 4,265 | 9.1 | -658.4 | episode end |
+| deepest open loss | IRYSUSDT | 23.10.2026 14:36:00 | -1 | 69,443 | 4,256 | -14.8 | -43.9 | episode end |
+| deepest open loss | IRYSUSDT | 23.10.2026 14:36:00 | -1 | 69,440 | 4,180 | -7.1 | -35.2 | episode end |
+| deepest open loss | IRYSUSDT | 23.10.2026 14:36:00 | -1 | 69,439 | 4,135 | -3.0 | -30.1 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 64,334 | 3,948 | -94.3 | -581.5 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 64,334 | 3,948 | -94.3 | -581.5 | episode end |
+| deepest open loss | NFPUSDT | 30.06.2026 02:35:00 | -1 | 64,334 | 3,948 | -94.3 | -581.5 | episode end |
+

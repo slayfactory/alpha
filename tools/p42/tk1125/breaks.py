@@ -849,6 +849,31 @@ def stage_report(out):
     au = AU.pivot_table(index=["subset", "feature"], columns="checkpoint_s", values="auc_tail_above_win").round(2).reset_index()
     nn = AU[(AU["feature"] == "x")][["subset", "checkpoint_s", "tails", "slow_wins"]]
     L += ["## AUC: P(feature of a tail fill > feature of a slow win) among the fills still open at the checkpoint (0.5 = no separation)", "", md_table(au, {c: "{:.2f}" for c in au.columns if c not in ("subset", "feature")}), "", md_table(nn), ""]
+    # ---- the open profit (MFE) and the hold: the tables of items 1 and 2 of the card section (the CSVs of the agg stage)
+    MS = pd.read_csv(f"{out}/mfe-summary.csv")
+    MW = pd.read_csv(f"{out}/mfe-by-wick-distance.csv")
+    MC = pd.read_csv(f"{out}/mfe-per-coin.csv")
+    ME = pd.read_csv(f"{out}/mfe-per-episode.csv")
+    HS = pd.read_csv(f"{out}/hold-summary.csv")
+    HT = pd.read_csv(f"{out}/hold-top-fills.csv")
+    L += ["## The open profit (MFE) of the 8 533 base fills before their base exit: how many reached +10 / +30 / +50 bps and closed in minus (owner: «уходят в плюс и потом обратно в минус»)", "",
+          "after fees = the best print at or after which a taker exit would have netted that many bps; before fees = the price only; `usd_lost` = the base $ of those fills (500 $ a position).", "", md_table(MS), ""]
+    L += ["### By the distance of the fill to a wick extreme (the same counts)", "", md_table(MW), ""]
+    fm = {c: "{:,.0f}" for c in ("reached_10_bps_closed_minus_usd", "reached_30_bps_closed_minus_usd", "reached_50_bps_closed_minus_usd", "base_usd")}
+    L += [f"### Per coin: the 15 coins that lost most on fills that reached +10 bps (after fees) and closed in minus ({int((MC['reached_10_bps_closed_minus_n'] > 0).sum())} of {len(MC)} coins have at least one; all coins in `mfe-per-coin.csv`)", "", md_table(MC.head(15), fm), ""]
+    L += [f"### Per episode: the 15 episodes that lost most the same way ({int((ME['reached_10_bps_closed_minus_n'] > 0).sum())} of {len(ME)} episodes have at least one; all in `mfe-per-episode.csv`)", "", md_table(ME.head(15), fm), ""]
+
+    def hs_cell(metric, v):
+        if metric == "hold_max_days":
+            return f"{v:.2f}"
+        if metric.startswith("open_loss") and metric.endswith("usd"):
+            return f"{v:,.1f}".replace(",", " ")
+        return f"{v:,.0f}".replace(",", " ")
+
+    hs = pd.DataFrame({"metric": [c for c in HS.columns if c != "row"], HS["row"].iloc[0]: [hs_cell(c, HS[c].iloc[0]) for c in HS.columns if c != "row"], HS["row"].iloc[1]: [hs_cell(c, HS[c].iloc[1]) for c in HS.columns if c != "row"]})
+    L += ["## The hold: the 600-s base against no time-out (hold in s, open loss = the deepest price move against the position before fees, on a 500 $ position, hold_max_days in days)", "", md_table(hs), ""]
+    ht = HT[["list", "sym", "ep_start", "sd", "hold_s_no_timeout", "open_loss_usd_no_timeout", "usd_base", "usd_no_timeout", "no_timeout_exit"]]
+    L += ["### The 15 longest holds and the 15 deepest open losses under no time-out (sd +1 a buy, -1 a sell; $ on a 500 $ position)", "", md_table(ht, {"open_loss_usd_no_timeout": "{:,.0f}", "usd_base": "{:,.1f}", "usd_no_timeout": "{:,.1f}", "hold_s_no_timeout": "{:,.0f}", "sd": "{:+.0f}"}), ""]
     open(f"{out}/breaks-report.md", "w", encoding="utf-8").write("\n".join(L) + "\n")
     print(f"report written, {len(L)} blocks", flush=True)
 
