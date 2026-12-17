@@ -4,7 +4,7 @@
 Owner words: «страта должна развиваться на каждой монете в топ волатильности индивидуально, исходя поначалу из общего подхода. никаких средних или общих значений» · «нужно четкое обоснование для таймаута. он не может просто так быть».
 Spec: turbo-critic record `docs/research/reviews/tk1125-turbo-critic-2026-12-17-hypotheses.md` H1 (a) no re-arm while the burst is alive, (b) the target of a position whose burst is still alive after the COIN'S OWN fade time is pulled to the
 nearest bounce (maker, never a stop). The coin's own fade time = the Kaplan-Meier p75 of the time-to-fade of the coin's EARLIER fills of the same row under the v2 rule (walk-forward; a fill whose fade is not yet seen at the window start is
-censored there; < 5 faded fills = no pull, counted). Fade = the notional of the last 10 s <= 3 x the coin's own median of that number over the 1 800 s that ended 60 s before the fill: the tape only, up to the decision (`wick_h1_kernel.py`).
+censored there; < 5 faded fills = no pull, counted). Fade = the notional of the last 10 s <= 3 x the coin's own MEAN of that number over the 1 800 s that ended 60 s before the fill: the tape only, up to the decision (`wick_h1_kernel.py`).
 Five variants on the SAME windows / frozen variants / selector / tape as v2 (stage `run` of `wick_only.py`): 0 = v2 rule a (reconciled to the stored v2 fills), 1 = (a) only, 2 = (b) only, 3 = (a) + (b) = H1, 4 = H1c: (a) opens only after the coin's own fade time (a stack inside the usual life of a wick stands) + (b).
 Seen days only (2025-12-12 .. 2026-11-13), a description, nothing registered, no critic record.
   PYTHONPATH=<code> python wick_h1.py run <attrs> <events> <watch> <wo-out-dir with frozen.npz and stats/> <out-dir> [nproc]
@@ -31,7 +31,6 @@ SETTING = {0: 4, 1: 101, 2: 102, 3: 103, 4: 104}                                
 NAMES = {0: "v2 (rule a)", 1: "H1a no re-arm", 2: "H1b pulled target", 3: "H1 = a + b", 4: "H1c = a from the coin's own fade time + b"}
 FCOLS = wo.FCOLS + ("fade_ms", "tpull_ms")
 FADE_Q = 0.75
-REF_KIND = os.environ.get("H1_REF", "median")             # the coin's own rate of the 30 min before: median (run 1) or mean (run 2: the turbo-critic's "rate of the 30 min before the burst", F2)
 
 
 def tape_arrays(t, nv, w0, ns1):
@@ -42,9 +41,8 @@ def tape_arrays(t, nv, w0, ns1):
     b = np.searchsorted(t, u, side="left")
     f10 = cn[b] - cn[a]
     s = pd.Series(f10)
-    med = s.rolling(cf.NW + 1, min_periods=300).median().to_numpy()
     mean = s.rolling(cf.NW + 1, min_periods=300).mean().to_numpy()
-    ref = np.where(mean > 0, mean, np.nan) if REF_KIND == "mean" else np.where(med > 0, med, np.where(mean > 0, mean, np.nan))
+    ref = np.where(mean > 0, mean, np.nan)
     ref = np.concatenate([np.full(60, np.nan), ref[:-60]])[:ns1]
     return np.ascontiguousarray(f10), np.ascontiguousarray(3.0 * ref)
 
@@ -77,6 +75,7 @@ def coin_job(job):
     twait = 600_000.0 if prm[lv.P_NEW] > 0 else float(prm[lv.P_TIMEOUT])
     F, Wr = [], []
     h_tin, h_fade = [], []
+    cbs = {var: np.full((2, 3), np.nan) for var, _, _, _ in VAR}          # the block state of every variant, carried across the coin's windows
     for D, wend, vf, nk0 in wins:
         D, wend, vf = float(D), float(wend), int(vf)
         kn = known_mask(t_last, D)
@@ -123,7 +122,7 @@ def coin_job(job):
         for var, block, pull, delayed in VAR:
             tpv = tp if pull else np.nan
             bd = (tp if delayed else -1.0)
-            n = hk.machines5(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, f, vf, lat, turn, twait, block, bd, tpv, fstat, fthr, buf, 0)
+            n = hk.machines5(t, p, i0, i1, w0, y, c, sg, act, send, smin, smax, lad, tick, mode, f, vf, lat, turn, twait, block, bd, tpv, fstat, fthr, cbs[var], buf, 0)
             if n > CAP:
                 raise RuntimeError(f"row buffer overflow {n}")
             if not n:

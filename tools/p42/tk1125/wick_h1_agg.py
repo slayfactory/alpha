@@ -83,6 +83,21 @@ def class_table(C, Fh, lo, hi):
     return T, add
 
 
+def block_check(F, variant, lat=4.0):
+    """Fills of the variant (a) that sit inside the block of an EARLIER same-side fill of the same coin: te_prev + lat <= te < te_prev + fade_ms + lat (fade_ms finite = the fade second is known); across windows. Must be 0 for the variants with the immediate block."""
+    G = F[F["variant"] == variant].sort_values(["sym", "sd", "t_in"])
+    rows = []
+    for (sym, sd), g in G.groupby(["sym", "sd"]):
+        t = g["t_in"].to_numpy()
+        end = (g["t_in"] + g["fade_ms"] + lat).to_numpy()
+        start = t + lat
+        for i in range(1, len(g)):
+            m = (start[:i] <= t[i]) & (t[i] < end[:i]) & np.isfinite(end[:i])
+            if m.any():
+                rows.append(dict(coin=sym, sd=sd, t_in=t[i], usd=g["usd"].iloc[i], blocked_by_t_in=t[:i][m][0]))
+    return pd.DataFrame(rows, columns=["coin", "sd", "t_in", "usd", "blocked_by_t_in"])
+
+
 def reconcile(F, v2run):
     z = np.load(f"{v2run}/run.npz", allow_pickle=True)
     S = pd.DataFrame(z["F"], columns=list(wo.FCOLS))
@@ -121,6 +136,9 @@ def main(argv):
     base["sym"] = base["coin"].map(sym_of)
     base["usd"] = base["net"] * POS / 1e4
     rec.to_csv(f"{kb}/reconcile.csv", index=False)
+    bc = pd.concat([block_check(F, 1).assign(variant="h1a"), block_check(F, 3).assign(variant="h1")])
+    bc.to_csv(f"{kb}/block-check-fills-inside-a-block.csv", index=False)
+    print("fills inside the block of an earlier same-side fill: h1a", int((bc["variant"] == "h1a").sum()), "h1", int((bc["variant"] == "h1").sum()), flush=True)
     print(rec.to_string(), flush=True)
     F.drop(columns=["variant"]).to_csv(f"{kb}/fills.csv.gz", index=False, float_format="%.12g")
     Wr.to_csv(f"{kb}/windows.csv.gz", index=False, float_format="%.12g")

@@ -1,8 +1,0 @@
-item,n,usd
-stored v2 headline fills (setting 4),830.0,4331.0959
-"this run, variant 0",830.0,4331.0959
-"matched on (coin, side, rung, entry time)",830.0,
-only in v2,0.0,
-only in this run,0.0,
-max |net bps difference|,,0.0
-max |exit time difference| ms,,0.0

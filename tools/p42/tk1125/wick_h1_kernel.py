@@ -7,7 +7,7 @@ The machinery of `wick_kernel.machines3` (the wick-only v2 kernel: live Kalman c
               a rung that would fill inside the block is not filled and is re-armed fresh (a new touch is needed) at the fade second + lat.
   tpull > 0   (b) PULLED TARGET: a position whose burst is still alive tpull ms after its fill (tpull = the coin's own fade time, set by the caller from earlier fills only) has its resting maker target pulled from the
               live centre to the nearest bounce = the best price printed since the fill (floor: the entry price), re-pegged each grid second from prints BEFORE the second (a maker order, never a stop). how 7 = filled at a pulled target.
-Fade (the same for both rules, from the tape only, up to the decision): fstat[s] = the notional printed in the 10 s BEFORE second s (prints with t < w0 + s STEP); fthr[s] = 3 x the coin's own median of that number over the 1 800 s that
+Fade (the same for both rules, from the tape only, up to the decision): fstat[s] = the notional printed in the 10 s BEFORE second s (prints with t < w0 + s STEP); fthr[s] = 3 x the coin's own MEAN of that number over the 1 800 s that
 ended 60 s before s (NaN = no reference = no fade rule). The burst of a fill at second sf has faded at the first second s > sf with fstat[s] <= fthr[sf].
 block = 0 and tpull = NaN reproduces `wick_kernel.machines3` of the v2 rule a exactly (reconcile in the run)."""
 import numba
@@ -207,8 +207,10 @@ def next_entry(t, p, i, i1, w0, gy, gc, gs, act, send, smin, smax, sd, d, tick, 
 
 
 @numba.njit(cache=True)
-def machines5(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick, mode, f, vid, lat, turn, twait, block, bdelay, tpull, fstat, fthr, out, nout):
-    """All rungs of both sides, fills taken in time order. out rows: vid, sd, rung, t_in, p_in, t_out, p_out, how, net, level, centre, fade_ms (te -> start of the fade second, NaN = never / no reference), tpull."""
+def machines5(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick, mode, f, vid, lat, turn, twait, block, bdelay, tpull, fstat, fthr, cb, out, nout):
+    """All rungs of both sides, fills taken in time order. cb (2, 3) = the block state carried from the coin's earlier windows, per side (buy, sell): (block start ms, the fade threshold 3 x reference of the fill that set the block,
+    its fill time); NaN threshold = no block. At the start the fade of that burst is searched in THIS window's grid (the same statistic) from the second after the fill (and not before the 11th second of the grid: the first 10 s of a grid
+    hold less than 10 s of tape); at the end cb holds the state for the next window. out rows: vid, sd, rung, t_in, p_in, t_out, p_out, how, net, level, centre, fade_ms (te -> start of the fade second, NaN = never / no reference), tpull."""
     n = t.shape[0]
     ns = gc.shape[0]
     nr = ladder.shape[0]
@@ -222,6 +224,20 @@ def machines5(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick,
         cand[key, :] = res
     bfrom = np.zeros(2)
     buntil = np.zeros(2)
+    if block == 1:
+        for k2 in range(2):
+            if cb[k2, 1] == cb[k2, 1]:
+                s0 = int((cb[k2, 2] - w0) // STEP) + 1
+                if s0 < 10:
+                    s0 = 10
+                fs0 = -1
+                for s2 in range(s0, ns):
+                    v2 = fstat[s2]
+                    if v2 == v2 and v2 <= cb[k2, 1]:
+                        fs0 = s2
+                        break
+                bfrom[k2] = cb[k2, 0]
+                buntil[k2] = (w0 + fs0 * STEP + lat) if fs0 >= 0 else BIG
     while True:
         best = -1
         bi = n + 5
@@ -279,9 +295,15 @@ def machines5(t, p, i0, i1, w0, gy, gc, gs, act, send, smin, smax, ladder, tick,
             if te < buntil[sdi]:
                 if nu > buntil[sdi]:
                     buntil[sdi] = nu
+                    cb[sdi, 0] = bfrom[sdi]
+                    cb[sdi, 1] = fthr[sf]
+                    cb[sdi, 2] = te
             else:
                 bfrom[sdi] = bs
                 buntil[sdi] = nu
+                cb[sdi, 0] = bs
+                cb[sdi, 1] = fthr[sf]
+                cb[sdi, 2] = te
         has[best] = next_entry(t, p, kx + 1, i1, w0, gy, gc, gs, act, send, smin, smax, sd, ladder[r], tick, mode, f, lat, turn, twait, res)
         cand[best, :] = res
     return nout
