@@ -1,0 +1,4 @@
+h9: 997 fills, Σ $2374.42, 40 coins, reconcile h9_usd: max |page $ - csv $| = 0.000000000
+h9: {"fills": 997, "long": 482, "short": 515, "usd_sum": 2374.424432, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "h9_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 997, "page_sum_equals_usd": 997, "tape_print_at_entry_ms": 997, "tape_print_at_exit_ms": 997}
+book: 854 tick files built (43935114 prints), 0 moved to data/book, 854 kept (an existing file covers the window)
+WALL 60 s, stage /data/tk1125/wick-trades/stage-h9/20261217-204714
