@@ -14,6 +14,7 @@ import pandas as pd
 import coin_fit as cf
 import coin_fit_agg as ag
 import levers as lv
+import levers_reading as rd
 from coin_fit import AI, KNOWN, POS
 
 CLSN = {0: "A", 1: "B", 2: "C"}
@@ -240,6 +241,11 @@ def exits_of(fl):
     return ", ".join(f"{HOW[int(k)]} {int(n)}" for k, n in fl["how"].value_counts().sort_index().items())
 
 
+def exits_by_ep(fl):
+    """The text of the exits of every episode of a fills frame (empty-safe)."""
+    return pd.Series({e: exits_of(g) for e, g in fl.groupby("ep")}, dtype=object) if len(fl) else pd.Series(dtype=object)
+
+
 def stat_row(name, eps_armed, fills, extra=None):
     per_coin = fills.groupby("sym")["usd"].sum()
     per_ep = fills.groupby("ep")["usd"].sum()
@@ -338,12 +344,13 @@ def vessel_row(fl):
 
 
 ASSUMPTIONS = (
-    ("1. the grid rests on both sides from before the burst (fills on ordinary noise)", ("arm only the burst side", "arm only while the coin moves", "burst side only and moving")),
-    ("2. a rung re-arms after its position closed (re-entry into the same falling move)", ("no re-arm of a rung", "one fill per side and window", "first fill of an episode only")),
+    ("1. the grid rests on both sides from before the burst (fills on ordinary noise)", ("arm only the burst side", "arm only while the coin moves", "burst side only and moving", "arm only while the 60-s range", "burst side only and the 60-s range")),
+    ("2. a rung re-arms after its position closed (re-entry into the same falling move)", ("no re-arm of a rung", "one fill per side and window", "first fill of an episode only", "re-arm cool-down", "exit at 10 s if not back + the rung", "exit at 30 s if not back + the rung")),
     ("3. 500 $ flat on every rung", ("size grows with depth",)),
     ("4. the exit target = the centre fixed at the entry", ("exit target on the live centre",)),
     ("5. the Kalman gain 0.05 / s and the 1 800-s sigma, the same for every coin", ("Kalman gain",)),
     ("6. the only return reaction of a virtual limit is a 25 % retrace", ("reaction: turn 10 %", "reaction: turn 50 %", "return reaction threshold fitted per coin")),
+    ("7. every stop lies inside the coin's own ladder (the stops of the exit family are shallower than rung 5)", ("hard stop", "price stop", "side stop")),
 )
 
 
@@ -393,7 +400,7 @@ def exit_family(outd, base, results, names, groups, W, sym_of):
           "Sums and counts only. Seen data, nothing registered.\n",
           "\n## The base fills by the time from the fill to the exit (how long the wins take)\n", ag.md(tb, 0)]
     for li in sorted(results):
-        if groups[li] not in ("exit", "stop", "exit2", "exit3", "cancel", "assume", "assume2", "kalman"):
+        if groups[li] not in ("exit", "stop", "exit2", "exit3", "cancel", "assume", "assume2", "kalman", "kalman2", "moving2", "rearm", "sidestop"):
             continue
         m = compare(base, results[li])
         tot = float(results[li]["usd"].sum())
@@ -446,6 +453,86 @@ def exit_family(outd, base, results, names, groups, W, sym_of):
     md.insert(4, "\n## Per rule: the tails and the wins of the base under each exit-type rule\n\n" + ag.md(CR, 0))
     open(f"{outd}/exit-family/exit-family.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
     return tb, CR
+
+
+def reading_tables(outd, base, results, frozen, names, groups, LV, LVF, changes, changes_f, W, TX):
+    """The tables of the turbo-critic's L4 FIX list (record `docs/research/reviews/tk1125-turbo-critic-2026-12-17.md`, items 1 - 8) -> `reading-frozen.md` + csv: every lever twice (frozen variant / re-chosen), the split at a wick / far,
+    the same-count episodes, the hold, the stops against the ladder, the coin's p50 / p90, the clock rules per coin, the same-fill sums."""
+    bw = rd.add_wick(base, TX)
+    md = ["# TK-1125 levers: the turbo-critic's L4 FIX list items 1 - 8 (seen data 12.12.2025 - 13.11.2026, measured; nothing registered)\n",
+          "FROZEN = the variant (resting / virtual, f 1 / 0.5) of every armed window is the base's choice, only the lever differs from the base (the row is read on this column); RE-CHOSEN = the variant of every window chosen again on the lever's own "
+          "history money (the first run's way). `same count` = the changed episodes whose number of fills equals the base's; `other` = the changed episodes whose fill set changed. At a wick = a fill within 2 s of a catalogue wick extreme; far = farther than 10 min. "
+          "Sums and counts only.\n"]
+    a = LV[["lever", "group", "usd", "delta", "same_n", "same_usd", "other_n", "other_usd"]].rename(columns={"usd": "re-chosen $", "delta": "re-chosen change", "same_n": "rc same-count eps", "same_usd": "rc same-count $", "other_n": "rc other eps", "other_usd": "rc other $"})
+    f = LVF[["lever", "usd", "delta", "fills", "episodes_up", "episodes_down", "coins_up", "coins_down", "share_best3_coins", "at_wick_fills", "at_wick_usd", "at_wick_delta", "far_fills", "far_usd", "far_delta",
+             "exit_le10s_fills", "exit_le10s_usd", "held_gt10s_fills", "held_gt10s_usd", "held_eps_up", "held_eps_down", "same_n", "same_usd", "other_n", "other_usd", "note"]].rename(
+        columns={"usd": "frozen $", "delta": "frozen change", "same_n": "fz same-count eps", "same_usd": "fz same-count $", "other_n": "fz other eps", "other_usd": "fz other $"})
+    both = a.merge(f, on="lever", how="left")
+    both.to_csv(f"{outd}/levers-both.csv", index=False)
+    t1 = both[["lever", "group", "re-chosen $", "re-chosen change", "frozen $", "frozen change", "fills", "episodes_up", "episodes_down", "coins_up", "coins_down", "share_best3_coins", "note"]]
+    t2 = both[["lever", "frozen change", "at_wick_fills", "at_wick_usd", "at_wick_delta", "far_fills", "far_usd", "far_delta", "fz same-count eps", "fz same-count $", "fz other eps", "fz other $", "rc same-count eps", "rc same-count $", "rc other eps", "rc other $"]]
+    t3 = both[["lever", "frozen $", "exit_le10s_fills", "exit_le10s_usd", "held_gt10s_fills", "held_gt10s_usd", "held_eps_up", "held_eps_down"]]
+    t1 = t1.assign(share_best3_coins=t1["share_best3_coins"].map(lambda v: "" if v != v else f"{v:.2f}"))
+    md += ["\n## 1. Every lever twice: the frozen column is the reading (item 1)\n", ag.md(t1, 0), "\n## 1b. Where the change sits: at a wick / far / the same-count placebo (items 1 - 3)\n", ag.md(t2, 0),
+           "\n## 1c. Exits within 10 s of the fill and the held part, per row (frozen; item 4)\n", ag.md(t3, 0)]
+    lat = both[both["lever"] == "latency 2 ms"]
+    if len(lat):
+        r = lat.iloc[0]
+        md.append(f"\nLatency 2 ms (item 2): re-chosen {r['re-chosen change']:+,.0f} $ = {r['rc same-count $']:+,.0f} $ on {int(r['rc same-count eps'])} episodes with the same number of fills + {r['rc other $']:+,.0f} $ on {int(r['rc other eps'])} episodes whose fill set changed; "
+                  f"FROZEN {r['frozen change']:+,.0f} $ = {r['fz same-count $']:+,.0f} $ on {int(r['fz same-count eps'])} + {r['fz other $']:+,.0f} $ on {int(r['fz other eps'])}. The owner's latency is 4 ms: this row is not a lever to combine.")
+    wt, st, mo = rd.wick_table(bw)
+    wt.to_csv(f"{outd}/wick-table.csv", index=False)
+    st.to_csv(f"{outd}/since-wick-table.csv", index=False)
+    md += ["\n## 2. The base fills by the distance to the nearest catalogue wick extreme and by the time since the coin's last wick (item 3)\n", ag.md(wt, 0), "\n", ag.md(st, 0),
+           "\nThe arming wick itself is never traded (a wick is known at the close of its candle, the arming starts then): see the selector table for the bursts in armed time and those with a fill."]
+    ht, hs = rd.hold_table(bw)
+    ht.to_csv(f"{outd}/hold-table.csv", index=False)
+    to_pos = int(hs["timeouts_above_zero_n"])
+    md += ["\n## 3. The 600-s hold (item 4): the exit within 10 s of the fill and what is held longer (base)\n", ag.md(ht, 0),
+           f"\nWithin 10 s (not a time-out): {int(ht.iloc[0]['fills'])} fills {hs['fast_usd']:+,.0f} $; held longer = slow wins + time-outs above zero + time-outs below zero = {ht.iloc[1]['usd']:+,.0f} {ht.iloc[2]['usd']:+,.0f} {ht.iloc[3]['usd']:+,.0f} = {hs['hold_usd']:+,.0f} $; "
+           f"the held part per episode: {hs['hold_eps_up']} episodes up ({hs['hold_eps_up_usd']:+,.0f} $) / {hs['hold_eps_down']} down ({hs['hold_eps_down_usd']:+,.0f} $); per coin {hs['hold_coins_up']} up / {hs['hold_coins_down']} down; "
+           f"the fast part per episode {hs['fast_eps_up']} up / {hs['fast_eps_down']} down, per coin {hs['fast_coins_up']} / {hs['fast_coins_down']}."]
+    wl = rd.coin_clock_lines(W)
+    wlf = rd.coin_clock_lines(W[W.index.isin(base["w"].unique())])
+    md += ["\n## 4. The coin's own p50 / p90 return time (item 6)\n",
+           f"Armed windows with a fit: {wl['windows']}; with a rule (a time below 600 s): {wl['windows_with_a_rule']}; the p50 is at the 1-s floor on {wl['p50_at_floor']} windows (quartiles of the p50 over the windows with a rule {wl['p50_q'][0]:.1f} / {wl['p50_q'][1]:.1f} / {wl['p50_q'][2]:.1f} s); "
+           f"the p90 quartiles {wl['p90_q'][0]:.1f} / {wl['p90_q'][1]:.1f} / {wl['p90_q'][2]:.1f} s; at 600 s (no rule): p50 {wl['p50_at_600']}, p90 {wl['p90_at_600']} windows. "
+           f"The windows with a base fill only: {wlf['windows']} windows, {wlf['windows_with_a_rule']} with a rule, p50 at the 1-s floor on {wlf['p50_at_floor']} (quartiles {wlf['p50_q'][0]:.1f} / {wlf['p50_q'][1]:.1f} / {wlf['p50_q'][2]:.1f} s), p90 quartiles {wlf['p90_q'][0]:.1f} / {wlf['p90_q'][1]:.1f} / {wlf['p90_q'][2]:.1f} s. "
+           "The time is from the EXTREME to HALF back (`half_s`), the clock of the rule runs from the FILL to the FULL target (the centre for the f = 1 variants): a different quantity on a different clock."]
+    # stops against the ladder (item 5)
+    wf = W[W.index.isin(base["w"].unique())]
+    wf = wf[wf["r0"].notna() & wf["r4"].notna()]
+    n_w = len(wf)
+    lines = [f"Windows with a fill: {n_w}; median rung depths in sigma {[round(float(wf[c].median()), 1) for c in ('r0', 'r1', 'r2', 'r3', 'r4')]}."]
+    for K in (4, 8, 16):
+        lines.append(f"- hard stop {K} sigma past the fill: the rung-1 stop (rung-1 depth + {K}) is shallower than rung 5 on {int((wf['r0'] + K < wf['r4']).sum())} of {n_w} windows, shallower than rung 2 on {int((wf['r0'] + K < wf['r1']).sum())}.")
+    for k in (1, 2):
+        lines.append(f"- price stop {k} x the fill's OWN distance from the centre past the fill (the stop sits at {1 + k} x the fill's depth): for rung 1 shallower than rung 5 on {int(((1 + k) * wf['r0'] < wf['r4']).sum())} of {n_w} windows, for rung 2 on {int(((1 + k) * wf['r1'] < wf['r4']).sum())}; shallower than rung 3 for rung 1 on {int(((1 + k) * wf['r0'] < wf['r2']).sum())}.")
+    md += ["\n## 5. The stops of the first run against the coin's own ladder (item 5)\n", "\n".join(lines),
+           "\nNo stop past the deepest rung was tried in the first run; the rows `side stop at 1.25 / 1.5 x the depth of the deepest rung` of the item-9 run are the first."]
+    # clock rules per coin (item 8) and the same-fill sums (item 7)
+    clock_names = ["exit at 1 s if not back", "exit at 3 s if not back", "exit at 10 s if not back", "exit at 30 s if not back", "exit at the coin's own p50 return time", "exit at the coin's own p90 return time"]
+    nm2 = {names[li]: li for li in frozen}
+    rules = [(n, changes_f.get(nm2[n])) for n in clock_names if n in nm2]
+    ct = rd.clock_table(base, rules)
+    ct.to_csv(f"{outd}/clock-table.csv", index=False)
+    cr = rd.clock_table(base, [(n, changes.get(next(li for li in results if names[li] == n))) for n in clock_names if n in nm2])
+    md += ["\n## 6. The clock rules per coin and per episode, FROZEN column (item 8)\n", ag.md(ct, 0), "\nThe same on the re-chosen column:\n", ag.md(cr, 0),
+           "\nThe last two columns: of the coins with at least 4 changed episodes, those whose earlier half and later half (of their changed episodes in time order) are both better / both worse than the base."]
+    ex_groups = ("exit", "exit2", "exit3", "stop", "cancel", "sidestop", "rearm")
+    rl = [(names[li], frozen[li]) for li in sorted(frozen) if li and groups[li] in ex_groups]
+    sf = rd.same_fill_table(base, rl, compare)
+    sf.to_csv(f"{outd}/same-fill-table.csv", index=False)
+    brk = base[(base["how"] == 2) & (base["usd"] > 0)]
+    wl_ms = (W[(W["fam"] == 1) & (W["status"] == 0)]["wend"] - W[(W["fam"] == 1) & (W["status"] == 0)]["D"]) / 60000.0
+    md += ["\n## 7. Exit rules: the same fill matched (window, side, rung, entry), FROZEN column (item 7)\n", ag.md(sf, 0),
+           f"\nrule total - base total = the change on the same fills - the base-only $ (lost) + the rule-only $ (`check` = 0). The `break exit` of the 'side stands aside' filter counts every time-out exit, including {len(brk)} time-outs above zero ({brk['usd'].sum():+,.0f} $) of the base; "
+           f"the side stays aside to the end of the armed window (a window is at most 120 min: median {float(wl_ms.median()):.0f} min, quartiles {float(wl_ms.quantile(.25)):.0f} / {float(wl_ms.quantile(.75)):.0f}), with the fills entered before the break exit kept."]
+    open(f"{outd}/reading-frozen.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    print(t1.to_string(), flush=True)
+    print(wt.to_string(), flush=True)
+    print(ht.to_string(), flush=True)
+    print(ct.to_string(), flush=True)
 
 
 def main(argv):
@@ -564,11 +651,17 @@ def main(argv):
     base_coin = base.groupby("sym")["usd"].sum()
     tot0 = float(base["usd"].sum())
     results = {0: base}
+    frozen = {0: base}                                       # the same rows with the base's choice of the variant of every window kept (turbo-critic L4 item 1): only the lever differs from the base
     for li in range(1, len(lv.LEVERS)):
+        if li not in SH:                                     # a lever whose runs are not in the shard directories given (a partial aggregation)
+            print(f"lever {li} {lv.LEVERS[li]['name']}: no run in the shards, skipped", flush=True)
+            continue
         ri = lv.RUNS.index(("T", si, li))
         Tr = run_fills(T, ri, vf_by_li[li], W)
         dec = {w for w in armed_w[si] if vf_by_li[li].get(w, np.nan) == vf_by_li[li].get(w, np.nan)}
         results[li] = add_episode(Tr[Tr["w"].isin(dec)], sym_of, EV, Wms)
+        Trf = run_fills(T, ri, vf_by_li[0], W)
+        frozen[li] = add_episode(Trf[Trf["w"].isin(dec0)], sym_of, EV, Wms)
     predW = W["pred"]
 
     def size(a, b):
@@ -590,8 +683,9 @@ def main(argv):
         names[li] = k
         groups[li] = "size" if k.startswith("size") else "fills"
         results[li] = fn(base)
+        frozen[li] = results[li]
     # the exit rules + the side off after a break exit (the base and every rule of the exit family): the same fills, the later ones of the side after the first break exit dropped, history and armed windows alike
-    so_levers = [0] + [li for li in range(lv.N_LEV_OLD, len(lv.LEVERS))]
+    so_levers = [0] + [li for li in range(lv.N_LEV_OLD, lv.N_LEV_EXIT) if li in SH]          # the exit family (the card's 9 aside rows); the assumption and Kalman rows get no aside twin
     for li0 in so_levers:
         rh = lv.RUNS.index(("H", -1, li0))
         rt = lv.RUNS.index(("T", si, li0))
@@ -606,6 +700,8 @@ def main(argv):
         names[li] = ("base (600-s time-out)" if li0 == 0 else lv.LEVERS[li0]["name"]) + " + the side stands aside after a break exit"
         groups[li] = "exit3"
         results[li] = add_episode(Tr2[Tr2["w"].isin(dec2)], sym_of, EV, Wms)
+        Trf = run_fills(Tf, rt, vf_by_li[0], W)
+        frozen[li] = add_episode(Trf[Trf["w"].isin(dec0)], sym_of, EV, Wms)
         print(f"side off after a break exit: {names[li]}: {len(results[li])} fills, {results[li]['usd'].sum():+.0f} $", flush=True)
     # ---- the assumptions of coin_fit (owner: «есть еще дебильные допущения саботирующие намеренно страту?»), one at a time against the base ----
     def rows_of(li0, kind):
@@ -635,6 +731,8 @@ def main(argv):
         li = len(names)
         names[li], groups[li] = name, group
         results[li] = add_episode(Tr2[Tr2["w"].isin(dec2)], sym_of, EV, Wms)
+        Trf = run_fills(Tf, rt, vf_by_li[0], W)
+        frozen[li] = add_episode(Trf[Trf["w"].isin(dec0)], sym_of, EV, Wms)
         print(f"derived {name}: {len(results[li])} fills, {results[li]['usd'].sum():+.0f} $", flush=True)
 
     derived(first_per(["sd", "rung"]), "no re-arm of a rung within the window (one fill per rung and window)", "assume2")
@@ -668,56 +766,79 @@ def main(argv):
     fitted([(0, v) for v in range(4)] + [(t10, 2), (t10, 3), (t50, 2), (t50, 3)], "return reaction threshold fitted per coin (retrace 10 / 25 / 50 % for the virtual limits; 8 options)")
     kl = [0] + [k for k in range(len(lv.LEVERS)) if lv.LEVERS[k]["group"] == "kalman"]
     fitted([(l, v) for l in kl for v in range(4)], "Kalman gain and sigma window fitted per coin (9 settings x 4 variants = 36 options)")
-    lrows, changes = [], {}
+    kl2 = [0] + [k for k in range(len(lv.LEVERS)) if lv.LEVERS[k]["group"] == "kalman2" and k in SH]
+    if len(kl2) > 1:
+        fitted([(l, v) for l in kl2 for v in range(4)], "Kalman gain and sigma window fitted per coin, the ladder in each setting's own sigma (9 settings x 4 variants = 36 options)")
     mo_b = base.groupby(base["t_in"].map(mon4))["usd"].sum()
-    for li in sorted(results):
-        fl = results[li]
-        per = fl.groupby("sym")["usd"].sum()
-        ix = per.index.union(base_coin.index)
-        delta_coin = per.reindex(ix).fillna(0.0) - base_coin.reindex(ix).fillna(0.0)
-        tot = float(fl["usd"].sum())
-        d = tot - tot0
-        ep_l = fl.groupby("ep")["usd"].sum()
-        ie = ep_l.index.union(base_ep.index)
-        dep = ep_l.reindex(ie).fillna(0.0) - base_ep.reindex(ie).fillna(0.0)
-        mo_l = fl.groupby(fl["t_in"].map(mon4))["usd"].sum()
-        im = mo_l.index.union(mo_b.index)
-        dmo = mo_l.reindex(im).fillna(0.0) - mo_b.reindex(im).fillna(0.0)
-        sh3 = shm = np.nan
-        note = ""
-        if li and d != 0:
-            sh3 = delta_coin.sort_values(ascending=(d < 0)).head(3).sum() / d
-            shm = dmo.sort_values(ascending=(d < 0)).iloc[0] / d if len(dmo) else np.nan
-            nchg = int((delta_coin.abs() > 1e-9).sum())
-            if nchg <= 3 or sh3 >= 1.0:
-                note = "carried by <= 3 coins"
-        if li == 0:
-            note = "the old assumption: 600-s time-out, no stop"
-        lrows.append(dict(lever=names[li], group=groups[li], usd=tot, delta=d, fills=len(fl), episodes_changed=int((dep.abs() > 1e-9).sum()), episodes_up=int((dep > 1e-9).sum()), episodes_down=int((dep < -1e-9).sum()),
-                          coins_up=int((delta_coin > 1e-9).sum()), coins_down=int((delta_coin < -1e-9).sum()), share_best3_coins=sh3, share_best_month=shm, note=note))
-        if li:
-            ch = pd.DataFrame(dict(ep=dep.index, base_usd=base_ep.reindex(dep.index).fillna(0.0).values, lever_usd=ep_l.reindex(dep.index).fillna(0.0).values, delta=dep.values))
-            ch = ch[ch["delta"].abs() > 1e-9].copy()
-            ch["coin"] = ch["ep"].str.split("|").str[0]
-            st0 = {}
-            for s_, g_ in base.groupby("ep"):
-                st0[s_] = g_["t_in"].min()
-            for s_, g_ in fl.groupby("ep"):
-                st0.setdefault(s_, g_["t_in"].min())
-            ch["first_fill"] = ch["ep"].map(st0).map(hms4)
-            ch["base_fills"] = ch["ep"].map(base.groupby("ep").size()).fillna(0).astype(int)
-            ch["lever_fills"] = ch["ep"].map(fl.groupby("ep").size()).fillna(0).astype(int)
-            ch["base_exits"] = ch["ep"].map(base.groupby("ep").apply(exits_of)).fillna("")
-            ch["lever_exits"] = ch["ep"].map(fl.groupby("ep").apply(exits_of)).fillna("")
-            ch = ch.sort_values("delta")
-            changes[li] = ch
-            ch.to_csv(f"{outd}/lever-{li:02d}-" + names[li].replace(" ", "_").replace("%", "pct").replace("/", "-").replace(":", "-").replace("'", "") + "-episodes.csv", index=False)
-    LV = pd.DataFrame(lrows)
-    LV.to_csv(f"{outd}/levers.csv", index=False)
+    TX = rd.wick_arrays(evs)
+    base_w = rd.add_wick(base, TX)
+    base_sp = rd.split_stats(base_w)
+
+    def lever_table(results, outd_t):
+        os.makedirs(outd_t, exist_ok=True)
+        lrows, changes = [], {}
+        for li in sorted(results):
+            fl = results[li]
+            per = fl.groupby("sym")["usd"].sum()
+            ix = per.index.union(base_coin.index)
+            delta_coin = per.reindex(ix).fillna(0.0) - base_coin.reindex(ix).fillna(0.0)
+            tot = float(fl["usd"].sum())
+            d = tot - tot0
+            ep_l = fl.groupby("ep")["usd"].sum()
+            ie = ep_l.index.union(base_ep.index)
+            dep = ep_l.reindex(ie).fillna(0.0) - base_ep.reindex(ie).fillna(0.0)
+            mo_l = fl.groupby(fl["t_in"].map(mon4))["usd"].sum()
+            im = mo_l.index.union(mo_b.index)
+            dmo = mo_l.reindex(im).fillna(0.0) - mo_b.reindex(im).fillna(0.0)
+            sh3 = shm = np.nan
+            note = ""
+            if li and d != 0:
+                sh3 = delta_coin.sort_values(ascending=(d < 0)).head(3).sum() / d
+                shm = dmo.sort_values(ascending=(d < 0)).iloc[0] / d if len(dmo) else np.nan
+                nchg = int((delta_coin.abs() > 1e-9).sum())
+                if nchg <= 3 or sh3 >= 1.0:
+                    note = "carried by <= 3 coins"
+            if li == 0:
+                note = "the old assumption: 600-s time-out, no stop"
+            sp = rd.split_stats(rd.add_wick(fl, TX)) if li else base_sp
+            lrows.append(dict(lever=names[li], group=groups[li], usd=tot, delta=d, fills=len(fl), episodes_changed=int((dep.abs() > 1e-9).sum()), episodes_up=int((dep > 1e-9).sum()), episodes_down=int((dep < -1e-9).sum()),
+                              coins_up=int((delta_coin > 1e-9).sum()), coins_down=int((delta_coin < -1e-9).sum()), share_best3_coins=sh3, share_best_month=shm, note=note,
+                              at_wick_fills=sp["wick_n"], at_wick_usd=sp["wick_usd"], at_wick_delta=sp["wick_usd"] - base_sp["wick_usd"], far_fills=sp["far_n"], far_usd=sp["far_usd"], far_delta=sp["far_usd"] - base_sp["far_usd"],
+                              exit_le10s_fills=sp["le10_n"], exit_le10s_usd=sp["le10_usd"], held_gt10s_fills=sp["gt10_n"], held_gt10s_usd=sp["gt10_usd"], held_eps_up=sp["held_eps_up"], held_eps_down=sp["held_eps_down"]))
+            if li:
+                ch = pd.DataFrame(dict(ep=dep.index, base_usd=base_ep.reindex(dep.index).fillna(0.0).values, lever_usd=ep_l.reindex(dep.index).fillna(0.0).values, delta=dep.values))
+                ch = ch[ch["delta"].abs() > 1e-9].copy()
+                ch["coin"] = ch["ep"].str.split("|").str[0]
+                st0 = {}
+                for s_, g_ in base.groupby("ep"):
+                    st0[s_] = g_["t_in"].min()
+                for s_, g_ in fl.groupby("ep"):
+                    st0.setdefault(s_, g_["t_in"].min())
+                ch["first_fill"] = ch["ep"].map(st0).map(hms4)
+                ch["base_fills"] = ch["ep"].map(base.groupby("ep").size()).fillna(0).astype(int)
+                ch["lever_fills"] = ch["ep"].map(fl.groupby("ep").size()).fillna(0).astype(int)
+                ch["base_exits"] = ch["ep"].map(exits_by_ep(base)).fillna("")
+                ch["lever_exits"] = ch["ep"].map(exits_by_ep(fl)).fillna("")
+                ch = ch.sort_values("delta")
+                changes[li] = ch
+                ch.to_csv(f"{outd_t}/lever-{li:02d}-" + names[li].replace(" ", "_").replace("%", "pct").replace("/", "-").replace(":", "-").replace("'", "") + "-episodes.csv", index=False)
+
+        LV_ = pd.DataFrame(lrows)
+        pb = pd.DataFrame([dict(lever=names[li], **rd.placebo(changes.get(li))) for li in sorted(results) if li])
+        LV_ = LV_.merge(pb, on="lever", how="left")
+        LV_.to_csv(f"{outd_t}/levers.csv", index=False)
+        return LV_, changes
+
+    LV, changes = lever_table(results, outd)
+    fz = {li: fl for li, fl in frozen.items() if fl is not None}
+    LVF, changes_f = lever_table(fz, f"{outd}/frozen")
     VR = assumptions_report(outd, base, results, names, groups, changes, LV)
+    assumptions_report(f"{outd}/frozen", base, fz, names, groups, changes_f, LVF)
     print(VR.to_string(), flush=True)
     print(LV[["lever", "usd", "delta", "fills", "coins_up", "coins_down", "share_best3_coins", "note"]].to_string(), flush=True)
     TB, CR = exit_family(outd, base, results, names, groups, W, sym_of)
+    exit_family(f"{outd}/frozen", base, fz, names, groups, W, sym_of)
+    reading_tables(outd, base, results, fz, names, groups, LV, LVF, changes, changes_f, W, TX)
     print(TB.to_string(), flush=True)
     print(CR[[c for c in CR.columns if c in ('lever', 'base tails n', 'tails same fill n', 'tails cut to small or win n', 'tails smaller n', 'tails worse n', 'base wins n', 'wins same fill n', 'wins lost n (lever <= 0)', 'wins lost usd', 'check: delta total', 'check: delta of the parts')]].to_string(), flush=True)
     # ---------------------------------------------------------------- the casebook of the main selector

@@ -636,6 +636,45 @@ class CoinTape2(cf.CoinTape):
         return np.concatenate(ts), np.concatenate(ps), np.concatenate(qs), ok
 
 
+class CachedTape:
+    """The decoded prints of a coin over its window stretches (stage tape_cache), the same interface as CoinTape2.slice2: slice2(a, b, need_a) = the prints of [a, b) and the same `complete` flag
+    (a day without a readable file inside [a, b) that ends after need_a makes it False). A window is always inside one stretch (the stretches are the union of the windows' [D - WARM, wend + 660 s])."""
+
+    def __init__(self, path):
+        z = np.load(path)
+        self.a, self.b, self.off = z["a"], z["b"], z["off"]
+        self.t, self.pe8, self.nv = z["t"], z["pe8"], z["nv"]
+        self.miss = set(int(x) for x in z["miss"])
+
+    def slice2(self, a, b, need_a=None):
+        need_a = a if need_a is None else need_a
+        k = int(np.searchsorted(self.a, a, side="right")) - 1
+        if k < 0 or b > self.b[k]:
+            raise KeyError(f"window [{a}, {b}) is not inside a cached stretch")
+        o0, o1 = int(self.off[k]), int(self.off[k + 1])
+        t = self.t[o0:o1]
+        i, j = np.searchsorted(t, [a, b], side="left")
+        ok = True
+        any_day = False
+        for d in range(int(a // DAY_MS), int((b - 1) // DAY_MS) + 1):
+            if d in self.miss:
+                if d * DAY_MS + DAY_MS > need_a:
+                    ok = False
+            else:
+                any_day = True
+        if not any_day:
+            return np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0), False
+        return t[i:j], self.pe8[o0:o1][i:j], self.nv[o0:o1][i:j], ok
+
+
+def open_tape(sym):
+    """The cached tape of the coin when TAPE_CACHE names a directory that holds it, else the decoder of the tick store."""
+    d = os.environ.get("TAPE_CACHE", "")
+    if d and os.path.exists(f"{d}/{sym}.npz"):
+        return CachedTape(f"{d}/{sym}.npz")
+    return CoinTape2(sym)
+
+
 # ---------------------------------------------------------------------------------------------- the watchlist
 def coin_series(sym):
     """-> (NATR at the hour boundaries (NH,), trailing 24-h quote volume at them (NH,)) of one coin from the minute store, or None."""
@@ -841,7 +880,7 @@ def coin_job(job):
     -> (window rows, trade rows, armed intervals)."""
     sym, coin, A, ev, rank_c, only = job[:6]
     AK = job[6] if len(job) > 6 else None                  # depth_sig of every burst in the sigma of each KAL_SET setting (stage attrs_kal): the ladder of a "ladder in its own sigma" row
-    tape = CoinTape2(sym)
+    tape = open_tape(sym)
     n = len(A)
     t_first, t_last, depth, cls = A[:, AI["t_first"]], A[:, AI["t_last"]], A[:, AI["depth_sig"]], A[:, AI["cls"]]
     tk, tx, half = ev["tk"], ev["tx"], ev["half"]
@@ -951,6 +990,68 @@ def coin_job(job):
     W = np.array(wins, dtype=np.float64).reshape(-1, len(WCOLS))
     T = np.concatenate(trades) if trades else np.zeros((0, len(TCOLS)))
     return W, T, np.array(armed_iv, dtype=np.float64).reshape(-1, 4)
+
+
+def window_spans(A, tk, rank_c):
+    """The tape spans [D - WARM, wend + TIMEOUT + 60 s] of every window of one coin (the history windows of every burst and the armed windows), merged into disjoint stretches [(a, b)]."""
+    t_first, t_last = A[:, AI["t_first"]], A[:, AI["t_last"]]
+    sp = [(float(t_first[k] - PRE - cf.WARM), float(t_last[k] + POST + cf.TIMEOUT + 60_000)) for k in range(len(A))]
+    sp += [(float(D0 - cf.WARM), float(E + cf.TIMEOUT + 60_000)) for D0, E in build_windows(tk, rank_c, T_END)]
+    sp.sort()
+    out = []
+    for a, b in sp:
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return [(int(a), int(b)) for a, b in out]
+
+
+def _cache_coin(job):
+    sym, A, tk, rank_c, outd = job
+    tape = CoinTape2(sym)
+    spans = window_spans(A, tk, rank_c)
+    ts, ps, qs, off, miss = [], [], [], [0], set()
+    for a, b in spans:
+        for d in range(int(a // DAY_MS), int((b - 1) // DAY_MS) + 1):
+            if tape.day(d) is None:
+                miss.add(d)
+        t, pe8, nv, _ = tape.slice2(a, b, need_a=a)
+        ts.append(t)
+        ps.append(pe8)
+        qs.append(nv)
+        off.append(off[-1] + len(t))
+    t = np.concatenate(ts) if ts else np.zeros(0, np.int64)
+    np.savez_compressed(f"{outd}/{sym}.npz", a=np.array([x[0] for x in spans], np.int64), b=np.array([x[1] for x in spans], np.int64), off=np.array(off, np.int64), t=t,
+                        pe8=np.concatenate(ps) if ps else np.zeros(0, np.int64), nv=np.concatenate(qs) if qs else np.zeros(0), miss=np.array(sorted(miss), np.int64))
+    return sym, len(spans), len(t)
+
+
+def stage_tape_cache(attrs_path, events_path, watch_path, outd):
+    """The decoded tape of every coin of the run over its window stretches (history windows + armed windows), once; a run with TAPE_CACHE=<outd> reads it instead of the tick store."""
+    M, asyms, df, rank, widx = build_ctx(attrs_path, events_path, watch_path)
+    os.makedirs(outd, exist_ok=True)
+    coins = np.unique(M[:, AI["coin"]]).astype(int)
+    coins = [c for c in coins if int((M[:, AI["coin"]] == c).sum()) >= MINKNOWN + 1]
+    jobs = []
+    for c in coins:
+        sym = str(asyms[c])
+        g = df[df["sym"] == sym].sort_values("tx_ms")
+        tk = np.sort(((g["minute"].to_numpy().astype(np.int64) + 1) * 60_000).astype(np.int64))
+        jobs.append((sym, M[M[:, AI["coin"]] == c], tk, rank[:, widx[sym]] if sym in widx else np.zeros(NH, np.int16), outd))
+    only = os.environ.get("ONLY_SYMS", "")
+    if only:
+        jobs = [j for j in jobs if j[0] in set(only.split(","))]
+    jobs.sort(key=lambda j: -len(j[1]))
+    t0 = time.time()
+    n_sp = n_pr = 0
+    with mp.Pool(8) as pool:
+        for k, (sym, a, b) in enumerate(pool.imap_unordered(_cache_coin, jobs, chunksize=1)):
+            n_sp += a
+            n_pr += b
+            if k % 20 == 0:
+                print(f"{k + 1} / {len(jobs)} coins, {n_pr} prints, {time.time() - t0:.0f} s", flush=True)
+    print(f"tape cache: coins {len(jobs)}, stretches {n_sp}, prints {n_pr}, wall {time.time() - t0:.0f} s", flush=True)
 
 
 def build_ctx(attrs_path, events_path, watch_path):
@@ -1095,6 +1196,8 @@ if __name__ == "__main__":
             n = 8
             with mp.Pool(n) as pool:
                 pool.map(_run_shard, [(attrs, events, watch, outd, s, n) for s in range(n)])
+    elif cmd == "tape_cache":
+        stage_tape_cache(*sys.argv[2:6])
     elif cmd == "attrs_kal":
         stage_attrs_kal(sys.argv[2], sys.argv[3])
     elif cmd == "agg":
