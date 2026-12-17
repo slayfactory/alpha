@@ -1,0 +1,5 @@
+run: coins 103, windows 5713, fills 75053, decoder fallbacks 0, wall 229 s
+WALL run 232 s
+---
+run: coins 10, windows 591, fills 355, decoder fallbacks 0, wall 148 s
+WALL run 151 s
