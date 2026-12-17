@@ -106,7 +106,7 @@ run: coins 103, windows 5713, fills 27968, decoder fallbacks 0, wall 549 s
 WALL run 551 s
 tk1125-wb.service: Deactivated successfully.
 tk1125-wb.service: Consumed 28min 8.347s CPU time, 20.9G memory peak.
-Started tk1125-wb-agg.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wb/run_wick_burst.sh.
+Started tk1125-wb-agg2.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wb/run_wick_burst.sh.
                                              item  fills         value
 0    stored v2 headline fills (setting 4, rule a)    830           NaN
 1                             this run, setting 0    830           NaN
@@ -117,5 +117,5 @@ Started tk1125-wb-agg.service - [systemd-run] /usr/bin/bash /data/tk1125/code-wb
 6  max |exit time difference| ms over the matched    830  0.000000e+00
 agg done
 WALL agg 10 s
-tk1125-wb-agg.service: Deactivated successfully.
-tk1125-wb-agg.service: Consumed 10.499s CPU time, 138.4M memory peak.
+tk1125-wb-agg2.service: Deactivated successfully.
+tk1125-wb-agg2.service: Consumed 10.144s CPU time, 145.1M memory peak.

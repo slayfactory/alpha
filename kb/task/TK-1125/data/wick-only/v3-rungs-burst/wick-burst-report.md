@@ -107,7 +107,7 @@ Columns: `beat v2 (same eps)` = coins where the row's $ on the episodes where it
 | SYNUSDT | 2 | 3 | 8 | 1 | 10 | 1 | 7 | 3 | 8 | 60 | False | 10 | True |
 | UBUSDT | 2 | 5 | 1 | 4 | 32 | 3 | 19 | 5 | 1 | 16 | False | 12 | False |
 | USELESSUSDT | 2 | 6 | -39 | 1 | -8 | 0 | 0 | 6 | -39 | 37 | False |  | False |
-| 币安人生USDT | 2 | 6 | 19 | 2 | 14 | 2 | 11 | 4 | 0 | 30 | False | 31 | False |
+| 币安人生USDT | 2 | 6 | 19 | 2 | 14 | 2 | 11 | 4 | 0 | 32 | False | 31 | False |
 | 1000RATSUSDT | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 1 | 3 | 6 | False |  | False |
 | AIOUSDT | 1 | 1 | 5 | 0 | 0 | 0 | 0 | 1 | 5 | 44 | False |  | False |
 | APRUSDT | 1 | 2 | 4 | 0 | 0 | 0 | 0 | 2 | 4 | 15 | False |  | False |
@@ -148,7 +148,7 @@ Columns: `beat v2 (same eps)` = coins where the row's $ on the episodes where it
 | QUSDT | 2 | 59 | -37 | 31 | -5 | 36 | 81 | 7 | 9 | 212 | False | 143 | False |
 | 4USDT | 1 | 1 | -2 | 0 | 0 | 0 | 0 | 1 | -2 | 4 | False |  | False |
 | ARIAUSDT | 1 | 3 | 20 | 2 | 17 | 1 | 22 | 3 | 20 | 142 | False |  | False |
-| BLESSUSDT | 1 | 1 | 8 | 0 | 0 | 0 | 0 | 1 | 8 | 64 | False |  | False |
+| BLESSUSDT | 1 | 1 | 8 | 0 | 0 | 0 | 0 | 1 | 8 | 80 | False |  | False |
 | DUSKUSDT | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | False |  | False |
 | EPICUSDT | 1 | 3 | 24 | 2 | 27 | 2 | 47 | 3 | 24 | 58 | False | 27 | False |
 | ESPORTSUSDT | 1 | 3 | -6 | 0 | 0 | 0 | 0 | 3 | -6 | 6 | False | 2 | False |

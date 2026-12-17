@@ -3,7 +3,7 @@ For every burst row (12), the same row capped at 3 fills per episode and side (t
 (the stored v2 fills, rule a, ladder A, 1-s range >= 1.5 sigma), per coin and per period (12.12.2025 - 13.11.2026, the last two months 14.09 - 13.11.2026):
   vs v2 on the SAME episodes: (a) the episodes where the row traded, (b) the union of the episodes where either traded; the sign test over coins;
   vs the base's DEEP fills (the stored base, rungs with d_sig >= 38 sigma) on the episodes where the row traded: $ a fill, the sign test over coins (the base exits by its own rule: frozen target, 600-s clock);
-  two shuffle nulls of 1 000 draws per coin: N1 = a random row of the family per episode (the v2 null: tests the choice among rows), N2 = the same-depth fills of the coin's ALWAYS-ARMED fixed-sigma ladder (v2 control A,
+  two shuffle nulls of 1 000 draws per coin: N1 = a random row of the family per episode (the v2 null: tests the choice among rows; a draw counts only when it fills - the verifier's finding on the v2 null), N2 = the same-depth fills of the coin's ALWAYS-ARMED fixed-sigma ladder (v2 control A,
   the same exit) drawn at random for the row's fills (tests whether the moment / the burst scale picks better fills than random times at that depth; a fill outside 27 - 120 sigma has no pool and is dropped from
   both sides, counted).
 Usage: python wick_burst.py agg <attrs.npz> <events.npz> <watch.npz> <run dir> <kb out dir> <v2 kb dir>"""
@@ -98,18 +98,26 @@ class Coin:
 
 
 def null_rows(co, ids, rng):
-    """N1: a random row of `ids` per episode (the episodes where any row of `ids` filled), N_DRAWS draws -> p5 / p50 / p95 of the coin's total $, or NaNs."""
+    """N1: a random row of `ids` per episode (the episodes where any row of `ids` filled), N_DRAWS draws. A draw counts ONLY when it fills (at least one fill in the rows drawn): an empty draw is 0 $ and is not a draw of the
+    strategy (the verifier's finding on the v2 null: on a coin whose base lost money an empty draw counted as a beat). -> (p5, p50, p95 of the coin's total $ over the filling draws, the share of empty draws); NaNs when no draw fills."""
     if not ids:
-        return (np.nan,) * 3
+        return (np.nan,) * 4
     P = np.vstack([co.u(s) for s in ids]).T
-    an = np.vstack([co.n(s) for s in ids]).T.sum(axis=1) > 0
-    P = P[an]
+    Nn = np.vstack([co.n(s) for s in ids]).T
+    an = Nn.sum(axis=1) > 0
+    P, Nn = P[an], Nn[an]
     E = len(P)
     if E == 0:
-        return (np.nan,) * 3
+        return (np.nan,) * 4
     idx = rng.integers(0, len(ids), (N_DRAWS, E))
-    tot = P[np.arange(E)[None, :], idx].sum(axis=1)
-    return tuple(float(np.percentile(tot, q)) for q in (5, 50, 95))
+    rows_ = np.arange(E)[None, :]
+    tot = P[rows_, idx].sum(axis=1)
+    filled = Nn[rows_, idx].sum(axis=1) > 0
+    empty = float(1.0 - filled.mean())
+    if not filled.any():
+        return (np.nan, np.nan, np.nan, empty)
+    tot = tot[filled]
+    return tuple(float(np.percentile(tot, q)) for q in (5, 50, 95)) + (empty,)
 
 
 def null_depth(fills, pool, rng):
@@ -165,7 +173,7 @@ def per_coin_by_setting(J, hid, seed):
                      usd_union=(np.nan if self_v2 else float(us[un].sum())), v2_usd_union=(np.nan if self_v2 else float(u2[un].sum())),
                      bdeep_fills_same=int(nb[m].sum()), bdeep_usd_same=float(ub[m].sum()))
             n1 = n1_v2 if self_v2 else n1_burst
-            r.update(n1_p5=n1[0], n1_p50=n1[1], n1_p95=n1[2])
+            r.update(n1_p5=n1[0], n1_p50=n1[1], n1_p95=n1[2], n1_empty_share=n1[3])
             f = js[js["setting"] == s]
             nm, obs, p5, p50, p95, nu = null_depth(f, pool, rng)
             r.update(n2_matched=nm, n2_obs=obs, n2_p5=p5, n2_p50=p50, n2_p95=p95, n2_unmatched=nu)

@@ -173,3 +173,19 @@ def test_settings_table_and_headline():
     h = S[wb.headline_id()]
     assert (h["fam"], h["W"], h["gate"][0]) == ("E", 60, "g1")
     assert wb.DFLOOR == 15.0
+
+
+def test_null_counts_only_draws_that_fill():
+    import pandas as pd
+    import wick_burst_agg as ba
+    # two episodes, rows 1 and 2: row 1 fills in episode 0 (+5), row 2 fills in episode 1 (-3); the draw (row 2, row 1) is empty
+    g = pd.DataFrame({"n": [1, 1], "usd": [5.0, -3.0]}, index=pd.MultiIndex.from_tuples([(0, 1), (1, 2)], names=["k", "setting"]))
+    co = ba.Coin(g)
+    p5, p50, p95, empty = ba.null_rows(co, [1, 2], np.random.default_rng(7))
+    assert abs(empty - 0.25) < 0.05                                           # one draw in four is empty
+    assert p5 == -3.0 and p95 == 5.0 and p50 == 2.0                           # over the filling draws only {5, -3, 2}: with the empty draws as 0 the median would be 0 / 2 mixed
+    p = ba.null_rows(co, [], np.random.default_rng(7))
+    assert p[0] != p[0]
+    g2 = pd.DataFrame({"n": [1], "usd": [-2.0]}, index=pd.MultiIndex.from_tuples([(0, 1)], names=["k", "setting"]))
+    q5, q50, q95, e2 = ba.null_rows(ba.Coin(g2), [1, 2], np.random.default_rng(3))
+    assert 0.4 < e2 < 0.6 and q5 == -2.0 and q95 == -2.0                      # a losing coin: the empty draws (0 $) no longer pull the p95 up to 0
