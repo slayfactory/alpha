@@ -4,6 +4,7 @@
 
 Owner words: «страта должна развиваться на каждой монете в топ волатильности индивидуально, исходя поначалу из общего подхода. никаких средних или общих значений» · «лимиток может быть сколько угодно много» · «помнишь что главное турбо скорость везде всегда?»
 Thesis (brief): rung depth set per coin from the speed of the live leg improves the per-coin result over v2. Source: turbo-critic record `docs/research/reviews/tk1125-turbo-critic-2026-12-17-hypotheses.md` H6 (branch `t3/tk1125-per-coin-hypotheses`).
+**Inherited stand-aside rule (turbo-critic A1, 18.12.2026):** every figure of this README runs only on the **5 713 of 11 689 armed windows** that the base layer's stand-aside rule kept (`levers_agg.decide` on the base ladder's money; 5 841 stood aside, 135 not decided), not on all armed hours of the coin; the same h6c on all 11 689 windows, coin by coin: `../k1-own-book/README.md`.
 
 ## What was run
 
