@@ -1,0 +1,100 @@
+coin,episodes,fills_base,usd_base_all,later_episodes,usd_base_later,usd_chosen_later,later_up,later_down,chosen_for_the_last_episode,times_not_base,best_setting_over_all_episodes,usd_best_setting_over_all
+AINUSDT,22,567,551.002006809675,20,349.54972761059287,792.3316630736902,8,10,exit at 30 s if not back + the rung stays off until the price is back at the centre,20,exit at 10 s if not back + the rung stays off until the price is back at the centre,1179.7689057816647
+ESPORTSUSDT,22,453,675.7179905433171,20,681.0104096550147,747.8306170786454,4,7,re-arm cool-down: a rung stays off 300 s after a break exit,20,re-arm cool-down: a rung stays off 300 s after a break exit,779.0056375220461
+BULLAUSDT,21,293,577.6762606917214,19,448.927214105157,151.47942155398124,3,6,exit at 30 s if not back + the rung stays off until the price is back at the centre,14,re-arm cool-down: a rung stays off until the price is back at the centre,581.6725692877433
+BRUSDT,18,244,1552.07572037792,16,1711.7194965805809,1472.3915757111604,1,2,base,7,re-arm cool-down: a rung stays off 60 s after a break exit,1545.813024006381
+SIRENUSDT,18,526,2319.0265439832974,16,2100.1750701972737,1639.905688877556,0,1,base,1,re-arm cool-down: a rung stays off until the price is back at the centre,2280.1193206724806
+UAIUSDT,18,181,-263.7468733136312,16,-466.0089424038137,-194.16964177214524,6,2,exit at 30 s if not back + the rung stays off until the price is back at the centre,16,exit at 30 s if not back + the rung stays off until the price is back at the centre,849.4327328449579
+AKEUSDT,17,535,936.2841845982807,15,886.2886584735664,675.06648727543,5,9,exit at 30 s if not back + the rung stays off until the price is back at the centre,15,exit at 30 s if not back + the rung stays off until the price is back at the centre,1226.2639030986422
+SKYAIUSDT,17,599,703.2558494495958,15,529.3598204182418,529.3598204182418,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,696.9672644947207
+BLUAIUSDT,16,181,158.27298497035295,14,142.0216290114093,202.0221502082422,1,4,no re-arm of a rung within the window (one fill per rung and window),7,no re-arm of a rung within the window (one fill per rung and window),259.061834123854
+LABUSDT,15,133,178.92907828426144,13,466.3113679589539,109.64328042527397,0,9,re-arm cool-down: a rung stays off 300 s after a break exit,13,exit at 10 s if not back + the rung stays off until the price is back at the centre,347.3313301796469
+BTRUSDT,13,265,352.67674895109474,11,516.0471113184075,248.98881074314616,3,6,exit at 30 s if not back + the rung stays off until the price is back at the centre,9,exit at 30 s if not back + the rung stays off until the price is back at the centre,433.1560134372714
+AGTUSDT,11,143,70.17627194035155,9,49.83222620433021,537.8173339832716,5,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,9,exit at 30 s if not back + the rung stays off until the price is back at the centre,602.778764731368
+EVAAUSDT,11,76,57.28722208421932,9,29.591042811410915,-0.08490326258183245,0,3,one fill per side and window,4,exit at 10 s if not back + the rung stays off until the price is back at the centre,108.88166820398976
+JCTUSDT,11,67,61.59542885433181,9,44.81990573455288,111.71840677794016,1,1,no re-arm of a rung within the window (one fill per rung and window),3,no re-arm of a rung within the window (one fill per rung and window),153.22906528585506
+TRADOORUSDT,11,187,946.1160450245981,9,403.3188021438996,403.3188021438996,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,932.1874180947071
+XNYUSDT,11,57,187.95650457817348,9,129.18583541194724,129.18583541194724,0,0,re-arm cool-down: a rung stays off 60 s after a break exit,3,re-arm cool-down: a rung stays off 60 s after a break exit,199.69106716322395
+BEATUSDT,10,54,-50.228447822335404,8,-59.14528142108573,-69.55718599529504,3,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,6,exit at 30 s if not back + the rung stays off until the price is back at the centre,163.6979358696268
+CLOUSDT,10,71,264.8110655764139,8,243.5627066060789,243.5627066060789,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,264.8110655764139
+NAORISUSDT,10,82,320.0626280970702,8,236.33200414983364,236.33200414983364,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,320.0626280970702
+PIPPINUSDT,10,111,7.181888954347869,8,-256.70779292037594,-117.27474551398366,2,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,2,exit at 10 s if not back + the rung stays off until the price is back at the centre,265.74755324800975
+FHEUSDT,9,52,848.5757753541577,7,369.07017450737544,369.07017450737544,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,848.5757753541577
+MUSDT,9,60,257.54530674068167,7,266.80234384665005,177.42135947405862,2,2,exit at 30 s if not back + the rung stays off until the price is back at the centre,4,exit at 30 s if not back + the rung stays off until the price is back at the centre,280.6704907493116
+ZEREBROUSDT,9,49,685.8583018243119,7,676.5767021276614,676.5767021276614,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,685.8583018243119
+4USDT,8,37,130.32886030376756,6,74.61342791176139,74.61342791176139,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,130.32886030376756
+HUSDT,7,42,348.6908413204478,5,291.8903994512378,291.8903994512378,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,348.6908413204478
+PLAYUSDT,7,50,179.86525835466114,5,74.30897768636135,-45.27216473990482,0,1,base,1,re-arm cool-down: a rung stays off 60 s after a break exit,179.86525835466114
+TAKEUSDT,7,58,-309.2535519919866,5,-82.84516998688125,109.2688544466089,2,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,5,exit at 30 s if not back + the rung stays off until the price is back at the centre,129.24712620417296
+ARIAUSDT,6,461,209.18770567125628,4,577.6937882577981,116.22566217851468,0,4,no re-arm of a rung within the window (one fill per rung and window),4,no re-arm of a rung within the window (one fill per rung and window),340.8525829111861
+BANKUSDT,6,78,377.76526682916705,4,444.4026960971395,209.51930351169523,0,2,re-arm cool-down: a rung stays off 300 s after a break exit,3,re-arm cool-down: a rung stays off 300 s after a break exit,433.0149653802244
+BASUSDT,6,41,1.6982398499254465,4,25.55707235162348,-20.423536204053,1,2,base,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,24.82462637404084
+BLESSUSDT,6,27,26.13244323456776,4,17.85391408193435,-7.518409279459947,0,1,base,1,re-arm cool-down: a rung stays off 60 s after a break exit,26.13244323456776
+BROCCOLIF3BUSDT,6,74,316.36281027621493,4,274.60506817862574,274.60506817862574,0,0,base,0,re-arm cool-down: a rung stays off until the price is back at the centre,316.36281027621493
+POWERUSDT,6,121,-417.78920810433726,4,-446.7320396698309,-521.1707784813163,0,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,4.519863191897194
+HANAUSDT,5,20,98.82902491309942,3,32.653440535250255,32.653440535250255,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,98.82902491309942
+ICNTUSDT,5,114,82.43476029104369,3,89.8579389857482,64.85869343288476,0,1,base,1,one fill per side and window,128.739996172272
+IRYSUSDT,5,46,533.0087739970946,3,530.6296478901256,666.1478921616019,2,1,exit at 30 s if not back + the rung stays off until the price is back at the centre,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,696.5882124424395
+JELLYJELLYUSDT,5,17,89.03322480239949,3,10.53044252159846,8.597612332919185,0,1,base,1,re-arm cool-down: a rung stays off 60 s after a break exit,89.03322480239949
+LYNUSDT,5,74,313.42397541869144,3,132.88961678260324,132.88961678260324,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,313.42397541869144
+MYXUSDT,5,36,52.170497475518076,3,47.462867382243644,41.91370553982749,1,2,exit at 30 s if not back + the rung stays off until the price is back at the centre,3,exit at 30 s if not back + the rung stays off until the price is back at the centre,103.05787546593743
+PROMUSDT,5,46,26.86149294819821,3,10.100227654684064,0.18541170135066842,0,1,no re-arm of a rung within the window (one fill per rung and window),3,no re-arm of a rung within the window (one fill per rung and window),34.77061936151102
+PTBUSDT,5,108,201.85331180829414,3,262.9872814773373,-25.43654687586023,0,1,one fill per side and window,3,re-arm cool-down: a rung stays off 60 s after a break exit,201.85331180829414
+SYNUSDT,5,100,131.18561173476417,3,76.00819942057561,41.827850261269674,0,1,base,1,re-arm cool-down: a rung stays off 60 s after a break exit,129.19776153541818
+TACUSDT,5,44,577.195990004104,3,-131.6387252044747,-131.6387252044747,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,577.195990004104
+TAUSDT,5,28,78.01270362076146,3,19.925476427365876,2.3732839896302047,0,1,base,1,re-arm cool-down: a rung stays off 60 s after a break exit,78.01270362076146
+DEXEUSDT,4,185,133.62759194031355,2,-100.52121989498278,-100.52121989498278,0,0,base,0,re-arm cool-down: a rung stays off until the price is back at the centre,133.62759194031355
+EPICUSDT,4,130,137.29586519349058,2,318.3211430991298,126.3842823079627,0,2,exit at 30 s if not back + the rung stays off until the price is back at the centre,2,re-arm cool-down: a rung stays off until the price is back at the centre,137.29586519349058
+HEIUSDT,4,12,29.569544321038073,2,9.338218787625978,9.338218787625978,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,29.569544321038073
+HEMIUSDT,4,408,198.799553705432,2,51.48725147650099,45.50673031367712,0,1,re-arm cool-down: a rung stays off 300 s after a break exit,2,re-arm cool-down: a rung stays off 300 s after a break exit,232.27003237926792
+KOMAUSDT,4,39,364.26408062985973,2,365.2215253684959,-91.28067659568742,0,2,no re-arm of a rung within the window (one fill per rung and window),2,re-arm cool-down: a rung stays off 60 s after a break exit,364.26408062985973
+NFPUSDT,4,176,-73.37845804678213,2,-157.4034879664706,-213.67385426480482,0,1,no re-arm of a rung within the window (one fill per rung and window),1,exit at 30 s if not back + the rung stays off until the price is back at the centre,348.6652942212942
+QUSDT,4,136,127.82248836945499,2,132.47033826570927,-173.59144582435016,0,1,base,1,re-arm cool-down: a rung stays off 60 s after a break exit,127.82248836945499
+SWARMSUSDT,4,110,187.96793401797578,2,-92.111803898208,-89.59307270364741,1,0,re-arm cool-down: a rung stays off 60 s after a break exit,1,re-arm cool-down: a rung stays off 60 s after a break exit,236.57423627371497
+TLMUSDT,4,31,18.64634327265496,2,-17.04135604356626,-17.04135604356626,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,18.64634327265496
+TRUTHUSDT,4,38,61.32848733442352,2,76.72167106241801,-5.25472959826412,0,2,exit at 10 s if not back + the rung stays off until the price is back at the centre,2,re-arm cool-down: a rung stays off 60 s after a break exit,61.32848733442352
+1000RATSUSDT,3,11,-19.68423013882391,1,-9.014058133035217,0.11580957704491732,1,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,1,exit at 30 s if not back + the rung stays off until the price is back at the centre,8.905438292880039
+AIOTUSDT,3,27,325.6340730691959,1,105.10710854670515,105.10710854670515,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,325.6340730691959
+ARCUSDT,3,10,113.58185364297572,1,1.9701119862169907,1.9701119862169907,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,113.58185364297572
+BARDUSDT,3,36,-31.191628494226237,1,3.2483962355534928,0.02230204336782174,0,1,exit at 10 s if not back + the rung stays off until the price is back at the centre,1,exit at 10 s if not back + the rung stays off until the price is back at the centre,-9.055152794964721
+ONEUSDT,3,94,22.048994991029293,1,1.90020678888953,-6.561133636818664,0,1,exit at 30 s if not back + the rung stays off until the price is back at the centre,1,exit at 30 s if not back + the rung stays off until the price is back at the centre,46.051055100675065
+RESOLVUSDT,3,17,42.97780486405727,1,6.172581628210678,6.172581628210678,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,42.97780486405727
+TUTUSDT,3,62,170.69499576202193,1,43.7007005680634,43.7007005680634,0,0,re-arm cool-down: a rung stays off 60 s after a break exit,1,re-arm cool-down: a rung stays off 60 s after a break exit,177.68510200372174
+USELESSUSDT,3,26,25.21110844217324,1,-2.0317144251082424,5.269085922425034,1,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,1,exit at 10 s if not back + the rung stays off until the price is back at the centre,59.434617088156216
+VELVETUSDT,3,15,84.46700319141166,1,12.753260234413737,12.753260234413737,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,84.46700319141166
+XPINUSDT,3,10,10.370359257912721,1,10.978598382749267,10.978598382749267,0,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,1,exit at 30 s if not back + the rung stays off until the price is back at the centre,14.912932943520193
+币安人生USDT,3,7,47.3018249234863,1,25.88786832042113,25.88786832042113,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,47.3018249234863
+ACTUSDT,2,4,26.631860560355783,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,26.631860560355783
+AIOUSDT,2,16,-7.668369500248659,0,0.0,0.0,0,0,base,0,one fill per side and window,1.7201319676858624
+APRUSDT,2,15,-111.3133438883433,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,13.895354868935312
+ASRUSDT,2,7,-40.029188214379644,0,0.0,0.0,0,0,base,0,one fill per side and window,-18.555123738408604
+BUSDT,2,39,59.75085603366581,0,0.0,0.0,0,0,base,0,no re-arm of a rung within the window (one fill per rung and window),68.78330097144203
+CUSDT,2,8,-22.507856520936105,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,6.655048814367659
+MITOUSDT,2,3,-5.281525325333638,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,1.6746206119355205
+ONGUSDT,2,26,14.180225373597622,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,13.896141780592016
+RIFUSDT,2,13,-13.289101938889914,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,56.264148301730145
+SCRUSDT,2,7,-3.7484455277680366,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,-3.7484455277680366
+SOPHUSDT,2,4,30.824245376294044,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,30.824245376294044
+TOWNSUSDT,2,9,29.178125137123253,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,29.178125137123253
+TSTUSDT,2,10,-56.33995955998586,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,1.496664358227528
+UBUSDT,2,80,81.2624640655649,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,86.26570656696369
+VANRYUSDT,2,13,59.89714445544188,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,59.89714445544188
+VICUSDT,2,5,14.913841569429058,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,19.05345208524711
+ZILUSDT,2,10,-22.761778701922744,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,6.528880208428267
+1000000BOBUSDT,1,6,-29.2568101154574,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,52.6658739115234
+AERGOUSDT,1,1,-0.49970059880244105,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,0.847604790419113
+ALLOUSDT,1,3,5.342568137525824,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,5.342568137525824
+AVAAIUSDT,1,6,37.72255325688167,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,37.72255325688167
+BANUSDT,1,3,5.923037587992878,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,5.923037587992878
+COAIUSDT,1,2,3.9509037772596276,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,3.9509037772596276
+CTSIUSDT,1,1,1.8974898125509243,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,1.8974898125509243
+GTCUSDT,1,2,-8.787254117678561,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,5.419105299344945
+HMSTRUSDT,1,1,-3.4478469750889498,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,0.11087188612100504
+LIGHTUSDT,1,4,-8.816980930683417,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,-8.816980930683417
+LSKUSDT,1,4,32.48436304608835,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,32.48436304608835
+LUMIAUSDT,1,1,-22.273225076895294,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,14.998350823231338
+NILUSDT,1,5,48.76634810559523,0,0.0,0.0,0,0,base,0,re-arm cool-down: a rung stays off 60 s after a break exit,48.76634810559523
+PIXELUSDT,1,3,-7.906172386220023,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,12.187985403382505
+PORTALUSDT,1,2,0.35989085427086204,0,0.0,0.0,0,0,base,0,exit at 10 s if not back + the rung stays off until the price is back at the centre,1.5927283377348205
+SCRTUSDT,1,10,187.1447505070268,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,213.9200267449119
+STORJUSDT,1,22,67.14395562671712,0,0.0,0.0,0,0,base,0,exit at 30 s if not back + the rung stays off until the price is back at the centre,102.39392274076098

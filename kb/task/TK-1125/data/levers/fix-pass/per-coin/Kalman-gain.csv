@@ -1,0 +1,103 @@
+coin,episodes,fills_base,usd_base_all,later_episodes,usd_base_later,usd_chosen_later,later_up,later_down,chosen_for_the_last_episode,times_not_base,best_setting_over_all_episodes,usd_best_setting_over_all
+AINUSDT,27,567,551.002006809675,25,499.5395662083595,664.3573388712781,14,11,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",25,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",1205.1892734541598
+ESPORTSUSDT,25,453,675.7179905433169,23,681.0104096550147,118.60673227695453,7,11,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",23,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",877.3855612684168
+LABUSDT,23,133,178.92907828426144,21,143.89985970539038,134.6824335142068,12,8,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",21,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",763.1396186506265
+BRUSDT,22,244,1552.07572037792,20,1711.7194965805809,1753.0144051099865,10,8,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",20,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",2081.062989804443
+BULLAUSDT,22,293,577.6762606917214,20,448.927214105157,666.3976631005461,11,9,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",20,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",921.9006362874858
+UAIUSDT,22,181,-263.7468733136313,20,-466.0089424038137,-571.545264228645,6,11,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",20,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",-136.55956911949124
+AKEUSDT,21,535,936.2841845982807,19,886.2886584735664,651.0059509793897,5,11,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",17,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",1288.5806369851268
+AGTUSDT,20,143,70.17627194035158,18,70.17627194035158,-313.6990379428738,6,8,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",18,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",163.68240525699676
+SIRENUSDT,18,526,2319.0265439832974,16,2100.1750701972737,2070.2009982499962,5,11,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",16,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",2465.465571194231
+SKYAIUSDT,18,599,703.2558494495958,16,529.3598204182418,-89.98719311369496,7,8,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",16,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",803.9915825199814
+BLUAIUSDT,17,181,158.27298497035295,15,142.0216290114093,213.0542392186086,10,3,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",15,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",382.0030132967027
+PLAYUSDT,17,50,179.86525835466117,15,186.89472246850994,321.9618297019679,10,5,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",15,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",380.35712256046355
+CLOUSDT,15,71,264.8110655764139,13,251.87202653764433,434.48449491227046,9,3,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",13,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",626.312196633236
+EVAAUSDT,15,76,57.28722208421934,13,36.359203032620435,124.52748031440078,7,4,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",13,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",357.9066932369253
+JCTUSDT,15,67,61.59542885433181,13,44.81990573455288,-10.718843991140506,7,6,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",13,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",97.54726776731667
+BEATUSDT,14,54,-50.22844782233541,12,-55.279429819062116,106.33183283100347,6,6,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",12,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",137.1581180958175
+BTRUSDT,14,265,352.67674895109474,12,516.0471113184075,393.5512106112052,5,7,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",12,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",425.2846444001999
+NAORISUSDT,14,82,320.0626280970701,12,236.33200414983364,245.0699845834569,7,3,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",12,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",621.8378227823415
+XNYUSDT,14,57,187.95650457817348,12,145.4040391152184,257.07785520674,9,3,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",12,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",376.8959993494561
+4USDT,13,37,130.32886030376756,11,69.31570500964068,24.41259292329003,2,5,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",11,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",169.52212293335657
+HUSDT,13,42,348.6908413204478,11,194.04525588852533,-370.2817926020075,3,4,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",11,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",452.5017292359263
+BASUSDT,12,41,1.6982398499254536,10,1.6982398499254465,189.89830120700182,5,3,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",10,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",321.17822704772954
+BROCCOLIF3BUSDT,11,74,316.36281027621493,9,272.3743541541125,21.66148187352672,2,3,base,6,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",307.29832844380127
+FHEUSDT,11,52,848.5757753541577,9,369.07017450737544,275.56464835998054,4,4,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",9,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",884.0206373109054
+MUSDT,11,60,257.54530674068167,9,252.44242859780553,268.3610836043235,5,4,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",9,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",405.9204719768836
+TRADOORUSDT,11,187,946.1160450245981,9,403.3188021438996,336.68593532561954,5,4,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",9,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",1311.6618203461962
+ZEREBROUSDT,11,49,685.8583018243119,9,678.1620597473822,764.3101503639601,4,4,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",8,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",882.8589597108439
+PIPPINUSDT,10,111,7.181888954347869,8,-256.70779292037594,-323.42159004460586,3,5,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",8,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",129.25732973940072
+TAKEUSDT,10,58,-309.2535519919867,8,-82.84516998688125,16.259049927399282,4,2,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",8,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",49.453012542179216
+HEIUSDT,8,12,29.569544321038073,6,-3.6526621749686594,-91.32119802569048,1,2,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",6,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",229.65265729857288
+IRYSUSDT,8,46,533.0087739970946,6,530.6296478901256,521.9835301766137,2,1,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",6,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",2361.8783472676673
+LYNUSDT,8,74,313.4239754186914,6,132.88961678260324,78.25470349466806,1,2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",6,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",391.5059367357317
+TACUSDT,8,44,577.195990004104,6,271.36417486007576,310.210111224724,1,2,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",4,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",809.3243793779309
+TAUSDT,8,28,78.01270362076144,6,19.925476427365876,27.885246559416085,3,3,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",6,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",146.0882042418608
+AIOTUSDT,7,27,325.6340730691959,5,325.6340730691959,223.9671990325619,3,1,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",5,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",451.130967388807
+BLESSUSDT,7,27,26.13244323456776,5,20.132473375086775,69.17783933829877,3,2,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",5,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",118.46557072923522
+KOMAUSDT,7,39,364.26408062985973,5,363.94950218619874,414.81216938291846,3,2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",5,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",460.072222878877
+MYXUSDT,7,36,52.170497475518076,5,50.82216791004271,83.88700552380695,2,2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",5,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",168.72416274620358
+PTBUSDT,7,108,201.85331180829414,5,262.9872814773373,216.1394570938437,0,2,base,3,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",320.47460686146195
+ARIAUSDT,6,461,209.18770567125628,4,577.6937882577981,529.7145504828426,1,3,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",4,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",745.774332129502
+BANKUSDT,6,78,377.76526682916705,4,444.4026960971395,457.1350532221518,3,1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",4,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",456.6457278587615
+HANAUSDT,6,20,98.82902491309942,4,52.93723697402797,56.80760582166788,2,2,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",4,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",143.7190921518481
+POWERUSDT,6,121,-417.78920810433726,4,-446.7320396698309,-493.8991079440906,1,3,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",4,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",20.452469726576226
+PROMUSDT,6,46,26.86149294819821,4,10.100227654684064,38.993635642069506,2,1,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",4,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",144.6091006780576
+TSTUSDT,6,10,-56.33995955998586,4,-56.33995955998586,-115.56306854397664,1,1,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",4,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",9.262312975489339
+币安人生USDT,6,7,47.3018249234863,4,47.3018249234863,57.63626265795689,2,2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",4,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",130.38155669063912
+EPICUSDT,5,130,137.29586519349058,3,318.3211430991298,322.66274848422216,2,1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",3,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",525.3899630029017
+ICNTUSDT,5,114,82.43476029104369,3,89.8579389857482,123.83266195928582,2,1,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",3,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",167.77893734750853
+JELLYJELLYUSDT,5,17,89.03322480239949,3,10.53044252159846,22.797789925979664,2,1,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",3,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",137.7113355761911
+QUSDT,5,136,127.82248836945499,3,115.4865939611297,118.57493794816592,2,1,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",3,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",363.0872700721095
+RESOLVUSDT,5,17,42.97780486405727,3,40.38185644716188,26.59404835941114,2,1,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",3,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",86.5480453349204
+SWARMSUSDT,5,110,187.96793401797578,3,-92.111803898208,-220.33416017934232,1,2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",3,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",269.11713609395065
+SYNUSDT,5,100,131.18561173476417,3,76.00819942057561,-43.147448477673294,0,2,base,2,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",102.12239501247399
+TRUTHUSDT,5,38,61.32848733442352,3,76.72167106241801,-269.7352794441691,1,2,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",3,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",131.89892110782066
+1000RATSUSDT,4,11,-19.68423013882391,2,-9.197531527565246,-4.289733828586781,1,1,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",78.1894762843121
+APRUSDT,4,15,-111.3133438883433,2,0.0,1.1852263945654773,1,1,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",-29.622380824605845
+ARCUSDT,4,10,113.58185364297572,2,1.9701119862169907,-20.054286889269747,0,2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",126.1005585418851
+CHILLGUYUSDT,4,0,0.0,2,0.0,9.984338313821693,1,1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",42.71362952774864
+DEXEUSDT,4,185,133.62759194031355,2,-100.52121989498278,-100.52121989498278,0,0,base,0,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",241.64243232957716
+HEMIUSDT,4,408,198.799553705432,2,51.48725147650099,23.676268545506105,0,2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",220.52494463298274
+MITOUSDT,4,3,-5.281525325333638,2,-9.20576005967147,-57.06858004211539,0,1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",2.6994120128233234
+NFPUSDT,4,176,-73.37845804678213,2,-157.4034879664706,-202.7678891792634,1,1,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",2,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",52.210393685918916
+ONEUSDT,4,94,22.048994991029293,2,1.90020678888953,29.165519452758947,1,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",76.22830204877246
+TLMUSDT,4,31,18.64634327265496,2,-17.04135604356626,-16.48146835407762,1,1,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",63.8277221130778
+USELESSUSDT,4,26,25.21110844217324,2,-53.44397200425547,-30.515378745810803,2,0,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",2,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",159.12543656715803
+XPINUSDT,4,10,10.370359257912721,2,17.583704089772688,25.283823933314345,1,1,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",2,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",39.31741880913045
+AIOUSDT,3,16,-7.668369500248659,1,0.0,-35.637637067467196,0,1,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",1,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",119.68299868450035
+BANUSDT,3,3,5.923037587992878,1,0.0,-1.1596073404399472,0,1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",15.723440522529451
+BARDUSDT,3,36,-31.191628494226237,1,3.2483962355534928,5.029155712224663,1,0,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",1,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",34.085852856687524
+BUSDT,3,39,59.75085603366581,1,-3.0305033010227675,0.0,1,0,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",1,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",89.2210959941203
+COAIUSDT,3,2,3.9509037772596276,1,0.0,3.8629639832692435,1,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",1,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",12.762219319675214
+RIFUSDT,3,13,-13.289101938889914,1,-5.002720853225629,10.837324093727373,1,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",1,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",51.23949694196368
+SOPHUSDT,3,4,30.824245376294044,1,0.0,0.0,0,0,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",1,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",106.65801870277156
+TUTUSDT,3,62,170.69499576202193,1,43.7007005680634,43.7007005680634,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",87.06531490096981
+VELVETUSDT,3,15,84.46700319141166,1,12.753260234413737,18.549643275478914,1,0,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",1,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",320.4579683080092
+1000000BOBUSDT,2,6,-29.2568101154574,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",0.0
+ACTUSDT,2,4,26.631860560355783,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",32.37090427792583
+AERGOUSDT,2,1,-0.49970059880244105,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",14.592112030073027
+ASRUSDT,2,7,-40.029188214379644,0,0.0,0.0,0,0,base,0,"Kalman gain 0.05 / sigma window 3600 s, ladder in its own sigma",-22.422566575279014
+AVAAIUSDT,2,6,37.72255325688167,0,0.0,0.0,0,0,base,0,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",76.35629584818984
+CTSIUSDT,2,1,1.8974898125509243,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",79.07174984437319
+CUSDT,2,8,-22.507856520936105,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",0.0
+HMSTRUSDT,2,1,-3.4478469750889498,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",4.873243294355076
+LUMIAUSDT,2,1,-22.273225076895294,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",0.0
+NILUSDT,2,5,48.76634810559523,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",66.18850343375162
+ONGUSDT,2,26,14.180225373597622,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",102.6852633262379
+PORTALUSDT,2,2,0.35989085427086204,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",9.678041748045786
+SCRUSDT,2,7,-3.7484455277680366,0,0.0,0.0,0,0,base,0,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",66.35590636458112
+TOWNSUSDT,2,9,29.178125137123253,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 3600 s, ladder in its own sigma",67.15405681848735
+UBUSDT,2,80,81.2624640655649,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",61.51955291112776
+VANRYUSDT,2,13,59.89714445544188,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",50.03336806673679
+VICUSDT,2,5,14.913841569429058,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",126.51788216563934
+ZILUSDT,2,10,-22.761778701922744,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",18.340087237520205
+ALLOUSDT,1,3,5.342568137525824,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",84.76041913959881
+DUSKUSDT,1,0,0.0,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",8.487156789197309
+GRASSUSDT,1,0,0.0,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 600 s, ladder in its own sigma",26.56718038466196
+GTCUSDT,1,2,-8.787254117678561,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 1800 s, ladder in its own sigma",0.0
+LIGHTUSDT,1,4,-8.816980930683417,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",101.46420700915823
+LSKUSDT,1,4,32.48436304608835,0,0.0,0.0,0,0,base,0,"Kalman gain 0.05 / sigma window 600 s, ladder in its own sigma",32.374588468037146
+PIXELUSDT,1,3,-7.906172386220023,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 600 s, ladder in its own sigma",14.763272471503921
+SCRTUSDT,1,10,187.1447505070268,0,0.0,0.0,0,0,base,0,"Kalman gain 0.02 / sigma window 3600 s, ladder in its own sigma",359.447820869647
+STORJUSDT,1,22,67.14395562671712,0,0.0,0.0,0,0,base,0,"Kalman gain 0.1 / sigma window 1800 s, ladder in its own sigma",165.97544177810664
