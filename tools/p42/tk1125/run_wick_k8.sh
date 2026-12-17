@@ -1,5 +1,6 @@
 #!/bin/bash
 # TK-1125 K8 / K4 / switch on h6c (variants 180..187) on srv: run on N niced processes (decoded-tape cache, the frozen windows of v2), agg (per-coin tables); wall per stage printed.
+# K8_GUARD=1 (default) = one order per price; K8_GUARD=0 = h6c as it was (the reconcile run); agg takes the guard-off run dir as a 4th argument of `wick_k8.py agg` for the with / without table.
 # usage: STAGE=run|agg|all NPROC=3 [ONLY_SYMS=A,B OUT=...] systemd-run --unit=tk1125-k8 --property=Nice=19 --property=MemoryMax=40G bash run_wick_k8.sh
 set -e
 CODE=${CODE:-/data/tk1125/code-k8}

@@ -286,8 +286,64 @@ def charts(outd, pngd, coins=None):
     print("charts written", pngd)
 
 
+def dup_groups(F, per, variant="h6c"):
+    """Groups of fills of ONE coin and side at one price in one calendar second from DIFFERENT rungs (the owner's «задвоены / затроены»): groups and fills in them, per coin."""
+    a, b = PERIODS[per]
+    lo, hi = ha.ms(a), ha.ms(b, True)
+    G = F[(F.variant == variant) & (F.t_in >= lo) & (F.t_in <= hi)].copy()
+    G["sec"] = (G.t_in // 1000).astype(np.int64)
+    G["px"] = G.p_in.round(12)
+    g = G.groupby(["sym", "sd", "px", "sec"]).agg(n=("rung", "size"), nr=("rung", "nunique")).reset_index()
+    g = g[g.nr > 1]
+    return g.groupby("sym").agg(groups=("n", "size"), fills_in_groups=("n", "sum")).reset_index()
+
+
+def refill_groups(F, per):
+    """The OTHER owner problem: ONE rung filled again at the SAME price in the same calendar second after its own exit (per coin and variant: groups and the fills after the first, month)."""
+    a, b = PERIODS[per]
+    lo, hi = ha.ms(a), ha.ms(b, True)
+    G = F[(F.t_in >= lo) & (F.t_in <= hi)].copy()
+    G["sec"] = (G.t_in // 1000).astype(np.int64)
+    G["px"] = G.p_in.round(12)
+    g = G.groupby(["sym", "variant", "sd", "rung", "px", "sec"]).size().reset_index(name="n")
+    g = g[g.n > 1]
+    r = g.groupby(["sym", "variant"]).agg(groups=("n", "size"), extra_fills=("n", lambda x: int((x - 1).sum()))).reset_index()
+    return r
+
+
+def guard_cmp(Fg, Fn, per):
+    """Per coin and variant: fills, $ and drawdown with the guard (one order per price) and without it (the run of h6c as it was), the month only."""
+    Rg, Rn = risk_long(Fg, per), risk_long(Fn, per)
+    cols = ["coin", "variant", "fills", "usd", "dd_usd", "worst_usd", "max_loss_run"]
+    m = Rn[cols].astype({"variant": str}).merge(Rg[cols].astype({"variant": str}), on=["coin", "variant"], how="outer", suffixes=("_noguard", "_guard"))
+    num = [c for c in m.columns if c not in ("coin", "variant")]
+    m[num] = m[num].fillna(0)
+    m["removed"] = (m.fills_noguard - m.fills_guard).astype(int)
+    m["usd_diff"] = m.usd_guard - m.usd_noguard
+    return m
+
+
+def guard_md(M, Gn, Gg, per):
+    out = [f"### {per}: one order per price (guard) against h6c as it was - fills removed and $ with / without it, per coin (no sums)", ""]
+    for v in ("h6c", "take1V+stop", "switch-20"):
+        x = M[M.variant == v].sort_values("removed", ascending=False)
+        x = x[(x.fills_noguard > 0) | (x.fills_guard > 0)]
+        out += [f"#### {v}", "", "| coin | fills without | fills with | removed | $ without | $ with | difference $ | drawdown $ without / with | worst fill $ without / with | losses in a row without / with |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for _, r in x.iterrows():
+            out.append(f"| {r.coin.replace('USDT', '')} | {int(r.fills_noguard)} | {int(r.fills_guard)} | {int(r.removed)} | {r.usd_noguard:+.0f} | {r.usd_guard:+.0f} | {r.usd_diff:+.0f} | {r.dd_usd_noguard:.0f} / {r.dd_usd_guard:.0f} | {r.worst_usd_noguard:.0f} / {r.worst_usd_guard:.0f} | {int(r.max_loss_run_noguard)} / {int(r.max_loss_run_guard)} |")
+        out.append("")
+    gn = Gn.set_index("sym")
+    gg = Gg.set_index("sym") if len(Gg) else Gg
+    out += ["#### groups of fills of different rungs at one price in one calendar second (h6c)", "", "| coin | groups without | fills in them | groups with | fills in them |", "|---|---|---|---|---|"]
+    for c in gn.sort_values("fills_in_groups", ascending=False).index:
+        a = gg.loc[c] if len(Gg) and c in gg.index else None
+        out.append(f"| {c.replace('USDT', '')} | {int(gn.loc[c, 'groups'])} | {int(gn.loc[c, 'fills_in_groups'])} | {int(a['groups']) if a is not None else 0} | {int(a['fills_in_groups']) if a is not None else 0} |")
+    return "\n".join(out) + "\n"
+
+
 def main(argv):
     outd, kbout, h6kb = argv[:3]
+    noguard = argv[3] if len(argv) > 3 else None                 # the run dir of h6c as it was (guard off): the with / without table
     os.makedirs(kbout, exist_ok=True)
     F, W = load(outd)
     H = pd.read_csv(f"{h6kb}/h6-fills.csv.gz", float_precision="round_trip")
@@ -310,6 +366,19 @@ def main(argv):
         whatif(F, per).to_csv(f"{kbout}/whatif-vs-real-{per}.csv", index=False)
         a8_table(F, per).to_csv(f"{kbout}/a8-{per}.csv", index=False)
         msgs(F, W, per).to_csv(f"{kbout}/messages-{per}.csv", index=False)
+    if noguard:
+        Fn, _ = load(noguard)
+        recn = reconcile(Fn, H)
+        pd.DataFrame([recn]).to_csv(f"{kbout}/reconcile-noguard.csv", index=False)
+        print("noguard", recn, flush=True)
+        for per in PERIODS:
+            M = guard_cmp(F, Fn, per)
+            M.to_csv(f"{kbout}/guard-{per}.csv", index=False)
+            refill_groups(F, per).to_csv(f"{kbout}/refill-{per}.csv", index=False)
+            refill_groups(Fn, per).to_csv(f"{kbout}/refill-noguard-{per}.csv", index=False)
+            Gn, Gg = dup_groups(Fn, per), dup_groups(F, per)
+            with open(f"{kbout}/guard-{per}.md", "w", encoding="utf-8") as fh:
+                fh.write(guard_md(M, Gn, Gg, per))
     with open(f"{kbout}/a8-uai-2026-11-08.md", "w", encoding="utf-8") as fh:
         fh.write(a8_case(F))
     with open(f"{kbout}/uai-2026-11-08-episode.md", "w", encoding="utf-8") as fh:

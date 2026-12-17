@@ -28,6 +28,7 @@ LCAP = 30_000
 RTAKE = np.array([0.0, 1.0, 2.0, 0.0, 1.0, 2.0])               # the take in multiples of V10 (0 = off)
 RSTOP = np.array([0.0, 0.0, 0.0, 2.0, 2.0, 2.0])               # the stop in multiples of the entry-to-centre distance (0 = off)
 RULE_NAMES = ("far", "take1V", "take2V", "stop2d", "take1V+stop", "take2V+stop")
+GUARD = int(os.environ.get("K8_GUARD", "1"))                       # 1 = ONE ORDER PER PRICE (rungs of a side that land on one tick are one order); 0 = h6c as it was (the reconcile run)
 NMIN = 10                                                      # the switch needs this many fills resolved under every rule
 SWN = 20                                                       # variant 7: the latest resolved fills
 # (variant, fixed rule, swmode)
@@ -39,17 +40,22 @@ WCOLS = ("coin", "D", "wend", "vf", "nk", "n_sel", "status", "tape_end_ms", "var
 S13 = h6.S13
 
 
-def ladder_amends(act, lb, lu, dfl, c, sg, lad, tick):
+def ladder_amends(act, lb, lu, dfl, c, sg, lad, tick, guard=0):
     """Order messages of the ladder (the critic's A9 counted 20 rungs x every gate-active second): the rung orders that EXIST in a second (gate active, finite positive unit, not under the coin's floor) and whose level differs from the previous
     second's or that were not resting in it = a place / amend. The same for every variant (the ladder is the same). Only the entry-side orders; a rung inside a position sends nothing (ignored: an upper bound)."""
     tot = 0
     for sdi, sd in ((0, 1.0), (1, -1.0)):
         base, unit = lb[sdi], lu[sdi]
         okb = act.astype(bool) & np.isfinite(base) & np.isfinite(unit) & (unit > 0) & np.isfinite(sg)
+        Ls = []
         for d_ in lad:
             raw = np.where(okb, base - sd * d_ * unit, 0.0)
             L = np.floor(raw / tick + 1e-9) * tick if sd > 0 else np.ceil(raw / tick - 1e-9) * tick
             alive = okb & ((sd * (c - L)) >= dfl * sg)
+            if guard:                                              # one order per price: a rung on the level of a nearer rung has no order
+                for L2 in Ls:
+                    alive = alive & ~(L2 == L)
+                Ls.append(L)
             prev_alive = np.concatenate([[False], alive[:-1]])
             prev_L = np.concatenate([[0.0], L[:-1]])
             tot += int((alive & ~(prev_alive & (prev_L == L))).sum())
@@ -113,9 +119,9 @@ def coin_job(job):
         lb, lu = wb.rung_arrays(S13, feats, y, c, sg)
         lb, lu = np.ascontiguousarray(lb), np.ascontiguousarray(lu)
         dfl = float(wb.coin_floor(depth[kn]))
-        Wr.append(wrow + [-1, 0, int(act.sum()), ladder_amends(act, lb, lu, dfl, c, sg, lad, tick)])
+        Wr.append(wrow + [-1, 0, int(act.sum()), ladder_amends(act, lb, lu, dfl, c, sg, lad, tick, GUARD)])
         for var, rule, swm in VAR:
-            n = kk.machines8(t, p, i0, i1, w0, y, c, sg, lb, lu, dfl, act, send, smin, smax, lad, tick, mode, 1.0, vf, prm, RTAKE, RSTOP, rule, swm, SWN, NMIN, lt[var], lnet[var], lst[var], buf, 0)
+            n = kk.machines8(t, p, i0, i1, w0, y, c, sg, lb, lu, dfl, act, send, smin, smax, lad, tick, mode, 1.0, vf, prm, RTAKE, RSTOP, rule, swm, SWN, NMIN, GUARD, lt[var], lnet[var], lst[var], buf, 0)
             if lst[var][1]:
                 raise RuntimeError(f"switch log overflow {int(lst[var][1])}")
             if n > CAP:

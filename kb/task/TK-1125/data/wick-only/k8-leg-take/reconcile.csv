@@ -1,2 +1,2 @@
 check,coins,fills_run,fills_stored,only_in_run,only_in_stored,max_abs_net_diff_bps,max_abs_tout_diff_ms
-"variant 0 (h6c far target, no take, no stop) of this run vs h6-fills.csv.gz, fill by fill",88,3907,3907,0,0,0.0,0.0
+"variant 0 (h6c far target, no take, no stop) of this run vs h6-fills.csv.gz, fill by fill",88,3555,3907,26,378,0.0,0.0

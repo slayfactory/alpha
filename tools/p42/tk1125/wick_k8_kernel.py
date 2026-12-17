@@ -8,8 +8,9 @@ The h6c ladder is `wick_h9_kernel.machines7` with block = 0, capk = 0 (= `wick_b
          a print through it by more than half a tick fills it (as every maker exit here).
   how 8  STOP: a print at or beyond entry - sd x stop_d (stop_d = m x sd x (centre at the fill - entry price)) sends a market order; it arrives lat (4 ms) later, the first print at or after is the exit (taker).
   mfe / mae = the best / worst price for the position among the prints from the arrival of the exit order to the exit print, in bps of the entry price, before fees (the critic's MFE / MAE definition, `h6c-critic/probe3.py`).
-RE-ARM: after a take or a stop (a rung freed within milliseconds) the rung is re-armed at the NEXT decision second (the order is re-sent on the 1-s grid; the first version re-armed at the next print and re-filled the same level in the same
-millisecond: 145 fills a day on Q); after the exits of h6c (the live centre, a taker at arrival, time-out, end of tape) at the next print as in `machines4`, so the far rule is the stored h6c fill by fill.
+GUARD (guard = 1, owner 18.12 «почему некоторые сделки задвоены некоторые затроены?»): ONE ORDER PER PRICE. With the small V10 of a cheap coin 2-5 rungs of a side land on one tick (or fire on one print) and were 2-5 fills at one price in one second. A candidate fill of a rung is NOT taken when ANOTHER rung of the same side has taken the same price in the same grid second (the nearer rung, the earlier print, wins); the rung is armed fresh at the next grid second. The same rung re-filling after its own exit is not this guard. guard = 0 is h6c as it was.
+RE-ARM: after a take, a stop, or a taker exit at arrival (how 1) under a rule that has a take or a stop (a rung freed within milliseconds) the rung is re-armed at the NEXT decision second (the order is re-sent on the 1-s grid; the first version re-armed at the next print and re-filled the same level in the same
+millisecond: 145 fills a day on Q); after the exits of h6c (the live centre, a taker at arrival, time-out, end of tape) under the far rule at the next print as in `machines4`, so the far rule is the stored h6c fill by fill.
 Exit rules (`RTAKE`, `RSTOP` in `wick_k8.py`): 0 far = h6c, 1 take 1 V, 2 take 2 V, 3 stop only, 4 take 1 V + stop, 5 take 2 V + stop.
 SWITCH (swmode 1 / 2): at the decision time td = te - lat of every candidate fill the exit rule is the one with the best sum of net bps over the coin's OWN earlier fills of this very run that are RESOLVED at td under EVERY rule (the exit of every rule, run on the
 fill's own prints, is before td: the comparison is on one set of fills); rule 0 (far) unless at least `nmin` fills are resolved and another rule beats it STRICTLY. swmode 1 = all resolved fills of the coin, swmode 2 = the `swn` latest resolved ones.
@@ -188,7 +189,7 @@ def pick_rule(lt, lnet, nl, td, swmode, swn, nmin):
 
 
 @numba.njit(cache=True)
-def machines8(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smin, smax, ladder, tick, mode, f, vid, prm, rtake, rstop, rule, swmode, swn, nmin, lt, lnet, lst, out, nout):
+def machines8(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smin, smax, ladder, tick, mode, f, vid, prm, rtake, rstop, rule, swmode, swn, nmin, guard, lt, lnet, lst, out, nout):
     """All rungs of both sides, the fills taken in time order (the event merge of `wick_h9_kernel.machines7` with no block and no cap). rtake / rstop (nr_rules,): the take in multiples of the unit V10, the stop in multiples of the
     entry-to-centre distance (0 = off). swmode 0: every fill uses the fixed rule `rule`; swmode 1 / 2: the switch (see the module docstring), lt (cap,), lnet (cap, nr_rules), lst (2,) = (logged fills, overflow) carried across the coin's windows."""
     n = t.shape[0]
@@ -202,6 +203,10 @@ def machines8(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smi
     live = 1 if prm[7] > 0 else 0
     tlat = 1 if prm[10] > 0 else 0
     twait = 600_000.0 if prm[10] > 0 else timeout
+    recS = np.full(2 * 64, -1, np.int64)                       # the guard's ring: the grid second, price and rung of the latest 64 fills of a side
+    recP = np.zeros(2 * 64)
+    recR = np.full(2 * 64, -1, np.int64)
+    recN = np.zeros(2, np.int64)
     cand = np.zeros((nk, 8))
     has = np.zeros(nk, np.bool_)
     res = np.zeros(8)
@@ -230,6 +235,29 @@ def machines8(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smi
         te = t[ie]
         td = te - lat
         entry_p = cand[best, 1]
+        if guard > 0:
+            sf = int((te - lat - w0) // STEP)
+            if sf < 0:
+                sf = 0
+            if sf >= ns:
+                sf = ns - 1
+            dupf = False
+            for q in range(64):
+                if recS[sdi * 64 + q] == sf and recP[sdi * 64 + q] == entry_p and recR[sdi * 64 + q] != r:
+                    dupf = True
+                    break
+            if dupf:                                                # one order per price: another rung of this side has just taken this price in this second; this rung is armed fresh at the next grid second
+                jn = ie + 1
+                if int(send[sf]) > jn:
+                    jn = int(send[sf])
+                has[best] = next_entry_b(t, p, jn, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smin, smax, sdi, sd, ladder[r], tick, mode, f, lat, turn, twait, res)
+                cand[best, :] = res
+                continue
+            qn = int(recN[sdi] % 64)
+            recS[sdi * 64 + qn] = sf
+            recP[sdi * 64 + qn] = entry_p
+            recR[sdi * 64 + qn] = r
+            recN[sdi] += 1
         fee_in = MK if cand[best, 2] == 0.0 else TK
         unit = cand[best, 7]
         dist = sd * (cand[best, 4] - entry_p)
@@ -291,7 +319,7 @@ def machines8(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smi
             out[nout, 17] = nmsg
         nout += 1
         jn = kx + 1
-        if how == 7 or how == 8:                                   # a take or a stop frees the rung within milliseconds: the order is re-sent on the decision grid (the next second), not at the next print (as the cap re-arm of `wick_h9_kernel`);
+        if how == 7 or how == 8 or (how == 1 and (rtake[rl] > 0.0 or rstop[rl] > 0.0)):                                   # a take or a stop frees the rung within milliseconds: the order is re-sent on the decision grid (the next second), not at the next print (as the cap re-arm of `wick_h9_kernel`);
             s2 = int((t[kx] - lat - w0) // STEP)                   # the exits of h6c (the centre) keep `kx + 1`, so the far rule reproduces the stored fills
             if s2 < 0:
                 s2 = 0
