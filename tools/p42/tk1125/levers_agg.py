@@ -529,37 +529,66 @@ def reading_tables(outd, base, results, frozen, names, groups, LV, LVF, changes,
            f"\nrule total - base total = the change on the same fills - the base-only $ (lost) + the rule-only $ (`check` = 0). The `break exit` of the 'side stands aside' filter counts every time-out exit, including {len(brk)} time-outs above zero ({brk['usd'].sum():+,.0f} $) of the base; "
            f"the side stays aside to the end of the armed window (a window is at most 120 min: median {float(wl_ms.median()):.0f} min, quartiles {float(wl_ms.quantile(.25)):.0f} / {float(wl_ms.quantile(.75)):.0f}), with the fills entered before the break exit kept."]
     open(f"{outd}/reading-frozen.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
-    # ---- per coin (owner 17.12: «в рамках одной монеты смотрим стратегию»; no total over coins as the headline): one row per coin and family of settings, the setting chosen on the coin's EARLIER episodes read on its LATER ones
-    os.makedirs(f"{outd}/per-coin", exist_ok=True)
-    pcm = ["# TK-1125 levers PER COIN, FROZEN variant column (seen data 12.12.2025 - 13.11.2026, measured; nothing registered)\n",
-           "Owner (17.12.2026): «в рамках одной монеты смотрим стратегию» · «не приводить средние числа». One row per coin; coins with at least 5 episodes with a fill first (the rest are in the csv). An EPISODE = a chain of catalogue wicks of the coin armed 24 h "
-           "(the unit of the casebook), counted when the base or any setting of the family has a fill in it. For each episode from the third on, the setting is chosen from the coin's EARLIER episodes only (the largest sum of $ over them, the base if none beats it), "
-           "and its $ in this episode is read against the base's $ in the same episode: `usd_chosen_later` against `usd_base_later`. `usd_base_all` = the coin's base over all its episodes. No pooled mean is a result; the one cross-coin line is a count.\n"]
-    summ = []
-    for fam, prefixes in rd.FAMILIES:
-        rules = rd.family_rules(frozen, names, prefixes)
-        if not rules:
-            continue
-        df, P = rd.per_coin_family(base, rules)
-        fn = fam.split(" (")[0].split(" /")[0].replace(" ", "-").replace(",", "")
-        df.to_csv(f"{outd}/per-coin/{fn}.csv", index=False)
-        P.to_csv(f"{outd}/per-coin/{fn}-episodes.csv")
-        a, b = rd.per_coin_summary(df)
-        summ.append(dict(family=fam, settings=len(rules), coins_with_a_later_episode=a[3], beat_own_base=a[0], equal=a[1], worse=a[2], coins_ge5_episodes=b[3], ge5_beat=b[0], ge5_equal=b[1], ge5_worse=b[2]))
-        pcm.append(f"\n## {fam}\n")
-        pcm.append("Settings: " + "; ".join(n for n, _ in rules) + ".\n")
-        pcm.append(f"Coins where the setting chosen on the coin's earlier episodes beat the coin's own base on its later episodes: {a[0]} of {a[3]} (equal {a[1]}, worse {a[2]}); of the coins with at least 5 episodes {b[0]} of {b[3]} (equal {b[1]}, worse {b[2]}).\n")
-        cols = ["coin", "episodes", "fills_base", "usd_base_all", "later_episodes", "usd_base_later", "usd_chosen_later", "later_up", "later_down", "chosen_for_the_last_episode", "times_not_base", "best_setting_over_all_episodes", "usd_best_setting_over_all"]
-        pcm.append(ag.md(df[df["episodes"] >= rd.MIN_EPISODES][cols], 0))
-    SM = pd.DataFrame(summ)
-    SM.to_csv(f"{outd}/per-coin/summary.csv", index=False)
-    pcm.insert(2, "## The cross-coin counts (coins where the setting chosen on the coin's own earlier episodes beat the coin's base on its later episodes)\n\n" + ag.md(SM, 0) + "\n")
-    open(f"{outd}/per-coin.md", "w", encoding="utf-8").write("\n".join(pcm) + "\n")
-    print(SM.to_string(), flush=True)
     print(t1.to_string(), flush=True)
     print(wt.to_string(), flush=True)
     print(ht.to_string(), flush=True)
     print(ct.to_string(), flush=True)
+
+
+def episode_starts(EV, Wms):
+    """{episode id (the `ep` of a fill: coin|number): start of the episode in ms = the first wick of the chain, known at its candle close} for every coin of EV."""
+    out = {}
+    for s_ in EV:
+        st, _ = chains(EV[s_], Wms)
+        for k, t in enumerate(st):
+            out[f"{s_}|{k}"] = float(t)
+    return out
+
+
+def per_coin_tables(outd, base, frozen, names, starts, draws=1000):
+    """The per-coin tables on the FROZEN column (owner 17.12: «в рамках одной монеты смотрим стратегию»; no total over coins as the headline): one row per coin and family of settings, the setting chosen on the coin's EARLIER episodes read on its LATER ones.
+    A fill enters a coin's fit of a setting only after its own close (t_out) is before the start of the episode it is chosen for (look-ahead guard, verifier RETURN 17.12.2026); the shuffle null of the count (chosen settings shuffled across the coin's later episodes, `draws` draws)."""
+    os.makedirs(f"{outd}/per-coin", exist_ok=True)
+    pcm = ["# TK-1125 levers PER COIN, FROZEN variant column (seen data 12.12.2025 - 13.11.2026, measured; nothing registered)\n",
+           "Owner (17.12.2026): «в рамках одной монеты смотрим стратегию» · «не приводить средние числа». One row per coin; coins with at least 5 episodes with a fill first (the rest are in the csv). An EPISODE = a chain of catalogue wicks of the coin armed 24 h "
+           "(the unit of the casebook), counted when the base or any setting of the family has a fill in it. For each episode from the third on, the setting is chosen from the coin's EARLIER episodes only (the largest sum of $ over them, the base if none beats it), "
+           "and its $ in this episode is read against the base's $ in the same episode: `usd_chosen_later` against `usd_base_later`. LOOK-AHEAD GUARD: a fill of an earlier episode enters the sum only if its OWN close (`t_out`) is before the start of the episode "
+           "the setting is chosen for (the first wick of its chain); `usd_chosen_later_unguarded` = the first count without the guard, `choice_changed_by_guard` = the decisions where the guard changed the choice, `fills_removed` = the distinct (setting, fill) pairs the guard left out of this coin's fits. "
+           f"NULL: the setting chosen for each later episode shuffled across the coin's later episodes ({draws} draws, seed 1125); a signal only if the observed count is above the 95th percentile. `usd_base_all` = the coin's base over all its episodes. No pooled mean is a result; the one cross-coin line is a count.\n"]
+    summ, guard = [], []
+    for fam, prefixes in rd.FAMILIES:
+        rules = rd.family_rules({li: fl for li, fl in frozen.items() if fl is not None}, names, prefixes)
+        if not rules:
+            continue
+        df, P, detail = rd.per_coin_family(base, rules, starts)
+        dfu, _, _ = rd.per_coin_family(base, rules)
+        fn = fam.split(" (")[0].split(" /")[0].replace(" ", "-").replace(",", "")
+        df.to_csv(f"{outd}/per-coin/{fn}.csv", index=False)
+        P.to_csv(f"{outd}/per-coin/{fn}-episodes.csv")
+        a, b = rd.per_coin_summary(df)
+        au, bu = rd.per_coin_summary(dfu.assign(usd_chosen_later=dfu["usd_chosen_later"]))
+        nl = rd.per_coin_null(detail, draws=draws)
+        assert nl["all"][0] == a[0] and nl["ge5"][0] == b[0], (fam, nl, a, b)
+        g = dict(df.attrs["guard"])
+        guard.append(dict(family=fam, **g, beat_unguarded=au[0], beat_guarded=a[0], coins=a[3], ge5_beat_unguarded=bu[0], ge5_beat_guarded=b[0]))
+        summ.append(dict(family=fam, settings=len(rules), coins_with_a_later_episode=a[3], beat_own_base=a[0], equal=a[1], worse=a[2], null_p5=nl["all"][1], null_p50=nl["all"][2], null_p95=nl["all"][3], draws_at_least_observed=nl["all"][4],
+                         above_p95=bool(a[0] > nl["all"][3]), coins_ge5_episodes=b[3], ge5_beat=b[0], ge5_equal=b[1], ge5_worse=b[2], ge5_null_p5=nl["ge5"][1], ge5_null_p50=nl["ge5"][2], ge5_null_p95=nl["ge5"][3], ge5_above_p95=bool(b[0] > nl["ge5"][3])))
+        pcm.append(f"\n## {fam}\n")
+        pcm.append("Settings: " + "; ".join(n for n, _ in rules) + ".\n")
+        pcm.append(f"Coins where the setting chosen on the coin's earlier episodes beat the coin's own base on its later episodes: {a[0]} of {a[3]} (equal {a[1]}, worse {a[2]}); of the coins with at least 5 episodes {b[0]} of {b[3]} (equal {b[1]}, worse {b[2]}). "
+                   f"Shuffle null (chosen settings shuffled across the coin's later episodes, {draws} draws): {nl['all'][1]:.0f} / {nl['all'][2]:.0f} / {nl['all'][3]:.0f} (p5 / p50 / p95), draws with at least the observed {nl['all'][4]} of {draws}; coins with at least 5 episodes {nl['ge5'][1]:.0f} / {nl['ge5'][2]:.0f} / {nl['ge5'][3]:.0f}. "
+                   f"Look-ahead guard: {g['removed_fill_decision_pairs']} (setting, fill, decision) triples left out of {g['decisions']} decisions ({g['distinct_setting_fills_removed']} distinct setting-fills, {g['distinct_base_fills_removed']} of them base fills), the choice changed in {g['choice_changed']} decisions; without the guard {au[0]} of {au[3]}.\n")
+        cols = ["coin", "episodes", "fills_base", "usd_base_all", "later_episodes", "usd_base_later", "usd_chosen_later", "later_up", "later_down", "chosen_for_the_last_episode", "times_not_base", "best_setting_over_all_episodes", "usd_best_setting_over_all", "fills_removed", "choice_changed_by_guard"]
+        pcm.append(ag.md(df[df["episodes"] >= rd.MIN_EPISODES][cols], 0))
+    SM = pd.DataFrame(summ)
+    SM.to_csv(f"{outd}/per-coin/summary.csv", index=False)
+    GD = pd.DataFrame(guard)
+    GD.to_csv(f"{outd}/per-coin/guard.csv", index=False)
+    pcm.insert(2, "## The cross-coin counts (coins where the setting chosen on the coin's own earlier episodes beat the coin's base on its later episodes) with the shuffle null\n\n" + ag.md(SM, 0) + "\n\n## The look-ahead guard (fills of earlier episodes not closed before the decision)\n\n" + ag.md(GD, 0) + "\n")
+    open(f"{outd}/per-coin.md", "w", encoding="utf-8").write("\n".join(pcm) + "\n")
+    print(SM.to_string(), flush=True)
+    print(GD.to_string(), flush=True)
+    return SM, GD
 
 
 def main(argv):
@@ -766,6 +795,11 @@ def main(argv):
     derived(first_per(["sd"]), "one fill per side and window", "assume2")
     derived(scale_depth(1), "size grows with depth 1:2:3:4:5 (same notional for a full ladder)", "assume2")
     derived(scale_depth(2), "size grows with depth 1:4:9:16:25 (same notional for a full ladder)", "assume2")
+    starts = episode_starts(EV, Wms)                          # the moment the setting of an episode is chosen (look-ahead guard of the per-coin walk-forward)
+    if os.environ.get("PERCOIN_ONLY"):                        # only the per-coin walk-forward on the stored shards (verifier RETURN 17.12.2026): the frozen column, the guard, the shuffle null; no lever tables
+        per_coin_tables(outd, base, frozen, names, starts)
+        print("done (per coin only)", flush=True)
+        return
     nm2li = {lv.LEVERS[k]["name"]: k for k in range(len(lv.LEVERS))}
 
     def fitted(opts, name):
@@ -866,6 +900,7 @@ def main(argv):
     TB, CR = exit_family(outd, base, results, names, groups, W, sym_of)
     exit_family(f"{outd}/frozen", base, fz, names, groups, W, sym_of)
     reading_tables(outd, base, results, fz, names, groups, LV, LVF, changes, changes_f, W, TX)
+    per_coin_tables(outd, base, fz, names, starts)
     print(TB.to_string(), flush=True)
     print(CR[[c for c in CR.columns if c in ('lever', 'base tails n', 'tails same fill n', 'tails cut to small or win n', 'tails smaller n', 'tails worse n', 'base wins n', 'wins same fill n', 'wins lost n (lever <= 0)', 'wins lost usd', 'check: delta total', 'check: delta of the parts')]].to_string(), flush=True)
     # ---------------------------------------------------------------- the casebook of the main selector

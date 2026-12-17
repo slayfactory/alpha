@@ -40,7 +40,7 @@ def test_per_coin_walk_forward_uses_only_earlier_episodes():
     # coin X: the setting S earns +10 in episodes 0 and 1 and -50 in episode 2 and 3, the base 0 everywhere.
     base = fills([("X", k, 0.0, 0, 1e9 + k, 1.0) for k in range(4)])
     s = fills([("X", 0, 10.0, 0, 1e9, 1.0), ("X", 1, 10.0, 0, 1e9 + 1, 1.0), ("X", 2, -50.0, 0, 1e9 + 2, 1.0), ("X", 3, -50.0, 0, 1e9 + 3, 1.0)])
-    df, P = rd.per_coin_family(base, [("S", s)])
+    df, P, _ = rd.per_coin_family(base, [("S", s)])
     r = df.iloc[0]
     # no choice before MIN_EARLIER = 2 earlier episodes; episode 2: earlier sum of S = +20 > base 0 -> S, -50; episode 3: earlier sum = -30 < 0 -> base, 0
     assert r["later_episodes"] == 2 and r["usd_chosen_later"] == -50.0 and r["usd_base_later"] == 0.0 and r["later_down"] == 1 and r["later_up"] == 0
@@ -52,7 +52,7 @@ def test_per_coin_walk_forward_uses_only_earlier_episodes():
 def test_per_coin_lists_coins_with_five_episodes_first():
     rows = [("A", k, 1.0, 0, 1e9 + k, 1.0) for k in range(3)] + [("B", k, 1.0, 0, 1e9 + k, 1.0) for k in range(6)]
     base = fills(rows)
-    df, _ = rd.per_coin_family(base, [("S", fills(rows))])
+    df, _, _ = rd.per_coin_family(base, [("S", fills(rows))])
     assert df["coin"].tolist() == ["B", "A"] and df["episodes"].tolist() == [6, 3]
 
 
@@ -76,3 +76,35 @@ def test_clock_table_keeps_the_sign_in_both_halves():
     r = t.iloc[0]
     assert r["coins_better"] == 1 and r["coins_worse"] == 0 and r["episodes_better"] == 6 and r["on_base_up_episodes_usd"] == 21.0
     assert r["coins_ge4_changed"] == 1 and r["kept_better_in_both_halves"] == 1 and r["kept_worse_in_both_halves"] == 0
+
+
+def test_walk_forward_leaves_out_a_fill_closed_after_the_decision():
+    # coin X, three episodes starting at 0 / 1e6 / 2e6 ms. Setting S: -5 in episode 0 (closed at once), +50 in episode 1 but that fill closes at 2e6 + 5 ms, AFTER the start of episode 2, where the setting for episode 2 is chosen.
+    # Unguarded: earlier sum of S = +45 > the base 0 -> S, and episode 2 gives -100. Guarded: only -5 is known -> the base, 0.
+    starts = {"X|0": 0.0, "X|1": 1e6, "X|2": 2e6}
+    base = fills([("X", k, 0.0, 0, 1e6 * k + 10.0, 1.0) for k in range(3)])
+    s = fills([("X", 0, -5.0, 0, 10.0, 1.0), ("X", 1, 50.0, 0, 1e6 + 10.0, 1.0), ("X", 2, -100.0, 0, 2e6 + 10.0, 1.0)])
+    s.loc[1, "t_out"] = 2e6 + 5.0
+    dfu, _, _ = rd.per_coin_family(base, [("S", s)])
+    dfg, _, det = rd.per_coin_family(base, [("S", s)], starts)
+    assert dfu.iloc[0]["usd_chosen_later"] == -100.0 and dfu.attrs["guard"]["decisions"] == 0
+    r = dfg.iloc[0]
+    assert r["usd_chosen_later"] == 0.0 and r["usd_chosen_later_unguarded"] == -100.0 and r["choice_changed_by_guard"] == 1 and r["fills_removed"] == 1 and r["chosen_for_the_last_episode"] == "base"
+    g = dfg.attrs["guard"]
+    assert g["decisions"] == 1 and g["decisions_with_a_removed_fill"] == 1 and g["removed_fill_decision_pairs"] == 1 and g["distinct_setting_fills_removed"] == 1 and g["distinct_base_fills_removed"] == 0 and g["choice_changed"] == 1
+    # a fill closed before the start of the decided episode stays in
+    s2 = s.copy()
+    s2.loc[1, "t_out"] = 2e6 - 5.0
+    dfg2, _, _ = rd.per_coin_family(base, [("S", s2)], starts)
+    assert dfg2.iloc[0]["usd_chosen_later"] == -100.0 and dfg2.attrs["guard"]["removed_fill_decision_pairs"] == 0 and dfg2.iloc[0]["choice_changed_by_guard"] == 0
+
+
+def test_shuffle_null_of_the_count():
+    # a coin that chose the same setting in every later episode cannot change under a shuffle: the null is the observed count
+    same = (np.array([[0.0, 5.0], [0.0, 7.0], [0.0, 1.0]]), np.array([1, 1, 1]), 5)
+    out = rd.per_coin_null({"A": same}, draws=200)
+    assert out["all"][:5] == (1, 1.0, 1.0, 1.0, 200) and out["ge5"][5] == 1
+    # a coin that chose +10 where it paid and the base where S loses: shuffled, half the draws put S on the losing episode
+    mixed = (np.array([[0.0, 10.0], [0.0, -20.0]]), np.array([1, 0]), 2)
+    out = rd.per_coin_null({"B": mixed}, draws=1000)
+    assert out["all"][0] == 1 and out["all"][1] == 0.0 and out["all"][3] == 1.0 and 350 < out["all"][4] < 650 and out["ge5"][5] == 0

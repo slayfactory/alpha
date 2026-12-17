@@ -180,45 +180,106 @@ def family_rules(frozen, names, prefixes):
     return out
 
 
-def per_coin_family(base, rules):
+def _by_coin(fl):
+    """{sym: (episode number k, exit time t_out in ms, usd)} of a fills frame (fills with no episode left out)."""
+    out = {}
+    if not len(fl):
+        return out
+    fl = fl[fl["ep"] != ""]
+    k = fl["ep"].str.split("|").str[1].astype(int).to_numpy()
+    to, us = fl["t_out"].to_numpy(float), fl["usd"].to_numpy(float)
+    for sym, ix in fl.groupby("sym").indices.items():
+        out[sym] = (k[ix], to[ix], us[ix])
+    return out
+
+
+def per_coin_family(base, rules, starts=None):
     """One row per coin for one family of settings of a lever. The unit is the coin's episode with a fill (base or any setting), in time order. The setting for an episode is chosen from the coin's EARLIER episodes only (the largest sum
-    of $ over them, the base if no setting beats it; no choice before MIN_EARLIER earlier episodes), then its $ in that episode is read: `usd_chosen_later` against `usd_base_later` on the same episodes. Also every setting's $ over all of the coin's episodes."""
-    ser = {"base": base.groupby(["sym", "ep"])["usd"].sum()}
+    of $ over them, the base if no setting beats it; no choice before MIN_EARLIER earlier episodes), then its $ in that episode is read: `usd_chosen_later` against `usd_base_later` on the same episodes. Also every setting's $ over all of the coin's episodes.
+    Look-ahead guard (verifier RETURN 17.12.2026): with `starts` ({episode id: start of the episode in ms = the moment its setting is chosen}) a fill of an earlier episode enters the fit of a setting only if its OWN close (t_out) is before that start;
+    `starts=None` = the first, unguarded count (every fill of an earlier episode). The unguarded choice is kept beside it (`usd_chosen_later_unguarded`, `choice_changed_by_guard`, `fills_removed`).
+    Returns (the frame, the per-episode $ of every setting, detail); detail = {coin: (the later episodes x settings $, the index of the chosen setting per later episode, the settings)} for the shuffle null, and `df.attrs['guard']` = the removal counts."""
+    allf = {"base": base}
     for n, fl in rules:
-        ser[n] = fl.groupby(["sym", "ep"])["usd"].sum()
+        allf[n] = fl
+    ser = {n: fl.groupby(["sym", "ep"])["usd"].sum() for n, fl in allf.items()}
     P = pd.DataFrame(ser).fillna(0.0)
     fills_b = base.groupby("sym").size()
     settings = list(P.columns)
-    rows = []
+    arr = {n: _by_coin(allf[n]) for n in settings}
+    empty = (np.zeros(0, int), np.zeros(0), np.zeros(0))
+    rows, detail = [], {}
+    gd = dict(decisions=0, decisions_with_a_removed_fill=0, removed_fill_decision_pairs=0, removed_base_fill_decision_pairs=0, choice_changed=0, removed_distinct=set(), removed_distinct_base=set(), no_close_time=0)
     for sym, g in P.groupby(level=0):
         g = g.copy()
         g["k"] = [int(e.split("|")[1]) for e in g.index.get_level_values(1)]
         g = g.sort_values("k")
+        eps = list(g.index.get_level_values(1))
+        ks = g["k"].to_numpy()
         n = len(g)
         cnt = {s: 0 for s in settings}
-        ub = uc = 0.0
-        up = dn = ev = 0
+        ub = uc = uu = 0.0
+        up = dn = ev = changed = 0
         last = "base"
+        fr = set()
+        ch_idx, Pm = [], []
         for j in range(MIN_EARLIER, n):
-            prev = g.iloc[:j][settings].sum()
+            prev_u = g.iloc[:j][settings].sum()
+            prev = prev_u
+            if starts is not None:
+                dec = starts[eps[j]]
+                rem = {}
+                for s in settings:
+                    kk, to, us = arr[s].get(sym, empty)
+                    m = (kk < ks[j]) & ~(to < dec)             # an earlier fill not closed before the decision (a NaN close time counts as not closed)
+                    if m.any():
+                        rem[s] = float(us[m].sum())
+                        gd["removed_fill_decision_pairs"] += int(m.sum())
+                        if s == "base":
+                            gd["removed_base_fill_decision_pairs"] += int(m.sum())
+                        gd["no_close_time"] += int(np.isnan(to[m]).sum())
+                        for i in np.nonzero(m)[0]:
+                            gd["removed_distinct"].add((s, sym, int(kk[i]), float(to[i]), float(us[i])))
+                            if s == "base":
+                                gd["removed_distinct_base"].add((sym, int(kk[i]), float(to[i]), float(us[i])))
+                            fr.add((s, int(kk[i]), float(to[i]), float(us[i])))
+                gd["decisions"] += 1
+                if rem:
+                    gd["decisions_with_a_removed_fill"] += 1
+                    prev = prev_u - pd.Series(rem).reindex(settings).fillna(0.0)
+            best_u = prev_u.drop("base").idxmax() if len(settings) > 1 else "base"
+            if not prev_u[best_u] > prev_u["base"]:
+                best_u = "base"
             best = prev.drop("base").idxmax() if len(settings) > 1 else "base"
             if not prev[best] > prev["base"]:
                 best = "base"
+            if best != best_u:
+                changed += 1
+                gd["choice_changed"] += 1
             u, b = float(g.iloc[j][best]), float(g.iloc[j]["base"])
             ub += b
             uc += u
+            uu += float(g.iloc[j][best_u])
             up += int(u > b)
             dn += int(u < b)
             ev += 1
             cnt[best] += 1
             last = best
+            ch_idx.append(settings.index(best))
+            Pm.append(g.iloc[j][settings].to_numpy(float))
         tot = g[settings].sum()
         bs = tot.drop("base").idxmax() if len(settings) > 1 else "base"
         rows.append(dict(coin=sym, episodes=n, fills_base=int(fills_b.get(sym, 0)), usd_base_all=float(tot["base"]), later_episodes=ev, usd_base_later=ub, usd_chosen_later=uc, later_up=up, later_down=dn,
-                         chosen_for_the_last_episode=last, times_not_base=int(sum(v for k, v in cnt.items() if k != "base")), best_setting_over_all_episodes=bs, usd_best_setting_over_all=float(tot[bs])))
+                         chosen_for_the_last_episode=last, times_not_base=int(sum(v for k, v in cnt.items() if k != "base")), best_setting_over_all_episodes=bs, usd_best_setting_over_all=float(tot[bs]),
+                         usd_chosen_later_unguarded=uu, choice_changed_by_guard=changed, fills_removed=len(fr)))
+        if ev:
+            detail[sym] = (np.array(Pm), np.array(ch_idx, int), n)
     df = pd.DataFrame(rows)
     df["listed_first"] = df["episodes"] >= MIN_EPISODES
-    return df.sort_values(["listed_first", "episodes", "coin"], ascending=[False, False, True]).drop(columns="listed_first").reset_index(drop=True), P
+    df = df.sort_values(["listed_first", "episodes", "coin"], ascending=[False, False, True]).drop(columns="listed_first").reset_index(drop=True)
+    df.attrs["guard"] = dict(decisions=gd["decisions"], decisions_with_a_removed_fill=gd["decisions_with_a_removed_fill"], removed_fill_decision_pairs=gd["removed_fill_decision_pairs"], removed_base_fill_decision_pairs=gd["removed_base_fill_decision_pairs"],
+                             distinct_setting_fills_removed=len(gd["removed_distinct"]), distinct_base_fills_removed=len(gd["removed_distinct_base"]), choice_changed=gd["choice_changed"], no_close_time=gd["no_close_time"])
+    return df, P, detail
 
 
 def per_coin_summary(df):
@@ -227,3 +288,23 @@ def per_coin_summary(df):
     big = d[d["episodes"] >= MIN_EPISODES]
     f = lambda x: (int((x["usd_chosen_later"] > x["usd_base_later"] + 0.005).sum()), int(((x["usd_chosen_later"] - x["usd_base_later"]).abs() <= 0.005).sum()), int((x["usd_chosen_later"] < x["usd_base_later"] - 0.005).sum()), len(x))
     return f(d), f(big)
+
+
+def per_coin_null(detail, draws=1000, seed=1125, min_episodes=MIN_EPISODES):
+    """The blind check of the count «coins where the chosen setting beat the coin's base on its later episodes»: the setting chosen for each later episode of a coin SHUFFLED across the coin's later episodes (the same settings, the same episodes, the link
+    between the choice and its episode broken), `draws` draws; the beat rule is the one of `per_coin_summary` (chosen $ above the base's $ by more than 0.005). Returns {'all': (observed, p5, p50, p95, draws with at least the observed, coins), 'ge5': (...)}."""
+    rng = np.random.default_rng(seed)
+    coins = list(detail)
+    out = {}
+    for tag, sel in (("all", coins), (f"ge{min_episodes}", [c for c in coins if detail[c][2] >= min_episodes])):
+        obs = sum(int(detail[c][0][np.arange(len(detail[c][1])), detail[c][1]].sum() > detail[c][0][:, 0].sum() + 0.005) for c in sel)
+        nd = np.zeros(draws, int)
+        for d in range(draws):
+            k = 0
+            for c in sel:
+                Pm, ch, _ = detail[c]
+                perm = ch[rng.permutation(len(ch))]
+                k += int(Pm[np.arange(len(ch)), perm].sum() > Pm[:, 0].sum() + 0.005)
+            nd[d] = k
+        out[tag] = (obs, float(np.percentile(nd, 5)), float(np.percentile(nd, 50)), float(np.percentile(nd, 95)), int((nd >= obs).sum()), len(sel))
+    return out
