@@ -1,0 +1,202 @@
+[
+ {
+  "i": 68,
+  "sym": "LABUSDT",
+  "date": "2026-06-02",
+  "grp": "enr",
+  "ticks": 18465618,
+  "events": 1003,
+  "day_rng": 320.6,
+  "bybit_gz": 273052744
+ },
+ {
+  "i": 16,
+  "sym": "VELVETUSDT",
+  "date": "2026-06-11",
+  "grp": "enr",
+  "ticks": 16275595,
+  "events": 672,
+  "day_rng": 134.7,
+  "bybit_gz": 113656992
+ },
+ {
+  "i": 84,
+  "sym": "BERAUSDT",
+  "date": "2026-06-17",
+  "grp": "ctl",
+  "ticks": 34606,
+  "events": 120,
+  "day_rng": 9.6,
+  "bybit_gz": 1726927
+ },
+ {
+  "i": 19,
+  "sym": "ESPORTSUSDT",
+  "date": "2026-06-18",
+  "grp": "enr",
+  "ticks": 9130982,
+  "events": 702,
+  "day_rng": 517.5,
+  "bybit_gz": 228389269
+ },
+ {
+  "i": 18,
+  "sym": "TAIKOUSDT",
+  "date": "2026-07-01",
+  "grp": "enr",
+  "ticks": 1934353,
+  "events": 295,
+  "day_rng": 600.3,
+  "bybit_gz": 186197806
+ },
+ {
+  "i": 4,
+  "sym": "VANRYUSDT",
+  "date": "2026-07-06",
+  "grp": "enr",
+  "ticks": 2319762,
+  "events": 431,
+  "day_rng": 99.2,
+  "bybit_gz": 126642266
+ },
+ {
+  "i": 51,
+  "sym": "BANKUSDT",
+  "date": "2026-07-27",
+  "grp": "enr",
+  "ticks": 11757907,
+  "events": 445,
+  "day_rng": 156.0,
+  "bybit_gz": 247552130
+ },
+ {
+  "i": 87,
+  "sym": "HEIUSDT",
+  "date": "2026-08-05",
+  "grp": "enr",
+  "ticks": 6704137,
+  "events": 527,
+  "day_rng": 142.6,
+  "bybit_gz": 65955599
+ },
+ {
+  "i": 113,
+  "sym": "ONGUSDT",
+  "date": "2026-08-26",
+  "grp": "enr",
+  "ticks": 5483405,
+  "events": 602,
+  "day_rng": 148.7,
+  "bybit_gz": 180357390
+ },
+ {
+  "i": 61,
+  "sym": "SKRUSDT",
+  "date": "2026-08-31",
+  "grp": "enr",
+  "ticks": 7368610,
+  "events": 478,
+  "day_rng": 62.7,
+  "bybit_gz": 157430923
+ },
+ {
+  "i": 138,
+  "sym": "BTRUSDT",
+  "date": "2026-09-01",
+  "grp": "enr",
+  "ticks": 5241851,
+  "events": 851,
+  "day_rng": 174.4,
+  "bybit_gz": 162895621
+ },
+ {
+  "i": 27,
+  "sym": "POPCATUSDT",
+  "date": "2026-09-12",
+  "grp": "ctl",
+  "ticks": 8518,
+  "events": 259,
+  "day_rng": 2.5,
+  "bybit_gz": 444756
+ },
+ {
+  "i": 9,
+  "sym": "QNTUSDT",
+  "date": "2026-09-28",
+  "grp": "enr",
+  "ticks": 7035930,
+  "events": 689,
+  "day_rng": 63.6,
+  "bybit_gz": 143011019
+ },
+ {
+  "i": 132,
+  "sym": "RLCUSDT",
+  "date": "2026-10-06",
+  "grp": "enr",
+  "ticks": 3264931,
+  "events": 1165,
+  "day_rng": 60.5,
+  "bybit_gz": 101344307
+ },
+ {
+  "i": 48,
+  "sym": "DOODUSDT",
+  "date": "2026-10-21",
+  "grp": "enr",
+  "ticks": 2414965,
+  "events": 577,
+  "day_rng": 137.2,
+  "bybit_gz": 149567076
+ },
+ {
+  "i": 100,
+  "sym": "ORDERUSDT",
+  "date": "2026-10-24",
+  "grp": "enr",
+  "ticks": 3622821,
+  "events": 701,
+  "day_rng": 213.6,
+  "bybit_gz": 163373772
+ },
+ {
+  "i": 41,
+  "sym": "ESPORTSUSDT",
+  "date": "2026-11-01",
+  "grp": "enr",
+  "ticks": 4882328,
+  "events": 1087,
+  "day_rng": 159.0,
+  "bybit_gz": 100260824
+ },
+ {
+  "i": 98,
+  "sym": "RENDERUSDT",
+  "date": "2026-11-09",
+  "grp": "ctl",
+  "ticks": 39606,
+  "events": 42,
+  "day_rng": 7.6,
+  "bybit_gz": 1868802
+ },
+ {
+  "i": 23,
+  "sym": "ARIAUSDT",
+  "date": "2026-11-12",
+  "grp": "enr",
+  "ticks": 3380044,
+  "events": 394,
+  "day_rng": 116.0,
+  "bybit_gz": 52554863
+ },
+ {
+  "i": 2,
+  "sym": "AKEUSDT",
+  "date": "2026-11-13",
+  "grp": "enr",
+  "ticks": 5651252,
+  "events": 1064,
+  "day_rng": 420.0,
+  "bybit_gz": 151977394
+ }
+]

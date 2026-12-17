@@ -1,0 +1,13 @@
+D12 removed=5 du_before=2.52G avail_now=62.2G paths: /data/tk1108/run6 /data/tk1108/h8 /data/tk1108/src-r8 /data/tk1108/tgt-plain /data/tk1108/tgt-prof
+D12b removed=46 du_before=2.43G avail_now=84.9G paths: /data/tk1108/run4/b1 /data/tk1108/run4/b1.log /data/tk1108/run4/b2v /data/tk1108/run4/b2v.log /data/tk1108/run4/chk /data/tk1108/run4/cr1 /data/tk1108/run4/cr1.log /data/tk1108/run4/cr2 /data/tk1108/run4/cr2.log /data/tk1108/run4/e2 /data/tk1108/run4/e3 /data/tk1108/run4/e4 /data/tk1108/run4/e5 /dat
+D13 removed=188 du_before=7.59G avail_now=111.7G paths: /data/tk1108b/r/f32-m03-batch-check /data/tk1108b/r/f32-wa-batch-check /data/tk1108b/r/f32-y08-batch-check /data/tk1108b/r/f8-m03-batch-check /data/tk1108b/r/f8-wa-batch-check /data/tk1108b/r/f8-y08-batch-check /data/tk1108b/r/g32-wa-batch-check /data/tk1108b/r/g8v-wa-batch-check /data/tk1108b/r/par
+D14 removed=6 du_before=3.53G avail_now=117.2G paths: /data/tk1108r12/h /data/tk1108r12/tgt-exp /data/tk1108r12/tgt-mst /data/tk1108r12/tgt-plain /data/tk1108r12/tgt-prof /data/tk1108r12/tgt-test
+D15 removed=16 du_before=2.13G avail_now=121.1G paths: /data/tk1108t/h /data/tk1108t/src-mst /data/tk1108t/src-mst2 /data/tk1108t/src-mut /data/tk1108t/src-t /data/tk1108t/src-t2 /data/tk1108t/src-t3 /data/tk1108t/src-t4 /data/tk1108t/src-t5 /data/tk1108t/src-t6 /data/tk1108t/src-w /data/tk1108t/src-w-fixed /data/tk1108t/src-w-head /data/tk1108t/src-w0 
+D16 removed=3 du_before=1.32G avail_now=122.5G paths: /data/tk1108e/rec /data/tk1108e/src /data/tk1108e/tgt
+D17 removed=3 du_before=4.54G avail_now=127.9G paths: /data/tk1110/batch /data/tk1110/pgo /data/tk1110/src-g0
+D18 removed=6 du_before=2.02G avail_now=139.2G paths: /data/tk1112/bench /data/tk1112/null /data/tk1112c/h /data/tk1112c/src /data/tk1112c/tgt-plain /data/tk1112c/tgt-test
+D19 removed=8 du_before=4.58G avail_now=143.7G paths: /data/tk1113x/h /data/tk1113x/src /data/tk1113x/src-cg /data/tk1113x/tgt-cg /data/tk1113x/tgt-check /data/tk1113x/tgt-plain /data/tk1113x/tgt-prof /data/tk1113x/tgt-test
+D20 removed=8 du_before=4.01G avail_now=147.8G paths: /data/tk1114/f4/eng_mask /data/tk1114/f4/eng_mask_a /data/tk1114/f4/eng_mask_yh0 /data/tk1114/f4/eng_mask_yh1 /data/tk1114/f4/eng_mask_zl0 /data/tk1114/f4/eng_mask_zl1 /data/tk1114/f4/eng_rule /data/tk1114/mut-target
+D23 removed=23111 tmp_before=1.87G tmp_after=0.10G freed=1.76G
+D24 removed=9 du_before=1.24G avail_now=159.7G paths: /root/.debug /root/xgbench /root/tk686 /root/tk694 /root/perf711 /root/tk675 /root/p40pgo526 /root/bnws-smoke16 /root/bnws-smoke64
+worker 3 done 01:20:20 avail= 160G
