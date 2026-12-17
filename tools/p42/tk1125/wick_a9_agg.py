@@ -171,11 +171,12 @@ def md_messages(A, names, coins=None):
 def layer(outd, name, v3kb, rund):
     """The run directory of the Trades-tab exporter for ONE cell (`name`, e.g. d0.2): fills.csv.gz (setting 4 as the headline of the other runs, `pos` = 500), windows.csv.gz, per-coin-last-2-months.csv (the file name the exporter reads; its content = the month 14.10-13.11, column a9_usd)."""
     F, W, M, names, steps = load(outd)
+    full = [str(s) for s in np.load(f"{outd}/{os.environ.get('RUN_TAG', 'run')}.npz")["syms"]]       # the exporter reads the tick store by the FULL symbol (UAIUSDT)
     F["variant"] = F["cell"].map(dict(enumerate(names)))
     lo, hi = ha.ms(PER[0]), ha.ms(PER[1], True)
     H = F[(F.variant == name) & (F.t_in >= lo) & (F.t_in <= hi)].sort_values(["coin", "t_in"])
     f = pd.DataFrame({"coin": H.coin.astype(int), "D": H.D, "setting": 4, "vid": H.vid, "sd": H.sd, "rung": H.rung, "d_sig": H.mult, "mult": H.mult, "t_in": H.t_in, "p_in": H.p_in, "t_out": H.t_out, "p_out": H.p_out,
-                      "how": how_of(H.sd.to_numpy(), H.p_in.to_numpy(), H.p_out.to_numpy(), H.net.to_numpy()), "net": H.net, "level": H.level, "centre": H.centre, "usd": H.net * rk.POS / 1e4, "sym": H.sym, "k": 0, "pos": rk.POS})
+                      "how": how_of(H.sd.to_numpy(), H.p_in.to_numpy(), H.p_out.to_numpy(), H.net.to_numpy()), "net": H.net, "level": H.level, "centre": H.centre, "usd": H.net * rk.POS / 1e4, "sym": [full[int(c)] for c in H.coin], "k": 0, "pos": rk.POS})
     os.makedirs(rund, exist_ok=True)
     f.to_csv(f"{rund}/fills.csv.gz", index=False)
     pd.read_csv(f"{v3kb}/windows.csv.gz").to_csv(f"{rund}/windows.csv.gz", index=False)
