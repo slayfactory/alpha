@@ -1,0 +1,36 @@
+mech agg done: rows 293
+1 / 33 ARIAUSDT: fills 1309, 9 s
+2 / 33 AGTUSDT: fills 590, 16 s
+3 / 33 AINUSDT: fills 1773, 19 s
+4 / 33 UAIUSDT: fills 422, 20 s
+5 / 33 BULLAUSDT: fills 521, 21 s
+6 / 33 PTBUSDT: fills 296, 22 s
+7 / 33 TRUTHUSDT: fills 286, 23 s
+8 / 33 ICNTUSDT: fills 235, 23 s
+9 / 33 EPICUSDT: fills 283, 24 s
+10 / 33 ARCUSDT: fills 142, 26 s
+11 / 33 ESPORTSUSDT: fills 96, 32 s
+12 / 33 IRYSUSDT: fills 305, 34 s
+13 / 33 BLESSUSDT: fills 83, 35 s
+14 / 33 QUSDT: fills 1051, 35 s
+15 / 33 XNYUSDT: fills 70, 36 s
+16 / 33 ONEUSDT: fills 82, 37 s
+17 / 33 TOWNSUSDT: fills 51, 37 s
+18 / 33 BRUSDT: fills 208, 38 s
+19 / 33 LIGHTUSDT: fills 43, 40 s
+20 / 33 ZEREBROUSDT: fills 25, 41 s
+21 / 33 TSTUSDT: fills 16, 42 s
+22 / 33 BTRUSDT: fills 65, 42 s
+23 / 33 NILUSDT: fills 11, 43 s
+24 / 33 HANAUSDT: fills 10, 43 s
+25 / 33 TLMUSDT: fills 9, 43 s
+26 / 33 DUSKUSDT: fills 6, 44 s
+27 / 33 4USDT: fills 9, 44 s
+28 / 33 HMSTRUSDT: fills 4, 44 s
+29 / 33 ZILUSDT: fills 3, 45 s
+30 / 33 PROMUSDT: fills 6, 45 s
+31 / 33 PLAYUSDT: fills 12, 47 s
+32 / 33 GTCUSDT: fills 2, 48 s
+33 / 33 AKEUSDT: fills 86, 57 s
+entry-mode check on h6c month fills: 697 fills, taker_in == (vid >= 2) on 697
+mech run: coins 33, fills 8110, missing nv 0, decoder fallbacks 0, wall 58 s

@@ -1,0 +1,8 @@
+{'check': 'cell h6c (floor x 1, the frozen mode) of this run vs h6-fills.csv.gz, fill by fill', 'coins': 88, 'fills_run': 3907, 'fills_stored': 3907, 'only_in_run': 0, 'only_in_stored': 0, 'max_abs_net_diff_bps': 0.0, 'max_abs_tout_diff_ms': 0.0}
+    cell critic_probe_variant  fills_run  fills_probe  only_in_run  only_in_probe  max_abs_net_diff_bps  max_abs_tout_diff_ms
+0   f0.5                  f50      11085        11085            0              0                   0.0                   0.0
+1     f2                 f200       1182         1182            0              0                   0.0                   0.0
+2  maker                   mk       4155         4155            0              0                   0.0                   0.0
+3  react                   rx       3537         3537            0              0                   0.0                   0.0
+agg done: cells ['f0.5', 'f0.5-maker', 'f0.5-react', 'f2', 'f2-maker', 'f2-react', 'h6c', 'maker', 'react'] fills 47960 switch fills 15401 coins 101
+WALL agg 32 s
