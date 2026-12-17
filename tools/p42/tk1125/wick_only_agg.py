@@ -94,7 +94,6 @@ def coin_table(F, S, hid, rid, live_ids, rng, chance):
         for (k, s), r in g.iterrows():
             U[kix[k], s] = r["usd"]
             NF[kix[k], s] = int(r["fills"])
-        h = g.xs(hid, level=1) if hid in g.index.get_level_values(1) else g.iloc[0:0].droplevel(1) if False else None
         hh = g[g.index.get_level_values(1) == hid]
         hb = g[g.index.get_level_values(1) == 0]
         hr = g[g.index.get_level_values(1) == rid]
