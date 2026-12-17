@@ -219,6 +219,43 @@ def burst_excursions(t, p, w0, ns1, y, c, W):
     return np.maximum(np.asarray(c)[:ns1] - low, 0.0), np.maximum(high - np.asarray(c)[:ns1], 0.0)
 
 
+def burst_v(t, p, w0, ns1, y, W=10):
+    """(low, high, V) per second (wick_burst family V, W = 10 s): the lowest / highest print of the last W s (prints before the second + the last print y) and V = the largest 1-s range inside those W seconds.
+    Rung of the family: low - side x j x V (buy side), high + j x V (sell side)."""
+    lo, hi = second_minmax(t, p, w0, ns1)
+    has = np.isfinite(lo)
+    lo_p = np.full(ns1, np.inf)
+    hi_p = np.full(ns1, -np.inf)
+    lo_p[1:] = np.where(has[:-1], lo[:-1], np.inf)
+    hi_p[1:] = np.where(has[:-1], hi[:-1], -np.inf)
+    r_p = np.where(np.isfinite(lo_p), hi_p - lo_p, 0.0)
+    yy = np.asarray(y)[:ns1]
+    sw = np.lib.stride_tricks.sliding_window_view
+    low = np.minimum(sw(np.concatenate([np.full(W - 1, np.inf), lo_p]), W)[:ns1].min(axis=1), yy)
+    high = np.maximum(sw(np.concatenate([np.full(W - 1, -np.inf), hi_p]), W)[:ns1].max(axis=1), yy)
+    vv = sw(np.concatenate([np.zeros(W - 1), r_p]), W)[:ns1].max(axis=1)
+    return low, high, vv
+
+
+def gate_state(spec_gate, r1, r10, n1, n10, sg, tick, D, wend, w0, ns1):
+    """The gate of a setting per second (1 = open): the 1-s / 10-s range >= k sigma of v2, or the own-history trigger of the entry trigger run. As window_overlay always did."""
+    if spec_gate.get("kind") == "trig":
+        us = w0 + np.arange(ns1, dtype=np.int64) * STEP
+        lo, hi = int(np.searchsorted(us, D)), int(np.searchsorted(us, wend, side="right"))
+        return trig_state(spec_gate["stat"], spec_gate["q"], r1, r10, n1, n10, tick, lo, hi)
+    okc = sg == sg
+    return (okc & ((r1 if spec_gate["w"] == 1 else r10) >= spec_gate["k"] * np.where(okc, sg, 1.0))).astype(np.int8)
+
+
+def selector_mask(armed, w0, ns1):
+    """The selector's armed intervals [(t0 ms, t1 ms), ...] -> a per-second mask of the grid from w0."""
+    sel = np.zeros(ns1, np.int8)
+    for a0, a1 in armed:
+        sa, sb = int((a0 - w0) // STEP), int((a1 - w0) // STEP)
+        sel[max(sa, 0):max(min(sb, ns1), 0)] = 1
+    return sel
+
+
 # ------------------------------------------------------------------ the window overlay
 def intervals(mask, base_ms):
     """Runs of ones of a per-second mask -> [[from ms, to ms), ...] (second s = [base + s STEP, base + (s + 1) STEP))."""
@@ -235,20 +272,10 @@ def window_overlay(spec, t, p, w0, ns, y, c, sg, armed, tick, D, wend):
     """The run's own armed seconds of one window. t, p = the prints from D - WARM to wend + 1 s, (y, c, sg) = grid_filter of that slice from w0 over ns + 1 seconds, armed = the selector intervals (ms).
     -> dict(sel, act (int8 per second of the window grid), n_sel, n_act, eb, es (burst rungs only))."""
     ns1 = ns + 1
-    sel = np.zeros(ns1, np.int8)
-    for a0, a1 in armed:
-        sa, sb = int((a0 - w0) // STEP), int((a1 - w0) // STEP)
-        sel[max(sa, 0):max(min(sb, ns1), 0)] = 1
+    sel = selector_mask(armed, w0, ns1)
     r1, r10 = move_ranges(t, p, w0, ns1)
-    gate = spec["gate"]
-    if gate.get("kind") == "trig":
-        us = w0 + np.arange(ns1, dtype=np.int64) * STEP
-        lo, hi = int(np.searchsorted(us, D)), int(np.searchsorted(us, wend, side="right"))
-        n1, n10 = move_counts(t, w0, ns1)
-        state = trig_state(gate["stat"], gate["q"], r1, r10, n1, n10, tick, lo, hi)
-    else:
-        okc = sg == sg
-        state = (okc & ((r1 if gate["w"] == 1 else r10) >= gate["k"] * np.where(okc, sg, 1.0))).astype(np.int8)
+    n1, n10 = move_counts(t, w0, ns1) if spec["gate"].get("kind") == "trig" else (None, None)
+    state = gate_state(spec["gate"], r1, r10, n1, n10, sg, tick, D, wend, w0, ns1)
     act = (sel * state).astype(np.int8)
     out = dict(sel=sel, act=act, n_sel=int(sel.sum()), n_act=int(act.sum()), eb=None, es=None)
     rg = spec["rungs"]

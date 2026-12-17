@@ -12,7 +12,7 @@ export const GRP_TIP: Record<Grp, string> = {
   take: 'Лестница тейков (лимитные заявки take1…take8) по каждому лоту; при пересчёте цены — новая цена.',
   stop: 'Стоп-заявка по каждому лоту: выставляется на входе, дальше сдвиги — трейл и остаток после тейков (каждый сдвиг — новый отрезок).',
   rt: 'Возврат за уровень: условная заявка после касания уровня (срок — миллисекунды), исполняется или снимается при выходе.',
-  other: 'Прочие правила выхода (nx, tu, tx, trail_limit, конец данных).',
+  other: 'Прочие правила выхода (nx, tu, tx, trail_limit, закрытие тейкером в конце окна: позиция ещё открыта, когда лента окна кончилась).',
 };
 
 export type Seg = {t0: number; t1: number; px: number; why: number};      // t1 = NaN — до выхода сделки
@@ -55,7 +55,7 @@ export function decodeDiag(raw: any[] | undefined, t0: number): Dg[] {
 }
 
 // ── русские подписи
-export const ROLE_RU = (role: string) => /^take\d+$/.test(role) ? 'тейк ' + role.slice(4) : ({e1: 'вход e1', e2: 'второй вход e2', stop: 'стоп', rt: 'возврат за уровень rt', nx: 'выход nx (до касания следующего уровня)', tu: 'выход tu (до касания)', tx: 'выход tx (по времени после касания)', trail_limit: 'лимитный трейл', exit: 'выход в конце данных'} as Record<string, string>)[role] || role;
+export const ROLE_RU = (role: string) => /^take\d+$/.test(role) ? 'тейк ' + role.slice(4) : ({e1: 'вход e1', e2: 'второй вход e2', stop: 'стоп', rt: 'возврат за уровень rt', nx: 'выход nx (до касания следующего уровня)', tu: 'выход tu (до касания)', tx: 'выход tx (по времени после касания)', trail_limit: 'лимитный трейл', exit: 'закрытие тейкером: конец окна (позиция ещё открыта, лента окна кончилась)'} as Record<string, string>)[role] || role;
 export const TYPE_RU: Record<string, string> = {limit: 'лимитная', market: 'рыночная', stop: 'стоп-заявка', cond: 'условная'};
 export const END_RU = {f: 'исполнена', c: 'снята', o: 'без конца в журнале'};
 export const NOTE_RU: Record<string, string> = {pc: 'позиция закрыта', l1: 'лот 1 закрыт первым', pr: 'цена дошла до уровня раньше дистанции e2', rj: 'отклонена: нет ленты или цена за уровнем', im: 'сразу: вход лота 1 уже внутри дистанции e2',
@@ -111,7 +111,7 @@ export const FILL_SHORT = (o: Ord): string => {
   if (o.grp === 'take') return 'тейк ' + o.role.slice(4);
   if (o.grp === 'rt') return 'возврат за уровень';
   if (o.grp === 'stop') return o.note === 'trail' ? 'трейл' : o.note === 'be' ? 'безубыток' : 'стоп';
-  return ({nx: 'выход nx', tu: 'выход tu', tx: 'выход tx', trail_limit: 'лимитный трейл', exit: 'конец данных'} as Record<string, string>)[o.role] || o.role;
+  return ({nx: 'выход nx', tu: 'выход tu', tx: 'выход tx', trail_limit: 'лимитный трейл', exit: 'закрытие тейкером: конец окна'} as Record<string, string>)[o.role] || o.role;
 };
 export type FillRow = {t: number; what: string; px: number; share: number; usd: number | null; entry: boolean};
 export function fillRows(ords: Ord[], fees: number, stake: number, lg = false): {rows: FillRow[]; sum: number} {      // TK-1125: lg — лонг (строка описи `lg`): знак (вход − выход) обратный

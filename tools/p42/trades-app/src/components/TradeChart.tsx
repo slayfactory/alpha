@@ -194,7 +194,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
   // заявки движка и уровни сетапа (TK-745): примитив на холсте графика; цвета — по теме, видимость групп — из легенды
   function paintOv(s: NonNullable<typeof st.current>) {
     const p = palette(), c = ovColors(dark);
-    s.ov.set({ords: minutes.ords, lvs: minutes.lvs, show, b0: s.b0, tfSec: s.tfSec, exitMs: x.exit_ms, book, tick, dots: tick && tf === 'tk', ctr: minutes.ctr, colors: {...c, setup: p.mfg || c.setup, card: p.card, fg: p.fg}});
+    s.ov.set({ords: minutes.ords, lvs: minutes.lvs, show, b0: s.b0, tfSec: s.tfSec, exitMs: x.exit_ms, book, tick, dots: tick && tf === 'tk', ctr: minutes.ctr, bd: minutes.bd, colors: {...c, setup: p.mfg || c.setup, card: p.card, fg: p.fg}});
     s.mkE.setMarkers(s.mk);      // стрелка входа сделки (прежняя, поверх заявок)
     // TK-752: масштаб (окно времени и цен) здесь не трогаем — кнопки групп заявок его не двигают; автомасштаб включают только смена таймфрейма / сделки и «К сделке»
   }
