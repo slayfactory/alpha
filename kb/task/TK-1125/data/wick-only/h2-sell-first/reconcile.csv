@@ -1,0 +1,9 @@
+item,fills,usd
+stored base fills of the frozen variant,8533,16765.909173463682
+"this run, base setting",8533,16765.909173463682
+"matched on (coin, side, rung, entry time)",8533,16765.909173463682
+only in this run,0,0.0
+only in the stored set,0,0.0
+max |net bps difference| over the matched,8533,0.0
+max |exit time difference| ms over the matched,8533,0.0
+windows run / not run (status != 0),5713,0.0
