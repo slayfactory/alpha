@@ -43,8 +43,8 @@ if [ -n "$RUNS" ]; then
   done
   for L in ${RUNS//,/ }; do
     echo "== layer $L"
-    ssh "${KEY[@]}" "$HOST" "cd $CODE && mkdir -p $PAGE/data && systemd-run --quiet --wait --pipe --unit=tk1125-wick-export --property=Nice=19 --property=MemoryMax=30G -E PYTHONPATH=$CODE -E PYTHONDONTWRITEBYTECODE=1 \
-      /data/tk592/venv/bin/python $CODE/wick_page_export.py --out $PAGE/data --run '$L' --run-root $SRC --procs $PROCS $EXTRA | tail -9" || { echo "layer $L failed"; exit 3; }
+    ssh "${KEY[@]}" "$HOST" "cd $CODE && mkdir -p $PAGE/data && systemctl reset-failed tk1125-wick-export 2>/dev/null; o=\$(systemd-run --quiet --wait --pipe --unit=tk1125-wick-export --property=Nice=19 --property=MemoryMax=30G -E PYTHONPATH=$CODE -E PYTHONDONTWRITEBYTECODE=1 \
+      /data/tk592/venv/bin/python $CODE/wick_page_export.py --out $PAGE/data --run '$L' --run-root $SRC --procs $PROCS $EXTRA 2>&1); rc=\$?; echo \"\$o\" | tail -9; exit \$rc" || { echo "layer $L failed"; exit 3; }
   done
 fi
 if [ "$DO_DATA" = 1 ]; then
