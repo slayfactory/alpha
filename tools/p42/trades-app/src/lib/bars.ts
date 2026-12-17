@@ -3,13 +3,23 @@
 import {decodeDiag, decodeLevels, decodeOrders, type Dg, type Lv, type Ord} from './orders';
 export const GMT4 = 4 * 3600;
 
-export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]};
+export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: {t0: number; u: number; c: number[]}};
 export type Bar = {time: number; open: number; high: number; low: number; close: number; q: number};          // q — оборот, $
 // nat[k] — NATR30, %, известный на минуте k (NATR30 закрытой минуты k − 1, как у движка), null — нет значения; sig — время минуты сигнала (сек, GMT+4-ось)
-export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]};      // ords / lvs — заявки и уровни сетапа (TK-745)
+// ctr — живой центр Калмана движка по секундам (TK-1125, слои wk-*): t0 — мс начала первой секунды, v[k] — центр, решённый на секунде t0 + k·1000 (действует до следующей); у остальных прогонов null
+export type Centre = {t0: number; v: Float64Array};
+export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]; ctr?: Centre | null};      // ords / lvs — заявки и уровни сетапа (TK-745)
 
 // TK-753: 1с, 10с и «тики» (тот же шаг 1 с, свечи скрыты, точки по сделкам) — из сделок ленты Binance (data/book), не из минуток
 export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['30m', '30м', 1800], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
+
+/** Центр Калмана по секундам: первое значение — целое в шагах u, дальше разности (целые); null — файл без центра. */
+export function decodeCentre(j?: {t0: number; u: number; c: number[]}): Centre | null {
+  if (!j || !j.c.length) return null;
+  const v = new Float64Array(j.c.length); let a = 0;
+  for (let k = 0; k < v.length; k++) { a += j.c[k]; v[k] = a * j.u; }
+  return {t0: j.t0, v};
+}
 
 /** Целые столбцы → минутные свечи (null — минута без сделок). Цена = шаги × tick / 1e8, оборот = центы / 100. */
 export function decode(j: Raw, scale?: number): Minutes {
@@ -21,7 +31,7 @@ export function decode(j: Raw, scale?: number): Minutes {
     prev = c;
     bars[k] = {time: j.t0 / 1000 + k * 60 + GMT4, open: o * step, high: hi * step, low: lo * step, close: c * step, q: j.q[k] / 100};
   }
-  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0)};
+  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0), ctr: decodeCentre(j.ctr)};
 }
 
 /** Сбор минут в свечи таймфрейма tf (сек): бакеты по часам GMT+4 (сдвиг кратен 4 ч, поэтому границы 5м…4ч те же, что по UTC). Пустые бакеты — null. */
