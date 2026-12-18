@@ -11,7 +11,7 @@
 use super::cell::{
     cell_name, floor_name, gate_name, grid_gates, Cell, Floor, Gate, GRID_FLOORS, GRID_W, SHP,
 };
-use super::engine::{gen, Fill, Ledger, Params};
+use super::engine::{gen_with, Fill, Ledger, Params, WalkMemo};
 use super::io::{ff, read_ctx, CoinCtx};
 use super::marks::{realised, Closes, MarkFill, Realised, SeriesAcc, SeriesOut};
 use super::run::{
@@ -317,6 +317,8 @@ pub fn run_coin_grid(
             let mut pass_fills: Vec<Vec<Fill>> = Vec::with_capacity(np);
             // the candidate seconds of the rungs, one set per (W, floor): the passes of a pair differ only in the arming mask and the depth gate
             let mut cands: HashMap<(usize, (u8, u64)), Cands> = HashMap::new();
+            // the base exits of the window and phase, shared by the passes: the tape and the centre grid are the same for all of them
+            let mut walks = WalkMemo::new();
             let t_g = Instant::now();
             for (pi, cell) in plan.passes.iter().enumerate() {
                 let (act_c, nact_c, any): (&[bool], &[u32], bool) = match cell.gate {
@@ -417,7 +419,7 @@ pub fn run_coin_grid(
                         reentry: false,
                         lad: &LAD,
                     };
-                    gen(&sc, tw.i0, tw.i1, &prm, led, &mut fills);
+                    gen_with(&sc, tw.i0, tw.i1, &prm, led, &mut fills, Some(&mut walks));
                     fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
                 }
                 pass_fills.push(fills);

@@ -1534,3 +1534,149 @@ fn gen_with_the_candidate_scan_gives_the_same_fills() {
         "{cases} {fills} {refused}"
     );
 }
+
+// ---- TK-1125: the memo of the base exits against the plain walk ----
+
+fn same_exit(a: Option<super::walk::Exit>, b: Option<super::walk::Exit>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(x), Some(y)) => {
+            x.kx == y.kx
+                && x.how == y.how
+                && x.xp.to_bits() == y.xp.to_bits()
+                && x.net.to_bits() == y.net.to_bits()
+                && x.mfe.to_bits() == y.mfe.to_bits()
+                && x.mae.to_bits() == y.mae.to_bits()
+        }
+        _ => false,
+    }
+}
+
+#[test]
+fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
+    use super::engine::WalkMemo;
+    let (mut asked, mut hits, mut walked) = (0u64, 0u64, 0usize);
+    let da = random_scan_data(501);
+    let db = random_scan_data(502);
+    let (nact_a, nact_b) = (
+        super::scan::next_armed(&da.act),
+        super::scan::next_armed(&db.act),
+    );
+    let sa = scan_of(&da, &da.act, &nact_a, (0.0, 0.0), None);
+    let sb = scan_of(&db, &db.act, &nact_b, (0.0, 0.0), None);
+    let mut memo = WalkMemo::new();
+    let mut s = 12_345u64;
+    // keys drawn from small pools, so the same key comes back; the memo is moved between two scans (it must forget the first)
+    for round in 0..6 {
+        let sc = if round % 2 == 0 { &sa } else { &sb };
+        let n = sc.t.len();
+        let ies: Vec<usize> = (0..12)
+            .map(|k| match k {
+                0 => n,
+                1 => n + 3,
+                2 => n - 1,
+                _ => (lcg(&mut s) as usize) % n,
+            })
+            .collect();
+        let prices: Vec<f64> = (0..8)
+            .map(|k| match k {
+                0 => f64::NAN,
+                1 => 0.0,
+                2 => f64::INFINITY,
+                _ => sc.p[(lcg(&mut s) as usize) % n] + 0.01 * ((lcg(&mut s) % 5) as f64 - 2.0),
+            })
+            .collect();
+        for _ in 0..1500 {
+            let ie = ies[(lcg(&mut s) as usize) % ies.len()];
+            let sd = if lcg(&mut s).is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
+            let entry_p = prices[(lcg(&mut s) as usize) % prices.len()];
+            let lref = if lcg(&mut s).is_multiple_of(3) {
+                prices[(lcg(&mut s) as usize) % prices.len()]
+            } else {
+                entry_p
+            };
+            let tgt = prices[(lcg(&mut s) as usize) % prices.len()];
+            let want = walk_centre(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, lref, tgt,
+            );
+            let got = memo.walk(sc, ie, entry_p, sd, lref, tgt);
+            assert!(
+                same_exit(want, got),
+                "round {round} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt}: {want:?} vs {got:?}"
+            );
+            walked += usize::from(want.is_some());
+        }
+        asked += memo.asked;
+        hits += memo.hits;
+    }
+    assert!(
+        walked > 3_000 && hits > 2_000 && asked > hits,
+        "{walked} {hits} {asked}"
+    );
+}
+
+#[test]
+fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
+    use super::engine::{gen, gen_with, Params, WalkMemo};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut fills, mut hits, mut passes) = (0usize, 0u64, 0usize);
+    for seed in 0..8u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let base_nact = next_armed(&d.act);
+        let armed: Vec<usize> = (0..d.act.len()).filter(|&s| d.act[s]).collect();
+        let mut s = seed + 7;
+        let thin: Vec<bool> = d
+            .act
+            .iter()
+            .map(|&a| a && lcg(&mut s).is_multiple_of(2))
+            .collect();
+        let thin_nact = next_armed(&thin);
+        // one memo for every pass of the window, as the grid shares it: two floors, two masks, three depth gates, a re-entry pass
+        let mut memo = WalkMemo::new();
+        for flo in [(0.0, 0.0), (1.0, 0.0)] {
+            let base = scan_of(&d, &d.act, &base_nact, (flo.0, 0.0), None);
+            let cd = base.build_cands(&armed, i0, i1, &LAD);
+            for (act, nact) in [(&d.act, &base_nact), (&thin, &thin_nact)] {
+                for dmax in [0.0, 3.0, 8.0] {
+                    for reentry in [false, true] {
+                        let sc = scan_of(&d, act, nact, (flo.0, dmax), Some(&cd));
+                        let p2 = Params {
+                            share_min: 0.0,
+                            r10: &d.r10,
+                            r60: &d.r60,
+                            cap_n: 0,
+                            cap_mode: 1,
+                            reentry,
+                            lad: &LAD,
+                        };
+                        let (mut la, mut lb) = (Ledger::new(), Ledger::new());
+                        let (mut fa, mut fb) = (Vec::new(), Vec::new());
+                        let ra = gen(&sc, i0, i1, &p2, &mut la, &mut fa);
+                        let rb = gen_with(&sc, i0, i1, &p2, &mut lb, &mut fb, Some(&mut memo));
+                        assert_eq!(
+                            format!("{fa:?}"),
+                            format!("{fb:?}"),
+                            "seed {seed} flo {flo:?} dmax {dmax} reentry {reentry}"
+                        );
+                        assert_eq!(format!("{ra:?}"), format!("{rb:?}"));
+                        fills += fa.len();
+                        passes += 1;
+                    }
+                }
+            }
+        }
+        hits += memo.hits;
+    }
+    assert!(
+        passes == 192 && fills > 1_000 && hits > 500,
+        "{passes} {fills} {hits}"
+    );
+}
