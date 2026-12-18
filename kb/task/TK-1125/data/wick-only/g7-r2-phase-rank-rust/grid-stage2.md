@@ -45,10 +45,25 @@ Stage thread-s (median): filter 41.4 -> 31.1, arrays 25.6 -> 18.7, decode 32.1 -
 
 Profile of that binary (perf, owner attribution): `filter_from_y` 22.9 % (own 18.6, libc 4.1), `QuarterGrid::build` 6.8 %, `QuarterGrid::seconds` 4.6 %, `SeriesAcc::add` 9.5 % (libc 7.7), `finalise_before` 7.0 %, `read_day_file` 11.8 %. The blocked window removed the memmove (libc 11.9 -> 4.1 %) but the own time of the filter did not fall (16.6 -> 18.6 %): the two searches per second are the cost, which is why `MedianWin` (no search in 90 % of the steps) replaced it. The quarter pass costs 2.3 ms per window and latency, about twice a second pass per call: the loop over 60 000 bins per window has more per-bin overhead than the old loop over 15 000 seconds; the passes are 2 per window instead of 8.
 
-## Next (levers in the order of the measured profile; the executor ran out of context at 265k, resume from this card)
+## 4. The final head (srv, full grid, engine lock, 3 threads, alternating, load 5.3 - 6.0 from other jobs, equal for both binaries)
 
-1. Build the head (`VPS_TAG=-gs2 CHECK_HOST=srv BIN_NAME=alpha-wickentry BIN_OUT=/data/tk1125/wickentry-bin/alpha-wickentry-gs2-c bash tools/vps-check.sh <tree> binrel`), run `/data/tk1125/gs2-ab.sh <before> <after> <out>` (3 alternating rounds, `md5sum -c` 9 of 9 on the first after-run, `cmp` 15 of 15), profile it with `/data/tk1125/gs2-prof2.sh <binary> <out dir>` (owner attribution: `/data/tk1125/gs2-owner.py`). Run on a quiet srv (no builds meanwhile): the load of other jobs moved the walls by up to 10 %.
-2. If `MedianWin` does not cut the filter own time (18.6 %) below about 8 %, read the loop with `perf annotate`: the Kalman recursion itself (about 40 ns per second expected).
+Code head `5abaa2177` (= `48995a18c` + one `contains` rewrite of the `qoff` range test, clippy `manual_range_contains`, same value), before = master `57a05eeb7` (`alpha-wickentry-gs2-before`, md5 9c08db97…), after = `/data/tk1125/wickentry-bin/alpha-wickentry-gs2-d` (md5 b2e0ea39…), script `/data/tk1125/gs2-ab.sh`, out `/data/tk1125/gs2/ab-d/`:
+
+| round | before wall s | after wall s |
+|---|---|---|
+| 1 | 43.4 | 33.8 |
+| 2 | 44.6 | 33.3 |
+| 3 | 45.4 | 31.7 |
+| **median** | **44.6** | **33.3** |
+
+Stage thread-s (median): filter 36.2 -> 13.4, arrays 22.1 -> 16.3, decode 26.9 -> 25.2, marks 21.2 -> 19.3, feat 9.5 -> 9.6, gen 8.6 -> 8.8. `md5sum -c outputs.md5` 9 of 9 (digest b5b1305780059fdf26425e4bfafe7cf8), `cmp` of `cells.tsv` + `percoin-ph{0,250,500,750}.tsv` before vs after 15 of 15. The same code before the `contains` rewrite (`48995a18c`, binary `alpha-wickentry-gs2-c`, out `/data/tk1125/gs2/ab-c/`, load 3 - 5): 47.7 -> 36.0 s median, 9 of 9, 15 of 15. Gates: `cargo test wickentry` 35 passed, clippy `-D warnings` rc 0, fmt clean, lint-gate 8 hits of 8 budget.
+
+The `filter` stage fell from 36.2 to 13.4 thread-s (the median zone: no search in 90 % of the steps), the lever the profile named. Thread-s saved in the medians: filter 22.8, arrays 5.8, marks 1.9, decode 1.7 = 32.2, which over 3 threads is 10.7 s; the wall fell 11.3 s (44.6 -> 33.3). The stage thread-s now sum to about 97 (decode 25, arrays 16, marks 19, filter 13, feat 10, gen 9); the wall is bound by their sum over 3 threads.
+
+## Next (levers in the order of the measured profile; the profile of the final head is not taken yet)
+
+1. Profile the final head: `/data/tk1125/gs2-prof2.sh <binary> <out dir>` (owner attribution: `/data/tk1125/gs2-owner.py`) on a quiet srv.
+2. If the profile of the final head still shows the filter own time above about 8 %, read the loop with `perf annotate`: the Kalman recursion itself (about 40 ns per second expected).
 3. `QuarterGrid::build`: an index loop over the slices with `minsd`-form min / max (no `Peekable<Zip>`), one pass for both latencies (the lat-4 grid is the lat-0 grid shifted by 4 ms: a print in the first 4 ms of a bin belongs to the previous bin there; valid for a sorted tape, test `is_sorted` first and keep the scan as the fallback).
 4. Marks (about 16 % together): `resize` zero fill of `u` and `s` per cell and window (libc 7.7 %): keep `s` as a short list of exits, or zero only the touched extent.
 5. Day decode (`read_day_file` 11.8 % + `store::decode` 4.4 %): the grid reads only `t` and `p`; the `v` and `bm` columns and their f64 products are built per tick and unused (the validity checks of the quantity block must stay).
