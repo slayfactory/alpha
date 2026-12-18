@@ -31,8 +31,8 @@
     clippy::type_complexity
 )]
 
-pub mod blocknull;
 pub mod agg;
+pub mod blocknull;
 pub mod cache;
 pub mod coin;
 pub mod io;
