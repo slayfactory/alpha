@@ -736,8 +736,8 @@ mod tests {
     fn two_overlapping_fills_are_one_trade_of_the_metrics_and_the_net_is_unchanged() {
         // two fills of 500 $ overlap: +10 $ and -4 $ are one episode of +6 $ on a 1 000 $ position at most
         let mut t = vec![
-            tr(10_000, 0, 2000.0, 1.0, 0.0, 0.0),
-            tr(20_000, 5_000, -800.0, 1.0, 0.0, 0.0),
+            tr(10_000, 0, 200.0, 1.0, 0.0, 0.0),
+            tr(20_000, 5_000, -80.0, 1.0, 0.0, 0.0),
         ];
         let e = [EpM {
             usd: 6.0,
