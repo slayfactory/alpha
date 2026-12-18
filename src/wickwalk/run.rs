@@ -926,8 +926,8 @@ fn walk_one(
     write_f64(&out_dir.join("rows.f64"), &rows)?;
     write_f64(&out_dir.join("m.f64"), &m)?;
     if !sz.is_empty() {
-        fs::write(out_dir.join("size.tsv"), size_table(&cells, &sz))?;
-        fs::write(out_dir.join("size-coin.tsv"), size_coin_table(&cells, &sz))?;
+        fs::write(out_dir.join("size.tsv"), size_table(cells, &sz))?;
+        fs::write(out_dir.join("size-coin.tsv"), size_coin_table(cells, &sz))?;
     }
     fs::write(
         out_dir.join("cells.txt"),

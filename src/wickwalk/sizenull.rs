@@ -16,7 +16,9 @@ use super::io::{read_cells, read_fills, Cell};
 use super::kernel::{POS, P_NATRSZ, P_OFFD, P_RWT, P_SCUTF, P_SCUTR};
 use super::mtm::series_dd_sparse;
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
-use super::run::{size_mults, walk_coin_ext, walk_window_null, Causal, Prep, WalkExt, WinWalk, LAT};
+use super::run::{
+    size_mults, walk_coin_ext, walk_window_null, Causal, Prep, WalkExt, WinWalk, LAT,
+};
 use super::selnull::{cell_of, cnt, par_map, resident, stat_of, CoinWork, Resident, Stat};
 use crate::wicknull::rng::Pcg64;
 use anyhow::{anyhow, bail, Context, Result};
@@ -706,8 +708,10 @@ pub(super) fn one_part(
                     ) else {
                         return (0.0, 0.0, 0);
                     };
-                    let mut ext = WalkExt::default();
-                    ext.cut = Some(tr.as_slice());
+                    let mut ext = WalkExt {
+                        cut: Some(tr.as_slice()),
+                        ..WalkExt::default()
+                    };
                     let o = walk_coin_ext(
                         0, &wk.preps, &null_one, cap, ms0, off, ns_series, su, ss, &mut ext,
                     );
@@ -1037,11 +1041,7 @@ pub(super) fn part_keys(
         }
         for st in eligible_stacks(coin, wk, &o.lives) {
             k.stacks.insert(st.ident);
-            if let Some(&t_arr) = wk
-                .preps
-                .get(st.window)
-                .and_then(|pr| pr.w.t.get(st.k_lo))
-            {
+            if let Some(&t_arr) = wk.preps.get(st.window).and_then(|pr| pr.w.t.get(st.k_lo)) {
                 k.stack_times.insert((coin, t_arr, st.side));
             }
         }
