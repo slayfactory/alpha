@@ -902,10 +902,10 @@ pub fn run(
         if cut_end {
             // R7 (prereg § 7): an entry at or after the end of the month belongs to the next month's pass
             let n0 = fr.len();
-            fr.retain(|f| f.t_in < month.ms1);
+            fr.retain(|f| f.f.t_in < month.ms1);
             cut += n0 - fr.len();
         }
-        before_month += fr.iter().filter(|f| f.t_in < month.ms0).count();
+        before_month += fr.iter().filter(|f| f.f.t_in < month.ms0).count();
         let name = base_name(&cfg.base);
         let tag = format!(
             "{}-ph{}",

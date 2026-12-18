@@ -668,7 +668,7 @@ pub fn run(runs: &Path, null_csv: &Path, out: &Path, nm: &Names) -> Result<()> {
         let (db, cb) = p.stk.worst();
         let (dt, ct) = p.off.worst();
         let kept = f64_from_usize(p.off.fills) / f64_from_usize(p.ctrl.fills.max(1)) * 100.0;
-        writeln!(md, "| {} | {} | {:.2} ({}) | {:.2} ({}) | {:.2} ({}) | {:.2} | {} | {} {:.2} / {:.2} / {:.2} | {} | {} ({}) | {:.2} | {:.2} | {} | {} | {:.1} |", p.label, p.n, dc, cc, db, cb, dt, ct, p.null_p5, mark(p.a), p.worst_coin, p.w_ctrl, p.w_stk, p.w_off, mark(p.b_hit), p.rung_on_worst, p.stopped_on_worst, p.off.money_ex, p.null_money_p50, mark(p.c), mark(p.a0), mark(p.w5_below), kept)?;
+        writeln!(md, "| {} | {} | {:.2} ({}) | {:.2} ({}) | {:.2} ({}) | {:.2} | {} | {} {:.2} / {:.2} / {:.2} | {} | {} ({}) | {:.2} | {:.2} | {} | {} | {} | {:.1} |", p.label, p.n, dc, cc, db, cb, dt, ct, p.null_p5, mark(p.a), p.worst_coin, p.w_ctrl, p.w_stk, p.w_off, mark(p.b_hit), p.rung_on_worst, p.stopped_on_worst, p.off.money_ex, p.null_money_p50, mark(p.c), mark(p.a0), mark(p.w5_below), kept)?;
         writeln!(csv, "{},{},{},{},{:.4},{},{:.4},{},{:.4},{},{:.4},{},{},{:.4},{:.4},{:.4},{},{},{},{:.2},{:.2},{},{},{:.4},{:.4},{},{:.2},{:.2},{:.2},{},{},{},{}", p.label, p.base, p.phase_ms, p.n, dc, cc, db, cb, dt, ct, p.null_p5, u8::from(p.a), p.worst_coin, p.w_ctrl, p.w_stk, p.w_off, u8::from(p.b_hit), p.rung_on_worst, p.stopped_on_worst, p.off.money_ex, p.null_money_p50, u8::from(p.c), u8::from(p.a0), p.off.w5(), p.null_w5_p5, u8::from(p.w5_below), p.ctrl.money_all, p.stk.money_all, p.off.money_all, p.ctrl.fills, p.stk.fills, p.off.fills, p.added)?;
     }
     writeln!(
