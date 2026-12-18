@@ -1,0 +1,21 @@
+phase_ms,check,mine,stored,equal
+0,ref reproduces P1's stored fills,1998,1998,True
+0,r2 reproduces P1's stored fills,1472,1472,True
+0,r0 reproduces P1's stored fills,1357,1357,True
+0,reference equal in both drivers,1998,1998,True
+0,W10s10 (the gate as a per-second mask) vs r0 (the gate on the fill): fills in both | only W10s10 | only r0,1357,167 | 0,False
+250,ref reproduces P1's stored fills,2073,2073,True
+250,r2 reproduces P1's stored fills,1508,1508,True
+250,r0 reproduces P1's stored fills,1438,1438,True
+250,reference equal in both drivers,2073,2073,True
+250,W10s10 (the gate as a per-second mask) vs r0 (the gate on the fill): fills in both | only W10s10 | only r0,1438,155 | 0,False
+500,ref reproduces P1's stored fills,2105,2105,True
+500,r2 reproduces P1's stored fills,1571,1571,True
+500,r0 reproduces P1's stored fills,1448,1448,True
+500,reference equal in both drivers,2105,2105,True
+500,W10s10 (the gate as a per-second mask) vs r0 (the gate on the fill): fills in both | only W10s10 | only r0,1448,162 | 0,False
+750,ref reproduces P1's stored fills,2042,2042,True
+750,r2 reproduces P1's stored fills,1503,1503,True
+750,r0 reproduces P1's stored fills,1428,1428,True
+750,reference equal in both drivers,2042,2042,True
+750,W10s10 (the gate as a per-second mask) vs r0 (the gate on the fill): fills in both | only W10s10 | only r0,1428,147 | 0,False
