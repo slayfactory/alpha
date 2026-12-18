@@ -1,0 +1,14 @@
+# TK-1125 size levers: state for the next executor (rewritten 18.12.2026; resume from here)
+
+Branch `t3/tk1125-size-levers-nulls` (new branch from master 5df1fd6cd; the old `t3/tk1125-size-levers` @ 21b21a810 is superseded, its conflicting merge was dropped). Critic record: `git show 3d77f0317:docs/research/reviews/tk1125-critic-2026-12-18-size-levers.md` (branch `t3/tk1125-size-levers-critic`).
+
+## Done
+- Master merged by re-application: the three kb/tools commits cherry-picked, the code patch of `5a16c6bf2` + `074b49486` applied with `git apply --3way` on master's rewritten walker files (clean, no conflicts).
+- S1–S9 applied to `size-levers-prereg.md` (commit e548a021f): § 1 readings, § 2 decision, § 3 thesis only with SIGNAL-BY-COUNT, § 6 unit R + causality of the trigger capital and K, § 7 bar q_c ≤ 0.003, § 8 the two nulls, § 10 / § 11 labels (`NULL-NOMINAL`, `MIXED`, `MORE-SIZE`, $-seconds), § 12.
+- Code (this branch): `kernel::Ext` (`scut_at` external cut triggers, `lives` stack-life record), `stack_walk_ext`; `run::WalkExt`, `walk_coin_ext`, `Causal` (`--natr-k`, `--cut-caps`), `size-coin.tsv`, `size.tsv` columns `cut_stacks`, `dollar_seconds` (every cell); `selnull::resident` (the resident preparation shared with the nulls); `sizenull.rs` (`alpha-wick sizenull`: permutation null, random-cut null, block draws keyed by fill / stack identity, `counts` rule with `w5`, q_c); 6 new unit tests; glue `tools/p42/tk1125/run_size_null.sh`.
+
+## Not done / next
+1. srv checks of this tree (`vps-check.sh . test wickwalk`, then `gate`), the default identity (`wick_lintci_verify.sh <alpha-wick> <alpha-wicknull> eq g56 selnull`, expect differing=0), the timing of one cell × 8 parts × 1 000 draws (`run_size_null.sh`), results into prereg § 13.
+2. S2 inputs not yet existing: the month-B capital file (`--cut-caps`, R7 capital task) and K from month B's window NATR (`--natr-k`, no Rust command to compute it yet). Until then the labels «trigger on hindsight capital» / «K from the month itself» apply (prereg § 6).
+3. STOP before the month run; the critic re-reads S1–S4.
+4. No commit subject may contain fix, perf, speed, быстр or pgo.
