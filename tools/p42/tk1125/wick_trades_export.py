@@ -53,6 +53,7 @@ BAND_Q = 1024                    # the band arrays are integers in units of tick
 BAND_BACK = 700                  # a reaction fill's rung level is looked for on the seconds [fill - 700 s, fill] (the touch is up to 600 s earlier)
 HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23", "a9"}   # layer builders that wrote `how` = 0 (maker exit) / 3 (any other) from the fee fit, not the kernel's code
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
+EVENT_LAYERS = {"r1"}               # layers on event clocks: no 1-s grid, the page gets the centre at every print and the placements of the ladder (wick_r1_page.py)
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
 COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots", "lg"]
 
@@ -355,6 +356,8 @@ def band_spec_of(layer, spec):
     if layer == "base":
         return dict(kind="sg", mult=None, gate=None, floor="none", dfloor=0.0)
     rg = spec["rungs"]
+    if layer in EVENT_LAYERS:
+        return dict(kind="P", mult=[float(m) for m in rg["mult"]], gate=spec["gate"], floor="coin", dfloor=0.0)
     return dict(kind="sg" if rg["kind"] == "sg" else rg["fam"], mult=[float(m) for m in rg["mult"]], gate=spec["gate"], floor=FLOOR_MODE.get(layer, "none"), dfloor=float(rg.get("dfloor", 0.0)))
 
 
@@ -406,7 +409,6 @@ BAND_EXTRA = {
     "n2": "Защиты слоя (одна позиция стороны, одна на цену, без повторного входа в ступень) убирают часть входов — здесь нарисованы все 10 ступеней.",
     "e1": "Слой не отклоняет входы кроме двух правил (цель уже пройдена, одна позиция на цену); ступень, из которой вышли, до конца окна заново не включается; нарисованы все 10 ступеней.",
     "e2": "Слой не отклоняет входы кроме двух правил (цель уже пройдена, одна позиция на цену); выход стоит на замороженном центре, а не на живой линии центра — линия на графике показывает живой; нарисованы все 10 ступеней.",
-    "r1": "Слой не отклоняет входы кроме двух правил (цель уже пройдена, одна позиция на цену); ступени поставлены на печати, открывшей ворота, а не в начале секунды — полоса на графике нарисована по секундной сетке и показывает ступени сетки, не события; нарисованы все 10 ступеней.",
     "a9": "Слой переставляет лимит, только когда его цель сдвинулась не меньше чем на 20 % расстояния до цены, — исполненный лимит может стоять на ступени, какой она была при постановке; нарисована текущая.",
 }
 
@@ -507,7 +509,7 @@ def band_checks(bd, ctr, g, act_full, f, s_lo, s_hi):
     return o
 
 
-def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, needs=()):
+def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, needs=(), evwin=None):
     """One fill -> (the trade file dict, the row extras, the tick window or None). f = dict(layer, i, sym, sd, pin, pout, t_in, t_out, usd, kind, centre, D, vid, mult, level, lad)."""
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     em, xm = t_in // MIN_MS, t_out // MIN_MS
@@ -530,7 +532,22 @@ def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, n
     ctr, ok_ctr, n_ctr = None, 0, 0
     bchk = dict(rest=0, hit=0, hit_q=0, near_q=0, react=0, seen=0, seen_q=0)
     n_band, band_ctx = 0, 1
-    if cache is not None and f.get("D") == f.get("D"):
+    evchk = None
+    if f["layer"] in EVENT_LAYERS:                                         # event clocks: the centre at every print and the placements of the ladder, never the 1-s grid (wick_r1_page.py)
+        if evwin is not None:
+            import wick_r1_page as r1p
+            ctr, bd, evchk = r1p.fill_overlay(evwin, f, pk["tick"], BK_PRE_MS, BK_POST_MS, CTR_Q)
+            if ctr is not None:
+                pk["ctr"] = ctr
+                n_ctr = len(ctr["c"])
+                ok_ctr = evchk["cen_page"] | (evchk["cen_exact"] << 1)       # bit 0: the centre the page draws at the placement print equals the stored one; bit 1: the exact float does
+            if bd is not None:
+                pk["bd"] = bd
+                n_band = bd["n"]
+                bchk = dict(rest=evchk["found"], hit=evchk["lvl_exact"], hit_q=evchk["lvl_page"], near_q=evchk["lvl_near"], react=0, seen=0, seen_q=0)
+        else:
+            band_ctx = 0
+    elif cache is not None and f.get("D") == f.get("D"):
         grid = centre_grid(cd, cache, f["D"], dhi[f["D"]], needs)
         ctr, ok_ctr, n_ctr, s_lo, s_hi = centre_of_fill(grid, f, pk["tick"])
         if ctr is not None:
@@ -562,7 +579,7 @@ def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, n
     be_px = pin * (1.0 - fees / pos)                  # the fees carrier of the page: (1 - be_px / entry) * stake = fees
     be = pin * (1.0 + fees / pos) if lg else be_px    # the true breakeven line
     ex = dict(c_t0=t0, c_n=len(pk["c"]), be_px=be_px, be=be, mfe=None if mfe is None else round(mfe, 6), mae=None if mae is None else round(mae, 6), lg=lg, ok_sum=ok_sum, ok_t=ok_t,
-              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr, n_band=n_band, band_ctx=band_ctx, **{"b_" + k: v for k, v in bchk.items()})
+              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr, n_band=n_band, band_ctx=band_ctx, ev=evchk, **{"b_" + k: v for k, v in bchk.items()})
     win = (t_in - BK_PRE_MS, t_out + BK_POST_MS) if with_book else None
     return pk, ex, win
 
@@ -576,18 +593,31 @@ def book_doc(cd, sym, entry_ms, fid, lo, hi, last_ms):
 def coin_job(job):
     """All fills of one coin (all layers) -> [(layer, i, extras)], the trade files and the tick files go to the stage."""
     os.nice(19)
-    sym, fills, stage, smoke, wctx, bspecs, needs = job
+    sym, fills, stage, smoke, wctx, bspecs, needs = job[:7]
+    evi = job[7] if len(job) > 7 else None                                  # event clocks: this coin's inputs of the R1 run (wick_r1_page.load_inputs) and the window ends
     t_job = time.time()
     cd = CoinDays(sym)
     out, books = [], {}
     cache, dhi, left = {}, {}, {}
+    ecache, tape = {}, None
     for f in fills:                                                         # the latest second any fill of a window needs: one filter per (coin, D)
         dhi[f["D"]] = max(dhi.get(f["D"], 0), int(f["t_out"]) + BK_POST_MS + 2 * CTR_STEP_MS)
         left[f["D"]] = left.get(f["D"], 0) + 1
     for f in sorted(fills, key=lambda x: x["t_in"]):
-        pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs)
+        evw = None
+        if f["layer"] in EVENT_LAYERS and evi is not None:
+            import wick_only as wo
+            import wick_r1_page as r1p
+            Di = int(f["D"])
+            if Di not in ecache:
+                tape = tape or wo.Tape(sym)
+                we = evi["wend"].get(Di)
+                ecache[Di] = r1p.window_events(tape, evi["inp"], Di, we) if we is not None else None
+            evw = ecache[Di]
+        pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs, evw)
         left[f["D"]] -= 1
         if left[f["D"]] == 0:
+            ecache.pop(int(f["D"]), None)
             cache.pop(f["D"], None)                                        # the grid of a window with no fill left is not needed again
         d = os.path.join(stage, LAYERS[f["layer"]][0], "trades")
         os.makedirs(d, exist_ok=True)
@@ -691,6 +721,9 @@ def main():
     ap.add_argument("--stage", default="/data/tk1125/wick-trades/stage")
     ap.add_argument("--attrs", default="/data/tk1125/coin-fit/s1/attrs.npz", help="the wick attributes (the coin's own floor)")
     ap.add_argument("--shards", default="/data/tk1125/levers/s2", help="the shards of the levers run (the selector's armed intervals of every window)")
+    ap.add_argument("--events", default="/data/tk1125/setups/tape/events.npz", help="the wick events (event-clock layers: the selector of the R1 run)")
+    ap.add_argument("--watch", default="/data/tk1125/levers/watch/watch.npz", help="the hourly rank of the coins (event-clock layers)")
+    ap.add_argument("--srcd", default="/data/tk1125/wick-k1", help="frozen.npz / skipped.npz: the windows of the R1 run (event-clock layers)")
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0, help="a smoke: the first N fills of each layer; the result goes to wk-<layer>-smoke, nothing to the page's data/book")
     a = ap.parse_args()
@@ -740,7 +773,17 @@ def main():
     run_id = time.strftime("%Y%m%d-%H%M%S")
     stage = os.path.join(a.stage, run_id)
     os.makedirs(stage, exist_ok=True)
-    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
+    evi = {}
+    if EVENT_LAYERS & set(layers):
+        import wick_r1_page as r1p
+        syms_ev = {r.coin for L in layers if L in EVENT_LAYERS for r in fills[L].itertuples()}
+        inp, wend_all, cid = r1p.load_inputs(a.attrs, a.events, a.watch, a.srcd, syms_ev)
+        for s_ in syms_ev:
+            if s_ in inp:
+                evi[s_] = dict(inp=inp[s_], wend={D_: w_ for (c_, D_), w_ in wend_all.items() if c_ == cid[s_]})
+        r1p.warm_up()
+        print(f"event-clock context: {len(evi)} coins of {len(syms_ev)}", flush=True)
+    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s)) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
     extras = {L: {} for L in layers}
     nbook = nticks = 0
     with mp.Pool(a.procs) as pool:
@@ -780,6 +823,13 @@ def main():
                                 resting_level_within_1_tick_drawn=int(sum(e["b_near_q"] for e in ck)), reaction_fills=int(sum(e["b_react"] for e in ck)), reaction_level_is_a_rung_in_700s_exact=int(sum(e["b_seen"] for e in ck)),
                                 reaction_level_is_a_rung_in_700s_drawn=int(sum(e["b_seen_q"] for e in ck))),
                       exit_kinds=dict(end_read_as_maker_exit_after_taker_entry=relab[L][0], end_taker_exit_rule_not_stored=relab[L][1], end_of_tape_rows=int(sum(1 for x in rows if x[8] == "end"))))
+        if L in EVENT_LAYERS:                                                  # no 1-s grid here: the claims are about the centre at the placement print and the level of the fill's rung
+            checks.pop("centre_in_60s_before_fill_equals_stored")
+            evs = [e["ev"] for e in ck if e.get("ev") is not None]
+            checks["event"] = dict(clock="event", tau_s=5, hold_s=8, fills=len(ck), window_found=len(evs), placement_found=sum(x["found"] for x in evs), centre_at_placement_equals_stored_exact=sum(x["cen_exact"] for x in evs),
+                                   centre_at_placement_equals_stored_page=sum(x["cen_page"] for x in evs), level_equals_stored_exact=sum(x["lvl_exact"] for x in evs), level_equals_stored_page=sum(x["lvl_page"] for x in evs),
+                                   level_within_1_tick_page=sum(x["lvl_near"] for x in evs), entry_print_in_tape=sum(x["ent_print"] for x in evs), knots_total=sum(x["n_knots"] for x in evs), knots_max=max([x["n_knots"] for x in evs] or [0]),
+                                   placements_total=sum(x["n_pl"] for x in evs))
         idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo="2026-09-14", hi="2026-11-13", live_hi=None, live_ms=None, note=note,
                    sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS, trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC"), checks=checks)
