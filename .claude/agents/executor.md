@@ -30,3 +30,20 @@ Work rules (preferences item numbers):
 - «X broke» is a hypothesis until reproduced; the cause is our code until independent proof of network (Core 8).
 - Forbidden for you: merge to master, never rebase, retarget; deleting data (a hook refuses a recursive delete under /data/), files outside the brief's scope; commit only your files. No force-push (a hook refuses it).
 - Never run the full `tools/tests` on the PC (20–40 min, it starves the landings; owner 14.12): only the touched module's test files, `pytest -n auto`, in the background; the full suite runs in `tools/land.sh`.
+
+## Result tables (owner 18.12)
+
+Owner, 18.12: «какой ёбаный абсурд что ты результаты даёшь в пнл и ни в каких метриках больше ни шарп, ни просадка, ни макс доход макс убыток, ниче такого. и я уже говорил что все нужно в ПРОЦЕНТАХ!»
+
+Every per-coin result table carries these columns, all in % except the counts. Capital = the coin's max concurrent positions × 500 $, counted across windows.
+- trades (count);
+- net %;
+- gross profit % / gross loss %;
+- max drawdown %;
+- Sharpe (daily returns of the coin's equity);
+- best trade % / worst trade % (of one position);
+- max losses in a row (count);
+- win rate %;
+- MFE % / MAE % (median and worst).
+
+$ only as the last column; a table with PnL in $ alone is not a result.
