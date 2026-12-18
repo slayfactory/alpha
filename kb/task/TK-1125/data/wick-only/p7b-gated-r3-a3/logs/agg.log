@@ -1,0 +1,104 @@
+   phase_ms control                         cell  fills_p7b  fills_p1  equal_fill_by_fill
+0         0      L0    live-nogate-capnone-reoff       1998      1998                True
+1         0      L1  live-gate0.33-capnone-reoff       1357      1357                True
+2       250      L0    live-nogate-capnone-reoff       2073      2073                True
+3       250      L1  live-gate0.33-capnone-reoff       1438      1438                True
+4       500      L0    live-nogate-capnone-reoff       2105      2105                True
+5       500      L1  live-gate0.33-capnone-reoff       1448      1448                True
+6       750      L0    live-nogate-capnone-reoff       2042      2042                True
+7       750      L1  live-gate0.33-capnone-reoff       1428      1428                True
+    phase_ms                                    cell  fills  dd_max    dd_coin  dd_mtm_max dd_mtm_coin  money_pct_L1_same_phase  eps_lt2_exUAI  worst10_loss_pp_exUAI  book_dd_pct
+0          0               live-nogate-capnone-reoff   1998    53.6    UAIUSDT        57.5     UAIUSDT                    110.0             29                   76.9         33.0
+1          0             live-gate0.33-capnone-reoff   1357    13.7    LYNUSDT        19.9     AGTUSDT                    100.0             16                   44.6          9.0
+2          0                live-gate0.33-cap6-reoff   1350    14.1      QUSDT        19.9     AGTUSDT                     95.0             16                   44.6         11.6
+3          0                live-gate0.33-cap4-reoff   1313    14.0    PTBUSDT        17.3     PTBUSDT                     84.8             16                   44.3         14.4
+4          0                live-gate0.33-cap2-reoff   1097    10.6    PTBUSDT        12.0     PTBUSDT                     63.7             13                   32.8         15.8
+5          0        live-gate0.33-cap6-reoff-capdrop   1350    14.1      QUSDT        19.9     AGTUSDT                     95.0             16                   44.6         11.6
+6          0        live-gate0.33-cap4-reoff-capdrop   1311    14.1      QUSDT        17.3     PTBUSDT                     83.9             16                   44.3         14.9
+7          0        live-gate0.33-cap2-reoff-capdrop   1082    10.6    PTBUSDT        12.0     PTBUSDT                     60.7             13                   32.8         16.5
+8          0              live-gate0.33-capnone-reon   1726    13.7    LYNUSDT        20.0    IRYSUSDT                    138.5             18                   45.2          8.4
+9          0                 live-gate0.33-cap6-reon   1716    13.7    LYNUSDT        20.0    IRYSUSDT                    132.0             18                   45.2         10.8
+10         0                 live-gate0.33-cap4-reon   1665    14.1    PTBUSDT        20.0    IRYSUSDT                    118.9             18                   45.1         13.9
+11         0                 live-gate0.33-cap2-reon   1370    10.8    PTBUSDT        14.4    IRYSUSDT                     80.1             14                   33.4         12.7
+12         0    live-gate0.33-capnone-reoff-arm60m1k    113     3.0   ARIAUSDT         6.1     AGTUSDT                     11.8              2                    9.2          4.5
+13         0   live-gate0.33-capnone-reoff-arm180m1k    265     3.0   ARIAUSDT         6.1     AGTUSDT                     30.9              3                   13.7          5.2
+14         0   live-gate0.33-capnone-reoff-arm360m1k    503     4.4    LYNUSDT        19.9     AGTUSDT                     52.7              5                   21.8          4.3
+15         0   live-gate0.33-capnone-reoff-arm720m1k    885     9.0    LYNUSDT        19.9     AGTUSDT                     90.0              9                   26.7          7.0
+16         0  live-gate0.33-capnone-reoff-arm4320m1k   1399    13.7    LYNUSDT        19.9     AGTUSDT                    116.2             16                   44.6          6.8
+17         0  live-gate0.33-capnone-reoff-arm1440m2k    441    13.6    PTBUSDT        19.9     AGTUSDT                     37.7              6                   32.2         10.3
+18         0  live-gate0.33-capnone-reoff-arm1440m3k    149    12.0    PTBUSDT        19.9     AGTUSDT                     12.7              3                   20.4          8.6
+19       250               live-nogate-capnone-reoff   2073    55.3    UAIUSDT        57.5     UAIUSDT                    125.3             21                   67.1         35.3
+20       250             live-gate0.33-capnone-reoff   1438    15.7    PTBUSDT        17.0     PTBUSDT                    100.0             13                   37.1          9.4
+21       250                live-gate0.33-cap6-reoff   1431    15.7    PTBUSDT        17.0     PTBUSDT                     96.7             13                   37.1         10.3
+22       250                live-gate0.33-cap4-reoff   1395    16.2    PTBUSDT        17.1     PTBUSDT                     87.7             13                   37.3         12.9
+23       250                live-gate0.33-cap2-reoff   1167    12.6    PTBUSDT        13.2     PTBUSDT                     52.4             10                   29.7         14.5
+24       250        live-gate0.33-cap6-reoff-capdrop   1431    15.7    PTBUSDT        17.0     PTBUSDT                     96.7             13                   37.1         10.3
+25       250        live-gate0.33-cap4-reoff-capdrop   1394    16.2    PTBUSDT        17.1     PTBUSDT                     87.3             13                   37.3         12.9
+26       250        live-gate0.33-cap2-reoff-capdrop   1136    12.6    PTBUSDT        13.2     PTBUSDT                     50.2             10                   29.7         15.0
+27       250              live-gate0.33-capnone-reon   1854    15.7    PTBUSDT        17.0     PTBUSDT                    117.9             13                   42.1          8.4
+28       250                 live-gate0.33-cap6-reon   1846    15.7    PTBUSDT        17.0     PTBUSDT                    114.2             13                   42.1          9.2
+29       250                 live-gate0.33-cap4-reon   1794    16.2    PTBUSDT        17.1     PTBUSDT                    102.3             13                   40.8         11.6
+30       250                 live-gate0.33-cap2-reon   1447    12.6    PTBUSDT        13.2     PTBUSDT                     59.4             10                   29.9         15.0
+31       250    live-gate0.33-capnone-reoff-arm60m1k    127     2.8      QUSDT         6.1     AGTUSDT                     14.4              1                    9.3          4.2
+32       250   live-gate0.33-capnone-reoff-arm180m1k    274     3.9      QUSDT         6.1     AGTUSDT                     31.7              1                   11.3          6.6
+33       250   live-gate0.33-capnone-reoff-arm360m1k    516     4.7    PTBUSDT        15.6     AGTUSDT                     46.5              3                   18.0          3.6
+34       250   live-gate0.33-capnone-reoff-arm720m1k    926     6.9    UAIUSDT        15.6     AGTUSDT                     83.2              7                   24.0          7.8
+35       250  live-gate0.33-capnone-reoff-arm4320m1k   1492    15.7    PTBUSDT        17.0     PTBUSDT                    114.3             13                   37.1          8.4
+36       250  live-gate0.33-capnone-reoff-arm1440m2k    466    15.7    PTBUSDT        17.0     PTBUSDT                     34.0              6                   30.6          9.1
+37       250  live-gate0.33-capnone-reoff-arm1440m3k    141    11.5    PTBUSDT        15.6     AGTUSDT                      7.0              3                   20.5          7.3
+38       500               live-nogate-capnone-reoff   2105    56.6    UAIUSDT        58.7     UAIUSDT                     83.6             30                   88.4         36.3
+39       500             live-gate0.33-capnone-reoff   1448    14.5      QUSDT        20.4     AGTUSDT                    100.0             15                   43.8          9.6
+40       500                live-gate0.33-cap6-reoff   1440    14.6      QUSDT        20.4     AGTUSDT                     98.4             15                   43.2         10.7
+41       500                live-gate0.33-cap4-reoff   1399    13.7      QUSDT        16.6     AGTUSDT                     93.2             15                   41.7         12.4
+42       500                live-gate0.33-cap2-reoff   1157    10.3    PTBUSDT        11.9     PTBUSDT                     58.4             11                   36.8         17.4
+43       500        live-gate0.33-cap6-reoff-capdrop   1440    14.6      QUSDT        20.4     AGTUSDT                     98.4             15                   43.2         10.7
+44       500        live-gate0.33-cap4-reoff-capdrop   1395    13.7      QUSDT        16.6     AGTUSDT                     92.7             15                   41.7         12.4
+45       500        live-gate0.33-cap2-reoff-capdrop   1131    10.3    PTBUSDT        11.9     PTBUSDT                     54.7             11                   36.7         17.7
+46       500              live-gate0.33-capnone-reon   1914    14.1      QUSDT        20.4     AGTUSDT                    128.8             17                   47.3          8.4
+47       500                 live-gate0.33-cap6-reon   1904    14.1      QUSDT        20.4     AGTUSDT                    124.9             17                   46.8         10.3
+48       500                 live-gate0.33-cap4-reon   1844    13.3      QUSDT        16.6     AGTUSDT                    113.7             17                   45.8         12.3
+49       500                 live-gate0.33-cap2-reon   1492    10.3    PTBUSDT        11.9     PTBUSDT                     70.2             12                   38.1         16.6
+50       500    live-gate0.33-capnone-reoff-arm60m1k    127     1.7    AKEUSDT         8.3     AGTUSDT                     16.5              0                    8.2          2.5
+51       500   live-gate0.33-capnone-reoff-arm180m1k    282     3.1    BTRUSDT         8.3     AGTUSDT                     34.2              1                   13.5          3.0
+52       500   live-gate0.33-capnone-reoff-arm360m1k    535     3.2   IDOLUSDT        20.4     AGTUSDT                     55.6              3                   19.1          3.6
+53       500   live-gate0.33-capnone-reoff-arm720m1k    944     5.1  LIGHTUSDT        20.4     AGTUSDT                     92.4              7                   26.4          5.7
+54       500  live-gate0.33-capnone-reoff-arm4320m1k   1494    14.4      QUSDT        20.4     AGTUSDT                    107.1             15                   43.8          8.8
+55       500  live-gate0.33-capnone-reoff-arm1440m2k    476    13.1    PTBUSDT        20.4     AGTUSDT                     35.0              8                   31.4          8.5
+56       500  live-gate0.33-capnone-reoff-arm1440m3k    153    11.4    PTBUSDT        20.4     AGTUSDT                      6.5              5                   22.6          7.7
+57       750               live-nogate-capnone-reoff   2042    42.5    UAIUSDT        45.4     UAIUSDT                    114.4             29                   74.6         29.4
+58       750             live-gate0.33-capnone-reoff   1428    14.0    PTBUSDT        18.2       QUSDT                    100.0             18                   42.9          8.4
+59       750                live-gate0.33-cap6-reoff   1419    14.8      QUSDT        17.7       QUSDT                     96.3             18                   42.9         10.9
+60       750                live-gate0.33-cap4-reoff   1375    14.4      QUSDT        16.7     AGTUSDT                     88.2             18                   42.7         13.5
+61       750                live-gate0.33-cap2-reoff   1143    10.9    PTBUSDT        12.7     PTBUSDT                     55.7             15                   36.9         15.5
+62       750        live-gate0.33-cap6-reoff-capdrop   1419    14.8      QUSDT        17.7       QUSDT                     96.3             18                   42.9         10.9
+63       750        live-gate0.33-cap4-reoff-capdrop   1373    14.7      QUSDT        16.7     AGTUSDT                     87.4             18                   42.7         13.5
+64       750        live-gate0.33-cap2-reoff-capdrop   1118    10.9    PTBUSDT        12.7     PTBUSDT                     52.2             15                   36.9         16.3
+65       750              live-gate0.33-capnone-reon   1858    14.0    PTBUSDT        17.7       QUSDT                    118.3             20                   46.6          7.9
+66       750                 live-gate0.33-cap6-reon   1847    14.1      QUSDT        16.7     PTBUSDT                    112.2             20                   46.6         10.2
+67       750                 live-gate0.33-cap4-reon   1786    14.2      QUSDT        16.7     AGTUSDT                     99.1             20                   46.4         12.9
+68       750                 live-gate0.33-cap2-reon   1451    10.9      QUSDT        12.7     PTBUSDT                     54.6             17                   41.3         15.0
+69       750    live-gate0.33-capnone-reoff-arm60m1k    126     2.2      QUSDT         6.1     AGTUSDT                     11.9              1                   10.2          3.4
+70       750   live-gate0.33-capnone-reoff-arm180m1k    294     2.5    BTRUSDT         6.1     AGTUSDT                     28.2              2                   14.5          4.9
+71       750   live-gate0.33-capnone-reoff-arm360m1k    541     3.7   IRYSUSDT        16.7     AGTUSDT                     52.3              4                   20.8          3.5
+72       750   live-gate0.33-capnone-reoff-arm720m1k    925     5.9    LYNUSDT        16.7     AGTUSDT                     87.8              9                   29.4          6.0
+73       750  live-gate0.33-capnone-reoff-arm4320m1k   1465    14.0    PTBUSDT        18.1       QUSDT                    108.8             18                   42.9          6.4
+74       750  live-gate0.33-capnone-reoff-arm1440m2k    462    14.0    PTBUSDT        16.7     PTBUSDT                     39.6              7                   29.7         10.2
+75       750  live-gate0.33-capnone-reoff-arm1440m3k    153    12.3    PTBUSDT        16.7     AGTUSDT                      6.0              4                   21.4          8.8
+                                      cell                                                      reading lower_L1_episode_UAI lower_L1_episode_worst money_above_p95_L1           dd_real_by_phase            dd_mtm_by_phase  money_pct_L1_by_phase
+0                 live-gate0.33-cap6-reoff                                                        mixed               1 of 4                 0 of 4             0 of 4  14.1 / 15.7 / 14.6 / 14.8  19.9 / 17.0 / 20.4 / 17.7      95 / 97 / 98 / 96
+1                 live-gate0.33-cap4-reoff                                                        mixed               0 of 4                 0 of 4             0 of 4  14.0 / 16.2 / 13.7 / 14.4  17.3 / 17.1 / 16.6 / 16.7      85 / 88 / 93 / 88
+2                 live-gate0.33-cap2-reoff             BELOW R0'S TAIL, not LOWER than a random refusal               1 of 4                 0 of 4             0 of 4  10.6 / 12.6 / 10.3 / 10.9  12.0 / 13.2 / 11.9 / 12.7      64 / 52 / 58 / 56
+3         live-gate0.33-cap6-reoff-capdrop                                                        mixed               1 of 4                 0 of 4             0 of 4  14.1 / 15.7 / 14.6 / 14.8  19.9 / 17.0 / 20.4 / 17.7      95 / 97 / 98 / 96
+4         live-gate0.33-cap4-reoff-capdrop                                                        mixed               0 of 4                 0 of 4             0 of 4  14.1 / 16.2 / 13.7 / 14.7  17.3 / 17.1 / 16.6 / 16.7      84 / 87 / 93 / 87
+5         live-gate0.33-cap2-reoff-capdrop             BELOW R0'S TAIL, not LOWER than a random refusal               1 of 4                 0 of 4             0 of 4  10.6 / 12.6 / 10.3 / 10.9  12.0 / 13.2 / 11.9 / 12.7      61 / 50 / 55 / 52
+6               live-gate0.33-capnone-reon  no null (more fills than L1): tail not below R0's at 4 of 4              no null                no null            no null  13.7 / 15.7 / 14.1 / 14.0  20.0 / 17.0 / 20.4 / 17.7  139 / 118 / 129 / 118
+7                  live-gate0.33-cap6-reon  no null (more fills than L1): tail not below R0's at 4 of 4              no null                no null            no null  13.7 / 15.7 / 14.1 / 14.1  20.0 / 17.0 / 20.4 / 16.7  132 / 114 / 125 / 112
+8                  live-gate0.33-cap4-reon  no null (more fills than L1): tail not below R0's at 4 of 4              no null                no null            no null  14.1 / 16.2 / 13.3 / 14.2  20.0 / 17.1 / 16.6 / 16.7   119 / 102 / 114 / 99
+9                  live-gate0.33-cap2-reon                no null (more fills than L1): BELOW R0'S TAIL              no null                no null            no null  10.8 / 12.6 / 10.3 / 10.9  14.4 / 13.2 / 11.9 / 12.7      80 / 59 / 70 / 55
+10    live-gate0.33-capnone-reoff-arm60m1k             BELOW R0'S TAIL, not LOWER than a random refusal               0 of 4                 0 of 4             0 of 4      3.0 / 2.8 / 1.7 / 2.2      6.1 / 6.1 / 8.3 / 6.1      12 / 14 / 17 / 12
+11   live-gate0.33-capnone-reoff-arm180m1k             BELOW R0'S TAIL, not LOWER than a random refusal               0 of 4                 0 of 4             1 of 4      3.0 / 3.9 / 3.1 / 2.5      6.1 / 6.1 / 8.3 / 6.1      31 / 32 / 34 / 28
+12   live-gate0.33-capnone-reoff-arm360m1k                                                        mixed               0 of 4                 0 of 4             1 of 4      4.4 / 4.7 / 3.2 / 3.7  19.9 / 15.6 / 20.4 / 16.7      53 / 46 / 56 / 52
+13   live-gate0.33-capnone-reoff-arm720m1k                                              ONLY ADDS MONEY               4 of 4                 0 of 4             4 of 4      9.0 / 6.9 / 5.1 / 5.9  19.9 / 15.6 / 20.4 / 16.7      90 / 83 / 92 / 88
+14  live-gate0.33-capnone-reoff-arm4320m1k  no null (more fills than L1): tail not below R0's at 4 of 4              no null                no null            no null  13.7 / 15.7 / 14.4 / 14.0  19.9 / 17.0 / 20.4 / 18.1  116 / 114 / 107 / 109
+15  live-gate0.33-capnone-reoff-arm1440m2k                                                        mixed               0 of 4                 0 of 4             0 of 4  13.6 / 15.7 / 13.1 / 14.0  19.9 / 17.0 / 20.4 / 16.7      38 / 34 / 35 / 40
+16  live-gate0.33-capnone-reoff-arm1440m3k                                                        mixed               0 of 4                 0 of 4             0 of 4  12.0 / 11.5 / 11.4 / 12.3  19.9 / 15.6 / 20.4 / 16.7         13 / 7 / 7 / 6

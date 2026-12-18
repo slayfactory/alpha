@@ -1,0 +1,4 @@
+WALL p7 phase 250 504 s
+WALL p7 phase 750 507 s
+WALL p7 phase 0 509 s
+WALL p7 phase 500 512 s
