@@ -240,6 +240,8 @@ pub struct PartRead {
     pub rung_on_worst: usize,
     pub stopped_on_worst: usize,
     pub b_hit: bool,
+    /// beside, not the label: the worst coin's own dd under `test` is lower than under `base` (the work of the ladder-off alone, the rung stop already in `base`)
+    pub b_hit_stk: bool,
     pub c: bool,
     pub w5_below: bool,
     /// coins whose own dd under `test` is ≥ 1 pp lower than under `ctrl`
@@ -391,6 +393,7 @@ pub fn read_part(
         a,
         a0: dd_off < dd_ctrl,
         b_hit: a && w_off < w_ctrl,
+        b_hit_stk: a && w_off < w_stk,
         c: c_ok,
         w5_below: n > 0 && nul.get("test_below_p5_w5")? > 0.5,
         worst_coin,
@@ -462,6 +465,9 @@ pub struct Counts {
     pub a0: usize,
     pub b: usize,
     pub b_coins: Vec<String>,
+    pub b_stk: usize,
+    pub b_stk_coins: Vec<String>,
+    pub label_stk: Label,
     pub c: usize,
     pub c_all: usize,
     pub rung: usize,
@@ -479,6 +485,12 @@ pub fn counts(parts: &[PartRead], money_all_p50: &[f64]) -> Counts {
         .filter(|p| p.b_hit)
         .map(|p| p.worst_coin.clone())
         .collect();
+    let coins_stk: BTreeSet<String> = parts
+        .iter()
+        .filter(|p| p.b_hit_stk)
+        .map(|p| p.worst_coin.clone())
+        .collect();
+    let b_stk = coins_stk.len();
     let c_all = parts
         .iter()
         .zip(money_all_p50)
@@ -491,6 +503,9 @@ pub fn counts(parts: &[PartRead], money_all_p50: &[f64]) -> Counts {
         a0,
         b,
         b_coins: coins.into_iter().collect(),
+        b_stk,
+        b_stk_coins: coins_stk.into_iter().collect(),
+        label_stk: label_of(n0, a, b_stk, c),
         c,
         c_all,
         rung,
@@ -655,6 +670,7 @@ pub fn run(runs: &Path, null_csv: &Path, out: &Path, nm: &Names) -> Result<()> {
         cn.label.name(),
         cn.label.words()
     )?;
+    writeln!(md, "Beside, the alternative reading of «falls under `{}`» (not the label; the pre-registered text names no second cell): the worst coin's own dd under `{}` below its dd under `{}`: **b = {}** ({}) → would read **{}**.\n", nm.test, nm.test, nm.base, cn.b_stk, cn.b_stk_coins.join(", "), cn.label_stk.name())?;
     writeln!(md, "Beside (no label of its own): a0 = {} of 8 (dd of `{}` below `{}`); money of ALL coins ≥ the null's all-coin p50 at {} of 8; the rung stop (`how` {}) executed on the worst coin of `{}` at **{} of 8** parts.\n", cn.a0, nm.test, nm.ctrl, cn.c_all, HOW_RUNG, nm.ctrl, cn.rung)?;
     writeln!(md, "## Parts\n")?;
     writeln!(md, "| part | n | dd {c} % (coin) | dd {b} % (coin) | dd {t} % (coin) | null p5 | a | worst coin of {c}: own dd {c} / {b} / {t} % | b-hit | rung stops on it (any stop) | money ex-UAI {t} $ | null p50 | c | a0 | w5 {t} < null p5 | fills kept % |", c = nm.ctrl, b = nm.base, t = nm.test)?;
@@ -740,7 +756,7 @@ pub fn run(runs: &Path, null_csv: &Path, out: &Path, nm: &Names) -> Result<()> {
     fs::write(out.join("reading.md"), &md)?;
     fs::write(out.join("reading.csv"), &csv)?;
     println!(
-        "{{\"stage\":\"reading\",\"a\":{},\"b\":{},\"c\":{},\"n0\":{},\"a0\":{},\"rung_on_worst\":{},\"b_coins\":\"{}\",\"label\":\"{}\"}}",
+        "{{\"stage\":\"reading\",\"a\":{},\"b\":{},\"c\":{},\"n0\":{},\"a0\":{},\"rung_on_worst\":{},\"b_coins\":\"{}\",\"b_stk\":{},\"label_stk\":\"{}\",\"label\":\"{}\"}}",
         cn.a,
         cn.b,
         cn.c,
@@ -748,6 +764,8 @@ pub fn run(runs: &Path, null_csv: &Path, out: &Path, nm: &Names) -> Result<()> {
         cn.a0,
         cn.rung,
         cn.b_coins.join(","),
+        cn.b_stk,
+        cn.label_stk.name(),
         cn.label.name()
     );
     Ok(())

@@ -1274,7 +1274,7 @@ fn reading_part_counts_the_hit_the_coin_and_the_rung_stop() {
     let p = read_part(&spec, &ff, &names, &rows, &m, &nm, &reading_null(10.0)).unwrap();
     assert_eq!(p.n, 1, "3 fills of the base cell, 2 of the test cell");
     assert_eq!(p.added, 0);
-    assert!(p.a && p.a0 && p.c && p.b_hit && p.w5_below);
+    assert!(p.a && p.a0 && p.c && p.b_hit && p.b_hit_stk && p.w5_below);
     assert_eq!(p.worst_coin, "AAAUSDT");
     assert!(
         (p.w_ctrl - 20.0).abs() < 1e-9
@@ -1292,6 +1292,7 @@ fn reading_part_counts_the_hit_the_coin_and_the_rung_stop() {
     let c = super::reading::counts(&[p], &[-90.0]);
     assert_eq!((c.a, c.b, c.c, c.n0, c.rung), (1, 1, 1, 0, 1));
     assert_eq!(c.b_coins, vec!["AAAUSDT".to_string()]);
+    assert_eq!((c.b_stk, c.b_stk_coins.len()), (1, 1));
     // a number that the null prints differently stops the reading
     let e = read_part(&spec, &ff, &names, &rows, &m, &nm, &reading_null(11.0));
     assert!(e.is_err(), "dd of the test cell 10 here, 11 in the null");
