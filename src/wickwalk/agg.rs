@@ -9,13 +9,19 @@
 
 use super::io::FillsFile;
 use super::kernel::POS;
+use super::num::{f64_from_usize, u32_from_f64};
 use anyhow::{bail, Context, Result};
 use std::collections::HashMap;
 use std::path::Path;
 
 pub const ROW_COLS: usize = 13;
 pub const M_COLS: usize = 7;
-const HOW_BASE: [i64; 3] = [0, 1, 3];
+const HOW_BASE: [f64; 3] = [0.0, 1.0, 3.0];
+
+/// `how as i64` is in {0, 1, 3} (the live centre, the taker at the arrival print, the end of the tape): `trunc` is the same cut toward zero and NaN is 0, so a NaN is a base fill.
+fn is_base_how(how: f64) -> bool {
+    how.is_nan() || HOW_BASE.contains(&how.trunc())
+}
 
 /// Read a flat little-endian `f64` matrix with `ncols` columns (the files `walk` writes).
 pub fn read_f64(path: &Path, ncols: usize) -> Result<Vec<Vec<f64>>> {
@@ -30,7 +36,7 @@ pub fn read_f64(path: &Path, ncols: usize) -> Result<Vec<Vec<f64>>> {
     Ok(b.chunks_exact(8 * ncols)
         .map(|r| {
             r.chunks_exact(8)
-                .map(|x| f64::from_le_bytes([x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]]))
+                .filter_map(|x| <[u8; 8]>::try_from(x).ok().map(f64::from_le_bytes))
                 .collect()
         })
         .collect())
@@ -63,7 +69,6 @@ pub fn aggregate(
     for r in &ff.rows {
         cap.entry(r.coin).or_insert(r.cap);
     }
-    let nc = names.len();
     let mut out: Vec<CellAgg> = names
         .iter()
         .map(|n| CellAgg {
@@ -81,37 +86,41 @@ pub fn aggregate(
         })
         .collect();
     for r in rows {
-        let c = r[0] as usize;
-        if c >= nc {
+        let &[cell, _, _, _, _, _, _, _, how, net, ..] = r.as_slice() else {
             continue;
-        }
-        out[c].n_fills += 1;
-        out[c].money_usd += r[9] * 1e-4 * POS;
-        if !HOW_BASE.contains(&(r[8] as i64)) {
-            out[c].n_exit += 1;
+        };
+        let Some(a) = out.get_mut(usize::try_from(u32_from_f64(cell)).unwrap_or(usize::MAX)) else {
+            continue;
+        };
+        a.n_fills += 1;
+        a.money_usd += net * 1e-4 * POS;
+        if !is_base_how(how) {
+            a.n_exit += 1;
         }
     }
     for r in m {
-        let c = r[0] as usize;
-        if c >= nc {
+        let &[cell, coin, dd_mtm, dd_real, ..] = r.as_slice() else {
             continue;
-        }
-        let coin = r[1] as u32;
-        out[c].n_coins += 1;
+        };
+        let Some(a) = out.get_mut(usize::try_from(u32_from_f64(cell)).unwrap_or(usize::MAX)) else {
+            continue;
+        };
+        a.n_coins += 1;
+        let coin = u32_from_f64(coin);
         let k = cap.get(&coin).copied().unwrap_or(0.0);
         if k <= 0.0 {
-            out[c].n_nocap += 1;
+            a.n_nocap += 1;
             continue;
         }
         let sym = ff.syms.get(&coin).cloned().unwrap_or_default();
-        let (dm, dr) = (100.0 * r[2] / k, 100.0 * r[3] / k);
-        if dr > out[c].dd_real_pct {
-            out[c].dd_real_pct = dr;
-            out[c].dd_real_coin = sym.clone();
+        let (dm, dr) = (100.0 * dd_mtm / k, 100.0 * dd_real / k);
+        if dr > a.dd_real_pct {
+            a.dd_real_pct = dr;
+            a.dd_real_coin = sym.clone();
         }
-        if dm > out[c].dd_mtm_pct {
-            out[c].dd_mtm_pct = dm;
-            out[c].dd_mtm_coin = sym;
+        if dm > a.dd_mtm_pct {
+            a.dd_mtm_pct = dm;
+            a.dd_mtm_coin = sym;
         }
     }
     let base = out.get(ctrl).map_or(f64::NAN, |c| c.money_usd);
@@ -136,7 +145,7 @@ pub fn csv_line(c: &CellAgg) -> String {
         c.n_fills,
         c.n_exit,
         if c.n_fills > 0 {
-            100.0 * c.n_exit as f64 / c.n_fills as f64
+            100.0 * f64_from_usize(c.n_exit) / f64_from_usize(c.n_fills)
         } else {
             f64::NAN
         },
