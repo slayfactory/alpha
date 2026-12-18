@@ -16,7 +16,7 @@ use super::nullstat::{
     J_DD_EX, J_EPS_EX, J_MONEY, J_W10_EX, STAT,
 };
 use super::stats::np_sum;
-use super::POS;
+use super::{Month, POS};
 use crate::wickwalk::num::f64_from_usize;
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -31,7 +31,7 @@ pub struct CoinRow {
     pub cap_own: f64,
 }
 
-pub fn per_coin_table(fills: &[Fill], coins: &CoinTable) -> Vec<CoinRow> {
+pub fn per_coin_table(fills: &[Fill], coins: &CoinTable, month: Month) -> Vec<CoinRow> {
     let mut by: BTreeMap<u32, Vec<Fill>> = BTreeMap::new();
     for f in fills {
         by.entry(f.coin).or_default().push(*f);
@@ -39,7 +39,7 @@ pub fn per_coin_table(fills: &[Fill], coins: &CoinTable) -> Vec<CoinRow> {
     let mut rows: Vec<CoinRow> = by
         .into_iter()
         .map(|(id, g)| {
-            let mut m = coin_metrics(&g, true);
+            let mut m = coin_metrics(&g, true, month);
             let cap = coins.cap.get(id as usize).copied().unwrap_or(f64::NAN);
             let f = m.capital / cap;
             let cap_own = m.capital;
@@ -74,8 +74,8 @@ fn argmax_non_nan(v: impl Iterator<Item = (usize, f64)>) -> Option<(usize, f64)>
 }
 
 /// The coin with the largest realised drawdown % (the first of equals, by symbol) of a cell.
-pub fn worst_coin(fills: &[Fill], coins: &CoinTable) -> Option<String> {
-    let t = per_coin_table(fills, coins);
+pub fn worst_coin(fills: &[Fill], coins: &CoinTable, month: Month) -> Option<String> {
+    let t = per_coin_table(fills, coins, month);
     argmax_non_nan(t.iter().enumerate().map(|(i, r)| (i, r.m.max_dd_pct)))
         .and_then(|(i, _)| t.get(i).map(|r| r.sym.clone()))
 }
@@ -114,7 +114,7 @@ fn summary_row(run: &Run, ci: usize, excl: &str) -> Vec<String> {
     let fills: &[Fill] = run.fills.get(ci).map_or(&[], Vec::as_slice);
     let coins = &run.coins;
     let is_excl_coin = |f: &Fill| coins.sym.get(f.coin as usize).is_some_and(|s| s == excl);
-    let t = per_coin_table(fills, coins);
+    let t = per_coin_table(fills, coins, run.month);
     let is_ex = |r: &CoinRow| r.sym == excl;
     let (dd_coin, dd_max) = sym_or_dash(
         argmax_non_nan(t.iter().enumerate().map(|(i, r)| (i, r.m.max_dd_pct))),
@@ -245,7 +245,7 @@ every % is of the coin's ONE capital in $ (coins.tsv, the E1 base's: the most po
 capital        the coin's one capital $; cap_own = the coin's own capital of this cell (the most positions open at one instant x 500 $)
 net_pct        sum of the net $ of the fills / capital x 100 (gross_profit_pct / gross_loss_pct = the winners / the losers, same capital)
 max_dd_pct     the largest fall of the running realised $ (fills in the order of exit, start 0) / capital x 100
-sharpe         mean / std (ddof 1) of the daily returns of the coin's equity (the net $ realised on a GMT+4 day / cap_own, each of the 31 days of the month, a day without a fill = 0), not annualised; sharpe_ann = x sqrt(365)
+sharpe         mean / std (ddof 1) of the daily returns of the coin's equity (the net $ realised on a GMT+4 day / cap_own, each day of the month, a day without a fill = 0), not annualised; sharpe_ann = x sqrt(365)
 best_pct/worst_pct  the best / worst fill in % of its 500 $ position;  win_pct = share of fills with net > 0;  max_losses_row = the longest run of losing fills in the order of exit
 mfe/mae        median and worst of the best / worst price of the position in % of the entry price, before fees
 mtm_dd_pct     the largest drawdown of the equity marked at every 1-s close (the walker's m.f64 dd_mtm_usd) / capital x 100;  float_min_pct = the worst open result at a mark / capital x 100
@@ -263,7 +263,7 @@ pub fn run_metrics(run: &Run, excl: &str, out: &Path) -> Result<()> {
             continue;
         }
         sum_rows.push(summary_row(run, ci, excl));
-        for r in per_coin_table(cell_fills, &run.coins) {
+        for r in per_coin_table(cell_fills, &run.coins, run.month) {
             let mm = run.mtm.get(ci).and_then(|h| h.get(&r.id));
             let m = &r.m;
             coin_rows.push(vec![
@@ -461,7 +461,11 @@ pub fn run_jobs(
             "-" => None,
             "@worst" => worst
                 .entry(r_i)
-                .or_insert_with(|| run.fills.get(r_i).and_then(|f| worst_coin(f, &run.coins)))
+                .or_insert_with(|| {
+                    run.fills
+                        .get(r_i)
+                        .and_then(|f| worst_coin(f, &run.coins, run.month))
+                })
                 .clone(),
             s => Some(s.to_string()),
         };

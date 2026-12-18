@@ -16,6 +16,7 @@ use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, 
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
 use crate::breakout::xgrid::xcols::date_of_day;
+pub use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
@@ -27,8 +28,9 @@ use std::time::Instant;
 pub const WARM: i64 = 7_200_000;
 pub const TIMEOUT: i64 = 600_000;
 pub const LAT: i64 = 4;
-pub const MS0: i64 = 1_791_936_000_000;
-pub const MS1: i64 = 1_794_614_400_000;
+/// The default month of the passes (`--month`): `[MS0, MS1)`; the month of a run is `Month` (`wickwalk::month`).
+pub const MS0: i64 = Month::DEFAULT.ms0;
+pub const MS1: i64 = Month::DEFAULT.ms1;
 pub const OFF: i64 = 172_800;
 pub const T0_MS: i64 = DAY0 * DAY_MS;
 /// The burst window of the ladder of both bases (`wick_h6.S13`: family V, W = 10 s) and the multiples of the unit.
@@ -786,6 +788,7 @@ pub fn run(
     threads: usize,
     only: &[String],
     caps_csv: Option<&Path>,
+    month: Month,
 ) -> Result<()> {
     let t0 = Instant::now();
     let coins = read_ctx(ctx_dir, only)?;
@@ -904,8 +907,8 @@ pub fn run(
             &out_dir.join(format!("fills-{tag}.tsv")),
             &Meta {
                 phase: cfg.phase,
-                ms0: MS0,
-                ms1: MS1,
+                ms0: month.ms0,
+                ms1: month.ms1,
                 off: OFF,
                 lad: &LAD,
                 base: &name,

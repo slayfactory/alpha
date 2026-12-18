@@ -901,3 +901,36 @@ fn agg_table_per_cell() {
     assert!(read_f64(&path, 5).is_err(), "a ragged file is refused");
     let _ = std::fs::remove_file(&path);
 }
+
+/// The month of a pass is `FIRST:LAST` (both days inclusive); the default is the month of the passes before the second one.
+#[test]
+fn month_parses_the_first_and_the_last_day() {
+    use super::month::Month;
+    assert_eq!(
+        Month::parse("2026-10-14:2026-11-13").unwrap(),
+        Month::DEFAULT
+    );
+    assert_eq!(Month::DEFAULT.days(), 31);
+    let b = Month::parse("2026-09-14:2026-10-13").unwrap();
+    assert_eq!(
+        (b.ms0, b.ms1, b.days()),
+        (1_789_344_000_000, 1_791_936_000_000, 30)
+    );
+    assert_eq!(
+        b.ms1,
+        Month::DEFAULT.ms0,
+        "the second month ends where the first begins"
+    );
+    assert_eq!(Month::parse("2024-02-01:2024-02-29").unwrap().days(), 29);
+    assert!(Month::parse("2026-10-14").is_err(), "no colon");
+    assert!(
+        Month::parse("2026-11-13:2026-10-14").is_err(),
+        "last before first"
+    );
+    assert!(Month::parse("2026-02-30:2026-03-05").is_err(), "not a date");
+    assert!(
+        Month::parse("2026-01-01:2026-12-31").is_err(),
+        "more than 62 days"
+    );
+    assert!((b.ms0_f() - 1_789_344_000_000.0).abs() < 0.5);
+}

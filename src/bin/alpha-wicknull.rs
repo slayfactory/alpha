@@ -1,10 +1,11 @@
 //! TK-1125: the wick nulls and the per-coin metrics (`alpha::wicknull`).
-//! `alpha-wicknull metrics (--in DIR | --walk DIR --fills F.tsv | --walks MANIFEST [--extra DIR --extra-cells a,b]) --out DIR [--excl UAIUSDT]` — the per-coin table and the per-cell summary of every cell, in % of the coin's one capital.
+//! `alpha-wicknull metrics (--in DIR | --walk DIR --fills F.tsv | --walks MANIFEST [--extra DIR --extra-cells a,b]) --out DIR [--excl UAIUSDT]`; every input takes `[--month 2026-10-14:2026-11-13]` (FIRST:LAST, UTC days, both inclusive) — the per-coin table and the per-cell summary of every cell, in % of the coin's one capital.
 //! `alpha-wicknull null (--in DIR | --walk DIR --fills F.tsv) --jobs JOBS.tsv --out DIR [--ndraw 1000] [--seed 7] [--threads N]` — the nulls, the money-matched nulls and the «lower at k of n phases» verdicts of a jobs file.
 //! The flat formats: `src/wicknull/io.rs`, `src/wicknull/run.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_null_export.py`, `wick_null_compare.py`.
 
 use alpha::wicknull::io::{add_extra, read_jobs, read_nullin, read_walk, read_walks, Run};
 use alpha::wicknull::run::{run_jobs, run_metrics, write_null_out};
+use alpha::wicknull::Month;
 use anyhow::{bail, Result};
 use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
@@ -39,14 +40,17 @@ struct Input {
     extra: Option<PathBuf>,
     #[arg(long, requires = "extra")]
     extra_cells: Option<String>,
+    /// the month of the pass, FIRST:LAST (UTC days, both inclusive): a fill counts when its entry lies in it; the daily returns of the Sharpe are the days of it
+    #[arg(long, default_value = "2026-10-14:2026-11-13", value_parser = Month::parse)]
+    month: Month,
 }
 
 impl Input {
     fn load(&self) -> Result<Run> {
         let mut run = match (&self.input, &self.walk, &self.fills, &self.walks) {
-            (Some(d), None, None, None) => read_nullin(d)?,
-            (None, Some(d), Some(f), None) => read_walk(d, f)?,
-            (None, None, None, Some(m)) => read_walks(m)?,
+            (Some(d), None, None, None) => read_nullin(d, self.month)?,
+            (None, Some(d), Some(f), None) => read_walk(d, f, self.month)?,
+            (None, None, None, Some(m)) => read_walks(m, self.month)?,
             _ => bail!(
                 "give either --in DIR, or --walk DIR together with --fills F.tsv, or --walks MANIFEST"
             ),

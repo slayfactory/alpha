@@ -6,7 +6,7 @@
 //!   * 128 RUN cells (floor and gate inside the engine) are walked, each with its own one-price ledger carried across the coin's windows.
 //!
 //! The 1-s closes of the window are built once and every cell adds its fills' marks to its coin series (`marks`); the realised metrics and the drawdowns are written per (phase, cell, coin).
-//! Cells are named as the stored R2 tables name them (`grid W60 f2 a0.33@5/30`, `grid RUN W60-f2-a0.33@5/30`). Month cut as the stored tables: a fill counts when its ENTRY lies in `[MS0, MS1)`.
+//! Cells are named as the stored R2 tables name them (`grid W60 f2 a0.33@5/30`, `grid RUN W60-f2-a0.33@5/30`). Month cut as the stored tables: a fill counts when its ENTRY lies in the month `[ms0, ms1)` (`--month`, default 2026-10-14 .. 2026-11-13).
 
 use super::cell::{
     cell_name, floor_name, gate_name, grid_gates, Cell, Floor, Gate, GRID_FLOORS, GRID_W, SHP,
@@ -15,7 +15,7 @@ use super::engine::{gen, Fill, Ledger, Params};
 use super::io::{ff, read_ctx, CoinCtx};
 use super::marks::{realised, Closes, MarkFill, Realised, SeriesAcc, SeriesOut};
 use super::run::{
-    coin_weight, phase_arrays, share_of, FeatCache, Prof, TapeWin, ARM0, LAD, LAT, MS0, MS1, OFF,
+    coin_weight, phase_arrays, share_of, FeatCache, Month, Prof, TapeWin, ARM0, LAD, LAT, OFF,
     TIMEOUT, WARM,
 };
 use super::scan::{next_armed, Scan};
@@ -168,7 +168,13 @@ pub struct CoinGrid {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) -> CoinGrid {
+pub fn run_coin_grid(
+    ctx: &CoinCtx,
+    root: &Path,
+    plan: &Plan,
+    phases: &[i64],
+    month: Month,
+) -> CoinGrid {
     let np = plan.passes.len();
     let nc = plan.cells.len();
     let mut tape = CoinTape::new(root, &ctx.sym);
@@ -392,7 +398,7 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                     continue;
                 };
                 for (k, f) in fl.iter().enumerate() {
-                    if f.t_in < MS0 || f.t_in >= MS1 {
+                    if f.t_in < month.ms0 || f.t_in >= month.ms1 {
                         continue;
                     }
                     if oc.flag != Gate::None {
@@ -404,13 +410,13 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                         }
                     }
                     cs.fills.push((f.t_in, f.t_out, f.net));
-                    let cl = closes.get_or_insert_with(|| Closes::of(&tw.t, &tw.p, MS0));
+                    let cl = closes.get_or_insert_with(|| Closes::of(&tw.t, &tw.p, month.ms0));
                     cs.acc.add(
                         cl,
                         OFF,
                         &MarkFill {
-                            s_in: (f.t_in - MS0).div_euclid(1000),
-                            s_out: (f.t_out - MS0).div_euclid(1000),
+                            s_in: (f.t_in - month.ms0).div_euclid(1000),
+                            s_out: (f.t_out - month.ms0).div_euclid(1000),
                             sd: f.sd,
                             pin: f.p_in,
                             net_bps: f.net,
@@ -420,7 +426,7 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
             }
             // every second before the next window's start is final
             let next_d = min_future_d.get(wi + 1).copied().unwrap_or(i64::MAX);
-            let lim = next_d.saturating_sub(MS0).div_euclid(1000) + OFF;
+            let lim = next_d.saturating_sub(month.ms0).div_euclid(1000) + OFF;
             if next_d != i64::MAX {
                 for c in st.get_mut(phi).into_iter().flatten() {
                     c.acc.finalise_before(lim);
@@ -461,6 +467,7 @@ pub fn run_grid(
     phases: &[i64],
     threads: usize,
     only: &[String],
+    month: Month,
 ) -> Result<()> {
     let t0 = Instant::now();
     let coins = read_ctx(ctx_dir, only)?;
@@ -497,7 +504,7 @@ pub fn run_grid(
                 let Some(coin) = coins.get(i) else {
                     break;
                 };
-                let o = run_coin_grid(coin, root, &plan, phases);
+                let o = run_coin_grid(coin, root, &plan, phases, month);
                 if let Ok(mut g) = done.lock() {
                     g.push((i, o));
                     eprintln!(

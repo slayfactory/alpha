@@ -9,7 +9,7 @@ use super::rng::{seed_sequence_state, Pcg64};
 use super::run::strip_phase;
 use super::run::{run_jobs, run_metrics};
 use super::stats::{np_sum, percentile};
-use super::MS0;
+use super::{Month, MS0};
 
 fn close(a: f64, b: f64, what: &str) {
     let tol = 1e-12 * a.abs().max(b.abs()).max(1.0);
@@ -119,7 +119,7 @@ fn numpy_sum_and_percentile() {
 fn coin_metrics_equal_python() {
     let (v, _) = fixture();
     let g: Vec<Fill> = v.iter().copied().filter(|f| f.coin == 0).collect();
-    let m = coin_metrics(&g, true);
+    let m = coin_metrics(&g, true, Month::DEFAULT);
     assert_eq!(m.trades, 60);
     close(m.net_pct, -5.025, "net_pct");
     close(m.gross_profit_pct, 15.3375, "gross_profit_pct");
@@ -137,7 +137,7 @@ fn coin_metrics_equal_python() {
     close(m.mae_worst_pct, -1.925, "mae_worst_pct");
     close(m.capital, 1000.0, "capital");
     close(m.net_usd, -50.25, "net_usd");
-    let none = coin_metrics(&[], true);
+    let none = coin_metrics(&[], true, Month::DEFAULT);
     assert_eq!(none.trades, 0);
     assert!(none.net_pct.is_nan());
 }
@@ -488,7 +488,7 @@ fn money_matched_q_and_verdict_flags() {
         "coin\tsym\tcapital\tcap_src\n0\tAAAUSDT\t1500\tbase\n1\tBBBUSDT\t2000\tbase\n2\tUAIUSDT\t1000\tbase\n",
     )
     .unwrap();
-    let run = read_nullin(&dir).unwrap();
+    let run = read_nullin(&dir, Month::DEFAULT).unwrap();
     assert_eq!(run.fills[0].len(), 180);
     let jobs = vec![
         job("0", "winners", "base", "UAIUSDT", "share", "episode,fill"),
@@ -561,6 +561,7 @@ fn absorb_matches_coins_by_symbol() {
             fills: Vec::new(),
             mtm: Vec::new(),
             coins,
+            month: Month::DEFAULT,
         };
         for _ in names {
             let mut f = fills.clone();
