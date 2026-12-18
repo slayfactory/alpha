@@ -4,7 +4,7 @@
 use super::cache::{self, WinCache};
 use super::io::{read_cells, read_fills, write_f64, Cell, FillRow, FillsFile};
 use super::kernel::{
-    centre_tau, deepest_rung, grid_filter, stack_walk, tick_round, Fill, Window, STEP,
+    centre_tau, deepest_rung, grid_filter, stack_walk_off, tick_round, Fill, Window, P_OFFD, STEP,
 };
 use super::mtm::mtm_add;
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
@@ -28,7 +28,7 @@ pub const LAT: i64 = 4;
 type Key = (i64, i64);
 
 /// The windows of every coin: coin -> (D, src) -> the rows of the fills file of that window.
-fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
+pub(super) fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
     let mut g: BTreeMap<u32, BTreeMap<Key, Vec<usize>>> = BTreeMap::new();
     for (i, r) in f.rows.iter().enumerate() {
         g.entry(r.coin)
@@ -40,7 +40,7 @@ fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
     g
 }
 
-fn threads_of(n: usize, work: usize) -> usize {
+pub(super) fn threads_of(n: usize, work: usize) -> usize {
     n.clamp(1, work.max(1))
 }
 
@@ -198,16 +198,22 @@ fn cache_coin(
 }
 
 /// One window prepared for the walk: the fills (indices relative to the cached tail), their NATR, the deepest rungs, the absolute entry index.
-struct Prep<'a> {
-    w: &'a WinCache,
-    fills: Vec<Fill>,
-    natf: Vec<f64>,
-    rg: Vec<[f64; 2]>,
-    ie_abs: Vec<f64>,
-    src: f64,
+#[derive(Clone)]
+pub(super) struct Prep<'a> {
+    pub(super) w: &'a WinCache,
+    pub(super) fills: Vec<Fill>,
+    pub(super) natf: Vec<f64>,
+    pub(super) rg: Vec<[f64; 2]>,
+    pub(super) ie_abs: Vec<f64>,
+    pub(super) src: f64,
 }
 
-fn prepare<'a>(w: &'a WinCache, rows: &[&FillRow], lad: &[f64], maxm: f64) -> Result<Prep<'a>> {
+pub(super) fn prepare<'a>(
+    w: &'a WinCache,
+    rows: &[&FillRow],
+    lad: &[f64],
+    maxm: f64,
+) -> Result<Prep<'a>> {
     let mut rs: Vec<&FillRow> = rows.to_vec();
     rs.sort_by_key(|r| r.ie); // stable
     let tick = w.tick;
@@ -263,7 +269,7 @@ pub struct WalkOut {
 }
 
 /// Walk the cells over the cached windows of one coin.
-fn walk_coin(
+pub(super) fn walk_coin(
     coin: u32,
     preps: &[Prep],
     cells: &[Cell],
@@ -281,6 +287,8 @@ fn walk_coin(
     for (ci, cell) in cells.iter().enumerate() {
         let (mut lo, mut hi) = (usize::MAX, 0usize);
         let (mut nmarks, mut nfill) = (0usize, 0usize);
+        let offd = cell.par[P_OFFD];
+        let mut prev_off: Vec<f64> = Vec::new(); // the exit times of the stops that executed in the coin's earlier windows (ladder off for `offd` ms after each)
         for pr in preps {
             let w = pr.w;
             let nc = pr.fills.len();
@@ -308,14 +316,54 @@ fn walk_coin(
                 &nat
             };
             let mut x = vec![[0.0f64; 8]; nc];
-            stack_walk(&win, &pr.fills, natf, cap, &cell.par, Some(&pr.rg), &mut x);
-            let (nm, l, h) = mtm_add(&w.t, &w.p, ms0, off, &pr.fills, &x, ser_u, ser_s);
+            // a stop whose off time ended before this window began blocks nothing
+            let tin: Vec<f64> = if offd > 0.0 {
+                prev_off
+                    .iter()
+                    .copied()
+                    .filter(|&o| o + offd > w.d)
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let mut new_off = Vec::new();
+            stack_walk_off(
+                &win,
+                &pr.fills,
+                natf,
+                cap,
+                &cell.par,
+                Some(&pr.rg),
+                &tin,
+                &mut new_off,
+                &mut x,
+            );
+            if offd > 0.0 {
+                prev_off = tin;
+                prev_off.extend(new_off);
+            }
+            // a fill that the ladder-off time drops never happens (its row starts with -1): it is no row of the cell
+            let dropped = |r: &[f64; 8]| r[0] < 0.0;
+            let kept: (Vec<Fill>, Vec<[f64; 8]>);
+            let (kf, kx): (&[Fill], &[[f64; 8]]) = if offd == 0.0 {
+                (&pr.fills, &x)
+            } else {
+                kept = pr
+                    .fills
+                    .iter()
+                    .zip(&x)
+                    .filter(|(_, r)| !dropped(r))
+                    .map(|(f, r)| (*f, *r))
+                    .unzip();
+                (&kept.0, &kept.1)
+            };
+            let (nm, l, h) = mtm_add(&w.t, &w.p, ms0, off, kf, kx, ser_u, ser_s);
             nmarks += nm;
-            nfill += nc;
+            nfill += kf.len();
             lo = lo.min(l);
             hi = hi.max(h);
             let k0 = f64_from_usize(w.k0);
-            for (ie_abs, r) in pr.ie_abs.iter().zip(&x) {
+            for (ie_abs, r) in pr.ie_abs.iter().zip(&x).filter(|(_, r)| !dropped(r)) {
                 let mut row = Vec::with_capacity(13);
                 row.extend_from_slice(&[f64_from_usize(ci), f64::from(coin), w.d, pr.src, *ie_abs]);
                 row.extend_from_slice(r);

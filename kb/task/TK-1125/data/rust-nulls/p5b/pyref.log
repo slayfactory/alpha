@@ -1,0 +1,11 @@
+STEP /data/tk592/venv/bin/python wick_null_pyref.py /data/tk1125/wick-p5b /data/tk1125/p7b-root /data/tk1125/p5b-in
+WALL 177.0 s (loading included; 8 jobs, 8 processes)
+null seconds ph0 W10s10: 161.7
+null seconds ph0 r0: 153.1
+null seconds ph250 W10s10: 152.0
+null seconds ph250 r0: 153.2
+null seconds ph500 W10s10: 160.5
+null seconds ph500 r0: 156.5
+null seconds ph750 W10s10: 155.4
+null seconds ph750 r0: 151.8
+STEP-WALL wall=178.415 s user=1335.044 s sys=9.813 s

@@ -1,0 +1,9 @@
+cores 8 load 3.76 3.80 4.35
+m.f64: 44144 rows, 6408 rows of coins without fills left out
+p5b: cells 716 jobs 1424
+STEP-WALL /data/tk592/venv/bin/python wick_null_export.py p5b /data/tk1125/wick-p5b /data/tk1125/p7b-root /data/tk1125/p5b-in/capi wall=116.03 s rc=0
+m.f64: 4332 rows, 1064 rows of coins without fills left out
+STEP-WALL /data/tk592/venv/bin/python wick_null_export.py p7b /data/tk1125/wick-p7b /data/tk1125/wick-p1a /data/tk1125/p7b-root /d wall=4.79 s rc=0
+m.f64: 9744 rows, 2152 rows of coins without fills left out
+STEP-WALL /data/tk592/venv/bin/python wick_null_export.py p9 /data/tk1125/wick-p9 /data/tk1125/wick-p7b /data/tk1125/wick-r6 /data wall=18.94 s rc=0
+DONE 2026-12-18T12:14:40Z

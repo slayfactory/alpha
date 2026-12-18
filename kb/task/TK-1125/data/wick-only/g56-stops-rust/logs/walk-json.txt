@@ -1,0 +1,16 @@
+{"stage":"walk","cells":47,"coins":54,"windows":494,"fill_rows":59816,"threads":3,"read_s":12.31,"walk_s":19.16,"wall_s":31.46}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r3-ph0.tsv --cache /data/tk1125/wickwalk/cache/r3-ph0.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r3-ph0 --threads 3 rc=0 31.7 s
+{"stage":"walk","cells":47,"coins":55,"windows":520,"fill_rows":66535,"threads":3,"read_s":8.72,"walk_s":21.07,"wall_s":29.79}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r2-ph0.tsv --cache /data/tk1125/wickwalk/cache/r2-ph0.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r2-ph0 --threads 3 rc=0 30.0 s
+{"stage":"walk","cells":47,"coins":52,"windows":509,"fill_rows":63349,"threads":3,"read_s":6.16,"walk_s":19.49,"wall_s":25.65}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r3-ph250.tsv --cache /data/tk1125/wickwalk/cache/r3-ph250.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r3-ph250 --threads 3 rc=0 25.9 s
+{"stage":"walk","cells":47,"coins":53,"windows":533,"fill_rows":69709,"threads":3,"read_s":10.08,"walk_s":18.89,"wall_s":28.97}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r2-ph250.tsv --cache /data/tk1125/wickwalk/cache/r2-ph250.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r2-ph250 --threads 3 rc=0 29.1 s
+{"stage":"walk","cells":47,"coins":54,"windows":505,"fill_rows":64159,"threads":3,"read_s":6.88,"walk_s":18.15,"wall_s":25.03}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r3-ph500.tsv --cache /data/tk1125/wickwalk/cache/r3-ph500.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r3-ph500 --threads 3 rc=0 25.2 s
+{"stage":"walk","cells":47,"coins":54,"windows":528,"fill_rows":70474,"threads":3,"read_s":8.78,"walk_s":19.80,"wall_s":28.58}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r2-ph500.tsv --cache /data/tk1125/wickwalk/cache/r2-ph500.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r2-ph500 --threads 3 rc=0 28.8 s
+{"stage":"walk","cells":47,"coins":53,"windows":502,"fill_rows":63212,"threads":3,"read_s":7.66,"walk_s":19.33,"wall_s":26.99}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r3-ph750.tsv --cache /data/tk1125/wickwalk/cache/r3-ph750.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r3-ph750 --threads 3 rc=0 27.1 s
+{"stage":"walk","cells":47,"coins":53,"windows":531,"fill_rows":69015,"threads":3,"read_s":7.45,"walk_s":25.19,"wall_s":32.64}
+WALL /data/tk1125/wickwalk/alpha-wick-g56 walk --fills /data/tk1125/wickwalk/in/fills-r2-ph750.tsv --cache /data/tk1125/wickwalk/cache/r2-ph750.bin --cells /data/tk1125/wickwalk/g56/cells-g56.tsv --out /data/tk1125/wickwalk/g56/out/g56-r2-ph750 --threads 3 rc=0 32.8 s

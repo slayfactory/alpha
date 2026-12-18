@@ -238,6 +238,588 @@ fn cache_round_trip() {
     assert!(x.sg[0].is_nan() && x.sg[1] == 0.5);
 }
 
+// ---- TK-1125 gap rows 5 / 6: the ladder off at a stop, the resting stop order, the stop AT the rung, the farthest stop of the open fills ----
+
+fn long_fill(ie: usize) -> Fill {
+    Fill {
+        sd: 1.0,
+        ie,
+        ep: 100.0,
+        level: 100.0,
+        tgt: 110.0,
+        sec: 0,
+    }
+}
+
+/// 100 ms prints; the price 100 until print 99, then `lo` (a fall through every stop level).
+fn fall_tape(n: usize, lo: f64) -> (Vec<i64>, Vec<f64>) {
+    let t: Vec<i64> = (0..n as i64).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let p: Vec<f64> = (0..n).map(|i| if i < 100 { 100.0 } else { lo }).collect();
+    (t, p)
+}
+
+fn walk1(
+    t: &[i64],
+    p: &[f64],
+    fills: &[Fill],
+    cap: f64,
+    par: &[f64; NPAR],
+    rg: Option<&[[f64; 2]]>,
+    off_in: &[f64],
+) -> (Vec<[f64; 8]>, Vec<f64>) {
+    let gcx = vec![110.0; 100];
+    let mut x = vec![[0.0; 8]; fills.len()];
+    let mut off_out = Vec::new();
+    stack_walk_off(
+        &simple_window(t, p, &gcx),
+        fills,
+        &vec![f64::NAN; fills.len()],
+        cap,
+        par,
+        rg,
+        off_in,
+        &mut off_out,
+        &mut x,
+    );
+    (x, off_out)
+}
+
+#[test]
+fn resting_stop_in_percent_fills_at_the_level_at_the_crossing_print() {
+    let (t, p) = fall_tape(400, 98.9);
+    let mut par = [0.0; NPAR];
+    par[P_STOPPX] = 1.0;
+    par[P_REST] = 1.0;
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 0.0, &par, None, &[]);
+    assert_eq!(x[0][3], 9.0);
+    assert_eq!(
+        x[0][0], 100.0,
+        "the crossing print is the exit, no order delay"
+    );
+    assert_eq!(
+        x[0][2], 99.0,
+        "AT the stop level (100 - 1 %), not at the print 98.9"
+    );
+    let want = (99.0 - 100.0) / 100.0 * 1e4 - MK - TK;
+    assert!((x[0][4] - want).abs() < 1e-9, "net {} vs {want}", x[0][4]);
+    par[P_REST] = 0.0;
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 0.0, &par, None, &[]);
+    assert_eq!(
+        (x[0][0], x[0][2]),
+        (101.0, 98.9),
+        "the taker 4 ms after, at the print"
+    );
+}
+
+#[test]
+fn resting_stack_stop_in_percent_of_the_capital_is_the_same_level() {
+    // 500 $ at 100: 5 units; a stop at 0.5 % of a 1 000 $ capital = 5 $ = a fall of 1.0 -> 99.0
+    let (t, p) = fall_tape(400, 98.9);
+    let mut par = [0.0; NPAR];
+    par[P_STOPCAP] = 0.5;
+    par[P_REST] = 1.0;
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 1000.0, &par, None, &[]);
+    assert_eq!((x[0][3], x[0][0]), (8.0, 100.0));
+    assert!((x[0][2] - 99.0).abs() < 1e-9, "level {}", x[0][2]);
+}
+
+#[test]
+fn rung_stop_at_the_rung_needs_rgon() {
+    let (t, p) = fall_tape(400, 98.9);
+    let rg = [[99.0, 1.0]];
+    let mut par = [0.0; NPAR];
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 0.0, &par, Some(&rg), &[]);
+    assert_eq!(
+        x[0][3], 3.0,
+        "k = 0 without rgon is not armed: the end of the tape"
+    );
+    par[P_RGON] = 1.0;
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 0.0, &par, Some(&rg), &[]);
+    assert_eq!((x[0][3], x[0][0], x[0][2]), (19.0, 101.0, 98.9));
+    par[P_REST] = 1.0;
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 0.0, &par, Some(&rg), &[]);
+    assert_eq!((x[0][3], x[0][0], x[0][2]), (19.0, 100.0, 99.0));
+    par[P_RGON] = 0.0;
+    par[P_RGK] = 0.1; // 0.1 x its distance 1.0 beyond the rung: 98.9
+    par[P_REST] = 0.0;
+    let (x, _) = walk1(&t, &p, &[long_fill(50)], 0.0, &par, Some(&rg), &[]);
+    assert_eq!((x[0][3], x[0][0]), (19.0, 101.0), "98.9 <= 99.0 - 0.1");
+}
+
+#[test]
+fn farthest_stop_waits_for_every_open_leg() {
+    // two fills, the stop levels 99.0 and 98.0; the price falls to 98.5 (print 100), then to 97.9 (print 200)
+    let n = 400;
+    let t: Vec<i64> = (0..n as i64).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let p: Vec<f64> = (0..n)
+        .map(|i| {
+            if i < 100 {
+                100.0
+            } else if i < 200 {
+                98.5
+            } else {
+                97.9
+            }
+        })
+        .collect();
+    let rg = [[99.0, 1.0], [98.0, 2.0]];
+    let fills = [long_fill(50), long_fill(60)];
+    let mut par = [0.0; NPAR];
+    par[P_RGON] = 1.0;
+    par[P_REST] = 1.0;
+    let (x, _) = walk1(&t, &p, &fills, 0.0, &par, Some(&rg), &[]);
+    assert_eq!(
+        (x[0][0], x[0][2], x[1][0], x[1][2]),
+        (100.0, 99.0, 100.0, 99.0),
+        "nearest: the first level crossed"
+    );
+    par[P_RGFAR] = 1.0;
+    let (x, _) = walk1(&t, &p, &fills, 0.0, &par, Some(&rg), &[]);
+    assert_eq!(
+        (x[0][0], x[0][2], x[1][0], x[1][2]),
+        (200.0, 98.0, 200.0, 98.0),
+        "farthest: every level crossed"
+    );
+    par[P_REST] = 0.0;
+    let (x, _) = walk1(&t, &p, &fills, 0.0, &par, Some(&rg), &[]);
+    assert_eq!(
+        (x[0][0], x[0][2], x[0][3]),
+        (201.0, 97.9, 19.0),
+        "farthest, taker after"
+    );
+}
+
+#[test]
+fn ladder_off_drops_the_fills_after_a_stop_that_executes() {
+    // fill 0 is stopped at print 101 (taker); fill 1 enters at print 300, 19.9 s later
+    let (t, p) = fall_tape(400, 98.9);
+    let fills = [long_fill(50), long_fill(300)];
+    let mut par = [0.0; NPAR];
+    par[P_STOPPX] = 1.0;
+    let (x, o) = walk1(&t, &p, &fills, 0.0, &par, None, &[]);
+    assert_eq!(
+        (x[1][0] >= 0.0, o.len()),
+        (true, 0),
+        "ladder on: fill 1 happens"
+    );
+    par[P_OFFD] = -1.0;
+    let (x, o) = walk1(&t, &p, &fills, 0.0, &par, None, &[]);
+    assert_eq!(x[0][3], 9.0);
+    assert_eq!(
+        x[1],
+        [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0],
+        "off for the rest of the window"
+    );
+    assert!(
+        o.is_empty(),
+        "the rest of the window carries nothing to the next one"
+    );
+    par[P_OFFD] = 5000.0; // 5 s after the stop's exit print 101: fill 1 at 300 is later
+    let (x, o) = walk1(&t, &p, &fills, 0.0, &par, None, &[]);
+    assert!(x[1][0] >= 0.0, "5 s have passed");
+    assert_eq!(
+        o,
+        vec![t[101] as f64, t[302] as f64],
+        "both stops executed (fill 1 is stopped at print 302)"
+    );
+    par[P_OFFD] = 30_000.0;
+    let (x, _) = walk1(&t, &p, &fills, 0.0, &par, None, &[]);
+    assert_eq!(x[1][0], -1.0, "30 s after the stop covers print 300");
+    par[P_REST] = 1.0;
+    let (x, o) = walk1(&t, &p, &fills, 0.0, &par, None, &[]);
+    assert_eq!(
+        (x[1][0], o),
+        (-1.0, vec![t[100] as f64]),
+        "a resting stop switches it off at its own print"
+    );
+}
+
+#[test]
+fn ladder_off_is_carried_into_the_next_window_and_a_take_does_not_switch_it_off() {
+    let t: Vec<i64> = (0..400i64).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let p = vec![100.0; 400];
+    let mut par = [0.0; NPAR];
+    par[P_OFFD] = 1_000_000.0;
+    // an earlier window's stop executed 10 s before print 300 -> the fill at 300 never happens
+    let (x, _) = walk1(
+        &t,
+        &p,
+        &[long_fill(300)],
+        0.0,
+        &par,
+        None,
+        &[t[300] as f64 - 10_000.0],
+    );
+    assert_eq!(x[0][0], -1.0);
+    // an earlier stop whose off time ended before: the fill happens
+    let (x, _) = walk1(
+        &t,
+        &p,
+        &[long_fill(300)],
+        0.0,
+        &par,
+        None,
+        &[t[300] as f64 - 2_000_000.0],
+    );
+    assert!(x[0][0] >= 0.0);
+    // a maker exit at the centre is no stop: the second fill still happens with the ladder off after a stop
+    let mut p2 = vec![100.0; 400];
+    for v in p2.iter_mut().skip(100) {
+        *v = 110.5;
+    }
+    par[P_OFFD] = -1.0;
+    let (x, o) = walk1(
+        &t,
+        &p2,
+        &[long_fill(50), long_fill(300)],
+        0.0,
+        &par,
+        None,
+        &[],
+    );
+    assert_eq!(x[0][3], 0.0);
+    assert!(x[1][0] >= 0.0 && o.is_empty());
+}
+
+#[test]
+fn legacy_cells_rows_are_padded_with_zeros() {
+    use super::io::read_cells;
+    let dir = std::env::temp_dir().join(format!("wickwalk-cells-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("cells.tsv");
+    let legacy = format!("old\t0.0\t0\t{}\n", vec!["0.5"; NPAR_LEGACY].join("\t"));
+    let new = format!("new\t0.0\t0\t{}\n", vec!["0.25"; NPAR].join("\t"));
+    std::fs::write(&f, format!("# c\n{legacy}{new}")).unwrap();
+    let c = read_cells(&f).unwrap();
+    assert_eq!((c[0].par[NPAR_LEGACY - 1], c[0].par[P_OFFD]), (0.5, 0.0));
+    assert_eq!((c[1].par[P_OFFD], c[1].par[P_RGFAR]), (0.25, 0.25));
+    std::fs::write(&f, "bad\t0.0\t0\t1.0\n").unwrap();
+    assert!(read_cells(&f).is_err());
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn tables_ratios_have_the_named_denominators() {
+    use super::io::{FillRow, FillsFile};
+    use super::tables::{aggregate, RunSpec};
+    use std::collections::HashMap;
+    let row = |coin: u32, cap: f64| FillRow {
+        coin,
+        d: 0.0,
+        wend: 0.0,
+        src: 0.0,
+        rung: 0.0,
+        sd: 1.0,
+        ie: 0,
+        p_in: 1.0,
+        level: 1.0,
+        centre: 1.0,
+        unit: 1.0,
+        sec: 0,
+        natf: f64::NAN,
+        cap,
+    };
+    let ff = FillsFile {
+        meta: HashMap::new(),
+        syms: HashMap::from([(0, "AAAUSDT".to_string()), (1, "UAIUSDT".to_string())]),
+        rows: vec![
+            row(0, 1000.0),
+            row(0, 1000.0),
+            row(1, 2000.0),
+            row(1, 2000.0),
+        ],
+    };
+    let spec = RunSpec {
+        label: "r".into(),
+        base: "b".into(),
+        phase_ms: 0,
+        fills: String::new(),
+        dir: String::new(),
+    };
+    // cell 0 = the base: nets 100, 200 bps on AAA, -400, 0 on UAI; cell 1 = a stop: AAA 100, -100 (one fill stopped), UAI 0, 0
+    let r = |c: f64, coin: f64, how: f64, net: f64| {
+        vec![
+            c, coin, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, how, net, 0.0, 0.0, 0.0,
+        ]
+    };
+    let rows = vec![
+        r(0.0, 0.0, 0.0, 100.0),
+        r(0.0, 0.0, 0.0, 200.0),
+        r(0.0, 1.0, 0.0, -400.0),
+        r(0.0, 1.0, 0.0, 0.0),
+        r(1.0, 0.0, 0.0, 100.0),
+        r(1.0, 0.0, 9.0, -100.0),
+        r(1.0, 1.0, 0.0, 0.0),
+    ];
+    let m = vec![
+        vec![0.0, 0.0, 50.0, 30.0, 0.0, 0.0, 0.0],
+        vec![0.0, 1.0, 100.0, 10.0, 0.0, 0.0, 0.0],
+        vec![1.0, 0.0, 20.0, 20.0, 0.0, 0.0, 0.0],
+        vec![1.0, 1.0, 40.0, 0.0, 0.0, 0.0, 0.0],
+    ];
+    let res = aggregate(
+        &spec,
+        &ff,
+        &["ctrl-live".to_string(), "stk".to_string()],
+        &rows,
+        &m,
+    );
+    assert_eq!(res.base_fills, 4);
+    let (a, b) = (&res.cells[0], &res.cells[1]);
+    assert!(
+        (a.money_ex - 500.0 * 300.0 / 1e4).abs() < 1e-12,
+        "AAA only: 15 $"
+    );
+    assert!(
+        (a.money_all - 500.0 * -100.0 / 1e4).abs() < 1e-12,
+        "all coins: -5 $"
+    );
+    assert!((b.money_ex - 0.0).abs() < 1e-12);
+    assert_eq!((b.fills, b.stopped), (3, 1));
+    assert!(
+        (a.dd_mtm_pct - 5.0).abs() < 1e-12 && a.dd_mtm_coin == "AAAUSDT",
+        "50 / 1000 = 5 %, 100 / 2000 = 5 %: the first"
+    );
+    assert!((a.dd_real_pct - 3.0).abs() < 1e-12);
+    assert!(
+        (b.dd_mtm_pct - 2.0).abs() < 1e-12 && b.dd_mtm_coin == "AAAUSDT",
+        "20 / 1000 = 2 % and 40 / 2000 = 2 %: the first stays"
+    );
+}
+
+// ---- TK-1125 gaps 5 / 6 follow-up: the MTM selection null (`selnull`) ----
+
+use super::io::{Cell, FillRow, FillsFile};
+use super::selnull::{draw_sets, selection_null, summary_row, Params, SUMMARY_HEADER};
+use std::collections::HashMap;
+
+/// Three coins on the same fall tape: coin 1 fills at prints 50 and 300, coin 2 (`UAIUSDT`) at 60 and 320, coin 3 at 70. The base cell stops every fill at the arrival print of the 1 % stop (the same loss
+/// `L` each); the test cell is the same with the ladder off for the rest of the window, so it drops the second fill of coins 1 and 2: 5 fills against 3, `n` = 2.
+fn sel_fixture() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
+    let (t, p) = fall_tape(400, 98.9);
+    let d = 1_790_000_000_000.0;
+    let mut meta = HashMap::new();
+    meta.insert("ms0".to_string(), t[0].to_string());
+    meta.insert("ms1".to_string(), t[399].to_string());
+    meta.insert("off".to_string(), "2".to_string());
+    meta.insert("lad".to_string(), "1,2".to_string());
+    let mut syms = HashMap::new();
+    syms.insert(1u32, "AAAUSDT".to_string());
+    syms.insert(2u32, "UAIUSDT".to_string());
+    syms.insert(3u32, "CCCUSDT".to_string());
+    let mut rows = Vec::new();
+    for (coin, ies) in [
+        (1u32, vec![50usize, 300]),
+        (2, vec![60, 320]),
+        (3, vec![70]),
+    ] {
+        for ie in ies {
+            rows.push(FillRow {
+                coin,
+                d,
+                wend: d + 1.0e6,
+                src: 1.0,
+                rung: 0.0,
+                sd: 1.0,
+                ie,
+                p_in: 100.0,
+                level: 100.0,
+                centre: 110.0,
+                unit: 1.0,
+                sec: 0,
+                natf: 0.0,
+                cap: 1000.0,
+            });
+        }
+    }
+    let cw: Vec<WinCache> = (1u32..=3)
+        .map(|coin| WinCache {
+            coin,
+            d,
+            wend: d + 1.0e6,
+            src: 1.0,
+            w0: t[0],
+            tick: 0.01,
+            k0: 0,
+            t: t.clone(),
+            p: p.clone(),
+            y: vec![100.0; 100],
+            c: vec![110.0; 100],
+            sg: vec![0.5; 100],
+        })
+        .collect();
+    let mut par = [0.0; NPAR];
+    par[P_STOPPX] = 1.0;
+    let base = Cell {
+        name: "base".to_string(),
+        tau: 0.0,
+        use_natf: false,
+        par,
+    };
+    par[P_OFFD] = -1.0;
+    let test = Cell {
+        name: "test".to_string(),
+        tau: 0.0,
+        use_natf: false,
+        par,
+    };
+    (FillsFile { meta, syms, rows }, cw, vec![base, test])
+}
+
+fn sel_params(threads: usize, seed0: u32) -> Params {
+    Params {
+        base: "base".to_string(),
+        test: "test".to_string(),
+        seeds: 60,
+        seed0,
+        threads,
+    }
+}
+
+#[test]
+fn selnull_refusal_sets_are_seeded_distinct_and_of_the_asked_size() {
+    let a = draw_sets(5, 2, 30, 7).unwrap();
+    assert_eq!(a, draw_sets(5, 2, 30, 7).unwrap(), "same seed, same sets");
+    assert_ne!(
+        a,
+        draw_sets(5, 2, 30, 8).unwrap(),
+        "another seed, other sets"
+    );
+    for s in &a {
+        assert_eq!(s.len(), 2);
+        assert!(s[0] != s[1] && s.iter().all(|&i| i < 5));
+    }
+    // every one of the C(5,2) = 10 pairs turns up in 30 draws: the draw is not stuck on a few fills
+    let mut seen: Vec<[usize; 2]> = a
+        .iter()
+        .map(|s| {
+            let mut p = [s[0], s[1]];
+            p.sort_unstable();
+            p
+        })
+        .collect();
+    seen.sort_unstable();
+    seen.dedup();
+    assert!(seen.len() >= 8, "{} of 10 pairs", seen.len());
+    assert_eq!(draw_sets(5, 0, 3, 7).unwrap(), vec![Vec::<usize>::new(); 3]);
+    assert!(draw_sets(5, 6, 3, 7).is_err(), "more refusals than fills");
+}
+
+#[test]
+fn selnull_counts_money_and_dd_follow_the_walker_not_a_subtraction() {
+    let (ff, cw, cells) = sel_fixture();
+    let r = selection_null("fx", &ff, &cw, cells, &sel_params(2, 7)).unwrap();
+    assert_eq!((r.fills_base, r.fills_test, r.removed), (5, 3, 2));
+    // one fill = one stopped loss L, the same for every fill: money is a count of fills
+    let l = r.money_base[1] / 5.0;
+    assert!(l < 0.0);
+    assert!(
+        (r.money_test[1] - 3.0 * l).abs() < 1e-6,
+        "the test cell keeps 3 fills"
+    );
+    assert!(
+        (r.money_test[0] - 2.0 * l).abs() < 1e-6,
+        "ex-UAI: coins 1 and 3"
+    );
+    let sets = draw_sets(5, 2, 60, 7).unwrap();
+    // pool order = coin, window, fill: indices 0, 1 = coin 1; 2, 3 = UAIUSDT; 4 = coin 3
+    let single = r.test.all; // the dd of one stopped fill, in % of the capital
+    assert!(
+        single > 0.0 && r.base.all > 1.5 * single,
+        "two stopped fills in a row: about twice the dd"
+    );
+    for (d, set) in r.draws.iter().zip(&sets) {
+        let n_in = |ids: &[usize]| set.iter().filter(|i| ids.contains(i)).count();
+        let ex_fills = 3 - n_in(&[0, 1, 4]);
+        assert!(
+            (d.money_ex - l * cnt_f(ex_fills)).abs() < 1e-6,
+            "money ex-UAI of a thinned cell is a count of its fills"
+        );
+        assert!((d.money_all - l * cnt_f(5 - 2)).abs() < 1e-6);
+        let coin1_double = n_in(&[0, 1]) == 0;
+        let uai_double = n_in(&[2, 3]) == 0;
+        assert_eq!(
+            d.stat.ex > 1.5 * single,
+            coin1_double,
+            "ex-UAI dd of {set:?}"
+        );
+        assert_eq!(
+            d.stat.all > 1.5 * single,
+            coin1_double || uai_double,
+            "dd of {set:?}"
+        );
+        assert_eq!(
+            d.coins_hit,
+            [n_in(&[0, 1]) > 0, n_in(&[2, 3]) > 0, n_in(&[4]) > 0]
+                .iter()
+                .filter(|&&b| b)
+                .count()
+        );
+    }
+    assert!(
+        r.draws.iter().any(|d| d.stat.all <= 1.5 * single),
+        "some draws leave one fill per coin"
+    );
+    assert!(
+        r.draws.iter().any(|d| d.stat.all > 1.5 * single),
+        "some draws leave two fills in a coin"
+    );
+    assert_eq!(
+        summary_row(&r).split(',').count(),
+        SUMMARY_HEADER.split(',').count()
+    );
+}
+
+fn cnt_f(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
+
+#[test]
+fn selnull_is_the_same_on_one_and_on_four_threads_and_k_zero_is_the_base_cell() {
+    let (ff, cw, cells) = sel_fixture();
+    let a = selection_null("fx", &ff, &cw, cells, &sel_params(1, 7)).unwrap();
+    let (ff, cw, cells) = sel_fixture();
+    let b = selection_null("fx", &ff, &cw, cells, &sel_params(4, 7)).unwrap();
+    assert_eq!(
+        format!("{:?}", a.draws),
+        format!("{:?}", b.draws),
+        "bit for bit, whatever the thread count"
+    );
+    assert_eq!(summary_row(&a), summary_row(&b));
+    let (ff, cw, mut cells) = sel_fixture();
+    let c = cells.remove(0);
+    let twin = Cell {
+        name: "twin".to_string(),
+        tau: c.tau,
+        use_natf: c.use_natf,
+        par: c.par,
+    };
+    let p = Params {
+        base: "base".to_string(),
+        test: "twin".to_string(),
+        seeds: 5,
+        seed0: 1,
+        threads: 2,
+    };
+    let z = selection_null("fx", &ff, &cw, vec![c, twin], &p).unwrap();
+    assert_eq!((z.removed, z.rewalks), (0, 0));
+    for d in &z.draws {
+        assert_eq!(
+            (
+                d.stat.all.to_bits(),
+                d.stat.ex.to_bits(),
+                d.stat.w5.to_bits()
+            ),
+            (
+                z.base.all.to_bits(),
+                z.base.ex.to_bits(),
+                z.base.w5.to_bits()
+            ),
+            "no refusal: the draw is the base cell"
+        );
+    }
+}
+
 /// The per-cell table: money from `net` bps, `exited` = a `how` outside {0, 1, 3}, the drawdown of a coin in % of its capital, the largest over the coins, a coin without a capital left out and counted.
 #[test]
 fn agg_table_per_cell() {

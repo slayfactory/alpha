@@ -9,8 +9,8 @@ use super::grid::{
     second_arrays, sel_mask, MAIN_SELECTOR,
 };
 use super::run::{
-    base_name, natr_at, parse_base, run_phase, Base, Config, Floor, Prof, TapeWin, ARM0, LAT, SHP,
-    T0_MS, WARM,
+    base_name, natr_at, parse_base, run_phase, Base, Config, Prof, TapeWin, ARM0, LAT, SHP, T0_MS,
+    WARM,
 };
 use super::scan::sec_of;
 use super::tape::DAY0;
