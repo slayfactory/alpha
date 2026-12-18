@@ -237,3 +237,85 @@ fn cache_round_trip() {
     );
     assert!(x.sg[0].is_nan() && x.sg[1] == 0.5);
 }
+
+/// The per-cell table: money from `net` bps, `exited` = a `how` outside {0, 1, 3}, the drawdown of a coin in % of its capital, the largest over the coins, a coin without a capital left out and counted.
+#[test]
+fn agg_table_per_cell() {
+    use super::agg::{aggregate, csv_line, read_f64, M_COLS, ROW_COLS};
+    use super::io::{write_f64, FillRow, FillsFile};
+    use std::collections::HashMap;
+    let fr = |coin: u32, cap: f64| FillRow {
+        coin,
+        d: 0.0,
+        wend: 0.0,
+        src: 0.0,
+        rung: 0.0,
+        sd: 1.0,
+        ie: 0,
+        p_in: 1.0,
+        level: 1.0,
+        centre: 1.0,
+        unit: 1.0,
+        sec: 0,
+        natf: f64::NAN,
+        cap,
+    };
+    let ff = FillsFile {
+        meta: HashMap::new(),
+        syms: HashMap::from([
+            (1, "AAAUSDT".to_string()),
+            (2, "BBBUSDT".to_string()),
+            (3, "CCCUSDT".to_string()),
+        ]),
+        rows: vec![fr(1, 1000.0), fr(2, 500.0), fr(3, 0.0)],
+    };
+    // cell, coin, D, src, ie, kx, t_out, p_out, how, net, mfe, mae, cut
+    let row = |cell: f64, coin: f64, how: f64, net: f64| {
+        vec![
+            cell, coin, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, how, net, 0.0, 0.0, 0.0,
+        ]
+    };
+    let rows = vec![
+        row(0.0, 1.0, 0.0, 10.0),
+        row(0.0, 1.0, 3.0, 20.0),
+        row(1.0, 1.0, 7.0, 30.0),
+        row(1.0, 1.0, 0.0, 20.0),
+        row(1.0, 2.0, 8.0, -10.0),
+    ];
+    // cell, coin, dd_mtm_usd, dd_real_usd, float_min, n_marks, n_fills
+    let m = vec![
+        vec![0.0, 1.0, 50.0, 30.0, 0.0, 9.0, 2.0],
+        vec![0.0, 3.0, 999.0, 999.0, 0.0, 9.0, 1.0],
+        vec![1.0, 1.0, 20.0, 10.0, 0.0, 9.0, 2.0],
+        vec![1.0, 2.0, 40.0, 5.0, 0.0, 9.0, 1.0],
+    ];
+    let names = vec!["ctrl-live".to_string(), "stk-x".to_string()];
+    let a = aggregate(&ff, &rows, &m, &names, 0);
+    // the control: 2 fills, money (10 + 20) x 1e-4 x 500 = 1.5 $, none exited by a rule (how 0 and 3), coin 1 only (coin 3 has no capital)
+    assert_eq!(
+        (a[0].n_fills, a[0].n_exit, a[0].n_coins, a[0].n_nocap),
+        (2, 0, 2, 1)
+    );
+    assert!((a[0].money_usd - 1.5).abs() < 1e-12 && (a[0].money_pct_ctrl - 100.0).abs() < 1e-12);
+    assert!((a[0].dd_mtm_pct - 5.0).abs() < 1e-12 && (a[0].dd_real_pct - 3.0).abs() < 1e-12);
+    assert_eq!(a[0].dd_mtm_coin, "AAAUSDT");
+    // the rule cell: money (30 + 20 - 10) x 0.05 = 2.0 $ = 133.33 % of the control; 2 of 3 fills exited by the rule (how 7, 8)
+    assert_eq!((a[1].n_fills, a[1].n_exit), (3, 2));
+    assert!(
+        (a[1].money_usd - 2.0).abs() < 1e-12
+            && (a[1].money_pct_ctrl - 100.0 * 2.0 / 1.5).abs() < 1e-9
+    );
+    // coin 2: 40 / 500 = 8 % marked, 5 / 500 = 1 % realised; coin 1: 20 / 1000 = 2 %, 10 / 1000 = 1 % -> the largest is coin 2's marked 8 %, coin 1's realised and coin 2's 1 % tie: the first stays
+    assert!((a[1].dd_mtm_pct - 8.0).abs() < 1e-12 && a[1].dd_mtm_coin == "BBBUSDT");
+    assert!((a[1].dd_real_pct - 1.0).abs() < 1e-12 && a[1].dd_real_coin == "AAAUSDT");
+    assert!(csv_line(&a[1])
+        .starts_with("stk-x,3,2,66.6667,2.0000,133.3333,1.0000,AAAUSDT,8.0000,BBBUSDT,2,0"));
+    // the f64 file round trip
+    let path = std::env::temp_dir().join(format!("wick_agg_test_{}.f64", std::process::id()));
+    write_f64(&path, &rows).unwrap();
+    assert_eq!(read_f64(&path, ROW_COLS).unwrap(), rows);
+    write_f64(&path, &m).unwrap();
+    assert_eq!(read_f64(&path, M_COLS).unwrap(), m);
+    assert!(read_f64(&path, 5).is_err(), "a ragged file is refused");
+    let _ = std::fs::remove_file(&path);
+}

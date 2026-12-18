@@ -10,7 +10,8 @@
 //! * `mtm` — the 1-s marks and the drawdown of the P3 kernel (the M rows of a run);
 //! * `cache` — the per-window cache file (prints from the first fill, the 1-s `y` / `c` / `sigma` of the grid);
 //! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
-//! * `run` — the two drivers: `build_cache`, `walk`.
+//! * `run` — the two drivers: `build_cache`, `walk` (one or several fills files over one resident cache);
+//! * `agg` — the table of a walk per cell: money, share exited, largest drawdown realised and at 1-s marks, in % (the CSV of `alpha-wick agg`).
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
 //! with the numba kernel is bit by bit only when the same IEEE operations are done in the same order. Every expression of `stack_walk` keeps the order of the Python source. The tape itself is integer (`i64` ms, `i64` price ×1e8
@@ -25,6 +26,7 @@
     clippy::type_complexity
 )]
 
+pub mod agg;
 pub mod cache;
 pub mod io;
 pub mod kernel;

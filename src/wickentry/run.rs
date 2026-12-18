@@ -9,7 +9,7 @@ use super::engine::{gen, Fill, Ledger, Params, Rej};
 use super::filter::{grid_filter, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
-    sel_mask, Burst, MAIN_SELECTOR,
+    sel_mask, Burst, Selector, MAIN_SELECTOR,
 };
 use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
 use super::scan::{next_armed, Scan};
@@ -36,30 +36,78 @@ pub const LAD: [f64; 10] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0];
 pub const SHP: [(usize, usize); 3] = [(5, 30), (10, 60), (20, 120)];
 const GATE_SIGMA: f64 = 1.5;
 
+/// The arming window of the selector: (minutes, known wicks); the main selector is 24 h / 1 wick (`wick_p7.ARM0`). The hour rank (top 20) is the main case's in every arm.
+pub type Arm = (i64, i64);
+pub const ARM0: Arm = (1440, 1);
+
+/// The floor of the R2 rungs: the coin's own p15 floor in sigma, or a floor in PERCENT of the price (the rung must lie at least that far from the live centre; `wick_r2.py` `floor` = a number).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Floor {
+    P15,
+    Pct(f64),
+}
+
 /// One base cell of the engines.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Base {
-    /// `r3:share:cap:mode:re` (`wick_r3.py`): the gate refuses at the fill; R0's gate cell is `r3:0.33:0:1:0`
+    /// `r3:share:cap:mode:re[:armmin:armk]` (`wick_r3.py`, `wick_p7.py`): the gate refuses at the fill; R0's gate cell is `r3:0.33:0:1:0`
     R3 {
         share_min: f64,
         cap_n: i64,
         cap_mode: i64,
         reentry: bool,
+        arm: Arm,
     },
-    /// `r2:W:p15:a<th>@<q>` (`wick_r2.py`, grid clock): the gate is a mask on the armed seconds; W10s10 is `r2:10:p15:a0.33@1`
-    R2 { w: usize, q: usize, th: f64 },
+    /// `r2:W:<p15|pct>:a<th>@<q>[:cap:mode:re[:armmin:armk]]` (`wick_r2.py`, grid clock): the gate is a mask on the armed seconds; W10s10 is `r2:10:p15:a0.33@1`, the R2 base of record `r2:60:2:a0.33@0`.
+    /// The cap / re-entry tail is the R3 engine's state on the R2 rungs (TK-1125 gap 8: R3's cap on R2 and W120): the same `engine::gen`, `share_min` 0.
+    R2 {
+        w: usize,
+        q: usize,
+        th: f64,
+        floor: Floor,
+        cap_n: i64,
+        cap_mode: i64,
+        reentry: bool,
+        arm: Arm,
+    },
+}
+
+fn parse_arm(f: &[&str]) -> Result<Arm> {
+    match f {
+        [] => Ok(ARM0),
+        [m, k] => {
+            let (m, k): (i64, i64) = (m.parse()?, k.parse()?);
+            if m <= 0 || k <= 0 {
+                bail!("arm {m}:{k}: minutes and wick count must be positive");
+            }
+            Ok((m, k))
+        }
+        _ => bail!("arm: `armmin:armk` or nothing"),
+    }
 }
 
 pub fn parse_base(s: &str) -> Result<Base> {
     let f: Vec<&str> = s.split(':').collect();
     match f.as_slice() {
-        ["r3", share, cap, mode, re] => Ok(Base::R3 {
+        ["r3", share, cap, mode, re, arm @ ..] => Ok(Base::R3 {
             share_min: share.parse()?,
             cap_n: cap.parse()?,
             cap_mode: mode.parse()?,
             reentry: re.parse::<i64>()? != 0,
+            arm: parse_arm(arm)?,
         }),
-        ["r2", w, "p15", gate] => {
+        ["r2", w, floor, gate, rest @ ..] => {
+            let floor = if *floor == "p15" {
+                Floor::P15
+            } else {
+                let x: f64 = floor.parse().map_err(|_| {
+                    anyhow!("r2 floor {floor:?}: `p15` or a floor in percent of the price")
+                })?;
+                if x.is_nan() || x <= 0.0 {
+                    bail!("r2 floor {floor:?}: percent must be positive");
+                }
+                Floor::Pct(x)
+            };
             let g = gate
                 .strip_prefix('a')
                 .ok_or_else(|| anyhow!("r2 gate {gate:?}: only the approach share `a<th>@<q>` is ported"))?;
@@ -70,17 +118,54 @@ pub fn parse_base(s: &str) -> Result<Base> {
             if q >= SHP.len() {
                 bail!("r2 gate {gate:?}: q must be 0, 1 or 2");
             }
+            let (cap_n, cap_mode, reentry, arm) = match rest {
+                [] => (0, 1, false, ARM0),
+                [cap, mode, re, arm @ ..] => (
+                    cap.parse()?,
+                    mode.parse()?,
+                    re.parse::<i64>()? != 0,
+                    parse_arm(arm)?,
+                ),
+                _ => bail!("base {s:?}: after the gate `cap:mode:re[:armmin:armk]`"),
+            };
             Ok(Base::R2 {
                 w: w.parse()?,
                 q,
                 th: th.parse()?,
+                floor,
+                cap_n,
+                cap_mode,
+                reentry,
+                arm,
             })
         }
-        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re` and `r2:W:p15:a<th>@<q>` (floor p15, share gate)"),
+        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re[:armmin:armk]` and `r2:W:<p15|pct>:a<th>@<q>[:cap:mode:re[:armmin:armk]]` (share gate)"),
     }
 }
 
-/// The base name as the Python run files carry it (`base` of the npz): `r3:gate0.33-capnone-reoff`, `r2:W10-p15-a0.33@10/60`.
+fn cap_suffix(cap_n: i64, cap_mode: i64, reentry: bool) -> String {
+    let mut s = String::from("-");
+    if cap_n <= 0 {
+        s.push_str("capnone");
+    } else {
+        s.push_str(&format!("cap{cap_n}"));
+    }
+    s.push_str(if reentry { "-reon" } else { "-reoff" });
+    if cap_n > 0 && cap_mode == 0 {
+        s.push_str("-capdrop");
+    }
+    s
+}
+
+fn arm_suffix(arm: Arm) -> String {
+    if arm == ARM0 {
+        String::new()
+    } else {
+        format!("-arm{}m{}k", arm.0, arm.1)
+    }
+}
+
+/// The base name as the Python run files carry it (`base` of the npz): `r3:gate0.33-capnone-reoff`, `r2:W10-p15-a0.33@10/60`, `r2:W60-f2-a0.33@5/30` (the P7 cell names add `-arm720m1k`).
 pub fn base_name(b: &Base) -> String {
     match b {
         Base::R3 {
@@ -88,6 +173,7 @@ pub fn base_name(b: &Base) -> String {
             cap_n,
             cap_mode,
             reentry,
+            arm,
         } => {
             let mut s = String::from("r3:");
             if *share_min <= 0.0 {
@@ -95,19 +181,37 @@ pub fn base_name(b: &Base) -> String {
             } else {
                 s.push_str(&format!("gate{share_min}"));
             }
-            s.push('-');
-            if *cap_n <= 0 {
-                s.push_str("capnone");
-            } else {
-                s.push_str(&format!("cap{cap_n}"));
-            }
-            s.push_str(if *reentry { "-reon" } else { "-reoff" });
-            if *cap_n > 0 && *cap_mode == 0 {
-                s.push_str("-capdrop");
-            }
+            s.push_str(&cap_suffix(*cap_n, *cap_mode, *reentry));
+            s.push_str(&arm_suffix(*arm));
             s
         }
-        Base::R2 { w, q, th } => format!("r2:W{w}-p15-a{th}@{}/{}", SHP[*q].0, SHP[*q].1),
+        Base::R2 {
+            w,
+            q,
+            th,
+            floor,
+            cap_n,
+            cap_mode,
+            reentry,
+            arm,
+        } => {
+            let fl = match floor {
+                Floor::P15 => "p15".to_string(),
+                Floor::Pct(x) => format!("f{x}"),
+            };
+            let mut s = format!("r2:W{w}-{fl}-a{th}@{}/{}", SHP[*q].0, SHP[*q].1);
+            if *cap_n > 0 || *reentry {
+                s.push_str(&cap_suffix(*cap_n, *cap_mode, *reentry));
+            }
+            s.push_str(&arm_suffix(*arm));
+            s
+        }
+    }
+}
+
+fn arm_of(b: &Base) -> Arm {
+    match b {
+        Base::R3 { arm, .. } | Base::R2 { arm, .. } => *arm,
     }
 }
 
@@ -230,24 +334,57 @@ pub fn run_phase(
     let ns1 = c.len();
     let lo = grid_left(w0, d, ns1);
     let hi = grid_right(w0, wend, ns1);
-    let sel = sel_mask(&MAIN_SELECTOR, w0, lo, hi, ns1, tk, rank, T0_MS);
     let s0 = second_arrays(t, p, w0, 0, ns1);
     let r1 = move_r1(&s0, ns1);
     let bb = burst_base(&s0, ns1);
-    let act = gate_mask(&sel, &r1, &sg, GATE_SIGMA);
-    let n_act = act.iter().filter(|x| **x).count();
+    // one arming mask per distinct arm (the main selector with the window and the wick count of the base, `wick_p7.py`); the burst features are read at the seconds of the UNION of the masks
+    let mut arms: Vec<Arm> = Vec::new();
+    for &ci in idx {
+        let a = arm_of(&cfgs[ci].base);
+        if !arms.contains(&a) {
+            arms.push(a);
+        }
+    }
+    let acts: Vec<Vec<bool>> = arms
+        .iter()
+        .map(|&(am, ak)| {
+            let sl = Selector {
+                n: MAIN_SELECTOR.n,
+                k: ak,
+                w_ms: am * 60_000,
+            };
+            let sel = sel_mask(&sl, w0, lo, hi, ns1, tk, rank, T0_MS);
+            gate_mask(&sel, &r1, &sg, GATE_SIGMA)
+        })
+        .collect();
+    let n_acts: Vec<usize> = acts
+        .iter()
+        .map(|a| a.iter().filter(|x| **x).count())
+        .collect();
+    let act_union: Vec<bool>;
+    let act_u: &[bool] = if acts.len() == 1 {
+        &acts[0]
+    } else {
+        act_union = (0..ns1).map(|s| acts.iter().any(|a| a[s])).collect();
+        &act_union
+    };
     let s4 = second_arrays(t, p, w0, LAT, ns1);
     prof.arrays += t_a.elapsed().as_secs_f64();
     let mut fc = FeatCache {
         bb: &bb,
         y: &y,
-        act: &act,
+        act: act_u,
         got: Vec::new(),
     };
     let mut res = Vec::with_capacity(idx.len());
     for &ci in idx {
         let t_c = Instant::now();
         let base = &cfgs[ci].base;
+        let ai = arms
+            .iter()
+            .position(|a| *a == arm_of(base))
+            .unwrap_or_else(|| unreachable!("arm of the base is in `arms`"));
+        let (act, n_act) = (&acts[ai], n_acts[ai]);
         if n_act == 0 {
             let mut o = blank(5);
             o.n_act = 0;
@@ -256,7 +393,7 @@ pub fn run_phase(
         }
         let (act_c, rw, share_w): (Vec<bool>, usize, (usize, usize)) = match base {
             Base::R3 { .. } => (act.clone(), RUNG_W, SHP[1]),
-            Base::R2 { w, q, th } => {
+            Base::R2 { w, q, th, .. } => {
                 let (a_, b_) = SHP[*q];
                 fc.ensure(a_);
                 fc.ensure(b_);
@@ -282,6 +419,15 @@ pub fn run_phase(
         let nact = next_armed(&act_c);
         let rb = fc.get(rw);
         let (r10, r60) = (&fc.get(share_w.0).r, &fc.get(share_w.1).r);
+        // the floor: the coin's own p15 in sigma (`dfloor` = the floor, `gs` = sigma), or a floor in percent of the price (`dfloor` 1, `gs` = pct / 100 x the live centre: `wick_r2.py`)
+        let gs_pct: Option<Vec<f64>> = match base {
+            Base::R2 {
+                floor: Floor::Pct(x),
+                ..
+            } => Some(c.iter().map(|v| *x / 100.0 * *v).collect()),
+            _ => None,
+        };
+        let dfloor = if gs_pct.is_some() { 1.0 } else { dfl };
         let sc = Scan {
             t,
             p,
@@ -290,10 +436,10 @@ pub fn run_phase(
             tick: tw.tick,
             gy: &y,
             gc: &c,
-            gs: &sg,
+            gs: gs_pct.as_deref().unwrap_or(&sg),
             lbase: [&rb.low, &rb.high],
             lunit: [&rb.v, &rb.v],
-            dfloor: dfl,
+            dfloor,
             act: &act_c,
             nact: &nact,
             send: &s4.send,
@@ -306,6 +452,7 @@ pub fn run_phase(
                 cap_n,
                 cap_mode,
                 reentry,
+                ..
             } => Params {
                 share_min: *share_min,
                 r10,
@@ -315,13 +462,18 @@ pub fn run_phase(
                 reentry: *reentry,
                 lad: &LAD,
             },
-            Base::R2 { .. } => Params {
+            Base::R2 {
+                cap_n,
+                cap_mode,
+                reentry,
+                ..
+            } => Params {
                 share_min: 0.0,
                 r10,
                 r60,
-                cap_n: 0,
-                cap_mode: 1,
-                reentry: false,
+                cap_n: *cap_n,
+                cap_mode: *cap_mode,
+                reentry: *reentry,
                 lad: &LAD,
             },
         };
