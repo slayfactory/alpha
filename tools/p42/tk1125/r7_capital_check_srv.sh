@@ -22,6 +22,6 @@ md5sum "$STORED"
 for s in a b; do
   d=$W/$s-walker; [ $s = b ] && d=$W/b-t_out0
   echo "== source $s"
-  /usr/bin/time -f "WALL %e s, max rss %M kB" flock /data/p42-engine.lock "$BIN" capital --runs "$W/runs-$s.tsv" --out "$d" --windows "$WIN" --against "$STORED"
+  TIMEFORMAT="WALL real=%R s user=%U s sys=%S s"; time flock /data/p42-engine.lock "$BIN" capital --runs "$W/runs-$s.tsv" --out "$d" --windows "$WIN" --against "$STORED"
 done
 echo "== A vs B (capitals.csv)"; cmp "$W/a-walker/capitals.csv" "$W/b-t_out0/capitals.csv" && echo "capitals.csv IDENTICAL"
