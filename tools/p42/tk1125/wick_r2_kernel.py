@@ -84,9 +84,11 @@ def next_entry_r2(t, p, i, i1, w0, gy, gc, gs, lbase, lunit, dfloor, dmaxv, act,
 
 
 @numba.njit(cache=True)
-def gen_candidates_r2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, dmaxv, act, send, smin, smax, ladder, tick, lat, led_t, led_p, led_s, led_n, cand, nrej):
+def gen_candidates_r2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, dmaxv, act, send, smin, smax, ladder, tick, lat, led_t, led_p, led_s, led_n, cand, nrej, cap_n=0):
     """The base of one window (`wick_e1_kernel.gen_candidates`): the first fill of every rung, the target guard, one order per price over the coin's open positions (the ledger, carried across windows), no re-entry,
-    the exit = the live centre (`walk_rule` with the zero rule). cand rows (18): CAND_COLS. nrej = (target guard, one price). -> number of candidates."""
+    the exit = the live centre (`walk_rule` with the zero rule). cand rows (18): CAND_COLS. nrej = (target guard, one price, cap) (nrej[2] only when cap_n > 0). -> number of candidates.
+    cap_n (TK-1125 gap row 8, default 0 = off = the base fill by fill): R3's cap as `wick_p7_kernel.gen_p7`: a fill that would be the cap_n-th+1 same-side position of the coin open at its entry ms (the ledger, across windows) is refused and the rung is re-armed at the next decision second;
+    the order of the refusals is the target guard, one price, then the cap (gen_r3's order, the gate being the caller's mask)."""
     n = t.shape[0]
     ns = gc.shape[0]
     nr = ladder.shape[0]
@@ -135,11 +137,17 @@ def gen_candidates_r2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, dmaxv,
                     led_s[m] = led_s[q]
                     m += 1
             led_n[0] = m
+            nsame = 0
             for q in range(m):
-                if led_s[q] == sd and abs(led_p[q] - entry_p) < 0.5 * tick:
-                    refuse = 2
+                if led_s[q] == sd:
+                    nsame += 1
+                    if abs(led_p[q] - entry_p) < 0.5 * tick:
+                        refuse = 2
             if refuse != 0:
                 nrej[1] += 1
+            elif cap_n > 0 and nsame >= cap_n:
+                refuse = 3
+                nrej[2] += 1
         if refuse != 0:
             jn = int(send[sf])
             if jn <= ie:

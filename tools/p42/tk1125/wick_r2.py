@@ -50,8 +50,13 @@ WCOLS = ("cfg", "coin", "D", "wend", "src", "status", "n_orders", "floor_sig", "
 
 
 def parse_cell(s):
-    """'W:floor:gate' -> dict(W s, floor 'p15' | 'none' | pct, gate ('none',) | ('d', v) | ('a', th, q))."""
-    w, fl, g = s.split(":")
+    """'W:floor:gate[:cN]' -> dict(W s, floor 'p15' | 'none' | pct, gate ('none',) | ('d', v) | ('a', th, q), cap N = R3's cap (0 = none; grid clock only, TK-1125 gap row 8))."""
+    parts = s.split(":")
+    w, fl, g = parts[:3]
+    cap = 0
+    for x in parts[3:]:
+        assert x.startswith("c"), f"cell field {x}"
+        cap = int(x[1:])
     floor = fl if fl in ("p15", "none") else float(fl)
     if g == "none":
         gate = ("none",)
@@ -62,14 +67,14 @@ def parse_cell(s):
         gate = ("a", float(th), int(q))
     else:
         raise ValueError(f"gate {g}")
-    return dict(W=int(w), floor=floor, gate=gate)
+    return dict(W=int(w), floor=floor, gate=gate, cap=cap)
 
 
 def cell_name(c):
     fl = c["floor"] if isinstance(c["floor"], str) else f"f{c['floor']:g}"
     g = c["gate"]
     gn = "none" if g[0] == "none" else (f"d{g[1]:g}" if g[0] == "d" else f"a{g[1]:g}@{SHP[g[2]][0]}/{SHP[g[2]][1]}")
-    return f"W{c['W']}-{fl}-{gn}"
+    return f"W{c['W']}-{fl}-{gn}" + (f"-cap{c['cap']}" if c.get("cap", 0) > 0 else "")
 
 
 DEFAULT_CELLS = "10:p15:none," + ",".join(f"{w}:none:none" for w in (10, 20, 30, 60))
@@ -176,9 +181,9 @@ def grid_job(sym, coin, A, ev, rank_c, wins):
             if not act_c.any():
                 Wr.append([k, coin, D, wend, src, 5, 0, fsig, 0, 0, 0])
                 continue
-            nrej = np.zeros(2, np.int64)
+            nrej = np.zeros(3, np.int64)
             led_t, led_p, led_s, led_n = ledg[k]
-            nc = k2.gen_candidates_r2(t, p, i0, i1, w0, y, c, gs, lb, lu, dfloor, dmaxv, act_c, send, smin, smax, LAD, tick, LAT, led_t, led_p, led_s, led_n, cand, nrej)
+            nc = k2.gen_candidates_r2(t, p, i0, i1, w0, y, c, gs, lb, lu, dfloor, dmaxv, act_c, send, smin, smax, LAD, tick, LAT, led_t, led_p, led_s, led_n, cand, nrej, int(cell.get("cap", 0)))
             if nc > len(cand):
                 raise RuntimeError(f"candidate buffer overflow {nc}")
             norders = count_orders_grid(lb, lu, y, c, gs, dfloor, dmaxv, act_c, lo, hi, tick)
