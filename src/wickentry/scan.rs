@@ -30,6 +30,8 @@ pub struct Scan<'a> {
     pub send: &'a [usize],
     pub smin: &'a [f64],
     pub smax: &'a [f64],
+    /// the candidate seconds of the rungs (`build_cands`), shared by the passes of one W and floor; `None` = every scan walks the seconds itself (`next_entry`)
+    pub cands: Option<&'a Cands>,
 }
 
 /// `res` of the Python: the entry print, the level (= the entry price of a resting maker), the centre and the sigma of the decision second, the target and the unit.
@@ -41,6 +43,26 @@ pub struct Entry {
     pub target: f64,
     pub sigma: f64,
     pub unit: f64,
+}
+
+/// One second of one rung where a fill is possible whatever the arming mask and the depth gate of the pass: the rung is placed (the unit and the base are numbers, the coin's floor is met), the last print before the second is
+/// beyond the level and a print of the second reaches it. `i` = the first print of the second through the level by more than half a tick (the fill), `l` = the level, `dep` = `sd * (centre - l)` (the depth gate reads it), `un` = the unit.
+#[derive(Clone, Copy, Debug)]
+pub struct Cand {
+    pub s: usize,
+    pub i: usize,
+    pub l: f64,
+    pub dep: f64,
+    pub un: f64,
+}
+
+/// The candidate seconds of every rung of both sides, for the scans over the prints `lo..hi` (`build_cands`); `lists[sdi][rung]` is in the order of the second.
+pub struct Cands {
+    lo: usize,
+    hi: usize,
+    /// the first print of the grid (`t >= w0 + lat`): the start of second 0
+    first: usize,
+    lists: [Vec<Vec<Cand>>; 2],
 }
 
 /// `nact` of the scan: for every second the index of the first armed second at or after it, `act.len()` when there is none.
@@ -167,5 +189,202 @@ impl Scan<'_> {
             i += 1;
         }
         None
+    }
+
+    /// The index of the first print of second `s` (`second_arrays`: the prints before the grid, `t < w0 + lat`, belong to no second).
+    fn sec_start(&self, s: usize, first_in_grid: usize) -> Option<usize> {
+        match s.checked_sub(1) {
+            Some(prev) => self.send.get(prev).copied(),
+            None => Some(first_in_grid),
+        }
+    }
+
+    /// The candidate seconds of the rungs `lad` of both sides over the prints `i0..i1`, among the seconds `armed` (ascending: the arming mask of the phase, which holds the mask of every pass of the phase). Per second the tests are those of `next_entry` except
+    /// the arming mask of the pass and the depth gate (`dmaxv`), which the scan of a pass applies at the candidate; `act`, `nact` and `dmaxv` of `self` are not read.
+    pub fn build_cands(&self, armed: &[usize], i0: usize, i1: usize, lad: &[f64]) -> Cands {
+        let mut lists: [Vec<Vec<Cand>>; 2] = [
+            lad.iter().map(|_| Vec::new()).collect(),
+            lad.iter().map(|_| Vec::new()).collect(),
+        ];
+        let n_s = self.gc.len();
+        let half = 0.5 * self.tick;
+        let tick = self.tick;
+        let first_in_grid = self.t.partition_point(|&x| x < self.w0 + self.lat);
+        let asc = lad.iter().zip(lad.iter().skip(1)).all(|(a, b)| a <= b);
+        let s_lo = match self.t.get(i0) {
+            Some(&t0) => usize::try_from(sec_of(t0, self.lat, self.w0)).unwrap_or(0),
+            None => {
+                return Cands {
+                    lo: i0,
+                    hi: i1,
+                    first: first_in_grid,
+                    lists,
+                }
+            }
+        };
+        let from = armed.partition_point(|&s| s < s_lo);
+        for &s in armed.get(from..).unwrap_or(&[]) {
+            let (Some(start), Some(&end)) = (self.sec_start(s, first_in_grid), self.send.get(s))
+            else {
+                continue;
+            };
+            if start >= i1 || s >= n_s {
+                break;
+            }
+            if start >= end {
+                continue;
+            }
+            let (Some(&cc), Some(&ss), Some(&gy), Some(&smin), Some(&smax)) = (
+                self.gc.get(s),
+                self.gs.get(s),
+                self.gy.get(s),
+                self.smin.get(s),
+                self.smax.get(s),
+            ) else {
+                continue;
+            };
+            for (sdi, side) in lists.iter_mut().enumerate() {
+                let sd = if sdi == 0 { 1.0 } else { -1.0 };
+                let (Some(&un), Some(&bs)) = (
+                    self.lunit.get(sdi).and_then(|a| a.get(s)),
+                    self.lbase.get(sdi).and_then(|a| a.get(s)),
+                ) else {
+                    continue;
+                };
+                if un.is_nan() || bs.is_nan() || ss.is_nan() || un <= 0.0 {
+                    continue;
+                }
+                // the levels move one way with the multiple, so a rung the second does not reach stops the deeper ones too (not with a NaN or an infinite number in the way)
+                let mono = asc
+                    && un.is_finite()
+                    && bs.is_finite()
+                    && self.tick.is_finite()
+                    && self.tick > 0.0;
+                for (&d, list) in lad.iter().zip(side.iter_mut()) {
+                    let raw = bs - sd * d * un;
+                    let l = if sd > 0.0 {
+                        floor_f(raw / tick + 1e-9) * tick
+                    } else {
+                        ceil_f(raw / tick - 1e-9) * tick
+                    };
+                    let unreached = if sd > 0.0 {
+                        smin >= l - half
+                    } else {
+                        smax <= l + half
+                    };
+                    if unreached {
+                        if mono {
+                            break;
+                        }
+                        continue;
+                    }
+                    let dep = sd * (cc - l);
+                    if self.dfloor > 0.0 && dep < self.dfloor * ss {
+                        continue;
+                    }
+                    if sd * (gy - l) <= half {
+                        continue;
+                    }
+                    let Some(hit) = (start..end)
+                        .find(|&j| self.p.get(j).is_some_and(|&pj| sd * (l - pj) > half))
+                    else {
+                        continue;
+                    };
+                    list.push(Cand {
+                        s,
+                        i: hit,
+                        l,
+                        dep,
+                        un,
+                    });
+                }
+            }
+        }
+        Cands {
+            lo: i0,
+            hi: i1,
+            first: first_in_grid,
+            lists,
+        }
+    }
+
+    /// `next_entry` with the candidate seconds of the rung `rung` (`build_cands` over the same `i1` and a start `i0 <= i`): the same fill, found without walking the armed seconds that cannot fill. The second `i` lies in (when `i` is not its first print)
+    /// is scanned by `next_entry` itself, the rest by the candidates of the seconds after it, which the arming mask and the depth gate of this scan filter. A scan the candidates do not cover is `next_entry`.
+    pub fn next_entry_cands(
+        &self,
+        cd: &Cands,
+        i: usize,
+        i1: usize,
+        sdi: usize,
+        rung: usize,
+        sd: f64,
+        d: f64,
+    ) -> Option<Entry> {
+        let Some(list) = cd.lists.get(sdi).and_then(|l| l.get(rung)) else {
+            return self.next_entry(i, i1, sdi, sd, d);
+        };
+        if i < cd.lo || i1 != cd.hi {
+            return self.next_entry(i, i1, sdi, sd, d);
+        }
+        let n_s = i64::try_from(self.gc.len()).unwrap_or(i64::MAX);
+        let mut i = i;
+        // the prints before the grid belong to no second
+        while i < i1 && sec_of(*self.t.get(i)?, self.lat, self.w0) < 0 {
+            i += 1;
+        }
+        if i >= i1 {
+            return None;
+        }
+        let s = sec_of(*self.t.get(i)?, self.lat, self.w0);
+        if s >= n_s {
+            return None;
+        }
+        let s = usize::try_from(s).ok()?;
+        let mut s_next = s;
+        if i > self.sec_start(s, cd.first)? {
+            // the rest of a second entered after its first print: the scan of the second alone
+            let end = *self.send.get(s)?;
+            if let Some(e) = self.next_entry(i, end.min(i1), sdi, sd, d) {
+                return Some(e);
+            }
+            s_next = s + 1;
+        }
+        for c in list.get(list.partition_point(|c| c.s < s_next)..)? {
+            if !*self.act.get(c.s)? {
+                continue;
+            }
+            if self.dmaxv > 0.0 && c.dep > self.dmaxv * c.un {
+                continue;
+            }
+            if c.i >= i1 {
+                return None;
+            }
+            let cc = *self.gc.get(c.s)?;
+            return Some(Entry {
+                i: c.i,
+                price: c.l,
+                centre: cc,
+                target: tick_round(c.l + 1.0 * (cc - c.l), sd, self.tick),
+                sigma: *self.gs.get(c.s)?,
+                unit: c.un,
+            });
+        }
+        None
+    }
+
+    /// The scan of a pass: the candidates when the scan carries them, else `next_entry`.
+    pub fn entry(
+        &self,
+        i: usize,
+        i1: usize,
+        sdi: usize,
+        rung: usize,
+        sd: f64,
+        d: f64,
+    ) -> Option<Entry> {
+        match self.cands {
+            Some(cd) => self.next_entry_cands(cd, i, i1, sdi, rung, sd, d),
+            None => self.next_entry(i, i1, sdi, sd, d),
+        }
     }
 }
