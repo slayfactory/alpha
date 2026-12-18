@@ -8,7 +8,7 @@ Written BEFORE any entry, stop cell or null was run on the month. What was read 
 
 Row: the tail of the wick ladder — vessels: wins = returns to the centre; small minuses = time-outs; the tail = a fall through a stack of fills (`docs/research/VESSELS.md`, spec v3 § 1). The stop cell cuts the tail; the cost is money.
 Question: does the ladder-off rung stop `stk-rgk0.25-offw`, picked among 47 cells on 14.10–13.11.2026, cut the largest MTM drawdown on a month it was not picked on, on more than one coin, without paying for it in money beyond random refusal of the same number of fills?
-Decision: outcome L1 → the cell goes to the spec as the best working variant with the second month beside it, and the next test is a forward month (A, 14.11–13.12, once the minute store is filled); L2 / L3 / L4 → § 6 paths. Nothing closes.
+Decision: outcome L1 → the cell goes to the spec as the best working variant with the second month beside it, and the next test is a forward month (A, 14.11–13.12, once the minute store is filled); L0 / L2 / L3 / L4 → § 6 paths. Nothing closes.
 
 ## 2. Thesis (two sources, both verbatim; leg a follows the second — critic F1)
 
