@@ -1,0 +1,489 @@
+//! Unit tests of the entry engines. The golden test holds the whole path (grid arrays, selector, arming, scan, ledger, base exit, both engines, cap / re-entry variants, two phases, two windows in a row with the ledger
+//! carried across) to the numba kernels: `testdata/golden.txt` is written by `tools/p42/tk1125/wick_entry_golden.py` from the REAL Python code on the SAME synthetic tape (an integer generator, repeated below).
+//! The equality on the month of the real tape is `tools/p42/tk1125/wick_entry_compare.py`.
+
+use super::engine::Ledger;
+use super::filter::{grid_filter, tick_round, STEP};
+use super::grid::{
+    burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
+    MAIN_SELECTOR,
+};
+use super::run::{
+    base_name, natr_at, parse_base, run_phase, Base, Config, TapeWin, LAT, SHP, T0_MS, WARM,
+};
+use super::scan::sec_of;
+use super::tape::DAY0;
+use super::walk::walk_centre;
+use super::NH;
+use crate::breakout::xgrid::xcols::date_of_day;
+
+const GOLDEN: &str = include_str!("testdata/golden.txt");
+const T0: i64 = 1_790_000_000_000;
+const N: usize = 150_000;
+const DFL: f64 = 3.0;
+const TICK: f64 = 0.01;
+
+/// The integer tape generator of `wick_entry_golden.synth_tape`.
+fn synth_tape() -> (Vec<i64>, Vec<f64>) {
+    let mut s: u64 = 11;
+    let mut t = Vec::with_capacity(N);
+    let mut p = Vec::with_capacity(N);
+    let (mut tt, mut pp) = (T0, 10_000i64);
+    for k in 0..N {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let dt = 50 + ((s >> 33) % 300) as i64;
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let st = ((s >> 33) % 5) as i64 - 2;
+        tt += dt;
+        pp += st;
+        let (m, j) = (k / 2500, k % 2500);
+        let mut bump = 0i64;
+        if (100..140).contains(&j) {
+            let u = (j - 100) as i64;
+            let mag = if u < 15 {
+                4 * u
+            } else {
+                (56 - 3 * (u - 15)).max(0)
+            };
+            bump = if m % 2 == 0 { -mag } else { mag };
+        }
+        t.push(tt);
+        p.push((pp + bump) as f64 / 100.0);
+    }
+    (t, p)
+}
+
+fn ctx_arrays() -> (Vec<i64>, Vec<i16>) {
+    let tk = vec![T0 + 3_600_000];
+    let mut rank = vec![5i16; NH];
+    let h_off = (T0 + 4 * 3_600_000 + 20 * 60_000 - T0_MS) / 3_600_000;
+    rank[h_off as usize] = 25;
+    (tk, rank)
+}
+
+fn same(a: f64, b: f64) -> bool {
+    (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits()
+}
+
+struct GWin {
+    d: i64,
+    wend: i64,
+    status: u8,
+    n_act: usize,
+    n_cand: usize,
+    rows: Vec<Vec<f64>>,
+}
+
+struct GCase {
+    name: String,
+    phase: i64,
+    wins: Vec<GWin>,
+}
+
+fn parse_f(x: &str) -> f64 {
+    x.parse::<f64>().unwrap()
+}
+
+fn parse_golden() -> (Vec<GCase>, Vec<(i64, Vec<f64>)>) {
+    let mut cases: Vec<GCase> = Vec::new();
+    let mut grid: Vec<(i64, Vec<f64>)> = Vec::new();
+    let mut gphase = 0i64;
+    let mut in_grid = false;
+    for ln in GOLDEN.lines() {
+        if ln.starts_with('#') || ln.is_empty() {
+            continue;
+        }
+        if let Some(r) = ln.strip_prefix("@case ") {
+            let f: Vec<&str> = r.split(' ').collect();
+            cases.push(GCase {
+                name: f[0].to_string(),
+                phase: f[1].parse().unwrap(),
+                wins: Vec::new(),
+            });
+        } else if let Some(r) = ln.strip_prefix("@win ") {
+            let f: Vec<&str> = r.split(' ').collect();
+            cases.last_mut().unwrap().wins.push(GWin {
+                d: f[0].parse().unwrap(),
+                wend: f[1].parse().unwrap(),
+                status: f[2].parse().unwrap(),
+                n_act: f[3].parse().unwrap(),
+                n_cand: f[4].parse().unwrap(),
+                rows: Vec::new(),
+            });
+        } else if let Some(r) = ln.strip_prefix("@grid") {
+            gphase = r.trim().parse().unwrap();
+            in_grid = true;
+        } else if ln.starts_with("@endgrid") {
+            in_grid = false;
+        } else if in_grid {
+            grid.push((gphase, ln.split('\t').map(parse_f).collect()));
+        } else {
+            cases
+                .last_mut()
+                .unwrap()
+                .wins
+                .last_mut()
+                .unwrap()
+                .rows
+                .push(ln.split('\t').map(parse_f).collect());
+        }
+    }
+    (cases, grid)
+}
+
+#[test]
+fn day_constants() {
+    assert_eq!(date_of_day(DAY0), "2025-12-12");
+    assert_eq!(T0_MS, 1_765_497_600_000);
+    assert_eq!(NH, 8088);
+}
+
+#[test]
+fn golden_fills_equal_the_numba_kernels() {
+    let (t, p) = synth_tape();
+    let (tk, rank) = ctx_arrays();
+    let (cases, _) = parse_golden();
+    assert!(cases.len() >= 10, "the fixture has {} cases", cases.len());
+    let mut phases: Vec<i64> = cases.iter().map(|c| c.phase).collect();
+    phases.dedup();
+    let mut total_rows = 0usize;
+    let mut with_fills = 0usize;
+    for ph in phases {
+        let cs: Vec<&GCase> = cases.iter().filter(|c| c.phase == ph).collect();
+        let cfgs: Vec<Config> = cs
+            .iter()
+            .map(|c| Config {
+                base: parse_base(&c.name).unwrap(),
+                phase: ph,
+            })
+            .collect();
+        let idx: Vec<usize> = (0..cfgs.len()).collect();
+        let mut leds: Vec<Ledger> = (0..cfgs.len()).map(|_| Ledger::new()).collect();
+        for wi in 0..cs[0].wins.len() {
+            let (d, wend) = (cs[0].wins[wi].d, cs[0].wins[wi].wend);
+            let i0 = t.partition_point(|&x| x < d);
+            let i1 = t.partition_point(|&x| x <= wend);
+            let tw = TapeWin {
+                t: t.clone(),
+                p: p.clone(),
+                i0,
+                i1,
+                tick: TICK,
+            };
+            let res = run_phase(&tw, d, wend, DFL, &tk, &rank, ph, &cfgs, &idx, &mut leds);
+            for (ci, o) in res {
+                let g = &cs[ci].wins[wi];
+                let tag = format!("{} ph{} win{}", cs[ci].name, ph, wi);
+                assert_eq!((g.d, g.wend), (d, wend), "{tag}");
+                assert_eq!(o.status, g.status, "{tag} status");
+                assert_eq!(o.n_act, g.n_act, "{tag} n_act");
+                assert_eq!(o.fills.len(), g.n_cand, "{tag} n_cand");
+                assert_eq!(g.rows.len(), g.n_cand, "{tag} fixture rows");
+                for (k, (f, r)) in o.fills.iter().zip(&g.rows).enumerate() {
+                    let mine = [
+                        f.rung as f64,
+                        f.sd,
+                        f.ie as f64,
+                        f.t_in as f64,
+                        f.p_in,
+                        f.level,
+                        f.centre,
+                        f.sigma,
+                        f.unit,
+                        f.target,
+                        f.sec as f64,
+                        f.kx as f64,
+                        f.t_out as f64,
+                        f.p_out,
+                        f64::from(f.how),
+                        f.net,
+                        f.mfe,
+                        f.mae,
+                        f64::from(f.nth),
+                        f.share,
+                        f64::from(f.nsame),
+                    ];
+                    let r3 = matches!(cfgs[ci].base, Base::R3 { .. });
+                    for (c, (a, b)) in mine.iter().zip(r).enumerate() {
+                        // gen_r3's row has no exit price; gen_candidates_r2's row has no nth / share / nsame
+                        let skip = (c == 13 && r3) || (c >= 18 && !r3);
+                        assert!(
+                            skip || same(*a, *b),
+                            "{tag} fill {k} col {c}: {a:?} vs {b:?}"
+                        );
+                    }
+                }
+                total_rows += g.rows.len();
+                with_fills += usize::from(g.n_cand > 0);
+            }
+        }
+    }
+    assert!(total_rows >= 100, "the fixture holds {total_rows} fills");
+    assert!(with_fills >= 12, "{with_fills} windows with fills");
+}
+
+#[test]
+fn golden_grid_arrays() {
+    let (t, p) = synth_tape();
+    let (tk, rank) = ctx_arrays();
+    let (_, grid) = parse_golden();
+    assert!(grid.iter().filter(|(ph, _)| *ph == 0).count() > 100);
+    let d = T0 + 3 * 3_600_000;
+    let wend = T0 + 4 * 3_600_000;
+    let w0 = (d - WARM).div_euclid(STEP) * STEP; // phase 0: the fixture dumps the first window of the first case at phase 0
+    let ns = ((t[t.len() - 1] - w0).div_euclid(STEP) + 1) as usize;
+    let (y, c, sg) = grid_filter(&t, &p, w0, ns);
+    let ns1 = c.len();
+    let lo = grid_left(w0, d, ns1);
+    let hi = grid_right(w0, wend, ns1);
+    let sel = sel_mask(&MAIN_SELECTOR, w0, lo, hi, ns1, &tk, &rank, T0_MS);
+    let s0 = second_arrays(&t, &p, w0, 0, ns1);
+    let r1 = move_r1(&s0, ns1);
+    let bb = burst_base(&s0, ns1);
+    let f10 = burst_features(&bb, &y, 10);
+    let f60 = burst_features(&bb, &y, 60);
+    let act = gate_mask(&sel, &r1, &sg, 1.5);
+    let mut n = 0;
+    for (_, r) in grid.iter().filter(|(ph, _)| *ph == 0) {
+        let s = r[0] as usize;
+        if s >= ns1 {
+            continue;
+        }
+        let mine = [
+            y[s],
+            c[s],
+            sg[s],
+            r1[s],
+            f10.low[s],
+            f10.high[s],
+            f10.r[s],
+            f10.v[s],
+            f60.r[s],
+            f64::from(u8::from(sel[s])),
+            f64::from(u8::from(act[s])),
+        ];
+        for (k, (a, b)) in mine.iter().zip(&r[1..]).enumerate() {
+            assert!(same(*a, *b), "second {s} col {k}: {a:?} vs {b:?}");
+        }
+        n += 1;
+    }
+    assert!(n > 100, "{n} grid rows compared");
+    assert!(
+        act.iter().any(|x| *x),
+        "no armed second in the fixture window"
+    );
+    assert!(sel.iter().any(|x| *x) && sel.iter().any(|x| !*x));
+}
+
+#[test]
+fn roll_matches_the_naive_window() {
+    let (t, p) = synth_tape();
+    let ns1 = 3000;
+    let s0 = second_arrays(&t[..20_000], &p[..20_000], T0, 0, ns1);
+    let bb = burst_base(&s0, ns1);
+    let y: Vec<f64> = (0..ns1).map(|s| 100.0 + (s % 7) as f64 * 0.01).collect();
+    for w in [5usize, 10, 60] {
+        let f = burst_features(&bb, &y, w);
+        for s in 0..ns1 {
+            let a = s.saturating_sub(w - 1);
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            let mut v = 0.0f64;
+            for q in a..=s {
+                let (l, h) = if q >= 1 && s0.smin[q - 1].is_finite() {
+                    (s0.smin[q - 1], s0.smax[q - 1])
+                } else {
+                    (f64::INFINITY, f64::NEG_INFINITY)
+                };
+                lo = lo.min(l);
+                hi = hi.max(h);
+                if l.is_finite() {
+                    v = v.max(h - l);
+                }
+            }
+            let (lo, hi) = (lo.min(y[s]), hi.max(y[s]));
+            assert!(
+                same(f.low[s], lo)
+                    && same(f.high[s], hi)
+                    && same(f.r[s], hi - lo)
+                    && same(f.v[s], v),
+                "w {w} s {s}"
+            );
+        }
+    }
+}
+
+#[test]
+fn grid_search_helpers_match_a_linear_scan() {
+    let w0 = 1_000_000;
+    let n = 50;
+    for x in [
+        900_000i64, 1_000_000, 1_000_001, 1_024_999, 1_025_000, 1_049_000, 1_049_001, 2_000_000,
+    ] {
+        let left = (0..n).find(|s| w0 + (*s as i64) * STEP >= x).unwrap_or(n);
+        let right = (0..n).filter(|s| w0 + (*s as i64) * STEP <= x).count();
+        assert_eq!(grid_left(w0, x, n), left, "left {x}");
+        assert_eq!(grid_right(w0, x, n), right, "right {x}");
+    }
+}
+
+#[test]
+fn tick_round_sides() {
+    assert_eq!(tick_round(100.004, 1.0, 0.01), 100.01);
+    assert_eq!(tick_round(100.004, -1.0, 0.01), 100.0);
+}
+
+#[test]
+fn decision_second_of_a_print() {
+    assert_eq!(sec_of(1_004, 4, 0), 1);
+    assert_eq!(sec_of(1_003, 4, 0), 0);
+    assert_eq!(sec_of(2, 4, 0), -1);
+}
+
+#[test]
+fn selector_needs_a_wick_and_a_rank() {
+    let w0 = T0_MS + 10 * 3_600_000;
+    let ns1 = 7_300;
+    let rank_ok = vec![3i16; NH];
+    let mut rank_off = rank_ok.clone();
+    rank_off[11] = 21; // hour 11 after T0: rank 21 is outside the top 20
+    let wick = vec![w0 - 3_600_000];
+    let m = sel_mask(&MAIN_SELECTOR, w0, 0, ns1, ns1, &wick, &rank_ok, T0_MS);
+    assert!(m.iter().all(|x| *x));
+    let m2 = sel_mask(&MAIN_SELECTOR, w0, 0, ns1, ns1, &wick, &rank_off, T0_MS);
+    assert!(
+        !m2[3_700] && m2[10] && m2[7_250],
+        "hour 11 is off, hours 10 and 12 are on"
+    );
+    let m3 = sel_mask(
+        &MAIN_SELECTOR,
+        w0,
+        0,
+        ns1,
+        ns1,
+        &[w0 - 25 * 3_600_000],
+        &rank_ok,
+        T0_MS,
+    );
+    assert!(
+        m3.iter().all(|x| !*x),
+        "a wick older than 24 h arms nothing"
+    );
+    let m4 = sel_mask(&MAIN_SELECTOR, w0, 100, 200, ns1, &wick, &rank_ok, T0_MS);
+    assert!(
+        !m4[99] && m4[100] && m4[199] && !m4[200],
+        "only seconds lo..hi"
+    );
+}
+
+/// A resting buy at 100.00 filled at print 5, the live centre at 100.05, the price jumps to 100.06 at print 20: the exit is the centre, maker both legs.
+#[test]
+fn base_exit_at_the_live_centre() {
+    let t: Vec<i64> = (0..40).map(|i| 1_000_000 + 100 * i).collect();
+    let mut p = vec![100.00; 40];
+    for v in p.iter_mut().skip(20) {
+        *v = 100.06;
+    }
+    let gc = vec![100.05; 20];
+    let x = walk_centre(
+        &t, &p, 5, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
+    );
+    assert_eq!((x.kx, x.how), (20, 0));
+    assert!((x.xp - 100.05).abs() < 1e-9);
+    assert!(
+        (x.net - 2.2).abs() < 1e-6,
+        "5 bps less two maker legs: {}",
+        x.net
+    );
+    assert!((x.mfe - 6.0).abs() < 1e-6 && x.mae == 0.0);
+}
+
+/// A print inside the latency window already beyond the target: the order arrives too late and is a taker at the first print after it.
+#[test]
+fn base_exit_taker_when_the_target_is_already_through() {
+    let t = vec![1_000_000, 1_000_002, 1_000_010, 1_000_020];
+    let p = vec![100.00, 100.09, 100.09, 100.09];
+    let gc = vec![100.05; 5];
+    let x = walk_centre(
+        &t, &p, 0, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
+    );
+    assert_eq!((x.kx, x.how), (2, 1));
+    assert!((x.xp - 100.09).abs() < 1e-9);
+    assert!((x.net - (9.0 - 1.4 - 3.5)).abs() < 1e-6, "{}", x.net);
+}
+
+#[test]
+fn base_exit_end_of_tape() {
+    let t: Vec<i64> = (0..10).map(|i| 1_000_000 + 100 * i).collect();
+    let p = vec![100.00; 10];
+    let gc = vec![100.05; 5];
+    let end = walk_centre(
+        &t, &p, 9, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
+    );
+    assert_eq!(
+        (end.kx, end.how),
+        (9, 3),
+        "no print after the order: the end of the tape"
+    );
+    let run = walk_centre(
+        &t, &p, 2, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
+    );
+    assert_eq!(
+        (run.kx, run.how),
+        (9, 3),
+        "the centre never reached: the end of the tape"
+    );
+}
+
+#[test]
+fn ledger_prunes_and_keeps_its_capacity() {
+    let mut l = Ledger::new();
+    for i in 0..5000 {
+        l.push(1000 + i as i64, 100.0, 1.0);
+    }
+    assert_eq!(l.len(), super::engine::LEDGER);
+    l.prune(1000 + 4000);
+    assert_eq!(l.len(), super::engine::LEDGER - 4001);
+}
+
+#[test]
+fn base_names_and_parsing() {
+    let r0 = parse_base("r3:0.33:0:1:0").unwrap();
+    assert_eq!(base_name(&r0), "r3:gate0.33-capnone-reoff");
+    let w = parse_base("r2:10:p15:a0.33@1").unwrap();
+    assert_eq!(base_name(&w), "r2:W10-p15-a0.33@10/60");
+    assert_eq!(SHP[1], (10, 60));
+    assert_eq!(
+        base_name(&parse_base("r3:0.33:2:0:0").unwrap()),
+        "r3:gate0.33-cap2-reoff-capdrop"
+    );
+    assert_eq!(
+        base_name(&parse_base("r3:0:2:1:1").unwrap()),
+        "r3:nogate-cap2-reon"
+    );
+    assert!(parse_base("r2:10:none:none").is_err());
+    assert!(parse_base("r2:10:p15:d10").is_err());
+    assert!(parse_base("r4:1").is_err());
+    assert_eq!(LAT, 4);
+}
+
+#[test]
+fn natr_lookup_by_minute() {
+    let w0 = T0_MS + 60_000 * 10;
+    let natr = vec![
+        0.001f32, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.011, 0.012,
+    ];
+    assert!(
+        same(natr_at(&natr, w0, 0), f64::from(0.011f32)),
+        "minute 10"
+    );
+    assert!(
+        same(natr_at(&natr, w0, 60), f64::from(0.012f32)),
+        "minute 11"
+    );
+    assert!(natr_at(&natr, w0, 120).is_nan(), "past the stored minutes");
+    assert!(natr_at(&[], w0, 0).is_nan());
+}

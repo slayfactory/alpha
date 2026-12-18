@@ -1,0 +1,529 @@
+//! The driver of the entry engines: for every coin, every window of the coin in time order, the tape slice of the window is decoded ONCE (the Python re-decoded it for every base and every phase: one pass per run) and
+//! every (base, phase) configuration runs on it, each with its own one-price ledger carried across the coin's windows. A coin is the unit of parallel work.
+//!
+//! Per window and phase (`wick_p5.coin_job`, ENGINE r2 / r3): the grid origin `w0 = ((D - WARM) // STEP) * STEP + phase`, the 1-s filter (`y`, centre `c`, sigma `sg`), the selector (top 20, armed 24 h), the arming mask
+//! (selector AND 1-s range >= 1.5 sigma), the second arrays at latency 4 ms and at 0, the burst features of the windows the base needs, the rung arrays of family V, then the engine. Status codes of a window (`W[:, 4]` of the
+//! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
+
+use super::engine::{gen, Fill, Ledger, Params, Rej};
+use super::filter::{grid_filter, STEP};
+use super::grid::{
+    burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
+    Burst, MAIN_SELECTOR,
+};
+use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
+use super::scan::Scan;
+use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
+use anyhow::{anyhow, bail, Result};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::time::Instant;
+
+pub const WARM: i64 = 7_200_000;
+pub const TIMEOUT: i64 = 600_000;
+pub const LAT: i64 = 4;
+pub const MS0: i64 = 1_791_936_000_000;
+pub const MS1: i64 = 1_794_614_400_000;
+pub const OFF: i64 = 172_800;
+pub const T0_MS: i64 = DAY0 * DAY_MS;
+/// The burst window of the ladder of both bases (`wick_h6.S13`: family V, W = 10 s) and the multiples of the unit.
+pub const RUNG_W: usize = 10;
+pub const LAD: [f64; 10] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0];
+/// The approach-share windows (short, long) in s, `wick_r2.SHP`; R0's gate is the pair 1 (10 / 60 s).
+pub const SHP: [(usize, usize); 3] = [(5, 30), (10, 60), (20, 120)];
+const GATE_SIGMA: f64 = 1.5;
+
+/// One base cell of the engines.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Base {
+    /// `r3:share:cap:mode:re` (`wick_r3.py`): the gate refuses at the fill; R0's gate cell is `r3:0.33:0:1:0`
+    R3 {
+        share_min: f64,
+        cap_n: i64,
+        cap_mode: i64,
+        reentry: bool,
+    },
+    /// `r2:W:p15:a<th>@<q>` (`wick_r2.py`, grid clock): the gate is a mask on the armed seconds; W10s10 is `r2:10:p15:a0.33@1`
+    R2 { w: usize, q: usize, th: f64 },
+}
+
+pub fn parse_base(s: &str) -> Result<Base> {
+    let f: Vec<&str> = s.split(':').collect();
+    match f.as_slice() {
+        ["r3", share, cap, mode, re] => Ok(Base::R3 {
+            share_min: share.parse()?,
+            cap_n: cap.parse()?,
+            cap_mode: mode.parse()?,
+            reentry: re.parse::<i64>()? != 0,
+        }),
+        ["r2", w, "p15", gate] => {
+            let g = gate
+                .strip_prefix('a')
+                .ok_or_else(|| anyhow!("r2 gate {gate:?}: only the approach share `a<th>@<q>` is ported"))?;
+            let (th, q) = g
+                .split_once('@')
+                .ok_or_else(|| anyhow!("r2 gate {gate:?}: no @q"))?;
+            let q: usize = q.parse()?;
+            if q >= SHP.len() {
+                bail!("r2 gate {gate:?}: q must be 0, 1 or 2");
+            }
+            Ok(Base::R2 {
+                w: w.parse()?,
+                q,
+                th: th.parse()?,
+            })
+        }
+        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re` and `r2:W:p15:a<th>@<q>` (floor p15, share gate)"),
+    }
+}
+
+/// The base name as the Python run files carry it (`base` of the npz): `r3:gate0.33-capnone-reoff`, `r2:W10-p15-a0.33@10/60`.
+pub fn base_name(b: &Base) -> String {
+    match b {
+        Base::R3 {
+            share_min,
+            cap_n,
+            cap_mode,
+            reentry,
+        } => {
+            let mut s = String::from("r3:");
+            if *share_min <= 0.0 {
+                s.push_str("nogate");
+            } else {
+                s.push_str(&format!("gate{share_min}"));
+            }
+            s.push('-');
+            if *cap_n <= 0 {
+                s.push_str("capnone");
+            } else {
+                s.push_str(&format!("cap{cap_n}"));
+            }
+            s.push_str(if *reentry { "-reon" } else { "-reoff" });
+            if *cap_n > 0 && *cap_mode == 0 {
+                s.push_str("-capdrop");
+            }
+            s
+        }
+        Base::R2 { w, q, th } => format!("r2:W{w}-p15-a{th}@{}/{}", SHP[*q].0, SHP[*q].1),
+    }
+}
+
+/// The file tag of a base: `r2` / `r3`.
+pub fn base_tag(b: &Base) -> &'static str {
+    match b {
+        Base::R3 { .. } => "r3",
+        Base::R2 { .. } => "r2",
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    pub base: Base,
+    pub phase: i64,
+}
+
+/// The decoded tape of one window.
+pub struct TapeWin {
+    pub t: Vec<i64>,
+    pub p: Vec<f64>,
+    pub i0: usize,
+    pub i1: usize,
+    pub tick: f64,
+}
+
+pub struct WinOut {
+    pub status: u8,
+    pub n_act: usize,
+    pub n_cand: usize,
+    pub rej: Rej,
+    pub fills: Vec<Fill>,
+}
+
+fn blank(status: u8) -> WinOut {
+    WinOut {
+        status,
+        n_act: 0,
+        n_cand: 0,
+        rej: Rej::default(),
+        fills: Vec::new(),
+    }
+}
+
+/// The features of the windows asked, computed once per (window, phase).
+struct FeatCache<'a> {
+    bb: &'a super::grid::BurstBase,
+    y: &'a [f64],
+    got: Vec<(usize, Burst)>,
+}
+
+impl FeatCache<'_> {
+    fn ensure(&mut self, w: usize) {
+        if !self.got.iter().any(|(k, _)| *k == w) {
+            self.got.push((w, burst_features(self.bb, self.y, w)));
+        }
+    }
+    fn get(&self, w: usize) -> &Burst {
+        &self
+            .got
+            .iter()
+            .find(|(k, _)| *k == w)
+            .expect("feature window ensured")
+            .1
+    }
+}
+
+/// All the configurations of one phase over one window (`idx` = their indices in `cfgs` / `leds`). The window is not skipped by tape or ladder here (the caller did that).
+#[allow(clippy::too_many_arguments)]
+pub fn run_phase(
+    tw: &TapeWin,
+    d: i64,
+    wend: i64,
+    dfl: f64,
+    tk: &[i64],
+    rank: &[i16],
+    phase: i64,
+    cfgs: &[Config],
+    idx: &[usize],
+    leds: &mut [Ledger],
+) -> Vec<(usize, WinOut)> {
+    let t = &tw.t[..];
+    let p = &tw.p[..];
+    let w0 = (d - WARM).div_euclid(STEP) * STEP + phase;
+    let t_last = *t.last().unwrap_or(&w0);
+    let ns = ((t_last - w0).div_euclid(STEP) + 1).max(0) as usize;
+    let (y, c, sg) = grid_filter(t, p, w0, ns);
+    let ns1 = c.len();
+    let lo = grid_left(w0, d, ns1);
+    let hi = grid_right(w0, wend, ns1);
+    let sel = sel_mask(&MAIN_SELECTOR, w0, lo, hi, ns1, tk, rank, T0_MS);
+    let s0 = second_arrays(t, p, w0, 0, ns1);
+    let r1 = move_r1(&s0, ns1);
+    let bb = burst_base(&s0, ns1);
+    let act = gate_mask(&sel, &r1, &sg, GATE_SIGMA);
+    let n_act = act.iter().filter(|x| **x).count();
+    let s4 = second_arrays(t, p, w0, LAT, ns1);
+    let mut fc = FeatCache {
+        bb: &bb,
+        y: &y,
+        got: Vec::new(),
+    };
+    let mut res = Vec::with_capacity(idx.len());
+    for &ci in idx {
+        let base = &cfgs[ci].base;
+        if n_act == 0 {
+            let mut o = blank(5);
+            o.n_act = 0;
+            res.push((ci, o));
+            continue;
+        }
+        let (act_c, rw, share_w): (Vec<bool>, usize, (usize, usize)) = match base {
+            Base::R3 { .. } => (act.clone(), RUNG_W, SHP[1]),
+            Base::R2 { w, q, th } => {
+                let (a_, b_) = SHP[*q];
+                fc.ensure(a_);
+                fc.ensure(b_);
+                let (ra, rb) = (&fc.get(a_).r, &fc.get(b_).r);
+                let ac: Vec<bool> = (0..ns1)
+                    .map(|s| {
+                        let share = if rb[s] > 0.0 { ra[s] / rb[s] } else { f64::NAN };
+                        act[s] && share >= *th
+                    })
+                    .collect();
+                (ac, *w, (a_, b_))
+            }
+        };
+        if !act_c.iter().any(|x| *x) {
+            let mut o = blank(5);
+            o.n_act = n_act;
+            res.push((ci, o));
+            continue;
+        }
+        fc.ensure(rw);
+        fc.ensure(share_w.0);
+        fc.ensure(share_w.1);
+        let rb = fc.get(rw);
+        let (r10, r60) = (&fc.get(share_w.0).r, &fc.get(share_w.1).r);
+        let sc = Scan {
+            t,
+            p,
+            w0,
+            lat: LAT,
+            tick: tw.tick,
+            gy: &y,
+            gc: &c,
+            gs: &sg,
+            lbase: [&rb.low, &rb.high],
+            lunit: [&rb.v, &rb.v],
+            dfloor: dfl,
+            act: &act_c,
+            send: &s4.send,
+            smin: &s4.smin,
+            smax: &s4.smax,
+        };
+        let prm = match base {
+            Base::R3 {
+                share_min,
+                cap_n,
+                cap_mode,
+                reentry,
+            } => Params {
+                share_min: *share_min,
+                r10,
+                r60,
+                cap_n: *cap_n,
+                cap_mode: *cap_mode,
+                reentry: *reentry,
+                lad: &LAD,
+            },
+            Base::R2 { .. } => Params {
+                share_min: 0.0,
+                r10,
+                r60,
+                cap_n: 0,
+                cap_mode: 1,
+                reentry: false,
+                lad: &LAD,
+            },
+        };
+        let mut fills = Vec::new();
+        let rej = gen(&sc, tw.i0, tw.i1, &prm, &mut leds[ci], &mut fills);
+        fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
+        res.push((
+            ci,
+            WinOut {
+                status: 0,
+                n_act,
+                n_cand: fills.len(),
+                rej,
+                fills,
+            },
+        ));
+    }
+    res
+}
+
+/// `wick_p5.natr_at`: the NATR at the decision second of a fill (a fraction of the price), NaN outside the stored minutes.
+pub fn natr_at(natr: &[f32], w0: i64, sec: i64) -> f64 {
+    if natr.is_empty() {
+        return f64::NAN;
+    }
+    let usd = w0 + sec * STEP;
+    let mi = (usd - T0_MS).div_euclid(60_000);
+    if mi >= 0 && (mi as usize) < natr.len() {
+        f64::from(natr[mi as usize])
+    } else {
+        f64::NAN
+    }
+}
+
+pub struct CoinOut {
+    pub fills: Vec<Vec<FillRow>>,
+    pub wins: Vec<Vec<WinRow>>,
+    pub decode_s: f64,
+}
+
+pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap: f64) -> CoinOut {
+    let mut tape = CoinTape::new(root, &ctx.sym);
+    let mut leds: Vec<Ledger> = (0..cfgs.len()).map(|_| Ledger::new()).collect();
+    let mut out = CoinOut {
+        fills: (0..cfgs.len()).map(|_| Vec::new()).collect(),
+        wins: (0..cfgs.len()).map(|_| Vec::new()).collect(),
+        decode_s: 0.0,
+    };
+    let by_phase: Vec<(i64, Vec<usize>)> = phases
+        .iter()
+        .map(|&ph| {
+            (
+                ph,
+                (0..cfgs.len()).filter(|&i| cfgs[i].phase == ph).collect(),
+            )
+        })
+        .collect();
+    let push_win = |out: &mut CoinOut, ci: usize, w: &Win, o: &WinOut| {
+        out.wins[ci].push(WinRow {
+            coin: ctx.coin,
+            sym: ctx.sym.clone(),
+            d: w.d,
+            wend: w.wend,
+            src: w.src,
+            status: o.status,
+            n_act: o.n_act,
+            n_cand: o.n_cand,
+            rej: o.rej,
+        });
+    };
+    for w in &ctx.wins {
+        if w.dfl.is_nan() {
+            for ci in 0..cfgs.len() {
+                push_win(&mut out, ci, w, &blank(4));
+            }
+            continue;
+        }
+        let t0 = Instant::now();
+        let sl = tape.slice(w.d - WARM, w.wend + TIMEOUT + 60_000, w.d);
+        out.decode_s += t0.elapsed().as_secs_f64();
+        if !sl.ok || sl.t.len() < 1000 {
+            let st = if sl.ok { 2 } else { 1 };
+            for ci in 0..cfgs.len() {
+                push_win(&mut out, ci, w, &blank(st));
+            }
+            continue;
+        }
+        let p: Vec<f64> = sl.pe8.iter().map(|&x| x as f64 / 1e8).collect();
+        let i0 = sl.t.partition_point(|&x| x < w.d);
+        let i1 = sl.t.partition_point(|&x| x <= w.wend);
+        let tick = tick_of(&sl.pe8[i0..]);
+        let tw = TapeWin {
+            t: sl.t,
+            p,
+            i0,
+            i1,
+            tick,
+        };
+        for (ph, idx) in &by_phase {
+            let res = run_phase(
+                &tw, w.d, w.wend, w.dfl, &ctx.tk, &ctx.rank, *ph, cfgs, idx, &mut leds,
+            );
+            let w0 = (w.d - WARM).div_euclid(STEP) * STEP + ph;
+            for (ci, o) in res {
+                push_win(&mut out, ci, w, &o);
+                for f in &o.fills {
+                    out.fills[ci].push(FillRow {
+                        coin: ctx.coin,
+                        sym: ctx.sym.clone(),
+                        d: w.d,
+                        wend: w.wend,
+                        src: w.src,
+                        f: *f,
+                        natf: natr_at(&ctx.natr, w0, f.sec),
+                        cap,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn default_root() -> PathBuf {
+    PathBuf::from(super::tape::ROOT)
+}
+
+/// Run the configurations over the context and write `fills-<engine>-ph<P>.tsv` and `windows-<engine>-ph<P>.tsv` into `out_dir`.
+#[allow(clippy::too_many_arguments)]
+pub fn run(
+    ctx_dir: &Path,
+    out_dir: &Path,
+    root: &Path,
+    bases: &[Base],
+    phases: &[i64],
+    threads: usize,
+    only: &[String],
+    caps_csv: Option<&Path>,
+) -> Result<()> {
+    let t0 = Instant::now();
+    let coins = read_ctx(ctx_dir, only)?;
+    let caps: HashMap<String, f64> = match caps_csv {
+        Some(p) => super::io::read_caps(p)?,
+        None => HashMap::new(),
+    };
+    let mut cfgs = Vec::new();
+    for &ph in phases {
+        for b in bases {
+            cfgs.push(Config {
+                base: b.clone(),
+                phase: ph,
+            });
+        }
+    }
+    let read_s = t0.elapsed().as_secs_f64();
+    std::fs::create_dir_all(out_dir)?;
+    let mut order: Vec<usize> = (0..coins.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(coins[i].wins.len()));
+    let next = AtomicUsize::new(0);
+    let done: Mutex<Vec<(usize, CoinOut)>> = Mutex::new(Vec::new());
+    let nw: usize = coins.iter().map(|c| c.wins.len()).sum();
+    eprintln!(
+        "wickentry: {} coins, {} windows, {} configs ({} bases x {} phases), {} threads",
+        coins.len(),
+        nw,
+        cfgs.len(),
+        bases.len(),
+        phases.len(),
+        threads
+    );
+    std::thread::scope(|s| {
+        for _ in 0..threads.max(1) {
+            s.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::SeqCst);
+                if k >= order.len() {
+                    break;
+                }
+                let i = order[k];
+                let c = &coins[i];
+                let o = run_coin(
+                    c,
+                    root,
+                    &cfgs,
+                    phases,
+                    caps.get(&c.sym).copied().unwrap_or(0.0),
+                );
+                if let Ok(mut g) = done.lock() {
+                    g.push((i, o));
+                    eprintln!(
+                        "{} / {} {}: windows {}, {:.0} s",
+                        g.len(),
+                        order.len(),
+                        c.sym,
+                        c.wins.len(),
+                        t0.elapsed().as_secs_f64()
+                    );
+                }
+            });
+        }
+    });
+    let mut done = done
+        .into_inner()
+        .map_err(|_| anyhow!("a worker thread panicked"))?;
+    done.sort_by_key(|(i, _)| coins[*i].coin);
+    let decode_s: f64 = done.iter().map(|(_, o)| o.decode_s).sum();
+    let mut n_rows = 0usize;
+    for (ci, cfg) in cfgs.iter().enumerate() {
+        let mut fr = Vec::new();
+        let mut wr = Vec::new();
+        for (_, o) in done.iter_mut() {
+            fr.append(&mut o.fills[ci]);
+            wr.append(&mut o.wins[ci]);
+        }
+        let name = base_name(&cfg.base);
+        let tag = format!("{}-ph{}", base_tag(&cfg.base), cfg.phase);
+        write_fills(
+            &out_dir.join(format!("fills-{tag}.tsv")),
+            &Meta {
+                phase: cfg.phase,
+                ms0: MS0,
+                ms1: MS1,
+                off: OFF,
+                lad: &LAD,
+                base: &name,
+            },
+            &fr,
+        )?;
+        write_wins(&out_dir.join(format!("windows-{tag}.tsv")), &wr)?;
+        n_rows += fr.len();
+    }
+    println!(
+        "{{\"stage\":\"entries\",\"coins\":{},\"windows\":{},\"configs\":{},\"fill_rows\":{},\"threads\":{},\"read_s\":{:.2},\"decode_s\":{:.1},\"wall_s\":{:.1}}}",
+        coins.len(),
+        nw,
+        cfgs.len(),
+        n_rows,
+        threads,
+        read_s,
+        decode_s,
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(())
+}

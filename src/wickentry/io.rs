@@ -1,0 +1,280 @@
+//! The flat inputs and outputs of the entry engines (no npz reader: the exporter `tools/p42/tk1125/wick_entry_export.py` writes TSV with shortest round-trip floats, so a float is exact on both sides).
+//!
+//! INPUT (the context directory `--ctx`; the fit inputs of a coin arrive as arrays, the entry engines do not compute them: `coin_fit` / `levers` / `setups` are ported by the `wickfit` module):
+//!   `windows.tsv`  `coin sym D wend src dfl` per window (ms as integers; `D`, `wend` whole ms; `dfl` = the coin's own floor in sigma at the window start, `nan` = the window is skipped with status 4:
+//!                  fewer than MINKNOWN earlier known wicks or no ladder), sorted by (coin, D)
+//!   `tk.tsv`       `sym<TAB>t1,t2,...` the known times of the coin's wicks (ms, sorted; `(minute + 1) * 60000` of the events)
+//!   `rank.tsv`     `sym<TAB>r0,r1,...` the coin's hour rank row (`NH` = 8088 values, i16; a coin without a row is all 0)
+//!   `natr/<SYM>.f32`  optional, little-endian f32 per minute from `T0_MS` = the NATR over the 180 candles before the minute (NaN = unknown); a coin without a file has no NATR (natf = NaN)
+//! OUTPUT (per base and phase): `fills-<engine>-ph<P>.tsv` in the walker's fills format (`wickwalk::io`: line 1 `#meta`, line 2 the columns, then one row per fill; the extra columns after `cap` are the base exit of the fill,
+//! which the walker's `ctrl-live` reproduces) and `windows-<engine>-ph<P>.tsv` (the status of every window).
+
+use anyhow::{anyhow, bail, Context, Result};
+use std::collections::HashMap;
+use std::fs;
+use std::io::Write;
+use std::path::Path;
+
+#[derive(Clone, Debug)]
+pub struct Win {
+    pub coin: u32,
+    pub d: i64,
+    pub wend: i64,
+    pub src: i64,
+    pub dfl: f64,
+}
+
+pub struct CoinCtx {
+    pub coin: u32,
+    pub sym: String,
+    pub wins: Vec<Win>,
+    pub tk: Vec<i64>,
+    pub rank: Vec<i16>,
+    pub natr: Vec<f32>,
+}
+
+fn parse_list<T: std::str::FromStr>(s: &str, what: &str) -> Result<Vec<T>>
+where
+    T::Err: std::fmt::Display,
+{
+    if s.is_empty() {
+        return Ok(Vec::new());
+    }
+    s.split(',')
+        .map(|x| {
+            x.parse::<T>()
+                .map_err(|e| anyhow!("{what}: bad value {x:?}: {e}"))
+        })
+        .collect()
+}
+
+fn read_sym_lists<T: std::str::FromStr>(path: &Path, what: &str) -> Result<HashMap<String, Vec<T>>>
+where
+    T::Err: std::fmt::Display,
+{
+    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let mut m = HashMap::new();
+    for ln in text.lines() {
+        if ln.is_empty() {
+            continue;
+        }
+        let (sym, rest) = ln.split_once('\t').unwrap_or((ln, ""));
+        m.insert(sym.to_string(), parse_list::<T>(rest, what)?);
+    }
+    Ok(m)
+}
+
+/// Read the context directory; `only` = the coins to keep (empty = all). The coins come back sorted by coin id.
+pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
+    let text = fs::read_to_string(dir.join("windows.tsv")).context("read windows.tsv")?;
+    let mut lines = text.lines();
+    let head = lines.next().ok_or_else(|| anyhow!("empty windows.tsv"))?;
+    if head != "coin\tsym\tD\twend\tsrc\tdfl" {
+        bail!("windows.tsv: unexpected header {head:?}");
+    }
+    let tk = read_sym_lists::<i64>(&dir.join("tk.tsv"), "tk")?;
+    let rank = read_sym_lists::<i16>(&dir.join("rank.tsv"), "rank")?;
+    let mut by_sym: Vec<CoinCtx> = Vec::new();
+    let mut ix: HashMap<String, usize> = HashMap::new();
+    for (n, ln) in lines.enumerate() {
+        if ln.is_empty() {
+            continue;
+        }
+        let f: Vec<&str> = ln.split('\t').collect();
+        if f.len() != 6 {
+            bail!("windows.tsv row {}: {} fields, expected 6", n + 2, f.len());
+        }
+        let sym = f[1].to_string();
+        if !only.is_empty() && !only.contains(&sym) {
+            continue;
+        }
+        let coin: u32 = f[0].parse().with_context(|| format!("coin {:?}", f[0]))?;
+        let i = *ix.entry(sym.clone()).or_insert_with(|| {
+            by_sym.push(CoinCtx {
+                coin,
+                sym: sym.clone(),
+                wins: Vec::new(),
+                tk: Vec::new(),
+                rank: Vec::new(),
+                natr: Vec::new(),
+            });
+            by_sym.len() - 1
+        });
+        by_sym[i].wins.push(Win {
+            coin,
+            d: f[2].parse().with_context(|| format!("D {:?}", f[2]))?,
+            wend: f[3].parse().with_context(|| format!("wend {:?}", f[3]))?,
+            src: f[4].parse().with_context(|| format!("src {:?}", f[4]))?,
+            dfl: f[5].parse().with_context(|| format!("dfl {:?}", f[5]))?,
+        });
+    }
+    for c in &mut by_sym {
+        c.wins.sort_by_key(|w| w.d);
+        c.tk = tk.get(&c.sym).cloned().unwrap_or_default();
+        c.rank = rank
+            .get(&c.sym)
+            .cloned()
+            .unwrap_or_else(|| vec![0; super::NH]);
+        let np = dir.join("natr").join(format!("{}.f32", c.sym));
+        if np.exists() {
+            let b = fs::read(&np).with_context(|| format!("read {}", np.display()))?;
+            c.natr = b
+                .chunks_exact(4)
+                .map(|x| f32::from_le_bytes([x[0], x[1], x[2], x[3]]))
+                .collect();
+        }
+    }
+    by_sym.sort_by_key(|c| c.coin);
+    Ok(by_sym)
+}
+
+/// The capital of every coin in $ (`coin`, `capital` columns of the E1 base's `base-per-coin.csv`).
+pub fn read_caps(path: &Path) -> Result<HashMap<String, f64>> {
+    let mut rd =
+        csv::Reader::from_path(path).with_context(|| format!("read {}", path.display()))?;
+    let h = rd.headers()?.clone();
+    let ic = h
+        .iter()
+        .position(|x| x == "coin")
+        .ok_or_else(|| anyhow!("caps csv has no column coin"))?;
+    let ik = h
+        .iter()
+        .position(|x| x == "capital")
+        .ok_or_else(|| anyhow!("caps csv has no column capital"))?;
+    let mut m = HashMap::new();
+    for r in rd.records() {
+        let r = r?;
+        m.insert(r[ic].to_string(), r[ik].parse::<f64>()?);
+    }
+    Ok(m)
+}
+
+/// A float as the shortest string that reads back to the same double (`nan` as the Python writes it).
+pub fn ff(x: f64) -> String {
+    if x.is_nan() {
+        "nan".to_string()
+    } else {
+        format!("{x:?}")
+    }
+}
+
+/// One fill row of the output file.
+pub struct FillRow {
+    pub coin: u32,
+    pub sym: String,
+    pub d: i64,
+    pub wend: i64,
+    pub src: i64,
+    pub f: super::engine::Fill,
+    pub natf: f64,
+    pub cap: f64,
+}
+
+/// One window row of the status file.
+pub struct WinRow {
+    pub coin: u32,
+    pub sym: String,
+    pub d: i64,
+    pub wend: i64,
+    pub src: i64,
+    pub status: u8,
+    pub n_act: usize,
+    pub n_cand: usize,
+    pub rej: super::engine::Rej,
+}
+
+pub const FILL_COLS: [&str; 24] = [
+    "coin", "sym", "D", "wend", "src", "rung", "sd", "ie", "t_in", "p_in", "level", "centre",
+    "sigma", "unit", "sec", "natf", "cap", "kx0", "t_out0", "p_out0", "net0", "how0", "mfe0",
+    "mae0",
+];
+
+pub struct Meta<'a> {
+    pub phase: i64,
+    pub ms0: i64,
+    pub ms1: i64,
+    pub off: i64,
+    pub lad: &'a [f64],
+    pub base: &'a str,
+}
+
+pub fn write_fills(path: &Path, meta: &Meta, rows: &[FillRow]) -> Result<()> {
+    let mut w = std::io::BufWriter::new(
+        fs::File::create(path).with_context(|| format!("create {}", path.display()))?,
+    );
+    let lad: Vec<String> = meta.lad.iter().map(|x| ff(*x)).collect();
+    writeln!(
+        w,
+        "#meta phase={} ms0={} ms1={} off={} lad={} base={} rows={}",
+        meta.phase,
+        meta.ms0,
+        meta.ms1,
+        meta.off,
+        lad.join(","),
+        meta.base,
+        rows.len()
+    )?;
+    writeln!(w, "{}", FILL_COLS.join("\t"))?;
+    for r in rows {
+        let f = &r.f;
+        let cols = [
+            r.coin.to_string(),
+            r.sym.clone(),
+            ff(r.d as f64),
+            ff(r.wend as f64),
+            ff(r.src as f64),
+            ff(f.rung as f64),
+            ff(f.sd),
+            ff(f.ie as f64),
+            ff(f.t_in as f64),
+            ff(f.p_in),
+            ff(f.level),
+            ff(f.centre),
+            ff(f.sigma),
+            ff(f.unit),
+            ff(f.sec as f64),
+            ff(r.natf),
+            ff(r.cap),
+            ff(f.kx as f64),
+            ff(f.t_out as f64),
+            ff(f.p_out),
+            ff(f.net),
+            ff(f64::from(f.how)),
+            ff(f.mfe),
+            ff(f.mae),
+        ];
+        writeln!(w, "{}", cols.join("\t"))?;
+    }
+    w.flush()?;
+    Ok(())
+}
+
+pub fn write_wins(path: &Path, rows: &[WinRow]) -> Result<()> {
+    let mut w = std::io::BufWriter::new(
+        fs::File::create(path).with_context(|| format!("create {}", path.display()))?,
+    );
+    writeln!(
+        w,
+        "coin\tsym\tD\twend\tsrc\tstatus\tn_act\tn_cand\trej_target\trej_gate\trej_price\trej_cap"
+    )?;
+    for r in rows {
+        writeln!(
+            w,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            r.coin,
+            r.sym,
+            r.d,
+            r.wend,
+            r.src,
+            r.status,
+            r.n_act,
+            r.n_cand,
+            r.rej.target,
+            r.rej.gate,
+            r.rej.price,
+            r.rej.cap
+        )?;
+    }
+    w.flush()?;
+    Ok(())
+}
