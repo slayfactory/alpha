@@ -1,0 +1,36 @@
+//! TK-1125: the stack walker of the wick research in Rust (port of `tools/p42/tk1125/wick_r5_kernel.py` `stack_walk` / `centre_tau`, `coin_fit.grid_filter`, `wick_p3_kernel.mtm_add` / `drawdown`).
+//!
+//! Owner: «а зачем так долго?» · «на питон?)» · «в че с растом?)» · «И почему 3 часа это быстро?» · «я писал всё в раст».
+//! The Python run re-decoded the month's tape and re-built the 1-s grid on every run (1 300 – 1 615 s for one base × one phase × 89 cells). Here the tape slice and the grid of every window are decoded ONCE into a cache
+//! (`cache.rs`); a new exit cell is then one more `stack_walk` over the cached prints.
+//!
+//! Layers (the first three do not know a file format, so an entry engine or a null can call them with its own fills):
+//! * `kernel` — `grid_filter`, `centre_tau`, `tick_round`, `stack_walk` (the per-window walker over a list of [`kernel::Fill`]), `deepest_rung`;
+//! * `tape` — the tick-store slicer with the Python rules of `coin_fit.CoinTape.slice` (days 12.12.2025 – 13.11.2026 only, the `ok` flag), `tick_of`;
+//! * `mtm` — the 1-s marks and the drawdown of the P3 kernel (the M rows of a run);
+//! * `cache` — the per-window cache file (prints from the first fill, the 1-s `y` / `c` / `sigma` of the grid);
+//! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
+//! * `run` — the two drivers: `build_cache`, `walk`.
+//!
+//! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
+//! with the numba kernel is bit by bit only when the same IEEE operations are done in the same order. Every expression of `stack_walk` keeps the order of the Python source. The tape itself is integer (`i64` ms, `i64` price ×1e8
+//! until the one division by 1e8 that the Python makes too).
+
+#![allow(
+    clippy::needless_range_loop,
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    clippy::identity_op,
+    clippy::float_cmp,
+    clippy::type_complexity
+)]
+
+pub mod cache;
+pub mod io;
+pub mod kernel;
+pub mod mtm;
+pub mod run;
+pub mod tape;
+
+#[cfg(test)]
+mod tests;

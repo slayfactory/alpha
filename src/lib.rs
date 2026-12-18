@@ -3,6 +3,7 @@
 
 pub mod alloc_count;
 pub mod breakout;
+pub mod wickwalk;
 // Коллекторы — epoll, AF_PACKET, eventfd, sched_setaffinity: только Linux
 // (живут на srv). На Windows модуль не собирается (TK-635).
 #[cfg(target_os = "linux")]
