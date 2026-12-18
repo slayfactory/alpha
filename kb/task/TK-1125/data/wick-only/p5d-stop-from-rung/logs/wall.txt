@@ -1,0 +1,8 @@
+WALL p5d r3 ph250 608 s
+WALL p5d r3 ph0 613 s
+WALL p5d r2 ph0 618 s
+WALL p5d r2 ph500 500 s
+WALL p5d r3 ph500 505 s
+WALL p5d r2 ph250 511 s
+WALL p5d r3 ph750 344 s
+WALL p5d r2 ph750 363 s
