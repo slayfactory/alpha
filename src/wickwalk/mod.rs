@@ -12,6 +12,7 @@
 //! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
 //! * `run` — the two drivers: `build_cache`, `walk`;
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
+//! * `sizenull` — the nulls of the size-lever cells (permutation of the multipliers, random cut at the same count per coin), one draw over all the runs (`alpha-wick sizenull`);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
@@ -34,6 +35,7 @@ pub mod mtm;
 pub mod num;
 pub mod run;
 pub mod selnull;
+pub mod sizenull;
 pub mod tables;
 pub mod tape;
 

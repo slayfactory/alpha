@@ -7,7 +7,13 @@ Branch `t3/tk1125-size-levers-nulls` (new branch from master 5df1fd6cd; the old 
 - S1–S9 applied to `size-levers-prereg.md` (commit e548a021f): § 1 readings, § 2 decision, § 3 thesis only with SIGNAL-BY-COUNT, § 6 unit R + causality of the trigger capital and K, § 7 bar q_c ≤ 0.003, § 8 the two nulls, § 10 / § 11 labels (`NULL-NOMINAL`, `MIXED`, `MORE-SIZE`, $-seconds), § 12.
 - Code (this branch): `kernel::Ext` (`scut_at` external cut triggers, `lives` stack-life record), `stack_walk_ext`; `run::WalkExt`, `walk_coin_ext`, `Causal` (`--natr-k`, `--cut-caps`), `size-coin.tsv`, `size.tsv` columns `cut_stacks`, `dollar_seconds` (every cell); `selnull::resident` (the resident preparation shared with the nulls); `sizenull.rs` (`alpha-wick sizenull`: permutation null, random-cut null, block draws keyed by fill / stack identity, `counts` rule with `w5`, q_c); 6 new unit tests; glue `tools/p42/tk1125/run_size_null.sh`.
 
+## Status at context 265k (18.12.2026)
+- srv `vps-check.sh . test wickwalk` on this tree: compiled; 35 passed, 1 failed = my fixture (`random_cut_null_realises...`: the fixture host had a 1 % stop that closes the stack with the cut order; test fixed to a host with no stop, NOT yet re-run on srv). The random-cut eligibility was then tightened (arrival strictly before the stack's last print; not yet run on srv).
+- `binrel` of alpha-wick (BIN_OUT=/data/tk1125/size/bin2/alpha-wick) failed with an ssh timeout (srv banner), resubmit.
+- srv queue was long (3 builds ahead, two slots busy); submit `test wickwalk`, then `gate`, and `binrel` in parallel, then wait with `until grep -q '^rc=' log` in a background shell.
+
 ## Not done / next
+0. Re-run `CHECK_HOST=srv bash tools/vps-check.sh . test wickwalk`, then `gate` (fmt, clippy -D warnings, lint budget ≤ 8, suite); fix what clippy says in `sizenull.rs` / `run.rs` / `kernel.rs`.
 1. srv checks of this tree (`vps-check.sh . test wickwalk`, then `gate`), the default identity (`wick_lintci_verify.sh <alpha-wick> <alpha-wicknull> eq g56 selnull`, expect differing=0), the timing of one cell × 8 parts × 1 000 draws (`run_size_null.sh`), results into prereg § 13.
 2. S2 inputs not yet existing: the month-B capital file (`--cut-caps`, R7 capital task) and K from month B's window NATR (`--natr-k`, no Rust command to compute it yet). Until then the labels «trigger on hindsight capital» / «K from the month itself» apply (prereg § 6).
 3. STOP before the month run; the critic re-reads S1–S4.
