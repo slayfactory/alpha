@@ -523,6 +523,7 @@ fn one_part(
                     mult: t.mult,
                     mfe: t.mfe,
                     mae: t.mae,
+                    forced: t.how == 3,
                 })
                 .collect();
             if cap_usd <= 0.0 {
@@ -608,7 +609,28 @@ mod tests {
             mult,
             mfe,
             mae,
+            forced: false,
         }
+    }
+
+    #[test]
+    fn forced_closes_are_counted_with_their_dollars_and_percent_of_capital() {
+        // the second of three trades was closed at the end of the tape: -100 $ of 1 000 $ capital
+        let mut t = vec![
+            tr(10_000, 0, 1000.0, 1.0, 0.0, 0.0),
+            Tr {
+                forced: true,
+                ..tr(20_000, 0, -2000.0, 1.0, 0.0, 0.0)
+            },
+            tr(30_000, 0, 400.0, 1.0, 0.0, 0.0),
+        ];
+        let (m, _) = coin_metrics(&mut t, 1000.0, 0.0, 2);
+        assert_eq!(m.forced_n, 1);
+        assert!((m.forced_usd - (-100.0)).abs() < 1e-9);
+        let o = metrics_json(&m, 0.0, 1000.0);
+        assert_eq!(o["forced_n"], 1);
+        assert!((o["forced_pct"].as_f64().unwrap() - (-10.0)).abs() < 1e-9);
+        assert!((o["forced_usd"].as_f64().unwrap() - (-100.0)).abs() < 1e-9);
     }
 
     #[test]
