@@ -128,6 +128,34 @@ pub fn burst_features(bb: &BurstBase, y: &[f64], w: usize) -> Burst {
     Burst { low, high, r, v }
 }
 
+/// The same features computed ONLY at the seconds of `act` (the arming mask), by a direct scan of the `w` seconds of each: the engines read the features at armed seconds alone (the scan skips an unarmed second whole, the
+/// share and the ladder are read at the armed second of a fill, the share mask of the R2 gate is ANDed with `act`), and the armed seconds are few, so this costs `w` steps per armed second instead of three
+/// monotonic-deque passes over every second of the window. The other seconds hold NaN (a read there would show). Bit for bit the values of `burst_features` at the armed seconds (min / max are exact).
+pub fn burst_features_at(bb: &BurstBase, y: &[f64], w: usize, act: &[bool]) -> Burst {
+    let n = y.len();
+    let mut low = vec![f64::NAN; n];
+    let mut high = vec![f64::NAN; n];
+    let mut r = vec![f64::NAN; n];
+    let mut v = vec![f64::NAN; n];
+    for s in 0..n {
+        if !act[s] {
+            continue;
+        }
+        let a = (s + 1).saturating_sub(w);
+        let (mut lo, mut hi, mut vv) = (f64::INFINITY, f64::NEG_INFINITY, 0.0f64);
+        for k in a..=s {
+            lo = lo.min(bb.lo_p[k]);
+            hi = hi.max(bb.hi_p[k]);
+            vv = vv.max(bb.r_p[k]);
+        }
+        low[s] = lo.min(y[s]);
+        high[s] = hi.max(y[s]);
+        r[s] = high[s] - low[s];
+        v[s] = vv;
+    }
+    Burst { low, high, r, v }
+}
+
 /// `wick_only.gate_mask`: the selector's armed seconds AND (sigma known AND the 1-s range >= `k` sigma).
 pub fn gate_mask(sel: &[bool], r: &[f64], sg: &[f64], k: f64) -> Vec<bool> {
     (0..sel.len())

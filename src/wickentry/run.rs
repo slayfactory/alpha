@@ -8,11 +8,11 @@
 use super::engine::{gen, Fill, Ledger, Params, Rej};
 use super::filter::{grid_filter, STEP};
 use super::grid::{
-    burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
-    Burst, MAIN_SELECTOR,
+    burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
+    sel_mask, Burst, MAIN_SELECTOR,
 };
 use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
-use super::scan::Scan;
+use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
@@ -141,6 +141,31 @@ pub struct WinOut {
     pub fills: Vec<Fill>,
 }
 
+/// Thread-seconds of the stages of a run (summed over windows, phases and coins): where the time goes.
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Prof {
+    /// the tape decode of a day file and the slice of a window
+    pub decode: f64,
+    /// `grid_filter` (y, centre, sigma) per window and phase, shared by every configuration of the phase
+    pub filter: f64,
+    /// the selector, second arrays, burst base, arming mask: per window and phase, shared
+    pub arrays: f64,
+    /// per configuration: the burst features, the armed-seconds mask of the base
+    pub feat: f64,
+    /// per configuration: the entry scan, the ledger and the base exit walks (`engine::gen`)
+    pub gen: f64,
+}
+
+impl Prof {
+    fn add(&mut self, o: &Prof) {
+        self.decode += o.decode;
+        self.filter += o.filter;
+        self.arrays += o.arrays;
+        self.feat += o.feat;
+        self.gen += o.gen;
+    }
+}
+
 fn blank(status: u8) -> WinOut {
     WinOut {
         status,
@@ -155,13 +180,16 @@ fn blank(status: u8) -> WinOut {
 struct FeatCache<'a> {
     bb: &'a super::grid::BurstBase,
     y: &'a [f64],
+    /// the arming mask: the features are computed at its seconds only
+    act: &'a [bool],
     got: Vec<(usize, Burst)>,
 }
 
 impl FeatCache<'_> {
     fn ensure(&mut self, w: usize) {
         if !self.got.iter().any(|(k, _)| *k == w) {
-            self.got.push((w, burst_features(self.bb, self.y, w)));
+            self.got
+                .push((w, burst_features_at(self.bb, self.y, w, self.act)));
         }
     }
     fn get(&self, w: usize) -> &Burst {
@@ -187,13 +215,17 @@ pub fn run_phase(
     cfgs: &[Config],
     idx: &[usize],
     leds: &mut [Ledger],
+    prof: &mut Prof,
 ) -> Vec<(usize, WinOut)> {
     let t = &tw.t[..];
     let p = &tw.p[..];
     let w0 = (d - WARM).div_euclid(STEP) * STEP + phase;
     let t_last = *t.last().unwrap_or(&w0);
     let ns = ((t_last - w0).div_euclid(STEP) + 1).max(0) as usize;
+    let t_a = Instant::now();
     let (y, c, sg) = grid_filter(t, p, w0, ns);
+    prof.filter += t_a.elapsed().as_secs_f64();
+    let t_a = Instant::now();
     let ns1 = c.len();
     let lo = grid_left(w0, d, ns1);
     let hi = grid_right(w0, wend, ns1);
@@ -204,13 +236,16 @@ pub fn run_phase(
     let act = gate_mask(&sel, &r1, &sg, GATE_SIGMA);
     let n_act = act.iter().filter(|x| **x).count();
     let s4 = second_arrays(t, p, w0, LAT, ns1);
+    prof.arrays += t_a.elapsed().as_secs_f64();
     let mut fc = FeatCache {
         bb: &bb,
         y: &y,
+        act: &act,
         got: Vec::new(),
     };
     let mut res = Vec::with_capacity(idx.len());
     for &ci in idx {
+        let t_c = Instant::now();
         let base = &cfgs[ci].base;
         if n_act == 0 {
             let mut o = blank(5);
@@ -243,6 +278,7 @@ pub fn run_phase(
         fc.ensure(rw);
         fc.ensure(share_w.0);
         fc.ensure(share_w.1);
+        let nact = next_armed(&act_c);
         let rb = fc.get(rw);
         let (r10, r60) = (&fc.get(share_w.0).r, &fc.get(share_w.1).r);
         let sc = Scan {
@@ -258,6 +294,7 @@ pub fn run_phase(
             lunit: [&rb.v, &rb.v],
             dfloor: dfl,
             act: &act_c,
+            nact: &nact,
             send: &s4.send,
             smin: &s4.smin,
             smax: &s4.smax,
@@ -288,7 +325,10 @@ pub fn run_phase(
             },
         };
         let mut fills = Vec::new();
+        let t_g = Instant::now();
+        prof.feat += (t_g - t_c).as_secs_f64();
         let rej = gen(&sc, tw.i0, tw.i1, &prm, &mut leds[ci], &mut fills);
+        prof.gen += t_g.elapsed().as_secs_f64();
         fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
         res.push((
             ci,
@@ -321,7 +361,7 @@ pub fn natr_at(natr: &[f32], w0: i64, sec: i64) -> f64 {
 pub struct CoinOut {
     pub fills: Vec<Vec<FillRow>>,
     pub wins: Vec<Vec<WinRow>>,
-    pub decode_s: f64,
+    pub prof: Prof,
 }
 
 pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap: f64) -> CoinOut {
@@ -330,7 +370,7 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
     let mut out = CoinOut {
         fills: (0..cfgs.len()).map(|_| Vec::new()).collect(),
         wins: (0..cfgs.len()).map(|_| Vec::new()).collect(),
-        decode_s: 0.0,
+        prof: Prof::default(),
     };
     let by_phase: Vec<(i64, Vec<usize>)> = phases
         .iter()
@@ -363,7 +403,7 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
         }
         let t0 = Instant::now();
         let sl = tape.slice(w.d - WARM, w.wend + TIMEOUT + 60_000, w.d);
-        out.decode_s += t0.elapsed().as_secs_f64();
+        out.prof.decode += t0.elapsed().as_secs_f64();
         if !sl.ok || sl.t.len() < 1000 {
             let st = if sl.ok { 2 } else { 1 };
             for ci in 0..cfgs.len() {
@@ -384,7 +424,17 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
         };
         for (ph, idx) in &by_phase {
             let res = run_phase(
-                &tw, w.d, w.wend, w.dfl, &ctx.tk, &ctx.rank, *ph, cfgs, idx, &mut leds,
+                &tw,
+                w.d,
+                w.wend,
+                w.dfl,
+                &ctx.tk,
+                &ctx.rank,
+                *ph,
+                cfgs,
+                idx,
+                &mut leds,
+                &mut out.prof,
             );
             let w0 = (w.d - WARM).div_euclid(STEP) * STEP + ph;
             for (ci, o) in res {
@@ -488,7 +538,32 @@ pub fn run(
         .into_inner()
         .map_err(|_| anyhow!("a worker thread panicked"))?;
     done.sort_by_key(|(i, _)| coins[*i].coin);
-    let decode_s: f64 = done.iter().map(|(_, o)| o.decode_s).sum();
+    let compute_s = t0.elapsed().as_secs_f64();
+    let mut prof = Prof::default();
+    for (_, o) in &done {
+        prof.add(&o.prof);
+    }
+    // file tags: the first base of an engine is `r2` / `r3` (the walker's names), the later ones of the same engine `r3b1`, `r3b2`, ... (`bases.tsv` lists them)
+    let tags: Vec<String> = bases
+        .iter()
+        .enumerate()
+        .map(|(j, b)| {
+            let k = bases[..j]
+                .iter()
+                .filter(|o| base_tag(o) == base_tag(b))
+                .count();
+            if k == 0 {
+                base_tag(b).to_string()
+            } else {
+                format!("{}b{k}", base_tag(b))
+            }
+        })
+        .collect();
+    let mut index = String::from("tag\tbase\n");
+    for (b, tg) in bases.iter().zip(&tags) {
+        index.push_str(&format!("{tg}\t{}\n", base_name(b)));
+    }
+    std::fs::write(out_dir.join("bases.tsv"), index)?;
     let mut n_rows = 0usize;
     for (ci, cfg) in cfgs.iter().enumerate() {
         let mut fr = Vec::new();
@@ -498,7 +573,7 @@ pub fn run(
             wr.append(&mut o.wins[ci]);
         }
         let name = base_name(&cfg.base);
-        let tag = format!("{}-ph{}", base_tag(&cfg.base), cfg.phase);
+        let tag = format!("{}-ph{}", tags[ci % bases.len()], cfg.phase);
         write_fills(
             &out_dir.join(format!("fills-{tag}.tsv")),
             &Meta {
@@ -514,16 +589,23 @@ pub fn run(
         write_wins(&out_dir.join(format!("windows-{tag}.tsv")), &wr)?;
         n_rows += fr.len();
     }
+    let wall = t0.elapsed().as_secs_f64();
     println!(
-        "{{\"stage\":\"entries\",\"coins\":{},\"windows\":{},\"configs\":{},\"fill_rows\":{},\"threads\":{},\"read_s\":{:.2},\"decode_s\":{:.1},\"wall_s\":{:.1}}}",
+        "{{\"stage\":\"entries\",\"coins\":{},\"windows\":{},\"variants\":{},\"fill_rows\":{},\"threads\":{},\"read_s\":{:.2},\"compute_s\":{:.1},\"wall_s\":{:.1},\"rate_vps\":{:.3},\"thread_s\":{{\"decode\":{:.1},\"filter\":{:.1},\"arrays\":{:.1},\"feat\":{:.1},\"gen\":{:.1}}}}}",
         coins.len(),
         nw,
         cfgs.len(),
         n_rows,
         threads,
         read_s,
-        decode_s,
-        t0.elapsed().as_secs_f64()
+        compute_s,
+        wall,
+        cfgs.len() as f64 / wall,
+        prof.decode,
+        prof.filter,
+        prof.arrays,
+        prof.feat,
+        prof.gen
     );
     Ok(())
 }

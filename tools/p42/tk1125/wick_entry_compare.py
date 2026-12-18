@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TK-1125: the equality check of the Rust entry engines against the STORED Python entries. The stored side is the `ctrl-live` rows (cfg 0) and the window rows of a P5 run file (`run-<engine>-ph<P>.npz`), the Rust side is
-`fills-<engine>-ph<P>.tsv` and `windows-<engine>-ph<P>.tsv` of `alpha-wickentry run`. A fill is keyed by (coin, D, ie); every entry column and the base-exit columns are compared bit for bit (floats read back from the shortest repr).
+`fills-<engine>-ph<P>.tsv` and `windows-<engine>-ph<P>.tsv` of `alpha-wickentry run`. A fill is keyed by (coin, D, ie, rung, sd): two rungs can fill at the same print; every entry column and the base-exit columns are compared bit for bit (floats read back from the shortest repr).
 
   compare <run.npz> <fills.tsv> <windows.tsv> [<fills_natf.tsv>]    exit code 1 on any difference; one summary line per part (missing, extra, per-column mismatches, window rows)
 The columns: rung sd ie t_in p_in level centre sigma unit sec (entry), kx0 t_out0 net0 how0 (the base exit; stored names kx0, t_out0, net0, how0); the window rows: status, n_act, n_cand.
@@ -40,19 +40,20 @@ def compare(run, fills, wins):
     ci = {c: i for i, c in enumerate(cols)}
     rust = {}
     for r in rows:
-        key = (int(float(r[ci["coin"]])), float(r[ci["D"]]), float(r[ci["ie"]]))
+        key = (int(float(r[ci["coin"]])), float(r[ci["D"]]), float(r[ci["ie"]]), float(r[ci["rung"]]), float(r[ci["sd"]]))
         if key in rust:
             print(f"DUPLICATE rust key {key}")
         rust[key] = r
     stored = {}
     for r in R:
-        key = (int(r[fc["coin"]]), float(r[fc["D"]]), float(r[fc["ie"]]))
+        key = (int(r[fc["coin"]]), float(r[fc["D"]]), float(r[fc["ie"]]), float(r[fc["rung"]]), float(r[fc["sd"]]))
         if key in stored:
             print(f"DUPLICATE stored key {key}")
         stored[key] = r
     missing = [k for k in stored if k not in rust]
     extra = [k for k in rust if k not in stored]
-    bad = {c: 0 for c in ENTRY + EXIT}
+    cols_cmp = ENTRY + EXIT + (("natf",) if "natf" in fc and "natf" in ci else ())   # natf: only runs that carry it (P5c, not P5d)
+    bad = {c: 0 for c in cols_cmp}
     first = {}
     n_cmp = 0
     for k, r in stored.items():
@@ -60,7 +61,7 @@ def compare(run, fills, wins):
             continue
         n_cmp += 1
         q = rust[k]
-        for c in ENTRY + EXIT:
+        for c in cols_cmp:
             a = float(r[fc[c]])
             b = float(q[ci[c]])
             if not same(a, b):

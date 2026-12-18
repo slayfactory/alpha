@@ -23,6 +23,8 @@ pub struct Scan<'a> {
     /// the coin's own floor in sigma (0 = none)
     pub dfloor: f64,
     pub act: &'a [bool],
+    /// `nact[s]` = the first armed second `>= s` (`act.len()` when none): an unarmed run of seconds is crossed in one step (`next_armed`)
+    pub nact: &'a [u32],
     pub send: &'a [usize],
     pub smin: &'a [f64],
     pub smax: &'a [f64],
@@ -37,6 +39,20 @@ pub struct Entry {
     pub target: f64,
     pub sigma: f64,
     pub unit: f64,
+}
+
+/// `nact` of the scan: for every second the index of the first armed second at or after it, `act.len()` when there is none.
+pub fn next_armed(act: &[bool]) -> Vec<u32> {
+    let n = act.len();
+    let mut out = vec![n as u32; n];
+    let mut cur = n as u32;
+    for s in (0..n).rev() {
+        if act[s] {
+            cur = s as u32;
+        }
+        out[s] = cur;
+    }
+    out
 }
 
 /// The second of the grid a print belongs to for the decision: `(t - lat - w0) // STEP` (floor; negative = before the grid).
@@ -67,7 +83,12 @@ impl Scan<'_> {
             let s = s as usize;
             let nxt = self.send[s];
             if !self.act[s] {
-                i = nxt;
+                // the prints of the unarmed seconds up to the next armed second are skipped by the Python print by print, second by second: the first print of that second is the same one
+                let s2 = self.nact[s] as usize;
+                if s2 >= self.act.len() {
+                    return None;
+                }
+                i = self.send[s2 - 1];
                 continue;
             }
             let cc = self.gc[s];

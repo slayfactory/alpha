@@ -5,11 +5,11 @@
 use super::engine::Ledger;
 use super::filter::{grid_filter, tick_round, STEP};
 use super::grid::{
-    burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
-    MAIN_SELECTOR,
+    burst_base, burst_features, burst_features_at, gate_mask, grid_left, grid_right, move_r1,
+    second_arrays, sel_mask, MAIN_SELECTOR,
 };
 use super::run::{
-    base_name, natr_at, parse_base, run_phase, Base, Config, TapeWin, LAT, SHP, T0_MS, WARM,
+    base_name, natr_at, parse_base, run_phase, Base, Config, Prof, TapeWin, LAT, SHP, T0_MS, WARM,
 };
 use super::scan::sec_of;
 use super::tape::DAY0;
@@ -174,7 +174,19 @@ fn golden_fills_equal_the_numba_kernels() {
                 i1,
                 tick: TICK,
             };
-            let res = run_phase(&tw, d, wend, DFL, &tk, &rank, ph, &cfgs, &idx, &mut leds);
+            let res = run_phase(
+                &tw,
+                d,
+                wend,
+                DFL,
+                &tk,
+                &rank,
+                ph,
+                &cfgs,
+                &idx,
+                &mut leds,
+                &mut Prof::default(),
+            );
             for (ci, o) in res {
                 let g = &cs[ci].wins[wi];
                 let tag = format!("{} ph{} win{}", cs[ci].name, ph, wi);
@@ -578,5 +590,36 @@ fn incremental_median_equals_the_selection() {
             same(a.0[s], b.0[s]) && same(a.1[s], b.1[s]) && same(a.2[s], b.2[s]),
             "flat: second {s}"
         );
+    }
+}
+
+#[test]
+fn sparse_features_equal_the_full_ones_at_armed_seconds() {
+    let (t, p) = synth_tape();
+    let w0 = (T0 - WARM).div_euclid(STEP) * STEP + 500;
+    let ns = ((t[t.len() - 1] - w0).div_euclid(STEP) + 1) as usize;
+    let (y, c, _) = grid_filter(&t, &p, w0, ns);
+    let ns1 = c.len();
+    let s0 = second_arrays(&t, &p, w0, 0, ns1);
+    let bb = burst_base(&s0, ns1);
+    let act: Vec<bool> = (0..ns1)
+        .map(|s| s < 4 || s % 7 == 3 || s % 1000 == 999)
+        .collect();
+    for w in [1usize, 5, 10, 30, 60, 120] {
+        let full = burst_features(&bb, &y, w);
+        let sp = burst_features_at(&bb, &y, w, &act);
+        let mut n = 0;
+        for s in 0..ns1 {
+            if act[s] {
+                n += 1;
+                assert!(same(full.low[s], sp.low[s]), "w{w} s{s} low");
+                assert!(same(full.high[s], sp.high[s]), "w{w} s{s} high");
+                assert!(same(full.r[s], sp.r[s]), "w{w} s{s} r");
+                assert!(same(full.v[s], sp.v[s]), "w{w} s{s} v");
+            } else {
+                assert!(sp.low[s].is_nan() && sp.v[s].is_nan());
+            }
+        }
+        assert!(n > 1000);
     }
 }
