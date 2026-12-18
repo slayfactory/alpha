@@ -24,14 +24,27 @@ Branch `t3/tk1125-feat-stage-speed-restore`. Code commits: eb847fbee (feat stage
 ## 3. Speed after (measured)
 
 - One coin IDOLUSDT, 1 thread, `perf`, quiet-ish srv: O 39.3 s, C 42.2 s, fix3 26.9 s (580 variants, 1 core): 14.7 / 13.8 / 21.6 variants/s; `gen` 30.9 / 32.6 / 18.6 thread-s. fix3 = 1.46x O, 1.57x C. `next_entry` is now 50 % of the profile.
-- 6 coins and the full grid: see the "Final numbers" block below (filled by the last run; the scripts are `/data/tk1125/g7-feat/ab.sh` and `full.sh` on srv, unit `alpha-wickentry-g7feat-final`).
+- 6 coins and the full grid: the "Final numbers" block below (scripts `/data/tk1125/g7-feat/ab.sh` and `full.sh` on srv).
 
-## Final numbers
+## Final numbers (measured, srv quiet: load 2.6-4.3, shared engine lock, 3 threads, 580 variants)
 
-(to be filled: A/B medians of O / C / fix3 on 6 coins; full grid wall and `md5sum -c outputs.md5` 9 of 9; `Equiv:` line)
+| run | O (before lint merge) | C (master 5df1fd6cd) | fix3 (d93ff7e1b) |
+|---|---|---|---|
+| 6 coins, median of 3 alternating rounds, wall s | 101.3 | 108.3 | **59.0** |
+| 6 coins, variants/s (580 / wall) | 5.72 | 5.36 | **9.83** |
+| 6 coins, `gen` / `feat` thread-s (median) | 226.3 / 3.8 | 242.9 / 7.1 | 117.5 / 3.0 |
+| 6 coins, user CPU s (median) | 274.7 | 293.9 | 163.9 |
+| full R2 grid, 71 coins, 1 835 windows, 1 092 cell-phases, wall s | 224.8 (earlier run) | 251.8 (earlier run, load 3-8) | **146.2** |
+| full grid, variants/s | 2.58 | 2.30 | **3.97** |
+
+- fix3 is 1.72x O and 1.84x C on 6 coins (cores 3 in all runs); the full grid is 1.54x the run before the lint merge and 1.72x master. `feat` 9.7 thread-s on the full grid (C: 26.5, O: 11.6).
+- Outputs: the 6-coin outputs of O, C and fix3 are identical (cells.tsv + 4 x percoin-ph*.tsv, one md5 over the five); the full grid + `rank` with fix3: `md5sum -c outputs.md5` all nine OK (`/data/tk1125/g7-feat/full/done.txt`).
+- Honest limits: O and C of the full grid are the earlier runs (different load); the 6-coin table is the equal-load comparison. fix1 (feat only) was measured in the first A/B round only: feat 3.6 vs 8.6 thread-s, wall within the load noise (the feat stage is ~1.5 % of the grid). The gain is mostly `walk_centre` and the libm `floor` / `ceil` calls, not `feat`.
+
+Equiv: d93ff7e1b outputs.md5 9of9 b5b1305780059fdf26425e4bfafe7cf8
 
 ## Next
 
-1. Read `/data/tk1125/g7-feat/ab/{O,C,F}-{1,2,3}.json|.time` (python median as above) and `/data/tk1125/g7-feat/full/done.txt` (grid rc, rank rc, `md5sum -c` lines, run.json).
-2. If `md5sum -c` shows 9 of 9 OK: add the line `Equiv: <head sha of the last code commit d93ff7e1b> outputs.md5 9of9 <md5 of outputs.md5 = b5b1305780059fdf26425e4bfafe7cf8>` here AND in the card `kb/task/TK-1125.md` (the land gate reads the card, not this file).
-3. Optional next lever: `Scan::next_entry` (50 % of the run): the rung level `l` and the reach tests are pass-independent per (second, rung); a per-(window, phase, w, side, rung) candidate-second table would cut the repeated per-pass scans.
+1. The coordinator copies the `Equiv:` line into the card `kb/task/TK-1125.md` (the land gate reads the card text or `docs/research/reviews/`; this executor did not edit the shared card).
+2. Verifier: byte identity is shown above; the diff is `grid.rs`, `gridrun.rs`, `run.rs`, `walk.rs`, `filter.rs`, `scan.rs`, `tests.rs`.
+3. Optional next lever: `Scan::next_entry` is now ~50 % of the profile (1 coin, 1 thread: 13.5 of 26.9 s): the rung level `l` and the reach tests are pass-independent per (second, rung); a per-(window, phase, w, side, rung) candidate-second table would cut the repeated per-pass scans (needs its own equality test).
