@@ -1,0 +1,36 @@
+   phase_ms    base  fills  t_out_equal  net_equal
+0         0  W10s10   1524         1524       1524
+1         0      r0   1357         1357       1357
+2       250  W10s10   1593         1593       1593
+3       250      r0   1438         1438       1438
+4       500  W10s10   1610         1610       1610
+5       500      r0   1448         1448       1448
+6       750  W10s10   1575         1575       1575
+7       750      r0   1428         1428       1428
+        family             kind                  cell  dom_weak  dom_strict  cuts  selective   mtm_mean  money_ctrl
+0         stop      money-first          stk-stopcap2         8           8     8          0  15.443800   38.051301
+1         stop       tail-first           stk-stoppx1         0           0     8          0   4.519217   11.611364
+2         stop  selective-first          stk-stopcap1         0           0     8          2  11.077415   26.043055
+3         take      money-first           stk-takepx1         4           0     8          0  16.174057   61.395255
+4         take       tail-first         stk-takepx0.5         4           2     8          0  14.829243   42.994596
+5         take  selective-first           stk-takepx4         0           0     1          4  20.281298   98.790442
+6   trail stop      money-first          stk-ts2-0.25         4           0     8          0  13.857360   43.776540
+7   trail stop       tail-first        stk-ts0.5-0.25         0           0     8          0   8.091614    5.595592
+8   trail stop  selective-first        stk-ts0.5-0.25         0           0     8          0   8.091614    5.595592
+9   trail take      money-first              stk-tti2         7           0     8          0  11.329085   48.427046
+10  trail take       tail-first           stk-tti0.25         0           0     8          2   2.218690   15.045241
+11  trail take  selective-first            stk-tti0.5         0           0     8          4   4.346972   18.591718
+12   breakeven      money-first               stk-be2         4           0     8          0  13.716204   40.595992
+13   breakeven       tail-first            stk-be0.25         0           0     8          0   6.227200   -1.953766
+14   breakeven  selective-first            stk-be0.25         0           0     8          0   6.227200   -1.953766
+15    size cut      money-first              stk-cut2         1           0     4          5  19.560121   68.650035
+16    size cut       tail-first              stk-cut2         1           0     4          5  19.560121   68.650035
+17    size cut  selective-first              stk-cut2         1           0     4          5  19.560121   68.650035
+18    together      money-first  tog-stopcap2+takepx1         5           5     8          2   8.748510   41.785842
+19    together       tail-first     tog-stopcap2+tti1         3           3     8          5   4.744347   34.484783
+20    together  selective-first     tog-stopcap2+tti1         3           3     8          5   4.744347   34.484783
+21       other      money-first     stk-avg2-off0.028         4           0     7          0  14.590109   38.698063
+22       other       tail-first          stk-rr-px1-1         1           1     8          6   3.912169   29.439128
+23       other  selective-first          stk-rr-px1-1         1           1     8          6   3.912169   29.439128
+wrote /data/tk1125/p5b-agg
+END 361 s

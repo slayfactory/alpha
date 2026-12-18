@@ -1,0 +1,25 @@
+family,kind,cell,dom_weak,dom_strict,cuts,selective,mtm_mean,money_ctrl
+stop,money-first,stk-stopcap2,8,8,8,0,15.444,38.051
+stop,tail-first,stk-stoppx1,0,0,8,0,4.519,11.611
+stop,selective-first,stk-stopcap1,0,0,8,2,11.077,26.043
+take,money-first,stk-takepx1,4,0,8,0,16.174,61.395
+take,tail-first,stk-takepx0.5,4,2,8,0,14.829,42.995
+take,selective-first,stk-takepx4,0,0,1,4,20.281,98.790
+trail stop,money-first,stk-ts2-0.25,4,0,8,0,13.857,43.777
+trail stop,tail-first,stk-ts0.5-0.25,0,0,8,0,8.092,5.596
+trail stop,selective-first,stk-ts0.5-0.25,0,0,8,0,8.092,5.596
+trail take,money-first,stk-tti2,7,0,8,0,11.329,48.427
+trail take,tail-first,stk-tti0.25,0,0,8,2,2.219,15.045
+trail take,selective-first,stk-tti0.5,0,0,8,4,4.347,18.592
+breakeven,money-first,stk-be2,4,0,8,0,13.716,40.596
+breakeven,tail-first,stk-be0.25,0,0,8,0,6.227,-1.954
+breakeven,selective-first,stk-be0.25,0,0,8,0,6.227,-1.954
+size cut,money-first,stk-cut2,1,0,4,5,19.560,68.650
+size cut,tail-first,stk-cut2,1,0,4,5,19.560,68.650
+size cut,selective-first,stk-cut2,1,0,4,5,19.560,68.650
+together,money-first,tog-stopcap2+takepx1,5,5,8,2,8.749,41.786
+together,tail-first,tog-stopcap2+tti1,3,3,8,5,4.744,34.485
+together,selective-first,tog-stopcap2+tti1,3,3,8,5,4.744,34.485
+other,money-first,stk-avg2-off0.028,4,0,7,0,14.590,38.698
+other,tail-first,stk-rr-px1-1,1,1,8,6,3.912,29.439
+other,selective-first,stk-rr-px1-1,1,1,8,6,3.912,29.439
