@@ -1,0 +1,56 @@
+r2: 1472 fills, Σ $2815.04, 51 coins, reconcile r2_usd: max |page $ - csv $| = 0.000000000
+band context: 538 windows (tick, end, selector intervals, floor)
+  UAIUSDT: 55 fills, 51 tick files, 6 s
+  BULLAUSDT: 77 fills, 73 tick files, 16 s
+  AKEUSDT: 62 fills, 58 tick files, 19 s
+  PARTIUSDT: 40 fills, 36 tick files, 4 s
+  BRUSDT: 47 fills, 46 tick files, 20 s
+  PTBUSDT: 39 fills, 32 tick files, 2 s
+  SIRENUSDT: 24 fills, 23 tick files, 2 s
+  JCTUSDT: 40 fills, 40 tick files, 4 s
+  ONUSDT: 21 fills, 21 tick files, 1 s
+  TRUTHUSDT: 22 fills, 22 tick files, 3 s
+  EVAAUSDT: 21 fills, 21 tick files, 3 s
+  INITUSDT: 20 fills, 16 tick files, 2 s
+  ARIAUSDT: 19 fills, 19 tick files, 2 s
+  IDOLUSDT: 110 fills, 105 tick files, 28 s
+  LYNUSDT: 18 fills, 15 tick files, 1 s
+  BTRUSDT: 18 fills, 17 tick files, 2 s
+  TAUSDT: 15 fills, 14 tick files, 1 s
+  ZEREBROUSDT: 18 fills, 18 tick files, 4 s
+  XNYUSDT: 12 fills, 11 tick files, 1 s
+  ARCUSDT: 11 fills, 11 tick files, 1 s
+  LIGHTUSDT: 11 fills, 10 tick files, 1 s
+  XANUSDT: 14 fills, 14 tick files, 1 s
+  1000RATSUSDT: 8 fills, 8 tick files, 0 s
+  APRUSDT: 10 fills, 8 tick files, 1 s
+  ICNTUSDT: 9 fills, 9 tick files, 1 s
+  TAGUSDT: 8 fills, 7 tick files, 1 s
+  ESPORTSUSDT: 7 fills, 7 tick files, 1 s
+  EPICUSDT: 6 fills, 6 tick files, 0 s
+  KOMAUSDT: 7 fills, 4 tick files, 1 s
+  BLESSUSDT: 11 fills, 11 tick files, 2 s
+  FOLKSUSDT: 5 fills, 5 tick files, 0 s
+  HOTUSDT: 5 fills, 5 tick files, 0 s
+  PLAYUSDT: 4 fills, 3 tick files, 0 s
+  TOWNSUSDT: 4 fills, 4 tick files, 0 s
+  ONEUSDT: 8 fills, 8 tick files, 2 s
+  CYBERUSDT: 4 fills, 4 tick files, 0 s
+  DUSKUSDT: 3 fills, 3 tick files, 0 s
+  BEATUSDT: 4 fills, 4 tick files, 0 s
+  GTCUSDT: 4 fills, 4 tick files, 1 s
+  THEUSDT: 3 fills, 2 tick files, 0 s
+  TSTUSDT: 3 fills, 3 tick files, 0 s
+  HANAUSDT: 2 fills, 2 tick files, 0 s
+  PROMUSDT: 1 fills, 1 tick files, 0 s
+  4USDT: 1 fills, 1 tick files, 0 s
+  XPINUSDT: 2 fills, 1 tick files, 0 s
+  BLUAIUSDT: 1 fills, 1 tick files, 0 s
+  NILUSDT: 1 fills, 1 tick files, 0 s
+  AINUSDT: 159 fills, 151 tick files, 35 s
+  IRYSUSDT: 45 fills, 44 tick files, 31 s
+  AGTUSDT: 253 fills, 248 tick files, 55 s
+  QUSDT: 180 fills, 176 tick files, 95 s
+r2: {"fills": 1472, "long": 756, "short": 716, "usd_sum": 2815.037946, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "r2_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 1472, "page_sum_equals_usd": 1472, "tape_print_at_entry_ms": 1472, "tape_print_at_exit_ms": 1472, "centre_series": 1472, "centre_at_fill_equals_stored": 1472, "centre_in_60s_before_fill_equals_stored": 1472, "band": {"kind": "V", "floor": "coin", "fills_with_band": 1472, "no_window_context": 0, "resting_fills": 1472, "resting_level_equals_rung_exact": 383, "resting_level_equals_rung_drawn": 383, "resting_level_within_1_tick_drawn": 388, "reaction_fills": 0, "reaction_level_is_a_rung_in_700s_exact": 0, "reaction_level_is_a_rung_in_700s_drawn": 0}, "exit_kinds": {"end_read_as_maker_exit_after_taker_entry": 0, "end_taker_exit_rule_not_stored": 0, "end_of_tape_rows": 0}}
+book: 1404 tick files built (70747889 prints), 912 moved to data/book, 492 kept (an existing file covers the window)
+WALL 99 s, stage /data/tk1125/wick-trades/stage/20261218-030753
