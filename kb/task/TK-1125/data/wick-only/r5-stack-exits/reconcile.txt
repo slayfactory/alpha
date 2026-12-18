@@ -1,0 +1,6 @@
+control cell ctrl-live: 1472 fills in the month, R2 file 1472 fills, matched by (coin, entry ms, rung, side) 1472, only here 0, only in R2 0; max |net - R2 net| 0.000000 bps, exit time differs on 0 fills
+control vs the engine's own base exit (net0 / t_out0 / how0 stored per fill): max |net - net0| 0.000000000, exit time equal 100.00 %, how equal 100.00 %
+control stk-mem20 (centre memory 20 s = the base gain 0.05): max |net - ctrl-live net| 0.000000000 bps
+fills outside the month by entry instant (left out of every table): 222 over all cells
+windows 1835, ran 1822, fills 1474, refused: target guard 0, one price (engine, base exit) 0; fills without NATR 0
+cells: 111 (89 stack incl. the control, 22 per-fill references)
