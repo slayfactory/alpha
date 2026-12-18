@@ -76,3 +76,59 @@ def test_mtm_rows(path):
     assert M.shape[1] == len(mc) and len(M) == len(names) * len(set(z["F"][:, 1]) | set(M[:, 1]))
     assert (M[:, mc.index("dd_mtm_usd")] >= 0).all()
     assert (M[:, mc.index("dd_real_usd")] >= 0).all()
+
+
+def test_natr_at_reads_the_minute_of_the_decision_second():
+    import levers as lv
+    import wick_p5 as p5
+    natr = np.arange(10_000, dtype=np.float32) / 1e5                    # natr[m] = m / 1e5, a distinct value per minute
+    m0 = 5_000
+    w0 = lv.T0_MS + m0 * 60_000 - 30_000                                 # the grid starts half a minute before minute m0
+    sec = np.array([0, 29, 30, 31, 89, 90, 3_000], dtype=np.int64)       # second 30 = the first second of minute m0
+    got = p5.natr_at(natr, w0, sec)
+    want = np.array([m0 - 1, m0 - 1, m0, m0, m0, m0 + 1, m0 + 49]) / 1e5
+    assert np.allclose(got, want, atol=1e-7)
+    assert np.isnan(p5.natr_at(natr, lv.T0_MS - 120_000, np.array([0, 10], dtype=np.int64))).all()           # before the window
+    assert np.isnan(p5.natr_at(natr, lv.T0_MS + 10_000 * 60_000, np.array([0], dtype=np.int64))).all()        # after the window
+    assert np.isnan(p5.natr_at(np.zeros(0, np.float32), w0, sec)).all()                                       # a coin without minute bars
+
+
+def test_natr_is_past_only():
+    """NATR of minute m is the mean true range of the 180 candles BEFORE m: changing candle m (or any later one) never changes natr[:m + 1]."""
+    import setups
+    rng = np.random.default_rng(3)
+    n = 1_000
+    c = 100.0 * np.exp(np.cumsum(rng.normal(0, 0.001, n)))
+    o = np.concatenate([[c[0]], c[:-1]])
+    h = np.maximum(o, c) * (1 + np.abs(rng.normal(0, 0.0005, n)))
+    l = np.minimum(o, c) * (1 - np.abs(rng.normal(0, 0.0005, n)))
+    q = np.abs(rng.normal(1e5, 1e4, n))
+    base = setups.bar_events(o, h, l, c, q)[0]
+    m = 700
+    h2, l2, c2 = h.copy(), l.copy(), c.copy()
+    h2[m:] *= 1.5
+    l2[m:] *= 0.5
+    c2[m:] *= 1.2
+    alt = setups.bar_events(o, h2, l2, c2, q)[0]
+    ok = np.isfinite(base[:m + 1])
+    assert ok.sum() > 400
+    assert np.array_equal(base[:m + 1][ok], alt[:m + 1][ok])
+    assert not np.array_equal(base[m + 1:m + 20], alt[m + 1:m + 20])
+
+
+@pytest.mark.parametrize("path", [R2, R3])
+def test_natr_and_centre_cells_are_not_inert(path):
+    """P5c smoke run (all 89 cells): the NATR and centre-memory cells differ from the control, natf is filled, `stk-mem20` (gain 0.05 = the base's own) equals the control."""
+    if not os.path.exists(path):
+        pytest.skip("srv smoke run absent")
+    z, c, names = load(path)
+    if "natf" not in c or "stk-stopnat2" not in names:
+        pytest.skip("not a P5c run")
+    ctrl = c["cfg"] == names.index("ctrl-live")
+    assert np.isfinite(c["natf"][ctrl]).mean() > 0.9
+    for nm in ("stk-stopnat2", "stk-takenat0.5", "stk-rr-nat2-1", "stk-mem5", "stk-mem80"):
+        m = c["cfg"] == names.index(nm)
+        assert m.sum() == ctrl.sum()
+        assert (np.abs(c["net"][m] - c["net"][ctrl]) > 1e-9).any() or (c["t_out"][m] != c["t_out"][ctrl]).any(), nm
+    m = c["cfg"] == names.index("stk-mem20")
+    assert np.abs(c["net"][m] - c["net"][ctrl]).max() < 1e-6 and (c["t_out"][m] == c["t_out"][ctrl]).all()

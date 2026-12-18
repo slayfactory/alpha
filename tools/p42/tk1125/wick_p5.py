@@ -10,6 +10,8 @@ The fills are the engine's (one order per price across windows, no re-entry, the
 P5_CELL = the base cell string, P5_PHASE = the grid origin shift in ms (R2_PHASE / R3_PHASE of the engines), P5_STACK = comma list of R5 cell names (default `ctrl-live,stk-stopcap2,tog-stopcap2+takepx2`; names and parameters are `wick_r5.build_cells`'s),
 P5_CAPS = csv (column `coin`, `capital`: the coin's one capital in $, the stop of x % of the capital reads it; a coin without a capital gets no capital stop).
 `ctrl-live` has every parameter 0: it must reproduce the engine's own exit of every fill (t_out and net), the reconcile of the run (columns t_out0 / net0).
+P5c (18.12): the walker gets what R5's engine gave it, past data only: (1) `natf` = the coin's NATR at the fill's decision second (`setups.coin_bars`: the mean true range of the 180 one-minute candles strictly BEFORE the minute of that second, a fraction of the price) for the NATR stop / take / risk-reward cells;
+(2) the centre with memory tau (`wick_r5_kernel.centre_tau`: the causal filter of the base's own y and sigma with the gain 1 / tau) for the `stk-mem*` cells. Without them 13 of the 89 cells equalled `ctrl-live` (P5b). The other 76 cells read neither (the kernel reads `natf` only when stopnat / takenat > 0), the run proves it: `wick_p5c_check.py`.
 Usage: P5_ENGINE=r2 P5_CELL=10:p15:a0.33@0 P5_PHASE=0 P5_TAG=ph0 python wick_p5.py run <attrs.npz> <events.npz> <watch.npz> <dir with frozen.npz, skipped.npz> <out dir> [nproc]"""
 import os
 import sys
@@ -48,8 +50,8 @@ else:
     LAT = wr.LATV
 import wick_r5 as r5                                          # the stack cell parameters (`build_cells`); its own R2 import only sets wb.WINDOWS_S, which the r3 features do not depend on (feats[10], feats[60])
 
-FCOLS = ("cfg", "coin", "D", "src", "rung", "sd", "ie", "t_in", "p_in", "kx", "t_out", "p_out", "how", "net", "mfe", "mae", "cut", "level", "centre", "unit", "sec", "t_out0", "net0", "how0", "nsame", "sigma", "kx0")
-WCOLS = ("coin", "D", "wend", "src", "status", "n_act", "n_cand")
+FCOLS = ("cfg", "coin", "D", "src", "rung", "sd", "ie", "t_in", "p_in", "kx", "t_out", "p_out", "how", "net", "mfe", "mae", "cut", "level", "centre", "unit", "sec", "t_out0", "net0", "how0", "nsame", "sigma", "kx0", "natf")
+WCOLS = ("coin", "D", "wend", "src", "status", "n_act", "n_cand", "n_nonat")
 MCOLS = ("cfg", "coin", "dd_mtm_usd", "dd_real_usd", "float_min_usd", "n_marks", "n_fills")      # per coin and stack cell: the largest drawdown of the MTM and of the realised equity on the SAME 1-s grid ($; the tables turn them into % of the coin's capital)
 OFF = 172_800                                                # seconds kept before ms0 in a coin's series (a window's fills may start before the month)
 STACK_DEFAULT = "ctrl-live,stk-stopcap2,tog-stopcap2+takepx2"
@@ -59,6 +61,18 @@ CELLS = [_ALL[n] for n in _NAMES]                             # the stack cells 
 MS0 = wr.MS0
 MS1 = wr.MS1
 NS = int((MS1 - MS0) // 1000) + 2 * OFF
+
+
+def natr_at(natr, w0, sec):
+    """NATR (a fraction of the price) at each fill's decision second: second `sec` of the grid that starts at `w0` ms lies in the minute floor((w0 + sec x STEP - T0) / 60 000); `natr[m]` is the mean true range of the 180 candles BEFORE minute m
+    (`setups.bar_events`), so nothing after the decision is read; nan for a minute outside the stored window or without 180 clean candles before it."""
+    n = len(sec)
+    if len(natr) == 0:
+        return np.full(n, np.nan)
+    usd = (w0 + np.asarray(sec, dtype=np.int64) * STEP).astype(np.float64)
+    mi = ((usd - lv.T0_MS) // 60_000).astype(np.int64)
+    okm = (mi >= 0) & (mi < len(natr))
+    return np.ascontiguousarray(np.where(okm, natr[np.clip(mi, 0, len(natr) - 1)], np.nan), dtype=np.float64)
 
 
 def load_caps():
@@ -86,7 +100,11 @@ def base_rows(cw3):
 
 def coin_job(job):
     sym, coin, A, ev, rank_c, wins, caps = job
+    import setups
     tape = wo.Tape(sym)
+    nb = setups.coin_bars(sym)                                                 # (NATR over the 180 candles before each minute, events) or None
+    natr = nb[0] if nb is not None else np.zeros(0, np.float32)
+    tau_set = sorted({cl["tau"] for cl in CELLS if cl["tau"] > 0})              # the centre-memory cells (stk-mem*)
     cap_usd = float(caps.get(sym, 0.0))
     t_last, depth, cls = A[:, AI["t_last"]], A[:, AI["depth_sig"]], A[:, AI["cls"]]
     tk, tx, half = ev["tk"], ev["tx"], ev["half"]
@@ -105,7 +123,7 @@ def coin_job(job):
         D, wend, vf, src = float(D), float(wend), int(vf), int(src)
         kn = known_mask(t_last, D)
         nk = int(kn.sum())
-        wrow = [coin, D, wend, src, 0, 0, 0]
+        wrow = [coin, D, wend, src, 0, 0, 0, 0]
         ladder = ladder_of(depth[kn]) if nk >= 2 else None
         if ladder is None or nk < MINKNOWN:
             wrow[4] = 4
@@ -189,15 +207,20 @@ def coin_job(job):
         nsame = np.zeros(nc)
         for i in range(nc):                                                      # same-side fills of the window open at the entry under the base exit (the base stack depth)
             nsame[i] = float(((cw[:i, 1] == sdv[i]) & (cw[:i, 12] > cw[i, 3])).sum())
-        natf = np.full(nc, np.nan)
+        natf = natr_at(natr, w0, cw[:, 10])
+        wrow[7] = int(np.isnan(natf).sum())
+        taus = {tau: np.ascontiguousarray(k5.centre_tau(y, sg, 1.0 / tau)) for tau in tau_set}
         for i, cl in enumerate(CELLS):
             X = np.zeros((nc, 8))
-            k5.stack_walk(t, p, n, tick, LAT, c, True, w0, cw, nc, natf, cap_usd, cl["par"], X)
+            if cl["tau"] > 0:
+                k5.stack_walk(t, p, n, tick, LAT, taus[cl["tau"]], False, w0, cw, nc, natf, cap_usd, cl["par"], X)
+            else:
+                k5.stack_walk(t, p, n, tick, LAT, c, True, w0, cw, nc, natf, cap_usd, cl["par"], X)
             fmin = np.empty(nc)
             nmarks[i] += pk.mtm_add(t, p, float(MS0), OFF, cw[:, 2].astype(np.int64), X[:, 0].astype(np.int64), cw[:, 1].astype(np.float64), cw[:, 4].astype(np.float64), X[:, 4].astype(np.float64), ser_u[i], ser_s[i], fmin)
             nfill[i] += nc
             F.append(np.column_stack([np.full(nc, i), np.full(nc, coin), np.full(nc, D), np.full(nc, src), cw[:, 0], cw[:, 1], cw[:, 2], cw[:, 3], cw[:, 4], X[:, 0], X[:, 1], X[:, 2], X[:, 3], X[:, 4], X[:, 5], X[:, 6], X[:, 7],
-                                      cw[:, 5], cw[:, 6], cw[:, 8], cw[:, 10], cw[:, 12], cw[:, 13], cw[:, 16], nsame, cw[:, 7], cw[:, 11]]))
+                                      cw[:, 5], cw[:, 6], cw[:, 8], cw[:, 10], cw[:, 12], cw[:, 13], cw[:, 16], nsame, cw[:, 7], cw[:, 11], natf]))
     Fa = np.concatenate(F) if F else np.zeros((0, len(FCOLS)))
     M = []
     for i in range(len(CELLS)):
