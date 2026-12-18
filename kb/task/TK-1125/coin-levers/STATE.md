@@ -19,3 +19,6 @@ Hook pitfalls: no `| head` after ssh; one ssh per call; never `ls /data/tk1125/`
 - The label rule + family sum (`CellSummary`, `label_of`, `write_labels`, `--unrun`, `labels.csv`) is in the tree (blocknull.rs, alpha-wick.rs, coin_tests.rs) but NOT yet built or tested on srv: run `test wickwalk` + `lint` + `clippy` on it, then `binrel` build `alpha-wick` -> `/data/tk1125/wickwalk/alpha-wick-coin4` and use that one for `blocknull`.
 - Not started: items 3 (month run) and 4 (README, chron add with an empty verdict).
 - Older binary `alpha-wick-coin2` md5 0b0731d09b2a8ed103ea5c84c3ef4fec is the pre-merge tree (timing only).
+
+## Update 2
+- Merged tree (before the label code): `test wickwalk` 44 passed (exit 0); `fmt` exit 0; `clippy` and `lint` failed on ssh (timeout / scp closed): rerun both on the CURRENT tree (with the label code) with `CHECK_HOST=srv VPS_TAG=<tag> bash tools/vps-check.sh "$(pwd)" clippy` and `... lint`, one at a time, logs to `logs/check-clippy.log`, `logs/check-lint.log` (budget: lint <= 8). Then `test wickwalk` once more (label test), then `binrel` -> `alpha-wick-coin4`.
