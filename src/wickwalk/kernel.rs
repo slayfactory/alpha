@@ -21,6 +21,7 @@
 //!
 //! Indices into the tape (`t`, `p`) are relative to the slice the caller gives: the caller adds the offset of its slice to the exit index it reads from X.
 
+use super::coin::CoinGate;
 use super::num::f64_from_i64;
 
 pub const MK: f64 = 1.4;
@@ -442,6 +443,27 @@ fn stop_executed(offd: f64, tk: i64, offu: &mut f64, off_out: &mut Vec<f64>) {
     }
 }
 
+/// The stack of side `s` is closed at the print time `ms` (every leg of its members has its final account): its net $ (the fills' net bps of the 500 $ position, legs weighted) goes to the coin gate. No gate, or no open stack: nothing.
+fn gate_stack_closed(
+    gate: &mut Option<&mut CoinGate>,
+    s: usize,
+    legs: &[Leg],
+    nlp: usize,
+    ms: i64,
+    eot: bool,
+) {
+    let Some(g) = gate.as_mut() else {
+        return;
+    };
+    let mut net = 0.0;
+    for &c in g.members(s) {
+        for l in legs.get(c * nlp..(c + 1) * nlp).unwrap_or(&[]) {
+            net += l.lw * l.acc;
+        }
+    }
+    g.stack_closed(s, ms, net * POS * 1e-4, eot);
+}
+
 /// First index `i` with `t[i] >= v` (`np.searchsorted(t, v)`, side left).
 #[inline]
 fn lower(t: &[i64], v: i64) -> usize {
@@ -471,8 +493,11 @@ pub fn stack_walk(
     stack_walk_off(w, fills, natf, cap_usd, par, rg, &[], &mut off_out, x);
 }
 
-/// `stack_walk_sized` without a size lever: every fill at the base size, no size path written.
-#[allow(clippy::too_many_lines)]
+/// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
+/// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag; a fill that the ladder-off time (`P_OFFD`) drops is `-1, 0, 0, -1, 0, 0, 0, 0`.
+/// A fill that never gets a leg closed (its entry print is outside the tape) has a NaN row.
+/// `off_in` = the exit times (ms) of the stops that executed in the coin's EARLIER windows (used only with `P_OFFD > 0`); `off_out` receives the exit times of the stops that execute in this window (appended, `P_OFFD > 0` only).
+/// No size lever, no coin gate: every fill at the base size (`stack_walk_sized` with no size path written).
 pub fn stack_walk_off(
     w: &Window,
     fills: &[Fill],
@@ -499,11 +524,7 @@ pub fn stack_walk_off(
     );
 }
 
-/// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
-/// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag; a fill that the ladder-off time (`P_OFFD`) drops is `-1, 0, 0, -1, 0, 0, 0, 0`.
-/// A fill that never gets a leg closed (its entry print is outside the tape) has a NaN row.
-/// `off_in` = the exit times (ms) of the stops that executed in the coin's EARLIER windows (used only with `P_OFFD > 0`); `off_out` receives the exit times of the stops that execute in this window (appended, `P_OFFD > 0` only).
-/// `sz_in` = the size multiplier of every fill (`None` = 1 for all); `szo` receives the size path of every fill `[multiplier, cut print (-1 = none), size left after the cut as a fraction of the fill, net bps of the cut piece (sized)]` (an empty slice = not written).
+/// `stack_walk_off` with the size levers: `sz_in` = the size multiplier of every fill (`None` = 1 for all); `szo` receives the size path of every fill `[multiplier, cut print (-1 = none), size left after the cut as a fraction of the fill, net bps of the cut piece (sized)]` (an empty slice = not written).
 /// Column 4 of `x` is the net of the SIZED fill: multiplier x (the sum of the legs' weighted accounts), so `x` carries the money as before.
 pub fn stack_walk_sized(
     w: &Window,
@@ -531,10 +552,42 @@ pub fn stack_walk_sized(
         x,
         szo,
         &mut Ext::default(),
+        None,
     );
 }
 
-/// `stack_walk_sized` with the hooks of [`Ext`] (external size-cut triggers, the record of the stack lives).
+/// `stack_walk_off` with the coin levers of `coin.rs` (TK-1125, the coin gate): `gate` = `None` is `stack_walk_off` byte for byte. With a gate, a fill the gate refuses at its entry print (after the ladder-off check) never happens and its row is
+/// `-1, 0, 0, -1, 0, 0, 0, 0`, as for a fill the ladder-off time drops; every stack that closes (all its legs closed, or the end of the tape) reports its net $ and its closing print time to the gate, which pauses / bars the coin from what it has seen so far only.
+pub fn stack_walk_gate(
+    w: &Window,
+    fills: &[Fill],
+    natf: &[f64],
+    cap_usd: f64,
+    par: &[f64; NPAR],
+    rg: Option<&[[f64; 2]]>,
+    off_in: &[f64],
+    off_out: &mut Vec<f64>,
+    gate: Option<&mut CoinGate>,
+    x: &mut [[f64; 8]],
+) {
+    stack_walk_ext(
+        w,
+        fills,
+        natf,
+        cap_usd,
+        par,
+        rg,
+        off_in,
+        off_out,
+        None,
+        x,
+        &mut [],
+        &mut Ext::default(),
+        gate,
+    );
+}
+
+/// `stack_walk_sized` with the hooks of [`Ext`] (external size-cut triggers, the record of the stack lives) and the coin gate of `stack_walk_gate` (`None` = no gate).
 #[allow(clippy::too_many_lines)]
 pub fn stack_walk_ext(
     w: &Window,
@@ -549,6 +602,7 @@ pub fn stack_walk_ext(
     x: &mut [[f64; 8]],
     szo: &mut [[f64; 4]],
     ext: &mut Ext,
+    mut gate: Option<&mut CoinGate>,
 ) {
     let (t, p) = (w.t, w.p);
     let n = t.len();
@@ -654,6 +708,16 @@ pub fn stack_walk_ext(
                     continue;
                 }
             }
+            if let Some(g) = gate.as_mut() {
+                let dec_ms = w.w0 + f.sec * STEP;
+                if g.verdict(tk, lat, dec_ms, natf.get(c).copied().unwrap_or(f64::NAN)) != 0 {
+                    if let Some(d) = dropped.get_mut(c) {
+                        *d = true;
+                    }
+                    nx += 1;
+                    continue;
+                }
+            }
             let side = if sd > 0.0 {
                 &mut sides[0]
             } else {
@@ -678,6 +742,9 @@ pub fn stack_walk_ext(
                 side.armed = false;
                 side.ts_on = false;
                 side.be_on = false;
+            }
+            if let Some(g) = gate.as_mut() {
+                g.admit(usize::from(sd < 0.0), c, side.ol.is_empty());
             }
             let j = lower(t, tk + lat);
             if side.k_arr == usize::MAX {
@@ -712,6 +779,7 @@ pub fn stack_walk_ext(
                 }
                 side.ol.clear();
                 side.npar_open = 0;
+                gate_stack_closed(&mut gate, s, &legs, nlp, tk, false);
                 if offd != 0.0 && matches!(side.pend_how, 8 | 9 | 17 | 19) {
                     stop_executed(offd, tk, &mut offu, off_out);
                 }
@@ -933,6 +1001,7 @@ pub fn stack_walk_ext(
                     side.pend_k = -1;
                     side.pend_cut = -1;
                     side.pend_scut = -1;
+                    gate_stack_closed(&mut gate, s, &legs, nlp, tk, false);
                     continue;
                 }
                 nsum = 0.0;
@@ -1014,6 +1083,7 @@ pub fn stack_walk_ext(
                     side.pend_k = -1;
                     side.pend_cut = -1;
                     side.pend_scut = -1;
+                    gate_stack_closed(&mut gate, s, &legs, nlp, tk, false);
                     if offd != 0.0 {
                         stop_executed(offd, tk, &mut offu, off_out);
                     }
@@ -1045,6 +1115,12 @@ pub fn stack_walk_ext(
         for g in legs.iter_mut().filter(|g| g.st == 1) {
             let sd = g.fsd;
             g.close(1.0, i, pl, 3, TK, sd, true);
+        }
+    }
+    if gate.is_some() {
+        let t_end = t.last().copied().unwrap_or(0);
+        for s in 0..2 {
+            gate_stack_closed(&mut gate, s, &legs, nlp, t_end, true);
         }
     }
     for (ci, (f, ((xo, cl), &gone))) in fills

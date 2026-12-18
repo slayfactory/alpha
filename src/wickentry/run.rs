@@ -413,10 +413,17 @@ pub fn phase_arrays(
 
 /// `wick_r2.grid_job`: the share of every second, `R_short / R_long` of the windows `SHP[q]` (NaN where the long range is 0).
 pub fn share_of(ra: &[f64], rb: &[f64]) -> Vec<f64> {
-    ra.iter()
-        .zip(rb)
-        .map(|(&a, &b)| if b > 0.0 { a / b } else { f64::NAN })
-        .collect()
+    ra.iter().zip(rb).map(|(&a, &b)| share_at(a, b)).collect()
+}
+
+/// One second of `share_of`: `a / b`, NaN where the long range `b` is 0.
+#[inline]
+pub fn share_at(a: f64, b: f64) -> f64 {
+    if b > 0.0 {
+        a / b
+    } else {
+        f64::NAN
+    }
 }
 
 /// All the configurations of one phase over one window (`idx` = their indices in `cfgs` / `leds`). The window is not skipped by tape or ladder here (the caller did that).
@@ -789,6 +796,7 @@ pub fn run(
     only: &[String],
     caps_csv: Option<&Path>,
     month: Month,
+    cut_end: bool,
 ) -> Result<()> {
     let t0 = Instant::now();
     let coins = read_ctx(ctx_dir, only)?;
@@ -886,6 +894,7 @@ pub fn run(
     }
     std::fs::write(out_dir.join("bases.tsv"), index)?;
     let mut n_rows = 0usize;
+    let (mut cut, mut before_month) = (0usize, 0usize);
     for (ci, cfg) in cfgs.iter().enumerate() {
         let mut fr = Vec::new();
         let mut wr = Vec::new();
@@ -897,6 +906,13 @@ pub fn run(
                 wr.append(v);
             }
         }
+        if cut_end {
+            // R7 (prereg § 7): an entry at or after the end of the month belongs to the next month's pass
+            let n0 = fr.len();
+            fr.retain(|f| f.f.t_in < month.ms1);
+            cut += n0 - fr.len();
+        }
+        before_month += fr.iter().filter(|f| f.f.t_in < month.ms0).count();
         let name = base_name(&cfg.base);
         let tag = format!(
             "{}-ph{}",
@@ -919,6 +935,9 @@ pub fn run(
         n_rows += fr.len();
     }
     let wall = t0.elapsed().as_secs_f64();
+    println!(
+        "{{\"stage\":\"month\",\"cut_end\":{cut_end},\"fills_cut_at_or_after_ms1\":{cut},\"fills_before_ms0_kept\":{before_month}}}"
+    );
     println!(
         "{{\"stage\":\"entries\",\"coins\":{},\"windows\":{},\"variants\":{},\"fill_rows\":{},\"threads\":{},\"read_s\":{:.2},\"compute_s\":{:.1},\"wall_s\":{:.1},\"rate_vps\":{:.3},\"thread_s\":{{\"decode\":{:.1},\"filter\":{:.1},\"arrays\":{:.1},\"feat\":{:.1},\"gen\":{:.1}}}}}",
         coins.len(),

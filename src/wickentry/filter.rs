@@ -7,13 +7,50 @@ pub const CL: f64 = 4.0;
 pub const NW: usize = 1800;
 pub const SMIN: usize = 300;
 
+/// 1.5 * 2^52: adding it to `x` and subtracting it again rounds `x` to the nearest integer (ties to even) for `|x| < 2^51`.
+const ROUND_MAGIC: f64 = 6_755_399_441_055_744.0;
+/// 2^51: the bound under which `floor_f` / `ceil_f` take the arithmetic path.
+const ROUND_LIMIT: f64 = 2_251_799_813_685_248.0;
+
+/// `x.floor()` bit for bit (signed zeros included), without the libm call (no SSE4.1 `roundsd` in the baseline x86-64 build, so `f64::floor` is a call through the PLT): the nearest integer by the magic-number round, one step down when it is above `x`. `|x| >= 2^51`, NaN and inf take `f64::floor`.
+#[inline]
+pub fn floor_f(x: f64) -> f64 {
+    if x.abs() < ROUND_LIMIT {
+        let t = (x + ROUND_MAGIC) - ROUND_MAGIC;
+        let r = if t > x { t - 1.0 } else { t };
+        if r == 0.0 {
+            0.0f64.copysign(x)
+        } else {
+            r
+        }
+    } else {
+        x.floor()
+    }
+}
+
+/// `x.ceil()` bit for bit, see `floor_f`.
+#[inline]
+pub fn ceil_f(x: f64) -> f64 {
+    if x.abs() < ROUND_LIMIT {
+        let t = (x + ROUND_MAGIC) - ROUND_MAGIC;
+        let r = if t < x { t + 1.0 } else { t };
+        if r == 0.0 {
+            0.0f64.copysign(x)
+        } else {
+            r
+        }
+    } else {
+        x.ceil()
+    }
+}
+
 /// The target rounded in favour of the passive side: up for a buy position (`sd > 0`), down for a sell (`levers.tick_round`).
 #[inline]
 pub fn tick_round(x: f64, sd: f64, tick: f64) -> f64 {
     if sd > 0.0 {
-        (x / tick - 1e-9).ceil() * tick
+        ceil_f(x / tick - 1e-9) * tick
     } else {
-        (x / tick + 1e-9).floor() * tick
+        floor_f(x / tick + 1e-9) * tick
     }
 }
 

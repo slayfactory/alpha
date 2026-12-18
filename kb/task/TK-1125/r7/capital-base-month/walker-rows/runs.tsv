@@ -1,0 +1,8 @@
+r3-ph0	r3:gate0.33-capnone-reoff	0	/data/tk1125/wickwalk/in/fills-r3-ph0.tsv	/data/tk1125/wickwalk/out/cells102-r3-ph0-t3
+r3-ph250	r3:gate0.33-capnone-reoff	250	/data/tk1125/wickwalk/in/fills-r3-ph250.tsv	/data/tk1125/wickwalk/out/cells102-r3-ph250-t3
+r3-ph500	r3:gate0.33-capnone-reoff	500	/data/tk1125/wickwalk/in/fills-r3-ph500.tsv	/data/tk1125/wickwalk/out/cells102-r3-ph500-t3
+r3-ph750	r3:gate0.33-capnone-reoff	750	/data/tk1125/wickwalk/in/fills-r3-ph750.tsv	/data/tk1125/wickwalk/out/cells102-r3-ph750-t3
+r2-ph0	r2:W10-p15-a0.33@10/60	0	/data/tk1125/wickwalk/in/fills-r2-ph0.tsv	/data/tk1125/wickwalk/out/cells102-r2-ph0-t3
+r2-ph250	r2:W10-p15-a0.33@10/60	250	/data/tk1125/wickwalk/in/fills-r2-ph250.tsv	/data/tk1125/wickwalk/out/cells102-r2-ph250-t3
+r2-ph500	r2:W10-p15-a0.33@10/60	500	/data/tk1125/wickwalk/in/fills-r2-ph500.tsv	/data/tk1125/wickwalk/out/cells102-r2-ph500-t3
+r2-ph750	r2:W10-p15-a0.33@10/60	750	/data/tk1125/wickwalk/in/fills-r2-ph750.tsv	/data/tk1125/wickwalk/out/cells102-r2-ph750-t3

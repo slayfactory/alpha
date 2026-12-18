@@ -1,0 +1,57 @@
+Running as unit: tk1125-bnull-t2a.service; invocation ID: 2b3fb205575140bd953775ffea038995
+{"stage":"blocknull-part","label":"r3-ph0","coins":54,"cells":13,"draws":1000,"threads":3,"setup_s":0.74,"null_s":3.121}
+{"stage":"blocknull-part","label":"r2-ph0","coins":55,"cells":13,"draws":1000,"threads":3,"setup_s":0.78,"null_s":2.685}
+{"stage":"blocknull-part","label":"r3-ph250","coins":52,"cells":13,"draws":1000,"threads":3,"setup_s":0.64,"null_s":2.565}
+{"stage":"blocknull-part","label":"r2-ph250","coins":53,"cells":13,"draws":1000,"threads":3,"setup_s":0.84,"null_s":2.810}
+{"stage":"blocknull-part","label":"r3-ph500","coins":54,"cells":13,"draws":1000,"threads":3,"setup_s":0.69,"null_s":2.778}
+{"stage":"blocknull-part","label":"r2-ph500","coins":54,"cells":13,"draws":1000,"threads":3,"setup_s":0.80,"null_s":2.956}
+{"stage":"blocknull-part","label":"r3-ph750","coins":53,"cells":13,"draws":1000,"threads":3,"setup_s":0.72,"null_s":2.618}
+{"stage":"blocknull-part","label":"r2-ph750","coins":53,"cells":13,"draws":1000,"threads":3,"setup_s":0.82,"null_s":2.984}
+{"stage":"blocknull-cell","cell":"ctrl-live","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.772,"part_draws_per_s":4513.8,"draws_per_s_8parts":564.23}
+{"stage":"blocknull-cell","cell":"stk-stopcap2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.766,"part_draws_per_s":4529.5,"draws_per_s_8parts":566.19}
+{"stage":"blocknull-cell","cell":"stk-stoppx2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.715,"part_draws_per_s":4664.8,"draws_per_s_8parts":583.09}
+{"stage":"blocknull-cell","cell":"stk-stoppx4","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.742,"part_draws_per_s":4593.1,"draws_per_s_8parts":574.14}
+{"stage":"blocknull-cell","cell":"stk-rgk0.25","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.742,"part_draws_per_s":4593.6,"draws_per_s_8parts":574.20}
+{"stage":"blocknull-cell","cell":"stk-rgk0.5","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.710,"part_draws_per_s":4678.2,"draws_per_s_8parts":584.78}
+{"stage":"blocknull-cell","cell":"stk-rgk0","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.586,"part_draws_per_s":5042.6,"draws_per_s_8parts":630.33}
+{"stage":"blocknull-cell","cell":"stk-rgk0.1","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.616,"part_draws_per_s":4950.4,"draws_per_s_8parts":618.81}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-offw","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.674,"part_draws_per_s":4778.7,"draws_per_s_8parts":597.33}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-off1h","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.844,"part_draws_per_s":4337.3,"draws_per_s_8parts":542.16}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-off6h","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.822,"part_draws_per_s":4390.2,"draws_per_s_8parts":548.78}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-off24h","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.741,"part_draws_per_s":4594.0,"draws_per_s_8parts":574.25}
+{"stage":"blocknull-cell","cell":"stk-stoppx2-offw","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.785,"part_draws_per_s":4482.2,"draws_per_s_8parts":560.28}
+{"stage":"blocknull-run","cells":13,"parts":8,"draws_per_part":1000,"threads":3,"wall_s":70.93}
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 1min 11.163s
+CPU time consumed: 1min 59.613s
+Memory peak: 5.5G (swap: 0B)
+Running as unit: tk1125-bnull-t2b.service; invocation ID: fdf69aa66688482c8d42c2d80e18ac8c
+{"stage":"blocknull-part","label":"r3-ph0","coins":54,"cells":13,"draws":1000,"threads":3,"setup_s":0.69,"null_s":10.139}
+{"stage":"blocknull-part","label":"r2-ph0","coins":55,"cells":13,"draws":1000,"threads":3,"setup_s":0.74,"null_s":9.870}
+{"stage":"blocknull-part","label":"r3-ph250","coins":52,"cells":13,"draws":1000,"threads":3,"setup_s":0.69,"null_s":8.980}
+{"stage":"blocknull-part","label":"r2-ph250","coins":53,"cells":13,"draws":1000,"threads":3,"setup_s":0.87,"null_s":8.886}
+{"stage":"blocknull-part","label":"r3-ph500","coins":54,"cells":13,"draws":1000,"threads":3,"setup_s":0.58,"null_s":8.768}
+{"stage":"blocknull-part","label":"r2-ph500","coins":54,"cells":13,"draws":1000,"threads":3,"setup_s":0.82,"null_s":9.368}
+{"stage":"blocknull-part","label":"r3-ph750","coins":53,"cells":13,"draws":1000,"threads":3,"setup_s":0.69,"null_s":8.972}
+{"stage":"blocknull-part","label":"r2-ph750","coins":53,"cells":13,"draws":1000,"threads":3,"setup_s":0.95,"null_s":9.481}
+{"stage":"blocknull-cell","cell":"ctrl-live","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.723,"part_draws_per_s":1397.8,"draws_per_s_8parts":174.73}
+{"stage":"blocknull-cell","cell":"stk-stopcap2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":6.108,"part_draws_per_s":1309.7,"draws_per_s_8parts":163.71}
+{"stage":"blocknull-cell","cell":"stk-stoppx2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.687,"part_draws_per_s":1406.8,"draws_per_s_8parts":175.85}
+{"stage":"blocknull-cell","cell":"stk-stoppx4","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.767,"part_draws_per_s":1387.3,"draws_per_s_8parts":173.41}
+{"stage":"blocknull-cell","cell":"stk-rgk0.25","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.382,"part_draws_per_s":1486.3,"draws_per_s_8parts":185.79}
+{"stage":"blocknull-cell","cell":"stk-rgk0.5","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.854,"part_draws_per_s":1366.5,"draws_per_s_8parts":170.81}
+{"stage":"blocknull-cell","cell":"stk-rgk0","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.881,"part_draws_per_s":1360.3,"draws_per_s_8parts":170.04}
+{"stage":"blocknull-cell","cell":"stk-rgk0.1","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.581,"part_draws_per_s":1433.5,"draws_per_s_8parts":179.18}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-offw","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.682,"part_draws_per_s":1407.9,"draws_per_s_8parts":175.98}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-off1h","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.523,"part_draws_per_s":1448.5,"draws_per_s_8parts":181.06}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-off6h","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.640,"part_draws_per_s":1418.5,"draws_per_s_8parts":177.31}
+{"stage":"blocknull-cell","cell":"stk-stopcap2-off24h","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.765,"part_draws_per_s":1387.6,"draws_per_s_8parts":173.45}
+{"stage":"blocknull-cell","cell":"stk-stoppx2-offw","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":5.871,"part_draws_per_s":1362.6,"draws_per_s_8parts":170.32}
+{"stage":"blocknull-run","cells":13,"parts":8,"draws_per_part":1000,"threads":3,"wall_s":118.05}
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 2min 38.979s
+CPU time consumed: 4min 32.234s
+Memory peak: 3.1G (swap: 0B)
+exit 0
