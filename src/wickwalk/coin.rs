@@ -15,7 +15,7 @@
 //! * (c) shortlist: a fill is refused when the coin's trailing 24-h quote volume at the hour boundary before the decision second is below `floor_q24` (A2; NaN = refused, as the rank table does), or when the NATR of the fill
 //!   (`natf`, the 180 candles before the decision minute, a fraction of the price) is below `floor_natf` (NaN = refused).
 //!
-//! Skipped fills keep their row in `rows.f64` as `-1, 0, 0, -1, 0, 0, 0, 0` (no exit, no net, how -1), so the rows of a gated cell line up with the rows of the base. `gate.f64` (written only when a cell has a policy) holds one
+//! A skipped fill is DROPPED like a fill the ladder-off time drops (master's convention, `stack_walk_off`): its X row is `-1, 0, 0, -1, 0, 0, 0, 0` inside the walker and the row is removed from `rows.f64` and from the MTM marks, so a gated cell has fewer rows than its base. `gate.f64` (written only when a cell has a policy) holds one
 //! row per cell and coin: cell, coin, skipped by the pause, by the bar, by A2, by the NATR floor, pauses, time the coin was barred (ms, 0 = never), stacks closed, lost stacks, running realised $, firings caused by a stack that the walker
 //! closed at the end of a window's tape. `blocks.f64` (same condition) holds the refusal BLOCKS the block null re-places (`blocknull.rs`): cell, coin, kind (1 pause, 2 bar, 3 refused coin-hour), start (ms), length (ms; a bar has 0: it runs to the
 //! end of the month).

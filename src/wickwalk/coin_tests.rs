@@ -394,7 +394,9 @@ fn the_watch_reader_takes_the_column_of_a_coin() {
 
 // ---- the block null (`blocknull.rs`) ----
 
-use super::blocknull::{coin_dd, eval, placed, sign_p, Blk, FillM, Side};
+use super::blocknull::{
+    coin_dd, eval, in_iv, merge_floors, merge_iv, placed, sign_p, Blk, FillM, Side,
+};
 
 /// The dense scan of `walk_coin` over the whole series, the reference of the sparse one.
 fn dense_dd(fills: &[FillM], n: usize) -> f64 {
@@ -473,20 +475,20 @@ fn a_block_is_replaced_by_its_draw_and_coin_alone_and_wraps() {
             len: 0,
         },
     ];
-    let a = placed(&b, 7, 11, ms0, ms1);
+    let a = placed(&b, 7, 11, ms0, ms1, &[]);
     assert_eq!(
         a,
-        placed(&b, 7, 11, ms0, ms1),
+        placed(&b, 7, 11, ms0, ms1, &[]),
         "the same draw and coin give the same pattern"
     );
-    assert_ne!(a, placed(&b, 8, 11, ms0, ms1));
-    assert_ne!(a, placed(&b, 7, 12, ms0, ms1));
+    assert_ne!(a, placed(&b, 8, 11, ms0, ms1, &[]));
+    assert_ne!(a, placed(&b, 7, 12, ms0, ms1, &[]));
     // the bar keeps its remaining-month length (100 M ms), a pause its own; every piece lies inside the month and the total length is kept
     let total: i64 = a.iter().map(|&(s, e)| e - s).sum();
     assert_eq!(total, 400_000_000 + 100_000_000);
     assert!(a.iter().all(|&(s, e)| ms0 <= s && s <= e && e <= ms1));
     // the j-th block does not depend on the other blocks
-    assert_eq!(placed(&b[..1], 7, 11, ms0, ms1).first(), a.first());
+    assert_eq!(placed(&b[..1], 7, 11, ms0, ms1, &[]).first(), a.first());
 }
 
 #[test]
@@ -521,6 +523,10 @@ fn the_thesis_counts_parts_carriers_risers_and_the_money_rule() {
     let x2: Vec<Side> = (0..4).map(|_| side([5.0, 5.0, 5.0, 12.0], 95.0)).collect();
     let e2 = eval(&s, &x2, &uai, &ptb);
     assert_eq!((e2.a, e2.a_xp, e2.carriers), (0, 4, 0));
+    assert_eq!(
+        e2.risers, 1,
+        "PTB rises 2 pp in all 4 parts although no part passes"
+    );
     assert_eq!((e2.n_fall, e2.n_rise), (3, 1));
     assert!((e2.sign_p - 0.625).abs() < 1e-12);
     // a base with money <= 0 asks only money >= the base's
@@ -530,6 +536,71 @@ fn the_thesis_counts_parts_carriers_risers_and_the_money_rule() {
         .map(|&m| side([5.0; 4], m))
         .collect();
     assert_eq!(eval(&s3, &x3, &uai, &ptb).a, 3);
+    // a mean change under 1 pp is neither a fall nor a rise
+    let x4: Vec<Side> = (0..4).map(|_| side([9.5; 4], 100.0)).collect();
+    let e4 = eval(&s, &x4, &uai, &ptb);
+    assert_eq!((e4.n_fall, e4.n_rise, e4.carriers, e4.risers), (0, 0, 0, 0));
+    assert_eq!(
+        e4.a, 4,
+        "the drawdown is still below the base's in every part"
+    );
+}
+
+#[test]
+fn a_block_starts_inside_the_coins_active_time() {
+    let (ms0, ms1) = (0i64, 1_000_000i64);
+    let active = [(100_000i64, 200_000i64), (500_000, 600_000)];
+    let b: Vec<Blk> = (0..60)
+        .map(|j| Blk {
+            kind: 1,
+            start: j,
+            len: 1_000,
+        })
+        .collect();
+    let a = placed(&b, 5, 9, ms0, ms1, &active);
+    assert_eq!(a.len(), 60);
+    assert!(
+        a.iter().all(|&(s, e)| (100_000..200_000).contains(&s)
+            || (500_000..600_000).contains(&s) && e - s == 1_000),
+        "every start is a time the coin trades"
+    );
+    assert!(a.iter().any(|&(s, _)| s < 200_000) && a.iter().any(|&(s, _)| s >= 500_000));
+    // the same fractions in another part's spans: the same draw, a mapped start
+    assert_eq!(a, placed(&b, 5, 9, ms0, ms1, &active));
+    assert_ne!(a, placed(&b, 5, 9, ms0, ms1, &[(0, 1_000_000)]));
+}
+
+#[test]
+fn the_floors_hours_merge_into_runs_and_the_binary_search_equals_the_scan() {
+    let h = 3_600_000i64;
+    let blk = |kind: u8, start: i64, len: i64| Blk { kind, start, len };
+    let v = [
+        blk(3, 2 * h, h),
+        blk(3, 3 * h, h),
+        blk(1, 3 * h + 5, h),
+        blk(3, 4 * h, h),
+        blk(3, 9 * h, h),
+        blk(2, 20 * h, 0),
+    ];
+    let m = merge_floors(&v);
+    let key: Vec<(u8, i64, i64)> = m.iter().map(|b| (b.kind, b.start, b.len)).collect();
+    assert_eq!(
+        key,
+        vec![
+            (3, 2 * h, 3 * h),
+            (1, 3 * h + 5, h),
+            (3, 9 * h, h),
+            (2, 20 * h, 0)
+        ],
+        "three touching hours are one run of three, the pause and the bar pass"
+    );
+    // the binary search equals the scan over the merged intervals
+    let iv = merge_iv(vec![(10, 20), (15, 30), (40, 41), (5, 6), (30, 35)]);
+    assert_eq!(iv, vec![(5, 6), (10, 35), (40, 41)]);
+    for t in -2..50 {
+        let scan = iv.iter().any(|&(a, b)| a <= t && t < b);
+        assert_eq!(in_iv(&iv, t), scan, "t = {t}");
+    }
 }
 
 #[test]

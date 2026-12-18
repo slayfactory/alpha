@@ -76,7 +76,7 @@ enum Cmd {
         /// the cell whose stored fills are thinned
         #[arg(long)]
         base: String,
-        /// the lever cell whose blocks are re-placed (its walk dir holds `blocks.f64`)
+        /// the lever cell(s) whose blocks are re-placed, comma separated (the walk dirs hold `blocks.f64`); the result of a cell is in `--out/<cell>/`
         #[arg(long)]
         test: String,
         #[arg(long, default_value_t = 1000)]
@@ -218,7 +218,11 @@ fn main() -> Result<()> {
                 &out,
                 &blocknull::Params {
                     base,
-                    test,
+                    tests: test
+                        .split(',')
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_string)
+                        .collect(),
                     seeds,
                     seed0: seed,
                     threads,

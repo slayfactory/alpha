@@ -1,19 +1,21 @@
 //! TK-1125: the BLOCK null of the coin levers (critic record `tk1125-critic-2026-12-18-coin-levers.md`, F1), in the walker's crate.
 //!
 //! Owner: «ты тестил стоп торговлю, шортлист, стоп лист …» · «всё в раст» · «нельзя просто взять и написать нужно соблюдать конвенцию скорости».
-//! A coin lever refuses whole coin-periods (a pause, the rest of the month after a bar, the coin-hours a floor refuses). The scattered nulls (`wicknull`, `selnull`) thin fills one by one over all coins and all time, so their p5 sits close to the
+//! A coin lever refuses whole coin-periods (a pause, the rest of the month after a bar, the runs of coin-hours a floor refuses). The scattered nulls (`wicknull`, `selnull`) thin fills one by one over all coins and all time, so their p5 sits close to the
 //! base: they credit a lever with what ANY block of the same shape on the same coin would do. This null refuses RANDOM coin-periods of the same shape instead: per draw, every block the lever cell fired on a coin (its pauses with their lengths,
-//! the bar with its remaining-month length, the coin-hours of a floor) is re-placed at a uniform random start of the month (wrapping at the month's end), and the fills of the BASE cell that enter inside a re-placed block are refused.
+//! the bar with its remaining-month length, the runs of consecutive refused coin-hours of a floor) is re-placed at a uniform random start in the coin's ACTIVE time of the part (the union of its windows' tape spans: a coin trades only
+//! there, and the lever's own blocks start where the coin trades; critic G1), wrapping at the month's end, and the fills of the BASE cell that enter inside a re-placed block are refused. The report prints the refused fills of the lever cell
+//! (`gate.f64`) next to the null's p5 / p50 / p95 of refused fills; a part where the null's p50 is below half of the cell's is «size unmatched» and does not count toward below-null.
 //!
-//! * One pattern per draw for ALL parts: the start of the j-th block of a coin is a function of (draw, coin symbol, j) alone, so the parts (2 bases x 4 grid phases of the same month) see the same random pattern, as a real lever does;
+//! * One pattern per draw for ALL parts: the start of the j-th block of a coin is a function of (draw, coin symbol, j) alone (a fraction of the coin's active time, mapped into each part's own active spans), so the parts (2 bases x 4 grid phases of the same month) see the same random pattern, as a real lever does;
 //! * a pass over the STORED rows of the base cell: the base cell is walked once per part, the marks of every fill are made once, a draw adds the marks of the kept fills of the coins that lose a fill (the others keep the base's drawdown) and
 //!   scans only the seconds some fill touches (the walker's own dense scan over the whole month is the same sum with the zero seconds left out: the base drawdown of every coin is checked equal to `m.f64` of the walk);
 //! * the lever cell re-walks (a refused rung moves the rung stop) and the null thins stored rows: the two are not the same mechanics (the prereg says so).
 //!
 //! The statistics per draw are those of the thesis (`Eval`): the parts that pass (the worst coin's MTM drawdown ex-UAI below the base's, money >= 90 % of the base's ex-UAI and all coins; a base with money <= 0 asks only money >= the base's), the
-//! coins that carry or raise the drawdown, the coin count that falls vs rises with a sign test, the count again without PTBUSDT. `q` = the share of draws that pass the thesis counts: the chance a random block pattern does what the cell did.
+//! coins that carry (in the passing parts) or raise (in any part) the drawdown, the coin count whose mean change over the parts is a fall / a rise of >= 1 pp with a sign test, the count again without PTBUSDT. `q` = the share of draws that pass the thesis counts: the chance a random block pattern does what the cell did.
 //!
-//! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]`;
+//! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL[,CELL…] --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]`: the caches and fills of a part are read, and the base walked, ONCE for all the test cells; the result of a cell is in `DIR/<cell>/`;
 //! RUNS.tsv = `label <TAB> fills <TAB> cache [<TAB> walk dir with m.f64 / rows.f64 / blocks.f64 / cells.txt]`. `--synthetic N,H` = N pauses of H hours per coin at fixed pseudo-random starts instead of the cell's blocks (timing runs: no lever result is read).
 
 use super::cache::{self, WinCache};
@@ -40,8 +42,8 @@ const PP: f64 = 1.0;
 pub struct Params {
     /// the cell whose stored fills are thinned
     pub base: String,
-    /// the lever cell whose blocks are re-placed (and, with a walk dir, the observed one)
-    pub test: String,
+    /// the lever cells whose blocks are re-placed (and, with a walk dir, the observed ones)
+    pub tests: Vec<String>,
     pub seeds: usize,
     pub seed0: u32,
     pub threads: usize,
@@ -72,6 +74,8 @@ struct CoinM {
     uai: bool,
     cap_pct: f64,
     fills: Vec<FillM>,
+    /// the spans of the coin's windows' tapes of the part, merged: where the coin can trade
+    active: Vec<(i64, i64)>,
 }
 
 /// The MTM drawdown (largest fall of the marked equity, $), the money ($, `POS x net bps / 1e4` of the fills) and the series index of the trough of one coin.
@@ -100,6 +104,12 @@ pub struct PartOut {
     pub n_blocks: usize,
     /// per draw: coins that lost a fill
     pub hit: Vec<usize>,
+    /// per draw: the base's stored fills the re-placed blocks refused
+    pub refused: Vec<usize>,
+    /// the fills the lever cell refused in the part (the sum of the pause / bar / A2 / NATR columns of its `gate.f64`), None without it
+    pub cell_refused: Option<usize>,
+    /// the median over the coins of the share of the month that is the coin's active time
+    pub active_share: f64,
     /// the largest |dd| difference ($) between the walker's `m.f64` and the base series rebuilt here, over the coins (None without a walk dir)
     pub eq_max_diff: Option<f64>,
     /// the worst coin of the base ex-UAI, the time of its trough (ms), the lever cell's pause / bar starts on it before / after the trough
@@ -309,14 +319,97 @@ pub(super) fn coin_dd(
     }
 }
 
-/// The re-placed blocks of one coin for one draw as intervals `[a, b)` of the month `[ms0, ms1)`: block j starts at a uniform random time that depends on (draw seed, coin, j) only; the length is the block's (the bar: what is left of the month); wraps at the end.
-pub(super) fn placed(blks: &[Blk], draw: u64, key: u64, ms0: i64, ms1: i64) -> Vec<(i64, i64)> {
+/// Sort and merge half-open intervals `[a, b)` (overlapping and touching ones become one).
+pub(super) fn merge_iv(mut iv: Vec<(i64, i64)>) -> Vec<(i64, i64)> {
+    iv.sort_unstable();
+    let mut out: Vec<(i64, i64)> = Vec::with_capacity(iv.len());
+    for (a, b) in iv {
+        match out.last_mut() {
+            Some(last) if a <= last.1 => last.1 = last.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
+/// Is `t` inside one of the merged intervals (binary search)?
+pub(super) fn in_iv(iv: &[(i64, i64)], t: i64) -> bool {
+    let k = iv.partition_point(|&(a, _)| a <= t);
+    k > 0 && iv.get(k - 1).is_some_and(|&(_, b)| t < b)
+}
+
+/// The spans of a coin's windows' tapes, merged.
+fn active_of(preps: &[Prep]) -> Vec<(i64, i64)> {
+    merge_iv(
+        preps
+            .iter()
+            .filter_map(|pr| Some((*pr.w.t.first()?, *pr.w.t.last()?)))
+            .collect(),
+    )
+}
+
+/// The time `u` ms into the coin's active time (the spans laid one after the other).
+fn at_active(active: &[(i64, i64)], mut u: i64) -> i64 {
+    for &(a, b) in active {
+        let l = (b - a).max(0);
+        if u < l {
+            return a + u;
+        }
+        u -= l;
+    }
+    active.last().map_or(0, |&(_, b)| b)
+}
+
+/// The floor's coin-hours of a coin become runs: consecutive (touching) hours are one block (a low-volume stretch is contiguous). Pauses and the bar pass unchanged; the result is sorted by start.
+pub(super) fn merge_floors(v: &[Blk]) -> Vec<Blk> {
+    let mut sorted = v.to_vec();
+    sorted.sort_by_key(|b| (b.start, b.kind));
+    let mut out: Vec<Blk> = Vec::with_capacity(sorted.len());
+    let mut open: Option<Blk> = None;
+    for b in sorted {
+        if b.kind != 3 {
+            out.push(b);
+            continue;
+        }
+        match open.as_mut() {
+            Some(o) if b.start <= o.start + o.len => o.len = o.len.max(b.start + b.len - o.start),
+            _ => {
+                if let Some(o) = open.take() {
+                    out.push(o);
+                }
+                open = Some(b);
+            }
+        }
+    }
+    if let Some(o) = open {
+        out.push(o);
+    }
+    out.sort_by_key(|b| (b.start, b.kind));
+    out
+}
+
+/// The re-placed blocks of one coin for one draw as intervals `[a, b)` of the month `[ms0, ms1)`: block j starts at a uniform random time of the coin's ACTIVE time (a function of the draw seed, the coin and j only; the whole month when the coin has no active span); the length is the block's (the bar: what was left of the month at its own start); wraps at the end.
+pub(super) fn placed(
+    blks: &[Blk],
+    draw: u64,
+    key: u64,
+    ms0: i64,
+    ms1: i64,
+    active: &[(i64, i64)],
+) -> Vec<(i64, i64)> {
     let month = ms1 - ms0;
     let m = u64::try_from(month).unwrap_or(1).max(1);
+    let tot: i64 = active.iter().map(|&(a, b)| (b - a).max(0)).sum();
+    let tot_u = u64::try_from(tot).unwrap_or(0);
     let mut out = Vec::with_capacity(blks.len() + 1);
     for (j, b) in blks.iter().enumerate() {
         let h = sm(sm(sm(draw) ^ key) ^ u64::try_from(j).unwrap_or(0));
-        let start = ms0 + i64::try_from(h % m).unwrap_or(0);
+        let start = if tot_u > 0 {
+            at_active(active, i64::try_from(h % tot_u).unwrap_or(0))
+        } else {
+            ms0 + i64::try_from(h % m).unwrap_or(0)
+        }
+        .clamp(ms0, (ms1 - 1).max(ms0));
         let len = if b.kind == 2 {
             (ms1 - b.start).max(0)
         } else {
@@ -384,9 +477,9 @@ pub struct Eval {
     pub a_xp: usize,
     /// coins whose drawdown falls >= 1 pp in >= 3 passing parts
     pub carriers: usize,
-    /// coins whose drawdown rises >= 1 pp in >= 3 passing parts
+    /// coins whose drawdown rises >= 1 pp in >= 3 parts (any part)
     pub risers: usize,
-    /// coins whose mean drawdown over the parts falls / rises, and the sign test of the two
+    /// coins whose mean drawdown change over the parts is a fall / a rise of >= 1 pp, and the sign test of the two
     pub n_fall: usize,
     pub n_rise: usize,
     pub sign_p: f64,
@@ -421,16 +514,14 @@ pub fn eval(s: &[Side], x: &[Side], uai: &[bool], ptb: &[bool]) -> Eval {
                 *sm_ += ds - dx;
                 *c += 1;
             }
-            if pass {
-                if ds - dx >= PP {
-                    if let Some(c) = fall_cnt.get_mut(g) {
-                        *c += 1;
-                    }
+            if pass && ds - dx >= PP {
+                if let Some(c) = fall_cnt.get_mut(g) {
+                    *c += 1;
                 }
-                if dx - ds >= PP {
-                    if let Some(c) = rise_cnt.get_mut(g) {
-                        *c += 1;
-                    }
+            }
+            if dx - ds >= PP {
+                if let Some(c) = rise_cnt.get_mut(g) {
+                    *c += 1;
                 }
             }
         }
@@ -442,9 +533,9 @@ pub fn eval(s: &[Side], x: &[Side], uai: &[bool], ptb: &[bool]) -> Eval {
             continue;
         }
         let m = sm_ / f64_from_usize(c);
-        if m > 1e-9 {
+        if m >= PP {
             e.n_fall += 1;
-        } else if m < -1e-9 {
+        } else if m <= -PP {
             e.n_rise += 1;
         }
     }
@@ -452,7 +543,7 @@ pub fn eval(s: &[Side], x: &[Side], uai: &[bool], ptb: &[bool]) -> Eval {
     e
 }
 
-/// The blocks of the lever cell per coin id from a walk dir (`blocks.f64`: cell, coin, kind, start, length), sorted by start.
+/// The blocks of the lever cell per coin id from a walk dir (`blocks.f64`: cell, coin, kind, start, length), the floor's consecutive coin-hours merged into runs, sorted by start.
 fn read_blocks(dir: &Path, cell: usize) -> Result<HashMap<u32, Vec<Blk>>> {
     let mut out: HashMap<u32, Vec<Blk>> = HashMap::new();
     for r in read_f64(&dir.join("blocks.f64"), 5)? {
@@ -469,7 +560,7 @@ fn read_blocks(dir: &Path, cell: usize) -> Result<HashMap<u32, Vec<Blk>>> {
         }
     }
     for v in out.values_mut() {
-        v.sort_by_key(|b| (b.start, b.kind));
+        *v = merge_floors(v);
     }
     Ok(out)
 }
@@ -489,7 +580,17 @@ fn cell_index(names: &str, name: &str) -> Result<usize> {
         .ok_or_else(|| anyhow!("cell {name} is not in cells.txt of the walk dir"))
 }
 
-/// The block null of one part.
+/// The files of a part's walk dir that the null reads once for all the test cells.
+struct WalkFiles {
+    dir: PathBuf,
+    names: String,
+    m: Vec<Vec<f64>>,
+    /// rows.f64 and gate.f64 (only for a run with the cell's own blocks)
+    rows: Vec<Vec<f64>>,
+    gate: Vec<Vec<f64>>,
+}
+
+/// The block null of one part for every test cell: the base is walked once, the result of cell k is item k.
 pub fn part_null(
     label: &str,
     ff: &FillsFile,
@@ -497,7 +598,7 @@ pub fn part_null(
     walk_dir: Option<&Path>,
     cells: &[Cell],
     p: &Params,
-) -> Result<PartOut> {
+) -> Result<Vec<PartOut>> {
     let t0 = Instant::now();
     let base_cell = cells
         .iter()
@@ -551,6 +652,7 @@ pub fn part_null(
                     uai: false,
                     cap_pct: 0.0,
                     fills: Vec::new(),
+                    active: Vec::new(),
                 },
                 CoinOut::default(),
             );
@@ -565,6 +667,7 @@ pub fn part_null(
                 sym: wk.sym.clone(),
                 cap_pct: wk.cap_pct,
                 fills,
+                active: active_of(&wk.preps),
             },
             out,
         )
@@ -593,10 +696,9 @@ pub fn part_null(
     let base_dd: Vec<f64> = built.iter().map(|b| b.1.dd).collect();
     let base_money: Vec<f64> = built.iter().map(|b| b.1.money).collect();
     let base_side = side_of(&cms, &base_dd, &base_money);
-    // the walk dir: the equality of the base series with `m.f64`, the observed lever cell, its blocks
+    // the walk dir: the equality of the base series with `m.f64`; read once for all the test cells
     let mut eq_max_diff = None;
-    let mut obs = None;
-    let mut blocks: HashMap<u32, Vec<Blk>> = HashMap::new();
+    let mut wf: Option<WalkFiles> = None;
     if let Some(dir) = walk_dir {
         let names = fs::read_to_string(dir.join("cells.txt"))
             .with_context(|| format!("read {}/cells.txt", dir.display()))?;
@@ -617,12 +719,48 @@ pub fn part_null(
             }
         }
         eq_max_diff = Some(diff);
-        if p.synth.is_none() {
-            let ti = cell_index(&names, &p.test)?;
-            blocks = read_blocks(dir, ti)?;
+        let (rows, gate) = if p.synth.is_none() {
+            let g = dir.join("gate.f64");
+            (
+                read_f64(&dir.join("rows.f64"), 13)?,
+                if g.exists() {
+                    read_f64(&g, 12)?
+                } else {
+                    Vec::new()
+                },
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        wf = Some(WalkFiles {
+            dir: dir.to_path_buf(),
+            names,
+            m,
+            rows,
+            gate,
+        });
+    }
+    let mut act: Vec<f64> = built
+        .iter()
+        .map(|(cm, _)| {
+            let l: i64 = cm.active.iter().map(|&(a, b)| (b - a).max(0)).sum();
+            f64_from_i64(l) / f64_from_i64((ms1 - ms0).max(1))
+        })
+        .collect();
+    act.sort_by(f64::total_cmp);
+    let active_share = act.get(act.len() / 2).copied().unwrap_or(f64::NAN);
+    let setup_s = t0.elapsed().as_secs_f64();
+    let mut results = Vec::with_capacity(p.tests.len());
+    for test in &p.tests {
+        let mut obs = None;
+        let mut cell_refused = None;
+        let mut blocks: HashMap<u32, Vec<Blk>> = HashMap::new();
+        if let (Some(w), None) = (wf.as_ref(), p.synth) {
+            let ti = cell_index(&w.names, test)?;
+            blocks = read_blocks(&w.dir, ti)?;
             let mut xdd = vec![0.0f64; works.len()];
             let mut xmoney = vec![0.0f64; works.len()];
-            for r in &m {
+            for r in &w.m {
                 if let [c, coin, dd, ..] = r.as_slice() {
                     if usize_from_f64(*c) == ti {
                         if let Some(i) = works
@@ -636,7 +774,7 @@ pub fn part_null(
                     }
                 }
             }
-            for r in read_f64(&dir.join("rows.f64"), 13)? {
+            for r in &w.rows {
                 if usize_from_f64(r.first().copied().unwrap_or(-1.0)) == ti
                     && r.first().is_some_and(|c| *c >= 0.0)
                 {
@@ -651,96 +789,118 @@ pub fn part_null(
                 }
             }
             obs = Some(side_of(&cms, &xdd, &xmoney));
-        }
-    }
-    if let Some((n, hours)) = p.synth {
-        let len = i64_from_f64(hours * 3_600_000.0);
-        let month = u64::try_from(ms1 - ms0).unwrap_or(1).max(1);
-        for w in &works {
-            let key = fnv(&w.sym);
-            let mut v: Vec<Blk> = (0..n)
-                .map(|j| Blk {
-                    kind: 1,
-                    start: ms0
-                        + i64::try_from(
-                            sm(sm(0xB10C ^ key) ^ u64::try_from(j).unwrap_or(0)) % month,
-                        )
-                        .unwrap_or(0),
-                    len,
-                })
-                .collect();
-            v.sort_by_key(|b| b.start);
-            blocks.insert(w.coin, v);
-        }
-    }
-    let blks: Vec<&[Blk]> = works
-        .iter()
-        .map(|w| blocks.get(&w.coin).map_or(&[][..], Vec::as_slice))
-        .collect();
-    let n_blocks: usize = blks.iter().map(|b| b.len()).sum();
-    // F8: the worst coin of the base (ex-UAI), where its trough lies, and the lever cell's pause / bar starts on it
-    let worst = built
-        .iter()
-        .zip(&works)
-        .filter(|((cm, _), _)| !cm.uai && cm.cap_pct > 0.0)
-        .max_by(|a, b| pct(&a.0 .0, a.0 .1.dd).total_cmp(&pct(&b.0 .0, b.0 .1.dd)))
-        .map(|((cm, o), w)| {
-            let t = ms0 + (i64::try_from(o.trough).unwrap_or(0) - off) * 1000;
-            let on: Vec<&Blk> = blocks
-                .get(&w.coin)
-                .map(|v| v.iter().filter(|b| b.kind == 1 || b.kind == 2).collect())
-                .unwrap_or_default();
-            let before = on.iter().filter(|b| b.start <= t).count();
-            (cm.sym.clone(), t, before, on.len() - before)
-        });
-    let setup_s = t0.elapsed().as_secs_f64();
-    // the draws: the unit of work is a draw (all coins); the pattern is a function of (draw seed, coin, block j)
-    let t1 = Instant::now();
-    let outs: Vec<(Vec<f64>, Vec<f64>, usize)> =
-        par_map(p.seeds, p.threads, ns_series, |d, su, ss| {
-            let seed = u64::from(p.seed0.wrapping_add(u32::try_from(d).unwrap_or(0)));
-            let mut dd = Vec::with_capacity(built.len());
-            let mut money = Vec::with_capacity(built.len());
-            let mut hit = 0usize;
-            for ((cm, base), bl) in built.iter().zip(&blks) {
-                if bl.is_empty() {
-                    dd.push(base.dd);
-                    money.push(base.money);
-                    continue;
-                }
-                let iv = placed(bl, seed, cm.key, ms0, ms1);
-                let refused = |f: &FillM| iv.iter().any(|&(a, b)| a <= f.t_in && f.t_in < b);
-                if cm.fills.iter().any(refused) {
-                    let o = coin_dd(&cm.fills, |f| !refused(f), su, ss);
-                    dd.push(o.dd);
-                    money.push(o.money);
-                    hit += 1;
-                } else {
-                    dd.push(base.dd);
-                    money.push(base.money);
-                }
+            if !w.gate.is_empty() {
+                let n: usize = w
+                    .gate
+                    .iter()
+                    .filter(|r| r.first().is_some_and(|c| usize_from_f64(*c) == ti))
+                    .map(|r| {
+                        r.iter()
+                            .skip(2)
+                            .take(4)
+                            .map(|&v| usize_from_f64(v))
+                            .sum::<usize>()
+                    })
+                    .sum();
+                cell_refused = Some(n);
             }
-            (dd, money, hit)
+        }
+        if let Some((n, hours)) = p.synth {
+            let len = i64_from_f64(hours * 3_600_000.0);
+            let month = u64::try_from(ms1 - ms0).unwrap_or(1).max(1);
+            for w in &works {
+                let key = fnv(&w.sym);
+                let mut v: Vec<Blk> = (0..n)
+                    .map(|j| Blk {
+                        kind: 1,
+                        start: ms0
+                            + i64::try_from(
+                                sm(sm(0xB10C ^ key) ^ u64::try_from(j).unwrap_or(0)) % month,
+                            )
+                            .unwrap_or(0),
+                        len,
+                    })
+                    .collect();
+                v.sort_by_key(|b| b.start);
+                blocks.insert(w.coin, v);
+            }
+        }
+        let blks: Vec<&[Blk]> = works
+            .iter()
+            .map(|w| blocks.get(&w.coin).map_or(&[][..], Vec::as_slice))
+            .collect();
+        let n_blocks: usize = blks.iter().map(|b| b.len()).sum();
+        // F8: the worst coin of the base (ex-UAI), where its trough lies, and the lever cell's pause / bar starts on it
+        let worst = built
+            .iter()
+            .zip(&works)
+            .filter(|((cm, _), _)| !cm.uai && cm.cap_pct > 0.0)
+            .max_by(|a, b| pct(&a.0 .0, a.0 .1.dd).total_cmp(&pct(&b.0 .0, b.0 .1.dd)))
+            .map(|((cm, o), w)| {
+                let t = ms0 + (i64::try_from(o.trough).unwrap_or(0) - off) * 1000;
+                let on: Vec<&Blk> = blocks
+                    .get(&w.coin)
+                    .map(|v| v.iter().filter(|b| b.kind == 1 || b.kind == 2).collect())
+                    .unwrap_or_default();
+                let before = on.iter().filter(|b| b.start <= t).count();
+                (cm.sym.clone(), t, before, on.len() - before)
+            });
+        // the draws: the unit of work is a draw (all coins); the pattern is a function of (draw seed, coin, block j)
+        let t1 = Instant::now();
+        let outs: Vec<(Vec<f64>, Vec<f64>, usize, usize)> =
+            par_map(p.seeds, p.threads, ns_series, |d, su, ss| {
+                let seed = u64::from(p.seed0.wrapping_add(u32::try_from(d).unwrap_or(0)));
+                let mut dd = Vec::with_capacity(built.len());
+                let mut money = Vec::with_capacity(built.len());
+                let (mut hit, mut nref) = (0usize, 0usize);
+                for ((cm, base), bl) in built.iter().zip(&blks) {
+                    if bl.is_empty() {
+                        dd.push(base.dd);
+                        money.push(base.money);
+                        continue;
+                    }
+                    let iv = merge_iv(placed(bl, seed, cm.key, ms0, ms1, &cm.active));
+                    let refused = |f: &FillM| in_iv(&iv, f.t_in);
+                    let n = cm.fills.iter().filter(|f| refused(f)).count();
+                    if n > 0 {
+                        let o = coin_dd(&cm.fills, |f| !refused(f), su, ss);
+                        dd.push(o.dd);
+                        money.push(o.money);
+                        hit += 1;
+                        nref += n;
+                    } else {
+                        dd.push(base.dd);
+                        money.push(base.money);
+                    }
+                }
+                (dd, money, hit, nref)
+            });
+        let mut draws = Vec::with_capacity(outs.len());
+        let mut hits = Vec::with_capacity(outs.len());
+        let mut refs = Vec::with_capacity(outs.len());
+        for (dd, money, hit, nref) in &outs {
+            draws.push(side_of(&cms, dd, money));
+            hits.push(*hit);
+            refs.push(*nref);
+        }
+        results.push(PartOut {
+            label: label.to_string(),
+            syms: cms.iter().map(|c| c.sym.clone()).collect(),
+            base: base_side.clone(),
+            obs,
+            draws,
+            n_blocks,
+            hit: hits,
+            refused: refs,
+            cell_refused,
+            active_share,
+            eq_max_diff,
+            worst,
+            setup_s,
+            null_s: t1.elapsed().as_secs_f64(),
         });
-    let mut draws = Vec::with_capacity(outs.len());
-    let mut hits = Vec::with_capacity(outs.len());
-    for (dd, money, hit) in &outs {
-        draws.push(side_of(&cms, dd, money));
-        hits.push(*hit);
     }
-    Ok(PartOut {
-        label: label.to_string(),
-        syms: cms.iter().map(|c| c.sym.clone()).collect(),
-        base: base_side,
-        obs,
-        draws,
-        n_blocks,
-        hit: hits,
-        eq_max_diff,
-        worst,
-        setup_s,
-        null_s: t1.elapsed().as_secs_f64(),
-    })
+    Ok(results)
 }
 
 /// A part's side on the global coin list (NaN where the part has no such coin).
@@ -770,15 +930,18 @@ fn pctl(v: &[f64], q: f64) -> f64 {
 
 pub const PARTS_HEADER: &str = "label,blocks,coins_hit_p50,eq_max_diff_usd,base_dd_ex,obs_dd_ex,null_dd_ex_p5,null_dd_ex_p50,null_dd_ex_p95,obs_below_p5,\
 base_dd_all,obs_dd_all,null_dd_all_p5,null_dd_all_p50,null_dd_all_p95,money_ex_base,money_ex_obs,null_money_ex_p5,null_money_ex_p50,null_money_ex_p95,\
-worst_coin,trough_ms,fires_before_trough,fires_after_trough,setup_s,null_s";
+worst_coin,trough_ms,fires_before_trough,fires_after_trough,cell_refused,null_refused_p5,null_refused_p50,null_refused_p95,size_unmatched,active_share_p50,setup_s,null_s";
 
-/// The block null of a list of parts: the three csv files in `out`.
+/// The block null of a list of parts: for every test cell the three csv files in `out/<cell>/`.
 pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()> {
     let t0 = Instant::now();
+    if p.tests.is_empty() {
+        bail!("no test cell");
+    }
     let text = fs::read_to_string(runs).with_context(|| format!("read {}", runs.display()))?;
     let cells = read_cells(cells_path)?;
     fs::create_dir_all(out)?;
-    let mut parts: Vec<PartOut> = Vec::new();
+    let mut parts_all: Vec<Vec<PartOut>> = Vec::new();
     for ln in text
         .lines()
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
@@ -797,21 +960,43 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
             &mut fs::File::open(cache_path).with_context(|| format!("open {cache_path}"))?,
         )?;
         let r = part_null(label, &ff, &cw, wd.as_deref(), &cells, p)?;
-        println!(
-            "{{\"stage\":\"blocknull-part\",\"label\":\"{}\",\"coins\":{},\"blocks\":{},\"draws\":{},\"threads\":{},\"setup_s\":{:.2},\"null_s\":{:.3}}}",
-            r.label,
-            r.syms.len(),
-            r.n_blocks,
-            r.draws.len(),
-            p.threads,
-            r.setup_s,
-            r.null_s
-        );
-        parts.push(r);
+        if let Some(first) = r.first() {
+            println!(
+                "{{\"stage\":\"blocknull-part\",\"label\":\"{}\",\"coins\":{},\"cells\":{},\"draws\":{},\"threads\":{},\"setup_s\":{:.2},\"null_s\":{:.3}}}",
+                first.label,
+                first.syms.len(),
+                r.len(),
+                first.draws.len(),
+                p.threads,
+                first.setup_s,
+                r.iter().map(|q| q.null_s).sum::<f64>()
+            );
+        }
+        parts_all.push(r);
     }
-    if parts.is_empty() {
+    if parts_all.is_empty() {
         bail!("no parts in {}", runs.display());
     }
+    let mut its: Vec<std::vec::IntoIter<PartOut>> =
+        parts_all.into_iter().map(Vec::into_iter).collect();
+    for test in &p.tests {
+        let ps: Vec<PartOut> = its.iter_mut().filter_map(Iterator::next).collect();
+        write_cell(&out.join(test), test, &ps)?;
+    }
+    println!(
+        "{{\"stage\":\"blocknull-run\",\"cells\":{},\"parts\":{},\"draws_per_part\":{},\"threads\":{},\"wall_s\":{:.2}}}",
+        p.tests.len(),
+        its.len(),
+        p.seeds,
+        p.threads,
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
+/// The three csv files of one test cell over its parts.
+fn write_cell(out: &Path, test: &str, parts: &[PartOut]) -> Result<()> {
+    fs::create_dir_all(out)?;
     // the global coin list and its flags
     let mut global: Vec<String> = parts
         .iter()
@@ -845,16 +1030,24 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
     let mut parts_csv = String::from(PARTS_HEADER);
     parts_csv.push('\n');
     let mut below_parts = 0usize;
-    for q in &parts {
+    let mut unmatched_parts = 0usize;
+    for q in parts {
         let w = |side: &Side| worst3(&side.dd, &uai_of(q), &ptb_of(q));
         let wb = w(&q.base);
         let wo = q.obs.as_ref().map(&w);
         let ex: Vec<f64> = q.draws.iter().map(|d| w(d)[1]).collect();
         let all: Vec<f64> = q.draws.iter().map(|d| w(d)[0]).collect();
         let mex: Vec<f64> = q.draws.iter().map(|d| d.money[0]).collect();
+        let refs: Vec<f64> = q.refused.iter().map(|&h| f64_from_usize(h)).collect();
         let (p5, p50, p95) = (pctl(&ex, 5.0), pctl(&ex, 50.0), pctl(&ex, 95.0));
-        let below = wo.is_some_and(|o| o[1] < p5);
+        let (r5, r50, r95) = (pctl(&refs, 5.0), pctl(&refs, 50.0), pctl(&refs, 95.0));
+        // a part where the null refuses less than half of the cell's fills does not count toward below-null
+        let size_unmatched = q
+            .cell_refused
+            .is_some_and(|c| r50 < 0.5 * f64_from_usize(c));
+        let below = wo.is_some_and(|o| o[1] < p5) && !size_unmatched;
         below_parts += usize::from(below);
+        unmatched_parts += usize::from(size_unmatched);
         let hits: Vec<f64> = q.hit.iter().map(|&h| f64_from_usize(h)).collect();
         let nan = f64::NAN;
         let (wc, wt, fb, fa) = q
@@ -862,7 +1055,7 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
             .clone()
             .map_or((String::new(), 0, 0, 0), |(a, b, c, d)| (a, b, c, d));
         parts_csv.push_str(&format!(
-            "{},{},{:.1},{},{:.4},{:.4},{:.4},{:.4},{:.4},{},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{:.2},{:.2},{:.2},{:.2},{},{},{},{},{:.2},{:.3}\n",
+            "{},{},{:.1},{},{:.4},{:.4},{:.4},{:.4},{:.4},{},{:.4},{:.4},{:.4},{:.4},{:.4},{:.2},{:.2},{:.2},{:.2},{:.2},{},{},{},{},{},{:.1},{:.1},{:.1},{},{:.3},{:.2},{:.3}\n",
             q.label,
             q.n_blocks,
             pctl(&hits, 50.0),
@@ -887,6 +1080,12 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
             wt,
             fb,
             fa,
+            q.cell_refused.map_or("NA".to_string(), |c| c.to_string()),
+            r5,
+            r50,
+            r95,
+            if q.cell_refused.is_some() { u8::from(size_unmatched).to_string() } else { "NA".to_string() },
+            q.active_share,
             q.setup_s,
             q.null_s
         ));
@@ -913,20 +1112,11 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
     };
     let a_v: Vec<f64> = draw_ev.iter().map(|e| f64_from_usize(e.a)).collect();
     let mut cell_csv = String::from(
-        "cell,parts,draws,blocks,obs_a,obs_a_all,obs_a_xp,obs_carriers,obs_risers,obs_n_fall,obs_n_rise,obs_sign_p,obs_pass,obs_parts_below_null_p5,null_q_pass,null_q_a5,null_a_p50,null_a_p95\n",
+        "cell,parts,draws,blocks,obs_a,obs_a_all,obs_a_xp,obs_carriers,obs_risers,obs_n_fall,obs_n_rise,obs_sign_p,obs_pass,obs_parts_below_null_p5,parts_size_unmatched,null_q_pass,null_q_a5,null_a_p50,null_a_p95\n",
     );
+    let na = || "NA".to_string();
     let (oa, oaa, oax, oc, orr, onf, onr, osp, opass) = obs_ev.as_ref().map_or(
-        (
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-            "NA".to_string(),
-        ),
+        (na(), na(), na(), na(), na(), na(), na(), na(), na()),
         |e| {
             (
                 e.a.to_string(),
@@ -941,13 +1131,15 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
             )
         },
     );
+    let has_cell = parts.iter().any(|q| q.cell_refused.is_some());
     cell_csv.push_str(&format!(
-        "{},{},{},{},{oa},{oaa},{oax},{oc},{orr},{onf},{onr},{osp},{opass},{},{:.4},{:.4},{:.1},{:.1}\n",
-        p.test,
+        "{},{},{},{},{oa},{oaa},{oax},{oc},{orr},{onf},{onr},{osp},{opass},{},{},{:.4},{:.4},{:.1},{:.1}\n",
+        test,
         parts.len(),
         nd,
         parts.iter().map(|q| q.n_blocks).sum::<usize>(),
-        if obs_ev.is_some() { below_parts.to_string() } else { "NA".to_string() },
+        if obs_ev.is_some() { below_parts.to_string() } else { na() },
+        if has_cell { unmatched_parts.to_string() } else { na() },
         share(&|e| e.pass()),
         share(&|e| e.a >= 5),
         pctl(&a_v, 50.0),
@@ -959,17 +1151,14 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
     let null_s: f64 = parts.iter().map(|q| q.null_s).sum();
     let ndraw: usize = parts.iter().map(|q| q.draws.len()).sum();
     println!(
-        "{{\"stage\":\"blocknull-total\",\"cell\":\"{}\",\"parts\":{},\"draws_per_part\":{},\"part_draws\":{},\"threads\":{},\"setup_s\":{:.2},\"null_s\":{:.3},\"part_draws_per_s\":{:.1},\"draws_per_s_8parts\":{:.2},\"wall_s\":{:.2}}}",
-        p.test,
+        "{{\"stage\":\"blocknull-cell\",\"cell\":\"{}\",\"parts\":{},\"draws_per_part\":{},\"part_draws\":{},\"null_s\":{:.3},\"part_draws_per_s\":{:.1},\"draws_per_s_8parts\":{:.2}}}",
+        test,
         parts.len(),
         nd,
         ndraw,
-        p.threads,
-        parts.iter().map(|q| q.setup_s).sum::<f64>(),
         null_s,
         f64_from_usize(ndraw) / null_s.max(1e-9),
-        f64_from_usize(nd) / null_s.max(1e-9),
-        t0.elapsed().as_secs_f64()
+        f64_from_usize(nd) / null_s.max(1e-9)
     );
     Ok(())
 }
