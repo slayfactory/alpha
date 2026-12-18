@@ -1,30 +1,32 @@
-## R0b-1. Fills of the base by depth in % of the price (|entry - centre| / centre); 1 998 fills, 56 coins
+## R0b-1. Fills of the base by depth in % of the price (|entry - centre| / centre); 1 998 fills, 56 coins — parts as counts of coins, each coin's part in % of ITS capital
 
-| depth | fills | share of fills % | coins with fills | coins net > 0 | coins net < 0 | win % | net bps / fill, mean | median | mean ex-UAI | net $ (last, pooled) | net $ ex-UAI | net $ ex six | share of the ex-UAI net % |
+A coin's part = its net $ in the depth bin / its one capital. No pooled average of bps or %; the pooled $ is the last column only. Per coin: `r0b-depth-per-coin.csv` (net %, gross profit / loss %, win %, best / worst trade %, $ last) and `r0b-per-coin-tables.md`.
+
+| depth | fills | share of fills % | coins with fills | coins part > 0 | coins part < 0 | coins part = 0 (|$| <= 0.5) | of the 17 coins >= 30 trades: with fills | up | down | worst coin part % of its capital (coin) | best coin part % of its capital (coin) | net $ (last; sum of the coins) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| < 1 % | 320 | 16 | 24 | 12 | 9 | 3 | 13 | 5 | 6 | -2.83 (LYN) | 1.96 (DODOX) | -147 |
+| 1 - 2 % | 499 | 25 | 37 | 31 | 6 | 0 | 16 | 11 | 5 | -5.80 (LYN) | 2.65 (EVAA) | 252 |
+| 2 - 3 % | 340 | 17 | 36 | 27 | 9 | 0 | 16 | 12 | 4 | -9.96 (Q) | 2.91 (EVAA) | -37 |
+| 3 - 5 % | 434 | 22 | 39 | 32 | 7 | 0 | 16 | 11 | 5 | -3.10 (LYN) | 9.51 (AGT) | 1271 |
+| 5 - 10 % | 312 | 16 | 34 | 24 | 9 | 1 | 16 | 11 | 4 | -36.14 (UAI) | 16.42 (AGT) | -540 |
+| >= 10 % | 93 | 5 | 12 | 5 | 7 | 0 | 9 | 3 | 6 | -13.61 (UAI) | 10.67 (AGT) | -523 |
+
+Under 3 % of the price: 1159 of 1998 fills (58 %), 48 of 56 coins; the coin's shallow part is below zero on 13 coins and above zero on 34 (per coin in %: the table below). Pooled $, last: net 68 of 276; ex-UAI 64 of 2836.
+
+### By rung index (0 = the shallowest of the 10 of a side), same form; «own median depth under 3 %» = coins whose own fills at that rung have a median depth under 3 % of the price
+
+| rung | fills | share of fills % | coins with fills | coins part > 0 | coins part < 0 | coins part = 0 (|$| <= 0.5) | of the 17 coins >= 30 trades: with fills | up | down | worst coin part % of its capital (coin) | best coin part % of its capital (coin) | net $ (last; sum of the coins) | coins with own median depth < 3 % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| < 1 % | 320 | 16 | 24 | 12 | 9 | 66.9 | -9.2 | 18.6 | -9.2 | -147 | -147 | -132 | -5 |
-| 1 - 2 % | 499 | 25 | 37 | 31 | 6 | 71.7 | 10.1 | 46.1 | 9.5 | 252 | 235 | 222 | 8 |
-| 2 - 3 % | 340 | 17 | 36 | 27 | 9 | 67.9 | -2.2 | 65.7 | -1.4 | -37 | -24 | 166 | -1 |
-| 3 - 5 % | 434 | 22 | 39 | 32 | 7 | 73.3 | 58.6 | 132.7 | 65.0 | 1271 | 1348 | 851 | 48 |
-| 5 - 10 % | 312 | 16 | 34 | 24 | 9 | 68.3 | -34.6 | 171.5 | 91.8 | -540 | 1267 | 389 | 45 |
-| >= 10 % | 93 | 5 | 12 | 5 | 7 | 45.2 | -112.5 | -78.9 | 43.0 | -523 | 157 | -255 | 6 |
-
-Under 3 % of the price: 1159 of 1998 fills (58 %), 48 of 56 coins; net 68 $ of 276 $ (ex-UAI 64 of 2836 $ = 2 %); mean 1.2 bps a fill against 5.0 bps for the deeper ones. Median of the shallow fills 35.9 bps (the mean is dragged by the losing tail: ex-UAI 1.1 bps).
-
-### By rung index (0 = the shallowest of the 10 of a side)
-
-| rung | fills | median depth % of price | median depth in V | share under 3 % | net bps / fill ex-UAI | net $ ex-UAI (last) |
-|---|---|---|---|---|---|---|
-| 0 | 646 | 2.1 | 2.8 | 63.8 | 8.6 | 269 |
-| 1 | 475 | 2.4 | 3.5 | 60.4 | 24.6 | 569 |
-| 2 | 327 | 2.6 | 4.1 | 56.0 | 35.6 | 564 |
-| 3 | 227 | 2.7 | 4.4 | 54.6 | 30.6 | 332 |
-| 4 | 126 | 2.6 | 5.3 | 54.8 | 71.9 | 428 |
-| 5 | 93 | 3.0 | 6.4 | 51.6 | 75.0 | 326 |
-| 6 | 44 | 3.5 | 8.5 | 43.2 | 81.9 | 160 |
-| 7 | 35 | 4.4 | 10.6 | 34.3 | 112.0 | 168 |
-| 8 | 15 | 5.7 | 14.1 | 20.0 | 75.2 | 41 |
-| 9 | 10 | 6.4 | 19.1 | 20.0 | -68.9 | -21 |
+| 0.0 | 646 | 32 | 53 | 33 | 20 | 0 | 17 | 7 | 10 | -5.81 (UAI) | 10.84 (AGT) | -22 | 28 |
+| 1.0 | 475 | 24 | 47 | 35 | 12 | 0 | 17 | 10 | 7 | -6.93 (UAI) | 6.41 (AGT) | 222 | 25 |
+| 2.0 | 327 | 16 | 44 | 30 | 10 | 4 | 17 | 12 | 5 | -5.57 (UAI) | 8.50 (AGT) | 286 | 25 |
+| 3.0 | 227 | 11 | 38 | 27 | 10 | 1 | 17 | 11 | 5 | -5.31 (UAI) | 4.58 (BULLA) | 67 | 21 |
+| 4.0 | 126 | 6 | 33 | 25 | 4 | 4 | 17 | 12 | 4 | -5.36 (UAI) | 4.37 (AGT) | 160 | 21 |
+| 5.0 | 93 | 5 | 27 | 22 | 5 | 0 | 15 | 11 | 4 | -5.07 (UAI) | 3.17 (Q) | 73 | 16 |
+| 6.0 | 44 | 2 | 18 | 15 | 3 | 0 | 13 | 10 | 3 | -6.15 (UAI) | 1.90 (Q) | -148 | 8 |
+| 7.0 | 35 | 2 | 17 | 14 | 3 | 0 | 12 | 10 | 2 | -5.48 (UAI) | 3.03 (BR) | -106 | 7 |
+| 8.0 | 15 | 1 | 9 | 5 | 4 | 0 | 6 | 2 | 4 | -3.40 (UAI) | 3.33 (BR) | -129 | 2 |
+| 9.0 | 10 | 1 | 5 | 2 | 3 | 0 | 5 | 2 | 3 | -2.13 (UAI) | 0.63 (AIN) | -127 | 1 |
 
 ### Per coin: the shallow rungs (< 3 % of the price) as a share of fills and of the coin's net, in % of the coin's one capital
 
@@ -89,7 +91,7 @@ net % = the coin's whole result; shallow % + deeper % = net %. «sign flip» = t
 | TLM | 1 | 1 | 100 | 0.14 | 0.14 | 0.00 | 0.00 | 0.00 |  | 500 | 1 | 1 |
 | ZEREBRO | 1 | 0 | 0 | 1.65 | 0.00 | 1.65 | 0.00 | 0.00 |  | 500 | 8 | 0 |
 
-Coins whose net $ changes sign without the shallow rungs: 2 of 56 (ICNT, Q); coins with no shallow fill: 8; coins whose shallow part is below zero: 13, above zero: 34. The 17 coins with >= 30 trades: shallow share of fills 4 - 100 % (median 52 %).
+Coins whose net $ changes sign without the shallow rungs: 2 of 56 (ICNT, Q); coins with no shallow fill: 8; coins whose shallow part is below zero: 13, above zero: 34. Of the 17 coins with >= 30 trades the shallow rungs are at least half of the fills on 9, under a tenth on 2.
 
 ### The base without the rungs under 3 %, judged by the critic's rule (one more cell on this month)
 
@@ -98,24 +100,24 @@ Coins whose net $ changes sign without the shallow rungs: 2 of 56 (ICNT, Q); coi
 - largest drawdown 53.5 % (UAI) against the base's 53.6 %; ex-UAI 13.7 %; worst coin -51.3 % (UAI); dd lower on 27 coins, higher on 1.
 - ex-UAI money 98 % of the base's, ex-six 79 %. Rule: **no: < 3** (alt six: no: < 3).
 
-## R0b-2. Printed size at the level against the 500 $ of a rung — ONLY the older v2 headline ladder (H7, 830 fills), NOT the 1 998 fills of the base
+## R0b-2. Printed size at the level against the 500 $ of a rung — ONLY the older v2 headline ladder (H7, 830 fills, 66 coins), NOT the 1 998 fills of the base
 
-P = notional printed at or through the level within 1 s of the touch; counted size = min(500 $, 10 % x P), under 50 $ it does not count (H7 rule, fixed before its run). 25 % share as the sensitivity.
+P = notional printed at or through the level within 1 s of the touch; counted size = min(500 $, 10 % x P), under 50 $ it does not count (H7 rule, fixed before its run). 25 % share as the sensitivity. Parts as counts of fills and of coins; no pooled median or mean of P or of the size. Per coin and depth: `r0b-printed-size-h7-per-coin.csv` (fills, fills counted under 500 $, not counted at all).
 
-| set | depth in % of the price | fills | median P $ | 10th percentile of P $ | median counted size $ | share of fills counted under 500 $ % | of them: not counted at all (< 50 $) % | same at a 25 % share % |
-|---|---|---|---|---|---|---|---|---|
-| all 830 fills (two months) | < 1 % | 8 | 44836 | 771 | 500 | 25 | 12 | 25 |
-| all 830 fills (two months) | 1 - 2 % | 82 | 23963 | 1404 | 500 | 28 | 7 | 16 |
-| all 830 fills (two months) | 2 - 3 % | 97 | 16167 | 353 | 500 | 30 | 11 | 25 |
-| all 830 fills (two months) | 3 - 5 % | 233 | 13077 | 374 | 500 | 37 | 11 | 24 |
-| all 830 fills (two months) | 5 - 10 % | 297 | 43376 | 1314 | 500 | 17 | 6 | 13 |
-| all 830 fills (two months) | >= 10 % | 113 | 96093 | 5150 | 500 | 9 | 1 | 3 |
-| month 14.10 - 13.11 | < 1 % | 6 | 44836 | 5164 | 500 | 17 | 0 | 17 |
-| month 14.10 - 13.11 | 1 - 2 % | 14 | 24999 | 787 | 500 | 29 | 14 | 21 |
-| month 14.10 - 13.11 | 2 - 3 % | 17 | 17615 | 250 | 500 | 35 | 18 | 29 |
-| month 14.10 - 13.11 | 3 - 5 % | 32 | 14955 | 287 | 500 | 34 | 16 | 25 |
-| month 14.10 - 13.11 | 5 - 10 % | 54 | 43413 | 1553 | 500 | 17 | 6 | 15 |
-| month 14.10 - 13.11 | >= 10 % | 33 | 77838 | 8524 | 500 | 6 | 0 | 0 |
+| set | depth in % of the price | fills | coins with fills | fills counted under 500 $ | of them: not counted at all (< 50 $) | fills under 500 $ at a 25 % share | coins with >= 5 fills here | of them: half or more of the coin's fills under 500 $ | of them: none under 500 $ |
+|---|---|---|---|---|---|---|---|---|---|
+| all 830 fills (two months) | < 1 % | 8 | 4 | 2 | 1 | 2 | 1 | 0 | 0 |
+| all 830 fills (two months) | 1 - 2 % | 82 | 19 | 23 | 6 | 13 | 4 | 1 | 0 |
+| all 830 fills (two months) | 2 - 3 % | 97 | 35 | 29 | 11 | 24 | 6 | 0 | 1 |
+| all 830 fills (two months) | 3 - 5 % | 233 | 52 | 86 | 25 | 55 | 16 | 3 | 2 |
+| all 830 fills (two months) | 5 - 10 % | 297 | 53 | 51 | 19 | 40 | 18 | 0 | 5 |
+| all 830 fills (two months) | >= 10 % | 113 | 30 | 10 | 1 | 3 | 8 | 0 | 4 |
+| month 14.10 - 13.11 | < 1 % | 6 | 2 | 1 | 0 | 1 | 1 | 0 | 0 |
+| month 14.10 - 13.11 | 1 - 2 % | 14 | 4 | 4 | 2 | 3 | 1 | 0 | 0 |
+| month 14.10 - 13.11 | 2 - 3 % | 17 | 8 | 6 | 3 | 5 | 1 | 0 | 1 |
+| month 14.10 - 13.11 | 3 - 5 % | 32 | 12 | 11 | 5 | 8 | 2 | 0 | 1 |
+| month 14.10 - 13.11 | 5 - 10 % | 54 | 10 | 9 | 3 | 8 | 4 | 0 | 1 |
+| month 14.10 - 13.11 | >= 10 % | 33 | 8 | 2 | 0 | 0 | 2 | 0 | 1 |
 
 H7 fills with depth under 3 % of the price: 187 of 830; the base's shallow fills are 58 % of 1 998, so the 830 fills of the older ladder do not stand for them. The printed size for the base's 1 998 fills is NOT measured (no stored P; the tape is on srv).
 
@@ -123,7 +125,7 @@ H7 fills with depth under 3 % of the price: 187 of 830; the base's shallow fills
 
 A9 counted messages per coin and class, never per rung (A9 README: «Messages per rung were not counted»). Model: the 10 rungs of a side carry equal message loads (placed and cancelled together with the gate; amends ignored); rung r is shallow for a coin when (pooled median depth in V of the fills of rung r) x (the coin's median V in % of the price) < 3 %. keep share = rungs kept / 10. Label: модель / догадка.
 
-- the 35 coins of A9 (cell `1tick` = the base ladder as it runs): 1290370 messages in the month; keep share per coin 0.2 - 1.0 (median 0.6); modelled total 870141 = 67 % of the measured.
+- the 35 coins of A9 (cell `1tick` = the base ladder as it runs): 1290370 messages in the month; keep share per coin 0.2 - 1.0 (26 of the 35 coins lose at least one rung); modelled total 870141 = 67 % of the measured.
 - the account's peak minute (all coins at once, as counted): 1373 messages against the 1 200 limit. The composition of that minute by coin is not stored, so the modelled peak is a range: 275 (every coin at the lowest keep share) - 1373; at the month's message-weighted ratio 926.
 - NOT measured: whether the shallow rungs are most of the messages; the model says 33 % of them under uniform load per rung. A9's own numbers: 97.8 - 99.7 % of the cancels are the gate going off, so the load follows the gate, not the rung depth.
 
