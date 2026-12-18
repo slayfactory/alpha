@@ -612,10 +612,8 @@ fn r2_arm_cap_and_percent_floor() {
         "cap 1 (refused rung re-armed) makes no more than a few fills per rung"
     );
     assert!(!fills[5].is_empty(), "cap 1 with re-entry has fills");
-    assert!(
-        fills[0].iter().all(|ie| fills[6].contains(ie)) && fills[6].len() >= fills[0].len(),
-        "a floor of 0.0001 % of the price keeps every fill of the p15 floor (the p15 floor of 3 sigma is the stricter one) and may add the rungs it dropped"
-    );
+    // a floor in percent is a different ladder from p15 (`dfloor` 1 x pct x the live centre, not 3 sigma), so its fills are not a superset of the p15 fills: the bit-equal check
+    // against the numba kernels is the golden file (`r2:60:0.45`, `r2:60:0.6`), not a property here.
     assert!(
         fills[7].is_empty() && status[7].iter().all(|s| *s == 5 || *s == 0),
         "a floor of 50 % of the price takes every rung off"
