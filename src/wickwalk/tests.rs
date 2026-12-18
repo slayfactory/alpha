@@ -2,7 +2,7 @@
 
 use super::cache::{self, WinCache};
 use super::kernel::*;
-use super::mtm::{drawdown, window_closes};
+use super::mtm::{drawdown, mtm_add_sized, window_closes};
 use super::tape::{tick_of, DAY0, DAY1};
 use crate::breakout::xgrid::xcols::date_of_day;
 
@@ -818,6 +818,501 @@ fn selnull_is_the_same_on_one_and_on_four_threads_and_k_zero_is_the_base_cell() 
             "no refusal: the draw is the base cell"
         );
     }
+}
+
+/// A long fill at 100 (print 50) whose stack loses 0.3 % from print 100 on, on a tape that never reaches the target; capital 100 $ so that 1 R = 1 $ = 0.2 % of the 500 $ position.
+fn size_cut_case(
+    par: &[f64; NPAR],
+    sz: Option<&[f64]>,
+) -> ([[f64; 8]; 1], [[f64; 4]; 1], Vec<i64>, Vec<f64>, Fill) {
+    let t: Vec<i64> = (0..400).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let mut p = vec![100.0; 400];
+    for v in p.iter_mut().skip(100) {
+        *v = 99.7;
+    }
+    let gcx = vec![105.0; 100];
+    let f = Fill {
+        sd: 1.0,
+        ie: 50,
+        ep: 100.0,
+        level: 100.0,
+        tgt: 105.0,
+        sec: 0,
+    };
+    let mut x = [[0.0; 8]];
+    let mut so = [[1.0, -1.0, 1.0, 0.0]];
+    let mut off = Vec::new();
+    stack_walk_sized(
+        &simple_window(&t, &p, &gcx),
+        &[f],
+        &[f64::NAN],
+        100.0,
+        par,
+        None,
+        &[],
+        &mut off,
+        sz,
+        &mut x,
+        &mut so,
+    );
+    (x, so, t, p, f)
+}
+
+#[test]
+fn size_cut_in_loss_closes_a_fraction_at_the_arrival_print() {
+    let mut par = [0.0; NPAR];
+    par[P_SCUTR] = 1.0;
+    par[P_SCUTF] = 0.5;
+    let (x, so, ..) = size_cut_case(&par, None);
+    let one = (-30.0 - MK - TK) * 0.5;
+    assert_eq!(
+        so[0][1], 101.0,
+        "the trigger at print 100, the order arrives at the next print"
+    );
+    assert_eq!(so[0][2], 0.5);
+    assert!(
+        (so[0][3] - one).abs() < 1e-9,
+        "piece {} vs {}",
+        so[0][3],
+        one
+    );
+    assert_eq!(x[0][7], 1.0, "cut flag");
+    assert_eq!(x[0][3], 3.0, "the rest leaves at the end of the tape");
+    assert!(
+        (x[0][4] - 2.0 * one).abs() < 1e-9,
+        "net {} vs {}",
+        x[0][4],
+        2.0 * one
+    );
+}
+
+#[test]
+fn size_cut_waits_for_its_trigger_and_default_is_the_base() {
+    let mut par = [0.0; NPAR];
+    par[P_SCUTR] = 3.0; // 3 R = 3 $ = 0.6 %: the 0.3 % loss never gets there
+    par[P_SCUTF] = 0.5;
+    let (x, so, ..) = size_cut_case(&par, None);
+    assert_eq!(so[0], [1.0, -1.0, 1.0, 0.0]);
+    let (x0, so0, ..) = size_cut_case(&[0.0; NPAR], None);
+    assert_eq!(x[0].map(f64::to_bits), x0[0].map(f64::to_bits));
+    assert_eq!(so0[0], [1.0, -1.0, 1.0, 0.0]);
+    // an explicit multiplier of 1.0 changes no bit
+    let (x1, ..) = size_cut_case(&[0.0; NPAR], Some(&[1.0]));
+    assert_eq!(x1[0].map(f64::to_bits), x0[0].map(f64::to_bits));
+}
+
+#[test]
+fn size_multiplier_scales_the_net_and_the_loss_trigger() {
+    let (x1, ..) = size_cut_case(&[0.0; NPAR], None);
+    let (x2, so2, ..) = size_cut_case(&[0.0; NPAR], Some(&[2.0]));
+    assert!((x2[0][4] - 2.0 * x1[0][4]).abs() < 1e-9);
+    assert_eq!(so2[0][0], 2.0);
+    // 2.9 R is 0.58 % of the base position, more than the tape's 0.3 %, and 0.29 % of the double position, less than it
+    let mut par = [0.0; NPAR];
+    par[P_SCUTR] = 2.9;
+    par[P_SCUTF] = 0.5;
+    let (_, so_base, ..) = size_cut_case(&par, None);
+    let (_, so_dbl, ..) = size_cut_case(&par, Some(&[2.0]));
+    assert_eq!(so_base[0][1], -1.0);
+    assert_eq!(so_dbl[0][1], 101.0);
+}
+
+#[test]
+fn marks_follow_the_size_cut_and_the_realised_pieces_add_up() {
+    let mut par = [0.0; NPAR];
+    par[P_SCUTR] = 1.0;
+    par[P_SCUTF] = 0.5;
+    let (x, so, t, p, f) = size_cut_case(&par, None);
+    let ms0 = t[0] as f64;
+    let (mut u, mut s) = (vec![0.0; 60], vec![0.0; 60]);
+    mtm_add_sized(&t, &p, ms0, 0, &[f], &x, &so, &mut u, &mut s);
+    let fee = MK * 1e-4 * POS;
+    // entry second 5, cut second 10, exit second 39
+    assert!(
+        (u[5] + fee).abs() < 1e-12 && (u[9] + fee).abs() < 1e-12,
+        "before the cut: the full position, only the entry fee"
+    );
+    let after = (-0.003 * POS - fee) * 0.5;
+    assert!(
+        (u[10] - after).abs() < 1e-9 && (u[38] - after).abs() < 1e-9,
+        "after the cut: half the position {} {}",
+        u[10],
+        u[38]
+    );
+    assert_eq!(u[39], 0.0);
+    let piece = so[0][3] * 1e-4 * POS;
+    assert!((s[10] - piece).abs() < 1e-12);
+    assert!((s[39] - (x[0][4] * 1e-4 * POS - piece)).abs() < 1e-12);
+    // the realised side adds up to the fill's net
+    assert!((s.iter().sum::<f64>() - x[0][4] * 1e-4 * POS).abs() < 1e-12);
+    // no size path: the old arithmetic (a fill at the base size with no cut is untouched)
+    let (mut u0, mut s0) = (vec![0.0; 60], vec![0.0; 60]);
+    mtm_add_sized(&t, &p, ms0, 0, &[f], &x, &[], &mut u0, &mut s0);
+    assert!((u0[10] - (-0.003 * POS - fee)).abs() < 1e-9);
+    assert_eq!(s0[10], 0.0);
+}
+
+#[test]
+fn natr_constant_matches_the_exposure_and_the_rung_weights_sum_to_the_ladder() {
+    use super::io::{FillRow, FillsFile};
+    use super::run::{natr_k, size_mults, Prep};
+    let row = |natf: f64| FillRow {
+        coin: 1,
+        d: 0.0,
+        wend: 0.0,
+        src: 0.0,
+        rung: 0.0,
+        sd: 1.0,
+        ie: 0,
+        p_in: 1.0,
+        level: 1.0,
+        centre: 1.0,
+        unit: 1.0,
+        sec: 0,
+        natf,
+        cap: 100.0,
+    };
+    let ff = FillsFile {
+        meta: HashMap::new(),
+        syms: HashMap::new(),
+        rows: vec![row(0.02), row(0.04), row(f64::NAN)],
+    };
+    let k = natr_k(&ff);
+    assert!((k - 2.0 / (50.0 + 25.0)).abs() < 1e-15);
+    let wc = WinCache {
+        coin: 1,
+        d: 0.0,
+        wend: 0.0,
+        src: 0.0,
+        w0: 0,
+        tick: 0.01,
+        k0: 0,
+        t: vec![],
+        p: vec![],
+        y: vec![],
+        c: vec![],
+        sg: vec![],
+    };
+    let pr = Prep {
+        w: &wc,
+        fills: vec![],
+        natf: vec![0.02, 0.04, f64::NAN],
+        rg: vec![],
+        ie_abs: vec![],
+        src: 0.0,
+        rung: vec![0.0, 1.0, 2.0],
+        nrung: 3.0,
+        knat: k,
+    };
+    let mut par = [0.0; NPAR];
+    assert!(size_mults(&par, &pr).is_none());
+    par[P_NATRSZ] = 1.0;
+    let m = size_mults(&par, &pr).unwrap();
+    assert!(
+        (m[0] + m[1] - 2.0).abs() < 1e-12,
+        "the exposure of the fills that have a NATR is the base's count"
+    );
+    assert_eq!(m[2], 1.0, "no NATR: the base size");
+    assert!((m[0] / m[1] - 2.0).abs() < 1e-12, "inverse to the NATR");
+    par[P_NATRSZ] = 0.0;
+    par[P_RWT] = 0.5;
+    let w = size_mults(&par, &pr).unwrap();
+    assert_eq!(
+        w,
+        vec![1.5, 1.0, 0.5],
+        "front-loaded: the shallow rung is heavier"
+    );
+    assert!(
+        (w.iter().sum::<f64>() - 3.0).abs() < 1e-12,
+        "the same total size over the ladder"
+    );
+    par[P_RWT] = -0.5;
+    assert_eq!(size_mults(&par, &pr).unwrap(), vec![0.5, 1.0, 1.5]);
+}
+
+#[test]
+fn size_lever_cells_are_validated_and_the_22_field_rows_are_padded() {
+    use super::io::read_cells;
+    let dir = std::env::temp_dir().join(format!("wickwalk-size-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("cells.tsv");
+    let mut stops = vec!["0".to_string(); NPAR_STOPS];
+    stops[P_RGK] = "0.25".to_string();
+    let row22 = format!("s\t0.0\t0\t{}\n", stops.join("\t"));
+    let mut full = vec!["0".to_string(); NPAR];
+    full[P_SCUTR] = "1".to_string();
+    full[P_SCUTF] = "0.5".to_string();
+    let row26 = format!("c\t0.0\t0\t{}\n", full.join("\t"));
+    std::fs::write(&f, format!("{row22}{row26}")).unwrap();
+    let c = read_cells(&f).unwrap();
+    assert_eq!(
+        (c[0].par[P_RGK], c[0].par[P_SCUTR], c[0].par[P_RWT]),
+        (0.25, 0.0, 0.0)
+    );
+    assert_eq!((c[1].par[P_SCUTR], c[1].par[P_SCUTF]), (1.0, 0.5));
+    for (i, v) in [(P_SCUTF, "1.5"), (P_RWT, "1.0")] {
+        let mut bad = full.clone();
+        bad[i] = v.to_string();
+        std::fs::write(&f, format!("b\t0.0\t0\t{}\n", bad.join("\t"))).unwrap();
+        assert!(read_cells(&f).is_err(), "{i} = {v}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+// ---- TK-1125 size levers: the hooks of the nulls and the two nulls (critic S1) ----
+
+fn ext_case(par: &[f64; NPAR], at: Option<&[(usize, usize)]>) -> ([[f64; 4]; 1], Vec<[usize; 3]>) {
+    let t: Vec<i64> = (0..400).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let mut p = vec![100.0; 400];
+    for v in p.iter_mut().skip(100) {
+        *v = 99.7;
+    }
+    let gcx = vec![105.0; 100];
+    let f = Fill {
+        sd: 1.0,
+        ie: 50,
+        ep: 100.0,
+        level: 100.0,
+        tgt: 105.0,
+        sec: 0,
+    };
+    let (mut x, mut so, mut off, mut lives) =
+        ([[0.0; 8]], [[1.0, -1.0, 1.0, 0.0]], Vec::new(), Vec::new());
+    stack_walk_ext(
+        &simple_window(&t, &p, &gcx),
+        &[f],
+        &[f64::NAN],
+        100.0,
+        par,
+        None,
+        &[],
+        &mut off,
+        None,
+        &mut x,
+        &mut so,
+        &mut Ext {
+            scut_at: at,
+            lives: Some(&mut lives),
+        },
+    );
+    (so, lives)
+}
+
+#[test]
+fn external_cut_trigger_replaces_the_loss_test_and_the_stack_life_is_recorded() {
+    let mut par = [0.0; NPAR];
+    par[P_SCUTF] = 0.5;
+    // no trigger: no cut, one stack: long side, first order arrived at print 51, open to the last print
+    let (so, lives) = ext_case(&par, None);
+    assert_eq!(so[0], [1.0, -1.0, 1.0, 0.0]);
+    assert_eq!(lives, vec![[0, 51, 399]]);
+    // a listed print before any loss: the order is sent there and arrives at the next print
+    let (so, _) = ext_case(&par, Some(&[(0, 60)]));
+    assert_eq!((so[0][1], so[0][2]), (61.0, 0.5));
+    // the other side, or a print before the first leg's order has arrived: nothing
+    assert_eq!(ext_case(&par, Some(&[(1, 60)])).0[0][1], -1.0);
+    assert_eq!(ext_case(&par, Some(&[(0, 50)])).0[0][1], -1.0);
+    // the list REPLACES the loss test: a loss past `P_SCUTR` does not cut when the list is empty
+    par[P_SCUTR] = 1.0;
+    assert_eq!(ext_case(&par, Some(&[])).0[0][1], -1.0);
+    assert_eq!(ext_case(&par, None).0[0][1], 101.0);
+}
+
+#[test]
+fn permutation_keeps_the_multiset_and_the_key_follows_the_fill_not_its_position() {
+    use super::sizenull::{assign_perm, ident};
+    let ids: Vec<u64> = (0..40)
+        .map(|i| ident(7, 1.79e12, f64::from(i), 0))
+        .collect();
+    let m: Vec<f64> = (0..40).map(|i| 0.5 + f64::from(i) * 0.05).collect();
+    let a = assign_perm(&ids, &m, 11);
+    let mut sa = a.clone();
+    sa.sort_by(f64::total_cmp);
+    assert_eq!(sa, m, "the same multiset");
+    assert_ne!(a, m, "actually permuted");
+    assert_eq!(a, assign_perm(&ids, &m, 11), "seeded");
+    assert_ne!(a, assign_perm(&ids, &m, 12));
+    // the same fills in another order of a part's list: every fill gets the same size
+    let rev: Vec<u64> = ids.iter().rev().copied().collect();
+    let b = assign_perm(&rev, &m, 11);
+    for (i, id) in ids.iter().enumerate() {
+        let j = rev.iter().position(|r| r == id).unwrap_or(0);
+        assert_eq!(a[i], b[j]);
+    }
+}
+
+#[test]
+fn random_cut_takes_n_distinct_stacks_and_prints_inside_their_life() {
+    use super::sizenull::{ident, pick_cuts, StackInfo};
+    let st: Vec<StackInfo> = (0..6usize)
+        .map(|i| StackInfo {
+            window: i % 2,
+            side: i % 2,
+            k_lo: 10 + i,
+            k_hi: 50 + i,
+            ident: ident(3, 1.79e12, 100.0 + i as f64, i % 2),
+        })
+        .collect();
+    let total = |v: &[Vec<(usize, usize)>]| v.iter().map(Vec::len).sum::<usize>();
+    let c = pick_cuts(&st, 3, 5, 2);
+    assert_eq!(total(&c), 3);
+    for (wi, w) in c.iter().enumerate() {
+        for &(side, k) in w {
+            assert!(
+                st.iter()
+                    .any(|s| s.window == wi && s.side == side && (s.k_lo..=s.k_hi).contains(&k)),
+                "print {k} of side {side} in window {wi} is outside every stack"
+            );
+        }
+    }
+    assert_eq!(c, pick_cuts(&st, 3, 5, 2), "seeded");
+    assert_ne!(c, pick_cuts(&st, 3, 6, 2));
+    assert_eq!(
+        total(&pick_cuts(&st, 10, 5, 2)),
+        6,
+        "fewer eligible than asked: all of them"
+    );
+    assert_eq!(total(&pick_cuts(&st, 0, 5, 2)), 0);
+}
+
+#[test]
+fn a_part_counts_only_under_all_five_conditions_and_the_margin_is_a_second_count() {
+    use super::selnull::Stat;
+    use super::sizenull::{counts, HostRef, PartStat};
+    let host = HostRef {
+        stat: Stat {
+            all: 10.0,
+            ex: 8.0,
+            w5: 30.0,
+        },
+        money_ex: 100.0,
+        top: Vec::new(),
+    };
+    let ps = |all: f64, ex: f64, w5: f64, money: f64, low: usize| PartStat {
+        stat: Stat { all, ex, w5 },
+        money_ex: money,
+        low,
+        low_mat: low,
+    };
+    assert!(counts(&host, &ps(9.9, 7.9, 29.9, 95.0, 3), false));
+    assert!(
+        !counts(&host, &ps(9.9, 7.9, 29.9, 89.0, 3), false),
+        "money below 90 %"
+    );
+    assert!(
+        !counts(&host, &ps(9.9, 7.9, 29.9, 95.0, 2), false),
+        "carried by 2 coins"
+    );
+    assert!(
+        !counts(&host, &ps(10.0, 7.9, 29.9, 95.0, 3), false),
+        "strict: all not lower"
+    );
+    assert!(
+        !counts(&host, &ps(9.9, 7.9, 30.0, 95.0, 3), false),
+        "w5 not lower (S4)"
+    );
+    let dead = HostRef {
+        money_ex: 0.0,
+        ..host
+    };
+    assert!(
+        !counts(&dead, &ps(9.0, 7.0, 29.0, 5.0, 3), false),
+        "a host with no money"
+    );
+    let host = HostRef {
+        stat: Stat {
+            all: 10.0,
+            ex: 8.0,
+            w5: 30.0,
+        },
+        money_ex: 100.0,
+        top: Vec::new(),
+    };
+    assert!(counts(&host, &ps(9.5, 6.0, 20.0, 95.0, 3), false));
+    assert!(
+        !counts(&host, &ps(9.5, 6.0, 20.0, 95.0, 3), true),
+        "material: 0.5 pp is not 1 pp"
+    );
+    assert!(counts(&host, &ps(9.0, 7.0, 29.0, 95.0, 3), true));
+}
+
+fn size_null_params(threads: usize, draws: usize) -> super::sizenull::SizeParams {
+    super::sizenull::SizeParams {
+        host: "base".to_string(),
+        cell: "lever".to_string(),
+        draws,
+        seed0: 7,
+        threads,
+        causal: super::run::Causal::default(),
+    }
+}
+
+#[test]
+fn random_cut_null_realises_the_cells_count_and_is_the_same_on_any_thread_count() {
+    use super::kernel::{P_SCUTF, P_SCUTR};
+    use super::sizenull::{one_part, Kind};
+    let (ff, cw, cells) = sel_fixture();
+    // no stop on the host: the 1.1 % drop in one print would close the stack by the stop order arriving with the cut order, and the cut lapses
+    let mut host = cells[0].clone();
+    host.par[P_STOPPX] = 0.0;
+    let mut lever = host.clone();
+    lever.name = "lever".to_string();
+    lever.par[P_SCUTR] = 0.05;
+    lever.par[P_SCUTF] = 0.5;
+    let pair = vec![host, lever];
+    let one = one_part("p", &ff, &cw, &pair, Kind::Cut, &size_null_params(1, 40)).unwrap();
+    let four = one_part("p", &ff, &cw, &pair, Kind::Cut, &size_null_params(4, 40)).unwrap();
+    assert!(
+        one.cut_target >= 1,
+        "the loss cut cut {} stacks",
+        one.cut_target
+    );
+    assert_eq!(one.draws.len(), 40);
+    assert!(
+        one.cut_realised.iter().all(|&r| r == one.cut_target),
+        "every random cut lands in a stack: {:?} vs {}",
+        one.cut_realised,
+        one.cut_target
+    );
+    let bits = |r: &super::sizenull::PartResult| -> Vec<u64> {
+        r.draws
+            .iter()
+            .map(|d| d.stat.all.to_bits() ^ d.money_ex.to_bits())
+            .collect()
+    };
+    assert_eq!(bits(&one), bits(&four));
+}
+
+#[test]
+fn permutation_null_keeps_the_sizes_and_is_the_same_on_any_thread_count() {
+    use super::kernel::P_RWT;
+    use super::sizenull::{one_part, Kind};
+    let (mut ff, cw, cells) = sel_fixture();
+    for (i, r) in ff.rows.iter_mut().enumerate() {
+        r.rung = f64::from(u32::try_from(i % 2).unwrap_or(0));
+    }
+    let mut lever = cells[0].clone();
+    lever.name = "lever".to_string();
+    lever.par[P_RWT] = 0.5;
+    let pair = vec![cells[0].clone(), lever];
+    let one = one_part("p", &ff, &cw, &pair, Kind::Perm, &size_null_params(1, 24)).unwrap();
+    let four = one_part("p", &ff, &cw, &pair, Kind::Perm, &size_null_params(4, 24)).unwrap();
+    assert!(
+        one.cut_realised.iter().all(|&r| r == 0),
+        "a permutation cuts nothing"
+    );
+    let money: Vec<u64> = one.draws.iter().map(|d| d.money_ex.to_bits()).collect();
+    assert!(
+        money.iter().any(|&m| m != money[0]),
+        "the draws are not all the same assignment"
+    );
+    let bits = |r: &super::sizenull::PartResult| -> Vec<u64> {
+        r.draws
+            .iter()
+            .map(|d| d.stat.all.to_bits() ^ d.money_ex.to_bits())
+            .collect()
+    };
+    assert_eq!(bits(&one), bits(&four));
 }
 
 /// The per-cell table: money from `net` bps, `exited` = a `how` outside {0, 1, 3}, the drawdown of a coin in % of its capital, the largest over the coins, a coin without a capital left out and counted.
