@@ -3,6 +3,7 @@
 
 pub mod alloc_count;
 pub mod breakout;
+pub mod wickentry;
 pub mod wickfit;
 pub mod wickwalk;
 // Коллекторы — epoll, AF_PACKET, eventfd, sched_setaffinity: только Linux
