@@ -139,32 +139,41 @@ pub fn burst_features(bb: &BurstBase, y: &[f64], w: usize) -> Burst {
 /// monotonic-deque passes over every second of the window. The other seconds hold NaN (a read there would show). Bit for bit the values of `burst_features` at the armed seconds (min / max are exact).
 pub fn burst_features_at(bb: &BurstBase, y: &[f64], w: usize, act: &[bool]) -> Burst {
     let n = y.len();
-    let mut low = Vec::with_capacity(n);
-    let mut high = Vec::with_capacity(n);
-    let mut r = Vec::with_capacity(n);
-    let mut v = Vec::with_capacity(n);
-    for (s, (&armed, &ys)) in act.iter().zip(y).enumerate() {
+    // the four arrays start as NaN in one fill each; only the armed seconds are visited and written
+    let mut low = vec![f64::NAN; n];
+    let mut high = vec![f64::NAN; n];
+    let mut r = vec![f64::NAN; n];
+    let mut v = vec![f64::NAN; n];
+    let armed = act.iter().zip(y).enumerate().filter(|(_, (&on, _))| on);
+    for (s, (_, &ys)) in armed {
         let a = (s + 1).saturating_sub(w);
-        let windows = if armed {
+        let (Some(lo_w), Some(hi_w), Some(r_w)) =
             (bb.lo_p.get(a..=s), bb.hi_p.get(a..=s), bb.r_p.get(a..=s))
-        } else {
-            (None, None, None)
-        };
-        let (Some(lo_w), Some(hi_w), Some(r_w)) = windows else {
-            low.push(f64::NAN);
-            high.push(f64::NAN);
-            r.push(f64::NAN);
-            v.push(f64::NAN);
+        else {
             continue;
         };
-        let lo = lo_w.iter().fold(f64::INFINITY, |m, &x| m.min(x));
-        let hi = hi_w.iter().fold(f64::NEG_INFINITY, |m, &x| m.max(x));
-        let vv = r_w.iter().fold(0.0f64, |m, &x| m.max(x));
+        // one pass over the three windows; the values are never NaN (finite prices, +-inf for a second without prints), so the plain compares equal `min` / `max` bit for bit
+        let (mut lo, mut hi, mut vv) = (f64::INFINITY, f64::NEG_INFINITY, 0.0f64);
+        for ((&l, &h), &rr) in lo_w.iter().zip(hi_w).zip(r_w) {
+            if l < lo {
+                lo = l;
+            }
+            if h > hi {
+                hi = h;
+            }
+            if rr > vv {
+                vv = rr;
+            }
+        }
         let (l, h) = (lo.min(ys), hi.max(ys));
-        low.push(l);
-        high.push(h);
-        r.push(h - l);
-        v.push(vv);
+        if let (Some(lo_o), Some(hi_o), Some(r_o), Some(v_o)) =
+            (low.get_mut(s), high.get_mut(s), r.get_mut(s), v.get_mut(s))
+        {
+            *lo_o = l;
+            *hi_o = h;
+            *r_o = h - l;
+            *v_o = vv;
+        }
     }
     Burst { low, high, r, v }
 }

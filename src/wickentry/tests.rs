@@ -628,6 +628,36 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
     }
 }
 
+#[test]
+fn share_mask_at_armed_seconds_equals_the_full_array_mask() {
+    use super::gridrun::{armed_seconds, share_mask};
+    use super::run::share_of;
+    let n = 400usize;
+    let act: Vec<bool> = (0..n).map(|s| s % 5 == 2 || s < 3).collect();
+    // the ranges are NaN at the unarmed seconds (the sparse features) and the long range is 0 at some armed ones
+    let ra: Vec<f64> = (0..n)
+        .map(|s| {
+            if act[s] {
+                (s % 13) as f64 * 0.5
+            } else {
+                f64::NAN
+            }
+        })
+        .collect();
+    let rb: Vec<f64> = (0..n)
+        .map(|s| if act[s] { (s % 7) as f64 } else { f64::NAN })
+        .collect();
+    let armed = armed_seconds(&act);
+    assert_eq!(armed.len(), act.iter().filter(|x| **x).count());
+    let sh = share_of(&ra, &rb);
+    for th in [0.2, 0.33, 1.0, 50.0] {
+        let want: Vec<bool> = (0..n).map(|s| act[s] && sh[s] >= th).collect();
+        let (got, any) = share_mask(n, &armed, &ra, &rb, th);
+        assert_eq!(got, want, "th {th}");
+        assert_eq!(any, want.iter().any(|x| *x), "th {th}");
+    }
+}
+
 // ---- TK-1125 gap 7: the R2 grid (cells, the depth gate, the marks of a cell, the plan) ----
 
 use super::cell::{cell_name, cell_spec, grid_gates, parse_cell, Floor, Gate};

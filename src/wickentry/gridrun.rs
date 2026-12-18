@@ -15,7 +15,7 @@ use super::engine::{gen, Fill, Ledger, Params};
 use super::io::{ff, read_ctx, CoinCtx};
 use super::marks::{realised, Closes, MarkFill, Realised, SeriesAcc, SeriesOut};
 use super::run::{
-    coin_weight, phase_arrays, share_of, FeatCache, Prof, TapeWin, LAD, LAT, MS0, MS1, OFF,
+    coin_weight, phase_arrays, share_at, FeatCache, Prof, TapeWin, LAD, LAT, MS0, MS1, OFF,
     TIMEOUT, WARM,
 };
 use super::scan::{next_armed, Scan};
@@ -167,6 +167,36 @@ pub struct CoinGrid {
     pub marks_s: f64,
 }
 
+/// The seconds of the arming mask, in order.
+pub(crate) fn armed_seconds(act: &[bool]) -> Vec<usize> {
+    act.iter()
+        .enumerate()
+        .filter(|&(_, &on)| on)
+        .map(|(s, _)| s)
+        .collect()
+}
+
+/// The armed seconds of a share-gated run, `act AND share >= th`, over `n` seconds: the share `ra / rb` is read at the armed seconds alone (the ranges are NaN at the others, so the full-array share is NaN there and the gate is false). `.1` = at least one second is armed.
+pub(crate) fn share_mask(
+    n: usize,
+    armed: &[usize],
+    ra: &[f64],
+    rb: &[f64],
+    th: f64,
+) -> (Vec<bool>, bool) {
+    let mut m = vec![false; n];
+    let mut any = false;
+    for &s in armed {
+        if let (Some(&a), Some(&b), Some(slot)) = (ra.get(s), rb.get(s), m.get_mut(s)) {
+            if share_at(a, b) >= th {
+                *slot = true;
+                any = true;
+            }
+        }
+    }
+    (m, any)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) -> CoinGrid {
     let np = plan.passes.len();
@@ -239,32 +269,24 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
             for k in [5usize, 10, 20, 30, 60, 120] {
                 fc.ensure(k);
             }
-            let mut shares: Vec<Vec<f64>> = Vec::with_capacity(3);
-            for &(a_, b_) in SHP.iter().take(3) {
-                if let (Some(fa), Some(fb)) = (fc.get(a_), fc.get(b_)) {
-                    shares.push(share_of(&fa.r, &fb.r));
-                }
-            }
-            if shares.len() != 3 {
-                continue;
-            }
+            let armed: Vec<usize> = armed_seconds(&pa.act);
             let nact_base = next_armed(&pa.act);
             // the armed seconds of a share-gated run: `act AND share >= th`
-            let masks: Vec<(Vec<bool>, Vec<u32>, bool)> = shares_q
-                .iter()
-                .map(|&(q, th)| {
-                    let sh = shares.get(q);
-                    let m: Vec<bool> = pa
-                        .act
-                        .iter()
-                        .enumerate()
-                        .map(|(s, &on)| on && sh.and_then(|x| x.get(s)).is_some_and(|&x| x >= th))
-                        .collect();
-                    let any = m.iter().any(|x| *x);
-                    let na = next_armed(&m);
-                    (m, na, any)
-                })
-                .collect();
+            let mut masks: Vec<(Vec<bool>, Vec<u32>, bool)> = Vec::with_capacity(shares_q.len());
+            for &(q, th) in &shares_q {
+                let Some((fa, fb)) = SHP
+                    .get(q)
+                    .and_then(|&(a_, b_)| Some((fc.get(a_)?, fc.get(b_)?)))
+                else {
+                    break;
+                };
+                let (m, any) = share_mask(pa.act.len(), &armed, &fa.r, &fb.r, th);
+                let na = next_armed(&m);
+                masks.push((m, na, any));
+            }
+            if masks.len() != shares_q.len() {
+                continue;
+            }
             let mut gs_pct: HashMap<u64, Vec<f64>> = HashMap::new();
             for c in &plan.passes {
                 if let Floor::Pct(f) = c.floor {
@@ -356,6 +378,12 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
             prof.gen += t_g.elapsed().as_secs_f64();
             // the flag attributes of the fills of the floor-only passes: the depth in units of V and the three shares at the decision second
             let t_m = Instant::now();
+            // the ranges behind the three shares (a fill's decision second is an armed one, where they are computed)
+            let share_rs: Vec<Option<(&[f64], &[f64])>> = SHP
+                .iter()
+                .take(3)
+                .map(|&(a_, b_)| Some((fc.get(a_)?.r.as_slice(), fc.get(b_)?.r.as_slice())))
+                .collect();
             let attrs: Vec<Vec<(f64, [f64; 3])>> = pass_fills
                 .iter()
                 .zip(&plan.passes)
@@ -368,10 +396,13 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                             let d_ = f.sd * (f.centre - f.p_in);
                             let sec = usize::try_from(f.sec).unwrap_or(usize::MAX);
                             let at = |q: usize| {
-                                shares
+                                share_rs
                                     .get(q)
-                                    .and_then(|v| v.get(sec))
                                     .copied()
+                                    .flatten()
+                                    .and_then(|(ra, rb)| {
+                                        Some(share_at(*ra.get(sec)?, *rb.get(sec)?))
+                                    })
                                     .unwrap_or(f64::NAN)
                             };
                             (d_ / f.unit, [at(0), at(1), at(2)])
