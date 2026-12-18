@@ -35,4 +35,4 @@ Pipeline = the base month's: `tools/p42/tk1125/wick_entry_export.py ctx` (glue; 
 2. Entries dated at or after ms1 (the four straddling windows, up to 14.10.2026 01:21 UTC) are dropped before the walker; the base month's 2 fills with `t_in` < ms0 (1000RATSUSDT, seen) stay in B by the prereg § 7; B's own fills with `t_in` < ms0 (the POWER and VTHO windows) stay, as in the base month.
 3. The second line's (R2 W60 / 2 %) entry engine is not in Rust: «not run: entry engine not ported».
 4. The binaries for the run (built from `t3/tk1125-mtm-selection-null-ci`, now on master), their md5, and the base-month equality re-check through them (prereg § 7).
-5. The capital count (open `ctrl-live` positions at one instant per coin) is not in Rust; the entries run in two passes (prereg § 7, blocker 4).
+5. The capital count (open `ctrl-live` positions at one instant per coin) is not in Rust; the entries run in two passes (prereg § 7, blocker 4). **Done 18.12.2026:** `alpha-wick capital` (`r7/capital-count.md`); the entries still run in two passes.

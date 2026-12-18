@@ -23,6 +23,8 @@ pub struct FillRow {
     pub rung: f64,
     pub sd: f64,
     pub ie: usize,
+    /// the entry print's time, ms
+    pub t_in: i64,
     pub p_in: f64,
     pub level: f64,
     pub centre: f64,
@@ -30,6 +32,8 @@ pub struct FillRow {
     pub sec: i64,
     pub natf: f64,
     pub cap: f64,
+    /// the base exit's time, ms (`t_out0` of an entry engine's fills file = the `ctrl-live` exit; `None` = no such column)
+    pub t_out0: Option<i64>,
 }
 
 pub struct FillsFile {
@@ -85,7 +89,7 @@ pub fn read_fills(path: &Path) -> Result<FillsFile> {
             .position(|c| *c == n)
             .ok_or_else(|| anyhow!("fills file has no column {n}"))
     };
-    let (ic, isym, id, iw, is, ir, isd, iie, ip, il, ice, iu, isec, in_, icap) = (
+    let (ic, isym, id, iw, is, ir, isd, iie, ip, il, ice, iu, isec, in_, icap, itin) = (
         ix("coin")?,
         ix("sym")?,
         ix("D")?,
@@ -101,7 +105,9 @@ pub fn read_fills(path: &Path) -> Result<FillsFile> {
         ix("sec")?,
         ix("natf")?,
         ix("cap")?,
+        ix("t_in")?,
     );
+    let iout = cols.iter().position(|c| *c == "t_out0");
     let mut syms = HashMap::new();
     let mut rows = Vec::new();
     for (n, ln) in lines.enumerate() {
@@ -140,6 +146,7 @@ pub fn read_fills(path: &Path) -> Result<FillsFile> {
             rung: fld(ir, "rung")?,
             sd: fld(isd, "sd")?,
             ie: usize_from_f64(fld(iie, "ie")?),
+            t_in: i64_from_f64(fld(itin, "t_in")?),
             p_in: fld(ip, "p_in")?,
             level: fld(il, "level")?,
             centre: fld(ice, "centre")?,
@@ -147,6 +154,9 @@ pub fn read_fills(path: &Path) -> Result<FillsFile> {
             sec: i64_from_f64(fld(isec, "sec")?),
             natf: fld(in_, "natf")?,
             cap: fld(icap, "cap")?,
+            t_out0: iout
+                .map(|i| fld(i, "t_out0").map(i64_from_f64))
+                .transpose()?,
         });
     }
     Ok(FillsFile { meta, syms, rows })

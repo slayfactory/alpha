@@ -1,5 +1,5 @@
 //! TK-1125: the entry engines of the wick research (`alpha::wickentry`).
-//! `alpha-wickentry run --ctx DIR --out DIR [--root <tick store>] [--bases r3:0.33:0:1:0,r2:10:p15:a0.33@1] [--phases 0,250,500,750] [--threads N] [--only SYMS] [--caps CSV] [--month 2026-10-14:2026-11-13]`
+//! `alpha-wickentry run --ctx DIR --out DIR [--root <tick store>] [--bases r3:0.33:0:1:0,r2:10:p15:a0.33@1] [--phases 0,250,500,750] [--threads N] [--only SYMS] [--caps CSV] [--month 2026-10-14:2026-11-13] [--cut-end]`
 //! — decode the tape of every window once and write, for every (base, phase), `fills-<engine>-ph<P>.tsv` (the walker's fills format) and `windows-<engine>-ph<P>.tsv` into the out directory.
 //! `alpha-wickentry grid --ctx DIR --out DIR [--phases 0,250,500,750] [--threads N] [--month FIRST:LAST]` — the whole R2 grid (17 floor-only passes + 128 gate-inside runs = 273 cells) at every phase in one pass over each window's tape: `percoin-ph<P>.tsv`, `cells.tsv`.
 //! `alpha-wickentry rank --grid DIR --caps base-per-coin.csv --out DIR [--stored per-coin-all-cells-final.csv] [--choice NAME]` — the tables by cell and phase, the rank by the worst phase, the equality of phase +0 with the stored tables.
@@ -50,6 +50,9 @@ enum Cmd {
         /// the month of the pass, FIRST:LAST (UTC days, both inclusive): the series of the walker, the `#meta` of the fills files
         #[arg(long, default_value = MONTH_DEFAULT, value_parser = Month::parse)]
         month: Month,
+        /// drop the fills whose entry print is at or after the end of the month (they belong to the next month's pass; off = the old behaviour, byte for byte)
+        #[arg(long)]
+        cut_end: bool,
     },
     /// the R2 grid at every phase: per-coin money, drawdown and 1-s marks of 273 cells
     Grid {
@@ -102,6 +105,7 @@ fn main() -> Result<()> {
             only,
             caps,
             month,
+            cut_end,
         } => {
             let bs = bases
                 .iter()
@@ -117,6 +121,7 @@ fn main() -> Result<()> {
                 &only,
                 caps.as_deref(),
                 month,
+                cut_end,
             )
         }
         Cmd::Grid {
