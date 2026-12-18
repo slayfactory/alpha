@@ -1,0 +1,39 @@
+runs {'fine': (80800, 10), 'grid': (52054, 12), 'shift': (68252, 8)}
+reference recount equals base-per-coin.csv: True
+best cell: tau5s-H8s | ranked by the largest drawdown among cells with >= 90 % of the ex-UAI money
+# R1 the four episodes of the record — base vs tau5s-H8s (by coin and UTC entry date; net % of the coin's fixed capital)
+
+| episode | base fills | base net % | cell fills | cell net % |
+|---|---|---|---|---|
+| UAI 08.11 (base: 10 fills, one stack) | 16 | -29.1 | 25 | -1.1 |
+| SIREN 16.10 | 24 | -11.7 | 69 | -1.3 |
+| Q 27.10 | 44 | -8.0 | 107 | -1.1 |
+| IRYS 23.10 | 8 | 0.0 | 31 | 6.8 |
+# R1 tape-shift and anchor tests — cell tau5s-H8s
+
+base phase band (P1a, the four grid phases) on the fixed capital: median 2.53 pp over 56 coins; ≥ 30 trades: median 6.42 pp.
+
+## tape shift (every print time + shift)
+
+| setting (shift ms, anchor ms) | fills | identical to the unshifted cell (every fill, every column) | coins |
+|---|---|---|---|
+| (0, 0) | 8532 | True | 66 |
+| (123, 0) | 8532 | True | 66 |
+| (250, 0) | 8532 | True | 66 |
+| (500, 0) | 8532 | True | 66 |
+| (750, 0) | 8532 | True | 66 |
+
+band over the settings (max − min of the coin's net over the settings / the coin's fixed capital): median **0.000 pp** over 66 coins, max 0.000 pp; coins with ≥ 30 trades in the base: median 0.000 pp (n = 17), max 0.000; coins with a non-zero band: 0.
+
+## anchor (first decision of a window >= D + anchor)
+
+| setting (shift ms, anchor ms) | fills | identical to the unshifted cell (every fill, every column) | coins |
+|---|---|---|---|
+| (0, 0) | 8532 | True | 66 |
+| (0, 250) | 8532 | False | 66 |
+| (0, 500) | 8533 | False | 66 |
+| (0, 750) | 8527 | False | 66 |
+
+band over the settings (max − min of the coin's net over the settings / the coin's fixed capital): median **0.000 pp** over 66 coins, max 1.958 pp; coins with ≥ 30 trades in the base: median 0.008 pp (n = 17), max 1.664; coins with a non-zero band: 16.
+
+r1 layer fills 8532 coins 66 usd 1617.14
