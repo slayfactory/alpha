@@ -16,7 +16,9 @@
 //!   (`natf`, the 180 candles before the decision minute, a fraction of the price) is below `floor_natf` (NaN = refused).
 //!
 //! Skipped fills keep their row in `rows.f64` as `-1, 0, 0, -1, 0, 0, 0, 0` (no exit, no net, how -1), so the rows of a gated cell line up with the rows of the base. `gate.f64` (written only when a cell has a policy) holds one
-//! row per cell and coin: cell, coin, skipped by the pause, by the bar, by A2, by the NATR floor, pauses, time the coin was barred (ms, 0 = never), stacks closed, lost stacks, running realised $.
+//! row per cell and coin: cell, coin, skipped by the pause, by the bar, by A2, by the NATR floor, pauses, time the coin was barred (ms, 0 = never), stacks closed, lost stacks, running realised $, firings caused by a stack that the walker
+//! closed at the end of a window's tape. `blocks.f64` (same condition) holds the refusal BLOCKS the block null re-places (`blocknull.rs`): cell, coin, kind (1 pause, 2 bar, 3 refused coin-hour), start (ms), length (ms; a bar has 0: it runs to the
+//! end of the month).
 
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
 use super::tape::{DAY0, DAY1};
@@ -106,6 +108,8 @@ pub struct GateStat {
     pub lost_stacks: usize,
     /// The running realised sum of the closed stacks, $.
     pub cum_usd: f64,
+    /// Firings (a pause or the bar) caused by a stack that the walker closed at the end of the window's tape (no trader would have booked it then).
+    pub eot_fires: usize,
 }
 
 /// One cell's gate for one coin, carried across the coin's windows.
@@ -119,8 +123,10 @@ pub struct CoinGate<'a> {
     day_pnl: f64,
     pause_until: i64,
     barred: bool,
-    /// Closed stacks not yet seen by a decision: (print time of the last close, net $), sorted by time.
-    pending: VecDeque<(i64, f64)>,
+    /// Closed stacks not yet seen by a decision: (print time of the last close, net $, closed at the end of the window's tape), sorted by time.
+    pending: VecDeque<(i64, f64, bool)>,
+    /// The refusal blocks: (kind, start ms, length ms), see `blocks`.
+    blocks: Vec<(u8, i64, i64)>,
     /// The fills of the open stack of each side.
     members: [Vec<usize>; 2],
     pub stat: GateStat,
@@ -138,6 +144,7 @@ impl<'a> CoinGate<'a> {
             pause_until: i64::MIN,
             barred: false,
             pending: VecDeque::new(),
+            blocks: Vec::new(),
             members: [Vec::new(), Vec::new()],
             stat: GateStat::default(),
         }
@@ -155,16 +162,16 @@ impl<'a> CoinGate<'a> {
 
     /// Fold the closed stacks whose close is known at `upto` (a close at `ms` is known from `ms` + the order delay).
     fn apply(&mut self, upto: i64) {
-        while let Some(&(ms, net)) = self.pending.front() {
+        while let Some(&(ms, net, eot)) = self.pending.front() {
             if ms > upto {
                 break;
             }
             self.pending.pop_front();
-            self.fold(ms, net);
+            self.fold(ms, net, eot);
         }
     }
 
-    fn fold(&mut self, ms: i64, net: f64) {
+    fn fold(&mut self, ms: i64, net: f64, eot: bool) {
         self.stat.stacks += 1;
         self.stat.cum_usd += net;
         if net < 0.0 {
@@ -187,16 +194,25 @@ impl<'a> CoinGate<'a> {
             trig = true;
         }
         if trig {
-            let until = ms.saturating_add(i64_from_f64(self.pol.pause_h * f64_from_i64(HOUR_MS)));
+            let len = i64_from_f64(self.pol.pause_h * f64_from_i64(HOUR_MS));
+            let until = ms.saturating_add(len);
             self.pause_until = self.pause_until.max(until);
             self.lost_run = 0;
             self.day_pnl = 0.0;
             self.stat.pauses += 1;
+            self.blocks.push((1, ms, len));
+            if eot {
+                self.stat.eot_fires += 1;
+            }
         }
         if self.pol.bar_r > 0.0 && !self.barred && self.stat.cum_usd <= -self.pol.bar_r * self.r_usd
         {
             self.barred = true;
             self.stat.barred_at = ms;
+            self.blocks.push((2, ms, 0));
+            if eot {
+                self.stat.eot_fires += 1;
+            }
         }
     }
 
@@ -207,11 +223,13 @@ impl<'a> CoinGate<'a> {
             let q = self.q24_at(dec_ms);
             if q.is_nan() || q < self.pol.floor_q24 {
                 self.stat.skip_q24 += 1;
+                self.floor_hour(dec_ms);
                 return BY_Q24;
             }
         }
         if self.pol.floor_natf > 0.0 && (natf.is_nan() || natf < self.pol.floor_natf) {
             self.stat.skip_natf += 1;
+            self.floor_hour(dec_ms);
             return BY_NATF;
         }
         if self.barred {
@@ -223,6 +241,14 @@ impl<'a> CoinGate<'a> {
             return BY_PAUSE;
         }
         0
+    }
+
+    /// A floor refused a fill decided at `dec_ms`: the coin-hour joins the blocks (once per hour, the report drops the repeats of windows that overlap).
+    fn floor_hour(&mut self, dec_ms: i64) {
+        let start = T0_MS + (dec_ms - T0_MS).div_euclid(HOUR_MS) * HOUR_MS;
+        if self.blocks.last() != Some(&(3, start, HOUR_MS)) {
+            self.blocks.push((3, start, HOUR_MS));
+        }
     }
 
     /// The fill `fill` was admitted on `side` (0 long, 1 short); `new_stack`: the side was empty, so it opens a stack.
@@ -241,7 +267,7 @@ impl<'a> CoinGate<'a> {
     }
 
     /// The stack of `side` closed at the print time `ms` with the net `net_usd`: it joins the pending list in time order.
-    pub fn stack_closed(&mut self, side: usize, ms: i64, net_usd: f64) {
+    pub fn stack_closed(&mut self, side: usize, ms: i64, net_usd: f64, eot: bool) {
         let Some(m) = self.members.get_mut(side) else {
             return;
         };
@@ -249,8 +275,16 @@ impl<'a> CoinGate<'a> {
             return;
         }
         m.clear();
-        let at = self.pending.partition_point(|&(t, _)| t <= ms);
-        self.pending.insert(at, (ms, net_usd));
+        let at = self.pending.partition_point(|&(t, _, _)| t <= ms);
+        self.pending.insert(at, (ms, net_usd, eot));
+    }
+
+    /// The refusal blocks, (kind, start ms, length ms) sorted by (start, kind), the repeated ones dropped: 1 a pause, 2 the bar (length 0 = to the end of the month), 3 a coin-hour a floor refused a fill in.
+    pub fn blocks(&self) -> Vec<(u8, i64, i64)> {
+        let mut b = self.blocks.clone();
+        b.sort_by_key(|&(k, s, l)| (s, k, l));
+        b.dedup();
+        b
     }
 
     /// The report row of this gate: skipped by the pause / bar / A2 / NATR, pauses, barred time, stacks, lost stacks, running $ (after folding every stack closed so far).
@@ -269,6 +303,7 @@ impl<'a> CoinGate<'a> {
             f64_from_usize(s.stacks),
             f64_from_usize(s.lost_stacks),
             s.cum_usd,
+            f64_from_usize(s.eot_fires),
         ]
     }
 }

@@ -11,6 +11,7 @@
 //! * `cache` — the per-window cache file (prints from the first fill, the 1-s `y` / `c` / `sigma` of the grid);
 //! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
 //! * `coin` — the coin levers (trade stop, stop list, shortlist) as a causal gate the walker consults at every entry (`stack_walk_gate`; no gate = the walker as it was);
+//! * `blocknull` — the block null of the coin levers: random coin-periods of the lever's own shape, over the stored rows of the base cell (`alpha-wick blocknull`);
 //! * `run` — the two drivers: `build_cache`, `walk`;
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
@@ -28,6 +29,7 @@
     clippy::type_complexity
 )]
 
+pub mod blocknull;
 pub mod cache;
 pub mod coin;
 pub mod io;

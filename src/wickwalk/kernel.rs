@@ -379,6 +379,7 @@ fn gate_stack_closed(
     legs: &[Leg],
     nlp: usize,
     ms: i64,
+    eot: bool,
 ) {
     let Some(g) = gate.as_mut() else {
         return;
@@ -389,7 +390,7 @@ fn gate_stack_closed(
             net += l.lw * l.acc;
         }
     }
-    g.stack_closed(s, ms, net * POS * 1e-4);
+    g.stack_closed(s, ms, net * POS * 1e-4, eot);
 }
 
 /// First index `i` with `t[i] >= v` (`np.searchsorted(t, v)`, side left).
@@ -612,7 +613,7 @@ pub fn stack_walk_gate(
                 }
                 side.ol.clear();
                 side.npar_open = 0;
-                gate_stack_closed(&mut gate, s, &legs, nlp, tk);
+                gate_stack_closed(&mut gate, s, &legs, nlp, tk, false);
                 if offd != 0.0 && matches!(side.pend_how, 8 | 9 | 17 | 19) {
                     stop_executed(offd, tk, &mut offu, off_out);
                 }
@@ -803,7 +804,7 @@ pub fn stack_walk_gate(
                 if side.ol.is_empty() {
                     side.pend_k = -1;
                     side.pend_cut = -1;
-                    gate_stack_closed(&mut gate, s, &legs, nlp, tk);
+                    gate_stack_closed(&mut gate, s, &legs, nlp, tk, false);
                     continue;
                 }
                 nsum = 0.0;
@@ -884,7 +885,7 @@ pub fn stack_walk_gate(
                     side.npar_open = 0;
                     side.pend_k = -1;
                     side.pend_cut = -1;
-                    gate_stack_closed(&mut gate, s, &legs, nlp, tk);
+                    gate_stack_closed(&mut gate, s, &legs, nlp, tk, false);
                     if offd != 0.0 {
                         stop_executed(offd, tk, &mut offu, off_out);
                     }
@@ -914,7 +915,7 @@ pub fn stack_walk_gate(
     if gate.is_some() {
         let t_end = t.last().copied().unwrap_or(0);
         for s in 0..2 {
-            gate_stack_closed(&mut gate, s, &legs, nlp, t_end);
+            gate_stack_closed(&mut gate, s, &legs, nlp, t_end, true);
         }
     }
     for (f, ((xo, cl), &gone)) in fills

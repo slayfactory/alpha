@@ -290,7 +290,7 @@ fn a_close_is_seen_only_after_its_close_and_the_order_delay() {
         None,
     );
     g.admit(0, 0, true);
-    g.stack_closed(0, 1000, -5.0);
+    g.stack_closed(0, 1000, -5.0, false);
     assert_eq!(
         g.verdict(1003, 4, 0, f64::NAN),
         0,
@@ -319,9 +319,9 @@ fn the_day_counter_restarts_at_the_utc_day() {
         None,
     ); // R = 10 $
     cross.admit(0, 0, true);
-    cross.stack_closed(0, DAY_MS - 1000, -6.0);
+    cross.stack_closed(0, DAY_MS - 1000, -6.0, false);
     cross.admit(0, 1, true);
-    cross.stack_closed(0, DAY_MS + 1000, -6.0);
+    cross.stack_closed(0, DAY_MS + 1000, -6.0, false);
     assert_eq!(
         cross.verdict(DAY_MS + 2000, 4, 0, f64::NAN),
         0,
@@ -338,9 +338,9 @@ fn the_day_counter_restarts_at_the_utc_day() {
         None,
     );
     same.admit(0, 0, true);
-    same.stack_closed(0, 1000, -6.0);
+    same.stack_closed(0, 1000, -6.0, false);
     same.admit(0, 1, true);
-    same.stack_closed(0, 2000, -6.0);
+    same.stack_closed(0, 2000, -6.0, false);
     assert_eq!(same.verdict(3000, 4, 0, f64::NAN), BY_PAUSE);
 }
 
@@ -390,4 +390,197 @@ fn the_watch_reader_takes_the_column_of_a_coin() {
     std::fs::write(d.join("q24.f64"), &bytes[..bytes.len() - 8]).unwrap();
     assert!(read_watch_q24(&d, &[]).is_err(), "a short table");
     std::fs::remove_dir_all(&d).ok();
+}
+
+// ---- the block null (`blocknull.rs`) ----
+
+use super::blocknull::{coin_dd, eval, placed, sign_p, Blk, FillM, Side};
+
+/// The dense scan of `walk_coin` over the whole series, the reference of the sparse one.
+fn dense_dd(fills: &[FillM], n: usize) -> f64 {
+    let (mut su, mut ss) = (vec![0.0f64; n], vec![0.0f64; n]);
+    for f in fills {
+        for (k, m) in f.marks.iter().enumerate() {
+            su[f.ia + k] += m;
+        }
+        ss[f.io] += f.net_bps * 1e-4 * POS;
+    }
+    let (mut cs, mut peak, mut best) = (0.0f64, 0.0f64, 0.0f64);
+    for (s, u) in ss.iter().zip(&su) {
+        cs += s;
+        let v = cs + u;
+        if v > peak {
+            peak = v;
+        }
+        if peak - v > best {
+            best = peak - v;
+        }
+    }
+    best
+}
+
+fn fm(ia: usize, marks: &[f64], net_bps: f64) -> FillM {
+    FillM {
+        t_in: i64::try_from(ia).unwrap() * 1000,
+        ia,
+        io: ia + marks.len(),
+        marks: marks.to_vec(),
+        net_bps,
+    }
+}
+
+#[test]
+fn the_sparse_scan_equals_the_dense_scan_bit_for_bit() {
+    let fills = vec![
+        fm(100, &[-1.0, -3.0, -2.0, 4.0], -50.0),
+        fm(102, &[-0.5, -6.0, 1.0], 20.0),
+        fm(5000, &[2.0, -8.0, -9.0, 1.0, 3.0], -120.0),
+        fm(9000, &[], 10.0),
+        fm(9001, &[1.0, 1.0], 30.0),
+    ];
+    let n = 12_000;
+    let want = dense_dd(&fills, n);
+    let (mut su, mut ss) = (vec![0.0f64; n], vec![0.0f64; n]);
+    let o = coin_dd(&fills, |_| true, &mut su, &mut ss);
+    assert_eq!(o.dd.to_bits(), want.to_bits(), "{} vs {want}", o.dd);
+    assert!(
+        su.iter().chain(&ss).all(|&v| v == 0.0),
+        "the buffers are zero again"
+    );
+    // a kept subset equals the dense scan of the subset
+    let sub: Vec<FillM> = fills
+        .iter()
+        .filter(|f| f.ia != 102)
+        .map(|f| fm(f.ia, &f.marks, f.net_bps))
+        .collect();
+    let o2 = coin_dd(&fills, |f| f.ia != 102, &mut su, &mut ss);
+    assert_eq!(o2.dd.to_bits(), dense_dd(&sub, n).to_bits());
+    assert!((o2.money - 500.0 * (-50.0 - 120.0 + 10.0 + 30.0) / 1e4).abs() < 1e-12);
+}
+
+#[test]
+fn a_block_is_replaced_by_its_draw_and_coin_alone_and_wraps() {
+    let (ms0, ms1) = (0i64, 1_000_000_000i64);
+    let b = [
+        Blk {
+            kind: 1,
+            start: 5,
+            len: 400_000_000,
+        },
+        Blk {
+            kind: 2,
+            start: 900_000_000,
+            len: 0,
+        },
+    ];
+    let a = placed(&b, 7, 11, ms0, ms1);
+    assert_eq!(
+        a,
+        placed(&b, 7, 11, ms0, ms1),
+        "the same draw and coin give the same pattern"
+    );
+    assert_ne!(a, placed(&b, 8, 11, ms0, ms1));
+    assert_ne!(a, placed(&b, 7, 12, ms0, ms1));
+    // the bar keeps its remaining-month length (100 M ms), a pause its own; every piece lies inside the month and the total length is kept
+    let total: i64 = a.iter().map(|&(s, e)| e - s).sum();
+    assert_eq!(total, 400_000_000 + 100_000_000);
+    assert!(a.iter().all(|&(s, e)| ms0 <= s && s <= e && e <= ms1));
+    // the j-th block does not depend on the other blocks
+    assert_eq!(placed(&b[..1], 7, 11, ms0, ms1).first(), a.first());
+}
+
+#[test]
+fn the_sign_test_is_exact_two_sided() {
+    assert!((sign_p(0, 5) - 0.0625).abs() < 1e-12);
+    assert!((sign_p(3, 3) - 1.0).abs() < 1e-12);
+    assert!((sign_p(1, 4) - 0.375).abs() < 1e-12);
+    assert_eq!(sign_p(0, 0), 1.0);
+}
+
+#[test]
+fn the_thesis_counts_parts_carriers_risers_and_the_money_rule() {
+    let uai = [false; 4];
+    let ptb = [false, false, false, true];
+    let side = |dd: [f64; 4], m: f64| Side {
+        dd: dd.to_vec(),
+        money: [m, m],
+    };
+    let s: Vec<Side> = (0..4).map(|_| side([10.0; 4], 100.0)).collect();
+    // every coin falls 5 pp; money 95 of 100 passes, 89 does not (the 4th part)
+    let x: Vec<Side> = [95.0, 95.0, 95.0, 89.0]
+        .iter()
+        .map(|&m| side([5.0; 4], m))
+        .collect();
+    let e = eval(&s, &x, &uai, &ptb);
+    assert_eq!((e.a, e.a_all, e.a_xp), (3, 3, 3));
+    assert_eq!((e.carriers, e.risers), (4, 0));
+    assert_eq!((e.n_fall, e.n_rise), (4, 0));
+    assert!((e.sign_p - 0.125).abs() < 1e-12);
+    assert!(!e.pass(), "3 of 4 parts is below 5");
+    // PTB rises by 2 pp while the others fall: the worst coin is PTB (12 > 10), no part passes ex-UAI, and without PTB all four do
+    let x2: Vec<Side> = (0..4).map(|_| side([5.0, 5.0, 5.0, 12.0], 95.0)).collect();
+    let e2 = eval(&s, &x2, &uai, &ptb);
+    assert_eq!((e2.a, e2.a_xp, e2.carriers), (0, 4, 0));
+    assert_eq!((e2.n_fall, e2.n_rise), (3, 1));
+    assert!((e2.sign_p - 0.625).abs() < 1e-12);
+    // a base with money <= 0 asks only money >= the base's
+    let s3: Vec<Side> = (0..4).map(|_| side([10.0; 4], -50.0)).collect();
+    let x3: Vec<Side> = [-40.0, -60.0, -50.0, -10.0]
+        .iter()
+        .map(|&m| side([5.0; 4], m))
+        .collect();
+    assert_eq!(eval(&s3, &x3, &uai, &ptb).a, 3);
+}
+
+#[test]
+fn the_blocks_of_a_gate_are_recorded_for_the_block_null() {
+    // R = 10 $: a pause of 1 h after every lost stack, a bar at -1 R
+    let mut g = CoinGate::new(
+        CoinPolicy {
+            lost_n: 1,
+            pause_h: 1.0,
+            r_pct: 1.0,
+            bar_r: 1.0,
+            ..CoinPolicy::default()
+        },
+        1000.0,
+        None,
+    );
+    g.admit(0, 0, true);
+    g.stack_closed(0, 1000, -5.0, false);
+    g.admit(0, 1, true);
+    g.stack_closed(0, 2 * HOUR_MS, -7.0, true);
+    assert_eq!(g.verdict(3 * HOUR_MS, 4, 0, f64::NAN), BY_BAR);
+    // a pause per lost stack and the bar at the second close; the forced close of the tape fired both of the second
+    assert_eq!(
+        g.blocks(),
+        vec![
+            (1, 1000, HOUR_MS),
+            (1, 2 * HOUR_MS, HOUR_MS),
+            (2, 2 * HOUR_MS, 0)
+        ]
+    );
+    assert_eq!((g.stat.pauses, g.stat.eot_fires), (2, 2));
+    // a floor refuses coin-hours: one block per hour, repeats inside the hour are one
+    let mut f = CoinGate::new(
+        CoinPolicy {
+            floor_q24: 1.0e6,
+            ..CoinPolicy::default()
+        },
+        1000.0,
+        None,
+    );
+    let d5 = T0_MS + 5 * HOUR_MS + 100;
+    assert_eq!(f.verdict(d5 + 1000, 4, d5, f64::NAN), BY_Q24);
+    assert_eq!(f.verdict(d5 + 2000, 4, d5 + 50, f64::NAN), BY_Q24);
+    let d7 = T0_MS + 7 * HOUR_MS;
+    assert_eq!(f.verdict(d7 + 1000, 4, d7, f64::NAN), BY_Q24);
+    assert_eq!(
+        f.blocks(),
+        vec![
+            (3, T0_MS + 5 * HOUR_MS, HOUR_MS),
+            (3, T0_MS + 7 * HOUR_MS, HOUR_MS)
+        ]
+    );
+    assert_eq!(f.stat.eot_fires, 0);
 }

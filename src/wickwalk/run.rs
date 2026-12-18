@@ -269,6 +269,8 @@ pub struct WalkOut {
     pub m: Vec<Vec<f64>>,
     /// the coin gates' report rows (`coin::CoinGate::report`); empty when no cell has a gate
     pub gate: Vec<Vec<f64>>,
+    /// the coin gates' refusal blocks: cell, coin, kind, start ms, length ms (`coin::CoinGate::blocks`)
+    pub blocks: Vec<Vec<f64>>,
 }
 
 /// Walk the cells over the cached windows of one coin (no coin gate).
@@ -316,6 +318,7 @@ pub(super) fn walk_coin_gate(
         rows: Vec::new(),
         m: Vec::new(),
         gate: Vec::new(),
+        blocks: Vec::new(),
     };
     for (ci, cell) in cells.iter().enumerate() {
         // the coin gate of this cell, carried across the coin's windows
@@ -449,6 +452,15 @@ pub(super) fn walk_coin_gate(
         }
         if let Some(g) = gate.as_mut() {
             out.gate.push(g.report(ci, coin));
+            for (kind, start, len) in g.blocks() {
+                out.blocks.push(vec![
+                    f64_from_usize(ci),
+                    f64::from(coin),
+                    f64::from(kind),
+                    f64_from_i64(start),
+                    f64_from_i64(len),
+                ]);
+            }
         }
         out.m.push(vec![
             f64_from_usize(ci),
@@ -619,10 +631,12 @@ pub fn walk(
     let mut rows = Vec::new();
     let mut m = Vec::new();
     let mut gate_rows = Vec::new();
+    let mut block_rows = Vec::new();
     for o in results.into_inner().unwrap_or_else(|p| p.into_inner()) {
         rows.extend(o.rows);
         m.extend(o.m);
         gate_rows.extend(o.gate);
+        block_rows.extend(o.blocks);
     }
     let cmp = |a: &Vec<f64>, b: &Vec<f64>, n: usize| {
         a.iter()
@@ -640,6 +654,8 @@ pub fn walk(
     if gated {
         gate_rows.sort_by(|a, b| cmp(a, b, 2));
         write_f64(&out_dir.join("gate.f64"), &gate_rows)?;
+        block_rows.sort_by(|a, b| cmp(a, b, 2));
+        write_f64(&out_dir.join("blocks.f64"), &block_rows)?;
     }
     fs::write(
         out_dir.join("cells.txt"),

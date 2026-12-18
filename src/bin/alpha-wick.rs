@@ -4,8 +4,10 @@
 //! `--coin-cells` gates the named cells with the coin levers of `src/wickwalk/coin.rs` (trade stop, stop list, shortlist) and adds `gate.f64`; `--watch` is an `alpha-wickfit watch` directory (the 24-h quote volume of the shortlist). Neither flag: the walker as it was.
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick selnull --runs RUNS.tsv --cells CELLS.tsv --out DIR [--base stk-rgk0.25] [--test stk-rgk0.25-offw] [--seeds 200] [--seed 7] [--threads N]` — the MTM selection null of a ladder-off cell (`mtm-null.csv`, `mtm-null-draws.csv`).
+//! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
+use alpha::wickwalk::blocknull;
 use alpha::wickwalk::run::{build_cache, default_root, walk, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
 use alpha::wickwalk::tables::tables;
@@ -61,6 +63,32 @@ enum Cmd {
         /// an `alpha-wickfit watch` directory with `syms.txt` and `q24.f64` (needed by a cell with floor_q24 > 0)
         #[arg(long)]
         watch: Option<PathBuf>,
+    },
+    /// the block null of a coin-lever cell over the stored rows of the base cell
+    Blocknull {
+        /// tab separated lines `label fills_path cache_path [walk_dir]`
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the cell whose stored fills are thinned
+        #[arg(long)]
+        base: String,
+        /// the lever cell whose blocks are re-placed (its walk dir holds `blocks.f64`)
+        #[arg(long)]
+        test: String,
+        #[arg(long, default_value_t = 1000)]
+        seeds: usize,
+        /// draw `i` uses the pattern of `seed + i`
+        #[arg(long, default_value_t = 7)]
+        seed: u32,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// timing run: N pauses of H hours per coin (`N,H`) instead of the cell's blocks
+        #[arg(long)]
+        synthetic: Option<String>,
     },
     /// the tables of a set of walks: money % of the same base and phase with no stop, drawdowns, share of fills stopped
     Tables {
@@ -164,5 +192,39 @@ fn main() -> Result<()> {
                 threads,
             },
         ),
+        Cmd::Blocknull {
+            runs,
+            cells,
+            out,
+            base,
+            test,
+            seeds,
+            seed,
+            threads,
+            synthetic,
+        } => {
+            let synth = match synthetic {
+                Some(s) => {
+                    let (n, h) = s
+                        .split_once(',')
+                        .ok_or_else(|| anyhow::anyhow!("--synthetic N,H"))?;
+                    Some((n.trim().parse::<usize>()?, h.trim().parse::<f64>()?))
+                }
+                None => None,
+            };
+            blocknull::run(
+                &runs,
+                &cells,
+                &out,
+                &blocknull::Params {
+                    base,
+                    test,
+                    seeds,
+                    seed0: seed,
+                    threads,
+                    synth,
+                },
+            )
+        }
     }
 }
