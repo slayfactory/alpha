@@ -39,6 +39,9 @@ impl Ledger {
     pub fn len(&self) -> usize {
         self.pos.len()
     }
+    pub fn is_empty(&self) -> bool {
+        self.pos.is_empty()
+    }
     /// Drop the positions closed at or before `te` (an exit time `<= te` is closed); the ledger is pruned as it is read.
     pub fn prune(&mut self, te: i64) {
         self.pos.retain(|x| x.t > te);
