@@ -1,0 +1,12 @@
+# marks check (README step 5): the grid's per-coin file vs alpha-wick walk of the same fills, cell 'grid RUN W60-f2-a0.33@5/30', phase +0, base exit ctrl-live (all-zero stack vector); coins that differ in any column:
+1000RATSUSDT walker: trades 10 dd_real 0.0000 n_marks 1040 | grid: trades 8 dd_real 6.1093 n_marks 830
+BTRUSDT walker: trades 18 dd_real 0.3830 n_marks 841 | grid: trades 18 dd_real 1.2087 n_marks 841
+DUSKUSDT walker: trades 3 dd_real 1.2896 n_marks 252 | grid: trades 3 dd_real 3.1184 n_marks 252
+FOLKSUSDT walker: trades 5 dd_real 0.2731 n_marks 559 | grid: trades 5 dd_real 1.4495 n_marks 559
+GTCUSDT walker: trades 4 dd_real 2.3130 n_marks 211 | grid: trades 4 dd_real 2.7423 n_marks 211
+IDOLUSDT walker: trades 110 dd_real 122.4012 n_marks 7896 | grid: trades 110 dd_real 123.2040 n_marks 7896
+KOMAUSDT walker: trades 7 dd_real 0.0000 n_marks 881 | grid: trades 7 dd_real 5.2504 n_marks 881
+PTBUSDT walker: trades 39 dd_real 436.2078 n_marks 4699 | grid: trades 39 dd_real 439.8858 n_marks 4699
+TAGUSDT walker: trades 8 dd_real 172.1516 n_marks 920 | grid: trades 8 dd_real 172.5147 n_marks 920
+TSTUSDT walker: trades 3 dd_real 0.0000 n_marks 247 | grid: trades 3 dd_real 1.5190 n_marks 247
+walker coins 51, in percoin 51 (cell rows 51), missing 0, mismatched coins 10; max abs diff: dd_mtm 7.11e-15, dd_real 6.11, float_min 0, n_marks 210, n_fills 2
