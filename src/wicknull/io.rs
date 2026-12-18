@@ -44,6 +44,107 @@ impl Run {
             coins,
         }
     }
+
+    /// Append the cells `take` (indices into `other.cells`) of another run as `prefix + name`.
+    /// The coins are matched by symbol: a symbol this run does not know is added with its capital, a known one must have the same capital (the nulls use ONE capital per coin).
+    pub fn absorb(&mut self, other: &Run, take: &[usize], prefix: &str) -> Result<()> {
+        let mut by_sym: HashMap<String, u32> = HashMap::new();
+        for (i, s) in self.coins.sym.iter().enumerate() {
+            if !s.is_empty() {
+                by_sym.insert(s.clone(), i as u32);
+            }
+        }
+        let mut map: HashMap<u32, u32> = HashMap::new();
+        for (oid, sym) in other.coins.sym.iter().enumerate() {
+            if sym.is_empty() {
+                continue;
+            }
+            let cap = other.coins.cap[oid];
+            let nid = if let Some(&i) = by_sym.get(sym) {
+                if self.coins.cap[i as usize] != cap {
+                    bail!(
+                        "coin {sym}: capital {cap} in the run to add, {} in this run",
+                        self.coins.cap[i as usize]
+                    );
+                }
+                i
+            } else {
+                let i = self.coins.sym.len() as u32;
+                self.coins.sym.push(sym.clone());
+                self.coins.cap.push(cap);
+                by_sym.insert(sym.clone(), i);
+                i
+            };
+            map.insert(oid as u32, nid);
+        }
+        let remap = |c: u32| {
+            map.get(&c)
+                .copied()
+                .ok_or_else(|| anyhow!("coin id {c} has no symbol in the run to add"))
+        };
+        for &c in take {
+            if c >= other.cells.len() {
+                bail!("cell index {c} outside the run to add");
+            }
+            let name = format!("{prefix}{}", other.cells[c]);
+            if self.cells.contains(&name) {
+                bail!("cell {name:?} is already in the run");
+            }
+            let mut f = other.fills[c].clone();
+            for x in &mut f {
+                x.coin = remap(x.coin)?;
+            }
+            let mut m = HashMap::new();
+            for (k, v) in &other.mtm[c] {
+                m.insert(remap(*k)?, *v);
+            }
+            self.cells.push(name);
+            self.fills.push(f);
+            self.mtm.push(m);
+        }
+        Ok(())
+    }
+}
+
+/// `--walks MANIFEST`: one walker output per line, `prefix<TAB>walk dir<TAB>fills tsv` (blank lines and `#` lines skipped); every cell of a walk enters the run as `prefix + cell`,
+/// so the 8 base-phases of one table are one resident run and one null pass.
+pub fn read_walks(manifest: &Path) -> Result<Run> {
+    let t = fs::read_to_string(manifest).with_context(|| format!("read {}", manifest.display()))?;
+    let mut run = Run::new(
+        Vec::new(),
+        CoinTable {
+            sym: Vec::new(),
+            cap: Vec::new(),
+        },
+    );
+    for (n, ln) in t.lines().enumerate() {
+        if ln.is_empty() || ln.starts_with('#') {
+            continue;
+        }
+        let f: Vec<&str> = ln.split('\t').collect();
+        if f.len() != 3 {
+            bail!(
+                "{} line {}: need prefix, walk dir, fills tsv",
+                manifest.display(),
+                n + 1
+            );
+        }
+        let w = read_walk(Path::new(f[1]), Path::new(f[2]))?;
+        let all: Vec<usize> = (0..w.cells.len()).collect();
+        run.absorb(&w, &all, f[0])?;
+    }
+    Ok(run)
+}
+
+/// `--extra DIR --extra-cells a,b`: the named cells of a `--in` directory (the stored references `ph<P>|ref` of P5b) join a walk run, coins matched by symbol.
+pub fn add_extra(run: &mut Run, dir: &Path, names: &str) -> Result<()> {
+    let x = read_nullin(dir)?;
+    let take = names
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(|n| x.cell_index(n))
+        .collect::<Result<Vec<usize>>>()?;
+    run.absorb(&x, &take, "")
 }
 
 pub fn read_f64_matrix(path: &Path, ncol: usize) -> Result<Vec<f64>> {

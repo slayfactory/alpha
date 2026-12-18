@@ -1,9 +1,9 @@
 //! TK-1125: the wick nulls and the per-coin metrics (`alpha::wicknull`).
-//! `alpha-wicknull metrics (--in DIR | --walk DIR --fills F.tsv) --out DIR [--excl UAIUSDT]` — the per-coin table and the per-cell summary of every cell, in % of the coin's one capital.
+//! `alpha-wicknull metrics (--in DIR | --walk DIR --fills F.tsv | --walks MANIFEST [--extra DIR --extra-cells a,b]) --out DIR [--excl UAIUSDT]` — the per-coin table and the per-cell summary of every cell, in % of the coin's one capital.
 //! `alpha-wicknull null (--in DIR | --walk DIR --fills F.tsv) --jobs JOBS.tsv --out DIR [--ndraw 1000] [--seed 7] [--threads N]` — the nulls, the money-matched nulls and the «lower at k of n phases» verdicts of a jobs file.
 //! The flat formats: `src/wicknull/io.rs`, `src/wicknull/run.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_null_export.py`, `wick_null_compare.py`.
 
-use alpha::wicknull::io::{read_jobs, read_nullin, read_walk, Run};
+use alpha::wicknull::io::{add_extra, read_jobs, read_nullin, read_walk, read_walks, Run};
 use alpha::wicknull::run::{run_jobs, run_metrics, write_null_out};
 use anyhow::{bail, Result};
 use clap::{Args, Parser, Subcommand};
@@ -31,15 +31,30 @@ struct Input {
     /// the walker's fills file (the entry times, sides, symbols and capitals)
     #[arg(long)]
     fills: Option<PathBuf>,
+    /// several walker outputs in one resident run: a tab file `prefix, walk dir, fills tsv` per line, every cell enters as `prefix + cell`
+    #[arg(long)]
+    walks: Option<PathBuf>,
+    /// a `--in` directory whose cells `--extra-cells` (comma separated) join the run (the stored references `ph<P>|ref`), coins matched by symbol
+    #[arg(long, requires = "extra_cells")]
+    extra: Option<PathBuf>,
+    #[arg(long, requires = "extra")]
+    extra_cells: Option<String>,
 }
 
 impl Input {
     fn load(&self) -> Result<Run> {
-        match (&self.input, &self.walk, &self.fills) {
-            (Some(d), None, None) => read_nullin(d),
-            (None, Some(d), Some(f)) => read_walk(d, f),
-            _ => bail!("give either --in DIR, or --walk DIR together with --fills F.tsv"),
+        let mut run = match (&self.input, &self.walk, &self.fills, &self.walks) {
+            (Some(d), None, None, None) => read_nullin(d)?,
+            (None, Some(d), Some(f), None) => read_walk(d, f)?,
+            (None, None, None, Some(m)) => read_walks(m)?,
+            _ => bail!(
+                "give either --in DIR, or --walk DIR together with --fills F.tsv, or --walks MANIFEST"
+            ),
+        };
+        if let (Some(d), Some(n)) = (&self.extra, &self.extra_cells) {
+            add_extra(&mut run, d, n)?;
         }
+        Ok(run)
     }
 }
 

@@ -1,6 +1,6 @@
 //! The reference values below were produced by the Python pass itself (numpy 2.2.4 on srv: `np.random.default_rng(7)`, `wick_p1r2_agg.Ref` / `null_draws` with `P1_NDRAW=40`, `wick_e1_metrics.coin_metrics`) on the synthetic list of `fixture()`.
 
-use super::io::read_nullin;
+use super::io::{read_nullin, Run};
 use super::metrics::{book_dd, coin_metrics, max_concurrent, Fill};
 use super::nullstat::{
     null_draws, null_draws_queue, par_map, summarise, CoinTable, DrawTask, Mode, Ref, J_MONEY,
@@ -549,4 +549,60 @@ fn job(
             })
             .collect(),
     }
+}
+
+/// `Run::absorb` (the `--walks` / `--extra` input): cells enter under `prefix + name`, coins are matched by symbol (a new symbol is appended, a known one keeps its id), a capital that differs is refused.
+#[test]
+fn absorb_matches_coins_by_symbol() {
+    let (fills, coins) = fixture();
+    let mk = |names: &[&str], coins: CoinTable, ids: &[u32]| {
+        let mut run = Run {
+            cells: names.iter().map(|s| (*s).to_string()).collect(),
+            fills: Vec::new(),
+            mtm: Vec::new(),
+            coins,
+        };
+        for _ in names {
+            let mut f = fills.clone();
+            for x in &mut f {
+                x.coin = ids[x.coin as usize];
+            }
+            run.fills.push(f);
+            run.mtm
+                .push(std::collections::HashMap::from([(ids[1], [1.0, 2.0, 3.0])]));
+        }
+        run
+    };
+    let copy = |c: &CoinTable| CoinTable {
+        sym: c.sym.clone(),
+        cap: c.cap.clone(),
+    };
+    let mut a = mk(&["x"], copy(&coins), &[0, 1, 2]);
+    // the run to add knows the same three symbols in another order, plus one new symbol
+    let other_coins = CoinTable {
+        sym: vec![
+            "UAIUSDT".into(),
+            "NEWUSDT".into(),
+            "BBBUSDT".into(),
+            "AAAUSDT".into(),
+        ],
+        cap: vec![1000.0, 500.0, 2000.0, 1500.0],
+    };
+    let b = mk(&["x", "y"], copy(&other_coins), &[3, 2, 0]);
+    a.absorb(&b, &[1], "p|").unwrap();
+    assert_eq!(a.cells, ["x", "p|y"]);
+    assert_eq!(a.coins.sym, ["AAAUSDT", "BBBUSDT", "UAIUSDT", "NEWUSDT"]);
+    assert_eq!(a.coins.cap[3], 500.0);
+    // coin 0 of the added fills is AAAUSDT (id 3 -> 0), coin 1 BBBUSDT (id 2 -> 1), coin 2 UAIUSDT (id 0 -> 2): the fills equal the fixture's
+    for (x, y) in a.fills[1].iter().zip(&fills) {
+        assert_eq!((x.coin, x.t_in, x.net), (y.coin, y.t_in, y.net));
+    }
+    assert_eq!(a.mtm[1].len(), 1);
+    assert!(a.mtm[1].contains_key(&1));
+    // a duplicate name and a capital that differs are refused
+    assert!(a.absorb(&b, &[1], "p|").is_err());
+    let mut bad = other_coins;
+    bad.cap[2] = 2500.0;
+    let c = mk(&["z"], bad, &[3, 2, 0]);
+    assert!(a.absorb(&c, &[0], "q|").is_err());
 }

@@ -50,7 +50,7 @@ New binary `/data/tk1125/wickwalk/alpha-wick-g56` (md5 a9f76afa9332b40c9c31908a9
 
 ## Next
 
-1. The Rust nulls (another branch): the money-matched random refusal for the ladder-off cells (the dropped share is 1.5 – 11 %) and for `rgk0.25` / `rgk0` — the table's null columns are empty until then; without it no «selective» label.
+1. The Rust nulls: DONE in the «Nulls» section below (`nulls.csv`, `nulls-k.csv`); the critic reads it — without a critic record no «selective» label.
 2. The PTBUSDT floor (worst coin at 4 – 6 of 8 base-phases of every rung-stop cell, 15.6 – 16.7 %): a stop on losses INSIDE the ladder (the owner's tail), not another rung distance.
 3. Resting stop + ladder off, and the bounce test of the 4 ms (share of taker stops exiting above their level) — both cells are one line in `tools/p42/tk1125/wick_g56_cells.py`.
 4. Gap row 6 rest: the stop from a shallower rung (j = 4 / 6 of 10), a stop on the number of rungs filled, stops at 1.5 / 3 / 6 % — not run.
@@ -76,3 +76,50 @@ Controls, walked again in the same pass (the P5 / P5d cells; their stored rows a
 | farthest stop of the open fills (`-far`; and with a resting order `-far-rest`) | `stk-rgk0`, `stk-rgk0.1`, `stk-rgk0.25`, `stk-rgk0.5` | 8 |
 
 Tables (`tables.md`, `tables.csv`): per base x phase x cell, in % with the denominator named — money % = the cell's ex-UAI money in % of the SAME base and phase's `ctrl-live` money (and all coins); largest drawdown realised and at the 1-s marks = the worst single coin's, in % of that coin's one capital; fills stopped % of the base's fills. The null columns are EMPTY (the Rust nulls are finished on another branch; no Python nulls here).
+
+## Nulls (executor, 18.12.2026; label: измерено — the same month, seen data, one pass of 1 000 draws per null set, seed 7; no verdict words, no critic record)
+
+Owner words: «4% зачем стоп тестировал» · «нельзя просто взять и написать нужно соблюдать конвенцию скорости».
+Branch `t3/tk1125-stop-cell-nulls` = `t3/tk1125-stop-cells-rust` @ 262b6b0f2 + `t3/tk1125-wicknull-rust-port-2` (faae65d09) + this step (Rust: `Run::absorb`, `--walks MANIFEST`, `--extra DIR --extra-cells` of `alpha-wicknull`, one test; glue `tools/p42/tk1125/wick_g56_nulls.py` + `wick_g56_nulls_srv.sh`).
+
+**Input.** The walker's own output of the 47 cells at 8 base-phases (`--walks logs/nulls-walks.tsv`: 8 walker dirs, every cell enters as `ph<P>|<base>|<cell>`, base `W10s10` = r2, `r0` = r3), read by `read_walk` = the first real-walker-output use of `--walk`; plus the four ungated references `ph<P>|ref` from P5b's stored `nullin` (the walker has no ungated cell). One resident run, ONE null pass. Capitals: the 57 symbols have one capital in all 8 fills files and it equals P5b's `capitals.csv` (checked, 0 differ).
+**Jobs = P5b's, per cell** (752 jobs = 47 cells x 8 base-phases x 2; 388 distinct null sets of 1 000 draws, seed 7):
+* **money-matched null** (`qkind money`): the base's `ctrl-live` fills thinned at q = the share of the base's ex-UAI money the cell does NOT keep (so the null has the cell's money), episode mode;
+* **§1.2 tail null** (`qkind share`): the ungated reference `ph<P>|ref` thinned to the base's fill share (q = 1 - n(`ctrl-live`) / n(ref)), episode and fill modes.
+**Statistic and flags (written before the run).** Largest dd % ex-UAI = the worst single coin's REALISED drawdown in % of that coin's one capital (the null thins fills; it has no 1-s marks, so `tables.csv`'s MTM dd is a different measure). «dd below p5» = `low_dd` of `verdict.tsv`: the cell's value < p5 of that null's value. `lower` = P5b's tail flag (episodes < -2 % ex-UAI, or the ten worst episodes' loss, below p5); `ctrl-live` has q = 0 in its own money-matched null, so its money columns are 0 by construction.
+**Counts: k of 8 base-phases** (2 bases x 4 phases; denominator 8 in every cell; all 47 cells in `nulls-k.csv`; rows here = the six controls and every cell with dd below the money-matched p5 at >= 1 base-phase):
+
+| cell | money-matched: dd below p5 | money-matched: tail `lower` | §1.2 episode: dd below p5 | §1.2 episode: `lower` | §1.2 fill: dd below p5 | §1.2 fill: `lower` |
+|---|---|---|---|---|---|---|
+| `ctrl-live` | 0 | 0 | 1 | 8 | 0 | 8 |
+| `stk-stopcap2` | 0 | 0 | 2 | 8 | 1 | 8 |
+| `stk-stoppx2` | 0 | 0 | 8 | 8 | 8 | 8 |
+| `stk-stoppx4` | 0 | 0 | 0 | 8 | 0 | 8 |
+| `stk-rgk0.25` | 0 | 0 | 1 | 7 | 0 | 7 |
+| `stk-rgk0.5` | 0 | 0 | 0 | 4 | 0 | 3 |
+| `stk-rgk0.25-offw` | 3 | 1 | 5 | 8 | 3 | 8 |
+| `stk-rgk0.25-off1h` | 3 | 1 | 5 | 8 | 3 | 8 |
+| `stk-rgk0.25-off6h` | 2 | 0 | 5 | 8 | 3 | 8 |
+| `stk-rgk0.25-off24h` | 2 | 0 | 5 | 8 | 3 | 8 |
+| `stk-rgk0-off6h` | 2 | 2 | 6 | 8 | 5 | 8 |
+| `stk-rgk0-off24h` | 4 | 0 | 8 | 8 | 8 | 8 |
+
+Thesis cell `stk-rgk0.25-offw`, per base-phase (`nulls.csv` has every cell; % of the coin's one capital):
+
+| base | phase | largest dd % ex-UAI (cell) | money-matched null p5 / p50 | below p5 | §1.2 episode null p5 | below p5 | §1.2 fill null p5 | below p5 |
+|---|---|---|---|---|---|---|---|---|
+| W10s10 | 0 | 12.83 | 12.18 / 14.79 | no | 14.55 | yes | 13.32 | yes |
+| W10s10 | 250 | 11.29 | 14.39 / 16.22 | yes | 14.59 | yes | 13.10 | yes |
+| W10s10 | 500 | 14.65 | 10.93 / 14.12 | no | 15.47 | yes | 14.58 | no |
+| W10s10 | 750 | 14.06 | 11.22 / 14.74 | no | 13.82 | no | 13.39 | no |
+| r0 | 0 | 12.93 | 13.54 / 13.72 | yes | 12.61 | no | 11.98 | no |
+| r0 | 250 | 11.12 | 14.22 / 15.73 | yes | 12.86 | yes | 11.77 | yes |
+| r0 | 500 | 13.08 | 10.86 / 14.30 | no | 13.73 | yes | 12.77 | no |
+| r0 | 750 | 13.98 | 11.40 / 13.98 | no | 12.14 | no | 11.98 | no |
+
+Thesis counts for `stk-rgk0.25-offw` (the brief's thesis: beats the money-matched null and the §1.2 tail null at >= 6 of 8): money-matched dd below p5 **3 of 8** (tail `lower` 1 of 8); §1.2 episode dd below p5 **5 of 8**, fill **3 of 8**; §1.2 `lower` 8 of 8 in both modes (`ctrl-live` itself: 8 of 8).
+
+**Equality (the first walker + nulls chain).** `wick_null_compare.py p5b` on this run against P5b's stored table (4 decimals) and its Python pass at full precision: the cells both runs hold are `ctrl-live`, `stk-stopcap2`, `stk-stoppx2`, `stk-stoppx4` (`stk-rgk0.25` / `0.5` are P5d cells, not in P5b's table) = 32 rows (4 cells x 8 base-phases): every numeric column within 5e-5 (stored, its rounding) and 1.1e-13 (Python full precision), **9 verdict columns against each reference (18 comparisons), 0 mismatches**, the 5 k-of-4 counts per base and cell against each reference 0 mismatches (`logs/nulls-compare.txt`). `null.tsv` / `verdict.tsv` / `verdict-k.tsv` are byte-identical at 1 and 3 threads (md5).
+**Rate (В-324; shared engine lock, systemd-run, nice 10, srv load 8 - 9 of 8 cores from other builds — not a clean timing).** 388 000 draws; 3 threads: wall 9.51 s (read of 8 walker dirs + references 1.03 s, plan 0.23 s, draws 8.18 s), user 20.7 s = 40 800 v/s wall = 13 600 v/s per core in wall = 0.58 of the base 23 450 v/s per core (the nulls port's 187 600 v/s on 8 cores, idle host); 1 thread: wall 18.66 s, user 17.2 s = 20 800 v/s = 0.89 of the base per core. The lever (all 47 cells x 8 base-phases in one resident pass, 4 refs shared) held: one process, 1.0 s read, 388 sets for 752 jobs; the 3-thread per-core figure is a shared-host effect (user seconds 20.7 vs 17.2 for the same draws), to be remeasured exclusive if it matters. null + metrics + table: 12.5 s wall.
+**Files:** `nulls.csv` (376 rows = 47 cells x 8 base-phases: dd obs, null p5 / p50 of largest dd ex-UAI and p5 all coins, `*_beats_dd`, `*_lower`, `*_low_i`, `*_low_ii`, the money-matched null's money p5 / p95; `money_` / `share_ep_` / `share_fill_` prefixes), `nulls-k.csv` (per cell, the same flags summed over the 8 base-phases), `logs/nulls-compare.txt`, `logs/nulls-run.txt`, `logs/nulls-walks.tsv`. `tables.csv`'s two null columns stay empty (it is the walker's own table); raw `null.tsv` (1.5 MB), `verdict*.tsv`, `per-coin.tsv`, `summary.tsv` on srv: `/data/tk1125/g56nulls/rust/` (jobs `/data/tk1125/g56nulls/jobs.tsv`, binary `/data/tk1125/g56nulls/bin/alpha-wicknull`, md5 f662b3b52cdb5ec18bf16cc543286c29). Re-run: `systemd-run --unit=tk1125-g56nulls --collect -p MemoryMax=20G -p Nice=10 -E P42_MODE=shared bash /data/tk1125/g56nulls/code/wick_g56_nulls_srv.sh jobs null metrics table compare`.
+**Not checked:** the null is not run on the MTM dd; `stk-rgk0.25` / `0.5` and the ladder-off cells have no Python reference (their equality rests on the four shared cells and on the shared code path); one month, seen data.
