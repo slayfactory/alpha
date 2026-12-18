@@ -7,7 +7,8 @@
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
 use super::scan::{sec_of, Entry, Scan};
-use super::walk::walk_centre;
+use super::walk::{walk_centre, Exit};
+use std::collections::HashMap;
 
 /// The ledger of the coin's open positions (exit time, price, side), the Python's three arrays of 4096.
 pub const LEDGER: usize = 4096;
@@ -129,6 +130,73 @@ struct Slot {
     nth: u32,
 }
 
+/// What `walk_centre` reads: the entry print, the side, the entry price, the level and the target (the floats as bit patterns). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
+/// the scan's own, the same for every call on one scan.
+type WalkKey = (usize, u64, u64, u64, u64);
+
+/// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
+type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
+
+/// The base exits of one (window, phase), by their full key: the passes of the grid enter the same prints at the same levels with the same targets, and each distinct fill is walked once. A hit returns the stored `Exit`
+/// (`None` included), so the output is that of the plain walk bit for bit. The memo belongs to one tape and one centre grid: it is dropped with them, and a scan whose arrays differ clears it.
+#[derive(Default)]
+pub struct WalkMemo {
+    id: Option<ScanId>,
+    map: HashMap<WalkKey, Option<Exit>>,
+    /// walks asked for / walks served from the memo
+    pub asked: u64,
+    pub hits: u64,
+}
+
+impl WalkMemo {
+    pub fn new() -> WalkMemo {
+        WalkMemo::default()
+    }
+    /// The base exit of one position, from the memo when its key was walked before.
+    pub fn walk(
+        &mut self,
+        sc: &Scan,
+        ie: usize,
+        entry_p: f64,
+        sd: f64,
+        lref: f64,
+        tgt: f64,
+    ) -> Option<Exit> {
+        let id: ScanId = (
+            sc.t.as_ptr().addr(),
+            sc.t.len(),
+            sc.p.as_ptr().addr(),
+            sc.p.len(),
+            sc.gc.as_ptr().addr(),
+            sc.gc.len(),
+            sc.w0,
+            sc.lat,
+            sc.tick.to_bits(),
+        );
+        if self.id != Some(id) {
+            self.map.clear();
+            self.id = Some(id);
+        }
+        self.asked += 1;
+        let key: WalkKey = (
+            ie,
+            sd.to_bits(),
+            entry_p.to_bits(),
+            lref.to_bits(),
+            tgt.to_bits(),
+        );
+        if let Some(&x) = self.map.get(&key) {
+            self.hits += 1;
+            return x;
+        }
+        let x = walk_centre(
+            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, lref, tgt,
+        );
+        self.map.insert(key, x);
+        x
+    }
+}
+
 /// The fills of one window, in the order they are accepted; the entries are scanned over the prints `i0..i1` (the window `[D, wend]`). `led` is updated in place.
 pub fn gen(
     sc: &Scan,
@@ -137,6 +205,19 @@ pub fn gen(
     prm: &Params,
     led: &mut Ledger,
     out: &mut Vec<Fill>,
+) -> Rej {
+    gen_with(sc, i0, i1, prm, led, out, None)
+}
+
+/// `gen` with the base exits read from `memo` when it is given (the output is the same as without it).
+pub fn gen_with(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    mut memo: Option<&mut WalkMemo>,
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
@@ -229,9 +310,13 @@ pub fn gen(
             slot.entry = sc.entry(jn, i1, sdi, r, sd, d);
             continue;
         }
-        let Some(x) = walk_centre(
-            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, e.price, e.target,
-        ) else {
+        let walked = match memo.as_deref_mut() {
+            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, e.target),
+            None => walk_centre(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, e.price, e.target,
+            ),
+        };
+        let Some(x) = walked else {
             slot.entry = None;
             continue;
         };
