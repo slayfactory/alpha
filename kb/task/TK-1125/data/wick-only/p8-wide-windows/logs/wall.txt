@@ -1,0 +1,4 @@
+WALL p8 phase 250 694 s
+WALL p8 phase 750 698 s
+WALL p8 phase 0 700 s
+WALL p8 phase 500 703 s

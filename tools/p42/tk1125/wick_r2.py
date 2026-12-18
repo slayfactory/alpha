@@ -5,7 +5,7 @@ Thesis (brief): titrating the entry depth in %, the leg window W and one slide g
 
 The windows, the selector, the tape slice, the ladder multiples, the one-price ledger across windows, no re-entry, the target guard, maker 1.4 / taker 3.5 bps and 4 ms are those of `wick_e1.py` (grid) and `wick_r1.py` (event clock): the same 1 835 armed windows of the month.
 A CELL = (clock, W, floor, gate):
-  W      the leg window in s (the extreme and the burst unit V of the rungs): 10 / 20 / 30 / 60
+  W      the leg window in s (the extreme and the burst unit V of the rungs): 10 / 20 / 30 / 60 / 90 / 120 (any entry of WINS)
   floor  'p15' = the coin's own p15 floor in sigma (the base); 'none' = no floor; a number = a floor in % of the price (the rung must lie at least that far from the live centre)
   gate   'none'; 'd<v>' = the rung lies at most v V from the live centre; 'a<th>@<q>' = the approach share R_short / R_long >= th (q = 0 / 1 / 2 = windows 5 / 30, 10 / 60, 20 / 120 s)
 Cells are given in env R2_CELLS = "W:floor:gate,..." (floor: p15 | none | 1 | 2 | 3; gate: none | d10 | d15 | a0.2@1 ...). R2_CLOCK = grid | event; the event clock's memory and hold: R2_TAU (default 5) and R2_H (default 8) s = R1's best cell.
@@ -23,7 +23,7 @@ import levers as lv
 import wick_only as wo
 import wick_burst as wb
 
-WINS = (5, 10, 20, 30, 60, 120)
+WINS = (5, 10, 20, 30, 60, 90, 120)                          # 90 added for TK-1125 round-2 P8 (W 90 / 120); each window's features are independent, so the cells of W <= 60 are unchanged (P8 checks it: the W60 cell of the run equals P4's)
 wb.WINDOWS_S = WINS                                          # burst_features reads the module constant at call time (default (10, 60)); set before the pool forks
 
 import wick_h6 as h6

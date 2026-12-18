@@ -263,6 +263,50 @@ def sum_md(S, labels):
     return md(t, SUMCOLS, {"dd_max": f1, "dd_max_exUAI": f1, "mtm_max": f1, "mtm_max_exUAI": f1, "book_dd_pct": f1, "money_exUAI_usd": lambda v: f"{v:.0f}", "money_pct_ref_same_phase": f1, "money_pct_ref_phase0": f1, "money_ex6_pct_ref_ex6": f1}, SUMHEAD)
 
 
+def new_bad_episodes(EPS, runs, cap, cells, phases=None):
+    """The autopsy rows: an episode of one of `cells` below -2 % of the coin's capital that no r0 episode below -2 % (same coin, same phase) overlaps in time, with r0's and the reference's net over the same span."""
+    AUT = []
+    for ph in (PH if phases is None else phases):
+        r0e = EPS[(ph, "r0")]
+        r0bad = r0e[r0e.pct < -2]
+        for cell in cells:
+            e = EPS[(ph, cell)]
+            bad = e[e.pct < -2]
+            for _, x in bad.iterrows():
+                ov = r0bad[(r0bad.sym == x.sym) & (r0bad.t0 <= x.t1) & (r0bad.t1 >= x.t0)]
+                if len(ov):
+                    continue
+                r0f = runs[(ph, "r0")]
+                r0s = r0f[(r0f.sym == x.sym) & (r0f.t_in >= x.t0 - 600_000) & (r0f.t_in <= x.t1)]
+                r2f = runs[(ph, "ref")]
+                rs = r2f[(r2f.sym == x.sym) & (r2f.t_in >= x.t0 - 600_000) & (r2f.t_in <= x.t1)]
+                AUT.append(dict(phase_ms=ph, cell=cell, coin=x.sym, start_utc=utc(x.t0), end_utc=utc(x.t1), hold_min=(x.t1 - x.t0) / 60000.0, net_pct=x.pct, fills=x.n, side="long" if x.sd == 1 else ("short" if x.sd == -1 else "both"), rung=f"{x.rung_lo:.0f}-{x.rung_hi:.0f}",
+                                depth_pct=x.depth_pct, share_5_30=x.sh_5_30, share_10_60=x.sh_10_60, mae_worst_pct=x.mae_worst_bps / 100.0, hows=x.hows, r0_fills_same_span=len(r0s), r0_net_pct_same_span=float(POS * r0s.net.sum() / 1e4 / cap[x.sym] * 100) if len(r0s) else 0.0,
+                                ref_fills_same_span=len(rs), ref_net_pct_same_span=float(POS * rs.net.sum() / 1e4 / cap[x.sym] * 100) if len(rs) else 0.0, t0=x.t0))
+    return pd.DataFrame(AUT)
+
+
+def merge_events(AUT):
+    """The same event at several phases and cells is one event: rows of one coin whose starts lie within 15 min of the first start of the cluster."""
+    EVT = []
+    if len(AUT):
+        A = AUT.sort_values(["coin", "t0"]).reset_index(drop=True)
+        cid, first, prev = [], 0.0, None
+        n = -1
+        for _, x in A.iterrows():
+            if x.coin != prev or x.t0 - first > 15 * 60_000:
+                n += 1
+                first, prev = x.t0, x.coin
+            cid.append(n)
+        A["event"] = cid
+        for e, g in A.groupby("event"):
+            cells = {c: int(len(h)) for c, h in g.groupby("cell")}
+            EVT.append(dict(coin=g.coin.iloc[0], start_utc=utc(g.t0.min()), rows=len(g), cells=" ".join(f"{c}x{k}" for c, k in sorted(cells.items())), phases=int(g.phase_ms.nunique()), side=g.side.mode().iloc[0], fills_median=float(g.fills.median()),
+                            net_pct_median=float(g.net_pct.median()), net_pct_worst=float(g.net_pct.min()), depth_pct_median=float(g.depth_pct.median()), share_5_30_median=float(g.share_5_30.median()), share_10_60_median=float(g.share_10_60.median()),
+                            hold_min_median=float(g.hold_min.median()), r0_net_pct_median=float(g.r0_net_pct_same_span.median()), r0_fills_median=float(g.r0_fills_same_span.median()), ref_net_pct_median=float(g.ref_net_pct_same_span.median()), t0=float(g.t0.min())))
+    return pd.DataFrame(EVT).sort_values("rows", ascending=False) if EVT else pd.DataFrame()
+
+
 # ----------------------------------------------------------------------------------------------------- P4
 def stage_p4(rund, root, out):
     os.makedirs(out, exist_ok=True)
@@ -328,44 +372,9 @@ def stage_p4(rund, root, out):
     print("best P4 cell:", best)
     print(agg.round(2).to_string())
     # ---- the autopsy of the new bad episodes
-    AUT = []
-    for ph in PH:
-        r0e = EPS[(ph, "r0")]
-        r0bad = r0e[r0e.pct < -2]
-        for cell in NEW:
-            e = EPS[(ph, cell)]
-            bad = e[e.pct < -2]
-            for _, x in bad.iterrows():
-                ov = r0bad[(r0bad.sym == x.sym) & (r0bad.t0 <= x.t1) & (r0bad.t1 >= x.t0)]
-                if len(ov):
-                    continue
-                r0f = runs[(ph, "r0")]
-                r0s = r0f[(r0f.sym == x.sym) & (r0f.t_in >= x.t0 - 600_000) & (r0f.t_in <= x.t1)]
-                r2f = runs[(ph, "ref")]
-                rs = r2f[(r2f.sym == x.sym) & (r2f.t_in >= x.t0 - 600_000) & (r2f.t_in <= x.t1)]
-                AUT.append(dict(phase_ms=ph, cell=cell, coin=x.sym, start_utc=utc(x.t0), end_utc=utc(x.t1), hold_min=(x.t1 - x.t0) / 60000.0, net_pct=x.pct, fills=x.n, side="long" if x.sd == 1 else ("short" if x.sd == -1 else "both"), rung=f"{x.rung_lo:.0f}-{x.rung_hi:.0f}",
-                                depth_pct=x.depth_pct, share_5_30=x.sh_5_30, share_10_60=x.sh_10_60, mae_worst_pct=x.mae_worst_bps / 100.0, hows=x.hows, r0_fills_same_span=len(r0s), r0_net_pct_same_span=float(POS * r0s.net.sum() / 1e4 / cap[x.sym] * 100) if len(r0s) else 0.0,
-                                ref_fills_same_span=len(rs), ref_net_pct_same_span=float(POS * rs.net.sum() / 1e4 / cap[x.sym] * 100) if len(rs) else 0.0, t0=x.t0))
-    AUT = pd.DataFrame(AUT)
+    AUT = new_bad_episodes(EPS, runs, cap, NEW)
     AUT.to_csv(f"{out}/autopsy-new-bad-episodes.csv", index=False, float_format="%.3f")
-    # the same event at several phases and cells is one event: rows of one coin whose starts lie within 15 min of the first start of the cluster
-    EVT = []
-    if len(AUT):
-        A = AUT.sort_values(["coin", "t0"]).reset_index(drop=True)
-        cid, first, prev = [], 0.0, None
-        n = -1
-        for _, x in A.iterrows():
-            if x.coin != prev or x.t0 - first > 15 * 60_000:
-                n += 1
-                first, prev = x.t0, x.coin
-            cid.append(n)
-        A["event"] = cid
-        for e, g in A.groupby("event"):
-            cells = {c: int(len(h)) for c, h in g.groupby("cell")}
-            EVT.append(dict(coin=g.coin.iloc[0], start_utc=utc(g.t0.min()), rows=len(g), cells=" ".join(f"{c}x{k}" for c, k in sorted(cells.items())), phases=int(g.phase_ms.nunique()), side=g.side.mode().iloc[0], fills_median=float(g.fills.median()),
-                            net_pct_median=float(g.net_pct.median()), net_pct_worst=float(g.net_pct.min()), depth_pct_median=float(g.depth_pct.median()), share_5_30_median=float(g.share_5_30.median()), share_10_60_median=float(g.share_10_60.median()),
-                            hold_min_median=float(g.hold_min.median()), r0_net_pct_median=float(g.r0_net_pct_same_span.median()), r0_fills_median=float(g.r0_fills_same_span.median()), ref_net_pct_median=float(g.ref_net_pct_same_span.median()), t0=float(g.t0.min())))
-    EVT = pd.DataFrame(EVT).sort_values("rows", ascending=False) if EVT else pd.DataFrame()
+    EVT = merge_events(AUT)
     EVT.to_csv(f"{out}/autopsy-events.csv", index=False, float_format="%.3f")
     # ---- the markdown tables
     with open(f"{out}/tables.md", "w", encoding="utf-8") as f:
