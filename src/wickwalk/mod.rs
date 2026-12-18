@@ -15,6 +15,7 @@
 //! * `agg` — the table of a walk per cell: money, share exited, largest drawdown realised and at 1-s marks, in % (the CSV of `alpha-wick agg`);
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
 //! * `sizenull` — the nulls of the size-lever cells (permutation of the multipliers, random cut at the same count per coin), one draw over all the runs (`alpha-wick sizenull`);
+//! * `sizeinputs` — the two causal inputs of the size levers from month B: the cut capital per coin (B's capital file, the median of it for a coin B lacks) and the NATR size constant K per base (`alpha-wick sizeinputs`);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
@@ -39,6 +40,7 @@ pub mod mtm;
 pub mod num;
 pub mod run;
 pub mod selnull;
+pub mod sizeinputs;
 pub mod sizenull;
 pub mod tables;
 pub mod tape;
