@@ -97,7 +97,13 @@ fn natr_equals_the_python_bar_events() {
             );
             fin += usize::from(nl[i].is_finite());
         }
-        assert!(fin > 20, "look {look}: finite {fin}");
+        // 360 clean candles never fit between TR[0], the gap and the end of the 700 candles: the Python's answer there is all NaN, and the port must give the same
+        // (the finite 360-window values are checked on the stored runs, see the card)
+        if look == 60 {
+            assert!(fin > 20, "look {look}: finite {fin}");
+        } else {
+            assert_eq!(fin, 0, "look {look}");
+        }
     }
     // the clean-window rule: TR[0] has no previous close, so the first value is at candle 181; the gap 300 .. 400 (and the TR after it) spoils the windows of 301 .. 580;
     // the zero close of 650 makes TR[651] infinite and spoils the windows of 652 ..
