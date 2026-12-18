@@ -1,0 +1,194 @@
+//! The per-second arrays of one window: the second index of the tape (`levers.second_arrays`), the 1-s range before each second (`wick_only.move_ranges`, its `r1`), the burst features of a window of W seconds
+//! (`wick_burst.burst_features`: running low / high, range R, speed V), the rung arrays of family V (`wick_burst.rung_arrays`), the arming mask (`wick_only.gate_mask`) and the selector of the main case
+//! (`levers.gate_masks` for `MAIN_SEL` = 1: top 20 by the hour rank, armed 24 h after a wick).
+//! Every array has `ns1 = ns + 1` values (one per grid second). Times are `i64` ms; the latency is a whole number of ms (4), so the Python's float arithmetic on whole numbers is exact in `i64`.
+
+use super::filter::STEP;
+use std::collections::VecDeque;
+
+/// `levers.second_arrays`: second `s` holds the prints with `t` in `[w0 + s STEP + lat, w0 + (s+1) STEP + lat)`; `send[s]` = the index of the first print of the next second; `smin` / `smax` = the lowest / highest price
+/// of the second (`+inf` / `-inf` when no print).
+pub struct SecArrays {
+    pub send: Vec<usize>,
+    pub smin: Vec<f64>,
+    pub smax: Vec<f64>,
+}
+
+pub fn second_arrays(t: &[i64], p: &[f64], w0: i64, lat: i64, ns: usize) -> SecArrays {
+    let n = t.len();
+    let mut send = vec![0usize; ns];
+    let mut smin = vec![f64::INFINITY; ns];
+    let mut smax = vec![f64::NEG_INFINITY; ns];
+    let mut j = 0usize;
+    while j < n && t[j] < w0 + lat {
+        j += 1;
+    }
+    for s in 0..ns {
+        let edge = w0 + (s as i64 + 1) * STEP + lat;
+        while j < n && t[j] < edge {
+            let v = p[j];
+            if v < smin[s] {
+                smin[s] = v;
+            }
+            if v > smax[s] {
+                smax[s] = v;
+            }
+            j += 1;
+        }
+        send[s] = j;
+    }
+    SecArrays { send, smin, smax }
+}
+
+/// `move_ranges`' `r1`: `r1[s]` = the range of the prints of the second `s - 1` (the last whole second before `u_s`, prints with `t < u_s` only), 0 when there was none; `r1[0] = 0`. `s0` = `second_arrays` with `lat = 0`.
+pub fn move_r1(s0: &SecArrays, ns1: usize) -> Vec<f64> {
+    let mut r1 = vec![0.0; ns1];
+    for s in 1..ns1 {
+        if s0.smin[s - 1].is_finite() {
+            r1[s] = s0.smax[s - 1] - s0.smin[s - 1];
+        }
+    }
+    r1
+}
+
+/// The shifted second extremes of `burst_features`: index `s` holds the second `s - 1` (known at `u_s`); `r_p` its range (0 when empty).
+pub struct BurstBase {
+    lo_p: Vec<f64>,
+    hi_p: Vec<f64>,
+    r_p: Vec<f64>,
+}
+
+pub fn burst_base(s0: &SecArrays, ns1: usize) -> BurstBase {
+    let mut lo_p = vec![f64::INFINITY; ns1];
+    let mut hi_p = vec![f64::NEG_INFINITY; ns1];
+    for s in 1..ns1 {
+        if s0.smin[s - 1].is_finite() {
+            lo_p[s] = s0.smin[s - 1];
+            hi_p[s] = s0.smax[s - 1];
+        }
+    }
+    let r_p: Vec<f64> = (0..ns1)
+        .map(|s| {
+            if lo_p[s].is_finite() {
+                hi_p[s] - lo_p[s]
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    BurstBase { lo_p, hi_p, r_p }
+}
+
+/// The window of the last `w` values ENDING at index `s` (inclusive), the start padded with `fill` (`wick_burst._roll`): a monotonic deque, `min` when `want_min` else `max`. Values are never NaN.
+fn roll(a: &[f64], w: usize, want_min: bool, fill: f64) -> Vec<f64> {
+    let mut out = Vec::with_capacity(a.len());
+    let mut dq: VecDeque<usize> = VecDeque::with_capacity(w + 1);
+    for s in 0..a.len() {
+        while let Some(&b) = dq.back() {
+            let drop_back = if want_min { a[b] >= a[s] } else { a[b] <= a[s] };
+            if drop_back {
+                dq.pop_back();
+            } else {
+                break;
+            }
+        }
+        dq.push_back(s);
+        while let Some(&f) = dq.front() {
+            if f + w <= s {
+                dq.pop_front();
+            } else {
+                break;
+            }
+        }
+        let mut v = a[*dq.front().unwrap_or(&s)];
+        if s + 1 < w {
+            // the padded part of the window: `w - 1 - s` values of `fill`
+            v = if want_min { v.min(fill) } else { v.max(fill) };
+        }
+        out.push(v);
+    }
+    out
+}
+
+/// The features of one window of `w` seconds: `low` / `high` = the running extreme (prints before the second, and the last print `y`), `r = high - low`, `v` = the largest 1-s range inside the window.
+pub struct Burst {
+    pub low: Vec<f64>,
+    pub high: Vec<f64>,
+    pub r: Vec<f64>,
+    pub v: Vec<f64>,
+}
+
+pub fn burst_features(bb: &BurstBase, y: &[f64], w: usize) -> Burst {
+    let rl = roll(&bb.lo_p, w, true, f64::INFINITY);
+    let rh = roll(&bb.hi_p, w, false, f64::NEG_INFINITY);
+    let v = roll(&bb.r_p, w, false, 0.0);
+    let low: Vec<f64> = rl.iter().zip(y).map(|(a, b)| a.min(*b)).collect();
+    let high: Vec<f64> = rh.iter().zip(y).map(|(a, b)| a.max(*b)).collect();
+    let r: Vec<f64> = high.iter().zip(&low).map(|(h, l)| h - l).collect();
+    Burst { low, high, r, v }
+}
+
+/// `wick_only.gate_mask`: the selector's armed seconds AND (sigma known AND the 1-s range >= `k` sigma).
+pub fn gate_mask(sel: &[bool], r: &[f64], sg: &[f64], k: f64) -> Vec<bool> {
+    (0..sel.len())
+        .map(|s| sel[s] && !sg[s].is_nan() && r[s] >= k * sg[s])
+        .collect()
+}
+
+/// The selector of the main case (`levers.SELECTORS[1]`: `n` = 20, `k` = 1 wick, `w` = 24 h): a second is armed when the coin had at least `k` known wicks (`tk`, sorted ms) in the last `w` ms AND the coin's hour rank
+/// (`rank[h]`, `h` = hours since `t0_ms`) is in `1..=n`. Computed for the seconds `lo..hi` of the grid (`us = w0 + s STEP`), false elsewhere (`gate_masks` of the window only).
+pub struct Selector {
+    pub n: i64,
+    pub k: i64,
+    pub w_ms: i64,
+}
+
+pub const MAIN_SELECTOR: Selector = Selector {
+    n: 20,
+    k: 1,
+    w_ms: 24 * 60 * 60_000,
+};
+
+pub fn sel_mask(
+    sel: &Selector,
+    w0: i64,
+    lo: usize,
+    hi: usize,
+    ns1: usize,
+    tk: &[i64],
+    rank: &[i16],
+    t0_ms: i64,
+) -> Vec<bool> {
+    let mut m = vec![false; ns1];
+    for s in lo..hi.min(ns1) {
+        let us = w0 + (s as i64) * STEP;
+        let hi_c = tk.partition_point(|&x| x <= us);
+        let lo_c = tk.partition_point(|&x| x <= us - sel.w_ms);
+        let mut ok = (hi_c - lo_c) as i64 >= sel.k;
+        if ok && sel.n > 0 {
+            let h = (us - t0_ms).div_euclid(3_600_000);
+            let rk = if h >= 0 && (h as usize) < rank.len() {
+                rank[h as usize] as i64
+            } else {
+                0
+            };
+            ok = rk >= 1 && rk <= sel.n;
+        }
+        m[s] = ok;
+    }
+    m
+}
+
+/// The first index `s` with `w0 + s STEP >= x` (`np.searchsorted(us, x, 'left')`), clamped to `0..=n`.
+pub fn grid_left(w0: i64, x: i64, n: usize) -> usize {
+    let d = x - w0;
+    let s = if d <= 0 { 0 } else { (d + STEP - 1) / STEP };
+    (s as usize).min(n)
+}
+
+/// The number of grid seconds with `w0 + s STEP <= x` (`np.searchsorted(us, x, 'right')`), clamped to `0..=n`.
+pub fn grid_right(w0: i64, x: i64, n: usize) -> usize {
+    let d = x - w0;
+    let s = if d < 0 { 0 } else { d / STEP + 1 };
+    (s as usize).min(n)
+}

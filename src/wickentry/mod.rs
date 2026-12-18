@@ -1,0 +1,33 @@
+//! TK-1125: the entry engines of the wick research in Rust (port of `tools/p42/tk1125/wick_r3_kernel.py` `gen_r3`, `wick_r2_kernel.py` `gen_candidates_r2`, `wick_h9_kernel.next_entry_b`, `wick_e1_kernel.walk_rule` with the zero rule,
+//! and the per-second arrays of `wick_burst` / `wick_only` / `levers` they read).
+//!
+//! Owner: «я не писал переделываем в раст. я писал всё в раст» · «у нас же упор на скорость. и прямое указание языка. в чем проблема?» · «ну делай хули».
+//! The Python run (`wick_p5.py`) re-decoded the month's tape and re-built the 1-s grid for every base and every phase. Here one pass decodes the tape slice of a window ONCE and every (base, phase) configuration runs on it.
+//!
+//! The two live bases (the ones the stack walker walks): R0's gate cell `r3:0.33:0:1:0` (approach share R10 / R60 >= 0.33, refused at the fill) and W10s10 `r2:10:p15:a0.33@1` (the same share as a mask on the armed seconds). Both:
+//! ladder of family V (W = 10 s, multiples 0.5 .. 16 of the fastest 1-s range), the coin's own floor, the arming (selector top 20 / armed 24 h AND 1-s range >= 1.5 sigma), one order per price across windows, maker at the
+//! level, 4 ms, the base exit at the live centre. Not ported (dead for the two bases, listed in `kb/task/TK-1125/rust-port-entries.md`): the other rung families, the event clock, the depth gate, the floors in %, the exit rules
+//! of `walk_rule`, the other selectors.
+//!
+//! Layers: `tape` (the tick-store slicer, a COPY of the walker's), `filter` (the 1-s grid filter, a COPY of the walker's), `grid` (second arrays, burst features, arming, selector), `scan` (the first fill of a rung),
+//! `walk` (the base exit), `engine` (the fills of one window, the ledger), `io` (the flat context and the walker's fills format), `run` (the driver, one pass over the tape for every configuration).
+//!
+//! Numbers: prices are `f64` as in the Python reference: this is the research pass (a replay of stored ticks), not the live decision path of `breakout::tick`; equality with the numba kernels is bit by bit because every
+//! expression keeps the order of the Python source. Times are `i64` ms from the event timestamps only.
+
+#![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
+
+pub mod engine;
+pub mod filter;
+pub mod grid;
+pub mod io;
+pub mod run;
+pub mod scan;
+pub mod tape;
+pub mod walk;
+
+#[cfg(test)]
+mod tests;
+
+/// Hours of the stored window (`levers.NH` = `(DAY1 - DAY0 + 1) * 24`): the length of a coin's hour-rank row.
+pub const NH: usize = ((tape::DAY1 - tape::DAY0 + 1) * 24) as usize;
