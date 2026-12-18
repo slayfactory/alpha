@@ -16,6 +16,7 @@
 //! * `P_SCUTF` 23: the fraction of the open size that the size cut closes (0.25 / 0.5 / 0.75).
 //! * `P_NATRSZ` 24: 1 = the size of a fill is scaled by `K / natf` (inverse to the coin's NATR; `K` matches the base's total exposure, computed by the driver over the fills file); read by the driver (`run.rs`), the kernel takes the multiplier of every fill in `sz_in`.
 //! * `P_RWT` 25: the tilt `a` of the rung weights, `w_j = 1 + a (1 - 2 j / (L - 1))` for the rung index `j` of `L` rungs (the weights of one ladder sum to `L`: the same total size when every rung fills); a > 0 front-loaded (shallow rungs heavier), a < 0 back-loaded; read by the driver.
+//!
 //! Every size multiplier scales the fill's size (the stack's sums, the loss trigger, the net of column 4 of `x`, the marks), so a cell's money and marks are in $ of the sized positions.
 //!
 //! Indices into the tape (`t`, `p`) are relative to the slice the caller gives: the caller adds the offset of its slice to the exit index it reads from X.
