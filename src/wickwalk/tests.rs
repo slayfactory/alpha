@@ -586,3 +586,236 @@ fn tables_ratios_have_the_named_denominators() {
         "20 / 1000 = 2 % and 40 / 2000 = 2 %: the first stays"
     );
 }
+
+// ---- TK-1125 gaps 5 / 6 follow-up: the MTM selection null (`selnull`) ----
+
+use super::io::{Cell, FillRow, FillsFile};
+use super::selnull::{draw_sets, selection_null, summary_row, Params, SUMMARY_HEADER};
+use std::collections::HashMap;
+
+/// Three coins on the same fall tape: coin 1 fills at prints 50 and 300, coin 2 (`UAIUSDT`) at 60 and 320, coin 3 at 70. The base cell stops every fill at the arrival print of the 1 % stop (the same loss
+/// `L` each); the test cell is the same with the ladder off for the rest of the window, so it drops the second fill of coins 1 and 2: 5 fills against 3, `n` = 2.
+fn sel_fixture() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
+    let (t, p) = fall_tape(400, 98.9);
+    let d = 1_790_000_000_000.0;
+    let mut meta = HashMap::new();
+    meta.insert("ms0".to_string(), t[0].to_string());
+    meta.insert("ms1".to_string(), t[399].to_string());
+    meta.insert("off".to_string(), "2".to_string());
+    meta.insert("lad".to_string(), "1,2".to_string());
+    let mut syms = HashMap::new();
+    syms.insert(1u32, "AAAUSDT".to_string());
+    syms.insert(2u32, "UAIUSDT".to_string());
+    syms.insert(3u32, "CCCUSDT".to_string());
+    let mut rows = Vec::new();
+    for (coin, ies) in [
+        (1u32, vec![50usize, 300]),
+        (2, vec![60, 320]),
+        (3, vec![70]),
+    ] {
+        for ie in ies {
+            rows.push(FillRow {
+                coin,
+                d,
+                wend: d + 1.0e6,
+                src: 1.0,
+                rung: 0.0,
+                sd: 1.0,
+                ie,
+                p_in: 100.0,
+                level: 100.0,
+                centre: 110.0,
+                unit: 1.0,
+                sec: 0,
+                natf: 0.0,
+                cap: 1000.0,
+            });
+        }
+    }
+    let cw: Vec<WinCache> = (1u32..=3)
+        .map(|coin| WinCache {
+            coin,
+            d,
+            wend: d + 1.0e6,
+            src: 1.0,
+            w0: t[0],
+            tick: 0.01,
+            k0: 0,
+            t: t.clone(),
+            p: p.clone(),
+            y: vec![100.0; 100],
+            c: vec![110.0; 100],
+            sg: vec![0.5; 100],
+        })
+        .collect();
+    let mut par = [0.0; NPAR];
+    par[P_STOPPX] = 1.0;
+    let base = Cell {
+        name: "base".to_string(),
+        tau: 0.0,
+        use_natf: false,
+        par,
+    };
+    par[P_OFFD] = -1.0;
+    let test = Cell {
+        name: "test".to_string(),
+        tau: 0.0,
+        use_natf: false,
+        par,
+    };
+    (FillsFile { meta, syms, rows }, cw, vec![base, test])
+}
+
+fn sel_params(threads: usize, seed0: u32) -> Params {
+    Params {
+        base: "base".to_string(),
+        test: "test".to_string(),
+        seeds: 60,
+        seed0,
+        threads,
+    }
+}
+
+#[test]
+fn selnull_refusal_sets_are_seeded_distinct_and_of_the_asked_size() {
+    let a = draw_sets(5, 2, 30, 7).unwrap();
+    assert_eq!(a, draw_sets(5, 2, 30, 7).unwrap(), "same seed, same sets");
+    assert_ne!(
+        a,
+        draw_sets(5, 2, 30, 8).unwrap(),
+        "another seed, other sets"
+    );
+    for s in &a {
+        assert_eq!(s.len(), 2);
+        assert!(s[0] != s[1] && s.iter().all(|&i| i < 5));
+    }
+    // every one of the C(5,2) = 10 pairs turns up in 30 draws: the draw is not stuck on a few fills
+    let mut seen: Vec<[usize; 2]> = a
+        .iter()
+        .map(|s| {
+            let mut p = [s[0], s[1]];
+            p.sort_unstable();
+            p
+        })
+        .collect();
+    seen.sort_unstable();
+    seen.dedup();
+    assert!(seen.len() >= 8, "{} of 10 pairs", seen.len());
+    assert_eq!(draw_sets(5, 0, 3, 7).unwrap(), vec![Vec::<usize>::new(); 3]);
+    assert!(draw_sets(5, 6, 3, 7).is_err(), "more refusals than fills");
+}
+
+#[test]
+fn selnull_counts_money_and_dd_follow_the_walker_not_a_subtraction() {
+    let (ff, cw, cells) = sel_fixture();
+    let r = selection_null("fx", &ff, &cw, cells, &sel_params(2, 7)).unwrap();
+    assert_eq!((r.fills_base, r.fills_test, r.removed), (5, 3, 2));
+    // one fill = one stopped loss L, the same for every fill: money is a count of fills
+    let l = r.money_base[1] / 5.0;
+    assert!(l < 0.0);
+    assert!(
+        (r.money_test[1] - 3.0 * l).abs() < 1e-6,
+        "the test cell keeps 3 fills"
+    );
+    assert!(
+        (r.money_test[0] - 2.0 * l).abs() < 1e-6,
+        "ex-UAI: coins 1 and 3"
+    );
+    let sets = draw_sets(5, 2, 60, 7).unwrap();
+    // pool order = coin, window, fill: indices 0, 1 = coin 1; 2, 3 = UAIUSDT; 4 = coin 3
+    let single = r.test.all; // the dd of one stopped fill, in % of the capital
+    assert!(
+        single > 0.0 && r.base.all > 1.5 * single,
+        "two stopped fills in a row: about twice the dd"
+    );
+    for (d, set) in r.draws.iter().zip(&sets) {
+        let n_in = |ids: &[usize]| set.iter().filter(|i| ids.contains(i)).count();
+        let ex_fills = 3 - n_in(&[0, 1, 4]);
+        assert!(
+            (d.money_ex - l * cnt_f(ex_fills)).abs() < 1e-6,
+            "money ex-UAI of a thinned cell is a count of its fills"
+        );
+        assert!((d.money_all - l * cnt_f(5 - 2)).abs() < 1e-6);
+        let coin1_double = n_in(&[0, 1]) == 0;
+        let uai_double = n_in(&[2, 3]) == 0;
+        assert_eq!(
+            d.stat.ex > 1.5 * single,
+            coin1_double,
+            "ex-UAI dd of {set:?}"
+        );
+        assert_eq!(
+            d.stat.all > 1.5 * single,
+            coin1_double || uai_double,
+            "dd of {set:?}"
+        );
+        assert_eq!(
+            d.coins_hit,
+            [n_in(&[0, 1]) > 0, n_in(&[2, 3]) > 0, n_in(&[4]) > 0]
+                .iter()
+                .filter(|&&b| b)
+                .count()
+        );
+    }
+    assert!(
+        r.draws.iter().any(|d| d.stat.all <= 1.5 * single),
+        "some draws leave one fill per coin"
+    );
+    assert!(
+        r.draws.iter().any(|d| d.stat.all > 1.5 * single),
+        "some draws leave two fills in a coin"
+    );
+    assert_eq!(
+        summary_row(&r).split(',').count(),
+        SUMMARY_HEADER.split(',').count()
+    );
+}
+
+fn cnt_f(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
+
+#[test]
+fn selnull_is_the_same_on_one_and_on_four_threads_and_k_zero_is_the_base_cell() {
+    let (ff, cw, cells) = sel_fixture();
+    let a = selection_null("fx", &ff, &cw, cells, &sel_params(1, 7)).unwrap();
+    let (ff, cw, cells) = sel_fixture();
+    let b = selection_null("fx", &ff, &cw, cells, &sel_params(4, 7)).unwrap();
+    assert_eq!(
+        format!("{:?}", a.draws),
+        format!("{:?}", b.draws),
+        "bit for bit, whatever the thread count"
+    );
+    assert_eq!(summary_row(&a), summary_row(&b));
+    let (ff, cw, mut cells) = sel_fixture();
+    let c = cells.remove(0);
+    let twin = Cell {
+        name: "twin".to_string(),
+        tau: c.tau,
+        use_natf: c.use_natf,
+        par: c.par,
+    };
+    let p = Params {
+        base: "base".to_string(),
+        test: "twin".to_string(),
+        seeds: 5,
+        seed0: 1,
+        threads: 2,
+    };
+    let z = selection_null("fx", &ff, &cw, vec![c, twin], &p).unwrap();
+    assert_eq!((z.removed, z.rewalks), (0, 0));
+    for d in &z.draws {
+        assert_eq!(
+            (
+                d.stat.all.to_bits(),
+                d.stat.ex.to_bits(),
+                d.stat.w5.to_bits()
+            ),
+            (
+                z.base.all.to_bits(),
+                z.base.ex.to_bits(),
+                z.base.w5.to_bits()
+            ),
+            "no refusal: the draw is the base cell"
+        );
+    }
+}
