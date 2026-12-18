@@ -5,11 +5,12 @@
 //! (selector AND 1-s range >= 1.5 sigma), the second arrays at latency 4 ms and at 0, the burst features of the windows the base needs, the rung arrays of family V, then the engine. Status codes of a window (`W[:, 4]` of the
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
+use super::cell::{cell_name, parse_cell, Cell, Floor, Gate};
 use super::engine::{gen, Fill, Ledger, Params, Rej};
 use super::filter::{grid_filter, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
-    sel_mask, Burst, MAIN_SELECTOR,
+    sel_mask, Burst, BurstBase, SecArrays, MAIN_SELECTOR,
 };
 use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
 use super::scan::{next_armed, Scan};
@@ -33,7 +34,7 @@ pub const T0_MS: i64 = DAY0 * DAY_MS;
 pub const RUNG_W: usize = 10;
 pub const LAD: [f64; 10] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0];
 /// The approach-share windows (short, long) in s, `wick_r2.SHP`; R0's gate is the pair 1 (10 / 60 s).
-pub const SHP: [(usize, usize); 3] = [(5, 30), (10, 60), (20, 120)];
+pub use super::cell::SHP;
 const GATE_SIGMA: f64 = 1.5;
 
 /// One base cell of the engines.
@@ -48,6 +49,8 @@ pub enum Base {
     },
     /// `r2:W:p15:a<th>@<q>` (`wick_r2.py`, grid clock): the gate is a mask on the armed seconds; W10s10 is `r2:10:p15:a0.33@1`
     R2 { w: usize, q: usize, th: f64 },
+    /// `g2:W:floor:gate` (`wick_r2.py` cell, grid clock): W, the floor (p15 / none / % of the price) and ONE gate (none / depth `d<v>` / share `a<th>@<q>`), the gate inside the engine; the R2 grid of TK-1125 gap 7
+    G2(Cell),
 }
 
 pub fn parse_base(s: &str) -> Result<Base> {
@@ -76,7 +79,8 @@ pub fn parse_base(s: &str) -> Result<Base> {
                 th: th.parse()?,
             })
         }
-        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re` and `r2:W:p15:a<th>@<q>` (floor p15, share gate)"),
+        ["g2", w, fl, g] => Ok(Base::G2(parse_cell(&format!("{w}:{fl}:{g}"))?)),
+        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re`, `r2:W:p15:a<th>@<q>` and `g2:W:floor:gate` (floor p15 | none | %, gate none | d<v> | a<th>@<q>)"),
     }
 }
 
@@ -108,6 +112,7 @@ pub fn base_name(b: &Base) -> String {
             s
         }
         Base::R2 { w, q, th } => format!("r2:W{w}-p15-a{th}@{}/{}", SHP[*q].0, SHP[*q].1),
+        Base::G2(c) => format!("r2:{}", cell_name(c)),
     }
 }
 
@@ -115,7 +120,7 @@ pub fn base_name(b: &Base) -> String {
 pub fn base_tag(b: &Base) -> &'static str {
     match b {
         Base::R3 { .. } => "r3",
-        Base::R2 { .. } => "r2",
+        Base::R2 { .. } | Base::G2(_) => "r2",
     }
 }
 
@@ -178,22 +183,22 @@ fn blank(status: u8) -> WinOut {
 }
 
 /// The features of the windows asked, computed once per (window, phase).
-struct FeatCache<'a> {
-    bb: &'a super::grid::BurstBase,
-    y: &'a [f64],
+pub(crate) struct FeatCache<'a> {
+    pub(crate) bb: &'a super::grid::BurstBase,
+    pub(crate) y: &'a [f64],
     /// the arming mask: the features are computed at its seconds only
-    act: &'a [bool],
-    got: Vec<(usize, Burst)>,
+    pub(crate) act: &'a [bool],
+    pub(crate) got: Vec<(usize, Burst)>,
 }
 
 impl FeatCache<'_> {
-    fn ensure(&mut self, w: usize) {
+    pub(crate) fn ensure(&mut self, w: usize) {
         if !self.got.iter().any(|(k, _)| *k == w) {
             self.got
                 .push((w, burst_features_at(self.bb, self.y, w, self.act)));
         }
     }
-    fn get(&self, w: usize) -> &Burst {
+    pub(crate) fn get(&self, w: usize) -> &Burst {
         &self
             .got
             .iter()
@@ -203,21 +208,28 @@ impl FeatCache<'_> {
     }
 }
 
-/// All the configurations of one phase over one window (`idx` = their indices in `cfgs` / `leds`). The window is not skipped by tape or ladder here (the caller did that).
-#[allow(clippy::too_many_arguments)]
-pub fn run_phase(
+/// The arrays of one (window, phase) that every configuration of the phase shares: the 1-s filter (`y`, centre `c`, sigma `sg`), the arming mask, the second arrays at latency 4 ms, the burst base.
+pub struct PhaseArrays {
+    pub w0: i64,
+    pub y: Vec<f64>,
+    pub c: Vec<f64>,
+    pub sg: Vec<f64>,
+    pub act: Vec<bool>,
+    pub n_act: usize,
+    pub s4: SecArrays,
+    pub bb: BurstBase,
+}
+
+/// The shared arrays of a window at a phase (`wick_p5.coin_job`'s steps up to the arming mask).
+pub fn phase_arrays(
     tw: &TapeWin,
     d: i64,
     wend: i64,
-    dfl: f64,
     tk: &[i64],
     rank: &[i16],
     phase: i64,
-    cfgs: &[Config],
-    idx: &[usize],
-    leds: &mut [Ledger],
     prof: &mut Prof,
-) -> Vec<(usize, WinOut)> {
+) -> PhaseArrays {
     let t = &tw.t[..];
     let p = &tw.p[..];
     let w0 = (d - WARM).div_euclid(STEP) * STEP + phase;
@@ -238,10 +250,51 @@ pub fn run_phase(
     let n_act = act.iter().filter(|x| **x).count();
     let s4 = second_arrays(t, p, w0, LAT, ns1);
     prof.arrays += t_a.elapsed().as_secs_f64();
+    PhaseArrays {
+        w0,
+        y,
+        c,
+        sg,
+        act,
+        n_act,
+        s4,
+        bb,
+    }
+}
+
+/// `wick_r2.grid_job`: the share of every second, `R_short / R_long` of the windows `SHP[q]` (NaN where the long range is 0).
+pub fn share_of(ra: &[f64], rb: &[f64]) -> Vec<f64> {
+    (0..ra.len())
+        .map(|s| if rb[s] > 0.0 { ra[s] / rb[s] } else { f64::NAN })
+        .collect()
+}
+
+/// All the configurations of one phase over one window (`idx` = their indices in `cfgs` / `leds`). The window is not skipped by tape or ladder here (the caller did that).
+#[allow(clippy::too_many_arguments)]
+pub fn run_phase(
+    tw: &TapeWin,
+    d: i64,
+    wend: i64,
+    dfl: f64,
+    tk: &[i64],
+    rank: &[i16],
+    phase: i64,
+    cfgs: &[Config],
+    idx: &[usize],
+    leds: &mut [Ledger],
+    prof: &mut Prof,
+) -> Vec<(usize, WinOut)> {
+    let t = &tw.t[..];
+    let p = &tw.p[..];
+    let pa = phase_arrays(tw, d, wend, tk, rank, phase, prof);
+    let (w0, y, c, sg, act, n_act, s4, bb) = (
+        pa.w0, &pa.y, &pa.c, &pa.sg, &pa.act, pa.n_act, &pa.s4, &pa.bb,
+    );
+    let ns1 = c.len();
     let mut fc = FeatCache {
-        bb: &bb,
-        y: &y,
-        act: &act,
+        bb,
+        y,
+        act,
         got: Vec::new(),
     };
     let mut res = Vec::with_capacity(idx.len());
@@ -269,6 +322,19 @@ pub fn run_phase(
                     .collect();
                 (ac, *w, (a_, b_))
             }
+            Base::G2(cell) => {
+                let ac: Vec<bool> = match cell.gate {
+                    Gate::Share { th, q } => {
+                        let (a_, b_) = SHP[q];
+                        fc.ensure(a_);
+                        fc.ensure(b_);
+                        let sh = share_of(&fc.get(a_).r, &fc.get(b_).r);
+                        (0..ns1).map(|s| act[s] && sh[s] >= th).collect()
+                    }
+                    _ => act.clone(),
+                };
+                (ac, cell.w, SHP[1])
+            }
         };
         if !act_c.iter().any(|x| *x) {
             let mut o = blank(5);
@@ -282,18 +348,35 @@ pub fn run_phase(
         let nact = next_armed(&act_c);
         let rb = fc.get(rw);
         let (r10, r60) = (&fc.get(share_w.0).r, &fc.get(share_w.1).r);
+        // the floor and the depth gate of the cell: p15 = the coin's own floor in sigma, a floor in % of the price = `pct / 100 x centre` as the sigma array with the factor 1 (`wick_r2.grid_job`)
+        let gs_pct: Vec<f64>;
+        let (dfloor, gs_s, dmaxv): (f64, &[f64], f64) = match base {
+            Base::G2(cell) => {
+                let dmaxv = if let Gate::Depth(v) = cell.gate { v } else { 0.0 };
+                match cell.floor {
+                    Floor::P15 => (dfl, &sg[..], dmaxv),
+                    Floor::None => (0.0, &sg[..], dmaxv),
+                    Floor::Pct(f) => {
+                        gs_pct = c.iter().map(|x| f / 100.0 * x).collect();
+                        (1.0, &gs_pct[..], dmaxv)
+                    }
+                }
+            }
+            _ => (dfl, &sg[..], 0.0),
+        };
         let sc = Scan {
             t,
             p,
             w0,
             lat: LAT,
             tick: tw.tick,
-            gy: &y,
-            gc: &c,
-            gs: &sg,
+            gy: y,
+            gc: c,
+            gs: gs_s,
             lbase: [&rb.low, &rb.high],
             lunit: [&rb.v, &rb.v],
-            dfloor: dfl,
+            dfloor,
+            dmaxv,
             act: &act_c,
             nact: &nact,
             send: &s4.send,
@@ -315,7 +398,7 @@ pub fn run_phase(
                 reentry: *reentry,
                 lad: &LAD,
             },
-            Base::R2 { .. } => Params {
+            Base::R2 { .. } | Base::G2(_) => Params {
                 share_min: 0.0,
                 r10,
                 r60,
@@ -459,7 +542,7 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
 }
 
 /// The work of a coin, in bytes of tick files: every distinct day file decoded once, plus a sixth of the file of the window's day for each window (a window is 4 h of the day).
-fn coin_weight(root: &Path, c: &CoinCtx) -> u64 {
+pub(crate) fn coin_weight(root: &Path, c: &CoinCtx) -> u64 {
     let mut days: Vec<(i64, u64)> = Vec::new();
     let mut sum = 0u64;
     for w in &c.wins {

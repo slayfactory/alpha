@@ -1,0 +1,185 @@
+//! The per-coin series of one cell: the realised money and the 1-s marks of its fills, and the drawdowns of both (the P3 kernel's `mtm_add` / `drawdown` and the walker's per-coin loop in `wickwalk::run::walk_coin`),
+//! computed WHILE the windows of the coin are walked (the tape of a window is in memory once, the marks of every cell of the grid read its 1-s closes) instead of by a second pass of the walker over a cache of every cell.
+//!
+//! The series of a coin lives in seconds from the start of the month (`s + OFF`). A window's fills only touch seconds at or after the window's start `D`, so every second before the next window's start is final:
+//! `finalise_before` runs the running state (the realised sum, the peaks, the largest falls) over the seconds that can no longer change and drops them, and only the tail that later windows may still touch is kept.
+//! The additions into a second keep the walker's order (the windows in time order, the fills of a window by entry print), so every sum is the walker's bit for bit; the seconds that no fill touches hold zero and
+//! change neither peak nor fall, so skipping them is the same result as walking them.
+//! Realised drawdown of the stored tables (`wick_e1_metrics.coin_metrics`): the fills in the order of exit (stable), the running sum of `POS x net / 1e4` from 0, the largest fall from the running peak (the peak starts at 0).
+
+use crate::wickwalk::kernel::POS;
+use crate::wickwalk::mtm::{window_closes, MK_BPS};
+
+/// The 1-s closes of a window's tape slice (`wickwalk::mtm::window_closes`): `sa` = the absolute second of the first print, `cl[k]` = the close of second `sa + k`.
+pub struct Closes {
+    pub sa: i64,
+    pub cl: Vec<f64>,
+}
+
+impl Closes {
+    pub fn of(t: &[i64], p: &[f64], ms0: i64) -> Closes {
+        let (sa, cl) = window_closes(t, p, ms0 as f64);
+        Closes { sa, cl }
+    }
+}
+
+/// One fill as the series reads it: the seconds of the entry and of the exit (from `ms0`), the side, the entry price, the net in bps.
+#[derive(Clone, Copy, Debug)]
+pub struct MarkFill {
+    pub s_in: i64,
+    pub s_out: i64,
+    pub sd: f64,
+    pub pin: f64,
+    pub net_bps: f64,
+}
+
+/// The state of one (cell, coin): the tail of the two series not yet final and the running state over the final part.
+#[derive(Default)]
+pub struct SeriesAcc {
+    base: i64,
+    u: Vec<f64>,
+    s: Vec<f64>,
+    cs: f64,
+    peak_m: f64,
+    best_m: f64,
+    peak_r: f64,
+    best_r: f64,
+    minu: f64,
+    pub n_marks: u64,
+}
+
+/// The result of a coin's series: the largest fall of the marked equity and of the realised sum (both $, positive), the lowest float (the sum of the open marks, $, <= 0), the number of marks.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SeriesOut {
+    pub dd_mtm: f64,
+    pub dd_real: f64,
+    pub float_min: f64,
+    pub n_marks: u64,
+}
+
+impl SeriesAcc {
+    pub fn new() -> SeriesAcc {
+        SeriesAcc::default()
+    }
+
+    /// `mtm_add` for ONE fill: `u[s]` += the mark of the open fill at the close of every second `s_in <= s < s_out`, `s[s_out]` += the realised net in $ (series indices are `s + off`).
+    pub fn add(&mut self, cl: &Closes, off: i64, f: &MarkFill) {
+        let i_in = f.s_in + off;
+        let i_out = f.s_out + off;
+        if self.u.is_empty() {
+            self.base = i_in;
+        }
+        assert!(
+            i_in >= self.base,
+            "a fill enters before the final part of its series"
+        );
+        let need = (i_out - self.base + 1) as usize;
+        if self.u.len() < need {
+            self.u.resize(need, 0.0);
+            self.s.resize(need, 0.0);
+        }
+        let fee = MK_BPS * 1e-4 * POS;
+        for s in f.s_in..f.s_out {
+            let r = f.sd * (cl.cl[(s - cl.sa) as usize] - f.pin) / f.pin;
+            self.u[(s + off - self.base) as usize] += r * POS - fee;
+            self.n_marks += 1;
+        }
+        self.s[(i_out - self.base) as usize] += f.net_bps * 1e-4 * POS;
+    }
+
+    fn step(&mut self, s: f64, u: f64) {
+        self.cs += s;
+        let v = self.cs + u;
+        if v > self.peak_m {
+            self.peak_m = v;
+        }
+        if self.peak_m - v > self.best_m {
+            self.best_m = self.peak_m - v;
+        }
+        if self.cs > self.peak_r {
+            self.peak_r = self.cs;
+        }
+        if self.peak_r - self.cs > self.best_r {
+            self.best_r = self.peak_r - self.cs;
+        }
+        if u < self.minu {
+            self.minu = u;
+        }
+    }
+
+    /// Run the state over the tail seconds with series index `< lim` (they can no longer change) and drop them.
+    pub fn finalise_before(&mut self, lim: i64) {
+        let k = ((lim - self.base).max(0) as usize).min(self.u.len());
+        for i in 0..k {
+            let (s, u) = (self.s[i], self.u[i]);
+            self.step(s, u);
+        }
+        self.u.drain(..k);
+        self.s.drain(..k);
+        self.base += k as i64;
+    }
+
+    /// Close the series: the rest of the tail and the one more step the walker takes after the last touched second.
+    pub fn finish(&mut self) -> SeriesOut {
+        let n = self.u.len();
+        for i in 0..n {
+            let (s, u) = (self.s[i], self.u[i]);
+            self.step(s, u);
+        }
+        self.step(0.0, 0.0); // a no-op on an empty series; after the last touched second v = cs, which the loop has seen
+        self.u.clear();
+        self.s.clear();
+        SeriesOut {
+            dd_mtm: self.best_m,
+            dd_real: self.best_r,
+            float_min: self.minu,
+            n_marks: self.n_marks,
+        }
+    }
+}
+
+/// The realised metrics of one cell and coin from its fills `(t_in, t_out, net_bps)` in the order the run wrote them (`wick_e1_metrics.coin_metrics`): the number of fills, the money in $, the realised drawdown in $ (the
+/// fills in the order of exit, stable), the most positions open at one instant (an exit at the instant of an entry is closed first); the capital of the coin on its own is that number x 500 $.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Realised {
+    pub trades: u32,
+    pub net_usd: f64,
+    pub dd_real_usd: f64,
+    pub max_open: u32,
+}
+
+pub fn realised(fills: &[(i64, i64, f64)]) -> Realised {
+    if fills.is_empty() {
+        return Realised::default();
+    }
+    let usd: Vec<f64> = fills.iter().map(|f| POS * f.2 / 1e4).collect();
+    let mut o: Vec<usize> = (0..fills.len()).collect();
+    o.sort_by_key(|&i| fills[i].1); // stable
+    let (mut cum, mut peak, mut dd) = (0.0f64, 0.0f64, 0.0f64);
+    for &i in &o {
+        cum += usd[i];
+        if cum > peak {
+            peak = cum;
+        }
+        if peak - cum > dd {
+            dd = peak - cum;
+        }
+    }
+    let mut ev: Vec<(i64, i32)> = Vec::with_capacity(2 * fills.len());
+    for f in fills {
+        ev.push((f.0, 1));
+        ev.push((f.1, -1));
+    }
+    ev.sort();
+    let (mut cur, mut mo) = (0i32, 0i32);
+    for (_, d) in ev {
+        cur += d;
+        mo = mo.max(cur);
+    }
+    Realised {
+        trades: fills.len() as u32,
+        net_usd: usd.iter().sum(),
+        dd_real_usd: dd,
+        max_open: mo as u32,
+    }
+}
