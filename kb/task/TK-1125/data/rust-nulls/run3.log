@@ -1,0 +1,89 @@
+cores 8 load 2.51 4.27 4.10 rustc/clippy running: 1
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.36,"plan_s":0.19,"draw_s":4.09,"compute_wall_s":4.78,"wall_s":4.80}
+STEP-WALL wall=4.868 s user=30.323 s sys=0.672 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.31,"plan_s":0.16,"draw_s":3.12,"compute_wall_s":3.71,"wall_s":3.73}
+STEP-WALL wall=3.796 s user=25.412 s sys=0.676 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.31,"plan_s":0.13,"draw_s":3.33,"compute_wall_s":3.88,"wall_s":3.89}
+STEP-WALL wall=3.963 s user=27.007 s sys=0.635 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.32,"plan_s":0.14,"draw_s":3.15,"compute_wall_s":3.71,"wall_s":3.72}
+STEP-WALL wall=3.783 s user=25.356 s sys=0.608 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull metrics --in /data/tk1125/wicknull/p5b/nullin --out /data/tk1125/wick
+{"stage":"metrics","cells":716,"wall_s":1.83}
+STEP-WALL wall=1.866 s user=1.517 s sys=0.347 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p7b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":320,"sets":304,"ndraw":1000,"draws":304000,"threads":8,"read_s":0.03,"plan_s":0.03,"draw_s":2.20,"compute_wall_s":2.28,"wall_s":2.28}
+STEP-WALL wall=2.296 s user=17.386 s sys=0.171 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull metrics --in /data/tk1125/wicknull/p7b/nullin --out /data/tk1125/wick
+{"stage":"metrics","cells":76,"wall_s":0.23}
+STEP-WALL wall=0.239 s user=0.215 s sys=0.024 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p9/nullin --jobs /data/tk1125/wicknul
+{"stage":"null","jobs":134,"sets":68,"ndraw":1000,"draws":68000,"threads":8,"read_s":0.06,"plan_s":0.09,"draw_s":2.02,"compute_wall_s":2.19,"wall_s":2.19}
+STEP-WALL wall=2.209 s user=16.300 s sys=0.154 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull metrics --in /data/tk1125/wicknull/p9/nullin --out /data/tk1125/wickn
+{"stage":"metrics","cells":48,"wall_s":0.47}
+STEP-WALL wall=0.471 s user=0.411 s sys=0.060 s
+ok  k-of-4 eps_above_p95        cells    178  mismatches 0
+ok  k-of-4 money_below_p5       cells    178  mismatches 0
+== P5b: rust against the python at full precision
+   cells in rust 716, in the reference 712, compared 712
+ok  q                            rows    712  max |diff| 5.551e-17
+ok  null_eps_obs                 rows    712  max |diff| 0.000e+00
+ok  null_eps_p5                  rows    712  max |diff| 0.000e+00
+ok  null_eps_p95                 rows    712  max |diff| 0.000e+00
+ok  null_w10_obs                 rows    712  max |diff| 1.421e-14
+ok  null_w10_p5                  rows    712  max |diff| 7.105e-15
+ok  null_w10_p95                 rows    712  max |diff| 1.421e-14
+ok  null_book_obs                rows    712  max |diff| 3.553e-15
+ok  null_book_p5                 rows    712  max |diff| 0.000e+00
+ok  null_money_obs               rows    712  max |diff| 9.095e-13
+ok  null_money_p5                rows    712  max |diff| 1.137e-13
+ok  null_money_p95               rows    712  max |diff| 0.000e+00
+ok  null_money_fill_p95          rows    712  max |diff| 0.000e+00
+ok  q_matched                    rows    712  max |diff| 2.220e-16
+ok  m_eps_p5                     rows    712  max |diff| 4.441e-16
+ok  m_eps_p50                    rows    712  max |diff| 0.000e+00
+ok  m_w10_p5                     rows    712  max |diff| 7.105e-15
+ok  m_w10_p50                    rows    712  max |diff| 7.105e-15
+ok  m_dd_p5                      rows    712  max |diff| 1.776e-15
+ok  m_dd_p50                     rows    712  max |diff| 3.553e-15
+ok  m_dd_obs                     rows    712  max |diff| 1.421e-14
+ok  low_i                        rows    712  verdict mismatches 0
+ok  low_ii                       rows    712  verdict mismatches 0
+ok  lower                        rows    712  verdict mismatches 0
+ok  eps_above_p95                rows    712  verdict mismatches 0
+ok  money_below_p5               rows    712  verdict mismatches 0
+ok  sel_i                        rows    712  verdict mismatches 0
+ok  sel_ii                       rows    712  verdict mismatches 0
+ok  selective                    rows    712  verdict mismatches 0
+ok  sel_dd                       rows    712  verdict mismatches 0
+ok  k-of-4 lower                cells    178  mismatches 0
+ok  k-of-4 selective            cells    178  mismatches 0
+ok  k-of-4 sel_dd               cells    178  mismatches 0
+ok  k-of-4 eps_above_p95        cells    178  mismatches 0
+ok  k-of-4 money_below_p5       cells    178  mismatches 0
+RESULT all columns match
+== P7B: null rows, rust 2644 (both exclusions requested) / stored 2644
+ok  stored rows missing in rust: 0
+ok  null q                       rows   2624  max |diff| 4.993e-05
+ok  null obs                     rows   2624  max |diff| 4.976e-05
+ok  null p5                      rows   2624  max |diff| 4.999e-05
+ok  null p50                     rows   2624  max |diff| 4.999e-05
+ok  null p95                     rows   2624  max |diff| 4.999e-05
+ok  null share                   rows   2624  max |diff| 0.000e+00
+ok  P7B: «beats the null at k of n phases» cells x columns compared 153, mismatches 0
+RESULT all columns match
+== P9: null rows, rust 584 (both exclusions requested) / stored 584
+ok  stored rows missing in rust: 0
+ok  null q                       rows    544  max |diff| 4.942e-05
+ok  null obs                     rows    544  max |diff| 4.877e-05
+ok  null p5                      rows    544  max |diff| 4.959e-05
+ok  null p50                     rows    544  max |diff| 4.987e-05
+ok  null p95                     rows    544  max |diff| 4.994e-05
+ok  null share                   rows    544  max |diff| 0.000e+00
+ok  P9: «beats the null at k of n phases» cells x columns compared 65, mismatches 0
+RESULT all columns match
+DONE 2026-12-18T13:11:29Z

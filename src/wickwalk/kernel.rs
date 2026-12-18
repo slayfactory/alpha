@@ -1,7 +1,15 @@
 //! The kernels: the 1-s grid filter, the centre with memory, the tick rounding, the deepest rung and the STACK walker (`wick_r5_kernel.stack_walk`, every line in the order of the Python).
 //!
 //! `stack_walk` walks ONE window of one coin and one cell: the candidates ([`Fill`], sorted by the entry print) are admitted in the order of their entry print; every open same-side leg belongs to ONE stack (side 0 = long, 1 = short).
-//! Parameters `par` (NPAR = 18, every distance in PERCENT) and the output columns X (8) are those of the Python docstring (`wick_r5_kernel.py`); the indices are the `P_*` constants.
+//! Parameters `par` (NPAR = 22, every distance in PERCENT) and the output columns X (8) are those of the Python docstring (`wick_r5_kernel.py`, entries 0 - 17); the indices are the `P_*` constants.
+//! Entries 18 - 21 (TK-1125 gap rows 5 / 6; all 0 = the walker of entries 0 - 17 bit by bit, the cells file of 18 parameters is padded with zeros):
+//! * `P_OFFD` 18 (ladder off at a stop): the coin's ladder is OFF after any stop that EXECUTES (the print at which the stop order fills; how 8 / 9 / 17 / 19): -1 = for the rest of the window, x > 0 = for x ms after that print (carried across the coin's later windows through `off_in` / `off_out`);
+//!   a fill whose entry print falls in the off time never happens (its X row is `-1, 0, 0, -1, 0, 0, 0, 0`); a fill admitted between the trigger and the execution is closed with the stack, as before.
+//! * `P_REST` 19 (resting stop order): 1 = the stop (how 8 / 9 / 17 / 19) is an order already on the book: the print that crosses its level is the exit, AT the level, taker fee, no order delay (the favourable bound: no gap slippage); 0 = the taker sent `lat` later at the first print after.
+//!   A stack stop is one level: how 8 / 9 / 17 the stack's own level, how 19 the stop level of the leg that is crossed first (`P_RGFAR` 0) or last (`P_RGFAR` 1); every leg of the side leaves at that level.
+//! * `P_RGON` 20: 1 = the rung stop (how 19) is armed even with `P_RGK = P_RGX = 0` (the stop AT the rung).
+//! * `P_RGFAR` 21: 1 = the rung stop fires when the print is at or beyond the stop level of EVERY open leg whose exit order has arrived (the farthest stop of the open fills); 0 = of ANY (the nearest, P5d).
+//!
 //! Indices into the tape (`t`, `p`) are relative to the slice the caller gives: the caller adds the offset of its slice to the exit index it reads from X.
 
 pub const MK: f64 = 1.4;
@@ -13,7 +21,9 @@ pub const KG: f64 = 0.05;
 pub const CL: f64 = 4.0;
 pub const NW: usize = 1800;
 pub const SMIN: usize = 300;
-pub const NPAR: usize = 18;
+/// The parameters of the walker of the Python kernel (a cells file may still carry only these).
+pub const NPAR_LEGACY: usize = 18;
+pub const NPAR: usize = 22;
 
 pub const P_STOPCAP: usize = 0;
 pub const P_STOPPX: usize = 1;
@@ -33,6 +43,10 @@ pub const P_CMODE: usize = 14;
 pub const P_FAR: usize = 15;
 pub const P_RGK: usize = 16;
 pub const P_RGX: usize = 17;
+pub const P_OFFD: usize = 18;
+pub const P_REST: usize = 19;
+pub const P_RGON: usize = 20;
+pub const P_RGFAR: usize = 21;
 
 /// The target rounded in favour of the passive side: up for a buy position (`sd > 0`), down for a sell (`levers.tick_round`).
 #[inline]
@@ -217,8 +231,9 @@ impl Legs {
     }
 }
 
-/// `_rung_hit`: true when the print `pk` is at or beyond the stop level of ANY open leg whose exit order has arrived; the stop = the rung - sd x (rgk x distance + rgx / 100 x rung price). A fill without a rung (NaN) never triggers.
-fn rung_hit(
+/// `_rung_hit`, with the level: `Some(level)` when the print `pk` is at or beyond the stop level of ANY open leg whose exit order has arrived (`far`: of EVERY such leg); the stop = the rung - sd x (rgk x distance + rgx / 100 x rung price).
+/// The level is that of the leg crossed first (`far` false: the nearest to the market) or last (`far`: the farthest). A fill without a rung (NaN) is not counted; no counted leg = `None`.
+fn rung_level(
     ol: &[usize],
     arrj: &[usize],
     k: usize,
@@ -227,7 +242,10 @@ fn rung_hit(
     par: &[f64; NPAR],
     sd: f64,
     pk: f64,
-) -> bool {
+    far: bool,
+) -> Option<f64> {
+    let mut best: Option<f64> = None; // the level, in the units of sd x price: the largest (nearest) or the smallest (farthest)
+    let mut all_hit = true;
     for &l in ol {
         if arrj[l] > k {
             continue;
@@ -238,11 +256,49 @@ fn rung_hit(
             continue;
         }
         let mg = par[P_RGK] * rg[c][1] + par[P_RGX] / 100.0 * deep;
-        if sd * (pk - (deep - sd * mg)) <= 0.0 {
-            return true;
+        let lv = deep - sd * mg;
+        if sd * (pk - lv) <= 0.0 {
+            if !far {
+                // the first hit is the exit level of the stack: the nearest to the market (a stop of the legs not yet crossed is farther)
+                let better = match best {
+                    None => true,
+                    Some(b) => sd * lv > sd * b,
+                };
+                if better {
+                    best = Some(lv);
+                }
+            }
+        } else {
+            all_hit = false;
+        }
+        if far {
+            let better = match best {
+                None => true,
+                Some(b) => sd * lv < sd * b,
+            };
+            if better {
+                best = Some(lv);
+            }
         }
     }
-    false
+    if far && !all_hit {
+        return None;
+    }
+    best
+}
+
+/// A stop executed at the print of time `tk`: the coin's ladder is off from here (`offd` < 0: for the rest of the window; > 0: for `offd` ms, the time is kept for the coin's later windows).
+#[inline]
+fn stop_executed(offd: f64, tk: i64, offu: &mut f64, off_out: &mut Vec<f64>) {
+    if offd < 0.0 {
+        *offu = BIG;
+    } else {
+        let u = tk as f64 + offd;
+        if u > *offu {
+            *offu = u;
+        }
+        off_out.push(tk as f64);
+    }
 }
 
 /// First index `i` with `t[i] >= v` (`np.searchsorted(t, v)`, side left).
@@ -251,8 +307,7 @@ fn lower(t: &[i64], v: i64) -> usize {
     t.partition_point(|&x| x < v)
 }
 
-/// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
-/// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag.
+/// `stack_walk` of entries 0 - 17 of `par` only (no ladder-off carried over windows): `stack_walk_off` with no earlier stop.
 #[allow(clippy::too_many_lines)]
 pub fn stack_walk(
     w: &Window,
@@ -261,6 +316,25 @@ pub fn stack_walk(
     cap_usd: f64,
     par: &[f64; NPAR],
     rg: Option<&[[f64; 2]]>,
+    x: &mut [[f64; 8]],
+) {
+    let mut off_out = Vec::new();
+    stack_walk_off(w, fills, natf, cap_usd, par, rg, &[], &mut off_out, x);
+}
+
+/// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
+/// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag; a fill that the ladder-off time (`P_OFFD`) drops is `-1, 0, 0, -1, 0, 0, 0, 0`.
+/// `off_in` = the exit times (ms) of the stops that executed in the coin's EARLIER windows (used only with `P_OFFD > 0`); `off_out` receives the exit times of the stops that execute in this window (appended, `P_OFFD > 0` only).
+#[allow(clippy::too_many_lines)]
+pub fn stack_walk_off(
+    w: &Window,
+    fills: &[Fill],
+    natf: &[f64],
+    cap_usd: f64,
+    par: &[f64; NPAR],
+    rg: Option<&[[f64; 2]]>,
+    off_in: &[f64],
+    off_out: &mut Vec<f64>,
     x: &mut [[f64; 8]],
 ) {
     let (t, p) = (w.t, w.p);
@@ -329,6 +403,9 @@ pub fn stack_walk(
     let mut ts_on = [false; 2];
     let mut be_on = [false; 2];
     let mut nx = 0usize;
+    let offd = par[P_OFFD];
+    let mut dropped = vec![false; nc]; // fills that never happen: the coin's ladder is off
+    let mut offu = 0.0f64; // in this window: no fill happens at a print before this time (ms) after a stop that executed in it
     let mut k: usize = if nc > 0 { fills[0].ie } else { n };
     while k < n {
         if olist[0].is_empty() && olist[1].is_empty() {
@@ -344,6 +421,18 @@ pub fn stack_walk(
         // 1. admissions of this print
         while nx < nc && fills[nx].ie == k {
             let c = nx;
+            if offd != 0.0 {
+                let tf = tk as f64;
+                let mut blocked = tf < offu;
+                if !blocked && offd > 0.0 {
+                    blocked = off_in.iter().any(|&o| o <= tf && tf < o + offd);
+                }
+                if blocked {
+                    dropped[c] = true;
+                    nx += 1;
+                    continue;
+                }
+            }
             let sd = fills[c].sd;
             let s = if sd > 0.0 { 0 } else { 1 };
             if olist[s].is_empty() {
@@ -384,6 +473,9 @@ pub fn stack_walk(
                 }
                 olist[s].clear();
                 npar_open[s] = 0;
+                if offd != 0.0 && matches!(pend_how[s], 8 | 9 | 17 | 19) {
+                    stop_executed(offd, tk, &mut offu, off_out);
+                }
                 pend_k[s] = -1;
                 pend_cut[s] = -1;
                 continue;
@@ -588,25 +680,40 @@ pub fn stack_walk(
             // 5. taker triggers on the stack (the order arrives lat later; the first print at or after is the exit)
             if pend_k[s] < 0 && nact > 0 {
                 let mut trig = 0i64;
+                let mut rest_lv = 0.0f64; // the level of a resting stop (par[P_REST])
                 let exc = (best_ps[s] - sd * avg) / avg * 100.0;
                 if par[P_STOPCAP] > 0.0 && cap_usd > 0.0 && upl <= -par[P_STOPCAP] / 100.0 * cap_usd
                 {
                     trig = 8;
+                    rest_lv = avg - sd * (par[P_STOPCAP] / 100.0 * cap_usd) / usum;
                 } else if par[P_STOPPX] > 0.0
                     && sd * (pk - (avg - sd * par[P_STOPPX] / 100.0 * avg)) <= 0.0
                 {
                     trig = 9;
+                    rest_lv = avg - sd * par[P_STOPPX] / 100.0 * avg;
                 } else if par[P_STOPNAT] > 0.0
                     && !natfr.is_nan()
                     && sd * (pk - (avg - sd * par[P_STOPNAT] * natfr * avg)) <= 0.0
                 {
                     trig = 17;
+                    rest_lv = avg - sd * par[P_STOPNAT] * natfr * avg;
                 } else {
                     if let Some(rg) = rg {
-                        if (par[P_RGK] > 0.0 || par[P_RGX] > 0.0)
-                            && rung_hit(&olist[s], &arrj, k, nlp, rg, par, sd, pk)
-                        {
-                            trig = 19;
+                        if par[P_RGK] > 0.0 || par[P_RGX] > 0.0 || par[P_RGON] > 0.0 {
+                            if let Some(lv) = rung_level(
+                                &olist[s],
+                                &arrj,
+                                k,
+                                nlp,
+                                rg,
+                                par,
+                                sd,
+                                pk,
+                                par[P_RGFAR] > 0.0,
+                            ) {
+                                trig = 19;
+                                rest_lv = lv;
+                            }
                         }
                     }
                     if trig == 0 {
@@ -629,7 +736,20 @@ pub fn stack_walk(
                         }
                     }
                 }
-                if trig > 0 {
+                if trig > 0 && par[P_REST] > 0.0 && matches!(trig, 8 | 9 | 17 | 19) {
+                    // a resting stop order: this print is the exit, at the stop level, taker fee, no order delay
+                    for &l in &olist[s] {
+                        let c = l / nlp;
+                        lg.close(l, 1.0, k, rest_lv, trig, TK, fills[c].ep, sd, true);
+                    }
+                    olist[s].clear();
+                    npar_open[s] = 0;
+                    pend_k[s] = -1;
+                    pend_cut[s] = -1;
+                    if offd != 0.0 {
+                        stop_executed(offd, tk, &mut offu, off_out);
+                    }
+                } else if trig > 0 {
                     let mut m = lower(t, tk + lat);
                     if m <= k {
                         m = k + 1;
@@ -663,6 +783,10 @@ pub fn stack_walk(
         }
     }
     for c in 0..nc {
+        if dropped[c] {
+            x[c] = [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0];
+            continue;
+        }
         let sd = fills[c].sd;
         let ep = fills[c].ep;
         let mut net = 0.0;

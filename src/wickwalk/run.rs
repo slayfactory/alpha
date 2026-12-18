@@ -4,7 +4,7 @@
 use super::cache::{self, WinCache};
 use super::io::{read_cells, read_fills, write_f64, Cell, FillRow, FillsFile};
 use super::kernel::{
-    centre_tau, deepest_rung, grid_filter, stack_walk, tick_round, Fill, Window, STEP,
+    centre_tau, deepest_rung, grid_filter, stack_walk_off, tick_round, Fill, Window, P_OFFD, STEP,
 };
 use super::mtm::mtm_add;
 use super::tape::{tick_of, CoinTape};
@@ -248,6 +248,8 @@ fn walk_coin(
     for (ci, cell) in cells.iter().enumerate() {
         let (mut lo, mut hi) = (usize::MAX, 0usize);
         let (mut nmarks, mut nfill) = (0usize, 0usize);
+        let offd = cell.par[P_OFFD];
+        let mut prev_off: Vec<f64> = Vec::new(); // the exit times of the stops that executed in the coin's earlier windows (ladder off for `offd` ms after each)
         for pr in preps {
             let w = pr.w;
             let nc = pr.fills.len();
@@ -275,20 +277,48 @@ fn walk_coin(
                 &nat
             };
             let mut x = vec![[0.0f64; 8]; nc];
-            stack_walk(&win, &pr.fills, natf, cap, &cell.par, Some(&pr.rg), &mut x);
-            let ie: Vec<usize> = pr.fills.iter().map(|f| f.ie).collect();
-            let kx: Vec<usize> = x.iter().map(|r| r[0] as usize).collect();
-            let sd: Vec<f64> = pr.fills.iter().map(|f| f.sd).collect();
-            let pin: Vec<f64> = pr.fills.iter().map(|f| f.ep).collect();
-            let net: Vec<f64> = x.iter().map(|r| r[4]).collect();
+            // a stop whose off time ended before this window began blocks nothing
+            let tin: Vec<f64> = if offd > 0.0 {
+                prev_off
+                    .iter()
+                    .copied()
+                    .filter(|&o| o + offd > w.d)
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let mut new_off = Vec::new();
+            stack_walk_off(
+                &win,
+                &pr.fills,
+                natf,
+                cap,
+                &cell.par,
+                Some(&pr.rg),
+                &tin,
+                &mut new_off,
+                &mut x,
+            );
+            if offd > 0.0 {
+                prev_off = tin;
+                prev_off.extend(new_off);
+            }
+            // a fill that the ladder-off time drops never happens: it is no row of the cell
+            let keep: Vec<usize> = (0..nc).filter(|&i| x[i][0] >= 0.0).collect();
+            let ie: Vec<usize> = keep.iter().map(|&i| pr.fills[i].ie).collect();
+            let kx: Vec<usize> = keep.iter().map(|&i| x[i][0] as usize).collect();
+            let sd: Vec<f64> = keep.iter().map(|&i| pr.fills[i].sd).collect();
+            let pin: Vec<f64> = keep.iter().map(|&i| pr.fills[i].ep).collect();
+            let net: Vec<f64> = keep.iter().map(|&i| x[i][4]).collect();
             let (nm, l, h) = mtm_add(
                 &w.t, &w.p, ms0, off, &ie, &kx, &sd, &pin, &net, ser_u, ser_s,
             );
             nmarks += nm;
-            nfill += nc;
+            nfill += keep.len();
             lo = lo.min(l);
             hi = hi.max(h);
-            for (i, r) in x.iter().enumerate() {
+            for &i in &keep {
+                let r = &x[i];
                 let mut row = Vec::with_capacity(13);
                 row.extend_from_slice(&[ci as f64, f64::from(coin), w.d, pr.src, pr.ie_abs[i]]);
                 row.extend_from_slice(r);
