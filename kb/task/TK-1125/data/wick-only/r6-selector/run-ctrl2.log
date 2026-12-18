@@ -1,0 +1,77 @@
+stemd[1]: Started tk1125-r6-ctrl2.service - [systemd-run] /usr/bin/bash /data/tk1125/code-r6/run_wick_r6.sh.
+sh[541963]: jobs 71, windows 1835, cells 1, mode old, prep 0 s
+sh[541963]: 1 / 71 UAIUSDT: windows 118, fills 83, fallbacks 0, 11 s
+sh[541963]: 2 / 71 IDOLUSDT: windows 87, fills 359, fallbacks 0, 29 s
+sh[541963]: 3 / 71 AINUSDT: windows 135, fills 168, fallbacks 0, 42 s
+sh[541963]: 4 / 71 AGTUSDT: windows 173, fills 109, fallbacks 0, 43 s
+sh[541963]: 5 / 71 QUSDT: windows 119, fills 233, fallbacks 0, 48 s
+sh[541963]: 6 / 71 GTCUSDT: windows 60, fills 20, fallbacks 0, 50 s
+sh[541963]: 7 / 71 BULLAUSDT: windows 71, fills 115, fallbacks 0, 60 s
+sh[541963]: 8 / 71 AKEUSDT: windows 86, fills 65, fallbacks 0, 61 s
+sh[541963]: 9 / 71 EVAAUSDT: windows 46, fills 44, fallbacks 0, 61 s
+sh[541963]: 10 / 71 JCTUSDT: windows 46, fills 17, fallbacks 0, 66 s
+sh[541963]: 11 / 71 ONUSDT: windows 37, fills 20, fallbacks 0, 66 s
+sh[541963]: 12 / 71 BRUSDT: windows 55, fills 7, fallbacks 0, 68 s
+sh[541963]: 13 / 71 ARCUSDT: windows 36, fills 15, fallbacks 0, 69 s
+sh[541963]: 14 / 71 LYNUSDT: windows 35, fills 42, fallbacks 0, 70 s
+sh[541963]: 15 / 71 ESPORTSUSDT: windows 43, fills 7, fallbacks 0, 70 s
+sh[541963]: 16 / 71 PARTIUSDT: windows 34, fills 47, fallbacks 0, 71 s
+sh[541963]: 17 / 71 INITUSDT: windows 32, fills 17, fallbacks 0, 72 s
+sh[541963]: 18 / 71 APRUSDT: windows 28, fills 2, fallbacks 0, 72 s
+sh[541963]: 19 / 71 TAUSDT: windows 26, fills 35, fallbacks 0, 75 s
+sh[541963]: 20 / 71 PTBUSDT: windows 25, fills 38, fallbacks 0, 75 s
+sh[541963]: 21 / 71 IRYSUSDT: windows 26, fills 17, fallbacks 0, 79 s
+sh[541963]: 22 / 71 BLUAIUSDT: windows 21, fills 12, fallbacks 0, 80 s
+sh[541963]: 23 / 71 SOPHUSDT: windows 21, fills 0, fallbacks 0, 81 s
+sh[541963]: 24 / 71 XNYUSDT: windows 21, fills 8, fallbacks 0, 82 s
+sh[541963]: 25 / 71 ARIAUSDT: windows 24, fills 90, fallbacks 0, 83 s
+sh[541963]: 26 / 71 LIGHTUSDT: windows 17, fills 4, fallbacks 0, 88 s
+sh[541963]: 27 / 71 BTRUSDT: windows 20, fills 66, fallbacks 0, 88 s
+sh[541963]: 28 / 71 HOTUSDT: windows 16, fills 23, fallbacks 0, 89 s
+sh[541963]: 29 / 71 PLAYUSDT: windows 19, fills 0, fallbacks 0, 90 s
+sh[541963]: 30 / 71 FOLKSUSDT: windows 15, fills 12, fallbacks 0, 91 s
+sh[541963]: 31 / 71 PROMUSDT: windows 15, fills 9, fallbacks 0, 91 s
+sh[541963]: 32 / 71 TRUTHUSDT: windows 13, fills 22, fallbacks 0, 93 s
+sh[541963]: 33 / 71 ONEUSDT: windows 13, fills 3, fallbacks 0, 93 s
+sh[541963]: 34 / 71 XANUSDT: windows 13, fills 18, fallbacks 0, 95 s
+sh[541963]: 35 / 71 BLESSUSDT: windows 12, fills 3, fallbacks 0, 95 s
+sh[541963]: 36 / 71 DODOXUSDT: windows 12, fills 28, fallbacks 0, 97 s
+sh[541963]: 37 / 71 EPICUSDT: windows 12, fills 22, fallbacks 0, 98 s
+sh[541963]: 38 / 71 HANAUSDT: windows 12, fills 3, fallbacks 0, 99 s
+sh[541963]: 39 / 71 BEATUSDT: windows 15, fills 0, fallbacks 0, 99 s
+sh[541963]: 40 / 71 SIRENUSDT: windows 27, fills 57, fallbacks 0, 99 s
+sh[541963]: 41 / 71 ICNTUSDT: windows 12, fills 15, fallbacks 0, 100 s
+sh[541963]: 42 / 71 DUSKUSDT: windows 10, fills 0, fallbacks 0, 101 s
+sh[541963]: 43 / 71 1000RATSUSDT: windows 10, fills 10, fallbacks 0, 101 s
+sh[541963]: 44 / 71 THEUSDT: windows 10, fills 39, fallbacks 0, 102 s
+sh[541963]: 45 / 71 KOMAUSDT: windows 12, fills 25, fallbacks 0, 102 s
+sh[541963]: 46 / 71 CYBERUSDT: windows 9, fills 34, fallbacks 0, 102 s
+sh[541963]: 47 / 71 MITOUSDT: windows 9, fills 1, fallbacks 0, 103 s
+sh[541963]: 48 / 71 ZEREBROUSDT: windows 12, fills 1, fallbacks 0, 103 s
+sh[541963]: 49 / 71 AVAUSDT: windows 8, fills 0, fallbacks 0, 103 s
+sh[541963]: 50 / 71 HAEDALUSDT: windows 8, fills 2, fallbacks 0, 103 s
+sh[541963]: 51 / 71 TAGUSDT: windows 8, fills 7, fallbacks 0, 104 s
+sh[541963]: 52 / 71 TSTUSDT: windows 10, fills 2, fallbacks 0, 104 s
+sh[541963]: 53 / 71 NILUSDT: windows 8, fills 1, fallbacks 0, 104 s
+sh[541963]: 54 / 71 ERAUSDT: windows 7, fills 1, fallbacks 0, 104 s
+sh[541963]: 55 / 71 HMSTRUSDT: windows 7, fills 0, fallbacks 0, 104 s
+sh[541963]: 56 / 71 SOLVUSDT: windows 6, fills 0, fallbacks 0, 105 s
+sh[541963]: 57 / 71 TLMUSDT: windows 5, fills 1, fallbacks 0, 105 s
+sh[541963]: 58 / 71 ACTUSDT: windows 4, fills 0, fallbacks 0, 105 s
+sh[541963]: 59 / 71 AIOTUSDT: windows 6, fills 0, fallbacks 0, 106 s
+sh[541963]: 60 / 71 CROSSUSDT: windows 4, fills 6, fallbacks 0, 106 s
+sh[541963]: 61 / 71 GUSDT: windows 4, fills 1, fallbacks 0, 106 s
+sh[541963]: 62 / 71 TOWNSUSDT: windows 3, fills 4, fallbacks 0, 107 s
+sh[541963]: 63 / 71 ZILUSDT: windows 3, fills 0, fallbacks 0, 107 s
+sh[541963]: 64 / 71 MOVRUSDT: windows 3, fills 5, fallbacks 0, 108 s
+sh[541963]: 65 / 71 4USDT: windows 2, fills 1, fallbacks 0, 109 s
+sh[541963]: 66 / 71 BUSDT: windows 2, fills 0, fallbacks 0, 109 s
+sh[541963]: 67 / 71 NOMUSDT: windows 2, fills 0, fallbacks 0, 111 s
+sh[541963]: 68 / 71 XPINUSDT: windows 2, fills 4, fallbacks 0, 112 s
+sh[541963]: 69 / 71 CLOUSDT: windows 2, fills 0, fallbacks 0, 112 s
+sh[541963]: 70 / 71 VELVETUSDT: windows 5, fills 0, fallbacks 0, 116 s
+sh[541963]: 71 / 71 LABUSDT: windows 6, fills 0, fallbacks 0, 129 s
+sh[541963]: run ctrl: coins 71, cells 1, windows 1835, fills 2000, decoder fallbacks 0, wall 130 s
+sh[541959]: WALL run ctrl 132 s
+stemd[1]: tk1125-r6-ctrl2.service: Deactivated successfully.
+stemd[1]: tk1125-r6-ctrl2.service: Consumed 7min 51.994s CPU time, 8.7G memory peak.

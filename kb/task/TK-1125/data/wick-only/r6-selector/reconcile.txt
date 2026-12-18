@@ -1,0 +1,5 @@
+CONTROL (R6_MODE=old: the old selector, A3 + A5, on the stored windows, through `wick_r6.py`) vs `wick_r3.py` cell nogate-capnone-reoff over the whole run (incl. fills outside the month): 2000 fills here, 2000 there, only here 0, only there 0, max |net bps difference| 0.000000
+CONTROL cut to the month vs E1 `fills-base.csv.gz`: 1998 fills here, 1998 there, only here 0, only there 0, max |net bps difference| 0.000500
+top20-natr3h: fills 6565 in the month; same fill as the E1 base (coin, entry ms, rung, side) 1841 of the base's 1998; only in the base 157; only here 4724 (of which on coins the base trades 3597, on new coins 1127)
+the 157 base fills not in top20-natr3h: rung already filled earlier in the same window 154; no window of the coin holds the entry 0; other 3
+selector coins: E1 71; cell top20-natr3h 280; both 71

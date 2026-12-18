@@ -1,0 +1,56 @@
+{
+ "cells": [
+  {
+   "cell": "top20-natr3h",
+   "coins_on_list": 280,
+   "windows": 7929,
+   "windows_with_no_old_window_of_the_coin": 6175,
+   "list_hours": 14883.111111111111,
+   "list_hours_new": 11505.888888888889,
+   "windows_not_in_tape_cache": 4872,
+   "coins_with_new_windows": 275
+  },
+  {
+   "cell": "top10-natr3h",
+   "coins_on_list": 195,
+   "windows": 4014,
+   "windows_with_no_old_window_of_the_coin": 2899,
+   "list_hours": 7441.055555555556,
+   "list_hours_new": 5351.444444444444,
+   "windows_not_in_tape_cache": 2179,
+   "coins_with_new_windows": 186
+  },
+  {
+   "cell": "top40-natr3h",
+   "coins_on_list": 367,
+   "windows": 15840,
+   "windows_with_no_old_window_of_the_coin": 13842,
+   "list_hours": 29778.222222222223,
+   "list_hours_new": 25811.0,
+   "windows_not_in_tape_cache": 12335,
+   "coins_with_new_windows": 367
+  },
+  {
+   "cell": "top20-natr1h",
+   "coins_on_list": 337,
+   "windows": 8544,
+   "windows_with_no_old_window_of_the_coin": 6864,
+   "list_hours": 14887.111111111111,
+   "list_hours_new": 11720.694444444445,
+   "windows_not_in_tape_cache": 5652,
+   "coins_with_new_windows": 336
+  },
+  {
+   "cell": "top20-natr6h",
+   "coins_on_list": 237,
+   "windows": 7741,
+   "windows_with_no_old_window_of_the_coin": 5984,
+   "list_hours": 14887.111111111111,
+   "list_hours_new": 11430.888888888889,
+   "windows_not_in_tape_cache": 4783,
+   "coins_with_new_windows": 233
+  }
+ ],
+ "old_windows_in_month": 1835,
+ "old_coins_with_windows": 71
+}

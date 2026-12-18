@@ -1,0 +1,1418 @@
+cell,coin,e1_selector,cell_selector,e1_traded,cell_traded,group,capital
+top20-natr3h,0GUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,1000CATUSDT,False,True,False,False,neither traded,
+top20-natr3h,1000PEPEUSDT,False,True,False,True,new,2000.0
+top20-natr3h,1000RATSUSDT,True,True,True,True,both,2000.0
+top20-natr3h,1000XECUSDT,False,True,False,True,new,500.0
+top20-natr3h,2ZUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,4USDT,True,True,True,True,both,500.0
+top20-natr3h,ACTUSDT,True,True,False,True,new,4500.0
+top20-natr3h,AGLDUSDT,False,True,False,False,neither traded,2500.0
+top20-natr3h,AGTUSDT,True,True,True,True,both,3000.0
+top20-natr3h,AINUSDT,True,True,True,True,both,4000.0
+top20-natr3h,AIOTUSDT,True,True,False,True,new,2500.0
+top20-natr3h,AIOUSDT,False,True,False,True,new,4000.0
+top20-natr3h,AKEUSDT,True,True,True,True,both,3000.0
+top20-natr3h,AKTUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,ALCHUSDT,False,True,False,False,neither traded,
+top20-natr3h,ALLOUSDT,False,True,False,False,neither traded,
+top20-natr3h,ALPINEUSDT,False,True,False,True,new,1000.0
+top20-natr3h,ALTUSDT,False,True,False,True,new,3500.0
+top20-natr3h,ANIMEUSDT,False,True,False,True,new,2000.0
+top20-natr3h,ANKRUSDT,False,True,False,False,neither traded,
+top20-natr3h,APRUSDT,True,True,True,True,both,500.0
+top20-natr3h,ARBUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,ARCUSDT,True,True,True,True,both,2000.0
+top20-natr3h,ARIAUSDT,True,True,True,True,both,3000.0
+top20-natr3h,ARKMUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,ARKUSDT,False,True,False,True,new,2500.0
+top20-natr3h,ATHUSDT,False,True,False,False,neither traded,
+top20-natr3h,ATUSDT,False,True,False,True,new,2500.0
+top20-natr3h,AUCTIONUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,AUSDT,False,True,False,True,new,1000.0
+top20-natr3h,AVAAIUSDT,False,True,False,True,new,2000.0
+top20-natr3h,AVAUSDT,True,True,False,True,new,1500.0
+top20-natr3h,AVAXUSDT,False,True,False,False,neither traded,
+top20-natr3h,AWEUSDT,False,True,False,True,new,500.0
+top20-natr3h,AXLUSDT,False,True,False,True,new,1000.0
+top20-natr3h,B2USDT,False,True,False,True,new,1000.0
+top20-natr3h,BABYUSDT,False,True,False,True,new,500.0
+top20-natr3h,BANANAS31USDT,False,True,False,False,neither traded,3000.0
+top20-natr3h,BANKUSDT,False,True,False,True,new,500.0
+top20-natr3h,BARDUSDT,False,True,False,True,new,2000.0
+top20-natr3h,BASUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,BATUSDT,False,True,False,True,new,2000.0
+top20-natr3h,BEAMXUSDT,False,True,False,True,new,1000.0
+top20-natr3h,BEATUSDT,True,True,False,True,new,3000.0
+top20-natr3h,BERAUSDT,False,True,False,False,neither traded,
+top20-natr3h,BICOUSDT,False,True,False,False,neither traded,
+top20-natr3h,BIGTIMEUSDT,False,True,False,False,neither traded,
+top20-natr3h,BIOUSDT,False,True,False,True,new,2000.0
+top20-natr3h,BLESSUSDT,True,True,True,True,both,1500.0
+top20-natr3h,BLUAIUSDT,True,True,True,True,both,3000.0
+top20-natr3h,BLURUSDT,False,True,False,True,new,2000.0
+top20-natr3h,BMTUSDT,False,True,False,True,new,3000.0
+top20-natr3h,BROCCOLI714USDT,False,True,False,False,neither traded,
+top20-natr3h,BRUSDT,True,True,True,True,both,1000.0
+top20-natr3h,BTRUSDT,True,True,True,True,both,2000.0
+top20-natr3h,BULLAUSDT,True,True,True,True,both,3500.0
+top20-natr3h,BUSDT,True,True,False,True,new,1000.0
+top20-natr3h,CARVUSDT,False,True,False,True,new,2000.0
+top20-natr3h,CETUSUSDT,False,True,False,False,neither traded,1500.0
+top20-natr3h,CKBUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,CLANKERUSDT,False,True,False,True,new,2000.0
+top20-natr3h,CLOUSDT,True,True,False,True,new,1500.0
+top20-natr3h,COMPUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,COTIUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,COWUSDT,False,True,False,True,new,1500.0
+top20-natr3h,CROSSUSDT,True,True,True,True,both,1000.0
+top20-natr3h,CTKUSDT,False,True,False,False,neither traded,3000.0
+top20-natr3h,CUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,CVCUSDT,False,True,False,True,new,500.0
+top20-natr3h,CVXUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,CYBERUSDT,True,True,True,True,both,3000.0
+top20-natr3h,DASHUSDT,False,True,False,False,neither traded,
+top20-natr3h,DEEPUSDT,False,True,False,True,new,500.0
+top20-natr3h,DODOXUSDT,True,True,True,True,both,1500.0
+top20-natr3h,DOGSUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,DOODUSDT,False,True,False,True,new,3500.0
+top20-natr3h,DUSKUSDT,True,True,False,True,new,1000.0
+top20-natr3h,DYMUSDT,False,True,False,False,neither traded,
+top20-natr3h,EDENUSDT,False,True,False,False,neither traded,
+top20-natr3h,EIGENUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,ENAUSDT,False,True,False,False,neither traded,
+top20-natr3h,ENSOUSDT,False,True,False,False,neither traded,1500.0
+top20-natr3h,EPICUSDT,True,True,True,True,both,2000.0
+top20-natr3h,ERAUSDT,True,True,True,True,both,500.0
+top20-natr3h,ESPORTSUSDT,True,True,True,True,both,1000.0
+top20-natr3h,ETHWUSDT,False,True,False,False,neither traded,
+top20-natr3h,EVAAUSDT,True,True,True,True,both,1500.0
+top20-natr3h,FETUSDT,False,True,False,False,neither traded,
+top20-natr3h,FFUSDT,False,True,False,True,new,1000.0
+top20-natr3h,FHEUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,FILUSDT,False,True,False,False,neither traded,
+top20-natr3h,FLOCKUSDT,False,True,False,True,new,1500.0
+top20-natr3h,FLUIDUSDT,False,True,False,True,new,2000.0
+top20-natr3h,FOLKSUSDT,True,True,True,True,both,3000.0
+top20-natr3h,FUSDT,False,True,False,True,new,2000.0
+top20-natr3h,GOATUSDT,False,True,False,True,new,500.0
+top20-natr3h,GPSUSDT,False,True,False,False,neither traded,
+top20-natr3h,GRASSUSDT,False,True,False,True,new,1000.0
+top20-natr3h,GRIFFAINUSDT,False,True,False,True,new,500.0
+top20-natr3h,GTCUSDT,True,True,True,True,both,1500.0
+top20-natr3h,GUNUSDT,False,True,False,False,neither traded,1500.0
+top20-natr3h,GUSDT,True,True,True,True,both,500.0
+top20-natr3h,HAEDALUSDT,True,True,True,True,both,500.0
+top20-natr3h,HANAUSDT,True,True,True,True,both,1000.0
+top20-natr3h,HEIUSDT,False,True,False,True,new,500.0
+top20-natr3h,HEMIUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,HMSTRUSDT,True,True,False,False,neither traded,
+top20-natr3h,HOLOUSDT,False,True,False,True,new,500.0
+top20-natr3h,HOTUSDT,True,True,True,True,both,2500.0
+top20-natr3h,HUMAUSDT,False,True,False,True,new,3000.0
+top20-natr3h,HUSDT,False,True,False,True,new,500.0
+top20-natr3h,HYPERUSDT,False,True,False,False,neither traded,
+top20-natr3h,HYPEUSDT,False,True,False,False,neither traded,1500.0
+top20-natr3h,ICNTUSDT,True,True,True,True,both,3000.0
+top20-natr3h,IDOLUSDT,True,True,True,True,both,4500.0
+top20-natr3h,IDUSDT,False,True,False,False,neither traded,3500.0
+top20-natr3h,IMXUSDT,False,True,False,False,neither traded,
+top20-natr3h,INITUSDT,True,True,True,True,both,1500.0
+top20-natr3h,INJUSDT,False,True,False,False,neither traded,
+top20-natr3h,INUSDT,False,True,False,True,new,2000.0
+top20-natr3h,IOSTUSDT,False,True,False,True,new,1000.0
+top20-natr3h,IOTXUSDT,False,True,False,True,new,1000.0
+top20-natr3h,IRYSUSDT,True,True,True,True,both,2000.0
+top20-natr3h,JCTUSDT,True,True,True,True,both,2000.0
+top20-natr3h,JOEUSDT,False,True,False,True,new,500.0
+top20-natr3h,KAIAUSDT,False,True,False,False,neither traded,
+top20-natr3h,KERNELUSDT,False,True,False,True,new,1000.0
+top20-natr3h,KGENUSDT,False,True,False,True,new,1500.0
+top20-natr3h,KITEUSDT,False,True,False,False,neither traded,
+top20-natr3h,KMNOUSDT,False,True,False,False,neither traded,1500.0
+top20-natr3h,KOMAUSDT,True,True,True,True,both,4500.0
+top20-natr3h,LABUSDT,True,True,False,False,neither traded,2500.0
+top20-natr3h,LAUSDT,False,True,False,False,neither traded,1500.0
+top20-natr3h,LIGHTUSDT,True,True,True,True,both,2000.0
+top20-natr3h,LSKUSDT,False,True,False,True,new,2000.0
+top20-natr3h,LUMIAUSDT,False,True,False,True,new,4500.0
+top20-natr3h,LUNA2USDT,False,True,False,True,new,500.0
+top20-natr3h,LYNUSDT,True,True,True,True,both,2500.0
+top20-natr3h,MAGICUSDT,False,True,False,False,neither traded,2500.0
+top20-natr3h,MASKUSDT,False,True,False,True,new,500.0
+top20-natr3h,MAVIAUSDT,False,True,False,True,new,500.0
+top20-natr3h,MELANIAUSDT,False,True,False,True,new,2000.0
+top20-natr3h,MERLUSDT,False,True,False,False,neither traded,
+top20-natr3h,METISUSDT,False,True,False,True,new,500.0
+top20-natr3h,METUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,MEWUSDT,False,True,False,True,new,500.0
+top20-natr3h,MITOUSDT,True,True,True,True,both,500.0
+top20-natr3h,MOCAUSDT,False,True,False,True,new,1000.0
+top20-natr3h,MONUSDT,False,True,False,False,neither traded,
+top20-natr3h,MOODENGUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,MORPHOUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,MOVRUSDT,True,True,True,True,both,2500.0
+top20-natr3h,MTLUSDT,False,True,False,True,new,2000.0
+top20-natr3h,MUBARAKUSDT,False,True,False,True,new,1000.0
+top20-natr3h,MUSDT,False,True,False,True,new,1000.0
+top20-natr3h,MYXUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,NAORISUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,NEIROUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,NEWTUSDT,False,True,False,True,new,500.0
+top20-natr3h,NIGHTUSDT,False,True,False,False,neither traded,
+top20-natr3h,NILUSDT,True,True,True,True,both,500.0
+top20-natr3h,NOMUSDT,True,True,False,False,neither traded,
+top20-natr3h,NXPCUSDT,False,True,False,True,new,1000.0
+top20-natr3h,OGNUSDT,False,True,False,True,new,1500.0
+top20-natr3h,ONEUSDT,True,True,True,True,both,1500.0
+top20-natr3h,ONUSDT,True,True,True,True,both,3500.0
+top20-natr3h,OPENUSDT,False,True,False,False,neither traded,
+top20-natr3h,OPUSDT,False,True,False,False,neither traded,
+top20-natr3h,ORCAUSDT,False,True,False,True,new,1000.0
+top20-natr3h,ORDERUSDT,False,True,False,True,new,2500.0
+top20-natr3h,PARTIUSDT,True,True,True,True,both,3500.0
+top20-natr3h,PHAUSDT,False,True,False,True,new,1500.0
+top20-natr3h,PIEVERSEUSDT,False,True,False,True,new,1500.0
+top20-natr3h,PLAYUSDT,True,True,False,True,new,2000.0
+top20-natr3h,PLUMEUSDT,False,True,False,False,neither traded,2500.0
+top20-natr3h,POLYXUSDT,False,True,False,True,new,500.0
+top20-natr3h,PORTALUSDT,False,True,False,False,neither traded,
+top20-natr3h,POWERUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,POWRUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,PROMUSDT,True,True,True,True,both,2500.0
+top20-natr3h,PROVEUSDT,False,True,False,False,neither traded,
+top20-natr3h,PTBUSDT,True,True,True,True,both,2500.0
+top20-natr3h,PUMPUSDT,False,True,False,True,new,2000.0
+top20-natr3h,PUNDIXUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,PYTHUSDT,False,True,False,False,neither traded,2500.0
+top20-natr3h,QNTUSDT,False,True,False,False,neither traded,
+top20-natr3h,QUSDT,True,True,True,True,both,4000.0
+top20-natr3h,RAREUSDT,False,True,False,True,new,1000.0
+top20-natr3h,RECALLUSDT,False,True,False,True,new,2000.0
+top20-natr3h,REDUSDT,False,True,False,True,new,500.0
+top20-natr3h,REZUSDT,False,True,False,True,new,5000.0
+top20-natr3h,RIVERUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,RLCUSDT,False,True,False,True,new,1000.0
+top20-natr3h,RONINUSDT,False,True,False,False,neither traded,
+top20-natr3h,RSRUSDT,False,True,False,True,new,500.0
+top20-natr3h,RUNEUSDT,False,True,False,True,new,3000.0
+top20-natr3h,RVNUSDT,False,True,False,False,neither traded,
+top20-natr3h,SAFEUSDT,False,True,False,True,new,500.0
+top20-natr3h,SAGAUSDT,False,True,False,False,neither traded,
+top20-natr3h,SANDUSDT,False,True,False,True,new,2000.0
+top20-natr3h,SANTOSUSDT,False,True,False,True,new,1000.0
+top20-natr3h,SENTUSDT,False,True,False,False,neither traded,
+top20-natr3h,SHELLUSDT,False,True,False,False,neither traded,
+top20-natr3h,SIGNUSDT,False,True,False,True,new,2000.0
+top20-natr3h,SIRENUSDT,True,True,True,True,both,5000.0
+top20-natr3h,SKLUSDT,False,True,False,True,new,500.0
+top20-natr3h,SKYAIUSDT,False,True,False,True,new,500.0
+top20-natr3h,SLPUSDT,False,True,False,True,new,2500.0
+top20-natr3h,SOLVUSDT,True,True,False,True,new,2500.0
+top20-natr3h,SONICUSDT,False,True,False,False,neither traded,
+top20-natr3h,SOONUSDT,False,True,False,False,neither traded,
+top20-natr3h,SOPHUSDT,True,True,False,True,new,1500.0
+top20-natr3h,SPKUSDT,False,True,False,True,new,500.0
+top20-natr3h,SPXUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,SQDUSDT,False,True,False,False,neither traded,
+top20-natr3h,STABLEUSDT,False,True,False,False,neither traded,
+top20-natr3h,STBLUSDT,False,True,False,False,neither traded,3500.0
+top20-natr3h,STEEMUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,STOUSDT,False,True,False,True,new,1000.0
+top20-natr3h,STRKUSDT,False,True,False,True,new,500.0
+top20-natr3h,STXUSDT,False,True,False,True,new,500.0
+top20-natr3h,SUPERUSDT,False,True,False,True,new,500.0
+top20-natr3h,SUSDT,False,True,False,True,new,1000.0
+top20-natr3h,SWARMSUSDT,False,True,False,True,new,2000.0
+top20-natr3h,SXTUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,SYNUSDT,False,True,False,True,new,1500.0
+top20-natr3h,TACUSDT,False,True,False,True,new,1500.0
+top20-natr3h,TAGUSDT,True,True,True,True,both,2000.0
+top20-natr3h,TAIKOUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,TAKEUSDT,False,True,False,True,new,500.0
+top20-natr3h,TAUSDT,True,True,True,True,both,3000.0
+top20-natr3h,THETAUSDT,False,True,False,False,neither traded,
+top20-natr3h,THEUSDT,True,True,True,True,both,2000.0
+top20-natr3h,TIAUSDT,False,True,False,True,new,2000.0
+top20-natr3h,TLMUSDT,True,True,True,True,both,500.0
+top20-natr3h,TOSHIUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,TOWNSUSDT,True,True,True,True,both,1000.0
+top20-natr3h,TRADOORUSDT,False,True,False,True,new,500.0
+top20-natr3h,TREEUSDT,False,True,False,False,neither traded,
+top20-natr3h,TRUMPUSDT,False,True,False,True,new,500.0
+top20-natr3h,TRUSTUSDT,False,True,False,True,new,3500.0
+top20-natr3h,TRUTHUSDT,True,True,True,True,both,2500.0
+top20-natr3h,TRXUSDT,False,True,False,True,new,1000.0
+top20-natr3h,TSTUSDT,True,True,True,True,both,1000.0
+top20-natr3h,TURTLEUSDT,False,True,False,True,new,2000.0
+top20-natr3h,TUSDT,False,True,False,True,new,1000.0
+top20-natr3h,TUTUSDT,False,True,False,False,neither traded,
+top20-natr3h,UAIUSDT,True,True,True,True,both,5000.0
+top20-natr3h,UBUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,UNIUSDT,False,True,False,False,neither traded,
+top20-natr3h,USELESSUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,USTCUSDT,False,True,False,True,new,1500.0
+top20-natr3h,USUALUSDT,False,True,False,False,neither traded,500.0
+top20-natr3h,VELODROMEUSDT,False,True,False,False,neither traded,
+top20-natr3h,VELVETUSDT,True,True,False,False,neither traded,1500.0
+top20-natr3h,VVVUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,WALUSDT,False,True,False,True,new,1500.0
+top20-natr3h,WAXPUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,WCTUSDT,False,True,False,True,new,2500.0
+top20-natr3h,WETUSDT,False,True,False,False,neither traded,
+top20-natr3h,WLDUSDT,False,True,False,False,neither traded,
+top20-natr3h,WLFIUSDT,False,True,False,False,neither traded,
+top20-natr3h,WOOUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,WUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,XANUSDT,True,True,True,True,both,2000.0
+top20-natr3h,XMRUSDT,False,True,False,False,neither traded,2000.0
+top20-natr3h,XNYUSDT,True,True,True,True,both,1500.0
+top20-natr3h,XPINUSDT,True,True,True,True,both,2000.0
+top20-natr3h,XPLUSDT,False,True,False,False,neither traded,
+top20-natr3h,XTZUSDT,False,True,False,True,new,500.0
+top20-natr3h,YBUSDT,False,True,False,True,new,1000.0
+top20-natr3h,ZBTUSDT,False,True,False,False,neither traded,2500.0
+top20-natr3h,ZECUSDT,False,True,False,False,neither traded,1000.0
+top20-natr3h,ZEREBROUSDT,True,True,True,True,both,500.0
+top20-natr3h,ZILUSDT,True,True,False,True,new,1000.0
+top20-natr3h,ZKCUSDT,False,True,False,False,neither traded,
+top20-natr3h,ZKUSDT,False,True,False,True,new,500.0
+top20-natr3h,ZORAUSDT,False,True,False,True,new,1000.0
+top20-natr3h,ZROUSDT,False,True,False,True,new,1000.0
+top10-natr3h,1000CATUSDT,False,True,False,False,neither traded,
+top10-natr3h,1000PEPEUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,1000RATSUSDT,True,True,True,True,both,2000.0
+top10-natr3h,1000XECUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,4USDT,True,True,True,True,both,500.0
+top10-natr3h,ACTUSDT,True,True,False,True,new,4500.0
+top10-natr3h,AGTUSDT,True,True,True,True,both,3000.0
+top10-natr3h,AINUSDT,True,True,True,True,both,4000.0
+top10-natr3h,AIOTUSDT,True,True,False,True,new,2500.0
+top10-natr3h,AIOUSDT,False,True,False,True,new,4000.0
+top10-natr3h,AKEUSDT,True,True,True,True,both,3000.0
+top10-natr3h,ALCHUSDT,False,True,False,False,neither traded,
+top10-natr3h,ALPINEUSDT,False,True,False,True,new,1000.0
+top10-natr3h,ALTUSDT,False,True,False,True,new,3500.0
+top10-natr3h,ANIMEUSDT,False,True,False,True,new,2000.0
+top10-natr3h,APRUSDT,True,True,True,True,both,500.0
+top10-natr3h,ARCUSDT,True,True,True,True,both,2000.0
+top10-natr3h,ARIAUSDT,True,True,True,True,both,3000.0
+top10-natr3h,ARKUSDT,False,True,False,True,new,2500.0
+top10-natr3h,ATUSDT,False,True,False,True,new,2500.0
+top10-natr3h,AUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,AVAAIUSDT,False,True,False,True,new,2000.0
+top10-natr3h,AVAUSDT,True,True,False,True,new,1500.0
+top10-natr3h,AXLUSDT,False,True,False,True,new,1000.0
+top10-natr3h,B2USDT,False,True,False,True,new,1000.0
+top10-natr3h,BABYUSDT,False,True,False,True,new,500.0
+top10-natr3h,BANKUSDT,False,True,False,True,new,500.0
+top10-natr3h,BARDUSDT,False,True,False,True,new,2000.0
+top10-natr3h,BATUSDT,False,True,False,True,new,2000.0
+top10-natr3h,BEAMXUSDT,False,True,False,True,new,1000.0
+top10-natr3h,BEATUSDT,True,True,False,True,new,3000.0
+top10-natr3h,BICOUSDT,False,True,False,False,neither traded,
+top10-natr3h,BLESSUSDT,True,True,True,True,both,1500.0
+top10-natr3h,BLUAIUSDT,True,True,True,True,both,3000.0
+top10-natr3h,BLURUSDT,False,True,False,True,new,2000.0
+top10-natr3h,BMTUSDT,False,True,False,True,new,3000.0
+top10-natr3h,BRUSDT,True,True,True,True,both,1000.0
+top10-natr3h,BTRUSDT,True,True,True,True,both,2000.0
+top10-natr3h,BULLAUSDT,True,True,True,True,both,3500.0
+top10-natr3h,BUSDT,True,True,False,False,neither traded,1000.0
+top10-natr3h,CARVUSDT,False,True,False,True,new,2000.0
+top10-natr3h,CETUSUSDT,False,True,False,False,neither traded,1500.0
+top10-natr3h,CLANKERUSDT,False,True,False,True,new,2000.0
+top10-natr3h,CLOUSDT,True,True,False,False,neither traded,1500.0
+top10-natr3h,COMPUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,COWUSDT,False,True,False,True,new,1500.0
+top10-natr3h,CROSSUSDT,True,True,True,False,dropped,1000.0
+top10-natr3h,CUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,CYBERUSDT,True,True,True,True,both,3000.0
+top10-natr3h,DEEPUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,DODOXUSDT,True,True,True,True,both,1500.0
+top10-natr3h,DOODUSDT,False,True,False,True,new,3500.0
+top10-natr3h,DUSKUSDT,True,True,False,True,new,1000.0
+top10-natr3h,DYMUSDT,False,True,False,False,neither traded,
+top10-natr3h,ENAUSDT,False,True,False,False,neither traded,
+top10-natr3h,ENSOUSDT,False,True,False,False,neither traded,1500.0
+top10-natr3h,EPICUSDT,True,True,True,True,both,2000.0
+top10-natr3h,ERAUSDT,True,True,True,True,both,500.0
+top10-natr3h,ESPORTSUSDT,True,True,True,True,both,1000.0
+top10-natr3h,ETHWUSDT,False,True,False,False,neither traded,
+top10-natr3h,EVAAUSDT,True,True,True,True,both,1500.0
+top10-natr3h,FLOCKUSDT,False,True,False,True,new,1500.0
+top10-natr3h,FLUIDUSDT,False,True,False,True,new,2000.0
+top10-natr3h,FOLKSUSDT,True,True,True,True,both,3000.0
+top10-natr3h,GOATUSDT,False,True,False,True,new,500.0
+top10-natr3h,GPSUSDT,False,True,False,False,neither traded,
+top10-natr3h,GRIFFAINUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,GTCUSDT,True,True,True,True,both,1500.0
+top10-natr3h,GUNUSDT,False,True,False,False,neither traded,1500.0
+top10-natr3h,GUSDT,True,True,True,False,dropped,500.0
+top10-natr3h,HAEDALUSDT,True,True,True,True,both,500.0
+top10-natr3h,HANAUSDT,True,True,True,True,both,1000.0
+top10-natr3h,HEIUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,HMSTRUSDT,True,True,False,False,neither traded,
+top10-natr3h,HOTUSDT,True,True,True,True,both,2500.0
+top10-natr3h,HUMAUSDT,False,True,False,True,new,3000.0
+top10-natr3h,HUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,HYPERUSDT,False,True,False,False,neither traded,
+top10-natr3h,ICNTUSDT,True,True,True,True,both,3000.0
+top10-natr3h,IDOLUSDT,True,True,True,True,both,4500.0
+top10-natr3h,IMXUSDT,False,True,False,False,neither traded,
+top10-natr3h,INITUSDT,True,True,True,True,both,1500.0
+top10-natr3h,INJUSDT,False,True,False,False,neither traded,
+top10-natr3h,INUSDT,False,True,False,True,new,2000.0
+top10-natr3h,IOSTUSDT,False,True,False,True,new,1000.0
+top10-natr3h,IOTXUSDT,False,True,False,True,new,1000.0
+top10-natr3h,IRYSUSDT,True,True,True,True,both,2000.0
+top10-natr3h,JCTUSDT,True,True,True,True,both,2000.0
+top10-natr3h,KERNELUSDT,False,True,False,True,new,1000.0
+top10-natr3h,KGENUSDT,False,True,False,True,new,1500.0
+top10-natr3h,KOMAUSDT,True,True,True,True,both,4500.0
+top10-natr3h,LABUSDT,True,True,False,False,neither traded,2500.0
+top10-natr3h,LAUSDT,False,True,False,False,neither traded,1500.0
+top10-natr3h,LIGHTUSDT,True,True,True,True,both,2000.0
+top10-natr3h,LSKUSDT,False,True,False,True,new,2000.0
+top10-natr3h,LUMIAUSDT,False,True,False,True,new,4500.0
+top10-natr3h,LYNUSDT,True,True,True,True,both,2500.0
+top10-natr3h,MAGICUSDT,False,True,False,False,neither traded,2500.0
+top10-natr3h,MASKUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,MELANIAUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,MERLUSDT,False,True,False,False,neither traded,
+top10-natr3h,METISUSDT,False,True,False,True,new,500.0
+top10-natr3h,METUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,MEWUSDT,False,True,False,True,new,500.0
+top10-natr3h,MITOUSDT,True,True,True,False,dropped,500.0
+top10-natr3h,MOVRUSDT,True,False,True,False,dropped,2500.0
+top10-natr3h,MTLUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,MUBARAKUSDT,False,True,False,True,new,1000.0
+top10-natr3h,MUSDT,False,True,False,True,new,1000.0
+top10-natr3h,NAORISUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,NEIROUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,NEWTUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,NILUSDT,True,True,True,True,both,500.0
+top10-natr3h,NOMUSDT,True,True,False,False,neither traded,
+top10-natr3h,NXPCUSDT,False,True,False,True,new,1000.0
+top10-natr3h,OGNUSDT,False,True,False,True,new,1500.0
+top10-natr3h,ONEUSDT,True,True,True,True,both,1500.0
+top10-natr3h,ONUSDT,True,True,True,True,both,3500.0
+top10-natr3h,OPUSDT,False,True,False,False,neither traded,
+top10-natr3h,ORCAUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,ORDERUSDT,False,True,False,True,new,2500.0
+top10-natr3h,PARTIUSDT,True,True,True,True,both,3500.0
+top10-natr3h,PHAUSDT,False,True,False,True,new,1500.0
+top10-natr3h,PIEVERSEUSDT,False,True,False,True,new,1500.0
+top10-natr3h,PLAYUSDT,True,True,False,False,neither traded,2000.0
+top10-natr3h,POLYXUSDT,False,True,False,True,new,500.0
+top10-natr3h,PORTALUSDT,False,True,False,False,neither traded,
+top10-natr3h,POWRUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,PROMUSDT,True,True,True,True,both,2500.0
+top10-natr3h,PTBUSDT,True,True,True,True,both,2500.0
+top10-natr3h,PUMPUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,PUNDIXUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,PYTHUSDT,False,True,False,False,neither traded,2500.0
+top10-natr3h,QUSDT,True,True,True,True,both,4000.0
+top10-natr3h,RAREUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,RECALLUSDT,False,True,False,True,new,2000.0
+top10-natr3h,REDUSDT,False,True,False,True,new,500.0
+top10-natr3h,REZUSDT,False,True,False,True,new,5000.0
+top10-natr3h,RIVERUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,RLCUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,RSRUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,RUNEUSDT,False,True,False,True,new,3000.0
+top10-natr3h,SANDUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,SHELLUSDT,False,True,False,False,neither traded,
+top10-natr3h,SIGNUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,SIRENUSDT,True,True,True,True,both,5000.0
+top10-natr3h,SKLUSDT,False,True,False,True,new,500.0
+top10-natr3h,SKYAIUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,SLPUSDT,False,True,False,True,new,2500.0
+top10-natr3h,SOLVUSDT,True,True,False,True,new,2500.0
+top10-natr3h,SOONUSDT,False,True,False,False,neither traded,
+top10-natr3h,SOPHUSDT,True,True,False,True,new,1500.0
+top10-natr3h,STABLEUSDT,False,True,False,False,neither traded,
+top10-natr3h,STBLUSDT,False,True,False,False,neither traded,3500.0
+top10-natr3h,STEEMUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,STOUSDT,False,True,False,True,new,1000.0
+top10-natr3h,STRKUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,SUPERUSDT,False,True,False,True,new,500.0
+top10-natr3h,SUSDT,False,True,False,True,new,1000.0
+top10-natr3h,SWARMSUSDT,False,True,False,True,new,2000.0
+top10-natr3h,SXTUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,SYNUSDT,False,True,False,False,neither traded,1500.0
+top10-natr3h,TACUSDT,False,True,False,True,new,1500.0
+top10-natr3h,TAGUSDT,True,True,True,True,both,2000.0
+top10-natr3h,TAIKOUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,TAKEUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,TAUSDT,True,True,True,True,both,3000.0
+top10-natr3h,THEUSDT,True,True,True,True,both,2000.0
+top10-natr3h,TIAUSDT,False,True,False,True,new,2000.0
+top10-natr3h,TLMUSDT,True,True,True,True,both,500.0
+top10-natr3h,TOSHIUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,TOWNSUSDT,True,True,True,False,dropped,1000.0
+top10-natr3h,TREEUSDT,False,True,False,False,neither traded,
+top10-natr3h,TRUMPUSDT,False,True,False,False,neither traded,500.0
+top10-natr3h,TRUSTUSDT,False,True,False,True,new,3500.0
+top10-natr3h,TRUTHUSDT,True,True,True,True,both,2500.0
+top10-natr3h,TRXUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,TSTUSDT,True,True,True,False,dropped,1000.0
+top10-natr3h,TURTLEUSDT,False,True,False,True,new,2000.0
+top10-natr3h,TUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,UAIUSDT,True,True,True,True,both,5000.0
+top10-natr3h,USELESSUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,USTCUSDT,False,True,False,True,new,1500.0
+top10-natr3h,VELVETUSDT,True,True,False,False,neither traded,1500.0
+top10-natr3h,WALUSDT,False,True,False,True,new,1500.0
+top10-natr3h,WETUSDT,False,True,False,False,neither traded,
+top10-natr3h,WOOUSDT,False,True,False,False,neither traded,1000.0
+top10-natr3h,WUSDT,False,True,False,False,neither traded,2000.0
+top10-natr3h,XANUSDT,True,True,True,True,both,2000.0
+top10-natr3h,XNYUSDT,True,True,True,True,both,1500.0
+top10-natr3h,XPINUSDT,True,True,True,True,both,2000.0
+top10-natr3h,XPLUSDT,False,True,False,False,neither traded,
+top10-natr3h,XTZUSDT,False,True,False,True,new,500.0
+top10-natr3h,ZEREBROUSDT,True,True,True,True,both,500.0
+top10-natr3h,ZILUSDT,True,True,False,False,neither traded,1000.0
+top10-natr3h,ZKUSDT,False,True,False,False,neither traded,500.0
+top40-natr3h,0GUSDT,False,True,False,True,new,500.0
+top40-natr3h,1000000MOGUSDT,False,True,False,False,neither traded,
+top40-natr3h,1000BONKUSDT,False,True,False,False,neither traded,
+top40-natr3h,1000CATUSDT,False,True,False,False,neither traded,
+top40-natr3h,1000FLOKIUSDT,False,True,False,False,neither traded,
+top40-natr3h,1000PEPEUSDT,False,True,False,True,new,2000.0
+top40-natr3h,1000RATSUSDT,True,True,True,True,both,2000.0
+top40-natr3h,1000XECUSDT,False,True,False,True,new,500.0
+top40-natr3h,2ZUSDT,False,True,False,True,new,1000.0
+top40-natr3h,4USDT,True,True,True,True,both,500.0
+top40-natr3h,AAVEUSDT,False,True,False,False,neither traded,
+top40-natr3h,ACEUSDT,False,True,False,True,new,1000.0
+top40-natr3h,ACTUSDT,True,True,False,True,new,4500.0
+top40-natr3h,AEROUSDT,False,True,False,False,neither traded,
+top40-natr3h,AGLDUSDT,False,True,False,True,new,2500.0
+top40-natr3h,AGTUSDT,True,True,True,True,both,3000.0
+top40-natr3h,AINUSDT,True,True,True,True,both,4000.0
+top40-natr3h,AIOTUSDT,True,True,False,True,new,2500.0
+top40-natr3h,AIOUSDT,False,True,False,True,new,4000.0
+top40-natr3h,AKEUSDT,True,True,True,True,both,3000.0
+top40-natr3h,AKTUSDT,False,True,False,True,new,2000.0
+top40-natr3h,ALCHUSDT,False,True,False,False,neither traded,
+top40-natr3h,ALLOUSDT,False,True,False,False,neither traded,
+top40-natr3h,ALPINEUSDT,False,True,False,True,new,1000.0
+top40-natr3h,ALTUSDT,False,True,False,True,new,3500.0
+top40-natr3h,ANIMEUSDT,False,True,False,True,new,2000.0
+top40-natr3h,ANKRUSDT,False,True,False,False,neither traded,
+top40-natr3h,APEUSDT,False,True,False,True,new,1500.0
+top40-natr3h,API3USDT,False,True,False,False,neither traded,
+top40-natr3h,APRUSDT,True,True,True,True,both,500.0
+top40-natr3h,APTUSDT,False,True,False,True,new,1500.0
+top40-natr3h,ARBUSDT,False,True,False,False,neither traded,500.0
+top40-natr3h,ARCUSDT,True,True,True,True,both,2000.0
+top40-natr3h,ARIAUSDT,True,True,True,True,both,3000.0
+top40-natr3h,ARKMUSDT,False,True,False,True,new,1000.0
+top40-natr3h,ARKUSDT,False,True,False,True,new,2500.0
+top40-natr3h,ARUSDT,False,True,False,False,neither traded,
+top40-natr3h,ASTRUSDT,False,True,False,False,neither traded,500.0
+top40-natr3h,ATHUSDT,False,True,False,False,neither traded,
+top40-natr3h,ATOMUSDT,False,True,False,False,neither traded,
+top40-natr3h,ATUSDT,False,True,False,True,new,2500.0
+top40-natr3h,AUCTIONUSDT,False,True,False,True,new,500.0
+top40-natr3h,AUSDT,False,True,False,True,new,1000.0
+top40-natr3h,AVAAIUSDT,False,True,False,True,new,2000.0
+top40-natr3h,AVAUSDT,True,True,False,True,new,1500.0
+top40-natr3h,AVAXUSDT,False,True,False,False,neither traded,
+top40-natr3h,AVNTUSDT,False,True,False,True,new,500.0
+top40-natr3h,AWEUSDT,False,True,False,True,new,500.0
+top40-natr3h,AXLUSDT,False,True,False,True,new,1000.0
+top40-natr3h,B2USDT,False,True,False,True,new,1000.0
+top40-natr3h,BABYUSDT,False,True,False,True,new,500.0
+top40-natr3h,BANANAS31USDT,False,True,False,True,new,3000.0
+top40-natr3h,BANKUSDT,False,True,False,True,new,500.0
+top40-natr3h,BANUSDT,False,True,False,True,new,500.0
+top40-natr3h,BARDUSDT,False,True,False,True,new,2000.0
+top40-natr3h,BASUSDT,False,True,False,True,new,500.0
+top40-natr3h,BATUSDT,False,True,False,True,new,2000.0
+top40-natr3h,BBUSDT,False,True,False,False,neither traded,
+top40-natr3h,BEAMXUSDT,False,True,False,True,new,1000.0
+top40-natr3h,BEATUSDT,True,True,False,True,new,3000.0
+top40-natr3h,BERAUSDT,False,True,False,False,neither traded,
+top40-natr3h,BICOUSDT,False,True,False,False,neither traded,
+top40-natr3h,BIGTIMEUSDT,False,True,False,False,neither traded,
+top40-natr3h,BIOUSDT,False,True,False,True,new,2000.0
+top40-natr3h,BLESSUSDT,True,True,True,True,both,1500.0
+top40-natr3h,BLUAIUSDT,True,True,True,True,both,3000.0
+top40-natr3h,BLURUSDT,False,True,False,True,new,2000.0
+top40-natr3h,BMTUSDT,False,True,False,True,new,3000.0
+top40-natr3h,BOMEUSDT,False,True,False,False,neither traded,
+top40-natr3h,BROCCOLI714USDT,False,True,False,False,neither traded,
+top40-natr3h,BROCCOLIF3BUSDT,False,True,False,True,new,1500.0
+top40-natr3h,BRUSDT,True,True,True,True,both,1000.0
+top40-natr3h,BTRUSDT,True,True,True,True,both,2000.0
+top40-natr3h,BULLAUSDT,True,True,True,True,both,3500.0
+top40-natr3h,BUSDT,True,True,False,True,new,1000.0
+top40-natr3h,C98USDT,False,True,False,False,neither traded,
+top40-natr3h,CARVUSDT,False,True,False,True,new,2000.0
+top40-natr3h,CATIUSDT,False,True,False,False,neither traded,
+top40-natr3h,CCUSDT,False,True,False,False,neither traded,500.0
+top40-natr3h,CELOUSDT,False,True,False,False,neither traded,
+top40-natr3h,CELRUSDT,False,True,False,True,new,2000.0
+top40-natr3h,CETUSUSDT,False,True,False,True,new,1500.0
+top40-natr3h,CGPTUSDT,False,True,False,False,neither traded,
+top40-natr3h,CHILLGUYUSDT,False,True,False,True,new,1500.0
+top40-natr3h,CKBUSDT,False,True,False,True,new,500.0
+top40-natr3h,CLANKERUSDT,False,True,False,True,new,2000.0
+top40-natr3h,CLOUSDT,True,True,False,True,new,1500.0
+top40-natr3h,COAIUSDT,False,True,False,False,neither traded,
+top40-natr3h,COMPUSDT,False,True,False,True,new,2000.0
+top40-natr3h,COOKIEUSDT,False,True,False,True,new,1000.0
+top40-natr3h,COTIUSDT,False,True,False,True,new,1000.0
+top40-natr3h,COWUSDT,False,True,False,True,new,1500.0
+top40-natr3h,CROSSUSDT,True,True,True,True,both,1000.0
+top40-natr3h,CRVUSDT,False,True,False,False,neither traded,
+top40-natr3h,CTKUSDT,False,True,False,True,new,3000.0
+top40-natr3h,CTSIUSDT,False,True,False,True,new,500.0
+top40-natr3h,CUSDT,False,True,False,True,new,500.0
+top40-natr3h,CVCUSDT,False,True,False,True,new,500.0
+top40-natr3h,CVXUSDT,False,True,False,True,new,1000.0
+top40-natr3h,CYBERUSDT,True,True,True,True,both,3000.0
+top40-natr3h,DASHUSDT,False,True,False,False,neither traded,
+top40-natr3h,DEEPUSDT,False,True,False,True,new,500.0
+top40-natr3h,DEXEUSDT,False,True,False,False,neither traded,
+top40-natr3h,DIAUSDT,False,True,False,False,neither traded,
+top40-natr3h,DODOXUSDT,True,True,True,True,both,1500.0
+top40-natr3h,DOGSUSDT,False,True,False,True,new,2000.0
+top40-natr3h,DOLOUSDT,False,True,False,False,neither traded,
+top40-natr3h,DOODUSDT,False,True,False,True,new,3500.0
+top40-natr3h,DOTUSDT,False,True,False,False,neither traded,
+top40-natr3h,DRIFTUSDT,False,True,False,False,neither traded,
+top40-natr3h,DUSKUSDT,True,True,False,True,new,1000.0
+top40-natr3h,DYMUSDT,False,True,False,False,neither traded,
+top40-natr3h,EDENUSDT,False,True,False,False,neither traded,
+top40-natr3h,EDUUSDT,False,True,False,True,new,1000.0
+top40-natr3h,EIGENUSDT,False,True,False,True,new,2000.0
+top40-natr3h,ENAUSDT,False,True,False,False,neither traded,
+top40-natr3h,ENJUSDT,False,True,False,False,neither traded,
+top40-natr3h,ENSOUSDT,False,True,False,False,neither traded,1500.0
+top40-natr3h,EPICUSDT,True,True,True,True,both,2000.0
+top40-natr3h,ERAUSDT,True,True,True,True,both,500.0
+top40-natr3h,ESPORTSUSDT,True,True,True,True,both,1000.0
+top40-natr3h,ETHFIUSDT,False,True,False,True,new,1500.0
+top40-natr3h,ETHWUSDT,False,True,False,False,neither traded,
+top40-natr3h,EULUSDT,False,True,False,False,neither traded,
+top40-natr3h,EVAAUSDT,True,True,True,True,both,1500.0
+top40-natr3h,FARTCOINUSDT,False,True,False,False,neither traded,
+top40-natr3h,FETUSDT,False,True,False,False,neither traded,
+top40-natr3h,FFUSDT,False,True,False,True,new,1000.0
+top40-natr3h,FHEUSDT,False,True,False,True,new,2000.0
+top40-natr3h,FILUSDT,False,True,False,False,neither traded,
+top40-natr3h,FLOCKUSDT,False,True,False,True,new,1500.0
+top40-natr3h,FLUIDUSDT,False,True,False,True,new,2000.0
+top40-natr3h,FOLKSUSDT,True,True,True,True,both,3000.0
+top40-natr3h,FORMUSDT,False,True,False,False,neither traded,
+top40-natr3h,FUSDT,False,True,False,True,new,2000.0
+top40-natr3h,GASUSDT,False,True,False,False,neither traded,
+top40-natr3h,GLMUSDT,False,True,False,False,neither traded,
+top40-natr3h,GMTUSDT,False,True,False,False,neither traded,
+top40-natr3h,GMXUSDT,False,True,False,False,neither traded,
+top40-natr3h,GOATUSDT,False,True,False,True,new,500.0
+top40-natr3h,GPSUSDT,False,True,False,False,neither traded,
+top40-natr3h,GRASSUSDT,False,True,False,True,new,1000.0
+top40-natr3h,GRIFFAINUSDT,False,True,False,True,new,500.0
+top40-natr3h,GRTUSDT,False,True,False,False,neither traded,
+top40-natr3h,GTCUSDT,True,True,True,True,both,1500.0
+top40-natr3h,GUNUSDT,False,True,False,True,new,1500.0
+top40-natr3h,GUSDT,True,True,True,True,both,500.0
+top40-natr3h,HAEDALUSDT,True,True,True,True,both,500.0
+top40-natr3h,HANAUSDT,True,True,True,True,both,1000.0
+top40-natr3h,HBARUSDT,False,True,False,False,neither traded,
+top40-natr3h,HEIUSDT,False,True,False,True,new,500.0
+top40-natr3h,HEMIUSDT,False,True,False,True,new,2000.0
+top40-natr3h,HIVEUSDT,False,True,False,False,neither traded,
+top40-natr3h,HMSTRUSDT,True,True,False,False,neither traded,
+top40-natr3h,HOLOUSDT,False,True,False,True,new,500.0
+top40-natr3h,HOTUSDT,True,True,True,True,both,2500.0
+top40-natr3h,HUMAUSDT,False,True,False,True,new,3000.0
+top40-natr3h,HUSDT,False,True,False,True,new,500.0
+top40-natr3h,HYPERUSDT,False,True,False,False,neither traded,
+top40-natr3h,HYPEUSDT,False,True,False,True,new,1500.0
+top40-natr3h,ICNTUSDT,True,True,True,True,both,3000.0
+top40-natr3h,ICPUSDT,False,True,False,False,neither traded,
+top40-natr3h,IDOLUSDT,True,True,True,True,both,4500.0
+top40-natr3h,IDUSDT,False,True,False,True,new,3500.0
+top40-natr3h,IMXUSDT,False,True,False,False,neither traded,
+top40-natr3h,INITUSDT,True,True,True,True,both,1500.0
+top40-natr3h,INJUSDT,False,True,False,False,neither traded,
+top40-natr3h,INUSDT,False,True,False,True,new,2000.0
+top40-natr3h,IOSTUSDT,False,True,False,True,new,1000.0
+top40-natr3h,IOTXUSDT,False,True,False,True,new,1000.0
+top40-natr3h,IOUSDT,False,True,False,False,neither traded,
+top40-natr3h,IRYSUSDT,True,True,True,True,both,2000.0
+top40-natr3h,JASMYUSDT,False,True,False,True,new,500.0
+top40-natr3h,JCTUSDT,True,True,True,True,both,2000.0
+top40-natr3h,JOEUSDT,False,True,False,True,new,500.0
+top40-natr3h,JUPUSDT,False,True,False,False,neither traded,
+top40-natr3h,KAIAUSDT,False,True,False,False,neither traded,
+top40-natr3h,KASUSDT,False,True,False,True,new,500.0
+top40-natr3h,KERNELUSDT,False,True,False,True,new,1000.0
+top40-natr3h,KGENUSDT,False,True,False,True,new,1500.0
+top40-natr3h,KITEUSDT,False,True,False,False,neither traded,
+top40-natr3h,KMNOUSDT,False,True,False,True,new,1500.0
+top40-natr3h,KOMAUSDT,True,True,True,True,both,4500.0
+top40-natr3h,LABUSDT,True,True,False,True,new,2500.0
+top40-natr3h,LAUSDT,False,True,False,True,new,1500.0
+top40-natr3h,LDOUSDT,False,True,False,False,neither traded,
+top40-natr3h,LIGHTUSDT,True,True,True,True,both,2000.0
+top40-natr3h,LISTAUSDT,False,True,False,False,neither traded,
+top40-natr3h,LSKUSDT,False,True,False,True,new,2000.0
+top40-natr3h,LUMIAUSDT,False,True,False,True,new,4500.0
+top40-natr3h,LUNA2USDT,False,True,False,True,new,500.0
+top40-natr3h,LYNUSDT,True,True,True,True,both,2500.0
+top40-natr3h,MAGICUSDT,False,True,False,True,new,2500.0
+top40-natr3h,MANAUSDT,False,True,False,True,new,500.0
+top40-natr3h,MANTAUSDT,False,True,False,False,neither traded,
+top40-natr3h,MASKUSDT,False,True,False,True,new,500.0
+top40-natr3h,MAVIAUSDT,False,True,False,True,new,500.0
+top40-natr3h,MAVUSDT,False,True,False,False,neither traded,
+top40-natr3h,MELANIAUSDT,False,True,False,True,new,2000.0
+top40-natr3h,MERLUSDT,False,True,False,False,neither traded,
+top40-natr3h,METISUSDT,False,True,False,True,new,500.0
+top40-natr3h,METUSDT,False,True,False,True,new,500.0
+top40-natr3h,MEWUSDT,False,True,False,True,new,500.0
+top40-natr3h,MINAUSDT,False,True,False,False,neither traded,
+top40-natr3h,MIRAUSDT,False,True,False,False,neither traded,
+top40-natr3h,MITOUSDT,True,True,True,True,both,500.0
+top40-natr3h,MMTUSDT,False,True,False,False,neither traded,
+top40-natr3h,MOCAUSDT,False,True,False,True,new,1000.0
+top40-natr3h,MONUSDT,False,True,False,False,neither traded,
+top40-natr3h,MOODENGUSDT,False,True,False,True,new,1000.0
+top40-natr3h,MORPHOUSDT,False,True,False,False,neither traded,500.0
+top40-natr3h,MOVRUSDT,True,True,True,True,both,2500.0
+top40-natr3h,MTLUSDT,False,True,False,True,new,2000.0
+top40-natr3h,MUBARAKUSDT,False,True,False,True,new,1000.0
+top40-natr3h,MUSDT,False,True,False,True,new,1000.0
+top40-natr3h,MYXUSDT,False,True,False,True,new,500.0
+top40-natr3h,NAORISUSDT,False,True,False,True,new,1000.0
+top40-natr3h,NEARUSDT,False,True,False,False,neither traded,
+top40-natr3h,NEIROUSDT,False,True,False,True,new,2000.0
+top40-natr3h,NEWTUSDT,False,True,False,True,new,500.0
+top40-natr3h,NIGHTUSDT,False,True,False,False,neither traded,
+top40-natr3h,NILUSDT,True,True,True,True,both,500.0
+top40-natr3h,NMRUSDT,False,True,False,True,new,2000.0
+top40-natr3h,NOMUSDT,True,True,False,False,neither traded,
+top40-natr3h,NXPCUSDT,False,True,False,True,new,1000.0
+top40-natr3h,OGNUSDT,False,True,False,True,new,1500.0
+top40-natr3h,ONDOUSDT,False,True,False,False,neither traded,
+top40-natr3h,ONEUSDT,True,True,True,True,both,1500.0
+top40-natr3h,ONUSDT,True,True,True,True,both,3500.0
+top40-natr3h,OPENUSDT,False,True,False,False,neither traded,
+top40-natr3h,OPUSDT,False,True,False,False,neither traded,
+top40-natr3h,ORCAUSDT,False,True,False,True,new,1000.0
+top40-natr3h,ORDERUSDT,False,True,False,True,new,2500.0
+top40-natr3h,PARTIUSDT,True,True,True,True,both,3500.0
+top40-natr3h,PENGUUSDT,False,True,False,False,neither traded,
+top40-natr3h,PEOPLEUSDT,False,True,False,False,neither traded,
+top40-natr3h,PHAUSDT,False,True,False,True,new,1500.0
+top40-natr3h,PIEVERSEUSDT,False,True,False,True,new,1500.0
+top40-natr3h,PIPPINUSDT,False,True,False,False,neither traded,
+top40-natr3h,PLAYUSDT,True,True,False,True,new,2000.0
+top40-natr3h,PLUMEUSDT,False,True,False,True,new,2500.0
+top40-natr3h,PNUTUSDT,False,True,False,False,neither traded,
+top40-natr3h,POLUSDT,False,True,False,True,new,2000.0
+top40-natr3h,POLYXUSDT,False,True,False,True,new,500.0
+top40-natr3h,PORTALUSDT,False,True,False,False,neither traded,
+top40-natr3h,POWERUSDT,False,True,False,True,new,1000.0
+top40-natr3h,POWRUSDT,False,True,False,True,new,2000.0
+top40-natr3h,PROMUSDT,True,True,True,True,both,2500.0
+top40-natr3h,PROVEUSDT,False,True,False,False,neither traded,
+top40-natr3h,PTBUSDT,True,True,True,True,both,2500.0
+top40-natr3h,PUMPUSDT,False,True,False,True,new,2000.0
+top40-natr3h,PUNDIXUSDT,False,True,False,True,new,500.0
+top40-natr3h,PYTHUSDT,False,True,False,True,new,2500.0
+top40-natr3h,QNTUSDT,False,True,False,False,neither traded,
+top40-natr3h,QUSDT,True,True,True,True,both,4000.0
+top40-natr3h,RAREUSDT,False,True,False,True,new,1000.0
+top40-natr3h,RAYSOLUSDT,False,True,False,False,neither traded,
+top40-natr3h,RECALLUSDT,False,True,False,True,new,2000.0
+top40-natr3h,REDUSDT,False,True,False,True,new,500.0
+top40-natr3h,RENDERUSDT,False,True,False,False,neither traded,
+top40-natr3h,RESOLVUSDT,False,True,False,False,neither traded,
+top40-natr3h,REZUSDT,False,True,False,True,new,5000.0
+top40-natr3h,RIVERUSDT,False,True,False,True,new,2000.0
+top40-natr3h,RLCUSDT,False,True,False,True,new,1000.0
+top40-natr3h,RONINUSDT,False,True,False,False,neither traded,
+top40-natr3h,ROSEUSDT,False,True,False,False,neither traded,
+top40-natr3h,RSRUSDT,False,True,False,True,new,500.0
+top40-natr3h,RUNEUSDT,False,True,False,True,new,3000.0
+top40-natr3h,RVNUSDT,False,True,False,False,neither traded,
+top40-natr3h,SAFEUSDT,False,True,False,True,new,500.0
+top40-natr3h,SAGAUSDT,False,True,False,False,neither traded,
+top40-natr3h,SAHARAUSDT,False,True,False,False,neither traded,
+top40-natr3h,SANDUSDT,False,True,False,True,new,2000.0
+top40-natr3h,SANTOSUSDT,False,True,False,True,new,1000.0
+top40-natr3h,SCRUSDT,False,True,False,True,new,500.0
+top40-natr3h,SENTUSDT,False,True,False,False,neither traded,
+top40-natr3h,SHELLUSDT,False,True,False,False,neither traded,
+top40-natr3h,SIGNUSDT,False,True,False,True,new,2000.0
+top40-natr3h,SIRENUSDT,True,True,True,True,both,5000.0
+top40-natr3h,SKLUSDT,False,True,False,True,new,500.0
+top40-natr3h,SKYAIUSDT,False,True,False,True,new,500.0
+top40-natr3h,SKYUSDT,False,True,False,False,neither traded,
+top40-natr3h,SLPUSDT,False,True,False,True,new,2500.0
+top40-natr3h,SOLVUSDT,True,True,False,True,new,2500.0
+top40-natr3h,SOMIUSDT,False,True,False,False,neither traded,
+top40-natr3h,SONICUSDT,False,True,False,False,neither traded,
+top40-natr3h,SOONUSDT,False,True,False,False,neither traded,
+top40-natr3h,SOPHUSDT,True,True,False,True,new,1500.0
+top40-natr3h,SPELLUSDT,False,True,False,False,neither traded,
+top40-natr3h,SPKUSDT,False,True,False,True,new,500.0
+top40-natr3h,SPXUSDT,False,True,False,True,new,500.0
+top40-natr3h,SQDUSDT,False,True,False,False,neither traded,
+top40-natr3h,SSVUSDT,False,True,False,False,neither traded,1000.0
+top40-natr3h,STABLEUSDT,False,True,False,False,neither traded,
+top40-natr3h,STBLUSDT,False,True,False,True,new,3500.0
+top40-natr3h,STEEMUSDT,False,True,False,True,new,1000.0
+top40-natr3h,STOUSDT,False,True,False,True,new,1000.0
+top40-natr3h,STRKUSDT,False,True,False,True,new,500.0
+top40-natr3h,STXUSDT,False,True,False,True,new,500.0
+top40-natr3h,SUNUSDT,False,True,False,False,neither traded,
+top40-natr3h,SUPERUSDT,False,True,False,True,new,500.0
+top40-natr3h,SUSDT,False,True,False,True,new,1000.0
+top40-natr3h,SWARMSUSDT,False,True,False,True,new,2000.0
+top40-natr3h,SXTUSDT,False,True,False,True,new,1000.0
+top40-natr3h,SYNUSDT,False,True,False,True,new,1500.0
+top40-natr3h,SYRUPUSDT,False,True,False,False,neither traded,
+top40-natr3h,TACUSDT,False,True,False,True,new,1500.0
+top40-natr3h,TAGUSDT,True,True,True,True,both,2000.0
+top40-natr3h,TAIKOUSDT,False,True,False,True,new,2000.0
+top40-natr3h,TAKEUSDT,False,True,False,True,new,500.0
+top40-natr3h,TAUSDT,True,True,True,True,both,3000.0
+top40-natr3h,THETAUSDT,False,True,False,False,neither traded,
+top40-natr3h,THEUSDT,True,True,True,True,both,2000.0
+top40-natr3h,TIAUSDT,False,True,False,True,new,2000.0
+top40-natr3h,TLMUSDT,True,True,True,True,both,500.0
+top40-natr3h,TNSRUSDT,False,True,False,False,neither traded,
+top40-natr3h,TOSHIUSDT,False,True,False,True,new,1000.0
+top40-natr3h,TOWNSUSDT,True,True,True,True,both,1000.0
+top40-natr3h,TRADOORUSDT,False,True,False,True,new,500.0
+top40-natr3h,TREEUSDT,False,True,False,False,neither traded,
+top40-natr3h,TRUMPUSDT,False,True,False,True,new,500.0
+top40-natr3h,TRUSTUSDT,False,True,False,True,new,3500.0
+top40-natr3h,TRUTHUSDT,True,True,True,True,both,2500.0
+top40-natr3h,TRXUSDT,False,True,False,True,new,1000.0
+top40-natr3h,TSTUSDT,True,True,True,True,both,1000.0
+top40-natr3h,TURTLEUSDT,False,True,False,True,new,2000.0
+top40-natr3h,TUSDT,False,True,False,True,new,1000.0
+top40-natr3h,TUTUSDT,False,True,False,False,neither traded,
+top40-natr3h,UAIUSDT,True,True,True,True,both,5000.0
+top40-natr3h,UBUSDT,False,True,False,True,new,500.0
+top40-natr3h,UNIUSDT,False,True,False,False,neither traded,
+top40-natr3h,USELESSUSDT,False,True,False,True,new,1000.0
+top40-natr3h,USTCUSDT,False,True,False,True,new,1500.0
+top40-natr3h,USUALUSDT,False,True,False,True,new,500.0
+top40-natr3h,VANAUSDT,False,True,False,True,new,1000.0
+top40-natr3h,VELODROMEUSDT,False,True,False,False,neither traded,
+top40-natr3h,VELVETUSDT,True,True,False,True,new,1500.0
+top40-natr3h,VTHOUSDT,False,True,False,True,new,2000.0
+top40-natr3h,VVVUSDT,False,True,False,True,new,2000.0
+top40-natr3h,WALUSDT,False,True,False,True,new,1500.0
+top40-natr3h,WAXPUSDT,False,True,False,True,new,1000.0
+top40-natr3h,WCTUSDT,False,True,False,True,new,2500.0
+top40-natr3h,WETUSDT,False,True,False,False,neither traded,
+top40-natr3h,WLDUSDT,False,True,False,False,neither traded,
+top40-natr3h,WLFIUSDT,False,True,False,False,neither traded,
+top40-natr3h,WOOUSDT,False,True,False,True,new,1000.0
+top40-natr3h,WUSDT,False,True,False,True,new,2000.0
+top40-natr3h,XAIUSDT,False,True,False,False,neither traded,
+top40-natr3h,XANUSDT,True,True,True,True,both,2000.0
+top40-natr3h,XMRUSDT,False,True,False,True,new,2000.0
+top40-natr3h,XNYUSDT,True,True,True,True,both,1500.0
+top40-natr3h,XPINUSDT,True,True,True,True,both,2000.0
+top40-natr3h,XPLUSDT,False,True,False,False,neither traded,
+top40-natr3h,XTZUSDT,False,True,False,True,new,500.0
+top40-natr3h,YBUSDT,False,True,False,True,new,1000.0
+top40-natr3h,YFIUSDT,False,True,False,False,neither traded,
+top40-natr3h,YGGUSDT,False,True,False,False,neither traded,
+top40-natr3h,ZBTUSDT,False,True,False,True,new,2500.0
+top40-natr3h,ZECUSDT,False,True,False,True,new,1000.0
+top40-natr3h,ZEREBROUSDT,True,True,True,True,both,500.0
+top40-natr3h,ZETAUSDT,False,True,False,False,neither traded,
+top40-natr3h,ZILUSDT,True,True,False,True,new,1000.0
+top40-natr3h,ZKCUSDT,False,True,False,False,neither traded,
+top40-natr3h,ZKUSDT,False,True,False,True,new,500.0
+top40-natr3h,ZORAUSDT,False,True,False,True,new,1000.0
+top40-natr3h,ZROUSDT,False,True,False,True,new,1000.0
+top40-natr3h,币安人生USDT,False,True,False,False,neither traded,
+top20-natr1h,0GUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,1000CATUSDT,False,True,False,False,neither traded,
+top20-natr1h,1000LUNCUSDT,False,True,False,True,new,2000.0
+top20-natr1h,1000PEPEUSDT,False,True,False,True,new,2000.0
+top20-natr1h,1000RATSUSDT,True,True,True,True,both,2000.0
+top20-natr1h,1000XECUSDT,False,True,False,True,new,500.0
+top20-natr1h,2ZUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,4USDT,True,True,True,False,dropped,500.0
+top20-natr1h,AAVEUSDT,False,True,False,False,neither traded,
+top20-natr1h,ACEUSDT,False,True,False,True,new,1000.0
+top20-natr1h,ACTUSDT,True,True,False,True,new,4500.0
+top20-natr1h,AEROUSDT,False,True,False,False,neither traded,
+top20-natr1h,AGLDUSDT,False,True,False,False,neither traded,2500.0
+top20-natr1h,AGTUSDT,True,True,True,True,both,3000.0
+top20-natr1h,AINUSDT,True,True,True,True,both,4000.0
+top20-natr1h,AIOTUSDT,True,True,False,True,new,2500.0
+top20-natr1h,AIOUSDT,False,True,False,True,new,4000.0
+top20-natr1h,AKEUSDT,True,True,True,True,both,3000.0
+top20-natr1h,AKTUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,ALCHUSDT,False,True,False,False,neither traded,
+top20-natr1h,ALLOUSDT,False,True,False,False,neither traded,
+top20-natr1h,ALPINEUSDT,False,True,False,True,new,1000.0
+top20-natr1h,ALTUSDT,False,True,False,True,new,3500.0
+top20-natr1h,ANIMEUSDT,False,True,False,True,new,2000.0
+top20-natr1h,ANKRUSDT,False,True,False,False,neither traded,
+top20-natr1h,APEUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,APRUSDT,True,True,True,True,both,500.0
+top20-natr1h,ARBUSDT,False,True,False,True,new,500.0
+top20-natr1h,ARCUSDT,True,True,True,True,both,2000.0
+top20-natr1h,ARIAUSDT,True,True,True,True,both,3000.0
+top20-natr1h,ARKMUSDT,False,True,False,True,new,1000.0
+top20-natr1h,ARKUSDT,False,True,False,True,new,2500.0
+top20-natr1h,ASTRUSDT,False,True,False,True,new,500.0
+top20-natr1h,ATHUSDT,False,True,False,False,neither traded,
+top20-natr1h,ATUSDT,False,True,False,True,new,2500.0
+top20-natr1h,AUCTIONUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,AUSDT,False,True,False,True,new,1000.0
+top20-natr1h,AVAAIUSDT,False,True,False,True,new,2000.0
+top20-natr1h,AVAUSDT,True,True,False,True,new,1500.0
+top20-natr1h,AVAXUSDT,False,True,False,False,neither traded,
+top20-natr1h,AVNTUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,AWEUSDT,False,True,False,True,new,500.0
+top20-natr1h,AXLUSDT,False,True,False,True,new,1000.0
+top20-natr1h,B2USDT,False,True,False,True,new,1000.0
+top20-natr1h,BABYUSDT,False,True,False,True,new,500.0
+top20-natr1h,BANANAS31USDT,False,True,False,True,new,3000.0
+top20-natr1h,BANKUSDT,False,True,False,True,new,500.0
+top20-natr1h,BARDUSDT,False,True,False,True,new,2000.0
+top20-natr1h,BASUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,BATUSDT,False,True,False,True,new,2000.0
+top20-natr1h,BBUSDT,False,True,False,False,neither traded,
+top20-natr1h,BEAMXUSDT,False,True,False,True,new,1000.0
+top20-natr1h,BEATUSDT,True,True,False,True,new,3000.0
+top20-natr1h,BERAUSDT,False,True,False,False,neither traded,
+top20-natr1h,BICOUSDT,False,True,False,False,neither traded,
+top20-natr1h,BIGTIMEUSDT,False,True,False,False,neither traded,
+top20-natr1h,BIOUSDT,False,True,False,True,new,2000.0
+top20-natr1h,BLESSUSDT,True,True,True,True,both,1500.0
+top20-natr1h,BLUAIUSDT,True,True,True,True,both,3000.0
+top20-natr1h,BLURUSDT,False,True,False,True,new,2000.0
+top20-natr1h,BMTUSDT,False,True,False,True,new,3000.0
+top20-natr1h,BROCCOLI714USDT,False,True,False,False,neither traded,
+top20-natr1h,BROCCOLIF3BUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,BRUSDT,True,True,True,True,both,1000.0
+top20-natr1h,BTRUSDT,True,True,True,True,both,2000.0
+top20-natr1h,BULLAUSDT,True,True,True,True,both,3500.0
+top20-natr1h,BUSDT,True,True,False,False,neither traded,1000.0
+top20-natr1h,C98USDT,False,True,False,False,neither traded,
+top20-natr1h,CARVUSDT,False,True,False,True,new,2000.0
+top20-natr1h,CCUSDT,False,True,False,True,new,500.0
+top20-natr1h,CELRUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,CETUSUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,CGPTUSDT,False,True,False,False,neither traded,
+top20-natr1h,CHILLGUYUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,CKBUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,CLANKERUSDT,False,True,False,True,new,2000.0
+top20-natr1h,CLOUSDT,True,True,False,True,new,1500.0
+top20-natr1h,COAIUSDT,False,True,False,False,neither traded,
+top20-natr1h,COMPUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,COOKIEUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,COTIUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,COWUSDT,False,True,False,True,new,1500.0
+top20-natr1h,CROSSUSDT,True,True,True,True,both,1000.0
+top20-natr1h,CRVUSDT,False,True,False,False,neither traded,
+top20-natr1h,CTKUSDT,False,True,False,True,new,3000.0
+top20-natr1h,CTSIUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,CUSDT,False,True,False,True,new,500.0
+top20-natr1h,CVCUSDT,False,True,False,True,new,500.0
+top20-natr1h,CVXUSDT,False,True,False,True,new,1000.0
+top20-natr1h,CYBERUSDT,True,True,True,True,both,3000.0
+top20-natr1h,DASHUSDT,False,True,False,False,neither traded,
+top20-natr1h,DEEPUSDT,False,True,False,True,new,500.0
+top20-natr1h,DEXEUSDT,False,True,False,False,neither traded,
+top20-natr1h,DIAUSDT,False,True,False,False,neither traded,
+top20-natr1h,DODOXUSDT,True,True,True,True,both,1500.0
+top20-natr1h,DOGSUSDT,False,True,False,True,new,2000.0
+top20-natr1h,DOODUSDT,False,True,False,True,new,3500.0
+top20-natr1h,DRIFTUSDT,False,True,False,False,neither traded,
+top20-natr1h,DUSKUSDT,True,True,False,True,new,1000.0
+top20-natr1h,DYMUSDT,False,True,False,False,neither traded,
+top20-natr1h,EDENUSDT,False,True,False,False,neither traded,
+top20-natr1h,EDUUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,EIGENUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,ENAUSDT,False,True,False,False,neither traded,
+top20-natr1h,ENJUSDT,False,True,False,False,neither traded,
+top20-natr1h,ENSOUSDT,False,True,False,True,new,1500.0
+top20-natr1h,EPICUSDT,True,True,True,True,both,2000.0
+top20-natr1h,ERAUSDT,True,True,True,True,both,500.0
+top20-natr1h,ESPORTSUSDT,True,True,True,True,both,1000.0
+top20-natr1h,ETHWUSDT,False,True,False,False,neither traded,
+top20-natr1h,EULUSDT,False,True,False,False,neither traded,
+top20-natr1h,EVAAUSDT,True,True,True,True,both,1500.0
+top20-natr1h,FARTCOINUSDT,False,True,False,False,neither traded,
+top20-natr1h,FETUSDT,False,True,False,False,neither traded,
+top20-natr1h,FFUSDT,False,True,False,True,new,1000.0
+top20-natr1h,FHEUSDT,False,True,False,True,new,2000.0
+top20-natr1h,FILUSDT,False,True,False,False,neither traded,
+top20-natr1h,FLOCKUSDT,False,True,False,True,new,1500.0
+top20-natr1h,FLUIDUSDT,False,True,False,True,new,2000.0
+top20-natr1h,FLUXUSDT,False,True,False,False,neither traded,
+top20-natr1h,FOLKSUSDT,True,True,True,True,both,3000.0
+top20-natr1h,FORMUSDT,False,True,False,False,neither traded,
+top20-natr1h,FUSDT,False,True,False,True,new,2000.0
+top20-natr1h,GASUSDT,False,True,False,False,neither traded,
+top20-natr1h,GMTUSDT,False,True,False,False,neither traded,
+top20-natr1h,GMXUSDT,False,True,False,False,neither traded,
+top20-natr1h,GOATUSDT,False,True,False,True,new,500.0
+top20-natr1h,GPSUSDT,False,True,False,False,neither traded,
+top20-natr1h,GRASSUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,GRIFFAINUSDT,False,True,False,True,new,500.0
+top20-natr1h,GTCUSDT,True,True,True,True,both,1500.0
+top20-natr1h,GUNUSDT,False,True,False,True,new,1500.0
+top20-natr1h,GUSDT,True,True,True,True,both,500.0
+top20-natr1h,HAEDALUSDT,True,True,True,True,both,500.0
+top20-natr1h,HANAUSDT,True,True,True,True,both,1000.0
+top20-natr1h,HEIUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,HEMIUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,HMSTRUSDT,True,True,False,False,neither traded,
+top20-natr1h,HOLOUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,HOTUSDT,True,True,True,True,both,2500.0
+top20-natr1h,HUMAUSDT,False,True,False,True,new,3000.0
+top20-natr1h,HUSDT,False,True,False,True,new,500.0
+top20-natr1h,HYPERUSDT,False,True,False,False,neither traded,
+top20-natr1h,HYPEUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,ICNTUSDT,True,True,True,True,both,3000.0
+top20-natr1h,ICPUSDT,False,True,False,False,neither traded,
+top20-natr1h,IDOLUSDT,True,True,True,True,both,4500.0
+top20-natr1h,IDUSDT,False,True,False,True,new,3500.0
+top20-natr1h,IMXUSDT,False,True,False,False,neither traded,
+top20-natr1h,INITUSDT,True,True,True,True,both,1500.0
+top20-natr1h,INJUSDT,False,True,False,False,neither traded,
+top20-natr1h,INUSDT,False,True,False,True,new,2000.0
+top20-natr1h,IOSTUSDT,False,True,False,True,new,1000.0
+top20-natr1h,IOTXUSDT,False,True,False,True,new,1000.0
+top20-natr1h,IOUSDT,False,True,False,False,neither traded,
+top20-natr1h,IRYSUSDT,True,True,True,True,both,2000.0
+top20-natr1h,JASMYUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,JCTUSDT,True,True,True,True,both,2000.0
+top20-natr1h,JOEUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,KAIAUSDT,False,True,False,False,neither traded,
+top20-natr1h,KERNELUSDT,False,True,False,True,new,1000.0
+top20-natr1h,KGENUSDT,False,True,False,True,new,1500.0
+top20-natr1h,KITEUSDT,False,True,False,False,neither traded,
+top20-natr1h,KMNOUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,KOMAUSDT,True,True,True,True,both,4500.0
+top20-natr1h,LABUSDT,True,True,False,False,neither traded,2500.0
+top20-natr1h,LAUSDT,False,True,False,False,neither traded,1500.0
+top20-natr1h,LDOUSDT,False,True,False,False,neither traded,
+top20-natr1h,LIGHTUSDT,True,True,True,True,both,2000.0
+top20-natr1h,LSKUSDT,False,True,False,True,new,2000.0
+top20-natr1h,LUMIAUSDT,False,True,False,True,new,4500.0
+top20-natr1h,LUNA2USDT,False,True,False,True,new,500.0
+top20-natr1h,LYNUSDT,True,True,True,True,both,2500.0
+top20-natr1h,MAGICUSDT,False,True,False,False,neither traded,2500.0
+top20-natr1h,MANAUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,MANTAUSDT,False,True,False,False,neither traded,
+top20-natr1h,MASKUSDT,False,True,False,True,new,500.0
+top20-natr1h,MAVIAUSDT,False,True,False,True,new,500.0
+top20-natr1h,MAVUSDT,False,True,False,False,neither traded,
+top20-natr1h,MELANIAUSDT,False,True,False,True,new,2000.0
+top20-natr1h,MERLUSDT,False,True,False,False,neither traded,
+top20-natr1h,METISUSDT,False,True,False,True,new,500.0
+top20-natr1h,METUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,MEWUSDT,False,True,False,True,new,500.0
+top20-natr1h,MITOUSDT,True,True,True,False,dropped,500.0
+top20-natr1h,MMTUSDT,False,True,False,False,neither traded,
+top20-natr1h,MOCAUSDT,False,True,False,True,new,1000.0
+top20-natr1h,MONUSDT,False,True,False,False,neither traded,
+top20-natr1h,MOODENGUSDT,False,True,False,True,new,1000.0
+top20-natr1h,MORPHOUSDT,False,True,False,True,new,500.0
+top20-natr1h,MOVEUSDT,False,True,False,False,neither traded,
+top20-natr1h,MOVRUSDT,True,True,True,True,both,2500.0
+top20-natr1h,MTLUSDT,False,True,False,True,new,2000.0
+top20-natr1h,MUBARAKUSDT,False,True,False,True,new,1000.0
+top20-natr1h,MUSDT,False,True,False,True,new,1000.0
+top20-natr1h,MYXUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,NAORISUSDT,False,True,False,True,new,1000.0
+top20-natr1h,NEARUSDT,False,True,False,False,neither traded,
+top20-natr1h,NEIROUSDT,False,True,False,True,new,2000.0
+top20-natr1h,NEWTUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,NIGHTUSDT,False,True,False,False,neither traded,
+top20-natr1h,NILUSDT,True,True,True,True,both,500.0
+top20-natr1h,NMRUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,NOMUSDT,True,True,False,False,neither traded,
+top20-natr1h,NXPCUSDT,False,True,False,True,new,1000.0
+top20-natr1h,OGNUSDT,False,True,False,True,new,1500.0
+top20-natr1h,ONDOUSDT,False,True,False,False,neither traded,
+top20-natr1h,ONEUSDT,True,True,True,True,both,1500.0
+top20-natr1h,ONUSDT,True,True,True,True,both,3500.0
+top20-natr1h,OPENUSDT,False,True,False,False,neither traded,
+top20-natr1h,OPUSDT,False,True,False,False,neither traded,
+top20-natr1h,ORCAUSDT,False,True,False,True,new,1000.0
+top20-natr1h,ORDERUSDT,False,True,False,True,new,2500.0
+top20-natr1h,PARTIUSDT,True,True,True,True,both,3500.0
+top20-natr1h,PHAUSDT,False,True,False,True,new,1500.0
+top20-natr1h,PIEVERSEUSDT,False,True,False,True,new,1500.0
+top20-natr1h,PIPPINUSDT,False,True,False,False,neither traded,
+top20-natr1h,PLAYUSDT,True,True,False,True,new,2000.0
+top20-natr1h,PLUMEUSDT,False,True,False,False,neither traded,2500.0
+top20-natr1h,PNUTUSDT,False,True,False,False,neither traded,
+top20-natr1h,POLUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,POLYXUSDT,False,True,False,True,new,500.0
+top20-natr1h,PORTALUSDT,False,True,False,False,neither traded,
+top20-natr1h,POWERUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,POWRUSDT,False,True,False,True,new,2000.0
+top20-natr1h,PROMUSDT,True,True,True,True,both,2500.0
+top20-natr1h,PROVEUSDT,False,True,False,False,neither traded,
+top20-natr1h,PTBUSDT,True,True,True,True,both,2500.0
+top20-natr1h,PUMPUSDT,False,True,False,True,new,2000.0
+top20-natr1h,PUNDIXUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,PYTHUSDT,False,True,False,False,neither traded,2500.0
+top20-natr1h,QNTUSDT,False,True,False,False,neither traded,
+top20-natr1h,QUSDT,True,True,True,True,both,4000.0
+top20-natr1h,RAREUSDT,False,True,False,True,new,1000.0
+top20-natr1h,RECALLUSDT,False,True,False,True,new,2000.0
+top20-natr1h,REDUSDT,False,True,False,True,new,500.0
+top20-natr1h,REZUSDT,False,True,False,True,new,5000.0
+top20-natr1h,RIVERUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,RLCUSDT,False,True,False,True,new,1000.0
+top20-natr1h,RONINUSDT,False,True,False,False,neither traded,
+top20-natr1h,RSRUSDT,False,True,False,True,new,500.0
+top20-natr1h,RUNEUSDT,False,True,False,True,new,3000.0
+top20-natr1h,RVNUSDT,False,True,False,False,neither traded,
+top20-natr1h,SAFEUSDT,False,True,False,True,new,500.0
+top20-natr1h,SAGAUSDT,False,True,False,False,neither traded,
+top20-natr1h,SAHARAUSDT,False,True,False,False,neither traded,
+top20-natr1h,SANDUSDT,False,True,False,True,new,2000.0
+top20-natr1h,SANTOSUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,SCRUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,SENTUSDT,False,True,False,False,neither traded,
+top20-natr1h,SHELLUSDT,False,True,False,False,neither traded,
+top20-natr1h,SIGNUSDT,False,True,False,True,new,2000.0
+top20-natr1h,SIRENUSDT,True,True,True,True,both,5000.0
+top20-natr1h,SKLUSDT,False,True,False,True,new,500.0
+top20-natr1h,SKYAIUSDT,False,True,False,True,new,500.0
+top20-natr1h,SKYUSDT,False,True,False,False,neither traded,
+top20-natr1h,SLPUSDT,False,True,False,True,new,2500.0
+top20-natr1h,SNXUSDT,False,True,False,True,new,1000.0
+top20-natr1h,SOLVUSDT,True,True,False,True,new,2500.0
+top20-natr1h,SONICUSDT,False,True,False,False,neither traded,
+top20-natr1h,SOONUSDT,False,True,False,False,neither traded,
+top20-natr1h,SOPHUSDT,True,True,False,True,new,1500.0
+top20-natr1h,SPKUSDT,False,True,False,True,new,500.0
+top20-natr1h,SPXUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,SQDUSDT,False,True,False,False,neither traded,
+top20-natr1h,SSVUSDT,False,True,False,True,new,1000.0
+top20-natr1h,STABLEUSDT,False,True,False,False,neither traded,
+top20-natr1h,STBLUSDT,False,True,False,True,new,3500.0
+top20-natr1h,STEEMUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,STOUSDT,False,True,False,True,new,1000.0
+top20-natr1h,STRKUSDT,False,True,False,True,new,500.0
+top20-natr1h,STXUSDT,False,True,False,True,new,500.0
+top20-natr1h,SUPERUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,SUSDT,False,True,False,True,new,1000.0
+top20-natr1h,SWARMSUSDT,False,True,False,True,new,2000.0
+top20-natr1h,SXTUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,SYNUSDT,False,True,False,True,new,1500.0
+top20-natr1h,SYRUPUSDT,False,True,False,False,neither traded,
+top20-natr1h,TACUSDT,False,True,False,True,new,1500.0
+top20-natr1h,TAGUSDT,True,True,True,True,both,2000.0
+top20-natr1h,TAIKOUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,TAKEUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,TAUSDT,True,True,True,True,both,3000.0
+top20-natr1h,THETAUSDT,False,True,False,False,neither traded,
+top20-natr1h,THEUSDT,True,True,True,True,both,2000.0
+top20-natr1h,TIAUSDT,False,True,False,True,new,2000.0
+top20-natr1h,TLMUSDT,True,True,True,True,both,500.0
+top20-natr1h,TOSHIUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,TOWNSUSDT,True,True,True,True,both,1000.0
+top20-natr1h,TRADOORUSDT,False,True,False,True,new,500.0
+top20-natr1h,TREEUSDT,False,True,False,False,neither traded,
+top20-natr1h,TRUMPUSDT,False,True,False,True,new,500.0
+top20-natr1h,TRUSTUSDT,False,True,False,True,new,3500.0
+top20-natr1h,TRUTHUSDT,True,True,True,True,both,2500.0
+top20-natr1h,TRXUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,TSTUSDT,True,True,True,True,both,1000.0
+top20-natr1h,TURTLEUSDT,False,True,False,True,new,2000.0
+top20-natr1h,TUSDT,False,True,False,True,new,1000.0
+top20-natr1h,TUTUSDT,False,True,False,False,neither traded,
+top20-natr1h,UAIUSDT,True,True,True,True,both,5000.0
+top20-natr1h,UBUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,UNIUSDT,False,True,False,False,neither traded,
+top20-natr1h,USELESSUSDT,False,True,False,True,new,1000.0
+top20-natr1h,USTCUSDT,False,True,False,True,new,1500.0
+top20-natr1h,USUALUSDT,False,True,False,False,neither traded,500.0
+top20-natr1h,VELODROMEUSDT,False,True,False,False,neither traded,
+top20-natr1h,VELVETUSDT,True,True,False,True,new,1500.0
+top20-natr1h,VTHOUSDT,False,True,False,True,new,2000.0
+top20-natr1h,VVVUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,WALUSDT,False,True,False,True,new,1500.0
+top20-natr1h,WAXPUSDT,False,True,False,True,new,1000.0
+top20-natr1h,WCTUSDT,False,True,False,True,new,2500.0
+top20-natr1h,WETUSDT,False,True,False,False,neither traded,
+top20-natr1h,WLDUSDT,False,True,False,False,neither traded,
+top20-natr1h,WLFIUSDT,False,True,False,False,neither traded,
+top20-natr1h,WOOUSDT,False,True,False,True,new,1000.0
+top20-natr1h,WUSDT,False,True,False,True,new,2000.0
+top20-natr1h,XAIUSDT,False,True,False,False,neither traded,
+top20-natr1h,XANUSDT,True,True,True,True,both,2000.0
+top20-natr1h,XMRUSDT,False,True,False,False,neither traded,2000.0
+top20-natr1h,XNYUSDT,True,True,True,True,both,1500.0
+top20-natr1h,XPINUSDT,True,True,True,True,both,2000.0
+top20-natr1h,XPLUSDT,False,True,False,False,neither traded,
+top20-natr1h,XTZUSDT,False,True,False,True,new,500.0
+top20-natr1h,YBUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,YFIUSDT,False,True,False,False,neither traded,
+top20-natr1h,YGGUSDT,False,True,False,False,neither traded,
+top20-natr1h,ZBTUSDT,False,True,False,True,new,2500.0
+top20-natr1h,ZECUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,ZEREBROUSDT,True,True,True,True,both,500.0
+top20-natr1h,ZETAUSDT,False,True,False,False,neither traded,
+top20-natr1h,ZILUSDT,True,True,False,True,new,1000.0
+top20-natr1h,ZKCUSDT,False,True,False,False,neither traded,
+top20-natr1h,ZKUSDT,False,True,False,True,new,500.0
+top20-natr1h,ZORAUSDT,False,True,False,True,new,1000.0
+top20-natr1h,ZROUSDT,False,True,False,False,neither traded,1000.0
+top20-natr1h,币安人生USDT,False,True,False,False,neither traded,
+top20-natr6h,1000CATUSDT,False,True,False,False,neither traded,
+top20-natr6h,1000PEPEUSDT,False,True,False,True,new,2000.0
+top20-natr6h,1000RATSUSDT,True,True,True,True,both,2000.0
+top20-natr6h,1000XECUSDT,False,True,False,True,new,500.0
+top20-natr6h,4USDT,True,True,True,True,both,500.0
+top20-natr6h,ACTUSDT,True,True,False,True,new,4500.0
+top20-natr6h,AGTUSDT,True,True,True,True,both,3000.0
+top20-natr6h,AINUSDT,True,True,True,True,both,4000.0
+top20-natr6h,AIOTUSDT,True,True,False,True,new,2500.0
+top20-natr6h,AIOUSDT,False,True,False,True,new,4000.0
+top20-natr6h,AKEUSDT,True,True,True,True,both,3000.0
+top20-natr6h,ALCHUSDT,False,True,False,False,neither traded,
+top20-natr6h,ALPINEUSDT,False,True,False,True,new,1000.0
+top20-natr6h,ALTUSDT,False,True,False,True,new,3500.0
+top20-natr6h,ANIMEUSDT,False,True,False,True,new,2000.0
+top20-natr6h,ANKRUSDT,False,True,False,False,neither traded,
+top20-natr6h,APRUSDT,True,True,True,True,both,500.0
+top20-natr6h,ARCUSDT,True,True,True,True,both,2000.0
+top20-natr6h,ARIAUSDT,True,True,True,True,both,3000.0
+top20-natr6h,ARKMUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,ARKUSDT,False,True,False,True,new,2500.0
+top20-natr6h,ATHUSDT,False,True,False,False,neither traded,
+top20-natr6h,ATUSDT,False,True,False,True,new,2500.0
+top20-natr6h,AUSDT,False,True,False,True,new,1000.0
+top20-natr6h,AVAAIUSDT,False,True,False,True,new,2000.0
+top20-natr6h,AVAUSDT,True,True,False,True,new,1500.0
+top20-natr6h,AWEUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,AXLUSDT,False,True,False,True,new,1000.0
+top20-natr6h,B2USDT,False,True,False,True,new,1000.0
+top20-natr6h,BABYUSDT,False,True,False,True,new,500.0
+top20-natr6h,BANANAS31USDT,False,True,False,False,neither traded,3000.0
+top20-natr6h,BANKUSDT,False,True,False,True,new,500.0
+top20-natr6h,BARDUSDT,False,True,False,True,new,2000.0
+top20-natr6h,BATUSDT,False,True,False,True,new,2000.0
+top20-natr6h,BEAMXUSDT,False,True,False,True,new,1000.0
+top20-natr6h,BEATUSDT,True,True,False,True,new,3000.0
+top20-natr6h,BERAUSDT,False,True,False,False,neither traded,
+top20-natr6h,BICOUSDT,False,True,False,False,neither traded,
+top20-natr6h,BIGTIMEUSDT,False,True,False,False,neither traded,
+top20-natr6h,BIOUSDT,False,True,False,True,new,2000.0
+top20-natr6h,BLESSUSDT,True,True,True,True,both,1500.0
+top20-natr6h,BLUAIUSDT,True,True,True,True,both,3000.0
+top20-natr6h,BLURUSDT,False,True,False,True,new,2000.0
+top20-natr6h,BMTUSDT,False,True,False,True,new,3000.0
+top20-natr6h,BRUSDT,True,True,True,True,both,1000.0
+top20-natr6h,BTRUSDT,True,True,True,True,both,2000.0
+top20-natr6h,BULLAUSDT,True,True,True,True,both,3500.0
+top20-natr6h,BUSDT,True,True,False,False,neither traded,1000.0
+top20-natr6h,CARVUSDT,False,True,False,True,new,2000.0
+top20-natr6h,CETUSUSDT,False,True,False,True,new,1500.0
+top20-natr6h,CLANKERUSDT,False,True,False,True,new,2000.0
+top20-natr6h,CLOUSDT,True,True,False,True,new,1500.0
+top20-natr6h,COMPUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,COWUSDT,False,True,False,True,new,1500.0
+top20-natr6h,CROSSUSDT,True,True,True,True,both,1000.0
+top20-natr6h,CTKUSDT,False,True,False,False,neither traded,3000.0
+top20-natr6h,CUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,CVCUSDT,False,True,False,True,new,500.0
+top20-natr6h,CVXUSDT,False,True,False,True,new,1000.0
+top20-natr6h,CYBERUSDT,True,True,True,True,both,3000.0
+top20-natr6h,DASHUSDT,False,True,False,False,neither traded,
+top20-natr6h,DEEPUSDT,False,True,False,True,new,500.0
+top20-natr6h,DODOXUSDT,True,True,True,True,both,1500.0
+top20-natr6h,DOODUSDT,False,True,False,True,new,3500.0
+top20-natr6h,DUSKUSDT,True,True,False,True,new,1000.0
+top20-natr6h,DYMUSDT,False,True,False,False,neither traded,
+top20-natr6h,EDENUSDT,False,True,False,False,neither traded,
+top20-natr6h,EIGENUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,ENAUSDT,False,True,False,False,neither traded,
+top20-natr6h,ENSOUSDT,False,True,False,False,neither traded,1500.0
+top20-natr6h,EPICUSDT,True,True,True,True,both,2000.0
+top20-natr6h,ERAUSDT,True,True,True,True,both,500.0
+top20-natr6h,ESPORTSUSDT,True,True,True,True,both,1000.0
+top20-natr6h,ETHWUSDT,False,True,False,False,neither traded,
+top20-natr6h,EVAAUSDT,True,True,True,True,both,1500.0
+top20-natr6h,FFUSDT,False,True,False,True,new,1000.0
+top20-natr6h,FHEUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,FLOCKUSDT,False,True,False,True,new,1500.0
+top20-natr6h,FLUIDUSDT,False,True,False,True,new,2000.0
+top20-natr6h,FOLKSUSDT,True,True,True,True,both,3000.0
+top20-natr6h,FUSDT,False,True,False,True,new,2000.0
+top20-natr6h,GOATUSDT,False,True,False,True,new,500.0
+top20-natr6h,GPSUSDT,False,True,False,False,neither traded,
+top20-natr6h,GRASSUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,GRIFFAINUSDT,False,True,False,True,new,500.0
+top20-natr6h,GTCUSDT,True,True,True,True,both,1500.0
+top20-natr6h,GUNUSDT,False,True,False,False,neither traded,1500.0
+top20-natr6h,GUSDT,True,True,True,True,both,500.0
+top20-natr6h,HAEDALUSDT,True,True,True,True,both,500.0
+top20-natr6h,HANAUSDT,True,True,True,True,both,1000.0
+top20-natr6h,HEIUSDT,False,True,False,True,new,500.0
+top20-natr6h,HMSTRUSDT,True,True,False,False,neither traded,
+top20-natr6h,HOTUSDT,True,True,True,True,both,2500.0
+top20-natr6h,HUMAUSDT,False,True,False,True,new,3000.0
+top20-natr6h,HUSDT,False,True,False,True,new,500.0
+top20-natr6h,HYPERUSDT,False,True,False,False,neither traded,
+top20-natr6h,ICNTUSDT,True,True,True,True,both,3000.0
+top20-natr6h,IDOLUSDT,True,True,True,True,both,4500.0
+top20-natr6h,IMXUSDT,False,True,False,False,neither traded,
+top20-natr6h,INITUSDT,True,True,True,True,both,1500.0
+top20-natr6h,INJUSDT,False,True,False,False,neither traded,
+top20-natr6h,INUSDT,False,True,False,True,new,2000.0
+top20-natr6h,IOSTUSDT,False,True,False,True,new,1000.0
+top20-natr6h,IOTXUSDT,False,True,False,True,new,1000.0
+top20-natr6h,IRYSUSDT,True,True,True,True,both,2000.0
+top20-natr6h,JCTUSDT,True,True,True,True,both,2000.0
+top20-natr6h,KERNELUSDT,False,True,False,True,new,1000.0
+top20-natr6h,KGENUSDT,False,True,False,True,new,1500.0
+top20-natr6h,KMNOUSDT,False,True,False,False,neither traded,1500.0
+top20-natr6h,KOMAUSDT,True,True,True,True,both,4500.0
+top20-natr6h,LABUSDT,True,True,False,False,neither traded,2500.0
+top20-natr6h,LAUSDT,False,True,False,False,neither traded,1500.0
+top20-natr6h,LIGHTUSDT,True,True,True,True,both,2000.0
+top20-natr6h,LSKUSDT,False,True,False,True,new,2000.0
+top20-natr6h,LUMIAUSDT,False,True,False,True,new,4500.0
+top20-natr6h,LYNUSDT,True,True,True,True,both,2500.0
+top20-natr6h,MAGICUSDT,False,True,False,False,neither traded,2500.0
+top20-natr6h,MASKUSDT,False,True,False,True,new,500.0
+top20-natr6h,MAVIAUSDT,False,True,False,True,new,500.0
+top20-natr6h,MELANIAUSDT,False,True,False,True,new,2000.0
+top20-natr6h,MERLUSDT,False,True,False,False,neither traded,
+top20-natr6h,METISUSDT,False,True,False,True,new,500.0
+top20-natr6h,METUSDT,False,True,False,True,new,500.0
+top20-natr6h,MEWUSDT,False,True,False,True,new,500.0
+top20-natr6h,MITOUSDT,True,True,True,True,both,500.0
+top20-natr6h,MONUSDT,False,True,False,False,neither traded,
+top20-natr6h,MORPHOUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,MOVRUSDT,True,True,True,True,both,2500.0
+top20-natr6h,MTLUSDT,False,True,False,True,new,2000.0
+top20-natr6h,MUBARAKUSDT,False,True,False,True,new,1000.0
+top20-natr6h,MUSDT,False,True,False,True,new,1000.0
+top20-natr6h,NAORISUSDT,False,True,False,True,new,1000.0
+top20-natr6h,NEIROUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,NEWTUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,NIGHTUSDT,False,True,False,False,neither traded,
+top20-natr6h,NILUSDT,True,True,True,True,both,500.0
+top20-natr6h,NOMUSDT,True,True,False,False,neither traded,
+top20-natr6h,NXPCUSDT,False,True,False,True,new,1000.0
+top20-natr6h,OGNUSDT,False,True,False,True,new,1500.0
+top20-natr6h,ONEUSDT,True,True,True,True,both,1500.0
+top20-natr6h,ONUSDT,True,True,True,True,both,3500.0
+top20-natr6h,OPUSDT,False,True,False,False,neither traded,
+top20-natr6h,ORCAUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,ORDERUSDT,False,True,False,True,new,2500.0
+top20-natr6h,PARTIUSDT,True,True,True,True,both,3500.0
+top20-natr6h,PHAUSDT,False,True,False,True,new,1500.0
+top20-natr6h,PIEVERSEUSDT,False,True,False,True,new,1500.0
+top20-natr6h,PLAYUSDT,True,True,False,True,new,2000.0
+top20-natr6h,PLUMEUSDT,False,True,False,False,neither traded,2500.0
+top20-natr6h,POLYXUSDT,False,True,False,True,new,500.0
+top20-natr6h,PORTALUSDT,False,True,False,False,neither traded,
+top20-natr6h,POWRUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,PROMUSDT,True,True,True,True,both,2500.0
+top20-natr6h,PTBUSDT,True,True,True,True,both,2500.0
+top20-natr6h,PUMPUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,PUNDIXUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,PYTHUSDT,False,True,False,True,new,2500.0
+top20-natr6h,QNTUSDT,False,True,False,False,neither traded,
+top20-natr6h,QUSDT,True,True,True,True,both,4000.0
+top20-natr6h,RAREUSDT,False,True,False,True,new,1000.0
+top20-natr6h,RECALLUSDT,False,True,False,True,new,2000.0
+top20-natr6h,REDUSDT,False,True,False,True,new,500.0
+top20-natr6h,REZUSDT,False,True,False,True,new,5000.0
+top20-natr6h,RIVERUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,RLCUSDT,False,True,False,True,new,1000.0
+top20-natr6h,RSRUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,RUNEUSDT,False,True,False,True,new,3000.0
+top20-natr6h,SAFEUSDT,False,True,False,True,new,500.0
+top20-natr6h,SAGAUSDT,False,True,False,False,neither traded,
+top20-natr6h,SANDUSDT,False,True,False,True,new,2000.0
+top20-natr6h,SENTUSDT,False,True,False,False,neither traded,
+top20-natr6h,SHELLUSDT,False,True,False,False,neither traded,
+top20-natr6h,SIGNUSDT,False,True,False,True,new,2000.0
+top20-natr6h,SIRENUSDT,True,True,True,True,both,5000.0
+top20-natr6h,SKLUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,SKYAIUSDT,False,True,False,True,new,500.0
+top20-natr6h,SLPUSDT,False,True,False,True,new,2500.0
+top20-natr6h,SOLVUSDT,True,True,False,True,new,2500.0
+top20-natr6h,SOONUSDT,False,True,False,False,neither traded,
+top20-natr6h,SOPHUSDT,True,True,False,True,new,1500.0
+top20-natr6h,SPKUSDT,False,True,False,True,new,500.0
+top20-natr6h,SQDUSDT,False,True,False,False,neither traded,
+top20-natr6h,STABLEUSDT,False,True,False,False,neither traded,
+top20-natr6h,STBLUSDT,False,True,False,True,new,3500.0
+top20-natr6h,STEEMUSDT,False,True,False,True,new,1000.0
+top20-natr6h,STOUSDT,False,True,False,True,new,1000.0
+top20-natr6h,STRKUSDT,False,True,False,True,new,500.0
+top20-natr6h,STXUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,SUPERUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,SUSDT,False,True,False,True,new,1000.0
+top20-natr6h,SWARMSUSDT,False,True,False,True,new,2000.0
+top20-natr6h,SXTUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,SYNUSDT,False,True,False,True,new,1500.0
+top20-natr6h,TACUSDT,False,True,False,True,new,1500.0
+top20-natr6h,TAGUSDT,True,True,True,True,both,2000.0
+top20-natr6h,TAIKOUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,TAKEUSDT,False,True,False,False,neither traded,500.0
+top20-natr6h,TAUSDT,True,True,True,True,both,3000.0
+top20-natr6h,THEUSDT,True,True,True,True,both,2000.0
+top20-natr6h,TIAUSDT,False,True,False,True,new,2000.0
+top20-natr6h,TLMUSDT,True,True,True,True,both,500.0
+top20-natr6h,TOSHIUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,TOWNSUSDT,True,True,True,True,both,1000.0
+top20-natr6h,TRADOORUSDT,False,True,False,True,new,500.0
+top20-natr6h,TREEUSDT,False,True,False,False,neither traded,
+top20-natr6h,TRUMPUSDT,False,True,False,True,new,500.0
+top20-natr6h,TRUSTUSDT,False,True,False,True,new,3500.0
+top20-natr6h,TRUTHUSDT,True,True,True,True,both,2500.0
+top20-natr6h,TRXUSDT,False,True,False,True,new,1000.0
+top20-natr6h,TSTUSDT,True,True,True,True,both,1000.0
+top20-natr6h,TURTLEUSDT,False,True,False,True,new,2000.0
+top20-natr6h,TUSDT,False,True,False,True,new,1000.0
+top20-natr6h,UAIUSDT,True,True,True,True,both,5000.0
+top20-natr6h,USELESSUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,USTCUSDT,False,True,False,False,neither traded,1500.0
+top20-natr6h,VELODROMEUSDT,False,True,False,False,neither traded,
+top20-natr6h,VELVETUSDT,True,True,False,False,neither traded,1500.0
+top20-natr6h,VVVUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,WALUSDT,False,True,False,True,new,1500.0
+top20-natr6h,WCTUSDT,False,True,False,True,new,2500.0
+top20-natr6h,WETUSDT,False,True,False,False,neither traded,
+top20-natr6h,WLDUSDT,False,True,False,False,neither traded,
+top20-natr6h,WOOUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,WUSDT,False,True,False,False,neither traded,2000.0
+top20-natr6h,XANUSDT,True,True,True,True,both,2000.0
+top20-natr6h,XNYUSDT,True,True,True,True,both,1500.0
+top20-natr6h,XPINUSDT,True,True,True,True,both,2000.0
+top20-natr6h,XPLUSDT,False,True,False,False,neither traded,
+top20-natr6h,XTZUSDT,False,True,False,True,new,500.0
+top20-natr6h,YBUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,ZBTUSDT,False,True,False,False,neither traded,2500.0
+top20-natr6h,ZECUSDT,False,True,False,False,neither traded,1000.0
+top20-natr6h,ZEREBROUSDT,True,True,True,True,both,500.0
+top20-natr6h,ZILUSDT,True,True,False,True,new,1000.0
+top20-natr6h,ZKUSDT,False,True,False,True,new,500.0
+top20-natr6h,ZORAUSDT,False,True,False,True,new,1000.0
+top20-natr6h,ZROUSDT,False,True,False,True,new,1000.0

@@ -1,0 +1,5 @@
+top20-natr3h: windows 7929, ran 7923, tape missing 0, tape short 2, no armed second 4, decoded from the tick store 4872, fills in the month 6565, refused: target guard 0, one price 8
+top10-natr3h: windows 4014, ran 4009, tape missing 0, tape short 2, no armed second 3, decoded from the tick store 2179, fills in the month 4119, refused: target guard 0, one price 3
+top40-natr3h: windows 15840, ran 15834, tape missing 0, tape short 1, no armed second 5, decoded from the tick store 12335, fills in the month 9616, refused: target guard 0, one price 14
+top20-natr1h: windows 8544, ran 8542, tape missing 0, tape short 0, no armed second 2, decoded from the tick store 5652, fills in the month 6440, refused: target guard 0, one price 6
+top20-natr6h: windows 7741, ran 7732, tape missing 0, tape short 5, no armed second 4, decoded from the tick store 4783, fills in the month 6662, refused: target guard 0, one price 8
