@@ -1,0 +1,112 @@
+//! TK-1125: the wick nulls and the per-coin metrics (`alpha::wicknull`).
+//! `alpha-wicknull metrics (--in DIR | --walk DIR --fills F.tsv) --out DIR [--excl UAIUSDT]` — the per-coin table and the per-cell summary of every cell, in % of the coin's one capital.
+//! `alpha-wicknull null (--in DIR | --walk DIR --fills F.tsv) --jobs JOBS.tsv --out DIR [--ndraw 1000] [--seed 7] [--threads N]` — the nulls, the money-matched nulls and the «lower at k of n phases» verdicts of a jobs file.
+//! The flat formats: `src/wicknull/io.rs`, `src/wicknull/run.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_null_export.py`, `wick_null_compare.py`.
+
+use alpha::wicknull::io::{read_jobs, read_nullin, read_walk, Run};
+use alpha::wicknull::run::{run_jobs, run_metrics, write_null_out};
+use anyhow::{bail, Result};
+use clap::{Args, Parser, Subcommand};
+use std::path::PathBuf;
+use std::time::Instant;
+
+#[derive(Parser)]
+#[command(
+    name = "alpha-wicknull",
+    about = "TK-1125: the wick nulls and per-coin metrics"
+)]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Args)]
+struct Input {
+    /// a run directory written by the glue (`fills.f64`, `m.f64`, `cells.txt`, `coins.tsv`)
+    #[arg(long = "in")]
+    input: Option<PathBuf>,
+    /// the output directory of `alpha-wick walk` (`rows.f64`, `m.f64`, `cells.txt`); needs `--fills`
+    #[arg(long)]
+    walk: Option<PathBuf>,
+    /// the walker's fills file (the entry times, sides, symbols and capitals)
+    #[arg(long)]
+    fills: Option<PathBuf>,
+}
+
+impl Input {
+    fn load(&self) -> Result<Run> {
+        match (&self.input, &self.walk, &self.fills) {
+            (Some(d), None, None) => read_nullin(d),
+            (None, Some(d), Some(f)) => read_walk(d, f),
+            _ => bail!("give either --in DIR, or --walk DIR together with --fills F.tsv"),
+        }
+    }
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// the per-coin metric table and the per-cell summary
+    Metrics {
+        #[command(flatten)]
+        input: Input,
+        #[arg(long)]
+        out: PathBuf,
+        /// the coin left out of the «ex-» columns
+        #[arg(long, default_value = "UAIUSDT")]
+        excl: String,
+    },
+    /// the nulls and verdicts of a jobs file
+    Null {
+        #[command(flatten)]
+        input: Input,
+        #[arg(long)]
+        jobs: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1000)]
+        ndraw: usize,
+        #[arg(long, default_value_t = 7)]
+        seed: u32,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
+}
+
+fn main() -> Result<()> {
+    match Cli::parse().cmd {
+        Cmd::Metrics { input, out, excl } => {
+            let t = Instant::now();
+            let run = input.load()?;
+            run_metrics(&run, &excl, &out)?;
+            eprintln!(
+                "{{\"stage\":\"metrics\",\"cells\":{},\"wall_s\":{:.2}}}",
+                run.cells.len(),
+                t.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Null {
+            input,
+            jobs,
+            out,
+            ndraw,
+            seed,
+            threads,
+        } => {
+            let t = Instant::now();
+            let run = input.load()?;
+            let js = read_jobs(&jobs)?;
+            let read_s = t.elapsed().as_secs_f64();
+            let o = run_jobs(&run, &js, ndraw, seed, threads)?;
+            write_null_out(&o, &out)?;
+            eprintln!(
+                "{{\"stage\":\"null\",\"jobs\":{},\"ndraw\":{},\"threads\":{},\"read_s\":{:.2},\"wall_s\":{:.2}}}",
+                js.len(),
+                ndraw,
+                threads,
+                read_s,
+                t.elapsed().as_secs_f64()
+            );
+        }
+    }
+    Ok(())
+}
