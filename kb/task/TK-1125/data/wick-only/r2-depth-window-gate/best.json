@@ -1,0 +1,10 @@
+{
+ "best": "grid RUN W60-f2-a0.33@5/30",
+ "note": "ranked by the largest drawdown among the runs with >= 90 % of the ex-UAI money",
+ "ranking": [
+  "grid RUN W60-f2-a0.33@5/30",
+  "grid RUN W10-f1-a0.33@20/120",
+  "grid RUN W10-f1-a0.33@10/60",
+  "event RUN W30-f3-a0.33@20/120"
+ ]
+}

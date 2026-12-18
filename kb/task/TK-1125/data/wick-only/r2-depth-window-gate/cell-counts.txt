@@ -1,0 +1,9 @@
+clock  kind     
+event  flag         144
+       floorflag     12
+       reference      1
+       run            3
+grid   flag         144
+       floorflag     12
+       reference      2
+       run            3

@@ -1,0 +1,51 @@
+runs {'event-flags': (173357, 17), 'event-runs': (6534, 3), 'grid-flags': (59566, 17), 'grid-runs': (9300, 3)}
+grid reference W10 / p15 / no gate re-run: 1998 fills against the E1 base 1998; every fill equal (entry time, net bps): True
+event reference tau 5 s / H 8 s, W10 / p15 / no gate re-run: 8522 fills (R1 best cell: 8 532)
+noise band, grid clock (P1a range of the net over the four phases / the fixed capital): median 2.53 pp over 56 coins; coins with >= 30 trades: median 6.42 pp (n = 17), min 0.62, max 19.31
+--- grid: top 12 of 122 cells with >= 90 % of the ex-UAI money (of 147)
+                      cell  trades  exUAI_pct_of_base  largest_dd_pct largest_dd_coin  largest_dd_exUAI_pct  out_above_30  out_below_30                                       different
+  grid W10 f1 a0.33@20/120    3711         127.741212       16.913195     ZEREBROUSDT             16.913195             5             2 not different (direction fails ex-UAI / ex-six)
+grid RUN W60-f2-a0.33@5/30    1472         106.660049       17.595430         PTBUSDT             17.595430             4             3                                   not different
+    grid W60 f2 a0.33@5/30    1401          95.567417       17.595430         PTBUSDT             17.595430             4             3                                   not different
+   grid W10 f1 a0.33@10/60    3455         122.966887       17.601339         UAIUSDT             16.660397             4             2                                   not different
+  grid W60 f3 a0.33@20/120     869          95.415459       18.893961         PTBUSDT             18.893961             3             4                                   not different
+   grid W60 f3 a0.33@10/60     860          97.659267       18.985797         PTBUSDT             18.985797             3             4                                   not different
+  grid W30 f1 a0.33@20/120    3237         142.052913       19.018618     ZEREBROUSDT             19.018618             4             1 not different (direction fails ex-UAI / ex-six)
+   grid W30 f1 a0.33@10/60    3281         139.776490       19.018618     ZEREBROUSDT             19.018618             4             2                                   not different
+  grid W60 f2 a0.33@20/120    1522         107.170890       19.567484         PTBUSDT             19.567484             4             2                                   not different
+   grid W60 f1 a0.33@10/60    3090         136.889111       20.108493     ZEREBROUSDT             20.108493             3             3                                   not different
+           grid W60 f2 d10    1681         103.835394       20.128626        IRYSUSDT             20.128626             3             3                                   not different
+  grid W20 f1 a0.33@20/120    3313         141.004331       20.213846     ZEREBROUSDT             20.213846             4             1 not different (direction fails ex-UAI / ex-six)
+--- event: top 12 of 60 cells with >= 90 % of the ex-UAI money (of 147)
+                     cell  trades  exUAI_pct_of_base  largest_dd_pct largest_dd_coin  largest_dd_exUAI_pct  out_above_30  out_below_30                                       different
+event W60 f3 a0.33@20/120    1490         106.097709       16.718618       LIGHTUSDT             16.718618             4             4                                   not different
+event W20 f3 a0.33@20/120    1571         101.301200       16.718618       LIGHTUSDT             16.718618             4             3                                   not different
+event W30 f3 a0.33@20/120    1529         110.793949       17.031753         PTBUSDT             17.031753             4             4                                   not different
+event W10 f3 a0.33@20/120    1722         109.466013       19.226565       LIGHTUSDT             19.226565             3             3                                   not different
+event W20 f1 a0.33@20/120    7282         117.906346       20.481749       LIGHTUSDT             20.481749             3             4                                   not different
+event W30 f1 a0.33@20/120    7175         109.430983       20.625790       LIGHTUSDT             20.625790             4             5                                   not different
+ event W60 f3 a0.33@10/60    1550          98.120571       23.046197         PTBUSDT             23.046197             3             3                                   not different
+event W20 f2 a0.33@20/120    3006         133.371531       23.658690       LIGHTUSDT             23.658690             6             4                                   not different
+event W30 f2 a0.33@20/120    2967         130.720415       23.658690       LIGHTUSDT             23.658690             7             5                                   not different
+event W60 f2 a0.33@20/120    2921         129.412497       23.658690       LIGHTUSDT             23.658690             6             4                                   not different
+ event W60 f2 a0.33@10/60    3075         116.808695       23.738204         PTBUSDT             23.738204             5             2 not different (direction fails ex-UAI / ex-six)
+  event W60 f3 a0.2@10/60    1967         108.028998       24.355576         UAIUSDT             24.102253             4             4                                   not different
+clock  kind     
+event  flag         144
+       floorflag     12
+       reference      1
+       run            3
+grid   flag         144
+       floorflag     12
+       reference      2
+       run            3
+best run: grid RUN W60-f2-a0.33@5/30 | ranked by the largest drawdown among the runs with >= 90 % of the ex-UAI money
+# R2 the four episodes of the record — base vs grid RUN W60-f2-a0.33@5/30 (by coin and UTC entry date; net % of the coin's fixed capital)
+
+| episode | base fills | base net % | cell fills | cell net % |
+|---|---|---|---|---|
+| UAI 08.11 (base: 10 fills, one stack) | 16 | -29.1 | 8 | 0.3 |
+| SIREN 16.10 | 24 | -11.7 | 11 | -4.0 |
+| Q 27.10 | 44 | -8.0 | 41 | 1.8 |
+| IRYS 23.10 | 8 | 0.0 | 26 | 5.0 |
+r2 layer fills 1472 coins 51 usd 2815.04

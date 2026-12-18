@@ -1,0 +1,3 @@
+grid reference W10 / p15 / no gate re-run: 1998 fills against the E1 base 1998; every fill equal (entry time, net bps): True
+event reference tau 5 s / H 8 s, W10 / p15 / no gate re-run: 8522 fills (R1 best cell: 8 532)
+noise band, grid clock (P1a range of the net over the four phases / the fixed capital): median 2.53 pp over 56 coins; coins with >= 30 trades: median 6.42 pp (n = 17), min 0.62, max 19.31

@@ -1,0 +1,77 @@
+Started tk1125-r2-event-runs.service - [systemd-run] /usr/bin/bash /data/tk1125/code-r2/run_wick_r2.sh.
+clock event, tau 5.0 s, H 8.0 s, latency 4.0 ms; windows 1835 on 71 coins; cells ['W60-f3-a0.33@20/120', 'W20-f3-a0.33@20/120', 'W30-f3-a0.33@20/120']
+1 / 71 UAIUSDT: windows 118, fills 389, 8 s
+2 / 71 GTCUSDT: windows 60, fills 24, 11 s
+3 / 71 BULLAUSDT: windows 71, fills 479, 25 s
+4 / 71 EVAAUSDT: windows 46, fills 56, 27 s
+5 / 71 JCTUSDT: windows 46, fills 154, 32 s
+6 / 71 IDOLUSDT: windows 87, fills 418, 35 s
+7 / 71 ESPORTSUSDT: windows 43, fills 45, 36 s
+8 / 71 ONUSDT: windows 37, fills 80, 37 s
+9 / 71 ARCUSDT: windows 36, fills 26, 38 s
+10 / 71 LYNUSDT: windows 35, fills 54, 39 s
+11 / 71 PARTIUSDT: windows 34, fills 177, 40 s
+12 / 71 APRUSDT: windows 28, fills 16, 42 s
+13 / 71 BRUSDT: windows 55, fills 94, 42 s
+14 / 71 INITUSDT: windows 32, fills 40, 42 s
+15 / 71 AKEUSDT: windows 86, fills 262, 43 s
+16 / 71 TAUSDT: windows 26, fills 42, 44 s
+17 / 71 PTBUSDT: windows 25, fills 267, 45 s
+18 / 71 SOPHUSDT: windows 21, fills 15, 46 s
+19 / 71 BLUAIUSDT: windows 21, fills 0, 48 s
+20 / 71 XNYUSDT: windows 21, fills 19, 48 s
+21 / 71 ARIAUSDT: windows 24, fills 49, 53 s
+22 / 71 PLAYUSDT: windows 19, fills 4, 57 s
+23 / 71 HOTUSDT: windows 16, fills 6, 58 s
+24 / 71 LIGHTUSDT: windows 17, fills 29, 58 s
+25 / 71 BTRUSDT: windows 20, fills 58, 59 s
+26 / 71 FOLKSUSDT: windows 15, fills 9, 60 s
+27 / 71 PROMUSDT: windows 15, fills 3, 60 s
+28 / 71 ONEUSDT: windows 13, fills 13, 64 s
+29 / 71 AINUSDT: windows 135, fills 799, 64 s
+30 / 71 TRUTHUSDT: windows 13, fills 56, 64 s
+31 / 71 XANUSDT: windows 13, fills 61, 66 s
+32 / 71 IRYSUSDT: windows 26, fills 287, 67 s
+33 / 71 DODOXUSDT: windows 12, fills 4, 67 s
+34 / 71 BLESSUSDT: windows 12, fills 60, 67 s
+35 / 71 HANAUSDT: windows 12, fills 14, 68 s
+36 / 71 EPICUSDT: windows 12, fills 10, 68 s
+37 / 71 ICNTUSDT: windows 12, fills 53, 68 s
+38 / 71 AGTUSDT: windows 173, fills 1110, 68 s
+39 / 71 BEATUSDT: windows 15, fills 13, 69 s
+40 / 71 THEUSDT: windows 10, fills 16, 69 s
+41 / 71 1000RATSUSDT: windows 10, fills 12, 69 s
+42 / 71 DUSKUSDT: windows 10, fills 1, 69 s
+43 / 71 CYBERUSDT: windows 9, fills 14, 70 s
+44 / 71 AVAUSDT: windows 8, fills 0, 70 s
+45 / 71 MITOUSDT: windows 9, fills 3, 70 s
+46 / 71 HAEDALUSDT: windows 8, fills 0, 70 s
+47 / 71 TAGUSDT: windows 8, fills 23, 71 s
+48 / 71 TSTUSDT: windows 10, fills 8, 71 s
+49 / 71 ERAUSDT: windows 7, fills 10, 71 s
+50 / 71 HMSTRUSDT: windows 7, fills 0, 71 s
+51 / 71 NILUSDT: windows 8, fills 4, 72 s
+52 / 71 SIRENUSDT: windows 27, fills 174, 72 s
+53 / 71 SOLVUSDT: windows 6, fills 0, 72 s
+54 / 71 KOMAUSDT: windows 12, fills 39, 72 s
+55 / 71 ACTUSDT: windows 4, fills 0, 72 s
+56 / 71 TLMUSDT: windows 5, fills 0, 72 s
+57 / 71 CROSSUSDT: windows 4, fills 0, 72 s
+58 / 71 GUSDT: windows 4, fills 0, 73 s
+59 / 71 TOWNSUSDT: windows 3, fills 16, 73 s
+60 / 71 ZILUSDT: windows 3, fills 0, 73 s
+61 / 71 AIOTUSDT: windows 6, fills 0, 73 s
+62 / 71 MOVRUSDT: windows 3, fills 0, 74 s
+63 / 71 4USDT: windows 2, fills 0, 74 s
+64 / 71 XPINUSDT: windows 2, fills 3, 75 s
+65 / 71 ZEREBROUSDT: windows 12, fills 37, 75 s
+66 / 71 BUSDT: windows 2, fills 0, 75 s
+67 / 71 NOMUSDT: windows 2, fills 0, 77 s
+68 / 71 CLOUSDT: windows 2, fills 0, 78 s
+69 / 71 VELVETUSDT: windows 5, fills 0, 83 s
+70 / 71 LABUSDT: windows 6, fills 0, 94 s
+71 / 71 QUSDT: windows 119, fills 882, 95 s
+run: clock event, cells 3, coins 71, windows 1835, fills 6537, decoder fallbacks 0, wall 95 s
+WALL run event runs 98 s
+tk1125-r2-event-runs.service: Deactivated successfully.
+tk1125-r2-event-runs.service: Consumed 10min 45.610s CPU time, 14G memory peak.

@@ -1,0 +1,60 @@
+verdict by the critic rule, against the E1 base (294 ranked cells = 288 flag + 6 run):
+clock  kind               
+event  flag  not different     93.0
+             worse             51.0
+             better             NaN
+       run   not different      3.0
+             worse              NaN
+             better             NaN
+grid   flag  not different    133.0
+             worse              2.0
+             better             9.0
+       run   not different      3.0
+             worse              NaN
+             better             NaN
+event cells against the event reference (R1 best cell re-run):
+kind               
+flag  not different    91.0
+      better           34.0
+      worse            19.0
+run   not different     3.0
+      better            NaN
+      worse             NaN
+cells with >= 90 % ex-UAI money: {('event', 'flag'): 59, ('event', 'run'): 1, ('grid', 'flag'): 119, ('grid', 'run'): 3}
+cells with largest dd <= 21 % and >= 90 % money: {('event', 'flag'): 6, ('grid', 'flag'): 18, ('grid', 'run'): 1}
+cells with dd <= 21 %, money >= 90 % and fills <= 50 % of the base: {('grid', 'flag'): 4}
+cells with dd <= 21 %, money >= 90 %, fills <= 75 % of the base:                       cell  trades  fills_pct_of_base  exUAI_pct_of_base  largest_dd_pct
+    grid W60 f2 a0.33@5/30    1401          70.120120          95.567417       17.595430
+           grid W60 f3 d10     977          48.898899          90.170674       20.998015
+    grid W60 f3 a0.2@10/60     992          49.649650          98.162108       20.998015
+   grid W60 f3 a0.33@10/60     860          43.043043          97.659267       18.985797
+  grid W60 f3 a0.33@20/120     869          43.493493          95.415459       18.893961
+ event W60 f3 a0.33@20/120    1490          74.574575         106.097709       16.718618
+grid RUN W60-f2-a0.33@5/30    1472          73.673674         106.660049       17.595430
+                                 cell  trades  fills_pct_of_base  coins  exUAI_pct_of_base  ex6_pct_of_base  largest_dd_pct largest_dd_coin  largest_dd_exUAI_pct  worst_coin_pct    UAI_pct   AGT_pct  coins_net_pos  coins_net_neg  out_above_30  out_below_30  diff30  diff30_exUAI  diff30_ex6  dd_lower_coins  dd_higher_coins                                       different    orders  orders_per_fill  nmsg_med
+                  BASE (1-s grid, E1)    1998         100.000000     56         100.000000       100.000000       53.600000         UAIUSDT             22.640000      -51.210000 -51.210000 37.250000             41             14             0             0       0             0           0               0                0                                       reference       NaN              NaN       NaN
+event W10 p15 none (reference re-run)    8522         426.526527     66         106.606821        33.188991       33.570157         UAIUSDT             32.893524      -32.009039 -28.483831 45.531413             47             19             3             6      -3            -4          -6               4               44                                           worse 4804228.0       563.744192     77.50
+ grid W10 p15 none (reference re-run)    1998         100.000000     56         100.000391       100.000601       53.599419         UAIUSDT             22.640082      -51.211396 -51.211396 37.248192             41             14             0             0       0             0           0               0                0                                   not different 3778909.0      1891.345846       NaN
+        event RUN W60-f3-a0.33@20/120    2108         105.505506     53          89.341160       -10.190147       37.210203        IRYSUSDT             37.210203      -29.622679 -20.488545 41.160875             39             14             4             3       1             0          -2               9               20                                   not different 2914551.0      1382.614326    332.00
+        event RUN W20-f3-a0.33@20/120    2249         112.562563     52          81.873937       -11.333741       38.861552        IRYSUSDT             38.861552      -26.081688 -26.081688 30.266214             37             15             4             4       0            -1          -3               9               19                                   not different 2169254.0       964.541574    361.75
+        event RUN W30-f3-a0.33@20/120    2177         108.958959     52          93.081945       -19.318515       32.714949        IRYSUSDT             32.714949      -24.113897 -24.113897 41.031939             37             15             5             4       1             0          -2               9               20                                   not different 2412234.0      1108.054203    361.50
+         grid RUN W10-f1-a0.33@20/120    4002         200.300300     61         145.991948       101.007457       25.286221         UAIUSDT             18.455802      -16.603875 -13.586950 55.350705             46             14             5             2       3             2           0               8               26 not different (direction fails ex-UAI / ex-six) 4727812.0      1181.362319       NaN
+           grid RUN W60-f2-a0.33@5/30    1472          73.673674     51         106.660049        83.691433       17.595430         PTBUSDT             17.595430      -10.626327  -4.203007 29.706390             34             17             4             3       1             0           0              15               14                                   not different 4025272.0      2734.559783       NaN
+          grid RUN W10-f1-a0.33@10/60    3826         191.491491     61         137.093441       124.881334       27.962393         UAIUSDT             18.654911      -18.666383 -18.666383 43.799429             46             13             4             3       1             0          -1               9               23                                   not different 4785396.0      1250.756926       NaN
+                    cell  trades  exUAI_pct_of_base  largest_dd_pct  out_above_30  out_below_30  diff30  diff30_exUAI  diff30_ex6
+ grid W10 f1 a0.2@20/120    4274         140.475431       39.089055             5             2       3             3           1
+  grid W10 f2 a0.33@5/30    1690          94.288148       24.943222             5             2       3             2           2
+ grid W10 f2 a0.2@20/120    2257         124.064141       32.995526             5             2       3             2           1
+  grid W20 f1 a0.33@5/30    3412         113.982080       21.631356             5             2       3             2           2
+ grid W20 f1 a0.33@10/60    3351         134.578782       20.213846             4             1       3             2           1
+  grid W20 f2 a0.33@5/30    1649         106.105799       22.091509             5             2       3             2           2
+grid W20 f2 a0.33@20/120    1648         115.978915       23.367737             4             1       3             2           1
+  grid W20 f3 a0.2@10/60    1189         129.987597       26.945172             5             2       3             2           1
+  grid W30 f2 a0.33@5/30    1605         101.632935       21.631356             5             2       3             2           2
+                    cell  trades  exUAI_pct_of_base  largest_dd_pct  out_above_30  out_below_30  diff30
+ grid W30 none a0.2@5/30    6874          68.061894       42.725284             1             4      -3
+grid W60 none a0.33@5/30    5510          68.278772       23.162102             2             5      -3
+event best by money:                      cell  trades  exUAI_pct_of_base  largest_dd_pct
+event W10 f2 a0.33@20/120    3324         148.570406       26.233989
+  event W10 f2 a0.2@10/60    4188         137.714394       31.377425
+ event W10 f2 a0.2@20/120    4334         137.587298       33.158124

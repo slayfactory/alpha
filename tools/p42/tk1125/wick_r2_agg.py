@@ -207,8 +207,43 @@ def main(mode, rund, outd, refd="/data/tk1125/r1-ref"):
         print(f"--- {cl}: top 12 of {int((ok.clock == cl).sum())} cells with >= 90 % of the ex-UAI money (of {int((C.clock == cl).sum())})", flush=True)
         print(o[show].to_string(index=False), flush=True)
     if mode == "final":
+        marginals(S, outd)
+        floorflag_table(S, outd)
         final_outputs(S, tabs, cells, b, bf, capfix, band, outd)
     return S, capfix, capsrc, band, tabs
+
+
+def floorflag_table(S, outd):
+    """The floor as a FLAG on the pass without a floor against the floor INSIDE the engine (gate none), per clock, W and floor: fills, ex-UAI money share, largest drawdown, coins outside the band above / below (>= 30 trades)."""
+    lines = ["# R2 — the floor in % as a FLAG on the pass without a floor, against the floor INSIDE the engine (gate none)", "", "| clock | W s | floor % | fills flag / engine | ex-UAI money % flag / engine | largest dd % flag / engine | outside band >= 30 tr. flag / engine |", "|---|---|---|---|---|---|---|"]
+    for cl in ("grid", "event"):
+        for W in WS:
+            for f in FLOORS[1:]:
+                a = S[S.cell == f"{cl} W{W} {fname(f)} none [floor as a flag]"]
+                e = S[S.cell == f"{cl} W{W} {fname(f)} none"]
+                if len(a) and len(e):
+                    a, e = a.iloc[0], e.iloc[0]
+                    lines.append(f"| {cl} | {W} | {f:g} | {int(a.trades)} / {int(e.trades)} | {a.exUAI_pct_of_base:.0f} / {e.exUAI_pct_of_base:.0f} | {a.largest_dd_pct:.1f} / {e.largest_dd_pct:.1f} | {int(a.out_above_30)} / {int(a.out_below_30)} / {int(e.out_above_30)} / {int(e.out_below_30)} |")
+    open(f"{outd}/floor-flag-vs-engine.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
+
+def marginals(S, outd):
+    """What drives the tail and the money: per clock, per axis value, over the 144 ranked flag cells (the other two axes free): the number of cells, the cells with >= 90 % of the ex-UAI money, and the min / median / max of the largest drawdown among them."""
+    Fl = S[S.kind == "flag"].copy()
+    lines = ["# R2 marginals over the ranked flag cells (144 per clock; the other axes free). dd = the largest coin drawdown % of its fixed capital; money = the ex-UAI share of the base's, a pooled cost column", ""]
+    for cl in ("grid", "event"):
+        X = Fl[Fl.clock == cl]
+        for axis, label in (("W", "leg window W, s"), ("floor", "floor in % of the price"), ("gate", "gate")):
+            lines += [f"## {cl} — by {label}", "", "| value | cells | cells with money >= 90 % | largest dd %: min / median / max (all) | largest dd %: min / median / max (money >= 90 %) | fills: min / median / max | coins outside band above / below, >= 30 trades: median |", "|---|---|---|---|---|---|---|"]
+            for v, g in X.groupby(axis, sort=False):
+                ok = g[g.exUAI_pct_of_base >= 90.0]
+                f = lambda d: "n/a" if len(d) == 0 else f"{d.min():.1f} / {d.median():.1f} / {d.max():.1f}"
+                lines.append(f"| {v} | {len(g)} | {len(ok)} | {f(g.largest_dd_pct)} | {f(ok.largest_dd_pct)} | {int(g.trades.min())} / {int(g.trades.median())} / {int(g.trades.max())} | {g.out_above_30.median():.0f} / {g.out_below_30.median():.0f} |")
+            lines.append("")
+    open(f"{outd}/marginals.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    K = S.groupby(["clock", "kind"]).size()
+    open(f"{outd}/cell-counts.txt", "w").write(K.to_string() + "\n")
+    print(K.to_string(), flush=True)
 
 
 MULT = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0]
