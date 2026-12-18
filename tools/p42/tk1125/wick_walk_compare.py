@@ -2,7 +2,7 @@
 """TK-1125: equality of the Rust stack walker (`alpha-wick walk`) with the stored output of the Python walker.
 For each cell of the Rust run, the stored rows of the SAME cell (P5b run file: the 89 cells; P5c run file: the 13 new cells, named `<cell>@p5c` on the Rust side; P5d run file: the rung cells) are matched by (coin, D, src, entry index)
 and the eight columns of the walker (exit index, exit time, exit price, how, net bps, mfe, mae, cut flag) are compared EXACTLY (`==`, NaN = NaN); the M rows (largest drawdown of the MTM and of the realised equity, lowest mark,
-marks, fills; per coin and cell) likewise.
+marks, fills; per coin and cell) likewise; a stored row of a coin without any fill (all zeros) is counted as `m_empty`.
   python wick_walk_compare.py <rust out dir> <label> <stored.npz>[:suffix] ...      e.g.  out-r3-ph0 r3-ph0 wick-p5b/run-r3-ph0.npz wick-p5c/run-r3-ph0.npz:@p5c
 Prints one JSON line: cell-runs equal / total, fills equal / total, the largest absolute difference (overall and per column), M rows equal / total, the first mismatching cell-runs."""
 import json
@@ -29,7 +29,7 @@ def main():
         fc = {str(c): i for i, c in enumerate(z["fcols"])}
         cfgs = [str(c) for c in z["cfgs"]]
         runs.append((z, fc, cfgs, suf, [str(x) for x in z["syms"]], [str(x) for x in z["mcols"]]))
-    res = dict(label=label, cell_runs=0, cell_runs_equal=0, fills=0, fills_equal=0, max_abs=0.0, max_abs_col={c: 0.0 for c in XC}, m_rows=0, m_equal=0, m_max_abs=0.0, not_found=[], mismatches=[])
+    res = dict(label=label, cell_runs=0, cell_runs_equal=0, fills=0, fills_equal=0, max_abs=0.0, max_abs_col={c: 0.0 for c in XC}, m_rows=0, m_equal=0, m_empty=0, m_max_abs=0.0, not_found=[], mismatches=[])
     for ci, name in enumerate(names):
         hit = None
         for z, fc, cfgs, suf, syms, mc in runs:
@@ -77,6 +77,8 @@ def main():
             q = Mr[Mr[:, 1] == r[1]]
             res["m_rows"] += 1
             if len(q) != 1:
+                if r[6] == 0 and r[2] == 0 and r[3] == 0 and r[4] == 0 and r[5] == 0:           # a coin of the run without a fill: the stored row is all zeros, the Rust run has no row for it
+                    res["m_empty"] += 1
                 continue
             q = q[0]
             ok = all(same(np.array(r[k]), np.array(q[k])) for k in (2, 3, 4, 5, 6))
