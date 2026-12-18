@@ -1,0 +1,16 @@
+Running as unit: tk1125-bnull-time.service; invocation ID: 344bff852ef545ed89c277be222cb9c6
+{"stage":"blocknull-part","label":"r3-ph0","coins":54,"blocks":270,"draws":1000,"threads":3,"setup_s":0.64,"null_s":0.183}
+{"stage":"blocknull-part","label":"r2-ph0","coins":55,"blocks":275,"draws":1000,"threads":3,"setup_s":1.01,"null_s":0.179}
+{"stage":"blocknull-part","label":"r3-ph250","coins":52,"blocks":260,"draws":1000,"threads":3,"setup_s":0.70,"null_s":0.177}
+{"stage":"blocknull-part","label":"r2-ph250","coins":53,"blocks":265,"draws":1000,"threads":3,"setup_s":0.88,"null_s":0.150}
+{"stage":"blocknull-part","label":"r3-ph500","coins":54,"blocks":270,"draws":1000,"threads":3,"setup_s":0.77,"null_s":0.100}
+{"stage":"blocknull-part","label":"r2-ph500","coins":54,"blocks":270,"draws":1000,"threads":3,"setup_s":0.85,"null_s":0.119}
+{"stage":"blocknull-part","label":"r3-ph750","coins":53,"blocks":265,"draws":1000,"threads":3,"setup_s":0.86,"null_s":0.128}
+{"stage":"blocknull-part","label":"r2-ph750","coins":53,"blocks":265,"draws":1000,"threads":3,"setup_s":0.97,"null_s":0.163}
+{"stage":"blocknull-total","cell":"stk-rgk0.25-offw","parts":8,"draws_per_part":1000,"part_draws":8000,"threads":3,"setup_s":6.68,"null_s":1.199,"part_draws_per_s":6670.4,"draws_per_s_8parts":833.81,"wall_s":49.43}
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 49.600s
+CPU time consumed: 53.646s
+Memory peak: 4.4G (swap: 0B)
+exit 0
