@@ -1,0 +1,115 @@
+   phase_ms control                         cell  fills_p7  fills_p1  equal_fill_by_fill
+0         0      L0    live-nogate-capnone-reoff      1998      1998                True
+1         0      L1  live-gate0.33-capnone-reoff      1357      1357                True
+2       250      L0    live-nogate-capnone-reoff      2073      2073                True
+3       250      L1  live-gate0.33-capnone-reoff      1438      1438                True
+4       500      L0    live-nogate-capnone-reoff      2105      2105                True
+5       500      L1  live-gate0.33-capnone-reoff      1448      1448                True
+6       750      L0    live-nogate-capnone-reoff      2042      2042                True
+7       750      L1  live-gate0.33-capnone-reoff      1428      1428                True
+    phase_ms                                   cell  fills  dd_max      dd_coin  dd_mtm_max  dd_mtm_coin  money_pct_F0_same_phase  eps_lt2_exUAI  worst10_loss_pp_exUAI  book_dd_pct
+0          0              live-nogate-capnone-reoff   1998    53.6      UAIUSDT        57.5      UAIUSDT                     59.1             29                   76.9         33.0
+1          0            live-gate0.33-capnone-reoff   1357    13.7      LYNUSDT        19.9      AGTUSDT                     53.7             16                   44.6          9.0
+2          0             frz30-nogate-capnone-reoff   1998    83.1      UAIUSDT       140.5     IRYSUSDT                    100.0             60                  236.9         47.4
+3          0                frz30-nogate-cap6-reoff   1950    74.0     IRYSUSDT       140.5     IRYSUSDT                     94.3             60                  230.7         44.1
+4          0                frz30-nogate-cap4-reoff   1832    74.0     IRYSUSDT       140.5     IRYSUSDT                     66.6             61                  218.9         39.9
+5          0                frz30-nogate-cap2-reoff   1394    40.4      AGTUSDT       105.2     IRYSUSDT                     50.6             52                  126.2         34.3
+6          0              frz30-nogate-capnone-reon   2300    83.1      UAIUSDT       140.5     IRYSUSDT                    116.2             63                  243.4         46.8
+7          0                 frz30-nogate-cap4-reon   2102    74.0     IRYSUSDT       140.5     IRYSUSDT                     84.1             65                  209.0         40.3
+8          0                 frz30-nogate-cap2-reon   1574    40.4      AGTUSDT       105.2     IRYSUSDT                     60.2             54                  125.4         34.2
+9          0    frz30-nogate-capnone-reoff-arm60m1k    203    44.6      AGTUSDT        47.3      AGTUSDT                     40.9              3                   54.9         26.8
+10         0   frz30-nogate-capnone-reoff-arm180m1k    406    45.4      AGTUSDT        49.6      AGTUSDT                     55.2             12                   86.4         25.8
+11         0   frz30-nogate-capnone-reoff-arm360m1k    752    74.0     IRYSUSDT       127.4     IRYSUSDT                     44.5             23                  184.5         19.7
+12         0   frz30-nogate-capnone-reoff-arm720m1k   1300    78.8      UAIUSDT       140.5     IRYSUSDT                     82.9             36                  195.3         43.3
+13         0  frz30-nogate-capnone-reoff-arm4320m1k   2066   232.8      AGTUSDT       247.7      AGTUSDT                     -4.8             61                  412.4         93.5
+14         0  frz30-nogate-capnone-reoff-arm1440m2k    683    62.6      UAIUSDT        66.5      UAIUSDT                     85.1             21                   72.1         64.2
+15         0  frz30-nogate-capnone-reoff-arm1440m3k    232    31.7      UAIUSDT        35.5      UAIUSDT                     20.9              8                   57.1         43.2
+16         0           frz30-gate0.33-capnone-reoff   1357    74.0     IRYSUSDT       140.5     IRYSUSDT                    120.3             38                  142.0         21.6
+17         0              frz30-gate0.33-cap4-reoff   1299    74.0     IRYSUSDT       140.5     IRYSUSDT                     96.9             38                  139.8         23.3
+18         0              frz30-gate0.33-cap2-reoff   1048    39.2     IRYSUSDT       105.2     IRYSUSDT                     69.3             34                   96.8         18.8
+19         0             frz10-nogate-capnone-reoff   1998    83.4      UAIUSDT       140.5     IRYSUSDT                     91.9             58                  236.9         48.9
+20         0             frz60-nogate-capnone-reoff   1998    82.1      UAIUSDT       140.5     IRYSUSDT                     90.7             64                  243.3         43.2
+21       250              live-nogate-capnone-reoff   2073    55.3      UAIUSDT        57.5      UAIUSDT                    148.8             21                   67.1         35.3
+22       250            live-gate0.33-capnone-reoff   1438    15.7      PTBUSDT        17.0      PTBUSDT                    118.7             13                   37.1          9.4
+23       250             frz30-nogate-capnone-reoff   2073    83.6      UAIUSDT       129.2     IRYSUSDT                    100.0             60                  320.0         72.5
+24       250                frz30-nogate-cap6-reoff   2022    68.8     IRYSUSDT       129.2     IRYSUSDT                    113.9             63                  302.4         64.2
+25       250                frz30-nogate-cap4-reoff   1900    68.8     IRYSUSDT       129.2     IRYSUSDT                     82.3             62                  281.2         61.4
+26       250                frz30-nogate-cap2-reoff   1424    41.6      AGTUSDT        93.7     IRYSUSDT                     50.8             51                  172.3         55.7
+27       250              frz30-nogate-capnone-reon   2444    83.6      UAIUSDT       129.2     IRYSUSDT                    123.1             66                  332.9         59.2
+28       250                 frz30-nogate-cap4-reon   2219    68.8     IRYSUSDT       129.2     IRYSUSDT                    113.0             68                  270.2         56.7
+29       250                 frz30-nogate-cap2-reon   1620    41.6      AGTUSDT        93.7     IRYSUSDT                     76.0             52                  172.2         51.1
+30       250    frz30-nogate-capnone-reoff-arm60m1k    211    51.3  ZEREBROUSDT        79.5  ZEREBROUSDT                     61.4              5                  112.9         38.2
+31       250   frz30-nogate-capnone-reoff-arm180m1k    407    51.3  ZEREBROUSDT        79.5  ZEREBROUSDT                     89.7             11                  132.0         31.7
+32       250   frz30-nogate-capnone-reoff-arm360m1k    749    68.8     IRYSUSDT       123.6     IRYSUSDT                     48.6             17                  258.1         23.1
+33       250   frz30-nogate-capnone-reoff-arm720m1k   1333    84.4      UAIUSDT       129.2     IRYSUSDT                     75.5             34                  281.3         72.7
+34       250  frz30-nogate-capnone-reoff-arm4320m1k   2162   231.4      AGTUSDT       245.3      AGTUSDT                   -110.0             63                  494.4        114.8
+35       250  frz30-nogate-capnone-reoff-arm1440m2k    666    64.5      UAIUSDT        66.4      UAIUSDT                     97.4             17                   99.4         74.8
+36       250  frz30-nogate-capnone-reoff-arm1440m3k    211    33.8      AINUSDT        39.2      AINUSDT                    -25.8              8                   88.8         59.4
+37       250           frz30-gate0.33-capnone-reoff   1437    51.8     IRYSUSDT        92.9     IRYSUSDT                    191.3             39                  140.9         24.7
+38       250              frz30-gate0.33-cap4-reoff   1378    51.8     IRYSUSDT        92.9     IRYSUSDT                    165.5             39                  137.9         24.5
+39       250              frz30-gate0.33-cap2-reoff   1099    35.5     IRYSUSDT        62.7     IRYSUSDT                     90.8             32                  111.6         29.9
+40       250             frz10-nogate-capnone-reoff   2073    83.6      UAIUSDT       123.6     IRYSUSDT                     88.9             58                  319.8         72.7
+41       250             frz60-nogate-capnone-reoff   2073    82.6      UAIUSDT       129.2     IRYSUSDT                     81.4             64                  319.9         70.9
+42       500              live-nogate-capnone-reoff   2105    56.6      UAIUSDT        58.7      UAIUSDT                    140.1             30                   88.4         36.3
+43       500            live-gate0.33-capnone-reoff   1448    14.5        QUSDT        20.4      AGTUSDT                    167.5             15                   43.8          9.6
+44       500             frz30-nogate-capnone-reoff   2105    70.8      UAIUSDT       111.5     IRYSUSDT                    100.0             64                  258.4         64.2
+45       500                frz30-nogate-cap6-reoff   2050    60.5      AGTUSDT       111.5     IRYSUSDT                    106.0             66                  241.7         62.3
+46       500                frz30-nogate-cap4-reoff   1910    59.8      AGTUSDT       111.5     IRYSUSDT                     85.1             67                  212.7         56.4
+47       500                frz30-nogate-cap2-reoff   1412    39.0      AGTUSDT        93.7     IRYSUSDT                     46.3             58                  132.9         57.1
+48       500              frz30-nogate-capnone-reon   2466    74.1      UAIUSDT       111.5     IRYSUSDT                    103.3             67                  279.8         60.5
+49       500                 frz30-nogate-cap4-reon   2224    59.8      AGTUSDT       111.5     IRYSUSDT                     99.3             71                  205.4         53.4
+50       500                 frz30-nogate-cap2-reon   1609    39.0      AGTUSDT        93.7     IRYSUSDT                     68.0             59                  133.1         45.5
+51       500    frz30-nogate-capnone-reoff-arm60m1k    212    43.9      AGTUSDT        46.9      AGTUSDT                     75.9              4                   63.5         38.9
+52       500   frz30-nogate-capnone-reoff-arm180m1k    419    44.7      AGTUSDT        48.8      AGTUSDT                    115.8             13                   91.3         32.0
+53       500   frz30-nogate-capnone-reoff-arm360m1k    787    52.6     IRYSUSDT        93.4     IRYSUSDT                     86.7             20                  187.2         26.7
+54       500   frz30-nogate-capnone-reoff-arm720m1k   1368    72.8      UAIUSDT       111.5     IRYSUSDT                    131.2             38                  198.7         54.5
+55       500  frz30-nogate-capnone-reoff-arm4320m1k   2188   227.1      AGTUSDT       241.4      AGTUSDT                   -160.9             67                  428.1        101.4
+56       500  frz30-nogate-capnone-reoff-arm1440m2k    699    54.6      UAIUSDT        56.5      UAIUSDT                    125.5             16                  103.1         55.1
+57       500  frz30-nogate-capnone-reoff-arm1440m3k    222    32.8      AINUSDT        40.8      AINUSDT                    -41.0              7                   87.7         61.5
+58       500           frz30-gate0.33-capnone-reoff   1448    22.2      AINUSDT        45.4     IRYSUSDT                    299.3             39                   94.6         11.9
+59       500              frz30-gate0.33-cap4-reoff   1377    22.2      AINUSDT        45.4     IRYSUSDT                    259.9             40                   90.7         12.9
+60       500              frz30-gate0.33-cap2-reoff   1096    19.0     IRYSUSDT        45.4     IRYSUSDT                    139.3             35                   82.0         20.0
+61       500             frz10-nogate-capnone-reoff   2105    71.2      UAIUSDT        93.4     IRYSUSDT                     81.2             61                  258.4         65.3
+62       500             frz60-nogate-capnone-reoff   2105    69.7      UAIUSDT       111.5     IRYSUSDT                     88.3             69                  258.5         65.6
+63       750              live-nogate-capnone-reoff   2042    42.5      UAIUSDT        45.4      UAIUSDT                     99.5             29                   74.6         29.4
+64       750            live-gate0.33-capnone-reoff   1428    14.0      PTBUSDT        18.2        QUSDT                     86.9             18                   42.9          8.4
+65       750             frz30-nogate-capnone-reoff   2041    58.3     IRYSUSDT       101.7     IRYSUSDT                    100.0             61                  246.5         43.9
+66       750                frz30-nogate-cap6-reoff   1998    58.3     IRYSUSDT       101.7     IRYSUSDT                    103.7             62                  230.2         44.1
+67       750                frz30-nogate-cap4-reoff   1872    58.3     IRYSUSDT       101.7     IRYSUSDT                     86.7             65                  203.0         42.3
+68       750                frz30-nogate-cap2-reoff   1402    39.4     IRYSUSDT        82.5     IRYSUSDT                     50.8             56                  136.9         39.6
+69       750              frz30-nogate-capnone-reon   2376    58.3     IRYSUSDT       101.7     IRYSUSDT                    109.3             65                  262.1         34.5
+70       750                 frz30-nogate-cap4-reon   2168    58.3     IRYSUSDT       101.7     IRYSUSDT                     99.6             69                  204.7         42.0
+71       750                 frz30-nogate-cap2-reon   1600    39.4     IRYSUSDT        82.5     IRYSUSDT                     61.2             57                  136.5         35.0
+72       750    frz30-nogate-capnone-reoff-arm60m1k    216    44.5      AGTUSDT        47.2      AGTUSDT                     45.6              5                   64.4         26.7
+73       750   frz30-nogate-capnone-reoff-arm180m1k    435    45.1      AGTUSDT        49.5      AGTUSDT                     61.4             13                  100.3         30.5
+74       750   frz30-nogate-capnone-reoff-arm360m1k    793    58.3     IRYSUSDT        99.1     IRYSUSDT                     56.5             19                  195.9         29.3
+75       750   frz30-nogate-capnone-reoff-arm720m1k   1307    58.3     IRYSUSDT       101.7     IRYSUSDT                     81.7             34                  208.1         40.8
+76       750  frz30-nogate-capnone-reoff-arm4320m1k   2112   224.7      AGTUSDT       233.3      AGTUSDT                    -45.9             64                  423.4         95.4
+77       750  frz30-nogate-capnone-reoff-arm1440m2k    673    37.3      UAIUSDT        40.5      UAIUSDT                     80.8             19                  102.3         37.7
+78       750  frz30-nogate-capnone-reoff-arm1440m3k    225    33.4      AINUSDT        41.5      AINUSDT                    -12.8              9                   89.8         69.9
+79       750           frz30-gate0.33-capnone-reoff   1427    58.3     IRYSUSDT        99.1     IRYSUSDT                    119.1             38                  180.6         19.4
+80       750              frz30-gate0.33-cap4-reoff   1350    58.3     IRYSUSDT        99.1     IRYSUSDT                     92.8             38                  175.4         25.8
+81       750              frz30-gate0.33-cap2-reoff   1077    39.4     IRYSUSDT        66.6     IRYSUSDT                     53.9             34                  131.1         27.9
+82       750             frz10-nogate-capnone-reoff   2041    58.3     IRYSUSDT        99.1     IRYSUSDT                     86.1             57                  246.4         46.8
+83       750             frz60-nogate-capnone-reoff   2041    58.6      AGTUSDT       101.7     IRYSUSDT                     76.3             65                  249.3         52.4
+                                     cell                               reading reaches_R0_tail lower_episode_UAI lower_episode_worst money_above_p95               dd_real_by_phase                dd_mtm_by_phase
+0             live-gate0.33-capnone-reoff                      CHANGES THE TAIL             yes            4 of 4              4 of 4          1 of 4      13.7 / 15.7 / 14.5 / 14.0      19.9 / 17.0 / 20.4 / 18.2
+1                 frz30-nogate-cap6-reoff                                 mixed              no            0 of 4              1 of 4          0 of 4      74.0 / 68.8 / 60.5 / 58.3  140.5 / 129.2 / 111.5 / 101.7
+2                 frz30-nogate-cap4-reoff                                 mixed              no            0 of 4              1 of 4          0 of 4      74.0 / 68.8 / 59.8 / 58.3  140.5 / 129.2 / 111.5 / 101.7
+3                 frz30-nogate-cap2-reoff                                 mixed              no            2 of 4              3 of 4          0 of 4      40.4 / 41.6 / 39.0 / 39.4     105.2 / 93.7 / 93.7 / 82.5
+4               frz30-nogate-capnone-reon  no null: tail not below F0 at 4 of 4              no           no null             no null         no null      83.1 / 83.6 / 74.1 / 58.3  140.5 / 129.2 / 111.5 / 101.7
+5                  frz30-nogate-cap4-reon  no null: tail not below F0 at 4 of 4              no           no null             no null         no null      74.0 / 68.8 / 59.8 / 58.3  140.5 / 129.2 / 111.5 / 101.7
+6                  frz30-nogate-cap2-reon                      CHANGES THE TAIL              no            4 of 4              4 of 4          0 of 4      40.4 / 41.6 / 39.0 / 39.4     105.2 / 93.7 / 93.7 / 82.5
+7     frz30-nogate-capnone-reoff-arm60m1k                                 mixed              no            0 of 4              0 of 4          1 of 4      44.6 / 51.3 / 43.9 / 44.5      47.3 / 79.5 / 46.9 / 47.2
+8    frz30-nogate-capnone-reoff-arm180m1k                                 mixed              no            0 of 4              0 of 4          0 of 4      45.4 / 51.3 / 44.7 / 45.1      49.6 / 79.5 / 48.8 / 49.5
+9    frz30-nogate-capnone-reoff-arm360m1k                                 mixed              no            0 of 4              0 of 4          0 of 4      74.0 / 68.8 / 52.6 / 58.3    127.4 / 123.6 / 93.4 / 99.1
+10   frz30-nogate-capnone-reoff-arm720m1k                                 mixed              no            0 of 4              0 of 4          0 of 4      78.8 / 84.4 / 72.8 / 58.3  140.5 / 129.2 / 111.5 / 101.7
+11  frz30-nogate-capnone-reoff-arm4320m1k  no null: tail not below F0 at 4 of 4              no           no null             no null         no null  232.8 / 231.4 / 227.1 / 224.7  247.7 / 245.3 / 241.4 / 233.3
+12  frz30-nogate-capnone-reoff-arm1440m2k                                 mixed              no            0 of 4              0 of 4          0 of 4      62.6 / 64.5 / 54.6 / 37.3      66.5 / 66.4 / 56.5 / 40.5
+13  frz30-nogate-capnone-reoff-arm1440m3k                                 mixed              no            0 of 4              0 of 4          0 of 4      31.7 / 33.8 / 32.8 / 33.4      35.5 / 39.2 / 40.8 / 41.5
+14           frz30-gate0.33-capnone-reoff                       ONLY ADDS MONEY              no            2 of 4              3 of 4          3 of 4      74.0 / 51.8 / 22.2 / 58.3     140.5 / 92.9 / 45.4 / 99.1
+15              frz30-gate0.33-cap4-reoff                                 mixed              no            2 of 4              3 of 4          1 of 4      74.0 / 51.8 / 22.2 / 58.3     140.5 / 92.9 / 45.4 / 99.1
+16              frz30-gate0.33-cap2-reoff                                 mixed              no            2 of 4              3 of 4          0 of 4      39.2 / 35.5 / 19.0 / 39.4     105.2 / 62.7 / 45.4 / 66.6
+17             frz10-nogate-capnone-reoff  no null: tail not below F0 at 4 of 4              no           no null             no null         no null      83.4 / 83.6 / 71.2 / 58.3    140.5 / 123.6 / 93.4 / 99.1
+18             frz60-nogate-capnone-reoff  no null: tail not below F0 at 4 of 4              no           no null             no null         no null      82.1 / 82.6 / 69.7 / 58.6  140.5 / 129.2 / 111.5 / 101.7
+AGGWALL 277

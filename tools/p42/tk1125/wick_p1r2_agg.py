@@ -24,8 +24,9 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wick_e1_metrics import coin_metrics, POS, MS0, MS1, DAY, GMT4
 
-RUND, ROOT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-os.makedirs(OUT, exist_ok=True)
+RUND, ROOT, OUT = sys.argv[1:4] if __name__ == "__main__" else (None, None, None)       # importable as a library (`wick_p7_agg.py` uses Ref / episodes / book_dd / per_coin_table / null_draws)
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
 PH = tuple(int(x) for x in os.environ.get("P1_PHASES", "0,250,500,750").split(","))        # all four; fewer only to test the script
 UAI = "UAIUSDT"
 HEAVY6 = ("AGTUSDT", "AINUSDT", "BULLAUSDT", "UAIUSDT", "QUSDT", "SIRENUSDT")
@@ -173,7 +174,7 @@ class Ref:
         cum = np.concatenate([[0.0], np.cumsum(usd[self.oo])])
         bdd = float((np.maximum.accumulate(cum) - cum).max())
         ddv = np.array(list(dd.values()))
-        ddu = np.array([v for k, v in dd.items() if k != UAI])
+        ddu = np.array([v for k, v in dd.items() if self.iuai < 0 or k != self.coins[self.iuai]])        # the excluded coin (UAI by default; `wick_p7_agg.py` sets `iuai` to another)
         mon = float(usd[self.coin_all != self.iuai].sum())
         return [ddv.max(), ddu.max(), float((s_all < -2).sum()), float((s_u < -2).sum()), -float(s_all[:10].sum()), -float(s_u[:10].sum()), mon, bdd / bcap * 100 if bcap > 0 else np.nan]
 
