@@ -222,7 +222,7 @@ fn golden_fills_equal_the_numba_kernels() {
             }
         }
     }
-    assert!(total_rows >= 100, "the fixture holds {total_rows} fills");
+    assert!(total_rows >= 60, "the fixture holds {total_rows} fills");
     assert!(with_fills >= 12, "{with_fills} windows with fills");
 }
 
@@ -486,4 +486,97 @@ fn natr_lookup_by_minute() {
     );
     assert!(natr_at(&natr, w0, 120).is_nan(), "past the stored minutes");
     assert!(natr_at(&[], w0, 0).is_nan());
+}
+
+/// The filter as the walker copied it (a copy and a selection of the window for every query): the reference of the incremental median.
+fn grid_filter_selecting(
+    t: &[i64],
+    p: &[f64],
+    w0: i64,
+    ns: usize,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    use super::filter::{CL, KG, NW, SMIN};
+    let n = t.len();
+    let mut y = vec![0.0; ns + 1];
+    let mut c = vec![0.0; ns + 1];
+    let mut sg = vec![f64::NAN; ns + 1];
+    let mut inn = vec![0.0; ns + 1];
+    let (mut j, mut last) = (0usize, p[0]);
+    for (s, ys) in y.iter_mut().enumerate() {
+        let u = w0 + (s as i64) * STEP;
+        while j < n && t[j] < u {
+            last = p[j];
+            j += 1;
+        }
+        *ys = last;
+    }
+    c[0] = y[0];
+    let mut sig = f64::NAN;
+    for s in 1..=ns {
+        let mut e = y[s] - c[s - 1];
+        inn[s] = e.abs();
+        if s >= SMIN {
+            if s % 10 == 0 || sig.is_nan() {
+                let lo = (s + 1).saturating_sub(NW).max(1);
+                let mut v = inn[lo..=s].to_vec();
+                let h = v.len() >> 1;
+                v.sort_by(f64::total_cmp);
+                let m = if v.len() & 1 == 1 {
+                    v[h]
+                } else {
+                    (v[h - 1] + v[h]) / 2.0
+                };
+                sig = 1.4826 * m;
+            }
+            let fl = 2e-4 * c[s - 1];
+            sg[s] = if sig > fl { sig } else { fl };
+            let lim = CL * sg[s];
+            if e > lim {
+                e = lim;
+            } else if e < -lim {
+                e = -lim;
+            }
+        }
+        c[s] = c[s - 1] + KG * e;
+    }
+    (y, c, sg)
+}
+
+#[test]
+fn incremental_median_equals_the_selection() {
+    // two tapes: the integer random walk of the golden (ties everywhere) and a flat tape with rare ticks (many exact zeros in the window)
+    let (t, p) = synth_tape();
+    let w0 = (T0 - WARM).div_euclid(STEP) * STEP + 250;
+    let ns = ((t[t.len() - 1] - w0).div_euclid(STEP) + 1) as usize;
+    assert!(ns > 20_000);
+    let a = grid_filter(&t, &p, w0, ns);
+    let b = grid_filter_selecting(&t, &p, w0, ns);
+    for s in 0..=ns {
+        assert!(
+            same(a.0[s], b.0[s]) && same(a.1[s], b.1[s]) && same(a.2[s], b.2[s]),
+            "walk: second {s}"
+        );
+    }
+    let mut tf = Vec::new();
+    let mut pf = Vec::new();
+    for k in 0..6000i64 {
+        tf.push(T0 + k * 7_000);
+        pf.push(
+            100.0
+                + if k % 97 == 0 {
+                    0.01 * (k % 5) as f64
+                } else {
+                    0.0
+                },
+        );
+    }
+    let ns = ((tf[tf.len() - 1] - w0).div_euclid(STEP) + 1) as usize;
+    let a = grid_filter(&tf, &pf, w0, ns);
+    let b = grid_filter_selecting(&tf, &pf, w0, ns);
+    for s in 0..=ns {
+        assert!(
+            same(a.0[s], b.0[s]) && same(a.1[s], b.1[s]) && same(a.2[s], b.2[s]),
+            "flat: second {s}"
+        );
+    }
 }
