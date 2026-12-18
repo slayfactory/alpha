@@ -278,7 +278,7 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                     Gate::Share { th, q } => {
                         let k = shares_q
                             .iter()
-                            .position(|&(qq, tt)| qq == q && tt == th)
+                            .position(|&(qq, tt)| qq == q && tt.total_cmp(&th).is_eq())
                             .unwrap_or(0);
                         (&masks[k].0, &masks[k].1, masks[k].2)
                     }
