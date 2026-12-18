@@ -149,7 +149,7 @@ pub fn gen(
                 sd,
                 rung,
                 d,
-                entry: sc.next_entry(i0, i1, sdi, sd, d),
+                entry: sc.entry(i0, i1, sdi, rung, sd, d),
                 nth: 0,
             });
         }
@@ -226,7 +226,7 @@ pub fn gen(
             if jn <= ie {
                 jn = ie + 1;
             }
-            slot.entry = sc.next_entry(jn, i1, sdi, sd, d);
+            slot.entry = sc.entry(jn, i1, sdi, r, sd, d);
             continue;
         }
         let Some(x) = walk_centre(
@@ -265,7 +265,7 @@ pub fn gen(
         led.push(t_out, entry_p, sdi == 1);
         if prm.reentry && x.how == 0 {
             slot.nth += 1;
-            slot.entry = sc.next_entry(x.kx + 1, i1, sdi, sd, d);
+            slot.entry = sc.entry(x.kx + 1, i1, sdi, r, sd, d);
         } else {
             slot.entry = None;
         }
