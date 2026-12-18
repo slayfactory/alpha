@@ -2,7 +2,8 @@
 """TK-1125 P5c tables: the 13 cells that were inert in P5b (NATR stop / take / risk-reward, centre memory), read as P5b read its cells.
 Owner: «забыл добавить выход по центру, выход по прибыль(какой то), выход по риск реварду, выход по натру» · «Тейк от рискоревард?» · «все нужно в ПРОЦЕНТАХ!»
 Input: the output dir of `wick_p5b_agg.py` run on the P5c runs (`summary-phase-base-cell.csv`, `per-coin-phase-base-cell.csv.gz`), P5b's `summary-phase-base-cell.csv` (the % twins: `stk-stoppx*`, `stk-takepx*`, `stk-rr-px*`), the P5c run dir (the NATR of the fills).
-Output: `cells-13-tables.md` (A: the 13 cells + the yardstick, means over the 8 base-phases; B: by phase; C: the % twins side by side) and `per-coin-tables.md` (the «Result tables» columns per coin and phase, $ last).
+Output: `cells-13-tables.md` (A: the 13 cells + the yardstick, means over the 8 base-phases; B: by phase; C: the % twins side by side), `per-coin-tables.md` (the «Result tables» columns per coin and phase, $ last),
+        `unchanged-summary-rows.csv` (the summary rows of the 26 check cells of P5c against P5b's: every numeric column, the null draws included, equal?), `merged/summary-phase-base-cell.csv` (P5b's 76 + P5c's 13 rows per base-phase = 89 cells; feed it to `wick_p5b_frontier.py`).
 Usage: python wick_p5c_tables.py <P5c agg dir> <P5b data dir> <P5c run dir> <out dir>"""
 import os
 import sys
@@ -106,6 +107,21 @@ def main(aggd, p5bd, rund, out):
         f.write(p4.md(pd.DataFrame(rows), ["cell", "unit", "mtm", "dd", "w10", "eps", "money", "sel", "low", "dom"], {}, {**heads, "unit": "distance unit"}) + "\n\n")
         f.write("## D. Risk-reward in % of the price (P5b rows, 6 cells) for the reading of the owner's «Тейк от рискоревард?»\n\n")
         f.write(p4.md(cell_rows(S0, RRPX), ["cell", "mtm", "dd", "w10", "eps", "money", "dom", "sel", "low", "stops", "takes"], {}, heads) + "\n")
+    # the summary rows of the check cells against P5b's (every numeric column; the random nulls are seeded, so equal cells have equal draws)
+    keyc = ["phase_ms", "base", "stack_cell"]
+    chk = S[~S.stack_cell.isin(INERT)].merge(S0, on=keyc, suffixes=("", "_old"))
+    num = [c for c in S.columns if c not in keyc and pd.api.types.is_numeric_dtype(S[c]) and c + "_old" in chk.columns]
+    rows = []
+    for _, r in chk.iterrows():
+        d = [abs(r[c] - r[c + "_old"]) for c in num if not (pd.isna(r[c]) and pd.isna(r[c + "_old"]))]
+        d = [x for x in d if x == x]
+        rows.append(dict(phase_ms=r.phase_ms, base=r.base, stack_cell=r.stack_cell, columns=len(num), max_abs_diff=max(d) if d else 0.0, equal=bool((max(d) if d else 0.0) < 1e-6)))
+    R = pd.DataFrame(rows)
+    R.to_csv(f"{out}/unchanged-summary-rows.csv", index=False)
+    print(f"summary rows of the check cells equal to P5b's: {int(R.equal.sum())} of {len(R)} (cells {R.stack_cell.nunique()}, numeric columns {len(num)}), largest difference {R.max_abs_diff.max():.2e}")
+    os.makedirs(f"{out}/merged", exist_ok=True)
+    merged = pd.concat([S0[~S0.stack_cell.isin(INERT)], S[S.stack_cell.isin(INERT)]], ignore_index=True)
+    merged.to_csv(f"{out}/merged/summary-phase-base-cell.csv", index=False, float_format="%.4f")
     PC = pd.read_csv(f"{aggd}/per-coin-phase-base-cell.csv.gz")
     keep = PC[PC.cell.isin([CTRL, YARD] + INERT)].copy()
     keep["cell2"] = keep.base + " | " + keep.cell
