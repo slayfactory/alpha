@@ -1,2 +1,5 @@
-scp: Connection closed
-exit 255
+rbuild: id=67319 prio=1, отмена: bash /opt/rbuild/cancel.sh 67319
+rbuild: слот 1, ядер 3 (сосед занят), свободно 91G, target 635 МБ
+lint-gate: срабатываний 8, бюджет 8
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit 0

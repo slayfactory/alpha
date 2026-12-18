@@ -1,0 +1,2 @@
+rbuild: id=67938 prio=1, отмена: bash /opt/rbuild/cancel.sh 67938
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 91G, target 635 МБ

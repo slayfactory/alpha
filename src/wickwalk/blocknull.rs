@@ -1347,7 +1347,7 @@ fn write_labels(out: &Path, sums: &[CellSummary], unrun: usize) -> Result<()> {
                 });
         let status = match c.unmatched {
             None => "no gate",
-            Some(u) if u == 0 => "read",
+            Some(0) => "read",
             Some(u) if u < 4 => "read, lower bound",
             Some(_) => "not read (charged 0.05)",
         };
