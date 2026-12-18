@@ -6,6 +6,11 @@ Owner words (brief): «ты тестил стоп торговлю, шортли
 
 **Verdict: FIX** (edits F1 – F9 below; F1 – F3 change what the run means, the rest are text). After the edits the draft is runnable; a re-read of F1 – F4 only is enough.
 
+Scope vs owner words: 3 of the 7 levers named («стоп торговлю, шортлист, стоп лист»); «цель по достижению прибыли рискревард» is in neither the coin nor the size draft.
+Speed first: walker base about 40 s per part call (measured by the executor); the block null must be a Rust pass over stored rows, measured at 1 cell x 8 parts x 1 000 draws first.
+False positive: the main risk; a scattered null drawn per part on its own gives q_c too small (about 0.06 vs about 0.3 for a 5-of-8 pass, модель) — F1.
+False negative: a cut on the middle coins is invisible on the worst-coin metric (not counted, F3 adds the count of coins that fall vs rise).
+
 ## Answers to the six questions
 
 ### (1) Causality — the rules are causal in code; two inputs are not fully causal
