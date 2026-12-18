@@ -23,7 +23,7 @@ fn is_base_how(how: f64) -> bool {
     how.is_nan() || HOW_BASE.contains(&how.trunc())
 }
 
-/// Read a flat little-endian `f64` matrix with `ncols` columns (the files `walk` writes).
+/// Read a flat little-endian `f64` matrix with `ncols` columns (the files `walk` writes). The row is collected from an exact-size iterator (one allocation per row; `chunks_exact(8)` never yields a short chunk, the NaN is unreachable).
 pub fn read_f64(path: &Path, ncols: usize) -> Result<Vec<Vec<f64>>> {
     let b = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
     if b.len() % (8 * ncols) != 0 {
@@ -36,7 +36,7 @@ pub fn read_f64(path: &Path, ncols: usize) -> Result<Vec<Vec<f64>>> {
     Ok(b.chunks_exact(8 * ncols)
         .map(|r| {
             r.chunks_exact(8)
-                .filter_map(|x| <[u8; 8]>::try_from(x).ok().map(f64::from_le_bytes))
+                .map(|x| <[u8; 8]>::try_from(x).map_or(f64::NAN, f64::from_le_bytes))
                 .collect()
         })
         .collect())
