@@ -50,7 +50,7 @@ New binary `/data/tk1125/wickwalk/alpha-wick-g56` (md5 a9f76afa9332b40c9c31908a9
 
 ## Next
 
-1. The Rust nulls: DONE in the «Nulls» section below (`nulls.csv`, `nulls-k.csv`); the critic reads it — without a critic record no «selective» label.
+1. The Rust nulls: DONE in the «Nulls» section below (`nulls.csv`, `nulls-k.csv`); the critic read it (docs/research/reviews/tk1125-critic-2026-12-18-g56-stops.md): thesis not met (beats the money-matched null at 3 of 8 vs 6 asked), so no «selective» label.
    The MTM selection null (the critic's § 6 test): DONE in the section «MTM selection null» at the end (`mtm-null.csv`); the critic read it: thesis not met (4 of 8 vs 6), four of five hits one coin, PTBUSDT.
    The next test: a second month fixed in advance (R7), thesis ≥ 5 of 8 parts carried by ≥ 3 coins, money ≥ p50 of the null at 6 of 8.
 2. The PTBUSDT floor (worst coin at 4 – 6 of 8 base-phases of every rung-stop cell, 15.6 – 16.7 %): a stop on losses INSIDE the ladder (the owner's tail), not another rung distance.
