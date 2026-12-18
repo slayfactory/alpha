@@ -1,0 +1,9 @@
+{"stage":"selnull","label":"r0-ph0","fills_base":1359,"fills_test":1335,"removed":24,"draws":200,"rewalks":2791,"threads":3,"walk_s":1.79,"null_s":57.33}
+{"stage":"selnull","label":"W10s10-ph0","fills_base":1526,"fills_test":1497,"removed":29,"draws":200,"rewalks":3077,"threads":3,"walk_s":1.72,"null_s":75.59}
+{"stage":"selnull","label":"r0-ph250","fills_base":1440,"fills_test":1420,"removed":20,"draws":200,"rewalks":2450,"threads":3,"walk_s":1.33,"null_s":55.48}
+{"stage":"selnull","label":"W10s10-ph250","fills_base":1595,"fills_test":1573,"removed":22,"draws":200,"rewalks":2609,"threads":3,"walk_s":1.63,"null_s":67.61}
+{"stage":"selnull","label":"r0-ph500","fills_base":1450,"fills_test":1432,"removed":18,"draws":200,"rewalks":2237,"threads":3,"walk_s":1.67,"null_s":63.38}
+{"stage":"selnull","label":"W10s10-ph500","fills_base":1612,"fills_test":1584,"removed":28,"draws":200,"rewalks":3015,"threads":3,"walk_s":1.86,"null_s":77.31}
+{"stage":"selnull","label":"r0-ph750","fills_base":1429,"fills_test":1411,"removed":18,"draws":200,"rewalks":2300,"threads":3,"walk_s":1.78,"null_s":58.30}
+{"stage":"selnull","label":"W10s10-ph750","fills_base":1576,"fills_test":1553,"removed":23,"draws":200,"rewalks":2682,"threads":3,"walk_s":1.70,"null_s":68.26}
+{"stage":"selnull-total","draws":1600,"threads":3,"wall_s":582.58}
