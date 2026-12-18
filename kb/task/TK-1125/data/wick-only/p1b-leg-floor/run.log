@@ -1,0 +1,78 @@
+latency: cf.LAT 4, wo.LAT 4.0, wb.LAT 4.0; windows 1835 (src 0 / 1 / 2: [706, 1129, 0]) on 71 coins (month only); leg windows (3, 5, 10, 20, 30, 60)
+1 / 71 AINUSDT: windows 134, fills 4582, 61 s
+2 / 71 AGTUSDT: windows 171, fills 5577, 66 s
+3 / 71 UAIUSDT: windows 117, fills 2746, 86 s
+4 / 71 IDOLUSDT: windows 87, fills 5208, 116 s
+5 / 71 QUSDT: windows 119, fills 4839, 145 s
+6 / 71 AKEUSDT: windows 86, fills 2266, 165 s
+7 / 71 BULLAUSDT: windows 71, fills 2736, 172 s
+8 / 71 GTCUSDT: windows 60, fills 808, 178 s
+9 / 71 EVAAUSDT: windows 45, fills 1454, 193 s
+10 / 71 BRUSDT: windows 55, fills 1137, 198 s
+11 / 71 JCTUSDT: windows 45, fills 1085, 203 s
+12 / 71 ESPORTSUSDT: windows 43, fills 634, 210 s
+13 / 71 ONUSDT: windows 36, fills 645, 211 s
+14 / 71 ARCUSDT: windows 36, fills 644, 217 s
+15 / 71 LYNUSDT: windows 35, fills 930, 217 s
+16 / 71 PARTIUSDT: windows 34, fills 1278, 224 s
+17 / 71 INITUSDT: windows 32, fills 548, 225 s
+18 / 71 APRUSDT: windows 27, fills 334, 230 s
+19 / 71 IRYSUSDT: windows 26, fills 682, 249 s
+20 / 71 TAUSDT: windows 26, fills 754, 253 s
+21 / 71 PTBUSDT: windows 24, fills 1022, 259 s
+22 / 71 SIRENUSDT: windows 27, fills 1288, 268 s
+23 / 71 ARIAUSDT: windows 24, fills 1404, 272 s
+24 / 71 BLUAIUSDT: windows 21, fills 443, 274 s
+25 / 71 SOPHUSDT: windows 21, fills 194, 276 s
+26 / 71 XNYUSDT: windows 21, fills 337, 278 s
+27 / 71 BTRUSDT: windows 19, fills 980, 286 s
+28 / 71 PLAYUSDT: windows 19, fills 87, 287 s
+29 / 71 HOTUSDT: windows 16, fills 463, 289 s
+30 / 71 LIGHTUSDT: windows 17, fills 223, 293 s
+31 / 71 FOLKSUSDT: windows 15, fills 359, 296 s
+32 / 71 PROMUSDT: windows 14, fills 217, 299 s
+33 / 71 BEATUSDT: windows 15, fills 164, 301 s
+34 / 71 ONEUSDT: windows 13, fills 307, 303 s
+35 / 71 TRUTHUSDT: windows 13, fills 545, 305 s
+36 / 71 XANUSDT: windows 13, fills 400, 306 s
+37 / 71 BLESSUSDT: windows 12, fills 285, 308 s
+38 / 71 DODOXUSDT: windows 12, fills 396, 309 s
+39 / 71 HANAUSDT: windows 12, fills 133, 311 s
+40 / 71 EPICUSDT: windows 12, fills 420, 311 s
+41 / 71 ICNTUSDT: windows 12, fills 463, 313 s
+42 / 71 KOMAUSDT: windows 12, fills 572, 315 s
+43 / 71 1000RATSUSDT: windows 10, fills 264, 318 s
+44 / 71 ZEREBROUSDT: windows 12, fills 231, 319 s
+45 / 71 DUSKUSDT: windows 10, fills 123, 320 s
+46 / 71 THEUSDT: windows 10, fills 500, 321 s
+47 / 71 TSTUSDT: windows 10, fills 120, 322 s
+48 / 71 CYBERUSDT: windows 9, fills 453, 322 s
+49 / 71 MITOUSDT: windows 7, fills 65, 323 s
+50 / 71 AVAUSDT: windows 8, fills 52, 324 s
+51 / 71 HAEDALUSDT: windows 8, fills 60, 324 s
+52 / 71 TAGUSDT: windows 8, fills 184, 325 s
+53 / 71 NILUSDT: windows 8, fills 79, 326 s
+54 / 71 ERAUSDT: windows 7, fills 68, 327 s
+55 / 71 HMSTRUSDT: windows 7, fills 66, 328 s
+56 / 71 AIOTUSDT: windows 6, fills 39, 330 s
+57 / 71 SOLVUSDT: windows 6, fills 43, 332 s
+58 / 71 TLMUSDT: windows 5, fills 23, 333 s
+59 / 71 VELVETUSDT: windows 5, fills 35, 347 s
+60 / 71 ACTUSDT: windows 4, fills 5, 348 s
+61 / 71 CROSSUSDT: windows 4, fills 93, 348 s
+62 / 71 GUSDT: windows 4, fills 21, 349 s
+63 / 71 MOVRUSDT: windows 3, fills 65, 351 s
+64 / 71 TOWNSUSDT: windows 3, fills 66, 351 s
+65 / 71 ZILUSDT: windows 3, fills 9, 352 s
+66 / 71 4USDT: windows 2, fills 56, 354 s
+67 / 71 BUSDT: windows 2, fills 21, 356 s
+68 / 71 LABUSDT: windows 6, fills 75, 356 s
+69 / 71 NOMUSDT: windows 2, fills 2, 359 s
+70 / 71 XPINUSDT: windows 2, fills 75, 359 s
+71 / 71 CLOUSDT: windows 2, fills 14, 360 s
+run: coins 71, windows 1835, fills 52496, decoder fallbacks 0, latency 4.0 ms, wall 361 s
+WALL run 363 s
+                                       compared  fills_p1b  fills_ref  only_in_p1b  only_in_ref  max_abs_net_diff_bps  max_abs_tout_diff_ms
+0  variant 14 (re-entry, doubles) vs K1 h6c-all       2717       2717            0            0                   0.0                   0.0
+agg done: variants ['1V', '2V', '4V', 'W10 p15 (base)', 'W20', 'W3', 'W30', 'W5', 'W60', 'h6c as K1 (re-entry, doubles)', 'nofloor', 'q0', 'q30', 'q5', 'q50'], fills 52496, coins 71, month fills 52413
+WALL agg 44 s
