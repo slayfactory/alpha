@@ -51,7 +51,8 @@ New binary `/data/tk1125/wickwalk/alpha-wick-g56` (md5 a9f76afa9332b40c9c31908a9
 ## Next
 
 1. The Rust nulls: DONE in the «Nulls» section below (`nulls.csv`, `nulls-k.csv`); the critic reads it — without a critic record no «selective» label.
-   The MTM selection null (the critic's § 6 test): DONE in the section «MTM selection null» at the end (`mtm-null.csv`); the critic re-reads it.
+   The MTM selection null (the critic's § 6 test): DONE in the section «MTM selection null» at the end (`mtm-null.csv`); the critic read it: thesis not met (4 of 8 vs 6), four of five hits one coin, PTBUSDT.
+   The next test: a second month fixed in advance (R7), thesis ≥ 5 of 8 parts carried by ≥ 3 coins, money ≥ p50 of the null at 6 of 8.
 2. The PTBUSDT floor (worst coin at 4 – 6 of 8 base-phases of every rung-stop cell, 15.6 – 16.7 %): a stop on losses INSIDE the ladder (the owner's tail), not another rung distance.
 3. Resting stop + ladder off, and the bounce test of the 4 ms (share of taker stops exiting above their level) — both cells are one line in `tools/p42/tk1125/wick_g56_cells.py`.
 4. Gap row 6 rest: the stop from a shallower rung (j = 4 / 6 of 10), a stop on the number of rungs filled, stops at 1.5 / 3 / 6 % — not run.
@@ -156,6 +157,6 @@ What the table shows: at the four phases +0 and +250 `-offw` is 1.4 – 6.3 pp u
 
 **Tests:** `alpha-wick` unit tests `selnull_*` (3, green on the build host): the refused sets are seeded, distinct and of the asked size; money and dd of every draw follow the walker (money = a count of fills, the dd doubles exactly when a coin keeps two stopped fills, UAI excluded from `ex`); one and four threads give identical draws bit for bit; `n` = 0 returns the base cell. Clippy `-D warnings --all-targets` clean.
 
-**Not checked:** the refused fills are uniform over all fills; the removed fills of `-offw` are not (they come after a stop in the same window), so a null that draws only among the fills that follow a rung stop in a window (matched to when and where `-offw` removes) is not run; the statistic is a max over ~54 coins and moves with one coin; one month, seen data, the `-offw` cell was picked among 47 on this month; no held-out month; the critic has not read it.
+**Not checked:** the refused fills are uniform over all fills; the removed fills of `-offw` are not (they come after a stop in the same window), so a null that draws only among the fills that follow a rung stop in a window (matched to when and where `-offw` removes) is not run; the statistic is a max over ~54 coins and moves with one coin; one month, seen data, the `-offw` cell was picked among 47 on this month; no held-out month; the critic read it (docs/research/reviews/tk1125-critic-2026-12-18-g56-mtm-null.md: thesis conjunction 4 of 8 vs 6 asked, four of five hits one coin, PTBUSDT).
 
 **Files:** `mtm-null.csv` (per base-phase: observed, null p5 / p50 / p95 of the three statistics, `test_below_p5_*`, random draws below `-offw`, money), `mtm-null-draws.csv` (all 1 600 draws: dd all / ex / w5, money, coins hit), `logs/mtm-null-*` (runs, wall, selnull.out, check). Binary `/data/tk1125/wickwalk/alpha-wick-mtmnull` (md5 1e135458a4ba…), glue `tools/p42/tk1125/wick_g56_mtmnull_srv.sh`, `wick_g56_mtmnull_check.py`.
