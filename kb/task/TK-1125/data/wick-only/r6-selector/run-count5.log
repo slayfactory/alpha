@@ -1,0 +1,62 @@
+stemd[1]: Started tk1125-r6-count5.service - [systemd-run] /usr/bin/bash /data/tk1125/code-r6/run_wick_r6.sh.
+sh[545997]: rank table NATR 1 h: (8088, 592), wall 63 s
+sh[545997]: rank table NATR 6 h: (8088, 592), wall 78 s
+sh[545997]: {
+sh[545997]:  "cells": [
+sh[545997]:   {
+sh[545997]:    "cell": "top20-natr3h",
+sh[545997]:    "coins_on_list": 280,
+sh[545997]:    "windows": 7929,
+sh[545997]:    "windows_with_no_old_window_of_the_coin": 6175,
+sh[545997]:    "list_hours": 14883.111111111111,
+sh[545997]:    "list_hours_new": 11505.888888888889,
+sh[545997]:    "windows_not_in_tape_cache": 4872,
+sh[545997]:    "coins_with_new_windows": 275
+sh[545997]:   },
+sh[545997]:   {
+sh[545997]:    "cell": "top10-natr3h",
+sh[545997]:    "coins_on_list": 195,
+sh[545997]:    "windows": 4014,
+sh[545997]:    "windows_with_no_old_window_of_the_coin": 2899,
+sh[545997]:    "list_hours": 7441.055555555556,
+sh[545997]:    "list_hours_new": 5351.444444444444,
+sh[545997]:    "windows_not_in_tape_cache": 2179,
+sh[545997]:    "coins_with_new_windows": 186
+sh[545997]:   },
+sh[545997]:   {
+sh[545997]:    "cell": "top40-natr3h",
+sh[545997]:    "coins_on_list": 367,
+sh[545997]:    "windows": 15840,
+sh[545997]:    "windows_with_no_old_window_of_the_coin": 13842,
+sh[545997]:    "list_hours": 29778.222222222223,
+sh[545997]:    "list_hours_new": 25811.0,
+sh[545997]:    "windows_not_in_tape_cache": 12335,
+sh[545997]:    "coins_with_new_windows": 367
+sh[545997]:   },
+sh[545997]:   {
+sh[545997]:    "cell": "top20-natr1h",
+sh[545997]:    "coins_on_list": 337,
+sh[545997]:    "windows": 8544,
+sh[545997]:    "windows_with_no_old_window_of_the_coin": 6864,
+sh[545997]:    "list_hours": 14887.111111111111,
+sh[545997]:    "list_hours_new": 11720.694444444445,
+sh[545997]:    "windows_not_in_tape_cache": 5652,
+sh[545997]:    "coins_with_new_windows": 336
+sh[545997]:   },
+sh[545997]:   {
+sh[545997]:    "cell": "top20-natr6h",
+sh[545997]:    "coins_on_list": 237,
+sh[545997]:    "windows": 7741,
+sh[545997]:    "windows_with_no_old_window_of_the_coin": 5984,
+sh[545997]:    "list_hours": 14887.111111111111,
+sh[545997]:    "list_hours_new": 11430.888888888889,
+sh[545997]:    "windows_not_in_tape_cache": 4783,
+sh[545997]:    "coins_with_new_windows": 233
+sh[545997]:   }
+sh[545997]:  ],
+sh[545997]:  "old_windows_in_month": 1835,
+sh[545997]:  "old_coins_with_windows": 71
+sh[545997]: }
+sh[545994]: WALL count main 153 s
+stemd[1]: tk1125-r6-count5.service: Deactivated successfully.
+stemd[1]: tk1125-r6-count5.service: Consumed 4min 48.805s CPU time, 426.6M memory peak.
