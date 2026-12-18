@@ -148,7 +148,7 @@ impl TapeIndex {
 
     /// The bin offset of a phase of the window (`phase` ms after `base`), or `None` when the phase is not on the 250 ms grid.
     pub fn qoff(phase: i64) -> Option<usize> {
-        if phase < 0 || phase >= 1000 || phase % QUARTER != 0 {
+        if !(0..1000).contains(&phase) || phase % QUARTER != 0 {
             return None;
         }
         usize::try_from(phase / QUARTER).ok()
