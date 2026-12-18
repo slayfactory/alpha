@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TK-1125 R6: the selector as a run. «top N by the H-h NATR, re-ranked every hour, NO wick memory» on the E1 composed base (1-s grid clock, one order per price across windows, no cap, no re-entry, centre exit, maker 0.014 %, taker 0.035 %, 4 ms), month 14.10-13.11.2026.
-Owner: «топ 20 монет по волатильности за которыми следим, и выбирать из них которые торгуются» · «мы можем вычислять такие монеты» · «почему 24 часа а не 3?» · «все нужно в ПРОЦЕНТАХ!»
+Owner: «топ 20 монет по волатильности за которыми следим, и выбирать из них которые торгуются» · «мы можем вычислять такие монеты» · the owner questioned the 24-h vs 3-h selector windows (spec v2 §4 review table) · «все нужно в ПРОЦЕНТАХ!»
 Thesis: the selector «top 20 by NATR only, no wick memory» (A3 arm and A5 >= 5 known wicks removed) changes the coin list, and its per-coin results differ from the E1 base by the critic's rule (record `docs/research/reviews/tk1125-turbo-critic-2026-12-18-spec-v2.md` §4 R6; ceiling unknown).
 
 What changes against the E1 base (`wick_r3.py`, cell nogate-capnone-reoff = the E1 base fill by fill):
