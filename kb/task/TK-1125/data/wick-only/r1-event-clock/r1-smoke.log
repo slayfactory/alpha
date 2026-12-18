@@ -1,0 +1,6 @@
+1 / 4 UAIUSDT: windows 118, fills 1678, 16 s
+2 / 4 BULLAUSDT: windows 71, fills 2726, 48 s
+3 / 4 AGTUSDT: windows 173, fills 2584, 99 s
+4 / 4 QUSDT: windows 119, fills 4748, 131 s
+run: cells ['tau5s-H0.5s', 'tau5s-H1s', 'tau5s-H2s', 'tau5s-H4s', 'tau20s-H0.5s', 'tau20s-H1s', 'tau20s-H2s', 'tau20s-H4s', 'tau40s-H0.5s', 'tau40s-H1s', 'tau40s-H2s', 'tau40s-H4s'], coins 4, windows 481, fills 11736, decoder fallbacks 0, wall 131 s
+WALL run smoke 134 s

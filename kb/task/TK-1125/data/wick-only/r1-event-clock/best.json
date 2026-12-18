@@ -1,0 +1,10 @@
+{
+ "best": "tau5s-H8s",
+ "rank_note": "ranked by the largest drawdown among cells with >= 90 % of the ex-UAI money",
+ "cells_looked_at": 22,
+ "ranking": [
+  "tau5s-H8s",
+  "tau5s-H2.8s",
+  "tau5s-H5.6s"
+ ]
+}
