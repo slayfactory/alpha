@@ -1,0 +1,6 @@
+CMP eq102 rows.f64 identical to the old binary's file
+CMP eqp5d rows.f64 identical to the old binary's file
+CMP eq102 m.f64 identical to the old binary's file
+CMP eqp5d m.f64 identical to the old binary's file
+CMP eq102 cells.txt identical to the old binary's file
+CMP eqp5d cells.txt identical to the old binary's file

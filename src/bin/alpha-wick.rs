@@ -1,9 +1,13 @@
 //! TK-1125: the stack walker of the wick research (`alpha::wickwalk`).
 //! `alpha-wick cache --fills F.tsv --out C.bin [--root <tick store>] [--threads N]` — decode the tape of every window of the fills file once (the prints from the first fill, the 1-s grid).
 //! `alpha-wick walk --fills F.tsv --cache C.bin --cells CELLS.tsv --out DIR [--threads N]` — walk every cell over the cached windows: `rows.f64`, `m.f64`, `cells.txt` in DIR.
+//! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
+//! `alpha-wick selnull --runs RUNS.tsv --cells CELLS.tsv --out DIR [--base stk-rgk0.25] [--test stk-rgk0.25-offw] [--seeds 200] [--seed 7] [--threads N]` — the MTM selection null of a ladder-off cell (`mtm-null.csv`, `mtm-null-draws.csv`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
 use alpha::wickwalk::run::{build_cache, default_root, walk};
+use alpha::wickwalk::selnull::{self, Params};
+use alpha::wickwalk::tables::tables;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -51,6 +55,41 @@ enum Cmd {
         #[arg(long, value_delimiter = ',')]
         only_cells: Vec<String>,
     },
+    /// the tables of a set of walks: money % of the same base and phase with no stop, drawdowns, share of fills stopped
+    Tables {
+        /// tab separated lines `label base phase_ms fills_path run_dir`
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the cell with no stop (the denominator of the money %)
+        #[arg(long, default_value = "ctrl-live")]
+        ctrl: String,
+        /// money % at or above which a cell "keeps" the money of the base
+        #[arg(long, default_value_t = 50.0)]
+        money_floor: f64,
+    },
+    /// the MTM selection null of a ladder-off cell: refuse as many RANDOM fills of the base cell as the test cell removes, re-walk, the largest MTM dd of every draw
+    Selnull {
+        /// tab separated lines `label fills_path cache_path`
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value = "stk-rgk0.25")]
+        base: String,
+        #[arg(long, default_value = "stk-rgk0.25-offw")]
+        test: String,
+        #[arg(long, default_value_t = 200)]
+        seeds: usize,
+        /// draw `i` is `Pcg64(seed + i)`
+        #[arg(long, default_value_t = 7)]
+        seed: u32,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+    },
 }
 
 fn main() -> Result<()> {
@@ -77,5 +116,32 @@ fn main() -> Result<()> {
             only,
             only_cells,
         } => walk(&fills, &cache, &cells, &out, threads, &only, &only_cells),
+        Cmd::Tables {
+            runs,
+            out,
+            ctrl,
+            money_floor,
+        } => tables(&runs, &out, &ctrl, money_floor),
+        Cmd::Selnull {
+            runs,
+            cells,
+            out,
+            base,
+            test,
+            seeds,
+            seed,
+            threads,
+        } => selnull::run(
+            &runs,
+            &cells,
+            &out,
+            &Params {
+                base,
+                test,
+                seeds,
+                seed0: seed,
+                threads,
+            },
+        ),
     }
 }

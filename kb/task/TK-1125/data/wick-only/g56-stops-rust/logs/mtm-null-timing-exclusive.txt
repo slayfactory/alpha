@@ -1,0 +1,5 @@
+cores 8 load 1.04 3.28 4.03 exclusive lock, 1 base-phase r0-ph0, threads 3, seeds 200
+{"stage":"selnull","label":"r0-ph0","fills_base":1359,"fills_test":1335,"removed":24,"draws":200,"rewalks":2791,"threads":3,"walk_s":1.68,"null_s":59.30}
+{"stage":"selnull-total","draws":200,"threads":3,"wall_s":70.65}
+STEP-WALL wall=70.684 s user=183.524 s sys=7.150 s
+load after 3.29 3.45 4.03
