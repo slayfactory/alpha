@@ -12,10 +12,12 @@ use super::cell::{
     cell_name, floor_name, gate_name, grid_gates, Cell, Floor, Gate, GRID_FLOORS, GRID_W, SHP,
 };
 use super::engine::{gen_with, Fill, Ledger, Params, WalkMemo};
+use super::filter::STEP;
+use super::grid::TapeIndex;
 use super::io::{ff, read_ctx, CoinCtx};
 use super::marks::{realised, Closes, MarkFill, Realised, SeriesAcc, SeriesOut};
 use super::run::{
-    coin_weight, phase_arrays, share_at, FeatCache, Month, Prof, TapeWin, ARM0, LAD, LAT, OFF,
+    coin_weight, phase_arrays_with, share_at, FeatCache, Month, Prof, TapeWin, ARM0, LAD, LAT, OFF,
     TIMEOUT, WARM,
 };
 use super::scan::{next_armed, Cands, Scan};
@@ -269,8 +271,22 @@ pub fn run_coin_grid(
             tick,
         };
         let mut closes: Option<Closes> = None;
+        // one pass over the prints for every phase of the window (the bins of the shared tape index)
+        let t_x = Instant::now();
+        let idx = TapeIndex::build(&tw.t, &tw.p, (w.d - WARM).div_euclid(STEP) * STEP, LAT);
+        prof.arrays += t_x.elapsed().as_secs_f64();
         for (phi, &ph) in phases.iter().enumerate() {
-            let pa = phase_arrays(&tw, w.d, w.wend, &ctx.tk, &ctx.rank, ph, &[ARM0], &mut prof);
+            let pa = phase_arrays_with(
+                &tw,
+                w.d,
+                w.wend,
+                &ctx.tk,
+                &ctx.rank,
+                ph,
+                &[ARM0],
+                &mut prof,
+                Some(&idx),
+            );
             let (Some(pa_act), Some(&n_act)) = (pa.acts.first(), pa.n_acts.first()) else {
                 continue;
             };
