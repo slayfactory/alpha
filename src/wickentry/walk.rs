@@ -69,6 +69,10 @@ pub fn walk_centre(
         }
     } else {
         let mut found: Option<(usize, f64)> = None;
+        // the target of a second is the same for every print of it: computed when the second changes, not per print
+        let (mut cur_s, mut tg) = (i64::MIN, f64::NAN);
+        // mfe / mae: `r = e / entry_p * 1e4` is monotone in `e` (every step is a correctly rounded operation), so the extremes of `r` are the `r` of the extremes of `e`: two divisions at the end, none per print
+        let (mut e_hi, mut e_lo) = (f64::NEG_INFINITY, f64::INFINITY);
         for (q, (&tk, &pk)) in t.get(j..)?.iter().zip(p.get(j..)?).enumerate() {
             let k = j + q;
             let mut s = sec_of(tk, lat, w0);
@@ -78,19 +82,32 @@ pub fn walk_centre(
             if s >= ns {
                 s = ns - 1;
             }
-            let gk = *gc.get(usize::try_from(s).ok()?)?;
-            let tg = tick_round(lref + 1.0 * (gk - lref), sd, tick);
-            let e = sd * (pk - entry_p);
-            let r = e / entry_p * 1e4;
-            if r > mfe {
-                mfe = r;
+            if s != cur_s {
+                let gk = *gc.get(usize::try_from(s).ok()?)?;
+                tg = tick_round(lref + 1.0 * (gk - lref), sd, tick);
+                cur_s = s;
             }
-            if r < mae {
-                mae = r;
+            let e = sd * (pk - entry_p);
+            if e > e_hi {
+                e_hi = e;
+            }
+            if e < e_lo {
+                e_lo = e;
             }
             if sd * (pk - tg) > half {
                 found = Some((k, tg));
                 break;
+            }
+        }
+        for e in [e_hi, e_lo] {
+            if e.is_finite() {
+                let r = e / entry_p * 1e4;
+                if r > mfe {
+                    mfe = r;
+                }
+                if r < mae {
+                    mae = r;
+                }
             }
         }
         match found {

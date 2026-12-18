@@ -3,7 +3,7 @@
 //! The equality on the month of the real tape is `tools/p42/tk1125/wick_entry_compare.py`.
 
 use super::engine::{Fill, Ledger};
-use super::filter::{grid_filter, tick_round, STEP};
+use super::filter::{ceil_f, floor_f, grid_filter, tick_round, STEP};
 use super::grid::{
     burst_base, burst_features, burst_features_at, gate_mask, grid_left, grid_right, move_r1,
     second_arrays, sel_mask, MAIN_SELECTOR,
@@ -13,7 +13,7 @@ use super::run::{
 };
 use super::scan::sec_of;
 use super::tape::DAY0;
-use super::walk::walk_centre;
+use super::walk::{walk_centre, MK, TK};
 use super::NH;
 use crate::breakout::xgrid::xcols::date_of_day;
 
@@ -452,6 +452,167 @@ fn base_exit_end_of_tape() {
         (9, 3),
         "the centre never reached: the end of the tape"
     );
+}
+
+/// The base exit as it was before the per-second target and the two-division mfe / mae: the target and `r` are computed at every print.
+fn walk_print_by_print(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    px: (f64, f64, f64, f64, f64),
+    tm: (i64, i64),
+    gc: &[f64],
+) -> (usize, f64, u8, f64, f64, f64) {
+    let (entry_p, sd, tick, lref, tgt) = px;
+    let (lat, w0) = tm;
+    let n = t.len();
+    let half = 0.5 * tick;
+    let ta = t[ie] + lat;
+    let ns = gc.len() as i64;
+    let mut j = ie;
+    while j < n && t[j] < ta {
+        j += 1;
+    }
+    let (mut mfe, mut mae) = (0.0f64, 0.0f64);
+    let (kx, xp, how, fee);
+    if j >= n {
+        (kx, xp, how, fee) = (n - 1, p[n - 1], 3u8, TK);
+    } else if sd * (p[j - 1] - tgt) > half {
+        (kx, xp, how, fee) = (j, p[j], 1u8, TK);
+        let r = sd * (p[j] - entry_p) / entry_p * 1e4;
+        if r > mfe {
+            mfe = r;
+        }
+        if r < mae {
+            mae = r;
+        }
+    } else {
+        let mut found = None;
+        let mut k = j;
+        while k < n {
+            let s = sec_of(t[k], lat, w0).clamp(0, ns - 1);
+            let tg = tick_round(lref + 1.0 * (gc[s as usize] - lref), sd, tick);
+            let r = sd * (p[k] - entry_p) / entry_p * 1e4;
+            if r > mfe {
+                mfe = r;
+            }
+            if r < mae {
+                mae = r;
+            }
+            if sd * (p[k] - tg) > half {
+                found = Some((k, tg));
+                break;
+            }
+            k += 1;
+        }
+        (kx, xp, how, fee) = match found {
+            Some((k, eff)) => (k, eff, 0u8, MK),
+            None => (n - 1, p[n - 1], 3u8, TK),
+        };
+    }
+    let net = sd * (xp - entry_p) / entry_p * 1e4 - MK - fee;
+    (kx, xp, how, net, mfe, mae)
+}
+
+#[test]
+fn floor_f_and_ceil_f_are_the_libm_ones_bit_for_bit() {
+    let mut v: Vec<f64> = vec![
+        0.0,
+        -0.0,
+        0.5,
+        -0.5,
+        1.5,
+        -1.5,
+        2.5,
+        -2.5,
+        0.499_999_999_999_999_94,
+        -0.499_999_999_999_999_94,
+        1e-9,
+        -1e-9,
+        1.0 - 1e-16,
+        -1.0 + 1e-16,
+        4_503_599_627_370_495.5,
+        -4_503_599_627_370_495.5,
+        2_251_799_813_685_247.5,
+        -2_251_799_813_685_247.5,
+        2_251_799_813_685_248.0,
+        -2_251_799_813_685_248.0,
+        1e18,
+        -1e18,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ];
+    let mut s: u64 = 99;
+    for k in 0..400_000 {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let u = (s >> 11) as f64 / (1u64 << 53) as f64;
+        let x = match k % 4 {
+            0 => (u - 0.5) * 2e6,
+            1 => (u - 0.5) * 6.0,
+            2 => ((u - 0.5) * 2e5).floor() + [0.0, 1e-9, -1e-9, 0.5, 1.0 - 1e-9][k % 5],
+            _ => (u - 0.5) * 2e15,
+        };
+        v.push(x);
+    }
+    for x in v {
+        assert!(same(floor_f(x), x.floor()), "floor {x:e}");
+        assert!(same(ceil_f(x), x.ceil()), "ceil {x:e}");
+        if x.is_finite() {
+            assert_eq!(
+                floor_f(x).to_bits(),
+                x.floor().to_bits(),
+                "floor bits {x:e}"
+            );
+            assert_eq!(ceil_f(x).to_bits(), x.ceil().to_bits(), "ceil bits {x:e}");
+        }
+    }
+}
+
+#[test]
+fn base_exit_equals_the_print_by_print_walk() {
+    let (t, p) = synth_tape();
+    let m = 30_000;
+    let (t, p) = (&t[..m], &p[..m]);
+    let w0 = (T0 - WARM).div_euclid(STEP) * STEP + 250;
+    let ns = ((t[m - 1] - w0).div_euclid(STEP) + 1) as usize;
+    // the live centre of a second: the last print in it, shifted by a few cents (carried over the seconds without prints)
+    let mut gc = vec![f64::NAN; ns];
+    for (&tk, &pk) in t.iter().zip(p) {
+        let s = sec_of(tk, 0, w0) as usize;
+        gc[s] = pk + 0.01 * (((s * 7) % 9) as f64 - 4.0);
+    }
+    let mut last = p[0];
+    for g in gc.iter_mut() {
+        if g.is_nan() {
+            *g = last;
+        }
+        last = *g;
+    }
+    let (mut by_how, mut cmp) = ([0usize; 4], 0usize);
+    for ie in (0..m - 1).step_by(31).chain([m - 2, m - 1]) {
+        for sd in [1.0f64, -1.0] {
+            let entry_p = p[ie] - sd * 0.01;
+            let lref = entry_p + sd * 0.02;
+            let tgt = lref + sd * 0.03;
+            let px = (entry_p, sd, 0.01, lref, tgt);
+            let want = walk_print_by_print(t, p, ie, px, (4, w0), &gc);
+            let x = walk_centre(t, p, ie, entry_p, sd, 0.01, 4, &gc, w0, lref, tgt).unwrap();
+            assert_eq!((x.kx, x.how), (want.0, want.2), "ie {ie} sd {sd}");
+            assert!(
+                same(x.xp, want.1)
+                    && same(x.net, want.3)
+                    && same(x.mfe, want.4)
+                    && same(x.mae, want.5),
+                "ie {ie} sd {sd}: {x:?} vs {want:?}"
+            );
+            by_how[usize::from(x.how)] += 1;
+            cmp += 1;
+        }
+    }
+    assert!(cmp > 500 && by_how[0] > 50 && by_how[3] > 0, "{by_how:?}");
 }
 
 #[test]
