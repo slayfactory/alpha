@@ -27,6 +27,7 @@ from coin_fit import AI, MINKNOWN, STEP, WARM, grid_filter, known_mask, ladder_o
 MS0 = 1_791_936_000_000                                      # 2026-10-14 00:00 UTC
 MS1 = 1_794_614_400_000                                      # 2026-11-14 00:00 UTC
 LATV = 4.0
+PHASE = int(os.environ.get("R3_PHASE", "0"))                 # ms: the grid origin shift w0 + PHASE (TK-1125 round-2 P1, as P1a: 0 / 250 / 500 / 750); 0 = the runs of R3 exactly
 S13 = h6.S13
 LAD = np.array(S13["mult"], dtype=np.float64)
 GATE = 0.33                                                  # R0's best gate: approach share R10 / R60 >= 0.33 (13.7 % largest drawdown, 91 % of the ex-UAI money)
@@ -91,7 +92,7 @@ def coin_job(job):
             wrow[5] = 4
             Wr.append(wrow)
             continue
-        w0 = ((int(D - WARM)) // STEP) * STEP
+        w0 = ((int(D - WARM)) // STEP) * STEP + PHASE
         t, pe8, nv, ok = tape.slice2(D - WARM, wend + cf.TIMEOUT + 60_000, need_a=D)
         if not ok or len(t) < 1000:
             wrow[5] = 1 if not ok else 2
@@ -180,7 +181,7 @@ def stage_run(attrs_path, events_path, watch_path, srcd, outd, nproc=6):
     os.makedirs(outd, exist_ok=True)
     tag = os.environ.get("R3_TAG", "main")
     np.savez_compressed(f"{outd}/run-{tag}.npz", F=Fa, W=Wa, syms=np.array([str(s) for s in asyms]), fcols=np.array(FCOLS), wcols=np.array(WCOLS),
-                        cells=np.array(CELLS, dtype=np.float64), cfgs=np.array([cell_name(c) for c in CELLS]))
+                        cells=np.array(CELLS, dtype=np.float64), cfgs=np.array([cell_name(c) for c in CELLS]), phase=np.array([PHASE]))
     print(f"run {tag}: coins {len(jobs)}, cells {len(CELLS)}, windows {len(Wa)}, fills {len(Fa)}, decoder fallbacks {fb}, wall {time.time() - t0:.0f} s", flush=True)
 
 
