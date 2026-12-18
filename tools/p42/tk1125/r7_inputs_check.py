@@ -31,11 +31,12 @@ def main():
     root = sys.argv[4] if len(sys.argv) > 4 else "/data/p42-tk599/tick-store"
     rows = [ln.split("\t") for ln in open(f"{ctx}/windows.tsv", encoding="utf-8").read().splitlines()[1:] if ln]
     bysrc, coins, pre, post, miss, nan_natr = {}, set(), 0, 0, 0, 0
-    missing_days = set()
+    missing_days, win_miss, win_by_coin = set(), {}, {}
     for _c, sym, d, wend, src, dfl in rows:
         d, wend = int(d), int(wend)
         bysrc[src] = bysrc.get(src, 0) + 1
         coins.add(sym)
+        win_by_coin[sym] = win_by_coin.get(sym, 0) + 1
         pre += d < ms0
         post += wend > ms1
         for day in range((d - WARM) // DAY_MS, (wend + TIMEOUT + 60_000) // DAY_MS + 1):
@@ -43,6 +44,7 @@ def main():
             p = f"{root}/{sym}/{sym}-{iso}.tk"
             if not (os.path.exists(p) and os.path.getsize(p) > 0):
                 missing_days.add((sym, iso))
+                win_miss.setdefault(sym, set()).add((d, wend))
         nf = f"{ctx}/natr/{sym}.f32"
         if os.path.exists(nf):
             pos = d // 60_000 - DAY0 * 1440                  # the minute of the window start (its NATR reads the 180 candles before it)
@@ -57,7 +59,12 @@ def main():
     rk = {ln.split("\t")[0] for ln in open(f"{ctx}/rank.tsv", encoding="utf-8").read().splitlines() if ln}
     print(f"windows {len(rows)}, src {dict(sorted(bysrc.items()))}, coins {len(coins)}")
     print(f"windows with D < month start: {pre}; with wend > month end: {post}")
-    print(f"tick-store day files needed by the slices and missing: {miss} {sorted(missing_days)[:5]}")
+    print(f"tick-store day files needed by the slices and missing: {miss}")
+    print(f"coins with a missing day: {len(win_miss)}; windows whose slice needs a missing day: {sum(len(v) for v in win_miss.values())}")
+    for sym in sorted(win_miss):                       # listed in full: nothing is dropped silently
+        days = sorted(i for c, i in missing_days if c == sym)
+        print(f"  missing {sym}: {len(days)} days {days}; windows affected {len(win_miss[sym])} of {win_by_coin[sym]}")
+    print("windows per coin: " + " ".join(f"{c}={n}" for c, n in sorted(win_by_coin.items())))
     print(f"NATR at the minute of the window start: NaN or no file at {nan_natr} of {len(rows)} windows")
     print(f"tk.tsv coins {len(tk)}, rank.tsv coins {len(rk)}, coins of windows not in tk {len(coins - tk)}, not in rank {len(coins - rk)}, natr files {len(os.listdir(ctx + '/natr'))}")
     for fn in ("windows.tsv", "tk.tsv", "rank.tsv"):
