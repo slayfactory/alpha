@@ -1,0 +1,237 @@
+//! TK-1125: the per-coin fit inputs of the wick strategy (`alpha::wickfit`).
+//! `alpha-wickfit natf --fills F.tsv [--out G.tsv] [--m42 DIR] [--threads N]` — recompute the `natf` column of the walker's fills file from the minute store (NATR at the fill's decision second), print the difference to the stored column, write G.
+//! `alpha-wickfit watch --out DIR [--m42 DIR] [--root TICK_STORE] [--threads N]` — the watchlist table of `levers.stage_watch`: `syms.txt`, `natr.f32`, `q24.f64`, `rank.i16` (row-major, hours × coins, little endian).
+//! `alpha-wickfit sweep --looks 60,180,360 [--top N] [--write L,..] [--out DIR] [--m42 DIR] [--root TICK_STORE] [--threads N]` — every NATR window for every coin in ONE pass over resident data, the rank table of each (В-324: variants a second);
+//! `--write` names the windows whose `natr-L<L>.f32` / `rank-L<L>.i16` (hours × coins, little endian) are written, with `syms.txt` and `q24.f64`.
+//! The code and its Python originals: `src/wickfit/mod.rs`.
+
+use alpha::wickfit::io::rewrite_natf;
+use alpha::wickfit::sweep::{rank_tables, sweep};
+use alpha::wickfit::watch::{rank_table, series_of};
+use alpha::wickfit::{M42_ROOT, NH};
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+const TICK_ROOT: &str = "/data/p42-tk599/tick-store";
+
+#[derive(Parser)]
+#[command(name = "alpha-wickfit", about = "TK-1125: the per-coin fit inputs")]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// the NATR column of a fills file from the minute store
+    Natf {
+        #[arg(long)]
+        fills: PathBuf,
+        /// write the fills file with the recomputed column here (omitted: only the comparison)
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(long)]
+        m42: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+    },
+    /// the watchlist rank table
+    Watch {
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        m42: Option<PathBuf>,
+        /// the tick store whose coin directories name the coins (as `stage_watch` does)
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// only these coins (comma list), for a short check
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+    },
+    /// every NATR window of a list for every coin in one pass, and the rank table of each
+    Sweep {
+        /// the NATR windows, candles (180 = the stored `watch.npz`)
+        #[arg(long, value_delimiter = ',')]
+        looks: Vec<usize>,
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// windows whose tables are written to `--out` (the rest are only counted)
+        #[arg(long, value_delimiter = ',')]
+        write: Vec<usize>,
+        /// keep the exact ranks 1 ..= N, the rest 0 (not equal to the Python's table beyond N)
+        #[arg(long)]
+        top: Option<usize>,
+        #[arg(long)]
+        m42: Option<PathBuf>,
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+    },
+}
+
+fn coins(root: &Path, only: &[String]) -> Result<Vec<String>> {
+    let mut syms: Vec<String> = fs::read_dir(root)
+        .with_context(|| format!("read {}", root.display()))?
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .collect();
+    syms.sort();
+    if !only.is_empty() {
+        syms.retain(|s| only.contains(s));
+    }
+    Ok(syms)
+}
+
+fn write_bytes<T: Copy>(path: &Path, v: &[T], f: impl Fn(T) -> Vec<u8>) -> Result<()> {
+    let mut w = std::io::BufWriter::new(
+        fs::File::create(path).with_context(|| format!("create {}", path.display()))?,
+    );
+    for &x in v {
+        w.write_all(&f(x))?;
+    }
+    w.flush()?;
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    match Cli::parse().cmd {
+        Cmd::Natf {
+            fills,
+            out,
+            m42,
+            threads,
+        } => {
+            let m42 = m42.unwrap_or_else(|| PathBuf::from(M42_ROOT));
+            let t0 = std::time::Instant::now();
+            let (d, changed) = rewrite_natf(&fills, out.as_deref(), &m42, threads)?;
+            println!(
+                "natf: {} rows, {} coins; differ {} (nan mismatch {}, nan stored {}, nan new {}); max abs diff {:e}, max rel diff {:e}; rows rewritten {}; wall {:.2} s",
+                d.rows, d.coins, d.n_diff, d.n_nan_mismatch, d.n_nan_old, d.n_nan_new, d.max_abs, d.max_rel, changed, t0.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Watch {
+            out,
+            m42,
+            root,
+            threads,
+            only,
+        } => {
+            let m42 = m42.unwrap_or_else(|| PathBuf::from(M42_ROOT));
+            let root = root.unwrap_or_else(|| PathBuf::from(TICK_ROOT));
+            let syms = coins(&root, &only)?;
+            let t0 = std::time::Instant::now();
+            let series = series_of(&m42, &syms, threads)?;
+            let rank = rank_table(&series);
+            fs::create_dir_all(&out)?;
+            fs::write(
+                out.join("syms.txt"),
+                series
+                    .iter()
+                    .map(|s| s.sym.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n")
+                    + "\n",
+            )?;
+            let nc = series.len();
+            let mut nat = Vec::with_capacity(NH * nc);
+            let mut q24 = Vec::with_capacity(NH * nc);
+            for h in 0..NH {
+                for s in &series {
+                    nat.push(s.natr[h]);
+                    q24.push(s.q24[h]);
+                }
+            }
+            write_bytes(&out.join("natr.f32"), &nat, |x: f32| {
+                x.to_le_bytes().to_vec()
+            })?;
+            write_bytes(&out.join("q24.f64"), &q24, |x: f64| {
+                x.to_le_bytes().to_vec()
+            })?;
+            write_bytes(&out.join("rank.i16"), &rank, |x: i16| {
+                x.to_le_bytes().to_vec()
+            })?;
+            println!(
+                "watch: {} coins with minute bars of {} in the store, {} hours; wall {:.2} s",
+                nc,
+                syms.len(),
+                NH,
+                t0.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Sweep {
+            looks,
+            out,
+            write,
+            top,
+            m42,
+            root,
+            threads,
+            only,
+        } => {
+            let m42 = m42.unwrap_or_else(|| PathBuf::from(M42_ROOT));
+            let root = root.unwrap_or_else(|| PathBuf::from(TICK_ROOT));
+            let syms = coins(&root, &only)?;
+            let t0 = std::time::Instant::now();
+            let sw = sweep(&m42, &syms, &looks, threads)?;
+            let t1 = t0.elapsed().as_secs_f64();
+            let ranks = rank_tables(&sw, top, threads);
+            let t2 = t0.elapsed().as_secs_f64();
+            if let Some(out) = &out {
+                fs::create_dir_all(out)?;
+                let nc = sw.syms.len();
+                fs::write(out.join("syms.txt"), sw.syms.join("\n") + "\n")?;
+                let mut q = Vec::with_capacity(NH * nc);
+                for h in 0..NH {
+                    for k in 0..nc {
+                        q.push(sw.q24[k * NH + h]);
+                    }
+                }
+                write_bytes(&out.join("q24.f64"), &q, |x: f64| x.to_le_bytes().to_vec())?;
+                for (v, look) in sw.looks.iter().enumerate() {
+                    if !write.contains(look) {
+                        continue;
+                    }
+                    let mut nat = Vec::with_capacity(NH * nc);
+                    for h in 0..NH {
+                        for k in 0..nc {
+                            nat.push(sw.natr[v][k * NH + h]);
+                        }
+                    }
+                    write_bytes(&out.join(format!("natr-L{look}.f32")), &nat, |x: f32| {
+                        x.to_le_bytes().to_vec()
+                    })?;
+                    write_bytes(
+                        &out.join(format!("rank-L{look}.i16")),
+                        &ranks[v],
+                        |x: i16| x.to_le_bytes().to_vec(),
+                    )?;
+                }
+            }
+            let wall = t0.elapsed().as_secs_f64();
+            println!(
+                "sweep: {} coins with minute bars of {}, {} windows {:?}, {} hours, rank {}; decode + windows {:.2} s, rank tables {:.2} s, total {:.2} s on {} threads = {:.3} windows/s",
+                sw.syms.len(),
+                syms.len(),
+                looks.len(),
+                looks,
+                NH,
+                top.map_or("full".to_string(), |n| format!("top {n}")),
+                t1,
+                t2 - t1,
+                wall,
+                threads,
+                looks.len() as f64 / (t2),
+            );
+        }
+    }
+    Ok(())
+}
