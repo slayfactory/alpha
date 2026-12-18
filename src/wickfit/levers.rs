@@ -4,6 +4,7 @@
 //! Tape prices stay integers (`i64` ×1e8, the tick store's own); `px` is the one conversion, the same `pe8 / 1e8` the Python makes before it compares.
 
 use super::{HALF_BACK_S, KNOWN, NH, QS, STEP, T0_MS};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize, usize_from_f64};
 
 /// "No print in this second" markers of [`second_arrays`] (the Python's `+inf` / `-inf`).
 pub const NO_MIN: i64 = i64::MAX;
@@ -16,7 +17,7 @@ pub fn px(pe8: i64) -> f64 {
     } else if pe8 == NO_MAX {
         f64::NEG_INFINITY
     } else {
-        pe8 as f64 / 1e8
+        f64_from_i64(pe8) / 1e8
     }
 }
 
@@ -29,27 +30,31 @@ pub fn second_arrays(
     lat: i64,
     ns: usize,
 ) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
-    let n = t.len();
-    let mut send = vec![0i64; ns];
-    let mut smin = vec![NO_MIN; ns];
-    let mut smax = vec![NO_MAX; ns];
-    let mut j = 0usize;
-    while j < n && t[j] < w0 + lat {
-        j += 1;
-    }
+    let mut send = Vec::with_capacity(ns);
+    let mut smin = Vec::with_capacity(ns);
+    let mut smax = Vec::with_capacity(ns);
+    let mut j = t.iter().take_while(|&&v| v < w0 + lat).count();
+    let mut prints = t
+        .get(j..)
+        .unwrap_or(&[])
+        .iter()
+        .zip(pe8.get(j..).unwrap_or(&[]))
+        .peekable();
     for s in 0..ns {
         let edge = w0 + (s as i64 + 1) * STEP + lat;
-        while j < n && t[j] < edge {
-            let v = pe8[j];
-            if v < smin[s] {
-                smin[s] = v;
+        let (mut lo, mut hi) = (NO_MIN, NO_MAX);
+        while let Some((_, &v)) = prints.next_if(|&(&tj, _)| tj < edge) {
+            if v < lo {
+                lo = v;
             }
-            if v > smax[s] {
-                smax[s] = v;
+            if v > hi {
+                hi = v;
             }
             j += 1;
         }
-        send[s] = j as i64;
+        send.push(j as i64);
+        smin.push(lo);
+        smax.push(hi);
     }
     (send, smin, smax)
 }
@@ -153,7 +158,7 @@ pub const MAIN_SEL: usize = 1;
 
 /// `np.searchsorted(a, v, side="right")` of an ascending `f64` array against an integer `v` (compared as doubles, as numpy does for int64 vs float64).
 fn upper(a: &[f64], v: i64) -> usize {
-    let x = v as f64;
+    let x = f64_from_i64(v);
     a.partition_point(|&e| e <= x)
 }
 
@@ -176,18 +181,20 @@ pub fn gate_masks(
         let mut ok = cnt >= sel.k;
         if sel.n != 0 {
             let h = (u - T0_MS).div_euclid(3_600_000);
-            let rk = if h >= 0 && (h as usize) < NH {
-                i64::from(rank_c[h as usize])
-            } else {
-                0
-            };
+            let rk = usize::try_from(h)
+                .ok()
+                .filter(|&hu| hu < NH)
+                .and_then(|hu| rank_c.get(hu))
+                .map_or(0, |&r| i64::from(r));
             ok &= rk >= 1 && rk <= sel.n;
         }
         match sel.extra {
             Extra::A => ok &= pred_a,
             Extra::R => {
-                let ix = upper(tk, u) as i64 - 1;
-                let fl = ix >= 0 && retflag[ix as usize] && (u as f64) >= retk[ix as usize];
+                let fl = upper(tk, u).checked_sub(1).is_some_and(|ix| {
+                    retflag.get(ix).copied().unwrap_or(false)
+                        && retk.get(ix).is_some_and(|&r| f64_from_i64(u) >= r)
+                });
                 ok &= fl;
             }
             Extra::None => {}
@@ -299,12 +306,14 @@ pub fn ladder_of(depths: &[f64]) -> Option<[f64; 5]> {
     let n = x.len();
     let mut out = [0.0; 5];
     for (o, &q) in out.iter_mut().zip(QS.iter()) {
-        let vi = (n - 1) as f64 * q;
+        let vi = f64_from_usize(n - 1) * q;
         let prev = vi.floor();
         let t = vi - prev;
-        let pi = (prev as usize).min(n - 1);
+        let pi = usize_from_f64(prev).min(n - 1);
         let ni = (pi + 1).min(n - 1);
-        let (a, b) = (x[pi], x[ni]);
+        let (Some(&a), Some(&b)) = (x.get(pi), x.get(ni)) else {
+            return None;
+        };
         let diff = b - a;
         // numpy `_lerp`: a + diff x t, and for t >= 0.5 b - diff x (1 - t)
         *o = if t >= 0.5 {

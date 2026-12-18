@@ -9,6 +9,7 @@
 
 use super::bars::{bad_into, natr_one, prefix_into, read_minutes_into, true_range_into, Minutes};
 use super::{NH, VOL_MIN};
+use crate::wickwalk::num::f32_from_f64;
 use anyhow::Result;
 use std::cmp::Ordering as Ord_;
 use std::path::Path;
@@ -61,14 +62,17 @@ fn one_coin(path: &Path, looks: &[usize], w: &mut Work) -> Result<Option<CoinOut
         .iter()
         .map(|&look| {
             (0..NH)
-                .map(|k| natr_one(&w.cs, &w.bad, look, super::DM + k * 60) as f32)
+                .map(|k| f32_from_f64(natr_one(&w.cs, &w.bad, look, super::DM + k * 60)))
                 .collect()
         })
         .collect();
     let q24 = (0..NH)
         .map(|k| {
             let hi = super::DM + k * 60;
-            w.qcs[hi] - w.qcs[hi - super::DM]
+            match (w.qcs.get(hi), w.qcs.get(hi - super::DM)) {
+                (Some(a), Some(b)) => a - b,
+                _ => f64::NAN,
+            }
         })
         .collect();
     Ok(Some(CoinOut { natr, q24 }))
@@ -85,13 +89,15 @@ pub fn sweep(m42: &Path, syms: &[String], looks: &[usize], threads: usize) -> Re
                 let mut w = Work::new();
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
-                    if i >= syms.len() {
+                    let Some(sym) = syms.get(i) else {
                         break;
-                    }
-                    match one_coin(&m42.join(format!("{}.m42", syms[i])), looks, &mut w) {
+                    };
+                    match one_coin(&m42.join(format!("{sym}.m42")), looks, &mut w) {
                         Ok(Some(o)) => {
                             if let Ok(mut g) = slots.lock() {
-                                g[i] = Some(o);
+                                if let Some(slot) = g.get_mut(i) {
+                                    *slot = Some(o);
+                                }
                             }
                         }
                         Ok(None) => {}
@@ -124,9 +130,9 @@ pub fn sweep(m42: &Path, syms: &[String], looks: &[usize], threads: usize) -> Re
     let mut q24 = Vec::with_capacity(kept.len() * NH);
     let mut names = Vec::with_capacity(kept.len());
     for (i, o) in &kept {
-        names.push(syms[*i].clone());
-        for (v, nv) in natr.iter_mut().enumerate() {
-            nv.extend_from_slice(&o.natr[v]);
+        names.push(syms.get(*i).cloned().unwrap_or_default());
+        for (nv, ov) in natr.iter_mut().zip(&o.natr) {
+            nv.extend_from_slice(ov);
         }
         q24.extend_from_slice(&o.q24);
     }
@@ -156,9 +162,14 @@ fn rank_row(elig: &mut [(f32, u32)], top: Option<usize>, row: &mut [i16]) {
         }
         _ => elig.len(),
     };
-    elig[..cnt].sort_unstable_by(better);
-    for (pos, e) in elig[..cnt].iter().enumerate() {
-        row[e.1 as usize] = (pos + 1) as i16;
+    let Some(kept) = elig.get_mut(..cnt) else {
+        return;
+    };
+    kept.sort_unstable_by(better);
+    for (pos, e) in kept.iter().enumerate() {
+        if let Some(slot) = row.get_mut(e.1 as usize) {
+            *slot = i16::try_from(pos + 1).unwrap_or(i16::MAX);
+        }
     }
 }
 
@@ -183,10 +194,13 @@ pub fn rank_tables(sw: &Sweep, top: Option<usize>, threads: usize) -> Vec<Vec<i1
                             for (r, row) in block.chunks_mut(nc).enumerate() {
                                 let h = bi * HB + r;
                                 elig.clear();
-                                for k in 0..nc {
-                                    let x = nat[k * NH + h];
-                                    if x.is_finite() && sw.q24[k * NH + h] >= VOL_MIN {
-                                        elig.push((x, k as u32));
+                                for (k, (nrow, qrow)) in
+                                    (0u32..).zip(nat.chunks_exact(NH).zip(sw.q24.chunks_exact(NH)))
+                                {
+                                    if let (Some(&x), Some(&q)) = (nrow.get(h), qrow.get(h)) {
+                                        if x.is_finite() && q >= VOL_MIN {
+                                            elig.push((x, k));
+                                        }
                                     }
                                 }
                                 rank_row(&mut elig, top, row);
