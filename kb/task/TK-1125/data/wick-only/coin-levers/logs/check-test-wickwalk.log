@@ -1,0 +1,64 @@
+rbuild: id=67430 prio=1, отмена: bash /opt/rbuild/cancel.sh 67430
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 91G, target 635 МБ
+test wickwalk::tests::day_constants ... ok
+test wickwalk::tests::farthest_stop_waits_for_every_open_leg ... ok
+test wickwalk::tests::ladder_off_drops_the_fills_after_a_stop_that_executes ... ok
+test wickwalk::tests::constant_tape_has_the_floor_sigma ... ok
+test wickwalk::tests::ladder_off_is_carried_into_the_next_window_and_a_take_does_not_switch_it_off ... ok
+test wickwalk::tests::month_parses_the_first_and_the_last_day ... ok
+test wickwalk::tests::legacy_cells_rows_are_padded_with_zeros ... ok
+test wickwalk::tests::open_leg_leaves_at_the_end_of_the_tape ... ok
+test wickwalk::tests::resting_stack_stop_in_percent_of_the_capital_is_the_same_level ... ok
+test wickwalk::tests::rung_stop_at_the_rung_needs_rgon ... ok
+test wickwalk::tests::resting_stop_in_percent_fills_at_the_level_at_the_crossing_print ... ok
+test wickwalk::tests::selnull_counts_money_and_dd_follow_the_walker_not_a_subtraction ... ok
+test wickwalk::tests::selnull_refusal_sets_are_seeded_distinct_and_of_the_asked_size ... ok
+test wickwalk::tests::stack_stop_in_percent_is_a_taker_at_the_arrival_print ... ok
+test wickwalk::tests::tables_ratios_have_the_named_denominators ... ok
+test wickwalk::tests::tick_of_gcd ... ok
+test wickwalk::tests::tick_round_sides ... ok
+test wickwalk::tests::window_closes_and_drawdown ... ok
+test wickwalk::tests::selnull_is_the_same_on_one_and_on_four_threads_and_k_zero_is_the_base_cell ... ok
+test wickwalk::tests::centre_tau_at_the_grid_gain_is_the_grid_centre ... ok
+test wickwalk::num::tests::f64_to_f32_is_the_as_cast ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 1223 filtered out; finished in 0.09s
+
+     Running unittests src/main.rs (/opt/rbuild/target-srv/release/deps/alpha-6dbace3cc9c538b9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-feat.rs (/opt/rbuild/target-srv/release/deps/alpha_feat-4f3296006fcdd370)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-wick.rs (/opt/rbuild/target-srv/release/deps/alpha_wick-3702c3bde162a56a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-wickentry.rs (/opt/rbuild/target-srv/release/deps/alpha_wickentry-87a53ee18698e9a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-wickfit.rs (/opt/rbuild/target-srv/release/deps/alpha_wickfit-0631769892f773da)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/alpha-wicknull.rs (/opt/rbuild/target-srv/release/deps/alpha_wicknull-1a7dbc340dbc55ff)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit 0

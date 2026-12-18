@@ -1,0 +1,7 @@
+rbuild: id=68557 prio=1, отмена: bash /opt/rbuild/cancel.sh 68557
+rbuild: слот 1, ядер 4 (сосед свободен), свободно 91G, target 635 МБ
+   Compiling alpha v0.1.0 (/opt/rbuild/src-srv)
+    Finished `release` profile [optimized] target(s) in 2m 36s
+cd686946b835f32be52652f8f517b008  /data/tk1125/wickwalk/alpha-wick-coin5
+[bus] сборка.готова: шина недоступна (URLError), в spool
+exit 0

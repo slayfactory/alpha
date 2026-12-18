@@ -11,6 +11,8 @@
 //! * `mtm` — the 1-s marks and the drawdown of the P3 kernel (the M rows of a run);
 //! * `cache` — the per-window cache file (prints from the first fill, the 1-s `y` / `c` / `sigma` of the grid);
 //! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
+//! * `coin` — the coin levers (trade stop, stop list, shortlist) as a causal gate the walker consults at every entry (`stack_walk_gate`; no gate = the walker as it was);
+//! * `blocknull` — the block null of the coin levers: random coin-periods of the lever's own shape, over the stored rows of the base cell (`alpha-wick blocknull`);
 //! * `run` — the two drivers: `build_cache`, `walk` (one or several fills files over one resident cache);
 //! * `agg` — the table of a walk per cell: money, share exited, largest drawdown realised and at 1-s marks, in % (the CSV of `alpha-wick agg`);
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
@@ -32,8 +34,10 @@
 )]
 
 pub mod agg;
+pub mod blocknull;
 pub mod cache;
 pub mod capital;
+pub mod coin;
 pub mod io;
 pub mod kernel;
 pub mod month;
@@ -45,5 +49,7 @@ pub mod selnull;
 pub mod tables;
 pub mod tape;
 
+#[cfg(test)]
+mod coin_tests;
 #[cfg(test)]
 mod tests;
