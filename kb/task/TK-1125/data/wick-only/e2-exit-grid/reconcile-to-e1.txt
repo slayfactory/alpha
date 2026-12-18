@@ -1,0 +1,2 @@
+month base fills: this run 1998, E1 run 1998; equal key + exit time + net 1998; only here 0, only in E1 0; max |X[base] - net0| = 0 bps
+month fills without NATR 0, without the in-sample time cap 0, without the causal time cap (fewer than 5 closed fills of the coin before the entry) 275 of 1998
