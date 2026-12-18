@@ -9,6 +9,7 @@
 
 use crate::wickwalk::kernel::POS;
 use crate::wickwalk::mtm::{window_closes, MK_BPS};
+use crate::wickwalk::num::f64_from_i64;
 
 /// The 1-s closes of a window's tape slice (`wickwalk::mtm::window_closes`): `sa` = the absolute second of the first print, `cl[k]` = the close of second `sa + k`.
 pub struct Closes {
@@ -18,7 +19,7 @@ pub struct Closes {
 
 impl Closes {
     pub fn of(t: &[i64], p: &[f64], ms0: i64) -> Closes {
-        let (sa, cl) = window_closes(t, p, ms0 as f64);
+        let (sa, cl) = window_closes(t, p, f64_from_i64(ms0));
         Closes { sa, cl }
     }
 }
@@ -73,18 +74,38 @@ impl SeriesAcc {
             i_in >= self.base,
             "a fill enters before the final part of its series"
         );
-        let need = (i_out - self.base + 1) as usize;
+        let need = usize::try_from(i_out - self.base + 1).unwrap_or(0);
         if self.u.len() < need {
             self.u.resize(need, 0.0);
             self.s.resize(need, 0.0);
         }
         let fee = MK_BPS * 1e-4 * POS;
-        for s in f.s_in..f.s_out {
-            let r = f.sd * (cl.cl[(s - cl.sa) as usize] - f.pin) / f.pin;
-            self.u[(s + off - self.base) as usize] += r * POS - fee;
-            self.n_marks += 1;
+        // the marks of the open seconds: the closes `cl[s_in - sa ..]` into the series `u[i_in - base ..]`, the same additions in the same order as one index per second
+        let n = usize::try_from(f.s_out - f.s_in).unwrap_or(0);
+        if n > 0 {
+            let k0 = usize::try_from(f.s_in - cl.sa).unwrap_or(usize::MAX);
+            let u0 = usize::try_from(i_in - self.base).unwrap_or(usize::MAX);
+            let (k1, u1) = (k0.saturating_add(n), u0.saturating_add(n));
+            assert!(
+                k1 <= cl.cl.len() && u1 <= self.u.len(),
+                "the marks of a fill lie outside the closes or the series"
+            );
+            let closes = cl.cl.get(k0..k1).unwrap_or_default();
+            let us = self.u.get_mut(u0..u1).unwrap_or_default();
+            for (u, &c) in us.iter_mut().zip(closes) {
+                let r = f.sd * (c - f.pin) / f.pin;
+                *u += r * POS - fee;
+            }
+            self.n_marks += u64::try_from(n).unwrap_or(u64::MAX);
         }
-        self.s[(i_out - self.base) as usize] += f.net_bps * 1e-4 * POS;
+        let i_s = usize::try_from(i_out - self.base).unwrap_or(usize::MAX);
+        assert!(
+            i_s < self.s.len(),
+            "the exit second lies outside the series"
+        );
+        if let Some(x) = self.s.get_mut(i_s) {
+            *x += f.net_bps * 1e-4 * POS;
+        }
     }
 
     fn step(&mut self, s: f64, u: f64) {
@@ -107,25 +128,30 @@ impl SeriesAcc {
         }
     }
 
-    /// Run the state over the tail seconds with series index `< lim` (they can no longer change) and drop them.
-    pub fn finalise_before(&mut self, lim: i64) {
-        let k = ((lim - self.base).max(0) as usize).min(self.u.len());
-        for i in 0..k {
-            let (s, u) = (self.s[i], self.u[i]);
+    /// The first `k` seconds of the tail through `step`, in order (the two vectors are taken out for the loop: `step` borrows the state).
+    fn run_steps(&mut self, k: usize) {
+        let (sv, uv) = (std::mem::take(&mut self.s), std::mem::take(&mut self.u));
+        for (&s, &u) in sv.iter().zip(&uv).take(k) {
             self.step(s, u);
         }
+        self.s = sv;
+        self.u = uv;
+    }
+
+    /// Run the state over the tail seconds with series index `< lim` (they can no longer change) and drop them.
+    pub fn finalise_before(&mut self, lim: i64) {
+        let k = usize::try_from((lim - self.base).max(0))
+            .unwrap_or(0)
+            .min(self.u.len());
+        self.run_steps(k);
         self.u.drain(..k);
         self.s.drain(..k);
-        self.base += k as i64;
+        self.base += i64::try_from(k).unwrap_or(i64::MAX);
     }
 
     /// Close the series: the rest of the tail and the one more step the walker takes after the last touched second.
     pub fn finish(&mut self) -> SeriesOut {
-        let n = self.u.len();
-        for i in 0..n {
-            let (s, u) = (self.s[i], self.u[i]);
-            self.step(s, u);
-        }
+        self.run_steps(self.u.len());
         self.step(0.0, 0.0); // a no-op on an empty series; after the last touched second v = cs, which the loop has seen
         self.u.clear();
         self.s.clear();
@@ -153,11 +179,11 @@ pub fn realised(fills: &[(i64, i64, f64)]) -> Realised {
         return Realised::default();
     }
     let usd: Vec<f64> = fills.iter().map(|f| POS * f.2 / 1e4).collect();
-    let mut o: Vec<usize> = (0..fills.len()).collect();
-    o.sort_by_key(|&i| fills[i].1); // stable
+    let mut o: Vec<(i64, f64)> = fills.iter().zip(&usd).map(|(f, &u)| (f.1, u)).collect();
+    o.sort_by_key(|x| x.0); // stable
     let (mut cum, mut peak, mut dd) = (0.0f64, 0.0f64, 0.0f64);
-    for &i in &o {
-        cum += usd[i];
+    for &(_, u) in &o {
+        cum += u;
         if cum > peak {
             peak = cum;
         }
@@ -177,9 +203,9 @@ pub fn realised(fills: &[(i64, i64, f64)]) -> Realised {
         mo = mo.max(cur);
     }
     Realised {
-        trades: fills.len() as u32,
+        trades: u32::try_from(fills.len()).unwrap_or(u32::MAX),
         net_usd: usd.iter().sum(),
         dd_real_usd: dd,
-        max_open: mo as u32,
+        max_open: u32::try_from(mo).unwrap_or(0),
     }
 }

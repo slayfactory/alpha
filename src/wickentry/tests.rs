@@ -865,18 +865,29 @@ fn streaming_series_equal_the_walker() {
     for w in 0..2usize {
         let fw: Vec<_> = fills.iter().filter(|f| f.0 == w).collect();
         let (t, p) = &tapes[w];
+        // the walker's `Fill` (entry index, side, entry price) and the rows `stack_walk` returns (column 0 the exit index, column 4 the net bps)
+        let wfills: Vec<crate::wickwalk::kernel::Fill> = fw
+            .iter()
+            .map(|f| crate::wickwalk::kernel::Fill {
+                sd: f.3,
+                ie: f.1,
+                ep: f.4,
+                level: 0.0,
+                tgt: 0.0,
+                sec: 0,
+            })
+            .collect();
+        let rows: Vec<[f64; 8]> = fw
+            .iter()
+            .map(|f| {
+                let mut r = [0.0f64; 8];
+                r[0] = f.2 as f64;
+                r[4] = f.5;
+                r
+            })
+            .collect();
         let (nm, l, h) = mtm_add(
-            t,
-            p,
-            ms0 as f64,
-            off,
-            &fw.iter().map(|f| f.1).collect::<Vec<_>>(),
-            &fw.iter().map(|f| f.2).collect::<Vec<_>>(),
-            &fw.iter().map(|f| f.3).collect::<Vec<_>>(),
-            &fw.iter().map(|f| f.4).collect::<Vec<_>>(),
-            &fw.iter().map(|f| f.5).collect::<Vec<_>>(),
-            &mut ser_u,
-            &mut ser_s,
+            t, p, ms0 as f64, off, &wfills, &rows, &mut ser_u, &mut ser_s,
         );
         nm_all += nm;
         lo = lo.min(l);

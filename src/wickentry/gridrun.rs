@@ -20,6 +20,7 @@ use super::run::{
 };
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, Result};
 use std::collections::HashMap;
 use std::io::Write;
@@ -141,7 +142,7 @@ fn flag_ok(g: Gate, depth_v: f64, sh: &[f64; 3]) -> bool {
     match g {
         Gate::None => true,
         Gate::Depth(v) => depth_v <= v + 1e-12,
-        Gate::Share { th, q } => sh[q] >= th - 1e-12,
+        Gate::Share { th, q } => sh.get(q).is_some_and(|&x| x >= th - 1e-12),
     }
 }
 
@@ -187,8 +188,10 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
     // the start of the earliest window still to come, for the finalisation of the series
     let nw = ctx.wins.len();
     let mut min_future_d = vec![i64::MAX; nw + 1];
-    for k in (0..nw).rev() {
-        min_future_d[k] = min_future_d[k + 1].min(ctx.wins[k].d);
+    let mut min_d = i64::MAX;
+    for (slot, w) in min_future_d.iter_mut().zip(&ctx.wins).rev() {
+        min_d = min_d.min(w.d);
+        *slot = min_d;
     }
     let shares_q: Vec<(usize, f64)> = {
         let mut v: Vec<(usize, f64)> = Vec::new();
@@ -209,10 +212,10 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
         if !sl.ok || sl.t.len() < 1000 {
             continue;
         }
-        let p: Vec<f64> = sl.pe8.iter().map(|&x| x as f64 / 1e8).collect();
+        let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
-        let tick = tick_of(&sl.pe8[i0..]);
+        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
         let tw = TapeWin {
             t: sl.t,
             p,
@@ -280,7 +283,13 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                             .iter()
                             .position(|&(qq, tt)| qq == q && tt.total_cmp(&th).is_eq())
                             .unwrap_or(0);
-                        (&masks[k].0, &masks[k].1, masks[k].2)
+                        match masks.get(k) {
+                            Some((m, na, any)) => (m.as_slice(), na.as_slice(), *any),
+                            None => {
+                                pass_fills.push(Vec::new());
+                                continue;
+                            }
+                        }
                     }
                     _ => (&pa.act, &nact_base, true),
                 };
@@ -298,7 +307,13 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                     let (dfloor, gs): (f64, &[f64]) = match cell.floor {
                         Floor::P15 => (w.dfl, &pa.sg),
                         Floor::None => (0.0, &pa.sg),
-                        Floor::Pct(f) => (1.0, &gs_pct[&f.to_bits()]),
+                        Floor::Pct(f) => match gs_pct.get(&f.to_bits()) {
+                            Some(g) => (1.0, g.as_slice()),
+                            None => {
+                                pass_fills.push(Vec::new());
+                                continue;
+                            }
+                        },
                     };
                     let dmaxv = if let Gate::Depth(v) = cell.gate {
                         v
@@ -343,39 +358,49 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
             let t_m = Instant::now();
             let attrs: Vec<Vec<(f64, [f64; 3])>> = pass_fills
                 .iter()
-                .enumerate()
-                .map(|(pi, fl)| {
-                    if plan.passes[pi].gate != Gate::None {
+                .zip(&plan.passes)
+                .map(|(fl, cell)| {
+                    if cell.gate != Gate::None {
                         return Vec::new();
                     }
                     fl.iter()
                         .map(|f| {
                             let d_ = f.sd * (f.centre - f.p_in);
-                            let sec = f.sec as usize;
-                            (
-                                d_ / f.unit,
-                                [shares[0][sec], shares[1][sec], shares[2][sec]],
-                            )
+                            let sec = usize::try_from(f.sec).unwrap_or(usize::MAX);
+                            let at = |q: usize| {
+                                shares
+                                    .get(q)
+                                    .and_then(|v| v.get(sec))
+                                    .copied()
+                                    .unwrap_or(f64::NAN)
+                            };
+                            (d_ / f.unit, [at(0), at(1), at(2)])
                         })
                         .collect()
                 })
                 .collect();
             for (ci, oc) in plan.cells.iter().enumerate() {
-                let fl = &pass_fills[oc.pass];
+                let Some(fl) = pass_fills.get(oc.pass) else {
+                    continue;
+                };
                 if fl.is_empty() {
                     continue;
                 }
+                let Some(cs) = st.get_mut(phi).and_then(|sp| sp.get_mut(ci)) else {
+                    continue;
+                };
                 for (k, f) in fl.iter().enumerate() {
                     if f.t_in < MS0 || f.t_in >= MS1 {
                         continue;
                     }
                     if oc.flag != Gate::None {
-                        let (dv, sh) = &attrs[oc.pass][k];
+                        let Some((dv, sh)) = attrs.get(oc.pass).and_then(|a| a.get(k)) else {
+                            continue;
+                        };
                         if !flag_ok(oc.flag, *dv, sh) {
                             continue;
                         }
                     }
-                    let cs = &mut st[phi][ci];
                     cs.fills.push((f.t_in, f.t_out, f.net));
                     let cl = closes.get_or_insert_with(|| Closes::of(&tw.t, &tw.p, MS0));
                     cs.acc.add(
@@ -392,9 +417,10 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                 }
             }
             // every second before the next window's start is final
-            let lim = (min_future_d[wi + 1].saturating_sub(MS0)).div_euclid(1000) + OFF;
-            if min_future_d[wi + 1] != i64::MAX {
-                for c in st[phi].iter_mut() {
+            let next_d = min_future_d.get(wi + 1).copied().unwrap_or(i64::MAX);
+            let lim = next_d.saturating_sub(MS0).div_euclid(1000) + OFF;
+            if next_d != i64::MAX {
+                for c in st.get_mut(phi).into_iter().flatten() {
                     c.acc.finalise_before(lim);
                 }
             }
@@ -438,9 +464,12 @@ pub fn run_grid(
     let coins = read_ctx(ctx_dir, only)?;
     let plan = plan();
     std::fs::create_dir_all(out_dir)?;
-    let mut order: Vec<usize> = (0..coins.len()).collect();
-    let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(weights[i]));
+    let mut order: Vec<(usize, u64)> = coins
+        .iter()
+        .enumerate()
+        .map(|(i, c)| (i, coin_weight(root, c)))
+        .collect();
+    order.sort_by_key(|&(_, w)| std::cmp::Reverse(w));
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, CoinGrid)>> = Mutex::new(Vec::new());
     let nw: usize = coins.iter().map(|c| c.wins.len()).sum();
@@ -460,15 +489,20 @@ pub fn run_grid(
                 if k >= order.len() {
                     break;
                 }
-                let i = order[k];
-                let o = run_coin_grid(&coins[i], root, &plan, phases);
+                let Some(&(i, _)) = order.get(k) else {
+                    break;
+                };
+                let Some(coin) = coins.get(i) else {
+                    break;
+                };
+                let o = run_coin_grid(coin, root, &plan, phases);
                 if let Ok(mut g) = done.lock() {
                     g.push((i, o));
                     eprintln!(
                         "{} / {} {}: {:.0} s",
                         g.len(),
                         order.len(),
-                        coins[i].sym,
+                        coin.sym,
                         t0.elapsed().as_secs_f64()
                     );
                 }
@@ -478,7 +512,7 @@ pub fn run_grid(
     let mut done = done
         .into_inner()
         .map_err(|_| anyhow!("a worker thread panicked"))?;
-    done.sort_by_key(|(i, _)| coins[*i].coin);
+    done.sort_by_key(|(i, _)| coins.get(*i).map(|c| c.coin));
     let compute_s = t0.elapsed().as_secs_f64();
     let mut prof = Prof::default();
     let mut marks_s = 0.0;
@@ -515,7 +549,9 @@ pub fn run_grid(
         )?;
         for (_, o) in &done {
             for r in o.rows.iter().filter(|r| r.phase == phi) {
-                let c = &plan.cells[r.cell];
+                let Some(c) = plan.cells.get(r.cell) else {
+                    continue;
+                };
                 writeln!(
                     f,
                     "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -551,7 +587,7 @@ pub fn run_grid(
         threads,
         compute_s,
         wall,
-        variants as f64 / wall,
+        f64_from_usize(variants) / wall,
         prof.decode,
         prof.filter,
         prof.arrays,

@@ -86,7 +86,10 @@ pub fn gate_name(g: Gate) -> String {
     match g {
         Gate::None => "none".into(),
         Gate::Depth(v) => format!("d{v}"),
-        Gate::Share { th, q } => format!("a{th}@{}/{}", SHP[q].0, SHP[q].1),
+        Gate::Share { th, q } => {
+            let (a, b) = SHP.get(q).copied().unwrap_or((0, 0));
+            format!("a{th}@{a}/{b}")
+        }
     }
 }
 

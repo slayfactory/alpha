@@ -263,8 +263,9 @@ pub fn phase_arrays(
 
 /// `wick_r2.grid_job`: the share of every second, `R_short / R_long` of the windows `SHP[q]` (NaN where the long range is 0).
 pub fn share_of(ra: &[f64], rb: &[f64]) -> Vec<f64> {
-    (0..ra.len())
-        .map(|s| if rb[s] > 0.0 { ra[s] / rb[s] } else { f64::NAN })
+    ra.iter()
+        .zip(rb)
+        .map(|(&a, &b)| if b > 0.0 { a / b } else { f64::NAN })
         .collect()
 }
 
@@ -289,7 +290,6 @@ pub fn run_phase(
     let (w0, y, c, sg, act, n_act, s4, bb) = (
         pa.w0, &pa.y, &pa.c, &pa.sg, &pa.act, pa.n_act, &pa.s4, &pa.bb,
     );
-    let ns1 = c.len();
     let mut fc = FeatCache {
         bb,
         y,
