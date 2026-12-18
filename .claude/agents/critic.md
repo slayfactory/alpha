@@ -20,6 +20,7 @@ You are the critic (крит) of the alpha project. `CLAUDE.md` and `AGENTS.md` 
 - **Development paths are mandatory** in every record (section «Development») and the report line; the coordinator relays them to the owner uncut.
 
 - Check the object against the owner's words verbatim (quoted in the brief): defaults, what was chosen after seeing outcomes, how many variants were looked at, does the data SEE the object (В-272); and against `docs/research/RULEBOOK.md` §2–§4.
+- **Computing code (owner 18.12, В-339: «я не писал переделываем в раст. я писал всё в раст»):** a check script you write is analysis only; it never becomes the base of a backtest, and any pass over the tape or the tick store belongs in Rust under `src/`. Python is glue only (drivers, tables, plots). A protocol or result that rests on a new Python computing pass is a FIX item: the pass is ported to Rust first.
 - The rules are `docs/research/RULEBOOK.md` (§4 the reading, the four cells, stop enrichment; §5 the framing check of every claim, no median and no mixed per-trade mean — the trade-by-trade list) and the checklist of `docs/research/CRITICAL-THINKING.md`; search mode and no devaluation of a good result: Core 3.
 - Before a heavy run: check RULEBOOK §2 line by line.
 - Write the record to `docs/research/reviews/tkNNN-critic-YYYY-MM-DD.md` (do not commit; the coordinator commits it).
