@@ -2,11 +2,11 @@
 //!
 //! Fills file: line 1 `#meta key=value ...` (`phase`, `ms0`, `ms1`, `off` of the series, `lad` = the ladder multiples of the base, `base`), line 2 the column names, then one row per STORED fill (the `ctrl-live` rows of a run file):
 //! `coin sym D wend src rung sd ie t_in p_in level centre sigma unit sec natf cap` (`natf` NaN = unknown, `cap` = the coin's capital in $, 0 = none).
-//! Cells file: `name tau natf p0 .. p21` per line (`tau > 0`: the centre with memory `tau` seconds, `natf` 1 = the cell reads the fills' NATR, 0 = it is walked without; `p*` = the stack parameters, `kernel::P_*`); a line with only `p0 .. p17` (the Python kernel's parameters) is padded with zeros.
+//! Cells file: `name tau natf p0 .. p25` per line (`tau > 0`: the centre with memory `tau` seconds, `natf` 1 = the cell reads the fills' NATR, 0 = it is walked without; `p*` = the stack parameters, `kernel::P_*`); a line with only `p0 .. p17` (the Python kernel's parameters) or `p0 .. p21` (the stop modes) is padded with zeros; `p22 .. p25` are the size levers (`kernel::P_SCUTR` .. `P_RWT`).
 //! Output: `rows.f64` (little-endian `f64`, 13 columns: cell, coin, D, src, ie, then the 8 columns X of the walker with the exit index in the whole slice), `m.f64` (7 columns: cell, coin, dd_mtm_usd, dd_real_usd, float_min_usd, n_marks, n_fills),
 //! `cells.txt` (the names, one per line, the cell index = the line).
 
-use super::kernel::{NPAR, NPAR_LEGACY};
+use super::kernel::{NPAR, NPAR_LEGACY, NPAR_STOPS, P_RWT, P_SCUTF, P_SCUTR};
 use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
@@ -178,12 +178,13 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
             continue;
         }
         let f: Vec<&str> = ln.split('\t').collect();
-        if f.len() != 3 + NPAR && f.len() != 3 + NPAR_LEGACY {
+        if f.len() != 3 + NPAR && f.len() != 3 + NPAR_STOPS && f.len() != 3 + NPAR_LEGACY {
             bail!(
-                "cells row {:?} has {} fields, expected {} or {}",
+                "cells row {:?} has {} fields, expected {}, {} or {}",
                 f.first(),
                 f.len(),
                 3 + NPAR_LEGACY,
+                3 + NPAR_STOPS,
                 3 + NPAR
             );
         }
@@ -193,6 +194,14 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
         let mut par = [0.0; NPAR];
         for (p, v) in par.iter_mut().zip(rest) {
             *p = pf(v, "par")?;
+        }
+        // the size levers: a cut fraction in (0, 1) with its trigger, a rung tilt in (-1, 1) (a weight stays positive)
+        if par[P_SCUTR] < 0.0 || (par[P_SCUTR] > 0.0 && !(par[P_SCUTF] > 0.0 && par[P_SCUTF] < 1.0))
+        {
+            bail!("cell {name}: P_SCUTR needs P_SCUTF in (0, 1)");
+        }
+        if !(par[P_RWT] > -1.0 && par[P_RWT] < 1.0) {
+            bail!("cell {name}: P_RWT must lie in (-1, 1)");
         }
         out.push(Cell {
             name: (*name).to_string(),
