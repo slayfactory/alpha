@@ -1,0 +1,1545 @@
+table,cell,coin,trades,episodes_open_stack,episodes_chain60
+E1 / E2 / P1a base,base,QUSDT,233,97,99
+E1 / E2 / P1a base,base,GTCUSDT,20,16,16
+E1 / E2 / P1a base,base,TRUTHUSDT,22,9,10
+E1 / E2 / P1a base,base,ARCUSDT,15,6,6
+E1 / E2 / P1a base,base,APRUSDT,2,2,2
+E1 / E2 / P1a base,base,AKEUSDT,65,29,31
+E1 / E2 / P1a base,base,1000RATSUSDT,8,2,2
+E1 / E2 / P1a base,base,SIRENUSDT,57,24,23
+E1 / E2 / P1a base,base,AGTUSDT,109,46,46
+E1 / E2 / P1a base,base,EPICUSDT,22,13,13
+E1 / E2 / P1a base,base,PROMUSDT,9,3,4
+E1 / E2 / P1a base,base,ZEREBROUSDT,1,1,1
+E1 / E2 / P1a base,base,FOLKSUSDT,12,4,4
+E1 / E2 / P1a base,base,BRUSDT,7,5,5
+E1 / E2 / P1a base,base,XNYUSDT,8,5,5
+E1 / E2 / P1a base,base,BULLAUSDT,115,52,54
+E1 / E2 / P1a base,base,PARTIUSDT,47,25,26
+E1 / E2 / P1a base,base,PTBUSDT,38,20,21
+E1 / E2 / P1a base,base,BTRUSDT,66,34,33
+E1 / E2 / P1a base,base,MITOUSDT,1,1,1
+E1 / E2 / P1a base,base,ARIAUSDT,90,50,47
+E1 / E2 / P1a base,base,IRYSUSDT,17,9,9
+E1 / E2 / P1a base,base,BLUAIUSDT,12,6,6
+E1 / E2 / P1a base,base,INITUSDT,17,13,13
+E1 / E2 / P1a base,base,TAGUSDT,7,3,3
+E1 / E2 / P1a base,base,LIGHTUSDT,4,1,1
+E1 / E2 / P1a base,base,ERAUSDT,1,1,1
+E1 / E2 / P1a base,base,AINUSDT,168,76,82
+E1 / E2 / P1a base,base,JCTUSDT,17,10,10
+E1 / E2 / P1a base,base,XANUSDT,18,10,10
+E1 / E2 / P1a base,base,EVAAUSDT,44,25,25
+E1 / E2 / P1a base,base,HANAUSDT,3,2,2
+E1 / E2 / P1a base,base,BLESSUSDT,3,1,1
+E1 / E2 / P1a base,base,TOWNSUSDT,4,3,3
+E1 / E2 / P1a base,base,4USDT,1,1,1
+E1 / E2 / P1a base,base,IDOLUSDT,359,195,193
+E1 / E2 / P1a base,base,ONUSDT,20,10,11
+E1 / E2 / P1a base,base,TLMUSDT,1,1,1
+E1 / E2 / P1a base,base,HOTUSDT,23,8,8
+E1 / E2 / P1a base,base,NILUSDT,1,1,1
+E1 / E2 / P1a base,base,UAIUSDT,83,26,28
+E1 / E2 / P1a base,base,GUSDT,1,1,1
+E1 / E2 / P1a base,base,XPINUSDT,4,1,1
+E1 / E2 / P1a base,base,ESPORTSUSDT,7,5,5
+E1 / E2 / P1a base,base,HAEDALUSDT,2,2,2
+E1 / E2 / P1a base,base,THEUSDT,39,23,20
+E1 / E2 / P1a base,base,LYNUSDT,42,16,22
+E1 / E2 / P1a base,base,TAUSDT,35,18,18
+E1 / E2 / P1a base,base,ICNTUSDT,15,7,9
+E1 / E2 / P1a base,base,MOVRUSDT,5,1,1
+E1 / E2 / P1a base,base,KOMAUSDT,25,8,9
+E1 / E2 / P1a base,base,ONEUSDT,3,1,1
+E1 / E2 / P1a base,base,TSTUSDT,2,1,1
+E1 / E2 / P1a base,base,CYBERUSDT,34,18,17
+E1 / E2 / P1a base,base,CROSSUSDT,6,5,4
+E1 / E2 / P1a base,base,DODOXUSDT,28,17,16
+P1b leg / floor,1V,QUSDT,625,325,318
+P1b leg / floor,nofloor,QUSDT,653,330,326
+P1b leg / floor,q0,QUSDT,488,240,236
+P1b leg / floor,2V,QUSDT,555,267,265
+P1b leg / floor,2V,GTCUSDT,137,92,92
+P1b leg / floor,q0,GTCUSDT,99,70,70
+P1b leg / floor,1V,GTCUSDT,176,127,121
+P1b leg / floor,nofloor,GTCUSDT,183,130,124
+P1b leg / floor,q5,GTCUSDT,42,29,29
+P1b leg / floor,4V,GTCUSDT,23,17,17
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",QUSDT,320,131,122
+P1b leg / floor,W3,QUSDT,329,108,107
+P1b leg / floor,W5,QUSDT,286,103,104
+P1b leg / floor,W20,QUSDT,200,91,95
+P1b leg / floor,W30,QUSDT,195,91,97
+P1b leg / floor,W10 p15 (base),QUSDT,233,97,99
+P1b leg / floor,q5,QUSDT,297,126,129
+P1b leg / floor,4V,QUSDT,271,121,129
+P1b leg / floor,W60,QUSDT,170,83,84
+P1b leg / floor,q30,QUSDT,137,54,59
+P1b leg / floor,1V,APRUSDT,71,46,46
+P1b leg / floor,q0,APRUSDT,52,31,30
+P1b leg / floor,nofloor,APRUSDT,76,50,49
+P1b leg / floor,2V,APRUSDT,56,37,36
+P1b leg / floor,W3,GTCUSDT,29,18,18
+P1b leg / floor,W5,GTCUSDT,25,17,17
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",GTCUSDT,20,16,16
+P1b leg / floor,W10 p15 (base),GTCUSDT,20,16,16
+P1b leg / floor,W20,GTCUSDT,16,13,13
+P1b leg / floor,W30,GTCUSDT,14,12,12
+P1b leg / floor,q50,QUSDT,80,23,29
+P1b leg / floor,W60,GTCUSDT,13,11,11
+P1b leg / floor,2V,TRUTHUSDT,86,38,40
+P1b leg / floor,1V,TRUTHUSDT,89,46,46
+P1b leg / floor,nofloor,TRUTHUSDT,92,49,49
+P1b leg / floor,q5,APRUSDT,38,26,25
+P1b leg / floor,4V,APRUSDT,16,9,9
+P1b leg / floor,q5,TRUTHUSDT,32,13,14
+P1b leg / floor,4V,TRUTHUSDT,46,19,21
+P1b leg / floor,q0,TRUTHUSDT,33,14,15
+P1b leg / floor,W3,TRUTHUSDT,32,9,10
+P1b leg / floor,W60,TRUTHUSDT,15,8,9
+P1b leg / floor,W5,TRUTHUSDT,29,9,10
+P1b leg / floor,W10 p15 (base),TRUTHUSDT,22,9,10
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",TRUTHUSDT,22,9,10
+P1b leg / floor,W30,TRUTHUSDT,16,8,8
+P1b leg / floor,W20,TRUTHUSDT,17,8,9
+P1b leg / floor,q30,TRUTHUSDT,7,4,4
+P1b leg / floor,q50,TRUTHUSDT,7,4,4
+P1b leg / floor,nofloor,ARCUSDT,150,88,88
+P1b leg / floor,2V,ARCUSDT,117,76,77
+P1b leg / floor,1V,ARCUSDT,143,88,88
+P1b leg / floor,4V,ARCUSDT,32,14,14
+P1b leg / floor,q0,ARCUSDT,52,26,27
+P1b leg / floor,W30,ARCUSDT,10,4,4
+P1b leg / floor,W3,ARCUSDT,21,6,7
+P1b leg / floor,W20,ARCUSDT,13,4,4
+P1b leg / floor,W10 p15 (base),ARCUSDT,15,6,6
+P1b leg / floor,W5,ARCUSDT,21,6,7
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ARCUSDT,15,6,6
+P1b leg / floor,q5,ARCUSDT,41,21,22
+P1b leg / floor,W60,ARCUSDT,10,4,4
+P1b leg / floor,q30,ARCUSDT,3,2,2
+P1b leg / floor,q50,ARCUSDT,1,1,1
+P1b leg / floor,W30,APRUSDT,2,2,2
+P1b leg / floor,W5,APRUSDT,4,2,2
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",APRUSDT,2,2,2
+P1b leg / floor,W60,APRUSDT,2,2,2
+P1b leg / floor,W3,APRUSDT,6,3,3
+P1b leg / floor,W10 p15 (base),APRUSDT,2,2,2
+P1b leg / floor,W20,APRUSDT,2,2,2
+P1b leg / floor,1V,ONEUSDT,62,32,30
+P1b leg / floor,nofloor,ONEUSDT,64,35,33
+P1b leg / floor,q0,ONEUSDT,62,33,31
+P1b leg / floor,2V,ONEUSDT,55,28,28
+P1b leg / floor,q30,GTCUSDT,2,1,1
+P1b leg / floor,q0,AKEUSDT,369,213,212
+P1b leg / floor,1V,AKEUSDT,366,213,212
+P1b leg / floor,nofloor,AKEUSDT,382,223,218
+P1b leg / floor,2V,AKEUSDT,317,177,174
+P1b leg / floor,q5,AKEUSDT,176,89,91
+P1b leg / floor,nofloor,AIOTUSDT,11,5,4
+P1b leg / floor,1V,AIOTUSDT,11,5,4
+P1b leg / floor,q0,AIOTUSDT,5,3,3
+P1b leg / floor,4V,AIOTUSDT,2,1,1
+P1b leg / floor,q5,AIOTUSDT,4,2,2
+P1b leg / floor,2V,AIOTUSDT,6,2,1
+P1b leg / floor,4V,AKEUSDT,103,52,54
+P1b leg / floor,W30,AKEUSDT,53,27,28
+P1b leg / floor,W60,AKEUSDT,46,28,29
+P1b leg / floor,W5,AKEUSDT,89,32,34
+P1b leg / floor,W10 p15 (base),AKEUSDT,65,29,31
+P1b leg / floor,W20,AKEUSDT,57,29,30
+P1b leg / floor,W3,AKEUSDT,107,32,35
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",AKEUSDT,73,33,36
+P1b leg / floor,q30,AKEUSDT,43,18,20
+P1b leg / floor,nofloor,DUSKUSDT,43,23,23
+P1b leg / floor,q0,1000RATSUSDT,28,14,14
+P1b leg / floor,nofloor,1000RATSUSDT,30,14,15
+P1b leg / floor,1V,1000RATSUSDT,29,16,15
+P1b leg / floor,1V,DUSKUSDT,43,23,23
+P1b leg / floor,2V,1000RATSUSDT,23,11,11
+P1b leg / floor,2V,DUSKUSDT,33,16,16
+P1b leg / floor,4V,1000RATSUSDT,9,3,3
+P1b leg / floor,2V,LABUSDT,16,9,9
+P1b leg / floor,nofloor,LABUSDT,20,11,10
+P1b leg / floor,q0,LABUSDT,18,11,11
+P1b leg / floor,1V,LABUSDT,20,12,11
+P1b leg / floor,2V,4USDT,7,5,5
+P1b leg / floor,q5,4USDT,5,4,4
+P1b leg / floor,1V,4USDT,9,5,5
+P1b leg / floor,q0,4USDT,9,4,4
+P1b leg / floor,nofloor,4USDT,9,4,4
+P1b leg / floor,4V,DUSKUSDT,4,3,3
+P1b leg / floor,q5,1000RATSUSDT,10,4,4
+P1b leg / floor,1V,SOPHUSDT,65,29,28
+P1b leg / floor,2V,SOPHUSDT,54,26,25
+P1b leg / floor,nofloor,SOPHUSDT,66,32,31
+P1b leg / floor,4V,SOPHUSDT,9,6,6
+P1b leg / floor,W20,1000RATSUSDT,8,2,2
+P1b leg / floor,W5,1000RATSUSDT,8,2,2
+P1b leg / floor,W30,1000RATSUSDT,8,2,2
+P1b leg / floor,W3,1000RATSUSDT,10,2,2
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",1000RATSUSDT,8,2,2
+P1b leg / floor,W10 p15 (base),1000RATSUSDT,8,2,2
+P1b leg / floor,W60,1000RATSUSDT,7,2,2
+P1b leg / floor,q30,1000RATSUSDT,5,2,2
+P1b leg / floor,W5,SIRENUSDT,77,28,28
+P1b leg / floor,W3,SIRENUSDT,83,29,31
+P1b leg / floor,2V,SIRENUSDT,151,70,70
+P1b leg / floor,q30,SIRENUSDT,33,13,14
+P1b leg / floor,W20,SIRENUSDT,44,21,20
+P1b leg / floor,1V,SIRENUSDT,170,79,79
+P1b leg / floor,q5,SIRENUSDT,129,53,52
+P1b leg / floor,q0,SIRENUSDT,166,77,77
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",SIRENUSDT,63,27,28
+P1b leg / floor,W10 p15 (base),SIRENUSDT,57,24,23
+P1b leg / floor,nofloor,SIRENUSDT,172,84,84
+P1b leg / floor,4V,SIRENUSDT,67,27,26
+P1b leg / floor,W30,SIRENUSDT,36,19,19
+P1b leg / floor,W60,SIRENUSDT,28,16,17
+P1b leg / floor,q50,1000RATSUSDT,3,1,1
+P1b leg / floor,q50,SIRENUSDT,12,4,4
+P1b leg / floor,4V,ZEREBROUSDT,17,13,13
+P1b leg / floor,2V,ZEREBROUSDT,58,28,26
+P1b leg / floor,1V,ZEREBROUSDT,67,36,36
+P1b leg / floor,nofloor,ZEREBROUSDT,68,34,34
+P1b leg / floor,W5,ZEREBROUSDT,5,2,2
+P1b leg / floor,W3,ZEREBROUSDT,5,2,2
+P1b leg / floor,nofloor,AGTUSDT,1003,527,498
+P1b leg / floor,q5,AGTUSDT,513,233,229
+P1b leg / floor,q0,AGTUSDT,980,520,494
+P1b leg / floor,1V,AGTUSDT,971,514,486
+P1b leg / floor,2V,AGTUSDT,866,422,410
+P1b leg / floor,W5,EPICUSDT,28,15,15
+P1b leg / floor,W3,EPICUSDT,30,15,15
+P1b leg / floor,4V,AGTUSDT,388,182,183
+P1b leg / floor,nofloor,EPICUSDT,53,31,30
+P1b leg / floor,q5,EPICUSDT,49,30,29
+P1b leg / floor,1V,EPICUSDT,50,32,30
+P1b leg / floor,q0,EPICUSDT,49,30,29
+P1b leg / floor,W10 p15 (base),AGTUSDT,109,46,46
+P1b leg / floor,W20,AGTUSDT,88,43,47
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",AGTUSDT,128,50,53
+P1b leg / floor,W5,AGTUSDT,139,51,55
+P1b leg / floor,W30,AGTUSDT,73,37,41
+P1b leg / floor,W60,AGTUSDT,59,33,34
+P1b leg / floor,W3,AGTUSDT,161,51,52
+P1b leg / floor,q30,AGTUSDT,58,20,21
+P1b leg / floor,q50,AGTUSDT,41,16,16
+P1b leg / floor,2V,EPICUSDT,34,19,19
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",EPICUSDT,29,15,15
+P1b leg / floor,W10 p15 (base),EPICUSDT,22,13,13
+P1b leg / floor,4V,EPICUSDT,9,5,5
+P1b leg / floor,W30,EPICUSDT,22,13,13
+P1b leg / floor,W20,EPICUSDT,22,13,13
+P1b leg / floor,W60,EPICUSDT,21,10,10
+P1b leg / floor,q30,EPICUSDT,2,2,2
+P1b leg / floor,W3,PROMUSDT,14,3,3
+P1b leg / floor,W5,PROMUSDT,9,3,4
+P1b leg / floor,q30,PROMUSDT,4,2,3
+P1b leg / floor,nofloor,PROMUSDT,50,21,21
+P1b leg / floor,2V,PROMUSDT,36,19,19
+P1b leg / floor,q0,PROMUSDT,9,3,4
+P1b leg / floor,W30,PROMUSDT,2,1,2
+P1b leg / floor,q5,PROMUSDT,9,3,4
+P1b leg / floor,W20,PROMUSDT,2,1,2
+P1b leg / floor,q50,PROMUSDT,4,2,3
+P1b leg / floor,4V,PROMUSDT,15,6,7
+P1b leg / floor,1V,PROMUSDT,44,22,22
+P1b leg / floor,W10 p15 (base),PROMUSDT,9,3,4
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",PROMUSDT,9,3,4
+P1b leg / floor,W60,PROMUSDT,1,1,1
+P1b leg / floor,q0,ZEREBROUSDT,4,3,3
+P1b leg / floor,q5,ZEREBROUSDT,2,1,1
+P1b leg / floor,W10 p15 (base),ZEREBROUSDT,1,1,1
+P1b leg / floor,W60,ZEREBROUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ZEREBROUSDT,1,1,1
+P1b leg / floor,W20,ZEREBROUSDT,1,1,1
+P1b leg / floor,W30,ZEREBROUSDT,1,1,1
+P1b leg / floor,nofloor,FOLKSUSDT,64,34,35
+P1b leg / floor,2V,FOLKSUSDT,49,23,23
+P1b leg / floor,q5,FOLKSUSDT,37,16,17
+P1b leg / floor,1V,FOLKSUSDT,60,29,29
+P1b leg / floor,q0,FOLKSUSDT,53,24,24
+P1b leg / floor,4V,FOLKSUSDT,21,5,6
+P1b leg / floor,W3,FOLKSUSDT,15,5,5
+P1b leg / floor,W5,FOLKSUSDT,14,5,5
+P1b leg / floor,W30,FOLKSUSDT,7,4,4
+P1b leg / floor,W10 p15 (base),FOLKSUSDT,12,4,4
+P1b leg / floor,W20,FOLKSUSDT,7,4,4
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",FOLKSUSDT,12,4,4
+P1b leg / floor,W60,FOLKSUSDT,6,4,4
+P1b leg / floor,q30,FOLKSUSDT,2,2,2
+P1b leg / floor,1V,BRUSDT,256,148,138
+P1b leg / floor,2V,BRUSDT,229,121,117
+P1b leg / floor,nofloor,BRUSDT,257,148,139
+P1b leg / floor,q0,BRUSDT,257,147,139
+P1b leg / floor,4V,BRUSDT,61,31,30
+P1b leg / floor,q5,BRUSDT,28,16,16
+P1b leg / floor,W5,BRUSDT,8,6,6
+P1b leg / floor,W3,BRUSDT,9,7,7
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",BRUSDT,7,5,5
+P1b leg / floor,W10 p15 (base),BRUSDT,7,5,5
+P1b leg / floor,W20,BRUSDT,7,5,5
+P1b leg / floor,W30,BRUSDT,5,4,4
+P1b leg / floor,W60,BRUSDT,5,4,4
+P1b leg / floor,1V,TAUSDT,102,63,61
+P1b leg / floor,q0,TAUSDT,104,64,62
+P1b leg / floor,nofloor,TAUSDT,108,63,61
+P1b leg / floor,q5,TAUSDT,88,55,52
+P1b leg / floor,2V,TAUSDT,82,50,47
+P1b leg / floor,2V,PLAYUSDT,14,9,9
+P1b leg / floor,nofloor,PLAYUSDT,27,19,19
+P1b leg / floor,q0,PLAYUSDT,20,12,12
+P1b leg / floor,1V,PLAYUSDT,25,17,17
+P1b leg / floor,1V,XNYUSDT,82,43,44
+P1b leg / floor,2V,XNYUSDT,60,31,31
+P1b leg / floor,nofloor,XNYUSDT,84,43,43
+P1b leg / floor,q0,XNYUSDT,22,14,14
+P1b leg / floor,q5,XNYUSDT,16,11,11
+P1b leg / floor,W10 p15 (base),XNYUSDT,8,5,5
+P1b leg / floor,W5,XNYUSDT,8,5,5
+P1b leg / floor,W20,XNYUSDT,8,5,5
+P1b leg / floor,q30,XNYUSDT,3,3,3
+P1b leg / floor,W30,XNYUSDT,8,5,5
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",XNYUSDT,8,5,5
+P1b leg / floor,W3,XNYUSDT,12,6,6
+P1b leg / floor,W60,XNYUSDT,8,5,5
+P1b leg / floor,q30,BRUSDT,1,1,1
+P1b leg / floor,4V,XNYUSDT,10,6,6
+P1b leg / floor,nofloor,SOLVUSDT,11,7,7
+P1b leg / floor,q5,SOLVUSDT,7,6,6
+P1b leg / floor,1V,SOLVUSDT,8,5,5
+P1b leg / floor,q0,SOLVUSDT,8,5,5
+P1b leg / floor,nofloor,BULLAUSDT,397,189,186
+P1b leg / floor,1V,BULLAUSDT,365,182,177
+P1b leg / floor,q0,BULLAUSDT,368,190,183
+P1b leg / floor,2V,BULLAUSDT,314,154,152
+P1b leg / floor,W3,BULLAUSDT,167,57,58
+P1b leg / floor,q5,BULLAUSDT,232,101,99
+P1b leg / floor,4V,BULLAUSDT,160,73,75
+P1b leg / floor,W20,BULLAUSDT,96,48,49
+P1b leg / floor,W10 p15 (base),BULLAUSDT,115,52,54
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",BULLAUSDT,130,59,61
+P1b leg / floor,W5,BULLAUSDT,142,54,55
+P1b leg / floor,W30,BULLAUSDT,86,47,48
+P1b leg / floor,W60,BULLAUSDT,70,38,40
+P1b leg / floor,W3,SOLVUSDT,3,1,1
+P1b leg / floor,2V,SOLVUSDT,6,4,4
+P1b leg / floor,q30,BULLAUSDT,74,32,32
+P1b leg / floor,1V,PARTIUSDT,199,101,97
+P1b leg / floor,nofloor,PARTIUSDT,203,101,97
+P1b leg / floor,2V,PARTIUSDT,167,82,77
+P1b leg / floor,q30,APRUSDT,1,1,1
+P1b leg / floor,W5,PARTIUSDT,56,27,28
+P1b leg / floor,W3,PARTIUSDT,62,26,28
+P1b leg / floor,q5,PARTIUSDT,118,60,58
+P1b leg / floor,W60,PARTIUSDT,35,23,24
+P1b leg / floor,q0,PARTIUSDT,167,81,77
+P1b leg / floor,W10 p15 (base),PARTIUSDT,47,25,26
+P1b leg / floor,W30,PARTIUSDT,33,23,24
+P1b leg / floor,W20,PARTIUSDT,41,25,26
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",PARTIUSDT,59,30,31
+P1b leg / floor,nofloor,MITOUSDT,14,6,6
+P1b leg / floor,q0,MITOUSDT,14,6,6
+P1b leg / floor,1V,MITOUSDT,12,5,5
+P1b leg / floor,2V,MITOUSDT,9,4,4
+P1b leg / floor,2V,PTBUSDT,116,71,69
+P1b leg / floor,1V,PTBUSDT,144,83,79
+P1b leg / floor,4V,PTBUSDT,68,35,36
+P1b leg / floor,nofloor,PTBUSDT,156,88,86
+P1b leg / floor,q0,PTBUSDT,136,83,80
+P1b leg / floor,q5,PTBUSDT,118,72,71
+P1b leg / floor,q5,MITOUSDT,6,3,3
+P1b leg / floor,4V,PARTIUSDT,57,27,27
+P1b leg / floor,q30,PARTIUSDT,27,11,11
+P1b leg / floor,W3,PTBUSDT,48,20,23
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",PTBUSDT,45,23,25
+P1b leg / floor,W20,PTBUSDT,33,17,19
+P1b leg / floor,W5,PTBUSDT,43,21,23
+P1b leg / floor,W10 p15 (base),PTBUSDT,38,20,21
+P1b leg / floor,W30,PTBUSDT,28,16,17
+P1b leg / floor,W60,PTBUSDT,25,16,17
+P1b leg / floor,q30,PTBUSDT,16,8,10
+P1b leg / floor,q50,PARTIUSDT,7,6,6
+P1b leg / floor,q50,BULLAUSDT,20,11,11
+P1b leg / floor,q50,PTBUSDT,8,4,5
+P1b leg / floor,nofloor,BTRUSDT,91,52,52
+P1b leg / floor,q5,BTRUSDT,88,57,56
+P1b leg / floor,1V,BTRUSDT,87,57,56
+P1b leg / floor,2V,BTRUSDT,77,46,43
+P1b leg / floor,q0,BTRUSDT,90,58,57
+P1b leg / floor,W30,BTRUSDT,56,28,28
+P1b leg / floor,W60,BTRUSDT,50,27,27
+P1b leg / floor,W5,BTRUSDT,76,38,38
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",BTRUSDT,103,54,52
+P1b leg / floor,W3,BTRUSDT,79,39,39
+P1b leg / floor,W10 p15 (base),BTRUSDT,66,34,33
+P1b leg / floor,W20,BTRUSDT,57,28,28
+P1b leg / floor,q30,BTRUSDT,25,14,14
+P1b leg / floor,4V,BTRUSDT,27,14,14
+P1b leg / floor,q50,BTRUSDT,8,4,4
+P1b leg / floor,4V,MITOUSDT,2,1,1
+P1b leg / floor,W3,MITOUSDT,2,1,1
+P1b leg / floor,W60,MITOUSDT,1,1,1
+P1b leg / floor,W30,MITOUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",MITOUSDT,1,1,1
+P1b leg / floor,W5,MITOUSDT,1,1,1
+P1b leg / floor,W10 p15 (base),MITOUSDT,1,1,1
+P1b leg / floor,W20,MITOUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ARIAUSDT,143,74,71
+P1b leg / floor,nofloor,ARIAUSDT,134,70,69
+P1b leg / floor,2V,ARIAUSDT,122,66,65
+P1b leg / floor,W10 p15 (base),ARIAUSDT,90,50,47
+P1b leg / floor,W20,ARIAUSDT,80,44,43
+P1b leg / floor,q30,ARIAUSDT,44,26,26
+P1b leg / floor,q0,ARIAUSDT,132,71,69
+P1b leg / floor,q5,ARIAUSDT,131,72,70
+P1b leg / floor,W5,ARIAUSDT,100,51,50
+P1b leg / floor,W3,ARIAUSDT,108,53,51
+P1b leg / floor,1V,ARIAUSDT,134,72,70
+P1b leg / floor,4V,ARIAUSDT,35,19,19
+P1b leg / floor,W30,ARIAUSDT,76,42,41
+P1b leg / floor,W60,ARIAUSDT,67,39,38
+P1b leg / floor,2V,IRYSUSDT,117,56,57
+P1b leg / floor,1V,IRYSUSDT,125,61,61
+P1b leg / floor,4V,IRYSUSDT,59,20,21
+P1b leg / floor,nofloor,IRYSUSDT,133,64,64
+P1b leg / floor,q0,IRYSUSDT,63,24,24
+P1b leg / floor,q5,IRYSUSDT,52,20,22
+P1b leg / floor,W5,IRYSUSDT,18,9,10
+P1b leg / floor,W30,IRYSUSDT,14,8,9
+P1b leg / floor,W20,IRYSUSDT,17,9,11
+P1b leg / floor,W3,IRYSUSDT,21,10,10
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",IRYSUSDT,23,11,11
+P1b leg / floor,W10 p15 (base),IRYSUSDT,17,9,9
+P1b leg / floor,q50,ARIAUSDT,8,5,5
+P1b leg / floor,W60,IRYSUSDT,12,7,8
+P1b leg / floor,q30,IRYSUSDT,8,4,4
+P1b leg / floor,q50,IRYSUSDT,3,2,2
+P1b leg / floor,nofloor,INITUSDT,132,78,76
+P1b leg / floor,2V,INITUSDT,102,57,56
+P1b leg / floor,1V,INITUSDT,126,70,70
+P1b leg / floor,q0,INITUSDT,27,20,20
+P1b leg / floor,4V,INITUSDT,11,8,8
+P1b leg / floor,q5,INITUSDT,23,17,17
+P1b leg / floor,nofloor,BLUAIUSDT,87,50,47
+P1b leg / floor,2V,BLUAIUSDT,60,32,31
+P1b leg / floor,q0,BLUAIUSDT,81,47,45
+P1b leg / floor,1V,BLUAIUSDT,78,44,42
+P1b leg / floor,q5,BLUAIUSDT,50,33,32
+P1b leg / floor,W5,BLUAIUSDT,13,6,6
+P1b leg / floor,W10 p15 (base),BLUAIUSDT,12,6,6
+P1b leg / floor,W30,BLUAIUSDT,5,4,4
+P1b leg / floor,W3,BLUAIUSDT,14,6,6
+P1b leg / floor,W20,BLUAIUSDT,10,5,5
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",BLUAIUSDT,12,6,6
+P1b leg / floor,W60,BLUAIUSDT,5,4,4
+P1b leg / floor,2V,BUSDT,3,1,1
+P1b leg / floor,q5,BUSDT,4,2,2
+P1b leg / floor,1V,BUSDT,4,2,2
+P1b leg / floor,q0,BUSDT,4,2,2
+P1b leg / floor,4V,BUSDT,1,1,1
+P1b leg / floor,nofloor,BUSDT,4,2,2
+P1b leg / floor,W3,BUSDT,1,1,1
+P1b leg / floor,4V,BLUAIUSDT,11,5,5
+P1b leg / floor,W3,AINUSDT,253,79,83
+P1b leg / floor,W5,AINUSDT,212,76,83
+P1b leg / floor,nofloor,AINUSDT,677,363,352
+P1b leg / floor,1V,AINUSDT,643,348,345
+P1b leg / floor,q0,AINUSDT,631,338,335
+P1b leg / floor,W3,INITUSDT,21,13,13
+P1b leg / floor,q50,INITUSDT,2,1,1
+P1b leg / floor,q30,INITUSDT,10,7,7
+P1b leg / floor,W30,INITUSDT,14,10,10
+P1b leg / floor,W5,INITUSDT,18,14,14
+P1b leg / floor,W10 p15 (base),INITUSDT,17,13,13
+P1b leg / floor,W60,INITUSDT,13,9,9
+P1b leg / floor,W20,INITUSDT,14,10,10
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",INITUSDT,18,13,13
+P1b leg / floor,nofloor,LIGHTUSDT,64,32,33
+P1b leg / floor,1V,LIGHTUSDT,62,30,30
+P1b leg / floor,2V,LIGHTUSDT,50,26,26
+P1b leg / floor,4V,LIGHTUSDT,11,5,5
+P1b leg / floor,2V,ERAUSDT,12,9,9
+P1b leg / floor,1V,ERAUSDT,20,15,14
+P1b leg / floor,nofloor,ERAUSDT,21,15,14
+P1b leg / floor,q0,TAGUSDT,24,12,12
+P1b leg / floor,1V,TAGUSDT,25,12,12
+P1b leg / floor,q5,TAGUSDT,19,6,7
+P1b leg / floor,nofloor,TAGUSDT,25,12,12
+P1b leg / floor,4V,TAGUSDT,11,3,3
+P1b leg / floor,2V,TAGUSDT,24,12,12
+P1b leg / floor,W3,TAGUSDT,8,3,3
+P1b leg / floor,W5,TAGUSDT,7,3,3
+P1b leg / floor,W30,TAGUSDT,7,3,3
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",TAGUSDT,7,3,3
+P1b leg / floor,W20,TAGUSDT,7,3,3
+P1b leg / floor,q30,TAGUSDT,5,3,3
+P1b leg / floor,q50,TAGUSDT,5,3,3
+P1b leg / floor,W60,TAGUSDT,3,2,2
+P1b leg / floor,W10 p15 (base),TAGUSDT,7,3,3
+P1b leg / floor,W5,LIGHTUSDT,4,1,1
+P1b leg / floor,W3,LIGHTUSDT,4,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",LIGHTUSDT,4,1,1
+P1b leg / floor,W10 p15 (base),LIGHTUSDT,4,1,1
+P1b leg / floor,q30,LIGHTUSDT,4,1,1
+P1b leg / floor,q5,LIGHTUSDT,4,1,1
+P1b leg / floor,q0,LIGHTUSDT,4,1,1
+P1b leg / floor,W20,LIGHTUSDT,2,1,1
+P1b leg / floor,W30,LIGHTUSDT,1,1,1
+P1b leg / floor,q50,LIGHTUSDT,4,1,1
+P1b leg / floor,W60,LIGHTUSDT,1,1,1
+P1b leg / floor,4V,ERAUSDT,4,3,3
+P1b leg / floor,q0,ERAUSDT,3,2,2
+P1b leg / floor,q5,ERAUSDT,1,1,1
+P1b leg / floor,W5,ERAUSDT,1,1,1
+P1b leg / floor,W30,ERAUSDT,1,1,1
+P1b leg / floor,W20,ERAUSDT,1,1,1
+P1b leg / floor,W60,ERAUSDT,1,1,1
+P1b leg / floor,W3,ERAUSDT,1,1,1
+P1b leg / floor,W10 p15 (base),ERAUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ERAUSDT,1,1,1
+P1b leg / floor,nofloor,NILUSDT,25,19,18
+P1b leg / floor,1V,NILUSDT,19,13,13
+P1b leg / floor,2V,NILUSDT,15,10,10
+P1b leg / floor,q0,NILUSDT,6,5,5
+P1b leg / floor,4V,NILUSDT,2,2,2
+P1b leg / floor,q5,PLAYUSDT,1,1,1
+P1b leg / floor,q5,AINUSDT,389,183,185
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",AINUSDT,220,95,97
+P1b leg / floor,W10 p15 (base),AINUSDT,168,76,82
+P1b leg / floor,W20,AINUSDT,145,72,75
+P1b leg / floor,2V,AINUSDT,571,277,276
+P1b leg / floor,W30,AINUSDT,123,66,70
+P1b leg / floor,4V,AINUSDT,268,113,119
+P1b leg / floor,W60,AINUSDT,108,62,61
+P1b leg / floor,q30,AINUSDT,101,42,46
+P1b leg / floor,1V,BEATUSDT,51,33,32
+P1b leg / floor,nofloor,BEATUSDT,56,34,33
+P1b leg / floor,2V,BEATUSDT,41,28,27
+P1b leg / floor,4V,BEATUSDT,9,7,7
+P1b leg / floor,q0,BEATUSDT,7,5,5
+P1b leg / floor,q50,AINUSDT,73,27,31
+P1b leg / floor,1V,JCTUSDT,224,137,129
+P1b leg / floor,2V,JCTUSDT,198,120,118
+P1b leg / floor,nofloor,JCTUSDT,232,138,130
+P1b leg / floor,q0,JCTUSDT,167,106,103
+P1b leg / floor,4V,JCTUSDT,48,29,31
+P1b leg / floor,q5,JCTUSDT,81,54,54
+P1b leg / floor,W5,JCTUSDT,22,12,12
+P1b leg / floor,W3,JCTUSDT,34,14,14
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",JCTUSDT,18,10,10
+P1b leg / floor,W10 p15 (base),JCTUSDT,17,10,10
+P1b leg / floor,W30,JCTUSDT,13,9,9
+P1b leg / floor,W20,JCTUSDT,14,9,9
+P1b leg / floor,W60,JCTUSDT,9,7,7
+P1b leg / floor,q30,JCTUSDT,5,2,2
+P1b leg / floor,q50,JCTUSDT,3,2,2
+P1b leg / floor,1V,XANUSDT,60,39,40
+P1b leg / floor,nofloor,XANUSDT,60,39,39
+P1b leg / floor,2V,XANUSDT,55,35,35
+P1b leg / floor,q0,XANUSDT,52,26,28
+P1b leg / floor,W20,XANUSDT,13,9,9
+P1b leg / floor,W30,XANUSDT,11,8,8
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",XANUSDT,18,10,10
+P1b leg / floor,W5,XANUSDT,20,9,10
+P1b leg / floor,W10 p15 (base),XANUSDT,18,10,10
+P1b leg / floor,W60,XANUSDT,11,9,9
+P1b leg / floor,W3,XANUSDT,22,11,11
+P1b leg / floor,q5,XANUSDT,37,17,18
+P1b leg / floor,4V,XANUSDT,21,12,12
+P1b leg / floor,q30,XANUSDT,2,2,2
+P1b leg / floor,q50,AKEUSDT,20,9,11
+P1b leg / floor,4V,LABUSDT,1,1,1
+P1b leg / floor,q0,EVAAUSDT,225,143,134
+P1b leg / floor,1V,EVAAUSDT,220,137,132
+P1b leg / floor,q5,EVAAUSDT,213,131,128
+P1b leg / floor,nofloor,EVAAUSDT,227,142,133
+P1b leg / floor,2V,EVAAUSDT,183,103,100
+P1b leg / floor,W5,EVAAUSDT,56,26,26
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",EVAAUSDT,51,29,28
+P1b leg / floor,W10 p15 (base),EVAAUSDT,44,25,25
+P1b leg / floor,W3,EVAAUSDT,67,26,25
+P1b leg / floor,4V,EVAAUSDT,64,32,32
+P1b leg / floor,W30,EVAAUSDT,30,21,21
+P1b leg / floor,W60,EVAAUSDT,26,18,18
+P1b leg / floor,W20,EVAAUSDT,31,21,21
+P1b leg / floor,1V,HANAUSDT,25,15,14
+P1b leg / floor,nofloor,HANAUSDT,25,15,14
+P1b leg / floor,W10 p15 (base),HANAUSDT,3,2,2
+P1b leg / floor,q0,HANAUSDT,23,12,11
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",HANAUSDT,3,2,2
+P1b leg / floor,W30,HANAUSDT,2,1,1
+P1b leg / floor,W20,HANAUSDT,2,1,1
+P1b leg / floor,W5,HANAUSDT,3,2,2
+P1b leg / floor,q5,HANAUSDT,12,4,4
+P1b leg / floor,W3,HANAUSDT,4,3,3
+P1b leg / floor,W60,HANAUSDT,2,1,1
+P1b leg / floor,q30,HANAUSDT,1,1,1
+P1b leg / floor,2V,HANAUSDT,19,9,9
+P1b leg / floor,4V,HANAUSDT,9,3,3
+P1b leg / floor,nofloor,BLESSUSDT,60,38,35
+P1b leg / floor,1V,BLESSUSDT,57,35,33
+P1b leg / floor,2V,BLESSUSDT,53,31,31
+P1b leg / floor,q0,BLESSUSDT,45,25,25
+P1b leg / floor,q5,BLESSUSDT,33,19,19
+P1b leg / floor,4V,BLESSUSDT,18,8,8
+P1b leg / floor,W3,BLESSUSDT,5,2,2
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",BLESSUSDT,3,1,1
+P1b leg / floor,W10 p15 (base),BLESSUSDT,3,1,1
+P1b leg / floor,W5,BLESSUSDT,5,2,2
+P1b leg / floor,W20,BLESSUSDT,1,1,1
+P1b leg / floor,W60,BLESSUSDT,1,1,1
+P1b leg / floor,W30,BLESSUSDT,1,1,1
+P1b leg / floor,W3,TOWNSUSDT,7,2,2
+P1b leg / floor,nofloor,TOWNSUSDT,6,3,2
+P1b leg / floor,q5,TOWNSUSDT,6,3,3
+P1b leg / floor,W60,TOWNSUSDT,4,2,2
+P1b leg / floor,q0,TOWNSUSDT,6,3,2
+P1b leg / floor,1V,TOWNSUSDT,6,3,3
+P1b leg / floor,W20,TOWNSUSDT,4,3,3
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",TOWNSUSDT,6,4,3
+P1b leg / floor,W30,TOWNSUSDT,4,3,3
+P1b leg / floor,W5,TOWNSUSDT,5,3,3
+P1b leg / floor,W10 p15 (base),TOWNSUSDT,4,3,3
+P1b leg / floor,q30,TOWNSUSDT,2,2,2
+P1b leg / floor,2V,TOWNSUSDT,6,4,3
+P1b leg / floor,1V,NOMUSDT,1,1,1
+P1b leg / floor,nofloor,NOMUSDT,1,1,1
+P1b leg / floor,W5,4USDT,4,1,1
+P1b leg / floor,4V,4USDT,2,1,2
+P1b leg / floor,W10 p15 (base),4USDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",4USDT,1,1,1
+P1b leg / floor,W3,4USDT,5,1,1
+P1b leg / floor,W60,4USDT,1,1,1
+P1b leg / floor,W20,4USDT,1,1,1
+P1b leg / floor,W30,4USDT,1,1,1
+P1b leg / floor,q30,4USDT,1,1,1
+P1b leg / floor,nofloor,GUSDT,5,2,2
+P1b leg / floor,1V,GUSDT,5,3,3
+P1b leg / floor,2V,GUSDT,2,2,2
+P1b leg / floor,W5,IDOLUSDT,406,209,206
+P1b leg / floor,W30,IDOLUSDT,308,172,173
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",IDOLUSDT,666,343,318
+P1b leg / floor,W20,IDOLUSDT,326,182,183
+P1b leg / floor,W3,IDOLUSDT,437,220,218
+P1b leg / floor,q0,IDOLUSDT,451,253,242
+P1b leg / floor,q5,IDOLUSDT,444,249,237
+P1b leg / floor,W10 p15 (base),IDOLUSDT,359,195,193
+P1b leg / floor,nofloor,IDOLUSDT,465,253,239
+P1b leg / floor,1V,IDOLUSDT,442,245,236
+P1b leg / floor,nofloor,AVAUSDT,20,12,12
+P1b leg / floor,1V,AVAUSDT,18,11,11
+P1b leg / floor,W60,IDOLUSDT,258,154,153
+P1b leg / floor,2V,AVAUSDT,13,6,6
+P1b leg / floor,4V,AVAUSDT,1,1,1
+P1b leg / floor,2V,IDOLUSDT,404,209,205
+P1b leg / floor,nofloor,ONUSDT,139,79,78
+P1b leg / floor,1V,ONUSDT,132,75,75
+P1b leg / floor,2V,ONUSDT,114,60,62
+P1b leg / floor,q30,IDOLUSDT,61,31,32
+P1b leg / floor,4V,IDOLUSDT,163,70,74
+P1b leg / floor,q50,IDOLUSDT,18,10,11
+P1b leg / floor,q30,ONUSDT,11,4,5
+P1b leg / floor,W20,ONUSDT,14,9,10
+P1b leg / floor,q5,ONUSDT,36,17,18
+P1b leg / floor,W3,ONUSDT,23,11,12
+P1b leg / floor,W10 p15 (base),ONUSDT,20,10,11
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ONUSDT,20,10,11
+P1b leg / floor,W30,ONUSDT,13,8,8
+P1b leg / floor,q0,ONUSDT,48,27,29
+P1b leg / floor,W5,ONUSDT,23,11,12
+P1b leg / floor,W60,ONUSDT,10,8,8
+P1b leg / floor,4V,ONUSDT,35,15,17
+P1b leg / floor,q50,ONUSDT,7,3,4
+P1b leg / floor,1V,TLMUSDT,4,3,3
+P1b leg / floor,nofloor,TLMUSDT,4,3,3
+P1b leg / floor,2V,TLMUSDT,3,1,1
+P1b leg / floor,W5,TLMUSDT,1,1,1
+P1b leg / floor,W30,TLMUSDT,1,1,1
+P1b leg / floor,q0,TLMUSDT,3,1,1
+P1b leg / floor,W20,TLMUSDT,1,1,1
+P1b leg / floor,W10 p15 (base),TLMUSDT,1,1,1
+P1b leg / floor,q5,TLMUSDT,2,1,1
+P1b leg / floor,W60,TLMUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",TLMUSDT,1,1,1
+P1b leg / floor,W3,TLMUSDT,1,1,1
+P1b leg / floor,q0,HOTUSDT,50,33,32
+P1b leg / floor,1V,HOTUSDT,68,45,45
+P1b leg / floor,nofloor,HOTUSDT,69,45,45
+P1b leg / floor,W3,HOTUSDT,27,10,10
+P1b leg / floor,2V,HOTUSDT,53,33,33
+P1b leg / floor,q5,HOTUSDT,34,16,14
+P1b leg / floor,W20,HOTUSDT,22,8,8
+P1b leg / floor,W10 p15 (base),HOTUSDT,23,8,8
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",HOTUSDT,25,9,9
+P1b leg / floor,W30,HOTUSDT,16,7,7
+P1b leg / floor,W5,HOTUSDT,23,8,8
+P1b leg / floor,W60,HOTUSDT,15,7,7
+P1b leg / floor,q30,HOTUSDT,14,7,7
+P1b leg / floor,q50,HOTUSDT,9,4,4
+P1b leg / floor,W3,NILUSDT,2,2,2
+P1b leg / floor,W5,NILUSDT,2,2,2
+P1b leg / floor,q50,NILUSDT,1,1,1
+P1b leg / floor,W20,NILUSDT,1,1,1
+P1b leg / floor,W60,NILUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",NILUSDT,1,1,1
+P1b leg / floor,W30,NILUSDT,1,1,1
+P1b leg / floor,q5,NILUSDT,1,1,1
+P1b leg / floor,W10 p15 (base),NILUSDT,1,1,1
+P1b leg / floor,q30,NILUSDT,1,1,1
+P1b leg / floor,q30,EVAAUSDT,14,8,8
+P1b leg / floor,nofloor,UAIUSDT,531,241,244
+P1b leg / floor,W3,UAIUSDT,106,30,30
+P1b leg / floor,W5,UAIUSDT,100,28,28
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",UAIUSDT,87,27,29
+P1b leg / floor,2V,UAIUSDT,407,176,183
+P1b leg / floor,4V,UAIUSDT,182,69,74
+P1b leg / floor,1V,UAIUSDT,503,235,240
+P1b leg / floor,q0,UAIUSDT,315,127,131
+P1b leg / floor,W10 p15 (base),UAIUSDT,83,26,28
+P1b leg / floor,q50,UAIUSDT,48,8,9
+P1b leg / floor,q30,UAIUSDT,53,10,11
+P1b leg / floor,q5,UAIUSDT,179,69,73
+P1b leg / floor,W30,UAIUSDT,56,19,21
+P1b leg / floor,W20,UAIUSDT,62,20,22
+P1b leg / floor,W60,UAIUSDT,34,15,16
+P1b leg / floor,W30,GUSDT,1,1,1
+P1b leg / floor,W10 p15 (base),GUSDT,1,1,1
+P1b leg / floor,q5,GUSDT,1,1,1
+P1b leg / floor,W3,GUSDT,1,1,1
+P1b leg / floor,q0,GUSDT,1,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",GUSDT,1,1,1
+P1b leg / floor,W60,GUSDT,1,1,1
+P1b leg / floor,W20,GUSDT,1,1,1
+P1b leg / floor,W5,GUSDT,1,1,1
+P1b leg / floor,q0,XPINUSDT,7,4,4
+P1b leg / floor,1V,XPINUSDT,7,4,4
+P1b leg / floor,q5,XPINUSDT,6,3,3
+P1b leg / floor,nofloor,XPINUSDT,8,4,4
+P1b leg / floor,W10 p15 (base),XPINUSDT,4,1,1
+P1b leg / floor,W5,XPINUSDT,4,1,1
+P1b leg / floor,W30,XPINUSDT,4,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",XPINUSDT,7,3,3
+P1b leg / floor,W20,XPINUSDT,4,1,1
+P1b leg / floor,2V,XPINUSDT,7,3,3
+P1b leg / floor,W60,XPINUSDT,4,1,1
+P1b leg / floor,W3,XPINUSDT,4,1,1
+P1b leg / floor,4V,XPINUSDT,4,1,2
+P1b leg / floor,q30,XPINUSDT,3,1,1
+P1b leg / floor,q50,XPINUSDT,2,1,1
+P1b leg / floor,nofloor,ESPORTSUSDT,142,90,86
+P1b leg / floor,1V,ESPORTSUSDT,133,84,81
+P1b leg / floor,q0,ESPORTSUSDT,135,87,84
+P1b leg / floor,2V,ESPORTSUSDT,102,60,58
+P1b leg / floor,4V,ESPORTSUSDT,28,17,17
+P1b leg / floor,q5,ESPORTSUSDT,34,17,17
+P1b leg / floor,W10 p15 (base),ESPORTSUSDT,7,5,5
+P1b leg / floor,W20,ESPORTSUSDT,6,4,4
+P1b leg / floor,W3,ESPORTSUSDT,16,8,8
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ESPORTSUSDT,7,5,5
+P1b leg / floor,W60,ESPORTSUSDT,7,5,5
+P1b leg / floor,W30,ESPORTSUSDT,6,4,4
+P1b leg / floor,W5,ESPORTSUSDT,11,7,7
+P1b leg / floor,nofloor,HAEDALUSDT,17,7,7
+P1b leg / floor,1V,HAEDALUSDT,15,6,6
+P1b leg / floor,2V,HAEDALUSDT,11,4,4
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",HAEDALUSDT,2,2,2
+P1b leg / floor,W60,HAEDALUSDT,1,1,1
+P1b leg / floor,q0,HAEDALUSDT,2,2,2
+P1b leg / floor,W5,HAEDALUSDT,1,1,1
+P1b leg / floor,W3,HAEDALUSDT,1,1,1
+P1b leg / floor,W30,HAEDALUSDT,2,2,2
+P1b leg / floor,q5,HAEDALUSDT,2,2,2
+P1b leg / floor,4V,HAEDALUSDT,2,1,1
+P1b leg / floor,W20,HAEDALUSDT,2,2,2
+P1b leg / floor,W10 p15 (base),HAEDALUSDT,2,2,2
+P1b leg / floor,nofloor,LYNUSDT,156,72,79
+P1b leg / floor,1V,LYNUSDT,144,70,74
+P1b leg / floor,2V,LYNUSDT,114,51,59
+P1b leg / floor,q0,LYNUSDT,77,32,38
+P1b leg / floor,W3,THEUSDT,48,26,23
+P1b leg / floor,W20,THEUSDT,37,21,19
+P1b leg / floor,W5,THEUSDT,47,25,23
+P1b leg / floor,2V,THEUSDT,23,11,10
+P1b leg / floor,q5,THEUSDT,42,26,23
+P1b leg / floor,W60,THEUSDT,28,17,15
+P1b leg / floor,1V,THEUSDT,37,23,21
+P1b leg / floor,nofloor,THEUSDT,47,28,24
+P1b leg / floor,W30,THEUSDT,34,20,18
+P1b leg / floor,W10 p15 (base),THEUSDT,39,23,20
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",THEUSDT,67,41,35
+P1b leg / floor,q0,THEUSDT,44,27,24
+P1b leg / floor,W10 p15 (base),LYNUSDT,42,16,22
+P1b leg / floor,W30,LYNUSDT,34,15,18
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",LYNUSDT,47,17,22
+P1b leg / floor,q5,LYNUSDT,64,26,33
+P1b leg / floor,W3,LYNUSDT,56,18,21
+P1b leg / floor,W5,LYNUSDT,50,17,23
+P1b leg / floor,W20,LYNUSDT,34,15,18
+P1b leg / floor,W60,LYNUSDT,30,14,16
+P1b leg / floor,q30,LYNUSDT,16,5,9
+P1b leg / floor,4V,LYNUSDT,53,21,27
+P1b leg / floor,q30,THEUSDT,3,1,1
+P1b leg / floor,q50,THEUSDT,2,1,1
+P1b leg / floor,4V,THEUSDT,2,2,2
+P1b leg / floor,W30,TAUSDT,31,21,21
+P1b leg / floor,W60,TAUSDT,25,17,17
+P1b leg / floor,W3,TAUSDT,39,19,19
+P1b leg / floor,W5,TAUSDT,38,21,22
+P1b leg / floor,W10 p15 (base),TAUSDT,35,18,18
+P1b leg / floor,W20,TAUSDT,32,19,19
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",TAUSDT,41,21,21
+P1b leg / floor,nofloor,ICNTUSDT,89,38,41
+P1b leg / floor,1V,ICNTUSDT,88,39,41
+P1b leg / floor,2V,ICNTUSDT,81,31,33
+P1b leg / floor,W60,ICNTUSDT,16,6,8
+P1b leg / floor,q0,ICNTUSDT,17,7,9
+P1b leg / floor,q5,ICNTUSDT,17,7,9
+P1b leg / floor,W5,ICNTUSDT,27,10,11
+P1b leg / floor,W3,ICNTUSDT,30,11,13
+P1b leg / floor,4V,ICNTUSDT,25,9,11
+P1b leg / floor,W10 p15 (base),ICNTUSDT,15,7,9
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ICNTUSDT,17,7,9
+P1b leg / floor,W30,ICNTUSDT,12,5,7
+P1b leg / floor,q30,ICNTUSDT,10,4,6
+P1b leg / floor,W20,ICNTUSDT,11,5,7
+P1b leg / floor,q50,ICNTUSDT,8,3,5
+P1b leg / floor,1V,MOVRUSDT,6,3,3
+P1b leg / floor,nofloor,MOVRUSDT,6,3,3
+P1b leg / floor,q0,MOVRUSDT,6,3,3
+P1b leg / floor,q5,MOVRUSDT,6,3,3
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",MOVRUSDT,5,1,1
+P1b leg / floor,2V,MOVRUSDT,5,1,1
+P1b leg / floor,W10 p15 (base),MOVRUSDT,5,1,1
+P1b leg / floor,W3,MOVRUSDT,5,1,1
+P1b leg / floor,W60,MOVRUSDT,5,1,1
+P1b leg / floor,W20,MOVRUSDT,5,1,1
+P1b leg / floor,W30,MOVRUSDT,5,1,1
+P1b leg / floor,W5,MOVRUSDT,5,1,1
+P1b leg / floor,4V,MOVRUSDT,1,1,1
+P1b leg / floor,nofloor,ZILUSDT,4,3,3
+P1b leg / floor,1V,ZILUSDT,4,3,3
+P1b leg / floor,2V,ZILUSDT,1,1,1
+P1b leg / floor,nofloor,KOMAUSDT,87,40,42
+P1b leg / floor,2V,KOMAUSDT,72,31,33
+P1b leg / floor,4V,KOMAUSDT,37,13,14
+P1b leg / floor,q5,KOMAUSDT,39,15,16
+P1b leg / floor,q0,KOMAUSDT,83,39,41
+P1b leg / floor,1V,KOMAUSDT,86,41,43
+P1b leg / floor,q50,EVAAUSDT,3,1,1
+P1b leg / floor,W3,KOMAUSDT,33,9,10
+P1b leg / floor,W5,KOMAUSDT,32,9,10
+P1b leg / floor,W60,KOMAUSDT,11,5,5
+P1b leg / floor,W20,KOMAUSDT,15,6,6
+P1b leg / floor,q30,KOMAUSDT,10,2,3
+P1b leg / floor,W30,KOMAUSDT,13,5,5
+P1b leg / floor,W10 p15 (base),KOMAUSDT,25,8,9
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",KOMAUSDT,27,9,10
+P1b leg / floor,q50,KOMAUSDT,2,2,2
+P1b leg / floor,1V,HMSTRUSDT,19,11,10
+P1b leg / floor,nofloor,HMSTRUSDT,20,11,11
+P1b leg / floor,q5,ONEUSDT,34,14,14
+P1b leg / floor,4V,ONEUSDT,16,7,7
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",ONEUSDT,3,1,1
+P1b leg / floor,W10 p15 (base),ONEUSDT,3,1,1
+P1b leg / floor,W3,ONEUSDT,4,1,1
+P1b leg / floor,W5,ONEUSDT,4,1,1
+P1b leg / floor,q50,LYNUSDT,13,3,7
+P1b leg / floor,2V,HMSTRUSDT,15,8,7
+P1b leg / floor,q0,HMSTRUSDT,7,4,4
+P1b leg / floor,4V,HMSTRUSDT,5,2,2
+P1b leg / floor,4V,TAUSDT,19,11,11
+P1b leg / floor,q30,TAUSDT,9,6,6
+P1b leg / floor,4V,HOTUSDT,15,5,5
+P1b leg / floor,q50,TAUSDT,1,1,1
+P1b leg / floor,q0,TSTUSDT,28,16,16
+P1b leg / floor,1V,TSTUSDT,27,15,15
+P1b leg / floor,nofloor,TSTUSDT,28,16,16
+P1b leg / floor,2V,TSTUSDT,15,6,6
+P1b leg / floor,4V,TSTUSDT,3,1,1
+P1b leg / floor,q5,TSTUSDT,4,1,1
+P1b leg / floor,W20,TSTUSDT,2,1,1
+P1b leg / floor,W3,TSTUSDT,2,1,1
+P1b leg / floor,W30,TSTUSDT,2,1,1
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",TSTUSDT,2,1,1
+P1b leg / floor,W60,TSTUSDT,2,1,1
+P1b leg / floor,W10 p15 (base),TSTUSDT,2,1,1
+P1b leg / floor,W5,TSTUSDT,2,1,1
+P1b leg / floor,q30,TSTUSDT,1,1,1
+P1b leg / floor,W10 p15 (base),CYBERUSDT,34,18,17
+P1b leg / floor,W20,CYBERUSDT,34,18,17
+P1b leg / floor,W30,CYBERUSDT,28,17,16
+P1b leg / floor,W60,CYBERUSDT,20,14,14
+P1b leg / floor,q0,CYBERUSDT,34,18,17
+P1b leg / floor,2V,CYBERUSDT,24,14,14
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",CYBERUSDT,70,44,39
+P1b leg / floor,W3,CYBERUSDT,44,20,19
+P1b leg / floor,q5,CYBERUSDT,34,18,17
+P1b leg / floor,W5,CYBERUSDT,37,18,17
+P1b leg / floor,1V,CYBERUSDT,33,19,18
+P1b leg / floor,nofloor,CYBERUSDT,35,17,17
+P1b leg / floor,q30,CYBERUSDT,21,11,11
+P1b leg / floor,4V,CYBERUSDT,5,4,4
+P1b leg / floor,nofloor,ACTUSDT,3,3,3
+P1b leg / floor,1V,ACTUSDT,2,2,2
+P1b leg / floor,q30,BLUAIUSDT,5,1,1
+P1b leg / floor,1V,CROSSUSDT,11,9,8
+P1b leg / floor,q5,CROSSUSDT,12,9,8
+P1b leg / floor,q0,CROSSUSDT,12,9,8
+P1b leg / floor,nofloor,CROSSUSDT,12,9,8
+P1b leg / floor,2V,CROSSUSDT,7,5,4
+P1b leg / floor,W30,CROSSUSDT,5,5,4
+P1b leg / floor,W3,CROSSUSDT,6,5,4
+P1b leg / floor,W10 p15 (base),CROSSUSDT,6,5,4
+P1b leg / floor,W5,CROSSUSDT,6,5,4
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",CROSSUSDT,6,5,4
+P1b leg / floor,W20,CROSSUSDT,5,5,4
+P1b leg / floor,W60,CROSSUSDT,5,5,4
+P1b leg / floor,q0,DODOXUSDT,40,24,24
+P1b leg / floor,1V,DODOXUSDT,40,25,24
+P1b leg / floor,nofloor,DODOXUSDT,40,24,24
+P1b leg / floor,q5,DODOXUSDT,39,26,25
+P1b leg / floor,W30,DODOXUSDT,23,14,13
+P1b leg / floor,W3,DODOXUSDT,32,16,15
+P1b leg / floor,W5,DODOXUSDT,30,17,16
+P1b leg / floor,W60,DODOXUSDT,21,13,12
+P1b leg / floor,2V,DODOXUSDT,28,18,17
+P1b leg / floor,W20,DODOXUSDT,25,16,15
+P1b leg / floor,"h6c as K1 (re-entry, doubles)",DODOXUSDT,32,19,18
+P1b leg / floor,W10 p15 (base),DODOXUSDT,28,17,16
+P1b leg / floor,q30,DODOXUSDT,11,7,6
+P1b leg / floor,4V,DODOXUSDT,6,3,2
+P1b leg / floor,q50,DODOXUSDT,1,1,1
+P1b leg / floor,1V,CLOUSDT,5,3,3
+P1b leg / floor,nofloor,CLOUSDT,5,3,3
+P1b leg / floor,2V,CLOUSDT,4,2,2
+P1b leg / floor,2V,VELVETUSDT,9,6,6
+P1b leg / floor,nofloor,VELVETUSDT,11,7,7
+P1b leg / floor,1V,VELVETUSDT,11,7,7
+P1b leg / floor,4V,VELVETUSDT,2,2,2
+P1b leg / floor,q0,VELVETUSDT,2,2,2
+N2 nonsense,d: gate10+BE300,TRUTHUSDT,21,8,9
+N2 nonsense,h6c,TRUTHUSDT,21,8,9
+N2 nonsense,nr,TRUTHUSDT,21,8,9
+N2 nonsense,f: gate10+leg2V,TRUTHUSDT,19,8,8
+N2 nonsense,a: gate8,TRUTHUSDT,21,8,9
+N2 nonsense,c: cap1,TRUTHUSDT,8,8,8
+N2 nonsense,b: gate10+cap1,TRUTHUSDT,8,8,8
+N2 nonsense,d2: gate10+tout120,TRUTHUSDT,21,8,9
+N2 nonsense,h6c+Gd,TRUTHUSDT,21,8,9
+N2 nonsense,a: gate12,TRUTHUSDT,21,8,9
+N2 nonsense,d2: gate10+tout300,TRUTHUSDT,21,8,9
+N2 nonsense,d: gate10+BE120,TRUTHUSDT,20,8,8
+N2 nonsense,e: gate10+stop10V,TRUTHUSDT,20,8,8
+N2 nonsense,d2: gate10+tout60,TRUTHUSDT,21,9,9
+N2 nonsense,g: gate10+stop15V+tout120,TRUTHUSDT,21,8,9
+N2 nonsense,nr+Gd,TRUTHUSDT,21,8,9
+N2 nonsense,nr+Gd+cap2,TRUTHUSDT,15,8,8
+N2 nonsense,e: gate10+stop20V,TRUTHUSDT,21,8,9
+N2 nonsense,e: gate10+stop15V,TRUTHUSDT,21,8,9
+N2 nonsense,a: gate15,TRUTHUSDT,21,8,9
+N2 nonsense,d: gate10+BE60,TRUTHUSDT,20,8,8
+N2 nonsense,f: gate10+leg1V,TRUTHUSDT,19,8,8
+N2 nonsense,f: gate10+leg0.5V,TRUTHUSDT,19,8,8
+N2 nonsense,a: gate10,TRUTHUSDT,21,8,9
+N2 nonsense,g: gate10+stop15V+tout120,ARCUSDT,4,3,3
+N2 nonsense,c: cap1,ARCUSDT,3,3,3
+N2 nonsense,e: gate10+stop10V,ARCUSDT,4,3,3
+N2 nonsense,d: gate10+BE120,ARCUSDT,4,3,3
+N2 nonsense,nr,ARCUSDT,4,3,3
+N2 nonsense,e: gate10+stop15V,ARCUSDT,4,3,3
+N2 nonsense,a: gate8,ARCUSDT,4,3,3
+N2 nonsense,d: gate10+BE60,ARCUSDT,4,3,3
+N2 nonsense,d2: gate10+tout60,ARCUSDT,4,3,3
+N2 nonsense,b: gate10+cap1,ARCUSDT,3,3,3
+N2 nonsense,a: gate12,ARCUSDT,4,3,3
+N2 nonsense,a: gate10,ARCUSDT,4,3,3
+N2 nonsense,nr+Gd+cap2,ARCUSDT,4,3,3
+N2 nonsense,f: gate10+leg0.5V,ARCUSDT,4,3,3
+N2 nonsense,e: gate10+stop20V,ARCUSDT,4,3,3
+N2 nonsense,h6c,ARCUSDT,4,3,3
+N2 nonsense,f: gate10+leg2V,ARCUSDT,4,3,3
+N2 nonsense,f: gate10+leg1V,ARCUSDT,4,3,3
+N2 nonsense,a: gate15,ARCUSDT,4,3,3
+N2 nonsense,nr+Gd,ARCUSDT,4,3,3
+N2 nonsense,d2: gate10+tout120,ARCUSDT,4,3,3
+N2 nonsense,h6c+Gd,ARCUSDT,4,3,3
+N2 nonsense,d: gate10+BE300,ARCUSDT,4,3,3
+N2 nonsense,d2: gate10+tout300,ARCUSDT,4,3,3
+N2 nonsense,d2: gate10+tout120,AKEUSDT,2,2,2
+N2 nonsense,d2: gate10+tout60,AKEUSDT,2,2,2
+N2 nonsense,f: gate10+leg2V,AKEUSDT,2,2,2
+N2 nonsense,h6c+Gd,AKEUSDT,3,2,2
+N2 nonsense,a: gate12,AKEUSDT,3,2,2
+N2 nonsense,a: gate15,AKEUSDT,3,2,2
+N2 nonsense,nr+Gd,AKEUSDT,3,2,2
+N2 nonsense,f: gate10+leg1V,AKEUSDT,2,2,2
+N2 nonsense,nr,AKEUSDT,5,2,2
+N2 nonsense,d: gate10+BE300,AKEUSDT,2,2,2
+N2 nonsense,b: gate10+cap1,AKEUSDT,2,2,2
+N2 nonsense,h6c,AKEUSDT,5,2,2
+N2 nonsense,d: gate10+BE120,AKEUSDT,2,2,2
+N2 nonsense,g: gate10+stop15V+tout120,AKEUSDT,2,2,2
+N2 nonsense,e: gate10+stop10V,AKEUSDT,2,2,2
+N2 nonsense,a: gate8,AKEUSDT,2,2,2
+N2 nonsense,e: gate10+stop15V,AKEUSDT,2,2,2
+N2 nonsense,d: gate10+BE60,AKEUSDT,2,2,2
+N2 nonsense,e: gate10+stop20V,AKEUSDT,2,2,2
+N2 nonsense,c: cap1,AKEUSDT,2,2,2
+N2 nonsense,f: gate10+leg0.5V,AKEUSDT,2,2,2
+N2 nonsense,a: gate10,AKEUSDT,2,2,2
+N2 nonsense,nr+Gd+cap2,AKEUSDT,3,2,2
+N2 nonsense,d2: gate10+tout300,AKEUSDT,2,2,2
+N2 nonsense,a: gate12,EPICUSDT,14,10,10
+N2 nonsense,d2: gate10+tout120,EPICUSDT,14,10,10
+N2 nonsense,f: gate10+leg2V,EPICUSDT,14,10,10
+N2 nonsense,e: gate10+stop20V,EPICUSDT,14,10,10
+N2 nonsense,e: gate10+stop10V,EPICUSDT,14,10,10
+N2 nonsense,b: gate10+cap1,EPICUSDT,11,11,11
+N2 nonsense,d: gate10+BE300,EPICUSDT,14,10,10
+N2 nonsense,a: gate15,EPICUSDT,14,10,10
+N2 nonsense,d: gate10+BE120,EPICUSDT,14,10,10
+N2 nonsense,a: gate10,EPICUSDT,14,10,10
+N2 nonsense,f: gate10+leg1V,EPICUSDT,14,10,10
+N2 nonsense,e: gate10+stop15V,EPICUSDT,14,10,10
+N2 nonsense,h6c,EPICUSDT,28,12,12
+N2 nonsense,d2: gate10+tout60,EPICUSDT,14,10,10
+N2 nonsense,f: gate10+leg0.5V,EPICUSDT,14,10,10
+N2 nonsense,h6c+Gd,EPICUSDT,17,12,12
+N2 nonsense,nr+Gd,EPICUSDT,14,10,10
+N2 nonsense,c: cap1,EPICUSDT,11,11,11
+N2 nonsense,d: gate10+BE60,EPICUSDT,14,10,10
+N2 nonsense,g: gate10+stop15V+tout120,EPICUSDT,14,10,10
+N2 nonsense,nr,EPICUSDT,24,10,10
+N2 nonsense,a: gate8,EPICUSDT,14,10,10
+N2 nonsense,nr+Gd+cap2,EPICUSDT,14,11,11
+N2 nonsense,d2: gate10+tout300,EPICUSDT,14,10,10
+N2 nonsense,e: gate10+stop20V,QUSDT,67,30,27
+N2 nonsense,f: gate10+leg0.5V,QUSDT,62,32,26
+N2 nonsense,h6c+Gd,QUSDT,98,37,33
+N2 nonsense,d2: gate10+tout300,QUSDT,70,30,28
+N2 nonsense,d: gate10+BE300,QUSDT,70,28,28
+N2 nonsense,a: gate10,QUSDT,70,30,28
+N2 nonsense,nr+Gd,QUSDT,77,30,29
+N2 nonsense,e: gate10+stop10V,QUSDT,65,30,27
+N2 nonsense,f: gate10+leg1V,QUSDT,64,31,26
+N2 nonsense,e: gate10+stop15V,QUSDT,67,30,27
+N2 nonsense,c: cap1,QUSDT,35,35,29
+N2 nonsense,a: gate15,QUSDT,73,30,28
+N2 nonsense,f: gate10+leg2V,QUSDT,67,31,27
+N2 nonsense,b: gate10+cap1,QUSDT,35,35,29
+N2 nonsense,h6c,QUSDT,98,37,33
+N2 nonsense,d2: gate10+tout60,QUSDT,70,32,28
+N2 nonsense,nr,QUSDT,77,30,29
+N2 nonsense,d: gate10+BE60,QUSDT,67,28,26
+N2 nonsense,a: gate8,QUSDT,68,30,28
+N2 nonsense,d: gate10+BE120,QUSDT,70,28,28
+N2 nonsense,g: gate10+stop15V+tout120,QUSDT,67,30,27
+N2 nonsense,d2: gate10+tout120,QUSDT,70,30,28
+N2 nonsense,nr+Gd+cap2,QUSDT,53,33,28
+N2 nonsense,a: gate12,QUSDT,72,30,28
+N2 nonsense,f: gate10+leg2V,ZEREBROUSDT,1,1,1
+N2 nonsense,d: gate10+BE60,ZEREBROUSDT,1,1,1
+N2 nonsense,e: gate10+stop15V,ZEREBROUSDT,1,1,1
+N2 nonsense,nr+Gd,ZEREBROUSDT,1,1,1
+N2 nonsense,e: gate10+stop20V,ZEREBROUSDT,1,1,1
+N2 nonsense,d2: gate10+tout300,ZEREBROUSDT,1,1,1
+N2 nonsense,h6c,ZEREBROUSDT,1,1,1
+N2 nonsense,c: cap1,ZEREBROUSDT,1,1,1
+N2 nonsense,d: gate10+BE300,ZEREBROUSDT,1,1,1
+N2 nonsense,nr,ZEREBROUSDT,1,1,1
+N2 nonsense,a: gate12,ZEREBROUSDT,1,1,1
+N2 nonsense,b: gate10+cap1,ZEREBROUSDT,1,1,1
+N2 nonsense,f: gate10+leg0.5V,ZEREBROUSDT,1,1,1
+N2 nonsense,d: gate10+BE120,ZEREBROUSDT,1,1,1
+N2 nonsense,d2: gate10+tout120,ZEREBROUSDT,1,1,1
+N2 nonsense,g: gate10+stop15V+tout120,ZEREBROUSDT,1,1,1
+N2 nonsense,f: gate10+leg1V,ZEREBROUSDT,1,1,1
+N2 nonsense,a: gate10,ZEREBROUSDT,1,1,1
+N2 nonsense,e: gate10+stop10V,ZEREBROUSDT,1,1,1
+N2 nonsense,a: gate15,ZEREBROUSDT,1,1,1
+N2 nonsense,d2: gate10+tout60,ZEREBROUSDT,1,1,1
+N2 nonsense,a: gate8,ZEREBROUSDT,1,1,1
+N2 nonsense,h6c+Gd,ZEREBROUSDT,1,1,1
+N2 nonsense,nr+Gd+cap2,ZEREBROUSDT,1,1,1
+N2 nonsense,h6c,BRUSDT,7,5,5
+N2 nonsense,a: gate15,BRUSDT,7,5,5
+N2 nonsense,nr+Gd+cap2,BRUSDT,7,5,5
+N2 nonsense,h6c+Gd,BRUSDT,7,5,5
+N2 nonsense,nr,BRUSDT,7,5,5
+N2 nonsense,nr+Gd,BRUSDT,7,5,5
+N2 nonsense,c: cap1,BRUSDT,5,5,5
+N2 nonsense,d2: gate10+tout60,BRUSDT,5,4,4
+N2 nonsense,f: gate10+leg0.5V,BRUSDT,5,4,4
+N2 nonsense,d: gate10+BE60,BRUSDT,5,4,4
+N2 nonsense,d2: gate10+tout300,BRUSDT,5,4,4
+N2 nonsense,a: gate12,BRUSDT,5,4,4
+N2 nonsense,e: gate10+stop20V,BRUSDT,5,4,4
+N2 nonsense,e: gate10+stop15V,BRUSDT,5,4,4
+N2 nonsense,f: gate10+leg1V,BRUSDT,5,4,4
+N2 nonsense,b: gate10+cap1,BRUSDT,4,4,4
+N2 nonsense,a: gate10,BRUSDT,5,4,4
+N2 nonsense,d: gate10+BE120,BRUSDT,5,4,4
+N2 nonsense,d2: gate10+tout120,BRUSDT,5,4,4
+N2 nonsense,g: gate10+stop15V+tout120,BRUSDT,5,4,4
+N2 nonsense,a: gate8,BRUSDT,1,1,1
+N2 nonsense,f: gate10+leg2V,BRUSDT,5,4,4
+N2 nonsense,d: gate10+BE300,BRUSDT,5,4,4
+N2 nonsense,e: gate10+stop10V,BRUSDT,5,4,4
+N2 nonsense,nr+Gd+cap2,XNYUSDT,3,3,3
+N2 nonsense,a: gate8,XNYUSDT,3,3,3
+N2 nonsense,a: gate10,XNYUSDT,3,3,3
+N2 nonsense,d: gate10+BE300,XNYUSDT,3,3,3
+N2 nonsense,nr+Gd,XNYUSDT,3,3,3
+N2 nonsense,d2: gate10+tout60,XNYUSDT,3,3,3
+N2 nonsense,e: gate10+stop10V,XNYUSDT,3,3,3
+N2 nonsense,nr,XNYUSDT,3,3,3
+N2 nonsense,d: gate10+BE60,XNYUSDT,3,3,3
+N2 nonsense,d: gate10+BE120,XNYUSDT,3,3,3
+N2 nonsense,d2: gate10+tout120,XNYUSDT,3,3,3
+N2 nonsense,f: gate10+leg0.5V,XNYUSDT,3,3,3
+N2 nonsense,b: gate10+cap1,XNYUSDT,3,3,3
+N2 nonsense,f: gate10+leg2V,XNYUSDT,3,3,3
+N2 nonsense,h6c+Gd,XNYUSDT,3,3,3
+N2 nonsense,g: gate10+stop15V+tout120,XNYUSDT,3,3,3
+N2 nonsense,a: gate12,XNYUSDT,3,3,3
+N2 nonsense,c: cap1,XNYUSDT,3,3,3
+N2 nonsense,a: gate15,XNYUSDT,3,3,3
+N2 nonsense,f: gate10+leg1V,XNYUSDT,3,3,3
+N2 nonsense,e: gate10+stop20V,XNYUSDT,3,3,3
+N2 nonsense,e: gate10+stop15V,XNYUSDT,3,3,3
+N2 nonsense,h6c,XNYUSDT,3,3,3
+N2 nonsense,d2: gate10+tout300,XNYUSDT,3,3,3
+N2 nonsense,nr+Gd,AGTUSDT,41,15,15
+N2 nonsense,c: cap1,AGTUSDT,16,16,16
+N2 nonsense,g: gate10+stop15V+tout120,AGTUSDT,24,13,13
+N2 nonsense,d: gate10+BE300,AGTUSDT,24,13,13
+N2 nonsense,h6c+Gd,AGTUSDT,47,16,18
+N2 nonsense,h6c,AGTUSDT,47,16,18
+N2 nonsense,d2: gate10+tout60,AGTUSDT,24,13,13
+N2 nonsense,a: gate12,AGTUSDT,32,14,15
+N2 nonsense,a: gate10,AGTUSDT,24,13,13
+N2 nonsense,d2: gate10+tout120,AGTUSDT,24,13,13
+N2 nonsense,f: gate10+leg2V,AGTUSDT,24,13,13
+N2 nonsense,d2: gate10+tout300,AGTUSDT,24,13,13
+N2 nonsense,e: gate10+stop10V,AGTUSDT,23,12,12
+N2 nonsense,f: gate10+leg1V,AGTUSDT,24,13,13
+N2 nonsense,f: gate10+leg0.5V,AGTUSDT,24,13,13
+N2 nonsense,b: gate10+cap1,AGTUSDT,15,15,15
+N2 nonsense,d: gate10+BE60,AGTUSDT,24,13,13
+N2 nonsense,a: gate15,AGTUSDT,34,15,16
+N2 nonsense,e: gate10+stop20V,AGTUSDT,24,13,13
+N2 nonsense,d: gate10+BE120,AGTUSDT,24,13,13
+N2 nonsense,nr+Gd+cap2,AGTUSDT,28,16,17
+N2 nonsense,a: gate8,AGTUSDT,14,9,9
+N2 nonsense,e: gate10+stop15V,AGTUSDT,24,13,13
+N2 nonsense,nr,AGTUSDT,41,15,15
+N2 nonsense,h6c+Gd,BULLAUSDT,36,21,20
+N2 nonsense,h6c,BULLAUSDT,43,21,20
+N2 nonsense,d: gate10+BE60,BULLAUSDT,28,15,16
+N2 nonsense,nr,BULLAUSDT,40,18,17
+N2 nonsense,d: gate10+BE300,BULLAUSDT,28,16,16
+N2 nonsense,d2: gate10+tout60,BULLAUSDT,28,16,16
+N2 nonsense,g: gate10+stop15V+tout120,BULLAUSDT,28,16,16
+N2 nonsense,c: cap1,BULLAUSDT,18,18,17
+N2 nonsense,a: gate15,BULLAUSDT,33,18,17
+N2 nonsense,e: gate10+stop10V,BULLAUSDT,28,16,16
+N2 nonsense,d: gate10+BE120,BULLAUSDT,28,15,16
+N2 nonsense,a: gate12,BULLAUSDT,33,18,17
+N2 nonsense,d2: gate10+tout120,BULLAUSDT,28,16,16
+N2 nonsense,nr+Gd,BULLAUSDT,33,18,17
+N2 nonsense,a: gate10,BULLAUSDT,28,16,16
+N2 nonsense,d2: gate10+tout300,BULLAUSDT,28,16,16
+N2 nonsense,f: gate10+leg1V,BULLAUSDT,26,16,16
+N2 nonsense,b: gate10+cap1,BULLAUSDT,16,16,16
+N2 nonsense,f: gate10+leg2V,BULLAUSDT,28,16,16
+N2 nonsense,e: gate10+stop15V,BULLAUSDT,28,16,16
+N2 nonsense,f: gate10+leg0.5V,BULLAUSDT,25,16,16
+N2 nonsense,a: gate8,BULLAUSDT,26,15,15
+N2 nonsense,e: gate10+stop20V,BULLAUSDT,28,16,16
+N2 nonsense,nr+Gd+cap2,BULLAUSDT,25,18,17
+N2 nonsense,g: gate10+stop15V+tout120,PTBUSDT,16,12,12
+N2 nonsense,f: gate10+leg0.5V,PTBUSDT,16,12,12
+N2 nonsense,d: gate10+BE120,PTBUSDT,16,11,12
+N2 nonsense,a: gate8,PTBUSDT,14,11,11
+N2 nonsense,h6c+Gd,PTBUSDT,20,14,15
+N2 nonsense,h6c,PTBUSDT,23,14,15
+N2 nonsense,e: gate10+stop20V,PTBUSDT,16,12,12
+N2 nonsense,a: gate12,PTBUSDT,17,13,13
+N2 nonsense,a: gate10,PTBUSDT,16,12,12
+N2 nonsense,b: gate10+cap1,PTBUSDT,12,12,12
+N2 nonsense,c: cap1,PTBUSDT,13,13,13
+N2 nonsense,d2: gate10+tout60,PTBUSDT,16,12,12
+N2 nonsense,e: gate10+stop15V,PTBUSDT,16,12,12
+N2 nonsense,d: gate10+BE60,PTBUSDT,16,11,12
+N2 nonsense,a: gate15,PTBUSDT,18,13,13
+N2 nonsense,f: gate10+leg1V,PTBUSDT,16,12,12
+N2 nonsense,e: gate10+stop10V,PTBUSDT,16,12,12
+N2 nonsense,f: gate10+leg2V,PTBUSDT,16,12,12
+N2 nonsense,d2: gate10+tout120,PTBUSDT,16,12,12
+N2 nonsense,nr,PTBUSDT,22,13,14
+N2 nonsense,nr+Gd+cap2,PTBUSDT,16,13,13
+N2 nonsense,nr+Gd,PTBUSDT,19,13,14
+N2 nonsense,d: gate10+BE300,PTBUSDT,16,12,12
+N2 nonsense,d2: gate10+tout300,PTBUSDT,16,12,12
+N2 nonsense,e: gate10+stop15V,BTRUSDT,4,2,2
+N2 nonsense,h6c+Gd,BTRUSDT,7,5,5
+N2 nonsense,a: gate10,BTRUSDT,4,2,2
+N2 nonsense,d: gate10+BE120,BTRUSDT,4,2,2
+N2 nonsense,f: gate10+leg0.5V,BTRUSDT,4,2,2
+N2 nonsense,e: gate10+stop20V,BTRUSDT,4,2,2
+N2 nonsense,d2: gate10+tout120,BTRUSDT,4,2,2
+N2 nonsense,f: gate10+leg1V,BTRUSDT,4,2,2
+N2 nonsense,nr,BTRUSDT,4,2,2
+N2 nonsense,c: cap1,BTRUSDT,4,4,4
+N2 nonsense,e: gate10+stop10V,BTRUSDT,4,2,2
+N2 nonsense,nr+Gd+cap2,BTRUSDT,4,3,3
+N2 nonsense,f: gate10+leg2V,BTRUSDT,4,2,2
+N2 nonsense,d: gate10+BE300,BTRUSDT,4,2,2
+N2 nonsense,g: gate10+stop15V+tout120,BTRUSDT,4,2,2
+N2 nonsense,a: gate8,BTRUSDT,4,2,2
+N2 nonsense,b: gate10+cap1,BTRUSDT,4,4,4
+N2 nonsense,a: gate15,BTRUSDT,4,2,2
+N2 nonsense,d: gate10+BE60,BTRUSDT,4,2,2
+N2 nonsense,d2: gate10+tout60,BTRUSDT,4,2,2
+N2 nonsense,h6c,BTRUSDT,7,5,5
+N2 nonsense,nr+Gd,BTRUSDT,4,2,2
+N2 nonsense,d2: gate10+tout300,BTRUSDT,4,2,2
+N2 nonsense,a: gate12,BTRUSDT,4,2,2
+N2 nonsense,g: gate10+stop15V+tout120,ARIAUSDT,90,50,47
+N2 nonsense,a: gate12,ARIAUSDT,90,50,47
+N2 nonsense,f: gate10+leg2V,ARIAUSDT,88,51,48
+N2 nonsense,b: gate10+cap1,ARIAUSDT,58,58,55
+N2 nonsense,h6c,ARIAUSDT,143,74,71
+N2 nonsense,e: gate10+stop15V,ARIAUSDT,90,50,47
+N2 nonsense,nr+Gd+cap2,ARIAUSDT,77,53,50
+N2 nonsense,nr+Gd,ARIAUSDT,90,50,47
+N2 nonsense,nr,ARIAUSDT,90,50,47
+N2 nonsense,a: gate10,ARIAUSDT,90,50,47
+N2 nonsense,d2: gate10+tout300,ARIAUSDT,90,50,47
+N2 nonsense,f: gate10+leg1V,ARIAUSDT,88,52,49
+N2 nonsense,f: gate10+leg0.5V,ARIAUSDT,86,52,49
+N2 nonsense,d2: gate10+tout120,ARIAUSDT,90,50,47
+N2 nonsense,c: cap1,ARIAUSDT,58,58,55
+N2 nonsense,a: gate15,ARIAUSDT,90,50,47
+N2 nonsense,d: gate10+BE60,ARIAUSDT,87,45,44
+N2 nonsense,e: gate10+stop10V,ARIAUSDT,90,50,47
+N2 nonsense,h6c+Gd,ARIAUSDT,143,74,71
+N2 nonsense,a: gate8,ARIAUSDT,88,50,47
+N2 nonsense,e: gate10+stop20V,ARIAUSDT,90,50,47
+N2 nonsense,d: gate10+BE300,ARIAUSDT,90,50,47
+N2 nonsense,d: gate10+BE120,ARIAUSDT,90,50,47
+N2 nonsense,d2: gate10+tout60,ARIAUSDT,90,50,47
+N2 nonsense,c: cap1,IRYSUSDT,10,10,10
+N2 nonsense,g: gate10+stop15V+tout120,IRYSUSDT,17,10,11
+N2 nonsense,nr+Gd,IRYSUSDT,17,9,9
+N2 nonsense,a: gate10,IRYSUSDT,17,9,11
+N2 nonsense,d2: gate10+tout300,IRYSUSDT,17,9,11
+N2 nonsense,d2: gate10+tout120,IRYSUSDT,17,10,11
+N2 nonsense,e: gate10+stop20V,IRYSUSDT,17,9,11
+N2 nonsense,b: gate10+cap1,IRYSUSDT,10,10,10
+N2 nonsense,e: gate10+stop10V,IRYSUSDT,16,8,10
+N2 nonsense,e: gate10+stop15V,IRYSUSDT,17,9,11
+N2 nonsense,f: gate10+leg1V,IRYSUSDT,15,9,9
+N2 nonsense,f: gate10+leg0.5V,IRYSUSDT,15,9,9
+N2 nonsense,nr+Gd+cap2,IRYSUSDT,14,10,10
+N2 nonsense,nr,IRYSUSDT,17,9,9
+N2 nonsense,d2: gate10+tout60,IRYSUSDT,17,11,11
+N2 nonsense,d: gate10+BE120,IRYSUSDT,15,8,9
+N2 nonsense,h6c,IRYSUSDT,23,11,11
+N2 nonsense,a: gate8,IRYSUSDT,16,9,11
+N2 nonsense,d: gate10+BE60,IRYSUSDT,15,9,9
+N2 nonsense,f: gate10+leg2V,IRYSUSDT,15,9,9
+N2 nonsense,h6c+Gd,IRYSUSDT,23,11,11
+N2 nonsense,a: gate12,IRYSUSDT,17,9,9
+N2 nonsense,a: gate15,IRYSUSDT,17,9,9
+N2 nonsense,d: gate10+BE300,IRYSUSDT,17,9,11
+N2 nonsense,nr,LIGHTUSDT,4,1,1
+N2 nonsense,nr+Gd+cap2,LIGHTUSDT,1,1,1
+N2 nonsense,h6c,LIGHTUSDT,4,1,1
+N2 nonsense,c: cap1,LIGHTUSDT,1,1,1
+N2 nonsense,nr+Gd,LIGHTUSDT,1,1,1
+N2 nonsense,h6c+Gd,LIGHTUSDT,1,1,1
+N2 nonsense,a: gate15,LIGHTUSDT,1,1,1
+N2 nonsense,f: gate10+leg2V,LIGHTUSDT,1,1,1
+N2 nonsense,d2: gate10+tout60,LIGHTUSDT,1,1,1
+N2 nonsense,a: gate10,LIGHTUSDT,1,1,1
+N2 nonsense,e: gate10+stop10V,LIGHTUSDT,1,1,1
+N2 nonsense,d2: gate10+tout120,LIGHTUSDT,1,1,1
+N2 nonsense,d: gate10+BE60,LIGHTUSDT,1,1,1
+N2 nonsense,g: gate10+stop15V+tout120,LIGHTUSDT,1,1,1
+N2 nonsense,f: gate10+leg0.5V,LIGHTUSDT,1,1,1
+N2 nonsense,e: gate10+stop20V,LIGHTUSDT,1,1,1
+N2 nonsense,d2: gate10+tout300,LIGHTUSDT,1,1,1
+N2 nonsense,a: gate12,LIGHTUSDT,1,1,1
+N2 nonsense,d: gate10+BE300,LIGHTUSDT,1,1,1
+N2 nonsense,a: gate8,LIGHTUSDT,1,1,1
+N2 nonsense,d: gate10+BE120,LIGHTUSDT,1,1,1
+N2 nonsense,f: gate10+leg1V,LIGHTUSDT,1,1,1
+N2 nonsense,e: gate10+stop15V,LIGHTUSDT,1,1,1
+N2 nonsense,b: gate10+cap1,LIGHTUSDT,1,1,1
+N2 nonsense,f: gate10+leg2V,AINUSDT,92,53,55
+N2 nonsense,a: gate15,AINUSDT,110,55,59
+N2 nonsense,d: gate10+BE300,AINUSDT,101,52,58
+N2 nonsense,a: gate8,AINUSDT,99,53,58
+N2 nonsense,e: gate10+stop15V,AINUSDT,100,53,58
+N2 nonsense,e: gate10+stop20V,AINUSDT,100,53,58
+N2 nonsense,nr,AINUSDT,123,55,60
+N2 nonsense,d: gate10+BE60,AINUSDT,95,53,55
+N2 nonsense,d2: gate10+tout120,AINUSDT,102,55,59
+N2 nonsense,nr+Gd,AINUSDT,114,56,61
+N2 nonsense,d2: gate10+tout60,AINUSDT,102,59,59
+N2 nonsense,c: cap1,AINUSDT,61,61,60
+N2 nonsense,a: gate12,AINUSDT,106,54,58
+N2 nonsense,d: gate10+BE120,AINUSDT,99,51,56
+N2 nonsense,f: gate10+leg1V,AINUSDT,89,53,54
+N2 nonsense,nr+Gd+cap2,AINUSDT,82,59,61
+N2 nonsense,h6c+Gd,AINUSDT,144,72,72
+N2 nonsense,d2: gate10+tout300,AINUSDT,102,54,59
+N2 nonsense,e: gate10+stop10V,AINUSDT,99,53,58
+N2 nonsense,h6c,AINUSDT,165,72,72
+N2 nonsense,a: gate10,AINUSDT,102,53,59
+N2 nonsense,g: gate10+stop15V+tout120,AINUSDT,100,55,58
+N2 nonsense,b: gate10+cap1,AINUSDT,58,58,57
+N2 nonsense,f: gate10+leg0.5V,AINUSDT,88,53,54
+N2 nonsense,e: gate10+stop10V,BLESSUSDT,3,1,1
+N2 nonsense,d2: gate10+tout60,BLESSUSDT,3,1,1
+N2 nonsense,d: gate10+BE120,BLESSUSDT,3,1,1
+N2 nonsense,e: gate10+stop20V,BLESSUSDT,3,1,1
+N2 nonsense,a: gate10,BLESSUSDT,3,1,1
+N2 nonsense,h6c,BLESSUSDT,3,1,1
+N2 nonsense,d: gate10+BE300,BLESSUSDT,3,1,1
+N2 nonsense,nr+Gd+cap2,BLESSUSDT,2,1,1
+N2 nonsense,f: gate10+leg0.5V,BLESSUSDT,3,1,1
+N2 nonsense,a: gate8,BLESSUSDT,3,1,1
+N2 nonsense,b: gate10+cap1,BLESSUSDT,1,1,1
+N2 nonsense,e: gate10+stop15V,BLESSUSDT,3,1,1
+N2 nonsense,nr+Gd,BLESSUSDT,3,1,1
+N2 nonsense,g: gate10+stop15V+tout120,BLESSUSDT,3,1,1
+N2 nonsense,h6c+Gd,BLESSUSDT,3,1,1
+N2 nonsense,a: gate15,BLESSUSDT,3,1,1
+N2 nonsense,d: gate10+BE60,BLESSUSDT,3,1,1
+N2 nonsense,nr,BLESSUSDT,3,1,1
+N2 nonsense,a: gate12,BLESSUSDT,3,1,1
+N2 nonsense,d2: gate10+tout120,BLESSUSDT,3,1,1
+N2 nonsense,d2: gate10+tout300,BLESSUSDT,3,1,1
+N2 nonsense,f: gate10+leg2V,BLESSUSDT,3,1,1
+N2 nonsense,c: cap1,BLESSUSDT,1,1,1
+N2 nonsense,f: gate10+leg1V,BLESSUSDT,3,1,1
+N2 nonsense,g: gate10+stop15V+tout120,TOWNSUSDT,4,3,3
+N2 nonsense,f: gate10+leg0.5V,TOWNSUSDT,4,3,3
+N2 nonsense,d2: gate10+tout120,TOWNSUSDT,4,3,3
+N2 nonsense,h6c+Gd,TOWNSUSDT,6,4,3
+N2 nonsense,e: gate10+stop15V,TOWNSUSDT,4,3,3
+N2 nonsense,c: cap1,TOWNSUSDT,3,3,3
+N2 nonsense,d: gate10+BE300,TOWNSUSDT,4,3,3
+N2 nonsense,e: gate10+stop10V,TOWNSUSDT,4,3,3
+N2 nonsense,h6c,TOWNSUSDT,6,4,3
+N2 nonsense,a: gate12,TOWNSUSDT,4,3,3
+N2 nonsense,nr+Gd+cap2,TOWNSUSDT,4,3,3
+N2 nonsense,f: gate10+leg2V,TOWNSUSDT,4,3,3
+N2 nonsense,a: gate8,TOWNSUSDT,4,3,3
+N2 nonsense,d2: gate10+tout60,TOWNSUSDT,4,3,3
+N2 nonsense,d2: gate10+tout300,TOWNSUSDT,4,3,3
+N2 nonsense,b: gate10+cap1,TOWNSUSDT,3,3,3
+N2 nonsense,nr+Gd,TOWNSUSDT,4,3,3
+N2 nonsense,nr,TOWNSUSDT,4,3,3
+N2 nonsense,a: gate10,TOWNSUSDT,4,3,3
+N2 nonsense,f: gate10+leg1V,TOWNSUSDT,4,3,3
+N2 nonsense,a: gate15,TOWNSUSDT,4,3,3
+N2 nonsense,e: gate10+stop20V,TOWNSUSDT,4,3,3
+N2 nonsense,d: gate10+BE120,TOWNSUSDT,4,3,3
+N2 nonsense,d: gate10+BE60,TOWNSUSDT,4,3,3
+N2 nonsense,a: gate10,4USDT,1,1,1
+N2 nonsense,f: gate10+leg2V,4USDT,1,1,1
+N2 nonsense,a: gate8,4USDT,1,1,1
+N2 nonsense,f: gate10+leg1V,4USDT,1,1,1
+N2 nonsense,e: gate10+stop20V,4USDT,1,1,1
+N2 nonsense,e: gate10+stop15V,4USDT,1,1,1
+N2 nonsense,h6c+Gd,4USDT,1,1,1
+N2 nonsense,d2: gate10+tout300,4USDT,1,1,1
+N2 nonsense,d: gate10+BE300,4USDT,1,1,1
+N2 nonsense,a: gate15,4USDT,1,1,1
+N2 nonsense,d: gate10+BE60,4USDT,1,1,1
+N2 nonsense,d2: gate10+tout120,4USDT,1,1,1
+N2 nonsense,d2: gate10+tout60,4USDT,1,1,1
+N2 nonsense,g: gate10+stop15V+tout120,4USDT,1,1,1
+N2 nonsense,nr+Gd+cap2,4USDT,1,1,1
+N2 nonsense,c: cap1,4USDT,1,1,1
+N2 nonsense,nr,4USDT,1,1,1
+N2 nonsense,nr+Gd,4USDT,1,1,1
+N2 nonsense,b: gate10+cap1,4USDT,1,1,1
+N2 nonsense,f: gate10+leg0.5V,4USDT,1,1,1
+N2 nonsense,d: gate10+BE120,4USDT,1,1,1
+N2 nonsense,a: gate12,4USDT,1,1,1
+N2 nonsense,h6c,4USDT,1,1,1
+N2 nonsense,e: gate10+stop10V,4USDT,1,1,1
+N2 nonsense,f: gate10+leg0.5V,TLMUSDT,1,1,1
+N2 nonsense,f: gate10+leg1V,TLMUSDT,1,1,1
+N2 nonsense,nr+Gd,TLMUSDT,1,1,1
+N2 nonsense,f: gate10+leg2V,TLMUSDT,1,1,1
+N2 nonsense,d: gate10+BE300,TLMUSDT,1,1,1
+N2 nonsense,d2: gate10+tout300,TLMUSDT,1,1,1
+N2 nonsense,d2: gate10+tout60,TLMUSDT,1,1,1
+N2 nonsense,nr+Gd+cap2,TLMUSDT,1,1,1
+N2 nonsense,h6c,TLMUSDT,1,1,1
+N2 nonsense,a: gate12,TLMUSDT,1,1,1
+N2 nonsense,c: cap1,TLMUSDT,1,1,1
+N2 nonsense,h6c+Gd,TLMUSDT,1,1,1
+N2 nonsense,e: gate10+stop15V,TLMUSDT,1,1,1
+N2 nonsense,e: gate10+stop20V,TLMUSDT,1,1,1
+N2 nonsense,d: gate10+BE120,TLMUSDT,1,1,1
+N2 nonsense,d: gate10+BE60,TLMUSDT,1,1,1
+N2 nonsense,g: gate10+stop15V+tout120,TLMUSDT,1,1,1
+N2 nonsense,a: gate10,TLMUSDT,1,1,1
+N2 nonsense,a: gate8,TLMUSDT,1,1,1
+N2 nonsense,e: gate10+stop10V,TLMUSDT,1,1,1
+N2 nonsense,b: gate10+cap1,TLMUSDT,1,1,1
+N2 nonsense,nr,TLMUSDT,1,1,1
+N2 nonsense,a: gate15,TLMUSDT,1,1,1
+N2 nonsense,d2: gate10+tout120,TLMUSDT,1,1,1
+N2 nonsense,h6c,NILUSDT,1,1,1
+N2 nonsense,g: gate10+stop15V+tout120,NILUSDT,1,1,1
+N2 nonsense,d2: gate10+tout60,NILUSDT,1,1,1
+N2 nonsense,e: gate10+stop20V,NILUSDT,1,1,1
+N2 nonsense,d2: gate10+tout120,NILUSDT,1,1,1
+N2 nonsense,a: gate10,NILUSDT,1,1,1
+N2 nonsense,c: cap1,NILUSDT,1,1,1
+N2 nonsense,a: gate15,NILUSDT,1,1,1
+N2 nonsense,nr+Gd+cap2,NILUSDT,1,1,1
+N2 nonsense,f: gate10+leg0.5V,NILUSDT,1,1,1
+N2 nonsense,f: gate10+leg1V,NILUSDT,1,1,1
+N2 nonsense,nr,NILUSDT,1,1,1
+N2 nonsense,nr+Gd,NILUSDT,1,1,1
+N2 nonsense,d2: gate10+tout300,NILUSDT,1,1,1
+N2 nonsense,d: gate10+BE300,NILUSDT,1,1,1
+N2 nonsense,e: gate10+stop15V,NILUSDT,1,1,1
+N2 nonsense,a: gate8,NILUSDT,1,1,1
+N2 nonsense,d: gate10+BE60,NILUSDT,1,1,1
+N2 nonsense,h6c+Gd,NILUSDT,1,1,1
+N2 nonsense,d: gate10+BE120,NILUSDT,1,1,1
+N2 nonsense,a: gate12,NILUSDT,1,1,1
+N2 nonsense,e: gate10+stop10V,NILUSDT,1,1,1
+N2 nonsense,b: gate10+cap1,NILUSDT,1,1,1
+N2 nonsense,f: gate10+leg2V,NILUSDT,1,1,1
+N2 nonsense,nr+Gd,UAIUSDT,34,12,13
+N2 nonsense,h6c,UAIUSDT,38,12,13
+N2 nonsense,nr,UAIUSDT,35,12,13
+N2 nonsense,nr+Gd+cap2,UAIUSDT,19,12,12
+N2 nonsense,a: gate15,UAIUSDT,30,12,14
+N2 nonsense,h6c+Gd,UAIUSDT,34,12,13
+N2 nonsense,c: cap1,UAIUSDT,12,12,12
+N2 nonsense,a: gate12,UAIUSDT,25,12,13
+N2 nonsense,e: gate10+stop20V,UAIUSDT,18,11,11
+N2 nonsense,a: gate8,UAIUSDT,16,10,10
+N2 nonsense,d2: gate10+tout120,UAIUSDT,18,11,11
+N2 nonsense,e: gate10+stop10V,UAIUSDT,18,11,11
+N2 nonsense,d: gate10+BE120,UAIUSDT,18,11,11
+N2 nonsense,b: gate10+cap1,UAIUSDT,11,11,11
+N2 nonsense,g: gate10+stop15V+tout120,UAIUSDT,18,11,11
+N2 nonsense,d2: gate10+tout300,UAIUSDT,18,11,11
+N2 nonsense,f: gate10+leg0.5V,UAIUSDT,17,11,11
+N2 nonsense,f: gate10+leg2V,UAIUSDT,18,11,11
+N2 nonsense,d: gate10+BE300,UAIUSDT,18,11,11
+N2 nonsense,a: gate10,UAIUSDT,18,11,11
+N2 nonsense,e: gate10+stop15V,UAIUSDT,18,11,11
+N2 nonsense,f: gate10+leg1V,UAIUSDT,17,11,11
+N2 nonsense,d2: gate10+tout60,UAIUSDT,18,11,11
+N2 nonsense,d: gate10+BE60,UAIUSDT,18,11,11
+N2 nonsense,g: gate10+stop15V+tout120,ESPORTSUSDT,5,3,3
+N2 nonsense,d: gate10+BE300,ESPORTSUSDT,5,3,3
+N2 nonsense,e: gate10+stop15V,ESPORTSUSDT,5,3,3
+N2 nonsense,f: gate10+leg1V,ESPORTSUSDT,5,3,3
+N2 nonsense,d: gate10+BE60,ESPORTSUSDT,5,3,3
+N2 nonsense,c: cap1,ESPORTSUSDT,3,3,3
+N2 nonsense,e: gate10+stop20V,ESPORTSUSDT,5,3,3
+N2 nonsense,a: gate12,ESPORTSUSDT,5,3,3
+N2 nonsense,h6c+Gd,ESPORTSUSDT,5,3,3
+N2 nonsense,a: gate8,ESPORTSUSDT,5,3,3
+N2 nonsense,d2: gate10+tout60,ESPORTSUSDT,5,3,3
+N2 nonsense,b: gate10+cap1,ESPORTSUSDT,3,3,3
+N2 nonsense,d2: gate10+tout120,ESPORTSUSDT,5,3,3
+N2 nonsense,a: gate10,ESPORTSUSDT,5,3,3
+N2 nonsense,e: gate10+stop10V,ESPORTSUSDT,5,3,3
+N2 nonsense,f: gate10+leg2V,ESPORTSUSDT,5,3,3
+N2 nonsense,d2: gate10+tout300,ESPORTSUSDT,5,3,3
+N2 nonsense,nr+Gd,ESPORTSUSDT,5,3,3
+N2 nonsense,d: gate10+BE120,ESPORTSUSDT,5,3,3
+N2 nonsense,h6c,ESPORTSUSDT,5,3,3
+N2 nonsense,a: gate15,ESPORTSUSDT,5,3,3
+N2 nonsense,nr,ESPORTSUSDT,5,3,3
+N2 nonsense,nr+Gd+cap2,ESPORTSUSDT,5,3,3
+N2 nonsense,f: gate10+leg0.5V,ESPORTSUSDT,5,3,3
+N2 nonsense,a: gate15,ICNTUSDT,14,7,9
+N2 nonsense,f: gate10+leg2V,ICNTUSDT,13,7,9
+N2 nonsense,b: gate10+cap1,ICNTUSDT,7,7,7
+N2 nonsense,h6c,ICNTUSDT,15,7,9
+N2 nonsense,a: gate10,ICNTUSDT,13,7,9
+N2 nonsense,e: gate10+stop20V,ICNTUSDT,13,7,9
+N2 nonsense,d2: gate10+tout60,ICNTUSDT,13,9,9
+N2 nonsense,d2: gate10+tout120,ICNTUSDT,13,8,9
+N2 nonsense,d: gate10+BE300,ICNTUSDT,12,7,8
+N2 nonsense,e: gate10+stop15V,ICNTUSDT,13,7,9
+N2 nonsense,d2: gate10+tout300,ICNTUSDT,13,7,9
+N2 nonsense,h6c+Gd,ICNTUSDT,14,7,9
+N2 nonsense,d: gate10+BE120,ICNTUSDT,12,7,8
+N2 nonsense,a: gate12,ICNTUSDT,14,7,9
+N2 nonsense,e: gate10+stop10V,ICNTUSDT,13,7,9
+N2 nonsense,a: gate8,ICNTUSDT,7,5,6
+N2 nonsense,c: cap1,ICNTUSDT,7,7,7
+N2 nonsense,g: gate10+stop15V+tout120,ICNTUSDT,13,8,9
+N2 nonsense,nr+Gd+cap2,ICNTUSDT,10,7,7
+N2 nonsense,d: gate10+BE60,ICNTUSDT,11,7,7
+N2 nonsense,f: gate10+leg0.5V,ICNTUSDT,10,7,8
+N2 nonsense,nr,ICNTUSDT,15,7,9
+N2 nonsense,nr+Gd,ICNTUSDT,14,7,9
+N2 nonsense,f: gate10+leg1V,ICNTUSDT,12,7,8
+N2 nonsense,a: gate8,ONEUSDT,3,1,1
+N2 nonsense,h6c,ONEUSDT,3,1,1
+N2 nonsense,nr+Gd+cap2,ONEUSDT,2,1,1
+N2 nonsense,e: gate10+stop20V,ONEUSDT,3,1,1
+N2 nonsense,f: gate10+leg0.5V,ONEUSDT,3,1,1
+N2 nonsense,e: gate10+stop15V,ONEUSDT,3,1,1
+N2 nonsense,d: gate10+BE120,ONEUSDT,3,1,1
+N2 nonsense,a: gate10,ONEUSDT,3,1,1
+N2 nonsense,f: gate10+leg1V,ONEUSDT,3,1,1
+N2 nonsense,a: gate15,ONEUSDT,3,1,1
+N2 nonsense,e: gate10+stop10V,ONEUSDT,3,1,1
+N2 nonsense,f: gate10+leg2V,ONEUSDT,3,1,1
+N2 nonsense,d2: gate10+tout60,ONEUSDT,3,1,1
+N2 nonsense,b: gate10+cap1,ONEUSDT,1,1,1
+N2 nonsense,d2: gate10+tout300,ONEUSDT,3,1,1
+N2 nonsense,d2: gate10+tout120,ONEUSDT,3,1,1
+N2 nonsense,c: cap1,ONEUSDT,1,1,1
+N2 nonsense,d: gate10+BE60,ONEUSDT,3,1,1
+N2 nonsense,nr,ONEUSDT,3,1,1
+N2 nonsense,g: gate10+stop15V+tout120,ONEUSDT,3,1,1
+N2 nonsense,a: gate12,ONEUSDT,3,1,1
+N2 nonsense,nr+Gd,ONEUSDT,3,1,1
+N2 nonsense,d: gate10+BE300,ONEUSDT,3,1,1
+N2 nonsense,h6c+Gd,ONEUSDT,3,1,1
+N2 nonsense,d2: gate10+tout60,TSTUSDT,2,1,1
+N2 nonsense,f: gate10+leg2V,TSTUSDT,2,1,1
+N2 nonsense,d: gate10+BE300,TSTUSDT,2,1,1
+N2 nonsense,h6c,TSTUSDT,2,1,1
+N2 nonsense,f: gate10+leg0.5V,TSTUSDT,2,1,1
+N2 nonsense,d: gate10+BE60,TSTUSDT,2,1,1
+N2 nonsense,a: gate10,TSTUSDT,2,1,1
+N2 nonsense,g: gate10+stop15V+tout120,TSTUSDT,2,1,1
+N2 nonsense,nr,TSTUSDT,2,1,1
+N2 nonsense,e: gate10+stop15V,TSTUSDT,2,1,1
+N2 nonsense,e: gate10+stop20V,TSTUSDT,2,1,1
+N2 nonsense,f: gate10+leg1V,TSTUSDT,2,1,1
+N2 nonsense,nr+Gd,TSTUSDT,2,1,1
+N2 nonsense,a: gate12,TSTUSDT,2,1,1
+N2 nonsense,d2: gate10+tout120,TSTUSDT,2,1,1
+N2 nonsense,d2: gate10+tout300,TSTUSDT,2,1,1
+N2 nonsense,h6c+Gd,TSTUSDT,2,1,1
+N2 nonsense,b: gate10+cap1,TSTUSDT,1,1,1
+N2 nonsense,e: gate10+stop10V,TSTUSDT,2,1,1
+N2 nonsense,d: gate10+BE120,TSTUSDT,2,1,1
+N2 nonsense,a: gate15,TSTUSDT,2,1,1
+N2 nonsense,c: cap1,TSTUSDT,1,1,1
+N2 nonsense,nr+Gd+cap2,TSTUSDT,2,1,1
+N2 nonsense,a: gate8,TSTUSDT,1,1,1

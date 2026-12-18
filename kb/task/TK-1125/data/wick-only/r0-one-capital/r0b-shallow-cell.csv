@@ -1,0 +1,2 @@
+cell,trades,up,eq,dn,outA,outB,outA30,outB30,outA30_xU,outB30_xU,outA30_x6,outB30_x6,ddlow,ddhigh,maxdd,maxdd_coin,maxdd_xU,worst,worst_coin,money_xU_base,money_x6_base,differs,check_base_trades,check_dd_UAI
+"base minus rungs < 3 % (a flag on the base, nothing re-armed)",839,13,9,34,2,9,1,1,1,1,0,1,27,1,53.47,UAIUSDT,13.68,-51.29,UAIUSDT,97.75,79.41,no: < 3,1998,53.6
