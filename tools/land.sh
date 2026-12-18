@@ -213,7 +213,14 @@ anchored_line() {
 # 2. master CI (row #5): a red trunk run means a fix first
 CI=$("$GH" run list --branch "$TRUNK" --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null || echo "?")
 case "$CI" in
-  failure) die "$TRUNK CI is red — a fix first (landing.md 5)";;
+  failure)
+    # A red trunk takes only the branch that turns it green: every workflow's latest run on the
+    # branch's own head is a success (18.12: the wick lint fix could not land while Quality was red).
+    BH=$(git rev-parse "$B" 2>/dev/null || echo "")
+    BCI=$("$GH" run list --branch "$B" --limit 20 --json headSha,workflowName,conclusion \
+      -q "[.[] | select(.headSha==\"$BH\")] | group_by(.workflowName) | map(.[0].conclusion) | if length >= 2 and all(. == \"success\") then \"green\" else \"no\" end" 2>/dev/null || echo "no")
+    [ "$BCI" = "green" ] || die "$TRUNK CI is red — a fix first (landing.md 5); a fix branch lands when all its workflows are green on its head $BH"
+    warn "$TRUNK CI is red; $B is green on its head $BH in every workflow — landing it as the fix";;
   "?"|"") warn "$TRUNK CI state unknown (gh unavailable) — check it by hand";;
 esac
 

@@ -7,6 +7,7 @@ use super::kernel::{
     centre_tau, deepest_rung, grid_filter, stack_walk, tick_round, Fill, Window, STEP,
 };
 use super::mtm::mtm_add;
+use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
 use super::tape::{tick_of, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -32,7 +33,7 @@ fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
     for (i, r) in f.rows.iter().enumerate() {
         g.entry(r.coin)
             .or_default()
-            .entry((r.d as i64, r.src as i64))
+            .entry((i64_from_f64(r.d), i64_from_f64(r.src)))
             .or_default()
             .push(i);
     }
@@ -53,20 +54,24 @@ pub fn build_cache(
 ) -> Result<()> {
     let t0 = Instant::now();
     let ff = read_fills(fills)?;
-    let phase = ff.meta_f64("phase")? as i64;
+    let phase = i64_from_f64(ff.meta_f64("phase")?);
     let g = group(&ff);
     let mut coins: Vec<u32> = g
         .keys()
         .copied()
         .filter(|c| only.is_empty() || only.iter().any(|s| ff.syms.get(c).is_some_and(|x| x == s)))
         .collect();
-    coins.sort_by_key(|c| std::cmp::Reverse(g[c].len()));
-    let nwin: usize = coins.iter().map(|c| g[c].len()).sum();
+    let nwins = |c: &u32| g.get(c).map_or(0, BTreeMap::len);
+    coins.sort_by_key(|c| std::cmp::Reverse(nwins(c)));
+    let nwin: usize = coins.iter().map(nwins).sum();
     let tmp = out.with_extension("bin.tmp");
     let mut file = std::io::BufWriter::new(
         fs::File::create(&tmp).with_context(|| format!("create {}", tmp.display()))?,
     );
-    cache::write_header(&mut file, nwin as u32)?;
+    cache::write_header(
+        &mut file,
+        u32::try_from(nwin).context("too many windows for the cache header")?,
+    )?;
     let sink = Mutex::new(file);
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
@@ -75,11 +80,18 @@ pub fn build_cache(
         for _ in 0..threads_of(threads, coins.len()) {
             sc.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
-                if i >= coins.len() || fail.lock().map(|f| f.is_some()).unwrap_or(true) {
+                let Some(&coin) = coins.get(i) else {
+                    break;
+                };
+                if fail.lock().map(|f| f.is_some()).unwrap_or(true) {
                     break;
                 }
-                let coin = coins[i];
-                match cache_coin(&ff, &g[&coin], coin, root, phase) {
+                let (Some(wins), Some(sym)) = (g.get(&coin), ff.syms.get(&coin)) else {
+                    *fail.lock().unwrap_or_else(|p| p.into_inner()) =
+                        Some(anyhow!("coin {coin}: no windows or no symbol"));
+                    break;
+                };
+                match cache_coin(&ff, wins, coin, root, phase) {
                     Ok(buf) => {
                         if let Err(e) = sink
                             .lock()
@@ -90,16 +102,15 @@ pub fn build_cache(
                         }
                         let k = done.fetch_add(1, Ordering::Relaxed) + 1;
                         eprintln!(
-                            "cache {k} / {} {}: windows {}, {:.0} s",
+                            "cache {k} / {} {sym}: windows {}, {:.0} s",
                             coins.len(),
-                            ff.syms[&coin],
-                            g[&coin].len(),
+                            wins.len(),
                             t0.elapsed().as_secs_f64()
                         );
                     }
                     Err(e) => {
                         *fail.lock().unwrap_or_else(|p| p.into_inner()) =
-                            Some(e.context(format!("coin {}", ff.syms[&coin])))
+                            Some(e.context(format!("coin {sym}")))
                     }
                 }
             });
@@ -128,11 +139,18 @@ fn cache_coin(
     root: &Path,
     phase: i64,
 ) -> Result<Vec<u8>> {
-    let sym = &ff.syms[&coin];
+    let sym = ff
+        .syms
+        .get(&coin)
+        .ok_or_else(|| anyhow!("coin {coin} has no symbol"))?;
     let mut tape = CoinTape::new(root, sym);
     let mut buf = Vec::new();
     for (&(d, src), rows) in wins {
-        let wend = ff.rows[rows[0]].wend as i64;
+        let first_row = rows
+            .first()
+            .and_then(|&i| ff.rows.get(i))
+            .ok_or_else(|| anyhow!("{sym} window D {d}: no fill rows"))?;
+        let wend = i64_from_f64(first_row.wend);
         let a = d - WARM;
         let sl = tape.slice(a, wend + AFTER, d);
         if !sl.ok || sl.t.len() < 1000 {
@@ -144,30 +162,37 @@ fn cache_coin(
         }
         let n = sl.t.len();
         let w0 = a.div_euclid(STEP) * STEP + phase;
-        let ns = ((sl.t[n - 1] - w0).div_euclid(STEP) + 1) as usize;
-        let p: Vec<f64> = sl.pe8.iter().map(|&v| v as f64 / 1e8).collect();
+        let t_last = sl.t.last().copied().unwrap_or(w0);
+        let ns = usize::try_from((t_last - w0).div_euclid(STEP) + 1)
+            .with_context(|| format!("{sym} window D {d}: the grid has no seconds"))?;
+        let p: Vec<f64> = sl.pe8.iter().map(|&v| f64_from_i64(v) / 1e8).collect();
         let i0 = sl.t.partition_point(|&v| v < d);
-        let tick = tick_of(&sl.pe8[i0..]);
+        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
         let (y, c, sg) = grid_filter(&sl.t, &p, w0, ns);
-        let k0 = rows.iter().map(|&i| ff.rows[i].ie).min().unwrap_or(0);
+        let k0 = rows
+            .iter()
+            .filter_map(|&i| ff.rows.get(i))
+            .map(|r| r.ie)
+            .min()
+            .unwrap_or(0);
         if k0 >= n {
             bail!("{sym} window D {d}: first fill index {k0} is outside the slice of {n} prints");
         }
         let wc = WinCache {
             coin,
-            d: d as f64,
-            wend: wend as f64,
-            src: src as f64,
+            d: f64_from_i64(d),
+            wend: f64_from_i64(wend),
+            src: f64_from_i64(src),
             w0,
             tick,
             k0,
-            t: sl.t[k0..].to_vec(),
-            p: p[k0..].to_vec(),
+            t: sl.t.get(k0..).unwrap_or(&[]).to_vec(),
+            p: p.get(k0..).unwrap_or(&[]).to_vec(),
             y,
             c,
             sg,
         };
-        wc.encode(&mut buf);
+        wc.encode(&mut buf)?;
     }
     Ok(buf)
 }
@@ -194,6 +219,14 @@ fn prepare<'a>(w: &'a WinCache, rows: &[&FillRow], lad: &[f64], maxm: f64) -> Re
         if r.ie < w.k0 {
             bail!("fill index {} before the cached tail {}", r.ie, w.k0);
         }
+        if r.ie - w.k0 >= w.t.len() {
+            bail!(
+                "fill index {} beyond the cached tail ({} prints from {})",
+                r.ie,
+                w.t.len(),
+                w.k0
+            );
+        }
         let x = r.level + 1.0 * (r.centre - r.level);
         let tgt = tick_round(x, r.sd, tick);
         fills.push(Fill {
@@ -206,11 +239,11 @@ fn prepare<'a>(w: &'a WinCache, rows: &[&FillRow], lad: &[f64], maxm: f64) -> Re
         });
         natf.push(r.natf);
         let jr = *lad
-            .get(r.rung as usize)
+            .get(usize_from_f64(r.rung))
             .ok_or_else(|| anyhow!("rung {} outside the ladder", r.rung))?;
         let (deep, dd) = deepest_rung(jr, maxm, r.sd, r.level, r.unit, r.centre, tick);
         rg.push([deep, dd]);
-        ie_abs.push(r.ie as f64);
+        ie_abs.push(f64_from_usize(r.ie));
     }
     Ok(Prep {
         w,
@@ -276,23 +309,19 @@ fn walk_coin(
             };
             let mut x = vec![[0.0f64; 8]; nc];
             stack_walk(&win, &pr.fills, natf, cap, &cell.par, Some(&pr.rg), &mut x);
-            let ie: Vec<usize> = pr.fills.iter().map(|f| f.ie).collect();
-            let kx: Vec<usize> = x.iter().map(|r| r[0] as usize).collect();
-            let sd: Vec<f64> = pr.fills.iter().map(|f| f.sd).collect();
-            let pin: Vec<f64> = pr.fills.iter().map(|f| f.ep).collect();
-            let net: Vec<f64> = x.iter().map(|r| r[4]).collect();
-            let (nm, l, h) = mtm_add(
-                &w.t, &w.p, ms0, off, &ie, &kx, &sd, &pin, &net, ser_u, ser_s,
-            );
+            let (nm, l, h) = mtm_add(&w.t, &w.p, ms0, off, &pr.fills, &x, ser_u, ser_s);
             nmarks += nm;
             nfill += nc;
             lo = lo.min(l);
             hi = hi.max(h);
-            for (i, r) in x.iter().enumerate() {
+            let k0 = f64_from_usize(w.k0);
+            for (ie_abs, r) in pr.ie_abs.iter().zip(&x) {
                 let mut row = Vec::with_capacity(13);
-                row.extend_from_slice(&[ci as f64, f64::from(coin), w.d, pr.src, pr.ie_abs[i]]);
+                row.extend_from_slice(&[f64_from_usize(ci), f64::from(coin), w.d, pr.src, *ie_abs]);
                 row.extend_from_slice(r);
-                row[5] += w.k0 as f64;
+                if let Some(kx) = row.get_mut(5) {
+                    *kx += k0;
+                }
                 out.rows.push(row);
             }
         }
@@ -301,36 +330,43 @@ fn walk_coin(
             (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
         if lo <= hi {
             debug_assert!(hi + 1 < ns_series);
-            for i in lo..=hi + 1 {
-                cs += ser_s[i];
-                let v = cs + ser_u[i];
-                if v > peak_m {
-                    peak_m = v;
-                }
-                if peak_m - v > best_m {
-                    best_m = peak_m - v;
-                }
-                if cs > peak_r {
-                    peak_r = cs;
-                }
-                if peak_r - cs > best_r {
-                    best_r = peak_r - cs;
-                }
-                if ser_u[i] < minu {
-                    minu = ser_u[i];
+            let span = lo..=hi + 1;
+            if let (Some(ss), Some(su)) = (ser_s.get(span.clone()), ser_u.get(span.clone())) {
+                for (&s_i, &u_i) in ss.iter().zip(su) {
+                    cs += s_i;
+                    let v = cs + u_i;
+                    if v > peak_m {
+                        peak_m = v;
+                    }
+                    if peak_m - v > best_m {
+                        best_m = peak_m - v;
+                    }
+                    if cs > peak_r {
+                        peak_r = cs;
+                    }
+                    if peak_r - cs > best_r {
+                        best_r = peak_r - cs;
+                    }
+                    if u_i < minu {
+                        minu = u_i;
+                    }
                 }
             }
-            ser_u[lo..=hi + 1].fill(0.0);
-            ser_s[lo..=hi + 1].fill(0.0);
+            if let Some(z) = ser_u.get_mut(span.clone()) {
+                z.fill(0.0);
+            }
+            if let Some(z) = ser_s.get_mut(span) {
+                z.fill(0.0);
+            }
         }
         out.m.push(vec![
-            ci as f64,
+            f64_from_usize(ci),
             f64::from(coin),
             best_m,
             best_r,
             minu,
-            nmarks as f64,
-            nfill as f64,
+            f64_from_usize(nmarks),
+            f64_from_usize(nfill),
         ]);
     }
     out
@@ -365,7 +401,7 @@ pub fn walk(
     )?;
     let mut by_key: HashMap<(u32, i64, i64), &WinCache> = HashMap::with_capacity(cw.len());
     for w in &cw {
-        by_key.insert((w.coin, w.d as i64, w.src as i64), w);
+        by_key.insert((w.coin, i64_from_f64(w.d), i64_from_f64(w.src)), w);
     }
     let t_cache = t0.elapsed().as_secs_f64();
     for f in fills {
@@ -399,15 +435,21 @@ fn walk_one(
     let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
-    let off = ff.meta_f64("off")? as i64;
-    let ns_series = ((ms1 - ms0) / 1000.0).floor() as usize + 2 * off as usize;
+    let off = i64_from_f64(ff.meta_f64("off")?);
+    let ns_series =
+        usize_from_f64(((ms1 - ms0) / 1000.0).floor()) + 2 * usize::try_from(off).unwrap_or(0);
     let g = group(&ff);
     let mut coins: Vec<u32> = g
         .keys()
         .copied()
         .filter(|c| only.is_empty() || only.iter().any(|s| ff.syms.get(c).is_some_and(|x| x == s)))
         .collect();
-    coins.sort_by_key(|c| std::cmp::Reverse(g[c].values().map(Vec::len).sum::<usize>()));
+    coins.sort_by_key(|c| {
+        std::cmp::Reverse(
+            g.get(c)
+                .map_or(0, |m| m.values().map(Vec::len).sum::<usize>()),
+        )
+    });
     let t_read = t0.elapsed().as_secs_f64();
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<WalkOut>> = Mutex::new(Vec::new());
@@ -420,23 +462,35 @@ fn walk_one(
                 let mut ser_s = vec![0.0f64; ns_series];
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
-                    if i >= coins.len() || fail.lock().map(|f| f.is_some()).unwrap_or(true) {
+                    let Some(&coin) = coins.get(i) else {
+                        break;
+                    };
+                    if fail.lock().map(|f| f.is_some()).unwrap_or(true) {
                         break;
                     }
-                    let coin = coins[i];
                     let r: Result<WalkOut> = (|| {
+                        let wins = g
+                            .get(&coin)
+                            .ok_or_else(|| anyhow!("coin {coin} has no windows"))?;
+                        let sym = ff
+                            .syms
+                            .get(&coin)
+                            .ok_or_else(|| anyhow!("coin {coin} has no symbol"))?;
                         let mut preps = Vec::new();
-                        for (&(d, src), rows) in &g[&coin] {
+                        for (&(d, src), rows) in wins {
                             let w = by_key.get(&(coin, d, src)).ok_or_else(|| {
-                                anyhow!(
-                                    "{}: window D {d} src {src} is not in the cache",
-                                    ff.syms[&coin]
-                                )
+                                anyhow!("{sym}: window D {d} src {src} is not in the cache")
                             })?;
-                            let rr: Vec<&FillRow> = rows.iter().map(|&i| &ff.rows[i]).collect();
+                            let rr: Vec<&FillRow> =
+                                rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
                             preps.push(prepare(w, &rr, &lad, maxm)?);
                         }
-                        let cap = ff.rows[g[&coin].values().next().map_or(0, |v| v[0])].cap;
+                        let cap = wins
+                            .values()
+                            .next()
+                            .and_then(|v| v.first())
+                            .and_then(|&i| ff.rows.get(i))
+                            .map_or(0.0, |r| r.cap);
                         Ok(walk_coin(
                             coin, &preps, cells, cap, ms0, off, ns_series, &mut ser_u, &mut ser_s,
                         ))
@@ -459,9 +513,9 @@ fn walk_one(
         m.extend(o.m);
     }
     let cmp = |a: &Vec<f64>, b: &Vec<f64>, n: usize| {
-        a[..n]
-            .iter()
-            .zip(&b[..n])
+        a.iter()
+            .zip(b)
+            .take(n)
             .map(|(x, y)| x.total_cmp(y))
             .find(|o| o.is_ne())
             .unwrap_or(std::cmp::Ordering::Equal)

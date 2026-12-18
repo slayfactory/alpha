@@ -2,43 +2,43 @@
 //! the close of second `s` is the last print with `t < ms0 + (s + 1) x 1000 ms`, a position open at the close of `s` (entered in a second `<= s`, exited in a second `> s`) is worth `side x (close - entry) / entry x 500 $` minus the maker
 //! fee of the entry; from the close of the second of its exit it is worth its realised net.
 
-use super::kernel::POS;
+use super::kernel::{Fill, POS};
+use super::num::{f64_from_i64, i64_from_f64, usize_from_f64};
 
 pub const MK_BPS: f64 = 1.4;
 
-/// `window_closes`: the 1-s closes of the tape slice -> (`sa` = the absolute second of the first print, `cl[k]` = the close of second `sa + k`).
+/// `window_closes`: the 1-s closes of the tape slice -> (`sa` = the absolute second of the first print, `cl[k]` = the close of second `sa + k`). An empty tape has no closes.
 pub fn window_closes(t: &[i64], p: &[f64], ms0: f64) -> (i64, Vec<f64>) {
-    let n = t.len();
-    let sa = ((t[0] as f64 - ms0) / 1000.0).floor() as i64;
-    let sb = ((t[n - 1] as f64 - ms0) / 1000.0).floor() as i64;
-    let m = (sb - sa + 1) as usize;
+    let (Some(&t_first), Some(&t_last), Some(&p_first)) = (t.first(), t.last(), p.first()) else {
+        return (0, Vec::new());
+    };
+    let sa = i64_from_f64(((f64_from_i64(t_first) - ms0) / 1000.0).floor());
+    let sb = i64_from_f64(((f64_from_i64(t_last) - ms0) / 1000.0).floor());
+    let m = usize::try_from(sb - sa + 1).unwrap_or(0);
     let mut cl = Vec::with_capacity(m);
-    let mut j = 0usize;
-    let mut last = p[0];
+    let mut prints = t.iter().zip(p).peekable();
+    let mut last = p_first;
     for k in 0..m {
-        let u = ms0 + ((sa + k as i64 + 1) as f64) * 1000.0;
-        while j < n && (t[j] as f64) < u {
-            last = p[j];
-            j += 1;
+        let u = ms0 + f64_from_i64(sa + k as i64 + 1) * 1000.0;
+        // `t < u` on the float `u`, as integers: a millisecond is exact in `f64`, so `t < u` is `t < ceil(u)`
+        let u_ms = i64_from_f64(u.ceil());
+        while let Some((_, &pj)) = prints.next_if(|&(&tj, _)| tj < u_ms) {
+            last = pj;
         }
         cl.push(last);
     }
     (sa, cl)
 }
 
-/// `mtm_add`: add the fills of one window to the coin's series. `acc_u[s + off] += the marks of the open fills at the close of second s`; `acc_s[s_out + off] += the realised net $ at the close of the exit second`. `ie`, `kx` index `t` / `p`.
-/// Returns the number of marks added and the range `[lo, hi]` of the indices of the two series that were touched (`lo > hi`: none).
-#[allow(clippy::too_many_arguments)]
+/// `mtm_add`: add the fills of one window to the coin's series. `acc_u[s + off] += the marks of the open fills at the close of second s`; `acc_s[s_out + off] += the realised net $ at the close of the exit second`. `fills` carry the entry index, the side and the entry price; `x` are the rows the walker returned for them (column 0 the exit index, column 4 the net bps).
+/// Returns the number of marks added and the range `[lo, hi]` of the indices of the two series that were touched (`lo > hi`: none). A fill whose entry or exit lies outside the tape, or whose second falls outside the series, adds nothing.
 pub fn mtm_add(
     t: &[i64],
     p: &[f64],
     ms0: f64,
     off: i64,
-    ie: &[usize],
-    kx: &[usize],
-    sd: &[f64],
-    pin: &[f64],
-    net_bps: &[f64],
+    fills: &[Fill],
+    x: &[[f64; 8]],
     acc_u: &mut [f64],
     acc_s: &mut [f64],
 ) -> (usize, usize, usize) {
@@ -47,17 +47,33 @@ pub fn mtm_add(
     let mut lo = usize::MAX;
     let mut hi = 0usize;
     let fee = MK_BPS * 1e-4 * POS;
-    for f in 0..ie.len() {
-        let s_in = ((t[ie[f]] as f64 - ms0) / 1000.0).floor() as i64;
-        let s_out = ((t[kx[f]] as f64 - ms0) / 1000.0).floor() as i64;
-        for s in s_in..s_out {
-            let r = sd[f] * (cl[(s - sa) as usize] - pin[f]) / pin[f];
-            acc_u[(s + off) as usize] += r * POS - fee;
+    let sec_of = |i: usize| {
+        t.get(i)
+            .map(|&v| i64_from_f64(((f64_from_i64(v) - ms0) / 1000.0).floor()))
+    };
+    for (f, r) in fills.iter().zip(x) {
+        let (Some(s_in), Some(s_out)) = (sec_of(f.ie), sec_of(usize_from_f64(r[0]))) else {
+            continue;
+        };
+        let first = usize::try_from(s_in - sa).unwrap_or(0);
+        let n_s = usize::try_from(s_out - s_in).unwrap_or(0);
+        let ia = usize::try_from(s_in + off).unwrap_or(0);
+        for (c, u) in cl
+            .iter()
+            .skip(first)
+            .zip(acc_u.iter_mut().skip(ia))
+            .take(n_s)
+        {
+            let q = f.sd * (c - f.ep) / f.ep;
+            *u += q * POS - fee;
             nmark += 1;
         }
-        acc_s[(s_out + off) as usize] += net_bps[f] * 1e-4 * POS;
-        lo = lo.min((s_in + off) as usize);
-        hi = hi.max((s_out + off) as usize);
+        let io = usize::try_from(s_out + off).unwrap_or(0);
+        if let Some(a) = acc_s.get_mut(io) {
+            *a += r[4] * 1e-4 * POS;
+        }
+        lo = lo.min(ia);
+        hi = hi.max(io);
     }
     (nmark, lo, hi)
 }

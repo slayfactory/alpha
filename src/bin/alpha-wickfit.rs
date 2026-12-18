@@ -9,6 +9,7 @@ use alpha::wickfit::io::rewrite_natf;
 use alpha::wickfit::sweep::{rank_tables, sweep};
 use alpha::wickfit::watch::{rank_table, series_of};
 use alpha::wickfit::{M42_ROOT, NH};
+use alpha::wickwalk::num::f64_from_usize;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use std::fs;
@@ -91,6 +92,17 @@ fn coins(root: &Path, only: &[String]) -> Result<Vec<String>> {
     Ok(syms)
 }
 
+/// A coin-major table (`coins x NH`) as the hour-major rows the files hold (`NH x coins`); a missing value is `fill`.
+fn hour_major<T: Copy>(coin_major: &[T], fill: T) -> Vec<T> {
+    let mut out = Vec::with_capacity(coin_major.len());
+    for h in 0..NH {
+        for coin in coin_major.chunks_exact(NH) {
+            out.push(coin.get(h).copied().unwrap_or(fill));
+        }
+    }
+    out
+}
+
 fn write_bytes<T: Copy>(path: &Path, v: &[T], f: impl Fn(T) -> Vec<u8>) -> Result<()> {
     let mut w = std::io::BufWriter::new(
         fs::File::create(path).with_context(|| format!("create {}", path.display()))?,
@@ -146,8 +158,8 @@ fn main() -> Result<()> {
             let mut q24 = Vec::with_capacity(NH * nc);
             for h in 0..NH {
                 for s in &series {
-                    nat.push(s.natr[h]);
-                    q24.push(s.q24[h]);
+                    nat.push(s.natr.get(h).copied().unwrap_or(f32::NAN));
+                    q24.push(s.q24.get(h).copied().unwrap_or(f64::NAN));
                 }
             }
             write_bytes(&out.join("natr.f32"), &nat, |x: f32| {
@@ -187,31 +199,20 @@ fn main() -> Result<()> {
             let t2 = t0.elapsed().as_secs_f64();
             if let Some(out) = &out {
                 fs::create_dir_all(out)?;
-                let nc = sw.syms.len();
                 fs::write(out.join("syms.txt"), sw.syms.join("\n") + "\n")?;
-                let mut q = Vec::with_capacity(NH * nc);
-                for h in 0..NH {
-                    for k in 0..nc {
-                        q.push(sw.q24[k * NH + h]);
-                    }
-                }
+                let q = hour_major(&sw.q24, f64::NAN);
                 write_bytes(&out.join("q24.f64"), &q, |x: f64| x.to_le_bytes().to_vec())?;
                 for (v, look) in sw.looks.iter().enumerate() {
                     if !write.contains(look) {
                         continue;
                     }
-                    let mut nat = Vec::with_capacity(NH * nc);
-                    for h in 0..NH {
-                        for k in 0..nc {
-                            nat.push(sw.natr[v][k * NH + h]);
-                        }
-                    }
+                    let nat = hour_major(sw.natr.get(v).map_or(&[][..], Vec::as_slice), f32::NAN);
                     write_bytes(&out.join(format!("natr-L{look}.f32")), &nat, |x: f32| {
                         x.to_le_bytes().to_vec()
                     })?;
                     write_bytes(
                         &out.join(format!("rank-L{look}.i16")),
-                        &ranks[v],
+                        ranks.get(v).map_or(&[][..], Vec::as_slice),
                         |x: i16| x.to_le_bytes().to_vec(),
                     )?;
                 }
@@ -229,7 +230,7 @@ fn main() -> Result<()> {
                 t2 - t1,
                 wall,
                 threads,
-                looks.len() as f64 / (t2),
+                f64_from_usize(looks.len()) / (t2),
             );
         }
     }

@@ -42,76 +42,110 @@ impl SortedWin {
         self.v.insert(j, x);
     }
 
-    /// `old` (present in the window) leaves, `new` enters.
+    /// `old` (present in the window) leaves, `new` enters: the span between their places is rotated by one (one `memmove`), `new` takes the freed place.
     fn replace(&mut self, old: f64, new: f64) {
-        let v = &mut self.v[..];
-        let i = v.partition_point(|a| a.total_cmp(&old).is_lt());
+        let i = self.v.partition_point(|a| a.total_cmp(&old).is_lt());
         if new.total_cmp(&old).is_ge() {
-            let k = v[i + 1..].partition_point(|a| a.total_cmp(&new).is_le());
-            v.copy_within(i + 1..=i + k, i);
-            v[i + k] = new;
+            let k = self.v.get(i + 1..).map_or(0, |tail| {
+                tail.partition_point(|a| a.total_cmp(&new).is_le())
+            });
+            if let Some(span) = self.v.get_mut(i..=i + k) {
+                span.rotate_left(1);
+                if let Some(last) = span.last_mut() {
+                    *last = new;
+                }
+            }
         } else {
-            let j = v[..i].partition_point(|a| a.total_cmp(&new).is_lt());
-            v.copy_within(j..i, j + 1);
-            v[j] = new;
+            let j = self.v.get(..i).map_or(0, |head| {
+                head.partition_point(|a| a.total_cmp(&new).is_lt())
+            });
+            if let Some(span) = self.v.get_mut(j..=i) {
+                span.rotate_right(1);
+                if let Some(first) = span.first_mut() {
+                    *first = new;
+                }
+            }
         }
     }
 
     fn median(&self) -> f64 {
         let n = self.v.len();
+        let mid = n >> 1;
         if n & 1 == 1 {
-            self.v[n >> 1]
+            self.v.get(mid).copied().unwrap_or(f64::NAN)
         } else {
-            (self.v[(n >> 1) - 1] + self.v[n >> 1]) / 2.0
+            match (
+                mid.checked_sub(1).and_then(|m| self.v.get(m)),
+                self.v.get(mid),
+            ) {
+                (Some(a), Some(b)) => (a + b) / 2.0,
+                _ => f64::NAN,
+            }
         }
     }
 }
 
 /// `coin_fit.grid_filter`: `y[s]` = the last print before `u_s = w0 + 1000 s`; `c[s]` = the Kalman centre after `y[s]`; `sg[s]` = sigma known at `u_s` (NaN before 300 s). `ns + 1` values each. Causal: the level decided at `u_s` uses prints `< u_s` only.
 pub fn grid_filter(t: &[i64], p: &[f64], w0: i64, ns: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let n = t.len();
+    let Some(&first) = p.first() else {
+        return (
+            vec![f64::NAN; ns + 1],
+            vec![f64::NAN; ns + 1],
+            vec![f64::NAN; ns + 1],
+        );
+    };
     let mut y = vec![0.0; ns + 1];
-    let mut c = vec![0.0; ns + 1];
-    let mut sg = vec![f64::NAN; ns + 1];
-    let mut inn = vec![0.0; ns + 1];
-    let mut j = 0usize;
-    let mut last = p[0];
-    for (s, ys) in y.iter_mut().enumerate() {
-        let u = w0 + (s as i64) * STEP;
-        while j < n && t[j] < u {
-            last = p[j];
-            j += 1;
+    let mut prints = t.iter().zip(p).peekable();
+    let mut last = first;
+    let mut u = w0;
+    for ys in y.iter_mut() {
+        while let Some((_, &pj)) = prints.next_if(|&(&tj, _)| tj < u) {
+            last = pj;
         }
         *ys = last;
+        u += STEP;
     }
-    c[0] = y[0];
+    let y0 = y.first().copied().unwrap_or(first);
+    let mut c: Vec<f64> = Vec::with_capacity(ns + 1);
+    let mut sg: Vec<f64> = Vec::with_capacity(ns + 1);
+    let mut inn: Vec<f64> = Vec::with_capacity(ns + 1);
+    c.push(y0);
+    sg.push(f64::NAN);
+    inn.push(0.0);
+    let mut cprev = y0;
     let mut sig = f64::NAN;
     let mut win = SortedWin::with_capacity(NW + 1);
-    for s in 1..=ns {
-        let mut e = y[s] - c[s - 1];
-        inn[s] = e.abs();
+    for (s, &ys) in y.iter().enumerate().skip(1) {
+        let mut e = ys - cprev;
+        let ia = e.abs();
+        inn.push(ia);
+        let mut sgs = f64::NAN;
         if s >= SMIN {
             // the window of `s` is `inn[max(s + 1 - NW, 1) ..= s]`: it is built at `SMIN`, then one value enters (and from `s = NW + 1` one leaves) per second
             if s == SMIN {
-                win.reset(&inn[1..=s]);
+                win.reset(inn.get(1..=s).unwrap_or(&[]));
             } else if s > NW {
-                win.replace(inn[s - NW], inn[s]);
+                if let Some(&old) = inn.get(s - NW) {
+                    win.replace(old, ia);
+                }
             } else {
-                win.insert(inn[s]);
+                win.insert(ia);
             }
             if s % 10 == 0 || sig.is_nan() {
                 sig = 1.4826 * win.median();
             }
-            let fl = 2e-4 * c[s - 1];
-            sg[s] = if sig > fl { sig } else { fl };
-            let lim = CL * sg[s];
+            let fl = 2e-4 * cprev;
+            sgs = if sig > fl { sig } else { fl };
+            let lim = CL * sgs;
             if e > lim {
                 e = lim;
             } else if e < -lim {
                 e = -lim;
             }
         }
-        c[s] = c[s - 1] + KG * e;
+        cprev += KG * e;
+        c.push(cprev);
+        sg.push(sgs);
     }
     (y, c, sg)
 }

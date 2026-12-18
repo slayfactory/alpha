@@ -9,6 +9,7 @@
 
 use super::{DAY0, DAY1, DM, LOOK, NH, NPOS};
 use crate::breakout::bars42::{decode_day, MAGIC_STORE};
+use crate::wickwalk::num::{f32_from_f64, f64_from_i64, f64_from_usize};
 use anyhow::{bail, Context, Result};
 use std::fs;
 use std::path::Path;
@@ -23,8 +24,11 @@ pub struct Minutes {
 }
 
 fn u32_at(b: &[u8], p: usize) -> Result<u32> {
-    let s = b.get(p..p + 4).context("m42 truncated")?;
-    Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    let s: [u8; 4] = b
+        .get(p..p + 4)
+        .and_then(|x| x.try_into().ok())
+        .context("m42 truncated")?;
+    Ok(u32::from_le_bytes(s))
 }
 
 impl Minutes {
@@ -80,13 +84,23 @@ pub fn read_minutes_into(path: &Path, m: &mut Minutes) -> Result<bool> {
         }
         let z = b.get(off..off + len).context("m42 chunk out of file")?;
         decode_day(z, &mut day).with_context(|| format!("{} day {d}", path.display()))?;
-        let p0 = ((d - DAY0 + 1) as usize) * DM;
-        for j in 0..DM {
-            m.o[p0 + j] = day[j] as f64 / 1e8;
-            m.h[p0 + j] = day[DM + j] as f64 / 1e8;
-            m.l[p0 + j] = day[2 * DM + j] as f64 / 1e8;
-            m.c[p0 + j] = day[3 * DM + j] as f64 / 1e8;
-            m.q[p0 + j] = day[4 * DM + j] as f64 / 1e5;
+        let Ok(day_ix) = usize::try_from(d - DAY0 + 1) else {
+            continue;
+        };
+        let p0 = day_ix * DM;
+        let cols: [(f64, &mut Vec<f64>); 5] = [
+            (1e8, &mut m.o),
+            (1e8, &mut m.h),
+            (1e8, &mut m.l),
+            (1e8, &mut m.c),
+            (1e5, &mut m.q),
+        ];
+        for (chunk, (div, dst)) in day.chunks_exact(DM).zip(cols) {
+            if let Some(out) = dst.get_mut(p0..p0 + DM) {
+                for (o, &v) in out.iter_mut().zip(chunk) {
+                    *o = f64_from_i64(v) / div;
+                }
+            }
         }
         got = true;
     }
@@ -118,12 +132,13 @@ pub fn np_max(a: f64, b: f64) -> f64 {
 /// The true range of every candle as a fraction of the previous close: `max(h - l, |h - pc|, |l - pc|) / pc`, `pc[0]` = NaN (into a reusable buffer).
 pub fn true_range_into(h: &[f64], l: &[f64], c: &[f64], tr: &mut Vec<f64>) {
     tr.clear();
-    for i in 0..h.len() {
-        let pc = if i == 0 { f64::NAN } else { c[i - 1] };
-        let a = h[i] - l[i];
-        let b = (h[i] - pc).abs();
-        let cc = (l[i] - pc).abs();
+    let mut pc = f64::NAN;
+    for ((&hi, &lo), &cl) in h.iter().zip(l).zip(c) {
+        let a = hi - lo;
+        let b = (hi - pc).abs();
+        let cc = (lo - pc).abs();
         tr.push(np_max(np_max(a, b), cc) / pc);
+        pc = cl;
     }
 }
 
@@ -166,10 +181,14 @@ pub fn bad_into(tr: &[f64], bad: &mut Vec<u32>) {
 /// NATR at one candle `idx` of `look` candles: the mean TR over `[idx - look, idx - 1]`, NaN when fewer than `look` candles precede it or one of them has a non-finite TR (`setups.bar_events`).
 #[inline]
 pub fn natr_one(cs: &[f64], bad: &[u32], look: usize, idx: usize) -> f64 {
-    if idx >= look && bad[idx] - bad[idx - look] == 0 {
-        (cs[idx] - cs[idx - look]) / look as f64
-    } else {
-        f64::NAN
+    let Some(lo) = idx.checked_sub(look) else {
+        return f64::NAN;
+    };
+    match (bad.get(idx), bad.get(lo), cs.get(idx), cs.get(lo)) {
+        (Some(&b1), Some(&b0), Some(&c1), Some(&c0)) if b1 - b0 == 0 => {
+            (c1 - c0) / f64_from_usize(look)
+        }
+        _ => f64::NAN,
     }
 }
 
@@ -191,7 +210,11 @@ pub fn natr_full(h: &[f64], l: &[f64], c: &[f64]) -> Vec<f64> {
 /// `setups.coin_bars()[0]`: the NATR of the `NMIN` candles of the window as `f32` (the Python stores `astype(np.float32)`); `None` when the coin has no minute data.
 pub fn natr_window(m: &Minutes) -> Vec<f32> {
     let full = natr_full(&m.h, &m.l, &m.c);
-    full[DM..].iter().map(|&x| x as f32).collect()
+    full.get(DM..)
+        .unwrap_or(&[])
+        .iter()
+        .map(|&x| f32_from_f64(x))
+        .collect()
 }
 
 /// `levers.coin_series` with `setups.LOOK = look`: the NATR (f32) at the `NH` hour boundaries and the trailing 24-h quote volume at them.
@@ -202,8 +225,16 @@ pub fn hour_series_look(m: &Minutes, look: usize) -> (Vec<f32>, Vec<f64>) {
     let mut q24 = Vec::with_capacity(NH);
     for k in 0..NH {
         let hi = DM + k * 60;
-        nat.push(full[hi] as f32);
-        q24.push(qcs[hi] - qcs[hi - DM]);
+        match (full.get(hi), qcs.get(hi), qcs.get(hi - DM)) {
+            (Some(&f), Some(&q1), Some(&q0)) => {
+                nat.push(f32_from_f64(f));
+                q24.push(q1 - q0);
+            }
+            _ => {
+                nat.push(f32::NAN);
+                q24.push(f64::NAN);
+            }
+        }
     }
     (nat, q24)
 }
