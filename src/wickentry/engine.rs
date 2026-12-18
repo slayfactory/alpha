@@ -12,10 +12,16 @@ use super::walk::walk_centre;
 /// The ledger of the coin's open positions (exit time, price, side), the Python's three arrays of 4096.
 pub const LEDGER: usize = 4096;
 
+/// One open position of the ledger: its exit time, its entry price and its side (`sell` = a short leg).
+#[derive(Clone, Copy)]
+struct Pos {
+    t: i64,
+    p: f64,
+    sell: bool,
+}
+
 pub struct Ledger {
-    t: Vec<i64>,
-    p: Vec<f64>,
-    s: Vec<f64>,
+    pos: Vec<Pos>,
 }
 
 impl Default for Ledger {
@@ -27,38 +33,40 @@ impl Default for Ledger {
 impl Ledger {
     pub fn new() -> Ledger {
         Ledger {
-            t: Vec::with_capacity(LEDGER),
-            p: Vec::with_capacity(LEDGER),
-            s: Vec::with_capacity(LEDGER),
+            pos: Vec::with_capacity(LEDGER),
         }
     }
     pub fn len(&self) -> usize {
-        self.t.len()
+        self.pos.len()
     }
     pub fn is_empty(&self) -> bool {
-        self.t.is_empty()
+        self.pos.is_empty()
     }
     /// Drop the positions closed at or before `te` (an exit time `<= te` is closed); the ledger is pruned as it is read.
     pub fn prune(&mut self, te: i64) {
-        let mut m = 0;
-        for q in 0..self.t.len() {
-            if self.t[q] > te {
-                self.t[m] = self.t[q];
-                self.p[m] = self.p[q];
-                self.s[m] = self.s[q];
-                m += 1;
+        self.pos.retain(|x| x.t > te);
+    }
+    pub fn push(&mut self, t_out: i64, price: f64, sell: bool) {
+        if self.pos.len() < LEDGER {
+            self.pos.push(Pos {
+                t: t_out,
+                p: price,
+                sell,
+            });
+        }
+    }
+    /// The open legs of one side: how many there are, and whether one of them sits within `half_tick` of `price` (the one-price rule).
+    /// The side is a flag, not a float compared with `==` (`clippy::float_cmp`): the old ledger kept `sd = +-1.0` and compared it exactly.
+    pub fn same_side(&self, sell: bool, price: f64, half_tick: f64) -> (u32, bool) {
+        let mut n = 0u32;
+        let mut one_price = false;
+        for x in self.pos.iter().filter(|x| x.sell == sell) {
+            n += 1;
+            if (x.p - price).abs() < half_tick {
+                one_price = true;
             }
         }
-        self.t.truncate(m);
-        self.p.truncate(m);
-        self.s.truncate(m);
-    }
-    pub fn push(&mut self, t_out: i64, price: f64, sd: f64) {
-        if self.t.len() < LEDGER {
-            self.t.push(t_out);
-            self.p.push(price);
-            self.s.push(sd);
-        }
+        (n, one_price)
     }
 }
 
@@ -111,6 +119,16 @@ pub struct Rej {
     pub cap: u64,
 }
 
+/// One rung of one side: its multiple, the pending entry (`None`: dropped or none left) and how many fills it has taken.
+struct Slot {
+    sdi: usize,
+    sd: f64,
+    rung: usize,
+    d: f64,
+    entry: Option<Entry>,
+    nth: u32,
+}
+
 /// The fills of one window, in the order they are accepted; the entries are scanned over the prints `i0..i1` (the window `[D, wend]`). `led` is updated in place.
 pub fn gen(
     sc: &Scan,
@@ -121,40 +139,45 @@ pub fn gen(
     out: &mut Vec<Fill>,
 ) -> Rej {
     let n = sc.t.len();
-    let ns = sc.gc.len() as i64;
-    let nr = prm.lad.len();
-    let nk = 2 * nr;
-    let mut has = vec![false; nk];
-    let mut ck: Vec<Option<Entry>> = vec![None; nk];
-    let mut nth = vec![0u32; nk];
-    let mut rej = Rej::default();
-    for key in 0..nk {
-        let sdi = usize::from(key >= nr);
+    let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
+    let mut slots: Vec<Slot> = Vec::with_capacity(2 * prm.lad.len());
+    for sdi in 0..2usize {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
-        ck[key] = sc.next_entry(i0, i1, sdi, sd, prm.lad[key % nr]);
-        has[key] = ck[key].is_some();
+        for (rung, &d) in prm.lad.iter().enumerate() {
+            slots.push(Slot {
+                sdi,
+                sd,
+                rung,
+                d,
+                entry: sc.next_entry(i0, i1, sdi, sd, d),
+                nth: 0,
+            });
+        }
     }
+    let mut rej = Rej::default();
     loop {
         let mut best = usize::MAX;
         let mut bi = n + 5;
-        for key in 0..nk {
-            if has[key] {
-                let i = ck[key].map_or(usize::MAX, |e| e.i);
-                if i < bi {
-                    bi = i;
+        for (key, sl) in slots.iter().enumerate() {
+            if let Some(e) = sl.entry {
+                if e.i < bi {
+                    bi = e.i;
                     best = key;
                 }
             }
         }
-        if best == usize::MAX {
+        let Some(slot) = slots.get_mut(best) else {
             break;
-        }
-        let e = ck[best].unwrap_or_else(|| unreachable!("has[best] without an entry"));
-        let sdi = usize::from(best >= nr);
-        let sd = if sdi == 0 { 1.0 } else { -1.0 };
-        let r = best % nr;
+        };
+        let Some(e) = slot.entry else {
+            break;
+        };
+        let (sdi, sd, r, d) = (slot.sdi, slot.sd, slot.rung, slot.d);
         let ie = bi;
-        let te = sc.t[ie];
+        let Some(&te) = sc.t.get(ie) else {
+            slot.entry = None;
+            continue;
+        };
         let entry_p = e.price;
         let dist = sd * (e.centre - entry_p);
         let mut sf = sec_of(te, sc.lat, sc.w0);
@@ -164,10 +187,12 @@ pub fn gen(
         if sf >= ns {
             sf = ns - 1;
         }
-        let sfu = sf as usize;
+        let sfu = usize::try_from(sf).unwrap_or(0);
         let mut share = f64::NAN;
-        if prm.r60[sfu] > 0.0 {
-            share = prm.r10[sfu] / prm.r60[sfu];
+        if let (Some(&a60), Some(&a10)) = (prm.r60.get(sfu), prm.r10.get(sfu)) {
+            if a60 > 0.0 {
+                share = a10 / a60;
+            }
         }
         // 1 target guard, 2 one price, 3 cap, 4 gate
         let mut refuse = 0u8;
@@ -180,13 +205,10 @@ pub fn gen(
             rej.gate += 1;
         } else {
             led.prune(te);
-            for q in 0..led.t.len() {
-                if led.s[q] == sd {
-                    nsame += 1;
-                    if (led.p[q] - entry_p).abs() < 0.5 * sc.tick {
-                        refuse = 2;
-                    }
-                }
+            let (cnt, one_price) = led.same_side(sdi == 1, entry_p, 0.5 * sc.tick);
+            nsame = cnt;
+            if one_price {
+                refuse = 2;
             }
             if refuse == 2 {
                 rej.price += 1;
@@ -196,21 +218,27 @@ pub fn gen(
             }
         }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
-            has[best] = false; // dropped, not re-armed
+            slot.entry = None; // dropped, not re-armed
             continue;
         }
         if refuse != 0 {
-            let mut jn = sc.send[sfu];
+            let mut jn = sc.send.get(sfu).copied().unwrap_or(0);
             if jn <= ie {
                 jn = ie + 1;
             }
-            ck[best] = sc.next_entry(jn, i1, sdi, sd, prm.lad[r]);
-            has[best] = ck[best].is_some();
+            slot.entry = sc.next_entry(jn, i1, sdi, sd, d);
             continue;
         }
-        let x = walk_centre(
+        let Some(x) = walk_centre(
             sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, e.price, e.target,
-        );
+        ) else {
+            slot.entry = None;
+            continue;
+        };
+        let Some(&t_out) = sc.t.get(x.kx) else {
+            slot.entry = None;
+            continue;
+        };
         out.push(Fill {
             rung: r,
             sd,
@@ -224,23 +252,22 @@ pub fn gen(
             target: e.target,
             sec: sf,
             kx: x.kx,
-            t_out: sc.t[x.kx],
+            t_out,
             p_out: x.xp,
             how: x.how,
             net: x.net,
             mfe: x.mfe,
             mae: x.mae,
-            nth: nth[best],
+            nth: slot.nth,
             share,
             nsame,
         });
-        led.push(sc.t[x.kx], entry_p, sd);
+        led.push(t_out, entry_p, sdi == 1);
         if prm.reentry && x.how == 0 {
-            nth[best] += 1;
-            ck[best] = sc.next_entry(x.kx + 1, i1, sdi, sd, prm.lad[r]);
-            has[best] = ck[best].is_some();
+            slot.nth += 1;
+            slot.entry = sc.next_entry(x.kx + 1, i1, sdi, sd, d);
         } else {
-            has[best] = false;
+            slot.entry = None;
         }
     }
     rej

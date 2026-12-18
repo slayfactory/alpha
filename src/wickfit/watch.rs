@@ -25,18 +25,20 @@ pub fn series_of(m42: &Path, syms: &[String], threads: usize) -> Result<Vec<Hour
         for _ in 0..threads.max(1) {
             s.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
-                if i >= syms.len() {
+                let Some(sym) = syms.get(i) else {
                     break;
-                }
-                match read_minutes(&m42.join(format!("{}.m42", syms[i]))) {
+                };
+                match read_minutes(&m42.join(format!("{sym}.m42"))) {
                     Ok(Some(m)) => {
                         let (natr, q24) = hour_series(&m);
                         if let Ok(mut g) = out.lock() {
-                            g[i] = Some(HourSeries {
-                                sym: syms[i].clone(),
-                                natr,
-                                q24,
-                            });
+                            if let Some(slot) = g.get_mut(i) {
+                                *slot = Some(HourSeries {
+                                    sym: sym.clone(),
+                                    natr,
+                                    q24,
+                                });
+                            }
                         }
                     }
                     Ok(None) => {}
@@ -64,22 +66,22 @@ pub fn rank_table(series: &[HourSeries]) -> Vec<i16> {
     let nc = series.len();
     let nh = series.first().map_or(0, |s| s.natr.len());
     let mut rank = vec![0i16; nh * nc];
-    let mut elig: Vec<usize> = Vec::with_capacity(nc);
+    let mut elig: Vec<(f32, usize)> = Vec::with_capacity(nc);
     for h in 0..nh {
         elig.clear();
         for (k, s) in series.iter().enumerate() {
-            if s.natr[h].is_finite() && s.q24[h] >= VOL_MIN {
-                elig.push(k);
+            if let (Some(&x), Some(&q)) = (s.natr.get(h), s.q24.get(h)) {
+                if x.is_finite() && q >= VOL_MIN {
+                    elig.push((x, k));
+                }
             }
         }
         // stable: descending NATR, ties by the coin index (`argsort(-key, kind="stable")`)
-        elig.sort_by(|&a, &b| {
-            series[b].natr[h]
-                .partial_cmp(&series[a].natr[h])
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-        for (pos, &k) in elig.iter().enumerate() {
-            rank[h * nc + k] = (pos + 1) as i16;
+        elig.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        for (pos, &(_, k)) in elig.iter().enumerate() {
+            if let Some(slot) = rank.get_mut(h * nc + k) {
+                *slot = i16::try_from(pos + 1).unwrap_or(i16::MAX);
+            }
         }
     }
     rank

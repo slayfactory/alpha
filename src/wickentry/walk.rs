@@ -21,6 +21,7 @@ pub struct Exit {
 }
 
 /// One position entered at print `ie` (maker at `entry_p`, side `sd`), under the zero rule. `lref` = the level, `tgt` = the target of the decision second, `gc` = the live centre per second.
+/// `None` when the position cannot be walked: the entry print is outside the tape, the tape or the centre grid is empty.
 #[allow(clippy::too_many_arguments)]
 pub fn walk_centre(
     t: &[i64],
@@ -34,15 +35,14 @@ pub fn walk_centre(
     w0: i64,
     lref: f64,
     tgt: f64,
-) -> Exit {
+) -> Option<Exit> {
     let n = t.len();
     let half = 0.5 * tick;
-    let ta = t[ie] + lat;
-    let ns = gc.len() as i64;
-    let mut j = ie;
-    while j < n && t[j] < ta {
-        j += 1;
-    }
+    let ta = *t.get(ie)? + lat;
+    let ns = i64::try_from(gc.len()).unwrap_or(i64::MAX);
+    let j = ie + t.get(ie..)?.iter().take_while(|&&v| v < ta).count();
+    let last = n.checked_sub(1)?;
+    let p_last = *p.get(last)?;
     let mut mfe = 0.0f64;
     let mut mae = 0.0f64;
     let kx;
@@ -50,16 +50,17 @@ pub fn walk_centre(
     let how;
     let fee;
     if j >= n {
-        kx = n - 1;
-        xp = p[n - 1];
+        kx = last;
+        xp = p_last;
         how = 3;
         fee = TK;
-    } else if sd * (p[j - 1] - tgt) > half {
+    } else if sd * (*p.get(j.checked_sub(1)?)? - tgt) > half {
+        let pj = *p.get(j)?;
         kx = j;
-        xp = p[j];
+        xp = pj;
         how = 1;
         fee = TK;
-        let r = sd * (p[j] - entry_p) / entry_p * 1e4;
+        let r = sd * (pj - entry_p) / entry_p * 1e4;
         if r > mfe {
             mfe = r;
         }
@@ -67,18 +68,19 @@ pub fn walk_centre(
             mae = r;
         }
     } else {
-        let mut k = j;
         let mut found: Option<(usize, f64)> = None;
-        while k < n {
-            let mut s = sec_of(t[k], lat, w0);
+        for (q, (&tk, &pk)) in t.get(j..)?.iter().zip(p.get(j..)?).enumerate() {
+            let k = j + q;
+            let mut s = sec_of(tk, lat, w0);
             if s < 0 {
                 s = 0;
             }
             if s >= ns {
                 s = ns - 1;
             }
-            let tg = tick_round(lref + 1.0 * (gc[s as usize] - lref), sd, tick);
-            let e = sd * (p[k] - entry_p);
+            let gk = *gc.get(usize::try_from(s).ok()?)?;
+            let tg = tick_round(lref + 1.0 * (gk - lref), sd, tick);
+            let e = sd * (pk - entry_p);
             let r = e / entry_p * 1e4;
             if r > mfe {
                 mfe = r;
@@ -86,11 +88,10 @@ pub fn walk_centre(
             if r < mae {
                 mae = r;
             }
-            if sd * (p[k] - tg) > half {
+            if sd * (pk - tg) > half {
                 found = Some((k, tg));
                 break;
             }
-            k += 1;
         }
         match found {
             Some((k, eff)) => {
@@ -100,20 +101,20 @@ pub fn walk_centre(
                 fee = MK;
             }
             None => {
-                kx = n - 1;
-                xp = p[n - 1];
+                kx = last;
+                xp = p_last;
                 how = 3;
                 fee = TK;
             }
         }
     }
     let net = sd * (xp - entry_p) / entry_p * 1e4 - MK - fee;
-    Exit {
+    Some(Exit {
         kx,
         xp,
         how,
         net,
         mfe,
         mae,
-    }
+    })
 }

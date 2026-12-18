@@ -5,6 +5,7 @@
 
 use super::bars::{natr_window, read_minutes};
 use super::{STEP, T0_MS, WARM};
+use crate::wickwalk::num::{f64_from_i64, i64_from_f64};
 use anyhow::Result;
 use std::path::Path;
 
@@ -18,18 +19,15 @@ pub fn coin_natr(m42: &Path, sym: &str) -> Result<Vec<f32>> {
 
 /// `wick_p5.coin_job`: `w0 = ((int(D - WARM)) // STEP) * STEP + PHASE` (the start of the 1-s grid of a window decided at `d` ms, `phase` ms).
 pub fn w0_of(d: f64, phase: i64) -> i64 {
-    ((d - WARM as f64) as i64).div_euclid(STEP) * STEP + phase
+    i64_from_f64(d - f64_from_i64(WARM)).div_euclid(STEP) * STEP + phase
 }
 
 /// `wick_p5.natr_at` for one fill: the NATR as a fraction of the price (f64 widened from the stored f32), NaN when unknown.
 pub fn natr_at(natr: &[f32], w0: i64, sec: i64) -> f64 {
-    if natr.is_empty() {
-        return f64::NAN;
-    }
     let usd = w0 + sec * STEP;
     let mi = (usd - T0_MS).div_euclid(60_000);
-    if mi < 0 || mi >= natr.len() as i64 {
-        return f64::NAN;
-    }
-    f64::from(natr[mi as usize])
+    usize::try_from(mi)
+        .ok()
+        .and_then(|i| natr.get(i))
+        .map_or(f64::NAN, |&v| f64::from(v))
 }
