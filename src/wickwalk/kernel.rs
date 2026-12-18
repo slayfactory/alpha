@@ -4,6 +4,7 @@
 //! Parameters `par` (NPAR = 18, every distance in PERCENT) and the output columns X (8) are those of the Python docstring (`wick_r5_kernel.py`); the indices are the `P_*` constants.
 //! Indices into the tape (`t`, `p`) are relative to the slice the caller gives: the caller adds the offset of its slice to the exit index it reads from X.
 
+use super::coin::CoinGate;
 use super::num::f64_from_i64;
 
 pub const MK: f64 = 1.4;
@@ -315,6 +316,26 @@ fn rung_hit(
     false
 }
 
+/// The stack of side `s` is closed at the print time `ms` (every leg of its members has its final account): its net $ (the fills' net bps of the 500 $ position, legs weighted) goes to the coin gate. No gate, or no open stack: nothing.
+fn gate_stack_closed(
+    gate: &mut Option<&mut CoinGate>,
+    s: usize,
+    legs: &[Leg],
+    nlp: usize,
+    ms: i64,
+) {
+    let Some(g) = gate.as_mut() else {
+        return;
+    };
+    let mut net = 0.0;
+    for &c in g.members(s) {
+        for l in legs.get(c * nlp..(c + 1) * nlp).unwrap_or(&[]) {
+            net += l.lw * l.acc;
+        }
+    }
+    g.stack_closed(s, ms, net * POS * 1e-4);
+}
+
 /// First index `i` with `t[i] >= v` (`np.searchsorted(t, v)`, side left).
 #[inline]
 fn lower(t: &[i64], v: i64) -> usize {
@@ -333,7 +354,6 @@ fn grid_at(gcx: &[f64], sec: i64) -> f64 {
 /// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
 /// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag.
 /// A fill that never gets a leg closed (its entry print is outside the tape) has a NaN row.
-#[allow(clippy::too_many_lines)]
 pub fn stack_walk(
     w: &Window,
     fills: &[Fill],
@@ -341,6 +361,22 @@ pub fn stack_walk(
     cap_usd: f64,
     par: &[f64; NPAR],
     rg: Option<&[[f64; 2]]>,
+    x: &mut [[f64; 8]],
+) {
+    stack_walk_gate(w, fills, natf, cap_usd, par, rg, None, x);
+}
+
+/// `stack_walk` with the coin levers of `coin.rs` (TK-1125, the coin gate): `gate` = `None` is `stack_walk` byte for byte. With a gate, a fill the gate refuses at its entry print is never admitted and its X row is
+/// `-1, 0, 0, -1, 0, 0, 0, 0`; every stack that closes (all its legs closed, or the end of the tape) reports its net $ and its closing print time to the gate, which pauses / bars the coin from what it has seen so far only.
+#[allow(clippy::too_many_lines)]
+pub fn stack_walk_gate(
+    w: &Window,
+    fills: &[Fill],
+    natf: &[f64],
+    cap_usd: f64,
+    par: &[f64; NPAR],
+    rg: Option<&[[f64; 2]]>,
+    mut gate: Option<&mut CoinGate>,
     x: &mut [[f64; 8]],
 ) {
     let (t, p) = (w.t, w.p);
@@ -409,6 +445,8 @@ pub fn stack_walk(
     }
     let mut sides = [Side::new(nl), Side::new(nl)];
     let mut nx = 0usize;
+    // the fills the coin gate refused (empty without a gate)
+    let mut skipped: Vec<bool> = vec![false; if gate.is_some() { nc } else { 0 }];
     let mut k: usize = fills.first().map_or(n, |f| f.ie);
     while k < n {
         if sides[0].ol.is_empty() && sides[1].ol.is_empty() {
@@ -428,6 +466,16 @@ pub fn stack_walk(
         while let Some(f) = fills.get(nx).filter(|f| f.ie == k) {
             let c = nx;
             let sd = f.sd;
+            if let Some(g) = gate.as_mut() {
+                let dec_ms = w.w0 + f.sec * STEP;
+                if g.verdict(tk, lat, dec_ms, natf.get(c).copied().unwrap_or(f64::NAN)) != 0 {
+                    if let Some(s) = skipped.get_mut(c) {
+                        *s = true;
+                    }
+                    nx += 1;
+                    continue;
+                }
+            }
             let side = if sd > 0.0 {
                 &mut sides[0]
             } else {
@@ -443,6 +491,9 @@ pub fn stack_walk(
                 side.armed = false;
                 side.ts_on = false;
                 side.be_on = false;
+            }
+            if let Some(g) = gate.as_mut() {
+                g.admit(usize::from(sd < 0.0), c, side.ol.is_empty());
             }
             let j = lower(t, tk + lat);
             for l in (c * nlp)..((c + 1) * nlp) {
@@ -475,6 +526,7 @@ pub fn stack_walk(
                 side.npar_open = 0;
                 side.pend_k = -1;
                 side.pend_cut = -1;
+                gate_stack_closed(&mut gate, s, &legs, nlp, tk);
                 continue;
             }
             if side.pend_cut == k as i64 {
@@ -660,6 +712,7 @@ pub fn stack_walk(
                 if side.ol.is_empty() {
                     side.pend_k = -1;
                     side.pend_cut = -1;
+                    gate_stack_closed(&mut gate, s, &legs, nlp, tk);
                     continue;
                 }
                 nsum = 0.0;
@@ -745,7 +798,21 @@ pub fn stack_walk(
             g.close(1.0, i, pl, 3, TK, sd, true);
         }
     }
-    for (f, (xo, cl)) in fills.iter().zip(x.iter_mut().zip(legs.chunks_exact(nlp))) {
+    if gate.is_some() {
+        let t_end = t.last().copied().unwrap_or(0);
+        for s in 0..2 {
+            gate_stack_closed(&mut gate, s, &legs, nlp, t_end);
+        }
+    }
+    for (ci, (f, (xo, cl))) in fills
+        .iter()
+        .zip(x.iter_mut().zip(legs.chunks_exact(nlp)))
+        .enumerate()
+    {
+        if skipped.get(ci).copied().unwrap_or(false) {
+            *xo = [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0];
+            continue;
+        }
         let (sd, ep) = (f.sd, f.ep);
         let mut net = 0.0;
         let mut kx = -1i64;

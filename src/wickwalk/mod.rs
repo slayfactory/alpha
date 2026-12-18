@@ -10,6 +10,7 @@
 //! * `mtm` — the 1-s marks and the drawdown of the P3 kernel (the M rows of a run);
 //! * `cache` — the per-window cache file (prints from the first fill, the 1-s `y` / `c` / `sigma` of the grid);
 //! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
+//! * `coin` — the coin levers (trade stop, stop list, shortlist) as a causal gate the walker consults at every entry (`stack_walk_gate`; no gate = the walker as it was);
 //! * `run` — the two drivers: `build_cache`, `walk`.
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
@@ -26,6 +27,7 @@
 )]
 
 pub mod cache;
+pub mod coin;
 pub mod io;
 pub mod kernel;
 pub mod mtm;
@@ -33,5 +35,7 @@ pub mod num;
 pub mod run;
 pub mod tape;
 
+#[cfg(test)]
+mod coin_tests;
 #[cfg(test)]
 mod tests;
