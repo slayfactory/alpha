@@ -1,6 +1,6 @@
 #!/bin/bash
 # TK-1125 size levers: `alpha-wick sizenull` of ONE cell over the 8 parts of the base month, under the engine lock. Glue only (the computation is Rust, В-339).
-#   systemd-run --unit=tk1125-sizenull --collect -p MemoryMax=40G -p Nice=10 -E P42_MODE=shared bash run_size_null.sh <alpha-wick> <host> <cell> <draws> <out> [more sizenull arguments]
+#   systemd-run --unit=tk1125-sizenull --collect -p MemoryMax=20G -p Nice=10 -E P42_MODE=shared bash run_size_null.sh <alpha-wick> <host> <cell> <draws> <out> [more sizenull arguments]
 # env: TH (threads, default 3), CELLS (the cells file, default /data/tk1125/size/cells-size.tsv). Output: <out>/size-null*.csv and the last line `WALL real=<s> user=<s> sys=<s>`.
 B=${1:?binary alpha-wick}; HOST=${2:?host cell}; CELL=${3:?lever cell}; DRAWS=${4:?draws}; O=${5:?out dir}; shift 5
 W=/data/tk1125/wickwalk
