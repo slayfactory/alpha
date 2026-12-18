@@ -1,0 +1,1 @@
+{"stage": "check-vs-tables", "rows": 8, "max_abs_diff": {"dd_all_base": 0.0004999999999988347, "dd_all_test": 0.00039999999999906777, "fills_base": 0.0, "fills_test": 0.0, "money_ex_base": 0.0, "money_ex_test": 0.0}, "differ": []}
