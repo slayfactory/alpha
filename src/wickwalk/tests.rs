@@ -226,7 +226,7 @@ fn cache_round_trip() {
     };
     let mut buf = Vec::new();
     cache::write_header(&mut buf, 1).unwrap();
-    w.encode(&mut buf);
+    w.encode(&mut buf).unwrap();
     let r = cache::read_all(&mut buf.as_slice()).unwrap();
     assert_eq!(r.len(), 1);
     let x = &r[0];
