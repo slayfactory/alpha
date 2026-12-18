@@ -1,0 +1,51 @@
+(a) h6c-all month: same coin/side/price/second groups 3 fills in them 6 by coin [('ICNTUSDT', 2), ('IDOLUSDT', 1)]
+
+(b) fills by same-side positions already open at entry (0 / 1 / 2+): coin | n $ | n $ | n $
+IDOLUSDT       343      -72 |  160      -12 |  163     +145
+QUSDT          131      -32 |   82      +40 |  107     -250
+AINUSDT         95     +288 |   53     +312 |   72     +415
+ARIAUSDT        75      +17 |   36      +33 |   32      +92
+BULLAUSDT       59     +135 |   34     +207 |   37     +405
+AGTUSDT         50     +330 |   33     +263 |   45     +587
+BTRUSDT         54      +50 |   28      +16 |   21      +87
+UAIUSDT         27     -320 |   17     -331 |   43    -1903
+AKEUSDT         33      -34 |   18      +17 |   22     +219
+CYBERUSDT       45      -22 |   15       -9 |   10       +9
+THEUSDT         41      +35 |   15      +40 |   11      +36
+SIRENUSDT       27       -8 |   16      -23 |   20     -404
+PARTIUSDT       30     +139 |   11      +51 |   18     +170
+EVAAUSDT        29      +89 |   14      +48 |    8      +44
+LYNUSDT         17     -144 |   12     -121 |   18     -125
+PTBUSDT         23     -129 |   11     -108 |   11      -61
+TAUSDT          21      +57 |   11      +35 |    9      +40
+DODOXUSDT       19      +30 |    7      +18 |    6      +21
+EPICUSDT        15      +35 |    9      +25 |    5      +15
+KOMAUSDT         9      +44 |    6      +21 |   12      +69
+HOTUSDT          9      +10 |    8      +30 |    8      +30
+IRYSUSDT        11      -69 |    7     +101 |    5      +13
+TRUTHUSDT        9       -7 |    7      +13 |    6      +43
+GTCUSDT         16      +29 |    3       +3 |    1       +5
+ONUSDT          10      +45 |    3      +19 |    7      +84
+INITUSDT        13      +42 |    4      +31 |    1       +5
+1 open coins with such fills 47 $>0 on 37 $<0 on 10
+2+ open coins with such fills 41 $>0 on 32 $<0 on 9
+cap 1 refuses (model, no re-arm): coins 47 refused $>0 on 36 <0 on 10
+  biggest refused +: [('AGTUSDT', 849.0695650053979), ('AINUSDT', 726.5880461445126), ('BULLAUSDT', 612.3557530255301), ('AKEUSDT', 235.58097070999577), ('PARTIUSDT', 220.77910346415422), ('IDOLUSDT', 132.54732415633435), ('ARIAUSDT', 124.56010246775367), ('IRYSUSDT', 113.88899374696301)]
+  biggest refused -: [('UAIUSDT', -2233.8257911137553), ('SIRENUSDT', -427.496679493961), ('LYNUSDT', -246.78457041823435), ('QUSDT', -209.9634855042421), ('LIGHTUSDT', -172.47426082237686), ('PTBUSDT', -169.37395902096992)]
+
+(c) fills refused by an entry gate depth >= k V (model): k | coins touched | refused $<0 coins | refused $>0 coins | UAI | AGT | AIN | BULLA | SIREN | LYN | PTB | Q
+  4 | 47 | 12 | 35 | 77/-2551 | 93/+820 | 112/+468 | 80/+503 | 41/-471 | 23/-35 | 34/-243 | 159/-461
+  6 | 35 |  9 | 26 | 61/-2553 | 66/+373 | 66/+207 | 45/+253 | 26/-530 | 19/+37 | 24/-129 | 72/-439
+  8 | 34 | 11 | 22 | 56/-2464 | 41/+134 | 37/+129 | 25/+2 | 20/-363 | 10/+40 | 12/-87 | 25/+59
+ 10 | 24 |  8 | 16 | 45/-2279 | 27/-14 | 26/+81 | 9/-44 | 12/-308 | 7/+37 | 7/-66 | 16/-24
+ 12 | 18 |  7 | 11 | 38/-2234 | 16/-47 | 15/+55 | 1/-64 | 8/-312 | 6/+40 | 5/-75 | 13/-112
+ 15 | 13 |  5 |  8 | 26/-1816 | 14/-4 | 9/+49 | 0/+0 | 4/-199 | 4/+44 | 2/-16 | 9/-88
+ 20 |  9 |  4 |  5 | 12/-1129 | 4/-22 | 4/+20 | 0/+0 | 2/-88 | 2/+31 | 0/+0 | 6/-23
+10 V per coin: [('UAIUSDT', 45, -2279), ('SIRENUSDT', 12, -308), ('PTBUSDT', 7, -66), ('BULLAUSDT', 9, -44), ('QUSDT', 16, -24), ('AGTUSDT', 27, -14), ('EVAAUSDT', 2, -7), ('TAUSDT', 1, -3), ('IRYSUSDT', 2, 3), ('PROMUSDT', 5, 6), ('HOTUSDT', 2, 7), ('BTRUSDT', 2, 8), ('ESPORTSUSDT', 1, 8), ('HANAUSDT', 1, 8), ('FOLKSUSDT', 6, 17), ('ICNTUSDT', 4, 31), ('BRUSDT', 2, 33), ('LYNUSDT', 7, 37), ('AKEUSDT', 4, 48), ('KOMAUSDT', 6, 54), ('ONUSDT', 4, 58), ('AINUSDT', 26, 81), ('IDOLUSDT', 12, 83), ('PARTIUSDT', 8, 91)]
+
+(f) fills open longer than 120 s: coins with $<0: 28 with $>0: 9 | within 120 s: $>0 on 48 $<0 on 2
+ T=  30s: later-than-T fills lose on 19 coins, earn on 34
+ T=  60s: later-than-T fills lose on 25 coins, earn on 25
+ T= 120s: later-than-T fills lose on 28 coins, earn on 9
+ T= 300s: later-than-T fills lose on 12 coins, earn on 3
+ T= 600s: later-than-T fills lose on 3 coins, earn on 0
