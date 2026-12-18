@@ -1,0 +1,21 @@
+re-entry of a rung (same side, same window) after its previous fill WON / LOST: coin | after a win n/$ | after a loss n/$
+ IDOLUSDT       214     -48 |   93     +67
+ QUSDT           64     +39 |   23     +15
+ ARIAUSDT        35     +40 |   18     +34
+ AINUSDT         42    +344 |   10     +39
+ BTRUSDT         27    +100 |   10     +24
+ CYBERUSDT       19     -27 |   17      +9
+ THEUSDT         20     +35 |    8     +15
+ AGTUSDT         17     +23 |    2     +39
+ BULLAUSDT       13    +118 |    2     +25
+ PARTIUSDT        7     +39 |    5     +39
+ AKEUSDT          4     -35 |    4     -17
+ EPICUSDT         5     +11 |    2     +16
+ EVAAUSDT         4     +33 |    3      -2
+ PTBUSDT          6     -31 |    1      +4
+ IRYSUSDT         3     +19 |    3     +32
+ SIRENUSDT        4     +32 |    2      -4
+after a win: $>0 on 20 coins, $<0 on 4 | after a loss: $>0 on 20 $<0 on 3
+same-side entry within 10 s after a same-side exit of the coin: fills 20, coins 4, $>0 on 4, $<0 on 0; named: {'Q': (5, 19), 'IDOL': (9, 61)}
+same-side entry within 60 s after a same-side exit of the coin: fills 209, coins 19, $>0 on 16, $<0 on 2; named: {'AIN': (21, 188), 'AGT': (3, 50), 'BULLA': (6, 24), 'Q': (45, -343), 'IDOL': (70, 43), 'SIREN': (1, 8)}
+same-side entry within 600 s after a same-side exit of the coin: fills 582, coins 28, $>0 on 24, $<0 on 3; named: {'AIN': (64, 383), 'AGT': (23, 232), 'BULLA': (19, 161), 'Q': (91, -349), 'IDOL': (211, 289), 'SIREN': (2, 13)}

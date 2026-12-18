@@ -1,0 +1,32 @@
+h6c stored month fills 697 coins 26
+
+1 ENTRY MODE h6c stored: coin maker n/$ | turn-taker n/$
+AINUSDT         102      +591 |   63      +388
+ARIAUSDT        143      +141 |    0        +0
+QUSDT            98      +110 |    0        +0
+AGTUSDT          47      +119 |    0        +0
+BULLAUSDT        25      +144 |   18       +57
+UAIUSDT          31     -1514 |    7       +44
+EPICUSDT          0        +0 |   28       +68
+IRYSUSDT         23       +45 |    0        +0
+PTBUSDT          12      -297 |   11       +32
+TRUTHUSDT        21       +59 |    0        +0
+ICNTUSDT         12       -50 |    3       +15
+BRUSDT            7       +84 |    0        +0
+BTRUSDT           7       +36 |    0        +0
+TOWNSUSDT         6       +46 |    0        +0
+AKEUSDT           0        +0 |    5       +30
+ESPORTSUSDT       0        +0 |    5       -14
+ARCUSDT           4       +41 |    0        +0
+LIGHTUSDT         0        +0 |    4       -61
+BLESSUSDT         3       -25 |    0        +0
+ONEUSDT           3       +33 |    0        +0
+XNYUSDT           1        +9 |    2        +1
+TSTUSDT           2        +6 |    0        +0
+4USDT             1        -1 |    0        +0
+NILUSDT           1        -4 |    0        +0
+TLMUSDT           1        +1 |    0        +0
+ZEREBROUSDT       1        +8 |    0        +0
+count of fills maker 551 turn-taker 146 coins with turn fills 10 with maker 22
+
+2 HOW h6c stored: Counter({0: 697})
