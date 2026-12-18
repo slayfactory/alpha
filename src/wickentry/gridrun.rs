@@ -7,7 +7,9 @@
 //! The 1-s closes of the window are built once and every cell adds its fills' marks to its coin series (`marks`); the realised metrics and the drawdowns are written per (phase, cell, coin).
 //! Cells are named as the stored R2 tables name them (`grid W60 f2 a0.33@5/30`, `grid RUN W60-f2-a0.33@5/30`). Month cut as the stored tables: a fill counts when its ENTRY lies in `[MS0, MS1)`.
 
-use super::cell::{cell_name, floor_name, gate_name, grid_gates, Cell, Floor, Gate, GRID_FLOORS, GRID_W, SHP};
+use super::cell::{
+    cell_name, floor_name, gate_name, grid_gates, Cell, Floor, Gate, GRID_FLOORS, GRID_W, SHP,
+};
 use super::engine::{gen, Fill, Ledger, Params};
 use super::io::{ff, read_ctx, CoinCtx};
 use super::marks::{realised, Closes, MarkFill, Realised, SeriesAcc, SeriesOut};
@@ -279,7 +281,11 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                         Floor::None => (0.0, &pa.sg),
                         Floor::Pct(f) => (1.0, &gs_pct[&f.to_bits()]),
                     };
-                    let dmaxv = if let Gate::Depth(v) = cell.gate { v } else { 0.0 };
+                    let dmaxv = if let Gate::Depth(v) = cell.gate {
+                        v
+                    } else {
+                        0.0
+                    };
                     let sc = Scan {
                         t: &tw.t,
                         p: &tw.p,
@@ -308,7 +314,14 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                         reentry: false,
                         lad: &LAD,
                     };
-                    gen(&sc, tw.i0, tw.i1, &prm, &mut leds[phi * np + pi], &mut fills);
+                    gen(
+                        &sc,
+                        tw.i0,
+                        tw.i1,
+                        &prm,
+                        &mut leds[phi * np + pi],
+                        &mut fills,
+                    );
                     fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
                 }
                 pass_fills.push(fills);
@@ -327,7 +340,10 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                         .map(|f| {
                             let d_ = f.sd * (f.centre - f.p_in);
                             let sec = f.sec as usize;
-                            (d_ / f.unit, [shares[0][sec], shares[1][sec], shares[2][sec]])
+                            (
+                                d_ / f.unit,
+                                [shares[0][sec], shares[1][sec], shares[2][sec]],
+                            )
                         })
                         .collect()
                 })

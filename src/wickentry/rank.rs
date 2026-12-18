@@ -361,7 +361,10 @@ pub fn rank(a: &RankArgs) -> Result<()> {
         for ph in &a.phases {
             let _ = write!(md, " bar % +{ph} |");
         }
-        let _ = write!(md, " money % own cap. +0 / worst | rank worst (all / among bar) |\n|---|---|");
+        let _ = write!(
+            md,
+            " money % own cap. +0 / worst | rank worst (all / among bar) |\n|---|---|"
+        );
         for _ in 0..(3 * nph + 4) {
             md.push_str("---|");
         }
@@ -392,11 +395,7 @@ pub fn rank(a: &RankArgs) -> Result<()> {
         );
     };
     if let Some(i) = ci {
-        let _ = writeln!(
-            md,
-            "## The choice at phase +0 ({})\n",
-            a.choice
-        );
+        let _ = writeln!(md, "## The choice at phase +0 ({})\n", a.choice);
         head(&mut md);
         line(&mut md, i);
         let _ = writeln!(
@@ -418,7 +417,11 @@ pub fn rank(a: &RankArgs) -> Result<()> {
                 .join(", ")
         );
     } else {
-        let _ = writeln!(md, "## The choice at phase +0\n\n`{}` is not among the ranked cells.\n", a.choice);
+        let _ = writeln!(
+            md,
+            "## The choice at phase +0\n\n`{}` is not among the ranked cells.\n",
+            a.choice
+        );
     }
     let mut order_bar: Vec<usize> = (0..ag.len()).filter(|&i| ag[i].holds_bar).collect();
     order_bar.sort_by(|&x, &y| {
@@ -516,7 +519,10 @@ pub fn rank(a: &RankArgs) -> Result<()> {
         }
     }
     // the reference rows
-    let _ = writeln!(md, "\n## The reference (E1 base, W10 / p15 / no gate) at each phase\n");
+    let _ = writeln!(
+        md,
+        "\n## The reference (E1 base, W10 / p15 / no gate) at each phase\n"
+    );
     let _ = writeln!(md, "| phase ms | fills | coins | ex-UAI money $ | money $ | money % own cap. | dd real % | dd marks % |\n|---|---|---|---|---|---|---|---|");
     for p in 0..nph {
         let x = &cp[p][ref_i];
@@ -556,8 +562,8 @@ fn equality(
     caps: &HashMap<String, f64>,
     out_dir: &Path,
 ) -> Result<String> {
-    let mut rd = csv::Reader::from_path(stored)
-        .with_context(|| format!("read {}", stored.display()))?;
+    let mut rd =
+        csv::Reader::from_path(stored).with_context(|| format!("read {}", stored.display()))?;
     let h = rd.headers()?.clone();
     let col = |n: &str| -> Result<usize> {
         h.iter()
@@ -588,7 +594,8 @@ fn equality(
         (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
     let (mut max_net, mut max_dd) = (0.0f64, 0.0f64);
     let mut seen: HashMap<usize, usize> = HashMap::new();
-    let mut seen_pairs: std::collections::HashSet<(usize, String)> = std::collections::HashSet::new();
+    let mut seen_pairs: std::collections::HashSet<(usize, String)> =
+        std::collections::HashSet::new();
     let mut bad_rows = String::from("cell,coin,what,stored,mine\n");
     for r in rd.records() {
         let r = r?;
@@ -646,7 +653,11 @@ fn equality(
     for m in mine {
         if seen.contains_key(&m.cell) && !seen_pairs.contains(&(m.cell, m.coin.clone())) {
             extra += 1;
-            let _ = writeln!(bad_rows, "{},{},extra in mine,,{}", cells[m.cell].name, m.coin, m.trades);
+            let _ = writeln!(
+                bad_rows,
+                "{},{},extra in mine,,{}",
+                cells[m.cell].name, m.coin, m.trades
+            );
         }
     }
     fs::write(out_dir.join("equality-ph0-mismatches.csv"), bad_rows)?;

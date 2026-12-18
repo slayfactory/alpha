@@ -22,7 +22,10 @@ pub enum Gate {
     /// the rung lies at most `v` units (the burst unit of its instant) from the live centre
     Depth(f64),
     /// approach share R_short / R_long >= `th`
-    Share { th: f64, q: usize },
+    Share {
+        th: f64,
+        q: usize,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,7 +51,9 @@ pub fn parse_cell(s: &str) -> Result<Cell> {
     } else if let Some(v) = g.strip_prefix('d') {
         Gate::Depth(v.parse().map_err(|_| anyhow!("gate {g:?}"))?)
     } else if let Some(r) = g.strip_prefix('a') {
-        let (th, q) = r.split_once('@').ok_or_else(|| anyhow!("gate {g:?}: no @q"))?;
+        let (th, q) = r
+            .split_once('@')
+            .ok_or_else(|| anyhow!("gate {g:?}: no @q"))?;
         let q: usize = q.parse().map_err(|_| anyhow!("gate {g:?}: q"))?;
         if q >= SHP.len() {
             bail!("gate {g:?}: q must be 0, 1 or 2");

@@ -2,7 +2,7 @@
 //! carried across) to the numba kernels: `testdata/golden.txt` is written by `tools/p42/tk1125/wick_entry_golden.py` from the REAL Python code on the SAME synthetic tape (an integer generator, repeated below).
 //! The equality on the month of the real tape is `tools/p42/tk1125/wick_entry_compare.py`.
 
-use super::engine::Ledger;
+use super::engine::{Fill, Ledger};
 use super::filter::{grid_filter, tick_round, STEP};
 use super::grid::{
     burst_base, burst_features, burst_features_at, gate_mask, grid_left, grid_right, move_r1,
@@ -639,8 +639,14 @@ fn cells_parse_and_name_as_the_python_does() {
     assert_eq!(cell_spec(&c), "60:2:a0.33@0");
     assert_eq!(c.floor, Floor::Pct(2.0));
     assert_eq!(c.gate, Gate::Share { th: 0.33, q: 0 });
-    assert_eq!(cell_name(&parse_cell("10:p15:none").unwrap()), "W10-p15-none");
-    assert_eq!(cell_name(&parse_cell("30:none:d10").unwrap()), "W30-none-d10");
+    assert_eq!(
+        cell_name(&parse_cell("10:p15:none").unwrap()),
+        "W10-p15-none"
+    );
+    assert_eq!(
+        cell_name(&parse_cell("30:none:d10").unwrap()),
+        "W30-none-d10"
+    );
     assert_eq!(
         cell_name(&parse_cell("10:1:a0.2@2").unwrap()),
         "W10-f1-a0.2@20/120"
@@ -727,15 +733,6 @@ fn g2_p15_share_equals_the_r2_base() {
 fn the_depth_gate_refuses_deep_rungs() {
     let (t, p) = synth_tape();
     let (tk, rank) = ctx_arrays();
-    let names = ["g2:10:none:none", "g2:10:none:d1"];
-    let cfgs: Vec<Config> = names
-        .iter()
-        .map(|n| Config {
-            base: parse_base(n).unwrap(),
-            phase: 0,
-        })
-        .collect();
-    let mut leds: Vec<Ledger> = (0..2).map(|_| Ledger::new()).collect();
     let (d, wend) = (T0 + 3 * 3_600_000, T0 + 5 * 3_600_000 + 1_800_000);
     let tw = TapeWin {
         i0: t.partition_point(|&x| x < d),
@@ -744,29 +741,47 @@ fn the_depth_gate_refuses_deep_rungs() {
         p,
         tick: TICK,
     };
-    let res = run_phase(
-        &tw,
-        d,
-        wend,
-        DFL,
-        &tk,
-        &rank,
-        0,
-        &cfgs,
-        &[0, 1],
-        &mut leds,
-        &mut Prof::default(),
-    );
+    let run = |names: &[String]| {
+        let cfgs: Vec<Config> = names
+            .iter()
+            .map(|n| Config {
+                base: parse_base(n).unwrap(),
+                phase: 0,
+            })
+            .collect();
+        let idx: Vec<usize> = (0..names.len()).collect();
+        let mut leds: Vec<Ledger> = names.iter().map(|_| Ledger::new()).collect();
+        run_phase(
+            &tw,
+            d,
+            wend,
+            DFL,
+            &tk,
+            &rank,
+            0,
+            &cfgs,
+            &idx,
+            &mut leds,
+            &mut Prof::default(),
+        )
+    };
+    let depth = |f: &Fill| f.sd * (f.centre - f.p_in) / f.unit;
+    // the threshold is the middle of the ungated cell's own depths, so the gate must refuse some rungs and keep others
+    let first = run(&["g2:10:none:none".to_string()]);
+    let ds: Vec<f64> = first[0].1.fills.iter().map(depth).collect();
+    let lo = ds.iter().cloned().fold(f64::INFINITY, f64::min);
+    let hi = ds.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    assert!(lo < hi, "the synthetic tape has rungs of different depth");
+    let thr = (lo + hi) / 2.0;
+    let res = run(&["g2:10:none:none".to_string(), format!("g2:10:none:d{thr}")]);
     let (all, gated) = (&res[0].1, &res[1].1);
     assert!(all.fills.len() > gated.fills.len());
     assert!(!gated.fills.is_empty());
     for f in &gated.fills {
-        assert!(f.sd * (f.centre - f.p_in) <= 1.0 * f.unit + 1e-9);
+        assert!(depth(f) <= thr + 1e-9);
     }
     assert!(
-        all.fills
-            .iter()
-            .any(|f| f.sd * (f.centre - f.p_in) > 1.0 * f.unit),
+        all.fills.iter().any(|f| depth(f) > thr),
         "the ungated cell has a deeper rung"
     );
 }
@@ -774,7 +789,12 @@ fn the_depth_gate_refuses_deep_rungs() {
 #[test]
 fn realised_metrics_by_hand() {
     // (t_in, t_out, net bps): money = 500 x bps / 1e4
-    let f = [(0, 100, 10.0), (50, 100, -30.0), (60, 200, 20.0), (100, 150, 5.0)];
+    let f = [
+        (0, 100, 10.0),
+        (50, 100, -30.0),
+        (60, 200, 20.0),
+        (100, 150, 5.0),
+    ];
     let r = realised(&f);
     assert_eq!(r.trades, 4);
     assert!((r.net_usd - 0.25).abs() < 1e-12);
@@ -790,7 +810,9 @@ fn realised_metrics_by_hand() {
 fn streaming_series_equal_the_walker() {
     let mut s: u64 = 99;
     let mut rnd = |m: u64| -> u64 {
-        s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (s >> 33) % m
     };
     let ms0 = 1_000_000i64;
@@ -813,9 +835,19 @@ fn streaming_series_equal_the_walker() {
     let mut fills: Vec<(usize, usize, usize, f64, f64, f64)> = Vec::new();
     for w in 0..2usize {
         let (t, p) = &tapes[w];
-        let first = if w == 0 { 0 } else { t.partition_point(|&x| x < d_b) };
-        let last = if w == 0 { t.partition_point(|&x| x < d_b) } else { t.len() - 40 };
-        let mut ies: Vec<usize> = (0..30).map(|_| first + rnd((last - first) as u64) as usize).collect();
+        let first = if w == 0 {
+            0
+        } else {
+            t.partition_point(|&x| x < d_b)
+        };
+        let last = if w == 0 {
+            t.partition_point(|&x| x < d_b)
+        } else {
+            t.len() - 40
+        };
+        let mut ies: Vec<usize> = (0..30)
+            .map(|_| first + rnd((last - first) as u64) as usize)
+            .collect();
         ies.sort_unstable();
         for ie in ies {
             let kx = (ie + 1 + rnd(2_500) as usize).min(t.len() - 1);
@@ -847,7 +879,8 @@ fn streaming_series_equal_the_walker() {
         lo = lo.min(l);
         hi = hi.max(h);
     }
-    let (mut cs, mut pk_m, mut bt_m, mut pk_r, mut bt_r, mut minu) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let (mut cs, mut pk_m, mut bt_m, mut pk_r, mut bt_r, mut minu) =
+        (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
     for i in lo..=hi + 1 {
         cs += ser_s[i];
         let v = cs + ser_u[i];
@@ -857,7 +890,10 @@ fn streaming_series_equal_the_walker() {
         bt_r = bt_r.max(pk_r - cs);
         minu = minu.min(ser_u[i]);
     }
-    assert!(nm_all > 1_000 && bt_m > 0.0 && bt_r > 0.0, "the case must have marks and falls");
+    assert!(
+        nm_all > 1_000 && bt_m > 0.0 && bt_r > 0.0,
+        "the case must have marks and falls"
+    );
     // the streaming series: window A, finalise before the second of d_b, window B
     let mut acc = SeriesAcc::new();
     for w in 0..2usize {

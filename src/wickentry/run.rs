@@ -352,7 +352,11 @@ pub fn run_phase(
         let gs_pct: Vec<f64>;
         let (dfloor, gs_s, dmaxv): (f64, &[f64], f64) = match base {
             Base::G2(cell) => {
-                let dmaxv = if let Gate::Depth(v) = cell.gate { v } else { 0.0 };
+                let dmaxv = if let Gate::Depth(v) = cell.gate {
+                    v
+                } else {
+                    0.0
+                };
                 match cell.floor {
                     Floor::P15 => (dfl, &sg[..], dmaxv),
                     Floor::None => (0.0, &sg[..], dmaxv),
