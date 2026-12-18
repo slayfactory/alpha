@@ -2,7 +2,7 @@
 
 use super::io::read_nullin;
 use super::metrics::{book_dd, coin_metrics, max_concurrent, Fill};
-use super::nullstat::{null_draws, summarise, CoinTable, Mode, Ref};
+use super::nullstat::{null_draws, null_draws_queue, summarise, CoinTable, DrawTask, Mode, Ref};
 use super::rng::{seed_sequence_state, Pcg64};
 use super::run::{run_jobs, run_metrics};
 use super::stats::{np_sum, percentile};
@@ -193,6 +193,40 @@ fn reference_stat_equals_python() {
 }
 
 #[test]
+fn flat_queue_draws_do_not_depend_on_chunk_threads_or_task_mix() {
+    let (v, coins) = fixture();
+    let mut r = Ref::new(&v, &coins).unwrap();
+    r.set_excl(Some("UAIUSDT"));
+    let one = null_draws(&r, 0.3, Mode::Episode, 40, 7, 1);
+    let one_fill = null_draws(&r, 0.45, Mode::Fill, 40, 7, 1);
+    let tasks = [
+        DrawTask {
+            r: &r,
+            q: 0.3,
+            mode: Mode::Episode,
+        },
+        DrawTask {
+            r: &r,
+            q: 0.45,
+            mode: Mode::Fill,
+        },
+        DrawTask {
+            r: &r,
+            q: 0.3,
+            mode: Mode::Episode,
+        },
+    ];
+    for (threads, chunk) in [(1, 125), (1, 3), (4, 7), (8, 1), (3, 40), (5, 13)] {
+        let o = null_draws_queue(&tasks, 40, 7, threads, chunk);
+        assert_eq!(o.len(), 3);
+        assert_eq!(o[0], one, "episode set, {threads} threads, chunk {chunk}");
+        assert_eq!(o[1], one_fill, "fill set, {threads} threads, chunk {chunk}");
+        assert_eq!(o[2], one, "repeated set, {threads} threads, chunk {chunk}");
+    }
+    assert!(null_draws_queue(&[], 40, 7, 4, 7).is_empty());
+}
+
+#[test]
 fn null_draws_equal_python_and_do_not_depend_on_threads() {
     let (v, coins) = fixture();
     let mut r = Ref::new(&v, &coins).unwrap();
@@ -362,7 +396,7 @@ fn share_eq(d: &[[f64; 8]], j: usize, v: f64) -> f64 {
 #[test]
 fn money_matched_q_and_verdict_flags() {
     // a three-cell run: the base (every fill), a cell with the losing half of the fills left out, the same cell as a different list for the guard
-    let (v, coins) = fixture();
+    let (v, _coins) = fixture();
     let dir = std::env::temp_dir().join(format!("wicknull-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut fills: Vec<f64> = Vec::new();

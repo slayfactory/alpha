@@ -97,13 +97,19 @@ fn main() -> Result<()> {
             let js = read_jobs(&jobs)?;
             let read_s = t.elapsed().as_secs_f64();
             let o = run_jobs(&run, &js, ndraw, seed, threads)?;
+            let compute_s = t.elapsed().as_secs_f64();
             write_null_out(&o, &out)?;
             eprintln!(
-                "{{\"stage\":\"null\",\"jobs\":{},\"ndraw\":{},\"threads\":{},\"read_s\":{:.2},\"wall_s\":{:.2}}}",
+                "{{\"stage\":\"null\",\"jobs\":{},\"sets\":{},\"ndraw\":{},\"draws\":{},\"threads\":{},\"read_s\":{:.2},\"plan_s\":{:.2},\"draw_s\":{:.2},\"compute_wall_s\":{:.2},\"wall_s\":{:.2}}}",
                 js.len(),
+                o.n_sets,
                 ndraw,
+                o.n_sets * ndraw,
                 threads,
                 read_s,
+                o.plan_s,
+                o.draw_s,
+                compute_s,
                 t.elapsed().as_secs_f64()
             );
         }

@@ -12,14 +12,15 @@
 use super::io::{ff, write_tsv, JobSpec, Run};
 use super::metrics::{book_dd, coin_metrics, episode_spans, Fill, Metrics};
 use super::nullstat::{
-    null_draws, summarise, CoinTable, Mode, NullStat, Ref, J_BOOK, J_DD_EX, J_EPS_EX, J_MONEY,
-    J_W10_EX, STAT,
+    null_draws_queue, summarise, CoinTable, DrawTask, Mode, NullStat, Ref, CHUNK, J_BOOK, J_DD_EX,
+    J_EPS_EX, J_MONEY, J_W10_EX, STAT,
 };
 use super::stats::np_sum;
 use super::POS;
 use anyhow::{bail, Result};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
+use std::time::Instant;
 
 /// A row of the per-coin table on the coin's one capital (`wick_p1r2_agg.per_coin_table`): the %-columns that scale with the capital are rescaled exactly from the coin's own-capital metrics.
 pub struct CoinRow {
@@ -382,6 +383,11 @@ pub struct NullOut {
     pub null_rows: Vec<Vec<String>>,
     pub verdict_rows: Vec<Vec<String>>,
     pub k_rows: Vec<Vec<String>>,
+    /// the distinct null sets drawn
+    pub n_sets: usize,
+    /// seconds of the plan (references, q, the observed rows) and of the draws
+    pub plan_s: f64,
+    pub draw_s: f64,
 }
 
 type RefKey = (usize, Option<String>);
@@ -404,6 +410,21 @@ fn ensure_ref(
     Ok(())
 }
 
+/// A job after the plan: the observed row, q, the null sets of its modes (an index into the queue's tasks, `None` where q is NaN).
+struct Planned {
+    job: usize,
+    excl_name: String,
+    q: f64,
+    obs: [f64; 8],
+    modes: Vec<(Mode, Option<usize>)>,
+}
+
+enum Item {
+    /// a share-guard job with no null: its row only
+    Skip(Vec<String>),
+    Run(Planned),
+}
+
 pub fn run_jobs(
     run: &Run,
     jobs: &[JobSpec],
@@ -411,17 +432,22 @@ pub fn run_jobs(
     seed: u32,
     threads: usize,
 ) -> Result<NullOut> {
+    let t0 = Instant::now();
     let mut refs: HashMap<RefKey, Ref> = HashMap::new();
-    let mut draws: HashMap<(usize, Option<String>, u64, Mode), Vec<[f64; 8]>> = HashMap::new();
     let mut worst: HashMap<usize, Option<String>> = HashMap::new();
     let mut out = NullOut {
         null_rows: Vec::new(),
         verdict_rows: Vec::new(),
         k_rows: Vec::new(),
+        n_sets: 0,
+        plan_s: 0.0,
+        draw_s: 0.0,
     };
-    // (cell, ref, excl spec, qkind, mode) -> the number of phases and the sum of each flag
-    let mut kacc: Vec<KAcc> = Vec::new();
-    for j in jobs {
+    // 1. the plan: references, q, the observed row, the distinct null sets (a set = reference x excluded coin x q x mode; the cells of a base-phase share one share-null)
+    let mut items: Vec<Item> = Vec::with_capacity(jobs.len());
+    let mut set_ix: HashMap<(usize, Option<String>, u64, Mode), usize> = HashMap::new();
+    let mut sets: Vec<(RefKey, f64, Mode)> = Vec::new();
+    for (ji, j) in jobs.iter().enumerate() {
         let d_i = run.cell_index(&j.cell)?;
         let r_i = run.cell_index(&j.reference)?;
         let excl: Option<String> = match j.excl.as_str() {
@@ -445,7 +471,7 @@ pub fn run_jobs(
         );
         let mut q = 1.0 - n_q as f64 / n_r.max(1) as f64;
         if j.qkind == "share-guard" && (q <= 1e-12 || n_q == 0) {
-            out.null_rows.push(vec![
+            items.push(Item::Skip(vec![
                 j.phase.clone(),
                 j.cell.clone(),
                 j.reference.clone(),
@@ -459,7 +485,7 @@ pub fn run_jobs(
                 "NaN".into(),
                 "NaN".into(),
                 "NaN".into(),
-            ]);
+            ]));
             continue;
         }
         ensure_ref(&mut refs, run, r_i, &excl)?;
@@ -479,9 +505,57 @@ pub fn run_jobs(
                 f64::NAN
             };
         }
+        let mut modes = Vec::with_capacity(j.modes.len());
         for &mode in &j.modes {
-            let ns: Vec<NullStat> = if q.is_nan() {
-                (0..8)
+            if q.is_nan() {
+                modes.push((mode, None));
+                continue;
+            }
+            let key = (r_i, excl.clone(), q.to_bits(), mode);
+            let ix = *set_ix.entry(key).or_insert_with(|| {
+                sets.push(((r_i, excl.clone()), q, mode));
+                sets.len() - 1
+            });
+            modes.push((mode, Some(ix)));
+        }
+        items.push(Item::Run(Planned {
+            job: ji,
+            excl_name,
+            q,
+            obs,
+            modes,
+        }));
+    }
+    out.plan_s = t0.elapsed().as_secs_f64();
+    // 2. the draws: one flat queue over (null set, draw chunk), the references resident
+    let t1 = Instant::now();
+    let tasks: Vec<DrawTask> = sets
+        .iter()
+        .map(|(rk, q, mode)| DrawTask {
+            r: &refs[rk],
+            q: *q,
+            mode: *mode,
+        })
+        .collect();
+    let draws = null_draws_queue(&tasks, ndraw, seed, threads, CHUNK);
+    out.n_sets = sets.len();
+    out.draw_s = t1.elapsed().as_secs_f64();
+    // 3. the rows, in the order of the jobs
+    // (cell, ref, excl spec, qkind, mode) -> the number of phases and the sum of each flag
+    let mut kacc: Vec<KAcc> = Vec::new();
+    for it in &items {
+        let pl = match it {
+            Item::Skip(row) => {
+                out.null_rows.push(row.clone());
+                continue;
+            }
+            Item::Run(p) => p,
+        };
+        let j = &jobs[pl.job];
+        let (q, obs, excl_name) = (pl.q, &pl.obs, &pl.excl_name);
+        for &(mode, ix) in &pl.modes {
+            let ns: Vec<NullStat> = match ix {
+                None => (0..8)
                     .map(|_| NullStat {
                         obs: f64::NAN,
                         p5: f64::NAN,
@@ -489,14 +563,8 @@ pub fn run_jobs(
                         p95: f64::NAN,
                         share: f64::NAN,
                     })
-                    .collect()
-            } else {
-                let key = (r_i, excl.clone(), q.to_bits(), mode);
-                if !draws.contains_key(&key) {
-                    let r = &refs[&(r_i, excl.clone())];
-                    draws.insert(key.clone(), null_draws(r, q, mode, ndraw, seed, threads));
-                }
-                summarise(&draws[&key], &obs)
+                    .collect(),
+                Some(ix) => summarise(&draws[ix], obs),
             };
             for (k, s) in ns.iter().enumerate() {
                 out.null_rows.push(vec![

@@ -40,10 +40,14 @@ def write_nullin(out, cells, mtm, cap, cap_src):
                 a[:, 2 + j] = d[c].to_numpy(float)
         blocks.append(a)
     np.concatenate(blocks).astype("<f8").tofile(f"{out}/fills.f64")
-    mrows = []
+    mrows, skipped = [], 0
     for ci, nm in enumerate(names):
         for s, v in mtm.get(nm, {}).items():
+            if s not in sid:   # a coin with a stored mark-to-market row and no fill in any cell of the run: it enters no metric
+                skipped += 1
+                continue
             mrows.append([ci, sid[s], v[0], v[1], v[2] if len(v) > 2 else np.nan, 0.0, 0.0])
+    print(f"m.f64: {len(mrows)} rows, {skipped} rows of coins without fills left out")
     np.array(mrows, dtype="<f8").reshape(-1, 7).tofile(f"{out}/m.f64")
     with open(f"{out}/cells.txt", "w") as f:
         f.write("\n".join(names) + "\n")

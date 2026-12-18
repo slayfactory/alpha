@@ -9,6 +9,7 @@ use super::rng::Pcg64;
 use super::stats::{np_sum, percentile_sorted};
 use super::POS;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub const STAT: [&str; 8] = [
     "largest dd %",
@@ -283,7 +284,100 @@ pub struct Scratch {
     masked: Vec<f64>,
 }
 
-/// `null_draws(ref, q, mode)`: `ndraw` draws of the `STAT` row of the reference thinned at random with probability `q` of refusing; seed as numpy's `default_rng(seed)`; the draws are split over `threads`.
+/// One null set to draw: the reference, the probability `q` of refusing, the mode.
+pub struct DrawTask<'a> {
+    pub r: &'a Ref,
+    pub q: f64,
+    pub mode: Mode,
+}
+
+/// Draws per queue item (one stream place per item: `advance(start x size)`), so a null set of 1 000 draws is 8 items and a thread never waits for a whole set.
+pub const CHUNK: usize = 125;
+
+/// The flat work queue (TK-1125, speed convention В-324 / `src/breakout/grid`): every (null set, draw chunk) of all the tasks is one item of one atomic counter; `threads` workers on the resident references pull items until the queue is empty. A chunk starts at its own place of the stream, so the draws are the numbers of numpy's `rng.random(size)` per draw whatever the chunk size and the thread count. Returns the `ndraw` draws of every task, in the order of the tasks. No allocation per draw (buffers per worker, one result buffer per chunk).
+pub fn null_draws_queue(
+    tasks: &[DrawTask],
+    ndraw: usize,
+    seed: u32,
+    threads: usize,
+    chunk: usize,
+) -> Vec<Vec<[f64; 8]>> {
+    let chunk = chunk.max(1);
+    let per = ndraw.div_ceil(chunk);
+    let total = tasks.len() * per;
+    let (mut max_n, mut max_e) = (0usize, 0usize);
+    for t in tasks {
+        max_n = max_n.max(t.r.n);
+        max_e = max_e.max(t.r.n_epi);
+    }
+    let base = Pcg64::new(seed);
+    let next = AtomicUsize::new(0);
+    let nt = threads.clamp(1, total.max(1));
+    let work = || {
+        let mut sc = Scratch::default();
+        let mut keep = vec![0.0f64; max_n];
+        let mut ke = vec![0.0f64; max_e];
+        let mut done: Vec<(usize, Vec<[f64; 8]>)> = Vec::new();
+        loop {
+            let g = next.fetch_add(1, Ordering::Relaxed);
+            if g >= total {
+                break;
+            }
+            let (ti, ci) = (g / per, g % per);
+            let t = &tasks[ti];
+            let size = match t.mode {
+                Mode::Episode => t.r.n_epi,
+                Mode::Fill => t.r.n,
+            };
+            let (lo, hi) = (ci * chunk, ((ci + 1) * chunk).min(ndraw));
+            let mut rng = base.clone();
+            rng.advance(lo as u64 * size as u64);
+            let mut res = vec![[0.0f64; 8]; hi - lo];
+            for slot in res.iter_mut() {
+                let keep = &mut keep[..t.r.n];
+                match t.mode {
+                    Mode::Episode => {
+                        let ke = &mut ke[..t.r.n_epi];
+                        for k in ke.iter_mut() {
+                            *k = f64::from(rng.next_f64() >= t.q);
+                        }
+                        for i in 0..t.r.n {
+                            keep[i] = ke[t.r.epi[i] as usize];
+                        }
+                    }
+                    Mode::Fill => {
+                        for k in keep.iter_mut() {
+                            *k = f64::from(rng.next_f64() >= t.q);
+                        }
+                    }
+                }
+                *slot = t.r.stat(keep, &mut sc);
+            }
+            done.push((g, res));
+        }
+        done
+    };
+    let mut parts: Vec<(usize, Vec<[f64; 8]>)> = if nt == 1 {
+        work()
+    } else {
+        std::thread::scope(|s| {
+            let hs: Vec<_> = (0..nt).map(|_| s.spawn(&work)).collect();
+            hs.into_iter()
+                .flat_map(|h| h.join().expect("a null worker panicked"))
+                .collect()
+        })
+    };
+    parts.sort_unstable_by_key(|p| p.0);
+    let mut out: Vec<Vec<[f64; 8]>> = (0..tasks.len())
+        .map(|_| Vec::with_capacity(ndraw))
+        .collect();
+    for (g, res) in parts {
+        out[g / per].extend(res);
+    }
+    out
+}
+
+/// `null_draws(ref, q, mode)`: `ndraw` draws of the `STAT` row of the reference thinned at random with probability `q` of refusing; seed as numpy's `default_rng(seed)`; one null set through the queue.
 pub fn null_draws(
     r: &Ref,
     q: f64,
@@ -292,44 +386,9 @@ pub fn null_draws(
     seed: u32,
     threads: usize,
 ) -> Vec<[f64; 8]> {
-    let size = match mode {
-        Mode::Episode => r.n_epi,
-        Mode::Fill => r.n,
-    };
-    let mut out = vec![[0.0f64; 8]; ndraw];
-    let nt = threads.clamp(1, ndraw.max(1));
-    let chunk = ndraw.div_ceil(nt).max(1);
-    let base = Pcg64::new(seed);
-    std::thread::scope(|s| {
-        for (ti, part) in out.chunks_mut(chunk).enumerate() {
-            let mut rng = base.clone();
-            rng.advance((ti * chunk) as u64 * size as u64);
-            s.spawn(move || {
-                let mut sc = Scratch::default();
-                let mut keep = vec![0.0f64; r.n];
-                let mut ke = vec![0.0f64; r.n_epi];
-                for slot in part.iter_mut() {
-                    match mode {
-                        Mode::Episode => {
-                            for k in ke.iter_mut() {
-                                *k = f64::from(rng.next_f64() >= q);
-                            }
-                            for i in 0..r.n {
-                                keep[i] = ke[r.epi[i] as usize];
-                            }
-                        }
-                        Mode::Fill => {
-                            for k in keep.iter_mut() {
-                                *k = f64::from(rng.next_f64() >= q);
-                            }
-                        }
-                    }
-                    *slot = r.stat(&keep, &mut sc);
-                }
-            });
-        }
-    });
-    out
+    null_draws_queue(&[DrawTask { r, q, mode }], ndraw, seed, threads, CHUNK)
+        .pop()
+        .unwrap_or_default()
 }
 
 /// One row of the null table: the observed value against the draws of one statistic.
