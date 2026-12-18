@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
-import {ints, money, num} from '@/lib/fmt';
+import {ints, money, num, trDT} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
 
 // TK-1125 (В-340, В-337, В-334): по каждой монете слоя — эквити (нарастающий чистый результат монеты в % её капитала, ступень на каждом выходе) и таблица метрик в % капитала, доллары последним столбцом.
@@ -50,22 +50,37 @@ function cols(beside: string, byBeside: Map<string, Coin>): Col[] {
   ];
 }
 
+// ticks of the % axis: 0, the minimum and the maximum of the curve, plus 2–3 even ones (a step of 1, 2 or 5 × 10^k) that stay clear of those by 9 % of the span
+function yTicks(lo: number, hi: number): {v: number[]; d: number} {
+  const sp = hi - lo || 1, raw = sp / 3, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  const all = [0, lo, hi];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) all.push(Math.round(v / st) * st);
+  const keep: number[] = [];
+  for (const v of all) if (keep.every(k => Math.abs(k - v) > sp * 0.09)) keep.push(v);
+  return {v: keep.sort((x, y) => x - y), d: st >= 5 ? 0 : st >= 0.5 ? 1 : 2};
+}
+
 function Curve({c, b, days, dark, shown, beside}: {c: Coin | undefined; b: Coin | undefined; days: number; dark: boolean; shown: string; beside: string}) {
-  const W = 236, H = 104, L = 30, R = 4, T = 6, B = 14;
+  const W = 340, H = 196, L = 50, R = 8, T = 8, B = 20;
   const st = (x: Coin | undefined): [number, number][] => { if (!x || !x.n || !x.t || !x.y) return []; const p: [number, number][] = [[0, 0]]; let last = 0; x.t.forEach((t, i) => { const d = Math.max(0, (t - ms0Of.v) / DAY), y = x.y![i]; p.push([d, last], [d, y]); last = y; }); p.push([days, last]); return p; };
   const pa = st(c), pb = st(b), all = [...pa, ...pb];
   const lo = Math.min(0, ...all.map(p => p[1])), hi = Math.max(0, ...all.map(p => p[1])), sp = hi - lo || 1;
   const X = (d: number) => L + d / days * (W - L - R), Y = (v: number) => T + (hi - v) / sp * (H - T - B);
   const poly = (p: [number, number][]) => p.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ');
-  const gc = dark ? '#334155' : '#e2e8f0', tc = dark ? '#94a3b8' : '#64748b';
+  const gc = dark ? '#334155' : '#e2e8f0', tc = dark ? '#94a3b8' : '#64748b', own = dark ? '#60a5fa' : '#2563eb', bg = dark ? '#0f172a' : '#ffffff';
+  const yt = yTicks(lo, hi), xt: number[] = [];
+  for (let d = 0; d <= days + 1e-9; d += 5) xt.push(d);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`эквити ${c?.sym ?? b?.sym}`}>
-      <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} stroke={tc} strokeWidth="0.6" />
-      {[lo, hi].map((v, i) => <g key={i}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke={gc} strokeWidth="0.5" /><text x={L - 3} y={Y(v) + 3} textAnchor="end" fontSize="8" fill={tc}>{num(v, Math.abs(v) < 10 ? 1 : 0)}</text></g>)}
-      {[0, 10, 20, 30].filter(d => d <= days).map(d => <text key={d} x={X(d)} y={H - 3} textAnchor="middle" fontSize="8" fill={tc}>{d}</text>)}
-      {pb.length ? <polyline points={poly(pb)} fill="none" stroke={dark ? '#9ca3af' : '#6b7280'} strokeWidth="1.1" strokeDasharray="3 2" /> : null}
-      {pa.length ? <polyline points={poly(pa)} fill="none" stroke={dark ? '#60a5fa' : '#2563eb'} strokeWidth="1.4" /> : null}
-      {!pa.length && !pb.length ? <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="10" fill={tc}>нет сделок</text> : null}
+      {yt.v.map((v, i) => <g key={i}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? tc : gc} strokeWidth={v === 0 ? 0.8 : 0.6} /><text x={L - 4} y={Y(v) + 3.5} textAnchor="end" fontSize="11" fill={tc}>{`${num(v, yt.d)} %`}</text></g>)}
+      <line x1={L} x2={L} y1={T} y2={H - B} stroke={gc} strokeWidth="0.6" />
+      {xt.map(d => <g key={d}><line x1={X(d)} x2={X(d)} y1={H - B} y2={H - B + 3} stroke={tc} strokeWidth="0.6" /><text x={X(d)} y={H - 4} textAnchor="middle" fontSize="11" fill={tc}>{d}</text></g>)}
+      <text x={L - 4} y={H - 4} textAnchor="end" fontSize="11" fill={tc}>дни</text>
+      {pb.length ? <polyline points={poly(pb)} fill="none" stroke={dark ? '#9ca3af' : '#6b7280'} strokeWidth="1.3" strokeDasharray="4 3" /> : null}
+      {pa.length ? <polyline points={poly(pa)} fill="none" stroke={own} strokeWidth="1.8" /> : null}
+      {c && c.n && c.t && c.y ? c.t.map((t, i) => { const y = c.y![i], step = y - (i ? c.y![i - 1] : 0), cx = X(Math.max(0, (t - ms0Of.v) / DAY)), cy = Y(y); return (
+        <g key={i}><title>{`${trDT(t)} · ${num(step, 2, true)} % капитала монеты · накопленно ${num(y, 2, true)} %`}</title><circle cx={cx} cy={cy} r="6" fill="transparent" /><circle cx={cx} cy={cy} r="2.6" fill={own} stroke={bg} strokeWidth="0.9" /></g>); }) : null}
+      {!pa.length && !pb.length ? <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="12" fill={tc}>нет сделок</text> : null}
       <title>{`${shown}: ${c && c.n ? num(c.net_pct ?? null, 2, true) + ' %' : 'нет сделок'} · ${beside}: ${b && b.n ? num(b.net_pct ?? null, 2, true) + ' %' : 'нет сделок'}`}</title>
     </svg>
   );
@@ -106,11 +121,19 @@ export function CoinEquity({tbase, v, eq, dark}: {tbase: string; v: number; eq: 
           {doc.parts.map(x => <Button key={x.label} size="sm" variant={x.label === part ? 'default' : 'outline'} data-part={x.label} onClick={() => setPart(x.label)}>{x.label}</Button>)}
         </div>
         <div className="mb-1 text-xs text-muted-foreground">Эквити: нарастающий чистый результат монеты, % её капитала (макс. одновременных позиций × 500 $), ось X — дни месяца; ступень на каждом выходе; у каждой монеты своя шкала Y. Монеты по алфавиту, без рейтинга и без средних.</div>
-        <div id="tr-eq-grid" className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-3 gap-y-2">
-          {order.map(c => <div key={c.sym} data-sym={c.sym} className="rounded border border-border p-1">
-            <div className="flex items-baseline justify-between px-1 text-[11.5px]"><b>{c.sym.replace('USDT', '')}</b><span className="text-muted-foreground">{`${ints(Math.round(c.cap))} $`}</span></div>
+        <div id="tr-eq-legend" className="mb-2 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground" title={`S = ${eq.beside}: ячейка-хозяин (та же монета, те же окна)`}>
+          <svg width="30" height="8" aria-hidden="true"><line x1="0" x2="30" y1="4" y2="4" stroke={dark ? '#60a5fa' : '#2563eb'} strokeWidth="2" /></svg>
+          <span>сплошная — {eq.cell},</span>
+          <svg width="30" height="8" aria-hidden="true" className="ml-2"><line x1="0" x2="30" y1="4" y2="4" stroke={dark ? '#9ca3af' : '#6b7280'} strokeWidth="1.5" strokeDasharray="4 3" /></svg>
+          <span>пунктир — {BESIDE_NAME(eq.beside)} (та же монета), </span>
+          <svg width="10" height="10" aria-hidden="true" className="ml-2"><circle cx="5" cy="5" r="2.6" fill={dark ? '#60a5fa' : '#2563eb'} /></svg>
+          <span>точка — выход сделки</span>
+        </div>
+        <div id="tr-eq-grid" className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
+          {order.map(c => <div key={c.sym} data-sym={c.sym} className="rounded border border-border p-2">
+            <div className="flex items-baseline justify-between gap-2 px-1 text-sm"><span><b>{c.sym.replace('USDT', '')}</b> <span className="text-xs text-muted-foreground">{`${ints(c.n)} ${c.n % 10 === 1 && c.n % 100 !== 11 ? 'сделка' : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? 'сделки' : 'сделок'}`}</span></span><span className="text-xs text-muted-foreground" title="Капитал монеты: наибольшее число позиций, открытых одновременно, × 500 $">{`капитал ${ints(Math.round(c.cap))} $`}</span></div>
             <Curve c={c} b={bymap.get(c.sym)} days={days} dark={dark} shown={eq.cell} beside={eq.beside} />
-            <div className="flex justify-between px-1 text-[11px]"><span className={cls(c.net_pct)}>{c.n ? `${num(c.net_pct ?? null, 2, true)} %` : '—'}</span><span className="text-muted-foreground">{bymap.get(c.sym)?.n ? `${BESIDE_NAME(eq.beside)} ${num(bymap.get(c.sym)?.net_pct ?? null, 2, true)} %` : ''}</span></div>
+            <div className="flex justify-between px-1 text-xs"><span className={cls(c.net_pct)}>{c.n ? `${num(c.net_pct ?? null, 2, true)} %` : '—'}</span><span className="text-muted-foreground">{bymap.get(c.sym)?.n ? `${BESIDE_NAME(eq.beside)} ${num(bymap.get(c.sym)?.net_pct ?? null, 2, true)} %` : ''}</span></div>
           </div>)}
         </div>
         <div className="mt-4 overflow-x-auto">
