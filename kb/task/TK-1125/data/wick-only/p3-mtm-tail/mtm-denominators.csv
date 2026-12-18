@@ -1,0 +1,4 @@
+base,"realised, one capital (the spec)","realised, own capital","floating lower bound (single worst fill), one capital","floating upper bound (stack at one print), one capital","MTM at 1-s marks, one capital","MTM at 1-s marks, own capital","MTM at 1-s marks, without UAI, one capital"
+E1,53.6 (UAI),53.6 (UAI),54.3 (UAI),57.6 (UAI),57.5 (UAI),57.5 (UAI),26.3 (Q)
+R2,17.6 (PTB),24.2 (UAI),19.3 (PTB),23.3 (AGT),21.8 (PTB),26.1 (UAI),21.8 (PTB)
+R0G,13.7 (LYN),13.7 (LYN),14.3 (Q),21.6 (AGT),19.9 (AGT),23.8 (AGT),19.9 (AGT)

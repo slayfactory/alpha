@@ -1,0 +1,87 @@
+1125-p3r3.service - [systemd-run] /usr/bin/bash /data/tk1125/code-p3/run_p3_r3.sh.
+k (most recent call last):
+/data/tk1125/code-p3/wick_p3.py", line 24, in <module>
+rt wick_r3 as wr
+/data/tk1125/code-p3/wick_r3.py", line 24, in <module>
+rt wick_r3_kernel as rk
+tFoundError: No module named 'wick_r3_kernel'
+3.service: Main process exited, code=exited, status=1/FAILURE
+3.service: Failed with result 'exit-code'.
+3.service: Consumed 2.074s CPU time, 77.2M memory peak.
+1125-p3r3.service - [systemd-run] /usr/bin/bash /data/tk1125/code-p3/run_p3_r3.sh.
+ grid, latency 4.0 ms; windows 1835 on 71 coins; cells ['nogate-capnone-reoff', 'gate0.33-capnone-reoff']; series 3024000 s per coin and cell
+GTUSDT: windows 172, fills 160, 57 s
+INUSDT: windows 134, fills 266, 57 s
+AIUSDT: windows 117, fills 118, 69 s
+DOLUSDT: windows 87, fills 631, 93 s
+USDT: windows 119, fills 410, 111 s
+KEUSDT: windows 86, fills 109, 129 s
+ULLAUSDT: windows 71, fills 194, 131 s
+TCUSDT: windows 60, fills 34, 137 s
+VAAUSDT: windows 45, fills 74, 149 s
+BRUSDT: windows 55, fills 12, 153 s
+JCTUSDT: windows 45, fills 32, 155 s
+ONUSDT: windows 36, fills 26, 160 s
+ESPORTSUSDT: windows 43, fills 13, 161 s
+ARCUSDT: windows 36, fills 26, 164 s
+LYNUSDT: windows 35, fills 68, 164 s
+PARTIUSDT: windows 34, fills 76, 167 s
+INITUSDT: windows 32, fills 32, 168 s
+APRUSDT: windows 27, fills 4, 171 s
+IRYSUSDT: windows 26, fills 31, 182 s
+TAUSDT: windows 26, fills 66, 185 s
+PTBUSDT: windows 24, fills 58, 188 s
+ARIAUSDT: windows 24, fills 156, 197 s
+BLUAIUSDT: windows 21, fills 21, 203 s
+SIRENUSDT: windows 27, fills 82, 203 s
+SOPHUSDT: windows 21, fills 0, 205 s
+XNYUSDT: windows 21, fills 16, 205 s
+PLAYUSDT: windows 19, fills 0, 213 s
+BTRUSDT: windows 19, fills 120, 214 s
+HOTUSDT: windows 16, fills 34, 215 s
+LIGHTUSDT: windows 17, fills 4, 217 s
+FOLKSUSDT: windows 15, fills 18, 220 s
+PROMUSDT: windows 14, fills 10, 222 s
+BEATUSDT: windows 15, fills 0, 226 s
+ONEUSDT: windows 13, fills 3, 226 s
+XANUSDT: windows 13, fills 31, 228 s
+TRUTHUSDT: windows 13, fills 39, 229 s
+BLESSUSDT: windows 12, fills 6, 230 s
+DODOXUSDT: windows 12, fills 52, 232 s
+EPICUSDT: windows 12, fills 42, 232 s
+HANAUSDT: windows 12, fills 5, 233 s
+ICNTUSDT: windows 12, fills 26, 234 s
+KOMAUSDT: windows 12, fills 38, 238 s
+ZEREBROUSDT: windows 12, fills 2, 239 s
+1000RATSUSDT: windows 10, fills 20, 240 s
+DUSKUSDT: windows 10, fills 0, 240 s
+THEUSDT: windows 10, fills 70, 241 s
+CYBERUSDT: windows 9, fills 59, 242 s
+TSTUSDT: windows 10, fills 4, 243 s
+MITOUSDT: windows 8, fills 2, 243 s
+AVAUSDT: windows 8, fills 0, 244 s
+HAEDALUSDT: windows 8, fills 4, 244 s
+TAGUSDT: windows 8, fills 8, 245 s
+NILUSDT: windows 8, fills 2, 245 s
+HMSTRUSDT: windows 7, fills 0, 246 s
+ERAUSDT: windows 7, fills 2, 246 s
+AIOTUSDT: windows 6, fills 0, 249 s
+SOLVUSDT: windows 6, fills 0, 250 s
+TLMUSDT: windows 5, fills 2, 251 s
+VELVETUSDT: windows 5, fills 0, 266 s
+ACTUSDT: windows 4, fills 0, 267 s
+CROSSUSDT: windows 4, fills 11, 268 s
+GUSDT: windows 4, fills 2, 269 s
+MOVRUSDT: windows 3, fills 10, 272 s
+TOWNSUSDT: windows 3, fills 8, 273 s
+ZILUSDT: windows 3, fills 0, 273 s
+4USDT: windows 2, fills 2, 276 s
+LABUSDT: windows 6, fills 0, 278 s
+BUSDT: windows 2, fills 0, 278 s
+NOMUSDT: windows 2, fills 0, 281 s
+XPINUSDT: windows 2, fills 8, 282 s
+CLOUSDT: windows 2, fills 0, 282 s
+ck grid, cells 2, coins 71, windows 1835, fills 3359, decoder fallbacks 0, wall 282 s
+ p3 285 s
+3.service: Deactivated successfully.
+3.service: Consumed 9min 25.474s CPU time, 7.4G memory peak.

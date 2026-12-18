@@ -41,6 +41,7 @@ CLOCK = os.environ.get("R2_CLOCK", "grid")
 TAU = float(os.environ.get("R2_TAU", "5"))
 HOLD = float(os.environ.get("R2_H", "8"))
 SHP = ((5, 30), (10, 60), (20, 120))                         # the approach share windows (s), q = 0 / 1 / 2
+MTM_HOOK = None                                              # TK-1125 P3: a callable (cell k, tape t, p, the window's candidate rows) set by `wick_p3.py`; None = off (the R2 run is unchanged)
 FCOLS = ("cfg", "coin", "D", "src", "sd", "rung", "t_in", "p_in", "t_out", "p_out", "how", "net", "mfe", "mae", "level", "centre", "sigma", "unit", "depth_pct", "depth_v", "sh_5_30", "sh_10_60", "sh_20_120", "nmsg", "nmsg_1s", "t_place")
 WCOLS = ("cfg", "coin", "D", "wend", "src", "status", "n_orders", "floor_sig", "n_fills", "n_rej_price", "n_rej_target")
 # status: 0 ran, 1 tape missing, 2 tape short, 4 fewer than MINKNOWN earlier wicks, 5 no armed second / no placement
@@ -183,6 +184,8 @@ def grid_job(sym, coin, A, ev, rank_c, wins):
             if nc == 0:
                 continue
             cw = cand[:nc]
+            if MTM_HOOK is not None:
+                MTM_HOOK(k, t, p, cw)
             sec = cw[:, 10].astype(np.int64)
             sdv = cw[:, 1]
             d_ = sdv * (cw[:, 6] - cw[:, 4])

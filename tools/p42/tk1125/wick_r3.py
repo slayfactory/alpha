@@ -58,6 +58,7 @@ def parse_cells(s):
 
 
 CELLS = parse_cells(os.environ.get("R3_CELLS", ""))
+MTM_HOOK = None                                              # TK-1125 P3: a callable (cell k, tape t, p, the window's fill rows) set by `wick_p3.py`; None = off (the R3 run is unchanged)
 
 
 def cell_name(c):
@@ -129,11 +130,14 @@ def coin_job(job):
                 raise RuntimeError(f"fill buffer overflow {nc}")
             Wr.append([k, coin, D, wend, src, 0, int(act.sum()), dfl, int(nc), int(nrej[0]), int(nrej[1]), int(nrej[2]), int(nrej[3])])
             if nc:
+                if MTM_HOOK is not None:
+                    MTM_HOOK(k, t, p, out[:nc])
                 F.append(np.column_stack([np.full(nc, k), np.full(nc, coin), np.full(nc, D), np.full(nc, src), out[:nc]]))
     return sym, F, np.array(Wr, dtype=np.float64).reshape(-1, len(WCOLS)), tape.fallback
 
 
-def stage_run(attrs_path, events_path, watch_path, srcd, outd, nproc=6):
+def build_jobs(attrs_path, events_path, watch_path, srcd):
+    """The coin jobs of the month (the same windows as E1): -> (jobs, asyms)."""
     M, asyms, df, rank, widx = lv.build_ctx(attrs_path, events_path, watch_path)
     fz = np.load(f"{srcd}/frozen.npz")["Wf"]
     sk = np.load(f"{srcd}/skipped.npz")
@@ -157,6 +161,11 @@ def stage_run(attrs_path, events_path, watch_path, srcd, outd, nproc=6):
         w = w[np.argsort(w[:, 1])]
         jobs.append((sym, c, A, ev, rank[:, widx[sym]] if sym in widx else np.zeros(lv.NH, np.int16), w[:, [1, 2, 3, 4]]))
     jobs.sort(key=lambda j: -len(j[5]))
+    return jobs, asyms
+
+
+def stage_run(attrs_path, events_path, watch_path, srcd, outd, nproc=6):
+    jobs, asyms = build_jobs(attrs_path, events_path, watch_path, srcd)
     t0 = time.time()
     Fs, Ws, fb = [], [], 0
     with mp.Pool(nproc) as pool:

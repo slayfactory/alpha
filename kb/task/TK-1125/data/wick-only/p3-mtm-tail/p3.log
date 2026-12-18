@@ -1,0 +1,30 @@
+# Reconciliation of the P3 run against the stored runs (per coin, one capital)
+
+- E1 base (ungated, W10 / p15 / no gate): fills here 1998, stored 1998; coins here 56, stored 56; coins with a different trade count 0, net $ (> 0.02) 0, max dd % (> 0.02) 0
+    fills with an entry outside 14.10 - 14.11 UTC dropped (the stored runs count the month's entries): 2; fills ended at the tape end (how = 3): 0
+- R2 base (W60 / floor 2 % / share >= 0.33 on 5 / 30 s): fills here 1472, stored 1472; coins here 51, stored 51; coins with a different trade count 0, net $ (> 0.02) 0, max dd % (> 0.02) 0
+    fills with an entry outside 14.10 - 14.11 UTC dropped (the stored runs count the month's entries): 2; fills ended at the tape end (how = 3): 0
+- R0 gate cell (W10 / p15 / share >= 0.33 on 10 / 60 s): fills here 1357, stored 1357; coins here 54, stored 54; coins with a different trade count 0, net $ (> 0.02) 0, max dd % (> 0.02) 0
+    fills with an entry outside 14.10 - 14.11 UTC dropped (the stored runs count the month's entries): 2; fills ended at the tape end (how = 3): 0
+
+- E1 control of the R3 engine (cell nogate-capnone-reoff) against the E1 cell of the R2 engine: fills 1998 / 1998; the same (coin, entry time, side, rung, net bps) on both sides: 1998; only R2 engine 0; only R3 engine 0
+
+Realised drawdown, the stored method (fills in exit order) against the same fills as a 1-s series (the exits of one second added before the drawdown is read):
+- E1: coins where the two differ by more than 0.01 $: 10 of 56 [('AGT', 2.35, np.float64(2.21)), ('BLUAI', 0.07, np.float64(0.04)), ('BULLA', 3.94, np.float64(3.93)), ('CROSS', 0.15, np.float64(0.07)), ('FOLKS', 0.08, np.float64(0.03)), ('HOT', 0.01, np.float64(0.0))]
+- R2: coins where the two differ by more than 0.01 $: 10 of 51 [('1000RATS', 0.31, np.float64(0.0)), ('BTR', 0.06, np.float64(0.02)), ('DUSK', 0.21, np.float64(0.09)), ('FOLKS', 0.05, np.float64(0.01)), ('GTC', 0.18, np.float64(0.15)), ('IDOL', 2.74, np.float64(2.72))]
+- R0G: coins where the two differ by more than 0.01 $: 10 of 54 [('BLUAI', 0.07, np.float64(0.03)), ('BTR', 2.53, np.float64(2.53)), ('CROSS', 0.15, np.float64(0.07)), ('FOLKS', 0.08, np.float64(0.03)), ('HOT', 0.01, np.float64(0.0)), ('PTB', 13.62, np.float64(13.43))]
+| base | fills | coins | largest realised dd % (coin) | largest MTM dd % (coin) | 2nd MTM dd % (coin) | 3rd MTM dd % (coin) | coins with MTM dd >= 10 % | coins with MTM dd >= 20 % | coins with realised dd >= 10 % | coins with realised dd >= 20 % | coins with MTM dd above realised by > 2 pp | largest MTM dd without UAI % (coin) | largest realised dd without UAI % (coin) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| E1 | 1998 | 56 | 53.6 (UAI) | 57.5 (UAI) | 26.3 (Q) | 24.7 (LIGHT) | 9 | 4 | 6 | 2 | 23 | 26.3 (Q) | 22.6 (Q) |
+| R2 | 1472 | 51 | 17.6 (PTB) | 21.8 (PTB) | 21.6 (AGT) | 20.4 (IRYS) | 6 | 3 | 3 | 0 | 18 | 21.8 (PTB) | 17.6 (PTB) |
+| R0G | 1357 | 54 | 13.7 (LYN) | 19.9 (AGT) | 17.3 (PTB) | 15.9 (Q) | 5 | 0 | 3 | 0 | 17 | 19.9 (AGT) | 13.7 (LYN) |
+- E1 UAI: MTM dd 57.5 % of 5000 $ (2877 $), peak 02.11 08:55:13, trough 08.11 01:32:46 UTC; open at the trough: 10 fills (10 long / 0 short); the three lowest single marks of the coin: -36.5 %, -36.4 %, -36.3 % of the entry price; largest floating loss of the coin's open fills together -1724 $ at 08.11 01:32:46
+- E1 Q: MTM dd 26.3 % of 4000 $ (1050 $), peak 18.10 00:31:34, trough 27.10 06:37:22 UTC; open at the trough: 6 fills (6 long / 0 short); the three lowest single marks of the coin: -31.7 %, -31.5 %, -29.6 % of the entry price; largest floating loss of the coin's open fills together -796 $ at 27.10 06:37:22
+- R2 PTB: MTM dd 21.8 % of 2500 $ (545 $), peak 22.10 01:40:06, trough 22.10 08:35:27 UTC; open at the trough: 5 fills (5 long / 0 short); the three lowest single marks of the coin: -20.5 %, -19.2 %, -18.7 % of the entry price; largest floating loss of the coin's open fills together -446 $ at 22.10 08:35:27
+- R2 AGT: MTM dd 21.6 % of 3000 $ (649 $), peak 16.10 23:16:11, trough 16.10 23:16:50 UTC; open at the trough: 5 fills (0 long / 5 short); the three lowest single marks of the coin: -26.5 %, -25.9 %, -25.3 % of the entry price; largest floating loss of the coin's open fills together -630 $ at 16.10 23:16:50
+- R0G AGT: MTM dd 19.9 % of 3000 $ (596 $), peak 16.10 23:16:11, trough 16.10 23:16:50 UTC; open at the trough: 5 fills (0 long / 5 short); the three lowest single marks of the coin: -24.7 %, -23.6 %, -23.0 % of the entry price; largest floating loss of the coin's open fills together -580 $ at 16.10 23:16:50
+- R0G PTB: MTM dd 17.3 % of 2500 $ (433 $), peak 21.10 14:38:46, trough 22.10 08:35:27 UTC; open at the trough: 4 fills (4 long / 0 short); the three lowest single marks of the coin: -17.8 %, -16.9 %, -15.1 % of the entry price; largest floating loss of the coin's open fills together -306 $ at 22.10 08:35:27
+
+real	0m0.670s
+user	0m0.000s
+sys	0m0.094s

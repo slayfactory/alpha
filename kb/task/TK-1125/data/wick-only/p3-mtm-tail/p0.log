@@ -1,0 +1,9 @@
+null R2 fill done q=0.263
+null R2 episode done q=0.263
+null R0G fill done q=0.321
+null R0G episode done q=0.321
+done P0
+
+real	0m12.886s
+user	0m0.000s
+sys	0m0.061s

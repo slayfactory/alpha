@@ -1,0 +1,7 @@
+PTBUSDT cfg 1: fills 39, independent MTM dd 545.3336 $, engine row 545.3336 $, difference +0.0000 $
+AGTUSDT cfg 1: fills 253, independent MTM dd 648.6823 $, engine row 648.6823 $, difference +0.0000 $
+IRYSUSDT cfg 1: fills 45, independent MTM dd 408.2306 $, engine row 408.2306 $, difference +0.0000 $
+UAIUSDT cfg 0: fills 83, independent MTM dd 2876.5874 $, engine row 2876.5874 $, difference +0.0000 $
+QUSDT cfg 0: fills 233, independent MTM dd 1050.3865 $, engine row 1050.3865 $, difference +0.0000 $
+AGTUSDT cfg 1: fills 51, independent MTM dd 596.0275 $, engine row 596.0275 $, difference +0.0000 $
+LYNUSDT cfg 1: fills 26, independent MTM dd 389.9080 $, engine row 389.9080 $, difference +0.0000 $
