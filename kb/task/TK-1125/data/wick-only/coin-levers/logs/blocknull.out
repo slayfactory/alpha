@@ -1,0 +1,23 @@
+{"stage":"blocknull-part","label":"r0-ph0","coins":54,"cells":12,"draws":1000,"threads":3,"setup_s":0.76,"null_s":1.284}
+{"stage":"blocknull-part","label":"W10s10-ph0","coins":55,"cells":12,"draws":1000,"threads":3,"setup_s":1.12,"null_s":0.881}
+{"stage":"blocknull-part","label":"r0-ph250","coins":52,"cells":12,"draws":1000,"threads":3,"setup_s":0.65,"null_s":0.618}
+{"stage":"blocknull-part","label":"W10s10-ph250","coins":53,"cells":12,"draws":1000,"threads":3,"setup_s":0.79,"null_s":0.927}
+{"stage":"blocknull-part","label":"r0-ph500","coins":54,"cells":12,"draws":1000,"threads":3,"setup_s":0.68,"null_s":0.651}
+{"stage":"blocknull-part","label":"W10s10-ph500","coins":54,"cells":12,"draws":1000,"threads":3,"setup_s":0.87,"null_s":0.888}
+{"stage":"blocknull-part","label":"r0-ph750","coins":53,"cells":12,"draws":1000,"threads":3,"setup_s":0.75,"null_s":0.766}
+{"stage":"blocknull-part","label":"W10s10-ph750","coins":53,"cells":12,"draws":1000,"threads":3,"setup_s":0.84,"null_s":0.725}
+{"stage":"blocknull-cell","cell":"L1","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":1.243,"part_draws_per_s":6434.5,"draws_per_s_8parts":804.31}
+{"stage":"blocknull-cell","cell":"L2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.993,"part_draws_per_s":8059.9,"draws_per_s_8parts":1007.49}
+{"stage":"blocknull-cell","cell":"L3","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.677,"part_draws_per_s":11822.6,"draws_per_s_8parts":1477.83}
+{"stage":"blocknull-cell","cell":"L4","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.730,"part_draws_per_s":10961.9,"draws_per_s_8parts":1370.23}
+{"stage":"blocknull-cell","cell":"D1","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.641,"part_draws_per_s":12471.9,"draws_per_s_8parts":1558.99}
+{"stage":"blocknull-cell","cell":"D2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.662,"part_draws_per_s":12087.9,"draws_per_s_8parts":1510.99}
+{"stage":"blocknull-cell","cell":"D3","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.342,"part_draws_per_s":23363.6,"draws_per_s_8parts":2920.45}
+{"stage":"blocknull-cell","cell":"D4","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.395,"part_draws_per_s":20243.2,"draws_per_s_8parts":2530.40}
+{"stage":"blocknull-cell","cell":"B1","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.241,"part_draws_per_s":33138.1,"draws_per_s_8parts":4142.27}
+{"stage":"blocknull-cell","cell":"B2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.298,"part_draws_per_s":26858.3,"draws_per_s_8parts":3357.29}
+{"stage":"blocknull-cell","cell":"Q1","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.137,"part_draws_per_s":58214.4,"draws_per_s_8parts":7276.80}
+{"stage":"blocknull-cell","cell":"Q2","parts":8,"draws_per_part":1000,"part_draws":8000,"null_s":0.381,"part_draws_per_s":21019.1,"draws_per_s_8parts":2627.38}
+{"stage":"blocknull-family","cells":12,"unrun":1,"family_sum_run":0.2210,"family_sum":0.2710}
+{"stage":"blocknull-run","cells":12,"parts":8,"draws_per_part":1000,"threads":3,"wall_s":46.78}
+WALL null /data/tk1125/wickwalk/alpha-wick-coin5 blocknull --runs /data/tk1125/wickwalk/coin/runs.tsv --cells /data/tk1125/wickwalk/coin/cells-coin.tsv --base stk-rgk0.25-offw --test L1,L2,L3,L4,D1,D2,D3,D4,B1,B2,Q1,Q2 --unrun 1 --out /data/tk1125/wickwalk/coin/null --seeds 1000 --seed 7 --threads 3 rc=0 47.0 s

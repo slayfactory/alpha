@@ -1,0 +1,9 @@
+{"part": "coin-r3-ph0", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1335, "S_rows": 1335, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r2-ph0", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1497, "S_rows": 1497, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r3-ph250", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1420, "S_rows": 1420, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r2-ph250", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1573, "S_rows": 1573, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r3-ph500", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1432, "S_rows": 1432, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r2-ph500", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1584, "S_rows": 1584, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r3-ph750", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1411, "S_rows": 1411, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+{"part": "coin-r2-ph750", "never_rows_equal": true, "never_m_equal": true, "never_rows": 1553, "S_rows": 1553, "never_pauses": 0, "never_barred": 0, "never_refusals": 0, "never_blocks": 0, "a2_1m_refused": 0, "a2_1m_rows_equal": true}
+CTL PASS
