@@ -74,6 +74,62 @@ def geometry(rund):
     return pd.DataFrame(rows)
 
 
+def ladder_check(rund):
+    """Blind check of the ladder model behind the deepest rung: the fills of ONE burst (same coin, window, decision second, side) rest on the same base, so base = level + sd x j x unit must agree between them up to the tick rounding of the level.
+    Also: at the deepest rung itself the deepest rung IS the fill's level (no estimate)."""
+    import wick_burst as wb
+    lad = np.array(wb.MULT["V"], dtype=np.float64)
+    rows = []
+    for tag, (eng, _) in BASES.items():
+        for ph in PH:
+            pth = f"{rund}/run-{eng}-ph{ph}.npz"
+            if not os.path.exists(pth):
+                continue
+            z = np.load(pth, allow_pickle=True)
+            fc = {str(c): i for i, c in enumerate(z["fcols"])}
+            F = z["F"][z["F"][:, 0] == 0]
+            d = pd.DataFrame({"coin": F[:, fc["coin"]], "D": F[:, fc["D"]], "sec": F[:, fc["sec"]], "sd": F[:, fc["sd"]], "rung": F[:, fc["rung"]], "level": F[:, fc["level"]], "unit": F[:, fc["unit"]]})
+            d["base"] = d.level + d.sd * lad[d.rung.astype(int)] * d.unit
+            g = d.groupby(["coin", "D", "sec", "sd"]).base.agg(["count", "min", "max", "mean"])
+            g = g[g["count"] >= 2]
+            sp = ((g["max"] - g["min"]) / g["mean"] * 1e4).to_numpy()
+            top = d[d.rung == len(lad) - 1]
+            rows.append(dict(base=tag, phase_ms=ph, groups=len(g), spread_bps_median=float(np.median(sp)) if len(sp) else np.nan, spread_bps_p90=float(np.percentile(sp, 90)) if len(sp) else np.nan, spread_bps_max=float(sp.max()) if len(sp) else np.nan, fills_at_the_deepest_rung=len(top)))
+    return pd.DataFrame(rows)
+
+
+RGPAR = {"stk-rgk0.25": (0.25, 0.0), "stk-rgk0.5": (0.5, 0.0), "stk-rgk1": (1.0, 0.0), "stk-rgx0.5": (0.0, 0.5), "stk-rgx1": (0.0, 1.0)}
+
+
+def stop_check(rund):
+    """Blind check of the trigger from the walker's own outputs (not the walker's logic): for a rung cell the stop level of fill j is deep_j - sd x (k x D_j + x / 100 x deep_j), its distance from the entry dist_j (bps of the entry price).
+    (a) every STOPPED stack (how 19 of one coin, window, exit time and side) must contain a fill whose mae (the worst excursion between the arrival of its exit order and its exit, bps before fees) reached -dist_j: the print that triggered was beyond that fill's stop;
+    (b) a fill that was NOT stopped must never have gone beyond its own stop level while open (mae > -dist_j); a violation = a missed trigger."""
+    rows = []
+    for tag, (eng, _) in BASES.items():
+        for ph in PH:
+            pth = f"{rund}/run-{eng}-ph{ph}.npz"
+            if not os.path.exists(pth):
+                continue
+            z = np.load(pth, allow_pickle=True)
+            fc = {str(c): i for i, c in enumerate(z["fcols"])}
+            cfg = [str(x) for x in z["cfgs"]]
+            Gm = z["G"]
+            for nm, (k, x) in RGPAR.items():
+                i = cfg.index(nm)
+                F = z["F"][z["F"][:, 0] == i]
+                assert len(F) == len(Gm) and np.array_equal(F[:, fc["sd"]], Gm[:, 4]) and np.array_equal(F[:, fc["p_in"]], Gm[:, 5]), "fill rows and geometry rows differ in order"
+                sd, pin, deep, Dd = Gm[:, 4], Gm[:, 5], Gm[:, 8], Gm[:, 9]
+                dist = sd * (pin - (deep - sd * (k * Dd + x / 100.0 * deep))) / pin * 1e4
+                mae, how = F[:, fc["mae"]], F[:, fc["how"]]
+                st = how == 19
+                d = pd.DataFrame({"coin": F[:, fc["coin"]], "D": F[:, fc["D"]], "tout": F[:, fc["t_out"]], "sd": sd, "sup": (mae + dist) <= 1e-6, "st": st})
+                gs = d[d.st].groupby(["coin", "D", "tout", "sd"]).sup.any()
+                viol = int(((~st) & ((mae + dist) <= -1e-6) & (how != 3)).sum())
+                rows.append(dict(base=tag, phase_ms=ph, cell=nm, stopped_fills=int(st.sum()), stopped_stacks=len(gs), stacks_with_a_supporting_fill=int(gs.sum()), unstopped_fills_beyond_their_own_stop=viol))
+    return pd.DataFrame(rows)
+
+
 def main(rund, root, out, capcsv, nproc=8):
     import multiprocessing as mp
     os.makedirs(out, exist_ok=True)
@@ -111,6 +167,10 @@ def main(rund, root, out, capcsv, nproc=8):
     REC.to_csv(f"{out}/reconcile-ctrl-live.csv", index=False)
     GEO = geometry(rund)
     GEO.to_csv(f"{out}/geometry.csv", index=False, float_format="%.4f")
+    LC = ladder_check(rund)
+    LC.to_csv(f"{out}/ladder-check.csv", index=False, float_format="%.4f")
+    SC = stop_check(rund)
+    SC.to_csv(f"{out}/stop-check.csv", index=False)
     # the walker reconciles of the run (stored rows of the same name): from the run files
     RR = []
     for tag, (eng, _) in BASES.items():
@@ -164,6 +224,9 @@ def main(rund, root, out, capcsv, nproc=8):
             h["cell"] = h.cell.map(lambda n: f"`{n}`")
             f.write(p4.md(h.sort_values("o"), cols, {}, H) + "\n\n")
         f.write("## 3. The geometry the rung stop is sized from (per fill, the four phases pooled, % of the entry price or of the centre, as named)\n\n" + p4.md(GEO, ["base", "what", "n", "med", "p90", "mx"], {"med": f2, "p90": f2, "mx": f2}, {"what": "quantity", "n": "fills", "med": "median", "p90": "90th percentile", "mx": "max"}) + "\n\n")
+        f.write("## 3b. Blind check of the ladder model: fills of one burst (same coin, window, decision second, side) must give the same base = level + sd x j x unit up to the tick rounding of the level\n\n" + p4.md(LC, ["base", "phase_ms", "groups", "spread_bps_median", "spread_bps_p90", "spread_bps_max", "fills_at_the_deepest_rung"], {"spread_bps_median": f2, "spread_bps_p90": f2, "spread_bps_max": f2},
+                                                                                                                                                                                                                       {"groups": "bursts with >= 2 fills", "spread_bps_median": "spread of the base, bps of the price, median", "spread_bps_p90": "90th percentile", "spread_bps_max": "max", "fills_at_the_deepest_rung": "fills at the deepest rung (deepest = level, exact)"}) + "\n\n")
+        f.write("## 3c. Blind check of the trigger from the walker's own outputs\n\nEvery stopped stack must hold a fill whose worst excursion reached its own stop distance; no unstopped fill may have gone beyond its own stop level while open.\n\n" + p4.md(SC, ["base", "phase_ms", "cell", "stopped_fills", "stopped_stacks", "stacks_with_a_supporting_fill", "unstopped_fills_beyond_their_own_stop"]) + "\n\n")
         f.write("## 4. Reconcile\n\nThe rebuilt `ctrl-live` against the engine's own exits (every parameter 0):\n\n" + p4.md(REC, ["phase_ms", "base", "fills", "t_out_equal", "net_equal"]) + "\n\nThe walker on the rebuilt fills against the STORED rows of the same cell (P5 / P5b runs), by base-phase:\n\n"
                 + p4.md(RR, ["base", "phase_ms", "cell", "fills", "exit_index_equal", "exit_time_equal", "net_equal"]) + "\n")
     show = list(order)
