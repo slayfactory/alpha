@@ -1,0 +1,5 @@
+phase_ms,coins_in_stored_table,coins_equal_trades_and_net,fills_stored,fills_mine_same_coins,money_exUAI_stored,money_exUAI_mine_same_coins,coins_only_mine,fills_only_mine,money_only_mine,reference_equal_in_both_drivers
+0,56,56,1998,1998,2836.3444,2836.3011,,0,0.0000,True
+250,56,56,2070,2070,3808.7435,3808.8056,BUSDT,3,7.0533,True
+500,56,56,2101,2101,2770.6225,2770.6232,BUSDT,4,9.1224,True
+750,56,56,2041,2041,3605.7858,3605.7902,BUSDT,1,-0.5036,True

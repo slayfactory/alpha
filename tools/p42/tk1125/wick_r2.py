@@ -38,6 +38,8 @@ S13 = h6.S13
 LAD = np.array(S13["mult"], dtype=np.float64)
 LAT = float(wb.LAT)
 CLOCK = os.environ.get("R2_CLOCK", "grid")
+PHASE = int(os.environ.get("R2_PHASE", "0"))                 # ms: the grid origin shift w0 + PHASE (TK-1125 round-2 P1, as P1a: 0 / 250 / 500 / 750); 0 = the runs of R2 exactly
+assert PHASE == 0 or CLOCK == "grid", "the phase is a grid-clock argument"
 TAU = float(os.environ.get("R2_TAU", "5"))
 HOLD = float(os.environ.get("R2_H", "8"))
 SHP = ((5, 30), (10, 60), (20, 120))                         # the approach share windows (s), q = 0 / 1 / 2
@@ -125,7 +127,7 @@ def grid_job(sym, coin, A, ev, rank_c, wins):
         if ladder is None or nk < MINKNOWN:
             Wr.extend([[k, coin, D, wend, src, 4, 0, np.nan, 0, 0, 0] for k in range(len(CELLS))])
             continue
-        w0 = ((int(D - WARM)) // STEP) * STEP
+        w0 = ((int(D - WARM)) // STEP) * STEP + PHASE
         t, pe8, nv, ok = tape.slice2(D - WARM, wend + cf.TIMEOUT + 60_000, need_a=D)
         if not ok or len(t) < 1000:
             Wr.extend([[k, coin, D, wend, src, 1 if not ok else 2, 0, np.nan, 0, 0, 0] for k in range(len(CELLS))])
@@ -342,7 +344,7 @@ def stage_run(attrs_path, events_path, watch_path, srcd, outd, nproc=2):
     Wr = np.concatenate(Ws) if Ws else np.zeros((0, len(WCOLS)))
     os.makedirs(outd, exist_ok=True)
     tag = os.environ.get("R2_TAG", CLOCK)
-    np.savez_compressed(f"{outd}/run-{CLOCK}-{tag}.npz", F=F, W=Wr, fcols=np.array(FCOLS), wcols=np.array(WCOLS), cfgs=np.array([cell_name(c) for c in CELLS]), syms=np.array([str(s) for s in asyms]), clock=np.array([CLOCK]), tau=np.array([TAU]), hold=np.array([HOLD]))
+    np.savez_compressed(f"{outd}/run-{CLOCK}-{tag}.npz", F=F, W=Wr, fcols=np.array(FCOLS), wcols=np.array(WCOLS), cfgs=np.array([cell_name(c) for c in CELLS]), syms=np.array([str(s) for s in asyms]), clock=np.array([CLOCK]), tau=np.array([TAU]), hold=np.array([HOLD]), phase=np.array([PHASE]))
     print(f"run: clock {CLOCK}, cells {len(CELLS)}, coins {len(jobs)}, windows {nwin}, fills {len(F)}, decoder fallbacks {fb}, wall {time.time() - t0:.0f} s", flush=True)
 
 

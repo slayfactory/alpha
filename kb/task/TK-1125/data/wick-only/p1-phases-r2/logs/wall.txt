@@ -1,0 +1,8 @@
+WALL r3 phase 0 215 s
+WALL r2 phase 0 233 s
+WALL r3 phase 250 168 s
+WALL r2 phase 250 189 s
+WALL r3 phase 500 188 s
+WALL r2 phase 500 206 s
+WALL r3 phase 750 177 s
+WALL r2 phase 750 199 s
