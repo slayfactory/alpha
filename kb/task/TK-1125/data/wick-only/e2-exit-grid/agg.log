@@ -1,0 +1,8 @@
+rules with above - below > 0: 12 [('ctrfrz10s', 37, 0, 19), ('ctrfrz30s', 38, 0, 18), ('ctrfrz60s', 37, 0, 19), ('ctrfrz10s+stop4d', 33, 0, 23), ('ctrfrz10s+cut2d', 37, 0, 19), ('ctrfrz10s+tstop_a0.5_
+e2 layer fills 1998 coins 56 usd 842.09
+layer exit: ctrfrz30s
+wk-e2
+wk-e2-smoke
+59:e2: {"fills": 1998, "long": 1024, "short": 974, "usd_sum": 842.089261, "reconcile": {"file": "per-coin-last-2-months.csv", "col": "e2_usd", "max_abs_usd": 0.0}, "usd_to_the_cent": 1998, "page_sum_equals_usd": 1998, "tape_print_at_entry_ms": 1998, "tape_print_at_exit_ms": 1998, "centre_series": 1998, "centre_at_fill_equals_stored": 1998, "centre_in_60s_before_fill_equals_stored": 1998, "band": {"kind": "V", "floor": "coin", "fills_with_band": 1998, "no_window_context": 0, "resting_fills": 1998, "resting_level_equals_rung_exact": 1998, "resting_level_equals_rung_drawn": 1998, "resting_level_within_1_tick_drawn": 1998, "reaction_fills": 0, "reaction_level_is_a_rung_in_700s_exact": 0, "reaction_level_is_a_rung_in_700s_drawn": 0}, "exit_kinds": {"end_read_as_maker_exit_after_taker_entry": 0, "end_taker_exit_rule_not_stored": 0, "end_of_tape_rows": 716}}
+
+[exited with code 0]
