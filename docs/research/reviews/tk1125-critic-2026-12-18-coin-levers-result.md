@@ -6,6 +6,14 @@ Owner words: «ты тестил стоп торговлю, шортлист, с
 
 **Verdict: FIX (text and two printed columns, no rerun of the walks).** The 12 labels follow the pre-registered rule exactly; the family sum 0.271 is arithmetically right and follows G7. What must change before the coordinator reads it: the scope caveats (F1), the Q2 sentence (F2), the pre-registered prints that are missing (F3), and three wording points (F4 – F6). No label changes under any finding.
 
+Scope vs owner words: stop trading (L/D), stop list (B), shortlist (Q; V1 not run) in scope; «зависимость объёма от натра» mis-mapped to V1/Q in caveat 4; «цель по достижению прибыли рискревард» missing (F1).
+
+Speed first: walk 128 cell-walks 104.3 s (1.23/s vs base 1.18/s), block null 96 000 part-draws 46.8 s; no speed issue, no run needed.
+
+False positive: Q2 «8 fall, 0 rise, sign p 0.0078» read as a direction — sign null biased by removal, 6–8 coins fully removed per part, block null unmatched 8 of 8; D4 A 5 vs null A≥5 in 17.1 %; B1 cut equals its null p50 in the +0 parts.
+
+False negative: fixed fills understate lever money (B1 one part from A 5, D2 77.4–103.8 %); worst-coin metric sees PTBUSDT in 4 of 8 parts; no label can rise past «one coin» (carriers 1–2).
+
 ## Scope vs owner words
 
 | owner word | where | status |
