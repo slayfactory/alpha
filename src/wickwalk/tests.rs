@@ -1250,9 +1250,11 @@ fn size_null_params(threads: usize, draws: usize) -> super::sizenull::SizeParams
     }
 }
 
-/// `sel_fixture` with a second window per coin (another window start on the same tape, so the series of the two windows of a coin overlap in time and add into non-zero seconds).
+/// `sel_fixture` with a second window per coin: another window start on a flat tape of the same seconds (nothing falls, so the loss cut never fires in it and a draw leaves it alone), so the series of the two windows
+/// of a coin overlap in time and add into non-zero seconds.
 fn sel_fixture_two_windows() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
     let (mut ff, cw, cells) = sel_fixture();
+    let flat = fall_tape(400, 100.0).1;
     let d2 = 1_790_000_000_000.0 + 2.0e6;
     let more: Vec<FillRow> = ff
         .rows
@@ -1276,7 +1278,7 @@ fn sel_fixture_two_windows() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
             tick: w.tick,
             k0: w.k0,
             t: w.t.clone(),
-            p: w.p.clone(),
+            p: flat.clone(),
             y: w.y.clone(),
             c: w.c.clone(),
             sg: w.sg.clone(),
