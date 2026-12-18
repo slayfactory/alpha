@@ -23,7 +23,7 @@ use super::io::{read_cells, read_fills, Cell, FillRow, FillsFile};
 use super::kernel::{centre_tau, stack_walk_off, Window, POS, P_OFFD};
 use super::mtm::{window_closes, MK_BPS};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
-use super::run::{group, prepare, Prep, LAT};
+use super::run::{group, natr_k, prepare, Prep, LAT};
 use super::selnull::{dims, par_map};
 use super::tables::UAI;
 use crate::wicknull::stats::percentile;
@@ -623,6 +623,7 @@ pub fn part_null(
         .ok_or_else(|| anyhow!("cell {} is not in the cells file", p.base))?;
     let lad = ff.lad()?;
     let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let knat = natr_k(ff); // the NATR size constant of the file: the coin cells have no size lever, `prepare` only stores it
     let (ms0f, off, ns_series) = dims(ff)?;
     let ms1f = ff.meta_f64("ms1")?;
     let (ms0, ms1) = (i64_from_f64(ms0f), i64_from_f64(ms1f));
@@ -643,7 +644,7 @@ pub fn part_null(
                 anyhow!("coin {coin}: window D {d} src {src} is not in the cache")
             })?;
             let rr: Vec<&FillRow> = rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
-            preps.push(prepare(w, &rr, &lad, maxm)?);
+            preps.push(prepare(w, &rr, &lad, maxm, knat)?);
         }
         let cap = wins
             .values()

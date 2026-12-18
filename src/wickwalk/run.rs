@@ -5,9 +5,10 @@ use super::cache::{self, WinCache};
 use super::coin::{read_coin_cells, read_watch_q24, CoinGate, CoinPolicy};
 use super::io::{read_cells, read_fills, write_f64, Cell, FillRow, FillsFile};
 use super::kernel::{
-    centre_tau, deepest_rung, grid_filter, stack_walk_gate, tick_round, Fill, Window, P_OFFD, STEP,
+    centre_tau, deepest_rung, grid_filter, stack_walk_ext, tick_round, Ext, Fill, Window, NPAR,
+    POS, P_NATRSZ, P_OFFD, P_RWT, P_SCUTR, STEP,
 };
-use super::mtm::mtm_add;
+use super::mtm::{mtm_add_sized, mtm_tape_sized, WinTape};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
 use super::tape::{tick_of, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
@@ -207,6 +208,58 @@ pub(super) struct Prep<'a> {
     pub(super) rg: Vec<[f64; 2]>,
     pub(super) ie_abs: Vec<f64>,
     pub(super) src: f64,
+    /// The rung index of every fill in the ladder, the ladder length, the NATR size constant of the fills file (`natr_k`): the inputs of the size levers `P_NATRSZ` / `P_RWT`.
+    pub(super) rung: Vec<f64>,
+    pub(super) nrung: f64,
+    pub(super) knat: f64,
+}
+
+/// The two sums of `natr_k` over a fills file: the number of fills that have a NATR and the sum of `1 / natf` over them (in file order).
+pub(super) fn natr_sums(ff: &FillsFile) -> (f64, f64) {
+    let (mut n, mut inv) = (0.0f64, 0.0f64);
+    for r in &ff.rows {
+        if r.natf.is_finite() && r.natf > 0.0 {
+            n += 1.0;
+            inv += 1.0 / r.natf;
+        }
+    }
+    (n, inv)
+}
+
+/// The constant `K` of the NATR size lever: a fill of NATR fraction `n` is sized `K / n`, with `K = N / sum(1 / n)` over the `N` fills of the file that have a NATR, so the file's total exposure (the sum of the multipliers) is the base's `N`; fills without a NATR keep the base size. 1.0 when no fill has one.
+pub(super) fn natr_k(ff: &FillsFile) -> f64 {
+    let (n, inv) = natr_sums(ff);
+    if inv > 0.0 {
+        n / inv
+    } else {
+        1.0
+    }
+}
+
+/// The size multiplier of every fill of a window for a cell (`P_NATRSZ`: `K / natf`; `P_RWT`: the rung weight `1 + a (1 - 2 j / (L - 1))`), `None` when the cell has neither lever.
+pub(super) fn size_mults(par: &[f64; NPAR], pr: &Prep) -> Option<Vec<f64>> {
+    let natr = par[P_NATRSZ] > 0.0;
+    let tilt = par[P_RWT];
+    if !natr && tilt == 0.0 {
+        return None;
+    }
+    let last = pr.nrung - 1.0;
+    Some(
+        pr.natf
+            .iter()
+            .zip(&pr.rung)
+            .map(|(&nf, &j)| {
+                let mut m = 1.0;
+                if natr && nf.is_finite() && nf > 0.0 {
+                    m *= pr.knat / nf;
+                }
+                if tilt != 0.0 && last > 0.0 {
+                    m *= 1.0 + tilt * (1.0 - 2.0 * j / last);
+                }
+                m
+            })
+            .collect(),
+    )
 }
 
 pub(super) fn prepare<'a>(
@@ -214,6 +267,7 @@ pub(super) fn prepare<'a>(
     rows: &[&FillRow],
     lad: &[f64],
     maxm: f64,
+    knat: f64,
 ) -> Result<Prep<'a>> {
     let mut rs: Vec<&FillRow> = rows.to_vec();
     rs.sort_by_key(|r| r.ie); // stable
@@ -222,6 +276,7 @@ pub(super) fn prepare<'a>(
     let mut natf = Vec::with_capacity(rs.len());
     let mut rg = Vec::with_capacity(rs.len());
     let mut ie_abs = Vec::with_capacity(rs.len());
+    let mut rung = Vec::with_capacity(rs.len());
     for r in rs {
         if r.ie < w.k0 {
             bail!("fill index {} before the cached tail {}", r.ie, w.k0);
@@ -251,6 +306,7 @@ pub(super) fn prepare<'a>(
         let (deep, dd) = deepest_rung(jr, maxm, r.sd, r.level, r.unit, r.centre, tick);
         rg.push([deep, dd]);
         ie_abs.push(f64_from_usize(r.ie));
+        rung.push(r.rung);
     }
     Ok(Prep {
         w,
@@ -259,6 +315,9 @@ pub(super) fn prepare<'a>(
         rg,
         ie_abs,
         src: rows.first().map_or(0.0, |r| r.src),
+        rung,
+        nrung: f64_from_usize(lad.len()),
+        knat,
     })
 }
 
@@ -267,10 +326,57 @@ pub struct WalkOut {
     pub rows: Vec<Vec<f64>>,
     /// cell, coin, dd_mtm_usd, dd_real_usd, float_min_usd, n_marks, n_fills
     pub m: Vec<Vec<f64>>,
+    /// The size levers of the cells that have one (`size.tsv`): cell, coin, fills, sum of the size multipliers, smallest, largest, fills cut, sum of the cut fractions of the cut fills, stacks cut, $-seconds held (every cell)
+    pub sz: Vec<Vec<f64>>,
     /// the coin gates' report rows (`coin::CoinGate::report`); empty when no cell has a gate
     pub gate: Vec<Vec<f64>>,
     /// the coin gates' refusal blocks: cell, coin, kind, start ms, length ms (`coin::CoinGate::blocks`)
     pub blocks: Vec<Vec<f64>>,
+}
+
+/// Overrides and recordings of the size-lever nulls (`sizenull`); `WalkExt::default()` is the plain walk.
+#[derive(Default)]
+pub(super) struct WalkExt<'a> {
+    /// per window (in `preps` order): the size multiplier of every fill, replacing the cell's own `size_mults`
+    pub(super) mult: Option<&'a [Vec<f64>]>,
+    /// per window: the external size-cut triggers `(side, print)`, sorted, replacing the loss test of `P_SCUTR`
+    pub(super) cut: Option<&'a [Vec<(usize, usize)>]>,
+    /// when set, the walk of cell 0 records per window the stack lives (`kernel::Ext::lives`) and the fills it keeps
+    pub(super) record: bool,
+    pub(super) lives: Vec<Vec<[usize; 3]>>,
+    pub(super) kept: Vec<Vec<bool>>,
+    /// the capital the size-cut trigger reads (cells with `P_SCUTR`, and the external triggers) instead of the file's `cap`; 0 = the coin never triggers (the critic's S2: a capital known before the month)
+    pub(super) cut_cap: Option<f64>,
+}
+
+/// Inputs of the size levers that must be known before the month (the critic's S2); `Causal::default()` keeps the file's own values (the capital of the file's `cap`, `natr_k` over the file).
+#[derive(Default)]
+pub struct Causal {
+    /// the constant `K` of the NATR size (`P_NATRSZ`)
+    pub natr_k: Option<f64>,
+    /// the capital of the size-cut trigger by coin symbol; a coin missing from the map never triggers
+    pub cut_caps: Option<HashMap<String, f64>>,
+}
+
+/// Read a `symbol,capital` CSV (a header line and `#` comments are skipped).
+pub fn read_cut_caps(path: &Path) -> Result<HashMap<String, f64>> {
+    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let mut m = HashMap::new();
+    for ln in text
+        .lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+    {
+        let mut it = ln.split(',');
+        let (Some(sym), Some(cap)) = (it.next(), it.next()) else {
+            bail!("capital line {ln:?}: expected symbol,capital");
+        };
+        if let Ok(v) = cap.trim().parse::<f64>() {
+            m.insert(sym.trim().to_string(), v);
+        } else if !m.is_empty() {
+            bail!("capital line {ln:?}: the capital is not a number");
+        }
+    }
+    Ok(m)
 }
 
 /// Walk the cells over the cached windows of one coin (no coin gate).
@@ -297,10 +403,41 @@ pub(super) fn walk_coin(
         ns_series,
         ser_u,
         ser_s,
+        &mut WalkExt::default(),
     )
 }
 
-/// `walk_coin` with the coin levers: `pols[i]` = the gate of cell `i` (`None` / missing = none), `q24` = the coin's trailing 24-h quote volume table.
+/// `walk_coin` with the overrides and recordings of [`WalkExt`] (no coin gate).
+pub(super) fn walk_coin_ext(
+    coin: u32,
+    preps: &[Prep],
+    cells: &[Cell],
+    cap: f64,
+    ms0: f64,
+    off: i64,
+    ns_series: usize,
+    ser_u: &mut [f64],
+    ser_s: &mut [f64],
+    ext: &mut WalkExt,
+) -> WalkOut {
+    walk_coin_gate(
+        coin,
+        preps,
+        cells,
+        &[],
+        None,
+        cap,
+        ms0,
+        off,
+        ns_series,
+        ser_u,
+        ser_s,
+        ext,
+    )
+}
+
+/// `walk_coin` with the coin levers: `pols[i]` = the gate of cell `i` (`None` / missing = none), `q24` = the coin's trailing 24-h quote volume table; and the overrides and recordings of [`WalkExt`].
+#[allow(clippy::too_many_arguments)]
 pub(super) fn walk_coin_gate(
     coin: u32,
     preps: &[Prep],
@@ -313,10 +450,12 @@ pub(super) fn walk_coin_gate(
     ns_series: usize,
     ser_u: &mut [f64],
     ser_s: &mut [f64],
+    ext: &mut WalkExt,
 ) -> WalkOut {
     let mut out = WalkOut {
         rows: Vec::new(),
         m: Vec::new(),
+        sz: Vec::new(),
         gate: Vec::new(),
         blocks: Vec::new(),
     };
@@ -330,8 +469,9 @@ pub(super) fn walk_coin_gate(
         let (mut lo, mut hi) = (usize::MAX, 0usize);
         let (mut nmarks, mut nfill) = (0usize, 0usize);
         let offd = cell.par[P_OFFD];
+        let mut sst = [0.0f64, 0.0, f64::INFINITY, 0.0, 0.0, 0.0, 0.0, 0.0]; // size statistics: fills, sum m, min m, max m, fills cut, sum of the cut fractions, stacks cut, $-seconds held
         let mut prev_off: Vec<f64> = Vec::new(); // the exit times of the stops that executed in the coin's earlier windows (ladder off for `offd` ms after each)
-        for pr in preps {
+        for (wi, pr) in preps.iter().enumerate() {
             let w = pr.w;
             let nc = pr.fills.len();
             let gcx_tau: Vec<f64>;
@@ -369,38 +509,109 @@ pub(super) fn walk_coin_gate(
                 Vec::new()
             };
             let mut new_off = Vec::new();
-            stack_walk_gate(
+            let szin: Option<Vec<f64>> = match ext.mult {
+                Some(m) => m.get(wi).cloned(),
+                None => size_mults(&cell.par, pr),
+            };
+            let sized = szin.is_some() || cell.par[P_SCUTR] > 0.0 || ext.cut.is_some();
+            let mut so: Vec<[f64; 4]> = if sized {
+                vec![[1.0, -1.0, 1.0, 0.0]; nc]
+            } else {
+                Vec::new()
+            };
+            let record = ext.record && ci == 0;
+            let cap_cell = if cell.par[P_SCUTR] > 0.0 || ext.cut.is_some() {
+                ext.cut_cap.unwrap_or(cap)
+            } else {
+                cap
+            };
+            let mut life: Vec<[usize; 3]> = Vec::new();
+            let mut hooks = Ext {
+                scut_at: ext.cut.and_then(|c| c.get(wi)).map(Vec::as_slice),
+                lives: if record { Some(&mut life) } else { None },
+            };
+            stack_walk_ext(
                 &win,
                 &pr.fills,
                 natf,
-                cap,
+                cap_cell,
                 &cell.par,
                 Some(&pr.rg),
                 &tin,
                 &mut new_off,
-                gate.as_mut(),
+                szin.as_deref(),
                 &mut x,
+                &mut so,
+                &mut hooks,
+                gate.as_mut(),
             );
+            if record {
+                ext.lives.push(life);
+                ext.kept.push(x.iter().map(|r| r[0] >= 0.0).collect());
+            }
             if offd > 0.0 {
                 prev_off = tin;
                 prev_off.extend(new_off);
             }
             // a fill that the ladder-off time drops never happens (its row starts with -1): it is no row of the cell
             let dropped = |r: &[f64; 8]| r[0] < 0.0;
-            let kept: (Vec<Fill>, Vec<[f64; 8]>);
-            let (kf, kx): (&[Fill], &[[f64; 8]]) = if offd == 0.0 && gate.is_none() {
-                (&pr.fills, &x)
+            let kept: (Vec<Fill>, Vec<[f64; 8]>, Vec<[f64; 4]>);
+            let (kf, kx, ks): (&[Fill], &[[f64; 8]], &[[f64; 4]]) = if offd == 0.0 && gate.is_none()
+            {
+                (&pr.fills, &x, &so)
             } else {
-                kept = pr
-                    .fills
+                let idx: Vec<usize> = x
                     .iter()
-                    .zip(&x)
+                    .enumerate()
                     .filter(|(_, r)| !dropped(r))
-                    .map(|(f, r)| (*f, *r))
-                    .unzip();
-                (&kept.0, &kept.1)
+                    .map(|(i, _)| i)
+                    .collect();
+                kept = (
+                    idx.iter()
+                        .filter_map(|&i| pr.fills.get(i).copied())
+                        .collect(),
+                    idx.iter().filter_map(|&i| x.get(i).copied()).collect(),
+                    idx.iter().filter_map(|&i| so.get(i).copied()).collect(),
+                );
+                (&kept.0, &kept.1, &kept.2)
             };
-            let (nm, l, h) = mtm_add(&w.t, &w.p, ms0, off, kf, kx, ser_u, ser_s);
+            for i in 0..kf.len() {
+                let z = ks.get(i).copied().unwrap_or([1.0, -1.0, 1.0, 0.0]);
+                sst[0] += 1.0;
+                sst[1] += z[0];
+                sst[2] = sst[2].min(z[0]);
+                sst[3] = sst[3].max(z[0]);
+                if z[1] >= 0.0 {
+                    sst[4] += 1.0;
+                    sst[5] += 1.0 - z[2];
+                }
+            }
+            // the exposure in $-seconds (the critic's S5, one measure for every cell): size x seconds held; a cut piece ends at the cut print, the last leg's exit stands for the fill
+            for (i, (f, xr)) in kf.iter().zip(kx).enumerate() {
+                let z = ks.get(i).copied().unwrap_or([1.0, -1.0, 1.0, 0.0]);
+                let t_in = w.t.get(f.ie).map_or(f64::NAN, |&v| f64_from_i64(v));
+                let t_cut = if z[1] >= 0.0 {
+                    w.t.get(usize_from_f64(z[1]))
+                        .map_or(xr[1], |&v| f64_from_i64(v))
+                } else {
+                    xr[1]
+                };
+                let secs = ((t_cut - t_in) + z[2] * (xr[1] - t_cut)) / 1000.0;
+                if secs.is_finite() {
+                    sst[7] += POS * z[0] * secs;
+                }
+            }
+            // a stack is cut once: its cut fills share the side and the print of the cut
+            let mut cuts: Vec<(bool, i64)> = kf
+                .iter()
+                .zip(ks)
+                .filter(|(_, z)| z[1] >= 0.0)
+                .map(|(f, z)| (f.sd < 0.0, i64_from_f64(z[1])))
+                .collect();
+            cuts.sort_unstable();
+            cuts.dedup();
+            sst[6] += f64_from_usize(cuts.len());
+            let (nm, l, h) = mtm_add_sized(&w.t, &w.p, ms0, off, kf, kx, ks, ser_u, ser_s);
             nmarks += nm;
             nfill += kf.len();
             lo = lo.min(l);
@@ -471,8 +682,128 @@ pub(super) fn walk_coin_gate(
             f64_from_usize(nmarks),
             f64_from_usize(nfill),
         ]);
+        {
+            out.sz.push(vec![
+                f64_from_usize(ci),
+                f64::from(coin),
+                sst[0],
+                sst[1],
+                if sst[0] > 0.0 { sst[2] } else { 0.0 },
+                sst[3],
+                sst[4],
+                sst[5],
+                sst[6],
+                sst[7],
+            ]);
+        }
     }
     out
+}
+
+/// One window of one coin walked for the size-cut null: what a draw needs of it (the money, the cuts, the tape of the marks), so a window that a draw leaves alone is walked once and replayed.
+pub(super) struct WinWalk {
+    /// the net bps (`x[4]`) of the rows the cell keeps, in row order
+    pub(super) net: Vec<f64>,
+    /// the stacks the cell cut in this window
+    pub(super) cuts: usize,
+    pub(super) tape: WinTape,
+}
+
+/// The walk of ONE window of a coin for one cell, as `walk_coin_ext` does it for a cell with no ladder-off time (`P_OFFD <= 0`: the windows of a coin do not depend on one another), with the external cut triggers `trig`
+/// of this window (an empty list = none): the same calls in the same order, the marks as a tape instead of an addition to the series. `cap_cell` is the capital the walk takes (the null reads the file's `cap`).
+pub(super) fn walk_window_null(
+    pr: &Prep,
+    cell: &Cell,
+    cap_cell: f64,
+    trig: &[(usize, usize)],
+    ms0: f64,
+    off: i64,
+    ns_series: usize,
+) -> WinWalk {
+    let w = pr.w;
+    let nc = pr.fills.len();
+    let gcx_tau: Vec<f64>;
+    let (gcx, own): (&[f64], bool) = if cell.tau > 0.0 {
+        gcx_tau = centre_tau(&w.y, &w.sg, 1.0 / cell.tau);
+        (gcx_tau.as_slice(), false)
+    } else {
+        (w.c.as_slice(), true)
+    };
+    let win = Window {
+        t: &w.t,
+        p: &w.p,
+        tick: w.tick,
+        lat: LAT,
+        gcx,
+        own_gc: own,
+        w0: w.w0,
+    };
+    let nat: Vec<f64>;
+    let natf: &[f64] = if cell.use_natf {
+        &pr.natf
+    } else {
+        nat = vec![f64::NAN; nc];
+        &nat
+    };
+    let mut x = vec![[0.0f64; 8]; nc];
+    let tin: Vec<f64> = Vec::new();
+    let mut new_off = Vec::new();
+    let szin: Option<Vec<f64>> = size_mults(&cell.par, pr);
+    let mut so: Vec<[f64; 4]> = vec![[1.0, -1.0, 1.0, 0.0]; nc];
+    let mut hooks = Ext {
+        scut_at: Some(trig),
+        lives: None,
+    };
+    stack_walk_ext(
+        &win,
+        &pr.fills,
+        natf,
+        cap_cell,
+        &cell.par,
+        Some(&pr.rg),
+        &tin,
+        &mut new_off,
+        szin.as_deref(),
+        &mut x,
+        &mut so,
+        &mut hooks,
+        None,
+    );
+    let dropped = |r: &[f64; 8]| r[0] < 0.0;
+    let kept: (Vec<Fill>, Vec<[f64; 8]>, Vec<[f64; 4]>);
+    let (kf, kx, ks): (&[Fill], &[[f64; 8]], &[[f64; 4]]) = if cell.par[P_OFFD] == 0.0 {
+        (&pr.fills, &x, &so)
+    } else {
+        let idx: Vec<usize> = x
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| !dropped(r))
+            .map(|(i, _)| i)
+            .collect();
+        kept = (
+            idx.iter()
+                .filter_map(|&i| pr.fills.get(i).copied())
+                .collect(),
+            idx.iter().filter_map(|&i| x.get(i).copied()).collect(),
+            idx.iter().filter_map(|&i| so.get(i).copied()).collect(),
+        );
+        (&kept.0, &kept.1, &kept.2)
+    };
+    let mut cuts: Vec<(bool, i64)> = kf
+        .iter()
+        .zip(ks)
+        .filter(|(_, z)| z[1] >= 0.0)
+        .map(|(f, z)| (f.sd < 0.0, i64_from_f64(z[1])))
+        .collect();
+    cuts.sort_unstable();
+    cuts.dedup();
+    let tape = mtm_tape_sized(&w.t, &w.p, ms0, off, kf, kx, ks, ns_series);
+    let net = x.iter().filter(|r| !dropped(r)).map(|r| r[4]).collect();
+    WinWalk {
+        net,
+        cuts: cuts.len(),
+        tape,
+    }
 }
 
 /// The coin levers of a walk (`coin.rs`): both `None` = the walker as it was.
@@ -497,6 +828,7 @@ pub fn walk(
     only: &[String],
     only_cells: &[String],
     lev: &CoinOpts,
+    causal: &Causal,
 ) -> Result<()> {
     if fills.is_empty() {
         bail!("no fills file");
@@ -555,6 +887,7 @@ pub fn walk(
             &od,
             threads,
             only,
+            causal,
         )?;
     }
     Ok(())
@@ -572,12 +905,19 @@ fn walk_one(
     out_dir: &Path,
     threads: usize,
     only: &[String],
+    causal: &Causal,
 ) -> Result<()> {
     let t0 = Instant::now();
     let ff = read_fills(fills)?;
     let gated = pols.iter().any(Option::is_some);
     let need_q24 = pols.iter().flatten().any(|p| p.floor_q24 > 0.0);
     let lad = ff.lad()?;
+    if cells.iter().any(|c| c.par[P_RWT] != 0.0)
+        && lad.iter().zip(lad.iter().skip(1)).any(|(a, b)| a >= b)
+    {
+        bail!("the rung weights (P_RWT) need an ascending ladder: {lad:?}");
+    }
+    let knat = causal.natr_k.unwrap_or_else(|| natr_k(&ff));
     let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
@@ -641,7 +981,7 @@ fn walk_one(
                             })?;
                             let rr: Vec<&FillRow> =
                                 rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
-                            preps.push(prepare(w, &rr, &lad, maxm)?);
+                            preps.push(prepare(w, &rr, &lad, maxm, knat)?);
                         }
                         let cap = wins
                             .values()
@@ -649,6 +989,13 @@ fn walk_one(
                             .and_then(|v| v.first())
                             .and_then(|&i| ff.rows.get(i))
                             .map_or(0.0, |r| r.cap);
+                        let mut ext = WalkExt {
+                            cut_cap: causal
+                                .cut_caps
+                                .as_ref()
+                                .map(|m| m.get(sym).copied().unwrap_or(0.0)),
+                            ..WalkExt::default()
+                        };
                         Ok(walk_coin_gate(
                             coin,
                             &preps,
@@ -661,6 +1008,7 @@ fn walk_one(
                             ns_series,
                             &mut ser_u,
                             &mut ser_s,
+                            &mut ext,
                         ))
                     })();
                     match r {
@@ -676,11 +1024,13 @@ fn walk_one(
     }
     let mut rows = Vec::new();
     let mut m = Vec::new();
+    let mut sz = Vec::new();
     let mut gate_rows = Vec::new();
     let mut block_rows = Vec::new();
     for o in results.into_inner().unwrap_or_else(|p| p.into_inner()) {
         rows.extend(o.rows);
         m.extend(o.m);
+        sz.extend(o.sz);
         gate_rows.extend(o.gate);
         block_rows.extend(o.blocks);
     }
@@ -697,6 +1047,10 @@ fn walk_one(
     fs::create_dir_all(out_dir)?;
     write_f64(&out_dir.join("rows.f64"), &rows)?;
     write_f64(&out_dir.join("m.f64"), &m)?;
+    if !sz.is_empty() {
+        fs::write(out_dir.join("size.tsv"), size_table(cells, &sz))?;
+        fs::write(out_dir.join("size-coin.tsv"), size_coin_table(cells, &sz))?;
+    }
     if gated {
         gate_rows.sort_by(|a, b| cmp(a, b, 2));
         write_f64(&out_dir.join("gate.f64"), &gate_rows)?;
@@ -725,6 +1079,86 @@ fn walk_one(
         wall + t_cache
     );
     Ok(())
+}
+
+/// `size-coin.tsv` (the critic's S8: the multiplier distribution per coin, read before any drawdown): per cell AND coin, the fills, mean / smallest / largest multiplier, the fills cut and the stacks cut.
+fn size_coin_table(cells: &[Cell], sz: &[Vec<f64>]) -> String {
+    let mut s = String::from(
+        "cell\tcoin\tfills\tmean_size\tmin_size\tmax_size\tcut_fills\tcut_stacks\tdollar_seconds\n",
+    );
+    for r in sz {
+        let g = |i: usize| r.get(i).copied().unwrap_or(0.0);
+        let name = cells
+            .get(usize_from_f64(g(0)))
+            .map_or("?", |c| c.name.as_str());
+        let mean = if g(2) > 0.0 { g(3) / g(2) } else { 0.0 };
+        s.push_str(&format!(
+            "{name}\t{}\t{}\t{mean:.6}\t{:.6}\t{:.6}\t{}\t{}\t{:.0}\n",
+            g(1),
+            g(2),
+            g(4),
+            g(5),
+            g(6),
+            g(8),
+            g(9)
+        ));
+    }
+    s
+}
+
+/// `size.tsv`: per cell with a size lever, over all coins: the fills, the mean size multiplier (exposure against the base's 1), the smallest and the largest multiplier, the fills cut, the mean cut fraction of the cut fills and the stacks cut.
+fn size_table(cells: &[Cell], sz: &[Vec<f64>]) -> String {
+    let mut s = String::from(
+        "cell\tfills\tmean_size\tmin_size\tmax_size\tcut_fills\tmean_cut_fraction\tcut_stacks\tdollar_seconds\n",
+    );
+    for (ci, cell) in cells.iter().enumerate() {
+        let (mut n, mut sm, mut lo, mut hi, mut nc, mut sc, mut ns, mut ds) = (
+            0.0f64,
+            0.0f64,
+            f64::INFINITY,
+            0.0f64,
+            0.0f64,
+            0.0f64,
+            0.0f64,
+            0.0f64,
+        );
+        let mut any = false;
+        for r in sz
+            .iter()
+            .filter(|r| r.first().is_some_and(|&c| c == f64_from_usize(ci)))
+        {
+            let g = |i: usize| r.get(i).copied().unwrap_or(0.0);
+            any = true;
+            n += g(2);
+            sm += g(3);
+            if g(2) > 0.0 {
+                lo = lo.min(g(4));
+            }
+            hi = hi.max(g(5));
+            nc += g(6);
+            sc += g(7);
+            ns += g(8);
+            ds += g(9);
+        }
+        if !any {
+            continue;
+        }
+        let div = |a: f64, b: f64| if b > 0.0 { a / b } else { 0.0 };
+        let lo = if lo.is_finite() { lo } else { 0.0 };
+        s.push_str(&format!(
+            "{}\t{}\t{:.6}\t{:.6}\t{:.6}\t{}\t{:.6}\t{}\t{:.0}\n",
+            cell.name,
+            n,
+            div(sm, n),
+            lo,
+            hi,
+            nc,
+            div(sc, nc),
+            ns,
+            ds
+        ));
+    }
+    s
 }
 
 /// The default tick store of the research.

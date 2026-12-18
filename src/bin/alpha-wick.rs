@@ -7,6 +7,11 @@
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
 //! `alpha-wick reading --runs RUNS.tsv --null mtm-null.csv --out DIR [--ctrl ctrl-live] [--base stk-rgk0.25] [--test stk-rgk0.25-offw]` — the thesis counts a / b / c and the label L0 – L4 of the second month by the pre-registered rule (`reading.md`, `reading.csv`).
 //! `alpha-wick selnull --runs RUNS.tsv --cells CELLS.tsv --out DIR [--base stk-rgk0.25] [--test stk-rgk0.25-offw] [--seeds 200] [--seed 7] [--threads N]` — the MTM selection null of a ladder-off cell (`mtm-null.csv`, `mtm-null-draws.csv`).
+//! `alpha-wick sizenull --runs RUNS.tsv --cells CELLS.tsv --out DIR --host ctrl-live --cell ctrl-live-natrsz [--draws 1000] [--seed 7] [--threads N] [--natr-k K] [--cut-caps CAPS.csv]` — the null of a size-lever cell (permutation of its multipliers, or a random cut at the same count per coin), one draw over all the runs (`size-null.csv`, `size-null-draws.csv`, `size-null-parts.csv`).
+//! `alpha-wick sizekeys --runs RUNS.tsv --cells CELLS.tsv --out DIR --host H --cell C [--natr-k-file F]` — the pre-check of the block key: the share of the `ph0` part's fill / stack keys that the other phases of a base hold (`size-keys.csv`).
+//! `alpha-wick sizeinputs --b-capitals CAPS.csv --a-fills F1,F2 --b-fills r3=F,r3=F,r2=F,... --out DIR [--step 500]` — the causal inputs of the size levers from month B: `cut-caps.csv` (B's capital per coin, the median rounded down for a coin B lacks) and `natr-k.tsv` (K per base, the phases pooled).
+//! `sizenull` takes `--natr-k-file natr-k.tsv` (one K per base, replacing `--natr-k`), `--full` (every changed coin walked in full: the first build's path) and `--check-full` (the reuse path against a full re-walk of every coin of every draw, bit for bit).
+//! `walk` takes `--natr-k K` (the NATR size constant known before the month) and `--cut-caps CAPS.csv` (`symbol,capital` of the size-cut trigger; a coin missing from it never triggers).
 //! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
@@ -14,8 +19,10 @@ use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
 use alpha::wickwalk::reading::{self, Names};
-use alpha::wickwalk::run::{build_cache, default_root, walk, CoinOpts};
+use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
+use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
+use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -64,6 +71,12 @@ enum Cmd {
         /// only these cells (comma list of names)
         #[arg(long, value_delimiter = ',')]
         only_cells: Vec<String>,
+        /// the constant K of the NATR size, known before the month (default: computed over the fills file)
+        #[arg(long)]
+        natr_k: Option<f64>,
+        /// `symbol,capital` of the size-cut trigger, known before the month (default: the capital of the fills file)
+        #[arg(long)]
+        cut_caps: Option<PathBuf>,
         /// the coin levers of the named cells (TAB file: name lost_n day_r pause_h bar_r r_pct floor_q24 floor_natf)
         #[arg(long)]
         coin_cells: Option<PathBuf>,
@@ -181,6 +194,81 @@ enum Cmd {
         #[arg(long, default_value_t = 3)]
         threads: usize,
     },
+    /// the null of a size-lever cell against its host: ONE draw over all the runs; a NATR / rung-weight cell permutes its multipliers, a size-cut cell is cut at random at the same count per coin
+    Sizenull {
+        /// tab separated lines `label fills_path cache_path`
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the cell the lever sits on
+        #[arg(long)]
+        host: String,
+        /// the lever cell
+        #[arg(long)]
+        cell: String,
+        #[arg(long, default_value_t = 1000)]
+        draws: usize,
+        /// draw `i` is `Pcg64(seed + i)`, the same in every run
+        #[arg(long, default_value_t = 7)]
+        seed: u32,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// the constant K the cell was walked with (default: over the fills file of each run)
+        #[arg(long)]
+        natr_k: Option<f64>,
+        /// the capital file the cell was walked with (`symbol,capital`)
+        #[arg(long)]
+        cut_caps: Option<PathBuf>,
+        /// `base<TAB>K` per base (`natr-k.tsv` of `sizeinputs`): the K of the parts of each base, replacing `--natr-k`
+        #[arg(long)]
+        natr_k_file: Option<PathBuf>,
+        /// walk every changed coin in full, window after window (no reuse of the host's windows)
+        #[arg(long)]
+        full: bool,
+        /// walk both ways and compare every (draw, coin) bit for bit against a full re-walk of ALL coins (slow: for the equivalence check)
+        #[arg(long)]
+        check_full: bool,
+    },
+    /// the pre-check of the block key of `sizenull`: the share of the `ph0` part's keys that the other phase parts of a base hold, next to the share of fills the phases share by coin and entry time
+    Sizekeys {
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        host: String,
+        #[arg(long)]
+        cell: String,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        #[arg(long)]
+        natr_k: Option<f64>,
+        #[arg(long)]
+        natr_k_file: Option<PathBuf>,
+        #[arg(long)]
+        cut_caps: Option<PathBuf>,
+    },
+    /// the causal inputs of the size levers from month B: the cut capital per coin of the month under test and the NATR size constant K per base
+    Sizeinputs {
+        /// month B's capital file (`coin,capital,...`)
+        #[arg(long)]
+        b_capitals: PathBuf,
+        /// the fills files of the month under test (its coins)
+        #[arg(long, value_delimiter = ',')]
+        a_fills: Vec<PathBuf>,
+        /// `base=fills file` of month B, the four phases of a base are four entries with the same base
+        #[arg(long, value_delimiter = ',')]
+        b_fills: Vec<String>,
+        #[arg(long, default_value_t = 500.0)]
+        step: f64,
+        #[arg(long)]
+        out: PathBuf,
+    },
 }
 
 fn main() -> Result<()> {
@@ -206,21 +294,30 @@ fn main() -> Result<()> {
             threads,
             only,
             only_cells,
+            natr_k,
+            cut_caps,
             coin_cells,
             watch,
-        } => walk(
-            &fills,
-            &cache,
-            &cells,
-            &out,
-            threads,
-            &only,
-            &only_cells,
-            &CoinOpts {
-                cells: coin_cells.as_deref(),
-                watch: watch.as_deref(),
-            },
-        ),
+        } => {
+            let causal = Causal {
+                natr_k,
+                cut_caps: cut_caps.as_deref().map(read_cut_caps).transpose()?,
+            };
+            walk(
+                &fills,
+                &cache,
+                &cells,
+                &out,
+                threads,
+                &only,
+                &only_cells,
+                &CoinOpts {
+                    cells: coin_cells.as_deref(),
+                    watch: watch.as_deref(),
+                },
+                &causal,
+            )
+        }
         Cmd::Agg {
             fills,
             walk,
@@ -278,6 +375,98 @@ fn main() -> Result<()> {
                 threads,
             },
         ),
+        Cmd::Sizenull {
+            runs,
+            cells,
+            out,
+            host,
+            cell,
+            draws,
+            seed,
+            threads,
+            natr_k,
+            cut_caps,
+            natr_k_file,
+            full,
+            check_full,
+        } => sizenull::run(
+            &runs,
+            &cells,
+            &out,
+            &SizeParams {
+                host,
+                cell,
+                draws,
+                seed0: seed,
+                threads,
+                causal: Causal {
+                    natr_k,
+                    cut_caps: cut_caps.as_deref().map(read_cut_caps).transpose()?,
+                },
+                natr_k_by_base: natr_k_file
+                    .as_deref()
+                    .map(read_natr_k_file)
+                    .transpose()?
+                    .unwrap_or_default(),
+                full,
+                check_full,
+            },
+        ),
+        Cmd::Sizekeys {
+            runs,
+            cells,
+            out,
+            host,
+            cell,
+            threads,
+            natr_k,
+            natr_k_file,
+            cut_caps,
+        } => sizenull::key_check(
+            &runs,
+            &cells,
+            &out,
+            &SizeParams {
+                host,
+                cell,
+                draws: 0,
+                seed0: 7,
+                threads,
+                causal: Causal {
+                    natr_k,
+                    cut_caps: cut_caps.as_deref().map(read_cut_caps).transpose()?,
+                },
+                natr_k_by_base: natr_k_file
+                    .as_deref()
+                    .map(read_natr_k_file)
+                    .transpose()?
+                    .unwrap_or_default(),
+                full: false,
+                check_full: false,
+            },
+        ),
+        Cmd::Sizeinputs {
+            b_capitals,
+            a_fills,
+            b_fills,
+            step,
+            out,
+        } => {
+            let mut bf = Vec::new();
+            for x in &b_fills {
+                let Some((base, path)) = x.split_once('=') else {
+                    anyhow::bail!("--b-fills entry {x:?}: expected base=path");
+                };
+                bf.push((base.to_string(), PathBuf::from(path)));
+            }
+            sizeinputs::run(&InputsParams {
+                b_capitals,
+                a_fills,
+                b_fills: bf,
+                step,
+                out,
+            })
+        }
         Cmd::Blocknull {
             runs,
             cells,
