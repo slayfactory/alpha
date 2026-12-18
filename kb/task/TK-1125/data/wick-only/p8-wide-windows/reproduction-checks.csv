@@ -1,0 +1,37 @@
+phase_ms,check,mine,stored,equal
+0,W60 / 5 / 30 re-run in the P8 run equals P4's W60s5 fill by fill,1153,1153,True
+0,its per-coin MTM drawdowns equal P4's,71,71,True
+250,W60 / 5 / 30 re-run in the P8 run equals P4's W60s5 fill by fill,1243,1243,True
+250,its per-coin MTM drawdowns equal P4's,71,71,True
+500,W60 / 5 / 30 re-run in the P8 run equals P4's W60s5 fill by fill,1275,1275,True
+500,its per-coin MTM drawdowns equal P4's,71,71,True
+750,W60 / 5 / 30 re-run in the P8 run equals P4's W60s5 fill by fill,1202,1202,True
+750,its per-coin MTM drawdowns equal P4's,71,71,True
+0,"ref summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1998 / 53.599 / 57.532,1998 / 53.599 / 57.532,True
+250,"ref summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",2073 / 55.290 / 57.550,2073 / 55.291 / 57.550,True
+500,"ref summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",2105 / 56.614 / 58.671,2105 / 56.614 / 58.671,True
+750,"ref summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",2042 / 42.513 / 45.368,2042 / 42.513 / 45.368,True
+0,"r0 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1357 / 13.720 / 19.868,1357 / 13.720 / 19.868,True
+250,"r0 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1438 / 15.727 / 17.043,1438 / 15.727 / 17.044,True
+500,"r0 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1448 / 14.538 / 20.363,1448 / 14.538 / 20.363,True
+750,"r0 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1428 / 13.977 / 18.247,1428 / 13.977 / 18.247,True
+0,"r2 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1472 / 17.595 / 21.813,1472 / 17.595 / 21.813,True
+250,"r2 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1508 / 32.393 / 39.817,1508 / 32.393 / 39.817,True
+500,"r2 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1571 / 39.874 / 49.450,1571 / 39.874 / 49.450,True
+750,"r2 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1503 / 24.926 / 27.984,1503 / 24.926 / 27.984,True
+0,"W10s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1557 / 18.280 / 20.915,1557 / 18.280 / 20.915,True
+250,"W10s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1629 / 23.721 / 25.640,1629 / 23.721 / 25.640,True
+500,"W10s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1633 / 38.983 / 41.877,1633 / 38.983 / 41.877,True
+750,"W10s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1583 / 35.835 / 38.663,1583 / 35.835 / 38.663,True
+0,"W10s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1524 / 18.156 / 20.321,1524 / 18.156 / 20.321,True
+250,"W10s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1593 / 17.805 / 20.418,1593 / 17.805 / 20.418,True
+500,"W10s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1610 / 15.881 / 24.215,1610 / 15.881 / 24.215,True
+750,"W10s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1575 / 17.032 / 20.527,1575 / 17.032 / 20.527,True
+0,"W60s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1153 / 12.596 / 16.914,1153 / 12.597 / 16.914,True
+250,"W60s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1243 / 18.834 / 21.516,1243 / 18.834 / 21.517,True
+500,"W60s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1275 / 14.616 / 20.288,1275 / 14.616 / 20.288,True
+750,"W60s5 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1202 / 14.085 / 19.236,1202 / 14.085 / 19.236,True
+0,"W60s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1203 / 13.233 / 18.310,1203 / 13.233 / 18.310,True
+250,"W60s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1312 / 19.270 / 25.951,1312 / 19.270 / 25.951,True
+500,"W60s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1337 / 14.192 / 20.288,1337 / 14.192 / 20.288,True
+750,"W60s10 summary equals P4's stored row (fills, largest dd %, MTM dd %, ex-UAI money $)",1283 / 13.947 / 19.236,1283 / 13.947 / 19.236,True
