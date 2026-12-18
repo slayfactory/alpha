@@ -14,6 +14,7 @@ use super::grid::{
 use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
+use crate::breakout::xgrid::xcols::date_of_day;
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -457,6 +458,29 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
     out
 }
 
+/// The work of a coin, in bytes of tick files: every distinct day file decoded once, plus a sixth of the file of the window's day for each window (a window is 4 h of the day).
+fn coin_weight(root: &Path, c: &CoinCtx) -> u64 {
+    let mut days: Vec<(i64, u64)> = Vec::new();
+    let mut sum = 0u64;
+    for w in &c.wins {
+        let d = w.d.div_euclid(DAY_MS);
+        let sz = match days.iter().find(|(x, _)| *x == d) {
+            Some((_, z)) => *z,
+            None => {
+                let path = root
+                    .join(&c.sym)
+                    .join(format!("{}-{}.tk", c.sym, date_of_day(d)));
+                let z = std::fs::metadata(path).map_or(0, |m| m.len());
+                days.push((d, z));
+                sum += z;
+                z
+            }
+        };
+        sum += sz / 6;
+    }
+    sum
+}
+
 pub fn default_root() -> PathBuf {
     PathBuf::from(super::tape::ROOT)
 }
@@ -491,7 +515,9 @@ pub fn run(
     let read_s = t0.elapsed().as_secs_f64();
     std::fs::create_dir_all(out_dir)?;
     let mut order: Vec<usize> = (0..coins.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(coins[i].wins.len()));
+    // heaviest coin first (the longest job must not start last): the weight is the bytes the coin's windows read, not the number of windows
+    let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(weights[i]));
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, CoinOut)>> = Mutex::new(Vec::new());
     let nw: usize = coins.iter().map(|c| c.wins.len()).sum();
