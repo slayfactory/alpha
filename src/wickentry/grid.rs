@@ -15,27 +15,32 @@ pub struct SecArrays {
 }
 
 pub fn second_arrays(t: &[i64], p: &[f64], w0: i64, lat: i64, ns: usize) -> SecArrays {
-    let n = t.len();
-    let mut send = vec![0usize; ns];
-    let mut smin = vec![f64::INFINITY; ns];
-    let mut smax = vec![f64::NEG_INFINITY; ns];
-    let mut j = 0usize;
-    while j < n && t[j] < w0 + lat {
-        j += 1;
-    }
+    let mut send = Vec::with_capacity(ns);
+    let mut smin = Vec::with_capacity(ns);
+    let mut smax = Vec::with_capacity(ns);
+    let mut j = t.iter().take_while(|&&v| v < w0 + lat).count();
+    let mut prints = t
+        .get(j..)
+        .unwrap_or(&[])
+        .iter()
+        .zip(p.get(j..).unwrap_or(&[]))
+        .peekable();
     for s in 0..ns {
         let edge = w0 + (s as i64 + 1) * STEP + lat;
-        while j < n && t[j] < edge {
-            let v = p[j];
-            if v < smin[s] {
-                smin[s] = v;
+        let mut lo = f64::INFINITY;
+        let mut hi = f64::NEG_INFINITY;
+        while let Some((_, &v)) = prints.next_if(|&(&tj, _)| tj < edge) {
+            if v < lo {
+                lo = v;
             }
-            if v > smax[s] {
-                smax[s] = v;
+            if v > hi {
+                hi = v;
             }
             j += 1;
         }
-        send[s] = j;
+        send.push(j);
+        smin.push(lo);
+        smax.push(hi);
     }
     SecArrays { send, smin, smax }
 }
@@ -43,9 +48,9 @@ pub fn second_arrays(t: &[i64], p: &[f64], w0: i64, lat: i64, ns: usize) -> SecA
 /// `move_ranges`' `r1`: `r1[s]` = the range of the prints of the second `s - 1` (the last whole second before `u_s`, prints with `t < u_s` only), 0 when there was none; `r1[0] = 0`. `s0` = `second_arrays` with `lat = 0`.
 pub fn move_r1(s0: &SecArrays, ns1: usize) -> Vec<f64> {
     let mut r1 = vec![0.0; ns1];
-    for s in 1..ns1 {
-        if s0.smin[s - 1].is_finite() {
-            r1[s] = s0.smax[s - 1] - s0.smin[s - 1];
+    for (r, (&lo, &hi)) in r1.iter_mut().skip(1).zip(s0.smin.iter().zip(&s0.smax)) {
+        if lo.is_finite() {
+            *r = hi - lo;
         }
     }
     r1
@@ -61,20 +66,21 @@ pub struct BurstBase {
 pub fn burst_base(s0: &SecArrays, ns1: usize) -> BurstBase {
     let mut lo_p = vec![f64::INFINITY; ns1];
     let mut hi_p = vec![f64::NEG_INFINITY; ns1];
-    for s in 1..ns1 {
-        if s0.smin[s - 1].is_finite() {
-            lo_p[s] = s0.smin[s - 1];
-            hi_p[s] = s0.smax[s - 1];
+    for ((l, h), (&mn, &mx)) in lo_p
+        .iter_mut()
+        .skip(1)
+        .zip(hi_p.iter_mut().skip(1))
+        .zip(s0.smin.iter().zip(&s0.smax))
+    {
+        if mn.is_finite() {
+            *l = mn;
+            *h = mx;
         }
     }
-    let r_p: Vec<f64> = (0..ns1)
-        .map(|s| {
-            if lo_p[s].is_finite() {
-                hi_p[s] - lo_p[s]
-            } else {
-                0.0
-            }
-        })
+    let r_p: Vec<f64> = lo_p
+        .iter()
+        .zip(&hi_p)
+        .map(|(&l, &h)| if l.is_finite() { h - l } else { 0.0 })
         .collect();
     BurstBase { lo_p, hi_p, r_p }
 }
@@ -82,25 +88,25 @@ pub fn burst_base(s0: &SecArrays, ns1: usize) -> BurstBase {
 /// The window of the last `w` values ENDING at index `s` (inclusive), the start padded with `fill` (`wick_burst._roll`): a monotonic deque, `min` when `want_min` else `max`. Values are never NaN.
 fn roll(a: &[f64], w: usize, want_min: bool, fill: f64) -> Vec<f64> {
     let mut out = Vec::with_capacity(a.len());
-    let mut dq: VecDeque<usize> = VecDeque::with_capacity(w + 1);
-    for s in 0..a.len() {
-        while let Some(&b) = dq.back() {
-            let drop_back = if want_min { a[b] >= a[s] } else { a[b] <= a[s] };
+    let mut dq: VecDeque<(usize, f64)> = VecDeque::with_capacity(w + 1);
+    for (s, &x) in a.iter().enumerate() {
+        while let Some(&(_, bv)) = dq.back() {
+            let drop_back = if want_min { bv >= x } else { bv <= x };
             if drop_back {
                 dq.pop_back();
             } else {
                 break;
             }
         }
-        dq.push_back(s);
-        while let Some(&f) = dq.front() {
+        dq.push_back((s, x));
+        while let Some(&(f, _)) = dq.front() {
             if f + w <= s {
                 dq.pop_front();
             } else {
                 break;
             }
         }
-        let mut v = a[*dq.front().unwrap_or(&s)];
+        let mut v = dq.front().map_or(x, |&(_, fv)| fv);
         if s + 1 < w {
             // the padded part of the window: `w - 1 - s` values of `fill`
             v = if want_min { v.min(fill) } else { v.max(fill) };
@@ -133,33 +139,42 @@ pub fn burst_features(bb: &BurstBase, y: &[f64], w: usize) -> Burst {
 /// monotonic-deque passes over every second of the window. The other seconds hold NaN (a read there would show). Bit for bit the values of `burst_features` at the armed seconds (min / max are exact).
 pub fn burst_features_at(bb: &BurstBase, y: &[f64], w: usize, act: &[bool]) -> Burst {
     let n = y.len();
-    let mut low = vec![f64::NAN; n];
-    let mut high = vec![f64::NAN; n];
-    let mut r = vec![f64::NAN; n];
-    let mut v = vec![f64::NAN; n];
-    for s in 0..n {
-        if !act[s] {
-            continue;
-        }
+    let mut low = Vec::with_capacity(n);
+    let mut high = Vec::with_capacity(n);
+    let mut r = Vec::with_capacity(n);
+    let mut v = Vec::with_capacity(n);
+    for (s, (&armed, &ys)) in act.iter().zip(y).enumerate() {
         let a = (s + 1).saturating_sub(w);
-        let (mut lo, mut hi, mut vv) = (f64::INFINITY, f64::NEG_INFINITY, 0.0f64);
-        for k in a..=s {
-            lo = lo.min(bb.lo_p[k]);
-            hi = hi.max(bb.hi_p[k]);
-            vv = vv.max(bb.r_p[k]);
-        }
-        low[s] = lo.min(y[s]);
-        high[s] = hi.max(y[s]);
-        r[s] = high[s] - low[s];
-        v[s] = vv;
+        let windows = if armed {
+            (bb.lo_p.get(a..=s), bb.hi_p.get(a..=s), bb.r_p.get(a..=s))
+        } else {
+            (None, None, None)
+        };
+        let (Some(lo_w), Some(hi_w), Some(r_w)) = windows else {
+            low.push(f64::NAN);
+            high.push(f64::NAN);
+            r.push(f64::NAN);
+            v.push(f64::NAN);
+            continue;
+        };
+        let lo = lo_w.iter().fold(f64::INFINITY, |m, &x| m.min(x));
+        let hi = hi_w.iter().fold(f64::NEG_INFINITY, |m, &x| m.max(x));
+        let vv = r_w.iter().fold(0.0f64, |m, &x| m.max(x));
+        let (l, h) = (lo.min(ys), hi.max(ys));
+        low.push(l);
+        high.push(h);
+        r.push(h - l);
+        v.push(vv);
     }
     Burst { low, high, r, v }
 }
 
 /// `wick_only.gate_mask`: the selector's armed seconds AND (sigma known AND the 1-s range >= `k` sigma).
 pub fn gate_mask(sel: &[bool], r: &[f64], sg: &[f64], k: f64) -> Vec<bool> {
-    (0..sel.len())
-        .map(|s| sel[s] && !sg[s].is_nan() && r[s] >= k * sg[s])
+    sel.iter()
+        .zip(r)
+        .zip(sg)
+        .map(|((&sl, &rr), &g)| sl && !g.is_nan() && rr >= k * g)
         .collect()
 }
 
@@ -188,21 +203,20 @@ pub fn sel_mask(
     t0_ms: i64,
 ) -> Vec<bool> {
     let mut m = vec![false; ns1];
-    for s in lo..hi.min(ns1) {
+    for (s, slot) in m.iter_mut().enumerate().take(hi.min(ns1)).skip(lo) {
         let us = w0 + (s as i64) * STEP;
         let hi_c = tk.partition_point(|&x| x <= us);
         let lo_c = tk.partition_point(|&x| x <= us - sel.w_ms);
-        let mut ok = (hi_c - lo_c) as i64 >= sel.k;
+        let mut ok = i64::try_from(hi_c.saturating_sub(lo_c)).unwrap_or(i64::MAX) >= sel.k;
         if ok && sel.n > 0 {
             let h = (us - t0_ms).div_euclid(3_600_000);
-            let rk = if h >= 0 && (h as usize) < rank.len() {
-                rank[h as usize] as i64
-            } else {
-                0
-            };
+            let rk = usize::try_from(h)
+                .ok()
+                .and_then(|hu| rank.get(hu))
+                .map_or(0, |&r| i64::from(r));
             ok = rk >= 1 && rk <= sel.n;
         }
-        m[s] = ok;
+        *slot = ok;
     }
     m
 }
@@ -211,12 +225,12 @@ pub fn sel_mask(
 pub fn grid_left(w0: i64, x: i64, n: usize) -> usize {
     let d = x - w0;
     let s = if d <= 0 { 0 } else { (d + STEP - 1) / STEP };
-    (s as usize).min(n)
+    usize::try_from(s).unwrap_or(usize::MAX).min(n)
 }
 
 /// The number of grid seconds with `w0 + s STEP <= x` (`np.searchsorted(us, x, 'right')`), clamped to `0..=n`.
 pub fn grid_right(w0: i64, x: i64, n: usize) -> usize {
     let d = x - w0;
     let s = if d < 0 { 0 } else { d / STEP + 1 };
-    (s as usize).min(n)
+    usize::try_from(s).unwrap_or(usize::MAX).min(n)
 }

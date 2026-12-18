@@ -58,11 +58,14 @@ pub const DAY0: i64 = 20_434;
 pub const DAY1: i64 = 20_770;
 /// `levers.T0_MS`: the start of the first seen day, ms.
 pub const T0_MS: i64 = DAY0 * 86_400_000;
+/// The days of the seen window, `DAY1 - DAY0 + 1`, as a count (the compile-time check below ties it to the epoch days).
+const DAYS: usize = 337;
+const _: () = assert!(DAY1 - DAY0 + 1 == 337);
 /// `levers.NH`: hours of the window.
-pub const NH: usize = ((DAY1 - DAY0 + 1) * 24) as usize;
+pub const NH: usize = DAYS * 24;
 /// `setups.NMIN`: minutes of the window.
-pub const NMIN: usize = ((DAY1 - DAY0 + 1) as usize) * DM;
+pub const NMIN: usize = DAYS * DM;
 /// Minutes of the working array: one more day in front for the NATR window (`setups.coin_bars`).
-pub const NPOS: usize = ((DAY1 - DAY0 + 2) as usize) * DM;
+pub const NPOS: usize = (DAYS + 1) * DM;
 /// The merged minute-bar store of the research (`levers.M42`).
 pub const M42_ROOT: &str = "/data/bars/m42";

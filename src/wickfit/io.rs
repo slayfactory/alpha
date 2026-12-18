@@ -5,6 +5,7 @@
 //! A `natf` that the Rust value equals bit for bit keeps its original text, so a file that was right comes back byte for byte (`cmp` is the equality check); a different value is written with the shortest round-trip text.
 
 use super::natr::{coin_natr, natr_at, w0_of};
+use crate::wickwalk::num::i64_from_f64;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
 use std::fs;
@@ -83,7 +84,11 @@ fn pf(s: &str, what: &str) -> Result<f64> {
 /// The NATR of every fill row from the minute store `m42` (one series per distinct coin, `threads` workers).
 pub fn recompute_natf(f: &Fills, m42: &Path, threads: usize) -> Result<Vec<f64>> {
     let (isym, id, isec) = (f.col("sym")?, f.col("D")?, f.col("sec")?);
-    let mut syms: Vec<&str> = f.rows.iter().map(|r| r[isym].as_str()).collect();
+    let mut syms: Vec<&str> = f
+        .rows
+        .iter()
+        .filter_map(|r| r.get(isym).map(String::as_str))
+        .collect();
     syms.sort_unstable();
     syms.dedup();
     let next = AtomicUsize::new(0);
@@ -93,13 +98,15 @@ pub fn recompute_natf(f: &Fills, m42: &Path, threads: usize) -> Result<Vec<f64>>
         for _ in 0..threads.max(1) {
             s.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
-                if i >= syms.len() {
+                let Some(&sym) = syms.get(i) else {
                     break;
-                }
-                match coin_natr(m42, syms[i]) {
+                };
+                match coin_natr(m42, sym) {
                     Ok(v) => {
                         if let Ok(mut g) = slots.lock() {
-                            g[i] = Some(v);
+                            if let Some(slot) = g.get_mut(i) {
+                                *slot = Some(v);
+                            }
                         }
                     }
                     Err(e) => {
@@ -125,11 +132,14 @@ pub fn recompute_natf(f: &Fills, m42: &Path, threads: usize) -> Result<Vec<f64>>
         .collect();
     let mut out = Vec::with_capacity(f.rows.len());
     for r in &f.rows {
+        let (Some(sym), Some(d), Some(sec)) = (r.get(isym), r.get(id), r.get(isec)) else {
+            bail!("fills row is shorter than the column list");
+        };
         let natr = by_sym
-            .get(r[isym].as_str())
-            .ok_or_else(|| anyhow!("no NATR series for {}", r[isym]))?;
-        let w0 = w0_of(pf(&r[id], "D")?, f.phase);
-        let sec = pf(&r[isec], "sec")? as i64;
+            .get(sym.as_str())
+            .ok_or_else(|| anyhow!("no NATR series for {sym}"))?;
+        let w0 = w0_of(pf(d, "D")?, f.phase);
+        let sec = i64_from_f64(pf(sec, "sec")?);
         out.push(natr_at(natr, w0, sec));
     }
     Ok(out)
@@ -193,7 +203,7 @@ pub fn write_fills(f: &Fills, natf: &[f64], out: &Path) -> Result<usize> {
     s.push('\n');
     let mut changed = 0;
     for (r, &v) in f.rows.iter().zip(natf) {
-        let old = r[inat].parse::<f64>().ok();
+        let old = r.get(inat).and_then(|x| x.parse::<f64>().ok());
         let same = old.is_some_and(|o| o.to_bits() == v.to_bits() || (o.is_nan() && v.is_nan()));
         for (k, x) in r.iter().enumerate() {
             if k > 0 {
@@ -225,10 +235,20 @@ pub fn rewrite_natf(
     let old: Vec<f64> = f
         .rows
         .iter()
-        .map(|r| pf(&r[inat], "natf"))
+        .map(|r| {
+            pf(
+                r.get(inat)
+                    .ok_or_else(|| anyhow!("fills row is shorter than the column list"))?,
+                "natf",
+            )
+        })
         .collect::<Result<_>>()?;
     let isym = f.col("sym")?;
-    let mut coins: Vec<&str> = f.rows.iter().map(|r| r[isym].as_str()).collect();
+    let mut coins: Vec<&str> = f
+        .rows
+        .iter()
+        .filter_map(|r| r.get(isym).map(String::as_str))
+        .collect();
     coins.sort_unstable();
     coins.dedup();
     let d = compare(&old, &new, coins.len());

@@ -29,6 +29,7 @@ pub mod cache;
 pub mod io;
 pub mod kernel;
 pub mod mtm;
+pub mod num;
 pub mod run;
 pub mod tape;
 

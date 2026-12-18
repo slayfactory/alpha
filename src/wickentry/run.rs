@@ -15,6 +15,7 @@ use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, 
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
 use crate::breakout::xgrid::xcols::date_of_day;
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -107,7 +108,10 @@ pub fn base_name(b: &Base) -> String {
             }
             s
         }
-        Base::R2 { w, q, th } => format!("r2:W{w}-p15-a{th}@{}/{}", SHP[*q].0, SHP[*q].1),
+        Base::R2 { w, q, th } => {
+            let (sa, sb) = SHP.get(*q).copied().unwrap_or((0, 0));
+            format!("r2:W{w}-p15-a{th}@{sa}/{sb}")
+        }
     }
 }
 
@@ -193,13 +197,8 @@ impl FeatCache<'_> {
                 .push((w, burst_features_at(self.bb, self.y, w, self.act)));
         }
     }
-    fn get(&self, w: usize) -> &Burst {
-        &self
-            .got
-            .iter()
-            .find(|(k, _)| *k == w)
-            .expect("feature window ensured")
-            .1
+    fn get(&self, w: usize) -> Option<&Burst> {
+        self.got.iter().find(|(k, _)| *k == w).map(|(_, b)| b)
     }
 }
 
@@ -218,11 +217,11 @@ pub fn run_phase(
     leds: &mut [Ledger],
     prof: &mut Prof,
 ) -> Vec<(usize, WinOut)> {
-    let t = &tw.t[..];
-    let p = &tw.p[..];
+    let t = tw.t.as_slice();
+    let p = tw.p.as_slice();
     let w0 = (d - WARM).div_euclid(STEP) * STEP + phase;
     let t_last = *t.last().unwrap_or(&w0);
-    let ns = ((t_last - w0).div_euclid(STEP) + 1).max(0) as usize;
+    let ns = usize::try_from(((t_last - w0).div_euclid(STEP) + 1).max(0)).unwrap_or(0);
     let t_a = Instant::now();
     let (y, c, sg) = grid_filter(t, p, w0, ns);
     prof.filter += t_a.elapsed().as_secs_f64();
@@ -247,7 +246,11 @@ pub fn run_phase(
     let mut res = Vec::with_capacity(idx.len());
     for &ci in idx {
         let t_c = Instant::now();
-        let base = &cfgs[ci].base;
+        let (Some(cfg), Some(led)) = (cfgs.get(ci), leds.get_mut(ci)) else {
+            res.push((ci, blank(6)));
+            continue;
+        };
+        let base = &cfg.base;
         if n_act == 0 {
             let mut o = blank(5);
             o.n_act = 0;
@@ -257,16 +260,25 @@ pub fn run_phase(
         let (act_c, rw, share_w): (Vec<bool>, usize, (usize, usize)) = match base {
             Base::R3 { .. } => (act.clone(), RUNG_W, SHP[1]),
             Base::R2 { w, q, th } => {
-                let (a_, b_) = SHP[*q];
+                let Some(&(a_, b_)) = SHP.get(*q) else {
+                    res.push((ci, blank(6)));
+                    continue;
+                };
                 fc.ensure(a_);
                 fc.ensure(b_);
-                let (ra, rb) = (&fc.get(a_).r, &fc.get(b_).r);
-                let ac: Vec<bool> = (0..ns1)
-                    .map(|s| {
-                        let share = if rb[s] > 0.0 { ra[s] / rb[s] } else { f64::NAN };
-                        act[s] && share >= *th
-                    })
-                    .collect();
+                let (Some(fa), Some(fb)) = (fc.get(a_), fc.get(b_)) else {
+                    res.push((ci, blank(6)));
+                    continue;
+                };
+                let ac: Vec<bool> =
+                    fa.r.iter()
+                        .zip(&fb.r)
+                        .zip(&act)
+                        .map(|((&ra, &rb), &on)| {
+                            let share = if rb > 0.0 { ra / rb } else { f64::NAN };
+                            on && share >= *th
+                        })
+                        .collect();
                 (ac, *w, (a_, b_))
             }
         };
@@ -280,8 +292,12 @@ pub fn run_phase(
         fc.ensure(share_w.0);
         fc.ensure(share_w.1);
         let nact = next_armed(&act_c);
-        let rb = fc.get(rw);
-        let (r10, r60) = (&fc.get(share_w.0).r, &fc.get(share_w.1).r);
+        let (Some(rb), Some(f10), Some(f60)) = (fc.get(rw), fc.get(share_w.0), fc.get(share_w.1))
+        else {
+            res.push((ci, blank(6)));
+            continue;
+        };
+        let (r10, r60) = (&f10.r, &f60.r);
         let sc = Scan {
             t,
             p,
@@ -325,10 +341,14 @@ pub fn run_phase(
                 lad: &LAD,
             },
         };
+        if !sc.lens_match() {
+            res.push((ci, blank(6))); // the per-second arrays disagree: the scan would read past one of them
+            continue;
+        }
         let mut fills = Vec::new();
         let t_g = Instant::now();
         prof.feat += (t_g - t_c).as_secs_f64();
-        let rej = gen(&sc, tw.i0, tw.i1, &prm, &mut leds[ci], &mut fills);
+        let rej = gen(&sc, tw.i0, tw.i1, &prm, led, &mut fills);
         prof.gen += t_g.elapsed().as_secs_f64();
         fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
         res.push((
@@ -347,16 +367,12 @@ pub fn run_phase(
 
 /// `wick_p5.natr_at`: the NATR at the decision second of a fill (a fraction of the price), NaN outside the stored minutes.
 pub fn natr_at(natr: &[f32], w0: i64, sec: i64) -> f64 {
-    if natr.is_empty() {
-        return f64::NAN;
-    }
     let usd = w0 + sec * STEP;
     let mi = (usd - T0_MS).div_euclid(60_000);
-    if mi >= 0 && (mi as usize) < natr.len() {
-        f64::from(natr[mi as usize])
-    } else {
-        f64::NAN
-    }
+    usize::try_from(mi)
+        .ok()
+        .and_then(|i| natr.get(i))
+        .map_or(f64::NAN, |&v| f64::from(v))
 }
 
 pub struct CoinOut {
@@ -378,22 +394,28 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
         .map(|&ph| {
             (
                 ph,
-                (0..cfgs.len()).filter(|&i| cfgs[i].phase == ph).collect(),
+                cfgs.iter()
+                    .enumerate()
+                    .filter(|(_, c)| c.phase == ph)
+                    .map(|(i, _)| i)
+                    .collect(),
             )
         })
         .collect();
     let push_win = |out: &mut CoinOut, ci: usize, w: &Win, o: &WinOut| {
-        out.wins[ci].push(WinRow {
-            coin: ctx.coin,
-            sym: ctx.sym.clone(),
-            d: w.d,
-            wend: w.wend,
-            src: w.src,
-            status: o.status,
-            n_act: o.n_act,
-            n_cand: o.n_cand,
-            rej: o.rej,
-        });
+        if let Some(v) = out.wins.get_mut(ci) {
+            v.push(WinRow {
+                coin: ctx.coin,
+                sym: ctx.sym.clone(),
+                d: w.d,
+                wend: w.wend,
+                src: w.src,
+                status: o.status,
+                n_act: o.n_act,
+                n_cand: o.n_cand,
+                rej: o.rej,
+            });
+        }
     };
     for w in &ctx.wins {
         if w.dfl.is_nan() {
@@ -412,10 +434,10 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
             }
             continue;
         }
-        let p: Vec<f64> = sl.pe8.iter().map(|&x| x as f64 / 1e8).collect();
+        let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
-        let tick = tick_of(&sl.pe8[i0..]);
+        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
         let tw = TapeWin {
             t: sl.t,
             p,
@@ -441,16 +463,18 @@ pub fn run_coin(ctx: &CoinCtx, root: &Path, cfgs: &[Config], phases: &[i64], cap
             for (ci, o) in res {
                 push_win(&mut out, ci, w, &o);
                 for f in &o.fills {
-                    out.fills[ci].push(FillRow {
-                        coin: ctx.coin,
-                        sym: ctx.sym.clone(),
-                        d: w.d,
-                        wend: w.wend,
-                        src: w.src,
-                        f: *f,
-                        natf: natr_at(&ctx.natr, w0, f.sec),
-                        cap,
-                    });
+                    if let Some(v) = out.fills.get_mut(ci) {
+                        v.push(FillRow {
+                            coin: ctx.coin,
+                            sym: ctx.sym.clone(),
+                            d: w.d,
+                            wend: w.wend,
+                            src: w.src,
+                            f: *f,
+                            natf: natr_at(&ctx.natr, w0, f.sec),
+                            cap,
+                        });
+                    }
                 }
             }
         }
@@ -517,7 +541,7 @@ pub fn run(
     let mut order: Vec<usize> = (0..coins.len()).collect();
     // heaviest coin first (the longest job must not start last): the weight is the bytes the coin's windows read, not the number of windows
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(weights[i]));
+    order.sort_by_key(|&i| std::cmp::Reverse(weights.get(i).copied().unwrap_or(0)));
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, CoinOut)>> = Mutex::new(Vec::new());
     let nw: usize = coins.iter().map(|c| c.wins.len()).sum();
@@ -534,11 +558,12 @@ pub fn run(
         for _ in 0..threads.max(1) {
             s.spawn(|| loop {
                 let k = next.fetch_add(1, Ordering::SeqCst);
-                if k >= order.len() {
+                let Some(&i) = order.get(k) else {
                     break;
-                }
-                let i = order[k];
-                let c = &coins[i];
+                };
+                let Some(c) = coins.get(i) else {
+                    break;
+                };
                 let o = run_coin(
                     c,
                     root,
@@ -563,7 +588,7 @@ pub fn run(
     let mut done = done
         .into_inner()
         .map_err(|_| anyhow!("a worker thread panicked"))?;
-    done.sort_by_key(|(i, _)| coins[*i].coin);
+    done.sort_by_key(|(i, _)| coins.get(*i).map_or(0, |c| c.coin));
     let compute_s = t0.elapsed().as_secs_f64();
     let mut prof = Prof::default();
     for (_, o) in &done {
@@ -574,8 +599,9 @@ pub fn run(
         .iter()
         .enumerate()
         .map(|(j, b)| {
-            let k = bases[..j]
+            let k = bases
                 .iter()
+                .take(j)
                 .filter(|o| base_tag(o) == base_tag(b))
                 .count();
             if k == 0 {
@@ -595,11 +621,19 @@ pub fn run(
         let mut fr = Vec::new();
         let mut wr = Vec::new();
         for (_, o) in done.iter_mut() {
-            fr.append(&mut o.fills[ci]);
-            wr.append(&mut o.wins[ci]);
+            if let Some(v) = o.fills.get_mut(ci) {
+                fr.append(v);
+            }
+            if let Some(v) = o.wins.get_mut(ci) {
+                wr.append(v);
+            }
         }
         let name = base_name(&cfg.base);
-        let tag = format!("{}-ph{}", tags[ci % bases.len()], cfg.phase);
+        let tag = format!(
+            "{}-ph{}",
+            tags.get(ci % bases.len().max(1)).map_or("", String::as_str),
+            cfg.phase
+        );
         write_fills(
             &out_dir.join(format!("fills-{tag}.tsv")),
             &Meta {
@@ -626,7 +660,7 @@ pub fn run(
         read_s,
         compute_s,
         wall,
-        cfgs.len() as f64 / wall,
+        f64_from_usize(cfgs.len()) / wall,
         prof.decode,
         prof.filter,
         prof.arrays,

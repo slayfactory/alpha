@@ -7,6 +7,7 @@
 //! `cells.txt` (the names, one per line, the cell index = the line).
 
 use super::kernel::NPAR;
+use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
 use std::fs;
@@ -116,23 +117,36 @@ pub fn read_fills(path: &Path) -> Result<FillsFile> {
                 cols.len()
             );
         }
-        let coin = pf(f[ic], "coin")? as u32;
-        syms.insert(coin, f[isym].to_string());
+        let fld = |i: usize, what: &str| -> Result<f64> {
+            pf(
+                f.get(i)
+                    .copied()
+                    .ok_or_else(|| anyhow!("fills row {} has no field {what}", n + 3))?,
+                what,
+            )
+        };
+        let coin = u32_from_f64(fld(ic, "coin")?);
+        syms.insert(
+            coin,
+            f.get(isym)
+                .ok_or_else(|| anyhow!("fills row {} has no field sym", n + 3))?
+                .to_string(),
+        );
         rows.push(FillRow {
             coin,
-            d: pf(f[id], "D")?,
-            wend: pf(f[iw], "wend")?,
-            src: pf(f[is], "src")?,
-            rung: pf(f[ir], "rung")?,
-            sd: pf(f[isd], "sd")?,
-            ie: pf(f[iie], "ie")? as usize,
-            p_in: pf(f[ip], "p_in")?,
-            level: pf(f[il], "level")?,
-            centre: pf(f[ice], "centre")?,
-            unit: pf(f[iu], "unit")?,
-            sec: pf(f[isec], "sec")? as i64,
-            natf: pf(f[in_], "natf")?,
-            cap: pf(f[icap], "cap")?,
+            d: fld(id, "D")?,
+            wend: fld(iw, "wend")?,
+            src: fld(is, "src")?,
+            rung: fld(ir, "rung")?,
+            sd: fld(isd, "sd")?,
+            ie: usize_from_f64(fld(iie, "ie")?),
+            p_in: fld(ip, "p_in")?,
+            level: fld(il, "level")?,
+            centre: fld(ice, "centre")?,
+            unit: fld(iu, "unit")?,
+            sec: i64_from_f64(fld(isec, "sec")?),
+            natf: fld(in_, "natf")?,
+            cap: fld(icap, "cap")?,
         });
     }
     Ok(FillsFile { meta, syms, rows })
@@ -162,14 +176,17 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
                 3 + NPAR
             );
         }
+        let [name, tau, natf, rest @ ..] = f.as_slice() else {
+            bail!("cells row {:?} is too short", f.first());
+        };
         let mut par = [0.0; NPAR];
-        for (i, p) in par.iter_mut().enumerate() {
-            *p = pf(f[3 + i], "par")?;
+        for (p, v) in par.iter_mut().zip(rest) {
+            *p = pf(v, "par")?;
         }
         out.push(Cell {
-            name: f[0].to_string(),
-            tau: pf(f[1], "tau")?,
-            use_natf: pf(f[2], "natf")? > 0.0,
+            name: (*name).to_string(),
+            tau: pf(tau, "tau")?,
+            use_natf: pf(natf, "natf")? > 0.0,
             par,
         });
     }

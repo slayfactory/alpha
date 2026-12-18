@@ -43,14 +43,16 @@ pub struct Entry {
 
 /// `nact` of the scan: for every second the index of the first armed second at or after it, `act.len()` when there is none.
 pub fn next_armed(act: &[bool]) -> Vec<u32> {
-    let n = act.len();
-    let mut out = vec![n as u32; n];
-    let mut cur = n as u32;
-    for s in (0..n).rev() {
-        if act[s] {
-            cur = s as u32;
+    let n = u32::try_from(act.len()).unwrap_or(u32::MAX);
+    let mut out = vec![n; act.len()];
+    let mut cur = n;
+    let mut idx = n;
+    for (&armed, o) in act.iter().zip(out.iter_mut()).rev() {
+        idx = idx.saturating_sub(1);
+        if armed {
+            cur = idx;
         }
-        out[s] = cur;
+        *o = cur;
     }
     out
 }
@@ -62,7 +64,27 @@ pub fn sec_of(t: i64, lat: i64, w0: i64) -> i64 {
 }
 
 impl Scan<'_> {
-    /// The first fill of the rung (side `sdi` / `sd`, multiple `d`) scanning the prints from `i` to `i1` (exclusive); `None` when there is none.
+    /// True when every per-second array has one value per second of the grid (`gc.len()`): the scan reads them at the same index, and a window that fails this is refused where the scan is built.
+    pub fn lens_match(&self) -> bool {
+        let n = self.gc.len();
+        [
+            self.gy.len(),
+            self.gs.len(),
+            self.act.len(),
+            self.nact.len(),
+            self.send.len(),
+            self.smin.len(),
+            self.smax.len(),
+            self.lbase[0].len(),
+            self.lbase[1].len(),
+            self.lunit[0].len(),
+            self.lunit[1].len(),
+        ]
+        .iter()
+        .all(|&l| l == n)
+    }
+
+    /// The first fill of the rung (side `sdi` / `sd`, multiple `d`) scanning the prints from `i` to `i1` (exclusive); `None` when there is none (and, for a scan whose arrays do not match, `lens_match`, nothing is found).
     pub fn next_entry(
         &self,
         mut i: usize,
@@ -71,30 +93,32 @@ impl Scan<'_> {
         sd: f64,
         d: f64,
     ) -> Option<Entry> {
-        let n_s = self.gc.len() as i64;
+        let n_s = i64::try_from(self.gc.len()).unwrap_or(i64::MAX);
         let half = 0.5 * self.tick;
         let tick = self.tick;
+        let lunit = *self.lunit.get(sdi)?;
+        let lbase = *self.lbase.get(sdi)?;
         while i < i1 {
-            let s = sec_of(self.t[i], self.lat, self.w0);
+            let s = sec_of(*self.t.get(i)?, self.lat, self.w0);
             if s < 0 || s >= n_s {
                 i += 1;
                 continue;
             }
-            let s = s as usize;
-            let nxt = self.send[s];
-            if !self.act[s] {
+            let s = usize::try_from(s).ok()?;
+            let nxt = *self.send.get(s)?;
+            if !*self.act.get(s)? {
                 // the prints of the unarmed seconds up to the next armed second are skipped by the Python print by print, second by second: the first print of that second is the same one
-                let s2 = self.nact[s] as usize;
+                let s2 = *self.nact.get(s)? as usize;
                 if s2 >= self.act.len() {
                     return None;
                 }
-                i = self.send[s2 - 1];
+                i = *self.send.get(s2.checked_sub(1)?)?;
                 continue;
             }
-            let cc = self.gc[s];
-            let un = self.lunit[sdi][s];
-            let bs = self.lbase[sdi][s];
-            let ss = self.gs[s];
+            let cc = *self.gc.get(s)?;
+            let un = *lunit.get(s)?;
+            let bs = *lbase.get(s)?;
+            let ss = *self.gs.get(s)?;
             if un.is_nan() || bs.is_nan() || ss.is_nan() || un <= 0.0 {
                 i = nxt;
                 continue;
@@ -109,20 +133,20 @@ impl Scan<'_> {
                 i = nxt;
                 continue;
             }
-            if sd * (self.gy[s] - l) <= half {
+            if sd * (*self.gy.get(s)? - l) <= half {
                 i = nxt;
                 continue;
             }
             if sd > 0.0 {
-                if self.smin[s] >= l - half {
+                if *self.smin.get(s)? >= l - half {
                     i = nxt;
                     continue;
                 }
-            } else if self.smax[s] <= l + half {
+            } else if *self.smax.get(s)? <= l + half {
                 i = nxt;
                 continue;
             }
-            let diff = sd * (l - self.p[i]);
+            let diff = sd * (l - *self.p.get(i)?);
             if diff > half {
                 let tgt = tick_round(l + 1.0 * (cc - l), sd, tick);
                 return Some(Entry {

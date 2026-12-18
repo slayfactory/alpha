@@ -402,7 +402,8 @@ fn base_exit_at_the_live_centre() {
     let gc = vec![100.05; 20];
     let x = walk_centre(
         &t, &p, 5, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
-    );
+    )
+    .unwrap();
     assert_eq!((x.kx, x.how), (20, 0));
     assert!((x.xp - 100.05).abs() < 1e-9);
     assert!(
@@ -421,7 +422,8 @@ fn base_exit_taker_when_the_target_is_already_through() {
     let gc = vec![100.05; 5];
     let x = walk_centre(
         &t, &p, 0, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
-    );
+    )
+    .unwrap();
     assert_eq!((x.kx, x.how), (2, 1));
     assert!((x.xp - 100.09).abs() < 1e-9);
     assert!((x.net - (9.0 - 1.4 - 3.5)).abs() < 1e-6, "{}", x.net);
@@ -434,7 +436,8 @@ fn base_exit_end_of_tape() {
     let gc = vec![100.05; 5];
     let end = walk_centre(
         &t, &p, 9, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
-    );
+    )
+    .unwrap();
     assert_eq!(
         (end.kx, end.how),
         (9, 3),
@@ -442,7 +445,8 @@ fn base_exit_end_of_tape() {
     );
     let run = walk_centre(
         &t, &p, 2, 100.00, 1.0, 0.01, 4, &gc, 1_000_000, 100.00, 100.05,
-    );
+    )
+    .unwrap();
     assert_eq!(
         (run.kx, run.how),
         (9, 3),
@@ -454,7 +458,7 @@ fn base_exit_end_of_tape() {
 fn ledger_prunes_and_keeps_its_capacity() {
     let mut l = Ledger::new();
     for i in 0..5000 {
-        l.push(1000 + i as i64, 100.0, 1.0);
+        l.push(1000 + i as i64, 100.0, false);
     }
     assert_eq!(l.len(), super::engine::LEDGER);
     l.prune(1000 + 4000);
@@ -622,4 +626,12 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
         }
         assert!(n > 1000);
     }
+}
+
+#[test]
+fn nh_is_the_hours_of_the_stored_window() {
+    assert_eq!(
+        i64::try_from(super::NH).unwrap(),
+        (super::tape::DAY1 - super::tape::DAY0 + 1) * 24
+    );
 }
