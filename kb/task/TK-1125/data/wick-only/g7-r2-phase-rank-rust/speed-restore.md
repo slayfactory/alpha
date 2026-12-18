@@ -48,3 +48,9 @@ Equiv: d93ff7e1b outputs.md5 9of9 b5b1305780059fdf26425e4bfafe7cf8
 1. The coordinator copies the `Equiv:` line into the card `kb/task/TK-1125.md` (the land gate reads the card text or `docs/research/reviews/`; this executor did not edit the shared card).
 2. Verifier: byte identity is shown above; the diff is `grid.rs`, `gridrun.rs`, `run.rs`, `walk.rs`, `filter.rs`, `scan.rs`, `tests.rs`.
 3. Optional next lever: `Scan::next_entry` is now ~50 % of the profile (1 coin, 1 thread: 13.5 of 26.9 s): the rung level `l` and the reach tests are pass-independent per (second, rung); a per-(window, phase, w, side, rung) candidate-second table would cut the repeated per-pass scans (needs its own equality test).
+
+## Merge with master f6a9acbbf (executor, 18.12.2026) — state at context 265k
+
+- Merge commit made on `t3/tk1125-feat-stage-speed-restore` (conflict only in `gridrun.rs`: imports, and the masks block now reads `pa_act = pa.acts.first()`). Merged binary on srv `/data/tk1125/wickentry-bin/alpha-wickentry-m1.<md5>`.
+- Running on srv: unit `alpha-wickentry-g7feat-m1` (script `/data/tk1125/g7-feat/full-m1.sh`: full grid + rank + `md5sum -c`, result `/data/tk1125/g7-feat/full-m1/done.txt`). Test / lint / clippy logs of the merged tree: scratchpad `test-m1.log`, `lint-m1.log`, `clippy-m1.log` (srv gates queued by `vps-check.sh`).
+- Left to do: read `done.txt` (9 of 9 and `wall_s`); if all green re-anchor the card `Equiv:` line in `kb/task/TK-1125.md` to the merged head sha (same digest `b5b1305780059fdf26425e4bfafe7cf8`), commit (subject without fix / perf / speed / быстр / pgo), push, report.
