@@ -1,0 +1,25 @@
+WALL entries threads=3 rc=0 80.9 s
+WALL cache r2 ph0 threads=3 rc=0 16.3 s
+WALL walk r2 ph0 cells=33 threads=3 rc=0 28.2 s
+WALL walk-variants r2 ph0 n=15 threads=3 rc=0 21.4 s
+WALL cache r2 ph250 threads=3 rc=0 14.0 s
+WALL walk r2 ph250 cells=33 threads=3 rc=0 26.8 s
+WALL walk-variants r2 ph250 n=15 threads=3 rc=0 22.6 s
+WALL cache r2 ph500 threads=3 rc=0 14.5 s
+WALL walk r2 ph500 cells=33 threads=3 rc=0 27.4 s
+WALL walk-variants r2 ph500 n=15 threads=3 rc=0 21.4 s
+WALL cache r2 ph750 threads=3 rc=0 15.0 s
+WALL walk r2 ph750 cells=33 threads=3 rc=0 28.5 s
+WALL walk-variants r2 ph750 n=15 threads=3 rc=0 21.7 s
+WALL cache r2b1 ph0 threads=3 rc=0 10.4 s
+WALL walk r2b1 ph0 cells=33 threads=3 rc=0 13.0 s
+WALL walk-variants r2b1 ph0 n=15 threads=3 rc=0 15.7 s
+WALL cache r2b1 ph250 threads=3 rc=0 12.0 s
+WALL walk r2b1 ph250 cells=33 threads=3 rc=0 16.5 s
+WALL walk-variants r2b1 ph250 n=15 threads=3 rc=0 14.8 s
+WALL cache r2b1 ph500 threads=3 rc=0 12.1 s
+WALL walk r2b1 ph500 cells=33 threads=3 rc=0 14.6 s
+WALL walk-variants r2b1 ph500 n=15 threads=3 rc=0 10.5 s
+WALL cache r2b1 ph750 threads=3 rc=0 10.7 s
+WALL walk r2b1 ph750 cells=33 threads=3 rc=0 12.2 s
+WALL walk-variants r2b1 ph750 n=15 threads=3 rc=0 13.0 s

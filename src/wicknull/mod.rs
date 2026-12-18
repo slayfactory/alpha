@@ -34,10 +34,10 @@ mod tests;
 
 /// The position of one fill, $.
 pub const POS: f64 = 500.0;
-/// The month of the TK-1125 passes: 2026-10-14 00:00 UTC .. 2026-11-14 00:00 UTC (ms).
+pub use crate::wickwalk::month::Month;
+/// The default month of the TK-1125 passes (`--month`): 2026-10-14 00:00 UTC .. 2026-11-14 00:00 UTC (ms); the month of a run is `Run::month`.
 pub const MS0: f64 = 1_791_936_000_000.0;
 pub const MS1: f64 = 1_794_614_400_000.0;
 /// GMT+4 days.
 pub const GMT4: f64 = 4.0 * 3_600_000.0;
 pub const DAY: f64 = 86_400_000.0;
-pub const NDAYS: usize = 31;
