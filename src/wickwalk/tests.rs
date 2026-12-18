@@ -1478,6 +1478,7 @@ fn key_check_finds_the_same_keys_in_two_phase_parts_of_a_base() {
     );
     assert_eq!(row[8], "1.00000", "every fill time too: {csv}");
     assert_eq!(row[12], "1.00000", "every stack key too: {csv}");
+    assert_eq!(row[16], "1.00000", "every stack time too: {csv}");
     assert!(row[3].parse::<usize>().unwrap() > 0 && row[9].parse::<usize>().unwrap() > 0);
 }
 

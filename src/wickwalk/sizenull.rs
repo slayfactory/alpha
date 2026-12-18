@@ -15,8 +15,8 @@ use super::cache;
 use super::io::{read_cells, read_fills, Cell};
 use super::kernel::{POS, P_NATRSZ, P_OFFD, P_RWT, P_SCUTF, P_SCUTR};
 use super::mtm::series_dd_sparse;
-use super::num::{f64_from_usize, i64_from_f64, usize_from_f64};
-use super::run::{size_mults, walk_coin_ext, walk_window_null, Causal, WalkExt, WinWalk, LAT};
+use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
+use super::run::{size_mults, walk_coin_ext, walk_window_null, Causal, Prep, WalkExt, WinWalk, LAT};
 use super::selnull::{cell_of, cnt, par_map, resident, stat_of, CoinWork, Resident, Stat};
 use crate::wicknull::rng::Pcg64;
 use anyhow::{anyhow, bail, Context, Result};
@@ -151,6 +151,22 @@ pub(super) fn ident(coin: u32, d: f64, k: f64, side: usize) -> u64 {
     let k = u64::try_from(i64_from_f64(k)).unwrap_or(0);
     let side = u64::try_from(side).unwrap_or(0);
     mix(mix(mix(u64::from(coin)) ^ d) ^ k) ^ side
+}
+
+/// The identity of a kept fill under a draw: the coin, the entry TIME in ms and the rung. The window start and the print index of the first key differ between the four phase parts for the same fill (the pre-check of 19.12.2026: 12 – 20 % of the fills the phases share by coin and entry time kept their key), the entry time and the rung do not.
+pub(super) fn fill_key(coin: u32, pr: &Prep, fi: usize) -> u64 {
+    let t = pr
+        .fills
+        .get(fi)
+        .and_then(|f| pr.w.t.get(f.ie))
+        .copied()
+        .unwrap_or(0);
+    ident(
+        coin,
+        f64_from_i64(t),
+        pr.rung.get(fi).copied().unwrap_or(0.0),
+        0,
+    )
 }
 
 /// A uniform number in [0, 1) from a key.
@@ -531,12 +547,7 @@ pub(super) fn one_part(
                         if kept && has_one {
                             pool.push((ci, wi, fi));
                             sorted_m.push(mv);
-                            pool_id.push(ident(
-                                coins.get(ci).copied().unwrap_or(0),
-                                pr.w.d,
-                                pr.ie_abs.get(fi).copied().unwrap_or(0.0),
-                                0,
-                            ));
+                            pool_id.push(fill_key(coins.get(ci).copied().unwrap_or(0), pr, fi));
                         }
                     }
                     per_win.push(m);
@@ -975,7 +986,7 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
 /// The keys of one part (critic R1): what the block draw hashes.
 pub(super) struct PartKeys {
     label: String,
-    /// `ident(coin, window start, entry print, 0)` of every fill the host keeps (the key of the permutation)
+    /// `fill_key(coin, entry time, rung)` of every fill the host keeps (the key of the permutation)
     fills: HashSet<u64>,
     /// `ident(coin, window start, entry print, side)` of every eligible stack of the host (the key of the random cut)
     stacks: HashSet<u64>,
@@ -983,6 +994,8 @@ pub(super) struct PartKeys {
     times: HashSet<(u32, i64)>,
     /// (coin, window start) of every window
     windows: HashSet<(u32, i64)>,
+    /// (coin, time of the first arrived leg in ms, side) of every eligible stack: the stacks the phases share whatever the print index says
+    stack_times: HashSet<(u32, i64, usize)>,
 }
 
 /// The keys of one part: the observed walk of the host, then the identities the two nulls would hash.
@@ -1000,6 +1013,7 @@ pub(super) fn part_keys(
         stacks: HashSet::new(),
         times: HashSet::new(),
         windows: HashSet::new(),
+        stack_times: HashSet::new(),
     };
     for (ci, (wk, o)) in ob.works.iter().zip(&ob.obs).enumerate() {
         let coin = ob.coins.get(ci).copied().unwrap_or(0);
@@ -1015,12 +1029,7 @@ pub(super) fn part_keys(
                 if !kept {
                     continue;
                 }
-                k.fills.insert(ident(
-                    coin,
-                    pr.w.d,
-                    pr.ie_abs.get(fi).copied().unwrap_or(0.0),
-                    0,
-                ));
+                k.fills.insert(fill_key(coin, pr, fi));
                 if let Some(&t_in) = pr.w.t.get(f.ie) {
                     k.times.insert((coin, t_in));
                 }
@@ -1028,6 +1037,13 @@ pub(super) fn part_keys(
         }
         for st in eligible_stacks(coin, wk, &o.lives) {
             k.stacks.insert(st.ident);
+            if let Some(&t_arr) = wk
+                .preps
+                .get(st.window)
+                .and_then(|pr| pr.w.t.get(st.k_lo))
+            {
+                k.stack_times.insert((coin, t_arr, st.side));
+            }
         }
     }
     Ok(k)
@@ -1037,7 +1053,7 @@ pub(super) fn part_keys(
 pub(super) fn keys_csv(parts: &[PartKeys]) -> String {
     let share = |n: usize, d: usize| if d == 0 { 0.0 } else { cnt(n) / cnt(d) };
     let mut csv = String::from(
-        "base,ref,other,fills_ref,fills_other,fills_key_shared,fills_key_share,fills_time_shared,fills_time_share,stacks_ref,stacks_other,stacks_key_shared,stacks_key_share,windows_ref,windows_shared\n",
+        "base,ref,other,fills_ref,fills_other,fills_key_shared,fills_key_share,fills_time_shared,fills_time_share,stacks_ref,stacks_other,stacks_key_shared,stacks_key_share,windows_ref,windows_shared,stacks_time_shared,stacks_time_share\n",
     );
     for r in parts {
         if !r.label.ends_with("-ph0") {
@@ -1051,8 +1067,9 @@ pub(super) fn keys_csv(parts: &[PartKeys]) -> String {
             let ft = r.times.intersection(&o.times).count();
             let sk = r.stacks.intersection(&o.stacks).count();
             let wn = r.windows.intersection(&o.windows).count();
+            let st = r.stack_times.intersection(&o.stack_times).count();
             csv.push_str(&format!(
-                "{},{},{},{},{},{fk},{:.5},{ft},{:.5},{},{},{sk},{:.5},{},{wn}\n",
+                "{},{},{},{},{},{fk},{:.5},{ft},{:.5},{},{},{sk},{:.5},{},{wn},{st},{:.5}\n",
                 base_of(&r.label),
                 r.label,
                 o.label,
@@ -1063,7 +1080,8 @@ pub(super) fn keys_csv(parts: &[PartKeys]) -> String {
                 r.stacks.len(),
                 o.stacks.len(),
                 share(sk, r.stacks.len()),
-                r.windows.len()
+                r.windows.len(),
+                share(st, r.stack_times.len())
             ));
         }
     }
