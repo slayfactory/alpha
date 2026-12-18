@@ -1,0 +1,2 @@
+month h6c-all fills of this run 2717 (K1 file 2717): equal key + exit + net 2717, only here 0, only in K1 0; coins 56
+against the composed base: h6c-all 2717 = in base 1998 + re-entries 719 + first fills refused by a guard 0; the base has 0 fills that h6c-all does not (re-armed after a refusal)

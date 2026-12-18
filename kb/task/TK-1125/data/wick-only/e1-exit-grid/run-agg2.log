@@ -1,0 +1,6 @@
+candidates 2000, month 1998, coins 56, rules 213
+month h6c-all fills of this run 2717 (K1 file 2717): equal key + exit + net 2717, only here 0, only in K1 0; coins 56
+against the composed base: h6c-all 2717 = in base 1998 + re-entries 719 + first fills refused by a guard 0; the base has 0 fills that h6c-all does not (re-armed after a refusal)
+two best exits by coin count: [('stop4d', [3, 46, 7, -4, 3]), ('cut2d', [9, 33, 14, -5, 10])]
+e1 layer fills 1998 coins 56 usd 104.25
+layer exit: stop4d
