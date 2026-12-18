@@ -208,3 +208,42 @@ def test_centre_memory_control_equals_the_base():
     t, p, w0, y, c, sg = synth(seed=7)
     c20 = k5.centre_tau(y, sg, 0.05)
     assert np.array_equal(c20, c)
+
+
+def walk_rg(t, p, w0, gc, rows, par, rg):
+    cand = np.array(rows, dtype=np.float64)
+    nc = len(rows)
+    X = np.zeros((nc, 8))
+    k5.stack_walk(t, p, len(t), TICK, LAT, gc, True, w0, cand, nc, np.full(nc, np.nan), 1000.0, par, X, np.array(rg, dtype=np.float64))
+    return X
+
+
+def test_stop_from_the_deepest_rung():
+    """TK-1125 P5d: the stop is a margin beyond the fill's deepest rung (a price known at the decision second), the first print at or beyond ANY open fill's stop level sends a taker for the whole stack (how 19)."""
+    prices = [100.0] * 5 + [99.0] * 5 + [96.0] * 5 + [94.9] * 5 + [94.0] * 10
+    t, p = tape(prices)
+    w0, gc = flat_centre(t, 105.0)
+    rows = [long_row(2, 100.0, t, 105.0, w0), long_row(7, 99.0, t, 105.0, w0)]
+    rg = [[97.0, 8.0], [97.0, 8.0]]                       # the deepest rung 97.0, 8.0 from the centre 105
+    par = np.zeros(k5.NPAR)
+    par[k5.P_RGK] = 0.25                                  # margin 2.0 -> the stop level 95.0: first print at or below = print 15 (94.9), the exit is the next print (lat 4 ms < dt)
+    X = walk_rg(t, p, w0, gc, rows, par, rg)
+    assert all(int(x) == 16 for x in X[:, 0]) and all(int(h) == 19 for h in X[:, 3]) and (X[:, 2] == 94.9).all()
+    assert abs(X[0, 4] - ((94.9 - 100.0) / 100.0 * 1e4 - MK - TK)) < 1e-9 and abs(X[1, 4] - ((94.9 - 99.0) / 99.0 * 1e4 - MK - TK)) < 1e-9
+    par = np.zeros(k5.NPAR)
+    par[k5.P_RGX] = 1.0                                   # 1 % of 97.0 = 0.97 -> the stop level 96.03: the 96.0 print (index 10) is the trigger, the exit is print 11
+    X = walk_rg(t, p, w0, gc, rows, par, rg)
+    assert all(int(x) == 11 for x in X[:, 0]) and all(int(h) == 19 for h in X[:, 3]) and (X[:, 2] == 96.0).all()
+    par = np.zeros(k5.NPAR)
+    par[k5.P_RGK] = 1.0                                   # margin 8.0 -> the stop level 89.0: never reached, both wait for the centre (105): the end of the tape (taker)
+    X = walk_rg(t, p, w0, gc, rows, par, rg)
+    assert all(int(h) == 3 for h in X[:, 3])
+    # the ladders differ by fill: the second fill's deepest rung is 98.0 (D = 7) -> its stop 98.0 - 0.25 x 7 = 96.25 is crossed first (the 96.0 print) and closes BOTH
+    par = np.zeros(k5.NPAR)
+    par[k5.P_RGK] = 0.25
+    X = walk_rg(t, p, w0, gc, rows, par, [[97.0, 8.0], [98.0, 7.0]])
+    assert all(int(x) == 11 for x in X[:, 0]) and all(int(h) == 19 for h in X[:, 3])
+    # the cell off (rg given, both parameters 0) and rg omitted both reproduce the zero rule
+    X0 = walk(t, p, w0, gc, rows, np.zeros(k5.NPAR))
+    Xo = walk_rg(t, p, w0, gc, rows, np.zeros(k5.NPAR), rg)
+    assert np.array_equal(X0, Xo)
