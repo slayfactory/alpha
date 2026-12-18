@@ -16,15 +16,11 @@ Read: `kb/task/TK-1125/r7/README.md` and `r7/data/*` on `t3/tk1125-r7-month-b-ru
 8. **Push «the failure is an artefact» (coin mix, 23 coins).** Not supported. The worst coins of B, AKEUSDT (107 windows) and QUSDT (45), are both inside the base month's 71-coin list (all their windows are in `windows-b-71sub.tsv`); the coins new to B move in the stop's favour (SAGAUSDT 20.17 → 10.61, 1000000BOBUSDT 12.02 → 8.12). The 23 coins without capital have no fills (item 2). Not checked: the reading with another capital rule (the dd ranking across coins is in % of each coin's capital; the rule was fixed before the run, so this is a description, not a rescue).
 9. **Push «base a = 5 was a single-month fit».** Plausible, not separable by B alone. Base a 5 was read on the month where the cell won among 47 (selection inflates it; the G56 conjunction was already 4 of 8); B gives 1. But B is also a different month for this ladder: ctrl-live all-coin money Σ 12 558 vs 22 849 $, and the stop costs 57 % of it on B against ≈ 0 on the base month (item 4). «Fit» and «regime» both explain a = 1; B is not forward for the entries. Next: the forward month A with b fixed (item 6), and the L4 path of § 6 (what kind of fall carries B's dd — item 5 gives the first count).
 
-## Scope vs owner words
+Scope vs owner words: «зачем ждать моего да?» — month B was run once by the pre-registered code without waiting: in scope; no cell, coin or parameter chosen on B (PS-1418 § 7 respected; the 23 coins and 4 boundary windows named). «всё в раст» — the computing is `alpha-wickentry` / `alpha-wick` (Rust: entries, capital, walk, selnull, reading); the driver is shell glue: met.
 
-«зачем ждать моего да?» — month B was run once by the pre-registered code without waiting: in scope; no cell, coin or parameter chosen on B (PS-1418 § 7 respected; the 23 coins and 4 boundary windows named). «всё в раст» — the computing is `alpha-wickentry` / `alpha-wick` (Rust: entries, capital, walk, selnull, reading); the driver is shell glue: met.
+Speed first: measured: chain 438 s under one hold (check 133 s, null 168.9 s = 9.5 draws/s, entries 0.544 variants/s, walk 40.6 s); the pre-registered model for selnull was ≈ 7 min, measured 2.8 min. The largest cost was waiting ≈ 26 min for another child's engine-lock hold — 3.6× the compute; a scheduling cost, not a code one. No speed defect in the run.
 
-## Speed first
+## Critic axes
 
-Measured: chain 438 s under one hold (check 133 s, null 168.9 s = 9.5 draws/s, entries 0.544 variants/s, walk 40.6 s); the pre-registered model for selnull was ≈ 7 min, measured 2.8 min. The largest cost was waiting ≈ 26 min for another child's engine-lock hold — 3.6× the compute; a scheduling cost, not a code one. No speed defect in the run.
-
-## Error lines
-
-- False positive (what could make L4 read too strong): reading L4 as «the stop does not work» — the stop cut QUSDT by 3.6 pp at both ph250 parts; random refusal of the same n does as much, which is what a ≤ 4 says, nothing more.
-- False negative (what could hide a real cut): c is a ≤ 3.43 $ tie at two parts; the dd ranking depends on the capital rule (not re-read); the effective sample of 8 phase-shifted parts is smaller than 8 (догадка, as PS-1418 § 3 says).
+False positive: (what could make L4 read too strong) reading L4 as «the stop does not work» — the stop cut QUSDT by 3.6 pp at both ph250 parts; random refusal of the same n does as much, which is what a ≤ 4 says, nothing more.
+False negative: (what could hide a real cut) c is a ≤ 3.43 $ tie at two parts; the dd ranking depends on the capital rule (not re-read); the effective sample of 8 phase-shifted parts is smaller than 8 (догадка, as PS-1418 § 3 says).
