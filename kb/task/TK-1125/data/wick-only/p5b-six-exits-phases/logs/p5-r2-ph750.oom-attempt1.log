@@ -1,0 +1,19 @@
+P5: engine r2, base cell W10-p15-a0.33@10/60, phase +750 ms, windows 1835 on 71 coins, stack cells ['ctrl-live', 'stk-stopcap0.5', 'stk-stopcap1', 'stk-stopcap2', 'stk-stopcap3', 'stk-stopcap5', 'stk-stopcap8', 'stk-stoppx1', 'stk-stoppx2', 'stk-stoppx4', 'stk-stoppx8', 'stk-stopnat2', 'stk-stopnat4', 'stk-stopnat8', 'stk-takepx0.25', 'stk-takepx0.5', 'stk-takepx1', 'stk-takepx2', 'stk-takepx4', 'stk-takenat0.5', 'stk-takenat1', 'stk-takenat2', 'stk-rr-px1-1', 'stk-rr-px1-2', 'stk-rr-px2-1', 'stk-rr-px2-2', 'stk-rr-px4-1', 'stk-rr-px4-2', 'stk-rr-nat2-1', 'stk-rr-nat2-2', 'stk-rr-nat4-1', 'stk-rr-nat4-2', 'stk-avg2-off0', 'stk-avg2-off0.028', 'stk-avg3-off0', 'stk-avg3-off0.028', 'stk-avg4-off0', 'stk-avg4-off0.028', 'stk-cut2', 'stk-cut3', 'stk-cut4', 'stk-cut6', 'stk-be0.25', 'stk-be0.5', 'stk-be1', 'stk-be2', 'stk-ts0.5-0.25', 'stk-ts0.5-0.5', 'stk-ts0.5-1', 'stk-ts1-0.25', 'stk-ts1-0.5', 'stk-ts1-1', 'stk-ts2-0.25', 'stk-ts2-0.5', 'stk-ts2-1', 'stk-tti0.25', 'stk-tti0.5', 'stk-tti1', 'stk-tti2', 'stk-mem5', 'stk-mem20', 'stk-mem80', 'stk-frozen', 'stk-frozen-stopcap2', 'stk-frozen-stopcap5', 'stk-far1.5', 'stk-far2', 'stk-far3', 'tog-stopcap2+takepx0.5', 'tog-stopcap2+takepx1', 'tog-stopcap2+takepx2', 'tog-stopcap5+takepx0.5', 'tog-stopcap5+takepx1', 'tog-stopcap5+takepx2', 'tog-stopcap2+ts1-0.5', 'tog-stopcap2+tti1', 'tog-stopcap5+ts1-0.5', 'tog-stopcap5+tti1', 'tog-takepx1+ts1-0.5', 'tog-takepx2+ts1-0.5', 'tog-takepx1+tti1', 'tog-stopcap2+takepx1+ts1-0.5', 'tog-stopcap5+takepx1+ts1-0.5', 'tog-stopcap5+takepx2+tti1', 'tog-be0.5+takepx1', 'tog-be0.5+stopcap5', 'tog-cut3+stopcap5', 'tog-cut3+be0.5', 'tog-all']
+1 / 71 AGTUSDT: windows 173, fill rows 5607, 92 s
+2 / 71 AINUSDT: windows 135, fill rows 10057, 156 s
+3 / 71 QUSDT: windows 119, fill rows 17711, 389 s
+4 / 71 UAIUSDT: windows 118, fill rows 4183, 424 s
+5 / 71 IDOLUSDT: windows 87, fill rows 28569, 528 s
+6 / 71 AKEUSDT: windows 86, fill rows 4094, 600 s
+7 / 71 BULLAUSDT: windows 71, fill rows 8722, 647 s
+8 / 71 GTCUSDT: windows 60, fill rows 1246, 671 s
+9 / 71 BRUSDT: windows 55, fill rows 445, 713 s
+10 / 71 EVAAUSDT: windows 46, fill rows 2670, 745 s
+11 / 71 JCTUSDT: windows 46, fill rows 1335, 764 s
+12 / 71 ESPORTSUSDT: windows 43, fill rows 712, 788 s
+13 / 71 ONUSDT: windows 37, fill rows 1424, 807 s
+14 / 71 ARCUSDT: windows 36, fill rows 1068, 822 s
+15 / 71 LYNUSDT: windows 35, fill rows 2581, 838 s
+16 / 71 PARTIUSDT: windows 34, fill rows 3026, 861 s
+17 / 71 INITUSDT: windows 32, fill rows 1424, 878 s
+18 / 71 APRUSDT: windows 28, fill rows 356, 890 s
