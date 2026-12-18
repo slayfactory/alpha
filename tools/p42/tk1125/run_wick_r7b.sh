@@ -7,7 +7,7 @@ set -u
 R=${R:-/data/tk1125/r7-month-b}; BIN=${BIN:-$R/bin}; CTX=${CTX:-$R/ctx}; TH=${THREADS:-8}
 MONTH=${MONTH:-2026-09-14:2026-10-13}
 BASECTX=${BASECTX:-/data/tk1125/wick-entries/ctx}; OUT7=${OUT7:-/data/tk1125/wick-entries/out7}; W=${W:-/data/tk1125/wickwalk}
-LOCK=/data/p42-engine.lock
+LOCK=${LOCK:-/data/p42-engine.lock}                                                  # `chain` holds the engine lock once and sets a private file here for the stages
 mkdir -p $R/logs $R/run
 wall() { echo "WALL $1 threads=$TH rc=$2 $(awk -v a=$3 -v b=$(date +%s.%N) 'BEGIN{printf "%.1f", b-a}') s" | tee -a $R/logs/wall.txt; }
 # the 8 parts: label, base name, phase ms, fills tag
@@ -65,5 +65,14 @@ null)                                                                           
   s=$(date +%s.%N); flock $LOCK $BIN/alpha-wick selnull --runs $R/run/runs-null.tsv --cells $R/cells3.tsv --out $R/run/null --seeds 200 --seed 7 --threads $TH > $R/logs/null.json 2> $R/logs/null.err; rc=$?; wall null $rc $s ;;
 reading)                                                                             # the counts a / b / c and the label by the pre-registered rule
   $BIN/alpha-wick reading --runs $R/run/runs.tsv --null $R/run/null/mtm-null.csv --out $R/run/reading > $R/logs/reading.json 2> $R/logs/reading.err; echo "rc=$?"; cat $R/logs/reading.json | head -3 ;;
-*) echo "usage: $0 cells|check|entries1|capital|entries|walk|null|reading"; exit 2 ;;
+chain)                                                                               # the whole protocol under one hold of the engine lock (the caller: `flock /data/p42-engine.lock bash run_wick_r7b.sh chain`); a mismatch stops it
+  export LOCK=$R/logs/chain.lock
+  for st in check entries1 capital entries walk null reading; do
+    bash $0 $st > $R/logs/chain-$st.out 2>&1; rc=$?
+    echo "CHAIN $st rc=$rc $(date -u +%H:%M:%S)" | tee -a $R/logs/wall.txt
+    [ $rc = 0 ] || { echo "CHAIN STOP at $st"; exit 1; }
+    [ $st = check ] && grep -q '^DIFF' $R/check/check.txt && { echo "CHAIN STOP: the base-month check differs"; exit 1; }
+    [ $st = entries ] && grep -q 'PASS DIFF' $R/logs/chain-entries.out && { echo "CHAIN STOP: the two entry passes differ outside the cap column"; exit 1; }
+  done; echo CHAIN-DONE ;;
+*) echo "usage: $0 cells|check|entries1|capital|entries|walk|null|reading|chain"; exit 2 ;;
 esac
