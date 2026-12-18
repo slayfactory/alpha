@@ -575,6 +575,7 @@ pub fn run_phase(
             send: &s4.send,
             smin: &s4.smin,
             smax: &s4.smax,
+            cands: None,
         };
         let prm = match base {
             Base::R3 {

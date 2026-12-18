@@ -18,7 +18,7 @@ use super::run::{
     coin_weight, phase_arrays, share_at, FeatCache, Month, Prof, TapeWin, ARM0, LAD, LAT, OFF,
     TIMEOUT, WARM,
 };
-use super::scan::{next_armed, Scan};
+use super::scan::{next_armed, Cands, Scan};
 use super::tape::{tick_of, CoinTape};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, Result};
@@ -167,6 +167,15 @@ pub struct CoinGrid {
     pub marks_s: f64,
 }
 
+/// The floor as a hash key: a tag and the bits of its number.
+fn floor_key(f: Floor) -> (u8, u64) {
+    match f {
+        Floor::P15 => (0, 0),
+        Floor::None => (1, 0),
+        Floor::Pct(x) => (2, x.to_bits()),
+    }
+}
+
 /// The seconds of the arming mask, in order.
 pub(crate) fn armed_seconds(act: &[bool]) -> Vec<usize> {
     act.iter()
@@ -306,6 +315,8 @@ pub fn run_coin_grid(
             }
             prof.feat += t_f.elapsed().as_secs_f64();
             let mut pass_fills: Vec<Vec<Fill>> = Vec::with_capacity(np);
+            // the candidate seconds of the rungs, one set per (W, floor): the passes of a pair differ only in the arming mask and the depth gate
+            let mut cands: HashMap<(usize, (u8, u64)), Cands> = HashMap::new();
             let t_g = Instant::now();
             for (pi, cell) in plan.passes.iter().enumerate() {
                 let (act_c, nact_c, any): (&[bool], &[u32], bool) = match cell.gate {
@@ -351,6 +362,32 @@ pub fn run_coin_grid(
                     } else {
                         0.0
                     };
+                    let cd: &Cands =
+                        cands
+                            .entry((cell.w, floor_key(cell.floor)))
+                            .or_insert_with(|| {
+                                let base = Scan {
+                                    t: &tw.t,
+                                    p: &tw.p,
+                                    w0: pa.w0,
+                                    lat: LAT,
+                                    tick: tw.tick,
+                                    gy: &pa.y,
+                                    gc: &pa.c,
+                                    gs,
+                                    lbase: [&rb.low, &rb.high],
+                                    lunit: [&rb.v, &rb.v],
+                                    dfloor,
+                                    dmaxv: 0.0,
+                                    act: pa_act,
+                                    nact: &nact_base,
+                                    send: &pa.s4.send,
+                                    smin: &pa.s4.smin,
+                                    smax: &pa.s4.smax,
+                                    cands: None,
+                                };
+                                base.build_cands(&armed, tw.i0, tw.i1, &LAD)
+                            });
                     let sc = Scan {
                         t: &tw.t,
                         p: &tw.p,
@@ -369,6 +406,7 @@ pub fn run_coin_grid(
                         send: &pa.s4.send,
                         smin: &pa.s4.smin,
                         smax: &pa.s4.smax,
+                        cands: Some(cd),
                     };
                     let prm = Params {
                         share_min: 0.0,

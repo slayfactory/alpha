@@ -1278,3 +1278,259 @@ fn nh_is_the_hours_of_the_stored_window() {
         (super::tape::DAY1 - super::tape::DAY0 + 1) * 24
     );
 }
+
+// ---- TK-1125: the candidate-second scan against the second-by-second scan ----
+
+/// A random tape with its per-second arrays for the scan: gaps, empty seconds, prints before the grid, NaN and non-positive units, NaN sigma / last print.
+struct ScanData {
+    t: Vec<i64>,
+    p: Vec<f64>,
+    w0: i64,
+    sa: super::grid::SecArrays,
+    gy: Vec<f64>,
+    gc: Vec<f64>,
+    gs: Vec<f64>,
+    low: Vec<f64>,
+    high: Vec<f64>,
+    v: Vec<f64>,
+    act: Vec<bool>,
+    r10: Vec<f64>,
+    r60: Vec<f64>,
+}
+
+fn lcg(s: &mut u64) -> u64 {
+    *s = s
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    *s >> 33
+}
+
+fn random_scan_data(seed: u64) -> ScanData {
+    let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(7);
+    let w0 = T0 + 1_000 * (lcg(&mut s) % 500) as i64;
+    let n = 5000 + (lcg(&mut s) % 1500) as usize;
+    let (mut t, mut p) = (Vec::with_capacity(n), Vec::with_capacity(n));
+    let (mut tt, mut pp) = (w0 + LAT - 1_500, 10_000i64);
+    for _ in 0..n {
+        let gap = match lcg(&mut s) % 20 {
+            0 => 1_500 + (lcg(&mut s) % 4_000) as i64,
+            1..=2 => 0,
+            _ => 1 + (lcg(&mut s) % 400) as i64,
+        };
+        tt += gap;
+        let vol = if lcg(&mut s).is_multiple_of(40) {
+            30
+        } else {
+            2
+        };
+        pp += (lcg(&mut s) % (2 * vol + 1)) as i64 - vol as i64;
+        t.push(tt);
+        p.push(pp as f64 / 100.0);
+    }
+    let ns = ((tt - w0 - LAT).div_euclid(STEP) + 3) as usize;
+    let sa = second_arrays(&t, &p, w0, LAT, ns);
+    let (mut gy, mut gc, mut gs) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut low, mut high, mut v, mut act) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut r10, mut r60) = (Vec::new(), Vec::new());
+    let (mut j, mut last) = (0usize, f64::NAN);
+    for sec in 0..ns {
+        while j < n && t[j] < w0 + LAT + sec as i64 * STEP {
+            last = p[j];
+            j += 1;
+        }
+        gy.push(last);
+        let c = last + 0.01 * ((lcg(&mut s) % 9) as f64 - 4.0);
+        gc.push(c);
+        gs.push(if lcg(&mut s).is_multiple_of(30) {
+            f64::NAN
+        } else {
+            0.01 * (1 + lcg(&mut s) % 6) as f64
+        });
+        low.push(if lcg(&mut s).is_multiple_of(97) {
+            f64::NEG_INFINITY
+        } else {
+            c - 0.01 * (lcg(&mut s) % 6) as f64
+        });
+        high.push(c + 0.01 * (lcg(&mut s) % 6) as f64);
+        v.push(match lcg(&mut s) % 50 {
+            0..=1 => f64::NAN,
+            2 => 0.0,
+            3 => -0.01,
+            4 => f64::INFINITY,
+            k => 0.01 * (1 + k % 4) as f64,
+        });
+        act.push(lcg(&mut s) % 100 < 30);
+        r10.push((lcg(&mut s) % 10) as f64);
+        r60.push((lcg(&mut s) % 12) as f64);
+    }
+    ScanData {
+        t,
+        p,
+        w0,
+        sa,
+        gy,
+        gc,
+        gs,
+        low,
+        high,
+        v,
+        act,
+        r10,
+        r60,
+    }
+}
+
+fn scan_of<'a>(
+    d: &'a ScanData,
+    act: &'a [bool],
+    nact: &'a [u32],
+    flo: (f64, f64),
+    cands: Option<&'a super::scan::Cands>,
+) -> super::scan::Scan<'a> {
+    super::scan::Scan {
+        t: &d.t,
+        p: &d.p,
+        w0: d.w0,
+        lat: LAT,
+        tick: 0.01,
+        gy: &d.gy,
+        gc: &d.gc,
+        gs: &d.gs,
+        lbase: [&d.low, &d.high],
+        lunit: [&d.v, &d.v],
+        dfloor: flo.0,
+        dmaxv: flo.1,
+        act,
+        nact,
+        send: &d.sa.send,
+        smin: &d.sa.smin,
+        smax: &d.sa.smax,
+        cands,
+    }
+}
+
+#[test]
+fn the_candidate_scan_equals_the_second_by_second_scan_on_random_inputs() {
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut cmp, mut some, mut partial) = (0usize, 0usize, 0usize);
+    for seed in 0..12u64 {
+        let d = random_scan_data(seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = if seed % 3 == 0 { n } else { n - 150 };
+        let base_nact = next_armed(&d.act);
+        let armed: Vec<usize> = (0..d.act.len()).filter(|&s| d.act[s]).collect();
+        // a pass mask: the arming mask and a thinner one (a share gate), both inside the base one
+        let mut s = seed + 99;
+        let thin: Vec<bool> = d
+            .act
+            .iter()
+            .map(|&a| a && lcg(&mut s).is_multiple_of(2))
+            .collect();
+        let thin_nact = next_armed(&thin);
+        for flo in [(0.0, 0.0), (1.0, 0.0), (0.0, 3.0), (1.0, 8.0)] {
+            let base = scan_of(&d, &d.act, &base_nact, (flo.0, 0.0), None);
+            let cd = base.build_cands(&armed, i0, i1, &LAD);
+            for (act, nact) in [(&d.act, &base_nact), (&thin, &thin_nact)] {
+                let want_sc = scan_of(&d, act, nact, flo, None);
+                let got_sc = scan_of(&d, act, nact, flo, Some(&cd));
+                // starts: the window start, the next prints (a second entered after its first print), the start of seconds, the last prints, and starts the table does not cover
+                let mut starts: Vec<usize> =
+                    vec![i0, i0 + 1, i0 + 2, i1 - 1, i0.saturating_sub(40)];
+                for _ in 0..40 {
+                    starts.push(i0 + (lcg(&mut s) as usize) % (i1 - i0));
+                    let sec = (lcg(&mut s) as usize) % d.sa.send.len();
+                    starts.push(d.sa.send[sec].min(i1 - 1).max(i0));
+                }
+                for &st in &starts {
+                    for (sdi, sd) in [(0usize, 1.0f64), (1, -1.0)] {
+                        for (rung, &dd) in LAD.iter().enumerate() {
+                            for i1x in [i1, i1 - 7] {
+                                let want = want_sc.next_entry(st, i1x, sdi, sd, dd);
+                                let got = got_sc.entry(st, i1x, sdi, rung, sd, dd);
+                                assert_eq!(
+                                    format!("{got:?}"),
+                                    format!("{want:?}"),
+                                    "seed {seed} flo {flo:?} start {st} i1 {i1x} side {sdi} rung {rung}"
+                                );
+                                cmp += 1;
+                                some += usize::from(want.is_some());
+                                partial += usize::from(
+                                    want.is_some()
+                                        && st > 0
+                                        && d.t.get(st - 1).is_some_and(|&tp| {
+                                            sec_of(tp, LAT, d.w0) == sec_of(d.t[st], LAT, d.w0)
+                                        }),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        cmp > 100_000 && some > 5_000 && partial > 500,
+        "{cmp} {some} {partial}"
+    );
+}
+
+#[test]
+fn gen_with_the_candidate_scan_gives_the_same_fills() {
+    use super::engine::{gen, Params};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut fills, mut refused, mut cases) = (0usize, 0u64, 0usize);
+    for seed in 0..10u64 {
+        let d = random_scan_data(100 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let armed: Vec<usize> = (0..d.act.len()).filter(|&s| d.act[s]).collect();
+        for flo in [(0.0, 0.0), (1.0, 6.0)] {
+            let base = scan_of(&d, &d.act, &nact, (flo.0, 0.0), None);
+            let cd = base.build_cands(&armed, i0, i1, &LAD);
+            let plain = scan_of(&d, &d.act, &nact, flo, None);
+            let cand = scan_of(&d, &d.act, &nact, flo, Some(&cd));
+            for (share_min, cap_n, cap_mode, reentry) in [
+                (0.0, 0, 1, false),
+                (0.0, 2, 1, true),
+                (0.4, 1, 0, true),
+                (0.0, 3, 0, false),
+            ] {
+                let prm = Params {
+                    share_min,
+                    r10: &d.r10,
+                    r60: &d.r60,
+                    cap_n,
+                    cap_mode,
+                    reentry,
+                    lad: &LAD,
+                };
+                let (mut la, mut lb) = (Ledger::new(), Ledger::new());
+                let (mut fa, mut fb) = (Vec::new(), Vec::new());
+                let ra = gen(&plain, i0, i1, &prm, &mut la, &mut fa);
+                let rb = gen(&cand, i0, i1, &prm, &mut lb, &mut fb);
+                assert_eq!(
+                    format!("{fa:?}"),
+                    format!("{fb:?}"),
+                    "seed {seed} flo {flo:?}"
+                );
+                assert_eq!(
+                    format!("{ra:?}"),
+                    format!("{rb:?}"),
+                    "seed {seed} flo {flo:?}"
+                );
+                fills += fa.len();
+                refused += ra.price + ra.cap + ra.target + ra.gate;
+                cases += 1;
+            }
+        }
+    }
+    assert!(
+        cases == 80 && fills > 300 && refused > 50,
+        "{cases} {fills} {refused}"
+    );
+}
