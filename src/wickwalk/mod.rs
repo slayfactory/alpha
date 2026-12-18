@@ -18,6 +18,7 @@
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
 //! * `sizenull` — the nulls of the size-lever cells (permutation of the multipliers, random cut at the same count per coin), one draw over all the runs (`alpha-wick sizenull`);
 //! * `sizeinputs` — the two causal inputs of the size levers from month B: the cut capital per coin (B's capital file, the median of it for a coin B lacks) and the NATR size constant K per base (`alpha-wick sizeinputs`);
+//! * `sizelabels` — what reads the walk of the size-lever cells: the counts of a cell from the walk's own files (`alpha-wick sizecounts`), the label of every cell by the pre-registered rule (`alpha-wick sizelabels`), the multiplier ranges (`alpha-wick sizemult`);
 //! * `capital` — the one capital per coin of a set of runs (the most `ctrl-live` positions open at one instant, the maximum over the parts, × 500 $; the coins with no capital counted): `alpha-wick capital`;
 //! * `reading` — the thesis counts a / b / c and the label L0 – L4 of the second month (R7), decided by code from the walker runs of three cells and the MTM selection null: `alpha-wick reading`;
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
@@ -49,11 +50,14 @@ pub mod reading;
 pub mod run;
 pub mod selnull;
 pub mod sizeinputs;
+pub mod sizelabels;
 pub mod sizenull;
 pub mod tables;
 pub mod tape;
 
 #[cfg(test)]
 mod coin_tests;
+#[cfg(test)]
+mod sizelabels_tests;
 #[cfg(test)]
 mod tests;

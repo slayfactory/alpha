@@ -1,11 +1,12 @@
 #!/bin/bash
-# TK-1125 size levers (PS-1421 / L-1017): the 18 cells + 2 hosts on the base month, glue only (the walker and the nulls are Rust, В-339). One stage = one engine-lock hold.
+# TK-1125 size levers (PS-1421 / L-1017): the 18 cells + 2 hosts on the base month, glue only (the walker, the counts, the nulls and the labels are Rust, В-339). One stage = one engine-lock hold.
 #   systemd-run --unit=tk1125-size-<stage> --collect -p MemoryMax=40G -p Nice=10 bash run_size_month.sh <stage> <alpha-wick> [args]
 # stages (R = /data/tk1125/size/run, inputs in $R/in, cells in $R/cells-size.tsv):
-#   obs                         walk of the 8 parts (20 cells, --cut-caps, --natr-k per base from natr-k.tsv), tables, the observed counts of every cell (sizenull --draws 0)
+#   obs                         walk of the 8 parts (20 cells, --cut-caps, --natr-k per base from natr-k.tsv), tables, the observed counts of every cell (`sizecounts`: read from the walk's own files, one call for the 27 pairs, no re-walk)
+#   labels                      the label of every lever cell by prereg § 11 (`sizelabels`: $R/counts, $R/null -> $R/labels) and the NATR multiplier ranges (`sizemult` -> $R/multipliers.txt)
 #   check <host:cell>...        sizenull --check-full, 8 parts x 200 draws, one cell after the other (the reuse path against a full re-walk, bits)
 #   null J TH DRAWS <host:cell>...   sizenull of the cells, J at a time with TH threads each, DRAWS draws; every call prints WALL
-# env: R, TH (threads of obs, default 8), PARTS_ORDER fixed below. Output: $R/out/<part>, $R/tables, $R/counts/<cell>[-vs-ctrl], $R/checkfull/<cell>, $R/null/<cell>, $R/logs.
+# env: R, TH (threads of obs, default 8), PARTS_ORDER fixed below. Output: $R/out/<part>, $R/tables, $R/counts/<cell>[-vs-ctrl], $R/checkfull/<cell>, $R/null/<cell>, $R/labels, $R/logs.
 ST=${1:?stage}; B=${2:?alpha-wick}; shift 2
 R=${R:-/data/tk1125/size/run}; W=/data/tk1125/wickwalk; TH=${TH:-8}
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -37,17 +38,19 @@ obs)
   : > "$R/runs-tables.tsv"
   for t in $PARTS; do ph=${t##*-ph}; printf '%s\t%s\t%s\t%s\t%s\n' "$t" "${t%%-*}" "$ph" "$W/in/fills-$t.tsv" "$R/out/$t" >> "$R/runs-tables.tsv"; done
   wall "$B" tables --runs "$R/runs-tables.tsv" --out "$R/tables" --ctrl ctrl-live > "$R/logs/tables.out" 2> "$R/logs/tables.err" || exit 1
-  # the observed counts: every lever cell against its own host; the H1 cells also against ctrl-live (the literal base of the thesis); 4 jobs x 2 threads
-  JOBS=""
+  # the observed counts: every lever cell against its own host; the H1 cells also against ctrl-live (the literal base of the thesis); one call, the files of the walk read once
+  PAIRS=()
   for c in $(cut -f1 "$CELLS" | tail -n +2); do
     case "$c" in
       ctrl-live|stk-rgk0.25-offw) ;;
-      ctrl-live-*) JOBS="$JOBS ctrl-live:$c:$c" ;;
-      stk-rgk0.25-offw-*) JOBS="$JOBS stk-rgk0.25-offw:$c:$c ctrl-live:$c:$c-vs-ctrl" ;;
+      ctrl-live-*) PAIRS+=(--pair "ctrl-live:$c:$c") ;;
+      stk-rgk0.25-offw-*) PAIRS+=(--pair "stk-rgk0.25-offw:$c:$c" --pair "ctrl-live:$c:$c-vs-ctrl") ;;
     esac
   done
-  export -f one wall; export B RUNS CELLS CAPS KF R ST
-  echo $JOBS | tr ' ' '\n' | xargs -P 4 -I{} bash -c 'IFS=: read h c o <<< "{}"; one "$h" "$c" "$R/counts/$o" 0 2' ;;
+  wall "$B" sizecounts --runs "$R/runs-tables.tsv" --cells "$CELLS" --out "$R/counts" "${PAIRS[@]}" > "$R/logs/counts.out" 2> "$R/logs/counts.err" || exit 1 ;;
+labels)
+  wall "$B" sizelabels --runs "$R/runs-tables.tsv" --cells "$CELLS" --counts "$R/counts" --null-dir "$R/null" --out "$R/labels" > "$R/logs/labels.out" 2> "$R/logs/labels.err" || exit 1
+  "$B" sizemult --runs "$R/runs-tables.tsv" > "$R/multipliers.txt" 2> "$R/logs/mult.err" || exit 1 ;;
 check)
   for hc in "$@"; do
     h=${hc%%:*}; c=${hc##*:}
@@ -57,6 +60,6 @@ null)
   J=${1:?J}; THN=${2:?TH}; DRAWS=${3:?draws}; shift 3
   export -f one; export B RUNS CELLS CAPS KF R ST THN DRAWS
   printf '%s\n' "$@" | xargs -P "$J" -I{} bash -c 'IFS=: read h c <<< "{}"; one "$h" "$c" "$R/null/$c" "$DRAWS" "$THN"' ;;
-*) echo "stage: obs|check|null"; exit 2 ;;
+*) echo "stage: obs|labels|check|null"; exit 2 ;;
 esac
 echo "DONE $ST $(date -u +%FT%TZ)" | tee -a "$R/logs/wall-$ST.txt"

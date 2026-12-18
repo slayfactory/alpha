@@ -28,11 +28,11 @@ use std::path::Path;
 use std::time::Instant;
 
 /// The money share of the host a part must keep to count.
-const MONEY_KEEP: f64 = 0.90;
+pub(super) const MONEY_KEEP: f64 = 0.90;
 /// The margin of the material count (percentage points of the coin's capital).
-const MARGIN_PP: f64 = 1.0;
+pub(super) const MARGIN_PP: f64 = 1.0;
 /// Coins of the host's five largest drawdowns that must fall for a part to count.
-const CARRIERS: usize = 3;
+pub(super) const CARRIERS: usize = 3;
 /// Draws walked together (bounds the memory of the permuted multipliers).
 const CHUNK: usize = 32;
 
@@ -125,7 +125,7 @@ pub(super) struct CheckStat {
     pub(super) secs: f64,
 }
 
-fn kind_of(c: &Cell) -> Result<Kind> {
+pub(super) fn kind_of(c: &Cell) -> Result<Kind> {
     let cut = c.par[P_SCUTR] > 0.0;
     let perm = c.par[P_NATRSZ] > 0.0 || c.par[P_RWT] != 0.0;
     match (cut, perm) {
@@ -205,7 +205,7 @@ fn money_ex_of(works: &[CoinWork], money: &[f64]) -> f64 {
         .sum()
 }
 
-fn host_ref(works: &[CoinWork], dd: &[f64], money: &[f64]) -> HostRef {
+pub(super) fn host_ref(works: &[CoinWork], dd: &[f64], money: &[f64]) -> HostRef {
     let mut ranked: Vec<(usize, f64)> = works
         .iter()
         .zip(dd)
@@ -222,7 +222,13 @@ fn host_ref(works: &[CoinWork], dd: &[f64], money: &[f64]) -> HostRef {
 }
 
 /// The statistics of a variant (per-coin drawdown in $ and money in $) against its host.
-fn part_stat(works: &[CoinWork], h: &HostRef, hdd: &[f64], dd: &[f64], money: &[f64]) -> PartStat {
+pub(super) fn part_stat(
+    works: &[CoinWork],
+    h: &HostRef,
+    hdd: &[f64],
+    dd: &[f64],
+    money: &[f64],
+) -> PartStat {
     let (mut low, mut low_mat) = (0usize, 0usize);
     for &ci in &h.top {
         let (Some(wk), Some(&hd), Some(&vd)) = (works.get(ci), hdd.get(ci), dd.get(ci)) else {
@@ -840,7 +846,63 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
     if parts.is_empty() {
         bail!("no runs in {}", runs.display());
     }
-    // the block: per draw, the number of parts that count
+    let blk = block(p, &parts);
+    write_block(out, p, kind, &parts, &blk)?;
+    let (ko, n_ge) = (blk.ko, blk.n_ge);
+    let nd = cnt(p.draws);
+    let null_s: f64 = parts.iter().map(|r| r.null_s).sum();
+    let walks: usize = parts.iter().map(|r| r.rewalks).sum();
+    let (ww, wr): (usize, usize) = parts
+        .iter()
+        .fold((0, 0), |a, r| (a.0 + r.win_walks, a.1 + r.win_replays));
+    let ck = parts
+        .iter()
+        .filter_map(|r| r.check)
+        .fold(CheckStat::default(), |a, c| CheckStat {
+            pairs: a.pairs + c.pairs,
+            bit_diffs: a.bit_diffs + c.bit_diffs,
+            max_dd: a.max_dd.max(c.max_dd),
+            max_money: a.max_money.max(c.max_money),
+            cut_diffs: a.cut_diffs + c.cut_diffs,
+            secs: a.secs + c.secs,
+        });
+    if p.check_full {
+        println!(
+            "{{\"stage\":\"sizenull-check-all\",\"parts\":{},\"draws\":{},\"pairs\":{},\"bit_diffs\":{},\"cut_diffs\":{},\"max_dd_diff\":{:e},\"max_money_diff\":{:e}}}",
+            parts.len(),
+            p.draws,
+            ck.pairs,
+            ck.bit_diffs,
+            ck.cut_diffs,
+            ck.max_dd,
+            ck.max_money
+        );
+    }
+    println!(
+        "{{\"stage\":\"sizenull\",\"kind\":\"{:?}\",\"parts\":{},\"draws\":{},\"k_cell\":{ko},\"q_c\":{:.5},\"coin_walks\":{walks},\"window_walks\":{ww},\"window_replays\":{wr},\"null_s\":{null_s:.2},\"draw_parts_per_s\":{:.2},\"coin_walks_per_s\":{:.1},\"wall_s\":{:.2}}}",
+        kind,
+        parts.len(),
+        p.draws,
+        cnt(n_ge) / nd,
+        if null_s > 0.0 { nd * cnt(parts.len()) / null_s } else { 0.0 },
+        if null_s > 0.0 { cnt(walks) / null_s } else { 0.0 },
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
+/// The block of a size run: per draw the number of parts that count (the frozen rule / the material rule), the cell's own count and the number of draws that reach it.
+pub(super) struct Block {
+    pub(super) k_thesis: Vec<usize>,
+    pub(super) k_mat: Vec<usize>,
+    pub(super) ko: usize,
+    pub(super) ko_mat: usize,
+    pub(super) n_ge: usize,
+    pub(super) n_ge_mat: usize,
+}
+
+/// The block of `parts` (the walks of the cell and its draws over every run).
+pub(super) fn block(p: &SizeParams, parts: &[PartResult]) -> Block {
     let kd = |mat: bool| -> Vec<usize> {
         (0..p.draws)
             .map(|d| {
@@ -861,6 +923,33 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
     let (ko, ko_mat) = (obs_k(false), obs_k(true));
     let ge = |v: &[usize], x: usize| v.iter().filter(|&&k| k >= x).count();
     let (n_ge, n_ge_mat) = (ge(&k_thesis, ko), ge(&k_mat, ko_mat));
+    Block {
+        k_thesis,
+        k_mat,
+        ko,
+        ko_mat,
+        n_ge,
+        n_ge_mat,
+    }
+}
+
+/// `size-null.csv`, `size-null-draws.csv` and `size-null-parts.csv` of a block.
+pub(super) fn write_block(
+    out: &Path,
+    p: &SizeParams,
+    kind: Kind,
+    parts: &[PartResult],
+    b: &Block,
+) -> Result<()> {
+    let Block {
+        k_thesis,
+        k_mat,
+        ko,
+        ko_mat,
+        n_ge,
+        n_ge_mat,
+    } = b;
+    let (ko, ko_mat, n_ge, n_ge_mat) = (*ko, *ko_mat, *n_ge, *n_ge_mat);
     let nd = cnt(p.draws);
     let flags: String = parts
         .iter()
@@ -906,7 +995,7 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
     ));
     fs::write(out.join("size-null.csv"), summary)?;
     let mut dcsv = String::from("draw,seed,k,k_mat\n");
-    for (d, (k, km)) in k_thesis.iter().zip(&k_mat).enumerate() {
+    for (d, (k, km)) in k_thesis.iter().zip(k_mat.iter()).enumerate() {
         dcsv.push_str(&format!(
             "{d},{},{k},{km}\n",
             p.seed0
@@ -917,7 +1006,7 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
     let mut pcsv = String::from(
         "part,draw,dd_all,dd_ex,w5_ex,money_ex_usd,low5,low5_mat,counts,counts_mat,cut_realised,cut_target\n",
     );
-    for r in &parts {
+    for r in parts {
         let row = |tag: &str, v: &PartStat, realised: usize| {
             format!(
                 "{},{tag},{:.6},{:.6},{:.6},{:.2},{},{},{},{},{realised},{}\n",
@@ -947,43 +1036,6 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
         }
     }
     fs::write(out.join("size-null-parts.csv"), pcsv)?;
-    let walks: usize = parts.iter().map(|r| r.rewalks).sum();
-    let (ww, wr): (usize, usize) = parts
-        .iter()
-        .fold((0, 0), |a, r| (a.0 + r.win_walks, a.1 + r.win_replays));
-    let ck = parts
-        .iter()
-        .filter_map(|r| r.check)
-        .fold(CheckStat::default(), |a, c| CheckStat {
-            pairs: a.pairs + c.pairs,
-            bit_diffs: a.bit_diffs + c.bit_diffs,
-            max_dd: a.max_dd.max(c.max_dd),
-            max_money: a.max_money.max(c.max_money),
-            cut_diffs: a.cut_diffs + c.cut_diffs,
-            secs: a.secs + c.secs,
-        });
-    if p.check_full {
-        println!(
-            "{{\"stage\":\"sizenull-check-all\",\"parts\":{},\"draws\":{},\"pairs\":{},\"bit_diffs\":{},\"cut_diffs\":{},\"max_dd_diff\":{:e},\"max_money_diff\":{:e}}}",
-            parts.len(),
-            p.draws,
-            ck.pairs,
-            ck.bit_diffs,
-            ck.cut_diffs,
-            ck.max_dd,
-            ck.max_money
-        );
-    }
-    println!(
-        "{{\"stage\":\"sizenull\",\"kind\":\"{:?}\",\"parts\":{},\"draws\":{},\"k_cell\":{ko},\"q_c\":{:.5},\"coin_walks\":{walks},\"window_walks\":{ww},\"window_replays\":{wr},\"null_s\":{null_s:.2},\"draw_parts_per_s\":{:.2},\"coin_walks_per_s\":{:.1},\"wall_s\":{:.2}}}",
-        kind,
-        parts.len(),
-        p.draws,
-        cnt(n_ge) / nd,
-        if null_s > 0.0 { nd * cnt(parts.len()) / null_s } else { 0.0 },
-        if null_s > 0.0 { cnt(walks) / null_s } else { 0.0 },
-        t0.elapsed().as_secs_f64()
-    );
     Ok(())
 }
 

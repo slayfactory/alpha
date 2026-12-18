@@ -10,6 +10,9 @@
 //! `alpha-wick sizenull --runs RUNS.tsv --cells CELLS.tsv --out DIR --host ctrl-live --cell ctrl-live-natrsz [--draws 1000] [--seed 7] [--threads N] [--natr-k K] [--cut-caps CAPS.csv]` — the null of a size-lever cell (permutation of its multipliers, or a random cut at the same count per coin), one draw over all the runs (`size-null.csv`, `size-null-draws.csv`, `size-null-parts.csv`).
 //! `alpha-wick sizekeys --runs RUNS.tsv --cells CELLS.tsv --out DIR --host H --cell C [--natr-k-file F]` — the pre-check of the block key: the share of the `ph0` part's fill / stack keys that the other phases of a base hold (`size-keys.csv`).
 //! `alpha-wick sizeinputs --b-capitals CAPS.csv --a-fills F1,F2 --b-fills r3=F,r3=F,r2=F,... --out DIR [--step 500]` — the causal inputs of the size levers from month B: `cut-caps.csv` (B's capital per coin, the median rounded down for a coin B lacks) and `natr-k.tsv` (K per base, the phases pooled).
+//! `alpha-wick sizecounts --runs RUNS.tsv --cells CELLS.tsv --out DIR --pair HOST:CELL:NAME [--pair ...]` — the observed counts of lever cells (`DIR/NAME/size-null.csv`, `size-null-parts.csv`, as `sizenull --draws 0`) read from the files of the walk, no re-walk.
+//! `alpha-wick sizelabels --runs RUNS.tsv --cells CELLS.tsv --counts DIR --null-dir DIR --out DIR [--hosts stk-rgk0.25-offw,ctrl-live] [--ctrl ctrl-live]` — the label of every lever cell by the pre-registered rule (`labels.csv`, `parts.csv`, `labels.md`).
+//! `alpha-wick sizemult --runs RUNS.tsv` — the coins of a `-natrsz` cell whose multiplier goes above 5 or below 0.2.
 //! `sizenull` takes `--natr-k-file natr-k.tsv` (one K per base, replacing `--natr-k`), `--full` (every changed coin walked in full: the first build's path) and `--check-full` (the reuse path against a full re-walk of every coin of every draw, bit for bit).
 //! `walk` takes `--natr-k K` (the NATR size constant known before the month) and `--cut-caps CAPS.csv` (`symbol,capital` of the size-cut trigger; a coin missing from it never triggers).
 //! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
@@ -22,6 +25,7 @@ use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
 use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
+use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
 use anyhow::Result;
@@ -253,6 +257,43 @@ enum Cmd {
         #[arg(long)]
         cut_caps: Option<PathBuf>,
     },
+    /// the observed counts of lever cells read from the files of the walk (no re-walk): one `--pair HOST:CELL:NAME` per output directory
+    Sizecounts {
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        pair: Vec<String>,
+    },
+    /// the label of every lever cell by the pre-registered rule, from the counts, the nulls and the exposure of the walk
+    Sizelabels {
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        counts: PathBuf,
+        #[arg(long)]
+        null_dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(
+            long,
+            value_delimiter = ',',
+            default_value = "stk-rgk0.25-offw,ctrl-live"
+        )]
+        hosts: Vec<String>,
+        #[arg(long, default_value = "ctrl-live")]
+        ctrl: String,
+    },
+    /// the coins of a `-natrsz` cell whose multiplier goes above 5 or below 0.2
+    Sizemult {
+        #[arg(long)]
+        runs: PathBuf,
+    },
     /// the causal inputs of the size levers from month B: the cut capital per coin of the month under test and the NATR size constant K per base
     Sizeinputs {
         /// month B's capital file (`coin,capital,...`)
@@ -445,6 +486,33 @@ fn main() -> Result<()> {
                 check_full: false,
             },
         ),
+        Cmd::Sizecounts {
+            runs,
+            cells,
+            out,
+            pair,
+        } => sizelabels::counts_run(&runs, &cells, &out, &pair),
+        Cmd::Sizelabels {
+            runs,
+            cells,
+            counts,
+            null_dir,
+            out,
+            hosts,
+            ctrl,
+        } => sizelabels::labels_run(&LabelArgs {
+            runs: &runs,
+            cells: &cells,
+            counts: &counts,
+            null_dir: &null_dir,
+            out: &out,
+            hosts: &hosts,
+            ctrl: &ctrl,
+        }),
+        Cmd::Sizemult { runs } => {
+            print!("{}", sizelabels::mult_text(&runs)?);
+            Ok(())
+        }
         Cmd::Sizeinputs {
             b_capitals,
             a_fills,
