@@ -1,0 +1,5 @@
+depth_bin_pct,fills,at_print_before,at_before_ge_500,through_lt_500
+2-3,816,63,35,16
+3-5,464,34,17,6
+5-10,166,9,2,6
+>10,26,4,4,1
