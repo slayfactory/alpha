@@ -1,0 +1,10 @@
+base,phase_ms,fills,ie_is_first_print_pct,win_monotone,share_monotone,lost_nested,thr_le_thrat,size_le_pos,thr_pos,all_ok
+W10s10,0,1524,8.990,True,True,True,True,True,True,True
+W10s10,250,1593,7.721,True,True,True,True,True,True,True
+W10s10,500,1610,8.199,True,True,True,True,True,True,True
+W10s10,750,1575,8.571,True,True,True,True,True,True,True
+r0,0,1357,8.917,True,True,True,True,True,True,True
+r0,250,1438,7.232,True,True,True,True,True,True,True
+r0,500,1448,7.942,True,True,True,True,True,True,True
+r0,750,1428,8.403,True,True,True,True,True,True,True
+R2base,0,1472,4.959,True,True,True,True,True,True,True
