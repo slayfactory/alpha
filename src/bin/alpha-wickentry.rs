@@ -1,8 +1,12 @@
 //! TK-1125: the entry engines of the wick research (`alpha::wickentry`).
 //! `alpha-wickentry run --ctx DIR --out DIR [--root <tick store>] [--bases r3:0.33:0:1:0,r2:10:p15:a0.33@1] [--phases 0,250,500,750] [--threads N] [--only SYMS] [--caps CSV]`
 //! — decode the tape of every window once and write, for every (base, phase), `fills-<engine>-ph<P>.tsv` (the walker's fills format) and `windows-<engine>-ph<P>.tsv` into the out directory.
+//! `alpha-wickentry grid --ctx DIR --out DIR [--phases 0,250,500,750] [--threads N]` — the whole R2 grid (17 floor-only passes + 128 gate-inside runs = 273 cells) at every phase in one pass over each window's tape: `percoin-ph<P>.tsv`, `cells.tsv`.
+//! `alpha-wickentry rank --grid DIR --caps base-per-coin.csv --out DIR [--stored per-coin-all-cells-final.csv] [--choice NAME]` — the tables by cell and phase, the rank by the worst phase, the equality of phase +0 with the stored tables.
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
+use alpha::wickentry::gridrun::run_grid;
+use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::run::{default_root, parse_base, run};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -41,6 +45,40 @@ enum Cmd {
         #[arg(long)]
         caps: Option<PathBuf>,
     },
+    /// the R2 grid at every phase: per-coin money, drawdown and 1-s marks of 273 cells
+    Grid {
+        #[arg(long)]
+        ctx: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, value_delimiter = ',', default_values_t = [0i64, 250, 500, 750])]
+        phases: Vec<i64>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+    },
+    /// the tables of a grid run: by cell and phase, rank by the worst phase, equality of phase +0 with the stored tables
+    Rank {
+        /// the output directory of `grid`
+        #[arg(long)]
+        grid: PathBuf,
+        /// the E1 base's capital per coin (csv: coin, capital)
+        #[arg(long)]
+        caps: PathBuf,
+        /// the stored per-coin table of R2 (csv, decompressed)
+        #[arg(long)]
+        stored: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, value_delimiter = ',', default_values_t = [0i64, 250, 500, 750])]
+        phases: Vec<i64>,
+        /// the cell chosen at phase +0 (its rank by the worst phase is reported)
+        #[arg(long, default_value = "grid RUN W60-f2-a0.33@5/30")]
+        choice: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -70,5 +108,35 @@ fn main() -> Result<()> {
                 caps.as_deref(),
             )
         }
+        Cmd::Grid {
+            ctx,
+            out,
+            root,
+            phases,
+            threads,
+            only,
+        } => run_grid(
+            &ctx,
+            &out,
+            &root.unwrap_or_else(default_root),
+            &phases,
+            threads,
+            &only,
+        ),
+        Cmd::Rank {
+            grid,
+            caps,
+            stored,
+            out,
+            phases,
+            choice,
+        } => rank(&RankArgs {
+            grid_dir: grid,
+            caps_csv: caps,
+            stored_csv: stored,
+            out_dir: out,
+            phases,
+            choice,
+        }),
     }
 }

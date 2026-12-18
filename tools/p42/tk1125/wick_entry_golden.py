@@ -96,23 +96,33 @@ def window(t, p, tick, D, wend, phase, tk, rank, base, led, dump_grid):
     if n_act == 0:
         return 5, n_act, 0, np.zeros((0, 21))
     lad = wr3.LAD
-    if base[0] == "r2":
-        W, q, th = base[1], base[2], base[3]
-        fpct = base[4] if len(base) > 4 else None                          # a floor in % of the price (wick_r2.py: dfloor 1, gs = fpct / 100 x the centre); None = the coin's own p15 floor
+    if base[0] in ("r2", "g2"):
+        if base[0] == "r2":                                                # the E1 family and the R2 base of record: approach-share gate, own p15 floor or (5th item) a floor in % of the price (wick_r2.py: dfloor 1, gs = fpct / 100 x the centre)
+            W, flr, g = base[1], (base[4] if len(base) > 4 else "p15"), ("a", base[3], base[2])
+        else:                                                              # the R2 grid cell (wick_r2.grid_job): floor p15 | none | % of the price, gate none | d<v> | a<th>@<q>
+            W, flr, g = base[1], base[2], base[3]
         lb, lu = wb.rung_arrays(dict(wr2.S13, W=W), feats, y, c, sg)
         lb, lu = np.ascontiguousarray(lb), np.ascontiguousarray(lu)
-        a_, b_ = wr2.SHP[q]
-        Rb = feats[b_][2]
-        with np.errstate(invalid="ignore", divide="ignore"):
-            share = np.where(Rb > 0, feats[a_][2] / np.where(Rb > 0, Rb, 1.0), np.nan)
-            act_c = np.where(share >= th, act, 0).astype(act.dtype)
+        act_c = act
+        if g[0] == "a":
+            a_, b_ = wr2.SHP[g[2]]
+            Rb = feats[b_][2]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                share = np.where(Rb > 0, feats[a_][2] / np.where(Rb > 0, Rb, 1.0), np.nan)
+                act_c = np.where(share >= g[1], act, 0).astype(act.dtype)
+        dmaxv = g[1] if g[0] == "d" else 0.0
+        if flr == "p15":
+            dfloor, gs = DFL, sg
+        elif flr == "none":
+            dfloor, gs = 0.0, sg
+        else:
+            dfloor, gs = 1.0, np.ascontiguousarray(flr / 100.0 * c)
         if not act_c.any():
             return 5, n_act, 0, np.zeros((0, 21))
         cand = np.zeros((4096, len(k2.CAND_COLS)))
         nrej = np.zeros(2, np.int64)
         led_t, led_p, led_s, led_n = led
-        dfloor, gs = (DFL, sg) if fpct is None else (1.0, np.ascontiguousarray(fpct / 100.0 * c))
-        nc = k2.gen_candidates_r2(t, p, i0, i1, w0, y, c, gs, lb, lu, dfloor, 0.0, act_c, send, smin, smax, lad, tick, LAT, led_t, led_p, led_s, led_n, cand, nrej)
+        nc = k2.gen_candidates_r2(t, p, i0, i1, w0, y, c, gs, lb, lu, dfloor, dmaxv, act_c, send, smin, smax, lad, tick, LAT, led_t, led_p, led_s, led_n, cand, nrej)
         cw = cand[:nc]
         out = np.full((nc, 21), np.nan)
         out[:, :13] = cw[:, :13]                                         # rung sd ie t_in p_in level centre sigma unit target sec kx t_out
@@ -158,6 +168,11 @@ CASES = [
     ("r2:60:0.45:a0.33@0", ("r2", 60, 0, 0.33, 0.45)),                    # TK-1125 G128: the R2 base of record's form (W60, a floor in % of the price, share 5 / 30 s); 0.45 % drops the second window's fills, 0.6 % all but one
     ("r2:60:0.6:a0.33@0", ("r2", 60, 0, 0.33, 0.6)),
     ("r2:120:p15:a0.33@0", ("r2", 120, 0, 0.33)),                         # W120 (P8)
+    ("g2:30:0.3:d10", ("g2", 30, 0.3, ("d", 10.0))),                       # the R2 grid (TK-1125 gap 7): a floor in % of the price + the depth gate
+    ("g2:20:none:a0.2@0", ("g2", 20, "none", ("a", 0.2, 0))),
+    ("g2:60:0.1:a0.33@2", ("g2", 60, 0.1, ("a", 0.33, 2))),
+    ("g2:10:p15:d15", ("g2", 10, "p15", ("d", 15.0))),
+    ("g2:10:none:none", ("g2", 10, "none", ("none",))),
 ]
 
 

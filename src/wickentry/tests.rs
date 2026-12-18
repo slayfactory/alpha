@@ -2,7 +2,7 @@
 //! carried across) to the numba kernels: `testdata/golden.txt` is written by `tools/p42/tk1125/wick_entry_golden.py` from the REAL Python code on the SAME synthetic tape (an integer generator, repeated below).
 //! The equality on the month of the real tape is `tools/p42/tk1125/wick_entry_compare.py`.
 
-use super::engine::Ledger;
+use super::engine::{Fill, Ledger};
 use super::filter::{grid_filter, tick_round, STEP};
 use super::grid::{
     burst_base, burst_features, burst_features_at, gate_mask, grid_left, grid_right, move_r1,
@@ -764,6 +764,320 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
         }
         assert!(n > 1000);
     }
+}
+
+// ---- TK-1125 gap 7: the R2 grid (cells, the depth gate, the marks of a cell, the plan) ----
+
+use super::cell::{cell_name, cell_spec, grid_gates, parse_cell, Floor, Gate};
+use super::gridrun::{plan, Kind};
+use super::marks::{realised, Closes, MarkFill, SeriesAcc, SeriesOut};
+use crate::wickwalk::mtm::mtm_add;
+
+#[test]
+fn cells_parse_and_name_as_the_python_does() {
+    let c = parse_cell("60:2:a0.33@0").unwrap();
+    assert_eq!(cell_name(&c), "W60-f2-a0.33@5/30");
+    assert_eq!(cell_spec(&c), "60:2:a0.33@0");
+    assert_eq!(c.floor, Floor::Pct(2.0));
+    assert_eq!(c.gate, Gate::Share { th: 0.33, q: 0 });
+    assert_eq!(
+        cell_name(&parse_cell("10:p15:none").unwrap()),
+        "W10-p15-none"
+    );
+    assert_eq!(
+        cell_name(&parse_cell("30:none:d10").unwrap()),
+        "W30-none-d10"
+    );
+    assert_eq!(
+        cell_name(&parse_cell("10:1:a0.2@2").unwrap()),
+        "W10-f1-a0.2@20/120"
+    );
+    assert!(parse_cell("10:p15").is_err());
+    assert!(parse_cell("10:p15:a0.2@3").is_err());
+    assert!(parse_cell("10:p15:x").is_err());
+    assert_eq!(grid_gates().len(), 9);
+    let b = parse_base("g2:60:2:a0.33@0").unwrap();
+    assert_eq!(base_name(&b), "r2:W60-f2-a0.33@5/30");
+}
+
+#[test]
+fn the_grid_plan_has_the_stored_cells() {
+    let pl = plan();
+    // 1 reference + 16 floor-only passes + 128 gate-inside runs
+    assert_eq!(pl.passes.len(), 1 + 16 + 128);
+    assert_eq!(pl.cells.len(), 1 + 16 * 9 + 128);
+    let n = |k: Kind| pl.cells.iter().filter(|c| c.kind == k).count();
+    assert_eq!((n(Kind::Ref), n(Kind::Flag), n(Kind::Run)), (1, 144, 128));
+    let names: Vec<&str> = pl.cells.iter().map(|c| c.name.as_str()).collect();
+    for want in [
+        "grid W10 f1 a0.33@20/120",
+        "grid RUN W60-f2-a0.33@5/30",
+        "grid W10 none none",
+        "grid W60 f2 d10",
+        "grid W60 none a0.33@20/120",
+    ] {
+        assert!(names.contains(&want), "{want}");
+    }
+    let mut u = names.clone();
+    u.sort_unstable();
+    u.dedup();
+    assert_eq!(u.len(), names.len(), "the cell names are unique");
+}
+
+/// The E1 base through the grid cell with the same floor and gate gives the same fills as `r2:W:p15:a<th>@<q>`.
+#[test]
+fn g2_p15_share_equals_the_r2_base() {
+    let (t, p) = synth_tape();
+    let (tk, rank) = ctx_arrays();
+    let names = ["r2:20:p15:a0.2@2", "g2:20:p15:a0.2@2"];
+    let cfgs: Vec<Config> = names
+        .iter()
+        .map(|n| Config {
+            base: parse_base(n).unwrap(),
+            phase: 250,
+        })
+        .collect();
+    let idx = [0usize, 1];
+    let mut leds: Vec<Ledger> = (0..2).map(|_| Ledger::new()).collect();
+    let (d, wend) = (T0 + 3 * 3_600_000, T0 + 4 * 3_600_000);
+    let tw = TapeWin {
+        i0: t.partition_point(|&x| x < d),
+        i1: t.partition_point(|&x| x <= wend),
+        t,
+        p,
+        tick: TICK,
+    };
+    let res = run_phase(
+        &tw,
+        d,
+        wend,
+        DFL,
+        &tk,
+        &rank,
+        250,
+        &cfgs,
+        &idx,
+        &mut leds,
+        &mut Prof::default(),
+    );
+    let (a, b) = (&res[0].1, &res[1].1);
+    assert_eq!((a.status, a.n_act, a.n_cand), (b.status, b.n_act, b.n_cand));
+    assert!(!a.fills.is_empty(), "the window must have fills");
+    for (x, y) in a.fills.iter().zip(&b.fills) {
+        assert_eq!((x.ie, x.kx, x.rung), (y.ie, y.kx, y.rung));
+        assert!(same(x.net, y.net) && same(x.p_in, y.p_in) && same(x.centre, y.centre));
+    }
+}
+
+/// A depth gate refuses the deep rungs: the cell with `d1` has fills that are a subset (by entry print) of the ungated cell's, none deeper than 1 V from its centre, and fewer.
+#[test]
+fn the_depth_gate_refuses_deep_rungs() {
+    let (t, p) = synth_tape();
+    let (tk, rank) = ctx_arrays();
+    let (d, wend) = (T0 + 3 * 3_600_000, T0 + 5 * 3_600_000 + 1_800_000);
+    let tw = TapeWin {
+        i0: t.partition_point(|&x| x < d),
+        i1: t.partition_point(|&x| x <= wend),
+        t,
+        p,
+        tick: TICK,
+    };
+    let run = |names: &[String]| {
+        let cfgs: Vec<Config> = names
+            .iter()
+            .map(|n| Config {
+                base: parse_base(n).unwrap(),
+                phase: 0,
+            })
+            .collect();
+        let idx: Vec<usize> = (0..names.len()).collect();
+        let mut leds: Vec<Ledger> = names.iter().map(|_| Ledger::new()).collect();
+        run_phase(
+            &tw,
+            d,
+            wend,
+            DFL,
+            &tk,
+            &rank,
+            0,
+            &cfgs,
+            &idx,
+            &mut leds,
+            &mut Prof::default(),
+        )
+    };
+    let depth = |f: &Fill| f.sd * (f.centre - f.p_in) / f.unit;
+    // the threshold is the middle of the ungated cell's own depths, so the gate must refuse some rungs and keep others
+    let first = run(&["g2:10:none:none".to_string()]);
+    let ds: Vec<f64> = first[0].1.fills.iter().map(depth).collect();
+    let lo = ds.iter().cloned().fold(f64::INFINITY, f64::min);
+    let hi = ds.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    assert!(lo < hi, "the synthetic tape has rungs of different depth");
+    let thr = (lo + hi) / 2.0;
+    let res = run(&["g2:10:none:none".to_string(), format!("g2:10:none:d{thr}")]);
+    let (all, gated) = (&res[0].1, &res[1].1);
+    assert!(all.fills.len() > gated.fills.len());
+    assert!(!gated.fills.is_empty());
+    for f in &gated.fills {
+        assert!(depth(f) <= thr + 1e-9);
+    }
+    assert!(
+        all.fills.iter().any(|f| depth(f) > thr),
+        "the ungated cell has a deeper rung"
+    );
+}
+
+#[test]
+fn realised_metrics_by_hand() {
+    // (t_in, t_out, net bps): money = 500 x bps / 1e4
+    let f = [
+        (0, 100, 10.0),
+        (50, 100, -30.0),
+        (60, 200, 20.0),
+        (100, 150, 5.0),
+    ];
+    let r = realised(&f);
+    assert_eq!(r.trades, 4);
+    assert!((r.net_usd - 0.25).abs() < 1e-12);
+    // by exit: +0.5, -1.5 (both at 100, in file order), +0.25 (150), +1.0 (200): cum 0.5, -1.0, -0.75, 0.25; the largest fall from the peak 0.5 is 1.5
+    assert!((r.dd_real_usd - 1.5).abs() < 1e-12);
+    // 3 open at t = 60; at t = 100 two exits are taken before the entry
+    assert_eq!(r.max_open, 3);
+    assert_eq!(realised(&[]), Default::default());
+}
+
+/// The streaming series of a cell equals the walker's two-step computation (`mtm_add` into full series, then the loop of `walk_coin`) bit for bit, with a window whose positions are still open when the next window starts.
+#[test]
+fn streaming_series_equal_the_walker() {
+    let mut s: u64 = 99;
+    let mut rnd = |m: u64| -> u64 {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    let ms0 = 1_000_000i64;
+    let off = 50i64;
+    let ns_series = 2_000usize;
+    let mut tapes: Vec<(Vec<i64>, Vec<f64>)> = Vec::new();
+    for (a, b) in [(1_000i64, 300_000i64), (150_000, 500_000)] {
+        let (mut t, mut p) = (Vec::new(), Vec::new());
+        let (mut tt, mut pp) = (ms0 + a, 100_000i64);
+        while tt < ms0 + b {
+            tt += 20 + rnd(400) as i64;
+            pp += rnd(9) as i64 - 4;
+            t.push(tt);
+            p.push(pp as f64 / 1000.0);
+        }
+        tapes.push((t, p));
+    }
+    let d_b = ms0 + 150_000;
+    // fills: (window, ie, kx, sd, pin, net bps); window A's fills enter anywhere and some stay open past d_b, window B's enter at or after d_b
+    let mut fills: Vec<(usize, usize, usize, f64, f64, f64)> = Vec::new();
+    for w in 0..2usize {
+        let (t, p) = &tapes[w];
+        let first = if w == 0 {
+            0
+        } else {
+            t.partition_point(|&x| x < d_b)
+        };
+        let last = if w == 0 {
+            t.partition_point(|&x| x < d_b)
+        } else {
+            t.len() - 40
+        };
+        let mut ies: Vec<usize> = (0..30)
+            .map(|_| first + rnd((last - first) as u64) as usize)
+            .collect();
+        ies.sort_unstable();
+        for ie in ies {
+            let kx = (ie + 1 + rnd(2_500) as usize).min(t.len() - 1);
+            let sd = if rnd(2) == 0 { 1.0 } else { -1.0 };
+            fills.push((w, ie, kx, sd, p[ie], rnd(60) as f64 - 25.0));
+        }
+    }
+    // the walker: full series, windows in order, the loop of `walk_coin`
+    let mut ser_u = vec![0.0f64; ns_series];
+    let mut ser_s = vec![0.0f64; ns_series];
+    let (mut lo, mut hi, mut nm_all) = (usize::MAX, 0usize, 0usize);
+    for w in 0..2usize {
+        let fw: Vec<_> = fills.iter().filter(|f| f.0 == w).collect();
+        let (t, p) = &tapes[w];
+        // the walker's `Fill` (entry index, side, entry price) and the rows `stack_walk` returns (column 0 the exit index, column 4 the net bps)
+        let wfills: Vec<crate::wickwalk::kernel::Fill> = fw
+            .iter()
+            .map(|f| crate::wickwalk::kernel::Fill {
+                sd: f.3,
+                ie: f.1,
+                ep: f.4,
+                level: 0.0,
+                tgt: 0.0,
+                sec: 0,
+            })
+            .collect();
+        let rows: Vec<[f64; 8]> = fw
+            .iter()
+            .map(|f| {
+                let mut r = [0.0f64; 8];
+                r[0] = f.2 as f64;
+                r[4] = f.5;
+                r
+            })
+            .collect();
+        let (nm, l, h) = mtm_add(
+            t, p, ms0 as f64, off, &wfills, &rows, &mut ser_u, &mut ser_s,
+        );
+        nm_all += nm;
+        lo = lo.min(l);
+        hi = hi.max(h);
+    }
+    let (mut cs, mut pk_m, mut bt_m, mut pk_r, mut bt_r, mut minu) =
+        (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for i in lo..=hi + 1 {
+        cs += ser_s[i];
+        let v = cs + ser_u[i];
+        pk_m = pk_m.max(v);
+        bt_m = bt_m.max(pk_m - v);
+        pk_r = pk_r.max(cs);
+        bt_r = bt_r.max(pk_r - cs);
+        minu = minu.min(ser_u[i]);
+    }
+    assert!(
+        nm_all > 1_000 && bt_m > 0.0 && bt_r > 0.0,
+        "the case must have marks and falls"
+    );
+    // the streaming series: window A, finalise before the second of d_b, window B
+    let mut acc = SeriesAcc::new();
+    for w in 0..2usize {
+        let (t, p) = &tapes[w];
+        let cl = Closes::of(t, p, ms0);
+        for f in fills.iter().filter(|f| f.0 == w) {
+            acc.add(
+                &cl,
+                off,
+                &MarkFill {
+                    s_in: (t[f.1] - ms0).div_euclid(1000),
+                    s_out: (t[f.2] - ms0).div_euclid(1000),
+                    sd: f.3,
+                    pin: f.4,
+                    net_bps: f.5,
+                },
+            );
+        }
+        if w == 0 {
+            acc.finalise_before((d_b - ms0).div_euclid(1000) + off);
+        }
+    }
+    let out = acc.finish();
+    assert_eq!(
+        out,
+        SeriesOut {
+            dd_mtm: bt_m,
+            dd_real: bt_r,
+            float_min: minu,
+            n_marks: nm_all as u64
+        }
+    );
 }
 
 #[test]
