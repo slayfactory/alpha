@@ -2,6 +2,10 @@
 """TK-1125 N2: tables of the N2 guards (per coin, month 14.10-13.11.2026 by UTC entry date as every K8 table): net $ and % (capital = the most positions open at once x 500 $), drawdown, worst trade, the senseless-things classes with the part the guard itself made or altered
 (twin = the same fill (coin, side, rung, entry ms) of the variant's base), the taker-at-arming closes (how 1), the two owner episodes under every variant, the choice rule of the layer. pandas + numpy; run on srv.
 Owner: «а нужно чтобы он не денег добавил а идиотизма сократил» · «это тоже какая то невменозная хуйня IRYSUSDT · 23.10 23:10» · «по факту ликвидация. че в сделке делаем? UAIUSDT · 08.11 05:20» · «причем тут 9 месяцев если я говорил вообще про один?» · «если цель уже пройдена в момент входа - позиция закрывается - что за маразм написан?»
+Owner (18.12, the metric set of every per-coin table): «какой ёбаный абсурд что ты результаты даёшь в пнл и ни в каких метриках больше ни шарп, ни просадка, ни макс доход макс убыток, ниче такого. и я уже говорил что все нужно в ПРОЦЕНТАХ!»
+Per coin (month 14.10-13.11 by UTC entry date, windows of the coin counted together): trades; net % / gross profit % / gross loss % of the capital (capital = the most positions of the coin open at once, both sides, ALL windows, x 500 $); max drawdown % (the running realised $ in the order of
+the exits, start 0, of the capital); Sharpe = mean / std of the coin's DAILY return (the $ booked on the UTC day of the exit / capital, every day 14.10 - 13.11 counted, a day without an exit = 0; std with ddof 1) x sqrt(365); best / worst trade % (net bps / 100 = % of its 500 $ position);
+max losses in a row (fills with net < 0, in the order of the exits); win rate %; MFE % and MAE % (the best / worst price excursion of the position from its entry, % of the entry price, gross of fees): median and worst. The $ columns (capital, net) are the last ones.
   python wick_n2_agg.py agg <run dir> <kb out dir> <ref dir (stored layers)>   |   python wick_n2_agg.py layer <run dir> <variant label> <windows.csv.gz> <layer run dir>"""
 import os
 import sys
@@ -43,6 +47,23 @@ def load(outd):
 
 def month(F):
     return F[(F.t_in >= LO) & (F.t_in <= HI)]
+
+
+def metrics(g):
+    """the owner's metric set of one coin and variant (see the module doc): % of the coin's capital, the capital counted over all the coin's windows."""
+    net = g["net"].to_numpy(float)
+    t_in, t_out = g["t_in"].to_numpy(float), g["t_out"].to_numpy(float)
+    usd = net * rk.BPS_USD
+    cap = rk.max_open(t_in, t_out) * rk.POS
+    day = (t_out // 86_400_000).astype(np.int64)
+    d0, d1 = int(LO // 86_400_000), max(int(HI // 86_400_000), int(day.max()))
+    daily = np.zeros(d1 - d0 + 1)
+    np.add.at(daily, np.clip(day - d0, 0, None), usd)
+    r = daily / cap
+    sd = float(r.std(ddof=1)) if len(r) > 1 else 0.0
+    mfe, mae = g["mfe"].to_numpy(float) / 100.0, g["mae"].to_numpy(float) / 100.0
+    return dict(gp_pct=float(usd[usd > 0].sum() / cap * 100.0), gl_pct=float(usd[usd < 0].sum() / cap * 100.0), sharpe=float(r.mean() / sd * np.sqrt(365.0)) if sd > 0 else float("nan"),
+                best_pct=float(net.max() / 100.0), win_pct=float((net > 0).mean() * 100.0), mfe_med=float(np.median(mfe)), mfe_min=float(mfe.min()), mae_med=float(np.median(mae)), mae_min=float(mae.min()), days=len(r))
 
 
 def _arr(g):
@@ -113,6 +134,7 @@ def risk_rows(F, order):
             r = rk.coin_risk(g)
             r["worst_usd"] = float(g["usd"].min())
             r["worst_pct"] = float(g["net"].min() / 100.0)
+            r.update(metrics(g))
             c = cl[sym]
             for k in ("a", "b", "c", "d", "f", "e"):
                 r["n_" + k], r["f_" + k], r["usd_" + k] = c[k]
@@ -147,7 +169,9 @@ def _n(x):
 
 
 def md_tables(R, order, coins=None, variants=None):
-    head = ["| coin | variant | fills | net $ | capital $ | net % | drawdown $ | dd % | worst trade % | how 1: n / $ | episodes a b c d e | made by the guard a b c d e | altered a b c d e |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    """one row per coin and variant: the owner's metric set in % (module doc), the senseless-thing counts, and the two $ columns last."""
+    head = ["| coin | variant | trades | net % | gross profit % | gross loss % | max drawdown % | Sharpe | best trade % | worst trade % | max losses in a row | win rate % | MFE % median / worst | MAE % median / worst | episodes a b c d e | made by the guard a b c d e | altered a b c d e | how 1 n | capital $ | net $ |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     out = list(head)
     for c, x in R.groupby("sym", sort=True):
         if coins is not None and c not in coins:
@@ -158,7 +182,9 @@ def md_tables(R, order, coins=None, variants=None):
             ep = " ".join(str(_n(r["n_" + k])) for k in CL)
             mk = " ".join(str(_n(r["mk_" + k])) for k in CL)
             al = " ".join(str(_n(r["al_" + k])) for k in CL)
-            out.append(f"| {c} | {r['variant']} | {_n(r['fills'])} | {r['usd']:+.0f} | {r['capital']:.0f} | {r['net_pct']:+.1f} | {r['dd_usd']:.0f} | {r['dd_pct']:.1f} | {r['worst_pct']:.1f} | {_n(r['h1_n'])} / {r['h1_usd']:+.0f} | {ep} | {mk} | {al} |")
+            sh = "-" if not np.isfinite(r["sharpe"]) else f"{r['sharpe']:.1f}"
+            out.append(f"| {c} | {r['variant']} | {_n(r['fills'])} | {r['net_pct']:+.1f} | {r['gp_pct']:.1f} | {r['gl_pct']:.1f} | {r['dd_pct']:.1f} | {sh} | {r['best_pct']:+.1f} | {r['worst_pct']:.1f} | {_n(r['max_loss_run'])} | {r['win_pct']:.0f} | "
+                       f"{r['mfe_med']:.2f} / {r['mfe_min']:.2f} | {r['mae_med']:.2f} / {r['mae_min']:.2f} | {ep} | {mk} | {al} | {_n(r['h1_n'])} | {r['capital']:.0f} | {r['usd']:+.0f} |")
     return "\n".join(out) + "\n"
 
 
@@ -208,14 +234,15 @@ def choose(R, lat):
         for c in GOOD + ("IRYSUSDT",):
             a = float(x.usd.get(c, 0.0))
             b = float(cap1.usd.get(c, 0.0))
-            cells.append(f"{a:+.0f} ({a - b:+.0f})")
+            pc = float(x.net_pct.get(c, np.nan))
+            cells.append(f"{pc:+.1f} % / {a:+.0f} $ ({a - b:+.0f} $ vs cap 1)")
             if c in GOOD and a < b - 1.0:
                 ok = False
         rows.append(dict(v=v, ep=_n(x.nonsense.sum()), made=_n(x.made.sum()), alt=_n(x.altered.sum()), fills=_n(x.fills.sum()), ok=ok, cells=cells))
     cand = [r for r in rows if r["ok"]]
     best = sorted(cand, key=lambda r: (r["ep"], r["made"], -r["fills"]))[0]["v"] if cand else None
     out = [f"The rule (written before the run): fewest nonsense episodes a-e among the headline variants, subject to net $ >= the cap-1 net on AIN, BULLA and AGT (1 $ band); ties: fewer made by the guard, more fills. Latency {lat:g} ms.\n",
-           "| headline variant | nonsense episodes a-e | made by the guard | altered | fills | AIN $ (vs cap 1) | BULLA $ | AGT $ | IRYS $ (shown, not in the rule) | passes the rule |", "|---|---|---|---|---|---|---|---|---|---|"]
+           "| headline variant | nonsense episodes a-e | made by the guard | altered | fills | AIN net % / $ | BULLA net % / $ | AGT net % / $ | IRYS net % / $ (shown, not in the rule) | passes the rule |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         out.append(f"| {r['v']} | {r['ep']} | {r['made']} | {r['alt']} | {r['fills']} | " + " | ".join(r["cells"]) + f" | {'yes' if r['ok'] else 'no'}{' <- chosen' if r['v'] == best else ''} |")
     return best, "\n".join(out) + "\n"
@@ -320,6 +347,8 @@ def main(argv):
         fh.write(md_tables(R, order))
     with open(f"{kbout}/key-coins-month.md", "w", encoding="utf-8") as fh:
         fh.write(md_tables(R, order, coins=set(KEYCOINS)))
+    with open(f"{kbout}/readme-tables.md", "w", encoding="utf-8") as fh:                  # the README's per-coin table: the headline variants + the references on the key coins
+        fh.write(md_tables(R, order, coins=set(KEYCOINS), variants=set(HEADLINE) | {"h6c", BASE_B}))
     with open(f"{kbout}/counts-month.md", "w", encoding="utf-8") as fh:
         fh.write(counts_md(R, order))
     best, ch = choose(R, lat)

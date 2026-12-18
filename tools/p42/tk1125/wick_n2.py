@@ -6,7 +6,9 @@ Owner: «а нужно чтобы он не денег добавил а иди�
 Thesis (brief): the nonsense can be cut by guards that fire only on nonsense, so the good coins (AIN, BULLA, AGT, IRYS) keep their result, unlike N1's four guards.
 Same windows, selector, gate, floor, tape and ladder as K8 / N1; the kernel is `wick_n2_kernel.machines_n2`. Setting ids written to the fills: 300 + variant. Seen days only (2025-12-12 .. 2026-11-13), a description, nothing registered.
   [N2_LAT=2] PYTHONPATH=<code> python wick_n2.py run <attrs> <events> <watch> <out dir (frozen.npz)> [nproc]   |   python wick_n2.py agg <out dir> <kb dir> <ref dir>
-N2_LAT (ms, default 4) sets the latency of the whole chain (grid, decision, entry, exit); run it with its own NUMBA_CACHE_DIR (numba freezes module constants into the cached code)."""
+N2_LAT (ms, default 4) sets the latency of the whole chain (grid, decision, entry, exit); run it with its own NUMBA_CACHE_DIR (numba freezes module constants into the cached code).
+N2_XW (default 1): the cap, the one price and the clock count the positions of the coin's EARLIER windows that are still open at the fill instant (the windows of a coin run in time order, one carry per variant); N2_XW=0 = every window alone, the first N2 run (kept to reproduce it).
+Verifier RETURN on the first run: «cap 1 holds only inside one 2 h window, so wk-n2 has 2 doubled positions in 282 fills (AIN 06.11 04:53, ICNT 07.11 11:22); cap 2 exceeds its limit 4 times»."""
 import os
 import sys
 import time
@@ -30,6 +32,7 @@ import wick_h6 as h6
 import wick_n2_kernel as n2k
 from coin_fit import AI, MINKNOWN, STEP, WARM, grid_filter, known_mask, ladder_of, tick_of
 
+XW = os.environ.get("N2_XW", "1") != "0"
 CAP = 100_000
 S13 = h6.S13
 G_CAP, G_DUP, G_GATE, G_LEG, G_STK, G_STALE, G_BE = n2k.G_CAP, n2k.G_DUP, n2k.G_GATE, n2k.G_LEG, n2k.G_STK, n2k.G_STALE, n2k.G_BE
@@ -87,6 +90,7 @@ def coin_job(job):
     F, Wr = [], []
     lad = np.array(S13["mult"], dtype=np.float64)
     NOFF = [-1, 0] + [0] * n2k.NREJ
+    carry = {var: (np.zeros((2, 4, n2k.KMAX)), np.zeros(2, np.int64)) for var, _, _, _ in VAR}    # per variant: the open positions of the coin's earlier windows (windows run in time order)
     for D, wend, vf, nk0 in wins:
         D, wend, vf = float(D), float(wend), int(vf)
         kn = known_mask(t_last, D)
@@ -131,7 +135,10 @@ def coin_job(job):
         dfl = float(wb.coin_floor(depth[kn]))
         for var, label, gm, par in VAR:
             nrej = np.zeros(n2k.NREJ, np.int64)
-            n = n2k.machines_n2(t, p, i0, i1, w0, y, c, sg, lb, lu, dfl, act, send, smin, smax, lad, tick, mode, 1.0, vf, prm, gm, par, buf, 0, nrej)
+            cr, crn = carry[var]
+            if not XW:
+                crn[:] = 0
+            n = n2k.machines_n2(t, p, i0, i1, w0, y, c, sg, lb, lu, dfl, act, send, smin, smax, lad, tick, mode, 1.0, vf, prm, gm, par, buf, 0, nrej, cr, crn)
             if n > CAP:
                 raise RuntimeError(f"row buffer overflow {n}")
             Wr.append(wrow[:8] + [var, n] + [int(x) for x in nrej])

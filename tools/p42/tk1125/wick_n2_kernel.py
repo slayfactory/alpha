@@ -6,17 +6,21 @@ Owner: «а нужно чтобы он не денег добавил а иди�
 
 What is new against N1 (`wick_n1_kernel`):
   norearm  a rung that was filled is NOT re-armed after its position is out (the owner's «повторный вход - запрещен»): at most ONE fill per rung and side in a window. A rung REFUSED by a guard was never filled and is re-armed at the next decision second (as N1).
-  G_DUP    one order per price (owner: «одна заявка на цену … бессмысленно по 2 или 3 на одну цену»): a rung whose fill price equals the entry price of an open same-side position is not filled (as N1 bit 8). Always on in the N2 variants.
+  G_DUP    one order per price (owner: «одна заявка на цену … бессмысленно по 2 или 3 на одну цену»): a rung whose fill price equals the entry price of an open same-side position is not filled (as N1 bit 8). Always on in the N2 variants. Counts the carried positions of earlier windows too.
   G_GATE   entry gate in the coin's own unit: a rung is NOT filled when its entry price is `gate` V or more from the live centre of the decision (side x (centre - entry) >= gate x V; V = the unit of the touch second, the stored `unit`; the centre = the stored `centre`).
-  G_CAP    as N1: fewer than `gcap` same-side positions open at the fill instant (the fills of the same millisecond counted in rung order).
+  G_CAP    as N1: fewer than `gcap` same-side positions open at the fill instant (the fills of the same millisecond counted in rung order). CROSS-WINDOW (the verifier's RETURN: «cap 1 holds only inside one 2 h window»): the positions of the coin's EARLIER windows that are
+           still open at the fill instant count too (`cr` / `crn`: the carry of the coin's earlier windows, passed in and written back at the end of every window; a window starts empty-handed only on the coin's first window). No look-ahead: a carried
+           position was filled before this window began and counts only while its exit time is after the fill instant, exactly as a position of the window itself.
   G_LEG    leg reading: no new rung while the centre has moved `leg` V or more toward the price since the stack's FIRST entry (side x (centre of the first entry - centre now) >= leg x V of the first entry); the stack = the same-side positions open now, the first entry = the stack's first fill.
   G_STK    stack stop in V: the stack's stop level = the first entry price -/+ `stopk` x V of the first entry; a print through it sends a market order (arrives lat later), the first print at or after is the exit (how 8) and EVERY same-side position still open at that print leaves at it (how 9).
            There is NO window-long block: the side is off until a rung would be filled within `rearm` V of the live centre (the centre has caught the price).
-  G_STALE  clock, arm 1a: while a same-side position has been open `clock` ms or more the side takes no new rung.
+  G_STALE  clock, arm 1a: while a same-side position has been open `clock` ms or more the side takes no new rung (carried positions count).
   G_BE     clock, arm 1b: `clock` ms after the entry the resting target moves from the live centre to break-even (the entry price + the round trip maker fees, rounded to the passive side; how 10); the amended order arrives lat later.
   tout     clock, arm 2: a taker exit `tout` ms after the entry (the K8 time-out order: sent at te + tout, arrives lat later; how 2). 0 = no time-out (h6c: 1e15).
 how codes as in N1: 0 maker at the live centre, 1 taker at arrival (the price is already beyond the target when the exit order reaches the book), 2 time-out taker, 3 end of tape, 8 stop taker, 9 the stack leaves with a stopped position, 10 maker at break-even after the clock.
-par = (gcap, gate V, leg V, stopk V, rearm V, clock ms, tout ms, norearm); nrej = refusals: cap, gate, leg, off (stack stop not yet caught), stale, one price, stop level already crossed."""
+par = (gcap, gate V, leg V, stopk V, rearm V, clock ms, tout ms, norearm); nrej = refusals: cap, gate, leg, off (stack stop not yet caught), stale, one price, stop level already crossed.
+The leg reading and the stack stop keep the window's own stack (their references are the stack's first entry; a stop flushes only the window's own positions): NOT carried across windows.
+cr (2, 4, KMAX) float64 / crn (2,) int64: the carry, per side the open positions of the earlier windows (exit time, entry price, entry fee, entry time); in = the carry of the coin's earlier windows (zero crn = none), out = carry + this window's positions that are still open after the window's last print."""
 import numba
 import numpy as np
 
@@ -142,7 +146,7 @@ def exit_n2(t, p, n, ie, entry_p, tgt, sd, fee_in, tick, lat, timeout, live, f, 
 
 
 @numba.njit(cache=True)
-def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smin, smax, ladder, tick, mode, f, vid, prm, gm, par, out, nout, nrej):
+def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smin, smax, ladder, tick, mode, f, vid, prm, gm, par, out, nout, nrej, cr, crn):
     """All rungs of both sides, the fills taken in time order (the event merge of `wick_n1_kernel.machines_n1`); out rows as N1 (18 columns: vid, sd, rung, t_in, p_in, t_out, p_out, how, net, level, centre, sigma, unit, rule = 0, mfe, mae, t_res, nmsg = 1)."""
     n = t.shape[0]
     ns = gc.shape[0]
@@ -173,6 +177,16 @@ def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, s
     op_fee = np.zeros((2, KMAX))
     op_te = np.zeros((2, KMAX))
     op_n = np.zeros(2, np.int64)
+    cx_to = np.zeros((2, KMAX))                                    # carried positions of the coin's earlier windows (read-only here): exit time, entry price, entry time
+    cx_pin = np.zeros((2, KMAX))
+    cx_te = np.zeros((2, KMAX))
+    cx_n = np.zeros(2, np.int64)
+    for sdc in range(2):
+        for q in range(int(crn[sdc])):
+            cx_to[sdc, q] = cr[sdc, 0, q]
+            cx_pin[sdc, q] = cr[sdc, 1, q]
+            cx_te[sdc, q] = cr[sdc, 3, q]
+        cx_n[sdc] = crn[sdc]
     flat_k = np.full(2, -1, np.int64)                              # print index of the pending stack-stop exit per side
     off_on = np.zeros(2)                                           # 1 = the side is off after a stack stop until the centre has caught the price
     off_t = np.zeros(2)                                            # ... from this time
@@ -214,6 +228,10 @@ def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, s
                 op_te[sdi, m] = op_te[sdi, q]
                 m += 1
         op_n[sdi] = m
+        mc = 0                                                     # carried positions still open at te (a carried position with an exit time <= te is closed)
+        for q in range(cx_n[sdi]):
+            if cx_to[sdi, q] > te:
+                mc += 1
         refuse = 0
         # ---- guards at the decision (the first that applies is counted) ----
         if (gm & G_STK) != 0 and off_on[sdi] > 0.0 and te >= off_t[sdi]:
@@ -225,7 +243,7 @@ def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, s
         if refuse == 0 and (gm & G_GATE) != 0 and dist >= gate_v * unit:
             refuse = 2
             nrej[1] += 1
-        if refuse == 0 and (gm & G_CAP) != 0 and m >= gcap:
+        if refuse == 0 and (gm & G_CAP) != 0 and m + mc >= gcap:
             refuse = 1
             nrej[0] += 1
         if refuse == 0 and (gm & G_LEG) != 0 and m >= 1 and sd * (leg_c[sdi] - cand[best, 4]) >= leg_v * leg_u[sdi]:
@@ -235,11 +253,17 @@ def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, s
             for q in range(m):
                 if te - op_te[sdi, q] >= clock:
                     refuse = 5
+            for q in range(cx_n[sdi]):
+                if cx_to[sdi, q] > te and te - cx_te[sdi, q] >= clock:
+                    refuse = 5
             if refuse != 0:
                 nrej[4] += 1
         if refuse == 0 and (gm & G_DUP) != 0:
             for q in range(m):
                 if abs(op_pin[sdi, q] - entry_p) < 0.5 * tick:
+                    refuse = 6
+            for q in range(cx_n[sdi]):
+                if cx_to[sdi, q] > te and abs(cx_pin[sdi, q] - entry_p) < 0.5 * tick:
                     refuse = 6
             if refuse != 0:
                 nrej[5] += 1
@@ -335,4 +359,22 @@ def machines_n2(t, p, i0, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, s
                 jn = int(send[s2])
         has[best] = next_entry_b(t, p, jn, i1, w0, gy, gc, gs, lbase, lunit, dfloor, act, send, smin, smax, sdi, sd, ladder[r], tick, mode, f, lat, turn, twait, res)
         cand[best, :] = res
+    # the carry out: the carried positions and this window's own that are still open after the window's last print (the next window starts at or after it)
+    tend = t[i1 - 1] if i1 > 0 else t[0]
+    for sdc in range(2):
+        k2 = 0
+        for q in range(cx_n[sdc]):
+            if cx_to[sdc, q] > tend and k2 < KMAX:
+                cr[sdc, 0, k2] = cx_to[sdc, q]
+                cr[sdc, 1, k2] = cx_pin[sdc, q]
+                cr[sdc, 3, k2] = cx_te[sdc, q]
+                k2 += 1
+        for q in range(op_n[sdc]):
+            if op_to[sdc, q] > tend and k2 < KMAX:
+                cr[sdc, 0, k2] = op_to[sdc, q]
+                cr[sdc, 1, k2] = op_pin[sdc, q]
+                cr[sdc, 2, k2] = op_fee[sdc, q]
+                cr[sdc, 3, k2] = op_te[sdc, q]
+                k2 += 1
+        crn[sdc] = k2
     return nout

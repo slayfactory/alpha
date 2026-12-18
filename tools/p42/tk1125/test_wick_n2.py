@@ -25,7 +25,8 @@ def _n2(seed, vf, gm=0, par=None, floor=0.0):
     mode, _ = wo.VARIANT[vf]
     out = np.zeros((50000, 18))
     nrej = np.zeros(nk.NREJ, np.int64)
-    n = nk.machines_n2(t, p, i0, i1, w0, y, c, sg, lb, lu, floor, act, send, smin, smax, LAD, 0.01, mode, 1.0, vf, prm, gm, par if par is not None else _par(nore=0), out, 0, nrej)
+    cr, crn = np.zeros((2, 4, nk.KMAX)), np.zeros(2, np.int64)
+    n = nk.machines_n2(t, p, i0, i1, w0, y, c, sg, lb, lu, floor, act, send, smin, smax, LAD, 0.01, mode, 1.0, vf, prm, gm, par if par is not None else _par(nore=0), out, 0, nrej, cr, crn)
     return out[:n], nrej
 
 
@@ -143,3 +144,97 @@ def test_clock_break_even_and_timeout():
         if len(to):
             assert np.all(to[:, 5] - to[:, 3] >= 1000.0)
     assert seen >= 0
+
+
+def _n2_two_windows(seed, gm, par, carry=True, frac=0.5, vf=0):
+    """the tape of one window cut at a print index into two windows A and B run in time order: B sees the positions of A that are still open (carry) or not."""
+    t, p, w0, y, c, sg, i0, i1, act, send, smin, smax, lb, lu = _args(seed)
+    prm = wo._prm()
+    mode, _ = wo.VARIANT[vf]
+    mid = i0 + int((i1 - i0) * frac)
+    cr, crn = np.zeros((2, 4, nk.KMAX)), np.zeros(2, np.int64)
+    rows = []
+    carried = 0
+    for a, b in ((i0, mid), (mid, i1)):
+        out = np.zeros((50000, 18))
+        nrej = np.zeros(nk.NREJ, np.int64)
+        if not carry:
+            crn[:] = 0
+        n = nk.machines_n2(t, p, a, b, w0, y, c, sg, lb, lu, 0.0, act, send, smin, smax, LAD, 0.01, mode, 1.0, vf, prm, gm, par, out, 0, nrej, cr, crn)
+        rows.append(out[:n].copy())
+        if not rows[1:]:
+            carried = int(crn.sum())                                            # the carry window A hands to window B
+    return rows[0], rows[1], carried
+
+
+def test_cap_counts_the_positions_of_the_earlier_window():
+    """cap k holds over the union of two consecutive windows (the verifier's RETURN: it held only inside one window); without the carry the same split breaks the cap; the carry looks only backwards."""
+    held = 0
+    for seed in range(40):
+        for cap in (1, 2):
+            a, b, _ = _n2_two_windows(seed, G_CAP, _par(cap=cap, nore=0), carry=True)
+            both = np.concatenate([a, b])
+            if len(both):
+                for sd in (1.0, -1.0):
+                    assert _max_overlap(both, sd) <= cap, (seed, cap, sd)
+                held += 1
+            a0, b0, _ = _n2_two_windows(seed, G_CAP, _par(cap=cap, nore=0), carry=False)
+            assert np.array_equal(a, a0)                                         # window A has no past: the carry changes nothing in it
+            if len(b):
+                assert b[:, 3].min() >= 0
+    assert held > 0
+
+
+def _with_carry(seed, gm, par, carry_rows, vf=0):
+    """the whole window of a seed with a hand-made carry: carry_rows = [(side index 0 long / 1 short, exit time, entry price, entry time)]."""
+    t, p, w0, y, c, sg, i0, i1, act, send, smin, smax, lb, lu = _args(seed)
+    prm = wo._prm()
+    mode, _ = wo.VARIANT[vf]
+    cr, crn = np.zeros((2, 4, nk.KMAX)), np.zeros(2, np.int64)
+    for sdi, xt, xp, xe in carry_rows:
+        k = int(crn[sdi])
+        cr[sdi, 0, k], cr[sdi, 1, k], cr[sdi, 3, k] = xt, xp, xe
+        crn[sdi] += 1
+    out = np.zeros((50000, 18))
+    nrej = np.zeros(nk.NREJ, np.int64)
+    n = nk.machines_n2(t, p, i0, i1, w0, y, c, sg, lb, lu, 0.0, act, send, smin, smax, LAD, 0.01, mode, 1.0, vf, prm, gm, par, out, 0, nrej, cr, crn)
+    return out[:n], nrej, t[i0]
+
+
+def test_a_carried_position_blocks_its_side_and_its_price_and_only_while_it_is_open():
+    seen = 0
+    for seed in range(30):
+        free, _, ts = _with_carry(seed, G_CAP, _par(cap=1, nore=0), [])
+        longs = free[free[:, 1] == 1.0]
+        shorts = free[free[:, 1] == -1.0]
+        if not len(longs):
+            continue
+        seen += 1
+        far = 1e18
+        a, nrej, _ = _with_carry(seed, G_CAP, _par(cap=1, nore=0), [(0, far, 1.0, ts - 1000.0)])
+        assert not np.any(a[:, 1] == 1.0) and int(nrej[0]) > 0                   # cap 1 + a long carried open for the whole window: no long fill
+        assert np.array_equal(a[a[:, 1] == -1.0], shorts)                         # the other side is untouched
+        a, _, _ = _with_carry(seed, G_CAP, _par(cap=2, nore=0), [(0, far, 1.0, ts - 1000.0)])
+        assert _max_overlap(np.concatenate([a, np.array([[0, 1.0, 0, ts - 1000.0, 1.0, far] + [0.0] * 12])]), 1.0) <= 2    # cap 2: one carried + at most one more
+        a, _, _ = _with_carry(seed, G_CAP, _par(cap=1, nore=0), [(0, longs[0, 3] - 1.0, 1.0, ts - 1000.0)])                  # the carried position closed before the first long fill: it blocks nothing
+        assert np.array_equal(a[a[:, 1] == 1.0][:1], longs[:1])
+        a, _, _ = _with_carry(seed, G_DUP, _par(nore=0), [(0, far, float(longs[0, 4]), ts - 1000.0)])                         # one price: the carried long at the first long fill's price blocks that fill
+        assert not np.any((a[:, 1] == 1.0) & (np.abs(a[:, 4] - longs[0, 4]) < 0.005))
+    assert seen > 0
+
+
+def test_one_price_across_windows_and_no_carry_when_off():
+    n_ref = 0
+    for seed in range(40):
+        a, b, _ = _n2_two_windows(seed, G_DUP, _par(nore=0), carry=True)
+        both = np.concatenate([a, b])
+        for sd in (1.0, -1.0):
+            r = both[both[:, 1] == sd]
+            for i in range(len(r)):
+                same = (np.abs(r[:, 4] - r[i, 4]) < 0.005) & (r[:, 3] <= r[i, 3]) & (r[:, 5] > r[i, 3])
+                assert same.sum() == 1
+        a0, b0, _ = _n2_two_windows(seed, 0, _par(nore=0), carry=True)           # no guard: the carry is not read, the second window is what it was alone
+        a1, b1, _ = _n2_two_windows(seed, 0, _par(nore=0), carry=False)
+        assert np.array_equal(a0, a1) and np.array_equal(b0, b1)
+        n_ref += len(b0)
+    assert n_ref > 0
