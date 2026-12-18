@@ -1,0 +1,9 @@
+gate,role,cell,largest_dd_pct,largest_dd_coin,exUAI_pct_of_base,UAI_pct,trades,reentry_fills
+nogate,"neutral (no cap, no re-entry)",nogate-capnone-reoff,53.59941852374154,UAIUSDT,100.00039111069839,-51.21139581327028,1998.0,0.0
+nogate,best cap alone (>= 90 %),nogate-cap6-reoff,37.18544530282178,UAIUSDT,98.82511242150385,-34.79742259235052,1959.0,0.0
+nogate,re-entry alone,nogate-capnone-reon,53.47237540348273,UAIUSDT,141.23819369316087,-51.08435269301146,2713.0,715.0
+nogate,best joint (>= 90 %),nogate-cap4-reon,25.662106398596393,UAIUSDT,125.75011550678941,-23.934189188830352,2525.0,693.0
+gate0.33,"neutral (no cap, no re-entry)",gate0.33-capnone-reoff,13.71995968706828,LYNUSDT,90.89894903624918,-1.2087298700422393,1357.0,0.0
+gate0.33,best cap alone (>= 90 %),none passes 90 %,,,,,,
+gate0.33,re-entry alone,gate0.33-capnone-reon,13.71995968706828,LYNUSDT,125.8951277526782,-1.2087298700422393,1726.0,369.0
+gate0.33,best joint (>= 90 %),gate0.33-cap6-reon,13.71995968706828,LYNUSDT,119.95407767100193,-1.2087298700422393,1716.0,369.0

@@ -1,0 +1,22 @@
+nogate-capnone-reoff: max same-side positions open at one instant over the coins 10
+nogate-capnone-reon: max same-side positions open at one instant over the coins 10
+nogate-cap6-reoff: max same-side positions open at one instant over the coins 6 (cap 6 held)
+nogate-cap6-reon: max same-side positions open at one instant over the coins 6 (cap 6 held)
+nogate-cap4-reoff: max same-side positions open at one instant over the coins 4 (cap 4 held)
+nogate-cap4-reon: max same-side positions open at one instant over the coins 4 (cap 4 held)
+nogate-cap2-reoff: max same-side positions open at one instant over the coins 2 (cap 2 held)
+nogate-cap2-reon: max same-side positions open at one instant over the coins 2 (cap 2 held)
+gate0.33-capnone-reoff: max same-side positions open at one instant over the coins 8
+gate0.33-capnone-reon: max same-side positions open at one instant over the coins 8
+gate0.33-cap6-reoff: max same-side positions open at one instant over the coins 6 (cap 6 held)
+gate0.33-cap6-reon: max same-side positions open at one instant over the coins 6 (cap 6 held)
+gate0.33-cap4-reoff: max same-side positions open at one instant over the coins 4 (cap 4 held)
+gate0.33-cap4-reon: max same-side positions open at one instant over the coins 4 (cap 4 held)
+gate0.33-cap2-reoff: max same-side positions open at one instant over the coins 2 (cap 2 held)
+gate0.33-cap2-reon: max same-side positions open at one instant over the coins 2 (cap 2 held)
+nogate-cap6-reoff-capdrop: max same-side positions open at one instant over the coins 6 (cap 6 held)
+nogate-cap4-reoff-capdrop: max same-side positions open at one instant over the coins 4 (cap 4 held)
+nogate-cap2-reoff-capdrop: max same-side positions open at one instant over the coins 2 (cap 2 held)
+gate0.33-cap6-reoff-capdrop: max same-side positions open at one instant over the coins 6 (cap 6 held)
+gate0.33-cap4-reoff-capdrop: max same-side positions open at one instant over the coins 4 (cap 4 held)
+gate0.33-cap2-reoff-capdrop: max same-side positions open at one instant over the coins 2 (cap 2 held)

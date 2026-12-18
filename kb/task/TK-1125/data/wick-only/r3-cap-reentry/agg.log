@@ -1,0 +1,25 @@
+control cell (no gate, no cap, no re-entry) vs E1 `fills-base.csv.gz`: 1998 fills here, 1998 there, only here 0, only there 0, max |net bps difference| 0.0005
+gate cell gate0.33-capnone-reoff vs E1 flag `approach share >= 0.33` (centre exit): 1357 fills here, 1357 there; coins with the same count 56 of 56; coins differing 0 (the gate is inside the engine here, so a gated fill leaves no one-price blocker in the ledger)
+cap 4 dropped cell nogate-cap4-reoff-capdrop: 1860 fills here; E1's cap flag on the 1 998 base fills keeps 1860
+cap 2 dropped cell nogate-cap2-reoff-capdrop: 1458 fills here; E1's cap flag on the 1 998 base fills keeps 1458
+cap 6 dropped cell nogate-cap6-reoff-capdrop: 1958 fills here; E1's cap flag on the 1 998 base fills keeps 1958
+re-entry (a) cell nogate-capnone-reon: 2713 fills = 1998 first fills + 715 re-entry fills on 27 coins (E1's chain model without the one-price ledger and the cap: 715 re-entry fills on 27 coins; the K1 file: 2 717 = 1 998 + 719)
+stack check: True
+best cell by the rule: gate0.33-capnone-reon | passing 90 %: 10 of 22
+       gate                           role                    cell  largest_dd_pct largest_dd_coin  exUAI_pct_of_base    UAI_pct  trades  reentry_fills
+0    nogate  neutral (no cap, no re-entry)    nogate-capnone-reoff       53.599419         UAIUSDT         100.000391 -51.211396  1998.0            0.0
+1    nogate       best cap alone (>= 90 %)       nogate-cap6-reoff       37.185445         UAIUSDT          98.825112 -34.797423  1959.0            0.0
+2    nogate                 re-entry alone     nogate-capnone-reon       53.472375         UAIUSDT         141.238194 -51.084353  2713.0          715.0
+3    nogate           best joint (>= 90 %)        nogate-cap4-reon       25.662106         UAIUSDT         125.750116 -23.934189  2525.0          693.0
+4  gate0.33  neutral (no cap, no re-entry)  gate0.33-capnone-reoff       13.719960         LYNUSDT          90.898949  -1.208730  1357.0            0.0
+5  gate0.33       best cap alone (>= 90 %)        none passes 90 %             NaN                                NaN        NaN     NaN            NaN
+6  gate0.33                 re-entry alone   gate0.33-capnone-reon       13.719960         LYNUSDT         125.895128  -1.208730  1726.0          369.0
+7  gate0.33           best joint (>= 90 %)      gate0.33-cap6-reon       13.719960         LYNUSDT         119.954078  -1.208730  1716.0          369.0
+# R3 the four episodes of the record — fills and net % of the coin's fixed capital (by coin and UTC entry date)
+
+| episode | E1 base fills | E1 base net % | nogate-capnone-reoff fills | nogate-capnone-reoff net % | gate0.33-capnone-reoff fills | gate0.33-capnone-reoff net % | nogate-capnone-reon fills | nogate-capnone-reon net % | gate0.33-capnone-reon fills | gate0.33-capnone-reon net % | nogate-cap4-reoff fills | nogate-cap4-reoff net % | nogate-cap4-reon fills | nogate-cap4-reon net % | gate0.33-cap4-reoff fills | gate0.33-cap4-reoff net % | gate0.33-cap4-reon fills | gate0.33-cap4-reon net % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| UAI 08.11 (base: 10 fills, one stack) | 16 | -29.1 | 16 | -29.1 | 6 | 2.3 | 16 | -29.1 | 6 | 2.3 | 9 | -11.7 | 9 | -11.7 | 5 | 1.6 | 5 | 1.6 |
+| SIREN 16.10 | 24 | -11.7 | 24 | -11.7 | 9 | -0.2 | 26 | -11.7 | 10 | -0.4 | 18 | -5.3 | 20 | -5.3 | 9 | -0.2 | 10 | -0.4 |
+| Q 27.10 | 44 | -8.0 | 44 | -8.0 | 29 | 6.7 | 82 | -16.3 | 39 | 8.6 | 40 | -8.5 | 70 | -6.3 | 25 | 5.5 | 34 | 7.3 |
+| IRYS 23.10 | 8 | 0.0 | 8 | 0.0 | 7 | -0.2 | 14 | 2.6 | 13 | 2.4 | 8 | 0.0 | 14 | 2.6 | 7 | -0.2 | 13 | 2.4 |
