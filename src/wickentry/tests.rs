@@ -629,7 +629,6 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
 use super::cell::{cell_name, cell_spec, grid_gates, parse_cell, Floor, Gate};
 use super::gridrun::{plan, Kind};
 use super::marks::{realised, Closes, MarkFill, SeriesAcc, SeriesOut};
-use crate::wickwalk::kernel::POS;
 use crate::wickwalk::mtm::mtm_add;
 
 #[test]
@@ -926,5 +925,4 @@ fn streaming_series_equal_the_walker() {
             n_marks: nm_all as u64
         }
     );
-    assert!(POS > 0.0);
 }
