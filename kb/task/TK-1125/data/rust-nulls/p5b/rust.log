@@ -1,0 +1,6 @@
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.32,"plan_s":0.14,"draw_s":3.15,"compute_wall_s":3.71,"wall_s":3.72}
+STEP-WALL wall=3.783 s user=25.356 s sys=0.608 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull metrics --in /data/tk1125/wicknull/p5b/nullin --out /data/tk1125/wick
+{"stage":"metrics","cells":716,"wall_s":1.83}
+STEP-WALL wall=1.866 s user=1.517 s sys=0.347 s

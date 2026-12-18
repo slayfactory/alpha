@@ -2,11 +2,11 @@
 //!
 //! Fills file: line 1 `#meta key=value ...` (`phase`, `ms0`, `ms1`, `off` of the series, `lad` = the ladder multiples of the base, `base`), line 2 the column names, then one row per STORED fill (the `ctrl-live` rows of a run file):
 //! `coin sym D wend src rung sd ie t_in p_in level centre sigma unit sec natf cap` (`natf` NaN = unknown, `cap` = the coin's capital in $, 0 = none).
-//! Cells file: `name tau natf p0 .. p17` per line (`tau > 0`: the centre with memory `tau` seconds, `natf` 1 = the cell reads the fills' NATR, 0 = it is walked without; `p*` = the stack parameters, `kernel::P_*`).
+//! Cells file: `name tau natf p0 .. p21` per line (`tau > 0`: the centre with memory `tau` seconds, `natf` 1 = the cell reads the fills' NATR, 0 = it is walked without; `p*` = the stack parameters, `kernel::P_*`); a line with only `p0 .. p17` (the Python kernel's parameters) is padded with zeros.
 //! Output: `rows.f64` (little-endian `f64`, 13 columns: cell, coin, D, src, ie, then the 8 columns X of the walker with the exit index in the whole slice), `m.f64` (7 columns: cell, coin, dd_mtm_usd, dd_real_usd, float_min_usd, n_marks, n_fills),
 //! `cells.txt` (the names, one per line, the cell index = the line).
 
-use super::kernel::NPAR;
+use super::kernel::{NPAR, NPAR_LEGACY};
 use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
@@ -168,11 +168,12 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
             continue;
         }
         let f: Vec<&str> = ln.split('\t').collect();
-        if f.len() != 3 + NPAR {
+        if f.len() != 3 + NPAR && f.len() != 3 + NPAR_LEGACY {
             bail!(
-                "cells row {:?} has {} fields, expected {}",
+                "cells row {:?} has {} fields, expected {} or {}",
                 f.first(),
                 f.len(),
+                3 + NPAR_LEGACY,
                 3 + NPAR
             );
         }
@@ -205,4 +206,24 @@ pub fn write_f64(path: &Path, rows: &[Vec<f64>]) -> Result<()> {
     }
     w.flush()?;
     Ok(())
+}
+
+/// Read a flat little-endian `f64` matrix of `ncols` columns (the files `write_f64` wrote).
+pub fn read_f64(path: &Path, ncols: usize) -> Result<Vec<Vec<f64>>> {
+    let b = fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let w = 8 * ncols;
+    if ncols == 0 || b.len() % w != 0 {
+        bail!(
+            "{}: {} bytes is not a whole number of rows of {ncols} f64",
+            path.display(),
+            b.len()
+        );
+    }
+    Ok(b.chunks_exact(w)
+        .map(|r| {
+            r.chunks_exact(8)
+                .map(|v| f64::from_le_bytes(v.try_into().unwrap_or([0; 8])))
+                .collect()
+        })
+        .collect())
 }
