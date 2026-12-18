@@ -1147,3 +1147,216 @@ fn capital_against_a_stored_csv_names_the_difference_and_the_part_that_holds_it(
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+// ---- TK-1125 R7: the reading of month B (`reading`) ----
+
+#[test]
+fn reading_label_order_and_thresholds() {
+    use super::reading::{label_of, Label};
+    assert_eq!(label_of(4, 8, 8, 8), Label::L0, "L0 comes first");
+    assert_eq!(label_of(3, 4, 9, 8), Label::L4, "a <= 4");
+    assert_eq!(label_of(0, 5, 2, 8), Label::L2, "a >= 5, b <= 2");
+    assert_eq!(label_of(0, 8, 3, 5), Label::L3, "money below the null");
+    assert_eq!(label_of(0, 5, 3, 6), Label::L1);
+    assert_eq!(
+        label_of(3, 8, 8, 8),
+        Label::L1,
+        "n = 0 at 3 parts is not L0"
+    );
+}
+
+/// One fills file of two coins with one capital each (`AAAUSDT` 1 000 $, `BBBUSDT` 1 000 $) and a walker run of three cells: `ctrl-live`, `stk`, `off`.
+fn reading_run() -> (
+    super::io::FillsFile,
+    Vec<String>,
+    Vec<Vec<f64>>,
+    Vec<Vec<f64>>,
+) {
+    use super::io::{FillRow, FillsFile};
+    use std::collections::HashMap;
+    let fr = |coin: u32, ie: usize| FillRow {
+        coin,
+        d: 100.0,
+        wend: 200.0,
+        src: 1.0,
+        rung: 0.0,
+        sd: 1.0,
+        ie,
+        t_in: 1_000,
+        p_in: 1.0,
+        level: 1.0,
+        centre: 1.0,
+        unit: 1.0,
+        sec: 0,
+        natf: f64::NAN,
+        cap: 1000.0,
+        t_out0: None,
+    };
+    let ff = FillsFile {
+        meta: HashMap::new(),
+        syms: HashMap::from([(1, "AAAUSDT".to_string()), (2, "BBBUSDT".to_string())]),
+        rows: vec![fr(1, 5), fr(1, 9), fr(2, 5)],
+    };
+    let names: Vec<String> = ["ctrl-live", "stk", "off"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    // cell, coin, D, src, ie, kx, t_out, p_out, how, net bps, mfe, mae, cut
+    let row = |cell: f64, coin: f64, ie: f64, how: f64, net: f64| {
+        vec![
+            cell, coin, 100.0, 1.0, ie, 0.0, 5_000.0, 1.0, how, net, 10.0, -20.0, 0.0,
+        ]
+    };
+    let rows = vec![
+        row(0.0, 1.0, 5.0, 0.0, -2000.0),
+        row(0.0, 1.0, 9.0, 0.0, 1000.0),
+        row(0.0, 2.0, 5.0, 0.0, 400.0),
+        row(1.0, 1.0, 5.0, 0.0, -2000.0),
+        row(1.0, 1.0, 9.0, 19.0, 1000.0),
+        row(1.0, 2.0, 5.0, 0.0, 400.0),
+        row(2.0, 1.0, 5.0, 0.0, -2000.0),
+        row(2.0, 2.0, 5.0, 0.0, 400.0),
+    ];
+    // cell, coin, dd_mtm_usd, dd_real_usd, float_min, n_marks, n_fills
+    let mrow = |cell: f64, coin: f64, dd: f64| vec![cell, coin, dd, 0.0, 0.0, 0.0, 0.0];
+    let m = vec![
+        mrow(0.0, 1.0, 200.0),
+        mrow(0.0, 2.0, 50.0),
+        mrow(1.0, 1.0, 180.0),
+        mrow(1.0, 2.0, 50.0),
+        mrow(2.0, 1.0, 100.0),
+        mrow(2.0, 2.0, 50.0),
+    ];
+    (ff, names, rows, m)
+}
+
+fn reading_null(dd_test: f64) -> super::reading::NullRow {
+    use std::collections::HashMap;
+    let kv = [
+        ("fills_base", 3.0),
+        ("fills_test", 2.0),
+        ("removed", 1.0),
+        ("dd_all_base", 18.0),
+        ("dd_all_test", dd_test),
+        ("null_all_p5", 15.0),
+        ("test_below_p5_all", 1.0),
+        ("money_ex_base_usd", -30.0),
+        ("money_ex_test_usd", -80.0),
+        ("null_money_ex_p50", -90.0),
+        ("test_money_ge_null_p50", 1.0),
+        ("w5_test", 15.0),
+        ("null_w5_p5", 20.0),
+        ("test_below_p5_w5", 1.0),
+    ];
+    super::reading::NullRow {
+        label: "p".to_string(),
+        v: HashMap::from(kv.map(|(k, v)| (k.to_string(), v))),
+    }
+}
+
+#[test]
+fn reading_part_counts_the_hit_the_coin_and_the_rung_stop() {
+    use super::reading::{read_part, Names};
+    use super::tables::RunSpec;
+    let (ff, names, rows, m) = reading_run();
+    let spec = RunSpec {
+        label: "p".to_string(),
+        base: "b".to_string(),
+        phase_ms: 0,
+        fills: String::new(),
+        dir: String::new(),
+    };
+    let nm = Names {
+        ctrl: "ctrl-live",
+        base: "stk",
+        test: "off",
+    };
+    let p = read_part(&spec, &ff, &names, &rows, &m, &nm, &reading_null(10.0)).unwrap();
+    assert_eq!(p.n, 1, "3 fills of the base cell, 2 of the test cell");
+    assert_eq!(p.added, 0);
+    assert!(p.a && p.a0 && p.c && p.b_hit && p.w5_below);
+    assert_eq!(p.worst_coin, "AAAUSDT");
+    assert!(
+        (p.w_ctrl - 20.0).abs() < 1e-9
+            && (p.w_stk - 18.0).abs() < 1e-9
+            && (p.w_off - 10.0).abs() < 1e-9
+    );
+    assert_eq!(
+        p.rung_on_worst, 1,
+        "the second fill of AAAUSDT closed by how 19 in `stk`"
+    );
+    assert_eq!(p.falls.len(), 1, "only AAAUSDT falls by >= 1 pp");
+    assert_eq!(p.clusters.len(), 1);
+    let k = p.clusters.first().unwrap();
+    assert_eq!((k.coin.as_str(), k.windows, k.removed), ("AAAUSDT", 1, 1));
+    let c = super::reading::counts(&[p], &[-90.0]);
+    assert_eq!((c.a, c.b, c.c, c.n0, c.rung), (1, 1, 1, 0, 1));
+    assert_eq!(c.b_coins, vec!["AAAUSDT".to_string()]);
+    // a number that the null prints differently stops the reading
+    let e = read_part(&spec, &ff, &names, &rows, &m, &nm, &reading_null(11.0));
+    assert!(e.is_err(), "dd of the test cell 10 here, 11 in the null");
+}
+
+#[test]
+fn reading_cell_part_leaves_out_uai_dropped_fills_and_coins_without_capital() {
+    use super::io::{FillRow, FillsFile};
+    use super::reading::cell_part;
+    use std::collections::HashMap;
+    let fr = |coin: u32, cap: f64| FillRow {
+        coin,
+        d: 1.0,
+        wend: 2.0,
+        src: 1.0,
+        rung: 0.0,
+        sd: 1.0,
+        ie: 0,
+        t_in: 0,
+        p_in: 1.0,
+        level: 1.0,
+        centre: 1.0,
+        unit: 1.0,
+        sec: 0,
+        natf: f64::NAN,
+        cap,
+        t_out0: None,
+    };
+    let ff = FillsFile {
+        meta: HashMap::new(),
+        syms: HashMap::from([
+            (1, "AAAUSDT".to_string()),
+            (2, "UAIUSDT".to_string()),
+            (3, "CCCUSDT".to_string()),
+        ]),
+        rows: vec![fr(1, 1000.0), fr(2, 500.0), fr(3, 0.0)],
+    };
+    let names = vec!["x".to_string()];
+    let row = |coin: f64, how: f64, net: f64| {
+        vec![
+            0.0, coin, 1.0, 1.0, 0.0, 0.0, 9.0, 1.0, how, net, 0.0, 0.0, 0.0,
+        ]
+    };
+    let rows = vec![
+        row(1.0, 0.0, 100.0),
+        row(2.0, 0.0, 200.0),
+        row(1.0, -1.0, 999.0),
+        row(3.0, 8.0, -100.0),
+    ];
+    let mrow = |coin: f64, dd: f64| vec![0.0, coin, dd, 0.0, 0.0, 0.0, 0.0];
+    let m = vec![mrow(1.0, 100.0), mrow(2.0, 125.0), mrow(3.0, 80.0)];
+    let c = cell_part(&ff, &names, &rows, &m, "x").unwrap();
+    assert_eq!(c.fills, 3, "the how -1 row is no fill");
+    assert!(
+        (c.money_all - 500.0 * 200.0 / 1e4).abs() < 1e-9,
+        "100 + 200 - 100 bps of 500 $"
+    );
+    assert!(
+        (c.money_ex - 500.0 * 0.0 / 1e4).abs() < 1e-9,
+        "UAIUSDT out: 100 - 100 bps"
+    );
+    assert_eq!(c.dd.len(), 2, "CCCUSDT has no capital");
+    let (w, coin) = c.worst();
+    assert_eq!(coin, "UAIUSDT");
+    assert!((w - 25.0).abs() < 1e-9);
+    assert!((c.w5() - 10.0).abs() < 1e-9, "w5 leaves UAIUSDT out");
+    assert_eq!(c.coins.get("CCCUSDT").map(|r| r.stopped), Some(1));
+}

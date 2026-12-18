@@ -15,6 +15,7 @@
 //! * `agg` — the table of a walk per cell: money, share exited, largest drawdown realised and at 1-s marks, in % (the CSV of `alpha-wick agg`);
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
 //! * `capital` — the one capital per coin of a set of runs (the most `ctrl-live` positions open at one instant, the maximum over the parts, × 500 $; the coins with no capital counted): `alpha-wick capital`;
+//! * `reading` — the thesis counts a / b / c and the label L0 – L4 of the second month (R7), decided by code from the walker runs of three cells and the MTM selection null: `alpha-wick reading`;
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
@@ -38,6 +39,7 @@ pub mod kernel;
 pub mod month;
 pub mod mtm;
 pub mod num;
+pub mod reading;
 pub mod run;
 pub mod selnull;
 pub mod tables;
