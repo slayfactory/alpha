@@ -47,23 +47,32 @@ GATED = list(SG.values())
 
 
 def load_p9():
-    z = np.load(f"{P9D}/run-grid-{os.environ.get('P9_TAG', 'p9')}.npz", allow_pickle=True)
-    cf = [str(x) for x in z["cfgs"]]
-    cols = [str(c) for c in z["fcols"]]
-    mc = [str(c) for c in z["mcols"]]
-    syms = [str(s) for s in z["syms"]]
-    runs, mtm = {}, {}
-    for k, name in enumerate(cf):
-        ph, key = name.split("|", 1)
-        ph = int(ph[2:])
-        F = z["F"][z["F"][:, 0] == k]
-        d = P1.frame(F, cols, z["syms"], "coin", "t_in", "t_out", "net", "mfe", "mae", "sd")
-        d["how"] = F[(F[:, cols.index("t_in")] >= MS0) & (F[:, cols.index("t_in")] < MS1), cols.index("how")]
-        runs[(ph, key)] = d
-        M = z["M"][z["M"][:, mc.index("cfg")] == k]
-        mtm[(ph, key)] = {syms[int(r[mc.index("coin")])]: (float(r[mc.index("dd_mtm_usd")]), float(r[mc.index("dd_real_usd")])) for r in M}
-    W = z["W"]
-    return runs, mtm, cf, W, [str(c) for c in z["wcols"]]
+    """Every run file `run-grid-<P9_TAG glob>.npz` in the p9 dir (one file per selector unit, or one for all five): cells by name, the windows table with the cell's name."""
+    import glob
+    files = sorted(glob.glob(f"{P9D}/run-grid-{os.environ.get('P9_TAG', 'p9*')}.npz"))
+    assert files, f"no run files in {P9D}"
+    runs, mtm, wins = {}, {}, []
+    for fn in files:
+        z = np.load(fn, allow_pickle=True)
+        cf = [str(x) for x in z["cfgs"]]
+        cols = [str(c) for c in z["fcols"]]
+        mc = [str(c) for c in z["mcols"]]
+        syms = [str(s) for s in z["syms"]]
+        for k, name in enumerate(cf):
+            ph, key = name.split("|", 1)
+            ph = int(ph[2:])
+            assert (ph, key) not in runs, f"{name} is in two run files"
+            F = z["F"][z["F"][:, 0] == k]
+            d = P1.frame(F, cols, z["syms"], "coin", "t_in", "t_out", "net", "mfe", "mae", "sd")
+            d["how"] = F[(F[:, cols.index("t_in")] >= MS0) & (F[:, cols.index("t_in")] < MS1), cols.index("how")]
+            runs[(ph, key)] = d
+            M = z["M"][z["M"][:, mc.index("cfg")] == k]
+            mtm[(ph, key)] = {syms[int(r[mc.index("coin")])]: (float(r[mc.index("dd_mtm_usd")]), float(r[mc.index("dd_real_usd")])) for r in M}
+        Wd = pd.DataFrame(z["W"], columns=[str(c) for c in z["wcols"]])
+        Wd["cellname"] = [cf[int(c)] for c in Wd.cfg]
+        wins.append(Wd)
+    present = {key[:-len("-gate0.33")] for (_ph, key) in runs if key.endswith("-gate0.33")}
+    return runs, mtm, sorted(present), pd.concat(wins, ignore_index=True), files
 
 
 def load_p7b():
@@ -115,7 +124,7 @@ def nulls(runs, cfgs, cap, SUM):
     """P7b's null, with the references of a selector cell: its own ungated list (SU), then L1, then L0."""
     NL = []
     for ph in PH:
-        for key in GATED:
+        for key in [SG[s_] for s_, _ in SELS]:
             sel = key[:-len("-gate0.33")]
             for ref_key in (SU[sel], L1, L0):
                 refd, d = runs[(ph, ref_key)], runs[(ph, key)]
@@ -263,7 +272,7 @@ def write_all(PC, SUM, NL, CHK_R6, CHK_L, big, cap, runs, EPS, cap_src, cfgs, ba
         f.write("## C. the tail rule per phase and cell (episode-level null; «LOWER» = below the null's p5 on (i) or (ii) without the coin named; reference SU = the same list ungated, then L1, then L0)\n\n")
         rows = []
         for ph in PH:
-            for key in GATED:
+            for key in [SG[s_] for s_, _ in SELS]:
                 sel = key[:-len("-gate0.33")]
                 for ref_key, tag in ((SU[sel], "SU"), (L1, "L1"), (L0, "L0")):
                     g0 = NL[(NL.phase_ms == ph) & (NL.cell == key) & (NL.ref == ref_key) & (NL["mode"] == "episode")]
@@ -304,14 +313,10 @@ def write_all(PC, SUM, NL, CHK_R6, CHK_L, big, cap, runs, EPS, cap_src, cfgs, ba
         D = pd.DataFrame(rows)
         f.write(md(D, list(D.columns)) + "\n\n")
         f.write("## F. windows and the tape (all phases of a window share one decode; counts of the run's window rows, per cell of phase 0)\n\n")
-        wc = [str(c) for c in W[1]]
-        Wf = pd.DataFrame(W[0], columns=wc)
-        names = W[2]
         rows = []
         for s, label in SELS:
             for g, gk in (("gated", SG[s]), ("ungated", SU[s])):
-                k = names.index(f"ph0|{gk}")
-                x = Wf[Wf.cfg == k]
+                x = W[W.cellname == f"ph0|{gk}"]
                 rows.append({"selector": label, "gate": g, "windows": len(x), "ran (status 0)": int((x.status == 0).sum()), "no armed second (5)": int((x.status == 5).sum()), "tape missing / short (1 / 2)": f"{int((x.status == 1).sum())} / {int((x.status == 2).sum())}",
                              "own floor / pooled": f"{int((x.fl_src == 1).sum())} / {int((x.fl_src == 0).sum())}", "rejected by the gate": int(x.rej_gate.sum()), "fills": int(x.n_fills.sum())})
         f.write(md(pd.DataFrame(rows), ["selector", "gate", "windows", "ran (status 0)", "no armed second (5)", "tape missing / short (1 / 2)", "own floor / pooled", "rejected by the gate", "fills"]) + "\n")
@@ -335,8 +340,10 @@ def write_all(PC, SUM, NL, CHK_R6, CHK_L, big, cap, runs, EPS, cap_src, cfgs, ba
 
 
 def main():
-    runs9, mtm9, cf9, Wa, wcols = load_p9()
-    names = [c for c in cf9]
+    global SELS
+    runs9, mtm9, present, Wdf, files = load_p9()
+    SELS = tuple(x for x in SELS if x[0] in present)
+    print("run files:", files, "selectors:", [x[0] for x in SELS])
     runs7, mtm7 = load_p7b()
     runs = {**runs7, **runs9}
     mtm = {**mtm7, **mtm9}
@@ -364,7 +371,7 @@ def main():
         ddn.append(float(t[t.cap_src == "own"].max_dd_pct.max()) if (t.cap_src == "own").any() else np.nan)
     SUM["dd_base_coins"], SUM["dd_new_coins"] = ddb, ddn
     NL = nulls(runs, cfgs, cap, SUM)
-    RD = write_all(PC, SUM, NL, CHK_R6, CHK_L, big, cap, runs, EPS, cap_src, cfgs, base.trades.to_dict(), (Wa, wcols, names))
+    RD = write_all(PC, SUM, NL, CHK_R6, CHK_L, big, cap, runs, EPS, cap_src, cfgs, base.trades.to_dict(), Wdf)
     pd.set_option("display.width", 250, "display.max_columns", 60, "display.max_rows", 300)
     print(SUM[["phase_ms", "cell", "fills", "coins", "dd_max", "dd_coin", "dd_mtm_max", "dd_mtm_coin", "dd_base_coins", "dd_new_coins", "money_pct_L1_same_phase", "eps_lt2_exUAI", "worst10_loss_pp_exUAI", "book_dd_pct"]].round(1).to_string())
     print(RD[["selector", "reading", "dd_real_by_phase", "dd_real_L1_by_phase", "dd_mtm_by_phase", "dd_mtm_L1_by_phase", "money_pct_L1_by_phase", "lower_SU_episode_UAI", "lower_SU_episode_worst", "money_above_p95_SU"]].to_string())
