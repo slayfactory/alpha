@@ -7,10 +7,12 @@
 //! Layers (the first three do not know a file format, so an entry engine or a null can call them with its own fills):
 //! * `kernel` — `grid_filter`, `centre_tau`, `tick_round`, `stack_walk` (the per-window walker over a list of [`kernel::Fill`]), `deepest_rung`;
 //! * `tape` — the tick-store slicer with the Python rules of `coin_fit.CoinTape.slice` (days 12.12.2025 – 13.11.2026 only, the `ok` flag), `tick_of`;
+//! * `month` — the month of a pass (`Month`, `--month FIRST:LAST`); the fills file carries it, the walker reads it from there;
 //! * `mtm` — the 1-s marks and the drawdown of the P3 kernel (the M rows of a run);
 //! * `cache` — the per-window cache file (prints from the first fill, the 1-s `y` / `c` / `sigma` of the grid);
 //! * `io` — the flat input (fills and cells as TSV, written by `tools/p42/tk1125/wick_walk_export.py`) and the flat output (`f64` matrices);
-//! * `run` — the two drivers: `build_cache`, `walk`;
+//! * `run` — the two drivers: `build_cache`, `walk` (one or several fills files over one resident cache);
+//! * `agg` — the table of a walk per cell: money, share exited, largest drawdown realised and at 1-s marks, in % (the CSV of `alpha-wick agg`);
 //! * `selnull` — the MTM selection null of a cell pair: refuse `n` random fills of the base cell (`n` = what the test cell removes), re-walk, the largest MTM drawdown of every draw (`alpha-wick selnull`);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
@@ -27,9 +29,11 @@
     clippy::type_complexity
 )]
 
+pub mod agg;
 pub mod cache;
 pub mod io;
 pub mod kernel;
+pub mod month;
 pub mod mtm;
 pub mod num;
 pub mod run;

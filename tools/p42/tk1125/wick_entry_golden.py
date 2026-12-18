@@ -97,8 +97,8 @@ def window(t, p, tick, D, wend, phase, tk, rank, base, led, dump_grid):
         return 5, n_act, 0, np.zeros((0, 21))
     lad = wr3.LAD
     if base[0] in ("r2", "g2"):
-        if base[0] == "r2":                                                # the E1 family: own p15 floor, approach-share gate
-            W, flr, g = base[1], "p15", ("a", base[3], base[2])
+        if base[0] == "r2":                                                # the E1 family and the R2 base of record: approach-share gate, own p15 floor or (5th item) a floor in % of the price (wick_r2.py: dfloor 1, gs = fpct / 100 x the centre)
+            W, flr, g = base[1], (base[4] if len(base) > 4 else "p15"), ("a", base[3], base[2])
         else:                                                              # the R2 grid cell (wick_r2.grid_job): floor p15 | none | % of the price, gate none | d<v> | a<th>@<q>
             W, flr, g = base[1], base[2], base[3]
         lb, lu = wb.rung_arrays(dict(wr2.S13, W=W), feats, y, c, sg)
@@ -165,6 +165,9 @@ CASES = [
     ("r3:0:2:1:1", ("r3", 0.0, 2, 1, 1)),
     ("r3:0.33:2:0:0", ("r3", 0.33, 2, 0, 0)),
     ("r2:20:p15:a0.2@2", ("r2", 20, 2, 0.2)),
+    ("r2:60:0.45:a0.33@0", ("r2", 60, 0, 0.33, 0.45)),                    # TK-1125 G128: the R2 base of record's form (W60, a floor in % of the price, share 5 / 30 s); 0.45 % drops the second window's fills, 0.6 % all but one
+    ("r2:60:0.6:a0.33@0", ("r2", 60, 0, 0.33, 0.6)),
+    ("r2:120:p15:a0.33@0", ("r2", 120, 0, 0.33)),                         # W120 (P8)
     ("g2:30:0.3:d10", ("g2", 30, 0.3, ("d", 10.0))),                       # the R2 grid (TK-1125 gap 7): a floor in % of the price + the depth gate
     ("g2:20:none:a0.2@0", ("g2", 20, "none", ("a", 0.2, 0))),
     ("g2:60:0.1:a0.33@2", ("g2", 60, 0.1, ("a", 0.33, 2))),

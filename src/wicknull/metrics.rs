@@ -9,7 +9,7 @@
 //! * MFE / MAE % = median and worst of the best / worst price of the position in % of the entry price, before fees.
 
 use super::stats::{np_mean, np_median, np_std, np_sum};
-use super::{DAY, GMT4, MS0, NDAYS, POS};
+use super::{Month, DAY, GMT4, POS};
 use crate::wickwalk::num::{f64_from_usize, usize_from_f64};
 
 /// One fill of a cell (the walker's row joined with its entry time).
@@ -133,7 +133,7 @@ impl Metrics {
 }
 
 /// `coin_metrics(t_in, t_out, net_bps, mfe_bps, mae_bps)` over the coin's fills (any order, every window); the capital is the coin's OWN (max concurrent x 500 $).
-pub fn coin_metrics(fills: &[Fill], with_mfe: bool) -> Metrics {
+pub fn coin_metrics(fills: &[Fill], with_mfe: bool, month: Month) -> Metrics {
     let n = fills.len();
     let nan = f64::NAN;
     if n == 0 {
@@ -174,11 +174,13 @@ pub fn coin_metrics(fills: &[Fill], with_mfe: bool) -> Metrics {
             dd = peak - cum;
         }
     }
-    let day0 = ((MS0 + GMT4) / DAY).floor();
-    let mut daily = vec![0.0f64; NDAYS];
+    let day0 = ((month.ms0_f() + GMT4) / DAY).floor();
+    let ndays = month.days();
+    let mut daily = vec![0.0f64; ndays];
     for &(to, u) in &o {
         let d = usize_from_f64(
-            (((to + GMT4) / DAY).floor() - day0).clamp(0.0, f64_from_usize(NDAYS - 1)),
+            (((to + GMT4) / DAY).floor() - day0)
+                .clamp(0.0, f64_from_usize(ndays.saturating_sub(1))),
         );
         if let Some(v) = daily.get_mut(d) {
             *v += u;
@@ -187,7 +189,7 @@ pub fn coin_metrics(fills: &[Fill], with_mfe: bool) -> Metrics {
     for v in daily.iter_mut() {
         *v /= cap;
     }
-    let sd = if NDAYS > 1 { np_std(&daily, 1) } else { nan };
+    let sd = if ndays > 1 { np_std(&daily, 1) } else { nan };
     let sh = if sd > 0.0 { np_mean(&daily) / sd } else { nan };
     let pos: Vec<f64> = usd.iter().copied().filter(|&x| x > 0.0).collect();
     let neg: Vec<f64> = usd.iter().copied().filter(|&x| x < 0.0).collect();
