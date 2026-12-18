@@ -62,6 +62,7 @@ WALK_KIND = {0: "maker at the target", 1: "taker at arming", 3: "window-end forc
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
 EVENT_LAYERS = {"r1"}               # layers on event clocks: no 1-s grid, the page gets the centre at every print and the placements of the ladder (wick_r1_page.py)
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
+EP_COLS = ["ep", "sym", "lg", "open_ms", "close_ms", "nf", "maxsz", "avg_in", "avg_out", "pnl", "kind", "n_forced", "n_stop", "fills"]   # the episodes of a walker layer (В-341): one row per position from net flat to net flat, read from `episodes-<cell>.tsv` of `alpha-wick equity`
 COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots", "lg"]
 
 # layer id -> (run label of the tab, tab text, one-line description for the header of the tab)
@@ -686,7 +687,7 @@ def load_walk(layer, eq_dir):
     if bad:
         raise SystemExit(f"{layer}: exit codes without a kind: {bad}")
     F = pd.DataFrame(dict(coin=T["sym"], sd=T["sd"], rung=T["rung"], price_in=T["p_in"], price_out=T["p_out"], t_in_ms=T["t_in"].astype(float), t_out_ms=T["t_out"].astype(float), usd=T["usd"],
-                          exit_kind=[WALK_KIND[int(h)] for h in T["how"]], centre=T["centre"], vid=0, mult=T["rungm"], level=T["level"], window_ms=T["D"], pos=POS * T["mult"], how=T["how"].astype(int)))
+                          exit_kind=[WALK_KIND[int(h)] for h in T["how"]], centre=T["centre"], vid=0, mult=T["rungm"], level=T["level"], window_ms=T["D"], pos=POS * T["mult"], how=T["how"].astype(int), ep=T["ep"].astype(int)))
     return F.reset_index(drop=True), dict(dir=d, recon=dict(file="equity.json", col=f"{w['cell']} / {WALK_PART}"), walk=layer)
 
 
@@ -707,6 +708,25 @@ def reconcile_layer(layer, spec, run_root, F):
         return reconcile_walk(spec, F, run_root)
     import wick_page_runs as runs
     return runs.reconcile(spec, run_root, F)
+
+
+def walk_episodes(layer, eq_dir, F):
+    """В-341: the episodes of a layer as `alpha-wick equity` wrote them (`episodes-<cell>.tsv`: the grouping is Rust, nothing is grouped here) + the page's fill numbers of each episode; the $ of the episodes are checked against the fills."""
+    import pandas as pd
+    w = WALK[layer]
+    E = pd.read_csv(os.path.join(eq_dir, w["run"], f"episodes-{w['cell']}.tsv"), sep="\t", float_precision="round_trip")
+    by_ep = {}
+    for r in F.itertuples():
+        by_ep.setdefault(int(r.ep), []).append(int(r.i))
+    if set(by_ep) != set(int(e) for e in E["ep"]) or sum(len(v) for v in by_ep.values()) != int(E["n_fills"].sum()):
+        raise SystemExit(f"{layer}: the episodes file and the fills file disagree")
+    if abs(float(E["usd"].sum()) - float(F["usd"].sum())) > 0.005:
+        raise SystemExit(f"{layer}: the episodes' $ differ from the fills' $")
+    rows = []
+    for e in E.itertuples():
+        kind = KIND[WALK_KIND[int(e.how)]][0]
+        rows.append([int(e.ep), e.sym, 1 if e.sd > 0 else 0, int(e.t_open), int(e.t_close), int(e.n_fills), round(float(e.max_size), 2), float(e.avg_in), float(e.avg_out), float(e.usd), kind, int(e.n_forced), int(e.n_stop), by_ep[int(e.ep)]])
+    return rows
 
 
 def walk_equity_doc(layer, eq_dir):
@@ -865,7 +885,7 @@ def main():
             code, lab, _role, _t = KIND[r.exit_kind]
             kinds_used[code] = lab
             rows.append([int(r.i), PER, r.coin, int(r.t_in_ms), int(r.t_out_ms), float(r.price_in), float(r.price_out), float(r.centre), code, float(r.usd), 0, [], ex["c_t0"], ex["c_n"], ex["be_px"], ex["be"],
-                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]])
+                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]] + ([int(r.ep)] if L in WALK else []))
         page_by_coin = {}
         for x in rows:
             page_by_coin[x[2]] = page_by_coin.get(x[2], 0.0) + x[9]
@@ -892,9 +912,10 @@ def main():
                                    placements_total=sum(x["n_pl"] for x in evs))
         mo = WALK_MONTH[WALK[L]["month"]] if L in WALK else dict(lo="2026-09-14", hi="2026-11-13", period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC")
         idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo=mo["lo"], hi=mo["hi"], live_hi=None, live_ms=None, note=note,
-                   sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS, trades=rows, margin=500, lev=1,
+                   sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS + (["ep"] if L in WALK else []), trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period=mo["period"]), checks=checks)
         if L in WALK:                                                          # per-coin equity and table: `equity.json` beside index.json (the app asks for it only when `eq` is set)
+            idx["episodes"] = dict(cols=EP_COLS, rows=walk_episodes(L, a.base_fills, F))
             eq = walk_equity_doc(L, a.base_fills)
             idx["eq"] = dict(file="equity.json", cell=eq["cell"], beside=eq["beside"], part=eq["shown"], month=eq["month"])
             with open(os.path.join(stage, label, "trades", "equity.json"), "w", encoding="utf-8") as fh:

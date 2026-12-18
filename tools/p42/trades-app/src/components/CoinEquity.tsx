@@ -89,16 +89,29 @@ function Curve({c, b, days, dark, shown, beside}: {c: Coin | undefined; b: Coin 
 // the start of the month of the document (ms), read by the chart builder: one module-level cell instead of a prop on every curve
 const ms0Of = {v: 0};
 
-export function CoinEquity({tbase, v, eq, dark}: {tbase: string; v: number; eq: EqRef; dark: boolean}) {
-  const [doc, setDoc] = useState<EqDoc | null>(null), [err, setErr] = useState(''), [part, setPart] = useState(eq.part), [sk, setSk] = useState('sym'), [sd, setSd] = useState<'a' | 'd'>('a');
+/** equity.json of a layer (the app loads it once: the summary line needs the capital too) */
+export function useEqDoc(tbase: string, v: number | undefined, eq: EqRef | undefined) {
+  const [doc, setDoc] = useState<EqDoc | null>(null), [err, setErr] = useState('');
   useEffect(() => {
-    let live = true;
     setDoc(null); setErr('');
-    fetch(`${tbase}/${eq.file}?v=${v}`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('equity.json: HTTP ' + r.status); return r.json(); }).then(j => { if (live) { setDoc(j); setPart(j.shown); } }).catch(e => { if (live) setErr(String(e.message || e)); });
+    if (!eq || v == null) return;
+    let live = true;
+    fetch(`${tbase}/${eq.file}?v=${v}`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('equity.json: HTTP ' + r.status); return r.json(); }).then(j => { if (live) setDoc(j); }).catch(e => { if (live) setErr(String(e.message || e)); });
     return () => { live = false; };
-  }, [tbase, v]);
+  }, [tbase, v, eq?.file]);
+  return {doc, err};
+}
+/** the capital of each coin of the shown part and cell (the part the trades of the tab belong to) */
+export const capOf = (doc: EqDoc | null, eq: EqRef | undefined): Map<string, number> | null => {
+  const cs = doc && eq ? doc.parts.find(x => x.label === doc.shown)?.cells[eq.cell]?.coins : undefined;
+  return cs ? new Map(cs.map(c => [c.sym, c.cap] as [string, number])) : null;
+};
+
+export function CoinEquity({eq, dark, doc, err, coins}: {eq: EqRef; dark: boolean; doc: EqDoc | null; err: string; coins: string[]}) {
+  const [part, setPart] = useState(eq.part), [sk, setSk] = useState('sym'), [sd, setSd] = useState<'a' | 'd'>('a');
+  useEffect(() => { if (doc) setPart(doc.shown); }, [doc]);
   const p = doc?.parts.find(x => x.label === part) ?? null;
-  const own = p?.cells[eq.cell]?.coins ?? [], oth = p?.cells[eq.beside]?.coins ?? [];
+  const own = (p?.cells[eq.cell]?.coins ?? []).filter(c => !coins.length || coins.includes(c.sym)), oth = p?.cells[eq.beside]?.coins ?? [];
   const byBeside = useMemo(() => new Map(oth.map(c => [c.sym, c] as [string, Coin])), [p]);
   const cs = useMemo(() => cols(eq.beside, byBeside), [byBeside, eq.beside]);
   const rows = useMemo(() => {
@@ -114,7 +127,7 @@ export function CoinEquity({tbase, v, eq, dark}: {tbase: string; v: number; eq: 
     <Card className="mt-5" id="tr-eq">
       <CardHeader>
         <CardTitle>По каждой монете · эквити и таблица в % капитала монеты</CardTitle>
-        <span className="text-xs text-muted-foreground">{`${own.length} монет · часть ${part} · слой ${eq.cell} (синяя), рядом ${eq.beside} (серая, штрих) · принудительных закрытий слоя ${forced}`}</span>
+        <span className="text-xs text-muted-foreground">{`${own.length} монет${coins.length ? ' (выбраны фильтром)' : ''} · часть ${part} · слой ${eq.cell} (синяя), рядом ${eq.beside} (серая, штрих) · принудительных закрытий слоя ${forced}`}</span>
       </CardHeader>
       <CardContent>
         <div className="mb-3 flex flex-wrap gap-1.5" id="tr-eq-parts">
