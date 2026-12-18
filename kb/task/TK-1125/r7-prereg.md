@@ -61,7 +61,7 @@ A label is a label of the reading; the lead and its seen numbers stay. The thesi
 
 ## 8. Inputs prepared (filled by item 3 of this task; counts only, no outcome)
 
-See the section appended below by the commit of item 3.
+Record: `r7-inputs.md` (counts, md5, the files in `r7/`). On srv `/data/tk1125/r7-month-b/ctx`: **883 windows, 43 coins** (src 0 / 1 / 2 = 426 / 448 / 9; the base month 1 835 windows, 71 coins), 0 tick-store day files missing, 0 NaN NATR at the window starts, 4 windows straddle 14.10.2026 00:00 UTC. The exporter with defaults reproduces the stored base-month context byte for byte. 28 of the 71 coins have no window in B (named in `r7-inputs.md`; IRYS and EPIC among them, PTB has 14 windows). No fill, money or drawdown of B exists.
 
 ## 9. Open points for the critic
 
