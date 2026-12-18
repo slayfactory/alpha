@@ -1,0 +1,9 @@
+WALL g4 r2base ph0 473 s
+WALL g4 r3 ph0 356 s
+WALL g4 r2 ph0 288 s
+WALL g4 r3 ph250 171 s
+WALL g4 r2 ph250 211 s
+WALL g4 r3 ph500 173 s
+WALL g4 r2 ph500 179 s
+WALL g4 r2 ph750 144 s
+WALL g4 r3 ph750 166 s

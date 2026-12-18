@@ -59,6 +59,28 @@ def mtm_add(t, p, ms0, off, ie, kx, sd, pin, net_bps, acc_u, acc_s, fmin):
 
 
 @numba.njit(cache=True)
+def mtm_add_sized(t, p, ms0, off, ie, kx, sd, pin, net_bps, size, acc_u, acc_s):
+    """`mtm_add` with a size per fill (G4, the fill models: a fill of `size` $ instead of POS; a fill of size <= 0 is not held and adds nothing). Every term is linear in the size (mark, entry fee, realised net), so size = POS gives `mtm_add`'s series bit for bit.
+    Returns the number of marks added."""
+    sa, cl = window_closes(t, p, ms0)
+    nf = ie.shape[0]
+    nmark = 0
+    for f in range(nf):
+        z = size[f]
+        if z <= 0.0:
+            continue
+        s_in = int(np.floor((t[ie[f]] - ms0) / 1000.0))
+        s_out = int(np.floor((t[kx[f]] - ms0) / 1000.0))
+        fee = MK_BPS * 1e-4 * z
+        for s in range(s_in, s_out):
+            r = sd[f] * (cl[s - sa] - pin[f]) / pin[f]
+            acc_u[s + off] += r * z - fee
+            nmark += 1
+        acc_s[s_out + off] += net_bps[f] * 1e-4 * z
+    return nmark
+
+
+@numba.njit(cache=True)
 def drawdown(eq):
     """The largest fall from the running maximum of eq (start 0) -> (dd, index of the peak, index of the trough); index -1 = the start."""
     peak = 0.0
