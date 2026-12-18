@@ -1,0 +1,1 @@
+{"stage":"grid","coins":71,"windows":1835,"passes":145,"cells":273,"phases":4,"variants":580,"cell_phases":1092,"rows":63817,"threads":3,"compute_s":224.6,"wall_s":224.8,"rate_vps":2.580,"thread_s":{"decode":27.6,"filter":34.1,"arrays":23.9,"feat":11.6,"gen":548.3,"marks":20.9}}
