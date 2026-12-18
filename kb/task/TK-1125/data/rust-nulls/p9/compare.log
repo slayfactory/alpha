@@ -1,0 +1,10 @@
+== P9: null rows, rust 584 (both exclusions requested) / stored 584
+ok  stored rows missing in rust: 0
+ok  null q                       rows    544  max |diff| 4.942e-05
+ok  null obs                     rows    544  max |diff| 4.877e-05
+ok  null p5                      rows    544  max |diff| 4.959e-05
+ok  null p50                     rows    544  max |diff| 4.987e-05
+ok  null p95                     rows    544  max |diff| 4.994e-05
+ok  null share                   rows    544  max |diff| 0.000e+00
+ok  P9: «beats the null at k of n phases» cells x columns compared 65, mismatches 0
+RESULT all columns match
