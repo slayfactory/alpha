@@ -118,7 +118,7 @@ fn cell_row<'a>(v: &'a [Vec<f64>], i: usize, label: &str) -> Result<&'a [f64]> {
 }
 
 /// The host and the lever cell of one part, as `sizenull` observes them (the statistics and the five largest coins of the host), from the walk's files.
-pub fn pair_part(wp: &WalkPart, host: &str, cell: &str) -> Result<PartResult> {
+pub(super) fn pair_part(wp: &WalkPart, host: &str, cell: &str) -> Result<PartResult> {
     let find = |n: &str| {
         wp.cells
             .iter()
