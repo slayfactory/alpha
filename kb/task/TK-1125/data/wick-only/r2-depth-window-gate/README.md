@@ -179,7 +179,10 @@ Commands (srv, `/data/tk1125/code-r2`, 8 processes, `systemd-run --property=Nice
 
 Wall (measured, srv, 8 processes): first look grid 5 passes 118 s, event 5 passes 128 s; ranked grid flags 17 passes 218 s, event flags 17 passes 339 s; grid runs 3 cells 93 s, event runs 3 cells 98 s; tests 39 s; engine in all ≈ 1 175 s for 60 cell-runs = 19.6 s per cell-run against the R1 base 13.7 s per cell-run (1.4×; probably the six share deques and the 120-s reach back, not profiled); aggregation 60–90 s per run.
 
-## 11. Layer wk-r2 (page)
+## 11. Layer wk-r2 (page `#trades/wk-r2/0`)
 
-Pending: the layer's data is `layer-run/` (the best run, 1 472 fills, 51 coins); registration edits are in the commit. Publish note is added below after `publish.sh`.
+Data = the best run (grid RUN W60-f2-a0.33@5/30): 1 472 fills (756 long / 716 short), 51 coins, Σ +2 815.04 $ (pooled; dollars last), period of the page's layers 14.09–13.11.2026 by entry (the run's fills lie in 14.10–13.11). Export (`wick_trades_export.py --layers r2`, srv, 8 processes, WALL 99 s, `logs/export.log`): the per-coin $ reconcile to `r2_usd` max |page $ − csv $| = 0.000000000; 1 472 of 1 472 fills return the stored $ to the cent; the tape print at the entry and at the exit found for 1 472 of 1 472; the centre at the fill equals the stored one for 1 472 of 1 472.
 
+**The band drawn on the chart is the base ladder (W 10 s, the coin's own p15 floor, no gate), not this run's:** only 383 of the 1 472 resting fills have a level equal to a drawn rung (388 within one tick); the layer's note on the page says so. The rungs of this run stand from the 60-s extreme, not nearer than 2 % of the price to the centre, and only while the 5/30-s approach share ≥ 0.33.
+
+**Publish (measured):** `publish.sh --no-restart` from `907dda282` (HEAD contains master, tools/p42 clean), one run, no concurrent publish (checked: no `publish.sh` / `build.sh` process before the start); the live registry holds 29 `wk-` names in the served `trades.js` (the 28 of R1 + `wk-r2`); `md5: all 20 files = 907dda282` (`logs/publish.log`); `wk-r2/trades/index.json` served with HTTP 200, 1 474 files in `wk-r2/trades`.
