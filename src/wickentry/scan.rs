@@ -1,4 +1,4 @@
-//! The first fill of one rung of the ladder (`wick_h9_kernel.next_entry_b` in mode 0, the resting maker at the level; `wick_r2_kernel.next_entry_r2` is the same function with the depth gate `dmaxv` = 0, which no live cell uses).
+//! The first fill of one rung of the ladder (`wick_h9_kernel.next_entry_b` in mode 0, the resting maker at the level; `wick_r2_kernel.next_entry_r2` is the same function with the depth gate `dmaxv`, 0 = off, which the two live bases do not use; the R2 grid does).
 //!
 //! The rung of second `s` sits `d` units beyond the running extreme (`lbase`, `lunit` of family V): `L = floor(raw / tick + 1e-9) tick` for a buy (ceil for a sell). A second is skipped whole when it is not armed, when the rung is
 //! shallower than the coin's floor from the live centre, when the last print before the second is already through the level, or when no print of the second reaches it. The first print `i` at or beyond the level (through it by
@@ -20,8 +20,10 @@ pub struct Scan<'a> {
     /// per side (0 buy, 1 sell): the base and the unit of the rung
     pub lbase: [&'a [f64]; 2],
     pub lunit: [&'a [f64]; 2],
-    /// the coin's own floor in sigma (0 = none)
+    /// the coin's own floor in sigma (0 = none); with a floor in % of the price the caller passes `gs` = `pct / 100 * centre` and `dfloor` = 1
     pub dfloor: f64,
+    /// the depth gate of R2: a rung farther than `dmaxv` units from the live centre is not placed (0 = off)
+    pub dmaxv: f64,
     pub act: &'a [bool],
     /// `nact[s]` = the first armed second `>= s` (`act.len()` when none): an unarmed run of seconds is crossed in one step (`next_armed`)
     pub nact: &'a [u32],
@@ -130,6 +132,10 @@ impl Scan<'_> {
                 (raw / tick - 1e-9).ceil() * tick
             };
             if self.dfloor > 0.0 && sd * (cc - l) < self.dfloor * ss {
+                i = nxt;
+                continue;
+            }
+            if self.dmaxv > 0.0 && sd * (cc - l) > self.dmaxv * un {
                 i = nxt;
                 continue;
             }
