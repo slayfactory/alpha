@@ -1,0 +1,9 @@
+{"stage":"sizenull","part":"r3-ph0","kind":"Cut","draws":0,"coins":54,"cut_coins":25,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":2.44,"null_s":0.97}
+{"stage":"sizenull","part":"r2-ph0","kind":"Cut","draws":0,"coins":55,"cut_coins":25,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":2.60,"null_s":0.88}
+{"stage":"sizenull","part":"r3-ph250","kind":"Cut","draws":0,"coins":52,"cut_coins":26,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":1.71,"null_s":0.77}
+{"stage":"sizenull","part":"r2-ph250","kind":"Cut","draws":0,"coins":53,"cut_coins":26,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":2.26,"null_s":1.46}
+{"stage":"sizenull","part":"r3-ph500","kind":"Cut","draws":0,"coins":54,"cut_coins":26,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":1.83,"null_s":0.77}
+{"stage":"sizenull","part":"r2-ph500","kind":"Cut","draws":0,"coins":54,"cut_coins":27,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":2.45,"null_s":1.17}
+{"stage":"sizenull","part":"r3-ph750","kind":"Cut","draws":0,"coins":53,"cut_coins":32,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":1.92,"null_s":0.78}
+{"stage":"sizenull","part":"r2-ph750","kind":"Cut","draws":0,"coins":53,"cut_coins":32,"coin_walks":0,"window_walks":0,"window_replays":0,"threads":2,"walk_s":2.67,"null_s":1.16}
+{"stage":"sizenull","kind":"Cut","parts":8,"draws":0,"k_cell":0,"q_c":NaN,"coin_walks":0,"window_walks":0,"window_replays":0,"null_s":7.95,"draw_parts_per_s":0.00,"coin_walks_per_s":0.0,"wall_s":48.60}
