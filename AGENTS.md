@@ -1,6 +1,6 @@
 # alpha
 
-Rust + Python. Crypto-exchange data and research: websocket collectors, backtests, search for trading regularities. The bot belongs to the robot of ФК «Викинг» (documentation — MCP `viking-docs`).
+Rust for all computing code, Python glue only (В-339). Crypto-exchange data and research: websocket collectors, backtests, search for trading regularities. The bot belongs to the robot of ФК «Викинг» (documentation — MCP `viking-docs`).
 
 Work in T3 Code follows pstack: the coordinator is the main chat, executors / verifiers / critics / readers are child agents `.claude/agents/*.md` started by `mcp__t3-code__delegate_task` (В-328; a delegate child survives the coordinator's /clear; the native Agent only outside T3, plain CLI / headless; model and effort in their frontmatter, effort passed as `target.options.effort`; `.claude/skills/poteto-mode/references/t3-runtime.md`). The owner's standing orders — `.claude/preferences.md` (the coordinator's file; each item ends with the one file where its rule is operative; children get their part through the agent file — В-279). **The two main orders — В-277 and В-278 — are Core rules 1–2 below (hook: agree-opener); the standard — `docs/research/CRITICAL-THINKING.md`.**
 
@@ -35,7 +35,7 @@ Every other core rule (C3–C35) lives at its point of use; the map: `kb/task/TK
 | critic record; verifier's only if the brief asks | `docs/research/reviews/tkNNN-<role>-<date>.md` |
 | standing rules | `.claude/` (hook > agent file > skill reference), map `kb/task/TK-1057/memory-to-process-2026-12-13.md` |
 | how-to, machines | `kb/runbook`, `kb/machine`, `docs/COMMANDS.md` |
-| scripts | `tools/p42/tkNNN/` per task; code `src/` |
+| scripts | `tools/p42/tkNNN/` — glue only; computing code in `src/` |
 | old / frozen | `docs/archive/` |
 
 - The owner's decisions — cards in `kb/decision/` (В-N from 14.10.2026, S-N = «SETTLED В-N»): `python tools/kb.py show В-NNN` / `find "<words>"`; a new one — a card В-<next number> (`kb/README.md`). the old registries are frozen in `docs/archive/`; do not edit `docs/plan/BUSINESS-TASK.md`.
