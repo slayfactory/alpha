@@ -198,7 +198,11 @@ pub fn coin_metrics(fills: &[Fill], with_mfe: bool) -> Metrics {
         gross_loss_pct: np_sum(&neg) / cap * 100.0,
         max_dd_pct: dd / cap * 100.0,
         sharpe: sh,
-        sharpe_ann: if sh == sh { sh * 365.0f64.sqrt() } else { nan },
+        sharpe_ann: if !sh.is_nan() {
+            sh * 365.0f64.sqrt()
+        } else {
+            nan
+        },
         best_pct: nb_max / 100.0,
         worst_pct: nb_min / 100.0,
         max_losses_row: longest_run(o.iter().map(|&k| usd[k] < 0.0)) as f64,

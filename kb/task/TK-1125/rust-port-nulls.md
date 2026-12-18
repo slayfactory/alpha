@@ -2,7 +2,7 @@
 
 Owner words: «я не писал переделываем в раст. я писал всё в раст» · «у нас же упор на скорость. и прямое указание языка. в чем проблема?» · «ну делай хули» · and, relayed 18.12: «нельзя просто взять и написать нужно соблюдать конвенцию скорости» (В-324: throughput = variants a second, with its three parts — variants, wall s, cores; the Python base first, then the Rust rate).
 
-Status: DONE (second executor, 18.12.2026). The port runs on the stored P5b / P7b / P9 runs on srv: equal to the Python (verdict mismatches 0, numbers within the rounding of the stored csv and 9.1e-13 of the Python at full precision), 44 times faster on the wall of the whole money-matched pass. Tables, logs and the numbers are in `kb/task/TK-1125/data/rust-nulls/` (`run2.log` is the final run; `run1.log` is the first run, whose only red line, «k of n phases» of P7b / P9, was the missing phase-prefix strip of the k key, fixed in the same branch).
+Status: DONE (second executor, 18.12.2026). The port runs on the stored P5b / P7b / P9 runs on srv: equal to the Python (verdict mismatches 0, numbers within the rounding of the stored csv and 9.1e-13 of the Python at full precision), 46 times faster on the wall of the whole money-matched pass. Tables, logs and the numbers are in `kb/task/TK-1125/data/rust-nulls/` (`run2.log` is the Python base and the first Rust timings, `run3.log` the final binary after the clippy refactor — its tables are byte-equal to run2's; `run1.log` is the first run, whose only red line, «k of n phases» of P7b / P9, was the missing phase-prefix strip of the k key, fixed in the same branch).
 
 ## Result (srv, 8 cores, exclusive engine lock, `tools/p42/tk1125/wick_null_srv.sh`)
 
@@ -10,19 +10,20 @@ Status: DONE (second executor, 18.12.2026). The port runs on the stored P5b / P7
   * P5b, 712 cells (8 base-phases x 89): against the stored 4-decimal csv max abs diff 4.997e-5 over 37 numeric columns (the rounding is 5e-5); against the Python at full precision (`wick_null_pyref.py`, 712 rows) max abs diff 9.095e-13 over 21 columns (ten of them exactly 0); verdict columns (low_i, low_ii, lower, eps_above_p95, money_below_p5, sel_i, sel_ii, selective, sel_dd) 0 mismatches of 712 rows each; «k of 4 phases» 0 mismatches over 5 columns x 178 cells.
   * P7b: 2 644 null rows, 0 stored rows missing, max abs diff 4.999e-5 (q, obs, p5, p50, p95), share 0 exactly; «k of n phases» 153 cell x column pairs, 0 mismatches.
   * P9: 584 null rows, 0 missing, max abs diff 4.994e-5, share 0 exactly; «k of n» 65 pairs, 0 mismatches.
-  * `cargo test wicknull` 11 passed on srv (the 8 of the first executor + flat queue independent of chunk / threads / task mix + sorted-set share equal to the naive count + the phase strip).
+  * `cargo test wicknull` 11 passed and `clippy -D warnings` clean on srv, final head (the 8 of the first executor + flat queue independent of chunk / threads / task mix + sorted-set share equal to the naive count + the phase strip).
 * **Speed convention (В-324)**: a variant = one null draw (one thinned list -> its 8 statistics). The money-matched pass of P5b asks 8 base-phases x (89 cells + 2 share-nulls) x 1 000 = 728 000 draws; the Rust draws 577 000 of them (561 distinct money q + 16 share-nulls per 8 base-phases; two cells with the same q share a set), the same tables come out.
 
   | | variants | wall | cores | v/s | CPU s (user+sys) |
   |---|---|---|---|---|---|
   | Python, 8 processes (`wick_null_pyref.py`) | 728 000 | 177.0 (null seconds per process 152-162) | 8 | 4 113 | 1 345 |
   | Rust before (`79532b36a`: threads spawned per null set, serial plan and sorts), null stage | 728 000 | 11.9 / 12.4 | 8 | 58 700-61 200 | 56-57 |
-  | Rust flat queue (this branch), null stage, 3 runs | 728 000 | 3.93 / 4.04 / 4.13 | 8 | 176 000-185 000 | 27.3-27.4 |
+  | Rust flat queue (this branch), null stage, 3 runs before the clippy refactor | 728 000 | 3.93 / 4.04 / 4.13 | 8 | 176 000-185 000 | 27.3-27.4 |
+  | Rust flat queue, FINAL binary (head of the branch), null stage, 4 runs (the first beside a neighbour's rustc) | 728 000 | 4.87 / 3.80 / 3.96 / 3.78 (median 3.88) | 8 | 187 600 at the median | 26.0-31.0 |
   | Rust flat queue, 1 thread | 728 000 | 23.1 | 1 | 31 500 | 23.1 |
   | Rust before, 1 thread | 728 000 | 49.0 | 1 | 14 900 | 49.0 |
 
   The first Python pass (364 s) ran beside three neighbour rust builds (load 5-13) and is not used; the second ran at load 3.4 with no build: `data/rust-nulls/run1.log` vs `run2.log`. The wall includes reading the input (0.3 s); the Rust metrics stage is 2.3-2.9 s more (`alpha-wicknull metrics`, 716 cells; the Python side has no separate number).
-* **Rate: Python 728 000/177.0 s/8 cores = 4 113 v/s; Rust 728 000/4.04 s/8 cores = 180 200 v/s (44x; 577 000 distinct draws = 142 800 v/s); next bottleneck: the per-draw statistic (numpy-stream RNG of n numbers + the 8 tail statistics of one thinned list, 22.0 s of the 23.1 s on one thread, 3.3 s of the 4.0 s on 8 threads, scaling 6.7x of 8; plan 0.14 s, read 0.33 s, rows + write about 0.25 s). The thread scaling is the second one: 26.7 CPU s (user) on 8 threads against 22.5 s on one.**
+* **Rate: Python 728 000/177.0 s/8 cores = 4 113 v/s; Rust 728 000/3.88 s/8 cores = 187 600 v/s (46x; 577 000 distinct draws = 148 700 v/s); next bottleneck: the per-draw statistic (numpy-stream RNG of n numbers + the 8 tail statistics of one thinned list, 22.0 s of the 23.1 s on one thread, 3.3 s of the 4.0 s on 8 threads, scaling 6.7x of 8; plan 0.14 s, read 0.33 s, rows + write about 0.25 s). The thread scaling is the second one: 26.7 CPU s (user) on 8 threads against 22.5 s on one.**
 * Stages in the stderr json line of `alpha-wicknull null`: `read_s`, `plan_s` (references and observed rows in parallel: 0.69 s in the first flat version, 0.14 s now), `draw_s` (the queue + each set's columns sorted once: the 89 cells of a base-phase read one sorted set), `compute_wall_s`, `wall_s`.
 
 ## What exists (state)

@@ -105,7 +105,7 @@ impl Ref {
             let mut g = by.remove(id).unwrap_or_default();
             g.sort_by(|a, b| a.t_in.total_cmp(&b.t_in));
             let c = coins.cap[*id as usize];
-            if !(c > 0.0) {
+            if c.is_nan() || c <= 0.0 {
                 return Err(format!("coin {} has no capital", coins.sym[*id as usize]));
             }
             r.syms.push(coins.sym[*id as usize].clone());
@@ -191,10 +191,8 @@ impl Ref {
             if dd > dd_all {
                 dd_all = dd;
             }
-            if self.excl < 0 || i as i64 != self.excl {
-                if dd > dd_ex {
-                    dd_ex = dd;
-                }
+            if (self.excl < 0 || i as i64 != self.excl) && dd > dd_ex {
+                dd_ex = dd;
             }
         }
         if dd_ex == f64::NEG_INFINITY {
@@ -361,7 +359,7 @@ pub fn null_draws_queue(
         work()
     } else {
         std::thread::scope(|s| {
-            let hs: Vec<_> = (0..nt).map(|_| s.spawn(&work)).collect();
+            let hs: Vec<_> = (0..nt).map(|_| s.spawn(work)).collect();
             hs.into_iter()
                 .flat_map(|h| h.join().expect("a null worker panicked"))
                 .collect()
@@ -486,7 +484,7 @@ pub fn par_map<T: Send>(n: usize, threads: usize, f: impl Fn(usize) -> T + Sync)
         work()
     } else {
         std::thread::scope(|s| {
-            let hs: Vec<_> = (0..nt).map(|_| s.spawn(&work)).collect();
+            let hs: Vec<_> = (0..nt).map(|_| s.spawn(work)).collect();
             hs.into_iter()
                 .flat_map(|h| h.join().expect("a worker panicked"))
                 .collect()

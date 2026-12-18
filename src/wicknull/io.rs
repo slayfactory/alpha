@@ -112,7 +112,7 @@ fn read_coins(path: &Path) -> Result<CoinTable> {
 }
 
 fn in_month(t_in: f64) -> bool {
-    t_in >= MS0 && t_in < MS1
+    (MS0..MS1).contains(&t_in)
 }
 
 fn read_m(run: &mut Run, path: &Path) -> Result<()> {
