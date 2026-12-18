@@ -1,4 +1,6 @@
-# TK-1125 R7 month B run: state at context 265k (executor, 18.12.2026)
+# TK-1125 R7 month B run: DONE 18.12.2026 (label L4, README.md, Chronicle L-1016, verdict empty, the critic reads next)
+
+(The text below is the state of the first executor at context 265k, kept for the record.)
 
 Branch `t3/tk1125-r7-month-b-prereg-run`, HEAD dc098cedd (+ this card). Protocol: PS-1418 + PS-1419 (`kb/task/TK-1125/r7-prereg.md`). Owner words in the brief: «зачем ждать моего да?» · «всё в раст» · «нельзя просто взять и написать нужно соблюдать конвенцию скорости».
 
