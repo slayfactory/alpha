@@ -105,7 +105,20 @@ def band_tables(M):
             inside = abs(diff) <= nb.at[sym, "band_pp"] + 1e-12
             marks.append(dict(variant=name, coin=sym, trades=int(trd.at[sym, name]) if sym in trd.index and trd.at[sym, name] == trd.at[sym, name] else 0, net_pct=v, base_net_pct=base, diff_pp=diff, band_pp=nb.at[sym, "band_pp"],
                               inside_band=bool(inside), in_phase_range=bool(nb.at[sym, "net_pct_min"] - 1e-12 <= v <= nb.at[sym, "net_pct_max"] + 1e-12)))
-    return nb, pd.DataFrame(marks)
+    loo = []
+    for sym in coins:
+        for k in ("+250", "+500", "+750"):
+            others = [nb.at[sym, f"net_pct_{j}"] for j in ("+0", "+250", "+500", "+750") if j != k]
+            band = max(others) - min(others)
+            diff = nb.at[sym, f"net_pct_{k}"] - nb.at[sym, "net_pct_+0"]
+            loo.append(dict(coin=sym, phase=k, trades_base=int(nb.at[sym, "trades_+0"]), diff_pp=diff, band_loo_pp=band, inside=bool(abs(diff) <= band + 1e-12)))
+    return nb, pd.DataFrame(marks), pd.DataFrame(loo)
+
+
+def mc_null(n=400_000, seed=1125):
+    """MODEL: the share of draws inside the band when a variant is just one more draw of the same noise: |X5 - X1| <= max - min of X1..X4 for iid normals (the band is made of 4 draws, the variant of a fifth)."""
+    x = np.random.default_rng(seed).standard_normal((n, 5))
+    return float((np.abs(x[:, 4] - x[:, 0]) <= x[:, :4].max(axis=1) - x[:, :4].min(axis=1)).mean())
 
 
 def episodes(F, V):
@@ -151,7 +164,7 @@ def md_table(rows, head):
     return "\n".join(out)
 
 
-def write_tables(M, nb, marks, E, V, outd, rec):
+def write_tables(M, nb, marks, E, V, outd, rec, loo):
     L = []
     # 1. the noise band per coin
     rows = []
@@ -162,21 +175,24 @@ def write_tables(M, nb, marks, E, V, outd, rec):
     # 2. the summary of every variant against the band
     rows = []
     trd0 = M[M["variant"] == BASE].set_index("coin")["trades"]
+    big = set(trd0[trd0 >= 30].index) & set(nb[nb["band_pp"] > 0].index)
     for name in ORDER:
         if name not in V:
             continue
         mk = marks[marks["variant"] == name]
         g = M[M["variant"] == name]
-        sub = nb[nb["net_pct_max"] != nb["net_pct_min"]].index
-        mk2 = mk[mk["coin"].isin(sub)]
+        mk2 = mk[mk["coin"].isin(big)]
         t0 = trd0.reindex(g["coin"]).fillna(0).to_numpy()
         ratio = g["trades"].to_numpy()[t0 >= 10] / t0[t0 >= 10] if (t0 >= 10).any() else np.array([])
-        better = int((mk["diff_pp"] > 1e-12).sum())
-        worse = int((mk["diff_pp"] < -1e-12).sum())
-        rows.append([name, V[name]["kg"] if V[name]["kind"] != "rec" else "–", int((g["trades"] > 0).sum()), int(g["trades"].sum()), int(mk["inside_band"].sum()), int((~mk["inside_band"]).sum()),
-                     int(mk2["inside_band"].sum()), int((~mk2["inside_band"]).sum()), better, worse, fx(float(np.median(ratio)), 2) if len(ratio) else "–"])
-    L.append(f"\n## 2. Every variant against the band (counts of coins; the base is step 1000 / phase +0)\n\nCoins = the {len(nb)} coins that traded in at least one phase. Inside = |net % − base net %| ≤ the coin's band. Columns 7–8 leave out the coins whose band is 0. Higher / lower = net % above / below the base. Last column: the median of trades / base trades over the coins with ≥ 10 base trades. Trades total is a count, not money.\n")
-    L.append(md_table(rows, ["variant", "gain a step", "coins with trades", "trades (count)", "inside", "outside", "inside (band > 0)", "outside (band > 0)", "net % above base", "below", "median trades / base"]))
+        rows.append([name, f"{V[name]['kg']:.4f}" if V[name]["kind"] != "rec" else "–", int((g["trades"] > 0).sum()), int(g["trades"].sum()), int(mk["inside_band"].sum()), int((~mk["inside_band"]).sum()),
+                     int(mk2["inside_band"].sum()), int((~mk2["inside_band"]).sum()), int((mk["diff_pp"] > 1e-12).sum()), int((mk["diff_pp"] < -1e-12).sum()), fx(float(np.median(ratio)), 2) if len(ratio) else "–"])
+    lb = loo[loo["coin"].isin(big)]
+    rows.append(["phase leave-one-out (null: a phase against the band of the other three; coin × phase cases)", "0.0500", "–", "–", int(loo["inside"].sum()), int((~loo["inside"]).sum()), int(lb["inside"].sum()), int((~lb["inside"]).sum()), int((loo["diff_pp"] > 1e-12).sum()), int((loo["diff_pp"] < -1e-12).sum()), "–"])
+    nul = mc_null()
+    L.append(f"\n## 2. Every variant against the band (counts of coins; the base is step 1000 / phase +0)\n\nCoins = the {len(nb)} coins that traded in at least one phase; «big» = {len(big)} coins with ≥ 30 base trades and band > 0. Inside = |net % − base net %| ≤ the coin's band (the three other phases are inside by construction: the band is their range). "
+             f"The leave-one-out row is the null measured on this data: how often a phase that is only a shift of the grid falls inside the band made of the other three phases ({int(loo['inside'].sum())} of {len(loo)} cases = {100 * loo['inside'].mean():.0f} %; the same on the big coins {int(lb['inside'].sum())} of {len(lb)} = {100 * lb['inside'].mean():.0f} %). "
+             f"MODEL: one more draw of iid noise falls inside the range of four draws in {100 * nul:.0f} % of the cases. Net % above / below the base: coin counts. Last column: the median of trades / base trades over the coins with ≥ 10 base trades. Trades total is a count, not money.\n")
+    L.append(md_table(rows, ["variant", "gain a step", "coins with trades", "trades (count)", "inside", "outside", "inside (big)", "outside (big)", "net % above base", "below", "median trades / base"]))
     # 3. per coin, the step variants with marks
     rows = []
     for sym, r in nb.sort_values("band_pp", ascending=False).iterrows():
@@ -231,7 +247,7 @@ def main(argv):
     os.makedirs(outd, exist_ok=True)
     F, V = load(rund)
     M = metrics_table(F, V)
-    nb, marks = band_tables(M)
+    nb, marks, loo = band_tables(M)
     E = episodes(F, V)
     rec = None
     if len(argv) > 2:
@@ -242,7 +258,8 @@ def main(argv):
     marks.to_csv(f"{outd}/band-marks.csv", index=False, float_format="%.6g")
     E.to_csv(f"{outd}/episodes.csv", index=False, float_format="%.6g")
     M.pivot(index="coin", columns="variant", values="trades").reindex(columns=[c for c in ORDER if c in V]).fillna(0).astype(int).to_csv(f"{outd}/trades-by-variant.csv")
-    write_tables(M, nb, marks, E, V, outd, rec)
+    loo.to_csv(f"{outd}/band-leave-one-out.csv", index=False, float_format="%.6g")
+    write_tables(M, nb, marks, E, V, outd, rec, loo)
     write_by_variant(M, marks, V, outd)
     print(f"fills in the month {len(F)}, variants {sorted(V)}, coins in the band table {len(nb)}, reconcile {rec}")
 
