@@ -413,10 +413,17 @@ pub fn phase_arrays(
 
 /// `wick_r2.grid_job`: the share of every second, `R_short / R_long` of the windows `SHP[q]` (NaN where the long range is 0).
 pub fn share_of(ra: &[f64], rb: &[f64]) -> Vec<f64> {
-    ra.iter()
-        .zip(rb)
-        .map(|(&a, &b)| if b > 0.0 { a / b } else { f64::NAN })
-        .collect()
+    ra.iter().zip(rb).map(|(&a, &b)| share_at(a, b)).collect()
+}
+
+/// One second of `share_of`: `a / b`, NaN where the long range `b` is 0.
+#[inline]
+pub fn share_at(a: f64, b: f64) -> f64 {
+    if b > 0.0 {
+        a / b
+    } else {
+        f64::NAN
+    }
 }
 
 /// All the configurations of one phase over one window (`idx` = their indices in `cfgs` / `leds`). The window is not skipped by tape or ladder here (the caller did that).

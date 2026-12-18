@@ -4,7 +4,7 @@
 //! shallower than the coin's floor from the live centre, when the last print before the second is already through the level, or when no print of the second reaches it. The first print `i` at or beyond the level (through it by
 //! more than half a tick) is the fill. The order is live `lat` ms after the decision second.
 
-use super::filter::{tick_round, STEP};
+use super::filter::{ceil_f, floor_f, tick_round, STEP};
 
 /// The per-window arrays and numbers the scan reads.
 pub struct Scan<'a> {
@@ -127,9 +127,9 @@ impl Scan<'_> {
             }
             let raw = bs - sd * d * un;
             let l = if sd > 0.0 {
-                (raw / tick + 1e-9).floor() * tick
+                floor_f(raw / tick + 1e-9) * tick
             } else {
-                (raw / tick - 1e-9).ceil() * tick
+                ceil_f(raw / tick - 1e-9) * tick
             };
             if self.dfloor > 0.0 && sd * (cc - l) < self.dfloor * ss {
                 i = nxt;
