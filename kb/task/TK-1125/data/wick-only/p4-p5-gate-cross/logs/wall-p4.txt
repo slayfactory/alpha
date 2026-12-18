@@ -1,0 +1,12 @@
+WALL r2b phase 250 683 s
+WALL r2a phase 750 684 s
+WALL r2b phase 750 685 s
+WALL r2b phase 500 685 s
+WALL r2a phase 0 688 s
+WALL r2a phase 250 688 s
+WALL r2b phase 0 689 s
+WALL r2a phase 500 693 s
+WALL r3x phase 0 310 s
+WALL r3x phase 250 311 s
+WALL r3x phase 750 312 s
+WALL r3x phase 500 316 s

@@ -1,0 +1,577 @@
+phase_ms,cell,mode,q,stat,obs,p5,p50,p95,share_draws_at_least_as_good
+0,W10s10 + ctrl-live,episode,0.2372,largest dd %,18.1558,19.0311,47.0859,55.4370,0.0410
+0,W10s10 + ctrl-live,episode,0.2372,largest dd % ex-UAI,14.8918,14.5538,20.2783,27.6573,0.0530
+0,W10s10 + ctrl-live,episode,0.2372,episodes < -2 %,19.0000,21.0000,25.0000,29.0000,0.0130
+0,W10s10 + ctrl-live,episode,0.2372,episodes < -2 % ex-UAI,17.0000,18.0000,22.0000,26.0000,0.0190
+0,W10s10 + ctrl-live,episode,0.2372,"ten worst episodes, loss pp",56.7116,69.7122,101.7189,117.0435,0.0070
+0,W10s10 + ctrl-live,episode,0.2372,"ten worst episodes, loss pp ex-UAI",45.1483,51.5746,68.4749,76.9081,0.0130
+0,W10s10 + ctrl-live,episode,0.2372,ex-UAI money $,2959.0439,1371.6958,2146.1665,3133.9006,0.0840
+0,W10s10 + ctrl-live,episode,0.2372,book dd % of book capital,15.0086,11.2706,31.0574,47.7017,0.1330
+0,W10s10 + ctrl-live,fill,0.2372,largest dd %,18.1558,33.0741,41.2743,48.1638,0.0000
+0,W10s10 + ctrl-live,fill,0.2372,largest dd % ex-UAI,14.8918,13.3200,17.9358,23.7052,0.1510
+0,W10s10 + ctrl-live,fill,0.2372,episodes < -2 %,19.0000,21.0000,25.0000,29.0000,0.0100
+0,W10s10 + ctrl-live,fill,0.2372,episodes < -2 % ex-UAI,17.0000,18.0000,21.0000,25.0000,0.0490
+0,W10s10 + ctrl-live,fill,0.2372,"ten worst episodes, loss pp",56.7116,79.7155,91.5437,101.7236,0.0000
+0,W10s10 + ctrl-live,fill,0.2372,"ten worst episodes, loss pp ex-UAI",45.1483,52.8939,62.0877,68.9201,0.0000
+0,W10s10 + ctrl-live,fill,0.2372,ex-UAI money $,2959.0439,1687.4111,2158.3899,2646.1594,0.0060
+0,W10s10 + ctrl-live,fill,0.2372,book dd % of book capital,15.0086,23.6144,32.8292,43.2257,0.0000
+0,W10s10 + stk-stopcap2,episode,0.2372,largest dd %,16.9476,19.0311,47.0859,55.4370,0.0280
+0,W10s10 + stk-stopcap2,episode,0.2372,largest dd % ex-UAI,16.9476,14.5538,20.2783,27.6573,0.2220
+0,W10s10 + stk-stopcap2,episode,0.2372,episodes < -2 %,26.0000,21.0000,25.0000,29.0000,0.7100
+0,W10s10 + stk-stopcap2,episode,0.2372,episodes < -2 % ex-UAI,24.0000,18.0000,22.0000,26.0000,0.8620
+0,W10s10 + stk-stopcap2,episode,0.2372,"ten worst episodes, loss pp",23.8234,69.7122,101.7189,117.0435,0.0000
+0,W10s10 + stk-stopcap2,episode,0.2372,"ten worst episodes, loss pp ex-UAI",23.6548,51.5746,68.4749,76.9081,0.0000
+0,W10s10 + stk-stopcap2,episode,0.2372,ex-UAI money $,1076.7335,1371.6958,2146.1665,3133.9006,0.9850
+0,W10s10 + stk-stopcap2,episode,0.2372,book dd % of book capital,6.9879,11.2706,31.0574,47.7017,0.0010
+0,W10s10 + stk-stopcap2,fill,0.2372,largest dd %,16.9476,33.0741,41.2743,48.1638,0.0000
+0,W10s10 + stk-stopcap2,fill,0.2372,largest dd % ex-UAI,16.9476,13.3200,17.9358,23.7052,0.3840
+0,W10s10 + stk-stopcap2,fill,0.2372,episodes < -2 %,26.0000,21.0000,25.0000,29.0000,0.7280
+0,W10s10 + stk-stopcap2,fill,0.2372,episodes < -2 % ex-UAI,24.0000,18.0000,21.0000,25.0000,0.9480
+0,W10s10 + stk-stopcap2,fill,0.2372,"ten worst episodes, loss pp",23.8234,79.7155,91.5437,101.7236,0.0000
+0,W10s10 + stk-stopcap2,fill,0.2372,"ten worst episodes, loss pp ex-UAI",23.6548,52.8939,62.0877,68.9201,0.0000
+0,W10s10 + stk-stopcap2,fill,0.2372,ex-UAI money $,1076.7335,1687.4111,2158.3899,2646.1594,1.0000
+0,W10s10 + stk-stopcap2,fill,0.2372,book dd % of book capital,6.9879,23.6144,32.8292,43.2257,0.0000
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,largest dd %,9.1414,19.0311,47.0859,55.4370,0.0000
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,largest dd % ex-UAI,9.1414,14.5538,20.2783,27.6573,0.0000
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,episodes < -2 %,22.0000,21.0000,25.0000,29.0000,0.1500
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,episodes < -2 % ex-UAI,21.0000,18.0000,22.0000,26.0000,0.3850
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,"ten worst episodes, loss pp",23.2382,69.7122,101.7189,117.0435,0.0000
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,"ten worst episodes, loss pp ex-UAI",23.2382,51.5746,68.4749,76.9081,0.0000
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,ex-UAI money $,2018.4214,1371.6958,2146.1665,3133.9006,0.5870
+0,W10s10 + tog-stopcap2+takepx2,episode,0.2372,book dd % of book capital,4.2391,11.2706,31.0574,47.7017,0.0000
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,largest dd %,9.1414,33.0741,41.2743,48.1638,0.0000
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,largest dd % ex-UAI,9.1414,13.3200,17.9358,23.7052,0.0000
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,episodes < -2 %,22.0000,21.0000,25.0000,29.0000,0.1410
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,episodes < -2 % ex-UAI,21.0000,18.0000,21.0000,25.0000,0.5820
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,"ten worst episodes, loss pp",23.2382,79.7155,91.5437,101.7236,0.0000
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,"ten worst episodes, loss pp ex-UAI",23.2382,52.8939,62.0877,68.9201,0.0000
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,ex-UAI money $,2018.4214,1687.4111,2158.3899,2646.1594,0.6850
+0,W10s10 + tog-stopcap2+takepx2,fill,0.2372,book dd % of book capital,4.2391,23.6144,32.8292,43.2257,0.0000
+0,r0 + ctrl-live,episode,0.3208,largest dd %,13.7200,16.7717,42.4636,55.4304,0.0160
+0,r0 + ctrl-live,episode,0.3208,largest dd % ex-UAI,13.7200,12.6106,18.7010,27.8041,0.0850
+0,r0 + ctrl-live,episode,0.3208,episodes < -2 %,17.0000,18.0000,22.0000,27.0000,0.0350
+0,r0 + ctrl-live,episode,0.3208,episodes < -2 % ex-UAI,16.0000,16.0000,20.0000,24.0000,0.0960
+0,r0 + ctrl-live,episode,0.3208,"ten worst episodes, loss pp",48.1773,63.0377,93.7378,115.1007,0.0050
+0,r0 + ctrl-live,episode,0.3208,"ten worst episodes, loss pp ex-UAI",44.6025,46.7654,64.2501,76.5521,0.0320
+0,r0 + ctrl-live,episode,0.3208,ex-UAI money $,2578.1578,1008.0886,1908.0413,3001.1574,0.1380
+0,r0 + ctrl-live,episode,0.3208,book dd % of book capital,9.0177,10.5532,29.6120,48.9489,0.0190
+0,r0 + ctrl-live,fill,0.3208,largest dd %,13.7200,27.7170,36.6842,44.0119,0.0000
+0,r0 + ctrl-live,fill,0.3208,largest dd % ex-UAI,13.7200,11.9760,16.3974,22.8552,0.1970
+0,r0 + ctrl-live,fill,0.3208,episodes < -2 %,17.0000,18.0000,22.0000,26.0000,0.0230
+0,r0 + ctrl-live,fill,0.3208,episodes < -2 % ex-UAI,16.0000,14.0000,18.0000,22.0000,0.2100
+0,r0 + ctrl-live,fill,0.3208,"ten worst episodes, loss pp",48.1773,69.8485,82.3547,93.6759,0.0000
+0,r0 + ctrl-live,fill,0.3208,"ten worst episodes, loss pp ex-UAI",44.6025,46.9917,56.3396,64.5499,0.0160
+0,r0 + ctrl-live,fill,0.3208,ex-UAI money $,2578.1578,1407.1993,1915.9808,2434.8702,0.0210
+0,r0 + ctrl-live,fill,0.3208,book dd % of book capital,9.0177,21.5876,32.2800,44.4113,0.0000
+0,r0 + stk-stopcap2,episode,0.3208,largest dd %,10.3869,16.7717,42.4636,55.4304,0.0000
+0,r0 + stk-stopcap2,episode,0.3208,largest dd % ex-UAI,10.3869,12.6106,18.7010,27.8041,0.0050
+0,r0 + stk-stopcap2,episode,0.3208,episodes < -2 %,23.0000,18.0000,22.0000,27.0000,0.6660
+0,r0 + stk-stopcap2,episode,0.3208,episodes < -2 % ex-UAI,21.0000,16.0000,20.0000,24.0000,0.7540
+0,r0 + stk-stopcap2,episode,0.3208,"ten worst episodes, loss pp",23.3127,63.0377,93.7378,115.1007,0.0000
+0,r0 + stk-stopcap2,episode,0.3208,"ten worst episodes, loss pp ex-UAI",23.3127,46.7654,64.2501,76.5521,0.0000
+0,r0 + stk-stopcap2,episode,0.3208,ex-UAI money $,1126.8734,1008.0886,1908.0413,3001.1574,0.9130
+0,r0 + stk-stopcap2,episode,0.3208,book dd % of book capital,7.3656,10.5532,29.6120,48.9489,0.0030
+0,r0 + stk-stopcap2,fill,0.3208,largest dd %,10.3869,27.7170,36.6842,44.0119,0.0000
+0,r0 + stk-stopcap2,fill,0.3208,largest dd % ex-UAI,10.3869,11.9760,16.3974,22.8552,0.0080
+0,r0 + stk-stopcap2,fill,0.3208,episodes < -2 %,23.0000,18.0000,22.0000,26.0000,0.7180
+0,r0 + stk-stopcap2,fill,0.3208,episodes < -2 % ex-UAI,21.0000,14.0000,18.0000,22.0000,0.9280
+0,r0 + stk-stopcap2,fill,0.3208,"ten worst episodes, loss pp",23.3127,69.8485,82.3547,93.6759,0.0000
+0,r0 + stk-stopcap2,fill,0.3208,"ten worst episodes, loss pp ex-UAI",23.3127,46.9917,56.3396,64.5499,0.0000
+0,r0 + stk-stopcap2,fill,0.3208,ex-UAI money $,1126.8734,1407.1993,1915.9808,2434.8702,0.9960
+0,r0 + stk-stopcap2,fill,0.3208,book dd % of book capital,7.3656,21.5876,32.2800,44.4113,0.0000
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,largest dd %,7.8827,16.7717,42.4636,55.4304,0.0000
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,largest dd % ex-UAI,7.8827,12.6106,18.7010,27.8041,0.0000
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,episodes < -2 %,20.0000,18.0000,22.0000,27.0000,0.2370
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,episodes < -2 % ex-UAI,19.0000,16.0000,20.0000,24.0000,0.4710
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,"ten worst episodes, loss pp",23.2382,63.0377,93.7378,115.1007,0.0000
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,"ten worst episodes, loss pp ex-UAI",23.2382,46.7654,64.2501,76.5521,0.0000
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,ex-UAI money $,1696.9152,1008.0886,1908.0413,3001.1574,0.6450
+0,r0 + tog-stopcap2+takepx2,episode,0.3208,book dd % of book capital,4.5254,10.5532,29.6120,48.9489,0.0010
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,largest dd %,7.8827,27.7170,36.6842,44.0119,0.0000
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,largest dd % ex-UAI,7.8827,11.9760,16.3974,22.8552,0.0000
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,episodes < -2 %,20.0000,18.0000,22.0000,26.0000,0.2310
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,episodes < -2 % ex-UAI,19.0000,14.0000,18.0000,22.0000,0.6970
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,"ten worst episodes, loss pp",23.2382,69.8485,82.3547,93.6759,0.0000
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,"ten worst episodes, loss pp ex-UAI",23.2382,46.9917,56.3396,64.5499,0.0000
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,ex-UAI money $,1696.9152,1407.1993,1915.9808,2434.8702,0.7480
+0,r0 + tog-stopcap2+takepx2,fill,0.3208,book dd % of book capital,4.5254,21.5876,32.2800,44.4113,0.0000
+0,r2base + ctrl-live,episode,0.2633,largest dd %,17.5954,17.5090,43.7925,55.4997,0.0540
+0,r2base + ctrl-live,episode,0.2633,largest dd % ex-UAI,17.5954,14.2018,19.6578,27.7661,0.3340
+0,r2base + ctrl-live,episode,0.2633,episodes < -2 %,30.0000,20.0000,24.0000,28.0000,0.9960
+0,r2base + ctrl-live,episode,0.2633,episodes < -2 % ex-UAI,29.0000,17.0000,21.0000,25.0000,1.0000
+0,r2base + ctrl-live,episode,0.2633,"ten worst episodes, loss pp",73.2005,67.1994,98.7200,116.9328,0.1030
+0,r2base + ctrl-live,episode,0.2633,"ten worst episodes, loss pp ex-UAI",69.6230,49.5038,67.6805,76.9081,0.6140
+0,r2base + ctrl-live,episode,0.2633,ex-UAI money $,3025.1883,1232.9599,2072.9516,3096.5612,0.0570
+0,r2base + ctrl-live,episode,0.2633,book dd % of book capital,11.1143,10.7706,30.4807,48.1072,0.0610
+0,r2base + ctrl-live,fill,0.2633,largest dd %,17.5954,31.6253,40.0721,46.9158,0.0000
+0,r2base + ctrl-live,fill,0.2633,largest dd % ex-UAI,17.5954,12.9165,17.4758,23.3263,0.5170
+0,r2base + ctrl-live,fill,0.2633,episodes < -2 %,30.0000,20.0000,24.0000,28.0000,1.0000
+0,r2base + ctrl-live,fill,0.2633,episodes < -2 % ex-UAI,29.0000,16.0000,20.0000,24.0000,1.0000
+0,r2base + ctrl-live,fill,0.2633,"ten worst episodes, loss pp",73.2005,76.7320,89.0053,99.1060,0.0140
+0,r2base + ctrl-live,fill,0.2633,"ten worst episodes, loss pp ex-UAI",69.6230,51.3780,60.3077,67.1414,0.9840
+0,r2base + ctrl-live,fill,0.2633,ex-UAI money $,3025.1883,1592.6938,2085.6084,2575.8609,0.0020
+0,r2base + ctrl-live,fill,0.2633,book dd % of book capital,11.1143,23.0912,32.7540,43.5854,0.0000
+0,r2base + stk-stopcap2,episode,0.2633,largest dd %,11.4508,17.5090,43.7925,55.4997,0.0000
+0,r2base + stk-stopcap2,episode,0.2633,largest dd % ex-UAI,11.4508,14.2018,19.6578,27.7661,0.0010
+0,r2base + stk-stopcap2,episode,0.2633,episodes < -2 %,40.0000,20.0000,24.0000,28.0000,1.0000
+0,r2base + stk-stopcap2,episode,0.2633,episodes < -2 % ex-UAI,38.0000,17.0000,21.0000,25.0000,1.0000
+0,r2base + stk-stopcap2,episode,0.2633,"ten worst episodes, loss pp",26.8105,67.1994,98.7200,116.9328,0.0000
+0,r2base + stk-stopcap2,episode,0.2633,"ten worst episodes, loss pp ex-UAI",26.8105,49.5038,67.6805,76.9081,0.0000
+0,r2base + stk-stopcap2,episode,0.2633,ex-UAI money $,2522.4648,1232.9599,2072.9516,3096.5612,0.2400
+0,r2base + stk-stopcap2,episode,0.2633,book dd % of book capital,8.5912,10.7706,30.4807,48.1072,0.0050
+0,r2base + stk-stopcap2,fill,0.2633,largest dd %,11.4508,31.6253,40.0721,46.9158,0.0000
+0,r2base + stk-stopcap2,fill,0.2633,largest dd % ex-UAI,11.4508,12.9165,17.4758,23.3263,0.0100
+0,r2base + stk-stopcap2,fill,0.2633,episodes < -2 %,40.0000,20.0000,24.0000,28.0000,1.0000
+0,r2base + stk-stopcap2,fill,0.2633,episodes < -2 % ex-UAI,38.0000,16.0000,20.0000,24.0000,1.0000
+0,r2base + stk-stopcap2,fill,0.2633,"ten worst episodes, loss pp",26.8105,76.7320,89.0053,99.1060,0.0000
+0,r2base + stk-stopcap2,fill,0.2633,"ten worst episodes, loss pp ex-UAI",26.8105,51.3780,60.3077,67.1414,0.0000
+0,r2base + stk-stopcap2,fill,0.2633,ex-UAI money $,2522.4648,1592.6938,2085.6084,2575.8609,0.0700
+0,r2base + stk-stopcap2,fill,0.2633,book dd % of book capital,8.5912,23.0912,32.7540,43.5854,0.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,largest dd %,9.0123,17.5090,43.7925,55.4997,0.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,largest dd % ex-UAI,9.0123,14.2018,19.6578,27.7661,0.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,episodes < -2 %,40.0000,20.0000,24.0000,28.0000,1.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,episodes < -2 % ex-UAI,38.0000,17.0000,21.0000,25.0000,1.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,"ten worst episodes, loss pp",26.8105,67.1994,98.7200,116.9328,0.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,"ten worst episodes, loss pp ex-UAI",26.8105,49.5038,67.6805,76.9081,0.0000
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,ex-UAI money $,2572.2967,1232.9599,2072.9516,3096.5612,0.2180
+0,r2base + tog-stopcap2+takepx2,episode,0.2633,book dd % of book capital,8.5237,10.7706,30.4807,48.1072,0.0050
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,largest dd %,9.0123,31.6253,40.0721,46.9158,0.0000
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,largest dd % ex-UAI,9.0123,12.9165,17.4758,23.3263,0.0000
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,episodes < -2 %,40.0000,20.0000,24.0000,28.0000,1.0000
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,episodes < -2 % ex-UAI,38.0000,16.0000,20.0000,24.0000,1.0000
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,"ten worst episodes, loss pp",26.8105,76.7320,89.0053,99.1060,0.0000
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,"ten worst episodes, loss pp ex-UAI",26.8105,51.3780,60.3077,67.1414,0.0000
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,ex-UAI money $,2572.2967,1592.6938,2085.6084,2575.8609,0.0510
+0,r2base + tog-stopcap2+takepx2,fill,0.2633,book dd % of book capital,8.5237,23.0912,32.7540,43.5854,0.0000
+250,W10s10 + ctrl-live,episode,0.2315,largest dd %,17.8047,18.7814,49.4688,58.8534,0.0390
+250,W10s10 + ctrl-live,episode,0.2315,largest dd % ex-UAI,16.2236,14.5866,18.6941,25.2792,0.2370
+250,W10s10 + ctrl-live,episode,0.2315,episodes < -2 %,15.0000,16.0000,20.0000,23.0000,0.0250
+250,W10s10 + ctrl-live,episode,0.2315,episodes < -2 % ex-UAI,13.0000,13.0000,16.0000,19.0000,0.0840
+250,W10s10 + ctrl-live,episode,0.2315,"ten worst episodes, loss pp",50.2686,66.3736,97.1164,110.8667,0.0050
+250,W10s10 + ctrl-live,episode,0.2315,"ten worst episodes, loss pp ex-UAI",38.3043,44.5396,59.7971,67.1155,0.0100
+250,W10s10 + ctrl-live,episode,0.2315,ex-UAI money $,3439.7008,2118.5656,2856.5261,3842.1633,0.1670
+250,W10s10 + ctrl-live,episode,0.2315,book dd % of book capital,14.5458,14.2708,34.2329,46.5119,0.0610
+250,W10s10 + ctrl-live,fill,0.2315,largest dd %,17.8047,33.6062,42.7936,50.4409,0.0000
+250,W10s10 + ctrl-live,fill,0.2315,largest dd % ex-UAI,16.2236,13.1032,16.6871,21.2107,0.4330
+250,W10s10 + ctrl-live,fill,0.2315,episodes < -2 %,15.0000,17.0000,21.0000,24.0000,0.0060
+250,W10s10 + ctrl-live,fill,0.2315,episodes < -2 % ex-UAI,13.0000,12.0000,16.0000,19.0000,0.1220
+250,W10s10 + ctrl-live,fill,0.2315,"ten worst episodes, loss pp",50.2686,75.8502,86.5802,96.0026,0.0000
+250,W10s10 + ctrl-live,fill,0.2315,"ten worst episodes, loss pp ex-UAI",38.3043,47.0609,54.3793,60.8144,0.0000
+250,W10s10 + ctrl-live,fill,0.2315,ex-UAI money $,3439.7008,2480.2070,2939.9407,3388.3704,0.0370
+250,W10s10 + ctrl-live,fill,0.2315,book dd % of book capital,14.5458,24.3656,33.8718,43.1247,0.0000
+250,W10s10 + stk-stopcap2,episode,0.2315,largest dd %,16.9500,18.7814,49.4688,58.8534,0.0300
+250,W10s10 + stk-stopcap2,episode,0.2315,largest dd % ex-UAI,16.9500,14.5866,18.6941,25.2792,0.3090
+250,W10s10 + stk-stopcap2,episode,0.2315,episodes < -2 %,37.0000,16.0000,20.0000,23.0000,1.0000
+250,W10s10 + stk-stopcap2,episode,0.2315,episodes < -2 % ex-UAI,35.0000,13.0000,16.0000,19.0000,1.0000
+250,W10s10 + stk-stopcap2,episode,0.2315,"ten worst episodes, loss pp",25.4844,66.3736,97.1164,110.8667,0.0000
+250,W10s10 + stk-stopcap2,episode,0.2315,"ten worst episodes, loss pp ex-UAI",25.4844,44.5396,59.7971,67.1155,0.0000
+250,W10s10 + stk-stopcap2,episode,0.2315,ex-UAI money $,787.7670,2118.5656,2856.5261,3842.1633,1.0000
+250,W10s10 + stk-stopcap2,episode,0.2315,book dd % of book capital,10.7888,14.2708,34.2329,46.5119,0.0180
+250,W10s10 + stk-stopcap2,fill,0.2315,largest dd %,16.9500,33.6062,42.7936,50.4409,0.0000
+250,W10s10 + stk-stopcap2,fill,0.2315,largest dd % ex-UAI,16.9500,13.1032,16.6871,21.2107,0.5440
+250,W10s10 + stk-stopcap2,fill,0.2315,episodes < -2 %,37.0000,17.0000,21.0000,24.0000,1.0000
+250,W10s10 + stk-stopcap2,fill,0.2315,episodes < -2 % ex-UAI,35.0000,12.0000,16.0000,19.0000,1.0000
+250,W10s10 + stk-stopcap2,fill,0.2315,"ten worst episodes, loss pp",25.4844,75.8502,86.5802,96.0026,0.0000
+250,W10s10 + stk-stopcap2,fill,0.2315,"ten worst episodes, loss pp ex-UAI",25.4844,47.0609,54.3793,60.8144,0.0000
+250,W10s10 + stk-stopcap2,fill,0.2315,ex-UAI money $,787.7670,2480.2070,2939.9407,3388.3704,1.0000
+250,W10s10 + stk-stopcap2,fill,0.2315,book dd % of book capital,10.7888,24.3656,33.8718,43.1247,0.0000
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,largest dd %,14.9391,18.7814,49.4688,58.8534,0.0070
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,largest dd % ex-UAI,14.9391,14.5866,18.6941,25.2792,0.1170
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,episodes < -2 %,34.0000,16.0000,20.0000,23.0000,1.0000
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,episodes < -2 % ex-UAI,33.0000,13.0000,16.0000,19.0000,1.0000
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,"ten worst episodes, loss pp",24.9397,66.3736,97.1164,110.8667,0.0000
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,"ten worst episodes, loss pp ex-UAI",24.9397,44.5396,59.7971,67.1155,0.0000
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,ex-UAI money $,784.1353,2118.5656,2856.5261,3842.1633,1.0000
+250,W10s10 + tog-stopcap2+takepx2,episode,0.2315,book dd % of book capital,8.6145,14.2708,34.2329,46.5119,0.0030
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,largest dd %,14.9391,33.6062,42.7936,50.4409,0.0000
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,largest dd % ex-UAI,14.9391,13.1032,16.6871,21.2107,0.2210
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,episodes < -2 %,34.0000,17.0000,21.0000,24.0000,1.0000
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,episodes < -2 % ex-UAI,33.0000,12.0000,16.0000,19.0000,1.0000
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,"ten worst episodes, loss pp",24.9397,75.8502,86.5802,96.0026,0.0000
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,"ten worst episodes, loss pp ex-UAI",24.9397,47.0609,54.3793,60.8144,0.0000
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,ex-UAI money $,784.1353,2480.2070,2939.9407,3388.3704,1.0000
+250,W10s10 + tog-stopcap2+takepx2,fill,0.2315,book dd % of book capital,8.6145,24.3656,33.8718,43.1247,0.0000
+250,r0 + ctrl-live,episode,0.3063,largest dd %,15.7269,16.4077,41.4983,58.5488,0.0390
+250,r0 + ctrl-live,episode,0.3063,largest dd % ex-UAI,15.7269,12.8619,17.8825,24.8235,0.2780
+250,r0 + ctrl-live,episode,0.3063,episodes < -2 %,14.0000,14.0000,18.0000,22.0000,0.0770
+250,r0 + ctrl-live,episode,0.3063,episodes < -2 % ex-UAI,13.0000,11.0000,15.0000,18.0000,0.3080
+250,r0 + ctrl-live,episode,0.3063,"ten worst episodes, loss pp",41.3492,58.8295,89.7611,110.0797,0.0050
+250,r0 + ctrl-live,episode,0.3063,"ten worst episodes, loss pp ex-UAI",37.0756,40.1778,56.8585,66.6289,0.0200
+250,r0 + ctrl-live,episode,0.3063,ex-UAI money $,3044.3344,1768.5228,2609.4669,3651.9128,0.2340
+250,r0 + ctrl-live,episode,0.3063,book dd % of book capital,9.3938,12.0050,32.2951,47.2513,0.0190
+250,r0 + ctrl-live,fill,0.3063,largest dd %,15.7269,29.0847,38.4523,47.1863,0.0000
+250,r0 + ctrl-live,fill,0.3063,largest dd % ex-UAI,15.7269,11.7694,15.2243,20.3213,0.5750
+250,r0 + ctrl-live,fill,0.3063,episodes < -2 %,14.0000,15.9500,19.0000,22.0000,0.0160
+250,r0 + ctrl-live,fill,0.3063,episodes < -2 % ex-UAI,13.0000,11.0000,14.0000,17.0000,0.4000
+250,r0 + ctrl-live,fill,0.3063,"ten worst episodes, loss pp",41.3492,67.1019,78.7505,89.3785,0.0000
+250,r0 + ctrl-live,fill,0.3063,"ten worst episodes, loss pp ex-UAI",37.0756,42.0446,50.3048,57.0564,0.0020
+250,r0 + ctrl-live,fill,0.3063,ex-UAI money $,3044.3344,2174.6370,2639.7527,3131.6917,0.0880
+250,r0 + ctrl-live,fill,0.3063,book dd % of book capital,9.3938,22.4333,33.2052,43.5842,0.0000
+250,r0 + stk-stopcap2,episode,0.3063,largest dd %,15.0219,16.4077,41.4983,58.5488,0.0260
+250,r0 + stk-stopcap2,episode,0.3063,largest dd % ex-UAI,15.0219,12.8619,17.8825,24.8235,0.2230
+250,r0 + stk-stopcap2,episode,0.3063,episodes < -2 %,33.0000,14.0000,18.0000,22.0000,1.0000
+250,r0 + stk-stopcap2,episode,0.3063,episodes < -2 % ex-UAI,32.0000,11.0000,15.0000,18.0000,1.0000
+250,r0 + stk-stopcap2,episode,0.3063,"ten worst episodes, loss pp",24.9379,58.8295,89.7611,110.0797,0.0000
+250,r0 + stk-stopcap2,episode,0.3063,"ten worst episodes, loss pp ex-UAI",24.9379,40.1778,56.8585,66.6289,0.0000
+250,r0 + stk-stopcap2,episode,0.3063,ex-UAI money $,968.5026,1768.5228,2609.4669,3651.9128,1.0000
+250,r0 + stk-stopcap2,episode,0.3063,book dd % of book capital,8.6379,12.0050,32.2951,47.2513,0.0100
+250,r0 + stk-stopcap2,fill,0.3063,largest dd %,15.0219,29.0847,38.4523,47.1863,0.0000
+250,r0 + stk-stopcap2,fill,0.3063,largest dd % ex-UAI,15.0219,11.7694,15.2243,20.3213,0.4690
+250,r0 + stk-stopcap2,fill,0.3063,episodes < -2 %,33.0000,15.9500,19.0000,22.0000,1.0000
+250,r0 + stk-stopcap2,fill,0.3063,episodes < -2 % ex-UAI,32.0000,11.0000,14.0000,17.0000,1.0000
+250,r0 + stk-stopcap2,fill,0.3063,"ten worst episodes, loss pp",24.9379,67.1019,78.7505,89.3785,0.0000
+250,r0 + stk-stopcap2,fill,0.3063,"ten worst episodes, loss pp ex-UAI",24.9379,42.0446,50.3048,57.0564,0.0000
+250,r0 + stk-stopcap2,fill,0.3063,ex-UAI money $,968.5026,2174.6370,2639.7527,3131.6917,1.0000
+250,r0 + stk-stopcap2,fill,0.3063,book dd % of book capital,8.6379,22.4333,33.2052,43.5842,0.0000
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,largest dd %,13.8533,16.4077,41.4983,58.5488,0.0130
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,largest dd % ex-UAI,13.8533,12.8619,17.8825,24.8235,0.0910
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,episodes < -2 %,32.0000,14.0000,18.0000,22.0000,1.0000
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,episodes < -2 % ex-UAI,31.0000,11.0000,15.0000,18.0000,1.0000
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,"ten worst episodes, loss pp",24.9379,58.8295,89.7611,110.0797,0.0000
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,"ten worst episodes, loss pp ex-UAI",24.9379,40.1778,56.8585,66.6289,0.0000
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,ex-UAI money $,616.3336,1768.5228,2609.4669,3651.9128,1.0000
+250,r0 + tog-stopcap2+takepx2,episode,0.3063,book dd % of book capital,9.0718,12.0050,32.2951,47.2513,0.0100
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,largest dd %,13.8533,29.0847,38.4523,47.1863,0.0000
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,largest dd % ex-UAI,13.8533,11.7694,15.2243,20.3213,0.2940
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,episodes < -2 %,32.0000,15.9500,19.0000,22.0000,1.0000
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,episodes < -2 % ex-UAI,31.0000,11.0000,14.0000,17.0000,1.0000
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,"ten worst episodes, loss pp",24.9379,67.1019,78.7505,89.3785,0.0000
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,"ten worst episodes, loss pp ex-UAI",24.9379,42.0446,50.3048,57.0564,0.0000
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,ex-UAI money $,616.3336,2174.6370,2639.7527,3131.6917,1.0000
+250,r0 + tog-stopcap2+takepx2,fill,0.3063,book dd % of book capital,9.0718,22.4333,33.2052,43.5842,0.0000
+250,r2base + ctrl-live,episode,0.2726,largest dd %,32.3934,18.0027,45.5736,58.6642,0.3020
+250,r2base + ctrl-live,episode,0.2726,largest dd % ex-UAI,32.3934,13.4712,18.2790,25.0396,1.0000
+250,r2base + ctrl-live,episode,0.2726,episodes < -2 %,22.0000,15.0000,19.0000,22.0000,0.9570
+250,r2base + ctrl-live,episode,0.2726,episodes < -2 % ex-UAI,21.0000,12.0000,15.0000,18.0000,1.0000
+250,r2base + ctrl-live,episode,0.2726,"ten worst episodes, loss pp",85.1709,62.2994,93.9048,110.5838,0.3390
+250,r2base + ctrl-live,episode,0.2726,"ten worst episodes, loss pp ex-UAI",78.8478,42.0265,58.0610,66.9440,1.0000
+250,r2base + ctrl-live,episode,0.2726,ex-UAI money $,2826.0040,1936.2484,2702.2554,3712.4762,0.4200
+250,r2base + ctrl-live,episode,0.2726,book dd % of book capital,22.8141,14.1247,33.3349,47.1417,0.2710
+250,r2base + ctrl-live,fill,0.2726,largest dd %,32.3934,31.2604,40.4085,48.4762,0.0840
+250,r2base + ctrl-live,fill,0.2726,largest dd % ex-UAI,32.3934,12.3878,15.8602,21.0604,1.0000
+250,r2base + ctrl-live,fill,0.2726,episodes < -2 %,22.0000,16.0000,20.0000,23.0000,0.9310
+250,r2base + ctrl-live,fill,0.2726,episodes < -2 % ex-UAI,21.0000,11.0000,15.0000,18.0000,1.0000
+250,r2base + ctrl-live,fill,0.2726,"ten worst episodes, loss pp",85.1709,71.1100,82.4833,92.0923,0.6520
+250,r2base + ctrl-live,fill,0.2726,"ten worst episodes, loss pp ex-UAI",78.8478,44.2663,52.3248,58.6560,1.0000
+250,r2base + ctrl-live,fill,0.2726,ex-UAI money $,2826.0040,2305.3011,2769.5330,3243.6783,0.4270
+250,r2base + ctrl-live,fill,0.2726,book dd % of book capital,22.8141,23.4673,33.4973,43.7044,0.0400
+250,r2base + stk-stopcap2,episode,0.2726,largest dd %,11.6455,18.0027,45.5736,58.6642,0.0010
+250,r2base + stk-stopcap2,episode,0.2726,largest dd % ex-UAI,11.6455,13.4712,18.2790,25.0396,0.0070
+250,r2base + stk-stopcap2,episode,0.2726,episodes < -2 %,41.0000,15.0000,19.0000,22.0000,1.0000
+250,r2base + stk-stopcap2,episode,0.2726,episodes < -2 % ex-UAI,40.0000,12.0000,15.0000,18.0000,1.0000
+250,r2base + stk-stopcap2,episode,0.2726,"ten worst episodes, loss pp",29.9053,62.2994,93.9048,110.5838,0.0000
+250,r2base + stk-stopcap2,episode,0.2726,"ten worst episodes, loss pp ex-UAI",29.9053,42.0265,58.0610,66.9440,0.0010
+250,r2base + stk-stopcap2,episode,0.2726,ex-UAI money $,1769.5018,1936.2484,2702.2554,3712.4762,0.9730
+250,r2base + stk-stopcap2,episode,0.2726,book dd % of book capital,16.1981,14.1247,33.3349,47.1417,0.1180
+250,r2base + stk-stopcap2,fill,0.2726,largest dd %,11.6455,31.2604,40.4085,48.4762,0.0000
+250,r2base + stk-stopcap2,fill,0.2726,largest dd % ex-UAI,11.6455,12.3878,15.8602,21.0604,0.0180
+250,r2base + stk-stopcap2,fill,0.2726,episodes < -2 %,41.0000,16.0000,20.0000,23.0000,1.0000
+250,r2base + stk-stopcap2,fill,0.2726,episodes < -2 % ex-UAI,40.0000,11.0000,15.0000,18.0000,1.0000
+250,r2base + stk-stopcap2,fill,0.2726,"ten worst episodes, loss pp",29.9053,71.1100,82.4833,92.0923,0.0000
+250,r2base + stk-stopcap2,fill,0.2726,"ten worst episodes, loss pp ex-UAI",29.9053,44.2663,52.3248,58.6560,0.0000
+250,r2base + stk-stopcap2,fill,0.2726,ex-UAI money $,1769.5018,2305.3011,2769.5330,3243.6783,0.9980
+250,r2base + stk-stopcap2,fill,0.2726,book dd % of book capital,16.1981,23.4673,33.4973,43.7044,0.0010
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,largest dd %,12.3224,18.0027,45.5736,58.6642,0.0020
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,largest dd % ex-UAI,12.3224,13.4712,18.2790,25.0396,0.0170
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,episodes < -2 %,35.0000,15.0000,19.0000,22.0000,1.0000
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,episodes < -2 % ex-UAI,34.0000,12.0000,15.0000,18.0000,1.0000
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,"ten worst episodes, loss pp",29.9101,62.2994,93.9048,110.5838,0.0000
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,"ten worst episodes, loss pp ex-UAI",29.9101,42.0265,58.0610,66.9440,0.0010
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,ex-UAI money $,1850.4373,1936.2484,2702.2554,3712.4762,0.9690
+250,r2base + tog-stopcap2+takepx2,episode,0.2726,book dd % of book capital,10.2152,14.1247,33.3349,47.1417,0.0250
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,largest dd %,12.3224,31.2604,40.4085,48.4762,0.0000
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,largest dd % ex-UAI,12.3224,12.3878,15.8602,21.0604,0.0470
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,episodes < -2 %,35.0000,16.0000,20.0000,23.0000,1.0000
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,episodes < -2 % ex-UAI,34.0000,11.0000,15.0000,18.0000,1.0000
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,"ten worst episodes, loss pp",29.9101,71.1100,82.4833,92.0923,0.0000
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,"ten worst episodes, loss pp ex-UAI",29.9101,44.2663,52.3248,58.6560,0.0000
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,ex-UAI money $,1850.4373,2305.3011,2769.5330,3243.6783,0.9980
+250,r2base + tog-stopcap2+takepx2,fill,0.2726,book dd % of book capital,10.2152,23.4673,33.4973,43.7044,0.0000
+500,W10s10 + ctrl-live,episode,0.2352,largest dd %,15.8806,21.4279,50.8501,59.2454,0.0020
+500,W10s10 + ctrl-live,episode,0.2352,largest dd % ex-UAI,15.3288,15.4676,22.4512,29.2411,0.0460
+500,W10s10 + ctrl-live,episode,0.2352,episodes < -2 %,21.0000,23.0000,27.0000,31.0000,0.0220
+500,W10s10 + ctrl-live,episode,0.2352,episodes < -2 % ex-UAI,19.0000,19.0000,23.0000,27.0000,0.0670
+500,W10s10 + ctrl-live,episode,0.2352,"ten worst episodes, loss pp",54.6709,82.4928,111.9062,124.1790,0.0000
+500,W10s10 + ctrl-live,episode,0.2352,"ten worst episodes, loss pp ex-UAI",45.9585,62.8592,77.6896,88.4356,0.0000
+500,W10s10 + ctrl-live,episode,0.2352,ex-UAI money $,3022.1290,1234.6292,2112.4206,3080.5803,0.0630
+500,W10s10 + ctrl-live,episode,0.2352,book dd % of book capital,13.1927,15.7737,36.8055,53.1306,0.0200
+500,W10s10 + ctrl-live,fill,0.2352,largest dd %,15.8806,34.8638,43.4324,50.9816,0.0000
+500,W10s10 + ctrl-live,fill,0.2352,largest dd % ex-UAI,15.3288,14.5843,20.2587,25.8374,0.0880
+500,W10s10 + ctrl-live,fill,0.2352,episodes < -2 %,21.0000,25.0000,28.0000,31.0500,0.0010
+500,W10s10 + ctrl-live,fill,0.2352,episodes < -2 % ex-UAI,19.0000,20.0000,23.0000,27.0000,0.0220
+500,W10s10 + ctrl-live,fill,0.2352,"ten worst episodes, loss pp",54.6709,85.8383,97.5583,108.1761,0.0000
+500,W10s10 + ctrl-live,fill,0.2352,"ten worst episodes, loss pp ex-UAI",45.9585,61.1972,69.8167,77.9242,0.0000
+500,W10s10 + ctrl-live,fill,0.2352,ex-UAI money $,3022.1290,1644.9386,2108.3458,2552.4784,0.0020
+500,W10s10 + ctrl-live,fill,0.2352,book dd % of book capital,13.1927,26.2681,36.0188,46.5648,0.0000
+500,W10s10 + stk-stopcap2,episode,0.2352,largest dd %,15.5527,21.4279,50.8501,59.2454,0.0010
+500,W10s10 + stk-stopcap2,episode,0.2352,largest dd % ex-UAI,15.5527,15.4676,22.4512,29.2411,0.0540
+500,W10s10 + stk-stopcap2,episode,0.2352,episodes < -2 %,38.0000,23.0000,27.0000,31.0000,1.0000
+500,W10s10 + stk-stopcap2,episode,0.2352,episodes < -2 % ex-UAI,35.0000,19.0000,23.0000,27.0000,1.0000
+500,W10s10 + stk-stopcap2,episode,0.2352,"ten worst episodes, loss pp",27.4158,82.4928,111.9062,124.1790,0.0000
+500,W10s10 + stk-stopcap2,episode,0.2352,"ten worst episodes, loss pp ex-UAI",27.3559,62.8592,77.6896,88.4356,0.0000
+500,W10s10 + stk-stopcap2,episode,0.2352,ex-UAI money $,1460.1271,1234.6292,2112.4206,3080.5803,0.8790
+500,W10s10 + stk-stopcap2,episode,0.2352,book dd % of book capital,12.1142,15.7737,36.8055,53.1306,0.0110
+500,W10s10 + stk-stopcap2,fill,0.2352,largest dd %,15.5527,34.8638,43.4324,50.9816,0.0000
+500,W10s10 + stk-stopcap2,fill,0.2352,largest dd % ex-UAI,15.5527,14.5843,20.2587,25.8374,0.0960
+500,W10s10 + stk-stopcap2,fill,0.2352,episodes < -2 %,38.0000,25.0000,28.0000,31.0500,1.0000
+500,W10s10 + stk-stopcap2,fill,0.2352,episodes < -2 % ex-UAI,35.0000,20.0000,23.0000,27.0000,1.0000
+500,W10s10 + stk-stopcap2,fill,0.2352,"ten worst episodes, loss pp",27.4158,85.8383,97.5583,108.1761,0.0000
+500,W10s10 + stk-stopcap2,fill,0.2352,"ten worst episodes, loss pp ex-UAI",27.3559,61.1972,69.8167,77.9242,0.0000
+500,W10s10 + stk-stopcap2,fill,0.2352,ex-UAI money $,1460.1271,1644.9386,2108.3458,2552.4784,0.9900
+500,W10s10 + stk-stopcap2,fill,0.2352,book dd % of book capital,12.1142,26.2681,36.0188,46.5648,0.0000
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,largest dd %,11.9482,21.4279,50.8501,59.2454,0.0000
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,largest dd % ex-UAI,11.9482,15.4676,22.4512,29.2411,0.0000
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,episodes < -2 %,31.0000,23.0000,27.0000,31.0000,0.9790
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,episodes < -2 % ex-UAI,31.0000,19.0000,23.0000,27.0000,1.0000
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,"ten worst episodes, loss pp",25.5410,82.4928,111.9062,124.1790,0.0000
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,"ten worst episodes, loss pp ex-UAI",25.5410,62.8592,77.6896,88.4356,0.0000
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,ex-UAI money $,1305.5780,1234.6292,2112.4206,3080.5803,0.9380
+500,W10s10 + tog-stopcap2+takepx2,episode,0.2352,book dd % of book capital,7.0137,15.7737,36.8055,53.1306,0.0000
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,largest dd %,11.9482,34.8638,43.4324,50.9816,0.0000
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,largest dd % ex-UAI,11.9482,14.5843,20.2587,25.8374,0.0030
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,episodes < -2 %,31.0000,25.0000,28.0000,31.0500,0.9500
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,episodes < -2 % ex-UAI,31.0000,20.0000,23.0000,27.0000,1.0000
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,"ten worst episodes, loss pp",25.5410,85.8383,97.5583,108.1761,0.0000
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,"ten worst episodes, loss pp ex-UAI",25.5410,61.1972,69.8167,77.9242,0.0000
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,ex-UAI money $,1305.5780,1644.9386,2108.3458,2552.4784,1.0000
+500,W10s10 + tog-stopcap2+takepx2,fill,0.2352,book dd % of book capital,7.0137,26.2681,36.0188,46.5648,0.0000
+500,r0 + ctrl-live,episode,0.3121,largest dd %,14.5383,19.6295,44.1908,59.1909,0.0030
+500,r0 + ctrl-live,episode,0.3121,largest dd % ex-UAI,14.5383,13.7254,20.3467,29.0396,0.0960
+500,r0 + ctrl-live,episode,0.3121,episodes < -2 %,16.0000,20.0000,24.0000,28.0000,0.0000
+500,r0 + ctrl-live,episode,0.3121,episodes < -2 % ex-UAI,15.0000,16.0000,21.0000,24.0500,0.0200
+500,r0 + ctrl-live,episode,0.3121,"ten worst episodes, loss pp",45.1933,75.7848,103.8996,122.4968,0.0000
+500,r0 + ctrl-live,episode,0.3121,"ten worst episodes, loss pp ex-UAI",43.7704,57.7321,73.8548,86.6901,0.0000
+500,r0 + ctrl-live,episode,0.3121,ex-UAI money $,3324.9340,939.0856,1871.1514,2902.3124,0.0120
+500,r0 + ctrl-live,episode,0.3121,book dd % of book capital,9.5641,15.6486,35.0299,54.1930,0.0050
+500,r0 + ctrl-live,fill,0.3121,largest dd %,14.5383,29.3457,38.8362,47.3688,0.0000
+500,r0 + ctrl-live,fill,0.3121,largest dd % ex-UAI,14.5383,12.7684,18.0610,24.2275,0.1770
+500,r0 + ctrl-live,fill,0.3121,episodes < -2 %,16.0000,22.0000,26.0000,29.0000,0.0000
+500,r0 + ctrl-live,fill,0.3121,episodes < -2 % ex-UAI,15.0000,18.0000,21.0000,24.0500,0.0050
+500,r0 + ctrl-live,fill,0.3121,"ten worst episodes, loss pp",45.1933,76.0523,88.1967,100.0962,0.0000
+500,r0 + ctrl-live,fill,0.3121,"ten worst episodes, loss pp ex-UAI",43.7704,54.3374,63.8309,72.4971,0.0010
+500,r0 + ctrl-live,fill,0.3121,ex-UAI money $,3324.9340,1420.4418,1902.4927,2417.6493,0.0000
+500,r0 + ctrl-live,fill,0.3121,book dd % of book capital,9.5641,24.1183,35.0779,46.3784,0.0000
+500,r0 + stk-stopcap2,episode,0.3121,largest dd %,13.2776,19.6295,44.1908,59.1909,0.0010
+500,r0 + stk-stopcap2,episode,0.3121,largest dd % ex-UAI,13.2776,13.7254,20.3467,29.0396,0.0140
+500,r0 + stk-stopcap2,episode,0.3121,episodes < -2 %,31.0000,20.0000,24.0000,28.0000,0.9980
+500,r0 + stk-stopcap2,episode,0.3121,episodes < -2 % ex-UAI,29.0000,16.0000,21.0000,24.0500,1.0000
+500,r0 + stk-stopcap2,episode,0.3121,"ten worst episodes, loss pp",25.1652,75.7848,103.8996,122.4968,0.0000
+500,r0 + stk-stopcap2,episode,0.3121,"ten worst episodes, loss pp ex-UAI",25.1652,57.7321,73.8548,86.6901,0.0000
+500,r0 + stk-stopcap2,episode,0.3121,ex-UAI money $,1807.6495,939.0856,1871.1514,2902.3124,0.5410
+500,r0 + stk-stopcap2,episode,0.3121,book dd % of book capital,8.5043,15.6486,35.0299,54.1930,0.0010
+500,r0 + stk-stopcap2,fill,0.3121,largest dd %,13.2776,29.3457,38.8362,47.3688,0.0000
+500,r0 + stk-stopcap2,fill,0.3121,largest dd % ex-UAI,13.2776,12.7684,18.0610,24.2275,0.0710
+500,r0 + stk-stopcap2,fill,0.3121,episodes < -2 %,31.0000,22.0000,26.0000,29.0000,0.9970
+500,r0 + stk-stopcap2,fill,0.3121,episodes < -2 % ex-UAI,29.0000,18.0000,21.0000,24.0500,1.0000
+500,r0 + stk-stopcap2,fill,0.3121,"ten worst episodes, loss pp",25.1652,76.0523,88.1967,100.0962,0.0000
+500,r0 + stk-stopcap2,fill,0.3121,"ten worst episodes, loss pp ex-UAI",25.1652,54.3374,63.8309,72.4971,0.0000
+500,r0 + stk-stopcap2,fill,0.3121,ex-UAI money $,1807.6495,1420.4418,1902.4927,2417.6493,0.6390
+500,r0 + stk-stopcap2,fill,0.3121,book dd % of book capital,8.5043,24.1183,35.0779,46.3784,0.0000
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,largest dd %,9.6730,19.6295,44.1908,59.1909,0.0000
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,largest dd % ex-UAI,9.6730,13.7254,20.3467,29.0396,0.0000
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,episodes < -2 %,27.0000,20.0000,24.0000,28.0000,0.9000
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,episodes < -2 % ex-UAI,27.0000,16.0000,21.0000,24.0500,0.9990
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,"ten worst episodes, loss pp",25.1652,75.7848,103.8996,122.4968,0.0000
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,"ten worst episodes, loss pp ex-UAI",25.1652,57.7321,73.8548,86.6901,0.0000
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,ex-UAI money $,1330.9146,939.0856,1871.1514,2902.3124,0.8220
+500,r0 + tog-stopcap2+takepx2,episode,0.3121,book dd % of book capital,6.9878,15.6486,35.0299,54.1930,0.0010
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,largest dd %,9.6730,29.3457,38.8362,47.3688,0.0000
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,largest dd % ex-UAI,9.6730,12.7684,18.0610,24.2275,0.0000
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,episodes < -2 %,27.0000,22.0000,26.0000,29.0000,0.7970
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,episodes < -2 % ex-UAI,27.0000,18.0000,21.0000,24.0500,1.0000
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,"ten worst episodes, loss pp",25.1652,76.0523,88.1967,100.0962,0.0000
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,"ten worst episodes, loss pp ex-UAI",25.1652,54.3374,63.8309,72.4971,0.0000
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,ex-UAI money $,1330.9146,1420.4418,1902.4927,2417.6493,0.9700
+500,r0 + tog-stopcap2+takepx2,fill,0.3121,book dd % of book capital,6.9878,24.1183,35.0779,46.3784,0.0000
+500,r2base + ctrl-live,episode,0.2537,largest dd %,39.8741,20.8514,49.4840,59.2861,0.3180
+500,r2base + ctrl-live,episode,0.2537,largest dd % ex-UAI,39.8741,14.5560,22.0845,29.1151,1.0000
+500,r2base + ctrl-live,episode,0.2537,episodes < -2 %,32.0000,22.0000,26.0000,30.0000,0.9990
+500,r2base + ctrl-live,episode,0.2537,episodes < -2 % ex-UAI,30.0000,19.0000,22.0000,26.0000,1.0000
+500,r2base + ctrl-live,episode,0.2537,"ten worst episodes, loss pp",96.3802,80.8144,109.9737,123.7479,0.2420
+500,r2base + ctrl-live,episode,0.2537,"ten worst episodes, loss pp ex-UAI",92.6118,61.4532,76.9337,87.9699,1.0000
+500,r2base + ctrl-live,episode,0.2537,ex-UAI money $,1951.1633,1157.4670,2040.5541,3067.8116,0.5650
+500,r2base + ctrl-live,episode,0.2537,book dd % of book capital,32.0623,15.7412,36.2536,53.2832,0.3700
+500,r2base + ctrl-live,fill,0.2537,largest dd %,39.8741,33.6873,42.1889,50.2916,0.3100
+500,r2base + ctrl-live,fill,0.2537,largest dd % ex-UAI,39.8741,14.2550,19.6807,25.2002,1.0000
+500,r2base + ctrl-live,fill,0.2537,episodes < -2 %,32.0000,24.0000,28.0000,31.0000,0.9930
+500,r2base + ctrl-live,fill,0.2537,episodes < -2 % ex-UAI,30.0000,19.0000,23.0000,26.0000,1.0000
+500,r2base + ctrl-live,fill,0.2537,"ten worst episodes, loss pp",96.3802,83.7655,95.0255,106.2665,0.5870
+500,r2base + ctrl-live,fill,0.2537,"ten worst episodes, loss pp ex-UAI",92.6118,59.4120,68.2585,76.8179,1.0000
+500,r2base + ctrl-live,fill,0.2537,ex-UAI money $,1951.1633,1567.6008,2073.4392,2521.9297,0.6460
+500,r2base + ctrl-live,fill,0.2537,book dd % of book capital,32.0623,25.7994,35.5048,46.4810,0.3030
+500,r2base + stk-stopcap2,episode,0.2537,largest dd %,11.7091,20.8514,49.4840,59.2861,0.0000
+500,r2base + stk-stopcap2,episode,0.2537,largest dd % ex-UAI,11.7091,14.5560,22.0845,29.1151,0.0000
+500,r2base + stk-stopcap2,episode,0.2537,episodes < -2 %,43.0000,22.0000,26.0000,30.0000,1.0000
+500,r2base + stk-stopcap2,episode,0.2537,episodes < -2 % ex-UAI,41.0000,19.0000,22.0000,26.0000,1.0000
+500,r2base + stk-stopcap2,episode,0.2537,"ten worst episodes, loss pp",35.2213,80.8144,109.9737,123.7479,0.0000
+500,r2base + stk-stopcap2,episode,0.2537,"ten worst episodes, loss pp ex-UAI",35.2213,61.4532,76.9337,87.9699,0.0000
+500,r2base + stk-stopcap2,episode,0.2537,ex-UAI money $,1673.8747,1157.4670,2040.5541,3067.8116,0.7410
+500,r2base + stk-stopcap2,episode,0.2537,book dd % of book capital,23.2947,15.7412,36.2536,53.2832,0.2020
+500,r2base + stk-stopcap2,fill,0.2537,largest dd %,11.7091,33.6873,42.1889,50.2916,0.0000
+500,r2base + stk-stopcap2,fill,0.2537,largest dd % ex-UAI,11.7091,14.2550,19.6807,25.2002,0.0040
+500,r2base + stk-stopcap2,fill,0.2537,episodes < -2 %,43.0000,24.0000,28.0000,31.0000,1.0000
+500,r2base + stk-stopcap2,fill,0.2537,episodes < -2 % ex-UAI,41.0000,19.0000,23.0000,26.0000,1.0000
+500,r2base + stk-stopcap2,fill,0.2537,"ten worst episodes, loss pp",35.2213,83.7655,95.0255,106.2665,0.0000
+500,r2base + stk-stopcap2,fill,0.2537,"ten worst episodes, loss pp ex-UAI",35.2213,59.4120,68.2585,76.8179,0.0000
+500,r2base + stk-stopcap2,fill,0.2537,ex-UAI money $,1673.8747,1567.6008,2073.4392,2521.9297,0.9110
+500,r2base + stk-stopcap2,fill,0.2537,book dd % of book capital,23.2947,25.7994,35.5048,46.4810,0.0110
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,largest dd %,12.4593,20.8514,49.4840,59.2861,0.0000
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,largest dd % ex-UAI,12.4593,14.5560,22.0845,29.1151,0.0010
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,episodes < -2 %,36.0000,22.0000,26.0000,30.0000,1.0000
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,episodes < -2 % ex-UAI,34.0000,19.0000,22.0000,26.0000,1.0000
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,"ten worst episodes, loss pp",33.9411,80.8144,109.9737,123.7479,0.0000
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,"ten worst episodes, loss pp ex-UAI",33.9411,61.4532,76.9337,87.9699,0.0000
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,ex-UAI money $,1804.9161,1157.4670,2040.5541,3067.8116,0.6540
+500,r2base + tog-stopcap2+takepx2,episode,0.2537,book dd % of book capital,13.7087,15.7412,36.2536,53.2832,0.0270
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,largest dd %,12.4593,33.6873,42.1889,50.2916,0.0000
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,largest dd % ex-UAI,12.4593,14.2550,19.6807,25.2002,0.0050
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,episodes < -2 %,36.0000,24.0000,28.0000,31.0000,1.0000
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,episodes < -2 % ex-UAI,34.0000,19.0000,23.0000,26.0000,1.0000
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,"ten worst episodes, loss pp",33.9411,83.7655,95.0255,106.2665,0.0000
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,"ten worst episodes, loss pp ex-UAI",33.9411,59.4120,68.2585,76.8179,0.0000
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,ex-UAI money $,1804.9161,1567.6008,2073.4392,2521.9297,0.8110
+500,r2base + tog-stopcap2+takepx2,fill,0.2537,book dd % of book capital,13.7087,25.7994,35.5048,46.4810,0.0000
+750,W10s10 + ctrl-live,episode,0.2287,largest dd %,17.0323,17.2060,39.7082,43.1642,0.0300
+750,W10s10 + ctrl-live,episode,0.2287,largest dd % ex-UAI,15.0946,13.8219,21.3455,29.0482,0.1020
+750,W10s10 + ctrl-live,episode,0.2287,episodes < -2 %,21.0000,21.0000,25.0000,28.0000,0.0930
+750,W10s10 + ctrl-live,episode,0.2287,episodes < -2 % ex-UAI,19.0000,19.0000,22.0000,26.0000,0.1010
+750,W10s10 + ctrl-live,episode,0.2287,"ten worst episodes, loss pp",56.0933,67.8476,93.3917,104.4740,0.0030
+750,W10s10 + ctrl-live,episode,0.2287,"ten worst episodes, loss pp ex-UAI",46.1586,52.9212,67.9608,74.6276,0.0030
+750,W10s10 + ctrl-live,episode,0.2287,ex-UAI money $,2890.6619,1956.4824,2756.7643,3656.3889,0.3990
+750,W10s10 + ctrl-live,episode,0.2287,book dd % of book capital,11.4926,13.3281,29.2625,38.4332,0.0220
+750,W10s10 + ctrl-live,fill,0.2287,largest dd %,17.0323,25.6590,32.8958,39.2758,0.0000
+750,W10s10 + ctrl-live,fill,0.2287,largest dd % ex-UAI,15.0946,13.3888,19.1095,25.0054,0.1340
+750,W10s10 + ctrl-live,fill,0.2287,episodes < -2 %,21.0000,21.0000,25.0000,28.0000,0.0640
+750,W10s10 + ctrl-live,fill,0.2287,episodes < -2 % ex-UAI,19.0000,18.0000,22.0000,25.0000,0.1320
+750,W10s10 + ctrl-live,fill,0.2287,"ten worst episodes, loss pp",56.0933,72.0154,83.4024,93.0599,0.0000
+750,W10s10 + ctrl-live,fill,0.2287,"ten worst episodes, loss pp ex-UAI",46.1586,51.8436,60.4649,67.4961,0.0030
+750,W10s10 + ctrl-live,fill,0.2287,ex-UAI money $,2890.6619,2324.8143,2783.0979,3253.5053,0.3380
+750,W10s10 + ctrl-live,fill,0.2287,book dd % of book capital,11.4926,19.6604,28.3429,37.9859,0.0000
+750,W10s10 + stk-stopcap2,episode,0.2287,largest dd %,15.0399,17.2060,39.7082,43.1642,0.0030
+750,W10s10 + stk-stopcap2,episode,0.2287,largest dd % ex-UAI,15.0399,13.8219,21.3455,29.0482,0.0990
+750,W10s10 + stk-stopcap2,episode,0.2287,episodes < -2 %,32.0000,21.0000,25.0000,28.0000,1.0000
+750,W10s10 + stk-stopcap2,episode,0.2287,episodes < -2 % ex-UAI,29.0000,19.0000,22.0000,26.0000,1.0000
+750,W10s10 + stk-stopcap2,episode,0.2287,"ten worst episodes, loss pp",27.3049,67.8476,93.3917,104.4740,0.0000
+750,W10s10 + stk-stopcap2,episode,0.2287,"ten worst episodes, loss pp ex-UAI",27.3049,52.9212,67.9608,74.6276,0.0000
+750,W10s10 + stk-stopcap2,episode,0.2287,ex-UAI money $,863.0911,1956.4824,2756.7643,3656.3889,1.0000
+750,W10s10 + stk-stopcap2,episode,0.2287,book dd % of book capital,9.7046,13.3281,29.2625,38.4332,0.0070
+750,W10s10 + stk-stopcap2,fill,0.2287,largest dd %,15.0399,25.6590,32.8958,39.2758,0.0000
+750,W10s10 + stk-stopcap2,fill,0.2287,largest dd % ex-UAI,15.0399,13.3888,19.1095,25.0054,0.1330
+750,W10s10 + stk-stopcap2,fill,0.2287,episodes < -2 %,32.0000,21.0000,25.0000,28.0000,1.0000
+750,W10s10 + stk-stopcap2,fill,0.2287,episodes < -2 % ex-UAI,29.0000,18.0000,22.0000,25.0000,1.0000
+750,W10s10 + stk-stopcap2,fill,0.2287,"ten worst episodes, loss pp",27.3049,72.0154,83.4024,93.0599,0.0000
+750,W10s10 + stk-stopcap2,fill,0.2287,"ten worst episodes, loss pp ex-UAI",27.3049,51.8436,60.4649,67.4961,0.0000
+750,W10s10 + stk-stopcap2,fill,0.2287,ex-UAI money $,863.0911,2324.8143,2783.0979,3253.5053,1.0000
+750,W10s10 + stk-stopcap2,fill,0.2287,book dd % of book capital,9.7046,19.6604,28.3429,37.9859,0.0000
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,largest dd %,8.6232,17.2060,39.7082,43.1642,0.0000
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,largest dd % ex-UAI,8.6232,13.8219,21.3455,29.0482,0.0000
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,episodes < -2 %,24.0000,21.0000,25.0000,28.0000,0.4440
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,episodes < -2 % ex-UAI,24.0000,19.0000,22.0000,26.0000,0.8240
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,"ten worst episodes, loss pp",25.4385,67.8476,93.3917,104.4740,0.0000
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,"ten worst episodes, loss pp ex-UAI",25.4385,52.9212,67.9608,74.6276,0.0000
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,ex-UAI money $,1176.5792,1956.4824,2756.7643,3656.3889,1.0000
+750,W10s10 + tog-stopcap2+takepx2,episode,0.2287,book dd % of book capital,5.1456,13.3281,29.2625,38.4332,0.0000
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,largest dd %,8.6232,25.6590,32.8958,39.2758,0.0000
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,largest dd % ex-UAI,8.6232,13.3888,19.1095,25.0054,0.0000
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,episodes < -2 %,24.0000,21.0000,25.0000,28.0000,0.4570
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,episodes < -2 % ex-UAI,24.0000,18.0000,22.0000,25.0000,0.9170
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,"ten worst episodes, loss pp",25.4385,72.0154,83.4024,93.0599,0.0000
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,"ten worst episodes, loss pp ex-UAI",25.4385,51.8436,60.4649,67.4961,0.0000
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,ex-UAI money $,1176.5792,2324.8143,2783.0979,3253.5053,1.0000
+750,W10s10 + tog-stopcap2+takepx2,fill,0.2287,book dd % of book capital,5.1456,19.6604,28.3429,37.9859,0.0000
+750,r0 + ctrl-live,episode,0.3007,largest dd %,13.9769,16.6735,39.2998,43.1881,0.0150
+750,r0 + ctrl-live,episode,0.3007,largest dd % ex-UAI,13.9769,12.1358,19.8965,28.8515,0.1240
+750,r0 + ctrl-live,episode,0.3007,episodes < -2 %,19.0000,18.0000,22.0000,26.0000,0.1290
+750,r0 + ctrl-live,episode,0.3007,episodes < -2 % ex-UAI,18.0000,16.0000,20.0000,24.0000,0.2360
+750,r0 + ctrl-live,episode,0.3007,"ten worst episodes, loss pp",45.2704,62.3326,88.2574,103.3572,0.0010
+750,r0 + ctrl-live,episode,0.3007,"ten worst episodes, loss pp ex-UAI",42.9220,49.5638,64.7069,73.2788,0.0070
+750,r0 + ctrl-live,episode,0.3007,ex-UAI money $,3151.2360,1626.9036,2505.1118,3494.7828,0.1320
+750,r0 + ctrl-live,episode,0.3007,book dd % of book capital,8.4174,12.4075,28.4781,40.3176,0.0110
+750,r0 + ctrl-live,fill,0.3007,largest dd %,13.9769,22.1621,29.8675,37.2128,0.0010
+750,r0 + ctrl-live,fill,0.3007,largest dd % ex-UAI,13.9769,11.9817,17.6565,24.0879,0.1860
+750,r0 + ctrl-live,fill,0.3007,episodes < -2 %,19.0000,19.0000,22.0000,26.0000,0.0850
+750,r0 + ctrl-live,fill,0.3007,episodes < -2 % ex-UAI,18.0000,16.0000,20.0000,23.0000,0.3050
+750,r0 + ctrl-live,fill,0.3007,"ten worst episodes, loss pp",45.2704,65.5420,76.3737,86.9505,0.0000
+750,r0 + ctrl-live,fill,0.3007,"ten worst episodes, loss pp ex-UAI",42.9220,47.3317,55.7050,63.3069,0.0070
+750,r0 + ctrl-live,fill,0.3007,ex-UAI money $,3151.2360,2036.7746,2508.2747,3042.5251,0.0270
+750,r0 + ctrl-live,fill,0.3007,book dd % of book capital,8.4174,18.4041,27.5297,37.8062,0.0000
+750,r0 + stk-stopcap2,episode,0.3007,largest dd %,12.5567,16.6735,39.2998,43.1881,0.0040
+750,r0 + stk-stopcap2,episode,0.3007,largest dd % ex-UAI,12.5567,12.1358,19.8965,28.8515,0.0580
+750,r0 + stk-stopcap2,episode,0.3007,episodes < -2 %,31.0000,18.0000,22.0000,26.0000,1.0000
+750,r0 + stk-stopcap2,episode,0.3007,episodes < -2 % ex-UAI,30.0000,16.0000,20.0000,24.0000,1.0000
+750,r0 + stk-stopcap2,episode,0.3007,"ten worst episodes, loss pp",25.8448,62.3326,88.2574,103.3572,0.0000
+750,r0 + stk-stopcap2,episode,0.3007,"ten worst episodes, loss pp ex-UAI",25.8448,49.5638,64.7069,73.2788,0.0000
+750,r0 + stk-stopcap2,episode,0.3007,ex-UAI money $,1167.8377,1626.9036,2505.1118,3494.7828,0.9930
+750,r0 + stk-stopcap2,episode,0.3007,book dd % of book capital,6.4485,12.4075,28.4781,40.3176,0.0050
+750,r0 + stk-stopcap2,fill,0.3007,largest dd %,12.5567,22.1621,29.8675,37.2128,0.0000
+750,r0 + stk-stopcap2,fill,0.3007,largest dd % ex-UAI,12.5567,11.9817,17.6565,24.0879,0.0770
+750,r0 + stk-stopcap2,fill,0.3007,episodes < -2 %,31.0000,19.0000,22.0000,26.0000,1.0000
+750,r0 + stk-stopcap2,fill,0.3007,episodes < -2 % ex-UAI,30.0000,16.0000,20.0000,23.0000,1.0000
+750,r0 + stk-stopcap2,fill,0.3007,"ten worst episodes, loss pp",25.8448,65.5420,76.3737,86.9505,0.0000
+750,r0 + stk-stopcap2,fill,0.3007,"ten worst episodes, loss pp ex-UAI",25.8448,47.3317,55.7050,63.3069,0.0000
+750,r0 + stk-stopcap2,fill,0.3007,ex-UAI money $,1167.8377,2036.7746,2508.2747,3042.5251,1.0000
+750,r0 + stk-stopcap2,fill,0.3007,book dd % of book capital,6.4485,18.4041,27.5297,37.8062,0.0000
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,largest dd %,8.1477,16.6735,39.2998,43.1881,0.0000
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,largest dd % ex-UAI,8.1477,12.1358,19.8965,28.8515,0.0000
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,episodes < -2 %,26.0000,18.0000,22.0000,26.0000,0.9600
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,episodes < -2 % ex-UAI,26.0000,16.0000,20.0000,24.0000,0.9980
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,"ten worst episodes, loss pp",25.7734,62.3326,88.2574,103.3572,0.0000
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,"ten worst episodes, loss pp ex-UAI",25.7734,49.5638,64.7069,73.2788,0.0000
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,ex-UAI money $,1150.8809,1626.9036,2505.1118,3494.7828,0.9940
+750,r0 + tog-stopcap2+takepx2,episode,0.3007,book dd % of book capital,4.8612,12.4075,28.4781,40.3176,0.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,largest dd %,8.1477,22.1621,29.8675,37.2128,0.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,largest dd % ex-UAI,8.1477,11.9817,17.6565,24.0879,0.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,episodes < -2 %,26.0000,19.0000,22.0000,26.0000,0.9750
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,episodes < -2 % ex-UAI,26.0000,16.0000,20.0000,23.0000,1.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,"ten worst episodes, loss pp",25.7734,65.5420,76.3737,86.9505,0.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,"ten worst episodes, loss pp ex-UAI",25.7734,47.3317,55.7050,63.3069,0.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,ex-UAI money $,1150.8809,2036.7746,2508.2747,3042.5251,1.0000
+750,r0 + tog-stopcap2+takepx2,fill,0.3007,book dd % of book capital,4.8612,18.4041,27.5297,37.8062,0.0000
+750,r2base + ctrl-live,episode,0.2640,largest dd %,24.9263,17.0603,39.7082,43.1881,0.1900
+750,r2base + ctrl-live,episode,0.2640,largest dd % ex-UAI,24.9263,13.1229,20.6432,29.0475,0.7590
+750,r2base + ctrl-live,episode,0.2640,episodes < -2 %,30.0000,19.0000,24.0000,28.0000,1.0000
+750,r2base + ctrl-live,episode,0.2640,episodes < -2 % ex-UAI,29.0000,17.0000,21.0000,25.0000,1.0000
+750,r2base + ctrl-live,episode,0.2640,"ten worst episodes, loss pp",67.9491,64.9677,90.9948,103.8640,0.0860
+750,r2base + ctrl-live,episode,0.2640,"ten worst episodes, loss pp ex-UAI",65.5783,51.3463,66.1755,73.8931,0.4610
+750,r2base + ctrl-live,episode,0.2640,ex-UAI money $,2268.3938,1839.9782,2637.0041,3606.2053,0.7590
+750,r2base + ctrl-live,episode,0.2640,book dd % of book capital,15.6312,12.5300,29.0889,39.5813,0.1040
+750,r2base + ctrl-live,fill,0.2640,largest dd %,24.9263,23.5527,31.1851,38.3134,0.0810
+750,r2base + ctrl-live,fill,0.2640,largest dd % ex-UAI,24.9263,12.6827,18.2962,24.5211,0.9590
+750,r2base + ctrl-live,fill,0.2640,episodes < -2 %,30.0000,20.0000,24.0000,27.0000,1.0000
+750,r2base + ctrl-live,fill,0.2640,episodes < -2 % ex-UAI,29.0000,17.0000,21.0000,24.0000,1.0000
+750,r2base + ctrl-live,fill,0.2640,"ten worst episodes, loss pp",67.9491,68.9128,79.7230,90.3431,0.0360
+750,r2base + ctrl-live,fill,0.2640,"ten worst episodes, loss pp ex-UAI",65.5783,49.7498,58.0438,65.6528,0.9480
+750,r2base + ctrl-live,fill,0.2640,ex-UAI money $,2268.3938,2177.9881,2647.8067,3161.2377,0.9150
+750,r2base + ctrl-live,fill,0.2640,book dd % of book capital,15.6312,18.4407,27.8848,38.5141,0.0090
+750,r2base + stk-stopcap2,episode,0.2640,largest dd %,13.8823,17.0603,39.7082,43.1881,0.0080
+750,r2base + stk-stopcap2,episode,0.2640,largest dd % ex-UAI,13.8823,13.1229,20.6432,29.0475,0.0900
+750,r2base + stk-stopcap2,episode,0.2640,episodes < -2 %,50.0000,19.0000,24.0000,28.0000,1.0000
+750,r2base + stk-stopcap2,episode,0.2640,episodes < -2 % ex-UAI,48.0000,17.0000,21.0000,25.0000,1.0000
+750,r2base + stk-stopcap2,episode,0.2640,"ten worst episodes, loss pp",33.5710,64.9677,90.9948,103.8640,0.0000
+750,r2base + stk-stopcap2,episode,0.2640,"ten worst episodes, loss pp ex-UAI",33.5710,51.3463,66.1755,73.8931,0.0000
+750,r2base + stk-stopcap2,episode,0.2640,ex-UAI money $,772.0534,1839.9782,2637.0041,3606.2053,1.0000
+750,r2base + stk-stopcap2,episode,0.2640,book dd % of book capital,21.1121,12.5300,29.0889,39.5813,0.2340
+750,r2base + stk-stopcap2,fill,0.2640,largest dd %,13.8823,23.5527,31.1851,38.3134,0.0000
+750,r2base + stk-stopcap2,fill,0.2640,largest dd % ex-UAI,13.8823,12.6827,18.2962,24.5211,0.1160
+750,r2base + stk-stopcap2,fill,0.2640,episodes < -2 %,50.0000,20.0000,24.0000,27.0000,1.0000
+750,r2base + stk-stopcap2,fill,0.2640,episodes < -2 % ex-UAI,48.0000,17.0000,21.0000,24.0000,1.0000
+750,r2base + stk-stopcap2,fill,0.2640,"ten worst episodes, loss pp",33.5710,68.9128,79.7230,90.3431,0.0000
+750,r2base + stk-stopcap2,fill,0.2640,"ten worst episodes, loss pp ex-UAI",33.5710,49.7498,58.0438,65.6528,0.0000
+750,r2base + stk-stopcap2,fill,0.2640,ex-UAI money $,772.0534,2177.9881,2647.8067,3161.2377,1.0000
+750,r2base + stk-stopcap2,fill,0.2640,book dd % of book capital,21.1121,18.4407,27.8848,38.5141,0.1100
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,largest dd %,7.7021,17.0603,39.7082,43.1881,0.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,largest dd % ex-UAI,7.7021,13.1229,20.6432,29.0475,0.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,episodes < -2 %,42.0000,19.0000,24.0000,28.0000,1.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,episodes < -2 % ex-UAI,40.0000,17.0000,21.0000,25.0000,1.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,"ten worst episodes, loss pp",30.6884,64.9677,90.9948,103.8640,0.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,"ten worst episodes, loss pp ex-UAI",30.6884,51.3463,66.1755,73.8931,0.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,ex-UAI money $,1149.0968,1839.9782,2637.0041,3606.2053,1.0000
+750,r2base + tog-stopcap2+takepx2,episode,0.2640,book dd % of book capital,19.5292,12.5300,29.0889,39.5813,0.2150
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,largest dd %,7.7021,23.5527,31.1851,38.3134,0.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,largest dd % ex-UAI,7.7021,12.6827,18.2962,24.5211,0.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,episodes < -2 %,42.0000,20.0000,24.0000,27.0000,1.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,episodes < -2 % ex-UAI,40.0000,17.0000,21.0000,24.0000,1.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,"ten worst episodes, loss pp",30.6884,68.9128,79.7230,90.3431,0.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,"ten worst episodes, loss pp ex-UAI",30.6884,49.7498,58.0438,65.6528,0.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,ex-UAI money $,1149.0968,2177.9881,2647.8067,3161.2377,1.0000
+750,r2base + tog-stopcap2+takepx2,fill,0.2640,book dd % of book capital,19.5292,18.4407,27.8848,38.5141,0.0700

@@ -24,8 +24,9 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wick_e1_metrics import coin_metrics, POS, MS0, MS1, DAY, GMT4
 
-RUND, ROOT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-os.makedirs(OUT, exist_ok=True)
+RUND, ROOT, OUT = (sys.argv[1:4] + ["", "", ""])[:3]            # importing the module (TK-1125 P4 reuses Ref / null_draws / per_coin_table) needs no arguments
+if OUT:
+    os.makedirs(OUT, exist_ok=True)
 PH = tuple(int(x) for x in os.environ.get("P1_PHASES", "0,250,500,750").split(","))        # all four; fewer only to test the script
 UAI = "UAIUSDT"
 HEAVY6 = ("AGTUSDT", "AINUSDT", "BULLAUSDT", "UAIUSDT", "QUSDT", "SIRENUSDT")
