@@ -385,9 +385,9 @@ pub fn rank(a: &RankArgs) -> Result<()> {
             let _ = write!(md, " {} |", f1(*v));
         }
         let mw = g.money_own.iter().copied().fold(f64::MAX, f64::min);
-        let _ = write!(
+        let _ = writeln!(
             md,
-            " {} / {} | {} / {} |\n",
+            " {} / {} | {} / {} |",
             f1(g.money_own[0]),
             f1(mw),
             opt(r_all[i]),

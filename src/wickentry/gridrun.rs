@@ -4,6 +4,7 @@
 //! the 3 best cells re-run with the gate INSIDE the engine). Here the window's tape is decoded once per window and the 1-s filter, the arming mask, the burst features and the shares are built once per phase; then
 //!   * 17 floor-only passes (`Gate::None`: 16 of the grid + the E1 base W10 / p15) are walked; every flag cell is the fills of its pass that satisfy the gate's flag (`depth_v <= v + 1e-12`, `share >= th - 1e-12`);
 //!   * 128 RUN cells (floor and gate inside the engine) are walked, each with its own one-price ledger carried across the coin's windows.
+//!
 //! The 1-s closes of the window are built once and every cell adds its fills' marks to its coin series (`marks`); the realised metrics and the drawdowns are written per (phase, cell, coin).
 //! Cells are named as the stored R2 tables name them (`grid W60 f2 a0.33@5/30`, `grid RUN W60-f2-a0.33@5/30`). Month cut as the stored tables: a fill counts when its ENTRY lies in `[MS0, MS1)`.
 
