@@ -2,9 +2,10 @@
 //! Both split the coins over `threads` OS threads (a coin is the unit: its series of marks lives in one thread). The rows of the output are sorted by (cell, coin, D, ie): the run is deterministic whatever the thread count.
 
 use super::cache::{self, WinCache};
+use super::coin::{read_coin_cells, read_watch_q24, CoinGate, CoinPolicy};
 use super::io::{read_cells, read_fills, write_f64, Cell, FillRow, FillsFile};
 use super::kernel::{
-    centre_tau, deepest_rung, grid_filter, stack_walk_off, tick_round, Fill, Window, P_OFFD, STEP,
+    centre_tau, deepest_rung, grid_filter, stack_walk_gate, tick_round, Fill, Window, P_OFFD, STEP,
 };
 use super::mtm::mtm_add;
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
@@ -266,9 +267,13 @@ pub struct WalkOut {
     pub rows: Vec<Vec<f64>>,
     /// cell, coin, dd_mtm_usd, dd_real_usd, float_min_usd, n_marks, n_fills
     pub m: Vec<Vec<f64>>,
+    /// the coin gates' report rows (`coin::CoinGate::report`); empty when no cell has a gate
+    pub gate: Vec<Vec<f64>>,
+    /// the coin gates' refusal blocks: cell, coin, kind, start ms, length ms (`coin::CoinGate::blocks`)
+    pub blocks: Vec<Vec<f64>>,
 }
 
-/// Walk the cells over the cached windows of one coin.
+/// Walk the cells over the cached windows of one coin (no coin gate).
 pub(super) fn walk_coin(
     coin: u32,
     preps: &[Prep],
@@ -280,11 +285,48 @@ pub(super) fn walk_coin(
     ser_u: &mut [f64],
     ser_s: &mut [f64],
 ) -> WalkOut {
+    walk_coin_gate(
+        coin,
+        preps,
+        cells,
+        &[],
+        None,
+        cap,
+        ms0,
+        off,
+        ns_series,
+        ser_u,
+        ser_s,
+    )
+}
+
+/// `walk_coin` with the coin levers: `pols[i]` = the gate of cell `i` (`None` / missing = none), `q24` = the coin's trailing 24-h quote volume table.
+pub(super) fn walk_coin_gate(
+    coin: u32,
+    preps: &[Prep],
+    cells: &[Cell],
+    pols: &[Option<CoinPolicy>],
+    q24: Option<&[f64]>,
+    cap: f64,
+    ms0: f64,
+    off: i64,
+    ns_series: usize,
+    ser_u: &mut [f64],
+    ser_s: &mut [f64],
+) -> WalkOut {
     let mut out = WalkOut {
         rows: Vec::new(),
         m: Vec::new(),
+        gate: Vec::new(),
+        blocks: Vec::new(),
     };
     for (ci, cell) in cells.iter().enumerate() {
+        // the coin gate of this cell, carried across the coin's windows
+        let mut gate = pols
+            .get(ci)
+            .copied()
+            .flatten()
+            .map(|p| CoinGate::new(p, cap, q24));
         let (mut lo, mut hi) = (usize::MAX, 0usize);
         let (mut nmarks, mut nfill) = (0usize, 0usize);
         let offd = cell.par[P_OFFD];
@@ -327,7 +369,7 @@ pub(super) fn walk_coin(
                 Vec::new()
             };
             let mut new_off = Vec::new();
-            stack_walk_off(
+            stack_walk_gate(
                 &win,
                 &pr.fills,
                 natf,
@@ -336,6 +378,7 @@ pub(super) fn walk_coin(
                 Some(&pr.rg),
                 &tin,
                 &mut new_off,
+                gate.as_mut(),
                 &mut x,
             );
             if offd > 0.0 {
@@ -345,7 +388,7 @@ pub(super) fn walk_coin(
             // a fill that the ladder-off time drops never happens (its row starts with -1): it is no row of the cell
             let dropped = |r: &[f64; 8]| r[0] < 0.0;
             let kept: (Vec<Fill>, Vec<[f64; 8]>);
-            let (kf, kx): (&[Fill], &[[f64; 8]]) = if offd == 0.0 {
+            let (kf, kx): (&[Fill], &[[f64; 8]]) = if offd == 0.0 && gate.is_none() {
                 (&pr.fills, &x)
             } else {
                 kept = pr
@@ -407,6 +450,18 @@ pub(super) fn walk_coin(
                 z.fill(0.0);
             }
         }
+        if let Some(g) = gate.as_mut() {
+            out.gate.push(g.report(ci, coin));
+            for (kind, start, len) in g.blocks() {
+                out.blocks.push(vec![
+                    f64_from_usize(ci),
+                    f64::from(coin),
+                    f64::from(kind),
+                    f64_from_i64(start),
+                    f64_from_i64(len),
+                ]);
+            }
+        }
         out.m.push(vec![
             f64_from_usize(ci),
             f64::from(coin),
@@ -420,32 +475,57 @@ pub(super) fn walk_coin(
     out
 }
 
-/// Walk all cells over the cached windows of a fills file; write `rows.f64`, `m.f64`, `cells.txt` to `out_dir`.
+/// The coin levers of a walk (`coin.rs`): both `None` = the walker as it was.
+#[derive(Default)]
+pub struct CoinOpts<'a> {
+    /// `--coin-cells`: the gated cells by name (`coin::read_coin_cells`).
+    pub cells: Option<&'a Path>,
+    /// `--watch`: an `alpha-wickfit watch` directory (`syms.txt`, `q24.f64`), needed by a cell with `floor_q24` > 0.
+    pub watch: Option<&'a Path>,
+}
+
+/// Walk all cells over the cached windows of the fills files; write `rows.f64`, `m.f64`, `cells.txt` to `out_dir` (ONE fills file) or to `out_dir/<file stem>/` (several: the cache and the cells are read once and
+/// every file is walked over the same resident windows; every window of every file must be in the cache, and no fill may sit before the cached tail of its window: a fills file whose windows are a subset of the
+/// cache's, with first fills not earlier, such as an entry variant of the same base and phase with a cap, a re-entry or a narrower arm).
+/// A cell named in `--coin-cells` is gated (`coin.rs`): its walk adds `gate.f64` and `blocks.f64` to the file's output; no gate = the walker as it was.
 pub fn walk(
-    fills: &Path,
+    fills: &[PathBuf],
     cache_path: &Path,
     cells_path: &Path,
     out_dir: &Path,
     threads: usize,
     only: &[String],
     only_cells: &[String],
+    lev: &CoinOpts,
 ) -> Result<()> {
+    if fills.is_empty() {
+        bail!("no fills file");
+    }
     let t0 = Instant::now();
-    let ff = read_fills(fills)?;
-    let mut cells = read_cells(cells_path)?;
+    let all_cells = read_cells(cells_path)?;
+    let mut cells = all_cells.clone();
     if !only_cells.is_empty() {
         cells.retain(|c| only_cells.contains(&c.name));
     }
     if cells.is_empty() {
         bail!("no cells to walk");
     }
-    let lad = ff.lad()?;
-    let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let ms0 = ff.meta_f64("ms0")?;
-    let ms1 = ff.meta_f64("ms1")?;
-    let off = i64_from_f64(ff.meta_f64("off")?);
-    let ns_series =
-        usize_from_f64(((ms1 - ms0) / 1000.0).floor()) + 2 * usize::try_from(off).unwrap_or(0);
+    // the coin gates, by the index of the cell in the walked list
+    let mut policies: HashMap<String, CoinPolicy> = match lev.cells {
+        Some(p) => read_coin_cells(p)?,
+        None => HashMap::new(),
+    };
+    if let Some(bad) = policies
+        .keys()
+        .find(|n| !all_cells.iter().any(|c| &c.name == *n))
+    {
+        bail!("coin cells name {bad}, which is not a cell of the cells file");
+    }
+    policies.retain(|_, p| !p.is_off());
+    let pols: Vec<Option<CoinPolicy>> = cells
+        .iter()
+        .map(|c| policies.get(&c.name).copied())
+        .collect();
     let cw = cache::read_all(
         &mut fs::File::open(cache_path)
             .with_context(|| format!("open {}", cache_path.display()))?,
@@ -454,6 +534,56 @@ pub fn walk(
     for w in &cw {
         by_key.insert((w.coin, i64_from_f64(w.d), i64_from_f64(w.src)), w);
     }
+    let t_cache = t0.elapsed().as_secs_f64();
+    for f in fills {
+        let od = if fills.len() == 1 {
+            out_dir.to_path_buf()
+        } else {
+            out_dir.join(
+                f.file_stem()
+                    .map_or_else(|| "fills".into(), |x| x.to_string_lossy().into_owned()),
+            )
+        };
+        walk_one(
+            f,
+            &cells,
+            &pols,
+            lev,
+            &by_key,
+            cw.len(),
+            t_cache,
+            &od,
+            threads,
+            only,
+        )?;
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn walk_one(
+    fills: &Path,
+    cells: &[Cell],
+    pols: &[Option<CoinPolicy>],
+    lev: &CoinOpts,
+    by_key: &HashMap<(u32, i64, i64), &WinCache>,
+    n_cached: usize,
+    t_cache: f64,
+    out_dir: &Path,
+    threads: usize,
+    only: &[String],
+) -> Result<()> {
+    let t0 = Instant::now();
+    let ff = read_fills(fills)?;
+    let gated = pols.iter().any(Option::is_some);
+    let need_q24 = pols.iter().flatten().any(|p| p.floor_q24 > 0.0);
+    let lad = ff.lad()?;
+    let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let ms0 = ff.meta_f64("ms0")?;
+    let ms1 = ff.meta_f64("ms1")?;
+    let off = i64_from_f64(ff.meta_f64("off")?);
+    let ns_series =
+        usize_from_f64(((ms1 - ms0) / 1000.0).floor()) + 2 * usize::try_from(off).unwrap_or(0);
     let g = group(&ff);
     let mut coins: Vec<u32> = g
         .keys()
@@ -466,6 +596,18 @@ pub fn walk(
                 .map_or(0, |m| m.values().map(Vec::len).sum::<usize>()),
         )
     });
+    let q24s: HashMap<String, Vec<f64>> = if need_q24 {
+        let dir = lev.watch.ok_or_else(|| {
+            anyhow!("a coin cell has floor_q24 > 0: pass --watch <alpha-wickfit watch dir>")
+        })?;
+        let wanted: Vec<String> = coins
+            .iter()
+            .filter_map(|c| ff.syms.get(c).cloned())
+            .collect();
+        read_watch_q24(dir, &wanted)?
+    } else {
+        HashMap::new()
+    };
     let t_read = t0.elapsed().as_secs_f64();
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<WalkOut>> = Mutex::new(Vec::new());
@@ -507,8 +649,18 @@ pub fn walk(
                             .and_then(|v| v.first())
                             .and_then(|&i| ff.rows.get(i))
                             .map_or(0.0, |r| r.cap);
-                        Ok(walk_coin(
-                            coin, &preps, &cells, cap, ms0, off, ns_series, &mut ser_u, &mut ser_s,
+                        Ok(walk_coin_gate(
+                            coin,
+                            &preps,
+                            cells,
+                            pols,
+                            q24s.get(sym.as_str()).map(Vec::as_slice),
+                            cap,
+                            ms0,
+                            off,
+                            ns_series,
+                            &mut ser_u,
+                            &mut ser_s,
                         ))
                     })();
                     match r {
@@ -524,9 +676,13 @@ pub fn walk(
     }
     let mut rows = Vec::new();
     let mut m = Vec::new();
+    let mut gate_rows = Vec::new();
+    let mut block_rows = Vec::new();
     for o in results.into_inner().unwrap_or_else(|p| p.into_inner()) {
         rows.extend(o.rows);
         m.extend(o.m);
+        gate_rows.extend(o.gate);
+        block_rows.extend(o.blocks);
     }
     let cmp = |a: &Vec<f64>, b: &Vec<f64>, n: usize| {
         a.iter()
@@ -541,6 +697,12 @@ pub fn walk(
     fs::create_dir_all(out_dir)?;
     write_f64(&out_dir.join("rows.f64"), &rows)?;
     write_f64(&out_dir.join("m.f64"), &m)?;
+    if gated {
+        gate_rows.sort_by(|a, b| cmp(a, b, 2));
+        write_f64(&out_dir.join("gate.f64"), &gate_rows)?;
+        block_rows.sort_by(|a, b| cmp(a, b, 2));
+        write_f64(&out_dir.join("blocks.f64"), &block_rows)?;
+    }
     fs::write(
         out_dir.join("cells.txt"),
         cells
@@ -555,12 +717,12 @@ pub fn walk(
         "{{\"stage\":\"walk\",\"cells\":{},\"coins\":{},\"windows\":{},\"fill_rows\":{},\"threads\":{},\"read_s\":{:.2},\"walk_s\":{:.2},\"wall_s\":{:.2}}}",
         cells.len(),
         coins.len(),
-        cw.len(),
+        n_cached,
         rows.len(),
         nwork,
-        t_read,
+        t_read + t_cache,
         wall - t_read,
-        wall
+        wall + t_cache
     );
     Ok(())
 }

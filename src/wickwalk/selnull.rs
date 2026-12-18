@@ -114,7 +114,7 @@ fn cnt(n: usize) -> f64 {
 }
 
 /// The series dimensions of a fills file, as in `walk`: (`ms0`, `off`, seconds in a series).
-fn dims(ff: &FillsFile) -> Result<(f64, i64, usize)> {
+pub(super) fn dims(ff: &FillsFile) -> Result<(f64, i64, usize)> {
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
     let off = i64_from_f64(ff.meta_f64("off")?);
@@ -123,7 +123,7 @@ fn dims(ff: &FillsFile) -> Result<(f64, i64, usize)> {
 }
 
 /// Map `0..n` over `threads` OS threads (each with its own 1-s series buffers); the results come back in the order of the index, whatever the schedule.
-fn par_map<T, F>(n: usize, threads: usize, ns_series: usize, f: F) -> Vec<T>
+pub(super) fn par_map<T, F>(n: usize, threads: usize, ns_series: usize, f: F) -> Vec<T>
 where
     T: Send,
     F: Fn(usize, &mut [f64], &mut [f64]) -> T + Sync,

@@ -5,17 +5,18 @@
 //! (selector AND 1-s range >= 1.5 sigma), the second arrays at latency 4 ms and at 0, the burst features of the windows the base needs, the rung arrays of family V, then the engine. Status codes of a window (`W[:, 4]` of the
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
-use super::cell::{cell_name, parse_cell, Cell, Floor, Gate};
+use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
 use super::engine::{gen, Fill, Ledger, Params, Rej};
 use super::filter::{grid_filter, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
-    sel_mask, Burst, BurstBase, SecArrays, MAIN_SELECTOR,
+    sel_mask, Burst, BurstBase, SecArrays, Selector, MAIN_SELECTOR,
 };
 use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
 use crate::breakout::xgrid::xcols::date_of_day;
+pub use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
@@ -27,8 +28,9 @@ use std::time::Instant;
 pub const WARM: i64 = 7_200_000;
 pub const TIMEOUT: i64 = 600_000;
 pub const LAT: i64 = 4;
-pub const MS0: i64 = 1_791_936_000_000;
-pub const MS1: i64 = 1_794_614_400_000;
+/// The default month of the passes (`--month`): `[MS0, MS1)`; the month of a run is `Month` (`wickwalk::month`).
+pub const MS0: i64 = Month::DEFAULT.ms0;
+pub const MS1: i64 = Month::DEFAULT.ms1;
 pub const OFF: i64 = 172_800;
 pub const T0_MS: i64 = DAY0 * DAY_MS;
 /// The burst window of the ladder of both bases (`wick_h6.S13`: family V, W = 10 s) and the multiples of the unit.
@@ -38,32 +40,73 @@ pub const LAD: [f64; 10] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0];
 pub use super::cell::SHP;
 const GATE_SIGMA: f64 = 1.5;
 
+/// The arming window of the selector: (minutes, known wicks); the main selector is 24 h / 1 wick (`wick_p7.ARM0`). The hour rank (top 20) is the main case's in every arm.
+pub type Arm = (i64, i64);
+pub const ARM0: Arm = (1440, 1);
+
 /// One base cell of the engines.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Base {
-    /// `r3:share:cap:mode:re` (`wick_r3.py`): the gate refuses at the fill; R0's gate cell is `r3:0.33:0:1:0`
+    /// `r3:share:cap:mode:re[:armmin:armk]` (`wick_r3.py`, `wick_p7.py`): the gate refuses at the fill; R0's gate cell is `r3:0.33:0:1:0`
     R3 {
         share_min: f64,
         cap_n: i64,
         cap_mode: i64,
         reentry: bool,
+        arm: Arm,
     },
-    /// `r2:W:p15:a<th>@<q>` (`wick_r2.py`, grid clock): the gate is a mask on the armed seconds; W10s10 is `r2:10:p15:a0.33@1`
-    R2 { w: usize, q: usize, th: f64 },
+    /// `r2:W:<p15|pct>:a<th>@<q>[:cap:mode:re[:armmin:armk]]` (`wick_r2.py`, grid clock): the gate is a mask on the armed seconds; W10s10 is `r2:10:p15:a0.33@1`, the R2 base of record `r2:60:2:a0.33@0`.
+    /// The cap / re-entry tail is the R3 engine's state on the R2 rungs (TK-1125 gap 8: R3's cap on R2 and W120): the same `engine::gen`, `share_min` 0.
+    R2 {
+        w: usize,
+        q: usize,
+        th: f64,
+        floor: Floor,
+        cap_n: i64,
+        cap_mode: i64,
+        reentry: bool,
+        arm: Arm,
+    },
     /// `g2:W:floor:gate` (`wick_r2.py` cell, grid clock): W, the floor (p15 / none / % of the price) and ONE gate (none / depth `d<v>` / share `a<th>@<q>`), the gate inside the engine; the R2 grid of TK-1125 gap 7
     G2(Cell),
+}
+
+fn parse_arm(f: &[&str]) -> Result<Arm> {
+    match f {
+        [] => Ok(ARM0),
+        [m, k] => {
+            let (m, k): (i64, i64) = (m.parse()?, k.parse()?);
+            if m <= 0 || k <= 0 {
+                bail!("arm {m}:{k}: minutes and wick count must be positive");
+            }
+            Ok((m, k))
+        }
+        _ => bail!("arm: `armmin:armk` or nothing"),
+    }
 }
 
 pub fn parse_base(s: &str) -> Result<Base> {
     let f: Vec<&str> = s.split(':').collect();
     match f.as_slice() {
-        ["r3", share, cap, mode, re] => Ok(Base::R3 {
+        ["r3", share, cap, mode, re, arm @ ..] => Ok(Base::R3 {
             share_min: share.parse()?,
             cap_n: cap.parse()?,
             cap_mode: mode.parse()?,
             reentry: re.parse::<i64>()? != 0,
+            arm: parse_arm(arm)?,
         }),
-        ["r2", w, "p15", gate] => {
+        ["r2", w, floor, gate, rest @ ..] => {
+            let floor = if *floor == "p15" {
+                Floor::P15
+            } else {
+                let x: f64 = floor.parse().map_err(|_| {
+                    anyhow!("r2 floor {floor:?}: `p15` or a floor in percent of the price")
+                })?;
+                if x.is_nan() || x <= 0.0 {
+                    bail!("r2 floor {floor:?}: percent must be positive");
+                }
+                Floor::Pct(x)
+            };
             let g = gate
                 .strip_prefix('a')
                 .ok_or_else(|| anyhow!("r2 gate {gate:?}: only the approach share `a<th>@<q>` is ported"))?;
@@ -74,18 +117,55 @@ pub fn parse_base(s: &str) -> Result<Base> {
             if q >= SHP.len() {
                 bail!("r2 gate {gate:?}: q must be 0, 1 or 2");
             }
+            let (cap_n, cap_mode, reentry, arm) = match rest {
+                [] => (0, 1, false, ARM0),
+                [cap, mode, re, arm @ ..] => (
+                    cap.parse()?,
+                    mode.parse()?,
+                    re.parse::<i64>()? != 0,
+                    parse_arm(arm)?,
+                ),
+                _ => bail!("base {s:?}: after the gate `cap:mode:re[:armmin:armk]`"),
+            };
             Ok(Base::R2 {
                 w: w.parse()?,
                 q,
                 th: th.parse()?,
+                floor,
+                cap_n,
+                cap_mode,
+                reentry,
+                arm,
             })
         }
         ["g2", w, fl, g] => Ok(Base::G2(parse_cell(&format!("{w}:{fl}:{g}"))?)),
-        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re`, `r2:W:p15:a<th>@<q>` and `g2:W:floor:gate` (floor p15 | none | %, gate none | d<v> | a<th>@<q>)"),
+        _ => bail!("base {s:?}: ported cells are `r3:share:cap:mode:re[:armmin:armk]`, `r2:W:<p15|pct>:a<th>@<q>[:cap:mode:re[:armmin:armk]]` (share gate) and `g2:W:floor:gate` (floor p15 | none | %, gate none | d<v> | a<th>@<q>)"),
     }
 }
 
-/// The base name as the Python run files carry it (`base` of the npz): `r3:gate0.33-capnone-reoff`, `r2:W10-p15-a0.33@10/60`.
+fn cap_suffix(cap_n: i64, cap_mode: i64, reentry: bool) -> String {
+    let mut s = String::from("-");
+    if cap_n <= 0 {
+        s.push_str("capnone");
+    } else {
+        s.push_str(&format!("cap{cap_n}"));
+    }
+    s.push_str(if reentry { "-reon" } else { "-reoff" });
+    if cap_n > 0 && cap_mode == 0 {
+        s.push_str("-capdrop");
+    }
+    s
+}
+
+fn arm_suffix(arm: Arm) -> String {
+    if arm == ARM0 {
+        String::new()
+    } else {
+        format!("-arm{}m{}k", arm.0, arm.1)
+    }
+}
+
+/// The base name as the Python run files carry it (`base` of the npz): `r3:gate0.33-capnone-reoff`, `r2:W10-p15-a0.33@10/60`, `r2:W60-f2-a0.33@5/30` (the P7 cell names add `-arm720m1k`).
 pub fn base_name(b: &Base) -> String {
     match b {
         Base::R3 {
@@ -93,6 +173,7 @@ pub fn base_name(b: &Base) -> String {
             cap_n,
             cap_mode,
             reentry,
+            arm,
         } => {
             let mut s = String::from("r3:");
             if *share_min <= 0.0 {
@@ -100,23 +181,37 @@ pub fn base_name(b: &Base) -> String {
             } else {
                 s.push_str(&format!("gate{share_min}"));
             }
-            s.push('-');
-            if *cap_n <= 0 {
-                s.push_str("capnone");
-            } else {
-                s.push_str(&format!("cap{cap_n}"));
-            }
-            s.push_str(if *reentry { "-reon" } else { "-reoff" });
-            if *cap_n > 0 && *cap_mode == 0 {
-                s.push_str("-capdrop");
-            }
+            s.push_str(&cap_suffix(*cap_n, *cap_mode, *reentry));
+            s.push_str(&arm_suffix(*arm));
             s
         }
-        Base::R2 { w, q, th } => {
+        Base::R2 {
+            w,
+            q,
+            th,
+            floor,
+            cap_n,
+            cap_mode,
+            reentry,
+            arm,
+        } => {
+            let fl = floor_name(*floor);
             let (sa, sb) = SHP.get(*q).copied().unwrap_or((0, 0));
-            format!("r2:W{w}-p15-a{th}@{sa}/{sb}")
+            let mut s = format!("r2:W{w}-{fl}-a{th}@{sa}/{sb}");
+            if *cap_n > 0 || *reentry {
+                s.push_str(&cap_suffix(*cap_n, *cap_mode, *reentry));
+            }
+            s.push_str(&arm_suffix(*arm));
+            s
         }
         Base::G2(c) => format!("r2:{}", cell_name(c)),
+    }
+}
+
+fn arm_of(b: &Base) -> Arm {
+    match b {
+        Base::R3 { arm, .. } | Base::R2 { arm, .. } => *arm,
+        Base::G2(_) => ARM0,
     }
 }
 
@@ -207,19 +302,49 @@ impl FeatCache<'_> {
     }
 }
 
-/// The arrays of one (window, phase) that every configuration of the phase shares: the 1-s filter (`y`, centre `c`, sigma `sg`), the arming mask, the second arrays at latency 4 ms, the burst base.
+/// The arrays of one (window, phase) that every configuration of the phase shares: the 1-s filter (`y`, centre `c`, sigma `sg`), one arming mask per arm asked (`acts[i]` of `arms[i]`), the second arrays at latency 4 ms, the burst base.
 pub struct PhaseArrays {
     pub w0: i64,
     pub y: Vec<f64>,
     pub c: Vec<f64>,
     pub sg: Vec<f64>,
-    pub act: Vec<bool>,
-    pub n_act: usize,
+    /// the arming mask of each arm asked, in the order of the arms
+    pub acts: Vec<Vec<bool>>,
+    pub n_acts: Vec<usize>,
+    /// the union of the masks when more than one arm was asked (the burst features are read at its seconds)
+    act_union: Option<Vec<bool>>,
     pub s4: SecArrays,
     pub bb: BurstBase,
 }
 
-/// The shared arrays of a window at a phase (`wick_p5.coin_job`'s steps up to the arming mask).
+impl PhaseArrays {
+    /// The seconds at which any asked arm is armed: the one mask of a single arm, else the union.
+    pub fn act_u(&self) -> &[bool] {
+        match (&self.act_union, self.acts.first()) {
+            (Some(u), _) => u,
+            (None, Some(a)) => a,
+            (None, None) => &[],
+        }
+    }
+}
+
+/// The distinct arms of the configurations `idx`, in the order of first use.
+pub fn arms_of(cfgs: &[Config], idx: &[usize]) -> Vec<Arm> {
+    let mut arms: Vec<Arm> = Vec::new();
+    for &ci in idx {
+        let Some(cfg) = cfgs.get(ci) else {
+            continue;
+        };
+        let a = arm_of(&cfg.base);
+        if !arms.contains(&a) {
+            arms.push(a);
+        }
+    }
+    arms
+}
+
+/// The shared arrays of a window at a phase (`wick_p5.coin_job`'s steps up to the arming mask); one mask per arm of `arms` (the main selector with the window and the wick count of the arm, `wick_p7.py`).
+#[allow(clippy::too_many_arguments)]
 pub fn phase_arrays(
     tw: &TapeWin,
     d: i64,
@@ -227,6 +352,7 @@ pub fn phase_arrays(
     tk: &[i64],
     rank: &[i16],
     phase: i64,
+    arms: &[Arm],
     prof: &mut Prof,
 ) -> PhaseArrays {
     let t = tw.t.as_slice();
@@ -241,12 +367,35 @@ pub fn phase_arrays(
     let ns1 = c.len();
     let lo = grid_left(w0, d, ns1);
     let hi = grid_right(w0, wend, ns1);
-    let sel = sel_mask(&MAIN_SELECTOR, w0, lo, hi, ns1, tk, rank, T0_MS);
     let s0 = second_arrays(t, p, w0, 0, ns1);
     let r1 = move_r1(&s0, ns1);
     let bb = burst_base(&s0, ns1);
-    let act = gate_mask(&sel, &r1, &sg, GATE_SIGMA);
-    let n_act = act.iter().filter(|x| **x).count();
+    let acts: Vec<Vec<bool>> = arms
+        .iter()
+        .map(|&(am, ak)| {
+            let sl = Selector {
+                n: MAIN_SELECTOR.n,
+                k: ak,
+                w_ms: am * 60_000,
+            };
+            let sel = sel_mask(&sl, w0, lo, hi, ns1, tk, rank, T0_MS);
+            gate_mask(&sel, &r1, &sg, GATE_SIGMA)
+        })
+        .collect();
+    let n_acts: Vec<usize> = acts
+        .iter()
+        .map(|a| a.iter().filter(|x| **x).count())
+        .collect();
+    // the burst features are read at the seconds of the UNION of the masks
+    let act_union = if acts.len() == 1 {
+        None
+    } else {
+        Some(
+            (0..ns1)
+                .map(|s| acts.iter().any(|a| a.get(s).copied().unwrap_or(false)))
+                .collect(),
+        )
+    };
     let s4 = second_arrays(t, p, w0, LAT, ns1);
     prof.arrays += t_a.elapsed().as_secs_f64();
     PhaseArrays {
@@ -254,8 +403,9 @@ pub fn phase_arrays(
         y,
         c,
         sg,
-        act,
-        n_act,
+        acts,
+        n_acts,
+        act_union,
         s4,
         bb,
     }
@@ -293,14 +443,13 @@ pub fn run_phase(
 ) -> Vec<(usize, WinOut)> {
     let t = tw.t.as_slice();
     let p = tw.p.as_slice();
-    let pa = phase_arrays(tw, d, wend, tk, rank, phase, prof);
-    let (w0, y, c, sg, act, n_act, s4, bb) = (
-        pa.w0, &pa.y, &pa.c, &pa.sg, &pa.act, pa.n_act, &pa.s4, &pa.bb,
-    );
+    let arms = arms_of(cfgs, idx);
+    let pa = phase_arrays(tw, d, wend, tk, rank, phase, &arms, prof);
+    let (w0, y, c, sg, s4, bb) = (pa.w0, &pa.y, &pa.c, &pa.sg, &pa.s4, &pa.bb);
     let mut fc = FeatCache {
         bb,
         y,
-        act,
+        act: pa.act_u(),
         got: Vec::new(),
     };
     let mut res = Vec::with_capacity(idx.len());
@@ -311,6 +460,14 @@ pub fn run_phase(
             continue;
         };
         let base = &cfg.base;
+        let Some(ai) = arms.iter().position(|a| *a == arm_of(base)) else {
+            res.push((ci, blank(6)));
+            continue;
+        };
+        let (Some(act), Some(&n_act)) = (pa.acts.get(ai), pa.n_acts.get(ai)) else {
+            res.push((ci, blank(6)));
+            continue;
+        };
         if n_act == 0 {
             let mut o = blank(5);
             o.n_act = 0;
@@ -319,7 +476,7 @@ pub fn run_phase(
         }
         let (act_c, rw, share_w): (Vec<bool>, usize, (usize, usize)) = match base {
             Base::R3 { .. } => (act.clone(), RUNG_W, SHP[1]),
-            Base::R2 { w, q, th } => {
+            Base::R2 { w, q, th, .. } => {
                 let Some(&(a_, b_)) = SHP.get(*q) else {
                     res.push((ci, blank(6)));
                     continue;
@@ -378,25 +535,27 @@ pub fn run_phase(
             continue;
         };
         let (r10, r60) = (&f10.r, &f60.r);
-        // the floor and the depth gate of the cell: p15 = the coin's own floor in sigma, a floor in % of the price = `pct / 100 x centre` as the sigma array with the factor 1 (`wick_r2.grid_job`)
-        let gs_pct: Vec<f64>;
-        let (dfloor, gs_s, dmaxv): (f64, &[f64], f64) = match base {
-            Base::G2(cell) => {
-                let dmaxv = if let Gate::Depth(v) = cell.gate {
+        // the floor and the depth gate of the cell: p15 = the coin's own floor in sigma, a floor in % of the price = `pct / 100 x centre` as the sigma array with the factor 1 (`wick_r2.grid_job`, `wick_r2.py`)
+        let (floor, dmaxv) = match base {
+            Base::G2(cell) => (
+                cell.floor,
+                if let Gate::Depth(v) = cell.gate {
                     v
                 } else {
                     0.0
-                };
-                match cell.floor {
-                    Floor::P15 => (dfl, sg.as_slice(), dmaxv),
-                    Floor::None => (0.0, sg.as_slice(), dmaxv),
-                    Floor::Pct(f) => {
-                        gs_pct = c.iter().map(|x| f / 100.0 * x).collect();
-                        (1.0, gs_pct.as_slice(), dmaxv)
-                    }
-                }
+                },
+            ),
+            Base::R2 { floor, .. } => (*floor, 0.0),
+            Base::R3 { .. } => (Floor::P15, 0.0),
+        };
+        let gs_pct: Vec<f64>;
+        let (dfloor, gs_s): (f64, &[f64]) = match floor {
+            Floor::P15 => (dfl, sg.as_slice()),
+            Floor::None => (0.0, sg.as_slice()),
+            Floor::Pct(f) => {
+                gs_pct = c.iter().map(|x| f / 100.0 * x).collect();
+                (1.0, gs_pct.as_slice())
             }
-            _ => (dfl, sg.as_slice(), 0.0),
         };
         let sc = Scan {
             t,
@@ -423,6 +582,7 @@ pub fn run_phase(
                 cap_n,
                 cap_mode,
                 reentry,
+                ..
             } => Params {
                 share_min: *share_min,
                 r10,
@@ -432,7 +592,21 @@ pub fn run_phase(
                 reentry: *reentry,
                 lad: &LAD,
             },
-            Base::R2 { .. } | Base::G2(_) => Params {
+            Base::R2 {
+                cap_n,
+                cap_mode,
+                reentry,
+                ..
+            } => Params {
+                share_min: 0.0,
+                r10,
+                r60,
+                cap_n: *cap_n,
+                cap_mode: *cap_mode,
+                reentry: *reentry,
+                lad: &LAD,
+            },
+            Base::G2(_) => Params {
                 share_min: 0.0,
                 r10,
                 r60,
@@ -621,6 +795,7 @@ pub fn run(
     threads: usize,
     only: &[String],
     caps_csv: Option<&Path>,
+    month: Month,
 ) -> Result<()> {
     let t0 = Instant::now();
     let coins = read_ctx(ctx_dir, only)?;
@@ -739,8 +914,8 @@ pub fn run(
             &out_dir.join(format!("fills-{tag}.tsv")),
             &Meta {
                 phase: cfg.phase,
-                ms0: MS0,
-                ms1: MS1,
+                ms0: month.ms0,
+                ms1: month.ms1,
                 off: OFF,
                 lad: &LAD,
                 base: &name,

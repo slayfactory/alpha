@@ -1,16 +1,19 @@
 //! TK-1125: the entry engines of the wick research (`alpha::wickentry`).
-//! `alpha-wickentry run --ctx DIR --out DIR [--root <tick store>] [--bases r3:0.33:0:1:0,r2:10:p15:a0.33@1] [--phases 0,250,500,750] [--threads N] [--only SYMS] [--caps CSV]`
+//! `alpha-wickentry run --ctx DIR --out DIR [--root <tick store>] [--bases r3:0.33:0:1:0,r2:10:p15:a0.33@1] [--phases 0,250,500,750] [--threads N] [--only SYMS] [--caps CSV] [--month 2026-10-14:2026-11-13]`
 //! — decode the tape of every window once and write, for every (base, phase), `fills-<engine>-ph<P>.tsv` (the walker's fills format) and `windows-<engine>-ph<P>.tsv` into the out directory.
-//! `alpha-wickentry grid --ctx DIR --out DIR [--phases 0,250,500,750] [--threads N]` — the whole R2 grid (17 floor-only passes + 128 gate-inside runs = 273 cells) at every phase in one pass over each window's tape: `percoin-ph<P>.tsv`, `cells.tsv`.
+//! `alpha-wickentry grid --ctx DIR --out DIR [--phases 0,250,500,750] [--threads N] [--month FIRST:LAST]` — the whole R2 grid (17 floor-only passes + 128 gate-inside runs = 273 cells) at every phase in one pass over each window's tape: `percoin-ph<P>.tsv`, `cells.tsv`.
 //! `alpha-wickentry rank --grid DIR --caps base-per-coin.csv --out DIR [--stored per-coin-all-cells-final.csv] [--choice NAME]` — the tables by cell and phase, the rank by the worst phase, the equality of phase +0 with the stored tables.
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::run::{default_root, parse_base, run};
+use alpha::wickentry::run::{default_root, parse_base, run, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
+
+/// The month of every pass before the second one (`Month::DEFAULT`).
+const MONTH_DEFAULT: &str = "2026-10-14:2026-11-13";
 
 #[derive(Parser)]
 #[command(name = "alpha-wickentry", about = "TK-1125: the wick entry engines")]
@@ -44,6 +47,9 @@ enum Cmd {
         /// the coins' capital in $ (csv: coin, capital) for the `cap` column of the fills file
         #[arg(long)]
         caps: Option<PathBuf>,
+        /// the month of the pass, FIRST:LAST (UTC days, both inclusive): the series of the walker, the `#meta` of the fills files
+        #[arg(long, default_value = MONTH_DEFAULT, value_parser = Month::parse)]
+        month: Month,
     },
     /// the R2 grid at every phase: per-coin money, drawdown and 1-s marks of 273 cells
     Grid {
@@ -59,6 +65,9 @@ enum Cmd {
         threads: usize,
         #[arg(long, value_delimiter = ',')]
         only: Vec<String>,
+        /// the month of the pass, FIRST:LAST (UTC days, both inclusive): a fill counts when its entry lies in it
+        #[arg(long, default_value = MONTH_DEFAULT, value_parser = Month::parse)]
+        month: Month,
     },
     /// the tables of a grid run: by cell and phase, rank by the worst phase, equality of phase +0 with the stored tables
     Rank {
@@ -92,6 +101,7 @@ fn main() -> Result<()> {
             threads,
             only,
             caps,
+            month,
         } => {
             let bs = bases
                 .iter()
@@ -106,6 +116,7 @@ fn main() -> Result<()> {
                 threads,
                 &only,
                 caps.as_deref(),
+                month,
             )
         }
         Cmd::Grid {
@@ -115,6 +126,7 @@ fn main() -> Result<()> {
             phases,
             threads,
             only,
+            month,
         } => run_grid(
             &ctx,
             &out,
@@ -122,6 +134,7 @@ fn main() -> Result<()> {
             &phases,
             threads,
             &only,
+            month,
         ),
         Cmd::Rank {
             grid,

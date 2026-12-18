@@ -1,0 +1,9 @@
+{"part": "coin-r3-ph0", "S_rows": 1335, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 72, "Q2_coins_refusing": 18, "Q2_coins_all_refused": 8}
+{"part": "coin-r2-ph0", "S_rows": 1497, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 83, "Q2_coins_refusing": 20, "Q2_coins_all_refused": 8}
+{"part": "coin-r3-ph250", "S_rows": 1420, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 80, "Q2_coins_refusing": 19, "Q2_coins_all_refused": 7}
+{"part": "coin-r2-ph250", "S_rows": 1573, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 91, "Q2_coins_refusing": 21, "Q2_coins_all_refused": 7}
+{"part": "coin-r3-ph500", "S_rows": 1432, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 89, "Q2_coins_refusing": 18, "Q2_coins_all_refused": 6}
+{"part": "coin-r2-ph500", "S_rows": 1584, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 95, "Q2_coins_refusing": 19, "Q2_coins_all_refused": 6}
+{"part": "coin-r3-ph750", "S_rows": 1411, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 81, "Q2_coins_refusing": 19, "Q2_coins_all_refused": 7}
+{"part": "coin-r2-ph750", "S_rows": 1553, "Q1_fills_refused": 0, "Q1_coins_refusing": 0, "Q1_coins_all_refused": 0, "Q2_fills_refused": 85, "Q2_coins_refusing": 20, "Q2_coins_all_refused": 7}
+{"total": {"Q1": 0, "Q2": 676, "S_rows": 11805, "input": 0}, "Q1_share_of_S_rows": 0.0, "Q2_share_of_S_rows": 0.057263871240999575}

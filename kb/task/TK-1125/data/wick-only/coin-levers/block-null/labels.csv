@@ -1,0 +1,13 @@
+cell,label,A,A_all,A_xp,carriers,carrier_coins,risers,n_fall,n_rise,sign_p,dd_below,dd_above,no_reach_parts,top_coin,top_share,below_null_parts,size_unmatched_parts,q_c,q_status,family_sum,money_ex_min_pct,money_ex_max_pct,money_all_min_pct,money_all_max_pct,refused_pause,refused_bar,refused_a2,refused_natr,s_fills,null_refused_p50_sum
+L1,not shown,2,2,3,0,,0,1,0,1.0000,3,4,1,IDOLUSDT,0.392,0,0,0.0000,read,0.2710,80.4,94.5,78.1,95.0,1013,0,0,0,11805,1049
+L2,cuts by cost,0,0,0,0,,0,3,0,0.2500,7,1,0,IDOLUSDT,0.342,0,0,0.0020,read,0.2710,61.1,81.3,58.4,79.6,3311,0,0,0,11805,2854
+L3,not shown,2,2,1,0,,0,0,0,1.0000,2,3,0,IDOLUSDT,0.284,2,0,0.0000,read,0.2710,93.5,102.1,93.6,101.8,261,0,0,0,11805,286
+L4,not shown,1,1,1,0,,0,0,0,1.0000,3,2,0,QUSDT,0.370,0,0,0.0000,read,0.2710,85.5,98.9,85.8,99.0,1106,0,0,0,11805,934
+D1,worse,3,3,2,0,,1,1,0,1.0000,3,5,0,QUSDT,0.237,2,0,0.0000,read,0.2710,89.2,103.0,87.9,102.7,190,0,0,0,11805,225
+D2,cuts by cost,3,3,2,1,PTBUSDT,0,1,0,1.0000,7,1,0,QUSDT,0.315,0,0,0.1190,read,0.2710,77.4,103.8,69.3,103.4,871,0,0,0,11805,761
+D3,not shown,4,4,2,1,PTBUSDT,0,1,0,1.0000,4,4,0,QUSDT,0.398,4,0,0.0000,read,0.2710,94.8,104.8,94.7,104.8,88,0,0,0,11805,77
+D4,one coin,5,5,4,1,PTBUSDT,0,1,0,1.0000,5,2,0,QUSDT,0.586,0,2,0.0050,read; lower bound,0.2710,87.6,104.4,86.2,98.4,449,0,0,0,11805,362
+B1,cuts by cost,4,4,3,2,LYNUSDT+PTBUSDT,0,2,0,0.5000,6,0,2,QUSDT,0.334,0,0,0.0450,read,0.2710,88.5,110.4,84.5,110.3,0,695,0,0,11805,804
+B2,not shown,2,2,0,0,,0,1,0,1.0000,4,0,2,PTBUSDT,0.338,0,0,0.0000,read,0.2710,85.1,109.6,85.5,109.5,0,299,0,0,11805,413
+Q1,does not reach,0,0,0,0,,0,0,0,1.0000,0,0,8,1000RATSUSDT,0.000,0,0,0.0000,read,0.2710,100.0,100.0,100.0,100.0,0,0,0,0,11805,0
+Q2,not shown,4,4,0,8,4USDT+CROSSUSDT+HANAUSDT+PTBUSDT+TAGUSDT+THEUSDT+TOWNSUSDT+XPINUSDT,0,8,0,0.0078,4,0,3,THEUSDT,0.247,0,8,0.0000,not read (charged 0.05),0.2710,93.4,99.3,93.5,99.3,0,0,676,0,11805,116

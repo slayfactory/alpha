@@ -6,12 +6,12 @@
 //! * `--walk DIR --fills F.tsv` (`read_walk`): the output of `alpha-wick walk` (`rows.f64` 13 columns: cell, coin, D, src, ie, exit index, t_out, p_out, how, net_bps, mfe_bps, mae_bps, cut; `m.f64`; `cells.txt`) joined with the walker's input
 //!   `F.tsv` (the entry time `t_in`, the side `sd`, the symbol and the capital `cap` of the stored fill with the same `coin D src ie`).
 //!
-//! A fill counts in the month by its UTC entry date, `MS0 <= t_in < MS1` (the Python frame's filter); the rows keep the stored order (the stable sorts of the Python pass depend on it).
+//! A fill counts in the month (`--month`, `Run::month`) by its UTC entry date, `ms0 <= t_in < ms1` (the Python frame's filter); the rows keep the stored order (the stable sorts of the Python pass depend on it).
 //! Jobs file (`--jobs`): `phase cell ref excl qkind qcell modes` per line (tab separated, a header line), see `run.rs`.
 
 use super::metrics::Fill;
 use super::nullstat::{CoinTable, Mode};
-use super::{MS0, MS1};
+use super::Month;
 use crate::wickwalk::num::{u32_from_f64, usize_from_f64};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
@@ -26,6 +26,8 @@ pub struct Run {
     /// per cell: coin id -> (dd_mtm_usd, dd_real_usd, float_min_usd)
     pub mtm: Vec<HashMap<u32, [f64; 3]>>,
     pub coins: CoinTable,
+    /// the month whose fills the run holds (`--month`)
+    pub month: Month,
 }
 
 impl Run {
@@ -36,19 +38,23 @@ impl Run {
             .ok_or_else(|| anyhow!("no cell {name:?} in the run"))
     }
 
-    fn new(cells: Vec<String>, coins: CoinTable) -> Run {
+    fn new(cells: Vec<String>, coins: CoinTable, month: Month) -> Run {
         let n = cells.len();
         Run {
             cells,
             fills: vec![Vec::new(); n],
             mtm: vec![HashMap::new(); n],
             coins,
+            month,
         }
     }
 
     /// Append the cells `take` (indices into `other.cells`) of another run as `prefix + name`.
     /// The coins are matched by symbol: a symbol this run does not know is added with its capital, a known one must have the same capital (the nulls use ONE capital per coin).
     pub fn absorb(&mut self, other: &Run, take: &[usize], prefix: &str) -> Result<()> {
+        if self.month != other.month {
+            bail!("the runs hold different months");
+        }
         let mut by_sym: HashMap<String, u32> = HashMap::new();
         for (i, s) in self.coins.sym.iter().enumerate() {
             if !s.is_empty() {
@@ -109,7 +115,7 @@ impl Run {
 
 /// `--walks MANIFEST`: one walker output per line, `prefix<TAB>walk dir<TAB>fills tsv` (blank lines and `#` lines skipped); every cell of a walk enters the run as `prefix + cell`,
 /// so the 8 base-phases of one table are one resident run and one null pass.
-pub fn read_walks(manifest: &Path) -> Result<Run> {
+pub fn read_walks(manifest: &Path, month: Month) -> Result<Run> {
     let t = fs::read_to_string(manifest).with_context(|| format!("read {}", manifest.display()))?;
     let mut run = Run::new(
         Vec::new(),
@@ -117,6 +123,7 @@ pub fn read_walks(manifest: &Path) -> Result<Run> {
             sym: Vec::new(),
             cap: Vec::new(),
         },
+        month,
     );
     for (n, ln) in t.lines().enumerate() {
         if ln.is_empty() || ln.starts_with('#') {
@@ -130,7 +137,7 @@ pub fn read_walks(manifest: &Path) -> Result<Run> {
                 n + 1
             );
         };
-        let w = read_walk(Path::new(walk_dir), Path::new(fills_tsv))?;
+        let w = read_walk(Path::new(walk_dir), Path::new(fills_tsv), month)?;
         let all: Vec<usize> = (0..w.cells.len()).collect();
         run.absorb(&w, &all, prefix)?;
     }
@@ -139,7 +146,7 @@ pub fn read_walks(manifest: &Path) -> Result<Run> {
 
 /// `--extra DIR --extra-cells a,b`: the named cells of a `--in` directory (the stored references `ph<P>|ref` of P5b) join a walk run, coins matched by symbol.
 pub fn add_extra(run: &mut Run, dir: &Path, names: &str) -> Result<()> {
-    let x = read_nullin(dir)?;
+    let x = read_nullin(dir, run.month)?;
     let take = names
         .split(',')
         .filter(|s| !s.is_empty())
@@ -216,8 +223,8 @@ fn read_coins(path: &Path) -> Result<CoinTable> {
     Ok(table_with(&rows))
 }
 
-fn in_month(t_in: f64) -> bool {
-    (MS0..MS1).contains(&t_in)
+fn in_month(t_in: f64, month: Month) -> bool {
+    (month.ms0_f()..month.ms1_f()).contains(&t_in)
 }
 
 fn read_m(run: &mut Run, path: &Path) -> Result<()> {
@@ -235,10 +242,10 @@ fn read_m(run: &mut Run, path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn read_nullin(dir: &Path) -> Result<Run> {
+pub fn read_nullin(dir: &Path, month: Month) -> Result<Run> {
     let coins = read_coins(&dir.join("coins.tsv"))?;
     let cells = read_cells(&dir.join("cells.txt"))?;
-    let mut run = Run::new(cells, coins);
+    let mut run = Run::new(cells, coins, month);
     let f = read_f64_matrix(&dir.join("fills.f64"), 11)?;
     for r in f.chunks_exact(11) {
         let [cell, coin, t_in, t_out, net, mfe, mae, sd, how, d, cut] = r else {
@@ -248,7 +255,7 @@ pub fn read_nullin(dir: &Path) -> Result<Run> {
         let Some(cell_fills) = run.fills.get_mut(cell) else {
             bail!("fills.f64: cell index {cell} outside cells.txt");
         };
-        if !in_month(*t_in) {
+        if !in_month(*t_in, month) {
             continue;
         }
         cell_fills.push(Fill {
@@ -270,7 +277,7 @@ pub fn read_nullin(dir: &Path) -> Result<Run> {
 
 type FillKey = (u32, u64, u64, u64);
 
-pub fn read_walk(dir: &Path, fills_tsv: &Path) -> Result<Run> {
+pub fn read_walk(dir: &Path, fills_tsv: &Path, month: Month) -> Result<Run> {
     let text =
         fs::read_to_string(fills_tsv).with_context(|| format!("read {}", fills_tsv.display()))?;
     let mut lines = text.lines();
@@ -328,7 +335,7 @@ pub fn read_walk(dir: &Path, fills_tsv: &Path) -> Result<Run> {
     }
     let rows: Vec<(u32, String, f64)> = coin_rows.into_iter().map(|(k, v)| (k, v.0, v.1)).collect();
     let cells = read_cells(&dir.join("cells.txt"))?;
-    let mut run = Run::new(cells, table_with(&rows));
+    let mut run = Run::new(cells, table_with(&rows), month);
     let w = read_f64_matrix(&dir.join("rows.f64"), 13)?;
     for r in w.chunks_exact(13) {
         let [cell, coin, dday, src, ie_abs, _, t_out, _, how, net, mfe, mae, cut] = r else {
@@ -346,7 +353,7 @@ pub fn read_walk(dir: &Path, fills_tsv: &Path) -> Result<Run> {
                     "walked fill (coin {coin}, D {dday}, src {src}, ie {ie_abs}) is not in the fills file"
                 )
             })?;
-        if !in_month(t_in) {
+        if !in_month(t_in, month) {
             continue;
         }
         cell_fills.push(Fill {
