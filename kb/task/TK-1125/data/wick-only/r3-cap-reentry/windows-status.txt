@@ -1,0 +1,24 @@
+nogate-capnone-reoff: windows 1822, fills 2000, refused: target guard 0, gate 0, one price 0, cap 0
+nogate-capnone-reon: windows 1822, fills 2715, refused: target guard 0, gate 0, one price 0, cap 0
+nogate-cap6-reoff: windows 1822, fills 1961, refused: target guard 0, gate 0, one price 0, cap 48
+nogate-cap6-reon: windows 1822, fills 2659, refused: target guard 0, gate 0, one price 0, cap 72
+nogate-cap4-reoff: windows 1822, fills 1871, refused: target guard 0, gate 0, one price 0, cap 212
+nogate-cap4-reon: windows 1822, fills 2527, refused: target guard 0, gate 0, one price 0, cap 283
+nogate-cap2-reoff: windows 1822, fills 1512, refused: target guard 0, gate 0, one price 0, cap 848
+nogate-cap2-reon: windows 1822, fills 1975, refused: target guard 0, gate 0, one price 0, cap 1072
+gate0.33-capnone-reoff: windows 1822, fills 1359, refused: target guard 0, gate 641, one price 0, cap 0
+gate0.33-capnone-reon: windows 1822, fills 1728, refused: target guard 0, gate 739, one price 0, cap 0
+gate0.33-cap6-reoff: windows 1822, fills 1352, refused: target guard 0, gate 642, one price 0, cap 12
+gate0.33-cap6-reon: windows 1822, fills 1718, refused: target guard 0, gate 739, one price 0, cap 15
+gate0.33-cap4-reoff: windows 1822, fills 1315, refused: target guard 0, gate 648, one price 0, cap 60
+gate0.33-cap4-reon: windows 1822, fills 1667, refused: target guard 0, gate 744, one price 0, cap 74
+gate0.33-cap2-reoff: windows 1822, fills 1099, refused: target guard 0, gate 687, one price 0, cap 315
+gate0.33-cap2-reon: windows 1822, fills 1372, refused: target guard 0, gate 779, one price 0, cap 387
+nogate-cap6-reoff-capdrop: windows 1822, fills 1960, refused: target guard 0, gate 0, one price 0, cap 40
+nogate-cap4-reoff-capdrop: windows 1822, fills 1862, refused: target guard 0, gate 0, one price 0, cap 138
+nogate-cap2-reoff-capdrop: windows 1822, fills 1460, refused: target guard 0, gate 0, one price 0, cap 540
+gate0.33-cap6-reoff-capdrop: windows 1822, fills 1352, refused: target guard 0, gate 641, one price 0, cap 7
+gate0.33-cap4-reoff-capdrop: windows 1822, fills 1313, refused: target guard 0, gate 641, one price 0, cap 46
+gate0.33-cap2-reoff-capdrop: windows 1822, fills 1084, refused: target guard 0, gate 641, one price 0, cap 275
+fills outside the month by entry instant (kept in the engine state, left out of every table): 44 over all cells; by cell index {0.0: 2, 1.0: 2, 2.0: 2, 3.0: 2, 4.0: 2, 5.0: 2, 6.0: 2, 7.0: 2, 8.0: 2, 9.0: 2, 10.0: 2, 11.0: 2, 12.0: 2, 13.0: 2, 14.0: 2, 15.0: 2, 16.0: 2, 17.0: 2, 18.0: 2, 19.0: 2, 20.0: 2, 21.0: 2}
+windows every cell skips (cfg -1): {5.0: 13}

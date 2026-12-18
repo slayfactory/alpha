@@ -128,9 +128,32 @@ export class Overlay implements ISeriesPrimitive<Time> {
     return out;
   }
 
+  /** TK-1125 R1: событийный центр (слой без секундной сетки) — ломаная через узлы: центр на печатях, обновляется на каждой печати, не слит в секунды */
+  private paintCentreEvents(c: CanvasRenderingContext2D, W: number): number {
+    const d = this.data!, k = d.ctr!, lin = this.lin(); if (!lin || !k.tt) return 0;
+    const ts = this.p!.chart.timeScale(), vr = ts.getVisibleRange();
+    const msA = vr ? (+vr.from - GMT4) * 1000 - 3000 : -Infinity, msB = vr ? (+vr.to - GMT4) * 1000 + 3000 : Infinity;
+    const xt = (ms: number) => Math.max(-60, Math.min(W + 60, lin.c0 + ((ms / 1000 + GMT4 - d.b0) / d.tfSec - 0.5) * lin.k));
+    const tt = k.tt, nk = tt.length;
+    let lo = 0, hi = nk;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (tt[mid] < msA) lo = mid + 1; else hi = mid; }
+    c.strokeStyle = d.colors.ctr; c.lineWidth = 1.8; c.lineJoin = 'round'; c.beginPath();
+    let on = false, n = 0;
+    for (let s = Math.max(0, lo - 1); s < nk; s++) {
+      const y = this.y(k.v[s]); if (y == null) { on = false; continue; }
+      const x = xt(tt[s]);
+      if (on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; }
+      n++;
+      if (tt[s] > msB) break;
+    }
+    c.stroke();
+    return n;
+  }
+
   /** TK-1125: центр Калмана движка по секундам — ступенчатая линия (уровень, решённый на секунде, держится до следующей), по непрерывному времени на любом таймфрейме; возвращает число нарисованных секунд */
   private paintCentre(c: CanvasRenderingContext2D, W: number): number {
     const d = this.data!, k = d.ctr!, lin = this.lin(); if (!lin) return 0;
+    if (k.tt) return this.paintCentreEvents(c, W);
     const ts = this.p!.chart.timeScale(), vr = ts.getVisibleRange();
     const msA = vr ? (+vr.from - GMT4) * 1000 - 3000 : -Infinity, msB = vr ? (+vr.to - GMT4) * 1000 + 3000 : Infinity;
     const xt = (ms: number) => Math.max(-60, Math.min(W + 60, lin.c0 + ((ms / 1000 + GMT4 - d.b0) / d.tfSec - 0.5) * lin.k));
@@ -144,6 +167,30 @@ export class Overlay implements ISeriesPrimitive<Time> {
       c.lineTo(xb, y); n++;
     }
     c.stroke();
+    return n;
+  }
+
+  /** TK-1125 R1: «диапазоны» слоя на событиях — лестница на каждой печати, открывшей ворота: отрезок каждого уровня от печати + задержка до конца удержания; ступень (сторона, множитель) этой сделки толще и подписана, лестница сделки ярче */
+  private paintPlacements(c: CanvasRenderingContext2D, W: number): number {
+    const d = this.data!, b = d.bd!, lin = this.lin(); if (!lin || !b.pt || !b.lv || !b.nr) return 0;
+    const ts = this.p!.chart.timeScale(), vr = ts.getVisibleRange(), col = d.colors;
+    const msA = vr ? (+vr.from - GMT4) * 1000 - 3000 : -Infinity, msB = vr ? (+vr.to - GMT4) * 1000 + 3000 : Infinity;
+    const xt = (ms: number) => Math.max(-60, Math.min(W + 60, lin.c0 + ((ms / 1000 + GMT4 - d.b0) / d.tfSec - 0.5) * lin.k));
+    const nr = b.nr, nk = 2 * nr, lat = b.lat ?? 4, hd = b.hd ?? 8000;
+    let n = 0;
+    c.lineJoin = 'round';
+    for (const pass of [0, 1]) for (let p = 0; p < b.n; p++) {      // сначала чужие ступени, поверх — ступень сделки
+      const t0 = b.pt[p] + lat, t1 = t0 + hd; if (t1 < msA || t0 > msB) continue;
+      const xa = xt(t0), xb = xt(t1), mine = p === b.fp;
+      for (let key = 0; key < nk; key++) {
+        const sd = key < nr ? 1 : -1, m = b.m[key % nr], ownKey = b.fs === sd && b.fm === m;
+        if ((pass === 1) !== ownKey) continue;
+        const L = b.lv[p * nk + key], y = L === L ? this.y(L) : null; if (y == null) continue;
+        c.strokeStyle = rgba(sd > 0 ? col.buy : col.sell, ownKey && mine ? 0.95 : ownKey ? 0.75 : mine ? 0.7 : 0.4); c.lineWidth = ownKey && mine ? 2.5 : ownKey ? 1.6 : 1;
+        c.beginPath(); c.moveTo(xa, y); c.lineTo(xb, y); c.stroke(); n++;
+        if (ownKey && mine && xb > 0 && xb < W && y > 0 && y < this.H) { c.fillStyle = rgba(sd > 0 ? col.buy : col.sell, 0.95); c.font = '11px sans-serif'; c.fillText('j ' + m + ' · V₁₀', Math.max(4, xb - 74), y - 3); }
+      }
+    }
     return n;
   }
 
@@ -229,7 +276,8 @@ export class Overlay implements ISeriesPrimitive<Time> {
     const col = d.colors, inc = (m: Record<string, number>, k: string) => { m[k] = (m[k] || 0) + 1; };
     c.save(); c.beginPath(); c.rect(0, 0, L.W, L.H); c.clip();
     if (d.tick && d.book) dr.book = this.paintBook(c, L.W);      // TK-753: спред, bid/ask и точки ленты — под уровнями и заявками
-    if (d.bd && d.ctr && d.show.bd) dr.bd = this.paintBand(c, L.W);      // TK-1125: диапазоны (ступени слоя) — над лентой, под центром и заявками
+    if (d.bd && d.show.bd && d.bd.kind === 'P') dr.bd = this.paintPlacements(c, L.W);      // слой на событиях: ступени не зависят от центра и секундной сетки
+    else if (d.bd && d.ctr && d.show.bd) dr.bd = this.paintBand(c, L.W);      // TK-1125: диапазоны (ступени слоя) — над лентой, под центром и заявками
     if (d.ctr && d.show.ctr) dr.ctr = this.paintCentre(c, L.W);      // TK-1125: живой центр Калмана — над лентой, под заявками
     // уровни сетапа (под заявками)
     const labels: {y: number; x: number; text: string; color: string}[] = [];

@@ -4,22 +4,28 @@ import {decodeDiag, decodeLevels, decodeOrders, type Dg, type Lv, type Ord} from
 import {decodeBand, type Band, type BandRaw} from './bands';
 export const GMT4 = 4 * 3600;
 
-export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: {t0: number; u: number; c: number[]}; bd?: BandRaw};
+export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: CentreRaw; bd?: BandRaw};
 export type Bar = {time: number; open: number; high: number; low: number; close: number; q: number};          // q — оборот, $
 // nat[k] — NATR30, %, известный на минуте k (NATR30 закрытой минуты k − 1, как у движка), null — нет значения; sig — время минуты сигнала (сек, GMT+4-ось)
 // ctr — живой центр Калмана движка по секундам (TK-1125, слои wk-*): t0 — мс начала первой секунды, v[k] — центр, решённый на секунде t0 + k·1000 (действует до следующей); у остальных прогонов null
-export type Centre = {t0: number; v: Float64Array};
+// событийный центр (слой wk-r1, без секундной сетки): t — разности времён узлов в мс (первая 0, t0 — время первого узла), v[k] — центр в узле tt[k] = t0 + Σt; линия идёт через узлы, lab — подпись кнопки
+export type CentreRaw = {t0: number; u: number; c: number[]; t?: number[]; lab?: string};
+export type Centre = {t0: number; v: Float64Array; tt?: Float64Array; lab?: string};
 export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]; ctr?: Centre | null; bd?: Band | null};      // ords / lvs — заявки и уровни сетапа (TK-745)
 
 // TK-753: 1с, 10с и «тики» (тот же шаг 1 с, свечи скрыты, точки по сделкам) — из сделок ленты Binance (data/book), не из минуток
 export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['30m', '30м', 1800], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
 
 /** Центр Калмана по секундам: первое значение — целое в шагах u, дальше разности (целые); null — файл без центра. */
-export function decodeCentre(j?: {t0: number; u: number; c: number[]}): Centre | null {
+export function decodeCentre(j?: CentreRaw): Centre | null {
   if (!j || !j.c.length) return null;
   const v = new Float64Array(j.c.length); let a = 0;
   for (let k = 0; k < v.length; k++) { a += j.c[k]; v[k] = a * j.u; }
-  return {t0: j.t0, v};
+  if (!j.t) return {t0: j.t0, v};
+  if (j.t.length !== v.length) return null;
+  const tt = new Float64Array(v.length); let s = 0;
+  for (let k = 0; k < v.length; k++) { s += j.t[k]; tt[k] = j.t0 + s; }
+  return {t0: j.t0, v, tt, lab: j.lab};
 }
 
 /** Целые столбцы → минутные свечи (null — минута без сделок). Цена = шаги × tick / 1e8, оборот = центы / 100. */

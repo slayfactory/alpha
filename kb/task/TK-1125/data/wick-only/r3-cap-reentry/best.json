@@ -1,0 +1,19 @@
+{
+ "best": "gate0.33-capnone-reon",
+ "cells_looked_at": 22,
+ "cells_passing_90": 10,
+ "ranking": [
+  "gate0.33-capnone-reon",
+  "gate0.33-cap6-reon",
+  "gate0.33-capnone-reoff",
+  "gate0.33-cap4-reon",
+  "nogate-cap4-reon",
+  "nogate-cap6-reon",
+  "nogate-cap6-reoff",
+  "nogate-cap6-reoff-capdrop",
+  "nogate-capnone-reon",
+  "nogate-capnone-reoff"
+ ],
+ "control_ok": true,
+ "stack_ok": true
+}
