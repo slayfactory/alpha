@@ -41,6 +41,7 @@ pub mod blocknull;
 pub mod cache;
 pub mod capital;
 pub mod coin;
+pub mod episodes;
 pub mod equity;
 pub mod io;
 pub mod kernel;

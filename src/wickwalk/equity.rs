@@ -20,6 +20,7 @@
 
 use super::agg::{read_f64, M_COLS, ROW_COLS};
 use super::capital::max_open;
+use super::episodes::{group, Episode, Fl};
 use super::io::{read_cells, read_fills, FillsFile};
 use super::kernel::{NPAR, POS, P_NATRSZ, P_RWT};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, u32_from_f64, usize_from_f64};
@@ -71,7 +72,10 @@ pub struct Tr {
 
 #[derive(Clone, Debug, Default)]
 pub struct Metrics {
+    /// trades = episodes (В-341): one position from net flat to net flat
     pub n: usize,
+    /// the fills (the walker's rows) of those episodes
+    pub n_fills: usize,
     pub usd: f64,
     pub net_pct: f64,
     pub gross_profit_pct: f64,
@@ -122,16 +126,26 @@ fn mult_of(tilt: f64, rung: f64, nrung: f64) -> f64 {
     }
 }
 
+/// One episode for the metrics: its net $, its largest net size ($ notional) and its closing time.
+#[derive(Clone, Copy, Debug)]
+pub struct EpM {
+    pub usd: f64,
+    pub size: f64,
+    pub t_close: i64,
+}
+
 /// The metrics and the equity series of ONE coin of one cell; `trades` are sorted here by exit. `ms0` / `n_days` frame the month for the daily Sharpe.
 pub fn coin_metrics(
     trades: &mut [Tr],
+    eps: &[EpM],
     cap: f64,
     ms0: f64,
     n_days: usize,
 ) -> (Metrics, Vec<(i64, f64)>) {
     trades.sort_by(|a, b| a.t_out.cmp(&b.t_out).then(a.t_in.cmp(&b.t_in)));
     let mut m = Metrics {
-        n: trades.len(),
+        n: eps.len(),
+        n_fills: trades.len(),
         ..Metrics::default()
     };
     let mut series = Vec::with_capacity(trades.len());
@@ -140,6 +154,27 @@ pub fn coin_metrics(
     let (mut gp, mut gl, mut wins, mut run, mut best_run) =
         (0.0f64, 0.0f64, 0usize, 0usize, 0usize);
     let (mut best, mut worst) = (f64::NEG_INFINITY, f64::INFINITY);
+    // the trade count, the wins, the gross sums, the best / worst % of the position and the loss run are over EPISODES in the order they closed
+    let mut ev: Vec<EpM> = eps.to_vec();
+    ev.sort_by_key(|e| e.t_close);
+    for e in &ev {
+        if e.usd > 0.0 {
+            gp += e.usd;
+            wins += 1;
+            run = 0;
+        } else if e.usd < 0.0 {
+            gl += e.usd;
+            run += 1;
+            best_run = best_run.max(run);
+        } else {
+            run = 0;
+        }
+        if e.size > 0.0 {
+            let pct = e.usd / e.size * 100.0;
+            best = best.max(pct);
+            worst = worst.min(pct);
+        }
+    }
     let (mut mfe, mut mae) = (Vec::new(), Vec::new());
     for t in trades.iter() {
         let usd = POS * t.net / 1e4;
@@ -150,24 +185,10 @@ pub fn coin_metrics(
             m.forced_usd += usd;
         }
         series.push((t.t_out, cs / cap * 100.0));
-        if usd > 0.0 {
-            gp += usd;
-            wins += 1;
-            run = 0;
-        } else if usd < 0.0 {
-            gl += usd;
-            run += 1;
-            best_run = best_run.max(run);
-        } else {
-            run = 0;
-        }
         let d = usize_from_f64(((f64_from_i64(t.t_out) - ms0) / DAY_MS).floor().max(0.0));
         if let Some(x) = daily.get_mut(d.min(n_days.saturating_sub(1))) {
             *x += usd / cap * 100.0;
         }
-        let pct = t.net / t.mult / 100.0;
-        best = best.max(pct);
-        worst = worst.min(pct);
         if t.mfe.is_finite() {
             mfe.push(t.mfe / 100.0);
         }
@@ -234,6 +255,7 @@ pub fn coin_metrics(
 fn metrics_json(m: &Metrics, dd_mtm_pct: f64, cap: f64) -> Map<String, Value> {
     let mut o = Map::new();
     o.insert("n".into(), json!(m.n));
+    o.insert("n_fills".into(), json!(m.n_fills));
     o.insert("net_pct".into(), jn(m.net_pct));
     o.insert("gross_profit_pct".into(), jn(m.gross_profit_pct));
     o.insert("gross_loss_pct".into(), jn(m.gross_loss_pct));
@@ -260,6 +282,9 @@ struct Recon {
     part_cells: usize,
     max_total_vs_tables: f64,
     max_final_vs_rows: f64,
+    max_ep_vs_fills: f64,
+    fills: usize,
+    episodes: usize,
     coin_cells: usize,
     dd_equal: usize,
     max_dd_diff: f64,
@@ -296,23 +321,62 @@ fn read_names(dir: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
+/// `episodes-<cell>.tsv` (one row per episode) and the map (coin, index of the fill among the coin's trades) -> episode number written in the `ep` column of `fills-<cell>.tsv`.
+fn episodes_tsv(eps: &BTreeMap<String, Vec<Episode>>) -> (String, HashMap<(String, usize), usize>) {
+    let mut all: Vec<(&String, &Episode)> = eps
+        .iter()
+        .flat_map(|(s, v)| v.iter().map(move |e| (s, e)))
+        .collect();
+    all.sort_by(|a, b| a.1.t_open.cmp(&b.1.t_open).then(a.0.cmp(b.0)));
+    let mut s = String::from(
+        "ep\tsym\tsd\tt_open\tt_close\tn_fills\tmax_size\tavg_in\tavg_out\tusd\thow\tn_forced\tn_stop\n",
+    );
+    let mut ids = HashMap::new();
+    for (n, (sym, e)) in all.into_iter().enumerate() {
+        for &fi in &e.fills {
+            ids.insert((sym.clone(), fi), n);
+        }
+        let _ = writeln!(
+            s,
+            "{n}\t{sym}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            e.sd,
+            e.t_open,
+            e.t_close,
+            e.fills.len(),
+            e.max_size,
+            e.avg_in,
+            e.avg_out,
+            e.usd,
+            e.last_how,
+            e.n_forced,
+            e.n_stop
+        );
+    }
+    (s, ids)
+}
+
 fn fills_tsv(
     ff: &FillsFile,
     lad: &[f64],
     coin_trades: &BTreeMap<String, Vec<Trade>>,
+    ep_of: &HashMap<(String, usize), usize>,
 ) -> Result<String> {
-    let mut all: Vec<(&String, &Trade)> = coin_trades
+    let mut all: Vec<(&String, usize, &Trade)> = coin_trades
         .iter()
-        .flat_map(|(s, v)| v.iter().map(move |t| (s, t)))
+        .flat_map(|(s, v)| v.iter().enumerate().map(move |(i, t)| (s, i, t)))
         .collect();
     all.sort_by(|a, b| {
-        a.1.t_in
-            .cmp(&b.1.t_in)
+        a.2.t_in
+            .cmp(&b.2.t_in)
             .then(a.0.cmp(b.0))
-            .then(a.1.fill.cmp(&b.1.fill))
+            .then(a.2.fill.cmp(&b.2.fill))
     });
-    let mut s = String::from("sym\tD\tsrc\tie\tt_in\tt_out\tsd\trung\trungm\tlevel\tcentre\tp_in\tp_out\thow\tnet_bps\tusd\tmult\tmfe\tmae\n");
-    for (sym, t) in all {
+    let mut s = String::from("sym\tD\tsrc\tie\tt_in\tt_out\tsd\trung\trungm\tlevel\tcentre\tp_in\tp_out\thow\tnet_bps\tusd\tmult\tmfe\tmae\tep\n");
+    for (sym, ti, t) in all {
+        let ep = ep_of
+            .get(&(sym.clone(), ti))
+            .copied()
+            .ok_or_else(|| anyhow!("{sym}: fill {ti} has no episode"))?;
         let f = ff
             .rows
             .get(t.fill)
@@ -320,7 +384,7 @@ fn fills_tsv(
         let rm = lad.get(usize_from_f64(f.rung)).copied().unwrap_or(f64::NAN);
         writeln!(
             s,
-            "{sym}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{rm}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{sym}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{rm}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{ep}",
             f.d,
             f.src,
             f.ie,
@@ -385,7 +449,7 @@ pub fn run(runs_file: &Path, out: &Path, p: &EquityParams) -> Result<()> {
         fs::write(out.join(name), text)?;
     }
     println!(
-        "RECON part-cells {}: max |sum of coins - tables money_all| = {:.9} $; coin-cells {}: max |final equity - sum of rows| = {:.9} $; trades = stored n_fills at {} of {}; realised dd = stored dd_real within 0.01 $ at {} of {} (max diff {:.6} $); rows with no exit {}",
+        "RECON part-cells {}: max |sum of coins - tables money_all| = {:.9} $; coin-cells {}: max |final equity - sum of rows| = {:.9} $; trades = stored n_fills at {} of {}; realised dd = stored dd_real within 0.01 $ at {} of {} (max diff {:.6} $); rows with no exit {}; fills {} = episodes {}, max |sum of episodes - sum of fills| = {:.9} $",
         rec.part_cells,
         rec.max_total_vs_tables,
         rec.coin_cells,
@@ -395,7 +459,10 @@ pub fn run(runs_file: &Path, out: &Path, p: &EquityParams) -> Result<()> {
         rec.dd_equal,
         rec.coin_cells,
         rec.max_dd_diff,
-        rec.n_nan_rows
+        rec.n_nan_rows,
+        rec.fills,
+        rec.episodes,
+        rec.max_ep_vs_fills
     );
     Ok(())
 }
@@ -499,6 +566,7 @@ fn one_part(
         let mut coins_json = Vec::new();
         let mut total = 0.0f64;
         let mut by_sym: BTreeMap<String, Vec<Trade>> = BTreeMap::new();
+        let mut eps_by_sym: BTreeMap<String, Vec<Episode>> = BTreeMap::new();
         let mut ids: Vec<u32> = ff.syms.keys().copied().collect();
         ids.sort_unstable();
         for id in ids {
@@ -542,9 +610,40 @@ fn one_part(
                     spec.label
                 );
             }
-            let (mx, series) = coin_metrics(&mut tv, cap_usd, ms0, n_days);
+            // В-341: a trade = one position episode (net flat to net flat); the fills are regrouped, never re-priced
+            let mut fls = Vec::with_capacity(trades.len());
+            for t in &trades {
+                let f = ff
+                    .rows
+                    .get(t.fill)
+                    .ok_or_else(|| anyhow!("fill {} missing", t.fill))?;
+                fls.push(Fl {
+                    t_in: t.t_in,
+                    t_out: t.t_out,
+                    sd: f.sd,
+                    size: POS * t.mult,
+                    p_in: f.p_in,
+                    p_out: t.p_out,
+                    usd: POS * t.net / 1e4,
+                    how: t.how,
+                });
+            }
+            let eps = group(&fls);
+            let epm: Vec<EpM> = eps
+                .iter()
+                .map(|e| EpM {
+                    usd: e.usd,
+                    size: e.max_size,
+                    t_close: e.t_close,
+                })
+                .collect();
+            let (mx, series) = coin_metrics(&mut tv, &epm, cap_usd, ms0, n_days);
             let plain: f64 = trades.iter().map(|t| POS * t.net / 1e4).sum();
             rec.max_final_vs_rows = rec.max_final_vs_rows.max((mx.usd - plain).abs());
+            let ep_sum: f64 = eps.iter().map(|e| e.usd).sum();
+            rec.max_ep_vs_fills = rec.max_ep_vs_fills.max((ep_sum - plain).abs());
+            rec.fills += trades.len();
+            rec.episodes += eps.len();
             total += mx.usd;
             rec.coin_cells += 1;
             let st = stored.get(&(ci, id)).copied();
@@ -554,11 +653,11 @@ fn one_part(
                     rec.max_dd_diff = rec.max_dd_diff.max(diff);
                     (
                         dm / cap_usd * 100.0,
-                        usize_from_f64(nf) == mx.n,
+                        usize_from_f64(nf) == mx.n_fills,
                         diff <= 0.01,
                     )
                 }
-                None => (f64::NAN, mx.n == 0, mx.max_dd_usd <= 0.01),
+                None => (f64::NAN, mx.n_fills == 0, mx.max_dd_usd <= 0.01),
             };
             rec.n_equal += usize::from(n_ok);
             rec.dd_equal += usize::from(dd_ok);
@@ -575,19 +674,26 @@ fn one_part(
                 Value::Array(series.iter().map(|s| jn(s.1)).collect()),
             );
             coins_json.push(Value::Object(o));
+            eps_by_sym.insert(sym.clone(), eps);
             by_sym.insert(sym, trades);
         }
         let money_all = agg.cells.get(ci).map_or(f64::NAN, |c| c.money_all);
         rec.max_total_vs_tables = rec.max_total_vs_tables.max((total - money_all).abs());
         rec.part_cells += 1;
         println!(
-            "{} {cname}: {} trades, {} coins, sum {total:.4} $ (tables money_all {money_all:.4})",
+            "{} {cname}: {} fills = {} episodes, {} coins, sum {total:.4} $ (tables money_all {money_all:.4})",
             spec.label,
             by_sym.values().map(Vec::len).sum::<usize>(),
+            eps_by_sym.values().map(Vec::len).sum::<usize>(),
             coins_json.len()
         );
         if p.fills_part == Some(spec.label.as_str()) {
-            files.push((format!("fills-{cname}.tsv"), fills_tsv(&ff, &lad, &by_sym)?));
+            let (etsv, ep_of) = episodes_tsv(&eps_by_sym);
+            files.push((format!("episodes-{cname}.tsv"), etsv));
+            files.push((
+                format!("fills-{cname}.tsv"),
+                fills_tsv(&ff, &lad, &by_sym, &ep_of)?,
+            ));
         }
         cell_json.insert(cname.clone(), json!({ "coins": coins_json }));
     }
@@ -613,6 +719,45 @@ mod tests {
         }
     }
 
+    /// every fill its own episode (the metrics as they were per fill)
+    fn cm(t: &mut [Tr], cap: f64, ms0: f64, nd: usize) -> (Metrics, Vec<(i64, f64)>) {
+        let e: Vec<EpM> = t
+            .iter()
+            .map(|x| EpM {
+                usd: POS * x.net / 1e4,
+                size: POS * x.mult,
+                t_close: x.t_out,
+            })
+            .collect();
+        coin_metrics(t, &e, cap, ms0, nd)
+    }
+
+    #[test]
+    fn two_overlapping_fills_are_one_trade_of_the_metrics_and_the_net_is_unchanged() {
+        // two fills of 500 $ overlap: +10 $ and -4 $ are one episode of +6 $ on a 1 000 $ position at most
+        let mut t = vec![
+            tr(10_000, 0, 2000.0, 1.0, 0.0, 0.0),
+            tr(20_000, 5_000, -800.0, 1.0, 0.0, 0.0),
+        ];
+        let e = [EpM {
+            usd: 6.0,
+            size: 1000.0,
+            t_close: 20_000,
+        }];
+        let (m, s) = coin_metrics(&mut t, &e, 1000.0, 0.0, 2);
+        assert_eq!((m.n, m.n_fills), (1, 2));
+        assert!(
+            (m.usd - 6.0).abs() < 1e-9,
+            "the net is the sum of the fills"
+        );
+        assert!(
+            (s[1].1 - 0.6).abs() < 1e-9,
+            "the curve stays on the fills' exits"
+        );
+        assert!((m.win_pct - 100.0).abs() < 1e-9);
+        assert!((m.best_pct - 0.6).abs() < 1e-9);
+    }
+
     #[test]
     fn forced_closes_are_counted_with_their_dollars_and_percent_of_capital() {
         // the second of three trades was closed at the end of the tape: -100 $ of 1 000 $ capital
@@ -624,7 +769,7 @@ mod tests {
             },
             tr(30_000, 0, 400.0, 1.0, 0.0, 0.0),
         ];
-        let (m, _) = coin_metrics(&mut t, 1000.0, 0.0, 2);
+        let (m, _) = cm(&mut t, 1000.0, 0.0, 2);
         assert_eq!(m.forced_n, 1);
         assert!((m.forced_usd - (-100.0)).abs() < 1e-9);
         let o = metrics_json(&m, 0.0, 1000.0);
@@ -642,7 +787,7 @@ mod tests {
             tr(20_000, 0, -2000.0, 1.0, 1.0, -9.0),
             tr(30_000, 0, 400.0, 1.0, 2.0, -1.0),
         ];
-        let (m, s) = coin_metrics(&mut t, 1000.0, ms0, 2);
+        let (m, s) = cm(&mut t, 1000.0, ms0, 2);
         assert_eq!(m.n, 3);
         assert!((m.usd - (-30.0)).abs() < 1e-9);
         assert!((m.net_pct - (-3.0)).abs() < 1e-9);
@@ -666,12 +811,12 @@ mod tests {
             tr(1_000, 0, 2000.0, 1.0, 0.0, 0.0),
             tr(1_500, 1, -2000.0, 1.0, 0.0, 0.0),
         ];
-        assert!(coin_metrics(&mut t, 1000.0, 0.0, 1).0.max_dd_usd.abs() < 1e-9);
+        assert!(cm(&mut t, 1000.0, 0.0, 1).0.max_dd_usd.abs() < 1e-9);
         let mut t = vec![
             tr(1_000, 0, -2000.0, 1.0, 0.0, 0.0),
             tr(2_500, 1, 2000.0, 1.0, 0.0, 0.0),
         ];
-        assert!((coin_metrics(&mut t, 1000.0, 0.0, 1).0.max_dd_usd - 100.0).abs() < 1e-9);
+        assert!((cm(&mut t, 1000.0, 0.0, 1).0.max_dd_usd - 100.0).abs() < 1e-9);
     }
 
     #[test]
@@ -689,7 +834,7 @@ mod tests {
             tr(day + 1_000, 0, 100.0, 1.0, 0.0, 0.0),
         ];
         assert!(
-            coin_metrics(&mut t, 1000.0, 0.0, 2).0.sharpe.is_nan(),
+            cm(&mut t, 1000.0, 0.0, 2).0.sharpe.is_nan(),
             "two equal days: sd 0"
         );
         let mut t = vec![
@@ -698,6 +843,6 @@ mod tests {
         ];
         // daily 0.5 % and 1.5 %: mean 1.0, sd sqrt(0.5), Sharpe = 1 / 0.7071 x sqrt(365)
         let want = 1.0 / 0.5f64.sqrt() * 365.0f64.sqrt();
-        assert!((coin_metrics(&mut t, 1000.0, 0.0, 2).0.sharpe - want).abs() < 1e-9);
+        assert!((cm(&mut t, 1000.0, 0.0, 2).0.sharpe - want).abs() < 1e-9);
     }
 }
