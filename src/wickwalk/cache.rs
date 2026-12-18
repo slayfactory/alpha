@@ -4,7 +4,7 @@
 //!
 //! File (little endian): `b"WKC1"`, `u32` windows; per window: `u32` coin, `u32` k0, `u32` nt, `u32` ns1, `f64` D, `f64` wend, `f64` src, `i64` w0, `f64` tick, then `t[nt]` `i64`, `p[nt]` `f64`, `y[ns1]`, `c[ns1]`, `sg[ns1]` `f64`.
 
-use anyhow::{bail, Result};
+use anyhow::{anyhow, bail, Result};
 use std::io::{Read, Write};
 
 pub const MAGIC: &[u8; 4] = b"WKC1";
@@ -32,11 +32,14 @@ fn put_f64s(b: &mut Vec<u8>, v: &[f64]) {
 }
 
 impl WinCache {
-    pub fn encode(&self, b: &mut Vec<u8>) {
+    pub fn encode(&self, b: &mut Vec<u8>) -> Result<()> {
+        let n32 = |n: usize| {
+            u32::try_from(n).map_err(|_| anyhow!("cache window too large: {n} does not fit a u32"))
+        };
         b.extend_from_slice(&self.coin.to_le_bytes());
-        b.extend_from_slice(&(self.k0 as u32).to_le_bytes());
-        b.extend_from_slice(&(self.t.len() as u32).to_le_bytes());
-        b.extend_from_slice(&(self.y.len() as u32).to_le_bytes());
+        b.extend_from_slice(&n32(self.k0)?.to_le_bytes());
+        b.extend_from_slice(&n32(self.t.len())?.to_le_bytes());
+        b.extend_from_slice(&n32(self.y.len())?.to_le_bytes());
         b.extend_from_slice(&self.d.to_le_bytes());
         b.extend_from_slice(&self.wend.to_le_bytes());
         b.extend_from_slice(&self.src.to_le_bytes());
@@ -49,6 +52,7 @@ impl WinCache {
         put_f64s(b, &self.y);
         put_f64s(b, &self.c);
         put_f64s(b, &self.sg);
+        Ok(())
     }
 }
 
@@ -65,10 +69,10 @@ struct Cur<'a> {
 
 impl Cur<'_> {
     fn take(&mut self, n: usize) -> Result<&[u8]> {
-        if self.i + n > self.b.len() {
+        let b = self.b;
+        let Some(s) = self.i.checked_add(n).and_then(|e| b.get(self.i..e)) else {
             bail!("cache file truncated at byte {}", self.i);
-        }
-        let s = &self.b[self.i..self.i + n];
+        };
         self.i += n;
         Ok(s)
     }
@@ -83,14 +87,20 @@ impl Cur<'_> {
     }
     fn f64s(&mut self, n: usize) -> Result<Vec<f64>> {
         Ok(self
-            .take(8 * n)?
+            .take(
+                n.checked_mul(8)
+                    .ok_or_else(|| anyhow!("cache count overflow"))?,
+            )?
             .chunks_exact(8)
             .map(|c| f64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
             .collect())
     }
     fn i64s(&mut self, n: usize) -> Result<Vec<i64>> {
         Ok(self
-            .take(8 * n)?
+            .take(
+                n.checked_mul(8)
+                    .ok_or_else(|| anyhow!("cache count overflow"))?,
+            )?
             .chunks_exact(8)
             .map(|c| i64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
             .collect())
@@ -101,7 +111,7 @@ impl Cur<'_> {
 pub fn read_all(r: &mut impl Read) -> Result<Vec<WinCache>> {
     let mut buf = Vec::new();
     r.read_to_end(&mut buf)?;
-    if buf.len() < 8 || &buf[..4] != MAGIC {
+    if buf.len() < 8 || !buf.starts_with(MAGIC) {
         bail!("not a walker cache file (magic)");
     }
     let mut c = Cur { b: &buf, i: 4 };

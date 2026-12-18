@@ -2,6 +2,7 @@
 //! a missing or unreadable day makes the slice incomplete (`ok = false`) when the day ends after `need_a`, no day at all gives an empty slice. The decoder is the proven `.tk` reader of the engine (`xgrid::xcols::read_day_file`,
 //! the port of `ev_tape.read_day_file`).
 
+use super::num::f64_from_i64;
 use crate::breakout::xgrid::xcols::{date_of_day, read_day_file, Day};
 use std::path::PathBuf;
 
@@ -77,8 +78,8 @@ impl CoinTape {
                     any = true;
                     let i = x.t.partition_point(|&v| v < a);
                     let j = x.t.partition_point(|&v| v < b);
-                    t.extend_from_slice(&x.t[i..j]);
-                    pe8.extend_from_slice(&x.p[i..j]);
+                    t.extend_from_slice(x.t.get(i..j).unwrap_or(&[]));
+                    pe8.extend_from_slice(x.p.get(i..j).unwrap_or(&[]));
                 }
             }
         }
@@ -103,12 +104,16 @@ fn gcd(a: i64, b: i64) -> i64 {
 
 /// `coin_fit.tick_of`: the gcd of the differences of the distinct prices among the first 200 000 prints of `pe8` (price ×1e8), as a price; `1e-8` when fewer than two distinct prices.
 pub fn tick_of(pe8: &[i64]) -> f64 {
-    let mut u: Vec<i64> = pe8[..pe8.len().min(200_000)].to_vec();
+    let mut u: Vec<i64> = pe8.iter().take(200_000).copied().collect();
     u.sort_unstable();
     u.dedup();
     if u.len() < 2 {
         return 1e-8;
     }
-    let g = u.windows(2).map(|w| w[1] - w[0]).fold(0i64, gcd);
-    g.max(1) as f64 / 1e8
+    let g = u
+        .iter()
+        .zip(u.iter().skip(1))
+        .map(|(a, b)| b - a)
+        .fold(0i64, gcd);
+    f64_from_i64(g.max(1)) / 1e8
 }

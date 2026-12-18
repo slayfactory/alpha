@@ -9,6 +9,7 @@
 //! OUTPUT (per base and phase): `fills-<engine>-ph<P>.tsv` in the walker's fills format (`wickwalk::io`: line 1 `#meta`, line 2 the columns, then one row per fill; the extra columns after `cap` are the base exit of the fill,
 //! which the walker's `ctrl-live` reproduces) and `windows-<engine>-ph<P>.tsv` (the status of every window).
 
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
 use std::fs;
@@ -81,14 +82,14 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
             continue;
         }
         let f: Vec<&str> = ln.split('\t').collect();
-        if f.len() != 6 {
+        let [c_coin, c_sym, c_d, c_wend, c_src, c_dfl] = f.as_slice() else {
             bail!("windows.tsv row {}: {} fields, expected 6", n + 2, f.len());
-        }
-        let sym = f[1].to_string();
+        };
+        let sym = (*c_sym).to_string();
         if !only.is_empty() && !only.contains(&sym) {
             continue;
         }
-        let coin: u32 = f[0].parse().with_context(|| format!("coin {:?}", f[0]))?;
+        let coin: u32 = c_coin.parse().with_context(|| format!("coin {c_coin:?}"))?;
         let i = *ix.entry(sym.clone()).or_insert_with(|| {
             by_sym.push(CoinCtx {
                 coin,
@@ -100,12 +101,15 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
             });
             by_sym.len() - 1
         });
-        by_sym[i].wins.push(Win {
+        let cc = by_sym
+            .get_mut(i)
+            .ok_or_else(|| anyhow!("windows.tsv row {}: no slot for coin {coin}", n + 2))?;
+        cc.wins.push(Win {
             coin,
-            d: f[2].parse().with_context(|| format!("D {:?}", f[2]))?,
-            wend: f[3].parse().with_context(|| format!("wend {:?}", f[3]))?,
-            src: f[4].parse().with_context(|| format!("src {:?}", f[4]))?,
-            dfl: f[5].parse().with_context(|| format!("dfl {:?}", f[5]))?,
+            d: c_d.parse().with_context(|| format!("D {c_d:?}"))?,
+            wend: c_wend.parse().with_context(|| format!("wend {c_wend:?}"))?,
+            src: c_src.parse().with_context(|| format!("src {c_src:?}"))?,
+            dfl: c_dfl.parse().with_context(|| format!("dfl {c_dfl:?}"))?,
         });
     }
     for c in &mut by_sym {
@@ -120,7 +124,7 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
             let b = fs::read(&np).with_context(|| format!("read {}", np.display()))?;
             c.natr = b
                 .chunks_exact(4)
-                .map(|x| f32::from_le_bytes([x[0], x[1], x[2], x[3]]))
+                .filter_map(|x| <[u8; 4]>::try_from(x).ok().map(f32::from_le_bytes))
                 .collect();
         }
     }
@@ -144,7 +148,10 @@ pub fn read_caps(path: &Path) -> Result<HashMap<String, f64>> {
     let mut m = HashMap::new();
     for r in rd.records() {
         let r = r?;
-        m.insert(r[ic].to_string(), r[ik].parse::<f64>()?);
+        let (Some(sym), Some(cap)) = (r.get(ic), r.get(ik)) else {
+            bail!("caps csv: a row is shorter than the columns coin / capital");
+        };
+        m.insert(sym.to_string(), cap.parse::<f64>()?);
     }
     Ok(m)
 }
@@ -220,23 +227,23 @@ pub fn write_fills(path: &Path, meta: &Meta, rows: &[FillRow]) -> Result<()> {
         let cols = [
             r.coin.to_string(),
             r.sym.clone(),
-            ff(r.d as f64),
-            ff(r.wend as f64),
-            ff(r.src as f64),
-            ff(f.rung as f64),
+            ff(f64_from_i64(r.d)),
+            ff(f64_from_i64(r.wend)),
+            ff(f64_from_i64(r.src)),
+            ff(f64_from_usize(f.rung)),
             ff(f.sd),
-            ff(f.ie as f64),
-            ff(f.t_in as f64),
+            ff(f64_from_usize(f.ie)),
+            ff(f64_from_i64(f.t_in)),
             ff(f.p_in),
             ff(f.level),
             ff(f.centre),
             ff(f.sigma),
             ff(f.unit),
-            ff(f.sec as f64),
+            ff(f64_from_i64(f.sec)),
             ff(r.natf),
             ff(r.cap),
-            ff(f.kx as f64),
-            ff(f.t_out as f64),
+            ff(f64_from_usize(f.kx)),
+            ff(f64_from_i64(f.t_out)),
             ff(f.p_out),
             ff(f.net),
             ff(f64::from(f.how)),

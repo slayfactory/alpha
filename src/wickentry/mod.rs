@@ -9,7 +9,7 @@
 //! level, 4 ms, the base exit at the live centre. Not ported (dead for the two bases, listed in `kb/task/TK-1125/rust-port-entries.md`): the other rung families, the event clock, the depth gate, the floors in %, the exit rules
 //! of `walk_rule`, the other selectors.
 //!
-//! Layers: `tape` (the tick-store slicer, a COPY of the walker's), `filter` (the 1-s grid filter, a COPY of the walker's), `grid` (second arrays, burst features, arming, selector), `scan` (the first fill of a rung),
+//! Layers: `tape` (the tick-store slicer: the walker's, re-exported), `filter` (the 1-s grid filter, a COPY of the walker's), `grid` (second arrays, burst features, arming, selector), `scan` (the first fill of a rung),
 //! `walk` (the base exit), `engine` (the fills of one window, the ledger), `io` (the flat context and the walker's fills format), `run` (the driver, one pass over the tape for every configuration).
 //!
 //! Numbers: prices are `f64` as in the Python reference: this is the research pass (a replay of stored ticks), not the live decision path of `breakout::tick`; equality with the numba kernels is bit by bit because every
@@ -34,4 +34,4 @@ pub mod walk;
 mod tests;
 
 /// Hours of the stored window (`levers.NH` = `(DAY1 - DAY0 + 1) * 24`): the length of a coin's hour-rank row.
-pub const NH: usize = ((tape::DAY1 - tape::DAY0 + 1) * 24) as usize;
+pub const NH: usize = 8_088;
