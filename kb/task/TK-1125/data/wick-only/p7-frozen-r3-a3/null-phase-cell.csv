@@ -1,0 +1,1125 @@
+phase_ms,cell,ref,excl,mode,q,stat,obs,p5,p50,p95,share_draws_at_least_as_good
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,largest dd %,13.7200,16.7717,42.4636,55.4304,0.0160
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,largest dd % ex-UAI,13.7200,12.6106,18.7010,27.8041,0.0850
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,episodes < -2 %,17.0000,18.0000,22.0000,27.0000,0.0350
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,episodes < -2 % ex-UAI,16.0000,16.0000,20.0000,24.0000,0.0960
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,"ten worst episodes, loss pp",48.1773,63.0377,93.7378,115.1007,0.0050
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,"ten worst episodes, loss pp ex-UAI",44.6025,46.7654,64.2501,76.5521,0.0320
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,ex-UAI money $,2578.1578,1008.0886,1908.0413,3001.1574,0.1380
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3208,book dd % of book capital,9.0177,10.5532,29.6120,48.9489,0.0190
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,largest dd %,13.7200,27.7170,36.6842,44.0119,0.0000
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,largest dd % ex-UAI,13.7200,11.9760,16.3974,22.8552,0.1970
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,episodes < -2 %,17.0000,18.0000,22.0000,26.0000,0.0230
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,episodes < -2 % ex-UAI,16.0000,14.0000,18.0000,22.0000,0.2100
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,"ten worst episodes, loss pp",48.1773,69.8485,82.3547,93.6759,0.0000
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,"ten worst episodes, loss pp ex-UAI",44.6025,46.9917,56.3396,64.5499,0.0160
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,ex-UAI money $,2578.1578,1407.1993,1915.9808,2434.8702,0.0210
+0,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3208,book dd % of book capital,9.0177,21.5876,32.2800,44.4113,0.0000
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,largest dd %,73.9734,73.9734,83.1355,83.5350,0.0800
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,largest dd % ex-UAI,73.9734,73.9734,73.9734,73.9734,0.9430
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,episodes < -2 %,65.0000,61.0000,64.0000,65.0000,1.0000
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,episodes < -2 % ex-UAI,60.0000,56.9500,59.0000,60.0000,1.0000
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,"ten worst episodes, loss pp",254.3270,256.4382,279.2508,279.2508,0.0460
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,"ten worst episodes, loss pp ex-UAI",230.7094,210.5240,236.9424,236.9424,0.1100
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,ex-UAI money $,4522.1707,4135.7178,4604.9457,5762.8037,0.6160
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0240,book dd % of book capital,44.1288,38.6279,47.8586,50.6230,0.1040
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,largest dd %,73.9734,76.5367,81.5270,83.5066,0.0050
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,largest dd % ex-UAI,73.9734,62.5986,73.9734,73.9734,0.9490
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,episodes < -2 %,65.0000,62.0000,64.0000,65.0000,0.9910
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,episodes < -2 % ex-UAI,60.0000,57.0000,59.0000,60.0000,0.9910
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,"ten worst episodes, loss pp",254.3270,256.1174,275.4594,279.2508,0.0330
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,"ten worst episodes, loss pp ex-UAI",230.7094,215.8471,234.3184,236.9424,0.2670
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,ex-UAI money $,4522.1707,4320.3174,4655.9759,5205.1526,0.7120
+0,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0240,book dd % of book capital,44.1288,42.2496,47.3713,50.9531,0.1140
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,largest dd %,73.9734,73.9734,83.1355,85.7670,0.2370
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,largest dd % ex-UAI,73.9734,62.5986,73.9734,73.9734,0.8560
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,episodes < -2 %,66.0000,56.0000,60.0000,63.0000,1.0000
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,episodes < -2 % ex-UAI,61.0000,51.0000,55.0000,58.0000,1.0000
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,"ten worst episodes, loss pp",229.0521,216.4820,278.4878,279.2508,0.1030
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,"ten worst episodes, loss pp ex-UAI",218.9261,169.6112,234.7370,236.9424,0.2290
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,ex-UAI money $,3193.0541,3193.2453,4244.6921,6123.2512,0.9500
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0831,book dd % of book capital,39.9019,30.1580,47.8807,54.7893,0.1820
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,largest dd %,73.9734,72.2657,76.6392,82.4296,0.2340
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,largest dd % ex-UAI,73.9734,54.8633,73.9734,73.9734,0.8870
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,episodes < -2 %,66.0000,57.0000,61.0000,64.0000,1.0000
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,episodes < -2 % ex-UAI,61.0000,52.0000,56.0000,59.0000,1.0000
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,"ten worst episodes, loss pp",229.0521,230.4725,259.5147,275.0233,0.0410
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,"ten worst episodes, loss pp ex-UAI",218.9261,192.9078,221.1707,235.2831,0.4540
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,ex-UAI money $,3193.0541,3650.4527,4361.5610,5244.2378,1.0000
+0,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0831,book dd % of book capital,39.9019,39.5316,46.8480,53.3474,0.0620
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,largest dd %,40.4495,54.5841,73.9734,85.1496,0.0140
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,largest dd % ex-UAI,40.4495,34.0602,73.9734,73.9734,0.0930
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,episodes < -2 %,57.0000,39.0000,46.0000,52.0000,1.0000
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,episodes < -2 % ex-UAI,52.0000,36.0000,42.0000,48.0000,1.0000
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,"ten worst episodes, loss pp",127.5731,150.6898,228.0138,275.6777,0.0080
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,"ten worst episodes, loss pp ex-UAI",126.1657,113.3881,190.9636,235.2779,0.0910
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,ex-UAI money $,2426.7405,995.5540,3273.0660,5745.4260,0.7250
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3023,book dd % of book capital,34.3412,21.5813,43.2658,64.2939,0.2680
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,largest dd %,40.4495,52.8606,61.4233,73.9734,0.0000
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,largest dd % ex-UAI,40.4495,35.9138,55.7813,73.9734,0.1100
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,episodes < -2 %,57.0000,44.0000,49.0000,54.0000,0.9990
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,episodes < -2 % ex-UAI,52.0000,39.0000,44.0000,49.0000,0.9990
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,"ten worst episodes, loss pp",127.5731,161.7758,200.4216,235.9251,0.0000
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,"ten worst episodes, loss pp ex-UAI",126.1657,134.6620,173.0512,207.1734,0.0210
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,ex-UAI money $,2426.7405,2022.6346,3283.0912,4584.9263,0.8860
+0,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3023,book dd % of book capital,34.3412,33.7042,44.8980,58.9267,0.0620
+0,frz30-nogate-capnone-reon,frz30-nogate-capnone-reoff,-,none,-0.1512,no null (more fills than the reference),,,,,
+0,frz30-nogate-cap4-reon,frz30-nogate-capnone-reoff,-,none,-0.0521,no null (more fills than the reference),,,,,
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,largest dd %,40.4495,62.3500,73.9734,85.5853,0.0040
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,largest dd % ex-UAI,40.4495,47.5418,73.9734,73.9734,0.0480
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,episodes < -2 %,59.0000,46.0000,51.0000,57.0000,0.9950
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,episodes < -2 % ex-UAI,54.0000,42.0000,47.0000,53.0000,0.9910
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,"ten worst episodes, loss pp",126.7616,172.9690,248.5418,279.2508,0.0030
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,"ten worst episodes, loss pp ex-UAI",125.3542,131.6788,210.5240,236.9424,0.0370
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,ex-UAI money $,2886.3892,1730.5927,3705.7352,6085.1422,0.7360
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2122,book dd % of book capital,34.1572,23.0309,45.1233,59.9872,0.2070
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,largest dd %,40.4495,58.1445,70.4287,75.0305,0.0000
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,largest dd % ex-UAI,40.4495,44.0489,60.1162,73.9734,0.0310
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,episodes < -2 %,59.0000,49.0000,54.0000,58.0000,0.9840
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,episodes < -2 % ex-UAI,54.0000,45.0000,49.0000,53.0000,0.9830
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,"ten worst episodes, loss pp",126.7616,186.5782,224.2268,254.8614,0.0000
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,"ten worst episodes, loss pp ex-UAI",125.3542,155.8093,191.1964,221.0789,0.0020
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,ex-UAI money $,2886.3892,2684.4797,3751.8256,4951.1356,0.9020
+0,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2122,book dd % of book capital,34.1572,35.7475,45.4724,56.2665,0.0330
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,largest dd %,44.6475,6.0223,17.0687,73.9734,0.8100
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,largest dd % ex-UAI,44.6475,5.3713,12.5975,73.9734,0.8290
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,episodes < -2 %,3.0000,3.0000,6.0000,11.0000,0.1000
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,episodes < -2 % ex-UAI,3.0000,2.0000,6.0000,10.0000,0.1350
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,"ten worst episodes, loss pp",54.8702,18.6488,47.2298,118.4375,0.6110
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,"ten worst episodes, loss pp ex-UAI",54.8702,15.7589,37.3253,110.9514,0.7160
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,ex-UAI money $,1964.2554,-1315.4420,621.2922,1865.0627,0.0300
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8984,book dd % of book capital,26.7885,4.4146,17.9566,54.4591,0.6370
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,largest dd %,44.6475,5.9903,15.6171,32.0106,0.9940
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,largest dd % ex-UAI,44.6475,4.5743,15.4099,32.0106,0.9940
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,episodes < -2 %,3.0000,5.0000,9.0000,14.0000,0.0050
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,episodes < -2 % ex-UAI,3.0000,4.0000,7.0000,11.0000,0.0360
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,"ten worst episodes, loss pp",54.8702,25.4065,42.7349,69.9199,0.7980
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,"ten worst episodes, loss pp ex-UAI",54.8702,21.8210,38.4632,65.6656,0.8540
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,ex-UAI money $,1964.2554,-416.2254,525.0904,1258.3487,0.0000
+0,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8984,book dd % of book capital,26.7885,13.6614,34.6600,75.9638,0.3430
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,largest dd %,45.3762,10.7499,34.4929,73.9734,0.6260
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,largest dd % ex-UAI,45.3762,8.3130,22.5561,73.9734,0.6880
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,episodes < -2 %,12.0000,8.0000,13.0000,19.0000,0.4460
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,episodes < -2 % ex-UAI,12.0000,7.0000,12.0000,18.0000,0.5660
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,"ten worst episodes, loss pp",86.4088,44.7519,89.4431,171.9696,0.4690
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,"ten worst episodes, loss pp ex-UAI",86.4088,36.5015,71.3363,158.6424,0.6220
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,ex-UAI money $,2646.8602,-1318.0698,1095.7616,2877.6593,0.0840
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7968,book dd % of book capital,25.7881,7.1624,28.5820,66.9860,0.4250
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,largest dd %,45.3762,13.7407,21.4480,39.2462,0.9670
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,largest dd % ex-UAI,45.3762,8.8541,19.7988,39.2462,0.9670
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,episodes < -2 %,12.0000,12.0000,17.0000,22.0000,0.0610
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,episodes < -2 % ex-UAI,12.0000,10.0000,14.0000,19.0000,0.2650
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,"ten worst episodes, loss pp",86.4088,45.4983,70.7905,105.8921,0.7720
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,"ten worst episodes, loss pp ex-UAI",86.4088,38.8370,63.2531,96.7928,0.8720
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,ex-UAI money $,2646.8602,-251.5653,1029.4089,2086.7352,0.0030
+0,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7968,book dd % of book capital,25.7881,18.6457,39.4216,72.2636,0.1830
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,largest dd %,73.9734,21.2315,60.6219,74.0891,0.6480
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,largest dd % ex-UAI,73.9734,14.1677,54.1199,73.9734,0.6740
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,episodes < -2 %,23.0000,18.0000,24.0000,31.0000,0.4050
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,episodes < -2 % ex-UAI,23.0000,16.0000,23.0000,29.0000,0.6040
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,"ten worst episodes, loss pp",184.4798,79.2733,145.5233,228.4568,0.7630
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,"ten worst episodes, loss pp ex-UAI",184.4798,61.6698,120.9568,203.3835,0.8940
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,ex-UAI money $,2134.7968,-913.1337,1783.7844,4293.1499,0.4240
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6236,book dd % of book capital,19.7263,13.9357,37.1351,71.7410,0.1140
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,largest dd %,73.9734,25.2051,38.5576,58.3564,0.9910
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,largest dd % ex-UAI,73.9734,18.5409,35.4159,58.3564,0.9910
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,episodes < -2 %,23.0000,24.0000,29.0000,35.0000,0.0410
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,episodes < -2 % ex-UAI,23.0000,20.0000,25.0000,31.0000,0.3130
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,"ten worst episodes, loss pp",184.4798,82.8061,116.0273,152.8903,0.9990
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,"ten worst episodes, loss pp ex-UAI",184.4798,69.3560,102.0056,140.3390,1.0000
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,ex-UAI money $,2134.7968,415.1429,1805.0428,3184.6276,0.3610
+0,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6236,book dd % of book capital,19.7263,23.5636,42.2775,66.0577,0.0200
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,largest dd %,78.7574,51.9819,73.9734,84.5050,0.8210
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,largest dd % ex-UAI,73.9734,23.3952,73.9734,73.9734,0.6330
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,episodes < -2 %,40.0000,36.0000,42.0000,49.0000,0.2990
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,episodes < -2 % ex-UAI,36.0000,33.0000,39.0000,45.0000,0.2300
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,"ten worst episodes, loss pp",246.7614,141.0775,214.3801,273.6458,0.7670
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,"ten worst episodes, loss pp ex-UAI",195.3459,100.5284,182.9400,232.5735,0.6330
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,ex-UAI money $,3976.8730,677.9576,3054.6307,5621.1395,0.2950
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3493,book dd % of book capital,43.2966,21.2437,42.9631,65.4476,0.5060
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,largest dd %,78.7574,46.8343,58.3564,73.9734,0.9990
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,largest dd % ex-UAI,73.9734,34.9032,54.5367,73.9734,0.9120
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,episodes < -2 %,40.0000,42.0000,46.5000,51.0000,0.0220
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,episodes < -2 % ex-UAI,36.0000,37.0000,42.0000,47.0000,0.0360
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,"ten worst episodes, loss pp",246.7614,148.6862,188.7420,225.8733,0.9980
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,"ten worst episodes, loss pp ex-UAI",195.3459,124.4927,162.1233,197.3290,0.9330
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,ex-UAI money $,3976.8730,1836.3797,3016.8105,4436.9800,0.1310
+0,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3493,book dd % of book capital,43.2966,32.3307,44.4698,60.4297,0.4450
+0,frz30-nogate-capnone-reoff-arm4320m1k,frz30-nogate-capnone-reoff,-,none,-0.0340,no null (more fills than the reference),,,,,
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,largest dd %,62.5649,17.7208,56.8259,74.0891,0.5840
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,largest dd % ex-UAI,17.0427,12.5975,50.0977,73.9734,0.1550
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,episodes < -2 %,24.0000,16.0000,22.0000,29.0000,0.7270
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,episodes < -2 % ex-UAI,21.0000,14.0000,21.0000,27.0000,0.6060
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,"ten worst episodes, loss pp",124.5772,72.4786,135.1505,217.9271,0.4050
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,"ten worst episodes, loss pp ex-UAI",72.0664,56.0436,111.3893,192.4271,0.1710
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,ex-UAI money $,4084.7475,-960.5652,1657.6293,4140.1079,0.0560
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6582,book dd % of book capital,64.2289,12.0621,35.2594,70.7479,0.9070
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,largest dd %,62.5649,22.4767,35.5484,54.8633,0.9920
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,largest dd % ex-UAI,17.0427,15.6171,35.0270,54.8633,0.0650
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,episodes < -2 %,24.0000,22.0000,27.0000,33.0000,0.2210
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,episodes < -2 % ex-UAI,21.0000,18.0000,23.0000,29.0000,0.3130
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,"ten worst episodes, loss pp",124.5772,75.1854,106.6417,145.4022,0.7880
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,"ten worst episodes, loss pp ex-UAI",72.0664,62.7301,94.5449,134.3175,0.1290
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,ex-UAI money $,4084.7475,296.3472,1638.0141,2975.0180,0.0010
+0,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6582,book dd % of book capital,64.2289,22.5751,41.6877,67.8942,0.9290
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,largest dd %,31.6527,6.4526,20.0326,73.9734,0.6160
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,largest dd % ex-UAI,17.0427,6.0479,14.6074,73.9734,0.6010
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,episodes < -2 %,9.0000,4.0000,7.0000,12.0000,0.7830
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,episodes < -2 % ex-UAI,8.0000,3.0000,7.0000,11.0000,0.7590
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,"ten worst episodes, loss pp",87.9341,21.4194,53.3223,126.1332,0.7920
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,"ten worst episodes, loss pp ex-UAI",57.1455,18.9731,42.1586,119.6460,0.6680
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,ex-UAI money $,1004.9380,-1294.4386,678.0857,2041.6497,0.3630
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8839,book dd % of book capital,43.2338,4.9105,21.4129,56.7080,0.8640
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,largest dd %,31.6527,6.7070,16.9556,34.7272,0.9210
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,largest dd % ex-UAI,17.0427,5.0743,15.7320,34.7272,0.5420
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,episodes < -2 %,9.0000,6.0000,10.0000,15.0000,0.3600
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,episodes < -2 % ex-UAI,8.0000,4.0000,8.0000,13.0000,0.5370
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,"ten worst episodes, loss pp",87.9341,28.0044,46.5809,75.3686,0.9880
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,"ten worst episodes, loss pp ex-UAI",57.1455,23.9928,41.9296,70.1680,0.8180
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,ex-UAI money $,1004.9380,-359.8237,584.9867,1374.0087,0.2180
+0,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8839,book dd % of book capital,43.2338,14.2110,35.6928,74.6284,0.6450
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,largest dd %,73.9734,53.6631,73.9734,84.9246,0.6330
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,largest dd % ex-UAI,73.9734,34.0602,73.9734,73.9734,0.8330
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,episodes < -2 %,39.0000,38.0000,44.0000,51.0000,0.0870
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,episodes < -2 % ex-UAI,38.0000,35.0000,41.0000,47.0000,0.2510
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,"ten worst episodes, loss pp",144.9213,147.2820,222.0725,274.8491,0.0420
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,"ten worst episodes, loss pp ex-UAI",141.9904,105.5791,188.8426,233.2077,0.1750
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,ex-UAI money $,5771.1331,878.6459,3174.3516,5704.0026,0.0440
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3208,book dd % of book capital,21.6326,21.3628,43.4122,65.2454,0.0520
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,largest dd %,73.9734,50.3746,60.0419,73.9734,0.9610
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,largest dd % ex-UAI,73.9734,35.0645,54.8633,73.9734,0.9640
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,episodes < -2 %,39.0000,43.0000,48.0000,53.0000,0.0010
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,episodes < -2 % ex-UAI,38.0000,38.0000,43.0000,48.0000,0.0530
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,"ten worst episodes, loss pp",144.9213,156.4401,194.7860,231.3689,0.0150
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,"ten worst episodes, loss pp ex-UAI",141.9904,129.9512,168.4850,203.2029,0.1370
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,ex-UAI money $,5771.1331,1940.0605,3175.5859,4554.8335,0.0010
+0,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3208,book dd % of book capital,21.6326,32.5275,44.6775,59.6812,0.0010
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,largest dd %,73.9734,51.8260,73.9734,84.4933,0.6600
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,largest dd % ex-UAI,73.9734,23.3952,73.9734,73.9734,0.8460
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,episodes < -2 %,39.0000,36.0000,42.0000,49.0000,0.2190
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,episodes < -2 % ex-UAI,38.0000,33.0000,39.0000,45.0000,0.4180
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,"ten worst episodes, loss pp",142.6882,139.9777,214.3801,273.6458,0.0560
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,"ten worst episodes, loss pp ex-UAI",139.7572,100.5284,182.9400,232.5735,0.2000
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,ex-UAI money $,4646.6211,686.7092,3044.0155,5630.1632,0.1640
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3498,book dd % of book capital,23.2966,21.1871,42.8545,65.5264,0.0760
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,largest dd %,73.9734,46.8343,58.3564,73.9734,0.9720
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,largest dd % ex-UAI,73.9734,34.9032,54.5367,73.9734,0.9740
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,episodes < -2 %,39.0000,42.0000,46.5000,51.0000,0.0110
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,episodes < -2 % ex-UAI,38.0000,37.0000,42.0000,47.0000,0.1570
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,"ten worst episodes, loss pp",142.6882,148.4975,188.6450,225.7963,0.0310
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,"ten worst episodes, loss pp ex-UAI",139.7572,124.4893,161.9394,197.2595,0.1720
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,ex-UAI money $,4646.6211,1818.7084,3009.1027,4427.3527,0.0290
+0,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3498,book dd % of book capital,23.2966,32.1504,44.5106,60.3950,0.0030
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,largest dd %,39.2462,34.0602,73.9734,82.9040,0.0860
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,largest dd % ex-UAI,39.2462,17.6883,73.9734,73.9734,0.2200
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,episodes < -2 %,35.0000,28.0000,34.0000,41.0000,0.6190
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,episodes < -2 % ex-UAI,34.0000,25.0000,31.0000,38.0000,0.7600
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,"ten worst episodes, loss pp",98.0340,112.1329,183.9272,252.9685,0.0190
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,"ten worst episodes, loss pp ex-UAI",96.7664,83.1371,154.0788,222.2378,0.1090
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,ex-UAI money $,3324.3603,22.4195,2485.6099,5247.9059,0.2960
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4755,book dd % of book capital,18.7682,19.9903,39.1124,68.5402,0.0380
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,largest dd %,39.2462,38.2265,52.0107,73.9734,0.1030
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,largest dd % ex-UAI,39.2462,23.4270,43.6281,73.9734,0.3890
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,episodes < -2 %,35.0000,34.0000,39.0000,45.0000,0.1560
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,episodes < -2 % ex-UAI,34.0000,29.0000,35.0000,40.0000,0.4920
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,"ten worst episodes, loss pp",98.0340,115.2020,154.7705,193.9507,0.0070
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,"ten worst episodes, loss pp ex-UAI",96.7664,95.7932,135.1319,174.3778,0.0550
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,ex-UAI money $,3324.3603,1099.2414,2459.7934,3897.0218,0.1770
+0,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4755,book dd % of book capital,18.7682,27.4255,43.3194,63.2124,0.0020
+0,frz10-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+0,frz60-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,largest dd %,15.7269,16.4077,41.4983,58.5488,0.0390
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,largest dd % ex-UAI,15.7269,12.8619,17.8825,24.8235,0.2780
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,episodes < -2 %,14.0000,14.0000,18.0000,22.0000,0.0770
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,episodes < -2 % ex-UAI,13.0000,11.0000,15.0000,18.0000,0.3080
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,"ten worst episodes, loss pp",41.3492,58.8295,89.7611,110.0797,0.0050
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,"ten worst episodes, loss pp ex-UAI",37.0756,40.1778,56.8585,66.6289,0.0200
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,ex-UAI money $,3044.3344,1768.5228,2609.4669,3651.9128,0.2340
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3063,book dd % of book capital,9.3938,12.0050,32.2951,47.2513,0.0190
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,largest dd %,15.7269,29.0847,38.4523,47.1863,0.0000
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,largest dd % ex-UAI,15.7269,11.7694,15.2243,20.3213,0.5750
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,episodes < -2 %,14.0000,15.9500,19.0000,22.0000,0.0160
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,episodes < -2 % ex-UAI,13.0000,11.0000,14.0000,17.0000,0.4000
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,"ten worst episodes, loss pp",41.3492,67.1019,78.7505,89.3785,0.0000
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,"ten worst episodes, loss pp ex-UAI",37.0756,42.0446,50.3048,57.0564,0.0020
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,ex-UAI money $,3044.3344,2174.6370,2639.7527,3131.6917,0.0880
+250,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3063,book dd % of book capital,9.3938,22.4333,33.2052,43.5842,0.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,largest dd %,68.7787,68.7787,83.5825,84.5796,0.0730
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,largest dd % ex-UAI,68.7787,68.7787,68.7787,68.7787,1.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,episodes < -2 %,68.0000,61.0000,64.0000,65.0000,1.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,episodes < -2 % ex-UAI,63.0000,56.0000,59.0000,60.0000,1.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,"ten worst episodes, loss pp",309.9439,310.2978,346.0370,346.0370,0.0290
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,"ten worst episodes, loss pp ex-UAI",302.4143,280.2902,319.9832,319.9832,0.1140
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,ex-UAI money $,2922.2126,1845.3432,2396.7935,3622.5677,0.1420
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0246,book dd % of book capital,64.1893,60.3957,72.7309,75.4812,0.1010
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,largest dd %,68.7787,77.0385,81.8146,84.2987,0.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,largest dd % ex-UAI,68.7787,60.6048,68.7787,68.7787,1.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,episodes < -2 %,68.0000,63.0000,64.0000,66.0000,1.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,episodes < -2 % ex-UAI,63.0000,58.0000,59.0000,61.0000,1.0000
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,"ten worst episodes, loss pp",309.9439,319.6509,341.0286,346.0370,0.0160
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,"ten worst episodes, loss pp ex-UAI",302.4143,293.8706,315.7431,319.9832,0.1810
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,ex-UAI money $,2922.2126,2095.3927,2474.5519,3058.2748,0.0930
+250,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0246,book dd % of book capital,64.1893,65.7362,71.2634,75.1832,0.0170
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,largest dd %,68.7787,68.7787,83.4409,86.0508,0.2300
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,largest dd % ex-UAI,68.7787,61.0456,68.7787,68.7787,1.0000
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,episodes < -2 %,67.0000,56.0000,60.0000,63.0000,1.0000
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,episodes < -2 % ex-UAI,62.0000,51.9500,55.0000,58.0000,1.0000
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,"ten worst episodes, loss pp",283.6761,283.5127,340.4011,346.0370,0.0510
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,"ten worst episodes, loss pp ex-UAI",281.2332,252.6121,316.0295,319.9832,0.1830
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,ex-UAI money $,2111.4311,998.7645,2206.4887,4186.8588,0.5370
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0835,book dd % of book capital,61.4409,52.5759,70.1666,78.4262,0.2150
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,largest dd %,68.7787,68.8066,76.5040,82.8140,0.0500
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,largest dd % ex-UAI,68.7787,52.2844,68.7787,68.7787,1.0000
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,episodes < -2 %,67.0000,59.0000,63.0000,65.0000,0.9990
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,episodes < -2 % ex-UAI,62.0000,54.0000,58.0000,60.0000,0.9990
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,"ten worst episodes, loss pp",283.6761,289.8974,320.9314,340.4073,0.0310
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,"ten worst episodes, loss pp ex-UAI",281.2332,264.7343,296.3538,316.4238,0.2180
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,ex-UAI money $,2111.4311,1554.2084,2361.3771,3249.2764,0.6930
+250,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0835,book dd % of book capital,61.4409,59.9392,69.0694,77.5028,0.0860
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,largest dd %,41.5694,53.3650,68.7787,85.7277,0.0030
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,largest dd % ex-UAI,41.5694,51.3165,68.7787,68.7787,0.0230
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,episodes < -2 %,56.0000,39.0000,45.0000,50.0500,1.0000
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,episodes < -2 % ex-UAI,51.0000,35.0000,41.0000,47.0000,0.9990
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,"ten worst episodes, loss pp",172.2765,205.8872,284.1749,342.3572,0.0100
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,"ten worst episodes, loss pp ex-UAI",172.2765,177.3527,254.9919,317.1240,0.0380
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,ex-UAI money $,1303.8134,-765.6425,1685.8024,4484.5801,0.5720
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,book dd % of book capital,55.6568,33.6370,61.4023,88.2522,0.3600
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,largest dd %,41.5694,51.2880,59.9726,68.7787,0.0010
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,largest dd % ex-UAI,41.5694,35.5188,52.4583,68.7787,0.1340
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,episodes < -2 %,56.0000,47.0000,52.0000,56.0500,0.9500
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,episodes < -2 % ex-UAI,51.0000,42.0000,47.0000,51.0500,0.9500
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,"ten worst episodes, loss pp",172.2765,195.5056,242.5187,284.0781,0.0010
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,"ten worst episodes, loss pp ex-UAI",172.2765,176.5743,223.9921,265.9385,0.0270
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,ex-UAI money $,1303.8134,400.3541,1815.3847,3339.7670,0.7220
+250,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,book dd % of book capital,55.6568,46.8809,63.3792,81.5012,0.2270
+250,frz30-nogate-capnone-reon,frz30-nogate-capnone-reoff,-,none,-0.1790,no null (more fills than the reference),,,,,
+250,frz30-nogate-cap4-reon,frz30-nogate-capnone-reoff,-,none,-0.0704,no null (more fills than the reference),,,,,
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,largest dd %,41.5694,59.8881,68.9898,86.0508,0.0010
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,largest dd % ex-UAI,41.5694,51.3165,68.7787,68.7787,0.0080
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,episodes < -2 %,57.0000,45.0000,51.0000,56.0000,0.9820
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,episodes < -2 % ex-UAI,52.0000,42.0000,47.0000,52.0000,0.9660
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,"ten worst episodes, loss pp",172.1919,237.0029,307.3427,346.0370,0.0000
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,"ten worst episodes, loss pp ex-UAI",172.1661,209.1467,277.9183,319.9832,0.0070
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,ex-UAI money $,1950.2458,-299.3167,1938.4379,4632.1189,0.4960
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2185,book dd % of book capital,51.1346,38.9489,64.8573,85.1097,0.1830
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,largest dd %,41.5694,56.3974,68.7787,75.2061,0.0000
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,largest dd % ex-UAI,41.5694,43.5033,58.1328,68.7787,0.0380
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,episodes < -2 %,57.0000,52.0000,57.0000,61.0000,0.6220
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,episodes < -2 % ex-UAI,52.0000,47.0000,52.0000,56.0000,0.6210
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,"ten worst episodes, loss pp",172.1919,231.0405,274.0247,311.7772,0.0000
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,"ten worst episodes, loss pp ex-UAI",172.1661,211.4434,253.4433,290.8486,0.0000
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,ex-UAI money $,1950.2458,886.8873,2031.1616,3312.1799,0.5450
+250,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2185,book dd % of book capital,51.1346,51.6228,65.7122,79.4349,0.0450
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,largest dd %,51.3165,7.3942,28.7578,68.7787,0.8690
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,largest dd % ex-UAI,51.3165,5.9224,20.3883,68.7787,0.8740
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,episodes < -2 %,5.0000,3.0000,6.0000,11.0000,0.3490
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,episodes < -2 % ex-UAI,5.0000,2.0000,6.0000,10.0000,0.4270
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,"ten worst episodes, loss pp",112.9344,22.0940,62.8958,141.5110,0.8580
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,"ten worst episodes, loss pp ex-UAI",112.9344,18.3957,53.3501,130.3702,0.9010
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,ex-UAI money $,1574.0729,-1831.6415,437.5626,1806.1071,0.0920
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,book dd % of book capital,38.1630,5.2805,25.7311,64.3783,0.7510
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,largest dd %,51.3165,7.7821,16.9395,34.7127,0.9970
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,largest dd % ex-UAI,51.3165,5.9036,16.6038,34.7127,0.9970
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,episodes < -2 %,5.0000,6.0000,11.0000,15.0000,0.0270
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,episodes < -2 % ex-UAI,5.0000,5.0000,9.0000,13.0000,0.0930
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,"ten worst episodes, loss pp",112.9344,30.4867,52.2676,82.6514,0.9990
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,"ten worst episodes, loss pp ex-UAI",112.9344,26.8165,49.0579,78.2816,1.0000
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,ex-UAI money $,1574.0729,-696.9767,273.4318,1089.4697,0.0060
+250,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,book dd % of book capital,38.1630,17.2598,43.6223,85.7205,0.4090
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,largest dd %,51.3165,14.6477,46.3312,68.7787,0.6990
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,largest dd % ex-UAI,51.3165,10.8734,43.7057,68.7787,0.7210
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,episodes < -2 %,11.0000,8.0000,13.0000,19.0000,0.3660
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,episodes < -2 % ex-UAI,11.0000,7.0000,12.0000,17.0000,0.4830
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,"ten worst episodes, loss pp",131.9515,51.7074,117.5588,205.4605,0.6210
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,"ten worst episodes, loss pp ex-UAI",131.9515,43.0219,100.5173,184.1768,0.7550
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,ex-UAI money $,2300.6541,-1990.0762,650.8383,2624.5660,0.0940
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8037,book dd % of book capital,31.6715,9.2168,34.4256,75.6047,0.4240
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,largest dd %,51.3165,16.3204,22.1057,38.6195,0.9730
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,largest dd % ex-UAI,51.3165,11.9816,20.0049,38.6195,0.9730
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,episodes < -2 %,11.0000,14.0000,19.0000,24.0000,0.0070
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,episodes < -2 % ex-UAI,11.0000,11.0000,16.0000,21.0000,0.0740
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,"ten worst episodes, loss pp",131.9515,54.2977,86.2847,124.8821,0.9680
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,"ten worst episodes, loss pp ex-UAI",131.9515,48.6171,80.2063,119.0487,0.9820
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,ex-UAI money $,2300.6541,-745.6618,495.0146,1668.4952,0.0090
+250,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8037,book dd % of book capital,31.6715,23.9901,50.3651,90.7178,0.1280
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,largest dd %,68.7787,29.9716,56.8897,68.9025,0.9340
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,largest dd % ex-UAI,68.7787,21.2132,51.8517,68.7787,0.9780
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,episodes < -2 %,17.0000,17.0000,23.0000,30.0000,0.0540
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,episodes < -2 % ex-UAI,17.0000,16.0000,22.0000,28.0000,0.1220
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,"ten worst episodes, loss pp",258.1377,106.2995,181.9166,265.5456,0.9290
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,"ten worst episodes, loss pp ex-UAI",258.1377,85.9896,161.0579,244.3842,0.9740
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,ex-UAI money $,1247.7767,-1832.6705,1055.6869,3608.6936,0.4520
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6387,book dd % of book capital,23.1499,19.9262,45.2284,85.9375,0.0960
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,largest dd %,68.7787,25.0336,35.9640,52.4583,1.0000
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,largest dd % ex-UAI,68.7787,18.8705,34.7127,52.4583,1.0000
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,episodes < -2 %,17.0000,26.0000,32.0000,37.0000,0.0000
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,episodes < -2 % ex-UAI,17.0000,22.0000,27.0000,32.0000,0.0040
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,"ten worst episodes, loss pp",258.1377,100.6343,139.2213,184.0694,1.0000
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,"ten worst episodes, loss pp ex-UAI",258.1377,90.7196,129.1398,172.7624,1.0000
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,ex-UAI money $,1247.7767,-493.7767,900.2974,2458.5401,0.3550
+250,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6387,book dd % of book capital,23.1499,33.4172,57.0300,86.4088,0.0050
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,largest dd %,84.3707,51.3165,68.7787,85.5302,0.9220
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,largest dd % ex-UAI,68.7787,49.1373,68.7787,68.7787,0.9850
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,episodes < -2 %,39.0000,35.0000,42.0000,48.0000,0.2780
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,episodes < -2 % ex-UAI,34.0000,33.0000,38.0000,45.0000,0.1370
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,"ten worst episodes, loss pp",319.1086,193.8845,272.9985,337.8921,0.8710
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,"ten worst episodes, loss pp ex-UAI",281.3090,168.2032,244.3026,311.9314,0.8100
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,ex-UAI money $,1935.5903,-1173.2529,1618.3533,4386.9712,0.4310
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3570,book dd % of book capital,72.6719,30.3264,59.3674,89.4280,0.7560
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,largest dd %,84.3707,46.6927,56.4901,68.7787,1.0000
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,largest dd % ex-UAI,68.7787,34.6940,52.1816,68.7787,1.0000
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,episodes < -2 %,39.0000,44.0000,49.0000,55.0000,0.0010
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,episodes < -2 % ex-UAI,34.0000,39.0000,44.0000,50.0000,0.0010
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,"ten worst episodes, loss pp",319.1086,183.0561,227.7903,272.5428,1.0000
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,"ten worst episodes, loss pp ex-UAI",281.3090,166.4837,211.6286,255.2695,0.9940
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,ex-UAI money $,1935.5903,234.8608,1685.3578,3166.7513,0.3910
+250,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3570,book dd % of book capital,72.6719,45.6216,62.6312,80.8480,0.8170
+250,frz30-nogate-capnone-reoff-arm4320m1k,frz30-nogate-capnone-reoff,-,none,-0.0429,no null (more fills than the reference),,,,,
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,largest dd %,64.5184,24.4623,51.9440,68.7787,0.6330
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,largest dd % ex-UAI,33.8291,20.0397,51.3165,68.7787,0.1530
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,episodes < -2 %,21.0000,15.0000,21.0000,27.0000,0.5790
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,episodes < -2 % ex-UAI,17.0000,14.0000,19.0000,25.0000,0.3190
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,"ten worst episodes, loss pp",152.3140,92.9752,166.3646,254.5944,0.3790
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,"ten worst episodes, loss pp ex-UAI",99.4214,75.6325,149.3030,232.2618,0.1480
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,ex-UAI money $,2497.3555,-1924.7870,958.2818,3447.5012,0.1620
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6787,book dd % of book capital,74.8195,18.6506,42.6602,85.6533,0.9090
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,largest dd %,64.5184,22.3344,34.7127,52.2844,0.9940
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,largest dd % ex-UAI,33.8291,17.6046,33.7267,52.2844,0.5020
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,episodes < -2 %,21.0000,23.0000,29.0000,34.0000,0.0180
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,episodes < -2 % ex-UAI,17.0000,19.0000,25.0000,30.0000,0.0160
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,"ten worst episodes, loss pp",152.3140,90.6832,126.5609,169.7488,0.8380
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,"ten worst episodes, loss pp ex-UAI",99.4214,78.6191,118.0323,160.7740,0.2170
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,ex-UAI money $,2497.3555,-597.9399,805.9005,2251.3277,0.0230
+250,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6787,book dd % of book capital,74.8195,31.4301,55.6966,87.7221,0.8520
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,largest dd %,33.8291,7.3942,28.7578,68.7787,0.5850
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,largest dd % ex-UAI,33.8291,5.9224,20.3883,68.7787,0.6110
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,episodes < -2 %,9.0000,3.0000,6.0000,11.0000,0.8900
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,episodes < -2 % ex-UAI,8.0000,2.0000,6.0000,10.0000,0.8670
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,"ten worst episodes, loss pp",116.8751,22.0940,62.8958,141.5110,0.8740
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,"ten worst episodes, loss pp ex-UAI",88.8120,18.3957,53.3501,130.3702,0.7850
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,ex-UAI money $,-662.5794,-1831.6415,437.5626,1806.1071,0.8110
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8982,book dd % of book capital,59.3603,5.2805,25.7311,64.3783,0.9280
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,largest dd %,33.8291,7.7821,16.9395,34.7127,0.9390
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,largest dd % ex-UAI,33.8291,5.9036,16.6038,34.7127,0.9390
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,episodes < -2 %,9.0000,6.0000,11.0000,15.0000,0.3370
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,episodes < -2 % ex-UAI,8.0000,5.0000,9.0000,13.0000,0.4700
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,"ten worst episodes, loss pp",116.8751,30.4867,52.2676,82.6514,0.9990
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,"ten worst episodes, loss pp ex-UAI",88.8120,26.8165,49.0579,78.2816,0.9830
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,ex-UAI money $,-662.5794,-696.9767,273.4318,1089.4697,0.9420
+250,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8982,book dd % of book capital,59.3603,17.2598,43.6223,85.7205,0.7450
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,largest dd %,51.8392,54.0058,68.7787,85.8110,0.0380
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,largest dd % ex-UAI,51.8392,51.3165,68.7787,68.7787,0.1160
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,episodes < -2 %,40.0000,39.0000,45.0000,51.0000,0.1180
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,episodes < -2 % ex-UAI,39.0000,36.0000,42.0000,47.0000,0.2850
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,"ten worst episodes, loss pp",143.7539,206.4030,284.7839,342.3572,0.0010
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,"ten worst episodes, loss pp ex-UAI",140.9366,177.7580,256.4442,317.1240,0.0100
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,ex-UAI money $,4905.9012,-825.3123,1667.0081,4589.4671,0.0350
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3068,book dd % of book capital,24.7251,33.6350,61.6448,87.6456,0.0120
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,largest dd %,51.8392,51.3165,60.5990,68.7787,0.0810
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,largest dd % ex-UAI,51.8392,35.5188,52.4583,68.7787,0.3760
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,episodes < -2 %,40.0000,47.0000,52.0000,57.0000,0.0000
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,episodes < -2 % ex-UAI,39.0000,42.0000,47.0000,52.0000,0.0070
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,"ten worst episodes, loss pp",143.7539,197.4787,244.3314,286.5193,0.0000
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,"ten worst episodes, loss pp ex-UAI",140.9366,179.9479,225.5567,267.2737,0.0000
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,ex-UAI money $,4905.9012,466.2085,1837.0687,3327.4474,0.0000
+250,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3068,book dd % of book capital,24.7251,47.4927,63.5275,80.7724,0.0000
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,largest dd %,51.8392,51.3165,68.7787,85.7277,0.0550
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,largest dd % ex-UAI,51.8392,51.3165,68.7787,68.7787,0.1410
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,episodes < -2 %,40.0000,37.0000,43.0000,49.0000,0.2390
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,episodes < -2 % ex-UAI,39.0000,34.0000,40.0000,46.0000,0.4790
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,"ten worst episodes, loss pp",141.3090,202.3151,278.5581,339.6370,0.0030
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,"ten worst episodes, loss pp ex-UAI",137.9487,174.2322,249.6961,315.2195,0.0120
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,ex-UAI money $,4244.2592,-991.0832,1644.8925,4439.8459,0.0620
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3353,book dd % of book capital,24.4841,30.8105,60.1379,88.6597,0.0130
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,largest dd %,51.8392,48.4964,58.1554,68.7787,0.1440
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,largest dd % ex-UAI,51.8392,35.1936,52.2844,68.7787,0.4370
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,episodes < -2 %,40.0000,45.9500,51.0000,56.0000,0.0010
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,episodes < -2 % ex-UAI,39.0000,41.0000,46.0000,51.0000,0.0220
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,"ten worst episodes, loss pp",141.3090,190.1817,234.9650,277.8131,0.0000
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,"ten worst episodes, loss pp ex-UAI",137.9487,171.1127,217.3147,260.0230,0.0000
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,ex-UAI money $,4244.2592,370.5390,1744.8166,3193.6937,0.0030
+250,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3353,book dd % of book capital,24.4841,46.0637,63.0290,80.8473,0.0000
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,largest dd %,35.5188,47.4943,68.7787,81.5338,0.0100
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,largest dd % ex-UAI,35.5188,40.4318,68.7787,68.7787,0.0300
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,episodes < -2 %,33.0000,28.0000,34.0000,41.0000,0.4040
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,episodes < -2 % ex-UAI,32.0000,26.0000,32.0000,38.0000,0.5920
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,"ten worst episodes, loss pp",112.2983,160.0268,235.3733,311.7499,0.0020
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,"ten worst episodes, loss pp ex-UAI",111.5973,133.5282,211.9427,286.6002,0.0120
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,ex-UAI money $,2327.9596,-1474.4549,1419.6015,4210.4682,0.3200
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4699,book dd % of book capital,29.8827,25.1348,53.9513,91.0598,0.1020
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,largest dd %,35.5188,36.4069,51.3165,68.7787,0.0330
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,largest dd % ex-UAI,35.5188,30.7889,49.7542,68.7787,0.2330
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,episodes < -2 %,33.0000,37.0000,43.0000,48.0000,0.0040
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,episodes < -2 % ex-UAI,32.0000,32.0000,38.0000,43.0000,0.0610
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,"ten worst episodes, loss pp",112.2983,148.9838,193.5424,240.6337,0.0000
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,"ten worst episodes, loss pp ex-UAI",111.5973,133.1780,180.1698,223.0986,0.0020
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,ex-UAI money $,2327.9596,-156.6140,1362.7115,2898.4143,0.1620
+250,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4699,book dd % of book capital,29.8827,39.9854,60.8746,84.2709,0.0070
+250,frz10-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+250,frz60-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,largest dd %,14.5383,19.6295,44.1908,59.1909,0.0030
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,largest dd % ex-UAI,14.5383,13.7254,20.3467,29.0396,0.0960
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,episodes < -2 %,16.0000,20.0000,24.0000,28.0000,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,episodes < -2 % ex-UAI,15.0000,16.0000,21.0000,24.0500,0.0200
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,"ten worst episodes, loss pp",45.1933,75.7848,103.8996,122.4968,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,"ten worst episodes, loss pp ex-UAI",43.7704,57.7321,73.8548,86.6901,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,ex-UAI money $,3324.9340,939.0856,1871.1514,2902.3124,0.0120
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3121,book dd % of book capital,9.5641,15.6486,35.0299,54.1930,0.0050
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,largest dd %,14.5383,29.3457,38.8362,47.3688,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,largest dd % ex-UAI,14.5383,12.7684,18.0610,24.2275,0.1770
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,episodes < -2 %,16.0000,22.0000,26.0000,29.0000,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,episodes < -2 % ex-UAI,15.0000,18.0000,21.0000,24.0500,0.0050
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,"ten worst episodes, loss pp",45.1933,76.0523,88.1967,100.0962,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,"ten worst episodes, loss pp ex-UAI",43.7704,54.3374,63.8309,72.4971,0.0010
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,ex-UAI money $,3324.9340,1420.4418,1902.4927,2417.6493,0.0000
+500,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3121,book dd % of book capital,9.5641,24.1183,35.0779,46.3784,0.0000
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,largest dd %,60.4747,61.2203,70.7935,72.9084,0.0080
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,largest dd % ex-UAI,60.4747,54.1349,61.2203,62.8946,0.1370
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,episodes < -2 %,71.0000,65.0000,67.0000,69.0000,1.0000
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,episodes < -2 % ex-UAI,66.0000,60.0000,63.0000,64.0000,1.0000
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,"ten worst episodes, loss pp",258.0055,256.0276,289.5171,289.5171,0.0520
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,"ten worst episodes, loss pp ex-UAI",241.7245,224.6610,258.3557,258.3557,0.1170
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,ex-UAI money $,2102.7415,1263.7170,1828.4077,3093.9167,0.2540
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0261,book dd % of book capital,62.3152,53.0512,64.7168,69.4298,0.2390
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,largest dd %,60.4747,64.2974,69.4511,71.6258,0.0000
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,largest dd % ex-UAI,60.4747,52.5539,61.2203,62.0222,0.3010
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,episodes < -2 %,71.0000,67.0000,68.0000,70.0000,1.0000
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,episodes < -2 % ex-UAI,66.0000,62.0000,63.0000,65.0000,1.0000
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,"ten worst episodes, loss pp",258.0055,266.9258,284.4662,289.5171,0.0120
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,"ten worst episodes, loss pp ex-UAI",241.7245,238.0622,254.1441,258.3557,0.1120
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,ex-UAI money $,2102.7415,1508.2675,1905.2442,2407.2621,0.2340
+500,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0261,book dd % of book capital,62.3152,58.8201,64.0357,68.8724,0.2870
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,largest dd %,59.8344,57.1168,70.7935,73.3942,0.0710
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,largest dd % ex-UAI,59.8344,52.5539,61.2203,64.6575,0.3380
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,episodes < -2 %,72.0000,59.0000,63.0000,66.0000,1.0000
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,episodes < -2 % ex-UAI,67.0000,54.0000,58.0000,62.0000,1.0000
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,"ten worst episodes, loss pp",218.0716,231.1676,285.2087,289.5171,0.0140
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,"ten worst episodes, loss pp ex-UAI",212.7303,199.7998,255.9354,258.3557,0.0940
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,ex-UAI money $,1689.3289,417.9722,1653.1051,3681.2943,0.4840
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0926,book dd % of book capital,56.4354,45.9725,64.7677,75.9330,0.2080
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,largest dd %,59.8344,59.1725,64.4006,70.2961,0.0750
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,largest dd % ex-UAI,59.8344,46.9953,59.2816,62.2370,0.5760
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,episodes < -2 %,72.0000,63.0000,66.0000,69.0000,1.0000
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,episodes < -2 % ex-UAI,67.0000,58.0000,61.0000,64.0000,1.0000
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,"ten worst episodes, loss pp",218.0716,239.3671,266.7824,282.4466,0.0020
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,"ten worst episodes, loss pp ex-UAI",212.7303,212.1616,239.8509,255.3491,0.0510
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,ex-UAI money $,1689.3289,1013.1057,1750.7597,2627.9663,0.5470
+500,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0926,book dd % of book capital,56.4354,53.4008,63.0828,72.4827,0.1200
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,largest dd %,38.9901,49.0185,60.5043,74.1386,0.0210
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,largest dd % ex-UAI,38.9901,37.1238,54.4470,67.7373,0.0820
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,episodes < -2 %,63.0000,40.0000,46.0000,52.0000,1.0000
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,episodes < -2 % ex-UAI,58.0000,37.0000,43.0000,49.0000,1.0000
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,"ten worst episodes, loss pp",133.2540,163.7046,227.0410,282.4962,0.0090
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,"ten worst episodes, loss pp ex-UAI",132.9423,141.8818,201.4087,255.9581,0.0330
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,ex-UAI money $,918.8091,-1159.2889,1232.0797,4104.3084,0.5800
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3292,book dd % of book capital,57.1370,30.2041,57.2544,84.2466,0.4970
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,largest dd %,38.9901,41.5397,52.5539,60.7378,0.0210
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,largest dd % ex-UAI,38.9901,31.7577,52.5539,59.8445,0.2300
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,episodes < -2 %,63.0000,50.0000,55.0000,61.0000,0.9990
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,episodes < -2 % ex-UAI,58.0000,45.0000,50.0000,56.0000,0.9990
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,"ten worst episodes, loss pp",133.2540,162.3177,200.9150,236.0059,0.0000
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,"ten worst episodes, loss pp ex-UAI",132.9423,144.8991,181.6207,217.4389,0.0140
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,ex-UAI money $,918.8091,-79.4495,1320.0042,2771.4014,0.6880
+500,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3292,book dd % of book capital,57.1370,41.2595,59.5743,79.7019,0.4150
+500,frz30-nogate-capnone-reon,frz30-nogate-capnone-reoff,-,none,-0.1715,no null (more fills than the reference),,,,,
+500,frz30-nogate-cap4-reon,frz30-nogate-capnone-reoff,-,none,-0.0565,no null (more fills than the reference),,,,,
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,largest dd %,38.9901,52.5539,63.5563,73.9516,0.0080
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,largest dd % ex-UAI,38.9901,48.2337,56.4130,66.9414,0.0370
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,episodes < -2 %,64.0000,47.0000,53.0000,58.0000,1.0000
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,episodes < -2 % ex-UAI,59.0000,43.0000,49.0000,54.0000,1.0000
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,"ten worst episodes, loss pp",133.1551,190.8753,247.3420,289.5171,0.0020
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,"ten worst episodes, loss pp ex-UAI",133.1044,160.0858,222.9001,258.3557,0.0060
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,ex-UAI money $,1349.9537,-723.8259,1449.6984,4088.8578,0.5300
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2356,book dd % of book capital,45.4548,35.6788,60.7326,84.2291,0.1710
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,largest dd %,38.9901,49.0356,57.1584,64.0444,0.0000
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,largest dd % ex-UAI,38.9901,35.5989,52.5539,61.4203,0.1090
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,episodes < -2 %,64.0000,55.0000,60.0000,65.0000,0.9250
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,episodes < -2 % ex-UAI,59.0000,50.0000,55.0000,60.0000,0.9240
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,"ten worst episodes, loss pp",133.1551,189.1280,226.7721,257.5493,0.0000
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,"ten worst episodes, loss pp ex-UAI",133.1044,167.7349,205.1262,235.9417,0.0000
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,ex-UAI money $,1349.9537,213.1471,1536.5161,2764.6943,0.5750
+500,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2356,book dd % of book capital,45.4548,45.4073,61.3470,79.0641,0.0520
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,largest dd %,43.8683,7.5395,21.5209,52.5539,0.8280
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,largest dd % ex-UAI,43.8683,5.8416,14.6873,52.5539,0.8410
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,episodes < -2 %,4.0000,3.0000,7.0000,11.0000,0.1810
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,episodes < -2 % ex-UAI,4.0000,3.0000,6.0000,10.0000,0.2320
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,"ten worst episodes, loss pp",63.5376,21.2444,55.6745,125.7810,0.5780
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,"ten worst episodes, loss pp ex-UAI",63.5376,18.6106,47.3716,117.4620,0.6590
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,ex-UAI money $,1506.6776,-1877.4256,362.8826,1714.9390,0.0830
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8993,book dd % of book capital,38.8864,4.8432,22.6716,62.6802,0.7660
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,largest dd %,43.8683,6.3324,14.6810,31.2279,0.9980
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,largest dd % ex-UAI,43.8683,5.1380,13.8061,31.2279,0.9980
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,episodes < -2 %,4.0000,6.0000,10.0000,15.0000,0.0070
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,episodes < -2 % ex-UAI,4.0000,5.0000,8.0000,13.0000,0.0360
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,"ten worst episodes, loss pp",63.5376,28.0407,44.2377,70.2863,0.9030
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,"ten worst episodes, loss pp ex-UAI",63.5376,24.4528,41.0345,66.9647,0.9230
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,ex-UAI money $,1506.6776,-658.1336,247.9345,1092.4824,0.0040
+500,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8993,book dd % of book capital,38.8864,14.9921,40.0912,80.1833,0.4760
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,largest dd %,44.6628,12.1213,37.9842,56.0931,0.6360
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,largest dd % ex-UAI,44.6628,10.0528,37.1238,55.3761,0.6670
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,episodes < -2 %,13.0000,8.0000,14.0000,19.0000,0.4940
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,episodes < -2 % ex-UAI,13.0000,8.0000,13.0000,18.0000,0.6110
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,"ten worst episodes, loss pp",91.2528,51.3552,99.5890,172.2398,0.3930
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,"ten worst episodes, loss pp ex-UAI",91.2528,43.1584,90.1878,156.2750,0.5100
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,ex-UAI money $,2298.1135,-1959.0580,435.6969,2383.5106,0.0630
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8010,book dd % of book capital,31.9740,9.5516,32.9277,73.6567,0.4870
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,largest dd %,44.6628,12.2964,19.9029,35.9454,0.9900
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,largest dd % ex-UAI,44.6628,10.0319,18.9903,35.9454,0.9900
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,episodes < -2 %,13.0000,14.0000,20.0000,25.0000,0.0300
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,episodes < -2 % ex-UAI,13.0000,12.0000,17.0000,23.0000,0.1410
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,"ten worst episodes, loss pp",91.2528,48.0134,72.6913,104.7581,0.8390
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,"ten worst episodes, loss pp ex-UAI",91.2528,42.9651,66.8421,98.6633,0.9010
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,ex-UAI money $,2298.1135,-786.9874,381.2764,1596.4285,0.0010
+500,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8010,book dd % of book capital,31.9740,20.9656,47.1876,84.2201,0.2020
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,largest dd %,52.5539,25.6064,52.5539,66.7818,0.6960
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,largest dd % ex-UAI,52.5539,17.7794,51.1793,63.5702,0.7880
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,episodes < -2 %,20.0000,19.0000,26.0000,32.0000,0.0950
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,episodes < -2 % ex-UAI,20.0000,18.0000,24.0000,30.0000,0.1900
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,"ten worst episodes, loss pp",187.2421,92.2715,156.2464,225.8988,0.7760
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,"ten worst episodes, loss pp ex-UAI",187.2421,74.8023,139.4652,202.7567,0.8920
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,ex-UAI money $,1720.4838,-1835.7027,850.3829,3412.2617,0.2910
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6261,book dd % of book capital,26.7075,18.0204,43.8691,81.1111,0.1880
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,largest dd %,52.5539,21.4179,34.5271,52.5539,0.9810
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,largest dd % ex-UAI,52.5539,17.4986,32.6592,52.5539,0.9810
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,episodes < -2 %,20.0000,29.0000,35.0000,41.0000,0.0000
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,episodes < -2 % ex-UAI,20.0000,25.0000,30.0000,37.0000,0.0020
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,"ten worst episodes, loss pp",187.2421,89.6368,119.4501,156.6908,0.9980
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,"ten worst episodes, loss pp ex-UAI",187.2421,79.2489,108.9461,145.6618,1.0000
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,ex-UAI money $,1720.4838,-747.9782,760.0281,2207.4774,0.1390
+500,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6261,book dd % of book capital,26.7075,29.9056,53.2930,84.6707,0.0260
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,largest dd %,72.7603,43.8262,59.6262,73.6488,0.9180
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,largest dd % ex-UAI,52.5539,37.1238,52.5838,67.5804,0.4980
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,episodes < -2 %,43.0000,39.0000,45.0000,51.0000,0.3720
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,episodes < -2 % ex-UAI,38.0000,36.0000,42.0000,48.0000,0.2110
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,"ten worst episodes, loss pp",236.1696,158.5506,222.4759,280.7215,0.6260
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,"ten worst episodes, loss pp ex-UAI",198.6900,136.1288,196.6809,254.3386,0.5290
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,ex-UAI money $,2602.8988,-1290.7340,1155.3341,4123.2101,0.2040
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3501,book dd % of book capital,54.5125,28.3792,56.7106,84.4759,0.4590
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,largest dd %,72.7603,40.4287,52.5539,59.9826,1.0000
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,largest dd % ex-UAI,52.5539,30.6214,47.0781,59.4193,0.7810
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,episodes < -2 %,43.0000,49.0000,54.0000,60.0000,0.0020
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,episodes < -2 % ex-UAI,38.0000,44.0000,49.0000,55.0000,0.0020
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,"ten worst episodes, loss pp",236.1696,157.7751,194.9693,231.0896,0.9710
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,"ten worst episodes, loss pp ex-UAI",198.6900,138.6387,176.8475,212.6299,0.8390
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,ex-UAI money $,2602.8988,-159.2283,1261.4703,2786.5437,0.0710
+500,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3501,book dd % of book capital,54.5125,40.9747,59.1796,79.5986,0.3370
+500,frz30-nogate-capnone-reoff-arm4320m1k,frz30-nogate-capnone-reoff,-,none,-0.0394,no null (more fills than the reference),,,,,
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,largest dd %,54.6423,22.5353,51.0042,63.9643,0.7990
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,largest dd % ex-UAI,32.8289,15.0107,48.4060,62.5876,0.1420
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,episodes < -2 %,20.0000,17.0000,22.5000,29.0000,0.2810
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,episodes < -2 % ex-UAI,16.0000,15.0000,21.0000,27.0000,0.0950
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,"ten worst episodes, loss pp",144.7995,84.9794,144.0094,215.5122,0.5100
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,"ten worst episodes, loss pp ex-UAI",103.0635,69.5598,128.0345,195.4878,0.2520
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,ex-UAI money $,2490.1335,-1923.8196,740.7659,3143.8315,0.1240
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6679,book dd % of book capital,55.0553,17.4563,41.0699,79.9593,0.7360
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,largest dd %,54.6423,19.9641,31.3653,51.2136,0.9930
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,largest dd % ex-UAI,32.8289,16.6085,27.4120,51.2136,0.5810
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,episodes < -2 %,20.0000,25.0000,31.0000,38.0000,0.0020
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,episodes < -2 % ex-UAI,16.0000,21.0000,27.0000,34.0000,0.0020
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,"ten worst episodes, loss pp",144.7995,78.7907,108.5894,145.1484,0.9490
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,"ten worst episodes, loss pp ex-UAI",103.0635,69.0718,98.8680,135.7802,0.5710
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,ex-UAI money $,2490.1335,-723.1107,738.6879,2087.3545,0.0170
+500,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6679,book dd % of book capital,55.0553,27.8976,51.0823,84.1629,0.5690
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,largest dd %,32.8289,7.5974,24.4236,52.5539,0.6040
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,largest dd % ex-UAI,32.8289,6.2107,14.7040,52.5539,0.6280
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,episodes < -2 %,8.0000,3.0000,7.0000,11.0000,0.7040
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,episodes < -2 % ex-UAI,7.0000,3.0000,7.0000,11.0000,0.6460
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,"ten worst episodes, loss pp",117.7566,22.3924,57.9699,130.3336,0.9220
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,"ten worst episodes, loss pp ex-UAI",87.6993,19.8672,49.6421,118.8963,0.8480
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,ex-UAI money $,-814.5494,-1860.0600,361.1236,1730.8526,0.8300
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8945,book dd % of book capital,61.4910,4.9331,23.7520,62.2853,0.9450
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,largest dd %,32.8289,6.5287,15.1549,31.8333,0.9570
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,largest dd % ex-UAI,32.8289,5.1584,14.5485,31.8333,0.9570
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,episodes < -2 %,8.0000,7.0000,11.0000,16.0000,0.1950
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,episodes < -2 % ex-UAI,7.0000,5.0000,9.0000,14.0000,0.2740
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,"ten worst episodes, loss pp",117.7566,28.7520,45.3793,73.1001,1.0000
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,"ten worst episodes, loss pp ex-UAI",87.6993,25.1945,42.3116,69.4383,0.9980
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,ex-UAI money $,-814.5494,-748.6126,254.1918,1107.1663,0.9550
+500,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8945,book dd % of book capital,61.4910,15.2017,40.6883,82.6261,0.8120
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,largest dd %,22.1939,49.2477,61.4980,73.8377,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,largest dd % ex-UAI,22.1939,37.1238,55.1250,67.7253,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,episodes < -2 %,40.0000,41.0000,47.0000,54.0000,0.0380
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,episodes < -2 % ex-UAI,39.0000,38.0000,44.0000,50.0000,0.1050
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,"ten worst episodes, loss pp",94.5840,167.9349,231.6077,284.8989,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,"ten worst episodes, loss pp ex-UAI",94.5840,146.2722,204.6576,256.4171,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,ex-UAI money $,5940.2842,-1119.7318,1287.3287,4109.5818,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3121,book dd % of book capital,11.9023,30.8140,57.5753,85.1205,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,largest dd %,22.1939,42.5521,52.5539,61.0797,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,largest dd % ex-UAI,22.1939,33.5636,52.5539,60.2611,0.0020
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,episodes < -2 %,40.0000,51.0000,56.0000,62.0000,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,episodes < -2 % ex-UAI,39.0000,46.0000,51.0000,57.0000,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,"ten worst episodes, loss pp",94.5840,167.4079,205.8027,241.2418,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,"ten worst episodes, loss pp ex-UAI",94.5840,148.8014,186.0721,221.6573,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,ex-UAI money $,5940.2842,-47.5120,1353.1084,2788.2016,0.0000
+500,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3121,book dd % of book capital,11.9023,41.5296,59.8107,79.1966,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,largest dd %,22.1939,46.8931,59.8339,73.7037,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,largest dd % ex-UAI,22.1939,37.1238,53.1226,67.6768,0.0010
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,episodes < -2 %,41.0000,39.0000,45.0000,51.0000,0.1690
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,episodes < -2 % ex-UAI,40.0000,36.0000,42.0000,48.0000,0.3670
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,"ten worst episodes, loss pp",91.0082,158.7418,223.0342,280.7314,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,"ten worst episodes, loss pp ex-UAI",90.7328,136.3732,197.5386,254.7176,0.0020
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,ex-UAI money $,5158.0982,-1240.9826,1188.6798,4160.1167,0.0130
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3458,book dd % of book capital,12.8941,28.8420,56.7114,85.5885,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,largest dd %,22.1939,40.5584,52.5539,60.0472,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,largest dd % ex-UAI,22.1939,30.9385,48.3894,59.4193,0.0040
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,episodes < -2 %,41.0000,49.0000,54.0000,60.0000,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,episodes < -2 % ex-UAI,40.0000,44.0000,50.0000,55.0000,0.0040
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,"ten worst episodes, loss pp",91.0082,157.9776,196.2604,231.1965,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,"ten worst episodes, loss pp ex-UAI",90.7328,139.8113,178.0340,213.3786,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,ex-UAI money $,5158.0982,-110.4325,1279.9010,2784.2516,0.0000
+500,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3458,book dd % of book capital,12.8941,40.5506,59.4035,79.9703,0.0000
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,largest dd %,18.9903,37.1238,53.5807,71.5803,0.0000
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,largest dd % ex-UAI,18.9903,34.7155,52.5539,65.9226,0.0110
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,episodes < -2 %,36.0000,29.0000,36.0000,42.0000,0.5650
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,episodes < -2 % ex-UAI,35.0000,27.0000,33.0000,40.0000,0.7070
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,"ten worst episodes, loss pp",82.6674,127.3895,193.2766,258.8212,0.0000
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,"ten worst episodes, loss pp ex-UAI",82.0217,109.7611,171.6528,230.9984,0.0100
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,ex-UAI money $,2763.9701,-1831.5515,1067.4515,3801.3611,0.1540
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4793,book dd % of book capital,20.0092,22.1263,50.7604,87.4320,0.0210
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,largest dd %,18.9903,32.3664,42.0118,55.4790,0.0000
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,largest dd % ex-UAI,18.9903,23.3246,38.3384,55.3089,0.0070
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,episodes < -2 %,36.0000,40.0000,46.0000,52.0000,0.0050
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,episodes < -2 % ex-UAI,35.0000,35.0000,41.0000,47.0000,0.0510
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,"ten worst episodes, loss pp",82.6674,124.5537,159.3482,198.7658,0.0000
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,"ten worst episodes, loss pp ex-UAI",82.0217,110.0329,144.7908,184.8816,0.0010
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,ex-UAI money $,2763.9701,-439.6975,1082.0904,2560.5241,0.0240
+500,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4793,book dd % of book capital,20.0092,35.3485,56.3839,82.9054,0.0000
+500,frz10-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+500,frz60-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,largest dd %,13.9769,16.6735,39.2998,43.1881,0.0150
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,largest dd % ex-UAI,13.9769,12.1358,19.8965,28.8515,0.1240
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,episodes < -2 %,19.0000,18.0000,22.0000,26.0000,0.1290
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,episodes < -2 % ex-UAI,18.0000,16.0000,20.0000,24.0000,0.2360
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,"ten worst episodes, loss pp",45.2704,62.3326,88.2574,103.3572,0.0010
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,"ten worst episodes, loss pp ex-UAI",42.9220,49.5638,64.7069,73.2788,0.0070
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,ex-UAI money $,3151.2360,1626.9036,2505.1118,3494.7828,0.1320
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,episode,0.3007,book dd % of book capital,8.4174,12.4075,28.4781,40.3176,0.0110
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,largest dd %,13.9769,22.1621,29.8675,37.2128,0.0010
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,largest dd % ex-UAI,13.9769,11.9817,17.6565,24.0879,0.1860
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,episodes < -2 %,19.0000,19.0000,22.0000,26.0000,0.0850
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,episodes < -2 % ex-UAI,18.0000,16.0000,20.0000,23.0000,0.3050
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,"ten worst episodes, loss pp",45.2704,65.5420,76.3737,86.9505,0.0000
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,"ten worst episodes, loss pp ex-UAI",42.9220,47.3317,55.7050,63.3069,0.0070
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,ex-UAI money $,3151.2360,2036.7747,2508.2747,3042.5251,0.0270
+750,live-gate0.33-capnone-reoff,live-nogate-capnone-reoff,UAIUSDT,fill,0.3007,book dd % of book capital,8.4174,18.4041,27.5297,37.8062,0.0000
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,largest dd %,58.3195,58.3195,58.3195,58.8666,0.9390
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,largest dd % ex-UAI,58.3195,58.3195,58.3195,58.8666,0.9400
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,episodes < -2 %,65.0000,61.0000,63.0000,64.0000,1.0000
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,episodes < -2 % ex-UAI,62.0000,58.0000,60.0000,61.0000,1.0000
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,"ten worst episodes, loss pp",242.9874,249.6644,270.4467,270.4467,0.0460
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,"ten worst episodes, loss pp ex-UAI",230.2274,224.1570,246.4739,246.4739,0.0670
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,ex-UAI money $,3758.4524,3006.2368,3470.3961,4499.1153,0.2110
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0211,book dd % of book capital,44.1276,37.5246,44.6727,48.3336,0.3710
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,largest dd %,58.3195,57.3879,58.3195,58.3195,0.9630
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,largest dd % ex-UAI,58.3195,57.3879,58.3195,58.3195,0.9630
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,episodes < -2 %,65.0000,61.0000,63.0000,65.0000,0.9970
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,episodes < -2 % ex-UAI,62.0000,58.0000,60.0000,62.0000,0.9970
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,"ten worst episodes, loss pp",242.9874,249.6958,267.3031,270.4467,0.0120
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,"ten worst episodes, loss pp ex-UAI",230.2274,226.9041,243.8611,246.4739,0.0900
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,ex-UAI money $,3758.4524,3185.2608,3519.1248,4009.7255,0.1820
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0211,book dd % of book capital,44.1276,39.8263,44.1988,48.1672,0.4900
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,largest dd %,58.3195,58.3195,58.3195,58.8666,0.9390
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,largest dd % ex-UAI,56.1977,55.5421,56.9842,58.8666,0.1030
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,episodes < -2 %,65.0000,61.0000,63.0000,64.0000,1.0000
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,episodes < -2 % ex-UAI,64.0000,60.0000,62.0000,63.0000,1.0000
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,"ten worst episodes, loss pp",242.9874,249.6644,270.4467,270.4467,0.0460
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,"ten worst episodes, loss pp ex-UAI",195.8033,201.8747,223.2627,223.2627,0.0310
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,ex-UAI money $,2389.2160,1085.9652,1568.9437,2785.1520,0.0860
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0211,book dd % of book capital,44.1276,37.5246,44.6727,48.3336,0.3710
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,largest dd %,58.3195,57.3879,58.3195,58.3195,0.9630
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,largest dd % ex-UAI,56.1977,54.7887,56.9842,58.0122,0.2470
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,episodes < -2 %,65.0000,61.0000,63.0000,65.0000,0.9970
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,episodes < -2 % ex-UAI,64.0000,60.0000,62.0000,64.0000,0.9970
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,"ten worst episodes, loss pp",242.9874,249.6958,267.3031,270.4467,0.0120
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,"ten worst episodes, loss pp ex-UAI",195.8033,208.4349,220.3574,223.2627,0.0000
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,ex-UAI money $,2389.2160,1290.0055,1644.5418,2103.5646,0.0070
+750,frz30-nogate-cap6-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0211,book dd % of book capital,44.1276,39.8263,44.1988,48.1672,0.4900
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,largest dd %,58.3195,57.6695,58.3195,60.1261,0.7950
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,largest dd % ex-UAI,58.3195,57.2069,58.3195,60.1261,0.8050
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,episodes < -2 %,68.0000,55.0000,59.0000,62.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,episodes < -2 % ex-UAI,65.0000,52.0000,56.0000,59.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,"ten worst episodes, loss pp",207.7914,221.4768,269.2764,270.4467,0.0250
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,"ten worst episodes, loss pp ex-UAI",202.9885,197.7552,245.5449,246.4739,0.0820
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,ex-UAI money $,3142.8976,2059.4245,3177.7273,4947.2410,0.5130
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.0828,book dd % of book capital,42.3202,29.9635,45.8952,55.5298,0.2890
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,largest dd %,58.3195,52.7991,58.3195,58.9329,0.9100
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,largest dd % ex-UAI,58.3195,46.0707,58.3195,58.9329,0.9100
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,episodes < -2 %,68.0000,57.0000,61.0000,64.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,episodes < -2 % ex-UAI,65.0000,54.0000,58.0000,61.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,"ten worst episodes, loss pp",207.7914,226.0752,252.7442,267.4485,0.0070
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,"ten worst episodes, loss pp ex-UAI",202.9885,203.7978,231.1726,244.6671,0.0460
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,ex-UAI money $,3142.8976,2543.5378,3254.1130,4179.5121,0.6020
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.0828,book dd % of book capital,42.3202,36.3614,44.6138,52.2858,0.3300
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,largest dd %,58.3195,57.6695,58.3195,60.1261,0.7950
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,largest dd % ex-UAI,55.1851,52.3831,56.9842,60.1261,0.0630
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,episodes < -2 %,68.0000,55.0000,59.0000,62.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,episodes < -2 % ex-UAI,67.0000,54.0000,58.0000,61.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,"ten worst episodes, loss pp",207.7914,221.4768,269.2764,270.4467,0.0250
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,"ten worst episodes, loss pp ex-UAI",159.9340,187.2883,222.3841,223.2627,0.0070
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,ex-UAI money $,2175.8976,209.1714,1399.4257,3477.3860,0.2440
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.0828,book dd % of book capital,42.3202,29.9635,45.8952,55.5298,0.2890
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,largest dd %,58.3195,52.7991,58.3195,58.9329,0.9100
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,largest dd % ex-UAI,55.1851,48.8168,55.8985,58.9329,0.3830
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,episodes < -2 %,68.0000,57.0000,61.0000,64.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,episodes < -2 % ex-UAI,67.0000,56.0000,60.0000,63.0000,1.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,"ten worst episodes, loss pp",207.7914,226.0752,252.7442,267.4485,0.0070
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,"ten worst episodes, loss pp ex-UAI",159.9340,190.9193,209.4059,220.2812,0.0000
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,ex-UAI money $,2175.8976,730.0008,1515.9836,2393.2981,0.0990
+750,frz30-nogate-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.0828,book dd % of book capital,42.3202,36.3614,44.6138,52.2858,0.3300
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,largest dd %,39.4484,42.5951,58.3195,63.2055,0.0120
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,largest dd % ex-UAI,39.4484,42.1375,58.3195,63.2055,0.0210
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,episodes < -2 %,59.0000,38.0000,44.0000,49.0000,1.0000
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,episodes < -2 % ex-UAI,56.0000,36.0000,42.0000,47.0000,1.0000
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,"ten worst episodes, loss pp",136.8913,154.0017,218.4184,268.8366,0.0170
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,"ten worst episodes, loss pp ex-UAI",136.8913,134.5138,199.4570,244.6507,0.0630
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,ex-UAI money $,1840.1594,118.0485,2461.8965,5330.2805,0.6320
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3131,book dd % of book capital,39.6222,24.3394,44.5193,67.6139,0.3770
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,largest dd %,39.4484,38.4409,50.9207,58.3195,0.1610
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,largest dd % ex-UAI,39.4484,33.7012,50.7466,58.3195,0.3080
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,episodes < -2 %,59.0000,45.0000,50.0000,55.0000,0.9990
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,episodes < -2 % ex-UAI,56.0000,42.0000,47.0000,52.0000,0.9990
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,"ten worst episodes, loss pp",136.8913,158.4699,194.5549,228.4521,0.0050
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,"ten worst episodes, loss pp ex-UAI",136.8913,140.0781,179.3382,211.9267,0.0350
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,ex-UAI money $,1840.1594,1187.6468,2435.3511,3823.2443,0.7760
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3131,book dd % of book capital,39.6222,29.7879,44.1804,59.8680,0.3130
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,largest dd %,39.4484,42.5951,58.3195,63.2055,0.0120
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,largest dd % ex-UAI,36.0142,40.9492,55.4900,63.2055,0.0370
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,episodes < -2 %,59.0000,38.0000,44.0000,49.0000,1.0000
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,episodes < -2 % ex-UAI,58.0000,37.0000,43.0000,49.0000,1.0000
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,"ten worst episodes, loss pp",136.8913,154.0017,218.4184,268.8366,0.0170
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,"ten worst episodes, loss pp ex-UAI",104.1902,135.6441,186.0526,221.7107,0.0020
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,ex-UAI money $,1188.6994,-1391.6597,1164.3241,4078.3149,0.4930
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3131,book dd % of book capital,39.6222,24.3394,44.5193,67.6139,0.3770
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,largest dd %,39.4484,38.4409,50.9207,58.3195,0.1610
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,largest dd % ex-UAI,36.0142,34.1771,43.8672,57.4304,0.0790
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,episodes < -2 %,59.0000,45.0000,50.0000,55.0000,0.9990
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,episodes < -2 % ex-UAI,58.0000,44.0000,49.0000,54.0000,0.9990
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,"ten worst episodes, loss pp",136.8913,158.4699,194.5549,228.4521,0.0050
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,"ten worst episodes, loss pp ex-UAI",104.1902,135.5521,163.2952,186.7544,0.0000
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,ex-UAI money $,1188.6994,-134.2141,1124.5697,2452.4548,0.4610
+750,frz30-nogate-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3131,book dd % of book capital,39.6222,29.7879,44.1804,59.8680,0.3130
+750,frz30-nogate-capnone-reon,frz30-nogate-capnone-reoff,-,none,-0.1641,no null (more fills than the reference),,,,,
+750,frz30-nogate-cap4-reon,frz30-nogate-capnone-reoff,-,none,-0.0622,no null (more fills than the reference),,,,,
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,largest dd %,39.4484,52.4505,58.3195,62.3043,0.0030
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,largest dd % ex-UAI,39.4484,45.2411,58.3195,62.3043,0.0060
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,episodes < -2 %,60.0000,45.0000,50.0000,55.0000,1.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,episodes < -2 % ex-UAI,57.0000,42.0000,48.0000,53.0000,1.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,"ten worst episodes, loss pp",136.5990,180.9249,237.1208,270.4467,0.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,"ten worst episodes, loss pp ex-UAI",136.4817,157.8117,214.2558,246.4739,0.0210
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,ex-UAI money $,2218.8602,821.2839,2733.6152,5327.9918,0.6460
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.2161,book dd % of book capital,34.9953,27.5077,45.9667,64.9133,0.1980
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,largest dd %,39.4484,41.7434,58.3195,59.0450,0.0240
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,largest dd % ex-UAI,39.4484,38.7449,58.3195,59.0450,0.1270
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,episodes < -2 %,60.0000,50.0000,55.0000,59.0000,0.9870
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,episodes < -2 % ex-UAI,57.0000,47.0000,52.0000,56.0000,0.9870
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,"ten worst episodes, loss pp",136.5990,185.2591,219.1254,247.5494,0.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,"ten worst episodes, loss pp ex-UAI",136.4817,165.6123,200.3894,227.8801,0.0010
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,ex-UAI money $,2218.8602,1699.8345,2775.2877,4016.6517,0.8050
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.2161,book dd % of book capital,34.9953,32.2026,44.0813,57.2132,0.1180
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,largest dd %,39.4484,52.4505,58.3195,62.3043,0.0030
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,largest dd % ex-UAI,36.0142,42.1375,56.3402,62.3043,0.0100
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,episodes < -2 %,60.0000,45.0000,50.0000,55.0000,1.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,episodes < -2 % ex-UAI,59.0000,44.0000,49.5000,54.0000,1.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,"ten worst episodes, loss pp",136.5990,180.9249,237.1208,270.4467,0.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,"ten worst episodes, loss pp ex-UAI",103.7807,153.2217,200.0311,223.2627,0.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,ex-UAI money $,1567.4002,-947.7158,1185.1950,3965.7400,0.4070
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.2161,book dd % of book capital,34.9953,27.5077,45.9667,64.9133,0.1980
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,largest dd %,39.4484,41.7434,58.3195,59.0450,0.0240
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,largest dd % ex-UAI,36.0142,39.4324,50.4008,59.0450,0.0130
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,episodes < -2 %,60.0000,50.0000,55.0000,59.0000,0.9870
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,episodes < -2 % ex-UAI,59.0000,49.0000,54.0000,58.0000,0.9860
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,"ten worst episodes, loss pp",136.5990,185.2591,219.1254,247.5494,0.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,"ten worst episodes, loss pp ex-UAI",103.7807,156.4805,183.0764,203.3578,0.0000
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,ex-UAI money $,1567.4002,135.1845,1278.3185,2569.5350,0.3340
+750,frz30-nogate-cap2-reon,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.2161,book dd % of book capital,34.9953,32.2026,44.0813,57.2132,0.1180
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,largest dd %,44.4614,7.2799,18.9289,58.3195,0.7880
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,largest dd % ex-UAI,44.4614,6.1463,13.4993,58.3195,0.7970
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,episodes < -2 %,5.0000,3.0000,7.0000,11.0000,0.3050
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,episodes < -2 % ex-UAI,5.0000,3.0000,6.0000,11.0000,0.3520
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,"ten worst episodes, loss pp",64.4410,20.9128,54.2224,125.9186,0.6150
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,"ten worst episodes, loss pp ex-UAI",64.4410,18.5289,46.0528,113.8829,0.6850
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,ex-UAI money $,1652.7039,-1748.6544,517.7842,1991.0225,0.1010
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8942,book dd % of book capital,26.6768,5.0891,22.9085,58.8509,0.5680
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,largest dd %,44.4614,6.2082,14.9757,31.1017,0.9980
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,largest dd % ex-UAI,44.4614,5.5496,14.8199,31.1017,0.9980
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,episodes < -2 %,5.0000,6.0000,10.0000,15.0000,0.0390
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,episodes < -2 % ex-UAI,5.0000,5.0000,9.0000,13.0000,0.0960
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,"ten worst episodes, loss pp",64.4410,27.8655,45.5483,72.6246,0.9040
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,"ten worst episodes, loss pp ex-UAI",64.4410,24.9011,42.3266,68.7642,0.9200
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,ex-UAI money $,1652.7039,-529.5388,421.4561,1259.9794,0.0120
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8942,book dd % of book capital,26.6768,14.4877,36.8094,77.5089,0.2830
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,largest dd %,44.4614,7.2799,18.9289,58.3195,0.7880
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,largest dd % ex-UAI,44.4614,6.6167,17.3705,46.6297,0.8670
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,episodes < -2 %,5.0000,3.0000,7.0000,11.0000,0.3050
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,episodes < -2 % ex-UAI,5.0000,3.0000,7.0000,11.0000,0.3180
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,"ten worst episodes, loss pp",64.4410,20.9128,54.2224,125.9186,0.6150
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,"ten worst episodes, loss pp ex-UAI",64.4410,19.9254,50.6339,104.6692,0.6700
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,ex-UAI money $,1724.6524,-2026.4008,263.4430,1847.0072,0.0650
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8942,book dd % of book capital,26.6768,5.0891,22.9085,58.8509,0.5680
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,largest dd %,44.4614,6.2082,14.9757,31.1017,0.9980
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,largest dd % ex-UAI,44.4614,5.8490,11.3699,21.9919,0.9980
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,episodes < -2 %,5.0000,6.0000,10.0000,15.0000,0.0390
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,episodes < -2 % ex-UAI,5.0000,6.0000,10.0000,14.0000,0.0480
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,"ten worst episodes, loss pp",64.4410,27.8655,45.5483,72.6246,0.9040
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,"ten worst episodes, loss pp ex-UAI",64.4410,26.7554,40.4761,60.4362,0.9780
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,ex-UAI money $,1724.6524,-746.0900,193.0661,1069.2920,0.0050
+750,frz30-nogate-capnone-reoff-arm60m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8942,book dd % of book capital,26.6768,14.4877,36.8094,77.5089,0.2830
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,largest dd %,45.1433,12.0209,42.1375,58.3195,0.6270
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,largest dd % ex-UAI,45.1433,11.0942,42.1375,58.3195,0.6470
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,episodes < -2 %,13.0000,8.0000,14.0000,19.0000,0.4840
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,episodes < -2 % ex-UAI,13.0000,8.0000,13.0000,18.0000,0.5590
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,"ten worst episodes, loss pp",100.2699,49.6940,99.8981,175.4832,0.5050
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,"ten worst episodes, loss pp ex-UAI",100.2699,45.1691,91.9349,163.9936,0.5950
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,ex-UAI money $,2227.1053,-1657.8064,800.6623,2899.0777,0.1600
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.7869,book dd % of book capital,30.5003,8.5067,30.9193,69.8699,0.4880
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,largest dd %,45.1433,12.3242,19.8786,39.4484,0.9910
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,largest dd % ex-UAI,45.1433,10.4621,19.5698,39.4484,0.9910
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,episodes < -2 %,13.0000,14.0000,19.0000,25.0000,0.0400
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,episodes < -2 % ex-UAI,13.0000,12.0000,17.0000,22.0000,0.1260
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,"ten worst episodes, loss pp",100.2699,49.4417,74.2385,106.6357,0.8990
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,"ten worst episodes, loss pp ex-UAI",100.2699,44.8443,69.3280,101.6893,0.9420
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,ex-UAI money $,2227.1053,-463.9949,808.4135,1980.0025,0.0220
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.7869,book dd % of book capital,30.5003,19.3179,39.8679,73.6681,0.2710
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,largest dd %,45.1433,12.0209,42.1375,58.3195,0.6270
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,largest dd % ex-UAI,45.1433,11.9717,34.5250,56.1001,0.7750
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,episodes < -2 %,13.0000,8.0000,14.0000,19.0000,0.4840
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,episodes < -2 % ex-UAI,13.0000,8.0000,13.0000,19.0000,0.5150
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,"ten worst episodes, loss pp",100.2699,49.6940,99.8981,175.4832,0.5050
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,"ten worst episodes, loss pp ex-UAI",100.2699,48.3457,91.0334,146.8640,0.6170
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,ex-UAI money $,2270.3138,-2263.4078,385.6287,2705.5142,0.0920
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.7869,book dd % of book capital,30.5003,8.5067,30.9193,69.8699,0.4880
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,largest dd %,45.1433,12.3242,19.8786,39.4484,0.9910
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,largest dd % ex-UAI,45.1433,10.5715,18.5467,34.2755,0.9960
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,episodes < -2 %,13.0000,14.0000,19.0000,25.0000,0.0400
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,episodes < -2 % ex-UAI,13.0000,14.0000,19.0000,24.0000,0.0490
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,"ten worst episodes, loss pp",100.2699,49.4417,74.2385,106.6357,0.8990
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,"ten worst episodes, loss pp ex-UAI",100.2699,45.9461,65.2421,89.0320,0.9900
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,ex-UAI money $,2270.3138,-872.8976,335.6076,1519.6429,0.0030
+750,frz30-nogate-capnone-reoff-arm180m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.7869,book dd % of book capital,30.5003,19.3179,39.8679,73.6681,0.2710
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,largest dd %,58.3195,23.2825,53.3843,62.1273,0.8980
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,largest dd % ex-UAI,58.3195,17.5604,52.4348,62.1273,0.9010
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,episodes < -2 %,19.0000,18.0000,25.0000,31.0000,0.0890
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,episodes < -2 % ex-UAI,19.0000,17.0000,24.0000,30.0000,0.1360
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,"ten worst episodes, loss pp",195.9298,89.6221,151.7281,222.4386,0.8260
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,"ten worst episodes, loss pp ex-UAI",195.9298,73.6963,136.4204,204.8832,0.9090
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,ex-UAI money $,2046.8397,-1295.6927,1493.9158,4227.4514,0.3630
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6115,book dd % of book capital,29.2707,18.1517,38.0001,73.2325,0.3030
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,largest dd %,58.3195,20.0021,34.7888,58.3195,0.9950
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,largest dd % ex-UAI,58.3195,18.8711,34.1113,58.3195,0.9950
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,episodes < -2 %,19.0000,26.0000,32.0000,38.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,episodes < -2 % ex-UAI,19.0000,23.0000,30.0000,35.0000,0.0030
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,"ten worst episodes, loss pp",195.9298,88.9643,120.2617,157.1766,1.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,"ten worst episodes, loss pp ex-UAI",195.9298,80.9457,111.0088,147.0289,1.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,ex-UAI money $,2046.8397,9.4199,1399.1093,2815.2448,0.2320
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6115,book dd % of book capital,29.2707,23.8007,41.7944,69.5123,0.1540
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,largest dd %,58.3195,23.2825,53.3843,62.1273,0.8980
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,largest dd % ex-UAI,49.4484,19.6300,44.7517,62.1273,0.6850
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,episodes < -2 %,19.0000,18.0000,25.0000,31.0000,0.0890
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,episodes < -2 % ex-UAI,18.0000,18.0000,24.0000,31.0000,0.0750
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,"ten worst episodes, loss pp",195.9298,89.6221,151.7281,222.4386,0.8260
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,"ten worst episodes, loss pp ex-UAI",142.2447,83.4526,132.8364,188.8988,0.6040
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,ex-UAI money $,3384.5093,-2324.4361,740.1140,3553.3296,0.0650
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6115,book dd % of book capital,29.2707,18.1517,38.0001,73.2325,0.3030
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,largest dd %,58.3195,20.0021,34.7888,58.3195,0.9950
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,largest dd % ex-UAI,49.4484,19.2064,29.0315,47.1900,0.9640
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,episodes < -2 %,19.0000,26.0000,32.0000,38.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,episodes < -2 % ex-UAI,18.0000,25.0000,32.0000,37.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,"ten worst episodes, loss pp",195.9298,88.9643,120.2617,157.1766,1.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,"ten worst episodes, loss pp ex-UAI",142.2447,78.9131,101.9129,129.9695,0.9940
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,ex-UAI money $,3384.5093,-771.7575,644.3077,2037.8085,0.0000
+750,frz30-nogate-capnone-reoff-arm360m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6115,book dd % of book capital,29.2707,23.8007,41.7944,69.5123,0.1540
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,largest dd %,58.3195,42.1375,58.3195,63.7232,0.7970
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,largest dd % ex-UAI,58.3195,42.1375,58.3195,63.7232,0.8110
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,episodes < -2 %,37.0000,35.0000,41.0000,47.0000,0.1720
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,episodes < -2 % ex-UAI,34.0000,33.0000,39.0000,45.0000,0.1070
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,"ten worst episodes, loss pp",236.6012,145.6972,211.0487,265.1455,0.7650
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,"ten worst episodes, loss pp ex-UAI",208.1442,125.9604,190.4021,243.1798,0.6780
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,ex-UAI money $,2959.7125,-174.9711,2314.2358,5044.7313,0.3380
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3596,book dd % of book capital,40.7553,22.8461,43.9945,69.3469,0.4220
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,largest dd %,58.3195,36.3384,45.6583,58.3195,0.9710
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,largest dd % ex-UAI,58.3195,29.4329,42.3804,58.3195,0.9710
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,episodes < -2 %,37.0000,42.0000,47.0000,53.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,episodes < -2 % ex-UAI,34.0000,39.0000,44.0000,50.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,"ten worst episodes, loss pp",236.6012,146.1291,182.7458,217.4026,0.9990
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,"ten worst episodes, loss pp ex-UAI",208.1442,129.8024,168.1762,202.2829,0.9770
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,ex-UAI money $,2959.7125,975.5236,2308.9222,3758.6491,0.2030
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3596,book dd % of book capital,40.7553,28.8536,44.0605,61.1123,0.3780
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,largest dd %,58.3195,42.1375,58.3195,63.7232,0.7970
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,largest dd % ex-UAI,55.4900,35.7286,53.8688,63.7232,0.5740
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,episodes < -2 %,37.0000,35.0000,41.0000,47.0000,0.1720
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,episodes < -2 % ex-UAI,36.0000,34.0000,40.0000,46.0000,0.1500
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,"ten worst episodes, loss pp",236.6012,145.6972,211.0487,265.1455,0.7650
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,"ten worst episodes, loss pp ex-UAI",187.8831,127.5460,180.1645,220.5441,0.6290
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,ex-UAI money $,1324.4215,-1605.0488,1075.8873,3983.8016,0.4450
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3596,book dd % of book capital,40.7553,22.8461,43.9945,69.3469,0.4220
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,largest dd %,58.3195,36.3384,45.6583,58.3195,0.9710
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,largest dd % ex-UAI,55.4900,31.6647,41.5005,56.9216,0.9180
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,episodes < -2 %,37.0000,42.0000,47.0000,53.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,episodes < -2 % ex-UAI,36.0000,41.0000,46.0000,52.0000,0.0000
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,"ten worst episodes, loss pp",236.6012,146.1291,182.7458,217.4026,0.9990
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,"ten worst episodes, loss pp ex-UAI",187.8831,126.2661,153.7708,179.7224,0.9920
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,ex-UAI money $,1324.4215,-230.7319,1043.7595,2453.0428,0.3680
+750,frz30-nogate-capnone-reoff-arm720m1k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3596,book dd % of book capital,40.7553,28.8536,44.0605,61.1123,0.3780
+750,frz30-nogate-capnone-reoff-arm4320m1k,frz30-nogate-capnone-reoff,-,none,-0.0348,no null (more fills than the reference),,,,,
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,largest dd %,37.3391,18.8484,48.5743,60.6028,0.2120
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,largest dd % ex-UAI,33.0284,14.5113,47.6602,60.6028,0.2450
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,episodes < -2 %,21.0000,15.0000,21.0000,27.0000,0.5470
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,episodes < -2 % ex-UAI,19.0000,14.0000,20.0000,26.0000,0.4270
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,"ten worst episodes, loss pp",132.9902,78.0427,136.6309,210.5218,0.4640
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,"ten worst episodes, loss pp ex-UAI",102.2869,65.8433,123.1488,193.9548,0.2850
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,ex-UAI money $,2928.5045,-1561.8995,1195.3899,3875.2657,0.1510
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.6703,book dd % of book capital,37.6602,13.7150,36.2918,72.1259,0.5290
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,largest dd %,37.3391,18.8711,29.4622,50.2449,0.6720
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,largest dd % ex-UAI,33.0284,17.4420,28.0202,50.2449,0.6030
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,episodes < -2 %,21.0000,22.0000,28.0000,34.0000,0.0320
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,episodes < -2 % ex-UAI,19.0000,20.0000,26.0000,31.0000,0.0470
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,"ten worst episodes, loss pp",132.9902,77.6439,105.7166,139.5540,0.9030
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,"ten worst episodes, loss pp ex-UAI",102.2869,69.5334,98.1214,132.8680,0.5850
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,ex-UAI money $,2928.5045,-185.9297,1184.1257,2495.0999,0.0130
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.6703,book dd % of book capital,37.6602,21.9780,41.1102,70.9747,0.3900
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,largest dd %,37.3391,18.8484,48.5743,60.6028,0.2120
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,largest dd % ex-UAI,37.3391,16.4919,42.7647,60.6028,0.3230
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,episodes < -2 %,21.0000,15.0000,21.0000,27.0000,0.5470
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,episodes < -2 % ex-UAI,21.0000,15.0000,21.0000,27.0000,0.5850
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,"ten worst episodes, loss pp",132.9902,78.0427,136.6309,210.5218,0.4640
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,"ten worst episodes, loss pp ex-UAI",132.9902,73.3519,120.2008,178.1672,0.6400
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,ex-UAI money $,1185.5811,-2361.9682,551.3766,3403.3699,0.3660
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.6703,book dd % of book capital,37.6602,13.7150,36.2918,72.1259,0.5290
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,largest dd %,37.3391,18.8711,29.4622,50.2449,0.6720
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,largest dd % ex-UAI,37.3391,16.4732,24.8897,43.0319,0.8920
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,episodes < -2 %,21.0000,22.0000,28.0000,34.0000,0.0320
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,episodes < -2 % ex-UAI,21.0000,22.0000,28.0000,33.0000,0.0470
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,"ten worst episodes, loss pp",132.9902,77.6439,105.7166,139.5540,0.9030
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,"ten worst episodes, loss pp ex-UAI",132.9902,68.9993,89.4060,117.7585,0.9940
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,ex-UAI money $,1185.5811,-826.9357,543.8314,1937.9499,0.2050
+750,frz30-nogate-capnone-reoff-arm1440m2k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.6703,book dd % of book capital,37.6602,21.9780,41.1102,70.9747,0.3900
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,largest dd %,33.4342,7.2859,19.5847,58.3195,0.6680
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,largest dd % ex-UAI,33.4342,6.4920,14.1368,58.3195,0.6800
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,episodes < -2 %,10.0000,3.0000,7.0000,11.0000,0.9120
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,episodes < -2 % ex-UAI,9.0000,3.0000,7.0000,11.0000,0.8690
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,"ten worst episodes, loss pp",114.4007,22.0747,56.0213,129.1540,0.9240
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,"ten worst episodes, loss pp ex-UAI",89.7968,19.2275,47.9597,119.9973,0.8440
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,ex-UAI money $,-463.6000,-1726.9265,534.6886,2004.5732,0.7810
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.8898,book dd % of book capital,69.8660,5.2138,23.0945,59.7857,0.9740
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,largest dd %,33.4342,6.5388,15.4405,31.2647,0.9570
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,largest dd % ex-UAI,33.4342,5.6972,15.0765,31.2647,0.9570
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,episodes < -2 %,10.0000,6.0000,11.0000,15.0000,0.4660
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,episodes < -2 % ex-UAI,9.0000,5.0000,9.0000,13.0000,0.5400
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,"ten worst episodes, loss pp",114.4007,28.9896,46.6137,73.4107,1.0000
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,"ten worst episodes, loss pp ex-UAI",89.7968,25.7274,43.4482,71.0688,0.9970
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,ex-UAI money $,-463.6000,-523.2743,438.1343,1319.0874,0.9380
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.8898,book dd % of book capital,69.8660,14.8300,36.8826,76.7349,0.9110
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,largest dd %,33.4342,7.2859,19.5847,58.3195,0.6680
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,largest dd % ex-UAI,33.4342,7.1655,18.7721,47.1734,0.7400
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,episodes < -2 %,10.0000,3.0000,7.0000,11.0000,0.9120
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,episodes < -2 % ex-UAI,10.0000,3.0000,7.0000,11.0000,0.9190
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,"ten worst episodes, loss pp",114.4007,22.0747,56.0213,129.1540,0.9240
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,"ten worst episodes, loss pp ex-UAI",114.4007,21.4894,52.2046,106.0313,0.9700
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,ex-UAI money $,-1772.2570,-1996.3559,282.0714,1888.4837,0.9300
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.8898,book dd % of book capital,69.8660,5.2138,23.0945,59.7857,0.9740
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,largest dd %,33.4342,6.5388,15.4405,31.2647,0.9570
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,largest dd % ex-UAI,33.4342,6.0931,11.8094,21.9919,0.9890
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,episodes < -2 %,10.0000,6.0000,11.0000,15.0000,0.4660
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,episodes < -2 % ex-UAI,10.0000,6.0000,10.0000,15.0000,0.5100
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,"ten worst episodes, loss pp",114.4007,28.9896,46.6137,73.4107,1.0000
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,"ten worst episodes, loss pp ex-UAI",114.4007,27.3899,41.3679,61.2875,1.0000
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,ex-UAI money $,-1772.2570,-760.7033,206.1376,1089.9433,1.0000
+750,frz30-nogate-capnone-reoff-arm1440m3k,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.8898,book dd % of book capital,69.8660,14.8300,36.8826,76.7349,0.9110
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,largest dd %,58.3195,42.5951,58.3195,63.1472,0.7620
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,largest dd % ex-UAI,58.3195,42.1375,58.3195,63.1472,0.7780
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,episodes < -2 %,39.0000,39.0000,45.0000,50.0000,0.0820
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,episodes < -2 % ex-UAI,38.0000,36.0000,43.0000,48.0000,0.1210
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,"ten worst episodes, loss pp",180.6570,156.1668,221.2537,269.2764,0.1400
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,"ten worst episodes, loss pp ex-UAI",180.5581,134.6075,202.6817,244.6663,0.3010
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,ex-UAI money $,4315.8729,228.2161,2499.7287,5353.5476,0.1420
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3008,book dd % of book capital,19.4377,24.8506,44.6710,67.9942,0.0100
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,largest dd %,58.3195,38.5224,52.5073,58.3195,0.9630
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,largest dd % ex-UAI,58.3195,35.0385,52.0530,58.3195,0.9630
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,episodes < -2 %,39.0000,45.0000,50.0000,55.0000,0.0000
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,episodes < -2 % ex-UAI,38.0000,42.0000,47.0000,52.0000,0.0010
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,"ten worst episodes, loss pp",180.6570,161.7525,197.8297,230.3161,0.2120
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,"ten worst episodes, loss pp ex-UAI",180.5581,143.9042,181.8261,214.7762,0.4760
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,ex-UAI money $,4315.8729,1229.2144,2480.4933,3852.1881,0.0150
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3008,book dd % of book capital,19.4377,30.2140,44.0427,59.8668,0.0000
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,largest dd %,58.3195,42.5951,58.3195,63.1472,0.7620
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,largest dd % ex-UAI,45.2262,42.1375,55.4900,63.1472,0.2090
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,episodes < -2 %,39.0000,39.0000,45.0000,50.0000,0.0820
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,episodes < -2 % ex-UAI,38.0000,38.0000,44.0000,49.0000,0.0690
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,"ten worst episodes, loss pp",180.6570,156.1668,221.2537,269.2764,0.1400
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,"ten worst episodes, loss pp ex-UAI",129.7273,136.5835,186.9955,222.3841,0.0280
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,ex-UAI money $,5065.9619,-1430.7606,1184.0170,4116.9662,0.0150
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3008,book dd % of book capital,19.4377,24.8506,44.6710,67.9942,0.0100
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,largest dd %,58.3195,38.5224,52.5073,58.3195,0.9630
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,largest dd % ex-UAI,45.2262,35.0837,44.5663,57.5856,0.5280
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,episodes < -2 %,39.0000,45.0000,50.0000,55.0000,0.0000
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,episodes < -2 % ex-UAI,38.0000,44.0000,49.0000,54.0000,0.0000
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,"ten worst episodes, loss pp",180.6570,161.7525,197.8297,230.3161,0.2120
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,"ten worst episodes, loss pp ex-UAI",129.7273,138.8123,165.5772,189.4607,0.0120
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,ex-UAI money $,5065.9619,-152.8788,1138.6720,2464.7598,0.0000
+750,frz30-gate0.33-capnone-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3008,book dd % of book capital,19.4377,30.2140,44.0427,59.8668,0.0000
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,largest dd %,58.3195,42.1375,58.3195,63.4465,0.7740
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,largest dd % ex-UAI,58.3195,42.1375,58.3195,63.4465,0.7890
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,episodes < -2 %,39.0000,36.0000,42.0000,48.0000,0.2150
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,episodes < -2 % ex-UAI,38.0000,34.9500,40.0000,46.0000,0.3070
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,"ten worst episodes, loss pp",176.0250,150.3082,214.9440,268.2003,0.1670
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,"ten worst episodes, loss pp ex-UAI",175.4176,129.2243,194.4171,243.7690,0.3210
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,ex-UAI money $,3362.2087,-50.0492,2342.4871,5155.2603,0.2750
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.3386,book dd % of book capital,25.8444,23.1660,44.4161,70.0420,0.0790
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,largest dd %,58.3195,37.6361,47.9595,58.3195,0.9750
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,largest dd % ex-UAI,58.3195,31.7520,46.2296,58.3195,0.9750
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,episodes < -2 %,39.0000,43.0000,49.0000,53.0500,0.0010
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,episodes < -2 % ex-UAI,38.0000,40.0000,46.0000,50.0500,0.0150
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,"ten worst episodes, loss pp",176.0250,151.3353,188.3322,223.0651,0.2710
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,"ten worst episodes, loss pp ex-UAI",175.4176,134.8000,172.8223,206.9727,0.5450
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,ex-UAI money $,3362.2087,1064.4444,2350.6008,3812.2043,0.1180
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.3386,book dd % of book capital,25.8444,29.5872,44.1917,60.9112,0.0110
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,largest dd %,58.3195,42.1375,58.3195,63.4465,0.7740
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,largest dd % ex-UAI,45.2262,37.4519,55.0934,63.4465,0.2350
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,episodes < -2 %,39.0000,36.0000,42.0000,48.0000,0.2150
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,episodes < -2 % ex-UAI,38.0000,36.0000,42.0000,48.0000,0.1910
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,"ten worst episodes, loss pp",176.0250,150.3082,214.9440,268.2003,0.1670
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,"ten worst episodes, loss pp ex-UAI",124.5868,131.8659,183.5360,221.2875,0.0350
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,ex-UAI money $,4047.7119,-1535.5476,1111.7871,4005.7135,0.0490
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.3386,book dd % of book capital,25.8444,23.1660,44.4161,70.0420,0.0790
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,largest dd %,58.3195,37.6361,47.9595,58.3195,0.9750
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,largest dd % ex-UAI,45.2262,33.1037,42.3731,57.0299,0.6170
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,episodes < -2 %,39.0000,43.0000,49.0000,53.0500,0.0010
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,episodes < -2 % ex-UAI,38.0000,42.0000,48.0000,53.0000,0.0010
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,"ten worst episodes, loss pp",176.0250,151.3353,188.3322,223.0651,0.2710
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,"ten worst episodes, loss pp ex-UAI",124.5868,132.1773,158.4140,182.4109,0.0150
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,ex-UAI money $,4047.7119,-223.3035,1050.6086,2430.3853,0.0000
+750,frz30-gate0.33-cap4-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.3386,book dd % of book capital,25.8444,29.5872,44.1917,60.9112,0.0110
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,largest dd %,39.4484,36.2975,58.3195,63.5598,0.0630
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,largest dd % ex-UAI,39.4484,31.9177,58.3195,63.5598,0.0840
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,episodes < -2 %,35.0000,27.0000,34.0000,40.0000,0.6700
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,episodes < -2 % ex-UAI,34.0000,26.0000,32.0000,38.0000,0.7140
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,"ten worst episodes, loss pp",131.6263,119.6817,185.4356,251.4324,0.0890
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,"ten worst episodes, loss pp ex-UAI",131.0772,105.5800,170.5764,237.9117,0.1990
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,ex-UAI money $,1952.6150,-980.4640,1838.9337,4893.2424,0.4790
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,episode,0.4723,book dd % of book capital,27.8851,20.6946,41.6761,71.4168,0.1720
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,largest dd %,39.4484,28.1494,39.4484,58.3195,0.5810
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,largest dd % ex-UAI,39.4484,23.2517,38.7497,58.3195,0.6270
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,episodes < -2 %,35.0000,36.0000,41.0000,47.0000,0.0480
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,episodes < -2 % ex-UAI,34.0000,33.0000,38.0000,44.0000,0.1510
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,"ten worst episodes, loss pp",131.6263,119.3881,154.3863,191.7687,0.1520
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,"ten worst episodes, loss pp ex-UAI",131.0772,108.4113,143.0819,180.6791,0.3050
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,ex-UAI money $,1952.6150,480.6507,1942.6863,3387.1069,0.4950
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,UAIUSDT,fill,0.4723,book dd % of book capital,27.8851,26.4296,42.9596,64.6920,0.0750
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,largest dd %,39.4484,36.2975,58.3195,63.5598,0.0630
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,largest dd % ex-UAI,30.5605,30.2239,49.3218,63.5598,0.0530
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,episodes < -2 %,35.0000,27.0000,34.0000,40.0000,0.6700
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,episodes < -2 % ex-UAI,34.0000,27.0000,33.0000,40.0000,0.6280
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,"ten worst episodes, loss pp",131.6263,119.6817,185.4356,251.4324,0.0890
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,"ten worst episodes, loss pp ex-UAI",97.4962,107.3505,160.9654,211.7429,0.0200
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,ex-UAI money $,2323.3760,-2096.6204,838.6752,3976.3190,0.2080
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,episode,0.4723,book dd % of book capital,27.8851,20.6946,41.6761,71.4168,0.1720
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,largest dd %,39.4484,28.1494,39.4484,58.3195,0.5810
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,largest dd % ex-UAI,30.5605,25.7552,36.2288,53.7446,0.2010
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,episodes < -2 %,35.0000,36.0000,41.0000,47.0000,0.0480
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,episodes < -2 % ex-UAI,34.0000,35.0000,40.0000,46.0000,0.0440
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,"ten worst episodes, loss pp",131.6263,119.3881,154.3863,191.7687,0.1520
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,"ten worst episodes, loss pp ex-UAI",97.4962,105.2152,130.6869,158.9586,0.0150
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,ex-UAI money $,2323.3760,-618.8438,878.2867,2235.7725,0.0390
+750,frz30-gate0.33-cap2-reoff,frz30-nogate-capnone-reoff,IRYSUSDT,fill,0.4723,book dd % of book capital,27.8851,26.4296,42.9596,64.6920,0.0750
+750,frz10-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,
+750,frz60-nogate-capnone-reoff,frz30-nogate-capnone-reoff,-,none,0.0000,no null (more fills than the reference),,,,,

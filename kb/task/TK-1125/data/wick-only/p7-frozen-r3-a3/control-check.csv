@@ -1,0 +1,9 @@
+phase_ms,control,cell,fills_p7,fills_p1,equal_fill_by_fill
+0,L0,live-nogate-capnone-reoff,1998,1998,True
+0,L1,live-gate0.33-capnone-reoff,1357,1357,True
+250,L0,live-nogate-capnone-reoff,2073,2073,True
+250,L1,live-gate0.33-capnone-reoff,1438,1438,True
+500,L0,live-nogate-capnone-reoff,2105,2105,True
+500,L1,live-gate0.33-capnone-reoff,1448,1448,True
+750,L0,live-nogate-capnone-reoff,2042,2042,True
+750,L1,live-gate0.33-capnone-reoff,1428,1428,True
