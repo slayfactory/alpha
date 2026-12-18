@@ -42,6 +42,23 @@ pub fn mtm_add(
     acc_u: &mut [f64],
     acc_s: &mut [f64],
 ) -> (usize, usize, usize) {
+    mtm_add_sized(t, p, ms0, off, fills, x, &[], acc_u, acc_s)
+}
+
+/// `mtm_add` with the size path of the fills (`sz`, one row per fill as `kernel::stack_walk_sized` writes it: `[multiplier, cut print, size left after the cut, net bps of the cut piece]`; an empty slice or a fill without a row = the base size, no cut).
+/// A fill of multiplier `m` is marked at `m` times the position; after its size cut (the second of the cut print `sc`) it is marked at `m x left`, the entry fee in proportion, and the net of the cut piece is booked at `sc` (the realised net of the second of its exit is the rest of `x[4]`).
+/// A fill at the base size with no cut takes exactly the arithmetic of `mtm_add` (no new operation on its numbers).
+pub fn mtm_add_sized(
+    t: &[i64],
+    p: &[f64],
+    ms0: f64,
+    off: i64,
+    fills: &[Fill],
+    x: &[[f64; 8]],
+    sz: &[[f64; 4]],
+    acc_u: &mut [f64],
+    acc_s: &mut [f64],
+) -> (usize, usize, usize) {
     let (sa, cl) = window_closes(t, p, ms0);
     let mut nmark = 0usize;
     let mut lo = usize::MAX;
@@ -51,26 +68,53 @@ pub fn mtm_add(
         t.get(i)
             .map(|&v| i64_from_f64(((f64_from_i64(v) - ms0) / 1000.0).floor()))
     };
-    for (f, r) in fills.iter().zip(x) {
+    for (ci, (f, r)) in fills.iter().zip(x).enumerate() {
         let (Some(s_in), Some(s_out)) = (sec_of(f.ie), sec_of(usize_from_f64(r[0]))) else {
             continue;
         };
         let first = usize::try_from(s_in - sa).unwrap_or(0);
         let n_s = usize::try_from(s_out - s_in).unwrap_or(0);
         let ia = usize::try_from(s_in + off).unwrap_or(0);
-        for (c, u) in cl
+        // the size path: (multiplier, cut second or none, size left, the cut piece's net bps); the base size with no cut is `None`
+        let path = sz
+            .get(ci)
+            .filter(|z| !(z[0].to_bits() == 1.0f64.to_bits() && z[1] < 0.0))
+            .map(|z| (z[0], usize_from_f64(z[1].max(0.0)), z[1] >= 0.0, z[2], z[3]));
+        let sc = path
+            .filter(|z| z.2)
+            .and_then(|z| sec_of(z.1))
+            .map(|v| usize::try_from(v - s_in).unwrap_or(0));
+        for (i, (c, u)) in cl
             .iter()
             .skip(first)
             .zip(acc_u.iter_mut().skip(ia))
             .take(n_s)
+            .enumerate()
         {
             let q = f.sd * (c - f.ep) / f.ep;
-            *u += q * POS - fee;
+            match path {
+                None => *u += q * POS - fee,
+                Some((m, _, _, left, _)) => {
+                    let m_now = if sc.is_some_and(|s| i >= s) {
+                        m * left
+                    } else {
+                        m
+                    };
+                    *u += (q * POS - fee) * m_now;
+                }
+            }
             nmark += 1;
         }
         let io = usize::try_from(s_out + off).unwrap_or(0);
+        let mut booked = r[4];
+        if let (Some(s), Some((_, _, _, _, piece))) = (sc, path) {
+            if let Some(a) = acc_s.get_mut(usize::try_from(s_in + off).unwrap_or(0) + s) {
+                *a += piece * 1e-4 * POS;
+            }
+            booked -= piece;
+        }
         if let Some(a) = acc_s.get_mut(io) {
-            *a += r[4] * 1e-4 * POS;
+            *a += booked * 1e-4 * POS;
         }
         lo = lo.min(ia);
         hi = hi.max(io);

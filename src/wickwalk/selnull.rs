@@ -19,7 +19,7 @@ use super::cache::{self, WinCache};
 use super::io::{read_cells, read_fills, Cell, FillRow, FillsFile};
 use super::kernel::{POS, P_OFFD};
 use super::num::{i64_from_f64, usize_from_f64};
-use super::run::{group, prepare, threads_of, walk_coin, Prep, WalkOut};
+use super::run::{group, natr_k, prepare, threads_of, walk_coin, Prep, WalkOut};
 use super::tables::UAI;
 use crate::wicknull::rng::Pcg64;
 use crate::wicknull::stats::percentile;
@@ -83,11 +83,11 @@ pub struct SelNull {
     pub rewalks: usize,
 }
 
-struct CoinWork<'a> {
-    uai: bool,
+pub(super) struct CoinWork<'a> {
+    pub(super) uai: bool,
     /// the capital of the dd % (the first fills row of the coin in file order, as `tables`)
-    cap_pct: f64,
-    preps: Vec<Prep<'a>>,
+    pub(super) cap_pct: f64,
+    pub(super) preps: Vec<Prep<'a>>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -109,12 +109,12 @@ struct TaskOut {
 }
 
 /// An exact `f64` of a count (the counts here are far below 2^32).
-fn cnt(n: usize) -> f64 {
+pub(super) fn cnt(n: usize) -> f64 {
     f64::from(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
 /// The series dimensions of a fills file, as in `walk`: (`ms0`, `off`, seconds in a series).
-fn dims(ff: &FillsFile) -> Result<(f64, i64, usize)> {
+pub(super) fn dims(ff: &FillsFile) -> Result<(f64, i64, usize)> {
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
     let off = i64_from_f64(ff.meta_f64("off")?);
@@ -123,7 +123,7 @@ fn dims(ff: &FillsFile) -> Result<(f64, i64, usize)> {
 }
 
 /// Map `0..n` over `threads` OS threads (each with its own 1-s series buffers); the results come back in the order of the index, whatever the schedule.
-fn par_map<T, F>(n: usize, threads: usize, ns_series: usize, f: F) -> Vec<T>
+pub(super) fn par_map<T, F>(n: usize, threads: usize, ns_series: usize, f: F) -> Vec<T>
 where
     T: Send,
     F: Fn(usize, &mut [f64], &mut [f64]) -> T + Sync,
@@ -174,7 +174,7 @@ fn pick_cells(cells: Vec<Cell>, base: &str, test: &str) -> Result<Vec<Cell>> {
 }
 
 /// `walk_coin` rows and m of the cell number `ci` of a `WalkOut`: (dd mtm $, fills, money $).
-fn cell_of(out: &WalkOut, ci: usize) -> (f64, usize, f64) {
+pub(super) fn cell_of(out: &WalkOut, ci: usize) -> (f64, usize, f64) {
     let (mut dd, mut nf) = (0.0, 0usize);
     for m in &out.m {
         if let [c, _, d, _, _, _, n, ..] = m.as_slice() {
@@ -194,7 +194,7 @@ fn cell_of(out: &WalkOut, ci: usize) -> (f64, usize, f64) {
 }
 
 /// The statistics of one set of coin dd (`uai`, dd in %).
-fn stat_of(dd: &[(bool, f64)]) -> Stat {
+pub(super) fn stat_of(dd: &[(bool, f64)]) -> Stat {
     let (mut all, mut ex) = (0.0f64, 0.0f64);
     let mut exv: Vec<f64> = Vec::new();
     for &(uai, d) in dd {
@@ -242,6 +242,12 @@ fn thinned<'a>(work: &CoinWork<'a>, refused: &[(usize, usize)]) -> Vec<Prep<'a>>
                 .filter_map(|&i| pr.ie_abs.get(i).copied())
                 .collect(),
             src: pr.src,
+            rung: keep
+                .iter()
+                .filter_map(|&i| pr.rung.get(i).copied())
+                .collect(),
+            nrung: pr.nrung,
+            knat: pr.knat,
         });
     }
     out
@@ -267,6 +273,74 @@ pub fn draw_sets(pool: usize, k: usize, seeds: usize, seed0: u32) -> Result<Vec<
     Ok(sets)
 }
 
+/// The resident state of one base-phase: every coin's windows prepared once (the preps stay in memory for the whole null).
+pub(super) struct Resident<'a> {
+    pub(super) works: Vec<CoinWork<'a>>,
+    /// the capital `walk` hands to the walker, per coin
+    pub(super) caps: Vec<f64>,
+    /// the coin ids, in the order of `works`
+    pub(super) coins: Vec<u32>,
+    pub(super) ms0: f64,
+    pub(super) off: i64,
+    pub(super) ns_series: usize,
+}
+
+/// Prepare every coin of the fills file over the cached windows; `knat` overrides the NATR size constant of the file (`natr_k`).
+pub(super) fn resident<'a>(
+    ff: &FillsFile,
+    cw: &'a [WinCache],
+    knat: Option<f64>,
+) -> Result<Resident<'a>> {
+    let lad = ff.lad()?;
+    let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let (ms0, off, ns_series) = dims(ff)?;
+    let mut by_key: HashMap<(u32, i64, i64), &WinCache> = HashMap::with_capacity(cw.len());
+    for w in cw {
+        by_key.insert((w.coin, i64_from_f64(w.d), i64_from_f64(w.src)), w);
+    }
+    let mut cap_first: HashMap<u32, f64> = HashMap::new();
+    for r in &ff.rows {
+        cap_first.entry(r.coin).or_insert(r.cap);
+    }
+    // every coin of the fills file, in coin id order: the preps are built once and stay resident
+    let g = group(ff);
+    let knat = knat.unwrap_or_else(|| natr_k(ff));
+    let mut works: Vec<CoinWork> = Vec::with_capacity(g.len());
+    let mut caps: Vec<f64> = Vec::with_capacity(g.len());
+    let mut coins: Vec<u32> = Vec::with_capacity(g.len());
+    for (&coin, wins) in &g {
+        let mut preps = Vec::with_capacity(wins.len());
+        for (&(d, src), rows) in wins {
+            let w = by_key.get(&(coin, d, src)).ok_or_else(|| {
+                anyhow!("coin {coin}: window D {d} src {src} is not in the cache")
+            })?;
+            let rr: Vec<&FillRow> = rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
+            preps.push(prepare(w, &rr, &lad, maxm, knat)?);
+        }
+        let cap = wins
+            .values()
+            .next()
+            .and_then(|v| v.first())
+            .and_then(|&i| ff.rows.get(i))
+            .map_or(0.0, |r| r.cap);
+        caps.push(cap);
+        coins.push(coin);
+        works.push(CoinWork {
+            uai: ff.syms.get(&coin).is_some_and(|s| s == UAI),
+            cap_pct: cap_first.get(&coin).copied().unwrap_or(0.0),
+            preps,
+        });
+    }
+    Ok(Resident {
+        works,
+        caps,
+        coins,
+        ms0,
+        off,
+        ns_series,
+    })
+}
+
 /// The selection null of one base-phase.
 pub fn selection_null(
     label: &str,
@@ -286,43 +360,14 @@ pub fn selection_null(
             p.base
         );
     }
-    let lad = ff.lad()?;
-    let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let (ms0, off, ns_series) = dims(ff)?;
-    let mut by_key: HashMap<(u32, i64, i64), &WinCache> = HashMap::with_capacity(cw.len());
-    for w in cw {
-        by_key.insert((w.coin, i64_from_f64(w.d), i64_from_f64(w.src)), w);
-    }
-    let mut cap_first: HashMap<u32, f64> = HashMap::new();
-    for r in &ff.rows {
-        cap_first.entry(r.coin).or_insert(r.cap);
-    }
-    // every coin of the fills file, in coin id order: the preps are built once and stay resident
-    let g = group(ff);
-    let mut works: Vec<CoinWork> = Vec::with_capacity(g.len());
-    let mut caps: Vec<f64> = Vec::with_capacity(g.len()); // the capital `walk` hands to the walker
-    for (&coin, wins) in &g {
-        let mut preps = Vec::with_capacity(wins.len());
-        for (&(d, src), rows) in wins {
-            let w = by_key.get(&(coin, d, src)).ok_or_else(|| {
-                anyhow!("coin {coin}: window D {d} src {src} is not in the cache")
-            })?;
-            let rr: Vec<&FillRow> = rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
-            preps.push(prepare(w, &rr, &lad, maxm)?);
-        }
-        let cap = wins
-            .values()
-            .next()
-            .and_then(|v| v.first())
-            .and_then(|&i| ff.rows.get(i))
-            .map_or(0.0, |r| r.cap);
-        caps.push(cap);
-        works.push(CoinWork {
-            uai: ff.syms.get(&coin).is_some_and(|s| s == UAI),
-            cap_pct: cap_first.get(&coin).copied().unwrap_or(0.0),
-            preps,
-        });
-    }
+    let Resident {
+        works,
+        caps,
+        ms0,
+        off,
+        ns_series,
+        ..
+    } = resident(ff, cw, None)?;
     // the observed cells: both walked together over the resident windows, as `alpha-wick walk` does
     let base_one = cells.get(..1).unwrap_or(&[]);
     let obs: Vec<CoinBase> = par_map(works.len(), p.threads, ns_series, |i, su, ss| {

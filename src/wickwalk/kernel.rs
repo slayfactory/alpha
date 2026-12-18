@@ -10,6 +10,15 @@
 //! * `P_RGON` 20: 1 = the rung stop (how 19) is armed even with `P_RGK = P_RGX = 0` (the stop AT the rung).
 //! * `P_RGFAR` 21: 1 = the rung stop fires when the print is at or beyond the stop level of EVERY open leg whose exit order has arrived (the farthest stop of the open fills); 0 = of ANY (the nearest, P5d).
 //!
+//! Entries 22 - 25 (TK-1125 size levers; all 0 = the walker of entries 0 - 21 bit by bit, a cells file of 18 or 22 parameters is padded with zeros):
+//! * `P_SCUTR` 22 (size cut in loss): when the stack's marked loss `upl` reaches `P_SCUTR` R (1 R = 1 % of the coin's capital, the unit of `P_STOPCAP`) a taker order sent `lat` later reduces EVERY open leg of the stack by the fraction `P_SCUTF`, once per stack;
+//!   unlike the old cut (`P_CUTK`), the cut shows in the marks: the size path of a fill (`stack_walk_sized`, output `szo`) lets `mtm::mtm_add` mark the rest of it at `1 - f` and book the cut piece at the cut second.
+//! * `P_SCUTF` 23: the fraction of the open size that the size cut closes (0.25 / 0.5 / 0.75).
+//! * `P_NATRSZ` 24: 1 = the size of a fill is scaled by `K / natf` (inverse to the coin's NATR; `K` matches the base's total exposure, computed by the driver over the fills file); read by the driver (`run.rs`), the kernel takes the multiplier of every fill in `sz_in`.
+//! * `P_RWT` 25: the tilt `a` of the rung weights, `w_j = 1 + a (1 - 2 j / (L - 1))` for the rung index `j` of `L` rungs (the weights of one ladder sum to `L`: the same total size when every rung fills); a > 0 front-loaded (shallow rungs heavier), a < 0 back-loaded; read by the driver.
+//!
+//! Every size multiplier scales the fill's size (the stack's sums, the loss trigger, the net of column 4 of `x`, the marks), so a cell's money and marks are in $ of the sized positions.
+//!
 //! Indices into the tape (`t`, `p`) are relative to the slice the caller gives: the caller adds the offset of its slice to the exit index it reads from X.
 
 use super::num::f64_from_i64;
@@ -25,7 +34,9 @@ pub const NW: usize = 1800;
 pub const SMIN: usize = 300;
 /// The parameters of the walker of the Python kernel (a cells file may still carry only these).
 pub const NPAR_LEGACY: usize = 18;
-pub const NPAR: usize = 22;
+/// The parameters of the walker with the stop modes (entries 0 - 21).
+pub const NPAR_STOPS: usize = 22;
+pub const NPAR: usize = 26;
 
 pub const P_STOPCAP: usize = 0;
 pub const P_STOPPX: usize = 1;
@@ -49,6 +60,10 @@ pub const P_OFFD: usize = 18;
 pub const P_REST: usize = 19;
 pub const P_RGON: usize = 20;
 pub const P_RGFAR: usize = 21;
+pub const P_SCUTR: usize = 22;
+pub const P_SCUTF: usize = 23;
+pub const P_NATRSZ: usize = 24;
+pub const P_RWT: usize = 25;
 
 /// The target rounded in favour of the passive side: up for a buy position (`sd > 0`), down for a sell (`levers.tick_round`).
 #[inline]
@@ -244,14 +259,30 @@ struct Leg {
     far: bool,
     /// The fill was cut (the cut order closed a part of it).
     cut: bool,
+    /// The size multiplier of the fill (1 = the base size).
+    sz: f64,
+    /// The print of the size cut that closed a part of this leg (-1 = none), the leg's remaining quantity after it, the net per unit of the cut piece.
+    ck: i64,
+    cq: f64,
+    cacc: f64,
 }
 
 impl Leg {
-    /// Close `frac` of the leg's remaining size (`last`: all of it) at price `xp`: its net (bps of the position, both fees) is added to the leg's account.
+    /// Close `frac` of the leg's remaining size (`last`: all of it) at price `xp`: its net (bps of the position, both fees) is added to the leg's account and returned.
     #[inline]
-    fn close(&mut self, frac: f64, k: usize, xp: f64, how: i32, fee: f64, sd: f64, last: bool) {
+    fn close(
+        &mut self,
+        frac: f64,
+        k: usize,
+        xp: f64,
+        how: i32,
+        fee: f64,
+        sd: f64,
+        last: bool,
+    ) -> f64 {
         let q = if last { self.qty } else { frac * self.qty };
-        self.acc += q * (sd * (xp - self.ep) / self.ep * 1e4 - MK - fee);
+        let net = q * (sd * (xp - self.ep) / self.ep * 1e4 - MK - fee);
+        self.acc += net;
         self.qty -= q;
         if last {
             self.qty = 0.0;
@@ -260,6 +291,7 @@ impl Leg {
             self.exv = xp;
             self.exh = how;
         }
+        net
     }
 }
 
@@ -274,6 +306,13 @@ struct Side {
     pend_how: i32,
     pend_cut: i64,
     cut_done: bool,
+    /// the size cut in loss (`P_SCUTR`): the arrival print of its order (-1 = none) and whether this stack has had it
+    pend_scut: i64,
+    scut_done: bool,
+    /// the life of the stack as the nulls read it: the print where its first leg's order has arrived (`usize::MAX` = not yet), the last print at which the stack still had an open leg, whether a stack is open
+    k_arr: usize,
+    k_last: usize,
+    live: bool,
     armed: bool,
     ts_on: bool,
     be_on: bool,
@@ -291,11 +330,25 @@ impl Side {
             pend_how: 0,
             pend_cut: -1,
             cut_done: false,
+            pend_scut: -1,
+            scut_done: false,
+            k_arr: usize::MAX,
+            k_last: 0,
+            live: false,
             armed: false,
             ts_on: false,
             be_on: false,
         }
     }
+}
+
+/// Hooks of the size-lever nulls (`sizenull`), all optional: `Ext::default()` is the walker as it was.
+#[derive(Default)]
+pub struct Ext<'a> {
+    /// external size-cut triggers `(side, print)`, sorted: at that print the stack of the side (0 = long, 1 = short) is sent the size-cut order if it has an arrived leg and no cut yet; this REPLACES the loss test of `P_SCUTR`
+    pub scut_at: Option<&'a [(usize, usize)]>,
+    /// receives one `[side, print where the first leg's order has arrived, last print at which the stack had an open leg]` per stack, in the order the stacks end
+    pub lives: Option<&'a mut Vec<[usize; 3]>>,
 }
 
 /// `_rung_hit`, with the level: `Some(level)` when the print `pk` is at or beyond the stop level of ANY open leg whose exit order has arrived (`far`: of EVERY such leg); the stop = the rung - sd x (rgk x distance + rgx / 100 x rung price).
@@ -357,6 +410,24 @@ fn rung_level(
     best
 }
 
+/// The size path of a fill from its legs: `[multiplier, cut print (-1 = none), size left after the cut (fraction of the fill), net bps of the cut piece (sized)]`.
+fn size_path(legs: &[Leg]) -> [f64; 4] {
+    let sz = legs.first().map_or(1.0, |g| g.sz);
+    let ck = legs.iter().map(|g| g.ck).max().unwrap_or(-1);
+    if ck < 0 {
+        return [sz, -1.0, 1.0, 0.0];
+    }
+    let mut rem = 0.0;
+    let mut piece = 0.0;
+    for g in legs {
+        if g.ck >= 0 {
+            rem += g.lw * g.cq;
+        }
+        piece += g.lw * g.cacc;
+    }
+    [sz, f64_from_i64(ck), rem, piece * sz]
+}
+
 /// A stop executed at the print of time `tk`: the coin's ladder is off from here (`offd` < 0: for the rest of the window; > 0: for `offd` ms, the time is kept for the coin's later windows).
 #[inline]
 fn stop_executed(offd: f64, tk: i64, offu: &mut f64, off_out: &mut Vec<f64>) {
@@ -400,10 +471,7 @@ pub fn stack_walk(
     stack_walk_off(w, fills, natf, cap_usd, par, rg, &[], &mut off_out, x);
 }
 
-/// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
-/// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag; a fill that the ladder-off time (`P_OFFD`) drops is `-1, 0, 0, -1, 0, 0, 0, 0`.
-/// A fill that never gets a leg closed (its entry print is outside the tape) has a NaN row.
-/// `off_in` = the exit times (ms) of the stops that executed in the coin's EARLIER windows (used only with `P_OFFD > 0`); `off_out` receives the exit times of the stops that execute in this window (appended, `P_OFFD > 0` only).
+/// `stack_walk_sized` without a size lever: every fill at the base size, no size path written.
 #[allow(clippy::too_many_lines)]
 pub fn stack_walk_off(
     w: &Window,
@@ -415,6 +483,72 @@ pub fn stack_walk_off(
     off_in: &[f64],
     off_out: &mut Vec<f64>,
     x: &mut [[f64; 8]],
+) {
+    stack_walk_sized(
+        w,
+        fills,
+        natf,
+        cap_usd,
+        par,
+        rg,
+        off_in,
+        off_out,
+        None,
+        x,
+        &mut [],
+    );
+}
+
+/// `stack_walk`. `fills` sorted by `ie`; `natf` (per fill) the NATR as a fraction of the price (NaN = unknown); `cap_usd` the coin's capital; `rg` per fill (deepest rung price, its distance from the centre) for the stops from the rung, `None` = not used.
+/// `x` (one row per fill, 8 columns): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees), cut flag; a fill that the ladder-off time (`P_OFFD`) drops is `-1, 0, 0, -1, 0, 0, 0, 0`.
+/// A fill that never gets a leg closed (its entry print is outside the tape) has a NaN row.
+/// `off_in` = the exit times (ms) of the stops that executed in the coin's EARLIER windows (used only with `P_OFFD > 0`); `off_out` receives the exit times of the stops that execute in this window (appended, `P_OFFD > 0` only).
+/// `sz_in` = the size multiplier of every fill (`None` = 1 for all); `szo` receives the size path of every fill `[multiplier, cut print (-1 = none), size left after the cut as a fraction of the fill, net bps of the cut piece (sized)]` (an empty slice = not written).
+/// Column 4 of `x` is the net of the SIZED fill: multiplier x (the sum of the legs' weighted accounts), so `x` carries the money as before.
+pub fn stack_walk_sized(
+    w: &Window,
+    fills: &[Fill],
+    natf: &[f64],
+    cap_usd: f64,
+    par: &[f64; NPAR],
+    rg: Option<&[[f64; 2]]>,
+    off_in: &[f64],
+    off_out: &mut Vec<f64>,
+    sz_in: Option<&[f64]>,
+    x: &mut [[f64; 8]],
+    szo: &mut [[f64; 4]],
+) {
+    stack_walk_ext(
+        w,
+        fills,
+        natf,
+        cap_usd,
+        par,
+        rg,
+        off_in,
+        off_out,
+        sz_in,
+        x,
+        szo,
+        &mut Ext::default(),
+    );
+}
+
+/// `stack_walk_sized` with the hooks of [`Ext`] (external size-cut triggers, the record of the stack lives).
+#[allow(clippy::too_many_lines)]
+pub fn stack_walk_ext(
+    w: &Window,
+    fills: &[Fill],
+    natf: &[f64],
+    cap_usd: f64,
+    par: &[f64; NPAR],
+    rg: Option<&[[f64; 2]]>,
+    off_in: &[f64],
+    off_out: &mut Vec<f64>,
+    sz_in: Option<&[f64]>,
+    x: &mut [[f64; 8]],
+    szo: &mut [[f64; 4]],
+    ext: &mut Ext,
 ) {
     let (t, p) = (w.t, w.p);
     let n = t.len();
@@ -456,6 +590,10 @@ pub fn stack_walk_off(
             lfix: 0.0,
             far: false,
             cut: false,
+            sz: sz_in.and_then(|s| s.get(c)).copied().unwrap_or(1.0),
+            ck: -1,
+            cq: 0.0,
+            cacc: 0.0,
         };
         if nlp == 2 {
             let dist = sd * (tg - ep);
@@ -522,17 +660,29 @@ pub fn stack_walk_off(
                 &mut sides[1]
             };
             if side.ol.is_empty() {
+                if side.live {
+                    if let Some(lv) = ext.lives.as_deref_mut() {
+                        lv.push([usize::from(sd < 0.0), side.k_arr, side.k_last]);
+                    }
+                }
+                side.live = true;
+                side.k_arr = usize::MAX;
                 side.best_ps = sd * pk;
                 side.worst_ps = BIG;
                 side.qlp = k;
                 side.pend_k = -1;
                 side.pend_cut = -1;
                 side.cut_done = false;
+                side.pend_scut = -1;
+                side.scut_done = false;
                 side.armed = false;
                 side.ts_on = false;
                 side.be_on = false;
             }
             let j = lower(t, tk + lat);
+            if side.k_arr == usize::MAX {
+                side.k_arr = j;
+            }
             for l in (c * nlp)..((c + 1) * nlp) {
                 if let Some(g) = legs.get_mut(l) {
                     g.st = 1;
@@ -552,6 +702,7 @@ pub fn stack_walk_off(
             if side.ol.is_empty() {
                 continue;
             }
+            side.k_last = k;
             // 2. orders that arrive at this print
             if side.pend_k == k as i64 {
                 for &l in &side.ol {
@@ -566,7 +717,21 @@ pub fn stack_walk_off(
                 }
                 side.pend_k = -1;
                 side.pend_cut = -1;
+                side.pend_scut = -1;
                 continue;
+            }
+            if side.pend_scut == k as i64 {
+                for &l in &side.ol {
+                    if let Some(g) = legs.get_mut(l) {
+                        let piece = g.close(par[P_SCUTF], k, pk, 18, TK, sd, false);
+                        g.cut = true;
+                        g.cacc += piece;
+                        g.ck = k as i64;
+                        g.cq = g.qty;
+                    }
+                }
+                side.scut_done = true;
+                side.pend_scut = -1;
             }
             if side.pend_cut == k as i64 {
                 for &l in &side.ol {
@@ -587,7 +752,7 @@ pub fn stack_walk_off(
             let mut natok = true;
             let mut nact = 0usize;
             for g in side.ol.iter().filter_map(|&l| legs.get(l)) {
-                let wt = POS * g.lw * g.qty;
+                let wt = POS * g.sz * g.lw * g.qty;
                 let u = wt / g.ep;
                 nsum += wt;
                 usum += u;
@@ -620,6 +785,22 @@ pub fn stack_walk_off(
                 }
                 if m < n {
                     side.pend_cut = m as i64;
+                }
+            }
+            // the size cut in loss: the stack's marked loss reaches `P_SCUTR` R (1 R = 1 % of the coin's capital); with `ext.scut_at` the trigger is the listed print instead
+            let scut_hit = match ext.scut_at {
+                Some(list) => list.binary_search(&(s, k)).is_ok(),
+                None => {
+                    par[P_SCUTR] > 0.0 && cap_usd > 0.0 && upl <= -par[P_SCUTR] / 100.0 * cap_usd
+                }
+            };
+            if scut_hit && nact > 0 && !side.scut_done && side.pend_scut < 0 {
+                let mut m = lower(t, tk + lat);
+                if m <= k {
+                    m = k + 1;
+                }
+                if m < n {
+                    side.pend_scut = m as i64;
                 }
             }
             // worst print since the stack began (prints at least lat old)
@@ -751,6 +932,7 @@ pub fn stack_walk_off(
                 if side.ol.is_empty() {
                     side.pend_k = -1;
                     side.pend_cut = -1;
+                    side.pend_scut = -1;
                     continue;
                 }
                 nsum = 0.0;
@@ -758,7 +940,7 @@ pub fn stack_walk_off(
                 upl = 0.0;
                 nact = 0;
                 for g in side.ol.iter().filter_map(|&l| legs.get(l)) {
-                    let wt = POS * g.lw * g.qty;
+                    let wt = POS * g.sz * g.lw * g.qty;
                     let u = wt / g.ep;
                     nsum += wt;
                     usum += u;
@@ -831,6 +1013,7 @@ pub fn stack_walk_off(
                     side.npar_open = 0;
                     side.pend_k = -1;
                     side.pend_cut = -1;
+                    side.pend_scut = -1;
                     if offd != 0.0 {
                         stop_executed(offd, tk, &mut offu, off_out);
                     }
@@ -850,6 +1033,13 @@ pub fn stack_walk_off(
         }
         k += 1;
     }
+    if let Some(lv) = ext.lives.as_deref_mut() {
+        for (s, side) in sides.iter().enumerate() {
+            if side.live {
+                lv.push([s, side.k_arr, side.k_last]);
+            }
+        }
+    }
     // end of the tape: every leg still open leaves at the last print (taker)
     if let Some((i, &pl)) = n.checked_sub(1).and_then(|i| p.get(i).map(|pl| (i, pl))) {
         for g in legs.iter_mut().filter(|g| g.st == 1) {
@@ -857,10 +1047,14 @@ pub fn stack_walk_off(
             g.close(1.0, i, pl, 3, TK, sd, true);
         }
     }
-    for (f, ((xo, cl), &gone)) in fills
+    for (ci, (f, ((xo, cl), &gone))) in fills
         .iter()
         .zip(x.iter_mut().zip(legs.chunks_exact(nlp)).zip(&dropped))
+        .enumerate()
     {
+        if let Some(so) = szo.get_mut(ci) {
+            *so = size_path(cl);
+        }
         if gone {
             *xo = [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0];
             continue;
@@ -879,6 +1073,8 @@ pub fn stack_walk_off(
             }
         }
         let cut = cl.iter().any(|g| g.cut);
+        // the sized net (x 1.0 is exact at the base size)
+        net *= cl.first().map_or(1.0, |g| g.sz);
         let (Some(kxu), Some(&tie)) = (usize::try_from(kx).ok(), t.get(f.ie)) else {
             *xo = [f64::NAN; 8];
             continue;
