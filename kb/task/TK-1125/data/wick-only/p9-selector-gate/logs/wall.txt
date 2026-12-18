@@ -1,0 +1,5 @@
+WALL p9 p9-top20-natr3h phases 0,250,500,750 1670 s
+WALL p9 p9-top20-natr6h phases 0,250,500,750 1382 s
+WALL p9 p9-top20-natr1h phases 0,250,500,750 1476 s
+WALL p9 p9-top40-natr3h phases 0,250,500,750 1574 s
+WALL p9 p9-top10-natr3h phases 0,250,500,750 1743 s

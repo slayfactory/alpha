@@ -1,0 +1,31 @@
+run files: ['/data/tk1125/wick-p9/run-grid-p9-top20-natr3h.npz'] selectors: ['top20-natr3h']
+       selector  fills_r6  fills_p9_phase0_ungated  only_in_r6  only_in_p9  equal_fill_by_fill
+0  top20-natr3h      6565                     6565           0           0                True
+   phase_ms control  fills_p7b  fills_p1  equal_fill_by_fill
+0         0      L0       1998      1998                True
+1         0      L1       1357      1357                True
+2       250      L0       2073      2073                True
+3       250      L1       1438      1438                True
+4       500      L0       2105      2105                True
+5       500      L1       1448      1448                True
+6       750      L0       2042      2042                True
+7       750      L1       1428      1428                True
+    phase_ms                         cell  fills  coins  dd_max  dd_coin  dd_mtm_max dd_mtm_coin  dd_base_coins  dd_new_coins  money_pct_L1_same_phase  eps_lt2_exUAI  worst10_loss_pp_exUAI  book_dd_pct
+0          0    live-nogate-capnone-reoff   1998     56    53.6  UAIUSDT        57.5     UAIUSDT           53.6           NaN                    110.0             29                   76.9         33.0
+1          0  live-gate0.33-capnone-reoff   1357     54    13.7  LYNUSDT        19.9     AGTUSDT           13.7           NaN                    100.0             16                   44.6          9.0
+2          0          top20-natr3h-nogate   6565    171    65.9  AGTUSDT        72.5     AGTUSDT           65.9          14.6                     85.9             95                  251.6         20.3
+3          0        top20-natr3h-gate0.33   4629    158    20.4    QUSDT        30.2     APRUSDT           20.4          11.4                    211.8             60                  123.1          8.1
+4        250    live-nogate-capnone-reoff   2073     54    55.3  UAIUSDT        57.5     UAIUSDT           55.3           0.0                    125.3             21                   67.1         35.3
+5        250  live-gate0.33-capnone-reoff   1438     52    15.7  PTBUSDT        17.0     PTBUSDT           15.7           0.0                    100.0             13                   37.1          9.4
+6        250          top20-natr3h-nogate   6699    169    65.4  AGTUSDT        71.6     AGTUSDT           65.4          15.5                    117.1             95                  261.7         18.6
+7        250        top20-natr3h-gate0.33   4704    158    22.4    QUSDT        33.0  HAEDALUSDT           22.4          12.4                    213.8             63                   86.5          7.8
+8        500    live-nogate-capnone-reoff   2105     54    56.6  UAIUSDT        58.7     UAIUSDT           56.6           0.0                     83.6             30                   88.4         36.3
+9        500  live-gate0.33-capnone-reoff   1448     54    14.5    QUSDT        20.4     AGTUSDT           14.5           0.0                    100.0             15                   43.8          9.6
+10       500          top20-natr3h-nogate   6741    169    70.5  APRUSDT        76.2     APRUSDT           70.5          14.4                     89.1             98                  238.7         17.4
+11       500        top20-natr3h-gate0.33   4791    157    29.7    QUSDT        42.6     APRUSDT           29.7           9.4                    198.6             63                  102.8          7.7
+12       750    live-nogate-capnone-reoff   2042     53    42.5  UAIUSDT        45.4     UAIUSDT           42.5           0.0                    114.4             29                   74.6         29.4
+13       750  live-gate0.33-capnone-reoff   1428     53    14.0  PTBUSDT        18.2       QUSDT           14.0           0.0                    100.0             18                   42.9          8.4
+14       750          top20-natr3h-nogate   6602    167    63.4  AGTUSDT        70.0     AGTUSDT           63.4          15.2                     84.9             95                  258.4         17.2
+15       750        top20-natr3h-gate0.33   4661    158    31.5    QUSDT        36.6       QUSDT           31.5           8.9                    180.4             63                   98.6          5.7
+               selector                                              reading           dd_real_by_phase        dd_real_L1_by_phase            dd_mtm_by_phase         dd_mtm_L1_by_phase  money_pct_L1_by_phase lower_SU_episode_UAI lower_SU_episode_worst money_above_p95_SU
+0  top 20 / 3 h (asked)  GATE ALONE IS NOT BEATEN: tail above R0's at 4 of 4  20.4 / 22.4 / 29.7 / 31.5  13.7 / 15.7 / 14.5 / 14.0  30.2 / 33.0 / 42.6 / 36.6  19.9 / 17.0 / 20.4 / 18.2  212 / 214 / 199 / 180               4 of 4                 4 of 4             4 of 4
