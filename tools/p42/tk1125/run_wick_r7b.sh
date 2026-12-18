@@ -34,10 +34,11 @@ check)                                                                          
     printf '%s\t%s\t%s\t%s\t%s\n' $label "$base" $ph $W/in/fills-$tag.tsv $C/walk/$tag >> $C/runs.tsv
   done < <(parts)
   $BIN/alpha-wick tables --runs $C/runs.tsv --out $C/tables > $C/tables.json 2> $C/tables.err
-  sel() { awk -F, 'NR>1 && ($3=="ctrl-live"||$3=="stk-rgk0.25"||$3=="stk-rgk0.25-offw"){print $1","$2","$3","$4","$9","$11","$13","$14}' $1 | sort; }
+  sel() { awk -F'\t' 'NR>1 && ($3=="ctrl-live"||$3=="stk-rgk0.25"||$3=="stk-rgk0.25-offw"){print $1","$2","$3","$4","$9","$11","$13","$14}' $1 | sort; }
   sel $C/tables/tables.csv > $C/tables-new.sel; sel $W/g56/tables/tables.csv > $C/tables-stored.sel
+  [ "$(wc -l < $C/tables-new.sel)" = 24 ] || echo "DIFF tables: the selection has $(wc -l < $C/tables-new.sel) rows, not 24" >> $C/check.txt
   if cmp -s $C/tables-new.sel $C/tables-stored.sel; then echo "EQ tables: $(wc -l < $C/tables-new.sel) rows (8 parts x 3 cells: fills, money ex-UAI, money all, dd MTM %, dd coin) equal the stored G56 tables" >> $C/check.txt; else echo "DIFF tables" >> $C/check.txt; diff $C/tables-new.sel $C/tables-stored.sel | head -20 >> $C/check.txt; fi
-  grep -c '^EQ' $C/check.txt; grep -c '^DIFF' $C/check.txt ;;
+  echo "EQ lines: $(grep -c '^EQ' $C/check.txt) DIFF lines: $(grep -c '^DIFF' $C/check.txt)" ;;
 entries1)                                                                            # pass 1: no capitals (the `cap` column 0), the entries only; B's fills with an entry at or after 14.10.2026 00:00 UTC are dropped
   mkdir -p $R/run/entries1
   s=$(date +%s.%N); flock $LOCK $BIN/alpha-wickentry run --ctx $CTX --out $R/run/entries1 --threads $TH --month $MONTH --cut-end > $R/logs/entries1.json 2> $R/logs/entries1.err; rc=$?; wall entries1 $rc $s ;;
