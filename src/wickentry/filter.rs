@@ -1,5 +1,5 @@
 //! The 1-s grid filter of the coin (`coin_fit.grid_filter`) and the tick rounding (`levers.tick_round`). `grid_filter` is the walker's (`src/wickwalk/kernel.rs` of branch t3/stack-walker-rust-port, commit 612a8d367) with ONE change: the median of the last 1 800 innovations every 10 s is read from an incrementally
-//! sorted window (`SortedWin`) instead of a copy and a selection per query; the values are the same bit for bit (test `incremental_median_equals_the_selection`, and the golden against numba).
+//! sorted window (`SortedWin`, in blocks) instead of a copy and a selection per query; the values are the same bit for bit (test `incremental_median_equals_the_selection`, and the golden against numba).
 
 pub const STEP: i64 = 1000;
 pub const KG: f64 = 0.05;
@@ -54,67 +54,112 @@ pub fn tick_round(x: f64, sd: f64, tick: f64) -> f64 {
     }
 }
 
-/// The sorted window of the innovations (`NW` newest values, ascending by `total_cmp`), kept incrementally: a new value replaces the one leaving by shifting only the span between their places (one binary search
-/// each and one `copy_within`), so the median every 10 s is two array reads, not a copy and a selection of 1 800 values. `np.median` of the window: the middle value, or the mean of the two middle ones `(a + b) / 2`.
-struct SortedWin {
-    v: Vec<f64>,
+/// The block length of `SortedWin`: a block holds `BLK ..= 2 BLK` values (one is split when it reaches `2 BLK + 1`).
+const BLK: usize = 64;
+
+/// The sorted window of the innovations (`NW` newest values, ascending by `total_cmp`), kept incrementally in blocks of `BLK ..= 2 BLK` values: a value leaves and a value enters with one search over the block ends, one binary search in
+/// the block and a move of at most `2 BLK` values each, not a rotation of the span between their places in one array of 1 800 values (about 600 on average). The multiset is the same, so the median every 10 s (two reads walking
+/// the block lengths) is the same value bit for bit. `np.median` of the window: the middle value, or the mean of the two middle ones `(a + b) / 2`.
+pub(crate) struct SortedWin {
+    blocks: Vec<Vec<f64>>,
+    n: usize,
 }
 
 impl SortedWin {
-    fn with_capacity(n: usize) -> SortedWin {
+    pub(crate) fn with_capacity(n: usize) -> SortedWin {
         SortedWin {
-            v: Vec::with_capacity(n),
+            blocks: Vec::with_capacity(n / BLK + 2),
+            n: 0,
         }
     }
 
     /// The window from scratch (the first query: `SMIN` values).
-    fn reset(&mut self, vals: &[f64]) {
-        self.v.clear();
-        self.v.extend_from_slice(vals);
-        self.v.sort_unstable_by(f64::total_cmp);
+    pub(crate) fn reset(&mut self, vals: &[f64]) {
+        let mut sorted = vals.to_vec();
+        sorted.sort_unstable_by(f64::total_cmp);
+        self.blocks.clear();
+        for ch in sorted.chunks(BLK + BLK / 2) {
+            let mut b = Vec::with_capacity(2 * BLK + 1);
+            b.extend_from_slice(ch);
+            self.blocks.push(b);
+        }
+        self.n = sorted.len();
     }
 
-    fn insert(&mut self, x: f64) {
-        let j = self.v.partition_point(|a| a.total_cmp(&x).is_lt());
-        self.v.insert(j, x);
-    }
-
-    /// `old` (present in the window) leaves, `new` enters: the span between their places is rotated by one (one `memmove`), `new` takes the freed place.
-    fn replace(&mut self, old: f64, new: f64) {
-        let i = self.v.partition_point(|a| a.total_cmp(&old).is_lt());
-        if new.total_cmp(&old).is_ge() {
-            let k = self.v.get(i + 1..).map_or(0, |tail| {
-                tail.partition_point(|a| a.total_cmp(&new).is_le())
-            });
-            if let Some(span) = self.v.get_mut(i..=i + k) {
-                span.rotate_left(1);
-                if let Some(last) = span.last_mut() {
-                    *last = new;
-                }
-            }
-        } else {
-            let j = self.v.get(..i).map_or(0, |head| {
-                head.partition_point(|a| a.total_cmp(&new).is_lt())
-            });
-            if let Some(span) = self.v.get_mut(j..=i) {
-                span.rotate_right(1);
-                if let Some(first) = span.first_mut() {
-                    *first = new;
-                }
-            }
+    /// The first place whose value is not below `x`: (block, index in it); the end of the last block when every value is below.
+    fn lower(&self, x: f64) -> (usize, usize) {
+        let b = self
+            .blocks
+            .partition_point(|blk| blk.last().is_some_and(|l| l.total_cmp(&x).is_lt()));
+        match self.blocks.get(b) {
+            Some(blk) => (b, blk.partition_point(|a| a.total_cmp(&x).is_lt())),
+            None => (
+                b.saturating_sub(1),
+                self.blocks.get(b.saturating_sub(1)).map_or(0, Vec::len),
+            ),
         }
     }
 
-    fn median(&self) -> f64 {
-        let n = self.v.len();
-        let mid = n >> 1;
-        if n & 1 == 1 {
-            self.v.get(mid).copied().unwrap_or(f64::NAN)
+    pub(crate) fn insert(&mut self, x: f64) {
+        if self.blocks.is_empty() {
+            let mut b = Vec::with_capacity(2 * BLK + 1);
+            b.push(x);
+            self.blocks.push(b);
+            self.n = 1;
+            return;
+        }
+        let (b, j) = self.lower(x);
+        let mut split = None;
+        if let Some(blk) = self.blocks.get_mut(b) {
+            blk.insert(j, x);
+            if blk.len() > 2 * BLK {
+                let mut tail = Vec::with_capacity(2 * BLK + 1);
+                tail.extend_from_slice(blk.get(BLK..).unwrap_or(&[]));
+                blk.truncate(BLK);
+                split = Some(tail);
+            }
+        }
+        if let Some(tail) = split {
+            self.blocks.insert(b + 1, tail);
+        }
+        self.n += 1;
+    }
+
+    /// `old` (present in the window) leaves, `new` enters.
+    pub(crate) fn replace(&mut self, old: f64, new: f64) {
+        let (b, j) = self.lower(old);
+        let mut emptied = false;
+        if let Some(blk) = self.blocks.get_mut(b) {
+            if j < blk.len() {
+                blk.remove(j);
+                self.n -= 1;
+            }
+            emptied = blk.is_empty();
+        }
+        if emptied {
+            self.blocks.remove(b);
+        }
+        self.insert(new);
+    }
+
+    /// The value at rank `k` (0 = the lowest).
+    fn nth(&self, k: usize) -> Option<f64> {
+        let mut k = k;
+        for blk in &self.blocks {
+            if k < blk.len() {
+                return blk.get(k).copied();
+            }
+            k -= blk.len();
+        }
+        None
+    }
+
+    pub(crate) fn median(&self) -> f64 {
+        let mid = self.n >> 1;
+        if self.n & 1 == 1 {
+            self.nth(mid).unwrap_or(f64::NAN)
         } else {
-            match (
-                mid.checked_sub(1).and_then(|m| self.v.get(m)),
-                self.v.get(mid),
-            ) {
+            match (mid.checked_sub(1).and_then(|m| self.nth(m)), self.nth(mid)) {
                 (Some(a), Some(b)) => (a + b) / 2.0,
                 _ => f64::NAN,
             }
@@ -142,6 +187,12 @@ pub fn grid_filter(t: &[i64], p: &[f64], w0: i64, ns: usize) -> (Vec<f64>, Vec<f
         *ys = last;
         u += STEP;
     }
+    filter_from_y(y, first)
+}
+
+/// The filter of `grid_filter` from its last-print array `y` (`ns + 1` values, `first` = the first print of the tape): the same recursion, so a caller that already knows `y` (the shared tape index of the window) skips the scan of the prints.
+pub fn filter_from_y(y: Vec<f64>, first: f64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let ns = y.len().saturating_sub(1);
     let y0 = y.first().copied().unwrap_or(first);
     let mut c: Vec<f64> = Vec::with_capacity(ns + 1);
     let mut sg: Vec<f64> = Vec::with_capacity(ns + 1);

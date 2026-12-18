@@ -3,14 +3,16 @@
 //! The equality on the month of the real tape is `tools/p42/tk1125/wick_entry_compare.py`.
 
 use super::engine::{Fill, Ledger};
-use super::filter::{ceil_f, floor_f, grid_filter, tick_round, STEP};
+use super::filter::{
+    ceil_f, filter_from_y, floor_f, grid_filter, tick_round, SortedWin, NW, SMIN, STEP,
+};
 use super::grid::{
     burst_base, burst_features, burst_features_at, gate_mask, grid_left, grid_right, move_r1,
-    second_arrays, sel_mask, MAIN_SELECTOR,
+    second_arrays, sel_mask, SecArrays, TapeIndex, MAIN_SELECTOR,
 };
 use super::run::{
-    base_name, natr_at, parse_base, run_phase, Base, Config, Prof, TapeWin, ARM0, LAT, SHP, T0_MS,
-    WARM,
+    base_name, natr_at, parse_base, phase_arrays, phase_arrays_with, run_phase, Base, Config, Prof,
+    TapeWin, ARM0, LAT, SHP, T0_MS, WARM,
 };
 use super::scan::sec_of;
 use super::tape::DAY0;
@@ -1679,4 +1681,229 @@ fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
         passes == 192 && fills > 1_000 && hits > 500,
         "{passes} {fills} {hits}"
     );
+}
+
+/// A random tape for the tape-index tests: equal times, gaps that leave seconds empty, steps that land exactly on the 250 ms edges and on the latency edge, prints before the grid origin; `unsorted` swaps pairs of times (the scan, not the sort, defines the arrays).
+fn random_index_tape(seed: u64, base: i64, unsorted: bool) -> (Vec<i64>, Vec<f64>) {
+    let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(11);
+    let n = 3_000 + (lcg(&mut s) % 2_000) as usize;
+    let mut t = Vec::with_capacity(n);
+    let mut p = Vec::with_capacity(n);
+    let mut tt = base - 4_000 + (lcg(&mut s) % 3_000) as i64;
+    let mut pp = 10_000i64;
+    for _ in 0..n {
+        tt += match lcg(&mut s) % 30 {
+            0 => 1_300 + (lcg(&mut s) % 6_000) as i64,
+            1..=4 => 0,
+            5..=6 => 250,
+            7 => 1_000,
+            8 => 246,
+            9 => 4,
+            _ => 1 + (lcg(&mut s) % 300) as i64,
+        };
+        pp += (lcg(&mut s) % 9) as i64 - 4;
+        t.push(tt);
+        p.push(pp as f64 / 100.0);
+    }
+    if unsorted {
+        for _ in 0..40 {
+            let a = (lcg(&mut s) as usize) % n;
+            let b = (a + 1 + (lcg(&mut s) as usize) % 30).min(n - 1);
+            t.swap(a, b);
+        }
+    }
+    (t, p)
+}
+
+fn same_sec(a: &SecArrays, b: &SecArrays) -> bool {
+    a.send == b.send
+        && a.smin.len() == b.smin.len()
+        && a.smax.len() == b.smax.len()
+        && a.smin.iter().zip(&b.smin).all(|(&x, &y)| same(x, y))
+        && a.smax.iter().zip(&b.smax).all(|(&x, &y)| same(x, y))
+}
+
+#[test]
+fn the_tape_index_equals_the_plain_scans_on_random_tapes() {
+    assert_eq!(TapeIndex::qoff(0), Some(0));
+    assert_eq!(TapeIndex::qoff(750), Some(3));
+    assert_eq!(TapeIndex::qoff(100), None);
+    assert_eq!(TapeIndex::qoff(1000), None);
+    assert_eq!(TapeIndex::qoff(-250), None);
+    let mut seconds = 0usize;
+    for seed in 0..32u64 {
+        let base = T0 + 1_000 * (seed as i64 % 7);
+        let (t, p) = random_index_tape(seed, base, seed % 8 == 7);
+        let lat = [LAT, 0, 7, 250][(seed as usize / 8) % 4];
+        let idx = TapeIndex::build(&t, &p, base, lat);
+        let t_last = t.last().copied().unwrap_or(base);
+        for ph in [0i64, 250, 500, 750] {
+            let w0 = base + ph;
+            let ns = usize::try_from(((t_last - w0).div_euclid(STEP) + 1).max(0)).unwrap_or(0);
+            let q = TapeIndex::qoff(ph).unwrap();
+            assert!(idx.covers(q, ns + 1), "seed {seed} ph {ph}: bins");
+            let (ya, ca, ga) = grid_filter(&t, &p, w0, ns);
+            let (yb, cb, gb) = filter_from_y(idx.last_prints(&p, q, ns + 1), p[0]);
+            assert!(ya.len() == yb.len() && ca.len() == cb.len() && ga.len() == gb.len());
+            for k in 0..ya.len() {
+                assert!(
+                    same(ya[k], yb[k]) && same(ca[k], cb[k]) && same(ga[k], gb[k]),
+                    "seed {seed} ph {ph}: filter second {k}"
+                );
+            }
+            let a0 = second_arrays(&t, &p, w0, 0, ns + 1);
+            assert!(
+                same_sec(&a0, &idx.seconds0(q, ns + 1)),
+                "seed {seed} ph {ph}: lat 0"
+            );
+            let al = second_arrays(&t, &p, w0, lat, ns + 1);
+            assert!(
+                same_sec(&al, &idx.seconds_lat(q, ns + 1)),
+                "seed {seed} ph {ph}: lat {lat}"
+            );
+            seconds += ns;
+        }
+    }
+    assert!(seconds > 100_000, "{seconds} seconds compared");
+}
+
+#[test]
+fn phase_arrays_with_the_index_equal_the_plain_ones() {
+    let (t, p) = synth_tape();
+    let (tk, rank) = ctx_arrays();
+    for (d, wend) in [WIN1, WIN2] {
+        let i0 = t.partition_point(|&x| x < d);
+        let i1 = t.partition_point(|&x| x <= wend);
+        let tw = TapeWin {
+            t: t.clone(),
+            p: p.clone(),
+            i0,
+            i1,
+            tick: TICK,
+        };
+        let base = (d - WARM).div_euclid(STEP) * STEP;
+        let idx = TapeIndex::build(&tw.t, &tw.p, base, LAT);
+        // 100 is off the 250 ms grid: the plain scans run inside `phase_arrays_with`
+        for ph in [0i64, 250, 500, 750, 100] {
+            let a = phase_arrays(&tw, d, wend, &tk, &rank, ph, &[ARM0], &mut Prof::default());
+            let b = phase_arrays_with(
+                &tw,
+                d,
+                wend,
+                &tk,
+                &rank,
+                ph,
+                &[ARM0],
+                &mut Prof::default(),
+                Some(&idx),
+            );
+            let tag = format!("d {d} ph {ph}");
+            assert_eq!(a.w0, b.w0, "{tag}");
+            assert_eq!(a.n_acts, b.n_acts, "{tag}");
+            assert_eq!(a.acts, b.acts, "{tag}");
+            assert!(a.y.iter().zip(&b.y).all(|(&x, &y)| same(x, y)), "{tag} y");
+            assert!(a.c.iter().zip(&b.c).all(|(&x, &y)| same(x, y)), "{tag} c");
+            assert!(
+                a.sg.iter().zip(&b.sg).all(|(&x, &y)| same(x, y)),
+                "{tag} sg"
+            );
+            assert!(same_sec(&a.s4, &b.s4), "{tag} s4");
+            for w in [5usize, 10, 60] {
+                let (fa, fb) = (
+                    burst_features(&a.bb, &a.y, w),
+                    burst_features(&b.bb, &b.y, w),
+                );
+                for (x, y) in [
+                    (&fa.low, &fb.low),
+                    (&fa.high, &fb.high),
+                    (&fa.r, &fb.r),
+                    (&fa.v, &fb.v),
+                ] {
+                    assert!(
+                        x.iter().zip(y).all(|(&u, &v)| same(u, v)),
+                        "{tag} burst {w}"
+                    );
+                }
+            }
+        }
+        // an index of another grid origin is ignored
+        let other = TapeIndex::build(&tw.t, &tw.p, base + 1_000, LAT);
+        let a = phase_arrays(&tw, d, wend, &tk, &rank, 250, &[ARM0], &mut Prof::default());
+        let b = phase_arrays_with(
+            &tw,
+            d,
+            wend,
+            &tk,
+            &rank,
+            250,
+            &[ARM0],
+            &mut Prof::default(),
+            Some(&other),
+        );
+        assert!(a.c.iter().zip(&b.c).all(|(&x, &y)| same(x, y)));
+    }
+}
+
+/// `np.median` of an ascending vector, the way the filter reads it.
+fn median_of_sorted(v: &[f64]) -> f64 {
+    let n = v.len();
+    if n == 0 {
+        f64::NAN
+    } else if n % 2 == 1 {
+        v[n / 2]
+    } else {
+        (v[n / 2 - 1] + v[n / 2]) / 2.0
+    }
+}
+
+#[test]
+fn the_blocked_window_equals_a_sorted_vector_under_random_replacements() {
+    let mut checked = 0usize;
+    for seed in 0..12u64 {
+        let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(5);
+        // a draw: ties (small pool), zeros of both signs, infinities, NaN, tiny and large values
+        let draw = |s: &mut u64| -> f64 {
+            match lcg(s) % 16 {
+                0 => 0.0,
+                1 => -0.0,
+                2 => f64::INFINITY,
+                3 => f64::NAN,
+                4..=7 => (lcg(s) % 6) as f64 * 0.25,
+                8 => 1e-300,
+                9 => 1e300,
+                _ => (lcg(s) % 100_000) as f64 / 7.0,
+            }
+        };
+        let mut win = SortedWin::with_capacity(NW + 1);
+        let first: Vec<f64> = (0..SMIN).map(|_| draw(&mut s)).collect();
+        win.reset(&first);
+        let mut model = first.clone();
+        model.sort_unstable_by(f64::total_cmp);
+        assert!(
+            same(win.median(), median_of_sorted(&model)),
+            "seed {seed}: reset"
+        );
+        // the window grows to NW (inserts), then each step one leaves (a random one) and one enters
+        for step in 0..6_000usize {
+            let x = draw(&mut s);
+            if model.len() <= NW && step % 3 != 2 {
+                win.insert(x);
+                let j = model.partition_point(|a| a.total_cmp(&x).is_lt());
+                model.insert(j, x);
+            } else {
+                let k = (lcg(&mut s) as usize) % model.len();
+                let old = model.remove(k);
+                win.replace(old, x);
+                let j = model.partition_point(|a| a.total_cmp(&x).is_lt());
+                model.insert(j, x);
+            }
+            assert!(
+                same(win.median(), median_of_sorted(&model)),
+                "seed {seed} step {step}: median of {} values",
+                model.len()
+            );
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 72_000);
 }

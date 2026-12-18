@@ -45,6 +45,145 @@ pub fn second_arrays(t: &[i64], p: &[f64], w0: i64, lat: i64, ns: usize) -> SecA
     SecArrays { send, smin, smax }
 }
 
+/// The width of a bin of the shared tape index of a window, ms: the four phases of the grid (0 / 250 / 500 / 750 ms) share the 250 ms grid, so a second of any of them is four consecutive bins.
+pub const QUARTER: i64 = 250;
+
+/// The prints of a tape cut into bins of `QUARTER` ms on the grid `base + lat + QUARTER k`: `j[k]` = the number of prints consumed by the scan before bin `k` (the prints with `t < base + lat + QUARTER k`, taken in order
+/// as `second_arrays` takes them), `lo[k]` / `hi[k]` = the lowest / highest price of the prints of bin `k` (`+inf` / `-inf` when none). Built by one pass over the prints, whatever the number of phases that read it.
+pub struct QuarterGrid {
+    j: Vec<usize>,
+    lo: Vec<f64>,
+    hi: Vec<f64>,
+}
+
+impl QuarterGrid {
+    /// `nq` bins from `base + lat`; the scan is `second_arrays`' own (a print is consumed when `t` is below the edge, the scan stops at the first print that is not).
+    pub fn build(t: &[i64], p: &[f64], base: i64, lat: i64, nq: usize) -> QuarterGrid {
+        let mut j = Vec::with_capacity(nq + 1);
+        let mut lo = Vec::with_capacity(nq);
+        let mut hi = Vec::with_capacity(nq);
+        let mut n = t.iter().take_while(|&&v| v < base + lat).count();
+        j.push(n);
+        let mut prints = t
+            .get(n..)
+            .unwrap_or(&[])
+            .iter()
+            .zip(p.get(n..).unwrap_or(&[]))
+            .peekable();
+        let mut edge = base + lat;
+        for _ in 0..nq {
+            edge += QUARTER;
+            let mut l = f64::INFINITY;
+            let mut h = f64::NEG_INFINITY;
+            while let Some((_, &v)) = prints.next_if(|&(&tj, _)| tj < edge) {
+                if v < l {
+                    l = v;
+                }
+                if v > h {
+                    h = v;
+                }
+                n += 1;
+            }
+            j.push(n);
+            lo.push(l);
+            hi.push(h);
+        }
+        QuarterGrid { j, lo, hi }
+    }
+
+    /// The prints consumed before bin `k` (a boundary of the grid: `base + lat + QUARTER k`).
+    pub fn count_before(&self, k: usize) -> usize {
+        self.j.get(k).copied().unwrap_or(0)
+    }
+
+    /// `second_arrays(t, p, base + QUARTER qoff, lat, ns)` from the bins: second `s` is the bins `qoff + 4 s ..= qoff + 4 s + 3`; its extremes are the extremes of those bins, `send[s]` the count before bin `qoff + 4 (s + 1)`.
+    pub fn seconds(&self, qoff: usize, ns: usize) -> SecArrays {
+        let mut send = Vec::with_capacity(ns);
+        let mut smin = Vec::with_capacity(ns);
+        let mut smax = Vec::with_capacity(ns);
+        for s in 0..ns {
+            let k = qoff + 4 * s;
+            let mut l = f64::INFINITY;
+            let mut h = f64::NEG_INFINITY;
+            if let (Some(lw), Some(hw)) = (self.lo.get(k..k + 4), self.hi.get(k..k + 4)) {
+                for (&a, &b) in lw.iter().zip(hw) {
+                    if a < l {
+                        l = a;
+                    }
+                    if b > h {
+                        h = b;
+                    }
+                }
+            }
+            send.push(self.count_before(k + 4));
+            smin.push(l);
+            smax.push(h);
+        }
+        SecArrays { send, smin, smax }
+    }
+}
+
+/// The shared tape index of one window: the bins of latency 0 (the last print before each second `y`, the extremes of the whole seconds) and of latency `lat` (the second index the scan reads) on the grid of `base`,
+/// read by every phase of the window instead of a scan of the prints per phase and array.
+pub struct TapeIndex {
+    pub base: i64,
+    q0: QuarterGrid,
+    ql: QuarterGrid,
+    nq: usize,
+}
+
+impl TapeIndex {
+    /// Bins up to the end of the tape at the latest phase; the phases read bins `qoff + 4 s` for `s` up to `ns + 1`.
+    pub fn build(t: &[i64], p: &[f64], base: i64, lat: i64) -> TapeIndex {
+        let t_last = t.last().copied().unwrap_or(base);
+        let ns_max = usize::try_from(((t_last - base).div_euclid(1000) + 2).max(0)).unwrap_or(0);
+        let nq = 4 * ns_max + 8;
+        TapeIndex {
+            base,
+            q0: QuarterGrid::build(t, p, base, 0, nq),
+            ql: QuarterGrid::build(t, p, base, lat, nq),
+            nq,
+        }
+    }
+
+    /// The bin offset of a phase of the window (`phase` ms after `base`), or `None` when the phase is not on the 250 ms grid.
+    pub fn qoff(phase: i64) -> Option<usize> {
+        if phase < 0 || phase >= 1000 || phase % QUARTER != 0 {
+            return None;
+        }
+        usize::try_from(phase / QUARTER).ok()
+    }
+
+    /// Whether the index holds the bins a phase reads for `ns1` seconds.
+    pub fn covers(&self, qoff: usize, ns1: usize) -> bool {
+        qoff + 4 * ns1 + 4 <= self.nq
+    }
+
+    /// `grid_filter`'s `y`: second `s` = the last print before `base + phase + 1000 s` (`first` when there is none), `ns1` values.
+    pub fn last_prints(&self, p: &[f64], qoff: usize, ns1: usize) -> Vec<f64> {
+        let first = p.first().copied().unwrap_or(f64::NAN);
+        (0..ns1)
+            .map(|s| {
+                let n = self.q0.count_before(qoff + 4 * s);
+                n.checked_sub(1)
+                    .and_then(|i| p.get(i))
+                    .copied()
+                    .unwrap_or(first)
+            })
+            .collect()
+    }
+
+    /// `second_arrays(.., lat = 0, ..)` of the phase: only the extremes are read from it (`move_r1`, `burst_base`), `send` is filled too.
+    pub fn seconds0(&self, qoff: usize, ns1: usize) -> SecArrays {
+        self.q0.seconds(qoff, ns1)
+    }
+
+    /// `second_arrays(.., lat, ..)` of the phase.
+    pub fn seconds_lat(&self, qoff: usize, ns1: usize) -> SecArrays {
+        self.ql.seconds(qoff, ns1)
+    }
+}
+
 /// `move_ranges`' `r1`: `r1[s]` = the range of the prints of the second `s - 1` (the last whole second before `u_s`, prints with `t < u_s` only), 0 when there was none; `r1[0] = 0`. `s0` = `second_arrays` with `lat = 0`.
 pub fn move_r1(s0: &SecArrays, ns1: usize) -> Vec<f64> {
     let mut r1 = vec![0.0; ns1];
