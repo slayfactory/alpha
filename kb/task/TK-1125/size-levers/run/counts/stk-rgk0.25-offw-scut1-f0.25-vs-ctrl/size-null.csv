@@ -1,0 +1,2 @@
+host,cell,kind,parts,draws,k_cell,n_draws_ge,q_c,q_c_plus1,k_cell_mat,n_draws_ge_mat,q_c_mat,parts_counted,cut_stacks_cell,cut_stacks_draw_mean,null_wall_s
+ctrl-live,stk-rgk0.25-offw-scut1-f0.25,Cut,8,0,0,0,NaN,1.00000,0,0,NaN,00000000,1199,0.00,8.1
