@@ -72,7 +72,7 @@ def mat(path, ncols):
     p = Path(path)
     if not p.exists() or p.stat().st_size == 0:
         return np.zeros((0, ncols))
-    return np.fromfile(p, dtype="<f64").reshape(-1, ncols)
+    return np.fromfile(p, dtype="<f8").reshape(-1, ncols)
 
 
 def cells_of(d):

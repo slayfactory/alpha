@@ -1,0 +1,3 @@
+cores 8 load 5.63 6.06 6.74 threads 3 stage prep binary ca52dfcdd070 2026-12-18T18:59:52Z
+WALL prep /data/tk1125/wickwalk/alpha-wickfit-coin3 watch --out /data/tk1125/watch rc=0 33.5 s
+DONE prep 2026-12-18T19:00:26Z
