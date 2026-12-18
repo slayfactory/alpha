@@ -49,6 +49,8 @@ pub struct Params {
     pub threads: usize,
     /// `Some((n, hours))`: n pauses of that length per coin instead of the cell's blocks
     pub synth: Option<(usize, f64)>,
+    /// lever cells of the family that were not run (a cell is charged to the family sum at the per-cell bar 0.05)
+    pub unrun: usize,
 }
 
 /// One refusal block of a coin: kind 1 a pause, 2 the bar (it runs to the end of the month), 3 a coin-hour.
@@ -108,6 +110,13 @@ pub struct PartOut {
     pub refused: Vec<usize>,
     /// the fills the lever cell refused in the part (the sum of the pause / bar / A2 / NATR columns of its `gate.f64`), None without it
     pub cell_refused: Option<usize>,
+    /// the fills of the base cell in the part: the pool the cell's refusals are counted against
+    pub base_fills: usize,
+    /// the cell's refusals by reason (pause, bar, A2, NATR) and per coin symbol (its `gate.f64`)
+    pub cell_reasons: [usize; 4],
+    pub cell_by_sym: Vec<(String, usize)>,
+    /// the cell's refusals on the base's worst coin (ex-UAI) of the part
+    pub worst_refused: Option<usize>,
     /// the median over the coins of the share of the month that is the coin's active time
     pub active_share: f64,
     /// the largest |dd| difference ($) between the walker's `m.f64` and the base series rebuilt here, over the coins (None without a walk dir)
@@ -477,6 +486,8 @@ pub struct Eval {
     pub a_xp: usize,
     /// coins whose drawdown falls >= 1 pp in >= 3 passing parts
     pub carriers: usize,
+    /// the indices (on the global coin list) of the carriers
+    pub carrier_idx: Vec<usize>,
     /// coins whose drawdown rises >= 1 pp in >= 3 parts (any part)
     pub risers: usize,
     /// coins whose mean drawdown change over the parts is a fall / a rise of >= 1 pp, and the sign test of the two
@@ -526,7 +537,13 @@ pub fn eval(s: &[Side], x: &[Side], uai: &[bool], ptb: &[bool]) -> Eval {
             }
         }
     }
-    e.carriers = fall_cnt.iter().filter(|&&c| c >= 3).count();
+    e.carrier_idx = fall_cnt
+        .iter()
+        .enumerate()
+        .filter(|(_, &c)| c >= 3)
+        .map(|(i, _)| i)
+        .collect();
+    e.carriers = e.carrier_idx.len();
     e.risers = rise_cnt.iter().filter(|&&c| c >= 3).count();
     for (&sm_, &c) in sum.iter().zip(&cnt) {
         if c == 0 {
@@ -754,6 +771,8 @@ pub fn part_null(
     for test in &p.tests {
         let mut obs = None;
         let mut cell_refused = None;
+        let mut cell_reasons = [0usize; 4];
+        let mut cell_by_sym: HashMap<String, usize> = HashMap::new();
         let mut blocks: HashMap<u32, Vec<Blk>> = HashMap::new();
         if let (Some(w), None) = (wf.as_ref(), p.synth) {
             let ti = cell_index(&w.names, test)?;
@@ -790,19 +809,23 @@ pub fn part_null(
             }
             obs = Some(side_of(&cms, &xdd, &xmoney));
             if !w.gate.is_empty() {
-                let n: usize = w
+                for r in w
                     .gate
                     .iter()
                     .filter(|r| r.first().is_some_and(|c| usize_from_f64(*c) == ti))
-                    .map(|r| {
-                        r.iter()
-                            .skip(2)
-                            .take(4)
-                            .map(|&v| usize_from_f64(v))
-                            .sum::<usize>()
-                    })
-                    .sum();
-                cell_refused = Some(n);
+                {
+                    let coin = super::num::u32_from_f64(r.get(1).copied().unwrap_or(0.0));
+                    let mut tot = 0usize;
+                    for (k, slot) in cell_reasons.iter_mut().enumerate() {
+                        let v = usize_from_f64(r.get(2 + k).copied().unwrap_or(0.0));
+                        *slot += v;
+                        tot += v;
+                    }
+                    if let Some(wk) = works.iter().find(|x| x.coin == coin) {
+                        *cell_by_sym.entry(wk.sym.clone()).or_default() += tot;
+                    }
+                }
+                cell_refused = Some(cell_reasons.iter().sum());
             }
         }
         if let Some((n, hours)) = p.synth {
@@ -845,6 +868,9 @@ pub fn part_null(
                 let before = on.iter().filter(|b| b.start <= t).count();
                 (cm.sym.clone(), t, before, on.len() - before)
             });
+        let worst_refused = cell_refused
+            .and(worst.as_ref())
+            .map(|wv| cell_by_sym.get(&wv.0).copied().unwrap_or(0));
         // the draws: the unit of work is a draw (all coins); the pattern is a function of (draw seed, coin, block j)
         let t1 = Instant::now();
         let outs: Vec<(Vec<f64>, Vec<f64>, usize, usize)> =
@@ -893,6 +919,10 @@ pub fn part_null(
             hit: hits,
             refused: refs,
             cell_refused,
+            base_fills: built.iter().map(|(cm, _)| cm.fills.len()).sum(),
+            cell_reasons,
+            cell_by_sym: cell_by_sym.into_iter().collect(),
+            worst_refused,
             active_share,
             eq_max_diff,
             worst,
@@ -979,10 +1009,12 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
     }
     let mut its: Vec<std::vec::IntoIter<PartOut>> =
         parts_all.into_iter().map(Vec::into_iter).collect();
+    let mut sums: Vec<CellSummary> = Vec::with_capacity(p.tests.len());
     for test in &p.tests {
         let ps: Vec<PartOut> = its.iter_mut().filter_map(Iterator::next).collect();
-        write_cell(&out.join(test), test, &ps)?;
+        sums.push(write_cell(&out.join(test), test, &ps)?);
     }
+    write_labels(out, &sums, p.unrun)?;
     println!(
         "{{\"stage\":\"blocknull-run\",\"cells\":{},\"parts\":{},\"draws_per_part\":{},\"threads\":{},\"wall_s\":{:.2}}}",
         p.tests.len(),
@@ -995,7 +1027,7 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &Params) -> Result<()>
 }
 
 /// The three csv files of one test cell over its parts.
-fn write_cell(out: &Path, test: &str, parts: &[PartOut]) -> Result<()> {
+fn write_cell(out: &Path, test: &str, parts: &[PartOut]) -> Result<CellSummary> {
     fs::create_dir_all(out)?;
     // the global coin list and its flags
     let mut global: Vec<String> = parts
@@ -1159,6 +1191,199 @@ fn write_cell(out: &Path, test: &str, parts: &[PartOut]) -> Result<()> {
         null_s,
         f64_from_usize(ndraw) / null_s.max(1e-9),
         f64_from_usize(nd) / null_s.max(1e-9)
+    );
+    // the inputs of the label rule (prereg § 5)
+    let (mut dd_below, mut dd_above, mut no_reach) = (0usize, 0usize, 0usize);
+    let mut mex = (f64::INFINITY, f64::NEG_INFINITY);
+    let mut mall = (f64::INFINITY, f64::NEG_INFINITY);
+    let mut by_sym: HashMap<String, usize> = HashMap::new();
+    let mut reasons = [0usize; 4];
+    let (mut base_fills, mut null_ref50) = (0usize, 0.0f64);
+    for q in parts {
+        if let Some(o) = q.obs.as_ref() {
+            let (wb, wo) = (
+                worst3(&q.base.dd, &uai_of(q), &ptb_of(q)),
+                worst3(&o.dd, &uai_of(q), &ptb_of(q)),
+            );
+            if wo[1] < wb[1] {
+                dd_below += 1;
+            } else if wo[1] > wb[1] {
+                dd_above += 1;
+            }
+            for (k, m) in [(0usize, &mut mex), (1, &mut mall)] {
+                let (b, x) = (
+                    q.base.money.get(k).copied().unwrap_or(0.0),
+                    o.money.get(k).copied().unwrap_or(0.0),
+                );
+                if b > 0.0 {
+                    m.0 = m.0.min(100.0 * x / b);
+                    m.1 = m.1.max(100.0 * x / b);
+                }
+            }
+        }
+        no_reach += usize::from(q.worst_refused == Some(0));
+        for (slot, v) in reasons.iter_mut().zip(&q.cell_reasons) {
+            *slot += v;
+        }
+        for (sym, n) in &q.cell_by_sym {
+            *by_sym.entry(sym.clone()).or_default() += n;
+        }
+        base_fills += q.base_fills;
+        let refs: Vec<f64> = q.refused.iter().map(|&h| f64_from_usize(h)).collect();
+        null_ref50 += pctl(&refs, 50.0);
+    }
+    let total: usize = by_sym.values().sum();
+    let top = by_sym
+        .iter()
+        .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+        .map(|(s, n)| (s.clone(), *n));
+    Ok(CellSummary {
+        test: test.to_string(),
+        parts: parts.len(),
+        carrier_syms: obs_ev
+            .as_ref()
+            .map(|e| {
+                e.carrier_idx
+                    .iter()
+                    .filter_map(|&i| global.get(i).cloned())
+                    .collect()
+            })
+            .unwrap_or_default(),
+        obs: obs_ev,
+        q_pass: share(&|e| e.pass()),
+        unmatched: has_cell.then_some(unmatched_parts),
+        below_null: below_parts,
+        dd_below,
+        dd_above,
+        no_reach,
+        top_coin: top.as_ref().map(|t| t.0.clone()).unwrap_or_default(),
+        top_share: top.map_or(0.0, |t| f64_from_usize(t.1) / f64_from_usize(total.max(1))),
+        reasons,
+        base_fills,
+        null_refused_p50: null_ref50,
+        money_ex: mex,
+        money_all: mall,
+    })
+}
+
+/// What the label rule reads of one lever cell.
+pub struct CellSummary {
+    pub test: String,
+    pub parts: usize,
+    pub obs: Option<Eval>,
+    pub carrier_syms: Vec<String>,
+    /// the share of the draws that pass the thesis counts
+    pub q_pass: f64,
+    /// parts where the null's p50 of refused fills is below half of the cell's (None without `gate.f64`)
+    pub unmatched: Option<usize>,
+    pub below_null: usize,
+    pub dd_below: usize,
+    pub dd_above: usize,
+    pub no_reach: usize,
+    pub top_coin: String,
+    pub top_share: f64,
+    pub reasons: [usize; 4],
+    pub base_fills: usize,
+    pub null_refused_p50: f64,
+    pub money_ex: (f64, f64),
+    pub money_all: (f64, f64),
+}
+
+impl CellSummary {
+    /// A cell with 4 or more size-unmatched parts has its `q_c` «not read» (prereg § 4, critic G7).
+    pub fn q_read(&self) -> bool {
+        self.unmatched.is_none_or(|u| u < 4)
+    }
+}
+
+/// The label of a cell by the pre-registered order (prereg § 5); `sigma` = the family sum.
+pub fn label_of(c: &CellSummary, sigma: f64) -> &'static str {
+    let Some(e) = c.obs.as_ref() else {
+        return "no walk dir";
+    };
+    let cut = e.a >= 5 && e.carriers >= 3 && e.a_xp >= 5 && c.top_share <= 0.5;
+    let selective = c.q_read() && c.q_pass < 0.05 && sigma < 0.20 && c.below_null >= 5;
+    if cut && selective {
+        "carried and selective"
+    } else if cut {
+        "cuts, within luck"
+    } else if e.a >= 5 {
+        "one coin"
+    } else if c.dd_below >= 5 {
+        "cuts by cost"
+    } else if c.dd_above >= 5 {
+        "worse"
+    } else if c.no_reach >= 5 {
+        "does not reach"
+    } else {
+        "not shown"
+    }
+}
+
+/// `labels.csv`: one row per lever cell with the label and the counts it reads, the family sum (Bonferroni: a «not read» cell and each not-run cell enter at 0.05).
+fn write_labels(out: &Path, sums: &[CellSummary], unrun: usize) -> Result<()> {
+    let charged = |c: &CellSummary| if c.q_read() { c.q_pass } else { 0.05 };
+    let sigma_run: f64 = sums.iter().map(charged).sum();
+    let sigma = sigma_run + 0.05 * f64_from_usize(unrun);
+    let mut csv = String::from(
+        "cell,label,A,A_all,A_xp,carriers,carrier_coins,risers,n_fall,n_rise,sign_p,dd_below,dd_above,no_reach_parts,top_coin,top_share,below_null_parts,size_unmatched_parts,q_c,q_status,family_sum,money_ex_min_pct,money_ex_max_pct,money_all_min_pct,money_all_max_pct,refused_pause,refused_bar,refused_a2,refused_natr,s_fills,null_refused_p50_sum\n",
+    );
+    for c in sums {
+        let na = || "NA".to_string();
+        let (a, aa, ax, nc, ri, nf, nr, sp) =
+            c.obs
+                .as_ref()
+                .map_or((na(), na(), na(), na(), na(), na(), na(), na()), |e| {
+                    (
+                        e.a.to_string(),
+                        e.a_all.to_string(),
+                        e.a_xp.to_string(),
+                        e.carriers.to_string(),
+                        e.risers.to_string(),
+                        e.n_fall.to_string(),
+                        e.n_rise.to_string(),
+                        format!("{:.4}", e.sign_p),
+                    )
+                });
+        let status = match c.unmatched {
+            None => "no gate",
+            Some(u) if u == 0 => "read",
+            Some(u) if u < 4 => "read, lower bound",
+            Some(_) => "not read (charged 0.05)",
+        };
+        csv.push_str(&format!(
+            "{},{},{a},{aa},{ax},{nc},{},{ri},{nf},{nr},{sp},{},{},{},{},{:.3},{},{},{:.4},{status},{:.4},{:.1},{:.1},{:.1},{:.1},{},{},{},{},{},{:.0}\n",
+            c.test,
+            label_of(c, sigma),
+            c.carrier_syms.join("+"),
+            c.dd_below,
+            c.dd_above,
+            c.no_reach,
+            c.top_coin,
+            c.top_share,
+            c.below_null,
+            c.unmatched.map_or(na(), |u| u.to_string()),
+            c.q_pass,
+            sigma,
+            c.money_ex.0,
+            c.money_ex.1,
+            c.money_all.0,
+            c.money_all.1,
+            c.reasons.first().copied().unwrap_or(0),
+            c.reasons.get(1).copied().unwrap_or(0),
+            c.reasons.get(2).copied().unwrap_or(0),
+            c.reasons.get(3).copied().unwrap_or(0),
+            c.base_fills,
+            c.null_refused_p50
+        ));
+    }
+    fs::write(out.join("labels.csv"), csv)?;
+    println!(
+        "{{\"stage\":\"blocknull-family\",\"cells\":{},\"unrun\":{},\"family_sum_run\":{:.4},\"family_sum\":{:.4}}}",
+        sums.len(),
+        unrun,
+        sigma_run,
+        sigma
     );
     Ok(())
 }

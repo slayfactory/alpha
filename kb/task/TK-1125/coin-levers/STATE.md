@@ -12,3 +12,10 @@ Next (in order):
 4. `blocknull` ONE call over the 12 lever cells (V1 = «not run: needs month B fills»), 1 000 draws; labels.
 5. README `kb/task/TK-1125/coin-levers/README.md`; `python tools/chron.py add --kind result --task TK-1125` with an EMPTY verdict; kb check; commit; report (<= 5 lines, per item N: done <SHA>, Wall:, Pre-check:, v/s with variant count, wall, cores).
 Hook pitfalls: no `| head` after ssh; one ssh per call; never `ls /data/tk1125/` (huge); never name the LAND records file.
+
+## Update (context 265k reached)
+- srv `test wickwalk` on the merged tree: exit 0 (`logs/check-test-wickwalk.log`; pass count line to read). `check-clippy.log`: ssh timed out (exit 255) - RERUN `vps-check.sh <tree> clippy`; `fmt`, `lint` were running when this was written (logs `check-fmt.log`, `check-lint.log`; if absent or red, rerun).
+- Binaries built from the merged tree WITHOUT the label rule: `/data/tk1125/wickwalk/alpha-wick-coin3` md5 ca52dfcdd070fe7810f292ae83e16181 (use for `walk`), `/data/tk1125/wickwalk/alpha-wickfit-coin3` md5 d399e7190cd2574f5f58a0fbf3b4bdf0 (use for `watch`).
+- The label rule + family sum (`CellSummary`, `label_of`, `write_labels`, `--unrun`, `labels.csv`) is in the tree (blocknull.rs, alpha-wick.rs, coin_tests.rs) but NOT yet built or tested on srv: run `test wickwalk` + `lint` + `clippy` on it, then `binrel` build `alpha-wick` -> `/data/tk1125/wickwalk/alpha-wick-coin4` and use that one for `blocknull`.
+- Not started: items 3 (month run) and 4 (README, chron add with an empty verdict).
+- Older binary `alpha-wick-coin2` md5 0b0731d09b2a8ed103ea5c84c3ef4fec is the pre-merge tree (timing only).

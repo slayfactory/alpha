@@ -395,7 +395,8 @@ fn the_watch_reader_takes_the_column_of_a_coin() {
 // ---- the block null (`blocknull.rs`) ----
 
 use super::blocknull::{
-    coin_dd, eval, in_iv, merge_floors, merge_iv, placed, sign_p, Blk, FillM, Side,
+    coin_dd, eval, in_iv, label_of, merge_floors, merge_iv, placed, sign_p, Blk, CellSummary, Eval,
+    FillM, Side,
 };
 
 /// The dense scan of `walk_coin` over the whole series, the reference of the sparse one.
@@ -654,4 +655,83 @@ fn the_blocks_of_a_gate_are_recorded_for_the_block_null() {
         ]
     );
     assert_eq!(f.stat.eot_fires, 0);
+}
+
+fn summary(a: usize, carriers: usize, a_xp: usize) -> CellSummary {
+    CellSummary {
+        test: "c".into(),
+        parts: 8,
+        obs: Some(Eval {
+            a,
+            a_xp,
+            carriers,
+            ..Eval::default()
+        }),
+        carrier_syms: Vec::new(),
+        q_pass: 0.01,
+        unmatched: Some(0),
+        below_null: 6,
+        dd_below: 0,
+        dd_above: 0,
+        no_reach: 0,
+        top_coin: String::new(),
+        top_share: 0.3,
+        reasons: [0; 4],
+        base_fills: 0,
+        null_refused_p50: 0.0,
+        money_ex: (90.0, 100.0),
+        money_all: (90.0, 100.0),
+    }
+}
+
+#[test]
+fn the_labels_follow_the_pre_registered_order() {
+    let c = summary(6, 4, 6);
+    assert_eq!(label_of(&c, 0.10), "carried and selective");
+    assert_eq!(
+        label_of(&c, 0.30),
+        "cuts, within luck",
+        "the family sum is too large"
+    );
+    let mut nr = summary(6, 4, 6);
+    nr.unmatched = Some(4);
+    assert!(!nr.q_read());
+    assert_eq!(
+        label_of(&nr, 0.10),
+        "cuts, within luck",
+        "a not-read cell is never selective"
+    );
+    let mut bn = summary(6, 4, 6);
+    bn.below_null = 4;
+    assert_eq!(label_of(&bn, 0.10), "cuts, within luck");
+    assert_eq!(label_of(&summary(6, 2, 6), 0.10), "one coin");
+    assert_eq!(
+        label_of(&summary(5, 4, 4), 0.10),
+        "one coin",
+        "PTB out leaves 4 parts"
+    );
+    let mut tc = summary(6, 4, 6);
+    tc.top_share = 0.6;
+    assert_eq!(
+        label_of(&tc, 0.10),
+        "one coin",
+        "one coin has most refusals"
+    );
+    let mut cost = summary(3, 4, 3);
+    cost.dd_below = 6;
+    assert_eq!(label_of(&cost, 0.10), "cuts by cost");
+    let mut worse = summary(0, 0, 0);
+    worse.dd_above = 5;
+    assert_eq!(label_of(&worse, 0.10), "worse");
+    let mut nrc = summary(0, 0, 0);
+    nrc.no_reach = 5;
+    assert_eq!(label_of(&nrc, 0.10), "does not reach");
+    let mut mixed = summary(0, 0, 0);
+    (mixed.dd_below, mixed.dd_above) = (3, 5);
+    assert_eq!(
+        label_of(&mixed, 0.10),
+        "worse",
+        "5 above is worse whatever the 3 below"
+    );
+    assert_eq!(label_of(&summary(2, 1, 2), 0.10), "not shown");
 }

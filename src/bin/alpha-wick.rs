@@ -82,6 +82,9 @@ enum Cmd {
         /// the lever cell(s) whose blocks are re-placed, comma separated (the walk dirs hold `blocks.f64`); the result of a cell is in `--out/<cell>/`
         #[arg(long)]
         test: String,
+        /// lever cells of the family that are not run: each enters the family sum at the per-cell bar 0.05
+        #[arg(long, default_value_t = 0)]
+        unrun: usize,
         #[arg(long, default_value_t = 1000)]
         seeds: usize,
         /// draw `i` uses the pattern of `seed + i`
@@ -220,6 +223,7 @@ fn main() -> Result<()> {
             out,
             base,
             test,
+            unrun,
             seeds,
             seed,
             threads,
@@ -249,6 +253,7 @@ fn main() -> Result<()> {
                     seed0: seed,
                     threads,
                     synth,
+                    unrun,
                 },
             )
         }
