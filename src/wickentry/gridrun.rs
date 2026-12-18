@@ -227,7 +227,6 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                 continue;
             }
             let t_f = Instant::now();
-            let ns1 = pa.c.len();
             let mut fc = FeatCache {
                 bb: &pa.bb,
                 y: &pa.y,
@@ -237,16 +236,27 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
             for k in [5usize, 10, 20, 30, 60, 120] {
                 fc.ensure(k);
             }
-            let shares: [Vec<f64>; 3] = [0, 1, 2].map(|q| {
-                let (a_, b_) = SHP[q];
-                share_of(&fc.get(a_).r, &fc.get(b_).r)
-            });
+            let mut shares: Vec<Vec<f64>> = Vec::with_capacity(3);
+            for &(a_, b_) in SHP.iter().take(3) {
+                if let (Some(fa), Some(fb)) = (fc.get(a_), fc.get(b_)) {
+                    shares.push(share_of(&fa.r, &fb.r));
+                }
+            }
+            if shares.len() != 3 {
+                continue;
+            }
             let nact_base = next_armed(&pa.act);
             // the armed seconds of a share-gated run: `act AND share >= th`
             let masks: Vec<(Vec<bool>, Vec<u32>, bool)> = shares_q
                 .iter()
                 .map(|&(q, th)| {
-                    let m: Vec<bool> = (0..ns1).map(|s| pa.act[s] && shares[q][s] >= th).collect();
+                    let sh = shares.get(q);
+                    let m: Vec<bool> = pa
+                        .act
+                        .iter()
+                        .enumerate()
+                        .map(|(s, &on)| on && sh.and_then(|x| x.get(s)).is_some_and(|&x| x >= th))
+                        .collect();
                     let any = m.iter().any(|x| *x);
                     let na = next_armed(&m);
                     (m, na, any)
@@ -276,7 +286,15 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                 };
                 let mut fills: Vec<Fill> = Vec::new();
                 if any {
-                    let rb = fc.get(cell.w);
+                    let (Some(rb), Some(f10), Some(f60)) = (fc.get(cell.w), fc.get(10), fc.get(60))
+                    else {
+                        pass_fills.push(Vec::new());
+                        continue;
+                    };
+                    let Some(led) = leds.get_mut(phi * np + pi) else {
+                        pass_fills.push(Vec::new());
+                        continue;
+                    };
                     let (dfloor, gs): (f64, &[f64]) = match cell.floor {
                         Floor::P15 => (w.dfl, &pa.sg),
                         Floor::None => (0.0, &pa.sg),
@@ -308,21 +326,14 @@ pub fn run_coin_grid(ctx: &CoinCtx, root: &Path, plan: &Plan, phases: &[i64]) ->
                     };
                     let prm = Params {
                         share_min: 0.0,
-                        r10: &fc.get(10).r,
-                        r60: &fc.get(60).r,
+                        r10: &f10.r,
+                        r60: &f60.r,
                         cap_n: 0,
                         cap_mode: 1,
                         reentry: false,
                         lad: &LAD,
                     };
-                    gen(
-                        &sc,
-                        tw.i0,
-                        tw.i1,
-                        &prm,
-                        &mut leds[phi * np + pi],
-                        &mut fills,
-                    );
+                    gen(&sc, tw.i0, tw.i1, &prm, led, &mut fills);
                     fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
                 }
                 pass_fills.push(fills);

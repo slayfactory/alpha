@@ -326,7 +326,7 @@ pub fn run_phase(
                 let ac: Vec<bool> =
                     fa.r.iter()
                         .zip(&fb.r)
-                        .zip(&act)
+                        .zip(act.iter())
                         .map(|((&ra, &rb), &on)| {
                             let share = if rb > 0.0 { ra / rb } else { f64::NAN };
                             on && share >= *th
