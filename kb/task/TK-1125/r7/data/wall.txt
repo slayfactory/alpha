@@ -1,0 +1,49 @@
+0e6576c2030821be8f3da8859f631914  /data/tk1125/r7-month-b/cells3.tsv
+WALL check-entries threads=8 rc=0 19.9 s
+WALL check-walk-r3-ph0 threads=8 rc=0 6.6 s
+WALL check-walk-r2-ph0 threads=8 rc=0 8.5 s
+WALL check-walk-r3-ph250 threads=8 rc=0 7.7 s
+WALL check-walk-r2-ph250 threads=8 rc=0 9.5 s
+WALL check-walk-r3-ph500 threads=8 rc=0 5.0 s
+WALL check-walk-r2-ph500 threads=8 rc=0 6.1 s
+WALL check-walk-r3-ph750 threads=8 rc=0 4.9 s
+WALL check-walk-r2-ph750 threads=8 rc=0 6.9 s
+CHAIN check rc=1 19:23:34
+--- requeue 19:28:45
+WALL check-entries threads=8 rc=0 17.0 s
+WALL check-walk-r3-ph0 threads=8 rc=0 5.6 s
+WALL check-walk-r2-ph0 threads=8 rc=0 8.5 s
+WALL check-walk-r3-ph250 threads=8 rc=0 5.1 s
+WALL check-walk-r2-ph250 threads=8 rc=0 5.7 s
+WALL check-walk-r3-ph500 threads=8 rc=0 7.2 s
+WALL check-walk-r2-ph500 threads=8 rc=0 5.9 s
+WALL check-walk-r3-ph750 threads=8 rc=0 6.9 s
+WALL check-walk-r2-ph750 threads=8 rc=0 5.1 s
+CHAIN check rc=0 19:30:58
+WALL entries1 threads=8 rc=0 16.4 s
+CHAIN entries1 rc=0 19:31:14
+WALL capital threads=8 rc=0 0.1 s
+eb0b35fd64cae1365a920b2a20da5a88  /data/tk1125/r7-month-b/run/capital/capitals.csv
+CHAIN capital rc=0 19:31:14
+WALL entries threads=8 rc=0 14.8 s
+CHAIN entries rc=0 19:31:29
+WALL cache-r3-ph0 threads=8 rc=0 8.0 s
+WALL walk-r3-ph0 threads=8 rc=0 4.6 s
+WALL cache-r2-ph0 threads=8 rc=0 7.5 s
+WALL walk-r2-ph0 threads=8 rc=0 6.0 s
+WALL cache-r3-ph250 threads=8 rc=0 9.7 s
+WALL walk-r3-ph250 threads=8 rc=0 5.6 s
+WALL cache-r2-ph250 threads=8 rc=0 7.5 s
+WALL walk-r2-ph250 threads=8 rc=0 5.2 s
+WALL cache-r3-ph500 threads=8 rc=0 6.7 s
+WALL walk-r3-ph500 threads=8 rc=0 3.7 s
+WALL cache-r2-ph500 threads=8 rc=0 7.3 s
+WALL walk-r2-ph500 threads=8 rc=0 4.5 s
+WALL cache-r3-ph750 threads=8 rc=0 8.9 s
+WALL walk-r3-ph750 threads=8 rc=0 5.7 s
+WALL cache-r2-ph750 threads=8 rc=0 8.2 s
+WALL walk-r2-ph750 threads=8 rc=0 5.3 s
+CHAIN walk rc=0 19:33:14
+WALL null threads=8 rc=0 169.0 s
+CHAIN null rc=0 19:36:03
+CHAIN reading rc=0 19:36:03

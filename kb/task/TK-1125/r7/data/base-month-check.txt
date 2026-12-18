@@ -1,0 +1,25 @@
+EQ fills-r3-ph0 (body, meta line aside)
+EQ windows-r3-ph0 (body, meta line aside)
+EQ meta r3-ph0
+EQ fills-r3-ph250 (body, meta line aside)
+EQ windows-r3-ph250 (body, meta line aside)
+EQ meta r3-ph250
+EQ fills-r3-ph500 (body, meta line aside)
+EQ windows-r3-ph500 (body, meta line aside)
+EQ meta r3-ph500
+EQ fills-r3-ph750 (body, meta line aside)
+EQ windows-r3-ph750 (body, meta line aside)
+EQ meta r3-ph750
+EQ fills-r2-ph0 (body, meta line aside)
+EQ windows-r2-ph0 (body, meta line aside)
+EQ meta r2-ph0
+EQ fills-r2-ph250 (body, meta line aside)
+EQ windows-r2-ph250 (body, meta line aside)
+EQ meta r2-ph250
+EQ fills-r2-ph500 (body, meta line aside)
+EQ windows-r2-ph500 (body, meta line aside)
+EQ meta r2-ph500
+EQ fills-r2-ph750 (body, meta line aside)
+EQ windows-r2-ph750 (body, meta line aside)
+EQ meta r2-ph750
+EQ tables: 24 rows (8 parts x 3 cells: fills, money ex-UAI, money all, dd MTM %, dd coin) equal the stored G56 tables
