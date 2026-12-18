@@ -3,10 +3,12 @@
 //! `alpha-wick walk --fills F.tsv --cache C.bin --cells CELLS.tsv --out DIR [--threads N]` — walk every cell over the cached windows: `rows.f64`, `m.f64`, `cells.txt` in DIR.
 //! `alpha-wick agg --fills F.tsv --walk DIR [--ctrl ctrl-live] --out T.csv` — the per-cell table (money, % exited, largest drawdown realised / at 1-s marks, in %).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
+//! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
 //! `alpha-wick selnull --runs RUNS.tsv --cells CELLS.tsv --out DIR [--base stk-rgk0.25] [--test stk-rgk0.25-offw] [--seeds 200] [--seed 7] [--threads N]` — the MTM selection null of a ladder-off cell (`mtm-null.csv`, `mtm-null-draws.csv`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
 use alpha::wickwalk::agg::run_agg;
+use alpha::wickwalk::capital;
 use alpha::wickwalk::run::{build_cache, default_root, walk};
 use alpha::wickwalk::selnull::{self, Params};
 use alpha::wickwalk::tables::tables;
@@ -85,6 +87,23 @@ enum Cmd {
         #[arg(long, default_value_t = 50.0)]
         money_floor: f64,
     },
+    /// one capital per coin: the most `ctrl-live` positions open at one instant, the maximum over the runs, x 500 $; the coins with no capital counted
+    Capital {
+        /// tab separated lines `label base phase_ms fills_path run_dir` (`run_dir` `-`: the exit time is the fills file's `t_out0`)
+        #[arg(long)]
+        runs: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the cell whose exits count (it must keep every fill)
+        #[arg(long, default_value = "ctrl-live")]
+        ctrl: String,
+        /// the coins that have windows (a windows file, symbol in field 2, or one symbol a line): a coin with no position is counted as having no capital
+        #[arg(long)]
+        windows: Option<PathBuf>,
+        /// a stored capitals csv (`coin,capital,...`) to print the rule against
+        #[arg(long)]
+        against: Option<PathBuf>,
+    },
     /// the MTM selection null of a ladder-off cell: refuse as many RANDOM fills of the base cell as the test cell removes, re-walk, the largest MTM dd of every draw
     Selnull {
         /// tab separated lines `label fills_path cache_path`
@@ -144,6 +163,13 @@ fn main() -> Result<()> {
             ctrl,
             money_floor,
         } => tables(&runs, &out, &ctrl, money_floor),
+        Cmd::Capital {
+            runs,
+            out,
+            ctrl,
+            windows,
+            against,
+        } => capital::run(&runs, &out, &ctrl, windows.as_deref(), against.as_deref()),
         Cmd::Selnull {
             runs,
             cells,
