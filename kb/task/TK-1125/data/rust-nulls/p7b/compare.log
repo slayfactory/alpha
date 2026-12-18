@@ -1,0 +1,10 @@
+== P7B: null rows, rust 2644 (both exclusions requested) / stored 2644
+ok  stored rows missing in rust: 0
+ok  null q                       rows   2624  max |diff| 4.993e-05
+ok  null obs                     rows   2624  max |diff| 4.976e-05
+ok  null p5                      rows   2624  max |diff| 4.999e-05
+ok  null p50                     rows   2624  max |diff| 4.999e-05
+ok  null p95                     rows   2624  max |diff| 4.999e-05
+ok  null share                   rows   2624  max |diff| 0.000e+00
+ok  P7B: «beats the null at k of n phases» cells x columns compared 153, mismatches 0
+RESULT all columns match
