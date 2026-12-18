@@ -43,22 +43,25 @@ For each part p: MTM dd(cell) = the largest MTM max-drawdown over coins (1-s mar
 
 | outcome | rule | label of the reading (a direction, not a verdict) |
 |---|---|---|
+| L0 | the stop is not exercised on B: n = 0 at ≥ 4 of 8 parts, OR the rung stop executes on the worst coin of `ctrl-live` at < 3 parts | «month B does not exercise the stop: the null equals the cell where n = 0, so a and the money leg read nothing about the cut» |
 | L4 | a ≤ 4 | «the dd cut below the null p5 does not repeat at this definition and size on month B» |
 | L2 | a ≥ 5 and b ≤ 2 | «the cut repeats on one or two coins: the evidence is again one or two falls» |
 | L3 | a ≥ 5, b ≥ 3, c ≤ 5 | «the cut repeats on ≥ 3 coins and costs money against random refusal» |
 | L1 | a ≥ 5, b ≥ 3, c ≥ 6 | «the cut repeats on ≥ 3 coins at money not below random refusal: held out for the stop-cell choice» |
 
-A label is a label of the reading; the lead and its seen numbers stay. The thesis is met only at L1. a0 (the weak reading) is printed with the label (e.g. «L1, below `ctrl-live` at a0 of 8») and does not change it.
+L0 comes first (critic F5): without it L4 would read «the cut does not repeat» when the stop never fired. n = fills(`stk-rgk0.25`) − fills(`-offw`) at the part; «the rung stop executes on the worst coin» = at least one fill of that coin closed by the rung stop (`how` code of the walker) in `stk-rgk0.25` at the part. A label is a label of the reading; the lead and its seen numbers stay. The thesis is met only at L1. a0 (the weak reading) is printed with the label (e.g. «L1, below `ctrl-live` at a0 of 8») and does not change it.
 
 ## 6. What each outcome leads to (development paths, none closes)
 
 - L1: spec v3 gets the cell as the best working variant with B beside the base month; the forward month A (14.11–13.12) after the minute store is filled to 13.12 and the engines' day constants move; the depth-cap rival and the time-clustered null (critic § 2) on both months; the cell's size and a shadow.
 - L2: the matched-pool null (draws among the fills that follow a rung stop in a window, pool wider than `n`) and the depth-cap rival «refuse re-buys below the same depth with no stop» on both months; which falls carry the cut.
 - L3: where the money goes (the fills removed, per coin, against the null's removed fills); the other ladder-off cells (`-off1h`, `-off6h`) as a description on B (not chosen on B).
+- L0: count the rung stops per coin and per part on B (fills closed by the stop, `n`, the worst coin of `ctrl-live`); the same test on the forward month A (14.11–13.12) once the minute store is filled; no cell is chosen on B.
 - L4: what differs between the months (rung stops fired, `n`, the worst coin of `ctrl-live`); the cell stays a lead of the base month; no new cell is chosen on B.
 
 ## 7. What is frozen, what is checked before the run
 
+- **Seen entries that enter B (critic F5):** the base month's stored fills hold 2 fills with `t_in` < 14.10.2026 00:00 UTC, both 1000RATSUSDT, `t_in` 1 791 933 538 286 and 1 791 933 538 288 ms (13.10.2026 23:18:58 UTC; the windows that straddle the base month's start). They are B-dated, enter B, and were part of the base month's results: named here as SEEN (read now by coin and `t_in` only, no outcome column). Likewise the 4 windows that straddle B's end (1000RATS, APR, GTC, Q) enter the base month by `t_in` ≥ ms1.
 - No parameter, cell or coin is chosen on B. A cell the critic asks to add is added to this draft before the run, not after. B's results are opened once, by the run of this protocol.
 - Code: the binaries `alpha-wickentry` and `alpha-wick` (the stop modes, `selnull`) built from branch `t3/tk1125-mtm-selection-null-ci` (not yet on master) with the month as parameters; their md5 is written into the Chronicle entry before the start. **Check before the start:** the base month through the SAME binaries equals the stored base-month results at 8 of 8 parts (fills, MTM dd, money; byte identity of the fills files). A mismatch stops the run.
 - **Blockers found while preparing (not in this task's scope, listed for the run brief):** (1) `alpha-wickentry` writes the month as constants `MS0` / `MS1` (`src/wickentry/run.rs:28-29`) into the fills file's `#meta`, which the walker reads (`src/wickwalk/run.rs:360-363`): they need to be parameters (B: ms0 = 1 789 344 000 000, ms1 = 1 791 936 000 000); the tape modules' `DAY0` / `DAY1` stay (all of B lies inside them). (2) 4 windows straddle 14.10.2026 00:00 UTC (1000RATS, APR, GTC, Q; the same four are the 4 windows that start before the base month): entries are dated by `t_in`; the fills of B with `t_in` ≥ ms1 are dropped before the walker (they belong to the base month). 2 more windows start before B (POWER 13.09.2026 23:33, VTHO 13.09.2026 23:00): fills of B with `t_in` < ms0 stay, as the base month kept its own (the number is counted at the run and named in the report). (3) the second line's entry engine (§ 3). (4) the capital count (§ 3) is not in Rust yet (no command in `alpha-wick` / `alpha-wickentry` counts the open positions of `ctrl-live`; the E1 base's capitals came from Python): it needs one small Rust command before the run, and the entries run in two passes (a placeholder `cap`, count, then the real capitals file for the `cap` column).
