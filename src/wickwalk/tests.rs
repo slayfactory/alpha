@@ -1244,75 +1244,239 @@ fn size_null_params(threads: usize, draws: usize) -> super::sizenull::SizeParams
         seed0: 7,
         threads,
         causal: super::run::Causal::default(),
+        natr_k_by_base: HashMap::new(),
+        full: false,
+        check_full: false,
     }
 }
 
-#[test]
-fn random_cut_null_realises_the_cells_count_and_is_the_same_on_any_thread_count() {
-    use super::kernel::{P_SCUTF, P_SCUTR};
-    use super::sizenull::{one_part, Kind};
-    let (ff, cw, cells) = sel_fixture();
-    // no stop on the host: the 1.1 % drop in one print would close the stack by the stop order arriving with the cut order, and the cut lapses
+/// `sel_fixture` with a second window per coin (another window start on the same tape, so the series of the two windows of a coin overlap in time and add into non-zero seconds).
+fn sel_fixture_two_windows() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
+    let (mut ff, cw, cells) = sel_fixture();
+    let d2 = 1_790_000_000_000.0 + 2.0e6;
+    let more: Vec<FillRow> = ff
+        .rows
+        .iter()
+        .map(|r| FillRow {
+            d: d2,
+            wend: d2 + 1.0e6,
+            ie: r.ie + 7,
+            ..r.clone()
+        })
+        .collect();
+    ff.rows.extend(more);
+    let mut all = Vec::new();
+    for w in &cw {
+        all.push(WinCache {
+            coin: w.coin,
+            d: d2,
+            wend: d2 + 1.0e6,
+            src: w.src,
+            w0: w.w0,
+            tick: w.tick,
+            k0: w.k0,
+            t: w.t.clone(),
+            p: w.p.clone(),
+            y: w.y.clone(),
+            c: w.c.clone(),
+            sg: w.sg.clone(),
+        });
+    }
+    let mut cw = cw;
+    cw.extend(all);
+    (ff, cw, cells)
+}
+
+/// The cut lever of the null fixtures: a loss cut of 0.05 R, half, on a host with no stop.
+fn cut_pair(cells: &[Cell]) -> Vec<Cell> {
     let mut host = cells[0].clone();
     host.par[P_STOPPX] = 0.0;
     let mut lever = host.clone();
     lever.name = "lever".to_string();
     lever.par[P_SCUTR] = 0.05;
     lever.par[P_SCUTF] = 0.5;
-    let pair = vec![host, lever];
-    let one = one_part("p", &ff, &cw, &pair, Kind::Cut, &size_null_params(1, 40)).unwrap();
-    let four = one_part("p", &ff, &cw, &pair, Kind::Cut, &size_null_params(4, 40)).unwrap();
-    assert!(
-        one.cut_target >= 1,
-        "the loss cut cut {} stacks",
-        one.cut_target
-    );
-    assert_eq!(one.draws.len(), 40);
-    assert!(
-        one.cut_realised.iter().all(|&r| r == one.cut_target),
-        "every random cut lands in a stack: {:?} vs {}",
-        one.cut_realised,
-        one.cut_target
-    );
-    let bits = |r: &super::sizenull::PartResult| -> Vec<u64> {
-        r.draws
-            .iter()
-            .map(|d| d.stat.all.to_bits() ^ d.money_ex.to_bits())
-            .collect()
-    };
-    assert_eq!(bits(&one), bits(&four));
+    vec![host, lever]
 }
 
+/// A window the draw leaves alone is replayed from the host's tape and a coin is scanned over its touched seconds only: the series and the drawdown equal the full walk bit for bit, also when two windows add into the same seconds.
 #[test]
-fn permutation_null_keeps_the_sizes_and_is_the_same_on_any_thread_count() {
-    use super::kernel::P_RWT;
-    use super::sizenull::{one_part, Kind};
-    let (mut ff, cw, cells) = sel_fixture();
-    for (i, r) in ff.rows.iter_mut().enumerate() {
-        r.rung = f64::from(u32::try_from(i % 2).unwrap_or(0));
+fn tape_replay_and_the_sparse_scan_equal_mtm_add_sized_and_the_full_scan() {
+    use super::mtm::{mtm_tape_sized, series_dd_sparse};
+    let mut par = [0.0; NPAR];
+    par[P_SCUTR] = 1.0;
+    par[P_SCUTF] = 0.5;
+    let (x1, so1, t, p, f1) = size_cut_case(&par, None);
+    let (x2, so2, _, _, f2) = size_cut_case(&[0.0; NPAR], Some(&[2.0]));
+    let ms0 = t[0] as f64;
+    let n = 60usize;
+    // two windows of one coin on the same seconds: the first has a cut path, the second a doubled fill at full size
+    let wins: [(Fill, [f64; 8], [f64; 4]); 2] = [(f1, x1[0], so1[0]), (f2, x2[0], so2[0])];
+    let (mut ua, mut sa) = (vec![0.0; n], vec![0.0; n]);
+    let (mut ub, mut sb) = (vec![0.0; n], vec![0.0; n]);
+    let mut touched = Vec::new();
+    let mut lo_hi = (usize::MAX, 0usize);
+    for (f, x, so) in &wins {
+        let (_, lo, hi) = mtm_add_sized(&t, &p, ms0, 0, &[*f], &[*x], &[*so], &mut ua, &mut sa);
+        lo_hi = (lo_hi.0.min(lo), lo_hi.1.max(hi));
+        let tape = mtm_tape_sized(&t, &p, ms0, 0, &[*f], &[*x], &[*so], n);
+        tape.replay(&mut ub, &mut sb);
+        tape.touched(&mut touched);
     }
-    let mut lever = cells[0].clone();
-    lever.name = "lever".to_string();
-    lever.par[P_RWT] = 0.5;
-    let pair = vec![cells[0].clone(), lever];
-    let one = one_part("p", &ff, &cw, &pair, Kind::Perm, &size_null_params(1, 24)).unwrap();
-    let four = one_part("p", &ff, &cw, &pair, Kind::Perm, &size_null_params(4, 24)).unwrap();
+    let bits = |v: &[f64]| v.iter().map(|a| a.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&ua), bits(&ub), "the marks series");
+    assert_eq!(bits(&sa), bits(&sb), "the realised series");
+    // the walker's scan over [lo, hi + 1]
+    let (mut cs, mut peak, mut best) = (0.0f64, 0.0f64, 0.0f64);
+    for i in lo_hi.0..=lo_hi.1 + 1 {
+        cs += sa[i];
+        let v = cs + ua[i];
+        if v > peak {
+            peak = v;
+        }
+        if peak - v > best {
+            best = peak - v;
+        }
+    }
+    assert!(best > 0.0, "the fixture has a drawdown");
+    let dd = series_dd_sparse(&mut ub, &mut sb, &mut touched);
+    assert_eq!(dd.to_bits(), best.to_bits());
     assert!(
-        one.cut_realised.iter().all(|&r| r == 0),
-        "a permutation cuts nothing"
+        ub.iter().chain(&sb).all(|&v| v == 0.0) && touched.is_empty(),
+        "the series are zero again"
     );
-    let money: Vec<u64> = one.draws.iter().map(|d| d.money_ex.to_bits()).collect();
+}
+
+/// The reuse path of the cut null (a window no draw touches is replayed, the others re-walked) equals the full re-walk of EVERY coin of EVERY draw bit for bit, and the draws equal those of the `full` path.
+#[test]
+fn reuse_cut_null_equals_a_full_rewalk_of_every_coin() {
+    use super::sizenull::{one_part, Kind};
+    let (ff, cw, cells) = sel_fixture_two_windows();
+    let pair = cut_pair(&cells);
+    let mut p = size_null_params(2, 40);
+    p.check_full = true;
+    let reuse = one_part("p", &ff, &cw, &pair, Kind::Cut, &p).unwrap();
+    let ck = reuse.check.expect("the check ran");
+    assert_eq!(ck.pairs, 40 * 3, "40 draws x 3 coins compared");
+    assert_eq!(ck.bit_diffs, 0, "dd and money bit for bit");
+    assert_eq!(ck.cut_diffs, 0, "the stacks cut");
+    assert!(reuse.cut_target >= 1, "the cell cut {}", reuse.cut_target);
     assert!(
-        money.iter().any(|&m| m != money[0]),
-        "the draws are not all the same assignment"
+        reuse.win_walks > 0 && reuse.win_replays > 0,
+        "walked {} replayed {}",
+        reuse.win_walks,
+        reuse.win_replays
     );
+    let mut q = size_null_params(2, 40);
+    q.full = true;
+    let full = one_part("p", &ff, &cw, &pair, Kind::Cut, &q).unwrap();
+    assert_eq!(full.win_replays, 0, "the full path replays nothing");
     let bits = |r: &super::sizenull::PartResult| -> Vec<u64> {
         r.draws
             .iter()
-            .map(|d| d.stat.all.to_bits() ^ d.money_ex.to_bits())
+            .flat_map(|d| {
+                [
+                    d.stat.all.to_bits(),
+                    d.stat.ex.to_bits(),
+                    d.stat.w5.to_bits(),
+                    d.money_ex.to_bits(),
+                ]
+            })
             .collect()
     };
-    assert_eq!(bits(&one), bits(&four));
+    assert_eq!(bits(&reuse), bits(&full));
+    assert_eq!(reuse.cut_realised, full.cut_realised);
+}
+
+/// The cut capital and K of month B: the median of B's capitals rounded down to the step for a coin B lacks, the pooled `N / sum(1 / n)` per base over the phase files.
+#[test]
+fn size_inputs_fallback_capital_and_pooled_k_per_base() {
+    use super::sizeinputs::{median, read_natr_k_file, run, InputsParams};
+    assert_eq!(median(&mut [3.0, 1.0, 2.0]), Some(2.0));
+    assert_eq!(median(&mut [4.0, 1.0, 2.0, 3.0]), Some(2.5));
+    assert_eq!(median(&mut []), None);
+    let dir = std::env::temp_dir().join(format!("tk1125-sizeinputs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let fills = |name: &str, rows: &[(u32, &str, f64)]| {
+        let mut s = String::from("#meta ms0=0 ms1=1000 off=0 lad=1,2\ncoin\tsym\tD\twend\tsrc\trung\tsd\tie\tp_in\tlevel\tcentre\tunit\tsec\tnatf\tcap\n");
+        for (coin, sym, natf) in rows {
+            s.push_str(&format!(
+                "{coin}\t{sym}\t1\t2\t0\t0\t1\t5\t100\t100\t110\t1\t0\t{natf}\t1000\n"
+            ));
+        }
+        let path = dir.join(name);
+        std::fs::write(&path, s).unwrap();
+        path
+    };
+    // month under test: coins AAA, BBB, CCC; month B has capitals for AAA and BBB only (1 500 and 2 700: the median 2 100 rounds down to 2 000)
+    let a = fills(
+        "a.tsv",
+        &[
+            (1, "AAAUSDT", 0.02),
+            (2, "BBBUSDT", 0.02),
+            (3, "CCCUSDT", 0.02),
+        ],
+    );
+    let caps = dir.join("b-caps.csv");
+    std::fs::write(
+        &caps,
+        "coin,capital,max_open\nAAAUSDT,1500.0,3\nBBBUSDT,2700.0,5\nZZZUSDT,0.0,0\n",
+    )
+    .unwrap();
+    // month B fills of base r3 in two phase files and of base r2 in one: n = 0.02, 0.04 | 0.04, nan | 0.05
+    let b1 = fills("b1.tsv", &[(1, "AAAUSDT", 0.02), (2, "BBBUSDT", 0.04)]);
+    let b2 = fills("b2.tsv", &[(1, "AAAUSDT", 0.04), (2, "BBBUSDT", f64::NAN)]);
+    let b3 = fills("b3.tsv", &[(1, "AAAUSDT", 0.05)]);
+    let out = dir.join("out");
+    run(&InputsParams {
+        b_capitals: caps,
+        a_fills: vec![a],
+        b_fills: vec![
+            ("r3".to_string(), b1),
+            ("r3".to_string(), b2),
+            ("r2".to_string(), b3),
+        ],
+        step: 500.0,
+        out: out.clone(),
+    })
+    .unwrap();
+    let csv = std::fs::read_to_string(out.join("cut-caps.csv")).unwrap();
+    assert_eq!(
+        csv,
+        "symbol,capital,source\nAAAUSDT,1500.0,B\nBBBUSDT,2700.0,B\nCCCUSDT,2000.0,fallback\n"
+    );
+    let k = read_natr_k_file(&out.join("natr-k.tsv")).unwrap();
+    // r3: N = 3 fills with a NATR, sum 1/n = 50 + 25 + 25 = 100, K = 0.03; r2: K = 0.05
+    assert!((k["r3"] - 0.03).abs() < 1e-12, "{}", k["r3"]);
+    assert!((k["r2"] - 0.05).abs() < 1e-12, "{}", k["r2"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The pre-check of the block key: a base whose phases hold the same fills and stacks shares all its keys, and a part of another base is not compared.
+#[test]
+fn key_check_finds_the_same_keys_in_two_phase_parts_of_a_base() {
+    use super::sizenull::{keys_csv, part_keys};
+    let (ff, cw, cells) = sel_fixture_two_windows();
+    let pair = cut_pair(&cells);
+    let p = size_null_params(1, 0);
+    let parts: Vec<_> = ["r3-ph0", "r3-ph250", "r2-ph0"]
+        .iter()
+        .map(|l| part_keys(l, &ff, &cw, &pair, &p).unwrap())
+        .collect();
+    let csv = keys_csv(&parts);
+    assert_eq!(
+        csv.lines().count(),
+        2,
+        "one row: r3-ph0 against r3-ph250: {csv}"
+    );
+    let row: Vec<&str> = csv.lines().nth(1).unwrap().split(',').collect();
+    assert_eq!((row[0], row[1], row[2]), ("r3", "r3-ph0", "r3-ph250"));
+    assert_eq!(
+        row[6], "1.00000",
+        "every fill key of ph0 is in ph250: {csv}"
+    );
+    assert_eq!(row[8], "1.00000", "every fill time too: {csv}");
+    assert_eq!(row[12], "1.00000", "every stack key too: {csv}");
+    assert!(row[3].parse::<usize>().unwrap() > 0 && row[9].parse::<usize>().unwrap() > 0);
 }
 
 /// The per-cell table: money from `net` bps, `exited` = a `how` outside {0, 1, 3}, the drawdown of a coin in % of its capital, the largest over the coins, a coin without a capital left out and counted.

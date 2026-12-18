@@ -13,12 +13,14 @@
 
 use super::cache;
 use super::io::{read_cells, read_fills, Cell};
-use super::kernel::{P_NATRSZ, P_RWT, P_SCUTF, P_SCUTR};
+use super::kernel::{POS, P_NATRSZ, P_OFFD, P_RWT, P_SCUTF, P_SCUTR};
+use super::mtm::series_dd_sparse;
 use super::num::{f64_from_usize, i64_from_f64, usize_from_f64};
-use super::run::{size_mults, walk_coin_ext, Causal, WalkExt, LAT};
+use super::run::{size_mults, walk_coin_ext, walk_window_null, Causal, WalkExt, WinWalk, LAT};
 use super::selnull::{cell_of, cnt, par_map, resident, stat_of, CoinWork, Resident, Stat};
 use crate::wicknull::rng::Pcg64;
 use anyhow::{anyhow, bail, Context, Result};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
@@ -41,6 +43,17 @@ pub struct SizeParams {
     pub threads: usize,
     /// the constant K and the cut capital the cell was walked with
     pub causal: Causal,
+    /// the NATR size constant per base (`r2`, `r3`: the text of a part label before `-ph`), replacing `causal.natr_k` for the parts of that base (critic R3: one K per base)
+    pub natr_k_by_base: HashMap<String, f64>,
+    /// walk every coin the draw changes in full, window after window (the walk of the first build; the timing base and the check's reference)
+    pub full: bool,
+    /// walk both ways and compare every (draw, coin) bit for bit: the reuse path against a full re-walk of ALL the coins
+    pub check_full: bool,
+}
+
+/// The base of a part label: `r3-ph250` -> `r3`.
+pub(super) fn base_of(label: &str) -> &str {
+    label.split("-ph").next().unwrap_or(label)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -89,6 +102,25 @@ pub(super) struct PartResult {
     pub(super) walk_s: f64,
     pub(super) null_s: f64,
     pub(super) rewalks: usize,
+    /// the coins of the part / the coins the cell cut a stack on (the only coins a cut draw walks)
+    pub(super) n_coins: usize,
+    pub(super) n_cut_coins: usize,
+    /// windows walked / windows replayed from the host's tape over the draws (the reuse path)
+    pub(super) win_walks: usize,
+    pub(super) win_replays: usize,
+    /// the check against a full re-walk (`check_full`): (draw, coin) pairs compared, bit differences, the largest absolute differences of dd and of money, the stacks cut that differ, seconds spent checking
+    pub(super) check: Option<CheckStat>,
+}
+
+/// What the check of the reuse path against a full re-walk found.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct CheckStat {
+    pub(super) pairs: usize,
+    pub(super) bit_diffs: usize,
+    pub(super) max_dd: f64,
+    pub(super) max_money: f64,
+    pub(super) cut_diffs: usize,
+    pub(super) secs: f64,
 }
 
 fn kind_of(c: &Cell) -> Result<Kind> {
@@ -299,15 +331,39 @@ struct CoinObs {
     kept: Vec<Vec<bool>>,
 }
 
-/// One part: the observed walk of the host and the cell, then every draw.
-pub(super) fn one_part(
+/// The observed walk of one part: the host and the cell over every coin, and what the draws need of it.
+struct Observed<'a> {
+    works: Vec<CoinWork<'a>>,
+    caps: Vec<f64>,
+    coins: Vec<u32>,
+    ms0: f64,
+    off: i64,
+    ns_series: usize,
+    obs: Vec<CoinObs>,
+    hdd: Vec<f64>,
+    hmoney: Vec<f64>,
+    host: HostRef,
+    observed: PartStat,
+    cut_target: usize,
+    walk_s: f64,
+}
+
+/// The NATR size constant of a part: the one of its base when `natr_k_by_base` has it, else the single `--natr-k`.
+fn knat_of(label: &str, p: &SizeParams) -> Option<f64> {
+    p.natr_k_by_base
+        .get(base_of(label))
+        .copied()
+        .or(p.causal.natr_k)
+}
+
+/// Walk the host (cell 0 of `pair`) and the lever (cell 1) over every coin of a part, recording the stack lives and the fills kept.
+fn observe<'a>(
     label: &str,
     ff: &super::io::FillsFile,
-    cw: &[super::cache::WinCache],
-    cells: &[Cell],
-    kind: Kind,
+    cw: &'a [super::cache::WinCache],
+    pair: &[Cell],
     p: &SizeParams,
-) -> Result<PartResult> {
+) -> Result<Observed<'a>> {
     let t0 = Instant::now();
     let Resident {
         works,
@@ -316,17 +372,13 @@ pub(super) fn one_part(
         ms0,
         off,
         ns_series,
-    } = resident(ff, cw, p.causal.natr_k)?;
+    } = resident(ff, cw, knat_of(label, p))?;
     let cut_cap_of = |ci: usize| -> Option<f64> {
         let sym = coins.get(ci).and_then(|c| ff.syms.get(c))?;
         p.causal
             .cut_caps
             .as_ref()
             .map(|m| m.get(sym).copied().unwrap_or(0.0))
-    };
-    let pair: Vec<Cell> = cells.to_vec();
-    let (Some(host_cell), Some(lever)) = (pair.first(), pair.get(1)) else {
-        bail!("the host and the cell are expected");
     };
     let obs: Vec<CoinObs> = par_map(works.len(), p.threads, ns_series, |i, su, ss| {
         let (Some(wk), Some(&cap)) = (works.get(i), caps.get(i)) else {
@@ -344,7 +396,7 @@ pub(super) fn one_part(
             ..WalkExt::default()
         };
         let o = walk_coin_ext(
-            0, &wk.preps, &pair, cap, ms0, off, ns_series, su, ss, &mut ext,
+            0, &wk.preps, pair, cap, ms0, off, ns_series, su, ss, &mut ext,
         );
         let (d0, _, m0) = cell_of(&o, 0);
         let (d1, _, m1) = cell_of(&o, 1);
@@ -369,7 +421,87 @@ pub(super) fn one_part(
     let host = host_ref(&works, &hdd, &hmoney);
     let observed = part_stat(&works, &host, &hdd, &cdd, &cmoney);
     let cut_target: usize = obs.iter().map(|o| o.cut_stacks).sum();
-    let walk_s = t0.elapsed().as_secs_f64();
+    Ok(Observed {
+        works,
+        caps,
+        coins,
+        ms0,
+        off,
+        ns_series,
+        obs,
+        hdd,
+        hmoney,
+        host,
+        observed,
+        cut_target,
+        walk_s: t0.elapsed().as_secs_f64(),
+    })
+}
+
+/// A coin under a draw's cuts with the host's windows replayed: a window with no cut trigger of the draw takes the host's tape (walked once, `wc`), a window with one is walked again; the series are the same
+/// additions in the same order as a full walk, the drawdown a scan of the touched seconds. Returns (largest MTM drawdown in $, money in $, stacks cut, windows walked again).
+fn reuse_coin(
+    wk: &CoinWork,
+    wc: &[WinWalk],
+    trig: &[Vec<(usize, usize)>],
+    cell: &Cell,
+    cap: f64,
+    dims: (f64, i64, usize),
+    su: &mut [f64],
+    ss: &mut [f64],
+) -> (f64, f64, usize, usize) {
+    let (ms0, off, ns_series) = dims;
+    let mut touched: Vec<(usize, usize)> = Vec::new();
+    let (mut money, mut realised, mut fresh_n) = (0.0f64, 0usize, 0usize);
+    for (wi, (pr, base)) in wk.preps.iter().zip(wc).enumerate() {
+        let t = trig.get(wi).map_or(&[][..], Vec::as_slice);
+        let fresh: WinWalk;
+        let w: &WinWalk = if t.is_empty() {
+            base
+        } else {
+            fresh_n += 1;
+            fresh = walk_window_null(pr, cell, cap, t, ms0, off, ns_series);
+            &fresh
+        };
+        for &nb in &w.net {
+            money += POS * nb / 1e4;
+        }
+        realised += w.cuts;
+        w.tape.replay(su, ss);
+        w.tape.touched(&mut touched);
+    }
+    let dd = series_dd_sparse(su, ss, &mut touched);
+    (dd, money, realised, fresh_n)
+}
+
+/// One part: the observed walk of the host and the cell, then every draw.
+pub(super) fn one_part(
+    label: &str,
+    ff: &super::io::FillsFile,
+    cw: &[super::cache::WinCache],
+    cells: &[Cell],
+    kind: Kind,
+    p: &SizeParams,
+) -> Result<PartResult> {
+    let pair: Vec<Cell> = cells.to_vec();
+    let (Some(host_cell), Some(lever)) = (pair.first(), pair.get(1)) else {
+        bail!("the host and the cell are expected");
+    };
+    let Observed {
+        works,
+        caps,
+        coins,
+        ms0,
+        off,
+        ns_series,
+        obs,
+        hdd,
+        hmoney,
+        host,
+        observed,
+        cut_target,
+        walk_s,
+    } = observe(label, ff, cw, &pair, p)?;
 
     // what a draw needs of the host, per kind
     // permutation: the cell's own multipliers per coin / window / fill, the pool of the fills that carry one (in coin, window, fill order) and their sorted multiset
@@ -429,12 +561,33 @@ pub(super) fn one_part(
     let mut null_cell = host_cell.clone();
     null_cell.par[P_SCUTF] = lever.par[P_SCUTF];
     let host_one = [host_cell.clone()];
-    let null_one = [null_cell];
+    let null_one = [null_cell.clone()];
+    // the reuse path: a window of a coin that a draw leaves alone is the host's window (the windows of a coin do not depend on one another when the host has no ladder-off time)
+    let reuse = kind == Kind::Cut && !p.full && host_cell.par[P_OFFD] <= 0.0;
+    if p.check_full && !reuse {
+        bail!("--check-full needs the reuse path: a cut cell, a host with no ladder-off time, and no --full");
+    }
 
     let t1 = Instant::now();
+    let wcache: Vec<Vec<WinWalk>> = if reuse {
+        par_map(works.len(), p.threads, 0, |ci, _, _| {
+            match (works.get(ci), caps.get(ci), obs.get(ci)) {
+                (Some(wk), Some(&cap), Some(o)) if o.cut_stacks > 0 => wk
+                    .preps
+                    .iter()
+                    .map(|pr| walk_window_null(pr, &null_cell, cap, &[], ms0, off, ns_series))
+                    .collect(),
+                _ => Vec::new(),
+            }
+        })
+    } else {
+        Vec::new()
+    };
     let mut draws: Vec<PartStat> = Vec::with_capacity(p.draws);
     let mut cut_realised: Vec<usize> = Vec::with_capacity(p.draws);
     let mut rewalks = 0usize;
+    let (mut win_walks, mut win_replays) = (0usize, 0usize);
+    let mut check: Option<CheckStat> = p.check_full.then(CheckStat::default);
     let mut first = 0usize;
     while first < p.draws {
         let n = CHUNK.min(p.draws - first);
@@ -465,14 +618,22 @@ pub(super) fn one_part(
                     .is_some_and(|w| w.iter().any(|x| !x.is_empty())),
             })
             .collect();
-        let outs: Vec<(f64, f64, usize)> =
+        let outs: Vec<(f64, f64, usize, usize)> =
             par_map(tasks.len(), p.threads, ns_series, |i, su, ss| {
                 let Some(&(j, ci)) = tasks.get(i) else {
-                    return (0.0, 0.0, 0);
+                    return (0.0, 0.0, 0, 0);
                 };
                 let (Some(wk), Some(&cap)) = (works.get(ci), caps.get(ci)) else {
-                    return (0.0, 0.0, 0);
+                    return (0.0, 0.0, 0, 0);
                 };
+                if reuse {
+                    let (Some(wc), Some(tr)) =
+                        (wcache.get(ci), cuts.get(j).and_then(|c| c.get(ci)))
+                    else {
+                        return (0.0, 0.0, 0, 0);
+                    };
+                    return reuse_coin(wk, wc, tr, &null_cell, cap, (ms0, off, ns_series), su, ss);
+                }
                 let mult: Vec<Vec<f64>>;
                 let cut: Vec<Vec<(usize, usize)>>;
                 let mut ext = WalkExt::default();
@@ -512,14 +673,71 @@ pub(super) fn one_part(
                         .filter_map(|r| r.get(8).copied())
                         .map(usize_from_f64)
                         .sum();
-                (dd, money, realised)
+                (dd, money, realised, wk.preps.len())
             });
         rewalks += tasks.len();
+        for (&(_, ci), o) in tasks.iter().zip(&outs) {
+            let nw = works.get(ci).map_or(0, |w| w.preps.len());
+            win_walks += o.3;
+            win_replays += nw.saturating_sub(o.3);
+        }
+        if let Some(ck) = check.as_mut() {
+            let tc = Instant::now();
+            let ncoin = works.len();
+            // a full walk of EVERY coin of every draw of the chunk (a coin the draw leaves alone included), the reference
+            let full: Vec<(f64, f64, usize)> =
+                par_map(n * ncoin, p.threads, ns_series, |i, su, ss| {
+                    let (j, ci) = (i / ncoin.max(1), i % ncoin.max(1));
+                    let (Some(wk), Some(&cap), Some(tr)) = (
+                        works.get(ci),
+                        caps.get(ci),
+                        cuts.get(j).and_then(|c| c.get(ci)),
+                    ) else {
+                        return (0.0, 0.0, 0);
+                    };
+                    let mut ext = WalkExt::default();
+                    ext.cut = Some(tr.as_slice());
+                    let o = walk_coin_ext(
+                        0, &wk.preps, &null_one, cap, ms0, off, ns_series, su, ss, &mut ext,
+                    );
+                    let (dd, _, money) = cell_of(&o, 0);
+                    let realised =
+                        o.sz.iter()
+                            .filter_map(|r| r.get(8).copied())
+                            .map(usize_from_f64)
+                            .sum();
+                    (dd, money, realised)
+                });
+            let mut got: Vec<(f64, f64, usize)> = (0..n * ncoin)
+                .map(|i| {
+                    let ci = i % ncoin.max(1);
+                    (
+                        hdd.get(ci).copied().unwrap_or(0.0),
+                        hmoney.get(ci).copied().unwrap_or(0.0),
+                        0,
+                    )
+                })
+                .collect();
+            for (&(tj, ci), o) in tasks.iter().zip(&outs) {
+                if let Some(g) = got.get_mut(tj * ncoin + ci) {
+                    *g = (o.0, o.1, o.2);
+                }
+            }
+            for (g, f) in got.iter().zip(&full) {
+                ck.pairs += 1;
+                let same = g.0.to_bits() == f.0.to_bits() && g.1.to_bits() == f.1.to_bits();
+                ck.bit_diffs += usize::from(!same);
+                ck.cut_diffs += usize::from(g.2 != f.2);
+                ck.max_dd = ck.max_dd.max((g.0 - f.0).abs());
+                ck.max_money = ck.max_money.max((g.1 - f.1).abs());
+            }
+            ck.secs += tc.elapsed().as_secs_f64();
+        }
         for j in 0..n {
             let mut dd = hdd.clone();
             let mut money = hmoney.clone();
             let mut realised = 0usize;
-            for (&(tj, ci), &(d, m, r)) in tasks.iter().zip(&outs) {
+            for (&(tj, ci), &(d, m, r, _)) in tasks.iter().zip(&outs) {
                 if tj != j {
                     continue;
                 }
@@ -534,6 +752,7 @@ pub(super) fn one_part(
         }
         first += n;
     }
+    let check_s = check.map_or(0.0, |c| c.secs);
     Ok(PartResult {
         label: label.to_string(),
         host,
@@ -542,8 +761,13 @@ pub(super) fn one_part(
         cut_target,
         cut_realised,
         walk_s,
-        null_s: t1.elapsed().as_secs_f64(),
+        null_s: t1.elapsed().as_secs_f64() - check_s,
         rewalks,
+        n_coins: works.len(),
+        n_cut_coins: obs.iter().filter(|o| o.cut_stacks > 0).count(),
+        win_walks,
+        win_replays,
+        check,
     })
 }
 
@@ -577,15 +801,25 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
         )?;
         let r = one_part(label, &ff, &cw, &pair, kind, p)?;
         println!(
-            "{{\"stage\":\"sizenull\",\"part\":\"{}\",\"kind\":\"{:?}\",\"draws\":{},\"coin_walks\":{},\"threads\":{},\"walk_s\":{:.2},\"null_s\":{:.2}}}",
+            "{{\"stage\":\"sizenull\",\"part\":\"{}\",\"kind\":\"{:?}\",\"draws\":{},\"coins\":{},\"cut_coins\":{},\"coin_walks\":{},\"window_walks\":{},\"window_replays\":{},\"threads\":{},\"walk_s\":{:.2},\"null_s\":{:.2}}}",
             r.label,
             kind,
             r.draws.len(),
+            r.n_coins,
+            r.n_cut_coins,
             r.rewalks,
+            r.win_walks,
+            r.win_replays,
             p.threads,
             r.walk_s,
             r.null_s
         );
+        if let Some(c) = r.check {
+            println!(
+                "{{\"stage\":\"sizenull-check\",\"part\":\"{}\",\"pairs\":{},\"bit_diffs\":{},\"cut_diffs\":{},\"max_dd_diff\":{:e},\"max_money_diff\":{:e},\"check_s\":{:.2}}}",
+                r.label, c.pairs, c.bit_diffs, c.cut_diffs, c.max_dd, c.max_money, c.secs
+            );
+        }
         parts.push(r);
     }
     if parts.is_empty() {
@@ -699,8 +933,34 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
     }
     fs::write(out.join("size-null-parts.csv"), pcsv)?;
     let walks: usize = parts.iter().map(|r| r.rewalks).sum();
+    let (ww, wr): (usize, usize) = parts
+        .iter()
+        .fold((0, 0), |a, r| (a.0 + r.win_walks, a.1 + r.win_replays));
+    let ck = parts
+        .iter()
+        .filter_map(|r| r.check)
+        .fold(CheckStat::default(), |a, c| CheckStat {
+            pairs: a.pairs + c.pairs,
+            bit_diffs: a.bit_diffs + c.bit_diffs,
+            max_dd: a.max_dd.max(c.max_dd),
+            max_money: a.max_money.max(c.max_money),
+            cut_diffs: a.cut_diffs + c.cut_diffs,
+            secs: a.secs + c.secs,
+        });
+    if p.check_full {
+        println!(
+            "{{\"stage\":\"sizenull-check-all\",\"parts\":{},\"draws\":{},\"pairs\":{},\"bit_diffs\":{},\"cut_diffs\":{},\"max_dd_diff\":{:e},\"max_money_diff\":{:e}}}",
+            parts.len(),
+            p.draws,
+            ck.pairs,
+            ck.bit_diffs,
+            ck.cut_diffs,
+            ck.max_dd,
+            ck.max_money
+        );
+    }
     println!(
-        "{{\"stage\":\"sizenull\",\"kind\":\"{:?}\",\"parts\":{},\"draws\":{},\"k_cell\":{ko},\"q_c\":{:.5},\"coin_walks\":{walks},\"null_s\":{null_s:.2},\"draw_parts_per_s\":{:.2},\"coin_walks_per_s\":{:.1},\"wall_s\":{:.2}}}",
+        "{{\"stage\":\"sizenull\",\"kind\":\"{:?}\",\"parts\":{},\"draws\":{},\"k_cell\":{ko},\"q_c\":{:.5},\"coin_walks\":{walks},\"window_walks\":{ww},\"window_replays\":{wr},\"null_s\":{null_s:.2},\"draw_parts_per_s\":{:.2},\"coin_walks_per_s\":{:.1},\"wall_s\":{:.2}}}",
         kind,
         parts.len(),
         p.draws,
@@ -709,5 +969,146 @@ pub fn run(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result
         if null_s > 0.0 { cnt(walks) / null_s } else { 0.0 },
         t0.elapsed().as_secs_f64()
     );
+    Ok(())
+}
+
+/// The keys of one part (critic R1): what the block draw hashes.
+pub(super) struct PartKeys {
+    label: String,
+    /// `ident(coin, window start, entry print, 0)` of every fill the host keeps (the key of the permutation)
+    fills: HashSet<u64>,
+    /// `ident(coin, window start, entry print, side)` of every eligible stack of the host (the key of the random cut)
+    stacks: HashSet<u64>,
+    /// (coin, entry time in ms) of every fill the host keeps: the fills the phases share whatever the print index says
+    times: HashSet<(u32, i64)>,
+    /// (coin, window start) of every window
+    windows: HashSet<(u32, i64)>,
+}
+
+/// The keys of one part: the observed walk of the host, then the identities the two nulls would hash.
+pub(super) fn part_keys(
+    label: &str,
+    ff: &super::io::FillsFile,
+    cw: &[super::cache::WinCache],
+    pair: &[Cell],
+    p: &SizeParams,
+) -> Result<PartKeys> {
+    let ob = observe(label, ff, cw, pair, p)?;
+    let mut k = PartKeys {
+        label: label.to_string(),
+        fills: HashSet::new(),
+        stacks: HashSet::new(),
+        times: HashSet::new(),
+        windows: HashSet::new(),
+    };
+    for (ci, (wk, o)) in ob.works.iter().zip(&ob.obs).enumerate() {
+        let coin = ob.coins.get(ci).copied().unwrap_or(0);
+        for (wi, pr) in wk.preps.iter().enumerate() {
+            k.windows.insert((coin, i64_from_f64(pr.w.d)));
+            for (fi, f) in pr.fills.iter().enumerate() {
+                let kept = o
+                    .kept
+                    .get(wi)
+                    .and_then(|v| v.get(fi))
+                    .copied()
+                    .unwrap_or(false);
+                if !kept {
+                    continue;
+                }
+                k.fills.insert(ident(
+                    coin,
+                    pr.w.d,
+                    pr.ie_abs.get(fi).copied().unwrap_or(0.0),
+                    0,
+                ));
+                if let Some(&t_in) = pr.w.t.get(f.ie) {
+                    k.times.insert((coin, t_in));
+                }
+            }
+        }
+        for st in eligible_stacks(coin, wk, &o.lives) {
+            k.stacks.insert(st.ident);
+        }
+    }
+    Ok(k)
+}
+
+/// The table of the pre-check: for every `ph0` part, each other part of its base (label `<base>-ph<N>`).
+pub(super) fn keys_csv(parts: &[PartKeys]) -> String {
+    let share = |n: usize, d: usize| if d == 0 { 0.0 } else { cnt(n) / cnt(d) };
+    let mut csv = String::from(
+        "base,ref,other,fills_ref,fills_other,fills_key_shared,fills_key_share,fills_time_shared,fills_time_share,stacks_ref,stacks_other,stacks_key_shared,stacks_key_share,windows_ref,windows_shared\n",
+    );
+    for r in parts {
+        if !r.label.ends_with("-ph0") {
+            continue;
+        }
+        for o in parts
+            .iter()
+            .filter(|o| base_of(&o.label) == base_of(&r.label) && o.label != r.label)
+        {
+            let fk = r.fills.intersection(&o.fills).count();
+            let ft = r.times.intersection(&o.times).count();
+            let sk = r.stacks.intersection(&o.stacks).count();
+            let wn = r.windows.intersection(&o.windows).count();
+            csv.push_str(&format!(
+                "{},{},{},{},{},{fk},{:.5},{ft},{:.5},{},{},{sk},{:.5},{},{wn}\n",
+                base_of(&r.label),
+                r.label,
+                o.label,
+                r.fills.len(),
+                o.fills.len(),
+                share(fk, r.fills.len()),
+                share(ft, r.times.len()),
+                r.stacks.len(),
+                o.stacks.len(),
+                share(sk, r.stacks.len()),
+                r.windows.len()
+            ));
+        }
+    }
+    csv
+}
+
+/// The pre-check of the block key before any null runs (critic R1 of the re-read): for every base, the share of the keys of its `ph0` part (fills for the permutation, stacks for the cut) that the other phase parts hold, next to the share of its fills
+/// that the phases share by coin and entry time. A key share near the time share = the keys block-draw the 4 phases; a key share near 0 while fills are shared = the key carries a phase-dependent part and must be changed before the null is run.
+/// Writes `size-keys.csv` to `out`.
+pub fn key_check(runs: &Path, cells_path: &Path, out: &Path, p: &SizeParams) -> Result<()> {
+    let text = fs::read_to_string(runs).with_context(|| format!("read {}", runs.display()))?;
+    fs::create_dir_all(out)?;
+    let all = read_cells(cells_path)?;
+    let pick = |name: &str| -> Result<Cell> {
+        all.iter()
+            .find(|c| c.name == name)
+            .cloned()
+            .ok_or_else(|| anyhow!("cell {name} is not in the cells file"))
+    };
+    let pair = vec![pick(&p.host)?, pick(&p.cell)?];
+    let mut parts: Vec<PartKeys> = Vec::new();
+    for ln in text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let f: Vec<&str> = ln.split('\t').collect();
+        let [label, fills, cache_path] = f.as_slice() else {
+            bail!("runs line {ln:?}: expected label, fills, cache (tab separated)");
+        };
+        let ff = read_fills(Path::new(fills))?;
+        let cw = cache::read_all(
+            &mut fs::File::open(cache_path).with_context(|| format!("open {cache_path}"))?,
+        )?;
+        let k = part_keys(label, &ff, &cw, &pair, p)?;
+        println!(
+            "{{\"stage\":\"sizekeys-part\",\"part\":\"{}\",\"fills\":{},\"stacks\":{},\"windows\":{}}}",
+            k.label,
+            k.fills.len(),
+            k.stacks.len(),
+            k.windows.len()
+        );
+        parts.push(k);
+    }
+    let csv = keys_csv(&parts);
+    fs::write(out.join("size-keys.csv"), &csv)?;
+    print!("{csv}");
     Ok(())
 }

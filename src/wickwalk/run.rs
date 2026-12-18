@@ -7,7 +7,7 @@ use super::kernel::{
     centre_tau, deepest_rung, grid_filter, stack_walk_ext, tick_round, Ext, Fill, Window, NPAR,
     POS, P_NATRSZ, P_OFFD, P_RWT, P_SCUTR, STEP,
 };
-use super::mtm::mtm_add_sized;
+use super::mtm::{mtm_add_sized, mtm_tape_sized, WinTape};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
 use super::tape::{tick_of, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
@@ -213,8 +213,8 @@ pub(super) struct Prep<'a> {
     pub(super) knat: f64,
 }
 
-/// The constant `K` of the NATR size lever: a fill of NATR fraction `n` is sized `K / n`, with `K = N / sum(1 / n)` over the `N` fills of the file that have a NATR, so the file's total exposure (the sum of the multipliers) is the base's `N`; fills without a NATR keep the base size. 1.0 when no fill has one.
-pub(super) fn natr_k(ff: &FillsFile) -> f64 {
+/// The two sums of `natr_k` over a fills file: the number of fills that have a NATR and the sum of `1 / natf` over them (in file order).
+pub(super) fn natr_sums(ff: &FillsFile) -> (f64, f64) {
     let (mut n, mut inv) = (0.0f64, 0.0f64);
     for r in &ff.rows {
         if r.natf.is_finite() && r.natf > 0.0 {
@@ -222,6 +222,12 @@ pub(super) fn natr_k(ff: &FillsFile) -> f64 {
             inv += 1.0 / r.natf;
         }
     }
+    (n, inv)
+}
+
+/// The constant `K` of the NATR size lever: a fill of NATR fraction `n` is sized `K / n`, with `K = N / sum(1 / n)` over the `N` fills of the file that have a NATR, so the file's total exposure (the sum of the multipliers) is the base's `N`; fills without a NATR keep the base size. 1.0 when no fill has one.
+pub(super) fn natr_k(ff: &FillsFile) -> f64 {
+    let (n, inv) = natr_sums(ff);
     if inv > 0.0 {
         n / inv
     } else {
@@ -631,6 +637,111 @@ pub(super) fn walk_coin_ext(
         }
     }
     out
+}
+
+/// One window of one coin walked for the size-cut null: what a draw needs of it (the money, the cuts, the tape of the marks), so a window that a draw leaves alone is walked once and replayed.
+pub(super) struct WinWalk {
+    /// the net bps (`x[4]`) of the rows the cell keeps, in row order
+    pub(super) net: Vec<f64>,
+    /// the stacks the cell cut in this window
+    pub(super) cuts: usize,
+    pub(super) tape: WinTape,
+}
+
+/// The walk of ONE window of a coin for one cell, as `walk_coin_ext` does it for a cell with no ladder-off time (`P_OFFD <= 0`: the windows of a coin do not depend on one another), with the external cut triggers `trig`
+/// of this window (an empty list = none): the same calls in the same order, the marks as a tape instead of an addition to the series. `cap_cell` is the capital the walk takes (the null reads the file's `cap`).
+pub(super) fn walk_window_null(
+    pr: &Prep,
+    cell: &Cell,
+    cap_cell: f64,
+    trig: &[(usize, usize)],
+    ms0: f64,
+    off: i64,
+    ns_series: usize,
+) -> WinWalk {
+    let w = pr.w;
+    let nc = pr.fills.len();
+    let gcx_tau: Vec<f64>;
+    let (gcx, own): (&[f64], bool) = if cell.tau > 0.0 {
+        gcx_tau = centre_tau(&w.y, &w.sg, 1.0 / cell.tau);
+        (gcx_tau.as_slice(), false)
+    } else {
+        (w.c.as_slice(), true)
+    };
+    let win = Window {
+        t: &w.t,
+        p: &w.p,
+        tick: w.tick,
+        lat: LAT,
+        gcx,
+        own_gc: own,
+        w0: w.w0,
+    };
+    let nat: Vec<f64>;
+    let natf: &[f64] = if cell.use_natf {
+        &pr.natf
+    } else {
+        nat = vec![f64::NAN; nc];
+        &nat
+    };
+    let mut x = vec![[0.0f64; 8]; nc];
+    let tin: Vec<f64> = Vec::new();
+    let mut new_off = Vec::new();
+    let szin: Option<Vec<f64>> = size_mults(&cell.par, pr);
+    let mut so: Vec<[f64; 4]> = vec![[1.0, -1.0, 1.0, 0.0]; nc];
+    let mut hooks = Ext {
+        scut_at: Some(trig),
+        lives: None,
+    };
+    stack_walk_ext(
+        &win,
+        &pr.fills,
+        natf,
+        cap_cell,
+        &cell.par,
+        Some(&pr.rg),
+        &tin,
+        &mut new_off,
+        szin.as_deref(),
+        &mut x,
+        &mut so,
+        &mut hooks,
+    );
+    let dropped = |r: &[f64; 8]| r[0] < 0.0;
+    let kept: (Vec<Fill>, Vec<[f64; 8]>, Vec<[f64; 4]>);
+    let (kf, kx, ks): (&[Fill], &[[f64; 8]], &[[f64; 4]]) = if cell.par[P_OFFD] == 0.0 {
+        (&pr.fills, &x, &so)
+    } else {
+        let idx: Vec<usize> = x
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| !dropped(r))
+            .map(|(i, _)| i)
+            .collect();
+        kept = (
+            idx.iter()
+                .filter_map(|&i| pr.fills.get(i).copied())
+                .collect(),
+            idx.iter().filter_map(|&i| x.get(i).copied()).collect(),
+            idx.iter().filter_map(|&i| so.get(i).copied()).collect(),
+        );
+        (&kept.0, &kept.1, &kept.2)
+    };
+    let mut cuts: Vec<(bool, i64)> = kf
+        .iter()
+        .zip(ks)
+        .filter(|(_, z)| z[1] >= 0.0)
+        .map(|(f, z)| (f.sd < 0.0, i64_from_f64(z[1])))
+        .collect();
+    cuts.sort_unstable();
+    cuts.dedup();
+    let tape = mtm_tape_sized(&w.t, &w.p, ms0, off, kf, kx, ks, ns_series);
+    let net = x.iter().filter(|r| !dropped(r)).map(|r| r[4]).collect();
+    WinWalk {
+        net,
+        cuts: cuts.len(),
+        tape,
+    }
 }
 
 /// Walk all cells over the cached windows of the fills files; write `rows.f64`, `m.f64`, `cells.txt` to `out_dir` (ONE fills file) or to `out_dir/<file stem>/` (several: the cache and the cells are read once and
