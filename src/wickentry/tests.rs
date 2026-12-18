@@ -4,7 +4,7 @@
 
 use super::engine::{Fill, Ledger};
 use super::filter::{
-    ceil_f, filter_from_y, floor_f, grid_filter, tick_round, SortedWin, NW, SMIN, STEP,
+    ceil_f, filter_from_y, floor_f, grid_filter, tick_round, MedianWin, NW, SMIN, STEP,
 };
 use super::grid::{
     burst_base, burst_features, burst_features_at, gate_mask, grid_left, grid_right, move_r1,
@@ -15,7 +15,7 @@ use super::run::{
     TapeWin, ARM0, LAT, SHP, T0_MS, WARM,
 };
 use super::scan::sec_of;
-use super::tape::DAY0;
+use super::tape::{tick_of, DAY0};
 use super::walk::{walk_centre, MK, TK};
 use super::NH;
 use crate::breakout::xgrid::xcols::date_of_day;
@@ -1857,12 +1857,12 @@ fn median_of_sorted(v: &[f64]) -> f64 {
 }
 
 #[test]
-fn the_blocked_window_equals_a_sorted_vector_under_random_replacements() {
+fn the_median_zone_equals_a_sorted_vector_under_random_replacements() {
     let mut checked = 0usize;
     for seed in 0..12u64 {
         let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(5);
-        // a draw: ties (small pool), zeros of both signs, infinities, NaN, tiny and large values
-        let draw = |s: &mut u64| -> f64 {
+        // a draw: ties (small pool), zeros of both signs, infinities, NaN, tiny and large values; the scale jumps now and then (the median leaves the zone and it is rebuilt)
+        let draw = |s: &mut u64, scale: f64| -> f64 {
             match lcg(s) % 16 {
                 0 => 0.0,
                 1 => -0.0,
@@ -1871,34 +1871,43 @@ fn the_blocked_window_equals_a_sorted_vector_under_random_replacements() {
                 4..=7 => (lcg(s) % 6) as f64 * 0.25,
                 8 => 1e-300,
                 9 => 1e300,
-                _ => (lcg(s) % 100_000) as f64 / 7.0,
+                _ => scale * (lcg(s) % 100_000) as f64 / 7.0,
             }
         };
-        let mut win = SortedWin::with_capacity(NW + 1);
-        let first: Vec<f64> = (0..SMIN).map(|_| draw(&mut s)).collect();
-        win.reset(&first);
-        let mut model = first.clone();
+        let mut win = MedianWin::new();
+        let mut scale = 1.0f64;
+        let mut ring: Vec<f64> = (0..SMIN).map(|_| draw(&mut s, scale)).collect();
+        let mut model = ring.clone();
         model.sort_unstable_by(f64::total_cmp);
+        win.reset();
         assert!(
-            same(win.median(), median_of_sorted(&model)),
+            same(win.median(&ring), median_of_sorted(&model)),
             "seed {seed}: reset"
         );
         // the window grows to NW (inserts), then each step one leaves (a random one) and one enters
         for step in 0..6_000usize {
-            let x = draw(&mut s);
-            if model.len() <= NW && step % 3 != 2 {
+            if step % 400 == 399 {
+                scale = [1.0, 50.0, 0.02, 3_000.0][(lcg(&mut s) % 4) as usize];
+            }
+            let x = draw(&mut s, scale);
+            if ring.len() <= NW && step % 3 != 2 {
                 win.insert(x);
+                ring.push(x);
                 let j = model.partition_point(|a| a.total_cmp(&x).is_lt());
                 model.insert(j, x);
             } else {
-                let k = (lcg(&mut s) as usize) % model.len();
-                let old = model.remove(k);
+                let k = (lcg(&mut s) as usize) % ring.len();
+                let old = ring[k];
+                ring[k] = x;
                 win.replace(old, x);
+                let m = model.partition_point(|a| a.total_cmp(&old).is_lt());
+                model.remove(m);
                 let j = model.partition_point(|a| a.total_cmp(&x).is_lt());
                 model.insert(j, x);
             }
+            // a query every step (the filter asks every 10 s, and every second while sigma is unknown)
             assert!(
-                same(win.median(), median_of_sorted(&model)),
+                same(win.median(&ring), median_of_sorted(&model)),
                 "seed {seed} step {step}: median of {} values",
                 model.len()
             );
@@ -1906,4 +1915,63 @@ fn the_blocked_window_equals_a_sorted_vector_under_random_replacements() {
         }
     }
     assert_eq!(checked, 72_000);
+}
+
+/// The first form of `tick_of`: sort the first 200 000 prices, drop the repeats, gcd of the consecutive differences.
+fn tick_of_sorted(pe8: &[i64]) -> f64 {
+    fn gcd(a: i64, b: i64) -> i64 {
+        let (mut a, mut b) = (a.abs(), b.abs());
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        a
+    }
+    let mut u: Vec<i64> = pe8.iter().take(200_000).copied().collect();
+    u.sort_unstable();
+    u.dedup();
+    if u.len() < 2 {
+        return 1e-8;
+    }
+    let g = u
+        .iter()
+        .zip(u.iter().skip(1))
+        .map(|(a, b)| b - a)
+        .fold(0i64, gcd);
+    g.max(1) as f64 / 1e8
+}
+
+#[test]
+fn tick_of_without_the_sort_equals_the_sorted_gcd() {
+    let mut s = 99u64;
+    let mut cases: Vec<Vec<i64>> = vec![
+        vec![],
+        vec![7],
+        vec![5, 5, 5],
+        vec![10, 30],
+        vec![30, 10, 10],
+    ];
+    for k in 0..300usize {
+        let tick = [1i64, 10, 50, 100_000, 1_000_000, 7][k % 6];
+        let n = 2 + (lcg(&mut s) % 400) as usize;
+        let off = 10_000_000_000i64 + (lcg(&mut s) % 1_000) as i64;
+        let steps = 1 + (lcg(&mut s) % 40) as i64;
+        cases.push(
+            (0..n)
+                .map(|_| off + tick * ((lcg(&mut s) as i64) % steps))
+                .collect(),
+        );
+    }
+    // more than 200 000 prints: only the first 200 000 count (the tail breaks the tick)
+    let mut long: Vec<i64> = (0..200_000i64)
+        .map(|k| 5_000_000_000 + 50 * (k % 17))
+        .collect();
+    long.extend((0..100i64).map(|k| 5_000_000_001 + k));
+    cases.push(long);
+    for (i, c) in cases.iter().enumerate() {
+        assert_eq!(
+            tick_of(c).to_bits(),
+            tick_of_sorted(c).to_bits(),
+            "case {i}"
+        );
+    }
 }
