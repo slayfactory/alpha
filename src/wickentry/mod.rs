@@ -17,10 +17,14 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
+pub mod cell;
 pub mod engine;
 pub mod filter;
 pub mod grid;
+pub mod gridrun;
 pub mod io;
+pub mod marks;
+pub mod rank;
 pub mod run;
 pub mod scan;
 pub mod tape;

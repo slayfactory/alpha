@@ -19,8 +19,9 @@ import levers as lv
 import wick_burst as wb
 from coin_fit import AI, MINKNOWN, known_mask, ladder_of
 
-MS0 = 1_791_936_000_000                                      # 2026-10-14 00:00 UTC (wick_r2.MS0 = wick_r3.MS0)
-MS1 = 1_794_614_400_000                                      # 2026-11-14 00:00 UTC
+# the month: the base month 14.10 - 13.11.2026 by default; R7's second month 14.09 - 13.10.2026 = R7_MS0=1789344000000 R7_MS1=1791936000000 (`kb/task/TK-1125/r7-month-choice.md`)
+MS0 = int(os.environ.get("R7_MS0", 1_791_936_000_000))       # 2026-10-14 00:00 UTC (wick_r2.MS0 = wick_r3.MS0)
+MS1 = int(os.environ.get("R7_MS1", 1_794_614_400_000))       # 2026-11-14 00:00 UTC
 
 
 def f(x):

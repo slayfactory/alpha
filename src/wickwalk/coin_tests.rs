@@ -71,6 +71,8 @@ fn walk_rows(
         0.0,
         &stop1(),
         None,
+        &[],
+        &mut Vec::new(),
         gate,
         &mut x,
     );
