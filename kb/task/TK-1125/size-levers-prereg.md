@@ -79,7 +79,7 @@ Reading of the null: «below the null» in a part = the cell's `all` (and `ex`) 
 
 ## 10. Analysis plan, speed and blind checks
 
-Run (after the critic): `alpha-wick walk` per part with `cells-size.tsv` (20 cells), `--threads 3`, under `/data/p42-engine.lock` on srv, one `systemd-run` unit (MemoryMax 40G), then `alpha-wick tables`, `alpha-wicknull`'s per-coin table, `size.tsv`, then `selnull`. Speed: base 40 s for a walker month run (measured, the earlier stop-cell run); this run is 20 cells × 8 parts, expected wall ≈ 20 × 8 × 40 s / 3 threads ÷ (cells walked in one pass) — not computed, `Wall:` is measured and reported.
+Run (after the critic): `alpha-wick walk` per part with `cells-size.tsv` (20 cells), `--threads 3`, under `/data/p42-engine.lock` on srv, one `systemd-run` unit (MemoryMax 40G), then `alpha-wick tables`, `alpha-wicknull`'s per-coin table, `size.tsv`, then `selnull`. Speed: base 40 s for a walker month run (measured, the brief); the walker at 3 threads walks 47 cells on one part in 21 – 28 s (measured, the identity run of this step, 8 parts), so 20 cells × 8 parts ≈ 8 × 12 s ≈ 100 s of walk plus the tables (модель: linear in the cells); the null (§ 8) is the longer stage (200 draws × 8 parts, the earlier selnull: about 10 min, measured by its author). `Wall:` of the run is measured and reported.
 Before any number is read:
 1. **Default identity** (done in this step, result in § 13): every cell with the new parameters at 0 equals the stored output byte for byte: `wick_lintci_verify.sh eq` (102 + 5 cells, r3-ph0) and `g56` (47 cells, 8 base-phases), and the two host rows of `cells-size.tsv` equal their stored counterparts.
 2. **Marks add up**: for every cell the sum of the realised series equals Σ x[4] (the net $); for a cut cell `acc_s` at the cut second is the cut piece (unit test; on the month, the walker's `m.f64` realised drawdown must equal the one of `rows.f64` re-summed: the check of the P3 kernel used so far).
@@ -106,9 +106,12 @@ The development paths (what part works, why, the next settings, outsiders includ
 4. **Size fixed at the fill**: the fills are the stored ones; a larger multiplier is not made to wait in the queue (the NATR size gives up to the largest multiplier in `size.tsv` on a small-NATR coin).
 5. The rung weights use the rung INDEX of the fills file's `lad` (ascending multiples); the tilt is linear, ±0.5 only (weights 1.5 … 0.5); a stronger tilt is a new trial.
 
-## 13. Build state and pre-checks (filled in along the way)
+## 13. Build state and pre-checks (18.12.2026, srv; measured)
 
-(see the end of the file)
+- Code: branch `t3/tk1125-size-levers`, on top of `t3/tk1125-mtm-selection-null-ci` (c3644499e: the stop modes, `wicknull`, `selnull`; master has none of them yet, so this branch lands after that one). Kernel `P_SCUTR` / `P_SCUTF` (size cut in loss, with the marked path), size multipliers in `stack_walk_sized`, `mtm_add_sized`, `P_NATRSZ` / `P_RWT` read by the driver, `size.tsv`; cells files of 18, 22 or 26 parameters are read (the shorter ones padded with 0).
+- Tests: `vps-check.sh <tree> test wickwalk` on srv: 30 passed, 0 failed (6 new: the cut at its trigger and fraction, the cut that waits, the multiplier on net and trigger, the marks and the realised pieces adding up, the NATR constant and the rung weights, the cells validation). `clippy` (-D warnings, the project's flags): green. Lint gate (`vps-check.sh <tree> gate`, budget 8): see the report line.
+- Default identity (the golden check of the walker): `wick_lintci_verify.sh eq g56` with the new binary (md5 e683b4e9…) against the stored outputs of the earlier binaries: 107 cells on r3-ph0 and 47 cells on 8 base-phases, rows.f64 / m.f64 / cells.txt, tables.csv / tables.md: 32 of 32 byte-identical, differing=0. The two host rows of `cells-size.tsv` equal the `ctrl-live` / `stk-rgk0.25-offw` rows of `cells-g56.tsv` (padded with 0).
+- Not run: any lever cell on the month. No dd, money or count of a lever cell has been seen.
 
 ## 14. Deviations
 
