@@ -27,7 +27,7 @@ pub const LAT: i64 = 4;
 type Key = (i64, i64);
 
 /// The windows of every coin: coin -> (D, src) -> the rows of the fills file of that window.
-fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
+pub(super) fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
     let mut g: BTreeMap<u32, BTreeMap<Key, Vec<usize>>> = BTreeMap::new();
     for (i, r) in f.rows.iter().enumerate() {
         g.entry(r.coin)
@@ -39,7 +39,7 @@ fn group(f: &FillsFile) -> BTreeMap<u32, BTreeMap<Key, Vec<usize>>> {
     g
 }
 
-fn threads_of(n: usize, work: usize) -> usize {
+pub(super) fn threads_of(n: usize, work: usize) -> usize {
     n.clamp(1, work.max(1))
 }
 
@@ -173,16 +173,17 @@ fn cache_coin(
 }
 
 /// One window prepared for the walk: the fills (indices relative to the cached tail), their NATR, the deepest rungs, the absolute entry index.
-struct Prep<'a> {
-    w: &'a WinCache,
-    fills: Vec<Fill>,
-    natf: Vec<f64>,
-    rg: Vec<[f64; 2]>,
-    ie_abs: Vec<f64>,
-    src: f64,
+#[derive(Clone)]
+pub(super) struct Prep<'a> {
+    pub(super) w: &'a WinCache,
+    pub(super) fills: Vec<Fill>,
+    pub(super) natf: Vec<f64>,
+    pub(super) rg: Vec<[f64; 2]>,
+    pub(super) ie_abs: Vec<f64>,
+    pub(super) src: f64,
 }
 
-fn prepare<'a>(w: &'a WinCache, rows: &[&FillRow], lad: &[f64], maxm: f64) -> Result<Prep<'a>> {
+pub(super) fn prepare<'a>(w: &'a WinCache, rows: &[&FillRow], lad: &[f64], maxm: f64) -> Result<Prep<'a>> {
     let mut rs: Vec<&FillRow> = rows.to_vec();
     rs.sort_by_key(|r| r.ie); // stable
     let tick = w.tick;
@@ -230,7 +231,7 @@ pub struct WalkOut {
 }
 
 /// Walk the cells over the cached windows of one coin.
-fn walk_coin(
+pub(super) fn walk_coin(
     coin: u32,
     preps: &[Prep],
     cells: &[Cell],
