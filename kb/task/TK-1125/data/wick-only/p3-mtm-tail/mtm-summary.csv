@@ -1,0 +1,4 @@
+base,fills,coins,largest realised dd % (coin),largest MTM dd % (coin),2nd MTM dd % (coin),3rd MTM dd % (coin),coins with MTM dd >= 10 %,coins with MTM dd >= 20 %,coins with realised dd >= 10 %,coins with realised dd >= 20 %,coins with MTM dd above realised by > 2 pp,largest MTM dd without UAI % (coin),largest realised dd without UAI % (coin)
+E1,1998,56,53.6 (UAI),57.5 (UAI),26.3 (Q),24.7 (LIGHT),9,4,6,2,23,26.3 (Q),22.6 (Q)
+R2,1472,51,17.6 (PTB),21.8 (PTB),21.6 (AGT),20.4 (IRYS),6,3,3,0,18,21.8 (PTB),17.6 (PTB)
+R0G,1357,54,13.7 (LYN),19.9 (AGT),17.3 (PTB),15.9 (Q),5,0,3,0,17,19.9 (AGT),13.7 (LYN)

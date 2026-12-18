@@ -1,0 +1,21 @@
+base,statistic,observed,E1 reference,null by episode p5,p50,p95,"draws at least as good, %",null by fill p5,p50,p95,"draws at least as good, %"
+R2,"largest coin drawdown, % of one capital",17.5954,53.5994,17.509,43.7925,55.4997,5.4,31.6253,40.0721,46.9158,0
+R2,"largest coin drawdown without UAI, %",17.5954,22.6401,14.2018,19.6578,27.7661,33.4,12.9165,17.4758,23.3263,51.7
+R2,"episodes worse than -2 %, all coins",30,33,20,24,28,99.6,20,24,28,100
+R2,episodes worse than -2 % without UAI,29,29,17,21,25,100,16,20,24,100
+R2,"sum of the ten worst episodes, pp",-73.2005,-117.043,-116.933,-98.72,-67.1994,10.3,-99.106,-89.0053,-76.732,1.4
+R2,"sum of the ten worst episodes without UAI, pp",-69.623,-76.9081,-76.9081,-67.6805,-49.5038,61.4,-67.1414,-60.3077,-51.378,98.4
+R2,"sum of the five largest coin drawdowns, pp",63.7955,120.798,66.2469,100.288,118.795,3.4,79.1388,92.1282,102.479,0
+R2,"book realised drawdown, % of the book's own capital",11.1143,32.988,10.7706,30.4807,48.1072,6.1,23.0912,32.754,43.5854,0
+R2,"ex-UAI money, $",3025.19,2836.3,1232.96,2072.95,3096.56,5.7,1592.69,2085.61,2575.86,0.2
+R2,17 big coins with a lower drawdown than E1,12,0,7,10,13,18.8,11,14,16,93.4
+R0G,"largest coin drawdown, % of one capital",13.72,53.5994,16.7717,42.4636,55.4304,1.6,27.717,36.6842,44.0119,0
+R0G,"largest coin drawdown without UAI, %",13.72,22.6401,12.6106,18.701,27.8041,8.5,11.976,16.3974,22.8552,19.7
+R0G,"episodes worse than -2 %, all coins",17,33,18,22,27,3.5,18,22,26,2.3
+R0G,episodes worse than -2 % without UAI,16,29,16,20,24,9.6,14,18,22,21
+R0G,"sum of the ten worst episodes, pp",-48.1773,-117.043,-115.101,-93.7378,-63.0377,0.5,-93.6759,-82.3547,-69.8485,0
+R0G,"sum of the ten worst episodes without UAI, pp",-44.6025,-76.9081,-76.5521,-64.2501,-46.7654,3.2,-64.5499,-56.3396,-46.9917,1.6
+R0G,"sum of the five largest coin drawdowns, pp",51.3445,120.798,60.0295,94.8059,116.266,1.2,72.6911,85.0906,96.4661,0
+R0G,"book realised drawdown, % of the book's own capital",9.01772,32.988,10.5532,29.612,48.9489,1.9,21.5876,32.28,44.4113,0
+R0G,"ex-UAI money, $",2578.16,2836.3,1008.09,1908.04,3001.16,13.8,1407.2,1915.98,2434.87,2.1
+R0G,17 big coins with a lower drawdown than E1,14,0,8,11,14,6.3,12,15,17,81.1
