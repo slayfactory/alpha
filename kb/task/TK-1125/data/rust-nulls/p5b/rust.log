@@ -1,0 +1,10 @@
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.36,"plan_s":0.69,"draw_s":3.42,"compute_wall_s":5.29,"wall_s":5.30}
+STEP-WALL /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknull/p5b/job wall=5.39 s rc=0
+{"stage":"metrics","cells":716,"wall_s":2.27}
+STEP-WALL /data/tk1125/wicknull/bin/alpha-wicknull metrics --in /data/tk1125/wicknull/p5b/nullin --out /data/tk1125/wicknull/p5b/r wall=2.32 s rc=0
+STEP /data/tk1125/wicknull/bin/alpha-wicknull null --in /data/tk1125/wicknull/p5b/nullin --jobs /data/tk1125/wicknu
+{"stage":"null","jobs":1424,"sets":577,"ndraw":1000,"draws":577000,"threads":8,"read_s":0.77,"plan_s":0.12,"draw_s":3.45,"compute_wall_s":4.44,"wall_s":4.46}
+STEP-WALL wall=4.528 s user=28.169 s sys=0.713 s
+STEP /data/tk1125/wicknull/bin/alpha-wicknull metrics --in /data/tk1125/wicknull/p5b/nullin --out /data/tk1125/wick
+{"stage":"metrics","cells":716,"wall_s":2.84}
+STEP-WALL wall=2.897 s user=2.115 s sys=0.752 s
