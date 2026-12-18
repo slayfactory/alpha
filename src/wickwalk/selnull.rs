@@ -19,7 +19,7 @@ use super::cache::{self, WinCache};
 use super::io::{read_cells, read_fills, Cell, FillRow, FillsFile};
 use super::kernel::{POS, P_OFFD};
 use super::num::{i64_from_f64, usize_from_f64};
-use super::run::{group, prepare, threads_of, walk_coin, Prep, WalkOut};
+use super::run::{group, natr_k, prepare, threads_of, walk_coin, Prep, WalkOut};
 use super::tables::UAI;
 use crate::wicknull::rng::Pcg64;
 use crate::wicknull::stats::percentile;
@@ -242,6 +242,12 @@ fn thinned<'a>(work: &CoinWork<'a>, refused: &[(usize, usize)]) -> Vec<Prep<'a>>
                 .filter_map(|&i| pr.ie_abs.get(i).copied())
                 .collect(),
             src: pr.src,
+            rung: keep
+                .iter()
+                .filter_map(|&i| pr.rung.get(i).copied())
+                .collect(),
+            nrung: pr.nrung,
+            knat: pr.knat,
         });
     }
     out
@@ -299,6 +305,7 @@ pub fn selection_null(
     }
     // every coin of the fills file, in coin id order: the preps are built once and stay resident
     let g = group(ff);
+    let knat = natr_k(ff);
     let mut works: Vec<CoinWork> = Vec::with_capacity(g.len());
     let mut caps: Vec<f64> = Vec::with_capacity(g.len()); // the capital `walk` hands to the walker
     for (&coin, wins) in &g {
@@ -308,7 +315,7 @@ pub fn selection_null(
                 anyhow!("coin {coin}: window D {d} src {src} is not in the cache")
             })?;
             let rr: Vec<&FillRow> = rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
-            preps.push(prepare(w, &rr, &lad, maxm)?);
+            preps.push(prepare(w, &rr, &lad, maxm, knat)?);
         }
         let cap = wins
             .values()

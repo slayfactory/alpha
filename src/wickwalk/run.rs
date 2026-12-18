@@ -4,9 +4,10 @@
 use super::cache::{self, WinCache};
 use super::io::{read_cells, read_fills, write_f64, Cell, FillRow, FillsFile};
 use super::kernel::{
-    centre_tau, deepest_rung, grid_filter, stack_walk_off, tick_round, Fill, Window, P_OFFD, STEP,
+    centre_tau, deepest_rung, grid_filter, stack_walk_sized, tick_round, Fill, Window, NPAR,
+    P_NATRSZ, P_OFFD, P_RWT, P_SCUTR, STEP,
 };
-use super::mtm::mtm_add;
+use super::mtm::mtm_add_sized;
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
 use super::tape::{tick_of, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
@@ -206,6 +207,52 @@ pub(super) struct Prep<'a> {
     pub(super) rg: Vec<[f64; 2]>,
     pub(super) ie_abs: Vec<f64>,
     pub(super) src: f64,
+    /// The rung index of every fill in the ladder, the ladder length, the NATR size constant of the fills file (`natr_k`): the inputs of the size levers `P_NATRSZ` / `P_RWT`.
+    pub(super) rung: Vec<f64>,
+    pub(super) nrung: f64,
+    pub(super) knat: f64,
+}
+
+/// The constant `K` of the NATR size lever: a fill of NATR fraction `n` is sized `K / n`, with `K = N / sum(1 / n)` over the `N` fills of the file that have a NATR, so the file's total exposure (the sum of the multipliers) is the base's `N`; fills without a NATR keep the base size. 1.0 when no fill has one.
+pub(super) fn natr_k(ff: &FillsFile) -> f64 {
+    let (mut n, mut inv) = (0.0f64, 0.0f64);
+    for r in &ff.rows {
+        if r.natf.is_finite() && r.natf > 0.0 {
+            n += 1.0;
+            inv += 1.0 / r.natf;
+        }
+    }
+    if inv > 0.0 {
+        n / inv
+    } else {
+        1.0
+    }
+}
+
+/// The size multiplier of every fill of a window for a cell (`P_NATRSZ`: `K / natf`; `P_RWT`: the rung weight `1 + a (1 - 2 j / (L - 1))`), `None` when the cell has neither lever.
+pub(super) fn size_mults(par: &[f64; NPAR], pr: &Prep) -> Option<Vec<f64>> {
+    let natr = par[P_NATRSZ] > 0.0;
+    let tilt = par[P_RWT];
+    if !natr && tilt == 0.0 {
+        return None;
+    }
+    let last = pr.nrung - 1.0;
+    Some(
+        pr.natf
+            .iter()
+            .zip(&pr.rung)
+            .map(|(&nf, &j)| {
+                let mut m = 1.0;
+                if natr && nf.is_finite() && nf > 0.0 {
+                    m *= pr.knat / nf;
+                }
+                if tilt != 0.0 && last > 0.0 {
+                    m *= 1.0 + tilt * (1.0 - 2.0 * j / last);
+                }
+                m
+            })
+            .collect(),
+    )
 }
 
 pub(super) fn prepare<'a>(
@@ -213,6 +260,7 @@ pub(super) fn prepare<'a>(
     rows: &[&FillRow],
     lad: &[f64],
     maxm: f64,
+    knat: f64,
 ) -> Result<Prep<'a>> {
     let mut rs: Vec<&FillRow> = rows.to_vec();
     rs.sort_by_key(|r| r.ie); // stable
@@ -221,6 +269,7 @@ pub(super) fn prepare<'a>(
     let mut natf = Vec::with_capacity(rs.len());
     let mut rg = Vec::with_capacity(rs.len());
     let mut ie_abs = Vec::with_capacity(rs.len());
+    let mut rung = Vec::with_capacity(rs.len());
     for r in rs {
         if r.ie < w.k0 {
             bail!("fill index {} before the cached tail {}", r.ie, w.k0);
@@ -250,6 +299,7 @@ pub(super) fn prepare<'a>(
         let (deep, dd) = deepest_rung(jr, maxm, r.sd, r.level, r.unit, r.centre, tick);
         rg.push([deep, dd]);
         ie_abs.push(f64_from_usize(r.ie));
+        rung.push(r.rung);
     }
     Ok(Prep {
         w,
@@ -258,6 +308,9 @@ pub(super) fn prepare<'a>(
         rg,
         ie_abs,
         src: rows.first().map_or(0.0, |r| r.src),
+        rung,
+        nrung: f64_from_usize(lad.len()),
+        knat,
     })
 }
 
@@ -266,6 +319,8 @@ pub struct WalkOut {
     pub rows: Vec<Vec<f64>>,
     /// cell, coin, dd_mtm_usd, dd_real_usd, float_min_usd, n_marks, n_fills
     pub m: Vec<Vec<f64>>,
+    /// The size levers of the cells that have one (`size.tsv`): cell, coin, fills, sum of the size multipliers, smallest, largest, fills cut, sum of the cut fractions of the cut fills
+    pub sz: Vec<Vec<f64>>,
 }
 
 /// Walk the cells over the cached windows of one coin.
@@ -283,11 +338,14 @@ pub(super) fn walk_coin(
     let mut out = WalkOut {
         rows: Vec::new(),
         m: Vec::new(),
+        sz: Vec::new(),
     };
     for (ci, cell) in cells.iter().enumerate() {
         let (mut lo, mut hi) = (usize::MAX, 0usize);
         let (mut nmarks, mut nfill) = (0usize, 0usize);
         let offd = cell.par[P_OFFD];
+        let mut sst = [0.0f64, 0.0, f64::INFINITY, 0.0, 0.0, 0.0]; // size statistics: fills, sum m, min m, max m, fills cut, sum of the cut fractions
+        let mut any_sized = false;
         let mut prev_off: Vec<f64> = Vec::new(); // the exit times of the stops that executed in the coin's earlier windows (ladder off for `offd` ms after each)
         for pr in preps {
             let w = pr.w;
@@ -327,7 +385,15 @@ pub(super) fn walk_coin(
                 Vec::new()
             };
             let mut new_off = Vec::new();
-            stack_walk_off(
+            let szin = size_mults(&cell.par, pr);
+            let sized = szin.is_some() || cell.par[P_SCUTR] > 0.0;
+            any_sized |= sized;
+            let mut so: Vec<[f64; 4]> = if sized {
+                vec![[1.0, -1.0, 1.0, 0.0]; nc]
+            } else {
+                Vec::new()
+            };
+            stack_walk_sized(
                 &win,
                 &pr.fills,
                 natf,
@@ -336,7 +402,9 @@ pub(super) fn walk_coin(
                 Some(&pr.rg),
                 &tin,
                 &mut new_off,
+                szin.as_deref(),
                 &mut x,
+                &mut so,
             );
             if offd > 0.0 {
                 prev_off = tin;
@@ -344,20 +412,36 @@ pub(super) fn walk_coin(
             }
             // a fill that the ladder-off time drops never happens (its row starts with -1): it is no row of the cell
             let dropped = |r: &[f64; 8]| r[0] < 0.0;
-            let kept: (Vec<Fill>, Vec<[f64; 8]>);
-            let (kf, kx): (&[Fill], &[[f64; 8]]) = if offd == 0.0 {
-                (&pr.fills, &x)
+            let kept: (Vec<Fill>, Vec<[f64; 8]>, Vec<[f64; 4]>);
+            let (kf, kx, ks): (&[Fill], &[[f64; 8]], &[[f64; 4]]) = if offd == 0.0 {
+                (&pr.fills, &x, &so)
             } else {
-                kept = pr
-                    .fills
+                let idx: Vec<usize> = x
                     .iter()
-                    .zip(&x)
+                    .enumerate()
                     .filter(|(_, r)| !dropped(r))
-                    .map(|(f, r)| (*f, *r))
-                    .unzip();
-                (&kept.0, &kept.1)
+                    .map(|(i, _)| i)
+                    .collect();
+                kept = (
+                    idx.iter()
+                        .filter_map(|&i| pr.fills.get(i).copied())
+                        .collect(),
+                    idx.iter().filter_map(|&i| x.get(i).copied()).collect(),
+                    idx.iter().filter_map(|&i| so.get(i).copied()).collect(),
+                );
+                (&kept.0, &kept.1, &kept.2)
             };
-            let (nm, l, h) = mtm_add(&w.t, &w.p, ms0, off, kf, kx, ser_u, ser_s);
+            for z in ks {
+                sst[0] += 1.0;
+                sst[1] += z[0];
+                sst[2] = sst[2].min(z[0]);
+                sst[3] = sst[3].max(z[0]);
+                if z[1] >= 0.0 {
+                    sst[4] += 1.0;
+                    sst[5] += 1.0 - z[2];
+                }
+            }
+            let (nm, l, h) = mtm_add_sized(&w.t, &w.p, ms0, off, kf, kx, ks, ser_u, ser_s);
             nmarks += nm;
             nfill += kf.len();
             lo = lo.min(l);
@@ -416,6 +500,18 @@ pub(super) fn walk_coin(
             f64_from_usize(nmarks),
             f64_from_usize(nfill),
         ]);
+        if any_sized {
+            out.sz.push(vec![
+                f64_from_usize(ci),
+                f64::from(coin),
+                sst[0],
+                sst[1],
+                if sst[0] > 0.0 { sst[2] } else { 0.0 },
+                sst[3],
+                sst[4],
+                sst[5],
+            ]);
+        }
     }
     out
 }
@@ -440,6 +536,12 @@ pub fn walk(
         bail!("no cells to walk");
     }
     let lad = ff.lad()?;
+    if cells.iter().any(|c| c.par[P_RWT] != 0.0)
+        && lad.iter().zip(lad.iter().skip(1)).any(|(a, b)| a >= b)
+    {
+        bail!("the rung weights (P_RWT) need an ascending ladder: {lad:?}");
+    }
+    let knat = natr_k(&ff);
     let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
@@ -499,7 +601,7 @@ pub fn walk(
                             })?;
                             let rr: Vec<&FillRow> =
                                 rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
-                            preps.push(prepare(w, &rr, &lad, maxm)?);
+                            preps.push(prepare(w, &rr, &lad, maxm, knat)?);
                         }
                         let cap = wins
                             .values()
@@ -524,9 +626,11 @@ pub fn walk(
     }
     let mut rows = Vec::new();
     let mut m = Vec::new();
+    let mut sz = Vec::new();
     for o in results.into_inner().unwrap_or_else(|p| p.into_inner()) {
         rows.extend(o.rows);
         m.extend(o.m);
+        sz.extend(o.sz);
     }
     let cmp = |a: &Vec<f64>, b: &Vec<f64>, n: usize| {
         a.iter()
@@ -541,6 +645,9 @@ pub fn walk(
     fs::create_dir_all(out_dir)?;
     write_f64(&out_dir.join("rows.f64"), &rows)?;
     write_f64(&out_dir.join("m.f64"), &m)?;
+    if !sz.is_empty() {
+        fs::write(out_dir.join("size.tsv"), size_table(&cells, &sz))?;
+    }
     fs::write(
         out_dir.join("cells.txt"),
         cells
@@ -563,6 +670,48 @@ pub fn walk(
         wall
     );
     Ok(())
+}
+
+/// `size.tsv`: per cell with a size lever, over all coins: the fills, the mean size multiplier (exposure against the base's 1), the smallest and the largest multiplier, the fills cut and the mean cut fraction of the cut fills.
+fn size_table(cells: &[Cell], sz: &[Vec<f64>]) -> String {
+    let mut s =
+        String::from("cell\tfills\tmean_size\tmin_size\tmax_size\tcut_fills\tmean_cut_fraction\n");
+    for (ci, cell) in cells.iter().enumerate() {
+        let (mut n, mut sm, mut lo, mut hi, mut nc, mut sc) =
+            (0.0f64, 0.0f64, f64::INFINITY, 0.0f64, 0.0f64, 0.0f64);
+        let mut any = false;
+        for r in sz
+            .iter()
+            .filter(|r| r.first().is_some_and(|&c| c == f64_from_usize(ci)))
+        {
+            let g = |i: usize| r.get(i).copied().unwrap_or(0.0);
+            any = true;
+            n += g(2);
+            sm += g(3);
+            if g(2) > 0.0 {
+                lo = lo.min(g(4));
+            }
+            hi = hi.max(g(5));
+            nc += g(6);
+            sc += g(7);
+        }
+        if !any {
+            continue;
+        }
+        let div = |a: f64, b: f64| if b > 0.0 { a / b } else { 0.0 };
+        let lo = if lo.is_finite() { lo } else { 0.0 };
+        s.push_str(&format!(
+            "{}\t{}\t{:.6}\t{:.6}\t{:.6}\t{}\t{:.6}\n",
+            cell.name,
+            n,
+            div(sm, n),
+            lo,
+            hi,
+            nc,
+            div(sc, nc)
+        ));
+    }
+    s
 }
 
 /// The default tick store of the research.
