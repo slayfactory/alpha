@@ -241,31 +241,43 @@ pub fn predict_class(cls: &[f64], tl: &[f64], d: f64) -> (f64, [f64; 3]) {
         .filter(|&(&c, &t)| t + KNOWN <= d && c.is_finite())
         .map(|(&c, _)| c)
         .collect();
-    if kn.len() < 3 {
+    let Some(&last) = kn.last().filter(|_| kn.len() >= 3) else {
         return (f64::NAN, [0.0; 3]);
-    }
-    let mut cnt = [0.0f64; 3];
+    };
+    // The counts are whole numbers: integers here (an equality on `f64` counts is `clippy::float_cmp`), `f64` only in the returned array.
+    let mut cnt = [0u32; 3];
     for &c in &kn {
-        let i = c as usize;
-        if i < 3 {
-            cnt[i] += 1.0;
+        if let Some(n) = class_index(c).and_then(|i| cnt.get_mut(usize::from(i))) {
+            *n += 1;
         }
     }
-    let top = cnt.iter().copied().fold(f64::MIN, f64::max);
-    let tied: Vec<usize> = (0..3).filter(|&i| cnt[i] == top).collect();
-    if tied.len() == 1 {
-        return (tied[0] as f64, cnt);
+    let top = cnt.iter().copied().max().unwrap_or(0);
+    let tied: Vec<u8> = (0u8..3)
+        .zip(cnt)
+        .filter(|&(_, n)| n == top)
+        .map(|(i, _)| i)
+        .collect();
+    let counts = cnt.map(f64::from);
+    match (tied.as_slice(), class_index(last)) {
+        (&[only], _) => (f64::from(only), counts),
+        (_, Some(li)) if tied.contains(&li) => (last, counts),
+        (&[first, ..], _) => (f64::from(first), counts),
+        // `tied` is never empty (`top` is one of the counts): kept for the match to be total
+        ([], _) => (f64::NAN, counts),
     }
-    let last = kn[kn.len() - 1];
-    let li = last as usize;
-    (
-        if tied.contains(&li) {
-            last
-        } else {
-            tied[0] as f64
-        },
-        cnt,
-    )
+}
+
+/// The class of a burst stored as a whole `f64`: 0, 1, 2 (the truncation `c as usize` of the Python `int(c)`, a negative class saturates to 0), `None` from 3 up.
+fn class_index(c: f64) -> Option<u8> {
+    if c < 1.0 {
+        Some(0)
+    } else if c < 2.0 {
+        Some(1)
+    } else if c < 3.0 {
+        Some(2)
+    } else {
+        None
+    }
 }
 
 /// `coin_fit.known_mask(t_last, D)`: the bursts known at the decision `d`.

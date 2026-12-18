@@ -454,7 +454,7 @@ fn base_exit_end_of_tape() {
 fn ledger_prunes_and_keeps_its_capacity() {
     let mut l = Ledger::new();
     for i in 0..5000 {
-        l.push(1000 + i as i64, 100.0, 1.0);
+        l.push(1000 + i as i64, 100.0, false);
     }
     assert_eq!(l.len(), super::engine::LEDGER);
     l.prune(1000 + 4000);
