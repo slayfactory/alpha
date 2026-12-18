@@ -7,7 +7,7 @@ Record: `docs/research/reviews/tk1125-turbo-critic-2026-12-18-spec-v2.md` §4 R5
 Per print, per side: (1) fills of this print join the stack; (2) a taker order that arrives at this print (stop / trailing stop / breakeven, sent `lat` earlier) closes EVERY open leg of the side at the print; a cut order that arrives cuts every open leg; (3) the stack's open P&L, average price and take levels are computed; (4) every leg whose
 exit orders have arrived rests at the nearer (to the entry) of its own target and the stack's take level, a print beyond the level by more than half a tick is the exit (maker, at the level); a level that was already passed by the previous print when it was (re)placed is a marketable order (taker at the print); (5) taker triggers on the stack; (6) trackers.
 With every parameter 0 the walker is `wick_e1_kernel.walk_rule` with every parameter 0 fill by fill (the reconcile of the run and the unit test): the live centre of the 1-s grid (re-pegged every second, `lat` old), a maker exit at the centre, a taker at the arrival print when the target is already through, a taker at the end of the tape.
-Parameters par (NPAR = 16; every distance in PERCENT):
+Parameters par (NPAR = 18; every distance in PERCENT):
   0 stopcap  stack stop: the stack's open P&L (mark at the print, before fees) <= -x % of the coin's capital (cap_usd) -> taker for the whole stack (how 8)
   1 stoppx   stack stop: the print is x % beyond the stack's average price (how 9)
   2 stopnat  stack stop: the print is x NATR beyond the stack's average price (NATR = the mean of the open fills' NATR at their entries, a fraction of the price; how 17)
@@ -25,7 +25,7 @@ Parameters par (NPAR = 16; every distance in PERCENT):
  14 cmode    1 = the centre is FROZEN at the decision second of each fill (the target never moves)
  15 far      m > 0: every fill is split in two halves, one rests at the live centre, the other at the FAR target = entry + m x (the distance entry -> target at the decision) (how 16)
 A leg's maker fee is MK = 1.4 bps, the taker fee TK = 3.5 bps, the order delay `lat` = 4 ms (`coin_fit`). The size of a fill is 500 $ (the weight of the stack's average price and of its P&L).
-how: 0 live centre (maker), 1 taker at the arrival print (target already through / level marketable), 3 end of the tape, 7 take, 8 stop % capital, 9 stop %, 10 trailing take (i), 12 trailing stop, 13 breakeven, 15 average-price exit, 16 far target, 17 stop NATR.
+how: 0 live centre (maker), 1 taker at the arrival print (target already through / level marketable), 3 end of the tape, 7 take, 8 stop % capital, 9 stop %, 10 trailing take (i), 12 trailing stop, 13 breakeven, 15 average-price exit, 16 far target, 17 stop NATR, 19 stop from the deepest rung.
 Output X[c, :] per fill (8): exit index of the last leg, its time, its price, its how, net bps of the 500 $ position (halves and cut pieces weighted), mfe, mae (bps of the entry price before fees, from the arrival of the exit order to the last exit, K8 definition), cut flag (1 = a cut piece exists)."""
 import numba
 import numpy as np
@@ -33,8 +33,8 @@ import numpy as np
 from coin_fit import CL, MK, SMIN, STEP, TK
 from levers import tick_round
 
-(P_STOPCAP, P_STOPPX, P_STOPNAT, P_TAKEPX, P_TAKENAT, P_RR, P_AVGARM, P_AVGOFF, P_CUTK, P_CUTF, P_BEA, P_TSA, P_TSB, P_TTK, P_CMODE, P_FAR) = range(16)
-NPAR = 16
+(P_STOPCAP, P_STOPPX, P_STOPNAT, P_TAKEPX, P_TAKENAT, P_RR, P_AVGARM, P_AVGOFF, P_CUTK, P_CUTF, P_BEA, P_TSA, P_TSB, P_TTK, P_CMODE, P_FAR, P_RGK, P_RGX) = range(18)
+NPAR = 18
 POS = 500.0
 BIG = 1e300
 
@@ -72,9 +72,28 @@ def _close(l, frac, k, xp, how, fee, ep, sd, st, qty, acc, exk, exv, exh, final)
 
 
 @numba.njit(cache=True)
-def stack_walk(t, p, n, tick, lat, gcx, own_gc, w0, cand, nc, natf, cap_usd, par, X):
+def _rung_hit(ol, m, arrj, k, nlp, rg, par, sd, pk):
+    """TK-1125 P5d: True when the print pk is at or beyond the stop level of ANY open leg whose exit order has arrived (`arrj[l] <= k`): the leg's fill has the deepest rung price rg[c, 0] and its distance from the centre rg[c, 1]
+    (both known at the decision second); the stop = the rung - sd x (rgk x distance + rgx / 100 x rung price). A fill without a rung (nan) never triggers."""
+    for q in range(m):
+        l = ol[q]
+        if arrj[l] > k:
+            continue
+        c = l // nlp
+        deep = rg[c, 0]
+        if deep != deep:
+            continue
+        mg = par[P_RGK] * rg[c, 1] + par[P_RGX] / 100.0 * deep
+        if sd * (pk - (deep - sd * mg)) <= 0.0:
+            return True
+    return False
+
+
+@numba.njit(cache=True)
+def stack_walk(t, p, n, tick, lat, gcx, own_gc, w0, cand, nc, natf, cap_usd, par, X, rg=None):
     """One window, one coin, one cell. t, p: the window's tape; gcx: the 1-s grid centre used for the exits (own_gc = True: the base centre, the stored target `cand[:, 9]` is used);
-    cand: rows of `gen_candidates_r2` (18 columns) sorted by the entry print, nc rows; natf (nc): the NATR of the fill as a fraction of the price (nan = unknown); cap_usd: the coin's capital; par: NPAR; X (nc, 8) out."""
+    cand: rows of `gen_candidates_r2` (18 columns) sorted by the entry print, nc rows; natf (nc): the NATR of the fill as a fraction of the price (nan = unknown); cap_usd: the coin's capital; par: NPAR; X (nc, 8) out;
+    rg (nc, 2) = per fill (deepest rung price, its distance from the centre) for the stops from the rung (par 16 / 17), None = not used."""
     half = 0.5 * tick
     ns = gcx.shape[0]
     far_m = par[P_FAR]
@@ -358,14 +377,18 @@ def stack_walk(t, p, n, tick, lat, gcx, own_gc, w0, cand, nc, natf, cap_usd, par
                 elif par[P_STOPNAT] > 0.0 and natfr == natfr and sd * (pk - (avg - sd * par[P_STOPNAT] * natfr * avg)) <= 0.0:
                     trig = 17
                 else:
-                    if par[P_TSB] > 0.0 and (not ts_on[s]) and exc >= par[P_TSA]:
-                        ts_on[s] = True
-                    if par[P_BEA] > 0.0 and (not be_on[s]) and exc >= par[P_BEA]:
-                        be_on[s] = True
-                    if par[P_TSB] > 0.0 and ts_on[s] and sd * pk <= best_ps[s] - par[P_TSB] / 100.0 * avg:
-                        trig = 12
-                    elif par[P_BEA] > 0.0 and be_on[s] and sd * (pk - avg * (1.0 + sd * (MK + TK) * 1e-4)) <= 0.0:
-                        trig = 13
+                    if rg is not None:
+                        if (par[P_RGK] > 0.0 or par[P_RGX] > 0.0) and _rung_hit(olist[s], on[s], arrj, k, nlp, rg, par, sd, pk):
+                            trig = 19
+                    if trig == 0:
+                        if par[P_TSB] > 0.0 and (not ts_on[s]) and exc >= par[P_TSA]:
+                            ts_on[s] = True
+                        if par[P_BEA] > 0.0 and (not be_on[s]) and exc >= par[P_BEA]:
+                            be_on[s] = True
+                        if par[P_TSB] > 0.0 and ts_on[s] and sd * pk <= best_ps[s] - par[P_TSB] / 100.0 * avg:
+                            trig = 12
+                        elif par[P_BEA] > 0.0 and be_on[s] and sd * (pk - avg * (1.0 + sd * (MK + TK) * 1e-4)) <= 0.0:
+                            trig = 13
                 if trig > 0:
                     m = int(np.searchsorted(t, tk + lat))
                     if m <= k:

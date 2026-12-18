@@ -1,0 +1,15 @@
+base,what,n,med,p90,mx
+W10s10,"the deepest rung beyond the fill's entry, % of the entry price",6309,8.7590,26.0993,139.7602
+W10s10,"D = the deepest rung's distance from the centre, % of the centre",6309,11.1388,32.2250,136.8958
+W10s10,"stk-rgk0.25: the stop beyond the fill's entry, % of the entry price",6309,11.5615,34.3589,178.6873
+W10s10,"stk-rgk0.5: the stop beyond the fill's entry, % of the entry price",6309,14.4282,42.9072,217.6144
+W10s10,"stk-rgk1: the stop beyond the fill's entry, % of the entry price",6309,20.0287,59.6127,295.4685
+W10s10,"stk-rgx0.5: the stop beyond the fill's entry, % of the entry price",6309,9.2502,26.5876,139.5614
+W10s10,"stk-rgx1: the stop beyond the fill's entry, % of the entry price",6309,9.7487,27.1059,139.3626
+r0,"the deepest rung beyond the fill's entry, % of the entry price",5678,8.5232,26.0322,139.7602
+r0,"D = the deepest rung's distance from the centre, % of the centre",5678,10.8019,31.2097,136.8958
+r0,"stk-rgk0.25: the stop beyond the fill's entry, % of the entry price",5678,11.2364,34.0319,178.6873
+r0,"stk-rgk0.5: the stop beyond the fill's entry, % of the entry price",5678,14.0077,42.0321,217.6144
+r0,"stk-rgk1: the stop beyond the fill's entry, % of the entry price",5678,19.4978,57.6698,295.4685
+r0,"stk-rgx0.5: the stop beyond the fill's entry, % of the entry price",5678,9.0082,26.4889,139.5614
+r0,"stk-rgx1: the stop beyond the fill's entry, % of the entry price",5678,9.5128,26.9748,139.3626

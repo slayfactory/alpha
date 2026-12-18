@@ -40,9 +40,9 @@ TAUS = (5.0, 20.0, 80.0)                                     # the centre memory
 
 
 def sp(**kw):
-    """A stack parameter vector from names: stopcap stoppx stopnat takepx takenat rr avgarm avgoff cutk cutf bea tsa tsb ttk cmode far."""
+    """A stack parameter vector from names: stopcap stoppx stopnat takepx takenat rr avgarm avgoff cutk cutf bea tsa tsb ttk cmode far rgk rgx (the last two: TK-1125 P5d, the stop from the deepest rung)."""
     v = np.zeros(k5.NPAR)
-    names = ("stopcap", "stoppx", "stopnat", "takepx", "takenat", "rr", "avgarm", "avgoff", "cutk", "cutf", "bea", "tsa", "tsb", "ttk", "cmode", "far")
+    names = ("stopcap", "stoppx", "stopnat", "takepx", "takenat", "rr", "avgarm", "avgoff", "cutk", "cutf", "bea", "tsa", "tsb", "ttk", "cmode", "far", "rgk", "rgx")
     for k, x in kw.items():
         v[names.index(k)] = x
     if v[k5.P_CUTK] > 0 and v[k5.P_CUTF] == 0:

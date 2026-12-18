@@ -1,0 +1,59 @@
+P5d: engine r3, stored base r3:gate0.33-capnone-reoff, phase +500 ms, coins 54, fills 1450, cells ['ctrl-live', 'stk-stopcap2', 'stk-stoppx4', 'stk-rgk0.25', 'stk-rgk0.5', 'stk-rgk1', 'stk-rgx0.5', 'stk-rgx1'], ladder max multiple 16
+1 / 54 IDOLUSDT: fill rows 2392, 33 s
+2 / 54 QUSDT: fill rows 1568, 131 s
+3 / 54 AINUSDT: fill rows 800, 176 s
+4 / 54 BULLAUSDT: fill rows 696, 210 s
+5 / 54 ARIAUSDT: fill rows 688, 229 s
+6 / 54 AGTUSDT: fill rows 400, 260 s
+7 / 54 AKEUSDT: fill rows 376, 304 s
+8 / 54 BTRUSDT: fill rows 360, 313 s
+9 / 54 CYBERUSDT: fill rows 304, 314 s
+10 / 54 UAIUSDT: fill rows 304, 319 s
+11 / 54 THEUSDT: fill rows 288, 321 s
+12 / 54 SIRENUSDT: fill rows 248, 363 s
+13 / 54 PARTIUSDT: fill rows 240, 365 s
+14 / 54 TAUSDT: fill rows 240, 369 s
+15 / 54 DODOXUSDT: fill rows 232, 372 s
+16 / 54 EVAAUSDT: fill rows 216, 380 s
+17 / 54 LYNUSDT: fill rows 192, 383 s
+18 / 54 EPICUSDT: fill rows 152, 386 s
+19 / 54 PTBUSDT: fill rows 152, 388 s
+20 / 54 GTCUSDT: fill rows 144, 394 s
+21 / 54 INITUSDT: fill rows 136, 398 s
+22 / 54 TRUTHUSDT: fill rows 136, 400 s
+23 / 54 KOMAUSDT: fill rows 112, 405 s
+24 / 54 IRYSUSDT: fill rows 104, 412 s
+25 / 54 JCTUSDT: fill rows 104, 416 s
+26 / 54 ONUSDT: fill rows 88, 422 s
+27 / 54 1000RATSUSDT: fill rows 80, 424 s
+28 / 54 HOTUSDT: fill rows 80, 426 s
+29 / 54 ICNTUSDT: fill rows 72, 427 s
+30 / 54 XANUSDT: fill rows 72, 429 s
+31 / 54 TOWNSUSDT: fill rows 64, 430 s
+32 / 54 CROSSUSDT: fill rows 56, 432 s
+33 / 54 MOVRUSDT: fill rows 48, 434 s
+34 / 54 XNYUSDT: fill rows 48, 437 s
+35 / 54 APRUSDT: fill rows 40, 439 s
+36 / 54 ARCUSDT: fill rows 32, 442 s
+37 / 54 BRUSDT: fill rows 32, 461 s
+38 / 54 BUSDT: fill rows 32, 463 s
+39 / 54 ESPORTSUSDT: fill rows 32, 469 s
+40 / 54 ONEUSDT: fill rows 32, 473 s
+41 / 54 BLESSUSDT: fill rows 24, 475 s
+42 / 54 BLUAIUSDT: fill rows 24, 479 s
+43 / 54 FOLKSUSDT: fill rows 24, 481 s
+44 / 54 TAGUSDT: fill rows 24, 482 s
+45 / 54 4USDT: fill rows 16, 484 s
+46 / 54 HAEDALUSDT: fill rows 16, 485 s
+47 / 54 HANAUSDT: fill rows 16, 486 s
+48 / 54 XPINUSDT: fill rows 16, 487 s
+49 / 54 ERAUSDT: fill rows 8, 488 s
+50 / 54 LIGHTUSDT: fill rows 8, 494 s
+51 / 54 NILUSDT: fill rows 8, 496 s
+52 / 54 PROMUSDT: fill rows 8, 497 s
+53 / 54 TLMUSDT: fill rows 8, 499 s
+54 / 54 TSTUSDT: fill rows 8, 502 s
+RECONCILE ctrl-live: fills 1450, exit index equal 1450, exit time equal 1450, net equal 1450
+RECONCILE stk-stopcap2: fills 1450, exit index equal 1450, exit time equal 1450, net equal 1450
+RECONCILE stk-stoppx4: fills 1450, exit index equal 1450, exit time equal 1450, net equal 1450
+run ph500: base r3:gate0.33-capnone-reoff, cells 8, coins 54, fill rows 11600, decoder fallbacks 0, wall 502 s
