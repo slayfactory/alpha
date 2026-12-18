@@ -98,6 +98,7 @@ def window(t, p, tick, D, wend, phase, tk, rank, base, led, dump_grid):
     lad = wr3.LAD
     if base[0] == "r2":
         W, q, th = base[1], base[2], base[3]
+        fpct = base[4] if len(base) > 4 else None                          # a floor in % of the price (wick_r2.py: dfloor 1, gs = fpct / 100 x the centre); None = the coin's own p15 floor
         lb, lu = wb.rung_arrays(dict(wr2.S13, W=W), feats, y, c, sg)
         lb, lu = np.ascontiguousarray(lb), np.ascontiguousarray(lu)
         a_, b_ = wr2.SHP[q]
@@ -110,7 +111,8 @@ def window(t, p, tick, D, wend, phase, tk, rank, base, led, dump_grid):
         cand = np.zeros((4096, len(k2.CAND_COLS)))
         nrej = np.zeros(2, np.int64)
         led_t, led_p, led_s, led_n = led
-        nc = k2.gen_candidates_r2(t, p, i0, i1, w0, y, c, sg, lb, lu, DFL, 0.0, act_c, send, smin, smax, lad, tick, LAT, led_t, led_p, led_s, led_n, cand, nrej)
+        dfloor, gs = (DFL, sg) if fpct is None else (1.0, np.ascontiguousarray(fpct / 100.0 * c))
+        nc = k2.gen_candidates_r2(t, p, i0, i1, w0, y, c, gs, lb, lu, dfloor, 0.0, act_c, send, smin, smax, lad, tick, LAT, led_t, led_p, led_s, led_n, cand, nrej)
         cw = cand[:nc]
         out = np.full((nc, 21), np.nan)
         out[:, :13] = cw[:, :13]                                         # rung sd ie t_in p_in level centre sigma unit target sec kx t_out
@@ -153,6 +155,9 @@ CASES = [
     ("r3:0:2:1:1", ("r3", 0.0, 2, 1, 1)),
     ("r3:0.33:2:0:0", ("r3", 0.33, 2, 0, 0)),
     ("r2:20:p15:a0.2@2", ("r2", 20, 2, 0.2)),
+    ("r2:60:0.45:a0.33@0", ("r2", 60, 0, 0.33, 0.45)),                    # TK-1125 G128: the R2 base of record's form (W60, a floor in % of the price, share 5 / 30 s); 0.45 % drops the second window's fills, 0.6 % all but one
+    ("r2:60:0.6:a0.33@0", ("r2", 60, 0, 0.33, 0.6)),
+    ("r2:120:p15:a0.33@0", ("r2", 120, 0, 0.33)),                         # W120 (P8)
 ]
 
 

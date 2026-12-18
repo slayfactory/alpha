@@ -336,9 +336,11 @@ fn walk_coin(
     out
 }
 
-/// Walk all cells over the cached windows of a fills file; write `rows.f64`, `m.f64`, `cells.txt` to `out_dir`.
+/// Walk all cells over the cached windows of the fills files; write `rows.f64`, `m.f64`, `cells.txt` to `out_dir` (ONE fills file) or to `out_dir/<file stem>/` (several: the cache and the cells are read once and
+/// every file is walked over the same resident windows; every window of every file must be in the cache, and no fill may sit before the cached tail of its window: a fills file whose windows are a subset of the
+/// cache's, with first fills not earlier, such as an entry variant of the same base and phase with a cap, a re-entry or a narrower arm).
 pub fn walk(
-    fills: &Path,
+    fills: &[PathBuf],
     cache_path: &Path,
     cells_path: &Path,
     out_dir: &Path,
@@ -346,8 +348,10 @@ pub fn walk(
     only: &[String],
     only_cells: &[String],
 ) -> Result<()> {
+    if fills.is_empty() {
+        bail!("no fills file");
+    }
     let t0 = Instant::now();
-    let ff = read_fills(fills)?;
     let mut cells = read_cells(cells_path)?;
     if !only_cells.is_empty() {
         cells.retain(|c| only_cells.contains(&c.name));
@@ -355,12 +359,6 @@ pub fn walk(
     if cells.is_empty() {
         bail!("no cells to walk");
     }
-    let lad = ff.lad()?;
-    let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let ms0 = ff.meta_f64("ms0")?;
-    let ms1 = ff.meta_f64("ms1")?;
-    let off = ff.meta_f64("off")? as i64;
-    let ns_series = ((ms1 - ms0) / 1000.0).floor() as usize + 2 * off as usize;
     let cw = cache::read_all(
         &mut fs::File::open(cache_path)
             .with_context(|| format!("open {}", cache_path.display()))?,
@@ -369,6 +367,40 @@ pub fn walk(
     for w in &cw {
         by_key.insert((w.coin, w.d as i64, w.src as i64), w);
     }
+    let t_cache = t0.elapsed().as_secs_f64();
+    for f in fills {
+        let od = if fills.len() == 1 {
+            out_dir.to_path_buf()
+        } else {
+            out_dir.join(
+                f.file_stem()
+                    .map_or_else(|| "fills".into(), |x| x.to_string_lossy().into_owned()),
+            )
+        };
+        walk_one(f, &cells, &by_key, cw.len(), t_cache, &od, threads, only)?;
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn walk_one(
+    fills: &Path,
+    cells: &[Cell],
+    by_key: &HashMap<(u32, i64, i64), &WinCache>,
+    n_cached: usize,
+    t_cache: f64,
+    out_dir: &Path,
+    threads: usize,
+    only: &[String],
+) -> Result<()> {
+    let t0 = Instant::now();
+    let ff = read_fills(fills)?;
+    let lad = ff.lad()?;
+    let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let ms0 = ff.meta_f64("ms0")?;
+    let ms1 = ff.meta_f64("ms1")?;
+    let off = ff.meta_f64("off")? as i64;
+    let ns_series = ((ms1 - ms0) / 1000.0).floor() as usize + 2 * off as usize;
     let g = group(&ff);
     let mut coins: Vec<u32> = g
         .keys()
@@ -406,7 +438,7 @@ pub fn walk(
                         }
                         let cap = ff.rows[g[&coin].values().next().map_or(0, |v| v[0])].cap;
                         Ok(walk_coin(
-                            coin, &preps, &cells, cap, ms0, off, ns_series, &mut ser_u, &mut ser_s,
+                            coin, &preps, cells, cap, ms0, off, ns_series, &mut ser_u, &mut ser_s,
                         ))
                     })();
                     match r {
@@ -453,12 +485,12 @@ pub fn walk(
         "{{\"stage\":\"walk\",\"cells\":{},\"coins\":{},\"windows\":{},\"fill_rows\":{},\"threads\":{},\"read_s\":{:.2},\"walk_s\":{:.2},\"wall_s\":{:.2}}}",
         cells.len(),
         coins.len(),
-        cw.len(),
+        n_cached,
         rows.len(),
         nwork,
-        t_read,
+        t_read + t_cache,
         wall - t_read,
-        wall
+        wall + t_cache
     );
     Ok(())
 }

@@ -9,7 +9,8 @@ use super::grid::{
     second_arrays, sel_mask, MAIN_SELECTOR,
 };
 use super::run::{
-    base_name, natr_at, parse_base, run_phase, Base, Config, Prof, TapeWin, LAT, SHP, T0_MS, WARM,
+    base_name, natr_at, parse_base, run_phase, Base, Config, Floor, Prof, TapeWin, ARM0, LAT, SHP,
+    T0_MS, WARM,
 };
 use super::scan::sec_of;
 use super::tape::DAY0;
@@ -22,6 +23,8 @@ const T0: i64 = 1_790_000_000_000;
 const N: usize = 150_000;
 const DFL: f64 = 3.0;
 const TICK: f64 = 0.01;
+const WIN1: (i64, i64) = (T0 + 3 * 3_600_000, T0 + 4 * 3_600_000);
+const WIN2: (i64, i64) = (T0 + 4 * 3_600_000, T0 + 5 * 3_600_000 + 1_800_000);
 
 /// The integer tape generator of `wick_entry_golden.synth_tape`.
 fn synth_tape() -> (Vec<i64>, Vec<f64>) {
@@ -480,6 +483,143 @@ fn base_names_and_parsing() {
     assert!(parse_base("r2:10:p15:d10").is_err());
     assert!(parse_base("r4:1").is_err());
     assert_eq!(LAT, 4);
+    // TK-1125 G128: the R2 base of record (floor 2 % of the price), W120, the cap / re-entry tail and the arm
+    let r2 = parse_base("r2:60:2:a0.33@0").unwrap();
+    assert_eq!(base_name(&r2), "r2:W60-f2-a0.33@5/30");
+    assert!(matches!(
+        r2,
+        Base::R2 {
+            floor: Floor::Pct(f),
+            cap_n: 0,
+            reentry: false,
+            arm: ARM0,
+            ..
+        } if f == 2.0
+    ));
+    assert_eq!(
+        base_name(&parse_base("r2:120:p15:a0.33@0").unwrap()),
+        "r2:W120-p15-a0.33@5/30"
+    );
+    assert_eq!(
+        base_name(&parse_base("r2:120:p15:a0.33@0:3:1:1").unwrap()),
+        "r2:W120-p15-a0.33@5/30-cap3-reon"
+    );
+    assert_eq!(
+        base_name(&parse_base("r2:60:2:a0.33@0:5:1:0:720:1").unwrap()),
+        "r2:W60-f2-a0.33@5/30-cap5-reoff-arm720m1k"
+    );
+    assert_eq!(
+        base_name(&parse_base("r2:60:2:a0.33@0:0:1:1").unwrap()),
+        "r2:W60-f2-a0.33@5/30-capnone-reon"
+    );
+    assert_eq!(
+        base_name(&parse_base("r3:0.33:2:1:0:720:1").unwrap()),
+        "r3:gate0.33-cap2-reoff-arm720m1k"
+    );
+    assert!(
+        parse_base("r2:60:0:a0.33@0").is_err(),
+        "a zero floor is no floor"
+    );
+    assert!(parse_base("r2:60:-1:a0.33@0").is_err());
+    assert!(
+        parse_base("r2:60:2:a0.33@0:2").is_err(),
+        "cap without mode and re"
+    );
+    assert!(
+        parse_base("r2:60:2:a0.33@0:2:1:0:720").is_err(),
+        "arm needs both fields"
+    );
+}
+
+/// The arm is the selector's window: a wick 2 h before the window arms the 24 h and the 12 h arm, not the 1 h arm (`wick_p7.py`: the main selector with `w` and `k` changed); the cap / re-entry tail on an R2 base
+/// changes nothing when it is off and never lets `cap_n` same-side positions be exceeded when it is on; the floor in percent drops rungs shallower than the floor and keeps the base at a floor of 0.
+#[test]
+fn r2_arm_cap_and_percent_floor() {
+    let (t, p) = synth_tape();
+    let (tk, rank) = ctx_arrays();
+    let names = [
+        "r2:10:p15:a0.33@1",
+        "r2:10:p15:a0.33@1:0:1:0",
+        "r2:10:p15:a0.33@1:0:1:0:720:1",
+        "r2:10:p15:a0.33@1:0:1:0:60:1",
+        "r2:10:p15:a0.33@1:1:1:0",
+        "r2:10:p15:a0.33@1:1:1:1",
+        "r2:10:0.0001:a0.33@1",
+        "r2:10:50:a0.33@1",
+    ];
+    let cfgs: Vec<Config> = names
+        .iter()
+        .map(|n| Config {
+            base: parse_base(n).unwrap(),
+            phase: 0,
+        })
+        .collect();
+    let idx: Vec<usize> = (0..cfgs.len()).collect();
+    let mut leds: Vec<Ledger> = (0..cfgs.len()).map(|_| Ledger::new()).collect();
+    let mut fills: Vec<Vec<usize>> = vec![Vec::new(); cfgs.len()];
+    let mut nsame_max = vec![0u32; cfgs.len()];
+    let mut status = vec![Vec::new(); cfgs.len()];
+    for (d, wend) in [WIN1, WIN2] {
+        let i0 = t.partition_point(|&x| x < d);
+        let i1 = t.partition_point(|&x| x <= wend);
+        let tw = TapeWin {
+            t: t.clone(),
+            p: p.clone(),
+            i0,
+            i1,
+            tick: TICK,
+        };
+        let res = run_phase(
+            &tw,
+            d,
+            wend,
+            DFL,
+            &tk,
+            &rank,
+            0,
+            &cfgs,
+            &idx,
+            &mut leds,
+            &mut Prof::default(),
+        );
+        for (ci, o) in res {
+            status[ci].push(o.status);
+            for f in &o.fills {
+                fills[ci].push(f.ie);
+                nsame_max[ci] = nsame_max[ci].max(f.nsame);
+            }
+        }
+    }
+    assert!(!fills[0].is_empty(), "the plain base has fills");
+    assert_eq!(
+        fills[0], fills[1],
+        "explicit cap 0 / re-entry off = the plain base"
+    );
+    assert_eq!(
+        fills[0], fills[2],
+        "the 12 h arm arms the same seconds (the wick is 2 h old)"
+    );
+    assert!(
+        fills[3].is_empty() && status[3].iter().all(|s| *s == 5),
+        "the 1 h arm has no wick in range: status 5, no fills"
+    );
+    assert!(
+        nsame_max[4] < 1,
+        "cap 1: no fill with a same-side position open"
+    );
+    assert!(
+        fills[4].len() <= 2 * fills[0].len(),
+        "cap 1 (refused rung re-armed) makes no more than a few fills per rung"
+    );
+    assert!(!fills[5].is_empty(), "cap 1 with re-entry has fills");
+    assert!(
+        fills[0].iter().all(|ie| fills[6].contains(ie)) && fills[6].len() >= fills[0].len(),
+        "a floor of 0.0001 % of the price keeps every fill of the p15 floor (the p15 floor of 3 sigma is the stricter one) and may add the rungs it dropped"
+    );
+    assert!(
+        fills[7].is_empty() && status[7].iter().all(|s| *s == 5 || *s == 0),
+        "a floor of 50 % of the price takes every rung off"
+    );
 }
 
 #[test]
