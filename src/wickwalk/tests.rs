@@ -1406,10 +1406,10 @@ fn size_inputs_fallback_capital_and_pooled_k_per_base() {
     let dir = std::env::temp_dir().join(format!("tk1125-sizeinputs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fills = |name: &str, rows: &[(u32, &str, f64)]| {
-        let mut s = String::from("#meta ms0=0 ms1=1000 off=0 lad=1,2\ncoin\tsym\tD\twend\tsrc\trung\tsd\tie\tp_in\tlevel\tcentre\tunit\tsec\tnatf\tcap\n");
+        let mut s = String::from("#meta ms0=0 ms1=1000 off=0 lad=1,2\ncoin\tsym\tD\twend\tsrc\trung\tsd\tie\tp_in\tlevel\tcentre\tunit\tsec\tnatf\tcap\tt_in\n");
         for (coin, sym, natf) in rows {
             s.push_str(&format!(
-                "{coin}\t{sym}\t1\t2\t0\t0\t1\t5\t100\t100\t110\t1\t0\t{natf}\t1000\n"
+                "{coin}\t{sym}\t1\t2\t0\t0\t1\t5\t100\t100\t110\t1\t0\t{natf}\t1000\t0\n"
             ));
         }
         let path = dir.join(name);
