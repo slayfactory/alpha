@@ -1,0 +1,6 @@
+control cell (no gate, no cap, no re-entry) vs E1 `fills-base.csv.gz`: 1998 fills here, 1998 there, only here 0, only there 0, max |net bps difference| 0.0005
+gate cell gate0.33-capnone-reoff vs E1 flag `approach share >= 0.33` (centre exit): 1357 fills here, 1357 there; coins with the same count 56 of 56; coins differing 0 (the gate is inside the engine here, so a gated fill leaves no one-price blocker in the ledger)
+cap 4 dropped cell nogate-cap4-reoff-capdrop: 1860 fills here; E1's cap flag on the 1 998 base fills keeps 1860
+cap 2 dropped cell nogate-cap2-reoff-capdrop: 1458 fills here; E1's cap flag on the 1 998 base fills keeps 1458
+cap 6 dropped cell nogate-cap6-reoff-capdrop: 1958 fills here; E1's cap flag on the 1 998 base fills keeps 1958
+re-entry (a) cell nogate-capnone-reon: 2713 fills = 1998 first fills + 715 re-entry fills on 27 coins (E1's chain model without the one-price ledger and the cap: 715 re-entry fills on 27 coins; the K1 file: 2 717 = 1 998 + 719)

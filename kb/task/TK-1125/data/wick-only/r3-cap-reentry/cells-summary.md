@@ -1,0 +1,27 @@
+# R3 — every cell on one capital per coin (the E1 base capital); % of the coin's capital, $ only inside the ex-UAI share
+
+| cell | trades | coins | reentry_fills | max_stack | exUAI_pct_of_base | ex6_pct_of_base | largest_dd_pct | largest_dd_coin | largest_dd_exUAI_pct | n_dd_over_20 | worst_coin_pct | UAI_pct | AGT_pct | coins_net_pos | coins_net_neg | vs_base_out_above | vs_base_out_below | vs_base_out_above_30 | vs_base_out_below_30 | vs_base_different | vs_gate_neutral_out_above_30 | vs_gate_neutral_out_below_30 | vs_gate_neutral_different | vs_no_reentry_different | rej_gate | rej_price | rej_cap |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| E1 BASE (reference) | 1998 | 56 | 0 |  | 100 | 100 | 53.6 | UAIUSDT | 22.6 | 2 | -51.2 | -51.2 | 37.2 | 41 | 14 | nan | nan | nan | nan | nan | nan | nan | nan | nan | 0 | 0 | 0 |
+| nogate-capnone-reoff | 1998 | 56 | 0 | 10 | 100 | 100 | 53.6 | UAIUSDT | 22.6 | 2 | -51.2 | -51.2 | 37.2 | 41 | 14 | 0.0 | 0.0 | 0.0 | 0.0 | not different | nan | nan | nan | nan | 0 | 0 | 0 |
+| nogate-capnone-reon | 2713 | 56 | 715 | 10 | 141 | 140 | 53.5 | UAIUSDT | 32.6 | 2 | -51.1 | -51.1 | 39.3 | 43 | 12 | 4.0 | 0.0 | 3.0 | 0.0 | better | 3.0 | 0.0 | better | better | 0 | 0 | 0 |
+| nogate-cap6-reoff | 1959 | 56 | 0 | 6 | 99 | 94 | 37.2 | UAIUSDT | 24.9 | 2 | -34.8 | -34.8 | 37.2 | 41 | 14 | 0.0 | 0.0 | 0.0 | 0.0 | not different | 0.0 | 0.0 | not different | nan | 0 | 0 | 48 |
+| nogate-cap6-reon | 2657 | 56 | 711 | 6 | 144 | 125 | 37.1 | UAIUSDT | 25.9 | 2 | -34.7 | -34.7 | 39.3 | 42 | 13 | 3.0 | 0.0 | 2.0 | 0.0 | not different | 2.0 | 0.0 | not different | better | 0 | 0 | 72 |
+| nogate-cap4-reoff | 1869 | 56 | 0 | 4 | 88 | 81 | 25.8 | UAIUSDT | 25.3 | 2 | -24.1 | -24.1 | 34.2 | 42 | 13 | 1.0 | 1.0 | 1.0 | 1.0 | not different | 1.0 | 1.0 | not different | nan | 0 | 0 | 212 |
+| nogate-cap4-reon | 2525 | 56 | 693 | 4 | 126 | 102 | 25.7 | UAIUSDT | 20.8 | 2 | -23.9 | -23.9 | 32.1 | 42 | 13 | 2.0 | 3.0 | 2.0 | 3.0 | not different | 2.0 | 3.0 | not different | not different | 0 | 0 | 283 |
+| nogate-cap2-reoff | 1510 | 56 | 0 | 2 | 55 | 55 | 16.1 | QUSDT | 16.1 | 0 | -13.0 | -13.0 | 18.3 | 42 | 13 | 2.0 | 10.0 | 2.0 | 4.0 | not different | 2.0 | 4.0 | not different | nan | 0 | 0 | 848 |
+| nogate-cap2-reon | 1973 | 56 | 575 | 2 | 80 | 62 | 13.7 | QUSDT | 13.7 | 0 | -13.0 | -13.0 | 19.7 | 42 | 13 | 2.0 | 9.0 | 2.0 | 4.0 | not different | 2.0 | 4.0 | not different | not different | 0 | 0 | 1072 |
+| gate0.33-capnone-reoff | 1357 | 54 | 0 | 8 | 91 | 80 | 13.7 | LYNUSDT | 13.7 | 0 | -13.7 | -1.2 | 19.8 | 40 | 13 | 3.0 | 9.0 | 3.0 | 3.0 | not different | nan | nan | nan | nan | 641 | 0 | 0 |
+| gate0.33-capnone-reon | 1726 | 54 | 369 | 8 | 126 | 110 | 13.7 | LYNUSDT | 13.7 | 0 | -13.7 | -1.2 | 19.7 | 42 | 11 | 4.0 | 8.0 | 4.0 | 3.0 | not different | 1.0 | 0.0 | not different | not different | 739 | 0 | 0 |
+| gate0.33-cap6-reoff | 1350 | 54 | 0 | 6 | 86 | 78 | 14.1 | QUSDT | 14.1 | 0 | -13.7 | -1.2 | 19.8 | 40 | 13 | 3.0 | 9.0 | 3.0 | 3.0 | not different | 0.0 | 0.0 | not different | nan | 642 | 0 | 12 |
+| gate0.33-cap6-reon | 1716 | 54 | 369 | 6 | 120 | 105 | 13.7 | LYNUSDT | 13.7 | 0 | -13.7 | -1.2 | 19.7 | 42 | 11 | 4.0 | 8.0 | 4.0 | 3.0 | not different | 1.0 | 0.0 | not different | not different | 739 | 0 | 15 |
+| gate0.33-cap4-reoff | 1313 | 54 | 0 | 4 | 77 | 63 | 14.0 | PTBUSDT | 14.0 | 0 | -13.7 | -1.9 | 20.0 | 40 | 13 | 3.0 | 10.0 | 3.0 | 4.0 | not different | 0.0 | 1.0 | not different | nan | 648 | 0 | 60 |
+| gate0.33-cap4-reon | 1665 | 54 | 366 | 4 | 108 | 87 | 14.1 | PTBUSDT | 14.1 | 0 | -13.7 | -1.9 | 19.9 | 41 | 12 | 4.0 | 9.0 | 4.0 | 3.0 | not different | 1.0 | 0.0 | not different | not different | 744 | 0 | 74 |
+| gate0.33-cap2-reoff | 1097 | 54 | 0 | 2 | 58 | 47 | 10.6 | PTBUSDT | 10.6 | 0 | -9.9 | -0.7 | 14.0 | 41 | 12 | 3.0 | 15.0 | 3.0 | 6.0 | worse | 0.0 | 3.0 | worse | nan | 687 | 0 | 315 |
+| gate0.33-cap2-reon | 1370 | 54 | 320 | 2 | 73 | 63 | 10.8 | PTBUSDT | 10.8 | 0 | -10.0 | -0.7 | 12.7 | 42 | 11 | 3.0 | 14.0 | 3.0 | 5.0 | not different | 0.0 | 2.0 | not different | not different | 779 | 0 | 387 |
+| nogate-cap6-reoff-capdrop | 1958 | 56 | 0 | 6 | 99 | 94 | 37.2 | UAIUSDT | 25.0 | 2 | -34.8 | -34.8 | 37.2 | 41 | 14 | 0.0 | 0.0 | 0.0 | 0.0 | not different | 0.0 | 0.0 | not different | nan | 0 | 0 | 40 |
+| nogate-cap4-reoff-capdrop | 1860 | 56 | 0 | 4 | 90 | 81 | 25.8 | UAIUSDT | 22.8 | 2 | -24.1 | -24.1 | 34.2 | 42 | 13 | 1.0 | 2.0 | 1.0 | 2.0 | not different | 1.0 | 2.0 | not different | nan | 0 | 0 | 138 |
+| nogate-cap2-reoff-capdrop | 1458 | 56 | 0 | 2 | 57 | 54 | 14.8 | QUSDT | 14.8 | 0 | -13.0 | -13.0 | 21.0 | 41 | 14 | 2.0 | 10.0 | 2.0 | 4.0 | not different | 2.0 | 4.0 | not different | nan | 0 | 0 | 540 |
+| gate0.33-cap6-reoff-capdrop | 1350 | 54 | 0 | 6 | 86 | 78 | 14.1 | QUSDT | 14.1 | 0 | -13.7 | -1.2 | 19.8 | 40 | 13 | 3.0 | 9.0 | 3.0 | 3.0 | not different | 0.0 | 0.0 | not different | nan | 641 | 0 | 7 |
+| gate0.33-cap4-reoff-capdrop | 1311 | 54 | 0 | 4 | 76 | 63 | 14.1 | QUSDT | 14.1 | 0 | -13.7 | -1.9 | 20.0 | 40 | 13 | 3.0 | 10.0 | 3.0 | 4.0 | not different | 0.0 | 1.0 | not different | nan | 641 | 0 | 46 |
+| gate0.33-cap2-reoff-capdrop | 1082 | 54 | 0 | 2 | 55 | 48 | 10.6 | PTBUSDT | 10.6 | 0 | -9.9 | -0.7 | 14.0 | 41 | 12 | 3.0 | 15.0 | 3.0 | 6.0 | worse | 0.0 | 3.0 | worse | nan | 641 | 0 | 275 |
