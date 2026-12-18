@@ -18,3 +18,7 @@ Branch `t3/tk1125-size-levers-nulls` (new branch from master 5df1fd6cd; the old 
 2. S2 inputs not yet existing: the month-B capital file (`--cut-caps`, R7 capital task) and K from month B's window NATR (`--natr-k`, no Rust command to compute it yet). Until then the labels «trigger on hindsight capital» / «K from the month itself» apply (prereg § 6).
 3. STOP before the month run; the critic re-reads S1–S4.
 4. No commit subject may contain fix, perf, speed, быстр or pgo.
+
+## Executor 3 log (18.12.2026, branch `t3/tk1125-size-levers-nulls-2` = `t3/tk1125-size-levers-nulls` @ 1106d5fa6 fast-forwarded)
+- Item 1 (wickwalk tests, srv, `vps-check.sh . test wickwalk`): 36 passed, 0 failed (the fixture failure of the last run is gone). Measured.
+- Pitfall: a `&`-subshell started inside one Bash call outlives the call and its twin submitted later doubles the srv requests; submit each `vps-check.sh` as its own background command with its own log, and cancel strays with `bash /opt/rbuild/cancel.sh <id>` (queue ids are printed on the first log line).
