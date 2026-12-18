@@ -2,8 +2,11 @@
 
 use super::io::read_nullin;
 use super::metrics::{book_dd, coin_metrics, max_concurrent, Fill};
-use super::nullstat::{null_draws, null_draws_queue, summarise, CoinTable, DrawTask, Mode, Ref};
+use super::nullstat::{
+    null_draws, null_draws_queue, par_map, summarise, CoinTable, DrawTask, Mode, Ref, J_MONEY,
+};
 use super::rng::{seed_sequence_state, Pcg64};
+use super::run::strip_phase;
 use super::run::{run_jobs, run_metrics};
 use super::stats::{np_sum, percentile};
 use super::MS0;
@@ -190,6 +193,58 @@ fn reference_stat_equals_python() {
         ],
         "stat no exclusion",
     );
+}
+
+#[test]
+fn sorted_set_share_and_percentiles_equal_the_naive_count() {
+    // ties, a NaN column, an observed NaN, the money column counted from above
+    let mut draws: Vec<[f64; 8]> = Vec::new();
+    for i in 0..37 {
+        let x = f64::from(i % 9) - 3.0;
+        let mut d = [x, x * 0.5, 3.0, -x, x + 0.25, 1.0, x * 2.0 - 5.0, x];
+        if i == 11 {
+            d[3] = f64::NAN;
+        }
+        draws.push(d);
+    }
+    for obs0 in [-3.0, -2.5, 0.0, 1.0, 5.0, 100.0, f64::NAN] {
+        let obs = [obs0; 8];
+        let ns = summarise(&draws, &obs);
+        for (j, n) in ns.iter().enumerate() {
+            let cnt = draws
+                .iter()
+                .filter(|d| {
+                    if j == J_MONEY {
+                        d[j] >= obs[j]
+                    } else {
+                        d[j] <= obs[j]
+                    }
+                })
+                .count();
+            assert_eq!(
+                n.share,
+                cnt as f64 / draws.len() as f64,
+                "share col {j} obs {obs0}"
+            );
+            if j == 3 {
+                assert!(n.p5.is_nan() && n.p50.is_nan() && n.p95.is_nan());
+            }
+        }
+    }
+    assert_eq!(
+        par_map(10, 3, |i| i * i),
+        (0..10).map(|i| i * i).collect::<Vec<_>>()
+    );
+    assert!(par_map(0, 4, |i| i).is_empty());
+}
+
+#[test]
+fn phase_prefix_is_stripped_for_the_k_of_n_key() {
+    assert_eq!(strip_phase("ph250|live-gate0.33"), "live-gate0.33");
+    assert_eq!(strip_phase("ph0|W10s10|stack|x"), "W10s10|stack|x");
+    assert_eq!(strip_phase("phase|x"), "phase|x");
+    assert_eq!(strip_phase("ph|x"), "ph|x");
+    assert_eq!(strip_phase("cell"), "cell");
 }
 
 #[test]

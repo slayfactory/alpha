@@ -12,12 +12,12 @@
 use super::io::{ff, write_tsv, JobSpec, Run};
 use super::metrics::{book_dd, coin_metrics, episode_spans, Fill, Metrics};
 use super::nullstat::{
-    null_draws_queue, summarise, CoinTable, DrawTask, Mode, NullStat, Ref, CHUNK, J_BOOK, J_DD_EX,
-    J_EPS_EX, J_MONEY, J_W10_EX, STAT,
+    null_draws_queue, par_map, CoinTable, DrawTask, Mode, NullStat, Ref, SortedSet, CHUNK, J_BOOK,
+    J_DD_EX, J_EPS_EX, J_MONEY, J_W10_EX, STAT,
 };
 use super::stats::np_sum;
 use super::POS;
-use anyhow::{bail, Result};
+use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::time::Instant;
@@ -392,22 +392,12 @@ pub struct NullOut {
 
 type RefKey = (usize, Option<String>);
 
-fn ensure_ref(
-    refs: &mut HashMap<RefKey, Ref>,
-    run: &Run,
-    cell: usize,
-    excl: &Option<String>,
-) -> Result<()> {
-    let key = (cell, excl.clone());
-    if !refs.contains_key(&key) {
-        if run.fills[cell].is_empty() {
-            bail!("cell {:?} has no fills in the month", run.cells[cell]);
-        }
-        let mut r = Ref::new(&run.fills[cell], &run.coins).map_err(|e| anyhow::anyhow!(e))?;
-        r.set_excl(excl.as_deref());
-        refs.insert(key, r);
+/// `ph<P>|cell` -> `cell`: the k-of-n table counts a cell over the phases, so the phase prefix of the exporter's names is not part of its key.
+pub fn strip_phase(s: &str) -> &str {
+    match s.strip_prefix("ph").and_then(|r| r.split_once('|')) {
+        Some((p, rest)) if !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) => rest,
+        _ => s,
     }
-    Ok(())
 }
 
 /// A job after the plan: the observed row, q, the null sets of its modes (an index into the queue's tasks, `None` where q is NaN).
@@ -425,6 +415,16 @@ enum Item {
     Run(Planned),
 }
 
+/// A job with its cells resolved: the observed cell, the reference, the excluded coin, the cell whose fill count sets the share q.
+struct Resolved {
+    job: usize,
+    d_i: usize,
+    r_i: usize,
+    q_i: usize,
+    excl: Option<String>,
+}
+
+/// The nulls of a list of jobs in four stages, each parallel where it can be: (1) resolve the cells and the guard (serial, counts only); (2) build every distinct reference and the observed row of every distinct observed cell (parallel); (3) q, the null sets (serial, cheap); (4) the draws over one flat queue of (set, chunk) items and the sorted columns of every set (parallel); then the rows in the order of the jobs.
 pub fn run_jobs(
     run: &Run,
     jobs: &[JobSpec],
@@ -433,7 +433,6 @@ pub fn run_jobs(
     threads: usize,
 ) -> Result<NullOut> {
     let t0 = Instant::now();
-    let mut refs: HashMap<RefKey, Ref> = HashMap::new();
     let mut worst: HashMap<usize, Option<String>> = HashMap::new();
     let mut out = NullOut {
         null_rows: Vec::new(),
@@ -443,10 +442,9 @@ pub fn run_jobs(
         plan_s: 0.0,
         draw_s: 0.0,
     };
-    // 1. the plan: references, q, the observed row, the distinct null sets (a set = reference x excluded coin x q x mode; the cells of a base-phase share one share-null)
-    let mut items: Vec<Item> = Vec::with_capacity(jobs.len());
-    let mut set_ix: HashMap<(usize, Option<String>, u64, Mode), usize> = HashMap::new();
-    let mut sets: Vec<(RefKey, f64, Mode)> = Vec::new();
+    // 1. resolve
+    let mut items: Vec<Option<Item>> = Vec::with_capacity(jobs.len());
+    let mut res: Vec<Resolved> = Vec::new();
     for (ji, j) in jobs.iter().enumerate() {
         let d_i = run.cell_index(&j.cell)?;
         let r_i = run.cell_index(&j.reference)?;
@@ -458,20 +456,15 @@ pub fn run_jobs(
                 .clone(),
             s => Some(s.to_string()),
         };
-        let excl_name = excl.clone().unwrap_or_else(|| "-".to_string());
         let q_i = if j.qcell == "-" {
             d_i
         } else {
             run.cell_index(&j.qcell)?
         };
-        let (n_d, n_q, n_r) = (
-            run.fills[d_i].len(),
-            run.fills[q_i].len(),
-            run.fills[r_i].len(),
-        );
-        let mut q = 1.0 - n_q as f64 / n_r.max(1) as f64;
+        let (n_q, n_r) = (run.fills[q_i].len(), run.fills[r_i].len());
+        let q = 1.0 - n_q as f64 / n_r.max(1) as f64;
         if j.qkind == "share-guard" && (q <= 1e-12 || n_q == 0) {
-            items.push(Item::Skip(vec![
+            items.push(Some(Item::Skip(vec![
                 j.phase.clone(),
                 j.cell.clone(),
                 j.reference.clone(),
@@ -485,17 +478,72 @@ pub fn run_jobs(
                 "NaN".into(),
                 "NaN".into(),
                 "NaN".into(),
-            ]));
-            continue;
+            ])));
+        } else {
+            items.push(None);
+            res.push(Resolved {
+                job: ji,
+                d_i,
+                r_i,
+                q_i,
+                excl,
+            });
         }
-        ensure_ref(&mut refs, run, r_i, &excl)?;
-        ensure_ref(&mut refs, run, d_i, &excl)?;
-        let obs = refs[&(d_i, excl.clone())]
-            .stat(&super::nullstat::all_kept(n_d), &mut Default::default());
+    }
+    // 2. the references (every distinct (cell, excluded coin) of a reference or an observed cell) and the observed rows, in parallel
+    let mut keys: Vec<RefKey> = Vec::new();
+    let mut key_ix: HashMap<RefKey, usize> = HashMap::new();
+    for r in &res {
+        for c in [r.r_i, r.d_i] {
+            let k = (c, r.excl.clone());
+            if !key_ix.contains_key(&k) {
+                key_ix.insert(k.clone(), keys.len());
+                keys.push(k);
+            }
+        }
+    }
+    let observed: std::collections::HashSet<usize> = res
+        .iter()
+        .map(|r| key_ix[&(r.d_i, r.excl.clone())])
+        .collect();
+    let built: Vec<std::result::Result<(Ref, Option<[f64; 8]>), String>> =
+        par_map(keys.len(), threads, |ki| {
+            let (cell, excl) = &keys[ki];
+            if run.fills[*cell].is_empty() {
+                return Err(format!(
+                    "cell {:?} has no fills in the month",
+                    run.cells[*cell]
+                ));
+            }
+            let mut r = Ref::new(&run.fills[*cell], &run.coins)?;
+            r.set_excl(excl.as_deref());
+            let obs = observed.contains(&ki).then(|| {
+                r.stat(
+                    &super::nullstat::all_kept(run.fills[*cell].len()),
+                    &mut Default::default(),
+                )
+            });
+            Ok((r, obs))
+        });
+    let mut refs: Vec<(Ref, Option<[f64; 8]>)> = Vec::with_capacity(built.len());
+    for b in built {
+        refs.push(b.map_err(|e| anyhow::anyhow!(e))?);
+    }
+    // 3. q and the distinct null sets (a set = reference x excluded coin x q x mode; the cells of a base-phase share one share-null)
+    let mut set_ix: HashMap<(usize, u64, Mode), usize> = HashMap::new();
+    let mut sets: Vec<(usize, f64, Mode)> = Vec::new();
+    for r in &res {
+        let j = &jobs[r.job];
+        let r_ref = key_ix[&(r.r_i, r.excl.clone())];
+        let obs = refs[key_ix[&(r.d_i, r.excl.clone())]]
+            .1
+            .expect("observed row");
+        let (n_q, n_r) = (run.fills[r.q_i].len(), run.fills[r.r_i].len());
+        let mut q = 1.0 - n_q as f64 / n_r.max(1) as f64;
         if j.qkind == "money" {
-            let m_ref: Vec<f64> = run.fills[r_i]
+            let m_ref: Vec<f64> = run.fills[r.r_i]
                 .iter()
-                .filter(|f| Some(&run.coins.sym[f.coin as usize]) != excl.as_ref())
+                .filter(|f| Some(&run.coins.sym[f.coin as usize]) != r.excl.as_ref())
                 .map(|f| POS * f.net)
                 .collect();
             let money_ref = np_sum(&m_ref) / 1e4;
@@ -511,33 +559,34 @@ pub fn run_jobs(
                 modes.push((mode, None));
                 continue;
             }
-            let key = (r_i, excl.clone(), q.to_bits(), mode);
-            let ix = *set_ix.entry(key).or_insert_with(|| {
-                sets.push(((r_i, excl.clone()), q, mode));
+            let ix = *set_ix.entry((r_ref, q.to_bits(), mode)).or_insert_with(|| {
+                sets.push((r_ref, q, mode));
                 sets.len() - 1
             });
             modes.push((mode, Some(ix)));
         }
-        items.push(Item::Run(Planned {
-            job: ji,
-            excl_name,
+        items[r.job] = Some(Item::Run(Planned {
+            job: r.job,
+            excl_name: r.excl.clone().unwrap_or_else(|| "-".to_string()),
             q,
             obs,
             modes,
         }));
     }
+    let items: Vec<Item> = items.into_iter().map(|i| i.expect("planned")).collect();
     out.plan_s = t0.elapsed().as_secs_f64();
-    // 2. the draws: one flat queue over (null set, draw chunk), the references resident
+    // 4. the draws: one flat queue over (null set, draw chunk), the references resident; then each set's columns sorted once
     let t1 = Instant::now();
     let tasks: Vec<DrawTask> = sets
         .iter()
-        .map(|(rk, q, mode)| DrawTask {
-            r: &refs[rk],
-            q: *q,
-            mode: *mode,
+        .map(|&(rk, q, mode)| DrawTask {
+            r: &refs[rk].0,
+            q,
+            mode,
         })
         .collect();
     let draws = null_draws_queue(&tasks, ndraw, seed, threads, CHUNK);
+    let sorted: Vec<SortedSet> = par_map(draws.len(), threads, |i| SortedSet::new(&draws[i]));
     out.n_sets = sets.len();
     out.draw_s = t1.elapsed().as_secs_f64();
     // 3. the rows, in the order of the jobs
@@ -564,7 +613,7 @@ pub fn run_jobs(
                         share: f64::NAN,
                     })
                     .collect(),
-                Some(ix) => summarise(&draws[ix], obs),
+                Some(ix) => sorted[ix].summarise(obs),
             };
             for (k, s) in ns.iter().enumerate() {
                 out.null_rows.push(vec![
@@ -604,8 +653,8 @@ pub fn run_jobs(
                 b(fl.book_below_p5),
             ]);
             let kk = (
-                j.cell.clone(),
-                j.reference.clone(),
+                strip_phase(&j.cell).to_string(),
+                strip_phase(&j.reference).to_string(),
                 j.excl.clone(),
                 j.qkind.clone(),
                 mode.name(),

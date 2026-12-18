@@ -402,40 +402,98 @@ pub struct NullStat {
     pub share: f64,
 }
 
-pub fn summarise(draws: &[[f64; 8]], obs: &[f64; 8]) -> Vec<NullStat> {
-    (0..8)
-        .map(|j| {
-            let col: Vec<f64> = draws.iter().map(|d| d[j]).collect();
-            let has_nan = col.iter().any(|x| x.is_nan());
-            let mut s = col.clone();
-            s.sort_by(f64::total_cmp);
-            let pc = |p: f64| {
-                if has_nan {
-                    f64::NAN
-                } else {
-                    percentile_sorted(&s, p)
-                }
-            };
-            let better = col
-                .iter()
-                .filter(|&&x| {
-                    if j == J_MONEY {
-                        x >= obs[j]
+/// A null set after its draws: the eight columns sorted once, so the percentiles and the share of any observed value (the 89 cells of a base-phase read the same set) cost no new sort.
+pub struct SortedSet {
+    cols: Vec<Vec<f64>>,
+    nan: [bool; 8],
+}
+
+impl SortedSet {
+    pub fn new(draws: &[[f64; 8]]) -> SortedSet {
+        let mut nan = [false; 8];
+        let cols = (0..8)
+            .map(|j| {
+                let mut c: Vec<f64> = draws.iter().map(|d| d[j]).collect();
+                nan[j] = c.iter().any(|x| x.is_nan());
+                c.sort_by(f64::total_cmp);
+                c
+            })
+            .collect();
+        SortedSet { cols, nan }
+    }
+
+    /// p5 / p50 / p95 (NaN when the column has a NaN, numpy's rule) and the share of draws at least as good as `obs` (money: `>=`, every other statistic: `<=`).
+    pub fn summarise(&self, obs: &[f64; 8]) -> Vec<NullStat> {
+        (0..8)
+            .map(|j| {
+                let s = &self.cols[j];
+                let pc = |p: f64| {
+                    if self.nan[j] {
+                        f64::NAN
                     } else {
-                        x <= obs[j]
+                        percentile_sorted(s, p)
                     }
-                })
-                .count() as f64
-                / col.len().max(1) as f64;
-            NullStat {
-                obs: obs[j],
-                p5: pc(5.0),
-                p50: pc(50.0),
-                p95: pc(95.0),
-                share: better,
+                };
+                let cnt = if obs[j].is_nan() {
+                    0
+                } else if self.nan[j] {
+                    s.iter()
+                        .filter(|&&x| {
+                            if j == J_MONEY {
+                                x >= obs[j]
+                            } else {
+                                x <= obs[j]
+                            }
+                        })
+                        .count()
+                } else if j == J_MONEY {
+                    s.len() - s.partition_point(|&x| x < obs[j])
+                } else {
+                    s.partition_point(|&x| x <= obs[j])
+                };
+                NullStat {
+                    obs: obs[j],
+                    p5: pc(5.0),
+                    p50: pc(50.0),
+                    p95: pc(95.0),
+                    share: cnt as f64 / s.len().max(1) as f64,
+                }
+            })
+            .collect()
+    }
+}
+
+pub fn summarise(draws: &[[f64; 8]], obs: &[f64; 8]) -> Vec<NullStat> {
+    SortedSet::new(draws).summarise(obs)
+}
+
+/// `f(0) .. f(n - 1)` on `threads` workers pulling indexes from one atomic counter; the results in the order of the index.
+pub fn par_map<T: Send>(n: usize, threads: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut done: Vec<(usize, T)> = Vec::new();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= n {
+                break;
             }
+            done.push((i, f(i)));
+        }
+        done
+    };
+    let nt = threads.clamp(1, n.max(1));
+    let mut parts: Vec<(usize, T)> = if nt == 1 {
+        work()
+    } else {
+        std::thread::scope(|s| {
+            let hs: Vec<_> = (0..nt).map(|_| s.spawn(&work)).collect();
+            hs.into_iter()
+                .flat_map(|h| h.join().expect("a worker panicked"))
+                .collect()
         })
-        .collect()
+    };
+    parts.sort_unstable_by_key(|p| p.0);
+    parts.into_iter().map(|p| p.1).collect()
 }
 
 /// Every fill and every episode kept.
