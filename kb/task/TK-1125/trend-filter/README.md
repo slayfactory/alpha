@@ -1,13 +1,13 @@
-# TK-1125 trend filter: cancel new entries while a trend regime holds — result of the full grid (PS-1424), the registered checks and the R4 reading (amendment A1 = PS-1425)
+# TK-1125 trend filter: cancel new entries while a trend regime holds — result of the full grid (PS-1424), the registered checks and the R4 reading (amendments A1 = PS-1425, A3 = PS-1427: one part per month)
 
 Owner: «как закончишь начни считать варианты с отменой торговли на трендах, разного рода. надо несколько концепций придумать и их протитровать» · «у нас конвенция скорости» · the regime he wants to keep: «я вроде говорил что если идёт ровно и даёт пики это наше» (C8 / C8q).
-Registered reading rule: `SPEC.md` v5 = prereg **PS-1424** (immutable); amendment A1 = **PS-1425** (registered before R4 ran) adds the control R4 and a reading of the C tier beside it, the registered labels are not changed. The labels are decided by code (`alpha-wick regimelabels`, `alpha-wick regimer4`), a direction not a verdict; the critic has not read this version («моё рассуждение, не вердикт»). Seen data only (12.12.2025 – 13.11.2026).
-Status: **registered labels (R2 reading): T1 – T3 = 0 of 94 cells, TX 0, T0 14, TC 73, empty 7. Labels under R1 + R4 (`L4`): T0 73, TC 12, T1 2, empty 7; 63 of 94 cells change (61 TC → T0, 2 T0 → T1).** The two T1 cells are `c4-w240-y90-e50` and `c4-w240-y80-e50` (concept C4 «junk trend», W = 240 min, thresholds (qy, qe) = (0.90, 0.50) and (0.80, 0.50)); they are nested (y90's refused fills lie inside y80's), 4 – 10 coins per month, month B carried by two coins. Checks E2 – E5, E7 and `r3-short` are run: no re-walk differs by a cent (E2 8 of 8 parts equal in both months, E3 and E4 0 over a cent), E5 604 of 2 040 834 verdicts differ at the decision second and the tiers of all ten picks are unchanged, `r3-short` 0 of 6 657 coin-parts short. Counts only below (В-322): every figure is a count of parts / coins / fills or a median with its min and max.
+Registered reading rule: `SPEC.md` v5 = prereg **PS-1424** (immutable); amendment A1 = **PS-1425** (registered before R4 ran, after the C4 numbers against R1 had been seen) adds the control R4 and a reading of the C tier beside it, the registered labels are not changed; amendment A2 = **PS-1426** (the by-chance count of the `L4` labels) was superseded before it was computed by A3 = **PS-1427** (registered before it ran: the one-part-per-month reading, section 12), because the 16-part z, the best-of-94 bars and the draw-grids assume independent parts. The labels are decided by code (`alpha-wick regimelabels`, `alpha-wick regimer4`), a direction not a verdict; the critic has not read this version («моё рассуждение, не вердикт»). Seen data only (12.12.2025 – 13.11.2026).
+Status: **registered labels (R2 reading): T1 – T3 = 0 of 94 cells, TX 0, T0 14, TC 73, empty 7. Labels under R1 + R4 (`L4`): T0 73, TC 12, T1 2, empty 7; 63 of 94 cells change (61 TC → T0, 2 T0 → T1).** **`L4` T1 is an amendment reading, not a registered label: A1 was written after the C4 numbers against R1 were seen (z16 on R1 10.8 / 11.0; month B y90 above the R1 p95 in 8 of 8 parts); the registered label of both cells is T0.** The `L4` T1 is ONE C4 setting at two nested thresholds (concept C4 «junk trend», W = 240 min, qe = 0.50, qy = 0.90 and 0.80; y90's refused fills lie inside y80's), not two findings; 4 – 10 coins per month, month B carried by two coins (QUSDT and B2USDT, one episode each). **The 16-part z, the best-of-94 bars (3.03 / 3.35) and the «≥ 6 of 8 parts» counts assume 16 independent parts; the `r2` and `r3` parts of C4 hold the same fills (equal `m_p`), so they are inflated. One part per month (A3, section 12, измерено): both C4 cells are above both best-of-94 bars in 5 of 8 choices (needs 6): `r3` in all four phases and `r2`-ph500; `r2`-ph0 and ph250 below both bars, `r2`-ph750 above the R1 bar only; cells that hold (≥ 6 of 8): 0 of 87 usable; C4 is «not decided».** Checks E2 – E5, E7 and `r3-short` are run: no re-walk differs by a cent (E2 8 of 8 parts equal in both months, E3 and E4 0 over a cent), E5 604 of 2 040 834 verdicts differ at the decision second and the tiers of all ten picks are unchanged, `r3-short` 0 of 6 657 coin-parts short. Counts only below (В-322): every figure is a count of parts / coins / fills or a median with its min and max.
 
 ## Answer in counts
 
 1. **C8 / C8q, «ровно и даёт пики»** (keep only the flat or quiet coin that gives spikes, cancel the rest; 60 – 97 % of fills cancelled): at W = 240, s = 1 (the two picks) the money change is above zero in 0 of 8 parts in both months and equals what a same-count skip gives (z16 on R1 −0.37 / +0.39, on R4 −0.29 / +0.31; below the R4 p5 in 0 of 8 parts in both months). The registered sentence «loses beyond chance in 16 of 16 / 15 of 16 cells» was an R2 size artefact (section 1). At W = 120 and at s = 3 (kept set 3 – 22 % of fills) the cells lose beyond R1 (z16 below −3.03 in 12 of 16 cells) and beyond R4 in 5 cell-months (A 1, B 4, all W = 120). Per fill the kept set is not consistently richer than the refused set (sections 4 and 6).
-2. **T1: two cells, one pointer.** C4 at W = 240 refuses 39 – 134 fills per month (0.3 – 1.4 % of fills), the money change is above zero in 7 – 8 of 8 parts, above both size-matched bars in 6 of 8 parts in both months; the 8 parts hold 4 (B) – 6 (A) distinct values; month B rests on QUSDT and B2USDT (two coins, 2 – 3 and 3 – 5 refused fills per part), month A on AINUSDT for y80 (one coin; y90 has no rise coin in A). Not separated from volatility (R3b 0 of 8 parts beaten in both months for the y90 pick). A pointer for the next months, not a rule (sections 2 and 3).
+2. **`L4` T1 (an amendment reading; registered label T0): one C4 setting at two nested thresholds, not decided on one part per month (A3).** C4 at W = 240 refuses 39 – 134 fills per month (0.3 – 1.4 % of fills), the money change is above zero in 7 – 8 of 8 parts, above both size-matched bars in 6 of 8 parts in both months (16 parts that are not independent: the `r2` and `r3` parts of a phase give the same `m_p`); on one part per month it is above both best-of-94 bars in 5 of 8 choices (the four `r3` choices and `r2`-ph500; needs 6), by chance one cell above a bar occurs in 5 % of the draw-grids of a choice by the bar's construction (section 12); month B is 7 episodes on 6 coins for y90 (QUSDT and B2USDT one episode each, 2026-09-26 08:51 and 2026-09-23 09:29), month A 5 episodes on 4 coins (AINUSDT 2 within 5 s on 2026-10-26); the y80 month-A H1 is a knife edge on AINUSDT (+1.37 pp in 6 of 8 parts at y80, +0.94 pp and 0 parts ≥ +1 pp at y90); the 8 parts hold 4 (B) – 6 (A) distinct values; month B rests on QUSDT and B2USDT (two coins, 2 – 3 and 3 – 5 refused fills per part), month A on AINUSDT for y80 (one coin; y90 has no rise coin in A). Not separated from volatility (R3b 0 of 8 parts beaten in both months for the y90 pick). A pointer for the next months, not a rule (sections 2 and 3).
 3. **Labels:** of the 73 registered TC cells 51 are `C` only against R2, 10 only against R1 (not decided), 12 against R4 too (section 1).
 4. **Per fill, the 11 cells above the R1 bar, the by-chance count 0 / 0, the checks:** sections 5 – 8.
 
@@ -69,9 +69,9 @@ The 12 cells that stay TC under R1 + R4 (each is C-R4 in one month only):
 
 By concept: C5 (higher-timeframe trend; L = 6 h q80 / q90 / q95 and L = 12 h q90 / q95, skip share 0.29 – 0.51) loses beyond R4 in 6 – 8 of 8 parts of month A and in 0 – 1 of 8 parts of month B; C8 / C8q only at W = 120 (A 1 cell, B 4 cells); C6 `n4-k4` and C4 `w60-y90-e50` in month B only. The two T1 cells are in section 2.
 
-## 2. The two T1 cells: what carries them
+## 2. One C4 setting at two nested thresholds (`L4` T1, an amendment reading): what carries it
 
-T1 (§ 8): H1 in either month, no H2; H1 = (`a_M` ≥ 6 or `b_M` ≥ 6) and rise coins > fall coins; `a_M` = parts with `m_p` above max(R1 p95, R4 p95). Registered, both cells are T0 because every part of both cells is R2-unmatched (R2's refused-fill p50 is 0 in 16 of 16 parts for y90 and 8 of 16 for y80; the registered `a_M` drops unmatched parts), so `a_M` = 0; R4 counts every part and `a_M` = 6 in both months for both cells.
+T1 (§ 8): H1 in either month, no H2; H1 = (`a_M` ≥ 6 or `b_M` ≥ 6) and rise coins > fall coins; `a_M` = parts with `m_p` above max(R1 p95, R4 p95). **The registered label of both cells is T0; `L4` T1 comes from amendment A1, written after the C4 z against R1 had been seen, so it is an amendment reading of a cell already seen.** Registered, both cells are T0 because every part of both cells is R2-unmatched (R2's refused-fill p50 is 0 in 16 of 16 parts for y90 and 8 of 16 for y80; the registered `a_M` drops unmatched parts), so `a_M` = 0; R4 counts every part and `a_M` = 6 in both months for both cells.
 
 | cell | month | refused fills (sum of 8 parts) | skip share | coins touched | rise / fall / mixed coins | parts m_p > 0 | parts above R1 p95 | parts above R4 p95 | parts above both (a_M) | parts below R4 p5 | parts R2-unmatched | distinct m_p values in the 8 parts | m_p min / median / max (pp) | tier under R1 + R4 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -223,7 +223,7 @@ Reading: at the picks the money change is below zero in 16 of 16 parts and equal
 
 ## 5. The 11 cells above the R1 best-of-94 bar (3.03), with the R4 bar (3.35)
 
-The registered rule cannot read them (R2-unmatched parts count toward neither `a_M` nor `b_M`); read by PS-1425 item 4:
+The registered rule cannot read them (R2-unmatched parts count toward neither `a_M` nor `b_M`); read by PS-1425 item 4, on the 16-part z, which assumes independent parts (the `r2` / `r3` parts of a phase hold the same fills: not decided; section 12 reads the same cells on one part per month and none of the 11 holds):
 
 | cell | label registered | L4 | z16 R1 | z16 R4 | reading (PS-1425 item 4) | skip share A / B | refused fills A / B (sum of parts) | parts m_p > 0 A / B | m_p median A / B (pp) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -239,9 +239,9 @@ The registered rule cannot read them (R2-unmatched parts count toward neither `a
 | c6-n1-k2 | T0 | T0 | 3.24 | 2.35 | not decided (above the R1 bar, not above the R4 bar) | 0.450 / 0.437 | 5395 / 4251 | 0 / 1 | -0.86 / -0.46 |
 | c2-w60-lo70-hi90 | TC (diagnostic band of C1) | T0 | 3.18 | 2.80 | not decided (above the R1 bar, not above the R4 bar) | 0.165 / 0.168 | 1976 / 1633 | 0 / 3 | -0.58 / -0.12 |
 
-Cells above the R1 bar 3.03: 11; above the R4 bar 3.35 as well: 8.
+Cells above the R1 bar 3.03: 11; above the R4 bar 3.35 as well: 8 (16-part z, independent-part assumption; model: with the `r2` = `r3` pairing only (k ≈ 8) the C4 cells and `c2-w240-lo70-hi90` stay above both bars, 2 – 3 of the 8 (the bound needs k > 6.4 for the latter); measured on one part per month: 0 of the 11 hold, C4 5 of 8, the others 0 above both, section 12).
 
-Reading: 8 of the 11 are above both size-matched bars («a direction, not an effect»), 3 are «not decided» (above R1, not R4). «Above the bar» means the cell loses less than a same-count skip, not that it earns: only the two C4 cells (7 – 8 of 8 parts above zero in both months) and `c1-w30-q98` in month A (8 of 8; 2 of 8 in B) have `m_p` > 0 in ≥ 6 of 8 parts of a month. The C3 w30 cells (q70 / q85 / q95, three grid neighbours) refuse 11 – 21 % of fills: q95 costs about nothing (median +0.00 / +0.14 pp, A / B) while q70 / q85 lose 0.13 – 0.23 pp. Per fill, the C3 w30 q95 refused fills earn +0.6 bps (A) and −13.7 bps (B) against +42.8 / +31.6 bps for the kept ones; 1 021 of its 1 338 refused fills in A are against the trend (317 with it).
+Reading: on the 16-part z 8 of the 11 are above both size-matched bars and 3 are «not decided» (above R1, not R4); **the count 8 is not stated, it assumes independent parts**: on one part per month none of the 11 holds (section 12). «Above the bar» means the cell loses less than a same-count skip, not that it earns: only the two C4 cells (7 – 8 of 8 parts above zero in both months) and `c1-w30-q98` in month A (8 of 8; 2 of 8 in B) have `m_p` > 0 in ≥ 6 of 8 parts of a month. The C3 w30 cells (q70 / q85 / q95, three grid neighbours) refuse 11 – 21 % of fills: q95 costs about nothing (median +0.00 / +0.14 pp, A / B) while q70 / q85 lose 0.13 – 0.23 pp. Per fill, the C3 w30 q95 refused fills earn +0.6 bps (A) and −13.7 bps (B) against +42.8 / +31.6 bps for the kept ones; 1 021 of its 1 338 refused fills in A are against the trend (317 with it).
 
 ## 6. Per fill: the net of the refused against the kept fills (the ten picks, both months; spec § 7)
 
@@ -274,7 +274,7 @@ Reading by counts (the pooled per-fill figure is dominated by the coins with man
 
 ## 7. What the by-chance label count 0 / 0 can and cannot see
 
-Observed T1 – T3 = 0; in 500 R1 draw-grids and 500 R2 draw-grids the count of T1 – T3 is 0 in each (p95 0): «what chance gives», `chance.csv`. **It is vacuous** (the critic's FN4; PS-1425 item 5): H1 / H2 need `a_M` or `b_M` ≥ 6, and a part with R2 size-unmatched counts toward neither, so for the observed grid and for the draw-grids alike H1 / H2 are out of reach wherever R2 is unmatched (1 054 of 1 414 cell-parts; C1, C2, C3, C6, C7, C7c have no cell-month with ≥ 6 matched parts). «0 observed, 0 by chance» therefore reads «the registered rule could not see», not «chance gives no T1». It cannot see: any T1 under the R1 + R4 reading (2 observed, `L4`); the draw-grids were read under PS-1424 only, R4 draws are not added (PS-1425 item 5). **Not counted: the by-chance count of `L4` T1 cells** (code not written; the draw-grids of R1 and R4 read with the `L4` rule; cells are strongly dependent, so the 2 of 94 cannot be called chance or not from this README). What it can see: the two C4 cells stand above the best-of-94 bars of both size-matched controls (z16 8.58 / 8.77 on R4 against the bar 3.35; 10.95 / 10.77 on R1 against 3.03).
+Observed T1 – T3 = 0; in 500 R1 draw-grids and 500 R2 draw-grids the count of T1 – T3 is 0 in each (p95 0): «what chance gives», `chance.csv`. **It is vacuous** (the critic's FN4; PS-1425 item 5): H1 / H2 need `a_M` or `b_M` ≥ 6, and a part with R2 size-unmatched counts toward neither, so for the observed grid and for the draw-grids alike H1 / H2 are out of reach wherever R2 is unmatched (1 054 of 1 414 cell-parts; C1, C2, C3, C6, C7, C7c have no cell-month with ≥ 6 matched parts). «0 observed, 0 by chance» therefore reads «the registered rule could not see», not «chance gives no T1». It cannot see: any T1 under the R1 + R4 reading (2 observed, `L4`); the draw-grids were read under PS-1424 only, R4 draws are not added (PS-1425 item 5). **Not counted, and not planned from these draws: the by-chance count of `L4` T1 cells** (A2 = PS-1426, superseded by A3 before it was computed). The stored R1 and R4 draws are keyed by the part label, so the `r2` / `r3` parts and the four phases get independent draws while the observed parts hold the same fills; a draw-grid read with the `L4` rule would rarely put ≥ 6 of 8 parts above a p95 (model: ≈ 0.09 null T1 cell-months of 188 for independent parts, 9.4 for fully dependent ones, critic's FN1), so the count would be biased low and mislead. It needs a null that keeps the cross-part dependence (not registered, a development path: one calendar-time circular shift of the coin's gate-minute mask per (draw, coin, month) shared by the 8 parts, accepted when the refused count is within ±20 % of the cell's). What A3 gives instead is section 12: the bar's own 5 % per choice on one part per month. What it can see: the two C4 cells stand above the best-of-94 bars of both size-matched controls (z16 8.58 / 8.77 on R4 against the bar 3.35; 10.95 / 10.77 on R1 against 3.03).
 
 ## 8. Checks (spec § 9)
 
@@ -368,14 +368,125 @@ Per coin in % of the coin's capital: files `by-coin-A.csv`, `by-coin-B.csv` (cel
 | Verdict 7 E2, E3, E4, E5, E7, `r3-short` run; SPEC header «v4» | section 8 (all run, nothing beyond a cent; labels no longer «provisional» on those checks); `SPEC.md` header corrected to v5 |
 | Development paths (C3 w30 as a lever, direction-aware C3, C4 on the earlier months, C8a coin-absolute quietness) | the last section |
 
+### Second reading (`docs/research/reviews/tk1125-critic-2026-12-19-trend-filter-result-2.md`, FIX) → the line that answers each
+
+| item | answered in |
+|---|---|
+| FP1 z16 and the best-of-94 bars assume 16 independent parts; the `r2` / `r3` parts of C4 are equal | status line, answers 2, sections 5, 7, 11; measured on one part per month in section 12 (C4 5 of 8 choices, 0 of 87 cells hold) |
+| FP1.2 «≥ 6 of 8 parts» is about «≥ 3 of 4» | status line and section 12 (the four `r2` choices carry the lower z; `r3` choices pass) |
+| FP3 «two T1 cells» is one finding; the y80 month-A H1 is a knife edge | status line, answer 2, section 2, section 11: one C4 setting at two nested thresholds; AINUSDT +1.37 vs +0.94 pp |
+| FN1 the `L4` by-chance count from the present draws would be biased low | section 7: not counted, not planned from these draws; A2 superseded by A3 |
+| FN2 the reading on one part per month | section 12 (A3, PS-1427) |
+| FIX 1 amendment before computing | A3 = PS-1427 registered before the run (A2 = PS-1426 never computed) |
+| FIX 2 wording «`L4` T1, an amendment reading, registered label T0» | status line, answer 2, sections 2 and 11 |
+| FIX 3 episodes, not fills | section 12 (episodes table): QUSDT, B2USDT 1 episode each in B; AINUSDT 2 within 5 s in A |
+| FIX 4 section 7 and path (d) | section 7 and section 11 (d) |
+| «8 of 11 above both bars» → 2 – 3 | section 5: not stated; model 2 – 3, measured 0 of 11 hold |
+
 ## 11. What works and why, caveat, what to try next (a direction, not a closure)
 
-**What works (best variant first).** C4 at W = 240 (y90 / y80, e50, label `T1`): cancelling entries while the coin drifts a lot and the path is jagged cancels 0.3 – 1.4 % of fills, raises the money in 7 – 8 of 8 parts and is above both bars in 6 of 8 parts in each month (pooled z16 on R4 8.58 / 8.77, bar 3.35; on R1 10.95 / 10.77, bar 3.03). The per-fill table says why in counts: the refused fills are negative (−55.9 bps A, −282.9 bps B) against +38.4 / +29.0 for the kept. Mechanism (догадка, not tested): fills that enter during a large drift on a jagged path lose per fill, and the cell cancels exactly those few. **The one caveat that changes the decision:** month B stands on two coins (QUSDT, B2USDT: +1 484 $ of +1 414 $), month A on one (AINUSDT), the 8 parts are 4 – 6 distinct values, y90 does not beat the volatility-burst comparator R3b in any part (0 of 8 in both months), and the by-chance count of `L4` T1 cells is not computed. It is a pointer for two earlier months, not a rule.
+**What works (best variant first).** C4 at W = 240 (y90 / y80, e50; `L4` T1 as an amendment reading written after C4 was seen, registered label T0; not decided on one part per month): cancelling entries while the coin drifts a lot and the path is jagged cancels 0.3 – 1.4 % of fills, raises the money in 7 – 8 of 8 parts and is above both bars in 6 of 8 parts in each month (pooled z16 on R4 8.58 / 8.77, bar 3.35; on R1 10.95 / 10.77, bar 3.03; these 16 parts are not independent); on one part per month it is above both bars in 5 of 8 choices (z of the pair 3.67 – 6.48 against the bars 3.3 – 3.7 in the `r3` choices and `r2`-ph500, 1.96 – 4.01 in `r2`-ph0 / ph250 / ph750), needs 6, so «not decided» (section 12). The per-fill table says why in counts: the refused fills are negative (−55.9 bps A, −282.9 bps B) against +38.4 / +29.0 for the kept. Mechanism (догадка, not tested): fills that enter during a large drift on a jagged path lose per fill, and the cell cancels exactly those few. **The one caveat that changes the decision:** month B stands on two coins and two episodes (QUSDT 2026-09-26 08:51, B2USDT 2026-09-23 09:29: +1 484 $ of +1 414 $; y90 holds 7 episodes on 6 coins in B), month A on one coin (AINUSDT, two entries within 5 s on 2026-10-26; y90 5 episodes on 4 coins, y80 12 on 8), the y80 month-A H1 is a knife edge on AINUSDT (+1.37 vs +0.94 pp around the 1 pp line), the 8 parts are 4 – 6 distinct values, y90 does not beat the volatility-burst comparator R3b in any part (0 of 8 in both months), and the by-chance count of `L4` T1 cells is not computed (it needs a null that keeps the cross-part dependence, section 7). It is a pointer for two earlier months, not a rule.
 **What does not work.** Cancelling while the coin trends or is flat in any of the ten ways lowers the money together with the count: of the 73 registered TC cells 61 are not shown to lose beyond a clustered same-count skip (51 not separated from fewer fills, 10 not decided), 12 do (C5 L = 6 / 12 h in A, C8 / C8q W = 120, C6 n4-k4, C4 w60-y90; each in one month). The owner's keep set at W = 240 loses what fewer fills lose and its refused fills earn about what the kept fills earn per fill. C3 w30 (skip short straight trends) is the gentlest cell above the bars: it cancels 11 – 21 % of fills, q95 at a median money change of −0.00 / +0.14 pp (A / B).
-**To try next:** (a) C4 W = 240 on two earlier months (14.07 – 13.08, 14.08 – 13.09: the conditional step of the spec; the critic reads whether that use is allowed), counting events and coins, not fills; (b) C3 w30 q95 as a lever on capital or size, not on money (its refused fills earn +0.6 / −13.7 bps per fill, 11 – 13 % of fills, 76 % against the trend in A), and the direction-aware C3 cell (against-trend only, spec § 13 step 4); (c) C8a, the coin-absolute quietness named in spec § 3, since `Qt_W` is relative to the coin's recent past and may not be his «ровно»; (d) the by-chance count of `L4` (draw-grids read with R1 + R4, needs its own amendment); (e) the market-wide (BTC) trend concept; (f) the critic reads this README, `r4.csv` and `run/checks-tables.md` before any sentence goes to the owner.
+**To try next:** (a) C4 W = 240 on two earlier months (14.07 – 13.08, 14.08 – 13.09: the conditional step of the spec; the critic reads whether that use is allowed), counting events and coins, not fills; (b) C3 w30 q95 as a lever on capital or size, not on money (its refused fills earn +0.6 / −13.7 bps per fill, 11 – 13 % of fills, 76 % against the trend in A), and the direction-aware C3 cell (against-trend only, spec § 13 step 4); (c) C8a, the coin-absolute quietness named in spec § 3, since `Qt_W` is relative to the coin's recent past and may not be his «ровно»; (d) a null that keeps the cross-part dependence (one calendar-time circular shift of the coin's gate-minute mask per (draw, coin, month), shared by the 8 parts, size-matched within ±20 %), which serves the `L4` by-chance count and every later grid of this kind; the registered conditional step (C4 W = 240 on 14.07 – 13.08 and 14.08 – 13.09) covers the y90 pick only, y80 there needs its own registration; (e) the market-wide (BTC) trend concept; (f) the critic reads this README, `r4.csv` and `run/checks-tables.md` before any sentence goes to the owner.
+
+## 12. One part per month (amendment A3 = PS-1427, registered before it ran; it supersedes A2 = PS-1426, which was never computed)
+
+Why: the stored draws are keyed by the part label, the observed `r2` / `r3` parts of a phase hold the same fills (C4 month B: `m_p` identical in both bases in all four phases), so a 16-part z, the best-of-94 bars built on it and the «≥ 6 of 8 parts» counts treat near-copies as independent. A choice = (base, phase): the pair (`A-<base>-<phase>`, `B-<base>-<phase>`), one part per month, two parts that never share calendar time; 8 choices. Per choice and control (R1, R4): the z of the pair standardised on the cell's own draws of the pair, the best-of-94 bar of that statistic over the 87 usable cells (an independent permutation per cell, its own seed tag), «above both» = above in R1 and in R4, `n_both` = the number of choices above both, «holds» = `n_both` ≥ 6. The 8 choices share fills, so `n_both` is a robustness count, not a probability; the bar's own false-alarm rate is 5 % per choice. The 16-part bars are reproduced by the same code (R1 3.028, R4 3.346). Code `alpha-wick regimer4pair` (`src/wickwalk/regimer4pair.rs`), `regimecheck --check episodes`; binary md5 34c80dde10f62836cfa27af67d811675 (`/data/tk1125/trend-filter/bin/alpha-wick-a3`); outputs `run/a3/` (`r4-pair.csv`, `r4-pair-cells.csv`, `r4-pair-bars.csv`, `r4-pair.md`, `episodes-A/B.csv`, `episodes-A/B-runs.csv`); wall (измерено): pair reading 2.4 s, episodes 0.1 s, unit 2.55 s (one process).
+
+Result (измерено): **no cell holds: 0 of 87 usable cells have `n_both` ≥ 6; the two C4 cells have `n_both` = 5 and every other cell 0** (only 4 of the 87 cells are above the R1 bar in any choice: the two C4 cells 6 of 8, `c3-w30-q95` 2, `c2-w240-lo70-hi90` 1; above the R4 bar only the two C4 cells, 5 of 8). By the registered reading of A3 item 7 («supported» ≥ 6, «not supported» ≤ 3, between = «not decided») C4 is **not decided**: five choices above both bars (z of the pair 3.67 – 6.48 against the bars 3.3 – 3.7), `r2`-ph0 and ph250 below both (z 1.96 – 3.06 against 3.4 – 3.8), `r2`-ph750 above the R1 bar and below the R4 bar. The R4 bars of the four `r2` choices (3.59 – 3.77) are higher than those of the four `r3` choices (3.31 – 3.58); the four `r3` choices are the same wick events at four grid phases, so «5 of 8» is not five independent passes.
+
+By chance, per choice and control (the bar's construction): the share of draw-grids with ≥ 1 cell above the bar is 0.050 in all 16 rows, with ≥ 2 cells 0.000 – 0.004. Observed cells above the bar: 2 in 9 of the 16 rows (the two nested C4 cells), 3 in two R1 rows, 1 in one, 0 in four. The reading words of PS-1424 § 5 (5) are printed per row; because the p95 of an integer count with P(≥ 1) = 0.05 is interpolated to 0.05, an observed count of 1 reads «more than chance» only at the bar's own 5 % level, and the count 2 is the nested pair (one hit counted twice): no row says more than «a cell above a 5 % bar»; the count of 2 against the share ≥ 2 of 0.000 – 0.004 is the nested pair and is read as one hit.
+
+**Bars and the cells above them, per choice and control** (one part per month; `bar` = best-of-94 of the pair z; «above» = observed cells; chance = draw-grids of the same 500 draws read through the same permutations):
+
+| choice | control | bar | cells above (observed) | chance mean | share of draw-grids with ≥ 1 / ≥ 2 | reading (PS-1424 § 5 (5)) |
+|---|---|---|---|---|---|---|
+| r3-ph0 | R1 | 3.45 | 2 | 0.050 | 0.050 / 0.000 | more than chance |
+| r3-ph0 | R4 | 3.58 | 2 | 0.054 | 0.050 / 0.004 | more than chance |
+| r3-ph250 | R1 | 3.35 | 3 | 0.052 | 0.050 / 0.002 | more than chance |
+| r3-ph250 | R4 | 3.33 | 2 | 0.050 | 0.050 / 0.000 | more than chance |
+| r3-ph500 | R1 | 3.33 | 2 | 0.054 | 0.050 / 0.004 | more than chance |
+| r3-ph500 | R4 | 3.37 | 2 | 0.050 | 0.050 / 0.000 | more than chance |
+| r3-ph750 | R1 | 3.70 | 2 | 0.052 | 0.050 / 0.002 | more than chance |
+| r3-ph750 | R4 | 3.31 | 2 | 0.050 | 0.050 / 0.000 | more than chance |
+| r2-ph0 | R1 | 3.40 | 0 | 0.050 | 0.050 / 0.000 | what chance gives |
+| r2-ph0 | R4 | 3.70 | 0 | 0.050 | 0.050 / 0.000 | what chance gives |
+| r2-ph250 | R1 | 3.46 | 1 | 0.050 | 0.050 / 0.000 | more than chance |
+| r2-ph250 | R4 | 3.77 | 0 | 0.050 | 0.050 / 0.000 | what chance gives |
+| r2-ph500 | R1 | 3.49 | 2 | 0.052 | 0.050 / 0.002 | more than chance |
+| r2-ph500 | R4 | 3.59 | 2 | 0.054 | 0.050 / 0.004 | more than chance |
+| r2-ph750 | R1 | 3.41 | 3 | 0.050 | 0.050 / 0.000 | more than chance |
+| r2-ph750 | R4 | 3.66 | 0 | 0.054 | 0.050 / 0.004 | what chance gives |
+
+**The two C4 cells, per choice** (z of the pair of parts, A and B of one `<base>-<phase>`):
+
+| cell | choice | z R1 | bar R1 | z R4 | bar R4 | above R1 | above R4 | above both |
+|---|---|---|---|---|---|---|---|---|
+| c4-w240-y80-e50 | r3-ph0 | 5.66 | 3.45 | 4.63 | 3.58 | true | true | true |
+| c4-w240-y80-e50 | r3-ph250 | 4.55 | 3.35 | 3.67 | 3.33 | true | true | true |
+| c4-w240-y80-e50 | r3-ph500 | 6.04 | 3.33 | 5.36 | 3.37 | true | true | true |
+| c4-w240-y80-e50 | r3-ph750 | 6.06 | 3.70 | 4.54 | 3.31 | true | true | true |
+| c4-w240-y80-e50 | r2-ph0 | 2.88 | 3.40 | 2.36 | 3.70 | false | false | false |
+| c4-w240-y80-e50 | r2-ph250 | 3.04 | 3.46 | 2.05 | 3.77 | false | false | false |
+| c4-w240-y80-e50 | r2-ph500 | 4.56 | 3.49 | 4.05 | 3.59 | true | true | true |
+| c4-w240-y80-e50 | r2-ph750 | 3.89 | 3.41 | 2.91 | 3.66 | true | false | false |
+| c4-w240-y90-e50 | r3-ph0 | 5.73 | 3.45 | 4.81 | 3.58 | true | true | true |
+| c4-w240-y90-e50 | r3-ph250 | 5.08 | 3.35 | 3.84 | 3.33 | true | true | true |
+| c4-w240-y90-e50 | r3-ph500 | 6.34 | 3.33 | 5.50 | 3.37 | true | true | true |
+| c4-w240-y90-e50 | r3-ph750 | 6.48 | 3.70 | 4.66 | 3.31 | true | true | true |
+| c4-w240-y90-e50 | r2-ph0 | 2.72 | 3.40 | 2.20 | 3.70 | false | false | false |
+| c4-w240-y90-e50 | r2-ph250 | 3.06 | 3.46 | 1.96 | 3.77 | false | false | false |
+| c4-w240-y90-e50 | r2-ph500 | 4.44 | 3.49 | 3.96 | 3.59 | true | true | true |
+| c4-w240-y90-e50 | r2-ph750 | 4.01 | 3.41 | 2.89 | 3.66 | true | false | false |
+
+**The 11 cells above the 16-part R1 bar, and the ten picks, by `n_both`** (choices of 8 above both bars; «holds» = ≥ 6):
+
+| cell | z16 R1 | z16 R4 | choices above R1 | above R4 | above both (`n_both`) | holds |
+|---|---|---|---|---|---|---|
+| c1-w30-q90 | 5.76 | 4.21 | 0 | 0 | 0 | false |
+| c1-w30-q98 | 4.24 | 3.37 | 0 | 0 | 0 | false |
+| c2-w60-lo70-hi90 | 3.18 | 2.80 | 0 | 0 | 0 | false |
+| c2-w240-lo70-hi90 | 6.66 | 5.30 | 1 | 0 | 0 | false |
+| c3-w30-q70 | 5.19 | 3.91 | 0 | 0 | 0 | false |
+| c3-w30-q85 | 5.38 | 3.97 | 0 | 0 | 0 | false |
+| c3-w30-q95 (pick) | 6.59 | 4.87 | 2 | 0 | 0 | false |
+| c4-w240-y80-e50 | 10.77 | 8.77 | 6 | 5 | 5 | false |
+| c4-w240-y90-e50 (pick) | 10.95 | 8.58 | 6 | 5 | 5 | false |
+| c5-l72-q80 | 3.25 | 1.86 | 0 | 0 | 0 | false |
+| c6-n1-k2 | 3.24 | 2.35 | 0 | 0 | 0 | false |
+| c1-w240-q98 (pick) | -1.51 | -1.12 | 0 | 0 | 0 | false |
+| c2-w60-lo85-hi95 (pick) | -0.61 | -0.37 | 0 | 0 | 0 | false |
+| c5-l12-q95 (pick) | -4.44 | -2.97 | 0 | 0 | 0 | false |
+| c6-n1-k8 (pick) | 1.95 | 1.47 | 0 | 0 | 0 | false |
+| c7-w240-q50 (pick) | 0.58 | 0.42 | 0 | 0 | 0 | false |
+| c7c-w240-q30 (pick) | -1.69 | -1.23 | 0 | 0 | 0 | false |
+| c8-w240-q70-s1 (pick) | -0.37 | -0.29 | 0 | 0 | 0 | false |
+| c8q-w240-q70-s1 (pick) | 0.39 | 0.31 | 0 | 0 | 0 | false |
+
+Cells with `n_both` ≥ 6: 0 of 87 usable cells; with `n_both` ≥ 1: 2.
+
+**Episodes of the two C4 cells** (episode = a maximal run of consecutive refused fills of the coin in its entry-time order; distinct = the runs' [first, last] intervals of the 8 parts merged where they overlap; the span column is last − first refused entry over the 8 parts):
+
+| month | cell | coins with a refusal | refused fills per part (min / median / max, summed over coins) | distinct episodes (sum over coins) | the coins of the largest money change |
+|---|---|---|---|---|---|
+| A | c4-w240-y90-e50 | 4 | 6 / 6 / 7 | 5 | see per-coin table |
+| A | c4-w240-y80-e50 | 8 | 12 / 12 / 13 | 12 | see per-coin table |
+| B | c4-w240-y90-e50 | 6 | 13 / 14 / 18 | 7 | see per-coin table |
+| B | c4-w240-y80-e50 | 10 | 16 / 20 / 25 | 14 | see per-coin table |
+
+| month | cell | coin | parts with a refusal | refused fills per part min / median / max | runs per part min / median / max | distinct episodes | first – last refused entry (UTC) |
+|---|---|---|---|---|---|---|---|
+| B | c4-w240-y80-e50 | B2USDT | 8 | 3 / 3 / 5 | 1 / 1 / 1 | 1 | 2026-09-23 09:29:01 – 2026-09-23 09:29:02 |
+| B | c4-w240-y80-e50 | QUSDT | 8 | 2 / 2 / 3 | 1 / 1 / 1 | 1 | 2026-09-26 08:51:19 – 2026-09-26 08:51:19 |
+| B | c4-w240-y90-e50 | B2USDT | 8 | 3 / 3 / 5 | 1 / 1 / 1 | 1 | 2026-09-23 09:29:01 – 2026-09-23 09:29:02 |
+| B | c4-w240-y90-e50 | QUSDT | 8 | 2 / 2 / 3 | 1 / 1 / 1 | 1 | 2026-09-26 08:51:19 – 2026-09-26 08:51:19 |
+| A | c4-w240-y80-e50 | AINUSDT | 8 | 2 / 2 / 2 | 2 / 2 / 2 | 5 | 2026-10-26 16:34:34 – 2026-11-01 21:12:23 |
+| A | c4-w240-y90-e50 | AINUSDT | 8 | 1 / 1 / 1 | 1 / 1 / 1 | 2 | 2026-10-26 16:34:34 – 2026-10-26 16:34:39 |
+
+Not done here: the by-chance count of the `L4` labels (a null that keeps the cross-part dependence is needed, section 7); the per-fill and per-coin tables were not repeated; the registered conditional step on the two earlier months is not run. A direction, not a verdict; the critic has not read this section («моё рассуждение, не вердикт»).
 
 ## Files
 
-Chronicle: result entry **L-1028** (registered counts and wording of the first result: L-1027), prereg PS-1424, amendment PS-1425.
+Chronicle: result entries **L-1028** (registered counts and wording of the first result: L-1027) and the A3 result entry (below, card), prereg PS-1424, amendment PS-1425 (A1), PS-1426 (A2, superseded, never computed), PS-1427 (A3).
 
-`run/` (this directory): `labels.csv` (94 cells, registered tiers and labels), `r4.csv`, `r4-by-part.csv` (R4 reading: `L4`, the support words, z16 on R1 / R4, the bars), `by-part.csv` (cell × part: `m_p`, the bars, drawdowns, unmatched), `cells.csv`, `curves.md` (titration per concept), `chance.csv`, `split.csv`, `r3.csv`, `labels.md`, `by-coin-A/B.csv`, `coin-classes-A/B.csv`, `overlap-A/B.csv`, `spearman-A/B.csv`, `common-A/B.csv`, `e1-A/B.txt`, `wall-A/B.txt`; `checks/` (`e2` – `e5`, `e7`, `perfill`, `r3short`, `labels-dec*.csv`, `wall.txt`); `checks-tables.md` (the rendered check tables, the R4 tables, the list of the 63 changed labels); `readme-fragments.md` (the tables of this README, by `trend_filter_final_tables.py`); `t1-qusdt-b2usdt-by-part.csv` (refused fills per part of the two coins, from `regime-B/<part>/gate-<cell>.csv` on srv).
+`run/` (this directory): `labels.csv` (94 cells, registered tiers and labels), `r4.csv`, `r4-by-part.csv` (R4 reading: `L4`, the support words, z16 on R1 / R4, the bars), `by-part.csv` (cell × part: `m_p`, the bars, drawdowns, unmatched), `cells.csv`, `curves.md` (titration per concept), `chance.csv`, `split.csv`, `r3.csv`, `labels.md`, `by-coin-A/B.csv`, `coin-classes-A/B.csv`, `overlap-A/B.csv`, `spearman-A/B.csv`, `common-A/B.csv`, `e1-A/B.txt`, `wall-A/B.txt`; `checks/` (`e2` – `e5`, `e7`, `perfill`, `r3short`, `labels-dec*.csv`, `wall.txt`); `checks-tables.md` (the rendered check tables, the R4 tables, the list of the 63 changed labels); `readme-fragments.md` (the tables of this README, by `trend_filter_final_tables.py`); `t1-qusdt-b2usdt-by-part.csv` (refused fills per part of the two coins, from `regime-B/<part>/gate-<cell>.csv` on srv); `a3/` (A3: `r4-pair.csv`, `r4-pair-cells.csv`, `r4-pair-bars.csv`, `r4-pair.md`, `episodes-A/B.csv`, `episodes-A/B-runs.csv`, `readme-fragments.md`, `wall.txt`; the tables by `tools/p42/tk1125/trend_filter_a3_tables.py`).
