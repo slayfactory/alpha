@@ -1,0 +1,5 @@
+gate stage: 20.72 s wall (159.80 thread seconds) for 87 cells x 57 coins x 11987 fills, 8 threads
+cells with no threshold for a coin (coins):
+degenerate cells (>= 10 % of the coins with a threshold have Q = the minimum of the fit values; coins with Q = minimum / coins with a threshold):
+coins without a k42 file (their K features are unknown): 0
+tick gate (g42): the verdict reads the prints up to t_in - LAT; coins without a g42 file (all their verdicts unknown): 0
