@@ -1,0 +1,35 @@
+1ad7f7ce9a640693ce64bd5e0877721a  /data/tk1125/exit-t1/cells.t1
+1ad7f7ce9a640693ce64bd5e0877721a  /data/tk1125/exit-t1/cells.t1
+WALL walk-A-r0-ph0 threads=8 rc=0 15.1 s
+WALL walk-A-W10s10-ph0 threads=8 rc=0 9.8 s
+WALL walk-A-r0-ph250 threads=8 rc=0 4.6 s
+WALL walk-A-W10s10-ph250 threads=8 rc=0 8.3 s
+WALL walk-A-r0-ph500 threads=8 rc=0 8.3 s
+WALL walk-A-W10s10-ph500 threads=8 rc=0 5.5 s
+WALL walk-A-r0-ph750 threads=8 rc=0 7.1 s
+WALL walk-A-W10s10-ph750 threads=8 rc=0 6.8 s
+WALL walk-B-r0-ph0 threads=8 rc=0 6.1 s
+WALL walk-B-W10s10-ph0 threads=8 rc=0 5.0 s
+WALL walk-B-r0-ph250 threads=8 rc=0 6.8 s
+WALL walk-B-W10s10-ph250 threads=8 rc=0 5.2 s
+WALL walk-B-r0-ph500 threads=8 rc=0 6.2 s
+WALL walk-B-W10s10-ph500 threads=8 rc=0 5.0 s
+WALL walk-B-r0-ph750 threads=8 rc=0 4.9 s
+WALL walk-B-W10s10-ph750 threads=8 rc=0 8.0 s
+WALL equity-A-r0-ph0 threads=8 rc=0 0.2 s
+WALL equity-A-W10s10-ph0 threads=8 rc=0 0.2 s
+WALL equity-A-r0-ph250 threads=8 rc=0 0.2 s
+WALL equity-A-W10s10-ph250 threads=8 rc=0 0.2 s
+WALL equity-A-r0-ph500 threads=8 rc=0 0.1 s
+WALL equity-A-W10s10-ph500 threads=8 rc=0 0.2 s
+WALL equity-A-r0-ph750 threads=8 rc=0 0.2 s
+WALL equity-A-W10s10-ph750 threads=8 rc=0 0.2 s
+WALL equity-B-r0-ph0 threads=8 rc=0 0.1 s
+WALL equity-B-W10s10-ph0 threads=8 rc=0 0.1 s
+WALL equity-B-r0-ph250 threads=8 rc=0 0.2 s
+WALL equity-B-W10s10-ph250 threads=8 rc=0 0.2 s
+WALL equity-B-r0-ph500 threads=8 rc=0 0.1 s
+WALL equity-B-W10s10-ph500 threads=8 rc=0 0.2 s
+WALL equity-B-r0-ph750 threads=8 rc=0 0.2 s
+WALL equity-B-W10s10-ph750 threads=8 rc=0 0.1 s
+WALL exitt1 threads=8 rc=0 143.4 s
