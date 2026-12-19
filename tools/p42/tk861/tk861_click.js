@@ -13,7 +13,7 @@ const BSUM = ['Сделок', 'P&L, $', '% маржи', 'Шарп', 'Винре�
 
 async function check(p, dir, name, lev, re) {      // the active base-like tab against its index.json at leverage lev
   const idx = await p.evaluate(u => fetch(u + '/index.json', {cache: 'no-cache'}).then(r => r.json()), dir);
-  const tab = (await p.textContent('#tr-per [data-state="active"]')).trim();
+  const tab = (await p.$eval('#tr-strategy', s => s.selectedOptions[0].textContent)).trim();
   ok(re.test(tab) && tab.endsWith('· ' + idx.trades.length), `${name}: tab label «${tab}»`);
   ok((idx.lev || 3) === lev, `${name}: index lev ${idx.lev || '(page) 3'}`);
   const sub = await p.textContent('#tr-sub');
@@ -63,8 +63,8 @@ async function openRow(p, name, n, lev) {
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(process.argv[2] + '#trades', {waitUntil: 'networkidle'});
   await p.waitForSelector('[data-trt] tbody tr', {timeout: 30000});
-  ok((await p.getAttribute('#tr-per [data-state="active"]', 'data-per')) === 'b25', 'default tab = b25');
-  const tabs = await p.$$eval('#tr-per [data-per]', e => e.map(x => x.dataset.per));
+  ok((await p.$eval('#tr-strategy', s => s.value)) === 'b25', 'default tab = b25');
+  const tabs = await p.$$eval('#tr-strategy option', e => e.map(x => x.value));
   ok(JSON.stringify(tabs) === JSON.stringify(['b25', 'base', 'd30', 'q3']), 'tabs: ' + tabs.join(' | '));
   const A = await check(p, 'data/trades-b25', 'b25', 5, /^База 2,5 % · плечо 5 · 01\.01–\d\d\.\d\d · \d+$/);
   const x0 = await p.$$eval('[data-trt] thead th', ths => ths.map(t => Math.round(t.getBoundingClientRect().x)));
@@ -89,15 +89,15 @@ async function openRow(p, name, n, lev) {
   }
   console.log(`b25 live rows: ${live.length}`);
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="base"]');
-  await p.waitForFunction(() => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === 'base' && document.querySelectorAll('[data-trt] tbody tr[data-i]').length > 0 && document.querySelector('[data-trs][data-base]'), null, {timeout: 20000});
+  await p.selectOption('#tr-strategy', 'base');
+  await p.waitForFunction(() => document.querySelector('#tr-strategy')?.value === 'base' && document.querySelectorAll('[data-trt] tbody tr[data-i]').length > 0 && document.querySelector('[data-trs][data-base]'), null, {timeout: 20000});
   await check(p, 'data/trades-base', 'base 4 %', 3, /^База \(бот\) · 01\.01–\d\d\.\d\d · \d+$/);
   await openRow(p, 'base 4 %', 3, 3);
   await p.waitForTimeout(800);
   await p.screenshot({path: process.argv[3] + '-base.png'});
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="d30"]');
-  await p.waitForFunction(() => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === 'd30' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
+  await p.selectOption('#tr-strategy', 'd30');
+  await p.waitForFunction(() => document.querySelector('#tr-strategy')?.value === 'd30' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
   const h2 = await p.$$eval('[data-trt] thead th', ths => ths.map(t => t.innerText.replace(/ [↑↓]$/, '')));
   ok(JSON.stringify(h2.slice(0, 7)) === JSON.stringify(PRE) && !h2.includes('МПП'), 'old run 25.09–24.11: pre-branch columns');
   ok((await p.textContent('#tr-sub')).includes('позиция 1 500 $'), 'old run: lev 3 subtitle');
@@ -105,8 +105,8 @@ async function openRow(p, name, n, lev) {
   await p.waitForSelector('#tr-detail canvas', {timeout: 20000});
   ok(await p.$eval('#tr-detail [data-f="fills"]', e => e.dataset.ok) === '1', 'old run row opens, fills = P&L at lev 3');
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="b25"]');
-  await p.waitForFunction(() => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === 'b25' && document.querySelector('[data-trs][data-base]'), null, {timeout: 20000});
+  await p.selectOption('#tr-strategy', 'b25');
+  await p.waitForFunction(() => document.querySelector('#tr-strategy')?.value === 'b25' && document.querySelector('[data-trs][data-base]'), null, {timeout: 20000});
   const sm2 = await p.$eval('[data-trs] tbody tr [data-f="sum"]', e => e.innerText);
   ok(sm2 === A.sm.sum, `back to b25: Σ ${sm2} again at lev 5`);
   // «Бот»

@@ -52,14 +52,26 @@ CTR_Q = 32                       # the centre is stored in 1/32 of the minute-ba
 BAND_Q = 1024                    # the band arrays are integers in units of tick / 1024 (the unit of a rung times a multiple up to 80 stays inside 0.1 tick)
 BAND_BACK = 700                  # a reaction fill's rung level is looked for on the seconds [fill - 700 s, fill] (the touch is up to 600 s earlier)
 HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23", "a9"}   # layer builders that wrote `how` = 0 (maker exit) / 3 (any other) from the fee fit, not the kernel's code
+# TK-1125 (В-340): the layers read from the stored rows of the Rust walker (`alpha-wick equity` writes fills-<cell>.tsv and equity.json per run group): layer -> month, shown cell, the cell drawn beside it, the run group
+WALK = {"ca": dict(month="A", cell="ctrl-live", run="A-size"), "cb": dict(month="B", cell="ctrl-live", run="B"), "d4": dict(month="A", cell="D4", run="A-coin"), "b1": dict(month="A", cell="B1", run="A-coin"),
+        "rwb": dict(month="A", cell="stk-rgk0.25-offw-rwB", run="A-size")}
+WALK_HOST = "stk-rgk0.25-offw"
+WALK_PART = "r0-ph0"
+WALK_MONTH = {"A": dict(lo="2026-10-14", hi="2026-11-13", period="входы 14.10.2026 00:00 UTC – 13.11.2026 23:59 UTC"), "B": dict(lo="2026-09-14", hi="2026-10-13", period="входы 14.09.2026 00:00 UTC – 13.10.2026 23:59 UTC")}
+WALK_KIND = {0: "maker at the target", 1: "taker at arming", 3: "window-end forced taker", 8: "hard stop taker", 9: "hard stop taker", 17: "hard stop taker", 19: "hard stop taker", 20: "hard stop taker"}   # `how` of the walker's rows
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
 EVENT_LAYERS = {"r1"}               # layers on event clocks: no 1-s grid, the page gets the centre at every print and the placements of the ladder (wick_r1_page.py)
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
+EP_COLS = ["ep", "sym", "lg", "open_ms", "close_ms", "nf", "maxsz", "avg_in", "avg_out", "pnl", "kind", "n_forced", "n_stop", "fills"]   # the episodes of a walker layer (В-341): one row per position from net flat to net flat, read from `episodes-<cell>.tsv` of `alpha-wick equity`
 COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", "kind", "pnl", "cluster", "f", "c_t0", "c_n", "be_px", "be", "mfe", "mae", "live", "lots", "lg"]
 
 # layer id -> (run label of the tab, tab text, one-line description for the header of the tab)
 LAYERS = {
-    "base": ("wk-base", "Фитили · база", "База: top-20, вооружено 24 ч, выдержка 600 с"),
+    "ca": ("wk-ca", "Фитили · ctrl-live · месяц A", "ctrl-live, месяц A (входы 14.10 – 13.11.2026), часть r0-ph0: ступени базы лимитами, выход лимитом по живому центру, без стопа; позиция, что не вышла к концу окна + 660 с, закрывается тейкером («принудительное закрытие»)"),
+    "cb": ("wk-cb", "Фитили · ctrl-live · месяц B", "ctrl-live, месяц B (входы 14.09 – 13.10.2026), часть r0-ph0: те же правила, что в месяце A; позиция, что не вышла к концу окна + 660 с, закрывается тейкером («принудительное закрытие»)"),
+    "d4": ("wk-d4", "Фитили · D4 · пауза 24 ч после дня −4 R · месяц A", "D4 на хосте S (stk-rgk0.25-offw): когда сумма закрытых стопок монеты за день (UTC) дошла до −4 R (1 R = 1 % капитала монеты), монета не торгует 24 ч; месяц A, часть r0-ph0"),
+    "b1": ("wk-b1", "Фитили · B1 · стоп-лист −3 R · месяц A", "B1 на хосте S (stk-rgk0.25-offw): когда сумма закрытых стопок монеты с начала месяца дошла до −3 R, монета до конца месяца не торгует; месяц A, часть r0-ph0"),
+    "rwb": ("wk-rwb", "Фитили · stk-rwB · веса ступеней · месяц A", "stk-rwB на хосте S (stk-rgk0.25-offw): размер заявки по ступени w = 1 + a (1 − 2 j / 9), a = −0,5, глубокие ступени тяжелее (0,5 … 1,5 × 500 $, сумма весов лесенки прежняя); месяц A, часть r0-ph0"),
     "v1": ("wk-v1", "Фитили · v1 · выход 600 с", "v1: живая лесенка A (40 / 55 / 80 σ от живого центра), вооружено при диапазоне за 1 с ≥ 1,5 σ, выход тейкером через 600 с"),
     "v2a": ("wk-v2a", "Фитили · v2 · цель a", "v2, правило a: те же входы, выход лимитом по живому центру Калмана, без тайм-аута"),
     "v2c2": ("wk-v2c2", "Фитили · v2 · затухание c2", "v2, правило c2: выход по живому центру, но тейкером, когда всплеск затух"),
@@ -101,6 +113,7 @@ KIND = {
     "fade exit taker": ("fade", "тейкер: всплеск затух", "затухание всплеска (тейкер)", "market"),
     "return-reaction cut taker": ("rcut", "тейкер: реакция на возврат", "реакция на возврат (тейкер)", "market"),
     "stall / trail cut taker": ("scut", "тейкер: застой или трейл", "застой или трейл (тейкер)", "market"),
+    "window-end forced taker": ("forced", "принудительное закрытие: конец окна + 660 с, тейкер", "принудительное закрытие (тейкер)", "market"),
     "maker at the pulled target": ("pull", "лимит на ближайшем отскоке", "take1", "limit"),
 }
 
@@ -356,6 +369,8 @@ def band_spec_of(layer, spec):
     """The rung family of a layer: kind sg (centre -/+ m x sigma), V (the 10-s extreme -/+ j x V10), E (centre -/+ m x the excursion of the 60-s extreme), the multiples, the gate of the setting, the floor mode."""
     if layer == "base":
         return dict(kind="sg", mult=None, gate=None, floor="none", dfloor=0.0)
+    if layer in WALK:                                                    # no rung band: the walker's fills carry the level and the centre, not the per-second rungs of an armed selector
+        return dict(kind="none", mult=None, gate=None, floor="none", dfloor=0.0)
     rg = spec["rungs"]
     if layer in EVENT_LAYERS:
         return dict(kind="P", mult=[float(m) for m in rg["mult"]], gate=spec["gate"], floor="coin", dfloor=0.0)
@@ -555,7 +570,7 @@ def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, n
         if ctr is not None:
             pk["ctr"] = ctr
             ctx = (wctx or {}).get(int(f["D"]))
-            if ctx is not None and bspecs is not None:
+            if ctx is not None and bspecs is not None and bspecs[f["layer"]]["kind"] != "none":
                 bd, act_full = build_band(f["layer"], bspecs[f["layer"]], grid, ctx, f["D"], s_lo, s_hi, ctr, f)
                 pk["bd"] = bd
                 n_band = int(sum(bd["a"][1::2]))
@@ -644,6 +659,8 @@ def coin_job(job):
 def load_layer(layer, run_root, base_fills):
     """-> (DataFrame of fills of the layer in the vocabulary coin, sd, rung, price_in, price_out, t_in_ms, t_out_ms, usd, exit_kind, centre; the spec of its per-coin reconcile)."""
     import pandas as pd
+    if layer in WALK:
+        return load_walk(layer, base_fills)
     import wick_page_runs as runs
     specs = runs.load_specs()
     if layer == "base":
@@ -660,10 +677,71 @@ def load_layer(layer, run_root, base_fills):
     return F.reset_index(drop=True), spec
 
 
+def load_walk(layer, eq_dir):
+    """The fills of a walker layer: `<eq_dir>/<run group>/fills-<cell>.tsv` (written by `alpha-wick equity --fills-part r0-ph0`) -> the same vocabulary as a run's fills; the spec carries the equity file the per-coin $ are reconciled with."""
+    import pandas as pd
+    w = WALK[layer]
+    d = os.path.join(eq_dir, w["run"])
+    T = pd.read_csv(os.path.join(d, f"fills-{w['cell']}.tsv"), sep="\t", float_precision="round_trip")
+    bad = sorted({int(h) for h in T["how"]} - set(WALK_KIND))
+    if bad:
+        raise SystemExit(f"{layer}: exit codes without a kind: {bad}")
+    F = pd.DataFrame(dict(coin=T["sym"], sd=T["sd"], rung=T["rung"], price_in=T["p_in"], price_out=T["p_out"], t_in_ms=T["t_in"].astype(float), t_out_ms=T["t_out"].astype(float), usd=T["usd"],
+                          exit_kind=[WALK_KIND[int(h)] for h in T["how"]], centre=T["centre"], vid=0, mult=T["rungm"], level=T["level"], window_ms=T["D"], pos=POS * T["mult"], how=T["how"].astype(int), ep=T["ep"].astype(int)))
+    return F.reset_index(drop=True), dict(dir=d, recon=dict(file="equity.json", col=f"{w['cell']} / {WALK_PART}"), walk=layer)
+
+
+def reconcile_walk(spec, F, eq_dir):
+    """The per-coin $ of the rows against the final equity $ of `alpha-wick equity` (the same run, the same part) -> (ok, rows [(coin, page $, stored $)], worst abs diff)."""
+    w = WALK[spec["walk"]]
+    doc = json.load(open(os.path.join(spec["dir"], "equity.json"), encoding="utf-8"))
+    part = next(p for p in doc["parts"] if p["label"] == WALK_PART)
+    stored = {c["sym"]: float(c.get("usd", 0.0)) for c in part["cells"][w["cell"]]["coins"] if c.get("n", 0) > 0}
+    page = F.groupby("coin")["usd"].sum().to_dict()
+    rows = [(c, page.get(c, 0.0), stored.get(c, 0.0)) for c in sorted(set(page) | set(stored))]
+    worst = max([abs(a - b) for _c, a, b in rows] or [0.0])
+    return worst < 0.005, rows, worst
+
+
+def reconcile_layer(layer, spec, run_root, F):
+    if layer in WALK:
+        return reconcile_walk(spec, F, run_root)
+    import wick_page_runs as runs
+    return runs.reconcile(spec, run_root, F)
+
+
+def walk_episodes(layer, eq_dir, F):
+    """В-341: the episodes of a layer as `alpha-wick equity` wrote them (`episodes-<cell>.tsv`: the grouping is Rust, nothing is grouped here) + the page's fill numbers of each episode; the $ of the episodes are checked against the fills."""
+    import pandas as pd
+    w = WALK[layer]
+    E = pd.read_csv(os.path.join(eq_dir, w["run"], f"episodes-{w['cell']}.tsv"), sep="\t", float_precision="round_trip")
+    by_ep = {}
+    for r in F.itertuples():
+        by_ep.setdefault(int(r.ep), []).append(int(r.i))
+    if set(by_ep) != set(int(e) for e in E["ep"]) or sum(len(v) for v in by_ep.values()) != int(E["n_fills"].sum()):
+        raise SystemExit(f"{layer}: the episodes file and the fills file disagree")
+    if abs(float(E["usd"].sum()) - float(F["usd"].sum())) > 0.005:
+        raise SystemExit(f"{layer}: the episodes' $ differ from the fills' $")
+    rows = []
+    for e in E.itertuples():
+        kind = KIND[WALK_KIND[int(e.how)]][0]
+        rows.append([int(e.ep), e.sym, 1 if e.sd > 0 else 0, int(e.t_open), int(e.t_close), int(e.n_fills), round(float(e.max_size), 2), float(e.avg_in), float(e.avg_out), float(e.usd), kind, int(e.n_forced), int(e.n_stop), by_ep[int(e.ep)]])
+    return rows
+
+
+def walk_equity_doc(layer, eq_dir):
+    """The equity.json of a layer's trades directory: the shown cell and the host (S), every part of the group, copied from `alpha-wick equity` (nothing is computed here)."""
+    w = WALK[layer]
+    doc = json.load(open(os.path.join(eq_dir, w["run"], "equity.json"), encoding="utf-8"))
+    keep = [w["cell"]] + ([WALK_HOST] if w["cell"] != WALK_HOST else [])
+    parts = [dict(label=p["label"], base=p["base"], cells={c: p["cells"][c] for c in keep}) for p in doc["parts"]]
+    return dict(v=doc["v"], month=w["month"], cell=w["cell"], beside=WALK_HOST, pos_usd=doc["pos_usd"], ms0=doc["ms0"], ms1=doc["ms1"], defs=doc["defs"], shown=WALK_PART, parts=parts)
+
+
 def fix_kinds(layer, F):
     """The layers whose builder wrote `how` from the fee fit (0 = maker exit, 3 = anything else) call every reaction fill «end of tape». The stored $ tells the exit: a taker entry (3.5 bps, vid >= 2) + a maker exit at the live centre
     (1.4) costs 4.9 bps = `maker at the target`; 7.0 bps = a taker exit of a rule the layer did not store. -> (F, rows read as maker exit, rows kept as taker exit)."""
-    if layer not in HOW_DERIVED:
+    if layer not in HOW_DERIVED or layer in WALK:
         return F, 0, 0
     m = F["exit_kind"] == "end of tape"
     if not m.any():
@@ -718,7 +796,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--page", default="/data/pages/ml")
     ap.add_argument("--layers", default=",".join(LAYERS))
-    ap.add_argument("--base-fills", default="/data/tk1125/levers/rep/casebook-fills.csv")
+    ap.add_argument("--base-fills", default="/data/tk1125/equity/out", help="the directory of `alpha-wick equity` outputs of the walker layers (<run group>/equity.json, fills-<cell>.tsv)")
     ap.add_argument("--run-root", default="/data/tk1125/wick-layers/src")
     ap.add_argument("--stage", default="/data/tk1125/wick-trades/stage")
     ap.add_argument("--attrs", default="/data/tk1125/coin-fit/s1/attrs.npz", help="the wick attributes (the coin's own floor)")
@@ -744,7 +822,7 @@ def main():
         if n_mk or n_tk:
             print(f"  {L}: {n_mk + n_tk} fills read as «end of tape» by the layer builder: {n_mk} maker exit after a taker entry, {n_tk} taker exit of a rule not stored", flush=True)
         relab[L] = (n_mk, n_tk)
-        ok, rows, worst = runs.reconcile(spec, a.run_root, F)
+        ok, rows, worst = reconcile_layer(L, spec, a.base_fills if L in WALK else a.run_root, F)
         print(f"{L}: {len(F)} fills, Σ ${F['usd'].sum():.2f}, {len(rows)} coins, reconcile {spec['recon']['col']}: max |page $ - csv $| = {worst:.9f}", flush=True)
         if not ok and not a.limit:
             for c_, pg_, cs_ in rows:
@@ -761,7 +839,7 @@ def main():
     specs = runs.load_specs()
     bspecs = {L: band_spec_of(L, specs.get(L)) for L in layers}
     needs = {"G"} | {"V10" for b in bspecs.values() if b["kind"] == "V"} | {"E60" for b in bspecs.values() if b["kind"] == "E"} | {"trig" for b in bspecs.values() if b["gate"] and b["gate"].get("kind") == "trig"}
-    ctx_all = load_ctx(a, {(r.coin, int(r.window_ms)) for F in fills.values() for r in F.itertuples()})
+    ctx_all = load_ctx(a, {(r.coin, int(r.window_ms)) for L_, F in fills.items() if L_ not in WALK for r in F.itertuples()})
     print(f"band context: {len(ctx_all)} windows (tick, end, selector intervals, floor)", flush=True)
     by_coin, wctx = {}, {}
     for L, F in fills.items():
@@ -769,7 +847,7 @@ def main():
             by_coin.setdefault(r.coin, []).append(dict(layer=L, i=int(r.i), sym=r.coin, sd=float(r.sd), pin=float(r.price_in), pout=float(r.price_out), t_in=float(r.t_in_ms), t_out=float(r.t_out_ms),
                                                        usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms),
                                                        vid=int(r.vid), mult=float(r.mult), level=float(r.level), lad=[float(getattr(r, f"r{q}")) for q in range(5)] if L == "base" else None))
-            cx = ctx_all.get((r.coin, int(r.window_ms)))
+            cx = ctx_all.get((r.coin, int(r.window_ms))) if L not in WALK else None
             if cx is not None:
                 wctx.setdefault(r.coin, {})[int(r.window_ms)] = cx
     run_id = time.strftime("%Y%m%d-%H%M%S")
@@ -807,11 +885,11 @@ def main():
             code, lab, _role, _t = KIND[r.exit_kind]
             kinds_used[code] = lab
             rows.append([int(r.i), PER, r.coin, int(r.t_in_ms), int(r.t_out_ms), float(r.price_in), float(r.price_out), float(r.centre), code, float(r.usd), 0, [], ex["c_t0"], ex["c_n"], ex["be_px"], ex["be"],
-                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]])
+                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]] + ([int(r.ep)] if L in WALK else []))
         page_by_coin = {}
         for x in rows:
             page_by_coin[x[2]] = page_by_coin.get(x[2], 0.0) + x[9]
-        ok2, _rr, worst2 = runs.reconcile(spec_of[L], a.run_root, pd.DataFrame(dict(coin=list(page_by_coin), usd=list(page_by_coin.values())))) if not a.limit else (True, [], 0.0)
+        ok2, _rr, worst2 = reconcile_layer(L, spec_of[L], a.base_fills if L in WALK else a.run_root, pd.DataFrame(dict(coin=list(page_by_coin), usd=list(page_by_coin.values())))) if not a.limit else (True, [], 0.0)
         if not ok2:
             print(f"FAIL {L}: the rows of the index do not reconcile with the csv (max {worst2:.9f}): nothing moved to the page", flush=True)
             sys.exit(3)
@@ -832,9 +910,16 @@ def main():
                                    centre_at_placement_equals_stored_page=sum(x["cen_page"] for x in evs), level_equals_stored_exact=sum(x["lvl_exact"] for x in evs), level_equals_stored_page=sum(x["lvl_page"] for x in evs),
                                    level_within_1_tick_page=sum(x["lvl_near"] for x in evs), entry_print_in_tape=sum(x["ent_print"] for x in evs), knots_total=sum(x["n_knots"] for x in evs), knots_max=max([x["n_knots"] for x in evs] or [0]),
                                    placements_total=sum(x["n_pl"] for x in evs))
-        idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo="2026-09-14", hi="2026-11-13", live_hi=None, live_ms=None, note=note,
-                   sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS, trades=rows, margin=500, lev=1,
-                   layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC"), checks=checks)
+        mo = WALK_MONTH[WALK[L]["month"]] if L in WALK else dict(lo="2026-09-14", hi="2026-11-13", period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC")
+        idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo=mo["lo"], hi=mo["hi"], live_hi=None, live_ms=None, note=note,
+                   sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS + (["ep"] if L in WALK else []), trades=rows, margin=500, lev=1,
+                   layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period=mo["period"]), checks=checks)
+        if L in WALK:                                                          # per-coin equity and table: `equity.json` beside index.json (the app asks for it only when `eq` is set)
+            idx["episodes"] = dict(cols=EP_COLS, rows=walk_episodes(L, a.base_fills, F))
+            eq = walk_equity_doc(L, a.base_fills)
+            idx["eq"] = dict(file="equity.json", cell=eq["cell"], beside=eq["beside"], part=eq["shown"], month=eq["month"])
+            with open(os.path.join(stage, label, "trades", "equity.json"), "w", encoding="utf-8") as fh:
+                json.dump(eq, fh, ensure_ascii=False, separators=(",", ":"))
         d = os.path.join(stage, label, "trades")
         with open(os.path.join(d, "index.json"), "w", encoding="utf-8") as fh:
             json.dump(idx, fh, ensure_ascii=False, separators=(",", ":"))

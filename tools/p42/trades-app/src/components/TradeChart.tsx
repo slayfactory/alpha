@@ -104,7 +104,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
     const lc = lineColors(dark);
     const lines = [      // порядок = chartRef.lines
       candles.createPriceLine({price: x.lvl, color: p.mfg, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: 'уровень'}),
-      candles.createPriceLine({price: x.entry_px, color: lc.entry, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'вход'}),
+      candles.createPriceLine({price: x.entry_px, color: lc.entry, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: (x as any).nf > 1 ? 'вход (ср.)' : 'вход'}),
       candles.createPriceLine({price: x.exit_px, color: lc.exit, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'выход (ср.)'}),
       candles.createPriceLine({price: beOf(x), color: lc.be, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: 'безубыток'}),
     ];

@@ -33,7 +33,7 @@ const ddmm = ms => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('
   const lab = rs => `${ddmm(Math.min(...rs.map(x => x.entry_ms)))}–${ddmm(Math.max(...rs.map(x => x.entry_ms)))} · ${rs.length}`;
   const view = async () => pg.evaluate(() => ({
     hash: location.hash,
-    per: [...document.querySelectorAll('#tr-per button')].map(b => ({k: b.dataset.per, sel: b.getAttribute('aria-selected') === 'true', t: b.textContent})),
+    per: [...document.querySelectorAll('#tr-strategy option')].map(b => ({k: b.value, sel: b.selected, t: b.textContent})),
     n: +(document.querySelector('[data-f="flt-sum"]') || {dataset: {}}).dataset.n, sum: +(document.querySelector('[data-f="flt-sum"]') || {dataset: {}}).dataset.sum,
     sumTxt: (document.querySelector('[data-f="flt-sum"]') || {}).textContent,
     rows: [...document.querySelectorAll('[data-trt] tbody tr[data-i]')].map(r => ({i: +r.dataset.i, rv: r.dataset.rv === '1', t: (r.querySelector('[data-f="rv"]') || {}).textContent || ''})),
@@ -52,7 +52,7 @@ const ddmm = ms => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('
   // q3
   await pg.goto(base + '#trades/q3/0', {waitUntil: 'networkidle'});
   await pg.waitForSelector('[data-trt] tbody tr[data-rv]', {timeout: 30000});
-  await pg.waitForFunction(() => [...document.querySelectorAll('#tr-per button')].every(b => /·/.test(b.textContent)), null, {timeout: 15000});
+  await pg.waitForFunction(() => true, null, {timeout: 15000});
   let v = await view();
   ok('две вкладки периода, q3 выбран', JSON.stringify(v.per.map(p => [p.k, p.sel])) === JSON.stringify([['d30', false], ['q3', true]]), v.per);
   ok('подписи вкладок: даты · число', v.per[0].t === lab(D) && v.per[1].t === lab(Q), {page: v.per.map(p => p.t), want: [lab(D), lab(Q)]});
@@ -106,7 +106,7 @@ const ddmm = ms => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('
   ok('текст над графиком', above === true, above);
   await pg.screenshot({path: `${out}/q${W}-open.png`, fullPage: false});
   // d30
-  await pg.click('#tr-per button[data-per="d30"]');
+  await pg.selectOption('#tr-strategy', 'd30');
   await pg.waitForFunction(() => location.hash === '#trades/d30/0' && document.querySelectorAll('[data-trt] tbody tr[data-i]').length > 0 && !document.querySelector('[data-trt] tbody tr[data-rv]'), null, {timeout: 20000});
   v = await view();
   const dAll = D.reduce((z, x) => z + x.pnl * SC, 0);
@@ -117,7 +117,7 @@ const ddmm = ms => new Date(ms + 4 * 3600000).toISOString().slice(5, 10).split('
   const dp = D.filter(x => x.pnl >= 0);
   ok('d30: фильтр «+»', v.n === dp.length && v.rows.length === dp.length && near(v.sum, dp.reduce((z, x) => z + x.pnl * SC, 0)), {n: v.n, want: dp.length});
   ok('d30: класса нет', !(await pg.$('select[data-flt="c"]')));
-  await pg.click('#tr-per button[data-per="q3"]');
+  await pg.selectOption('#tr-strategy', 'q3');
   await pg.waitForSelector('[data-trt] tbody tr[data-rv]', {timeout: 20000});
   v = await view();
   ok('назад на q3: фильтры сброшены, 135', v.n === 135 && v.rows.length === 135 && v.hash === '#trades/q3/0', {n: v.n, hash: v.hash});

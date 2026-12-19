@@ -64,16 +64,16 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
   // ── тема: по умолчанию, переключатель, запоминание
   {
     const {ctx, page} = await newPage();
-    await page.goto(base + '#trades/main/0'); await page.waitForSelector('#tr-per button', {timeout: 20000});
+    await page.goto(base + '#trades/main/0'); await page.waitForSelector('#tr-strategy', {timeout: 20000});
     const st = () => page.evaluate(() => ({dark: document.documentElement.classList.contains('dark'), ls: localStorage.getItem('p42-theme'), bg: getComputedStyle(document.body).backgroundColor, vis: getComputedStyle(document.getElementById('theme-toggle')).display}));
     let s = await st();
     ok(s.dark && s.bg === THEME_BG.dark && s.ls === null, 'по умолчанию тёмная: ' + JSON.stringify(s));
     await page.click('#theme-toggle'); rep.clicks++;
     s = await st(); ok(!s.dark && s.ls === 'light' && s.bg === THEME_BG.light, 'после переключателя светлая и запомнена: ' + JSON.stringify(s));
-    await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+    await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
     s = await st(); ok(!s.dark && s.ls === 'light' && s.bg === THEME_BG.light, 'светлая после перезагрузки: ' + JSON.stringify(s));
     await page.click('#theme-toggle'); rep.clicks++;
-    await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+    await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
     s = await st(); ok(s.dark && s.ls === 'dark' && s.bg === THEME_BG.dark, 'тёмная после перезагрузки: ' + JSON.stringify(s));
     // «Эквити» и «Признаки» темнеют: SVG берёт цвета из переменных (var(--grid) разрешается в цвет темы)
     await page.goto(base + '#equity/short/-/san'); await page.waitForSelector('#eq-view', {timeout: 20000});
@@ -95,7 +95,7 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
   }
 
   const probe = await newPage();
-  await probe.page.goto(base + '#trades/main/0'); await probe.page.waitForSelector('#tr-per button', {timeout: 20000});
+  await probe.page.goto(base + '#trades/main/0'); await probe.page.waitForSelector('#tr-strategy', {timeout: 20000});
   const idx = await jsonAt(probe.page, 'data/trades/index.json');
   await probe.ctx.close();
   const T = idx.trades.map(a => Object.fromEntries(idx.cols.map((c, k) => [c, a[k]]))).filter(r => ['FJ', 'SEL'].includes(r.per));
@@ -111,14 +111,14 @@ const close = (a, b, eps) => Math.abs(a - b) <= eps;
   for (const theme of ['dark', 'light']) {
     const {ctx, page} = await newPage();
     await page.goto(base + '#trades/main/0'); await page.evaluate(t => localStorage.setItem('p42-theme', t), theme);
-    await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+    await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
     const dm = await page.evaluate(() => ({bg: getComputedStyle(document.body).backgroundColor, card: getComputedStyle(document.querySelector('#trades-root .shadow-sm')).backgroundColor, over: document.documentElement.scrollWidth - document.documentElement.clientWidth}));
     eq([dm.bg, dm.card], [THEME_BG[theme], THEME_CARD[theme]], `${theme}: фон страницы и карточки «Сделок»`);
     ok(dm.over <= 1, `${theme}: перелив вправо ${dm.over}`);
     const f0 = `${out}/tk742-${W}-${theme}-summary.png`; await page.screenshot({path: f0}); rep.shots.push(f0);
     let firstShot = true;
     for (const x of pick) {
-      await page.goto(base + `#trades/main/0`); await page.waitForSelector('#tr-per button');
+      await page.goto(base + `#trades/main/0`); await page.waitForSelector('#tr-strategy');
       await page.click(`table[data-trt] tbody tr[data-i="${x.i}"]`); rep.clicks++;
       await page.waitForSelector('#tr-detail [data-chart="trade"][data-ready="1"]', {timeout: 20000});
       const raw = await jsonAt(page, `data/trades/${x.i}.json`);
