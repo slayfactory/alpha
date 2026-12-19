@@ -1,0 +1,7 @@
+cells 48 (parts 16, margins [0, 5, 10]); touched positions 10460; positions with a carried R1′ leg 10460; of them read on the raw tape 10460
+the stock draws rebuilt: max |mean − stored r1p_mean| over the cells 0.0000 `$` (the stored table is rounded to 4 decimals); max |draw (rebuilt tables) − draw (stock r1p_draw)| 0.000000 `$`
+carried positions with no raw print after t_close (cache table kept): 0; items with a missing day file inside the span: 313
+reproduction of the stored cache z / bar: max |z − stored z| 0.0000, max |bar − stored bar| 0.0000
+m = 0: choices above the bar (of 8): cache 2; T1 on the tape against the cache R1′ 0; T1 on the tape against the R1′ on the tape (own bar) 0, with both months positive 0, below the low bar 0; label V0 (the registered rule on the last column)
+m = 5: choices above the bar (of 8): cache 2; T1 on the tape against the cache R1′ 0; T1 on the tape against the R1′ on the tape (own bar) 0, with both months positive 0, below the low bar 0; label V0 (the registered rule on the last column)
+m = 10: choices above the bar (of 8): cache 2; T1 on the tape against the cache R1′ 0; T1 on the tape against the R1′ on the tape (own bar) 0, with both months positive 0, below the low bar 0; label V0 (the registered rule on the last column)

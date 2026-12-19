@@ -201,7 +201,7 @@ impl TapeRow {
 }
 
 /// The raw tape of one coin over `[a, b)`: prints in time order and the epoch days whose file is missing or unreadable.
-fn read_span(root: &Path, sym: &str, a: i64, b: i64) -> (Vec<i64>, Vec<f64>, Vec<i64>) {
+pub(super) fn read_span(root: &Path, sym: &str, a: i64, b: i64) -> (Vec<i64>, Vec<f64>, Vec<i64>) {
     let (mut t, mut p, mut missing) = (Vec::new(), Vec::new(), Vec::new());
     for d in a.div_euclid(DAY_MS)..=(b - 1).div_euclid(DAY_MS) {
         let path = root.join(sym).join(format!("{sym}-{}.tk", date_of_day(d)));
@@ -220,7 +220,7 @@ fn read_span(root: &Path, sym: &str, a: i64, b: i64) -> (Vec<i64>, Vec<f64>, Vec
     (t, p, missing)
 }
 
-fn phase_of(label: &str) -> Result<i64> {
+pub(super) fn phase_of(label: &str) -> Result<i64> {
     label
         .rsplit_once("-ph")
         .and_then(|(_, v)| v.parse::<i64>().ok())

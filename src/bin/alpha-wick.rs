@@ -59,6 +59,7 @@ use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
 use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
+use alpha::wickwalk::{exitmae, exitr1p, exitworst};
 use alpha::wickwalk::{
     regimechecks, regimechoice, regimeepisodes, regimelabels, regimenull, regimer4, regimer4pair,
     regimeshift,
@@ -530,6 +531,63 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// F4 (c): the R1′ control of `exitt1` with its carried legs walked on the raw tick store, redrawn with the stored draws (`exitr1p-parts.tsv`, `exitr1p-carried.tsv`, `exitr1p-z.tsv`, `exitr1p-check.txt`)
+    Exitr1p {
+        /// `LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR`, one per part (month), as for `exitt1`
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        #[arg(long, default_value = "ctrl-live-onepos")]
+        cell: String,
+        #[arg(long, value_delimiter = ',', default_value = "0,5,10")]
+        m: Vec<i64>,
+        /// the tick store
+        #[arg(long, default_value = "/data/p42-tk599/tick-store")]
+        root: PathBuf,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// the stored `exitt1.csv` (T1's change on the cache, z, bar, R1′ mean)
+        #[arg(long)]
+        t1_csv: PathBuf,
+        /// `exittape-sums.tsv` (T1's change on the tape)
+        #[arg(long)]
+        tape_sums: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// the worst drawdown of listed carried positions in time: worst mark, minutes beyond the notional, the largest adverse move in 1 / 2 / 5 / 10 / 60 min (`exitmae.tsv`)
+    Exitmae {
+        /// `worst-positions.tsv`: month, sym, side, lots, avg_in, t_close, real_t_end
+        #[arg(long)]
+        list: PathBuf,
+        /// the tick store
+        #[arg(long, default_value = "/data/p42-tk599/tick-store")]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// the worst-mark split of the tape gain (positions beyond their notional, their coins, QUSDT) and the month tables of README 6.9 (`worst-split.tsv`, `worst-positions.tsv`, `worst-split.md`, `exitr1p-tables.md`)
+    Exitworst {
+        /// `exittape-rows.tsv`
+        #[arg(long)]
+        rows: PathBuf,
+        /// the stored `exitt1.csv`
+        #[arg(long)]
+        t1_csv: PathBuf,
+        /// the stored `exitt1-coins.tsv`
+        #[arg(long)]
+        coins: PathBuf,
+        /// the directory of the `exitr1p-*.tsv` files
+        #[arg(long)]
+        f4c: PathBuf,
+        /// `exitmae.tsv`
+        #[arg(long)]
+        mae: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// where `exitr1p-tables.md` goes
+        #[arg(long)]
+        f4c_out: PathBuf,
+    },
     /// the tables of a set of walks: money % of the same base and phase with no stop, drawdowns, share of fills stopped
     Tables {
         /// tab separated lines `label base phase_ms fills_path run_dir`
@@ -900,6 +958,43 @@ fn main() -> Result<()> {
             }
             exittape::run_exittape(&v, &cell, &m, &root, threads, &out)
         }
+        Cmd::Exitr1p {
+            parts,
+            cell,
+            m,
+            root,
+            threads,
+            t1_csv,
+            tape_sums,
+            out,
+        } => {
+            let mut v = Vec::new();
+            for p in &parts {
+                let bad = || anyhow::anyhow!("--part {p}: LABEL=FILLS:CACHE:EQUITYDIR");
+                let (label, rest) = p.split_once('=').ok_or_else(bad)?;
+                let mut it = rest.splitn(3, ':');
+                let (Some(f), Some(c), Some(e)) = (it.next(), it.next(), it.next()) else {
+                    return Err(bad());
+                };
+                v.push((
+                    label.to_string(),
+                    f.to_string(),
+                    c.to_string(),
+                    e.to_string(),
+                ));
+            }
+            exitr1p::run_exitr1p(&v, &cell, &m, &root, threads, &t1_csv, &tape_sums, &out)
+        }
+        Cmd::Exitmae { list, root, out } => exitmae::run_exitmae(&list, &root, &out),
+        Cmd::Exitworst {
+            rows,
+            t1_csv,
+            coins,
+            f4c,
+            mae,
+            out,
+            f4c_out,
+        } => exitworst::run_exitworst(&rows, &t1_csv, &coins, &f4c, &mae, &out, &f4c_out),
         Cmd::Tables {
             runs,
             out,
