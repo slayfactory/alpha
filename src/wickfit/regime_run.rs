@@ -10,15 +10,17 @@ use super::bars::{read_minutes_into, Minutes};
 use super::io::{read_fills, Fills};
 use super::natr::w0_of;
 use super::regime::{
-    cells_tsv, ext_hours, sorted_finite, spearman, threshold, verdict, Cell, Core, Feat, Kind, Res,
-    Tri, CONSTS,
+    cells_tsv, ext_hours, sorted_finite, spearman, threshold, tie_at, verdict, Cell, Core, Feat,
+    Kind, Res, Tri, CONSTS,
 };
+use super::regimeg::{feat_g, g_supported, read_g42, GRec};
+use super::regimek::{read_k42, KMin};
 use super::{DM, STEP, T0_MS};
 use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use crate::wickwalk::run::LAT;
 use anyhow::{anyhow, bail, Context, Result};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -39,6 +41,11 @@ pub struct Opts {
     /// the volatility-burst comparator R3b (names; the cells of the Y-based concepts); non-empty = R3b mode
     pub r3b: Vec<String>,
     pub m42: PathBuf,
+    /// the Kalman store of spec v6 (`<SYM>.k42`, `alpha-wickfit kstore`); needed by the cells that read the centre (K1, K2)
+    pub k42: Option<PathBuf>,
+    /// the gate-instant records of spec v7 § 3a (`<SYM>.g42`, `alpha-wickfit kstore --from-fills`): the verdict of a fill reads the TICKS up to its gate instant `t_in - LAT` (and the decision second), not the last completed
+    /// minute bar; the thresholds stay the quantiles of the bar-based features over the fit minutes
+    pub g42: Option<PathBuf>,
     pub month: Month,
     pub out: PathBuf,
     pub threads: usize,
@@ -46,6 +53,8 @@ pub struct Opts {
     pub e1: usize,
     /// the gate reads the regime at the DECISION second (`w0 + sec x 1000`, spec § 9 E5) instead of at the print; `e5.csv` counts both readings either way
     pub dec: bool,
+    /// the coins of `source-fail.txt` (spec v8 EK5 (c)): in the tick gate every PRICE verdict of these coins is unknown (kept, counted in `missing.csv`); the Kalman cells are untouched
+    pub price_unknown: std::collections::BTreeSet<String>,
 }
 
 struct Part {
@@ -103,14 +112,24 @@ struct CoinOut {
     vals: Vec<f64>,
     /// per selected cell: no threshold for this coin in this month
     nothr: Vec<bool>,
+    /// per selected cell: `(tie mass at Q, Q is the minimum of the fit values)`, the largest mass over the cell's thresholds and any-minimum; `None` without a threshold (spec v7 § 3)
+    ties: Vec<Option<(f64, bool)>>,
     spear: Vec<(usize, usize, f64)>,
     e1_checked: usize,
     e1_differ: usize,
     e1_thr_differ: usize,
     /// E5, `[part * ncell + cell]`: fills refused at the print, at the decision second, at the print only, at the decision second only
     e5: Vec<[usize; 4]>,
+    /// tick gate, `[part * ncell + cell]`: fills refused by the completed-minute-bar reading (a printed check column, no label), fills on which the tick reading and the bar reading differ
+    ebar: Vec<[usize; 2]>,
+    /// tick gate, `[part * ncell + cell]`: fills whose instant has no record, fills whose verdict is unknown (they are kept; counted so that a partial `g42` file is never silent, spec EK5 d)
+    emiss: Vec<[usize; 2]>,
     /// E7, `[part * ncell + cell]` (cells of C7c / C8 / C8q): fills, unknown `S_W`, `S_W = 0`, `S_W >= s`
     e7: Vec<[usize; 4]>,
+    /// the cells read the Kalman store and the coin has no file
+    k_missing: bool,
+    /// the gate reads the tick records and the coin has no `g42` file
+    g_missing: bool,
     wall: f64,
 }
 
@@ -166,6 +185,22 @@ fn read_part(label: &str, path: &Path) -> Result<Part> {
     })
 }
 
+/// The gate instants of the fills files per coin (spec v7 § 3a): the print's `t_in - LAT` and the decision second of every fill, sorted and distinct.
+pub fn instants_of_fills(files: &[PathBuf]) -> Result<BTreeMap<String, Vec<i64>>> {
+    let mut m: BTreeMap<String, BTreeSet<i64>> = BTreeMap::new();
+    for f in files {
+        let p = read_part("-", f)?;
+        for ((s, &t), &d) in p.sym.iter().zip(&p.t_in).zip(&p.dec_t) {
+            let e = m.entry(s.clone()).or_default();
+            e.insert(t - LAT);
+            e.insert(d);
+        }
+    }
+    Ok(m.into_iter()
+        .map(|(k, v)| (k, v.into_iter().collect()))
+        .collect())
+}
+
 /// The gate position `i = m + DM` of a print and the edge flag.
 fn gate_pos(t_in: i64) -> (i64, bool) {
     gate_pos_at(t_in - LAT)
@@ -213,12 +248,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         blocks: Vec::new(),
         vals: Vec::new(),
         nothr: vec![true; ncell],
+        ties: vec![None; ncell],
         spear: Vec::new(),
         e1_checked: 0,
         e1_differ: 0,
         e1_thr_differ: 0,
         e5: vec![[0; 4]; nparts * ncell],
+        ebar: vec![[0; 2]; nparts * ncell],
+        emiss: vec![[0; 2]; nparts * ncell],
         e7: e7_unknown(&cells, rows, nparts),
+        k_missing: false,
+        g_missing: false,
         wall: t0.elapsed().as_secs_f64(),
     };
     let path = sh.o.m42.join(format!("{sym}.m42"));
@@ -226,7 +266,6 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         return Ok(unk_all());
     }
     let (fit_lo, fit_hi, pos_lo, pos_hi) = ranges(&sh.o.month)?;
-    let core = Core::new(&buf.c, &buf.h, &buf.l, &sh.ext);
     // the series of every feature a cell reads, over the fit period and the month
     let plans: Vec<_> = cells.iter().map(|c| c.plan()).collect();
     let mut feats: Vec<Feat> = plans.iter().flat_map(|p| p.feats()).collect();
@@ -235,6 +274,23 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
     }
     feats.sort_unstable();
     feats.dedup();
+    let need_k = feats.iter().any(|f| f.is_kalman());
+    let kd = match (&sh.o.k42, need_k) {
+        (Some(dir), true) => read_k42(&dir.join(format!("{sym}.k42")))?,
+        _ => None,
+    };
+    let k_missing = need_k && kd.is_none();
+    let tick = sh.o.g42.is_some();
+    let gst = match &sh.o.g42 {
+        Some(dir) => read_g42(&dir.join(format!("{sym}.g42")))?,
+        None => None,
+    };
+    let g_missing = tick && gst.is_none();
+    let kmin: Option<KMin> = kd.as_ref().map(KMin::new);
+    let core = match &kmin {
+        Some(k) => Core::new(&buf.c, &buf.h, &buf.l, &sh.ext).with_kmin(k.clone()),
+        None => Core::new(&buf.c, &buf.h, &buf.l, &sh.ext),
+    };
     let series: HashMap<Feat, Vec<f64>> = feats
         .iter()
         .map(|&f| (f, core.series(f, fit_lo, pos_hi)))
@@ -253,10 +309,16 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         let (f, q) = t?;
         threshold(sorted.get(&f)?, q)
     };
+    let tie_of = |t: Option<(Feat, u32)>| -> Option<(f64, bool)> {
+        let (f, q) = t?;
+        tie_at(sorted.get(&f)?, q)
+    };
     let empty: Vec<f64> = Vec::new();
     // the verdict vector of every cell over the positions [pos_lo, pos_hi)
     let mut states: Vec<Vec<u8>> = Vec::with_capacity(ncell);
     let mut nothr = Vec::with_capacity(ncell);
+    let mut ties = Vec::with_capacity(ncell);
+    let mut cell_thr: Vec<(Option<f64>, Option<f64>)> = Vec::with_capacity(ncell);
     for (cell, p) in cells.iter().zip(&plans) {
         let sv =
             |f: Option<Feat>| -> &Vec<f64> { f.and_then(|f| series.get(&f)).unwrap_or(&empty) };
@@ -270,6 +332,11 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             off: fit_lo,
         };
         nothr.push((p.t1.is_some() && res.t1.is_none()) || (p.t2.is_some() && res.t2.is_none()));
+        cell_thr.push((res.t1, res.t2));
+        ties.push(match (tie_of(p.t1), tie_of(p.t2)) {
+            (Some(a), Some(b)) => Some((a.0.max(b.0), a.1 || b.1)),
+            (a, b) => a.or(b),
+        });
         states.push(
             (pos_lo..pos_hi)
                 .map(|i| {
@@ -282,7 +349,35 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
     // the fills: the primary reading (the print, or the decision second with `--dec`) fills `verd`; E5 counts both readings
     let mut verd = vec![pack(Tri::U, 0, false); rows.len() * ncell];
     let mut gpos: Vec<Option<usize>> = Vec::with_capacity(rows.len());
+    // tick gate (spec v7 § 3a): the record of the selected reading of every fill
+    let mut sel_recs: Vec<Option<&GRec>> = Vec::with_capacity(rows.len());
+    let price_unknown = sh.o.price_unknown.contains(sym);
+    let gbyte = |c: usize, rec: Option<&GRec>| -> u8 {
+        let (Some(r), Some(cell), Some(p), Some(&(t1, t2))) =
+            (rec, cells.get(c), plans.get(c), cell_thr.get(c))
+        else {
+            return pack(Tri::U, 0, false);
+        };
+        if price_unknown && !cell.plan().feats().iter().any(|f| f.is_kalman()) {
+            return pack(Tri::U, 0, false);
+        }
+        let x = |f: Option<Feat>| f.map_or(f64::NAN, |f| feat_g(&core, f, r));
+        let (a1, a2, a3, a4) = (x(p.f1), x(p.f2), x(p.f3), feat_g(&core, p.sg, r));
+        let res = Res {
+            f1: &[a1],
+            f2: &[a2],
+            f3: &[a3],
+            sg: &[a4],
+            t1,
+            t2,
+            off: 0,
+        };
+        let (t, s) = verdict(cell, &res, 0);
+        pack(t, s, false)
+    };
     let mut e5 = vec![[0usize; 4]; nparts * ncell];
+    let mut ebar = vec![[0usize; 2]; nparts * ncell];
+    let mut emiss = vec![[0usize; 2]; nparts * ncell];
     let in_range = |i: i64| {
         usize::try_from(i)
             .ok()
@@ -296,22 +391,50 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         let (id, edd) = gate_pos_at(dec_t);
         let (ixp, ixd) = (in_range(ip), in_range(id));
         let (ix, ed) = if sh.o.dec { (ixd, edd) } else { (ixp, edp) };
+        let rec_p = gst.as_ref().and_then(|g| g.get(t_in - LAT));
+        let rec_d = gst.as_ref().and_then(|g| g.get(dec_t));
+        let rec_sel = if sh.o.dec { rec_d } else { rec_p };
         gpos.push(ix);
+        sel_recs.push(rec_sel);
         for (c, st) in states.iter().enumerate() {
             let byte_at = |x: Option<usize>| {
                 x.and_then(|i| st.get(i - pos_lo))
                     .copied()
                     .unwrap_or(pack(Tri::U, 0, false))
             };
-            let (rp, rd) = (refused(byte_at(ixp)), refused(byte_at(ixd)));
+            let (rp, rd) = if tick {
+                (refused(gbyte(c, rec_p)), refused(gbyte(c, rec_d)))
+            } else {
+                (refused(byte_at(ixp)), refused(byte_at(ixd)))
+            };
             if let Some(e) = e5.get_mut(pi * ncell + c) {
                 e[0] += usize::from(rp);
                 e[1] += usize::from(rd);
                 e[2] += usize::from(rp && !rd);
                 e[3] += usize::from(rd && !rp);
             }
+            if tick {
+                let rs = if sh.o.dec { rd } else { rp };
+                let rb = refused(byte_at(ix));
+                if let Some(e) = ebar.get_mut(pi * ncell + c) {
+                    e[0] += usize::from(rb);
+                    e[1] += usize::from(rs != rb);
+                }
+            }
         }
-        if let Some(i) = ix {
+        if tick {
+            // no minute lag, so no edge and no flip: the gate reads the prints up to the instant
+            for c in 0..ncell {
+                let b = gbyte(c, rec_sel);
+                if let Some(slot) = verd.get_mut(k * ncell + c) {
+                    *slot = b;
+                }
+                if let Some(e) = emiss.get_mut(pi * ncell + c) {
+                    e[0] += usize::from(rec_sel.is_none());
+                    e[1] += usize::from(unknown(b));
+                }
+            }
+        } else if let Some(i) = ix {
             for (c, st) in states.iter().enumerate() {
                 let b = st
                     .get(i - pos_lo)
@@ -345,13 +468,20 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             continue;
         };
         for (k, &(pi, _)) in rows.iter().enumerate() {
-            let x = gpos
-                .get(k)
-                .copied()
-                .flatten()
-                .and_then(|i| sv.get(i - fit_lo))
-                .copied()
-                .unwrap_or(f64::NAN);
+            let x = if tick {
+                sel_recs
+                    .get(k)
+                    .copied()
+                    .flatten()
+                    .map_or(f64::NAN, |r| feat_g(&core, Feat::S(cell.w), r))
+            } else {
+                gpos.get(k)
+                    .copied()
+                    .flatten()
+                    .and_then(|i| sv.get(i - fit_lo))
+                    .copied()
+                    .unwrap_or(f64::NAN)
+            };
             if let Some(e) = e7.get_mut(pi * ncell + c) {
                 e[0] += 1;
                 if !x.is_finite() {
@@ -370,10 +500,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         let mut v = vec![f64::NAN; rows.len() * ncell];
         for (k, ix) in gpos.iter().enumerate() {
             for (c, cell) in cells.iter().enumerate() {
-                let x = ix
-                    .and_then(|i| series.get(&Feat::V(cell.w)).and_then(|s| s.get(i - fit_lo)))
-                    .copied()
-                    .unwrap_or(f64::NAN);
+                let x = if tick {
+                    sel_recs
+                        .get(k)
+                        .copied()
+                        .flatten()
+                        .map_or(f64::NAN, |r| feat_g(&core, Feat::V(cell.w), r))
+                } else {
+                    ix.and_then(|i| series.get(&Feat::V(cell.w)).and_then(|s| s.get(i - fit_lo)))
+                        .copied()
+                        .unwrap_or(f64::NAN)
+                };
                 if let Some(slot) = v.get_mut(k * ncell + c) {
                     *slot = x;
                 }
@@ -395,15 +532,25 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         for (pi, mut v) in by_part {
             v.sort_unstable();
             v.dedup();
+            // tick gate: a regime minute is a minute that holds a refused fill (the bar-based states are not the verdicts)
+            let held: HashSet<usize> = if tick {
+                v.iter().copied().collect()
+            } else {
+                HashSet::new()
+            };
             let mut end = 0usize;
             for i in v {
                 if i < end {
                     continue;
                 }
                 let is_ref = |j: usize| {
-                    j.checked_sub(pos_lo)
-                        .and_then(|x| st.get(x))
-                        .is_some_and(|&b| refused(b))
+                    if tick {
+                        held.contains(&j)
+                    } else {
+                        j.checked_sub(pos_lo)
+                            .and_then(|x| st.get(x))
+                            .is_some_and(|&b| refused(b))
+                    }
                 };
                 let mut a = i;
                 while a > pos_lo && is_ref(a - 1) {
@@ -451,6 +598,10 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
                 buf.l.get(..*i).unwrap_or(&[]),
                 &sh.ext,
             );
+            let cut = match &kmin {
+                Some(k) => cut.with_kmin(k.cut(*i)),
+                None => cut,
+            };
             e1_checked += 1;
             for f in &feats {
                 let full = series
@@ -470,6 +621,10 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             buf.l.get(..fit_hi).unwrap_or(&[]),
             &sh.ext,
         );
+        let cut = match &kmin {
+            Some(k) => cut.with_kmin(k.cut(fit_hi)),
+            None => cut,
+        };
         for &f in feats.iter().filter(|f| f.has_threshold()) {
             let s2 = sorted_finite(&cut.series(f, fit_lo, fit_hi));
             let s1 = sorted.get(&f).map_or(&[][..], Vec::as_slice);
@@ -484,12 +639,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         blocks,
         vals,
         nothr,
+        ties,
         spear,
         e1_checked,
         e1_differ,
         e1_thr_differ,
         e5,
+        ebar,
+        emiss,
         e7,
+        k_missing,
+        g_missing,
         wall: t0.elapsed().as_secs_f64(),
     })
 }
@@ -533,6 +693,10 @@ pub struct Summary {
     pub e1_checked: usize,
     pub e1_differ: usize,
     pub e1_thr_differ: usize,
+    /// coins whose cells read the Kalman store and that have no `k42` file (their K features are unknown)
+    pub k_missing: usize,
+    /// coins whose fills read the tick records and that have no `g42` file (all their verdicts are unknown)
+    pub g_missing: usize,
 }
 
 fn write_f64s(path: &Path, v: &[f64]) -> Result<()> {
@@ -595,6 +759,9 @@ pub fn run(o: &Opts) -> Result<Summary> {
     if o.parts.is_empty() {
         bail!("no part");
     }
+    if !o.price_unknown.is_empty() && o.g42.is_none() {
+        bail!("--price-unknown-syms acts on the tick gate: it needs --g42");
+    }
     let mode = if !o.r3b.is_empty() {
         Mode::R3b
     } else if !o.r3.is_empty() {
@@ -621,6 +788,22 @@ pub fn run(o: &Opts) -> Result<Summary> {
     }
     if sel.is_empty() {
         bail!("no cell selected");
+    }
+    if o.k42.is_none()
+        && sel
+            .iter()
+            .filter_map(|&c| o.cells.get(c))
+            .any(|c| c.plan().feats().iter().any(|f| f.is_kalman()))
+    {
+        bail!("a selected cell reads the Kalman centre (K1, K2): give --k42 DIR (`alpha-wickfit kstore` writes it)");
+    }
+    if o.g42.is_some()
+        && sel
+            .iter()
+            .filter_map(|&c| o.cells.get(c))
+            .any(|c| c.plan().feats().iter().any(|f| !g_supported(*f)))
+    {
+        bail!("--g42: a selected cell reads a feature that has no tick record (only the price windows up to 30 min and the Kalman measures do)");
     }
     let parts: Vec<Part> = o
         .parts
@@ -702,8 +885,15 @@ pub fn run(o: &Opts) -> Result<Summary> {
         .collect();
     let mut blocks: Vec<Vec<Vec<(String, usize, usize)>>> =
         parts.iter().map(|_| vec![Vec::new(); ncell]).collect();
-    let mut nothr = vec![0usize; ncell];
+    let mut thr = ThrStats {
+        nothr: vec![0usize; ncell],
+        with_thr: vec![0usize; ncell],
+        degen: vec![0usize; ncell],
+        rows: Vec::new(),
+    };
     let mut e5 = vec![[0usize; 4]; parts.len() * ncell];
+    let mut ebar = vec![[0usize; 2]; parts.len() * ncell];
+    let mut emiss = vec![[0usize; 2]; parts.len() * ncell];
     let mut e7 = vec![[0usize; 4]; parts.len() * ncell];
     let mut spear: BTreeMap<(String, usize), (usize, f64)> = BTreeMap::new();
     let mut sm = Summary {
@@ -737,8 +927,23 @@ pub fn run(o: &Opts) -> Result<Summary> {
             }
         }
         for (c, &nt) in co.nothr.iter().enumerate() {
-            if let Some(x) = nothr.get_mut(c) {
+            if let Some(x) = thr.nothr.get_mut(c) {
                 *x += usize::from(nt);
+            }
+        }
+        for (c, t) in co.ties.iter().enumerate() {
+            if let Some((mass, degen)) = *t {
+                if let Some(x) = thr.with_thr.get_mut(c) {
+                    *x += 1;
+                }
+                if degen {
+                    if let Some(x) = thr.degen.get_mut(c) {
+                        *x += 1;
+                    }
+                }
+                if degen || mass >= CONSTS.tie_report {
+                    thr.rows.push((c, sym.clone(), mass, degen));
+                }
             }
         }
         for &(w, n, rho) in &co.spear {
@@ -751,9 +956,18 @@ pub fn run(o: &Opts) -> Result<Summary> {
                 }
             }
         }
+        for (dst, src) in [(&mut ebar, &co.ebar), (&mut emiss, &co.emiss)] {
+            for (d, s) in dst.iter_mut().zip(src) {
+                for (x, y) in d.iter_mut().zip(s) {
+                    *x += *y;
+                }
+            }
+        }
         sm.e1_checked += co.e1_checked;
         sm.e1_differ += co.e1_differ;
         sm.e1_thr_differ += co.e1_thr_differ;
+        sm.k_missing += usize::from(co.k_missing);
+        sm.g_missing += usize::from(co.g_missing);
         sm.coin_s += co.wall;
     }
     sm.fills = parts.iter().map(|p| p.sym.len()).sum();
@@ -901,8 +1115,8 @@ pub fn run(o: &Opts) -> Result<Summary> {
         }
     }
     if mode == Mode::Gate {
-        write_month_files(o, &parts, &sel, &verd, &nothr, &spear, &sm)?;
-        write_e5_e7(o, &parts, &sel, &e5, &e7)?;
+        write_month_files(o, &parts, &sel, &verd, &thr, &spear, &sm)?;
+        write_e5_e7(o, &parts, &sel, &e5, &e7, [&ebar, &emiss])?;
     } else {
         fs::write(o.out.join("r3short.csv"), r3short)?;
     }
@@ -975,8 +1189,12 @@ fn write_e5_e7(
     sel: &[usize],
     e5: &[[usize; 4]],
     e7: &[[usize; 4]],
+    [ebar, emiss]: [&[[usize; 2]]; 2],
 ) -> Result<()> {
     let ncell = sel.len();
+    // tick gate: the completed-minute-bar reading beside the tick reading, a check column (spec v7 § 3a), never a label
+    let mut c = String::from("part,cell,fills,refused_tick,refused_completed_minute,differ\n");
+    let mut mi = String::from("part,cell,fills,no_record,unknown_verdict\n");
     let mut a =
         String::from("part,cell,fills,refused_print,refused_decision,print_only,decision_only\n");
     let mut b = String::from("part,cell,fills,need_s,unknown,s_zero,s_between,s_ge\n");
@@ -1013,9 +1231,52 @@ fn write_e5_e7(
             }
         }
     }
+    if o.g42.is_some() {
+        for (pi, p) in parts.iter().enumerate() {
+            for (ci, &cell_ix) in sel.iter().enumerate() {
+                let (Some(cell), Some(e), Some(b), Some(m)) = (
+                    o.cells.get(cell_ix),
+                    e5.get(pi * ncell + ci),
+                    ebar.get(pi * ncell + ci),
+                    emiss.get(pi * ncell + ci),
+                ) else {
+                    continue;
+                };
+                let _ = writeln!(
+                    mi,
+                    "{},{},{},{},{}",
+                    p.label,
+                    cell.name,
+                    p.sym.len(),
+                    m[0],
+                    m[1]
+                );
+                let _ = writeln!(
+                    c,
+                    "{},{},{},{},{},{}",
+                    p.label,
+                    cell.name,
+                    p.sym.len(),
+                    if o.dec { e[1] } else { e[0] },
+                    b[0],
+                    b[1]
+                );
+            }
+        }
+        fs::write(o.out.join("ebar.csv"), c)?;
+        fs::write(o.out.join("missing.csv"), mi)?;
+    }
     fs::write(o.out.join("e5.csv"), a)?;
     fs::write(o.out.join("e7.csv"), b)?;
     Ok(())
+}
+
+/// Per cell over the coins of a month: no threshold, with a threshold, `Q` = the minimum of the fit values; and the `(cell, coin, tie mass, degenerate)` rows to report (spec v7 § 3).
+struct ThrStats {
+    nothr: Vec<usize>,
+    with_thr: Vec<usize>,
+    degen: Vec<usize>,
+    rows: Vec<(usize, String, f64, bool)>,
 }
 
 /// The per-month files: the overlap of the cells (E8), the Spearman of `Y` against `ER`, the common fills of the two entry bases, the wall and the counts.
@@ -1024,7 +1285,7 @@ fn write_month_files(
     parts: &[Part],
     sel: &[usize],
     verd: &[Vec<Vec<u8>>],
-    nothr: &[usize],
+    thr: &ThrStats,
     spear: &BTreeMap<(String, usize), (usize, f64)>,
     sm: &Summary,
 ) -> Result<()> {
@@ -1125,10 +1386,50 @@ fn write_month_files(
         o.threads
     );
     w.push_str("cells with no threshold for a coin (coins):\n");
-    for (c, n) in nothr.iter().enumerate() {
+    for (c, n) in thr.nothr.iter().enumerate() {
         if *n > 0 {
             w.push_str(&format!("  {} {}\n", names.get(c).unwrap_or(&""), n));
         }
+    }
+    // spec v7 § 3: a cell is degenerate when >= `degen_share` of its coins with a threshold have Q = the minimum of the fit values
+    w.push_str(&format!(
+        "degenerate cells (>= {:.0} % of the coins with a threshold have Q = the minimum of the fit values; coins with Q = minimum / coins with a threshold):\n",
+        CONSTS.degen_share * 100.0
+    ));
+    for (c, (&d, &n)) in thr.degen.iter().zip(&thr.with_thr).enumerate() {
+        if d > 0 {
+            let flag = f64_from_usize(d) >= CONSTS.degen_share * f64_from_usize(n.max(1));
+            w.push_str(&format!(
+                "  {} {}/{}{}\n",
+                names.get(c).unwrap_or(&""),
+                d,
+                n,
+                if flag { " DEGENERATE" } else { "" }
+            ));
+        }
+    }
+    let mut ts = String::from("cell,coin,tie_mass,degenerate\n");
+    for (c, sym, mass, degen) in &thr.rows {
+        ts.push_str(&format!(
+            "{},{},{:.4},{}\n",
+            names.get(*c).unwrap_or(&""),
+            sym,
+            mass,
+            u8::from(*degen)
+        ));
+    }
+    fs::write(o.out.join("ties.csv"), ts)?;
+    if o.k42.is_some() {
+        w.push_str(&format!(
+            "coins without a k42 file (their K features are unknown): {}\n",
+            sm.k_missing
+        ));
+    }
+    if o.g42.is_some() {
+        w.push_str(&format!(
+            "tick gate (g42): the verdict reads the prints up to t_in - LAT; coins without a g42 file (all their verdicts unknown): {}\n",
+            sm.g_missing
+        ));
     }
     fs::write(o.out.join("wall.txt"), w)?;
     if o.e1 > 0 {

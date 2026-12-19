@@ -1,0 +1,17 @@
+E0 A-r3-ph0 equal=1
+E0 B-r3-ph0 equal=1
+E0 A-r3-ph250 equal=1
+E0 B-r3-ph250 equal=1
+E0 A-r3-ph500 equal=1
+E0 B-r3-ph500 equal=1
+E0 A-r3-ph750 equal=1
+E0 B-r3-ph750 equal=1
+E0 A-r2-ph0 equal=1
+E0 B-r2-ph0 equal=1
+E0 A-r2-ph250 equal=1
+E0 B-r2-ph250 equal=1
+E0 A-r2-ph500 equal=1
+E0 B-r2-ph500 equal=1
+E0 A-r2-ph750 equal=1
+E0 B-r2-ph750 equal=1
+E0 equal 16 of 16 parts
