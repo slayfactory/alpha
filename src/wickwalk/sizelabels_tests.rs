@@ -286,6 +286,7 @@ fn counts_to_labels_on_two_parts() {
         causal: Causal {
             natr_k: None,
             cut_caps: None,
+            exit_msgs: false,
         },
         natr_k_by_base: HashMap::new(),
         full: false,

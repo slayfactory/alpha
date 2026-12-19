@@ -466,13 +466,13 @@ fn gate_stack_closed(
 
 /// First index `i` with `t[i] >= v` (`np.searchsorted(t, v)`, side left).
 #[inline]
-fn lower(t: &[i64], v: i64) -> usize {
+pub fn lower(t: &[i64], v: i64) -> usize {
     t.partition_point(|&x| x < v)
 }
 
 /// The grid centre of second `sec` of the window's grid, the second clamped into the grid (`np.clip`); NaN for an empty grid.
 #[inline]
-fn grid_at(gcx: &[f64], sec: i64) -> f64 {
+pub fn grid_at(gcx: &[f64], sec: i64) -> f64 {
     let i = usize::try_from(sec)
         .unwrap_or(0)
         .min(gcx.len().saturating_sub(1));
