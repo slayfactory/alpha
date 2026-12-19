@@ -38,8 +38,6 @@ pub struct Consts {
     pub drift_floor: f64,
     /// the edge of a minute boundary, ms (spec § 2, check E9)
     pub edge_ms: i64,
-    /// v6 (spec-v6 § 3): a second counts as «away from the centre» when `|y - c| >= away_sig x sigma`
-    pub away_sig: f64,
     /// v6: days of one chunk of the Kalman store builder
     pub k_chunk_days: i64,
     /// v6: days of filter warm-up in front of a chunk
@@ -56,7 +54,6 @@ pub const CONSTS: Consts = Consts {
     spike_mult: 5.0,
     drift_floor: 1.0,
     edge_ms: 1000,
-    away_sig: 1.0,
     k_chunk_days: 5,
     k_warm_days: 1,
 };
@@ -74,14 +71,10 @@ pub enum Kind {
     C7c,
     C8,
     C8q,
-    /// v6: the drift of the Kalman centre
+    /// v6: the slope of the Kalman centre of the base (owner: two Kalman filters)
     K1,
-    /// v6: the one-sided time the price is away from the centre
+    /// v6: the distance of the price from the centre over the window (distance x time away)
     K2,
-    /// v6: the mean signed distance of the price from the centre
-    K3,
-    /// v6: the price AND the centre both trend
-    K4,
 }
 
 impl Kind {
@@ -99,8 +92,6 @@ impl Kind {
             Kind::C8q => "c8q",
             Kind::K1 => "k1",
             Kind::K2 => "k2",
-            Kind::K3 => "k3",
-            Kind::K4 => "k4",
         }
     }
 
@@ -118,8 +109,6 @@ impl Kind {
             Kind::C8q,
             Kind::K1,
             Kind::K2,
-            Kind::K3,
-            Kind::K4,
         ]
         .into_iter()
         .find(|k| k.tag() == s)
@@ -212,14 +201,7 @@ pub struct Cell {
 impl Cell {
     pub fn new(kind: Kind, w: usize, q1: u32, q2: u32, s: u32) -> Cell {
         let name = match kind {
-            Kind::C1
-            | Kind::C3
-            | Kind::C7
-            | Kind::C7c
-            | Kind::K1
-            | Kind::K2
-            | Kind::K3
-            | Kind::K4 => {
+            Kind::C1 | Kind::C3 | Kind::C7 | Kind::C7c | Kind::K1 | Kind::K2 => {
                 format!("{}-w{w}-q{q1}", kind.tag())
             }
             Kind::C2 => format!("c2-w{w}-lo{q1}-hi{q2}"),
@@ -314,30 +296,17 @@ impl Cell {
                 ..none
             },
             Kind::K2 => Plan {
-                f1: Some(Feat::Tk(w)),
-                sg: Feat::Tks(w),
-                t1: Some((Feat::Tk(w), self.q1)),
-                ..none
-            },
-            Kind::K3 => Plan {
                 f1: Some(Feat::Dk(w)),
                 sg: Feat::Dks(w),
                 t1: Some((Feat::Dk(w), self.q1)),
-                ..none
-            },
-            Kind::K4 => Plan {
-                f1: Some(y),
-                f2: Some(Feat::Yk(w)),
-                t1: Some((y, self.q1)),
-                t2: Some((Feat::Yk(w), self.q1)),
                 ..none
             },
         }
     }
 }
 
-/// The grid of spec v6 (`kb/task/TK-1125/trend-filter/SPEC-v6.md` § 5, 120 cells, none of them in [`GRID`]): the price concepts at the short windows v5 lacks, and the four Kalman concepts K1 - K4.
-pub const GRID_V6: [Row; 10] = [
+/// The grid of spec v6 (`kb/task/TK-1125/trend-filter/SPEC-v6.md` § 5, 87 cells, none of them in [`GRID`]): the price concepts at the short windows v5 lacks, and the two Kalman concepts K1 (slope of the centre) and K2 (distance from the centre).
+pub const GRID_V6: [Row; 8] = [
     Row {
         kind: Kind::C1,
         ws: &[1, 5, 15],
@@ -386,18 +355,6 @@ pub const GRID_V6: [Row; 10] = [
         qs: &[(90, 0), (95, 0), (98, 0)],
         ss: &[0],
     },
-    Row {
-        kind: Kind::K3,
-        ws: &[1, 5, 15, 30, 60, 120, 240],
-        qs: &[(90, 0), (95, 0), (98, 0)],
-        ss: &[0],
-    },
-    Row {
-        kind: Kind::K4,
-        ws: &[5, 15, 30, 60, 120, 240],
-        qs: &[(90, 0), (95, 0)],
-        ss: &[0],
-    },
 ];
 
 /// The 94 cells of [`GRID`] (spec v5).
@@ -405,7 +362,7 @@ pub fn grid() -> Vec<Cell> {
     expand(&GRID)
 }
 
-/// The 120 cells of [`GRID_V6`] (spec v6).
+/// The 87 cells of [`GRID_V6`] (spec v6).
 pub fn grid_v6() -> Vec<Cell> {
     expand(&GRID_V6)
 }
@@ -495,10 +452,6 @@ pub enum Feat {
     Yk(usize),
     /// v6: signed move of the centre `ln(cb_i / cb_{i-W})`
     Rk(usize),
-    /// v6: net one-sided time the price is away from the centre, `W` minutes
-    Tk(usize),
-    /// v6: the same, signed
-    Tks(usize),
     /// v6: mean signed distance of the price from the centre in sigmas, `W` minutes
     Dk(usize),
     /// v6: the same, signed
@@ -508,23 +461,14 @@ pub enum Feat {
 impl Feat {
     /// The features that read the Kalman store (spec v6).
     pub fn is_kalman(self) -> bool {
-        matches!(
-            self,
-            Feat::Yk(_) | Feat::Rk(_) | Feat::Tk(_) | Feat::Tks(_) | Feat::Dk(_) | Feat::Dks(_)
-        )
+        matches!(self, Feat::Yk(_) | Feat::Rk(_) | Feat::Dk(_) | Feat::Dks(_))
     }
 
     /// The features whose per-coin thresholds are quantiles of the fit period.
     pub fn has_threshold(self) -> bool {
         matches!(
             self,
-            Feat::Y(_)
-                | Feat::Er(_)
-                | Feat::Yh(_)
-                | Feat::Qt(_)
-                | Feat::Yk(_)
-                | Feat::Tk(_)
-                | Feat::Dk(_)
+            Feat::Y(_) | Feat::Er(_) | Feat::Yh(_) | Feat::Qt(_) | Feat::Yk(_) | Feat::Dk(_)
         )
     }
 }
@@ -626,8 +570,7 @@ pub fn verdict(cell: &Cell, r: &Res, i: usize) -> (Tri, i8) {
     let flat = || le(v1, r.t1).and(le(v2, r.t2));
     let s_ge = |k: u32| ge(v3, Some(f64::from(k)));
     let refuse = match cell.kind {
-        Kind::C1 | Kind::C5 | Kind::K1 | Kind::K2 | Kind::K3 => ge(v1, r.t1),
-        Kind::K4 => ge(v1, r.t1).and(ge(v2, r.t2)),
+        Kind::C1 | Kind::C5 | Kind::K1 | Kind::K2 => ge(v1, r.t1),
         Kind::C2 => ge(v1, r.t1).and(ge(v1, r.t2).negate()),
         Kind::C3 => ge(v1, r.t1).and(ge(v2, Some(CONSTS.drift_floor))),
         Kind::C4 => ge(v1, r.t1).and(le(v2, r.t2)),
@@ -1009,8 +952,6 @@ impl Core {
                 }
                 None => f64::NAN,
             },
-            Feat::Tks(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.time_away()),
-            Feat::Tk(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.time_away().abs()),
             Feat::Dks(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.distance()),
             Feat::Dk(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.distance().abs()),
             Feat::S(w) => {

@@ -83,7 +83,7 @@ enum Cmd {
         /// the built-in grid: `v5` (94 cells, spec v5) or `v6` (120 cells, spec v6); ignored with `--cells`
         #[arg(long, default_value = "v5")]
         grid: String,
-        /// the Kalman store (`kstore`), needed by the cells K1 - K4 of the v6 grid
+        /// the Kalman store (`kstore`), needed by the cells K1, K2 of the v6 grid
         #[arg(long)]
         k42: Option<PathBuf>,
         /// `YYYY-MM-DD:YYYY-MM-DD`, both days inclusive (the month of the fills files)

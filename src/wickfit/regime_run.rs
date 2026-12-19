@@ -40,7 +40,7 @@ pub struct Opts {
     /// the volatility-burst comparator R3b (names; the cells of the Y-based concepts); non-empty = R3b mode
     pub r3b: Vec<String>,
     pub m42: PathBuf,
-    /// the Kalman store of spec v6 (`<SYM>.k42`, `alpha-wickfit kstore`); needed by the cells that read the centre (K1 - K4)
+    /// the Kalman store of spec v6 (`<SYM>.k42`, `alpha-wickfit kstore`); needed by the cells that read the centre (K1, K2)
     pub k42: Option<PathBuf>,
     pub month: Month,
     pub out: PathBuf,
@@ -655,7 +655,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
             .filter_map(|&c| o.cells.get(c))
             .any(|c| c.plan().feats().iter().any(|f| f.is_kalman()))
     {
-        bail!("a selected cell reads the Kalman centre (K1 - K4): give --k42 DIR (`alpha-wickfit kstore` writes it)");
+        bail!("a selected cell reads the Kalman centre (K1, K2): give --k42 DIR (`alpha-wickfit kstore` writes it)");
     }
     let parts: Vec<Part> = o
         .parts

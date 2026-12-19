@@ -3,12 +3,13 @@
 //! Owner: «А проверяли по цене плбс калману или только по цене?» · «Нужно посчитать минутное, 5 минутное, 15 минутное, 30 минутное тоже».
 //!
 //! What this module is: the DERIVED per-minute store `k42` of a coin and the prefix arrays the features read. The filter is the base's own (`wickentry::filter::grid_filter`, bit-equal to the walker's), run over the tick tape in chunks
-//! (5 days + 1 warm-up day in front); each minute bar keeps five numbers: the centre at the START of the bar `cb`, and over the 60 seconds that END at the next boundary the count of valid seconds `n`, the sum of the displacement
-//! `D = (y - c) / sigma` and the counts of the seconds with `D >= +A` / `D <= -A` (`A` = [`CONSTS.away_sig`]). Position `i` = the minute being formed (`i = k + DM`, as `regime.rs`); the state at the start of bar `i` holds the prints
-//! of the bars `<= i - 1` only, the convention of every other feature (spec v5 § 2). A feature of a window of `W` minutes at `i` reads `cb[i]`, `cb[i - W]` and the prefix sums over the bars `i - W ..= i - 1`.
+//! (5 days + 1 warm-up day in front); each minute bar keeps three numbers: the centre at the START of the bar `cb`, and over the 60 seconds that END at the next boundary the count of valid seconds `n` and the sum of the
+//! displacement `D = (y - c) / sigma`. Position `i` = the minute being formed (`i = k + DM`, as `regime.rs`); the state at the start of bar `i` holds the prints of the bars `<= i - 1` only, the convention of every other
+//! feature (spec v5 § 2). A feature of a window of `W` minutes at `i` reads `cb[i]`, `cb[i - W]` and the prefix sums over the bars `i - W ..= i - 1`. Two measures (owner: «Добавь 2 фильтра по калману тоже виесте с этим»):
+//! K1 the slope of the centre, K2 the distance of the price from the centre over the window (distance x time away).
 //!
 //! Unknown never refuses: a window is known only when all `60 W` seconds are valid (sigma finite and positive, so never in the first 300 s of a chunk and never over a day the tape lacks).
-//! File `<SYM>.k42` (little endian): `b"K42A"`, `u32` first position, `u32` bars, `f64` away_sig, then `cb[np]` `f64`, `sd[np]` `f64`, `n[np]` `u8`, `up[np]` `u8`, `dn[np]` `u8`.
+//! File `<SYM>.k42` (little endian): `b"K42B"`, `u32` first position, `u32` bars, then `cb[np]` `f64`, `sd[np]` `f64`, `n[np]` `u8`.
 
 use super::levers::px;
 use super::regime::CONSTS;
@@ -24,7 +25,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
-pub const MAGIC: &[u8; 4] = b"K42A";
+pub const MAGIC: &[u8; 4] = b"K42B";
 /// seconds of a minute bar
 const SEC: usize = 60;
 /// minutes of a day
@@ -39,10 +40,6 @@ pub struct Bar {
     pub n: u8,
     /// the sum of `D` over the valid seconds
     pub sd: f64,
-    /// seconds with `D >= +A`
-    pub up: u8,
-    /// seconds with `D <= -A`
-    pub dn: u8,
 }
 
 impl Bar {
@@ -50,8 +47,6 @@ impl Bar {
         cb: f64::NAN,
         n: 0,
         sd: 0.0,
-        up: 0,
-        dn: 0,
     };
 }
 
@@ -63,11 +58,12 @@ pub struct KData {
 }
 
 /// The bars of one chunk from its filter arrays: bar `b` has its boundary at second `s0 + 60 b` and its seconds are `s0 + 60 b + 1 ..= s0 + 60 b + 60`. A bar that reaches past the arrays is unknown.
-pub fn aggregate(y: &[f64], c: &[f64], sg: &[f64], s0: usize, nbars: usize, away: f64) -> Vec<Bar> {
+pub fn aggregate(y: &[f64], c: &[f64], sg: &[f64], s0: usize, nbars: usize) -> Vec<Bar> {
+    let len = y.len().min(c.len()).min(sg.len());
     let mut out = Vec::with_capacity(nbars);
     for b in 0..nbars {
         let sb = s0 + SEC * b;
-        let (Some(&cb), true) = (c.get(sb), sb + SEC < y.len().min(c.len()).min(sg.len())) else {
+        let (Some(&cb), true) = (c.get(sb), sb + SEC < len) else {
             out.push(Bar::UNKNOWN);
             continue;
         };
@@ -79,24 +75,14 @@ pub fn aggregate(y: &[f64], c: &[f64], sg: &[f64], s0: usize, nbars: usize, away
             },
             n: 0,
             sd: 0.0,
-            up: 0,
-            dn: 0,
         };
         for s in sb + 1..=sb + SEC {
             let (Some(&ys), Some(&cs), Some(&gs)) = (y.get(s), c.get(s), sg.get(s)) else {
                 continue;
             };
-            if !(ys.is_finite() && cs.is_finite() && gs.is_finite() && gs > 0.0) {
-                continue;
-            }
-            let d = (ys - cs) / gs;
-            bar.n += 1;
-            bar.sd += d;
-            if d >= away {
-                bar.up += 1;
-            }
-            if d <= -away {
-                bar.dn += 1;
+            if ys.is_finite() && cs.is_finite() && gs.is_finite() && gs > 0.0 {
+                bar.n += 1;
+                bar.sd += (ys - cs) / gs;
             }
         }
         out.push(bar);
@@ -115,7 +101,7 @@ pub fn chunk_bars(
 ) -> Vec<Bar> {
     let (y, c, sg) = grid_filter(t, p, w0, ns);
     let s0 = usize::try_from((first_bar_ms - w0) / 1000).unwrap_or(0);
-    aggregate(&y, &c, &sg, s0, nbars, CONSTS.away_sig)
+    aggregate(&y, &c, &sg, s0, nbars)
 }
 
 /// What a build did, per coin.
@@ -166,11 +152,10 @@ fn put_u32(b: &mut Vec<u8>, v: usize) -> Result<()> {
 /// The bytes of a `k42` file.
 pub fn encode(d: &KData) -> Result<Vec<u8>> {
     let np = d.bars.len();
-    let mut b = Vec::with_capacity(20 + np * 19);
+    let mut b = Vec::with_capacity(12 + np * 17);
     b.extend_from_slice(MAGIC);
     put_u32(&mut b, d.p_lo)?;
     put_u32(&mut b, np)?;
-    b.extend_from_slice(&CONSTS.away_sig.to_le_bytes());
     for x in &d.bars {
         b.extend_from_slice(&x.cb.to_le_bytes());
     }
@@ -178,8 +163,6 @@ pub fn encode(d: &KData) -> Result<Vec<u8>> {
         b.extend_from_slice(&x.sd.to_le_bytes());
     }
     b.extend(d.bars.iter().map(|x| x.n));
-    b.extend(d.bars.iter().map(|x| x.up));
-    b.extend(d.bars.iter().map(|x| x.dn));
     Ok(b)
 }
 
@@ -202,34 +185,22 @@ fn rd_f64s(b: &[u8], p: usize, n: usize) -> Result<Vec<f64>> {
         .collect())
 }
 
-/// Parse the bytes of a `k42` file; a file written with another `away_sig` is refused (it would not be the store the constants describe).
+/// Parse the bytes of a `k42` file.
 pub fn decode(b: &[u8]) -> Result<KData> {
     if b.get(..4).is_none_or(|m| m != MAGIC.as_slice()) {
         bail!("not a k42 file");
     }
     let p_lo = rd_u32(b, 4)?;
     let np = rd_u32(b, 8)?;
-    let a = rd_f64s(b, 12, 1)?;
-    if a.first().map(|x| x.to_bits()) != Some(CONSTS.away_sig.to_bits()) {
-        bail!(
-            "k42 written with away_sig {a:?}, the constants say {}",
-            CONSTS.away_sig
-        );
-    }
-    let o = 20;
-    let cb = rd_f64s(b, o, np)?;
-    let sd = rd_f64s(b, o + 8 * np, np)?;
-    let q = o + 16 * np;
+    let cb = rd_f64s(b, 12, np)?;
+    let sd = rd_f64s(b, 12 + 8 * np, np)?;
+    let q = 12 + 16 * np;
     let n = b.get(q..q + np).context("k42 truncated")?;
-    let up = b.get(q + np..q + 2 * np).context("k42 truncated")?;
-    let dn = b.get(q + 2 * np..q + 3 * np).context("k42 truncated")?;
     let bars = (0..np)
         .map(|j| Bar {
             cb: cb.get(j).copied().unwrap_or(f64::NAN),
             n: n.get(j).copied().unwrap_or(0),
             sd: sd.get(j).copied().unwrap_or(0.0),
-            up: up.get(j).copied().unwrap_or(0),
-            dn: dn.get(j).copied().unwrap_or(0),
         })
         .collect();
     Ok(KData { p_lo, bars })
@@ -258,8 +229,6 @@ pub struct KWin {
     /// valid seconds (always `60 W` for a known window)
     pub n: u32,
     pub sd: f64,
-    pub up: u32,
-    pub dn: u32,
 }
 
 /// The prefix arrays over the working positions (`NPOS`), the form the features read.
@@ -268,8 +237,6 @@ pub struct KMin {
     cb: Vec<f64>,
     pn: Vec<u32>,
     psd: Vec<f64>,
-    pup: Vec<u32>,
-    pdn: Vec<u32>,
 }
 
 impl KMin {
@@ -278,13 +245,9 @@ impl KMin {
         let mut cb = vec![f64::NAN; NPOS];
         let mut pn = Vec::with_capacity(NPOS + 1);
         let mut psd = Vec::with_capacity(NPOS + 1);
-        let mut pup = Vec::with_capacity(NPOS + 1);
-        let mut pdn = Vec::with_capacity(NPOS + 1);
-        let (mut an, mut asd, mut aup, mut adn) = (0u32, 0.0f64, 0u32, 0u32);
+        let (mut an, mut asd) = (0u32, 0.0f64);
         pn.push(an);
         psd.push(asd);
-        pup.push(aup);
-        pdn.push(adn);
         for j in 0..NPOS {
             if let Some(b) = j.checked_sub(d.p_lo).and_then(|k| d.bars.get(k)) {
                 if let Some(slot) = cb.get_mut(j) {
@@ -292,21 +255,11 @@ impl KMin {
                 }
                 an += u32::from(b.n);
                 asd += b.sd;
-                aup += u32::from(b.up);
-                adn += u32::from(b.dn);
             }
             pn.push(an);
             psd.push(asd);
-            pup.push(aup);
-            pdn.push(adn);
         }
-        KMin {
-            cb,
-            pn,
-            psd,
-            pup,
-            pdn,
-        }
+        KMin { cb, pn, psd }
     }
 
     /// The store as the features see it at position `i` and no later one (check E1): everything after `i` is dropped.
@@ -316,8 +269,6 @@ impl KMin {
             cb: self.cb.get(..k).unwrap_or(&self.cb).to_vec(),
             pn: self.pn.get(..k).unwrap_or(&self.pn).to_vec(),
             psd: self.psd.get(..k).unwrap_or(&self.psd).to_vec(),
-            pup: self.pup.get(..k).unwrap_or(&self.pup).to_vec(),
-            pdn: self.pdn.get(..k).unwrap_or(&self.pdn).to_vec(),
         }
     }
 
@@ -337,19 +288,12 @@ impl KMin {
             rk: (hi_c / lo_c).ln(),
             n,
             sd: *self.psd.get(i)? - *self.psd.get(lo)?,
-            up: self.pup.get(i)?.checked_sub(*self.pup.get(lo)?)?,
-            dn: self.pdn.get(i)?.checked_sub(*self.pdn.get(lo)?)?,
         })
     }
 }
 
 impl KWin {
-    /// `Tk_W`: the net one-sided share of the window's seconds the price is `A` sigma away from the centre (signed; `|.|` is the feature).
-    pub fn time_away(&self) -> f64 {
-        (f64::from(self.up) - f64::from(self.dn)) / f64::from(self.n)
-    }
-
-    /// `Dk_W`: the mean signed displacement in sigmas over the window (signed; `|.|` is the feature).
+    /// `Dk_W` (K2): the mean signed displacement of the price from the centre in sigmas over the window = the distance integrated over the time away, per second (signed; `|.|` is the feature).
     pub fn distance(&self) -> f64 {
         self.sd / f64::from(self.n)
     }
