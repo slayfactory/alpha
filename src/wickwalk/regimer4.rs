@@ -343,8 +343,13 @@ fn mcols(m: &MonthR4) -> String {
     )
 }
 
-/// The run: the parts of PARTS.tsv (their labels), every cell of the grid, `r4.csv` and `r4-by-part.csv` into `out`.
+/// The run on the v5 grid (94 cells): the parts of PARTS.tsv (their labels), every cell of the grid, `r4.csv` and `r4-by-part.csv` into `out`.
 pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
+    run_cells(parts_path, null, out, &grid())
+}
+
+/// The run on the cells given (`--grid v5|v6` of the command).
+pub fn run_cells(parts_path: &Path, null: &Path, out: &Path, grid_cells: &[GCell]) -> Result<()> {
     let text =
         fs::read_to_string(parts_path).with_context(|| format!("read {}", parts_path.display()))?;
     let mut parts: Vec<PartIn> = Vec::new();
@@ -358,7 +363,7 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
         bail!("no parts in {}", parts_path.display());
     }
     let mut cells: Vec<CellR4> = Vec::new();
-    for g in &grid() {
+    for g in grid_cells {
         cells.push(read_cell(null, &parts, g, &[])?);
     }
     let usable = |c: &CellR4| c.months.iter().all(|m| m.has && !m.empty);

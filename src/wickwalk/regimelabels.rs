@@ -888,8 +888,13 @@ pub(super) fn f6(x: f64) -> String {
     }
 }
 
-/// The run: read the parts, label every cell of the grid, write the files.
+/// The run on the v5 grid (94 cells): read the parts, label every cell of the grid, write the files.
 pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
+    run_cells(parts_path, null, out, &grid())
+}
+
+/// The run on the cells given (`--grid v5|v6` of the command): the same reading, the cells are the only parameter.
+pub fn run_cells(parts_path: &Path, null: &Path, out: &Path, grid_cells: &[GCell]) -> Result<()> {
     let text =
         fs::read_to_string(parts_path).with_context(|| format!("read {}", parts_path.display()))?;
     let mut parts: Vec<PartIn> = Vec::new();
@@ -918,9 +923,9 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
         parts: &parts,
         gcoin,
     };
-    let g = grid();
+    let g = grid_cells;
     let mut cells: Vec<CellRes> = Vec::with_capacity(g.len());
-    for c in &g {
+    for c in g {
         cells.push(cell_res(&cx, c)?);
     }
     fs::create_dir_all(out)?;

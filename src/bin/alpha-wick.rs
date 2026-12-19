@@ -25,10 +25,10 @@
 //! `alpha-wick latency --spec SPEC.tsv --caps CAPS.csv --out DIR --label A [--ctrl ctrl-live] [--base-lat 4]` — the count statement of the order latency (step-0 ceiling, changed root events LOST / GAINED / EXIT-MOVED with the CROSSING flag, per coin and month): `src/wickwalk/latency.rs`.
 //! `alpha-wick regimenull --parts PARTS.tsv --cells CELLS.tsv --regime DIR --walk DIR --out DIR [--pattern block|scatter|both] [--seeds 500] [--seed 7] [--threads N] [--only a,b]` — the R1 / R2 controls of the trend filter over the stored rows of the base cell and the observed side of every regime variant (`obs.csv`, `draws-<cell>-<r1|r2>.f64`).
 //! `alpha-wick regimecheck --check e2|e3|e4|perfill|shift --parts PARTS.tsv --cells CELLS.tsv [--regime DIR] [--picks a,b] --out DIR [--floor-q 25] [--draws 3] [--seed 7] [--threads N] [--base ctrl-live]` — the checks of the trend filter that run the walker (spec § 9 E2, E3, E4) and the per-fill table of § 7 (`src/wickwalk/regimechecks.rs`); `--check shift --draws 500 --out NULLDIR` draws R4, the circular shift of the refused mask (amendment A1, PS-1425: `src/wickwalk/regimeshift.rs`).
-//! `alpha-wick regimer4 --parts PARTS.tsv --null DIR --out DIR` — the reading of every cell against R1, R2 and R4 (`r4.csv`, `r4-by-part.csv`: `src/wickwalk/regimer4.rs`).
-//! `alpha-wick regimer4pair --parts PARTS.tsv --null DIR --out DIR` — the one-part-per-month reading (amendment A3, PS-1427: `r4-pair.csv`, `r4-pair-cells.csv`, `r4-pair-bars.csv`, `r4-pair.md`; `src/wickwalk/regimer4pair.rs`).
+//! `alpha-wick regimer4 --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the reading of every cell against R1, R2 and R4 (`r4.csv`, `r4-by-part.csv`: `src/wickwalk/regimer4.rs`).
+//! `alpha-wick regimer4pair --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the one-part-per-month reading (amendment A3, PS-1427: `r4-pair.csv`, `r4-pair-cells.csv`, `r4-pair-bars.csv`, `r4-pair.md`; `src/wickwalk/regimer4pair.rs`).
 //! `alpha-wick regimecheck --check episodes --picks CELL,CELL ...` — the episodes (runs of refused fills) of the picks per coin and month (amendment A3 item 9: `src/wickwalk/regimeepisodes.rs`).
-//! `alpha-wick regimelabels --parts PARTS.tsv --null DIR --out DIR` — the labels of the trend filter cells by the registered rule (`labels.csv`, `by-part.csv`, `chance.csv`, `split.csv`, `r3.csv`, `labels.md`).
+//! `alpha-wick regimelabels --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the labels of the trend filter cells by the registered rule (`labels.csv`, `by-part.csv`, `chance.csv`, `split.csv`, `r3.csv`, `labels.md`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
 use alpha::wickentry::msgs::write_report;
@@ -37,6 +37,7 @@ use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::audit;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
+use alpha::wickfit::regime::grid_named;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::latency;
 use alpha::wickwalk::onecmp;
@@ -358,6 +359,9 @@ enum Cmd {
         null: PathBuf,
         #[arg(long)]
         out: PathBuf,
+        /// the cells read: `v5` (94 cells, the default) or `v6` (87 cells, spec v8)
+        #[arg(long, default_value = "v5")]
+        grid: String,
     },
     /// the one-part-per-month reading of every cell: z of the pair (A, B) of each (base, phase) choice against the R1 and R4 draws and the best-of-94 bars (amendment A3, PS-1427)
     Regimer4pair {
@@ -369,6 +373,9 @@ enum Cmd {
         null: PathBuf,
         #[arg(long)]
         out: PathBuf,
+        /// the cells read: `v5` (94 cells, the default) or `v6` (87 cells, spec v8)
+        #[arg(long, default_value = "v5")]
+        grid: String,
     },
     /// the labels of the trend filter cells by the registered rule (best-of-94, by-chance count, selection split, R3 reading)
     Regimelabels {
@@ -380,6 +387,9 @@ enum Cmd {
         null: PathBuf,
         #[arg(long)]
         out: PathBuf,
+        /// the cells labelled: `v5` (94 cells, the default) or `v6` (87 cells, spec v8)
+        #[arg(long, default_value = "v5")]
+        grid: String,
     },
     /// the block null of a coin-lever cell over the stored rows of the base cell
     Blocknull {
@@ -1173,9 +1183,39 @@ fn main() -> Result<()> {
                 ),
             }
         }
-        Cmd::Regimelabels { parts, null, out } => regimelabels::run(&parts, &null, &out),
-        Cmd::Regimer4 { parts, null, out } => regimer4::run(&parts, &null, &out),
-        Cmd::Regimer4pair { parts, null, out } => regimer4pair::run(&parts, &null, &out),
+        Cmd::Regimelabels {
+            parts,
+            null,
+            out,
+            grid,
+        } => regimelabels::run_cells(
+            &parts,
+            &null,
+            &out,
+            &grid_named(&grid).map_err(|e| anyhow::anyhow!(e))?,
+        ),
+        Cmd::Regimer4 {
+            parts,
+            null,
+            out,
+            grid,
+        } => regimer4::run_cells(
+            &parts,
+            &null,
+            &out,
+            &grid_named(&grid).map_err(|e| anyhow::anyhow!(e))?,
+        ),
+        Cmd::Regimer4pair {
+            parts,
+            null,
+            out,
+            grid,
+        } => regimer4pair::run_cells(
+            &parts,
+            &null,
+            &out,
+            &grid_named(&grid).map_err(|e| anyhow::anyhow!(e))?,
+        ),
         Cmd::Blocknull {
             runs,
             cells,

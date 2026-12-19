@@ -373,6 +373,15 @@ pub fn grid_v6() -> Vec<Cell> {
     expand(&GRID_V6)
 }
 
+/// The built-in grid of a name: `v5` (94 cells) or `v6` (87 cells); the one place the `--grid` switches of the commands read.
+pub fn grid_named(name: &str) -> Result<Vec<Cell>, String> {
+    match name {
+        "v5" => Ok(grid()),
+        "v6" => Ok(grid_v6()),
+        g => Err(format!("--grid {g:?}: v5 or v6")),
+    }
+}
+
 fn expand(rows: &[Row]) -> Vec<Cell> {
     let mut out = Vec::new();
     for r in rows {
