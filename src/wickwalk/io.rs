@@ -170,6 +170,8 @@ pub struct Cell {
     pub par: [f64; NPAR],
     /// the `onepos` mode (`position.rs`): a trailing field `onepos` on the row; only the `ctrl-live` parameter row (all zero) is allowed with it
     pub onepos: bool,
+    /// the T1 exit floor margin over the two maker fees, bps: a trailing field `onepos-t1m<m>` (TK-1125 `exit-and-coin/SPEC.md` T1); `None` = the base walk
+    pub t1_floor: Option<f64>,
 }
 
 pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
@@ -181,7 +183,17 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
         }
         let mut f: Vec<&str> = ln.split('\t').collect();
         // a trailing field `onepos` marks the one-position mode (`position.rs`)
-        let onepos = f.last().is_some_and(|l| *l == "onepos");
+        let t1_floor = match f.last().and_then(|l| l.strip_prefix("onepos-t1m")) {
+            Some(m) => Some(pf(m, "t1 margin")?),
+            None => None,
+        };
+        if t1_floor.is_some_and(|m| m < 0.0) {
+            bail!(
+                "cells row {:?}: the T1 margin must not be negative",
+                f.first()
+            );
+        }
+        let onepos = t1_floor.is_some() || f.last().is_some_and(|l| *l == "onepos");
         if onepos {
             f.pop();
         }
@@ -221,6 +233,7 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
             use_natf,
             par,
             onepos,
+            t1_floor,
         });
     }
     Ok(out)

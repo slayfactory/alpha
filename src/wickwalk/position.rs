@@ -149,6 +149,19 @@ impl Cur {
 /// The `onepos` walk of one window: `fills` sorted by `ie`, one `x` row per fill as `stack_walk` writes it (`[exit index, exit time, exit price, how, net bps of the 500 $ lot, mfe, mae, 0]`), the positions in `out`.
 /// Only the parameter row of `ctrl-live` exists here: the live-centre exit, no stop, take, cut, gate, far leg, size lever.
 pub fn position_walk(w: &Window, fills: &[Fill], x: &mut [[f64; 8]], out: &mut PosOut) {
+    position_walk_with(w, fills, x, out, None);
+}
+
+/// The same walk with the T1 exit floor (TK-1125, В-345, `exit-and-coin/SPEC.md` T1): `floor_m` = `Some(m)` lifts the exit order of a long to `max(centre, A + (2·MK + m) bps)` (a short: `min`), `A` = the average
+/// entry of the COVERED lots of the open position (re-read at every print; an add re-places the order `lat` after its fill, critic C4); `None` is the base walk, bit for bit.
+/// The end of the tape still closes the position as a taker (`end_tape`); the carry of such a position across the later windows of the coin is read from the rows by `exitcarry.rs`.
+pub fn position_walk_with(
+    w: &Window,
+    fills: &[Fill],
+    x: &mut [[f64; 8]],
+    out: &mut PosOut,
+    floor_m: Option<f64>,
+) {
     let (t, p) = (w.t, w.p);
     let n = t.len();
     let nc = fills.len();
@@ -226,7 +239,10 @@ pub fn position_walk(w: &Window, fills: &[Fill], x: &mut [[f64; 8]], out: &mut P
                 cur.rec.units_max = cur.rec.units_max.max(open.len());
                 cur.rec.avg_entry = cur.cost / cur.q;
             } else {
-                // an opposite fill: it reduces the position by its oldest lot, at its own price, both maker fees
+                // an opposite fill: it reduces the position by its oldest lot, at its own price, both maker fees. It is a fill OF this position (TK-1125 T1: the longer holds make it common, and the
+                // equity join needs every fill of a window inside a position block): its row is the zero-money pair of the lot it closes
+                out.adds.push(li);
+                cur.rec.a1 += 1;
                 let o = open.remove(0);
                 let (qc, xp, sd) = (lots.get(o).map_or(0.0, |g| g.q), f.ep, cur.rec.sd);
                 if let Some(g) = lots.get_mut(o) {
@@ -263,6 +279,23 @@ pub fn position_walk(w: &Window, fills: &[Fill], x: &mut [[f64; 8]], out: &mut P
         let mut eff: Option<f64> = None;
         let (mut q_t, mut n_t, mut q_c, mut n_c) = (0.0f64, 0usize, 0.0f64, 0usize);
         let mut x_c = 0.0f64;
+        // C4 (critic 3): the floor is read from the COVERED lots (their orders have arrived, `arrj <= k`), exactly the resting order; an add admitted at this print moves it only `lat` later
+        let flr = floor_m.and_then(|m| {
+            let (mut c, mut q) = (0.0f64, 0.0f64);
+            for g in open
+                .iter()
+                .filter_map(|&l| lots.get(l))
+                .filter(|g| g.arrj <= k)
+            {
+                c += POS;
+                q += g.q;
+            }
+            (q > 0.0).then(|| {
+                let a = c / q;
+                tick_round(a + sd * a * (2.0 * MK + m) / 1e4, sd, tick)
+            })
+        });
+        let lift = |c: f64| flr.map_or(c, |f| if sd > 0.0 { c.max(f) } else { c.min(f) });
         for &l in &open {
             let Some(g) = lots.get_mut(l) else {
                 continue;
@@ -270,7 +303,7 @@ pub fn position_walk(w: &Window, fills: &[Fill], x: &mut [[f64; 8]], out: &mut P
             if g.arrj > k {
                 continue;
             }
-            if k == g.arrj && prev_p.is_some_and(|pp| sd * (pp - g.tgt0) > half) {
+            if k == g.arrj && prev_p.is_some_and(|pp| sd * (pp - lift(g.tgt0)) > half) {
                 // the order arrives with the market already beyond the target: a taker at this print
                 g.st = 2;
                 g.exk = i64::try_from(k).unwrap_or(-1);
@@ -282,7 +315,11 @@ pub fn position_walk(w: &Window, fills: &[Fill], x: &mut [[f64; 8]], out: &mut P
                 continue;
             }
             let e = *eff.get_or_insert_with(|| {
-                tick_round(grid_at(w.gcx, (tk - lat - w.w0).div_euclid(STEP)), sd, tick)
+                lift(tick_round(
+                    grid_at(w.gcx, (tk - lat - w.w0).div_euclid(STEP)),
+                    sd,
+                    tick,
+                ))
             });
             if sd * (pk - e) > half {
                 g.st = 2;

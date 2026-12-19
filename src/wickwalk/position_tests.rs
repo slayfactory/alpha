@@ -102,6 +102,9 @@ fn an_opposite_fill_reduces_the_position_by_its_oldest_lot() {
     position_walk(&win(&t, &p, &gcx), &f, &mut x, &mut out);
     assert_eq!(out.pos.len(), 1);
     assert_eq!(out.pos[0].n_reduce, 1);
+    // the opposite fill is a fill of the position: its block holds all three lots
+    assert_eq!(out.pos[0].fills(), 3);
+    assert_eq!(out.adds, vec![0, 1, 2]);
     assert_eq!(
         (x[0][3], x[0][2], x[0][0]),
         (21.0, 101.0, 80.0),
@@ -293,4 +296,86 @@ fn the_cell_mark_parses_and_only_the_ctrl_live_row_may_carry_it() {
     assert!(read_cells(&bad).is_err(), "a stop row is refused in onepos");
     let _ = std::fs::remove_file(ok);
     let _ = std::fs::remove_file(bad);
+}
+
+#[test]
+fn the_t1_floor_lifts_the_exit_order_to_the_average_entry_plus_fees_and_none_is_the_base_walk() {
+    let (t, p) = two_step_tape();
+    // the centre sits under the entry: the base order rests at 99.0 and fills at once on the print 99.5
+    let gcx = vec![99.0; 100];
+    let f = [long(50, 99.5, 100.0)];
+    let (mut xb, mut ob) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk(&win(&t, &p, &gcx), &f, &mut xb, &mut ob);
+    assert!(
+        (xb[0][2] - 99.0).abs() < 1e-9,
+        "base exit at the centre, under the entry"
+    );
+    let (mut xn, mut on) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut xn, &mut on, None);
+    assert_eq!(
+        xb[0].map(f64::to_bits),
+        xn[0].map(f64::to_bits),
+        "None is the base walk"
+    );
+    // the floor: 99.5 + 2.8 bps = 99.5279, rounded up to the tick 99.53; the order waits for the print of 100.02 (print 200)
+    let (mut xt, mut ot) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut xt, &mut ot, Some(0.0));
+    assert!(
+        (xt[0][2] - 99.53).abs() < 1e-9,
+        "exit at the floor: {}",
+        xt[0][2]
+    );
+    assert!(
+        (xt[0][0] - 200.0).abs() < 1e-9,
+        "at the print 200: {}",
+        xt[0][0]
+    );
+    assert_eq!(xt[0][3].to_bits(), 0.0f64.to_bits(), "a centre-class exit");
+    assert!(ot.pos[0].gross > 0.0 && ob.pos[0].gross < 0.0);
+    // a 10 bps margin lifts it further: 99.5 + 12.8 bps = 99.6274 → 99.63
+    let (mut x10, mut o10) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut x10, &mut o10, Some(10.0));
+    assert!((x10[0][2] - 99.63).abs() < 1e-9, "{}", x10[0][2]);
+}
+
+#[test]
+fn the_t1_cell_mark_parses_with_its_margin() {
+    let dir = std::env::temp_dir();
+    let zero = vec!["0"; NPAR_STOPS].join("\t");
+    let ok = dir.join(format!("onepos-t1-{}.tsv", std::process::id()));
+    std::fs::write(
+        &ok,
+        format!("a-onepos\t0.0\t0\t{zero}\tonepos\nb-t1\t0.0\t0\t{zero}\tonepos-t1m5\n"),
+    )
+    .unwrap();
+    let cells = read_cells(&ok).unwrap();
+    assert!(cells[0].t1_floor.is_none() && cells[0].onepos);
+    assert!(cells[1].onepos && cells[1].t1_floor == Some(5.0));
+    let _ = std::fs::remove_file(ok);
+}
+
+#[test]
+fn c4_the_t1_floor_is_read_from_the_covered_lots_an_add_moves_it_only_lat_later() {
+    // 100.0 for 100 prints, then 100.04; the centre sits at 99.0, far under both entries
+    let t: Vec<i64> = (0..300).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let p: Vec<f64> = (0..300)
+        .map(|i| if i < 100 { 100.0 } else { 100.04 })
+        .collect();
+    let gcx = vec![99.0; 100];
+    // the first lot at print 50, a deeper add at print 100 (its order arrives at print 101, 100 ms later)
+    let f = [long(50, 100.0, 101.0), long(100, 98.0, 101.0)];
+    let (mut x, mut o) = ([[0.0; 8]; 2], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut x, &mut o, Some(0.0));
+    // at print 100 only the first lot is covered: its floor is 100 + 2.8 bps = 100.03, not the lower floor of the average with the uncovered add (99.02)
+    assert!(
+        (x[0][0] - 100.0).abs() < 1e-9 && (x[0][2] - 100.03).abs() < 1e-9,
+        "{:?}",
+        x[0]
+    );
+    // the add leaves one print later at the centre (99.0 over its own floor 98.03)
+    assert!(
+        (x[1][0] - 101.0).abs() < 1e-9 && (x[1][2] - 99.0).abs() < 1e-9,
+        "{:?}",
+        x[1]
+    );
 }
