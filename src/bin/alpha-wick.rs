@@ -5,6 +5,7 @@
 //! `alpha-wick agg --fills F.tsv --walk DIR [--ctrl ctrl-live] --out T.csv` — the per-cell table (money, % exited, largest drawdown realised / at 1-s marks, in %).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
+//! `alpha-wick equity --runs RUNS.tsv --cells C1,C2 --out DIR [--cells-file CELLS.tsv] [--fills-part LABEL]` — per coin and per cell of every run: the equity series in % of the coin's capital and the metric set (trades, net %, Sharpe, drawdown, best / worst, ...), `equity.json`; `--fills-part` also writes the trades of that run as `fills-<cell>.tsv`.
 //! `alpha-wick reading --runs RUNS.tsv --null mtm-null.csv --out DIR [--ctrl ctrl-live] [--base stk-rgk0.25] [--test stk-rgk0.25-offw]` — the thesis counts a / b / c and the label L0 – L4 of the second month by the pre-registered rule (`reading.md`, `reading.csv`).
 //! `alpha-wick selnull --runs RUNS.tsv --cells CELLS.tsv --out DIR [--base stk-rgk0.25] [--test stk-rgk0.25-offw] [--seeds 200] [--seed 7] [--threads N]` — the MTM selection null of a ladder-off cell (`mtm-null.csv`, `mtm-null-draws.csv`).
 //! `alpha-wick sizenull --runs RUNS.tsv --cells CELLS.tsv --out DIR --host ctrl-live --cell ctrl-live-natrsz [--draws 1000] [--seed 7] [--threads N] [--natr-k K] [--cut-caps CAPS.csv]` — the null of a size-lever cell (permutation of its multipliers, or a random cut at the same count per coin), one draw over all the runs (`size-null.csv`, `size-null-draws.csv`, `size-null-parts.csv`).
@@ -23,6 +24,7 @@
 use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
+use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::percoin;
 use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
@@ -202,6 +204,23 @@ enum Cmd {
     Percoin {
         #[command(subcommand)]
         what: PercoinCmd,
+    },
+    /// per coin equity and metrics of cells of a set of walks (`equity.json`, `fills-<cell>.tsv`)
+    Equity {
+        /// tab separated lines `label base phase_ms fills_path run_dir`
+        #[arg(long)]
+        runs: PathBuf,
+        /// the cells to read, comma separated; the first is the capital cell of a coin with no stored capital
+        #[arg(long, value_delimiter = ',')]
+        cells: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+        /// the cells file the walk ran with (needed for a rung-weight cell)
+        #[arg(long)]
+        cells_file: Option<PathBuf>,
+        /// the run label whose trades are written as `fills-<cell>.tsv`
+        #[arg(long)]
+        fills_part: Option<String>,
     },
     Capital {
         /// tab separated lines `label base phase_ms fills_path run_dir` (`run_dir` `-`: the exit time is the fills file's `t_out0`)
@@ -461,6 +480,21 @@ fn main() -> Result<()> {
                 )
             }
         },
+        Cmd::Equity {
+            runs,
+            cells,
+            out,
+            cells_file,
+            fills_part,
+        } => equity::run(
+            &runs,
+            &out,
+            &EquityParams {
+                cells: &cells,
+                cells_file: cells_file.as_deref(),
+                fills_part: fills_part.as_deref(),
+            },
+        ),
         Cmd::Capital {
             runs,
             out,

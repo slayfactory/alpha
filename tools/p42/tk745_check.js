@@ -59,7 +59,7 @@ const sortObj = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]
     page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     page.on('requestfailed', r => errs.push('requestfailed: ' + r.url()));
     await page.goto(base + '#trades/main/0'); await page.evaluate(t => localStorage.setItem('p42-theme', t), theme);
-    await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+    await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
     return {ctx, page};
   };
   const jsonAt = (page, p) => page.evaluate(async u => (await fetch(u, {cache: 'no-cache'})).json(), base + p);
@@ -81,7 +81,7 @@ const sortObj = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]
   for (const [x, set, theme] of pick) {
     const {ctx, page} = await newPage(theme);
     const tag = `${theme} #${x.i} ${x.sym}`;
-    await page.goto(base + `#trades/${set}/0`); await page.waitForSelector('#tr-per button');
+    await page.goto(base + `#trades/${set}/0`); await page.waitForSelector('#tr-strategy');
     await page.click(`table[data-trt] tbody tr[data-i="${x.i}"]`); rep.clicks++;
     await page.waitForSelector('#tr-detail [data-chart="trade"][data-ready="1"]', {timeout: 20000});
     const raw = await jsonAt(page, `data/trades/${x.i}.json`);
