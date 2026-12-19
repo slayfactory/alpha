@@ -76,3 +76,17 @@ export function natFill(m: Minutes, tf: number, b0: number, len: number): (numbe
 }
 
 export const bucket = (ms: number, tf: number) => Math.floor((ms / 1000 + GMT4) / tf) * tf;
+
+/** В-341: ONE chart for a position of several fills — the minutes of every fill on one 1-minute grid, the orders of every fill on it (lots renumbered per fill); the setup levels and the centre are the first fill's */
+export function mergeMinutes(ms: Minutes[]): Minutes {
+  if (ms.length === 1) return ms[0];
+  const t0 = Math.min(...ms.map(m => m.t0)), end = Math.max(...ms.map(m => m.t0 + (m.bars.length - 1) * 60000)), n = Math.round((end - t0) / 60000) + 1;
+  const bars: (Bar | null)[] = new Array(n).fill(null), nat: (number | null)[] = new Array(n).fill(null);
+  for (const m of ms) {
+    const o = Math.round((m.t0 - t0) / 60000);
+    m.bars.forEach((b, k) => { if (b && !bars[o + k]) bars[o + k] = b; });
+    m.nat.forEach((v, k) => { if (v != null && nat[o + k] == null) nat[o + k] = v; });
+  }
+  const f = ms[0];
+  return {t0, step: f.step, bars, nat, sig: f.sig, ords: ms.flatMap((m, j) => m.ords.map(o => ({...o, lot: o.lot + 100 * j}))), lvs: f.lvs, dg: [], ctr: f.ctr, bd: f.bd};
+}

@@ -1,6 +1,5 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Button} from '@/components/ui/button';
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import {ints, money, num, trDT} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
@@ -21,34 +20,6 @@ const DAY = 86400000;
 const nz = (v: number | null | undefined) => v == null ? null : v;
 const cls = (v: number | null | undefined) => v == null ? '' : v > 0 ? 'text-green-600 dark:text-green-400' : v < 0 ? 'text-red-600 dark:text-red-400' : '';
 const BESIDE_NAME = (c: string) => c === 'stk-rgk0.25-offw' ? 'S' : c;
-
-type Col = {k: string; t: string; tip: string; get: (c: Coin) => number | string | null; fmt: (c: Coin) => string; col?: (c: Coin) => string};
-const pc = (get: (c: Coin) => number | null | undefined, d = 2, sign = true) => (c: Coin) => c.n ? num(nz(get(c)), d, sign) : '—';
-
-function cols(beside: string, byBeside: Map<string, Coin>): Col[] {
-  const b = (c: Coin) => byBeside.get(c.sym);
-  return [
-    {k: 'sym', t: 'Монета', tip: 'Символ', get: c => c.sym, fmt: c => c.sym},
-    {k: 'cap', t: 'Капитал, $', tip: 'Капитал монеты: наибольшее число позиций, открытых одновременно (ctrl-live, по частям), × 500 $; «own» — посчитан по первой ячейке этой части', get: c => c.cap, fmt: c => ints(Math.round(c.cap)) + (c.cap_src === 'own' ? '*' : '')},
-    {k: 'n', t: 'Сделок', tip: 'Число сделок слоя у монеты', get: c => c.n, fmt: c => ints(c.n)},
-    {k: 'net', t: 'Нетто, %', tip: 'Чистый результат в % капитала монеты (после комиссий)', get: c => c.net_pct ?? null, fmt: pc(c => c.net_pct), col: c => cls(c.net_pct)},
-    {k: 'sh', t: 'Sharpe', tip: 'Среднее / стандартное отклонение дневной доходности монеты (% капитала за день UTC, нулевые дни включены) × √365', get: c => c.sharpe ?? null, fmt: pc(c => c.sharpe, 2)},
-    {k: 'dd', t: 'Просадка, %', tip: 'Наибольшее падение нарастающего результата выходов от его вершины, % капитала', get: c => c.max_dd_pct ?? null, fmt: pc(c => c.max_dd_pct, 2, false)},
-    {k: 'ddm', t: 'Просадка MTM, %', tip: 'Хранимая просадка ходка по 1-секундным отметкам с открытыми позициями (m.f64), % капитала', get: c => c.dd_mtm_pct ?? null, fmt: pc(c => c.dd_mtm_pct, 2, false)},
-    {k: 'best', t: 'Лучшая, %', tip: 'Лучшая сделка, % её позиции', get: c => c.best_pct ?? null, fmt: pc(c => c.best_pct), col: c => cls(c.best_pct)},
-    {k: 'worst', t: 'Худшая, %', tip: 'Худшая сделка, % её позиции', get: c => c.worst_pct ?? null, fmt: pc(c => c.worst_pct), col: c => cls(c.worst_pct)},
-    {k: 'win', t: 'Побед, %', tip: 'Доля сделок с результатом > 0', get: c => c.win_pct ?? null, fmt: pc(c => c.win_pct, 0, false)},
-    {k: 'run', t: 'Убытков подряд', tip: 'Самая длинная серия убыточных сделок по порядку выходов', get: c => c.max_loss_run ?? null, fmt: c => c.n ? String(c.max_loss_run ?? 0) : '—'},
-    {k: 'gp', t: 'Валовая +, %', tip: 'Сумма прибыльных сделок, % капитала', get: c => c.gross_profit_pct ?? null, fmt: pc(c => c.gross_profit_pct)},
-    {k: 'gl', t: 'Валовая −, %', tip: 'Сумма убыточных сделок, % капитала', get: c => c.gross_loss_pct ?? null, fmt: pc(c => c.gross_loss_pct)},
-    {k: 'fn', t: 'Принуд. закрытий', tip: 'Сделки, закрытые тейкером в конце ленты окна (конец окна + 660 с): скрытый тайм-аут (В-333)', get: c => c.forced_n ?? null, fmt: c => c.n ? ints(c.forced_n ?? 0) : '—'},
-    {k: 'fp', t: 'Принуд., % капитала', tip: 'Результат принудительных закрытий, % капитала монеты', get: c => c.forced_pct ?? null, fmt: pc(c => c.forced_pct), col: c => cls(c.forced_pct)},
-    {k: 'bn', t: `${BESIDE_NAME(beside)}: нетто, %`, tip: `Та же монета в ячейке ${beside}: чистый результат, % того же капитала`, get: c => b(c)?.net_pct ?? null, fmt: c => { const x = b(c); return x && x.n ? num(nz(x.net_pct), 2, true) : '—'; }, col: c => cls(b(c)?.net_pct)},
-    {k: 'bd', t: `${BESIDE_NAME(beside)}: просадка, %`, tip: `Та же монета в ячейке ${beside}: просадка результата выходов, % капитала`, get: c => b(c)?.max_dd_pct ?? null, fmt: c => { const x = b(c); return x && x.n ? num(nz(x.max_dd_pct), 2, false) : '—'; }},
-    {k: 'bf', t: `${BESIDE_NAME(beside)}: принуд., %`, tip: `Та же монета в ячейке ${beside}: результат принудительных закрытий, % капитала`, get: c => b(c)?.forced_pct ?? null, fmt: c => { const x = b(c); return x && x.n ? num(nz(x.forced_pct), 2, true) : '—'; }},
-    {k: 'usd', t: '$', tip: 'Чистый результат монеты в долларах (последним столбцом: В-337)', get: c => c.usd ?? null, fmt: c => c.n ? money(c.usd ?? 0, 2) : '—', col: c => cls(c.usd)},
-  ];
-}
 
 // ticks of the % axis: 0, the minimum and the maximum of the curve, plus 2–3 even ones (a step of 1, 2 or 5 × 10^k) that stay clear of those by 9 % of the span
 function yTicks(lo: number, hi: number): {v: number[]; d: number} {
@@ -108,63 +79,71 @@ export const capOf = (doc: EqDoc | null, eq: EqRef | undefined): Map<string, num
 };
 
 export function CoinEquity({eq, dark, doc, err, coins}: {eq: EqRef; dark: boolean; doc: EqDoc | null; err: string; coins: string[]}) {
-  const [part, setPart] = useState(eq.part), [sk, setSk] = useState('sym'), [sd, setSd] = useState<'a' | 'd'>('a');
+  const [part, setPart] = useState(eq.part);
   useEffect(() => { if (doc) setPart(doc.shown); }, [doc]);
+  if (err) return <div className="text-sm text-muted-foreground">{err}</div>;
   const p = doc?.parts.find(x => x.label === part) ?? null;
-  const own = (p?.cells[eq.cell]?.coins ?? []).filter(c => !coins.length || coins.includes(c.sym)), oth = p?.cells[eq.beside]?.coins ?? [];
-  const byBeside = useMemo(() => new Map(oth.map(c => [c.sym, c] as [string, Coin])), [p]);
-  const cs = useMemo(() => cols(eq.beside, byBeside), [byBeside, eq.beside]);
-  const rows = useMemo(() => {
-    const col = cs.find(c => c.k === sk) ?? cs[0], s = [...own];
-    s.sort((a, b) => { const x = col.get(a), y = col.get(b); if (x == null && y == null) return a.sym.localeCompare(b.sym); if (x == null) return 1; if (y == null) return -1; const r = typeof x === 'string' ? x.localeCompare(String(y)) : (x as number) - (y as number); return (sd === 'a' ? r : -r) || a.sym.localeCompare(b.sym); });
-    return s;
-  }, [own, cs, sk, sd]);
-  if (err) return <Card className="mt-5"><CardContent className="text-sm text-muted-foreground">эквити по монетам не загрузилось: {err}</CardContent></Card>;
-  if (!doc || !p) return <Card className="mt-5"><CardContent className="text-sm text-muted-foreground">эквити по монетам: загрузка…</CardContent></Card>;
+  if (!doc || !p) return <div className="text-sm text-muted-foreground">…</div>;
   ms0Of.v = doc.ms0;
-  const days = (doc.ms1 - doc.ms0) / DAY, bymap = byBeside, order = [...own].sort((a, b) => a.sym.localeCompare(b.sym)), forced = own.reduce((z, c) => z + (c.forced_n ?? 0), 0);
+  const own = (p.cells[eq.cell]?.coins ?? []).filter(c => !coins.length || coins.includes(c.sym)), bymap = new Map((p.cells[eq.beside]?.coins ?? []).map(c => [c.sym, c] as [string, Coin]));
+  const days = (doc.ms1 - doc.ms0) / DAY, order = [...own].sort((a, b) => a.sym.localeCompare(b.sym)), own1 = dark ? '#60a5fa' : '#2563eb', oth1 = dark ? '#9ca3af' : '#6b7280';
   return (
-    <Card className="mt-5" id="tr-eq">
-      <CardHeader>
-        <CardTitle>По каждой монете · эквити и таблица в % капитала монеты</CardTitle>
-        <span className="text-xs text-muted-foreground">{`${own.length} монет${coins.length ? ' (выбраны фильтром)' : ''} · часть ${part} · слой ${eq.cell} (синяя), рядом ${eq.beside} (серая, штрих) · принудительных закрытий слоя ${forced}`}</span>
-      </CardHeader>
-      <CardContent>
-        <div className="mb-3 flex flex-wrap gap-1.5" id="tr-eq-parts">
+    <div id="tr-eq">
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-1.5" id="tr-eq-parts">
           {doc.parts.map(x => <Button key={x.label} size="sm" variant={x.label === part ? 'default' : 'outline'} data-part={x.label} onClick={() => setPart(x.label)}>{x.label}</Button>)}
         </div>
-        <div className="mb-1 text-xs text-muted-foreground">Эквити: нарастающий чистый результат монеты, % её капитала (макс. одновременных позиций × 500 $), ось X — дни месяца; ступень на каждом выходе; у каждой монеты своя шкала Y. Монеты по алфавиту, без рейтинга и без средних.</div>
-        <div id="tr-eq-legend" className="mb-2 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground" title={`S = ${eq.beside}: ячейка-хозяин (та же монета, те же окна)`}>
-          <svg width="30" height="8" aria-hidden="true"><line x1="0" x2="30" y1="4" y2="4" stroke={dark ? '#60a5fa' : '#2563eb'} strokeWidth="2" /></svg>
-          <span>сплошная — {eq.cell},</span>
-          <svg width="30" height="8" aria-hidden="true" className="ml-2"><line x1="0" x2="30" y1="4" y2="4" stroke={dark ? '#9ca3af' : '#6b7280'} strokeWidth="1.5" strokeDasharray="4 3" /></svg>
-          <span>пунктир — {BESIDE_NAME(eq.beside)} (та же монета), </span>
-          <svg width="10" height="10" aria-hidden="true" className="ml-2"><circle cx="5" cy="5" r="2.6" fill={dark ? '#60a5fa' : '#2563eb'} /></svg>
-          <span>точка — выход сделки</span>
-        </div>
-        <div id="tr-eq-grid" className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
-          {order.map(c => <div key={c.sym} data-sym={c.sym} className="rounded border border-border p-2">
-            <div className="flex items-baseline justify-between gap-2 px-1 text-sm"><span><b>{c.sym.replace('USDT', '')}</b> <span className="text-xs text-muted-foreground">{`${ints(c.n)} ${c.n % 10 === 1 && c.n % 100 !== 11 ? 'сделка' : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? 'сделки' : 'сделок'}`}</span></span><span className="text-xs text-muted-foreground" title="Капитал монеты: наибольшее число позиций, открытых одновременно, × 500 $">{`капитал ${ints(Math.round(c.cap))} $`}</span></div>
-            <Curve c={c} b={bymap.get(c.sym)} days={days} dark={dark} shown={eq.cell} beside={eq.beside} />
-            <div className="flex justify-between px-1 text-xs"><span className={cls(c.net_pct)}>{c.n ? `${num(c.net_pct ?? null, 2, true)} %` : '—'}</span><span className="text-muted-foreground">{bymap.get(c.sym)?.n ? `${BESIDE_NAME(eq.beside)} ${num(bymap.get(c.sym)?.net_pct ?? null, 2, true)} %` : ''}</span></div>
-          </div>)}
-        </div>
-        <div className="mt-4 overflow-x-auto">
-          <Table data-eq="1">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                {cs.map(c => <TableHead key={c.k} title={c.tip} className={cn('cursor-pointer whitespace-normal', c.k !== 'sym' && 'text-right')} onClick={() => { if (sk === c.k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(c.k); setSd(c.k === 'sym' ? 'a' : 'd'); } }}>{c.t}{sk === c.k ? (sd === 'a' ? ' ↑' : ' ↓') : ''}</TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map(c => <TableRow key={c.sym} data-sym={c.sym}>
-                {cs.map(k => <TableCell key={k.k} data-f={k.k} className={cn(k.k !== 'sym' && 'text-right tabular-nums', k.col?.(c))}>{k.fmt(c)}</TableCell>)}
-              </TableRow>)}
-            </TableBody>
-          </Table>
-        </div>
-        <div className="mt-2 text-xs text-muted-foreground">Капитал со звёздочкой — свой: у монеты нет сохранённого капитала, взят по числу одновременных позиций первой ячейки части. Просадка — по выходам; «Просадка MTM» — хранимая, по 1-секундным отметкам. Принудительное закрытие — тейкер на конце ленты окна (+ 660 с), скрытый тайм-аут (В-333). Таблица не содержит средней строки.</div>
-      </CardContent>
-    </Card>
+        <span id="tr-eq-legend" className="inline-flex items-center gap-1.5" title={`S = ${eq.beside}`}>
+          <svg width="26" height="8" aria-hidden="true"><line x1="0" x2="26" y1="4" y2="4" stroke={own1} strokeWidth="2" /></svg>{eq.cell}
+          <svg width="26" height="8" aria-hidden="true" className="ml-2"><line x1="0" x2="26" y1="4" y2="4" stroke={oth1} strokeWidth="1.5" strokeDasharray="4 3" /></svg>{BESIDE_NAME(eq.beside)}
+        </span>
+      </div>
+      <div id="tr-eq-grid" className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
+        {order.map(c => <div key={c.sym} data-sym={c.sym} className="rounded border border-border p-2">
+          <div className="flex items-baseline justify-between gap-2 px-1 text-sm"><span><b>{c.sym.replace('USDT', '')}</b> <span className="text-xs text-muted-foreground">{`${ints(c.n)} ${c.n % 10 === 1 && c.n % 100 !== 11 ? 'сделка' : c.n % 10 >= 2 && c.n % 10 <= 4 && (c.n % 100 < 10 || c.n % 100 >= 20) ? 'сделки' : 'сделок'}`}</span></span><span className="text-xs text-muted-foreground" title="Капитал монеты: наибольшее число позиций, открытых одновременно, × 500 $">{`капитал ${ints(Math.round(c.cap))} $`}</span></div>
+          <Curve c={c} b={bymap.get(c.sym)} days={days} dark={dark} shown={eq.cell} beside={eq.beside} />
+          <div className="flex justify-between px-1 text-xs"><span className={cls(c.net_pct)}>{c.n ? `${num(c.net_pct ?? null, 2, true)} %` : '—'}</span><span className="text-muted-foreground">{bymap.get(c.sym)?.n ? `${BESIDE_NAME(eq.beside)} ${num(bymap.get(c.sym)?.net_pct ?? null, 2, true)} %` : ''}</span></div>
+        </div>)}
+      </div>
+    </div>
+  );
+}
+
+type Row = Record<string, any>;
+/** the per-coin table: the shown (filtered) episodes grouped by coin; Sharpe / drawdowns are the Rust metrics of the whole layer (the filter does not recompute them) */
+export function CoinsTable({rows, doc, eq, caps}: {rows: Row[]; doc: EqDoc | null; eq: EqRef | undefined; caps: Map<string, number> | null}) {
+  const [sk, setSk] = useState('sym'), [sd, setSd] = useState<'a' | 'd'>('a');
+  const rust = useMemo(() => new Map<string, Coin>((doc?.parts.find(x => x.label === doc.shown)?.cells[eq?.cell ?? '']?.coins ?? []).map(c => [c.sym, c] as [string, Coin])), [doc, eq]);
+  const data = useMemo(() => {
+    const g = new Map<string, Row[]>();
+    for (const x of rows) { const a = g.get(x.sym); if (a) a.push(x); else g.set(x.sym, [x]); }
+    return [...g].map(([sym, xs]) => {
+      xs.sort((a, b) => a.exit_ms - b.exit_ms);
+      let run = 0, best = 0, net = 0, gp = 0, gl = 0, wins = 0, forced = 0, nf = 0;
+      const pc: number[] = [];
+      for (const x of xs) { net += x.pnl; nf += x.nf; forced += x.nforced || 0; if (x.pnl > 0) { gp += x.pnl; wins++; run = 0; } else if (x.pnl < 0) { gl += x.pnl; run++; best = Math.max(best, run); } else run = 0; if (x.maxsz) pc.push(x.pnl / x.maxsz * 100); }
+      const cap = caps?.get(sym) || 0, r = rust.get(sym), pct = (v: number) => cap ? v / cap * 100 : null;
+      return {sym, n: xs.length, nf, win: wins / xs.length * 100, net: pct(net), best: pc.length ? Math.max(...pc) : null, worst: pc.length ? Math.min(...pc) : null, run: best, gp: pct(gp), gl: pct(gl), forced, sharpe: r?.sharpe ?? null, dd: r?.max_dd_pct ?? null, ddm: r?.dd_mtm_pct ?? null, cap, usd: net};
+    });
+  }, [rows, caps, rust]);
+  const cols: [string, string, string, (r: any) => string, ((r: any) => string)?][] = [
+    ['sym', 'Монета', '', r => r.sym.replace(/USDT$/, '')], ['n', 'Сделок', 'Позиций (эпизодов)', r => ints(r.n)], ['nf', 'Заявок', '', r => ints(r.nf)], ['win', 'Побед, %', '', r => num(r.win, 0)],
+    ['net', 'Нетто, % капитала', 'Σ $ / капитал монеты', r => num(r.net, 2, true), r => cls(r.net)], ['best', 'Лучшая, %', '% размера позиции', r => num(r.best, 2, true)], ['worst', 'Худшая, %', '% размера позиции', r => num(r.worst, 2, true)],
+    ['run', 'Убытков подряд', '', r => String(r.run)], ['gp', 'Валовая +, %', '', r => num(r.gp, 2, true)], ['gl', 'Валовая −, %', '', r => num(r.gl, 2, true)], ['forced', 'Принуд.', 'Принудительные закрытия (конец ленты + 660 с)', r => ints(r.forced)],
+    ['sharpe', 'Sharpe', 'По всем сделкам слоя (фильтр не пересчитывает)', r => num(r.sharpe, 2)], ['dd', 'Просадка, %', 'По всем сделкам слоя', r => num(r.dd, 2, false)], ['ddm', 'Просадка MTM, %', 'По всем сделкам слоя', r => num(r.ddm, 2, false)],
+    ['cap', 'Капитал, $', 'Наибольшее число позиций одновременно × 500 $', r => ints(Math.round(r.cap))], ['usd', '$', '', r => money(r.usd, 2), r => cls(r.usd)]];
+  const sorted = [...data].sort((a: any, b: any) => { const x = a[sk], y = b[sk]; const r = x == null && y == null ? 0 : x == null ? 1 : y == null ? -1 : typeof x === 'string' ? x.localeCompare(y) : x - y; return (sd === 'a' ? r : -r) || a.sym.localeCompare(b.sym); });
+  return (
+    <div className="overflow-x-auto">
+      <Table data-coins="1">
+        <TableHeader><TableRow className="hover:bg-transparent">
+          {cols.map(([k, t, tip]) => <TableHead key={k} data-sort={k} title={tip || undefined} className={cn('cursor-pointer select-none whitespace-normal', k !== 'sym' && 'text-right')}
+            onClick={() => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' ? 'a' : 'd'); } }}>{t + (sk === k ? (sd === 'a' ? ' ↑' : ' ↓') : '')}</TableHead>)}
+        </TableRow></TableHeader>
+        <TableBody>
+          {sorted.map((r: any) => <TableRow key={r.sym} data-sym={r.sym}>{cols.map(([k, , , f, c]) => <TableCell key={k} data-f={k} className={cn(k !== 'sym' && 'text-right tabular-nums', c?.(r))}>{f(r)}</TableCell>)}</TableRow>)}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

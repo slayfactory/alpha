@@ -8,12 +8,12 @@ import {ovColors} from '@/components/overlay';
 import {Fills} from '@/components/Fills';
 import {Metrics} from '@/components/Metrics';
 import {Review} from '@/components/Review';
-import {CoinEquity, capOf, useEqDoc} from '@/components/CoinEquity';
+import {CoinEquity, CoinsTable, capOf, useEqDoc} from '@/components/CoinEquity';
 import {CoinPick, chip} from '@/components/CoinPick';
 import {stake, tradeMetrics} from '@/lib/metrics';
 import {POS, setLev, usd} from '@/lib/position';
 import {GRPS, GRP_RU, GRP_TIP, type Grp} from '@/lib/orders';
-import {TFS, decode, type Minutes} from '@/lib/bars';
+import {TFS, decode, mergeMinutes, type Minutes} from '@/lib/bars';
 import {bookUrl, decodeBook, isTick, type Book} from '@/lib/book';
 import {ints, money, num, trDT, trPx} from '@/lib/fmt';
 import {cn} from '@/lib/utils';
@@ -254,7 +254,7 @@ function EpTable({idx, sorted, byI, open, sk, sd, onSort}: {idx: any; sorted: Ro
   const cell = (k: string, x: Row, sub: boolean) => {
     const t = (v: any, c = '') => <TableCell key={k} data-f={k} data-lab={cols.find(c => c[0] === k)?.[1]} className={cn(left(k) ? '' : 'text-right tabular-nums', c, cellLab, mobCell)}>{v}</TableCell>;
     switch (k) {
-      case 'time': return t(<>{sub ? <span className="mr-1 text-muted-foreground">↳</span> : <span className="mr-1 inline-block w-3 text-muted-foreground">{x.nf > 1 ? (ex.has(x.ep) ? '▾' : '▸') : ''}</span>}{trDT(x.entry_ms)}</>);
+      case 'time': return t(<>{sub ? <span className="mr-1 text-muted-foreground">↳</span> : <span data-f="chev" className="mr-1 inline-block w-3 text-muted-foreground" onClick={x.nf > 1 ? ev => { ev.stopPropagation(); setEx(p => { const n = new Set(p); if (n.has(x.ep)) n.delete(x.ep); else n.add(x.ep); return n; }); } : undefined}>{x.nf > 1 ? (ex.has(x.ep) ? '▾' : '▸') : ''}</span>}{trDT(x.entry_ms)}</>);
       case 'sym': return t(x.sym.replace(/USDT$/, ''));
       case 'side': return t(x.lg ? 'лонг' : 'шорт');
       case 'close': return t(trDT(x.exit_ms));
@@ -279,9 +279,8 @@ function EpTable({idx, sorted, byI, open, sk, sd, onSort}: {idx: any; sorted: Ro
         {sorted.flatMap(e => {
           const isOpen = ex.has(e.ep), single = e.nf === 1;
           const head = <TableRow key={'e' + e.ep} data-ep-row={e.ep} data-nf={e.nf} className={cn('cursor-pointer', (open != null && e.fills.includes(open)) && 'sel bg-hi', mobRow)}
-            onClick={() => { if (single) openTrade(e.fills[0]); else setEx(p => { const n = new Set(p); if (n.has(e.ep)) n.delete(e.ep); else n.add(e.ep); return n; }); }}>{cols.map(c => cell(c[0], e, false))}</TableRow>;
-          const kids = isOpen && !single ? e.fills.map((i: number) => byI.get(i)).filter(Boolean).map((f: Row) => <TableRow key={'f' + f.i} data-i={f.i} className={cn('cursor-pointer bg-muted/30 text-[13px]', open === f.i && 'sel bg-hi', mobRow)} onClick={() => openTrade(f.i)}
-            onPointerEnter={() => hoverOn(f.i, idx.v)} onPointerLeave={hoverOff}>{cols.map(c => cell(c[0], {...f, ep: e.ep, nf: 1, nstop: f.kind === 'stop' ? 1 : 0}, true))}</TableRow>) : [];
+            onClick={() => { openTrade(e.fills[0]); if (!single) setEx(p => p.has(e.ep) ? p : new Set(p).add(e.ep)); }} onPointerEnter={() => hoverOn(e.fills[0], idx.v)} onPointerLeave={hoverOff}>{cols.map(c => cell(c[0], e, false))}</TableRow>;
+          const kids = isOpen && !single ? e.fills.map((i: number) => byI.get(i)).filter(Boolean).map((f: Row) => <TableRow key={'f' + f.i} data-i={f.i} data-fill="1" className={cn('bg-muted/30 text-[13px]', mobRow)}>{cols.map(c => cell(c[0], {...f, ep: e.ep, nf: 1, nstop: f.kind === 'stop' ? 1 : 0}, true))}</TableRow>) : [];
           return [head, ...kids];
         })}
       </TableBody>
@@ -307,6 +306,9 @@ function loadMinutes(i: number, v: number): Promise<Minutes> {
   return p;
 }
 const prefetch = (i: number, v: number) => { loadMinutes(i, v).catch(() => {}); };
+// В-341: the minutes of a position episode = the minutes of all its fills merged into one chart (remembered per episode)
+const epDone = new Map<string, Minutes>(), epKey = (ep: Row) => tradesBase(shared.state.run, shared.state.per) + ':' + ep.fills.join(',');
+const loadEpMinutes = (ep: Row, v: number): Promise<Minutes> => Promise.all((ep.fills as number[]).map(i => loadMinutes(i, v))).then(ms => { const m = mergeMinutes(ms); epDone.set(epKey(ep), m); return m; });
 
 // TK-753: тики и bid/ask окна сделки (Binance): один файл на сделку, подгрузка при выборе 1с / 10с / тики; 404 — файла нет ('none')
 const bookCache = new Map<string, Book | 'none'>();
@@ -365,9 +367,9 @@ function Legend({x, dark}: {x: Row; dark: boolean}) {
   );
 }
 
-function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void; at: (d: number) => number | null}; fs: boolean; setFs: (v: boolean) => void}) {
+function Detail({idx, x, ep, rv, dark, nav, fs, setFs}: {idx: any; x: Row; ep?: Row; rv?: Rv; dark: boolean; nav: {pos: number; total: number; go: (d: number) => void; at: (d: number) => number | null}; fs: boolean; setFs: (v: boolean) => void}) {
   const [, bump2] = useState(0), show = SHOW;
-  const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(() => minutesDone.get(mk(x.i)) ?? null), [err, setErr] = useState('');
+  const [tf, setTf] = useState(TF), [reset, setReset] = useState(0), [mins, setMins] = useState<Minutes | null>(() => ep ? epDone.get(epKey(ep)) ?? null : minutesDone.get(mk(x.i)) ?? null), [err, setErr] = useState('');
   const bkey = `${x.sym}-${x.entry_ms}`, [book, setBook] = useState<Book | 'none' | null>(() => bookCache.get(bkey) ?? null), [berr, setBerr] = useState('');
   const [menu, setMenu] = useState(false);      // меню коротких таймфреймов (TK-753)
   useEffect(() => {
@@ -379,10 +381,16 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
   }, [menu]);
   const wantBook = isTick(tf), gotBook = book !== null && book !== 'none', ctf = wantBook && !gotBook ? '1m' : tf;      // тики ещё не пришли (или их нет) — график остаётся на минутках
   const kind = idx.kinds[x.kind] || x.kind;
-  const mt = useMemo(() => mins ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * stake(), !!x.lg) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
+  const mt = useMemo(() => mins && !ep ? tradeMetrics(mins, x.pnl, (1 - x.be_px / x.entry_px) * stake(), !!x.lg) : null, [mins, x]);      // комиссии сделки — из безубытка: be = вход × (1 − комиссии / ставка)
   useEffect(() => {
     let live = true;
     const near = () => { for (const d of [1, -1, 2]) { const y = nav.at(d); if (y != null) prefetch(y, idx.v); } };      // TK-758: соседи по таблице — заранее (← → на полном экране, клик по соседней строке)
+    if (ep) {
+      if (epDone.has(epKey(ep))) { near(); return; }
+      setMins(null); setErr('');
+      loadEpMinutes(ep, idx.v).then(m => { if (live) { setMins(m); near(); } }).catch(e => { if (live) setErr(String(e.message || e)); });
+      return () => { live = false; };
+    }
     if (minutesDone.has(mk(x.i))) { near(); return; }
     setMins(null); setErr('');
     loadMinutes(x.i, idx.v).then(m => { if (live) { setMins(m); near(); } }).catch(e => { if (live) setErr(String(e.message || e)); });
@@ -402,7 +410,7 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
     <Card id="tr-detail" data-i={x.i} data-fs={fs ? '1' : '0'} className={cn('mt-5', fs && 'fixed inset-0 z-50 m-0 overflow-y-auto rounded-none border-0')}>
       <CardHeader data-f="toolbar" className={cn("relative items-center gap-x-1.5 gap-y-1.5 pb-0", fs && "pr-9")}>
         {fs ? <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div> : null}
-        <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:min-w-0 mob:flex-1 mob:basis-0 mob:truncate mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}</CardTitle>
+        <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:min-w-0 mob:flex-1 mob:basis-0 mob:truncate mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}{ep && ep.nf > 1 ? <span data-f="nf" className="ml-2 text-xs font-normal text-muted-foreground">{`${ints(ep.nf)} заявок`}</span> : null}</CardTitle>
         <div className="relative mob:order-4" data-tfmenu="1">      {/* TK-753: 1с / 10с / тики — одна кнопка-меню (8 кнопок не влезали в шапку); на 390 — во второй строке, чтобы шапка осталась в две */}
           <Button size="sm" variant={wantBook ? 'default' : 'outline'} data-tf-group="tick" aria-haspopup="menu" aria-expanded={menu} aria-pressed={wantBook} title="Короче минуты: 1 с, 10 с, тики (Binance)" className="h-7 min-w-5 px-0.5 text-xs tracking-tighter mob:h-8 mob:min-w-7 mob:px-1 mob:tracking-normal" onClick={() => setMenu(m => !m)}>{TFS.find(t => t[0] === tf && isTick(t[0]))?.[1] ?? 'тики'}<span aria-hidden className="ml-0.5 text-[9px] leading-none">▾</span></Button>
           {menu ? <div role="menu" data-f="tfmenu" className="absolute left-0 top-full z-30 mt-1 flex flex-col gap-1 rounded-md border bg-popover p-1 shadow-md">
@@ -440,9 +448,9 @@ function Detail({idx, x, rv, dark, nav, fs, setFs}: {idx: any; x: Row; rv?: Rv; 
         {wantBook && !gotBook ? <div data-f="book-status" className="mb-1.5 text-[12px] text-muted-foreground">{berr ? 'тики не загрузились: ' + berr : book === 'none' ? 'тиков нет: для этой сделки файл не построен' : 'загрузка тиков…'}</div> : null}
         {mins ? <TradeChart key={x.i} x={x as any} minutes={mins} book={gotBook ? (book as Book) : null} tf={ctf} dark={dark} resetKey={reset} show={{...show}} tall={fs} />
           : <div className="my-4 text-[13px] text-muted-foreground" data-f="chart">{err ? 'минутки не загрузились: ' + err : 'загрузка минуток…'}</div>}
-        {mins ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * stake()} lg={!!x.lg} /> : null}
-        <Metrics pnl={x.pnl} mt={mt} mfe={x.mfe} mae={x.mae} />
-        {mins ? <Review dg={mins.dg} /> : null}
+        {mins && !ep ? <Fills ords={mins.ords} pnl={x.pnl} fees={(1 - x.be_px / x.entry_px) * stake()} lg={!!x.lg} /> : null}
+        {ep ? null : <Metrics pnl={x.pnl} mt={mt} mfe={x.mfe} mae={x.mae} />}
+        {mins && !ep ? <Review dg={mins.dg} /> : null}
       </CardContent>
     </Card>
   );
@@ -512,11 +520,6 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep}: {rows: Row[]; rvm
           {dt('from', 'С')}{dt('to', 'по')}
           {dirty ? <Button size="sm" variant="outline" data-flt="reset" className="h-7" onClick={() => set(FLT0)}>сбросить</Button> : null}
         </div>
-        <div data-f="flt-sum" data-n={a.n} data-sum={a.sum.toFixed(2)} className="tabular-nums">
-          <b className="text-[15px]">{ints(a.n)}</b> {ep ? 'сделок (позиций)' : 'сделок'} · {cap > 0
-            ? <span title="Σ $ выбранных сделок / Σ капитала монет, у которых есть выбранные сделки (капитал монеты = наибольшее число позиций, открытых одновременно, × 500 $)"><b className={cn('text-[15px]', pnlCls(a.sum))}>{money(a.sum / cap * 100, 2)} %</b> капитала {syms.size === 1 ? 'монеты' : `монет (${syms.size})`}</span>
-            : <span><b className={cn('text-[15px]', pnlCls(a.sum))}>{money(pctOf(a.sum), 2)} %</b> маржи {ints(POS.margin)} $</span>} · прибыльных {a.wins} из {a.n} · стопов {stops.length}{stops.length ? ` (${money(sst, 2)} $)` : ''} · <b className={cn('text-[15px]', pnlCls(a.sum))}>{money(a.sum, 2)} $</b>
-        </div>
       </CardContent>
     </Card>
   );
@@ -561,6 +564,7 @@ export function App() {
     return idx.episodes.rows.map((a: any[]) => { const R: Row = {}; ec.forEach((c, k) => { R[c] = a[k]; }); return {i: R.fills[0], ep: R.ep, per: 'C5N', sym: R.sym, lg: R.lg, entry_ms: R.open_ms, exit_ms: R.close_ms, nf: R.nf, maxsz: R.maxsz, entry_px: R.avg_in, exit_px: R.avg_out, pnl: usd(R.pnl), kind: R.kind, nforced: R.n_forced, nstop: R.n_stop, fills: R.fills, cluster: 0, lots: R.nf}; });
   }, [idx]);
   const {doc: eqDoc, err: eqErr} = useEqDoc(tbase, idx?.v, idx?.eq);
+  const [tab, setTab] = useState<'all' | 'coins' | 'eq'>('all'), [fltC, setFltC] = useState<Flt>(FLT0), [eqCoins, setEqCoins] = useState<string[]>([]);      // В-341: three tabs — all trades (own filters), per coin (own filters), equity (its own coin pick)
   // TK-805: подписи вкладок периодов — даты первой–последней сделки · число; другой период — по его index.json (качается один раз)
   const [labs, setLabs] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -617,15 +621,19 @@ export function App() {
   const open = S.open != null ? rows.find(r => r.i === S.open) : null;
   CAPS = capOf(eqDoc, idx.eq);
   const sorted = sortRows(idx, view, sk, sd, rvm), byI = new Map(rows.map(x => [x.i, x] as [number, Row]));
-  const navRows: Row[] = epRows ? sorted.flatMap(e => e.fills.map((i: number) => byI.get(i)).filter(Boolean) as Row[]) : sorted;      // order of the table (the fills of an episode in order of entry) = order of the full-screen steps
-  const pos = open ? navRows.findIndex(r => r.i === open.i) : -1;
+  const navRows: Row[] = sorted, tabbed = !!epRows, tb = tabbed ? tab : 'all';      // order of the table = order of the full-screen steps (a position = one step)
+  const openEp: Row | undefined = open && epRows ? epRows.find(e => e.fills.includes(open.i)) : undefined;
+  const xOpen: Row | null = !open ? null : openEp ? {...open, i: openEp.i, entry_ms: openEp.entry_ms, exit_ms: openEp.exit_ms, entry_px: openEp.entry_px, exit_px: openEp.exit_px, be_px: openEp.entry_px * open.be_px / open.entry_px, pnl: openEp.pnl, kind: openEp.kind, nf: openEp.nf, lg: openEp.lg} : open;
+  const perC = per.filter(x => pass(fltC, x, rvm?.get(x.i))), coinsC = new Set(perC.map(x => x.sym)).size;
+  const eqList: [string, number][] = [...new Set(per.map(x => x.sym))].sort().map(c => [c, per.filter(x => x.sym === c).length]);
+  const pos = open ? navRows.findIndex(r => r.i === open.i || (r.fills && r.fills.includes(open.i))) : -1;
   goRef.current = d => { const j = pos + d; if (pos >= 0 && j >= 0 && j < navRows.length) update({open: navRows[j].i}); };
   atRef.current = d => { const j = pos + d; return pos >= 0 && j >= 0 && j < navRows.length ? navRows[j].i : null; };
   return (
     <TooltipProvider delayDuration={250}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
         <h2 className="text-xl font-bold tracking-tight">Сделки{S.run && !isWk(S.run) ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
-        <span id="tr-sub" className="text-xs text-muted-foreground">{sub(idx)}</span>
+        {tabbed ? null : <span id="tr-sub" className="text-xs text-muted-foreground">{sub(idx)}</span>}
       </div>
       {S.run && !isWk(S.run) ? null : <div id="tr-per" className="my-3 flex flex-wrap items-center gap-2 text-[13px]">
         <label htmlFor="tr-strategy" className="text-muted-foreground">Стратегия</label>
@@ -637,20 +645,34 @@ export function App() {
         </select>
       </div>}
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
-      <Filters rows={per} rvm={rvm} rv={rv} f={flt} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={!!epRows} set={v => { setFlt(v); if (S.open != null) update({open: null}); }} />
-      <Card className="mt-5"><CardContent><Summary idx={idx} rows={flr} cl={S.cl} /></CardContent></Card>
-      {idx.eq ? <CoinEquity eq={idx.eq} dark={dark} doc={eqDoc} err={eqErr} coins={flt.coins} /> : null}
-      <div id="tr-detail-box">{open ? <Detail key={open.i} idx={idx} x={open} rv={rvm?.get(open.i)} dark={dark} nav={{pos, total: navRows.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
-      <Card className="mt-5">
-        <CardHeader>
-          <CardTitle>{S.cl ? `К${S.cl} · ${idx.clusters.find((c: any) => c.id === S.cl).name}` : 'Все сделки'}</CardTitle>
-          <span id="tr-cnt" className="text-xs text-muted-foreground">{epRows ? `${ints(view.length)} сделок (позиций) · ${ints(view.reduce((z, x) => z + x.nf, 0))} заявок` : `${ints(view.length)} сделок`}</span>
-        </CardHeader>
-        <CardContent>
-          {epRows ? <EpTable idx={idx} sorted={sorted} byI={byI} open={S.open} sk={sk} sd={sd} onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' || k === 'side' ? 'a' : 'd'); } }} /> : <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd} rv={rv}
-            onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }} />}
-        </CardContent>
-      </Card>
+      {tabbed ? <div id="tr-tabs" role="tablist" className="mb-1 mt-4 flex flex-wrap gap-1.5">
+        {([['all', 'Все сделки', ints(view.length)], ['coins', 'По монетам', ints(coinsC)], ...(idx.eq ? [['eq', 'Эквити', '']] : [])] as [string, string, string][]).map(([k, t, n]) =>
+          <Button key={k} role="tab" size="sm" variant={tb === k ? 'default' : 'outline'} aria-selected={tb === k} data-tab={k} data-n={n || undefined} onClick={() => { setTab(k as 'all' | 'coins' | 'eq'); if (S.open != null) update({open: null}); }}>{t}{n ? <span className="ml-1.5 tabular-nums opacity-80">{n}</span> : null}</Button>)}
+      </div> : null}
+      {tb === 'all' ? <>
+        <Filters rows={per} rvm={rvm} rv={rv} f={flt} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={tabbed} set={v => { setFlt(v); if (S.open != null) update({open: null}); }} />
+        {tabbed ? null : <Card className="mt-5"><CardContent><Summary idx={idx} rows={flr} cl={S.cl} /></CardContent></Card>}
+        {tabbed ? null : idx.eq ? <CoinEquity eq={idx.eq} dark={dark} doc={eqDoc} err={eqErr} coins={[]} /> : null}
+        <div id="tr-detail-box">{xOpen ? <Detail key={xOpen.i} idx={idx} x={xOpen} ep={openEp} rv={rvm?.get(xOpen.i)} dark={dark} nav={{pos, total: navRows.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
+        <Card className="mt-5">
+          {tabbed && !S.cl ? null : <CardHeader>
+            <CardTitle>{S.cl ? `К${S.cl} · ${idx.clusters.find((c: any) => c.id === S.cl).name}` : 'Все сделки'}</CardTitle>
+            {tabbed ? null : <span id="tr-cnt" className="text-xs text-muted-foreground">{`${ints(view.length)} сделок`}</span>}
+          </CardHeader>}
+          <CardContent className={tabbed ? 'pt-4' : undefined}>
+            {epRows ? <EpTable idx={idx} sorted={sorted} byI={byI} open={S.open} sk={sk} sd={sd} onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' || k === 'side' ? 'a' : 'd'); } }} /> : <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd} rv={rv}
+              onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }} />}
+          </CardContent>
+        </Card>
+      </> : null}
+      {tb === 'coins' ? <>
+        <Filters rows={per} rvm={rvm} rv={rv} f={fltC} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={tabbed} set={setFltC} />
+        <Card className="mt-5"><CardContent className="pt-4"><CoinsTable rows={perC} doc={eqDoc} eq={idx.eq} caps={CAPS} /></CardContent></Card>
+      </> : null}
+      {tb === 'eq' && idx.eq ? <>
+        <Card className="mt-5" data-f="flt"><CardContent className="pt-4 text-[13px]"><CoinPick coins={eqList} sel={eqCoins} onChange={setEqCoins} /></CardContent></Card>
+        <Card className="mt-5"><CardContent className="pt-4"><CoinEquity eq={idx.eq} dark={dark} doc={eqDoc} err={eqErr} coins={eqCoins} /></CardContent></Card>
+      </> : null}
     </TooltipProvider>
   );
 }
