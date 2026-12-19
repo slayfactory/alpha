@@ -6,6 +6,9 @@ use super::exitaudit::{
     adverse, band_of, build_part, category, class_of, classify, gap_bps, parse_eps, parse_fills,
     returned, Class, FillRet, History, Tsv, DIST_EDGES, FALL_EDGES,
 };
+use super::exitwin::{
+    build_windows, cell_real, controls, removal_of, Win, NCELL, NTRIG, REFUSE_ALL,
+};
 use std::collections::HashMap;
 
 fn close(a: f64, b: f64) -> bool {
@@ -284,4 +287,173 @@ fn t1_counts_the_return_the_forced_close_and_the_joining_fills() {
     // the joining fill at 150 is inside the window, 300 is after its end
     assert_eq!(r2.adds_n, 1);
     assert!(close(r2.adds_usd, -1.5));
+}
+
+fn win(sym: &str, t_first: i64, fills: &[(i64, f64)], pos_open: &[i64]) -> Win {
+    Win {
+        sym: sym.to_string(),
+        t_first,
+        fills: fills.to_vec(),
+        pos_open: pos_open.to_vec(),
+        ev: [None; NCELL],
+    }
+}
+
+#[test]
+fn window_removal_drops_every_fill_after_the_latency_and_counts_the_stay() {
+    // fills at 0, 3 (inside lat after a trigger at 0: stays), 10 (removed), 5000 (a later position: gone whole)
+    let w = win(
+        "X",
+        0,
+        &[(0, 1.0), (3, 2.0), (10, 4.0), (5000, 8.0)],
+        &[0, 5000],
+    );
+    let r = removal_of(&w, 0);
+    assert_eq!((r.n, r.stay, r.gone), (2, 1, 1));
+    assert!(close(r.usd, 12.0));
+    // a trigger after the last fill removes nothing
+    let r = removal_of(&w, 6000);
+    assert_eq!((r.n, r.stay, r.gone), (0, 0, 0));
+    // the refusal of a window removes every fill and every position
+    let r = removal_of(&w, REFUSE_ALL);
+    assert_eq!((r.n, r.stay, r.gone), (4, 0, 2));
+    assert!(close(r.usd, 15.0));
+}
+
+#[test]
+fn the_window_trigger_is_the_earliest_of_its_positions_and_t4_refuses_the_whole_window() {
+    let eps = parse_eps(&Tsv::parse(&eps_text(2)).unwrap()).unwrap();
+    let fl = parse_fills(&Tsv::parse(&fills_text()).unwrap()).unwrap();
+    let coin_of: HashMap<String, u32> = [("XUSDT".to_string(), 0u32)].into_iter().collect();
+    let mut out = build_part("A", &eps, &fl, &[tiny_window()], &coin_of).unwrap();
+    classify(&mut out.pos, out.fills);
+    let wins = build_windows(&out.pos, &fl);
+    assert_eq!(wins.len(), 1);
+    let w = wins.first().unwrap();
+    assert_eq!(w.fills.len(), 2);
+    assert_eq!(w.pos_open.len(), 1);
+    // T3 cells (index 9 + k): Dk 204 bps fires at the first fill for 100 and 200 only, offset 0 from the window's first fill
+    assert_eq!(w.ev.get(NTRIG - 4).copied().flatten(), Some(0));
+    assert_eq!(w.ev.get(NTRIG - 3).copied().flatten(), Some(0));
+    assert_eq!(w.ev.get(NTRIG - 2).copied().flatten(), None);
+    // the coin has no earlier fills: class unknown, T4 never refuses it
+    assert!(w.ev.iter().skip(NTRIG).all(|e| e.is_none()));
+    // the removal agrees with the per-position lot arithmetic: the second lot is removed, the first stays
+    let r = cell_real(&wins, NTRIG - 4);
+    assert_eq!((r.fired, r.rm.n), (1, 1));
+}
+
+#[test]
+fn the_controls_are_reproducible_and_give_nothing_for_a_cell_that_never_fired() {
+    let mut a = win("X", 0, &[(0, 1.0), (10, 4.0), (20, 2.0)], &[0]);
+    let mut b = win("X", 100_000, &[(100_000, -3.0), (100_010, 5.0)], &[100_000]);
+    let c = win("X", 200_000, &[(200_000, 1.5), (200_010, 1.0)], &[200_000]);
+    if let Some(e) = a.ev.get_mut(0) {
+        *e = Some(0);
+    }
+    if let Some(e) = b.ev.get_mut(0) {
+        *e = Some(5);
+    }
+    let wins = vec![a, b, c];
+    let k1 = controls(&wins, "A");
+    let k2 = controls(&wins, "A");
+    assert_eq!(k1.len(), NCELL);
+    let (r1, r4) = k1.first().copied().flatten().unwrap();
+    let (s1, s4) = k2.first().copied().flatten().unwrap();
+    assert!(close(r1.mean, s1.mean) && close(r4.p5, s4.p5));
+    assert!(k1.get(1).is_some_and(Option::is_none));
+    // a rotation of two fired flags over three windows draws removed sums from the three windows' own lots
+    assert!(r4.mean.is_finite() && r1.mean.is_finite());
+}
+
+use super::cache::WinCache as Wc;
+use super::exitcarry::{carry, delayed_centre_exit, floor_of, r1p_draw, r1p_usd, Tape, Touched};
+
+fn cwin(c: f64) -> Wc {
+    Wc {
+        coin: 0,
+        d: 0.0,
+        wend: 0.0,
+        src: 0.0,
+        w0: 0,
+        tick: 0.01,
+        k0: 0,
+        t: (0..400).map(|i| i * 100).collect(),
+        p: (0..400)
+            .map(|i| {
+                if i < 100 {
+                    99.5
+                } else if i < 200 {
+                    99.3
+                } else {
+                    100.02
+                }
+            })
+            .collect(),
+        y: vec![0.0; 40],
+        c: vec![c; 40],
+        sg: vec![0.0; 40],
+    }
+}
+
+#[test]
+fn a_carried_position_exits_at_the_floor_on_a_later_window_or_stays_open_marked_to_market() {
+    // a long entered at 100: floor 100 + 2.8 bps = 100.03 (tick-rounded up)
+    assert!((floor_of(1.0, 100.0, 0.0, 0.01) - 100.03).abs() < 1e-9);
+    let (t1, p1) = ([1_000_000i64, 1_001_000], [99.0f64, 98.0]);
+    let (t2, p2) = ([4_000_000i64, 4_001_000], [99.5f64, 100.04]);
+    let later = [Tape { t: &t1, p: &p1 }, Tape { t: &t2, p: &p2 }];
+    let c = carry(1.0, 100.0, 1, 0.0, 0.01, 500_000, &later);
+    assert!(c.reached && c.t_end == 4_001_000 && c.n_windows == 2);
+    assert!((c.end_price - 100.03).abs() < 1e-9);
+    // 500 $ at +3 bps gross less two maker fees (2.8 bps)
+    assert!(
+        (c.usd - 500.0 * (3.0 - 2.8) / 1e4).abs() < 1e-6,
+        "{}",
+        c.usd
+    );
+    // the worst gross mark was 98 against 100: −2 % of 500 $ = −10 $
+    assert!((c.mae_usd + 10.0).abs() < 1e-9, "{}", c.mae_usd);
+    // the gaps: 500 s to the first window's first print, then 2 999 s from its last print to the second window's first print
+    assert!((c.gap_s - (500.0 + 2999.0)).abs() < 1e-9, "{}", c.gap_s);
+    // 500 $ held 3 501 s from the close to the exit
+    assert!((c.locked_usd_h - 500.0 * 3501.0 / 3600.0).abs() < 1e-6);
+    // never reached: open at the last cached print, entry fee only
+    let o = carry(1.0, 100.0, 1, 0.0, 0.01, 500_000, &later[..1]);
+    assert!(!o.reached && o.t_end == 1_001_000 && (o.end_price - 98.0).abs() < 1e-9);
+    assert!(
+        (o.usd - 500.0 * (-200.0 - 1.4) / 1e4).abs() < 1e-6,
+        "{}",
+        o.usd
+    );
+}
+
+#[test]
+fn the_delayed_centre_exit_reads_the_live_centre_after_the_delay() {
+    let w = cwin(99.0);
+    // centre 99.0: the first print after 5 s that is more than half a tick above it is the print at 5 000 ms itself (99.5)
+    let e = delayed_centre_exit(&w, 1.0, 5_000).unwrap();
+    assert_eq!(e.0, 5_000);
+    assert!((e.1 - 99.0).abs() < 1e-9);
+    // a centre above every print: no exit
+    assert!(delayed_centre_exit(&cwin(101.0), 1.0, 0).is_none());
+    // the touched long at 99.5 closed (base) at 99.0 for −$: a delay of 0 reproduces a centre exit under the entry, a later one the same here
+    let w = cwin(99.0);
+    let tp = Touched {
+        sd: 1.0,
+        avg_in: 99.5,
+        n_fills: 1,
+        t_close: 0,
+        base_usd: -2.5,
+        win: &w,
+    };
+    let u0 = r1p_usd(&tp, 0);
+    assert!(
+        (u0 - 500.0 * ((99.0 - 99.5) / 99.5 * 1e4 - 2.8) / 1e4).abs() < 1e-6,
+        "{u0}"
+    );
+    let mut rng = 7u64;
+    let d = r1p_draw(&[tp], &[0, 1_000], &mut rng);
+    assert!((d - (u0 + 2.5)).abs() < 1e-6, "{d}");
+    assert_eq!(r1p_draw(&[], &[], &mut rng).to_bits(), 0.0f64.to_bits());
 }

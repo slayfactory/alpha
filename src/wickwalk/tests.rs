@@ -660,6 +660,7 @@ pub(super) fn sel_fixture() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
         use_natf: false,
         par,
         onepos: false,
+        t1_floor: None,
     };
     par[P_OFFD] = -1.0;
     let test = Cell {
@@ -668,6 +669,7 @@ pub(super) fn sel_fixture() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
         use_natf: false,
         par,
         onepos: false,
+        t1_floor: None,
     };
     (FillsFile { meta, syms, rows }, cw, vec![base, test])
 }
@@ -800,6 +802,7 @@ fn selnull_is_the_same_on_one_and_on_four_threads_and_k_zero_is_the_base_cell() 
         use_natf: c.use_natf,
         par: c.par,
         onepos: false,
+        t1_floor: None,
     };
     let p = Params {
         base: "base".to_string(),

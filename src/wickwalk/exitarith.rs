@@ -4,7 +4,8 @@
 //!   floor is taken from the position's average entry at its base exit; later adds of the same window would lower it for a long, so a return time here is an upper bound and the returns a lower bound. A position that never
 //!   comes back stays to the window's last print and leaves as a taker (the walker's forced close: a hidden time-out, `position.rs`); its mark-to-market is counted at that print.
 //! * T2 / T3 with the action «no more adds until the position closes»: the exit is the centre whatever the lots, so the exit time and price do not change; the lots filled more than `LAT` after the trigger are the lots
-//!   removed, and their stored `$` is the money change (with the sign reversed). «Rest of the window» is NOT arithmetic (a later position of the window loses its first lot and exits elsewhere) and is not counted here.
+//!   removed, and their stored `$` is the money change (with the sign reversed). «Rest of the window» is ALSO arithmetic (critic N1): the current position exits at the same centre print, a later position of the
+//!   window vanishes whole (its lots are removed, nothing of it is filled), so the money change is minus the stored `$` of every fill of the window after the trigger plus `LAT`; that is `exitwin.rs`.
 
 use super::kernel::{tick_round, MK, POS, TK};
 use super::num::f64_from_usize;
@@ -63,6 +64,8 @@ pub struct Arith {
     pub fired: bool,
     pub n_rm: usize,
     pub usd_rm: f64,
+    /// the trigger time, ms (for the window-level arithmetic of `exitwin.rs`)
+    pub trig: Option<i64>,
 }
 
 pub fn removal(lots: &[(i64, f64)], trig: Option<i64>) -> Arith {
@@ -71,6 +74,7 @@ pub fn removal(lots: &[(i64, f64)], trig: Option<i64>) -> Arith {
     };
     let mut a = Arith {
         fired: true,
+        trig: Some(tt),
         ..Arith::default()
     };
     for &(t, usd) in lots {

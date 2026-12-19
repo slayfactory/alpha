@@ -294,3 +294,59 @@ fn the_cell_mark_parses_and_only_the_ctrl_live_row_may_carry_it() {
     let _ = std::fs::remove_file(ok);
     let _ = std::fs::remove_file(bad);
 }
+
+#[test]
+fn the_t1_floor_lifts_the_exit_order_to_the_average_entry_plus_fees_and_none_is_the_base_walk() {
+    let (t, p) = two_step_tape();
+    // the centre sits under the entry: the base order rests at 99.0 and fills at once on the print 99.5
+    let gcx = vec![99.0; 100];
+    let f = [long(50, 99.5, 100.0)];
+    let (mut xb, mut ob) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk(&win(&t, &p, &gcx), &f, &mut xb, &mut ob);
+    assert!(
+        (xb[0][2] - 99.0).abs() < 1e-9,
+        "base exit at the centre, under the entry"
+    );
+    let (mut xn, mut on) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut xn, &mut on, None);
+    assert_eq!(
+        xb[0].map(f64::to_bits),
+        xn[0].map(f64::to_bits),
+        "None is the base walk"
+    );
+    // the floor: 99.5 + 2.8 bps = 99.5279, rounded up to the tick 99.53; the order waits for the print of 100.02 (print 200)
+    let (mut xt, mut ot) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut xt, &mut ot, Some(0.0));
+    assert!(
+        (xt[0][2] - 99.53).abs() < 1e-9,
+        "exit at the floor: {}",
+        xt[0][2]
+    );
+    assert!(
+        (xt[0][0] - 200.0).abs() < 1e-9,
+        "at the print 200: {}",
+        xt[0][0]
+    );
+    assert_eq!(xt[0][3].to_bits(), 0.0f64.to_bits(), "a centre-class exit");
+    assert!(ot.pos[0].gross > 0.0 && ob.pos[0].gross < 0.0);
+    // a 10 bps margin lifts it further: 99.5 + 12.8 bps = 99.6274 → 99.63
+    let (mut x10, mut o10) = ([[0.0; 8]; 1], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut x10, &mut o10, Some(10.0));
+    assert!((x10[0][2] - 99.63).abs() < 1e-9, "{}", x10[0][2]);
+}
+
+#[test]
+fn the_t1_cell_mark_parses_with_its_margin() {
+    let dir = std::env::temp_dir();
+    let zero = vec!["0"; NPAR_STOPS].join("\t");
+    let ok = dir.join(format!("onepos-t1-{}.tsv", std::process::id()));
+    std::fs::write(
+        &ok,
+        format!("a-onepos\t0.0\t0\t{zero}\tonepos\nb-t1\t0.0\t0\t{zero}\tonepos-t1m5\n"),
+    )
+    .unwrap();
+    let cells = read_cells(&ok).unwrap();
+    assert!(cells[0].t1_floor.is_none() && cells[0].onepos);
+    assert!(cells[1].onepos && cells[1].t1_floor == Some(5.0));
+    let _ = std::fs::remove_file(ok);
+}

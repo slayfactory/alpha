@@ -11,7 +11,7 @@ use super::kernel::{
 use super::mtm::{mtm_add_sized, mtm_tape_sized, WinTape};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
 use super::position::{
-    msgs_per_fill, msgs_per_position, pos_mtm_add, position_walk, write_exit_msgs, PosOut,
+    msgs_per_fill, msgs_per_position, pos_mtm_add, position_walk_with, write_exit_msgs, PosOut,
 };
 use super::tape::{tick_of, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
@@ -551,7 +551,7 @@ pub(super) fn walk_coin_gate(
             };
             let mut pout = PosOut::default();
             if cell.onepos {
-                position_walk(&win, &pr.fills, &mut x, &mut pout);
+                position_walk_with(&win, &pr.fills, &mut x, &mut pout, cell.t1_floor);
             } else {
                 stack_walk_ext(
                     &win,

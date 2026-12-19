@@ -12,6 +12,7 @@ use super::cache::{read_all, WinCache};
 use super::exitarith::{
     removal, t1_cell, trigger_time, Arith, T1Res, LAT, T1_M, T1_RET_EDGES, T2_MINS, T2_X, T3_D,
 };
+use super::exitwin::{build_windows, emit_windows};
 use super::io::read_fills;
 use super::kernel::{grid_at, MK, STEP};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
@@ -330,6 +331,8 @@ pub struct Pos {
     pub part: String,
     pub ep: i64,
     pub sym: String,
+    /// the window's date key `D` of the fills file (the window = coin × D)
+    pub d: i64,
     pub sd: f64,
     pub t_open: i64,
     pub t_close: i64,
@@ -501,6 +504,7 @@ pub fn build_part(
             part: label.to_string(),
             ep: e.ep,
             sym: e.sym.clone(),
+            d: first.d,
             sd: e.sd,
             t_open: e.t_open,
             t_close: e.t_close,
@@ -838,6 +842,7 @@ pub fn run_exitaudit(
     fs::create_dir_all(out)?;
     let mut all_pos: Vec<Pos> = Vec::new();
     let mut all_fills: Vec<(String, FillRet)> = Vec::new();
+    let mut all_fl: Vec<(String, Vec<FlRow>)> = Vec::new();
     let mut recon = String::from("| part | episodes | fills | first fill = t_open | positions with every fill at the centre |\n|---|---|---|---|---|\n");
     for (label, fills, cache, eq) in parts {
         let ff = read_fills(Path::new(fills))?;
@@ -863,6 +868,7 @@ pub fn run_exitaudit(
         );
         all_pos.extend(part.pos);
         all_fills.extend(part.fills);
+        all_fl.push((label.clone(), fl));
     }
     let (e1, e2) = classify(&mut all_pos, all_fills);
     let labels: Vec<&str> = {
@@ -879,6 +885,7 @@ pub fn run_exitaudit(
         "table,month,band,n_all,usd_all,n_below,usd_below,n_fee,usd_fee,n_clear,usd_clear,usdpp_all,usdpp_below\n",
     );
     let mut csv_t1 = String::from("table,month,m_bps,group,n,base_usd,t1_usd,adds_n,adds_base_usd,lots_at_close,longest_hold_s\n");
+    let mut csv_win = String::from("table,month,cell,windows_fired,positions_in_fired,lots_removed,lots_stay,positions_gone,removed_usd,fired_base_usd,r1_mean_p5,r4_mean_p5,z_r1_bar,z_r4_bar,above_both\n");
     let mut csv_t23 = String::from("table,month,cell,fired,fired_ge2,effective,lots_removed,removed_usd,eff_below_n,eff_below_removed_usd,fired_base_usd\n");
     let mut by_coin: BTreeMap<(String, String), (Row, [Cell; 3])> = BTreeMap::new();
     for &month in &labels {
@@ -1037,6 +1044,11 @@ pub fn run_exitaudit(
         }
         emit_t1(&mut md, &mut csv_t1, month, &ps);
         emit_t23(&mut md, &mut csv_t23, month, &ps);
+        let owned: Vec<Pos> = ps.iter().map(|p| (*p).clone()).collect();
+        if let Some((_, fl)) = all_fl.iter().find(|(l, _)| l == month) {
+            let wins = build_windows(&owned, fl);
+            emit_windows(&mut md, &mut csv_win, month, &wins);
+        }
         fs::write(
             out.join(format!("positions-{month}.tsv")),
             position_tsv(&ps),
@@ -1074,6 +1086,7 @@ pub fn run_exitaudit(
     fs::write(out.join("bands.csv"), csv)?;
     fs::write(out.join("t1-return.csv"), csv_t1)?;
     fs::write(out.join("t23-lots.csv"), csv_t23)?;
+    fs::write(out.join("window-arith.csv"), csv_win)?;
     fs::write(out.join("by-coin.csv"), bc)?;
     fs::write(out.join("summary.md"), md)?;
     Ok(())

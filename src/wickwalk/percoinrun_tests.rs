@@ -266,6 +266,7 @@ fn cell_with_offd(offd: f64) -> Cell {
         use_natf: false,
         par,
         onepos: false,
+        t1_floor: None,
     }
 }
 
