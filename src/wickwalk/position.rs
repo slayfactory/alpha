@@ -239,7 +239,10 @@ pub fn position_walk_with(
                 cur.rec.units_max = cur.rec.units_max.max(open.len());
                 cur.rec.avg_entry = cur.cost / cur.q;
             } else {
-                // an opposite fill: it reduces the position by its oldest lot, at its own price, both maker fees
+                // an opposite fill: it reduces the position by its oldest lot, at its own price, both maker fees. It is a fill OF this position (TK-1125 T1: the longer holds make it common, and the
+                // equity join needs every fill of a window inside a position block): its row is the zero-money pair of the lot it closes
+                out.adds.push(li);
+                cur.rec.a1 += 1;
                 let o = open.remove(0);
                 let (qc, xp, sd) = (lots.get(o).map_or(0.0, |g| g.q), f.ep, cur.rec.sd);
                 if let Some(g) = lots.get_mut(o) {

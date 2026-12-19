@@ -22,17 +22,17 @@ cells)                                                                          
   md5sum $R/cells.t1 | tee -a $R/logs/wall.txt ;;
 walk)
   for M in A B; do for L in $LABELS; do
-    s=$(date +%s.%N); $BIN walk --fills $(fills $M $L) --cache $(cache $M $L) --cells $R/cells.t1 --out $R/walk/$M-$L --threads $TH > $R/logs/walk-$M-$L.json 2> $R/logs/walk-$M-$L.err; rc=$?; wall walk-$M-$L $rc $s
+    s=$(date +%s.%N); $BIN walk --fills $(fills $M $L) --cache $(cache $M $L) --cells $R/cells.t1 --out $R/walk/$M-$L --threads $TH > $R/logs/walk-$M-$L.json 2> $R/logs/walk-$M-$L.err; rc=$?; wall walk-$M-$L $rc $s; [ $rc = 0 ] || { echo "FAIL walk $M $L"; exit 1; }
   done; done ;;
 equity)                                                                                # one runs line per (month, choice): the line of the stored onepos runs file with the walk dir swapped
   for M in A B; do for L in $LABELS; do
     awk -F'\t' -v l=$L -v d=$R/walk/$M-$L 'BEGIN{OFS="\t"} $1==l {$5=d; print}' $EQ/runs-onepos-$M.tsv > $R/runs/$M-$L.tsv
     [ -s $R/runs/$M-$L.tsv ] || { echo "equity: no runs line for $M $L"; exit 1; }
-    s=$(date +%s.%N); $BIN equity --runs $R/runs/$M-$L.tsv --cells $CELLS --out $R/equity/$M-$L --cells-file $R/cells.t1 --fills-part $L > $R/logs/equity-$M-$L.json 2> $R/logs/equity-$M-$L.err; rc=$?; wall equity-$M-$L $rc $s
+    s=$(date +%s.%N); $BIN equity --runs $R/runs/$M-$L.tsv --cells $CELLS --out $R/equity/$M-$L --cells-file $R/cells.t1 --fills-part $L > $R/logs/equity-$M-$L.json 2> $R/logs/equity-$M-$L.err; rc=$?; wall equity-$M-$L $rc $s; [ $rc = 0 ] || { echo "FAIL equity $M $L"; exit 1; }
   done; done ;;
 t1)
   args=(); for L in $LABELS; do for M in A B; do args+=(--part "$M-$L=$(fills $M $L):$(cache $M $L):$R/equity/$M-$L"); done; done
-  s=$(date +%s.%N); $BIN exitt1 "${args[@]}" --cell ctrl-live-onepos --m 0,5,10 --out $R/out > $R/logs/exitt1.json 2> $R/logs/exitt1.err; rc=$?; wall exitt1 $rc $s ;;
+  s=$(date +%s.%N); $BIN exitt1 "${args[@]}" --cell ctrl-live-onepos --m 0,5,10 --out $R/out > $R/logs/exitt1.json 2> $R/logs/exitt1.err; rc=$?; wall exitt1 $rc $s; [ $rc = 0 ] || exit 1 ;;
 all) for st in cells walk equity t1; do bash $0 $st || { echo "STOP at $st"; exit 1; }; done ;;
 *) echo "usage: $0 cells|walk|equity|t1|all"; exit 2 ;;
 esac

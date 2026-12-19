@@ -102,6 +102,9 @@ fn an_opposite_fill_reduces_the_position_by_its_oldest_lot() {
     position_walk(&win(&t, &p, &gcx), &f, &mut x, &mut out);
     assert_eq!(out.pos.len(), 1);
     assert_eq!(out.pos[0].n_reduce, 1);
+    // the opposite fill is a fill of the position: its block holds all three lots
+    assert_eq!(out.pos[0].fills(), 3);
+    assert_eq!(out.adds, vec![0, 1, 2]);
     assert_eq!(
         (x[0][3], x[0][2], x[0][0]),
         (21.0, 101.0, 80.0),
