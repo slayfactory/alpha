@@ -174,6 +174,9 @@ fn write_month(
         .unwrap();
     }
     fs::write(dir.join(format!("{label}-base.tsv")), base).unwrap();
+    // the gate writes the sha256 of the fills file it read (critic N2)
+    let sha = super::regime_run::file_sha256(&dir.join(format!("{label}-base.tsv"))).unwrap();
+    fs::write(gate.join(&part).join("fills.sha256"), format!("{sha}\n")).unwrap();
     fs::write(dir.join(format!("{label}-lots.tsv")), lots).unwrap();
     fs::write(dir.join(format!("{label}-eps.tsv")), eps).unwrap();
     MonthIn {
@@ -311,12 +314,21 @@ fn the_reading_rule_gives_a_direction_and_never_a_closure() {
     // the same with one half under the bar is only a direction up
     assert_eq!(
         read_cell(&row("c", 40, 50.0, 2.0, b + 0.1, (b + 0.1, 1.0), 20.0), b),
-        ("up", false)
+        ("sign-up", false)
     );
-    // $ share beats the lot share, z under the bar: up; without the top coin the money is gone: flagged one-coin
+    // the normal z at the bar is not enough: the Monte-Carlo p of the all-lots test or of a half must be at the tail of the bar too (critic R3)
+    let mut slow = row("c", 40, 50.0, 2.0, b + 0.1, (b + 0.1, b + 0.1), 20.0);
+    slow.p = 0.5;
+    assert_eq!(read_cell(&slow, b).0, "sign-up");
+    slow.p = 0.0;
+    slow.h2.p = 0.5;
+    assert_eq!(read_cell(&slow, b).0, "sign-up");
+    slow.h2.p = 0.0;
+    assert_eq!(read_cell(&slow, b).0, "above");
+    // $ share beats the lot share, z under the bar: a sign only; without the top coin the money is gone: flagged one-coin
     assert_eq!(
         read_cell(&row("c", 40, 50.0, 1.2, 1.0, (0.5, 0.5), -1.0), b),
-        ("up", true)
+        ("sign-up", true)
     );
     // no lift: the $ share is not above the lot share, or the money is not positive
     assert_eq!(
@@ -335,7 +347,7 @@ fn the_reading_rule_gives_a_direction_and_never_a_closure() {
     // an unknown z (NaN) is never «above»
     assert_eq!(
         read_cell(&row("c", 40, 50.0, 2.0, f64::NAN, (3.0, 3.0), 5.0), b).0,
-        "up"
+        "sign-up"
     );
 }
 
@@ -357,17 +369,83 @@ fn the_labels_pick_each_concept_on_month_b_and_read_it_on_month_a() {
     // two header comments, one line per flag cell, the picks: FS1 = the cell with the larger z on B, FS3 has none
     assert!(csv.contains("best-of-3 bar 2.1"), "{csv}");
     assert!(
-        csv.contains("fs1,fs1-w15-q50-s1,1.700,up,0.500,1.500"),
+        csv.contains(
+            "fs1,fs1-w15-q50-s1,1.700,sign-up,0.500,1.500,seen-subset-of-count-FC,EK4/EK2-open"
+        ),
         "{csv}"
     );
     assert!(
-        csv.contains("fs2,fs2-w15-q50-s1,0.300,up,0.100,1.500"),
+        csv.contains("fs2,fs2-w15-q50-s1,0.300,sign-up,0.100,1.500,seen-count-FC,EK4/EK2-open"),
         "{csv}"
     );
     assert!(csv.contains("fs3,none"), "{csv}");
-    // up in both months is the thesis direction; the per-cell line carries the one-coin flag as `-` when it does not apply
+    // a sign in both months is descriptive only, the per-cell line carries the one-coin flag as `-` when it does not apply, the seen and EK columns, and the null count (critic R1, R2)
     assert!(
-        csv.contains("fs1-w15-q30-s1,up,-,up,-,up in both months"),
+        csv.contains("fs1-w15-q30-s1,sign-up,-,sign-up,-,sign-up in both months (descriptive),seen-subset-of-count-FC,EK4/EK2-open"),
         "{csv}"
     );
+    assert!(csv.contains("# cells with a sign-up (not one-coin) in both months: 3 of 3; under the null about 0.8 of 3"), "{csv}");
+}
+
+#[test]
+fn a_one_coin_sign_does_not_count_for_the_thesis_but_stays_printed() {
+    let b = bar(8);
+    // month A: a sign that rests on one coin (loo1 <= 0); month B: a sign with money on several coins
+    let one = row("fs1-w15-q50-s1", 40, 50.0, 1.4, 1.0, (0.5, 0.5), -3.0);
+    let many = row("fs1-w15-q50-s1", 40, 50.0, 1.4, 1.0, (0.5, 0.5), 20.0);
+    let csv = labels_csv(&[one.clone()], &[many.clone()]);
+    assert!(
+        csv.contains("fs1-w15-q50-s1,sign-up,one-coin,sign-up,-,split,"),
+        "{csv}"
+    );
+    // `above` is never lowered by the one-coin flag in the thesis column; it stays printed
+    let mut top = row(
+        "fs1-w15-q50-s1",
+        40,
+        50.0,
+        2.0,
+        b + 1.0,
+        (b + 1.0, b + 1.0),
+        -3.0,
+    );
+    top.p = 0.0;
+    let csv = labels_csv(&[top.clone()], &[top]);
+    assert!(
+        csv.contains("above,one-coin,above,one-coin,above in both months,"),
+        "{csv}"
+    );
+}
+
+#[test]
+fn the_nested_pool_leaves_out_the_lots_whose_other_conjunct_is_unknown() {
+    let dir = tempfile::tempdir().unwrap();
+    // the half `k1` keeps lot 11 too, but its spikes half `spx` has it unknown: lot 11 can never be flagged, so it is no draw of the conditional null
+    let mi = write_month(dir.path(), "A", FS1, "KRKRKRKRKRKK");
+    let (rows, _) = month_rows(&opts(dir.path(), vec![]), &mi).unwrap();
+    let r = rows.iter().find(|r| r.cell == "fs1-w15-q50-s1").unwrap();
+    assert_eq!((r.h1.k, r.h1.n), (7, 6));
+    // the spikes half keeps six lots, all with the centre known (K or R): its pool is the whole half
+    assert_eq!((r.h2.k, r.h2.n), (6, 6));
+    let h1: Vec<f64> = [0, 2, 4, 6, 8, 10].iter().map(|&i| USD[i]).collect();
+    assert!(near(r.h1.usd, h1.iter().sum::<f64>(), 1e-12));
+    assert!(near(r.h1.z, z_sum(26.0, 4, &pool(&h1)), 1e-12));
+}
+
+#[test]
+fn a_base_file_other_than_the_one_the_gate_read_stops_the_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let mi = write_month(dir.path(), "A", FS1, K1);
+    // the same keys in another order: the join would pass, the verdicts would shift
+    let t = fs::read_to_string(&mi.base).unwrap();
+    let mut lines: Vec<&str> = t.lines().collect();
+    let n = lines.len();
+    lines.swap(n - 1, n - 2);
+    fs::write(&mi.base, lines.join("\n") + "\n").unwrap();
+    let e = month_rows(&opts(dir.path(), vec![]), &mi).unwrap_err();
+    assert!(format!("{e:#}").contains("sha256"), "{e:#}");
+    // no sha file: the gate has to be run again
+    let dir2 = tempfile::tempdir().unwrap();
+    let mi2 = write_month(dir2.path(), "A", FS1, K1);
+    fs::remove_file(mi2.gate.join(&mi2.part).join("fills.sha256")).unwrap();
+    assert!(month_rows(&opts(dir2.path(), vec![]), &mi2).is_err());
 }

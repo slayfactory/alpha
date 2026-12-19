@@ -11,6 +11,7 @@
 
 use super::io::read_fills;
 use super::regime::{centre_window, parse_cells, Cell, Kind, CONSTS};
+use super::regime_run::file_sha256;
 use crate::wickwalk::num::{f64_from_usize, i64_from_f64};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -307,11 +308,15 @@ pub fn mc_p(u: &[f64], n_f: usize, sum: f64, draws: usize, seed: u64) -> f64 {
 
 // ---- the rows ----
 
-/// A nested control: the cell's own half (the lots a half cell keeps), the flagged sum against random `n_F`-subsets of it.
+/// A nested control: the cell's own half, the flagged sum against random `n_F`-subsets of its pool. The pool is the lots the half keeps (`K`) where the OTHER conjunct is known (`K` or `R` in the other half): a lot whose other
+/// conjunct is unknown (the source-fail coins: spikes unknown, centre read) can never be flagged, so it is not a draw of the conditional null «does the second condition add inside the first» (critic N1).
 #[derive(Clone, Debug, Default)]
 pub struct Half {
     pub name: String,
+    /// the size of the pool
     pub n: usize,
+    /// every lot the half keeps (the pool before the other conjunct is required to be known)
+    pub k: usize,
     pub usd: f64,
     pub z: f64,
     pub p: f64,
@@ -437,6 +442,18 @@ pub struct MonthTot {
 
 /// The rows of one month: every cell of the gate's `cells.tsv`.
 pub fn month_rows(o: &Opts, mi: &MonthIn) -> Result<(Vec<Row>, MonthTot)> {
+    // the base fills file given here must be the file the gate read (critic N2): the verdict chars map to its rows by order, so a copy in another order would shift them silently
+    let sha_path = mi.gate.join(&mi.part).join("fills.sha256");
+    let want = fs::read_to_string(&sha_path)
+        .with_context(|| format!("read {} (run the gate again)", sha_path.display()))?;
+    let have = file_sha256(&mi.base)?;
+    if want.trim() != have {
+        bail!(
+            "STOP: the base fills file {} has sha256 {have}; the gate read {}",
+            mi.base.display(),
+            want.trim()
+        );
+    }
     let base = read_base_keys(&mi.base)?;
     let lots = read_lots(&mi.lots)?;
     let order = join(&base, &lots)?;
@@ -562,29 +579,37 @@ pub fn month_rows(o: &Opts, mi: &MonthIn) -> Result<(Vec<Row>, MonthTot)> {
         row.losers_f_usd = sum(&lf);
         // the nested controls of a flag cell
         if let Some((n1, n2)) = halves_of(c) {
-            for (slot, name) in [(&mut row.h1, n1), (&mut row.h2, n2)] {
-                let hv = verd.get(&name).ok_or_else(|| {
+            let half_v = |name: &str| {
+                verd.get(name).ok_or_else(|| {
                     anyhow!(
                         "cell {} needs the half {name}, which is not in the gate",
                         c.name
                     )
-                })?;
+                })
+            };
+            let (v1, v2) = (half_v(&n1)?, half_v(&n2)?);
+            for (slot, name, hv, other) in [(&mut row.h1, n1, v1, v2), (&mut row.h2, n2, v2, v1)] {
                 if f.iter().any(|&i| hv.get(i).copied() != Some(b'K')) {
                     bail!(
                         "STOP: a flagged lot of {} is not kept by its half {name}",
                         c.name
                     );
                 }
-                let hu: Vec<f64> = hv
-                    .iter()
-                    .zip(&lots.usd)
-                    .filter(|(&x, _)| x == b'K')
-                    .map(|(_, &u)| u)
-                    .collect();
+                // the pool: the lots this half keeps where the other conjunct is known (critic N1)
+                let (mut hu, mut k_all) = (Vec::new(), 0usize);
+                for ((&x, &y), &u) in hv.iter().zip(other).zip(&lots.usd) {
+                    if x == b'K' {
+                        k_all += 1;
+                        if y != b'U' {
+                            hu.push(u);
+                        }
+                    }
+                }
                 let hp = pool(&hu);
                 *slot = Half {
                     name: name.clone(),
                     n: hu.len(),
+                    k: k_all,
                     usd: hu.iter().sum(),
                     z: z_sum(usd_f, f.len(), &hp),
                     p: mc_p(&hu, f.len(), usd_f, o.draws, seed ^ fnv(&name)),
@@ -648,10 +673,20 @@ fn f3(x: f64) -> String {
     }
 }
 
-pub const HEAD: &str = "month,cell,role,lots,flagged,unknown,refused,pct_lots,usd_flagged,pct_usd,ratio,z,p_mc,half1,half1_lots,half1_usd,half1_z,half1_p,half2,half2_lots,half2_usd,half2_z,half2_p,sizeup_usd,sizeup_pct,keep_walked_usd,keep_walked_pct,keep_flagged_usd,keep_flagged_pct,coins,coins_pos,coins_neg,top_coin,top_coin_usd,loo1_usd,loo3_usd,source_fail_flagged,losers_flagged,losers_flagged_usd,max_j,max_j_cell,twins\n";
+pub const HEAD: &str = "month,cell,role,lots,flagged,unknown,refused,pct_lots,usd_flagged,pct_usd,ratio,z,p_mc,half1,half1_pool,half1_kept,half1_usd,half1_z,half1_p,half2,half2_pool,half2_kept,half2_usd,half2_z,half2_p,sizeup_usd,sizeup_pct,keep_walked_usd,keep_walked_pct,keep_flagged_usd,keep_flagged_pct,coins,coins_pos,coins_neg,top_coin,top_coin_usd,loo1_usd,loo3_usd,source_fail_flagged,losers_flagged,losers_flagged_usd,max_j,max_j_cell,twins\n";
 
 pub fn csv_line(month: &str, r: &Row) -> String {
-    let h = |x: &Half| format!("{},{},{},{},{}", x.name, x.n, f2(x.usd), f3(x.z), f3(x.p));
+    let h = |x: &Half| {
+        format!(
+            "{},{},{},{},{},{}",
+            x.name,
+            x.n,
+            x.k,
+            f2(x.usd),
+            f3(x.z),
+            f3(x.p)
+        )
+    };
     let fields: Vec<String> = vec![
         month.to_string(),
         r.cell.clone(),
@@ -693,20 +728,23 @@ pub fn csv_line(month: &str, r: &Row) -> String {
     line
 }
 
-// ---- the reading rule (fixed before the run) ----
+// ---- the reading rule (fixed before the run; spec v3 § 5.4, critic R1 – R4) ----
 
-/// The label of one flag cell in one month: `unreadable` (fewer than [`MIN_LOTS`] flagged lots), `above` (the flagged $ is positive and its z is at the best-of-`T` bar against all lots AND against both halves),
-/// `up` (positive $ and the $ share beats the lot share, under the bar), `down` (otherwise); the flag `one coin` when the flagged $ without the top coin is not positive.
+/// The label of one flag cell in one month: `unreadable` (fewer than [`MIN_LOTS`] flagged lots); `above` (the flagged $ is positive; its z against all lots AND against both halves is at the best-of-`T` bar; and the Monte-Carlo p of
+/// all three is at the tail of that bar, `1 - Phi(bar)`: critic R3); `sign-up` (positive $ and the $ share beats the lot share, under the bar: this is a SIGN, about half of the cells under the null, a descriptive direction only,
+/// critic R1); `down` (otherwise). The flag `one coin`: the flagged $ without the top coin is not positive (critic R4: it is printed, and a `sign-up one-coin` counts as `down` in the thesis column).
 pub fn read_cell(r: &Row, bar_z: f64) -> (&'static str, bool) {
     if r.n_f < MIN_LOTS {
         return ("unreadable", false);
     }
     let one_coin = r.loo1 <= 0.0;
     let nested = r.h1.z >= bar_z && r.h2.z >= bar_z;
-    if r.usd_f > 0.0 && r.z >= bar_z && nested {
+    let p_bar = 1.0 - norm_cdf(bar_z);
+    let mc_ok = r.p <= p_bar && r.h1.p <= p_bar && r.h2.p <= p_bar;
+    if r.usd_f > 0.0 && r.z >= bar_z && nested && mc_ok {
         ("above", one_coin)
     } else if r.usd_f > 0.0 && r.ratio > 1.0 {
-        ("up", one_coin)
+        ("sign-up", one_coin)
     } else {
         ("down", false)
     }
@@ -716,6 +754,24 @@ fn concept(c: &str) -> &str {
     c.split('-').next().unwrap_or(c)
 }
 
+/// What of a cell was already seen on this part before the registration (critic R2); the labels of these rows are not confirmatory.
+pub fn seen_of(cell: &str) -> &'static str {
+    match concept(cell) {
+        "fs1" => "seen-subset-of-count-FC",
+        "fs2" => "seen-count-FC",
+        "fs3" => "seen-count-PF-s1",
+        _ => "-",
+    }
+}
+
+/// `EK4 / EK2 open` on every FS1 / FS2 result (spec § 6: the stored centre is the base's; chunked equals continuous); FS3 does not read the centre.
+pub fn ek_of(cell: &str) -> &'static str {
+    match concept(cell) {
+        "fs1" | "fs2" => "EK4/EK2-open",
+        _ => "-",
+    }
+}
+
 /// The labels of the flag cells of both months, the pick of each concept on month B and its reading on month A (spec § 5.5), as `labels.csv`.
 pub fn labels_csv(a: &[Row], b: &[Row]) -> String {
     let flags = |rows: &[Row]| rows.iter().filter(|r| r.role == "flag").count();
@@ -723,27 +779,47 @@ pub fn labels_csv(a: &[Row], b: &[Row]) -> String {
     let bar_t = bar(t);
     let bar3 = bar(3);
     let mut s = format!(
-        "# best-of-{t} bar {bar_t:.3}; best-of-3 bar {bar3:.3}; readable = at least {MIN_LOTS} flagged lots\ncell,A_label,A_flags,B_label,B_flags,thesis_both_months\n"
+        "# best-of-{t} bar {bar_t:.3}; best-of-3 bar {bar3:.3}; readable = at least {MIN_LOTS} flagged lots\n# `above` = the thesis is supported on this part; `sign-up` is a sign (about half of the cell-months under the null), descriptive only; rows marked seen-* were seen before the registration and are not confirmatory\ncell,A_label,A_flags,B_label,B_flags,thesis_both_months,seen_before_registration,ek\n"
     );
+    let (mut n_above, mut n_sign, mut n_all) = (0usize, 0usize, 0usize);
     for ra in a.iter().filter(|r| r.role == "flag") {
         let Some(rb) = b.iter().find(|r| r.cell == ra.cell) else {
             continue;
         };
         let ((la, oa), (lb, ob)) = (read_cell(ra, bar_t), read_cell(rb, bar_t));
-        let up = |l: &str| l == "up" || l == "above";
-        let thesis = if up(la) && up(lb) {
-            "up in both months"
+        // the thesis column: `above` counts; a `sign-up` counts unless it rests on one coin (critic R4)
+        let supports = |l: &str, one: bool| l == "above" || (l == "sign-up" && !one);
+        let thesis = if la == "above" && lb == "above" {
+            "above in both months"
+        } else if supports(la, oa) && supports(lb, ob) {
+            "sign-up in both months (descriptive)"
         } else if la == "unreadable" || lb == "unreadable" {
             "unreadable"
-        } else if up(la) || up(lb) {
+        } else if supports(la, oa) || supports(lb, ob) {
             "split"
         } else {
             "no lift in either month"
         };
+        n_all += 1;
+        n_above += usize::from(la == "above" && lb == "above");
+        n_sign += usize::from(supports(la, oa) && supports(lb, ob));
         let tag = |one: bool| if one { "one-coin" } else { "-" };
-        let _ = writeln!(s, "{},{la},{},{lb},{},{thesis}", ra.cell, tag(oa), tag(ob));
+        let _ = writeln!(
+            s,
+            "{},{la},{},{lb},{},{thesis},{},{}",
+            ra.cell,
+            tag(oa),
+            tag(ob),
+            seen_of(&ra.cell),
+            ek_of(&ra.cell)
+        );
     }
-    s.push_str("# picks: the cell of each concept with the largest z on month B (readable), read on month A at the best-of-3 bar\nconcept,pick,B_z,A_label,A_z,A_ratio\n");
+    let null_sign = f64_from_usize(n_all) / 4.0;
+    let _ = writeln!(
+        s,
+        "# cells with a sign-up (not one-coin) in both months: {n_sign} of {n_all}; under the null about {null_sign:.1} of {n_all} (model: P(sign-up) about 0.5 a cell-month, the cells are correlated, so the count has a wide spread); cells `above` in both months: {n_above} of {n_all}; under the null the chance that any cell is `above` in one month is at most {ALPHA}"
+    );
+    s.push_str("# picks: the cell of each concept with the largest z on month B (readable), read on month A at the best-of-3 bar; a pick of a seen-* concept is not blind\nconcept,pick,B_z,A_label,A_z,A_ratio,seen_before_registration,ek\n");
     for k in ["fs1", "fs2", "fs3"] {
         let pick = b
             .iter()
@@ -752,7 +828,12 @@ pub fn labels_csv(a: &[Row], b: &[Row]) -> String {
             })
             .max_by(|x, y| x.z.total_cmp(&y.z));
         let Some(pb) = pick else {
-            let _ = writeln!(s, "{k},none,nan,unreadable,nan,nan");
+            let _ = writeln!(
+                s,
+                "{k},none,nan,unreadable,nan,nan,{},{}",
+                seen_of(k),
+                ek_of(k)
+            );
             continue;
         };
         match a.iter().find(|r| r.cell == pb.cell) {
@@ -760,15 +841,24 @@ pub fn labels_csv(a: &[Row], b: &[Row]) -> String {
                 let (la, _) = read_cell(pa, bar3);
                 let _ = writeln!(
                     s,
-                    "{k},{},{},{la},{},{}",
+                    "{k},{},{},{la},{},{},{},{}",
                     pb.cell,
                     f3(pb.z),
                     f3(pa.z),
-                    f3(pa.ratio)
+                    f3(pa.ratio),
+                    seen_of(&pb.cell),
+                    ek_of(&pb.cell)
                 );
             }
             None => {
-                let _ = writeln!(s, "{k},{},{},unreadable,nan,nan", pb.cell, f3(pb.z));
+                let _ = writeln!(
+                    s,
+                    "{k},{},{},unreadable,nan,nan,{},{}",
+                    pb.cell,
+                    f3(pb.z),
+                    seen_of(&pb.cell),
+                    ek_of(&pb.cell)
+                );
             }
         }
     }

@@ -20,6 +20,7 @@ use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use crate::wickwalk::run::LAT;
 use anyhow::{anyhow, bail, Context, Result};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
@@ -68,6 +69,8 @@ struct Part {
     sd: Vec<f64>,
     natf: Vec<f64>,
     base: String,
+    /// sha256 of the fills file as read (written next to the verdict files; `fsrun` compares it, critic N2)
+    sha: String,
 }
 
 /// One packed verdict: bits 0-1 verdict (0 keep, 1 refuse, 2 unknown), bits 2-3 sign (0 none, 1 up, 2 down), bit 4 edge (the gate time within `edge_ms` after a minute boundary), bit 5 flip (an edge fill whose refused status differs from the previous minute's).
@@ -143,6 +146,15 @@ fn pf(s: &str, what: &str) -> Result<f64> {
         .with_context(|| format!("float {what}: {s:?}"))
 }
 
+/// The sha256 of a file, lower-case hex (the identity of the base fills file a gate read).
+pub fn file_sha256(path: &Path) -> Result<String> {
+    let bytes = fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    Ok(Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
 fn read_part(label: &str, path: &Path) -> Result<Part> {
     let fills = read_fills(path)?;
     let (is, ic, it, isd, inf) = (
@@ -182,6 +194,7 @@ fn read_part(label: &str, path: &Path) -> Result<Part> {
         sd,
         natf,
         base,
+        sha: file_sha256(path)?,
     })
 }
 
@@ -995,6 +1008,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
     for (pi, p) in parts.iter().enumerate() {
         let dir = o.out.join(&p.label);
         fs::create_dir_all(&dir)?;
+        fs::write(dir.join("fills.sha256"), format!("{}\n", p.sha))?;
         let lines: Vec<String> = p
             .fills
             .rows
