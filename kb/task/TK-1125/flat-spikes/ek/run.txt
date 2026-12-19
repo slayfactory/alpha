@@ -1,0 +1,121 @@
+# TK-1125 flat-spikes EK2 / EK4 2026-12-19T18:10:27Z
+binary: ebf46d6ee97b4ecfd5f66b3fa1bb65c5  /data/tk1125/flat-spikes/ek/bin/alpha-wickfit-b2
+base fills A: 7071fd7603c0e05008ab733a472796ab79fbf8478a001b78ee93e128eb246b8d  /data/tk1125/wickwalk/in/fills-r3-ph0.tsv
+g42 listing md5 (name, size, mtime): fe80ea3100445ed6201cff1471757390
+position coins (K of FS1-w15-q50 in A): AGTUSDT,AINUSDT,AKEUSDT,BULLAUSDT,QUSDT,UAIUSDT
+WALL ek rc=0 85.7 s
+[all] coins 16, continuous chunk built 16, instants 985; rebuilt chunked = stored: records 0 of 985 differ, bars 0 of 2810880 differ
+[all] EK2 records (after the first day of the continuous chunk): 985 pairs, centre pairs 7880, max |dc| 0.000e0, max |dc|/c 0.000e0, over 1e-12: 0; sd pairs 6895, max |d sd| 1.898e-8, over 1e-9·n: 0; windows with a different n: 0; price part differs: 0
+[all] EK2 records (all): 985 pairs, max |dc|/c 0.000e0, over: 0, sd over: 0, n differs: 0; only chunked 0, only continuous 0, neither 0
+[all] EK2 bars (after the first day): 2787840 bars, max |dcb| 0.000e0, max |dcb|/cb 0.000e0, over: 0, n differs: 0 (0.0000 %), max |d sd| 0.000e0, sd over: 0; all bars: 2810880 compared, n differs 0, one-sided 0
+[all] EK4 fills 632, records compared 1264 (two instants a fill), windows up to 30 minutes (what the FS cells read): centre pairs 6320, max |dc| 8.284e-10, max |dc|/c 6.926e-9, over 1e-12: 134; one-sided centres 0; sd over: 182; n differs: 0; no stored record at the decision instant: 0, no window: 0, dup conflicts: 0
+[all] EK4 every window (the 60 / 120 / 240-minute ones reach back to the base window's first minutes, where its filter has not converged): centre pairs 8848, max |dc|/c 3.611e-2, over: 642; one-sided centres 1264; sd over: 1266; n differs: 1336
+[all] EK4 decision second: base window vs stored max |dc| 1.017e-11 (rel 1.275e-10, over 18); fills-file `centre` vs stored max |dc| 1.017e-11 (rel 1.275e-10, over 18)
+[pos] coins 6, continuous chunk built 6, instants 745; rebuilt chunked = stored: records 0 of 745 differ, bars 0 of 1054080 differ
+[pos] EK2 records (after the first day of the continuous chunk): 745 pairs, centre pairs 5960, max |dc| 0.000e0, max |dc|/c 0.000e0, over 1e-12: 0; sd pairs 5215, max |d sd| 1.898e-8, over 1e-9·n: 0; windows with a different n: 0; price part differs: 0
+[pos] EK2 records (all): 745 pairs, max |dc|/c 0.000e0, over: 0, sd over: 0, n differs: 0; only chunked 0, only continuous 0, neither 0
+[pos] EK2 bars (after the first day): 1045440 bars, max |dcb| 0.000e0, max |dcb|/cb 0.000e0, over: 0, n differs: 0 (0.0000 %), max |d sd| 0.000e0, sd over: 0; all bars: 1054080 compared, n differs 0, one-sided 0
+[pos] EK4 fills 484, records compared 968 (two instants a fill), windows up to 30 minutes (what the FS cells read): centre pairs 4840, max |dc| 5.240e-11, max |dc|/c 4.775e-10, over 1e-12: 64; one-sided centres 0; sd over: 102; n differs: 0; no stored record at the decision instant: 0, no window: 0, dup conflicts: 0
+[pos] EK4 every window (the 60 / 120 / 240-minute ones reach back to the base window's first minutes, where its filter has not converged): centre pairs 6776, max |dc|/c 3.611e-2, over: 452; one-sided centres 968; sd over: 914; n differs: 1030
+[pos] EK4 decision second: base window vs stored max |dc| 1.017e-11 (rel 1.275e-10, over 8); fills-file `centre` vs stored max |dc| 1.017e-11 (rel 1.275e-10, over 8)
+[ctl] coins 10, continuous chunk built 10, instants 240; rebuilt chunked = stored: records 0 of 240 differ, bars 0 of 1756800 differ
+[ctl] EK2 records (after the first day of the continuous chunk): 240 pairs, centre pairs 1920, max |dc| 0.000e0, max |dc|/c 0.000e0, over 1e-12: 0; sd pairs 1680, max |d sd| 2.505e-9, over 1e-9·n: 0; windows with a different n: 0; price part differs: 0
+[ctl] EK2 records (all): 240 pairs, max |dc|/c 0.000e0, over: 0, sd over: 0, n differs: 0; only chunked 0, only continuous 0, neither 0
+[ctl] EK2 bars (after the first day): 1742400 bars, max |dcb| 0.000e0, max |dcb|/cb 0.000e0, over: 0, n differs: 0 (0.0000 %), max |d sd| 0.000e0, sd over: 0; all bars: 1756800 compared, n differs 0, one-sided 0
+[ctl] EK4 fills 148, records compared 296 (two instants a fill), windows up to 30 minutes (what the FS cells read): centre pairs 1480, max |dc| 8.284e-10, max |dc|/c 6.926e-9, over 1e-12: 70; one-sided centres 0; sd over: 80; n differs: 0; no stored record at the decision instant: 0, no window: 0, dup conflicts: 0
+[ctl] EK4 every window (the 60 / 120 / 240-minute ones reach back to the base window's first minutes, where its filter has not converged): centre pairs 2072, max |dc|/c 4.222e-4, over: 190; one-sided centres 296; sd over: 352; n differs: 306
+[ctl] EK4 decision second: base window vs stored max |dc| 2.102e-12 (rel 3.079e-11, over 10); fills-file `centre` vs stored max |dc| 2.102e-12 (rel 3.079e-11, over 10)
+windows of the centre in the stored records: [1, 5, 15, 30, 60, 120, 240] minutes; stored days 20649 .. 20770; wall 85.6 s
+ek: 16 coins, wall 85.6 s
+WALL gate reg rc=0 3.7 s
+WALL gate cont rc=0 3.6 s
+WALL gate base rc=0 3.2 s
+WALL gate canary rc=0 4.2 s
+
+changed verdicts, all cells: 0 (value 0, coverage 0)
+
+== cont (rerun on the stored files vs rerun on the rebuilt coins; canary = no g42 for AGTUSDT, changes expected on its fills only) ==
+| cell | fills | changed | K->R/R->K (value) | known<->U (coverage) | K gained | K lost |
+|---|---|---|---|---|---|---|
+| c7-w15-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| c7-w29-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| c8-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| c8-w30-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w15-q30-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w29-q30-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w29-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs2-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs2-w29-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs3-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs3-w29-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w15-q30 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w15-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w30-q30 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w30-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| sp-w15-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| sp-w29-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| spx-w15-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| spx-w29-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+
+changed verdicts, all cells: 0 (value 0, coverage 0)
+
+== base (rerun on the stored files vs rerun on the rebuilt coins; canary = no g42 for AGTUSDT, changes expected on its fills only) ==
+| cell | fills | changed | K->R/R->K (value) | known<->U (coverage) | K gained | K lost |
+|---|---|---|---|---|---|---|
+| c7-w15-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| c7-w29-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| c8-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| c8-w30-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w15-q30-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w29-q30-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs1-w29-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs2-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs2-w29-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs3-w15-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| fs3-w29-q50-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w15-q30 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w15-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w30-q30 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| k1-w30-q50 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| sp-w15-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| sp-w29-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| spx-w15-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+| spx-w29-s1 | 1359 | 0 | 0 | 0 | 0 | 0 |
+
+changed verdicts, all cells: 0 (value 0, coverage 0)
+
+== canary (rerun on the stored files vs rerun on the rebuilt coins; canary = no g42 for AGTUSDT, changes expected on its fills only) ==
+| cell | fills | changed | K->R/R->K (value) | known<->U (coverage) | K gained | K lost |
+|---|---|---|---|---|---|---|
+| c7-w15-q50 | 1359 | 51 | 0 | 51 | 0 | 4 |
+| c7-w29-q50 | 1359 | 51 | 0 | 51 | 0 | 5 |
+| c8-w15-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 1 |
+| c8-w30-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 1 |
+| fs1-w15-q30-s1 | 1359 | 51 | 0 | 51 | 0 | 1 |
+| fs1-w15-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 1 |
+| fs1-w29-q30-s1 | 1359 | 51 | 0 | 51 | 0 | 0 |
+| fs1-w29-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 1 |
+| fs2-w15-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 5 |
+| fs2-w29-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 6 |
+| fs3-w15-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 1 |
+| fs3-w29-q50-s1 | 1359 | 51 | 0 | 51 | 0 | 0 |
+| k1-w15-q30 | 1359 | 51 | 0 | 51 | 0 | 12 |
+| k1-w15-q50 | 1359 | 51 | 0 | 51 | 0 | 19 |
+| k1-w30-q30 | 1359 | 51 | 0 | 51 | 0 | 10 |
+| k1-w30-q50 | 1359 | 51 | 0 | 51 | 0 | 22 |
+| sp-w15-s1 | 1359 | 51 | 0 | 51 | 0 | 28 |
+| sp-w29-s1 | 1359 | 51 | 0 | 51 | 0 | 28 |
+| spx-w15-s1 | 1359 | 51 | 0 | 51 | 0 | 10 |
+| spx-w29-s1 | 1359 | 51 | 0 | 51 | 0 | 10 |
+
+changed verdicts, all cells: 1020 (value 0, coverage 1020)
+
+| cell | coin | t_in | level | old -> new | kind |
+|---|---|---|---|---|---|
+| c7-w15-q50 | AGTUSDT | 1792131828168.0 | 0.037634999999999995 | R -> U | coverage |
+| c7-w15-q50 | AGTUSDT | 1792131828172.0 | 0.037891 | R -> U | coverage |
+| c7-w15-q50 | AGTUSDT | 1792131828180.0 | 0.038147 | R -> U | coverage |
+canary: changed rows of other coins than AGTUSDT: 0
+WALL total 106.7 s; rc_sum=0
