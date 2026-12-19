@@ -306,6 +306,8 @@ pub(super) fn mean_sd(v: &[f64]) -> (f64, f64) {
 // ---------------------------------------------------------------------------------------------------------------- the files
 
 pub(super) struct VarObs {
+    /// the variant's fills per coin (the `fills` column of `obs.csv`)
+    pub(super) fills: Vec<usize>,
     pub(super) nref: Vec<usize>,
     pub(super) net: Vec<f64>,
     pub(super) dd: Vec<f64>,
@@ -351,19 +353,23 @@ pub(super) fn read_part(null: &Path, label: &str) -> Result<PartIn> {
         .with_context(|| format!("read {}/obs.csv", dir.display()))?;
     for l in text.lines().skip(1) {
         let f: Vec<&str> = l.split(',').collect();
-        let [v, sym, c, _fills, nr, net, dd] = f.as_slice() else {
+        let [v, sym, c, fl, nr, net, dd] = f.as_slice() else {
             bail!("{}/obs.csv: bad line {l:?}", dir.display());
         };
         let Some(&i) = ix.get(sym) else {
             continue;
         };
         let e = vars.entry((*v).to_string()).or_insert_with(|| VarObs {
+            fills: vec![0; n],
             nref: vec![0; n],
             net: vec![0.0; n],
             dd: vec![0.0; n],
         });
         if let Some(x) = cap.get_mut(i) {
             *x = c.parse().unwrap_or(f64::NAN);
+        }
+        if let Some(x) = e.fills.get_mut(i) {
+            *x = fl.parse().unwrap_or(0);
         }
         if let (Some(a), Some(b), Some(d)) = (e.nref.get_mut(i), e.net.get_mut(i), e.dd.get_mut(i))
         {
@@ -888,8 +894,13 @@ pub(super) fn f6(x: f64) -> String {
     }
 }
 
-/// The run: read the parts, label every cell of the grid, write the files.
+/// The run on the v5 grid (94 cells): read the parts, label every cell of the grid, write the files.
 pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
+    run_cells(parts_path, null, out, &grid())
+}
+
+/// The run on the cells given (`--grid v5|v6` of the command): the same reading, the cells are the only parameter.
+pub fn run_cells(parts_path: &Path, null: &Path, out: &Path, grid_cells: &[GCell]) -> Result<()> {
     let text =
         fs::read_to_string(parts_path).with_context(|| format!("read {}", parts_path.display()))?;
     let mut parts: Vec<PartIn> = Vec::new();
@@ -918,9 +929,9 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
         parts: &parts,
         gcoin,
     };
-    let g = grid();
+    let g = grid_cells;
     let mut cells: Vec<CellRes> = Vec::with_capacity(g.len());
-    for c in &g {
+    for c in g {
         cells.push(cell_res(&cx, c)?);
     }
     fs::create_dir_all(out)?;
@@ -1038,7 +1049,7 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
     for (i, c) in cells.iter().enumerate() {
         let b = base.get(i).copied().unwrap_or("empty");
         let mut label = String::from(b);
-        let nb = neighbours(&g, i);
+        let nb = neighbours(g, i);
         let isolated = is_t123(b) && !nb.iter().any(|&j| base.get(j).is_some_and(|l| is_t123(l)));
         if isolated {
             label.push_str(" isolated");
