@@ -42,6 +42,10 @@ pub struct Consts {
     pub k_chunk_days: i64,
     /// v6: days of filter warm-up in front of a chunk
     pub k_warm_days: i64,
+    /// v7 (spec § 3): a cell is degenerate when at least this share of its coins with a threshold have `Q` = the minimum of the fit values
+    pub degen_share: f64,
+    /// v7: the minimum tie mass at `Q` that `ties.csv` lists
+    pub tie_report: f64,
 }
 
 pub const CONSTS: Consts = Consts {
@@ -56,6 +60,8 @@ pub const CONSTS: Consts = Consts {
     edge_ms: 1000,
     k_chunk_days: 5,
     k_warm_days: 1,
+    degen_share: 0.10,
+    tie_report: 0.05,
 };
 
 /// The concepts of spec § 4.
@@ -611,6 +617,15 @@ pub fn threshold(sorted: &[f64], q_pct: u32) -> Option<f64> {
         .div_ceil(100)
         .clamp(1, n);
     sorted.get(rank - 1).copied()
+}
+
+/// The tie mass at the threshold `Q` of the sorted finite fit values (the share of them equal to `Q`) and whether `Q` is their minimum (spec v7 § 3: `f >= Q` then refuses every known minute); `None` when there is no threshold.
+pub fn tie_at(sorted: &[f64], q_pct: u32) -> Option<(f64, bool)> {
+    let t = threshold(sorted, q_pct)?;
+    let lo = sorted.partition_point(|x| x.total_cmp(&t).is_lt());
+    let hi = sorted.partition_point(|x| x.total_cmp(&t).is_le());
+    let mass = f64_from_usize(hi - lo) / f64_from_usize(sorted.len().max(1));
+    Some((mass, lo == 0))
 }
 
 /// The finite values, sorted ascending.

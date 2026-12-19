@@ -62,6 +62,26 @@ fn the_grid_has_94_cells_with_unique_names_and_the_critic_counts() {
 }
 
 #[test]
+fn the_tie_mass_at_q_and_the_degenerate_flag_spec_v7() {
+    // 20 000 values: 19 000 zeros (a feature piled at its minimum) and 1 000 distinct larger ones
+    let mut v: Vec<f64> = vec![0.0; 19_000];
+    v.extend((1..=1_000).map(f64::from));
+    let (mass, degen) = tie_at(&v, 90).unwrap();
+    assert!(degen, "Q at 0.90 is the minimum");
+    assert!(near(mass, 0.95, 1e-12), "tie mass {mass}");
+    // above the pile: Q = 1.0 is not the minimum, its tie mass is 1 / 20 000
+    let (mass, degen) = tie_at(&v, 98).unwrap();
+    assert!(!degen);
+    assert!(near(mass, 1.0 / 20_000.0, 1e-12), "tie mass {mass}");
+    // all distinct: no ties, the lowest quantile is not the minimum
+    let w: Vec<f64> = (1..=20_000).map(f64::from).collect();
+    let (mass, degen) = tie_at(&w, 25).unwrap();
+    assert!(!degen && near(mass, 1.0 / 20_000.0, 1e-12));
+    // fewer than 20 000 finite minutes: no threshold, no tie
+    assert!(tie_at(&w[..19_999], 90).is_none());
+}
+
+#[test]
 fn the_threshold_is_the_order_statistic_in_integer_arithmetic() {
     let v: Vec<f64> = (1..=20_000).map(f64::from).collect();
     // ceil(0.90 x 20 000) = 18 000: the value 18 000 (no float rounding to 18 001)

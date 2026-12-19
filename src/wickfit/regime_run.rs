@@ -10,8 +10,8 @@ use super::bars::{read_minutes_into, Minutes};
 use super::io::{read_fills, Fills};
 use super::natr::w0_of;
 use super::regime::{
-    cells_tsv, ext_hours, sorted_finite, spearman, threshold, verdict, Cell, Core, Feat, Kind, Res,
-    Tri, CONSTS,
+    cells_tsv, ext_hours, sorted_finite, spearman, threshold, tie_at, verdict, Cell, Core, Feat,
+    Kind, Res, Tri, CONSTS,
 };
 use super::regimek::{read_k42, KMin};
 use super::{DM, STEP, T0_MS};
@@ -106,6 +106,8 @@ struct CoinOut {
     vals: Vec<f64>,
     /// per selected cell: no threshold for this coin in this month
     nothr: Vec<bool>,
+    /// per selected cell: `(tie mass at Q, Q is the minimum of the fit values)`, the largest mass over the cell's thresholds and any-minimum; `None` without a threshold (spec v7 § 3)
+    ties: Vec<Option<(f64, bool)>>,
     spear: Vec<(usize, usize, f64)>,
     e1_checked: usize,
     e1_differ: usize,
@@ -218,6 +220,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         blocks: Vec::new(),
         vals: Vec::new(),
         nothr: vec![true; ncell],
+        ties: vec![None; ncell],
         spear: Vec::new(),
         e1_checked: 0,
         e1_differ: 0,
@@ -269,10 +272,15 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         let (f, q) = t?;
         threshold(sorted.get(&f)?, q)
     };
+    let tie_of = |t: Option<(Feat, u32)>| -> Option<(f64, bool)> {
+        let (f, q) = t?;
+        tie_at(sorted.get(&f)?, q)
+    };
     let empty: Vec<f64> = Vec::new();
     // the verdict vector of every cell over the positions [pos_lo, pos_hi)
     let mut states: Vec<Vec<u8>> = Vec::with_capacity(ncell);
     let mut nothr = Vec::with_capacity(ncell);
+    let mut ties = Vec::with_capacity(ncell);
     for (cell, p) in cells.iter().zip(&plans) {
         let sv =
             |f: Option<Feat>| -> &Vec<f64> { f.and_then(|f| series.get(&f)).unwrap_or(&empty) };
@@ -286,6 +294,10 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             off: fit_lo,
         };
         nothr.push((p.t1.is_some() && res.t1.is_none()) || (p.t2.is_some() && res.t2.is_none()));
+        ties.push(match (tie_of(p.t1), tie_of(p.t2)) {
+            (Some(a), Some(b)) => Some((a.0.max(b.0), a.1 || b.1)),
+            (a, b) => a.or(b),
+        });
         states.push(
             (pos_lo..pos_hi)
                 .map(|i| {
@@ -508,6 +520,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         blocks,
         vals,
         nothr,
+        ties,
         spear,
         e1_checked,
         e1_differ,
@@ -737,7 +750,12 @@ pub fn run(o: &Opts) -> Result<Summary> {
         .collect();
     let mut blocks: Vec<Vec<Vec<(String, usize, usize)>>> =
         parts.iter().map(|_| vec![Vec::new(); ncell]).collect();
-    let mut nothr = vec![0usize; ncell];
+    let mut thr = ThrStats {
+        nothr: vec![0usize; ncell],
+        with_thr: vec![0usize; ncell],
+        degen: vec![0usize; ncell],
+        rows: Vec::new(),
+    };
     let mut e5 = vec![[0usize; 4]; parts.len() * ncell];
     let mut e7 = vec![[0usize; 4]; parts.len() * ncell];
     let mut spear: BTreeMap<(String, usize), (usize, f64)> = BTreeMap::new();
@@ -772,8 +790,23 @@ pub fn run(o: &Opts) -> Result<Summary> {
             }
         }
         for (c, &nt) in co.nothr.iter().enumerate() {
-            if let Some(x) = nothr.get_mut(c) {
+            if let Some(x) = thr.nothr.get_mut(c) {
                 *x += usize::from(nt);
+            }
+        }
+        for (c, t) in co.ties.iter().enumerate() {
+            if let Some((mass, degen)) = *t {
+                if let Some(x) = thr.with_thr.get_mut(c) {
+                    *x += 1;
+                }
+                if degen {
+                    if let Some(x) = thr.degen.get_mut(c) {
+                        *x += 1;
+                    }
+                }
+                if degen || mass >= CONSTS.tie_report {
+                    thr.rows.push((c, sym.clone(), mass, degen));
+                }
             }
         }
         for &(w, n, rho) in &co.spear {
@@ -937,7 +970,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
         }
     }
     if mode == Mode::Gate {
-        write_month_files(o, &parts, &sel, &verd, &nothr, &spear, &sm)?;
+        write_month_files(o, &parts, &sel, &verd, &thr, &spear, &sm)?;
         write_e5_e7(o, &parts, &sel, &e5, &e7)?;
     } else {
         fs::write(o.out.join("r3short.csv"), r3short)?;
@@ -1054,13 +1087,21 @@ fn write_e5_e7(
     Ok(())
 }
 
+/// Per cell over the coins of a month: no threshold, with a threshold, `Q` = the minimum of the fit values; and the `(cell, coin, tie mass, degenerate)` rows to report (spec v7 § 3).
+struct ThrStats {
+    nothr: Vec<usize>,
+    with_thr: Vec<usize>,
+    degen: Vec<usize>,
+    rows: Vec<(usize, String, f64, bool)>,
+}
+
 /// The per-month files: the overlap of the cells (E8), the Spearman of `Y` against `ER`, the common fills of the two entry bases, the wall and the counts.
 fn write_month_files(
     o: &Opts,
     parts: &[Part],
     sel: &[usize],
     verd: &[Vec<Vec<u8>>],
-    nothr: &[usize],
+    thr: &ThrStats,
     spear: &BTreeMap<(String, usize), (usize, f64)>,
     sm: &Summary,
 ) -> Result<()> {
@@ -1161,11 +1202,39 @@ fn write_month_files(
         o.threads
     );
     w.push_str("cells with no threshold for a coin (coins):\n");
-    for (c, n) in nothr.iter().enumerate() {
+    for (c, n) in thr.nothr.iter().enumerate() {
         if *n > 0 {
             w.push_str(&format!("  {} {}\n", names.get(c).unwrap_or(&""), n));
         }
     }
+    // spec v7 § 3: a cell is degenerate when >= `degen_share` of its coins with a threshold have Q = the minimum of the fit values
+    w.push_str(&format!(
+        "degenerate cells (>= {:.0} % of the coins with a threshold have Q = the minimum of the fit values; coins with Q = minimum / coins with a threshold):\n",
+        CONSTS.degen_share * 100.0
+    ));
+    for (c, (&d, &n)) in thr.degen.iter().zip(&thr.with_thr).enumerate() {
+        if d > 0 {
+            let flag = f64_from_usize(d) >= CONSTS.degen_share * f64_from_usize(n.max(1));
+            w.push_str(&format!(
+                "  {} {}/{}{}\n",
+                names.get(c).unwrap_or(&""),
+                d,
+                n,
+                if flag { " DEGENERATE" } else { "" }
+            ));
+        }
+    }
+    let mut ts = String::from("cell,coin,tie_mass,degenerate\n");
+    for (c, sym, mass, degen) in &thr.rows {
+        ts.push_str(&format!(
+            "{},{},{:.4},{}\n",
+            names.get(*c).unwrap_or(&""),
+            sym,
+            mass,
+            u8::from(*degen)
+        ));
+    }
+    fs::write(o.out.join("ties.csv"), ts)?;
     if o.k42.is_some() {
         w.push_str(&format!(
             "coins without a k42 file (their K features are unknown): {}\n",
