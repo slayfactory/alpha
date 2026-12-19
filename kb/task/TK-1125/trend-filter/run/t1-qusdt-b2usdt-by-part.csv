@@ -1,0 +1,9 @@
+part,qusdt_fills,qusdt_refused,b2usdt_fills,b2usdt_refused
+B-r3-ph0,94,2,12,3
+B-r3-ph250,108,3,10,3
+B-r3-ph500,99,2,14,3
+B-r3-ph750,112,2,16,5
+B-r2-ph0,122,2,13,3
+B-r2-ph250,131,3,12,3
+B-r2-ph500,122,2,16,3
+B-r2-ph750,138,2,17,5

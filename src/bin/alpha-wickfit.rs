@@ -3,12 +3,16 @@
 //! `alpha-wickfit watch --out DIR [--m42 DIR] [--root TICK_STORE] [--threads N]` — the watchlist table of `levers.stage_watch`: `syms.txt`, `natr.f32`, `q24.f64`, `rank.i16` (row-major, hours × coins, little endian).
 //! `alpha-wickfit sweep --looks 60,180,360 [--top N] [--write L,..] [--out DIR] [--m42 DIR] [--root TICK_STORE] [--threads N]` — every NATR window for every coin in ONE pass over resident data, the rank table of each (В-324: variants a second);
 //! `--write` names the windows whose `natr-L<L>.f32` / `rank-L<L>.i16` (hours × coins, little endian) are written, with `syms.txt` and `q24.f64`.
+//! `alpha-wickfit regime --part LABEL=FILLS.tsv [--part ...] --month FIRST:LAST --out DIR [--cells TSV] [--only-cells a,b] [--r3 a,b] [--r3b a,b] [--m42 DIR] [--threads N] [--e1 K]` — the trend filter (`kb/task/TK-1125/trend-filter/SPEC.md`): per part and cell the fills file without the fills the regime refuses, `gate-<cell>.csv`, `blocks-<cell>.f64`; `--print-cells` writes the grid as TSV.
 //! The code and its Python originals: `src/wickfit/mod.rs`.
 
 use alpha::wickfit::io::rewrite_natf;
+use alpha::wickfit::regime::{cells_tsv, grid, parse_cells};
+use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
 use alpha::wickfit::sweep::{rank_tables, sweep};
 use alpha::wickfit::watch::{rank_table, series_of};
 use alpha::wickfit::{M42_ROOT, NH};
+use alpha::wickwalk::month::Month;
 use alpha::wickwalk::num::f64_from_usize;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -53,6 +57,41 @@ enum Cmd {
         /// only these coins (comma list), for a short check
         #[arg(long, value_delimiter = ',')]
         only: Vec<String>,
+    },
+    /// the trend filter: the fills of the parts of one month without the fills a regime cell refuses
+    Regime {
+        /// `LABEL=FILLS.tsv`, repeated: the parts of ONE month
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        /// the cells file (`name kind w q1 q2 s`, TAB); default = the built-in grid of `regime.rs`
+        #[arg(long)]
+        cells: Option<PathBuf>,
+        /// write the built-in grid as TSV to stdout and stop
+        #[arg(long, default_value_t = false)]
+        print_cells: bool,
+        #[arg(long, value_delimiter = ',')]
+        only_cells: Vec<String>,
+        /// the volatility-matched comparator R3 (highest natf) for these cells
+        #[arg(long, value_delimiter = ',')]
+        r3: Vec<String>,
+        /// the volatility-burst comparator R3b (highest V_W) for these cells
+        #[arg(long, value_delimiter = ',')]
+        r3b: Vec<String>,
+        #[arg(long)]
+        m42: Option<PathBuf>,
+        /// `YYYY-MM-DD:YYYY-MM-DD`, both days inclusive (the month of the fills files)
+        #[arg(long)]
+        month: Option<String>,
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// causality check: every K-th fill re-evaluated on a store cut at its gate minute (0 = off)
+        #[arg(long, default_value_t = 0)]
+        e1: usize,
+        /// the gate reads the regime at the decision second (`w0 + sec x 1000`) instead of at the print (spec § 9 E5); `e5.csv` counts both readings in every run
+        #[arg(long, default_value_t = false)]
+        dec: bool,
     },
     /// every NATR window of a list for every coin in one pass, and the rank table of each
     Sweep {
@@ -128,6 +167,62 @@ fn main() -> Result<()> {
             println!(
                 "natf: {} rows, {} coins; differ {} (nan mismatch {}, nan stored {}, nan new {}); max abs diff {:e}, max rel diff {:e}; rows rewritten {}; wall {:.2} s",
                 d.rows, d.coins, d.n_diff, d.n_nan_mismatch, d.n_nan_old, d.n_nan_new, d.max_abs, d.max_rel, changed, t0.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Regime {
+            parts,
+            cells,
+            print_cells,
+            only_cells,
+            r3,
+            r3b,
+            m42,
+            month,
+            out,
+            threads,
+            e1,
+            dec,
+        } => {
+            let cells = match cells {
+                Some(p) => parse_cells(
+                    &fs::read_to_string(&p).with_context(|| format!("read {}", p.display()))?,
+                )
+                .map_err(|e| anyhow::anyhow!(e))?,
+                None => grid(),
+            };
+            if print_cells {
+                print!("{}", cells_tsv(&cells));
+                return Ok(());
+            }
+            let month = Month::parse(
+                &month.ok_or_else(|| anyhow::anyhow!("--month FIRST:LAST is required"))?,
+            )?;
+            let out = out.ok_or_else(|| anyhow::anyhow!("--out is required"))?;
+            let parts = parts
+                .iter()
+                .map(|s| {
+                    s.split_once('=')
+                        .map(|(l, f)| (l.to_string(), PathBuf::from(f)))
+                        .ok_or_else(|| anyhow::anyhow!("--part LABEL=FILLS.tsv, got {s:?}"))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let t0 = std::time::Instant::now();
+            let sm = regime_run(&RegimeOpts {
+                parts,
+                cells,
+                only: only_cells,
+                r3,
+                r3b,
+                m42: m42.unwrap_or_else(|| PathBuf::from(M42_ROOT)),
+                month,
+                out,
+                threads,
+                e1,
+                dec,
+            })?;
+            println!(
+                "regime: {} cells, {} coins, {} fills; gate stage {:.2} s; E1 {} minutes checked, {} features differ, {} thresholds differ; wall {:.2} s",
+                sm.cells, sm.coins, sm.fills, sm.gate_wall_s, sm.e1_checked, sm.e1_differ, sm.e1_thr_differ, t0.elapsed().as_secs_f64()
             );
         }
         Cmd::Watch {
