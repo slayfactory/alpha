@@ -328,6 +328,23 @@ def record_verdict(d):
         return []
 
 
+def _standing(repo):
+    """{(branch, sha): the last verdict} of the rows of this repo that RECORDS already holds."""
+    out = {}
+    try:
+        with open(RECORDS, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get("repo") == repo:
+                    out[(r.get("branch"), r.get("sha"))] = r.get("verdict")
+    except OSError:
+        pass
+    return out
+
+
 def _record_verdict(d):
     if d.get("agent_type") != "verifier":
         return []
@@ -346,9 +363,19 @@ def _record_verdict(d):
                     c = m.get("content")
                     t = c if isinstance(c, str) else "\n".join(b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text")
                     text = t or text
+    run = d.get("run_assistant_text")  # a delegated child: every assistant message of its final run (the last one may be a plain summary after the verdict line)
+    if isinstance(run, str) and run:
+        text = run + "\n" + (text or "")
     repo = common_dir(d.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or ".")
+    # what verify() reads is the LAST verdict of a (branch, sha): the run is reduced to that, and a row is written only when it changes what the file already says
+    # (every Stop of one run re-reads the run: no duplicate rows)
+    last = {}
+    for v, b, sha in REPORT_LINE.findall(text or ""):
+        last.pop((b, sha), None)
+        last[(b, sha)] = v
+    standing = _standing(repo)
     rows = [{"verdict": v, "repo": repo, "branch": b, "sha": sha, "agent_id": d.get("agent_id") or d.get("session_id") or "",
-             "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")} for v, b, sha in REPORT_LINE.findall(text or "")]
+             "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")} for (b, sha), v in last.items() if standing.get((b, sha)) != v]
     if rows:
         os.makedirs(os.path.dirname(RECORDS), exist_ok=True)
         with open(RECORDS, "a", encoding="utf-8") as f:
