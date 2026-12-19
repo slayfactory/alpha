@@ -102,18 +102,19 @@ fn gcd(a: i64, b: i64) -> i64 {
     a
 }
 
-/// `coin_fit.tick_of`: the gcd of the differences of the distinct prices among the first 200 000 prints of `pe8` (price ×1e8), as a price; `1e-8` when fewer than two distinct prices.
+/// `coin_fit.tick_of`: the gcd of the differences of the distinct prices among the first 200 000 prints of `pe8` (price ×1e8), as a price; `1e-8` when fewer than two distinct prices. The gcd of the differences of the sorted distinct prices is the
+/// gcd of the differences of every price from the first one (the same set of multiples), so no sort and no copy: one pass that stops at gcd 1.
 pub fn tick_of(pe8: &[i64]) -> f64 {
-    let mut u: Vec<i64> = pe8.iter().take(200_000).copied().collect();
-    u.sort_unstable();
-    u.dedup();
-    if u.len() < 2 {
+    let head = pe8.get(..200_000).unwrap_or(pe8);
+    let Some(&first) = head.first() else {
         return 1e-8;
+    };
+    let mut g = 0i64;
+    for &x in head {
+        g = gcd(g, x - first);
+        if g == 1 {
+            break;
+        }
     }
-    let g = u
-        .iter()
-        .zip(u.iter().skip(1))
-        .map(|(a, b)| b - a)
-        .fold(0i64, gcd);
     f64_from_i64(g.max(1)) / 1e8
 }

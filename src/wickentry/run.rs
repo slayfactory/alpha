@@ -7,10 +7,10 @@
 
 use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
 use super::engine::{gen, Fill, Ledger, Params, Rej};
-use super::filter::{grid_filter, STEP};
+use super::filter::{filter_from_y, grid_filter, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
-    sel_mask, Burst, BurstBase, SecArrays, Selector, MAIN_SELECTOR,
+    sel_mask, Burst, BurstBase, SecArrays, Selector, TapeIndex, MAIN_SELECTOR,
 };
 use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
 use super::scan::{next_armed, Scan};
@@ -355,19 +355,49 @@ pub fn phase_arrays(
     arms: &[Arm],
     prof: &mut Prof,
 ) -> PhaseArrays {
+    phase_arrays_with(tw, d, wend, tk, rank, phase, arms, prof, None)
+}
+
+/// `phase_arrays` with the shared tape index of the window (`grid::TapeIndex`): the last-print array of the filter and the second arrays at latency 0 and `LAT` are read from the bins instead of scanned from the prints, the same values bit for bit. Without an index, or with one of another grid origin / a phase off the 250 ms grid, the plain scans run.
+#[allow(clippy::too_many_arguments)]
+pub fn phase_arrays_with(
+    tw: &TapeWin,
+    d: i64,
+    wend: i64,
+    tk: &[i64],
+    rank: &[i16],
+    phase: i64,
+    arms: &[Arm],
+    prof: &mut Prof,
+    idx: Option<&TapeIndex>,
+) -> PhaseArrays {
     let t = tw.t.as_slice();
     let p = tw.p.as_slice();
-    let w0 = (d - WARM).div_euclid(STEP) * STEP + phase;
+    let base = (d - WARM).div_euclid(STEP) * STEP;
+    let w0 = base + phase;
     let t_last = *t.last().unwrap_or(&w0);
     let ns = usize::try_from(((t_last - w0).div_euclid(STEP) + 1).max(0)).unwrap_or(0);
+    let shared = idx
+        .filter(|x| x.base == base && !p.is_empty())
+        .and_then(|x| {
+            TapeIndex::qoff(phase)
+                .filter(|&q| x.covers(q, ns + 1))
+                .map(|q| (x, q))
+        });
     let t_a = Instant::now();
-    let (y, c, sg) = grid_filter(t, p, w0, ns);
+    let (y, c, sg) = match (shared, p.first()) {
+        (Some((x, q)), Some(&first)) => filter_from_y(x.last_prints(p, q, ns + 1), first),
+        _ => grid_filter(t, p, w0, ns),
+    };
     prof.filter += t_a.elapsed().as_secs_f64();
     let t_a = Instant::now();
     let ns1 = c.len();
     let lo = grid_left(w0, d, ns1);
     let hi = grid_right(w0, wend, ns1);
-    let s0 = second_arrays(t, p, w0, 0, ns1);
+    let s0 = match shared {
+        Some((x, q)) => x.seconds0(q, ns1),
+        None => second_arrays(t, p, w0, 0, ns1),
+    };
     let r1 = move_r1(&s0, ns1);
     let bb = burst_base(&s0, ns1);
     let acts: Vec<Vec<bool>> = arms
@@ -396,7 +426,10 @@ pub fn phase_arrays(
                 .collect(),
         )
     };
-    let s4 = second_arrays(t, p, w0, LAT, ns1);
+    let s4 = match shared {
+        Some((x, q)) => x.seconds_lat(q, ns1),
+        None => second_arrays(t, p, w0, LAT, ns1),
+    };
     prof.arrays += t_a.elapsed().as_secs_f64();
     PhaseArrays {
         w0,
