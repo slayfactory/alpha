@@ -55,9 +55,9 @@ r3chk() {
 }
 # one check on the two months at once
 chk() {  # name cells picks draws [extra]
-  s=$(date +%s.%N); pids=()
+  s=$(date +%s.%N); pids=(); pk=(); [ -n "$3" ] && pk=(--picks "$3")
   for m in A B; do
-    $BW regimecheck --check $1 --parts $C/in/parts-$m.tsv --cells $2 --regime $R/regime-$m --picks $3 --out $C/$1-$m --threads $H --draws $4 --seed 7 --floor-q 25 > $C/logs/$1-$m.json 2> $C/logs/$1-$m.err & pids+=($!)
+    $BW regimecheck --check $1 --parts $C/in/parts-$m.tsv --cells $2 --regime $R/regime-$m ${pk[@]+"${pk[@]}"} --out $C/$1-$m --threads $H --draws $4 --seed 7 --floor-q 25 > $C/logs/$1-$m.json 2> $C/logs/$1-$m.err & pids+=($!)
   done
   rc=0; for p in "${pids[@]}"; do wait $p || rc=1; done; wall check-$1 $rc $s; return $rc
 }

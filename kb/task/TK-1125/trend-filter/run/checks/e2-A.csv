@@ -1,0 +1,9 @@
+part,fills,refused,floor_natf,rows_equal,m_equal_as_written,m_equal_nonempty_coins,cells_equal
+A-r3-ph0,1359,339,0.005755522754043341,true,false,true,true
+A-r3-ph250,1440,359,0.005755522754043341,true,false,true,true
+A-r3-ph500,1450,362,0.005597319919615984,true,false,true,true
+A-r3-ph750,1429,356,0.0056756772100925446,true,false,true,true
+A-r2-ph0,1526,381,0.005779457278549671,true,false,true,true
+A-r2-ph250,1595,395,0.005776568315923214,true,false,true,true
+A-r2-ph500,1612,402,0.005617442075163126,true,false,true,true
+A-r2-ph750,1576,392,0.005769458599388599,true,false,true,true
