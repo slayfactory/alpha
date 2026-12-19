@@ -19,6 +19,8 @@
 //! `sizenull` takes `--natr-k-file natr-k.tsv` (one K per base, replacing `--natr-k`), `--full` (every changed coin walked in full: the first build's path) and `--check-full` (the reuse path against a full re-walk of every coin of every draw, bit for bit).
 //! `walk` takes `--natr-k K` (the NATR size constant known before the month) and `--cut-caps CAPS.csv` (`symbol,capital` of the size-cut trigger; a coin missing from it never triggers).
 //! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
+//! `alpha-wick regimenull --parts PARTS.tsv --cells CELLS.tsv --regime DIR --walk DIR --out DIR [--pattern block|scatter|both] [--seeds 500] [--seed 7] [--threads N] [--only a,b]` — the R1 / R2 controls of the trend filter over the stored rows of the base cell and the observed side of every regime variant (`obs.csv`, `draws-<cell>-<r1|r2>.f64`).
+//! `alpha-wick regimelabels --parts PARTS.tsv --null DIR --out DIR` — the labels of the trend filter cells by the registered rule (`labels.csv`, `by-part.csv`, `chance.csv`, `split.csv`, `r3.csv`, `labels.md`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
 use alpha::wickwalk::agg::run_agg;
@@ -34,6 +36,7 @@ use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
 use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
+use alpha::wickwalk::{regimelabels, regimenull};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -96,6 +99,48 @@ enum Cmd {
         /// count the exit order messages of every cell (`msgs.csv`, `msgs-coin.csv`)
         #[arg(long, default_value_t = false)]
         exit_msgs: bool,
+    },
+    /// the R1 / R2 controls of the trend filter over the stored rows of the base cell, and the observed side of every regime variant (`blocknull --pattern` of the spec)
+    Regimenull {
+        /// tab separated lines `label fills_path cache_path`
+        #[arg(long)]
+        parts: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        /// the output of `alpha-wickfit regime` (`<label>/fills-<name>.tsv`, `gate-<name>.csv`, `blocks-<cell>.f64`)
+        #[arg(long)]
+        regime: PathBuf,
+        /// the walks of the filtered fills (`<label>/fills-<name>/`)
+        #[arg(long)]
+        walk: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the walker cell of the filtered fills
+        #[arg(long, default_value = "ctrl-live")]
+        base: String,
+        /// block (R2) | scatter (R1) | both
+        #[arg(long, default_value = "both")]
+        pattern: String,
+        #[arg(long, default_value_t = 500)]
+        seeds: usize,
+        #[arg(long, default_value_t = 7)]
+        seed: u32,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// draw only for these regime cells (default: every plain cell of a part)
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+    },
+    /// the labels of the trend filter cells by the registered rule (best-of-94, by-chance count, selection split, R3 reading)
+    Regimelabels {
+        /// the parts file of `regimenull` (the month of a part = the first letter of its label)
+        #[arg(long)]
+        parts: PathBuf,
+        /// the output directory of `regimenull`
+        #[arg(long)]
+        null: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// the block null of a coin-lever cell over the stored rows of the base cell
     Blocknull {
@@ -628,6 +673,34 @@ fn main() -> Result<()> {
                 out,
             })
         }
+        Cmd::Regimenull {
+            parts,
+            cells,
+            regime,
+            walk,
+            out,
+            base,
+            pattern,
+            seeds,
+            seed,
+            threads,
+            only,
+        } => regimenull::run(
+            &parts,
+            &cells,
+            &regime,
+            &walk,
+            &out,
+            &regimenull::Params {
+                base,
+                seeds,
+                seed0: seed,
+                threads,
+                pattern: regimenull::Pattern::parse(&pattern)?,
+                only,
+            },
+        ),
+        Cmd::Regimelabels { parts, null, out } => regimelabels::run(&parts, &null, &out),
         Cmd::Blocknull {
             runs,
             cells,

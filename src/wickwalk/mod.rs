@@ -42,6 +42,8 @@
 pub mod agg;
 pub mod audit;
 pub mod blocknull;
+pub mod regimelabels;
+pub mod regimenull;
 pub mod cache;
 pub mod capital;
 pub mod coin;
@@ -67,6 +69,8 @@ pub mod tape;
 mod coin_tests;
 #[cfg(test)]
 mod position_tests;
+#[cfg(test)]
+mod regimenull_tests;
 #[cfg(test)]
 mod sizelabels_tests;
 #[cfg(test)]
