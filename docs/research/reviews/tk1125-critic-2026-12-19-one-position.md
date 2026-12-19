@@ -27,7 +27,11 @@ Only A ≠ centre or B = re-anchor makes the money differ from `ctrl-live`; the 
 Written before the run, per coin and part, no averages: yes. Defects: E0 is in $ (|Δnet| ≤ 0.005 $) while the E1 "thesis wrong" bound is in pp (< 0.05 pp): one unit, % of the coin's capital, for both (the cent stays as the engine tolerance only). The "thesis shown wrong by E0" clause must go (item 1). With a real rule (A or B), the reading needs a definition of a meaningful change per coin (pp of net and of MTM drawdown, with sign), and the trial count rises by the rule variants tried.
 
 ## Scope vs owner words
-The note serves the first owner sentence (one position, not separate trades) only as a label, and the second sentence names that label as the thing he rejects. The scope must add the management rule (A, B) or state plainly to the owner that today's exits are already one centre exit for the whole stack, so "one position" with that exit changes only messages, queue and partial fills, which the walker does not model.
+Scope vs owner words: The note serves the first owner sentence (one position, not separate trades) only as a label, and the second sentence names that label as the thing he rejects. The scope must add the management rule (A, B) or state plainly to the owner that today's exits are already one centre exit for the whole stack, so "one position" with that exit changes only messages, queue and partial fills, which the walker does not model.
 
 ## Speed first
-The engine part is cheap (32 cell-parts at 1.23 cell-walks/s ≈ 26 s, model; the note's ≈ 30 s agrees). The faster check needs no new mode: E0 follows from the code. One glue count over the stored `ctrl-live` rows (exit price and print equal within each episode, except arrival-taker legs and merges) confirms it in seconds. Build `onepos` only after the owner's A / B, when the run can show a real difference.
+Speed first: The engine part is cheap (32 cell-parts at 1.23 cell-walks/s ≈ 26 s, model; the note's ≈ 30 s agrees). The faster check needs no new mode: E0 follows from the code. One glue count over the stored `ctrl-live` rows (exit price and print equal within each episode, except arrival-taker legs and merges) confirms it in seconds. Build `onepos` only after the owner's A / B, when the run can show a real difference.
+
+## Critic axes
+False positive: n/a — no PASS given; the FIX rests on code lines kernel.rs ~950–986, not on a run.
+False negative: 1 possible — the arrival-taker legs (k == arrj) were not counted in stored rows; the record claims equal exits from the code only.
