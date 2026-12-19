@@ -23,12 +23,16 @@ pub mod bars;
 pub mod io;
 pub mod levers;
 pub mod natr;
+pub mod regime;
+pub mod regime_run;
 pub mod sweep;
 pub mod watch;
 
 #[cfg(test)]
 #[rustfmt::skip]
 mod ref_data;
+#[cfg(test)]
+mod regime_tests;
 #[cfg(test)]
 mod tests;
 
