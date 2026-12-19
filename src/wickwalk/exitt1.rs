@@ -408,10 +408,10 @@ pub fn run_exitt1(
             coin_of,
         });
     }
-    let mut md = String::from("# TK-1125 T1 runner (`alpha-wick exitt1`)\n\nSpec `exit-and-coin/SPEC.md` rev 3 + critic C1 – C4 + A5 / A6. A position the walker closes at the end of its window is carried on the coin's LATER cached windows of the same month: the order rests at `max(centre of that window, floor)` and fills at the first print through it; none → OPEN at the last cached print (marked to market, entry fee paid, no exit fee); no carry across the month boundary. **Money is biased against T1 (a floor print inside a gap between two windows is missed); MAE and the hold are bounds (≥).** The `bound` column is Σ (floor `$` − open `$`) over the open positions. Later fills of the coin are not merged into a carried position (joins, counted). Money = stored per-lot `$` after fees, per window; % = of the touched coins' capital (max positions open at once × 500 $, base rows).\n\n");
+    let mut md = String::from("# TK-1125 T1 runner (`alpha-wick exitt1`)\n\nSpec `exit-and-coin/SPEC.md` rev 3 + critic C1 – C4 + A5 / A6. A position the walker closes at the end of its window is carried on the coin's LATER cached windows of the same month: the order rests at `max(centre of that window, floor)` and fills at the first print through it; none → OPEN at the last cached print (marked to market, entry fee paid, no exit fee); no carry across the month boundary. **Money is biased against T1 on the open positions (a floor print inside a gap is missed) and FOR T1 on carried exits lifted above the floor by a later window's centre (the cache books the whole move across a gap at the new window's price: critic F1); MAE and the hold are bounds (≥).** The `bound` column is Σ (floor `$` − open `$`) over the open positions. Later fills of the coin are not merged into a carried position (joins, counted). Money = stored per-lot `$` after fees, per window; % = of the touched coins' capital (max positions open at once × 500 $, base rows).\n\n");
     md.push_str(MD_HEAD);
     let mut cnt = String::from(CNT_HEAD);
-    let mut csv = String::from("part,m,base_pos,t1_pos,touched_pos,touched_coins,forced,carried_at_order/open,open_usd,bound_usd,worst_mark_usd,worst_mark_pct_capital,locked_usd_h,gap_h,joins_n/usd,base_usd,t1_usd,change_usd,change_pct_capital,coins_up/down,change_without_usd,r1p_mean,r1p_p5,r1p_p95,z,bar,above,z_with_bound,above_with_bound\n");
+    let mut csv = String::from("part,m,base_pos,t1_pos,touched_pos,touched_coins,forced,carried_at_order/open,open_usd,bound_usd,worst_mark_usd,worst_mark_pct_capital,locked_usd_h,gap_h,joins_n/usd,base_usd,t1_usd,change_usd,change_pct_capital,coins_up/down,change_without_usd,r1p_mean,r1p_p5,r1p_p95,z,bar,above,part_bound_usd\n");
     let mut coins =
         String::from("part\tm\tcoin\tbase_usd\tt1_usd\tchange_usd\ttouched_pos\tforced\topen\n");
     let mut tsv = String::from("part\tm\tsym\td\tside\tt_close\tn_open\tavg_open\tat_order\tt_end\tend_price\tusd\tworst_mark_usd\tlocked_usd_h\tgap_s\tn_windows\tgap_exit\tat_centre\tbound_usd\tjoins_n\tjoins_usd\n");
@@ -715,7 +715,7 @@ pub fn run_exitt1(
         let lab = label_of(k, above_same, below);
         let _ = writeln!(
             label_md,
-            "| {m} | {k} | {above} | {above_same} | {below} | **{lab}** | the 8 choices share coins and days: not independent repeats; the month split is the only near-independent replication (F6); money is biased against T1, MAE a lower bound (A5) |"
+            "| {m} | {k} | {above} | {above_same} | {below} | **{lab}** | the 8 choices share coins and days: not independent repeats; the month split is the only near-independent replication (F6); money is biased against T1 on open positions and for T1 on centre-lifted carried exits (F1), MAE a lower bound (A5) |"
         );
     }
     // the per-part table: z of the choice's pooled draws, with and without the open bound
@@ -739,7 +739,7 @@ pub fn run_exitt1(
         );
         let _ = writeln!(
             csv,
-            "{},{rm:.4},{p5:.4},{p95:.4},{zi:.4},{hi:.4},{above},{:.2},",
+            "{},{rm:.4},{p5:.4},{p95:.4},{zi:.4},{hi:.4},{above},{:.2}",
             rw.line.replace('|', ","),
             rw.bound
         );

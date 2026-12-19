@@ -2,7 +2,7 @@
 //! last print. `position_walk_with` still closes it there (`end_tape`, a taker) because a window is walked alone; this module re-reads such a position on the LATER windows of the coin (of the same month: no
 //! carry across the month boundary): the order rests at `max(centre of that window, floor)` (C2: the same lift as the walker) and fills at the first print more than half a tick through it; if none comes before the
 //! end of the month's cached prints, the position is OPEN, marked to market at the last cached print (C1: when the coin has no later window the mark starts at the base window's last print and its in-window worst
-//! mark, never at the entry). The cache holds prints only inside the windows: the time between two windows is NOT on the tape (`gap_s`), so the money is biased against T1 (a floor print in a gap is missed), the
+//! mark, never at the entry). The cache holds prints only inside the windows: the time between two windows is NOT on the tape (`gap_s`), so the money is biased against T1 on the open positions (a floor print in a gap is missed) and FOR T1 on a carried exit lifted above the floor by a later window's centre (the move across the gap is booked at that window's price), the
 //! MAE and the hold are bounds. Later fills of the coin are not merged into the carried position (counted by the caller).
 //!
 //! R1′ (the T1 control, SPEC § 3): the same touched positions exit at the live CENTRE as now, the order placed `d` ms after the base exit (`d` drawn from T1's own extensions, the pool of the whole part: C3b), and a
