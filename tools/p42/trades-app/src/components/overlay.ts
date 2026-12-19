@@ -14,7 +14,9 @@ export const ovColors = (dark: boolean): OvColors => dark
   : {grp: {e1: '#0891b2', e2: '#db2777', take: '#16a34a', stop: '#dc2626', rt: '#ca8a04', other: '#64748b'}, setup: '#64748b', pivot: '#0f766e', card: '', fg: '', buy: '#16a34a', sell: '#dc2626', ctr: '#b45309', band: '#7c3aed'};
 
 // TK-753: book — тики и bid/ask окна сделки (null — не загружены); tick — секундный таймфрейм (1с / 10с / тики): рисуем bid/ask и спред; dots — режим «тики»: точки по сделкам ленты
-export type OvData = {ords: Ord[]; lvs: Lv[]; show: Record<string, boolean>; b0: number; tfSec: number; exitMs: number; colors: OvColors; book?: Book | null; tick?: boolean; dots?: boolean; ctr?: Centre | null; bd?: Band | null};
+// arrows — стрелка входа позиции (TK-1125): в секундных таймфреймах рисуется здесь по времени в мс (маркер серии привязан к свече); px — кромка свечи секунды входа, от неё стрелка отступает наружу
+export type Arrow = {ms: number; px: number; lg: boolean; text: string; color: string};
+export type OvData = {ords: Ord[]; lvs: Lv[]; show: Record<string, boolean>; b0: number; tfSec: number; exitMs: number; colors: OvColors; book?: Book | null; tick?: boolean; dots?: boolean; ctr?: Centre | null; bd?: Band | null; arrows?: Arrow[]};
 export type Drawn = {seg: Record<string, number>; fill: Record<string, number>; cancel: Record<string, number>; lv: Record<string, number>; frames: number; book: {dots: number; buy: number; sell: number; steps: number; range: number}; ctr: number; bd: number};
 export type Hit = {title: string[]; d: number};
 
@@ -46,13 +48,18 @@ export class Overlay implements ISeriesPrimitive<Time> {
   paneViews() { return this.views; }
   set(d: OvData | null) { this.data = d; this.p?.requestUpdate(); }
 
-  /** x по времени в мс — центр свечи, в которую время попадает (на любом таймфрейме; TK-748: отметки не встают между свечами).
-   *  `logicalToCoordinate` (lightweight-charts 4.2.3) даёт 0 для нецелого индекса, поэтому берём только целый номер свечи */
+  /** x по времени в мс. Минутные и старшие таймфреймы — центр свечи, в которую время попадает (TK-748: отметки не встают между свечами).
+   *  Секундные таймфреймы с тиками (1с / 10с / тики; TK-1125, owner: «у нас вход по секундным агрегатам? или че») — само время в мс на непрерывной шкале ленты, как точки сделок:
+   *  заявка и исполнение стоят там, где прошёл тик, а не в середине секундной свечи.
+   *  `logicalToCoordinate` (lightweight-charts 4.2.3) даёт 0 для нецелого индекса, поэтому берём целый номер свечи (он же проверка «время внутри данных») и сдвиг от него на долю свечи */
   private x(ms: number | null, edge: number): number {
     const d = this.data!, ts = this.p!.chart.timeScale();
     if (ms == null) return edge;
-    const c = ts.logicalToCoordinate(Math.floor((ms / 1000 + GMT4 - d.b0) / d.tfSec) as Logical);
-    return c == null ? edge : (c as number);
+    const f = (ms / 1000 + GMT4 - d.b0) / d.tfSec, c = ts.logicalToCoordinate(Math.floor(f) as Logical);
+    if (c == null) return edge;
+    if (!d.tick) return c as number;
+    const lin = this.lin();
+    return lin ? lin.c0 + (f - 0.5) * lin.k : (c as number);
   }
   private y(px: number): number | null { const c = this.series!.priceToCoordinate(px); return c == null ? null : (c as number); }
 
@@ -343,6 +350,15 @@ export class Overlay implements ISeriesPrimitive<Time> {
       const dy = dys.find(d => free({x0, x1: x0 + w, y0: f.y + d - 6, y1: f.y + d + 6})) ?? 0;
       boxes.push({x0, x1: x0 + w, y0: f.y + dy - 6, y1: f.y + dy + 6});
       c.strokeStyle = col.card; c.lineWidth = 3; c.strokeText(text, x0, f.y + dy); c.fillStyle = col.grp[f.o.grp]; c.fillText(text, x0, f.y + dy);
+    }
+    if (d.tick && d.arrows) {      // стрелка входа позиции: остриём к кромке свечи секунды входа (лонг — снизу, вверх; шорт — сверху, вниз), подпись за стрелкой
+      c.font = '11px Inter, ui-sans-serif, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (const a of d.arrows) {
+        const x = this.x(a.ms, NaN), y0 = this.y(a.px); if (!Number.isFinite(x) || y0 == null) continue;
+        const s = a.lg ? 1 : -1, tip = y0 + s * 5, hy = tip + s * 9, by = hy + s * 9;      // s = +1: стрелка под ценой (остриё вверх)
+        c.fillStyle = a.color; c.beginPath(); c.moveTo(x, tip); c.lineTo(x + 6, hy); c.lineTo(x + 2.5, hy); c.lineTo(x + 2.5, by); c.lineTo(x - 2.5, by); c.lineTo(x - 2.5, hy); c.lineTo(x - 6, hy); c.closePath(); c.fill();
+        c.strokeStyle = col.card; c.lineWidth = 3; c.strokeText(a.text, x, by + s * 9); c.fillStyle = a.color; c.fillText(a.text, x, by + s * 9);
+      }
     }
     c.restore();
     this.drawn = dr;
