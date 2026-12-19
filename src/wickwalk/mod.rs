@@ -26,6 +26,7 @@
 //! * `exitarith` — the arithmetic of the candidate tests T1 – T3 on the stored lot rows: the T1 return count, the lots removed by «no more adds» (`alpha-wick exitaudit`, В-345, critic F1 / F3);
 //! * `exitcarry` — T1 without an exit time-out: a position that never reaches the floor in its window is carried over the coin's later windows (open mark-to-market), and the R1′ delayed-centre control (critic N2);
 //! * `exitt1` — the T1 runner: the T1 cells' rows with the carry of the never-returning positions, the money change against the base, the R1′ control (`alpha-wick exitt1`, В-345);
+//! * `exitdepth` — the descriptive count of the depth-stop grid (how many carried legs / base positions reach each adverse depth; no money, no walk): `alpha-wick exitdepth`, В-345, spec `kb/task/TK-1125/exit-depth-stop/SPEC.md`;
 //! * `exittape` — the raw-tape read of the T1 positions the cache cannot judge (open, lifted by a later centre, crossed in a gap): the first floor print, the cache's booking against it, the mark at the month end (`alpha-wick exittape`, В-345, critic F4);
 //! * `exitwin` — the window-level lot arithmetic («rest of the window», T4 refusals) with R1 / R4 draws (critic N1);
 //! * `exitaudit` — descriptive counts over the stored one-position walks (exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character), no walk (`alpha-wick exitaudit`, В-345);
@@ -57,6 +58,7 @@ pub mod equity;
 pub mod exitarith;
 pub mod exitaudit;
 pub mod exitcarry;
+pub mod exitdepth;
 pub mod exittape;
 pub mod exitt1;
 pub mod exitwin;
@@ -93,6 +95,8 @@ pub mod tape;
 mod coin_tests;
 #[cfg(test)]
 mod exitaudit_tests;
+#[cfg(test)]
+mod exitdepth_tests;
 #[cfg(test)]
 mod exitt1_tests;
 #[cfg(test)]
