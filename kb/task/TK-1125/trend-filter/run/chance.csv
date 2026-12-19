@@ -1,0 +1,6 @@
+control,draw_grids,mean,p95
+R1,500,0.000000,0.000000
+R2,500,0.000000,0.000000
+chance,500,0.000000,0.000000
+observed,1,0,
+reading,,what chance gives,
