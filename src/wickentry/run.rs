@@ -1030,7 +1030,12 @@ fn run_inner(
             };
             for (i, o) in done.iter_mut() {
                 if let (Some(c), Some(v)) = (coins.get(*i), o.msgs.get_mut(ci)) {
-                    cm.coins.push((c.sym.clone(), std::mem::take(v)));
+                    let mut ev = std::mem::take(v);
+                    if cut_end {
+                        // the messages follow the fills' month rule: nothing at or after the end of the month (R7)
+                        ev.retain(|e| e.ms < month.ms1);
+                    }
+                    cm.coins.push((c.sym.clone(), ev));
                 }
                 if let Some(tr) = o.trace.get(ci) {
                     cm.trace.add(tr);
