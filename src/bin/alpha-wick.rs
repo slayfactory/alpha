@@ -34,11 +34,11 @@
 
 use alpha::wickentry::msgs::write_report;
 use alpha::wickentry::run::{parse_base, run_traced, Month};
+use alpha::wickfit::regime::grid_named;
 use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::audit;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
-use alpha::wickfit::regime::grid_named;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::latency;
 use alpha::wickwalk::onecmp;
@@ -54,7 +54,8 @@ use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
 use alpha::wickwalk::{
-    regimechecks, regimechoice, regimeepisodes, regimelabels, regimenull, regimer4, regimer4pair, regimeshift,
+    regimechecks, regimechoice, regimeepisodes, regimelabels, regimenull, regimer4, regimer4pair,
+    regimeshift,
 };
 use anyhow::Result;
 use clap::{Parser, Subcommand};

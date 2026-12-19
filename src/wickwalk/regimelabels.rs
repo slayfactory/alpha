@@ -1049,7 +1049,7 @@ pub fn run_cells(parts_path: &Path, null: &Path, out: &Path, grid_cells: &[GCell
     for (i, c) in cells.iter().enumerate() {
         let b = base.get(i).copied().unwrap_or("empty");
         let mut label = String::from(b);
-        let nb = neighbours(&g, i);
+        let nb = neighbours(g, i);
         let isolated = is_t123(b) && !nb.iter().any(|&j| base.get(j).is_some_and(|l| is_t123(l)));
         if isolated {
             label.push_str(" isolated");

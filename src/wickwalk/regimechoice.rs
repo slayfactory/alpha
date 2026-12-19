@@ -10,9 +10,7 @@ use super::blocknull::sm;
 use super::num::f64_from_usize;
 use super::regimechecks::{kept_rows, read_text, FillsText};
 use super::regimeepisodes::{merged_count, runs_of};
-use super::regimelabels::{
-    at, f6, neighbours, pct, perm, read_part, worst_dd, PartIn, NEED, PP,
-};
+use super::regimelabels::{at, f6, neighbours, pct, perm, read_part, worst_dd, PartIn, NEED, PP};
 use super::regimer4::{part_of_with, pooled_z, PartR4};
 use super::regimer4pair::choices_of;
 use crate::wickfit::io::read_fills as read_base_fills;
@@ -42,7 +40,7 @@ pub struct Opts {
 
 /// At least this many of `k` choices: ⌈0.75 k⌉ (4 → 3, 5 → 4, 8 → 6).
 pub fn ceil75(k: usize) -> usize {
-    (3 * k + 3) / 4
+    (3 * k).div_ceil(4)
 }
 
 /// The representatives of the distinct choices: a choice joins the first earlier one whose `(refused count, money change)` per part are equal (the money to 1e-6 pp).
@@ -55,10 +53,7 @@ pub fn distinct(sig: &[Vec<(f64, f64)>]) -> Vec<usize> {
     };
     let mut reps: Vec<usize> = Vec::new();
     for (h, s) in sig.iter().enumerate() {
-        if !reps
-            .iter()
-            .any(|&r| sig.get(r).is_some_and(|t| same(s, t)))
-        {
+        if !reps.iter().any(|&r| sig.get(r).is_some_and(|t| same(s, t))) {
             reps.push(h);
         }
     }
@@ -108,6 +103,9 @@ pub fn extremes(z: &[(u64, &[f64])], tag: u64, maximum: bool) -> Vec<f64> {
 }
 
 type Z2 = ([f64; 2], [Vec<f64>; 2]);
+
+/// A part's base fills for the episodes: the label, the text, (coin id, `t_in`) per row, the symbol of each coin id.
+type PartText = (String, FillsText, Vec<(u32, i64)>, Vec<String>);
 
 /// One cell read from the null dir: the parts, the pooled `z` per choice and the single-month `z` of its A and B parts.
 pub struct CellData {
@@ -209,7 +207,6 @@ struct Verdict {
     sign_ok: bool,
     l4: &'static str,
     suffix: Vec<String>,
-    finalx: String,
 }
 
 struct PickRes {
@@ -314,9 +311,15 @@ fn split(
                 })
             })
             .count();
-        let pa: Vec<usize> = reps_a.iter().filter_map(|&h| ch.get(h).map(|x| x.1)).collect();
+        let pa: Vec<usize> = reps_a
+            .iter()
+            .filter_map(|&h| ch.get(h).map(|x| x.1))
+            .collect();
         let reps_b = distinct(&sig(c, 1));
-        let pb: Vec<usize> = reps_b.iter().filter_map(|&h| ch.get(h).map(|x| x.2)).collect();
+        let pb: Vec<usize> = reps_b
+            .iter()
+            .filter_map(|&h| ch.get(h).map(|x| x.2))
+            .collect();
         let (ma, mb) = (money(&c.prs, &pa), money(&c.prs, &pb));
         let k_a = reps_a.len();
         out.push(PickRes {
@@ -371,11 +374,7 @@ fn coin_counts(parts: &[PartIn], name: &str, mi: usize) -> (usize, usize, usize,
 }
 
 /// The distinct episodes of a cell in a month and the coins behind them: the runs of refused fills per coin (`regimeepisodes::runs_of`), the intervals of the month's parts merged per coin.
-fn episodes_of(
-    cell: &str,
-    gate: &Path,
-    labels: &[(String, FillsText, Vec<(u32, i64)>, Vec<String>)],
-) -> Result<(usize, usize)> {
+fn episodes_of(cell: &str, gate: &Path, labels: &[PartText]) -> Result<(usize, usize)> {
     let mut per_coin: BTreeMap<String, Vec<(i64, i64)>> = BTreeMap::new();
     for (label, base_text, rows, syms) in labels {
         let ct = read_text(&gate.join(label).join(format!("fills-{cell}.tsv")))?;
@@ -419,7 +418,8 @@ fn utf(x: Option<&String>) -> &str {
 
 /// The run.
 pub fn run(o: &Opts) -> Result<()> {
-    let text = fs::read_to_string(&o.parts).with_context(|| format!("read {}", o.parts.display()))?;
+    let text =
+        fs::read_to_string(&o.parts).with_context(|| format!("read {}", o.parts.display()))?;
     let rows: Vec<Vec<String>> = text
         .lines()
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
@@ -434,7 +434,10 @@ pub fn run(o: &Opts) -> Result<()> {
     }
     let ch = choices_of(&parts)?;
     if ch.len() < 2 {
-        bail!("{} choices: a reading by choice needs the (base, phase) pairs", ch.len());
+        bail!(
+            "{} choices: a reading by choice needs the (base, phase) pairs",
+            ch.len()
+        );
     }
     // the cells: a missing file stops the reading
     let mut cells: Vec<CellData> = Vec::with_capacity(o.cells.len());
@@ -516,7 +519,11 @@ pub fn run(o: &Opts) -> Result<()> {
                     }
                 }
                 bar181 = Some(b);
-                note181 = format!("181-bar built over {} v6 + {} v5 cells", incl.len(), c5.len());
+                note181 = format!(
+                    "181-bar built over {} v6 + {} v5 cells",
+                    incl.len(),
+                    c5.len()
+                );
             }
             Err(e) => note181 = format!("181-bar not checked (v5 files: {e:#})"),
         }
@@ -568,18 +575,14 @@ pub fn run(o: &Opts) -> Result<()> {
                     (Some(&z), Some(&l)) if z < l)
             })
             .count();
-        v.sign_ok = v
-            .reps
-            .iter()
-            .filter(|&&h| above_at(&bar, h))
-            .all(|&h| {
-                ch.get(h).is_some_and(|x| {
-                    sign_same(
-                        c.prs.get(x.1).map_or(f64::NAN, |p| p.m_obs),
-                        c.prs.get(x.2).map_or(f64::NAN, |p| p.m_obs),
-                    )
-                })
-            });
+        v.sign_ok = v.reps.iter().filter(|&&h| above_at(&bar, h)).all(|&h| {
+            ch.get(h).is_some_and(|x| {
+                sign_same(
+                    c.prs.get(x.1).map_or(f64::NAN, |p| p.m_obs),
+                    c.prs.get(x.2).map_or(f64::NAN, |p| p.m_obs),
+                )
+            })
+        });
         v.l4 = if v.degenerate {
             "degenerate"
         } else if v.empty {
@@ -636,7 +639,10 @@ pub fn run(o: &Opts) -> Result<()> {
             if res.iter().any(|r| r.0.is_none() || r.1.is_none()) {
                 suf.push("R3 / R3b not run".to_string());
             } else {
-                let n = res.iter().filter(|r| r.0 == Some(true) && r.1 == Some(true)).count();
+                let n = res
+                    .iter()
+                    .filter(|r| r.0 == Some(true) && r.1 == Some(true))
+                    .count();
                 if n < ceil75(reps.len()) {
                     suf.push("vol-proxy".to_string());
                 }
@@ -654,7 +660,12 @@ pub fn run(o: &Opts) -> Result<()> {
             let mut sub = true;
             let mut equal = true;
             for (pi, b) in &bases {
-                let (Some(r), Some(gm)) = (rows.get(*pi), o.gate.get(parts.get(*pi).map_or(0, |p| p.mi)).and_then(Option::as_ref)) else {
+                let (Some(r), Some(gm)) = (
+                    rows.get(*pi),
+                    o.gate
+                        .get(parts.get(*pi).map_or(0, |p| p.mi))
+                        .and_then(Option::as_ref),
+                ) else {
                     sub = false;
                     break;
                 };
@@ -683,7 +694,9 @@ pub fn run(o: &Opts) -> Result<()> {
         };
         let v = vd.get(i).cloned().unwrap_or_default();
         let fin = match v.n_above181 {
-            Some(n) if n < ceil75(v.reps.len()) => "not decided (above the 87-bar only)".to_string(),
+            Some(n) if n < ceil75(v.reps.len()) => {
+                "not decided (above the 87-bar only)".to_string()
+            }
             Some(_) => base_label,
             None => format!("{base_label}; 181-bar not checked"),
         };
@@ -698,8 +711,10 @@ pub fn run(o: &Opts) -> Result<()> {
     let mut epi: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
     if o.gate.iter().all(Option::is_some) {
         for mi in 0..2 {
-            let Some(Some(gm)) = o.gate.get(mi) else { continue };
-            let all_labels: Vec<(String, FillsText, Vec<(u32, i64)>, Vec<String>)> = {
+            let Some(Some(gm)) = o.gate.get(mi) else {
+                continue;
+            };
+            let all_labels: Vec<PartText> = {
                 let mut v = Vec::new();
                 for (pi, r) in rows.iter().enumerate() {
                     if parts.get(pi).map(|p| p.mi) != Some(mi) {
@@ -730,7 +745,23 @@ pub fn run(o: &Opts) -> Result<()> {
             }
         }
     }
-    write_files(o, &parts, &ch, &cells, &vd, &finals, &bar, &lo, bar181.as_deref(), &picks, &epi, &degen, &twins, &note181, &nested_note)?;
+    write_files(
+        o,
+        &parts,
+        &ch,
+        &cells,
+        &vd,
+        &finals,
+        &bar,
+        &lo,
+        bar181.as_deref(),
+        &picks,
+        &epi,
+        &degen,
+        &twins,
+        &note181,
+        &nested_note,
+    )?;
     let n = |l: &str| vd.iter().filter(|v| v.l4 == l).count();
     println!(
         "regimechoice: {} cells, {} choices, V1 {} VC {} V0 {} VU {} empty {} degenerate {}; {}",
@@ -773,9 +804,21 @@ fn write_files(
                 bc,
                 "{},{name},{},{},{}",
                 c.0,
-                f6(bar.get(h).and_then(|b| b.get(ci)).copied().unwrap_or(f64::NAN)),
-                f6(bar181.and_then(|b| b.get(h)).and_then(|b| b.get(ci)).copied().unwrap_or(f64::NAN)),
-                if ci == 1 { f6(lo.get(h).copied().unwrap_or(f64::NAN)) } else { String::new() }
+                f6(bar
+                    .get(h)
+                    .and_then(|b| b.get(ci))
+                    .copied()
+                    .unwrap_or(f64::NAN)),
+                f6(bar181
+                    .and_then(|b| b.get(h))
+                    .and_then(|b| b.get(ci))
+                    .copied()
+                    .unwrap_or(f64::NAN)),
+                if ci == 1 {
+                    f6(lo.get(h).copied().unwrap_or(f64::NAN))
+                } else {
+                    String::new()
+                }
             );
         }
     }
@@ -845,7 +888,11 @@ fn write_files(
                 p.label,
                 pr.present,
                 pr.refused,
-                f6(if fills > 0 { pr.refused / f64_from_usize(fills) } else { f64::NAN }),
+                f6(if fills > 0 {
+                    pr.refused / f64_from_usize(fills)
+                } else {
+                    f64::NAN
+                }),
                 f6(pr.m_obs)
             );
         }
@@ -870,18 +917,50 @@ fn write_files(
         );
     }
     fs::write(o.out.join("choice-split.csv"), sp)?;
-    let mut md = String::from("# Reading by choice (spec v8 § 7), a label for the critic, no verdict\n\n");
-    let _ = writeln!(md, "{} cells, {} choices, {} parts. {note181}. {nested_note}.", cells.len(), ch.len(), parts.len());
-    let _ = writeln!(md, "Degenerate cells (out of the bar, the labels and the picks): {}.\n", if degen.is_empty() { "none read".to_string() } else { degen.iter().cloned().collect::<Vec<_>>().join(", ") });
+    let mut md =
+        String::from("# Reading by choice (spec v8 § 7), a label for the critic, no verdict\n\n");
+    let _ = writeln!(
+        md,
+        "{} cells, {} choices, {} parts. {note181}. {nested_note}.",
+        cells.len(),
+        ch.len(),
+        parts.len()
+    );
+    let _ = writeln!(
+        md,
+        "Degenerate cells (out of the bar, the labels and the picks): {}.\n",
+        if degen.is_empty() {
+            "none read".to_string()
+        } else {
+            degen.iter().cloned().collect::<Vec<_>>().join(", ")
+        }
+    );
     let (mut new, mut re) = (Vec::new(), Vec::new());
     for (i, c) in cells.iter().enumerate() {
         let Some(f) = finals.get(i) else { continue };
         if vd.get(i).is_some_and(|v| v.l4 == "V1") {
-            let line = format!("{} — {f}{}", c.name, vd.get(i).map_or(String::new(), |v| if v.suffix.is_empty() { String::new() } else { format!(" [{}]", v.suffix.join(" | ")) }));
-            if twins.contains_key(&c.name) { re.push(line) } else { new.push(line) }
+            let line = format!(
+                "{} — {f}{}",
+                c.name,
+                vd.get(i).map_or(String::new(), |v| if v.suffix.is_empty() {
+                    String::new()
+                } else {
+                    format!(" [{}]", v.suffix.join(" | "))
+                })
+            );
+            if twins.contains_key(&c.name) {
+                re.push(line)
+            } else {
+                new.push(line)
+            }
         }
     }
-    let _ = writeln!(md, "V1 cells of step 4: {} new, {} re-readings of v5.\n", new.len(), re.len());
+    let _ = writeln!(
+        md,
+        "V1 cells of step 4: {} new, {} re-readings of v5.\n",
+        new.len(),
+        re.len()
+    );
     for l in new.iter().chain(&re) {
         let _ = writeln!(md, "* {l}");
     }

@@ -73,7 +73,13 @@ fn write_null(dir: &Path, seed: u64, cells: &[(&str, Eff)]) -> PathBuf {
 }
 
 fn cell(name: &str) -> Cell {
-    let w: usize = name.split('-').nth(1).unwrap().trim_start_matches('w').parse().unwrap();
+    let w: usize = name
+        .split('-')
+        .nth(1)
+        .unwrap()
+        .trim_start_matches('w')
+        .parse()
+        .unwrap();
     Cell::new(Kind::C1, w, 90, 0, 0)
 }
 
@@ -92,7 +98,10 @@ fn opts(dir: &Path, parts: PathBuf, names: &[&str], out: &str) -> Opts {
 /// The csv line of a cell: (l4, final, k).
 fn read(out: &Path, name: &str) -> (String, String, String) {
     let t = fs::read_to_string(out.join("choice-cells.csv")).unwrap();
-    let l = t.lines().find(|l| l.starts_with(&format!("{name},"))).unwrap();
+    let l = t
+        .lines()
+        .find(|l| l.starts_with(&format!("{name},")))
+        .unwrap();
     let f: Vec<&str> = l.split(',').collect();
     (f[2].to_string(), f[3].to_string(), f[5].to_string())
 }
@@ -100,25 +109,41 @@ fn read(out: &Path, name: &str) -> (String, String, String) {
 #[test]
 fn a_planted_effect_is_v1_and_passes_the_split_while_noise_cells_are_not() {
     let t = tempfile::tempdir().unwrap();
-    let cells = [("c1-w1-q90", Eff::Noise), ("c1-w5-q90", Eff::Noise), ("c1-w15-q90", Eff::Plant { flat: false })];
+    let cells = [
+        ("c1-w1-q90", Eff::Noise),
+        ("c1-w5-q90", Eff::Noise),
+        ("c1-w15-q90", Eff::Plant { flat: false }),
+    ];
     let parts = write_null(t.path(), 7, &cells);
     let names: Vec<&str> = cells.iter().map(|c| c.0).collect();
     run(&opts(t.path(), parts, &names, "o")).unwrap();
     let out = t.path().join("o");
     let (l4, fin, k) = read(&out, "c1-w15-q90");
-    assert_eq!((l4.as_str(), fin.as_str(), k.as_str()), ("V1", "V1", "8"));
+    assert_eq!(
+        (l4.as_str(), fin.as_str(), k.as_str()),
+        ("V1", "V1; 181-bar not checked", "8")
+    );
     for n in ["c1-w1-q90", "c1-w5-q90"] {
         assert_ne!(read(&out, n).0, "V1", "{n}");
     }
     let sp = fs::read_to_string(out.join("choice-split.csv")).unwrap();
-    assert!(sp.lines().any(|l| l.contains("c1-w15-q90") && l.ends_with(",true")), "{sp}");
+    assert!(
+        sp.lines()
+            .any(|l| l.contains("c1-w15-q90") && l.ends_with(",true")),
+        "{sp}"
+    );
 }
 
 #[test]
 fn pure_noise_never_reaches_v1_in_many_seeds() {
     for seed in 0..12u64 {
         let t = tempfile::tempdir().unwrap();
-        let cells = [("c1-w1-q90", Eff::Noise), ("c1-w5-q90", Eff::Noise), ("c1-w15-q90", Eff::Noise), ("c1-w30-q90", Eff::Noise)];
+        let cells = [
+            ("c1-w1-q90", Eff::Noise),
+            ("c1-w5-q90", Eff::Noise),
+            ("c1-w15-q90", Eff::Noise),
+            ("c1-w30-q90", Eff::Noise),
+        ];
         let parts = write_null(t.path(), seed, &cells);
         let names: Vec<&str> = cells.iter().map(|c| c.0).collect();
         run(&opts(t.path(), parts, &names, "o")).unwrap();
@@ -131,7 +156,10 @@ fn pure_noise_never_reaches_v1_in_many_seeds() {
 #[test]
 fn equal_choices_are_merged_and_the_cell_is_vu() {
     let t = tempfile::tempdir().unwrap();
-    let cells = [("c1-w1-q90", Eff::Noise), ("c1-w15-q90", Eff::Plant { flat: true })];
+    let cells = [
+        ("c1-w1-q90", Eff::Noise),
+        ("c1-w15-q90", Eff::Plant { flat: true }),
+    ];
     let parts = write_null(t.path(), 3, &cells);
     run(&opts(t.path(), parts, &["c1-w1-q90", "c1-w15-q90"], "o")).unwrap();
     let (l4, _, k) = read(&t.path().join("o"), "c1-w15-q90");
@@ -141,18 +169,37 @@ fn equal_choices_are_merged_and_the_cell_is_vu() {
 #[test]
 fn a_degenerate_cell_has_no_label_and_is_out_of_the_bar() {
     let t = tempfile::tempdir().unwrap();
-    let cells = [("c1-w1-q90", Eff::Noise), ("c1-w5-q90", Eff::Noise), ("c1-w15-q90", Eff::Plant { flat: false })];
+    let cells = [
+        ("c1-w1-q90", Eff::Noise),
+        ("c1-w5-q90", Eff::Noise),
+        ("c1-w15-q90", Eff::Plant { flat: false }),
+    ];
     let parts = write_null(t.path(), 5, &cells);
     let gate = t.path().join("gate");
     fs::create_dir_all(&gate).unwrap();
-    fs::write(gate.join("wall.txt"), "degenerate cells:\n  c1-w15-q90 12/50 DEGENERATE\n  c1-w5-q90 1/50\n").unwrap();
-    let mut o = opts(t.path(), parts.clone(), &["c1-w1-q90", "c1-w5-q90", "c1-w15-q90"], "with");
+    fs::write(
+        gate.join("wall.txt"),
+        "degenerate cells:\n  c1-w15-q90 12/50 DEGENERATE\n  c1-w5-q90 1/50\n",
+    )
+    .unwrap();
+    let mut o = opts(
+        t.path(),
+        parts.clone(),
+        &["c1-w1-q90", "c1-w5-q90", "c1-w15-q90"],
+        "with",
+    );
     o.gate = [Some(gate), None];
     run(&o).unwrap();
     let (l4, _, _) = read(&t.path().join("with"), "c1-w15-q90");
     assert_eq!(l4, "degenerate");
     // the bars equal those of the run that never had the cell (the planted cell is the last: the other cells keep their permutations)
-    run(&opts(t.path(), parts, &["c1-w1-q90", "c1-w5-q90"], "without")).unwrap();
+    run(&opts(
+        t.path(),
+        parts,
+        &["c1-w1-q90", "c1-w5-q90"],
+        "without",
+    ))
+    .unwrap();
     let bars = |d: &str| fs::read_to_string(t.path().join(d).join("choice-bars.csv")).unwrap();
     assert_eq!(bars("with"), bars("without"));
 }
@@ -160,7 +207,10 @@ fn a_degenerate_cell_has_no_label_and_is_out_of_the_bar() {
 #[test]
 fn a_twin_pick_reads_as_a_re_reading_never_as_v1() {
     let t = tempfile::tempdir().unwrap();
-    let cells = [("c1-w1-q90", Eff::Noise), ("c1-w15-q90", Eff::Plant { flat: false })];
+    let cells = [
+        ("c1-w1-q90", Eff::Noise),
+        ("c1-w15-q90", Eff::Plant { flat: false }),
+    ];
     let parts = write_null(t.path(), 9, &cells);
     let tw = t.path().join("twins-A.csv");
     fs::write(
@@ -181,12 +231,18 @@ fn the_pure_rules_ceil_distinct_step4_and_the_degenerate_list() {
     assert_eq!([4, 5, 6, 7, 8].map(ceil75), [3, 4, 5, 6, 6]);
     // two choices equal in both parts merge; one money change 2e-6 apart does not
     let s = |r: f64, m: f64| vec![(r, m), (r, m)];
-    assert_eq!(distinct(&[s(3.0, 1.0), s(3.0, 1.0), s(3.0, 1.0 + 2e-6), s(4.0, 1.0)]), vec![0, 2, 3]);
+    assert_eq!(
+        distinct(&[s(3.0, 1.0), s(3.0, 1.0), s(3.0, 1.0 + 2e-6), s(4.0, 1.0)]),
+        vec![0, 2, 3]
+    );
     assert_eq!(step4(3, 3, 0, true), "VU");
     assert_eq!(step4(8, 6, 0, true), "V1");
     assert_eq!(step4(8, 5, 0, true), "V0");
     assert_eq!(step4(8, 6, 0, false), "V0");
     assert_eq!(step4(8, 0, 6, true), "VC");
     let w = "x\n  c1-w1-q90 5/50 DEGENERATE\n  c2-w5-lo70-hi90 2/50\n  k1-w1-q90 9/60 DEGENERATE\n";
-    assert_eq!(degenerate_cells(w).into_iter().collect::<Vec<_>>(), vec!["c1-w1-q90", "k1-w1-q90"]);
+    assert_eq!(
+        degenerate_cells(w).into_iter().collect::<Vec<_>>(),
+        vec!["c1-w1-q90", "k1-w1-q90"]
+    );
 }

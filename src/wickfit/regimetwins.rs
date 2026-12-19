@@ -84,10 +84,10 @@ impl Base {
     pub fn same_as(&self, o: &Base) -> bool {
         self.n == o.n
             && self.ix.len() == o.ix.len()
-            && self
-                .ix
-                .iter()
-                .all(|(k, &i)| o.ix.get(k).is_some_and(|&j| self.cnt.get(i) == o.cnt.get(j)))
+            && self.ix.iter().all(|(k, &i)| {
+                o.ix.get(k)
+                    .is_some_and(|&j| self.cnt.get(i) == o.cnt.get(j))
+            })
     }
 
     /// The kept counts per distinct key of a filtered fills file; the file must be a sub-multiset of the base.
@@ -103,7 +103,10 @@ impl Base {
             if let Some(c) = out.get_mut(i) {
                 *c += 1;
                 if *c > self.cnt.get(i).copied().unwrap_or(0) {
-                    bail!("{}: row {k:?} kept more often than the base holds it", path.display());
+                    bail!(
+                        "{}: row {k:?} kept more often than the base holds it",
+                        path.display()
+                    );
                 }
             }
         }
@@ -227,9 +230,11 @@ pub fn twin_of(months: &[&[TwinRow]]) -> BTreeMap<String, (String, f64)> {
             if r.counts.empty() || j.is_nan() || j < CONSTS.twin_jaccard {
                 continue;
             }
-            let better = best
-                .get(&r.v6)
-                .is_none_or(|(n, bj)| j > *bj || (j == *bj && r.v5 < *n));
+            let better = best.get(&r.v6).is_none_or(|(n, bj)| match j.total_cmp(bj) {
+                std::cmp::Ordering::Greater => true,
+                std::cmp::Ordering::Equal => r.v5 < *n,
+                std::cmp::Ordering::Less => false,
+            });
             if better {
                 best.insert(r.v6.clone(), (r.v5.clone(), j));
             }
@@ -299,7 +304,10 @@ fn fills_path(dir: &Path, label: &str, cell: &str) -> PathBuf {
 fn check_base(o: &Opts, label: &str, base: &Base, first5: &str) -> Result<()> {
     if let Some((_, src5)) = o.parts5.iter().find(|(l, _)| l == label) {
         if !Base::of(&read_fills(src5)?)?.same_as(base) {
-            bail!("part {label}: the v5 source fills ({}) are not the v6 base", src5.display());
+            bail!(
+                "part {label}: the v5 source fills ({}) are not the v6 base",
+                src5.display()
+            );
         }
         return Ok(());
     }
@@ -348,7 +356,9 @@ pub fn run(o: &Opts) -> Result<Summary> {
             .collect::<Result<_>>()?;
         for &(i, j) in &pairs {
             if let (Some(a), Some(b)) = (k6.get(i), k5.get(j)) {
-                acc.entry((i, j)).or_default().add(pair_counts(base.len(), a, b));
+                acc.entry((i, j))
+                    .or_default()
+                    .add(pair_counts(base.len(), a, b));
             }
         }
     }
@@ -363,7 +373,10 @@ pub fn run(o: &Opts) -> Result<Summary> {
         })
         .collect();
     fs::create_dir_all(&o.out)?;
-    fs::write(o.out.join(format!("twins-{}.csv", o.month)), rows_csv(&rows))?;
+    fs::write(
+        o.out.join(format!("twins-{}.csv", o.month)),
+        rows_csv(&rows),
+    )?;
     let of = twin_of(&[&rows]);
     Ok(Summary {
         v6_cells: cells6.len(),

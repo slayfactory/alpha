@@ -2,7 +2,7 @@
 //!
 //! Owner: «Минутная свеча запаздывает? У тебя ж тики есть» (the verdicts read the ticks, the thresholds read `/data/bars/m42`: the two must see the same minute).
 //! Per coin and minute of the days asked: the bar the tick store gives (prints in `[T, T + 60 s)`: close, high, low) against the `m42` bar of that minute. Pass: each of close, high, low agrees to 1e-9 relative in
-//! >= 99 % of the minutes where both exist AND the minutes known in one source only are <= 1 % of the minutes known in either. The coins below the bar are listed in `source-fail.txt` («source mismatch»); the gate reads that list
+//! at least 99 % of the minutes where both exist AND the minutes known in one source only are <= 1 % of the minutes known in either. The coins below the bar are listed in `source-fail.txt` («source mismatch»); the gate reads that list
 //! (`--price-unknown-syms`) and takes every PRICE verdict of those coins as unknown (kept, counted); the Kalman cells read the tick store only. A minute with no print is unknown in the tick bars; no carry-forward.
 
 use super::bars::{read_minutes_into, Minutes};
@@ -124,13 +124,15 @@ fn coin(o: &SrcOpts, sym: &str) -> Result<CoinSrc> {
         for k in 0..1440i64 {
             let s = a + 60_000 * k;
             let idx = usize::try_from((s - T0_MS).div_euclid(60_000) + i64::try_from(DM)?).ok();
-            let mb = idx.filter(|_| have).map_or((f64::NAN, f64::NAN, f64::NAN), |i| {
-                (
-                    m.c.get(i).copied().unwrap_or(f64::NAN),
-                    m.h.get(i).copied().unwrap_or(f64::NAN),
-                    m.l.get(i).copied().unwrap_or(f64::NAN),
-                )
-            });
+            let mb = idx
+                .filter(|_| have)
+                .map_or((f64::NAN, f64::NAN, f64::NAN), |i| {
+                    (
+                        m.c.get(i).copied().unwrap_or(f64::NAN),
+                        m.h.get(i).copied().unwrap_or(f64::NAN),
+                        m.l.get(i).copied().unwrap_or(f64::NAN),
+                    )
+                });
             c.minute(tape_bar(&sl.t, &p, s, s + 60_000), mb);
         }
     }

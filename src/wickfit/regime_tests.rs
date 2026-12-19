@@ -843,7 +843,7 @@ fn the_tick_gate_reads_the_record_of_the_instant_and_counts_a_missing_one_spec_v
         m42,
         k42: None,
         g42: o.g42.clone(),
-        month: o.month.clone(),
+        month: o.month,
         out: dir.path().join("out2"),
         threads: 1,
         e1: 0,

@@ -29,8 +29,10 @@ fn gate_csv(dir: &Path, cell: &str) {
     .unwrap();
 }
 
+type PartRefused<'a> = (&'a str, &'a [(&'a str, &'a [usize])]);
+
 /// One run dir: per part and cell the refused rows given; `cells.tsv` of the cells.
-fn run_dir(dir: &Path, cells: &[Cell], refused: &[(&str, &[(&str, &[usize])])]) {
+fn run_dir(dir: &Path, cells: &[Cell], refused: &[PartRefused]) {
     fs::create_dir_all(dir).unwrap();
     fs::write(dir.join("cells.tsv"), cells_tsv(cells)).unwrap();
     for (part, per_cell) in refused {
@@ -196,8 +198,14 @@ fn the_pooled_jaccard_of_hand_counted_pairs_and_the_family_limit() {
     assert_eq!(s.twins, 3);
     assert_eq!(s.empty, 3);
     let of = twin_of(&[&rows]);
-    assert_eq!(of.get("c1-w1-q90").map(|x| x.0.as_str()), Some("c1-w60-q90"));
-    assert_eq!(of.get("c3-w5-q70").map(|x| x.0.as_str()), Some("c3-w60-q70"));
+    assert_eq!(
+        of.get("c1-w1-q90").map(|x| x.0.as_str()),
+        Some("c1-w60-q90")
+    );
+    assert_eq!(
+        of.get("c3-w5-q70").map(|x| x.0.as_str()),
+        Some("c3-w60-q70")
+    );
     assert!(!of.contains_key("c4-w15-y80-e50"));
 }
 
@@ -208,8 +216,14 @@ fn the_csv_reads_back_and_a_twin_needs_j_of_0_8_in_either_month() {
         v5: v5.to_string(),
         counts: Counts { a, b, both, union },
     };
-    let month_a = [mk("c1-w60-q90", 10, 10, 7, 13), mk("c1-w30-q90", 10, 10, 7, 13)];
-    let month_b = [mk("c1-w60-q90", 10, 10, 8, 12), mk("c1-w30-q90", 10, 10, 8, 10)];
+    let month_a = [
+        mk("c1-w60-q90", 10, 10, 7, 13),
+        mk("c1-w30-q90", 10, 10, 7, 13),
+    ];
+    let month_b = [
+        mk("c1-w60-q90", 10, 10, 8, 12),
+        mk("c1-w30-q90", 10, 10, 8, 10),
+    ];
     // A: J = 7 / 13 = 0.538 (no twin); B: 8 / 12 = 0.667 and 8 / 10 = 0.8 (a twin, at exactly 0.8)
     assert!(twin_of(&[&month_a]).is_empty());
     let of = twin_of(&[&month_a, &month_b]);

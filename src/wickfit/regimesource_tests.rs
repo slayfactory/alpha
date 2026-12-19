@@ -16,7 +16,10 @@ fn a_coin_passes_at_99_percent_agreement_and_1_percent_one_sided() {
     for _ in 0..10 {
         c.minute((101.5, 102.0, 99.0), (101.0, 102.0, 99.0));
     }
-    assert_eq!((c.compared, c.eq_close, c.eq_high, c.eq_low), (1000, 990, 1000, 1000));
+    assert_eq!(
+        (c.compared, c.eq_close, c.eq_high, c.eq_low),
+        (1000, 990, 1000, 1000)
+    );
     assert!(c.pass());
     c.minute((101.5, 102.0, 99.0), (101.0, 102.0, 99.0));
     assert!(!c.pass(), "989 / 1001 closes agree: below 99 %");
@@ -34,7 +37,10 @@ fn a_wrong_high_or_low_alone_fails_the_coin_and_a_minute_in_neither_source_is_ig
     let mut d = CoinSrc::default();
     same(&mut d, 1000);
     for _ in 0..50 {
-        d.minute((f64::NAN, f64::NAN, f64::NAN), (f64::NAN, f64::NAN, f64::NAN));
+        d.minute(
+            (f64::NAN, f64::NAN, f64::NAN),
+            (f64::NAN, f64::NAN, f64::NAN),
+        );
     }
     assert_eq!(d.compared + d.only_tape + d.only_m42, 1000);
     assert!(d.pass());
@@ -54,7 +60,10 @@ fn minutes_known_in_one_source_only_are_counted_and_fail_above_one_percent() {
     assert!(c.pass(), "10 of 1 000 minutes: exactly 1 %");
     c.minute((101.0, 102.0, 99.0), (f64::NAN, f64::NAN, f64::NAN));
     assert!(!c.pass());
-    assert!(!CoinSrc::default().pass(), "no minute compared: never a pass");
+    assert!(
+        !CoinSrc::default().pass(),
+        "no minute compared: never a pass"
+    );
 }
 
 #[test]
@@ -84,5 +93,8 @@ fn the_report_lists_the_failing_coins_and_the_list_reads_back() {
     let t = tempfile::tempdir().unwrap();
     let f = t.path().join("source-fail.txt");
     std::fs::write(&f, format!("# c\n{fail}\n")).unwrap();
-    assert_eq!(read_fail_list(&f).unwrap().into_iter().collect::<Vec<_>>(), vec!["BBBUSDT"]);
+    assert_eq!(
+        read_fail_list(&f).unwrap().into_iter().collect::<Vec<_>>(),
+        vec!["BBBUSDT"]
+    );
 }

@@ -389,7 +389,10 @@ fn main() -> Result<()> {
         } => {
             let o = TwinOpts {
                 parts: parts.iter().map(|s| parse_part(s)).collect::<Result<_>>()?,
-                parts5: parts5.iter().map(|s| parse_part(s)).collect::<Result<_>>()?,
+                parts5: parts5
+                    .iter()
+                    .map(|s| parse_part(s))
+                    .collect::<Result<_>>()?,
                 v6,
                 v5,
                 out,
