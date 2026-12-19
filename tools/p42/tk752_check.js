@@ -27,7 +27,7 @@ const fmtMin = ms => { const d = new Date(ms + 4 * 3600e3); return `${p2(d.getUT
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   page.on('requestfailed', r => errs.push('requestfailed: ' + r.url()));
   await page.goto(base + '#trades/d30/0'); await page.evaluate(() => localStorage.setItem('p42-theme', 'dark'));
-  await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+  await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
   const jsonAt = p => page.evaluate(async u => (await fetch(u, {cache: 'no-cache'})).json(), base + p);
   const idx = await jsonAt('data/trades/index.json'), chk = await jsonAt('data/trades/check.json');
   const T = idx.trades.map(a => Object.fromEntries(idx.cols.map((c, k) => [c, a[k]])));

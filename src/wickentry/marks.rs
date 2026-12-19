@@ -46,6 +46,8 @@ pub struct SeriesAcc {
     peak_r: f64,
     best_r: f64,
     minu: f64,
+    /// the last second walked had no open mark (`u == 0`): its step already took `v = cs` into every peak and fall, so a following second with nothing in it changes none of them
+    zero_tail: bool,
     pub n_marks: u64,
 }
 
@@ -132,7 +134,12 @@ impl SeriesAcc {
     fn run_steps(&mut self, k: usize) {
         let (sv, uv) = (std::mem::take(&mut self.s), std::mem::take(&mut self.u));
         for (&s, &u) in sv.iter().zip(&uv).take(k) {
+            // a second with nothing in it (`s` and `u` zero) right after a second with no open mark repeats that step exactly: `cs` and `v` are the same, so no peak, fall or lowest float moves
+            if self.zero_tail && s == 0.0 && u == 0.0 {
+                continue;
+            }
             self.step(s, u);
+            self.zero_tail = u == 0.0;
         }
         self.s = sv;
         self.u = uv;

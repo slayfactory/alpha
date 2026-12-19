@@ -31,7 +31,7 @@ const agg = rs => { const p = rs.map(r => r.pnl), w = p.filter(x => x > 0), l = 
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ': ' + JSON.stringify(a).slice(0, 200) + ' ≠ ' + JSON.stringify(b).slice(0, 200));
   const shot = async n => { const f = `${out}/tk741-${W}-${n}.png`; await page.screenshot({path: f, fullPage: false}); rep.shots.push(f); };
   const json = async p => page.evaluate(async u => (await fetch(u, {cache: 'no-cache'})).json(), base + p);
-  await page.goto(base + '#trades/d30/0'); await page.waitForSelector('#tr-per button', {timeout: 20000});
+  await page.goto(base + '#trades/d30/0'); await page.waitForSelector('#tr-strategy', {timeout: 20000});
   const idx = await json('data/trades/index.json');
   const cols = idx.cols, T = {};
   idx.trades.forEach(a => { const r = {}; cols.forEach((c, k) => { r[c] = a[k]; }); T[r.i] = r; });
@@ -40,14 +40,14 @@ const agg = rs => { const p = rs.map(r => r.pnl), w = p.filter(x => x > 0), l = 
   const label = `${ddmm(Math.min(...ALL.map(r => r.entry_ms)))}–${ddmm(Math.max(...ALL.map(r => r.entry_ms)))} · ${ALL.length}`;
   const dom = () => page.evaluate(() => ({
     hash: location.hash, tab: [...document.querySelectorAll('#toptabs button[aria-selected="true"]')].map(b => b.dataset.tab).join(), pane: [...document.querySelectorAll('.pane')].filter(p => !p.hidden).map(p => p.id).join(),
-    per: [...document.querySelectorAll('#tr-per button')].map(b => ({k: b.dataset.per, sel: b.getAttribute('aria-selected') === 'true', t: b.textContent})),
+    per: [...document.querySelectorAll('#tr-strategy option')].map(b => ({k: b.value, sel: b.selected, t: b.textContent})),
     sum: [...document.querySelectorAll('table[data-trs] tbody tr')].map(r => ({cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     rows: [...document.querySelectorAll('table[data-trt] tbody tr')].map(r => ({i: +r.dataset.i, cl: +r.dataset.cl, sel: r.classList.contains('sel'), t: Object.fromEntries([...r.querySelectorAll('td')].map(c => [c.dataset.f, c.textContent]))})),
     cnt: (document.getElementById('tr-cnt') || {}).textContent, heads: [...document.querySelectorAll('table[data-trt] thead th')].map(t => t.dataset.sort),
     detail: document.getElementById('tr-detail') ? {i: +document.getElementById('tr-detail').dataset.i, title: document.querySelector('#tr-detail [data-f=title]').textContent, 
       feats: document.querySelectorAll('#tr-detail .tr-feats, #tr-detail [data-f=setup]').length} : null,      // TK-748: блок признаков сетапа с карточки сделки убран (слово владельца)
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth, text: document.getElementById('trades').innerText}));
-  const go = async (hash) => { await page.goto(base + hash); await page.waitForSelector('#tr-per button', {timeout: 20000}); };
+  const go = async (hash) => { await page.goto(base + hash); await page.waitForSelector('#tr-strategy', {timeout: 20000}); };
   await go('#trades/d30/0');
   let d = await dom();
   eq(d.tab, 'trades', 'вкладка'); eq(d.pane, 'pane-trades', 'панель');
@@ -184,7 +184,7 @@ const agg = rs => { const p = rs.map(r => r.pnl), w = p.filter(x => x > 0), l = 
   const ft = await page.evaluate(() => [...document.querySelectorAll('.pane')].filter(p => !p.hidden).map(p => p.id).join());
   eq(ft, 'pane-features', 'вкладка «Признаки»');
   await page.click('#toptabs button[data-tab="trades"]'); rep.clicks++;
-  await page.waitForSelector('#tr-per button'); d = await dom();
+  await page.waitForSelector('#tr-strategy'); d = await dom();
   eq(d.tab, 'trades', 'переход на «Сделки» кнопкой');
   eq(errs, [], 'ошибки консоли');
   await browser.close();
