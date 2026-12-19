@@ -13,6 +13,7 @@ use super::regime::{
     cells_tsv, ext_hours, sorted_finite, spearman, threshold, verdict, Cell, Core, Feat, Kind, Res,
     Tri, CONSTS,
 };
+use super::regimek::{read_k42, KMin};
 use super::{DM, STEP, T0_MS};
 use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
@@ -39,6 +40,8 @@ pub struct Opts {
     /// the volatility-burst comparator R3b (names; the cells of the Y-based concepts); non-empty = R3b mode
     pub r3b: Vec<String>,
     pub m42: PathBuf,
+    /// the Kalman store of spec v6 (`<SYM>.k42`, `alpha-wickfit kstore`); needed by the cells that read the centre (K1 - K4)
+    pub k42: Option<PathBuf>,
     pub month: Month,
     pub out: PathBuf,
     pub threads: usize,
@@ -111,6 +114,8 @@ struct CoinOut {
     e5: Vec<[usize; 4]>,
     /// E7, `[part * ncell + cell]` (cells of C7c / C8 / C8q): fills, unknown `S_W`, `S_W = 0`, `S_W >= s`
     e7: Vec<[usize; 4]>,
+    /// the cells read the Kalman store and the coin has no file
+    k_missing: bool,
     wall: f64,
 }
 
@@ -219,6 +224,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         e1_thr_differ: 0,
         e5: vec![[0; 4]; nparts * ncell],
         e7: e7_unknown(&cells, rows, nparts),
+        k_missing: false,
         wall: t0.elapsed().as_secs_f64(),
     };
     let path = sh.o.m42.join(format!("{sym}.m42"));
@@ -226,7 +232,6 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         return Ok(unk_all());
     }
     let (fit_lo, fit_hi, pos_lo, pos_hi) = ranges(&sh.o.month)?;
-    let core = Core::new(&buf.c, &buf.h, &buf.l, &sh.ext);
     // the series of every feature a cell reads, over the fit period and the month
     let plans: Vec<_> = cells.iter().map(|c| c.plan()).collect();
     let mut feats: Vec<Feat> = plans.iter().flat_map(|p| p.feats()).collect();
@@ -235,6 +240,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
     }
     feats.sort_unstable();
     feats.dedup();
+    let need_k = feats.iter().any(|f| f.is_kalman());
+    let kd = match (&sh.o.k42, need_k) {
+        (Some(dir), true) => read_k42(&dir.join(format!("{sym}.k42")))?,
+        _ => None,
+    };
+    let k_missing = need_k && kd.is_none();
+    let kmin: Option<KMin> = kd.as_ref().map(KMin::new);
+    let core = match &kmin {
+        Some(k) => Core::new(&buf.c, &buf.h, &buf.l, &sh.ext).with_kmin(k.clone()),
+        None => Core::new(&buf.c, &buf.h, &buf.l, &sh.ext),
+    };
     let series: HashMap<Feat, Vec<f64>> = feats
         .iter()
         .map(|&f| (f, core.series(f, fit_lo, pos_hi)))
@@ -451,6 +467,10 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
                 buf.l.get(..*i).unwrap_or(&[]),
                 &sh.ext,
             );
+            let cut = match &kmin {
+                Some(k) => cut.with_kmin(k.cut(*i)),
+                None => cut,
+            };
             e1_checked += 1;
             for f in &feats {
                 let full = series
@@ -470,6 +490,10 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             buf.l.get(..fit_hi).unwrap_or(&[]),
             &sh.ext,
         );
+        let cut = match &kmin {
+            Some(k) => cut.with_kmin(k.cut(fit_hi)),
+            None => cut,
+        };
         for &f in feats.iter().filter(|f| f.has_threshold()) {
             let s2 = sorted_finite(&cut.series(f, fit_lo, fit_hi));
             let s1 = sorted.get(&f).map_or(&[][..], Vec::as_slice);
@@ -490,6 +514,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         e1_thr_differ,
         e5,
         e7,
+        k_missing,
         wall: t0.elapsed().as_secs_f64(),
     })
 }
@@ -533,6 +558,8 @@ pub struct Summary {
     pub e1_checked: usize,
     pub e1_differ: usize,
     pub e1_thr_differ: usize,
+    /// coins whose cells read the Kalman store and that have no `k42` file (their K features are unknown)
+    pub k_missing: usize,
 }
 
 fn write_f64s(path: &Path, v: &[f64]) -> Result<()> {
@@ -621,6 +648,14 @@ pub fn run(o: &Opts) -> Result<Summary> {
     }
     if sel.is_empty() {
         bail!("no cell selected");
+    }
+    if o.k42.is_none()
+        && sel
+            .iter()
+            .filter_map(|&c| o.cells.get(c))
+            .any(|c| c.plan().feats().iter().any(|f| f.is_kalman()))
+    {
+        bail!("a selected cell reads the Kalman centre (K1 - K4): give --k42 DIR (`alpha-wickfit kstore` writes it)");
     }
     let parts: Vec<Part> = o
         .parts
@@ -754,6 +789,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
         sm.e1_checked += co.e1_checked;
         sm.e1_differ += co.e1_differ;
         sm.e1_thr_differ += co.e1_thr_differ;
+        sm.k_missing += usize::from(co.k_missing);
         sm.coin_s += co.wall;
     }
     sm.fills = parts.iter().map(|p| p.sym.len()).sum();
@@ -1129,6 +1165,12 @@ fn write_month_files(
         if *n > 0 {
             w.push_str(&format!("  {} {}\n", names.get(c).unwrap_or(&""), n));
         }
+    }
+    if o.k42.is_some() {
+        w.push_str(&format!(
+            "coins without a k42 file (their K features are unknown): {}\n",
+            sm.k_missing
+        ));
     }
     fs::write(o.out.join("wall.txt"), w)?;
     if o.e1 > 0 {

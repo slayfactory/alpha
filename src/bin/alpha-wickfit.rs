@@ -7,8 +7,9 @@
 //! The code and its Python originals: `src/wickfit/mod.rs`.
 
 use alpha::wickfit::io::rewrite_natf;
-use alpha::wickfit::regime::{cells_tsv, grid, parse_cells};
+use alpha::wickfit::regime::{cells_tsv, grid, grid_v6, parse_cells};
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
+use alpha::wickfit::regimek::{build_store, day_range, syms_of_fills, StoreOpts};
 use alpha::wickfit::sweep::{rank_tables, sweep};
 use alpha::wickfit::watch::{rank_table, series_of};
 use alpha::wickfit::{M42_ROOT, NH};
@@ -79,6 +80,12 @@ enum Cmd {
         r3b: Vec<String>,
         #[arg(long)]
         m42: Option<PathBuf>,
+        /// the built-in grid: `v5` (94 cells, spec v5) or `v6` (120 cells, spec v6); ignored with `--cells`
+        #[arg(long, default_value = "v5")]
+        grid: String,
+        /// the Kalman store (`kstore`), needed by the cells K1 - K4 of the v6 grid
+        #[arg(long)]
+        k42: Option<PathBuf>,
         /// `YYYY-MM-DD:YYYY-MM-DD`, both days inclusive (the month of the fills files)
         #[arg(long)]
         month: Option<String>,
@@ -92,6 +99,25 @@ enum Cmd {
         /// the gate reads the regime at the decision second (`w0 + sec x 1000`) instead of at the print (spec § 9 E5); `e5.csv` counts both readings in every run
         #[arg(long, default_value_t = false)]
         dec: bool,
+    },
+    /// the Kalman store of spec v6: per coin and minute the centre of the base's filter and the displacement counts (`<SYM>.k42`)
+    Kstore {
+        /// the coins (comma list); with `--from-fills` the coins of those files; default: every coin of the tick store
+        #[arg(long, value_delimiter = ',')]
+        syms: Vec<String>,
+        /// the fills files whose coins are built, repeated
+        #[arg(long = "from-fills")]
+        from_fills: Vec<PathBuf>,
+        /// `YYYY-MM-DD:YYYY-MM-DD`, repeated: the months of the runs the store serves (the fit period before the first one is included)
+        #[arg(long = "month")]
+        months: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+        /// the tick store
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
     },
     /// every NATR window of a list for every coin in one pass, and the rank table of each
     Sweep {
@@ -177,6 +203,8 @@ fn main() -> Result<()> {
             r3,
             r3b,
             m42,
+            grid: grid_set,
+            k42,
             month,
             out,
             threads,
@@ -188,7 +216,11 @@ fn main() -> Result<()> {
                     &fs::read_to_string(&p).with_context(|| format!("read {}", p.display()))?,
                 )
                 .map_err(|e| anyhow::anyhow!(e))?,
-                None => grid(),
+                None => match grid_set.as_str() {
+                    "v5" => grid(),
+                    "v6" => grid_v6(),
+                    g => anyhow::bail!("--grid {g:?}: v5 or v6"),
+                },
             };
             if print_cells {
                 print!("{}", cells_tsv(&cells));
@@ -214,6 +246,7 @@ fn main() -> Result<()> {
                 r3,
                 r3b,
                 m42: m42.unwrap_or_else(|| PathBuf::from(M42_ROOT)),
+                k42,
                 month,
                 out,
                 threads,
@@ -223,6 +256,55 @@ fn main() -> Result<()> {
             println!(
                 "regime: {} cells, {} coins, {} fills; gate stage {:.2} s; E1 {} minutes checked, {} features differ, {} thresholds differ; wall {:.2} s",
                 sm.cells, sm.coins, sm.fills, sm.gate_wall_s, sm.e1_checked, sm.e1_differ, sm.e1_thr_differ, t0.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Kstore {
+            syms,
+            from_fills,
+            months,
+            out,
+            root,
+            threads,
+        } => {
+            let root = root.unwrap_or_else(|| PathBuf::from(TICK_ROOT));
+            let months = months
+                .iter()
+                .map(|m| Month::parse(m))
+                .collect::<Result<Vec<_>>>()?;
+            let (d_first, d_last) = day_range(&months)?;
+            let mut list = syms;
+            if !from_fills.is_empty() {
+                list.extend(syms_of_fills(&from_fills)?);
+            }
+            list.sort();
+            list.dedup();
+            if list.is_empty() {
+                list = coins(&root, &[])?;
+            }
+            let t0 = std::time::Instant::now();
+            let built = build_store(&StoreOpts {
+                root,
+                out: out.clone(),
+                syms: list,
+                d_first,
+                d_last,
+                threads,
+            })?;
+            let mut lines = String::from("sym\tchunks\tunknown_chunks\tticks\twall_s\n");
+            for c in &built {
+                lines.push_str(&format!(
+                    "{}\t{}\t{}\t{}\t{:.2}\n",
+                    c.sym, c.stats.chunks, c.stats.chunks_unknown, c.stats.ticks, c.wall_s
+                ));
+            }
+            fs::write(out.join("kstore.tsv"), lines)?;
+            println!(
+                "kstore: {} coins, days {d_first} .. {d_last}, {} chunks of which {} unknown, {} ticks; wall {:.2} s",
+                built.len(),
+                built.iter().map(|c| c.stats.chunks).sum::<usize>(),
+                built.iter().map(|c| c.stats.chunks_unknown).sum::<usize>(),
+                built.iter().map(|c| c.stats.ticks).sum::<usize>(),
+                t0.elapsed().as_secs_f64()
             );
         }
         Cmd::Watch {

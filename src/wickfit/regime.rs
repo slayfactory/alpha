@@ -13,6 +13,7 @@
 //! Numbers: research statistics off the event path; `f64` throughout; windows by prefix sums (`R`, `P`, `r^2` free). An unknown feature (NaN) never refuses: [`Tri::U`].
 
 use super::bars::{bad_into, natr_one, prefix_sums, true_range};
+use super::regimek::KMin;
 use super::{DM, LOOK, NH};
 use crate::wickwalk::num::{f32_from_f64, f64_from_usize};
 use std::collections::{HashMap, VecDeque};
@@ -37,6 +38,12 @@ pub struct Consts {
     pub drift_floor: f64,
     /// the edge of a minute boundary, ms (spec § 2, check E9)
     pub edge_ms: i64,
+    /// v6 (spec-v6 § 3): a second counts as «away from the centre» when `|y - c| >= away_sig x sigma`
+    pub away_sig: f64,
+    /// v6: days of one chunk of the Kalman store builder
+    pub k_chunk_days: i64,
+    /// v6: days of filter warm-up in front of a chunk
+    pub k_warm_days: i64,
 }
 
 pub const CONSTS: Consts = Consts {
@@ -49,6 +56,9 @@ pub const CONSTS: Consts = Consts {
     spike_mult: 5.0,
     drift_floor: 1.0,
     edge_ms: 1000,
+    away_sig: 1.0,
+    k_chunk_days: 5,
+    k_warm_days: 1,
 };
 
 /// The concepts of spec § 4.
@@ -64,6 +74,14 @@ pub enum Kind {
     C7c,
     C8,
     C8q,
+    /// v6: the drift of the Kalman centre
+    K1,
+    /// v6: the one-sided time the price is away from the centre
+    K2,
+    /// v6: the mean signed distance of the price from the centre
+    K3,
+    /// v6: the price AND the centre both trend
+    K4,
 }
 
 impl Kind {
@@ -79,6 +97,10 @@ impl Kind {
             Kind::C7c => "c7c",
             Kind::C8 => "c8",
             Kind::C8q => "c8q",
+            Kind::K1 => "k1",
+            Kind::K2 => "k2",
+            Kind::K3 => "k3",
+            Kind::K4 => "k4",
         }
     }
 
@@ -94,6 +116,10 @@ impl Kind {
             Kind::C7c,
             Kind::C8,
             Kind::C8q,
+            Kind::K1,
+            Kind::K2,
+            Kind::K3,
+            Kind::K4,
         ]
         .into_iter()
         .find(|k| k.tag() == s)
@@ -186,7 +212,14 @@ pub struct Cell {
 impl Cell {
     pub fn new(kind: Kind, w: usize, q1: u32, q2: u32, s: u32) -> Cell {
         let name = match kind {
-            Kind::C1 | Kind::C3 | Kind::C7 | Kind::C7c => {
+            Kind::C1
+            | Kind::C3
+            | Kind::C7
+            | Kind::C7c
+            | Kind::K1
+            | Kind::K2
+            | Kind::K3
+            | Kind::K4 => {
                 format!("{}-w{w}-q{q1}", kind.tag())
             }
             Kind::C2 => format!("c2-w{w}-lo{q1}-hi{q2}"),
@@ -274,14 +307,112 @@ impl Cell {
                 t1: Some((Feat::Qt(w), self.q1)),
                 ..none
             },
+            Kind::K1 => Plan {
+                f1: Some(Feat::Yk(w)),
+                sg: Feat::Rk(w),
+                t1: Some((Feat::Yk(w), self.q1)),
+                ..none
+            },
+            Kind::K2 => Plan {
+                f1: Some(Feat::Tk(w)),
+                sg: Feat::Tks(w),
+                t1: Some((Feat::Tk(w), self.q1)),
+                ..none
+            },
+            Kind::K3 => Plan {
+                f1: Some(Feat::Dk(w)),
+                sg: Feat::Dks(w),
+                t1: Some((Feat::Dk(w), self.q1)),
+                ..none
+            },
+            Kind::K4 => Plan {
+                f1: Some(y),
+                f2: Some(Feat::Yk(w)),
+                t1: Some((y, self.q1)),
+                t2: Some((Feat::Yk(w), self.q1)),
+                ..none
+            },
         }
     }
 }
 
-/// The 94 cells of [`GRID`].
+/// The grid of spec v6 (`kb/task/TK-1125/trend-filter/SPEC-v6.md` § 5, 120 cells, none of them in [`GRID`]): the price concepts at the short windows v5 lacks, and the four Kalman concepts K1 - K4.
+pub const GRID_V6: [Row; 10] = [
+    Row {
+        kind: Kind::C1,
+        ws: &[1, 5, 15],
+        qs: &[(90, 0), (95, 0), (98, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C2,
+        ws: &[5, 15, 30],
+        qs: &[(70, 90), (85, 95)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C3,
+        ws: &[5, 15],
+        qs: &[(70, 0), (85, 0), (95, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C4,
+        ws: &[15, 30],
+        qs: &[(80, 50), (80, 25), (90, 50), (90, 25)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C8,
+        ws: &[15, 30],
+        qs: &[(50, 0), (70, 0)],
+        ss: &[1, 3],
+    },
+    Row {
+        kind: Kind::C8q,
+        ws: &[15, 30],
+        qs: &[(50, 0), (70, 0)],
+        ss: &[1, 3],
+    },
+    Row {
+        kind: Kind::K1,
+        ws: &[1, 5, 15, 30, 60, 120, 240],
+        qs: &[(90, 0), (95, 0), (98, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::K2,
+        ws: &[1, 5, 15, 30, 60, 120, 240],
+        qs: &[(90, 0), (95, 0), (98, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::K3,
+        ws: &[1, 5, 15, 30, 60, 120, 240],
+        qs: &[(90, 0), (95, 0), (98, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::K4,
+        ws: &[5, 15, 30, 60, 120, 240],
+        qs: &[(90, 0), (95, 0)],
+        ss: &[0],
+    },
+];
+
+/// The 94 cells of [`GRID`] (spec v5).
 pub fn grid() -> Vec<Cell> {
+    expand(&GRID)
+}
+
+/// The 120 cells of [`GRID_V6`] (spec v6).
+pub fn grid_v6() -> Vec<Cell> {
+    expand(&GRID_V6)
+}
+
+fn expand(rows: &[Row]) -> Vec<Cell> {
     let mut out = Vec::new();
-    for r in &GRID {
+    for r in rows {
         for &w in r.ws {
             for &(q1, q2) in r.qs {
                 for &s in r.ss {
@@ -360,12 +491,41 @@ pub enum Feat {
     Xs(usize),
     /// the volatility burst `P_W / (N x sqrt(W))` (the comparator R3b ranks by it)
     V(usize),
+    /// v6: drift of the Kalman centre over volatility, `W` minutes (spec-v6 § 3)
+    Yk(usize),
+    /// v6: signed move of the centre `ln(cb_i / cb_{i-W})`
+    Rk(usize),
+    /// v6: net one-sided time the price is away from the centre, `W` minutes
+    Tk(usize),
+    /// v6: the same, signed
+    Tks(usize),
+    /// v6: mean signed distance of the price from the centre in sigmas, `W` minutes
+    Dk(usize),
+    /// v6: the same, signed
+    Dks(usize),
 }
 
 impl Feat {
+    /// The features that read the Kalman store (spec v6).
+    pub fn is_kalman(self) -> bool {
+        matches!(
+            self,
+            Feat::Yk(_) | Feat::Rk(_) | Feat::Tk(_) | Feat::Tks(_) | Feat::Dk(_) | Feat::Dks(_)
+        )
+    }
+
     /// The features whose per-coin thresholds are quantiles of the fit period.
     pub fn has_threshold(self) -> bool {
-        matches!(self, Feat::Y(_) | Feat::Er(_) | Feat::Yh(_) | Feat::Qt(_))
+        matches!(
+            self,
+            Feat::Y(_)
+                | Feat::Er(_)
+                | Feat::Yh(_)
+                | Feat::Qt(_)
+                | Feat::Yk(_)
+                | Feat::Tk(_)
+                | Feat::Dk(_)
+        )
     }
 }
 
@@ -466,7 +626,8 @@ pub fn verdict(cell: &Cell, r: &Res, i: usize) -> (Tri, i8) {
     let flat = || le(v1, r.t1).and(le(v2, r.t2));
     let s_ge = |k: u32| ge(v3, Some(f64::from(k)));
     let refuse = match cell.kind {
-        Kind::C1 | Kind::C5 => ge(v1, r.t1),
+        Kind::C1 | Kind::C5 | Kind::K1 | Kind::K2 | Kind::K3 => ge(v1, r.t1),
+        Kind::K4 => ge(v1, r.t1).and(ge(v2, r.t2)),
         Kind::C2 => ge(v1, r.t1).and(ge(v1, r.t2).negate()),
         Kind::C3 => ge(v1, r.t1).and(ge(v2, Some(CONSTS.drift_floor))),
         Kind::C4 => ge(v1, r.t1).and(le(v2, r.t2)),
@@ -610,6 +771,7 @@ pub struct Core {
     u2_cs: Vec<f64>,
     u_n: Vec<u32>,
     ext: HashMap<usize, Ext>,
+    kmin: Option<KMin>,
 }
 
 fn ln_ratio(a: f64, b: f64) -> f64 {
@@ -727,7 +889,18 @@ impl Core {
             u2_cs,
             u_n,
             ext,
+            kmin: None,
         }
+    }
+
+    /// The Kalman store of the coin (spec-v6 § 3): without it every K feature is unknown.
+    pub fn with_kmin(mut self, k: KMin) -> Core {
+        self.kmin = Some(k);
+        self
+    }
+
+    fn kwin(&self, i: usize, w: usize) -> Option<super::regimek::KWin> {
+        self.kmin.as_ref().and_then(|k| k.window(i, w))
     }
 
     /// `R_W` and `P_W` of the clean window `[i - w, i - 1]` (every one of its `r_j` finite), and the NATR before the window start.
@@ -824,6 +997,22 @@ impl Core {
             }),
             Feat::Rh(l) => self.hour(i, l).map_or(f64::NAN, |(rh, _)| rh),
             Feat::Qt(w) => self.qt_point(i, w),
+            Feat::Rk(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.rk),
+            Feat::Yk(w) => match self.kwin(i, w) {
+                Some(k) => {
+                    let nn = gf(&self.natr, i.saturating_sub(w));
+                    if nn.is_finite() && nn > 0.0 {
+                        k.rk.abs() / (nn * f64_from_usize(w).sqrt())
+                    } else {
+                        f64::NAN
+                    }
+                }
+                None => f64::NAN,
+            },
+            Feat::Tks(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.time_away()),
+            Feat::Tk(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.time_away().abs()),
+            Feat::Dks(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.distance()),
+            Feat::Dk(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.distance().abs()),
             Feat::S(w) => {
                 let Some(lo) = i.checked_sub(w) else {
                     return f64::NAN;
