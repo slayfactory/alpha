@@ -4,6 +4,11 @@ Read: branch `t3/tk1125-exit-target-coin-audit` @ 64e3f3932 (rules first at 1cf8
 
 **Verdict: FIX.** The audit counts stand (PASS on items 1a – 1d with two relabels); the SPEC needs F1 – F6 before registration.
 
+Scope vs owner words: all five points are covered. «отрыв от калмана» is read on share only and misses the money gradient; «характер монеты» is read with a fills-only proxy, not his «на истории»; any concrete take levels in «вот тебе тейки на тесты» are not checked.
+Speed first: the audit ran in 15.3 s (measured). Before any walker cell, run the T1 return count on the caches and the T2 / T3 arithmetic on the stored lot rows.
+False positive: the T1 nulls are degenerate. The touched set is outcome-defined, and the floor never binds on the 1 004 clear positions. The forced close at the window end is a hidden time-out. The crossing and c_drop tables are identities.
+False negative: on Dk, the net $ per position rises 0.66 → 11.06 $ (A). On the coin class, A shows 11 of 25 below entry against 26 % (z ≈ 2), B does not. T2 / T3 cannot reach the one-fill losers: A 94 / −667 $, B 95 / −530 $.
+
 Owner words: «а почему достижение тейков ниже входа любого? а тейк тут достижение калмана чтоли?» · «видишь в сделке конкретный провал. и не за час два, а за пару минут!» · «также отрыв от калмана значительный. ужно проверять» · «+характер монеты надо смотреть. на истории же видно что монета даёт не шпили а палки с выносом стопов без резкого возврата» · «вот тебе тейки на тесты».
 
 ## 1. The counts
