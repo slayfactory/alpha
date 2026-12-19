@@ -59,7 +59,7 @@ use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
 use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
-use alpha::wickwalk::{exitmae, exitr1p};
+use alpha::wickwalk::{exitmae, exitr1p, exitworst};
 use alpha::wickwalk::{
     regimechecks, regimechoice, regimeepisodes, regimelabels, regimenull, regimer4, regimer4pair,
     regimeshift,
@@ -565,6 +565,29 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// the worst-mark split of the tape gain (positions beyond their notional, their coins, QUSDT) and the month tables of README 6.9 (`worst-split.tsv`, `worst-positions.tsv`, `worst-split.md`, `exitr1p-tables.md`)
+    Exitworst {
+        /// `exittape-rows.tsv`
+        #[arg(long)]
+        rows: PathBuf,
+        /// the stored `exitt1.csv`
+        #[arg(long)]
+        t1_csv: PathBuf,
+        /// the stored `exitt1-coins.tsv`
+        #[arg(long)]
+        coins: PathBuf,
+        /// the directory of the `exitr1p-*.tsv` files
+        #[arg(long)]
+        f4c: PathBuf,
+        /// `exitmae.tsv`
+        #[arg(long)]
+        mae: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// where `exitr1p-tables.md` goes
+        #[arg(long)]
+        f4c_out: PathBuf,
+    },
     /// the tables of a set of walks: money % of the same base and phase with no stop, drawdowns, share of fills stopped
     Tables {
         /// tab separated lines `label base phase_ms fills_path run_dir`
@@ -963,6 +986,15 @@ fn main() -> Result<()> {
             exitr1p::run_exitr1p(&v, &cell, &m, &root, threads, &t1_csv, &tape_sums, &out)
         }
         Cmd::Exitmae { list, root, out } => exitmae::run_exitmae(&list, &root, &out),
+        Cmd::Exitworst {
+            rows,
+            t1_csv,
+            coins,
+            f4c,
+            mae,
+            out,
+            f4c_out,
+        } => exitworst::run_exitworst(&rows, &t1_csv, &coins, &f4c, &mae, &out, &f4c_out),
         Cmd::Tables {
             runs,
             out,

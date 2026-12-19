@@ -351,7 +351,7 @@ fn read_items(items: &mut [Item], cells: &[Cell], root: &Path, threads: usize) {
     }
 }
 
-fn load_csv(path: &Path) -> Result<Vec<HashMap<String, String>>> {
+pub(super) fn load_csv(path: &Path) -> Result<Vec<HashMap<String, String>>> {
     let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let mut lines = text.lines().filter(|l| !l.is_empty());
     let head: Vec<&str> = lines
@@ -369,7 +369,7 @@ fn load_csv(path: &Path) -> Result<Vec<HashMap<String, String>>> {
         .collect())
 }
 
-fn num(r: &HashMap<String, String>, k: &str) -> f64 {
+pub(super) fn num(r: &HashMap<String, String>, k: &str) -> f64 {
     r.get(k)
         .and_then(|v| v.parse::<f64>().ok())
         .unwrap_or(f64::NAN)

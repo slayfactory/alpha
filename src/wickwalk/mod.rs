@@ -27,7 +27,7 @@
 //! * `exitcarry` — T1 without an exit time-out: a position that never reaches the floor in its window is carried over the coin's later windows (open mark-to-market), and the R1′ delayed-centre control (critic N2);
 //! * `exitt1` — the T1 runner: the T1 cells' rows with the carry of the never-returning positions, the money change against the base, the R1′ control (`alpha-wick exitt1`, В-345);
 //! * `exittape` — the raw-tape read of the T1 positions the cache cannot judge (open, lifted by a later centre, crossed in a gap): the first floor print, the cache's booking against it, the mark at the month end (`alpha-wick exittape`, В-345, critic F4);
-//! * `exitr1p` — the R1′ control of `exitt1` redrawn with its carried legs walked on the raw tick store (`alpha-wick exitr1p`, В-345, critic F4 c); `exitmae` — the worst drawdown of a carried position in time (`alpha-wick exitmae`);
+//! * `exitr1p` — the R1′ control of `exitt1` redrawn with its carried legs walked on the raw tick store (`alpha-wick exitr1p`, В-345, critic F4 c); `exitmae` — the worst drawdown of a carried position in time (`alpha-wick exitmae`); `exitworst` — the worst-mark split of the tape gain and the month tables of README § 6.9 (`alpha-wick exitworst`);
 //! * `exitwin` — the window-level lot arithmetic («rest of the window», T4 refusals) with R1 / R4 draws (critic N1);
 //! * `exitaudit` — descriptive counts over the stored one-position walks (exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character), no walk (`alpha-wick exitaudit`, В-345);
 //! * `onecmp` — `ctrl-live` against its `onepos` twin on one walk, per fill and per coin (`alpha-wick onecmp`);
@@ -62,6 +62,7 @@ pub mod exitmae;
 pub mod exitr1p;
 pub mod exitt1;
 pub mod exittape;
+pub mod exitworst;
 pub mod exitwin;
 pub mod io;
 pub mod kernel;
@@ -102,6 +103,8 @@ mod exitr1p_tests;
 mod exitt1_tests;
 #[cfg(test)]
 mod exittape_tests;
+#[cfg(test)]
+mod exitworst_tests;
 #[cfg(test)]
 mod percoin_tests;
 #[cfg(test)]
