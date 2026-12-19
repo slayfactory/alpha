@@ -1095,9 +1095,11 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
     }
     fs::write(out.join("r3.csv"), r3)?;
     // the by-chance count
+    // a cell without draw files («empty», or left out by `--only`) has no draw-grid column: it never carries a label in a draw, so it does not cut the grid length
     let nd = cells
         .iter()
-        .map(|c| c.chance.iter().map(Vec::len).min().unwrap_or(0))
+        .flat_map(|c| c.chance.iter().map(Vec::len))
+        .filter(|&n| n > 0)
         .min()
         .unwrap_or(0);
     let counts: Vec<Vec<f64>> = (0..2)
