@@ -23,6 +23,11 @@
 //! * `percoin` — the per-coin protocol, COUNTS ONLY (no walk, no dd, no money): step 0a (the S counts of the stored walks per coin, how-3, same-price pairs) and step 0b (the blind check by entry fills over earlier months): `alpha-wick percoin step0 | blind`;
 //! * `reading` — the thesis counts a / b / c and the label L0 – L4 of the second month (R7), decided by code from the walker runs of three cells and the MTM selection null: `alpha-wick reading`;
 //! * `position` — the `onepos` mode: the fills of a window walked as the adds of ONE net position of the coin with one exit order at the live centre (the owner's «Центр, как сейчас»), the position's marks and the exit order messages;
+//! * `exitarith` — the arithmetic of the candidate tests T1 – T3 on the stored lot rows: the T1 return count, the lots removed by «no more adds» (`alpha-wick exitaudit`, В-345, critic F1 / F3);
+//! * `exitcarry` — T1 without an exit time-out: a position that never reaches the floor in its window is carried over the coin's later windows (open mark-to-market), and the R1′ delayed-centre control (critic N2);
+//! * `exitt1` — the T1 runner: the T1 cells' rows with the carry of the never-returning positions, the money change against the base, the R1′ control (`alpha-wick exitt1`, В-345);
+//! * `exitwin` — the window-level lot arithmetic («rest of the window», T4 refusals) with R1 / R4 draws (critic N1);
+//! * `exitaudit` — descriptive counts over the stored one-position walks (exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character), no walk (`alpha-wick exitaudit`, В-345);
 //! * `onecmp` — `ctrl-live` against its `onepos` twin on one walk, per fill and per coin (`alpha-wick onecmp`);
 //! * `audit` — the count over the stored `ctrl-live` rows of whether the fills of one stack exit at one print and price (`alpha-wick e0audit`, the owner's «Центр, как сейчас»);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
@@ -48,6 +53,11 @@ pub mod capital;
 pub mod coin;
 pub mod episodes;
 pub mod equity;
+pub mod exitarith;
+pub mod exitaudit;
+pub mod exitcarry;
+pub mod exitt1;
+pub mod exitwin;
 pub mod io;
 pub mod kernel;
 pub mod latency;
@@ -79,6 +89,10 @@ pub mod tape;
 
 #[cfg(test)]
 mod coin_tests;
+#[cfg(test)]
+mod exitaudit_tests;
+#[cfg(test)]
+mod exitt1_tests;
 #[cfg(test)]
 mod percoin_tests;
 #[cfg(test)]
