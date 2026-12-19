@@ -1,0 +1,2 @@
+WALL exitdepth rc=0 0.06 s
+d858a872fd9394d0cf1a3e6611900b47  /data/tk1125/exit-t1/bin/alpha-wick.depth2
