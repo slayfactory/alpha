@@ -80,7 +80,7 @@ Code: `src/wickwalk/exitaudit.rs`, `exitarith.rs` (`alpha-wick exitaudit`, 12 te
 
 ## 6. T1 result (run 2026-12-19 on srv; prereg PS-1430 registered BEFORE the run; `t1/exitt1.md`, `t1/exitt1.csv`, `t1/exitt1-coins.tsv`, `t1/exitt1-forced.tsv`)
 
-**Count, not a verdict (my reasoning, not a verdict; the critic has not read this result).** On the cache: label **V0** at all three margins (2 of 8 choices above the R1′ bar, both months positive in those 2, 0 below the low bar). The two choices are the phase-750 pair (`r0-ph750`, `W10s10-ph750`: z 2.96 – 3.20 against bars 1.90 – 2.03). A5 fires: with the open bound added T1 is over the R1′ bar in **24 of 24** (choice, margin) rows, so the raw tape is read before any reading (SPEC § 8 A5). The label alone is not the answer; money is biased AGAINST T1 (a floor print inside a gap is missed) and MAE / hold are bounds (≥).
+**Count, not a verdict (my reasoning, not a verdict; the critic's reading of this result is FIX, `docs/research/reviews/tk1125-critic-2026-12-19-exit-t1-result.md`, applied below as text).** On the cache: label **V0** at all three margins (2 of 8 choices above the R1′ bar, both months positive in those 2, 0 below the low bar). The two choices are the phase-750 pair (`r0-ph750`, `W10s10-ph750`: z 2.96 – 3.20 against bars 1.90 – 2.03). A5 fires: with the open bound added T1 is over the R1′ bar in **24 of 24** (choice, margin) rows, so the raw tape is read before any reading (SPEC § 8 A5); this is nearly automatic (the bound is 1.0 – 3.7 R1′ standard deviations, critic) and is NOT support for T1 (F2, § 6.4). **The gap bias runs both ways (F1, § 6.5): against T1 on the open positions, FOR T1 on carried exits lifted above the floor by a later window's centre.** The phase-750 pair's lead rests on those exits: in the critic's model, with them at the floor 0 of 8 choices are above the bar (§ 6.5). The label V0 / «не ясно» is the registered outcome and stays; MAE / hold are bounds (≥).
 
 Run: binary `alpha-wick.aca48fdf`, 8 choices (`r0` and `W10s10` × phases 0 / 250 / 500 / 750) × 2 months (A, B) × margins m = 0 / 5 / 10 bps, 183 `wickwalk` tests ok on srv; T1 stage 143.4 s wall (`t1/wall.txt`), 23.9 G peak. Base rows: 759 positions in A and 633 in B at `r0-ph0`; the base episodes and fills files are byte-identical (`cmp`) to the stored `/data/tk1125/equity/out/A-onepos` and `B-onepos` walks. R1′: 500 draws, seed `0x1125_0000_71E1`, delay drawn from T1's own extensions pooled over the part.
 
@@ -92,28 +92,28 @@ Run: binary `alpha-wick.aca48fdf`, 8 choices (`r0` and `W10s10` × phases 0 / 25
 |---|---|---|---|---|---|---|---|---|
 | r0-ph0 | 0 | 198 / 24 / 9 | +2838.95 (+14.56 %) | 190 / 21 / 7 | +334.00 (+1.63 %) | 1.32 (2.02) | false | 1309.18 / 2060.07 |
 | r0-ph0 | 5 | 208 / 26 / 10 | +4051.82 (+20.78 %) | 203 / 23 / 9 | -63.99 (-0.30 %) | 1.53 (2.02) | false | 1334.38 / 2528.58 |
-| r0-ph0 | 10 | 236 / 27 / 10 | +5222.39 (+26.11 %) | 219 / 23 / 9 | +11.59 (+0.06 %) | 1.66 (2.02) | false | 1340.26 / 2532.39 |
+| r0-ph0 | 10 | 236 / 27 / 10 | +5222.39 (+26.11 %) | 219 / 23 / 9 | +11.59 (+0.06 %) | 1.67 (2.02) | false | 1340.26 / 2532.39 |
 | r0-ph250 | 0 | 212 / 29 / 7 | +3216.04 (+16.49 %) | 195 / 22 / 6 | +1277.28 (+6.23 %) | 1.67 (2.21) | false | 695.08 / 2353.21 |
 | r0-ph250 | 5 | 228 / 31 / 8 | +3280.52 (+16.40 %) | 216 / 26 / 8 | +776.30 (+3.45 %) | 1.40 (2.21) | false | 717.23 / 2977.00 |
-| r0-ph250 | 10 | 247 / 33 / 9 | +3300.46 (+16.50 %) | 228 / 27 / 9 | +384.04 (+1.71 %) | 1.45 (2.21) | false | 781.27 / 3460.99 |
+| r0-ph250 | 10 | 247 / 33 / 9 | +3300.46 (+16.50 %) | 228 / 27 / 9 | +384.04 (+1.71 %) | 1.46 (2.21) | false | 781.27 / 3460.99 |
 | r0-ph500 | 0 | 198 / 35 / 15 | +2998.01 (+14.99 %) | 170 / 23 / 11 | -859.66 (-4.19 %) | 0.88 (1.43) | false | 1530.33 / 3388.55 |
-| r0-ph500 | 5 | 221 / 35 / 15 | +3084.41 (+15.42 %) | 192 / 24 / 12 | -1004.64 (-4.47 %) | 0.82 (1.43) | false | 1537.23 / 3603.05 |
-| r0-ph500 | 10 | 240 / 37 / 16 | -2680.74 (-13.08 %) | 211 / 25 / 13 | -953.49 (-4.24 %) | -0.5 (1.43) | false | 7408.07 / 3623.99 |
-| r0-ph750 | 0 | 193 / 26 / 8 | +3540.07 (+17.70 %) | 177 / 16 / 6 | +3643.05 (+17.77 %) | 2.95 (1.90) | true | 1152.49 / 1508.64 |
-| r0-ph750 | 5 | 205 / 28 / 9 | +3633.94 (+18.17 %) | 191 / 16 / 6 | +3701.66 (+17.63 %) | 3.19 (1.90) | true | 1177.88 / 1510.87 |
+| r0-ph500 | 5 | 221 / 35 / 15 | +3084.41 (+15.42 %) | 192 / 24 / 12 | -1004.64 (-4.47 %) | 0.83 (1.43) | false | 1537.23 / 3603.05 |
+| r0-ph500 | 10 | 240 / 37 / 16 | -2680.74 (-13.08 %) | 211 / 25 / 13 | -953.49 (-4.24 %) | -0.55 (1.43) | false | 7408.07 / 3623.99 |
+| r0-ph750 | 0 | 193 / 26 / 8 | +3540.07 (+17.70 %) | 177 / 16 / 6 | +3643.05 (+17.77 %) | 2.96 (1.90) | true | 1152.49 / 1508.64 |
+| r0-ph750 | 5 | 205 / 28 / 9 | +3633.94 (+18.17 %) | 191 / 16 / 6 | +3701.66 (+17.63 %) | 3.20 (1.90) | true | 1177.88 / 1510.87 |
 | r0-ph750 | 10 | 223 / 29 / 10 | +3719.82 (+18.15 %) | 214 / 17 / 6 | +3803.36 (+16.90 %) | 3.05 (1.90) | true | 1197.70 / 1513.23 |
-| W10s10-ph0 | 0 | 216 / 27 / 9 | +1081.16 (+5.15 %) | 206 / 26 / 9 | +1318.54 (+6.28 %) | 1.17 (1.86) | false | 3230.72 / 2407.99 |
-| W10s10-ph0 | 5 | 229 / 29 / 10 | +2306.51 (+10.98 %) | 220 / 28 / 11 | +931.77 (+4.24 %) | 1.32 (1.86) | false | 3255.88 / 2877.99 |
-| W10s10-ph0 | 10 | 256 / 31 / 11 | +3479.70 (+16.18 %) | 237 / 28 / 11 | +1019.85 (+4.53 %) | 1.74 (1.86) | false | 3275.94 / 2883.29 |
+| W10s10-ph0 | 0 | 216 / 27 / 9 | +1081.16 (+5.15 %) | 206 / 26 / 9 | +1318.54 (+6.28 %) | 1.18 (1.86) | false | 3230.72 / 2407.99 |
+| W10s10-ph0 | 5 | 229 / 29 / 10 | +2306.51 (+10.98 %) | 220 / 28 / 11 | +931.77 (+4.24 %) | 1.33 (1.86) | false | 3255.88 / 2877.99 |
+| W10s10-ph0 | 10 | 256 / 31 / 11 | +3479.70 (+16.18 %) | 237 / 28 / 11 | +1019.85 (+4.53 %) | 1.75 (1.86) | false | 3275.94 / 2883.29 |
 | W10s10-ph250 | 0 | 230 / 31 / 9 | +1423.81 (+6.78 %) | 202 / 21 / 5 | +2348.10 (+12.04 %) | 1.47 (2.12) | false | 3088.47 / 2465.91 |
 | W10s10-ph250 | 5 | 245 / 33 / 10 | +1429.64 (+6.65 %) | 222 / 26 / 8 | +1842.15 (+8.37 %) | 1.40 (2.12) | false | 3111.49 / 3129.31 |
 | W10s10-ph250 | 10 | 267 / 35 / 11 | +1461.93 (+6.80 %) | 236 / 27 / 9 | +1456.12 (+6.62 %) | 1.22 (2.12) | false | 3178.16 / 3613.83 |
 | W10s10-ph500 | 0 | 222 / 42 / 18 | -87.30 (-0.41 %) | 182 / 27 / 11 | -452.43 (-2.21 %) | 0.48 (1.51) | false | 5810.75 / 3573.19 |
 | W10s10-ph500 | 5 | 245 / 42 / 18 | +12.83 (+0.06 %) | 205 / 28 / 11 | -379.13 (-1.65 %) | 0.42 (1.51) | false | 5821.85 / 3577.63 |
-| W10s10-ph500 | 10 | 266 / 44 / 19 | -5734.14 (-26.06 %) | 224 / 30 / 13 | -413.40 (-1.80 %) | -0.9 (1.51) | false | 11696.33 / 3696.85 |
+| W10s10-ph500 | 10 | 266 / 44 / 19 | -5734.14 (-26.06 %) | 224 / 30 / 13 | -413.40 (-1.80 %) | -0.91 (1.51) | false | 11696.33 / 3696.85 |
 | W10s10-ph750 | 0 | 219 / 31 / 9 | +2921.95 (+13.91 %) | 192 / 20 / 7 | +5149.55 (+25.75 %) | 3.10 (2.03) | true | 2545.88 / 1865.41 |
 | W10s10-ph750 | 5 | 233 / 33 / 10 | +3029.75 (+14.43 %) | 208 / 20 / 7 | +5231.14 (+24.91 %) | 3.02 (2.03) | true | 2571.86 / 1868.47 |
-| W10s10-ph750 | 10 | 252 / 34 / 11 | +3134.56 (+14.58 %) | 231 / 21 / 7 | +5345.21 (+23.76 %) | 3.11 (2.03) | true | 2594.14 / 1871.82 |
+| W10s10-ph750 | 10 | 252 / 34 / 11 | +3134.56 (+14.58 %) | 231 / 21 / 7 | +5345.21 (+23.76 %) | 3.12 (2.03) | true | 2594.14 / 1871.82 |
 
 Reading by parts: in B, `ph500` is negative at all three margins for both rules (−859.66 / −1004.64 / −953.49 for `r0`, −452.43 / −379.13 / −413.40 for `W10s10`) and A `ph500` m = 10 is −2680.74 (`r0`) and −5734.14 (`W10s10`), where the open `$` is also largest (A 16 – 19 open positions): the phase-500 windows hold the positions that never come back inside the cache. The phase-750 pair is positive in both months at every margin (A +2921.95 … +3719.82, B +3643.05 … +5345.21).
 
@@ -121,8 +121,8 @@ Reading by parts: in B, `ph500` is negative at all three margins for both rules 
 
 * Coins up / down, per part at m = 0: A 29 – 34 of 37 – 38 touched coins up; B 31 – 36 of 38 – 41 up. The positive months are made by few coins.
 * Top 3 coins' change versus the part total (m = 0): A `r0-ph0` +1862.1 of +2839.0; A `r0-ph750` +2279.8 of +3540.1; B `W10s10-ph750` +5186.4 of +5149.6; B `r0-ph750` +3487.1 of +3643.1; B `r0-ph0` +911.9 of +334.0. Bottom 3: −553.8 … −2598.8 in A, −621.2 … −1800.8 in B.
-* **QUSDT alone** adds +14029.4 over the 16 parts at m = 0 (touched 11 – 24 positions per part, 1 – 2 open at the end in 5 parts; up in 15 of 16 parts), 46 % of the sum of the 16 part totals (+30692). IDOLUSDT +3684.1 (up in 16 of 16), PTBUSDT +3455.8 (8 of 8), 1000000BOBUSDT +3348.0 (up in 2 of 8), AINUSDT +2519.1 (13 of 16), IRYSUSDT +2302.1 (8 of 8). Down: SAGAUSDT −4349.9 (down in 8 of 8), AKEUSDT −2489.5 (10 of 16), AGTUSDT −1732.0 (3 of 16), UAIUSDT −1104.2, CYBERUSDT −657.8.
-* The part totals without QUSDT (m = 0): A positive in 7 of 8 choices (+2057, +2498, +2120, +2660, +208, +646, +2284; −3 for `W10s10-ph500`); B positive in 4 of 8 (+318, +439, +3070, +3618), negative in 4 of 8 (−191, −262, −1294, −1507). So the B-side result of T1 leans on QUSDT and on three or four more coins; without QUSDT the month split is not a replication in half of the choices. (Descriptive; not re-run against R1′ draws.)
+* **QUSDT** (m = 0, the 16 parts): +14029.4 `$`; it is up in 15 of 16 parts across 11 – 24 touched positions per part, a broad gain on one coin (5 parts keep 1 – 2 open at the end). The 16 part totals are +30691.1 `$`: 13 positive parts sum +32090.5 and 3 negative parts (A `W10s10-ph500`, B `r0-ph500`, B `W10s10-ph500`) sum −1399.4. Without QUSDT: A +17932.7 → +12470.6, B +12758.4 → +4191.1 (summed over the 8 choices); per choice A stays positive in 7 of 8, B in 4 of 8 (+318, +439, +3070, +3618; negative −191, −262, −1294, −1507). In the critic's model the phase-750 pair stays positive in both months without QUSDT (A +2660 / +2284, B +3070 / +3618) and its pooled z falls by about 0.56 / 0.73 to 2.40 / 2.37, still above the bars 1.90 / 2.03: **QUSDT does not decide the label (F3); one BOB position per B part does (§ 6.5).** The earlier «46 % of the part totals» is a share of a net sum with negative parts and is not used.
+* Other coins (sum over the 16 parts at m = 0; up / down counts of the parts where touched): IDOLUSDT +3684.1 (16 / 0), PTBUSDT +3455.8 (8 / 0), 1000000BOBUSDT +3348.0 (2 / 6), AINUSDT +2519.1 (13 / 3), IRYSUSDT +2302.1 (8 / 0); down: SAGAUSDT −4349.9 (0 / 8), AKEUSDT −2489.5 (6 / 10), AGTUSDT −1732.0 (13 / 3), UAIUSDT −1104.2, CYBERUSDT −657.8. (Descriptive; not re-run against R1′ draws.)
 
 ### 6.3 The two flatterers and the gaps (critic 3; ranges over the 24 (choice, margin) rows of each month; the full table is in `t1/exitt1.md`)
 
@@ -143,8 +143,56 @@ Reading by parts: in B, `ph500` is negative at all three margins for both rules 
 
 A6: arrival-taker exits (`n / below the floor`): 0 / 0 in B, at most 1 / 0 in A; none below the floor, so «never below entry + fees» holds for the 1 taker exit seen. The money change with the C1 mark is positive in 38 of 48 (part, margin) rows of the main table (A 21 of 24, B 17 of 24). N3 «not decided» (the sign flips without the windows holding a forced position): 10 of 48 rows (`B-r0-ph0` m = 5; `A-r0-ph500` m = 10; the `ph500` rows of B at all margins and of `W10s10` A at m = 0 and 10).
 
-### 6.4 What the counts say and do not say
+### 6.4 What the counts say and do not say (critic's reading applied: F1 – F3, F6 – F8)
 
-* On the cache: 38 of 48 (part, margin) money changes are positive (A 21 of 24, B 17 of 24); the R1′ control (same touched positions, exit at the live centre after a delay) has a mean of −2818.3 … +385.3 in A and −684.2 … +1053.4 in B, p5 −9432.7 … −3427.4 (A) and −3489.6 … −1368.4 (B), p95 +1705.0 … +4329.7 (A) and +1424.2 … +4528.3 (B). A +2000 – +5000 change in one month is inside that spread in all but the phase-750 pair.
-* Does not say: the open bound is an upper bound (every open position reaches its floor), the cache holds prints only inside windows (704 – 2672 gap hours unobserved), so «T1 over the bar with the bound in 24 of 24» is a hypothesis for the raw tape, not a result. The result leans on QUSDT (46 % of the 16 part totals at m = 0), IDOLUSDT, PTBUSDT, AINUSDT; the phase-500 negatives are consistent with positions that never come back inside the cache (hypothesis, not tested).
-* Next (A5): read the raw tape for the open positions (`t1/exitt1-forced.tsv`, rows with `at_order = false`: 5 – 19 per part) to see how many reach the floor, then re-run the label; send this record to the critic (a reading), then the verifier. The Chronicle entry carries only the label «not decided» (V0 on the cache, A5 fired).
+* On the cache: 38 of 48 (part, margin) money changes are positive (A 21 of 24, B 17 of 24); the R1′ control (same touched positions, exit at the live centre after a delay) has a mean of −2818.3 … +385.3 in A and −684.2 … +1053.4 in B, p5 −9432.7 … −3427.4 (A) and −3489.6 … −1368.4 (B), p95 +1705.0 … +4329.7 (A) and +1424.2 … +4528.3 (B). A +2000 – +5000 change in one month is inside that spread in all but the phase-750 pair, and the phase-750 pair is the part F1 questions.
+* **A5 «24 of 24» is not support for T1 (F2).** The open marks are NEGATIVE in every part (−694.6 … −11670.0 `$`) and pull the result down, e.g. B `r0-ph0` m = 0: 7 open positions at −2059.77 `$` against a change of +334.00 `$`; if all 7 reached the floor the change would be +2394.07 `$` (+334.00 + bound 2060.07, an upper bound: every open position reaches its floor while the R1′ open marks and the F1 bonus stay as they are). So «over the bar with the bound» says only that the open positions decide; it is not evidence for T1, and the result is not cited as support.
+* Does not say: the cache holds prints only inside windows (704 – 2672 gap hours unobserved), so the open bound is a hypothesis for the raw tape, not a result; the phase-500 negatives are consistent with positions that never come back inside the cache (hypothesis, not tested).
+* Next (F4, written into the card, NOT run now): the raw-tape read per unique position (the 8 choices share positions: a few dozen, not 16 × 19): (a) the open T1 positions (`at_order = false`, 5 – 19 per part): first floor print before month end, time and `$` at the floor, replacing the bound by a measured sum; (b) the carried exits lifted by the centre (`at_centre = true`, 2 – 7 in A, 3 – 6 in B per part): the first floor crossing inside the gap and the live centre at that moment, which gives the real fill price; (c) the R1′ carried positions (13 – 21 in A, 7 – 17 in B) on the same tape, so both arms come from the same data. Then re-label by PS-1430 unchanged and send it to the critic.
+
+### 6.5 The gap bias runs both ways (critic F1; counts recomputed from `t1/exitt1-forced.tsv`, measured)
+
+A position is carried because it ended its window below the floor. A carried exit lifted above the floor by a later window's centre (`at_order = true`, `at_centre = true`) means the price crossed the floor while the cache saw nothing; a real resting order at `max(live centre, floor)` would most likely have filled at the floor (about 0 `$` above the floor), but the cache books the move across the whole gap at the new window's price. The bias is therefore AGAINST T1 on the open positions and FOR T1 on these exits.
+
+| part (m = 0) | centre-lifted carried exits | their `$` | largest single exit |
+|---|---|---|---|
+| B `r0-ph750` | 4 | +2556.9 (of the part's +3643.05) | 1000000BOBUSDT long, 8 lots, 86-h gap: +2463.1 |
+| B `W10s10-ph750` | 3 | +3194.5 (of +5149.55) | 1000000BOBUSDT, 10 lots: +3136.8 |
+| A `r0-ph750` | 6 | +1515.9 (of +3540.07) | IRYSUSDT short, 123-h gap: +791.3; AGTUSDT +390.0 after a 416-h gap |
+| A `W10s10-ph750` | 5 | +1192.7 (of +2921.95) | IRYSUSDT +791.3 |
+| A `r0-ph0` | 5 | +810.8 (of +2838.95) | AGTUSDT +500.6 after a 418-h gap |
+
+Per part and margin the count of such exits is 2 – 7 in A and 3 – 6 in B (all 48 rows; the column «exits lifted by the centre» of § 6.3). **Critic's model (T1 side changed, R1′ draws kept as stored; not a re-run):** with these exits put at the floor the pooled z is 1.40 / 1.52 / 1.53 (`r0-ph750`, m = 0 / 5 / 10) against the bar 1.90 and 1.63 / 1.63 / 1.65 (`W10s10-ph750`) against 2.03, i.e. **0 of 8 choices above the bar**; with only the first-print subset (`gap_exit = true`) at the floor 1.80 / 1.96 / 1.93 and 2.04 / 2.02 / 2.06, right at the bar (3 of 6 rows over). The pair's «above» rests on a handful of gap bookings, mainly one BOB position per B part. The per-part count and `$` of these exits with the z at the floor are not yet printed by `exitt1` (a code change, not made); the raw-tape read of F4 (b) measures them.
+
+### 6.6 Capital the % column does not count (critic F8; model)
+
+T1 holds positions far longer than the base walk (up to 402 – 418 h, § 6.5), so the capital locked is larger than the max-open × 500 `$` the % uses. Average locked capital = capital·hours locked / 720 h (30-day month): 1105 – 5653 `$` per part. Money change as % of the touched coins' capital plus this average locked capital (`t1/carried-capital.csv`, all 48 rows; the touched capital is estimated as change / % and left blank where |%| < 1):
+
+| part (m = 0) | change `$` | % of touched capital (table above) | touched capital est. `$` | avg locked `$` (model) | % with the carried capital added (model) | joins (n) |
+|---|---|---|---|---|---|---|
+| A-r0-ph0 | +2838.95 | +14.56 % | 19498 | 3287 | +12.46 % | 207 |
+| B-r0-ph0 | +334.00 | +1.63 % | 20491 | 1105 | +1.55 % | 163 |
+| A-W10s10-ph0 | +1081.16 | +5.15 % | 20993 | 2306 | +4.64 % | 210 |
+| B-W10s10-ph0 | +1318.54 | +6.28 % | 20996 | 2254 | +5.67 % | 213 |
+| A-r0-ph250 | +3216.04 | +16.49 % | 19503 | 3207 | +14.16 % | 95 |
+| B-r0-ph250 | +1277.28 | +6.23 % | 20502 | 1158 | +5.90 % | 160 |
+| A-W10s10-ph250 | +1423.81 | +6.78 % | 21000 | 2249 | +6.12 % | 118 |
+| B-W10s10-ph250 | +2348.10 | +12.04 % | 19502 | 2000 | +10.92 % | 162 |
+| A-r0-ph500 | +2998.01 | +14.99 % | 20000 | 3655 | +12.67 % | 157 |
+| B-r0-ph500 | -859.66 | -4.19 % | 20517 | 1765 | -3.86 % | 178 |
+| A-W10s10-ph500 | -87.30 | -0.41 % | n/a (<1 %) | 3523 | n/a | 203 |
+| B-W10s10-ph500 | -452.43 | -2.21 % | 20472 | 2079 | -2.01 % | 227 |
+| A-r0-ph750 | +3540.07 | +17.70 % | 20000 | 2545 | +15.70 % | 148 |
+| B-r0-ph750 | +3643.05 | +17.77 % | 20501 | 1418 | +16.62 % | 135 |
+| A-W10s10-ph750 | +2921.95 | +13.91 % | 21006 | 2304 | +12.54 % | 180 |
+| B-W10s10-ph750 | +5149.55 | +25.75 % | 19998 | 2450 | +22.94 % | 175 |
+
+Joins (95 – 306 per part in A, 135 – 229 in B) are later fills of the coin while a carried position is open: two positions on one coin, outside the one-position rule; they are counted, not merged into the `$`.
+
+### 6.7 Output fixes after the verifier and the critic (text and labels; no rerun)
+
+* `t1/exitt1.csv`: the last two columns `z_with_bound` / `above_with_bound` held the bound `$` and an empty field; renamed to one column `part_bound_usd` (the A5 z with the bound stays in `t1/exitt1.md`, per choice); the writer in `exitt1.rs` has the same label (a two-string edit, `cargo fmt` ok).
+* The sentence «money is biased against T1» in `exitt1.md` (header and label notes) now says both directions (F1); the registered text `PREREG-T1.md` is unchanged.
+* § 6.1: all 24 z values are rounded (they were truncated; 11 of 24 strings changed).
+* `t1/wall.txt`: the `cmp` lines of the base-rows check are appended (F7).
+* Implementation note (F5): the swept R1′ table (`7c61e1922`) came AFTER the registration PS-1430; it computes the same first centre exit at or after `t_close + d`, the same open mark and the same random stream as the registered draw loop (read by the verifier and the critic in the code; its test compares the memo with a fresh single-delay search); no run compared the old loop with the new table on real data. It changes how the draws are computed, not what they are, and has no effect on the label.
