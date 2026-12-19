@@ -10,6 +10,9 @@ use super::kernel::{
 };
 use super::mtm::{mtm_add_sized, mtm_tape_sized, WinTape};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
+use super::position::{
+    msgs_per_fill, msgs_per_position, pos_mtm_add, position_walk, write_exit_msgs, PosOut,
+};
 use super::tape::{tick_of, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -332,7 +335,14 @@ pub struct WalkOut {
     pub gate: Vec<Vec<f64>>,
     /// the coin gates' refusal blocks: cell, coin, kind, start ms, length ms (`coin::CoinGate::blocks`)
     pub blocks: Vec<Vec<f64>>,
+    /// the positions of the `onepos` cells (`POS_COLS` columns, `position.rs`)
+    pub pos: Vec<Vec<f64>>,
+    /// the exit order messages when asked (`Causal::exit_msgs`): cell, coin, second index (`s + off`), places, amends
+    pub msgs: Vec<(u32, u32, usize, u32, u32)>,
 }
+
+/// Columns of `pos.f64`: cell, coin, D, src, ie of the first lot, side, fills, largest units, first entry ms, last exit ms, average entry, average exit, gross $, fees $, net $, mfe bps, mae bps, exit events, taker lots, reduces, tape end.
+pub const POS_COLS: usize = 21;
 
 /// Overrides and recordings of the size-lever nulls (`sizenull`); `WalkExt::default()` is the plain walk.
 #[derive(Default)]
@@ -347,6 +357,8 @@ pub(super) struct WalkExt<'a> {
     pub(super) kept: Vec<Vec<bool>>,
     /// the capital the size-cut trigger reads (cells with `P_SCUTR`, and the external triggers) instead of the file's `cap`; 0 = the coin never triggers (the critic's S2: a capital known before the month)
     pub(super) cut_cap: Option<f64>,
+    /// write the exit order messages of every cell (`Causal::exit_msgs`)
+    pub(super) msgs: bool,
 }
 
 /// Inputs of the size levers that must be known before the month (the critic's S2); `Causal::default()` keeps the file's own values (the capital of the file's `cap`, `natr_k` over the file).
@@ -356,6 +368,8 @@ pub struct Causal {
     pub natr_k: Option<f64>,
     /// the capital of the size-cut trigger by coin symbol; a coin missing from the map never triggers
     pub cut_caps: Option<HashMap<String, f64>>,
+    /// count the exit order messages of every cell: `msgs.csv`, `msgs-coin.csv` (`position.rs`)
+    pub exit_msgs: bool,
 }
 
 /// Read a `symbol,capital` CSV (a header line and `#` comments are skipped).
@@ -458,6 +472,8 @@ pub(super) fn walk_coin_gate(
         sz: Vec::new(),
         gate: Vec::new(),
         blocks: Vec::new(),
+        pos: Vec::new(),
+        msgs: Vec::new(),
     };
     for (ci, cell) in cells.iter().enumerate() {
         // the coin gate of this cell, carried across the coin's windows
@@ -530,21 +546,26 @@ pub(super) fn walk_coin_gate(
                 scut_at: ext.cut.and_then(|c| c.get(wi)).map(Vec::as_slice),
                 lives: if record { Some(&mut life) } else { None },
             };
-            stack_walk_ext(
-                &win,
-                &pr.fills,
-                natf,
-                cap_cell,
-                &cell.par,
-                Some(&pr.rg),
-                &tin,
-                &mut new_off,
-                szin.as_deref(),
-                &mut x,
-                &mut so,
-                &mut hooks,
-                gate.as_mut(),
-            );
+            let mut pout = PosOut::default();
+            if cell.onepos {
+                position_walk(&win, &pr.fills, &mut x, &mut pout);
+            } else {
+                stack_walk_ext(
+                    &win,
+                    &pr.fills,
+                    natf,
+                    cap_cell,
+                    &cell.par,
+                    Some(&pr.rg),
+                    &tin,
+                    &mut new_off,
+                    szin.as_deref(),
+                    &mut x,
+                    &mut so,
+                    &mut hooks,
+                    gate.as_mut(),
+                );
+            }
             if record {
                 ext.lives.push(life);
                 ext.kept.push(x.iter().map(|r| r[0] >= 0.0).collect());
@@ -611,7 +632,62 @@ pub(super) fn walk_coin_gate(
             cuts.sort_unstable();
             cuts.dedup();
             sst[6] += f64_from_usize(cuts.len());
-            let (nm, l, h) = mtm_add_sized(&w.t, &w.p, ms0, off, kf, kx, ks, ser_u, ser_s);
+            let (nm, l, h) = if cell.onepos {
+                pos_mtm_add(&w.t, &w.p, ms0, off, &pout, ser_u, ser_s)
+            } else {
+                mtm_add_sized(&w.t, &w.p, ms0, off, kf, kx, ks, ser_u, ser_s)
+            };
+            if cell.onepos {
+                for pr_ in &pout.pos {
+                    let ie0 = pout
+                        .adds
+                        .get(pr_.a0)
+                        .and_then(|&f| pr.ie_abs.get(f))
+                        .copied()
+                        .unwrap_or(f64::NAN);
+                    let tm = |k: usize| w.t.get(k).map_or(f64::NAN, |&v| f64_from_i64(v));
+                    out.pos.push(vec![
+                        f64_from_usize(ci),
+                        f64::from(coin),
+                        w.d,
+                        pr.src,
+                        ie0,
+                        pr_.sd,
+                        f64_from_usize(pr_.fills()),
+                        f64_from_usize(pr_.units_max),
+                        tm(pr_.k_in),
+                        tm(pr_.k_out),
+                        pr_.avg_entry,
+                        pr_.avg_exit(),
+                        pr_.gross,
+                        pr_.fees,
+                        pr_.net(),
+                        pr_.mfe,
+                        pr_.mae,
+                        f64_from_usize(pr_.n_exit),
+                        f64_from_usize(pr_.n_taker),
+                        f64_from_usize(pr_.n_reduce),
+                        if pr_.end_tape { 1.0 } else { 0.0 },
+                    ]);
+                }
+            }
+            if ext.msgs {
+                let mut mrows: Vec<(i64, u32, u32)> = Vec::new();
+                let ms0i = i64_from_f64(ms0);
+                if cell.onepos {
+                    msgs_per_position(&win, ms0i, &pout, &mut mrows);
+                } else {
+                    msgs_per_fill(&win, ms0i, kf, kx, &mut mrows);
+                }
+                for (s, pl, am) in mrows {
+                    if let Ok(ix) = usize::try_from(s + off) {
+                        if ix < ns_series {
+                            out.msgs
+                                .push((u32::try_from(ci).unwrap_or(0), coin, ix, pl, am));
+                        }
+                    }
+                }
+            }
             nmarks += nm;
             nfill += kf.len();
             lo = lo.min(l);
@@ -994,6 +1070,7 @@ fn walk_one(
                                 .cut_caps
                                 .as_ref()
                                 .map(|m| m.get(sym).copied().unwrap_or(0.0)),
+                            msgs: causal.exit_msgs,
                             ..WalkExt::default()
                         };
                         Ok(walk_coin_gate(
@@ -1027,12 +1104,16 @@ fn walk_one(
     let mut sz = Vec::new();
     let mut gate_rows = Vec::new();
     let mut block_rows = Vec::new();
+    let mut pos_rows: Vec<Vec<f64>> = Vec::new();
+    let mut msg_rows: Vec<(u32, u32, usize, u32, u32)> = Vec::new();
     for o in results.into_inner().unwrap_or_else(|p| p.into_inner()) {
         rows.extend(o.rows);
         m.extend(o.m);
         sz.extend(o.sz);
         gate_rows.extend(o.gate);
         block_rows.extend(o.blocks);
+        pos_rows.extend(o.pos);
+        msg_rows.extend(o.msgs);
     }
     let cmp = |a: &Vec<f64>, b: &Vec<f64>, n: usize| {
         a.iter()
@@ -1047,6 +1128,13 @@ fn walk_one(
     fs::create_dir_all(out_dir)?;
     write_f64(&out_dir.join("rows.f64"), &rows)?;
     write_f64(&out_dir.join("m.f64"), &m)?;
+    if !pos_rows.is_empty() {
+        pos_rows.sort_by(|a, b| cmp(a, b, 5));
+        write_f64(&out_dir.join("pos.f64"), &pos_rows)?;
+    }
+    if causal.exit_msgs {
+        write_exit_msgs(out_dir, cells, &ff.syms, ms0, off, ns_series, &msg_rows)?;
+    }
     if !sz.is_empty() {
         fs::write(out_dir.join("size.tsv"), size_table(cells, &sz))?;
         fs::write(out_dir.join("size-coin.tsv"), size_coin_table(cells, &sz))?;

@@ -21,6 +21,8 @@
 //! * `sizelabels` — what reads the walk of the size-lever cells: the counts of a cell from the walk's own files (`alpha-wick sizecounts`), the label of every cell by the pre-registered rule (`alpha-wick sizelabels`), the multiplier ranges (`alpha-wick sizemult`);
 //! * `capital` — the one capital per coin of a set of runs (the most `ctrl-live` positions open at one instant, the maximum over the parts, × 500 $; the coins with no capital counted): `alpha-wick capital`;
 //! * `reading` — the thesis counts a / b / c and the label L0 – L4 of the second month (R7), decided by code from the walker runs of three cells and the MTM selection null: `alpha-wick reading`;
+//! * `position` — the `onepos` mode: the fills of a window walked as the adds of ONE net position of the coin with one exit order at the live centre (the owner's «Центр, как сейчас»), the position's marks and the exit order messages;
+//! * `audit` — the count over the stored `ctrl-live` rows of whether the fills of one stack exit at one print and price (`alpha-wick e0audit`, the owner's «Центр, как сейчас»);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
@@ -37,6 +39,7 @@
 )]
 
 pub mod agg;
+pub mod audit;
 pub mod blocknull;
 pub mod cache;
 pub mod capital;
@@ -46,6 +49,7 @@ pub mod kernel;
 pub mod month;
 pub mod mtm;
 pub mod num;
+pub mod position;
 pub mod reading;
 pub mod run;
 pub mod selnull;
@@ -57,6 +61,8 @@ pub mod tape;
 
 #[cfg(test)]
 mod coin_tests;
+#[cfg(test)]
+mod position_tests;
 #[cfg(test)]
 mod sizelabels_tests;
 #[cfg(test)]

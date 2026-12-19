@@ -168,6 +168,8 @@ pub struct Cell {
     pub tau: f64,
     pub use_natf: bool,
     pub par: [f64; NPAR],
+    /// the `onepos` mode (`position.rs`): a trailing field `onepos` on the row; only the `ctrl-live` parameter row (all zero) is allowed with it
+    pub onepos: bool,
 }
 
 pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
@@ -177,7 +179,12 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
         if ln.is_empty() || ln.starts_with('#') {
             continue;
         }
-        let f: Vec<&str> = ln.split('\t').collect();
+        let mut f: Vec<&str> = ln.split('\t').collect();
+        // a trailing field `onepos` marks the one-position mode (`position.rs`)
+        let onepos = f.last().is_some_and(|l| *l == "onepos");
+        if onepos {
+            f.pop();
+        }
         if f.len() != 3 + NPAR && f.len() != 3 + NPAR_STOPS && f.len() != 3 + NPAR_LEGACY {
             bail!(
                 "cells row {:?} has {} fields, expected {}, {} or {}",
@@ -203,11 +210,17 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
         if !(par[P_RWT] > -1.0 && par[P_RWT] < 1.0) {
             bail!("cell {name}: P_RWT must lie in (-1, 1)");
         }
+        let tau = pf(tau, "tau")?;
+        let use_natf = pf(natf, "natf")? > 0.0;
+        if onepos && (tau != 0.0 || use_natf || par.iter().any(|&v| v != 0.0)) {
+            bail!("cell {name}: the onepos mode takes only the ctrl-live row (tau 0, natf 0, every parameter 0)");
+        }
         out.push(Cell {
             name: (*name).to_string(),
-            tau: pf(tau, "tau")?,
-            use_natf: pf(natf, "natf")? > 0.0,
+            tau,
+            use_natf,
             par,
+            onepos,
         });
     }
     Ok(out)

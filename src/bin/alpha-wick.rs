@@ -3,6 +3,7 @@
 //! `alpha-wick walk --fills F.tsv --cache C.bin --cells CELLS.tsv --out DIR [--threads N] [--coin-cells COIN.tsv] [--watch DIR]` — walk every cell over the cached windows: `rows.f64`, `m.f64`, `cells.txt` in DIR.
 //! `--coin-cells` gates the named cells with the coin levers of `src/wickwalk/coin.rs` (trade stop, stop list, shortlist) and adds `gate.f64`; `--watch` is an `alpha-wickfit watch` directory (the 24-h quote volume of the shortlist). Neither flag: the walker as it was.
 //! `alpha-wick agg --fills F.tsv --walk DIR [--ctrl ctrl-live] --out T.csv` — the per-cell table (money, % exited, largest drawdown realised / at 1-s marks, in %).
+//! `alpha-wick e0audit --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--cell ctrl-live] --out DIR` — the count over stored rows: do the fills of one stack exit at one print and price (`e0audit.md`, `e0audit.txt`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
 //! `alpha-wick reading --runs RUNS.tsv --null mtm-null.csv --out DIR [--ctrl ctrl-live] [--base stk-rgk0.25] [--test stk-rgk0.25-offw]` — the thesis counts a / b / c and the label L0 – L4 of the second month by the pre-registered rule (`reading.md`, `reading.csv`).
@@ -19,6 +20,7 @@
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
 use alpha::wickwalk::agg::run_agg;
+use alpha::wickwalk::audit;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
 use alpha::wickwalk::reading::{self, Names};
@@ -87,6 +89,9 @@ enum Cmd {
         /// an `alpha-wickfit watch` directory with `syms.txt` and `q24.f64` (needed by a cell with floor_q24 > 0)
         #[arg(long)]
         watch: Option<PathBuf>,
+        /// count the exit order messages of every cell (`msgs.csv`, `msgs-coin.csv`)
+        #[arg(long, default_value_t = false)]
+        exit_msgs: bool,
     },
     /// the block null of a coin-lever cell over the stored rows of the base cell
     Blocknull {
@@ -127,6 +132,16 @@ enum Cmd {
         /// the control cell: the base exit with no rule; its money is the 100 %
         #[arg(long, default_value = "ctrl-live")]
         ctrl: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// the count over the stored rows of one cell: do the fills of one stack exit at one print and price
+    E0audit {
+        /// `LABEL=FILLS.tsv:WALKDIR`, one per part
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        #[arg(long, default_value = "ctrl-live")]
+        cell: String,
         #[arg(long)]
         out: PathBuf,
     },
@@ -339,10 +354,12 @@ fn main() -> Result<()> {
             cut_caps,
             coin_cells,
             watch,
+            exit_msgs,
         } => {
             let causal = Causal {
                 natr_k,
                 cut_caps: cut_caps.as_deref().map(read_cut_caps).transpose()?,
+                exit_msgs,
             };
             walk(
                 &fills,
@@ -365,6 +382,19 @@ fn main() -> Result<()> {
             ctrl,
             out,
         } => run_agg(&fills, &walk, &ctrl, &out),
+        Cmd::E0audit { parts, cell, out } => {
+            let mut v = Vec::new();
+            for p in &parts {
+                let (label, rest) = p
+                    .split_once('=')
+                    .ok_or_else(|| anyhow::anyhow!("--part {p}: LABEL=FILLS:WALKDIR"))?;
+                let (fills, walk) = rest
+                    .rsplit_once(':')
+                    .ok_or_else(|| anyhow::anyhow!("--part {p}: LABEL=FILLS:WALKDIR"))?;
+                v.push((label.to_string(), fills.to_string(), walk.to_string()));
+            }
+            audit::run_e0audit(&v, &cell, &out)
+        }
         Cmd::Tables {
             runs,
             out,
@@ -443,6 +473,7 @@ fn main() -> Result<()> {
                 causal: Causal {
                     natr_k,
                     cut_caps: cut_caps.as_deref().map(read_cut_caps).transpose()?,
+                    exit_msgs: false,
                 },
                 natr_k_by_base: natr_k_file
                     .as_deref()
@@ -476,6 +507,7 @@ fn main() -> Result<()> {
                 causal: Causal {
                     natr_k,
                     cut_caps: cut_caps.as_deref().map(read_cut_caps).transpose()?,
+                    exit_msgs: false,
                 },
                 natr_k_by_base: natr_k_file
                     .as_deref()
