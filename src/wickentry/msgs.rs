@@ -510,6 +510,43 @@ pub fn ratio_cols(evs: &[MsgEv]) -> RatioCols {
 
 // ---------------------------------------------------------------- the report
 
+/// The label of a count of parts over a counter: k ≥ 4 of 8 OVER, 1..=3 MIXED, 0 UNDER (prereg § 11).
+pub fn over_label(k: usize) -> &'static str {
+    match k {
+        0 => "UNDER",
+        1..=3 => "MIXED",
+        _ => "OVER",
+    }
+}
+
+/// `reading.csv` from the `part` rows of `account.csv` text: per month, k of the parts over V10 (300 per 10 s), over V60 (1 200 per minute) and over either, with the labels (prereg § 11).
+fn reading_csv(label: &str, acc: &str) -> String {
+    let (mut n, mut k10, mut k60, mut kany) = (0usize, 0usize, 0usize, 0usize);
+    let (mut lo10, mut hi10, mut lo60, mut hi60) = (u64::MAX, 0u64, u64::MAX, 0u64);
+    for l in acc.lines().skip(1) {
+        let f: Vec<&str> = l.split(',').collect();
+        if f.get(2) != Some(&"part") {
+            continue;
+        }
+        n += 1;
+        let num = |i: usize| f.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+        let (o10, o60) = (num(7) == 1, num(8) == 1);
+        k10 += usize::from(o10);
+        k60 += usize::from(o60);
+        kany += usize::from(o10 || o60);
+        lo10 = lo10.min(num(3));
+        hi10 = hi10.max(num(3));
+        lo60 = lo60.min(num(5));
+        hi60 = hi60.max(num(5));
+    }
+    format!(
+        "month,parts,k_v10,k_v60,k_any,label_v10,label_v60,label_any,v10_peak_min,v10_peak_max,v60_peak_min,v60_peak_max\n{label},{n},{k10},{k60},{kany},{},{},{},{lo10},{hi10},{lo60},{hi60}\n",
+        over_label(k10),
+        over_label(k60),
+        over_label(kany)
+    )
+}
+
 fn utc(ms: i64) -> String {
     if ms == 0 {
         return String::new();
@@ -549,8 +586,22 @@ fn account_row(
     let (_, min_over_w) = buckets_over(&g, 60_000, LIM_WEIGHT_60S, |x| x.w);
     let tot = class_totals(parts);
     let tots: Vec<String> = tot.iter().map(u32::to_string).collect();
+    // the classes of the peak minute's window (v60_at − 60 s, v60_at]: places, amends, cancels over all coins of the parts
+    let (mut pk_p, mut pk_a, mut pk_c) = (0u64, 0u64, 0u64);
+    for coins in parts {
+        for (_, evs) in *coins {
+            for e in evs
+                .iter()
+                .filter(|e| e.ms > v60_at - 60_000 && e.ms <= v60_at)
+            {
+                pk_p += u64::from(places(&e.c));
+                pk_a += u64::from(amends(&e.c));
+                pk_c += u64::from(cancels(&e.c));
+            }
+        }
+    }
     let row = format!(
-        "{label},{set},{kind},{v10},{},{v60},{},{},{},{c1_60},{c2_60},{w60},{vbm10},{vbs10},{vbm60},{vbs60},{min_active},{min_over},{b10_active},{b10_over},{min_over_c1},{min_over_c2},{min_over_w},{}",
+        "{label},{set},{kind},{v10},{},{v60},{},{},{},{c1_60},{c2_60},{w60},{vbm10},{vbs10},{vbm60},{vbs60},{min_active},{min_over},{b10_active},{b10_over},{min_over_c1},{min_over_c2},{min_over_w},{},{pk_p},{pk_a},{pk_c}",
         utc(v10_at),
         utc(v60_at),
         u8::from(v10 > LIM_10S),
@@ -560,7 +611,7 @@ fn account_row(
     (row, v60_at, v60)
 }
 
-const ACCOUNT_HEAD: &str = "month,set,kind,v_peak10,v_peak10_end,v_peak60,v_peak60_end,over_10s_300,over_60s_1200,c1_peak60,c2_peak60,cancel_weight_peak60,v10_batched_mixed,v10_batched_sym,v60_batched_mixed,v60_batched_sym,minutes_active,minutes_over_1200_v,buckets10_active,buckets10_over_300_v,minutes_over_1200_c1,minutes_over_1200_c2,minutes_weight_over_2400,e_place,e_amend,e_cancel,x_place,x_amend,x_cancel,e_fill,x_fill";
+const ACCOUNT_HEAD: &str = "month,set,kind,v_peak10,v_peak10_end,v_peak60,v_peak60_end,over_10s_300,over_60s_1200,c1_peak60,c2_peak60,cancel_weight_peak60,v10_batched_mixed,v10_batched_sym,v60_batched_mixed,v60_batched_sym,minutes_active,minutes_over_1200_v,buckets10_active,buckets10_over_300_v,minutes_over_1200_c1,minutes_over_1200_c2,minutes_weight_over_2400,e_place,e_amend,e_cancel,x_place,x_amend,x_cancel,e_fill,x_fill,peak60_places,peak60_amends,peak60_cancels";
 
 /// `account.csv`, `coins.csv`, `trace.csv` of the traced parts of one month.
 pub fn write_report(
@@ -640,6 +691,7 @@ pub fn write_report(
             acc.push('\n');
         }
     }
+    std::fs::write(out.join("reading.csv"), reading_csv(label, &acc))?;
     std::fs::write(out.join("account.csv"), acc)?;
     std::fs::write(out.join("coins.csv"), coins)?;
     std::fs::write(out.join("trace.csv"), tr)?;
@@ -661,6 +713,25 @@ mod tests {
             vb_mixed: ceil5(p) + ceil5(a),
             vb_sym: ceil5(p) + ceil5(a),
         }
+    }
+
+    #[test]
+    fn the_reading_counts_the_parts_over_each_counter_and_labels_by_k() {
+        // columns used: 2 kind, 3 v_peak10, 5 v_peak60, 7 over_10s, 8 over_60s; the pair row is not a part
+        let acc = "h\n\
+            A,p0,part,340,t,1500,t,1,1\n\
+            A,p1,part,290,t,1300,t,0,1\n\
+            A,p2,part,280,t,1100,t,0,0\n\
+            A,p3,part,310,t,1000,t,1,0\n\
+            A,p0+q0,pair,700,t,3000,t,1,1\n";
+        let r = reading_csv("A", acc);
+        assert_eq!(
+            r.lines().nth(1),
+            Some("A,4,2,2,3,MIXED,MIXED,MIXED,280,340,1000,1500")
+        );
+        assert_eq!(over_label(0), "UNDER");
+        assert_eq!(over_label(3), "MIXED");
+        assert_eq!(over_label(4), "OVER");
     }
 
     #[test]

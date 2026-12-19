@@ -270,7 +270,17 @@ pub fn run_coin_grid(
         };
         let mut closes: Option<Closes> = None;
         for (phi, &ph) in phases.iter().enumerate() {
-            let pa = phase_arrays(&tw, w.d, w.wend, &ctx.tk, &ctx.rank, ph, &[ARM0], &mut prof);
+            let pa = phase_arrays(
+                &tw,
+                w.d,
+                w.wend,
+                &ctx.tk,
+                &ctx.rank,
+                ph,
+                LAT,
+                &[ARM0],
+                &mut prof,
+            );
             let (Some(pa_act), Some(&n_act)) = (pa.acts.first(), pa.n_acts.first()) else {
                 continue;
             };

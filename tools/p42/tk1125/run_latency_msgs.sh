@@ -5,7 +5,7 @@
 set -u
 R=${R:-/data/tk1125/latency-msgs}; BIN=${BIN:-$R/bin}; TH=${THREADS:-8}
 LOCK=${LOCK:-/data/p42-engine.lock}
-STORED_A=${STORED_A:-/data/tk1125/wickwalk/in}; STORED_B=${STORED_B:-/data/tk1125/r7-month-b/run/entries}
+STORED_A=${STORED_A:-/data/tk1125/wick-entries/out7}; STORED_B=${STORED_B:-/data/tk1125/r7-month-b/run/entries}
 mkdir -p $R/logs $R/run
 wall() { echo "WALL $1 threads=$TH rc=$2 $(awk -v a=$3 -v b=$(date +%s.%N) 'BEGIN{printf "%.1f", b-a}') s" | tee -a $R/logs/wall.txt; }
 case "${1:-}" in

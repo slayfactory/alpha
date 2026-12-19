@@ -12,7 +12,9 @@ use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
     sel_mask, Burst, BurstBase, SecArrays, Selector, MAIN_SELECTOR,
 };
-use super::io::{read_ctx, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow};
+use super::io::{
+    read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
+};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
@@ -228,6 +230,8 @@ pub fn base_tag(b: &Base) -> &'static str {
 pub struct Config {
     pub base: Base,
     pub phase: i64,
+    /// the order delay of this configuration, ms (`LAT` = the stored 4)
+    pub lat: i64,
 }
 
 /// The decoded tape of one window.
@@ -358,6 +362,7 @@ pub fn phase_arrays(
     tk: &[i64],
     rank: &[i16],
     phase: i64,
+    lat: i64,
     arms: &[Arm],
     prof: &mut Prof,
 ) -> PhaseArrays {
@@ -402,7 +407,7 @@ pub fn phase_arrays(
                 .collect(),
         )
     };
-    let s4 = second_arrays(t, p, w0, LAT, ns1);
+    let s4 = second_arrays(t, p, w0, lat, ns1);
     prof.arrays += t_a.elapsed().as_secs_f64();
     PhaseArrays {
         w0,
@@ -471,7 +476,12 @@ pub fn run_phase_ext(
     let t = tw.t.as_slice();
     let p = tw.p.as_slice();
     let arms = arms_of(cfgs, idx);
-    let pa = phase_arrays(tw, d, wend, tk, rank, phase, &arms, prof);
+    // one latency per call: the caller groups the configurations by (phase, lat)
+    let lat = idx
+        .first()
+        .and_then(|&ci| cfgs.get(ci))
+        .map_or(LAT, |c| c.lat);
+    let pa = phase_arrays(tw, d, wend, tk, rank, phase, lat, &arms, prof);
     let (w0, y, c, sg, s4, bb) = (pa.w0, &pa.y, &pa.c, &pa.sg, &pa.s4, &pa.bb);
     let mut fc = FeatCache {
         bb,
@@ -588,7 +598,7 @@ pub fn run_phase_ext(
             t,
             p,
             w0,
-            lat: LAT,
+            lat,
             tick: tw.tick,
             gy: y,
             gc: c,
@@ -721,19 +731,26 @@ pub fn run_coin_ext(
         msgs: (0..cfgs.len()).map(|_| Vec::new()).collect(),
         trace: vec![TraceStats::default(); cfgs.len()],
     };
-    let by_phase: Vec<(i64, Vec<usize>)> = phases
-        .iter()
-        .map(|&ph| {
-            (
+    // the configurations of one phase and one latency share the arrays of the window
+    let mut by_phase: Vec<(i64, Vec<usize>)> = Vec::new();
+    for &ph in phases {
+        let mut lats: Vec<i64> = Vec::new();
+        for c in cfgs.iter().filter(|c| c.phase == ph) {
+            if !lats.contains(&c.lat) {
+                lats.push(c.lat);
+            }
+        }
+        for lat in lats {
+            by_phase.push((
                 ph,
                 cfgs.iter()
                     .enumerate()
-                    .filter(|(_, c)| c.phase == ph)
+                    .filter(|(_, c)| c.phase == ph && c.lat == lat)
                     .map(|(i, _)| i)
                     .collect(),
-            )
-        })
-        .collect();
+            ));
+        }
+    }
     let push_win = |out: &mut CoinOut, ci: usize, w: &Win, o: &WinOut| {
         if let Some(v) = out.wins.get_mut(ci) {
             v.push(WinRow {
@@ -803,7 +820,14 @@ pub fn run_coin_ext(
                         tr.add(&o.trace);
                     }
                 }
+                let lat = cfgs.get(ci).map_or(LAT, |c| c.lat);
                 for f in &o.fills {
+                    // CROSSING: the last print before the order arrives (the first print of the second at `s + lat`, minus one) is already through the level
+                    let arrive = tw.t.partition_point(|&x| x < w0 + f.sec * STEP + lat);
+                    let cross = arrive
+                        .checked_sub(1)
+                        .and_then(|k| tw.p.get(k))
+                        .is_some_and(|&pk| f.sd * (f.level - pk) > 0.5 * tw.tick);
                     if let Some(v) = out.fills.get_mut(ci) {
                         v.push(FillRow {
                             coin: ctx.coin,
@@ -814,6 +838,7 @@ pub fn run_coin_ext(
                             f: *f,
                             natf: natr_at(&ctx.natr, w0, f.sec),
                             cap,
+                            cross,
                         });
                     }
                 }
@@ -880,7 +905,40 @@ pub fn run(
     cut_end: bool,
 ) -> Result<()> {
     run_inner(
-        ctx_dir, out_dir, root, bases, phases, threads, only, caps_csv, month, cut_end, false,
+        ctx_dir,
+        out_dir,
+        root,
+        bases,
+        phases,
+        &[LAT],
+        threads,
+        only,
+        caps_csv,
+        month,
+        cut_end,
+        false,
+    )
+    .map(|_| ())
+}
+
+/// `run` over a list of order delays (ms) in one pass: the tape of a window is decoded once for every (base, phase, lat). The files of the stored delay (`LAT`) keep their names (`fills-r3-ph0.tsv`), the others carry
+/// the delay (`fills-r3-L3-ph0.tsv`, `#meta ... lat=3`); `cross-<tag>.tsv` lists the CROSSING fills of every part.
+#[allow(clippy::too_many_arguments)]
+pub fn run_lats(
+    ctx_dir: &Path,
+    out_dir: &Path,
+    root: &Path,
+    bases: &[Base],
+    phases: &[i64],
+    lats: &[i64],
+    threads: usize,
+    only: &[String],
+    caps_csv: Option<&Path>,
+    month: Month,
+    cut_end: bool,
+) -> Result<()> {
+    run_inner(
+        ctx_dir, out_dir, root, bases, phases, lats, threads, only, caps_csv, month, cut_end, false,
     )
     .map(|_| ())
 }
@@ -900,7 +958,18 @@ pub fn run_traced(
     cut_end: bool,
 ) -> Result<Vec<CfgMsgs>> {
     run_inner(
-        ctx_dir, out_dir, root, bases, phases, threads, only, caps_csv, month, cut_end, true,
+        ctx_dir,
+        out_dir,
+        root,
+        bases,
+        phases,
+        &[LAT],
+        threads,
+        only,
+        caps_csv,
+        month,
+        cut_end,
+        true,
     )
 }
 
@@ -911,6 +980,7 @@ fn run_inner(
     root: &Path,
     bases: &[Base],
     phases: &[i64],
+    lats: &[i64],
     threads: usize,
     only: &[String],
     caps_csv: Option<&Path>,
@@ -925,12 +995,15 @@ fn run_inner(
         None => HashMap::new(),
     };
     let mut cfgs = Vec::new();
-    for &ph in phases {
-        for b in bases {
-            cfgs.push(Config {
-                base: b.clone(),
-                phase: ph,
-            });
+    for &lat in lats {
+        for &ph in phases {
+            for b in bases {
+                cfgs.push(Config {
+                    base: b.clone(),
+                    phase: ph,
+                    lat,
+                });
+            }
         }
     }
     let read_s = t0.elapsed().as_secs_f64();
@@ -1059,8 +1132,14 @@ fn run_inner(
         }
         before_month += fr.iter().filter(|f| f.f.t_in < month.ms0).count();
         let name = base_name(&cfg.base);
+        // the stored delay keeps the old file names; another delay is named in the tag (`r3-L3-ph0`)
+        let ltag = if cfg.lat == LAT {
+            String::new()
+        } else {
+            format!("-L{}", cfg.lat)
+        };
         let tag = format!(
-            "{}-ph{}",
+            "{}{ltag}-ph{}",
             tags.get(ci % bases.len().max(1)).map_or("", String::as_str),
             cfg.phase
         );
@@ -1076,9 +1155,11 @@ fn run_inner(
                 off: OFF,
                 lad: &LAD,
                 base: &name,
+                lat: cfg.lat,
             },
             &fr,
         )?;
+        write_cross(&out_dir.join(format!("cross-{tag}.tsv")), &fr)?;
         write_wins(&out_dir.join(format!("windows-{tag}.tsv")), &wr)?;
         n_rows += fr.len();
     }

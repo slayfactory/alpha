@@ -43,6 +43,7 @@ pub mod capital;
 pub mod coin;
 pub mod io;
 pub mod kernel;
+pub mod latency;
 pub mod month;
 pub mod mtm;
 pub mod num;
