@@ -1,0 +1,24 @@
+# TK-1125 flat with spikes run (PS-1431, SPEC v3) 2026-12-19T17:07:37Z
+binary: a9957e2d206d809286195f4cd6904568  /data/tk1125/flat-spikes/bin/alpha-wickfit
+g42 files: 91; listing md5 (name, size, mtime): fe80ea3100445ed6201cff1471757390
+k42 files: 91
+base fills A: 7071fd7603c0e05008ab733a472796ab79fbf8478a001b78ee93e128eb246b8d  /data/tk1125/wickwalk/in/fills-r3-ph0.tsv
+base fills B: 63ec99362490c1796b731ab41138a3151b4900ec92e1b1d252f36aa7afa4083d  /data/tk1125/r7-month-b/run/entries/fills-r3-ph0.tsv
+source-fail list: 25 lines, md5 530549ebf5f7ec989aefd9791350857a
+WALL gate main A rc=0 6.2 s
+WALL gate main B rc=0 5.4 s
+WALL fsrun main rc=0 2.6 s
+fsrun A: 1359 lots, 759 positions, net 2531.79 $, one-fill losers 95 at -666.71 $
+fsrun B: 1108 lots, 633 positions, net 1602.55 $, one-fill losers 104 at -530.82 $
+fsrun: wall 2.62 s
+e1 main A: E1 causality: 66 gate minutes re-evaluated on a store cut at the minute, feature values that differ 0 (expected 0); thresholds from a store cut at the month start: coin-features that differ 0 (expected 0)
+e1 main B: E1 causality: 64 gate minutes re-evaluated on a store cut at the minute, feature values that differ 0 (expected 0); thresholds from a store cut at the month start: coin-features that differ 0 (expected 0)
+WALL gate sens A rc=0 5.7 s
+WALL gate sens B rc=0 5.5 s
+WALL fsrun sens rc=0 3.2 s
+fsrun A: 1359 lots, 759 positions, net 2531.79 $, one-fill losers 95 at -666.71 $
+fsrun B: 1108 lots, 633 positions, net 1602.55 $, one-fill losers 104 at -530.82 $
+fsrun: wall 3.18 s
+e1 sens A: E1 causality: 66 gate minutes re-evaluated on a store cut at the minute, feature values that differ 0 (expected 0); thresholds from a store cut at the month start: coin-features that differ 0 (expected 0)
+e1 sens B: E1 causality: 64 gate minutes re-evaluated on a store cut at the minute, feature values that differ 0 (expected 0); thresholds from a store cut at the month start: coin-features that differ 0 (expected 0)
+rc_sum=0

@@ -20,6 +20,7 @@ use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use crate::wickwalk::run::LAT;
 use anyhow::{anyhow, bail, Context, Result};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
@@ -68,6 +69,8 @@ struct Part {
     sd: Vec<f64>,
     natf: Vec<f64>,
     base: String,
+    /// sha256 of the fills file as read (written next to the verdict files; `fsrun` compares it, critic N2)
+    sha: String,
 }
 
 /// One packed verdict: bits 0-1 verdict (0 keep, 1 refuse, 2 unknown), bits 2-3 sign (0 none, 1 up, 2 down), bit 4 edge (the gate time within `edge_ms` after a minute boundary), bit 5 flip (an edge fill whose refused status differs from the previous minute's).
@@ -143,6 +146,15 @@ fn pf(s: &str, what: &str) -> Result<f64> {
         .with_context(|| format!("float {what}: {s:?}"))
 }
 
+/// The sha256 of a file, lower-case hex (the identity of the base fills file a gate read).
+pub fn file_sha256(path: &Path) -> Result<String> {
+    let bytes = fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    Ok(Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
 fn read_part(label: &str, path: &Path) -> Result<Part> {
     let fills = read_fills(path)?;
     let (is, ic, it, isd, inf) = (
@@ -182,6 +194,7 @@ fn read_part(label: &str, path: &Path) -> Result<Part> {
         sd,
         natf,
         base,
+        sha: file_sha256(path)?,
     })
 }
 
@@ -358,11 +371,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         else {
             return pack(Tri::U, 0, false);
         };
-        if price_unknown && !cell.plan().feats().iter().any(|f| f.is_kalman()) {
-            return pack(Tri::U, 0, false);
-        }
-        let x = |f: Option<Feat>| f.map_or(f64::NAN, |f| feat_g(&core, f, r));
-        let (a1, a2, a3, a4) = (x(p.f1), x(p.f2), x(p.f3), feat_g(&core, p.sg, r));
+        // a coin of the source-fail list: every PRICE feature is unknown, the Kalman ones are read (a cell that mixes them, «flat with spikes», keeps its centre and loses its spikes)
+        let x = |f: Option<Feat>| {
+            f.filter(|f| !price_unknown || f.is_kalman())
+                .map_or(f64::NAN, |f| feat_g(&core, f, r))
+        };
+        let a4 = if price_unknown && !p.sg.is_kalman() {
+            f64::NAN
+        } else {
+            feat_g(&core, p.sg, r)
+        };
+        let (a1, a2, a3) = (x(p.f1), x(p.f2), x(p.f3));
         let res = Res {
             f1: &[a1],
             f2: &[a2],
@@ -989,6 +1008,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
     for (pi, p) in parts.iter().enumerate() {
         let dir = o.out.join(&p.label);
         fs::create_dir_all(&dir)?;
+        fs::write(dir.join("fills.sha256"), format!("{}\n", p.sha))?;
         let lines: Vec<String> = p
             .fills
             .rows
@@ -1098,6 +1118,21 @@ pub fn run(o: &Opts) -> Result<Summary> {
             }
             fs::write(dir.join(format!("gate-{}{suffix}.csv", cell.name)), csv)?;
             if mode == Mode::Gate {
+                // the per-fill verdict in the order of the part's fills file (critic F6): `K` kept (known), `R` refused, `U` unknown (kept)
+                let vtxt: String = vv
+                    .iter()
+                    .map(|&b| {
+                        if refused(b) {
+                            'R'
+                        } else if unknown(b) {
+                            'U'
+                        } else {
+                            'K'
+                        }
+                    })
+                    .chain(std::iter::once('\n'))
+                    .collect();
+                fs::write(dir.join(format!("verdict-{}.txt", cell.name)), vtxt)?;
                 let mut b: Vec<f64> = Vec::new();
                 if let Some(v) = blocks.get(pi).and_then(|v| v.get(c)) {
                     for (sym, a, l) in v {

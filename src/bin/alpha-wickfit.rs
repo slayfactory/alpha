@@ -8,9 +8,10 @@
 //! The code and its Python originals: `src/wickfit/mod.rs`.
 
 use alpha::wickfit::io::rewrite_natf;
-use alpha::wickfit::regime::{cells_tsv, grid, grid_v6, parse_cells};
+use alpha::wickfit::regime::{cells_tsv, grid, grid_fs, grid_v6, parse_cells};
 use alpha::wickfit::regime_run::instants_of_fills;
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
+use alpha::wickfit::regimefs::{run as fs_run, MonthIn as FsMonth, Opts as FsOpts};
 use alpha::wickfit::regimek::{build_store, day_range, syms_of_fills, StoreOpts};
 use alpha::wickfit::regimesource::{read_fail_list, run as source_run, SrcOpts};
 use alpha::wickfit::regimetwins::{parse_part, run as twins_run, Opts as TwinOpts};
@@ -84,7 +85,7 @@ enum Cmd {
         r3b: Vec<String>,
         #[arg(long)]
         m42: Option<PathBuf>,
-        /// the built-in grid: `v5` (94 cells, spec v5) or `v6` (87 cells, spec v8); ignored with `--cells`
+        /// the built-in grid: `v5` (94 cells, spec v5), `v6` (87 cells, spec v8) or `fs` (20 cells, «flat with spikes»); ignored with `--cells`
         #[arg(long, default_value = "v5")]
         grid: String,
         /// the Kalman store (`kstore`), needed by the cells K1, K2 of the v6 grid
@@ -109,6 +110,23 @@ enum Cmd {
         /// the gate reads the regime at the decision second (`w0 + sec x 1000`) instead of at the print (spec § 9 E5); `e5.csv` counts both readings in every run
         #[arg(long, default_value_t = false)]
         dec: bool,
+    },
+    /// «flat with spikes» (TK-1125, SPEC v2): the lot-level reading of the per-fill gate verdicts of the months A and B against the stored one-position lots (`cells-<month>.csv`, `labels.csv`)
+    Fsrun {
+        /// `LABEL:PART:BASE_FILLS.tsv:LOTS.tsv:EPISODES.tsv:GATE_DIR`, twice: the months `A` then `B` (the part label is the directory under the gate dir)
+        #[arg(long = "month")]
+        months: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+        /// the size multiple of the first-order size-up
+        #[arg(long, default_value_t = 2.0)]
+        m: f64,
+        /// Monte-Carlo draws per null (a check of the exact z)
+        #[arg(long, default_value_t = 20_000)]
+        draws: usize,
+        /// `source-fail.txt` (the coins are only tagged in the counts)
+        #[arg(long)]
+        source_fail: Option<PathBuf>,
     },
     /// E8b of spec v8: the twins of the v5 cells (the Jaccard of the refused sets, pooled over the parts of a month)
     Twins {
@@ -275,7 +293,8 @@ fn main() -> Result<()> {
                 None => match grid_set.as_str() {
                     "v5" => grid(),
                     "v6" => grid_v6(),
-                    g => anyhow::bail!("--grid {g:?}: v5 or v6"),
+                    "fs" => grid_fs(),
+                    g => anyhow::bail!("--grid {g:?}: v5, v6 or fs"),
                 },
             };
             if print_cells {
@@ -378,6 +397,51 @@ fn main() -> Result<()> {
                 built.iter().map(|c| c.stats.ticks).sum::<usize>(),
                 t0.elapsed().as_secs_f64()
             );
+        }
+        Cmd::Fsrun {
+            months,
+            out,
+            m,
+            draws,
+            source_fail,
+        } => {
+            let months = months
+                .iter()
+                .map(|s| {
+                    let f: Vec<&str> = s.split(':').collect();
+                    match f.as_slice() {
+                        [label, part, base, lots, eps, gate] => Ok(FsMonth {
+                            label: (*label).to_string(),
+                            part: (*part).to_string(),
+                            base: PathBuf::from(base),
+                            lots: PathBuf::from(lots),
+                            episodes: Some(PathBuf::from(eps)),
+                            gate: PathBuf::from(gate),
+                        }),
+                        _ => Err(anyhow::anyhow!(
+                            "--month LABEL:PART:BASE:LOTS:EPISODES:GATE, got {s:?}"
+                        )),
+                    }
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let o = FsOpts {
+                months,
+                out,
+                m,
+                draws,
+                source_fail: match &source_fail {
+                    Some(f) => read_fail_list(f)?,
+                    None => Default::default(),
+                },
+            };
+            let s = fs_run(&o)?;
+            for (mo, t) in &s.totals {
+                println!(
+                    "fsrun {mo}: {} lots, {} positions, net {:.2} $, one-fill losers {} at {:.2} $",
+                    t.lots, t.positions, t.usd, t.losers_n, t.losers_usd
+                );
+            }
+            println!("fsrun: wall {:.2} s", s.wall_s);
         }
         Cmd::Twins {
             parts,

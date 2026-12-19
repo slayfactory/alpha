@@ -1,0 +1,27 @@
+month,flag,form,fills,fills_flagged,fills_unflagged,fills_unclear,positions,pos_all_flagged,pos_some_flagged,pos_none_flagged,pos_unclear,coins_with_flagged,coins_unclear
+A,FC-w15-q30-s1,centre flat + spikes,1359,19,1291,49,759,14,1,723,21,13,5
+A,FC-w15-q30-s3,centre flat + spikes,1359,0,1340,19,759,0,0,752,7,0,5
+A,FC-w15-q50-s1,centre flat + spikes,1359,51,1245,63,759,24,4,703,28,21,5
+A,FC-w15-q50-s3,centre flat + spikes,1359,5,1328,26,759,0,1,749,9,1,5
+A,FC-w30-q30-s1,centre flat + spikes,1359,38,1284,37,759,21,2,718,18,19,5
+A,FC-w30-q30-s3,centre flat + spikes,1359,0,1341,18,759,0,0,752,7,0,5
+A,FC-w30-q50-s1,centre flat + spikes,1359,74,1220,65,759,36,6,689,28,26,5
+A,FC-w30-q50-s3,centre flat + spikes,1359,0,1333,26,759,0,0,750,9,0,5
+A,PF-w15-q50-s1,price flat + spikes (C8),1359,14,1316,29,759,6,6,735,12,10,5
+A,PF-w15-q50-s3,price flat + spikes (C8),1359,2,1330,27,759,0,2,747,10,2,5
+A,PF-w30-q50-s1,price flat + spikes (C8),1359,17,1303,39,759,14,2,726,17,12,5
+A,PF-w30-q50-s3,price flat + spikes (C8),1359,3,1329,27,759,2,0,747,10,2,5
+A,QF-w15-q50-s1,quiet + spikes (C8q),1359,60,1245,54,759,30,6,698,25,23,5
+A,QF-w15-q50-s3,quiet + spikes (C8q),1359,2,1331,26,759,1,1,748,9,2,5
+A,QF-w30-q50-s1,quiet + spikes (C8q),1359,81,1218,60,759,39,8,684,28,27,5
+A,QF-w30-q50-s3,quiet + spikes (C8q),1359,6,1327,26,759,3,2,745,9,4,5
+A,ref-flat-w15-q30,reference: centre flat only,1359,331,1021,7,759,186,7,560,6,34,2
+A,ref-flat-w15-q50,reference: centre flat only,1359,569,782,8,759,302,8,442,7,40,2
+A,ref-flat-w30-q30,reference: centre flat only,1359,395,959,5,759,217,10,527,5,42,2
+A,ref-flat-w30-q50,reference: centre flat only,1359,636,716,7,759,346,9,397,7,44,2
+A,ref-spike-w15-s1,reference: spikes only (flat test true),1359,256,955,148,759,136,13,538,72,40,5
+A,ref-spike-w15-s3,reference: spikes only (flat test true),1359,43,1267,49,759,24,3,712,20,13,5
+A,ref-spike-w30-s1,reference: spikes only (flat test true),1359,268,939,152,759,144,13,527,75,40,5
+A,ref-spike-w30-s3,reference: spikes only (flat test true),1359,52,1252,55,759,30,3,702,24,14,5
+A,ref-flattrue-w15,reference: the flat test of the spikes-only cell (s0),1359,984,0,375,759,572,0,0,187,49,5
+A,ref-flattrue-w30,reference: the flat test of the spikes-only cell (s0),1359,984,0,375,759,572,0,0,187,49,5
