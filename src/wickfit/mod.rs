@@ -25,6 +25,7 @@ pub mod levers;
 pub mod natr;
 pub mod regime;
 pub mod regime_run;
+pub mod regimeg;
 pub mod regimek;
 pub mod sweep;
 pub mod watch;
@@ -34,6 +35,8 @@ pub mod watch;
 mod ref_data;
 #[cfg(test)]
 mod regime_tests;
+#[cfg(test)]
+mod regimeg_tests;
 #[cfg(test)]
 mod regimek_tests;
 #[cfg(test)]

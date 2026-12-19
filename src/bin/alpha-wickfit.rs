@@ -8,6 +8,7 @@
 
 use alpha::wickfit::io::rewrite_natf;
 use alpha::wickfit::regime::{cells_tsv, grid, grid_v6, parse_cells};
+use alpha::wickfit::regime_run::instants_of_fills;
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
 use alpha::wickfit::regimek::{build_store, day_range, syms_of_fills, StoreOpts};
 use alpha::wickfit::sweep::{rank_tables, sweep};
@@ -86,6 +87,9 @@ enum Cmd {
         /// the Kalman store (`kstore`), needed by the cells K1, K2 of the v6 grid
         #[arg(long)]
         k42: Option<PathBuf>,
+        /// the tick gate (spec v7 § 3a): the directory of `<SYM>.g42` (`kstore --from-fills` writes them next to the `.k42` files); the verdict of a fill reads the prints up to its gate instant, not the last completed minute
+        #[arg(long)]
+        g42: Option<PathBuf>,
         /// `YYYY-MM-DD:YYYY-MM-DD`, both days inclusive (the month of the fills files)
         #[arg(long)]
         month: Option<String>,
@@ -205,6 +209,7 @@ fn main() -> Result<()> {
             m42,
             grid: grid_set,
             k42,
+            g42,
             month,
             out,
             threads,
@@ -247,6 +252,7 @@ fn main() -> Result<()> {
                 r3b,
                 m42: m42.unwrap_or_else(|| PathBuf::from(M42_ROOT)),
                 k42,
+                g42,
                 month,
                 out,
                 threads,
@@ -281,20 +287,34 @@ fn main() -> Result<()> {
             if list.is_empty() {
                 list = coins(&root, &[])?;
             }
+            // the gate instants of the fills (spec v7 § 3a): `<SYM>.g42` is written for the coins that have fills
+            let instants = if from_fills.is_empty() {
+                std::collections::BTreeMap::new()
+            } else {
+                instants_of_fills(&from_fills)?
+            };
             let t0 = std::time::Instant::now();
             let built = build_store(&StoreOpts {
                 root,
                 out: out.clone(),
                 syms: list,
+                instants,
                 d_first,
                 d_last,
                 threads,
             })?;
-            let mut lines = String::from("sym\tchunks\tunknown_chunks\tticks\twall_s\n");
+            let mut lines =
+                String::from("sym\tchunks\tunknown_chunks\tticks\tg_instants\tg_records\twall_s\n");
             for c in &built {
                 lines.push_str(&format!(
-                    "{}\t{}\t{}\t{}\t{:.2}\n",
-                    c.sym, c.stats.chunks, c.stats.chunks_unknown, c.stats.ticks, c.wall_s
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\n",
+                    c.sym,
+                    c.stats.chunks,
+                    c.stats.chunks_unknown,
+                    c.stats.ticks,
+                    c.asked,
+                    c.recs,
+                    c.wall_s
                 ));
             }
             fs::write(out.join("kstore.tsv"), lines)?;

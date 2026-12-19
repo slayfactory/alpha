@@ -13,13 +13,14 @@ use super::regime::{
     cells_tsv, ext_hours, sorted_finite, spearman, threshold, tie_at, verdict, Cell, Core, Feat,
     Kind, Res, Tri, CONSTS,
 };
+use super::regimeg::{feat_g, g_supported, read_g42, GRec};
 use super::regimek::{read_k42, KMin};
 use super::{DM, STEP, T0_MS};
 use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use crate::wickwalk::run::LAT;
 use anyhow::{anyhow, bail, Context, Result};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,6 +43,9 @@ pub struct Opts {
     pub m42: PathBuf,
     /// the Kalman store of spec v6 (`<SYM>.k42`, `alpha-wickfit kstore`); needed by the cells that read the centre (K1, K2)
     pub k42: Option<PathBuf>,
+    /// the gate-instant records of spec v7 § 3a (`<SYM>.g42`, `alpha-wickfit kstore --from-fills`): the verdict of a fill reads the TICKS up to its gate instant `t_in - LAT` (and the decision second), not the last completed
+    /// minute bar; the thresholds stay the quantiles of the bar-based features over the fit minutes
+    pub g42: Option<PathBuf>,
     pub month: Month,
     pub out: PathBuf,
     pub threads: usize,
@@ -118,6 +122,8 @@ struct CoinOut {
     e7: Vec<[usize; 4]>,
     /// the cells read the Kalman store and the coin has no file
     k_missing: bool,
+    /// the gate reads the tick records and the coin has no `g42` file
+    g_missing: bool,
     wall: f64,
 }
 
@@ -171,6 +177,22 @@ fn read_part(label: &str, path: &Path) -> Result<Part> {
         natf,
         base,
     })
+}
+
+/// The gate instants of the fills files per coin (spec v7 § 3a): the print's `t_in - LAT` and the decision second of every fill, sorted and distinct.
+pub fn instants_of_fills(files: &[PathBuf]) -> Result<BTreeMap<String, Vec<i64>>> {
+    let mut m: BTreeMap<String, BTreeSet<i64>> = BTreeMap::new();
+    for f in files {
+        let p = read_part("-", f)?;
+        for ((s, &t), &d) in p.sym.iter().zip(&p.t_in).zip(&p.dec_t) {
+            let e = m.entry(s.clone()).or_default();
+            e.insert(t - LAT);
+            e.insert(d);
+        }
+    }
+    Ok(m.into_iter()
+        .map(|(k, v)| (k, v.into_iter().collect()))
+        .collect())
 }
 
 /// The gate position `i = m + DM` of a print and the edge flag.
@@ -228,6 +250,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         e5: vec![[0; 4]; nparts * ncell],
         e7: e7_unknown(&cells, rows, nparts),
         k_missing: false,
+        g_missing: false,
         wall: t0.elapsed().as_secs_f64(),
     };
     let path = sh.o.m42.join(format!("{sym}.m42"));
@@ -249,6 +272,12 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         _ => None,
     };
     let k_missing = need_k && kd.is_none();
+    let tick = sh.o.g42.is_some();
+    let gst = match &sh.o.g42 {
+        Some(dir) => read_g42(&dir.join(format!("{sym}.g42")))?,
+        None => None,
+    };
+    let g_missing = tick && gst.is_none();
     let kmin: Option<KMin> = kd.as_ref().map(KMin::new);
     let core = match &kmin {
         Some(k) => Core::new(&buf.c, &buf.h, &buf.l, &sh.ext).with_kmin(k.clone()),
@@ -281,6 +310,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
     let mut states: Vec<Vec<u8>> = Vec::with_capacity(ncell);
     let mut nothr = Vec::with_capacity(ncell);
     let mut ties = Vec::with_capacity(ncell);
+    let mut cell_thr: Vec<(Option<f64>, Option<f64>)> = Vec::with_capacity(ncell);
     for (cell, p) in cells.iter().zip(&plans) {
         let sv =
             |f: Option<Feat>| -> &Vec<f64> { f.and_then(|f| series.get(&f)).unwrap_or(&empty) };
@@ -294,6 +324,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             off: fit_lo,
         };
         nothr.push((p.t1.is_some() && res.t1.is_none()) || (p.t2.is_some() && res.t2.is_none()));
+        cell_thr.push((res.t1, res.t2));
         ties.push(match (tie_of(p.t1), tie_of(p.t2)) {
             (Some(a), Some(b)) => Some((a.0.max(b.0), a.1 || b.1)),
             (a, b) => a.or(b),
@@ -310,6 +341,28 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
     // the fills: the primary reading (the print, or the decision second with `--dec`) fills `verd`; E5 counts both readings
     let mut verd = vec![pack(Tri::U, 0, false); rows.len() * ncell];
     let mut gpos: Vec<Option<usize>> = Vec::with_capacity(rows.len());
+    // tick gate (spec v7 § 3a): the record of the selected reading of every fill
+    let mut sel_recs: Vec<Option<&GRec>> = Vec::with_capacity(rows.len());
+    let gbyte = |c: usize, rec: Option<&GRec>| -> u8 {
+        let (Some(r), Some(cell), Some(p), Some(&(t1, t2))) =
+            (rec, cells.get(c), plans.get(c), cell_thr.get(c))
+        else {
+            return pack(Tri::U, 0, false);
+        };
+        let x = |f: Option<Feat>| f.map_or(f64::NAN, |f| feat_g(&core, f, r));
+        let (a1, a2, a3, a4) = (x(p.f1), x(p.f2), x(p.f3), feat_g(&core, p.sg, r));
+        let res = Res {
+            f1: &[a1],
+            f2: &[a2],
+            f3: &[a3],
+            sg: &[a4],
+            t1,
+            t2,
+            off: 0,
+        };
+        let (t, s) = verdict(cell, &res, 0);
+        pack(t, s, false)
+    };
     let mut e5 = vec![[0usize; 4]; nparts * ncell];
     let in_range = |i: i64| {
         usize::try_from(i)
@@ -324,14 +377,22 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         let (id, edd) = gate_pos_at(dec_t);
         let (ixp, ixd) = (in_range(ip), in_range(id));
         let (ix, ed) = if sh.o.dec { (ixd, edd) } else { (ixp, edp) };
+        let rec_p = gst.as_ref().and_then(|g| g.get(t_in - LAT));
+        let rec_d = gst.as_ref().and_then(|g| g.get(dec_t));
+        let rec_sel = if sh.o.dec { rec_d } else { rec_p };
         gpos.push(ix);
+        sel_recs.push(rec_sel);
         for (c, st) in states.iter().enumerate() {
             let byte_at = |x: Option<usize>| {
                 x.and_then(|i| st.get(i - pos_lo))
                     .copied()
                     .unwrap_or(pack(Tri::U, 0, false))
             };
-            let (rp, rd) = (refused(byte_at(ixp)), refused(byte_at(ixd)));
+            let (rp, rd) = if tick {
+                (refused(gbyte(c, rec_p)), refused(gbyte(c, rec_d)))
+            } else {
+                (refused(byte_at(ixp)), refused(byte_at(ixd)))
+            };
             if let Some(e) = e5.get_mut(pi * ncell + c) {
                 e[0] += usize::from(rp);
                 e[1] += usize::from(rd);
@@ -339,7 +400,14 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
                 e[3] += usize::from(rd && !rp);
             }
         }
-        if let Some(i) = ix {
+        if tick {
+            // no minute lag, so no edge and no flip: the gate reads the prints up to the instant
+            for c in 0..ncell {
+                if let Some(slot) = verd.get_mut(k * ncell + c) {
+                    *slot = gbyte(c, rec_sel);
+                }
+            }
+        } else if let Some(i) = ix {
             for (c, st) in states.iter().enumerate() {
                 let b = st
                     .get(i - pos_lo)
@@ -373,13 +441,20 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
             continue;
         };
         for (k, &(pi, _)) in rows.iter().enumerate() {
-            let x = gpos
-                .get(k)
-                .copied()
-                .flatten()
-                .and_then(|i| sv.get(i - fit_lo))
-                .copied()
-                .unwrap_or(f64::NAN);
+            let x = if tick {
+                sel_recs
+                    .get(k)
+                    .copied()
+                    .flatten()
+                    .map_or(f64::NAN, |r| feat_g(&core, Feat::S(cell.w), r))
+            } else {
+                gpos.get(k)
+                    .copied()
+                    .flatten()
+                    .and_then(|i| sv.get(i - fit_lo))
+                    .copied()
+                    .unwrap_or(f64::NAN)
+            };
             if let Some(e) = e7.get_mut(pi * ncell + c) {
                 e[0] += 1;
                 if !x.is_finite() {
@@ -398,10 +473,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         let mut v = vec![f64::NAN; rows.len() * ncell];
         for (k, ix) in gpos.iter().enumerate() {
             for (c, cell) in cells.iter().enumerate() {
-                let x = ix
-                    .and_then(|i| series.get(&Feat::V(cell.w)).and_then(|s| s.get(i - fit_lo)))
-                    .copied()
-                    .unwrap_or(f64::NAN);
+                let x = if tick {
+                    sel_recs
+                        .get(k)
+                        .copied()
+                        .flatten()
+                        .map_or(f64::NAN, |r| feat_g(&core, Feat::V(cell.w), r))
+                } else {
+                    ix.and_then(|i| series.get(&Feat::V(cell.w)).and_then(|s| s.get(i - fit_lo)))
+                        .copied()
+                        .unwrap_or(f64::NAN)
+                };
                 if let Some(slot) = v.get_mut(k * ncell + c) {
                     *slot = x;
                 }
@@ -423,15 +505,25 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         for (pi, mut v) in by_part {
             v.sort_unstable();
             v.dedup();
+            // tick gate: a regime minute is a minute that holds a refused fill (the bar-based states are not the verdicts)
+            let held: HashSet<usize> = if tick {
+                v.iter().copied().collect()
+            } else {
+                HashSet::new()
+            };
             let mut end = 0usize;
             for i in v {
                 if i < end {
                     continue;
                 }
                 let is_ref = |j: usize| {
-                    j.checked_sub(pos_lo)
-                        .and_then(|x| st.get(x))
-                        .is_some_and(|&b| refused(b))
+                    if tick {
+                        held.contains(&j)
+                    } else {
+                        j.checked_sub(pos_lo)
+                            .and_then(|x| st.get(x))
+                            .is_some_and(|&b| refused(b))
+                    }
                 };
                 let mut a = i;
                 while a > pos_lo && is_ref(a - 1) {
@@ -528,6 +620,7 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         e5,
         e7,
         k_missing,
+        g_missing,
         wall: t0.elapsed().as_secs_f64(),
     })
 }
@@ -573,6 +666,8 @@ pub struct Summary {
     pub e1_thr_differ: usize,
     /// coins whose cells read the Kalman store and that have no `k42` file (their K features are unknown)
     pub k_missing: usize,
+    /// coins whose fills read the tick records and that have no `g42` file (all their verdicts are unknown)
+    pub g_missing: usize,
 }
 
 fn write_f64s(path: &Path, v: &[f64]) -> Result<()> {
@@ -669,6 +764,14 @@ pub fn run(o: &Opts) -> Result<Summary> {
             .any(|c| c.plan().feats().iter().any(|f| f.is_kalman()))
     {
         bail!("a selected cell reads the Kalman centre (K1, K2): give --k42 DIR (`alpha-wickfit kstore` writes it)");
+    }
+    if o.g42.is_some()
+        && sel
+            .iter()
+            .filter_map(|&c| o.cells.get(c))
+            .any(|c| c.plan().feats().iter().any(|f| !g_supported(*f)))
+    {
+        bail!("--g42: a selected cell reads a feature that has no tick record (only the price windows up to 30 min and the Kalman measures do)");
     }
     let parts: Vec<Part> = o
         .parts
@@ -823,6 +926,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
         sm.e1_differ += co.e1_differ;
         sm.e1_thr_differ += co.e1_thr_differ;
         sm.k_missing += usize::from(co.k_missing);
+        sm.g_missing += usize::from(co.g_missing);
         sm.coin_s += co.wall;
     }
     sm.fills = parts.iter().map(|p| p.sym.len()).sum();
@@ -1239,6 +1343,12 @@ fn write_month_files(
         w.push_str(&format!(
             "coins without a k42 file (their K features are unknown): {}\n",
             sm.k_missing
+        ));
+    }
+    if o.g42.is_some() {
+        w.push_str(&format!(
+            "tick gate (g42): the verdict reads the prints up to t_in - LAT; coins without a g42 file (all their verdicts unknown): {}\n",
+            sm.g_missing
         ));
     }
     fs::write(o.out.join("wall.txt"), w)?;

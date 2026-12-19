@@ -14,7 +14,7 @@
 
 use super::bars::{bad_into, natr_one, prefix_sums, true_range};
 use super::regimek::KMin;
-use super::{DM, LOOK, NH};
+use super::{DM, LOOK, NH, T0_MS};
 use crate::wickwalk::num::{f32_from_f64, f64_from_usize};
 use std::collections::{HashMap, VecDeque};
 
@@ -851,6 +851,12 @@ impl Core {
         }
     }
 
+    /// The NATR of the 180 completed minute bars before the minute that holds `t_ms` (the scale of a window that starts at `t_ms`, spec v7 § 3a); `NaN` outside the stored window.
+    pub fn natr_at_ms(&self, t_ms: i64) -> f64 {
+        let m = (t_ms - T0_MS).div_euclid(60_000) + i64::try_from(DM).unwrap_or(0);
+        usize::try_from(m).map_or(f64::NAN, |i| gf(&self.natr, i))
+    }
+
     /// The Kalman store of the coin (spec-v6 § 3): without it every K feature is unknown.
     pub fn with_kmin(mut self, k: KMin) -> Core {
         self.kmin = Some(k);
@@ -1060,7 +1066,7 @@ impl Core {
     }
 }
 
-fn median_of_sorted(v: &[f64]) -> f64 {
+pub(super) fn median_of_sorted(v: &[f64]) -> f64 {
     let n = v.len();
     if n == 0 {
         return f64::NAN;

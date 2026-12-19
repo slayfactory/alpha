@@ -13,6 +13,7 @@
 
 use super::levers::px;
 use super::regime::CONSTS;
+use super::regimeg::{chunk_recs, write_g42, GRec};
 use super::{DAY0, DAY1, DM, NPOS};
 use crate::wickentry::filter::grid_filter;
 use crate::wickwalk::month::Month;
@@ -112,15 +113,22 @@ pub struct BuildStats {
     pub ticks: usize,
 }
 
-/// The bars of the days `d_first ..= d_last` (epoch days inside the tape's window) of one coin, in chunks of [`CONSTS.k_chunk_days`] days with [`CONSTS.k_warm_days`] days of warm-up in front. A chunk with a day
-/// missing in its span is unknown (its bars are [`Bar::UNKNOWN`]); a warm-up day the tape lacks only shortens the warm-up.
-pub fn build_coin(tape: &mut CoinTape, d_first: i64, d_last: i64) -> Result<(KData, BuildStats)> {
+/// The bars of the days `d_first ..= d_last` (epoch days inside the tape's window) of one coin, in chunks of [`CONSTS.k_chunk_days`] days with [`CONSTS.k_warm_days`] days of warm-up in front, and the gate-instant
+/// records (`regimeg`, spec v7 § 3a) of the instants `instants` (ms) that fall in the days of a known chunk; an instant in an unknown chunk, or outside the days, has no record. A chunk with a day missing in its span
+/// is unknown (its bars are [`Bar::UNKNOWN`]); a warm-up day the tape lacks only shortens the warm-up.
+pub fn build_coin(
+    tape: &mut CoinTape,
+    d_first: i64,
+    d_last: i64,
+    instants: &[i64],
+) -> Result<(KData, Vec<GRec>, BuildStats)> {
     if d_first < DAY0 || d_last > DAY1 || d_last < d_first {
         bail!("days {d_first} .. {d_last} are outside the tape window {DAY0} .. {DAY1}");
     }
     let ndays = usize::try_from(d_last - d_first + 1)?;
     let mut bars: Vec<Bar> = Vec::with_capacity(ndays * DAY_MIN);
     let mut st = BuildStats::default();
+    let mut recs: Vec<GRec> = Vec::new();
     let mut ds = d_first;
     while ds <= d_last {
         let de = (ds + CONSTS.k_chunk_days - 1).min(d_last);
@@ -133,7 +141,17 @@ pub fn build_coin(tape: &mut CoinTape, d_first: i64, d_last: i64) -> Result<(KDa
             st.ticks += sl.t.len();
             let p: Vec<f64> = sl.pe8.iter().map(|&x| px(x)).collect();
             let ns = usize::try_from((end - w0) / 1000)?;
-            bars.extend(chunk_bars(&sl.t, &p, w0, ns, ds * DAY_MS, nb));
+            let (y, c, sg) = grid_filter(&sl.t, &p, w0, ns);
+            let s0 = usize::try_from((ds * DAY_MS - w0) / 1000)?;
+            bars.extend(aggregate(&y, &c, &sg, s0, nb));
+            let here: Vec<i64> = instants
+                .iter()
+                .copied()
+                .filter(|&g| g >= ds * DAY_MS && g < end)
+                .collect();
+            if !here.is_empty() {
+                recs.extend(chunk_recs(&sl.t, &p, w0, &y, &c, &sg, &here));
+            }
         } else {
             st.chunks_unknown += 1;
             bars.extend(std::iter::repeat_n(Bar::UNKNOWN, nb));
@@ -141,7 +159,7 @@ pub fn build_coin(tape: &mut CoinTape, d_first: i64, d_last: i64) -> Result<(KDa
         ds = de + 1;
     }
     let p_lo = DM + usize::try_from(d_first - DAY0)? * DAY_MIN;
-    Ok((KData { p_lo, bars }, st))
+    Ok((KData { p_lo, bars }, recs, st))
 }
 
 fn put_u32(b: &mut Vec<u8>, v: usize) -> Result<()> {
@@ -335,6 +353,8 @@ pub struct StoreOpts {
     /// where `<SYM>.k42` is written
     pub out: PathBuf,
     pub syms: Vec<String>,
+    /// the gate instants (ms) per coin from the fills files (spec v7 § 3a); a coin listed here also gets `<SYM>.g42`
+    pub instants: std::collections::BTreeMap<String, Vec<i64>>,
     pub d_first: i64,
     pub d_last: i64,
     pub threads: usize,
@@ -345,6 +365,10 @@ pub struct StoreOpts {
 pub struct CoinBuilt {
     pub sym: String,
     pub stats: BuildStats,
+    /// gate-instant records written to `<SYM>.g42` (0 when the coin has no instants)
+    pub recs: usize,
+    /// instants asked for
+    pub asked: usize,
     pub wall_s: f64,
 }
 
@@ -364,11 +388,17 @@ pub fn build_store(o: &StoreOpts) -> Result<Vec<CoinBuilt>> {
                 let t0 = Instant::now();
                 let r = (|| -> Result<CoinBuilt> {
                     let mut tape = CoinTape::new(&o.root, sym);
-                    let (d, stats) = build_coin(&mut tape, o.d_first, o.d_last)?;
+                    let ins: &[i64] = o.instants.get(sym).map_or(&[], Vec::as_slice);
+                    let (d, recs, stats) = build_coin(&mut tape, o.d_first, o.d_last, ins)?;
                     write_k42(&o.out.join(format!("{sym}.k42")), &d)?;
+                    if !ins.is_empty() {
+                        write_g42(&o.out.join(format!("{sym}.g42")), &recs)?;
+                    }
                     Ok(CoinBuilt {
                         sym: sym.clone(),
                         stats,
+                        recs: recs.len(),
+                        asked: ins.len(),
                         wall_s: t0.elapsed().as_secs_f64(),
                     })
                 })();
