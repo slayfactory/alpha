@@ -350,3 +350,29 @@ fn the_t1_cell_mark_parses_with_its_margin() {
     assert!(cells[1].onepos && cells[1].t1_floor == Some(5.0));
     let _ = std::fs::remove_file(ok);
 }
+
+#[test]
+fn c4_the_t1_floor_is_read_from_the_covered_lots_an_add_moves_it_only_lat_later() {
+    // 100.0 for 100 prints, then 100.04; the centre sits at 99.0, far under both entries
+    let t: Vec<i64> = (0..300).map(|i| 1_790_000_000_000 + i * 100).collect();
+    let p: Vec<f64> = (0..300)
+        .map(|i| if i < 100 { 100.0 } else { 100.04 })
+        .collect();
+    let gcx = vec![99.0; 100];
+    // the first lot at print 50, a deeper add at print 100 (its order arrives at print 101, 100 ms later)
+    let f = [long(50, 100.0, 101.0), long(100, 98.0, 101.0)];
+    let (mut x, mut o) = ([[0.0; 8]; 2], PosOut::default());
+    position_walk_with(&win(&t, &p, &gcx), &f, &mut x, &mut o, Some(0.0));
+    // at print 100 only the first lot is covered: its floor is 100 + 2.8 bps = 100.03, not the lower floor of the average with the uncovered add (99.02)
+    assert!(
+        (x[0][0] - 100.0).abs() < 1e-9 && (x[0][2] - 100.03).abs() < 1e-9,
+        "{:?}",
+        x[0]
+    );
+    // the add leaves one print later at the centre (99.0 over its own floor 98.03)
+    assert!(
+        (x[1][0] - 101.0).abs() < 1e-9 && (x[1][2] - 99.0).abs() < 1e-9,
+        "{:?}",
+        x[1]
+    );
+}

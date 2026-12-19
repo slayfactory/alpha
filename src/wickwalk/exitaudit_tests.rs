@@ -367,7 +367,9 @@ fn the_controls_are_reproducible_and_give_nothing_for_a_cell_that_never_fired() 
 }
 
 use super::cache::WinCache as Wc;
-use super::exitcarry::{carry, delayed_centre_exit, floor_of, r1p_draw, r1p_usd, Tape, Touched};
+use super::exitcarry::{
+    carry, delayed_centre_exit, floor_of, r1p_draw, r1p_usd, walk_tapes, Start, Tape, Touched,
+};
 
 fn cwin(c: f64) -> Wc {
     Wc {
@@ -396,35 +398,128 @@ fn cwin(c: f64) -> Wc {
     }
 }
 
+const START: Start = Start {
+    last_price: 99.0,
+    mae_usd: -1.0,
+};
+
 #[test]
 fn a_carried_position_exits_at_the_floor_on_a_later_window_or_stays_open_marked_to_market() {
     // a long entered at 100: floor 100 + 2.8 bps = 100.03 (tick-rounded up)
     assert!((floor_of(1.0, 100.0, 0.0, 0.01) - 100.03).abs() < 1e-9);
-    let (t1, p1) = ([1_000_000i64, 1_001_000], [99.0f64, 98.0]);
-    let (t2, p2) = ([4_000_000i64, 4_001_000], [99.5f64, 100.04]);
-    let later = [Tape { t: &t1, p: &p1 }, Tape { t: &t2, p: &p2 }];
-    let c = carry(1.0, 100.0, 1, 0.0, 0.01, 500_000, &later);
+    let (t1, p1, c1) = ([1_000_000i64, 1_001_000], [99.0f64, 98.0], [50.0f64; 4]);
+    let (t2, p2, c2) = ([4_000_000i64, 4_001_000], [99.5f64, 100.04], [50.0f64; 4]);
+    let later = [
+        Tape {
+            t: &t1,
+            p: &p1,
+            c: &c1,
+            w0: 1_000_000,
+        },
+        Tape {
+            t: &t2,
+            p: &p2,
+            c: &c2,
+            w0: 4_000_000,
+        },
+    ];
+    let c = carry(1.0, 100.0, 1, 0.0, 0.01, 500_000, START, &later);
     assert!(c.reached && c.t_end == 4_001_000 && c.n_windows == 2);
     assert!((c.end_price - 100.03).abs() < 1e-9);
+    assert!(!c.at_centre && !c.gap_exit && c.bound_usd == 0.0);
     // 500 $ at +3 bps gross less two maker fees (2.8 bps)
     assert!(
         (c.usd - 500.0 * (3.0 - 2.8) / 1e4).abs() < 1e-6,
         "{}",
         c.usd
     );
-    // the worst gross mark was 98 against 100: −2 % of 500 $ = −10 $
+    // the worst gross mark was 98 against 100: −2 % of 500 $ = −10 $ (the in-window −1 $ is not worse)
     assert!((c.mae_usd + 10.0).abs() < 1e-9, "{}", c.mae_usd);
     // the gaps: 500 s to the first window's first print, then 2 999 s from its last print to the second window's first print
     assert!((c.gap_s - (500.0 + 2999.0)).abs() < 1e-9, "{}", c.gap_s);
-    // 500 $ held 3 501 s from the close to the exit
     assert!((c.locked_usd_h - 500.0 * 3501.0 / 3600.0).abs() < 1e-6);
-    // never reached: open at the last cached print, entry fee only
-    let o = carry(1.0, 100.0, 1, 0.0, 0.01, 500_000, &later[..1]);
+    // never reached: open at the last cached print, entry fee only; the bound is the floor `$` over the open `$`
+    let o = carry(1.0, 100.0, 1, 0.0, 0.01, 500_000, START, &later[..1]);
     assert!(!o.reached && o.t_end == 1_001_000 && (o.end_price - 98.0).abs() < 1e-9);
     assert!(
         (o.usd - 500.0 * (-200.0 - 1.4) / 1e4).abs() < 1e-6,
         "{}",
         o.usd
+    );
+    assert!((o.bound_usd - (500.0 * (3.0 - 2.8) / 1e4 - o.usd)).abs() < 1e-6);
+}
+
+#[test]
+fn c1_a_coin_with_no_later_window_is_marked_at_the_base_windows_last_print_not_at_the_entry() {
+    let o = carry(1.0, 100.0, 2, 0.0, 0.01, 500_000, START, &[]);
+    assert!(!o.reached && o.n_windows == 0 && o.t_end == 500_000);
+    // marked at 99.0 (the last print of its own window), 1 000 bps of 1 % under 100: −1 % of 1 000 $ less the entry fee on 1 000 $
+    assert!((o.end_price - 99.0).abs() < 1e-9);
+    assert!(
+        (o.usd - 1000.0 * (-100.0 - 1.4) / 1e4).abs() < 1e-6,
+        "{}",
+        o.usd
+    );
+    // the in-window worst mark is kept
+    assert!((o.mae_usd + 1.0).abs() < 1e-9);
+}
+
+#[test]
+fn c2_the_later_windows_centre_lifts_the_order_above_the_floor() {
+    // a centre at 100.5 sits over the floor 100.03: the order rests at 100.5 and the print 100.04 does not fill it; 100.6 does, at 100.5
+    let (t, p, c) = (
+        [1_000i64, 2_000, 3_000],
+        [100.04f64, 100.2, 100.6],
+        [100.5f64; 4],
+    );
+    let later = [Tape {
+        t: &t,
+        p: &p,
+        c: &c,
+        w0: 0,
+    }];
+    let x = carry(1.0, 100.0, 1, 0.0, 0.01, 0, START, &later);
+    assert!(x.reached && x.t_end == 3_000 && (x.end_price - 100.5).abs() < 1e-9);
+    assert!(x.at_centre && !x.gap_exit);
+    assert!(
+        (x.usd - 500.0 * (50.0 - 2.8) / 1e4).abs() < 1e-6,
+        "{}",
+        x.usd
+    );
+    // a centre under the floor leaves the floor: the first print 100.04 fills at 100.03 and, being the window's first print, is a gap exit
+    let c_lo = [50.0f64; 4];
+    let later = [Tape {
+        t: &t,
+        p: &p,
+        c: &c_lo,
+        w0: 0,
+    }];
+    let y = carry(1.0, 100.0, 1, 0.0, 0.01, 0, START, &later);
+    assert!(y.reached && y.t_end == 1_000 && (y.end_price - 100.03).abs() < 1e-9);
+    assert!(!y.at_centre && y.gap_exit);
+    // a short mirrors it: the floor 99.97 (rounded down), the centre above lifts nothing
+    let (ps, cs) = ([99.0f64, 99.96], [150.0f64; 4]);
+    let ts = [1_000i64, 2_000];
+    let later = [Tape {
+        t: &ts,
+        p: &ps,
+        c: &cs,
+        w0: 0,
+    }];
+    let z = walk_tapes(
+        -1.0,
+        100.0,
+        1,
+        Some(floor_of(-1.0, 100.0, 0.0, 0.01)),
+        0.01,
+        0,
+        0,
+        START,
+        &later,
+    );
+    assert!(
+        z.reached && z.t_end == 1_000 && (z.end_price - 99.97).abs() < 1e-9,
+        "{z:?}"
     );
 }
 
@@ -437,7 +532,6 @@ fn the_delayed_centre_exit_reads_the_live_centre_after_the_delay() {
     assert!((e.1 - 99.0).abs() < 1e-9);
     // a centre above every print: no exit
     assert!(delayed_centre_exit(&cwin(101.0), 1.0, 0).is_none());
-    // the touched long at 99.5 closed (base) at 99.0 for −$: a delay of 0 reproduces a centre exit under the entry, a later one the same here
     let w = cwin(99.0);
     let tp = Touched {
         sd: 1.0,
@@ -446,6 +540,7 @@ fn the_delayed_centre_exit_reads_the_live_centre_after_the_delay() {
         t_close: 0,
         base_usd: -2.5,
         win: &w,
+        later: Vec::new(),
     };
     let u0 = r1p_usd(&tp, 0);
     assert!(
@@ -456,4 +551,34 @@ fn the_delayed_centre_exit_reads_the_live_centre_after_the_delay() {
     let d = r1p_draw(&[tp], &[0, 1_000], &mut rng);
     assert!((d - (u0 + 2.5)).abs() < 1e-6, "{d}");
     assert_eq!(r1p_draw(&[], &[], &mut rng).to_bits(), 0.0f64.to_bits());
+}
+
+#[test]
+fn c3_r1p_without_an_exit_in_its_window_is_carried_like_t1_and_not_forced_closed() {
+    // the centre 101 sits over every print of the base window: no centre exit there; the delayed order is carried to the later window, centre 99.0, print 99.5 → exit at 99.0
+    let w = cwin(101.0);
+    let (t, p, c) = ([1_000_000i64, 1_001_000], [98.0f64, 99.5], [99.0f64; 4]);
+    let later = vec![Tape {
+        t: &t,
+        p: &p,
+        c: &c,
+        w0: 1_000_000,
+    }];
+    let tp = Touched {
+        sd: 1.0,
+        avg_in: 99.5,
+        n_fills: 1,
+        t_close: 39_900,
+        base_usd: -3.0,
+        win: &w,
+        later,
+    };
+    let u = r1p_usd(&tp, 0);
+    assert!(
+        (u - 500.0 * ((99.0 - 99.5) / 99.5 * 1e4 - 2.8) / 1e4).abs() < 1e-6,
+        "{u}"
+    );
+    // a delay that ends after the last cached print leaves the position open at the last print (99.5, no loss against the entry): entry fee only
+    let o = r1p_usd(&tp, 10_000_000);
+    assert!((o - 500.0 * (0.0 - 1.4) / 1e4).abs() < 1e-6, "{o}");
 }

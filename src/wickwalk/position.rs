@@ -153,7 +153,7 @@ pub fn position_walk(w: &Window, fills: &[Fill], x: &mut [[f64; 8]], out: &mut P
 }
 
 /// The same walk with the T1 exit floor (TK-1125, В-345, `exit-and-coin/SPEC.md` T1): `floor_m` = `Some(m)` lifts the exit order of a long to `max(centre, A + (2·MK + m) bps)` (a short: `min`), `A` = the average
-/// entry of the open position (`cost / q`, re-read at every print, so an add re-places the order); `None` is the base walk, bit for bit.
+/// entry of the COVERED lots of the open position (re-read at every print; an add re-places the order `lat` after its fill, critic C4); `None` is the base walk, bit for bit.
 /// The end of the tape still closes the position as a taker (`end_tape`); the carry of such a position across the later windows of the coin is read from the rows by `exitcarry.rs`.
 pub fn position_walk_with(
     w: &Window,
@@ -276,9 +276,21 @@ pub fn position_walk_with(
         let mut eff: Option<f64> = None;
         let (mut q_t, mut n_t, mut q_c, mut n_c) = (0.0f64, 0usize, 0.0f64, 0usize);
         let mut x_c = 0.0f64;
-        let flr = floor_m.filter(|_| cur.q > 0.0).map(|m| {
-            let a = cur.cost / cur.q;
-            tick_round(a + sd * a * (2.0 * MK + m) / 1e4, sd, tick)
+        // C4 (critic 3): the floor is read from the COVERED lots (their orders have arrived, `arrj <= k`), exactly the resting order; an add admitted at this print moves it only `lat` later
+        let flr = floor_m.and_then(|m| {
+            let (mut c, mut q) = (0.0f64, 0.0f64);
+            for g in open
+                .iter()
+                .filter_map(|&l| lots.get(l))
+                .filter(|g| g.arrj <= k)
+            {
+                c += POS;
+                q += g.q;
+            }
+            (q > 0.0).then(|| {
+                let a = c / q;
+                tick_round(a + sd * a * (2.0 * MK + m) / 1e4, sd, tick)
+            })
         });
         let lift = |c: f64| flr.map_or(c, |f| if sd > 0.0 { c.max(f) } else { c.min(f) });
         for &l in &open {

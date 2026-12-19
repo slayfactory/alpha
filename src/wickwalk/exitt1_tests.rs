@@ -3,7 +3,8 @@
 use super::cache::WinCache;
 use super::exitaudit::{EpRow, FlRow};
 use super::exitt1::{
-    avg_open_of, carry_all, delta, dist, forced_of, window_sums, z_and_bar, Forced, WKey, WinIx,
+    arrival_below_floor, avg_open_of, carry_all, delta, dist, forced_of, label_of, window_sums,
+    z_and_bar, Forced, WKey, WinIx,
 };
 use std::collections::HashMap;
 
@@ -45,10 +46,10 @@ fn wc(coin: u32, d: f64, w0: i64, t: Vec<i64>, p: Vec<f64>) -> WinCache {
         w0,
         tick: 0.01,
         k0: 0,
+        c: vec![50.0; t.len() + 4_000],
         t,
         p,
         y: Vec::new(),
-        c: Vec::new(),
         sg: Vec::new(),
     }
 }
@@ -131,7 +132,8 @@ fn the_z_of_a_margin_is_against_its_own_draws_and_the_bar_is_the_best_of_all() {
     assert!(p5 <= m && m <= p95);
     let d1: Vec<f64> = (0..100).map(f64::from).collect();
     let d2: Vec<f64> = (0..100).map(|i| 10.0 + 2.0 * f64::from(i)).collect();
-    let (z, bar) = z_and_bar(&[49.5 + 100.0, 109.0], &[d1, d2]);
+    let (z, bar, lo) = z_and_bar(&[49.5 + 100.0, 109.0], &[d1, d2]);
+    assert!(lo > -1.8 && lo < -1.5, "{lo}");
     assert!(z[0] > 3.0, "{z:?}");
     assert!(z[1].abs() < 1e-9 || z[1].is_finite());
     // the best z of a draw can not exceed the best of the two columns: sorted draws give a bar near the top of the range
@@ -176,4 +178,24 @@ fn a_forced_position_is_carried_over_the_coins_later_window_and_the_joins_are_co
     // a coin that is not in the fills file stops the run
     let bad: HashMap<String, u32> = HashMap::new();
     assert!(carry_all(&eps, &fl, 0.0, &ix, &bad).is_err());
+}
+
+#[test]
+fn a6_the_taker_arrival_exits_below_the_floor_are_counted_from_the_stored_money() {
+    let eps = vec![ep(1, "X", 0, 10, 2, 0.0)];
+    // net −10 bps of 500 $ = −0.5 $: exit price 100 (1 − (10 − 1.4 − 3.5) / 1e4) = 99.949, under the floor 100.028
+    let mut a = fill("X", 1, 0, 100.0, 1, 1, -0.5);
+    a.sd = 1.0;
+    // net +20 bps = +1.0 $: exit price 100.249, over the floor
+    let b = fill("X", 1, 5, 100.0, 1, 1, 1.0);
+    let c = fill("X", 1, 6, 100.0, 0, 1, 1.0);
+    assert_eq!(arrival_below_floor(&eps, &[a, b, c], 0.0), (2, 1));
+}
+
+#[test]
+fn the_label_needs_four_choices_and_three_quarters_of_them() {
+    assert_eq!(label_of(3, 3, 0), "VU");
+    assert_eq!(label_of(8, 6, 0), "V1");
+    assert_eq!(label_of(8, 5, 0), "V0");
+    assert_eq!(label_of(8, 2, 6), "VC");
 }
