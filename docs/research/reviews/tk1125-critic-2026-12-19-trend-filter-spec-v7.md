@@ -48,6 +48,9 @@ Owner words: «А проверяли по цене плбс калману ил�
 * The label rule is fixed before the run: 6a, the 75 % share with `k ≥ 4`, merge to 1e-6, twin 0.8, degenerate 10 %. All are written now.
 * The `VC` arm («loses beyond chance») has no split check and no 181-bar. That is acceptable only because a `VC` is never a finding that switches the filter on. Name that in 6a (text-only, optional).
 
+False positive: one open path, N2. 14 price cells at W 30 (C2s 2, C4s 4, C8s 4, C8qs 4) and the K cells at W 15 / 30 can copy a seen v5 cell at a neighbouring W without the twin mark. The bar itself is sound. Best-of-10 over 8 picks errs conservative (N4).
+False negative: N1. The read lags 0 – 60 s, against a centre memory of ≈ 20 s. This can hide an effect in the 23 cells at W ≤ 5 (C1s 6, C2s 2, C3s 3, K1 6, K2 6).
+
 ## Verdict: FIX
 
 N1 is compute-affecting. It changes § 3 / § 4, the `kstore` output (per-fill instant values) and the gate's feature reader. N2 adds E8 pairs. Both need a **third reading**, which can be short: § 3 / § 4 and the twin rule only. N3 – N6 and the open part of item 5 are text-only, and need no third reading by themselves.
