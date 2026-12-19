@@ -37,11 +37,11 @@ function recount(trades, I, pred, idx = globalThis.IDX) {      // independent: t
   ok(rj.length === 1 && rj[0].tag === 'c5n', `runs.json = only c5n (${rj.map(x => x.tag)})`);
   // «Сделки»
   await p.goto(url.split('#')[0] + '#trades', {waitUntil: 'networkidle'}); await p.waitForSelector('[data-trt] tbody tr');
-  const tabs = await p.$$eval('#tr-per [role=tab]', t => t.map(x => x.innerText));
+  const tabs = await p.$$eval('#tr-strategy optgroup:last-child option', t => t.map(x => x.textContent));
   ok(tabs.length === 1 && /^База \+ ночь \+ перегретая · 2,5 % · плечо 5 · 01\.01–\d\d\.\d\d · \d+$/.test(tabs[0]), `«Сделки» tabs: ${JSON.stringify(tabs)}`);
   ok(await p.$$eval('[data-trt] tbody tr', r => r.length) === T.length, `«Сделки» rows = index ${T.length}`);
   await p.goto(url.split('#')[0] + '#trades/b25/0', {waitUntil: 'networkidle'}); await p.waitForSelector('[data-trt] tbody tr');
-  ok((await p.$$eval('#tr-per [role=tab]', t => t.map(x => x.innerText))).length === 1, '«Сделки» stale hash #trades/b25 → still one tab');
+  ok((await p.$$eval('#tr-strategy optgroup:last-child option', t => t.map(x => x.textContent))).length === 1, '«Сделки» stale hash #trades/b25 → still one tab');
   await p.screenshot({path: `${out}/tk892-trades-${W}.png`});
   // «Эквити»
   await p.goto(url.split('#')[0] + '#equity', {waitUntil: 'networkidle'}); await p.waitForSelector('[data-selstats]');

@@ -8,7 +8,7 @@ let trMounted = false, trBoot = null;
 const trBase = () => (TR.run ? 'data/runs/' + TR.run + '/trades' : TR.per === 'q3' ? 'data/trades-q3' : TR.per === 'base' ? 'data/trades-base' : TR.per === 'b25' ? 'data/trades-b25' : TR.per === 'c5n' ? 'data/trades-c5n' : TR.per === 'k0n' ? 'data/trades-k0n' : 'data/trades');      // TK-856: база бота 4 %; TK-861: база 2,5 % · плечо 5 (по умолчанию)      // TK-805: период q3 (01.07–30.09) — свой каталог
 function trHash() { return '/' + (TR.run || TR.per) + '/' + TR.cl + (TR.open != null ? '/' + TR.open : ''); }
 function trParse(b, c, d) {
-  TR.run = b && !TR_PER_IDS.includes(b) && /^[A-Za-z0-9_-]{1,40}$/.test(b) ? b : '';
+  TR.run = !b ? 'wk-ca' : b && !TR_PER_IDS.includes(b) && /^[A-Za-z0-9_-]{1,40}$/.test(b) ? b : '';      // В-341: no hash → the current strategy (wick layer wk-ca, 14.10 – 13.11); c5n stays one choice of the strategy dropdown (#trades/c5n/0)
   TR.per = TR_PER_IDS.includes(b) ? b : 'c5n';
   TR.cl = /^\d+$/.test(c || '') ? +c : 0;
   TR.open = /^\d+$/.test(d || '') ? +d : null;

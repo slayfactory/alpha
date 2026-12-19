@@ -57,7 +57,7 @@ const mix = (c, bg, a) => c.map((v, i) => Math.round(a * v + (1 - a) * bg[i]));
     return route.continue();
   });
   await page.goto(base + '#trades/d30/0'); await page.evaluate(() => localStorage.setItem('p42-theme', 'dark'));
-  await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+  await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
   const jsonAt = p => page.evaluate(async u => (await fetch(u, {cache: 'no-cache'})).json(), base + p);
   const idx = await jsonAt('data/trades/index.json');
   const T = idx.trades.map(a => Object.fromEntries(idx.cols.map((c, k) => [c, a[k]])));
