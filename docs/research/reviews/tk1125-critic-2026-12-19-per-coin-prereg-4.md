@@ -4,6 +4,14 @@ Object: `kb/task/TK-1125/per-coin-prereg.md` (DRAFT v4), `kb/task/TK-1125/per-co
 
 Owner words: «задача стояла такая что каждая монета индивидуальна»; «по факту все отдельные» (the coordinator's gloss: the owner wants one position per coin with adds, not separate fills, in the engine).
 
+Scope vs owner words: «каждая монета индивидуальна» — per-coin risk layer fitted on each coin's own months: in scope; «по факту все отдельные» — the per-fill base is the object the owner rejects, so registering on it now is out of scope (J2).
+
+Speed first: step 0b measured 0.68 s, months ≈ 66 s each; the run ≈ 16 – 17 min (модель) + ≈ 2 min re-walk on the new base; build the run code in parallel with the engine mode; the engine landing не посчитано.
+
+False positive: (what could make v4 look readable when it is not) 33 / 14 counts coins with fills, but 6 of the 14 cannot be picked under the 10-of-16 bar, so |R| ≤ 8 (J1); and the per-fill base could «hold» on an object the owner rejects (J2).
+
+False negative: (what could hide a real per-coin effect) J1's fix admits one-month coins at ~2 units, so the nulls may read WITHIN-NOISE on real fits; the one-position merge can lower position counts (не посчитано) and push coins under the bars.
+
 **Verdict: FIX — do not register v4 on `ctrl-live` now. Wait for the one-position base, and fix J1 (decisive) before registering on any base.** Step 0b's counts reproduce (J4), the code is in `src/` (J6), the pooled rule (i) is H6 as written (J3). But the pick bar 5·n_m of 8·n_m makes 6 of the 14 readable coins of the primary test unpickable by construction, so the primary test is BLIND as written (J1, my H6 wording caused it). And the owner calls the base's per-fill positions wrong: a per-coin result on it would spend the only clean month 2026-09-14 … 2026-10-13 on an object the owner has rejected (J2).
 
 ## Findings
