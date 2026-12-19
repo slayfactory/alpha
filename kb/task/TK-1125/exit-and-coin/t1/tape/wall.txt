@@ -1,0 +1,2 @@
+WALL exittape rc=0 276.7 s
+WALL exittape rc=0 177.0 s
