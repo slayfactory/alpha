@@ -125,7 +125,9 @@ fn sx_reads_the_bars_1_to_w_never_the_newest_and_refuses_a_window_past_29() {
     assert_eq!(feat_g(&core, Feat::Sx(3), &r), 1.0);
     assert_eq!(feat_g(&core, Feat::Sx(28), &r), 1.0);
     assert_eq!(feat_g(&core, Feat::Sx(29), &r), 2.0);
-    assert_eq!(feat_g(&core, Feat::S(3), &r), 2.0);
+    // `S` reads the newest bars `0 .. W`: bars 0 and 3 are both inside `S(4)`, only bar 0 inside `S(3)`
+    assert_eq!(feat_g(&core, Feat::S(3), &r), 1.0);
+    assert_eq!(feat_g(&core, Feat::S(4), &r), 2.0);
     // the threshold is >= 5 N (a TR of exactly 5 N counts: 0.05 is 5 x 0.01 up to the f32 NATR, so use clear values on both sides)
     tr[3] = 0.049;
     assert_eq!(feat_g(&core, Feat::Sx(3), &rec(tr)), 0.0);

@@ -344,7 +344,7 @@ fn the_labels_pick_each_concept_on_month_b_and_read_it_on_month_a() {
     let b = bar(8);
     let flag = |cell: &str, z: f64| row(cell, 40, 50.0, 1.5, z, (b + 1.0, b + 1.0), 10.0);
     let a_rows = vec![
-        flag("fs1-w15-q30-s1", 2.3),
+        flag("fs1-w15-q30-s1", 2.0),
         flag("fs1-w15-q50-s1", 0.5),
         flag("fs2-w15-q50-s1", 0.1),
     ];
