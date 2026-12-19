@@ -1830,7 +1830,17 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
         let idx = TapeIndex::build(&tw.t, &tw.p, base, LAT);
         // 100 is off the 250 ms grid: the plain scans run inside `phase_arrays_with`
         for ph in [0i64, 250, 500, 750, 100] {
-            let a = phase_arrays(&tw, d, wend, &tk, &rank, ph, LAT, &[ARM0], &mut Prof::default());
+            let a = phase_arrays(
+                &tw,
+                d,
+                wend,
+                &tk,
+                &rank,
+                ph,
+                LAT,
+                &[ARM0],
+                &mut Prof::default(),
+            );
             let b = phase_arrays_with(
                 &tw,
                 d,
@@ -1874,7 +1884,17 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
         }
         // an index of another grid origin is ignored
         let other = TapeIndex::build(&tw.t, &tw.p, base + 1_000, LAT);
-        let a = phase_arrays(&tw, d, wend, &tk, &rank, 250, LAT, &[ARM0], &mut Prof::default());
+        let a = phase_arrays(
+            &tw,
+            d,
+            wend,
+            &tk,
+            &rank,
+            250,
+            LAT,
+            &[ARM0],
+            &mut Prof::default(),
+        );
         let b = phase_arrays_with(
             &tw,
             d,
