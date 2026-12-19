@@ -52,8 +52,10 @@ CTR_Q = 32                       # the centre is stored in 1/32 of the minute-ba
 BAND_Q = 1024                    # the band arrays are integers in units of tick / 1024 (the unit of a rung times a multiple up to 80 stays inside 0.1 tick)
 BAND_BACK = 700                  # a reaction fill's rung level is looked for on the seconds [fill - 700 s, fill] (the touch is up to 600 s earlier)
 HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23", "a9"}   # layer builders that wrote `how` = 0 (maker exit) / 3 (any other) from the fee fit, not the kernel's code
+# TK-1125 (В-341, «Центр, как сейчас»): pa / pb = the `onepos` cell of the engine, one row = one POSITION (`pos.f64`), no host cell beside it (beside="");
 # TK-1125 (В-340): the layers read from the stored rows of the Rust walker (`alpha-wick equity` writes fills-<cell>.tsv and equity.json per run group): layer -> month, shown cell, the cell drawn beside it, the run group
-WALK = {"ca": dict(month="A", cell="ctrl-live", run="A-size"), "cb": dict(month="B", cell="ctrl-live", run="B"), "d4": dict(month="A", cell="D4", run="A-coin"), "b1": dict(month="A", cell="B1", run="A-coin"),
+WALK = {"pa": dict(month="A", cell="ctrl-live-onepos", run="A-onepos", beside=""), "pb": dict(month="B", cell="ctrl-live-onepos", run="B-onepos", beside=""),
+        "ca": dict(month="A", cell="ctrl-live", run="A-size"), "cb": dict(month="B", cell="ctrl-live", run="B"), "d4": dict(month="A", cell="D4", run="A-coin"), "b1": dict(month="A", cell="B1", run="A-coin"),
         "rwb": dict(month="A", cell="stk-rgk0.25-offw-rwB", run="A-size")}
 WALK_HOST = "stk-rgk0.25-offw"
 WALK_PART = "r0-ph0"
@@ -67,6 +69,8 @@ COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", 
 
 # layer id -> (run label of the tab, tab text, one-line description for the header of the tab)
 LAYERS = {
+    "pa": ("wk-pa", "Фитили · одна позиция · месяц A", "ctrl-live с одной позицией на монету, месяц A (входы 14.10 – 13.11.2026), часть r0-ph0: новая заявка на открытую позицию — добавка в неё, один выход лимитом по живому центру на всю позицию; строка = позиция движка (входы, добавки, выход, итог)"),
+    "pb": ("wk-pb", "Фитили · одна позиция · месяц B", "ctrl-live с одной позицией на монету, месяц B (входы 14.09 – 13.10.2026), часть r0-ph0: те же правила, что в месяце A; строка = позиция движка (входы, добавки, выход, итог)"),
     "ca": ("wk-ca", "Фитили · ctrl-live · месяц A", "ctrl-live, месяц A (входы 14.10 – 13.11.2026), часть r0-ph0: ступени базы лимитами, выход лимитом по живому центру, без стопа; позиция, что не вышла к концу окна + 660 с, закрывается тейкером («принудительное закрытие»)"),
     "cb": ("wk-cb", "Фитили · ctrl-live · месяц B", "ctrl-live, месяц B (входы 14.09 – 13.10.2026), часть r0-ph0: те же правила, что в месяце A; позиция, что не вышла к концу окна + 660 с, закрывается тейкером («принудительное закрытие»)"),
     "d4": ("wk-d4", "Фитили · D4 · пауза 24 ч после дня −4 R · месяц A", "D4 на хосте S (stk-rgk0.25-offw): когда сумма закрытых стопок монеты за день (UTC) дошла до −4 R (1 R = 1 % капитала монеты), монета не торгует 24 ч; месяц A, часть r0-ph0"),
@@ -733,9 +737,10 @@ def walk_equity_doc(layer, eq_dir):
     """The equity.json of a layer's trades directory: the shown cell and the host (S), every part of the group, copied from `alpha-wick equity` (nothing is computed here)."""
     w = WALK[layer]
     doc = json.load(open(os.path.join(eq_dir, w["run"], "equity.json"), encoding="utf-8"))
-    keep = [w["cell"]] + ([WALK_HOST] if w["cell"] != WALK_HOST else [])
+    beside = w.get("beside", WALK_HOST)
+    keep = [w["cell"]] + ([beside] if beside and w["cell"] != beside else [])
     parts = [dict(label=p["label"], base=p["base"], cells={c: p["cells"][c] for c in keep}) for p in doc["parts"]]
-    return dict(v=doc["v"], month=w["month"], cell=w["cell"], beside=WALK_HOST, pos_usd=doc["pos_usd"], ms0=doc["ms0"], ms1=doc["ms1"], defs=doc["defs"], shown=WALK_PART, parts=parts)
+    return dict(v=doc["v"], month=w["month"], cell=w["cell"], beside=beside, pos_usd=doc["pos_usd"], ms0=doc["ms0"], ms1=doc["ms1"], defs=doc["defs"], shown=WALK_PART, parts=parts)
 
 
 def fix_kinds(layer, F):
