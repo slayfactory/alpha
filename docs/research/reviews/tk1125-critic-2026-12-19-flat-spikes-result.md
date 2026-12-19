@@ -1,0 +1,41 @@
+# TK-1125 critic, reading of the result: «flat with spikes» registered run (PS-1431, L-1033; 19.12.2026)
+
+Read: branch `t3/tk1125-flat-spikes-run-2` @ 3c87907da: `kb/task/TK-1125/flat-spikes/README-run.md`, `SPEC.md` (v3 = PS-1431), `run/fsrun-main/{cells-A,labels}.csv`, `run/run.txt`; Chronicle L-1033, PS-1431, H-462; the two spec records `tk1125-critic-2026-12-19-flat-spikes-spec*.md`. Checked on srv (read only, seconds): the per-fill verdict files `run/gate-main-{A,B}/*-r3-ph0/verdict-fs1-w15-q50-s1.txt` joined to the stored `ctrl-live` one-position lots on (sym, t_in, level); the join reproduces 18 lots / +243.04 $ (A) and 8 lots / −2.01 $ (B) exactly (измерено).
+
+Owner words: «я вроде говорил что если идёт ровно и даёт пики это наше» (В-343, recorded in В-346).
+
+**Verdict: AMEND.** L-1033 follows from the PS-1431 rule (item 1); its label «not supported in both months» stands. The amendments change how the one `above` in A is quoted (items 2, 3), what B is allowed to say (item 4) and the «Next» line (item 5); none changes a label.
+
+## Summary lines
+
+* **Scope vs owner words:** «это наше» was tested as SIZE-UP («more there») with KEEP («only there») descriptive, as registered. On this part KEEP loses 73 – 91 % of the month in A and 77 – 96 % in B (measured), so «only flat-with-spikes» is not «ours» as an exclusive regime here; «more size there» has one month-A reading on 10 positions, not a two-month one.
+* **Speed first:** the run took 14.2 s against the base 13.5 s (measured); no lever needed. The slow part of the next step is not compute but data: stored `ctrl-live` one-position lots exist only for `A-onepos` and `B-onepos` on srv (`/data/tk1125/equity/out/`, ls), so a new month needs a walk first (cost не посчитано).
+* **False positive:** quoting FS1-w15-q50 A as «z 3.82» overstates it: the 18 lots are 10 positions, and with positions as the unit of the null z falls to 2.48 (bar 2.49; MC p 0.00085), the whole-position z is 1.90 (item 2); 17 of the 18 lots lie inside the seen count cell FC-w15-q50-s1 (= FS2-w15-q50), so the A reading is a sub-cut of a cell already seen strong in A (item 3).
+* **False negative:** B flags 8 lots, so «no» in B is «under the bar» for any effect smaller than about 8× the random share (floor 97 $, measured); a real effect of half the A size would give −2.01 $ at only −1.3 iid sd (модель, item 4). The «пики alone» size-up (`spx`, `sp`) is still untested as a rule.
+
+## Items
+
+1. **L-1033 follows from PS-1431 — yes.** Every label of `labels.csv` is the § 5.4 rule applied to `cells-{A,B}.csv`: FS1-w15-q50 A has z 3.816 ≥ 2.49, nested z 4.745 / 3.281 ≥ 2.49, MC p 0.000 / 0.000 / 0.000 ≤ 0.0064 → `above`; B has 8 < 10 lots → `unreadable`; thesis column «above in both months» is not met by any cell → «not supported in both months». The other seven cells check by hand (ratio ≤ 1 → `down`, < 10 lots → `unreadable`, else `sign-up`). The Chronicle verdict field «не ясно» fits. **One wording fix (AMEND):** L-1033 and the README call FS1 «a subset of the count's FC»; that is exact for `w29` (bars 1 … 29 ⊂ 0 … 29) but not for `w15` (bars 1 … 15 vs 0 … 14): measured, 17 of the 18 A lots and 8 of the 8 B lots are in FS2-w15-q50 = FC-w15-q50-s1 — «17 of 18 inside the seen FC-w15» is the exact phrase.
+
+2. **The A plus opened (measured, join on srv): not one coin, not one day, not one position — but 10 positions, and three of them are 71 %.**
+
+   | coin | position (ep) | flagged lots / lots of the position | flagged $ | position $ |
+   |---|---|---|---|---|
+   | AKEUSDT | 613 (07.11 22:13) | 6 / 6 | 95.95 | 95.95 |
+   | QUSDT | 94 (18.10 00:28) | 2 / 8 | 40.81 | 2.75 |
+   | UAIUSDT | 490 (03.11) | 1 / 1 | 35.89 | 35.89 |
+   | AINUSDT | 231 (26.10) | 1 / 1 | 29.17 | 29.17 |
+   | QUSDT | 201 (25.10) | 3 / 3 | 20.81 | 20.81 |
+   | 5 others | BULLA, AGT, Q ×2, AIN | 5 | 20.41 | — |
+
+   Top position 39.5 % of the +243.04 $, top 2 56.3 %, top 3 71.0 %; 6 coins, 8 calendar days, 10 positions. **The z treats 18 lots as 18 independent draws; they are 10 clusters** (the flag is a per-minute feature, so lots of one position share it: AKE 6 of 6 in one minute). A position-cluster null (random positions drawn until 18 lots, 20 000 draws, seed 7; модель of the null, sums measured): mean 32.4 $, sd 84.9 $ (1.55× the iid-lot sd), **z 2.48, MC p 0.00085**; whole flagged positions against random 10-position sets: **z 1.90**. The QUSDT ep 94 row is the rule working per fill (the 2 flagged lots +40.81 $ of a position that nets +2.75 $), not an error, but it is where the size-up gains over a position-level filter. **AMEND:** L-1033 quotes beside z 3.82 «10 positions, top 3 positions 71 %, position-cluster z 2.48»; the cluster null goes into the next registered test (item 5), because the lot null passes clustered cells too easily in both directions.
+
+3. **Noise and selection.** Under the null, T = 8 at the best-of-8 bar gives at most 0.05 `above` cells per month (labels.csv), ≈ 0.10 for at least one `above` in either of the two months (16 cell-months, independent approximation; модель); the cells are correlated (max Jaccard 0.50), which lowers this, and `above` also needs both nested tests, which lowers it more. On the T = 8 count alone the A reading is not a likely noise hit. **But T = 8 is not the number of looks at these lots:** the count read 18 cells (FC, PF, QF and references) on the same lots and the executor read every FC lot's `$` before writing FS1 (§ 5.9); FS1-w15-q50 is 17 of 18 lots of the seen FC-w15-q50-s1 (A ratio 2.46 seen). With the count's cells added (≈ 26 looks) the one-sided best-of bar is ≈ 2.88 (модель); the lot z 3.82 passes it, the position-cluster z 2.48 does not. **Reading:** the A `above` is not shown to be a selection artefact, and it is not shown to be free of one; it is a direction of strength ≈ one cluster-z of 2.5 on a cut made after seeing the parent cell. Also: the «1 of 8 against ≈ 2 of 8» line counts unreadable cells in the denominator; only 4 cells are readable in both months (FS1-w29-q50, FS2-w15, FS2-w29, FS3-w29), so the null is ≈ 1 of 4 and the observed 1 of 4 equals it (AMEND the line).
+
+4. **What B at 8 lots allows.** It does **not** allow «no effect»: the floor for 8 lots is 97 $ (8.4× the random share, measured), so only an effect larger than A's ratio 7.25 could read `above`. It **does** allow two statements (модель on measured B moments: mean 1.446 $/lot, sd 12.21, N 1 108): (a) the rate of the flag is lower — 0.72 % of lots vs 1.32 % in A; (b) at A's ratio 7.25 the 8 B lots would hold ≈ +83.9 $; the observed −2.01 $ is −2.5 iid sd / −1.8 cluster sd below that, and −1.3 iid sd below a half-size effect (ratio ≈ 3.6, +41.9 $). So B is a weak tension with the A size, not a refutation; the B minus is two QUSDT lots (−24.46 $), the other 6 lots are +22.45 $. Allowed sentence: «B is too thin to read; it leans against the full A size and says nothing about a smaller effect.»
+
+5. **Next step: EK4 / EK2 first, then an unseen month with FS1-w15-q50 fixed — not the other parts of A / B.** (a) EK4 (the stored centre is the base's) and EK2 (chunked = continuous) on real coins: cheap, and every FS1 label is void if the centre is wrong — they gate any further use of the cell. (b) **The other parts / phases of the same months are not new evidence** (correction of my own spec-2 line «unseen lots (other parts / phases)»): the flag is a per-(coin, minute) feature, so another phase of A re-reads the same minutes (AKE 07.11 22:13 carries 39.5 %); they test the walk, not the regime. (c) A month the count did not read, with FS1-w15-q50 as the one registered cell (best-of-1 bar 1.645), the position-cluster null of item 2, and the power stated before the run: at A's rate a month flags ≈ 10 – 18 lots, the floor is ≈ 5 – 8× the random share, so one month reads only an A-sized effect; pool months until ≥ 40 flagged lots (≈ 3 months at the mean A / B rate of 13 lots, модель). (c) needs stored `ctrl-live` lots for that month (only A and B exist on srv): its cost is не посчитано and goes to the coordinator before the spec.
+
+## What was not checked
+
+The Rust diff (a verifier's job); EK4 / EK2 themselves; the sensitivity tables beyond the README line; the other seven cells lot by lot; whether a walker accepts a per-fill size (the size-up stays first-order, модель).

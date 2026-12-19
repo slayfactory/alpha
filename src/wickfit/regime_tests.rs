@@ -473,6 +473,120 @@ fn the_verdicts_of_the_ten_concepts_and_the_unknown_rule() {
     );
 }
 
+#[test]
+fn the_flat_with_spikes_kinds_the_names_the_windows_and_the_grid_of_20_cells() {
+    let n = f64::NAN;
+    // FS1 / FS2: the centre is flat when `Yk < Q` (STRICT, the kept side of K1) AND the spikes are `>= s`; refuse everything else
+    for kind in [Kind::Fs1, Kind::Fs2] {
+        let c = Cell::new(kind, 15, 50, 0, 1);
+        assert_eq!(
+            v(&c, 1.0, n, 1.0, Some(2.0), None),
+            Tri::F,
+            "{kind:?} flagged"
+        );
+        assert_eq!(
+            v(&c, 2.0, n, 1.0, Some(2.0), None),
+            Tri::T,
+            "Yk = Q is not flat"
+        );
+        assert_eq!(v(&c, 1.0, n, 0.0, Some(2.0), None), Tri::T, "no spike");
+        assert_eq!(
+            v(&c, 5.0, n, n, Some(2.0), None),
+            Tri::T,
+            "known not flat, spikes unknown"
+        );
+        assert_eq!(
+            v(&c, n, n, 0.0, Some(2.0), None),
+            Tri::T,
+            "known no spike, centre unknown"
+        );
+        assert_eq!(v(&c, 1.0, n, n, Some(2.0), None), Tri::U, "spikes unknown");
+        assert_eq!(v(&c, n, n, 3.0, Some(2.0), None), Tri::U, "centre unknown");
+        assert_eq!(v(&c, 1.0, n, 3.0, None, None), Tri::U, "no threshold");
+    }
+    // FS3: the price flat of C8 (`Y <= Qy` AND `ER <= Qe`, non-strict) AND `Sx >= s`
+    let c3 = Cell::new(Kind::Fs3, 29, 50, 0, 1);
+    assert_eq!(v(&c3, 2.0, 0.2, 1.0, Some(2.0), Some(0.2)), Tri::F);
+    assert_eq!(v(&c3, 2.1, 0.2, 1.0, Some(2.0), Some(0.2)), Tri::T);
+    assert_eq!(v(&c3, 1.0, 0.1, 0.0, Some(2.0), Some(0.2)), Tri::T);
+    assert_eq!(v(&c3, 1.0, 0.1, n, Some(2.0), Some(0.2)), Tri::U);
+    // the spikes-only halves
+    for kind in [Kind::Spx, Kind::Sp] {
+        let c = Cell::new(kind, 15, 0, 0, 1);
+        assert_eq!(v(&c, n, n, 1.0, None, None), Tri::F);
+        assert_eq!(v(&c, n, n, 0.0, None, None), Tri::T);
+        assert_eq!(v(&c, n, n, n, None, None), Tri::U);
+    }
+    // names and the cells file
+    assert_eq!(Cell::new(Kind::Fs1, 29, 50, 0, 1).name, "fs1-w29-q50-s1");
+    assert_eq!(Cell::new(Kind::Fs3, 15, 50, 0, 1).name, "fs3-w15-q50-s1");
+    assert_eq!(Cell::new(Kind::Spx, 15, 0, 0, 1).name, "spx-w15-s1");
+    assert_eq!(Cell::new(Kind::Sp, 29, 0, 0, 1).name, "sp-w29-s1");
+    // the spike window is paired with the stored centre window: 15 -> 15, 29 -> 30 (the record holds the centre at 1, 5, 15, 30, ... only)
+    assert_eq!(
+        [
+            centre_window(1),
+            centre_window(15),
+            centre_window(29),
+            centre_window(30),
+            centre_window(31)
+        ],
+        [1, 15, 30, 30, 60]
+    );
+    let p1 = Cell::new(Kind::Fs1, 29, 50, 0, 1).plan();
+    assert_eq!((p1.f1, p1.f3), (Some(Feat::Yk(30)), Some(Feat::Sx(29))));
+    assert_eq!(p1.t1, Some((Feat::Yk(30), 50)));
+    let p2 = Cell::new(Kind::Fs2, 29, 50, 0, 1).plan();
+    assert_eq!((p2.f1, p2.f3), (Some(Feat::Yk(30)), Some(Feat::S(29))));
+    let p3 = Cell::new(Kind::Fs3, 29, 50, 0, 1).plan();
+    assert_eq!(
+        (p3.f1, p3.f2, p3.f3),
+        (Some(Feat::Y(29)), Some(Feat::Er(29)), Some(Feat::Sx(29)))
+    );
+    // the grid: 20 cells, unique names; 8 flag cells with s = 1 only (s = 3 is dropped, critic F5), 12 reference cells; the cells file round-trips
+    let g = grid_fs();
+    assert_eq!(g.len(), 20);
+    let mut names: Vec<&str> = g.iter().map(|c| c.name.as_str()).collect();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), 20);
+    let k = |kind: Kind| g.iter().filter(|c| c.kind == kind).count();
+    assert_eq!(
+        [
+            k(Kind::Fs1),
+            k(Kind::Fs2),
+            k(Kind::Fs3),
+            k(Kind::Spx),
+            k(Kind::Sp),
+            k(Kind::K1),
+            k(Kind::C7),
+            k(Kind::C8)
+        ],
+        [4, 2, 2, 2, 2, 4, 2, 2]
+    );
+    assert!(g
+        .iter()
+        .filter(|c| matches!(c.kind, Kind::Fs1 | Kind::Fs2 | Kind::Fs3))
+        .all(|c| c.s == 1));
+    assert_eq!(parse_cells(&cells_tsv(&g)).unwrap(), g);
+    // the built-in grids by name: the v5 and v6 counts do not move
+    assert_eq!(grid_named("fs").unwrap().len(), 20);
+    assert_eq!(grid_named("v5").unwrap().len(), 94);
+    assert_eq!(grid_named("v6").unwrap().len(), 87);
+    assert!(grid_named("v7").is_err());
+    // every Fs cell reads only features the tick record has (the gate refuses a cell it cannot read)
+    for c in &g {
+        assert!(
+            c.plan()
+                .feats()
+                .iter()
+                .all(|f| super::regimeg::g_supported(*f)),
+            "{}",
+            c.name
+        );
+    }
+}
+
 // ---- the file layer end to end on a synthetic store ----
 
 fn day_arrays(first_day: i64, ndays: i64, path: impl Fn(usize) -> f64) -> Vec<(i32, Vec<u8>)> {
@@ -856,4 +970,109 @@ fn the_tick_gate_reads_the_record_of_the_instant_and_counts_a_missing_one_spec_v
     assert_eq!(kept2.lines().skip(2).count(), 3);
     let missing2 = std::fs::read_to_string(out2.join("missing.csv")).unwrap();
     assert!(missing2.contains("p0,c1-w30-q90,3,1,3"), "{missing2}");
+}
+
+#[test]
+fn the_gate_writes_the_per_fill_verdict_file_and_the_source_fail_list_blinds_only_the_price_features(
+) {
+    use super::regimeg::{write_g42, GRec};
+    use crate::wickwalk::run::LAT;
+    let dir = tempfile::tempdir().unwrap();
+    let month = Month::parse("2026-10-14:2026-10-14").unwrap();
+    let day0 = month.ms0 / 86_400_000;
+    let ndays = 62i64;
+    let first = day0 - (ndays - 1);
+    let mut g = 7u64;
+    let mut price = 100.0f64;
+    let path: Vec<f64> = (0..(usize::try_from(ndays).unwrap() * DM))
+        .map(|_| {
+            g = g.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            price *=
+                1.0 + (f64::from(u32::try_from(g >> 40).unwrap()) / 16_777_216.0 - 0.5) * 0.0016;
+            price
+        })
+        .collect();
+    let chunks = day_arrays(first, ndays, |k| path[k]);
+    let m42 = dir.path().join("m42");
+    std::fs::create_dir_all(&m42).unwrap();
+    std::fs::write(m42.join("TESTUSDT.m42"), store_bytes(&chunks, &[])).unwrap();
+    let at = |minute: i64, extra: i64| month.ms0 + minute * 60_000 + extra;
+    // four fills: a spike only in the newest bar (bar 0), a spike in bar 2, no spike, and an instant with NO record
+    let times = [
+        at(300, 20_000),
+        at(660, 20_000),
+        at(700, 20_000),
+        at(800, 20_000),
+    ];
+    let mut text = format!(
+        "#meta phase=0 ms0={} ms1={} off=0 lad=1,2 base=r2\ncoin\tsym\tD\twend\tsrc\trung\tsd\tie\tt_in\tp_in\tlevel\tcentre\tsigma\tunit\tsec\tnatf\tcap\n",
+        month.ms0, month.ms1
+    );
+    for (n, t) in times.iter().enumerate() {
+        text.push_str(&format!(
+            "1\tTESTUSDT\t{n}\t0\t0\t0\t1\t0\t{t}\t100\t100\t100\t0\t1\t0\t0.00{n}\t500\n"
+        ));
+    }
+    let fills = dir.path().join("p0.tsv");
+    std::fs::write(&fills, text).unwrap();
+    let rec = |t: i64, bar: Option<usize>| {
+        let mut tr = [0.001f64; 30];
+        if let Some(b) = bar {
+            tr[b] = 0.05;
+        }
+        GRec {
+            t,
+            cl: [100.0; 31],
+            tr,
+            kc: [f64::NAN; 8],
+            sd: [f64::NAN; 7],
+            kn: [0; 7],
+        }
+    };
+    let gdir = dir.path().join("g42");
+    std::fs::create_dir_all(&gdir).unwrap();
+    write_g42(
+        &gdir.join("TESTUSDT.g42"),
+        &[
+            rec(times[0] - LAT, Some(0)),
+            rec(times[1] - LAT, Some(2)),
+            rec(times[2] - LAT, None),
+        ],
+    )
+    .unwrap();
+    let cells = vec![
+        Cell::new(Kind::Spx, 3, 0, 0, 1),
+        Cell::new(Kind::Sp, 3, 0, 0, 1),
+    ];
+    let mk = |out: &str, pu: &[&str]| Opts {
+        parts: vec![("p0".into(), fills.clone())],
+        cells: cells.clone(),
+        only: Vec::new(),
+        r3: Vec::new(),
+        r3b: Vec::new(),
+        m42: m42.clone(),
+        k42: None,
+        g42: Some(gdir.clone()),
+        month,
+        out: dir.path().join(out),
+        threads: 1,
+        e1: 0,
+        dec: false,
+        price_unknown: pu.iter().map(|x| (*x).to_string()).collect(),
+    };
+    run(&mk("out", &[])).unwrap();
+    let v = |out: &str, cell: &str| {
+        std::fs::read_to_string(dir.path().join(out).join(format!("p0/verdict-{cell}.txt")))
+            .unwrap()
+    };
+    // Sx(3): the spike in the newest bar does not count (R), the spike in bar 2 does (K), no spike (R), no record (U)
+    assert_eq!(v("out", "spx-w3-s1"), "RKRU\n");
+    // S(3): the newest bar counts too
+    assert_eq!(v("out", "sp-w3-s1"), "KKRU\n");
+    // the fills file keeps what the verdict file does not call refused (K and U), in the base order
+    let kept = std::fs::read_to_string(dir.path().join("out/p0/fills-spx-w3-s1.tsv")).unwrap();
+    assert_eq!(kept.lines().skip(2).count(), 2);
+    // a coin of the source-fail list: every price feature unknown, so every verdict is U and every fill is kept
+    run(&mk("out2", &["TESTUSDT"])).unwrap();
+    assert_eq!(v("out2", "spx-w3-s1"), "UUUU\n");
 }

@@ -95,6 +95,56 @@ fn features_on_the_hand_counted_record_and_the_unknown_rule() {
     assert!(g_supported(Feat::S(15)) && g_supported(Feat::Dks(1)) && !g_supported(Feat::X(2)));
 }
 
+#[test]
+fn sx_reads_the_bars_1_to_w_never_the_newest_and_refuses_a_window_past_29() {
+    let (c, h, l) = flat();
+    let core = Core::new(&c, &h, &l, &[]);
+    // N = 0.01, a spike is TR >= 0.05; the record holds the true ranges of the bars 0 .. 29
+    let mut tr = [0.01f64; NB];
+    let rec = |tr: [f64; NB]| GRec {
+        t: G0,
+        cl: [100.0; NB + 1],
+        tr,
+        kc: [f64::NAN; 8],
+        sd: [f64::NAN; 7],
+        kn: [0; 7],
+    };
+    // a spike only in the newest bar: S counts it, Sx never does
+    tr[0] = 0.2;
+    let r = rec(tr);
+    assert_eq!(feat_g(&core, Feat::S(1), &r), 1.0);
+    assert_eq!(feat_g(&core, Feat::S(15), &r), 1.0);
+    for w in [1usize, 2, 15, 29] {
+        assert_eq!(feat_g(&core, Feat::Sx(w), &r), 0.0, "Sx({w})");
+    }
+    // spikes in bar 3 and in bar 29 (the oldest the record holds): bar 3 is inside Sx(3) and not Sx(2); bar 29 only in Sx(29)
+    tr[3] = 0.2;
+    tr[29] = 0.2;
+    let r = rec(tr);
+    assert_eq!(feat_g(&core, Feat::Sx(2), &r), 0.0);
+    assert_eq!(feat_g(&core, Feat::Sx(3), &r), 1.0);
+    assert_eq!(feat_g(&core, Feat::Sx(28), &r), 1.0);
+    assert_eq!(feat_g(&core, Feat::Sx(29), &r), 2.0);
+    // `S` reads the newest bars `0 .. W`: bars 0 and 3 are both inside `S(4)`, only bar 0 inside `S(3)`
+    assert_eq!(feat_g(&core, Feat::S(3), &r), 1.0);
+    assert_eq!(feat_g(&core, Feat::S(4), &r), 2.0);
+    // the threshold is >= 5 N (a TR of exactly 5 N counts: 0.05 is 5 x 0.01 up to the f32 NATR, so use clear values on both sides)
+    tr[3] = 0.049;
+    assert_eq!(feat_g(&core, Feat::Sx(3), &rec(tr)), 0.0);
+    // an unknown true range inside the window makes the count unknown; outside it, not
+    tr[3] = 0.01;
+    tr[2] = f64::NAN;
+    let r = rec(tr);
+    assert!(feat_g(&core, Feat::Sx(2), &r).is_nan());
+    assert!(feat_g(&core, Feat::Sx(1), &r).is_finite());
+    // W = 0 and W > 29 are refused, not computed (the record keeps the TR of 30 bars)
+    assert!(feat_g(&core, Feat::Sx(0), &r).is_nan());
+    assert!(feat_g(&core, Feat::Sx(30), &r).is_nan());
+    assert!(g_supported(Feat::Sx(1)) && g_supported(Feat::Sx(29)));
+    assert!(!g_supported(Feat::Sx(0)) && !g_supported(Feat::Sx(30)));
+    assert!(!Feat::Sx(5).is_kalman() && !Feat::Sx(5).has_threshold());
+}
+
 /// a deterministic tape from `start` (ms): a random walk with a print every `step_ms` and an occasional spike
 fn tape(start: i64, n: usize, step_ms: i64) -> (Vec<i64>, Vec<f64>) {
     let (mut t, mut p) = (Vec::new(), Vec::new());
@@ -227,6 +277,35 @@ fn at_a_minute_boundary_the_record_features_equal_the_bar_features() {
         }
     }
     assert_eq!(checked, 24 + 28);
+    // `Sx` (bars 1 ..= W) equals the bar-based `S_W` of the minute before, at three boundaries; the tape has one spike minute at 333 and one at 666 (a print 0.8 % above the walk)
+    let mut nonzero = 0;
+    for j2 in [335usize, 668, 700] {
+        let g2 = w0 + i64::try_from(j2).unwrap() * 60_000;
+        let i2 = DM + m0 + j2;
+        let r2 = &chunk_recs_from_prints(&t, &p, w0, ns, &[g2])[0];
+        for w in [1usize, 5, 15, 29] {
+            let (a, b) = (
+                feat_g(&core, Feat::Sx(w), r2),
+                core.feat_at(Feat::Sx(w), i2),
+            );
+            let prev = core.feat_at(Feat::S(w), i2 - 1);
+            assert!(a.is_finite() && b.is_finite(), "Sx({w}) at {j2}: {a} {b}");
+            assert!(a == b && b == prev, "Sx({w}) at {j2}: {a} {b} {prev}");
+            nonzero += usize::from(a > 0.0);
+        }
+    }
+    assert_eq!(
+        nonzero, 8,
+        "the spike minute 333 is bar 1 at 335, the spike minute 666 is bar 1 at 668"
+    );
+    // the newest minute is excluded: at 334 the spike minute 333 is bar 0, so `S_1` = 1 and `Sx_1` = 0; at 335 it is bar 1, so `S_1` = 0 and `Sx_1` = 1
+    let g334 = w0 + 334 * 60_000;
+    let r334 = &chunk_recs_from_prints(&t, &p, w0, ns, &[g334])[0];
+    assert_eq!(feat_g(&core, Feat::S(1), r334), 1.0);
+    assert_eq!(feat_g(&core, Feat::Sx(1), r334), 0.0);
+    let r335 = &chunk_recs_from_prints(&t, &p, w0, ns, &[g334 + 60_000])[0];
+    assert_eq!(feat_g(&core, Feat::S(1), r335), 0.0);
+    assert_eq!(feat_g(&core, Feat::Sx(1), r335), 1.0);
     // inside a minute the record differs from the bar-based value of the same minute (the bar is stale), and it equals the bar-based value of the NEXT boundary only at that boundary
     let g_mid = g + 30_000;
     let mid = &chunk_recs_from_prints(&t, &p, w0, ns, &[g_mid])[0];
