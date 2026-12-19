@@ -1,11 +1,11 @@
-// TK-1125 (В-341): the three tabs of «Сделки» for a wick layer (default wk-ca): «Все сделки» · «По монетам» · «Эквити», one chart per position episode, no explanatory texts.
-//   PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node tabs_check.js <page url> <out dir> [layer=wk-ca]
+// TK-1125 (В-341): the three tabs of «Сделки» for a wick layer (default wk-pa): «Все сделки» · «По монетам» · «Эквити», one chart per position episode, no explanatory texts.
+//   PW=/root/arb-settings-test/node_modules/playwright-core CHROME=/usr/bin/google-chrome node tabs_check.js <page url> <out dir> [layer=wk-pa]
 // A fresh browser context = an empty cache. Checks: rows = episodes (index.json `episodes`), tab counters = episodes, filter count = rows, coin tab Σ trades = rows of the filter, equity cards = coins,
 // an episode of ≥ 3 fills opens ONE chart (one #tr-detail, one canvas set), its fills are only plain rows of the expanded row, no #tr-sub / flt-sum / caption texts, 0 console errors, one screenshot per tab.
 const {chromium} = require(process.env.PW || 'playwright-core');
 const fs = require('fs');
 const [url, out, layerArg] = process.argv.slice(2);
-const LAYER = layerArg || 'wk-ca';
+const LAYER = layerArg || 'wk-pa';
 fs.mkdirSync(out, {recursive: true});
 const base = url.split('#')[0];
 let checks = 0; const fails = [], errs = [];
@@ -21,7 +21,7 @@ const ok = (c, m) => { checks++; if (!c) { fails.push(m); console.error('FAIL ' 
   const idx = await (await ctx.request.get(`${base}data/runs/${LAYER}/trades/index.json`)).json();
   const nEp = idx.episodes.rows.length, nFill = idx.trades.length, syms = new Set(idx.episodes.rows.map(r => r[idx.episodes.cols.indexOf('sym')]));
   console.log(`index: ${nFill} fills → ${nEp} episodes, ${syms.size} coins`);
-  // default: no hash → the current strategy wk-ca
+  // default: no hash → the current strategy wk-pa
   await p.goto(layerArg ? `${base}#trades/${LAYER}` : `${base}#trades`, {waitUntil: 'networkidle'});
   await p.waitForSelector('tr[data-ep-row]', {timeout: 60000});
   ok(await p.$eval('#tr-strategy', s => s.value) === LAYER, `default strategy = ${LAYER}`);

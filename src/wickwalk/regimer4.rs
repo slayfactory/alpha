@@ -158,6 +158,55 @@ fn part_of(null: &Path, p: &PartIn, name: &str) -> Result<Option<PartR4>> {
     }))
 }
 
+/// The pooled money change of the present parts of `ps` standardised on the cell's own R1 and R4 draws: the observed z and the draws' z, per control.
+pub(super) fn pooled_z(ps: &[&PartR4]) -> ([f64; 2], [Vec<f64>; 2]) {
+    let present: Vec<&&PartR4> = ps.iter().filter(|p| p.present).collect();
+    let den: f64 = present.iter().map(|p| p.den).sum();
+    let num: f64 = present.iter().map(|p| p.num).sum();
+    let obs_m = if den > 0.0 {
+        num / den * 100.0
+    } else {
+        f64::NAN
+    };
+    let nd = present
+        .iter()
+        .flat_map(|p| p.num_d.iter().map(Vec::len))
+        .min()
+        .unwrap_or(0);
+    let mut z_obs = [f64::NAN; 2];
+    let mut z_draws: [Vec<f64>; 2] = Default::default();
+    for ci in 0..2 {
+        let ms: Vec<f64> = (0..nd)
+            .map(|d| {
+                let s: f64 = present
+                    .iter()
+                    .map(|p| p.num_d.get(ci).map_or(0.0, |v| at(v, d)))
+                    .sum();
+                if den > 0.0 {
+                    s / den * 100.0
+                } else {
+                    f64::NAN
+                }
+            })
+            .collect();
+        let (mu, sd) = mean_sd(&ms);
+        if let Some(o) = z_obs.get_mut(ci) {
+            *o = if sd > 0.0 {
+                (obs_m - mu) / sd
+            } else {
+                f64::NAN
+            };
+        }
+        if let Some(zd) = z_draws.get_mut(ci) {
+            *zd = ms
+                .iter()
+                .map(|x| if sd > 0.0 { (x - mu) / sd } else { f64::NAN })
+                .collect();
+        }
+    }
+    (z_obs, z_draws)
+}
+
 /// One cell: its parts, its two month readings, the pooled z of the observed cell under R1 and R4 and the draws' z.
 pub(super) struct CellR4 {
     pub(super) name: String,
@@ -166,9 +215,16 @@ pub(super) struct CellR4 {
     pub(super) months: [MonthR4; 2],
     pub(super) z_obs: [f64; 2],
     pub(super) z_draws: [Vec<f64>; 2],
+    /// per choice (one part per month): the pooled z of the observed cell and of its draws under R1 and R4
+    pub(super) pairs: Vec<([f64; 2], [Vec<f64>; 2])>,
 }
 
-fn read_cell(null: &Path, parts: &[PartIn], g: &GCell) -> Result<CellR4> {
+pub(super) fn read_cell(
+    null: &Path,
+    parts: &[PartIn],
+    g: &GCell,
+    choices: &[(usize, usize)],
+) -> Result<CellR4> {
     let name = g.name.as_str();
     let mut prs: Vec<PartR4> = Vec::with_capacity(parts.len());
     for p in parts {
@@ -247,52 +303,16 @@ fn read_cell(null: &Path, parts: &[PartIn], g: &GCell) -> Result<CellR4> {
             has,
         });
     }
-    // the pooled 16-part z under R1 and R4
-    let den: f64 = prs.iter().filter(|p| p.present).map(|p| p.den).sum();
-    let num: f64 = prs.iter().filter(|p| p.present).map(|p| p.num).sum();
-    let obs_m = if den > 0.0 {
-        num / den * 100.0
-    } else {
-        f64::NAN
-    };
-    let nd = prs
+    // the pooled 16-part z under R1 and R4, and the z of each choice (one part per month, amendment A3)
+    let all: Vec<&PartR4> = prs.iter().collect();
+    let (z_obs, z_draws) = pooled_z(&all);
+    let pairs: Vec<([f64; 2], [Vec<f64>; 2])> = choices
         .iter()
-        .filter(|p| p.present)
-        .flat_map(|p| p.num_d.iter().map(Vec::len))
-        .min()
-        .unwrap_or(0);
-    let mut z_obs = [f64::NAN; 2];
-    let mut z_draws: [Vec<f64>; 2] = Default::default();
-    for ci in 0..2 {
-        let ms: Vec<f64> = (0..nd)
-            .map(|d| {
-                let s: f64 = prs
-                    .iter()
-                    .filter(|p| p.present)
-                    .map(|p| p.num_d.get(ci).map_or(0.0, |v| at(v, d)))
-                    .sum();
-                if den > 0.0 {
-                    s / den * 100.0
-                } else {
-                    f64::NAN
-                }
-            })
-            .collect();
-        let (mu, sd) = mean_sd(&ms);
-        if let Some(o) = z_obs.get_mut(ci) {
-            *o = if sd > 0.0 {
-                (obs_m - mu) / sd
-            } else {
-                f64::NAN
-            };
-        }
-        if let Some(zd) = z_draws.get_mut(ci) {
-            *zd = ms
-                .iter()
-                .map(|x| if sd > 0.0 { (x - mu) / sd } else { f64::NAN })
-                .collect();
-        }
-    }
+        .map(|&(ia, ib)| {
+            let pair: Vec<&PartR4> = [ia, ib].iter().filter_map(|&i| prs.get(i)).collect();
+            pooled_z(&pair)
+        })
+        .collect();
     let [m0, m1] = <[MonthR4; 2]>::try_from(months).map_err(|_| anyhow::anyhow!("two months"))?;
     Ok(CellR4 {
         name: g.name.clone(),
@@ -301,6 +321,7 @@ fn read_cell(null: &Path, parts: &[PartIn], g: &GCell) -> Result<CellR4> {
         months: [m0, m1],
         z_obs,
         z_draws,
+        pairs,
     })
 }
 
@@ -338,7 +359,7 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
     }
     let mut cells: Vec<CellR4> = Vec::new();
     for g in &grid() {
-        cells.push(read_cell(null, &parts, g)?);
+        cells.push(read_cell(null, &parts, g, &[])?);
     }
     let usable = |c: &CellR4| c.months.iter().all(|m| m.has && !m.empty);
     let bar = |ci: usize, tag: u64| -> f64 {

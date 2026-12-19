@@ -226,12 +226,17 @@ pub fn perm(n: usize, seed: u64) -> Vec<usize> {
     v
 }
 
+/// The independent permutation of the draw indices of each cell (§ 5 (2)), a function of the tag and the cell's position only.
+fn cell_perms(ncells: usize, nd: usize, tag: u64) -> Vec<Vec<usize>> {
+    (0..ncells)
+        .map(|c| perm(nd, sm(PERM_SEED ^ tag) ^ u64::try_from(c).unwrap_or(0)))
+        .collect()
+}
+
 /// The 95th percentile over the draws of the largest `z` over the cells, each cell read in its own permutation of the draw indices.
 pub fn best_of_bar(z: &[&[f64]], tag: u64) -> f64 {
     let nd = z.iter().map(|v| v.len()).min().unwrap_or(0);
-    let perms: Vec<Vec<usize>> = (0..z.len())
-        .map(|c| perm(nd, sm(PERM_SEED ^ tag) ^ u64::try_from(c).unwrap_or(0)))
-        .collect();
+    let perms = cell_perms(z.len(), nd, tag);
     let mut mx: Vec<f64> = (0..nd)
         .map(|d| {
             z.iter()
@@ -244,6 +249,21 @@ pub fn best_of_bar(z: &[&[f64]], tag: u64) -> f64 {
         .collect();
     mx.sort_by(f64::total_cmp);
     percentile_sorted(&mx, 95.0)
+}
+
+/// Per draw index, the number of cells whose `z` (read in the cell's own permutation, as `best_of_bar` reads it) exceeds `bar`: the by-chance count of cells above the bar (amendment A3).
+pub fn best_of_counts(z: &[&[f64]], tag: u64, bar: f64) -> Vec<usize> {
+    let nd = z.iter().map(|v| v.len()).min().unwrap_or(0);
+    let perms = cell_perms(z.len(), nd, tag);
+    (0..nd)
+        .map(|d| {
+            z.iter()
+                .zip(&perms)
+                .filter_map(|(v, p)| p.get(d).and_then(|&k| v.get(k)).copied())
+                .filter(|x| x.is_finite() && *x > bar)
+                .count()
+        })
+        .collect()
 }
 
 pub(super) fn pct(v: &[f64], p: f64) -> f64 {

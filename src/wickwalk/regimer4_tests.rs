@@ -72,7 +72,7 @@ fn a_part_is_matched_when_r2_refuses_at_least_half_of_the_cells_fills() {
     assert!(!is_matched(&PartR4::default()));
 }
 
-fn put_f64(path: &Path, rows: &[Vec<f64>]) {
+pub(super) fn put_f64(path: &Path, rows: &[Vec<f64>]) {
     let mut b = Vec::new();
     for r in rows {
         for x in r {
@@ -109,7 +109,7 @@ fn null_dir(dir: &Path, cell: &str, r4_refused: f64) {
     }
 }
 
-fn parts_file(dir: &Path) -> std::path::PathBuf {
+pub(super) fn parts_file(dir: &Path) -> std::path::PathBuf {
     let f = dir.join("parts.tsv");
     let mut s = String::new();
     for m in ["A", "B"] {

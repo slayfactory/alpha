@@ -95,7 +95,7 @@ export function CoinEquity({eq, dark, doc, err, coins}: {eq: EqRef; dark: boolea
         </div>
         <span id="tr-eq-legend" className="inline-flex items-center gap-1.5" title={`S = ${eq.beside}`}>
           <svg width="26" height="8" aria-hidden="true"><line x1="0" x2="26" y1="4" y2="4" stroke={own1} strokeWidth="2" /></svg>{eq.cell}
-          <svg width="26" height="8" aria-hidden="true" className="ml-2"><line x1="0" x2="26" y1="4" y2="4" stroke={oth1} strokeWidth="1.5" strokeDasharray="4 3" /></svg>{BESIDE_NAME(eq.beside)}
+          {eq.beside ? <><svg width="26" height="8" aria-hidden="true" className="ml-2"><line x1="0" x2="26" y1="4" y2="4" stroke={oth1} strokeWidth="1.5" strokeDasharray="4 3" /></svg>{BESIDE_NAME(eq.beside)}</> : null}
         </span>
       </div>
       <div id="tr-eq-grid" className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
