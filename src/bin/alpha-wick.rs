@@ -28,6 +28,7 @@
 //! `alpha-wick regimer4 --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the reading of every cell against R1, R2 and R4 (`r4.csv`, `r4-by-part.csv`: `src/wickwalk/regimer4.rs`).
 //! `alpha-wick regimer4pair --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the one-part-per-month reading (amendment A3, PS-1427: `r4-pair.csv`, `r4-pair-cells.csv`, `r4-pair-bars.csv`, `r4-pair.md`; `src/wickwalk/regimer4pair.rs`).
 //! `alpha-wick regimecheck --check episodes --picks CELL,CELL ...` — the episodes (runs of refused fills) of the picks per coin and month (amendment A3 item 9: `src/wickwalk/regimeepisodes.rs`).
+//! `alpha-wick regimechoice --parts PARTS.tsv --null DIR --out DIR [--grid v6] [--gate-a DIR --gate-b DIR] [--twins-a CSV --twins-b CSV] [--v5-null DIR]` — spec v8 § 7 steps 1 – 6a: the reading by choice (base, phase), the bars over the non-degenerate cells, the labels, the split, the final label (`choice-*.csv`, `choice.md`: `src/wickwalk/regimechoice.rs`).
 //! `alpha-wick regimelabels --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the labels of the trend filter cells by the registered rule (`labels.csv`, `by-part.csv`, `chance.csv`, `split.csv`, `r3.csv`, `labels.md`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
@@ -53,7 +54,7 @@ use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
 use alpha::wickwalk::{
-    regimechecks, regimeepisodes, regimelabels, regimenull, regimer4, regimer4pair, regimeshift,
+    regimechecks, regimechoice, regimeepisodes, regimelabels, regimenull, regimer4, regimer4pair, regimeshift,
 };
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -376,6 +377,33 @@ enum Cmd {
         /// the cells read: `v5` (94 cells, the default) or `v6` (87 cells, spec v8)
         #[arg(long, default_value = "v5")]
         grid: String,
+    },
+    /// spec v8 § 7 steps 1 – 6a: the reading by choice (base, phase) and the labels of the v6 cells
+    Regimechoice {
+        /// the parts file of `regimenull` (`label TAB fills TAB cache`)
+        #[arg(long)]
+        parts: PathBuf,
+        /// the v6 `regimenull` output directory (R1 and R4 draws; R2 is not read)
+        #[arg(long)]
+        null: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the cells read: `v6` (87 cells, the default) or `v5`
+        #[arg(long, default_value = "v6")]
+        grid: String,
+        /// the `alpha-wickfit regime` output of month A (`wall.txt` degenerate cells, the fills files for episodes and nested)
+        #[arg(long)]
+        gate_a: Option<PathBuf>,
+        #[arg(long)]
+        gate_b: Option<PathBuf>,
+        /// `twins-A.csv` / `twins-B.csv` of `alpha-wickfit twins`
+        #[arg(long)]
+        twins_a: Option<PathBuf>,
+        #[arg(long)]
+        twins_b: Option<PathBuf>,
+        /// the v5 `regimenull` output directory for the 181-bar (missing files: «181-bar not checked»)
+        #[arg(long)]
+        v5_null: Option<PathBuf>,
     },
     /// the labels of the trend filter cells by the registered rule (best-of-94, by-chance count, selection split, R3 reading)
     Regimelabels {
@@ -1183,6 +1211,25 @@ fn main() -> Result<()> {
                 ),
             }
         }
+        Cmd::Regimechoice {
+            parts,
+            null,
+            out,
+            grid,
+            gate_a,
+            gate_b,
+            twins_a,
+            twins_b,
+            v5_null,
+        } => regimechoice::run(&regimechoice::Opts {
+            parts,
+            null,
+            out,
+            cells: grid_named(&grid).map_err(|e| anyhow::anyhow!(e))?,
+            gate: [gate_a, gate_b],
+            twins: [twins_a, twins_b],
+            v5_null,
+        }),
         Cmd::Regimelabels {
             parts,
             null,

@@ -4,6 +4,7 @@
 //! `alpha-wickfit sweep --looks 60,180,360 [--top N] [--write L,..] [--out DIR] [--m42 DIR] [--root TICK_STORE] [--threads N]` — every NATR window for every coin in ONE pass over resident data, the rank table of each (В-324: variants a second);
 //! `--write` names the windows whose `natr-L<L>.f32` / `rank-L<L>.i16` (hours × coins, little endian) are written, with `syms.txt` and `q24.f64`.
 //! `alpha-wickfit regime --part LABEL=FILLS.tsv [--part ...] --month FIRST:LAST --out DIR [--cells TSV] [--only-cells a,b] [--r3 a,b] [--r3b a,b] [--m42 DIR] [--threads N] [--e1 K]` — the trend filter (`kb/task/TK-1125/trend-filter/SPEC.md`): per part and cell the fills file without the fills the regime refuses, `gate-<cell>.csv`, `blocks-<cell>.f64`; `--print-cells` writes the grid as TSV.
+//! `alpha-wickfit twins --part LABEL=FILLS.tsv [--part ...] [--part5 LABEL=FILLS.tsv ...] --v6 DIR --v5 DIR --month A|B --out DIR` — E8b of spec v8: the pooled Jaccard of the refused sets of every v6 cell against every v5 cell of its family at any `W` (`twins-<month>.csv`; `src/wickfit/regimetwins.rs`).
 //! The code and its Python originals: `src/wickfit/mod.rs`.
 
 use alpha::wickfit::io::rewrite_natf;
@@ -11,6 +12,7 @@ use alpha::wickfit::regime::{cells_tsv, grid, grid_v6, parse_cells};
 use alpha::wickfit::regime_run::instants_of_fills;
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
 use alpha::wickfit::regimek::{build_store, day_range, syms_of_fills, StoreOpts};
+use alpha::wickfit::regimetwins::{parse_part, run as twins_run, Opts as TwinOpts};
 use alpha::wickfit::sweep::{rank_tables, sweep};
 use alpha::wickfit::watch::{rank_table, series_of};
 use alpha::wickfit::{M42_ROOT, NH};
@@ -103,6 +105,26 @@ enum Cmd {
         /// the gate reads the regime at the decision second (`w0 + sec x 1000`) instead of at the print (spec § 9 E5); `e5.csv` counts both readings in every run
         #[arg(long, default_value_t = false)]
         dec: bool,
+    },
+    /// E8b of spec v8: the twins of the v5 cells (the Jaccard of the refused sets, pooled over the parts of a month)
+    Twins {
+        /// `LABEL=FILLS.tsv`, repeated: the parts of ONE month, the fills files the v6 gate read
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        /// `LABEL=FILLS.tsv`, repeated, optional: the source fills files of the v5 run (checked equal to the v6 base)
+        #[arg(long = "part5")]
+        parts5: Vec<String>,
+        /// the v6 gate output of the month
+        #[arg(long)]
+        v6: PathBuf,
+        /// the registered v5 gate output of the month (`regime-A` / `regime-B`)
+        #[arg(long)]
+        v5: PathBuf,
+        /// the month label of the output file `twins-<month>.csv`
+        #[arg(long)]
+        month: String,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// the Kalman store of spec v6: per coin and minute the centre of the base's filter and the displacement counts (`<SYM>.k42`)
     Kstore {
@@ -324,6 +346,33 @@ fn main() -> Result<()> {
                 built.iter().map(|c| c.stats.chunks).sum::<usize>(),
                 built.iter().map(|c| c.stats.chunks_unknown).sum::<usize>(),
                 built.iter().map(|c| c.stats.ticks).sum::<usize>(),
+                t0.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Twins {
+            parts,
+            parts5,
+            v6,
+            v5,
+            month,
+            out,
+        } => {
+            let o = TwinOpts {
+                parts: parts.iter().map(|s| parse_part(s)).collect::<Result<_>>()?,
+                parts5: parts5.iter().map(|s| parse_part(s)).collect::<Result<_>>()?,
+                v6,
+                v5,
+                out,
+                month,
+            };
+            let t0 = std::time::Instant::now();
+            let s = twins_run(&o)?;
+            println!(
+                "twins: {} v6 cells, {} pairs, {} v6 cells with a twin in this month (J >= 0.8, no empty set), {} pairs with an empty refused set; wall {:.2} s",
+                s.v6_cells,
+                s.pairs,
+                s.twins,
+                s.empty,
                 t0.elapsed().as_secs_f64()
             );
         }

@@ -110,6 +110,16 @@ fn need_draws(null: &Path, p: &PartIn, name: &str, tag: &str) -> Result<Vec<Vec<
 
 /// The observed side of one cell in one part and its three controls; `None` when the part has no variant of the cell.
 fn part_of(null: &Path, p: &PartIn, name: &str) -> Result<Option<PartR4>> {
+    part_of_with(null, p, name, true)
+}
+
+/// As [`part_of`]; without `need_r2` the R2 draws are not read and the R2 fields stay `NaN` (spec v8 reads R1 and R4 only, R2 is not used).
+pub(super) fn part_of_with(
+    null: &Path,
+    p: &PartIn,
+    name: &str,
+    need_r2: bool,
+) -> Result<Option<PartR4>> {
     let Some(v) = p.vars.get(name) else {
         return Ok(None);
     };
@@ -126,7 +136,12 @@ fn part_of(null: &Path, p: &PartIn, name: &str) -> Result<Option<PartR4>> {
         .sum();
     let refused = f64_from_usize(v.nref.iter().sum::<usize>());
     let (m1, d1, _, n1) = reduce(&need_draws(null, p, name, "r1")?, &kp, den);
-    let (m2, _, r2, _) = reduce(&need_draws(null, p, name, "r2")?, &kp, den);
+    let (m2, r2) = if need_r2 {
+        let (m2, _, r2, _) = reduce(&need_draws(null, p, name, "r2")?, &kp, den);
+        (m2, r2)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     let (m4, d4, r4n, n4) = reduce(&need_draws(null, p, name, "r4")?, &kp, den);
     if let Some(bad) = r4n.iter().find(|&&x| (x - refused).abs() > 0.5) {
         bail!(

@@ -46,6 +46,10 @@ pub struct Consts {
     pub degen_share: f64,
     /// v7: the minimum tie mass at `Q` that `ties.csv` lists
     pub tie_report: f64,
+    /// v8 (E8b): a v6 cell is a twin of a v5 cell when the Jaccard of their pooled refused sets is at least this in either month
+    pub twin_jaccard: f64,
+    /// v8 (§ 7): the seed of the per-cell permutation of the draw indices in the bars of `regimechoice`
+    pub choice_seed: u64,
 }
 
 pub const CONSTS: Consts = Consts {
@@ -62,6 +66,8 @@ pub const CONSTS: Consts = Consts {
     k_warm_days: 1,
     degen_share: 0.10,
     tie_report: 0.05,
+    twin_jaccard: 0.8,
+    choice_seed: 0x7E57_1125,
 };
 
 /// The concepts of spec § 4.

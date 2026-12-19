@@ -27,6 +27,7 @@ pub mod regime;
 pub mod regime_run;
 pub mod regimeg;
 pub mod regimek;
+pub mod regimetwins;
 pub mod sweep;
 pub mod watch;
 
@@ -39,6 +40,8 @@ mod regime_tests;
 mod regimeg_tests;
 #[cfg(test)]
 mod regimek_tests;
+#[cfg(test)]
+mod regimetwins_tests;
 #[cfg(test)]
 mod tests;
 

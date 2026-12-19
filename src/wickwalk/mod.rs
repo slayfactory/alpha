@@ -62,6 +62,7 @@ pub mod percoinrun;
 pub mod position;
 pub mod reading;
 pub mod regimechecks;
+pub mod regimechoice;
 pub mod regimeepisodes;
 pub mod regimelabels;
 pub mod regimenull;
@@ -86,6 +87,8 @@ mod percoinrun_tests;
 mod position_tests;
 #[cfg(test)]
 mod regimechecks_tests;
+#[cfg(test)]
+mod regimechoice_tests;
 #[cfg(test)]
 mod regimeepisodes_tests;
 #[cfg(test)]
