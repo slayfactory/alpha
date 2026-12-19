@@ -445,6 +445,7 @@ fn cell_res(cx: &Ctx, g: &GCell) -> Result<CellRes> {
     let name = g.name.as_str();
     let np = cx.parts.len();
     let mut parts: Vec<PartRes> = Vec::with_capacity(np);
+    let nomap: HashMap<String, usize> = HashMap::new();
     // the observed side per part and the draws reduced to the statistics
     let mut dm: [Vec<Vec<f64>>; 2] = [vec![Vec::new(); np], vec![Vec::new(); np]]; // [ctl][part][draw] m_p
     let mut dd: [Vec<Vec<f64>>; 2] = [vec![Vec::new(); np], vec![Vec::new(); np]];
@@ -505,8 +506,8 @@ fn cell_res(cx: &Ctx, g: &GCell) -> Result<CellRes> {
         };
         pr.dd_obs = worst_dd(v, p);
         pr.base_dd = worst_dd(&p.base, p);
-        let gm = &cx.gcoin[p.mi];
-        let gs = gsz[p.mi];
+        let gm = cx.gcoin.get(p.mi).unwrap_or(&nomap);
+        let gs = gsz.get(p.mi).copied().unwrap_or(0);
         for (i, sym) in p.syms.iter().enumerate() {
             if !kp.get(i).copied().unwrap_or(false) {
                 continue;
@@ -629,13 +630,17 @@ fn cell_res(cx: &Ctx, g: &GCell) -> Result<CellRes> {
     let mut chance_cnt: [Vec<usize>; 2] = [vec![0; nd], vec![0; nd]];
     let mut chance_t: [Vec<[Tier; 2]>; 2] = [vec![[Tier::H0; 2]; nd], vec![[Tier::H0; 2]; nd]];
     for (mi, ix) in months.iter().enumerate() {
-        has_month[mi] = !ix.is_empty();
+        if let Some(x) = has_month.get_mut(mi) {
+            *x = !ix.is_empty();
+        }
         if ix.is_empty() {
             continue;
         }
         let pm: Vec<&PartRes> = ix.iter().filter_map(|&i| parts.get(i)).collect();
-        empty[mi] = pm.iter().filter(|p| p.present && p.refused == 0.0).count() >= 4
-            || pm.iter().all(|p| !p.present);
+        if let Some(x) = empty.get_mut(mi) {
+            *x = pm.iter().filter(|p| p.present && p.refused == 0.0).count() >= 4
+                || pm.iter().all(|p| !p.present);
+        }
         let bars = Bars {
             bar: sel(ix, &|p| p.bar),
             dd_lo: sel(ix, &|p| p.dd_lo),
@@ -962,6 +967,8 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
     let mut split = String::from(
         "concept,cell,z_B_r1,z_B_r2,z_A_r1,z_A_r2,bar_A_r1,bar_A_r2,m_A_sign_equals_m_B,passes\n",
     );
+    let ba0 = bar_a.first().copied().unwrap_or(f64::NAN);
+    let ba1 = bar_a.get(1).copied().unwrap_or(f64::NAN);
     for &i in &picks {
         let Some(c) = cells.get(i) else {
             continue;
@@ -982,8 +989,8 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
             f6(zb[1]),
             f6(za[0]),
             f6(za[1]),
-            f6(bar_a[0]),
-            f6(bar_a[1]),
+            f6(ba0),
+            f6(ba1),
             sign_ok,
             pass
         );
@@ -1151,7 +1158,7 @@ pub fn run(parts_path: &Path, null: &Path, out: &Path) -> Result<()> {
         md,
         "# TK-1125 trend filter: labels by code (a direction, not a verdict; the critic first)\n"
     );
-    let _ = writeln!(md, "Parts {} ({}), cells {}, draws per control {nd}. Best-of-94 bar of the pooled money change (z): R1 {}, R2 {}.", parts.len(), parts.iter().map(|p| p.label.as_str()).collect::<Vec<_>>().join(" "), cells.len(), f6(bar94[0]), f6(bar94[1]));
+    let _ = writeln!(md, "Parts {} ({}), cells {}, draws per control {nd}. Best-of-94 bar of the pooled money change (z): R1 {}, R2 {}.", parts.len(), parts.iter().map(|p| p.label.as_str()).collect::<Vec<_>>().join(" "), cells.len(), f6(bar94.first().copied().unwrap_or(f64::NAN)), f6(bar94.get(1).copied().unwrap_or(f64::NAN)));
     let _ = writeln!(md, "Observed T1 + T2 + T3: {nlab}; by chance: mean {}, p95 {} (the larger of R1 and R2 each) -> **{reading}**.", f6(chance_mean), f6(chance_p95));
     let _ = writeln!(
         md,
