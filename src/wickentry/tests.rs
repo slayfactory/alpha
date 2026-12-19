@@ -164,6 +164,7 @@ fn golden_fills_equal_the_numba_kernels() {
             .map(|c| Config {
                 base: parse_base(&c.name).unwrap(),
                 phase: ph,
+                lat: LAT,
             })
             .collect();
         let idx: Vec<usize> = (0..cfgs.len()).collect();
@@ -719,6 +720,7 @@ fn r2_arm_cap_and_percent_floor() {
         .map(|n| Config {
             base: parse_base(n).unwrap(),
             phase: 0,
+            lat: LAT,
         })
         .collect();
     let idx: Vec<usize> = (0..cfgs.len()).collect();
@@ -1028,6 +1030,7 @@ fn g2_p15_share_equals_the_r2_base() {
         .map(|n| Config {
             base: parse_base(n).unwrap(),
             phase: 250,
+            lat: LAT,
         })
         .collect();
     let idx = [0usize, 1];
@@ -1081,6 +1084,7 @@ fn the_depth_gate_refuses_deep_rungs() {
             .map(|n| Config {
                 base: parse_base(n).unwrap(),
                 phase: 0,
+                lat: LAT,
             })
             .collect();
         let idx: Vec<usize> = (0..names.len()).collect();
@@ -1683,6 +1687,47 @@ fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
     );
 }
 
+#[test]
+fn the_order_delay_moves_a_print_of_the_first_milliseconds_into_the_next_second() {
+    // w0 = 0: second 1 holds the prints in [1000 + lat, 2000 + lat); the print at 1003 ms belongs to second 0 at 4 ms and to second 1 at 3 and 2 ms (a print exactly at `1000 + lat` opens the second)
+    let t = [500i64, 1003, 1500, 2100];
+    let p = [10.0, 9.0, 9.5, 9.7];
+    for (lat, first_of_second_1, sec) in [(4i64, 2usize, 0i64), (2, 1, 1), (3, 1, 1)] {
+        let sa = second_arrays(&t, &p, 0, lat, 3);
+        assert_eq!(sa.send[0], first_of_second_1, "lat {lat}");
+        assert_eq!(sec_of(1003, lat, 0), sec, "lat {lat}");
+    }
+}
+
+#[test]
+fn the_meta_line_names_the_delay_only_when_it_is_not_the_stored_one() {
+    use super::io::{write_fills, Meta};
+    let lad = [0.5, 1.0];
+    for (lat, named) in [(LAT, false), (3, true), (6, true)] {
+        let path = std::env::temp_dir().join(format!(
+            "wickentry-meta-test-{}-{lat}.tsv",
+            std::process::id()
+        ));
+        let meta = Meta {
+            phase: 0,
+            ms0: 0,
+            ms1: 1,
+            off: 0,
+            lad: &lad,
+            base: "b",
+            lat,
+        };
+        write_fills(&path, &meta, &[]).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let first = text.lines().next().unwrap();
+        assert_eq!(first.contains(" lat="), named, "{first}");
+        if named {
+            assert!(first.ends_with(&format!(" lat={lat}")), "{first}");
+        }
+        let _ = std::fs::remove_file(&path);
+    }
+}
+
 /// A random tape for the tape-index tests: equal times, gaps that leave seconds empty, steps that land exactly on the 250 ms edges and on the latency edge, prints before the grid origin; `unsorted` swaps pairs of times (the scan, not the sort, defines the arrays).
 fn random_index_tape(seed: u64, base: i64, unsorted: bool) -> (Vec<i64>, Vec<f64>) {
     let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(11);
@@ -1785,7 +1830,7 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
         let idx = TapeIndex::build(&tw.t, &tw.p, base, LAT);
         // 100 is off the 250 ms grid: the plain scans run inside `phase_arrays_with`
         for ph in [0i64, 250, 500, 750, 100] {
-            let a = phase_arrays(&tw, d, wend, &tk, &rank, ph, &[ARM0], &mut Prof::default());
+            let a = phase_arrays(&tw, d, wend, &tk, &rank, ph, LAT, &[ARM0], &mut Prof::default());
             let b = phase_arrays_with(
                 &tw,
                 d,
@@ -1793,6 +1838,7 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
                 &tk,
                 &rank,
                 ph,
+                LAT,
                 &[ARM0],
                 &mut Prof::default(),
                 Some(&idx),
@@ -1828,7 +1874,7 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
         }
         // an index of another grid origin is ignored
         let other = TapeIndex::build(&tw.t, &tw.p, base + 1_000, LAT);
-        let a = phase_arrays(&tw, d, wend, &tk, &rank, 250, &[ARM0], &mut Prof::default());
+        let a = phase_arrays(&tw, d, wend, &tk, &rank, 250, LAT, &[ARM0], &mut Prof::default());
         let b = phase_arrays_with(
             &tw,
             d,
@@ -1836,6 +1882,7 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
             &tk,
             &rank,
             250,
+            LAT,
             &[ARM0],
             &mut Prof::default(),
             Some(&other),

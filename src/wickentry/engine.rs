@@ -120,13 +120,35 @@ pub struct Rej {
     pub cap: u64,
 }
 
-/// One rung of one side: its multiple, the pending entry (`None`: dropped or none left) and how many fills it has taken.
+/// How one scan of a rung ended (`Seg::end`): `Fill` an accepted fill (the order is consumed), `Refused` a fill refused by the target guard or the one-price rule (the rung is re-armed at the next second), `Dropped` refused by the
+/// gate or the cap and not re-armed, `NoExit` the fill could not be walked (the rung is closed), `Open` no fill until the end of the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SegEnd {
+    Fill,
+    Refused,
+    Dropped,
+    NoExit,
+    Open,
+}
+
+/// One scan of one rung over the prints `from..to` (`to` = the entry print, or the end of the window for `Open`): the stretch in which the rung's order rests. The order trace of `wickentry::msgs` reads these.
+#[derive(Clone, Copy, Debug)]
+pub struct Seg {
+    pub sdi: usize,
+    pub rung: usize,
+    pub from: usize,
+    pub to: usize,
+    pub end: SegEnd,
+}
+
+/// One rung of one side: its multiple, the pending entry (`None`: dropped or none left), where its current scan started and how many fills it has taken.
 struct Slot {
     sdi: usize,
     sd: f64,
     rung: usize,
     d: f64,
     entry: Option<Entry>,
+    from: usize,
     nth: u32,
 }
 
@@ -217,7 +239,34 @@ pub fn gen_with(
     prm: &Params,
     led: &mut Ledger,
     out: &mut Vec<Fill>,
+    memo: Option<&mut WalkMemo>,
+) -> Rej {
+    gen_core(sc, i0, i1, prm, led, out, memo, None)
+}
+
+/// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions).
+pub fn gen_traced(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    segs: &mut Vec<Seg>,
+) -> Rej {
+    gen_core(sc, i0, i1, prm, led, out, None, Some(segs))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn gen_core(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
     mut memo: Option<&mut WalkMemo>,
+    mut trace: Option<&mut Vec<Seg>>,
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
@@ -225,12 +274,25 @@ pub fn gen_with(
     for sdi in 0..2usize {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
         for (rung, &d) in prm.lad.iter().enumerate() {
+            let entry = sc.entry(i0, i1, sdi, rung, sd, d);
+            if entry.is_none() {
+                if let Some(tr) = trace.as_deref_mut() {
+                    tr.push(Seg {
+                        sdi,
+                        rung,
+                        from: i0,
+                        to: i1,
+                        end: SegEnd::Open,
+                    });
+                }
+            }
             slots.push(Slot {
                 sdi,
                 sd,
                 rung,
                 d,
-                entry: sc.entry(i0, i1, sdi, rung, sd, d),
+                entry,
+                from: i0,
                 nth: 0,
             });
         }
@@ -257,6 +319,15 @@ pub fn gen_with(
         let ie = bi;
         let Some(&te) = sc.t.get(ie) else {
             slot.entry = None;
+            if let Some(tr) = trace.as_deref_mut() {
+                tr.push(Seg {
+                    sdi,
+                    rung: r,
+                    from: slot.from,
+                    to: ie,
+                    end: SegEnd::NoExit,
+                });
+            }
             continue;
         };
         let entry_p = e.price;
@@ -300,6 +371,15 @@ pub fn gen_with(
         }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
             slot.entry = None; // dropped, not re-armed
+            if let Some(tr) = trace.as_deref_mut() {
+                tr.push(Seg {
+                    sdi,
+                    rung: r,
+                    from: slot.from,
+                    to: ie,
+                    end: SegEnd::Dropped,
+                });
+            }
             continue;
         }
         if refuse != 0 {
@@ -307,7 +387,28 @@ pub fn gen_with(
             if jn <= ie {
                 jn = ie + 1;
             }
+            if let Some(tr) = trace.as_deref_mut() {
+                tr.push(Seg {
+                    sdi,
+                    rung: r,
+                    from: slot.from,
+                    to: ie,
+                    end: SegEnd::Refused,
+                });
+            }
             slot.entry = sc.entry(jn, i1, sdi, r, sd, d);
+            slot.from = jn;
+            if slot.entry.is_none() {
+                if let Some(tr) = trace.as_deref_mut() {
+                    tr.push(Seg {
+                        sdi,
+                        rung: r,
+                        from: jn,
+                        to: i1,
+                        end: SegEnd::Open,
+                    });
+                }
+            }
             continue;
         }
         let walked = match memo.as_deref_mut() {
@@ -318,10 +419,28 @@ pub fn gen_with(
         };
         let Some(x) = walked else {
             slot.entry = None;
+            if let Some(tr) = trace.as_deref_mut() {
+                tr.push(Seg {
+                    sdi,
+                    rung: r,
+                    from: slot.from,
+                    to: ie,
+                    end: SegEnd::NoExit,
+                });
+            }
             continue;
         };
         let Some(&t_out) = sc.t.get(x.kx) else {
             slot.entry = None;
+            if let Some(tr) = trace.as_deref_mut() {
+                tr.push(Seg {
+                    sdi,
+                    rung: r,
+                    from: slot.from,
+                    to: ie,
+                    end: SegEnd::NoExit,
+                });
+            }
             continue;
         };
         out.push(Fill {
@@ -348,9 +467,30 @@ pub fn gen_with(
             nsame,
         });
         led.push(t_out, entry_p, sdi == 1);
+        if let Some(tr) = trace.as_deref_mut() {
+            tr.push(Seg {
+                sdi,
+                rung: r,
+                from: slot.from,
+                to: ie,
+                end: SegEnd::Fill,
+            });
+        }
         if prm.reentry && x.how == 0 {
             slot.nth += 1;
             slot.entry = sc.entry(x.kx + 1, i1, sdi, r, sd, d);
+            slot.from = x.kx + 1;
+            if slot.entry.is_none() {
+                if let Some(tr) = trace.as_deref_mut() {
+                    tr.push(Seg {
+                        sdi,
+                        rung: r,
+                        from: x.kx + 1,
+                        to: i1,
+                        end: SegEnd::Open,
+                    });
+                }
+            }
         } else {
             slot.entry = None;
         }

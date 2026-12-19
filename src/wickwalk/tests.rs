@@ -962,7 +962,7 @@ fn marks_follow_the_size_cut_and_the_realised_pieces_add_up() {
 #[test]
 fn natr_constant_matches_the_exposure_and_the_rung_weights_sum_to_the_ladder() {
     use super::io::{FillRow, FillsFile};
-    use super::run::{natr_k, size_mults, Prep};
+    use super::run::{natr_k, size_mults, Prep, LAT};
     let row = |natf: f64| FillRow {
         coin: 1,
         d: 0.0,
@@ -1012,6 +1012,7 @@ fn natr_constant_matches_the_exposure_and_the_rung_weights_sum_to_the_ladder() {
         rung: vec![0.0, 1.0, 2.0],
         nrung: 3.0,
         knat: k,
+        lat: LAT,
     };
     let mut par = [0.0; NPAR];
     assert!(size_mults(&par, &pr).is_none());

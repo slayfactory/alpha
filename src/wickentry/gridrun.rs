@@ -283,6 +283,7 @@ pub fn run_coin_grid(
                 &ctx.tk,
                 &ctx.rank,
                 ph,
+                LAT,
                 &[ARM0],
                 &mut prof,
                 Some(&idx),

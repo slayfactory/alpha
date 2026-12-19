@@ -248,6 +248,7 @@ fn thinned<'a>(work: &CoinWork<'a>, refused: &[(usize, usize)]) -> Vec<Prep<'a>>
                 .collect(),
             nrung: pr.nrung,
             knat: pr.knat,
+            lat: pr.lat,
         });
     }
     out

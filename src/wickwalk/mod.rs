@@ -49,6 +49,7 @@ pub mod episodes;
 pub mod equity;
 pub mod io;
 pub mod kernel;
+pub mod latency;
 pub mod month;
 pub mod mtm;
 pub mod num;

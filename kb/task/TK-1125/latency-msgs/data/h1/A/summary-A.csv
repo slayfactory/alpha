@@ -1,0 +1,4 @@
+month,lat,events,events_distinct,lost,gained,exit_moved,crossing_events,coins_with_ge1,coins_with_ge5,coins_total,d_usd_sum_over_coins_of_part_mean,d_usd_sum_ex_crossing
+A,2,105,56,25,2,78,18,15,4,57,43.657151,42.921963
+A,3,56,28,10,2,44,20,11,0,57,26.782056,26.782056
+A,6,81,45,1,21,59,26,19,1,57,-13.658380,-13.658380

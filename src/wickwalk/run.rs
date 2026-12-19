@@ -215,6 +215,8 @@ pub(super) struct Prep<'a> {
     pub(super) rung: Vec<f64>,
     pub(super) nrung: f64,
     pub(super) knat: f64,
+    /// the order delay of the fills file, ms (`lat=` of its `#meta` line, `LAT` when it names none)
+    pub(super) lat: i64,
 }
 
 /// The two sums of `natr_k` over a fills file: the number of fills that have a NATR and the sum of `1 / natf` over them (in file order).
@@ -321,6 +323,7 @@ pub(super) fn prepare<'a>(
         rung,
         nrung: f64_from_usize(lad.len()),
         knat,
+        lat: LAT,
     })
 }
 
@@ -501,7 +504,7 @@ pub(super) fn walk_coin_gate(
                 t: &w.t,
                 p: &w.p,
                 tick: w.tick,
-                lat: LAT,
+                lat: pr.lat,
                 gcx,
                 own_gc: own,
                 w0: w.w0,
@@ -809,7 +812,7 @@ pub(super) fn walk_window_null(
         t: &w.t,
         p: &w.p,
         tick: w.tick,
-        lat: LAT,
+        lat: pr.lat,
         gcx,
         own_gc: own,
         w0: w.w0,
@@ -994,6 +997,12 @@ fn walk_one(
         bail!("the rung weights (P_RWT) need an ascending ladder: {lad:?}");
     }
     let knat = causal.natr_k.unwrap_or_else(|| natr_k(&ff));
+    // a fills file of another order delay (`alpha-wickentry run --lat`) is walked with that delay
+    let lat_ms = ff
+        .meta
+        .get("lat")
+        .map_or(Ok(LAT), |v| v.parse::<i64>())
+        .with_context(|| "meta lat")?;
     let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
@@ -1057,7 +1066,9 @@ fn walk_one(
                             })?;
                             let rr: Vec<&FillRow> =
                                 rows.iter().filter_map(|&i| ff.rows.get(i)).collect();
-                            preps.push(prepare(w, &rr, &lad, maxm, knat)?);
+                            let mut pr = prepare(w, &rr, &lad, maxm, knat)?;
+                            pr.lat = lat_ms;
+                            preps.push(pr);
                         }
                         let cap = wins
                             .values()
