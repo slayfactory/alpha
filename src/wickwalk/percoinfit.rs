@@ -139,6 +139,27 @@ fn money_ok(r: &Rec) -> bool {
     }
 }
 
+/// Why a part of a fit month does not count for an option: the first failing condition of the pick bar (gain >= 1 pp, then the money rule, then the leave-one-fill-out range >= 1 pp).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum PartFail {
+    Pass,
+    Gain,
+    Money,
+    Lofo,
+}
+
+fn part_fail(r: &Rec) -> PartFail {
+    if !(gain_pp(r) >= 1.0) {
+        PartFail::Gain
+    } else if !money_ok(r) {
+        PartFail::Money
+    } else if !(r.lo.is_finite() && r.lo >= 1.0) {
+        PartFail::Lofo
+    } else {
+        PartFail::Pass
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Lab {
     Holds,
@@ -231,10 +252,9 @@ fn fit_coin(inp: &FitInput, fit: &[Month], sym: &str) -> FitCoin {
                 for a in &r.aff {
                     keys.insert(a.as_str());
                 }
-                let g = gain_pp(r);
-                gains += g;
+                gains += gain_pp(r);
                 parts_n += 1;
-                if g >= 1.0 && money_ok(r) && r.lo.is_finite() && r.lo >= 1.0 {
+                if part_fail(r) == PartFail::Pass {
                     k += 1;
                 }
             }
@@ -460,6 +480,7 @@ pub fn fit(inp: &FitInput) -> Result<()> {
         );
     }
     fs::write(inp.out.join(format!("step0c-{tm}.md")), s0)?;
+    write_funnel(inp, &fit_m, &coins, tm)?;
     println!(
         "FROZEN picks-{tm}.csv sha256 {sha} n_fit {n_fit} R {}",
         r_list.len()
@@ -659,9 +680,203 @@ pub fn fit(inp: &FitInput) -> Result<()> {
     Ok(())
 }
 
-/// c*: the one option chosen on the fit parts by the part-level thesis count (PS-1420 rule A), over the 16 gate and cut options; ties: the lower mean worst-coin dd, then the grid order; 0 counts -> None (off).
-fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
-    let _ = inp;
+/// One coin of the fit funnel (fit months only, no test-month number): its best eligible option and how many of that option's parts fail each condition of the pick bar.
+struct FunnelRow {
+    best: Option<usize>,
+    parts: usize,
+    gain: usize,
+    money: usize,
+    lofo: usize,
+}
+
+/// The best eligible option of a coin (the largest share, then the mean gain, then the grid order) and the failing conditions of its parts over the fit months.
+fn funnel_row(inp: &FitInput, fit: &[Month], c: &FitCoin) -> FunnelRow {
+    let mut best: Option<usize> = None;
+    for &oi in &c.eligible {
+        let Some(p) = c.picks.get(oi) else { continue };
+        let better = best.and_then(|b| c.picks.get(b)).is_none_or(|b| {
+            p.share > b.share + 1e-12
+                || ((p.share - b.share).abs() <= 1e-12 && p.mean_gain > b.mean_gain + 1e-12)
+        });
+        if better {
+            best = Some(oi);
+        }
+    }
+    let mut row = FunnelRow {
+        best,
+        parts: 0,
+        gain: 0,
+        money: 0,
+        lofo: 0,
+    };
+    let Some(oi) = best else { return row };
+    for (mi, m) in fit.iter().enumerate() {
+        if !(m.has_fills(&c.sym) && acts_in_fit(inp, &c.sym, oi, mi)) {
+            continue;
+        }
+        for p in &m.parts {
+            let Some(r) = m.rec(p, &c.sym, oi) else {
+                continue;
+            };
+            row.parts += 1;
+            match part_fail(r) {
+                PartFail::Pass => {}
+                PartFail::Gain => row.gain += 1,
+                PartFail::Money => row.money += 1,
+                PartFail::Lofo => row.lofo += 1,
+            }
+        }
+    }
+    row
+}
+
+/// The condition that keeps most parts of the best option out of the pick bar (ties: gain, money, LOFO).
+fn limiting(row: &FunnelRow) -> &'static str {
+    if row.gain >= row.money && row.gain >= row.lofo {
+        "gain<1pp"
+    } else if row.money >= row.lofo {
+        "money"
+    } else {
+        "LOFO"
+    }
+}
+
+/// `funnel-<test>.csv` and `.md`: per coin the best eligible option, its k and parts, the parts failing each condition and the limiting one; the histogram of the best share and the A_fit of every option (c* and NS). Fit months only: it
+/// touches no test-month number and is written beside, never inside, the frozen picks file.
+fn write_funnel(inp: &FitInput, fit: &[Month], coins: &[FitCoin], tm: &str) -> Result<()> {
+    let mut csv = String::from("sym,fitted,median_fit_fills,eligible_options,best_option,k,parts,share,gain_lt_1pp,money_fail,lofo_fail,limiting,reason\n");
+    let (mut hist, mut lim) = ([0usize; 4], [0usize; 3]);
+    let (mut n_fitted, mut n_pick, mut n_rule_i, mut n_no_el) = (0usize, 0usize, 0usize, 0usize);
+    for c in coins {
+        let row = funnel_row(inp, fit, c);
+        let pk = row.best.and_then(|o| c.picks.get(o));
+        let (k, share) = pk.map_or((0, 0.0), |p| (p.k, p.share));
+        let picked = pk.is_some_and(|p| p.n_m > 0 && p.k >= 5 * p.n_m);
+        let name = row
+            .best
+            .and_then(|o| OPTION_NAMES.get(o))
+            .copied()
+            .unwrap_or("-");
+        let reason = if c.median_fills < inp.min_fit {
+            n_rule_i += 1;
+            "rule (i): median fit fills below the bar".to_string()
+        } else if c.eligible.is_empty() {
+            n_no_el += 1;
+            "no eligible option (rule (ii): fewer than 2 affected fills, or no cut capital)"
+                .to_string()
+        } else if picked {
+            "pick".to_string()
+        } else {
+            format!(
+                "best share {share:.3} below 5/8: gain<1pp in {}, money in {}, LOFO in {} of {} parts",
+                row.gain, row.money, row.lofo, row.parts
+            )
+        };
+        if c.fitted {
+            n_fitted += 1;
+            if picked {
+                n_pick += 1;
+            }
+            let bin = if share >= 5.0 / 8.0 - 1e-12 {
+                3
+            } else if share >= 4.0 / 8.0 - 1e-12 {
+                2
+            } else if share >= 3.0 / 8.0 - 1e-12 {
+                1
+            } else {
+                0
+            };
+            if let Some(h) = hist.get_mut(bin) {
+                *h += 1;
+            }
+            if !picked {
+                let l = match limiting(&row) {
+                    "gain<1pp" => 0,
+                    "money" => 1,
+                    _ => 2,
+                };
+                if let Some(x) = lim.get_mut(l) {
+                    *x += 1;
+                }
+            }
+        }
+        let _ = writeln!(
+            csv,
+            "{},{},{:.1},{},{},{},{},{:.3},{},{},{},{},{}",
+            c.sym,
+            c.fitted,
+            c.median_fills,
+            c.n_eligible,
+            name,
+            k,
+            row.parts,
+            share,
+            row.gain,
+            row.money,
+            row.lofo,
+            if picked || !c.fitted {
+                "-"
+            } else {
+                limiting(&row)
+            },
+            reason
+        );
+    }
+    fs::write(inp.out.join(format!("funnel-{tm}.csv")), csv)?;
+    let scores = config_scores(fit);
+    let cstar = one_config(inp, fit);
+    let mut md = String::new();
+    let _ = writeln!(
+        md,
+        "# fit funnel by reason, test month {tm}: fit months only (no test-month number is read)\n"
+    );
+    let _ = writeln!(
+        md,
+        "- coins with fit fills: {}; rule (i) fails (median fit fills below {}): {n_rule_i}; rule (ii) fails (no eligible option): {n_no_el}; fitted: {n_fitted}; pick not off: {n_pick}; off: {}",
+        coins.len(),
+        inp.min_fit,
+        n_fitted - n_pick
+    );
+    let _ = writeln!(md, "\nBest share k / (8 n_m) of each fitted coin's best eligible option (the pick bar is >= 5/8):\n");
+    let _ = writeln!(md, "| best share | coins |\n|---|---|");
+    for (label, n) in ["< 3/8", "3/8 to < 4/8", "4/8 to < 5/8", ">= 5/8 (the pick)"]
+        .iter()
+        .zip(hist)
+    {
+        let _ = writeln!(md, "| {label} | {n} |");
+    }
+    let _ = writeln!(md, "\nFitted coins that stay off, by the condition that keeps most parts of their best option out (a part fails the first of: gain >= 1 pp, money rule, LOFO >= 1 pp):\n");
+    let _ = writeln!(md, "| limiting condition | coins |\n|---|---|");
+    for (label, n) in ["gain < 1 pp", "money rule", "LOFO range"].iter().zip(lim) {
+        let _ = writeln!(md, "| {label} | {n} |");
+    }
+    let _ = writeln!(md, "\nA_fit of every option over the fit parts (PS-1420 rule A, parts of {} fit months x 8; c* is the best of the first 16, NS is listed but not in c*):\n", fit.len());
+    let _ = writeln!(
+        md,
+        "| option | A_fit | sum of the worst-coin dd, $ |\n|---|---|---|"
+    );
+    for (oi, sc) in scores.iter().enumerate() {
+        let mark = if cstar == Some(oi) {
+            " (c*)"
+        } else if oi == N1 {
+            " (NS, not in c*)"
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            md,
+            "| {}{mark} | {} | {:.1} |",
+            OPTION_NAMES.get(oi).copied().unwrap_or("?"),
+            sc.0,
+            sc.1
+        );
+    }
+    fs::write(inp.out.join(format!("funnel-{tm}.md")), md)?;
+    Ok(())
+}
+
+/// A_fit of every option over the fit parts (PS-1420 rule A: the part passes when the worst-coin dd falls with and without UAI and the money rule holds on the sum): (parts passing, the sum over the parts of the worst-coin dd of the option).
+fn config_scores(fit: &[Month]) -> Vec<(usize, f64)> {
     let mut score = vec![(0usize, 0.0f64); NOPT];
     for m in fit {
         for p in &m.parts {
@@ -688,7 +903,7 @@ fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
             };
             let (ws_all, ws_ex) = (worst(false, &|_, r| r.dd_s), worst(true, &|_, r| r.dd_s));
             let (ms_all, ms_ex) = (money(false, &|_, r| r.net_s), money(true, &|_, r| r.net_s));
-            for oi in 0..N1 {
+            for oi in 0..NOPT {
                 let d = |s: &str, r: &Rec| m.rec(p, s, oi).map_or(r.dd_s, |x| x.dd_o);
                 let n = |s: &str, r: &Rec| m.rec(p, s, oi).map_or(r.net_s, |x| x.net_o);
                 let (wo_all, wo_ex) = (worst(false, &d), worst(true, &d));
@@ -705,6 +920,13 @@ fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
             }
         }
     }
+    score
+}
+
+/// c*: the one option chosen on the fit parts by the part-level thesis count (PS-1420 rule A), over the 16 gate and cut options; ties: the lower mean worst-coin dd, then the grid order; 0 counts -> None (off).
+fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
+    let _ = inp;
+    let score = config_scores(fit);
     let mut best: Option<usize> = None;
     for (oi, sc) in score.iter().enumerate().take(N1) {
         if sc.0 == 0 {

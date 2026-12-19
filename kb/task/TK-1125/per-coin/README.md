@@ -15,10 +15,12 @@ BLIND = \|R\| < 10: the bar sees an effect only on ≥ 10 readable coins; the ru
 
 Why \|R\| is 1 (counts, the funnel; `picks-<month>.csv`):
 
-| month | coins in the test month | fitted (rule (i)+(ii)) | pick ≠ off | in R (pick ≠ off, n_aff(test) ≥ 2, ≥ 1 acting option) |
+| month | coins in the test month | fitted (rule (i)+(ii)) | pick ≠ off | in R (fitted, pick ≠ off, median test-month S fills over the 8 parts ≥ 5, § 6.5) |
 |---|---|---|---|---|
 | P | 87 | 33 | 1 | 1 |
 | X | 110 | 45 | 4 | 1 |
+
+In X three picked coins fall out of R by the test-month S fill count: POWERUSDT (C3, k 14 of 16), SAGAUSDT (N1) and UBUSDT (C3) have **no S fill at all** in 2026-10-14 … 2026-11-13 (0 rows in the 8 parts; none is in `X/coins-S-*.csv`), so only QUSDT (median 181 S fills) is in R. In P the one pick, POWERUSDT, has a median of 7 S fills in the test month (6, 7, 8, 8, 5, 5, 7, 8), above the bar 5.
 
 32 of 33 fitted coins of P (41 of 45 of X) got `off` from the pick rule of § 6.3, so the coin keeps S (the per-option counts that decided it are inside the fit, not printed per coin: **не посчитано** as a table). Step 0b (before any pick) had counted 14 readable and pickable coins by the J1 bar; the picks themselves leave 1 — the protocol said the label is decided on the true counts after rule (ii) and the picks (§ 11 BLIND row, § 2 «unclear»). That gap between the step-0b count and the real count is the finding of this run, not a defect: the pick rule (≥ 5 of 8 parts, n_m(x, o) per option) is stricter than the readability bar (measured: 14 vs 1).
 
@@ -30,8 +32,10 @@ Registered coin table (the coins of R; `tables-<month>.md`, `coin-table-<month>.
 
 | month | coin | pick | label | parts hold / worse (of 8) | affected fills | S dd % | pick dd % | S net % | pick net % | AP | c* (D4 in P, D2 in X) label |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| P | POWERUSDT | C3 | HOLDS | 6 / 0 | 9 | 6.61 | 4.19 | -4.76 | -3.32 | L1 (EMPTY) | EMPTY |
+| P | POWERUSDT | C3 | HOLDS (one window) | 6 / 0 | 9 | 6.61 | 4.19 | -4.76 | -3.32 | L1 (EMPTY) | EMPTY |
 | X | QUSDT | C3 | MIXED | 0 / 0 | 108 | 13.19 | 11.98 | 5.37 | 0.11 | L1 (MIXED) | MIXED |
+
+**POWERUSDT HOLDS is one window** (critic, counted on `refused-2026-09-14_2026-10-13.csv`): all 9 affected fills sit in one burst, `window_D_ms` 1789342380000, entries 1789343602595 … 1789344008925 = within 406 s; the 6 holding parts of 8 are that one burst seen by 6 phase / base parts, about one independent unit, so 100 % of the month's «hold» is one window of one coin. S net there is -4.76 %: the C3 cut on a losing stack reads as less size (§ 11; the $-seconds exposure is not counted). The label stays HOLDS by the registered rule; this sentence says what it is.
 
 (dd = MTM max drawdown in % of the coin's capital, mean over the 8 parts of that coin; QUSDT: the cut shortens the drawdown by 1.2 pp and gives up 5.3 pp of net — a cut that holds only by holding less size reads as less size, § 11.)
 

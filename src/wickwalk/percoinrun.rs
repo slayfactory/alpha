@@ -9,7 +9,7 @@
 use super::agg::{read_f64, M_COLS, ROW_COLS};
 use super::cache;
 use super::io::{read_cells, read_fills, Cell};
-use super::kernel::P_SCUTR;
+use super::kernel::{P_OFFD, P_SCUTR};
 use super::mtm::series_dd_sparse;
 use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
 use super::run::{read_cut_caps, walk_coin_ext, walk_window, Prep, WalkExt, WinWalk};
@@ -491,8 +491,27 @@ struct WinBase {
     wins: Vec<WinWalk>,
 }
 
+/// Window mode needs the windows of a coin to be independent of one another. A cell whose ladder-off time is carried across windows (`P_OFFD` > 0) breaks that: it is refused (an error, never a silent difference).
+pub(super) fn window_ok(cell: &Cell) -> Result<()> {
+    let off = cell.par.get(P_OFFD).copied().unwrap_or(0.0);
+    if off > 0.0 {
+        bail!(
+            "window leave-one-out: cell {} has P_OFFD {off} > 0 (the ladder-off time crosses windows); use --lofo coin",
+            cell.name
+        );
+    }
+    Ok(())
+}
+
 impl WinBase {
-    fn build(res: &Resident, preps: &[Prep], cell: &Cell, cap: f64, cut_cap: Option<f64>) -> Self {
+    fn build(
+        res: &Resident,
+        preps: &[Prep],
+        cell: &Cell,
+        cap: f64,
+        cut_cap: Option<f64>,
+    ) -> Result<Self> {
+        window_ok(cell)?;
         let cap_cell = if cell.par[P_SCUTR] > 0.0 {
             cut_cap.unwrap_or(cap)
         } else {
@@ -502,11 +521,11 @@ impl WinBase {
             .iter()
             .map(|pr| walk_window(pr, cell, cap_cell, None, res.ms0, res.off, res.ns_series))
             .collect();
-        Self {
+        Ok(Self {
             cell: cell.clone(),
             cap_cell,
             wins,
-        }
+        })
     }
 
     /// (dd $, money $) of the coin with window `swap.0` replaced by `swap.1` (`None` = the window is gone).
@@ -586,7 +605,8 @@ impl<'a, 'b> Lofo<'a, 'b> {
     ) -> (f64, f64) {
         let rem: Vec<(usize, usize)> = removed.into_iter().collect();
         let t0 = Instant::now();
-        let out = if self.win {
+        let windowed = self.win && window_ok(cell).is_ok();
+        let out = if windowed {
             if class == 1 && self.n1_preps.is_none() {
                 let mut v = self.wk.preps.clone();
                 for p in &mut v {
@@ -601,9 +621,10 @@ impl<'a, 'b> Lofo<'a, 'b> {
                 } else {
                     &self.wk.preps
                 };
-                let b = WinBase::build(self.res, preps, cell, self.cap, cut_cap);
+                if let Ok(b) = WinBase::build(self.res, preps, cell, self.cap, cut_cap) {
+                    self.bases.insert(key, b);
+                }
                 lf_add(6, tb);
-                self.bases.insert(key, b);
             }
             let preps: &[Prep] = if class == 1 {
                 self.n1_preps.as_deref().unwrap_or(&[])
@@ -613,7 +634,9 @@ impl<'a, 'b> Lofo<'a, 'b> {
             match (self.bases.get(&key), removed) {
                 (Some(b), None) => b.replay(None, su, ss),
                 (Some(b), Some(at)) => b.minus(self.res, preps, at, su, ss),
-                (None, _) => (f64::NAN, f64::NAN),
+                (None, _) => self
+                    .rw
+                    .run(self.wk, self.i, cell, &rem, knat, cut_cap, su, ss),
             }
         } else {
             self.rw
@@ -708,6 +731,15 @@ pub fn records(
             })
             .collect();
         let rw = Rewalk { res: &res };
+        if win {
+            // the windows of a coin must be independent for the replay: refuse a cell that carries state across windows
+            for c in [&s_cell, &ns_cell]
+                .into_iter()
+                .chain(cut_cells.iter().flatten())
+            {
+                window_ok(c)?;
+            }
+        }
         let recs: Vec<CoinRec> = par_map(res.works.len(), threads, res.ns_series, |i, su, ss| {
             let (Some(wk), Some(&coin), Some(&cap)) =
                 (res.works.get(i), res.coins.get(i), res.caps.get(i))
@@ -1039,6 +1071,29 @@ pub fn lofo_check(manifest: &Path, kx_path: &Path, syms: &str, limit: usize) -> 
                             mx_pnl = mx_pnl.max(dp);
                             if dp > 0.005 {
                                 bad_pnl += 1;
+                                // the removed fill's exit mode (`how`, column 8 of its row) and the modes of the legs of its window: which fill moves the stack's stop
+                                let how_of =
+                                    |r: &Vec<f64>| r.get(8).copied().map_or(-1, i64_from_f64);
+                                let mut win_legs: Vec<(i64, i64, i64)> = smap
+                                    .iter()
+                                    .filter(|(kk, _)| kk.0 == k.0 && kk.1 == k.1)
+                                    .map(|(kk, r)| {
+                                        (
+                                            kk.2,
+                                            how_of(r),
+                                            i64_from_f64(r.get(5).copied().unwrap_or(0.0)),
+                                        )
+                                    })
+                                    .collect();
+                                win_legs.sort_unstable();
+                                println!(
+                                    "COUPLED {} {sym} {name}: removed fill window {} src {} entry {} how {}; subtraction off by {dp:.2} $ (own net {own:.2} $); legs of the window (entry, how, exit index): {win_legs:?}",
+                                    p.tag,
+                                    k.0,
+                                    k.1,
+                                    k.2,
+                                    smap.get(&k).map_or(-1, |r| how_of(r))
+                                );
                             }
                         }
                     }

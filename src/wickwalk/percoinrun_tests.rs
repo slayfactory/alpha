@@ -1,7 +1,9 @@
 //! Tests of `percoinrun` and `percoinfit`: the cap rewrite, the NATR constant K_x, the pick bar, the eligibility of a cut by the capitals, the labels and the nulls on synthetic records.
 
+use super::io::Cell;
+use super::kernel::{NPAR, P_OFFD};
 use super::percoinfit::{fit, FitInput};
-use super::percoinrun::{capfile, kx};
+use super::percoinrun::{capfile, kx, window_ok};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::fs;
@@ -253,4 +255,84 @@ fn a_coin_below_15_fills_or_with_one_affected_fill_is_not_fitted() {
     }
     let labels = fs::read_to_string(d.join("out/labels-test.md")).unwrap();
     assert!(labels.contains("BLIND"), "no coin of R: {labels}");
+}
+
+fn cell_with_offd(offd: f64) -> Cell {
+    let mut par = [0.0f64; NPAR];
+    par[P_OFFD] = offd;
+    Cell {
+        name: "c".into(),
+        tau: 0.0,
+        use_natf: false,
+        par,
+        onepos: false,
+    }
+}
+
+#[test]
+fn window_mode_refuses_a_cell_whose_ladder_off_time_crosses_windows() {
+    // S has P_OFFD -1 (off for the rest of the window) and the plain cells 0: the windows of a coin are independent
+    assert!(window_ok(&cell_with_offd(-1.0)).is_ok());
+    assert!(window_ok(&cell_with_offd(0.0)).is_ok());
+    // x > 0 ms is carried to the coin's later windows: the replay would differ from a whole-coin walk
+    let e = window_ok(&cell_with_offd(60_000.0))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("P_OFFD") && e.contains("--lofo coin"), "{e}");
+}
+
+#[test]
+fn the_fit_funnel_names_the_best_option_and_the_condition_that_keeps_a_coin_off() {
+    let d = dir("funnel");
+    // coin A: L1 holds in 4 of 8 fit parts (a share of 4/8, below the bar 5/8), the other 4 parts gain nothing
+    let (fa1, fa2, fa) = (d.join("fa1.tsv"), d.join("fa2.tsv"), d.join("fit.tsv"));
+    records(&fa1, "AAAUSDT", 20, &[(1, 5.0, 4, 3.0)]);
+    records(&fa2, "BBBUSDT", 20, &[(1, 5.0, 8, 3.0)]);
+    merge(&fa1, &fa2, &fa);
+    let inp = input(
+        &d,
+        &[&fa],
+        &fa,
+        vec![
+            coins(&["AAAUSDT", "BBBUSDT"]),
+            coins(&["AAAUSDT", "BBBUSDT"]),
+        ],
+    );
+    fit(&inp).unwrap();
+    let csv = fs::read_to_string(d.join("out/funnel-test.csv")).unwrap();
+    let a: Vec<&str> = csv
+        .lines()
+        .find(|l| l.starts_with("AAAUSDT"))
+        .unwrap()
+        .split(',')
+        .collect();
+    // sym,fitted,median_fit_fills,eligible_options,best_option,k,parts,share,gain_lt_1pp,money_fail,lofo_fail,limiting,reason
+    assert_eq!((a[1], a[4], a[5], a[6]), ("true", "L1", "4", "8"), "{a:?}");
+    assert_eq!(
+        (a[7], a[8], a[9], a[10], a[11]),
+        ("0.500", "4", "0", "0", "gain<1pp"),
+        "{a:?}"
+    );
+    let b = csv.lines().find(|l| l.starts_with("BBBUSDT")).unwrap();
+    assert!(
+        b.contains(",L1,8,8,1.000,") && b.ends_with(",-,pick"),
+        "{b}"
+    );
+    let md = fs::read_to_string(d.join("out/funnel-test.md")).unwrap();
+    assert!(
+        md.contains("| 4/8 to < 5/8 | 1 |") && md.contains("| >= 5/8 (the pick) | 1 |"),
+        "{md}"
+    );
+    assert!(
+        md.contains("(NS, not in c*)"),
+        "A_fit lists NS beside the others: {md}"
+    );
+    // the frozen picks file is untouched by the funnel: A stays off with k 0
+    let picks = fs::read_to_string(d.join("out/picks-test.csv")).unwrap();
+    assert!(
+        picks
+            .lines()
+            .any(|l| l.starts_with("AAAUSDT,true,") && l.contains(",off,0,0,")),
+        "{picks}"
+    );
 }
