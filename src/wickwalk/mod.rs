@@ -20,6 +20,7 @@
 //! * `sizeinputs` — the two causal inputs of the size levers from month B: the cut capital per coin (B's capital file, the median of it for a coin B lacks) and the NATR size constant K per base (`alpha-wick sizeinputs`);
 //! * `sizelabels` — what reads the walk of the size-lever cells: the counts of a cell from the walk's own files (`alpha-wick sizecounts`), the label of every cell by the pre-registered rule (`alpha-wick sizelabels`), the multiplier ranges (`alpha-wick sizemult`);
 //! * `capital` — the one capital per coin of a set of runs (the most `ctrl-live` positions open at one instant, the maximum over the parts, × 500 $; the coins with no capital counted): `alpha-wick capital`;
+//! * `percoin` — the per-coin protocol, COUNTS ONLY (no walk, no dd, no money): step 0a (the S counts of the stored walks per coin, how-3, same-price pairs) and step 0b (the blind check by entry fills over earlier months): `alpha-wick percoin step0 | blind`;
 //! * `reading` — the thesis counts a / b / c and the label L0 – L4 of the second month (R7), decided by code from the walker runs of three cells and the MTM selection null: `alpha-wick reading`;
 //! * `position` — the `onepos` mode: the fills of a window walked as the adds of ONE net position of the coin with one exit order at the live centre (the owner's «Центр, как сейчас»), the position's marks and the exit order messages;
 //! * `onecmp` — `ctrl-live` against its `onepos` twin on one walk, per fill and per coin (`alpha-wick onecmp`);
@@ -54,6 +55,10 @@ pub mod month;
 pub mod mtm;
 pub mod num;
 pub mod onecmp;
+pub mod percoin;
+pub mod percoineq;
+pub mod percoinfit;
+pub mod percoinrun;
 pub mod position;
 pub mod reading;
 pub mod regimelabels;
@@ -68,6 +73,10 @@ pub mod tape;
 
 #[cfg(test)]
 mod coin_tests;
+#[cfg(test)]
+mod percoin_tests;
+#[cfg(test)]
+mod percoinrun_tests;
 #[cfg(test)]
 mod position_tests;
 #[cfg(test)]

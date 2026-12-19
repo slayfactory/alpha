@@ -799,6 +799,20 @@ pub(super) fn walk_window_null(
     off: i64,
     ns_series: usize,
 ) -> WinWalk {
+    walk_window(pr, cell, cap_cell, Some(trig), ms0, off, ns_series)
+}
+
+/// [`walk_window_null`] with the size-cut trigger choice of the walker: `trig` = `Some(list)` the external triggers (the null), `None` = the cell's own loss test of `P_SCUTR` (a cut cell walked as `walk_coin_ext` walks it with `cut_cap`
+/// = `cap_cell`; TK-1125 per-coin records: one window re-walked, the others replayed from their tapes).
+pub(super) fn walk_window(
+    pr: &Prep,
+    cell: &Cell,
+    cap_cell: f64,
+    trig: Option<&[(usize, usize)]>,
+    ms0: f64,
+    off: i64,
+    ns_series: usize,
+) -> WinWalk {
     let w = pr.w;
     let nc = pr.fills.len();
     let gcx_tau: Vec<f64>;
@@ -830,7 +844,7 @@ pub(super) fn walk_window_null(
     let szin: Option<Vec<f64>> = size_mults(&cell.par, pr);
     let mut so: Vec<[f64; 4]> = vec![[1.0, -1.0, 1.0, 0.0]; nc];
     let mut hooks = Ext {
-        scut_at: Some(trig),
+        scut_at: trig,
         lives: None,
     };
     stack_walk_ext(

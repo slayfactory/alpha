@@ -1,0 +1,16 @@
+A	stk-rgk0.25-offw	r3-ph0	/data/tk1125/wickwalk/in/fills-r3-ph0.tsv	/data/tk1125/wickwalk/coin/out/coin-r3-ph0
+A	stk-rgk0.25-offw	r3-ph250	/data/tk1125/wickwalk/in/fills-r3-ph250.tsv	/data/tk1125/wickwalk/coin/out/coin-r3-ph250
+A	stk-rgk0.25-offw	r3-ph500	/data/tk1125/wickwalk/in/fills-r3-ph500.tsv	/data/tk1125/wickwalk/coin/out/coin-r3-ph500
+A	stk-rgk0.25-offw	r3-ph750	/data/tk1125/wickwalk/in/fills-r3-ph750.tsv	/data/tk1125/wickwalk/coin/out/coin-r3-ph750
+A	stk-rgk0.25-offw	r2-ph0	/data/tk1125/wickwalk/in/fills-r2-ph0.tsv	/data/tk1125/wickwalk/coin/out/coin-r2-ph0
+A	stk-rgk0.25-offw	r2-ph250	/data/tk1125/wickwalk/in/fills-r2-ph250.tsv	/data/tk1125/wickwalk/coin/out/coin-r2-ph250
+A	stk-rgk0.25-offw	r2-ph500	/data/tk1125/wickwalk/in/fills-r2-ph500.tsv	/data/tk1125/wickwalk/coin/out/coin-r2-ph500
+A	stk-rgk0.25-offw	r2-ph750	/data/tk1125/wickwalk/in/fills-r2-ph750.tsv	/data/tk1125/wickwalk/coin/out/coin-r2-ph750
+B	stk-rgk0.25-offw	r3-ph0	/data/tk1125/r7-month-b/run/entries/fills-r3-ph0.tsv	/data/tk1125/r7-month-b/run/walk/r3-ph0
+B	stk-rgk0.25-offw	r3-ph250	/data/tk1125/r7-month-b/run/entries/fills-r3-ph250.tsv	/data/tk1125/r7-month-b/run/walk/r3-ph250
+B	stk-rgk0.25-offw	r3-ph500	/data/tk1125/r7-month-b/run/entries/fills-r3-ph500.tsv	/data/tk1125/r7-month-b/run/walk/r3-ph500
+B	stk-rgk0.25-offw	r3-ph750	/data/tk1125/r7-month-b/run/entries/fills-r3-ph750.tsv	/data/tk1125/r7-month-b/run/walk/r3-ph750
+B	stk-rgk0.25-offw	r2-ph0	/data/tk1125/r7-month-b/run/entries/fills-r2-ph0.tsv	/data/tk1125/r7-month-b/run/walk/r2-ph0
+B	stk-rgk0.25-offw	r2-ph250	/data/tk1125/r7-month-b/run/entries/fills-r2-ph250.tsv	/data/tk1125/r7-month-b/run/walk/r2-ph250
+B	stk-rgk0.25-offw	r2-ph500	/data/tk1125/r7-month-b/run/entries/fills-r2-ph500.tsv	/data/tk1125/r7-month-b/run/walk/r2-ph500
+B	stk-rgk0.25-offw	r2-ph750	/data/tk1125/r7-month-b/run/entries/fills-r2-ph750.tsv	/data/tk1125/r7-month-b/run/walk/r2-ph750

@@ -1,0 +1,28 @@
+WALL ctx 2026-09-14_2026-10-13 threads=3 rc=0 35.4 s
+WALL entries1 2026-09-14_2026-10-13 threads=3 rc=0 30.5 s
+25bbb659acd7ade36b45c275e9cb3e1d  windows.tsv
+ddcac59ca1268b7088e75da852e5bda8  tk.tsv
+d03b696f9610f3d13afc7f4efabff2de  rank.tsv
+WALL ctx 2026-08-14_2026-09-13 threads=3 rc=0 31.5 s
+WALL entries1 2026-08-14_2026-09-13 threads=3 rc=0 32.2 s
+6d914da2f8e7e3a649cc5f756fdfe6bc  windows.tsv
+91ce9af6d82889bf8833ac5da137924c  tk.tsv
+620144343e0fa8f1f2f8c191775b3bf0  rank.tsv
+WALL ctx 2026-07-14_2026-08-13 threads=3 rc=0 35.2 s
+WALL entries1 2026-07-14_2026-08-13 threads=3 rc=0 30.9 s
+d83766784976c421dbae2e06dd8d974b  windows.tsv
+740831a238976bfc82128a4355a2cf81  tk.tsv
+0a2cd8d46933a9fd38fef345f548fbca  rank.tsv
+WALL percoin-step0-control rc=0 0.417 s
+WALL percoin-blind rc=0 0.675 s
+WALL inputs-check 2026-07-14_2026-08-13 rc=0 1.5 s
+WALL inputs-check 2026-08-14_2026-09-13 rc=0 1.6 s
+WALL ctx 2026-06-14_2026-07-13 threads=3 rc=0 31.1 s
+WALL entries1 2026-06-14_2026-07-13 threads=3 rc=0 32.0 s
+188b97bd5a476c7811d49e363fe3c717  windows.tsv
+b2079e6175ecc5f87e35dd676abaffce  tk.tsv
+6d306a08a2069bd9b4c1bd3ac3a2349f  rank.tsv
+WALL inputs-check 2026-06-14_2026-07-13 rc=0 0.8 s
+WALL capital 2026-06-14_2026-07-13 0.05 s
+WALL percoin-step0-control rc=0 0.267 s
+WALL percoin-blind rc=0 0.456 s

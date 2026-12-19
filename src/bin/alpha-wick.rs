@@ -18,6 +18,8 @@
 //! `alpha-wick sizemult --runs RUNS.tsv` — the coins of a `-natrsz` cell whose multiplier goes above 5 or below 0.2.
 //! `sizenull` takes `--natr-k-file natr-k.tsv` (one K per base, replacing `--natr-k`), `--full` (every changed coin walked in full: the first build's path) and `--check-full` (the reuse path against a full re-walk of every coin of every draw, bit for bit).
 //! `walk` takes `--natr-k K` (the NATR size constant known before the month) and `--cut-caps CAPS.csv` (`symbol,capital` of the size-cut trigger; a coin missing from it never triggers).
+//! `alpha-wick percoin step0 --parts PARTS.tsv --out step0.md` — the per-coin protocol's step 0a, counts only: the S fills per coin of the stored walks, the how-3 closes, the same-price pairs, the rule-(i) bounds of two directions (`src/wickwalk/percoin.rs`; PARTS.tsv = `month s_cell tag fills run_dir` per line).
+//! `alpha-wick percoin blind --parts PARTS.tsv --test L1[,L2] --out DIR [--min-fit 15 --min-test 5 --need-fit 20 --need-r 10 --shaved 15.5]` — step 0b: per test month and per number k of fit months before it, the coins fitted by the pooled rule (i) and the readable coins, from the entry fills (counts only; `step0b-counts.md`, `blind-coins-<month>.csv`).
 //! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
 //! `alpha-wick msgs --ctx DIR --out DIR --label A [--root <tick store>] [--bases ..] [--phases ..] [--month FIRST:LAST] [--cut-end] [--threads N]` — the entry engine run with the order-message trace (TK-1125 gap row 14, prereg `kb/task/TK-1125/latency-msgs-prereg.md` H2): the fills files of `alpha-wickentry run` and `account.csv` / `coins.csv` / `trace.csv` (the messages of the ladder and the base exit per second, the account's peaks against the venue's counters; `src/wickentry/msgs.rs`).
 //! `alpha-wick latency --spec SPEC.tsv --caps CAPS.csv --out DIR --label A [--ctrl ctrl-live] [--base-lat 4]` — the count statement of the order latency (step-0 ceiling, changed root events LOST / GAINED / EXIT-MOVED with the CROSSING flag, per coin and month): `src/wickwalk/latency.rs`.
@@ -34,6 +36,10 @@ use alpha::wickwalk::capital;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::latency;
 use alpha::wickwalk::onecmp;
+use alpha::wickwalk::percoin;
+use alpha::wickwalk::percoineq;
+use alpha::wickwalk::percoinfit;
+use alpha::wickwalk::percoinrun;
 use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
@@ -51,6 +57,145 @@ use std::path::PathBuf;
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum PercoinCmd {
+    /// step 0a: the S counts per coin of the stored walks (the report of `kb/task/TK-1125/per-coin/step0a.md`)
+    Step0 {
+        /// tab separated lines `month s_cell tag fills_path run_dir`
+        #[arg(long)]
+        parts: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// step 0b: the blind check by entry fills over earlier months
+    /// rewrite the `cap` column of fills files to the coin's capital of its latest fit month (`v6 § 6.2`)
+    Capfile {
+        /// `label=capitals.csv` of the fit months, in time order, comma separated
+        #[arg(long)]
+        caps: String,
+        /// the fills files, comma separated
+        #[arg(long)]
+        fills: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// E7: the rows with how 3 (the forced close at the end of the tape) of every cell of the walk directories
+    How3 {
+        /// walk directories, comma separated
+        #[arg(long)]
+        dirs: String,
+    },
+    /// E1 / E2: the named cells of two walk directories equal bit for bit (rows and m.f64)
+    Cellcmp {
+        #[arg(long)]
+        a: PathBuf,
+        #[arg(long)]
+        b: PathBuf,
+        /// cell names, comma separated
+        #[arg(long)]
+        cells: String,
+        /// coin ids of the fills file to compare (default all), comma separated
+        #[arg(long, default_value = "")]
+        only: String,
+    },
+    /// `equity-<test>.csv`: the realised equity of S, of every coin's pick and of c* per coin and base, from two `equity` outputs
+    Equitycsv {
+        #[arg(long)]
+        eq_a: PathBuf,
+        #[arg(long)]
+        eq_g: PathBuf,
+        #[arg(long)]
+        coin_table: PathBuf,
+        #[arg(long, default_value = "off")]
+        cstar: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// the NATR size constant K_x of every coin and base from the fit months' fills
+    Kx {
+        /// `base=fills path`, comma separated
+        #[arg(long)]
+        files: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// per part, coin and option: the observed dd and net, the affected fills, the leave-one-fill-out range (re-walks)
+    Records {
+        #[arg(long)]
+        manifest: PathBuf,
+        #[arg(long)]
+        kx: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// `window` (default): a leave-one-fill-out re-walks only the window of the removed fill and replays the others; `coin`: the whole coin re-walked (the first version)
+        #[arg(long, default_value = "window")]
+        lofo: String,
+    },
+    /// the exactness and the speed of the window replay against the whole-coin re-walk, one part (and some coins): diff in $ and wall
+    LofoCheck {
+        #[arg(long)]
+        manifest: PathBuf,
+        #[arg(long)]
+        kx: PathBuf,
+        /// the coins (symbols, comma separated); all coins of the part when empty
+        #[arg(long, default_value = "")]
+        sym: String,
+        /// at most this many removed fills per coin and cell
+        #[arg(long, default_value_t = 1000)]
+        limit: usize,
+    },
+    /// the fit, the frozen picks, the labels and both nulls of one test month, from the records of `records`
+    Fit {
+        /// `label=records.tsv` of the fit months in time order, comma separated
+        #[arg(long)]
+        fit: String,
+        /// `label=records.tsv` of the test month
+        #[arg(long)]
+        test: String,
+        /// `capitals.csv` of the month before the first fit month and of every fit month, in time order, comma separated
+        #[arg(long)]
+        caps: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1000)]
+        draws: usize,
+        #[arg(long, default_value_t = 15.0)]
+        min_fit: f64,
+        #[arg(long, default_value_t = 5.0)]
+        min_test: f64,
+        #[arg(long, default_value_t = 20)]
+        need_fit: usize,
+        #[arg(long, default_value_t = 10)]
+        need_r: usize,
+        /// parts of the 8 that decide HOLDS / WORSE
+        #[arg(long, default_value_t = 5)]
+        hold_min: usize,
+    },
+    Blind {
+        /// tab separated lines `month s_cell tag fills_path run_dir` (months in time order; `-` = no S cell / no run dir)
+        #[arg(long)]
+        parts: PathBuf,
+        /// the test months (comma list of month labels)
+        #[arg(long)]
+        test: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 15.0)]
+        min_fit: f64,
+        #[arg(long, default_value_t = 5.0)]
+        min_test: f64,
+        #[arg(long, default_value_t = 20)]
+        need_fit: usize,
+        #[arg(long, default_value_t = 10)]
+        need_r: usize,
+        /// a second fit bar for the entry bound (the S fills are fewer than the entries)
+        #[arg(long, default_value_t = 15.5)]
+        shaved: f64,
+    },
 }
 
 #[derive(Subcommand)]
@@ -270,6 +415,11 @@ enum Cmd {
         base: String,
         #[arg(long, default_value = "stk-rgk0.25-offw")]
         test: String,
+    },
+    /// the per-coin protocol, counts only (no walk, no dd, no money)
+    Percoin {
+        #[command(subcommand)]
+        what: PercoinCmd,
     },
     /// the count statement of the order latency: the changed root events of every latency against the baseline, per coin and month (prereg latency-msgs § 7)
     Latency {
@@ -562,6 +712,140 @@ fn main() -> Result<()> {
                 test: &test,
             },
         ),
+        Cmd::Percoin { what } => match what {
+            PercoinCmd::Capfile { caps, fills, out } => {
+                let caps: Vec<(String, PathBuf)> = caps
+                    .split(',')
+                    .filter_map(|x| x.split_once('='))
+                    .map(|(a, b)| (a.to_string(), PathBuf::from(b)))
+                    .collect();
+                let fills: Vec<PathBuf> = fills
+                    .split(',')
+                    .filter(|x| !x.is_empty())
+                    .map(PathBuf::from)
+                    .collect();
+                percoinrun::capfile(&caps, &fills, &out)
+            }
+            PercoinCmd::How3 { dirs } => {
+                let dirs: Vec<PathBuf> = dirs
+                    .split(',')
+                    .filter(|x| !x.is_empty())
+                    .map(PathBuf::from)
+                    .collect();
+                if percoinrun::how3(&dirs)? > 0 {
+                    anyhow::bail!("E7: a how-3 close was found, the run stops (S' route of the protocol, § 7)");
+                }
+                Ok(())
+            }
+            PercoinCmd::Cellcmp { a, b, cells, only } => {
+                let only: Vec<u32> = only.split(',').filter_map(|x| x.parse().ok()).collect();
+                let cells: Vec<String> = cells
+                    .split(',')
+                    .filter(|x| !x.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                if percoinrun::cellcmp(&a, &b, &cells, &only)? > 0 {
+                    anyhow::bail!("a control cell differs (E1 / E2): stop");
+                }
+                Ok(())
+            }
+            PercoinCmd::Equitycsv {
+                eq_a,
+                eq_g,
+                coin_table,
+                cstar,
+                out,
+            } => percoineq::equity_csv(&eq_a, &eq_g, &coin_table, &cstar, &out),
+            PercoinCmd::Kx { files, out } => {
+                let files: Vec<(String, PathBuf)> = files
+                    .split(',')
+                    .filter_map(|x| x.split_once('='))
+                    .map(|(a, b)| (a.to_string(), PathBuf::from(b)))
+                    .collect();
+                percoinrun::kx(&files, &out)
+            }
+            PercoinCmd::Records {
+                manifest,
+                kx,
+                out,
+                threads,
+                lofo,
+            } => percoinrun::records(&manifest, &kx, &out, threads, lofo != "coin"),
+            PercoinCmd::LofoCheck {
+                manifest,
+                kx,
+                sym,
+                limit,
+            } => percoinrun::lofo_check(&manifest, &kx, &sym, limit),
+            PercoinCmd::Fit {
+                fit,
+                test,
+                caps,
+                out,
+                draws,
+                min_fit,
+                min_test,
+                need_fit,
+                need_r,
+                hold_min,
+            } => {
+                let pairs = |s: &str| -> Vec<(String, PathBuf)> {
+                    s.split(',')
+                        .filter_map(|x| x.split_once('='))
+                        .map(|(a, b)| (a.to_string(), PathBuf::from(b)))
+                        .collect()
+                };
+                let test = pairs(&test)
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| anyhow::anyhow!("--test label=records.tsv"))?;
+                let mut cap_sets = Vec::new();
+                for c in caps.split(',').filter(|c| !c.is_empty()) {
+                    cap_sets.push(percoinfit::read_cap_coins(&PathBuf::from(c))?);
+                }
+                percoinfit::fit(&percoinfit::FitInput {
+                    fit: pairs(&fit),
+                    test,
+                    caps: cap_sets,
+                    draws,
+                    min_fit,
+                    min_test,
+                    need_fit,
+                    need_r,
+                    hold_min,
+                    out,
+                })
+            }
+            PercoinCmd::Step0 { parts, out } => percoin::step0(&parts, &out),
+            PercoinCmd::Blind {
+                parts,
+                test,
+                out,
+                min_fit,
+                min_test,
+                need_fit,
+                need_r,
+                shaved,
+            } => {
+                let tests: Vec<String> = test
+                    .split(',')
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                percoin::blind(
+                    &parts,
+                    &tests,
+                    &out,
+                    &percoin::BlindParams {
+                        min_fit,
+                        min_test,
+                        need_fit,
+                        need_r,
+                        shaved,
+                    },
+                )
+            }
+        },
         Cmd::Latency {
             spec,
             caps,

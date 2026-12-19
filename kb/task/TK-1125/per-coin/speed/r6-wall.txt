@@ -1,0 +1,21 @@
+binary 14e9b4558f93914401948a2dfd83ee91
+WALL r6 records window-mode, 56 parts, 8 processes x 1 thread: 154319 ms rc=0
+Equiv: r6 window-mode records vs the chain's (r3, coin re-walk): 56 of 56 part files byte-identical
+WALL r6 fit P: 293 ms rc=0
+SAME P fit/coin-table-2026-09-14_2026-10-13.csv
+SAME P fit/fit.json
+SAME P fit/labels-2026-09-14_2026-10-13.md
+SAME P fit/null-2026-09-14_2026-10-13.csv
+SAME P fit/picks-2026-09-14_2026-10-13.csv
+SAME P fit/refused-2026-09-14_2026-10-13.csv
+SAME P fit/step0c-2026-09-14_2026-10-13.md
+WALL r6 fit X: 316 ms rc=0
+SAME X fit/coin-table-2026-10-14_2026-11-13.csv
+SAME X fit/fit.json
+SAME X fit/labels-2026-10-14_2026-11-13.md
+SAME X fit/null-2026-10-14_2026-11-13.csv
+SAME X fit/picks-2026-10-14_2026-11-13.csv
+SAME X fit/refused-2026-10-14_2026-11-13.csv
+SAME X fit/step0c-2026-10-14_2026-11-13.md
+WALL r6 lofo-check AKEUSDT 40 fills x 8 cell classes: 141142 ms
+DONE
