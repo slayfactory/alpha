@@ -576,6 +576,7 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
         threads: 2,
         e1: 1,
         dec,
+        price_unknown: Default::default(),
     };
     let sm = run(&mk("out", &[], &[], false)).unwrap();
     assert_eq!((sm.cells, sm.coins, sm.fills), (2, 2, 6));
@@ -722,6 +723,7 @@ fn the_spike_shares_of_the_keep_set_cells_are_counted_at_the_gate_minute() {
         threads: 1,
         e1: 0,
         dec: false,
+        price_unknown: Default::default(),
     })
     .unwrap();
     let e7 = std::fs::read_to_string(dir.path().join("out/e7.csv")).unwrap();
@@ -811,6 +813,7 @@ fn the_tick_gate_reads_the_record_of_the_instant_and_counts_a_missing_one_spec_v
         threads: 1,
         e1: 0,
         dec: false,
+        price_unknown: Default::default(),
     };
     let sm = run(&o).unwrap();
     assert_eq!((sm.cells, sm.coins, sm.fills, sm.g_missing), (1, 1, 3, 0));
@@ -830,4 +833,27 @@ fn the_tick_gate_reads_the_record_of_the_instant_and_counts_a_missing_one_spec_v
     assert!(out.join("ebar.csv").exists());
     let wall = std::fs::read_to_string(out.join("wall.txt")).unwrap();
     assert!(wall.contains("tick gate (g42)"), "{wall}");
+    // spec v8 EK5 (c): a coin of `source-fail.txt` has every PRICE verdict unknown, so the climb is kept too and the 3 fills count as unknown
+    let o2 = Opts {
+        parts: o.parts.clone(),
+        cells: o.cells.clone(),
+        only: Vec::new(),
+        r3: Vec::new(),
+        r3b: Vec::new(),
+        m42,
+        k42: None,
+        g42: o.g42.clone(),
+        month: o.month.clone(),
+        out: dir.path().join("out2"),
+        threads: 1,
+        e1: 0,
+        dec: false,
+        price_unknown: ["TESTUSDT".to_string()].into_iter().collect(),
+    };
+    run(&o2).unwrap();
+    let out2 = dir.path().join("out2");
+    let kept2 = std::fs::read_to_string(out2.join("p0/fills-c1-w30-q90.tsv")).unwrap();
+    assert_eq!(kept2.lines().skip(2).count(), 3);
+    let missing2 = std::fs::read_to_string(out2.join("missing.csv")).unwrap();
+    assert!(missing2.contains("p0,c1-w30-q90,3,1,3"), "{missing2}");
 }

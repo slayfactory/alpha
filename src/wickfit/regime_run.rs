@@ -53,6 +53,8 @@ pub struct Opts {
     pub e1: usize,
     /// the gate reads the regime at the DECISION second (`w0 + sec x 1000`, spec § 9 E5) instead of at the print; `e5.csv` counts both readings either way
     pub dec: bool,
+    /// the coins of `source-fail.txt` (spec v8 EK5 (c)): in the tick gate every PRICE verdict of these coins is unknown (kept, counted in `missing.csv`); the Kalman cells are untouched
+    pub price_unknown: std::collections::BTreeSet<String>,
 }
 
 struct Part {
@@ -349,12 +351,16 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
     let mut gpos: Vec<Option<usize>> = Vec::with_capacity(rows.len());
     // tick gate (spec v7 § 3a): the record of the selected reading of every fill
     let mut sel_recs: Vec<Option<&GRec>> = Vec::with_capacity(rows.len());
+    let price_unknown = sh.o.price_unknown.contains(sym);
     let gbyte = |c: usize, rec: Option<&GRec>| -> u8 {
         let (Some(r), Some(cell), Some(p), Some(&(t1, t2))) =
             (rec, cells.get(c), plans.get(c), cell_thr.get(c))
         else {
             return pack(Tri::U, 0, false);
         };
+        if price_unknown && !cell.plan().feats().iter().any(|f| f.is_kalman()) {
+            return pack(Tri::U, 0, false);
+        }
         let x = |f: Option<Feat>| f.map_or(f64::NAN, |f| feat_g(&core, f, r));
         let (a1, a2, a3, a4) = (x(p.f1), x(p.f2), x(p.f3), feat_g(&core, p.sg, r));
         let res = Res {
@@ -752,6 +758,9 @@ pub fn run(o: &Opts) -> Result<Summary> {
     let t0 = Instant::now();
     if o.parts.is_empty() {
         bail!("no part");
+    }
+    if !o.price_unknown.is_empty() && o.g42.is_none() {
+        bail!("--price-unknown-syms acts on the tick gate: it needs --g42");
     }
     let mode = if !o.r3b.is_empty() {
         Mode::R3b

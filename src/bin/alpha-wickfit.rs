@@ -12,6 +12,7 @@ use alpha::wickfit::regime::{cells_tsv, grid, grid_v6, parse_cells};
 use alpha::wickfit::regime_run::instants_of_fills;
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
 use alpha::wickfit::regimek::{build_store, day_range, syms_of_fills, StoreOpts};
+use alpha::wickfit::regimesource::{read_fail_list, run as source_run, SrcOpts};
 use alpha::wickfit::regimetwins::{parse_part, run as twins_run, Opts as TwinOpts};
 use alpha::wickfit::sweep::{rank_tables, sweep};
 use alpha::wickfit::watch::{rank_table, series_of};
@@ -99,6 +100,9 @@ enum Cmd {
         out: Option<PathBuf>,
         #[arg(long, default_value_t = 3)]
         threads: usize,
+        /// `source-fail.txt` of `alpha-wickfit source` (spec v8 EK5 (c)): every price verdict of the coins listed is unknown (kept, counted in `missing.csv`); needs `--g42`
+        #[arg(long)]
+        price_unknown_syms: Option<PathBuf>,
         /// causality check: every K-th fill re-evaluated on a store cut at its gate minute (0 = off)
         #[arg(long, default_value_t = 0)]
         e1: usize,
@@ -125,6 +129,26 @@ enum Cmd {
         month: String,
         #[arg(long)]
         out: PathBuf,
+    },
+    /// EK5 (c) of spec v8: the tick-store minute bars against `m42` per coin (`source.csv`, `source-fail.txt`); run after `kstore`, before the gate
+    Source {
+        /// the coins (comma list); with `--from-fills` the coins of those files
+        #[arg(long, value_delimiter = ',')]
+        syms: Vec<String>,
+        #[arg(long = "from-fills")]
+        from_fills: Vec<PathBuf>,
+        /// `YYYY-MM-DD:YYYY-MM-DD`, repeated: the months (the fit period before the first one is included, as `kstore`)
+        #[arg(long = "month")]
+        months: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        m42: Option<PathBuf>,
+        /// the tick store
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
     },
     /// the Kalman store of spec v6: per coin and minute the centre of the base's filter and the displacement counts (`<SYM>.k42`)
     Kstore {
@@ -235,9 +259,14 @@ fn main() -> Result<()> {
             month,
             out,
             threads,
+            price_unknown_syms,
             e1,
             dec,
         } => {
+            let price_unknown = match &price_unknown_syms {
+                Some(f) => read_fail_list(f)?,
+                None => Default::default(),
+            };
             let cells = match cells {
                 Some(p) => parse_cells(
                     &fs::read_to_string(&p).with_context(|| format!("read {}", p.display()))?,
@@ -280,6 +309,7 @@ fn main() -> Result<()> {
                 threads,
                 e1,
                 dec,
+                price_unknown,
             })?;
             println!(
                 "regime: {} cells, {} coins, {} fills; gate stage {:.2} s; E1 {} minutes checked, {} features differ, {} thresholds differ; wall {:.2} s",
@@ -373,6 +403,42 @@ fn main() -> Result<()> {
                 s.pairs,
                 s.twins,
                 s.empty,
+                t0.elapsed().as_secs_f64()
+            );
+        }
+        Cmd::Source {
+            syms,
+            from_fills,
+            months,
+            out,
+            m42,
+            root,
+            threads,
+        } => {
+            let ms: Vec<Month> = months
+                .iter()
+                .map(|m| Month::parse(m))
+                .collect::<Result<_>>()?;
+            let (d_first, d_last) = day_range(&ms)?;
+            let syms = if from_fills.is_empty() {
+                syms
+            } else {
+                syms_of_fills(&from_fills)?
+            };
+            let t0 = std::time::Instant::now();
+            let cs = source_run(&SrcOpts {
+                root: root.unwrap_or_else(|| PathBuf::from(TICK_ROOT)),
+                m42: m42.unwrap_or_else(|| PathBuf::from(M42_ROOT)),
+                syms,
+                d_first,
+                d_last,
+                out,
+                threads,
+            })?;
+            println!(
+                "source: {} coins, {} fail the bar (source mismatch, listed in source-fail.txt); wall {:.2} s",
+                cs.len(),
+                cs.iter().filter(|c| !c.pass()).count(),
                 t0.elapsed().as_secs_f64()
             );
         }
