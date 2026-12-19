@@ -16,8 +16,11 @@
 //! `sizenull` takes `--natr-k-file natr-k.tsv` (one K per base, replacing `--natr-k`), `--full` (every changed coin walked in full: the first build's path) and `--check-full` (the reuse path against a full re-walk of every coin of every draw, bit for bit).
 //! `walk` takes `--natr-k K` (the NATR size constant known before the month) and `--cut-caps CAPS.csv` (`symbol,capital` of the size-cut trigger; a coin missing from it never triggers).
 //! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
+//! `alpha-wick msgs --ctx DIR --out DIR --label A [--root <tick store>] [--bases ..] [--phases ..] [--month FIRST:LAST] [--cut-end] [--threads N]` — the entry engine run with the order-message trace (TK-1125 gap row 14, prereg `kb/task/TK-1125/latency-msgs-prereg.md` H2): the fills files of `alpha-wickentry run` and `account.csv` / `coins.csv` / `trace.csv` (the messages of the ladder and the base exit per second, the account's peaks against the venue's counters; `src/wickentry/msgs.rs`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
+use alpha::wickentry::msgs::write_report;
+use alpha::wickentry::run::{parse_base, run_traced, Month};
 use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
@@ -87,6 +90,35 @@ enum Cmd {
         /// an `alpha-wickfit watch` directory with `syms.txt` and `q24.f64` (needed by a cell with floor_q24 > 0)
         #[arg(long)]
         watch: Option<PathBuf>,
+    },
+    /// the entry engine run with the order-message trace: the fills files of `alpha-wickentry run` and the messages of the ladder and the base exit against the venue's counters
+    Msgs {
+        /// the entry context directory (`windows.tsv`, `tk.tsv`, `rank.tsv`, `natr/`)
+        #[arg(long)]
+        ctx: PathBuf,
+        /// the output directory: the fills files and `account.csv`, `coins.csv`, `trace.csv`
+        #[arg(long)]
+        out: PathBuf,
+        /// the month label of the csv rows (A or B)
+        #[arg(long)]
+        label: String,
+        /// the tick store (default `/data/p42-tk599/tick-store`)
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, value_delimiter = ',', default_values_t = ["r3:0.33:0:1:0".to_string(), "r2:10:p15:a0.33@1".to_string()])]
+        bases: Vec<String>,
+        #[arg(long, value_delimiter = ',', default_values_t = [0i64, 250, 500, 750])]
+        phases: Vec<i64>,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+        /// the month of the pass, FIRST:LAST (UTC days, both inclusive)
+        #[arg(long, default_value = "2026-10-14:2026-11-13", value_parser = Month::parse)]
+        month: Month,
+        /// drop the fills whose entry print is at or after the end of the month (as the stored month B run)
+        #[arg(long)]
+        cut_end: bool,
     },
     /// the block null of a coin-lever cell over the stored rows of the base cell
     Blocknull {
@@ -534,6 +566,36 @@ fn main() -> Result<()> {
                 step,
                 out,
             })
+        }
+        Cmd::Msgs {
+            ctx,
+            out,
+            label,
+            root,
+            bases,
+            phases,
+            threads,
+            only,
+            month,
+            cut_end,
+        } => {
+            let bs = bases
+                .iter()
+                .map(|b| parse_base(b))
+                .collect::<Result<Vec<_>>>()?;
+            let parts = run_traced(
+                &ctx,
+                &out,
+                &root.unwrap_or_else(alpha::wickentry::run::default_root),
+                &bs,
+                &phases,
+                threads,
+                &only,
+                None,
+                month,
+                cut_end,
+            )?;
+            write_report(&parts, &label, &out)
         }
         Cmd::Blocknull {
             runs,
