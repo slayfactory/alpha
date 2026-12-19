@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TK-1125 per-coin run (PS-1423 / L-1021): glue only. Reshapes the outputs of `alpha-wick percoin fit` and `alpha-wick equity` (every number comes from them) into the per-coin
-markdown tables and `equity-<test>.csv`. No statistic is computed here; a metric the walker's rows do not carry is printed `n/a`.
+markdown tables. Formatting only: no number is computed here (the equity curves are `alpha-wick percoin equitycsv`, Rust, В-339); a metric the walker's rows do not carry is printed `n/a`.
 usage: percoin_report.py V TEST_LABEL FITDIR EQDIR OUTDIR     (V = P | X; FITDIR = run/V/fit; EQDIR = run/V/eq with A/equity.json and G/equity.json)
 """
 import csv, json, sys, os
@@ -72,35 +72,4 @@ for r in rows:
             f(c.get("best_pct")), f(c.get("worst_pct")), c.get("max_loss_run"), f(c.get("win_pct"), 1), f(c.get("mfe_med")), f(c.get("mfe_max")), f(c.get("mae_med")), f(c.get("mae_worst")), c.get("forced_n"), f(c.get("usd"))))
 open(os.path.join(OUT, "tables-%s.md" % TM), "w", encoding="utf-8").write("\n".join(md) + "\n")
 
-# equity-<test>.csv: per coin and base (phase +0): S, PC (the coin's pick, off for a coin outside R), c* at every exit, % of the coin's capital (realised equity at the exits of the walker's rows; the stored walks carry no marked series)
-out = open(os.path.join(OUT, "equity-%s.csv" % TM), "w", newline="", encoding="utf-8")
-w = csv.writer(out)
-w.writerow(["coin", "base", "t_ms", "eq_S", "eq_PC", "eq_cstar"])
-pick_of = {r["sym"]: r["pick"] for r in rows}
-syms = set()
-doc = EQJ["A"]
-if doc:
-    for p in doc["parts"]:
-        for c in p["cells"].get("stk-rgk0.25-offw", {}).get("coins", []):
-            if c.get("n", 0):
-                syms.add(c["sym"])
-for sym in sorted(syms):
-    for label in ("r3-ph0", "r2-ph0"):
-        base = label.split("-")[0]
-        ser = {}
-        for key, opt in (("S", "S"), ("PC", pick_of.get(sym, "off")), ("C", cstar if cstar and cstar != "off" else "off")):
-            c = coin(opt, label, sym)
-            ser[key] = None if c is None else list(zip(c.get("t", []), c.get("y", [])))
-        ts = sorted({t for s in ser.values() if s for t, _ in s})
-        cur = {k: 0.0 for k in ser}
-        idx = {k: 0 for k in ser}
-        for t in ts:
-            for k, s in ser.items():
-                if s is None:
-                    continue
-                while idx[k] < len(s) and s[idx[k]][0] <= t:
-                    cur[k] = s[idx[k]][1]
-                    idx[k] += 1
-            w.writerow([sym, base, int(t)] + [("" if ser[k] is None else "%.6f" % cur[k]) for k in ("S", "PC", "C")])
-out.close()
-print("wrote", os.path.join(OUT, "tables-%s.md" % TM), os.path.join(OUT, "equity-%s.csv" % TM), len(syms), "coins")
+print("wrote", os.path.join(OUT, "tables-%s.md" % TM))
