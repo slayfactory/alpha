@@ -1,114 +1,230 @@
-# TK-1125 latency 6 / 4 / 3 / 2 ms on `ctrl-live` and the order messages against Binance USD-M (executor, 19.12.2026)
+# TK-1125 latency 6 / 4 / 3 / 2 ms on `ctrl-live`: a count of changed fills per coin (executor, 19.12.2026)
 
-Owner words: «титровать до 2 мс»; «лимиток сколько угодно много»; «ага в целом ускоряйся». Registered: Chronicle PS-1422, `kb/task/TK-1125/latency-msgs-prereg.md` v3 (critic FIX applied twice; commit link 42c86f5fc). Run strictly by the registered rules; every deviation is in § Deviations. A count over stored and re-run rows, to be read by the critic before it is called settled (no critic record yet: «моё рассуждение, не вердикт»).
+Owner words: «титровать до 2 мс»; «ага в целом ускоряйся». Registered: Chronicle PS-1422, `kb/task/TK-1125/latency-msgs-prereg.md` v3 (H1 = the count statement LAT-COUNT, prereg § 7, § 11). Run strictly by the registered rules; every deviation is in § Deviations. A count over stored and re-run rows, to be read by the critic before it is called settled (no critic record yet: «моё рассуждение, не вердикт»).
 
 ## Result
 
-- **H1 (latency count statement): not finished at this commit** — the entries of both months at 6 / 4 / 3 / 2 ms are run and the stored-fills gate is being read; the count tables follow in the next commit.
-- **H2 (messages), at the registered definition (V = place + amend, single calls; a cancel is not counted; per account): `ca` (month A) OVER on both counters, `cb` (month B) OVER on both counters.** In every one of the 16 parts the account's busiest 10 seconds exceeds 300 (A 319–378, B 354–398) and the busiest 60 seconds exceeds 1 200 (A 1 405–1 593, B 1 515–2 013): k = 8 of 8 per layer on V10 and on V60 (`data/h2/{A,B}/reading.csv`). One caveat that changes the reading: the minutes that are over are few — 0–7 calendar minutes of 42 400–42 600 active minutes in A, 1–3 of 36 300–36 700 in B (≤ 0.02 %), and calendar 10-s buckets over 300: 0–2 of ~160 000 in A, 2–7 of ~120 000 in B. The registered label counts the rolling peak, so it reads OVER; how often the venue would refuse is the calendar count, a few minutes a month.
-- `d4`, `b1`, `rwb`: **NOT-COUNTED: the stop orders' place / amend seconds and the ladder-off intervals are not in the walker rows** (`rows.f64` carries the dropped fills `how` = −1 and exit times only), so neither a count nor a bound can be derived; an upper bound (`ca` flow + the stop flow) is ≥ `ca`, which is already OVER, so it would add nothing. They stay out of the thesis count.
-- Where the peak comes from: amends of resting rungs (re-pegs), not new orders: the peak minute holds 973–1 127 amends of 1 405–1 593 messages in A and 1 253–1 824 of 1 515–2 013 in B; three coins carry about 90 % of B's peak minute (`BULLAUSDT`, `AKEUSDT`, `BRUSDT`, 23–39 % each) at **20.09.2026 10:31–10:32 UTC in all 8 B parts**; A's peak minute is **23.10.2026 19:21–19:24 UTC in 6 of 8 parts** (`AGTUSDT`, `IRYSUSDT`, `QUSDT`, `ARIAUSDT`). No single coin is over alone (largest single-coin V60: 1 009, `QUSDT`, B r3-ph250; range over the 16 parts 585–1 009).
-- Batching (up to 5 orders a call) fixes the minute counter but not the 10-s one: V60 batched peaks 312–421 (A parts) and 343–523 (B parts) are under 1 200 (pairs ≤ 839), V10 batched is 360–455 (A) and 390–490 (B) over 300, because a batch call weighs 5 on the 10-s counter whatever its size (prereg § 6, [c15]; the pages that say so are quoted there).
-- The unfilled-ratio columns do not bind at the thresholds that could be read: the most orders placed in one 10-minute bucket on one coin is 1 731 (< the 5 000 floor of the search summary); the buckets at or above 1 000 are 1–36 per part (r3 bases 26–36, r2 bases 1–4); thresholds «not confirmed» (prereg § 6).
-- One exit order per position (`onepos`, branch `t3/tk1125-wick-one-position`, landed; `kb/task/TK-1125/one-position/README.md`): the exit flow alone falls from 1 641 851 to 782 777 messages (−52.3 %) over the 16 parts and its peak V60 from 1 078 to 239 (peak V10 180 → 40), same money to the cent. **The total, entries + exits, under `onepos`: не посчитано** — this trace books per-fill exits; the `onepos` count there covers the exit flow only (the entry flow, 95–97 % of V in every part, is unchanged), and a total needs the exit flow of this trace replaced, which is new code not written here.
-- Speed: month B stage wall 1 640 s, almost all of it waiting for the engine lock held by another chain (the same stage took 46.0 s in the first run, base); month A 42.8 s (first run 120.4 s); both 8 threads.
+**H1 — LAT-COUNT (registered label, a count; no per-coin test and no bar, prereg § 4 [c17]).** Each latency against 4 ms, both months, 8 parts each (2 bases × 4 phases, 4 independent phase groups); money = the net $ of the chains the changed root events head, summed over coins, each coin's value the mean over the 8 parts (the registered unit); the % of capital per coin is in the tables below, $ last.
 
-## What was run
+| month | lat | changed root events (distinct) | LOST / GAINED / EXIT-MOVED | CROSSING | coins with ≥ 1 / ≥ 5 events | money of the changed events, $ (ex CROSSING) | the same in % of the coins' summed capital |
+|---|---|---|---|---|---|---|---|
+| A | 2 ms | 105 (56) | 25 / 2 / 78 | 18 | 15 / 4 of 57 | +43.66 (+42.92) | +0.037 % of 117 000 $ |
+| A | 3 ms | 56 (28) | 10 / 2 / 44 | 20 | 11 / 0 of 57 | +26.78 (+26.78) | +0.023 % |
+| A | 6 ms | 81 (45) | 1 / 21 / 59 | 26 | 19 / 1 of 57 | −13.66 (−13.66) | −0.012 % |
+| B | 2 ms | 82 (42) | 14 / 4 / 64 | 12 | 13 / 3 of 63 | +16.87 (+16.87) | +0.013 % of 130 000 $ |
+| B | 3 ms | 33 (17) | 6 / 3 / 24 | 14 | 7 / 1 of 63 | +3.58 (+3.58) | +0.003 % |
+| B | 6 ms | 57 (34) | 5 / 23 / 29 | 14 | 10 / 3 of 63 | −16.20 (−16.20) | −0.012 % |
 
-- Binaries (srv, built from this branch): `alpha-wick` md5 `8198a4cb58214e8bb5c385fc36f15b24`, `alpha-wickentry` md5 `2154d4b1…` (`/data/tk1125/latency-msgs/bin/`). Tests (srv, release): `wickentry` 43 passed, 0 failed (the one failure of the previous executor — the lat 3 test of the delay, reworked in 3c8aa6c92 — passes); `wickwalk` 77 passed; clippy `-D warnings` rc 0.
-- H2: `tools/p42/tk1125/run_latency_msgs.sh msgsB`, `msgsA`, `gate` in one `systemd-run` unit (`MemoryMax 40G`, 8 threads, engine lock). **Gate: traced fills equal the stored fills 16 of 16** (A against `wick-entries/out7`, B against the R7 stored fills, the `cap` column ignored), `entry_second_unwanted` = 0 in both months. The B run cuts the messages at the month end (`--cut-end`, entries and messages at or after 14.10.2026 00:00 UTC are dropped, 30 fills cut); the first run's 31 shared columns × 12 rows × 2 months are bit-equal to this re-run (0 differences), so the cut changed none of the account-level numbers.
-- Trace model, limits and the venue's units: prereg § 6 (quoted from the venue's pages read 19.12.2026). The order counters are per account («The order rate limit is counted against each account»); the request weight (2 400 a minute, cancels weigh 1) is per IP; a sub-account is not mentioned in the pages read («not read»).
+- **Direction (a count, not a closure): in both months the money of the changed events is monotone 6 → 4 → 3 → 2 ms** — A −13.66 → 0 → +26.78 → +43.66 $; B −16.20 → 0 → +3.58 → +16.87 $ (per-part average money; 4 ms is the reference, 0 by construction). The size is small: +0.037 % (A) and +0.013 % (B) of the summed coin capital at 2 ms. A ceiling for a constant 2-ms loop without jitter, queue and post-only reject (what the tape does not see) [c5]. «Crossing credit» does not apply: without CROSSING fills the sum is 42.92 of 43.66 $ (A, 2 ms) and unchanged elsewhere.
+- **The sum is carried by few coins.** 2 ms, month A: `IDOLUSDT` +17.90 $ (+0.511 % of its capital) and `UAIUSDT` +16.93 $ (+0.564 %) = 80 % of +43.66 $; month B: `QUSDT` +14.53 $ (+0.242 %) = 86 % of +16.87 $, `KOMAUSDT` +3.42 $ (+0.684 %). Coins with |change| ≥ 0.1 % of capital at 2 ms: 7 of 15 (A), 2 of 13 (B); ≥ 0.5 %: 2 (A), 1 (B). Most coins carry 2 – 10 events and move less than 0.1 %.
+- **About half of the events are exit-only:** at 2 ms 54 of 105 (A) and 50 of 82 (B) events are an exit that moved with the same entry (`what` = EXIT: the exit order also arrives 2 ms earlier and fills at another print); the other 51 (A) and 32 (B) involve a moved entry (LOST 25 / 14, GAINED 2 / 4, and 24 / 14 EXIT-MOVED with a moved entry). The step-0 ceiling counts the stored 4 ms fills whose print lies 2 – 4 ms after a grid second (25 fills in A, 14 in B over the 8 parts, 10 and 6 coins, **no coin with ≥ 5**), so it bounds neither the exit-only events nor fills that exist only at 2 ms; the registered trigger of a per-coin prereg (≥ 10 coins with ≥ 5 re-assigned prints in both months) is not met.
+- **The brief's thesis, first half («per-coin money moves by more than the noise on at least 10 coins»), is not tested** (no per-coin test is registered, § 1 [c17]; the count of § 1 cannot meet it); the table is the answer: at 2 ms 15 of 57 (A) and 13 of 63 (B) coins carry a changed event, 4 and 3 carry five or more, and 7 and 2 move by 0.1 % of capital or more. Where it points: coins that carry events can be named for a per-coin latency assumption (В-331 / В-334); a per-coin reading is a new prereg on days not yet seen.
+- Speed (measured, srv, 8 threads, engine lock): the two entry passes with 32 variants each 51.7 s (A) and 42.9 s (B); 48 tape caches 404 s and 48 walks 218 s (the stage walls include waits for the engine lock between stages, held by another chain at times; not profiled); the count tables 0.7 s and 0.4 s.
+- Order messages against the Binance limits: counted once and dropped by the owner's order В-342 (§ below); no verdict.
 
-## H2 tables (month A = `ca`, month B = `cb`)
+## H2 (order messages against the Binance limits): counted once, then dropped by owner order В-342
 
-Per-fill exits as `ctrl-live` sends them, entry ladder included; every number is an account-level count from `data/h2/{A,B}/account.csv` and `coins.csv` (`tools/p42/tk1125/latency_msgs_tables.py`). No average is taken; the 8 parts are alternatives (2 bases × 4 phases), so each is a row.
+H2 was counted once (`alpha-wick msgs`, `tools/p42/tk1125/run_latency_msgs.sh`; gate: the traced fills equal the stored fills 16 of 16; files `data/h2/`, committed as they were), then stopped by the owner's order В-342 (`kb/decision/В-342.md`): «не надо считать переставления лимиток и лимиты бинанса» · «кроме разве что ситуации когда это индикатор для чего то». No label and no verdict of the registered H2 reading is built on it, and no further message work is done (batching variants, the layers `d4` / `b1` / `rwb`, peak breakdowns, an account split — the last one was asked and withdrawn the same day, nothing of it was written).
 
-#### Layer `ca` (`ctrl-live`, month A): account level, V = place + amend (single calls), per part
+## What was run (H1)
 
-Unit: messages (counts). Limits: 300 per 10 s, 1 200 per minute. Peak = busiest rolling window of the part, end time UTC. «mix / sym» = the batched bounds (batch calls of up to 5; mixed over the account, per coin).
-
-| part | V10 peak (end) | V60 peak (end) | peak minute: places / amends / cancels | minutes over 1 200 of active | 10-s buckets over 300 of active | cancel weight peak (of 2 400) | V10 batched mix / sym | V60 batched mix / sym |
-|---|---|---|---|---|---|---|---|---|
-| r3-ph0 | 340 (10-15T12:30) | 1502 (10-23T19:24) | 433 / 1069 / 415 | 5 of 42618 | 1 of 170134 | 712 | 370 / 435 | 343 / 407 |
-| r2-ph0 | 342 (10-15T12:30) | 1405 (10-27T00:32) | 344 / 1061 / 326 | 0 of 42428 | 0 of 157864 | 608 | 375 / 430 | 327 / 357 |
-| r3-ph250 | 356 (10-23T19:21) | 1585 (10-23T19:21) | 459 / 1126 / 443 | 6 of 42613 | 2 of 169960 | 709 | 395 / 430 | 358 / 405 |
-| r2-ph250 | 319 (10-15T12:30) | 1450 (10-27T00:32) | 323 / 1127 / 305 | 0 of 42415 | 0 of 157704 | 616 | 360 / 430 | 333 / 357 |
-| r3-ph500 | 378 (10-23T19:21) | 1593 (10-23T19:21) | 513 / 1080 / 486 | 6 of 42623 | 2 of 169961 | 655 | 415 / 440 | 358 / 414 |
-| r2-ph500 | 336 (10-23T19:21) | 1405 (10-23T19:21) | 432 / 973 / 410 | 0 of 42420 | 1 of 157655 | 526 | 360 / 405 | 312 / 366 |
-| r3-ph750 | 374 (10-23T19:21) | 1563 (10-23T19:21) | 511 / 1052 / 482 | 7 of 42634 | 2 of 169889 | 765 | 420 / 455 | 354 / 421 |
-| r2-ph750 | 347 (10-23T19:23) | 1470 (10-23T19:21) | 439 / 1031 / 436 | 0 of 42421 | 2 of 157601 | 638 | 380 / 455 | 334 / 398 |
-
-Both bases on one account at one phase (pair rows, r3 + r2 flows added second by second), month A:
-
-| pair | V10 peak | V60 peak | minutes over 1 200 of active | 10-s buckets over 300 of active |
-|---|---|---|---|---|
-| r3-ph0+r2-ph0 | 682 | 2876 | 72 of 42619 | 145 of 170198 |
-| r3-ph250+r2-ph250 | 669 | 2962 | 61 of 42613 | 138 of 169992 |
-| r3-ph500+r2-ph500 | 714 | 2992 | 64 of 42623 | 140 of 170011 |
-| r3-ph750+r2-ph750 | 717 | 3032 | 64 of 42634 | 155 of 169923 |
-
-Who carries the peak minute, per part (five coins with the largest share of the account's peak minute; the largest single coin's own peak, for scale), month A:
-
-| part | top coins, share of the peak minute | largest single coin: V60 / V10 |
-|---|---|---|
-| r3-ph0 | IRYSUSDT 29 %, QUSDT 26 %, AGTUSDT 17 %, ARIAUSDT 15 % | QUSDT 784 / 175 |
-| r2-ph0 | QUSDT 52 %, BULLAUSDT 35 %, AINUSDT 13 %, 1000RATSUSDT 0 % | QUSDT 746 / 175 |
-| r3-ph250 | AGTUSDT 35 %, QUSDT 25 %, IRYSUSDT 19 %, ARIAUSDT 8 % | QUSDT 730 / 166 |
-| r2-ph250 | QUSDT 52 %, BULLAUSDT 35 %, AINUSDT 14 %, 1000RATSUSDT 0 % | QUSDT 758 / 174 |
-| r3-ph500 | AGTUSDT 30 %, QUSDT 27 %, IRYSUSDT 22 %, ARIAUSDT 9 % | QUSDT 783 / 175 |
-| r2-ph500 | AGTUSDT 33 %, IRYSUSDT 23 %, QUSDT 20 %, ARIAUSDT 12 % | QUSDT 748 / 175 |
-| r3-ph750 | AGTUSDT 31 %, QUSDT 28 %, IRYSUSDT 20 %, ARIAUSDT 8 % | QUSDT 802 / 175 |
-| r2-ph750 | AGTUSDT 34 %, IRYSUSDT 24 %, QUSDT 19 %, ARIAUSDT 10 % | QUSDT 766 / 175 |
-
-#### Layer `cb` (`ctrl-live`, month B): account level, V = place + amend (single calls), per part
-
-Unit: messages (counts). Limits: 300 per 10 s, 1 200 per minute. Peak = busiest rolling window of the part, end time UTC. «mix / sym» = the batched bounds (batch calls of up to 5; mixed over the account, per coin).
-
-| part | V10 peak (end) | V60 peak (end) | peak minute: places / amends / cancels | minutes over 1 200 of active | 10-s buckets over 300 of active | cancel weight peak (of 2 400) | V10 batched mix / sym | V60 batched mix / sym |
-|---|---|---|---|---|---|---|---|---|
-| r3-ph0 | 385 (09-20T10:31) | 2013 (09-20T10:32) | 189 / 1824 / 143 | 3 of 36670 | 7 of 127383 | 642 | 420 / 485 | 441 / 523 |
-| r2-ph0 | 377 (09-20T10:31) | 1590 (09-20T10:31) | 260 / 1330 / 212 | 2 of 36329 | 2 of 116785 | 433 | 420 / 475 | 352 / 410 |
-| r3-ph250 | 374 (09-20T10:31) | 1905 (09-20T10:32) | 194 / 1711 / 144 | 3 of 36626 | 5 of 127088 | 623 | 405 / 430 | 422 / 454 |
-| r2-ph250 | 354 (09-20T10:31) | 1581 (09-20T10:31) | 224 / 1357 / 216 | 1 of 36282 | 3 of 116498 | 430 | 390 / 410 | 355 / 378 |
-| r3-ph500 | 398 (09-20T10:31) | 1979 (09-20T10:32) | 189 / 1790 / 138 | 3 of 36632 | 5 of 126785 | 614 | 440 / 490 | 437 / 519 |
-| r2-ph500 | 388 (09-20T10:31) | 1582 (09-20T10:31) | 239 / 1343 / 194 | 1 of 36271 | 2 of 116177 | 445 | 430 / 475 | 360 / 422 |
-| r3-ph750 | 384 (09-20T10:31) | 1925 (09-20T10:32) | 204 / 1721 / 154 | 3 of 36687 | 4 of 127045 | 626 | 420 / 475 | 425 / 512 |
-| r2-ph750 | 370 (09-20T10:31) | 1515 (09-20T10:31) | 262 / 1253 / 217 | 1 of 36338 | 2 of 116355 | 391 | 405 / 455 | 343 / 406 |
-
-Both bases on one account at one phase (pair rows, r3 + r2 flows added second by second), month B:
-
-| pair | V10 peak | V60 peak | minutes over 1 200 of active | 10-s buckets over 300 of active |
-|---|---|---|---|---|
-| r3-ph0+r2-ph0 | 762 | 3569 | 22 of 36670 | 44 of 127439 |
-| r3-ph250+r2-ph250 | 709 | 3434 | 29 of 36626 | 67 of 127121 |
-| r3-ph500+r2-ph500 | 781 | 3505 | 20 of 36634 | 64 of 126856 |
-| r3-ph750+r2-ph750 | 754 | 3392 | 24 of 36687 | 58 of 127097 |
-
-Who carries the peak minute, per part (five coins with the largest share of the account's peak minute; the largest single coin's own peak, for scale), month B:
-
-| part | top coins, share of the peak minute | largest single coin: V60 / V10 |
-|---|---|---|
-| r3-ph0 | BULLAUSDT 35 %, AKEUSDT 28 %, BRUSDT 27 %, MUSDT 9 % | LUMIAUSDT 712 / 170 |
-| r2-ph0 | AKEUSDT 37 %, BULLAUSDT 30 %, BRUSDT 25 %, MUSDT 8 % | QUSDT 698 / 170 |
-| r3-ph250 | BULLAUSDT 36 %, AKEUSDT 30 %, BRUSDT 27 %, MUSDT 8 % | QUSDT 1009 / 192 |
-| r2-ph250 | AKEUSDT 39 %, BULLAUSDT 29 %, BRUSDT 24 %, MUSDT 9 % | QUSDT 935 / 191 |
-| r3-ph500 | BULLAUSDT 36 %, AKEUSDT 29 %, BRUSDT 25 %, MUSDT 10 % | BULLAUSDT 719 / 162 |
-| r2-ph500 | AKEUSDT 36 %, BULLAUSDT 31 %, BRUSDT 23 %, MUSDT 10 % | BULLAUSDT 585 / 162 |
-| r3-ph750 | BULLAUSDT 35 %, AKEUSDT 29 %, BRUSDT 26 %, MUSDT 10 % | QUSDT 712 / 164 |
-| r2-ph750 | AKEUSDT 36 %, BULLAUSDT 31 %, BRUSDT 24 %, MUSDT 9 % | QUSDT 757 / 166 |
+- Binaries (srv, built from branch `t3/ab3231f6`): `alpha-wickentry` md5 `2154d4b136…`, `alpha-wick` md5 `8198a4cb58214e8bb5c385fc36f15b24`; unit `tk1125-lath1` (`/data/tk1125/latency-msgs/h1chain.sh` → `tools/p42/tk1125/run_latency_h1.sh` stages `entriesA`, `entriesB`, `gate`, `walkA`, `walkB`, `latencyA`, `latencyB`); one entry pass per month with `--lat 6,4,3,2` (month B with `--cut-end`), one cell `ctrl-live` (`cells1.tsv` md5 `79026b7ae2c3011c4850ca142e843c89`, the `ctrl-live` row of `cells-g56.tsv`), 8 threads, `MemoryMax 40G`. The fills file records its delay in `#meta lat=`; the walker reads it (default 4) and refuses a mismatch.
+- **Gate (nothing read before it passed): the `--lat 4` entries equal the stored fills 16 of 16** (A against `wick-entries/out7`, B against the R7 stored fills, the `cap` column ignored, the meta lines aside), **and the re-walk of `r3-ph0` equals the stored `ctrl-live` rows byte for byte in both months** (A 141 336 bytes, B 115 232 bytes; `data/h1/gate.txt`).
+- **Blind check of the engine (a stop, not a result): passed** — every (part, coin) without a changed event has a difference of exactly 0 and the sum of the events' chain money equals the difference of the two latencies' net sums (the command stops otherwise; it ran to the end, empty `latency.err`).
+- **Independent hand count (blind check of the counting code, not a result):** `AGTUSDT`, month A, 2 ms against 4 ms, from the fills files alone with `awk` (key = window, side, rung, decision second): the 8 parts have the same 51 / 47 / 50 / 55 / 64 / 56 / 59 / 63 fills at both latencies and exactly two parts (`r3-ph250`, `r2-ph250`) differ, by one fill each — rung 0 of the window of 2026-10-23 19:19 UTC fills at second 9 218 at 4 ms and at second 9 230 at 2 ms. The events table has exactly those two events (LOST, ENTRY, 2026-10-23T19:19:39.252Z) and the money 11.727774 $ = (261.3887 − 26.8332) bps × 500 $ / 10 000 from the two net0 values of the fills rows — equal.
+- Data: `data/h1/{A,B}/` (`summary`, `coins`, `events`, `ceiling`, `ceiling-parts`, `monotone`), the tables of this README `data/h1/h1-tables.md` (`tools/p42/tk1125/latency_h1_tables.py`), the gate `data/h1/gate.txt`.
 
 ## H1 — latency (count statement)
 
-H1 runs on srv (unit `tk1125-lath1`): entries, gate, walks, then `alpha-wick latency`; the count tables and the LAT-COUNT label follow here.
+
+### Month A (14.10 – 13.11.2026)
+
+Step 0, the ceiling: stored 4 ms fills whose entry print lies [2, 4) / [3, 4) / [4, 6) ms after a grid second (the prints a 4 → 2 / 3 / 6 ms move can re-assign), per part; unit: fills.
+
+| part | fills | u in [2,4) | u in [3,4) | u in [4,6) | coins [2,4) | coins [3,4) | coins [4,6) |
+|---|---|---|---|---|---|---|---|
+| r2-ph0 | 1526 | 6 | 2 | 4 | 4 | 2 | 4 |
+| r2-ph250 | 1595 | 4 | 2 | 4 | 4 | 2 | 4 |
+| r2-ph500 | 1612 | 1 | 0 | 2 | 1 | 0 | 2 |
+| r2-ph750 | 1576 | 3 | 1 | 8 | 3 | 1 | 5 |
+| r3-ph0 | 1359 | 3 | 2 | 4 | 3 | 2 | 4 |
+| r3-ph250 | 1440 | 4 | 2 | 4 | 4 | 2 | 4 |
+| r3-ph500 | 1450 | 1 | 0 | 2 | 1 | 0 | 2 |
+| r3-ph750 | 1429 | 3 | 1 | 7 | 3 | 1 | 4 |
+
+The count statement (LAT-COUNT), each latency against 4 ms, changed root events over the 8 parts (distinct = counted once over the parts), the number of coins that carry events, and the money of the changed events summed over coins (each coin's mean over the 8 parts). Unit: events; money in $ last.
+
+| lat (ms) | events (all parts) | distinct | LOST | GAINED | EXIT-MOVED | CROSSING | coins with ≥ 1 | coins with ≥ 5 | coins in table | money of the events, $ | ex CROSSING, $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | 81 | 45 | 1 | 21 | 59 | 26 | 19 | 1 | 57 | -13.66 | -13.66 |
+| 3 | 56 | 28 | 10 | 2 | 44 | 20 | 11 | 0 | 57 | 26.78 | 26.78 |
+| 2 | 105 | 56 | 25 | 2 | 78 | 18 | 15 | 4 | 57 | 43.66 | 42.92 |
+
+Per coin that carries at least one changed event (month A): unit % of the coin's capital (mean over the 8 parts), $ last. «ex X» = without CROSSING events.
+
+| lat | coin | capital $ | events (distinct) | LOST / GAINED / EXIT-MOVED | CROSSING | parts with an event | ceiling [2,4) / [3,4) / [4,6) | % of capital | % ex X | $ | $ ex X |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | 4USDT | 1000 | 2 (1) | 0 / 2 / 0 | 0 | 2 | 0 / 0 / 0 | 0.025 | 0.025 | 0.25 | 0.25 |
+| 6 | AGTUSDT | 3000 | 4 (2) | 0 / 4 / 0 | 0 | 2 | 2 / 0 / 0 | 0.007 | 0.007 | 0.20 | 0.20 |
+| 6 | AINUSDT | 3000 | 2 (1) | 0 / 0 / 2 | 2 | 2 | 4 / 4 / 2 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | AKEUSDT | 3000 | 8 (4) | 0 / 0 / 8 | 2 | 4 | 0 / 0 / 2 | 0.002 | 0.002 | 0.07 | 0.07 |
+| 6 | ARCUSDT | 2000 | 10 (5) | 0 / 2 / 8 | 0 | 4 | 0 / 0 / 0 | 0.153 | 0.153 | 3.06 | 3.06 |
+| 6 | ARIAUSDT | 4500 | 2 (1) | 0 / 0 / 2 | 2 | 2 | 0 / 0 / 2 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | BTRUSDT | 2000 | 6 (3) | 0 / 4 / 2 | 2 | 4 | 0 / 0 / 2 | -0.002 | -0.002 | -0.05 | -0.05 |
+| 6 | BULLAUSDT | 3500 | 6 (4) | 0 / 0 / 6 | 4 | 4 | 0 / 0 / 4 | 0.001 | 0.001 | 0.03 | 0.03 |
+| 6 | CYBERUSDT | 3500 | 2 (2) | 1 / 0 / 1 | 0 | 2 | 2 / 2 / 2 | -0.005 | -0.005 | -0.17 | -0.17 |
+| 6 | DODOXUSDT | 3000 | 2 (1) | 0 / 0 / 2 | 0 | 2 | 2 / 2 / 2 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | EPICUSDT | 2000 | 1 (1) | 0 / 0 / 1 | 0 | 1 | 0 / 0 / 1 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | GTCUSDT | 2000 | 2 (1) | 0 / 2 / 0 | 0 | 2 | 0 / 0 / 0 | 0.055 | 0.055 | 1.10 | 1.10 |
+| 6 | IDOLUSDT | 3500 | 6 (3) | 0 / 2 / 4 | 2 | 4 | 2 / 0 / 2 | 0.012 | 0.012 | 0.43 | 0.43 |
+| 6 | LYNUSDT | 3000 | 5 (4) | 0 / 2 / 3 | 0 | 3 | 0 / 0 / 0 | -0.096 | -0.096 | -2.88 | -2.88 |
+| 6 | PTBUSDT | 2500 | 1 (1) | 0 / 1 / 0 | 0 | 1 | 0 / 0 / 0 | -0.387 | -0.387 | -9.68 | -9.68 |
+| 6 | QUSDT | 4000 | 4 (2) | 0 / 0 / 4 | 2 | 4 | 4 / 2 / 4 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | SIRENUSDT | 2000 | 6 (3) | 0 / 0 / 6 | 6 | 2 | 0 / 0 / 6 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | TAUSDT | 3500 | 4 (2) | 0 / 0 / 4 | 4 | 2 | 2 / 0 / 4 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | UAIUSDT | 3000 | 8 (4) | 0 / 2 / 6 | 0 | 8 | 3 / 0 / 2 | -0.201 | -0.201 | -6.02 | -6.02 |
+| 3 | AINUSDT | 3000 | 8 (4) | 4 / 0 / 4 | 2 | 6 | 4 / 4 / 2 | 0.086 | 0.086 | 2.59 | 2.59 |
+| 3 | BULLAUSDT | 3500 | 6 (3) | 0 / 0 / 6 | 2 | 2 | 0 / 0 / 4 | -0.000 | -0.000 | -0.00 | -0.00 |
+| 3 | CYBERUSDT | 3500 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 2 / 2 | 0.020 | 0.020 | 0.68 | 0.68 |
+| 3 | DODOXUSDT | 3000 | 6 (3) | 2 / 0 / 4 | 2 | 6 | 2 / 2 / 2 | -0.026 | -0.026 | -0.79 | -0.79 |
+| 3 | EPICUSDT | 2000 | 2 (1) | 0 / 0 / 2 | 0 | 2 | 0 / 0 / 1 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 3 | IDOLUSDT | 3500 | 2 (1) | 0 / 0 / 2 | 2 | 2 | 2 / 0 / 2 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 3 | QUSDT | 4000 | 4 (2) | 2 / 0 / 2 | 2 | 4 | 4 / 2 / 4 | 0.005 | 0.005 | 0.22 | 0.22 |
+| 3 | SIRENUSDT | 2000 | 8 (4) | 0 / 2 / 6 | 6 | 2 | 0 / 0 / 6 | 0.171 | 0.171 | 3.42 | 3.42 |
+| 3 | TAUSDT | 3500 | 4 (2) | 0 / 0 / 4 | 4 | 2 | 2 / 0 / 4 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 3 | THEUSDT | 2000 | 8 (4) | 0 / 0 / 8 | 0 | 4 | 0 / 0 / 0 | 0.216 | 0.216 | 4.33 | 4.33 |
+| 3 | UAIUSDT | 3000 | 6 (3) | 0 / 0 / 6 | 0 | 6 | 3 / 0 / 2 | 0.545 | 0.545 | 16.34 | 16.34 |
+| 2 | AGTUSDT | 3000 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 0 / 0 | 0.098 | 0.098 | 2.93 | 2.93 |
+| 2 | AINUSDT | 3000 | 18 (9) | 4 / 0 / 14 | 2 | 8 | 4 / 4 / 2 | 0.135 | 0.135 | 4.06 | 4.06 |
+| 2 | ARIAUSDT | 4500 | 4 (3) | 0 / 0 / 4 | 0 | 2 | 0 / 0 / 2 | -0.002 | -0.002 | -0.07 | -0.07 |
+| 2 | BULLAUSDT | 3500 | 6 (3) | 0 / 0 / 6 | 2 | 2 | 0 / 0 / 4 | -0.000 | -0.000 | -0.00 | -0.00 |
+| 2 | CYBERUSDT | 3500 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 2 / 2 | 0.020 | 0.020 | 0.68 | 0.68 |
+| 2 | DODOXUSDT | 3000 | 6 (3) | 2 / 0 / 4 | 4 | 6 | 2 / 2 / 2 | -0.026 | -0.026 | -0.79 | -0.79 |
+| 2 | EPICUSDT | 2000 | 2 (1) | 0 / 0 / 2 | 0 | 2 | 0 / 0 / 1 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 2 | IDOLUSDT | 3500 | 22 (11) | 2 / 0 / 20 | 2 | 8 | 2 / 0 / 2 | 0.511 | 0.511 | 17.90 | 17.90 |
+| 2 | QUSDT | 4000 | 6 (3) | 4 / 0 / 2 | 2 | 6 | 4 / 2 / 4 | -0.057 | -0.057 | -2.27 | -2.27 |
+| 2 | SIRENUSDT | 2000 | 8 (4) | 0 / 2 / 6 | 2 | 2 | 0 / 0 / 6 | 0.171 | 0.134 | 3.42 | 2.68 |
+| 2 | TAUSDT | 3500 | 6 (3) | 2 / 0 / 4 | 4 | 2 | 2 / 0 / 4 | 0.002 | 0.002 | 0.08 | 0.08 |
+| 2 | THEUSDT | 2000 | 10 (6) | 0 / 0 / 10 | 0 | 5 | 0 / 0 / 0 | 0.290 | 0.290 | 5.80 | 5.80 |
+| 2 | TRUTHUSDT | 2500 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 0 / 0 | -0.104 | -0.104 | -2.59 | -2.59 |
+| 2 | UAIUSDT | 3000 | 9 (6) | 3 / 0 / 6 | 0 | 7 | 3 / 0 / 2 | 0.564 | 0.564 | 16.93 | 16.93 |
+| 2 | XNYUSDT | 1500 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 0 / 0 | -0.162 | -0.162 | -2.43 | -2.43 |
+
+The monotone view (month A): the coins that carry an event at any latency, the latencies side by side, the money of the changed events in the file's unit (see the header).
+
+| month | coin | events_L2 | d_pct_L2 | d_pct_ex_crossing_L2 | events_L3 | d_pct_L3 | d_pct_ex_crossing_L3 | events_L6 | d_pct_L6 | d_pct_ex_crossing_L6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | 4USDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 2 | 0.024648 | 0.024648 |
+| A | AGTUSDT | 2 | 0.097731 | 0.097731 | 0 | 0.000000 | 0.000000 | 4 | 0.006723 | 0.006723 |
+| A | AINUSDT | 18 | 0.135450 | 0.135450 | 8 | 0.086239 | 0.086239 | 2 | 0.000000 | 0.000000 |
+| A | AKEUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 8 | 0.002221 | 0.002221 |
+| A | ARCUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 10 | 0.152913 | 0.152913 |
+| A | ARIAUSDT | 4 | -0.001587 | -0.001587 | 0 | 0.000000 | 0.000000 | 2 | 0.000000 | 0.000000 |
+| A | BTRUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 6 | -0.002467 | -0.002467 |
+| A | BULLAUSDT | 6 | -0.000092 | -0.000092 | 6 | -0.000092 | -0.000092 | 6 | 0.000763 | 0.000763 |
+| A | CYBERUSDT | 2 | 0.019527 | 0.019527 | 2 | 0.019527 | 0.019527 | 2 | -0.004830 | -0.004830 |
+| A | DODOXUSDT | 6 | -0.026344 | -0.026344 | 6 | -0.026344 | -0.026344 | 2 | 0.000000 | 0.000000 |
+| A | EPICUSDT | 2 | 0.000000 | 0.000000 | 2 | 0.000000 | 0.000000 | 1 | 0.000000 | 0.000000 |
+| A | GTCUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 2 | 0.054978 | 0.054978 |
+| A | IDOLUSDT | 22 | 0.511462 | 0.511462 | 2 | 0.000000 | 0.000000 | 6 | 0.012251 | 0.012251 |
+| A | LYNUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 5 | -0.095837 | -0.095837 |
+| A | PTBUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 1 | -0.387047 | -0.387047 |
+| A | QUSDT | 6 | -0.056696 | -0.056696 | 4 | 0.005460 | 0.005460 | 4 | 0.000000 | 0.000000 |
+| A | SIRENUSDT | 8 | 0.170891 | 0.134132 | 8 | 0.170891 | 0.170891 | 6 | 0.000000 | 0.000000 |
+| A | TAUSDT | 6 | 0.002400 | 0.002400 | 4 | 0.000000 | 0.000000 | 4 | 0.000000 | 0.000000 |
+| A | THEUSDT | 10 | 0.290086 | 0.290086 | 8 | 0.216401 | 0.216401 | 0 | 0.000000 | 0.000000 |
+| A | TRUTHUSDT | 2 | -0.103769 | -0.103769 | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 |
+| A | UAIUSDT | 9 | 0.564227 | 0.564227 | 6 | 0.544691 | 0.544691 | 8 | -0.200560 | -0.200560 |
+| A | XNYUSDT | 2 | -0.161745 | -0.161745 | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 |
+
+### Month B (14.09 – 13.10.2026)
+
+Step 0, the ceiling: stored 4 ms fills whose entry print lies [2, 4) / [3, 4) / [4, 6) ms after a grid second (the prints a 4 → 2 / 3 / 6 ms move can re-assign), per part; unit: fills.
+
+| part | fills | u in [2,4) | u in [3,4) | u in [4,6) | coins [2,4) | coins [3,4) | coins [4,6) |
+|---|---|---|---|---|---|---|---|
+| r2-ph0 | 1242 | 2 | 2 | 2 | 2 | 2 | 2 |
+| r2-ph250 | 1304 | 1 | 1 | 0 | 1 | 1 | 0 |
+| r2-ph500 | 1264 | 0 | 0 | 7 | 0 | 0 | 3 |
+| r2-ph750 | 1307 | 4 | 0 | 5 | 3 | 0 | 2 |
+| r3-ph0 | 1108 | 2 | 2 | 2 | 2 | 2 | 2 |
+| r3-ph250 | 1188 | 1 | 1 | 0 | 1 | 1 | 0 |
+| r3-ph500 | 1133 | 0 | 0 | 7 | 0 | 0 | 3 |
+| r3-ph750 | 1178 | 4 | 0 | 3 | 3 | 0 | 2 |
+
+The count statement (LAT-COUNT), each latency against 4 ms, changed root events over the 8 parts (distinct = counted once over the parts), the number of coins that carry events, and the money of the changed events summed over coins (each coin's mean over the 8 parts). Unit: events; money in $ last.
+
+| lat (ms) | events (all parts) | distinct | LOST | GAINED | EXIT-MOVED | CROSSING | coins with ≥ 1 | coins with ≥ 5 | coins in table | money of the events, $ | ex CROSSING, $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | 57 | 34 | 5 | 23 | 29 | 14 | 10 | 3 | 63 | -16.20 | -16.20 |
+| 3 | 33 | 17 | 6 | 3 | 24 | 14 | 7 | 1 | 63 | 3.58 | 3.58 |
+| 2 | 82 | 42 | 14 | 4 | 64 | 12 | 13 | 3 | 63 | 16.87 | 16.87 |
+
+Per coin that carries at least one changed event (month B): unit % of the coin's capital (mean over the 8 parts), $ last. «ex X» = without CROSSING events.
+
+| lat | coin | capital $ | events (distinct) | LOST / GAINED / EXIT-MOVED | CROSSING | parts with an event | ceiling [2,4) / [3,4) / [4,6) | % of capital | % ex X | $ | $ ex X |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | AINUSDT | 4500 | 8 (4) | 0 / 4 / 4 | 4 | 4 | 4 / 0 / 4 | 0.009 | 0.009 | 0.41 | 0.41 |
+| 6 | AKEUSDT | 3500 | 8 (4) | 0 / 4 / 4 | 0 | 6 | 2 / 0 / 0 | 0.130 | 0.130 | 4.56 | 4.56 |
+| 6 | ARPAUSDT | 2500 | 2 (1) | 0 / 0 / 2 | 0 | 2 | 0 / 0 / 2 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | BLESSUSDT | 2500 | 10 (5) | 0 / 0 / 10 | 8 | 2 | 0 / 0 / 10 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 6 | CUSDT | 2500 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 0 / 0 / 2 | -0.028 | -0.028 | -0.70 | -0.70 |
+| 6 | FLOCKUSDT | 2000 | 3 (2) | 0 / 3 / 0 | 0 | 3 | 2 / 2 / 0 | -0.129 | -0.129 | -2.59 | -2.59 |
+| 6 | MOVRUSDT | 3000 | 9 (5) | 0 / 7 / 2 | 2 | 5 | 2 / 2 / 2 | 0.017 | 0.017 | 0.51 | 0.51 |
+| 6 | QUSDT | 6000 | 6 (6) | 3 / 0 / 3 | 0 | 2 | 0 / 0 / 4 | -0.267 | -0.267 | -16.00 | -16.00 |
+| 6 | UAIUSDT | 3000 | 3 (3) | 0 / 1 / 2 | 0 | 2 | 0 / 0 / 0 | -0.074 | -0.074 | -2.23 | -2.23 |
+| 6 | VTHOUSDT | 2000 | 6 (3) | 0 / 4 / 2 | 0 | 4 | 0 / 0 / 2 | -0.008 | -0.008 | -0.16 | -0.16 |
+| 3 | AINUSDT | 4500 | 4 (2) | 0 / 0 / 4 | 4 | 2 | 4 / 0 / 4 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 3 | BLESSUSDT | 2500 | 8 (4) | 0 / 0 / 8 | 8 | 2 | 0 / 0 / 10 | 0.000 | 0.000 | 0.00 | 0.00 |
+| 3 | FLOCKUSDT | 2000 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 2 / 0 | -0.045 | -0.045 | -0.91 | -0.91 |
+| 3 | MOVRUSDT | 3000 | 10 (5) | 2 / 2 / 6 | 2 | 6 | 2 / 2 / 2 | 0.005 | 0.005 | 0.16 | 0.16 |
+| 3 | QUSDT | 6000 | 1 (1) | 0 / 1 / 0 | 0 | 1 | 0 / 0 / 4 | 0.071 | 0.071 | 4.28 | 4.28 |
+| 3 | SAGAUSDT | 4000 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 2 / 0 | 0.006 | 0.006 | 0.22 | 0.22 |
+| 3 | VTHOUSDT | 2000 | 6 (3) | 0 / 0 / 6 | 0 | 6 | 0 / 0 / 2 | -0.009 | -0.009 | -0.18 | -0.18 |
+| 2 | AINUSDT | 4500 | 8 (4) | 4 / 0 / 4 | 2 | 2 | 4 / 0 / 4 | 0.028 | 0.028 | 1.28 | 1.28 |
+| 2 | AKEUSDT | 3500 | 4 (2) | 2 / 0 / 2 | 0 | 4 | 2 / 0 / 0 | -0.017 | -0.017 | -0.59 | -0.59 |
+| 2 | ARPAUSDT | 2500 | 6 (3) | 0 / 0 / 6 | 0 | 2 | 0 / 0 / 2 | -0.001 | -0.001 | -0.03 | -0.03 |
+| 2 | BLESSUSDT | 2500 | 8 (4) | 0 / 0 / 8 | 8 | 2 | 0 / 0 / 10 | -0.000 | 0.000 | -0.00 | 0.00 |
+| 2 | BULLAUSDT | 4000 | 4 (2) | 2 / 0 / 2 | 0 | 4 | 2 / 0 / 0 | -0.047 | -0.047 | -1.89 | -1.89 |
+| 2 | FLOCKUSDT | 2000 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 2 / 0 | -0.045 | -0.045 | -0.91 | -0.91 |
+| 2 | GTCUSDT | 3500 | 1 (1) | 0 / 1 / 0 | 0 | 1 | 0 / 0 / 0 | 0.007 | 0.007 | 0.24 | 0.24 |
+| 2 | HEMIUSDT | 2500 | 2 (1) | 0 / 0 / 2 | 0 | 2 | 0 / 0 / 0 | 0.024 | 0.024 | 0.60 | 0.60 |
+| 2 | KOMAUSDT | 500 | 4 (2) | 0 / 0 / 4 | 0 | 4 | 0 / 0 / 0 | 0.684 | 0.684 | 3.42 | 3.42 |
+| 2 | MOVRUSDT | 3000 | 10 (5) | 2 / 2 / 6 | 2 | 6 | 2 / 2 / 2 | -0.012 | -0.012 | -0.37 | -0.37 |
+| 2 | QUSDT | 6000 | 9 (5) | 0 / 1 / 8 | 0 | 8 | 0 / 0 / 4 | 0.242 | 0.242 | 14.53 | 14.53 |
+| 2 | SAGAUSDT | 4000 | 2 (1) | 2 / 0 / 0 | 0 | 2 | 2 / 2 / 0 | 0.006 | 0.006 | 0.22 | 0.22 |
+| 2 | VTHOUSDT | 2000 | 22 (11) | 0 / 0 / 22 | 0 | 8 | 0 / 0 / 2 | 0.019 | 0.019 | 0.38 | 0.38 |
+
+The monotone view (month B): the coins that carry an event at any latency, the latencies side by side, the money of the changed events in the file's unit (see the header).
+
+| month | coin | events_L2 | d_pct_L2 | d_pct_ex_crossing_L2 | events_L3 | d_pct_L3 | d_pct_ex_crossing_L3 | events_L6 | d_pct_L6 | d_pct_ex_crossing_L6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| B | AINUSDT | 8 | 0.028362 | 0.028362 | 4 | 0.000000 | 0.000000 | 8 | 0.009187 | 0.009187 |
+| B | AKEUSDT | 4 | -0.016902 | -0.016902 | 0 | 0.000000 | 0.000000 | 8 | 0.130148 | 0.130148 |
+| B | ARPAUSDT | 6 | -0.001233 | -0.001233 | 0 | 0.000000 | 0.000000 | 2 | 0.000000 | 0.000000 |
+| B | BLESSUSDT | 8 | -0.000000 | 0.000000 | 8 | 0.000000 | 0.000000 | 10 | 0.000000 | 0.000000 |
+| B | BULLAUSDT | 4 | -0.047367 | -0.047367 | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 |
+| B | CUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 2 | -0.028025 | -0.028025 |
+| B | FLOCKUSDT | 2 | -0.045255 | -0.045255 | 2 | -0.045255 | -0.045255 | 3 | -0.129307 | -0.129307 |
+| B | GTCUSDT | 1 | 0.006936 | 0.006936 | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 |
+| B | HEMIUSDT | 2 | 0.023927 | 0.023927 | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 |
+| B | KOMAUSDT | 4 | 0.684148 | 0.684148 | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 |
+| B | MOVRUSDT | 10 | -0.012408 | -0.012408 | 10 | 0.005422 | 0.005422 | 9 | 0.016943 | 0.016943 |
+| B | QUSDT | 9 | 0.242091 | 0.242091 | 1 | 0.071307 | 0.071307 | 6 | -0.266672 | -0.266672 |
+| B | SAGAUSDT | 2 | 0.005603 | 0.005603 | 2 | 0.005603 | 0.005603 | 0 | 0.000000 | 0.000000 |
+| B | UAIUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 3 | -0.074285 | -0.074285 |
+| B | VTHOUSDT | 22 | 0.018871 | 0.018871 | 6 | -0.009053 | -0.009053 | 6 | -0.008166 | -0.008166 |
 
 ## Deviations
 
 - The stored A reference of the equality gate is `wick-entries/out7` (the prereg named `wickwalk/in`, an older format); the gate compares the common columns, byte for byte.
-- Overlapping windows of one coin are summed (`dup_ms` = 0 in all 16 parts); the R0 gate acts at the fill (not as a mask each second); a cancel is not counted against the order counters (read from the absence of a line in the cancel page; the New Order page and the support page of the unfilled-order rules could not be read; UFR / GCR thresholds not confirmed): V, C1 and C2 bracket it (`account.csv` carries `c1_peak60`, `c2_peak60`).
-- `trace.csv` counts the fills before the month cut (B r3-ph0 1 110 vs 1 108 stored rows); the messages are cut at the month end.
-- The re-run of month A was not requested («Keep A»); it ran on the same binary for the new columns (peak-minute classes, `reading.csv`) and equals the first run on every shared column.
-- Account split over several accounts: asked and then withdrawn by the owner («нахуя тебе делать раскладку по аккаунтам на этапе бектеста?»); nothing of it was written, run or committed.
+- Tests of the previous executor's `wickentry` delay test: it had one failure (the lat 3 expectation), reworked in 3c8aa6c92; this run: `wickentry` 43 passed, `wickwalk` 77 passed, clippy `-D warnings` rc 0 (srv, release).
+- The events table books a rung whose fill moves to another second as ONE root event with the chain's money (the AGTUSDT case above is LOST with the money of the replacement fill included), not as a LOST + GAINED pair as the prereg § 7 words it; GAINED are fills that exist only at the other latency with no L4 chain of the same rung. The money is the same either way.
+- The step-0 ceiling counts the stored 4 ms fills only (prereg § 1); exit-only events and fills that exist only at the lower latency are not bounded by it (see Result).
+- The 6 ms mirror is in the run (registered L6); the owner's words name 2 – 4 ms.
+- No critic record yet; the four cells TP / FP / TN / FN of prereg § 11 are not placed.
 
 ## Next
 
-1. H1 count tables and LAT-COUNT (in progress). 2. Chronicle result entry and gates after H1. 3. Critic reads the README (TP / FP / TN / FN cells of prereg § 11).
+1. Critic reads this README (prereg § 11 cells; the count and the direction are «моё рассуждение, не вердикт» until then).
+2. If a per-coin latency assumption is wanted (IDOLUSDT, UAIUSDT, QUSDT, KOMAUSDT carry the money): a new prereg on days not yet seen (В-331 / В-334); the queue and the post-only reject modelled is the next step (what the tape does not see).
