@@ -100,6 +100,10 @@ AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
 # (a delegated child) the reply to it is a child report, not an answer to the owner; a coordinator that merely received a child's
 # message keeps the coordinator rules (its first prompt is the owner's)
 FROM_AGENT = re.compile(r"^\s*\[T3 Code: the agent in T3 thread", re.I)
+# a turn that is neither an agent's nor the owner's message: a background task's notification, this hook's own refusal fed back, a harness reminder, a T3
+# system line that is not an agent's message. A delegated child answers such a turn as it answers the message that started its run (TK-1057, 19.12: a verifier that
+# waited for CI ended on a notification, its LAND line was read by the coordinator rules and never recorded)
+NOT_AGENT_TURN = re.compile(r"^\s*(?:<task-notification>|Stop hook feedback:|<system-reminder>|\[T3 Code:(?! the agent in T3 thread))", re.I)
 CLOSING_MAX = 60  # a closing line after send_to_user: at most one line of this many characters
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)
@@ -216,25 +220,67 @@ def _prompt_entries(path, tail):
                 continue
 
 
-def last_user_text(path):
+def _run_entries(path, tail):
+    """Like _prompt_entries, plus the assistant entries."""
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - tail))
+        lines = f.read().decode("utf-8", "ignore").splitlines()
+    for line in lines:
+        if '"user"' in line or "queued_command" in line or '"assistant"' in line:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+
+
+def _prompt_text(e):
+    """The text of a prompt entry (a user message, or a message queued mid-turn: an `attachment` of type `queued_command`, e.g. a task notification); '' for any other entry
+    and for a tool result (no text part)."""
+    if e.get("type") == "user":
+        return _user_text(e)
+    if e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
+        return _user_text({"message": {"content": e["attachment"].get("prompt")}})
+    return ""
+
+
+def last_user_text(path, skip=None):
     """The last thing that reached the model from outside: a user message or a message queued mid-turn
     (stored as an `attachment` of type `queued_command`, e.g. a task notification). The window grows (0,6 → 6 → 64 MB) until a
     prompt is found: a long turn after a notification pushes it out of 600 KB (measured: 12 of 43 event stops in the screenshot
-    transcripts), and the event rules then silently did not apply."""
+    transcripts), and the event rules then silently did not apply. skip=<regex>: the last prompt whose text does NOT match it (NOT_AGENT_TURN: who started this run)."""
     size = os.path.getsize(path)
     for tail in (600_000, 6_000_000, 64_000_000):
         for e in reversed(list(_prompt_entries(path, tail))):
-            if e.get("type") == "user":
-                t = _user_text(e)
-            elif e.get("type") == "attachment" and (e.get("attachment") or {}).get("type") == "queued_command":
-                t = _user_text({"message": {"content": e["attachment"].get("prompt")}})
-            else:
-                continue
-            if t:  # tool results carry no text part
+            t = _prompt_text(e)
+            if t and not (skip and skip.search(t)):
                 return t
         if tail >= size:
             break
     return ""
+
+
+def run_text(path):
+    """The text of every assistant message of the FINAL run: since the last prompt that is not a NOT_AGENT_TURN (one agent / owner message starts a run; notifications,
+    hook feedback and nudges inside it do not end it), oldest first. A verifier's `LAND <branch> <sha>` line may stand in an earlier message of the run, with a plain summary
+    after it or a refusal and a retry between. '' when there is none."""
+    size = os.path.getsize(path)
+    texts = []
+    for tail in (600_000, 6_000_000, 64_000_000):
+        texts = []
+        for e in reversed(list(_run_entries(path, tail))):
+            if e.get("type") == "assistant":
+                parts = [c.get("text", "") for c in (e.get("message") or {}).get("content") or [] if isinstance(c, dict) and c.get("type") == "text"]
+                if any(p.strip() for p in parts):
+                    texts.append("\n".join(parts))
+                continue
+            t = _prompt_text(e)
+            if t and not NOT_AGENT_TURN.search(t):
+                return "\n".join(reversed(texts))  # the start of the run is seen
+        if tail >= size:
+            break
+    return "\n".join(reversed(texts))  # the start is beyond the window (or the file has none): what the window holds
 
 
 def first_user_text(path):
@@ -1052,6 +1098,8 @@ def delegate_stop(d, role, text, path, active):
     waiting = bool(text and WAITING.search(text))  # an interim turn: no verdict is written, no report shape is asked; the language / dead-end words still are
     if not waiting:
         try:
+            if role == "verifier":
+                dd["run_assistant_text"] = run_text(path)  # a LAND line may stand in an earlier message of the run than the last (TK-1057)
             subagent_records(dd)
         except Exception:
             pass
@@ -1301,7 +1349,7 @@ def on_stop(d):
         text = last_text(path)
     active = bool(d.get("stop_hook_active"))  # the retry after our block: never block twice (the project's checks still run: they clear a satisfied state)
     role = delegate_role(d, verify=True)  # the record is re-checked against the transcript head: the role selects the checks and a verifier's LAND row
-    if role and FROM_AGENT.search(last_user_text(path)):  # a delegated child (`Child: <role>` brief, TK-1120) answering an agent: the report rules, never the coordinator's
+    if role and FROM_AGENT.search(last_user_text(path, NOT_AGENT_TURN)):  # a delegated child (`Child: <role>` brief, TK-1120) answering an agent: the report rules, never the coordinator's; a notification, a hook refusal or a nudge is not a speaker (TK-1057): the run's own start decides
         return delegate_stop(d, role, text, path, active)
     reply, sent = turn_reply(d, text, path)  # the markers («Не решение:», «Owner decision:», «Исполнителям: не касается», «Verifier later:», «Итог:») may stand in a message sent through the tool
     ext = [h for h in (fn(d, reply, not active) for fn in STOP_EXT) if h]

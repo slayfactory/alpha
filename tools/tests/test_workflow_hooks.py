@@ -2782,6 +2782,58 @@ class DelegateChild(unittest.TestCase):
         rows = [json.loads(x) for x in open(child, encoding="utf-8")]
         self.assertEqual([r["verdict"] for r in rows], ["LAND", "RETURN"])
 
+    # --- a verdict is not lost when the turn did not start from an agent message (TK-1057, 19.12: 4 of 7 LAND lines never reached the records) ---
+    NOTE = {"type": "attachment", "attachment": {"type": "queued_command", "prompt": "<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n</task-notification>"}}
+
+    def rows(self):
+        f = H.helper("land_gate").RECORDS
+        return [json.loads(x) for x in open(f, encoding="utf-8")] if os.path.exists(f) else []
+
+    def test_a_verifier_that_ends_on_a_notification_or_a_nudge_still_records_land(self):  # it waits for CI in the background: its last turn starts from the notification
+        rec = self.record_file("Verdict: LAND\n" + RECORD2)
+        turns = (("queued notification", self.NOTE), ("notification as a user message", user("<task-notification>\n<status>completed</status>\n</task-notification>")),
+                 ("hook feedback", user("Stop hook feedback:\nRecord lacks the lines: Scope vs owner words")),
+                 ("T3 system line", user("[T3 Code: the thread is idle, continue or report.]")), ("system reminder", user("<system-reminder>The task tools</system-reminder>")))
+        for i, (name, turn) in enumerate(turns):
+            r = self.stop("LAND feat-n%d 0123456789abcdef\nrecord %s" % (i, rec), role="verifier", cwd=self.home, extra_turns=(assistant("Waiting: CI run"), turn))
+            self.assertIsNone(r, name)  # the child's report rules, not the coordinator's owner-reply rules
+        self.assertEqual([(r["verdict"], r["branch"]) for r in self.rows()], [("LAND", "feat-n%d" % i) for i in range(len(turns))])
+
+    def test_a_land_line_before_a_plain_summary_is_still_recorded(self):  # only the LAST message was read: a closing summary hid the verdict line
+        rec = self.record_file("Verdict: LAND\n" + RECORD2)
+        line = "LAND feat-s%d 0123456789abcdef\nrecord " + rec
+        self.stop("Summary for the sender: the diff is clean.", role="verifier", cwd=self.home, extra_turns=(assistant(line % 0),))  # two messages of one run
+        fb = user("Stop hook feedback:\nRecord lacks the lines: Scope vs owner words")  # a refused report, then the plain retry
+        self.stop("Summary for the sender: the diff is clean.", role="verifier", cwd=self.home, extra_turns=(assistant(line % 1), fb))
+        self.stop("Summary again.", role="verifier", cwd=self.home, extra_turns=(assistant(line % 2), self.NOTE, assistant("Checking the run.")))
+        self.assertEqual([(r["verdict"], r["branch"]) for r in self.rows()], [("LAND", "feat-s0"), ("LAND", "feat-s1"), ("LAND", "feat-s2")])
+
+    def test_only_the_final_run_of_a_delegated_verifier_writes_a_row(self):  # the forgery guard stays
+        rep = "LAND feat-f 0123456789abcdef"
+        coord = transcript(user("привет"), assistant("Waiting"), self.NOTE, assistant(rep))  # the coordinator reports a verdict in its own words
+        H.on_stop({"hook_event_name": "Stop", "session_id": "coord-" + self.sid, "transcript_path": coord, "last_assistant_message": rep, "cwd": self.home})
+        owner = (assistant("working"), user("а теперь по-русски"), self.NOTE)  # the OWNER typed into the verifier's thread: a later notification does not hand the turn back to an agent
+        self.stop(rep, role="verifier", cwd=self.home, extra_turns=owner)
+        older = (assistant("LAND feat-old 0123456789abcdef"), user(CHILD_HEAD + "Child: verifier\nre-check the new commit"))  # a new agent message starts a new run
+        self.stop("The new commit needs a fix.", role="verifier", cwd=self.home, extra_turns=older)
+        self.stop(rep, role="critic", cwd=self.home, extra_turns=(self.NOTE,))  # another role never records
+        self.assertEqual(self.rows(), [])
+
+    def test_the_same_verdict_is_recorded_once_and_a_changed_one_again(self):  # every Stop of the run re-reads the run: a row only when the verdict of that commit changes
+        rec = self.record_file("Verdict: LAND\n" + RECORD2)
+        again = dict(role="verifier", cwd=self.home, sid=self.sid + "-v", extra_turns=(assistant("LAND feat-d 0123456789abcdef"),))
+        for _ in range(3):
+            self.stop("LAND feat-d 0123456789abcdef\nrecord " + rec, **again)
+        self.assertEqual([r["verdict"] for r in self.rows()], ["LAND"])
+        self.stop("RETURN feat-d 0123456789abcdef\nno record lines", role="verifier", cwd=self.home)
+        self.stop("LAND feat-d 0123456789abcdef\nrecord " + rec, role="verifier", cwd=self.home)
+        self.assertEqual([r["verdict"] for r in self.rows()], ["LAND", "RETURN", "LAND"])
+
+    def test_a_child_report_that_follows_a_notification_gets_the_child_rules(self):  # every role: the owner-reply rules never reach a child
+        for role in ("executor", "critic"):
+            r = self.stop("Готово, всё сделано", role=role, extra_turns=(assistant("Waiting: build"), self.NOTE))
+            self.assertIn("ENGLISH", r["reason"], role)
+
     def test_the_coordinator_rules_are_off_for_the_child_and_on_for_the_owner_talk(self):
         ask = "DONE abc1234\nShall I proceed with the next step?"  # a go-question: the coordinator's rule, no part of a child report
         self.assertIsNone(self.stop(ask + "\nPre-check: n/a — x\nWall: n/a"))
