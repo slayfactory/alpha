@@ -19,3 +19,13 @@ Speed first: the R1′ swept table (7c61e1922) is a speed refactor of the regist
 * The base walk change of 0e4787fa2 (an opposite fill counted in the position's fills) changes no money; the base has 0 reductions (`summary.md`) and the base episodes / fills are `cmp`-identical to the stored walks (README § 6).
 * README § 6.1 table vs `t1/exitt1.csv`: touched / forced / open, change `$` and %, bound — 24 of 24 rows equal; § 6.4 R1′ mean / p5 / p95 ranges and 38 of 48 positive equal; QUSDT +14 029.4 of +30 691 = 45.7 %, up 15 of 16 equal (`exitt1-coins.tsv`).
 * `kb.py check` on the branch: 0 errors. `chron.py check`: 10 errors, none on PS-1430 / L-1032 (they are links of other branches: В-346, flat-spikes, TK-1111, TK-1108, TK-1123).
+
+## Re-verification at 68213d02d (diff since 9b0d6c8a1) — RETURN
+
+Scope vs owner words: unchanged, in scope. Speed first: the `Equiv:` line for 9dce68a32 is present (equivalence by reading).
+
+Fixed: items 3 and 4 (CSV header `part_bound_usd`, 29 columns; README § 6.1 has 24 of 24 rows equal to `exitt1.csv` with z rounded to 2 places); no conflict markers in `kb docs src tools`; the code diff is two string literals (`exitt1.rs`) and one doc comment (`exitcarry.rs`).
+
+Still open:
+1. **The merge with master is not clean again**: master moved to aaf36e749 (`t3/tk1125-flat-spikes-run-2` landed 21:23) after the branch's master merge (4c231dda1). `git merge-tree --write-tree master t3/tk1125-exit-target-coin-audit` → CONFLICT (content) in `kb/task/TK-1125.md` (both sides edit near line 914 and append at the end). Merge master again and keep both blocks.
+2. **Re-anchor the `Equiv:` line after that merge**: `land.sh` accepts an ancestor only when the diff from it to the head holds only `docs/research/reviews/` or `kb/task/` files; the new master merge brings `src/` files (e.g. `src/wickfit/regime.rs`), so `Equiv: 9dce68a32 …` will stop matching. Add the same line with the new merge SHA (as the earlier «re-anchored to the master merge» lines do).
