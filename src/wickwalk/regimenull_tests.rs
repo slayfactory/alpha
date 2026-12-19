@@ -83,7 +83,7 @@ fn the_tier_of_a_month_by_the_registered_counts() {
     // money below the R2 p5 in 6 parts: C
     let mut bad = vec![-5.0; 6];
     bad.extend([0.0, 0.0]);
-    let t = month_tier(&bad, &vec![9.0; 8], &base_dd, &ok, &bars, 0, 10);
+    let t = month_tier(&bad, &[9.0; 8], &base_dd, &ok, &bars, 0, 10);
     assert_eq!((t.tier, t.c), (Tier::C, 6));
 }
 

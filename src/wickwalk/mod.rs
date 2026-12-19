@@ -42,8 +42,6 @@
 pub mod agg;
 pub mod audit;
 pub mod blocknull;
-pub mod regimelabels;
-pub mod regimenull;
 pub mod cache;
 pub mod capital;
 pub mod coin;
@@ -58,6 +56,8 @@ pub mod num;
 pub mod onecmp;
 pub mod position;
 pub mod reading;
+pub mod regimelabels;
+pub mod regimenull;
 pub mod run;
 pub mod selnull;
 pub mod sizeinputs;
