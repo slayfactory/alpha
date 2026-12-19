@@ -368,7 +368,8 @@ fn the_controls_are_reproducible_and_give_nothing_for_a_cell_that_never_fired() 
 
 use super::cache::WinCache as Wc;
 use super::exitcarry::{
-    carry, delayed_centre_exit, floor_of, r1p_draw, r1p_usd, walk_tapes, Start, Tape, Touched,
+    carry, delayed_centre_exit, floor_of, r1p_draw, r1p_prepare, r1p_table, r1p_usd, walk_tapes,
+    Start, Tape, Touched,
 };
 
 fn cwin(c: f64) -> Wc {
@@ -548,9 +549,11 @@ fn the_delayed_centre_exit_reads_the_live_centre_after_the_delay() {
         "{u0}"
     );
     let mut rng = 7u64;
-    let d = r1p_draw(&[tp], &[0, 1_000], &mut rng);
+    let pre = r1p_prepare(std::slice::from_ref(&tp), &[0, 1_000]);
+    let d = r1p_draw(std::slice::from_ref(&tp), &pre, &mut rng);
     assert!((d - (u0 + 2.5)).abs() < 1e-6, "{d}");
-    assert_eq!(r1p_draw(&[], &[], &mut rng).to_bits(), 0.0f64.to_bits());
+    let none = r1p_prepare(&[], &[]);
+    assert_eq!(r1p_draw(&[], &none, &mut rng).to_bits(), 0.0f64.to_bits());
 }
 
 #[test]
@@ -581,4 +584,44 @@ fn c3_r1p_without_an_exit_in_its_window_is_carried_like_t1_and_not_forced_closed
     // a delay that ends after the last cached print leaves the position open at the last print (99.5, no loss against the entry): entry fee only
     let o = r1p_usd(&tp, 10_000_000);
     assert!((o - 500.0 * (0.0 - 1.4) / 1e4).abs() < 1e-6, "{o}");
+}
+
+#[test]
+fn the_r1p_table_sweeps_the_delays_and_equals_the_single_delay_result() {
+    // base window centre 101 (no exit in it), later window centre 99.0 with prints 98 (no), 99.5 (exit at 99.0), 98.5 (no), 99.6 (exit)
+    let w = cwin(101.0);
+    let (t, p, c) = (
+        [1_000_000i64, 1_001_000, 1_002_000, 1_003_000],
+        [98.0f64, 99.5, 98.5, 99.6],
+        [99.0f64; 6],
+    );
+    let later = vec![Tape {
+        t: &t,
+        p: &p,
+        c: &c,
+        w0: 1_000_000,
+    }];
+    let tp = Touched {
+        sd: 1.0,
+        avg_in: 99.5,
+        n_fills: 1,
+        t_close: 39_900,
+        base_usd: 0.0,
+        win: &w,
+        later,
+    };
+    let ds = [
+        0i64, 100_000, 961_100, 962_100, 963_100, 2_000_000, 2_000_000,
+    ];
+    let tab = r1p_table(&tp, &ds);
+    assert_eq!(tab.len(), ds.len());
+    for (d, v) in ds.iter().zip(&tab) {
+        assert!((r1p_usd(&tp, *d) - v).abs() < 1e-12, "d {d}");
+    }
+    // delays up to 961 100 ms (t_from 1 001 000) exit at the 99.5 print (centre 99.0); 962 100 → the 99.6 print; later → open at the last print 99.6
+    let exit_99 = 500.0 * ((99.0 - 99.5) / 99.5 * 1e4 - 2.8) / 1e4;
+    assert!((tab[0] - exit_99).abs() < 1e-9 && (tab[2] - exit_99).abs() < 1e-9);
+    assert!((tab[4] - exit_99).abs() < 1e-9);
+    let open = 500.0 * ((99.6 - 99.5) / 99.5 * 1e4 - 1.4) / 1e4;
+    assert!((tab[5] - open).abs() < 1e-9 && (tab[6] - open).abs() < 1e-9);
 }

@@ -12,7 +12,8 @@ use super::capital::max_open;
 use super::exitarith::T1_M;
 use super::exitaudit::{build_part, parse_eps, parse_fills, EpRow, FlRow, Pos, Tsv};
 use super::exitcarry::{
-    carry, delayed_centre_exit, r1p_draw, splitmix, window_mae, Carry, Start, Tape, Touched,
+    carry, delayed_centre_exit, r1p_draw, r1p_prepare, splitmix, window_mae, Carry, Start, Tape,
+    Touched,
 };
 use super::io::read_fills;
 use super::kernel::{MK, POS, TK};
@@ -606,8 +607,9 @@ pub fn run_exitt1(
                     rng = rng.wrapping_mul(31).wrapping_add(u64::from(b));
                 }
                 let _ = splitmix(&mut rng);
+                let pre = r1p_prepare(&ts, &pool);
                 for slot in dr.iter_mut() {
-                    *slot += r1p_draw(&ts, &pool, &mut rng);
+                    *slot += r1p_draw(&ts, &pre, &mut rng);
                 }
             }
             let (an, ab) = arrival_below_floor(eps1, fl1, mf);

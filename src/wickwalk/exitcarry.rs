@@ -205,30 +205,100 @@ pub fn delayed_centre_exit(w: &WinCache, sd: f64, t_from: i64) -> Option<(i64, f
     })
 }
 
-/// The `$` of a touched position when its centre exit is delayed by `d_ms` (C3): the centre exit found after the delay inside the base window (two maker fees), else the same carry as T1 on the later windows at the
-/// centre alone (exit at the first print through it, or open marked to market at the last cached print).
-pub fn r1p_usd(tp: &Touched, d_ms: i64) -> f64 {
-    let cost = f64_from_usize(tp.n_fills) * POS;
-    match delayed_centre_exit(tp.win, tp.sd, tp.t_close + d_ms) {
-        Some((_, e)) => cost * (tp.sd * (e - tp.avg_in) / tp.avg_in * 1e4 - 2.0 * MK) / 1e4,
-        None => {
-            let start = Start {
-                last_price: tp.win.p.last().copied().unwrap_or(tp.avg_in),
-                mae_usd: 0.0,
-            };
-            walk_tapes(
-                tp.sd,
-                tp.avg_in,
-                tp.n_fills,
-                None,
-                tp.win.tick,
-                tp.t_close,
-                tp.t_close + d_ms,
-                start,
-                &tp.later,
-            )
-            .usd
+/// The first print at stream position `from` or later (windows in order) that goes through the live centre: `(position, time, price of the order)`; a position is `(window, print)`.
+fn first_centre_exit(
+    ws: &[Tape],
+    sd: f64,
+    tick: f64,
+    from: (usize, usize),
+) -> Option<((usize, usize), i64, f64)> {
+    let half = 0.5 * tick;
+    for (wi, tp) in ws.iter().enumerate().skip(from.0) {
+        let start = if wi == from.0 { from.1 } else { 0 };
+        for (pi, (&tt, &pp)) in tp.t.iter().zip(tp.p).enumerate().skip(start) {
+            let e = order_at(sd, None, tp, tt, tick);
+            if sd * (pp - e) > half {
+                return Some(((wi, pi), tt, e));
+            }
         }
+    }
+    None
+}
+
+/// The first stream position whose print is at or after `t_from`.
+fn seek(ws: &[Tape], t_from: i64) -> (usize, usize) {
+    for (wi, tp) in ws.iter().enumerate() {
+        if tp.t.last().is_some_and(|&l| l >= t_from) {
+            return (wi, tp.t.partition_point(|&x| x < t_from));
+        }
+    }
+    (ws.len(), 0)
+}
+
+/// The `$` of a touched position for each delay of `ds` (ascending, ms; C3): the centre exit found after the delay inside the base window (two maker fees), else the same carry as T1 on the later windows at the centre
+/// alone (exit at the first print through it, or open marked to market at the last cached print). One sweep over the stream: the first exit at or after `t_from` is the same for every delay that starts before it.
+pub fn r1p_table(tp: &Touched, ds: &[i64]) -> Vec<f64> {
+    let cost = f64_from_usize(tp.n_fills) * POS;
+    let mut ws: Vec<Tape> = Vec::with_capacity(1 + tp.later.len());
+    ws.push(Tape::of(tp.win));
+    ws.extend(tp.later.iter().copied());
+    let tick = tp.win.tick;
+    let p_last = ws
+        .iter()
+        .rev()
+        .find_map(|w| w.p.last().copied())
+        .unwrap_or(tp.avg_in);
+    let open = cost * (tp.sd * (p_last - tp.avg_in) / tp.avg_in * 1e4 - MK) / 1e4;
+    let mut out = Vec::with_capacity(ds.len());
+    // (start of the search, position of the exit found; `None` exit = nothing after the start)
+    let mut prev: Option<((usize, usize), Option<(usize, usize)>, f64)> = None;
+    for &d in ds {
+        let start = seek(&ws, tp.t_close + d);
+        if let Some((p0, px, usd)) = prev {
+            if start >= p0 && px.is_none_or(|x| start <= x) {
+                out.push(usd);
+                continue;
+            }
+        }
+        let (px, usd) = match first_centre_exit(&ws, tp.sd, tick, start) {
+            Some((pos, _, e)) => (
+                Some(pos),
+                cost * (tp.sd * (e - tp.avg_in) / tp.avg_in * 1e4 - 2.0 * MK) / 1e4,
+            ),
+            None => (None, open),
+        };
+        prev = Some((start, px, usd));
+        out.push(usd);
+    }
+    out
+}
+
+/// The `$` of a touched position when its centre exit is delayed by `d_ms` (one delay of `r1p_table`).
+pub fn r1p_usd(tp: &Touched, d_ms: i64) -> f64 {
+    r1p_table(tp, &[d_ms]).first().copied().unwrap_or(f64::NAN)
+}
+
+/// The tables of the touched positions of one coin over T1's pool of delays (C3b: the pool of the whole part), ready for the draws.
+pub struct R1p {
+    /// rank of each pool entry in the sorted pool
+    ranks: Vec<usize>,
+    /// per touched position: `$` at each sorted delay
+    tables: Vec<Vec<f64>>,
+}
+
+pub fn r1p_prepare(ts: &[Touched], pool: &[i64]) -> R1p {
+    let mut idx: Vec<usize> = (0..pool.len()).collect();
+    idx.sort_by_key(|&i| pool.get(i).copied().unwrap_or(0));
+    let sorted: Vec<i64> = idx.iter().filter_map(|&i| pool.get(i).copied()).collect();
+    let mut ranks = vec![0usize; pool.len()];
+    for (r, &i) in idx.iter().enumerate() {
+        if let Some(slot) = ranks.get_mut(i) {
+            *slot = r;
+        }
+    }
+    R1p {
+        ranks,
+        tables: ts.iter().map(|t| r1p_table(t, &sorted)).collect(),
     }
 }
 
@@ -240,20 +310,22 @@ pub fn splitmix(x: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// One R1′ draw over the touched positions of ONE coin: each draws its own delay from `pool` (T1's extensions of the whole part, C3b); the result is Σ (R1′ `$` − base `$`).
-pub fn r1p_draw(ts: &[Touched], pool: &[i64], rng: &mut u64) -> f64 {
-    if pool.is_empty() {
+/// One R1′ draw over the touched positions of ONE coin: each draws its own delay from the pool (T1's extensions of the whole part, C3b); the result is Σ (R1′ `$` − base `$`).
+pub fn r1p_draw(ts: &[Touched], pre: &R1p, rng: &mut u64) -> f64 {
+    if pre.ranks.is_empty() {
         return 0.0;
     }
-    let m = u64::try_from(pool.len()).unwrap_or(1);
+    let m = u64::try_from(pre.ranks.len()).unwrap_or(1);
     ts.iter()
-        .map(|tp| {
-            let d = usize::try_from(splitmix(rng) % m)
+        .zip(&pre.tables)
+        .map(|(tp, tab)| {
+            let r = usize::try_from(splitmix(rng) % m)
                 .ok()
-                .and_then(|i| pool.get(i))
+                .and_then(|i| pre.ranks.get(i))
+                .and_then(|&r| tab.get(r))
                 .copied()
-                .unwrap_or(0);
-            r1p_usd(tp, d) - tp.base_usd
+                .unwrap_or(f64::NAN);
+            r - tp.base_usd
         })
         .sum()
 }
