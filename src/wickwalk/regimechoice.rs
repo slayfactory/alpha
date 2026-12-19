@@ -416,6 +416,34 @@ fn utf(x: Option<&String>) -> &str {
     x.map_or("", String::as_str)
 }
 
+/// Amendment A2 (spec v8b): the degenerate list (`--gate-a`, `--gate-b`) and the twin lists (`--twins-a`, `--twins-b`) are inputs of the registered reading, never optional: a missing one dropped the degenerate cells or the twins from the bars and labels with no message. `--v5-null` alone may fall back (spec § 6).
+pub fn require_inputs(o: &Opts) -> Result<()> {
+    let given = |a: &[Option<PathBuf>; 2], i: usize| a.get(i).is_some_and(Option::is_some);
+    let missing: Vec<&str> = [
+        ("--gate-a", given(&o.gate, 0)),
+        ("--gate-b", given(&o.gate, 1)),
+        ("--twins-a", given(&o.twins, 0)),
+        ("--twins-b", given(&o.twins, 1)),
+    ]
+    .iter()
+    .filter(|x| !x.1)
+    .map(|x| x.0)
+    .collect();
+    if !missing.is_empty() {
+        bail!(
+            "{} missing: the degenerate cells and the twins are inputs of the registered reading (spec v8 amendment A2), not options",
+            missing.join(", ")
+        );
+    }
+    Ok(())
+}
+
+/// The registered reading: [`require_inputs`], then [`run`]. The command `alpha-wick regimechoice` calls this.
+pub fn run_registered(o: &Opts) -> Result<()> {
+    require_inputs(o)?;
+    run(o)
+}
+
 /// The run.
 pub fn run(o: &Opts) -> Result<()> {
     let text =
@@ -456,6 +484,37 @@ pub fn run(o: &Opts) -> Result<()> {
     let nch = ch.len();
     // the 87-bar per choice and control, the VC bar (R4, min), over the non-degenerate cells
     let incl: Vec<usize> = (0..cells.len()).filter(|&i| !is_degen(i)).collect();
+    // amendment A1 (spec v8b): every non-degenerate cell is present in every part (its variant in `obs.csv` with its draw files); an absent pair stops the reading, its count is printed (expected 0)
+    let mut absent: Vec<String> = Vec::new();
+    for &i in &incl {
+        if let Some(c) = cells.get(i) {
+            for (pi, pr) in c.prs.iter().enumerate() {
+                if !pr.present {
+                    let lab = rows
+                        .get(pi)
+                        .and_then(|r| r.first())
+                        .map_or("?", String::as_str);
+                    absent.push(format!("{} in {lab}", c.name));
+                }
+            }
+        }
+    }
+    println!(
+        "regimechoice: {} (cell, part) absent (expected 0)",
+        absent.len()
+    );
+    if !absent.is_empty() {
+        bail!(
+            "{} (cell, part) absent from obs.csv (expected 0), e.g. {}",
+            absent.len(),
+            absent
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("; ")
+        );
+    }
     let mut bar = vec![[f64::NAN; 2]; nch];
     let mut lo = vec![f64::NAN; nch];
     for h in 0..nch {

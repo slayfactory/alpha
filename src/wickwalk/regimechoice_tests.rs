@@ -1,7 +1,9 @@
 //! TK-1125 spec v8 § 7: tests of `regimechoice` (a planted effect, pure noise, equal choices, a degenerate cell, a twin pick, the pure rules).
 
 use super::blocknull::sm;
-use super::regimechoice::{ceil75, degenerate_cells, distinct, run, step4, Opts};
+use super::regimechoice::{
+    ceil75, degenerate_cells, distinct, require_inputs, run, run_registered, step4, Opts,
+};
 use super::regimer4_tests::put_f64;
 use crate::wickfit::regime::{Cell, Kind};
 use std::fs;
@@ -245,4 +247,55 @@ fn the_pure_rules_ceil_distinct_step4_and_the_degenerate_list() {
         degenerate_cells(w).into_iter().collect::<Vec<_>>(),
         vec!["c1-w1-q90", "k1-w1-q90"]
     );
+}
+
+#[test]
+fn a_cell_absent_from_a_part_stops_the_reading_amendment_a1() {
+    let t = tempfile::tempdir().unwrap();
+    let cells = [
+        ("c1-w1-q90", Eff::Noise),
+        ("c1-w15-q90", Eff::Plant { flat: false }),
+    ];
+    let parts = write_null(t.path(), 4, &cells);
+    // drop one cell's rows from one part's obs.csv: the cell is absent there
+    let obs = t.path().join("A-r2-ph0").join("obs.csv");
+    let kept: Vec<String> = fs::read_to_string(&obs)
+        .unwrap()
+        .lines()
+        .filter(|l| !l.starts_with("c1-w15-q90,"))
+        .map(str::to_string)
+        .collect();
+    fs::write(&obs, kept.join("\n") + "\n").unwrap();
+    let e = run(&opts(t.path(), parts, &["c1-w1-q90", "c1-w15-q90"], "o")).unwrap_err();
+    let msg = format!("{e:#}");
+    assert!(
+        msg.contains("1 (cell, part) absent") && msg.contains("c1-w15-q90 in A-r2-ph0"),
+        "{msg}"
+    );
+}
+
+#[test]
+fn the_registered_reading_needs_the_gate_and_the_twin_inputs_amendment_a2() {
+    let t = tempfile::tempdir().unwrap();
+    let cells = [("c1-w1-q90", Eff::Noise), ("c1-w15-q90", Eff::Noise)];
+    let parts = write_null(t.path(), 6, &cells);
+    let mut o = opts(t.path(), parts, &["c1-w1-q90", "c1-w15-q90"], "o");
+    // none given: all four are named and nothing is written
+    let msg = format!("{:#}", run_registered(&o).unwrap_err());
+    for a in ["--gate-a", "--gate-b", "--twins-a", "--twins-b"] {
+        assert!(msg.contains(a), "{msg}");
+    }
+    assert!(!t.path().join("o").exists());
+    // one missing: only that one is named
+    let some = |n: &str| Some(t.path().join(n));
+    o.gate = [some("ga"), some("gb")];
+    o.twins = [some("ta"), None];
+    let msg = format!("{:#}", require_inputs(&o).unwrap_err());
+    assert!(
+        msg.contains("--twins-b") && !msg.contains("--gate-a") && !msg.contains("--twins-a"),
+        "{msg}"
+    );
+    // all four given: the check passes (the files are read later)
+    o.twins = [some("ta"), some("tb")];
+    assert!(require_inputs(&o).is_ok());
 }
