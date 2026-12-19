@@ -248,6 +248,7 @@ pub fn counts_run(runs: &Path, cells_path: &Path, out: &Path, pairs: &[String]) 
             causal: Causal {
                 natr_k: None,
                 cut_caps: None,
+                exit_msgs: false,
             },
             natr_k_by_base: HashMap::new(),
             full: false,
