@@ -187,6 +187,26 @@ The stored `centre` of the first fill (its decision second) differs from the liv
 | T3 Dk ≥ 400 bps at the first fill | 138 | 45 | 33 | 50 | 323.04 | 14 | -223.15 | 1131.68 |
 | T3 Dk ≥ 800 bps at the first fill | 28 | 5 | 4 | 5 | 104.70 | 1 | 6.70 | 309.74 |
 
+**Window arithmetic, part A (critic N1): «rest of the window» for T2 / T3 triggers, «refuse the window» for T4; 494 windows, 759 positions, 1359 lots, base 2531.79 $.** A window's trigger = the earliest trigger of its positions; removed = every fill of the window filled more than 4 ms after it (a later position vanishes whole); money change = − removed `$`. R1 / R4: 500 draws per control, `z` = (control mean − removed `$`) / control sd (higher = smaller removal than random); bar = the 95th percentile of the best `z` over the 15 cells; «above» = `z` over both bars.
+
+| cell | windows fired | positions in them | lots removed | lots that stay (≤ lat) | positions gone whole | removed lots' $ (money change = −this) | base $ of the fired windows | R1 mean / p5 | R4 mean / p5 | z R1 (bar) | z R4 (bar) | above both |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| T2 fall ≥ 0.5 % in 1 min | 375 | 610 | 436 | 85 | 171 | 1589.70 | 1894.10 | 1129.6 / 772.1 | 1138.7 / 740.9 | -2.01 (2.68) | -1.98 (2.72) | false |
+| T2 fall ≥ 1 % in 1 min | 289 | 484 | 277 | 63 | 110 | 1262.85 | 1316.53 | 802.9 / 386.8 | 812.5 / 428.5 | -1.90 (2.68) | -1.94 (2.72) | false |
+| T2 fall ≥ 2 % in 1 min | 171 | 284 | 136 | 27 | 55 | 466.94 | 14.09 | 490.3 / 142.2 | 496.0 / 159.9 | 0.11 (2.68) | 0.14 (2.72) | false |
+| T2 fall ≥ 0.5 % in 2 min | 384 | 619 | 440 | 84 | 174 | 1623.55 | 1879.67 | 1099.3 / 744.9 | 1089.1 / 727.0 | -2.48 (2.68) | -2.47 (2.72) | false |
+| T2 fall ≥ 1 % in 2 min | 302 | 504 | 291 | 63 | 119 | 1389.33 | 1274.81 | 865.9 / 500.1 | 859.3 / 464.0 | -2.30 (2.68) | -2.26 (2.72) | false |
+| T2 fall ≥ 2 % in 2 min | 184 | 303 | 156 | 29 | 61 | 684.31 | -29.97 | 521.0 / 177.9 | 518.8 / 198.3 | -0.76 (2.68) | -0.86 (2.72) | false |
+| T2 fall ≥ 0.5 % in 5 min | 386 | 621 | 442 | 84 | 174 | 1617.53 | 1857.60 | 1123.3 / 780.0 | 1100.8 / 747.6 | -2.33 (2.68) | -2.45 (2.72) | false |
+| T2 fall ≥ 1 % in 5 min | 304 | 506 | 293 | 63 | 119 | 1383.31 | 1251.25 | 840.9 / 459.4 | 845.6 / 460.1 | -2.33 (2.68) | -2.35 (2.72) | false |
+| T2 fall ≥ 2 % in 5 min | 190 | 310 | 157 | 31 | 62 | 694.57 | -77.00 | 513.9 / 160.9 | 531.0 / 220.7 | -0.86 (2.68) | -0.84 (2.72) | false |
+| T3 Dk ≥ 100 bps | 427 | 654 | 514 | 130 | 184 | 1583.15 | 2525.26 | 1495.2 / 1243.0 | 1496.9 / 1250.5 | -0.52 (2.68) | -0.53 (2.72) | false |
+| T3 Dk ≥ 200 bps | 281 | 417 | 289 | 83 | 87 | 1287.90 | 2370.51 | 1134.4 / 751.7 | 1142.5 / 757.5 | -0.65 (2.68) | -0.61 (2.72) | false |
+| T3 Dk ≥ 400 bps | 114 | 176 | 88 | 25 | 31 | 587.32 | 1238.51 | 469.0 / 95.0 | 467.4 / 121.9 | -0.54 (2.68) | -0.58 (2.72) | false |
+| T3 Dk ≥ 800 bps | 25 | 39 | 10 | 1 | 5 | 95.23 | 411.09 | 105.1 / -76.3 | 105.2 / -96.2 | 0.09 (2.68) | 0.09 (2.72) | false |
+| T4 stick R < 0.5, ≥ 5 earlier fills | 18 | 25 | 40 | 0 | 25 | -189.12 | -189.12 | -244.6 / -478.7 | -269.3 / -483.6 | -0.34 (2.68) | -0.52 (2.72) | false |
+| T4 stick R < 0.75, ≥ 5 earlier fills | 201 | 302 | 585 | 0 | 302 | 1022.79 | 1022.79 | 958.4 / 490.2 | 908.3 / 465.1 | -0.23 (2.68) | -0.45 (2.72) | false |
+
 ## Part B
 
 Positions 633; every fill at the centre «на цели» in 633; with a fill closed otherwise (taker at arrival, end of tape, reduced by an opposite fill): 0.
@@ -366,6 +386,26 @@ The stored `centre` of the first fill (its decision second) differs from the liv
 | T3 Dk ≥ 200 bps at the first fill | 226 | 104 | 62 | 96 | 393.16 | 25 | -470.49 | 1283.92 |
 | T3 Dk ≥ 400 bps at the first fill | 73 | 35 | 24 | 31 | 219.50 | 7 | -262.30 | 776.21 |
 | T3 Dk ≥ 800 bps at the first fill | 16 | 9 | 8 | 14 | 74.21 | 3 | -151.45 | 68.85 |
+
+**Window arithmetic, part B (critic N1): «rest of the window» for T2 / T3 triggers, «refuse the window» for T4; 389 windows, 633 positions, 1108 lots, base 1602.55 $.** A window's trigger = the earliest trigger of its positions; removed = every fill of the window filled more than 4 ms after it (a later position vanishes whole); money change = − removed `$`. R1 / R4: 500 draws per control, `z` = (control mean − removed `$`) / control sd (higher = smaller removal than random); bar = the 95th percentile of the best `z` over the 15 cells; «above» = `z` over both bars.
+
+| cell | windows fired | positions in them | lots removed | lots that stay (≤ lat) | positions gone whole | removed lots' $ (money change = −this) | base $ of the fired windows | R1 mean / p5 | R4 mean / p5 | z R1 (bar) | z R4 (bar) | above both |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| T2 fall ≥ 0.5 % in 1 min | 278 | 475 | 358 | 54 | 150 | 575.18 | 1091.26 | 312.6 / 18.4 | 298.9 / 5.9 | -1.44 (2.69) | -1.50 (2.80) | false |
+| T2 fall ≥ 1 % in 1 min | 194 | 344 | 248 | 25 | 98 | 313.88 | 456.85 | 166.6 / -150.0 | 130.9 / -198.7 | -0.75 (2.69) | -0.90 (2.80) | false |
+| T2 fall ≥ 2 % in 1 min | 111 | 195 | 117 | 14 | 48 | -74.54 | -204.41 | 75.9 / -222.3 | 80.5 / -231.4 | 0.83 (2.69) | 0.82 (2.80) | false |
+| T2 fall ≥ 0.5 % in 2 min | 285 | 484 | 362 | 54 | 153 | 576.49 | 1059.56 | 306.3 / 19.5 | 267.4 / -15.1 | -1.48 (2.69) | -1.70 (2.80) | false |
+| T2 fall ≥ 1 % in 2 min | 202 | 355 | 257 | 24 | 102 | 327.32 | 402.01 | 180.1 / -148.3 | 135.5 / -176.2 | -0.75 (2.69) | -0.95 (2.80) | false |
+| T2 fall ≥ 2 % in 2 min | 124 | 213 | 125 | 15 | 51 | -55.25 | -395.66 | 87.8 / -234.3 | 77.4 / -226.8 | 0.74 (2.69) | 0.71 (2.80) | false |
+| T2 fall ≥ 0.5 % in 5 min | 285 | 484 | 362 | 54 | 153 | 576.49 | 1059.56 | 314.4 / 39.7 | 272.8 / -19.0 | -1.46 (2.69) | -1.59 (2.80) | false |
+| T2 fall ≥ 1 % in 5 min | 203 | 357 | 257 | 24 | 102 | 327.32 | 395.21 | 186.2 / -150.5 | 132.5 / -169.7 | -0.68 (2.69) | -1.01 (2.80) | false |
+| T2 fall ≥ 2 % in 5 min | 125 | 214 | 125 | 15 | 51 | -55.25 | -406.02 | 84.0 / -206.0 | 88.1 / -213.0 | 0.76 (2.69) | 0.77 (2.80) | false |
+| T3 Dk ≥ 100 bps | 287 | 453 | 327 | 80 | 115 | 550.26 | 1477.96 | 697.6 / 531.2 | 691.9 / 540.7 | 1.54 (2.69) | 1.59 (2.80) | false |
+| T3 Dk ≥ 200 bps | 173 | 262 | 202 | 41 | 72 | 210.32 | 1108.69 | 449.7 / 174.9 | 430.5 / 153.1 | 1.41 (2.69) | 1.33 (2.80) | false |
+| T3 Dk ≥ 400 bps | 65 | 100 | 54 | 13 | 16 | 175.29 | 505.22 | 170.8 / -119.8 | 144.7 / -150.5 | -0.03 (2.69) | -0.17 (2.80) | false |
+| T3 Dk ≥ 800 bps | 16 | 26 | 22 | 3 | 3 | -32.00 | -92.73 | 48.5 / -158.3 | 41.5 / -162.2 | 0.73 (2.69) | 0.69 (2.80) | false |
+| T4 stick R < 0.5, ≥ 5 earlier fills | 21 | 37 | 63 | 0 | 37 | 165.26 | 165.26 | 142.5 / 21.4 | 141.1 / 11.5 | -0.35 (2.69) | -0.36 (2.80) | false |
+| T4 stick R < 0.75, ≥ 5 earlier fills | 154 | 256 | 448 | 0 | 256 | 690.32 | 690.32 | 403.0 / 57.3 | 387.4 / -2.1 | -1.35 (2.69) | -1.26 (2.80) | false |
 
 **Coins with the most `$` lost on positions closed below the entry (part A; all coins in `by-coin.csv`)**
 
