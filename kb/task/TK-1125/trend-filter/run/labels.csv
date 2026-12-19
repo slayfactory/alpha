@@ -1,0 +1,95 @@
+cell,concept,tier_A,tier_B,a_A,b_A,r_A,f_A,p_A,a_B,b_B,r_B,f_B,p_B,z16_r1,z16_r2,grid_wide,isolated,vol_proxy,label
+c1-w30-q90,C1,H0,C,0,0,3,9,0.145996,0,0,3,5,0.726562,5.760609,-3.400421,false,false,false,TC
+c1-w30-q95,C1,H0,C,0,0,1,6,NaN,0,0,1,5,NaN,2.352019,-5.685710,false,false,false,TC
+c1-w30-q98,C1,H0,H0,0,0,1,2,NaN,0,0,1,3,NaN,4.236356,1.718908,false,false,false,T0
+c1-w60-q90,C1,H0,C,0,0,4,11,0.118469,0,0,1,4,NaN,0.581940,-6.735291,false,false,false,TC
+c1-w60-q95,C1,H0,C,0,0,4,8,0.387695,0,0,1,4,NaN,1.550313,-4.627473,false,false,false,TC
+c1-w60-q98,C1,H0,H0,0,0,2,5,NaN,0,0,1,2,NaN,1.683388,-2.411174,false,false,false,T0
+c1-w120-q90,C1,H0,C,0,0,2,9,0.065430,0,0,0,6,NaN,-1.624160,-7.551943,false,false,false,TC
+c1-w120-q95,C1,H0,C,0,0,3,8,0.226562,0,0,1,5,NaN,-0.766320,-6.502593,false,false,false,TC
+c1-w120-q98,C1,H0,C,0,0,3,8,0.226562,0,0,1,4,NaN,-2.026939,-6.580192,false,false,false,TC
+c1-w240-q90,C1,C,C,0,0,2,15,0.002350,0,0,1,10,0.011719,-5.685319,-10.235614,false,false,false,TC
+c1-w240-q95,C1,C,H0,0,0,1,13,0.001831,0,0,1,8,0.039062,-2.139556,-6.183332,false,false,false,TC
+c1-w240-q98,C1,C,H0,0,0,1,7,0.070312,0,0,2,5,NaN,-1.508729,-5.461884,false,false,true,TC vol-proxy
+c2-w60-lo70-hi90,C2,C,H0,0,0,3,8,0.226562,0,0,6,4,0.753906,3.181897,-10.684567,false,false,false,TC (diagnostic band of C1)
+c2-w60-lo85-hi95,C2,C,H0,0,0,0,8,0.007812,0,0,1,3,NaN,-0.614300,-15.626936,false,false,true,TC vol-proxy (diagnostic band of C1)
+c2-w120-lo70-hi90,C2,C,H0,0,0,3,11,0.057373,0,0,3,3,NaN,-1.051882,-15.603378,false,false,false,TC (diagnostic band of C1)
+c2-w120-lo85-hi95,C2,C,C,0,0,1,6,NaN,0,0,1,5,NaN,-1.748525,-14.269525,false,false,false,TC (diagnostic band of C1)
+c2-w240-lo70-hi90,C2,H0,C,0,0,5,6,1.000000,0,0,3,5,0.726562,6.656366,-3.404069,false,false,false,TC (diagnostic band of C1)
+c2-w240-lo85-hi95,C2,C,C,0,0,2,6,0.289062,0,0,2,5,NaN,-3.555188,-14.745225,false,false,false,TC (diagnostic band of C1)
+c3-w30-q70,C3,H0,H0,0,0,3,15,0.007538,0,0,5,5,1.000000,5.192029,-4.750435,false,false,false,T0
+c3-w30-q85,C3,H0,H0,0,0,3,12,0.035156,0,0,5,5,1.000000,5.381208,-4.091614,false,false,false,T0
+c3-w30-q95,C3,H0,H0,0,0,2,7,0.179688,0,0,4,5,1.000000,6.585857,2.211730,false,false,true,T0 vol-proxy
+c3-w60-q70,C3,C,C,0,0,2,13,0.007385,0,0,1,5,NaN,-0.303682,-9.060224,false,false,false,TC
+c3-w60-q85,C3,C,C,0,0,1,12,0.003418,0,0,1,4,NaN,0.116075,-9.079011,false,false,false,TC
+c3-w60-q95,C3,C,H0,0,0,1,7,0.070312,0,0,2,5,NaN,0.021360,-7.568424,false,false,false,TC
+c3-w120-q70,C3,H0,C,0,0,2,9,0.065430,0,0,1,6,NaN,-0.987744,-8.701605,false,false,false,TC
+c3-w120-q85,C3,H0,C,0,0,2,7,0.179688,0,0,1,4,NaN,-0.326461,-7.631258,false,false,false,TC
+c3-w120-q95,C3,H0,C,0,0,1,8,0.039062,0,0,2,3,NaN,-3.260918,-9.948905,false,false,false,TC
+c3-w240-q70,C3,C,C,0,0,1,16,0.000275,0,0,3,13,0.021271,-6.470905,-12.827569,false,false,false,TC
+c3-w240-q85,C3,C,C,0,0,1,15,0.000519,0,0,3,12,0.035156,-7.011193,-12.909043,false,false,false,TC
+c3-w240-q95,C3,C,C,0,0,0,13,0.000244,0,0,1,8,0.039062,-5.298070,-10.473068,false,false,false,TC
+c4-w60-y80-e50,C4,H0,H0,0,0,0,1,NaN,0,0,0,1,NaN,0.756598,-1.718978,false,false,false,T0
+c4-w60-y80-e25,C4,H0,H0,0,0,0,0,NaN,0,0,0,0,NaN,4.356928,-0.648885,false,false,false,empty
+c4-w60-y90-e50,C4,H0,C,0,0,0,1,NaN,0,0,0,1,NaN,-5.181853,-5.071543,false,false,false,TC
+c4-w60-y90-e25,C4,H0,H0,0,0,0,0,NaN,0,0,0,0,NaN,NaN,NaN,false,false,false,empty
+c4-w120-y80-e50,C4,H0,H0,0,0,1,0,NaN,0,0,1,1,NaN,2.808968,15.674409,false,false,false,T0
+c4-w120-y80-e25,C4,H0,H0,0,0,0,0,NaN,0,0,0,0,NaN,0.102340,0.122025,false,false,false,empty
+c4-w120-y90-e50,C4,H0,C,0,0,0,0,NaN,0,0,0,1,NaN,-0.761031,-20.917150,false,false,false,empty
+c4-w120-y90-e25,C4,H0,H0,0,0,0,0,NaN,0,0,0,0,NaN,NaN,NaN,false,false,false,empty
+c4-w240-y80-e50,C4,H0,H0,0,0,1,0,NaN,0,0,2,0,NaN,10.771538,29.785050,true,false,false,T0 grid-wide
+c4-w240-y80-e25,C4,H0,H0,0,0,0,0,NaN,0,0,0,0,NaN,NaN,NaN,false,false,false,empty
+c4-w240-y90-e50,C4,H0,H0,0,0,0,0,NaN,0,0,2,0,NaN,10.951103,35.059046,true,false,true,T0 grid-wide vol-proxy
+c4-w240-y90-e25,C4,H0,H0,0,0,0,0,NaN,0,0,0,0,NaN,NaN,NaN,false,false,false,empty
+c5-l6-q80,C5,C,H0,0,0,3,24,0.000049,0,0,3,17,0.002577,-9.071053,-12.172909,false,false,false,TC
+c5-l6-q90,C5,C,H0,0,0,3,21,0.000277,0,0,3,12,0.035156,-9.831751,-11.276288,false,false,false,TC
+c5-l6-q95,C5,C,H0,0,0,1,20,0.000021,0,0,4,12,0.076813,-7.623609,-9.901647,false,false,false,TC
+c5-l12-q80,C5,C,H0,0,0,2,24,0.000010,0,0,3,15,0.007538,-4.250031,-8.605364,false,false,false,TC
+c5-l12-q90,C5,C,H0,0,0,2,25,0.000006,0,0,4,13,0.049042,-6.089766,-9.074233,false,false,false,TC
+c5-l12-q95,C5,C,H0,0,0,2,22,0.000036,2,1,5,12,0.143463,-4.438343,-7.903207,false,false,true,TC vol-proxy
+c5-l24-q80,C5,C,H0,0,0,3,24,0.000049,0,0,4,17,0.007197,-1.093587,-6.948571,false,false,false,TC
+c5-l24-q90,C5,C,H0,0,0,2,22,0.000036,0,0,4,15,0.019211,-5.005728,-9.236873,false,false,false,TC
+c5-l24-q95,C5,C,H0,0,0,1,16,0.000275,0,0,4,15,0.019211,-3.853169,-8.388686,false,false,false,TC
+c5-l72-q80,C5,C,H0,0,0,3,20,0.000488,0,0,4,14,0.030884,3.254007,-7.711924,false,false,false,TC
+c5-l72-q90,C5,C,H0,0,0,3,18,0.001490,0,1,4,15,0.019211,-2.028080,-8.497211,false,false,false,TC
+c5-l72-q95,C5,C,H0,0,0,3,16,0.004425,0,0,5,14,0.063568,0.998456,-6.723595,false,false,false,TC
+c6-n1-k2,C6,H0,H0,0,0,3,18,0.001490,0,0,4,10,0.179565,3.244770,-6.044715,false,false,false,T0
+c6-n1-k4,C6,H0,C,0,0,2,12,0.012939,0,0,3,7,0.343750,-2.007908,-7.609632,false,false,false,TC
+c6-n1-k8,C6,C,H0,0,0,0,3,NaN,0,0,2,1,NaN,1.945570,-1.134479,false,false,true,TC vol-proxy
+c6-n4-k2,C6,C,H0,0,0,2,11,0.022461,0,0,1,6,NaN,-3.084333,-8.369852,false,false,false,TC
+c6-n4-k4,C6,C,C,0,0,0,9,0.003906,0,0,0,7,NaN,-5.530746,-10.580536,false,false,false,TC
+c6-n4-k8,C6,H0,H0,0,0,0,2,NaN,0,0,1,0,NaN,1.673172,-0.721882,false,false,false,T0
+c6-n12-k2,C6,C,H0,0,0,1,11,0.006348,0,0,2,6,0.289062,-5.792852,-9.711943,false,false,false,TC
+c6-n12-k4,C6,C,C,0,0,0,5,NaN,0,0,2,4,NaN,-6.376656,-9.092449,false,false,false,TC
+c6-n12-k8,C6,H0,H0,0,0,0,0,NaN,0,0,1,0,NaN,2.050853,1.750157,false,false,false,T0
+c6-n24-k2,C6,C,H0,0,0,1,8,0.039062,0,0,2,5,NaN,-4.141201,-7.654355,false,false,false,TC
+c6-n24-k4,C6,C,H0,0,0,0,5,NaN,0,0,2,4,NaN,-6.716270,-9.171471,false,false,false,TC
+c6-n24-k8,C6,H0,H0,0,0,0,0,NaN,0,0,1,0,NaN,1.185196,1.276415,false,false,false,T0
+c7-w60-q30,C7,C,C,0,0,4,26,0.000059,0,0,6,17,0.034690,1.683189,-17.743940,false,false,false,TC
+c7-w60-q50,C7,C,C,0,0,4,21,0.000911,0,0,4,16,0.011818,2.837693,-15.321491,false,false,false,TC
+c7-w120-q30,C7,C,C,0,0,6,28,0.000195,0,0,2,18,0.000402,-1.460414,-17.037880,false,false,false,TC
+c7-w120-q50,C7,C,C,0,0,5,31,0.000013,0,0,3,15,0.007538,-5.147541,-18.287746,false,false,false,TC
+c7-w240-q30,C7,C,C,0,0,4,25,0.000104,0,0,1,18,0.000076,-2.408615,-15.692626,false,false,false,TC
+c7-w240-q50,C7,C,C,0,0,5,22,0.001514,0,0,2,16,0.001312,0.583957,-11.632096,false,false,true,TC vol-proxy
+c7c-w60-q30,C7c,C,C,0,0,0,9,0.003906,0,0,1,3,NaN,-4.527862,-24.153104,false,false,false,TC
+c7c-w60-q50,C7c,C,C,0,0,1,14,0.000977,0,0,2,7,0.179688,-4.498637,-17.040128,false,false,false,TC
+c7c-w120-q30,C7c,C,C,0,0,0,5,NaN,0,0,1,2,NaN,-5.952637,-22.636635,false,false,false,TC
+c7c-w120-q50,C7c,C,C,0,0,2,7,0.179688,0,0,1,7,0.070312,-4.315665,-14.500302,false,false,false,TC
+c7c-w240-q30,C7c,C,H0,0,0,1,3,NaN,0,0,1,2,NaN,-1.692784,-8.214886,false,false,true,TC vol-proxy
+c7c-w240-q50,C7c,H0,H0,0,0,2,5,NaN,0,0,2,3,NaN,-0.593604,-4.734917,false,false,false,T0
+c8-w120-q50-s1,C8,C,C,0,0,4,28,0.000019,0,0,3,19,0.000855,-12.446566,-19.362400,false,false,false,TC
+c8-w120-q50-s3,C8,C,C,0,0,5,28,0.000066,0,0,3,19,0.000855,-6.076274,-14.930761,false,false,false,TC
+c8-w120-q70-s1,C8,C,C,0,0,4,28,0.000019,0,0,2,20,0.000121,-13.743360,-20.600118,false,false,false,TC
+c8-w120-q70-s3,C8,C,C,0,0,5,28,0.000066,0,0,3,20,0.000488,-10.735085,-16.265481,false,false,false,TC
+c8-w240-q50-s1,C8,C,C,0,0,4,22,0.000534,0,0,3,15,0.007538,0.215254,-10.496120,false,false,false,TC
+c8-w240-q50-s3,C8,C,C,0,0,4,27,0.000034,0,0,2,18,0.000402,-3.287423,-14.184792,false,false,false,TC
+c8-w240-q70-s1,C8,C,C,0,0,4,22,0.000534,0,0,2,15,0.002350,-0.372368,-10.597749,false,false,true,TC vol-proxy
+c8-w240-q70-s3,C8,C,C,0,0,4,27,0.000034,0,0,2,17,0.000729,-5.558041,-14.325384,false,false,false,TC
+c8q-w120-q50-s1,C8q,C,C,0,0,4,26,0.000059,0,0,3,18,0.001490,-6.675214,-14.991181,false,false,false,TC
+c8q-w120-q50-s3,C8q,C,C,0,0,4,28,0.000019,0,0,3,20,0.000488,-9.188033,-14.494749,false,false,false,TC
+c8q-w120-q70-s1,C8q,C,C,0,0,4,26,0.000059,0,0,3,19,0.000855,-6.581233,-14.622557,false,false,false,TC
+c8q-w120-q70-s3,C8q,C,C,0,0,4,28,0.000019,0,0,3,20,0.000488,-8.316942,-15.858828,false,false,false,TC
+c8q-w240-q50-s1,C8q,C,C,0,0,5,24,0.000546,0,0,5,15,0.041389,-0.563402,-8.440110,false,false,false,TC
+c8q-w240-q50-s3,C8q,C,C,0,0,4,27,0.000034,0,0,4,17,0.007197,-6.058832,-15.038034,false,false,false,TC
+c8q-w240-q70-s1,C8q,C,H0,0,0,5,25,0.000325,0,0,5,14,0.063568,0.391244,-7.091224,false,false,true,TC vol-proxy
+c8q-w240-q70-s3,C8q,C,C,0,0,3,27,0.000008,0,0,4,16,0.011818,-5.040075,-14.231792,false,false,false,TC

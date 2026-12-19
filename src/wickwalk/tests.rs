@@ -597,7 +597,7 @@ use std::collections::HashMap;
 
 /// Three coins on the same fall tape: coin 1 fills at prints 50 and 300, coin 2 (`UAIUSDT`) at 60 and 320, coin 3 at 70. The base cell stops every fill at the arrival print of the 1 % stop (the same loss
 /// `L` each); the test cell is the same with the ladder off for the rest of the window, so it drops the second fill of coins 1 and 2: 5 fills against 3, `n` = 2.
-fn sel_fixture() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
+pub(super) fn sel_fixture() -> (FillsFile, Vec<WinCache>, Vec<Cell>) {
     let (t, p) = fall_tape(400, 98.9);
     let d = 1_790_000_000_000.0;
     let mut meta = HashMap::new();

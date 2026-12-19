@@ -1,0 +1,2 @@
+gate stage: 16.29 s wall (116.61 thread seconds) for 94 cells x 63 coins x 9724 fills, 8 threads
+cells with no threshold for a coin (coins):

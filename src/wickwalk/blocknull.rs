@@ -70,14 +70,14 @@ pub(super) struct FillM {
     pub(super) net_bps: f64,
 }
 
-struct CoinM {
-    sym: String,
-    key: u64,
-    uai: bool,
-    cap_pct: f64,
-    fills: Vec<FillM>,
+pub(super) struct CoinM {
+    pub(super) sym: String,
+    pub(super) key: u64,
+    pub(super) uai: bool,
+    pub(super) cap_pct: f64,
+    pub(super) fills: Vec<FillM>,
     /// the spans of the coin's windows' tapes of the part, merged: where the coin can trade
-    active: Vec<(i64, i64)>,
+    pub(super) active: Vec<(i64, i64)>,
 }
 
 /// The MTM drawdown (largest fall of the marked equity, $), the money ($, `POS x net bps / 1e4` of the fills) and the series index of the trough of one coin.
@@ -128,7 +128,7 @@ pub struct PartOut {
 }
 
 /// splitmix64.
-fn sm(x: u64) -> u64 {
+pub(super) fn sm(x: u64) -> u64 {
     let mut z = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -136,7 +136,7 @@ fn sm(x: u64) -> u64 {
 }
 
 /// FNV-1a of a symbol.
-fn fnv(s: &str) -> u64 {
+pub(super) fn fnv(s: &str) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in s.bytes() {
         h ^= u64::from(b);
@@ -145,7 +145,7 @@ fn fnv(s: &str) -> u64 {
     h
 }
 
-fn read_f64(path: &Path, cols: usize) -> Result<Vec<Vec<f64>>> {
+pub(super) fn read_f64(path: &Path, cols: usize) -> Result<Vec<Vec<f64>>> {
     let b = fs::read(path).with_context(|| format!("read {}", path.display()))?;
     if cols == 0 || b.len() % (8 * cols) != 0 {
         bail!(
@@ -274,9 +274,24 @@ pub(super) fn coin_dd(
     su: &mut [f64],
     ss: &mut [f64],
 ) -> CoinOut {
+    coin_dd_ix(fills, |_, f| keep(f), su, ss)
+}
+
+/// `coin_dd` with the fill's index in the coin's list given to `keep` (a draw that names fills by position: `regimenull`).
+pub(super) fn coin_dd_ix(
+    fills: &[FillM],
+    keep: impl Fn(usize, &FillM) -> bool,
+    su: &mut [f64],
+    ss: &mut [f64],
+) -> CoinOut {
     let mut iv: Vec<(usize, usize)> = Vec::new();
     let mut money = 0.0;
-    for f in fills.iter().filter(|f| keep(f)) {
+    for f in fills
+        .iter()
+        .enumerate()
+        .filter(|(i, f)| keep(*i, f))
+        .map(|(_, f)| f)
+    {
         let n = f.marks.len();
         if let Some(dst) = su.get_mut(f.ia..f.ia + n) {
             for (d, m) in dst.iter_mut().zip(&f.marks) {
@@ -582,12 +597,12 @@ fn read_blocks(dir: &Path, cell: usize) -> Result<HashMap<u32, Vec<Blk>>> {
     Ok(out)
 }
 
-struct Work<'a> {
-    coin: u32,
-    sym: String,
-    cap: f64,
-    cap_pct: f64,
-    preps: Vec<Prep<'a>>,
+pub(super) struct Work<'a> {
+    pub(super) coin: u32,
+    pub(super) sym: String,
+    pub(super) cap: f64,
+    pub(super) cap_pct: f64,
+    pub(super) preps: Vec<Prep<'a>>,
 }
 
 fn cell_index(names: &str, name: &str) -> Result<usize> {
@@ -607,20 +622,23 @@ struct WalkFiles {
     gate: Vec<Vec<f64>>,
 }
 
-/// The block null of one part for every test cell: the base is walked once, the result of cell k is item k.
-pub fn part_null(
-    label: &str,
+/// What every null over the stored rows of a base cell needs of one part: the coins' work (preps), their fills with the marks, the base's own money and drawdown, the month and the series dims.
+pub(super) struct PartBase<'a> {
+    pub(super) works: Vec<Work<'a>>,
+    pub(super) built: Vec<(CoinM, CoinOut)>,
+    pub(super) off: i64,
+    pub(super) ns_series: usize,
+    pub(super) ms0: i64,
+    pub(super) ms1: i64,
+}
+
+/// The base cell of a part walked once over the stored rows (shared by `part_null` and `regimenull`).
+pub(super) fn part_base<'a>(
     ff: &FillsFile,
-    cw: &[WinCache],
-    walk_dir: Option<&Path>,
-    cells: &[Cell],
-    p: &Params,
-) -> Result<Vec<PartOut>> {
-    let t0 = Instant::now();
-    let base_cell = cells
-        .iter()
-        .find(|c| c.name == p.base)
-        .ok_or_else(|| anyhow!("cell {} is not in the cells file", p.base))?;
+    cw: &'a [WinCache],
+    base_cell: &Cell,
+    threads: usize,
+) -> Result<PartBase<'a>> {
     let lad = ff.lad()?;
     let maxm = lad.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let knat = natr_k(ff); // the NATR size constant of the file: the coin cells have no size lever, `prepare` only stores it
@@ -661,7 +679,7 @@ pub fn part_null(
         });
     }
     // the base cell once: its stored rows, the marks of its fills and its drawdown with nothing refused
-    let built: Vec<(CoinM, CoinOut)> = par_map(works.len(), p.threads, ns_series, |i, su, ss| {
+    let built: Vec<(CoinM, CoinOut)> = par_map(works.len(), threads, ns_series, |i, su, ss| {
         let Some(wk) = works.get(i) else {
             return (
                 CoinM {
@@ -690,6 +708,38 @@ pub fn part_null(
             out,
         )
     });
+    Ok(PartBase {
+        works,
+        built,
+        off,
+        ns_series,
+        ms0,
+        ms1,
+    })
+}
+
+/// The block null of one part for every test cell: the base is walked once, the result of cell k is item k.
+pub fn part_null(
+    label: &str,
+    ff: &FillsFile,
+    cw: &[WinCache],
+    walk_dir: Option<&Path>,
+    cells: &[Cell],
+    p: &Params,
+) -> Result<Vec<PartOut>> {
+    let t0 = Instant::now();
+    let base_cell = cells
+        .iter()
+        .find(|c| c.name == p.base)
+        .ok_or_else(|| anyhow!("cell {} is not in the cells file", p.base))?;
+    let PartBase {
+        works,
+        built,
+        off,
+        ns_series,
+        ms0,
+        ms1,
+    } = part_base(ff, cw, base_cell, p.threads)?;
     let pct = |cm: &CoinM, dd_usd: f64| {
         if cm.cap_pct > 0.0 {
             dd_usd / cm.cap_pct * 100.0

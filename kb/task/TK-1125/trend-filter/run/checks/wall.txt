@@ -1,0 +1,40 @@
+WALL gate2-A threads=8 rc=0 7.1 s
+CMP gate2-A fills+gate files equal: 1504 of 1504
+WALL gate2-B threads=8 rc=0 7.4 s
+CMP gate2-B fills+gate files equal: 1504 of 1504
+WALL r3chk-A-r3 threads=8 rc=0 3.9 s
+CMP r3chk-A-r3 comparator fills equal: 80 of 80
+WALL r3chk-A-r3b threads=8 rc=0 2.6 s
+CMP r3chk-A-r3b comparator fills equal: 32 of 32
+WALL r3chk-B-r3 threads=8 rc=0 3.5 s
+CMP r3chk-B-r3 comparator fills equal: 80 of 80
+WALL r3chk-B-r3b threads=8 rc=0 2.6 s
+CMP r3chk-B-r3b comparator fills equal: 32 of 32
+WALL check-e2 threads=8 rc=1 0.0 s
+WALL check-e3 threads=8 rc=0 86.8 s
+WALL check-e4 threads=8 rc=0 81.7 s
+WALL check-perfill threads=8 rc=0 31.1 s
+WALL e5-gate-A threads=8 rc=0 3.4 s
+WALL e5-gate-B threads=8 rc=0 3.6 s
+WALL e5-walk-A-r3-ph0 threads=8 rc=0 7.3 s
+WALL e5-walk-A-r3-ph250 threads=8 rc=0 7.4 s
+WALL e5-walk-A-r3-ph500 threads=8 rc=0 11.4 s
+WALL e5-walk-A-r3-ph750 threads=8 rc=0 9.8 s
+WALL e5-walk-A-r2-ph0 threads=8 rc=0 12.8 s
+WALL e5-walk-A-r2-ph250 threads=8 rc=0 9.3 s
+WALL e5-walk-A-r2-ph500 threads=8 rc=0 10.9 s
+WALL e5-walk-A-r2-ph750 threads=8 rc=0 10.5 s
+WALL e5-walk-B-r3-ph0 threads=8 rc=0 7.5 s
+WALL e5-walk-B-r3-ph250 threads=8 rc=0 7.9 s
+WALL e5-walk-B-r3-ph500 threads=8 rc=0 7.0 s
+WALL e5-walk-B-r3-ph750 threads=8 rc=0 7.4 s
+WALL e5-walk-B-r2-ph0 threads=8 rc=0 6.7 s
+WALL e5-walk-B-r2-ph250 threads=8 rc=0 9.4 s
+WALL e5-walk-B-r2-ph500 threads=8 rc=0 8.5 s
+WALL e5-walk-B-r2-ph750 threads=8 rc=0 7.4 s
+WALL e5-null threads=8 rc=0 36.0 s
+WALL e5-labels threads=8 rc=0 0.8 s
+WALL shift threads=8 rc=0 49.8 s
+WALL r4 threads=8 rc=0 2.5 s
+WALL all threads=8 rc=0 495.4 s
+WALL check-e2 threads=8 rc=0 54.0 s

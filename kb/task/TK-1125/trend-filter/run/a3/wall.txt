@@ -1,0 +1,3 @@
+WALL episodes rc=0 0.1 s
+WALL pair rc=0 2.4 s
+WALL all rc=0 2.4 s
