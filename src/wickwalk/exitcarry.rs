@@ -81,7 +81,7 @@ pub fn window_mae(sd: f64, avg_in: f64, cost: f64, w: &WinCache, t_from: i64) ->
 }
 
 /// The resting order at print time `tt`: the tick-rounded centre of the window's grid at `tt - LAT`, lifted to `floor` when there is one.
-fn order_at(sd: f64, floor: Option<f64>, tp: &Tape, tt: i64, tick: f64) -> f64 {
+pub(super) fn order_at(sd: f64, floor: Option<f64>, tp: &Tape, tt: i64, tick: f64) -> f64 {
     let c = tick_round(grid_at(tp.c, (tt - LAT - tp.w0).div_euclid(STEP)), sd, tick);
     floor.map_or(c, |f| if sd > 0.0 { c.max(f) } else { c.min(f) })
 }

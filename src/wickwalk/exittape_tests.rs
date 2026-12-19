@@ -170,6 +170,7 @@ fn a_row_has_as_many_columns_as_the_header() {
         raw: Raw::default(),
         real: None,
         missing_days: 0,
+        fires: None,
     };
     let cols = |s: &str| s.trim_end_matches('\n').split('\t').count();
     assert_eq!(cols(&row_line(&r)), cols(HEAD));
