@@ -5,12 +5,14 @@
 //! `--write` names the windows whose `natr-L<L>.f32` / `rank-L<L>.i16` (hours × coins, little endian) are written, with `syms.txt` and `q24.f64`.
 //! `alpha-wickfit regime --part LABEL=FILLS.tsv [--part ...] --month FIRST:LAST --out DIR [--cells TSV] [--only-cells a,b] [--r3 a,b] [--r3b a,b] [--m42 DIR] [--threads N] [--e1 K]` — the trend filter (`kb/task/TK-1125/trend-filter/SPEC.md`): per part and cell the fills file without the fills the regime refuses, `gate-<cell>.csv`, `blocks-<cell>.f64`; `--print-cells` writes the grid as TSV.
 //! `alpha-wickfit twins --part LABEL=FILLS.tsv [--part ...] [--part5 LABEL=FILLS.tsv ...] --v6 DIR --v5 DIR --month A|B --out DIR` — E8b of spec v8: the pooled Jaccard of the refused sets of every v6 cell against every v5 cell of its family at any `W` (`twins-<month>.csv`; `src/wickfit/regimetwins.rs`).
+//! `alpha-wickfit ek --fills F.tsv --stored DIR --month A --month B --syms a,b [--controls N --seed S] --out DIR` — EK2 (chunked = continuous) and EK4 (the stored centre is the base's) of the Kalman centre on real coins of one part (`src/wickfit/regimeek.rs`).
 //! The code and its Python originals: `src/wickfit/mod.rs`.
 
 use alpha::wickfit::io::rewrite_natf;
 use alpha::wickfit::regime::{cells_tsv, grid, grid_fs, grid_v6, parse_cells};
 use alpha::wickfit::regime_run::instants_of_fills;
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
+use alpha::wickfit::regimeek::{run as ek_run, Opts as EkOpts};
 use alpha::wickfit::regimefs::{run as fs_run, MonthIn as FsMonth, Opts as FsOpts};
 use alpha::wickfit::regimek::{build_store, day_range, syms_of_fills, StoreOpts};
 use alpha::wickfit::regimesource::{read_fail_list, run as source_run, SrcOpts};
@@ -166,6 +168,33 @@ enum Cmd {
         #[arg(long)]
         root: Option<PathBuf>,
         #[arg(long, default_value_t = 3)]
+        threads: usize,
+    },
+    /// EK2 (chunked = continuous) and EK4 (the stored centre is the base's) of the Kalman centre on real coins of one part (flat-spikes SPEC § 6, A5)
+    Ek {
+        /// the base fills file of the part (the one the gate read)
+        #[arg(long)]
+        fills: PathBuf,
+        /// the stored `k42` / `g42` directory (`kstore` output)
+        #[arg(long)]
+        stored: PathBuf,
+        /// `YYYY-MM-DD:YYYY-MM-DD`, repeated: the months of the stored build (the day range is the stored one)
+        #[arg(long = "month")]
+        months: Vec<String>,
+        /// the position coins (comma list)
+        #[arg(long, value_delimiter = ',')]
+        syms: Vec<String>,
+        /// control coins drawn from the other coins of the part
+        #[arg(long, default_value_t = 10)]
+        controls: usize,
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: PathBuf,
+        /// the tick store
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value_t = 4)]
         threads: usize,
     },
     /// the Kalman store of spec v6: per coin and minute the centre of the base's filter and the displacement counts (`<SYM>.k42`)
@@ -397,6 +426,35 @@ fn main() -> Result<()> {
                 built.iter().map(|c| c.stats.ticks).sum::<usize>(),
                 t0.elapsed().as_secs_f64()
             );
+        }
+        Cmd::Ek {
+            fills,
+            stored,
+            months,
+            syms,
+            controls,
+            seed,
+            out,
+            root,
+            threads,
+        } => {
+            let o = EkOpts {
+                fills,
+                stored,
+                root: root.unwrap_or_else(|| PathBuf::from(TICK_ROOT)),
+                out,
+                syms,
+                controls,
+                seed,
+                months: months
+                    .iter()
+                    .map(|m| Month::parse(m))
+                    .collect::<Result<Vec<_>>>()?,
+                threads,
+            };
+            let s = ek_run(&o)?;
+            print!("{}", s.text);
+            println!("ek: {} coins, wall {:.1} s", s.reps.len(), s.wall_s);
         }
         Cmd::Fsrun {
             months,

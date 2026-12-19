@@ -1,0 +1,17 @@
+AGTUSDT	pos
+AINUSDT	pos
+AKEUSDT	pos
+BULLAUSDT	pos
+QUSDT	pos
+UAIUSDT	pos
+4USDT	ctl
+ARIAUSDT	ctl
+ESPORTSUSDT	ctl
+HOTUSDT	ctl
+LYNUSDT	ctl
+MOVRUSDT	ctl
+PROMUSDT	ctl
+TRUTHUSDT	ctl
+TSTUSDT	ctl
+XANUSDT	ctl
+# pool of controls: 48 coins of the part with a stored g42; draw of 10 with seed 7
