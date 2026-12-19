@@ -393,7 +393,7 @@ fn a_one_coin_sign_does_not_count_for_the_thesis_but_stays_printed() {
     // month A: a sign that rests on one coin (loo1 <= 0); month B: a sign with money on several coins
     let one = row("fs1-w15-q50-s1", 40, 50.0, 1.4, 1.0, (0.5, 0.5), -3.0);
     let many = row("fs1-w15-q50-s1", 40, 50.0, 1.4, 1.0, (0.5, 0.5), 20.0);
-    let csv = labels_csv(&[one.clone()], &[many.clone()]);
+    let csv = labels_csv(std::slice::from_ref(&one), std::slice::from_ref(&many));
     assert!(
         csv.contains("fs1-w15-q50-s1,sign-up,one-coin,sign-up,-,split,"),
         "{csv}"
@@ -409,7 +409,7 @@ fn a_one_coin_sign_does_not_count_for_the_thesis_but_stays_printed() {
         -3.0,
     );
     top.p = 0.0;
-    let csv = labels_csv(&[top.clone()], &[top]);
+    let csv = labels_csv(std::slice::from_ref(&top), std::slice::from_ref(&top));
     assert!(
         csv.contains("above,one-coin,above,one-coin,above in both months,"),
         "{csv}"
