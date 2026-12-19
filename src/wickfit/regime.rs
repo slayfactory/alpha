@@ -358,6 +358,8 @@ pub enum Feat {
     Rh(usize),
     /// signed new-extreme count `#up - #down`
     Xs(usize),
+    /// the volatility burst `P_W / (N x sqrt(W))` (the comparator R3b ranks by it)
+    V(usize),
 }
 
 impl Feat {
@@ -810,6 +812,10 @@ impl Core {
                 _ => f64::NAN,
             },
             Feat::R(w) => self.window(i, w).map_or(f64::NAN, |(r, _, _)| r),
+            Feat::V(w) => match self.window(i, w) {
+                Some((_, p, nn)) if nn.is_finite() && nn > 0.0 => p / (nn * f64_from_usize(w).sqrt()),
+                _ => f64::NAN,
+            },
             Feat::Yh(l) => self
                 .hour(i, l)
                 .map_or(f64::NAN, |(rh, sd)| rh.abs() / (sd * f64_from_usize(l).sqrt())),

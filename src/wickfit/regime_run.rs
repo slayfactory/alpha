@@ -14,7 +14,7 @@ use super::regime::{
 };
 use super::{DM, T0_MS};
 use crate::wickwalk::month::Month;
-use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use crate::wickwalk::run::LAT;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -32,8 +32,10 @@ pub struct Opts {
     pub cells: Vec<Cell>,
     /// only these cells (names; empty = all)
     pub only: Vec<String>,
-    /// the volatility-matched comparator for these cells (names); non-empty = R3 mode: only the R3 files are written
+    /// the volatility-matched comparator R3 for these cells (names); non-empty = R3 mode: only the R3 files are written
     pub r3: Vec<String>,
+    /// the volatility-burst comparator R3b (names; the cells of the Y-based concepts); non-empty = R3b mode
+    pub r3b: Vec<String>,
     pub m42: PathBuf,
     pub month: Month,
     pub out: PathBuf,
@@ -53,7 +55,7 @@ struct Part {
     base: String,
 }
 
-/// One packed verdict: bits 0-1 verdict (0 keep, 1 refuse, 2 unknown), bits 2-3 sign (0 none, 1 up, 2 down), bit 4 edge (the gate time within `edge_ms` after a minute boundary).
+/// One packed verdict: bits 0-1 verdict (0 keep, 1 refuse, 2 unknown), bits 2-3 sign (0 none, 1 up, 2 down), bit 4 edge (the gate time within `edge_ms` after a minute boundary), bit 5 flip (an edge fill whose refused status differs from the previous minute's).
 fn pack(t: Tri, sign: i8, edge: bool) -> u8 {
     let v = match t {
         Tri::F => 0,
@@ -80,6 +82,10 @@ fn edge(b: u8) -> bool {
     b & 16 != 0
 }
 
+fn flip(b: u8) -> bool {
+    b & 32 != 0
+}
+
 /// The result of one coin: the packed verdicts per `(part, row)` and cell, the regime runs, the checks.
 struct CoinOut {
     rows: Vec<(usize, usize)>,
@@ -87,6 +93,8 @@ struct CoinOut {
     verd: Vec<u8>,
     /// `(selected cell, part, start minute position, length minutes)`
     blocks: Vec<(usize, usize, usize, usize)>,
+    /// `vals[k * ncell + c]` = `V_W` of the cell's window at the gate minute of row `rows[k]` (R3b mode; else empty)
+    vals: Vec<f64>,
     /// per selected cell: no threshold for this coin in this month
     nothr: Vec<bool>,
     spear: Vec<(usize, usize, f64)>,
@@ -179,6 +187,7 @@ fn coin_job(
         rows: rows.to_vec(),
         verd: vec![pack(Tri::U, 0, false); rows.len() * ncell],
         blocks: Vec::new(),
+        vals: Vec::new(),
         nothr: vec![true; ncell],
         spear: Vec::new(),
         e1_checked: 0,
@@ -195,6 +204,9 @@ fn coin_job(
     // the series of every feature a cell reads, over the fit period and the month
     let plans: Vec<_> = cells.iter().map(|c| c.plan()).collect();
     let mut feats: Vec<Feat> = plans.iter().flat_map(|p| p.feats()).collect();
+    if !sh.o.r3b.is_empty() {
+        feats.extend(cells.iter().map(|c| Feat::V(c.w)));
+    }
     feats.sort_unstable();
     feats.dedup();
     let series: HashMap<Feat, Vec<f64>> = feats
@@ -251,8 +263,14 @@ fn coin_job(
         if let Some(i) = ix {
             for (c, st) in states.iter().enumerate() {
                 let b = st.get(i - pos_lo).copied().unwrap_or(pack(Tri::U, 0, false));
+                let prev = i
+                    .checked_sub(pos_lo + 1)
+                    .and_then(|x| st.get(x))
+                    .copied()
+                    .unwrap_or(b);
+                let fl = ed && refused(prev) != refused(b);
                 if let Some(slot) = verd.get_mut(k * ncell + c) {
-                    *slot = if ed { b | 16 } else { b };
+                    *slot = b | if ed { 16 } else { 0 } | if fl { 32 } else { 0 };
                 }
             }
         } else {
@@ -263,6 +281,23 @@ fn coin_job(
             }
         }
     }
+    let vals: Vec<f64> = if sh.o.r3b.is_empty() {
+        Vec::new()
+    } else {
+        let mut v = vec![f64::NAN; rows.len() * ncell];
+        for (k, ix) in gpos.iter().enumerate() {
+            for (c, cell) in cells.iter().enumerate() {
+                let x = ix
+                    .and_then(|i| series.get(&Feat::V(cell.w)).and_then(|s| s.get(i - fit_lo)))
+                    .copied()
+                    .unwrap_or(f64::NAN);
+                if let Some(slot) = v.get_mut(k * ncell + c) {
+                    *slot = x;
+                }
+            }
+        }
+        v
+    };
     // the regime runs that hold a refused print, per (cell, part)
     let mut blocks = Vec::new();
     for (c, st) in states.iter().enumerate() {
@@ -361,6 +396,7 @@ fn coin_job(
         rows: rows.to_vec(),
         verd,
         blocks,
+        vals,
         nothr,
         spear,
         e1_checked,
@@ -390,13 +426,6 @@ fn write_f64s(path: &Path, v: &[f64]) -> Result<()> {
     fs::write(path, b).with_context(|| format!("write {}", path.display()))
 }
 
-fn line_of(f: &Fills, r: &[String]) -> String {
-    let _ = f;
-    let mut s = r.join("\t");
-    s.push('\n');
-    s
-}
-
 fn write_fills_subset(p: &Part, lines: &[String], keep: &[bool], path: &Path) -> Result<()> {
     let mut s = String::with_capacity(lines.iter().map(String::len).sum::<usize>() + 512);
     s.push_str(&p.fills.head);
@@ -411,14 +440,56 @@ fn write_fills_subset(p: &Part, lines: &[String], keep: &[bool], path: &Path) ->
     fs::write(path, s).with_context(|| format!("write {}", path.display()))
 }
 
+/// The comparator of a call: the gate itself, R3 (highest `natf`), R3b (highest `V_W`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Gate,
+    R3,
+    R3b,
+}
+
+impl Mode {
+    fn suffix(self) -> &'static str {
+        match self {
+            Mode::Gate => "",
+            Mode::R3 => "-r3",
+            Mode::R3b => "-r3b",
+        }
+    }
+}
+
+/// Per coin counts of one (part, cell) for `gate-<cell>.csv`.
+#[derive(Default, Clone)]
+struct G {
+    fills: usize,
+    refused: usize,
+    unknown: usize,
+    with: usize,
+    against: usize,
+    nodir: usize,
+    edge_ref: usize,
+    edge_all: usize,
+    flips: usize,
+}
+
 /// The run: the gate of the selected cells over the parts of one month.
 pub fn run(o: &Opts) -> Result<Summary> {
     let t0 = Instant::now();
     if o.parts.is_empty() {
         bail!("no part");
     }
-    let r3_mode = !o.r3.is_empty();
-    let want: &[String] = if r3_mode { &o.r3 } else { &o.only };
+    let mode = if !o.r3b.is_empty() {
+        Mode::R3b
+    } else if !o.r3.is_empty() {
+        Mode::R3
+    } else {
+        Mode::Gate
+    };
+    let want: &[String] = match mode {
+        Mode::R3b => &o.r3b,
+        Mode::R3 => &o.r3,
+        Mode::Gate => &o.only,
+    };
     let sel: Vec<usize> = o
         .cells
         .iter()
@@ -465,7 +536,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
         ext: ext_hours(&all_cells),
     };
     let next = AtomicUsize::new(0);
-    let outs: Mutex<Vec<CoinOut>> = Mutex::new(Vec::new());
+    let outs: Mutex<Vec<(String, CoinOut)>> = Mutex::new(Vec::new());
     let err: Mutex<Option<anyhow::Error>> = Mutex::new(None);
     std::thread::scope(|s| {
         for _ in 0..o.threads.max(1) {
@@ -479,7 +550,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
                     match coin_job(&sh, sym, rows, &mut buf) {
                         Ok(c) => {
                             if let Ok(mut g) = outs.lock() {
-                                g.push(c);
+                                g.push((sym.to_string(), c));
                             }
                         }
                         Err(e) => {
@@ -499,31 +570,26 @@ pub fn run(o: &Opts) -> Result<Summary> {
         }
     }
     let outs = outs.into_inner().unwrap_or_default();
-    let gate_wall = t0.elapsed().as_secs_f64();
     let ncell = sel.len();
-    // verd[part][cell] = packed verdict per row
+    // verd[part][cell][row]; vval likewise (R3b); blocks[part][cell] = (symbol, start position, minutes)
     let mut verd: Vec<Vec<Vec<u8>>> = parts
         .iter()
         .map(|p| vec![vec![pack(Tri::U, 0, false); p.sym.len()]; ncell])
         .collect();
-    let mut blocks: Vec<Vec<Vec<(usize, usize)>>> =
+    let mut vval: Vec<Vec<Vec<f64>>> = parts
+        .iter()
+        .map(|p| vec![vec![f64::NAN; p.sym.len()]; ncell])
+        .collect();
+    let mut blocks: Vec<Vec<Vec<(String, usize, usize)>>> =
         parts.iter().map(|_| vec![Vec::new(); ncell]).collect();
     let mut nothr = vec![0usize; ncell];
     let mut spear: BTreeMap<(String, usize), (usize, f64)> = BTreeMap::new();
     let mut sm = Summary {
         cells: ncell,
         coins: outs.len(),
-        gate_wall_s: gate_wall,
         ..Summary::default()
     };
-    let mut coin_of: HashMap<(usize, usize), f64> = HashMap::new();
-    for co in &outs {
-        let sym = co
-            .rows
-            .first()
-            .and_then(|&(pi, ri)| parts.get(pi).and_then(|p| p.sym.get(ri)))
-            .cloned()
-            .unwrap_or_default();
+    for (sym, co) in &outs {
         for (k, &(pi, ri)) in co.rows.iter().enumerate() {
             for c in 0..ncell {
                 if let Some(slot) = verd
@@ -533,17 +599,21 @@ pub fn run(o: &Opts) -> Result<Summary> {
                 {
                     *slot = co.verd.get(k * ncell + c).copied().unwrap_or(2);
                 }
-            }
-            if let Some(p) = parts.get(pi) {
-                coin_of.insert((pi, ri), p.coin.get(ri).copied().unwrap_or(f64::NAN));
+                if let (Some(slot), Some(&x)) = (
+                    vval.get_mut(pi)
+                        .and_then(|v| v.get_mut(c))
+                        .and_then(|v| v.get_mut(ri)),
+                    co.vals.get(k * ncell + c),
+                ) {
+                    *slot = x;
+                }
             }
         }
         for &(c, pi, a, l) in &co.blocks {
             if let Some(v) = blocks.get_mut(pi).and_then(|v| v.get_mut(c)) {
-                v.push((a, l));
+                v.push((sym.clone(), a, l));
             }
         }
-        // a block needs its coin id: the first row of the coin carries it
         for (c, &nt) in co.nothr.iter().enumerate() {
             if let Some(x) = nothr.get_mut(c) {
                 *x += usize::from(nt);
@@ -557,28 +627,13 @@ pub fn run(o: &Opts) -> Result<Summary> {
         sm.e1_thr_differ += co.e1_thr_differ;
     }
     sm.fills = parts.iter().map(|p| p.sym.len()).sum();
-    // the coin id of a block, by symbol (every row of a coin has the same id in a file)
+    sm.gate_wall_s = t0.elapsed().as_secs_f64();
+    fs::create_dir_all(&o.out)?;
+    // the coin id of a symbol in a part (every row of a coin carries the same id)
     let mut id_of: HashMap<(usize, &str), f64> = HashMap::new();
     for (pi, p) in parts.iter().enumerate() {
         for (s, c) in p.sym.iter().zip(&p.coin) {
             id_of.entry((pi, s.as_str())).or_insert(*c);
-        }
-    }
-    fs::create_dir_all(&o.out)?;
-    // the symbol of each block: blocks were pushed per coin job in `outs` order; rebuild with the symbol
-    let mut blocks_sym: Vec<Vec<Vec<(String, usize, usize)>>> =
-        parts.iter().map(|_| vec![Vec::new(); ncell]).collect();
-    for co in &outs {
-        let sym = co
-            .rows
-            .first()
-            .and_then(|&(pi, ri)| parts.get(pi).and_then(|p| p.sym.get(ri)))
-            .cloned()
-            .unwrap_or_default();
-        for &(c, pi, a, l) in &co.blocks {
-            if let Some(v) = blocks_sym.get_mut(pi).and_then(|v| v.get_mut(c)) {
-                v.push((sym.clone(), a, l));
-            }
         }
     }
     let ms_of_pos = |pos: usize| -> f64 {
@@ -589,45 +644,45 @@ pub fn run(o: &Opts) -> Result<Summary> {
     for (pi, p) in parts.iter().enumerate() {
         let dir = o.out.join(&p.label);
         fs::create_dir_all(&dir)?;
-        let lines: Vec<String> = p.fills.rows.iter().map(|r| line_of(&p.fills, r)).collect();
-        let mut syms: Vec<&str> = p.sym.iter().map(String::as_str).collect();
-        syms.sort_unstable();
-        syms.dedup();
+        let lines: Vec<String> = p
+            .fills
+            .rows
+            .iter()
+            .map(|r| {
+                let mut l = r.join("\t");
+                l.push('\n');
+                l
+            })
+            .collect();
         for (c, &ci) in sel.iter().enumerate() {
             let Some(cell) = o.cells.get(ci) else {
                 continue;
             };
             let vv = verd.get(pi).and_then(|v| v.get(c)).cloned().unwrap_or_default();
-            // per coin counts
-            #[derive(Default, Clone)]
-            struct G {
-                fills: usize,
-                refused: usize,
-                unknown: usize,
-                with: usize,
-                against: usize,
-                nodir: usize,
-                edge_ref: usize,
-                edge_all: usize,
-            }
-            let mut g: BTreeMap<&str, G> = syms.iter().map(|s| (*s, G::default())).collect();
+            let keep: Vec<bool> = match mode {
+                Mode::Gate => vv.iter().map(|&b| !refused(b)).collect(),
+                Mode::R3 => comparator_keep(p, &vv, &p.natf),
+                Mode::R3b => {
+                    let v = vval.get(pi).and_then(|v| v.get(c)).cloned().unwrap_or_default();
+                    comparator_keep(p, &vv, &v)
+                }
+            };
+            let mut g: BTreeMap<&str, G> = BTreeMap::new();
             for (ri, &b) in vv.iter().enumerate() {
                 let Some(sym) = p.sym.get(ri) else {
                     continue;
                 };
                 let e = g.entry(sym.as_str()).or_default();
                 e.fills += 1;
-                if unknown(b) {
-                    e.unknown += 1;
-                }
+                e.unknown += usize::from(unknown(b));
+                e.flips += usize::from(flip(b));
                 if refused(b) {
                     e.refused += 1;
                     e.edge_ref += usize::from(edge(b));
                     let sd = p.sd.get(ri).copied().unwrap_or(0.0);
                     match (b >> 2) & 3 {
-                        1 | 2 if sd.abs() > 0.5 => {
-                            let up = (b >> 2) & 3 == 1;
-                            if up == (sd > 0.0) {
+                        s @ (1 | 2) if sd.abs() > 0.5 => {
+                            if (s == 1) == (sd > 0.0) {
                                 e.with += 1;
                             } else {
                                 e.against += 1;
@@ -639,49 +694,48 @@ pub fn run(o: &Opts) -> Result<Summary> {
                     e.edge_all += usize::from(edge(b));
                 }
             }
-            let nothr_coin: HashSet<&str> = HashSet::new();
-            let _ = &nothr_coin;
-            let keep: Vec<bool> = if r3_mode {
-                r3_keep(p, &vv)
-            } else {
-                vv.iter().map(|&b| !refused(b)).collect()
-            };
-            let suffix = if r3_mode { "-r3" } else { "" };
+            if mode != Mode::Gate {
+                // the comparator refuses the same count; print what it dropped
+                for e in g.values_mut() {
+                    e.refused = 0;
+                }
+                for (ri, &k) in keep.iter().enumerate() {
+                    if !k {
+                        if let Some(e) = p.sym.get(ri).and_then(|s| g.get_mut(s.as_str())) {
+                            e.refused += 1;
+                        }
+                    }
+                }
+            }
+            let suffix = mode.suffix();
             write_fills_subset(
                 p,
                 &lines,
                 &keep,
                 &dir.join(format!("fills-{}{suffix}.tsv", cell.name)),
             )?;
-            let mut csv =
-                String::from("coin,sym,fills,refused,unknown,with_trend,against_trend,no_dir,edge_ref,edge_all\n");
+            let mut csv = String::from(
+                "coin,sym,fills,refused,unknown,with_trend,against_trend,no_dir,edge_ref,edge_all,flips\n",
+            );
             for (sym, e) in &g {
                 let id = id_of.get(&(pi, *sym)).copied().unwrap_or(f64::NAN);
-                let refused_n = if r3_mode {
-                    p.sym
-                        .iter()
-                        .zip(&keep)
-                        .filter(|(s, k)| s.as_str() == *sym && !**k)
-                        .count()
-                } else {
-                    e.refused
-                };
                 csv.push_str(&format!(
-                    "{id},{sym},{},{},{},{},{},{},{},{}\n",
+                    "{id},{sym},{},{},{},{},{},{},{},{},{}\n",
                     e.fills,
-                    refused_n,
+                    e.refused,
                     e.unknown,
                     e.with,
                     e.against,
                     e.nodir,
                     e.edge_ref,
-                    e.edge_all
+                    e.edge_all,
+                    e.flips
                 ));
             }
             fs::write(dir.join(format!("gate-{}{suffix}.csv", cell.name)), csv)?;
-            if !r3_mode {
+            if mode == Mode::Gate {
                 let mut b: Vec<f64> = Vec::new();
-                if let Some(v) = blocks_sym.get(pi).and_then(|v| v.get(c)) {
+                if let Some(v) = blocks.get(pi).and_then(|v| v.get(c)) {
                     for (sym, a, l) in v {
                         b.extend_from_slice(&[
                             f64_from_usize(ci),
@@ -696,16 +750,15 @@ pub fn run(o: &Opts) -> Result<Summary> {
             }
         }
     }
-    if !r3_mode {
+    if mode == Mode::Gate {
         write_month_files(o, &parts, &sel, &verd, &nothr, &spear, &sm)?;
     }
     sm.gate_wall_s = t0.elapsed().as_secs_f64();
-    let _ = (usize_from_f64(0.0), coin_of);
     Ok(sm)
 }
 
-/// R3: per coin of a part, drop the same number of fills as the cell refused, the ones with the HIGHEST `natf` (ties: the earlier print, then the earlier row); a NaN `natf` is never taken.
-fn r3_keep(p: &Part, vv: &[u8]) -> Vec<bool> {
+/// R3 / R3b: per coin of a part, drop the same number of fills as the cell refused, the ones with the HIGHEST `rank` value (R3: `natf`; R3b: `V_W`); ties: the earlier print, then the earlier row; a NaN value is never taken.
+fn comparator_keep(p: &Part, vv: &[u8], rank: &[f64]) -> Vec<bool> {
     let mut keep = vec![true; p.sym.len()];
     let mut by_coin: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (ri, s) in p.sym.iter().enumerate() {
@@ -719,12 +772,12 @@ fn r3_keep(p: &Part, vv: &[u8]) -> Vec<bool> {
         let mut cand: Vec<usize> = rows
             .iter()
             .copied()
-            .filter(|&ri| p.natf.get(ri).is_some_and(|x| x.is_finite()))
+            .filter(|&ri| rank.get(ri).is_some_and(|x| x.is_finite()))
             .collect();
         cand.sort_by(|&a, &b| {
             let (na, nb) = (
-                p.natf.get(a).copied().unwrap_or(f64::NAN),
-                p.natf.get(b).copied().unwrap_or(f64::NAN),
+                rank.get(a).copied().unwrap_or(f64::NAN),
+                rank.get(b).copied().unwrap_or(f64::NAN),
             );
             nb.total_cmp(&na)
                 .then(
