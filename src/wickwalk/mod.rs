@@ -82,6 +82,7 @@ mod percoinrun_tests;
 mod position_tests;
 #[cfg(test)]
 mod regimechecks_tests;
+#[cfg(test)]
 mod regimenull_tests;
 #[cfg(test)]
 mod sizelabels_tests;
