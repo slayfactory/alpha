@@ -5,6 +5,7 @@
 //! `alpha-wick agg --fills F.tsv --walk DIR [--ctrl ctrl-live] --out T.csv` — the per-cell table (money, % exited, largest drawdown realised / at 1-s marks, in %).
 //! `alpha-wick e0audit --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--cell ctrl-live] --out DIR` — the count over stored rows: do the fills of one stack exit at one print and price (`e0audit.md`, `e0audit.txt`).
 //! `alpha-wick exitt1 --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] [--m 0,5,10] --out DIR` — the T1 cells' rows with the carry of never-returning positions, against the base, with R1' (В-345; run only after the critic's reading).
+//! `alpha-wick exittape --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] [--m 0,5,10] [--root <tick store>] [--threads N] --out DIR` — the raw-tape read of the T1 positions the cache cannot judge: open, lifted by a later window's centre, crossed in a gap (`exittape-rows.tsv`, `exittape-check.txt`; В-345, critic F4).
 //! `alpha-wick exitaudit --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] --out DIR` — descriptive counts over the stored one-position walks (exit below the entry, fall, Kalman distance, coin character; В-345).
 //! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
@@ -44,6 +45,7 @@ use alpha::wickwalk::capital;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::exitaudit;
 use alpha::wickwalk::exitt1;
+use alpha::wickwalk::exittape;
 use alpha::wickwalk::latency;
 use alpha::wickwalk::onecmp;
 use alpha::wickwalk::percoin;
@@ -511,6 +513,23 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// T1 raw-tape read: the carried positions that are open, lifted by a later centre or crossed in a gap, read again on the tick store (first floor print, mark at the month end; В-345, critic F4)
+    Exittape {
+        /// `LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR`, one per part (month), as for `exitt1`
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        #[arg(long, default_value = "ctrl-live-onepos")]
+        cell: String,
+        #[arg(long, value_delimiter = ',', default_value = "0,5,10")]
+        m: Vec<i64>,
+        /// the tick store
+        #[arg(long, default_value = "/data/p42-tk599/tick-store")]
+        root: PathBuf,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// the tables of a set of walks: money % of the same base and phase with no stop, drawdowns, share of fills stopped
     Tables {
         /// tab separated lines `label base phase_ms fills_path run_dir`
@@ -855,6 +874,31 @@ fn main() -> Result<()> {
                 ));
             }
             exitt1::run_exitt1(&v, &cell, &m, &out)
+        }
+        Cmd::Exittape {
+            parts,
+            cell,
+            m,
+            root,
+            threads,
+            out,
+        } => {
+            let mut v = Vec::new();
+            for p in &parts {
+                let bad = || anyhow::anyhow!("--part {p}: LABEL=FILLS:CACHE:EQUITYDIR");
+                let (label, rest) = p.split_once('=').ok_or_else(bad)?;
+                let mut it = rest.splitn(3, ':');
+                let (Some(f), Some(c), Some(e)) = (it.next(), it.next(), it.next()) else {
+                    return Err(bad());
+                };
+                v.push((
+                    label.to_string(),
+                    f.to_string(),
+                    c.to_string(),
+                    e.to_string(),
+                ));
+            }
+            exittape::run_exittape(&v, &cell, &m, &root, threads, &out)
         }
         Cmd::Tables {
             runs,

@@ -80,6 +80,8 @@ Code: `src/wickwalk/exitaudit.rs`, `exitarith.rs` (`alpha-wick exitaudit`, 12 te
 
 ## 6. T1 result (run 2026-12-19 on srv; prereg PS-1430 registered BEFORE the run; `t1/exitt1.md`, `t1/exitt1.csv`, `t1/exitt1-coins.tsv`, `t1/exitt1-forced.tsv`)
 
+> **Read § 6.8 first (raw tape, same day): it replaces the cache's money for the open, centre-lifted and gap-exit positions. On the tape 0 of the 24 (choice, margin) rows are above the R1′ bar (the cache had 6); the BOB position of § 6.5 is +1.06 `$`, not +2 463.14 `$`. The numbers of §§ 6.1 – 6.7 below are the cache's.**
+
 **Count, not a verdict (my reasoning, not a verdict; the critic's reading of this result is FIX, `docs/research/reviews/tk1125-critic-2026-12-19-exit-t1-result.md`, applied below as text).** On the cache: label **V0** at all three margins (2 of 8 choices above the R1′ bar, both months positive in those 2, 0 below the low bar). The two choices are the phase-750 pair (`r0-ph750`, `W10s10-ph750`: z 2.96 – 3.20 against bars 1.90 – 2.03). A5 fires: with the open bound added T1 is over the R1′ bar in **24 of 24** (choice, margin) rows, so the raw tape is read before any reading (SPEC § 8 A5); this is nearly automatic (the bound is 1.0 – 3.7 R1′ standard deviations, critic) and is NOT support for T1 (F2, § 6.4). **The gap bias runs both ways (F1, § 6.5): against T1 on the open positions, FOR T1 on carried exits lifted above the floor by a later window's centre.** The phase-750 pair's lead rests on those exits: in the critic's model, with them at the floor 0 of 8 choices are above the bar (§ 6.5). The label V0 / «не ясно» is the registered outcome and stays; MAE / hold are bounds (≥).
 
 Run: binary `alpha-wick.aca48fdf`, 8 choices (`r0` and `W10s10` × phases 0 / 250 / 500 / 750) × 2 months (A, B) × margins m = 0 / 5 / 10 bps, 183 `wickwalk` tests ok on srv; T1 stage 143.4 s wall (`t1/wall.txt`), 23.9 G peak. Base rows: 759 positions in A and 633 in B at `r0-ph0`; the base episodes and fills files are byte-identical (`cmp`) to the stored `/data/tk1125/equity/out/A-onepos` and `B-onepos` walks. R1′: 500 draws, seed `0x1125_0000_71E1`, delay drawn from T1's own extensions pooled over the part.
@@ -196,3 +198,190 @@ Joins (95 – 306 per part in A, 135 – 229 in B) are later fills of the coin w
 * § 6.1: all 24 z values are rounded (they were truncated; 11 of 24 strings changed).
 * `t1/wall.txt`: the `cmp` lines of the base-rows check are appended (F7).
 * Implementation note (F5): the swept R1′ table (`7c61e1922`) came AFTER the registration PS-1430; it computes the same first centre exit at or after `t_close + d`, the same open mark and the same random stream as the registered draw loop (read by the verifier and the critic in the code; its test compares the memo with a fresh single-delay search); no run compared the old loop with the new table on real data. It changes how the draws are computed, not what they are, and has no effect on the label.
+
+### 6.8 The raw tape read (В-345, critic F1 / F4 a – b): the open, centre-lifted and gap-exit positions on the tick store (run 19.12.2026 on srv, unit `tk1125-exit-tape2`, rc 0, 177.0 s wall; `t1/tape/`)
+
+**Count, not a verdict (my reasoning, not a verdict; the critic's reading of it is not yet recorded).** Every carried position of the 16 parts × 3 margins (1 337 rows of `t1/exitt1-forced.tsv`, 747 of them in the three groups, 590 control rows) was walked again on the RAW tick store: the order rests at `max(live centre, floor)` (the live centre = the Kalman grid of the part's phase, run on the raw prints from 2 h before the first position of the coin and month), the fill is the first print more than half a tick through it, none before the month end = OPEN, marked at the last raw print (entry maker fee paid, no exit fee). Glue: `exittape_tables.py`, `exittape_coins.py`, `exittape_detail.py` (`tools/p42/tk1125/`); the full lists: `t1/tape/exittape-rows.tsv` (1 337 rows), `exittape-positions.tsv` (161 unique positions), `exittape-sums.tsv`, `exittape-z.tsv`, `exittape-coincut.tsv`, `exittape-detail.md`.
+
+**Checks (measured, `t1/tape/exittape-check.txt`).** The raw tape reproduces the cache: in 482 of 482 open rows the raw print at the cache's last-print ms has the cache's price; 0 cached exits without a raw floor print at or before the cache's exit time; 0 rows with a missing day file inside their read span; the 590 control rows (in no group) give the cache's `$` again (differ by more than 0.5 `$`: 0, Σ difference +0.00 `$`). Unique positions by (month, coin, side, `t_close`, average entry, lots): 161 (the card's resume list said 160; the difference is not traced; one position is in the open group in one part and centre-lifted in another, listed as `centre+open`); open A 60 / B 42, centre-lifted A 26 / B 23, gap exits A 17 / B 19; at `r0-ph0`, m = 0: open 9 in A and 7 in B, as § 6.1.
+
+**First. The three groups on the tape, per class of the cache group (m = 0, the 16 parts; rows, not unique positions; a position can be a row in several parts).**
+
+| month | class (cache group) | rows (16 parts) | read: filled before the month end | read: open at the month end | Σ cache `$` | Σ tape `$` | Σ correction `$` | of it: rows with a correction over 100 `$` |
+|---|---|---|---|---|---|---|---|---|
+| A | open | 84 | 43 | 41 | -19347.67 | -15691.72 | +3655.95 | 24 |
+| A | centre | 22 | 22 | 0 | +3654.01 | +1.12 | -3652.89 | 10 |
+| A | centre+gap | 12 | 12 | 0 | +2652.14 | +5.01 | -2647.13 | 8 |
+| A | gap | 7 | 7 | 0 | +0.59 | +0.59 | +0.00 | 0 |
+| B | open | 62 | 33 | 29 | -19615.58 | -17580.67 | +2034.91 | 12 |
+| B | centre | 12 | 12 | 0 | +387.94 | +0.57 | -387.36 | 0 |
+| B | centre+gap | 21 | 21 | 0 | +6566.10 | +3.19 | -6562.90 | 6 |
+| B | gap | 9 | 9 | 0 | +0.07 | +0.07 | +0.00 | 0 |
+
+* **Centre-lifted exits (`centre`, `centre+gap`) are the flatterer, and they are gone.** The cache booked +6 306.15 `$` in A (34 rows) and +6 954.04 `$` in B (33 rows); the order at the floor fills on the tape in all 67 rows for +6.13 `$` (A) and +3.76 `$` (B): the floor is the entry plus the two maker fees plus the margin, so a fill AT the floor is worth about 0. The cache's gain was the move across the gap, booked at the next window's price. Correction −6 300.02 (A) and −6 950.26 (B).
+* **Gap exits that are not centre-lifted (`gap`) were already at the floor**: 7 rows in A, 9 in B, cache = tape (+0.59 / +0.07 `$`), correction 0.00.
+* **The open positions go UP, not down (the open bound of A5 becomes a measured sum).** In A 43 of 84 open rows fill at the floor inside a gap before the month end and 41 stay open (marked at the last raw print); in B 33 of 62 fill and 29 stay open. The cache marks −19 347.67 → tape −15 691.72 `$` (+3 655.95, A) and −19 615.58 → −17 580.67 (+2 034.91, B). 70 of the 146 open rows (m = 0) stay open at the month end.
+* **Net at m = 0: A −2 644.08 `$`, B −4 915.35 `$`** (centre-lifted −6 300.02 + open +3 655.95 in A; −6 950.26 + 2 034.91 in B). At m = 10 in A the open positions give +15 455.6 and the centre-lifted −10 729.4; one open position carries three quarters of it: AINUSDT short, 6 lots, floor 0.03619 (the two `ph500` parts, m = 10), cache mark −5 861.53 → tape exit +3.24 `$` (worst mark on the tape −184.67 `$`), +5 864.77 `$` in each of the two parts, 11 729.54 of the 15 455.6.
+
+**Second. The open positions of `r0-ph0`, m = 0 (A 9, B 7; the first raw print through the floor is in a gap in every filled row).**
+
+| month | coin | side | lots | floor | the cache's last print: mark `$` | raw first print through the floor (UTC; all inside a gap) | tape: exit price / `$` at the live-centre walk, or mark at the month end `$` | outcome | correction `$` | worst mark on the tape `$` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | AINUSDT | long | 1 | 0.28380000 | -311.4333 | - | 0.11240000 / -301.9874 | open at the month end | +9.45 | -364.0032 |
+| A | AINUSDT | short | 3 | 0.10342000 | -52.1587 | 11-13 16:04 at 0.10341000 | 0.10342000 / 0.1169 | filled 11-13 16:04 | +52.28 | -203.6058 |
+| A | AKEUSDT | long | 1 | 0.01249600 | -393.7219 | 11-13 16:41 at 0.01249700 | 0.01249600 / 0.0201 | filled 11-13 16:41 | +393.74 | -424.8719 |
+| A | BTRUSDT | long | 1 | 0.06157000 | -121.7597 | 10-23 18:12 at 0.06158000 | 0.06157000 / 0.0225 | filled 10-23 18:12 | +121.78 | -32.2502 |
+| A | CYBERUSDT | long | 1 | 0.27160000 | -3.7532 | 11-11 04:26 at 0.27170000 | 0.27160000 / 0.0442 | filled 11-11 04:26 | +3.80 | -4.6041 |
+| A | ICNTUSDT | short | 4 | 0.30210000 | -130.3264 | 11-07 11:57 at 0.30200000 | 0.30210000 / 0.4123 | filled 11-07 11:57 | +130.74 | -402.0094 |
+| A | KOMAUSDT | short | 2 | 0.01768400 | -165.0458 | 11-08 11:04 at 0.01768300 | 0.01768400 / 0.0017 | filled 11-08 11:04 | +165.05 | -299.3963 |
+| A | LYNUSDT | short | 4 | 0.01879000 | -103.0677 | - | 0.02033000 / -162.6307 | open at the month end | -59.56 | -284.6677 |
+| A | PARTIUSDT | long | 1 | 0.03666000 | -26.2709 | 11-12 09:24 at 0.03667000 | 0.03666000 / 0.1329 | filled 11-12 09:24 | +26.40 | -45.4421 |
+| B | 1000000BOBUSDT | long | 1 | 0.02119000 | -274.1092 | - | 0.00957170 / -274.1092 | open at the month end | +0.00 | -274.0392 |
+| B | AKEUSDT | long | 2 | 0.12578800 | -772.7647 | - | 0.02513500 / -800.2632 | open at the month end | -27.50 | -822.5482 |
+| B | CYBERUSDT | short | 2 | 0.34280000 | -8.0141 | 10-09 15:47 at 0.34270000 | 0.34280000 / 0.0115 | filled 10-09 15:47 | +8.03 | -8.4574 |
+| B | KERNELUSDT | long | 1 | 0.06873000 | -84.4827 | - | 0.04713000 / -157.1068 | open at the month end | -72.62 | -168.1706 |
+| B | ONEUSDT | long | 1 | 0.00250980 | -17.0688 | 09-24 14:32 at 0.00250990 | 0.00250980 / 0.0194 | filled 09-24 14:32 | +17.09 | -30.6297 |
+| B | SAGAUSDT | long | 3 | 0.06511000 | -877.4832 | - | 0.02074000 / -1022.2176 | open at the month end | -144.73 | -1048.9725 |
+| B | USELESSUSDT | long | 2 | 0.26479000 | -25.8438 | 09-22 04:17 at 0.26480000 | 0.26479000 / 0.0065 | filled 09-22 04:17 | +25.85 | -27.0259 |
+
+**Third. The centre-lifted and gap-exit positions of the phase-750 pair, m = 0** (the pair that was «above the bar» on the cache; sorted by the size of the correction; the BOB positions are the first rows of the two B parts).
+
+**A-r0-ph750, m = 0** (positions in the groups `centre` / `gap`)
+
+| coin | side | lots | floor | cache: price, `$`, silent hours | raw first print through the floor (UTC) | tape: filled / `$` | correction `$` | worst mark `$` |
+|---|---|---|---|---|---|---|---|---|
+| IRYSUSDT | short | 3 | 0.05098000 | 0.02408000 / 791.3270 / 122.74 h | 10-24 15:31 at 0.05097000 | 10-24 15:31 at 0.05098000 / 0.1307 | -791.20 | -13325.6648 |
+| AGTUSDT | short | 4 | 0.05210200 | 0.04193800 / 390.0490 / 416.43 h | 10-21 06:28 at 0.05210000 | 10-21 06:28 at 0.05210200 / 0.0006 | -390.05 | -2417.0180 |
+| PTBUSDT | long | 2 | 0.00051480 | 0.00060020 / 166.0841 / 9.85 h | 10-21 16:57 at 0.00051500 | 10-21 16:57 at 0.00051480 / 0.1269 | -165.96 | -27.7708 |
+| UAIUSDT | short | 3 | 0.08330000 | 0.07840000 / 89.8091 / 80.84 h | 11-08 01:30 at 0.08320000 | 11-08 01:30 at 0.08330000 / 1.6984 | -88.11 | -2995.4429 |
+| QUSDT | short | 2 | 0.10158100 | 0.09489700 / 65.7836 / 4.13 h | 10-24 00:55 at 0.10157100 | 10-24 00:55 at 0.10158100 / 0.0025 | -65.78 | -203.6941 |
+| IDOLUSDT | short | 2 | 0.03206100 | 0.03165000 / 12.8312 / 13.49 h | 11-10 15:44 at 0.03205900 | 11-10 15:44 at 0.03206100 / 0.0157 | -12.82 | -15.1079 |
+
+**B-r0-ph750, m = 0** (positions in the groups `centre` / `gap`)
+
+| coin | side | lots | floor | cache: price, `$`, silent hours | raw first print through the floor (UTC) | tape: filled / `$` | correction `$` | worst mark `$` |
+|---|---|---|---|---|---|---|---|---|
+| 1000000BOBUSDT | long | 8 | 0.01541000 | 0.02489000 / 2463.1447 / 86.05 h | 10-05 04:14 at 0.01543000 | 10-05 04:14 at 0.01541000 / 1.0624 | -2462.08 | -1169.1247 |
+| AKEUSDT | long | 2 | 0.02692210 | 0.02829060 / 50.8498 / 30.57 h | 09-18 16:38 at 0.02692300 | 09-18 16:38 at 0.02692210 / 0.0035 | -50.85 | -309.4049 |
+| SAGAUSDT | short | 3 | 0.03137000 | 0.03085000 / 25.0710 / 6.31 h | 09-26 21:15 at 0.03136000 | 09-26 21:15 at 0.03137000 / 0.2170 | -24.85 | -5.0985 |
+| AINUSDT | short | 1 | 0.05535000 | 0.05338000 / 17.8300 / 1.83 h | 10-04 06:39 at 0.05534000 | 10-04 06:39 at 0.05535000 / 0.0406 | -17.79 | -14.9901 |
+| AKEUSDT | short | 2 | 0.02729570 | 0.02729570 / 0.0004 / 2.97 h | 09-16 12:50 at 0.02729500 | 09-16 12:50 at 0.02729570 / 0.0004 | +0.00 | -74.5931 |
+
+**A-W10s10-ph750, m = 0** (positions in the groups `centre` / `gap`)
+
+| coin | side | lots | floor | cache: price, `$`, silent hours | raw first print through the floor (UTC) | tape: filled / `$` | correction `$` | worst mark `$` |
+|---|---|---|---|---|---|---|---|---|
+| IRYSUSDT | short | 3 | 0.05098000 | 0.02408000 / 791.3270 / 122.74 h | 10-24 15:31 at 0.05097000 | 10-24 15:31 at 0.05098000 / 0.1307 | -791.20 | -13325.6648 |
+| PTBUSDT | long | 2 | 0.00051480 | 0.00060020 / 166.0841 / 9.85 h | 10-21 16:57 at 0.00051500 | 10-21 16:57 at 0.00051480 / 0.1269 | -165.96 | -27.7708 |
+| INITUSDT | short | 1 | 0.19283000 | 0.13239000 / 156.6851 / 140.12 h | 10-28 15:30 at 0.19282000 | 10-28 15:30 at 0.19283000 / 0.0155 | -156.67 | -168.1788 |
+| QUSDT | short | 2 | 0.10158100 | 0.09489700 / 65.7836 / 4.13 h | 10-24 00:55 at 0.10157100 | 10-24 00:55 at 0.10158100 / 0.0025 | -65.78 | -203.6941 |
+| IDOLUSDT | short | 2 | 0.03206100 | 0.03165000 / 12.8312 / 12.72 h | 11-10 15:44 at 0.03205900 | 11-10 15:44 at 0.03206100 / 0.0157 | -12.82 | -15.1079 |
+| AKEUSDT | long | 4 | 0.01163200 | 0.01163200 / 0.1619 / 10.29 h | 10-31 11:25 at 0.01163300 | 10-31 11:25 at 0.01163200 / 0.1619 | +0.00 | -427.0460 |
+| LYNUSDT | long | 1 | 0.02611000 | 0.02611000 / 0.0516 / 1.04 h | 11-08 06:09 at 0.02612000 | 11-08 06:09 at 0.02611000 / 0.0516 | +0.00 | -34.6743 |
+
+**B-W10s10-ph750, m = 0** (positions in the groups `centre` / `gap`)
+
+| coin | side | lots | floor | cache: price, `$`, silent hours | raw first print through the floor (UTC) | tape: filled / `$` | correction `$` | worst mark `$` |
+|---|---|---|---|---|---|---|---|---|
+| 1000000BOBUSDT | long | 10 | 0.01530000 | 0.02489000 / 3136.7804 / 86.05 h | 10-05 04:14 at 0.01531000 | 10-05 04:14 at 0.01530000 / 1.1777 | -3135.60 | -1436.0721 |
+| AINUSDT | short | 2 | 0.05518000 | 0.05338000 / 32.6818 / 1.83 h | 10-04 06:39 at 0.05516000 | 10-04 06:39 at 0.05518000 / 0.0728 | -32.61 | -33.1620 |
+| SAGAUSDT | short | 3 | 0.03137000 | 0.03085000 / 25.0710 / 6.31 h | 09-26 21:15 at 0.03136000 | 09-26 21:15 at 0.03137000 / 0.2170 | -24.85 | -5.0985 |
+| AKEUSDT | short | 2 | 0.02729570 | 0.02729570 / 0.0004 / 2.97 h | 09-16 12:50 at 0.02729500 | 09-16 12:50 at 0.02729570 / 0.0004 | +0.00 | -74.5931 |
+| MOVRUSDT | short | 1 | 1.84240000 | 1.84240000 / 0.0228 / 0.22 h | 10-04 08:11 at 1.84230000 | 10-04 08:11 at 1.84240000 / 0.0228 | +0.00 | -3.4183 |
+
+**The BOB position of § 6.5 (thesis of this task): the cache's +2 463.14 `$` (8 lots, `r0-ph750`, B) / +3 136.78 `$` (10 lots, `W10s10-ph750`) is +1.06 / +1.18 `$` on the tape.** The raw print through the floor is 10-05 04:14 UTC inside the 86-h gap; the cache's exit print is 10-05 07:18 at 0.02489, three hours later and 62 % above the floor. The first (superseded) version of the reader gave the same +1.06 `$`.
+
+The ten largest single corrections at m = 0 (unique positions, first part by label):
+
+| part | coin | groups | cache `$` | tape `$` | correction `$` | cache silent hours | raw first floor print → cache exit (UTC) |
+|---|---|---|---|---|---|---|---|
+| B-W10s10-ph750 | 1000000BOBUSDT | centre+gap | 3136.7804 | +1.18 | -3135.60 | 86.05 | 10-05 04:14 → 10-05 07:18 |
+| B-r0-ph750 | 1000000BOBUSDT | centre+gap | 2463.1447 | +1.06 | -2462.08 | 86.05 | 10-05 04:14 → 10-05 07:18 |
+| A-W10s10-ph750 | IRYSUSDT | centre | 791.3270 | +0.13 | -791.20 | 122.74 | 10-24 15:31 → 10-29 01:12 |
+| A-W10s10-ph500 | IDOLUSDT | centre+gap | 539.3103 | +0.06 | -539.25 | 42.03 | 11-01 03:28 → 11-02 10:38 |
+| A-r0-ph0 | AGTUSDT | centre+gap | 500.6067 | +0.04 | -500.57 | 417.83 | 10-21 06:28 → 11-04 01:39 |
+| A-r0-ph750 | AGTUSDT | centre+gap | 390.0490 | +0.00 | -390.05 | 416.43 | 10-21 06:28 → 11-04 01:39 |
+| A-r0-ph500 | IDOLUSDT | centre+gap | 360.4724 | +0.04 | -360.44 | 42.03 | 11-01 03:28 → 11-02 10:38 |
+| A-W10s10-ph750 | EVAAUSDT | open | -96.6672 | -368.87 | -272.20 | 0.00 | - → 11-07 14:59 |
+| A-W10s10-ph500 | EVAAUSDT | open | -98.3279 | -370.20 | -271.88 | 0.00 | - → 11-07 14:59 |
+| A-r0-ph500 | IRYSUSDT | centre | 266.2614 | +0.05 | -266.21 | 124.03 | 10-24 15:25 → 10-29 01:12 |
+
+Positions where the tape is BETTER than the cache by more than 0.5 `$` (m = 0, unique): 55, Σ +7489.54 `$`; worse by more than 0.5 `$`: 74, Σ -13704.91 `$`.
+
+**Fourth. The corrected T1 sums per month (the 8 choices summed per month and margin; `$` after fees; «tape» = the positions of the three groups read on the tape, the control rows unchanged; «without» = the money change with those positions removed from both sides, as the cache's own «change without the windows»).**
+
+| month | m | change as cached `$` | change, the listed positions read on the tape `$` | change without the listed positions `$` |
+|---|---|---|---|---|
+| A | 0 | +17932.69 | +15288.61 | +11426.04 |
+| A | 5 | +20829.42 | +16022.78 | +11788.41 |
+| A | 10 | +11903.98 | +16630.21 | +9313.33 |
+| B | 0 | +12758.43 | +7843.08 | +5037.53 |
+| B | 5 | +11035.26 | +6631.15 | +4924.87 |
+| B | 10 | +10653.28 | +7344.72 | +5441.06 |
+
+Reading: A is lower on the tape by 2 644 `$` at m = 0 and 4 807 `$` at m = 5 and HIGHER by 4 726 `$` at m = 10 (the AINUSDT position above); B is lower by 4 915 / 4 404 / 3 309 `$`. Both months stay positive on the tape in every margin: positive parts per month (of 8, cached / tape / tape without BOB and QUSDT): A 7 / 8 / 8, 8 / 8 / 8, 6 / 8 / 8 and B 6 / 7 / 3, 5 / 7 / 2, 6 / 7 / 4 (m = 0 / 5 / 10).
+
+**Fifth. With and without BOB and QUSDT (the two coins the critic named; T1 side only, tape reading).**
+
+| month | m | cached | tape | tape without BOB | tape without QUSDT | tape without both | cached without both | BOB cached → tape | QUSDT cached → tape |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 0 | +17932.69 | +15288.61 | +15288.61 | +10154.70 | +10154.70 | +12470.58 | +0.00 → +0.00 | +5462.11 → +5133.91 |
+| A | 5 | +20829.42 | +16022.78 | +16022.78 | +10850.98 | +10850.98 | +13045.66 | +0.00 → +0.00 | +7783.76 → +5171.79 |
+| A | 10 | +11903.98 | +16630.21 | +16630.21 | +11358.05 | +11358.05 | +4025.31 | +0.00 → +0.00 | +7878.67 → +5272.16 |
+| B | 0 | +12758.43 | +7843.08 | +8012.47 | -723.04 | -553.65 | +843.14 | +3348.00 → -169.39 | +8567.28 → +8566.12 |
+| B | 5 | +11035.26 | +6631.15 | +6791.75 | -874.71 | -714.12 | +124.02 | +3348.00 → -160.60 | +7563.23 → +7505.87 |
+| B | 10 | +10653.28 | +7344.72 | +7496.18 | -233.60 | -82.14 | -330.16 | +3348.00 → -151.46 | +7635.44 → +7578.32 |
+
+* **BOB (B only):** +3 348.00 `$` on the cache at m = 0 (8 choices) → −169.39 `$` on the tape; removing BOB from the tape reading moves B by +169.39 `$`. BOB was the whole gap flatterer of B.
+* **QUSDT is not a gap artefact and it is B's whole tape result:** A +5 462.11 → +5 133.91, B +8 567.28 → +8 566.12 at m = 0. Without it the tape B is **−723.04 / −874.71 / −233.60 `$`** (m = 0 / 5 / 10) and positive (without both coins) in only 3 / 2 / 4 of 8 parts; A without QUSDT stays +10 154.70 … +11 358.05 `$`, positive in 8 of 8 parts at every margin.
+
+| month | m | parts with a positive change: cached / tape / tape without both (of 8) |
+|---|---|---|
+| A | 0 | 7 / 8 / 8 |
+| A | 5 | 8 / 8 / 8 |
+| A | 10 | 6 / 8 / 8 |
+| B | 0 | 6 / 7 / 3 |
+| B | 5 | 5 / 7 / 2 |
+| B | 10 | 6 / 7 / 4 |
+
+**Sixth. The bar.** Model z (the critic's method: T1's pooled change over A + B per choice and margin, the R1′ draws as stored, sd recovered from the stored z; not a re-run):
+
+| choice | m | z cached (bar) | z tape | z tape without both | above the bar: cached / tape / tape without both | both months positive: tape / tape without both |
+|---|---|---|---|---|---|---|
+| W10s10-ph0 | 0 | 1.18 (1.86) | 1.22 | 0.47 | False / False / False | True / False |
+| W10s10-ph0 | 5 | 1.33 (1.86) | 1.03 | 0.44 | False / False / False | True / False |
+| W10s10-ph0 | 10 | 1.75 (1.86) | 1.08 | 0.48 | False / False / False | True / False |
+| W10s10-ph250 | 0 | 1.47 (2.12) | 1.29 | 0.38 | False / False / False | True / True |
+| W10s10-ph250 | 5 | 1.40 (2.12) | 1.27 | 0.47 | False / False / False | True / False |
+| W10s10-ph250 | 10 | 1.22 (2.12) | 1.29 | 0.55 | False / False / False | True / True |
+| W10s10-ph500 | 0 | 0.48 (1.51) | 0.81 | 0.60 | False / False / False | True / False |
+| W10s10-ph500 | 5 | 0.42 (1.51) | 0.86 | 0.58 | False / False / False | True / False |
+| W10s10-ph500 | 10 | -0.91 (1.51) | 0.92 | 0.66 | False / False / False | True / False |
+| W10s10-ph750 | 0 | 3.10 (2.03) | 1.51 | 0.72 | True / False / False | True / True |
+| W10s10-ph750 | 5 | 3.02 (2.03) | 1.53 | 0.78 | True / False / False | True / True |
+| W10s10-ph750 | 10 | 3.12 (2.03) | 1.55 | 0.75 | True / False / False | True / True |
+| r0-ph0 | 0 | 1.32 (2.02) | 1.19 | 0.77 | False / False / False | False / False |
+| r0-ph0 | 5 | 1.53 (2.02) | 1.01 | 0.73 | False / False / False | False / False |
+| r0-ph0 | 10 | 1.67 (2.02) | 0.79 | 0.52 | False / False / False | False / False |
+| r0-ph250 | 0 | 1.67 (2.21) | 1.33 | 0.76 | False / False / False | True / False |
+| r0-ph250 | 5 | 1.40 (2.21) | 1.18 | 0.75 | False / False / False | True / False |
+| r0-ph250 | 10 | 1.46 (2.21) | 1.45 | 1.02 | False / False / False | True / True |
+| r0-ph500 | 0 | 0.88 (1.43) | 1.09 | 0.75 | False / False / False | True / False |
+| r0-ph500 | 5 | 0.83 (1.43) | 1.10 | 0.74 | False / False / False | True / False |
+| r0-ph500 | 10 | -0.55 (1.43) | 1.33 | 0.93 | False / False / False | True / False |
+| r0-ph750 | 0 | 2.96 (1.90) | 1.47 | 0.86 | True / False / False | True / True |
+| r0-ph750 | 5 | 3.20 (1.90) | 1.60 | 0.94 | True / False / False | True / True |
+| r0-ph750 | 10 | 3.05 (1.90) | 1.61 | 1.01 | True / False / False | True / True |
+
+choices above the bar (of 24 choice × margin rows): cached 6, tape 0, tape without BOB and QUSDT 0.
+
+* **0 of 24 (choice, margin) rows are above the bar on the tape** (cache 6 of 24: the phase-750 pair, z 2.96 – 3.20 against 1.90 and 3.02 – 3.12 against 2.03). The pair's tape z is 1.47 / 1.60 / 1.61 (bar 1.90) and 1.51 / 1.53 / 1.55 (bar 2.03); the critic's model of the gap exits at the floor gave 1.40 – 1.53 and 1.63 – 1.65. All 24 tape z lie between 0.79 and 1.61 against bars 1.43 – 2.21. **None of the 8 choices clears the bar after the correction.**
+* **Label by the registered rule (PS-1430 unchanged): not V1** (V1 needs ≥ 75 % of k ≥ 4 choices above the bar: 0 of 8 at each margin); VC (below the low bar in ≥ 75 % of the choices) is **not computed: the low bar per choice is not in the stored tables** (`exitt1.csv` keeps the bar only); all 24 tape z are positive, so a VC reading is not expected; otherwise **V0**. Both months positive in the same choice on the tape: 21 of 24 rows (not in the three `r0-ph0` rows). This is a direction, not a closure (В-282).
+
+**What the tape read does not say (not counted unless marked).**
+
+* **F4 (c) is NOT read: the R1′ carried positions (13 – 21 in A, 7 – 17 in B per part) stay on the cache.** The comparison above is T1 on the tape against R1′ draws on the cache; the R1′ arm's own open marks and forced closes are biased by the same gaps (hypothesis, not counted), so the tape z of T1 may be too high or too low by an amount that is not measured.
+* The «without BOB and QUSDT» z is a bound against T1: the R1′ mean still contains the two coins (the R1′ draws are not stored per coin).
+* The 8 choices share coins and days: the 24 rows are not independent; the month split is the only near-independent replication, and A and B are 1 month each. 70 open rows are still open at the month end on the tape; their marks are part of the sums above and can change by the day after.
+* A fill at the first print more than half a tick through the order is the walker's own rule: the queue position, the size of the print and the fill of a partly filled order are not modelled; fills of the cache and the tape follow the same rule.
+* The capital the % column does not count (§ 6.6) is untouched by this read.

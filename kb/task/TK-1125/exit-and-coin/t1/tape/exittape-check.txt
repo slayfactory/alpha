@@ -1,0 +1,5 @@
+rows 1337 (parts 16, margins [0, 5, 10]); groups: open 482, centre 219, gap 151, ctrl 590
+open rows 482: the raw print at the cache's last print has the cache's price in 482, no raw print at that ms in 0, differs in 0
+rows with no raw print in the span (cache `$` kept): 0
+cached exits with no raw floor print at or before the cache's exit time: 0
+rows with a missing day file inside their read span (t_close .. real end): 0
