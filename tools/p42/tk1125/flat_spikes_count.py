@@ -64,14 +64,15 @@ def read_tsv(path, cols):
     return rows
 
 
-def key_of(sym, t_in):
-    return (sym, int(float(t_in)))
+def key_of(sym, t_in, level):
+    """A fill: several rungs can fill at one print (same `sym`, `t_in`), so the entry level is part of the key."""
+    return (sym, int(float(t_in)), float(f"{float(level):.10g}"))
 
 
 def load_cell(gate, part, cell):
     kept = set()
-    for r in read_tsv(os.path.join(gate, part, f"fills-{cell}.tsv"), ("sym", "t_in")):
-        kept.add(key_of(r["sym"], r["t_in"]))
+    for r in read_tsv(os.path.join(gate, part, f"fills-{cell}.tsv"), ("sym", "t_in", "level")):
+        kept.add(key_of(r["sym"], r["t_in"], r["level"]))
     unknown, fills, refused = {}, 0, 0
     with open(os.path.join(gate, part, f"gate-{cell}.csv"), newline="") as f:
         for r in csv.DictReader(f):
@@ -99,13 +100,16 @@ def main():
     money = a.stage == "money"
 
     # the stored one-position fills: key, position; the $ only in the money stage
-    fcols = ("sym", "t_in", "ep") + (("usd",) if money else ())
+    fcols = ("sym", "t_in", "level", "ep") + (("usd",) if money else ())
     fills = read_tsv(os.path.join(a.equity, "fills-ctrl-live-onepos.tsv"), fcols)
     eps = read_tsv(os.path.join(a.equity, "episodes-ctrl-live-onepos.tsv"), ("ep", "sym", "n_fills") + (("usd",) if money else ()))
-    keys = [key_of(r["sym"], r["t_in"]) for r in fills]
+    keys = [key_of(r["sym"], r["t_in"], r["level"]) for r in fills]
     if len(set(keys)) != len(keys):
-        sys.exit("STOP: duplicate (sym, t_in) in the stored fills")
-    base = {key_of(r["sym"], r["t_in"]) for r in read_tsv(a.base, ("sym", "t_in"))}
+        sys.exit("STOP: duplicate (sym, t_in, level) in the stored fills")
+    base_rows = read_tsv(a.base, ("sym", "t_in", "level"))
+    base = {key_of(r["sym"], r["t_in"], r["level"]) for r in base_rows}
+    if len(base) != len(base_rows):
+        sys.exit("STOP: duplicate (sym, t_in, level) in the base fills")
     if base != set(keys):
         sys.exit(f"STOP: base fill set {len(base)} != stored one-position fills {len(keys)}")
     ep_of = [int(r["ep"]) for r in fills]

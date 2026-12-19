@@ -1,0 +1,25 @@
+1de3299ecf13d6cfc2c4ab4fa2390250  /data/tk1125/trend-filter-v6/bin/alpha-wickfit
+WALL gate-A rc=0 7.2 s
+WALL gate-B rc=0 6.3 s
+A A-r3-ph0: fills 1359, positions 759, coins 54, base set equal
+C0 c8-w15-q50-s1: stored kept 198, now 43, left the kept set 155 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w15-q50-s1: stored kept 262, now 114, left the kept set 148 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8-w15-q50-s3: stored kept 189, now 29, left the kept set 160 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w15-q50-s3: stored kept 188, now 28, left the kept set 160 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8-w30-q50-s1: stored kept 214, now 56, left the kept set 158 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w30-q50-s1: stored kept 279, now 141, left the kept set 138 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8-w30-q50-s3: stored kept 190, now 30, left the kept set 160 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w30-q50-s3: stored kept 192, now 32, left the kept set 160 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+B B-r3-ph0: fills 1108, positions 633, coins 57, base set equal
+C0 c8-w15-q50-s1: stored kept 338, now 26, left the kept set 312 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w15-q50-s1: stored kept 383, now 77, left the kept set 306 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8-w15-q50-s3: stored kept 321, now 7, left the kept set 314 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w15-q50-s3: stored kept 323, now 9, left the kept set 314 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8-w30-q50-s1: stored kept 338, now 26, left the kept set 312 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w30-q50-s1: stored kept 400, now 96, left the kept set 304 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8-w30-q50-s3: stored kept 322, now 9, left the kept set 313 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+C0 c8q-w30-q50-s3: stored kept 328, now 15, left the kept set 313 (expected: the listed coins' fills now read), entered 0 (expected 0; on coins unknown in the stored run 0)
+A A-r3-ph0: fills 1359, positions 759, coins 54, base set equal
+month $ total 2531.79
+B B-r3-ph0: fills 1108, positions 633, coins 57, base set equal
+month $ total 1602.55
