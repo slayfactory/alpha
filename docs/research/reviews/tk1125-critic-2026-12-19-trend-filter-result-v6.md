@@ -4,6 +4,11 @@ Read: `t3/tk1125-kalman-trend-concepts-v6` @ 89319eadd: `kb/task/TK-1125/trend-f
 
 Owner words: «Нужно посчитать минутное, 5 минутное, 15 минутное, 30 минутное тоже» · «Добавь 2 фильтра по калману тоже виесте с этим» · «Минутная свеча запаздывает? У тебя ж тики есть» · «я вроде говорил что если идёт ровно и даёт пики это наше».
 
+Scope vs owner words: in scope — W 1 / 5 / 15 / 30, K1 + K2, tick gate (lag 10.9 % / 11.7 %); «ровно … это наше» untested as a keep rule.
+Speed first: wall 1 217 s vs base 1 230 s; 1.80 vs 1.98 cell-walks / s; EK4 / EK2 one command each.
+False positive: K2 q98 plus is 1 coin per month (5 of 6 readings < 0 without it); «cannot change a V0» false for 4 of 8 skipped checks; 58 → 59.
+False negative: price cells refuse 0 fills on 25 coins (11.1 % A / 27.8 % B); keep / size rule untested; EK4 not run.
+
 **Label: V0 (85 cells) + empty (2), the registered rule applied and reproduced; a direction, not a closure.** One caveat that changes the decision: the only cells with money > 0 (K2 at q 0.98) are carried by one coin per month; without it they lose money, so K2 q 0.98 is not a skip filter to develop.
 
 ## 1. Was the label applied by the registered rule?
