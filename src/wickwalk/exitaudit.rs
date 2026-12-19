@@ -9,6 +9,9 @@
 //! the character of the coin from its EARLIER fills (outcome known before the first fill, `N` = 120 s). Output: `positions-<part>.tsv`, `bands.csv`, `by-coin.csv`, `summary.md`.
 
 use super::cache::{read_all, WinCache};
+use super::exitarith::{
+    removal, t1_cell, trigger_time, Arith, T1Res, LAT, T1_M, T1_RET_EDGES, T2_MINS, T2_X, T3_D,
+};
 use super::io::read_fills;
 use super::kernel::{grid_at, MK, STEP};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
@@ -18,8 +21,6 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-/// Order delay of the walker (`coin_fit.LAT`), ms: the exit rule reads the centre at `t - LAT`.
-const LAT: i64 = 4;
 /// The two maker fees of a round trip, bps: a clean exit must clear them.
 pub const FEES_BPS: f64 = 2.0 * MK;
 /// Coin character: the horizon `N` of a «return», ms.
@@ -117,6 +118,7 @@ pub struct FlRow {
     pub p_in: f64,
     pub how: i64,
     pub ep: i64,
+    pub usd: f64,
 }
 
 pub fn parse_eps(t: &Tsv) -> Result<Vec<EpRow>> {
@@ -150,7 +152,7 @@ pub fn parse_eps(t: &Tsv) -> Result<Vec<EpRow>> {
 }
 
 pub fn parse_fills(t: &Tsv) -> Result<Vec<FlRow>> {
-    let (isym, id, iie, iti, isd, ice, ip, ih, iep) = (
+    let (isym, id, iie, iti, isd, ice, ip, ih, iep, iusd) = (
         t.ix("sym")?,
         t.ix("D")?,
         t.ix("ie")?,
@@ -160,6 +162,7 @@ pub fn parse_fills(t: &Tsv) -> Result<Vec<FlRow>> {
         t.ix("p_in")?,
         t.ix("how")?,
         t.ix("ep")?,
+        t.ix("usd")?,
     );
     t.rows
         .iter()
@@ -174,6 +177,7 @@ pub fn parse_fills(t: &Tsv) -> Result<Vec<FlRow>> {
                 p_in: cell_f(r, ip, "p_in")?,
                 how: i64_from_f64(cell_f(r, ih, "how")?),
                 ep: i64_from_f64(cell_f(r, iep, "ep")?),
+                usd: cell_f(r, iusd, "usd")?,
             })
         })
         .collect()
@@ -353,6 +357,10 @@ pub struct Pos {
     pub r: f64,
     pub class: Class,
     pub tercile: usize,
+    /// T1 (floor) per margin, T2 per (window, threshold), T3 per distance: the arithmetic of `exitarith.rs`
+    pub t1: [T1Res; 3],
+    pub t2: [Arith; 9],
+    pub t3: [Arith; 4],
 }
 
 fn centre_at(win: &WinCache, t_ms: i64) -> f64 {
@@ -397,6 +405,14 @@ pub fn build_part(
         fills_out.push((f.sym.clone(), FillRet { t_in: f.t_in, ret }));
         by_ep.entry(f.ep).or_default().push(i);
     }
+    // the fills of one window: (time, side, episode, stored $)
+    let mut by_win: HashMap<(String, i64), Vec<(i64, f64, i64, f64)>> = HashMap::new();
+    for f in fl {
+        by_win
+            .entry((f.sym.clone(), f.d))
+            .or_default()
+            .push((f.t_in, f.sd, f.ep, f.usd));
+    }
     let mut pos = Vec::with_capacity(eps.len());
     let mut t_open_eq = 0usize;
     let mut n_in_eps = 0usize;
@@ -437,6 +453,50 @@ pub fn build_part(
         let t_cross_s = (s0..=s1)
             .find(|&s| e.sd * (grid_at(&w.c, s) - e.avg_in) < 0.0)
             .map_or(f64::NAN, |s| f64_from_i64(s - s0));
+        let gap = gap_bps(e.sd, e.avg_in, e.avg_out);
+        let dk_fill = e.sd * (c_first - first.p_in) / first.p_in * 1e4;
+        let mut lots: Vec<(i64, f64)> = idx
+            .iter()
+            .filter_map(|&i| fl.get(i))
+            .map(|f| (f.t_in, f.usd))
+            .collect();
+        lots.sort_by_key(|l| l.0);
+        let mut t1 = [T1Res::default(); 3];
+        let others: Vec<(i64, f64, f64)> = by_win
+            .get(&(first.sym.clone(), first.d))
+            .map(|v| {
+                v.iter()
+                    .filter(|o| o.2 != e.ep)
+                    .map(|o| (o.0, o.1, o.3))
+                    .collect()
+            })
+            .unwrap_or_default();
+        for (k, m) in T1_M.iter().enumerate() {
+            if gap < FEES_BPS + m {
+                if let Some(slot) = t1.get_mut(k) {
+                    *slot = t1_cell(
+                        e.sd, e.avg_in, e.n_fills, *m, FEES_BPS, w.tick, &w.t, &w.p, e.t_close,
+                        &others,
+                    );
+                }
+            }
+        }
+        let mut t2 = [Arith::default(); 9];
+        for (a, m) in T2_MINS.iter().enumerate() {
+            for (b, x) in T2_X.iter().enumerate() {
+                let end = (e.t_open + m * 60_000).min(e.t_close);
+                let trig = trigger_time(e.sd, p0, *x, &w.t, &w.p, e.t_open, end);
+                if let Some(slot) = t2.get_mut(3 * a + b) {
+                    *slot = removal(&lots, trig);
+                }
+            }
+        }
+        let mut t3 = [Arith::default(); 4];
+        for (k, d) in T3_D.iter().enumerate() {
+            if let Some(slot) = t3.get_mut(k) {
+                *slot = removal(&lots, (dk_fill >= *d).then_some(e.t_open));
+            }
+        }
         pos.push(Pos {
             part: label.to_string(),
             ep: e.ep,
@@ -449,13 +509,13 @@ pub fn build_part(
             avg_out: e.avg_out,
             usd: e.usd,
             all_target,
-            gap: gap_bps(e.sd, e.avg_in, e.avg_out),
+            gap,
             p0,
             fall,
             fall_full,
             t_low_s: f64_from_i64(t_low - e.t_open) / 1000.0,
             p_low,
-            dk_fill: e.sd * (c_first - first.p_in) / first.p_in * 1e4,
+            dk_fill,
             dk_dec: e.sd * (first.centre - first.p_in) / first.p_in * 1e4,
             c_first,
             c_exit,
@@ -466,6 +526,9 @@ pub fn build_part(
             r: f64::NAN,
             class: Class::Unknown,
             tercile: 3,
+            t1,
+            t2,
+            t3,
         });
     }
     if n_in_eps != fl.len() {
@@ -570,13 +633,16 @@ fn band_labels(edges: &[f64], unit: &str) -> Vec<String> {
 }
 
 fn md_header(first: &str) -> String {
-    format!("| {first} | all n | all $ | below entry n | below entry $ | above, under fees n | above, under fees $ | clear of fees n | clear of fees $ |\n|---|---|---|---|---|---|---|---|---|\n")
+    format!("| {first} | all n | all $ | below entry n | below entry $ | above, under fees n | above, under fees $ | clear of fees n | clear of fees $ | all $ / position | below entry $ / position |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
 }
 
 fn md_row(label: &str, r: &Row) -> String {
     let mut s = format!("| {label} ");
     for c in r {
         let _ = write!(s, "| {} | {:.2} ", c.n, c.usd);
+    }
+    for c in r.iter().take(2) {
+        let _ = write!(s, "| {} ", per_pos(c));
     }
     s.push_str("|\n");
     s
@@ -587,8 +653,143 @@ fn csv_row(table: &str, month: &str, label: &str, r: &Row) -> String {
     for c in r {
         let _ = write!(s, ",{},{:.4}", c.n, c.usd);
     }
+    for c in r.iter().take(2) {
+        let _ = write!(s, ",{}", per_pos(c));
+    }
     s.push('\n');
     s
+}
+
+/// `$` per position of a cell (a ratio of two counted parts), «–» for an empty cell.
+fn per_pos(c: &Cell) -> String {
+    if c.n == 0 {
+        "–".to_string()
+    } else {
+        format!("{:.2}", c.usd / f64_from_usize(c.n))
+    }
+}
+
+const T1_GROUPS: [&str; 6] = [
+    "back through the floor within 60 s of the base exit",
+    "60 – 300 s",
+    "300 – 900 s",
+    "900 – 3600 s",
+    "≥ 3600 s",
+    "never inside the window (forced taker close at the window's last print)",
+];
+
+#[derive(Default, Clone, Copy)]
+struct G1 {
+    n: usize,
+    base: f64,
+    t1: f64,
+    adds_n: usize,
+    adds_usd: f64,
+    lots: usize,
+    max_s: f64,
+}
+
+/// T1 return count of one month: per margin, the touched positions by return time (critic F1).
+fn emit_t1(md: &mut String, csv: &mut String, month: &str, ps: &[&Pos]) {
+    for (k, m) in T1_M.iter().enumerate() {
+        let mut g = [G1::default(); 6];
+        for p in ps {
+            let Some(r) = p.t1.get(k).filter(|r| r.touched) else {
+                continue;
+            };
+            let (b, s) = match r.ret_ms {
+                Some(ms) => {
+                    let s = f64_from_i64(ms) / 1000.0;
+                    (band_of(s, &T1_RET_EDGES), s)
+                }
+                None => (5, f64_from_i64(r.forced_ms) / 1000.0),
+            };
+            if let Some(x) = g.get_mut(b) {
+                x.n += 1;
+                x.base += p.usd;
+                x.t1 += r.t1_usd;
+                x.adds_n += r.adds_n;
+                x.adds_usd += r.adds_usd;
+                x.lots += p.n_fills + r.adds_n;
+                x.max_s = x.max_s.max(s);
+            }
+        }
+        let _ = writeln!(md, "**T1 return count, floor = average entry + 2.8 + {m} bps (part {month}); touched = base exit under the floor; floor from the average entry at the base exit; `T1 $` = own lots only (at the floor: two maker fees; forced: maker in, taker out)**\n");
+        md.push_str("| group | positions | base $ | T1 $ (own lots) | later same-window fills that would join | their base $ | lots at the close | longest hold beyond the base exit, s |\n|---|---|---|---|---|---|---|---|\n");
+        let mut tot = G1::default();
+        for (l, x) in T1_GROUPS.iter().zip(&g) {
+            if x.n > 0 {
+                let _ = writeln!(
+                    md,
+                    "| {l} | {} | {:.2} | {:.2} | {} | {:.2} | {} | {:.0} |",
+                    x.n, x.base, x.t1, x.adds_n, x.adds_usd, x.lots, x.max_s
+                );
+                let _ = writeln!(
+                    csv,
+                    "t1-return,{month},{m},\"{l}\",{},{:.4},{:.4},{},{:.4},{},{:.0}",
+                    x.n, x.base, x.t1, x.adds_n, x.adds_usd, x.lots, x.max_s
+                );
+            }
+            tot.n += x.n;
+            tot.base += x.base;
+            tot.t1 += x.t1;
+            tot.adds_n += x.adds_n;
+            tot.adds_usd += x.adds_usd;
+            tot.lots += x.lots;
+        }
+        let _ = writeln!(
+            md,
+            "| **touched, all** | {} | {:.2} | {:.2} | {} | {:.2} | {} | |\n",
+            tot.n, tot.base, tot.t1, tot.adds_n, tot.adds_usd, tot.lots
+        );
+    }
+}
+
+/// T2 / T3 lot arithmetic of one month: «no more adds until the position closes» (critic F3).
+fn emit_t23(md: &mut String, csv: &mut String, month: &str, ps: &[&Pos]) {
+    let _ = writeln!(md, "**T2 / T3 lot arithmetic, action «no more adds until the position closes» (part {month}); trigger fired = the condition met before the base exit; lots removed = filled more than {LAT} ms after the trigger; money change = − removed lots' stored `$`; the exit (the centre) does not change**\n");
+    md.push_str("| cell | fired | fired with ≥ 2 fills | positions with a lot removed | lots removed | removed lots' base $ (money change = −this) | of those positions: below entry | their removed lots' base $ | base $ of the fired positions |\n|---|---|---|---|---|---|---|---|---|\n");
+    let mut cells: Vec<(String, usize, bool)> = Vec::new();
+    for (a, m) in T2_MINS.iter().enumerate() {
+        for (b, x) in T2_X.iter().enumerate() {
+            cells.push((format!("T2 fall ≥ {x} % in {m} min"), 3 * a + b, false));
+        }
+    }
+    for (k, d) in T3_D.iter().enumerate() {
+        cells.push((format!("T3 Dk ≥ {d} bps at the first fill"), k, true));
+    }
+    for (name, i, t3) in &cells {
+        let (mut fired, mut f2, mut eff, mut lots, mut rm) =
+            (0usize, 0usize, 0usize, 0usize, 0.0f64);
+        let (mut eb, mut ebu, mut fb) = (0usize, 0.0f64, 0.0f64);
+        for p in ps {
+            let a = if *t3 { p.t3.get(*i) } else { p.t2.get(*i) };
+            let Some(a) = a.filter(|a| a.fired) else {
+                continue;
+            };
+            fired += 1;
+            f2 += usize::from(p.n_fills >= 2);
+            fb += p.usd;
+            if a.n_rm > 0 {
+                eff += 1;
+                lots += a.n_rm;
+                rm += a.usd_rm;
+                if category(p.gap) == 0 {
+                    eb += 1;
+                    ebu += a.usd_rm;
+                }
+            }
+        }
+        let _ = writeln!(
+            md,
+            "| {name} | {fired} | {f2} | {eff} | {lots} | {rm:.2} | {eb} | {ebu:.2} | {fb:.2} |"
+        );
+        let _ = writeln!(
+            csv,
+            "t23-lots,{month},\"{name}\",{fired},{f2},{eff},{lots},{rm:.4},{eb},{ebu:.4},{fb:.4}"
+        );
+    }
+    md.push('\n');
 }
 
 /// A band table written to the markdown and the CSV text.
@@ -675,8 +876,10 @@ pub fn run_exitaudit(
     md.push_str(&recon);
     md.push('\n');
     let mut csv = String::from(
-        "table,month,band,n_all,usd_all,n_below,usd_below,n_fee,usd_fee,n_clear,usd_clear\n",
+        "table,month,band,n_all,usd_all,n_below,usd_below,n_fee,usd_fee,n_clear,usd_clear,usdpp_all,usdpp_below\n",
     );
+    let mut csv_t1 = String::from("table,month,m_bps,group,n,base_usd,t1_usd,adds_n,adds_base_usd,lots_at_close,longest_hold_s\n");
+    let mut csv_t23 = String::from("table,month,cell,fired,fired_ge2,effective,lots_removed,removed_usd,eff_below_n,eff_below_removed_usd,fired_base_usd\n");
     let mut by_coin: BTreeMap<(String, String), (Row, [Cell; 3])> = BTreeMap::new();
     for &month in &labels {
         let ps: Vec<&Pos> = all_pos.iter().filter(|p| p.part == month).collect();
@@ -832,6 +1035,8 @@ pub fn run_exitaudit(
                 c.add(p.usd);
             }
         }
+        emit_t1(&mut md, &mut csv_t1, month, &ps);
+        emit_t23(&mut md, &mut csv_t23, month, &ps);
         fs::write(
             out.join(format!("positions-{month}.tsv")),
             position_tsv(&ps),
@@ -867,6 +1072,8 @@ pub fn run_exitaudit(
         );
     }
     fs::write(out.join("bands.csv"), csv)?;
+    fs::write(out.join("t1-return.csv"), csv_t1)?;
+    fs::write(out.join("t23-lots.csv"), csv_t23)?;
     fs::write(out.join("by-coin.csv"), bc)?;
     fs::write(out.join("summary.md"), md)?;
     Ok(())

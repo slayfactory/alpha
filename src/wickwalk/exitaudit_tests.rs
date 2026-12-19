@@ -1,6 +1,7 @@
 //! Tests of `exitaudit.rs` (TK-1125, В-345): the gap and its categories, the bands, the adverse excursion, the return of a fill, the causal history of a coin, and a join of a tiny walk end to end.
 
 use super::cache::WinCache;
+use super::exitarith::{first_beyond, removal, t1_cell, trigger_time};
 use super::exitaudit::{
     adverse, band_of, build_part, category, class_of, classify, gap_bps, parse_eps, parse_fills,
     returned, Class, FillRet, History, Tsv, DIST_EDGES, FALL_EDGES,
@@ -184,6 +185,18 @@ fn a_tiny_position_is_joined_end_to_end() {
         assert!(close(p.c_drop, 3.0 / 98.0 * 1e4));
         // the live centre sits under the average entry 98 from second 60 on; the first fill reads second 9: 51 s
         assert!(close(p.t_cross_s, 51.0));
+        // T1: the floor 98 + 2.8 bps, tick-rounded up = 98.03; the tape prints 99 at the base exit second itself
+        assert!(p.t1.iter().all(|r| r.touched));
+        assert_eq!(p.t1.first().and_then(|r| r.ret_ms), Some(0));
+        // T3: Dk 204 bps at the first fill: fires at 100 and 200 only; the lot at 40 s is filled after the first one and would be removed
+        let t3 = p.t3;
+        assert!(t3
+            .first()
+            .is_some_and(|a| a.fired && a.n_rm == 1 && close(a.usd_rm, -0.5)));
+        assert!(t3.get(1).is_some_and(|a| a.fired && a.n_rm == 1));
+        assert!(t3.get(2).is_some_and(|a| !a.fired));
+        // T2: a 2 % fall inside the first minute fires at 70 s, after both lots: nothing to remove
+        assert!(p.t2.get(2).is_some_and(|a| a.fired && a.n_rm == 0));
     }
     // the first fill did not return half way (99) within 120 s, the second neither
     assert!(out.fills.iter().all(|(_, f)| f.ret == Some(false)));
@@ -204,4 +217,71 @@ fn a_position_whose_fills_do_not_add_up_stops_the_run() {
     w.d = 2000.0;
     let eps2 = parse_eps(&Tsv::parse(&eps_text(2)).unwrap()).unwrap();
     assert!(build_part("A", &eps2, &fl, &[w], &coin_of).is_err());
+}
+
+#[test]
+fn first_beyond_needs_more_than_half_a_tick_on_the_side() {
+    let t = [0i64, 10, 20, 30];
+    let p = [100.0, 99.0, 101.0, 102.0];
+    assert_eq!(first_beyond(1.0, 100.0, 0.005, &t, &p, 5), Some(20));
+    assert_eq!(first_beyond(1.0, 100.0, 0.005, &t, &p, 25), Some(30));
+    assert_eq!(first_beyond(1.0, 103.0, 0.005, &t, &p, 0), None);
+    // a print exactly at the level is not through it
+    assert_eq!(first_beyond(1.0, 100.0, 0.005, &t, &p, 0), Some(20));
+    // a short exits downward
+    assert_eq!(first_beyond(-1.0, 99.5, 0.005, &t, &p, 0), Some(10));
+}
+
+#[test]
+fn trigger_is_the_first_print_in_the_window_that_reaches_the_fall() {
+    let t = [0i64, 10, 20, 30];
+    let p = [100.0, 99.5, 98.9, 97.0];
+    assert_eq!(trigger_time(1.0, 100.0, 1.0, &t, &p, 0, 30), Some(20));
+    // capped at the window end: the print at 20 is outside
+    assert_eq!(trigger_time(1.0, 100.0, 1.0, &t, &p, 0, 15), None);
+    // prints before the first fill are not read
+    assert_eq!(trigger_time(1.0, 100.0, 1.0, &t, &p, 25, 30), Some(30));
+}
+
+#[test]
+fn removal_takes_the_lots_after_the_latency_only() {
+    let lots = [
+        (0i64, -1.0),
+        (100, -2.0),
+        (104, -4.0),
+        (105, -3.0),
+        (5000, -5.0),
+    ];
+    let a = removal(&lots, Some(100));
+    // 104 is still filled (the cancel arrives 4 ms after the trigger), 105 and 5000 are removed
+    assert!(a.fired && a.n_rm == 2 && close(a.usd_rm, -8.0));
+    let n = removal(&lots, None);
+    assert!(!n.fired && n.n_rm == 0);
+}
+
+#[test]
+fn t1_counts_the_return_the_forced_close_and_the_joining_fills() {
+    let others = [
+        (150i64, 1.0, -1.5),
+        (120, -1.0, -9.0),
+        (50, 1.0, -7.0),
+        (300, 1.0, -2.0),
+    ];
+    // returns: the floor 100.03 is passed at 300
+    let t = [100i64, 200, 300];
+    let p = [99.0, 100.02, 100.5];
+    let r = t1_cell(1.0, 100.0, 2, 0.0, 2.8, 0.01, &t, &p, 100, &others);
+    assert!(r.touched && r.ret_ms == Some(200));
+    assert!((r.t1_usd - 0.02).abs() < 1e-6);
+    // joining: the same side, after the base exit, up to the return (150 and 300 are; 120 is the other side, 50 is before)
+    assert_eq!(r.adds_n, 2);
+    assert!(close(r.adds_usd, -3.5));
+    // never returns: marked at the last print, maker in 1.4, taker out 3.5
+    let p2 = [99.0, 99.5];
+    let r2 = t1_cell(1.0, 100.0, 2, 0.0, 2.8, 0.01, &t[..2], &p2, 100, &others);
+    assert!(r2.ret_ms.is_none() && r2.forced_ms == 100);
+    assert!((r2.t1_usd - 1000.0 * (-50.0 - 1.4 - 3.5) / 1e4).abs() < 1e-9);
+    // the joining fill at 150 is inside the window, 300 is after its end
+    assert_eq!(r2.adds_n, 1);
+    assert!(close(r2.adds_usd, -1.5));
 }
