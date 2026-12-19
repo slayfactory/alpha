@@ -1,0 +1,2 @@
+A: lots 1359, positions 759, net 2531.79 $, one-fill losers 95 at -666.71 $
+B: lots 1108, positions 633, net 1602.55 $, one-fill losers 104 at -530.82 $

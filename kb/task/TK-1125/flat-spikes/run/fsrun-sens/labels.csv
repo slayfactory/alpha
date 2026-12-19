@@ -1,0 +1,17 @@
+# best-of-8 bar 2.490; best-of-3 bar 2.121; readable = at least 10 flagged lots
+# `above` = the thesis is supported on this part; `sign-up` is a sign (about half of the cell-months under the null), descriptive only; rows marked seen-* were seen before the registration and are not confirmatory
+cell,A_label,A_flags,B_label,B_flags,thesis_both_months,seen_before_registration,ek
+fs1-w15-q30-s1,sign-up,-,unreadable,-,unreadable,seen-subset-of-count-FC,EK4/EK2-open
+fs1-w15-q50-s1,above,-,unreadable,-,unreadable,seen-subset-of-count-FC,EK4/EK2-open
+fs1-w29-q30-s1,unreadable,-,unreadable,-,unreadable,seen-subset-of-count-FC,EK4/EK2-open
+fs1-w29-q50-s1,sign-up,-,sign-up,-,sign-up in both months (descriptive),seen-subset-of-count-FC,EK4/EK2-open
+fs2-w15-q50-s1,sign-up,-,down,-,split,seen-count-FC,EK4/EK2-open
+fs2-w29-q50-s1,sign-up,-,sign-up,-,sign-up in both months (descriptive),seen-count-FC,EK4/EK2-open
+fs3-w15-q50-s1,sign-up,-,sign-up,-,sign-up in both months (descriptive),seen-count-PF-s1,-
+fs3-w29-q50-s1,down,-,sign-up,-,split,seen-count-PF-s1,-
+# cells with a sign-up (not one-coin) in both months: 3 of 8; under the null about 2.0 of 8 (model: P(sign-up) about 0.5 a cell-month, the cells are correlated, so the count has a wide spread); cells `above` in both months: 0 of 8; under the null the chance that any cell is `above` in one month is at most 0.05
+# picks: the cell of each concept with the largest z on month B (readable), read on month A at the best-of-3 bar; a pick of a seen-* concept is not blind
+concept,pick,B_z,A_label,A_z,A_ratio,seen_before_registration,ek
+fs1,fs1-w29-q50-s1,0.483,sign-up,1.966,3.781,seen-subset-of-count-FC,EK4/EK2-open
+fs2,fs2-w29-q50-s1,0.201,sign-up,0.835,1.526,seen-count-FC,EK4/EK2-open
+fs3,fs3-w15-q50-s1,0.880,sign-up,0.844,2.773,seen-count-PF-s1,-
