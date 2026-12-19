@@ -5,7 +5,8 @@
 //! `alpha-wick agg --fills F.tsv --walk DIR [--ctrl ctrl-live] --out T.csv` — the per-cell table (money, % exited, largest drawdown realised / at 1-s marks, in %).
 //! `alpha-wick e0audit --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--cell ctrl-live] --out DIR` — the count over stored rows: do the fills of one stack exit at one print and price (`e0audit.md`, `e0audit.txt`).
 //! `alpha-wick exitt1 --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] [--m 0,5,10] --out DIR` — the T1 cells' rows with the carry of never-returning positions, against the base, with R1' (В-345; run only after the critic's reading).
-//! `alpha-wick exittape --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] [--m 0,5,10] [--root <tick store>] [--threads N] --out DIR` — the raw-tape read of the T1 positions the cache cannot judge: open, lifted by a later window's centre, crossed in a gap (`exittape-rows.tsv`, `exittape-check.txt`; В-345, critic F4).
+//! `alpha-wick exittape --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] [--m 0,5,10] [--root <tick store>] [--threads N] [--depths 2,4,8,16,32,64] --out DIR` — the raw-tape read of the T1 positions the cache cannot judge: open, lifted by a later window's centre, crossed in a gap (`exittape-rows.tsv`, `exittape-check.txt`; В-345, critic F4); with `--depths` also the descriptive fire count of a depth stop (`exitdepth-fires-count.{tsv,md}`, `exitdepth-fires-legs.tsv`, `exitdepth-fires.tsv`, `exitdepth-fires-check.txt`; no money).
+//! `alpha-wick exitdepth --rows exittape-rows.tsv --base A=positions-A.tsv [--base B=positions-B.tsv] [--depths 2,4,8,16,32,64,100] --out DIR` — the descriptive count of the depth-stop grid over stored files: carried legs and base positions that reach each adverse depth (`exitdepth-count.tsv`, `.md`; no money; В-345).
 //! `alpha-wick exitaudit --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] --out DIR` — descriptive counts over the stored one-position walks (exit below the entry, fall, Kalman distance, coin character; В-345).
 //! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
@@ -44,6 +45,7 @@ use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::exitaudit;
+use alpha::wickwalk::exitdepth;
 use alpha::wickwalk::exitt1;
 use alpha::wickwalk::exittape;
 use alpha::wickwalk::latency;
@@ -501,6 +503,20 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// the depth-stop grid, descriptive: how many carried legs / base positions reach each adverse depth, from stored files (no money, no walk; В-345)
+    Exitdepth {
+        /// `exittape-rows.tsv` of `alpha-wick exittape`
+        #[arg(long)]
+        rows: PathBuf,
+        /// `MONTH=positions.tsv` of the stored base positions (`positions-A.tsv`), one per month
+        #[arg(long = "base")]
+        base: Vec<String>,
+        /// adverse depths, % of the average entry price
+        #[arg(long, value_delimiter = ',', default_value = "2,4,8,16,32,64,100")]
+        depths: Vec<f64>,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// T1 (exit floor at the average entry plus fees): the T1 cells' rows with the carry of the never-returning positions, against the base, with R1' (В-345)
     Exitt1 {
         /// `LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR`, one per part (month); the dir holds `episodes-<cell>.tsv` / `fills-<cell>.tsv` of the base and of `<cell>-t1m<m>`
@@ -528,6 +544,9 @@ enum Cmd {
         root: PathBuf,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// adverse depths, % from the average entry, ascending: also writes the descriptive fire count (`exitdepth-fires-*`; no money)
+        #[arg(long, value_delimiter = ',')]
+        depths: Vec<f64>,
         #[arg(long)]
         out: PathBuf,
     },
@@ -892,6 +911,21 @@ fn main() -> Result<()> {
             }
             onecmp::run_onecmp(&v, &a, &b, &out)
         }
+        Cmd::Exitdepth {
+            rows,
+            base,
+            depths,
+            out,
+        } => {
+            let mut v = Vec::new();
+            for b in &base {
+                let (month, path) = b
+                    .split_once('=')
+                    .ok_or_else(|| anyhow::anyhow!("--base {b}: MONTH=positions.tsv"))?;
+                v.push((month.to_string(), path.to_string()));
+            }
+            exitdepth::run_exitdepth(&rows, &v, &depths, &out)
+        }
         Cmd::Exitaudit { parts, cell, out } => {
             let mut v = Vec::new();
             for p in &parts {
@@ -939,8 +973,13 @@ fn main() -> Result<()> {
             m,
             root,
             threads,
+            depths,
             out,
         } => {
+            anyhow::ensure!(
+                depths.windows(2).all(|w| w[0] < w[1]),
+                "--depths must be ascending"
+            );
             let mut v = Vec::new();
             for p in &parts {
                 let bad = || anyhow::anyhow!("--part {p}: LABEL=FILLS:CACHE:EQUITYDIR");
@@ -956,7 +995,7 @@ fn main() -> Result<()> {
                     e.to_string(),
                 ));
             }
-            exittape::run_exittape(&v, &cell, &m, &root, threads, &out)
+            exittape::run_exittape(&v, &cell, &m, &root, threads, &depths, &out)
         }
         Cmd::Exitr1p {
             parts,

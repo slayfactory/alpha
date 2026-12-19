@@ -14,6 +14,7 @@
 use super::cache::{read_all, WinCache};
 use super::exitaudit::{parse_eps, parse_fills, Tsv};
 use super::exitcarry::{floor_of, walk_tapes, Carry, Start, Tape};
+use super::exitfire::{self, FireRow, Scan};
 use super::exitt1::{carry_all, Forced, WinIx};
 use super::io::read_fills;
 use super::kernel::{grid_filter, MK, POS, STEP};
@@ -191,6 +192,8 @@ pub struct TapeRow {
     pub raw: Raw,
     pub real: Option<Carry>,
     pub missing_days: usize,
+    /// the fires of the depths of `--depths` on the carried prints (`exitfire`), when asked
+    pub fires: Option<Scan>,
 }
 
 impl TapeRow {
@@ -277,6 +280,7 @@ fn collect_part(
                 raw: Raw::default(),
                 real: None,
                 missing_days: 0,
+                fires: None,
                 f,
             });
         }
@@ -285,10 +289,10 @@ fn collect_part(
 }
 
 /// What one coin-month job returns: per row index its `Raw`, its walk and the missing days inside its span.
-type JobOut = Vec<(usize, Raw, Option<Carry>, usize)>;
+type JobOut = Vec<(usize, Raw, Option<Carry>, usize, Option<Scan>)>;
 
 /// One coin and month: read the raw tape once, run the live centre per phase, walk every row.
-fn run_job(rows: &[&TapeRow], ids: &[usize], root: &Path) -> JobOut {
+fn run_job(rows: &[&TapeRow], ids: &[usize], root: &Path, depths: &[f64]) -> JobOut {
     let Some(r0) = rows.first() else {
         return Vec::new();
     };
@@ -330,13 +334,24 @@ fn run_job(rows: &[&TapeRow], ids: &[usize], root: &Path) -> JobOut {
         let d0 = r.f.t_close.div_euclid(DAY_MS);
         let d1 = end_t.max(r.f.t_close).div_euclid(DAY_MS);
         let miss = missing.iter().filter(|&&d| d >= d0 && d <= d1).count();
-        out.push((i, raw, real, miss));
+        let fires = if depths.is_empty() {
+            None
+        } else {
+            let j0 = tm.partition_point(|&x| x < r.f.t_close);
+            match (tm.get(j0..), pm.get(j0..)) {
+                (Some(ts), Some(ps)) => {
+                    exitfire::scan(r.f.sd, r.f.avg_open, r.tick, r.floor, ts, ps, c, w0, depths)
+                }
+                _ => None,
+            }
+        };
+        out.push((i, raw, real, miss, fires));
     }
     out
 }
 
 /// Read every listed position on the raw tape, one job per coin and month, on `threads` threads.
-fn read_rows(rows: &mut [TapeRow], root: &Path, threads: usize) {
+fn read_rows(rows: &mut [TapeRow], root: &Path, threads: usize, depths: &[f64]) {
     let mut by: BTreeMap<(String, i64), Vec<usize>> = BTreeMap::new();
     for (i, r) in rows.iter().enumerate() {
         by.entry((r.f.sym.clone(), r.ms1)).or_default().push(i);
@@ -351,18 +366,19 @@ fn read_rows(rows: &mut [TapeRow], root: &Path, threads: usize) {
                 let k = next.fetch_add(1, Ordering::Relaxed);
                 let Some(ids) = jobs.get(k) else { break };
                 let rs: Vec<&TapeRow> = ids.iter().filter_map(|&i| shared.get(i)).collect();
-                let res = run_job(&rs, ids, root);
+                let res = run_job(&rs, ids, root, depths);
                 if let Ok(mut g) = done.lock() {
                     g.extend(res);
                 }
             });
         }
     });
-    for (i, raw, real, miss) in done.into_inner().unwrap_or_default() {
+    for (i, raw, real, miss, fires) in done.into_inner().unwrap_or_default() {
         if let Some(r) = rows.get_mut(i) {
             r.raw = raw;
             r.real = real;
             r.missing_days = miss;
+            r.fires = fires;
         }
     }
 }
@@ -488,13 +504,14 @@ fn check_text(rows: &[TapeRow], parts: usize, ms: &[i64]) -> String {
     chk
 }
 
-/// The reader: parts as `LABEL=FILLS:CACHE:EQUITYDIR`, the T1 margins, the tick store root; writes `exittape-rows.tsv` and `exittape-check.txt` in `out`.
+/// The reader: parts as `LABEL=FILLS:CACHE:EQUITYDIR`, the T1 margins, the tick store root; writes `exittape-rows.tsv` and `exittape-check.txt` in `out`; with `depths` (ascending, % adverse) also the fire count of `exitfire`.
 pub fn run_exittape(
     parts: &[(String, String, String, String)],
     cell: &str,
     ms: &[i64],
     root: &Path,
     threads: usize,
+    depths: &[f64],
     out: &Path,
 ) -> Result<()> {
     fs::create_dir_all(out)?;
@@ -505,7 +522,7 @@ pub fn run_exittape(
     if rows.is_empty() {
         bail!("no carried position");
     }
-    read_rows(&mut rows, root, threads);
+    read_rows(&mut rows, root, threads, depths);
     let mut tsv = String::from(HEAD);
     for r in &rows {
         tsv.push_str(&row_line(r));
@@ -514,6 +531,94 @@ pub fn run_exittape(
     fs::write(
         out.join("exittape-check.txt"),
         check_text(&rows, parts.len(), ms),
+    )?;
+    if !depths.is_empty() {
+        write_fires(&rows, depths, out)?;
+    }
+    Ok(())
+}
+
+/// The fire files of `--depths`: the count (`exitdepth-fires-count.tsv` / `.md`), the legs, the fires and the check.
+fn write_fires(rows: &[TapeRow], depths: &[f64], out: &Path) -> Result<()> {
+    let fr: Vec<FireRow> = rows
+        .iter()
+        .filter_map(|r| {
+            Some(FireRow {
+                part: r.part.clone(),
+                m: r.m,
+                key: format!(
+                    "{}|{}|{}|{}|{}|{}",
+                    r.part.split('-').next().unwrap_or(""),
+                    r.f.sym,
+                    r.f.sd,
+                    r.f.t_close,
+                    r.f.avg_open,
+                    r.f.n_open
+                ),
+                short: r.f.sd < 0.0,
+                sc: r.fires.clone()?,
+            })
+        })
+        .collect();
+    let cells = exitfire::count(&fr, depths);
+    let read = exitfire::readable(&fr, depths);
+    fs::write(
+        out.join("exitdepth-fires-count.tsv"),
+        exitfire::count_tsv(&cells),
+    )?;
+    fs::write(
+        out.join("exitdepth-fires-count.md"),
+        exitfire::count_md(&cells, &read),
+    )?;
+    let mut legs = String::from(exitfire::LEGS_HEAD);
+    let mut fires = String::from(exitfire::FIRES_HEAD);
+    let (mut mism, mut with) = (0usize, 0usize);
+    for r in rows {
+        let Some(sc) = &r.fires else { continue };
+        let lots = r.f.n_open;
+        let head = format!(
+            "{}\t{}\t{}\t{}\t{lots}\t{}",
+            r.part, r.m, r.f.sym, r.f.sd, r.f.t_close
+        );
+        let back = sc.fill.is_some();
+        let _ = writeln!(
+            legs,
+            "{head}\t{}\t{:.4}\t{:.4}\t{}\t{back}",
+            sc.n_prints,
+            sc.adv0,
+            sc.worst,
+            sc.fill.map_or("NA".to_string(), |f| f.1.to_string())
+        );
+        for (f, &d) in sc.fires.iter().zip(depths) {
+            // the walk's own worst mark (price only) must reach the depth exactly when the sweep fires
+            if let Some(real) = &r.real {
+                let by_mae = -real.mae_usd / (f64_from_usize(lots) * POS) * 100.0 >= d;
+                with += 1;
+                mism += usize::from(by_mae != f.is_some());
+            }
+            if let Some(f) = f {
+                let _ = writeln!(
+                    fires,
+                    "{head}\t{d}\t{}\t{}\t{:.8}\t{:.3}\t{}\t{back}",
+                    f.idx,
+                    f.t,
+                    f.p,
+                    f64_from_i64(f.t - r.f.t_close) / 1000.0,
+                    f.idx == 0
+                );
+            }
+        }
+    }
+    fs::write(out.join("exitdepth-fires-legs.tsv"), legs)?;
+    fs::write(out.join("exitdepth-fires.tsv"), fires)?;
+    let nodata = rows.iter().filter(|r| r.fires.is_none()).count();
+    fs::write(
+        out.join("exitdepth-fires-check.txt"),
+        format!(
+            "rows {}, with a carried print {}, without {nodata}; depths {depths:?}\nC2: the sweep's fire against the walk's worst mark (`real_mae_usd`, price only) reaching the depth: {mism} mismatches of {with} (row, depth) pairs\n",
+            rows.len(),
+            rows.len() - nodata
+        ),
     )?;
     Ok(())
 }
