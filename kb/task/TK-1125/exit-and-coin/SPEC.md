@@ -10,7 +10,28 @@ Scope vs owner words: four tests, one per thing he named — the target below th
 
 ## 1. What the audit counted (descriptive; filled after the run — see `README.md`)
 
-(see README.md: tables a – d, by month and by coin; the cause in the code is in README § 1)
+Measured on the shown part (r0-ph0) of the stored one-position walks, month A / month B (`README.md`: the cause in the code § 1, tables § 2, the limits § 3):
+
+* **The cause.** The «target» is the base's Kalman centre (`position.rs:284-287`, `kernel.rs:101-153`, gain 0.05, 20-s memory); no take from the entry exists («no take from the average entry», `position.rs:4`). A falling price pulls the centre under every entry.
+* **(a)** closed below the average entry: A 195 of 759 (−3 738.10 $), B 179 of 633 (−2 812.44 $); all closed «на цели»; every one of them had the live centre under the average entry before the exit (195 of 195, 179 of 179), none of the 1 004 clear positions did.
+* **(b)** a fall of ≥ 4 % from the first fill within 5 min: A 66 of 101 closed below entry (−3 052 $), B 53 of 77 (−2 148 $); under 0.5 %: A 13 of 260, B 24 of 249.
+* **(c)** the distance of the first fill from the Kalman centre: no gradient (21 – 32 % closed below entry in every band, both months); the centre's travel after the first fill ≥ 800 bps: A 33 of 37 (89 %), B 21 of 28 (75 %).
+* **(d)** coin character by the rule fixed before the `$` (R < 0.5 «stick», ≥ 5 earlier fills): 25 positions in A (11 below entry, −411 $), 36 in B (8, −144 $); the spike class 26 % / 28 % below entry: no separation by this rule.
+
+**Touched sets of the fixed grids** (positions of the shown part, A / B; `$` = their net in the base walk, i.e. the money at stake, not an effect; in brackets the touched positions with ≥ 2 fills, the only ones where «no more adds» can change anything):
+
+| test, cell | A positions (≥ 2 fills), net $ | B positions (≥ 2 fills), net $ |
+|---|---|---|
+| T1 floor, m = 0 / 5 / 10 bps (exit under entry + 2.8 + m) | 198 (103), −3 739 / 208 (108), −3 737 / 236 (117), −3 718 | 190 (86), −2 813 / 203 (89), −2 811 / 219 (92), −2 804 |
+| T2 fall ≥ 0.5 % in 1 / 2 / 5 min | 483 (277), +1 283 / 496 (280), +1 257 / 499 (281), +1 233 | 376 (222), +729 / 384 (224), +694 / 384 (224), +694 |
+| T2 fall ≥ 1 % in 1 / 2 / 5 min | 337 (214), +347 / 358 (218), +277 / 360 (219), +253 | 240 (156), −132 / 252 (161), −198 / 253 (162), −204 |
+| T2 fall ≥ 2 % in 1 / 2 / 5 min | 189 (129), −756 / 205 (137), −863 / 211 (140), −920 | 129 (87), −672 / 143 (96), −920 / 144 (96), −931 |
+| T3 Dk ≥ 100 / 200 / 400 / 800 bps | 578 (256), +2 412 / 351 (150), +2 111 / 138 (45), +1 132 / 28 (5), +310 | 382 (173), +1 630 / 226 (104), +1 284 / 73 (35), +776 / 16 (9), +69 |
+| T4 R < 0.25, ≥ 5 / ≥ 10 earlier | 14 (4), +106 / 6 (2), +56 | 8 (2), +3 / 0 |
+| T4 R < 0.5, ≥ 5 / ≥ 10 earlier | 25 (9), −189 / 11 (5), +75 | 36 (15), +56 / 11 (7), +82 |
+| T4 R < 0.75, ≥ 5 / ≥ 10 earlier | 305 (139), +1 173 / 275 (126), +1 249 | 270 (115), +638 / 223 (100), +513 |
+
+Reading of the table (counts, not a verdict): the T2 cells with X = 2 % touch positions that net lose in both months (−756 … −931 $ over 87 – 140 positions with ≥ 2 fills), the T3 cells touch positions that net WIN in the base (their `Dk` at the first fill does not mark the losers), and the T4 cells with Rc ≤ 0.5 touch 0 – 36 positions per month: **a V-label needs touched counts (§ 5), so those T4 cells will read «not decided» whatever the money; the grid is kept as fixed, and the critic may widen it before registration (the audit only shows its size).**
 
 ## 2. Base and parts
 
