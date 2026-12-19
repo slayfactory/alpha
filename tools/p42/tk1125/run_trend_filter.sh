@@ -6,6 +6,7 @@
 #   walk : per part, `alpha-wick walk` of every fills-*.tsv of the gate output over the base cache (cell `ctrl-live`, no --exit-msgs: В-342 is not counted here)
 #   smoke: ONE part (PART, default A-r3-ph0), all 94 cells, gate + walk, the walls and the cell-walks per second only; the outputs are not read (nothing is registered yet)
 #   null : per part `alpha-wick regimenull` (R1 + R2, SEEDS draws, default 500) over the stored rows of the base cell and the filtered walks; NPROC parts at a time (default 4) x NTH threads (default 2) = 8 threads at most
+#   r3    : the comparators of § 6 for the picks of `labels/split.csv` (gate --r3 / --r3b, walk of the comparator fills); second = r3 + null + labels again
 #   labels: `alpha-wick regimelabels` over the null directory (labels.csv, by-part.csv, chance.csv, split.csv, r3.csv, labels.md)
 #   smoke-null: `regimenull` on ONE part (PART), the wall and part-draws per second only
 set -u
@@ -64,13 +65,47 @@ labels() {
   s=$(date +%s.%N); $BN regimelabels --parts $R/parts-labels.tsv --null $R/null --out $R/labels > $R/logs/labels.json 2> $R/logs/labels.err; rc=$?
   wall labels $rc $s; [ $rc = 0 ] || exit 1
 }
+# R3 / R3b (spec § 6): the picks are the month-B best cell of each concept (`split.csv` of the first labels run); the comparator fills are gated in a side directory, copied beside the cells' files, walked, then null + labels run again
+picks() { if [ "$1" = y ]; then awk -F, 'NR>1 && $1 ~ /^C[1-4]$/ {print $2}' $R/labels/split.csv | paste -sd,; else awk -F, 'NR>1 {print $2}' $R/labels/split.csv | paste -sd,; fi; }
+r3() {
+  cells; PA=$(picks all); PY=$(picks y); echo "R3 picks: $PA | R3b picks: $PY" | tee -a $R/logs/wall.txt
+  for m in A B; do
+    args=(); while IFS=$'\t' read -r mo label F C; do args+=(--part "$label=$F"); done < <(sel | awk -F'\t' -v m=$m '$1==m')
+    mon=$MONTH_A; [ $m = B ] && mon=$MONTH_B
+    for mode in r3 r3b; do
+      lst=$PA; [ $mode = r3b ] && lst=$PY; [ -n "$lst" ] || continue
+      s=$(date +%s.%N); $BF regime "${args[@]}" --month $mon --out $R/regime-$m-$mode --threads $TH --$mode $lst > $R/logs/regime-$m-$mode.json 2> $R/logs/regime-$m-$mode.err; rc=$?; wall gate-$m-$mode $rc $s
+      [ $rc = 0 ] || exit 1
+      for d in $R/regime-$m-$mode/*/; do l=$(basename $d); cp $d/fills-*-$mode.tsv $d/gate-*-$mode.csv $R/regime-$m/$l/ || exit 1; done
+    done
+  done
+  while IFS=$'\t' read -r m label F C; do
+    fl=$(ls $R/regime-$m/$label/fills-*-r3.tsv $R/regime-$m/$label/fills-*-r3b.tsv 2>/dev/null | paste -sd,); n=$(echo $fl | tr ',' '\n' | wc -l)
+    s=$(date +%s.%N); $BW walk --fills $fl --cache $C --cells $R/cells.one --out $R/walk/$label --threads $TH > $R/logs/walk-r3-$label.json 2> $R/logs/walk-r3-$label.err; rc=$?
+    wall walk-r3-$label-cellwalks=$n $rc $s
+    [ $rc = 0 ] || exit 1
+  done < <(sel)
+}
+# E0 (spec § 9): the base walked with the gate off (the unfiltered fills file, the stored two-cell file of the one-position run) equals the stored walk: rows.f64, m.f64, cells.txt, per part
+e0() {
+  ok=0; tot=0; mkdir -p $R/e0; : > $R/logs/e0.txt
+  while IFS=$'\t' read -r m label F C; do
+    $BW walk --fills $F --cache $C --cells $CELLS_SRC --out $R/e0/$label --threads $TH > $R/logs/e0-$label.json 2> $R/logs/e0-$label.err
+    same=1; for f in rows.f64 m.f64 cells.txt; do cmp -s $R/e0/$label/$f /data/tk1125/one-position/walk/$label/$f || same=0; done
+    tot=$((tot+1)); ok=$((ok+same)); echo "E0 $label equal=$same" >> $R/logs/e0.txt
+  done < <(parts)
+  echo "E0 equal $ok of $tot parts" | tee -a $R/logs/e0.txt
+}
 case "${1:-}" in
 gate) gate ;;
+e0) CELLS_SRC=/data/tk1125/one-position/cells2.tsv; e0 ;;
+r3) r3 ;;
+second) r3 && null && labels ;;
 walk) walk ;;
 null) null ;;
 labels) labels ;;
 all) gate && walk && null && labels ;;
 smoke) ONLY=1; gate && walk ;;
 smoke-null) ONLY=1; null ;;
-*) echo "usage: $0 gate|walk|null|labels|all|smoke|smoke-null"; exit 2 ;;
+*) echo "usage: $0 gate|walk|null|labels|r3|second|e0|all|smoke|smoke-null"; exit 2 ;;
 esac
