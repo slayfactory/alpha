@@ -69,6 +69,7 @@ const ok = (c, m) => { checks++; if (!c) { fails.push(m); console.error('FAIL ' 
   const arrow = mk.find(m => m.shape === (lg ? 'arrowUp' : 'arrowDown'));
   ok(!!arrow && Math.abs(arrow.time - (t0 / 1000 + 14400)) < 0.002, `entry arrow at the ms of the first fill (${arrow && arrow.time})`);
   ok(errs.length === 0, `0 console errors / failed requests (${errs.length}) ${errs.slice(0, 3).join(' ; ')}`);
+  await p.mouse.move(2, 2); await p.waitForTimeout(400);      // the pointer off the chart: no crosshair tip in the picture
   await p.locator('#tr-detail [data-chart="trade"]').screenshot({path: out});
   await b.close();
   console.log(`${checks - fails.length}/${checks} ok`);
