@@ -24,7 +24,8 @@
 //! `alpha-wick msgs --ctx DIR --out DIR --label A [--root <tick store>] [--bases ..] [--phases ..] [--month FIRST:LAST] [--cut-end] [--threads N]` — the entry engine run with the order-message trace (TK-1125 gap row 14, prereg `kb/task/TK-1125/latency-msgs-prereg.md` H2): the fills files of `alpha-wickentry run` and `account.csv` / `coins.csv` / `trace.csv` (the messages of the ladder and the base exit per second, the account's peaks against the venue's counters; `src/wickentry/msgs.rs`).
 //! `alpha-wick latency --spec SPEC.tsv --caps CAPS.csv --out DIR --label A [--ctrl ctrl-live] [--base-lat 4]` — the count statement of the order latency (step-0 ceiling, changed root events LOST / GAINED / EXIT-MOVED with the CROSSING flag, per coin and month): `src/wickwalk/latency.rs`.
 //! `alpha-wick regimenull --parts PARTS.tsv --cells CELLS.tsv --regime DIR --walk DIR --out DIR [--pattern block|scatter|both] [--seeds 500] [--seed 7] [--threads N] [--only a,b]` — the R1 / R2 controls of the trend filter over the stored rows of the base cell and the observed side of every regime variant (`obs.csv`, `draws-<cell>-<r1|r2>.f64`).
-//! `alpha-wick regimecheck --check e2|e3|e4|perfill --parts PARTS.tsv --cells CELLS.tsv [--regime DIR] [--picks a,b] --out DIR [--floor-q 25] [--draws 3] [--seed 7] [--threads N] [--base ctrl-live]` — the checks of the trend filter that run the walker (spec § 9 E2, E3, E4) and the per-fill table of § 7 (`src/wickwalk/regimechecks.rs`).
+//! `alpha-wick regimecheck --check e2|e3|e4|perfill|shift --parts PARTS.tsv --cells CELLS.tsv [--regime DIR] [--picks a,b] --out DIR [--floor-q 25] [--draws 3] [--seed 7] [--threads N] [--base ctrl-live]` — the checks of the trend filter that run the walker (spec § 9 E2, E3, E4) and the per-fill table of § 7 (`src/wickwalk/regimechecks.rs`); `--check shift --draws 500 --out NULLDIR` draws R4, the circular shift of the refused mask (amendment A1, PS-1425: `src/wickwalk/regimeshift.rs`).
+//! `alpha-wick regimer4 --parts PARTS.tsv --null DIR --out DIR` — the reading of every cell against R1, R2 and R4 (`r4.csv`, `r4-by-part.csv`: `src/wickwalk/regimer4.rs`).
 //! `alpha-wick regimelabels --parts PARTS.tsv --null DIR --out DIR` — the labels of the trend filter cells by the registered rule (`labels.csv`, `by-part.csv`, `chance.csv`, `split.csv`, `r3.csv`, `labels.md`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
@@ -48,7 +49,7 @@ use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
 use alpha::wickwalk::sizelabels::{self, LabelArgs};
 use alpha::wickwalk::sizenull::{self, SizeParams};
 use alpha::wickwalk::tables::tables;
-use alpha::wickwalk::{regimechecks, regimelabels, regimenull};
+use alpha::wickwalk::{regimechecks, regimelabels, regimenull, regimer4, regimeshift};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -313,7 +314,7 @@ enum Cmd {
     },
     /// the trend filter checks that run the walker (E2, E3, E4) and the per-fill table
     Regimecheck {
-        /// e2 | e3 | e4 | perfill
+        /// e2 | e3 | e4 | perfill | shift
         #[arg(long)]
         check: String,
         /// `label <TAB> fills <TAB> cache` per line (the base fills of the parts)
@@ -342,6 +343,17 @@ enum Cmd {
         threads: usize,
         #[arg(long, default_value = "ctrl-live")]
         base: String,
+    },
+    /// the reading of every trend filter cell against R1, R2 and the circular shift R4 (amendment A1, PS-1425)
+    Regimer4 {
+        /// the parts file of `regimenull`
+        #[arg(long)]
+        parts: PathBuf,
+        /// the `regimenull` output directory, with the `draws-<cell>-r4.f64` files of `regimecheck --check shift`
+        #[arg(long)]
+        null: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// the labels of the trend filter cells by the registered rule (best-of-94, by-chance count, selection split, R3 reading)
     Regimelabels {
@@ -1139,10 +1151,12 @@ fn main() -> Result<()> {
                 "e3" => regimechecks::run_e3(&o).map(|_| ()),
                 "e4" => regimechecks::run_e4(&o).map(|_| ()),
                 "perfill" => regimechecks::run_perfill(&o),
-                _ => anyhow::bail!("--check: e2 | e3 | e4 | perfill, got {check:?}"),
+                "shift" => regimeshift::run_shift(&o),
+                _ => anyhow::bail!("--check: e2 | e3 | e4 | perfill | shift, got {check:?}"),
             }
         }
         Cmd::Regimelabels { parts, null, out } => regimelabels::run(&parts, &null, &out),
+        Cmd::Regimer4 { parts, null, out } => regimer4::run(&parts, &null, &out),
         Cmd::Blocknull {
             runs,
             cells,

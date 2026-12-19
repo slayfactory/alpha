@@ -64,6 +64,8 @@ pub mod reading;
 pub mod regimechecks;
 pub mod regimelabels;
 pub mod regimenull;
+pub mod regimer4;
+pub mod regimeshift;
 pub mod run;
 pub mod selnull;
 pub mod sizeinputs;
@@ -84,6 +86,8 @@ mod position_tests;
 mod regimechecks_tests;
 #[cfg(test)]
 mod regimenull_tests;
+#[cfg(test)]
+mod regimer4_tests;
 #[cfg(test)]
 mod sizelabels_tests;
 #[cfg(test)]

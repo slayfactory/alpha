@@ -7,6 +7,7 @@ use super::regimechecks::{
     m_without_empty, natf_floor, natf_keep, run_e2, run_e3, run_e4, run_perfill, split_fills, Opts,
     PartIn,
 };
+use super::regimeshift::run_shift;
 use super::run::{walk, Causal, CoinOpts};
 use super::tests::sel_fixture;
 use std::fs;
@@ -327,4 +328,45 @@ fn perfill_splits_the_stored_rows_of_every_coin_by_the_cells_verdict() {
     let g: Vec<String> = line("UAIUSDT").split(',').map(String::from).collect();
     assert_eq!((g[4].as_str(), g[7].as_str()), ("0", "2"));
     assert_eq!(csv.lines().count(), 4, "{csv}");
+}
+
+#[test]
+fn shift_draws_keep_the_cells_refused_count_in_every_draw_and_the_other_coins_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut o, _) = fixture(dir.path(), &NATF);
+    write_gate(dir.path());
+    let ft = split_fills(&fs::read_to_string(&o.parts[0].fills).unwrap()).unwrap();
+    fs::write(
+        dir.path().join("regime/P/fills-cx.tsv"),
+        ft.join(&[false, true, true, true, true]),
+    )
+    .unwrap();
+    o.draws = 6;
+    run_shift(&o).unwrap();
+    let b = fs::read(o.out.join("P/draws-cx-r4.f64")).unwrap();
+    let v: Vec<f64> = b
+        .chunks_exact(8)
+        .map(|c| f64::from_le_bytes(<[u8; 8]>::try_from(c).unwrap()))
+        .collect();
+    // one row per draw: refused, dd_p, delta of the 3 coins
+    assert_eq!(v.len(), 6 * 5, "{v:?}");
+    for row in v.chunks_exact(5) {
+        assert_eq!(row[0], 1.0, "{row:?}");
+        assert_eq!((row[3], row[4]), (0.0, 0.0), "{row:?}");
+    }
+}
+
+#[test]
+fn shift_stops_when_the_masks_refused_count_differs_from_the_gate() {
+    let dir = tempfile::tempdir().unwrap();
+    let (o, _) = fixture(dir.path(), &NATF);
+    write_gate(dir.path()); // the gate says one refused fill of coin 1
+    let ft = split_fills(&fs::read_to_string(&o.parts[0].fills).unwrap()).unwrap();
+    fs::write(
+        dir.path().join("regime/P/fills-cx.tsv"),
+        ft.join(&[true; 5]),
+    )
+    .unwrap();
+    let e = run_shift(&o).unwrap_err();
+    assert!(format!("{e:#}").contains("gate-cx.csv says 1"), "{e:#}");
 }

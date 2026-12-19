@@ -134,7 +134,7 @@ pub fn first_f64_diff(a: &[u8], b: &[u8], cols: usize) -> Option<(usize, usize)>
     Some((k / cols, k % cols))
 }
 
-fn read_text(path: &Path) -> Result<FillsText> {
+pub(super) fn read_text(path: &Path) -> Result<FillsText> {
     split_fills(&fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?)
 }
 

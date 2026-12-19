@@ -27,7 +27,7 @@ pub const PERM_SEED: u64 = 0x7E57_0094;
 /// Parts of a month that must agree (6 of 8).
 pub const NEED: usize = 6;
 /// A coin rises / falls by at least this many percentage points of its capital in a part.
-const PP: f64 = 1.0;
+pub(super) const PP: f64 = 1.0;
 
 /// The tier of a cell in a month (§ 8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,7 +86,7 @@ pub fn sign_p(r: usize, f: usize) -> f64 {
     (2.0 * sum / 2f64.powf(f64_from_usize(n))).min(1.0)
 }
 
-fn at(v: &[f64], i: usize) -> f64 {
+pub(super) fn at(v: &[f64], i: usize) -> f64 {
     v.get(i).copied().unwrap_or(f64::NAN)
 }
 
@@ -246,13 +246,13 @@ pub fn best_of_bar(z: &[&[f64]], tag: u64) -> f64 {
     percentile_sorted(&mx, 95.0)
 }
 
-fn pct(v: &[f64], p: f64) -> f64 {
+pub(super) fn pct(v: &[f64], p: f64) -> f64 {
     let mut s: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
     s.sort_by(f64::total_cmp);
     percentile_sorted(&s, p)
 }
 
-fn fmax(a: f64, b: f64) -> f64 {
+pub(super) fn fmax(a: f64, b: f64) -> f64 {
     match (a.is_nan(), b.is_nan()) {
         (true, true) => f64::NAN,
         (true, false) => b,
@@ -261,7 +261,7 @@ fn fmax(a: f64, b: f64) -> f64 {
     }
 }
 
-fn fmin(a: f64, b: f64) -> f64 {
+pub(super) fn fmin(a: f64, b: f64) -> f64 {
     match (a.is_nan(), b.is_nan()) {
         (true, true) => f64::NAN,
         (true, false) => b,
@@ -270,7 +270,7 @@ fn fmin(a: f64, b: f64) -> f64 {
     }
 }
 
-fn mean_sd(v: &[f64]) -> (f64, f64) {
+pub(super) fn mean_sd(v: &[f64]) -> (f64, f64) {
     let x: Vec<f64> = v.iter().copied().filter(|a| a.is_finite()).collect();
     if x.len() < 2 {
         return (f64::NAN, f64::NAN);
@@ -285,23 +285,23 @@ fn mean_sd(v: &[f64]) -> (f64, f64) {
 
 // ---------------------------------------------------------------------------------------------------------------- the files
 
-struct VarObs {
-    nref: Vec<usize>,
-    net: Vec<f64>,
-    dd: Vec<f64>,
+pub(super) struct VarObs {
+    pub(super) nref: Vec<usize>,
+    pub(super) net: Vec<f64>,
+    pub(super) dd: Vec<f64>,
 }
 
-struct PartIn {
-    label: String,
-    mi: usize,
-    syms: Vec<String>,
-    cap: Vec<f64>,
-    uai: Vec<bool>,
-    base: VarObs,
-    vars: HashMap<String, VarObs>,
+pub(super) struct PartIn {
+    pub(super) label: String,
+    pub(super) mi: usize,
+    pub(super) syms: Vec<String>,
+    pub(super) cap: Vec<f64>,
+    pub(super) uai: Vec<bool>,
+    pub(super) base: VarObs,
+    pub(super) vars: HashMap<String, VarObs>,
 }
 
-fn worst_dd(v: &VarObs, p: &PartIn) -> f64 {
+pub(super) fn worst_dd(v: &VarObs, p: &PartIn) -> f64 {
     let mut w = 0.0f64;
     for (i, d) in v.dd.iter().enumerate() {
         let cap = at(&p.cap, i);
@@ -312,7 +312,7 @@ fn worst_dd(v: &VarObs, p: &PartIn) -> f64 {
     w
 }
 
-fn read_part(null: &Path, label: &str) -> Result<PartIn> {
+pub(super) fn read_part(null: &Path, label: &str) -> Result<PartIn> {
     let dir = null.join(label);
     let syms: Vec<String> = fs::read_to_string(dir.join("syms.txt"))
         .with_context(|| format!("read {}/syms.txt", dir.display()))?
@@ -373,7 +373,12 @@ fn read_part(null: &Path, label: &str) -> Result<PartIn> {
 }
 
 /// The draws of a (part, cell, control): one row per draw `refused, dd_p, delta $ per coin`.
-fn read_draws(null: &Path, p: &PartIn, cell: &str, tag: &str) -> Result<Option<Vec<Vec<f64>>>> {
+pub(super) fn read_draws(
+    null: &Path,
+    p: &PartIn,
+    cell: &str,
+    tag: &str,
+) -> Result<Option<Vec<Vec<f64>>>> {
     let f = null.join(&p.label).join(format!("draws-{cell}-{tag}.f64"));
     if !f.exists() {
         return Ok(None);
@@ -855,7 +860,7 @@ fn pooled(c: &CellRes, month: usize) -> f64 {
     }
 }
 
-fn f6(x: f64) -> String {
+pub(super) fn f6(x: f64) -> String {
     if x.is_finite() {
         format!("{x:.6}")
     } else {
