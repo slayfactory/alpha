@@ -74,6 +74,7 @@ mod coin_tests;
 mod percoin_tests;
 #[cfg(test)]
 mod percoinrun_tests;
+#[cfg(test)]
 mod position_tests;
 #[cfg(test)]
 mod sizelabels_tests;

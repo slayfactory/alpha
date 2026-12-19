@@ -149,7 +149,8 @@ enum PartFail {
 }
 
 fn part_fail(r: &Rec) -> PartFail {
-    if !(gain_pp(r) >= 1.0) {
+    let g = gain_pp(r);
+    if g.is_nan() || g < 1.0 {
         PartFail::Gain
     } else if !money_ok(r) {
         PartFail::Money

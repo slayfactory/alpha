@@ -1,0 +1,111 @@
+sym,fitted,median_fit_fills,eligible_options,best_option,k,parts,share,gain_lt_1pp,money_fail,lofo_fail,limiting,reason
+1000000BOBUSDT,false,10.5,11,N1,4,10,0.250,2,1,3,-,rule (i): median fit fills below the bar
+1000RATSUSDT,true,22.5,9,C3,0,16,0.000,6,2,8,LOFO,best share 0.000 below 5/8: gain<1pp in 6, money in 2, LOFO in 8 of 16 parts
+4USDT,false,2.0,1,N1,0,12,0.000,12,0,0,-,rule (i): median fit fills below the bar
+ACEUSDT,true,65.5,5,L2,0,24,0.000,23,0,1,gain<1pp,best share 0.000 below 5/8: gain<1pp in 23, money in 0, LOFO in 1 of 24 parts
+ACTUSDT,false,0.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+AGTUSDT,false,13.5,7,C3,6,6,0.750,0,0,0,-,rule (i): median fit fills below the bar
+AINUSDT,true,55.0,7,L2,1,12,0.062,11,0,0,gain<1pp,best share 0.062 below 5/8: gain<1pp in 11, money in 0, LOFO in 0 of 12 parts
+AIOTUSDT,false,7.5,1,N1,0,16,0.000,12,4,0,-,rule (i): median fit fills below the bar
+AIOUSDT,false,8.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+AKEUSDT,true,290.5,17,C6,11,24,0.458,5,6,2,money,best share 0.458 below 5/8: gain<1pp in 5, money in 6, LOFO in 2 of 24 parts
+ALCHUSDT,false,3.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+ALLOUSDT,true,18.5,5,L2,0,8,0.000,6,0,2,gain<1pp,best share 0.000 below 5/8: gain<1pp in 6, money in 0, LOFO in 2 of 8 parts
+APRUSDT,true,39.5,15,C3,4,22,0.167,9,9,0,gain<1pp,best share 0.167 below 5/8: gain<1pp in 9, money in 9, LOFO in 0 of 22 parts
+ARPAUSDT,true,18.0,3,N1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+B2USDT,false,13.5,1,N1,2,8,0.250,0,0,6,-,rule (i): median fit fills below the bar
+BANKUSDT,true,32.5,1,N1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+BARDUSDT,false,4.0,1,N1,0,11,0.000,11,0,0,-,rule (i): median fit fills below the bar
+BASUSDT,false,1.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+BEATUSDT,false,7.0,2,N1,0,12,0.000,12,0,0,-,rule (i): median fit fills below the bar
+BELUSDT,false,7.0,7,C3,0,8,0.000,4,4,0,-,rule (i): median fit fills below the bar
+BICOUSDT,false,4.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+BLESSUSDT,false,5.5,7,C1,0,2,0.000,2,0,0,-,rule (i): median fit fills below the bar
+BLUAIUSDT,true,81.0,11,B1,8,16,0.500,8,0,0,gain<1pp,best share 0.500 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 16 parts
+BROCCOLIF3BUSDT,true,21.5,3,D1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+BRUSDT,true,65.5,9,C4,1,24,0.042,20,3,0,gain<1pp,best share 0.042 below 5/8: gain<1pp in 20, money in 3, LOFO in 0 of 24 parts
+BTRUSDT,true,178.5,17,L1,4,24,0.167,20,0,0,gain<1pp,best share 0.167 below 5/8: gain<1pp in 20, money in 0, LOFO in 0 of 24 parts
+BULLAUSDT,true,101.0,14,C1,10,24,0.417,6,4,4,gain<1pp,best share 0.417 below 5/8: gain<1pp in 6, money in 4, LOFO in 4 of 24 parts
+BUSDT,true,48.5,4,N1,0,16,0.000,14,0,2,gain<1pp,best share 0.000 below 5/8: gain<1pp in 14, money in 0, LOFO in 2 of 16 parts
+CLOUSDT,true,23.5,10,D2,8,16,0.500,8,0,0,gain<1pp,best share 0.500 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 16 parts
+COTIUSDT,false,6.5,2,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+CROSSUSDT,false,14.0,5,L1,0,16,0.000,16,0,0,-,rule (i): median fit fills below the bar
+CTSIUSDT,false,0.5,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+CUSDT,false,12.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+CYBERUSDT,false,5.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+DEXEUSDT,false,14.5,11,N1,3,8,0.375,2,0,3,-,rule (i): median fit fills below the bar
+DODOXUSDT,true,46.0,4,L1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+EPICUSDT,true,33.5,3,L1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+ERAUSDT,false,4.0,5,N1,4,15,0.250,8,0,3,-,rule (i): median fit fills below the bar
+ESPORTSUSDT,true,54.0,2,L2,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+EVAAUSDT,false,3.0,1,N1,0,12,0.000,12,0,0,-,rule (i): median fit fills below the bar
+FFUSDT,true,69.0,8,N1,0,16,0.000,14,0,2,gain<1pp,best share 0.000 below 5/8: gain<1pp in 14, money in 0, LOFO in 2 of 16 parts
+FHEUSDT,false,2.0,1,N1,0,11,0.000,11,0,0,-,rule (i): median fit fills below the bar
+FLOCKUSDT,true,187.0,14,L2,2,16,0.125,10,4,0,gain<1pp,best share 0.125 below 5/8: gain<1pp in 10, money in 4, LOFO in 0 of 16 parts
+FOLKSUSDT,false,10.5,3,N1,0,16,0.000,16,0,0,-,rule (i): median fit fills below the bar
+FORMUSDT,false,8.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+FUSDT,true,18.5,7,L2,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+GRIFFAINUSDT,true,26.0,5,N1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+GTCUSDT,false,8.0,2,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+GUSDT,false,3.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+HANAUSDT,false,7.5,1,N1,0,16,0.000,14,2,0,-,rule (i): median fit fills below the bar
+HEMIUSDT,true,81.0,8,L2,0,16,0.000,12,0,4,gain<1pp,best share 0.000 below 5/8: gain<1pp in 12, money in 0, LOFO in 4 of 16 parts
+HUSDT,false,2.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+ICNTUSDT,false,7.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+IDOLUSDT,true,209.5,16,C2,0,8,0.000,4,4,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 4, money in 4, LOFO in 0 of 8 parts
+IOTXUSDT,false,0.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+JCTUSDT,false,2.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+KERNELUSDT,true,34.0,3,N1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+KOMAUSDT,true,18.5,3,N1,2,22,0.083,14,2,4,gain<1pp,best share 0.083 below 5/8: gain<1pp in 14, money in 2, LOFO in 4 of 22 parts
+LABUSDT,false,11.5,1,N1,4,16,0.250,10,0,2,-,rule (i): median fit fills below the bar
+LUMIAUSDT,true,27.0,5,D2,2,8,0.250,4,2,0,gain<1pp,best share 0.250 below 5/8: gain<1pp in 4, money in 2, LOFO in 0 of 8 parts
+LYNUSDT,true,36.5,5,N1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+MMTUSDT,false,1.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+MOVRUSDT,true,127.5,5,L2,0,8,0.000,6,2,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 6, money in 2, LOFO in 0 of 8 parts
+MUSDT,false,8.0,7,C3,0,18,0.000,6,6,6,-,rule (i): median fit fills below the bar
+MYXUSDT,false,4.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+NAORISUSDT,false,0.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+NILUSDT,false,3.5,1,N1,0,6,0.000,6,0,0,-,rule (i): median fit fills below the bar
+ONEUSDT,true,32.0,8,C3,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+ONGUSDT,true,35.0,1,N1,0,8,0.000,8,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 8, money in 0, LOFO in 0 of 8 parts
+ONTUSDT,false,11.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+ONUSDT,true,37.5,5,B1,0,16,0.000,16,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 16, money in 0, LOFO in 0 of 16 parts
+PIXELUSDT,false,2.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+PLAYUSDT,false,5.0,7,C3,0,18,0.000,18,0,0,-,rule (i): median fit fills below the bar
+PORTALUSDT,false,3.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+POWERUSDT,true,32.5,14,C3,14,16,0.875,0,0,2,-,pick
+PROMPTUSDT,false,14.5,2,L2,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+PROMUSDT,true,18.0,1,N1,0,16,0.000,16,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 16, money in 0, LOFO in 0 of 16 parts
+PTBUSDT,false,7.5,13,C3,8,8,1.000,0,0,0,-,rule (i): median fit fills below the bar
+PUMPBTCUSDT,false,9.0,4,B1,2,8,0.250,6,0,0,-,rule (i): median fit fills below the bar
+QUSDT,true,121.5,17,C3,6,8,0.750,0,2,0,-,pick
+RIFUSDT,false,3.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+SAGAUSDT,true,136.5,11,N1,5,8,0.625,2,0,1,-,pick
+SCRTUSDT,false,2.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+SCRUSDT,false,2.0,1,N1,0,7,0.000,7,0,0,-,rule (i): median fit fills below the bar
+SIRENUSDT,false,1.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+SKYAIUSDT,false,5.0,1,N1,0,14,0.000,14,0,0,-,rule (i): median fit fills below the bar
+SOLVUSDT,true,20.0,9,N1,0,16,0.000,16,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 16, money in 0, LOFO in 0 of 16 parts
+SOPHUSDT,false,3.5,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+STORJUSDT,false,8.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+SYNUSDT,false,10.0,4,N1,0,16,0.000,14,2,0,-,rule (i): median fit fills below the bar
+TACUSDT,false,5.0,1,N1,6,8,0.750,0,0,2,-,rule (i): median fit fills below the bar
+TAKEUSDT,false,7.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+TAUSDT,true,15.0,9,C3,0,16,0.000,12,2,2,gain<1pp,best share 0.000 below 5/8: gain<1pp in 12, money in 2, LOFO in 2 of 16 parts
+TLMUSDT,false,0.5,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+TOWNSUSDT,false,3.5,1,N1,0,18,0.000,18,0,0,-,rule (i): median fit fills below the bar
+TRADOORUSDT,false,9.5,1,N1,0,16,0.000,16,0,0,-,rule (i): median fit fills below the bar
+TSTUSDT,false,2.0,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
+TUTUSDT,true,76.0,10,N1,3,16,0.188,6,5,2,gain<1pp,best share 0.188 below 5/8: gain<1pp in 6, money in 5, LOFO in 2 of 16 parts
+UAIUSDT,true,47.5,11,N1,3,24,0.125,14,4,3,gain<1pp,best share 0.125 below 5/8: gain<1pp in 14, money in 4, LOFO in 3 of 24 parts
+UBUSDT,true,61.0,15,C3,7,8,0.875,0,1,0,-,pick
+USELESSUSDT,false,12.0,12,N1,2,16,0.125,9,0,5,-,rule (i): median fit fills below the bar
+VANRYUSDT,false,5.5,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+VELVETUSDT,true,41.5,13,N1,7,24,0.292,15,0,2,gain<1pp,best share 0.292 below 5/8: gain<1pp in 15, money in 0, LOFO in 2 of 24 parts
+VICUSDT,true,54.5,7,L2,0,8,0.000,5,3,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 5, money in 3, LOFO in 0 of 8 parts
+VTHOUSDT,true,114.5,13,C3,3,8,0.375,4,0,1,gain<1pp,best share 0.375 below 5/8: gain<1pp in 4, money in 0, LOFO in 1 of 8 parts
+XANUSDT,false,5.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+XNYUSDT,false,2.0,1,N1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+XPINUSDT,true,15.0,1,N1,0,16,0.000,16,0,0,gain<1pp,best share 0.000 below 5/8: gain<1pp in 16, money in 0, LOFO in 0 of 16 parts
+ZILUSDT,false,5.5,3,L1,0,8,0.000,8,0,0,-,rule (i): median fit fills below the bar
+币安人生USDT,false,2.5,0,-,0,0,0.000,0,0,0,-,rule (i): median fit fills below the bar
