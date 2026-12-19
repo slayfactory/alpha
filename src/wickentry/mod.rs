@@ -24,6 +24,7 @@ pub mod grid;
 pub mod gridrun;
 pub mod io;
 pub mod marks;
+pub mod msgs;
 pub mod rank;
 pub mod run;
 pub mod scan;

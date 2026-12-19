@@ -1,0 +1,18 @@
+EQ A fills-r3-ph0.tsv
+EQ A fills-r3-ph250.tsv
+EQ A fills-r3-ph500.tsv
+EQ A fills-r3-ph750.tsv
+EQ A fills-r2-ph0.tsv
+EQ A fills-r2-ph250.tsv
+EQ A fills-r2-ph500.tsv
+EQ A fills-r2-ph750.tsv
+WALKEQ A r3-ph0 141336 bytes
+EQ B fills-r3-ph0.tsv
+EQ B fills-r3-ph250.tsv
+EQ B fills-r3-ph500.tsv
+EQ B fills-r3-ph750.tsv
+EQ B fills-r2-ph0.tsv
+EQ B fills-r2-ph250.tsv
+EQ B fills-r2-ph500.tsv
+EQ B fills-r2-ph750.tsv
+WALKEQ B r3-ph0 115232 bytes

@@ -10,7 +10,7 @@
 //! Also counted: the fills that touch an open fill of the OPPOSITE side of the coin (what a net position would reduce), the fills per episode, the arrival-taker legs and the end-of-tape legs.
 //! Rows file: 13 columns (`agg.rs`); the fills file joins by (coin, D, src, ie).
 
-use super::agg::{read_f64, ROW_COLS};
+use super::agg::{read_f64_rows, ROW_COLS};
 use super::io::read_fills;
 use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
 use anyhow::{anyhow, Context, Result};
@@ -62,6 +62,21 @@ pub struct Audit {
     pub listing: Vec<String>,
 }
 
+/// One side of a coin: the open episode's fills and the latest exit among them.
+struct Side<'a> {
+    open: Vec<&'a AFill>,
+    end: i64,
+}
+
+impl Side<'_> {
+    fn new() -> Self {
+        Self {
+            open: Vec::new(),
+            end: i64::MIN,
+        }
+    }
+}
+
 /// Group the fills of each coin into same-side episodes and classify them.
 pub fn audit(fills: &[AFill]) -> Audit {
     let mut a = Audit {
@@ -74,28 +89,31 @@ pub fn audit(fills: &[AFill]) -> Audit {
     }
     for (coin, mut v) in by_coin {
         v.sort_by_key(|f| (f.t_in, f.ie));
-        // per side (0 long, 1 short): the open episode's fills and the latest exit among them
-        let mut open: [Vec<&AFill>; 2] = [Vec::new(), Vec::new()];
-        let mut end: [i64; 2] = [i64::MIN, i64::MIN];
+        // per side (long, short): the open episode's fills and the latest exit among them
+        let (mut long, mut short) = (Side::new(), Side::new());
         let mut done: Vec<Vec<&AFill>> = Vec::new();
         for f in v {
-            let s = usize::from(f.sd < 0.0);
-            if end[1 - s] > f.t_in {
+            let (me, other) = if f.sd < 0.0 {
+                (&mut short, &long)
+            } else {
+                (&mut long, &short)
+            };
+            if other.end > f.t_in {
                 a.opposite_touch += 1;
             }
-            if open[s].is_empty() || f.t_in >= end[s] {
-                if !open[s].is_empty() {
-                    done.push(std::mem::take(&mut open[s]));
+            if me.open.is_empty() || f.t_in >= me.end {
+                if !me.open.is_empty() {
+                    done.push(std::mem::take(&mut me.open));
                 }
-                end[s] = f.t_out;
+                me.end = f.t_out;
             } else {
-                end[s] = end[s].max(f.t_out);
+                me.end = me.end.max(f.t_out);
             }
-            open[s].push(f);
+            me.open.push(f);
         }
-        for s in 0..2 {
-            if !open[s].is_empty() {
-                done.push(std::mem::take(&mut open[s]));
+        for side in [&mut long, &mut short] {
+            if !side.open.is_empty() {
+                done.push(std::mem::take(&mut side.open));
             }
         }
         for ep in done {
@@ -181,7 +199,7 @@ pub fn read_cell_fills(fills: &Path, walk_dir: &Path, cell: &str) -> Result<Vec<
         .iter()
         .position(|n| n == cell)
         .with_context(|| format!("cell {cell:?} is not in {}", walk_dir.display()))?;
-    let rows = read_f64(&walk_dir.join("rows.f64"), ROW_COLS)?;
+    let rows = read_f64_rows::<ROW_COLS>(&walk_dir.join("rows.f64"))?;
     let key = |c: u32, d: i64, s: i64, ie: i64| (c, d, s, ie);
     let mut by_key: HashMap<(u32, i64, i64, i64), usize> = HashMap::with_capacity(ff.rows.len());
     for (i, r) in ff.rows.iter().enumerate() {

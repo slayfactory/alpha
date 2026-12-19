@@ -7,7 +7,7 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::run::{default_root, parse_base, run, Month};
+use alpha::wickentry::run::{default_root, parse_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -39,6 +39,9 @@ enum Cmd {
         /// the grid phases in ms
         #[arg(long, value_delimiter = ',', default_values_t = [0i64, 250, 500, 750])]
         phases: Vec<i64>,
+        /// the order delays in ms, one pass for all (the stored one is 4; the others get `-L<ms>` in the file tags and `lat=` in the `#meta` line); every part also writes `cross-<tag>.tsv`
+        #[arg(long, value_delimiter = ',', default_values_t = [4i64])]
+        lat: Vec<i64>,
         #[arg(long, default_value_t = 3)]
         threads: usize,
         /// only these coins (comma list)
@@ -101,6 +104,7 @@ fn main() -> Result<()> {
             root,
             bases,
             phases,
+            lat,
             threads,
             only,
             caps,
@@ -111,12 +115,13 @@ fn main() -> Result<()> {
                 .iter()
                 .map(|b| parse_base(b))
                 .collect::<Result<Vec<_>>>()?;
-            run(
+            run_lats(
                 &ctx,
                 &out,
                 &root.unwrap_or_else(default_root),
                 &bs,
                 &phases,
+                &lat,
                 threads,
                 &only,
                 caps.as_deref(),

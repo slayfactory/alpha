@@ -175,6 +175,8 @@ pub struct FillRow {
     pub f: super::engine::Fill,
     pub natf: f64,
     pub cap: f64,
+    /// the order met a print already through its level at arrival (prereg latency-msgs § 1, CROSSING): written to `cross-<tag>.tsv`, not to the fills file
+    pub cross: bool,
 }
 
 /// One window row of the status file.
@@ -203,6 +205,8 @@ pub struct Meta<'a> {
     pub off: i64,
     pub lad: &'a [f64],
     pub base: &'a str,
+    /// the order delay of the pass, ms; the meta line names it only when it is not the stored 4 ms (`lat=`), so the stored files stay byte for byte
+    pub lat: i64,
 }
 
 pub fn write_fills(path: &Path, meta: &Meta, rows: &[FillRow]) -> Result<()> {
@@ -210,9 +214,14 @@ pub fn write_fills(path: &Path, meta: &Meta, rows: &[FillRow]) -> Result<()> {
         fs::File::create(path).with_context(|| format!("create {}", path.display()))?,
     );
     let lad: Vec<String> = meta.lad.iter().map(|x| ff(*x)).collect();
+    let lat = if meta.lat == super::run::LAT {
+        String::new()
+    } else {
+        format!(" lat={}", meta.lat)
+    };
     writeln!(
         w,
-        "#meta phase={} ms0={} ms1={} off={} lad={} base={} rows={}",
+        "#meta phase={} ms0={} ms1={} off={} lad={} base={} rows={}{lat}",
         meta.phase,
         meta.ms0,
         meta.ms1,
@@ -251,6 +260,25 @@ pub fn write_fills(path: &Path, meta: &Meta, rows: &[FillRow]) -> Result<()> {
             ff(f.mae),
         ];
         writeln!(w, "{}", cols.join("\t"))?;
+    }
+    w.flush()?;
+    Ok(())
+}
+
+/// `cross-<tag>.tsv`: the fills (coin, D, src, sd, rung, ie) whose order met a print already through the level.
+pub fn write_cross(path: &Path, rows: &[FillRow]) -> Result<()> {
+    let mut w = std::io::BufWriter::new(
+        fs::File::create(path).with_context(|| format!("create {}", path.display()))?,
+    );
+    writeln!(w, "coin\tD\tsrc\tsd\trung\tie")?;
+    for r in rows.iter().filter(|r| r.cross) {
+        let f = &r.f;
+        let sd = if f.sd > 0.0 { 1 } else { -1 };
+        writeln!(
+            w,
+            "{}\t{}\t{}\t{sd}\t{}\t{}",
+            r.coin, r.d, r.src, f.rung, f.ie
+        )?;
     }
     w.flush()?;
     Ok(())

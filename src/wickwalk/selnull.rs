@@ -248,6 +248,7 @@ pub(super) fn thinned<'a>(work: &CoinWork<'a>, refused: &[(usize, usize)]) -> Ve
                 .collect(),
             nrung: pr.nrung,
             knat: pr.knat,
+            lat: pr.lat,
         });
     }
     out
