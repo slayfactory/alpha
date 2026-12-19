@@ -1,0 +1,22 @@
+EQ A fills-r3-ph0.tsv 1361 lines
+EQ A fills-r3-ph250.tsv 1442 lines
+EQ A fills-r3-ph500.tsv 1452 lines
+EQ A fills-r3-ph750.tsv 1431 lines
+EQ A fills-r2-ph0.tsv 1528 lines
+EQ A fills-r2-ph250.tsv 1597 lines
+EQ A fills-r2-ph500.tsv 1614 lines
+EQ A fills-r2-ph750.tsv 1578 lines
+UNWANTED A entry_second_unwanted_total=0
+EQ B fills-r3-ph0.tsv 1110 lines
+EQ B fills-r3-ph250.tsv 1190 lines
+EQ B fills-r3-ph500.tsv 1135 lines
+EQ B fills-r3-ph750.tsv 1180 lines
+EQ B fills-r2-ph0.tsv 1244 lines
+EQ B fills-r2-ph250.tsv 1306 lines
+EQ B fills-r2-ph500.tsv 1266 lines
+EQ B fills-r2-ph750.tsv 1309 lines
+UNWANTED B entry_second_unwanted_total=0
+WALL msgsA threads=8 rc=0 120.4 s
+WALL msgsB threads=8 rc=0 46.0 s
+WALL msgsB threads=8 rc=0 1640.2 s
+WALL msgsA threads=8 rc=0 42.8 s

@@ -15,9 +15,11 @@ Branch `t3/ab3231f6` (worktree `.t3/worktrees/alpha/t3-ab3231f6-d89351fa076d4919
 * Was running: `vps-check.sh . test wickentry` then `test wickwalk` on srv (first attempt failed to compile: fixed io.rs CRLF edits and the `selnull.rs` Prep literal; second attempt: compiled; `wickentry` 42 passed, 1 failed = my new test's expectation for lat 3 (fixed in 3c8aa6c92, not re-run); `wickwalk` test result not seen). Gate before any H1 reading: lat 4 entries equal stored 16/16, one re-walk equals stored ctrl-live rows, blind check in `latency` (no stop).
 * Pitfall: many files are CRLF in the working tree; multi-line python replaces must use a CRLF-aware helper (`scratchpad/py/rw.py` idea: read, normalize `\r\n`, replace, restore). `chron.py` on Windows: `PYTHONUTF8=1 python -X utf8`.
 
+## Resume 19.12.2026 (second executor)
+* Tests green (wickentry 43, wickwalk 77, clippy rc 0). Built: `alpha-wick` md5 8198a4cb58214e8bb5c385fc36f15b24, `alpha-wickentry` md5 2154d4b1…. Account split withdrawn by the owner: no code, no section.
+* H2 re-run done (B then A, gate 16 of 16, unwanted 0, outputs in `data/h2/`, tables `data/h2/h2-tables.md`): ca OVER, cb OVER, d4/b1/rwb NOT-COUNTED. README H2 part written from `README.template.md` by `tools/p42/tk1125/latency_readme_build.py`.
+* H1 chain on srv: unit `tk1125-lath1` (`/data/tk1125/latency-msgs/h1chain.sh`: entriesA, entriesB, gate, walkA, walkB, latencyA, latencyB; stops on a gate DIFF). Outputs `/data/tk1125/latency-msgs/h1/{A,B}/tables`.
+
 ## Next
-1. Read the test results (`vps-check` logs); fix compile / clippy (`vps-check.sh . clippy`), `cargo fmt --check`.
-2. Build (`BIN_NAME=alpha-wick bash tools/p42/build-srv.sh /data/tk1125/latency-msgs/bin/alpha-wick build`, and `alpha-wickentry` the same way with `BIN_NAME=alpha-wickentry`), record md5.
-3. Re-run H2 (msgsA, msgsB, gate), read `reading.csv`, `account.csv`, top-5 shares from `coins.csv`.
-4. H1: `cells`, `entriesA`, `entriesB`, `gate`, `walkA`, `walkB`, `latencyA`, `latencyB`; read by prereg § 11 (LAT-COUNT, no per-coin ladder).
-5. README `kb/task/TK-1125/latency-msgs/README.md` (per-coin tables in %, $ last; deviations: stored A reference = out7; overlapping-window summing; R0 gate at fill; cancel read from absence; New Order and support pages unread; UFR / GCR thresholds unconfirmed; d4/b1/rwb NOT-COUNTED), Chronicle result entry (`chron.py add --kind result --task TK-1125 ... --link PS-1422`), gates `python tools/kb.py check`, `python tools/chron.py check`; commit only own files; no push to master.
+1. Read `h1-gate.txt` (16 EQ, 2 WALKEQ), then the `latency` tables of both months; fill README § H1 (LAT-COUNT, per-coin in % of capital, $ last).
+2. Chronicle result entry (`chron.py add --kind result --task TK-1125 --link PS-1422`), `kb.py check`, `chron.py check` on srv, card section, commit, push.
