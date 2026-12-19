@@ -7,6 +7,9 @@ Read: `t3/tk1125-exit-target-coin-audit` @ f28c58c74 (code 439dba1f5), `git diff
 Scope vs owner words: T1 answers «а почему достижение тейков ниже входа любого? а тейк тут достижение калмана чтоли?». T2 and T3 answer «за пару минут» and «отрыв от калмана» by arithmetic: no cell clears its bar and no sign holds in both months. That is a count on one part (r0-ph0), not a closure. «вот тебе тейки на тесты» is read as the four tests. Any concrete take levels in his message are still for the coordinator to check (SPEC § 6). «ты сразу титруешь варианты?»: yes, three margins of T1 in one run, and nothing else is walked.
 Speed first: T2, T3, «rest of the window» and T4 are now arithmetic on stored rows, so only T1 is a walker cell. The raw-tape loader is not needed before the run (§ 2). It would be a new Rust reader. Only one result would make it worth writing: V0 or «not decided» with the open positions inside the bound of § 2.
 
+False positive: R1′ can make T1 look better than it is in three ways. Its per-coin pool of one gives a constant draw, which shrinks the variance of the null (C3b). Its window-end forced close books losses that T1 carries open (C3). And when a coin has no later window, the carry marks the position at its own entry, which hides its loss (C1). The size is not counted: the count is how many touched coins have a pool of one, and how many carried positions have `n_windows = 0`.
+False negative: a floor print inside a gap is invisible to the cache, so T1's money is biased down. The bound is not counted: it is Σ (floor `$` − open `$`) over the positions still open at the end, out of the 29 / 27 «never» positions at m = 0. That bound is the trigger for reading the raw tape (§ 2).
+
 ## 1. N1 and N2
 
 | item | state | line |
