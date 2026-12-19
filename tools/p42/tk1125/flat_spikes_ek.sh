@@ -33,9 +33,10 @@ rc=$?; echo "WALL ek rc=$rc $(w $s) s" | tee -a $RT
 cat $EK/logs/ek.out | tee -a $RT
 [ $rc -eq 0 ] || exit $rc
 CHK=$(cut -f1 $OUT/coins.txt | grep -v '^#' | tr '\n' ' ')
-mk_alt() { # name, k42 dir of the rebuilt coins or "", g42 dir of the rebuilt coins
+mk_alt() { # name, k42 dir of the rebuilt coins or "", g42 dir of the rebuilt coins (empty: the canary, the g42 of the first position coin is left out)
   d=$EK/alt-$1; rm -rf $d; mkdir -p $d
   for f in $K42/*; do ln -s $f $d/$(basename $f); done
+  [ -z "$3" ] && { rm $d/${POS%%,*}.g42; return; }
   for c in $CHK; do
     [ -n "$2" ] && ln -sf $2/$c.k42 $d/$c.k42
     ln -sf $3/$c.g42 $d/$c.g42
@@ -43,8 +44,9 @@ mk_alt() { # name, k42 dir of the rebuilt coins or "", g42 dir of the rebuilt co
 }
 mk_alt cont $OUT/store-cont $OUT/store-cont
 mk_alt base "" $OUT/store-base
+mk_alt canary "" ""
 rc_all=0
-for V in reg cont base; do
+for V in reg cont base canary; do
   D=$K42; [ $V != reg ] && D=$EK/alt-$V
   s=$(date +%s.%N)
   $BF regime --grid fs --part A-r3-ph0=$FA --k42 $D --g42 $D --month $MA --price-unknown-syms $SF --out $EK/gate-$V --threads 8 > $EK/logs/gate-$V.json 2> $EK/logs/gate-$V.err
@@ -52,9 +54,10 @@ for V in reg cont base; do
 done
 # determinism: the rerun on the stored files must equal the registered verdicts
 python3 -I $G flags $FA $REG $EK/gate-reg/A-r3-ph0 $OUT/flags-registered-vs-rerun.md | tail -3 | tee -a $RT
-for V in cont base; do
-  echo "== $V (rerun on the stored files vs rerun on the rebuilt coins) ==" | tee -a $RT
+for V in cont base canary; do
+  echo "== $V (rerun on the stored files vs rerun on the rebuilt coins; canary = no g42 for ${POS%%,*}, changes expected on its fills only) ==" | tee -a $RT
   python3 -I $G flags $FA $EK/gate-reg/A-r3-ph0 $EK/gate-$V/A-r3-ph0 $OUT/flags-$V.md | head -30 | tee -a $RT
 done
+echo "canary: changed rows of other coins than ${POS%%,*}: $(grep -E '^\| [a-z0-9-]+ \| [A-Z0-9]+USDT' $OUT/flags-canary.md | grep -vc "| ${POS%%,*} |")" | tee -a $RT
 echo "WALL total $(w $T0) s; rc_sum=$rc_all" | tee -a $RT
 exit $rc_all

@@ -141,6 +141,14 @@ fn the_counters_count_what_differs_and_nothing_else() {
     assert_eq!(acc.kn_diff, 1);
     assert_eq!(acc.sd_over, 1);
     assert_eq!(acc.price_diff, 1);
+    // the windows read by the cells: a change only in the 120-minute centre is outside the first five centres
+    let mut far = rec();
+    far.kc[6] += 1e-6;
+    let (mut near_acc, mut all_acc) = (Acc::default(), Acc::default());
+    near_acc.add_n(&a, &far, 5, 4);
+    all_acc.add(&a, &far);
+    assert_eq!((near_acc.kc_over, all_acc.kc_over), (0, 1));
+    assert_eq!((near_acc.kc_cmp, all_acc.kc_cmp), (5, 8));
     assert!(rec_bits_eq(&a, &a.clone()));
     assert!(!rec_bits_eq(&a, &b));
     // NaN equals NaN to the bit

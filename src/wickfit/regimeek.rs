@@ -177,9 +177,15 @@ pub struct Acc {
 }
 
 impl Acc {
+    /// all windows of the record
     pub fn add(&mut self, a: &GRec, b: &GRec) {
+        self.add_n(a, b, a.kc.len(), a.sd.len());
+    }
+
+    /// the first `nkc` centres (`kc[0]` = at the instant, `kc[j]` = `KWS[j - 1]` minutes back) and the first `nsd` windows of `KWS`: the FS cells read the windows up to 30 minutes (`nkc` 5, `nsd` 4)
+    pub fn add_n(&mut self, a: &GRec, b: &GRec, nkc: usize, nsd: usize) {
         self.recs += 1;
-        for (&x, &y) in a.kc.iter().zip(&b.kc) {
+        for (&x, &y) in a.kc.iter().zip(&b.kc).take(nkc) {
             match (x.is_finite(), y.is_finite()) {
                 (true, true) => {
                     self.kc_cmp += 1;
@@ -193,7 +199,7 @@ impl Acc {
                 _ => self.kc_one_sided += 1,
             }
         }
-        for ((&x, &y), (&n1, &n2)) in a.sd.iter().zip(&b.sd).zip(a.kn.iter().zip(&b.kn)) {
+        for ((&x, &y), (&n1, &n2)) in a.sd.iter().zip(&b.sd).zip(a.kn.iter().zip(&b.kn)).take(nsd) {
             self.kn_diff += usize::from(n1 != n2);
             if x.is_finite() && y.is_finite() {
                 self.sd_cmp += 1;
@@ -410,6 +416,8 @@ pub struct CoinRep {
     pub neither: usize,
     /// EK4 records (base window against stored) at the two instants of every fill
     pub ek4: Acc,
+    /// the same over every window of the records (the longer ones reach before the base window's start)
+    pub ek4_all: Acc,
     pub ek4_rows: Vec<Ek4Row>,
     /// fills with no stored record at their decision instant, fills of a window the tape cannot rebuild
     pub ek4_no_stored: usize,
@@ -536,7 +544,7 @@ fn check_coin(
     groups.dedup();
     let mut base_recs: Vec<GRec> = Vec::new();
     let mut ek4_rows: Vec<Ek4Row> = Vec::new();
-    let mut ek4 = Acc::default();
+    let (mut ek4, mut ek4_all) = (Acc::default(), Acc::default());
     let (mut no_stored, mut no_window, mut dups) = (0usize, 0usize, 0usize);
     for (d, wend) in groups {
         let here: Vec<&&FillRow> = rows
@@ -572,7 +580,8 @@ fn check_coin(
             }
             for (w, s) in [(rd, sd), (rg, sg)] {
                 if let (Some(w), Some(s)) = (w, s) {
-                    ek4.add(s, w);
+                    ek4.add_n(s, w, 5, 4);
+                    ek4_all.add(s, w);
                 }
             }
             let at = |x: Option<&GRec>| {
@@ -623,6 +632,7 @@ fn check_coin(
         only_cont,
         neither,
         ek4,
+        ek4_all,
         ek4_rows,
         ek4_no_stored: no_stored,
         ek4_no_window: no_window,
@@ -693,6 +703,7 @@ pub fn summary_text(reps: &[CoinRep]) -> String {
         let bl = total_bars(&v, |r| &r.ek2_bars_late);
         let ba = total_bars(&v, |r| &r.ek2_bars);
         let e4 = total(&v, |r| &r.ek4);
+        let e4a = total(&v, |r| &r.ek4_all);
         let fills: usize = v.iter().map(|r| r.ek4_rows.len()).sum();
         let (mut m_fill, mut m_win, mut over_win, mut over_fill) = (0.0f64, 0.0f64, 0usize, 0usize);
         let (mut abs_win, mut abs_fill) = (0.0f64, 0.0f64);
@@ -741,11 +752,16 @@ pub fn summary_text(reps: &[CoinRep]) -> String {
         );
         let _ = writeln!(
             s,
-            "[{name}] EK4 fills {fills}, records compared {} (two instants a fill), centre pairs {}, max |dc| {:.3e}, max |dc|/c {:.3e}, over {REL_TOL:.0e}: {}; one-sided centres {}; sd over: {}; n differs: {}; no stored record at the decision instant: {}, no window: {}, dup conflicts: {}",
+            "[{name}] EK4 fills {fills}, records compared {} (two instants a fill), windows up to 30 minutes (what the FS cells read): centre pairs {}, max |dc| {:.3e}, max |dc|/c {:.3e}, over {REL_TOL:.0e}: {}; one-sided centres {}; sd over: {}; n differs: {}; no stored record at the decision instant: {}, no window: {}, dup conflicts: {}",
             e4.recs, e4.kc_cmp, e4.kc_max_abs, e4.kc_max_rel, e4.kc_over, e4.kc_one_sided, e4.sd_over, e4.kn_diff,
             v.iter().map(|r| r.ek4_no_stored).sum::<usize>(),
             v.iter().map(|r| r.ek4_no_window).sum::<usize>(),
             v.iter().map(|r| r.ek4_dup_conflicts).sum::<usize>(),
+        );
+        let _ = writeln!(
+            s,
+            "[{name}] EK4 every window (the 60 / 120 / 240-minute ones reach back to the base window's first minutes, where its filter has not converged): centre pairs {}, max |dc|/c {:.3e}, over: {}; one-sided centres {}; sd over: {}; n differs: {}",
+            e4a.kc_cmp, e4a.kc_max_rel, e4a.kc_over, e4a.kc_one_sided, e4a.sd_over, e4a.kn_diff
         );
         let _ = writeln!(
             s,
