@@ -26,6 +26,8 @@ use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::percoin;
+use alpha::wickwalk::percoineq;
+use alpha::wickwalk::percoinfit;
 use alpha::wickwalk::percoinrun;
 use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
@@ -67,6 +69,38 @@ enum PercoinCmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// E7: the rows with how 3 (the forced close at the end of the tape) of every cell of the walk directories
+    How3 {
+        /// walk directories, comma separated
+        #[arg(long)]
+        dirs: String,
+    },
+    /// E1 / E2: the named cells of two walk directories equal bit for bit (rows and m.f64)
+    Cellcmp {
+        #[arg(long)]
+        a: PathBuf,
+        #[arg(long)]
+        b: PathBuf,
+        /// cell names, comma separated
+        #[arg(long)]
+        cells: String,
+        /// coin ids of the fills file to compare (default all), comma separated
+        #[arg(long, default_value = "")]
+        only: String,
+    },
+    /// `equity-<test>.csv`: the realised equity of S, of every coin's pick and of c* per coin and base, from two `equity` outputs
+    Equitycsv {
+        #[arg(long)]
+        eq_a: PathBuf,
+        #[arg(long)]
+        eq_g: PathBuf,
+        #[arg(long)]
+        coin_table: PathBuf,
+        #[arg(long, default_value = "off")]
+        cstar: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// the NATR size constant K_x of every coin and base from the fit months' fills
     Kx {
         /// `base=fills path`, comma separated
@@ -85,6 +119,33 @@ enum PercoinCmd {
         out: PathBuf,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+    },
+    /// the fit, the frozen picks, the labels and both nulls of one test month, from the records of `records`
+    Fit {
+        /// `label=records.tsv` of the fit months in time order, comma separated
+        #[arg(long)]
+        fit: String,
+        /// `label=records.tsv` of the test month
+        #[arg(long)]
+        test: String,
+        /// `capitals.csv` of the month before the first fit month and of every fit month, in time order, comma separated
+        #[arg(long)]
+        caps: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1000)]
+        draws: usize,
+        #[arg(long, default_value_t = 15.0)]
+        min_fit: f64,
+        #[arg(long, default_value_t = 5.0)]
+        min_test: f64,
+        #[arg(long, default_value_t = 20)]
+        need_fit: usize,
+        #[arg(long, default_value_t = 10)]
+        need_r: usize,
+        /// parts of the 8 that decide HOLDS / WORSE
+        #[arg(long, default_value_t = 5)]
+        hold_min: usize,
     },
     Blind {
         /// tab separated lines `month s_cell tag fills_path run_dir` (months in time order; `-` = no S cell / no run dir)
@@ -494,6 +555,36 @@ fn main() -> Result<()> {
                     .collect();
                 percoinrun::capfile(&caps, &fills, &out)
             }
+            PercoinCmd::How3 { dirs } => {
+                let dirs: Vec<PathBuf> = dirs
+                    .split(',')
+                    .filter(|x| !x.is_empty())
+                    .map(PathBuf::from)
+                    .collect();
+                if percoinrun::how3(&dirs)? > 0 {
+                    anyhow::bail!("E7: a how-3 close was found, the run stops (S' route of the protocol, § 7)");
+                }
+                Ok(())
+            }
+            PercoinCmd::Cellcmp { a, b, cells, only } => {
+                let only: Vec<u32> = only.split(',').filter_map(|x| x.parse().ok()).collect();
+                let cells: Vec<String> = cells
+                    .split(',')
+                    .filter(|x| !x.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                if percoinrun::cellcmp(&a, &b, &cells, &only)? > 0 {
+                    anyhow::bail!("a control cell differs (E1 / E2): stop");
+                }
+                Ok(())
+            }
+            PercoinCmd::Equitycsv {
+                eq_a,
+                eq_g,
+                coin_table,
+                cstar,
+                out,
+            } => percoineq::equity_csv(&eq_a, &eq_g, &coin_table, &cstar, &out),
             PercoinCmd::Kx { files, out } => {
                 let files: Vec<(String, PathBuf)> = files
                     .split(',')
@@ -508,6 +599,45 @@ fn main() -> Result<()> {
                 out,
                 threads,
             } => percoinrun::records(&manifest, &kx, &out, threads),
+            PercoinCmd::Fit {
+                fit,
+                test,
+                caps,
+                out,
+                draws,
+                min_fit,
+                min_test,
+                need_fit,
+                need_r,
+                hold_min,
+            } => {
+                let pairs = |s: &str| -> Vec<(String, PathBuf)> {
+                    s.split(',')
+                        .filter_map(|x| x.split_once('='))
+                        .map(|(a, b)| (a.to_string(), PathBuf::from(b)))
+                        .collect()
+                };
+                let test = pairs(&test)
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| anyhow::anyhow!("--test label=records.tsv"))?;
+                let mut cap_sets = Vec::new();
+                for c in caps.split(',').filter(|c| !c.is_empty()) {
+                    cap_sets.push(percoinfit::read_cap_coins(&PathBuf::from(c))?);
+                }
+                percoinfit::fit(&percoinfit::FitInput {
+                    fit: pairs(&fit),
+                    test,
+                    caps: cap_sets,
+                    draws,
+                    min_fit,
+                    min_test,
+                    need_fit,
+                    need_r,
+                    hold_min,
+                    out,
+                })
+            }
             PercoinCmd::Step0 { parts, out } => percoin::step0(&parts, &out),
             PercoinCmd::Blind {
                 parts,

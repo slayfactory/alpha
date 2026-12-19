@@ -50,6 +50,8 @@ pub mod month;
 pub mod mtm;
 pub mod num;
 pub mod percoin;
+pub mod percoineq;
+pub mod percoinfit;
 pub mod percoinrun;
 pub mod reading;
 pub mod run;
@@ -64,6 +66,8 @@ pub mod tape;
 mod coin_tests;
 #[cfg(test)]
 mod percoin_tests;
+#[cfg(test)]
+mod percoinrun_tests;
 #[cfg(test)]
 mod sizelabels_tests;
 #[cfg(test)]

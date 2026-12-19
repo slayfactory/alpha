@@ -8,6 +8,9 @@
 #   capfile V            the cap rewrite (`alpha-wick percoin capfile`): V = P (primary: fit 07-14, 08-14) or X (secondary: fit 07-14, 08-14, 09-14)
 #   walkA MONTH          S + 6 cuts + NS on the month's own fills (cut caps of PREV, K of PREV)
 #   walkG V MONTH        S + the 10 gates on the rewritten fills of variant V
+#   kx V                 K_x per coin and base from the fit months' fills of V (percoin kx)
+#   records V MONTH      the per-part records of the month (percoin records; threads TH)
+#   fit V                the fit, the picks, the labels and both nulls of the test month of V (percoin fit; DRAWS, default 1000)
 # every call prints WALL lines to $R/run/wall.txt. Months are named by their UTC days.
 set -u
 ST=${1:?stage}; shift
@@ -72,6 +75,31 @@ walkG)
   for t in $PARTS; do
     s=$(date +%s.%N); "$AW" walk --fills "$O/fills-$M/fills-$t.tsv" --cache "$CACHE/$t.bin" --cells "$RUN/cellsG.tsv" --coin-cells "$RUN/coin-cellsG.tsv" --out "$O/walkG/$M/$t" --threads "$TH" > "$O/walkG-$M-$t.json" 2> "$O/walkG-$M-$t.err"; wall "$s" $? walkG "$V" "$M" "$t" || exit 1
   done ;;
-*) echo "stage: prep|linkB|capfile|walkA|walkG"; exit 2 ;;
+kx)
+  V=${1:?P|X}
+  case "$V" in P) FIT="$M1 $M2";; X) FIT="$M1 $M2 $M3";; *) echo "V = P|X"; exit 2;; esac
+  F=""; for m in $FIT; do for t in $PARTS; do F="$F${F:+,}${t%%-*}=$RUN/$m/entries/fills-$t.tsv"; done; done
+  mkdir -p "$RUN/$V"; s=$(date +%s.%N); "$AW" percoin kx --files "$F" --out "$RUN/$V/kx.tsv" > "$RUN/$V/kx.json" 2> "$RUN/$V/kx.err"; wall "$s" $? kx "$V" || exit 1 ;;
+records)
+  V=${1:?V}; M=${2:?month}; mkdir -p "$RUN/$V/records"; MF=$RUN/$V/records/manifest-$M.tsv; : > "$MF"
+  for t in $PARTS; do
+    if [ "$M" = "$MA" ]; then
+      FL=$W/in/fills-$t.tsv; CA=$W/cache/$t.bin; WA=/data/tk1125/size/run/out/$t; CC=$RUN/$MA/inputs/cut-caps-B.csv
+      mkdir -p "$RUN/$MA/inputs"; awk -F, 'NR==1||$3=="B"' /data/tk1125/size/run/in/cut-caps.csv > "$CC"
+    else
+      FL=$RUN/$M/entries/fills-$t.tsv; CA=$RUN/$M/cache/$t.bin; WA=$RUN/$M/walkA/$t; CC=$RUN/$M/inputs/cut-caps-B.csv
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$FL" "$CA" "$WA" "$RUN/$V/walkG/$M/$t" "$RUN/cellsA.tsv" "$CC" >> "$MF"
+  done
+  s=$(date +%s.%N); "$AW" percoin records --manifest "$MF" --kx "$RUN/$V/kx.tsv" --out "$RUN/$V/records/records-$M.tsv" --threads "$TH" > "$RUN/$V/records/records-$M.json" 2> "$RUN/$V/records/records-$M.err"; wall "$s" $? records "$V" "$M" || exit 1
+  tail -1 "$RUN/$V/records/records-$M.json" | tee -a "$RUN/wall.txt" ;;
+fit)
+  V=${1:?P|X}; mkdir -p "$RUN/$V/fit"
+  case "$V" in P) FIT="$M1 $M2"; TEST=$M3; CAPM="$M0 $M1 $M2";; X) FIT="$M1 $M2 $M3"; TEST=$MA; CAPM="$M0 $M1 $M2 $M3";; *) echo "V = P|X"; exit 2;; esac
+  FS=""; for m in $FIT; do FS="$FS${FS:+,}$m=$RUN/$V/records/records-$m.tsv"; done
+  CS=""; for m in $CAPM; do c=$RUN/$m/capital/capitals.csv; [ -s "$c" ] || c=$R/$m/capital/capitals.csv; CS="$CS${CS:+,}$c"; done
+  s=$(date +%s.%N); "$AW" percoin fit --fit "$FS" --test "$TEST=$RUN/$V/records/records-$TEST.tsv" --caps "$CS" --out "$RUN/$V/fit" --draws "${DRAWS:-1000}" > "$RUN/$V/fit/fit.json" 2> "$RUN/$V/fit/fit.err"; wall "$s" $? fit "$V" || exit 1
+  cat "$RUN/$V/fit/fit.json" | tee -a "$RUN/wall.txt" ;;
+*) echo "stage: prep|linkB|capfile|walkA|walkG|kx|records|fit"; exit 2 ;;
 esac
 echo "DONE $ST $* $(date -u +%FT%TZ)" | tee -a "$RUN/wall.txt"

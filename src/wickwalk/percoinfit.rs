@@ -6,9 +6,11 @@
 //! per coin; 1 000 draws each, `Pcg64(7 + i)` and `Pcg64(100007 + i)`), the table label of the test month. The draws are lookups of per-coin labels computed once (the walker is per-coin independent, E3 / E5).
 
 use super::percoinrun::{FIRST_CUT, N1, OPTIONS, OPTION_NAMES};
+use super::sizeinputs::read_b_capitals;
 use crate::wicknull::rng::Pcg64;
-use anyhow::{anyhow, bail, Context, Result};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use anyhow::{bail, Context, Result};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,7 +32,6 @@ struct Rec {
 
 /// A month of records: per (part tag, coin) the S line and the option lines.
 struct Month {
-    label: String,
     parts: Vec<String>,
     by: HashMap<(String, String), Vec<Option<Rec>>>,
 }
@@ -63,14 +64,20 @@ fn num(x: &str) -> f64 {
     x.parse::<f64>().unwrap_or(f64::NAN)
 }
 
-fn read_month(label: &str, path: &Path) -> Result<Month> {
+fn read_month(path: &Path) -> Result<Month> {
     let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let mut by: HashMap<(String, String), Vec<Option<Rec>>> = HashMap::new();
     let mut parts = BTreeSet::new();
     for l in text.lines().skip(1) {
         let f: Vec<&str> = l.split('\t').collect();
-        let [part, sym, opt, cap, dd_s, net_s, n_s, dd_o, net_o, n_aff, aff, lo, hi] = f.as_slice() else {
-            bail!("{}: record line {l:?} has {} fields, expected 13", path.display(), f.len());
+        let [part, sym, opt, cap, dd_s, net_s, n_s, dd_o, net_o, _n_aff, aff, lo, hi] =
+            f.as_slice()
+        else {
+            bail!(
+                "{}: record line {l:?} has {} fields, expected 13",
+                path.display(),
+                f.len()
+            );
         };
         let oi: usize = opt.parse().unwrap_or(0);
         let rec = Rec {
@@ -88,7 +95,6 @@ fn read_month(label: &str, path: &Path) -> Result<Month> {
             lo: num(lo),
             hi: num(hi),
         };
-        let _ = n_aff;
         parts.insert((*part).to_string());
         let v = by
             .entry(((*part).to_string(), (*sym).to_string()))
@@ -98,7 +104,6 @@ fn read_month(label: &str, path: &Path) -> Result<Month> {
         }
     }
     Ok(Month {
-        label: label.to_string(),
         parts: parts.into_iter().collect(),
         by,
     })
@@ -110,7 +115,10 @@ fn median(v: &mut [f64]) -> f64 {
     if n == 0 {
         return 0.0;
     }
-    let (a, b) = (v.get(n / 2).copied().unwrap_or(0.0), v.get((n - 1) / 2).copied().unwrap_or(0.0));
+    let (a, b) = (
+        v.get(n / 2).copied().unwrap_or(0.0),
+        v.get((n - 1) / 2).copied().unwrap_or(0.0),
+    );
     (a + b) / 2.0
 }
 
@@ -165,7 +173,6 @@ pub struct FitInput {
 }
 
 struct Pick {
-    oi: Option<usize>,
     k: usize,
     n_m: usize,
     share: f64,
@@ -238,13 +245,20 @@ fn fit_coin(inp: &FitInput, fit: &[Month], sym: &str) -> FitCoin {
         if el {
             eligible.push(oi);
         }
-        let share = if n_m > 0 { count_f(k) / (8.0 * count_f(n_m)) } else { 0.0 };
+        let share = if n_m > 0 {
+            count_f(k) / (8.0 * count_f(n_m))
+        } else {
+            0.0
+        };
         picks.push(Pick {
-            oi: el.then_some(oi),
             k,
             n_m,
             share,
-            mean_gain: if parts_n > 0 { gains / count_f(parts_n) } else { 0.0 },
+            mean_gain: if parts_n > 0 {
+                gains / count_f(parts_n)
+            } else {
+                0.0
+            },
         });
     }
     let fitted = rule_i && !eligible.is_empty();
@@ -255,14 +269,16 @@ fn fit_coin(inp: &FitInput, fit: &[Month], sym: &str) -> FitCoin {
         let Some(p) = picks.get(*oi) else { continue };
         if p.k >= 5 * p.n_m {
             let better = best.and_then(|b| picks.get(b)).is_none_or(|b| {
-                p.share > b.share + 1e-12 || ((p.share - b.share).abs() <= 1e-12 && p.mean_gain > b.mean_gain + 1e-12)
+                p.share > b.share + 1e-12
+                    || ((p.share - b.share).abs() <= 1e-12 && p.mean_gain > b.mean_gain + 1e-12)
             });
             if better {
                 best = Some(*oi);
             }
         }
         let lower = worst.and_then(|b| picks.get(b)).is_none_or(|b| {
-            p.share < b.share - 1e-12 || ((p.share - b.share).abs() <= 1e-12 && p.mean_gain <= b.mean_gain - 1e-12)
+            p.share < b.share - 1e-12
+                || ((p.share - b.share).abs() <= 1e-12 && p.mean_gain <= b.mean_gain - 1e-12)
         });
         // AP: the smallest share, ties the smaller mean gain, then the later grid order (the later option wins an exact tie)
         let tie_later = worst.and_then(|b| picks.get(b)).is_some_and(|b| {
@@ -289,7 +305,9 @@ fn test_label(inp: &FitInput, test: &Month, sym: &str, oi: usize) -> (Lab, usize
     let mut keys: BTreeSet<&str> = BTreeSet::new();
     let (mut holds, mut worse) = (0usize, 0usize);
     for p in &test.parts {
-        let Some(r) = test.rec(p, sym, oi) else { continue };
+        let Some(r) = test.rec(p, sym, oi) else {
+            continue;
+        };
         for a in &r.aff {
             keys.insert(a.as_str());
         }
@@ -335,9 +353,9 @@ pub fn fit(inp: &FitInput) -> Result<()> {
     let fit_m: Vec<Month> = inp
         .fit
         .iter()
-        .map(|(l, p)| read_month(l, p))
+        .map(|(_, p)| read_month(p))
         .collect::<Result<_>>()?;
-    let test = read_month(&inp.test.0, &inp.test.1)?;
+    let test = read_month(&inp.test.1)?;
     fs::create_dir_all(&inp.out)?;
     let mut all: BTreeSet<String> = BTreeSet::new();
     for m in &fit_m {
@@ -351,11 +369,101 @@ pub fn fit(inp: &FitInput) -> Result<()> {
         if c.pick.is_none() {
             continue;
         }
-        let mut v: Vec<f64> = test.parts.iter().map(|p| count_f(test.n_s(p, &c.sym))).collect();
+        let mut v: Vec<f64> = test
+            .parts
+            .iter()
+            .map(|p| count_f(test.n_s(p, &c.sym)))
+            .collect();
         if median(&mut v) >= inp.min_test {
             r_list.push(c);
         }
     }
+    let tm = &inp.test.0;
+    let mut f = String::from(
+        "sym,fitted,median_fit_fills,eligible_options,pick,k,n_m,share,mean_gain_pp,ap,in_R\n",
+    );
+    for c in &coins {
+        let pk = c.pick.and_then(|o| c.picks.get(o));
+        let name = |o: Option<usize>| {
+            o.and_then(|x| OPTION_NAMES.get(x))
+                .copied()
+                .unwrap_or("off")
+        };
+        let _ = writeln!(
+            f,
+            "{},{},{:.1},{},{},{},{},{:.3},{:.2},{},{}",
+            c.sym,
+            c.fitted,
+            c.median_fills,
+            c.n_eligible,
+            name(c.pick),
+            pk.map_or(0, |p| p.k),
+            pk.map_or(0, |p| p.n_m),
+            pk.map_or(0.0, |p| p.share),
+            pk.map_or(0.0, |p| p.mean_gain),
+            name(c.ap),
+            r_list.iter().any(|r| r.sym == c.sym)
+        );
+    }
+    fs::write(inp.out.join(format!("picks-{tm}.csv")), &f)?;
+    // step 0c (§ 10): the counts that need no dd or money of the test month, and the sha256 of the frozen picks
+    let sha: String = Sha256::digest(f.as_bytes())
+        .iter()
+        .fold(String::new(), |mut s, b| {
+            let _ = write!(s, "{b:02x}");
+            s
+        });
+    let mut s0 = String::new();
+    let _ = writeln!(s0, "# step 0c, test month {tm}: counts only, before any dd or money of the test month is used\n");
+    let _ = writeln!(s0, "- picks file sha256 {sha}");
+    let _ = writeln!(
+        s0,
+        "- n_fit (rule (i) and (ii)) = {n_fit} (bar {}); |R| = {} (bar {}); {}",
+        inp.need_fit,
+        r_list.len(),
+        inp.need_r,
+        if r_list.len() < inp.need_r || n_fit < inp.need_fit {
+            "BLIND by the counts"
+        } else {
+            "not BLIND by the counts"
+        }
+    );
+    let _ = writeln!(
+        s0,
+        "- coins of R by number of eligible options (G6): 1: {}, 2 – 4: {}, >= 5: {}\n",
+        r_list.iter().filter(|c| c.n_eligible == 1).count(),
+        r_list
+            .iter()
+            .filter(|c| (2..=4).contains(&c.n_eligible))
+            .count(),
+        r_list.iter().filter(|c| c.n_eligible >= 5).count()
+    );
+    let _ = writeln!(s0, "| coin of R | eligible options and n_m(x, o) | pick | k | n_m(x, o) |\n|---|---|---|---|---|");
+    for c in &r_list {
+        let el: Vec<String> = c
+            .eligible
+            .iter()
+            .filter_map(|&o| Some(format!("{} {}", OPTION_NAMES.get(o)?, c.picks.get(o)?.n_m)))
+            .collect();
+        let pk = c.pick.and_then(|o| c.picks.get(o));
+        let _ = writeln!(
+            s0,
+            "| {} | {} | {} | {} | {} |",
+            c.sym,
+            el.join(", "),
+            c.pick
+                .and_then(|o| OPTION_NAMES.get(o))
+                .copied()
+                .unwrap_or("off"),
+            pk.map_or(0, |p| p.k),
+            pk.map_or(0, |p| p.n_m)
+        );
+    }
+    fs::write(inp.out.join(format!("step0c-{tm}.md")), s0)?;
+    println!(
+        "FROZEN picks-{tm}.csv sha256 {sha} n_fit {n_fit} R {}",
+        r_list.len()
+    );
     // labels of every coin of R on every option
     let mut lab: HashMap<(String, usize), (Lab, usize, usize, usize)> = HashMap::new();
     for c in &r_list {
@@ -364,14 +472,36 @@ pub fn fit(inp: &FitInput) -> Result<()> {
         }
     }
     let l_of = |sym: &str, oi: usize| lab.get(&(sym.to_string(), oi)).map_or(Lab::Empty, |x| x.0);
-    let n_hold = r_list.iter().filter(|c| c.pick.is_some_and(|o| l_of(&c.sym, o) == Lab::Holds)).count();
-    let n_worse = r_list.iter().filter(|c| c.pick.is_some_and(|o| l_of(&c.sym, o) == Lab::Worse)).count();
-    let n_hold_ap = r_list.iter().filter(|c| c.ap.is_some_and(|o| l_of(&c.sym, o) == Lab::Holds)).count();
-    let n_worse_ap = r_list.iter().filter(|c| c.ap.is_some_and(|o| l_of(&c.sym, o) == Lab::Worse)).count();
+    let n_hold = r_list
+        .iter()
+        .filter(|c| c.pick.is_some_and(|o| l_of(&c.sym, o) == Lab::Holds))
+        .count();
+    let n_worse = r_list
+        .iter()
+        .filter(|c| c.pick.is_some_and(|o| l_of(&c.sym, o) == Lab::Worse))
+        .count();
+    let n_hold_ap = r_list
+        .iter()
+        .filter(|c| c.ap.is_some_and(|o| l_of(&c.sym, o) == Lab::Holds))
+        .count();
+    let n_worse_ap = r_list
+        .iter()
+        .filter(|c| c.ap.is_some_and(|o| l_of(&c.sym, o) == Lab::Worse))
+        .count();
     // c*: the one config on the fit parts, rule A of PS-1420 on the 16 gate and cut cells (NS is not in c*: a comparison column, named in the README)
     let cstar = one_config(inp, &fit_m);
-    let n_hold_c = cstar.map_or(0, |oi| r_list.iter().filter(|c| l_of(&c.sym, oi) == Lab::Holds).count());
-    let n_worse_c = cstar.map_or(0, |oi| r_list.iter().filter(|c| l_of(&c.sym, oi) == Lab::Worse).count());
+    let n_hold_c = cstar.map_or(0, |oi| {
+        r_list
+            .iter()
+            .filter(|c| l_of(&c.sym, oi) == Lab::Holds)
+            .count()
+    });
+    let n_worse_c = cstar.map_or(0, |oi| {
+        r_list
+            .iter()
+            .filter(|c| l_of(&c.sym, oi) == Lab::Worse)
+            .count()
+    });
     // the nulls: lookups
     let syms: Vec<&str> = r_list.iter().map(|c| c.sym.as_str()).collect();
     let picks: Vec<usize> = r_list.iter().filter_map(|c| c.pick).collect();
@@ -393,8 +523,11 @@ pub fn fit(inp: &FitInput) -> Result<()> {
             if n == 0 {
                 continue;
             }
-            let j = usize::try_from((rng.next_f64() * count_f(n)).floor() as u64).unwrap_or(0).min(n - 1);
-            if c.eligible.get(j).is_some_and(|&o| l_of(&c.sym, o) == Lab::Holds) {
+            let j = usize::try_from(rng.next_u64() % u64::try_from(n).unwrap_or(1)).unwrap_or(0);
+            if c.eligible
+                .get(j)
+                .is_some_and(|&o| l_of(&c.sym, o) == Lab::Holds)
+            {
                 h2 += 1;
             }
         }
@@ -404,7 +537,10 @@ pub fn fit(inp: &FitInput) -> Result<()> {
     let (c_sh, c_sel) = (ge(&sh, n_hold), ge(&sel, n_hold));
     let dr = count_f(inp.draws.max(1));
     let (q_hold, q_sel) = (count_f(c_sh) / dr, count_f(c_sel) / dr);
-    let (q_hold1, q_sel1) = (count_f(c_sh + 1) / (dr + 1.0), count_f(c_sel + 1) / (dr + 1.0));
+    let (q_hold1, q_sel1) = (
+        count_f(c_sh + 1) / (dr + 1.0),
+        count_f(c_sel + 1) / (dr + 1.0),
+    );
     let label = if r_list.len() < inp.need_r || n_fit < inp.need_fit {
         "BLIND"
     } else if n_hold >= 7 && n_hold >= 2 * n_worse && q_hold <= 0.025 && q_sel <= 0.025 {
@@ -419,33 +555,16 @@ pub fn fit(inp: &FitInput) -> Result<()> {
         "NOT-SHOWN"
     };
     // ------------------------------------------------------------------ files
-    let tm = &inp.test.0;
-    let mut f = String::from("sym,fitted,median_fit_fills,eligible_options,pick,k,n_m,share,mean_gain_pp,ap,in_R\n");
-    for c in &coins {
-        let pk = c.pick.and_then(|o| c.picks.get(o));
-        let name = |o: Option<usize>| o.and_then(|x| OPTION_NAMES.get(x)).copied().unwrap_or("off");
-        let _ = writeln!(
-            f,
-            "{},{},{:.1},{},{},{},{},{:.3},{:.2},{},{}",
-            c.sym,
-            c.fitted,
-            c.median_fills,
-            c.n_eligible,
-            name(c.pick),
-            pk.map_or(0, |p| p.k),
-            pk.map_or(0, |p| p.n_m),
-            pk.map_or(0.0, |p| p.share),
-            pk.map_or(0.0, |p| p.mean_gain),
-            name(c.ap),
-            r_list.iter().any(|r| r.sym == c.sym)
-        );
-    }
-    fs::write(inp.out.join(format!("picks-{tm}.csv")), f)?;
     let mut t = String::from("sym,pick,label,parts_hold,parts_worse,n_aff_test,S_dd_pct_mean,pick_dd_pct_mean,S_net_pct_mean,pick_net_pct_mean,AP,AP_label,cstar_label,eligible_options\n");
     let mut refused = String::from("sym,option,window_D_ms,entry_ms\n");
     for c in &r_list {
-        let (Some(po), cs) = (c.pick, cstar) else { continue };
-        let (lb, h, w, na) = lab.get(&(c.sym.clone(), po)).copied().unwrap_or((Lab::Empty, 0, 0, 0));
+        let (Some(po), cs) = (c.pick, cstar) else {
+            continue;
+        };
+        let (lb, h, w, na) =
+            lab.get(&(c.sym.clone(), po))
+                .copied()
+                .unwrap_or((Lab::Empty, 0, 0, 0));
         let mut dd_s = Vec::new();
         let mut dd_o = Vec::new();
         let mut net_s = Vec::new();
@@ -462,9 +581,19 @@ pub fn fit(inp: &FitInput) -> Result<()> {
         }
         for a in &aff {
             let (d, e) = a.split_once(':').unwrap_or((a.as_str(), ""));
-            let _ = writeln!(refused, "{},{},{},{}", c.sym, OPTION_NAMES.get(po).copied().unwrap_or("?"), d, e);
+            let _ = writeln!(
+                refused,
+                "{},{},{},{}",
+                c.sym,
+                OPTION_NAMES.get(po).copied().unwrap_or("?"),
+                d,
+                e
+            );
         }
-        let apn = c.ap.and_then(|o| OPTION_NAMES.get(o)).copied().unwrap_or("off");
+        let apn =
+            c.ap.and_then(|o| OPTION_NAMES.get(o))
+                .copied()
+                .unwrap_or("off");
         let _ = writeln!(
             t,
             "{},{},{},{},{},{},{:.2},{:.2},{:.2},{:.2},{},{},{},{}",
@@ -481,7 +610,11 @@ pub fn fit(inp: &FitInput) -> Result<()> {
             apn,
             c.ap.map_or("-", |o| l_of(&c.sym, o).name()),
             cs.map_or("-", |o| l_of(&c.sym, o).name()),
-            c.eligible.iter().filter_map(|&o| OPTION_NAMES.get(o).copied()).collect::<Vec<_>>().join("/")
+            c.eligible
+                .iter()
+                .filter_map(|&o| OPTION_NAMES.get(o).copied())
+                .collect::<Vec<_>>()
+                .join("/")
         );
     }
     fs::write(inp.out.join(format!("coin-table-{tm}.csv")), t)?;
@@ -494,22 +627,35 @@ pub fn fit(inp: &FitInput) -> Result<()> {
     fs::write(inp.out.join(format!("null-{tm}.csv")), nl)?;
     let (e1, e24, e5) = (
         r_list.iter().filter(|c| c.n_eligible == 1).count(),
-        r_list.iter().filter(|c| (2..=4).contains(&c.n_eligible)).count(),
+        r_list
+            .iter()
+            .filter(|c| (2..=4).contains(&c.n_eligible))
+            .count(),
         r_list.iter().filter(|c| c.n_eligible >= 5).count(),
     );
     let mut md = String::new();
-    let _ = writeln!(md, "# per-coin labels, test month {tm} (fit months: {})\n", inp.fit.iter().map(|x| x.0.clone()).collect::<Vec<_>>().join(", "));
+    let _ = writeln!(
+        md,
+        "# per-coin labels, test month {tm} (fit months: {})\n",
+        inp.fit
+            .iter()
+            .map(|x| x.0.clone())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     let _ = writeln!(md, "- label: **{label}**");
     let _ = writeln!(md, "- n_fit (rule (i) and (ii)) = {n_fit} (bar {}), |R| = {} (bar {}), n_hold = {n_hold}, n_worse = {n_worse}", inp.need_fit, r_list.len(), inp.need_r);
     let _ = writeln!(md, "- q_hold = {q_hold:.3} (plus-one {q_hold1:.3}), q_sel = {q_sel:.3} (plus-one {q_sel1:.3}), {} draws each; SH median {:.0}, SEL median {:.0}", inp.draws, median(&mut sh.iter().map(|&x| count_f(x)).collect::<Vec<_>>()), median(&mut sel.iter().map(|&x| count_f(x)).collect::<Vec<_>>()));
-    let _ = writeln!(md, "- coins of R by number of eligible options (G6): 1: {e1}, 2 – 4: {e24}, >= 5: {e5}");
+    let _ = writeln!(
+        md,
+        "- coins of R by number of eligible options (G6): 1: {e1}, 2 – 4: {e24}, >= 5: {e5}"
+    );
     let _ = writeln!(md, "- AP (the opposite): n_hold = {n_hold_ap}, n_worse = {n_worse_ap}; c* = {} : n_hold = {n_hold_c}, n_worse = {n_worse_c}", cstar.and_then(|o| OPTION_NAMES.get(o)).copied().unwrap_or("off"));
     fs::write(inp.out.join(format!("labels-{tm}.md")), md)?;
     println!(
         "{{\"cmd\":\"percoin fit\",\"test\":\"{tm}\",\"n_fit\":{n_fit},\"R\":{},\"n_hold\":{n_hold},\"n_worse\":{n_worse},\"q_hold\":{q_hold},\"q_sel\":{q_sel},\"label\":\"{label}\"}}",
         r_list.len()
     );
-    let _ = anyhow!("unused");
     Ok(())
 }
 
@@ -534,7 +680,11 @@ fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
                     .fold(0.0, f64::max)
             };
             let money = |ex: bool, pick: &dyn Fn(&str, &Rec) -> f64| -> f64 {
-                coins.iter().filter(|(s, _)| !(ex && s == "UAIUSDT")).map(|(s, r)| pick(s, r)).sum()
+                coins
+                    .iter()
+                    .filter(|(s, _)| !(ex && s == "UAIUSDT"))
+                    .map(|(s, r)| pick(s, r))
+                    .sum()
             };
             let (ws_all, ws_ex) = (worst(false, &|_, r| r.dd_s), worst(true, &|_, r| r.dd_s));
             let (ms_all, ms_ex) = (money(false, &|_, r| r.net_s), money(true, &|_, r| r.net_s));
@@ -560,7 +710,9 @@ fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
         if sc.0 == 0 {
             continue;
         }
-        let better = best.and_then(|b| score.get(b)).is_none_or(|b| sc.0 > b.0 || (sc.0 == b.0 && sc.1 < b.1));
+        let better = best
+            .and_then(|b| score.get(b))
+            .is_none_or(|b| sc.0 > b.0 || (sc.0 == b.0 && sc.1 < b.1));
         if better {
             best = Some(oi);
         }
@@ -568,17 +720,7 @@ fn one_config(inp: &FitInput, fit: &[Month]) -> Option<usize> {
     best
 }
 
-/// The capital coins of a `capitals.csv` (first column, header skipped).
+/// The capital coins of a `capitals.csv`: the coins with a capital above zero (the rule of `read_b_capitals`).
 pub fn read_cap_coins(path: &Path) -> Result<BTreeSet<String>> {
-    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
-    Ok(text
-        .lines()
-        .skip(1)
-        .filter_map(|l| l.split(',').next())
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .collect())
+    Ok(read_b_capitals(path)?.into_keys().collect())
 }
-
-/// For the md tables of the README: `(coin, parts holding...)` are in the csv; this keeps the unused import quiet.
-pub fn _unused(_: &BTreeMap<String, String>) {}

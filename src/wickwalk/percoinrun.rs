@@ -163,6 +163,97 @@ fn read_kx(path: &Path) -> Result<HashMap<(String, String), f64>> {
     Ok(m)
 }
 
+// ------------------------------------------------------------------------------------------------ how3
+
+/// E7 (§ 10): the rows with `how.trunc() == 3` (the forced taker close at the end of the tape) of every cell of every walk directory; prints one line per directory and cell with a non-zero count, and the total.
+pub fn how3(dirs: &[PathBuf]) -> Result<usize> {
+    let mut total = 0usize;
+    for d in dirs {
+        let names: Vec<String> = fs::read_to_string(d.join("cells.txt"))
+            .with_context(|| format!("read {}/cells.txt", d.display()))?
+            .lines()
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect();
+        let mut per: BTreeMap<usize, usize> = BTreeMap::new();
+        let mut rows_n = 0usize;
+        for r in read_f64(&d.join("rows.f64"), ROW_COLS)? {
+            rows_n += 1;
+            if r.get(8).copied().is_some_and(|h| (3.0..4.0).contains(&h)) {
+                *per.entry(r.first().copied().map_or(0, usize_from_f64))
+                    .or_default() += 1;
+            }
+        }
+        for (ci, n) in &per {
+            total += n;
+            println!(
+                "HOW3 {} cell {}: {n}",
+                d.display(),
+                names.get(*ci).map_or("?", String::as_str)
+            );
+        }
+        eprintln!(
+            "percoin how3: {} {} cells, {rows_n} rows",
+            d.display(),
+            names.len()
+        );
+    }
+    println!(
+        "{{\"cmd\":\"percoin how3\",\"dirs\":{},\"how3_rows\":{total}}}",
+        dirs.len()
+    );
+    Ok(total)
+}
+
+// ------------------------------------------------------------------------------------------------ cellcmp
+
+/// The rows and the `m.f64` lines of one cell of a walk directory, the cell column dropped.
+fn cell_payload(dir: &Path, name: &str, only: &[u32]) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>)> {
+    let st = load_stored(dir)?;
+    let ci = st
+        .cell(name)
+        .ok_or_else(|| anyhow!("{}: no cell {name}", dir.display()))?;
+    let want = |r: &[f64]| {
+        r.first().is_some_and(|&c| usize_from_f64(c) == ci)
+            && (only.is_empty() || r.get(1).is_some_and(|&k| only.contains(&u32_from_f64(k))))
+    };
+    let rows: Vec<Vec<f64>> = read_f64(&dir.join("rows.f64"), ROW_COLS)?
+        .into_iter()
+        .filter(|r| want(r))
+        .map(|r| r.into_iter().skip(1).collect())
+        .collect();
+    let m: Vec<Vec<f64>> = read_f64(&dir.join("m.f64"), M_COLS)?
+        .into_iter()
+        .filter(|r| want(r))
+        .map(|r| r.into_iter().skip(1).collect())
+        .collect();
+    Ok((rows, m))
+}
+
+/// E1 / E2 / E3 (§ 10): the rows and `m.f64` of the named cells of two walk directories are equal, bit for bit; the cell column is dropped (the two walks may list the cells in another order); `only` limits the coins (coin ids of the fills file; empty = all). Returns the number of differing cells.
+pub fn cellcmp(a: &Path, b: &Path, cells: &[String], only: &[u32]) -> Result<usize> {
+    let mut bad = 0usize;
+    for name in cells {
+        let (ra, ma) = cell_payload(a, name, only)?;
+        let (rb, mb) = cell_payload(b, name, only)?;
+        let same = ra == rb && ma == mb;
+        println!(
+            "CELLCMP {} vs {} cell {name}: rows {} / {}, m {} / {}: {}",
+            a.display(),
+            b.display(),
+            ra.len(),
+            rb.len(),
+            ma.len(),
+            mb.len(),
+            if same { "equal" } else { "DIFFERENT" }
+        );
+        if !same {
+            bad += 1;
+        }
+    }
+    Ok(bad)
+}
+
 // ------------------------------------------------------------------------------------------------ records
 
 type Key = (i64, i64, i64);
@@ -331,7 +422,6 @@ fn fill_index(wk: &CoinWork) -> HashMap<Key, (usize, usize, f64)> {
 }
 
 struct CoinRec {
-    sym: String,
     lines: Vec<String>,
     how3: usize,
 }
@@ -398,7 +488,6 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
                 (res.works.get(i), res.coins.get(i), res.caps.get(i))
             else {
                 return CoinRec {
-                    sym: String::new(),
                     lines: Vec::new(),
                     how3: 0,
                 };
@@ -411,7 +500,7 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
                 .filter(|r| r.get(8).copied().is_some_and(|h| (h - 3.0).abs() < 0.5))
                 .count();
             if cap <= 0.0 || srows.is_empty() {
-                return CoinRec { sym, lines, how3 };
+                return CoinRec { lines, how3 };
             }
             let dd_s = wa.dd_of(s_a, coin);
             let net_s = money_of(srows);
@@ -541,7 +630,7 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
                 );
                 lines.push(ln);
             }
-            CoinRec { sym, lines, how3 }
+            CoinRec { lines, how3 }
         });
         // E6: the S cell of the gate walk equals the S cell of walk A (rows and dd), per coin
         for r in &recs {
