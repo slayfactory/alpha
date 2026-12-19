@@ -20,10 +20,11 @@
 
 use super::agg::{read_f64, M_COLS, ROW_COLS};
 use super::capital::max_open;
-use super::episodes::{group, Episode, Fl};
+use super::episodes::{group, is_stop, Episode, Fl};
 use super::io::{read_cells, read_fills, FillsFile};
 use super::kernel::{NPAR, POS, P_NATRSZ, P_RWT};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64, u32_from_f64, usize_from_f64};
+use super::run::POS_COLS;
 use super::tables::{aggregate, read_runs, RunSpec};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Map, Value};
@@ -292,6 +293,93 @@ struct Recon {
     n_nan_rows: usize,
 }
 
+/// One fill of a coin for the join with the positions of an `onepos` cell: window key (D, src), `ie`, entry / exit ms, exit code.
+#[derive(Clone, Copy, Debug)]
+struct PFill {
+    d: i64,
+    src: i64,
+    ie: usize,
+    t_in: i64,
+    t_out: i64,
+    how: i64,
+}
+
+/// TK-1125 (В-341, «Центр, как сейчас»): the trades of an `onepos` cell are the POSITIONS the engine wrote (`pos.f64`: one coin, one window, flat to flat), not fills regrouped by the net book.
+/// A window's fills sorted by `ie` are cut into consecutive blocks of the positions' `fills` counts (the walker adds them in that order); the first fill of a block must carry the position's `ie` of its first lot,
+/// and every fill must land in a position, else the join stops. The position keeps the engine's numbers (average entry / exit, net $, largest size in lots x 500 $); the times are the fills' (first entry, last exit).
+fn position_episodes(fl: &[PFill], pos: &[&Vec<f64>]) -> Result<Vec<Episode>> {
+    let mut by_win: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
+    for (i, f) in fl.iter().enumerate() {
+        by_win.entry((f.d, f.src)).or_default().push(i);
+    }
+    for v in by_win.values_mut() {
+        v.sort_by_key(|&i| (fl.get(i).map_or(0, |f| f.ie), i));
+    }
+    let mut next: BTreeMap<(i64, i64), usize> = BTreeMap::new();
+    let mut eps = Vec::with_capacity(pos.len());
+    for r in pos {
+        let [_, _, d, src, ie0, sd, nf, units, _, _, avg_in, avg_out, _, _, net, ..] = r.as_slice()
+        else {
+            bail!("a position row with {} columns", r.len());
+        };
+        let key = (i64_from_f64(*d), i64_from_f64(*src));
+        let ids = by_win
+            .get(&key)
+            .ok_or_else(|| anyhow!("a position of window {key:?} has no fill"))?;
+        let at = next.entry(key).or_insert(0);
+        let n = usize_from_f64(*nf);
+        let blk = ids.get(*at..*at + n).ok_or_else(|| {
+            anyhow!("window {key:?}: the positions hold more fills than the walker rows")
+        })?;
+        *at += n;
+        let first = blk
+            .first()
+            .and_then(|&i| fl.get(i))
+            .ok_or_else(|| anyhow!("window {key:?}: an empty position"))?;
+        if first.ie != usize_from_f64(*ie0) {
+            bail!(
+                "window {key:?}: the position starts at ie {ie0}, its first fill at ie {}",
+                first.ie
+            );
+        }
+        let mut e = Episode {
+            sd: *sd,
+            max_size: *units * POS,
+            avg_in: *avg_in,
+            avg_out: *avg_out,
+            usd: *net,
+            t_open: i64::MAX,
+            t_close: i64::MIN,
+            ..Episode::default()
+        };
+        let mut last = (i64::MIN, 0usize);
+        for &i in blk {
+            let f = fl.get(i).ok_or_else(|| anyhow!("fill {i}"))?;
+            e.fills.push(i);
+            e.t_open = e.t_open.min(f.t_in);
+            e.t_close = e.t_close.max(f.t_out);
+            e.n_forced += usize::from(f.how == 3);
+            e.n_stop += usize::from(is_stop(f.how));
+            if (f.t_out, i) >= last {
+                last = (f.t_out, i);
+            }
+        }
+        e.last_how = fl.get(last.1).map_or(0, |f| f.how);
+        eps.push(e);
+    }
+    for (key, ids) in &by_win {
+        if next.get(key).copied().unwrap_or(0) != ids.len() {
+            bail!(
+                "window {key:?}: {} fills, {} in positions",
+                ids.len(),
+                next.get(key).copied().unwrap_or(0)
+            );
+        }
+    }
+    eps.sort_by_key(|e| e.t_open);
+    Ok(eps)
+}
+
 fn tilt_of(cell: &str, cells_file: Option<&Path>) -> Result<f64> {
     let Some(p) = cells_file else {
         return Ok(0.0);
@@ -478,6 +566,12 @@ fn one_part(
     let names = read_names(dir)?;
     let rows = read_f64(&dir.join("rows.f64"), ROW_COLS)?;
     let m = read_f64(&dir.join("m.f64"), M_COLS)?;
+    // the positions of the `onepos` cells of the walk (absent when the walk has none)
+    let pos_rows = if dir.join("pos.f64").exists() {
+        read_f64(&dir.join("pos.f64"), POS_COLS)?
+    } else {
+        Vec::new()
+    };
     let ms0 = ff.meta_f64("ms0")?;
     let ms1 = ff.meta_f64("ms1")?;
     *ms_frame = Some((ms0, ms1));
@@ -610,7 +704,17 @@ fn one_part(
                     spec.label
                 );
             }
-            // В-341: a trade = one position episode (net flat to net flat); the fills are regrouped, never re-priced
+            // В-341: a trade = one position; the fills are regrouped, never re-priced. A cell of the `onepos` mode takes the positions of the engine (`pos.f64`), any other cell groups by the net book (net flat to net flat)
+            let my_pos: Vec<&Vec<f64>> = pos_rows
+                .iter()
+                .filter(|r| {
+                    r.first().is_some_and(|c| usize_from_f64(*c) == ci)
+                        && r.get(1).is_some_and(|c| u32_from_f64(*c) == id)
+                })
+                .collect();
+            let onepos = pos_rows
+                .iter()
+                .any(|r| r.first().is_some_and(|c| usize_from_f64(*c) == ci));
             let mut fls = Vec::with_capacity(trades.len());
             for t in &trades {
                 let f = ff
@@ -628,7 +732,27 @@ fn one_part(
                     how: t.how,
                 });
             }
-            let eps = group(&fls);
+            let eps = if onepos {
+                let pf: Vec<PFill> = trades
+                    .iter()
+                    .zip(&fls)
+                    .map(|(t, fl)| {
+                        let f = ff.rows.get(t.fill);
+                        PFill {
+                            d: f.map_or(0, |f| i64_from_f64(f.d)),
+                            src: f.map_or(0, |f| i64_from_f64(f.src)),
+                            ie: f.map_or(0, |f| f.ie),
+                            t_in: fl.t_in,
+                            t_out: fl.t_out,
+                            how: fl.how,
+                        }
+                    })
+                    .collect();
+                position_episodes(&pf, &my_pos)
+                    .with_context(|| format!("{} {cname} {sym}", spec.label))?
+            } else {
+                group(&fls)
+            };
             let epm: Vec<EpM> = eps
                 .iter()
                 .map(|e| EpM {
@@ -637,7 +761,20 @@ fn one_part(
                     t_close: e.t_close,
                 })
                 .collect();
-            let (mx, series) = coin_metrics(&mut tv, &epm, cap_usd, ms0, n_days);
+            let (mx, mut series) = coin_metrics(&mut tv, &epm, cap_usd, ms0, n_days);
+            if onepos {
+                // one point per position at its exit (the lots of a position leave at one print)
+                let mut ex: Vec<(i64, f64)> = eps.iter().map(|e| (e.t_close, e.usd)).collect();
+                ex.sort_by_key(|e| e.0);
+                let mut cs = 0.0f64;
+                series = ex
+                    .into_iter()
+                    .map(|(t, u)| {
+                        cs += u;
+                        (t, cs / cap_usd * 100.0)
+                    })
+                    .collect();
+            }
             let plain: f64 = trades.iter().map(|t| POS * t.net / 1e4).sum();
             rec.max_final_vs_rows = rec.max_final_vs_rows.max((mx.usd - plain).abs());
             let ep_sum: f64 = eps.iter().map(|e| e.usd).sum();
@@ -844,5 +981,51 @@ mod tests {
         // daily 0.5 % and 1.5 %: mean 1.0, sd sqrt(0.5), Sharpe = 1 / 0.7071 x sqrt(365)
         let want = 1.0 / 0.5f64.sqrt() * 365.0f64.sqrt();
         assert!((cm(&mut t, 1000.0, 0.0, 2).0.sharpe - want).abs() < 1e-9);
+    }
+
+    fn pf(d: i64, ie: usize, t_in: i64, t_out: i64, how: i64) -> PFill {
+        PFill {
+            d,
+            src: 0,
+            ie,
+            t_in,
+            t_out,
+            how,
+        }
+    }
+
+    #[test]
+    fn positions_of_the_engine_are_the_trades_and_every_fill_lands_in_one() {
+        // window 1: two fills (ie 5, 9) are ONE position that leaves at 300; the fill of ie 40 is a second position; window 2: one fill
+        let fl = [
+            pf(1, 9, 120, 300, 0),
+            pf(1, 5, 100, 300, 0),
+            pf(1, 40, 500, 620, 8),
+            pf(2, 7, 150, 230, 0),
+        ];
+        let row = |d: f64, ie: f64, nf: f64, net: f64| -> Vec<f64> {
+            vec![
+                0.0, 1.0, d, 0.0, ie, 1.0, nf, nf, 0.0, 0.0, 10.0, 11.0, 0.0, 0.0, net, 0.0, 0.0,
+                1.0, 0.0, 0.0, 0.0,
+            ]
+        };
+        let rows = [
+            row(1.0, 5.0, 2.0, 2.0),
+            row(1.0, 40.0, 1.0, -3.0),
+            row(2.0, 7.0, 1.0, 1.0),
+        ];
+        let refs: Vec<&Vec<f64>> = rows.iter().collect();
+        let e = position_episodes(&fl, &refs).unwrap();
+        assert_eq!(e.len(), 3);
+        assert_eq!((e[0].t_open, e[0].t_close, e[0].fills.len()), (100, 300, 2));
+        assert_eq!(e[0].fills, vec![1, 0]);
+        assert!((e[0].max_size - 2.0 * POS).abs() < 1e-9);
+        assert_eq!((e[1].t_open, e[1].last_how, e[1].n_stop), (150, 0, 0));
+        assert_eq!((e[2].t_open, e[2].last_how, e[2].n_stop), (500, 8, 1));
+        // a count that does not cover the fills stops the join; so does a first fill at another ie
+        assert!(position_episodes(&fl, &refs[..2]).is_err());
+        let bad = [row(1.0, 6.0, 2.0, 2.0), rows[1].clone(), rows[2].clone()];
+        let br: Vec<&Vec<f64>> = bad.iter().collect();
+        assert!(position_episodes(&fl, &br).is_err());
     }
 }
