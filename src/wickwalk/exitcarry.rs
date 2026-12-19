@@ -238,37 +238,61 @@ fn seek(ws: &[Tape], t_from: i64) -> (usize, usize) {
 /// The `$` of a touched position for each delay of `ds` (ascending, ms; C3): the centre exit found after the delay inside the base window (two maker fees), else the same carry as T1 on the later windows at the centre
 /// alone (exit at the first print through it, or open marked to market at the last cached print). One sweep over the stream: the first exit at or after `t_from` is the same for every delay that starts before it.
 pub fn r1p_table(tp: &Touched, ds: &[i64]) -> Vec<f64> {
-    let cost = f64_from_usize(tp.n_fills) * POS;
     let mut ws: Vec<Tape> = Vec::with_capacity(1 + tp.later.len());
     ws.push(Tape::of(tp.win));
     ws.extend(tp.later.iter().copied());
-    let tick = tp.win.tick;
+    r1p_table_on(
+        &ws,
+        tp.sd,
+        tp.avg_in,
+        tp.n_fills,
+        tp.t_close,
+        tp.win.tick,
+        ds,
+    )
+    .into_iter()
+    .map(|x| x.0)
+    .collect()
+}
+
+/// The R1′ table over any ordered tapes `ws` (the cache's windows, or one continuous raw tape; TK-1125 F4 c): per delay of `ds` the `$` and whether the exit lies beyond the first tape of `ws` or never comes (the carried leg).
+pub fn r1p_table_on(
+    ws: &[Tape],
+    sd: f64,
+    avg_in: f64,
+    n_fills: usize,
+    t_close: i64,
+    tick: f64,
+    ds: &[i64],
+) -> Vec<(f64, bool)> {
+    let cost = f64_from_usize(n_fills) * POS;
     let p_last = ws
         .iter()
         .rev()
         .find_map(|w| w.p.last().copied())
-        .unwrap_or(tp.avg_in);
-    let open = cost * (tp.sd * (p_last - tp.avg_in) / tp.avg_in * 1e4 - MK) / 1e4;
+        .unwrap_or(avg_in);
+    let open = cost * (sd * (p_last - avg_in) / avg_in * 1e4 - MK) / 1e4;
     let mut out = Vec::with_capacity(ds.len());
     // (start of the search, position of the exit found; `None` exit = nothing after the start)
-    let mut prev: Option<((usize, usize), Option<(usize, usize)>, f64)> = None;
+    let mut prev: Option<((usize, usize), Option<(usize, usize)>, f64, bool)> = None;
     for &d in ds {
-        let start = seek(&ws, tp.t_close + d);
-        if let Some((p0, px, usd)) = prev {
+        let start = seek(ws, t_close + d);
+        if let Some((p0, px, usd, beyond)) = prev {
             if start >= p0 && px.is_none_or(|x| start <= x) {
-                out.push(usd);
+                out.push((usd, beyond));
                 continue;
             }
         }
-        let (px, usd) = match first_centre_exit(&ws, tp.sd, tick, start) {
+        let (px, usd, beyond) = match first_centre_exit(ws, sd, tick, start) {
             Some((pos, _, e)) => (
                 Some(pos),
-                cost * (tp.sd * (e - tp.avg_in) / tp.avg_in * 1e4 - 2.0 * MK) / 1e4,
+                cost * (sd * (e - avg_in) / avg_in * 1e4 - 2.0 * MK) / 1e4,
+                pos.0 > 0,
             ),
-            None => (None, open),
+            None => (None, open, true),
         };
-        prev = Some((start, px, usd));
-        out.push(usd);
+        prev = Some((start, px, usd, beyond));
+        out.push((usd, beyond));
     }
     out
 }
@@ -281,9 +305,9 @@ pub fn r1p_usd(tp: &Touched, d_ms: i64) -> f64 {
 /// The tables of the touched positions of one coin over T1's pool of delays (C3b: the pool of the whole part), ready for the draws.
 pub struct R1p {
     /// rank of each pool entry in the sorted pool
-    ranks: Vec<usize>,
+    pub ranks: Vec<usize>,
     /// per touched position: `$` at each sorted delay
-    tables: Vec<Vec<f64>>,
+    pub tables: Vec<Vec<f64>>,
 }
 
 pub fn r1p_prepare(ts: &[Touched], pool: &[i64]) -> R1p {

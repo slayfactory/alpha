@@ -203,7 +203,7 @@ Joins (95 – 306 per part in A, 135 – 229 in B) are later fills of the coin w
 
 **Count, not a verdict (my reasoning, not a verdict; the critic's reading of it is not yet recorded).** Every carried position of the 16 parts × 3 margins (1 337 rows of `t1/exitt1-forced.tsv`, 747 of them in the three groups, 590 control rows) was walked again on the RAW tick store: the order rests at `max(live centre, floor)` (the live centre = the Kalman grid of the part's phase, run on the raw prints from 2 h before the first position of the coin and month), the fill is the first print more than half a tick through it, none before the month end = OPEN, marked at the last raw print (entry maker fee paid, no exit fee). Glue: `exittape_tables.py`, `exittape_coins.py`, `exittape_detail.py` (`tools/p42/tk1125/`); the full lists: `t1/tape/exittape-rows.tsv` (1 337 rows), `exittape-positions.tsv` (161 unique positions), `exittape-sums.tsv`, `exittape-z.tsv`, `exittape-coincut.tsv`, `exittape-detail.md`.
 
-**Checks (measured, `t1/tape/exittape-check.txt`).** The raw tape reproduces the cache: in 482 of 482 open rows the raw print at the cache's last-print ms has the cache's price; 0 cached exits without a raw floor print at or before the cache's exit time; 0 rows with a missing day file inside their read span; the 590 control rows (in no group) give the cache's `$` again (differ by more than 0.5 `$`: 0, Σ difference +0.00 `$`). Unique positions by (month, coin, side, `t_close`, average entry, lots): 161 (the card's resume list said 160; the difference is not traced; one position is in the open group in one part and centre-lifted in another, listed as `centre+open`); open A 60 / B 42, centre-lifted A 26 / B 23, gap exits A 17 / B 19; at `r0-ph0`, m = 0: open 9 in A and 7 in B, as § 6.1.
+**Checks (measured, `t1/tape/exittape-check.txt`).** The raw tape reproduces the cache: in 482 of 482 open rows the raw print at the cache's last-print ms has the cache's price; 0 cached exits without a raw floor print at or before the cache's exit time; 0 rows with a missing day file inside their read span; the 590 control rows (in no group) give the cache's `$` again (differ by more than 0.5 `$`: 0, Σ difference +0.00 `$`). Unique positions by (month, coin, side, `t_close`, average entry, lots): 161 (the card's «resume list» of 160 was a count written before the run, not a file: it said open A 59 against the 60 of the run, everything else equal, so the extra position is one open position of A that the count cannot name; the 161 are the lines of `exittape-positions.tsv`; one position is in the open group in one part and centre-lifted in another, listed as `centre+open`). The tape walker filled at the floor in every filled row: `real_at_centre` is false in 1 337 of 1 337 rows (1 111 fills, 226 open), so on the tape T1 is «exit at the entry plus the two maker fees plus m, or hold»; the live centre never bound (critic 6 b); open A 60 / B 42, centre-lifted A 26 / B 23, gap exits A 17 / B 19; at `r0-ph0`, m = 0: open 9 in A and 7 in B, as § 6.1.
 
 **First. The three groups on the tape, per class of the cache group (m = 0, the 16 parts; rows, not unique positions; a position can be a row in several parts).**
 
@@ -221,7 +221,7 @@ Joins (95 – 306 per part in A, 135 – 229 in B) are later fills of the coin w
 * **Centre-lifted exits (`centre`, `centre+gap`) are the flatterer, and they are gone.** The cache booked +6 306.15 `$` in A (34 rows) and +6 954.04 `$` in B (33 rows); the order at the floor fills on the tape in all 67 rows for +6.13 `$` (A) and +3.76 `$` (B): the floor is the entry plus the two maker fees plus the margin, so a fill AT the floor is worth about 0. The cache's gain was the move across the gap, booked at the next window's price. Correction −6 300.02 (A) and −6 950.26 (B).
 * **Gap exits that are not centre-lifted (`gap`) were already at the floor**: 7 rows in A, 9 in B, cache = tape (+0.59 / +0.07 `$`), correction 0.00.
 * **The open positions go UP, not down (the open bound of A5 becomes a measured sum).** In A 43 of 84 open rows fill at the floor inside a gap before the month end and 41 stay open (marked at the last raw print); in B 33 of 62 fill and 29 stay open. The cache marks −19 347.67 → tape −15 691.72 `$` (+3 655.95, A) and −19 615.58 → −17 580.67 (+2 034.91, B). 70 of the 146 open rows (m = 0) stay open at the month end.
-* **Net at m = 0: A −2 644.08 `$`, B −4 915.35 `$`** (centre-lifted −6 300.02 + open +3 655.95 in A; −6 950.26 + 2 034.91 in B). At m = 10 in A the open positions give +15 455.6 and the centre-lifted −10 729.4; one open position carries three quarters of it: AINUSDT short, 6 lots, floor 0.03619 (the two `ph500` parts, m = 10), cache mark −5 861.53 → tape exit +3.24 `$` (worst mark on the tape −184.67 `$`), +5 864.77 `$` in each of the two parts, 11 729.54 of the 15 455.6.
+* **Net at m = 0: A −2 644.08 `$`, B −4 915.35 `$`** (sums of 8 choices: they repeat the shared positions up to 8 times and are not a strategy's money; per choice, against the base and against the R1′ mean: § 6.9) (centre-lifted −6 300.02 + open +3 655.95 in A; −6 950.26 + 2 034.91 in B). At m = 10 in A the open positions give +15 455.6 and the centre-lifted −10 729.4; one open position carries three quarters of it: AINUSDT short, 6 lots, floor 0.03619 (the two `ph500` parts, m = 10), cache mark −5 861.53 → tape exit +3.24 `$` (worst mark on the tape −184.67 `$`), +5 864.77 `$` in each of the two parts, 11 729.54 of the 15 455.6. The m-pattern of A is two single positions, not a margin effect (critic 5): the cache falls from m = 5 to m = 10 because of that AINUSDT open mark (−5 861.53 `$` on the cache, +3.24 on the tape); the tape rises from m = 0 to m = 10 (+1 342 for the sum of 8, the carried rows alone +3 454) because of the IRYSUSDT short of 4 lots, touched only at m = 10 (`r0-ph0`, `W10s10-ph0`): base −1 479.47, tape exit +2.08, +1 481.55 per part, +2 967 of the +3 454; its worst mark on the tape is −17 346 `$` on a notional of 2 000 `$`; the in-window floor exits of A fall by −2 113 (11 426 → 9 313).
 
 **Second. The open positions of `r0-ph0`, m = 0 (A 9, B 7; the first raw print through the floor is in a gap in every filled row).**
 
@@ -376,12 +376,103 @@ Reading: A is lower on the tape by 2 644 `$` at m = 0 and 4 807 `$` at m = 5 and
 choices above the bar (of 24 choice × margin rows): cached 6, tape 0, tape without BOB and QUSDT 0.
 
 * **0 of 24 (choice, margin) rows are above the bar on the tape** (cache 6 of 24: the phase-750 pair, z 2.96 – 3.20 against 1.90 and 3.02 – 3.12 against 2.03). The pair's tape z is 1.47 / 1.60 / 1.61 (bar 1.90) and 1.51 / 1.53 / 1.55 (bar 2.03); the critic's model of the gap exits at the floor gave 1.40 – 1.53 and 1.63 – 1.65. All 24 tape z lie between 0.79 and 1.61 against bars 1.43 – 2.21. **None of the 8 choices clears the bar after the correction.**
-* **Label by the registered rule (PS-1430 unchanged): not V1** (V1 needs ≥ 75 % of k ≥ 4 choices above the bar: 0 of 8 at each margin); VC (below the low bar in ≥ 75 % of the choices) is **not computed: the low bar per choice is not in the stored tables** (`exitt1.csv` keeps the bar only); all 24 tape z are positive, so a VC reading is not expected; otherwise **V0**. Both months positive in the same choice on the tape: 21 of 24 rows (not in the three `r0-ph0` rows). This is a direction, not a closure (В-282).
+* **Label by the registered rule (PS-1430 unchanged): not V1** (V1 needs ≥ 75 % of k ≥ 4 choices above the bar: 0 of 8 at each margin); VC (below the low bar in ≥ 75 % of the choices) is **impossible: the low bar is below 0** (`r1p_p5` < `r1p_mean` in 48 of 48 parts of `exitt1.csv`, (mean − p5) / (p95 − p5) between 0.43 and 0.62, and the worst `z` of 3 margins is lower still), and all 24 tape `z` are above 0 (critic's AMEND, § 6.9 measures the low bar: −2.09 … −4.05); so **V0**. Both months positive in the same choice on the tape: 21 of 24 rows (not in the three `r0-ph0` rows). This is a direction, not a closure (В-282).
 
 **What the tape read does not say (not counted unless marked).**
 
-* **F4 (c) is NOT read: the R1′ carried positions (13 – 21 in A, 7 – 17 in B per part) stay on the cache.** The comparison above is T1 on the tape against R1′ draws on the cache; the R1′ arm's own open marks and forced closes are biased by the same gaps (hypothesis, not counted), so the tape z of T1 may be too high or too low by an amount that is not measured.
+* **F4 (c) is not read in this section: the R1′ carried legs stay on the cache here.** The comparison above is T1 on the tape against R1′ draws on the cache. § 6.9 reads them on the tape (R1′ tape table entries, the same 500 draws): 0 of 24 rows above the bar still, V0; the size of the move was ×1.64 for V1 in the critic's model, and is ×2.29 with the R1′ on the tape.
 * The «without BOB and QUSDT» z is a bound against T1: the R1′ mean still contains the two coins (the R1′ draws are not stored per coin).
 * The 8 choices share coins and days: the 24 rows are not independent; the month split is the only near-independent replication, and A and B are 1 month each. 70 open rows are still open at the month end on the tape; their marks are part of the sums above and can change by the day after.
 * A fill at the first print more than half a tick through the order is the walker's own rule: the queue position, the size of the print and the fill of a partly filled order are not modelled; fills of the cache and the tape follow the same rule.
 * The capital the % column does not count (§ 6.6) is untouched by this read.
+
+### 6.9 The worst marks of the carried legs and the R1′ on the tape (В-345, critic AMEND of § 6.8 and F4 c; no-run split from `t1/tape/exittape-rows.tsv`; reader pass on srv, units `tk1125-exit-f4c`, rc 0, `exitmae` 39.6 s + `exitr1p` 197.0 s wall; `t1/tape/worst/`, `t1/tape/f4c/`)
+
+**Count, not a verdict (my reasoning; the critic's reading of § 6.9 is not yet recorded).** Label by the registered rule, PS-1430 unchanged: **V0**; a direction, not a closure (В-282). Owner words that decide the reading: «видишь в сделке конкретный провал… за пару минут!» · «вот тебе тейки на тесты» (В-345).
+
+**What the critic's AMEND changed in § 6.8** (text only; the numbers of § 6.8 stand): the VC line (low bar below 0, V0); the F4 c bullet (read here, ×1.64 → ×2.29); the m-pattern (two single positions); the 161 against 160 and the fills at the floor in 1 337 of 1 337 rows; the plain `$` per choice and the worst marks below.
+
+**First. Plain `$` per choice (the unit of the money: one part = one month × one choice; mean of the 8 choices; tape reading of T1; «gain» = T1 − base on the touched coins' windows, after fees).** The 8-choice sums of § 6.8 repeat the shared positions up to 8 times; a strategy runs one choice.
+
+| month | m | gain as cached | gain on the tape | − R1′ cache mean | − R1′ tape mean | R1′ sd (cache → tape, model of the draws) | choices with a positive gain, of 8 |
+|---|---|---|---|---|---|---|---|
+| A | 0 | +2 242 | +1 911 | +2 985 | +2 706 | 2 537 → 2 749 | 8 |
+| A | 5 | +2 604 | +2 003 | +2 936 | +2 659 | 2 460 → 2 613 | 8 |
+| A | 10 | +1 488 | +2 079 | +3 007 | +2 805 | 2 448 → 2 580 | 8 |
+| B | 0 | +1 595 | +980 | +817 | +582 | 1 447 → 1 492 | 7 |
+| B | 5 | +1 379 | +829 | +714 | +494 | 1 625 → 1 722 | 7 |
+| B | 10 | +1 332 | +918 | +890 | +651 | 1 553 → 1 663 | 7 |
+
+R1′ mean per choice, cache → tape: A −1 074 → −795 / −933 → −656 / −928 → −726; B +164 → +398 / +115 → +335 / +28 → +267 (m = 0 / 5 / 10). The base alone makes +2 299 … +2 344 in A and +640 … +795 in B per choice. The gain against the R1′ mean is 1.18 / 1.19 / 1.23 sd of one choice's R1′ draws in A (0.98 / 1.02 / 1.09 against the R1′ tape) and 0.56 / 0.44 / 0.57 sd in B (0.39 / 0.29 / 0.39): in neither month is it separable from the delayed-exit control at the bar.
+
+**Second. The split by worst mark (no run; `t1/tape/worst/worst-split.md`, `worst-split.tsv`, `worst-positions.tsv`; glue `exittape_worst.py`).** The set S = every row whose worst mark on the tape is below −(lots × 500 `$`), group rows and control rows. In A it is 14 unique positions, all shorts: AGTUSDT 8 (3 – 6 lots), IRYSUSDT 3 (1 – 4 lots), UAIUSDT 3 (2 – 4 lots); 17 / 17 / 19 rows at m = 0 / 5 / 10 (11 / 11 / 13 group rows, the critic's count, and 6 AGTUSDT control rows). In B: none (the worst mark of B on the tape is −1 686 `$`, below its notional). The gain of a position over the base = its tape `$` − the base's own close of the same lots; the coin cut = the coin's cached change + the tape corrections of its group rows (as § 6.8 «fifth»).
+
+| month | m | gain on the tape | without the positions of S | without the coins of S (AGTUSDT, IRYSUSDT, UAIUSDT) | without QUSDT | choices with a positive gain: tape / without S / without their coins / without QUSDT |
+|---|---|---|---|---|---|---|
+| A | 0 | +1 911 | +933 | +2 177 | +1 269 | 8 / 6 / 8 / 8 |
+| A | 5 | +2 003 | +1 024 | +2 263 | +1 356 | 8 / 6 / 8 / 8 |
+| A | 10 | +2 079 | +727 | +2 333 | +1 420 | 8 / 6 / 8 / 8 |
+| B | 0 | +980 | +980 | +980 | −90 | 7 / 7 / 7 / 2 |
+| B | 5 | +829 | +829 | +829 | −109 | 7 / 7 / 7 / 3 |
+| B | 10 | +918 | +918 | +918 | −29 | 7 / 7 / 7 / 3 |
+
+* **A, position cut: the gain halves** (+1 911 → +933, +2 003 → +1 024, +2 079 → +727 per choice) and stays positive in 6 of 8 choices; the 8-choice sums: +15 289 / +16 023 / +16 630 → +7 467 / +8 189 / +5 819. The critic's group-only carried leg reproduces: +3 863 / +4 234 / +7 317 `$` against the base (8 choices), of which +5 668 / +5 672 / +8 642 `$` sits in the group rows beyond their notional and −1 805 / −1 438 / −1 325 `$` in the rest.
+* **A, coin cut: the gain does not fall, it rises** (+2 177 / +2 263 / +2 333 per choice, 8 of 8): the whole change of those three coins over the base is −266 / −260 / −254 `$` per choice (−2 126 / −2 081 / −2 032 for the 8). The same coins that carry a gain on their carried positions lose it on their other windows; the cause is not traced (not counted). So the A gain is not carried by the three coins; at the level of the three shorts alone it is half.
+* **B, QUSDT: the gain is QUSDT** (−90 / −109 / −29 `$` per choice without it, positive in 2 / 3 / 3 of 8 choices; with it +980 / +829 / +918, 7 of 8). The tape moved QUSDT by about 0 in B (+8 567.28 → +8 566.12 at m = 0).
+* **A without QUSDT** is +1 269 / +1 356 / +1 420 per choice (8 of 8), as the critic counted.
+
+**Third. The worst drawdown of each position of S in time («конкретный провал… за пару минут»; `t1/tape/worst/exitmae.tsv`, reader `alpha-wick exitmae`: the raw prints from the base exit to the end of the tape walk; minutes after the base exit; prices in % of the average entry).**
+
+| month | coin | side | lots | notional `$` | worst mark `$` (% of notional) | worst at, min | first beyond the notional, min | minutes beyond the notional: total / longest run (prints) | largest adverse move in 1 / 2 / 5 / 10 / 60 min, % of the entry price |
+|---|---|---|---|---|---|---|---|---|---|
+| A | AGTUSDT | short | 3 | 1 500 | −2 816 (−188 %) | 1 738.4 | 15.8 | 2 000.5 / 1 631.6 (2 825 757) | 62.8 / 66.5 / 67.0 / 74.7 / 94.8 |
+| A | AGTUSDT | short | 4 – 6 (7 positions) | 2 000 – 3 000 | −2 366 … −3 595 (−118 … −121 %) | 1 551.7 | 1 537.4 or 42.8 | 3.2 – 3.4 / 2.0 – 3.2 (79 273 – 101 281) | 37.1 – 37.5 / 38.2 – 38.6 / 59.2 – 59.9 / 63.5 – 64.2 / 89.5 – 90.6 |
+| A | IRYSUSDT | short | 1 / 3 / 4 | 500 / 1 500 / 2 000 | −4 392 / −13 326 / −17 346 (−878 / −888 / −867 %) | 156.9 | 2.6 | 236.8 / 240.3 / 230.5 (longest 185.2 / 185.3 / 184.3; 7.4 M prints) | 386.0 / 390.0 / 381.6 → 481.9 / 486.9 / 476.5 (5 min) → 755.2 / 762.9 / 746.6 (60 min) |
+| A | UAIUSDT | short | 2 / 3 / 4 | 1 000 / 1 500 / 2 000 | −2 102 / −2 995 / −3 925 (−210 / −200 / −196 %) | 2 271.4 | 1 386 – 1 390 | 737.2 / 705.7 / 688.9 (longest 432.3 / 272.0 / 271.5; 0.33 M prints) | 43.3 / 41.8 / 41.4 (1 min) → 53.7 / 51.9 / 51.3 (2 min) → 99.6 / 96.3 / 95.2 (60 min) |
+
+* **IRYSUSDT is the «провал»: +382 … +390 % of the entry price inside ONE minute**, +477 … +487 % in 5 minutes, the mark passes the whole notional 2.6 minutes after the base exit and stays beyond it 184 – 185 minutes in one run (7.4 M prints: a sustained squeeze, not one print), 230 – 240 minutes in all; worst −17 346 `$` on 2 000 `$` at minute 157. The 4-lot position is touched only at m = 10: T1 held it and filled at the floor for +2.08 `$` where the base closed it at −1 479.47 `$` (+1 481.55 per part; the critic's +2 967 of the A rise from m = 0 to m = 10 is this coin: +2 712.9 → +5 679.4 `$` of carried gain over the base, 8 choices).
+* **AGTUSDT (7 of the 8 positions) is a three-minute spike**: +37 % inside one minute and +60 % in 5, beyond the notional 3.2 – 3.4 minutes in all (80 – 100 k prints), then back; the 8th AGTUSDT position (3 lots) stays beyond the notional 33 hours (2 000 minutes) and reaches −188 %.
+* **UAIUSDT**: +41 – 54 % in 1 – 2 minutes, beyond the notional 11 – 12 hours in all (longest run 4.5 – 7.2 hours).
+* A mark of 1.2 – 8.9 × the position is a risk question for the owner (money and margin), not a research fork (critic 4). A cap on the adverse mark or on the hold would keep the in-window floor exits and drop the carried leg (the in-window floor exits, the money change with the listed positions removed on both sides: A +1 428 / +1 474 / +1 164 `$` per choice, positive in 8 / 8 / 6 of 8 choices at m = 0 / 5 / 10; B +630 / +616 / +680, positive in 7 / 6 / 7); the base has no exit time-out (В-333), so this is an owner decision, not a step the coordinator launches.
+
+**Fourth. F4 (c): the R1′ carried legs on the raw tape (`alpha-wick exitr1p`, 48 cells = 16 parts × 3 margins; `t1/tape/f4c/exitr1p-z.tsv`, `-parts.tsv`, `-carried.tsv`, `-check.txt`).** The R1′ table entries (every touched position × every delay of the part's pool) whose exit lies beyond the base window or never comes were walked on the continuous tape by the same rule as the cache (centre alone, first print more than half a tick through it, none before the month end = open at the last raw print), with the same 500 draws (same seed per part, margin and coin). 10 460 touched positions, 2 302 844 table entries, of them 322 743 carried (14.0 %); 235 135 of those differ from the cache by more than 0.5 `$`; the in-window entries are not read again (the 590 control rows of § 6.8 reproduced the cache to 0.00 `$`).
+
+* **Checks (measured).** The table entries rebuilt here give the stored `r1p_mean` of `exitt1.csv` to 0.0000 `$` in all 48 cells, the draws equal the stock `r1p_draw` to 0.000000 `$`, and the cache `z` and `bar` reproduce to 0.0000 (max difference over the 24 rows). So the pass reads the same R1′ and changes only the carried entries.
+* **The R1′ moves up on the tape** (mean per choice, cache → tape: A −1 074 → −795 / −933 → −656 / −928 → −726, B +164 → +398 / +115 → +335 / +28 → +267), and its sd grows (A 2 537 → 2 749 …). The cache booked the carried R1′ legs worse than the tape does, the same direction as for T1's open positions.
+* **0 of 24 rows are above the bar** with T1 on the tape against the R1′ on the tape (the bar from the redrawn draws: 1.54 – 2.59); T1 on the tape against the R1′ cache gave 0 of 24 in § 6.8, so the count is the same; both months positive on the tape: 21 of 24 rows. Tape `z` against the tape R1′: 0.65 – 1.70 (against 0.79 – 1.61 before); the low bar −2.09 … −4.05, so no row is below it (VC impossible, measured). Label **V0** at each margin (above the bar 0 of 8, with both months positive 0 of 8).
+* **What it takes for V1 now: `z` ×2.29** in the 6th choice (best margin of each choice; ×1.64 in the critic's model with the R1′ on the cache). The nearest rows: `r0-ph750` m = 10 (`z` 1.70 against 1.98, ×1.17), `W10s10-ph750` m = 10 (×1.28), `r0-ph500` m = 10 (×1.34); **`r0-ph500` is not the nearest any more**: its `z` fell from 1.33 to 1.14 and its bar rose from 1.43 to 1.54, so it needs ×1.34 at m = 10 (×1.73 at m = 5, ×1.78 at m = 0), not ×1.08 as the critic's model had it. The ranking of choices changed, the label did not.
+
+| choice | m | z cached (bar) | z tape T1 against R1′ cache | z tape T1 against R1′ tape | bar on the R1′ tape | z needed for the bar | above |
+|---|---|---|---|---|---|---|---|
+| W10s10-ph0 | 0 | 1.18 (1.86) | 1.22 | 1.17 | 2.28 | ×1.95 | false |
+| W10s10-ph0 | 5 | 1.33 (1.86) | 1.03 | 0.94 | 2.28 | ×2.44 | false |
+| W10s10-ph0 | 10 | 1.75 (1.86) | 1.08 | 1.01 | 2.28 | ×2.25 | false |
+| W10s10-ph250 | 0 | 1.47 (2.12) | 1.29 | 0.74 | 2.49 | ×3.37 | false |
+| W10s10-ph250 | 5 | 1.40 (2.12) | 1.26 | 0.82 | 2.49 | ×3.05 | false |
+| W10s10-ph250 | 10 | 1.22 (2.12) | 1.29 | 0.84 | 2.49 | ×2.97 | false |
+| W10s10-ph500 | 0 | 0.48 (1.51) | 0.81 | 0.65 | 1.73 | ×2.66 | false |
+| W10s10-ph500 | 5 | 0.42 (1.51) | 0.86 | 0.65 | 1.73 | ×2.66 | false |
+| W10s10-ph500 | 10 | -0.91 (1.51) | 0.92 | 0.75 | 1.73 | ×2.29 | false |
+| W10s10-ph750 | 0 | 3.10 (2.03) | 1.51 | 1.36 | 2.11 | ×1.55 | false |
+| W10s10-ph750 | 5 | 3.02 (2.03) | 1.53 | 1.49 | 2.11 | ×1.41 | false |
+| W10s10-ph750 | 10 | 3.12 (2.03) | 1.55 | 1.64 | 2.11 | ×1.28 | false |
+| r0-ph0 | 0 | 1.32 (2.02) | 1.19 | 0.98 | 2.15 | ×2.19 | false |
+| r0-ph0 | 5 | 1.53 (2.02) | 1.01 | 0.78 | 2.15 | ×2.75 | false |
+| r0-ph0 | 10 | 1.67 (2.02) | 0.79 | 0.78 | 2.15 | ×2.74 | false |
+| r0-ph250 | 0 | 1.67 (2.21) | 1.33 | 0.89 | 2.59 | ×2.90 | false |
+| r0-ph250 | 5 | 1.40 (2.21) | 1.18 | 0.77 | 2.59 | ×3.37 | false |
+| r0-ph250 | 10 | 1.46 (2.21) | 1.45 | 0.87 | 2.59 | ×2.97 | false |
+| r0-ph500 | 0 | 0.88 (1.43) | 1.09 | 0.86 | 1.54 | ×1.78 | false |
+| r0-ph500 | 5 | 0.83 (1.43) | 1.10 | 0.89 | 1.54 | ×1.73 | false |
+| r0-ph500 | 10 | -0.55 (1.43) | 1.33 | 1.14 | 1.54 | ×1.34 | false |
+| r0-ph750 | 0 | 2.96 (1.90) | 1.47 | 1.47 | 1.98 | ×1.34 | false |
+| r0-ph750 | 5 | 3.20 (1.90) | 1.60 | 1.44 | 1.98 | ×1.38 | false |
+| r0-ph750 | 10 | 3.05 (1.90) | 1.61 | 1.70 | 1.98 | ×1.17 | false |
+
+**What § 6.9 does not say (not counted unless marked).**
+
+* The cut «without the positions of S» takes the carried leg of a position out of the gain; it does not remove the days the position blocked or the fills after it (the coin cut does, and it moves the other way: the cause of the difference is not traced).
+* The minutes of the drawdown are from the base exit of the position (the start of T1's carry), on the raw prints; the prints are the store's, not an order book: a mark is the last trade, and the fill of a short at the squeeze is not modelled. 4.8 × the entry price in one minute (IRYSUSDT) was kept for 7.4 M prints, so it is not one bad print; whether the market could be traded at that price is not counted.
+* 313 of the 10 460 touched positions (9 422 of 322 743 carried entries, 2.9 %) have a missing day file inside their span: a hole could hide a print through the order.
+* The 24 rows share coins and days and are not independent; A and B are one month each. The sd is a model of the 500 draws ((p95 − p5) / 3.29 of the stored table), the bar and `z` come from the redrawn draws.
+* T1's own tape result is the one of § 6.8; this section changes only the R1′ arm and the way the gain is cut.
