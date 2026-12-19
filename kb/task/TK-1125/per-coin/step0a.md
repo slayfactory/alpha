@@ -51,7 +51,7 @@ Coins with ≥ 1 S fill in both months: **29**.
 
 ## Provenance and caveats (added by the executor, 19.12.2026)
 
-- Tool: `tools/p42/tk1125/per_coin_step0a.rs` (standalone Rust, std only, `rustc --edition 2021 -O` on srv; source md5 `5291877dbd83c00a97c967d7df6efff9`, binary md5 `270e641b4ca4fc6223b53ed0e07c963b`), wall 220 ms, unit-free counts only: no dd, no money, no net was read or printed.
+- Tool (moved to `docs/archive/per_coin_step0a-2026-12-19.rs` on 19.12.2026, critic H10 / В-339; the crate's `alpha-wick percoin step0` reproduced this report byte for byte, `step0b/step0-control.md`, `step0b.md` § 4): `per_coin_step0a.rs` (standalone Rust, std only, `rustc --edition 2021 -O` on srv; source md5 `5291877dbd83c00a97c967d7df6efff9`, binary md5 `270e641b4ca4fc6223b53ed0e07c963b`), wall 220 ms, unit-free counts only: no dd, no money, no net was read or printed.
 - Inputs: A = the S cell `stk-rgk0.25-offw` of `/data/tk1125/wickwalk/coin/out/coin-<tag>/rows.f64` with the fills `/data/tk1125/wickwalk/in/fills-<tag>.tsv`; B = the same cell of R7's `/data/tk1125/r7-month-b/run/walk/<tag>/rows.f64` with `/data/tk1125/r7-month-b/run/entries/fills-<tag>.tsv`; tags `r3-ph{0,250,500,750}`, `r2-ph{0,250,500,750}`. The walker removes a fill the ladder-off drops (no `-1` row), so «S fills» = the rows of the S cell; A's total 11 805 equals the coin-lever README's S fill count.
 - S fills per coin = rows of the S cell by the fills file's `sym` (the coin id of a row). The per-coin median is the mean of the 4th and 5th of the 8 per-part counts.
 - how-3 = the walker's `X3 == 3` (every leg still open at the end of the tape leaves at the last print as a taker, `kernel.rs` «end of the tape»), the walker's image of the entry engine's how 3.

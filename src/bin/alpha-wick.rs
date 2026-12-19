@@ -15,12 +15,15 @@
 //! `alpha-wick sizemult --runs RUNS.tsv` — the coins of a `-natrsz` cell whose multiplier goes above 5 or below 0.2.
 //! `sizenull` takes `--natr-k-file natr-k.tsv` (one K per base, replacing `--natr-k`), `--full` (every changed coin walked in full: the first build's path) and `--check-full` (the reuse path against a full re-walk of every coin of every draw, bit for bit).
 //! `walk` takes `--natr-k K` (the NATR size constant known before the month) and `--cut-caps CAPS.csv` (`symbol,capital` of the size-cut trigger; a coin missing from it never triggers).
+//! `alpha-wick percoin step0 --parts PARTS.tsv --out step0.md` — the per-coin protocol's step 0a, counts only: the S fills per coin of the stored walks, the how-3 closes, the same-price pairs, the rule-(i) bounds of two directions (`src/wickwalk/percoin.rs`; PARTS.tsv = `month s_cell tag fills run_dir` per line).
+//! `alpha-wick percoin blind --parts PARTS.tsv --test L1[,L2] --out DIR [--min-fit 15 --min-test 5 --need-fit 20 --need-r 10 --shaved 15.5]` — step 0b: per test month and per number k of fit months before it, the coins fitted by the pooled rule (i) and the readable coins, from the entry fills (counts only; `step0b-counts.md`, `blind-coins-<month>.csv`).
 //! `alpha-wick blocknull --runs RUNS.tsv --cells CELLS.tsv --base S --test CELL --out DIR [--seeds 1000] [--seed 7] [--threads N] [--synthetic N,H]` — the block null of a coin-lever cell: random coin-periods of the cell's own shape over the stored rows of S (`block-null.csv`, `block-null-parts.csv`, `block-null-draws.csv`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
 use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
+use alpha::wickwalk::percoin;
 use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
@@ -37,6 +40,40 @@ use std::path::PathBuf;
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum PercoinCmd {
+    /// step 0a: the S counts per coin of the stored walks (the report of `kb/task/TK-1125/per-coin/step0a.md`)
+    Step0 {
+        /// tab separated lines `month s_cell tag fills_path run_dir`
+        #[arg(long)]
+        parts: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// step 0b: the blind check by entry fills over earlier months
+    Blind {
+        /// tab separated lines `month s_cell tag fills_path run_dir` (months in time order; `-` = no S cell / no run dir)
+        #[arg(long)]
+        parts: PathBuf,
+        /// the test months (comma list of month labels)
+        #[arg(long)]
+        test: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 15.0)]
+        min_fit: f64,
+        #[arg(long, default_value_t = 5.0)]
+        min_test: f64,
+        #[arg(long, default_value_t = 20)]
+        need_fit: usize,
+        #[arg(long, default_value_t = 10)]
+        need_r: usize,
+        /// a second fit bar for the entry bound (the S fills are fewer than the entries)
+        #[arg(long, default_value_t = 15.5)]
+        shaved: f64,
+    },
 }
 
 #[derive(Subcommand)]
@@ -160,6 +197,11 @@ enum Cmd {
         base: String,
         #[arg(long, default_value = "stk-rgk0.25-offw")]
         test: String,
+    },
+    /// the per-coin protocol, counts only (no walk, no dd, no money)
+    Percoin {
+        #[command(subcommand)]
+        what: PercoinCmd,
     },
     Capital {
         /// tab separated lines `label base phase_ms fills_path run_dir` (`run_dir` `-`: the exit time is the fills file's `t_out0`)
@@ -388,6 +430,37 @@ fn main() -> Result<()> {
                 test: &test,
             },
         ),
+        Cmd::Percoin { what } => match what {
+            PercoinCmd::Step0 { parts, out } => percoin::step0(&parts, &out),
+            PercoinCmd::Blind {
+                parts,
+                test,
+                out,
+                min_fit,
+                min_test,
+                need_fit,
+                need_r,
+                shaved,
+            } => {
+                let tests: Vec<String> = test
+                    .split(',')
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                percoin::blind(
+                    &parts,
+                    &tests,
+                    &out,
+                    &percoin::BlindParams {
+                        min_fit,
+                        min_test,
+                        need_fit,
+                        need_r,
+                        shaved,
+                    },
+                )
+            }
+        },
         Cmd::Capital {
             runs,
             out,
