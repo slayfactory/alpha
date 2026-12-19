@@ -1,0 +1,2 @@
+sym,pick,label,parts_hold,parts_worse,n_aff_test,S_dd_pct_mean,pick_dd_pct_mean,S_net_pct_mean,pick_net_pct_mean,AP,AP_label,cstar_label,eligible_options
+POWERUSDT,C3,HOLDS,6,0,9,6.61,4.19,-4.76,-3.32,L1,EMPTY,EMPTY,L1/L2/D1/D2/C1/C2/C3/C4/C5/C6/N1

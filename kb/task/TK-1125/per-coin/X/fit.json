@@ -1,0 +1,2 @@
+FROZEN picks-2026-10-14_2026-11-13.csv sha256 139e507073d587ee4bf2be39afb76cd042fb8ceccddd91937ca0e623302edca2 n_fit 45 R 1
+{"cmd":"percoin fit","test":"2026-10-14_2026-11-13","n_fit":45,"R":1,"n_hold":0,"n_worse":0,"q_hold":1,"q_sel":1,"label":"BLIND"}
