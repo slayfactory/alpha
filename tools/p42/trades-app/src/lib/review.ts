@@ -3,8 +3,12 @@
 // Без review.json фильтры месяца / итога / выхода / монеты работают по описи (месяц — по времени входа GMT+4, как время в таблице; выход — вид выхода; тейки без разбора не различимы), класса и текста нет.
 export type Rv = {fid: string; m: number; xk: string; cls: string | null; t: string};
 export type ReviewSet = {v: number; months: Record<string, string>; xk: Record<string, string>; cls: Record<string, string>; trades: Record<string, Rv>};
-export type Flt = {m: number; s: '' | '+' | '-'; x: string; c: string; q: string};
-export const FLT0: Flt = {m: 0, s: '', x: '', c: '', q: ''};
+// В-341: + coin multi-select, side, exit kind of a wick layer, forced close, date range of the entry (GMT+4, as the time in the table)
+export type Flt = {m: number; s: '' | '+' | '-'; x: string; c: string; q: string; coins: string[]; side: '' | 'l' | 's'; k: string; fc: '' | 'y' | 'n'; from: string; to: string};
+export const FLT0: Flt = {m: 0, s: '', x: '', c: '', q: '', coins: [], side: '', k: '', fc: '', from: '', to: ''};
+export const dayOf = (x: Row) => new Date(x.entry_ms + 4 * 3600000).toISOString().slice(0, 10);
+/** a forced close (the taker at the end of the tape): a fill of that kind, or an episode that holds one */
+export const isForced = (x: Row) => x.kind === 'forced' || (x.nforced || 0) > 0;
 
 type Row = Record<string, any>;
 const MONTH_RU = ['', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
@@ -24,6 +28,12 @@ export function pass(f: Flt, x: Row, rv: Rv | undefined, skip?: keyof Flt): bool
   if (skip !== 'x' && f.x && xkOf(x, rv) !== f.x) return false;
   if (skip !== 'c' && f.c && (rv ? rv.cls || '+' : '') !== f.c) return false;
   if (skip !== 'q' && f.q && !x.sym.toUpperCase().includes(f.q.trim().toUpperCase())) return false;
+  if (skip !== 'coins' && f.coins.length && !f.coins.includes(x.sym)) return false;
+  if (skip !== 'side' && f.side && (x.lg ? 'l' : 's') !== f.side) return false;
+  if (skip !== 'k' && f.k && x.kind !== f.k) return false;
+  if (skip !== 'fc' && f.fc && isForced(x) !== (f.fc === 'y')) return false;
+  if (skip !== 'from' && f.from && dayOf(x) < f.from) return false;
+  if (skip !== 'to' && f.to && dayOf(x) > f.to) return false;
   return true;
 }
 

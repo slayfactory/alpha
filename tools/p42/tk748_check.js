@@ -73,7 +73,7 @@ function indepMetrics(j, pnl, fees) {
     page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     page.on('requestfailed', r => errs.push('requestfailed: ' + r.url()));
     await page.goto(base + '#trades/d30/0'); await page.evaluate(t => localStorage.setItem('p42-theme', t), theme);
-    await page.reload(); await page.waitForSelector('#tr-per button', {timeout: 20000});
+    await page.reload(); await page.waitForSelector('#tr-strategy', {timeout: 20000});
     return {ctx, page};
   };
   const jsonAt = (page, p) => page.evaluate(async u => (await fetch(u, {cache: 'no-cache'})).json(), base + p);

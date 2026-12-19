@@ -19,7 +19,7 @@ const BSUM = ['Сделок', 'P&L, $', '% маржи', 'Шарп', 'Винре�
 
 async function check(p, dir, name, lev, re) {      // the active base-like tab against its index.json at leverage lev
   const idx = await p.evaluate(u => fetch(u + '/index.json', {cache: 'no-cache'}).then(r => r.json()), dir);
-  const tab = (await p.textContent('#tr-per [data-state="active"]')).trim();
+  const tab = (await p.$eval('#tr-strategy', s => s.selectedOptions[0].textContent)).trim();
   ok(re.test(tab) && tab.endsWith('· ' + idx.trades.length), `${name}: tab label «${tab}»`);
   ok((idx.lev || 3) === lev, `${name}: index lev ${idx.lev || '(page) 3'}`);
   const sub = await p.textContent('#tr-sub');
@@ -64,7 +64,7 @@ async function openRow(p, name, n, lev) {
 }
 
 
-const tabOn = (p, id) => p.waitForFunction(i => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === i && document.querySelectorAll('[data-trt] tbody tr[data-i]').length > 0 && document.querySelector('[data-trs][data-base]'), id, {timeout: 30000});
+const tabOn = (p, id) => p.waitForFunction(i => document.querySelector('#tr-strategy')?.value === i && document.querySelectorAll('[data-trt] tbody tr[data-i]').length > 0 && document.querySelector('[data-trs][data-base]'), id, {timeout: 30000});
 const geom = p => p.evaluate(() => ({heads: [...document.querySelectorAll('[data-trt] thead th')].map(t => Math.round(t.getBoundingClientRect().width)), sheads: [...document.querySelectorAll('[data-trs] thead th')].map(t => Math.round(t.getBoundingClientRect().width)),
   tbl: Math.round(document.querySelector('[data-trt]').getBoundingClientRect().width), over: document.documentElement.scrollWidth - document.documentElement.clientWidth}));
 
@@ -79,8 +79,8 @@ const geom = p => p.evaluate(() => ({heads: [...document.querySelectorAll('[data
   const get = async u => { const r = await ctx.request.get(base + u); return r.status() === 200 ? r.json() : null; };
   await p.goto(base + '#trades', {waitUntil: 'networkidle'});
   await p.waitForSelector('[data-trt] tbody tr', {timeout: 30000});
-  ok((await p.getAttribute('#tr-per [data-state="active"]', 'data-per')) === 'k0n', `W${W}: default tab = k0n`);
-  const tabs = await p.$$eval('#tr-per [data-per]', e => e.map(x => x.dataset.per));
+  ok((await p.$eval('#tr-strategy', s => s.value)) === 'k0n', `W${W}: default tab = k0n`);
+  const tabs = await p.$$eval('#tr-strategy option', e => e.map(x => x.value));
   ok(JSON.stringify(tabs) === JSON.stringify(['k0n', 'b25', 'base', 'd30', 'q3']), 'tabs: ' + tabs.join(' | '));
   const A = await check(p, 'data/trades-k0n', 'k0n', 5, /^База \+ ночь · 2,5 % · плечо 5 · 01\.01–05\.12 · \d+$/);
   const gK = await geom(p);
@@ -112,30 +112,30 @@ const geom = p => p.evaluate(() => ({heads: [...document.querySelectorAll('[data
   }
   // old tabs stay selectable and unchanged; layout (columns, totals headers) of the new tab = b25's
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="b25"]'); await tabOn(p, 'b25');
+  await p.selectOption('#tr-strategy', 'b25'); await tabOn(p, 'b25');
   const B = await check(p, 'data/trades-b25', 'b25', 5, /^База 2,5 % · плечо 5 · 01\.01–\d\d\.\d\d · \d+$/);
   const gB = await geom(p);
   const near = (x, y) => x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= 25);      // auto table layout: widths follow the cell contents (≤ 25 px), the structure is the same
   ok(near(gB.heads, gK.heads) && near(gB.sheads, gK.sheads) && Math.abs(gB.tbl - gK.tbl) <= 2, `layout k0n = b25: columns k0n ${gK.heads.join(',')} | b25 ${gB.heads.join(',')}; totals k0n ${gK.sheads.join(',')} | b25 ${gB.sheads.join(',')}; table ${gK.tbl} | ${gB.tbl}`);
   await openRow(p, 'b25', 3, 5);
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="base"]'); await tabOn(p, 'base');
+  await p.selectOption('#tr-strategy', 'base'); await tabOn(p, 'base');
   await check(p, 'data/trades-base', 'base 4 %', 3, /^База \(бот\) · 01\.01–\d\d\.\d\d · \d+$/);
   await openRow(p, 'base 4 %', 3, 3);
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="d30"]');
-  await p.waitForFunction(() => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === 'd30' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
+  await p.selectOption('#tr-strategy', 'd30');
+  await p.waitForFunction(() => document.querySelector('#tr-strategy')?.value === 'd30' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
   const h2 = await p.$$eval('[data-trt] thead th', ths => ths.map(t => t.innerText.replace(/ [↑↓]$/, '')));
   ok(JSON.stringify(h2.slice(0, 7)) === JSON.stringify(PRE) && !h2.includes('МПП'), 'old run 25.09–24.11: pre-branch columns');
   await p.click('[data-trt] tbody tr:nth-child(2)'); await p.waitForSelector('#tr-detail canvas', {timeout: 20000});
   ok(await p.$eval('#tr-detail [data-f="fills"]', e => e.dataset.ok) === '1', 'old run 25.09–24.11: row opens, fills = P&L at lev 3');
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="q3"]');
-  await p.waitForFunction(() => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === 'q3' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
+  await p.selectOption('#tr-strategy', 'q3');
+  await p.waitForFunction(() => document.querySelector('#tr-strategy')?.value === 'q3' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
   await p.click('[data-trt] tbody tr:nth-child(2)'); await p.waitForSelector('#tr-detail canvas', {timeout: 20000});
   ok(true, 'old run 01.07–30.09: row opens its chart');
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="k0n"]'); await tabOn(p, 'k0n');
+  await p.selectOption('#tr-strategy', 'k0n'); await tabOn(p, 'k0n');
   const sm2 = await p.$eval('[data-trs] tbody tr [data-f="sum"]', e => e.innerText);
   ok(sm2 === A.sm.sum, `back to k0n: Σ ${sm2} again`);
   // «Эквити»

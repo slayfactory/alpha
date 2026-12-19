@@ -18,7 +18,7 @@ const LIVE_TIP = 'день без архива, заменится архиво�
   await p.goto(process.argv[2] + '#trades', {waitUntil: 'networkidle'});
   await p.waitForSelector('[data-trt] tbody tr', {timeout: 30000});
   const idx = await p.evaluate(() => fetch('data/trades-base/index.json', {cache: 'no-cache'}).then(r => r.json()));
-  const tab = (await p.textContent('#tr-per [data-state="active"]')).trim();
+  const tab = (await p.$eval('#tr-strategy', s => s.selectedOptions[0].textContent)).trim();
   console.log('tab: ' + tab);
   ok(/^База \(бот\) · 01\.01–\d\d\.\d\d · \d+$/.test(tab) && tab.endsWith('· ' + idx.trades.length), 'default tab = «База (бот) · 01.01–D · N»');
   const heads = await p.$$eval('[data-trt] thead th', ths => ths.map(t => t.innerText.replace(/ [↑↓]$/, '')));
@@ -70,8 +70,8 @@ const LIVE_TIP = 'день без архива, заменится архиво�
     ok(tip === LIVE_TIP, `live-day trade ${t[0]} opens its chart; tooltip on time`);
   }
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.click('#tr-per [data-per="d30"]');
-  await p.waitForFunction(() => document.querySelector('#tr-per [data-state="active"]')?.getAttribute('data-per') === 'd30' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
+  await p.selectOption('#tr-strategy', 'd30');
+  await p.waitForFunction(() => document.querySelector('#tr-strategy')?.value === 'd30' && document.querySelectorAll('[data-trt] tbody tr').length > 0, null, {timeout: 20000});
   const h2 = await p.$$eval('[data-trt] thead th', ths => ths.map(t => t.innerText.replace(/ [↑↓]$/, '')));
   ok(JSON.stringify(h2.slice(0, 7)) === JSON.stringify(PRE) && !h2.includes('МПП'), 'old run 25.09–24.11: exactly the pre-branch columns');
   await p.click('[data-trt] tbody tr:nth-child(2)');
