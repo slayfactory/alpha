@@ -4,6 +4,7 @@
 //! `--coin-cells` gates the named cells with the coin levers of `src/wickwalk/coin.rs` (trade stop, stop list, shortlist) and adds `gate.f64`; `--watch` is an `alpha-wickfit watch` directory (the 24-h quote volume of the shortlist). Neither flag: the walker as it was.
 //! `alpha-wick agg --fills F.tsv --walk DIR [--ctrl ctrl-live] --out T.csv` — the per-cell table (money, % exited, largest drawdown realised / at 1-s marks, in %).
 //! `alpha-wick e0audit --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--cell ctrl-live] --out DIR` — the count over stored rows: do the fills of one stack exit at one print and price (`e0audit.md`, `e0audit.txt`).
+//! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
 //! `alpha-wick reading --runs RUNS.tsv --null mtm-null.csv --out DIR [--ctrl ctrl-live] [--base stk-rgk0.25] [--test stk-rgk0.25-offw]` — the thesis counts a / b / c and the label L0 – L4 of the second month by the pre-registered rule (`reading.md`, `reading.csv`).
@@ -23,6 +24,7 @@ use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::audit;
 use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
+use alpha::wickwalk::onecmp;
 use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
@@ -142,6 +144,18 @@ enum Cmd {
         parts: Vec<String>,
         #[arg(long, default_value = "ctrl-live")]
         cell: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// `ctrl-live` against its `onepos` twin over the same walk, per fill and per coin
+    Onecmp {
+        /// `LABEL=FILLS.tsv:WALKDIR`, one per part
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        #[arg(long, default_value = "ctrl-live")]
+        a: String,
+        #[arg(long, default_value = "ctrl-live-onepos")]
+        b: String,
         #[arg(long)]
         out: PathBuf,
     },
@@ -394,6 +408,19 @@ fn main() -> Result<()> {
                 v.push((label.to_string(), fills.to_string(), walk.to_string()));
             }
             audit::run_e0audit(&v, &cell, &out)
+        }
+        Cmd::Onecmp { parts, a, b, out } => {
+            let mut v = Vec::new();
+            for p in &parts {
+                let (label, rest) = p
+                    .split_once('=')
+                    .ok_or_else(|| anyhow::anyhow!("--part {p}: LABEL=FILLS:WALKDIR"))?;
+                let (fills, walk) = rest
+                    .rsplit_once(':')
+                    .ok_or_else(|| anyhow::anyhow!("--part {p}: LABEL=FILLS:WALKDIR"))?;
+                v.push((label.to_string(), fills.to_string(), walk.to_string()));
+            }
+            onecmp::run_onecmp(&v, &a, &b, &out)
         }
         Cmd::Tables {
             runs,

@@ -8,6 +8,7 @@
 //!   arrival print, as `ctrl-live`); a lot added within `lat` before the exit is not covered yet and stays: the position goes on with it;
 //! * an opposite fill reduces the position by its oldest lot at the fill's price (both maker fees) and is itself no position (the data never meet one: 0 of 10 770 fills); flat ends the episode;
 //! * the tape end closes what is open at the last print (taker).
+//!
 //! Money is booked at position level with the average cost (`gross = coins x side x (exit - A)`, fees = units x (entry maker + exit fee) x 500 $); an episode's total does not depend on which lot is matched. The per-fill rows (`x`: exit
 //! print, time, price, how, net bps, mfe, mae) are written lot by lot as `ctrl-live` writes them, so every table that reads rows reads an `onepos` cell; the 1-s marks are the position's own (`pos_mtm_add`).
 //! Windows are walked one at a time, as `ctrl-live`: two windows of a coin do not join (`audit.rs` counts the fills that would).

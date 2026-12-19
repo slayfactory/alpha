@@ -149,7 +149,7 @@ fn classify(coin: u32, ep: &[&AFill], a: &mut Audit) {
     a.late_legs += ep.iter().filter(|f| f.how != 1 && late(f)).count();
     let base_equal = base
         .first()
-        .map_or(true, |b0| base.iter().all(|f| same(f, b0)));
+        .is_none_or(|b0| base.iter().all(|f| same(f, b0)));
     let line = |tag: &str| {
         format!(
             "{tag}\tcoin {coin}\tfirst entry {first}\tfills {n}\twindows {}\thow {:?}\tt_out {:?}",

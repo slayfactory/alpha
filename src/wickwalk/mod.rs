@@ -22,6 +22,7 @@
 //! * `capital` — the one capital per coin of a set of runs (the most `ctrl-live` positions open at one instant, the maximum over the parts, × 500 $; the coins with no capital counted): `alpha-wick capital`;
 //! * `reading` — the thesis counts a / b / c and the label L0 – L4 of the second month (R7), decided by code from the walker runs of three cells and the MTM selection null: `alpha-wick reading`;
 //! * `position` — the `onepos` mode: the fills of a window walked as the adds of ONE net position of the coin with one exit order at the live centre (the owner's «Центр, как сейчас»), the position's marks and the exit order messages;
+//! * `onecmp` — `ctrl-live` against its `onepos` twin on one walk, per fill and per coin (`alpha-wick onecmp`);
 //! * `audit` — the count over the stored `ctrl-live` rows of whether the fills of one stack exit at one print and price (`alpha-wick e0audit`, the owner's «Центр, как сейчас»);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
@@ -49,6 +50,7 @@ pub mod kernel;
 pub mod month;
 pub mod mtm;
 pub mod num;
+pub mod onecmp;
 pub mod position;
 pub mod reading;
 pub mod run;
