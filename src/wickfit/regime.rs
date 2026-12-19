@@ -13,6 +13,7 @@
 //! Numbers: research statistics off the event path; `f64` throughout; windows by prefix sums (`R`, `P`, `r^2` free). An unknown feature (NaN) never refuses: [`Tri::U`].
 
 use super::bars::{bad_into, natr_one, prefix_sums, true_range};
+use super::regimeg::KWS;
 use super::regimek::KMin;
 use super::{DM, LOOK, NH, T0_MS};
 use crate::wickwalk::num::{f32_from_f64, f64_from_usize};
@@ -87,6 +88,16 @@ pub enum Kind {
     K1,
     /// v6: the distance of the price from the centre over the window (distance x time away)
     K2,
+    /// «flat with spikes» (`kb/task/TK-1125/flat-spikes/SPEC.md` § 3): keep the fills whose centre drift `Yk` is below the coin's quantile AND whose window before the fill's own minute holds `Sx_W >= s` spike bars
+    Fs1,
+    /// the same with the spikes of the newest `W` bars (`S_W`, the fill's own minute included): the ablation of «own wick»
+    Fs2,
+    /// price flat (`Y`, `ER` at the quantile) AND `Sx_W >= s`: the ablation of «flat measure»
+    Fs3,
+    /// reference half of Fs1 / Fs3: the spikes only, `Sx_W >= s`
+    Spx,
+    /// reference half of Fs2: the spikes only, `S_W >= s`
+    Sp,
 }
 
 impl Kind {
@@ -104,6 +115,11 @@ impl Kind {
             Kind::C8q => "c8q",
             Kind::K1 => "k1",
             Kind::K2 => "k2",
+            Kind::Fs1 => "fs1",
+            Kind::Fs2 => "fs2",
+            Kind::Fs3 => "fs3",
+            Kind::Spx => "spx",
+            Kind::Sp => "sp",
         }
     }
 
@@ -121,6 +137,11 @@ impl Kind {
             Kind::C8q,
             Kind::K1,
             Kind::K2,
+            Kind::Fs1,
+            Kind::Fs2,
+            Kind::Fs3,
+            Kind::Spx,
+            Kind::Sp,
         ]
         .into_iter()
         .find(|k| k.tag() == s)
@@ -210,6 +231,12 @@ pub struct Cell {
     pub s: u32,
 }
 
+/// The window of the stored Kalman measures a spike window `w` is paired with in the «flat with spikes» cells: the smallest stored one that is at least `w` (15 -> 15, 29 -> 30; the record holds the centre only at the
+/// windows of [`KWS`], and `Sx` stops at 29 bars).
+pub fn centre_window(w: usize) -> usize {
+    KWS.iter().copied().find(|&k| k >= w).unwrap_or(w)
+}
+
 impl Cell {
     pub fn new(kind: Kind, w: usize, q1: u32, q2: u32, s: u32) -> Cell {
         let name = match kind {
@@ -220,7 +247,10 @@ impl Cell {
             Kind::C4 => format!("c4-w{w}-y{q1}-e{q2}"),
             Kind::C5 => format!("c5-l{w}-q{q1}"),
             Kind::C6 => format!("c6-n{w}-k{s}"),
-            Kind::C8 | Kind::C8q => format!("{}-w{w}-q{q1}-s{s}", kind.tag()),
+            Kind::C8 | Kind::C8q | Kind::Fs1 | Kind::Fs2 | Kind::Fs3 => {
+                format!("{}-w{w}-q{q1}-s{s}", kind.tag())
+            }
+            Kind::Spx | Kind::Sp => format!("{}-w{w}-s{s}", kind.tag()),
         };
         Cell {
             name,
@@ -313,6 +343,36 @@ impl Cell {
                 t1: Some((Feat::Dk(w), self.q1)),
                 ..none
             },
+            Kind::Fs1 | Kind::Fs2 => {
+                let wk = centre_window(w);
+                Plan {
+                    f1: Some(Feat::Yk(wk)),
+                    f3: Some(if self.kind == Kind::Fs1 {
+                        Feat::Sx(w)
+                    } else {
+                        s
+                    }),
+                    sg: Feat::Rk(wk),
+                    t1: Some((Feat::Yk(wk), self.q1)),
+                    ..none
+                }
+            }
+            Kind::Fs3 => Plan {
+                f1: Some(y),
+                f2: Some(er),
+                f3: Some(Feat::Sx(w)),
+                t1: Some((y, self.q1)),
+                t2: Some((er, self.q1)),
+                ..none
+            },
+            Kind::Spx => Plan {
+                f3: Some(Feat::Sx(w)),
+                ..none
+            },
+            Kind::Sp => Plan {
+                f3: Some(s),
+                ..none
+            },
         }
     }
 }
@@ -369,6 +429,60 @@ pub const GRID_V6: [Row; 8] = [
     },
 ];
 
+/// The grid of «flat with spikes» (`kb/task/TK-1125/flat-spikes/SPEC.md` § 3, v2): 8 readable cells (`s = 1`; `s = 3` is dropped, critic F5: 0 – 8 flagged lots a part) and 12 reference cells (the two halves of every
+/// concept: the centre flat only (`K1`), the price flat only (`C7`), the spikes only (`Sx` / `S`); and the seen price-form cells `C8` for the twin rule). `W = 29` pairs the spike window with the stored 30-minute centre
+/// window ([`centre_window`]).
+pub const GRID_FS: [Row; 8] = [
+    Row {
+        kind: Kind::Fs1,
+        ws: &[15, 29],
+        qs: &[(30, 0), (50, 0)],
+        ss: &[1],
+    },
+    Row {
+        kind: Kind::Fs2,
+        ws: &[15, 29],
+        qs: &[(50, 0)],
+        ss: &[1],
+    },
+    Row {
+        kind: Kind::Fs3,
+        ws: &[15, 29],
+        qs: &[(50, 0)],
+        ss: &[1],
+    },
+    Row {
+        kind: Kind::Spx,
+        ws: &[15, 29],
+        qs: &[(0, 0)],
+        ss: &[1],
+    },
+    Row {
+        kind: Kind::Sp,
+        ws: &[15, 29],
+        qs: &[(0, 0)],
+        ss: &[1],
+    },
+    Row {
+        kind: Kind::K1,
+        ws: &[15, 30],
+        qs: &[(30, 0), (50, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C7,
+        ws: &[15, 29],
+        qs: &[(50, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C8,
+        ws: &[15, 30],
+        qs: &[(50, 0)],
+        ss: &[1],
+    },
+];
+
 /// The 94 cells of [`GRID`] (spec v5).
 pub fn grid() -> Vec<Cell> {
     expand(&GRID)
@@ -379,12 +493,18 @@ pub fn grid_v6() -> Vec<Cell> {
     expand(&GRID_V6)
 }
 
-/// The built-in grid of a name: `v5` (94 cells) or `v6` (87 cells); the one place the `--grid` switches of the commands read.
+/// The 20 cells of [`GRID_FS`] (the «flat with spikes» run).
+pub fn grid_fs() -> Vec<Cell> {
+    expand(&GRID_FS)
+}
+
+/// The built-in grid of a name: `v5` (94 cells), `v6` (87 cells) or `fs` (20 cells); the one place the `--grid` switches of the commands read.
 pub fn grid_named(name: &str) -> Result<Vec<Cell>, String> {
     match name {
         "v5" => Ok(grid()),
         "v6" => Ok(grid_v6()),
-        g => Err(format!("--grid {g:?}: v5 or v6")),
+        "fs" => Ok(grid_fs()),
+        g => Err(format!("--grid {g:?}: v5, v6 or fs")),
     }
 }
 
@@ -477,6 +597,8 @@ pub enum Feat {
     Dk(usize),
     /// v6: the same, signed
     Dks(usize),
+    /// «flat with spikes»: the spike bars among the `W` bars BEFORE the newest one (bars `1 ..= W` of the g-anchored record), the window without the minute that holds the fill's own wick
+    Sx(usize),
 }
 
 impl Feat {
@@ -608,6 +730,9 @@ pub fn verdict(cell: &Cell, r: &Res, i: usize) -> (Tri, i8) {
         }),
         Kind::C8 => flat().and(s_ge(cell.s)).negate(),
         Kind::C8q => le(v1, r.t1).and(s_ge(cell.s)).negate(),
+        Kind::Fs1 | Kind::Fs2 => ge(v1, r.t1).negate().and(s_ge(cell.s)).negate(),
+        Kind::Fs3 => flat().and(s_ge(cell.s)).negate(),
+        Kind::Spx | Kind::Sp => s_ge(cell.s).negate(),
     };
     let g = at(r.sg, i, r.off);
     let sign = if !g.is_finite() {
@@ -990,6 +1115,9 @@ impl Core {
             },
             Feat::Dks(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.distance()),
             Feat::Dk(w) => self.kwin(i, w).map_or(f64::NAN, |k| k.distance().abs()),
+            Feat::Sx(w) => i
+                .checked_sub(1)
+                .map_or(f64::NAN, |j| self.feat_at(Feat::S(w), j)),
             Feat::S(w) => {
                 let Some(lo) = i.checked_sub(w) else {
                     return f64::NAN;

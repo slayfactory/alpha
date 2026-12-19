@@ -1,10 +1,24 @@
-# TK-1125 «flat with spikes»: a keep / size-up rule — spec v1 (executor, 19.12.2026, decision В-346)
+# TK-1125 «flat with spikes»: a size-up rule and a descriptive KEEP line — spec v2 (executor, 19.12.2026, decision В-346)
 
-Status: **written, not registered, nothing walked, no grid run.** The only thing run in this task is the descriptive count of § 8 (stored verdicts and stored positions, no walk, no null, no label). Order of work: this spec → the critic reads it (the spec AND every new item in it: the feature `Sx`, the three kinds, the count rule) → registration (`chron.py psec add --prereg`, one hypothesis row per concept) → the run on srv. Seen data only (12.12.2025 – 13.11.2026): every result of this line is a direction, not a verdict (В-282).
+Status: **v2 = v1 + the critic's FIX F1 – F6 and AMEND A1 – A5** (`docs/research/reviews/tk1125-critic-2026-12-19-flat-spikes-spec.md`, branch `t3/tk1125-flat-spikes-spec-critic`; the P1 – P5 hold). Order of work: this spec → the Rust code (`Feat::Sx`, `Kind::{Fs1, Fs2, Fs3, Spx, Sp}`, `--grid fs`, the per-fill verdict file of the gate, `alpha-wickfit fsrun`; tests) → registration (`chron.py psec add --prereg`) → the run on srv on ONE part per month (`A-r3-ph0`, `B-r3-ph0`: gate of 20 cells, then `fsrun`) → `README-run.md`. No walk, no null file: the z is read on the stored lot `$` (A3). Seen data only (12.12.2025 – 13.11.2026): every result of this line is a direction, not a verdict (В-282).
 
-Owner words (verbatim): «я вроде говорил что если идёт ровно и даёт пики это наше» (В-343, the regime to keep) · «как накидаешь пусть критик посмотрит на то как выглядит спека и на новые все штуки проверит» (В-343, order of work). Also in force: «Центр, как сейчас» (one exit order at the live centre), «нужно четкое обоснование для таймаута» (no exit time-out), «все нужно в ПРОЦЕНТАХ!», «в среднем вообще нахуй забудь слово».
+Owner words (verbatim): «я вроде говорил что если идёт ровно и даёт пики это наше» (В-343, the regime to keep) · «как накидаешь пусть критик посмотрит на то как выглядит спека и на новые все штуки проверит» (В-343, order of work) · «зачем ждать моего да?» (В-346, the next step is taken without asking). Also in force: «Центр, как сейчас» (one exit order at the live centre), «нужно четкое обоснование для таймаута» (no exit time-out), «все нужно в ПРОЦЕНТАХ!», «в среднем вообще нахуй забудь слово».
 
-Why now: the v6 critic record (`docs/research/reviews/tk1125-critic-2026-12-19-trend-filter-result-v6.md`, branch `t3/tk1125-trend-filter-v6-critic`) read the trend filters V0 85 / V1 0 and named the untested side: a KEEP / size-up rule in the flat that gives spikes, read per coin with the top coin removed. This spec is that side.
+**What v2 changes (each item of the critic, one line):**
+
+| item | v1 | v2 (where) |
+|---|---|---|
+| F1 the unit | positions whose every lot is flagged | **the lot**: both rules act on fills; first order Δ$ = (m − 1) Σ$(flagged lots) (§ 4); the position tables of `count/` stay a second view |
+| F2 nested controls | random fills only | the z of Σ$(F) also against random `n_F`-subsets **drawn inside each half** (the centre-flat-only / price-flat-only set and the spikes-only set of the same part); both halves are printed as reference rows with the same z (§ 5.2) |
+| F3 KEEP | a labelled rule that needs money > 0 | KEEP is **a descriptive money line** (its cost in $ and % per month); the expectation is written before the run (§ 4); SIZE-UP is the rule |
+| F4 thin | < 100 flagged fills pooled over 8 parts | per choice (flagged lots of the part): **by the count every cell is thin at 100** (19 – 74 lots in A, 16 – 50 in B at `s = 1`), stated here, so no cell can read V1 on one part; the labels of § 5.4 are directions, with a readable floor of 10 lots |
+| F5 empty cells | 16 cells, 8 of them with `s = 3` | `s = 3` dropped: **8 readable flag cells, T = 8** (§ 3) |
+| F6 per-fill verdicts | per-coin `unknown` counts | the gate writes `verdict-<cell>.txt` (one `K` / `R` / `U` per base fill) for every cell (§ 6) |
+| A1 disclosure | – | § 5.9 |
+| A2 the reachable bar | – | § 5.8 |
+| A3 no walks for the z | 256 cell-walks | none; the z, the nested z and the LOO are exact on the stored lots (§ 4, § 7) |
+| A4 «ровно» is the endpoint drift | – | § 9.9 |
+| A5 EK4 / EK2, g42 md5 | – | § 6, `run.txt` |
 
 ## 1. What already exists, and a correction of «untested»
 
@@ -37,77 +51,71 @@ Disclosure: before this rule was written the executor had read the money-change 
 
 Our reading of «идёт ровно и даёт пики» (a reading; the quote stays the owner's): «ровно» = the centre the strategy exits to is not drifting; «пики» = spike bars (wicks) that are not the fill's own. A flat without spikes is not «ours» by this reading; it is the dead-flat set C7c (v5), cancelled there.
 
-## 3. Three concepts, 16 cells
+## 3. Three concepts, 8 readable cells (v2)
 
 The 2 × 2 that separates the two causes named in § 1: **flat measure** (price / centre) × **spike window** (with / without the newest minute). The cell price × with-newest is the seen C8s; the new concepts are the other three corners.
 
-| concept | flat | spikes | new code |
+| concept | flat | spikes | code |
 |---|---|---|---|
 | (seen) C8s / C8qs | price (`Y`, `ER` / `Qt`) | `S_W` (newest minute included) | none |
-| **FS1** (main) | centre `Yk_W` | `Sx_W ≥ s` (newest minute excluded) | `Feat::Sx(w)` + `Kind::Fs1` |
-| **FS2** (ablation of «own wick») | centre `Yk_W` | `S_W ≥ s` (included) | `Kind::Fs2` |
-| **FS3** (ablation of «flat measure») | price (C8 flat: `Y_W`, `ER_W`) | `Sx_W ≥ s` | `Kind::Fs3` |
+| **FS1** (main) | centre `Yk` | `Sx_W >= s` (newest minute excluded) | `Feat::Sx(w)` (bars `1 ..= W` of the record, `W <= 29`), `Kind::Fs1` |
+| **FS2** (ablation of «own wick») | centre `Yk` | `S_W >= s` (included) | `Kind::Fs2` |
+| **FS3** (ablation of «flat measure») | price (C8 flat: `Y_W <= Q`, `ER_W <= Q`, the same `q`) | `Sx_W >= s` | `Kind::Fs3` |
 
-Rule of each cell: **flagged** = flat AND spikes; an unknown feature leaves the fill unflagged-unknown (kept as in v6: «unknown never refuses», counted).
+Rule of each cell: **flagged** = flat AND spikes, both known and true; **refused** = at least one conjunct known false; **unknown** = otherwise (kept, counted; «unknown never refuses»). The centre is flat when `Yk < Q` (STRICT, the kept side of K1). On the 25 coins of `source-fail.txt` every price feature is unknown (EK5 (c), v8): FS3 and the spike side of FS1 / FS2 are unknown there, the centre side is read.
 
-**Grid (16 cells, every parameter with its reason):**
+**Grid (every parameter with its reason).**
 
 | parameter | values | reason |
 |---|---|---|
-| `W` | 15, 29 | 15 = the first window of C8s, long enough to hold bars to count spikes in; 29 = the longest `Sx` the stored record supports (`TR` of 30 bars; C8s used 30, one minute more) |
-| `s` | 1, 3 | 1 = «any spike in the window»; 3 = «gives spikes repeatedly»; in v6 `s` 1 → 3 divides the flagged count by 4 – 23 (§ 1 table) |
-| centre `q` (FS1) | 0.30, 0.50 | 0.50 = the median split of C8s (comparability); 0.30 = «clearly flat»; 0.70 is not added to keep the grid small (in v6 q 0.50 → 0.70 moved the refused share of C8s by < 2 pp, of C8qs by up to 5.4 pp) |
-| `q` (FS2, FS3) | 0.50 | the ablations need only the cells of FS1 at the C8s `q` |
+| spike window `W` | 15, 29 | 15 = the first window of C8s; 29 = the longest `Sx` the stored record supports (the record holds the true ranges of 30 bars; `Sx` reads bars `1 ..= W`) |
+| centre window | 15 for `W = 15`; **30 for `W = 29`** | the record stores the centre only at 1, 5, 15, 30, 60, 120, 240 minutes (`centre_window`); the `W = 29` cell pairs the 29-minute spike window with the 30-minute centre window. This is a correction of v1 (it wrote `Yk_29`, which does not exist) |
+| `s` | **1 only** | critic F5: `s = 3` flags 0 – 8 lots a part (FC 0 – 5 A / 1 – 2 B; PF 2 – 3 / 1 – 3; QF 2 – 6 / 3 – 8); `s = 2` is not added (a cell the count did not see; every cell is thin at the per-choice cut anyway) |
+| centre `q` (FS1) | 0.30, 0.50 | 0.50 = the median split of C8s (comparability); 0.30 = «clearly flat» |
+| `q` (FS2, FS3) | 0.50 | the ablations need only the cells at the C8s `q` |
 
-FS1: 2 `W` × 2 `q` × 2 `s` = **8**; FS2: 2 × 2 = **4**; FS3: 2 × 2 = **4**. **T = 16** (the effective number is lower: FS1 / FS2 share the centre feature; FS3 shares `Sx`).
+**8 flag cells = T:** FS1 `fs1-w{15,29}-q{30,50}-s1` (4), FS2 `fs2-w{15,29}-q50-s1` (2), FS3 `fs3-w{15,29}-q50-s1` (2). **12 reference cells (not in T):** the halves `k1-w{15,30}-q{30,50}` (centre flat only; half of FS1 / FS2), `c7-w{15,29}-q50` (price flat only; half of FS3), `spx-w{15,29}-s1` (spikes only, `Sx`; half of FS1 / FS3), `sp-w{15,29}-s1` (spikes only, `S`; half of FS2), and the seen `c8-w{15,30}-q50-s1` (the twin check of FS3). The gate runs all 20 cells in one pass (`--grid fs`).
 
-## 4. The two rules
+## 4. The rules, on the lot (v2: F1, F3, A3)
 
-Both rules use ONE flagged set per cell.
+The unit of both rules is the **lot** (a fill): KEEP refuses fills, SIZE-UP doubles flagged lots. A position is not the unit (a position of mixed lots drops its flagged lots from an «all flagged» count).
 
-* **KEEP («only there»)**: refuse every fill that is not flagged. Exactly the v6 mechanics (`regime` gate → filtered fills file → `ctrl-live` walk with ONE exit order at the live centre, one position per coin, no time-out; capital per coin = the stored one). One walk per cell per part.
-* **SIZE-UP («more there»)**: a flagged fill is opened at `m = 2` (1 000 $ instead of 500 $), every other fill at 1; one `m`, not a grid. **First order (модель):** Δ$ = (m − 1) × Σ$(flagged lots) of the stored `ctrl-live` run, because in `ctrl-live` every lot has its own exit order at the live centre and the one-position run equals it to 0.00 $ on 902 coin-parts, so a lot's $ does not depend on the other lots (first-order assumption, not a walked result); the capital denominator stays the stored per-coin capital (a moving denominator was the fix demanded of the wick spec, `tk1125-wick-spec-v2-review`), so the % is of the stored capital and the margin use is named, not counted. A walker check of size-up exists only if the walker takes a per-fill size (**not verified**: the stored fills carry a `mult` column equal to 1; no per-fill size input of the walker was checked); it is run for the cells above the bars only, after a verifier has read the size code.
+* **SIZE-UP («more there») is the rule.** A flagged lot is opened at `m = 2` (1 000 $ instead of 500 $), every other fill at 1; one `m`, not a grid. **First order (модель):** Δ$ = (m − 1) × Σ$(flagged lots), because in `ctrl-live` every lot has its own exit order at the live centre and the one-position run equals it to 0.00 $ on 902 coin-parts, so a lot's `$` does not depend on the other lots; no queue, capital or margin effect (the figure is in $ and in % of the part's stored net `$`; the stored capital denominators are not in the lots file, so the capital-% column of `executor.md` is not applied; stated). A walker check exists only if the walker takes a per-fill size (**not verified**); it is not part of this run.
+* **KEEP («only there») is a descriptive line, not a rule (critic F3).** It would refuse every unflagged fill; its money change is `−Σ$(refused)` (unknown kept, **as walked**) or `Σ$(F) − Σ$(all)` (**flagged only**), printed in $ and % of the part's net per month. **Expectation, written before the run:** on `r3-ph0` the unflagged lots of every `s = 1` cell of the count hold +1 906 … +2 383 $ (A) and +1 386 … +1 687 $ (B), so KEEP loses money unless the new flagged sets hold nearly all of it; a KEEP «no» says nothing about SIZE-UP.
+* **One z serves the lot sum.** For a flagged set `F` of `n_F` lots: the z of Σ$(F) against random `n_F`-subsets, exact (finite population, `E = n mean`, `Var = n s² (N − n) / (N − 1)`), with a Monte-Carlo p (20 000 seeded draws) as the check of the normal shape. The z of KEEP equals it (a mask and its complement), so it is printed once.
 
-**One z serves both rules.** For a flagged set `F` of `n_F` fills, the KEEP money change is `Σ$(F) − Σ$(all) = −Σ$(refused)`, and a random `n_ref`-subset has the complement a random `n_F`-subset; so the z of KEEP against R1 (and R4: a mask and its complement rotate together) equals the z of `Σ$(F)` against random `n_F`-subsets, which is also the z of SIZE-UP. The rules differ in dollars and in risk (KEEP drops the unflagged fills; SIZE-UP doubles the flagged ones), not in how well the flagged set separates.
+## 5. Controls, reading rule, split (decided before the run; a label, no closure)
 
-## 5. Controls, label rule, split (decided before any run; a label, no closure)
+**Scope of this run: ONE part per month** (`A-r3-ph0`: 1 359 lots, month net 2 531.79 $; `B-r3-ph0`: 1 108 lots, 1 602.55 $; the stored one-position `ctrl-live` lots). The other seven parts per month and the other base are not read; a label is the label of this part. Mechanics replaced by exact lot-sum statistics (A3): no `regimenull` R1 / R4 draw files, no `regimechoice`.
 
-Mechanics unchanged from `SPEC-v8.md` § 6 – § 7 (the same Rust, `regimenull` R1 and `regimer4` R4, 500 draws, `regimechoice` for the reading), with: **T = 16 for the best-of-N bar** (the best-of-16 per choice and control; `--grid fs`); the 8 choices (2 bases × 4 phases), `k` distinct choices, V1 = above both bars in at least ⌈0.75 k⌉ choices, `k ≥ 4`, same sign in both months; VC, V0, VU, «empty» as in v8 § 7 step 4.
+1. **Against all lots (R1 over lots).** z and p of Σ$(F) against random `n_F`-subsets of all lots of the part.
+2. **Nested controls (F2).** For every flag cell the two halves: FS1: `k1` (centre flat only, same `q`, centre window) and `spx` (spikes only); FS2: `k1` and `sp`; FS3: `c7` (price flat only) and `spx`. The flagged set is a subset of each half (checked: the run stops otherwise). z and p of Σ$(F) against random `n_F`-subsets **of the half's kept lots**. The halves are printed as reference rows with the same z against all lots.
+3. **Bars.** Best of T = 8 independent one-sided 5 % tests: z ≥ **2.49**. The picks (point 5) use the best of 3: z ≥ **2.12**. Correlated cells lower the true bar (the critic: ≈ 2.3 – 2.5 for 16); the independent bar is the conservative one, kept.
+4. **The reading rule of a cell in a month** (`read_cell`; computed by the program, not by hand): `unreadable` = fewer than 10 flagged lots; `above` = Σ$(F) > 0 AND z ≥ the bar against all lots AND z ≥ the bar against both halves; `up` = not `above`, Σ$(F) > 0 and the `$` share beats the lot share (`pct_usd / pct_lots > 1`); `down` = otherwise. The suffix `one-coin` = Σ$(F) without the coin with the largest flagged `$` is not positive (leave-one-coin-out; also the pooled sums without the top 1 and the top 3 coins and the count of coins above / below zero are printed). The thesis «on flagged lots more size earns more money than on the others» reads **up in both months** (`up` or `above`); `split` and `no lift` are readings too. **V1 cannot be read** (it needs `k ≥ 4` choices; thin at the per-choice cut of 100 for every cell, F4); the strongest statement of this run is `above` on one part.
+5. **Selection split.** The best cell of each concept (FS1, FS2, FS3) is picked on month B only (the largest z among readable cells), month A reads the three picks with the best-of-3 bar.
+6. **Twins.** The Jaccard of the flagged sets of a flag cell against every other cell of the gate; `J >= 0.8` names a twin (a re-reading, not a new finding). The v8 rule on refused sets is not used: with 95 % of the lots refused it would call every pair a twin.
+7. **The one-fill losers** (positions with one lot and `$ < 0`): per cell, how many of them are flagged lots and their `$`; descriptive, with the month totals.
+8. **The bar this part can reach (модель; the critic's A2).** From the 1 220 (A) / 1 052 (B) unflagged lots of `FC-w30-q50-s1`: the sd of a random 74-lot sum ≥ 64.4 $ (A), of a random 50-lot sum ≥ 46.4 $ (B); the count's flagged sums 216.47 $ / 89.32 $ give **z ≤ 1.22 (A), ≤ 0.37 (B)** against a bar of about 2.5 – 2.7. The bar sees only a flagged-lot sum ≥ ≈ 2.3× (A) / ≈ 2.8× (B) its random share on one part; **a «no» of this run is «under the bar», not «no effect»**.
+9. **Disclosure (A1).** Before registration the executor has read: the money of every lot of `r3-ph0` in both months for the cells of the count (`money-{A,B}.csv`: FC, PF, QF, the reference rows; the lot rows of FC `s = 1`), and the critic's lot tables (the nested shares of `FC-w30-q50-s1`). FS2 is FC with `W` 29 for 30, so its `s = 1` cells are seen on this part in both months and the month-B pick of FS2 is not blind; FS1 = FC minus the own minute (the count's FC is an upper bound in kind of FS1 and its `$` are seen). The run reads **the same lots** as the count: it is a recomputation of the lot-level figures with the correct unit and the nested controls, not a new sample.
+10. **Source-fail coins.** The registered reading applies `source-fail.txt` (the 25 coins; EK5 (c) of v8): their price features are unknown. The run is repeated without the list as a **sensitivity** (the reading of the count); it is printed, it labels nothing.
+11. The coordinator states no verdict from the labels: they go to the critic first («моё рассуждение, не вердикт»).
 
-Additions, decided now:
-1. **V1 needs money.** The pooled money change of the cell must be **> 0** in each month in the choices above both bars (the critic's rule weakness of v8 step 4: a cell above both bars with money < 0 in both months would read V1). For SIZE-UP the money is (m − 1)Σ$(F).
-2. **Leave-one-coin-out** (the critic's direction 2): for every cell the pooled Δ$ and the count of coins with Δ$ > 0 / < 0 per month, with the top 1 and the top 3 coins by flagged $ removed. A V1 whose sign flips without the top coin reads **«carried by one coin»** (the K2 q 0.98 finding of v6: PTBUSDT / QUSDT / AKEUSDT).
-3. **Thin cells.** A cell with fewer than **100** flagged fills pooled over the 8 parts of a month reads **«thin»** and is not labelled V1 (the cut-off is a convention, the order of the smallest v6 price-form kept-known sets, 108 and 135; not a measurement).
-4. **Twins.** The twin rule of v8 § 7 step 4 (J ≥ 0.8 in either month of the refused sets, pooled over the 8 parts) against every cell of its family: FS3 vs the C8s / C8qs cells; FS1 / FS2 vs the K1 cells and C8s. A twin is a re-reading, not a new finding.
-5. **Selection split.** The best cell of each concept (FS1, FS2, FS3) is picked on month B only, month A reads the 3 picks with a best-of-3 bar (v8 step 6, three picks).
-6. **The secondary bar** over all cells of the line: 94 (v5) + 87 (v6) + 16 = **197**, printed beside the 16-bar when the v5 and v6 draw files are present; else every V1 carries «197-bar not checked».
-7. **The one-fill losers** (the exit-and-coin audit: A 94 positions at −666.57 $, B 95 at −530 $, exit below entry with one fill): the tally of how many of them are flagged, by month, descriptive (§ 8), repeated on the run's walks.
-8. The coordinator states no verdict from the labels: they go to the critic first («моё рассуждение, не вердикт»).
+## 6. Checks before a label is read (v2)
 
-## 6. Checks before a label is read
-
-E0 (the unfiltered base walked again equals the stored base, 16 / 16), E1 (causality: a store cut at the gate minute gives the same bits), E8b (twins), E3 (control mechanics) as in v8 § 8, plus:
-* **EK4 and EK2 first** (one command each; the critic's open items): the stored `c` is the base's centre (EK4), chunked equals continuous (EK2). FS1 / FS2 read the Kalman store; without them «the centre» is a claim, not a check.
-* **`Sx` tests** (written with the feature): bar 0 is excluded (a tape with a spike only in the newest minute gives `Sx = 0` and `S = 1`); causality (a tape cut at `g` / wild later prints / a print AT `g` give the same record to the last bit); at a minute boundary `Sx_W(i)` equals the bar-based `S_W(i−1)` (the same `W` bars, one minute earlier); `W > 29` is refused, not computed.
-* **EK5 source check as v6**: the 25 source-fail coins stay in the price-flat cell FS3 as unknown (kept, counted); FS1 / FS2 spikes read price bars, so the same list applies to them. The unknown share of every cell is printed, and the KEEP money change is read both with the unknown fills kept (as walked) and as the flagged-only $.
+* **Done in code, with the feature (tests in `regimeg_tests.rs`, `regime_tests.rs`):** bar 0 is excluded (a tape with a spike only in the newest minute gives `Sx = 0`, `S = 1`); at a minute boundary `Sx_W(i)` equals the bar-based `S_W(i − 1)` (three boundaries, four windows; the one record test `a_record_never_changes_when_the_prints_after_g_change` covers every field `Sx` reads); `W = 0` and `W > 29` are unknown, not computed; the verdicts of the new kinds with the unknown rule; the grid (20 cells); the verdict file; the source-fail list blinds only the price features.
+* **E1** (causality of the bar features on a store cut at the gate minute): `--e1 50` in the gate, as v6.
+* **Per-fill verdicts (F6):** the gate writes `<part>/verdict-<cell>.txt`, one char per base fill in the base file's order: `K` kept (every conjunct known and true: **flagged**), `R` refused, `U` unknown (kept). `fsrun` joins the base fills to the stored lots on (`sym`, `t_in`, `level`), stops if the sets differ or a key repeats, and stops if a position's lots do not sum to its episode `$` (5e-3).
+* **EK4 / EK2 (A5)** — status in `README-run.md`: EK2 (chunked = continuous) has a unit test on a synthetic tape (v6) and no real-coin check; EK4 (the stored centre is the base's) is not checked on real coins. Until they run, **every FS1 / FS2 label carries «EK4 / EK2 open»**; FS3 does not read the centre.
+* **A5 store path:** the gate reads `--k42 /data/bars/k42 --g42 /data/bars/k42`; the md5 of the binary and the list of `g42` files are in `run.txt`.
+* **No walk, so no E0 / E3**: the lots are the stored `ctrl-live` lots; the join check above takes the place of E0.
 
 ## 7. Cost
 
-Walk speed (measured, v6, srv): **1 392 cell-walks in 772.9 s = 1.80 cell-walks/s** (v5 1.98).
+Measured (the count, srv): gate 7.2 s (A, 18 cells) + 6.3 s (B) = 13.5 s. This run: one gate per month for 20 cells (the flags are computed once per part and reused by every cell and by `fsrun`) + `fsrun` (reads 20 verdict files per month, 20 000 draws × 3 nulls × 20 cells; ≈ 1 s, модель); with the sensitivity run without the list ≈ 2 × the base. Under `flock /data/p42-engine.lock`, `systemd-run`, `MemoryMax 40G`. The measured wall goes to `run.txt`.
 
-| stage | count | wall | label |
-|---|---|---|---|
-| `k42` / `g42` build | 0 (the instants are the fills of the same 16 parts, already in `g42`) | 0 (v6: 99.4 s for 91 coins, not repeated) | измерено (v6) |
-| gate, 16 cells × 16 parts | 16 / 87 of the v6 gate (21.5 + 24.4 s) | ≈ 8.4 s | модель |
-| walks of the cells (`ctrl-live`, ONE exit order) | 16 × 16 = 256, + E0 16 = **272** | 272 / 1.80 = **151 s** | модель (measured rate × count) |
-| nulls R1 + R4 | 2 × 16 × 16 × 500 = 256 000 part-draws | at 21 187 part-draws/s (v6, R1 + R2) = **12 s** | модель |
-| labels, choice, tables | v6: 4.8 + 1.8 + 1.7 + 8.2 s | ≈ 16 s | измерено (v6) |
-| SIZE-UP walk check (only if a cell is above the bars and the walker takes a size) | ≤ 3 picks × 16 parts = 48 walks | 48 / 1.80 = 27 s | модель |
-| **all** | | **≈ 3 – 4 min** (without the size check 187 s), one unit under `flock /data/p42-engine.lock`, `MemoryMax 40G` | модель |
+New code (Rust, В-339): `Feat::Sx`, `Kind::{Fs1, Fs2, Fs3, Spx, Sp}`, `centre_window`, `GRID_FS`, `--grid fs`, the generalised source-fail rule (price features only), `verdict-<cell>.txt` (`regime.rs`, `regimeg.rs`, `regime_run.rs`); `src/wickfit/regimefs.rs` (`alpha-wickfit fsrun`) with `regimefs_tests.rs`. A verifier reads the diff before a label is used.
 
-New code (Rust, В-339; names, not written): `Feat::Sx(usize)` (`regime.rs` bar path = `S(w)` at the previous position; `regimeg.rs` `feat_g` over `tr[1..=w]`, `w ≤ 29`), `Kind::{Fs1, Fs2, Fs3}`, `GRID_FS` + `--grid fs` in `regime_run` / `regimelabels` / `regimer4` / `regimechoice`, tests. A verifier reads the diff before the run.
-
-## 8. The descriptive count on the stored positions (the rule, fixed BEFORE the $ were read)
+## 8. The descriptive count on the stored positions (v1, done; the rule was fixed BEFORE the $ were read)
 
 Question (coordinator's item 2): how much $ **already** comes from «flat with spikes» moments in the stored one-position positions. A count, not a test: no null, no z, no label, no average. **Nothing new is computed** here (the new feature `Sx` and the kinds FS1 – FS3 are not built): the flag is a conjunction of the verdicts of EXISTING v6 cells, in the centre form (new combination) and the price form (the seen cells), on the same ticks-to-the-gate records.
 
@@ -130,20 +138,22 @@ The centre form counts the newest minute in its spikes (existing feature `S`): t
 
 Outputs: `kb/task/TK-1125/flat-spikes/count/` (`counts-{A,B}.csv`, `money-{A,B}.csv`, `coin-{A,B}.csv`, `loser-{A,B}.csv`, `run.txt`) and `kb/task/TK-1125/flat-spikes/README.md`.
 
-## 9. Weaknesses named before the critic reads
+## 9. Weaknesses named before the run
 
-1. **Unconditional thresholds** (v8 § 11 (4)): the coin's quantile is over every minute of the fit days, and fills sit in fast minutes, so «flat at q 0.50» may select few fills; the flagged count is printed per cell, month, part and coin.
-2. **Rarity and power.** The price-form flagged set is 0.08 – 9 % of fills (§ 1); if the centre form is also small, the cells will be «thin» (§ 5.3) and a month's z rests on a few coins.
-3. **Own-wick residue.** `Sx` removes the fill's own minute, not the burst around it: a wick that began two minutes before `g` still counts. Named; the alternative (skip the newest 5 minutes) is not built.
-4. **The spike measure is price bars** (`TR ≥ 5 N` of g-anchored minutes); the Kalman-native measure of wicks (the path `Σ|D|` of the displacement from the centre) is not in the stored record (only `Σ D`), so it is named, not built.
+1. **Unconditional thresholds** (v8 § 11 (4)): the coin's quantile is over every minute of the fit days, and fills sit in fast minutes, so «flat at q 0.50» may select few fills; the flagged count is printed per cell and part.
+2. **Rarity and power.** The flagged set is 0.08 – 9 % of the fills in the price form and 1.4 – 5.5 % of the lots in the centre form (count); at 20 – 70 lots a part the bar sees only large effects (§ 5.8).
+3. **Own-wick residue.** `Sx` removes the fill's own minute, not the burst around it: a wick that began two minutes before `g` still counts.
+4. **The spike measure is price bars** (`TR >= 5 N` of g-anchored minutes); the Kalman-native measure (the path `Σ|D|`) is not in the stored record.
 5. **SIZE-UP is first order (модель)**: no queue, capital or margin effect; `m = 2` only.
-6. **Seen data, both months, no holdout**; the split and the bars are the only protection against best-of-16 (and the 197-bar).
-7. **Our reading of «ровно»** is the flat centre; the owner may mean quiet bars (QF) or a flat price (PF): both are counted in § 8.
-8. **The count rule of § 8 reuses cells with `q100`** for the spikes-only part: a value above the fit-period maximum reads «not flat true» (the `ref-flattrue` rows count them); a stated approximation, the new feature removes it.
+6. **Seen data, one part per month, the same lots as the count**; the split, the bars and the nested controls are the only protection against best-of-8.
+7. **Our reading of «ровно»** is the flat centre; the owner may mean quiet bars (QF) or a flat price (FS3 and the count's PF): FS3 and the count cover both.
+8. **`W = 29` pairs with the centre window 30** (the stored windows); FS2 at `W = 29` is FC with `W` 29 for 30 (seen on this part, § 5.9).
+9. **«ровно» is the endpoint drift** (A4): `Yk = |ln(c_g / c_{g−60W})| / (N √W)`; a centre that rose and came back reads flat. A path measure (an efficiency of the centre) is the alternative; not built.
+10. **EK4 / EK2 open** (§ 6): the stored centre is the base's by construction and by the synthetic test, not by a real-coin check.
 
 ## 10. Next
 
-1. The critic reads this spec and the count (`docs/research/reviews/tk1125-critic-2026-12-19-flat-spikes-spec.md`).
-2. EK4 + EK2 (one command each).
-3. If the coordinator / owner want the run: write `Sx`, FS1 – FS3 and `--grid fs` (a verifier reads the diff), register the hypotheses, run (≈ 3 – 4 min), the critic reads the result.
-4. Step 0 of the run: the count of § 8 with the newest minute excluded (FS1 flags), by month and coin, before any walk.
+1. The code, the tests on srv, a verifier reads the diff.
+2. Registration (`chron.py psec add --prereg`, before any `$` of a new cell is loaded).
+3. The run (§ 7), `README-run.md`, a Chronicle entry with a label per § 5.4 (a direction), the critic reads the result.
+4. If the direction is up in both months: the other seven parts per month and the base `r2` (the choice-level bars, V1 possible), the walker check of the size-up, EK4 / EK2.

@@ -358,11 +358,17 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         else {
             return pack(Tri::U, 0, false);
         };
-        if price_unknown && !cell.plan().feats().iter().any(|f| f.is_kalman()) {
-            return pack(Tri::U, 0, false);
-        }
-        let x = |f: Option<Feat>| f.map_or(f64::NAN, |f| feat_g(&core, f, r));
-        let (a1, a2, a3, a4) = (x(p.f1), x(p.f2), x(p.f3), feat_g(&core, p.sg, r));
+        // a coin of the source-fail list: every PRICE feature is unknown, the Kalman ones are read (a cell that mixes them, «flat with spikes», keeps its centre and loses its spikes)
+        let x = |f: Option<Feat>| {
+            f.filter(|f| !price_unknown || f.is_kalman())
+                .map_or(f64::NAN, |f| feat_g(&core, f, r))
+        };
+        let a4 = if price_unknown && !p.sg.is_kalman() {
+            f64::NAN
+        } else {
+            feat_g(&core, p.sg, r)
+        };
+        let (a1, a2, a3) = (x(p.f1), x(p.f2), x(p.f3));
         let res = Res {
             f1: &[a1],
             f2: &[a2],
@@ -1098,6 +1104,21 @@ pub fn run(o: &Opts) -> Result<Summary> {
             }
             fs::write(dir.join(format!("gate-{}{suffix}.csv", cell.name)), csv)?;
             if mode == Mode::Gate {
+                // the per-fill verdict in the order of the part's fills file (critic F6): `K` kept (known), `R` refused, `U` unknown (kept)
+                let vtxt: String = vv
+                    .iter()
+                    .map(|&b| {
+                        if refused(b) {
+                            'R'
+                        } else if unknown(b) {
+                            'U'
+                        } else {
+                            'K'
+                        }
+                    })
+                    .chain(std::iter::once('\n'))
+                    .collect();
+                fs::write(dir.join(format!("verdict-{}.txt", cell.name)), vtxt)?;
                 let mut b: Vec<f64> = Vec::new();
                 if let Some(v) = blocks.get(pi).and_then(|v| v.get(c)) {
                     for (sym, a, l) in v {

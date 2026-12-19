@@ -226,6 +226,8 @@ pub fn g_supported(f: Feat) -> bool {
             (1..=NB).contains(&w)
         }
         Feat::Yk(w) | Feat::Rk(w) | Feat::Dk(w) | Feat::Dks(w) => KWS.contains(&w),
+        // the bars `1 ..= w` of the record: `tr` holds the bars `0 .. NB`, so `w <= NB - 1`
+        Feat::Sx(w) => (1..NB).contains(&w),
         _ => false,
     }
 }
@@ -254,6 +256,24 @@ pub fn feat_g(core: &Core, f: Feat, r: &GRec) -> f64 {
             let mut n = 0u32;
             for (j, &x) in trs.iter().enumerate() {
                 let Some(off) = i64::try_from(j + 1).ok() else {
+                    return f64::NAN;
+                };
+                let nn = core.natr_at_ms(r.t - MIN_MS * off);
+                if !(x.is_finite() && nn.is_finite() && nn > 0.0) {
+                    return f64::NAN;
+                }
+                n += u32::from(x >= CONSTS.spike_mult * nn);
+            }
+            f64::from(n)
+        }
+        Feat::Sx(w) => {
+            let Some(trs) = r.tr.get(1..=w).filter(|_| (1..NB).contains(&w)) else {
+                return f64::NAN;
+            };
+            let mut n = 0u32;
+            for (j, &x) in trs.iter().enumerate() {
+                // bar `j + 1` starts at `t - 60 s (j + 2)`: the NATR before the minute that holds that start
+                let Some(off) = i64::try_from(j + 2).ok() else {
                     return f64::NAN;
                 };
                 let nn = core.natr_at_ms(r.t - MIN_MS * off);
