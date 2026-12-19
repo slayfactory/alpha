@@ -3,7 +3,7 @@
 
 use super::regime::*;
 use super::regime_run::{run, Opts};
-use super::{DAY0, DAY1, DM, NPOS};
+use super::{DAY0, DAY1, DM, NPOS, WARM};
 use crate::breakout::bars42::{encode_day, store_bytes};
 use crate::wickwalk::month::Month;
 
@@ -525,8 +525,15 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
     );
     for (n, (sym, t, sd, natf)) in rows.iter().enumerate() {
         let coin = if *sym == "TESTUSDT" { 1 } else { 2 };
+        // `D` sets the decision second `w0 + sec x 1000` of the rested orders: row 2 (prints in the trend) was decided at 05:00 (calm), rows 3 and 4 at 11:40 (in the trend); the other rows have no known decision minute
+        let dec_at = match n {
+            2 => Some(at(300, 30_000)),
+            3 | 4 => Some(at(700, 30_000)),
+            _ => None,
+        };
+        let d = dec_at.map_or(i64::try_from(n).unwrap(), |x| x + WARM);
         text.push_str(&format!(
-            "{coin}\t{sym}\t{n}\t0\t0\t0\t{sd}\t0\t{t}\t100\t100\t100\t0\t1\t0\t{natf}\t500\n"
+            "{coin}\t{sym}\t{d}\t0\t0\t0\t{sd}\t0\t{t}\t100\t100\t100\t0\t1\t0\t{natf}\t500\n"
         ));
     }
     let fills = dir.path().join("p0.tsv");
@@ -535,7 +542,7 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
         Cell::new(Kind::C1, 30, 90, 0, 0),
         Cell::new(Kind::C6, 1, 0, 0, 8),
     ];
-    let mk = |out: &str, r3: &[&str], r3b: &[&str]| Opts {
+    let mk = |out: &str, r3: &[&str], r3b: &[&str], dec: bool| Opts {
         parts: vec![("p0".into(), fills.clone())],
         cells: cells.clone(),
         only: Vec::new(),
@@ -546,8 +553,9 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
         out: dir.path().join(out),
         threads: 2,
         e1: 1,
+        dec,
     };
-    let sm = run(&mk("out", &[], &[])).unwrap();
+    let sm = run(&mk("out", &[], &[], false)).unwrap();
     assert_eq!((sm.cells, sm.coins, sm.fills), (2, 2, 6));
     // E1: no feature differs when the store is cut at the gate minute, no threshold differs when it is cut at the month start
     assert!(sm.e1_checked > 0);
@@ -600,7 +608,7 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
         assert!(dir.path().join("out").join(n).exists(), "{n}");
     }
     // R3: the same count (2) dropped, the highest natf of the coin: 12:05 (0.009) and 13:20 (0.008)
-    run(&mk("r3", &["c1-w30-q90"], &[])).unwrap();
+    run(&mk("r3", &["c1-w30-q90"], &[], false)).unwrap();
     let r3: Vec<String> = std::fs::read_to_string(dir.path().join("r3/p0/fills-c1-w30-q90-r3.tsv"))
         .unwrap()
         .lines()
@@ -611,8 +619,14 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
         r3,
         vec![t(300, 20_000), t(301, 500), t(660, 20_000), t(660, 20_000)]
     );
+    // r3-short: TESTUSDT refused 2 and has 6 finite natf (not short); NOSTORE refused 0 (not a coin-part of the count)
+    let short = std::fs::read_to_string(dir.path().join("r3/r3short.csv")).unwrap();
+    assert!(
+        short.lines().any(|l| l == "r3,c1-w30-q90,p0,1,0,0"),
+        "{short}"
+    );
     // R3b: the highest V_W at the print: the two trend prints (the same as the gate here)
-    run(&mk("r3b", &[], &["c1-w30-q90"])).unwrap();
+    run(&mk("r3b", &[], &["c1-w30-q90"], false)).unwrap();
     let r3b: Vec<String> =
         std::fs::read_to_string(dir.path().join("r3b/p0/fills-c1-w30-q90-r3b.tsv"))
             .unwrap()
@@ -621,4 +635,80 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
             .map(|l| l.split('\t').nth(8).unwrap().to_string())
             .collect();
     assert_eq!(r3b, k);
+    // E5: the print reading refuses the 11:00 and 12:05 prints; the decision reading the 12:05 and the 13:20 orders (decided at 11:40, in the trend); the 11:00 order was decided at 05:00 (calm)
+    let e5 = std::fs::read_to_string(dir.path().join("out/e5.csv")).unwrap();
+    assert!(e5.lines().any(|l| l == "p0,c1-w30-q90,6,2,2,1,1"), "{e5}");
+    // E7 files exist (no cell of C7c / C8 / C8q here: header only)
+    let e7 = std::fs::read_to_string(dir.path().join("out/e7.csv")).unwrap();
+    assert_eq!(e7.lines().count(), 1, "{e7}");
+    // `--dec`: the verdict file is the decision reading: the 12:05 and 13:20 orders go, the 11:00 order stays, so does the coin with no store
+    run(&mk("dec", &[], &[], true)).unwrap();
+    let kd: Vec<String> = std::fs::read_to_string(dir.path().join("dec/p0/fills-c1-w30-q90.tsv"))
+        .unwrap()
+        .lines()
+        .skip(2)
+        .map(|l| l.split('\t').nth(8).unwrap().to_string())
+        .collect();
+    assert_eq!(
+        kd,
+        vec![t(300, 20_000), t(301, 500), t(660, 20_000), t(660, 20_000)]
+    );
+}
+
+#[test]
+fn the_spike_shares_of_the_keep_set_cells_are_counted_at_the_gate_minute() {
+    // E7 on the synthetic coin: C8 with s = 1 reads `S_W`; a calm random walk has no spike bar (TR < 5 x NATR), so every known fill is `S = 0`
+    let dir = tempfile::tempdir().unwrap();
+    let month = Month::parse("2026-10-14:2026-10-14").unwrap();
+    let day0 = month.ms0 / 86_400_000;
+    let ndays = 62i64;
+    let first = day0 - (ndays - 1);
+    let chunks = day_arrays(first, ndays, |k| {
+        100.0 + 0.001 * f64::from(u16::try_from(k % 1000).unwrap())
+    });
+    let m42 = dir.path().join("m42");
+    std::fs::create_dir_all(&m42).unwrap();
+    std::fs::write(m42.join("TESTUSDT.m42"), store_bytes(&chunks, &[])).unwrap();
+    let mut text = format!(
+        "#meta phase=0 ms0={} ms1={} off=0 lad=1,2 base=r2\ncoin\tsym\tD\twend\tsrc\trung\tsd\tie\tt_in\tp_in\tlevel\tcentre\tsigma\tunit\tsec\tnatf\tcap\n",
+        month.ms0, month.ms1
+    );
+    for n in 0..3i64 {
+        let t = month.ms0 + (300 + 100 * n) * 60_000 + 20_000;
+        text.push_str(&format!(
+            "1\tTESTUSDT\t{n}\t0\t0\t0\t1\t0\t{t}\t100\t100\t100\t0\t1\t0\t0.001\t500\n"
+        ));
+    }
+    let fills = dir.path().join("p0.tsv");
+    std::fs::write(&fills, text).unwrap();
+    let cells = vec![
+        Cell::new(Kind::C8, 120, 50, 0, 1),
+        Cell::new(Kind::C7c, 60, 30, 0, 0),
+        Cell::new(Kind::C1, 30, 90, 0, 0),
+    ];
+    run(&Opts {
+        parts: vec![("p0".into(), fills)],
+        cells,
+        only: Vec::new(),
+        r3: Vec::new(),
+        r3b: Vec::new(),
+        m42,
+        month,
+        out: dir.path().join("out"),
+        threads: 1,
+        e1: 0,
+        dec: false,
+    })
+    .unwrap();
+    let e7 = std::fs::read_to_string(dir.path().join("out/e7.csv")).unwrap();
+    // part,cell,fills,need_s,unknown,s_zero,s_between,s_ge: 3 fills, none unknown, all S = 0; C1 does not read S and has no row
+    assert!(
+        e7.lines().any(|l| l == "p0,c8-w120-q50-s1,3,1,0,3,0,0"),
+        "{e7}"
+    );
+    assert!(
+        e7.lines().any(|l| l == "p0,c7c-w60-q30,3,1,0,3,0,0"),
+        "{e7}"
+    );
+    assert_eq!(e7.lines().count(), 3, "{e7}");
 }

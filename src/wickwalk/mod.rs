@@ -61,6 +61,7 @@ pub mod percoinfit;
 pub mod percoinrun;
 pub mod position;
 pub mod reading;
+pub mod regimechecks;
 pub mod regimelabels;
 pub mod regimenull;
 pub mod run;
@@ -80,6 +81,7 @@ mod percoinrun_tests;
 #[cfg(test)]
 mod position_tests;
 #[cfg(test)]
+mod regimechecks_tests;
 mod regimenull_tests;
 #[cfg(test)]
 mod sizelabels_tests;

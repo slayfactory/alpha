@@ -89,6 +89,9 @@ enum Cmd {
         /// causality check: every K-th fill re-evaluated on a store cut at its gate minute (0 = off)
         #[arg(long, default_value_t = 0)]
         e1: usize,
+        /// the gate reads the regime at the decision second (`w0 + sec x 1000`) instead of at the print (spec § 9 E5); `e5.csv` counts both readings in every run
+        #[arg(long, default_value_t = false)]
+        dec: bool,
     },
     /// every NATR window of a list for every coin in one pass, and the rank table of each
     Sweep {
@@ -178,6 +181,7 @@ fn main() -> Result<()> {
             out,
             threads,
             e1,
+            dec,
         } => {
             let cells = match cells {
                 Some(p) => parse_cells(
@@ -214,6 +218,7 @@ fn main() -> Result<()> {
                 out,
                 threads,
                 e1,
+                dec,
             })?;
             println!(
                 "regime: {} cells, {} coins, {} fills; gate stage {:.2} s; E1 {} minutes checked, {} features differ, {} thresholds differ; wall {:.2} s",

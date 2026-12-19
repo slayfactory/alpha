@@ -13,7 +13,8 @@
 //!   the delta of a coin = its kept money minus the base's money, $); `obs.csv` = `variant,sym,cap,fills,n_ref,net,dd` per variant and coin (`base` included; money and drawdown in $); `syms.txt` = the coin order.
 
 use super::blocknull::{
-    coin_dd_ix, fnv, in_iv, merge_iv, part_base, placed, read_f64, sm, Blk, PartBase,
+    coin_dd_ix, fnv, in_iv, merge_iv, part_base, placed, read_f64, sm, Blk, CoinOut, FillM,
+    PartBase,
 };
 use super::cache;
 use super::cache::WinCache;
@@ -86,8 +87,28 @@ pub fn ranks_of(n: usize, seed: u64) -> Vec<usize> {
     rank
 }
 
+/// The R1 order of one coin-part's stored fills for the draw `seed` (a function of the draw, the coin and the part only, spec § 6): `rank[i] < k` = fill `i` is among the `k` refused.
+pub(super) fn r1_ranks(seed: u64, coin_key: u64, part_h: u64, n: usize) -> Vec<usize> {
+    ranks_of(n, sm(sm(seed ^ SALT_R1) ^ coin_key) ^ part_h)
+}
+
+/// One coin of an R1 draw: the stored fills with `rank >= k` stay; the money and the MTM drawdown of the kept ones.
+pub(super) fn r1_coin(
+    fills: &[FillM],
+    rank: &[usize],
+    k: usize,
+    su: &mut [f64],
+    ss: &mut [f64],
+) -> CoinOut {
+    coin_dd_ix(fills, |ix, _| rank.get(ix).is_none_or(|&r| r >= k), su, ss)
+}
+
 /// The refused count per coin of a variant: the `refused` column of `gate-<name>.csv`, by symbol.
-fn gate_counts(path: &Path, ix: &HashMap<&str, usize>, n: usize) -> Result<Vec<(usize, usize)>> {
+pub(super) fn gate_counts(
+    path: &Path,
+    ix: &HashMap<&str, usize>,
+    n: usize,
+) -> Result<Vec<(usize, usize)>> {
     let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let mut out = vec![(0usize, 0usize); n];
     for l in text.lines().skip(1) {
@@ -106,7 +127,7 @@ fn gate_counts(path: &Path, ix: &HashMap<&str, usize>, n: usize) -> Result<Vec<(
 }
 
 /// The money ($) and the MTM drawdown ($) per coin of the base cell in a walk dir.
-fn walk_obs(
+pub(super) fn walk_obs(
     dir: &Path,
     base: &str,
     ix: &HashMap<u32, usize>,
@@ -316,7 +337,7 @@ pub fn part_in(
         let ranks: Vec<Vec<usize>> = if p.pattern.r1() {
             built
                 .iter()
-                .map(|(cm, _)| ranks_of(cm.fills.len(), sm(sm(seed ^ SALT_R1) ^ cm.key) ^ part_h))
+                .map(|(cm, _)| r1_ranks(seed, cm.key, part_h, cm.fills.len()))
                 .collect()
         } else {
             Vec::new()
@@ -348,17 +369,7 @@ pub fn part_in(
                     } else {
                         let k = nref.get(ci).and_then(|r| r.get(i)).copied().unwrap_or(0);
                         let rk = ranks.get(i).map_or(&[][..], Vec::as_slice);
-                        (k > 0).then(|| {
-                            (
-                                k,
-                                coin_dd_ix(
-                                    &cm.fills,
-                                    |ix, _| rk.get(ix).is_none_or(|&r| r >= k),
-                                    su,
-                                    ss,
-                                ),
-                            )
-                        })
+                        (k > 0).then(|| (k, r1_coin(&cm.fills, rk, k, su, ss)))
                     };
                     let (dd, money) = match o {
                         Some((k, c)) => {
