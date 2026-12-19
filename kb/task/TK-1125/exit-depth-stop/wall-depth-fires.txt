@@ -1,0 +1,1 @@
+WALL exittape --depths rc=0 185.5 s (srv, unit tk1125-exit-depth-fires, 8 threads, binary md5 bd55ecce836537b9e185a7600e6c2ec4; rows equal to the stored exittape-rows.tsv after stripping CR: 0 differing lines)

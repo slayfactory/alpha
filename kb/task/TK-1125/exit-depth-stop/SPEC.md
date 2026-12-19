@@ -40,6 +40,26 @@ At the unit of the label (rows of one choice in one month, 8 choices per month; 
 * **Beyond the notional (≥ 100 %): A 13 legs, of them 12 back; B none (a long cannot lose more than 100 %).** The deepest squeezes of A returned to the floor: a 100 % stop would have killed twelve returners to cut one non-returner (count, not a money statement).
 * **All positions or T1-held only: the base positions rarely reach a deep adverse move in their own short life** (the stored part `r0-ph0`, worst price since the first fill against the final average entry, an approximation: A 759 positions, B 633): ≥ 2 %: A 179 / B 120; ≥ 8 %: A 31 / B 27; ≥ 16 %: A 4 / B 7; ≥ 32 %: A 1 / B 0. The deep moves belong to the carried legs (≥ 16 %: A 82 / B 46 of 147 / 98).
 
+## 1b. Descriptive fire count at the base close and after it (executor 20.12.2026; **descriptive, not registered**; no money, no verdict)
+
+Run (measured): `alpha-wick exittape --depths 2,4,8,16,32,64,100` on srv (`flock /data/p42-engine.lock systemd-run --unit=tk1125-exit-depth-fires --collect --wait -p MemoryMax=40G -p Nice=19`, glue `tools/p42/tk1125/run_exitdepth_fires.sh`, binary md5 `bd55ecce836537b9e185a7600e6c2ec4`), rc 0, **185.5 s** (base 177.0 s; 1.05×; 8 threads), the rows of `exittape-rows.tsv` equal the stored file (0 differing lines after stripping CR). Code `src/wickwalk/exitfire.rs` (5 unit tests ok, clippy and fmt clean). Files in `exit-depth-stop/`: `exitdepth-fires-count.{tsv,md}`, `exitdepth-fires-legs.tsv`, `exitdepth-fires-check.txt`, `wall-depth-fires.txt`; the (row, depth) fires file `exitdepth-fires.tsv` stays on srv (`/data/tk1125/exit-t1/depth-fires/`).
+
+A depth FIRES at the first raw print from `t_close` whose adverse move from the average entry reaches it, before the leg's floor fill (the order check comes first at every print). **At the close** = the first carried print (the base close) is already that deep; **after the close** = a later print reaches it, the only fires a stop can act on. «Back» = the leg later fills at the floor; «not back» = open at the month end. Unique carried legs, margin 0 (A 147, B 98):
+
+| depth % | A: at the close | A: after the close | A: after, back / not back | B: at the close | B: after the close | B: after, back / not back |
+|---|---|---|---|---|---|---|
+| 2 | 131 | 12 | 11 / 1 | 77 | 12 | 12 / 0 |
+| 4 | 105 | 27 | 23 / 4 | 63 | 11 | 11 / 0 |
+| 8 | 61 | 55 | 39 / 16 | 48 | 8 | 6 / 2 |
+| 16 | 36 | 46 | 33 / 13 | 29 | 17 | 14 / 3 |
+| 32 | 6 | 42 | 33 / 9 | 15 | 14 | 12 / 2 |
+| 64 | 3 | 23 | 14 / 9 | 0 | 9 | 0 / 9 |
+| 100 | 0 | 13 | 12 / 1 | 0 | 0 | 0 / 0 |
+
+Checks (measured): at the close + after the close = the touched count of § 1 at every depth and month (A 143 / 132 / 116 / 82 / 48 / 26 / 13, B 89 / 74 / 56 / 46 / 29 / 9 / 0); C2 of the run, the sweep's fire against the walk's worst mark reaching the depth, 0 mismatches of 9 359 (row, depth) pairs. Rows of the 8 choices, margin 0, A + B, already at the depth at the base close: 344 / 267 / 160 / 90 / 34 / 6 of 421 at 2 / 4 / 8 / 16 / 32 / 64 % (the critic's `walker_usd` proxy: 348 / 268 / 160 / 90 / 34 / 6, record item 2: reproduced, the 4 and 1 rows of difference at 2 / 4 % are the proxy's fees).
+
+Readability, legs that fire AFTER the close, at least 7 per part-month (rows of the parts; per part, min – max): A 1 – 5 / 1 – 12 / 8 – 19 / 7 – 12 / 5 – 11 / 2 – 5 / 1 – 3 at 2 / 4 / 8 / 16 / 32 / 64 / 100 %, B 1 – 5 / 0 – 4 / 0 – 4 / 1 – 5 / 2 – 5 / 2 – 2 / 0 – 0. **Choices readable in both months at margin 0: 0 of 8 at every depth** (the critic's item 3 reproduced; at margins 5 / 10, outside the bar, 1 of 8 at 16 % (m 5) and 2 / 1 of 8 at 4 / 16 % (m 10)). Counts only: after the close the legs that later fill at the floor outnumber the ones that do not at every depth in A (11 / 1, 23 / 4, 39 / 16, 33 / 13, 33 / 9, 14 / 9, 12 / 1) and in B except at 64 % (0 / 9, all longs); a depth stop acting after the close would take a returner for each non-returner it cuts, except the B cell at 64 %. This is the count of the critic's item 6 without a price; it says nothing of the money (no stop fill is priced here) and is a direction, not a closure (В-282).
+
 ## 2. The cell
 
 * **Population: T1-held only, the carried legs** (the rows of `exittape-rows.tsv`: positions the walker closes at the window's end under the floor `A + 2.8 + m` bps, read on the continuous raw tape). Reasons: (a) the base has no stop by design, and its own positions reach a deep adverse move rarely (§ 1); a stop on ALL positions changes the base itself and is a separate arm (§ 9), not a test on top of T1; (b) the carry is the one exposure T1 adds and it is unbounded; (c) the carried leg is independent of the later fills of its coin (joins are not merged into it, `exitt1`), so a stop on it is a pure re-pricing of the leg's own lots, the same unit as § 6.8 – 6.9. **Declared limit:** the in-window T1 holds (the touched positions that are not carried: in the part `r0-ph0` at margin 0, A 174 of 198 and B 169 of 190 touched positions, `exitt1.md`) are NOT stopped; the stop is armed at `t_close`, the start of the carry. Their worst marks are not in the stored T1 outputs (`exitt1.csv` keeps the carried legs' worst mark only).

@@ -1,0 +1,2 @@
+rows 1337, with a carried print 1337, without 0; depths [2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 100.0]
+C2: the sweep's fire against the walk's worst mark (`real_mae_usd`, price only) reaching the depth: 0 mismatches of 9359 (row, depth) pairs

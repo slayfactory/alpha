@@ -19,5 +19,6 @@ s=$(date +%s.%N)
 $BIN exittape "${args[@]}" --cell ctrl-live-onepos --m 0,5,10 --root $ROOT --threads $THREADS --depths $DEPTHS --out $OUT > $R/logs/exitdepth-fires.json 2> $R/logs/exitdepth-fires.err; rc=$?
 echo "WALL exittape --depths rc=$rc $(awk -v a=$s -v b=$(date +%s.%N) 'BEGIN{printf "%.1f", b-a}') s" | tee -a $R/logs/wall-depth-fires.txt
 # the rows of this pass must equal the stored rows of the registered tape read (the depth sweep changes nothing in them)
-if [ -f $R/tape/exittape-rows.tsv ]; then cmp -s $R/tape/exittape-rows.tsv $OUT/exittape-rows.tsv && echo "rows equal to $R/tape/exittape-rows.tsv" | tee -a $R/logs/wall-depth-fires.txt || echo "ROWS DIFFER from $R/tape/exittape-rows.tsv" | tee -a $R/logs/wall-depth-fires.txt; fi
+REF=${REF:-$R/tape/exittape-rows.tsv}
+if [ -f $REF ]; then cmp -s $REF $OUT/exittape-rows.tsv && echo "rows equal to $REF" | tee -a $R/logs/wall-depth-fires.txt || echo "ROWS DIFFER from $REF" | tee -a $R/logs/wall-depth-fires.txt; fi
 exit $rc
