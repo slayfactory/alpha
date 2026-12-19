@@ -1,99 +1,99 @@
-universe	month	m	depth_pct	n	touched	share_pct	back	not_back	shorts	longs	part_n_min	part_n_max	part_touched_min	part_touched_max
-carried-unique	A	0	2	147	143	97.3	114	29	64	79	7	31	7	30
-carried-unique	A	0	4	147	132	89.8	103	29	58	74	7	31	7	27
-carried-unique	A	0	8	147	116	78.9	87	29	51	65	7	31	6	24
-carried-unique	A	0	16	147	82	55.8	59	23	36	46	7	31	6	15
-carried-unique	A	0	32	147	48	32.7	36	12	26	22	7	31	3	8
-carried-unique	A	0	64	147	26	17.7	16	10	13	13	7	31	2	5
-carried-unique	A	0	100	147	13	8.8	12	1	13	0	7	31	1	3
-carried-unique	A	5	2	153	146	95.4	117	29	67	79	7	31	7	30
-carried-unique	A	5	4	153	135	88.2	106	29	61	74	7	31	7	27
-carried-unique	A	5	8	153	120	78.4	91	29	55	65	7	31	6	24
-carried-unique	A	5	16	153	84	54.9	61	23	38	46	7	31	6	15
-carried-unique	A	5	32	153	49	32.0	37	12	27	22	7	31	3	8
-carried-unique	A	5	64	153	26	17.0	16	10	13	13	7	31	2	5
-carried-unique	A	5	100	153	13	8.5	12	1	13	0	7	31	1	3
-carried-unique	A	10	2	160	153	95.6	123	30	72	81	7	33	7	32
-carried-unique	A	10	4	160	138	86.2	108	30	64	74	7	33	7	28
-carried-unique	A	10	8	160	123	76.9	93	30	58	65	7	33	6	25
-carried-unique	A	10	16	160	87	54.4	64	23	41	46	7	33	6	16
-carried-unique	A	10	32	160	51	31.9	39	12	29	22	7	33	3	9
-carried-unique	A	10	64	160	27	16.9	17	10	14	13	7	33	2	5
-carried-unique	A	10	100	160	14	8.8	13	1	14	0	7	33	1	3
-carried-unique	B	0	2	98	89	90.8	70	19	34	55	4	21	4	20
-carried-unique	B	0	4	98	74	75.5	55	19	29	45	4	21	4	17
-carried-unique	B	0	8	98	56	57.1	37	19	17	39	4	21	4	12
-carried-unique	B	0	16	98	46	46.9	28	18	12	34	4	21	4	8
-carried-unique	B	0	32	98	29	29.6	13	16	12	17	4	21	1	6
-carried-unique	B	0	64	98	9	9.2	0	9	0	9	4	21	0	2
-carried-unique	B	0	100	98	0	0.0	0	0	0	0	4	21	0	0
-carried-unique	B	5	2	103	94	91.3	74	20	38	56	4	23	4	22
-carried-unique	B	5	4	103	78	75.7	58	20	32	46	4	23	4	18
-carried-unique	B	5	8	103	58	56.3	38	20	19	39	4	23	4	12
-carried-unique	B	5	16	103	47	45.6	28	19	13	34	4	23	4	10
-carried-unique	B	5	32	103	29	28.2	13	16	13	16	4	23	1	7
-carried-unique	B	5	64	103	9	8.7	0	9	0	9	4	23	0	2
-carried-unique	B	5	100	103	0	0.0	0	0	0	0	4	23	0	0
-carried-unique	B	10	2	107	99	92.5	79	20	41	58	4	24	4	22
-carried-unique	B	10	4	107	82	76.6	62	20	35	47	4	24	4	18
-carried-unique	B	10	8	107	59	55.1	39	20	19	40	4	24	4	12
-carried-unique	B	10	16	107	48	44.9	29	19	13	35	4	24	4	10
-carried-unique	B	10	32	107	30	28.0	14	16	13	17	4	24	2	7
-carried-unique	B	10	64	107	9	8.4	0	9	0	9	4	24	0	2
-carried-unique	B	10	100	107	0	0.0	0	0	0	0	4	24	0	0
-carried-rows	A	0	2	245	237	96.7	196	41	114	123	24	42	23	41
-carried-rows	A	0	4	245	213	86.9	172	41	100	113	24	42	20	38
-carried-rows	A	0	8	245	185	75.5	144	41	86	99	24	42	17	33
-carried-rows	A	0	16	245	118	48.2	87	31	56	62	24	42	11	21
-carried-rows	A	0	32	245	69	28.2	52	17	39	30	24	42	7	12
-carried-rows	A	0	64	245	31	12.7	18	13	17	14	24	42	2	6
-carried-rows	A	0	100	245	17	6.9	14	3	17	0	24	42	1	3
-carried-rows	A	5	2	257	243	94.6	202	41	120	123	26	42	24	41
-carried-rows	A	5	4	257	219	85.2	178	41	106	113	26	42	21	38
-carried-rows	A	5	8	257	193	75.1	152	41	94	99	26	42	18	33
-carried-rows	A	5	16	257	122	47.5	91	31	60	62	26	42	11	21
-carried-rows	A	5	32	257	71	27.6	54	17	41	30	26	42	7	12
-carried-rows	A	5	64	257	31	12.1	18	13	17	14	26	42	2	6
-carried-rows	A	5	100	257	17	6.6	14	3	17	0	26	42	1	3
-carried-rows	A	10	2	270	256	94.8	213	43	130	126	27	44	25	43
-carried-rows	A	10	4	270	225	83.3	182	43	112	113	27	44	22	39
-carried-rows	A	10	8	270	199	73.7	156	43	100	99	27	44	19	34
-carried-rows	A	10	16	270	128	47.4	97	31	66	62	27	44	12	22
-carried-rows	A	10	32	270	75	27.8	58	17	45	30	27	44	8	12
-carried-rows	A	10	64	270	33	12.2	20	13	19	14	27	44	2	6
-carried-rows	A	10	100	270	19	7.0	16	3	19	0	27	44	2	3
-carried-rows	B	0	2	176	151	85.8	122	29	62	89	16	27	13	23
-carried-rows	B	0	4	176	124	70.5	95	29	54	70	16	27	10	19
-carried-rows	B	0	8	176	86	48.9	57	29	30	56	16	27	7	14
-carried-rows	B	0	16	176	69	39.2	41	28	21	48	16	27	6	12
-carried-rows	B	0	32	176	48	27.3	22	26	21	27	16	27	4	9
-carried-rows	B	0	64	176	16	9.1	0	16	0	16	16	27	2	2
-carried-rows	B	0	100	176	0	0.0	0	0	0	0	16	27	0	0
-carried-rows	B	5	2	191	172	90.1	136	36	78	94	16	28	14	27
-carried-rows	B	5	4	191	143	74.9	107	36	68	75	16	28	11	23
-carried-rows	B	5	8	191	99	51.8	63	36	40	59	16	28	8	17
-carried-rows	B	5	16	191	76	39.8	41	35	25	51	16	28	6	14
-carried-rows	B	5	32	191	51	26.7	22	29	25	26	16	28	4	10
-carried-rows	B	5	64	191	16	8.4	0	16	0	16	16	28	2	2
-carried-rows	B	5	100	191	0	0.0	0	0	0	0	16	28	0	0
-carried-rows	B	10	2	198	181	91.4	145	36	84	97	17	30	16	27
-carried-rows	B	10	4	198	150	75.8	114	36	74	76	17	30	12	23
-carried-rows	B	10	8	198	100	50.5	64	36	40	60	17	30	8	17
-carried-rows	B	10	16	198	77	38.9	42	35	25	52	17	30	6	14
-carried-rows	B	10	32	198	52	26.3	23	29	25	27	17	30	4	10
-carried-rows	B	10	64	198	16	8.1	0	16	0	16	17	30	2	2
-carried-rows	B	10	100	198	0	0.0	0	0	0	0	17	30	0	0
-base-r0ph0	A	0	2	759	179	23.6	80	99	90	89	759	759	179	179
-base-r0ph0	A	0	4	759	80	10.5	25	55	43	37	759	759	80	80
-base-r0ph0	A	0	8	759	31	4.1	8	23	15	16	759	759	31	31
-base-r0ph0	A	0	16	759	4	0.5	0	4	3	1	759	759	4	4
-base-r0ph0	A	0	32	759	1	0.1	0	1	1	0	759	759	1	1
-base-r0ph0	A	0	64	759	0	0.0	0	0	0	0	759	759	0	0
-base-r0ph0	A	0	100	759	0	0.0	0	0	0	0	759	759	0	0
-base-r0ph0	B	0	2	633	120	19.0	39	81	69	51	633	633	120	120
-base-r0ph0	B	0	4	633	69	10.9	19	50	39	30	633	633	69	69
-base-r0ph0	B	0	8	633	27	4.3	5	22	14	13	633	633	27	27
-base-r0ph0	B	0	16	633	7	1.1	2	5	2	5	633	633	7	7
-base-r0ph0	B	0	32	633	0	0.0	0	0	0	0	633	633	0	0
-base-r0ph0	B	0	64	633	0	0.0	0	0	0	0	633	633	0	0
-base-r0ph0	B	0	100	633	0	0.0	0	0	0	0	633	633	0	0
+universe	month	m	depth_pct	n	touched	share_pct	back	not_back	shorts	longs	n_parts	part_n_min	part_n_max	part_touched_min	part_touched_max	parts_ge_gate
+carried-unique	A	0	2	147	143	97.3	114	29	64	79	0	0	0	0	0	0
+carried-unique	A	0	4	147	132	89.8	103	29	58	74	0	0	0	0	0	0
+carried-unique	A	0	8	147	116	78.9	87	29	51	65	0	0	0	0	0	0
+carried-unique	A	0	16	147	82	55.8	59	23	36	46	0	0	0	0	0	0
+carried-unique	A	0	32	147	48	32.7	36	12	26	22	0	0	0	0	0	0
+carried-unique	A	0	64	147	26	17.7	16	10	13	13	0	0	0	0	0	0
+carried-unique	A	0	100	147	13	8.8	12	1	13	0	0	0	0	0	0	0
+carried-unique	A	5	2	153	146	95.4	117	29	67	79	0	0	0	0	0	0
+carried-unique	A	5	4	153	135	88.2	106	29	61	74	0	0	0	0	0	0
+carried-unique	A	5	8	153	120	78.4	91	29	55	65	0	0	0	0	0	0
+carried-unique	A	5	16	153	84	54.9	61	23	38	46	0	0	0	0	0	0
+carried-unique	A	5	32	153	49	32.0	37	12	27	22	0	0	0	0	0	0
+carried-unique	A	5	64	153	26	17.0	16	10	13	13	0	0	0	0	0	0
+carried-unique	A	5	100	153	13	8.5	12	1	13	0	0	0	0	0	0	0
+carried-unique	A	10	2	160	153	95.6	123	30	72	81	0	0	0	0	0	0
+carried-unique	A	10	4	160	138	86.2	108	30	64	74	0	0	0	0	0	0
+carried-unique	A	10	8	160	123	76.9	93	30	58	65	0	0	0	0	0	0
+carried-unique	A	10	16	160	87	54.4	64	23	41	46	0	0	0	0	0	0
+carried-unique	A	10	32	160	51	31.9	39	12	29	22	0	0	0	0	0	0
+carried-unique	A	10	64	160	27	16.9	17	10	14	13	0	0	0	0	0	0
+carried-unique	A	10	100	160	14	8.8	13	1	14	0	0	0	0	0	0	0
+carried-unique	B	0	2	98	89	90.8	70	19	34	55	0	0	0	0	0	0
+carried-unique	B	0	4	98	74	75.5	55	19	29	45	0	0	0	0	0	0
+carried-unique	B	0	8	98	56	57.1	37	19	17	39	0	0	0	0	0	0
+carried-unique	B	0	16	98	46	46.9	28	18	12	34	0	0	0	0	0	0
+carried-unique	B	0	32	98	29	29.6	13	16	12	17	0	0	0	0	0	0
+carried-unique	B	0	64	98	9	9.2	0	9	0	9	0	0	0	0	0	0
+carried-unique	B	0	100	98	0	0.0	0	0	0	0	0	0	0	0	0	0
+carried-unique	B	5	2	103	94	91.3	74	20	38	56	0	0	0	0	0	0
+carried-unique	B	5	4	103	78	75.7	58	20	32	46	0	0	0	0	0	0
+carried-unique	B	5	8	103	58	56.3	38	20	19	39	0	0	0	0	0	0
+carried-unique	B	5	16	103	47	45.6	28	19	13	34	0	0	0	0	0	0
+carried-unique	B	5	32	103	29	28.2	13	16	13	16	0	0	0	0	0	0
+carried-unique	B	5	64	103	9	8.7	0	9	0	9	0	0	0	0	0	0
+carried-unique	B	5	100	103	0	0.0	0	0	0	0	0	0	0	0	0	0
+carried-unique	B	10	2	107	99	92.5	79	20	41	58	0	0	0	0	0	0
+carried-unique	B	10	4	107	82	76.6	62	20	35	47	0	0	0	0	0	0
+carried-unique	B	10	8	107	59	55.1	39	20	19	40	0	0	0	0	0	0
+carried-unique	B	10	16	107	48	44.9	29	19	13	35	0	0	0	0	0	0
+carried-unique	B	10	32	107	30	28.0	14	16	13	17	0	0	0	0	0	0
+carried-unique	B	10	64	107	9	8.4	0	9	0	9	0	0	0	0	0	0
+carried-unique	B	10	100	107	0	0.0	0	0	0	0	0	0	0	0	0	0
+carried-rows	A	0	2	245	237	96.7	196	41	114	123	8	24	42	23	41	8
+carried-rows	A	0	4	245	213	86.9	172	41	100	113	8	24	42	20	38	8
+carried-rows	A	0	8	245	185	75.5	144	41	86	99	8	24	42	17	33	8
+carried-rows	A	0	16	245	118	48.2	87	31	56	62	8	24	42	11	21	8
+carried-rows	A	0	32	245	69	28.2	52	17	39	30	8	24	42	7	12	8
+carried-rows	A	0	64	245	31	12.7	18	13	17	14	8	24	42	2	6	0
+carried-rows	A	0	100	245	17	6.9	14	3	17	0	8	24	42	1	3	0
+carried-rows	A	5	2	257	243	94.6	202	41	120	123	8	26	42	24	41	8
+carried-rows	A	5	4	257	219	85.2	178	41	106	113	8	26	42	21	38	8
+carried-rows	A	5	8	257	193	75.1	152	41	94	99	8	26	42	18	33	8
+carried-rows	A	5	16	257	122	47.5	91	31	60	62	8	26	42	11	21	8
+carried-rows	A	5	32	257	71	27.6	54	17	41	30	8	26	42	7	12	8
+carried-rows	A	5	64	257	31	12.1	18	13	17	14	8	26	42	2	6	0
+carried-rows	A	5	100	257	17	6.6	14	3	17	0	8	26	42	1	3	0
+carried-rows	A	10	2	270	256	94.8	213	43	130	126	8	27	44	25	43	8
+carried-rows	A	10	4	270	225	83.3	182	43	112	113	8	27	44	22	39	8
+carried-rows	A	10	8	270	199	73.7	156	43	100	99	8	27	44	19	34	8
+carried-rows	A	10	16	270	128	47.4	97	31	66	62	8	27	44	12	22	8
+carried-rows	A	10	32	270	75	27.8	58	17	45	30	8	27	44	8	12	8
+carried-rows	A	10	64	270	33	12.2	20	13	19	14	8	27	44	2	6	0
+carried-rows	A	10	100	270	19	7.0	16	3	19	0	8	27	44	2	3	0
+carried-rows	B	0	2	176	151	85.8	122	29	62	89	8	16	27	13	23	8
+carried-rows	B	0	4	176	124	70.5	95	29	54	70	8	16	27	10	19	8
+carried-rows	B	0	8	176	86	48.9	57	29	30	56	8	16	27	7	14	8
+carried-rows	B	0	16	176	69	39.2	41	28	21	48	8	16	27	6	12	7
+carried-rows	B	0	32	176	48	27.3	22	26	21	27	8	16	27	4	9	2
+carried-rows	B	0	64	176	16	9.1	0	16	0	16	8	16	27	2	2	0
+carried-rows	B	0	100	176	0	0.0	0	0	0	0	8	16	27	0	0	0
+carried-rows	B	5	2	191	172	90.1	136	36	78	94	8	16	28	14	27	8
+carried-rows	B	5	4	191	143	74.9	107	36	68	75	8	16	28	11	23	8
+carried-rows	B	5	8	191	99	51.8	63	36	40	59	8	16	28	8	17	8
+carried-rows	B	5	16	191	76	39.8	41	35	25	51	8	16	28	6	14	7
+carried-rows	B	5	32	191	51	26.7	22	29	25	26	8	16	28	4	10	3
+carried-rows	B	5	64	191	16	8.4	0	16	0	16	8	16	28	2	2	0
+carried-rows	B	5	100	191	0	0.0	0	0	0	0	8	16	28	0	0	0
+carried-rows	B	10	2	198	181	91.4	145	36	84	97	8	17	30	16	27	8
+carried-rows	B	10	4	198	150	75.8	114	36	74	76	8	17	30	12	23	8
+carried-rows	B	10	8	198	100	50.5	64	36	40	60	8	17	30	8	17	8
+carried-rows	B	10	16	198	77	38.9	42	35	25	52	8	17	30	6	14	7
+carried-rows	B	10	32	198	52	26.3	23	29	25	27	8	17	30	4	10	3
+carried-rows	B	10	64	198	16	8.1	0	16	0	16	8	17	30	2	2	0
+carried-rows	B	10	100	198	0	0.0	0	0	0	0	8	17	30	0	0	0
+base-r0ph0	A	0	2	759	179	23.6	80	99	90	89	1	759	759	179	179	1
+base-r0ph0	A	0	4	759	80	10.5	25	55	43	37	1	759	759	80	80	1
+base-r0ph0	A	0	8	759	31	4.1	8	23	15	16	1	759	759	31	31	1
+base-r0ph0	A	0	16	759	4	0.5	0	4	3	1	1	759	759	4	4	0
+base-r0ph0	A	0	32	759	1	0.1	0	1	1	0	1	759	759	1	1	0
+base-r0ph0	A	0	64	759	0	0.0	0	0	0	0	1	759	759	0	0	0
+base-r0ph0	A	0	100	759	0	0.0	0	0	0	0	1	759	759	0	0	0
+base-r0ph0	B	0	2	633	120	19.0	39	81	69	51	1	633	633	120	120	1
+base-r0ph0	B	0	4	633	69	10.9	19	50	39	30	1	633	633	69	69	1
+base-r0ph0	B	0	8	633	27	4.3	5	22	14	13	1	633	633	27	27	1
+base-r0ph0	B	0	16	633	7	1.1	2	5	2	5	1	633	633	7	7	1
+base-r0ph0	B	0	32	633	0	0.0	0	0	0	0	1	633	633	0	0	0
+base-r0ph0	B	0	64	633	0	0.0	0	0	0	0	1	633	633	0	0	0
+base-r0ph0	B	0	100	633	0	0.0	0	0	0	0	1	633	633	0	0	0

@@ -16,7 +16,23 @@ Scope vs owner words: «палки с выносом стопов без рез�
 
 **What the stored rows count (descriptive, measured; `exitdepth-count.tsv`, `exitdepth-count.md`; Rust `alpha-wick exitdepth` over `t1/tape/exittape-rows.tsv`, `positions-A.tsv`, `positions-B.tsv`; no walk, no money).** The adverse move of a carried leg = its worst mark on the raw tape from `t_close` to its T1 exit (`real_mae_usd`, price only) over `lots × 500 $`, which is the adverse price move in % of the average entry. A leg is touched at depth `d` exactly when that reaches `d` before the floor fill (the fill print itself is favourable). Unique legs at margin 0 (one per month, coin, side, `t_close`, average entry, lots); «back» = the leg later fills at the floor, «not back» = it is open at the month end.
 
-@@COUNT@@
+| depth % | A: touched of 147 (share) | A: back / not back | A: shorts / longs | B: touched of 98 (share) | B: back / not back | B: shorts / longs |
+|---|---|---|---|---|---|---|
+| 2 | 143 (97.3 %) | 114 / 29 | 64 / 79 | 89 (90.8 %) | 70 / 19 | 34 / 55 |
+| 4 | 132 (89.8 %) | 103 / 29 | 58 / 74 | 74 (75.5 %) | 55 / 19 | 29 / 45 |
+| 8 | 116 (78.9 %) | 87 / 29 | 51 / 65 | 56 (57.1 %) | 37 / 19 | 17 / 39 |
+| 16 | 82 (55.8 %) | 59 / 23 | 36 / 46 | 46 (46.9 %) | 28 / 18 | 12 / 34 |
+| 32 | 48 (32.7 %) | 36 / 12 | 26 / 22 | 29 (29.6 %) | 13 / 16 | 12 / 17 |
+| 64 | 26 (17.7 %) | 16 / 10 | 13 / 13 | 9 (9.2 %) | 0 / 9 | 0 / 9 |
+| 100 | 13 (8.8 %) | 12 / 1 | 13 / 0 | 0 | 0 / 0 | 0 / 0 |
+
+At the unit of the label (rows of one choice in one month, 8 choices per month; 245 rows rest on the 147 unique legs of A, 176 on the 98 of B) the same count gives the parts with ≥ 7 touched legs and the choices readable in both months (`exitdepth-count.md`, margins 5 and 10 in the same file):
+
+| depth % | 2 | 4 | 8 | 16 | 32 | 64 | 100 |
+|---|---|---|---|---|---|---|---|
+| touched legs per choice-month, A (min – max of 8) | 23 – 41 | 20 – 38 | 17 – 33 | 11 – 21 | 7 – 12 | 2 – 6 | 1 – 3 |
+| touched legs per choice-month, B (min – max of 8) | 13 – 23 | 10 – 19 | 7 – 14 | 6 – 12 | 4 – 9 | 2 – 2 | 0 – 0 |
+| choices (of 8) readable in both months | 8 | 8 | 8 | 7 | 2 | 0 | 0 |
 
 * **The stop touches 97 % (A) / 91 % (B) of the carried legs at 2 % and 33 % / 30 % at 32 %.** All 29 (A) and 19 (B) not-back legs are already touched at 8 % (and at 2 %); a shallow stop therefore cuts every non-returner and every returner alike at about `−d %` (model: a floor fill is worth ≈ 0, README § 6.8, so a killed returner costs about `d %` of its notional plus the fee difference and the gap). A deep stop touches fewer returners (A at 64 %: 16 back of 26; B at 64 %: 0 back of 9) but also fewer non-returners (A 10 of 29, B 9 of 19). **The depth matters through the mix of back and not back, which the counts give before any money.**
 * **Beyond the notional (≥ 100 %): A 13 legs, of them 12 back; B none (a long cannot lose more than 100 %).** The deepest squeezes of A returned to the floor: a 100 % stop would have killed twelve returners to cut one non-returner (count, not a money statement).
@@ -61,7 +77,7 @@ Per choice `h` and label depth `d` ∈ {2, 4, 8, 16} (margin 0): `change` = as i
 * **Readable cell-month** = the choice touches at least **7** legs at depth `d` in that month (rows of that part, margin 0). A choice is readable at `d` only if BOTH months are readable. Why 7: below it a one-sided sign count cannot reach `0.05 / 6 = 0.0083` (`2^-7 = 0.0078` ≤ 0.0083 < `2^-6 = 0.0156`); the same kind of guard as «unreadable = fewer than 10 flagged lots» of the flat-spikes spec.
 * **V1(d)** = at least 6 of the 8 choices are readable at `d` AND above the bar AND have a positive change over the base in BOTH months. **V1** of the grid = V1(d) for some label depth; the best-of-4 bar already pays for the choice of `d`.
 * **VC(d)** = at least 6 of 8 readable choices below the low bar (the stop is worse than the delayed exit with the same stop). **VU(d)** = fewer than 6 of 8 choices readable: always at 32 and 64 %, and at any label depth that comes out so. **V0** otherwise. A label is a direction, not a closure (В-282); no verdict without the critic's record; **a «no» of this run is «under the bar», not «no effect».**
-* **Reachability at the counts of § 1 (measured, `exitdepth-count.md`).** Parts readable per month at 2 / 4 / 8 / 16 / 32 / 64 %: A 8 / 8 / 8 / 8 / 8 / 0 of 8, B 8 / 8 / 8 / 7 / 2 / 0 of 8; choices readable in both months 8 / 8 / 8 / 7 / 2 / 0 of 8. So at 2, 4, 8 % all 8 choices can be read, at 16 % 7 of 8, and V1 at 16 % can be lost on readability alone only if 2 of the 7 fail the bar (need 6). The 8 choices share legs (A 245 rows rest on 147 unique legs, B 176 on 98), so they are not 8 independent repeats; the two months are the only near-independent replication.
+* **Reachability at the counts of § 1 (measured, `exitdepth-count.md`).** Parts readable per month at 2 / 4 / 8 / 16 / 32 / 64 %: A 8 / 8 / 8 / 8 / 8 / 0 of 8, B 8 / 8 / 8 / 7 / 2 / 0 of 8; choices readable in both months 8 / 8 / 8 / 7 / 2 / 0 of 8. So at 2, 4, 8 % all 8 choices can be read; at 16 % 7 of 8 (V1 needs 6 of those 7); at 32 % 2 and at 64 % none. The 8 choices share legs (A 245 rows rest on 147 unique legs, B 176 on 98), so they are not 8 independent repeats; the two months are the only near-independent replication.
 * **The z the bar asks for (model).** With independent normal draws the best-of-N 95 % bar is `Φ⁻¹(0.95^(1/N))`: 2.12 for N = 3 (PS-1430's margins), **2.23 for N = 4** (the draws' own bars on the tape were 1.54 – 2.59 for N = 3). At margin 0 T1 on the tape has `z` 0.65 – 1.47 against bars 1.54 – 2.59 and needs ×1.34 – ×3.37 to reach its own bar (README § 6.9 «Fourth», branch `t3/tk1125-exit-t1-f4c`): the stop must lift `z` by that factor or more in ≥ 6 of 8 choices.
 * **Step 0 of the run (the ceiling, before any stop money).** From the stored T1 tape money and the stored bars, per choice and label depth: the largest gain a stop could add = Σ over the touched not-back legs of (T1 tape `$` − the `$` at a cut at `−d %`), none lost on the back legs; `z_ceiling = z_T1 + gain / sd`. A depth whose `z_ceiling` is under its bar in a choice cannot be above in that choice; the count of such choices is printed and, if fewer than 6 of 8 choices can be above, V1(d) is unreachable for that `d` (printed as `unreachable`, not hidden).
 
