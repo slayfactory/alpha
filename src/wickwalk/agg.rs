@@ -42,6 +42,27 @@ pub fn read_f64(path: &Path, ncols: usize) -> Result<Vec<Vec<f64>>> {
         .collect())
 }
 
+/// `read_f64` with the row as a fixed array: a constant column index into it is checked by the compiler, so the readers need no `row[j]` that can panic.
+pub fn read_f64_rows<const N: usize>(path: &Path) -> Result<Vec<[f64; N]>> {
+    let b = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    if b.len() % (8 * N) != 0 {
+        bail!(
+            "{}: {} bytes is not a whole number of {N}-column rows",
+            path.display(),
+            b.len()
+        );
+    }
+    Ok(b.chunks_exact(8 * N)
+        .map(|r| {
+            let mut row = [f64::NAN; N];
+            for (v, x) in row.iter_mut().zip(r.chunks_exact(8)) {
+                *v = <[u8; 8]>::try_from(x).map_or(f64::NAN, f64::from_le_bytes);
+            }
+            row
+        })
+        .collect())
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct CellAgg {
     pub name: String,

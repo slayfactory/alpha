@@ -8,7 +8,7 @@
 //!
 //! Rows file: 13 columns, `m.f64`: 7 columns, `pos.f64`: `POS_COLS`.
 
-use super::agg::{read_f64, M_COLS, ROW_COLS};
+use super::agg::{read_f64_rows, M_COLS, ROW_COLS};
 use super::audit::{audit, AFill};
 use super::io::read_fills;
 use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
@@ -66,14 +66,14 @@ pub fn run_onecmp(parts: &[(String, String, String)], a: &str, b: &str, out: &Pa
             .iter()
             .position(|n| n == b)
             .with_context(|| format!("cell {b} is not in {walk}"))?;
-        let rows = read_f64(&wd.join("rows.f64"), ROW_COLS)?;
-        let m = read_f64(&wd.join("m.f64"), M_COLS)?;
+        let rows = read_f64_rows::<ROW_COLS>(&wd.join("rows.f64"))?;
+        let m = read_f64_rows::<M_COLS>(&wd.join("m.f64"))?;
         let pos = if wd.join("pos.f64").exists() {
-            read_f64(&wd.join("pos.f64"), POS_COLS)?
+            read_f64_rows::<POS_COLS>(&wd.join("pos.f64"))?
         } else {
             Vec::new()
         };
-        let key = |r: &[f64]| {
+        let key = |r: &[f64; ROW_COLS]| {
             (
                 u32_from_f64(r[1]),
                 i64_from_f64(r[2]),
@@ -97,7 +97,8 @@ pub fn run_onecmp(parts: &[(String, String, String)], a: &str, b: &str, out: &Pa
         };
         let rows_a = keyed(ia);
         let rows_b = keyed(ib);
-        let rb: HashMap<(u32, i64, i64, i64, u32), &Vec<f64>> = rows_b.iter().copied().collect();
+        let rb: HashMap<(u32, i64, i64, i64, u32), &[f64; ROW_COLS]> =
+            rows_b.iter().copied().collect();
         let mut coins: BTreeMap<u32, Coin> = BTreeMap::new();
         for fr in &ff.rows {
             let c = coins.entry(fr.coin).or_default();
@@ -135,9 +136,14 @@ pub fn run_onecmp(parts: &[(String, String, String)], a: &str, b: &str, out: &Pa
                 continue;
             };
             matched += 1;
-            if (5..ROW_COLS).all(|j| same(ra[j], rbb[j])) {
+            if ra.iter().zip(rbb.iter()).skip(5).all(|(x, y)| same(*x, *y)) {
                 bit += 1;
-            } else if (5..ROW_COLS).all(|j| same(ra[j], rbb[j]) || (ra[j] - rbb[j]).abs() < 1e-9) {
+            } else if ra
+                .iter()
+                .zip(rbb.iter())
+                .skip(5)
+                .all(|(x, y)| same(*x, *y) || (x - y).abs() < 1e-9)
+            {
                 close += 1;
             } else {
                 diff += 1;
