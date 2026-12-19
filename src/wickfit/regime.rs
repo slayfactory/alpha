@@ -311,7 +311,7 @@ impl Cell {
     }
 }
 
-/// The grid of spec v6 (`kb/task/TK-1125/trend-filter/SPEC-v7.md` § 5, 87 cells, none of them in [`GRID`]): the price concepts at the short windows v5 lacks, and the two Kalman concepts K1 (slope of the centre) and K2 (distance from the centre).
+/// The grid of spec v6 (`kb/task/TK-1125/trend-filter/SPEC-v8.md` § 5, 87 cells, none of them in [`GRID`]): the price concepts at the short windows v5 lacks, and the two Kalman concepts K1 (slope of the centre) and K2 (distance from the centre).
 pub const GRID_V6: [Row; 8] = [
     Row {
         kind: Kind::C1,

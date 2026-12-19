@@ -1,4 +1,4 @@
-//! TK-1125 trend filter v6 (`kb/task/TK-1125/trend-filter/SPEC-v7.md` § 3, decision В-344): the Kalman centre of the base as a trend measure. Rule В-339: computing code is Rust.
+//! TK-1125 trend filter v6 (`kb/task/TK-1125/trend-filter/SPEC-v8.md` § 3, decision В-344): the Kalman centre of the base as a trend measure. Rule В-339: computing code is Rust.
 //!
 //! Owner: «А проверяли по цене плбс калману или только по цене?» · «Нужно посчитать минутное, 5 минутное, 15 минутное, 30 минутное тоже».
 //!

@@ -118,6 +118,10 @@ struct CoinOut {
     e1_thr_differ: usize,
     /// E5, `[part * ncell + cell]`: fills refused at the print, at the decision second, at the print only, at the decision second only
     e5: Vec<[usize; 4]>,
+    /// tick gate, `[part * ncell + cell]`: fills refused by the completed-minute-bar reading (a printed check column, no label), fills on which the tick reading and the bar reading differ
+    ebar: Vec<[usize; 2]>,
+    /// tick gate, `[part * ncell + cell]`: fills whose instant has no record, fills whose verdict is unknown (they are kept; counted so that a partial `g42` file is never silent, spec EK5 d)
+    emiss: Vec<[usize; 2]>,
     /// E7, `[part * ncell + cell]` (cells of C7c / C8 / C8q): fills, unknown `S_W`, `S_W = 0`, `S_W >= s`
     e7: Vec<[usize; 4]>,
     /// the cells read the Kalman store and the coin has no file
@@ -248,6 +252,8 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         e1_differ: 0,
         e1_thr_differ: 0,
         e5: vec![[0; 4]; nparts * ncell],
+        ebar: vec![[0; 2]; nparts * ncell],
+        emiss: vec![[0; 2]; nparts * ncell],
         e7: e7_unknown(&cells, rows, nparts),
         k_missing: false,
         g_missing: false,
@@ -364,6 +370,8 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         pack(t, s, false)
     };
     let mut e5 = vec![[0usize; 4]; nparts * ncell];
+    let mut ebar = vec![[0usize; 2]; nparts * ncell];
+    let mut emiss = vec![[0usize; 2]; nparts * ncell];
     let in_range = |i: i64| {
         usize::try_from(i)
             .ok()
@@ -399,12 +407,25 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
                 e[2] += usize::from(rp && !rd);
                 e[3] += usize::from(rd && !rp);
             }
+            if tick {
+                let rs = if sh.o.dec { rd } else { rp };
+                let rb = refused(byte_at(ix));
+                if let Some(e) = ebar.get_mut(pi * ncell + c) {
+                    e[0] += usize::from(rb);
+                    e[1] += usize::from(rs != rb);
+                }
+            }
         }
         if tick {
             // no minute lag, so no edge and no flip: the gate reads the prints up to the instant
             for c in 0..ncell {
+                let b = gbyte(c, rec_sel);
                 if let Some(slot) = verd.get_mut(k * ncell + c) {
-                    *slot = gbyte(c, rec_sel);
+                    *slot = b;
+                }
+                if let Some(e) = emiss.get_mut(pi * ncell + c) {
+                    e[0] += usize::from(rec_sel.is_none());
+                    e[1] += usize::from(unknown(b));
                 }
             }
         } else if let Some(i) = ix {
@@ -618,6 +639,8 @@ fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) 
         e1_differ,
         e1_thr_differ,
         e5,
+        ebar,
+        emiss,
         e7,
         k_missing,
         g_missing,
@@ -860,6 +883,8 @@ pub fn run(o: &Opts) -> Result<Summary> {
         rows: Vec::new(),
     };
     let mut e5 = vec![[0usize; 4]; parts.len() * ncell];
+    let mut ebar = vec![[0usize; 2]; parts.len() * ncell];
+    let mut emiss = vec![[0usize; 2]; parts.len() * ncell];
     let mut e7 = vec![[0usize; 4]; parts.len() * ncell];
     let mut spear: BTreeMap<(String, usize), (usize, f64)> = BTreeMap::new();
     let mut sm = Summary {
@@ -916,6 +941,13 @@ pub fn run(o: &Opts) -> Result<Summary> {
             spear.insert((sym.clone(), w), (n, rho));
         }
         for (dst, src) in [(&mut e5, &co.e5), (&mut e7, &co.e7)] {
+            for (d, s) in dst.iter_mut().zip(src) {
+                for (x, y) in d.iter_mut().zip(s) {
+                    *x += *y;
+                }
+            }
+        }
+        for (dst, src) in [(&mut ebar, &co.ebar), (&mut emiss, &co.emiss)] {
             for (d, s) in dst.iter_mut().zip(src) {
                 for (x, y) in d.iter_mut().zip(s) {
                     *x += *y;
@@ -1075,7 +1107,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
     }
     if mode == Mode::Gate {
         write_month_files(o, &parts, &sel, &verd, &thr, &spear, &sm)?;
-        write_e5_e7(o, &parts, &sel, &e5, &e7)?;
+        write_e5_e7(o, &parts, &sel, &e5, &e7, [&ebar, &emiss])?;
     } else {
         fs::write(o.out.join("r3short.csv"), r3short)?;
     }
@@ -1148,8 +1180,12 @@ fn write_e5_e7(
     sel: &[usize],
     e5: &[[usize; 4]],
     e7: &[[usize; 4]],
+    [ebar, emiss]: [&[[usize; 2]]; 2],
 ) -> Result<()> {
     let ncell = sel.len();
+    // tick gate: the completed-minute-bar reading beside the tick reading, a check column (spec v7 § 3a), never a label
+    let mut c = String::from("part,cell,fills,refused_tick,refused_completed_minute,differ\n");
+    let mut mi = String::from("part,cell,fills,no_record,unknown_verdict\n");
     let mut a =
         String::from("part,cell,fills,refused_print,refused_decision,print_only,decision_only\n");
     let mut b = String::from("part,cell,fills,need_s,unknown,s_zero,s_between,s_ge\n");
@@ -1185,6 +1221,41 @@ fn write_e5_e7(
                 );
             }
         }
+    }
+    if o.g42.is_some() {
+        for (pi, p) in parts.iter().enumerate() {
+            for (ci, &cell_ix) in sel.iter().enumerate() {
+                let (Some(cell), Some(e), Some(b), Some(m)) = (
+                    o.cells.get(cell_ix),
+                    e5.get(pi * ncell + ci),
+                    ebar.get(pi * ncell + ci),
+                    emiss.get(pi * ncell + ci),
+                ) else {
+                    continue;
+                };
+                let _ = writeln!(
+                    mi,
+                    "{},{},{},{},{}",
+                    p.label,
+                    cell.name,
+                    p.sym.len(),
+                    m[0],
+                    m[1]
+                );
+                let _ = writeln!(
+                    c,
+                    "{},{},{},{},{},{}",
+                    p.label,
+                    cell.name,
+                    p.sym.len(),
+                    if o.dec { e[1] } else { e[0] },
+                    b[0],
+                    b[1]
+                );
+            }
+        }
+        fs::write(o.out.join("ebar.csv"), c)?;
+        fs::write(o.out.join("missing.csv"), mi)?;
     }
     fs::write(o.out.join("e5.csv"), a)?;
     fs::write(o.out.join("e7.csv"), b)?;

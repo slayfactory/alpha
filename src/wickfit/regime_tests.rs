@@ -736,3 +736,98 @@ fn the_spike_shares_of_the_keep_set_cells_are_counted_at_the_gate_minute() {
     );
     assert_eq!(e7.lines().count(), 3, "{e7}");
 }
+
+#[test]
+fn the_tick_gate_reads_the_record_of_the_instant_and_counts_a_missing_one_spec_v8() {
+    use super::regimeg::{write_g42, GRec};
+    use crate::wickwalk::run::LAT;
+    let dir = tempfile::tempdir().unwrap();
+    let month = Month::parse("2026-10-14:2026-10-14").unwrap();
+    let day0 = month.ms0 / 86_400_000;
+    let ndays = 62i64;
+    let first = day0 - (ndays - 1);
+    // a seeded random walk (calm), so the Y quantiles of the fit period are small
+    let mut g = 7u64;
+    let mut price = 100.0f64;
+    let path: Vec<f64> = (0..(usize::try_from(ndays).unwrap() * DM))
+        .map(|_| {
+            g = g.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            price *=
+                1.0 + (f64::from(u32::try_from(g >> 40).unwrap()) / 16_777_216.0 - 0.5) * 0.0016;
+            price
+        })
+        .collect();
+    let chunks = day_arrays(first, ndays, |k| path[k]);
+    let m42 = dir.path().join("m42");
+    std::fs::create_dir_all(&m42).unwrap();
+    std::fs::write(m42.join("TESTUSDT.m42"), store_bytes(&chunks, &[])).unwrap();
+    let at = |minute: i64, extra: i64| month.ms0 + minute * 60_000 + extra;
+    // three fills of one coin: a calm record, a record of a violent 2 % a minute climb, and an instant with NO record
+    let times = [at(300, 20_000), at(660, 20_000), at(800, 20_000)];
+    let mut text = format!(
+        "#meta phase=0 ms0={} ms1={} off=0 lad=1,2 base=r2\ncoin\tsym\tD\twend\tsrc\trung\tsd\tie\tt_in\tp_in\tlevel\tcentre\tsigma\tunit\tsec\tnatf\tcap\n",
+        month.ms0, month.ms1
+    );
+    for (n, t) in times.iter().enumerate() {
+        text.push_str(&format!(
+            "1\tTESTUSDT\t{n}\t0\t0\t0\t1\t0\t{t}\t100\t100\t100\t0\t1\t0\t0.00{n}\t500\n"
+        ));
+    }
+    let fills = dir.path().join("p0.tsv");
+    std::fs::write(&fills, text).unwrap();
+    let rec = |t: i64, growth: f64| {
+        let mut cl = [100.0f64; 31];
+        for (j, x) in cl.iter_mut().enumerate() {
+            *x = 100.0 * growth.powi(-i32::try_from(j).unwrap());
+        }
+        GRec {
+            t,
+            cl,
+            tr: [0.001; 30],
+            kc: [f64::NAN; 8],
+            sd: [f64::NAN; 7],
+            kn: [0; 7],
+        }
+    };
+    let gdir = dir.path().join("g42");
+    std::fs::create_dir_all(&gdir).unwrap();
+    write_g42(
+        &gdir.join("TESTUSDT.g42"),
+        &[rec(times[0] - LAT, 1.0), rec(times[1] - LAT, 1.02)],
+    )
+    .unwrap();
+    let cells = vec![Cell::new(Kind::C1, 30, 90, 0, 0)];
+    let o = Opts {
+        parts: vec![("p0".into(), fills.clone())],
+        cells,
+        only: Vec::new(),
+        r3: Vec::new(),
+        r3b: Vec::new(),
+        m42: m42.clone(),
+        k42: None,
+        g42: Some(gdir),
+        month,
+        out: dir.path().join("out"),
+        threads: 1,
+        e1: 0,
+        dec: false,
+    };
+    let sm = run(&o).unwrap();
+    assert_eq!((sm.cells, sm.coins, sm.fills, sm.g_missing), (1, 1, 3, 0));
+    let out = dir.path().join("out");
+    // the climb is refused, the calm record and the fill with no record stay
+    let kept: Vec<String> = std::fs::read_to_string(out.join("p0/fills-c1-w30-q90.tsv"))
+        .unwrap()
+        .lines()
+        .skip(2)
+        .map(|l| l.split('\t').nth(8).unwrap().to_string())
+        .collect();
+    assert_eq!(kept, vec![times[0].to_string(), times[2].to_string()]);
+    // the missing record is counted, not silent: 3 fills, 1 without a record, 1 unknown verdict
+    let missing = std::fs::read_to_string(out.join("missing.csv")).unwrap();
+    assert!(missing.contains("p0,c1-w30-q90,3,1,1"), "{missing}");
+    // the completed-minute reading is a check column
+    assert!(out.join("ebar.csv").exists());
+    let wall = std::fs::read_to_string(out.join("wall.txt")).unwrap();
+    assert!(wall.contains("tick gate (g42)"), "{wall}");
+}

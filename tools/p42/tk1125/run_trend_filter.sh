@@ -15,7 +15,7 @@ WA=${WA:-/data/tk1125/wickwalk}; WB=${WB:-/data/tk1125/r7-month-b/run}
 MONTH_A=${MONTH_A:-2026-10-14:2026-11-13}; MONTH_B=${MONTH_B:-2026-09-14:2026-10-13}
 PART=${PART:-A-r3-ph0}
 CELLS_SRC=${CELLS_SRC:-/data/tk1125/one-position/cells2.tsv}
-# spec v6 (SPEC-v7.md): GRID=v6 K42=/data/bars/k42 R=/data/tk1125/trend-filter-v6 — gate with the 87 cells of the v6 grid and the Kalman store (`alpha-wickfit kstore` first); v5 is the default and unchanged.
+# spec v6 (SPEC-v8.md): GRID=v6 K42=/data/bars/k42 R=/data/tk1125/trend-filter-v6 — gate with the 87 cells of the v6 grid and the Kalman store (`alpha-wickfit kstore` first); v5 is the default and unchanged.
 # The null / labels stages still read the 94-cell v5 grid in Rust (`wickwalk::regimelabels`, `regimer4`): a v6 run stops after gate + walk until they take the v6 grid.
 GRID=${GRID:-v5}; K42=${K42:-/data/bars/k42}
 GRIDARGS=(); [ "$GRID" = v6 ] && GRIDARGS=(--grid v6 --k42 $K42 --g42 $K42)  # v7: --g42 = the tick records of the gate instants (spec § 3a; `kstore --from-fills` writes <SYM>.g42 next to <SYM>.k42)

@@ -1,4 +1,4 @@
-//! TK-1125 trend filter v7 (`kb/task/TK-1125/trend-filter/SPEC-v7.md` § 3a): the features of the short windows and of the two Kalman measures read from the TICKS up to the gate instant `g = t_in - LAT`, not from the
+//! TK-1125 trend filter v7 (`kb/task/TK-1125/trend-filter/SPEC-v8.md` § 3a): the features of the short windows and of the two Kalman measures read from the TICKS up to the gate instant `g = t_in - LAT`, not from the
 //! last completed minute bar. Rule В-339: computing code is Rust.
 //!
 //! Owner: «Минутная свеча запаздывает? У тебя ж тики есть». A minute bar that ends up to 60 s before the print hides the print's own minute; a record here holds the numbers the features need for the window that ENDS AT
