@@ -1,12 +1,12 @@
 # TK-1125 latency 6 / 4 / 3 / 2 ms on `ctrl-live`: a count of changed fills per coin (executor, 19.12.2026)
 
-Owner words: «титровать до 2 мс»; «ага в целом ускоряйся». Registered: Chronicle PS-1422, `kb/task/TK-1125/latency-msgs-prereg.md` v3 (H1 = the count statement LAT-COUNT, prereg § 7, § 11). Run strictly by the registered rules; every deviation is in § Deviations. A count over stored and re-run rows, to be read by the critic before it is called settled (no critic record yet: «моё рассуждение, не вердикт»).
+Owner words: «титровать до 2 мс»; «ага в целом ускоряйся». Registered: Chronicle PS-1422, `kb/task/TK-1125/latency-msgs-prereg.md` v3 (H1 = the count statement LAT-COUNT, prereg § 7, § 11). Run strictly by the registered rules; every deviation is in § Deviations. A count over stored and re-run rows, to be read by the critic before it is called settled (critic record: `docs/research/reviews/tk1125-critic-2026-12-19-latency-h1.md`, FIX text only, applied).
 
 ## Result
 
 **H1 — LAT-COUNT (registered label, a count; no per-coin test and no bar, prereg § 4 [c17]).** Each latency against 4 ms, both months, 8 parts each (2 bases × 4 phases, 4 independent phase groups); money = the net $ of the chains the changed root events head, summed over coins, each coin's value the mean over the 8 parts (the registered unit); the % of capital per coin is in the tables below, $ last.
 
-| month | lat | changed root events (distinct) | LOST / GAINED / EXIT-MOVED | CROSSING | coins with ≥ 1 / ≥ 5 events | money of the changed events, $ (ex CROSSING) | the same in % of the coins' summed capital |
+| month | lat | changed root events (distinct) | LOST / GAINED / EXIT-MOVED | CROSSING | coins with ≥ 1 / ≥ 5 events | money of the changed events, $ (ex CROSSING) | ours, not registered (pooled): % of the coins' summed capital |
 |---|---|---|---|---|---|---|---|
 | A | 2 ms | 105 (56) | 25 / 2 / 78 | 18 | 15 / 4 of 57 | +43.66 (+42.92) | +0.037 % of 117 000 $ |
 | A | 3 ms | 56 (28) | 10 / 2 / 44 | 20 | 11 / 0 of 57 | +26.78 (+26.78) | +0.023 % |
@@ -15,11 +15,11 @@ Owner words: «титровать до 2 мс»; «ага в целом уско
 | B | 3 ms | 33 (17) | 6 / 3 / 24 | 14 | 7 / 1 of 63 | +3.58 (+3.58) | +0.003 % |
 | B | 6 ms | 57 (34) | 5 / 23 / 29 | 14 | 10 / 3 of 63 | −16.20 (−16.20) | −0.012 % |
 
-- **Direction (a count, not a closure): in both months the money of the changed events is monotone 6 → 4 → 3 → 2 ms** — A −13.66 → 0 → +26.78 → +43.66 $; B −16.20 → 0 → +3.58 → +16.87 $ (per-part average money; 4 ms is the reference, 0 by construction). The size is small: +0.037 % (A) and +0.013 % (B) of the summed coin capital at 2 ms. A ceiling for a constant 2-ms loop without jitter, queue and post-only reject (what the tape does not see) [c5]. «Crossing credit» does not apply: without CROSSING fills the sum is 42.92 of 43.66 $ (A, 2 ms) and unchanged elsewhere.
+- **Direction (a count, not a closure): the money of the changed events is monotone 6 → 4 → 3 → 2 ms on the SUMS only** — A −13.66 → 0 → +26.78 → +43.66 $; B −16.20 → 0 → +3.58 → +16.87 $ (per-part average money; 4 ms is the reference, 0 by construction). Per phase group (the two bases of a phase averaged, table below) the chain 6 < 3 < 2 holds in **2 of 4 groups in each month** (A: ph500, ph750; B: ph500, ph750); **2 ms is positive in 8 of 8 groups** (A +7.49 … +136.03 $, B +3.62 … +28.28 $). **3 ms rests on one event per month** (A: `UAIUSDT`, 2026-11-03 13:58:36 UTC, +111.75 $ in each ph500 part and −23.42 $ in each ph750 part = 82 % of +26.78 $; B: a `QUSDT` GAINED entry 27.09 04:25:01 in r3-ph750 only, +34.23 $ → +4.28 $, more than the whole +3.58 $); **6 ms on one event (A: `PTBUSDT`, one GAINED entry in one part, −77.41 $ → −9.68 $ = 71 % of −13.66) and one part (B: r3-ph750, −125.67 $ = 97 %)**. The size is small: +0.037 % (A) and +0.013 % (B) of the summed coin capital at 2 ms (**ours, not registered: a pooled number**; the registered total is the $ sum). A ceiling for a constant 2-ms loop without jitter, queue and post-only reject (what the tape does not see) [c5]. «Crossing credit» does not apply: without CROSSING fills the sum is 42.92 of 43.66 $ (A, 2 ms) and unchanged elsewhere.
 - **The sum is carried by few coins.** 2 ms, month A: `IDOLUSDT` +17.90 $ (+0.511 % of its capital) and `UAIUSDT` +16.93 $ (+0.564 %) = 80 % of +43.66 $; month B: `QUSDT` +14.53 $ (+0.242 %) = 86 % of +16.87 $, `KOMAUSDT` +3.42 $ (+0.684 %). Coins with |change| ≥ 0.1 % of capital at 2 ms: 7 of 15 (A), 2 of 13 (B); ≥ 0.5 %: 2 (A), 1 (B). Most coins carry 2 – 10 events and move less than 0.1 %.
-- **About half of the events are exit-only:** at 2 ms 54 of 105 (A) and 50 of 82 (B) events are an exit that moved with the same entry (`what` = EXIT: the exit order also arrives 2 ms earlier and fills at another print); the other 51 (A) and 32 (B) involve a moved entry (LOST 25 / 14, GAINED 2 / 4, and 24 / 14 EXIT-MOVED with a moved entry). The step-0 ceiling counts the stored 4 ms fills whose print lies 2 – 4 ms after a grid second (25 fills in A, 14 in B over the 8 parts, 10 and 6 coins, **no coin with ≥ 5**), so it bounds neither the exit-only events nor fills that exist only at 2 ms; the registered trigger of a per-coin prereg (≥ 10 coins with ≥ 5 re-assigned prints in both months) is not met.
+- **About half of the events are exit-only:** at 2 ms 54 of 105 (A) and 50 of 82 (B) events are an exit that moved with the same entry (`what` = EXIT: the exit order also arrives 2 ms earlier and fills at another print); the other 51 (A) and 32 (B) involve a moved entry (LOST 25 / 14, GAINED 2 / 4, and 24 / 14 EXIT-MOVED with a moved entry). The step-0 ceiling counts the stored 4 ms fills whose print lies 2 – 4 ms after a grid second (25 fills in A, 14 in B over the 8 parts, 10 and 6 coins, **no coin with ≥ 5**), so it bounds neither the exit-only events nor fills that exist only at 2 ms. **The 2 ms money is the exit channel:** exit-only events carry +41.71 $ of +43.66 $ (96 %, A) and +16.00 $ of +16.87 $ (95 %, B); the events with a moved entry carry +1.95 $ (A) and +0.87 $ (B); the registered trigger of a per-coin prereg (≥ 10 coins with ≥ 5 re-assigned prints in both months) is not met.
 - **The brief's thesis, first half («per-coin money moves by more than the noise on at least 10 coins»), is not tested** (no per-coin test is registered, § 1 [c17]; the count of § 1 cannot meet it); the table is the answer: at 2 ms 15 of 57 (A) and 13 of 63 (B) coins carry a changed event, 4 and 3 carry five or more, and 7 and 2 move by 0.1 % of capital or more. Where it points: coins that carry events can be named for a per-coin latency assumption (В-331 / В-334); a per-coin reading is a new prereg on days not yet seen.
-- Speed (measured, srv, 8 threads, engine lock): the two entry passes with 32 variants each 51.7 s (A) and 42.9 s (B); 48 tape caches 404 s and 48 walks 218 s (the stage walls include waits for the engine lock between stages, held by another chain at times; not profiled); the count tables 0.7 s and 0.4 s.
+- Speed (measured, srv, 8 threads, engine lock): the two entry passes with 32 variants each 51.7 s (A) and 42.9 s (B), the lever (one pass, the latencies as a list) used; 48 tape caches 404 s (6.6 – 10.5 s each); the count tables 0.7 s and 0.4 s. **Slow: the 48 walks took 218 s (2.7 – 7.4 s each) against 39 s at the base of 1.23 cell-walks/s (5.6×):** the runner starts one process per walk, and each call reads the part's fills file and tape cache before it walks its one cell, while the base is for many cells over one loaded cache; the lock waits are inside the per-call walls, but each call is only 2.7 – 7.4 s, so waiting is not the main part here (the long waits — about 14 min before the gate — fall between stages and are in no sum). The lever not used: one call over the 8 parts (named as an unmeasured alternative in the prereg § 10).
 - Order messages against the Binance limits: counted once and dropped by the owner's order В-342 (§ below); no verdict.
 
 ## H2 (order messages against the Binance limits): counted once, then dropped by owner order В-342
@@ -215,6 +215,25 @@ The monotone view (month B): the coins that carry an event at any latency, the l
 | B | UAIUSDT | 0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0.000000 | 3 | -0.074285 | -0.074285 |
 | B | VTHOUSDT | 22 | 0.018871 | 0.018871 | 6 | -0.009053 | -0.009053 | 6 | -0.008166 | -0.008166 |
 
+### Per part and per phase group (changed events and their money, per part: sum over coins of the part's own chains, $)
+
+
+Month A: unit = events (n) and $ per part; the last four columns are the phase-group sums = the two bases of a phase averaged, $.
+
+| lat | r3-ph0 | r2-ph0 | r3-ph250 | r2-ph250 | r3-ph500 | r2-ph500 | r3-ph750 | r2-ph750 | ph0 | ph250 | ph500 | ph750 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 ms | 7 / +15.97 | 10 / +16.59 | 12 / -12.71 | 12 / -12.71 | 5 / +8.78 | 6 / -68.63 | 13 / -20.12 | 16 / -36.45 | +16.28 | -12.71 | -29.92 | -28.28 |
+| 3 ms | 6 / +11.54 | 6 / +11.54 | 4 / -15.82 | 4 / -15.82 | 3 / +111.75 | 3 / +111.75 | 15 / -0.34 | 15 / -0.34 | +11.54 | -15.82 | +111.75 | -0.34 |
+| 2 ms | 13 / +20.62 | 18 / +20.33 | 9 / +9.67 | 11 / +11.61 | 7 / +136.03 | 7 / +136.03 | 20 / +7.49 | 20 / +7.49 | +20.48 | +10.64 | +136.03 | +7.49 |
+
+Month B: unit = events (n) and $ per part; the last four columns are the phase-group sums = the two bases of a phase averaged, $.
+
+| lat | r3-ph0 | r2-ph0 | r3-ph250 | r2-ph250 | r3-ph500 | r2-ph500 | r3-ph750 | r2-ph750 | ph0 | ph250 | ph500 | ph750 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 ms | 7 / +1.20 | 9 / +2.01 | 1 / +6.70 | 1 / +6.70 | 9 / +0.07 | 10 / -4.02 | 9 / -125.67 | 11 / -16.59 | +1.60 | +6.70 | -1.98 | -71.13 |
+| 3 ms | 4 / -2.31 | 4 / -10.34 | 2 / +0.66 | 2 / +0.66 | 7 / +1.44 | 7 / +1.44 | 4 / +35.66 | 3 / +1.44 | -6.33 | +0.66 | +1.44 | +18.55 |
+| 2 ms | 8 / +7.64 | 8 / -0.40 | 5 / +16.71 | 5 / +16.71 | 15 / +18.88 | 15 / +18.88 | 14 / +46.36 | 12 / +10.19 | +3.62 | +16.71 | +18.88 | +28.28 |
+
 ## Deviations
 
 - The stored A reference of the equality gate is `wick-entries/out7` (the prereg named `wickwalk/in`, an older format); the gate compares the common columns, byte for byte.
@@ -222,9 +241,11 @@ The monotone view (month B): the coins that carry an event at any latency, the l
 - The events table books a rung whose fill moves to another second as ONE root event with the chain's money (the AGTUSDT case above is LOST with the money of the replacement fill included), not as a LOST + GAINED pair as the prereg § 7 words it; GAINED are fills that exist only at the other latency with no L4 chain of the same rung. The money is the same either way.
 - The step-0 ceiling counts the stored 4 ms fills only (prereg § 1); exit-only events and fills that exist only at the lower latency are not bounded by it (see Result).
 - The 6 ms mirror is in the run (registered L6); the owner's words name 2 – 4 ms.
-- No critic record yet; the four cells TP / FP / TN / FN of prereg § 11 are not placed.
+- **§ 1 model overrun:** the model of § 1 gave ≲ 75 / ≲ 55 root events (A / B); counted 105 / 82 at 2 ms (+40 % / +49 %) because it counts entry prints only and the exits move too; the per-coin conclusion it served still holds (4 / 3 coins with ≥ 5 distinct events; no coin with ≥ 5 re-assigned entry prints).
+- Critic record: `docs/research/reviews/tk1125-critic-2026-12-19-latency-h1.md` (FIX, text only; applied in this version). The four cells TP / FP / TN / FN of prereg § 11 are placed there, not here.
 
 ## Next
 
-1. Critic reads this README (prereg § 11 cells; the count and the direction are «моё рассуждение, не вердикт» until then).
-2. If a per-coin latency assumption is wanted (IDOLUSDT, UAIUSDT, QUSDT, KOMAUSDT carry the money): a new prereg on days not yet seen (В-331 / В-334); the queue and the post-only reject modelled is the next step (what the tape does not see).
+1. The money is the exit channel: an exit (taker trigger or maker exit) sent `lat` after the decision (`kernel.rs` 749, 1023–1091) meets an earlier print in a fast wick. The next test is **exit-only latency (entries at 4 ms, exits at 2 ms)**; its model limit: a taker exit at the first print after `tk + lat`, no depth, inside wick moments such as UAIUSDT 03.11.2026.
+2. `QUSDT` (B) and `UAIUSDT` (A) as per-coin cases for a new prereg on days not yet seen (В-331 / В-334); `IDOLUSDT` and `KOMAUSDT` carry money too.
+3. Queue / post-only modelling on the entries ranks lower (the entry head / tail swaps nearly cancel).

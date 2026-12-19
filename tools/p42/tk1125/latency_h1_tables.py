@@ -32,3 +32,20 @@ for m, span in (("A", "14.10 – 13.11.2026"), ("B", "14.09 – 13.10.2026")):
         print("|" + "---|" * len(keys))
         for r in mono:
             print("| " + " | ".join(r[k] for k in keys) + " |")
+
+# the per-part table (8 parts per month and latency, counts and $ per part, no mean) and the 4 phase-group sums (the two bases of a phase averaged), from events-*.csv
+if len(sys.argv) > 2 and sys.argv[2] == "parts":
+    print("\n### Per part and per phase group (changed events and their money, per part: sum over coins of the part's own chains, $)\n")
+    for m in ("A", "B"):
+        ev = list(csv.DictReader(open(f"{d}/{m}/events-{m}.csv", encoding="utf-8")))
+        parts = ["r3-ph0", "r2-ph0", "r3-ph250", "r2-ph250", "r3-ph500", "r2-ph500", "r3-ph750", "r2-ph750"]
+        print(f"\nMonth {m}: unit = events (n) and $ per part; the last four columns are the phase-group sums = the two bases of a phase averaged, $.\n")
+        print("| lat | " + " | ".join(parts) + " | ph0 | ph250 | ph500 | ph750 |")
+        print("|---|" + "---|" * 12)
+        for lat in ("6", "3", "2"):
+            n = {p: 0 for p in parts}; v = {p: 0.0 for p in parts}
+            for e in ev:
+                if e["lat"] == lat:
+                    n[e["part"]] += 1; v[e["part"]] += float(e["d_usd"])
+            g = [(v["r3-ph" + ph] + v["r2-ph" + ph]) / 2 for ph in ("0", "250", "500", "750")]
+            print(f"| {lat} ms | " + " | ".join(f"{n[p]} / {v[p]:+.2f}" for p in parts) + " | " + " | ".join(f"{x:+.2f}" for x in g) + " |")
