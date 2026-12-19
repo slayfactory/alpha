@@ -150,7 +150,10 @@ fn read_part(label: &str, path: &Path) -> Result<Part> {
 fn gate_pos(t_in: i64) -> (i64, bool) {
     let g = t_in - LAT - T0_MS;
     let m = g.div_euclid(60_000);
-    (m + i64::try_from(DM).unwrap_or(0), g.rem_euclid(60_000) < CONSTS.edge_ms)
+    (
+        m + i64::try_from(DM).unwrap_or(0),
+        g.rem_euclid(60_000) < CONSTS.edge_ms,
+    )
 }
 
 /// The positions of the month: `(fit_lo, fit_hi, pos_lo, pos_hi)`, `fit_hi` = the month start, `pos_*` the gate positions of the month with two minutes of margin.
@@ -174,12 +177,7 @@ struct Shared<'a> {
     ext: Vec<usize>,
 }
 
-fn coin_job(
-    sh: &Shared,
-    sym: &str,
-    rows: &[(usize, usize)],
-    buf: &mut Minutes,
-) -> Result<CoinOut> {
+fn coin_job(sh: &Shared, sym: &str, rows: &[(usize, usize)], buf: &mut Minutes) -> Result<CoinOut> {
     let t0 = Instant::now();
     let ncell = sh.sel.len();
     let cells: Vec<&Cell> = sh.sel.iter().filter_map(|&c| sh.o.cells.get(c)).collect();
@@ -232,7 +230,8 @@ fn coin_job(
     let mut states: Vec<Vec<u8>> = Vec::with_capacity(ncell);
     let mut nothr = Vec::with_capacity(ncell);
     for (cell, p) in cells.iter().zip(&plans) {
-        let sv = |f: Option<Feat>| -> &Vec<f64> { f.and_then(|f| series.get(&f)).unwrap_or(&empty) };
+        let sv =
+            |f: Option<Feat>| -> &Vec<f64> { f.and_then(|f| series.get(&f)).unwrap_or(&empty) };
         let res = Res {
             f1: sv(p.f1),
             f2: sv(p.f2),
@@ -256,13 +255,23 @@ fn coin_job(
     let mut verd = vec![pack(Tri::U, 0, false); rows.len() * ncell];
     let mut gpos: Vec<Option<usize>> = Vec::with_capacity(rows.len());
     for (k, &(pi, ri)) in rows.iter().enumerate() {
-        let t_in = sh.parts.get(pi).and_then(|p| p.t_in.get(ri)).copied().unwrap_or(0);
+        let t_in = sh
+            .parts
+            .get(pi)
+            .and_then(|p| p.t_in.get(ri))
+            .copied()
+            .unwrap_or(0);
         let (i, ed) = gate_pos(t_in);
-        let ix = usize::try_from(i).ok().filter(|&i| i >= pos_lo && i < pos_hi);
+        let ix = usize::try_from(i)
+            .ok()
+            .filter(|&i| i >= pos_lo && i < pos_hi);
         gpos.push(ix);
         if let Some(i) = ix {
             for (c, st) in states.iter().enumerate() {
-                let b = st.get(i - pos_lo).copied().unwrap_or(pack(Tri::U, 0, false));
+                let b = st
+                    .get(i - pos_lo)
+                    .copied()
+                    .unwrap_or(pack(Tri::U, 0, false));
                 let prev = i
                     .checked_sub(pos_lo + 1)
                     .and_then(|x| st.get(x))
@@ -344,7 +353,10 @@ fn coin_job(
     ws.sort_unstable();
     for w in ws {
         if let (Some(y), Some(e)) = (series.get(&Feat::Y(w)), series.get(&Feat::Er(w))) {
-            let (n, rho) = spearman(y.get(..fit_len).unwrap_or(&[]), e.get(..fit_len).unwrap_or(&[]));
+            let (n, rho) = spearman(
+                y.get(..fit_len).unwrap_or(&[]),
+                e.get(..fit_len).unwrap_or(&[]),
+            );
             spear.push((w, n, rho));
         }
     }
@@ -387,8 +399,8 @@ fn coin_job(
         for &f in feats.iter().filter(|f| f.has_threshold()) {
             let s2 = sorted_finite(&cut.series(f, fit_lo, fit_hi));
             let s1 = sorted.get(&f).map_or(&[][..], Vec::as_slice);
-            let same = s1.len() == s2.len()
-                && s1.iter().zip(&s2).all(|(a, b)| a.to_bits() == b.to_bits());
+            let same =
+                s1.len() == s2.len() && s1.iter().zip(&s2).all(|(a, b)| a.to_bits() == b.to_bits());
             e1_thr_differ += usize::from(!same);
         }
     }
@@ -413,6 +425,8 @@ pub struct Summary {
     pub cells: usize,
     pub coins: usize,
     pub gate_wall_s: f64,
+    /// the sum of the per-coin times (thread seconds)
+    pub coin_s: f64,
     pub e1_checked: usize,
     pub e1_differ: usize,
     pub e1_thr_differ: usize,
@@ -528,7 +542,10 @@ pub fn run(o: &Opts) -> Result<Summary> {
         }
     }
     let jobs: Vec<(&str, &Vec<(usize, usize)>)> = by_sym.iter().map(|(s, r)| (*s, r)).collect();
-    let all_cells: Vec<Cell> = sel.iter().filter_map(|&c| o.cells.get(c).cloned()).collect();
+    let all_cells: Vec<Cell> = sel
+        .iter()
+        .filter_map(|&c| o.cells.get(c).cloned())
+        .collect();
     let sh = Shared {
         o,
         parts: &parts,
@@ -625,6 +642,7 @@ pub fn run(o: &Opts) -> Result<Summary> {
         sm.e1_checked += co.e1_checked;
         sm.e1_differ += co.e1_differ;
         sm.e1_thr_differ += co.e1_thr_differ;
+        sm.coin_s += co.wall;
     }
     sm.fills = parts.iter().map(|p| p.sym.len()).sum();
     sm.gate_wall_s = t0.elapsed().as_secs_f64();
@@ -658,12 +676,20 @@ pub fn run(o: &Opts) -> Result<Summary> {
             let Some(cell) = o.cells.get(ci) else {
                 continue;
             };
-            let vv = verd.get(pi).and_then(|v| v.get(c)).cloned().unwrap_or_default();
+            let vv = verd
+                .get(pi)
+                .and_then(|v| v.get(c))
+                .cloned()
+                .unwrap_or_default();
             let keep: Vec<bool> = match mode {
                 Mode::Gate => vv.iter().map(|&b| !refused(b)).collect(),
                 Mode::R3 => comparator_keep(p, &vv, &p.natf),
                 Mode::R3b => {
-                    let v = vval.get(pi).and_then(|v| v.get(c)).cloned().unwrap_or_default();
+                    let v = vval
+                        .get(pi)
+                        .and_then(|v| v.get(c))
+                        .cloned()
+                        .unwrap_or_default();
                     comparator_keep(p, &vv, &v)
                 }
             };
@@ -896,8 +922,9 @@ fn write_month_files(
     }
     fs::write(o.out.join("common.csv"), cm)?;
     let mut w = format!(
-        "gate stage: {:.2} s wall for {} cells x {} coins x {} fills, {} threads\n",
+        "gate stage: {:.2} s wall ({:.2} thread seconds) for {} cells x {} coins x {} fills, {} threads\n",
         sm.gate_wall_s,
+        sm.coin_s,
         sm.cells,
         sm.coins,
         sm.fills,

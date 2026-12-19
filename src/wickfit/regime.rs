@@ -405,7 +405,7 @@ impl Tri {
         }
     }
 
-    pub fn not(self) -> Tri {
+    pub fn negate(self) -> Tri {
         match self {
             Tri::F => Tri::T,
             Tri::T => Tri::F,
@@ -467,11 +467,11 @@ pub fn verdict(cell: &Cell, r: &Res, i: usize) -> (Tri, i8) {
     let s_ge = |k: u32| ge(v3, Some(f64::from(k)));
     let refuse = match cell.kind {
         Kind::C1 | Kind::C5 => ge(v1, r.t1),
-        Kind::C2 => ge(v1, r.t1).and(ge(v1, r.t2).not()),
+        Kind::C2 => ge(v1, r.t1).and(ge(v1, r.t2).negate()),
         Kind::C3 => ge(v1, r.t1).and(ge(v2, Some(CONSTS.drift_floor))),
         Kind::C4 => ge(v1, r.t1).and(le(v2, r.t2)),
         Kind::C6 => ge(v1, Some(f64::from(cell.s))),
-        Kind::C7 => flat().not(),
+        Kind::C7 => flat().negate(),
         Kind::C7c => flat().and(if v3.is_finite() {
             if v3 < 0.5 {
                 Tri::T
@@ -481,8 +481,8 @@ pub fn verdict(cell: &Cell, r: &Res, i: usize) -> (Tri, i8) {
         } else {
             Tri::U
         }),
-        Kind::C8 => flat().and(s_ge(cell.s)).not(),
-        Kind::C8q => le(v1, r.t1).and(s_ge(cell.s)).not(),
+        Kind::C8 => flat().and(s_ge(cell.s)).negate(),
+        Kind::C8q => le(v1, r.t1).and(s_ge(cell.s)).negate(),
     };
     let g = at(r.sg, i, r.off);
     let sign = if !g.is_finite() {
@@ -503,7 +503,9 @@ pub fn threshold(sorted: &[f64], q_pct: u32) -> Option<f64> {
     if n < CONSTS.n_min {
         return None;
     }
-    let rank = (n * usize::try_from(q_pct).unwrap_or(100)).div_ceil(100).clamp(1, n);
+    let rank = (n * usize::try_from(q_pct).unwrap_or(100))
+        .div_ceil(100)
+        .clamp(1, n);
     sorted.get(rank - 1).copied()
 }
 
@@ -709,8 +711,7 @@ impl Core {
         }
         let mut ext = HashMap::new();
         for &hrs in ext_hours {
-            ext.entry(hrs)
-                .or_insert_with(|| build_ext(c, h, l, hrs));
+            ext.entry(hrs).or_insert_with(|| build_ext(c, h, l, hrs));
         }
         Core {
             c: c.to_vec(),
@@ -813,12 +814,14 @@ impl Core {
             },
             Feat::R(w) => self.window(i, w).map_or(f64::NAN, |(r, _, _)| r),
             Feat::V(w) => match self.window(i, w) {
-                Some((_, p, nn)) if nn.is_finite() && nn > 0.0 => p / (nn * f64_from_usize(w).sqrt()),
+                Some((_, p, nn)) if nn.is_finite() && nn > 0.0 => {
+                    p / (nn * f64_from_usize(w).sqrt())
+                }
                 _ => f64::NAN,
             },
-            Feat::Yh(l) => self
-                .hour(i, l)
-                .map_or(f64::NAN, |(rh, sd)| rh.abs() / (sd * f64_from_usize(l).sqrt())),
+            Feat::Yh(l) => self.hour(i, l).map_or(f64::NAN, |(rh, sd)| {
+                rh.abs() / (sd * f64_from_usize(l).sqrt())
+            }),
             Feat::Rh(l) => self.hour(i, l).map_or(f64::NAN, |(rh, _)| rh),
             Feat::Qt(w) => self.qt_point(i, w),
             Feat::S(w) => {

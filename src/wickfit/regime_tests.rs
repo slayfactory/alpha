@@ -90,10 +90,18 @@ fn drift_over_volatility_and_efficiency_on_a_hand_counted_coin() {
     // R = ln(108 / 100), Y = R / (N x sqrt 4), a straight line: ER = 1
     let r = (108.0f64 / 100.0).ln();
     assert!(near(core.feat_at(Feat::R(4), 1000), r, 1e-12));
-    assert!(near(core.feat_at(Feat::Y(4), 1000), r / (n001() * 2.0), 1e-6));
+    assert!(near(
+        core.feat_at(Feat::Y(4), 1000),
+        r / (n001() * 2.0),
+        1e-6
+    ));
     assert!(near(core.feat_at(Feat::Er(4), 1000), 1.0, 1e-9));
     // P = R on a straight line: V = P / (N sqrt W) = Y here
-    assert!(near(core.feat_at(Feat::V(4), 1000), r / (n001() * 2.0), 1e-6));
+    assert!(near(
+        core.feat_at(Feat::V(4), 1000),
+        r / (n001() * 2.0),
+        1e-6
+    ));
     // a zig-zag 101, 100, 101 over the window [997, 999] from c_996 = 100: R = ln 1.01, P = 3 ln 1.01, ER = 1/3
     let (mut c, mut h, mut l) = flat();
     for (j, cl) in [(997, 101.0), (998, 100.0), (999, 101.0)] {
@@ -103,7 +111,6 @@ fn drift_over_volatility_and_efficiency_on_a_hand_counted_coin() {
     assert!(near(core.feat_at(Feat::Er(3), 1000), 1.0 / 3.0, 1e-9));
     assert!(near(core.feat_at(Feat::R(3), 1000), 1.01f64.ln(), 1e-12));
     // an even window that returns to its start: R = 0, ER = 0, the sign is 0
-    assert!(near(core.feat_at(Feat::Er(2), 1000) + 1.0, 1.0 + 1.0 / 1.0 * 1.0, 1e-9) || true);
     let (mut c, mut h, mut l) = flat();
     for (j, cl) in [(997, 101.0), (998, 100.0), (999, 101.0), (1000, 100.0)] {
         put(&mut c, &mut h, &mut l, j, cl, cl + 0.5, cl - 0.5);
@@ -123,7 +130,9 @@ fn the_spike_count_and_the_quietness_on_a_hand_counted_coin() {
     let core = Core::new(&c, &h, &l, &[]);
     assert!(near(core.feat_at(Feat::S(10), 1000), 2.0, 0.0));
     assert!(near(core.feat_at(Feat::S(6), 1000), 1.0, 0.0));
-    assert!(near(core.feat_at(Feat::S(4), 1000), 0.0, 1e-300) || core.feat_at(Feat::S(4), 1000) == 0.0);
+    assert!(
+        near(core.feat_at(Feat::S(4), 1000), 0.0, 1e-300) || core.feat_at(Feat::S(4), 1000) == 0.0
+    );
     // the median of the ordinary bar: one spike in the window of 4 does not move it, two spikes do
     let (mut c, mut h, mut l) = flat();
     put(&mut c, &mut h, &mut l, 997, 100.0, 106.0, 94.0);
@@ -224,7 +233,14 @@ fn every_feature_is_causal_a_cut_store_gives_the_same_bits() {
     let ext = [1usize, 4, 12, 24];
     let mut feats = Vec::new();
     for w in [30usize, 60, 120, 240] {
-        feats.extend([Feat::Y(w), Feat::Er(w), Feat::R(w), Feat::Qt(w), Feat::S(w), Feat::V(w)]);
+        feats.extend([
+            Feat::Y(w),
+            Feat::Er(w),
+            Feat::R(w),
+            Feat::Qt(w),
+            Feat::S(w),
+            Feat::V(w),
+        ]);
     }
     for lh in [6usize, 12, 24, 72] {
         feats.extend([Feat::Yh(lh), Feat::Rh(lh)]);
@@ -233,7 +249,15 @@ fn every_feature_is_causal_a_cut_store_gives_the_same_bits() {
         feats.extend([Feat::X(n), Feat::Xs(n)]);
     }
     let full = Core::new(&c, &h, &l, &ext);
-    for i in [30_000usize, 77_777, 150_001, 200_015, 200_100, 333_333, 480_000] {
+    for i in [
+        30_000usize,
+        77_777,
+        150_001,
+        200_015,
+        200_100,
+        333_333,
+        480_000,
+    ] {
         // (a) the bars at and after `i` replaced by garbage
         let (mut c2, mut h2, mut l2) = (c.clone(), h.clone(), l.clone());
         for j in i..NPOS {
@@ -286,7 +310,20 @@ fn the_sliding_median_equals_the_direct_one_across_a_gap() {
 
 #[test]
 fn the_monotone_deque_equals_the_naive_extreme() {
-    let v = [3.0, 1.0, 4.0, 1.0, 5.0, 9.0, 2.0, 6.0, f64::NAN, 5.0, 3.0, 5.0];
+    let v = [
+        3.0,
+        1.0,
+        4.0,
+        1.0,
+        5.0,
+        9.0,
+        2.0,
+        6.0,
+        f64::NAN,
+        5.0,
+        3.0,
+        5.0,
+    ];
     for len in [1usize, 2, 3, 5] {
         for max in [true, false] {
             let got = sliding_extreme(&v, len, max);
@@ -294,7 +331,11 @@ fn the_monotone_deque_equals_the_naive_extreme() {
                 let want = if j < len {
                     f64::NAN
                 } else {
-                    let w: Vec<f64> = v[j - len..j].iter().copied().filter(|x| x.is_finite()).collect();
+                    let w: Vec<f64> = v[j - len..j]
+                        .iter()
+                        .copied()
+                        .filter(|x| x.is_finite())
+                        .collect();
                     if w.is_empty() {
                         f64::NAN
                     } else if max {
@@ -402,8 +443,14 @@ fn the_verdicts_of_the_ten_concepts_and_the_unknown_rule() {
     // the sign of the move
     let c5 = Cell::new(Kind::C5, 6, 80, 0, 0);
     let (a, b, c) = ([5.0], [n], [n]);
-    assert_eq!(verdict(&c5, &res(&a, &b, &c, &[-0.01], Some(4.0), None), 0), (Tri::T, -1));
-    assert_eq!(verdict(&c5, &res(&a, &b, &c, &[n], Some(4.0), None), 0), (Tri::T, 0));
+    assert_eq!(
+        verdict(&c5, &res(&a, &b, &c, &[-0.01], Some(4.0), None), 0),
+        (Tri::T, -1)
+    );
+    assert_eq!(
+        verdict(&c5, &res(&a, &b, &c, &[n], Some(4.0), None), 0),
+        (Tri::T, 0)
+    );
 }
 
 // ---- the file layer end to end on a synthetic store ----
@@ -424,7 +471,10 @@ fn day_arrays(first_day: i64, ndays: i64, path: impl Fn(usize) -> f64) -> Vec<(i
             day[3 * DM + i] = e8(c);
             day[4 * DM + i] = 0;
         }
-        chunks.push((i32::try_from(first_day + d).unwrap(), encode_day(&day, 3).unwrap()));
+        chunks.push((
+            i32::try_from(first_day + d).unwrap(),
+            encode_day(&day, 3).unwrap(),
+        ));
     }
     chunks
 }
@@ -514,12 +564,23 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
     // C1 (30 min, q 90): the prints at 11:00 and 12:05 are refused, the others stay (the coin with no store stays: unknown)
     let k = kept("fills-c1-w30-q90.tsv");
     let t = |m: i64, e: i64| at(m, e).to_string();
-    assert_eq!(k, vec![t(300, 20_000), t(301, 500), t(800, 20_000), t(660, 20_000)]);
+    assert_eq!(
+        k,
+        vec![t(300, 20_000), t(301, 500), t(800, 20_000), t(660, 20_000)]
+    );
     let gate = std::fs::read_to_string(out.join("gate-c1-w30-q90.csv")).unwrap();
     let line = |sym: &str| gate.lines().find(|l| l.contains(sym)).unwrap().to_string();
     // coin,sym,fills,refused,unknown,with,against,no_dir,edge_ref,edge_all,flips
-    assert!(line("TESTUSDT").ends_with(",5,2,0,1,1,0,0,1,0"), "{}", line("TESTUSDT"));
-    assert!(line("NOSTORE").ends_with(",1,0,1,0,0,0,0,0,0"), "{}", line("NOSTORE"));
+    assert!(
+        line("TESTUSDT").ends_with(",5,2,0,1,1,0,0,1,0"),
+        "{}",
+        line("TESTUSDT")
+    );
+    assert!(
+        line("NOSTORE").ends_with(",1,0,1,0,0,0,0,0,0"),
+        "{}",
+        line("NOSTORE")
+    );
     // one regime run holds both refused prints: a block of kind 4 that starts before 11:00 and ends after 12:05
     let b = std::fs::read(out.join("blocks-c1-w30-q90.f64")).unwrap();
     assert_eq!(b.len(), 5 * 8);
@@ -528,7 +589,14 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
     let (start, len) = (f(3), f(4));
     assert!(start <= at(660, 0) as f64 && start + len >= at(725, 0) as f64);
     // E8 / E9 files exist
-    for n in ["overlap.csv", "spearman.csv", "common.csv", "wall.txt", "e1.txt", "cells.tsv"] {
+    for n in [
+        "overlap.csv",
+        "spearman.csv",
+        "common.csv",
+        "wall.txt",
+        "e1.txt",
+        "cells.tsv",
+    ] {
         assert!(dir.path().join("out").join(n).exists(), "{n}");
     }
     // R3: the same count (2) dropped, the highest natf of the coin: 12:05 (0.009) and 13:20 (0.008)
@@ -539,7 +607,10 @@ fn the_file_layer_drops_the_trend_fills_and_writes_gate_blocks_and_the_comparato
         .skip(2)
         .map(|l| l.split('\t').nth(8).unwrap().to_string())
         .collect();
-    assert_eq!(r3, vec![t(300, 20_000), t(301, 500), t(660, 20_000), t(660, 20_000)]);
+    assert_eq!(
+        r3,
+        vec![t(300, 20_000), t(301, 500), t(660, 20_000), t(660, 20_000)]
+    );
     // R3b: the highest V_W at the print: the two trend prints (the same as the gate here)
     run(&mk("r3b", &[], &["c1-w30-q90"])).unwrap();
     let r3b: Vec<String> =
