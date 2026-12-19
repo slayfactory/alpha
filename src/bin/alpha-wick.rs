@@ -119,6 +119,22 @@ enum PercoinCmd {
         out: PathBuf,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// `window` (default): a leave-one-fill-out re-walks only the window of the removed fill and replays the others; `coin`: the whole coin re-walked (the first version)
+        #[arg(long, default_value = "window")]
+        lofo: String,
+    },
+    /// the exactness and the speed of the window replay against the whole-coin re-walk, one part (and some coins): diff in $ and wall
+    LofoCheck {
+        #[arg(long)]
+        manifest: PathBuf,
+        #[arg(long)]
+        kx: PathBuf,
+        /// the coins (symbols, comma separated); all coins of the part when empty
+        #[arg(long, default_value = "")]
+        sym: String,
+        /// at most this many removed fills per coin and cell
+        #[arg(long, default_value_t = 1000)]
+        limit: usize,
     },
     /// the fit, the frozen picks, the labels and both nulls of one test month, from the records of `records`
     Fit {
@@ -598,7 +614,14 @@ fn main() -> Result<()> {
                 kx,
                 out,
                 threads,
-            } => percoinrun::records(&manifest, &kx, &out, threads),
+                lofo,
+            } => percoinrun::records(&manifest, &kx, &out, threads, lofo != "coin"),
+            PercoinCmd::LofoCheck {
+                manifest,
+                kx,
+                sym,
+                limit,
+            } => percoinrun::lofo_check(&manifest, &kx, &sym, limit),
             PercoinCmd::Fit {
                 fit,
                 test,

@@ -9,8 +9,10 @@
 use super::agg::{read_f64, M_COLS, ROW_COLS};
 use super::cache;
 use super::io::{read_cells, read_fills, Cell};
+use super::kernel::P_SCUTR;
+use super::mtm::series_dd_sparse;
 use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
-use super::run::{read_cut_caps, walk_coin_ext, WalkExt};
+use super::run::{read_cut_caps, walk_coin_ext, walk_window, Prep, WalkExt, WinWalk};
 use super::selnull::{cell_of, par_map, resident, thinned, CoinWork, Resident};
 use super::sizeinputs::read_b_capitals;
 use anyhow::{anyhow, bail, Context, Result};
@@ -18,6 +20,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Instant;
 
 /// The base S of the protocol (§ 0).
 pub const S_CELL: &str = "stk-rgk0.25-offw";
@@ -405,6 +409,221 @@ impl Rewalk<'_> {
     }
 }
 
+/// Wall time (ns) and number of the leave-one-fill-out walks by class, summed over the threads of the process: 0 / 1 = S observed / without a fill, 2 / 3 = N1, 4 / 5 = cut cells, 6 = base builds (window mode).
+static LF_NS: [AtomicU64; 7] = [
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+];
+static LF_N: [AtomicU64; 7] = [
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+];
+
+fn lf_add(class: usize, t0: Instant) {
+    if let (Some(a), Some(b)) = (LF_NS.get(class), LF_N.get(class)) {
+        a.fetch_add(
+            u64::try_from(t0.elapsed().as_nanos()).unwrap_or(u64::MAX),
+            Ordering::Relaxed,
+        );
+        b.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// `"t_<name>_s":seconds,"n_<name>":count` for the JSON line of `records`.
+fn lf_json() -> String {
+    const NAMES: [&str; 7] = [
+        "s_obs",
+        "s_minus",
+        "n1_obs",
+        "n1_minus",
+        "cut_obs",
+        "cut_minus",
+        "base_build",
+    ];
+    let mut o = String::new();
+    for (i, n) in NAMES.iter().enumerate() {
+        let ns = LF_NS.get(i).map_or(0, |a| a.load(Ordering::Relaxed));
+        let c = LF_N.get(i).map_or(0, |a| a.load(Ordering::Relaxed));
+        let _ = write!(
+            o,
+            ",\"t_{n}_s\":{:.3},\"n_{n}\":{c}",
+            std::time::Duration::from_nanos(ns).as_secs_f64()
+        );
+    }
+    o
+}
+
+/// The window `pr` without its fill `fi` (the single-window form of `selnull::thinned`).
+fn thin_one<'a>(pr: &Prep<'a>, fi: usize) -> Prep<'a> {
+    let keep: Vec<usize> = (0..pr.fills.len()).filter(|&i| i != fi).collect();
+    let pick = |v: &[f64]| -> Vec<f64> { keep.iter().filter_map(|&i| v.get(i).copied()).collect() };
+    Prep {
+        w: pr.w,
+        fills: keep
+            .iter()
+            .filter_map(|&i| pr.fills.get(i).copied())
+            .collect(),
+        natf: pick(&pr.natf),
+        rg: keep.iter().filter_map(|&i| pr.rg.get(i).copied()).collect(),
+        ie_abs: pick(&pr.ie_abs),
+        src: pr.src,
+        rung: pick(&pr.rung),
+        nrung: pr.nrung,
+        knat: pr.knat,
+    }
+}
+
+/// One coin under one cell with every window walked once (the tapes of the additions to the coin's two series). A leave-one-fill-out re-walks only the window of the removed fill and replays the others: the same additions in the same
+/// order as a walk of the whole coin (`sizenull::reuse_coin`), so the drawdown and the money equal the full re-walk bit for bit (a window of a cell with `P_OFFD` <= 0 does not depend on another window).
+struct WinBase {
+    cell: Cell,
+    cap_cell: f64,
+    wins: Vec<WinWalk>,
+}
+
+impl WinBase {
+    fn build(res: &Resident, preps: &[Prep], cell: &Cell, cap: f64, cut_cap: Option<f64>) -> Self {
+        let cap_cell = if cell.par[P_SCUTR] > 0.0 {
+            cut_cap.unwrap_or(cap)
+        } else {
+            cap
+        };
+        let wins = preps
+            .iter()
+            .map(|pr| walk_window(pr, cell, cap_cell, None, res.ms0, res.off, res.ns_series))
+            .collect();
+        Self {
+            cell: cell.clone(),
+            cap_cell,
+            wins,
+        }
+    }
+
+    /// (dd $, money $) of the coin with window `swap.0` replaced by `swap.1` (`None` = the window is gone).
+    fn replay(
+        &self,
+        swap: Option<(usize, Option<&WinWalk>)>,
+        su: &mut [f64],
+        ss: &mut [f64],
+    ) -> (f64, f64) {
+        let mut touched: Vec<(usize, usize)> = Vec::new();
+        let mut money = 0.0f64;
+        for (j, w0) in self.wins.iter().enumerate() {
+            let w = match swap {
+                Some((wi, fresh)) if wi == j => match fresh {
+                    Some(f) => f,
+                    None => continue,
+                },
+                _ => w0,
+            };
+            for &nb in &w.net {
+                money += POS * nb / 1e4;
+            }
+            w.tape.replay(su, ss);
+            w.tape.touched(&mut touched);
+        }
+        (series_dd_sparse(su, ss, &mut touched), money)
+    }
+
+    fn minus(
+        &self,
+        res: &Resident,
+        preps: &[Prep],
+        at: (usize, usize),
+        su: &mut [f64],
+        ss: &mut [f64],
+    ) -> (f64, f64) {
+        let fresh = preps.get(at.0).filter(|pr| pr.fills.len() > 1).map(|pr| {
+            walk_window(
+                &thin_one(pr, at.1),
+                &self.cell,
+                self.cap_cell,
+                None,
+                res.ms0,
+                res.off,
+                res.ns_series,
+            )
+        });
+        self.replay(Some((at.0, fresh.as_ref())), su, ss)
+    }
+}
+
+/// The leave-one-fill-out walks of one coin: `win` = windows replayed (the default), else the whole coin re-walked (`Rewalk`, the first version of the records).
+struct Lofo<'a, 'b> {
+    win: bool,
+    res: &'b Resident<'a>,
+    rw: &'b Rewalk<'b>,
+    wk: &'b CoinWork<'a>,
+    i: usize,
+    cap: f64,
+    bases: HashMap<usize, WinBase>,
+    n1_preps: Option<Vec<Prep<'a>>>,
+}
+
+impl<'a, 'b> Lofo<'a, 'b> {
+    /// `class`: 0 = S, 1 = N1, 2 = a cut cell; `key` names the cell for the base (0 S, 1 N1, 2 + cut index).
+    #[allow(clippy::too_many_arguments)]
+    fn walk(
+        &mut self,
+        class: usize,
+        key: usize,
+        cell: &Cell,
+        removed: Option<(usize, usize)>,
+        knat: Option<f64>,
+        cut_cap: Option<f64>,
+        su: &mut [f64],
+        ss: &mut [f64],
+    ) -> (f64, f64) {
+        let rem: Vec<(usize, usize)> = removed.into_iter().collect();
+        let t0 = Instant::now();
+        let out = if self.win {
+            if class == 1 && self.n1_preps.is_none() {
+                let mut v = self.wk.preps.clone();
+                for p in &mut v {
+                    p.knat = knat.unwrap_or(p.knat);
+                }
+                self.n1_preps = Some(v);
+            }
+            if !self.bases.contains_key(&key) {
+                let tb = Instant::now();
+                let preps: &[Prep] = if class == 1 {
+                    self.n1_preps.as_deref().unwrap_or(&[])
+                } else {
+                    &self.wk.preps
+                };
+                let b = WinBase::build(self.res, preps, cell, self.cap, cut_cap);
+                lf_add(6, tb);
+                self.bases.insert(key, b);
+            }
+            let preps: &[Prep] = if class == 1 {
+                self.n1_preps.as_deref().unwrap_or(&[])
+            } else {
+                &self.wk.preps
+            };
+            match (self.bases.get(&key), removed) {
+                (Some(b), None) => b.replay(None, su, ss),
+                (Some(b), Some(at)) => b.minus(self.res, preps, at, su, ss),
+                (None, _) => (f64::NAN, f64::NAN),
+            }
+        } else {
+            self.rw
+                .run(self.wk, self.i, cell, &rem, knat, cut_cap, su, ss)
+        };
+        lf_add(class * 2 + usize::from(removed.is_some()), t0);
+        out
+    }
+}
+
 /// The window and fill index of every (D, src, ie) of a coin's windows.
 fn fill_index(wk: &CoinWork) -> HashMap<Key, (usize, usize, f64)> {
     let mut m = HashMap::new();
@@ -427,7 +646,13 @@ struct CoinRec {
 }
 
 /// `alpha-wick percoin records`: see the module doc. One TSV line per (part, coin, option 0 – 17); option 0 is S (`dd_o` = `dd_s`).
-pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> Result<()> {
+pub fn records(
+    manifest: &Path,
+    kx_path: &Path,
+    out: &Path,
+    threads: usize,
+    win: bool,
+) -> Result<()> {
     let parts = read_manifest(manifest)?;
     let kxm = read_kx(kx_path)?;
     let mut o = String::from(
@@ -507,6 +732,16 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
             let n_s = srows.len();
             let smap: HashMap<Key, &Vec<f64>> = srows.iter().map(|r| (key_of(r), r)).collect();
             let fidx = fill_index(wk);
+            let mut lf = Lofo {
+                win,
+                res: &res,
+                rw: &rw,
+                wk,
+                i,
+                cap,
+                bases: HashMap::new(),
+                n1_preps: None,
+            };
             let tin: HashMap<Key, i64> = ff
                 .rows
                 .iter()
@@ -537,7 +772,7 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
                 let (dd_o, net_o, aff): (f64, f64, Vec<Key>);
                 if oi == N1 {
                     let Some(k) = kx_coin else { continue };
-                    let (d, m) = rw.run(wk, i, &ns_cell, &[], Some(k), None, su, ss);
+                    let (d, m) = lf.walk(1, 1, &ns_cell, None, Some(k), None, su, ss);
                     dd_o = d;
                     net_o = m;
                     aff = smap
@@ -575,12 +810,11 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
                         let Some(&(wi, fi, _)) = fidx.get(key) else {
                             continue;
                         };
-                        let rem = [(wi, fi)];
                         let id = wi * 100_000 + fi;
                         let dsm = if let Some(v) = s_minus.get(&id) {
                             v.0
                         } else {
-                            let v = rw.run(wk, i, &s_cell, &rem, None, None, su, ss);
+                            let v = lf.walk(0, 0, &s_cell, Some((wi, fi)), None, None, su, ss);
                             s_minus.insert(id, v);
                             v.0
                         };
@@ -588,12 +822,14 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
                             dd_o
                         } else if oi == N1 {
                             let k = kx_coin.unwrap_or(1.0);
-                            rw.run(wk, i, &ns_cell, &rem, Some(k), None, su, ss).0
+                            lf.walk(1, 1, &ns_cell, Some((wi, fi)), Some(k), None, su, ss)
+                                .0
                         } else {
                             let cc = cut_caps.get(&sym).copied();
                             match (cut_cells.get(oi).and_then(Option::as_ref), cc) {
                                 (Some(cell), Some(c)) => {
-                                    rw.run(wk, i, cell, &rem, None, Some(c), su, ss).0
+                                    lf.walk(2, oi, cell, Some((wi, fi)), None, Some(c), su, ss)
+                                        .0
                                 }
                                 _ => dd_o,
                             }
@@ -640,7 +876,7 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
             let (a, g) = (wa.rows_of(s_a, coin), wg.rows_of(s_g, coin));
             e6_n += 1;
             if a.len() != g.len()
-                || a.iter().zip(g).any(|(x, y)| x != y)
+                || a.iter().zip(g).any(|(x, y)| x.get(1..) != y.get(1..)) // column 0 is the cell's index in its own walk (S is cell 10 of the size-lever walk, 0 of the gate walk)
                 || (wa.dd_of(s_a, coin) - wg.dd_of(s_g, coin)).abs() > 1e-9
             {
                 e6_diff += 1;
@@ -657,12 +893,179 @@ pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> R
     }
     fs::write(out, o).with_context(|| format!("write {}", out.display()))?;
     println!(
-        "{{\"cmd\":\"percoin records\",\"parts\":{},\"coins_walked\":{},\"how3_rows_of_S\":{},\"e6_coin_parts\":{},\"e6_diff\":{}}}",
+        "{{\"cmd\":\"percoin records\",\"parts\":{},\"coins_walked\":{},\"how3_rows_of_S\":{},\"e6_coin_parts\":{},\"e6_diff\":{},\"lofo\":\"{}\"{}}}",
         parts.len(),
         rewalks,
         how3_total,
         e6_n,
-        e6_diff
+        e6_diff,
+        if win { "window" } else { "coin" },
+        lf_json()
     );
+    Ok(())
+}
+
+/// `alpha-wick percoin lofo-check`: for the coins asked (all coins of the part when empty) and every cell class (S, N1, the cut cells with a cut cap), every fill removed once: the whole-coin re-walk (`Rewalk`) against the window
+/// replay ([`WinBase`]), the difference of the dd and of the money in $ and the wall of both; for S also the money by subtracting the removed fill's own net from the coin's net (no walk), against the re-walk.
+pub fn lofo_check(manifest: &Path, kx_path: &Path, syms: &str, limit: usize) -> Result<()> {
+    let parts = read_manifest(manifest)?;
+    let kxm = read_kx(kx_path)?;
+    let want: BTreeSet<String> = syms
+        .split(',')
+        .filter(|x| !x.is_empty())
+        .map(str::to_string)
+        .collect();
+    for p in &parts {
+        let ff = read_fills(&p.fills)?;
+        let cw = cache::read_all(
+            &mut fs::File::open(&p.cache).with_context(|| format!("open {}", p.cache.display()))?,
+        )?;
+        let res = resident(&ff, &cw, None)?;
+        let cells = read_cells(&p.cells)?;
+        let cell_by = |name: &str| -> Result<Cell> {
+            cells
+                .iter()
+                .find(|c| c.name == name)
+                .cloned()
+                .ok_or_else(|| anyhow!("{}: no cell {name}", p.cells.display()))
+        };
+        let cut_caps = read_cut_caps(&p.cut_caps)?;
+        let wa = load_stored(&p.walk_a)?;
+        let s_a = wa
+            .cell(S_CELL)
+            .ok_or_else(|| anyhow!("walk A of {}: no S cell", p.tag))?;
+        let base = p.tag.split('-').next().unwrap_or("").to_string();
+        let s_cell = cell_by(S_CELL)?;
+        let ns_cell = cell_by(NS_CELL)?;
+        let rw = Rewalk { res: &res };
+        let mut su = vec![0.0f64; res.ns_series];
+        let mut ss = vec![0.0f64; res.ns_series];
+        for (i, wk) in res.works.iter().enumerate() {
+            let (Some(&coin), Some(&cap)) = (res.coins.get(i), res.caps.get(i)) else {
+                continue;
+            };
+            let sym = ff.syms.get(&coin).cloned().unwrap_or_default();
+            if (!want.is_empty() && !want.contains(&sym)) || cap <= 0.0 {
+                continue;
+            }
+            let srows = wa.rows_of(s_a, coin);
+            if srows.is_empty() {
+                continue;
+            }
+            let net_s = money_of(srows);
+            let smap: HashMap<Key, &Vec<f64>> = srows.iter().map(|r| (key_of(r), r)).collect();
+            // (name, class, key, cell, knat, cut cap)
+            let mut cats: Vec<(String, usize, usize, Cell, Option<f64>, Option<f64>)> =
+                vec![("S".into(), 0, 0, s_cell.clone(), None, None)];
+            if let Some(&k) = kxm.get(&(sym.clone(), base.clone())) {
+                cats.push(("N1".into(), 1, 1, ns_cell.clone(), Some(k), None));
+            }
+            if let Some(&c) = cut_caps.get(&sym) {
+                for oi in FIRST_CUT..N1 {
+                    if let Some(cell) = OPTIONS.get(oi).and_then(|n| cell_by(n).ok()) {
+                        cats.push((
+                            OPTION_NAMES.get(oi).copied().unwrap_or("C").to_string(),
+                            2,
+                            oi,
+                            cell,
+                            None,
+                            Some(c),
+                        ));
+                    }
+                }
+            }
+            for (name, class, key, cell, knat, cut_cap) in &cats {
+                let mut lf = Lofo {
+                    win: true,
+                    res: &res,
+                    rw: &rw,
+                    wk,
+                    i,
+                    cap,
+                    bases: HashMap::new(),
+                    n1_preps: None,
+                };
+                // the observed walk: whole coin against the replay (and against the stored walk for S)
+                let t0 = Instant::now();
+                let o_old = rw.run(wk, i, cell, &[], *knat, *cut_cap, &mut su, &mut ss);
+                let mut t_old = t0.elapsed().as_secs_f64();
+                let t0 = Instant::now();
+                let o_new = lf.walk(*class, *key, cell, None, *knat, *cut_cap, &mut su, &mut ss);
+                let mut t_new = t0.elapsed().as_secs_f64();
+                let t_build = t_new;
+                let (mut n, mut bit, mut bad) = (0usize, 0usize, 0usize);
+                let (mut mx_dd, mut mx_net, mut mx_pnl, mut bad_pnl) =
+                    (0.0f64, 0.0f64, 0.0f64, 0usize);
+                'fills: for (wi, pr) in wk.preps.iter().enumerate() {
+                    for fi in 0..pr.fills.len() {
+                        if n >= limit {
+                            break 'fills;
+                        }
+                        n += 1;
+                        let t0 = Instant::now();
+                        let a = rw.run(wk, i, cell, &[(wi, fi)], *knat, *cut_cap, &mut su, &mut ss);
+                        t_old += t0.elapsed().as_secs_f64();
+                        let t0 = Instant::now();
+                        let b = lf.walk(
+                            *class,
+                            *key,
+                            cell,
+                            Some((wi, fi)),
+                            *knat,
+                            *cut_cap,
+                            &mut su,
+                            &mut ss,
+                        );
+                        t_new += t0.elapsed().as_secs_f64();
+                        if a.0.to_bits() == b.0.to_bits() && a.1.to_bits() == b.1.to_bits() {
+                            bit += 1;
+                        }
+                        let (dd, dn) = ((a.0 - b.0).abs(), (a.1 - b.1).abs());
+                        mx_dd = mx_dd.max(dd);
+                        mx_net = mx_net.max(dn);
+                        if dd > 0.005 || dn > 0.005 {
+                            bad += 1;
+                        }
+                        if *class == 0 {
+                            let k = (
+                                i64_from_f64(pr.w.d),
+                                i64_from_f64(pr.src),
+                                pr.ie_abs.get(fi).copied().map_or(0, i64_from_f64),
+                            );
+                            let own = smap
+                                .get(&k)
+                                .map_or(0.0, |r| POS * r.get(9).copied().unwrap_or(0.0) / 1e4);
+                            let dp = (a.1 - (net_s - own)).abs();
+                            mx_pnl = mx_pnl.max(dp);
+                            if dp > 0.005 {
+                                bad_pnl += 1;
+                            }
+                        }
+                    }
+                }
+                println!(
+                    "LOFO {} {} {name}: fills {n}; observed old/new dd {:.6} / {:.6} net {:.6} / {:.6}; re-walk wall old {t_old:.3} s, window {t_new:.3} s (first call incl. base {t_build:.3} s); max |dd diff| {mx_dd:.6} $, max |net diff| {mx_net:.6} $, bit-equal {bit}/{n}, > 0.005 $: {bad}{}",
+                    p.tag,
+                    sym,
+                    o_old.0,
+                    o_new.0,
+                    o_old.1,
+                    o_new.1,
+                    if *class == 0 {
+                        format!("; P&L subtraction (net only): max |net diff| {mx_pnl:.6} $, fills differing > 0.005 $: {bad_pnl}/{n}")
+                    } else {
+                        String::new()
+                    }
+                );
+                if *class == 0 {
+                    let stored = (wa.dd_of(s_a, coin), net_s);
+                    println!(
+                        "LOFO {} {} S stored walk: dd {:.6} net {:.6} (observed replay dd {:.6}, net {:.6})",
+                        p.tag, sym, stored.0, stored.1, o_new.0, o_new.1
+                    );
+                }
+            }
+        }
+    }
     Ok(())
 }

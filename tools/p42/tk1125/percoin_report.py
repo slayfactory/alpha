@@ -73,3 +73,19 @@ for r in rows:
 open(os.path.join(OUT, "tables-%s.md" % TM), "w", encoding="utf-8").write("\n".join(md) + "\n")
 
 print("wrote", os.path.join(OUT, "tables-%s.md" % TM))
+
+# every coin of the test month, S alone (part r3-ph0, phase +0), % of the coin's capital, dollars last; the pick of the frozen file beside it (an `off` pick is S itself)
+doc = EQJ["A"]
+if doc:
+    cols = ["sym", "fitted", "pick", "k", "in_R", "trades", "net_pct", "gross_profit_pct", "gross_loss_pct", "max_dd_pct", "mtm_dd_pct", "sharpe", "best_pct", "worst_pct", "max_loss_run", "win_pct", "mfe_med", "mae_med", "forced_n", "net_usd"]
+    out = [",".join(cols)]
+    for p in doc["parts"]:
+        if p["label"] != "r3-ph0":
+            continue
+        for c in sorted(p["cells"].get(CELL["S"][1], {}).get("coins", []), key=lambda z: z["sym"]):
+            pk = picks.get(c["sym"], {})
+            vals = [c["sym"], pk.get("fitted", "n/a"), pk.get("pick", "n/a"), pk.get("k", "n/a"), pk.get("in_R", "n/a"), c["n"], f(c.get("net_pct")), f(c.get("gross_profit_pct")), f(c.get("gross_loss_pct")), f(c.get("max_dd_pct")),
+                    f(c.get("dd_mtm_pct")), f(c.get("sharpe")), f(c.get("best_pct")), f(c.get("worst_pct")), c.get("max_loss_run"), f(c.get("win_pct"), 1), f(c.get("mfe_med")), f(c.get("mae_med")), c.get("forced_n"), f(c.get("usd"))]
+            out.append(",".join(str(v) for v in vals))
+    open(os.path.join(OUT, "coins-S-%s.csv" % TM), "w", encoding="utf-8").write("\n".join(out) + "\n")
+    print("wrote", os.path.join(OUT, "coins-S-%s.csv" % TM), len(out) - 1, "coins")
