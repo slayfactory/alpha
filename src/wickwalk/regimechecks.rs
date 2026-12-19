@@ -223,9 +223,30 @@ impl E2Part {
     }
 }
 
+/// The cells file with the base cell's `natf` column set to 1: a cell that does not read the fills' NATR passes the lever a NaN `natf` and the lever refuses every fill.
+pub fn cells_reading_natf(text: &str, base: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ln in text.lines() {
+        let mut f: Vec<&str> = ln.split('\t').collect();
+        if !ln.starts_with('#') && f.first() == Some(&base) {
+            if let Some(x) = f.get_mut(2) {
+                *x = "1";
+            }
+        }
+        out.push_str(&f.join("\t"));
+        out.push('\n');
+    }
+    out
+}
+
 /// E2 over the parts: per part the lever walk (the unfiltered file, the `floor_natf` lever on the base cell) against the plain walk of the file with the refused rows dropped.
 pub fn run_e2(o: &Opts) -> Result<Vec<E2Part>> {
     let mut res = Vec::new();
+    let cells_text =
+        fs::read_to_string(&o.cells).with_context(|| format!("read {}", o.cells.display()))?;
+    let cells_natf = o.out.join("cells-natf.tsv");
+    fs::create_dir_all(&o.out)?;
+    fs::write(&cells_natf, cells_reading_natf(&cells_text, &o.base))?;
     let mut csv = String::from(
         "part,fills,refused,floor_natf,rows_equal,m_equal_as_written,m_equal_nonempty_coins,cells_equal\n",
     );
@@ -255,7 +276,7 @@ pub fn run_e2(o: &Opts) -> Result<Vec<E2Part>> {
         walk(
             std::slice::from_ref(&p.fills),
             &p.cache,
-            &o.cells,
+            &cells_natf,
             &lever,
             o.threads,
             &[],
@@ -269,7 +290,7 @@ pub fn run_e2(o: &Opts) -> Result<Vec<E2Part>> {
         walk(
             std::slice::from_ref(&dropped),
             &p.cache,
-            &o.cells,
+            &cells_natf,
             &plain,
             o.threads,
             &[],

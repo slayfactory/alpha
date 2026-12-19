@@ -3,8 +3,9 @@
 use super::cache::{write_header, WinCache};
 use super::io::{read_cells, FillRow, FillsFile};
 use super::regimechecks::{
-    e3_compare, e4_from_compare, file_rows_by_coin, first_f64_diff, kept_rows, m_without_empty,
-    natf_floor, natf_keep, run_e2, run_e3, run_e4, run_perfill, split_fills, Opts, PartIn,
+    cells_reading_natf, e3_compare, e4_from_compare, file_rows_by_coin, first_f64_diff, kept_rows,
+    m_without_empty, natf_floor, natf_keep, run_e2, run_e3, run_e4, run_perfill, split_fills, Opts,
+    PartIn,
 };
 use super::run::{walk, Causal, CoinOpts};
 use super::tests::sel_fixture;
@@ -109,6 +110,15 @@ fn the_floor_is_the_integer_order_statistic_and_the_keep_follows_the_walkers_rul
         rows: Vec::<FillRow>::new(),
     };
     assert!(natf_floor(&none, 50).is_nan());
+}
+
+#[test]
+fn the_lever_cell_reads_natf_or_the_lever_refuses_everything() {
+    let t = "# c\nbase\t0\t0\t0\t1.0\nother\t0\t0\t0\n";
+    assert_eq!(
+        cells_reading_natf(t, "base"),
+        "# c\nbase\t0\t1\t0\t1.0\nother\t0\t0\t0\n"
+    );
 }
 
 #[test]
