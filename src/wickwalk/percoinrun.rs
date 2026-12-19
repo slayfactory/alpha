@@ -480,6 +480,7 @@ fn thin_one<'a>(pr: &Prep<'a>, fi: usize) -> Prep<'a> {
         rung: pick(&pr.rung),
         nrung: pr.nrung,
         knat: pr.knat,
+        lat: pr.lat,
     }
 }
 
