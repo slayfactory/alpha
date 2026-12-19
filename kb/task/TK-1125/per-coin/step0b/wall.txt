@@ -17,3 +17,12 @@ WALL percoin-step0-control rc=0 0.417 s
 WALL percoin-blind rc=0 0.675 s
 WALL inputs-check 2026-07-14_2026-08-13 rc=0 1.5 s
 WALL inputs-check 2026-08-14_2026-09-13 rc=0 1.6 s
+WALL ctx 2026-06-14_2026-07-13 threads=3 rc=0 31.1 s
+WALL entries1 2026-06-14_2026-07-13 threads=3 rc=0 32.0 s
+188b97bd5a476c7811d49e363fe3c717  windows.tsv
+b2079e6175ecc5f87e35dd676abaffce  tk.tsv
+6d306a08a2069bd9b4c1bd3ac3a2349f  rank.tsv
+WALL inputs-check 2026-06-14_2026-07-13 rc=0 0.8 s
+WALL capital 2026-06-14_2026-07-13 0.05 s
+WALL percoin-step0-control rc=0 0.267 s
+WALL percoin-blind rc=0 0.456 s

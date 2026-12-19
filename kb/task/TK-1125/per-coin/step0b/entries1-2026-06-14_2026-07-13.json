@@ -1,0 +1,2 @@
+{"stage":"month","cut_end":true,"fills_cut_at_or_after_ms1":0,"fills_before_ms0_kept":0}
+{"stage":"entries","coins":78,"windows":1312,"variants":8,"fill_rows":4152,"threads":3,"read_s":0.41,"compute_s":31.8,"wall_s":31.9,"rate_vps":0.251,"thread_s":{"decode":36.0,"filter":31.2,"arrays":15.5,"feat":4.9,"gen":3.0}}

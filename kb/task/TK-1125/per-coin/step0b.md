@@ -85,8 +85,32 @@ Speed: the count is 0.40 s against the base 0.22 s (1.8×). **Slow: the entry ru
 - **No fit, no pick, no n_aff, no rule (ii)** was run: 33 fitted and 14 readable are bounds from rule (i) alone, as in step 0a. Rule (ii) (n_aff ≥ 2 on a lever cell), the pick bar and the LOFO can only lower both. The label BLIND needs |R| < 10 or n_fit < 20 after them; step 0b of the run says.
 - **Pooling doubles the weight of a one-month burst** (IDOL, UB, FLOCK, HEMI, FF, VTHO: the fills sit in one month); a pooled median of 15 is 7.5 fills a month.
 - **The 2026-10-14 … 2026-11-13 test is a seen month**; its counts are printed for the secondary direction only.
-- Months before 2026-07-14 are not built; the cut capitals of the earliest fit month (the month 2026-06-14 … 2026-07-13) are not built either: v4 keeps the v3 fallback (the median of the file, rounded down to 500 $) unless the coordinator adds that month (≈ 66 s).
+- Months before 2026-06-14 are not built. The month 2026-06-14 … 2026-07-13 was built later, for the cut capitals only (J7, § 7); v5 drops the median fallback.
 
 ## Files
 
 `kb/task/TK-1125/per-coin/step0b/`: `step0b-counts.md` (all tables), `blind-coins-<test month>.csv` (per coin: the test and the pooled fit medians for every k, entries and mixed), `step0-control.md` (the control run), `parts-control.tsv`, `parts-blind.tsv` (the manifests), `wall.txt`, `inputs-check-<month>.out`, `entries1-<month>.json`. On srv: `/data/tk1125/percoin/` (`<month>/ctx`, `<month>/entries1`, `bin/alpha-wick` md5 `8094043a4f502ec83b9555e206f2dab4`, built from this branch). Glue: `tools/p42/tk1125/run_percoin_months.sh`, `run_percoin_step0b.sh`.
+
+## 7. Addendum (v5, 19.12.2026): the J1 pick bar and the month 2026-06-14 … 2026-07-13
+
+Owner words: «задача стояла такая что каждая монета индивидуальна». Label: измерено (counts only; nothing was walked, no dd, no money, no net).
+
+**The bound of |R| under the J1 bar (the pick bar scaled to the coin's own fit months, 5 of 8 per month the coin has fills in): primary test, two fit months: 33 fitted, 14 readable, 14 pickable. Under v4's bar (10 of 16 for every coin) the bound was ≤ 8.** The 6 coins with fit fills in one month only (FLOCK, HEMI, FF, VTHO: only 2026-08-14 … 2026-09-13; IDOL, UB: only 2026-07-14 … 2026-08-13) could reach 8 of 16 at most; they now need 5 of 8.
+
+| test month | k | fit months added | fitted | readable | pickable = the bound of \|R\| | at a fit median ≥ 15.5 (fitted / pickable) |
+|---|---|---|---|---|---|---|
+| 2026-09-14 … 2026-10-13 (primary) | 1 | 2026-08-14 … 2026-09-13 | 18 | 11 | 11 | 18 / 11 |
+| | **2** | + 2026-07-14 … 2026-08-13 | **33** | **14** | **14** | 33 / 14 |
+| | 3 | + 2026-06-14 … 2026-07-13 | 44 | 15 | 15 | 44 / 15 |
+| 2026-10-14 … 2026-11-13 (secondary, seen; mixed basis) | 1 | 2026-09-14 … 2026-10-13 | 17 | 7 | 7 | 17 / 7 |
+| | 2 | + 2026-08-14 … 2026-09-13 | 32 | 11 | 11 | 30 / 9 |
+| | **3** | + 2026-07-14 … 2026-08-13 | **45** | **17** | **17** | 44 / 16 |
+| | 4 | + 2026-06-14 … 2026-07-13 | 58 | 22 | 22 | 57 / 21 |
+
+The first k that reaches the bars (20 fitted, 10 pickable readable) is 2 for both tests, as in v4. The rows with 2026-06-14 … 2026-07-13 as a fit month are information only: v5 does not use that month as a fit month (it has no S or option walk; half the entry rows of a later month, 4 152 against 7 767 – 9 724). Coverage of the primary's readable coins at k = 2: fit fills in both months 8, in one 6, in none 0; the secondary at k = 2: 7 / 4 / 0. The counts-level condition for «pickable» is: informative parts (parts with ≥ 1 fill of the coin) ≥ 5 n_m(x). It is a ceiling: rule (ii), the picks and LOFO can only lower it, and the margin over the bar of 10 is 4 coins (if 5 of the 14 are lost, 9 < 10: BLIND, decided at step 0c on the true counts).
+
+**The month 2026-06-14 … 2026-07-13 (J7), built with `tools/p42/tk1125/run_percoin_months.sh`:** 1 312 windows, 78 coins, 4 152 entry rows; context 31.1 s, entry pass 1 32.0 s, input check 0.8 s (0 tick-store days missing, NATR NaN 0), capital stage 0.05 s (`alpha-wick capital` with `-` run dirs): **56 coins with a capital, 22 without**; md5 of windows `188b97bd5a476c7811d49e363fe3c717`, tk `b2079e6175ecc5f87e35dd676abaffce`, rank `6d306a08a2069bd9b4c1bd3ac3a2349f`, natr `3fa6bc91f07355f65c9f090c67213f8a`. Its capitals feed the `--cut-caps` of 2026-07-14 … 2026-08-13. Measured against the coins with entry fills in 2026-07-14 … 2026-08-13: 27 of 57 have no capital in 2026-06-14 … 2026-07-13, so the cut options C1 – C6 have no trigger on them in that fit month (the walker's rule: a coin absent from the cut-caps file never triggers); no pooled value is made up for them.
+
+**Controls after the J1 change.** `alpha-wick percoin step0` still equals the v3 step 0a body byte for byte (wall 0.27 s). 14 of 14 `percoin` tests pass on srv, `cargo fmt --check` and `clippy -D warnings` clean, the lint budget unchanged (8 of 8, no hit in `percoin`). Counting binary (release, srv): md5 `fca7a468b7940e6b36eb03660eeb5ddf` (the v4 binary `8094043a…` is kept as `bin/alpha-wick-v4`). Wall: step 0b over five months 0.46 s (the 14.06 month's build above is the only slow step).
+
+Files added: `step0b/capital-2026-06-14_2026-07-13/` (`capitals.csv`, `no-capital.txt`), `step0b/inputs-check-2026-06-14_2026-07-13.out`, `step0b/entries1-2026-06-14_2026-07-13.json`; the csv, `step0b-counts.md`, `parts-*.tsv`, `step0-control.md`, `wall.txt` are refreshed with the five-month recount (new csv columns `fit_parts_with_fills_k*`, `pickable_k*`).

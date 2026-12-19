@@ -2,8 +2,9 @@
 
 use super::io::write_f64;
 use super::percoin::{
-    blind_report, blind_rows, coin_table, entry_counts, median_of, part, pooled_median,
-    read_manifest, s_counts, step0_report, BlindParams, Counts, MonthIn, PartIn, PartOut,
+    blind_report, blind_rows, coin_table, entry_counts, is_pickable, median_of, part,
+    pick_parts_needed, pooled_median, read_manifest, s_counts, step0_report, BlindParams, Counts,
+    MonthIn, PartIn, PartOut,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -304,6 +305,32 @@ fn blind_rows_count_fitted_and_readable_coins_per_k() {
         vec![0, 0, 1],
         "x has fills in both fit months"
     );
+    assert_eq!(
+        rows[1].r_pick, 1,
+        "x has fills in every part of both months: pickable"
+    );
+}
+
+#[test]
+fn the_pick_bar_scales_with_the_months_a_coin_has_fills_in() {
+    // 4 parts a month: the bar is ceil(5 / 8 x 4 x n_m) = 3 informative parts for one month, 5 for two
+    assert_eq!(pick_parts_needed(4, 1), 3);
+    assert_eq!(pick_parts_needed(4, 2), 5);
+    assert_eq!(pick_parts_needed(8, 1), 5);
+    assert_eq!(pick_parts_needed(8, 2), 10);
+    let m0 = counts(&[("one", [0; 4]), ("two", [2, 2, 0, 0]), ("late", [0; 4])]);
+    let m1 = counts(&[
+        ("one", [3, 1, 1, 0]),
+        ("two", [1, 1, 1, 0]),
+        ("late", [0; 4]),
+    ]);
+    // one: fills only in m1, 3 informative parts of 3 needed: pickable; two: 2 + 3 = 5 informative parts, 5 needed: pickable
+    assert!(is_pickable(&[&m0, &m1], "one"));
+    assert!(is_pickable(&[&m0, &m1], "two"));
+    assert!(!is_pickable(&[&m0, &m1], "late"), "no fill, no pick");
+    // a one-month coin with fills in 2 of 4 parts cannot reach 3
+    let thin = counts(&[("one", [9, 9, 0, 0])]);
+    assert!(!is_pickable(&[&thin], "one"));
 }
 
 #[test]

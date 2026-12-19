@@ -612,6 +612,29 @@ fn months_with_fills(fit: &[&Counts], sym: &str) -> usize {
         .count()
 }
 
+/// The parts (a month, a base, a phase) of the fit months in which the coin has at least one fill: the only parts where a lever can show a gain.
+fn informative_parts(fit: &[&Counts], sym: &str) -> usize {
+    fit.iter()
+        .map(|c| {
+            c.coins
+                .get(sym)
+                .map_or(0, |v| v.iter().filter(|x| **x > 0).count())
+        })
+        .sum()
+}
+
+/// Can the coin's pick bar be met at all (critic J1)? The bar is the v3 share 5 of 8 over the parts of the fit months in which the coin has a fill: n_m(x) months, 5 n_m(x) of 8 n_m(x) parts.
+/// A part with no fill of the coin has no gain, so the coin needs at least that many informative parts.
+pub fn pick_parts_needed(n_parts: usize, n_m: usize) -> usize {
+    (5 * n_parts * n_m).div_ceil(8)
+}
+
+pub fn is_pickable(fit: &[&Counts], sym: &str) -> bool {
+    let n_m = months_with_fills(fit, sym);
+    let n_parts = fit.first().map_or(0, |c| c.n_parts);
+    n_m > 0 && informative_parts(fit, sym) >= pick_parts_needed(n_parts, n_m)
+}
+
 #[derive(Clone, Debug)]
 pub struct BlindRow {
     pub k: usize,
@@ -621,6 +644,9 @@ pub struct BlindRow {
     pub r: usize,
     pub n_fit_shaved: usize,
     pub r_shaved: usize,
+    /// the readable coins whose pick bar can be met (J1): informative parts >= 5 n_m(x)
+    pub r_pick: usize,
+    pub r_pick_shaved: usize,
     /// every coin of the test month with the test median at the bar (fitted or not)
     pub test_ge: usize,
     pub reached: bool,
@@ -654,13 +680,18 @@ pub fn blind_rows(
         };
         let u = universe(basis.get(t - k..=t).unwrap_or(&[]));
         let (mut nf, mut r, mut nfs, mut rs, mut cov) = (0, 0, 0, 0, vec![0usize; k + 1]);
+        let (mut rp, mut rsp) = (0, 0);
         for sym in &u {
             let fm = pooled_median(fit, sym);
             let readable = test.median(sym) >= p.min_test;
+            let pickable = is_pickable(fit, sym);
             if fm >= p.min_fit {
                 nf += 1;
                 if readable {
                     r += 1;
+                    if pickable {
+                        rp += 1;
+                    }
                     if let Some(c) = cov.get_mut(months_with_fills(fit, sym)) {
                         *c += 1;
                     }
@@ -670,6 +701,9 @@ pub fn blind_rows(
                 nfs += 1;
                 if readable {
                     rs += 1;
+                    if pickable {
+                        rsp += 1;
+                    }
                 }
             }
         }
@@ -681,13 +715,15 @@ pub fn blind_rows(
             r,
             n_fit_shaved: nfs,
             r_shaved: rs,
+            r_pick: rp,
+            r_pick_shaved: rsp,
             test_ge: test
                 .coins
                 .keys()
                 .filter(|s| test.median(s) >= p.min_test)
                 .count(),
-            reached: nf >= p.need_fit && r >= p.need_r,
-            reached_shaved: nfs >= p.need_fit && rs >= p.need_r,
+            reached: nf >= p.need_fit && rp >= p.need_r,
+            reached_shaved: nfs >= p.need_fit && rsp >= p.need_r,
             coverage: cov,
         });
     }
@@ -730,7 +766,7 @@ fn blind_table(
     let rows = blind_rows(basis, labels, t, p);
     let test = labels.get(t).map_or("", String::as_str);
     let _ = writeln!(s, "### Test month {test} — {title}\n");
-    let _ = writeln!(s, "| k | fit months (UTC days) | fitted by rule (i) (pooled median ≥ {}) | readable R (fitted, test median ≥ {}) | the same at a pooled median ≥ {} | coins of the test month with test median ≥ {} (fitted or not) | bar {} fitted and {} readable | R added by this month |\n|---|---|---|---|---|---|---|---|", p.min_fit, p.min_test, p.shaved, p.min_test, p.need_fit, p.need_r);
+    let _ = writeln!(s, "| k | fit months (UTC days) | fitted by rule (i) (pooled median ≥ {}) | readable (fitted, test median ≥ {}) | readable and pickable (informative parts ≥ 5 n_m(x)) = the bound of \\|R\\| | the same at a pooled median ≥ {} | coins of the test month with test median ≥ {} (fitted or not) | bar {} fitted and {} pickable readable | bound of \\|R\\| added by this month |\n|---|---|---|---|---|---|---|---|---|", p.min_fit, p.min_test, p.shaved, p.min_test, p.need_fit, p.need_r);
     let mut prev = 0usize;
     let mut first: Option<usize> = None;
     for r in &rows {
@@ -739,14 +775,15 @@ fn blind_table(
         }
         let _ = writeln!(
             s,
-            "| {} | {} … {} | {} | {} | {} fitted, {} readable | {} | {}{} | {:+} |",
+            "| {} | {} … {} | {} | {} | {} | {} fitted, {} pickable readable | {} | {}{} | {:+} |",
             r.k,
             r.fit_first,
             r.fit_last,
             r.n_fit,
             r.r,
+            r.r_pick,
             r.n_fit_shaved,
-            r.r_shaved,
+            r.r_pick_shaved,
             r.test_ge,
             if r.reached {
                 "**reached**"
@@ -758,9 +795,9 @@ fn blind_table(
             } else {
                 ""
             },
-            isize::try_from(r.r).unwrap_or(0) - isize::try_from(prev).unwrap_or(0)
+            isize::try_from(r.r_pick).unwrap_or(0) - isize::try_from(prev).unwrap_or(0)
         );
-        prev = r.r;
+        prev = r.r_pick;
     }
     match first {
         Some(k) => {
@@ -797,7 +834,7 @@ fn coins_csv(e: &[&Counts], m: &[&Counts], t: usize) -> String {
     for k in 1..=t {
         let _ = write!(
             s,
-            ",fit_median_entries_k{k},fit_median_mixed_k{k},fit_months_with_fills_k{k}"
+            ",fit_median_entries_k{k},fit_median_mixed_k{k},fit_months_with_fills_k{k},fit_parts_with_fills_k{k},pickable_k{k}"
         );
     }
     s.push('\n');
@@ -816,10 +853,12 @@ fn coins_csv(e: &[&Counts], m: &[&Counts], t: usize) -> String {
             let fm = m.get(t - k..t).unwrap_or(&[]);
             let _ = write!(
                 s,
-                ",{},{},{}",
+                ",{},{},{},{},{}",
                 pooled_median(fe, sym),
                 pooled_median(fm, sym),
-                months_with_fills(fe, sym)
+                months_with_fills(fe, sym),
+                informative_parts(fe, sym),
+                u8::from(is_pickable(fe, sym))
             );
         }
         s.push('\n');
