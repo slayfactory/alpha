@@ -213,7 +213,7 @@ pub(super) fn stat_of(dd: &[(bool, f64)]) -> Stat {
 }
 
 /// The window copies of a coin without the refused fills `(window, fill)`; a window left with no fill is dropped (it never walks).
-fn thinned<'a>(work: &CoinWork<'a>, refused: &[(usize, usize)]) -> Vec<Prep<'a>> {
+pub(super) fn thinned<'a>(work: &CoinWork<'a>, refused: &[(usize, usize)]) -> Vec<Prep<'a>> {
     let mut out = Vec::with_capacity(work.preps.len());
     for (wi, pr) in work.preps.iter().enumerate() {
         if !refused.iter().any(|r| r.0 == wi) {

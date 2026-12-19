@@ -26,6 +26,7 @@ use alpha::wickwalk::blocknull;
 use alpha::wickwalk::capital;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::percoin;
+use alpha::wickwalk::percoinrun;
 use alpha::wickwalk::reading::{self, Names};
 use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
@@ -55,6 +56,36 @@ enum PercoinCmd {
         out: PathBuf,
     },
     /// step 0b: the blind check by entry fills over earlier months
+    /// rewrite the `cap` column of fills files to the coin's capital of its latest fit month (`v6 § 6.2`)
+    Capfile {
+        /// `label=capitals.csv` of the fit months, in time order, comma separated
+        #[arg(long)]
+        caps: String,
+        /// the fills files, comma separated
+        #[arg(long)]
+        fills: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// the NATR size constant K_x of every coin and base from the fit months' fills
+    Kx {
+        /// `base=fills path`, comma separated
+        #[arg(long)]
+        files: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// per part, coin and option: the observed dd and net, the affected fills, the leave-one-fill-out range (re-walks)
+    Records {
+        #[arg(long)]
+        manifest: PathBuf,
+        #[arg(long)]
+        kx: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
     Blind {
         /// tab separated lines `month s_cell tag fills_path run_dir` (months in time order; `-` = no S cell / no run dir)
         #[arg(long)]
@@ -450,6 +481,33 @@ fn main() -> Result<()> {
             },
         ),
         Cmd::Percoin { what } => match what {
+            PercoinCmd::Capfile { caps, fills, out } => {
+                let caps: Vec<(String, PathBuf)> = caps
+                    .split(',')
+                    .filter_map(|x| x.split_once('='))
+                    .map(|(a, b)| (a.to_string(), PathBuf::from(b)))
+                    .collect();
+                let fills: Vec<PathBuf> = fills
+                    .split(',')
+                    .filter(|x| !x.is_empty())
+                    .map(PathBuf::from)
+                    .collect();
+                percoinrun::capfile(&caps, &fills, &out)
+            }
+            PercoinCmd::Kx { files, out } => {
+                let files: Vec<(String, PathBuf)> = files
+                    .split(',')
+                    .filter_map(|x| x.split_once('='))
+                    .map(|(a, b)| (a.to_string(), PathBuf::from(b)))
+                    .collect();
+                percoinrun::kx(&files, &out)
+            }
+            PercoinCmd::Records {
+                manifest,
+                kx,
+                out,
+                threads,
+            } => percoinrun::records(&manifest, &kx, &out, threads),
             PercoinCmd::Step0 { parts, out } => percoin::step0(&parts, &out),
             PercoinCmd::Blind {
                 parts,

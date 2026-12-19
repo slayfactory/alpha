@@ -1,0 +1,579 @@
+//! TK-1125 per-coin protocol v6 (PS-1423, L-1021), the run: inputs of the walks and the per-coin records (Rust, rule В-339).
+//!
+//! Owner words: «задача стояла такая что каждая монета индивидуальна» · «Центр, как сейчас».
+//! * `capfile`: the gate cap rewrite (§ 6.2 F3 / G2): the `cap` column of a fills file is replaced by the coin's capital of its LATEST fit month with a capital; the gates read R = 1 % of it;
+//! * `kx`: the NATR size constant of a coin, `K_x = N_x / sum(1 / natf)` over the coin's own fit-month fills of the base (§ 6.1 N1);
+//! * `records`: per part, coin and option: the observed dd and net of S and of the option (the stored walks), the affected fills (§ 6.3, n_aff), and the leave-one-fill-out gain range (§ 6.3, § 6.7 (d)):
+//!   the single affected fill is removed from S and from the option by a coin re-walk (the walker's own code, `selnull::thinned`), so the range is exact; for a gate the option already lacks the fill.
+
+use super::agg::{read_f64, M_COLS, ROW_COLS};
+use super::cache;
+use super::io::{read_cells, read_fills, Cell};
+use super::num::{i64_from_f64, u32_from_f64, usize_from_f64};
+use super::run::{read_cut_caps, walk_coin_ext, WalkExt};
+use super::selnull::{cell_of, par_map, resident, thinned, CoinWork, Resident};
+use super::sizeinputs::read_b_capitals;
+use anyhow::{anyhow, bail, Context, Result};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fmt::Write as _;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// The base S of the protocol (§ 0).
+pub const S_CELL: &str = "stk-rgk0.25-offw";
+/// The NATR size cell (N1 is walked on it with the coin's own K).
+pub const NS_CELL: &str = "stk-rgk0.25-offw-natrsz";
+/// Position size, $.
+const POS: f64 = 500.0;
+
+/// The 17 options, in the grid order of § 6.1 (index 0 is S itself): the walker cell that holds each one.
+pub const OPTIONS: [&str; 17] = [
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "B1",
+    "B2",
+    "stk-rgk0.25-offw-scut1-f0.25",
+    "stk-rgk0.25-offw-scut1-f0.5",
+    "stk-rgk0.25-offw-scut1-f0.75",
+    "stk-rgk0.25-offw-scut2-f0.25",
+    "stk-rgk0.25-offw-scut2-f0.5",
+    "stk-rgk0.25-offw-scut2-f0.75",
+    NS_CELL,
+];
+
+/// The short names of the options (the table headers).
+pub const OPTION_NAMES: [&str; 17] = [
+    "L1", "L2", "L3", "L4", "D1", "D2", "D3", "D4", "B1", "B2", "C1", "C2", "C3", "C4", "C5", "C6",
+    "N1",
+];
+
+/// Index of the first cut option and of N1 in [`OPTIONS`].
+pub const FIRST_CUT: usize = 10;
+pub const N1: usize = 16;
+
+fn s(x: &str) -> String {
+    x.to_string()
+}
+
+// ------------------------------------------------------------------------------------------------ capfile
+
+/// Rewrite the `cap` column of the fills files: the coin's capital of the latest month of `caps` (in the order given, later wins) in which it has one; a coin with none keeps its own `cap`.
+pub fn capfile(caps: &[(String, PathBuf)], fills: &[PathBuf], out: &Path) -> Result<()> {
+    let mut latest: BTreeMap<String, (f64, usize)> = BTreeMap::new();
+    for (mi, (_, path)) in caps.iter().enumerate() {
+        for (sym, c) in read_b_capitals(path)? {
+            latest.insert(sym, (c, mi));
+        }
+    }
+    fs::create_dir_all(out).with_context(|| format!("create {}", out.display()))?;
+    let (mut rewritten, mut kept, mut rows_n) = (BTreeSet::new(), BTreeSet::new(), 0usize);
+    for f in fills {
+        let text = fs::read_to_string(f).with_context(|| format!("read {}", f.display()))?;
+        let mut lines = text.lines();
+        let meta = lines
+            .next()
+            .ok_or_else(|| anyhow!("{}: empty", f.display()))?;
+        let head = lines
+            .next()
+            .ok_or_else(|| anyhow!("{}: no column line", f.display()))?;
+        let cols: Vec<&str> = head.split('\t').collect();
+        let isym = cols.iter().position(|c| *c == "sym");
+        let icap = cols.iter().position(|c| *c == "cap");
+        let (Some(isym), Some(icap)) = (isym, icap) else {
+            bail!("{}: no sym or cap column", f.display());
+        };
+        let mut o = String::with_capacity(text.len() + 1024);
+        let _ = writeln!(o, "{meta}");
+        let _ = writeln!(o, "{head}");
+        for l in lines {
+            let mut cells: Vec<String> = l.split('\t').map(str::to_string).collect();
+            let sym = cells.get(isym).cloned().unwrap_or_default();
+            if let Some(&(c, _)) = latest.get(&sym) {
+                if let Some(slot) = cells.get_mut(icap) {
+                    *slot = format!("{c:?}");
+                }
+                rewritten.insert(sym);
+            } else {
+                kept.insert(sym);
+            }
+            rows_n += 1;
+            let _ = writeln!(o, "{}", cells.join("\t"));
+        }
+        let name = f
+            .file_name()
+            .ok_or_else(|| anyhow!("{}: no file name", f.display()))?;
+        fs::write(out.join(name), o).with_context(|| format!("write {}", out.display()))?;
+    }
+    println!(
+        "{{\"cmd\":\"percoin capfile\",\"months\":{},\"files\":{},\"rows\":{},\"coins_rewritten\":{},\"coins_kept\":{}}}",
+        caps.len(),
+        fills.len(),
+        rows_n,
+        rewritten.len(),
+        kept.len()
+    );
+    Ok(())
+}
+
+// ------------------------------------------------------------------------------------------------ kx
+
+/// `K_x` per (coin, base): n / sum(1 / natf) over the fills of the fit months; the input is `base=fills path` per file (all phases and months). Output `kx.tsv`: `sym base K n`.
+pub fn kx(files: &[(String, PathBuf)], out: &Path) -> Result<()> {
+    let mut acc: BTreeMap<(String, String), (f64, f64)> = BTreeMap::new();
+    for (base, path) in files {
+        let ff = read_fills(path)?;
+        for r in &ff.rows {
+            if !(r.natf.is_finite() && r.natf > 0.0) {
+                continue;
+            }
+            let sym = ff.syms.get(&r.coin).cloned().unwrap_or_default();
+            let e = acc.entry((sym, base.clone())).or_insert((0.0, 0.0));
+            e.0 += 1.0;
+            e.1 += 1.0 / r.natf;
+        }
+    }
+    let mut o = String::from("sym\tbase\tK\tn\n");
+    for ((sym, base), (n, inv)) in &acc {
+        if *inv > 0.0 {
+            let _ = writeln!(o, "{sym}\t{base}\t{:?}\t{n}", n / inv);
+        }
+    }
+    fs::write(out, o).with_context(|| format!("write {}", out.display()))?;
+    println!("{{\"cmd\":\"percoin kx\",\"coin_bases\":{}}}", acc.len());
+    Ok(())
+}
+
+fn read_kx(path: &Path) -> Result<HashMap<(String, String), f64>> {
+    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let mut m = HashMap::new();
+    for l in text.lines().skip(1) {
+        let mut it = l.split('\t');
+        if let (Some(sym), Some(base), Some(k)) = (it.next(), it.next(), it.next()) {
+            if let Ok(k) = k.parse::<f64>() {
+                m.insert((s(sym), s(base)), k);
+            }
+        }
+    }
+    Ok(m)
+}
+
+// ------------------------------------------------------------------------------------------------ records
+
+type Key = (i64, i64, i64);
+
+/// One walk directory read: the cell names, the rows grouped by (cell, coin) and the dd of (cell, coin).
+struct Stored {
+    names: Vec<String>,
+    rows: HashMap<(usize, u32), Vec<Vec<f64>>>,
+    dd: HashMap<(usize, u32), f64>,
+}
+
+fn load_stored(dir: &Path) -> Result<Stored> {
+    let names: Vec<String> = fs::read_to_string(dir.join("cells.txt"))
+        .with_context(|| format!("read {}/cells.txt", dir.display()))?
+        .lines()
+        .filter(|l| !l.is_empty())
+        .map(str::to_string)
+        .collect();
+    let rows_all = read_f64(&dir.join("rows.f64"), ROW_COLS)?;
+    let m_all = read_f64(&dir.join("m.f64"), M_COLS)?;
+    let mut rows: HashMap<(usize, u32), Vec<Vec<f64>>> = HashMap::new();
+    for r in rows_all {
+        if let (Some(&c), Some(&k)) = (r.first(), r.get(1)) {
+            rows.entry((usize_from_f64(c), u32_from_f64(k)))
+                .or_default()
+                .push(r);
+        }
+    }
+    let mut dd = HashMap::new();
+    for m in m_all {
+        if let [c, k, d, ..] = m.as_slice() {
+            dd.insert((usize_from_f64(*c), u32_from_f64(*k)), *d);
+        }
+    }
+    Ok(Stored { names, rows, dd })
+}
+
+impl Stored {
+    fn cell(&self, name: &str) -> Option<usize> {
+        self.names.iter().position(|n| n == name)
+    }
+    fn rows_of(&self, ci: usize, coin: u32) -> &[Vec<f64>] {
+        self.rows.get(&(ci, coin)).map_or(&[], Vec::as_slice)
+    }
+    fn dd_of(&self, ci: usize, coin: u32) -> f64 {
+        self.dd.get(&(ci, coin)).copied().unwrap_or(0.0)
+    }
+}
+
+fn key_of(r: &[f64]) -> Key {
+    (
+        r.get(2).copied().map_or(0, i64_from_f64),
+        r.get(3).copied().map_or(0, i64_from_f64),
+        r.get(4).copied().map_or(0, i64_from_f64),
+    )
+}
+
+fn money_of(rows: &[Vec<f64>]) -> f64 {
+    rows.iter()
+        .map(|r| POS * r.get(9).copied().unwrap_or(0.0) / 1e4)
+        .sum()
+}
+
+fn x_differs(a: &[f64], b: &[f64]) -> bool {
+    a.iter()
+        .zip(b)
+        .skip(5)
+        .any(|(x, y)| (x - y).abs() > 1e-9 * x.abs().max(y.abs()).max(1.0))
+}
+
+/// What the manifest names for one part: `tag fills cache walkA walkG cells cut_caps natr_k`.
+struct PartSpec {
+    tag: String,
+    fills: PathBuf,
+    cache: PathBuf,
+    walk_a: PathBuf,
+    walk_g: PathBuf,
+    cells: PathBuf,
+    cut_caps: PathBuf,
+}
+
+fn read_manifest(path: &Path) -> Result<Vec<PartSpec>> {
+    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let mut v = Vec::new();
+    for l in text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let f: Vec<&str> = l.split('\t').collect();
+        let [tag, fills, cache, wa, wg, cells, caps] = f.as_slice() else {
+            bail!("manifest line {l:?}: expected 7 tab separated fields");
+        };
+        v.push(PartSpec {
+            tag: s(tag),
+            fills: PathBuf::from(fills),
+            cache: PathBuf::from(cache),
+            walk_a: PathBuf::from(wa),
+            walk_g: PathBuf::from(wg),
+            cells: PathBuf::from(cells),
+            cut_caps: PathBuf::from(caps),
+        });
+    }
+    Ok(v)
+}
+
+/// The walk of one coin over thinned windows: (dd MTM $, net $, fills).
+struct Rewalk<'a> {
+    res: &'a Resident<'a>,
+}
+
+impl Rewalk<'_> {
+    #[allow(clippy::too_many_arguments)]
+    fn run(
+        &self,
+        wk: &CoinWork,
+        i: usize,
+        cell: &Cell,
+        removed: &[(usize, usize)],
+        knat: Option<f64>,
+        cut_cap: Option<f64>,
+        su: &mut [f64],
+        ss: &mut [f64],
+    ) -> (f64, f64) {
+        let mut preps = thinned(wk, removed);
+        if let Some(k) = knat {
+            for p in &mut preps {
+                p.knat = k;
+            }
+        }
+        let mut ext = WalkExt {
+            cut_cap,
+            ..WalkExt::default()
+        };
+        let cap = self.res.caps.get(i).copied().unwrap_or(0.0);
+        let o = walk_coin_ext(
+            0,
+            &preps,
+            std::slice::from_ref(cell),
+            cap,
+            self.res.ms0,
+            self.res.off,
+            self.res.ns_series,
+            su,
+            ss,
+            &mut ext,
+        );
+        let (dd, _, money) = cell_of(&o, 0);
+        (dd, money)
+    }
+}
+
+/// The window and fill index of every (D, src, ie) of a coin's windows.
+fn fill_index(wk: &CoinWork) -> HashMap<Key, (usize, usize, f64)> {
+    let mut m = HashMap::new();
+    for (wi, pr) in wk.preps.iter().enumerate() {
+        for fi in 0..pr.fills.len() {
+            let k = (
+                i64_from_f64(pr.w.d),
+                i64_from_f64(pr.src),
+                pr.ie_abs.get(fi).copied().map_or(0, i64_from_f64),
+            );
+            m.insert(k, (wi, fi, pr.natf.get(fi).copied().unwrap_or(f64::NAN)));
+        }
+    }
+    m
+}
+
+struct CoinRec {
+    sym: String,
+    lines: Vec<String>,
+    how3: usize,
+}
+
+/// `alpha-wick percoin records`: see the module doc. One TSV line per (part, coin, option 0 – 17); option 0 is S (`dd_o` = `dd_s`).
+pub fn records(manifest: &Path, kx_path: &Path, out: &Path, threads: usize) -> Result<()> {
+    let parts = read_manifest(manifest)?;
+    let kxm = read_kx(kx_path)?;
+    let mut o = String::from(
+        "part\tsym\topt\tcap\tdd_s\tnet_s\tn_s\tdd_o\tnet_o\tn_aff\taff\tgain_lo_pp\tgain_hi_pp\n",
+    );
+    let (mut how3_total, mut e6_diff, mut e6_n, mut rewalks) = (0usize, 0usize, 0usize, 0usize);
+    for p in &parts {
+        let ff = read_fills(&p.fills)?;
+        let cw = cache::read_all(
+            &mut fs::File::open(&p.cache).with_context(|| format!("open {}", p.cache.display()))?,
+        )?;
+        let res = resident(&ff, &cw, None)?;
+        let cells = read_cells(&p.cells)?;
+        let cell_by = |name: &str| -> Result<Cell> {
+            cells
+                .iter()
+                .find(|c| c.name == name)
+                .cloned()
+                .ok_or_else(|| anyhow!("{}: no cell {name}", p.cells.display()))
+        };
+        let cut_caps = read_cut_caps(&p.cut_caps)?;
+        let wa = load_stored(&p.walk_a)?;
+        let wg = load_stored(&p.walk_g)?;
+        let base = p.tag.split('-').next().unwrap_or("").to_string();
+        let s_a = wa
+            .cell(S_CELL)
+            .ok_or_else(|| anyhow!("walk A of {}: no S cell", p.tag))?;
+        let s_g = wg
+            .cell(S_CELL)
+            .ok_or_else(|| anyhow!("walk G of {}: no S cell", p.tag))?;
+        // option -> (walk, cell index) (N1 is walked here, not read)
+        let mut opt_cell: Vec<Option<(bool, usize)>> = Vec::new();
+        for (oi, name) in OPTIONS.iter().enumerate() {
+            opt_cell.push(if oi == N1 {
+                None
+            } else if oi < FIRST_CUT {
+                wg.cell(name).map(|c| (true, c))
+            } else {
+                wa.cell(name).map(|c| (false, c))
+            });
+        }
+        let s_cell = cell_by(S_CELL)?;
+        let ns_cell = cell_by(NS_CELL)?;
+        let cut_cells: Vec<Option<Cell>> = OPTIONS
+            .iter()
+            .enumerate()
+            .map(|(oi, n)| {
+                if (FIRST_CUT..N1).contains(&oi) {
+                    cell_by(n).ok()
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let rw = Rewalk { res: &res };
+        let recs: Vec<CoinRec> = par_map(res.works.len(), threads, res.ns_series, |i, su, ss| {
+            let (Some(wk), Some(&coin), Some(&cap)) =
+                (res.works.get(i), res.coins.get(i), res.caps.get(i))
+            else {
+                return CoinRec {
+                    sym: String::new(),
+                    lines: Vec::new(),
+                    how3: 0,
+                };
+            };
+            let sym = ff.syms.get(&coin).cloned().unwrap_or_default();
+            let mut lines = Vec::new();
+            let srows = wa.rows_of(s_a, coin);
+            let how3 = srows
+                .iter()
+                .filter(|r| r.get(8).copied().is_some_and(|h| (h - 3.0).abs() < 0.5))
+                .count();
+            if cap <= 0.0 || srows.is_empty() {
+                return CoinRec { sym, lines, how3 };
+            }
+            let dd_s = wa.dd_of(s_a, coin);
+            let net_s = money_of(srows);
+            let n_s = srows.len();
+            let smap: HashMap<Key, &Vec<f64>> = srows.iter().map(|r| (key_of(r), r)).collect();
+            let fidx = fill_index(wk);
+            let tin: HashMap<Key, i64> = ff
+                .rows
+                .iter()
+                .filter(|r| r.coin == coin)
+                .map(|r| {
+                    (
+                        (
+                            i64_from_f64(r.d),
+                            i64_from_f64(r.src),
+                            i64::try_from(r.ie).unwrap_or(0),
+                        ),
+                        r.t_in,
+                    )
+                })
+                .collect();
+            let mut line0 = String::new();
+            let _ = write!(
+                line0,
+                "{}\t{}\t0\t{:?}\t{:?}\t{:?}\t{n_s}\t{:?}\t{:?}\t0\t\tNaN\tNaN",
+                p.tag, sym, cap, dd_s, net_s, dd_s, net_s
+            );
+            lines.push(line0);
+            // S without one fill, memoised per fill
+            let mut s_minus: HashMap<usize, (f64, f64)> = HashMap::new();
+            for oi in 0..OPTIONS.len() {
+                let kx_coin = kxm.get(&(sym.clone(), base.clone())).copied();
+                // observed dd and net of the option, and the affected fills
+                let (dd_o, net_o, aff): (f64, f64, Vec<Key>);
+                if oi == N1 {
+                    let Some(k) = kx_coin else { continue };
+                    let (d, m) = rw.run(wk, i, &ns_cell, &[], Some(k), None, su, ss);
+                    dd_o = d;
+                    net_o = m;
+                    aff = smap
+                        .keys()
+                        .filter(|key| {
+                            fidx.get(key).is_some_and(|&(_, _, nf)| {
+                                nf.is_finite() && nf > 0.0 && (k / nf - 1.0).abs() >= 0.10
+                            })
+                        })
+                        .copied()
+                        .collect();
+                } else {
+                    let Some(Some((is_g, ci))) = opt_cell.get(oi).copied() else {
+                        continue;
+                    };
+                    let w = if is_g { &wg } else { &wa };
+                    let orows = w.rows_of(ci, coin);
+                    dd_o = w.dd_of(ci, coin);
+                    net_o = money_of(orows);
+                    let omap: HashMap<Key, &Vec<f64>> =
+                        orows.iter().map(|r| (key_of(r), r)).collect();
+                    aff = smap
+                        .iter()
+                        .filter(|(key, sr)| omap.get(key).is_none_or(|or| x_differs(sr, or)))
+                        .map(|(key, _)| *key)
+                        .collect();
+                }
+                let mut aff = aff;
+                aff.sort_unstable();
+                let gain = (dd_s - dd_o) / cap * 100.0;
+                let (mut lo, mut hi) = (f64::NAN, f64::NAN);
+                if !aff.is_empty() && gain.abs() >= 1.0 {
+                    let (mut glo, mut ghi) = (f64::INFINITY, f64::NEG_INFINITY);
+                    for key in &aff {
+                        let Some(&(wi, fi, _)) = fidx.get(key) else {
+                            continue;
+                        };
+                        let rem = [(wi, fi)];
+                        let id = wi * 100_000 + fi;
+                        let dsm = if let Some(v) = s_minus.get(&id) {
+                            v.0
+                        } else {
+                            let v = rw.run(wk, i, &s_cell, &rem, None, None, su, ss);
+                            s_minus.insert(id, v);
+                            v.0
+                        };
+                        let dom = if oi < FIRST_CUT {
+                            dd_o
+                        } else if oi == N1 {
+                            let k = kx_coin.unwrap_or(1.0);
+                            rw.run(wk, i, &ns_cell, &rem, Some(k), None, su, ss).0
+                        } else {
+                            let cc = cut_caps.get(&sym).copied();
+                            match (cut_cells.get(oi).and_then(Option::as_ref), cc) {
+                                (Some(cell), Some(c)) => {
+                                    rw.run(wk, i, cell, &rem, None, Some(c), su, ss).0
+                                }
+                                _ => dd_o,
+                            }
+                        };
+                        let g = (dsm - dom) / cap * 100.0;
+                        glo = glo.min(g);
+                        ghi = ghi.max(g);
+                    }
+                    if glo.is_finite() {
+                        lo = glo;
+                        hi = ghi;
+                    }
+                }
+                let keys: Vec<String> = aff
+                    .iter()
+                    .map(|k| format!("{}:{}", k.0, tin.get(k).copied().unwrap_or(0)))
+                    .collect();
+                let mut ln = String::new();
+                let _ = write!(
+                    ln,
+                    "{}\t{}\t{}\t{:?}\t{:?}\t{:?}\t{n_s}\t{:?}\t{:?}\t{}\t{}\t{:?}\t{:?}",
+                    p.tag,
+                    sym,
+                    oi + 1,
+                    cap,
+                    dd_s,
+                    net_s,
+                    dd_o,
+                    net_o,
+                    aff.len(),
+                    keys.join(";"),
+                    lo,
+                    hi
+                );
+                lines.push(ln);
+            }
+            CoinRec { sym, lines, how3 }
+        });
+        // E6: the S cell of the gate walk equals the S cell of walk A (rows and dd), per coin
+        for r in &recs {
+            how3_total += r.how3;
+        }
+        for &coin in &res.coins {
+            let (a, g) = (wa.rows_of(s_a, coin), wg.rows_of(s_g, coin));
+            e6_n += 1;
+            if a.len() != g.len()
+                || a.iter().zip(g).any(|(x, y)| x != y)
+                || (wa.dd_of(s_a, coin) - wg.dd_of(s_g, coin)).abs() > 1e-9
+            {
+                e6_diff += 1;
+            }
+        }
+        for r in recs {
+            for l in r.lines {
+                o.push_str(&l);
+                o.push('\n');
+            }
+        }
+        rewalks += res.works.len();
+        eprintln!("percoin records: part {} done", p.tag);
+    }
+    fs::write(out, o).with_context(|| format!("write {}", out.display()))?;
+    println!(
+        "{{\"cmd\":\"percoin records\",\"parts\":{},\"coins_walked\":{},\"how3_rows_of_S\":{},\"e6_coin_parts\":{},\"e6_diff\":{}}}",
+        parts.len(),
+        rewalks,
+        how3_total,
+        e6_n,
+        e6_diff
+    );
+    Ok(())
+}

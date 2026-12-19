@@ -50,6 +50,7 @@ pub mod month;
 pub mod mtm;
 pub mod num;
 pub mod percoin;
+pub mod percoinrun;
 pub mod reading;
 pub mod run;
 pub mod selnull;
