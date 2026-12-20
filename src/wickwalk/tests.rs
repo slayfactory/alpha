@@ -3,7 +3,7 @@
 use super::cache::{self, WinCache};
 use super::kernel::*;
 use super::mtm::{drawdown, mtm_add_sized, window_closes};
-use super::tape::{tick_of, DAY0, DAY1};
+use super::tape::{last_day_for, tick_of, DAY0, DAY1, DAY_MS};
 use crate::breakout::xgrid::xcols::date_of_day;
 
 /// A deterministic pseudo-random walk tape: prints every 50 – 350 ms, a price on a 0.01 tick.
@@ -32,6 +32,16 @@ fn tape(n: usize, seed: u64) -> (Vec<i64>, Vec<f64>) {
 fn day_constants() {
     assert_eq!(date_of_day(DAY0), "2025-12-12");
     assert_eq!(date_of_day(DAY1), "2026-11-13");
+}
+
+#[test]
+fn last_day_follows_the_month_but_never_below_the_old_bound() {
+    // A (14.10 - 13.11) and B (14.09 - 13.10) read exactly the days they read before; month C (14.11 - 18.12.2026) reads up to 18.12
+    assert_eq!(last_day_for((DAY1 + 1) * DAY_MS), DAY1);
+    assert_eq!(last_day_for(1_791_936_000_000), DAY1);
+    let c18 = last_day_for(1_797_638_400_000);
+    assert_eq!(date_of_day(c18), "2026-12-18");
+    assert_eq!(c18, DAY1 + 35);
 }
 
 #[test]

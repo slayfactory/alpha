@@ -1,0 +1,20 @@
+cut at 1796083200000: wick times 2606 -> 2361, rank hours 910656 -> kept first 8497 per coin, NATR minutes 54639360 -> 51995622
+WALL cut-entries rc=0 21.5 s
+fills-r2-ph0.tsv: before T 597 fills, 597 equal, 0 differ in the symmetric difference; from T on 736 fills, 7 equal
+fills-r2-ph250.tsv: before T 616 fills, 616 equal, 0 differ in the symmetric difference; from T on 786 fills, 8 equal
+fills-r2-ph500.tsv: before T 596 fills, 596 equal, 0 differ in the symmetric difference; from T on 801 fills, 7 equal
+fills-r2-ph750.tsv: before T 602 fills, 602 equal, 0 differ in the symmetric difference; from T on 759 fills, 6 equal
+fills-r3-ph0.tsv: before T 545 fills, 545 equal, 0 differ in the symmetric difference; from T on 656 fills, 6 equal
+fills-r3-ph250.tsv: before T 548 fills, 548 equal, 0 differ in the symmetric difference; from T on 690 fills, 8 equal
+fills-r3-ph500.tsv: before T 528 fills, 528 equal, 0 differ in the symmetric difference; from T on 718 fills, 6 equal
+fills-r3-ph750.tsv: before T 527 fills, 527 equal, 0 differ in the symmetric difference; from T on 679 fills, 5 equal
+TOTAL before T: 4559 fills, 4559 equal (must be all); from T on: 5825 fills, 53 equal (control: fewer than all)
+rc=0
+A walk on the new cache: 8 files, 0 differ (size-coin.tsv compared sorted: its rows are in thread order)
+RECON part-cells 16: max |sum of coins - tables money_all| = 0.000000000 $; coin-cells 1072: max |final equity - sum of rows| = 0.000000000 $; trades = stored n_fills at 1072 of 1072; realised dd = stored dd_real within 0.01 $ at 1072 of 1072 (max diff 0.000000 $); rows with no exit 0; fills 20768 = episodes 11276, max |sum of episodes - sum of fills| = 0.000000000 $
+pc: {"fills": 1201, "long": 591, "short": 610, "usd_sum": 655.210484, "reconcile": {"file": "equity.json", "col": "ctrl-live-onepos / r0-ph0", "max_abs_usd": 4.86e-07}, "usd_to_the_cent": 1201, "page_sum_equals_usd": 1201, "tape_print_at_entry_ms": 1201, "tape_print_at_exit_ms": 1201, "centre_series": 1201, "centre_at_fill_equals_stored": 1201, "centre_in_60s_before_fill_equals_stored": 1201, "band": {"kind": "none", "floor": "none", "fills_with_band": 0, "no_window_context": 1201, "resting_fills": 0, "resting_level_equals_rung_exact": 0, "resting_level_equals_rung_drawn": 0, "resting_level_within_1_tick_drawn": 0, "reaction_fills": 0, "reaction_level_is_a_rung_in_700s_exact": 0, "reaction_level_is_a_rung_in_700s_drawn": 0}, "exit_kinds": {"end_read_as_maker_exit_after_taker_entry": 0, "end_taker_exit_rule_not_stored": 0, "end_of_tape_rows": 0}}
+book: 1076 tick files built (26978436 prints), 1076 moved to data/book, 0 kept (an existing file covers the window)
+WALL 52 s, stage /data/tk1125/month-c/stage/20261220-033305
+#meta phase=0 ms0=1794614400000 ms1=1797638400000 off=172800 lad=0.5,1.0,1.5,2.0,3.0,4.0,6.0,8.0,12.0,16.0 base=r3:gate0.33-capnone-reoff rows=1201
+1864
+31
