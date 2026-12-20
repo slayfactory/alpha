@@ -9,6 +9,7 @@ IN=${IN:-/data/tk1125/win/in-ab}; OUT=${OUT:-/data/tk1125/win/out-ab}; THREADS=$
 ROOT=${ROOT:-/data/p42-tk599/tick-store}
 args=(build --inputs "$IN" --out "$OUT" --root "$ROOT" --day1 "$DAY1" --threads "$THREADS" --bf)
 [ -n "${RANK:-}" ] && args+=(--rank "$RANK")
+[ -n "${EXTRA:-}" ] && args+=($EXTRA)   # e.g. EXTRA="--strict-known false" (the default: strict past 13.11.2026, the stored rule of 5 known bursts before)
 mkdir -p "$OUT"
 s=$(date +%s.%N)
 "$BIN" "${args[@]}" > "$OUT/build.out" 2> "$OUT/build.err"; rc=$?

@@ -454,6 +454,10 @@ fn a_missing_tape_is_not_ok() {
 }
 
 fn job_rows(wicks: &[i64]) -> Vec<(u8, usize, i64, i64, i32, usize)> {
+    job_rows_span(wicks, Span::new(DAY0 + 3))
+}
+
+fn job_rows_span(wicks: &[i64], span: Span) -> Vec<(u8, usize, i64, i64, i32, usize)> {
     let t0 = t0();
     let b = Bursts {
         t_first: CJ_BURSTS.iter().map(|x| (t0 + x.0) as f64).collect(),
@@ -478,7 +482,7 @@ fn job_rows(wicks: &[i64]) -> Vec<(u8, usize, i64, i64, i32, usize)> {
     };
     coin_job(
         &job,
-        Span::new(DAY0 + 3),
+        span,
         Path::new("/nonexistent-tk1125-tick-store"),
         true,
     )
@@ -506,6 +510,42 @@ fn a_coin_without_a_tape_gets_the_statuses_of_levers_coin_job() {
     assert_eq!(b, CJ_B_OUT.to_vec(), "case B");
     assert_eq!(b.iter().filter(|r| r.0 == 1).map(|r| r.1).min(), Some(5));
     assert!(b.iter().all(|r| r.0 == 0 || r.5 >= 5));
+}
+
+#[test]
+fn a_run_past_13_11_needs_six_bursts_known_at_d() {
+    // the default follows the last day: the stored A / B run (to 13.11.2026) keeps the Python rule of 5 known bursts, a longer run is strict (6: the coin list keeps a coin with 6 bursts over the WHOLE run,
+    // so a window with exactly 5 known at D exists only because a later burst made the coin count)
+    assert_eq!(Span::new(DAY1).min_known, 5);
+    assert_eq!(Span::new(DAY1 + 1).min_known, 6);
+    assert_eq!(Span::new_with(DAY1, true).min_known, 6);
+    assert_eq!(Span::new_with(DAY1 + 30, false).min_known, 5);
+    // one wick at 52.8e6 ms arms 2-hour pieces from 52.8e6; the piece at 81.6e6 has exactly 5 bursts known (the sixth, last event 82.8e6, is known from 84e6), the pieces after it 6
+    let wick = [52_800_000i64];
+    let loose = job_rows_span(&wick, Span::new_with(DAY0 + 3, false));
+    let strict = job_rows_span(&wick, Span::new_with(DAY0 + 3, true));
+    assert_eq!(
+        job_rows(&wick),
+        loose,
+        "the stored rule is the default of a short run"
+    );
+    let armed_nk = |v: &[(u8, usize, i64, i64, i32, usize)]| -> Vec<usize> {
+        v.iter().filter(|r| r.0 == 1).map(|r| r.5).collect()
+    };
+    assert!(armed_nk(&loose).contains(&5), "{:?}", armed_nk(&loose));
+    assert!(
+        armed_nk(&strict).iter().all(|&n| n >= 6),
+        "{:?}",
+        armed_nk(&strict)
+    );
+    assert!(armed_nk(&strict).len() < armed_nk(&loose).len());
+    // the rule is a filter of the armed rows: the burst windows and the armed windows with 6 known are the same rows
+    let kept: Vec<_> = loose
+        .iter()
+        .filter(|r| r.0 == 0 || r.5 >= 6)
+        .cloned()
+        .collect();
+    assert_eq!(strict, kept);
 }
 
 #[test]

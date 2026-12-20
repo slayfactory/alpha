@@ -45,6 +45,9 @@ enum Cmd {
         shards: usize,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// an armed window needs 6 bursts known at its start (default: yes past 13.11.2026, no for the stored A / B run; `--strict-known false` gives the stored rule of 5 on any run)
+        #[arg(long)]
+        strict_known: Option<bool>,
         /// also write the base fills of the frozen variant (`bf.tsv`; runs the kernel on the armed windows too)
         #[arg(long, default_value_t = false)]
         bf: bool,
@@ -107,14 +110,16 @@ fn main() -> Result<()> {
             day1,
             shards,
             threads,
+            strict_known,
             bf,
             only,
         } => {
+            let d1 = epoch_day(&day1)?;
             let o = Opts {
                 inputs,
                 rank_dir: rank,
                 root,
-                span: Span::new(epoch_day(&day1)?),
+                span: strict_known.map_or(Span::new(d1), |s| Span::new_with(d1, s)),
                 nsh: shards,
                 threads,
                 want_fills: bf,
