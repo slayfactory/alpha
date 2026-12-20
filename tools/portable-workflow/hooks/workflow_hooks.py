@@ -64,10 +64,11 @@ FORCE_PUSH_ANY = False  # True: a force-push of any branch is refused; False: of
 RENT = False  # the lexicon's «no rent / hire» row (a trading project)
 HANDOFF_TO = "the handoff file the project rules name; none → .claude/handoff.md in the working directory"
 HANDOFF_NOTE = ""  # appended to the handoff request
-SHELL_EXT, BRIEF_EXT, STOP_EXT, STYLE_EXT, PROMPT_EXT, PRETOOL_EXT, SUBAGENT_EXT, SESSION_EXT = [], [], [], [], [], [], [], []
+SHELL_EXT, BRIEF_EXT, STOP_EXT, STYLE_EXT, PROMPT_EXT, PRETOOL_EXT, SUBAGENT_EXT, SESSION_EXT, CHILD_EXT = [], [], [], [], [], [], [], [], []
 LAND_RECORDS = None  # the verifier-record file (a path or a function returning it) the SessionStart state reads; None → session_state.RECORDS (a project with its own land gate names its file)
 # SHELL_EXT(cmd, cwd) -> hits · BRIEF_EXT(kind, prompt) -> hits · STOP_EXT(d, text, may_block) -> hit | None (every Stop, also the retry)
 # STYLE_EXT(text, agent_event) -> hits (a coordinator reply) · PRETOOL_EXT(d) -> hits (any tool) · PROMPT_EXT(d), SUBAGENT_EXT(d) -> None;
+# CHILD_EXT(d, text) -> hits (the final report of a child, SubagentStop and the Stop of a delegated child: a project's own record line / content rule; a hit blocks like `child_checks`);
 # SESSION_EXT(root) -> lines added to the SessionStart state (root = the main worktree);
 # a hit is (pattern id, message). A project with its own land gate sets `_MODS["land_gate"] = None` (this module's one is then off) and registers its own.
 
@@ -492,6 +493,9 @@ def child_checks(d, text, final=True):
         why = SC.record_verdict(text, d, agent)
         if why:
             out.append(("record-lines", why))
+    if final:
+        for fn in CHILD_EXT:  # a project's own checks of the final report (alpha: the critic's «Drop basis:» line)
+            out += fn(d, text)
     return out
 
 

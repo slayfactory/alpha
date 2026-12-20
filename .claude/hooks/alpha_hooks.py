@@ -257,9 +257,16 @@ def run_brief_verdict(prompt):
         out.append(("spawn-window", "Нет строки «Window: все данные с 2025-06-28» (короче — только с «Reason: …» в той же строке; RULEBOOK §3)."))
     return out
 
+DROPS_POINTER = r"(?:\bPS-\d+\b|§\s*\d[\w.]*|[\w./-]*[\w-]\.(?:md|tsv|csv|txt|json|rs|py|toml|ya?ml)\b)"  # a section PS-N, a § number, or a file with its extension
+DROPS_LINE = re.compile(r"^Drops:[ \t]*(?:none\b|[^\n]*" + DROPS_POINTER + ")", re.M | re.I)  # В-350: `Drops: none` or a line that POINTS to the «Drop basis» table (a bare «Drop basis» is no pointer)
+DROPS_KINDS = ("executor", "critic", "turbo-critic")
+
 def brief_alpha(kind, prompt):
-    """Executor brief: `Type: run` carries «Thesis:» (the project's thesis rule, В-272 / В-282), a registered run its critic PASS / fee / window; a pasted preferences.md is a paste."""
+    """Executor brief: `Type: run` carries «Thesis:» (the project's thesis rule, В-272 / В-282) and «Drops:» (В-350: no unchecked condition of ours drops trades), a registered run its critic PASS / fee / window; a pasted preferences.md is a paste."""
     out = []
+    if kind in DROPS_KINDS and SC.brief_type(prompt) == "run" and not DROPS_LINE.search(prompt):
+        out.append(("spawn-drops", "В-350: a «Type: run» brief carries «Drops: none» or «Drops: <path / § / PS-N of the «Drop basis» table of the protocol>» "
+                                   "(every condition that removes a trade / cell: whose notion, formula, checked as a detector, count removed)."))
     if kind == "executor" and SC.brief_type(prompt) == "run":
         if not re.search(r"^Thesis\s*:", prompt, re.M):
             out.append(("spawn-thesis", "В-272, В-282 (no thesis, no run): a «Type: run» brief carries «Thesis:» (one line: what we see → what we do → "
@@ -272,6 +279,38 @@ def brief_alpha(kind, prompt):
 
 
 W.BRIEF_EXT.append(brief_alpha)
+
+
+# ---------- the critic's record line «Drop basis:» (В-350): alpha only, never in the portable record lines ----------
+
+DROP_RECORD_AGENTS = ("critic", "turbo-critic")
+DROP_RECORD_LINE = re.compile(r"(?im)^[\s>*_-]*Drop basis[\s*_]*:[ \t*_]*(.*)$")
+DROP_RECORD_MSG = "Record lacks «Drop basis: N conditions, M checked as detectors, K only label» (numbers, or «n/a — <reason>»; В-350)."
+
+
+def drop_record_missing(body):
+    """True when no line `Drop basis:` has a number (outside ids) or «n/a — <reason>» (the same value rule as the critic's axis lines)."""
+    return not any(SC._axis_value_ok(v) for v in DROP_RECORD_LINE.findall(body))
+
+
+def child_drop_basis(d, text):
+    """A critic / turbo-critic final report: the line stands in the report or in the record it names (В-350). A failure of the check = pass."""
+    if d.get("agent_type") not in DROP_RECORD_AGENTS:
+        return []
+    try:
+        body = text
+        for f in SC.record_paths(text, d):
+            try:
+                with open(f, encoding="utf-8", errors="ignore") as fh:
+                    body += "\n" + fh.read(300_000)
+            except OSError:
+                pass
+        return [("record-drop-basis", DROP_RECORD_MSG)] if drop_record_missing(body) else []
+    except Exception:
+        return []
+
+
+W.CHILD_EXT.append(child_drop_basis)
 
 # ---------- the trunk gate (`land_gate.py` next to this file: master moves only via tools/land.sh) ----------
 

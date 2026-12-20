@@ -400,7 +400,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("critic", "крит · TK-1006 · rules-audit · v1", "check it. Owner: «да, давай»"), [])  # a short quote is a quote
 
     def test_thesis_gate_only_for_type_run(self):  # В-272 / В-282: no thesis, no run; the VESSELS row is guidance; edit / read carry none (TK-1067)
-        brief = "Type: run\nSplit: none — 1 part, one file\nSpeed: base 40 s full pass (measured); lever: parallel jobs\nOwner: «ну вот постоянно складывалось»"
+        brief = "Type: run\nDrops: none\nSplit: none — 1 part, one file\nSpeed: base 40 s full pass (measured); lever: parallel jobs\nOwner: «ну вот постоянно складывалось»"
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief, effort=None), ["spawn-thesis"])
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + "\nThesis: what we see → what we do → why money comes", effort=None), [])  # no Vessel / Ceiling needed
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: x", effort=None), ["spawn-thesis"])  # not a line of its own
@@ -408,6 +408,31 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "read"), effort=None), [])  # a read: no thesis, no effort rule
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit"), effort=None), [])  # an edit: xhigh by default, no parameter needed (В-315)
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
+
+    def test_drops_line_for_type_run(self):  # В-350: no condition of ours drops trades unless its basis is stated; a run brief says «Drops: none» or points to the «Drop basis» table
+        brief = "Type: run\nThesis: what we see → what we do → why money comes\nSplit: none — 1 part, one file\nSpeed: base 40 s full pass (measured); lever: parallel jobs\nOwner: «ну вот постоянно складывалось»"
+        t = "исп · TK-1 · a · v1"
+        self.assertEqual(spawn("executor", t, brief, effort=None), ["spawn-drops"])
+        self.assertEqual(spawn("executor", t, brief + "\nDrops: none", effort=None), [])
+        self.assertEqual(spawn("executor", t, brief + "\nDrops: Drop basis table, kb/task/TK-1125/retune/SPEC.md §7", effort=None), [])
+        self.assertEqual(spawn("executor", t, brief + "\nDrops: see the spec", effort=None), ["spawn-drops"])  # a pointer names the «Drop basis» table
+        for bad in ("Drops: Drop basis", "Drops: the Drop basis table", "Drops: and/or", "Drops: § later", "Drops: PS-", "Drops: see SPEC"):  # no pointer: no path / § N / PS-N
+            self.assertEqual(spawn("executor", t, brief + "\n" + bad, effort=None), ["spawn-drops"], bad)
+        for ok in ("Drops: PS-1428", "Drops: Drop basis § 7", "Drops: Drop basis §1.6", "Drops: SPEC.md", "Drops: kb/task/TK-1125/retune/SPEC.md §7", "Drops: none — nothing is removed"):
+            self.assertEqual(spawn("executor", t, brief + "\n" + ok, effort=None), [], ok)
+        self.assertEqual(spawn("executor", t, brief + " Drops: none", effort=None), ["spawn-drops"])  # not a line of its own
+        self.assertEqual(spawn("executor", t, brief + "\nDrops:", effort=None), ["spawn-drops"])  # empty
+        self.assertEqual(spawn("critic", "крит · TK-1 · a · v1", brief), ["spawn-drops"])  # a critic brief of a run carries it too
+        self.assertEqual(spawn("critic", "крит · TK-1 · a · v1", brief + "\nDrops: none"), [])
+        self.assertEqual(spawn("turbo-critic", "турбо-крит · TK-1 · a · v1", brief), ["spawn-drops"])
+        self.assertEqual(spawn("executor", t, brief.replace("run", "edit")), [])  # edit / read: no drops line
+        self.assertEqual(spawn("executor", t, brief.replace("run", "read"), effort=None), [])
+        self.assertEqual(spawn("critic", "крит · TK-1 · a · v1", "check the audit. Owner: «да, давай»"), [])  # a critic brief without a Type line
+        for kind, title in (("verifier", "пров · TK-1 · a · v1"), ("reader", "чит · TK-1 · a · v1"), ("light", "light · TK-1 · a · v1")):  # only executor / critic briefs carry the line
+            self.assertNotIn("spawn-drops", spawn(kind, title, brief), kind)
+        for typ in ("edit", "read"):  # a Type: edit | read brief is never refused for a missing Drops line, any role
+            for kind, title in (("executor", "исп · TK-1 · a · v1"), ("critic", "крит · TK-1 · a · v1"), ("turbo-critic", "турбо-крит · TK-1 · a · v1")):
+                self.assertNotIn("spawn-drops", spawn(kind, title, brief.replace("run", typ), effort=None), (kind, typ))
 
     def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
         base = "Type: edit\nSpeed: n/a — x\nOwner: «ну вот постоянно складывалось»"
@@ -1141,7 +1166,7 @@ class SpawnPack(unittest.TestCase):
             self.assertEqual(self.ids(kind=k, desc="x", prompt="y"), [], k)
 
     EDIT = BASE + "\nType: edit\nSpeed: n/a — one file"
-    RUN = BASE + "\nType: run\nThesis: x\nSpeed: base 40 s full pass (measured); lever: parallel jobs"  # TK-1098: a run brief carries a measured base
+    RUN = BASE + "\nType: run\nDrops: none\nThesis: x\nSpeed: base 40 s full pass (measured); lever: parallel jobs"  # TK-1098: a run brief carries a measured base
 
     def test_effort_code_high_run_xhigh(self):
         self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort=None), [])  # В-315: xhigh by default, high only without computing code
@@ -1241,7 +1266,30 @@ class ChildReports(unittest.TestCase):
 
     def record(self, missing=(), axes=True):
         ax = "\n- False positive: last quarter 62 %, best month 31 %, top-10 trades 18 %\n- False negative: n/a — code review, no variants" if axes else ""
-        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing) + ax
+        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing) + ax + "\n- Drop basis: n/a — a code review, nothing drops a trade"  # В-350: a critic record always carries it
+
+    def test_critic_record_needs_the_drop_basis_line(self):  # В-350, alpha only: a number or «n/a — reason» in the report or the record it names; a verifier needs none
+        rec = os.path.join(tempfile.mkdtemp(), "tk2-critic.md")
+        ax = "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES) + "\n- False positive: n/a — x\n- False negative: n/a — x"
+        for agent in ("critic", "turbo-critic"):
+            for body, bad in ((ax, True), (ax + "\nDrop basis: 3 conditions, 2 checked as detectors, 1 only label", False),
+                              (ax + "\nDrop basis: n/a — a code review, nothing drops a trade", False), (ax + "\n**Drop basis:** 0 conditions", False),
+                              (ax + "\nDrop basis: none", True), (ax + "\nDrop basis: n/a", True), (ax + "\nDrop basis: see В-350", True),
+                              (ax + "\nDrop basis: N conditions, M checked as detectors, K only label", True),
+                              (ax + "\nthe Drop basis is later", True)):
+                with open(rec, "w", encoding="utf-8") as f:
+                    f.write(body)
+                r = self.stop(agent, f"PASS · {rec}")
+                if bad:
+                    self.assertIn("Drop basis", r["reason"], (agent, body))
+                    self.assertEqual(len(r["reason"].splitlines()), 1)
+                else:
+                    self.assertIsNone(r, (agent, body))
+            self.assertIsNone(self.stop(agent, ax.replace("PASS\n", "PASS\nDrop basis: 1 conditions, 1 checked as detectors, 0 only label\n")))  # the report itself may carry it
+        with open(rec, "w", encoding="utf-8") as f:
+            f.write(ax)
+        self.assertIsNone(self.stop("verifier", f"LAND x\nReason: r\n{ax}"))  # a verifier has no such line
+        self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))
 
     def test_critic_axes_lines(self):  # В-309: both lines, with a number or n/a — reason; verifier / executor need none
         rec = os.path.join(tempfile.mkdtemp(), "tk2-critic.md")
@@ -1273,7 +1321,7 @@ class ChildReports(unittest.TestCase):
             r = self.stop(agent, "PASS · record x.md")
             self.assertEqual(r["decision"], "block", agent)
             self.assertIn("Scope vs owner words", r["reason"])
-            self.assertEqual(len(r["reason"].splitlines()), 1)
+            self.assertEqual(len(r["reason"].splitlines()), 1 if agent == "verifier" else 2)  # a critic also lacks «Drop basis:» (В-350, alpha's own hit: a second line)
         self.assertEqual(tuple(H.RECORD_LINES), ("Scope vs owner words", "Speed first"))
         rec = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
         with open(rec, "w", encoding="utf-8") as f:
@@ -1801,7 +1849,7 @@ class DelegateChild(unittest.TestCase):
     T3 = "mcp__t3-code__"
     HEAD = '[T3 Code: the agent in T3 thread "abc" sent this message, not the user.]\n\nAct as the implementation sub-agent for this task.\n\n'
     ITEMS = "Owner words: «x»\n1. add the flag\n2. test it\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file"
-    RUN = ("Type: run\nThesis: what we see → what we do → why money comes\nOwner words: «прогони»\nSplit: none — 1 part, one run\n"
+    RUN = ("Type: run\nDrops: none\nThesis: what we see → what we do → why money comes\nOwner words: «прогони»\nSplit: none — 1 part, one run\n"
            "Speed: base 40 s full pass (measured); lever: parallel jobs")
 
     def setUp(self):
@@ -1838,6 +1886,7 @@ class DelegateChild(unittest.TestCase):
         self.assertEqual(self.ids({"task": "Child: executor\n" + self.RUN, "role": "implementation", "isolation": "worktree"}), ["spawn-effort"])  # no effort value: no frontmatter fallback
         self.assertEqual(gate("Child: executor\n" + self.RUN), [])
         self.assertEqual(gate("Child: executor\n" + self.RUN.replace("Thesis: what we see → what we do → why money comes\n", "")), ["spawn-thesis"])  # alpha's run brief rule reads the Child role
+        self.assertEqual(gate("Child: executor\n" + self.RUN.replace("Drops: none\n", "")), ["spawn-drops"])  # В-350: the same rule through delegate_task
         self.assertEqual(gate("Child: executor\n" + self.RUN, target={"options": {"effort": "high"}}), ["spawn-effort"])
         self.assertEqual(gate("Child: executor\n" + self.RUN, isolation="shared"), ["spawn-isolation"])
         self.assertEqual(gate(self.RUN), ["spawn-child"])

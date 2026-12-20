@@ -31,6 +31,9 @@ Fee: Bybit VIP 3 (maker 1,4 / taker 3,5 bps per leg by order type); delay 4 ms (
 ## 8. Trial budget
 The maximum of variants: <N>. The counter is kept in the journal; everything that was looked at is counted.
 
+## 8.1 Drop basis
+Every filter, gate, admission bar, label or measure that removes a trade, a position, a coin or a grid cell (В-350, `kb/decision/В-350.md`), one row each: condition · whose notion (his quote verbatim, or «ours») · the formula, units in words · how it was checked as a detector of that notion (the episodes he named, flagged / not flagged counts) or «not checked» · how many trades / cells it removes. A condition that is «ours» or «not checked» only LABELS: its trades stay in the result, shown with and without it; it never rejects, fixes a lever «off» or decides «0 carried». Nothing drops anything → the heading `## Drop basis: none`. `chron.py psec add --prereg`, `psec lock` and `psec flag --prereg 1` are refused for a protocol without this section; the brief of the run says `Drops: <path / § of this table>` or `Drops: none`.
+
 ## 9. What the bar can see
 Day noise σ (the observation is a day, not a trade), the minimal distinguishable effect ≈ 2.8·σ/√n per year and per month, a dumb rule beside it. If the plausible effect is smaller, write before the run: «expected unclear».
 

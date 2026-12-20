@@ -170,6 +170,22 @@ class ChildChecks(unittest.TestCase):
         self.assertIn("Нет осей критика", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2 + "\nFalse positive: 5 %"))["reason"])
         self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))  # an executor has no record
 
+    def test_a_project_check_of_the_final_report_blocks_through_child_ext(self):  # CHILD_EXT: the project's own content rule on a child's final report; the portable record lines carry no project rule
+        seen = []
+        def ext(d, text):
+            seen.append((d.get("agent_type"), text))
+            return [("project-rule", "no banana")] if "banana" in text else []
+        H.CHILD_EXT.append(ext)
+        try:
+            self.assertIn("no banana", self.stop("critic", "PASS banana\nrecord " + self.record(RECORD2 + AXES))["reason"])
+            self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD2 + AXES)))  # a critic record needs no other line than the portable ones
+            self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2 + AXES)))
+            n = len(seen)
+            H.child_checks({"agent_type": "executor"}, "banana", final=False)  # an interim turn runs no project check
+            self.assertEqual(len(seen), n)
+        finally:
+            H.CHILD_EXT.remove(ext)
+
     def test_record_missing_one_line_is_named(self):
         r = self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD2.replace("Speed first", "Speed")))
         self.assertIn("Speed first", r["reason"])
