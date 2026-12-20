@@ -8,7 +8,7 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::retune::{driver, generate, GenArgs};
+use alpha::wickentry::retune::{driver, generate, natr, GenArgs};
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -102,6 +102,50 @@ enum RetuneCmd {
         /// also write `positions.tsv`: one row per closed position of every (cell, phase) with the coin's NATR (3 h and 24 h, % of the price) and hour rank at its first fill (TK-1125 volatility cut-off study)
         #[arg(long)]
         dump_pos: bool,
+    },
+    /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
+    NatrCells {
+        #[arg(long)]
+        label_cells: PathBuf,
+        /// edges dropped by the ruler guard, e.g. `0.18,0.35,0.71` (default none)
+        #[arg(long, default_value = "")]
+        drop_edges: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125 NATR cut-off, step 0 (iii): the ruler guard, counts only (the odd against the even minutes of the 180 candles at every position's decision minute)
+    NatrGuard {
+        #[arg(long, default_value = alpha::wickfit::M42_ROOT)]
+        m42: PathBuf,
+        #[arg(long)]
+        day1: String,
+        #[arg(long)]
+        positions: PathBuf,
+        #[arg(long)]
+        cell: u32,
+    },
+    /// TK-1125 NATR cut-off: bins, the 44 forms, Z / Z', the seeded re-deal, leave one month out and the labels, from the `positions.tsv` of the no-cut cells and the book of the form cells
+    NatrScan {
+        #[arg(long)]
+        label_dir: PathBuf,
+        #[arg(long)]
+        forms_book: Option<PathBuf>,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        centres: String,
+        #[arg(long)]
+        class: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1000)]
+        redeals: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value = "")]
+        drop_edges: String,
+        /// the re-deal bar, out of 1 000 (950)
+        #[arg(long, default_value_t = 950)]
+        bar: usize,
     },
 }
 
@@ -250,6 +294,45 @@ fn main() -> Result<()> {
                 only,
                 pilot,
                 dump_pos,
+            }),
+            RetuneCmd::NatrCells {
+                label_cells,
+                drop_edges,
+                out,
+            } => natr::cmd_cells(&label_cells, &drop_edges, &out),
+            RetuneCmd::NatrGuard {
+                m42,
+                day1,
+                positions,
+                cell,
+            } => {
+                let g = natr::cmd_guard(&m42, &day1, &positions, cell)?;
+                println!(
+                    "guard cell {cell}: positions read {}, without 180 finite candles {}, relative odd-even difference: rms {:.4}, median |.| {:.4} (the ladder step is 0.41)",
+                    g.n, g.missing, g.rms_rel, g.median_abs_rel
+                );
+                Ok(())
+            }
+            RetuneCmd::NatrScan {
+                label_dir,
+                forms_book,
+                centres,
+                class,
+                out,
+                redeals,
+                seed,
+                drop_edges,
+                bar,
+            } => natr::cmd_scan(&natr::ScanArgs {
+                label_dir,
+                forms_book,
+                centres,
+                class,
+                out,
+                redeals,
+                seed,
+                drop_edges,
+                bar,
             }),
         },
         Cmd::Run {

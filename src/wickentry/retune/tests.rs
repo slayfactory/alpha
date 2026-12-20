@@ -672,13 +672,16 @@ fn the_natr_bounds_arm_only_seconds_inside_the_band() {
     let nmin = usize::try_from((T0 + 12 * 3_600_000 - T0_MS) / 60_000).unwrap();
     let mid = usize::try_from(((WIN2.0 + WIN2.1) / 2 - T0_MS) / 60_000).unwrap();
     let flat = |v: f32| vec![v; nmin];
-    // a flat 1 % NATR: a band that holds it changes nothing, bit for bit
-    let (st0, plain, _, _, fa0) = run_with_natr(BASE, flat(0.01), flat(0.02));
+    // a flat 1.5625 % NATR (2^-6: exact in f32, so that the strict bounds are tested on a tie): a band that holds it changes nothing, bit for bit
+    let (st0, plain, _, _, fa0) = run_with_natr(BASE, flat(0.015625), flat(0.03125));
     assert_eq!(st0, 0);
     assert!(fa0 >= 0, "an armed window reports its first armed second");
     assert!(plain.len() > 5, "{} fills", plain.len());
-    let (st1, inside, _, _, fa1) =
-        run_with_natr(&format!("{BASE};nlo=0.5;nhi=2"), flat(0.01), flat(0.02));
+    let (st1, inside, _, _, fa1) = run_with_natr(
+        &format!("{BASE};nlo=0.5;nhi=2"),
+        flat(0.015625),
+        flat(0.03125),
+    );
     assert_eq!((st1, fa1), (0, fa0));
     assert_eq!(
         inside
@@ -691,29 +694,42 @@ fn the_natr_bounds_arm_only_seconds_inside_the_band() {
             .collect::<Vec<_>>()
     );
     // the bounds are strict, a band that misses the value arms nothing (status 5), also an unknown NATR
-    for b in ["nlo=1", "nlo=1.5", "nhi=1", "nhi=0.5", "nlo=2;nhi=3"] {
-        let (st, out, _, _, fa) = run_with_natr(&format!("{BASE};{b}"), flat(0.01), flat(0.02));
+    for b in [
+        "nlo=1.5625",
+        "nlo=2",
+        "nhi=1.5625",
+        "nhi=0.5",
+        "nlo=2;nhi=3",
+    ] {
+        let (st, out, _, _, fa) =
+            run_with_natr(&format!("{BASE};{b}"), flat(0.015625), flat(0.03125));
         assert_eq!((st, out.len(), fa), (5, 0, -1), "{b}");
     }
-    let (stn, outn, _, _, _) = run_with_natr(&format!("{BASE};nlo=0.5"), Vec::new(), flat(0.02));
+    let (stn, outn, _, _, _) = run_with_natr(&format!("{BASE};nlo=0.5"), Vec::new(), flat(0.03125));
     assert_eq!((stn, outn.len()), (5, 0), "an unknown NATR is never inside");
-    // the 24-h series is read by nsrc=24 only: 2 % there
+    // the 24-h series is read by nsrc=24 only: 3.125 % there
     let (st24, out24, _, _, _) = run_with_natr(
-        &format!("{BASE};nsrc=24;nlo=1.5;nhi=2.5"),
-        flat(0.01),
-        flat(0.02),
+        &format!("{BASE};nsrc=24;nlo=2.5;nhi=4"),
+        flat(0.015625),
+        flat(0.03125),
     );
     assert_eq!(st24, 0);
     assert!(!out24.is_empty());
-    let (st3, out3, _, _, _) =
-        run_with_natr(&format!("{BASE};nlo=1.5;nhi=2.5"), flat(0.01), flat(0.02));
+    let (st3, out3, _, _, _) = run_with_natr(
+        &format!("{BASE};nlo=2.5;nhi=4"),
+        flat(0.015625),
+        flat(0.03125),
+    );
     assert_eq!((st3, out3.len()), (5, 0));
     // a step: 3 % before the middle of the window, 1 % after; the band 0.5 - 2 keeps only fills of the second half, and their volatility is in the position records
     let step: Vec<f32> = (0..nmin)
-        .map(|m| if m < mid { 0.03 } else { 0.01 })
+        .map(|m| if m < mid { 0.046875 } else { 0.015625 })
         .collect();
-    let (sts, outs, w0, nat, fas) =
-        run_with_natr(&format!("{BASE};nlo=0.5;nhi=2"), step.clone(), flat(0.02));
+    let (sts, outs, w0, nat, fas) = run_with_natr(
+        &format!("{BASE};nlo=0.5;nhi=2"),
+        step.clone(),
+        flat(0.03125),
+    );
     assert_eq!(sts, 0);
     assert!(!outs.is_empty());
     assert!(
@@ -731,7 +747,7 @@ fn the_natr_bounds_arm_only_seconds_inside_the_band() {
     assert!(!nat.is_empty());
     for n in &nat {
         assert!(
-            (n.n3 - 1.0).abs() < 1e-5 && (n.n24 - 2.0).abs() < 1e-5,
+            (n.n3 - 1.5625).abs() < 1e-5 && (n.n24 - 3.125).abs() < 1e-5,
             "{} {}",
             n.n3,
             n.n24

@@ -10,9 +10,12 @@
 pub mod axes;
 pub mod book;
 pub mod driver;
+pub mod natr;
 pub mod sobol;
 pub mod stages;
 
+#[cfg(test)]
+mod natr_tests;
 #[cfg(test)]
 mod tests;
 

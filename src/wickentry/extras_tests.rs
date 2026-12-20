@@ -205,20 +205,20 @@ fn range_gate_zero_arms_every_selector_second_with_a_known_sigma() {
 #[test]
 fn natr_band_mask_is_strict_and_reads_the_minute_of_the_second() {
     use super::run::T0_MS;
-    // minutes 0.. of T0_MS: 0.4 %, 0.5 %, 1 %, 2 %, NaN
-    let natr = [0.004f32, 0.005, 0.01, 0.02, f32::NAN];
+    // minutes 0.. of T0_MS: 0.390625 %, 0.78125 %, 1.5625 %, 3.125 %, NaN (powers of two: exact in f32, so that the strict bounds are tested on a tie)
+    let natr = [0.00390625f32, 0.0078125, 0.015625, 0.03125, f32::NAN];
     // a grid that starts at the minute 1 (T0_MS + 60 s), 1 s steps: seconds 0 - 59 are minute 1, 60 - 119 minute 2, ...
     let w0 = T0_MS + 60_000;
     let at = |nlo: f64, nhi: f64| natr_band_mask(&natr, w0, 0, 300, 300, nlo, nhi);
     let first_true = |m: &[bool]| (m.iter().position(|&b| b), m.iter().filter(|&&b| b).count());
     // no bound: every second whose NATR is known (minutes 1 - 3 = 180 seconds)
     assert_eq!(first_true(&at(0.0, 0.0)), (Some(0), 180));
-    // > 0.5 %: 0.5 itself is out (strict), minute 1 is out, minutes 2 and 3 are in
-    assert_eq!(first_true(&at(0.5, 0.0)), (Some(60), 120));
-    // < 1 %: only minute 1 (0.5 %)
-    assert_eq!(first_true(&at(0.0, 1.0)), (Some(0), 60));
-    // 0.5 < NATR < 2: minute 2 only
-    assert_eq!(first_true(&at(0.5, 2.0)), (Some(60), 60));
+    // > 0.78125 %: minute 1 (equal) is out (strict), minutes 2 and 3 are in
+    assert_eq!(first_true(&at(0.78125, 0.0)), (Some(60), 120));
+    // < 1.5625 %: only minute 1 (0.78125 %); minute 2 (equal) is out
+    assert_eq!(first_true(&at(0.0, 1.5625)), (Some(0), 60));
+    // 0.78125 < NATR < 3.125: minute 2 only
+    assert_eq!(first_true(&at(0.78125, 3.125)), (Some(60), 60));
     // outside the asked range of seconds nothing is armed
     let m = natr_band_mask(&natr, w0, 30, 90, 300, 0.0, 0.0);
     assert_eq!(first_true(&m), (Some(30), 60));
