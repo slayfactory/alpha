@@ -1,0 +1,6 @@
+class i (the stored rules' windows) against the stored books /data/tk1125/retune/ctrl/book.tsv:0,1, /data/tk1125/retune/s2/book.tsv:3916,3917,3941:
+rows compared (cell × phase × block): 60; rows of class i without a stored row: 0
+values compared (the 54 columns of schema v2 per row; net_bps_fill with the book-schema's 1e-12 relative tolerance, every other value as text): 3240
+of them net_bps_fill (a derived float): 60, equal as text 30, the rest differ by at most 6.2e-16 relative
+differences: 0
+values per stored file: {'/data/tk1125/retune/ctrl/book.tsv': 1296, '/data/tk1125/retune/s2/book.tsv': 1944}
