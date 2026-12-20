@@ -16,6 +16,7 @@ fn lot(coin: u16, pos: u32, s_in: i64, adv: &[f64], net: f64) -> MarkRun {
     MarkRun {
         coin,
         pos,
+        blk: 0,
         sd: 1.0,
         s_in,
         s_out: s_in + i64::try_from(adv.len()).unwrap(),
@@ -136,6 +137,41 @@ fn a_cross_breach_labels_every_position_open_at_that_second() {
     assert_eq!(quiet.blocks[0].cross[0].breach_s, 0);
     assert_eq!(quiet.blocks[0].cross[0].first_unix_s, -1);
     assert!(quiet.blocks[0].cross[0].worst_equity.is_nan());
+}
+
+/// F1 (TK-1125): `pos` restarts at 1 in every coin job and there is one job per calendar block, so one coin can carry position 1 in block 0 and position 1 in block 1; they are two positions, each closed in its own block,
+/// never one position from the first entry to the last exit (the merged key `(coin, pos)` gave one position of two months and the isolated lines were read over both).
+#[test]
+fn the_same_pos_id_of_one_coin_in_two_blocks_is_two_positions() {
+    let mut a = lot(5, 1, 10, &[0.0, 0.30, 0.0], 2.0); // block 0: 30 % adverse, 5x (19 %) crossed, 3x (32.3 %) not
+    a.blk = 0;
+    let mut b = lot(5, 1, 60, &[0.0, 0.10, 0.0], -1.0); // block 1: 10 %, only 10x (9 %) crossed
+    b.blk = 1;
+    let o = run(&[a, b], 100, &[(0, 50), (50, 100)], 10_000.0);
+    assert_eq!(o.pos.len(), 2);
+    assert_eq!((o.pos[0].block, o.pos[0].lots), (0, 1));
+    assert_eq!((o.pos[1].block, o.pos[1].lots), (1, 1));
+    // no position spans the block boundary
+    let blk_of_ms = |ms: i64| usize::from(ms / 1000 >= 1_050); // series origin 1 000 s, the boundary at second 50
+    assert!(o
+        .pos
+        .iter()
+        .all(|p| blk_of_ms(p.t_open_ms) == p.block && blk_of_ms(p.t_close_ms) == p.block));
+    assert!(near(o.pos[0].net_usd, 2.0) && near(o.pos[1].net_usd, -1.0));
+    assert!(near(o.pos[0].worst_move, 0.30) && near(o.pos[1].worst_move, 0.10));
+    assert_eq!((o.blocks[0].n_pos, o.blocks[1].n_pos), (1, 1));
+    // 5x: only block 0's position; 10x: both, each booked in its own block
+    assert_eq!((o.blocks[0].iso[2].n, o.blocks[1].iso[2].n), (1, 0));
+    assert_eq!((o.blocks[0].iso[3].n, o.blocks[1].iso[3].n), (1, 1));
+    // the merged key would have been one position of two lots in block 1 with a 30 % move
+    let mut m = lot(5, 1, 10, &[0.0, 0.30, 0.0], 2.0);
+    m.blk = 1;
+    let mut n = lot(5, 1, 60, &[0.0, 0.10, 0.0], -1.0);
+    n.blk = 1;
+    assert_eq!(
+        run(&[m, n], 100, &[(0, 50), (50, 100)], 10_000.0).pos.len(),
+        1
+    );
 }
 
 #[test]
