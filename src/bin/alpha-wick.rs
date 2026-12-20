@@ -977,7 +977,7 @@ fn main() -> Result<()> {
             out,
         } => {
             anyhow::ensure!(
-                depths.windows(2).all(|w| w[0] < w[1]),
+                depths.iter().zip(depths.iter().skip(1)).all(|(a, b)| a < b),
                 "--depths must be ascending"
             );
             let mut v = Vec::new();
