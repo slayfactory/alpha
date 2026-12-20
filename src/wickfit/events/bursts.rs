@@ -327,7 +327,7 @@ fn one_burst(tape: &mut CoinTape<'_>, b: &Burst) -> Attr {
     o.sigma = s0;
     let sd = f64_from_i64(b.side);
     let d = sd * (c0 - pe);
-    if !(d > 0.0 && !s0.is_nan()) {
+    if d.is_nan() || d <= 0.0 || s0.is_nan() {
         return o;
     }
     o.depth_pct = d / c0 * 100.0;
