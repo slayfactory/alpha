@@ -421,6 +421,110 @@ fn add_one(src: &Path, store: &Path, name: &str) -> Result<AddStat> {
     Ok(st)
 }
 
+/// What `add_funding` did for one coin.
+#[derive(Debug, Default, Clone)]
+pub struct FundStat {
+    pub name: String,
+    /// The coin has no `.m42` in the store: nothing written.
+    pub no_store: bool,
+    pub appended: usize,
+    /// Rows of the csv at or before the store's last row that the store already holds (and that are equal).
+    pub same: usize,
+    /// Rows of the csv before the store's last row that the store does not hold (not inserted: the old block stays byte-identical).
+    pub inside_missing: usize,
+}
+
+/// Funding rows of an endpoint-format csv (`funding_time,funding_rate,mark_price,rate_type`, ms / 8-digit decimals) → `(abs_min, rate_e8, mark_e8)`,
+/// ascending, one row per minute (the first of equal minutes wins); header and blank lines skipped, no grid filter.
+fn parse_funding_abs(buf: &[u8]) -> Result<Vec<(i64, i64, i64)>> {
+    use super::data::parse_dec;
+    let mut v: Vec<(i64, i64, i64)> = Vec::new();
+    for line in buf.split(|&c| c == b'\n') {
+        let line = line.strip_suffix(b"\r").unwrap_or(line);
+        if line.first().is_none_or(|c| !c.is_ascii_digit()) {
+            continue;
+        }
+        let mut f = line.split(|&c| c == b',');
+        let (Some(t), Some(r), Some(m)) = (f.next(), f.next(), f.next()) else {
+            bail!("funding: too few fields");
+        };
+        v.push((
+            parse_dec(t, 0).context("funding_time")? / MIN_MS,
+            parse_dec(r, 8).context("funding_rate")?,
+            parse_dec(m, 8).context("mark_price")?,
+        ));
+    }
+    v.sort_by_key(|x| x.0);
+    v.dedup_by_key(|x| x.0);
+    Ok(v)
+}
+
+/// TK-1125: extend the funding block of `<store>/<SYM>.m42` with the rows of `<funding>/<SYM>.csv` that come after the store's last row. A row of the csv at or before
+/// the store's last row must equal the store's row (else stop: the source and the store disagree); one the store does not hold is counted, not inserted. The day chunks
+/// and the old funding rows are copied as they are; the file is rewritten (tmp + rename) only when a row was appended. A coin without an `.m42` is skipped.
+pub fn add_funding(funding: &Path, store: &Path, threads: usize) -> Result<Vec<FundStat>> {
+    let mut names: Vec<String> = fs::read_dir(funding)?
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            e.file_name()
+                .to_str()
+                .and_then(|n| n.strip_suffix(".csv"))
+                .map(str::to_string)
+        })
+        .collect();
+    names.sort();
+    let res = super::par_map(&names, threads, |n| fund_one(funding, store, n));
+    res.into_iter().collect()
+}
+
+fn fund_one(funding: &Path, store: &Path, name: &str) -> Result<FundStat> {
+    let mut st = FundStat {
+        name: name.to_string(),
+        ..Default::default()
+    };
+    let p = store.join(format!("{name}.m42"));
+    if !p.exists() {
+        st.no_store = true;
+        return Ok(st);
+    }
+    let csv = parse_funding_abs(&fs::read(funding.join(format!("{name}.csv")))?)
+        .with_context(|| format!("{name}.csv"))?;
+    let (days, mut fund) = read_store(&p)?;
+    let last = fund.last().map_or(i64::MIN, |f| f.0);
+    let mut new = Vec::new();
+    for row in csv {
+        if row.0 > last {
+            new.push(row);
+            continue;
+        }
+        match fund.binary_search_by_key(&row.0, |f| f.0) {
+            Ok(i) => {
+                let have = fund.get(i).context("funding row index")?;
+                ensure!(
+                    *have == row,
+                    "{name} funding at minute {}: the store has ({}, {}), the csv ({}, {})",
+                    row.0,
+                    have.1,
+                    have.2,
+                    row.1,
+                    row.2
+                );
+                st.same += 1;
+            }
+            Err(_) => st.inside_missing += 1,
+        }
+    }
+    st.appended = new.len();
+    if new.is_empty() {
+        return Ok(st);
+    }
+    fund.extend(new);
+    let tmp = store.join(format!(".{name}.m42.tmp"));
+    fs::write(&tmp, store_bytes(&days, &fund))?;
+    fs::rename(&tmp, &p)?;
+    Ok(st)
+}
+
 /// `bars-ref`: a window cache of references for the grid `P42_T0` + 80 days: every `.m42` of `store` with a day inside [T0, end) (or the `only` coins)
 /// → `<out>/<SYM>.b42`; bars cut at `end_day` (exclusive), funding — all store rows of the grid.
 pub fn write_refs(
