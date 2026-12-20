@@ -13,19 +13,27 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
 
-/// One cell of the grid (a row of `cells.tsv`).
+/// One cell of the grid (a row of `cells.tsv`, `book-schema.md`).
 #[derive(Clone, Debug, Default)]
 pub struct CellDef {
     pub id: String,
+    /// `s1` | `s1b` | `s2` | `ring` | `s3` | `ctrl`, from the driver's `group` (`s1`, `prof:<centre>`, `s2:<region>`, `ring:<candidate>`, `s3:…`, `ctrl`)
     pub stage: String,
+    /// the base KIND, `R2` | `R3` (the prefix of the driver's base string)
     pub base: String,
+    /// the driver's full base string (`r3:0.33:2:1:0;np=1`)
+    pub base_full: String,
+    /// the driver's `canon` (equal = the same trial)
+    pub canon: String,
+    /// the entry-point index (`ep`) of a stage-1 cell, empty outside the crossed design
     pub entry: String,
     pub region: String,
     pub parent: String,
     pub paxis: String,
     pub ctrl: String,
+    /// the hash of the cell's fill set, put in by the report from the book's `fp_in`
     pub fillset: String,
-    /// level per axis in `Cells::axes` order; -1 = the axis is inert for this cell
+    /// level per axis in `Cells::axes` order; -1 = the axis is inert (or off the grid) for this cell; a stage-2 cell holds the FINE coordinate (the rank of its value inside the region)
     pub ax: Vec<i32>,
 }
 
@@ -33,6 +41,8 @@ pub struct CellDef {
 pub struct Cells {
     pub axes: Vec<String>,
     pub defs: Vec<CellDef>,
+    /// what the reader could not resolve (a profile whose centre is not in the file, …); printed on top of the report
+    pub notes: Vec<String>,
 }
 
 fn split_tsv(text: &str) -> Vec<Vec<&str>> {
@@ -46,26 +56,57 @@ fn col_of(head: &[&str], name: &str) -> Option<usize> {
     head.iter().position(|h| *h == name)
 }
 
-/// `cells.tsv`: `cell stage base [entry region parent paxis ctrl fillset] ax_<NAME>...`; a base kind axis `B0` is appended when there is no `ax_B0` column (R2 = 0, R3 = 1), and the axes
-/// named in `r3_inert` get level -1 on an R3 cell (the coordinate is ignored on R3, SPEC § 2).
-pub fn read_cells(path: &Path, r3_inert: &[String]) -> Result<Cells> {
+/// `group` → (stage, tail).
+fn split_group(g: &str, ctx: &dyn Fn() -> String) -> Result<(String, String)> {
+    let (k, t) = g.split_once(':').unwrap_or((g, ""));
+    let stage = match k {
+        "s1" | "ctrl" | "s2" | "s3" | "ring" => k,
+        "prof" => "s1b",
+        _ => bail!(
+            "{}: group {g:?} (s1, ctrl, prof:<centre>, s2:<region>, ring:<candidate>, s3:…)",
+            ctx()
+        ),
+    };
+    Ok((stage.to_string(), t.to_string()))
+}
+
+/// The base KIND of the driver's base string (`r3:…` / `r2:…`; a plain `R2` / `R3` is read too).
+fn base_kind(b: &str) -> Option<&'static str> {
+    let k = b
+        .split([':', ';'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match k.as_str() {
+        "r3" => Some("R3"),
+        "r2" => Some("R2"),
+        _ => None,
+    }
+}
+
+/// `cells.tsv` of the driver: `cell group base [canon ep fpt name|ctrl]` + `L_<axis>` (level index, -1 inert, -2 off the grid) + `V_<axis>` (the level's value). `prefix` goes before every cell id
+/// (and before the `parent` of a profile / ring cell that is in the same file). The base kind axis `B0` is set from the base string (R3 = 0, R2 = 1: the levels `r3,r2` of `axes.tsv`) and added when the file
+/// has no `L_B0`; the axes named in `r3_inert` get -1 on an R3 cell. Stage-2 cells hold the fine coordinate of every axis that varies inside their region, as the dense rank of `V_<axis>`.
+pub fn read_cells(path: &Path, r3_inert: &[String], prefix: &str) -> Result<Cells> {
     let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let rows = split_tsv(&text);
     let (head, body) = rows
         .split_first()
         .ok_or_else(|| anyhow!("{} is empty", path.display()))?;
-    let c_id = col_of(head, "cell").ok_or_else(|| anyhow!("{}: no column cell", path.display()))?;
-    let c_stage =
-        col_of(head, "stage").ok_or_else(|| anyhow!("{}: no column stage", path.display()))?;
-    let c_base =
-        col_of(head, "base").ok_or_else(|| anyhow!("{}: no column base", path.display()))?;
-    let opt = ["entry", "region", "parent", "paxis", "ctrl", "fillset"].map(|n| col_of(head, n));
-    let ax_cols: Vec<(usize, String)> = head
+    let need =
+        |n: &str| col_of(head, n).ok_or_else(|| anyhow!("{}: no column {n}", path.display()));
+    let (c_id, c_group, c_base) = (need("cell")?, need("group")?, need("base")?);
+    let (c_canon, c_ep) = (col_of(head, "canon"), col_of(head, "ep"));
+    let c_name = col_of(head, "name").or_else(|| col_of(head, "ctrl"));
+    let l_cols: Vec<(usize, String, Option<usize>)> = head
         .iter()
         .enumerate()
-        .filter_map(|(i, h)| h.strip_prefix("ax_").map(|n| (i, n.to_string())))
+        .filter_map(|(i, h)| {
+            h.strip_prefix("L_")
+                .map(|n| (i, n.to_string(), col_of(head, &format!("V_{n}"))))
+        })
         .collect();
-    let mut axes: Vec<String> = ax_cols.iter().map(|c| c.1.clone()).collect();
+    let mut axes: Vec<String> = l_cols.iter().map(|c| c.1.clone()).collect();
     let has_b0 = axes.iter().any(|a| a == "B0");
     if !has_b0 {
         axes.push("B0".to_string());
@@ -77,54 +118,99 @@ pub fn read_cells(path: &Path, r3_inert: &[String]) -> Result<Cells> {
         .filter(|(_, a)| r3_inert.contains(a))
         .map(|(i, _)| i)
         .collect();
-    let mut defs = Vec::with_capacity(body.len());
-    for r in body {
-        let g = |i: Option<usize>| i.and_then(|k| r.get(k)).copied().unwrap_or("").to_string();
+    let mut defs: Vec<CellDef> = Vec::with_capacity(body.len());
+    // stage-2 values of the axes by region, to rank
+    let mut vals: BTreeMap<(String, usize), Vec<(usize, f64)>> = BTreeMap::new();
+    for (n, r) in body.iter().enumerate() {
+        let g = |i: Option<usize>| i.and_then(|k| r.get(k)).copied().unwrap_or("");
+        let ctx = || format!("{} row {}", path.display(), n + 2);
+        let id = g(Some(c_id));
+        if id.is_empty() {
+            bail!("{}: a row has no cell id", ctx());
+        }
+        let (stage, tail) = split_group(g(Some(c_group)), &ctx)?;
+        let base_full = g(Some(c_base)).to_string();
+        let kind = base_kind(&base_full)
+            .ok_or_else(|| anyhow!("{}: base {base_full:?} is neither r3:… nor r2:…", ctx()))?;
+        let ep = parse_num(g(c_ep)).unwrap_or(f64::NAN);
         let mut d = CellDef {
-            id: g(Some(c_id)),
-            stage: g(Some(c_stage)),
-            base: g(Some(c_base)),
-            entry: g(opt[0]),
-            region: g(opt[1]),
-            parent: g(opt[2]),
-            paxis: g(opt[3]),
-            ctrl: g(opt[4]),
-            fillset: g(opt[5]),
+            id: format!("{prefix}{id}"),
+            stage: stage.clone(),
+            base: kind.to_string(),
+            base_full,
+            canon: g(c_canon).to_string(),
+            entry: if ep >= 0.0 {
+                format!("{ep:.0}")
+            } else {
+                String::new()
+            },
+            ctrl: if stage == "ctrl" {
+                g(c_name).to_string()
+            } else {
+                String::new()
+            },
             ax: vec![-1; axes.len()],
+            ..CellDef::default()
         };
-        for (k, (i, _)) in ax_cols.iter().enumerate() {
-            let s = r.get(*i).copied().unwrap_or("");
+        match stage.as_str() {
+            "s2" | "s3" => d.region = tail,
+            "s1b" | "ring" => d.parent = format!("{prefix}{tail}"),
+            _ => {}
+        }
+        if stage == "ctrl" && d.ctrl.is_empty() {
+            d.ctrl = format!("ctrl-{id}");
+        }
+        for (k, (i, _, vcol)) in l_cols.iter().enumerate() {
+            let s = g(Some(*i));
             let v = if s.is_empty() || s == "-" {
                 -1
             } else {
-                s.parse::<i32>().with_context(|| {
-                    format!("{}: cell {} axis level {s:?}", path.display(), d.id)
-                })?
+                s.parse::<i32>()
+                    .with_context(|| format!("{}: axis level {s:?}", ctx()))?
+                    .max(-1)
             };
-            let slot = ax_cols
-                .get(k)
-                .and_then(|c| axes.iter().position(|a| *a == c.1))
-                .and_then(|p| d.ax.get_mut(p));
-            if let Some(slot) = slot {
+            if let Some(slot) = d.ax.get_mut(k) {
                 *slot = v;
             }
-        }
-        if !has_b0 {
-            if let Some(slot) = d.ax.get_mut(b0_ix) {
-                *slot = i32::from(d.base == "R3");
+            if stage == "s2" {
+                if let Ok(x) = parse_num(g(*vcol)) {
+                    if !x.is_nan() {
+                        vals.entry((d.region.clone(), k))
+                            .or_default()
+                            .push((defs.len(), x));
+                    }
+                }
             }
         }
-        if d.base == "R3" {
+        if let Some(slot) = d.ax.get_mut(b0_ix) {
+            *slot = i32::from(kind == "R2");
+        }
+        if kind == "R3" {
             for &i in &inert {
                 if let Some(slot) = d.ax.get_mut(i) {
                     *slot = -1;
                 }
             }
         }
-        if d.id.is_empty() {
-            bail!("{}: a row has no cell id", path.display());
-        }
         defs.push(d);
+    }
+    // the fine coordinate of a stage-2 cell: the dense rank of its value among the distinct values of its region (an axis that does not vary in the region keeps its level)
+    for ((_, k), v) in &vals {
+        let mut distinct: Vec<f64> = v.iter().map(|x| x.1).collect();
+        distinct.sort_by(f64::total_cmp);
+        distinct.dedup_by(|a, b| a.total_cmp(b).is_eq());
+        if distinct.len() < 2 {
+            continue;
+        }
+        for (di, x) in v {
+            let rank = distinct
+                .iter()
+                .position(|y| y.total_cmp(x).is_eq())
+                .unwrap_or(0);
+            if let Some(slot) = defs.get_mut(*di).and_then(|d| d.ax.get_mut(*k)) {
+                *slot = i32::try_from(rank).unwrap_or(i32::MAX);
+            }
+        }
     }
     let mut seen: HashMap<&str, ()> = HashMap::new();
     for d in &defs {
@@ -132,7 +218,118 @@ pub fn read_cells(path: &Path, r3_inert: &[String]) -> Result<Cells> {
             bail!("{}: cell {} twice", path.display(), d.id);
         }
     }
-    Ok(Cells { axes, defs })
+    Ok(Cells {
+        axes,
+        defs,
+        notes: Vec::new(),
+    })
+}
+
+/// The axis a profile cell varies = the one axis on which it differs from its centre (`prof:<centre>`); a centre that is not in the file leaves `paxis` empty and a note.
+pub fn resolve_profiles(cells: &mut Cells) {
+    let index: HashMap<String, usize> = cells
+        .defs
+        .iter()
+        .enumerate()
+        .map(|(i, d)| (d.id.clone(), i))
+        .collect();
+    let mut notes: Vec<String> = Vec::new();
+    let mut unresolved = 0usize;
+    let mut paxes: Vec<(usize, String)> = Vec::new();
+    for (i, d) in cells.defs.iter().enumerate() {
+        if d.stage != "s1b" {
+            continue;
+        }
+        let centre = index.get(&d.parent).and_then(|&j| cells.defs.get(j));
+        let diff: Vec<usize> = match centre {
+            Some(c) => (0..cells.axes.len())
+                .filter(|&a| d.ax.get(a) != c.ax.get(a))
+                .collect(),
+            None => Vec::new(),
+        };
+        match diff.as_slice() {
+            [a] => {
+                if let Some(n) = cells.axes.get(*a) {
+                    paxes.push((i, n.clone()));
+                }
+            }
+            _ => unresolved += 1,
+        }
+    }
+    for (i, n) in paxes {
+        if let Some(d) = cells.defs.get_mut(i) {
+            d.paxis = n;
+        }
+    }
+    if unresolved > 0 {
+        notes.push(format!(
+            "{unresolved} profile cell(s) (`prof:<centre>`) have no resolvable varied axis (the centre is not a cell of the same file, or the cell differs from it on ≠ 1 axes): left out of § 5"
+        ));
+    }
+    cells.notes.extend(notes);
+}
+
+/// The cells of several stage files as one set (axes by name; ids already carry their `prefix`); a `parent` that names no cell of its own file but exactly one cell of another is pointed at it.
+pub fn merge_cells(parts: Vec<Cells>) -> Cells {
+    let mut axes: Vec<String> = Vec::new();
+    for p in &parts {
+        for a in &p.axes {
+            if !axes.contains(a) {
+                axes.push(a.clone());
+            }
+        }
+    }
+    let mut out = Cells {
+        axes: axes.clone(),
+        defs: Vec::new(),
+        notes: Vec::new(),
+    };
+    for p in parts {
+        let map: Vec<usize> = p
+            .axes
+            .iter()
+            .map(|a| axes.iter().position(|x| x == a).unwrap_or(0))
+            .collect();
+        for mut d in p.defs {
+            let mut ax = vec![-1; axes.len()];
+            for (k, v) in d.ax.iter().enumerate() {
+                if let Some(slot) = map.get(k).and_then(|&t| ax.get_mut(t)) {
+                    *slot = *v;
+                }
+            }
+            d.ax = ax;
+            out.defs.push(d);
+        }
+        out.notes.extend(p.notes);
+    }
+    // a `parent` that names no cell: the one cell of another stage file whose plain id it is (`<stage>:<id>`)
+    let ids: HashMap<String, usize> = out
+        .defs
+        .iter()
+        .enumerate()
+        .map(|(i, d)| (d.id.clone(), i))
+        .collect();
+    let mut fixes: Vec<(usize, String)> = Vec::new();
+    for (i, d) in out.defs.iter().enumerate() {
+        if d.parent.is_empty() || ids.contains_key(&d.parent) {
+            continue;
+        }
+        let tail = d.parent.rsplit(':').next().unwrap_or("");
+        let hits: Vec<&String> = ids
+            .keys()
+            .filter(|k| k.as_str() == tail || k.ends_with(&format!(":{tail}")))
+            .collect();
+        if let [one] = hits.as_slice() {
+            fixes.push((i, (*one).clone()));
+        }
+    }
+    for (i, p) in fixes {
+        if let Some(d) = out.defs.get_mut(i) {
+            d.parent = p;
+        }
+    }
+    resolve_profiles(&mut out);
+    out
 }
 
 /// The best coins of a (cell, phase, span): the count of coins traded and the net of the three best.
@@ -369,9 +566,12 @@ fn phase_out(
     let mean_open = open_s / (86_400.0 * f64_from_i64(days.max(1)));
     let d_ok = h3f <= cfg.how3_share_max / 100.0 * fills
         && (h3n.abs() <= cfg.how3_net_max / 100.0 * net.abs());
-    let c = coin3
-        .get(&(cell.to_string(), phase.to_string(), "tune".to_string()))
-        .map(|c| net - c.top3 >= 0.0);
+    // (c): the pooled `coin3` row when it is given; else the sum over the tune blocks of the book's own `no_top3` (net without the block's three best coins) — never above the pooled number, so a pass is a pass
+    let nt3 = sum(&|b| b.no_top3);
+    let c = match coin3.get(&(cell.to_string(), phase.to_string(), "tune".to_string())) {
+        Some(c) => Some(net - c.top3 >= 0.0),
+        None => known(nt3 >= 0.0, nt3),
+    };
     Some(PhaseOut {
         m,
         a: Some(a_ok),
@@ -472,13 +672,25 @@ pub fn score_cell(
     adm.ok = [adm.a, adm.b, adm.c, adm.d, adm.e, adm.h]
         .iter()
         .all(|t| pass(*t));
+    // coins traded: the pooled `coin3` row, else the most coins of one tune block (a lower bound)
+    let max_coins = phases.values().next().map_or(f64::NAN, |ps| {
+        tune.iter()
+            .filter_map(|&i| ps.blocks.get(i))
+            .fold(0.0f64, |a, b| {
+                if a.is_nan() || b.coins.is_nan() {
+                    f64::NAN
+                } else {
+                    a.max(b.coins)
+                }
+            })
+    });
     let coins = coin3
         .get(&(
             id.to_string(),
             phases.keys().next().cloned().unwrap_or_default(),
             "tune".to_string(),
         ))
-        .map_or(f64::NAN, |c| c.coins);
+        .map_or(max_coins, |c| c.coins);
     Some(Scored {
         s,
         s_mean,

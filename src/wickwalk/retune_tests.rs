@@ -2,12 +2,13 @@
 
 use super::calmonth::{calendar_spans, days_from_civil, span_row, Lot, Pos, Row, Span, DAY_MS};
 use super::retunebook::{
-    book_from_positions, compose_span, parse_date, perehai_carried, perehai_of, recovery_of,
-    scan_stats, BlockStat, Caps, Ctx, PhaseStat, StatMap,
+    block_from_positions, compose_blocks, parse_date, perehai_carried, perehai_of, recovery_of,
+    scan_stats, BlockRow, BlockStat, Caps, Ctx, PhaseStat, StatMap,
 };
 use super::retunereport::{run, Args};
 use super::retunesel::{
-    lomo, percentile, pipeline, read_cells, score_all, CellDef, Cells, Cfg, Coin3, Ring,
+    lomo, merge_cells, percentile, pipeline, read_cells, score_all, CellDef, Cells, Cfg, Coin3,
+    Ring,
 };
 use super::retunesens::sensitivity;
 use std::collections::BTreeMap;
@@ -20,7 +21,6 @@ fn close(a: f64, b: f64) -> bool {
 fn full_caps() -> Caps {
     Caps {
         fills: true,
-        fill_usd: true,
         wl: true,
         dd: true,
         runs: true,
@@ -29,6 +29,10 @@ fn full_caps() -> Caps {
         expo: true,
         p99: true,
         lots: true,
+        coin: true,
+        bps: true,
+        daily: true,
+        fp: true,
     }
 }
 
@@ -147,53 +151,99 @@ fn assert_rows_equal(a: &Row, b: &Row) {
     assert_eq!(a.max_lots_sym, b.max_lots_sym, "max lots coin {}", a.name);
 }
 
-#[test]
-fn compose_from_day_rows_equals_calmonth() {
-    let (pos, lots) = (positions(), lots());
-    let book = book_from_positions(&pos, &lots);
-    let ctx = Ctx {
+fn month_blocks(pos: &[Pos], lots: &[Lot]) -> (Vec<Span>, Vec<BlockRow>) {
+    let lo = day0();
+    let spans = calendar_spans(lo, lo + 8);
+    let rows = spans
+        .iter()
+        .map(|sp| block_from_positions("c", "0", sp, pos, lots, 10_000.0))
+        .collect();
+    (spans, rows)
+}
+
+fn ctx_full() -> Ctx {
+    Ctx {
         caps: full_caps(),
         deposit: 10_000.0,
         lot_usd: 500.0,
-    };
-    let lo = day0();
-    let spans = calendar_spans(lo, lo + 8);
+    }
+}
+
+#[test]
+fn a_calendar_month_from_its_block_equals_calmonth() {
+    let (pos, lots) = (positions(), lots());
+    let (spans, rows) = month_blocks(&pos, &lots);
     assert_eq!(
         spans.len(),
         2,
         "a month end splits the 8 days into two calendar months"
     );
-    let mut all = spans.clone();
-    all.push(Span {
-        key: "all".into(),
-        name: "all".into(),
-        lo,
-        hi: lo + 8,
-    });
-    for sp in &all {
+    for (sp, b) in spans.iter().zip(rows.iter()) {
         let want = span_row(sp, &pos, &lots, Some(10_000.0));
-        let (got, ex) = compose_span(sp, &book, ctx);
+        let (got, ex) = compose_blocks(sp, &[b], ctx_full());
         assert_rows_equal(&want, &got);
+        assert_eq!(want.coins, got.coins, "coins {}", sp.name);
+        assert_eq!(want.best_coin, got.best_coin, "best coin {}", sp.name);
+        assert!(close(want.no_top3, got.no_top3), "no top3 {}", sp.name);
         assert!(ex.recovery_known);
     }
 }
 
 #[test]
+fn consecutive_blocks_pool_exactly_where_the_book_allows() {
+    let (pos, lots) = (positions(), lots());
+    let (spans, rows) = month_blocks(&pos, &lots);
+    let lo = day0();
+    let all = Span {
+        key: "all".into(),
+        name: "all".into(),
+        lo,
+        hi: lo + 8,
+    };
+    let want = span_row(&all, &pos, &lots, Some(10_000.0));
+    let members: Vec<&BlockRow> = rows.iter().collect();
+    let (got, _) = compose_blocks(&all, &members, ctx_full());
+    // exact: sums, extremes, the daily-based numbers, the peaks
+    assert_eq!(want.positions, got.positions);
+    assert!(close(want.usd, got.usd) && close(want.pct, got.pct) && close(want.wr, got.wr));
+    assert_eq!((want.n_win, want.n_loss), (got.n_win, got.n_loss));
+    assert!(close(want.avg_win, got.avg_win) && close(want.avg_loss, got.avg_loss));
+    assert!(close(want.rr, got.rr));
+    assert!(close(want.best, got.best) && close(want.worst, got.worst));
+    assert!(
+        close(want.sharpe, got.sharpe),
+        "sharpe {} {}",
+        want.sharpe,
+        got.sharpe
+    );
+    assert_eq!(
+        (want.perehai, want.perehai_open),
+        (got.perehai, got.perehai_open)
+    );
+    assert!(close(want.peak, got.peak) && close(want.max_lots, got.max_lots));
+    // lower bounds: the drawdown and the losing run of the concatenation are never above the continuous ones
+    let block_dd = rows.iter().map(|b| b.dd).fold(0.0f64, f64::max);
+    assert!(got.dd_usd >= block_dd - 1e-9 && got.dd_usd <= want.dd_usd + 1e-9);
+    assert!(got.loss_run <= want.loss_run);
+    assert_eq!(spans.len(), 2);
+}
+
+#[test]
 fn compose_without_a_group_gives_none_not_zero() {
     let (pos, lots) = (positions(), lots());
-    let book = book_from_positions(&pos, &lots);
+    let (spans, rows) = month_blocks(&pos, &lots);
     let mut caps = full_caps();
     caps.dd = false;
     caps.lots = false;
+    caps.daily = false;
     let ctx = Ctx {
         caps,
         deposit: 10_000.0,
         lot_usd: 500.0,
     };
-    let sp = &calendar_spans(day0(), day0() + 8)[0];
-    let (r, ex) = compose_span(sp, &book, ctx);
+    let (r, ex) = compose_blocks(&spans[0], &[&rows[0]], ctx);
     assert!(r.dd_usd.is_nan() && r.dd_pct.is_nan() && r.max_lots.is_nan());
-    assert!(ex.depth_pct_d.is_nan());
+    assert!(ex.depth_pct_d.is_nan() && !ex.recovery_known);
     assert!(r.pct.is_finite());
 }
 
@@ -283,12 +333,14 @@ fn block(days: i64, pos: f64, net: f64, mean_open: f64) -> BlockStat {
     b.how3_net = 0.0;
     b.how21_fills = 0.0;
     b.how21_net = 0.0;
-    b.ties = 0.0;
     b.ovl_fills = 0.0;
     b.open_usd_s = mean_open * 86_400.0 * f64::from(i32::try_from(days).unwrap_or(0));
     b.peak = 5_000.0;
     b.p99 = 2_000.0;
     b.rows = 1;
+    // the coin columns are absent in these tests (admission (c) is `n/a` without a coin3 row)
+    b.no_top3 = f64::NAN;
+    b.coins = f64::NAN;
     b
 }
 
@@ -304,7 +356,6 @@ fn phase_with(m: f64, mean_open: f64) -> PhaseStat {
             .zip(nets.iter())
             .map(|(d, n)| block(*d, 200.0, *n, mean_open))
             .collect(),
-        last_day: 0,
     }
 }
 
@@ -337,7 +388,6 @@ fn score_is_the_worst_block_with_the_phase_penalty() {
                 )
             })
             .collect(),
-        last_day: 0,
     };
     let mut ph = BTreeMap::new();
     ph.insert("0".to_string(), mk([1.0, 2.0, 3.0]));
@@ -508,7 +558,11 @@ fn seeds_plateau_ring_and_the_spike_test() {
         d.parent = "g22".into();
         put(d, *s, &mut defs);
     }
-    let cells = Cells { axes, defs };
+    let cells = Cells {
+        axes,
+        defs,
+        ..Cells::default()
+    };
     let mut c = cfg();
     c.seed_min_admitted = 3;
     let sc = score_all(&c, &cells, &stats, &[0, 1, 2], &Coin3::new());
@@ -561,6 +615,7 @@ fn leave_one_month_out_reads_the_left_out_block() {
     let cells = Cells {
         axes: vec!["A".into(), "B".into()],
         defs,
+        ..Cells::default()
     };
     let mut c = cfg();
     c.seed_min_admitted = 1;
@@ -588,45 +643,81 @@ fn leave_one_month_out_reads_the_left_out_block() {
     assert!(l.iter().any(|x| x.what.starts_with("control")));
 }
 
-fn write_book(path: &std::path::Path, rows: &[(String, String, i64, f64, f64)]) {
-    let mut t = String::from("cell\tphase\tday\tpos\tfills\tnet\twin_n\twin_usd\tloss_n\tloss_usd\tbest\tworst\thi\tlo\tdd_in\tlr_head\tlr_tail\tlr_max\thow3_fills\thow3_net\thow21_fills\thow21_net\tties\tovl_fills\topen_usd_s\tpeak_usd\tp99_usd\tmax_lots\tmax_sym\tfill_usd\n");
-    for (c, p, day, pos, net) in rows {
-        let (w, l) = if *net >= 0.0 {
-            (*pos, 0.0)
-        } else {
-            (0.0, *pos)
-        };
+/// One synthetic (cell, part, block) of the book: `n` positions, `net` $ spread evenly over the `days`, a fill-set fingerprint.
+fn brow(cell: &str, part: &str, block: &str, days: i64, n: f64, net: f64, fp: &str) -> BlockRow {
+    let mut b = BlockRow::zero(cell, part, block, days);
+    let d = f64::from(i32::try_from(days).unwrap_or(1));
+    b.n_pos = n;
+    b.n_fills = 2.0 * n;
+    b.coins = 12.0;
+    b.net = net;
+    b.dd = net.min(0.0).abs() + 5.0;
+    let (w, l) = if net >= 0.0 { (n, 0.0) } else { (0.0, n) };
+    b.n_win = w;
+    b.usd_win = net.max(0.0);
+    b.n_loss = l;
+    b.usd_loss = net.min(0.0);
+    b.best = net / n;
+    b.worst = net / n;
+    b.loss_run = l;
+    b.sharpe = 1.0;
+    b.best_coin = "AAA".into();
+    b.no_best = net * 0.5;
+    b.no_top3 = net * 0.2;
+    b.peak_open = 5_000.0;
+    b.mean_open = 20.0;
+    b.p99_open = 200.0;
+    b.max_lots = 1.0;
+    b.max_lots_coin = "AAA".into();
+    b.net_bps_fill = 1.0;
+    b.fp_in = fp.into();
+    b.daily = vec![net / d; usize::try_from(days).unwrap_or(0)];
+    b
+}
+
+const BOOK_HEAD: &str = "cell\tpart\tblock\tdays\tn_pos\tn_fills\tcoins\tnet\tdd\tn_win\tusd_win\tn_loss\tusd_loss\tbest\tworst\tloss_run\tsharpe\tbest_coin\tno_best\tno_top3\tpeak_open\tmean_open\tp99_open\tmax_lots\tmax_lots_coin\tn_end\tend_net\tn_netted\tnetted_net\tn_ov\tnet_bps_fill\tfp_in\tdaily\n";
+
+fn write_book(path: &std::path::Path, head: &str, rows: &[BlockRow]) {
+    let mut t = format!("{head}\n{BOOK_HEAD}");
+    for r in rows {
         let cols: Vec<String> = vec![
-            c.clone(),
-            p.clone(),
-            day.to_string(),
-            pos.to_string(),
-            (pos * 2.0).to_string(),
-            net.to_string(),
-            w.to_string(),
-            net.max(0.0).to_string(),
-            l.to_string(),
-            net.min(0.0).to_string(),
-            (net / pos).to_string(),
-            (net / pos).to_string(),
-            net.max(0.0).to_string(),
-            net.min(0.0).to_string(),
-            (-net).max(0.0).to_string(),
-            l.to_string(),
-            l.to_string(),
-            l.to_string(),
+            r.cell.clone(),
+            r.part.clone(),
+            r.block.clone(),
+            r.days.to_string(),
+            r.n_pos.to_string(),
+            r.n_fills.to_string(),
+            r.coins.to_string(),
+            r.net.to_string(),
+            r.dd.to_string(),
+            r.n_win.to_string(),
+            r.usd_win.to_string(),
+            r.n_loss.to_string(),
+            r.usd_loss.to_string(),
+            r.best.to_string(),
+            r.worst.to_string(),
+            r.loss_run.to_string(),
+            r.sharpe.to_string(),
+            r.best_coin.clone(),
+            r.no_best.to_string(),
+            r.no_top3.to_string(),
+            r.peak_open.to_string(),
+            r.mean_open.to_string(),
+            r.p99_open.to_string(),
+            r.max_lots.to_string(),
+            r.max_lots_coin.clone(),
             "0".into(),
             "0".into(),
             "0".into(),
             "0".into(),
             "0".into(),
-            "0".into(),
-            (20.0 * 86_400.0).to_string(),
-            "500".into(),
-            "200".into(),
-            "1".into(),
-            "AAA".into(),
-            (pos * 500.0).to_string(),
+            r.net_bps_fill.to_string(),
+            r.fp_in.clone(),
+            r.daily
+                .iter()
+                .map(|x| format!("{x:.4}"))
+                .collect::<Vec<_>>()
+                .join(","),
         ];
         t.push_str(&cols.join("\t"));
         t.push('\n');
@@ -634,63 +725,101 @@ fn write_book(path: &std::path::Path, rows: &[(String, String, i64, f64, f64)]) 
     fs::write(path, t).unwrap();
 }
 
-#[test]
-fn the_book_is_read_once_and_a_day_twice_is_refused() {
-    let dir = std::env::temp_dir().join(format!("retune-test-{}", std::process::id()));
+fn tmp(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("retune-{tag}-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+const HEAD1: &str = "# d0=10000 blocks=2026-10 phases=0,500 stage=s1";
+
+#[test]
+fn the_book_is_read_once_a_block_twice_is_refused_and_a_wrong_days_too() {
+    let dir = tmp("book");
     let d0 = days_from_civil(2026, 10, 1);
-    let rows: Vec<(String, String, i64, f64, f64)> = (0..3)
-        .map(|k| ("c1".to_string(), "0".to_string(), d0 + k, 10.0, 5.0))
-        .collect();
+    let rows = vec![
+        brow("c1", "0", "2026-10", 31, 100.0, 310.0, "aa"),
+        brow("c1", "500", "2026-10", 31, 120.0, 620.0, "bb"),
+        brow("c1", "0", "2026-11", 30, 100.0, 300.0, "cc"),
+    ];
     let book = dir.join("book.tsv");
-    write_book(&book, &rows);
+    write_book(&book, HEAD1, &rows);
     let spans = calendar_spans(d0, d0 + 31);
-    let (st, caps, n, outside) = scan_stats(&book, &spans).unwrap();
-    assert_eq!(n, 3);
-    assert_eq!(outside, 0);
-    assert!(caps.wl && caps.dd && caps.expo && caps.how);
-    let b = &st["c1"]["0"].blocks[0];
-    assert!(close(b.net, 15.0) && close(b.pos, 30.0));
-    // the same day twice
+    let sc = scan_stats(&book, &spans, "").unwrap();
+    assert_eq!(sc.rows, 3);
+    assert_eq!(sc.outside, 1, "November is in no span");
+    assert!(sc.caps.wl && sc.caps.dd && sc.caps.expo && sc.caps.how && sc.caps.daily && sc.caps.fp);
+    assert_eq!(sc.meta.stage, "s1");
+    assert!((sc.meta.d0 - 10_000.0).abs() < 1e-9);
+    let b = &sc.stats["c1"]["0"].blocks[0];
+    assert!(close(b.net, 310.0) && close(b.pos, 100.0) && b.rows == 1);
+    assert!(close(b.mean_open(), 20.0));
+    assert_eq!(sc.missing, 0);
+    assert_eq!(sc.fillsets.len(), 1, "one cell, one fill-set hash");
+    // the same (cell, part, block) twice
     let mut dup = rows.clone();
-    dup.push(("c1".to_string(), "0".to_string(), d0 + 2, 10.0, 5.0));
-    write_book(&book, &dup);
-    assert!(scan_stats(&book, &spans).is_err());
+    dup.push(brow("c1", "0", "2026-10", 31, 100.0, 310.0, "aa"));
+    write_book(&book, HEAD1, &dup);
+    assert!(scan_stats(&book, &spans, "").is_err());
+    // a block whose `days` is not the span's
+    write_book(
+        &book,
+        HEAD1,
+        &[brow("c1", "0", "2026-10", 30, 100.0, 300.0, "aa")],
+    );
+    assert!(scan_stats(&book, &spans, "").is_err());
+    // Σ daily is not net
+    let mut bad = brow("c1", "0", "2026-10", 31, 100.0, 310.0, "aa");
+    bad.daily = vec![1.0; 31];
+    write_book(&book, HEAD1, &[bad]);
+    assert!(super::retunebook::scan_blocks(&book, "", &|_, _| true).is_err());
     fs::remove_dir_all(&dir).ok();
+}
+
+fn cells_text(rows: &[&str]) -> String {
+    let mut t = String::from(
+        "cell\tgroup\tbase\tcanon\tep\tfpt\tname\tL_E1\tV_E1\tL_K1\tV_K1\tL_B0\tV_B0\n",
+    );
+    for r in rows {
+        t.push_str(r);
+        t.push('\n');
+    }
+    t
 }
 
 #[test]
 fn the_report_runs_end_to_end_and_names_every_axis() {
-    let dir = std::env::temp_dir().join(format!("retune-e2e-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
-    let d0 = days_from_civil(2026, 10, 1);
-    let cells =
-        "cell\tstage\tbase\tentry\tregion\tparent\tpaxis\tctrl\tfillset\tax_E1\tax_K1\tax_X\n\
-        ctl-r3\tctrl\tR3\t\t\t\t\tlive-r3\tf0\t-\t1\t1\n\
-        s1-a\ts1\tR2\tE1\t\t\t\t\tf1\t0\t0\t0\n\
-        s1-b\ts1\tR2\tE1\t\t\t\t\tf2\t1\t1\t1\n\
-        s1-c\ts1\tR3\tE2\t\t\t\t\tf3\t2\t0\t1\n\
-        s1-d\ts1\tR3\tE2\t\t\t\t\tf4\t2\t1\t0\n";
+    let dir = tmp("e2e");
+    let cells = cells_text(&[
+        "1\tctrl\tr3:0.33:2:1:1;np=1\tr3:0.33:2:1:1\t-1\t-1\tlive-r3\t-2\t\t1\t0.05\t0\tr3",
+        "2\ts1\tr2:10:p15:a0.33@1;np=1\tr2:10\t0\t0\t\t0\t5\t0\t0.025\t1\tr2",
+        "3\ts1\tr2:10:p15:a0.33@1;np=1\tr2:10b\t0\t1\t\t1\t10\t1\t0.035\t1\tr2",
+        "4\ts1\tr3:0.33:2:1:1;np=1\tr3:0.33b\t1\t0\t\t-1\t\t0\t0.025\t0\tr3",
+        "5\ts1\tr3:0.33:2:1:1;np=1\tr3:0.33c\t1\t1\t\t-1\t\t1\t0.035\t0\tr3",
+    ]);
     fs::write(dir.join("cells.tsv"), cells).unwrap();
     let mut rows = Vec::new();
-    for (c, net) in [
-        ("ctl-r3", 30.0),
-        ("s1-a", 40.0),
-        ("s1-b", 10.0),
-        ("s1-c", 25.0),
-        ("s1-d", 5.0),
+    for (c, net, fp) in [
+        ("1", 30.0, "f1"),
+        ("2", 40.0, "f2"),
+        ("3", 10.0, "f3"),
+        ("4", 25.0, "f4"),
+        ("5", 5.0, "f5"),
     ] {
         for p in ["0", "500"] {
-            for k in 0..5 {
-                rows.push((c.to_string(), p.to_string(), d0 + k, 20.0, net));
-            }
+            rows.push(brow(c, p, "2026-10", 5, 100.0, net * 5.0, fp));
         }
     }
-    write_book(&dir.join("book.tsv"), &rows);
+    write_book(
+        &dir.join("book.tsv"),
+        "# d0=10000 blocks=2026-10 phases=0,500 stage=s1",
+        &rows,
+    );
     let out = dir.join("out");
     let args = Args {
-        cells: dir.join("cells.tsv"),
-        book: dir.join("book.tsv"),
+        cells: vec![dir.join("cells.tsv")],
+        book: vec![dir.join("book.tsv")],
+        live: vec![],
         coin3: None,
         t2: None,
         tune: "2026-10-01..2026-10-05".into(),
@@ -716,31 +845,136 @@ fn the_report_runs_end_to_end_and_names_every_axis() {
         "live-r3",
         "## 7. Leave-one-month-out",
         "67941",
-        "distinct fill sets: 5",
+        "distinct fill sets (hash of the `fp_in` series) among the tune cells: 5",
+        "distinct `canon` strings (the same trial counted once): 5",
     ] {
-        assert!(md.contains(needle), "report lacks {needle:?}");
+        // one line, with FAILED in it: the build host's test filter prints only such lines
+        assert!(
+            md.contains(needle),
+            "FAILED report lacks {needle:?}: {}",
+            md.replace('\n', " / ")
+        );
     }
     let scored = fs::read_to_string(out.join("cells-scored.tsv")).unwrap();
-    assert_eq!(scored.lines().count(), 6, "header + 5 cells");
+    assert_eq!(
+        scored.lines().count(),
+        6,
+        "FAILED header + 5 cells: {}",
+        scored.replace('\n', " / ")
+    );
     let fin = fs::read_to_string(out.join("calmonth-finalists.tsv")).unwrap();
-    assert!(fin.lines().count() > 3);
+    assert!(fin.lines().count() > 3, "FAILED finalists: {fin}");
     let sens = fs::read_to_string(out.join("sensitivity.tsv")).unwrap();
-    assert!(sens.lines().count() > 1, "{sens}");
+    assert!(sens.lines().count() > 1, "FAILED sensitivity: {sens}");
     fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
-fn cells_file_canonicalises_r3_and_adds_the_base_axis() {
-    let dir = std::env::temp_dir().join(format!("retune-cells-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
+fn cells_file_reads_the_driver_schema() {
+    let dir = tmp("cells");
     fs::write(
         dir.join("c.tsv"),
-        "cell\tstage\tbase\tax_E1\tax_K1\nx\ts1\tR3\t4\t2\ny\ts1\tR2\t4\t2\n",
+        cells_text(&[
+            "7\ts1\tr3:0.33:2:1:1;np=1\tk\t3\t4\t\t4\t20\t2\t0.05\t0\tr3",
+            "8\ts1\tr2:10:p15:a0.33@1;np=1\tk2\t3\t5\t\t4\t20\t2\t0.05\t1\tr2",
+            "9\tctrl\tr2:10:p15:a0.33@1\tk3\t-1\t-1\t\t-2\t\t-2\t\t-2\t",
+        ]),
     )
     .unwrap();
-    let c = read_cells(&dir.join("c.tsv"), &["E1".to_string()]).unwrap();
+    let c = read_cells(&dir.join("c.tsv"), &["E1".to_string()], "").unwrap();
     assert_eq!(c.axes, vec!["E1", "K1", "B0"]);
-    assert_eq!(c.defs[0].ax, vec![-1, 2, 1], "R3: E1 inert, B0 = 1");
-    assert_eq!(c.defs[1].ax, vec![4, 2, 0]);
+    assert_eq!(c.defs[0].base, "R3");
+    assert_eq!(c.defs[0].base_full, "r3:0.33:2:1:1;np=1");
+    assert_eq!(
+        c.defs[0].ax,
+        vec![-1, 2, 0],
+        "R3: E1 inert, B0 = 0 (levels r3,r2)"
+    );
+    assert_eq!(c.defs[0].entry, "3");
+    assert_eq!(c.defs[1].ax, vec![4, 2, 1]);
+    assert_eq!(c.defs[2].stage, "ctrl");
+    assert_eq!(
+        c.defs[2].ctrl, "ctrl-9",
+        "a control without a name column gets ctrl-<id>"
+    );
+    assert_eq!(c.defs[2].entry, "");
+    assert_eq!(
+        c.defs[2].ax,
+        vec![-1, -1, 1],
+        "off the grid (-2) is read as inert"
+    );
     fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn two_stage_files_are_namespaced_profiles_find_their_axis_and_stage_two_gets_a_fine_coordinate() {
+    let dir = tmp("two");
+    fs::write(
+        dir.join("a.tsv"),
+        cells_text(&["5\ts1\tr2:10:p15:a0.33@1;np=1\tk\t0\t0\t\t2\t10\t1\t0.035\t1\tr2"]),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("b.tsv"),
+        cells_text(&[
+            "1\tprof:5\tr2:5:p15:a0.33@1;np=1\tk1\t-1\t-1\t\t0\t5\t1\t0.035\t1\tr2",
+            "2\tprof:5\tr2:10:p15:a0.33@1;np=1\tk2\t-1\t-1\t\t2\t10\t2\t0.07\t1\tr2",
+            "3\tprof:99\tr2:10:p15:a0.33@1;np=1\tk3\t-1\t-1\t\t2\t10\t0\t0.025\t1\tr2",
+            "10\ts2:A\tr2:10:p15:a0.33@1;np=1\tk4\t-1\t-1\t\t3\t8\t1\t0.03\t1\tr2",
+            "11\ts2:A\tr2:10:p15:a0.33@1;np=1\tk5\t-1\t-1\t\t3\t9\t1\t0.03\t1\tr2",
+            "12\ts2:A\tr2:10:p15:a0.33@1;np=1\tk6\t-1\t-1\t\t3\t12.5\t1\t0.03\t1\tr2",
+        ]),
+    )
+    .unwrap();
+    let a = read_cells(&dir.join("a.tsv"), &[], "s1:").unwrap();
+    let b = read_cells(&dir.join("b.tsv"), &[], "s1b:").unwrap();
+    let c = merge_cells(vec![a, b]);
+    let ids: Vec<&str> = c.defs.iter().map(|d| d.id.as_str()).collect();
+    assert_eq!(ids[0], "s1:5");
+    assert_eq!(ids[1], "s1b:1");
+    // the profile cells point at the centre of the OTHER file; the varied axis is the one that differs
+    assert_eq!(c.defs[1].parent, "s1:5");
+    assert_eq!(c.defs[1].paxis, "E1");
+    assert_eq!(c.defs[2].paxis, "K1");
+    // `prof:99` names no cell: no axis, said in the notes
+    assert_eq!(c.defs[3].paxis, "");
+    assert!(
+        c.notes.iter().any(|n| n.contains("1 profile cell")),
+        "{:?}",
+        c.notes
+    );
+    // stage 2: the dense rank of the value inside the region (8, 9, 12.5 -> 0, 1, 2) on the axis that varies
+    let e1 = c.axes.iter().position(|x| x == "E1").unwrap();
+    let k1 = c.axes.iter().position(|x| x == "K1").unwrap();
+    let coords: Vec<i32> = c.defs[4..].iter().map(|d| d.ax[e1]).collect();
+    assert_eq!(coords, vec![0, 1, 2]);
+    assert!(c.defs[4..]
+        .iter()
+        .all(|d| d.ax[k1] == 1 && d.stage == "s2" && d.region == "A"));
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn admission_c_reads_the_books_no_top3_when_there_is_no_coin3_row() {
+    let cfg = cfg();
+    let mk = |no_top3: f64| {
+        let mut ph = phase_with(2.0, 20_000.0);
+        for b in &mut ph.blocks {
+            b.no_top3 = no_top3;
+            b.coins = 9.0;
+        }
+        let mut m = BTreeMap::new();
+        m.insert("0".to_string(), ph);
+        m
+    };
+    let ok = super::retunesel::score_cell(&cfg, "x", "R2", &mk(10.0), &[0, 1, 2], &Coin3::new())
+        .unwrap();
+    assert_eq!(ok.adm.c, Some(true));
+    assert!(
+        close(ok.coins, 9.0),
+        "coins traded = the most coins of one block"
+    );
+    let bad = super::retunesel::score_cell(&cfg, "x", "R2", &mk(-10.0), &[0, 1, 2], &Coin3::new())
+        .unwrap();
+    assert_eq!(bad.adm.c, Some(false));
 }

@@ -8,11 +8,12 @@
 
 use super::calmonth::{calendar_spans, render, Row, Span};
 use super::retunebook::{
-    compose_span, parse_date, perehai_carried, scan_days, scan_stats, Ctx, DayRow, Extra,
+    compose_blocks, parse_date, perehai_carried, read_meta, scan_blocks, scan_stats, BlockRow, Ctx,
+    Extra, Scan,
 };
 use super::retunesel::{
-    lomo, median, pipeline, profiles, read_cells, read_coin3, score_all, Cells, Cfg, Coin3,
-    Pipeline, Ring, Scored,
+    lomo, median, merge_cells, pipeline, profiles, read_cells, read_coin3, score_all, Cells, Cfg,
+    Coin3, Pipeline, Ring, Scored,
 };
 use super::retunesens::Sens;
 use anyhow::{anyhow, bail, Context, Result};
@@ -21,8 +22,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub struct Args {
-    pub cells: PathBuf,
-    pub book: PathBuf,
+    /// `cells.tsv` of each stage (several: ids are put under `<stage>:`, the stage name = the book's `stage=`)
+    pub cells: Vec<PathBuf>,
+    /// `book.tsv` of each stage, the same order as `cells`
+    pub book: Vec<PathBuf>,
+    /// cell ids (as in `cells.tsv`, `<stage>:<id>` with several stages) to read as the live control of their base kind
+    pub live: Vec<String>,
     pub coin3: Option<PathBuf>,
     pub t2: Option<PathBuf>,
     /// `YYYY-MM-DD..YYYY-MM-DD`, both ends inclusive
@@ -520,14 +525,15 @@ fn lomo_section(
     md
 }
 
-/// The calendar-month tables of one (cell, phase) over `spans` (tune spans first), composed from the day rows.
+/// The calendar-month tables of one (cell, phase) over `spans` (tune spans first), composed from its block rows; the `all` span is the tune blocks together.
 struct Tables {
     rows: Vec<(Row, Extra)>,
 }
 
 fn compose_all(
     spans: &[Span],
-    days: &[DayRow],
+    tune_keys: &[String],
+    blocks: &[BlockRow],
     ctx: Ctx,
     coin3: &Coin3,
     cell: &str,
@@ -536,8 +542,43 @@ fn compose_all(
     let rows = spans
         .iter()
         .map(|sp| {
-            let (mut r, e) = compose_span(sp, days, ctx);
-            if let Some(c) = coin3.get(&(cell.to_string(), phase.to_string(), sp.key.clone())) {
+            let keys: Vec<String> = if sp.key == "all" {
+                tune_keys.to_vec()
+            } else {
+                vec![sp.key.clone()]
+            };
+            // a block the book has no row for is a zero block (counted in the header of the report)
+            let zeros: Vec<BlockRow> = keys
+                .iter()
+                .filter(|k| !blocks.iter().any(|b| b.block == **k))
+                .map(|k| {
+                    let days = spans
+                        .iter()
+                        .find(|s| s.key == *k)
+                        .map_or(0, |s| s.hi - s.lo);
+                    BlockRow::zero(cell, phase, k, days)
+                })
+                .collect();
+            let members: Vec<&BlockRow> = keys
+                .iter()
+                .filter_map(|k| {
+                    blocks
+                        .iter()
+                        .find(|b| b.block == *k)
+                        .or_else(|| zeros.iter().find(|z| z.block == *k))
+                })
+                .collect();
+            let (mut r, e) = compose_blocks(sp, &members, ctx);
+            let c3 = coin3
+                .get(&(cell.to_string(), phase.to_string(), sp.key.clone()))
+                .or_else(|| {
+                    if sp.key == "all" {
+                        coin3.get(&(cell.to_string(), phase.to_string(), "tune".to_string()))
+                    } else {
+                        None
+                    }
+                });
+            if let Some(c) = c3 {
                 r.coins = usize::try_from(i64_from(c.coins)).unwrap_or(0);
                 r.best_coin = c.top1_sym.clone();
                 r.no_best = r.usd - c.top1;
@@ -551,6 +592,18 @@ fn compose_all(
         })
         .collect();
     Tables { rows }
+}
+
+/// The daily net $ of consecutive tune spans, one value per day (a block the book has no row for is zeros).
+fn tune_daily(spans: &[Span], blocks: &[BlockRow]) -> Vec<f64> {
+    let mut out: Vec<f64> = Vec::new();
+    for sp in spans {
+        match blocks.iter().find(|b| b.block == sp.key) {
+            Some(b) => out.extend(b.daily.iter().copied()),
+            None => out.extend(vec![0.0; usize::try_from(sp.hi - sp.lo).unwrap_or(0)]),
+        }
+    }
+    out
 }
 
 fn i64_from(x: f64) -> i64 {
@@ -607,7 +660,13 @@ fn extra_md(rows: &[(Row, Extra)]) -> String {
 }
 
 /// The robustness block of § 5 for the rows of one group of consecutive months (the calendar rows only, not the `all` row).
-fn robust_md(label: &str, rows: &[(Row, Extra)], spans: &[Span], days: &[DayRow]) -> String {
+fn robust_md(
+    label: &str,
+    rows: &[(Row, Extra)],
+    spans: &[Span],
+    daily: &[f64],
+    has_daily: bool,
+) -> String {
     let cal: Vec<&Row> = rows
         .iter()
         .map(|r| &r.0)
@@ -629,24 +688,12 @@ fn robust_md(label: &str, rows: &[(Row, Extra)], spans: &[Span], days: &[DayRow]
     } else {
         f64::NAN
     };
-    let (lo, hi) = (
-        spans.iter().map(|s| s.lo).min().unwrap_or(0),
-        spans.iter().map(|s| s.hi).max().unwrap_or(0),
-    );
-    let best_day = days
-        .iter()
-        .filter(|d| d.day >= lo && d.day < hi)
-        .map(|d| d.net)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let mut daily = vec![0.0f64; usize::try_from(hi - lo).unwrap_or(0)];
-    for d in days.iter().filter(|d| d.day >= lo && d.day < hi) {
-        if let Some(s) = usize::try_from(d.day - lo)
-            .ok()
-            .and_then(|k| daily.get_mut(k))
-        {
-            *s += d.net;
-        }
-    }
+    let lo = spans.iter().map(|s| s.lo).min().unwrap_or(0);
+    let best_day = if has_daily {
+        daily.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+    } else {
+        f64::NEG_INFINITY
+    };
     let cuts: Vec<(usize, usize)> = spans
         .iter()
         .map(|s| {
@@ -656,7 +703,11 @@ fn robust_md(label: &str, rows: &[(Row, Extra)], spans: &[Span], days: &[DayRow]
             )
         })
         .collect();
-    let carried = perehai_carried(&daily, &cuts);
+    let carried = if has_daily {
+        perehai_carried(daily, &cuts)
+    } else {
+        Vec::new()
+    };
     format!(
         "- {label}: months ≥ 0: {ge0} of {n}; months ≥ 3 %: {ge3} of {n}; worst month {} ({} %); worst 3-month stretch {} % of D0; best month {} ({} $) and the sum without it {} $ (total {} $); net without the best day {} $; перехай carried across the months: {}.\n",
         worst.map_or("none".into(), |r| r.name.clone()),
@@ -757,7 +808,64 @@ pub fn run(a: &Args) -> Result<()> {
     }
     let tune_idx: Vec<usize> = (0..tune_spans.len()).collect();
     let tune_name: Vec<String> = tune_spans.iter().map(|s| s.name.clone()).collect();
-    let cells = read_cells(&a.cells, &a.r3_inert)?;
+    if a.cells.is_empty() || a.cells.len() != a.book.len() {
+        bail!("--cells and --book: the same number of files, at least one (one pair per stage)");
+    }
+    // several stages: a cell id is `<stage>:<id>` (the ids of the driver are unique inside one stage only); the stage name is the book's `stage=`
+    let prefixes: Vec<String> = if a.book.len() == 1 {
+        vec![String::new()]
+    } else {
+        let mut v: Vec<String> = Vec::new();
+        for (i, b) in a.book.iter().enumerate() {
+            let m = read_meta(b)?;
+            let st = if m.stage.is_empty() {
+                format!("k{i}")
+            } else {
+                m.stage
+            };
+            let pre = format!("{st}:");
+            if v.contains(&pre) {
+                bail!("two books carry the stage name {st:?}: give each its own `stage=` in the header");
+            }
+            v.push(pre);
+        }
+        v
+    };
+    let mut cells = merge_cells(
+        a.cells
+            .iter()
+            .zip(prefixes.iter())
+            .map(|(p, pre)| read_cells(p, &a.r3_inert, pre))
+            .collect::<Result<Vec<_>>>()?,
+    );
+    for id in &a.live {
+        let Some(d) = cells.defs.iter_mut().find(|d| d.id == *id) else {
+            bail!("--live {id}: no such cell in the cells files");
+        };
+        d.ctrl = format!("live-{}", d.base.to_lowercase());
+    }
+    // no live control of a base kind that has controls: the first control of the kind, said loudly (the driver's cells.tsv has no control name)
+    for kind in ["R3", "R2"] {
+        let mut firsts = cells
+            .defs
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| d.stage == "ctrl" && d.base == kind);
+        let first = firsts.next().map(|x| x.0);
+        let has_live = cells
+            .defs
+            .iter()
+            .any(|d| d.stage == "ctrl" && d.base == kind && d.ctrl.to_lowercase().contains("live"));
+        if let (Some(i), false) = (first, has_live) {
+            if let Some(d) = cells.defs.get_mut(i) {
+                d.ctrl = format!("live-{} (assumed)", kind.to_lowercase());
+                cells.notes.push(format!(
+                    "control naming: no `name` column and no `--live`: the first `ctrl` cell of base {kind} (`{}`) is read as the live {kind} control",
+                    d.id
+                ));
+            }
+        }
+    }
     let coin3 = match &a.coin3 {
         Some(p) => read_coin3(p)?,
         None => Coin3::new(),
@@ -781,10 +889,36 @@ pub fn run(a: &Args) -> Result<()> {
     cfg.cand_min_l1 = a.cand_min_l1;
     cfg.filter_axes.clone_from(&a.filter_axes);
     // pass 1: every cell, sums per phase and block
-    let (stats, caps, n_rows, outside) = scan_stats(&a.book, &spans)?;
-    let scored = score_all(&cfg, &cells, &stats, &tune_idx, &coin3);
+    let scan = Scan::merge(
+        a.book
+            .iter()
+            .zip(prefixes.iter())
+            .map(|(b, pre)| scan_stats(b, &spans, pre))
+            .collect::<Result<Vec<_>>>()?,
+    )
+    .ok_or_else(|| anyhow!("no book"))?;
+    let (stats, caps, n_rows, outside) = (&scan.stats, scan.caps, scan.rows, scan.outside);
+    for d in &mut cells.defs {
+        if let Some(h) = scan.fillsets.get(&d.id) {
+            d.fillset.clone_from(h);
+        }
+    }
+    if scan.meta.d0.is_finite() && (scan.meta.d0 - a.d0).abs() > 0.5 {
+        cells.notes.push(format!(
+            "the book's header says d0 = {} $ but the report is on D0 = {} $ (`--d0`): the book's `net_pct30` is not used, the % are recomputed on `--d0`",
+            f(scan.meta.d0, 0),
+            f(a.d0, 0)
+        ));
+    }
+    if scan.missing > 0 {
+        cells.notes.push(format!(
+            "{} (cell, part, block) rows are missing in the book although the cell-part has others: read as a block with no position (the driver writes a row for an empty block, so this is a hole to look at)",
+            scan.missing
+        ));
+    }
+    let scored = score_all(&cfg, &cells, stats, &tune_idx, &coin3);
     let pl = pipeline(&cfg, &cells, &scored);
-    let lo = lomo(&cfg, &cells, &stats, &tune_idx, &coin3, 5);
+    let lo = lomo(&cfg, &cells, stats, &tune_idx, &coin3, 5);
     // finalists: controls, carried centres, picked seeds, the top admitted cells of each stage
     let mut fin: Vec<Finalist> = Vec::new();
     let add = |cell: usize, why: &str, fin: &mut Vec<Finalist>| {
@@ -819,13 +953,15 @@ pub fn run(a: &Args) -> Result<()> {
             add(i, &format!("top admitted {stage}"), &mut fin);
         }
     }
-    // pass 2: the day rows of the finalists only
+    // pass 2: the block rows (with `daily`) of the finalists only
     let want: BTreeSet<String> = fin.iter().map(|x| name_of(&cells, x.cell)).collect();
-    let days = if want.is_empty() {
-        BTreeMap::new()
-    } else {
-        scan_days(&a.book, &|c: &str, _p: &str| want.contains(c))?
-    };
+    let mut days: BTreeMap<(String, String), Vec<BlockRow>> = BTreeMap::new();
+    if !want.is_empty() {
+        for (b, pre) in a.book.iter().zip(prefixes.iter()) {
+            days.extend(scan_blocks(b, pre, &|c: &str, _p: &str| want.contains(c))?);
+        }
+    }
+    let tune_keys: Vec<String> = tune_spans.iter().map(|s| s.key.clone()).collect();
     let ctx = Ctx {
         caps,
         deposit: a.d0,
@@ -850,6 +986,13 @@ pub fn run(a: &Args) -> Result<()> {
         .iter()
         .filter(|d| d.stage != "s3")
         .map(|d| d.fillset.as_str())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let canons: BTreeSet<&str> = cells
+        .defs
+        .iter()
+        .filter(|d| d.stage != "s3")
+        .map(|d| d.canon.as_str())
         .filter(|s| !s.is_empty())
         .collect();
     let best = pl
@@ -884,37 +1027,45 @@ pub fn run(a: &Args) -> Result<()> {
     ));
     md.push_str(&format!(
         "Inputs: cells `{}` ({} cells), book `{}` ({n_rows} rows, {outside} outside the spans), D0 = {} $ (no leverage), tune {} ({}), check {}; {g_note}.\n\n",
-        a.cells.display(),
+        a.cells.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", "),
         cells.defs.len(),
-        a.book.display(),
+        a.book.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", "),
         f(a.d0, 0),
         a.tune,
         tune_name.join(" / "),
         a.check.clone().unwrap_or_else(|| "none yet".into())
     ));
     let missing = [
-        ("fills", caps.fills),
-        ("fill_usd", caps.fill_usd),
-        ("win/loss columns", caps.wl),
-        ("hi/lo/dd_in", caps.dd),
-        ("lr_* (losing run)", caps.runs),
-        ("how3/how21", caps.how),
-        ("ovl_fills", caps.ovl),
-        ("open_usd_s/peak_usd", caps.expo),
-        ("p99_usd", caps.p99),
-        ("max_lots/max_sym", caps.lots),
+        ("n_fills", caps.fills),
+        ("n_win/usd_win/n_loss/usd_loss/best/worst", caps.wl),
+        ("dd", caps.dd),
+        ("loss_run", caps.runs),
+        ("n_end/end_net/n_netted/netted_net", caps.how),
+        ("n_ov", caps.ovl),
+        ("mean_open/peak_open", caps.expo),
+        ("p99_open", caps.p99),
+        ("max_lots/max_lots_coin", caps.lots),
+        ("coins/best_coin/no_best/no_top3", caps.coin),
+        ("net_bps_fill", caps.bps),
+        ("daily", caps.daily),
+        ("fp_in", caps.fp),
     ]
     .iter()
     .filter(|(_, ok)| !ok)
     .map(|(n, _)| (*n).to_string())
     .collect::<Vec<_>>();
-    if !missing.is_empty() || a.coin3.is_none() {
+    if !missing.is_empty() {
         md.push_str(&format!(
-            "**Not in the book (the numbers that need them are `none`, a condition that needs them is `n/a` and {}): {}{}**\n\n",
+            "**Not in the book (the numbers that need them are `none`, a condition that needs them is `n/a` and {}): {}**\n\n",
             if a.unknown_passes { "PASSES by --unknown-passes" } else { "does NOT admit the cell" },
             missing.join(", "),
-            if a.coin3.is_none() { "; coin3.tsv (best coins, coins traded, admission c)" } else { "" }
         ));
+    }
+    if a.coin3.is_none() {
+        md.push_str("No `coin3.tsv`: admission (c) reads the SUM over the tune blocks of the book's own `no_top3` (net without each block's three best coins) — it never exceeds the pooled number, so a pass is a pass and a fail may be a false fail; coins traded = the most coins of one block; the `all tune days` row has no best coin.\n\n");
+    }
+    for n in &cells.notes {
+        md.push_str(&format!("**Note: {n}**\n\n"));
     }
     md.push_str("## 1. Funnel (§ 6.1 admission, per cell; (a) – (e) in every phase of the cell, (h) on the median over its phases)\n\n");
     md.push_str(&funnel(&cells, &scored));
@@ -934,7 +1085,7 @@ pub fn run(a: &Args) -> Result<()> {
         let Some(d) = cells.defs.get(x.cell) else {
             continue;
         };
-        let phase_rows: Vec<(&String, &Vec<DayRow>)> = days
+        let phase_rows: Vec<(&String, &Vec<BlockRow>)> = days
             .iter()
             .filter(|((c, _), _)| *c == id)
             .map(|((_, p), v)| (p, v))
@@ -949,7 +1100,7 @@ pub fn run(a: &Args) -> Result<()> {
             .map(|(k, (_, v))| {
                 (
                     v.iter()
-                        .filter(|r| r.day >= t_lo && r.day < t_hi)
+                        .filter(|r| tune_keys.contains(&r.block))
                         .map(|r| r.net)
                         .sum::<f64>(),
                     k,
@@ -960,7 +1111,7 @@ pub fn run(a: &Args) -> Result<()> {
         let med = by_net.get((by_net.len().max(1) - 1) / 2).map_or(0, |x| x.1);
         let mut section = format!(
             "### `{id}` — {} ({}, base {}, stage {})\n\n",
-            x.why, d.ctrl, d.base, d.stage
+            x.why, d.ctrl, d.base_full, d.stage
         );
         if let Some(s) = sc(&scored, x.cell) {
             section.push_str(&format!(
@@ -981,7 +1132,7 @@ pub fn run(a: &Args) -> Result<()> {
         for (k, (ph, v)) in phase_rows.iter().enumerate() {
             let mut sp = spans.clone();
             sp.push(all_range.clone());
-            let t = compose_all(&sp, v, ctx, &coin3, &id, ph);
+            let t = compose_all(&sp, &tune_keys, v, ctx, &coin3, &id, ph);
             tsv.push_str(&tsv_rows(&id, ph, &t.rows));
             if k == med {
                 let rows: Vec<Row> = t.rows.iter().map(|r| r.0.clone()).collect();
@@ -997,7 +1148,8 @@ pub fn run(a: &Args) -> Result<()> {
                     &format!("`{id}` phase {ph} tune"),
                     &tune_rows,
                     &tune_spans,
-                    v,
+                    &tune_daily(&tune_spans, v),
+                    ctx.caps.daily,
                 ));
             }
         }
@@ -1007,7 +1159,9 @@ pub fn run(a: &Args) -> Result<()> {
         for sp in &spans {
             let vals: Vec<f64> = phase_rows
                 .iter()
-                .map(|(_, v)| compose_span(sp, v, ctx).0.pct)
+                .map(|(_, v)| {
+                    100.0 * v.iter().find(|b| b.block == sp.key).map_or(0.0, |b| b.net) / a.d0
+                })
                 .collect();
             band.push_str(&format!(
                 "{} {} / {} / {}; ",
@@ -1070,11 +1224,12 @@ pub fn run(a: &Args) -> Result<()> {
     md.push_str(&robust);
     md.push_str("\n## 10. Trial count and the label\n\n");
     md.push_str(&format!(
-        "Trial count of the registration: {} (stage 1 16 384 + 1b 492 + 2 46 875 + stage 3 4 190, SPEC § 2). Realised in `cells.tsv`: {} cells of the tune stages (s1, s1b, s2, ring, controls), {} of stage 3; distinct fill sets among the tune cells: {}. Label: «best of ≤ 3 carried, selected from {n_tune_cells} tune cells (distinct fill sets: {})».\n",
+        "Trial count of the registration: {} (stage 1 16 384 + 1b 492 + 2 46 875 + stage 3 4 190, SPEC § 2). Realised in `cells.tsv`: {} cells of the tune stages (s1, s1b, s2, ring, controls), {} of stage 3; distinct fill sets (hash of the `fp_in` series) among the tune cells: {}; distinct `canon` strings (the same trial counted once): {}. Label: «best of ≤ 3 carried, selected from {n_tune_cells} tune cells (distinct fill sets: {})».\n",
         a.trials,
         n_tune_cells,
         cells.defs.iter().filter(|d| d.stage == "s3").count(),
-        if fillsets.is_empty() { "не посчитано (no `fillset` column)".to_string() } else { fillsets.len().to_string() },
+        if fillsets.is_empty() { "не посчитано (no `fp_in` column)".to_string() } else { fillsets.len().to_string() },
+        if canons.is_empty() { "не посчитано (no `canon` column)".to_string() } else { canons.len().to_string() },
         if fillsets.is_empty() { "не посчитано".to_string() } else { fillsets.len().to_string() },
     ));
     fs::create_dir_all(&a.out)?;

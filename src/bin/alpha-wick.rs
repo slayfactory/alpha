@@ -9,7 +9,7 @@
 //! `alpha-wick exitdepth --rows exittape-rows.tsv --base A=positions-A.tsv [--base B=positions-B.tsv] [--depths 2,4,8,16,32,64,100] --out DIR` — the descriptive count of the depth-stop grid over stored files: carried legs and base positions that reach each adverse depth (`exitdepth-count.tsv`, `.md`; no money; В-345).
 //! `alpha-wick exitaudit --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] --out DIR` — descriptive counts over the stored one-position walks (exit below the entry, fall, Kalman distance, coin character; В-345).
 //! `alpha-wick calmonth --group LABEL=EQUITYDIR [--group ...] [--cell ctrl-live-onepos] --out DIR` — the CALENDAR-month table of the one-position walks (В-347): deposit = peak open notional, month %, DD, WR, Sharpe, losses in a row, positions, coins, add-on depth, перехай (`calmonth.md`, `calmonth.tsv`).
-//! `alpha-wick retune-report --cells CELLS.tsv --book BOOK.tsv [--coin3 COIN3.tsv] [--t2 t2_exposure.tsv] [--tune 2026-10-01..2026-12-18] [--check A..B] [--d0 10000] --out DIR` — the reducer of the retune grid (TK-1125, spec § 4.4 item 4, § 5, § 6): sensitivity of S to every axis, the seed score, the plateau and the ring, the admission guards (a) – (h), the leave-one-month-out and the calendar-month tables of the finalists and the controls (`retune-report.md`, `calmonth-finalists.tsv`, `cells-scored.tsv`, `sensitivity.tsv`, `stage2-seeds.tsv`, `rings-to-run.tsv`).
+//! `alpha-wick retune-report --cells CELLS.tsv[,…] --book BOOK.tsv[,…] [--live ID,…] [--coin3 COIN3.tsv] [--t2 t2_exposure.tsv] [--tune 2026-10-01..2026-12-18] [--check A..B] [--d0 10000] --out DIR` — the reducer of the retune grid (TK-1125, spec § 4.4 item 4, § 5, § 6): sensitivity of S to every axis, the seed score, the plateau and the ring, the admission guards (a) – (h), the leave-one-month-out and the calendar-month tables of the finalists and the controls (`retune-report.md`, `calmonth-finalists.tsv`, `cells-scored.tsv`, `sensitivity.tsv`, `stage2-seeds.tsv`, `rings-to-run.tsv`).
 //! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
@@ -521,14 +521,17 @@ enum Cmd {
         #[arg(long)]
         deposit: Option<f64>,
     },
-    /// the reducer of the retune grid (TK-1125, spec `kb/task/TK-1125/retune/SPEC.md` § 4.4 item 4): one pass over the driver's per-day book, the selection of § 6, the sensitivity to every axis, the calendar-month tables of § 5
+    /// the reducer of the retune grid (TK-1125, spec `kb/task/TK-1125/retune/SPEC.md` § 4.4 item 4): one pass over the driver's block book, the selection of § 6, the sensitivity to every axis, the calendar-month tables of § 5
     RetuneReport {
-        /// `cells.tsv`: cell, stage (s1 | s1b | s2 | ring | s3 | ctrl), base (R2 | R3), entry, region, parent, paxis, ctrl, fillset, ax_<NAME> levels
-        #[arg(long)]
-        cells: PathBuf,
-        /// `book.tsv`: one row per (cell, phase, UTC day of the exit), ascending days per (cell, phase)
-        #[arg(long)]
-        book: PathBuf,
+        /// `cells.tsv` of each stage (comma-separated, the same order as --book): the driver's cell list (`book-schema.md`: cell, group, base, canon, ep, fpt, L_<axis>, V_<axis>; optional `name` of a control)
+        #[arg(long, value_delimiter = ',', required = true)]
+        cells: Vec<PathBuf>,
+        /// `book.tsv` of each stage: one row per (cell, part, calendar block), `daily` net $ by exit day; with several stages a cell id is `<stage>:<id>`, the stage = the book's header `stage=`
+        #[arg(long, value_delimiter = ',', required = true)]
+        book: Vec<PathBuf>,
+        /// cell ids (`<stage>:<id>` with several stages) to read as the live control of their base kind (without it: a `name` column containing «live», else the first `ctrl` cell of the kind, said in the report)
+        #[arg(long, value_delimiter = ',')]
+        live: Vec<String>,
         /// `coin3.tsv`: the best three coins and the coins traded per (cell, phase, span)
         #[arg(long)]
         coin3: Option<PathBuf>,
@@ -1057,6 +1060,7 @@ fn main() -> Result<()> {
         Cmd::RetuneReport {
             cells,
             book,
+            live,
             coin3,
             t2,
             tune,
@@ -1076,6 +1080,7 @@ fn main() -> Result<()> {
         } => retunereport::run(&retunereport::Args {
             cells,
             book,
+            live,
             coin3,
             t2,
             tune,
