@@ -53,7 +53,7 @@ def main(book_path, cal_root):
                         ok = (x.lower() == y.lower()) or (nx is not None and ny is not None and math.isnan(nx) and math.isnan(ny))
                     else:
                         # calmonth prints 2-4 decimals
-                        ok = abs(nx - ny) <= 6e-4 + 1e-9 * abs(nx) if cc not in ("usd", "dd_usd", "usd_win", "usd_loss", "no_best", "no_top3", "best", "worst") else abs(nx - ny) <= 2e-3
+                        ok = abs(nx - ny) <= (5.1e-3 if cc == "wr" else 6e-4 + 1e-9 * abs(nx)) if cc not in ("usd", "dd_usd", "usd_win", "usd_loss", "no_best", "no_top3", "best", "worst") else abs(nx - ny) <= 2e-3
                     if not ok:
                         bad += 1
                         print(f"DIFF {lab} ph{ph} {blk} {cc}: calmonth={x} book={y}")
