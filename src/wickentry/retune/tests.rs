@@ -4,7 +4,7 @@ use super::axes::{
     control_cells, control_levels, profile_cells, stage1_cells, Axes, Centre, B0, E1, E2, E4,
     N_AXES,
 };
-use super::axes::{read_centre, write_cells, E11, E9, K1, K2};
+use super::axes::{read_centre, write_cells, E11, E12, E3, E9, K1, K2};
 use super::book::{
     block_levels, block_of, block_peaks, block_row, coin3, coin3_line, pack_ev, Block, BlockIn,
     LotAgg, PosRec, DAY_MS,
@@ -13,7 +13,8 @@ use super::driver::{
     account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, CoinCp, GroupArrays,
 };
 use super::stages::{
-    edge_cells, fine_levels, neigh_cells, parse_levels, region_cells, ring_cells, subset_file,
+    edge_cells, fine_levels, joint_cells, neigh_cells, parse_collapse, parse_levels, region_cells,
+    ring_cells, subset_file,
 };
 use super::{generate, GenArgs};
 use crate::wickentry::engine::{Fill, Ledger, WalkMemo};
@@ -858,6 +859,93 @@ fn edge_cells_move_one_axis_past_the_list_and_cross_the_pair() {
 }
 
 #[test]
+fn joint_cells_cross_every_level_and_leave_an_inert_axis_at_the_centre() {
+    let ax = axes();
+    let s1 = stage1_cells(&ax).unwrap();
+    let cen = s1.iter().find(|c| c.base.starts_with("r2:")).unwrap();
+    let f1 = tmp("joint-s1.tsv");
+    write_cells(&f1, &s1, &ax).unwrap();
+    let (c, _) = read_centre(&ax, &f1, cen.id).unwrap();
+    let lv = parse_levels("E11=0,1;E12=4320,5760;E1=300,360;K2=0.125,0.25").unwrap();
+    assert_eq!(parse_collapse(" E12@E11=0 ").unwrap(), (E12, E11, 0.0));
+    assert!(parse_collapse("E12").is_err() && parse_collapse("E12@E11=x").is_err());
+    // no collapse: the full product 2 x 2 x 2 x 2 and the centre
+    let all = joint_cells(&ax, &c, &lv, None, "joint:s2:x", 700).unwrap();
+    assert_eq!(all.len(), 1 + 16);
+    assert_eq!(all[0].id, 700);
+    assert_eq!(all[0].base, cen.base, "row 0 is the centre itself");
+    // collapse E12 where E11 = 0: 4 cells at E11 = 0 (E12 untouched), 8 at E11 = 1
+    let rows = joint_cells(&ax, &c, &lv, Some((E12, E11, 0.0)), "joint:s2:x", 700).unwrap();
+    assert_eq!(rows.len(), 1 + 4 + 8, "{}", rows.len());
+    let k0: Vec<_> = rows
+        .iter()
+        .skip(1)
+        .filter(|r| r.ov.iter().any(|(a, t)| *a == E11 && t == "0"))
+        .collect();
+    assert_eq!(k0.len(), 4);
+    assert!(k0.iter().all(|r| !r.ov.iter().any(|(a, _)| *a == E12)));
+    assert_eq!(
+        rows.iter()
+            .skip(1)
+            .filter(|r| r.ov.iter().any(|(a, t)| *a == E12 && t == "5760"))
+            .count(),
+        4
+    );
+    for r in &rows {
+        assert!(parse_base(&r.base).unwrap().extras().np);
+        assert_eq!(r.group, "joint:s2:x");
+    }
+    // a collapse over an axis that is not in the levels, an empty list
+    assert!(joint_cells(&ax, &c, &lv, Some((E12, E3, 0.0)), "g", 0).is_err());
+    assert!(joint_cells(&ax, &c, &[], None, "g", 0).is_err());
+    // an R3 centre: E1 is inert and left out: the centre, 2 cells at E11 = 0 and 4 at E11 = 1 (E12 x K2)
+    let r3 = s1.iter().find(|c| c.base.starts_with("r3:")).unwrap();
+    write_cells(&f1, &s1, &ax).unwrap();
+    let (c3, _) = read_centre(&ax, &f1, r3.id).unwrap();
+    let rows3 = joint_cells(&ax, &c3, &lv, Some((E12, E11, 0.0)), "joint:s2:y", 0).unwrap();
+    assert_eq!(rows3.len(), 1 + 2 + 4, "{}", rows3.len());
+    let _ = std::fs::remove_file(f1);
+}
+
+#[test]
+fn the_arming_window_is_inert_at_zero_wicks() {
+    use crate::wickentry::grid::{sel_mask, Selector};
+    // one known wick 2.5 days before the window start: inside a 4 320 / 5 760 min window, outside a 2 880 min one
+    let h = 3_600_000i64;
+    let w0 = 400 * h;
+    let tk = [w0 - 60 * h];
+    let rank = vec![1i16; 600];
+    let ns1 = 120usize;
+    let mask = |k: i64, minutes: i64| {
+        let s = Selector {
+            n: 20,
+            k,
+            w_ms: minutes * 60_000,
+        };
+        sel_mask(&s, w0, 0, ns1, ns1, &tk, &rank, 0)
+    };
+    assert!(
+        mask(1, 2880).iter().all(|x| !x),
+        "k = 1: the wick is outside 2 880 min"
+    );
+    assert!(
+        mask(1, 5760).iter().all(|x| *x),
+        "k = 1: the wick is inside 5 760 min"
+    );
+    for m in [360, 720, 1440, 2880, 4320, 5760] {
+        assert_eq!(
+            mask(0, m),
+            mask(0, 2880),
+            "k = 0: the window of {m} min changes nothing"
+        );
+        assert!(
+            mask(0, m).iter().all(|x| *x),
+            "k = 0 arms by the hour rank alone"
+        );
+    }
+}
+
+#[test]
 fn an_arm_of_zero_wicks_parses_and_a_negative_one_does_not() {
     let b = parse_base("r2:75:2.5:a0.275@2:10:1:1:2880:0").unwrap();
     assert_eq!(arm_of(&b), (2880, 0));
@@ -885,6 +973,7 @@ fn the_default_groups_are_stage_qualified() {
         ids: None,
         levels: None,
         pair: None,
+        collapse: None,
     })
     .unwrap();
     assert_eq!(n, 83);

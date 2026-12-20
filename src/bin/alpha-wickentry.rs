@@ -61,12 +61,15 @@ enum RetuneCmd {
         /// subset: a file of cell ids (whitespace separated)
         #[arg(long)]
         ids: Option<PathBuf>,
-        /// edge: the new values of the axes, e.g. `E1=150,180,240;E11=0;K5=0.00005` (one axis at a time around the centre)
+        /// edge / joint: the new values of the axes, e.g. `E1=150,180,240;E11=0;K5=0.00005` (edge: one axis at a time around the centre; joint: every combination)
         #[arg(long)]
         levels: Option<String>,
         /// edge: two axes whose new values are crossed, e.g. `E1,E11`
         #[arg(long)]
         pair: Option<String>,
+        /// joint: the axis that is not moved where another axis carries a number, e.g. `E12@E11=0`
+        #[arg(long)]
+        collapse: Option<String>,
     },
     /// run a cell file over the calendar blocks: one book row per cell, phase and block
     Run {
@@ -196,6 +199,7 @@ fn main() -> Result<()> {
                 ids,
                 levels,
                 pair,
+                collapse,
             } => {
                 let n = generate(&GenArgs {
                     axes: &axes,
@@ -212,6 +216,7 @@ fn main() -> Result<()> {
                     ids: ids.as_deref(),
                     levels: levels.as_deref(),
                     pair: pair.as_deref(),
+                    collapse: collapse.as_deref(),
                 })?;
                 println!("{n} cells -> {}", out.display());
                 Ok(())
