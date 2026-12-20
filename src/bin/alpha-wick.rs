@@ -9,6 +9,7 @@
 //! `alpha-wick exitdepth --rows exittape-rows.tsv --base A=positions-A.tsv [--base B=positions-B.tsv] [--depths 2,4,8,16,32,64,100] --out DIR` — the descriptive count of the depth-stop grid over stored files: carried legs and base positions that reach each adverse depth (`exitdepth-count.tsv`, `.md`; no money; В-345).
 //! `alpha-wick exitaudit --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] --out DIR` — descriptive counts over the stored one-position walks (exit below the entry, fall, Kalman distance, coin character; В-345).
 //! `alpha-wick calmonth --group LABEL=EQUITYDIR [--group ...] [--cell ctrl-live-onepos] --out DIR` — the CALENDAR-month table of the one-position walks (В-347): deposit = peak open notional, month %, DD, WR, Sharpe, losses in a row, positions, coins, add-on depth, перехай (`calmonth.md`, `calmonth.tsv`).
+//! `alpha-wick retune-report --cells CELLS.tsv[,…] --book BOOK.tsv[,…] [--live ID,…] [--coin3 COIN3.tsv] [--tune 2026-10-01..2026-12-18] [--check A..B] [--d0 10000] --out DIR` — the reducer of the retune grid (TK-1125, spec § 4.4 item 4, § 5, § 6): sensitivity of S to every axis, the seed score, the plateau and the ring, the admission guards (a) – (h), the leave-one-month-out and the calendar-month tables of the finalists and the controls (`retune-report.md`, `calmonth-finalists.tsv`, `cells-scored.tsv`, `sensitivity.tsv`, `stage2-seeds.tsv`, `rings-to-run.tsv`).
 //! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
@@ -59,6 +60,7 @@ use alpha::wickwalk::percoineq;
 use alpha::wickwalk::percoinfit;
 use alpha::wickwalk::percoinrun;
 use alpha::wickwalk::reading::{self, Names};
+use alpha::wickwalk::retunereport;
 use alpha::wickwalk::run::{build_cache_fp, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
 use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
@@ -518,6 +520,60 @@ enum Cmd {
         /// the deposit in $ of the % columns, one for all rows (default: the run's peak open notional)
         #[arg(long)]
         deposit: Option<f64>,
+    },
+    /// the reducer of the retune grid (TK-1125, spec `kb/task/TK-1125/retune/SPEC.md` § 4.4 item 4): one pass over the driver's block book, the selection of § 6, the sensitivity to every axis, the calendar-month tables of § 5
+    RetuneReport {
+        /// `cells.tsv` of each stage (comma-separated, the same order as --book): the driver's cell list (`book-schema.md`: cell, group, base, canon, ep, fpt, L_<axis>, V_<axis>; optional `name` of a control)
+        #[arg(long, value_delimiter = ',', required = true)]
+        cells: Vec<PathBuf>,
+        /// `book.tsv` of each stage: one row per (cell, part, calendar block), `daily` net $ by exit day; with several stages a cell id is `<stage>:<id>`, the stage = the book's header `stage=`
+        #[arg(long, value_delimiter = ',', required = true)]
+        book: Vec<PathBuf>,
+        /// cell ids (`<stage>:<id>` with several stages) to read as the live control of their base kind (without it: a `name` column containing «live», else the first `ctrl` cell of the kind, said in the report)
+        #[arg(long, value_delimiter = ',')]
+        live: Vec<String>,
+        /// `coin3.tsv`: the best three coins and the coins traded per (cell, phase, span)
+        #[arg(long)]
+        coin3: Option<PathBuf>,
+        /// the tune blocks, both ends inclusive
+        #[arg(long, default_value = "2026-10-01..2026-12-18")]
+        tune: String,
+        /// the check months (stage 3), both ends inclusive
+        #[arg(long)]
+        check: Option<String>,
+        /// the fixed deposit in $ (SPEC § 5: 10 000)
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        /// the guard of § 6.1 (h) for R2, net $ per 1 000 $ of mean open notional; without it: 0.9 × the median over the parts of the book's live R2 control (computed by the reducer)
+        #[arg(long)]
+        guard_r2: Option<f64>,
+        /// the same for R3
+        #[arg(long)]
+        guard_r3: Option<f64>,
+        /// the trial count of the registration
+        #[arg(long, default_value_t = 67_941)]
+        trials: usize,
+        /// the top admitted cells per stage that get a calendar-month table
+        #[arg(long, default_value_t = 5)]
+        top: usize,
+        /// the base lot in $ (the pyramid depth in % of D0)
+        #[arg(long, default_value_t = 500.0)]
+        lot_usd: f64,
+        /// a condition that the book cannot compute passes instead of failing the cell
+        #[arg(long)]
+        unknown_passes: bool,
+        #[arg(long, default_value_t = 25)]
+        seed_min_admitted: usize,
+        /// the least L1 distance in levels between two carried candidates of one region (0 = no spacing rule, as the spec)
+        #[arg(long, default_value_t = 0)]
+        cand_min_l1: i32,
+        #[arg(long, value_delimiter = ',', default_value = "K1,K2,K3,K4,K5")]
+        filter_axes: Vec<String>,
+        /// the axes whose level is ignored on an R3 cell
+        #[arg(long, value_delimiter = ',', default_value = "E1,E2,E4")]
+        r3_inert: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// the retune's equality gate (F1): the entry engine's built-in exit against the `onepos` walker, per fill, per coin and per position
     Fastcmp {
@@ -1000,6 +1056,45 @@ fn main() -> Result<()> {
             }
             calmonth::run(&v, &cell, &out, deposit)
         }
+        Cmd::RetuneReport {
+            cells,
+            book,
+            live,
+            coin3,
+            tune,
+            check,
+            d0,
+            guard_r2,
+            guard_r3,
+            trials,
+            top,
+            lot_usd,
+            unknown_passes,
+            seed_min_admitted,
+            cand_min_l1,
+            filter_axes,
+            r3_inert,
+            out,
+        } => retunereport::run(&retunereport::Args {
+            cells,
+            book,
+            live,
+            coin3,
+            tune,
+            check,
+            d0,
+            guard_r2,
+            guard_r3,
+            trials,
+            top,
+            lot_usd,
+            unknown_passes,
+            seed_min_admitted,
+            cand_min_l1,
+            filter_axes,
+            r3_inert,
+            out,
+        }),
         Cmd::Exitaudit { parts, cell, out } => {
             let mut v = Vec::new();
             for p in &parts {
