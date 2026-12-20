@@ -8,7 +8,9 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::retune::{driver, generate, natr, volcut, volcut_reduce, GenArgs};
+use alpha::wickentry::retune::{
+    driver, generate, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+};
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -221,6 +223,26 @@ enum RetuneCmd {
         #[arg(long, value_delimiter = ',')]
         classes: Vec<String>,
     },
+    /// TK-1125 volatility cut-off: tables 1 and 3 of the form scan (`table1-<class>.md`, `table3-<class>.md`) from `forms-detail-<class>.tsv` and `forms-<class>.tsv`
+    VolcutNatrTables {
+        #[arg(long)]
+        scan: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// window sets (default `i,open,ii,iii,iv`)
+        #[arg(long, value_delimiter = ',')]
+        classes: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: the cell files of the label run and the one-axis profiles (`cells-label.tsv`, `cells-prof.tsv`, `levels.tsv`, `trials.txt`) from the base strings of the centres
+    VolcutCells {
+        #[arg(long)]
+        out: PathBuf,
+        /// `name=<cells.tsv>:<cell id>`, one per centre (e.g. `hbest=/data/tk1125/retune-h/cells-joint.tsv:2`)
+        #[arg(required = true)]
+        centres: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
+    VolcutMonthMs { month: String },
 }
 
 #[derive(Subcommand)]
@@ -452,6 +474,13 @@ fn main() -> Result<()> {
             RetuneCmd::VolcutSummary { scan, out, classes } => {
                 volcut_reduce::cmd_summary(&volcut_reduce::SummaryArgs { scan, out, classes })
             }
+            RetuneCmd::VolcutNatrTables { scan, out, classes } => {
+                volcut_tables::cmd_natr_tables(&volcut_tables::TablesArgs { scan, out, classes })
+            }
+            RetuneCmd::VolcutCells { out, centres } => {
+                volcut_tables::cmd_cells(&volcut_tables::CellsArgs { out, centres })
+            }
+            RetuneCmd::VolcutMonthMs { month } => volcut_tables::cmd_month_ms(&month),
         },
         Cmd::Run {
             ctx,

@@ -1078,7 +1078,7 @@ pub struct SummaryArgs {
 }
 
 /// The forms of the compact table 1: his four edges and the six bands between them.
-const T1: [&str; 14] = [
+pub(super) const T1: [&str; 14] = [
     ">0.5", ">1", ">1.5", ">2", "<0.5", "<1", "<1.5", "<2", "0.5-1", "0.5-1.5", "0.5-2", "1-1.5",
     "1-2", "1.5-2",
 ];

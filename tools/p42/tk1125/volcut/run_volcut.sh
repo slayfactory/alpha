@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # TK-1125 volatility cut-off study (the part registered first: label table + one-axis profiles S-A / S-B / S-K5; the NATR cell grid is NOT in this script).
-# Tune months only (Oct 1-31, Nov 1-30, Dec 1-18 2026), 4 phases, book v3, one `retune run` per window class of run G. Glue only: every computation is `alpha-wickentry retune run` / `alpha-wickwin ctx`.
+# Tune months only (Oct 1-31, Nov 1-30, Dec 1-18 2026), 4 phases, book v3, one `retune run` per window class of run G. Glue only: every computation is `alpha-wickentry retune ...` / `alpha-wickwin ctx` (no Python, В-339).
 # On srv, under the engine lock as its own unit (one engine at a time; the lock may be held by run I: wait, never kill, no pkill):
-#   bash run_volcut.sh cells                                        (no engine: writes the three cell files)
-#   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-ctx24 --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BW=<alpha-wickwin> bash run_volcut.sh ctx24
+#   BE=<alpha-wickentry> bash run_volcut.sh cells                   (no engine: writes the three cell files)
+#   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-ctx24 --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BW=<alpha-wickwin> -E BE=<alpha-wickentry> bash run_volcut.sh ctx24
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-label --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh label
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-prof  --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh prof [pilot]
 #   bash run_volcut.sh guard | natrcells | natr | scan   (BE=<alpha-wickentry>; LOWRES=0.18,0.35,0.71 only if the guard says so, a label; the engine ones under the same flock / systemd-run)
@@ -20,11 +20,12 @@ PROF_CLASSES=${PROF_CLASSES:-"i ii iii iv open"}
 mkdir -p "$V"
 t() { date +%s.%N; }
 wall() { echo "WALL $1 rc=$3 $(awk -v a=$2 -v b=$(t) 'BEGIN{printf "%.1f", b-a}') s" | tee -a "$V/wall.txt"; }
-ms() { python3 -c "import datetime,sys; y,m=map(int,sys.argv[1].split('-')); a=datetime.datetime(y,m,1,tzinfo=datetime.timezone.utc); b=datetime.datetime(y+(m==12),m%12+1,1,tzinfo=datetime.timezone.utc); print(int(a.timestamp()*1000), int(b.timestamp()*1000))" "$1"; }
+ms() { "${BE:?BE: the alpha-wickentry binary}" retune volcut-month-ms "$1"; }   # В-339: the month's two UTC millisecond bounds are Rust
 
 case "${1:?cells|ctx24|label|prof|tables|onemoment|fine|step0}" in
 cells)
-  python3 -I "$HERE/volcut_cells.py" "$V" hbest=/data/tk1125/retune-h/cells-joint.tsv:2 hr7=/data/tk1125/retune-h/cells-joint.tsv:18 ctrl1=/data/tk1125/retune/ctrl/cells.tsv:1
+  BE=${BE:?BE: the alpha-wickentry binary}   # В-339: the cell ids, the dedupe and the counts are Rust (`retune volcut-cells`)
+  "$BE" retune volcut-cells --out "$V" hbest=/data/tk1125/retune-h/cells-joint.tsv:2 hr7=/data/tk1125/retune-h/cells-joint.tsv:18 ctrl1=/data/tk1125/retune/ctrl/cells.tsv:1
   sha256sum "$V/cells-label.tsv" "$V/cells-prof.tsv" "$V/levels.tsv" | tee "$V/cells.sha256"
   ;;
 ctx24)
@@ -92,13 +93,13 @@ scan)
   done
   ;;
 tables)
-  # В-339: the label tables, the profiles with their read rules and the compact scan summaries are Rust (`retune volcut-labels` / `volcut-profiles` / `volcut-summary`); only the NATR table 1 / 3 formatting below is Python glue
+  # В-339: every table is Rust (`retune volcut-labels` / `volcut-profiles` / `volcut-summary` / `volcut-natr-tables`); no Python is left in this script
   BE=${BE:?BE: the alpha-wickentry binary}
   "$BE" retune volcut-labels --root "$V" --out "$V/tables-label" --cells 1000=hbest,2000=hr7,3000=ctrl1 --drop "${DROP:-}"
   "$BE" retune volcut-profiles --root "$V" --levels "$V/levels.tsv" --out "$V/tables-prof"
   if [ -d "$V/scan" ]; then
     "$BE" retune volcut-summary --scan "$V/scan" --out "$V/tables-natr" --classes i,open,ii,iii,iv
-    python3 -I "$HERE/volcut_natr_tables.py" "$V/scan" "$V/tables-natr" i open ii iii iv
+    "$BE" retune volcut-natr-tables --scan "$V/scan" --out "$V/tables-natr" --classes i,open,ii,iii,iv
   fi
   ;;
 onemoment)
