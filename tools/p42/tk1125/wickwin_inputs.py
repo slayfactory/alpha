@@ -9,6 +9,10 @@ Owner words: «а че ноябрь есть декабря нет» · «я н�
   npz <alpha-wickwin out dir> <out dir> [<stored dir with frozen.npz, skipped.npz>]
         the Rust `frozen.tsv` / `skipped.tsv` -> `frozen.npz` / `skipped.npz` of `wick_only.stage_frozen` / `skipped.npz` of the critic's probe (same arrays, dtypes and keys; the exporter `wick_entry_export.py ctx` reads them as they are);
         when the stored files are given, every field is compared (np.array_equal on the float64 arrays), the number of differing windows is printed: 0 = equal
+  rs2inputs <alpha-wickfit events out dir> <out dir>
+        the Rust events + bursts output (`events.tsv`, `attrs.tsv`, `syms.txt`, `attrs-syms.txt`) as the flat inputs `alpha-wickwin build` / `ctx` read (syms.txt, attrs.tsv, events.tsv in the layout of `inputs`; rank.i16 comes from `alpha-wickwin watch`)
+  cmpinputs <inputs dir> <inputs dir>
+        two input dirs equal? (syms.txt, attrs.tsv as float64 bit patterns, events.tsv per coin in order; the number of differences, 0 = equal)
   windows <alpha-wickwin out dir> <stored shard dir>
         the Rust `windows.tsv` against the rows of the stored shards (`W` of `levers.stage_run`): coin, fam, id, D, wend, status, nk, t_first, t_last of every row, in row order
 """
@@ -50,6 +54,67 @@ def cmd_inputs(attrs, events, watch, out):
     with open(f"{out}/rank-syms.txt", "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(str(s) for s in z["syms"]) + "\n")
     print(f"inputs {out}: coins {len(asyms)}, bursts {len(M)}, events {len(df)}, rank {rank.shape}")
+
+
+def cmd_rs2inputs(rdir, out):
+    os.makedirs(out, exist_ok=True)
+    asyms = [ln for ln in open(f"{rdir}/attrs-syms.txt", encoding="utf-8").read().split("\n") if ln]
+    esyms = [ln for ln in open(f"{rdir}/syms.txt", encoding="utf-8").read().split("\n") if ln]
+    with open(f"{out}/syms.txt", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(asyms) + "\n")
+    ah, arows = read_tsv(f"{rdir}/attrs.tsv")
+    ic = ah.index("coin")
+    with_bursts = sorted({asyms[int(float(r[ic]))] for r in arows})
+    with open(f"{out}/attrs.tsv", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\t".join(ah) + "\n")
+        for r in arows:
+            fh.write("\t".join(r) + "\n")
+    eh, erows = read_tsv(f"{rdir}/events.tsv")
+    ix = {n: eh.index(n) for n in ("coin", "side", "minute", "tx_ms", "half_s")}
+    by = {}
+    for r in erows:
+        tx = float(r[ix["tx_ms"]])
+        if tx != tx:                                         # build_ctx: df[df.tx_ms.notna()]
+            continue
+        by.setdefault(esyms[int(float(r[ix["coin"]]))], []).append((int(float(r[ix["minute"]])), int(tx), float(r[ix["half_s"]]), int(float(r[ix["side"]]))))
+    n = 0
+    with open(f"{out}/events.tsv", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("sym\ttk\ttx\thalf\tside\n")
+        for sym in with_bursts:
+            g = sorted(by.get(sym, []), key=lambda e: e[1])    # sort_values("tx_ms")
+            ev = sorted((((m + 1) * 60_000, tx, half, side) for m, tx, half, side in g), key=lambda e: e[0])   # stable argsort by tk
+            for a, b, c, d in ev:
+                fh.write(f"{sym}\t{a}\t{b}\t{f(c)}\t{d}\n")
+                n += 1
+    print(f"rs2inputs {out}: coins {len(asyms)}, bursts {len(arows)}, events {n}")
+
+
+def cmd_cmpinputs(a, b):
+    bad = 0
+    sa = open(f"{a}/syms.txt", encoding="utf-8").read().split()
+    sb = open(f"{b}/syms.txt", encoding="utf-8").read().split()
+    print(f"syms {len(sa)} vs {len(sb)}: {'equal' if sa == sb else 'DIFFER'}")
+    bad += sa != sb
+    ha, ra = read_tsv(f"{a}/attrs.tsv")
+    hb, rb = read_tsv(f"{b}/attrs.tsv")
+    A = np.array(ra, dtype=np.float64).reshape(len(ra), -1)
+    B = np.array(rb, dtype=np.float64).reshape(len(rb), -1)
+    ne = 0 if (ha == hb and A.shape == B.shape) else -1
+    if ne == 0:
+        ne = int((~((A.view(np.int64) == B.view(np.int64)) | (np.isnan(A) & np.isnan(B)))).sum())
+    print(f"attrs {A.shape} vs {B.shape}, header {'equal' if ha == hb else 'DIFFER'}: differing cells {ne}")
+    bad += abs(ne)
+    ea = read_tsv(f"{a}/events.tsv")[1]
+    eb = read_tsv(f"{b}/events.tsv")[1]
+    ne = 0 if len(ea) == len(eb) else -1
+    if ne == 0:
+        for x, y in zip(ea, eb):
+            hx, hy = float(x[3]), float(y[3])
+            if x[:3] + x[4:] != y[:3] + y[4:] or not (hx == hy or (hx != hx and hy != hy)):
+                ne += 1
+    print(f"events {len(ea)} vs {len(eb)}: differing rows {ne}")
+    bad += abs(ne)
+    print("EQUAL: 0 diffs" if bad == 0 else f"NOT EQUAL: {bad}")
 
 
 def read_tsv(path):
@@ -125,6 +190,10 @@ if __name__ == "__main__":
         cmd_inputs(*sys.argv[2:6])
     elif c == "npz":
         cmd_npz(*sys.argv[2:5])
+    elif c == "rs2inputs":
+        cmd_rs2inputs(*sys.argv[2:4])
+    elif c == "cmpinputs":
+        cmd_cmpinputs(*sys.argv[2:4])
     elif c == "windows":
         cmd_windows(*sys.argv[2:4])
     else:

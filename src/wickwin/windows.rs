@@ -136,7 +136,7 @@ pub fn build_windows(tk: &[i64], rank_c: &[i16], span: Span) -> Vec<(i64, i64)> 
             while cov.get(m).copied().unwrap_or(false) {
                 m += 1;
             }
-            let gap = i64::try_from(GAP_MERGE / 60_000).unwrap_or(10);
+            let gap = GAP_MERGE / 60_000;
             match segs.last_mut() {
                 Some(last)
                     if i64::try_from(a).unwrap_or(0) - i64::try_from(last[1]).unwrap_or(0)

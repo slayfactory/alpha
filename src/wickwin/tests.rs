@@ -25,7 +25,7 @@ fn t0() -> i64 {
     DAY0 * DAY_MS
 }
 
-fn tmp(tag: &str) -> PathBuf {
+pub(super) fn tmp(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("tk1125-wickwin-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
@@ -577,7 +577,7 @@ fn the_driver_writes_the_files_of_a_coin_without_a_tape() {
 }
 
 /// One day of the minute store: a close that rises by 0.01 a minute, a quote volume of 5e4 a minute.
-fn m42_day(k: i64) -> [i64; 5 * DM] {
+pub(super) fn m42_day(k: i64) -> [i64; 5 * DM] {
     let mut day = [0i64; 5 * DM];
     for i in 0..DM {
         let c = 10_000_000_000i64 + (k * 1440 + i64::try_from(i).unwrap()) * 1_000_000;
@@ -591,7 +591,7 @@ fn m42_day(k: i64) -> [i64; 5 * DM] {
 }
 
 /// A minute store of one coin with the days `DAY0 - 1 ..= DAY0 - 1 + ndays - 1`.
-fn write_m42(dir: &Path, sym: &str, ndays: i64) {
+pub(super) fn write_m42(dir: &Path, sym: &str, ndays: i64) {
     let chunks: Vec<(i32, Vec<u8>)> = (0..ndays)
         .map(|k| {
             (
