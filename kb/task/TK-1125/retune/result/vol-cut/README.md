@@ -1,4 +1,9 @@
-# TK-1125 volatility cut-off study (executor 2, 20.12.2026): STATE AND NEXT — stopped at context 265k; registered, code written, NOTHING RUN, no number read
+# TK-1125 volatility cut-off study (executor 3, 20.12.2026): RESULTS AND STATE
+
+## Stage log (newest first; read this block first)
+- **Stage 1 done (executor 3):** the critic FIX of PS-1433 Part 2 (`docs/research/reviews/tk1125-critic-2026-12-20-ps1433-part2.md`: (iii) (iv) (ix) + window sets) is registered as **PS-1434** (`--prereg`, amends PS-1433, body `prereg-amendment-2.md`) BEFORE any NATR money was read, and is in the code (`natr.rs`): drawdown floor in Z' = the worst single position of the whole book (centre, phase, month; >= 1 $), one re-deal permutation per draw shared by the 4 phases, the ruler guard only labels («below ruler resolution», nothing dropped, 135 cells a window set), label words on class i and open only (bar 975 of 1 000), classes ii / iii / iv tables only. Compile clean; `cargo test wickentry::` 94 passed, `wickfit::tests::natr_window_look` 1 passed. Part 2 critic verdict was read: FIX, applied; no other reading changed.
+
+## Predecessor state (executor 2, stopped at context 265k; the paragraphs below are history, the stage log above is current)
 
 Branch `t3/tk1125-vol-cut` (the same commits are on `t3/tk1125-volatility-cutoff-grid`). Tune months only (Oct 1-31, Nov 1-30, Dec 1-18 2026); Feb - Jul NOT read. Owner words: «также нужно выяснить ан какой отсечке волатильности это все лучше работает» · «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки» · «не мы пока считаем по месяцам. с обнулением» · «нельзя делать процентили. потому что если рынок тихий мы берем верх процентиля и все равно это ТИХО».
 

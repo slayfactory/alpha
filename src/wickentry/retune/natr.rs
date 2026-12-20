@@ -835,9 +835,8 @@ fn part_of<'a>(it: impl Iterator<Item = &'a Pos>) -> Part {
         wins += usize::from(p.usd > 0.0);
         worst = worst.min(p.usd);
         eq += p.usd;
-        if !v
-            .get(i + 1)
-            .is_some_and(|q| q.t.div_euclid(1000) == p.t.div_euclid(1000))
+        if v.get(i + 1)
+            .is_none_or(|q| q.t.div_euclid(1000) != p.t.div_euclid(1000))
         {
             peak = peak.max(eq);
             dd = dd.max(peak - eq);

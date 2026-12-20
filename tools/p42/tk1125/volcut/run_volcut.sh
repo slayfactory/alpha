@@ -30,15 +30,17 @@ ctx24)
   BW=${BW:?BW: the alpha-wickwin binary}
   for ym in $MONTHS; do
     read -r M0 M1 <<< "$(ms $ym)"; out=$V/ctx-n24/$ym; rm -rf "$out"; mkdir -p "$out"; s=$(t)
-    "$BW" ctx --inputs "$IN" --rank "$RANK" --wins "$OPEN" --day1 2026-12-18 --out "$out" --ms0 "$M0" --ms1 "$M1" --threads "$TH" --natr-look 1440 --natr-dir natr24 > "$out.log" 2>&1; rc=$?
-    wall "ctx natr24 $ym" "$s" $rc
-    echo "natr24 $ym: $(ls "$out/natr24" | wc -l) files; windows.tsv equal to run G's open context: $(cmp -s "$out/windows.tsv" "$G/ctx-open/$ym/windows.tsv" && echo yes || echo NO)" | tee -a "$V/wall.txt"
+    # run G's contexts hold no 3-h `natr/` (its links dangle): write the 3-h series (180 candles, the stored `natr/`) and the 24-h series (1 440 candles, `natr24/`) into the same directory
+    "$BW" ctx --inputs "$IN" --rank "$RANK" --wins "$OPEN" --day1 2026-12-18 --out "$out" --ms0 "$M0" --ms1 "$M1" --threads "$TH" --natr-look 180 --natr-dir natr > "$out.log" 2>&1; rc=$?
+    "$BW" ctx --inputs "$IN" --rank "$RANK" --wins "$OPEN" --day1 2026-12-18 --out "$out" --ms0 "$M0" --ms1 "$M1" --threads "$TH" --natr-look 1440 --natr-dir natr24 >> "$out.log" 2>&1; rc=$((rc+$?))
+    wall "ctx natr + natr24 $ym" "$s" $rc
+    echo "natr $ym: $(ls "$out/natr" | wc -l) files; natr24: $(ls "$out/natr24" | wc -l) files; windows.tsv equal to run G's open context: $(cmp -s "$out/windows.tsv" "$G/ctx-open/$ym/windows.tsv" && echo yes || echo NO)" | tee -a "$V/wall.txt"
   done
   # class contexts of run G (read only) + our natr24 per month
   for c in $LABEL_CLASSES; do for ym in $MONTHS; do
     d=$V/ctx-cls/$c/$ym; rm -rf "$d"; mkdir -p "$d"
-    for f in windows.tsv tk.tsv rank.tsv natr; do ln -s "$(readlink -f "$G/ctx-cls/$c/$ym/$f")" "$d/$f"; done
-    ln -s "$V/ctx-n24/$ym/natr24" "$d/natr24"
+    for f in windows.tsv tk.tsv rank.tsv; do ln -s "$(readlink -f "$G/ctx-cls/$c/$ym/$f")" "$d/$f"; done
+    ln -s "$V/ctx-n24/$ym/natr" "$d/natr"; ln -s "$V/ctx-n24/$ym/natr24" "$d/natr24"
   done; done
   echo "class contexts linked: $(ls "$V/ctx-cls" | wc -l) classes" | tee -a "$V/wall.txt"
   ;;

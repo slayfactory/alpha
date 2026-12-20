@@ -243,7 +243,7 @@ fn the_shared_re_deal_gives_the_same_blocks_the_same_order_in_every_phase() {
     let (pa, pb) = (DealPlan::new(&ps), DealPlan::new(&ps));
     let union: Vec<(usize, i64)> = pa.blocks().to_vec();
     let mut rng = Rng(1125);
-    let ranks = shared_ranks(&[union.clone()], &mut rng);
+    let ranks = shared_ranks(std::slice::from_ref(&union), &mut rng);
     let ra = ranks.first().cloned().unwrap_or_default();
     let (da, db) = (pa.deal(&ra), pb.deal(&ra));
     assert_eq!(da.len(), 60);
