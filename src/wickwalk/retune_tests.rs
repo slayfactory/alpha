@@ -1025,6 +1025,7 @@ fn the_report_runs_end_to_end_and_names_every_axis() {
         r3_inert: vec!["E1".into()],
         min_pos_per30: 100.0,
         top_plateau: 0,
+        finalist_stages: Vec::new(),
         out: out.clone(),
     };
     run(&args).unwrap();

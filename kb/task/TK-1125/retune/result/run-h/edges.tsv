@@ -1,0 +1,6 @@
+axis	range	best_level	best_sits	top10_edge_interior	levels_in_top10
+E11 — known wicks to arm (count)	0 … 1 (2 levels)	0	low edge	1 high edge, 9 low edge	0, 1
+E12 — arming window (min)	2880 … 5760 (3 levels)	2880	low edge	10 low edge	2880
+E1 — burst window W (s)	120 … 360 (5 levels)	120	low edge	4 interior, 6 low edge	120, 180, 300
+K2 — exit-memory factor f	0.125 … 1 (4 levels)	0.125	low edge	4 interior, 6 low edge	0.125, 0.25
+K3 — innovation clip (sigma)	1.5 … 2.5 (3 levels)	2	interior	3 high edge, 6 interior, 1 low edge	1.5, 2, 2.5

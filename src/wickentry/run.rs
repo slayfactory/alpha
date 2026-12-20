@@ -261,8 +261,9 @@ fn parse_arm(f: &[&str]) -> Result<Arm> {
         [] => Ok(ARM0),
         [m, k] => {
             let (m, k): (i64, i64) = (m.parse()?, k.parse()?);
-            if m <= 0 || k <= 0 {
-                bail!("arm {m}:{k}: minutes and wick count must be positive");
+            // k = 0 (TK-1125 run F): no known wick is needed, a second is armed by the hour rank alone (`sel_mask`: `count >= 0` always holds)
+            if m <= 0 || k < 0 {
+                bail!("arm {m}:{k}: minutes must be positive and the wick count not negative");
             }
             Ok((m, k))
         }
