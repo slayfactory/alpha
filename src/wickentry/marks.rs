@@ -251,6 +251,10 @@ impl Extremes {
 #[derive(Clone, Debug)]
 pub struct MarkRun {
     pub coin: u16,
+    /// the position of the coin this lot belongs to (the engine's `account`: the lots of one coin and one side from the first entry until all are closed), numbered from 1 per coin; 0 = not set
+    pub pos: u32,
+    /// the side, +1 long / -1 short
+    pub sd: f64,
     pub s_in: i64,
     pub s_out: i64,
     pub u: Vec<f64>,
@@ -276,6 +280,8 @@ impl MarkRun {
         }
         MarkRun {
             coin,
+            pos: 0,
+            sd: f.sd,
             s_in: f.s_in,
             s_out: f.s_out,
             u,
@@ -421,6 +427,87 @@ impl PortSeries {
         }
         o.n_marks = lots.iter().map(|&l| u64::from(l)).sum();
         o
+    }
+}
+
+/// One maintenance-margin line over a span of the portfolio series (the margin label, `retune::margin`): the seconds at which the account's equity `D0 + realised + the open marks at the worst print` is below `mmr x the open
+/// notional`, and the deepest of them (the lowest equity minus the margin).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Breaches {
+    /// the series seconds (from the series origin), ascending
+    pub seconds: Vec<usize>,
+    /// the deepest breach second (the lowest `equity - mmr x notional`) and the equity there; `None` = no breach
+    pub worst: Option<(usize, f64)>,
+}
+
+/// The lowest equity of a span and the lowest equity-to-notional ratio (seconds with an open lot only), whether or not a margin line is crossed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EquityLow {
+    pub eq_min: f64,
+    pub eq_min_s: usize,
+    /// `f64::INFINITY` when no lot is ever open in the span
+    pub ratio_min: f64,
+    pub ratio_min_s: usize,
+}
+
+impl PortSeries {
+    /// The number of seconds of the series.
+    pub fn len(&self) -> usize {
+        self.u.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.u.is_empty()
+    }
+
+    /// The span `[a, b)` with the account at `d0` and the realised sum at 0 at `a` (a calendar block restarts, like `span`): the breaches of each maintenance margin in `mmrs` and the lowest equity / ratio.
+    /// Equity `E(k) = d0 + the realised nets booked up to second k + w[k]` (the open marks at the worst print), notional `N(k) = lots[k] x POS`; a breach is `N(k) > 0 and E(k) < mmr x N(k)`.
+    pub fn breaches<const M: usize>(
+        &self,
+        a: usize,
+        b: usize,
+        d0: f64,
+        mmrs: [f64; M],
+    ) -> ([Breaches; M], EquityLow) {
+        let b = b.min(self.u.len());
+        let a = a.min(b);
+        let mut out: [Breaches; M] = std::array::from_fn(|_| Breaches::default());
+        let mut low = EquityLow {
+            eq_min: f64::INFINITY,
+            eq_min_s: a,
+            ratio_min: f64::INFINITY,
+            ratio_min_s: a,
+        };
+        let mut deepest = [f64::INFINITY; M];
+        let mut cs = 0.0f64;
+        for k in a..b {
+            cs += self.s.get(k).copied().unwrap_or(0.0);
+            let e = d0 + cs + self.w.get(k).copied().unwrap_or(0.0);
+            if e < low.eq_min {
+                low.eq_min = e;
+                low.eq_min_s = k;
+            }
+            let lots = self.lots.get(k).copied().unwrap_or(0);
+            if lots == 0 {
+                continue;
+            }
+            let n = f64::from(lots) * POS;
+            if e / n < low.ratio_min {
+                low.ratio_min = e / n;
+                low.ratio_min_s = k;
+            }
+            for ((o, d), mmr) in out.iter_mut().zip(deepest.iter_mut()).zip(mmrs) {
+                let gap = e - mmr * n;
+                if gap < 0.0 {
+                    o.seconds.push(k);
+                    if gap < *d {
+                        *d = gap;
+                        o.worst = Some((k, e));
+                    }
+                }
+            }
+        }
+        (out, low)
     }
 }
 

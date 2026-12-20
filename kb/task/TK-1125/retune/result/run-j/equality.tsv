@@ -1,0 +1,3 @@
+run_j_cell	run_i_cell	rows	equal_rows	differing_columns	S_run_j	S_run_i
+edge:0	edge:36	12	6	netted_net: 3 rows, max abs diff 2.27e-13, net_bps_fill: 4 rows, max abs diff 2.13e-14, end_net: 1 rows, max abs diff 2.27e-13	41.8515	41.8515
+edge:32	edge:0	12	3	net_bps_fill: 7 rows, max abs diff 8.53e-14, end_net: 4 rows, max abs diff 1.14e-13	29.0108	29.0108

@@ -127,6 +127,8 @@ fn the_worst_print_of_a_second_and_the_marks_at_it() {
 fn two_coins_add_into_one_series_and_a_span_restarts_at_zero() {
     let a = MarkRun {
         coin: 1,
+        pos: 0,
+        sd: 1.0,
         s_in: 0,
         s_out: 3,
         u: vec![-10.0, -20.0, -30.0],
@@ -135,6 +137,8 @@ fn two_coins_add_into_one_series_and_a_span_restarts_at_zero() {
     };
     let b = MarkRun {
         coin: 2,
+        pos: 0,
+        sd: 1.0,
         s_in: 1,
         s_out: 3,
         u: vec![-5.0, -5.0],
