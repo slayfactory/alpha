@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent
@@ -98,6 +98,39 @@ class TestStore(Base):
         self.assertEqual(got["13.3"][0], 0)
         self.assertEqual(got["13.4"][0], 0)
         self.assertEqual(got["14"], (1, "2026-11-19"))  # «ДО любого счёта»
+
+    def test_psec_prereg_needs_drop_basis(self):  # В-350: no «Drop basis» section, no pre-registration
+        def add(*argv):
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = chron.main(["psec", "add", "P-91", "--new-title", "Тест"] + list(argv))
+            return rc, err.getvalue()
+        rc, err = add("--prereg", "--body", "## 1. Вопрос\nчто\n")
+        self.assertEqual(rc, 2)
+        self.assertIn("Drop basis", err)
+        self.assertEqual(self.st.stats()["sections_prereg"], 0)  # nothing was written
+        rc, _ = add("--body", "## 1. Вопрос\nчто\n")  # not a pre-registration: no rule (the section is written plain)
+        self.assertEqual(rc, 0)
+        rc, _ = add("--prereg", "--body", "## 2. Drop basis: none\nno condition removes a trade\n")  # the text itself carries the section
+        self.assertEqual(rc, 0)
+        rc, _ = add("--prereg", "--body", "## 3. Метрики\nчисла\n")  # the protocol already has it: a later section passes
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.st.stats()["sections_prereg"], 2)
+        self.assertTrue(self.st.protocol_has_drop_basis("P-91"))
+        self.assertFalse(self.st.protocol_has_drop_basis("P-99"))
+        # the heading argument names it
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            rc = chron.main(["psec", "add", "P-92", "--new-title", "Тест 2", "--prereg", "--heading", "Drop basis", "--body", "| notion | formula | checked | removed |"])
+        self.assertEqual(rc, 0)
+        # a mention in the text is no section
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = chron.main(["psec", "add", "P-93", "--new-title", "Тест 3", "--prereg", "--body", "## 1. Вопрос\nthe Drop basis is later\n"])
+        self.assertEqual(rc, 2)
+        self.assertFalse(chron.drop_basis_in(None, "## 1. Вопрос\nthe Drop basis is later\n"))
+        self.assertTrue(chron.drop_basis_in(None, "### 7.2 Drop basis\n"))
+        self.assertTrue(chron.drop_basis_in(None, "## Drop basis: none\n"))
 
     def test_psec_flag_append_only_latest_wins(self):
         self.st.new_protocol("P-90-test", "Тест")

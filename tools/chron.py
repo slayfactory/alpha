@@ -1913,6 +1913,11 @@ class Store:
         t["stale"] = 1 if tr_sha(self.tr_orig(n)) != t["orig_sha"] else 0
         return t
 
+    def protocol_has_drop_basis(self, pid):
+        """В-350: the protocol has a section whose heading names «Drop basis» (the table of every condition that drops trades / cells; «Drop basis: none» counts)."""
+        pr = self.c.execute("SELECT id FROM protocol WHERE id=? OR short=? ORDER BY id<>? LIMIT 1", (pid,) * 3).fetchone()
+        return bool(pr) and any(DROP_BASIS_WORDS.search(h[0] or "") for h in self.c.execute("SELECT heading FROM psec_cur WHERE protocol=?", (pr[0],)))
+
     def protocol_text(self, pid, tr=True):
         p = self.c.execute("SELECT * FROM protocol WHERE id=? OR short=? ORDER BY id<>(SELECT value FROM meta WHERE key='main:'||?) LIMIT 1", (pid, pid, pid)).fetchone()
         if not p:
@@ -3140,7 +3145,7 @@ def call(op, *args, **kw):
     return res["ok"]
 
 
-RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
+RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocol_has_drop_basis", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
           "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "known", "known_unassigned", "schema_info"}
 
@@ -3163,6 +3168,17 @@ def rpc_main():
 
 def author():
     return os.environ.get("CHRON_AUTHOR") or os.environ.get("BB_THREAD_ID") or os.environ.get("USER") or os.environ.get("USERNAME")
+
+
+DROP_BASIS_WORDS = re.compile(r"\bDrop basis\b", re.I)
+DROP_BASIS_HEAD = re.compile(r"^[ \t]{0,3}#{1,6}[ \t]+(?:[\d.§]+[ \t]+)?Drop basis\b", re.M | re.I)
+DROP_BASIS_MSG = ("В-350: a pre-registration needs a «Drop basis» section: a heading `## Drop basis` (table: whose notion · formula · checked as a detector or "
+                  "«not checked» · count removed) or `## Drop basis: none`; add it to this text or as the first section of the protocol (kb/decision/В-350.md).")
+
+
+def drop_basis_in(heading, body):
+    """The new section is itself the «Drop basis» section: the heading argument or a markdown heading line of the body names it."""
+    return bool(DROP_BASIS_WORDS.search(heading or "") or DROP_BASIS_HEAD.search(body or ""))
 
 
 def read_body(a):
@@ -3566,6 +3582,8 @@ def cmd_psec(a):
             s["body"] = "%s %s\n\n%s" % ("#" * (a.level or 3), s["heading"], s["body"])
         if not s["body"].endswith("\n"):
             s["body"] += "\n"
+        if a.prereg and not drop_basis_in(a.heading, s["body"]) and not call("protocol_has_drop_basis", a.protocol):  # В-350: no «Drop basis», no pre-registration
+            raise ChronError(DROP_BASIS_MSG)
         print(call("add_psec", s, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in (a.link or [])], author(),
                    add_sec_ctx(None), parse_sections(a.section)))
     elif a.psec_cmd == "edit":
