@@ -5,6 +5,7 @@
 use super::num::f64_from_i64;
 use crate::breakout::xgrid::xcols::{date_of_day, read_day_file, Day};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 pub const DAY_MS: i64 = 86_400_000;
 /// 2025-12-12 (`coin_fit.FIRST_DATE`) as an epoch day.
@@ -13,6 +14,19 @@ pub const DAY0: i64 = 20_434;
 pub const DAY1: i64 = 20_770;
 /// The tick store of the research (`coin_fit.ROOT`).
 pub const ROOT: &str = "/data/p42-tk599/tick-store";
+
+/// The last readable day of this process: `DAY1`, or later when the month of the pass ends after it (month C, 14.11 - 18.12.2026, TK-1125).
+static LAST_DAY: AtomicI64 = AtomicI64::new(DAY1);
+
+/// The last readable day for a pass whose month ends at `month_ms1` (exclusive): `max(DAY1, last day of the month)`, so every month that ends on or before 13.11.2026 (A, B) reads exactly the days it read before.
+pub fn last_day_for(month_ms1: i64) -> i64 {
+    DAY1.max((month_ms1 - 1).div_euclid(DAY_MS))
+}
+
+/// Lift the last readable day to the month's end (never lowers it); the entry engine and the cache builder call it once, before any tape is read.
+pub fn extend_last_day_to_month(month_ms1: i64) {
+    LAST_DAY.fetch_max(last_day_for(month_ms1), Ordering::Relaxed);
+}
 
 /// The days of one coin, decoded on demand; the days older than `d - 3` are dropped when a later day is asked (`coin_fit.CoinTape.day`).
 pub struct CoinTape {
@@ -38,7 +52,7 @@ impl CoinTape {
     }
 
     fn day(&mut self, d: i64) -> Option<&Day> {
-        if !(DAY0..=DAY1).contains(&d) {
+        if d < DAY0 || d > LAST_DAY.load(Ordering::Relaxed) {
             return None;
         }
         if !self.days.iter().any(|(x, _)| *x == d) {

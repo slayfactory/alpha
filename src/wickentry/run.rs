@@ -1287,6 +1287,7 @@ fn run_inner(
     trace: bool,
 ) -> Result<Vec<CfgMsgs>> {
     let t0 = Instant::now();
+    super::tape::extend_last_day_to_month(month.ms1);
     let coins = read_ctx(ctx_dir, only)?;
     let caps: HashMap<String, f64> = match caps_csv {
         Some(p) => super::io::read_caps(p)?,
