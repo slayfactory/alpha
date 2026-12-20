@@ -2,7 +2,7 @@
 //! `levers.run_cfg(LEVERS[0])`, `coin_fit_agg.choose`, `levers.coin_job` on a coin without a tape); the equality of the whole A / B run with the stored `frozen.npz` / `skipped.npz` / shard rows is the gate in the task card
 //! (`tools/p42/tk1125/wickwin_inputs.py npz | windows`).
 
-use super::decide::{choose, sets};
+use super::decide::{choose, sets, sets_with};
 use super::io::{read_attrs, read_events, read_inputs, read_rank, CoinEv};
 use super::kernel::{machines_base, Prints, Row, Seconds};
 use super::run::{epoch_day, run, Opts};
@@ -274,6 +274,8 @@ fn wr(coin: usize, fam: u8, id: usize, d: f64, status: i32) -> WinRow {
         t_last: f64::NAN,
         money: [0.0; 4],
         armed_main: false,
+        selmask: 0,
+        nw: 0,
         fills: Vec::new(),
     }
 }
@@ -458,6 +460,28 @@ fn job_rows(wicks: &[i64]) -> Vec<(u8, usize, i64, i64, i32, usize)> {
 }
 
 fn job_rows_span(wicks: &[i64], span: Span) -> Vec<(u8, usize, i64, i64, i32, usize)> {
+    job_winrows(wicks, span, &rk(0))
+        .iter()
+        .map(|r| {
+            (
+                r.fam,
+                r.id,
+                i64_from_f64(r.d) - t0(),
+                i64_from_f64(r.wend) - t0(),
+                r.status,
+                r.nk,
+            )
+        })
+        .collect()
+}
+
+/// An hour-rank row of the 96 hours of `Span::new(DAY0 + 3)`: every hour at rank `r` (0 = outside every list).
+fn rk(r: i16) -> Vec<i16> {
+    vec![r; 96]
+}
+
+/// The rows of `coin_job` of the coin without a tape (bursts `CJ_BURSTS`), with the hour-rank row `rank` (96 hours for `Span::new(DAY0 + 3)`).
+fn job_winrows(wicks: &[i64], span: Span, rank: &[i16]) -> Vec<WinRow> {
     let t0 = t0();
     let b = Bursts {
         t_first: CJ_BURSTS.iter().map(|x| (t0 + x.0) as f64).collect(),
@@ -472,13 +496,12 @@ fn job_rows_span(wicks: &[i64], span: Span) -> Vec<(u8, usize, i64, i64, i32, us
         side: vec![1; tk.len()],
         tk,
     };
-    let rank = vec![0i16; 96];
     let job = Job {
         coin: 3,
         sym: "SYM",
         bursts: &b,
         ev: &ev,
-        rank_c: &rank,
+        rank_c: rank,
     };
     coin_job(
         &job,
@@ -486,18 +509,6 @@ fn job_rows_span(wicks: &[i64], span: Span) -> Vec<(u8, usize, i64, i64, i32, us
         Path::new("/nonexistent-tk1125-tick-store"),
         true,
     )
-    .iter()
-    .map(|r| {
-        (
-            r.fam,
-            r.id,
-            i64_from_f64(r.d) - t0,
-            i64_from_f64(r.wend) - t0,
-            r.status,
-            r.nk,
-        )
-    })
-    .collect()
 }
 
 #[test]
@@ -584,6 +595,8 @@ fn the_driver_writes_the_files_of_a_coin_without_a_tape() {
         nsh: 8,
         threads: 2,
         want_fills: true,
+        coin_min_bursts: Opts::COIN_MIN_BURSTS,
+        all_armed: false,
         only: Vec::new(),
         out: d.join(out),
     };
@@ -704,5 +717,304 @@ fn the_rank_files_are_hours_by_coins() {
     assert_eq!(r.syms, vec!["AAA", "BBB"]);
     assert_eq!(r.column("AAA"), vec![2, 1, 0]);
     assert_eq!(r.column("BBB"), vec![1, 0, 1]);
+    let _ = fs::remove_dir_all(&d);
+}
+
+// ---- TK-1125 open windows: the switches of D7 (top-20 selector), C1 (coin floor), D4 (known floor) and the columns ----
+
+#[test]
+fn the_open_switches_default_to_the_stored_rules() {
+    assert_eq!(Opts::COIN_MIN_BURSTS, 6);
+    assert!(!Span::new(DAY1).record_sel);
+    let s = Span::new_with(DAY0 + 3, true);
+    assert_eq!(s.with_min_known(0).min_known, 0);
+    assert_eq!(s.with_min_known(0).day1, s.day1);
+    assert!(s.with_record_sel(true).record_sel);
+    // the index the driver names «top 40» is the selector «top 40, armed 24 h», the main one «top 20, armed 24 h»
+    assert_eq!(SELECTORS[9].name, "top 40, armed 24 h");
+    assert_eq!(
+        SELECTORS[crate::wickfit::levers::MAIN_SEL].name,
+        "top 20, armed 24 h"
+    );
+    assert_eq!(SELECTORS[0].n, 0);
+}
+
+#[test]
+fn d4_off_keeps_every_armed_window_with_its_known_count() {
+    let loose = Span::new_with(DAY0 + 3, false);
+    // one wick at 36.0e6 ms (the first burst's start) arms 2-hour pieces from there: known bursts at D 0, 1, 2, 2, 3, 4, 4, then 6
+    let wick = [36_000_000i64];
+    let stored = job_rows_span(&wick, loose);
+    let open = job_rows_span(&wick, loose.with_min_known(0));
+    // the stored rows are the open rows with 5 or more known (and the burst windows), in the same order
+    let kept: Vec<_> = open
+        .iter()
+        .filter(|r| r.0 == 0 || r.5 >= 5)
+        .cloned()
+        .collect();
+    assert_eq!(kept, stored);
+    // besides them the armed windows with fewer than 5 known, ids 0 ..= 4, each with its own count; under 2 known there is no ladder (-1), a window with 2 - 4 reaches the tape (1)
+    let extra: Vec<_> = open.iter().filter(|r| r.0 == 1 && r.5 < 5).collect();
+    assert_eq!(
+        extra.iter().map(|r| r.1).collect::<Vec<_>>(),
+        vec![0, 1, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(
+        extra.iter().map(|r| r.5).collect::<Vec<_>>(),
+        vec![0, 1, 2, 2, 3, 4, 4]
+    );
+    assert!(extra
+        .iter()
+        .all(|r| if r.5 < 2 { r.4 == -1 } else { r.4 == 1 }));
+    // the count is the number of bursts known at D: it never falls from one armed piece to the next
+    assert!(extra.windows(2).all(|p| p[0].5 <= p[1].5));
+}
+
+#[test]
+fn the_selector_mask_marks_the_selectors_that_arm_a_second() {
+    // D4 off, so that the first armed pieces (ids 0 ..= 4, fewer than 5 known bursts) are rows
+    let span = Span::new_with(DAY0 + 3, false).with_min_known(0);
+    // a coin outside every top list: only the «no list» selector and none of the top-N ones arm a second inside 24 h of the wick
+    let flat = job_winrows(CJ_B_TK, span, &rk(0));
+    let first = flat.iter().find(|r| r.fam == 1 && r.id == 5).unwrap();
+    assert_eq!(first.selmask & 1, 1, "no list arms");
+    assert_eq!(first.selmask & (1 << 1), 0, "top 20 does not");
+    assert_eq!(first.selmask & (1 << 9), 0, "top 40 does not");
+    assert!(!first.armed_main, "armed_main is bit 1");
+    // the same coin at rank 5 in every hour: the top-N selectors arm too, the stored D7 flag (`armed_main`) follows the main selector
+    let top = job_winrows(CJ_B_TK, span, &rk(5));
+    let first = top.iter().find(|r| r.fam == 1 && r.id == 5).unwrap();
+    for bit in [0, 1, 8, 9] {
+        assert_eq!(first.selmask & (1 << bit), 1 << bit, "selector {bit}");
+    }
+    // rank 15: inside the top 20 and the top 40, outside the top 10
+    let mid = job_winrows(CJ_B_TK, span, &rk(15));
+    let first = mid.iter().find(|r| r.fam == 1 && r.id == 5).unwrap();
+    assert_eq!(first.selmask & (1 << 8), 0, "top 10 does not");
+    assert_eq!(first.selmask & (1 << 1), 1 << 1);
+    assert_eq!(first.selmask & (1 << 9), 1 << 9);
+    // the wicks before D: both wicks of the case lie before the window of id 5 (86.4e6 ms), none strictly before the piece the first wick opens
+    assert_eq!(first.nw, 2);
+    let w0 = flat.iter().find(|r| r.fam == 1 && r.id == 0).unwrap();
+    assert_eq!(w0.nw, 0);
+}
+
+#[test]
+fn recording_the_mask_changes_no_row_and_reaches_the_windows_without_a_ladder() {
+    let loose = Span::new_with(DAY0 + 3, false);
+    let wick = [36_000_000i64];
+    for span in [loose, loose.with_min_known(0)] {
+        let off = job_winrows(&wick, span, &rk(5));
+        let on = job_winrows(&wick, span.with_record_sel(true), &rk(5));
+        let key = |v: &[WinRow]| -> Vec<(u8, usize, i64, i64, i32, usize, bool)> {
+            v.iter()
+                .map(|r| {
+                    (
+                        r.fam,
+                        r.id,
+                        i64_from_f64(r.d),
+                        i64_from_f64(r.wend),
+                        r.status,
+                        r.nk,
+                        r.armed_main,
+                    )
+                })
+                .collect()
+        };
+        assert_eq!(key(&off), key(&on));
+        // a window with a ladder carries its mask either way
+        for (a, b) in off.iter().zip(&on) {
+            if a.status != -1 {
+                assert_eq!(a.selmask, b.selmask);
+            }
+        }
+    }
+    // with D4 off the armed windows under 2 known (no ladder, status -1) have a mask only when it is asked for
+    let open = loose.with_min_known(0);
+    let off = job_winrows(&wick, open, &rk(5));
+    let on = job_winrows(&wick, open.with_record_sel(true), &rk(5));
+    let no_ladder = |v: &[WinRow]| -> Vec<u16> {
+        v.iter()
+            .filter(|r| r.fam == 1 && r.status == -1)
+            .map(|r| r.selmask)
+            .collect()
+    };
+    assert!(!no_ladder(&off).is_empty());
+    assert!(no_ladder(&off).iter().all(|&m| m == 0));
+    assert!(
+        no_ladder(&on).iter().all(|&m| m & 3 == 3),
+        "{:?}",
+        no_ladder(&on)
+    );
+}
+
+#[test]
+fn d7_off_keeps_the_windows_the_main_selector_does_not_arm() {
+    let mut rows: Vec<WinRow> = Vec::new();
+    for (k, m) in [
+        [1.0, 0.0, -1.0, 2.0],
+        [2.0, -1.0, 0.0, -1.0],
+        [-3.0, 0.0, 0.0, 1.0],
+        [1.0, 1.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.5],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        rows.push(hist(7, k, 1.0e8 * (k as f64 + 1.0), m));
+    }
+    let mut a = armed(7, 0, 1.0e9, 0, true);
+    a.fills = vec![fill(3.0, 2.0)];
+    rows.push(a);
+    // a window with tape the main selector does not arm: out of the stored sets, in the open ones, with the same decision
+    rows.push(armed(7, 1, 2.0e9, 0, false));
+    // a window without tape stays out in both
+    rows.push(armed(7, 2, 3.0e9, 1, false));
+    let st = sets(&rows);
+    let open = sets_with(&rows, true);
+    assert_eq!((st.n_armed, st.frozen.len(), st.skipped.len()), (1, 1, 0));
+    assert_eq!(
+        (open.n_armed, open.frozen.len(), open.skipped.len()),
+        (2, 2, 0)
+    );
+    assert_eq!(open.frozen.first(), st.frozen.first());
+    assert_eq!(open.frozen.get(1).map(|r| (r[2], r[4])), Some((2.0e9, 3.0)));
+    assert_eq!(sets_with(&rows, false).frozen, st.frozen);
+    // the base fills are the stored ones (the extra window ran no kernel)
+    assert_eq!(open.bf, st.bf);
+}
+
+/// `syms.txt attrs.tsv events.tsv rank-*` of one coin with the bursts `CJ_BURSTS` and the wicks `wicks` (ms after T0), for the driver; returns (dir, inputs).
+fn driver_in(tag: &str, wicks: &[i64]) -> (PathBuf, PathBuf) {
+    let d = tmp(tag);
+    let inp = d.join("in");
+    fs::create_dir_all(&inp).unwrap();
+    fs::write(inp.join("syms.txt"), "SYM\n").unwrap();
+    let mut attrs = String::from("coin\tt_first\tt_last\tdepth_sig\tcls\n");
+    for x in CJ_BURSTS {
+        attrs.push_str(&format!(
+            "0\t{}\t{}\t{}\t{}\n",
+            t0() + x.0,
+            t0() + x.1,
+            x.2,
+            x.3
+        ));
+    }
+    fs::write(inp.join("attrs.tsv"), attrs).unwrap();
+    let mut ev = String::from("sym\ttk\ttx\thalf\tside\n");
+    for w in wicks {
+        let w = t0() + w;
+        ev.push_str(&format!("SYM\t{w}\t{}\tnan\t1\n", w - 25_000));
+    }
+    fs::write(inp.join("events.tsv"), ev).unwrap();
+    fs::write(inp.join("rank-syms.txt"), "SYM\n").unwrap();
+    fs::write(inp.join("rank.i16"), vec![0u8; 96 * 2]).unwrap();
+    (d, inp)
+}
+
+fn drv_opts(d: &Path, inp: &Path, span: Span, out: &str) -> Opts {
+    Opts {
+        inputs: inp.to_path_buf(),
+        rank_dir: None,
+        root: PathBuf::from("/nonexistent-tk1125-tick-store"),
+        span,
+        nsh: 8,
+        threads: 2,
+        want_fills: false,
+        coin_min_bursts: Opts::COIN_MIN_BURSTS,
+        all_armed: false,
+        only: Vec::new(),
+        out: d.join(out),
+    }
+}
+
+#[test]
+fn the_driver_writes_the_open_columns_and_the_stored_ones_stay() {
+    let (d, inp) = driver_in("open-cols", CJ_B_TK);
+    let stored = Span::new_with(DAY0 + 3, false);
+    run(&drv_opts(&d, &inp, stored, "plain")).unwrap();
+    run(&drv_opts(&d, &inp, stored.with_record_sel(true), "cols")).unwrap();
+    let rd = |o: &str, f: &str| fs::read_to_string(d.join(o).join(f)).unwrap();
+    // windows.tsv: the first ten columns are the stored table byte for byte, seven columns follow
+    let cut = |t: &str, n: usize| -> String {
+        t.lines()
+            .map(|l| l.split('\t').take(n).collect::<Vec<_>>().join("\t"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let (p, c) = (rd("plain", "windows.tsv"), rd("cols", "windows.tsv"));
+    assert_eq!(cut(&c, 10), p.trim_end());
+    let head: Vec<&str> = c.lines().next().unwrap().split('\t').collect();
+    assert_eq!(
+        &head[10..],
+        [
+            "nw",
+            "nb_run",
+            "nw_run",
+            "selmask",
+            "sel_nolist",
+            "sel_top20",
+            "sel_top40"
+        ]
+    );
+    for l in c.lines().skip(1) {
+        let v: Vec<&str> = l.split('\t').collect();
+        assert_eq!(v[11], "7", "bursts of the coin over the run");
+        assert_eq!(v[12], "2", "wicks of the coin over the run");
+        let m: u16 = v[13].parse().unwrap();
+        assert_eq!(v[14], (m & 1).to_string());
+        assert_eq!(v[15], ((m >> 1) & 1).to_string());
+        assert_eq!(v[16], ((m >> 9) & 1).to_string());
+    }
+    // frozen / skipped: the stored columns, then selmask
+    for f in ["frozen.tsv", "skipped.tsv"] {
+        let (a, b) = (rd("plain", f), rd("cols", f));
+        let h = b.lines().next().unwrap();
+        assert!(h.ends_with("\tselmask"), "{f}: {h}");
+        assert_eq!(a.lines().next().unwrap(), h.trim_end_matches("\tselmask"));
+    }
+    assert!(!rd("plain", "summary.txt").contains("open columns"));
+    assert!(rd("cols", "summary.txt").contains("open columns"));
+    let _ = fs::remove_dir_all(&d);
+}
+
+#[test]
+fn c1_and_d4_off_in_the_driver_add_coins_and_windows_and_remove_none() {
+    let (d, inp) = driver_in("open-c1", CJ_B_TK);
+    let stored = Span::new_with(DAY0 + 3, false);
+    // C1: the coin has 7 bursts over the run; a floor of 8 removes it, of 7 keeps it
+    let mut o = drv_opts(&d, &inp, stored, "c1-8");
+    o.coin_min_bursts = 8;
+    let s8 = run(&o).unwrap();
+    assert!(s8.text.starts_with("coins 0, window rows 0"), "{}", s8.text);
+    let mut o = drv_opts(&d, &inp, stored, "c1-7");
+    o.coin_min_bursts = 7;
+    assert!(run(&o).unwrap().text.starts_with("coins 1,"));
+    // a floor of 1 and 0 are the same: every coin with a burst
+    for (k, floor) in [(0usize, 1usize), (1, 0)] {
+        let mut o = drv_opts(&d, &inp, stored, &format!("c1-{k}"));
+        o.coin_min_bursts = floor;
+        assert!(run(&o).unwrap().text.starts_with("coins 1,"));
+    }
+    // D4 off: the rows of the stored build are all in, in the same order, with the armed windows of fewer than 5 known besides
+    let rows = |o: &str| -> Vec<String> {
+        fs::read_to_string(d.join(o).join("windows.tsv"))
+            .unwrap()
+            .lines()
+            .skip(1)
+            .map(|l| l.split('\t').skip(2).take(6).collect::<Vec<_>>().join("\t"))
+            .collect()
+    };
+    run(&drv_opts(&d, &inp, stored, "plain")).unwrap();
+    run(&drv_opts(&d, &inp, stored.with_min_known(0), "d4")).unwrap();
+    let (p, q) = (rows("plain"), rows("d4"));
+    assert!(q.len() > p.len());
+    let mut it = q.iter();
+    for r in &p {
+        assert!(
+            it.any(|x| x == r),
+            "stored row {r} is not in the open table"
+        );
+    }
     let _ = fs::remove_dir_all(&d);
 }

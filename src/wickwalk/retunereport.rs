@@ -44,6 +44,10 @@ pub struct Args {
     pub cand_min_l1: i32,
     pub filter_axes: Vec<String>,
     pub r3_inert: Vec<String>,
+    /// bar (b): positions per 30 days in every tune block of every phase (registered 100; 0 = (b) never rejects, the number stays a column)
+    pub min_pos_per30: f64,
+    /// the first N stage-2 candidates in plateau order (those that qualify first) get a calendar-month table
+    pub top_plateau: usize,
     pub out: PathBuf,
 }
 
@@ -965,7 +969,7 @@ fn tsv_rows(cell: &str, phase: &str, rows: &[(Row, Extra)]) -> String {
 const TSV_HEAD: &str = "cell\tphase\tkey\tdays\tpositions\tdeposit_usd\tpct\tpct30\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tperehai\tbest\tworst\tn_win\tn_loss\tavg_win\tavg_loss\trr\tno_best\tno_top3\tnet_per_k_open\thow3_share_pct\tlev_peak\thow21_share_pct\tovl_share_pct\n";
 
 fn cells_tsv(cells: &Cells, scored: &[Option<Scored>], tune_name: &[String]) -> String {
-    let mut o = format!("cell\tstage\tbase\tentry\tregion\tctrl\tS\tS_mean\t{}\tmin_block\tband_lo\tband_hi\tphases\tratio_per_k_open\tnetted_pct\tcoins\tnet_usd\tadmitted\ta\tb\tc\td\te\th\tp\tf_flag\n", tune_name.iter().map(|n| format!("m_{n}")).collect::<Vec<_>>().join("\t"));
+    let mut o = format!("cell\tstage\tbase\tentry\tregion\tctrl\tS\tS_mean\t{}\tmin_block\tband_lo\tband_hi\tphases\tratio_per_k_open\tnetted_pct\tcoins\tnet_usd\tadmitted\ta\tb\tc\td\te\th\tp\tf_flag\tpos30_min\tpos30_med\n", tune_name.iter().map(|n| format!("m_{n}")).collect::<Vec<_>>().join("\t"));
     for (i, d) in cells.defs.iter().enumerate() {
         let Some(s) = sc(scored, i) else { continue };
         let t = |x: Option<bool>| match x {
@@ -974,11 +978,12 @@ fn cells_tsv(cells: &Cells, scored: &[Option<Scored>], tune_name: &[String]) -> 
             None => "",
         };
         o.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             d.id, d.stage, d.base, d.entry, d.region, d.ctrl, s.s, s.s_mean,
             s.m_med.iter().map(|m| format!("{m:.4}")).collect::<Vec<_>>().join("\t"),
             tune_name.get(s.min_block).cloned().unwrap_or_default(), s.band.0, s.band.1, s.n_phases, f(s.ratio, 0), f(s.netted_pct, 2), f(s.coins, 0), s.net,
-            u8::from(s.adm.ok), t(s.adm.a), t(s.adm.b), t(s.adm.c), t(s.adm.d), t(s.adm.e), t(s.adm.h), t(s.adm.p), t(s.adm.f_flag)
+            u8::from(s.adm.ok), t(s.adm.a), t(s.adm.b), t(s.adm.c), t(s.adm.d), t(s.adm.e), t(s.adm.h), t(s.adm.p), t(s.adm.f_flag),
+            f(s.pos30_min, 2), f(s.pos30_med, 2)
         ));
     }
     o
@@ -1098,6 +1103,13 @@ pub fn run(a: &Args) -> Result<()> {
     cfg.unknown_passes = a.unknown_passes;
     cfg.seed_min_admitted = a.seed_min_admitted;
     cfg.cand_min_l1 = a.cand_min_l1;
+    cfg.min_pos_per30 = a.min_pos_per30;
+    if (a.min_pos_per30 - 100.0).abs() > 1e-9 {
+        cells.notes.push(format!(
+            "READING NOT REGISTERED: bar (b) is {} positions per 30 days (registered 100; 0 = never rejects); label only, `pos30_min` / `pos30_med` of `cells-scored.tsv` hold the number per cell",
+            f(a.min_pos_per30, 0)
+        ));
+    }
     cfg.filter_axes.clone_from(&a.filter_axes);
     // pass 1: every cell, sums per phase and block
     let scan = Scan::merge(
@@ -1198,6 +1210,22 @@ pub fn run(a: &Args) -> Result<()> {
     }
     for s in pl.seeds.iter().filter(|s| s.picked) {
         add(s.centre, "stage-2 seed centre", &mut fin);
+    }
+    {
+        let q: Vec<&super::retunesel::Cand> = pl.cands.iter().filter(|c| c.qualifies).collect();
+        let rest = pl.cands.iter().filter(|c| !c.qualifies);
+        for (k, c) in q.into_iter().chain(rest).take(a.top_plateau).enumerate() {
+            add(
+                c.cell,
+                &format!(
+                    "top plateau #{} (block admitted {:.1} %, qualifies {})",
+                    k + 1,
+                    c.block_adm_pct,
+                    if c.qualifies { "yes" } else { "no" }
+                ),
+                &mut fin,
+            );
+        }
     }
     for stage in ["s1", "s2", "s3"] {
         let mut v: Vec<(usize, f64)> = cells

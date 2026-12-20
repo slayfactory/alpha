@@ -1,0 +1,18 @@
+WALL build default  rc=0 147.2 s
+windows.tsv byte-identical to the stored (39813 lines)
+frozen.tsv byte-identical to the stored (6128 lines)
+skipped.tsv byte-identical to the stored (6733 lines)
+bf.tsv byte-identical to the stored (9256 lines)
+WALL build open --open rc=0 131.6 s
+coins 388, window rows 60560 (history status 0: 3262, armed status 0: 48618)
+armed windows of the main selector 48618, decided 37609 (stood aside 19006), run 18603 windows, variants [6225, 7027, 3179, 2172]; not decided 11009
+frozen 18603, skipped 30015, base fills of the frozen variant 9649
+open columns: coin floor 1 bursts over the run, armed windows need 0 known at D, all armed windows with tape kept: true
+wall: inputs 0.1 s, coin jobs 130.8 s (8 threads), total 131.5 s
+WALL count rc=0 0.4 s
+WALL ctx 2026-10 rc=0 3.0 s
+ctx 2026-10: 4816 windows, 4816 in the sidecar, 141 natr files (289 MB, removed: the disk is tight, a re-cut takes seconds)
+WALL ctx 2026-11 rc=0 2.2 s
+ctx 2026-11: 4655 windows, 4655 in the sidecar, 123 natr files (252 MB, removed: the disk is tight, a re-cut takes seconds)
+WALL ctx 2026-12 rc=0 2.4 s
+ctx 2026-12: 3241 windows, 3241 in the sidecar, 114 natr files (234 MB, removed: the disk is tight, a re-cut takes seconds)

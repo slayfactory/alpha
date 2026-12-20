@@ -1,0 +1,9 @@
+class	floor_n2	floor_n3	floor_n4	floor_n5plus	floor_none
+(iii) known bursts 2	303	0	0	0	0
+(iii) known bursts 3	144	284	0	0	0
+(iii) known bursts 4	26	186	360	0	0
+(iii) known bursts 5	23	12	301	428	0
+(i) kept by the stored rules (D7 + D4)	0	3	7	4180	0
+(ii) dropped by D7 only (>= 6 known, selector does not arm)	0	10	25	6420	0
+(iv) floor from 2 - 4 bursts (stored floor: nan)	473	470	360	0	0
+the whole open set	496	495	693	11028	0

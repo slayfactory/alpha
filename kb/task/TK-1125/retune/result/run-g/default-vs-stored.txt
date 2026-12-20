@@ -1,0 +1,3 @@
+2026-10: files compared 79 (windows.tsv, tk.tsv, rank.tsv, 76 natr), differing 0, natr files not in the stored 0
+2026-11: files compared 80 (windows.tsv, tk.tsv, rank.tsv, 77 natr), differing 0, natr files not in the stored 0
+2026-12: files compared 81 (windows.tsv, tk.tsv, rank.tsv, 78 natr), differing 0, natr files not in the stored 0

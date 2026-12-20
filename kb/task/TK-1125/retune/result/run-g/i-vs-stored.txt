@@ -1,0 +1,3 @@
+2026-10: class i windows.tsv 1519 rows, stored 1519 rows, differing lines 0
+2026-11: class i windows.tsv 1639 rows, stored 1639 rows, differing lines 0
+2026-12: class i windows.tsv 1032 rows, stored 1032 rows, differing lines 0

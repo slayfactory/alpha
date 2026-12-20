@@ -504,7 +504,7 @@ pub(super) fn overlap_flags(wins: &[Win]) -> Vec<bool> {
 }
 
 #[derive(Default, Clone)]
-struct JobStats {
+pub(super) struct JobStats {
     decode: f64,
     tape_arrays: f64,
     filter: f64,
@@ -514,8 +514,11 @@ struct JobStats {
     n_r3: u64,
     n_r2: u64,
     n_ran: u64,
-    /// windows by status: 0 ran, 1 tape missing, 2 tape short, 4 no ladder
-    wins: [u64; 5],
+    /// windows by status: 0 ran, 1 tape missing, 2 tape short, 4 no floor and every cell reads it (the whole window skipped)
+    pub(super) wins: [u64; 5],
+    /// windows whose coin floor is unknown (`dfl` = nan) / of them the (cell, phase) calls that were skipped because the cell reads the floor (`Floor::P15`); a cell with `Floor::None` or `Floor::Pct` runs the window
+    pub(super) wins_floor_nan: u64,
+    pub(super) cell_floor_skips: u64,
     /// status-1 windows that end after the last readable day of the tape (dropped by the engine's own rule) / inside it (a hole: an error)
     edge: u64,
     holes: Vec<String>,
@@ -536,6 +539,8 @@ impl JobStats {
             *a += b;
         }
         self.edge += o.edge;
+        self.wins_floor_nan += o.wins_floor_nan;
+        self.cell_floor_skips += o.cell_floor_skips;
         self.holes.extend(o.holes.iter().cloned());
     }
 }
@@ -630,17 +635,17 @@ pub(super) fn account(
     }
 }
 
-struct JobCtx<'a> {
-    plan: &'a Plan,
-    root: &'a Path,
-    phases: &'a [i64],
-    blocks: &'a [Block],
-    ms1: i64,
+pub(super) struct JobCtx<'a> {
+    pub(super) plan: &'a Plan,
+    pub(super) root: &'a Path,
+    pub(super) phases: &'a [i64],
+    pub(super) blocks: &'a [Block],
+    pub(super) ms1: i64,
     /// the index of the context's own block in `blocks`: the refusal counters of its windows belong to it (the lots belong to the block of their exit)
-    bi: usize,
+    pub(super) bi: usize,
 }
 
-fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
+pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
     let plan = jc.plan;
     let nph = jc.phases.len();
     let ncp = plan.cells.len() * nph;
@@ -658,10 +663,17 @@ fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats
     let mut fills: Vec<Fill> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
     let last_day = last_readable_day();
+    // a window with no coin floor (`dfl` = nan) is skipped only by the cells that read the floor (R4: counted, printed in run.json); every cell reads it -> the window is skipped whole, as before
+    let all_read_floor = plan.cells.iter().all(|c| matches!(c.floor, Floor::P15));
     for (wi, w) in ctx.wins.iter().enumerate() {
-        if w.dfl.is_nan() {
-            st.wins[4] += 1;
-            continue;
+        let no_floor = w.dfl.is_nan();
+        if no_floor {
+            st.wins_floor_nan += 1;
+            if all_read_floor {
+                st.wins[4] += 1;
+                st.cell_floor_skips += u64::try_from(ncp).unwrap_or(0);
+                continue;
+            }
         }
         let t0 = Instant::now();
         let sl = tape.slice(w.d - WARM, w.wend + TIMEOUT + 60_000, w.d);
@@ -714,6 +726,10 @@ fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats
                     let Some(cell) = plan.cells.get(ci) else {
                         continue;
                     };
+                    if no_floor && matches!(cell.floor, Floor::P15) {
+                        st.cell_floor_skips += 1;
+                        continue;
+                    }
                     let cpi = ci * nph + pi;
                     let (Some(led), Some(memo)) = (leds.get_mut(cpi), memos.get_mut(cell.taux_ix))
                     else {
@@ -962,7 +978,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         );
         ctx_json.push(serde_json::json!({
             "block": blk.key, "windows": nw, "wins_ran": st.wins[0], "wins_tape_missing": st.wins[1], "wins_short": st.wins[2],
-            "wins_no_ladder": st.wins[4], "wins_dropped_at_tape_end": st.edge,
+            "wins_no_ladder": st.wins[4], "wins_floor_unknown": st.wins_floor_nan, "cells_skipped_floor_unknown": st.cell_floor_skips, "wins_dropped_at_tape_end": st.edge,
             "decode_s": st.decode, "tape_arrays_s": st.tape_arrays, "filter_s": st.filter, "cell_s": st.cell,
             "cell_calls": st.n_r2 + st.n_r3, "cell_runs_with_fills_or_armed": st.n_ran, "wall_s": wall,
         }));

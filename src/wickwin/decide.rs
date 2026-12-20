@@ -91,6 +91,12 @@ fn f(x: usize) -> f64 {
 
 /// `stage_frozen` + `skipw.py` over the global window table (`rows` in `w` order).
 pub fn sets(rows: &[WinRow]) -> Sets {
+    sets_with(rows, false)
+}
+
+/// `sets`, with the D7 switch (TK-1125): `all_armed` keeps every armed window with tape (status 0) in the frozen / skipped sets, also one in which the main selector («top 20, 24 h») arms no second;
+/// `false` is the stored rule. The stand-aside decision of a window is the same either way (it reads the coin's earlier burst windows only).
+pub fn sets_with(rows: &[WinRow], all_armed: bool) -> Sets {
     // per coin: the rows (w, row)
     let mut by_coin: std::collections::BTreeMap<usize, Vec<(usize, &WinRow)>> =
         std::collections::BTreeMap::new();
@@ -115,7 +121,7 @@ pub fn sets(rows: &[WinRow]) -> Sets {
     let mut bf: Vec<[f64; 13]> = Vec::new();
     let (mut n_armed, mut n_decided, mut variants) = (0usize, 0usize, [0usize; 4]);
     for (w, r) in rows.iter().enumerate() {
-        if !(r.fam == 1 && r.status == 0 && r.armed_main) {
+        if !(r.fam == 1 && r.status == 0 && (all_armed || r.armed_main)) {
             continue;
         }
         n_armed += 1;
@@ -145,7 +151,7 @@ pub fn sets(rows: &[WinRow]) -> Sets {
         let Some(Some(x)) = vf.get(w).copied() else {
             continue;
         };
-        if x < 0 || !(r.fam == 1 && r.status == 0 && r.armed_main) {
+        if x < 0 || !(r.fam == 1 && r.status == 0 && (all_armed || r.armed_main)) {
             continue;
         }
         for fl in &r.fills {
