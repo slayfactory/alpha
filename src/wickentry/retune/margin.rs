@@ -214,14 +214,15 @@ pub fn label(
         let k = usize::try_from(k).ok()?;
         spans.iter().position(|&(a, b)| a <= k && k < b)
     };
-    let mut by: BTreeMap<(u16, u32), Vec<&MarkRun>> = BTreeMap::new();
+    // a position is (coin, block of its coin job, pos): `pos` restarts at 1 in every coin job and there is one job per calendar block (TK-1125 F1: keyed by `(coin, pos)` the lots of different months merged)
+    let mut by: BTreeMap<(u16, usize, u32), Vec<&MarkRun>> = BTreeMap::new();
     for r in mk.iter().filter(|r| r.pos > 0) {
-        by.entry((r.coin, r.pos)).or_default().push(r);
+        by.entry((r.coin, r.blk, r.pos)).or_default().push(r);
     }
     let fee = MK_BPS * 1e-4 * POS;
     let th: [f64; 4] = ISO_L.map(theta);
     let mut listed: Vec<LabelledPos> = Vec::new();
-    for ((coin, _), lots) in &by {
+    for ((coin, _, _), lots) in &by {
         let close = lots.iter().map(|r| r.s_out).max().unwrap_or(0);
         let Some(bc) = blk_of(close) else {
             continue; // the position closes outside the blocks: not in `positions.tsv` either
