@@ -45,6 +45,7 @@ MIN_MS = 60_000
 PRE_MIN, POST_MIN, WARM_MIN = 1440, 60, 45      # the file holds a day of minute bars before the entry minute and an hour after the exit minute; 45 more minutes before it warm up NATR30 (cut off)
 BK_PRE_MS, BK_POST_MS = 5 * MIN_MS, 2 * MIN_MS   # the tick file of a fill: 5 min before the entry .. 2 min after the exit (the wick comes seconds before the fill; the smoke's 15 + 5 min gave 1.9 MB a file)
 STAKE_E6 = int(POS * 1e6)
+LAST_DAY = 20_818                  # 2026-12-31 as an epoch day: the tick store of month C (14.11 - 18.12.2026) is read past coin_fit.DAY1 (13.11.2026); a day with no file stays missing
 CTR_WARM_MS = 7_200_000          # coin_fit.WARM: the kernel starts each window's filter this long before the window start D
 CTR_STEP_MS = 1000               # coin_fit.STEP
 CTR_LAT_MS = 4                   # coin_fit.LAT: the level decided at second u rests from u + 4 ms; a fill at t_in uses the second of t_in - 4 ms
@@ -55,11 +56,13 @@ HOW_DERIVED = {"h3", "h4", "h5", "h6", "h6c", "h7", "h9", "k1", "k23", "a9"}   #
 # TK-1125 (В-341, «Центр, как сейчас»): pa / pb = the `onepos` cell of the engine, one row = one POSITION (`pos.f64`), no host cell beside it (beside="");
 # TK-1125 (В-340): the layers read from the stored rows of the Rust walker (`alpha-wick equity` writes fills-<cell>.tsv and equity.json per run group): layer -> month, shown cell, the cell drawn beside it, the run group
 WALK = {"pa": dict(month="A", cell="ctrl-live-onepos", run="A-onepos", beside=""), "pb": dict(month="B", cell="ctrl-live-onepos", run="B-onepos", beside=""),
+        "pc": dict(month="C", cell="ctrl-live-onepos", run="C-onepos", beside=""),   # month C (14.11 - 18.12.2026, В-347): the same onepos cell on the month-C windows
         "ca": dict(month="A", cell="ctrl-live", run="A-size"), "cb": dict(month="B", cell="ctrl-live", run="B"), "d4": dict(month="A", cell="D4", run="A-coin"), "b1": dict(month="A", cell="B1", run="A-coin"),
         "rwb": dict(month="A", cell="stk-rgk0.25-offw-rwB", run="A-size")}
 WALK_HOST = "stk-rgk0.25-offw"
 WALK_PART = "r0-ph0"
-WALK_MONTH = {"A": dict(lo="2026-10-14", hi="2026-11-13", period="входы 14.10.2026 00:00 UTC – 13.11.2026 23:59 UTC"), "B": dict(lo="2026-09-14", hi="2026-10-13", period="входы 14.09.2026 00:00 UTC – 13.10.2026 23:59 UTC")}
+WALK_MONTH = {"A": dict(lo="2026-10-14", hi="2026-11-13", period="входы 14.10.2026 00:00 UTC – 13.11.2026 23:59 UTC"), "B": dict(lo="2026-09-14", hi="2026-10-13", period="входы 14.09.2026 00:00 UTC – 13.10.2026 23:59 UTC"),
+              "C": dict(lo="2026-11-14", hi="2026-12-18", period="входы 14.11.2026 00:00 UTC – 18.12.2026 23:59 UTC")}
 WALK_KIND = {0: "maker at the target", 1: "taker at arming", 3: "window-end forced taker", 8: "hard stop taker", 9: "hard stop taker", 17: "hard stop taker", 19: "hard stop taker", 20: "hard stop taker"}   # `how` of the walker's rows
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
 EVENT_LAYERS = {"r1"}               # layers on event clocks: no 1-s grid, the page gets the centre at every print and the placements of the ladder (wick_r1_page.py)
@@ -71,6 +74,7 @@ COLS = ["i", "per", "sym", "entry_ms", "exit_ms", "entry_px", "exit_px", "lvl", 
 LAYERS = {
     "pa": ("wk-pa", "Фитили · одна позиция · месяц A", "ctrl-live с одной позицией на монету, месяц A (входы 14.10 – 13.11.2026), часть r0-ph0: новая заявка на открытую позицию — добавка в неё, один выход лимитом по живому центру на всю позицию; строка = позиция движка (входы, добавки, выход, итог)"),
     "pb": ("wk-pb", "Фитили · одна позиция · месяц B", "ctrl-live с одной позицией на монету, месяц B (входы 14.09 – 13.10.2026), часть r0-ph0: те же правила, что в месяце A; строка = позиция движка (входы, добавки, выход, итог)"),
+    "pc": ("wk-pc", "Фитили · одна позиция · месяц C", "ctrl-live с одной позицией на монету, месяц C (входы 14.11 – 18.12.2026), часть r0-ph0: те же правила, что в месяцах A и B; строка = позиция движка (входы, добавки, выход, итог)"),
     "ca": ("wk-ca", "Фитили · ctrl-live · месяц A", "ctrl-live, месяц A (входы 14.10 – 13.11.2026), часть r0-ph0: ступени базы лимитами, выход лимитом по живому центру, без стопа; позиция, что не вышла к концу окна + 660 с, закрывается тейкером («принудительное закрытие»)"),
     "cb": ("wk-cb", "Фитили · ctrl-live · месяц B", "ctrl-live, месяц B (входы 14.09 – 13.10.2026), часть r0-ph0: те же правила, что в месяце A; позиция, что не вышла к концу окна + 660 с, закрывается тейкером («принудительное закрытие»)"),
     "d4": ("wk-d4", "Фитили · D4 · пауза 24 ч после дня −4 R · месяц A", "D4 на хосте S (stk-rgk0.25-offw): когда сумма закрытых стопок монеты за день (UTC) дошла до −4 R (1 R = 1 % капитала монеты), монета не торгует 24 ч; месяц A, часть r0-ph0"),
@@ -247,7 +251,7 @@ class CoinDays:
     def day(self, d):
         if d not in self.raw:
             r = None
-            if self.cf.DAY0 <= d <= self.cf.DAY1:
+            if self.cf.DAY0 <= d <= LAST_DAY:
                 date = (self.cf.EPOCH + dt.timedelta(days=d)).isoformat()
                 path = f"{self.cf.ROOT}/{self.sym}/{self.sym}-{date}.tk"
                 r = read_day_full(path, d) if os.path.exists(path) else None

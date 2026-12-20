@@ -8,6 +8,7 @@
 //! `alpha-wick exittape --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] [--m 0,5,10] [--root <tick store>] [--threads N] [--depths 2,4,8,16,32,64] --out DIR` — the raw-tape read of the T1 positions the cache cannot judge: open, lifted by a later window's centre, crossed in a gap (`exittape-rows.tsv`, `exittape-check.txt`; В-345, critic F4); with `--depths` also the descriptive fire count of a depth stop (`exitdepth-fires-count.{tsv,md}`, `exitdepth-fires-legs.tsv`, `exitdepth-fires.tsv`, `exitdepth-fires-check.txt`; no money).
 //! `alpha-wick exitdepth --rows exittape-rows.tsv --base A=positions-A.tsv [--base B=positions-B.tsv] [--depths 2,4,8,16,32,64,100] --out DIR` — the descriptive count of the depth-stop grid over stored files: carried legs and base positions that reach each adverse depth (`exitdepth-count.tsv`, `.md`; no money; В-345).
 //! `alpha-wick exitaudit --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] --out DIR` — descriptive counts over the stored one-position walks (exit below the entry, fall, Kalman distance, coin character; В-345).
+//! `alpha-wick calmonth --group LABEL=EQUITYDIR [--group ...] [--cell ctrl-live-onepos] --out DIR` — the CALENDAR-month table of the one-position walks (В-347): deposit = peak open notional, month %, DD, WR, Sharpe, losses in a row, positions, coins, add-on depth, перехай (`calmonth.md`, `calmonth.tsv`).
 //! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
@@ -42,6 +43,7 @@ use alpha::wickfit::regime::grid_named;
 use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::audit;
 use alpha::wickwalk::blocknull;
+use alpha::wickwalk::calmonth;
 use alpha::wickwalk::capital;
 use alpha::wickwalk::equity::{self, EquityParams};
 use alpha::wickwalk::exitaudit;
@@ -493,6 +495,16 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// the calendar-month table of the run groups of `equity` (B, A, C joined and re-cut by the calendar month, В-347)
+    Calmonth {
+        /// `LABEL=EQUITYDIR` (the output directory of `alpha-wick equity --fills-part <label>`), one per month slice
+        #[arg(long = "group")]
+        groups: Vec<String>,
+        #[arg(long, default_value = "ctrl-live-onepos")]
+        cell: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// the stored one-position walks, descriptive: exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character (В-345)
     Exitaudit {
         /// `LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR`, one per part (month)
@@ -925,6 +937,16 @@ fn main() -> Result<()> {
                 v.push((month.to_string(), path.to_string()));
             }
             exitdepth::run_exitdepth(&rows, &v, &depths, &out)
+        }
+        Cmd::Calmonth { groups, cell, out } => {
+            let mut v = Vec::new();
+            for g in &groups {
+                let (label, dir) = g
+                    .split_once('=')
+                    .ok_or_else(|| anyhow::anyhow!("--group {g}: LABEL=EQUITYDIR"))?;
+                v.push((label.to_string(), PathBuf::from(dir)));
+            }
+            calmonth::run(&v, &cell, &out)
         }
         Cmd::Exitaudit { parts, cell, out } => {
             let mut v = Vec::new();

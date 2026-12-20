@@ -1,0 +1,41 @@
+WALL entriesA rc=0 16.3 s
+EQ A fills-r3-ph0
+EQ A windows-r3-ph0
+EQ A fills-r3-ph250
+EQ A windows-r3-ph250
+EQ A fills-r3-ph500
+EQ A windows-r3-ph500
+EQ A fills-r3-ph750
+EQ A windows-r3-ph750
+EQ A fills-r2-ph0
+EQ A windows-r2-ph0
+EQ A fills-r2-ph250
+EQ A windows-r2-ph250
+EQ A fills-r2-ph500
+EQ A windows-r2-ph500
+EQ A fills-r2-ph750
+EQ A windows-r2-ph750
+WALL entriesB rc=0 14.4 s
+EQ B fills-r3-ph0 (whole file)
+EQ B windows-r3-ph0 (whole file)
+EQ B fills-r3-ph250 (whole file)
+EQ B windows-r3-ph250 (whole file)
+EQ B fills-r3-ph500 (whole file)
+EQ B windows-r3-ph500 (whole file)
+EQ B fills-r3-ph750 (whole file)
+EQ B windows-r3-ph750 (whole file)
+EQ B fills-r2-ph0 (whole file)
+EQ B windows-r2-ph0 (whole file)
+EQ B fills-r2-ph250 (whole file)
+EQ B windows-r2-ph250 (whole file)
+EQ B fills-r2-ph500 (whole file)
+EQ B windows-r2-ph500 (whole file)
+EQ B fills-r2-ph750 (whole file)
+EQ B windows-r2-ph750 (whole file)
+WALL cacheA rc=0 8.1 s
+DIFF A cache r3-ph0
+DIFF B cache r3-ph0
+WALL walkA rc=0 8.1 s
+DIFF A walk file size-coin.tsv
+A walk: 8 files, 1 differ
+EQ lines: 32 DIFF lines: 3

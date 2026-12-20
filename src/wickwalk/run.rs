@@ -60,6 +60,10 @@ pub fn build_cache(
     let t0 = Instant::now();
     let ff = read_fills(fills)?;
     let phase = i64_from_f64(ff.meta_f64("phase")?);
+    // a month that ends after 13.11.2026 (month C) reads the tape days up to its own last day; A and B read what they read before
+    if let Ok(ms1) = ff.meta_f64("ms1") {
+        super::tape::extend_last_day_to_month(i64_from_f64(ms1));
+    }
     let g = group(&ff);
     let mut coins: Vec<u32> = g
         .keys()

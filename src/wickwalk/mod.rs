@@ -53,6 +53,7 @@ pub mod agg;
 pub mod audit;
 pub mod blocknull;
 pub mod cache;
+pub mod calmonth;
 pub mod capital;
 pub mod coin;
 pub mod episodes;
@@ -97,6 +98,8 @@ pub mod sizenull;
 pub mod tables;
 pub mod tape;
 
+#[cfg(test)]
+mod calmonth_tests;
 #[cfg(test)]
 mod coin_tests;
 #[cfg(test)]
