@@ -607,15 +607,14 @@ fn dd_in_day(d: &DayRow, s: f64, p: f64) -> f64 {
 /// The longest stretch of days between two daily-close highs (the start is the high 0 at day -1; an open stretch to the end counts), `calmonth`'s definition.
 pub fn perehai_of(daily: &[f64]) -> (i64, bool) {
     let (mut cum, mut high, mut at, mut best) = (0.0f64, 0.0f64, -1i64, 0i64);
-    let mut day = 0i64;
-    for d in daily {
+    for (i, d) in daily.iter().enumerate() {
+        let day = i64::try_from(i).unwrap_or(0);
         cum += d;
         if cum > high {
             best = best.max(day - at);
             high = cum;
             at = day;
         }
-        day += 1;
     }
     let n = i64::try_from(daily.len()).unwrap_or(0);
     let tail = n - 1 - at;
@@ -626,14 +625,13 @@ pub fn perehai_of(daily: &[f64]) -> (i64, bool) {
 pub fn perehai_carried(daily: &[f64], cuts: &[(usize, usize)]) -> Vec<(i64, bool)> {
     let mut highs: Vec<i64> = vec![-1];
     let (mut cum, mut high) = (0.0f64, 0.0f64);
-    let mut day = 0i64;
-    for d in daily {
+    for (i, d) in daily.iter().enumerate() {
+        let day = i64::try_from(i).unwrap_or(0);
         cum += d;
         if cum > high {
             high = cum;
             highs.push(day);
         }
-        day += 1;
     }
     cuts.iter()
         .map(|&(a, b)| {
@@ -662,8 +660,8 @@ pub fn perehai_carried(daily: &[f64], cuts: &[(usize, usize)]) -> Vec<(i64, bool
 pub fn recovery_of(daily: &[f64]) -> (i64, bool, bool) {
     let (mut cum, mut high, mut deepest) = (0.0f64, 0.0f64, 0.0f64);
     let (mut trough, mut high_at_trough) = (-1i64, 0.0f64);
-    let mut day = 0i64;
-    for d in daily {
+    for (i, d) in daily.iter().enumerate() {
+        let day = i64::try_from(i).unwrap_or(0);
         cum += d;
         if cum > high {
             high = cum;
@@ -673,19 +671,17 @@ pub fn recovery_of(daily: &[f64]) -> (i64, bool, bool) {
             trough = day;
             high_at_trough = high;
         }
-        day += 1;
     }
     if trough < 0 {
         return (0, false, true);
     }
     let mut cum = 0.0f64;
-    let mut day = 0i64;
-    for d in daily {
+    for (i, d) in daily.iter().enumerate() {
+        let day = i64::try_from(i).unwrap_or(0);
         cum += d;
         if day > trough && cum > high_at_trough {
             return (day - trough, false, true);
         }
-        day += 1;
     }
     (
         i64::try_from(daily.len()).unwrap_or(0) - 1 - trough,
