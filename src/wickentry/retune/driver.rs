@@ -1,0 +1,1071 @@
+//! The retune driver (TK-1125, SPEC v4 § 4.4 items 2 and 3): the cells of a cell file over the windows of the calendar blocks, every window's tape decoded ONCE, the 1-s filter run once per filter setting and window, the fills of every
+//! (cell, phase) reduced on the spot to positions, lots and the open-notional events, the book of every block written (`kb/task/TK-1125/retune/book-schema.md`). No fills are kept.
+//!
+//! Per window and phase the tape-only arrays (last prints, second arrays, burst base) are built once and shared by every cell and filter setting; the share features of every window length a cell reads and the selector masks of every
+//! (top-N, arming) are built on demand and shared too; per filter setting the centre and sigma. A cell then needs its gate mask, its share mask and the entry scan. The per-cell part is the body of `run::run_phase_ext` for R2 / R3
+//! bases with the same expressions; the test `driver_fills_equal_run_phase_ext` compares the two fill by fill, and the controls' book against `calmonth` (README) is the gate on srv.
+//!
+//! The tape guard (v4): a context window that ends after the tape's last readable day, a context that has windows and decodes in 0 s, and a window whose tape is missing inside the readable range stop the run with an error.
+
+use super::axes::read_cells;
+use super::book::{
+    block_of, block_peaks, block_row, header_line, mix, pack_ev, row_line, Block, BlockIn, LotAgg,
+    PosRec, DAY_MS, LOT_USD,
+};
+use crate::wickentry::cell::Floor;
+use crate::wickentry::engine::{gen_with, net_one_position, Fill, Ledger, Params, WalkMemo};
+use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
+use crate::wickentry::grid::{
+    burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
+    Burst, BurstBase, SecArrays, Selector,
+};
+use crate::wickentry::io::{read_ctx, CoinCtx, Win};
+use crate::wickentry::run::{
+    arm_of, coin_weight, default_root, Arm, Base, Extras, TapeWin, LAT, RUNG_W, SHP, T0_MS,
+    TIMEOUT, WARM,
+};
+use crate::wickentry::scan::{next_armed, Scan};
+use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of, CoinTape};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
+use anyhow::{anyhow, bail, Context, Result};
+use std::cell::OnceCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::time::Instant;
+
+/// The blocks of a run: `key:first-day:last-day,...` (UTC days, both inclusive), in time order.
+pub fn parse_blocks(s: &str) -> Result<Vec<Block>> {
+    let mut out: Vec<Block> = Vec::new();
+    for item in s.split(',').filter(|x| !x.is_empty()) {
+        let f: Vec<&str> = item.split(':').collect();
+        let [key, a, b] = f.as_slice() else {
+            bail!("block {item:?}: `key:first-day:last-day`, e.g. 2026-10:2026-10-01:2026-10-31");
+        };
+        let m = crate::wickwalk::month::Month::parse(&format!("{a}:{b}"))?;
+        let blk = Block {
+            key: (*key).to_string(),
+            lo: m.ms0 / DAY_MS,
+            hi: m.ms1 / DAY_MS,
+        };
+        if let Some(prev) = out.last() {
+            if blk.lo < prev.hi {
+                bail!(
+                    "blocks {} and {} overlap or are not in time order",
+                    prev.key,
+                    blk.key
+                );
+            }
+        }
+        out.push(blk);
+    }
+    if out.is_empty() {
+        bail!("no blocks");
+    }
+    Ok(out)
+}
+
+pub struct RunArgs {
+    pub stage: String,
+    pub cells: PathBuf,
+    pub ctx_root: PathBuf,
+    pub blocks: Vec<Block>,
+    pub phases: Vec<i64>,
+    pub threads: usize,
+    pub d0: f64,
+    pub out: PathBuf,
+    pub root: Option<PathBuf>,
+    pub only: Vec<String>,
+    /// SPEC § 4.3: counts and timings only, no book rows; nothing of the money is written or printed
+    pub pilot: bool,
+}
+
+/// What a cell reads, fixed for the run.
+pub(super) struct CellDef {
+    id: u32,
+    ex: Extras,
+    r2: bool,
+    th: f64,
+    floor: Floor,
+    cap_n: i64,
+    cap_mode: i64,
+    reentry: bool,
+    share_min: f64,
+    lad: Vec<f64>,
+    /// the index of its (top-N, arming) selector mask and of its three burst windows (rung, short, long) in the run's lists
+    sel_ix: usize,
+    fw: [usize; 3],
+    /// the index into its group's lists of exit-centre memories and percent floors
+    taux_ix: usize,
+    pct_ix: usize,
+}
+
+/// The cells that share one filter setting.
+pub(super) struct FpGroup {
+    pub(super) fp: FilterParams,
+    pub(super) cells: Vec<usize>,
+    pub(super) n_taux: usize,
+    pub(super) n_pct: usize,
+}
+
+pub(super) struct Plan {
+    pub(super) cells: Vec<CellDef>,
+    pub(super) groups: Vec<FpGroup>,
+    /// the distinct (top-N, arm) selector masks and the distinct burst-window lengths
+    sels: Vec<(i64, Arm)>,
+    ws: Vec<usize>,
+    n_r3: usize,
+}
+
+fn index_of<T: PartialEq + Clone>(v: &mut Vec<T>, x: &T) -> usize {
+    match v.iter().position(|y| y == x) {
+        Some(i) => i,
+        None => {
+            v.push(x.clone());
+            v.len() - 1
+        }
+    }
+}
+
+/// A filter setting while the plan is built: its cells, the distinct exit-centre memories (bits of `taux`) and percent floors.
+struct FpAcc {
+    fp: FilterParams,
+    cells: Vec<usize>,
+    taux: Vec<u64>,
+    pcts: Vec<u64>,
+}
+
+pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
+    let mut defs: Vec<CellDef> = Vec::with_capacity(cells.len());
+    let mut sels: Vec<(i64, Arm)> = Vec::new();
+    let mut ws: Vec<usize> = Vec::new();
+    let mut fps: Vec<FpAcc> = Vec::new();
+    let mut n_r3 = 0usize;
+    for (id, _, b) in cells {
+        let ex = b.extras();
+        let arm = arm_of(b);
+        let (r2, th, w, q, floor, cap_n, cap_mode, reentry, share_min) = match b.core() {
+            Base::R3 {
+                share_min,
+                cap_n,
+                cap_mode,
+                reentry,
+                ..
+            } => {
+                n_r3 += 1;
+                (
+                    false,
+                    0.0,
+                    RUNG_W,
+                    1usize,
+                    Floor::P15,
+                    *cap_n,
+                    *cap_mode,
+                    *reentry,
+                    *share_min,
+                )
+            }
+            Base::R2 {
+                w,
+                q,
+                th,
+                floor,
+                cap_n,
+                cap_mode,
+                reentry,
+                ..
+            } => (true, *th, *w, *q, *floor, *cap_n, *cap_mode, *reentry, 0.0),
+            _ => bail!("cell {id}: the retune driver runs R2 and R3 bases only"),
+        };
+        let &(sa, sb) = SHP
+            .get(q)
+            .ok_or_else(|| anyhow!("cell {id}: share pair {q}"))?;
+        let fw = [
+            index_of(&mut ws, &w),
+            index_of(&mut ws, &sa),
+            index_of(&mut ws, &sb),
+        ];
+        let sel_ix = index_of(&mut sels, &(ex.topn, arm));
+        let gi = match fps.iter().position(|g| g.fp == ex.fp) {
+            Some(i) => i,
+            None => {
+                fps.push(FpAcc {
+                    fp: ex.fp,
+                    cells: Vec::new(),
+                    taux: Vec::new(),
+                    pcts: Vec::new(),
+                });
+                fps.len() - 1
+            }
+        };
+        let g = fps.get_mut(gi).ok_or_else(|| anyhow!("filter group"))?;
+        let taux_ix = index_of(&mut g.taux, &ex.taux.to_bits());
+        let pct_ix = match floor {
+            Floor::Pct(x) => index_of(&mut g.pcts, &x.to_bits()),
+            _ => 0,
+        };
+        g.cells.push(defs.len());
+        defs.push(CellDef {
+            id: *id,
+            ex,
+            r2,
+            th,
+            floor,
+            cap_n,
+            cap_mode,
+            reentry,
+            share_min,
+            lad: ex.ladder(),
+            sel_ix,
+            fw,
+            taux_ix,
+            pct_ix,
+        });
+    }
+    let groups = fps
+        .into_iter()
+        .map(|g| FpGroup {
+            fp: g.fp,
+            cells: g.cells,
+            n_taux: g.taux.len(),
+            n_pct: g.pcts.len(),
+        })
+        .collect();
+    Ok(Plan {
+        cells: defs,
+        groups,
+        sels,
+        ws,
+        n_r3,
+    })
+}
+
+/// The arrays of one (window, phase) that no cell or filter setting changes.
+pub(super) struct PhaseBase {
+    w0: i64,
+    lo: usize,
+    hi: usize,
+    pub(super) y: Vec<f64>,
+    r1: Vec<f64>,
+    bb: BurstBase,
+    s4: SecArrays,
+    pub(super) first: f64,
+    feats: Vec<OnceCell<Burst>>,
+    sels: Vec<OnceCell<Vec<bool>>>,
+}
+
+/// `y[s]` = the last print before `u_s = w0 + 1000 s` (`first` before any), `ns + 1` values: the first loop of `filter::grid_filter_fp`.
+fn last_prints(t: &[i64], p: &[f64], w0: i64, ns: usize, first: f64) -> Vec<f64> {
+    let mut y = vec![0.0; ns + 1];
+    let mut prints = t.iter().zip(p).peekable();
+    let mut last = first;
+    let mut u = w0;
+    for ys in &mut y {
+        while let Some((_, &pj)) = prints.next_if(|&(&tj, _)| tj < u) {
+            last = pj;
+        }
+        *ys = last;
+        u += STEP;
+    }
+    y
+}
+
+pub(super) fn phase_base(
+    tw: &TapeWin,
+    d: i64,
+    wend: i64,
+    phase: i64,
+    plan: &Plan,
+) -> Option<PhaseBase> {
+    let base = (d - WARM).div_euclid(STEP) * STEP;
+    let w0 = base + phase;
+    let t_last = *tw.t.last()?;
+    let ns = usize::try_from(((t_last - w0).div_euclid(STEP) + 1).max(0)).unwrap_or(0);
+    let first = *tw.p.first()?;
+    let y = last_prints(&tw.t, &tw.p, w0, ns, first);
+    let ns1 = y.len();
+    let s0 = second_arrays(&tw.t, &tw.p, w0, 0, ns1);
+    Some(PhaseBase {
+        w0,
+        lo: grid_left(w0, d, ns1),
+        hi: grid_right(w0, wend, ns1),
+        r1: move_r1(&s0, ns1),
+        bb: burst_base(&s0, ns1),
+        s4: second_arrays(&tw.t, &tw.p, w0, LAT, ns1),
+        y,
+        first,
+        feats: (0..plan.ws.len()).map(|_| OnceCell::new()).collect(),
+        sels: (0..plan.sels.len()).map(|_| OnceCell::new()).collect(),
+    })
+}
+
+/// What one filter setting of a (window, phase) holds beyond the shared arrays.
+pub(super) struct GroupArrays {
+    pub(super) c: Vec<f64>,
+    pub(super) sg: Vec<f64>,
+    pub(super) k2: Vec<OnceCell<Vec<f64>>>,
+    pub(super) pct: Vec<OnceCell<Vec<f64>>>,
+}
+
+/// The status of a cell on a window and phase: 0 ran (the fills are in `out`, sorted by `ie`, netted), 5 no armed second, 6 the arrays disagree.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn run_cell(
+    plan: &Plan,
+    cell: &CellDef,
+    tw: &TapeWin,
+    ctx: &CoinCtx,
+    dfl: f64,
+    pb: &PhaseBase,
+    ga: &GroupArrays,
+    led: &mut Ledger,
+    memo: &mut WalkMemo,
+    out: &mut Vec<Fill>,
+) -> u8 {
+    out.clear();
+    let (Some(&(topn, arm)), Some(sel_slot)) =
+        (plan.sels.get(cell.sel_ix), pb.sels.get(cell.sel_ix))
+    else {
+        return 6;
+    };
+    let ns1 = pb.y.len();
+    let sel = sel_slot.get_or_init(|| {
+        sel_mask(
+            &Selector {
+                n: topn,
+                k: arm.1,
+                w_ms: arm.0 * 60_000,
+            },
+            pb.w0,
+            pb.lo,
+            pb.hi,
+            ns1,
+            &ctx.tk,
+            &ctx.rank,
+            T0_MS,
+        )
+    });
+    let act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
+    if !act.iter().any(|x| *x) {
+        return 5;
+    }
+    let feat = |k: usize| -> Option<&Burst> {
+        let i = *cell.fw.get(k)?;
+        let w = *plan.ws.get(i)?;
+        Some(
+            pb.feats
+                .get(i)?
+                .get_or_init(|| burst_features(&pb.bb, &pb.y, w)),
+        )
+    };
+    let (Some(rb), Some(fa), Some(fb)) = (feat(0), feat(1), feat(2)) else {
+        return 6;
+    };
+    let act_c: Vec<bool> = if cell.r2 {
+        fa.r.iter()
+            .zip(&fb.r)
+            .zip(&act)
+            .map(|((&ra, &rl), &on)| {
+                let share = if rl > 0.0 { ra / rl } else { f64::NAN };
+                on && share >= cell.th
+            })
+            .collect()
+    } else {
+        act
+    };
+    if !act_c.iter().any(|x| *x) {
+        return 5;
+    }
+    let nact = next_armed(&act_c);
+    let (dfloor, gs): (f64, &[f64]) = match cell.floor {
+        Floor::P15 => (dfl, ga.sg.as_slice()),
+        Floor::None => (0.0, ga.sg.as_slice()),
+        Floor::Pct(x) => match ga.pct.get(cell.pct_ix) {
+            Some(s) => (
+                1.0,
+                s.get_or_init(|| ga.c.iter().map(|c| x / 100.0 * c).collect())
+                    .as_slice(),
+            ),
+            None => return 6,
+        },
+    };
+    let gx: &[f64] = if cell.ex.taux > 0.0 {
+        match ga.k2.get(cell.taux_ix) {
+            Some(s) => s
+                .get_or_init(|| centre_tau(&pb.y, &ga.sg, 1.0 / cell.ex.taux))
+                .as_slice(),
+            None => return 6,
+        }
+    } else {
+        ga.c.as_slice()
+    };
+    let sc = Scan {
+        t: &tw.t,
+        p: &tw.p,
+        w0: pb.w0,
+        lat: LAT,
+        tick: tw.tick,
+        gy: &pb.y,
+        gc: &ga.c,
+        gx,
+        gs,
+        lbase: [&rb.low, &rb.high],
+        lunit: [&rb.v, &rb.v],
+        dfloor,
+        dmaxv: cell.ex.dmax,
+        act: &act_c,
+        nact: &nact,
+        send: &pb.s4.send,
+        smin: &pb.s4.smin,
+        smax: &pb.s4.smax,
+        cands: None,
+    };
+    let prm = Params {
+        share_min: cell.share_min,
+        r10: &fa.r,
+        r60: &fb.r,
+        cap_n: cell.cap_n,
+        cap_mode: cell.cap_mode,
+        reentry: cell.reentry,
+        lad: &cell.lad,
+    };
+    if !sc.lens_match() {
+        return 6;
+    }
+    gen_with(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo));
+    out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
+    net_one_position(&tw.t, &tw.p, LAT, out);
+    0
+}
+
+/// What one coin accumulates for one (cell, phase).
+#[derive(Default)]
+pub(super) struct CoinCp {
+    pub(super) pos: Vec<PosRec>,
+    ev: Vec<u64>,
+    pub(super) agg: Vec<LotAgg>,
+}
+
+/// The windows of a coin that overlap another window of the same coin (the windows are sorted by `D`).
+pub(super) fn overlap_flags(wins: &[Win]) -> Vec<bool> {
+    let mut flags = vec![false; wins.len()];
+    let mut max_end = i64::MIN;
+    for (i, w) in wins.iter().enumerate() {
+        if max_end > w.d {
+            if let Some(f) = flags.get_mut(i) {
+                *f = true;
+            }
+        }
+        max_end = max_end.max(w.wend);
+        if let Some(nx) = wins.get(i + 1) {
+            if nx.d < w.wend {
+                if let Some(f) = flags.get_mut(i) {
+                    *f = true;
+                }
+            }
+        }
+    }
+    flags
+}
+
+#[derive(Default, Clone)]
+struct JobStats {
+    decode: f64,
+    tape_arrays: f64,
+    filter: f64,
+    cell: f64,
+    cell_r3: f64,
+    cell_r2: f64,
+    n_r3: u64,
+    n_r2: u64,
+    n_ran: u64,
+    /// windows by status: 0 ran, 1 tape missing, 2 tape short, 4 no ladder
+    wins: [u64; 5],
+    /// status-1 windows that end after the last readable day of the tape (dropped by the engine's own rule) / inside it (a hole: an error)
+    edge: u64,
+    holes: Vec<String>,
+}
+
+impl JobStats {
+    fn add(&mut self, o: &JobStats) {
+        self.decode += o.decode;
+        self.tape_arrays += o.tape_arrays;
+        self.filter += o.filter;
+        self.cell += o.cell;
+        self.cell_r3 += o.cell_r3;
+        self.cell_r2 += o.cell_r2;
+        self.n_r3 += o.n_r3;
+        self.n_r2 += o.n_r2;
+        self.n_ran += o.n_ran;
+        for (a, b) in self.wins.iter_mut().zip(&o.wins) {
+            *a += b;
+        }
+        self.edge += o.edge;
+        self.holes.extend(o.holes.iter().cloned());
+    }
+}
+
+/// The position and the lots of one window's fills (sorted by `ie`, netted) into the coin's accumulators of one (cell, phase). The positions follow `fastcmp::episodes` (the `onepos` walker's rule): an open lot = an exit print at or
+/// after the next fill's print; a same-side fill adds a lot, an opposite fill reduces the position by its oldest lot and belongs to it; a fill that finds no open lot starts a position.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn account(
+    cp: &mut CoinCp,
+    fills: &[Fill],
+    win: &Win,
+    coin: u16,
+    overlapped: bool,
+    ms1: i64,
+    blocks: &[Block],
+    open: &mut Vec<usize>,
+) {
+    open.clear();
+    let mut side = 0.0f64;
+    let mut cur: Option<(i64, f64)> = None;
+    for f in fills.iter().filter(|f| f.t_in < ms1) {
+        open.retain(|&kx| kx >= f.ie);
+        if open.is_empty() {
+            if let Some((t_close, usd)) = cur.take() {
+                cp.pos.push(PosRec { t_close, usd, coin });
+            }
+            side = f.sd;
+            cur = Some((i64::MIN, 0.0));
+            open.push(f.kx);
+        } else if f.sd.to_bits() == side.to_bits() {
+            open.push(f.kx);
+        } else {
+            open.remove(0);
+        }
+        let usd = if f.net.is_finite() {
+            f.net * LOT_USD * 1e-4
+        } else {
+            0.0
+        };
+        if let Some(c) = cur.as_mut() {
+            c.0 = c.0.max(f.t_out);
+            c.1 += usd;
+        }
+        let h_in = mix(
+            mix(
+                mix(u64::from(coin), u64::try_from(win.d).unwrap_or(0)),
+                mix(
+                    u64::try_from(win.src).unwrap_or(0),
+                    u64::try_from(f.ie).unwrap_or(0),
+                ),
+            ),
+            mix(
+                f.sd.to_bits(),
+                mix(f.level.to_bits(), u64::try_from(f.rung).unwrap_or(0)),
+            ),
+        );
+        let h_all = mix(
+            h_in,
+            mix(
+                u64::try_from(f.t_out).unwrap_or(0),
+                mix(u64::from(f.how), f.net.to_bits()),
+            ),
+        );
+        if let Some(k) = block_of(blocks, f.t_out) {
+            if let Some(a) = cp.agg.get_mut(k) {
+                a.n += 1;
+                a.sum_net += usd;
+                if f.how == 3 {
+                    a.n_end += 1;
+                    a.end_net += usd;
+                }
+                if f.how == 21 {
+                    a.n_net += 1;
+                    a.netted_net += usd;
+                }
+                if overlapped {
+                    a.n_ov += 1;
+                }
+                a.fp_in = a.fp_in.wrapping_add(h_in);
+                a.fp_all = a.fp_all.wrapping_add(h_all);
+            }
+        }
+        if f.t_out > f.t_in {
+            cp.ev.push(pack_ev(f.t_in, true));
+            cp.ev.push(pack_ev(f.t_out, false));
+        }
+    }
+    if let Some((t_close, usd)) = cur.take() {
+        cp.pos.push(PosRec { t_close, usd, coin });
+    }
+}
+
+struct JobCtx<'a> {
+    plan: &'a Plan,
+    root: &'a Path,
+    phases: &'a [i64],
+    blocks: &'a [Block],
+    ms1: i64,
+}
+
+fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
+    let plan = jc.plan;
+    let nph = jc.phases.len();
+    let ncp = plan.cells.len() * nph;
+    let mut cps: Vec<CoinCp> = (0..ncp)
+        .map(|_| CoinCp {
+            pos: Vec::new(),
+            ev: Vec::new(),
+            agg: vec![LotAgg::default(); jc.blocks.len()],
+        })
+        .collect();
+    let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
+    let mut tape = CoinTape::new(jc.root, &ctx.sym);
+    let mut st = JobStats::default();
+    let ov = overlap_flags(&ctx.wins);
+    let mut fills: Vec<Fill> = Vec::new();
+    let mut open: Vec<usize> = Vec::new();
+    let last_day = last_readable_day();
+    for (wi, w) in ctx.wins.iter().enumerate() {
+        if w.dfl.is_nan() {
+            st.wins[4] += 1;
+            continue;
+        }
+        let t0 = Instant::now();
+        let sl = tape.slice(w.d - WARM, w.wend + TIMEOUT + 60_000, w.d);
+        st.decode += t0.elapsed().as_secs_f64();
+        if !sl.ok || sl.t.len() < 1000 {
+            if sl.ok {
+                st.wins[2] += 1;
+            } else {
+                st.wins[1] += 1;
+                if (w.wend + TIMEOUT + 60_000 - 1).div_euclid(DAY_MS) > last_day {
+                    st.edge += 1;
+                } else if st.holes.len() < 8 {
+                    st.holes
+                        .push(format!("{} D={} wend={}", ctx.sym, w.d, w.wend));
+                }
+            }
+            continue;
+        }
+        st.wins[0] += 1;
+        let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
+        let i0 = sl.t.partition_point(|&x| x < w.d);
+        let i1 = sl.t.partition_point(|&x| x <= w.wend);
+        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
+        let tw = TapeWin {
+            t: sl.t,
+            p,
+            i0,
+            i1,
+            tick,
+        };
+        let overlapped = ov.get(wi).copied().unwrap_or(false);
+        for (pi, &ph) in jc.phases.iter().enumerate() {
+            let t_a = Instant::now();
+            let Some(pb) = phase_base(&tw, w.d, w.wend, ph, plan) else {
+                continue;
+            };
+            st.tape_arrays += t_a.elapsed().as_secs_f64();
+            for g in &plan.groups {
+                let t_f = Instant::now();
+                let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+                st.filter += t_f.elapsed().as_secs_f64();
+                let ga = GroupArrays {
+                    c,
+                    sg,
+                    k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
+                    pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
+                };
+                let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
+                for &ci in &g.cells {
+                    let Some(cell) = plan.cells.get(ci) else {
+                        continue;
+                    };
+                    let cpi = ci * nph + pi;
+                    let (Some(led), Some(memo)) = (leds.get_mut(cpi), memos.get_mut(cell.taux_ix))
+                    else {
+                        continue;
+                    };
+                    let t_c = Instant::now();
+                    let status =
+                        run_cell(plan, cell, &tw, ctx, w.dfl, &pb, &ga, led, memo, &mut fills);
+                    let dt = t_c.elapsed().as_secs_f64();
+                    st.cell += dt;
+                    if cell.r2 {
+                        st.cell_r2 += dt;
+                        st.n_r2 += 1;
+                    } else {
+                        st.cell_r3 += dt;
+                        st.n_r3 += 1;
+                    }
+                    if status == 0 {
+                        st.n_ran += 1;
+                        if let Some(cp) = cps.get_mut(cpi) {
+                            account(
+                                cp, &fills, w, coin, overlapped, jc.ms1, jc.blocks, &mut open,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    (cps, st)
+}
+
+/// What the run holds for one (cell, phase).
+#[derive(Default)]
+struct CpData {
+    pos: Vec<PosRec>,
+    ev: Vec<u64>,
+    agg: Vec<LotAgg>,
+    /// per block: the most lots of ONE coin at one instant and the coin (the lowest id among equals; ids follow the names)
+    max_lots: Vec<(i64, u16)>,
+}
+
+fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &[Block]) {
+    for (g, mut c) in global.iter_mut().zip(coin_cps) {
+        if !c.ev.is_empty() {
+            c.ev.sort_unstable();
+            let pk = block_peaks(&c.ev, blocks);
+            for (slot, p) in g.max_lots.iter_mut().zip(pk) {
+                if p > slot.0 || (p == slot.0 && p > 0 && coin < slot.1) {
+                    *slot = (p, coin);
+                }
+            }
+            g.ev.append(&mut c.ev);
+        }
+        g.pos.append(&mut c.pos);
+        for (a, b) in g.agg.iter_mut().zip(&c.agg) {
+            a.add(b);
+        }
+    }
+}
+
+fn coin_names(ctx_dir: &Path) -> Result<BTreeSet<String>> {
+    let text = std::fs::read_to_string(ctx_dir.join("windows.tsv"))
+        .with_context(|| format!("read {}/windows.tsv", ctx_dir.display()))?;
+    Ok(text
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split('\t').nth(1))
+        .map(str::to_string)
+        .collect())
+}
+
+fn rss_gb() -> Option<f64> {
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    let kb: f64 = s
+        .lines()
+        .find(|l| l.starts_with("VmHWM:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()?;
+    Some(kb / 1_048_576.0)
+}
+
+fn load_line() -> String {
+    let cores = std::thread::available_parallelism().map_or(0, std::num::NonZeroUsize::get);
+    let la = std::fs::read_to_string("/proc/loadavg")
+        .ok()
+        .and_then(|s| s.split_whitespace().next().map(str::to_string))
+        .unwrap_or_else(|| "n/a".to_string());
+    format!("load {la}/{cores} cores")
+}
+
+/// One context of the run (a block): the windows over every coin, merged into `global`. Returns the context's statistics.
+fn run_context(
+    plan: &Plan,
+    args: &RunArgs,
+    blk: &Block,
+    root: &Path,
+    ids: &HashMap<String, u16>,
+    global: &Mutex<Vec<CpData>>,
+) -> Result<(JobStats, usize, f64)> {
+    let t0 = Instant::now();
+    let dir = args.ctx_root.join(&blk.key);
+    let coins = read_ctx(&dir, &args.only)?;
+    let ms1 = blk.t_hi();
+    extend_last_day_to_month(ms1);
+    // the tape guard (v4): no window may end after the last readable day of the tape
+    let last_day = last_readable_day();
+    let max_day = coins
+        .iter()
+        .flat_map(|c| c.wins.iter())
+        .map(|w| (w.wend - 1).div_euclid(DAY_MS))
+        .max();
+    if let Some(md) = max_day {
+        if md > last_day {
+            bail!(
+                "tape guard: block {}: a window ends on day {md}, the tape's last readable day is {last_day}",
+                blk.key
+            );
+        }
+    }
+    let n_wins: usize = coins.iter().map(|c| c.wins.len()).sum();
+    let jc = JobCtx {
+        plan,
+        root,
+        phases: &args.phases,
+        blocks: &args.blocks,
+        ms1,
+    };
+    let mut order: Vec<usize> = (0..coins.len()).collect();
+    let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(weights.get(i).copied().unwrap_or(0)));
+    let next = AtomicUsize::new(0);
+    let total = Mutex::new(JobStats::default());
+    let failed: Mutex<Option<String>> = Mutex::new(None);
+    eprintln!(
+        "retune: block {}: {} coins, {} windows, {} cells x {} phases, {} threads",
+        blk.key,
+        coins.len(),
+        n_wins,
+        plan.cells.len(),
+        args.phases.len(),
+        args.threads
+    );
+    std::thread::scope(|s| {
+        for _ in 0..args.threads.max(1) {
+            s.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::SeqCst);
+                let Some(&i) = order.get(k) else {
+                    break;
+                };
+                let Some(c) = coins.get(i) else {
+                    break;
+                };
+                let Some(&cid) = ids.get(&c.sym) else {
+                    if let Ok(mut f) = failed.lock() {
+                        *f = Some(format!("coin {} has no id", c.sym));
+                    }
+                    break;
+                };
+                let (cps, st) = run_coin_job(&jc, c, cid);
+                if let Ok(mut g) = global.lock() {
+                    merge_coin(&mut g, cps, cid, &args.blocks);
+                }
+                if let Ok(mut t) = total.lock() {
+                    t.add(&st);
+                }
+            });
+        }
+    });
+    if let Ok(f) = failed.lock() {
+        if let Some(m) = f.as_ref() {
+            bail!("{m}");
+        }
+    }
+    let st = total
+        .into_inner()
+        .map_err(|_| anyhow!("a worker thread panicked"))?;
+    if n_wins > 0 && st.decode <= 0.0 {
+        bail!(
+            "tape guard: block {}: {n_wins} windows decoded in 0 s",
+            blk.key
+        );
+    }
+    if !st.holes.is_empty() {
+        bail!(
+            "tape guard: block {}: {} windows have no tape inside the readable days, e.g. {}",
+            blk.key,
+            st.holes.len(),
+            st.holes.join("; ")
+        );
+    }
+    Ok((st, n_wins, t0.elapsed().as_secs_f64()))
+}
+
+/// `alpha-wickentry retune run`.
+pub fn run(args: &RunArgs) -> Result<()> {
+    let t_all = Instant::now();
+    let cells = read_cells(&args.cells)?;
+    let plan = plan_cells(&cells)?;
+    let nph = args.phases.len();
+    let ncp = plan.cells.len() * nph;
+    let root = args.root.clone().unwrap_or_else(default_root);
+    std::fs::create_dir_all(&args.out)?;
+    // coin ids follow the names, so "the lowest id" is "the first by name"
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    for b in &args.blocks {
+        names.extend(coin_names(&args.ctx_root.join(&b.key))?);
+    }
+    let syms: Vec<String> = names.into_iter().collect();
+    let ids: HashMap<String, u16> = syms
+        .iter()
+        .enumerate()
+        .map(|(i, s)| Ok((s.clone(), u16::try_from(i)?)))
+        .collect::<Result<_>>()?;
+    let nb = args.blocks.len();
+    let global: Mutex<Vec<CpData>> = Mutex::new(
+        (0..ncp)
+            .map(|_| CpData {
+                pos: Vec::new(),
+                ev: Vec::new(),
+                agg: vec![LotAgg::default(); nb],
+                max_lots: vec![(0, 0); nb],
+            })
+            .collect(),
+    );
+    let mut ctx_json: Vec<serde_json::Value> = Vec::new();
+    let mut total = JobStats::default();
+    let mut n_windows = 0usize;
+    for blk in &args.blocks {
+        let (st, nw, wall) = run_context(&plan, args, blk, &root, &ids, &global)?;
+        eprintln!(
+            "retune: block {} done in {wall:.1} s ({}, rss {:.2} GB)",
+            blk.key,
+            load_line(),
+            rss_gb().unwrap_or(f64::NAN)
+        );
+        ctx_json.push(serde_json::json!({
+            "block": blk.key, "windows": nw, "wins_ran": st.wins[0], "wins_tape_missing": st.wins[1], "wins_short": st.wins[2],
+            "wins_no_ladder": st.wins[4], "wins_dropped_at_tape_end": st.edge,
+            "decode_s": st.decode, "tape_arrays_s": st.tape_arrays, "filter_s": st.filter, "cell_s": st.cell,
+            "cell_calls": st.n_r2 + st.n_r3, "cell_runs_with_fills_or_armed": st.n_ran, "wall_s": wall,
+        }));
+        total.add(&st);
+        n_windows += nw;
+    }
+    let compute_s = t_all.elapsed().as_secs_f64();
+    let mut cps = global
+        .into_inner()
+        .map_err(|_| anyhow!("a worker thread panicked"))?;
+    // distinct fill sets (counts and fingerprints only)
+    let fp_of = |g: &CpData| -> u64 { g.agg.iter().fold(0u64, |h, a| mix(h, a.fp_in)) };
+    let mut distinct_cp: HashSet<u64> = HashSet::new();
+    let mut distinct_cell: HashSet<u64> = HashSet::new();
+    for chunk in cps.chunks(nph.max(1)) {
+        distinct_cell.insert(chunk.iter().fold(0u64, |h, g| mix(h, fp_of(g))));
+        for g in chunk {
+            distinct_cp.insert(fp_of(g));
+        }
+    }
+    let distinct_canon = cells
+        .iter()
+        .map(|c| c.1.as_str())
+        .collect::<HashSet<_>>()
+        .len();
+    let mut json = serde_json::json!({
+        "stage": args.stage, "pilot": args.pilot, "cells": plan.cells.len(), "cells_r3": plan.n_r3, "cells_r2": plan.cells.len() - plan.n_r3,
+        "phases": args.phases, "blocks": args.blocks.iter().map(|b| b.key.clone()).collect::<Vec<_>>(),
+        "threads": args.threads, "cores": std::thread::available_parallelism().map_or(0, std::num::NonZeroUsize::get),
+        "filter_groups": plan.groups.len(), "distinct_canon": distinct_canon,
+        "distinct_fp_cell_parts": distinct_cp.len(), "cell_parts": ncp, "distinct_fp_cells": distinct_cell.len(),
+        "distinct_share_cell_parts": f64_from_usize(distinct_cp.len()) / f64_from_usize(ncp.max(1)),
+        "windows": n_windows, "contexts": ctx_json, "compute_s": compute_s,
+        "thread_s": {"decode": total.decode, "tape_arrays": total.tape_arrays, "filter": total.filter, "cell": total.cell},
+        "cell_calls": {"r3": total.n_r3, "r2": total.n_r2},
+        "cell_us_per_call": {
+            "r3": if total.n_r3 > 0 { 1e6 * total.cell_r3 / f64_from_i64(i64::try_from(total.n_r3).unwrap_or(1)) } else { 0.0 },
+            "r2": if total.n_r2 > 0 { 1e6 * total.cell_r2 / f64_from_i64(i64::try_from(total.n_r2).unwrap_or(1)) } else { 0.0 },
+        },
+        "rss_peak_gb": rss_gb(), "load": load_line(),
+        "guard": {"last_readable_day": last_readable_day(), "tape_missing_inside_readable_days": 0, "wins_dropped_at_tape_end": total.edge},
+    });
+    if args.pilot {
+        let wall = t_all.elapsed().as_secs_f64();
+        if let Some(o) = json.as_object_mut() {
+            o.insert("wall_s".into(), serde_json::json!(wall));
+            o.insert(
+                "cells_months_per_s".into(),
+                serde_json::json!(f64_from_usize(plan.cells.len() * nb) / wall),
+            );
+        }
+        std::fs::write(
+            args.out.join("run.json"),
+            serde_json::to_string_pretty(&json)?,
+        )?;
+        println!("{}", serde_json::to_string(&json)?);
+        return Ok(());
+    }
+    // the book: one row per (cell, phase, block)
+    let t_fin = Instant::now();
+    let nthreads = args.threads.max(1);
+    let per = ncp.div_ceil(nthreads).max(1);
+    let mut lines: Vec<Vec<String>> = Vec::new();
+    let blocks = &args.blocks;
+    let (phases, d0) = (&args.phases, args.d0);
+    let syms_ref = &syms;
+    let plan_ref = &plan;
+    std::thread::scope(|s| {
+        let mut handles = Vec::new();
+        for (ti, part) in cps.chunks_mut(per).enumerate() {
+            handles.push(s.spawn(move || {
+                let mut out: Vec<Vec<String>> = Vec::with_capacity(part.len());
+                for (k, g) in part.iter_mut().enumerate() {
+                    let cpi = ti * per + k;
+                    g.pos.sort_by_key(|p| (p.t_close, p.coin));
+                    g.ev.sort_unstable();
+                    let cell_ix = cpi / nph.max(1);
+                    let id = plan_ref.cells.get(cell_ix).map_or(0, |c| c.id);
+                    let ph = phases.get(cpi % nph.max(1)).copied().unwrap_or(0);
+                    let mut ls = Vec::with_capacity(blocks.len());
+                    for (bi, blk) in blocks.iter().enumerate() {
+                        let agg = g.agg.get(bi).cloned().unwrap_or_default();
+                        let ml = g.max_lots.get(bi).copied().unwrap_or((0, 0));
+                        let row = block_row(&BlockIn {
+                            blk,
+                            pos: &g.pos,
+                            ev: &g.ev,
+                            agg: &agg,
+                            max_lots: ml,
+                            syms: syms_ref,
+                            d0,
+                        });
+                        ls.push(row_line(id, ph, &blk.key, &row));
+                    }
+                    out.push(ls);
+                }
+                out
+            }));
+        }
+        for h in handles {
+            if let Ok(v) = h.join() {
+                lines.extend(v);
+            }
+        }
+    });
+    let mut text = format!(
+        "# d0={} blocks={} phases={} stage={}\n{}\n",
+        args.d0,
+        args.blocks
+            .iter()
+            .map(|b| b.key.as_str())
+            .collect::<Vec<_>>()
+            .join(","),
+        args.phases
+            .iter()
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+            .join(","),
+        args.stage,
+        header_line()
+    );
+    let mut n_rows = 0usize;
+    for ls in &lines {
+        for l in ls {
+            text.push_str(l);
+            text.push('\n');
+            n_rows += 1;
+        }
+    }
+    if n_rows != ncp * nb {
+        bail!("book: {n_rows} rows written, {} expected", ncp * nb);
+    }
+    std::fs::write(args.out.join("book.tsv"), text)?;
+    let wall = t_all.elapsed().as_secs_f64();
+    if let Some(o) = json.as_object_mut() {
+        o.insert(
+            "finalize_s".into(),
+            serde_json::json!(t_fin.elapsed().as_secs_f64()),
+        );
+        o.insert("wall_s".into(), serde_json::json!(wall));
+        o.insert(
+            "cells_months_per_s".into(),
+            serde_json::json!(f64_from_usize(plan.cells.len() * nb) / wall),
+        );
+        o.insert("rows".into(), serde_json::json!(n_rows));
+    }
+    std::fs::write(
+        args.out.join("run.json"),
+        serde_json::to_string_pretty(&json)?,
+    )?;
+    println!("{}", serde_json::to_string(&json)?);
+    Ok(())
+}
