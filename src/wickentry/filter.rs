@@ -6,6 +6,33 @@ pub const KG: f64 = 0.05;
 pub const CL: f64 = 4.0;
 pub const NW: usize = 1800;
 pub const SMIN: usize = 300;
+/// The sigma floor of the live filter: a share of the price (`filter_from_y`).
+pub const SFLOOR: f64 = 2e-4;
+
+/// The constants of the 1-s filter as ARGUMENTS (TK-1125 retune, F1): gain per second `kg`, innovation clip `cl` in sigma, sigma window `nw` seconds, sigma floor `sfloor` as a share of the price.
+/// `FilterParams::LIVE` is the stored filter; with it every function below returns the values the constants gave, bit for bit (the expressions are the same).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FilterParams {
+    pub kg: f64,
+    pub cl: f64,
+    pub nw: usize,
+    pub sfloor: f64,
+}
+
+impl FilterParams {
+    pub const LIVE: FilterParams = FilterParams {
+        kg: KG,
+        cl: CL,
+        nw: NW,
+        sfloor: SFLOOR,
+    };
+}
+
+impl Default for FilterParams {
+    fn default() -> Self {
+        Self::LIVE
+    }
+}
 
 /// 1.5 * 2^52: adding it to `x` and subtracting it again rounds `x` to the nearest integer (ties to even) for `|x| < 2^51`.
 const ROUND_MAGIC: f64 = 6_755_399_441_055_744.0;
@@ -201,6 +228,17 @@ impl MedianWin {
 
 /// `coin_fit.grid_filter`: `y[s]` = the last print before `u_s = w0 + 1000 s`; `c[s]` = the Kalman centre after `y[s]`; `sg[s]` = sigma known at `u_s` (NaN before 300 s). `ns + 1` values each. Causal: the level decided at `u_s` uses prints `< u_s` only.
 pub fn grid_filter(t: &[i64], p: &[f64], w0: i64, ns: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    grid_filter_fp(t, p, w0, ns, &FilterParams::LIVE)
+}
+
+/// `grid_filter` with the filter constants as arguments (`FilterParams`).
+pub fn grid_filter_fp(
+    t: &[i64],
+    p: &[f64],
+    w0: i64,
+    ns: usize,
+    fp: &FilterParams,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let Some(&first) = p.first() else {
         return (
             vec![f64::NAN; ns + 1],
@@ -219,11 +257,21 @@ pub fn grid_filter(t: &[i64], p: &[f64], w0: i64, ns: usize) -> (Vec<f64>, Vec<f
         *ys = last;
         u += STEP;
     }
-    filter_from_y(y, first)
+    filter_from_y_fp(y, first, fp)
 }
 
 /// The filter of `grid_filter` from its last-print array `y` (`ns + 1` values, `first` = the first print of the tape): the same recursion, so a caller that already knows `y` (the shared tape index of the window) skips the scan of the prints.
 pub fn filter_from_y(y: Vec<f64>, first: f64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    filter_from_y_fp(y, first, &FilterParams::LIVE)
+}
+
+/// `filter_from_y` with the filter constants as arguments (`FilterParams`).
+pub fn filter_from_y_fp(
+    y: Vec<f64>,
+    first: f64,
+    fp: &FilterParams,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let nw = fp.nw;
     let ns = y.len().saturating_sub(1);
     let y0 = y.first().copied().unwrap_or(first);
     let mut c: Vec<f64> = Vec::with_capacity(ns + 1);
@@ -244,19 +292,44 @@ pub fn filter_from_y(y: Vec<f64>, first: f64) -> (Vec<f64>, Vec<f64>, Vec<f64>) 
             // the window of `s` is `inn[max(s + 1 - NW, 1) ..= s]`: it is built at `SMIN`, then one value enters (and from `s = NW + 1` one leaves) per second
             if s == SMIN {
                 win.reset();
-            } else if s > NW {
-                if let Some(&old) = inn.get(s - NW) {
+            } else if s > nw {
+                if let Some(&old) = inn.get(s - nw) {
                     win.replace(old, ia);
                 }
             } else {
                 win.insert(ia);
             }
             if s % 10 == 0 || sig.is_nan() {
-                let from = if s > NW { s + 1 - NW } else { 1 };
+                let from = if s > nw { s + 1 - nw } else { 1 };
                 sig = 1.4826 * win.median(inn.get(from..=s).unwrap_or(&[]));
             }
-            let fl = 2e-4 * cprev;
+            let fl = fp.sfloor * cprev;
             sgs = if sig > fl { sig } else { fl };
+            let lim = fp.cl * sgs;
+            if e > lim {
+                e = lim;
+            } else if e < -lim {
+                e = -lim;
+            }
+        }
+        cprev += fp.kg * e;
+        c.push(cprev);
+        sg.push(sgs);
+    }
+    (y, c, sg)
+}
+
+/// The exit centre with its own gain on the base's own `y` and sigma (the walker's `kernel::centre_tau`, bit for bit: the live clip `CL` and the warm-up `SMIN`): the K2 axis of the retune, `tau` seconds of memory = a gain of `1 / tau`.
+pub fn centre_tau(y: &[f64], sg: &[f64], kg: f64) -> Vec<f64> {
+    let mut c = Vec::with_capacity(y.len());
+    let Some(&y0) = y.first() else {
+        return c;
+    };
+    c.push(y0);
+    let mut cprev = y0;
+    for (s, (&ys, &sgs)) in y.iter().zip(sg).enumerate().skip(1) {
+        let mut e = ys - cprev;
+        if s >= SMIN {
             let lim = CL * sgs;
             if e > lim {
                 e = lim;
@@ -264,9 +337,8 @@ pub fn filter_from_y(y: Vec<f64>, first: f64) -> (Vec<f64>, Vec<f64>, Vec<f64>) 
                 e = -lim;
             }
         }
-        cprev += KG * e;
+        cprev += kg * e;
         c.push(cprev);
-        sg.push(sgs);
     }
-    (y, c, sg)
+    c
 }

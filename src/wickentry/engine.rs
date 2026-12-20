@@ -6,6 +6,7 @@
 //! price within half a tick, re-armed at the next decision second) -> cap (`cap_n` same-side positions open; `cap_mode` 1 re-armed, 0 dropped). Re-entry (a): after a centre exit the same rung is re-armed at the next print.
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
+use super::filter::tick_round;
 use super::scan::{sec_of, Entry, Scan};
 use super::walk::{walk_centre, Exit};
 use std::collections::HashMap;
@@ -189,8 +190,8 @@ impl WalkMemo {
             sc.t.len(),
             sc.p.as_ptr().addr(),
             sc.p.len(),
-            sc.gc.as_ptr().addr(),
-            sc.gc.len(),
+            sc.gx.as_ptr().addr(),
+            sc.gx.len(),
             sc.w0,
             sc.lat,
             sc.tick.to_bits(),
@@ -212,7 +213,7 @@ impl WalkMemo {
             return x;
         }
         let x = walk_centre(
-            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, lref, tgt,
+            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt,
         );
         self.map.insert(key, x);
         x
@@ -411,10 +412,17 @@ fn gen_core(
             }
             continue;
         }
+        // the first exit order sits at the exit centre of the decision second: the entry's own target when the exit centre is the entry's (`gx` is `gc`), else rounded from `gx` as the walker does (`own_gc` false)
+        let tgt_x = if std::ptr::eq(sc.gx, sc.gc) {
+            e.target
+        } else {
+            let gk = sc.gx.get(sfu).copied().unwrap_or(f64::NAN);
+            tick_round(e.price + 1.0 * (gk - e.price), sd, sc.tick)
+        };
         let walked = match memo.as_deref_mut() {
-            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, e.target),
+            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, tgt_x),
             None => walk_centre(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, e.price, e.target,
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x,
             ),
         };
         let Some(x) = walked else {

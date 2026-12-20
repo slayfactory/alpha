@@ -1,0 +1,41 @@
+# F1 gate cells: id <TAB> engine base (`;key=value` = the retune axes of wickentry::run::Extras) <TAB> what it stretches
+c01	r3:0.33:0:1:1	re-entry on
+c02	r3:0.33:2:1:0	cap 2, hold (mode 1)
+c03	r3:0.33:2:0:1	cap 2, drop (mode 0), re-entry on
+c04	r3:0.20:0:1:0	share 0.20
+c05	r3:0.50:0:1:0	share 0.50
+c06	r3:0.33:0:1:0:720:1	arm 720 min / 1 wick
+c07	r3:0.33:0:1:0:2880:2	arm 2880 min / 2 wicks
+c08	r3:0.33:0:1:0:360:3	arm 360 min / 3 wicks
+c09	r3:0.33:0:1:0;topn=10	top 10
+c10	r3:0.33:0:1:0;topn=30	top 30
+c11	r3:0.33:0:1:0;rg=1	range gate 1 sigma
+c12	r3:0.33:0:1:0;rg=2.5	range gate 2.5 sigma
+c13	r3:0.33:0:1:0;dmax=6	share and depth 6 units
+c14	r3:0.33:0:1:0;dmax=3	share and depth 3 units
+c15	r3:0.33:0:1:0;ls=2	ladder scale 2
+c16	r3:0.33:0:1:0;ls=0.5	ladder scale 0.5
+c17	r3:0.33:0:1:0;lk=1;ln=11	drop the first rung, 11 rungs to 32
+c18	r3:0.33:0:1:0;ln=12	12 rungs, outer rung 32
+c19	r3:0.33:0:1:0;ln=5	5 rungs
+c20	r2:10:p15:a0.33@1;kg=0.025	K1 gain 0.025
+c21	r2:10:p15:a0.33@1;kg=0.14	K1 gain 0.14
+c22	r2:10:p15:a0.33@1;cl=2.5	K3 clip 2.5
+c23	r2:10:p15:a0.33@1;cl=6	K3 clip 6
+c24	r2:10:p15:a0.33@1;nw=600	K4 sigma window 600 s
+c25	r2:10:p15:a0.33@1;nw=3600	K4 sigma window 3600 s
+c26	r2:10:p15:a0.33@1;sf=0.0001	K5 sigma floor 0.01 %
+c27	r2:10:p15:a0.33@1;sf=0.0004	K5 sigma floor 0.04 %
+c28	r2:10:p15:a0.33@1;taux=10	K2 memory 10 s (0.5x)
+c29	r2:10:p15:a0.33@1;taux=40	K2 memory 40 s (2x)
+c30	r3:0.33:0:1:0;taux=40	K2 memory 40 s on R3
+c31	r2:5:p15:a0.33@1	W 5 s
+c32	r2:30:p15:a0.33@1	W 30 s
+c33	r2:10:0.01:a0.33@1	floor 0.01 % of the price
+c34	r2:10:0.04:a0.33@1	floor 0.04 % of the price
+c35	r2:10:p15:a0.5@1	share threshold 0.5
+c36	r2:10:p15:a0.2@0	share windows 5/30, threshold 0.2
+c37	r2:10:p15:a0.33@2	share windows 10/120
+c38	r2:10:p15:a0.33@1:2:1:1	cap 2, re-entry on
+c39	r2:10:p15:a0.5@1:2:1:1:720:1;kg=0.14;nw=3600;taux=10;ls=2;ln=12;topn=10;rg=2.5;dmax=6	every group at once, R2
+c40	r3:0.2:2:0:1:2880:2;kg=0.025;cl=2.5;nw=600;sf=0.0004;taux=40;lk=1;ln=8;ls=0.5;topn=30;rg=1;dmax=3	every group at once, R3

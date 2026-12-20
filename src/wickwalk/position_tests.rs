@@ -259,6 +259,37 @@ fn onepos_equals_ctrl_live_lot_by_lot_and_in_the_marks() {
 }
 
 #[test]
+fn onepos_with_an_own_exit_centre_takes_the_first_target_from_it_as_ctrl_live_does() {
+    // `own_gc` false: the stored `tgt` of the fills is NOT used (here a wrong one), both walks round the first target from the exit centre at the decision second
+    for (seed, sd) in [(1u64, 1.0), (2, -1.0), (3, 1.0)] {
+        let (t, p, gcx, mut fills) = random_case(seed, sd);
+        for f in &mut fills {
+            f.tgt = 1.0;
+        }
+        let w = Window {
+            own_gc: false,
+            ..win(&t, &p, &gcx)
+        };
+        let nf = vec![f64::NAN; fills.len()];
+        let mut xa = vec![[0.0; 8]; fills.len()];
+        stack_walk(&w, &fills, &nf, 0.0, &[0.0; NPAR], None, &mut xa);
+        let mut xb = vec![[0.0; 8]; fills.len()];
+        let mut out = PosOut::default();
+        position_walk(&w, &fills, &mut xb, &mut out);
+        for (i, (a, b)) in xa.iter().zip(&xb).enumerate() {
+            for c in 0..8 {
+                assert!(
+                    a[c].to_bits() == b[c].to_bits() || (a[c].is_nan() && b[c].is_nan()),
+                    "seed {seed} fill {i} column {c}: {} vs {}",
+                    a[c],
+                    b[c]
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn the_buffers_are_sized_once_and_do_not_grow_with_the_events() {
     let (t, p, gcx, fills) = random_case(9, 1.0);
     let mut x = vec![[0.0; 8]; fills.len()];

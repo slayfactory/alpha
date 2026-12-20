@@ -23,6 +23,7 @@
 
 use super::coin::CoinGate;
 use super::num::f64_from_i64;
+use crate::wickentry::filter::FilterParams;
 
 pub const MK: f64 = 1.4;
 pub const TK: f64 = 3.5;
@@ -99,6 +100,17 @@ fn median(v: &[f64], scratch: &mut Vec<f64>) -> f64 {
 /// `coin_fit.grid_filter`: `y[s]` = the last print before `u_s = w0 + 1000 s`; `c[s]` = the Kalman centre after `y[s]`; `sg[s]` = sigma known at `u_s` (NaN before 300 s). `ns + 1` values each. Causal: the level decided at `u_s` uses prints `< u_s` only.
 /// A tape without a print has no grid: NaN everywhere.
 pub fn grid_filter(t: &[i64], p: &[f64], w0: i64, ns: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    grid_filter_fp(t, p, w0, ns, &FilterParams::LIVE)
+}
+
+/// `grid_filter` with the filter constants as arguments (`FilterParams`, the walker's OWN copy of the recursion: the retune's equality gate compares it with the entry engine's); `FilterParams::LIVE` gives the values of the constants bit for bit.
+pub fn grid_filter_fp(
+    t: &[i64],
+    p: &[f64],
+    w0: i64,
+    ns: usize,
+    fp: &FilterParams,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let Some(&first) = p.first() else {
         return (
             vec![f64::NAN; ns + 1],
@@ -133,21 +145,21 @@ pub fn grid_filter(t: &[i64], p: &[f64], w0: i64, ns: usize) -> (Vec<f64>, Vec<f
         let mut sgs = f64::NAN;
         if s >= SMIN {
             if s % 10 == 0 || sig.is_nan() {
-                let lo = (s + 1).saturating_sub(NW).max(1);
+                let lo = (s + 1).saturating_sub(fp.nw).max(1);
                 if let Some(win) = inn.get(lo..=s) {
                     sig = 1.4826 * median(win, &mut scratch);
                 }
             }
-            let fl = 2e-4 * cprev;
+            let fl = fp.sfloor * cprev;
             sgs = if sig > fl { sig } else { fl };
-            let lim = CL * sgs;
+            let lim = fp.cl * sgs;
             if e > lim {
                 e = lim;
             } else if e < -lim {
                 e = -lim;
             }
         }
-        cprev += KG * e;
+        cprev += fp.kg * e;
         c.push(cprev);
         sg.push(sgs);
     }
