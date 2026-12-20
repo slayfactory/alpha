@@ -138,19 +138,9 @@ def axes_missing(body):
     return False
 
 
-DROP_AGENTS = {"critic", "turbo-critic"}
-DROP_MSG = "Record lacks «Drop basis: N conditions, M checked as detectors, K only label» (numbers, or «n/a — <reason>»; В-350)."
-
-
-def drop_missing(body):
-    """True when a line `Drop basis:` is absent or its value has neither a number (outside ids) nor «n/a — <reason>» (В-350: how many conditions drop trades / cells and how many of them were checked)."""
-    vals = re.findall(r"(?im)^[\s>*_-]*Drop basis[\s*_]*:[ \t*_]*(.*)$", body)
-    return not any(_axis_value_ok(v) for v in vals)
-
-
 def record_verdict(text, d, agent=None):
     """Verifier / critic report: the two always-required lines (RECORD_LINES) stand in the report or in the record it names;
-    for a critic / turbo-critic also the two axis lines (AXES_LINES) and the line `Drop basis:` (В-350)."""
+    for a critic / turbo-critic also the two axis lines (AXES_LINES)."""
     body = text
     for f in record_paths(text, d):
         try:
@@ -164,8 +154,6 @@ def record_verdict(text, d, agent=None):
         out.append("Record lacks the lines: " + "; ".join(miss) + " (the other owner-rule lines only when a finding).")
     if agent in AXES_AGENTS and axes_missing(body):
         out.append(AXES_MSG)
-    if agent in DROP_AGENTS and drop_missing(body):
-        out.append(DROP_MSG)
     return " ".join(out) or None
 
 

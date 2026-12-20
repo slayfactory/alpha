@@ -1268,6 +1268,29 @@ class ChildReports(unittest.TestCase):
         ax = "\n- False positive: last quarter 62 %, best month 31 %, top-10 trades 18 %\n- False negative: n/a — code review, no variants" if axes else ""
         return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing) + ax + "\n- Drop basis: n/a — a code review, nothing drops a trade"  # В-350: a critic record always carries it
 
+    def test_critic_record_needs_the_drop_basis_line(self):  # В-350, alpha only: a number or «n/a — reason» in the report or the record it names; a verifier needs none
+        rec = os.path.join(tempfile.mkdtemp(), "tk2-critic.md")
+        ax = "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES) + "\n- False positive: n/a — x\n- False negative: n/a — x"
+        for agent in ("critic", "turbo-critic"):
+            for body, bad in ((ax, True), (ax + "\nDrop basis: 3 conditions, 2 checked as detectors, 1 only label", False),
+                              (ax + "\nDrop basis: n/a — a code review, nothing drops a trade", False), (ax + "\n**Drop basis:** 0 conditions", False),
+                              (ax + "\nDrop basis: none", True), (ax + "\nDrop basis: n/a", True), (ax + "\nDrop basis: see В-350", True),
+                              (ax + "\nDrop basis: N conditions, M checked as detectors, K only label", True),
+                              (ax + "\nthe Drop basis is later", True)):
+                with open(rec, "w", encoding="utf-8") as f:
+                    f.write(body)
+                r = self.stop(agent, f"PASS · {rec}")
+                if bad:
+                    self.assertIn("Drop basis", r["reason"], (agent, body))
+                    self.assertEqual(len(r["reason"].splitlines()), 1)
+                else:
+                    self.assertIsNone(r, (agent, body))
+            self.assertIsNone(self.stop(agent, ax.replace("PASS\n", "PASS\nDrop basis: 1 conditions, 1 checked as detectors, 0 only label\n")))  # the report itself may carry it
+        with open(rec, "w", encoding="utf-8") as f:
+            f.write(ax)
+        self.assertIsNone(self.stop("verifier", f"LAND x\nReason: r\n{ax}"))  # a verifier has no such line
+        self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))
+
     def test_critic_axes_lines(self):  # В-309: both lines, with a number or n/a — reason; verifier / executor need none
         rec = os.path.join(tempfile.mkdtemp(), "tk2-critic.md")
         for agent in ("critic", "turbo-critic"):
@@ -1298,7 +1321,7 @@ class ChildReports(unittest.TestCase):
             r = self.stop(agent, "PASS · record x.md")
             self.assertEqual(r["decision"], "block", agent)
             self.assertIn("Scope vs owner words", r["reason"])
-            self.assertEqual(len(r["reason"].splitlines()), 1)
+            self.assertEqual(len(r["reason"].splitlines()), 1 if agent == "verifier" else 2)  # a critic also lacks «Drop basis:» (В-350, alpha's own hit: a second line)
         self.assertEqual(tuple(H.RECORD_LINES), ("Scope vs owner words", "Speed first"))
         rec = os.path.join(tempfile.mkdtemp(), "tk1-critic.md")
         with open(rec, "w", encoding="utf-8") as f:

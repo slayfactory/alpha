@@ -108,7 +108,7 @@ class Child(unittest.TestCase):
         self.assertNotIn("MANDATORY", r["reason"])
 
 
-AXES = "\nFalse positive: last quarter 55 %, best month 30 %, top-10 18 %\nFalse negative: n/a — one variant\nDrop basis: 3 conditions, 2 checked as detectors, 1 only label"
+AXES = "\nFalse positive: last quarter 55 %, best month 30 %, top-10 18 %\nFalse negative: n/a — one variant"
 RECORD2 = "\n".join(f"{n}: n/a" for n in ("Scope vs owner words", "Speed first"))  # TK-1067: the two always-required lines
 
 
@@ -170,17 +170,21 @@ class ChildChecks(unittest.TestCase):
         self.assertIn("Нет осей критика", self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2 + "\nFalse positive: 5 %"))["reason"])
         self.assertIsNone(self.stop("executor", "DONE: 3 files @ abc1234"))  # an executor has no record
 
-    def test_critic_record_needs_the_drop_basis_line(self):  # В-350: a number or «n/a — reason»; a verifier needs none
-        ax = AXES.rsplit("\nDrop basis:", 1)[0]
-        for agent in ("critic", "turbo-critic"):
-            r = self.stop(agent, "PASS\nrecord " + self.record(RECORD2 + ax))
-            self.assertIn("Drop basis", r["reason"], agent)
-            self.assertEqual(len(r["reason"].splitlines()), 1)
-            for good in ("Drop basis: 3 conditions, 2 checked as detectors, 1 only label", "Drop basis: n/a — a code review, nothing drops a trade", "**Drop basis:** 0 conditions"):
-                self.assertIsNone(self.stop(agent, "PASS\nrecord " + self.record(RECORD2 + ax + "\n" + good)), good)
-            for bad in ("Drop basis: none", "Drop basis: n/a", "Drop basis: see В-350", "Drop basis: N conditions, M checked as detectors, K only label"):
-                self.assertIn("Drop basis", self.stop(agent, "PASS\nrecord " + self.record(RECORD2 + ax + "\n" + bad))["reason"], bad)
-        self.assertIsNone(self.stop("verifier", "LAND x abc1234\nrecord " + self.record("Verdict: LAND\n" + RECORD2)))  # a verifier has no Drop basis line
+    def test_a_project_check_of_the_final_report_blocks_through_child_ext(self):  # CHILD_EXT: the project's own content rule on a child's final report; the portable record lines carry no project rule
+        seen = []
+        def ext(d, text):
+            seen.append((d.get("agent_type"), text))
+            return [("project-rule", "no banana")] if "banana" in text else []
+        H.CHILD_EXT.append(ext)
+        try:
+            self.assertIn("no banana", self.stop("critic", "PASS banana\nrecord " + self.record(RECORD2 + AXES))["reason"])
+            self.assertIsNone(self.stop("critic", "PASS\nrecord " + self.record(RECORD2 + AXES)))  # a critic record needs no other line than the portable ones
+            self.assertIsNone(self.stop("turbo-critic", "PASS\nrecord " + self.record(RECORD2 + AXES)))
+            n = len(seen)
+            H.child_checks({"agent_type": "executor"}, "banana", final=False)  # an interim turn runs no project check
+            self.assertEqual(len(seen), n)
+        finally:
+            H.CHILD_EXT.remove(ext)
 
     def test_record_missing_one_line_is_named(self):
         r = self.stop("verifier", "LAND x abc1234\nrecord " + self.record(RECORD2.replace("Speed first", "Speed")))
