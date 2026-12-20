@@ -24,12 +24,23 @@ use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
 pub const WARM: i64 = 7_200_000;
 pub const TIMEOUT: i64 = 600_000;
+/// The tape kept after a window's end (ms): `TIMEOUT` unless a run sets it (`retune run --timeout-s`, a measurement of the lots the end of the tape closes); a lot still open there is closed by the end of the tape (`how` 3).
+static TIMEOUT_MS: AtomicI64 = AtomicI64::new(TIMEOUT);
+
+#[must_use]
+pub fn timeout_ms() -> i64 {
+    TIMEOUT_MS.load(Ordering::Relaxed)
+}
+
+pub fn set_timeout_ms(ms: i64) {
+    TIMEOUT_MS.store(ms, Ordering::Relaxed);
+}
 pub const LAT: i64 = 4;
 /// The default month of the passes (`--month`): `[MS0, MS1)`; the month of a run is `Month` (`wickwalk::month`).
 pub const MS0: i64 = Month::DEFAULT.ms0;

@@ -58,14 +58,15 @@ fn col_of(head: &[&str], name: &str) -> Option<usize> {
     head.iter().position(|h| *h == name)
 }
 
-/// `group` → (stage, tail).
+/// `group` → (stage, tail). The groups of `alpha-wickentry retune gen`: `joint:<stage>:<id>` (the default group of `--kind joint`) belongs to the stage `edge`, like `edge:…`.
 fn split_group(g: &str, ctx: &dyn Fn() -> String) -> Result<(String, String)> {
     let (k, t) = g.split_once(':').unwrap_or((g, ""));
     let stage = match k {
         "s1" | "ctrl" | "s2" | "s3" | "ring" | "edge" => k,
         "prof" => "s1b",
+        "joint" => "edge",
         _ => bail!(
-            "{}: group {g:?} (s1, ctrl, prof:<centre>, s2:<region>, ring:<candidate>, edge:<centre>, s3:…)",
+            "{}: group {g:?} (s1, ctrl, prof:<centre>, s2:<region>, ring:<candidate>, edge:<centre>, joint:<centre>, s3:…)",
             ctx()
         ),
     };

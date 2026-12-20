@@ -1,0 +1,7 @@
+book	positions_med	mae_b50_by_phase	mae_b100_by_phase	mae_deepest_pct	pos_b50_by_phase	pos_b100_by_phase	worst_phase
+edge:0	1557	5 / 5 / 3 / 5	1 / 1 / 1 / 1	-206.3	5 / 6 / 6 / 6	1 / 1 / 1 / 1	phase 0
+edge:27	1593	5 / 6 / 3 / 5	1 / 1 / 1 / 1	-206.5	5 / 7 / 6 / 6	1 / 1 / 1 / 1	phase 250
+edge:31	1566	5 / 5 / 3 / 4	1 / 1 / 1 / 1	-206.3	5 / 6 / 5 / 6	1 / 1 / 1 / 1	phase 0
+edge:23	1756	6 / 6 / 3 / 5	1 / 1 / 1 / 1	-172.3	6 / 7 / 6 / 6	1 / 1 / 1 / 1	phase 0
+edge:19	1798	5 / 6 / 3 / 5	1 / 1 / 1 / 1	-172.6	6 / 7 / 6 / 6	1 / 1 / 1 / 1	phase 250
+edge:32	874	3 / 4 / 3 / 6	1 / 1 / 1 / 1	-199.5	3 / 4 / 4 / 6	1 / 1 / 1 / 1	phase 750

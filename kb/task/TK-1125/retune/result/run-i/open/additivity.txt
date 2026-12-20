@@ -1,0 +1,2 @@
+i + ii + iii = open: 420 values compared (5 columns n_pos, n_fills, net, n_win, n_loss x 84 rows cell x phase x block), differing 0
+total 420 values, 0 differing (net $ with 1e-7 relative tolerance; the counts exactly)

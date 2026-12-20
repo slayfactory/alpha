@@ -1,0 +1,3 @@
+WALL edge rc=0 threads=8 188.3 s
+WALL run-i reducer registered bar=100 25.8 s {"stage":"retune-report","cells":44838,"scored":44838,"admitted":13792,"book_rows":439752,"finalists":61,"carried":0,"seeds_picked":3}
+WALL run-i reducer label bar=0 26.4 s {"stage":"retune-report","cells":44838,"scored":44838,"admitted":29979,"book_rows":439752,"finalists":61,"carried":3,"seeds_picked":3}

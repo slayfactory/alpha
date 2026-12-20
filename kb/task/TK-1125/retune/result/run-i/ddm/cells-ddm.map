@@ -1,0 +1,6 @@
+2004	run-H best (= run-I edge:0)
+2010	run-H rank 7 (run-H cell 18)
+2012	centre s2:3916
+0	ctrl:0 (live R3)
+1	ctrl:1 (live R2)
+2000	run-I best (edge:36)

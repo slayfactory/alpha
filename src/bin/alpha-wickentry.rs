@@ -102,6 +102,12 @@ enum RetuneCmd {
         /// also write `positions.tsv`: one row per closed position of every (cell, phase) with the coin's NATR (3 h and 24 h, % of the price) and hour rank at its first fill (TK-1125 volatility cut-off study)
         #[arg(long)]
         dump_pos: bool,
+        /// also write `marks.tsv`, `positions.tsv`, `endlots.tsv`: the drawdown of every (cell, phase, block) with every lot marked at each 1-s close and at the worst print of the second, each block (month) restarted at 0 (the book's `dd` is realised and resets at a block too)
+        #[arg(long)]
+        marks: bool,
+        /// the tape kept after a window's end, seconds (default 600): a lot still open at its end is closed by the end of the tape (the D6 measurement)
+        #[arg(long)]
+        timeout_s: Option<u32>,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -282,6 +288,8 @@ fn main() -> Result<()> {
                 only,
                 pilot,
                 dump_pos,
+                marks,
+                timeout_s,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -295,6 +303,8 @@ fn main() -> Result<()> {
                 only,
                 pilot,
                 dump_pos,
+                marks,
+                timeout_s,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
