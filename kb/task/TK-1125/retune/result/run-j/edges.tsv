@@ -1,0 +1,5 @@
+centre	axis	range	level	sits_at	neighbours
+edge:0	E6	0.1 … 0.25	0.25	high edge	0.1: S 22.95 / S_own 18.36 101, 0.15: S 37.14 / S_own 35.37 101, 0.2: S 37.80 / S_own 39.79 111, 0.25: S 41.85 / S_own 52.31 111, 0.5: S 29.01 / S_own 58.02 111
+edge:0	E1	90 … 120	120	high edge	90: S 40.39 / S_own 50.49 111, 120: S 41.85 / S_own 52.31 111
+edge:0	K2	0.06 … 0.125	0.125	high edge	0.06: S 20.05 / S_own 20.05 111, 0.125: S 41.85 / S_own 52.31 111
+edge:0	K3	2 … 2.5	2	low edge	2: S 41.85 / S_own 52.31 111, 2.5: S 40.08 / S_own 50.10 111

@@ -1,0 +1,6 @@
+E6	eligible	best_S_cell	S	peak	S_own_of_it	best_Sown_cell	S_own	reading
+0.1	0							
+0.15	0							
+0.2	4	edge:23	37.80	9,500	39.79	edge:23	39.79 (S 37.80, peak 9,500)	improves on D0 / does not hold on own peak open (own gain -18.23, bar 7.98)
+0.25	6	edge:0	41.85	8,000	52.31	edge:0	52.31 (S 41.85, peak 8,000)	improves on D0 / does not hold on own peak open (own gain -5.71, bar 7.82)
+0.5	1	edge:32	29.01	5,000	58.02	edge:32	58.02 (S 29.01, peak 5,000)	no gain on D0 / does not hold on own peak open (own gain +0.00, bar 7.82)
