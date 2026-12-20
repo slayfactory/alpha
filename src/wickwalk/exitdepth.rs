@@ -100,6 +100,13 @@ fn parse_f(s: &str, what: &str, row: usize) -> Result<f64> {
         .with_context(|| format!("row {row}: field {what} = {s:?}"))
 }
 
+/// The field `c` of a parsed row (`Table::parse` has checked the width and `Table::col` the index, so the error is only the explicit form of that guarantee).
+fn field<'a>(r: &[&'a str], c: usize, row: usize) -> Result<&'a str> {
+    r.get(c)
+        .copied()
+        .ok_or_else(|| anyhow!("row {row}: no field {c}"))
+}
+
 /// The carried legs of `exittape-rows.tsv`: the adverse move is `-real_mae_usd / (lots * 500) * 100`.
 pub fn read_legs(text: &str) -> Result<Vec<Leg>> {
     let t = Table::parse(text)?;
@@ -109,19 +116,20 @@ pub fn read_legs(text: &str) -> Result<Vec<Leg>> {
     let mut out = Vec::with_capacity(t.rows.len());
     for (i, r) in t.rows.iter().enumerate() {
         let row = i + 2;
-        let lots_f = parse_f(r[c_n], "n_open", row)?;
+        let f = |c: usize| field(r, c, row);
+        let lots_f = parse_f(f(c_n)?, "n_open", row)?;
         if lots_f < 1.0 {
             bail!("row {row}: n_open {lots_f} < 1");
         }
-        let mae = parse_f(r[c_mae], "real_mae_usd", row)?;
-        let side = parse_f(r[c_side], "side", row)?;
-        let m = parse_f(r[c_m], "m", row)?;
-        let part = r[c_part];
+        let mae = parse_f(f(c_mae)?, "real_mae_usd", row)?;
+        let side = parse_f(f(c_side)?, "side", row)?;
+        let m = parse_f(f(c_m)?, "m", row)?;
+        let part = f(c_part)?;
         let month = part
             .split('-')
             .next()
             .ok_or_else(|| anyhow!("row {row}: part {part}"))?;
-        let back = match r[c_kind] {
+        let back = match f(c_kind)? {
             "exit" => true,
             "open" => false,
             k => bail!("row {row}: kind {k:?} is neither exit nor open"),
@@ -132,7 +140,11 @@ pub fn read_legs(text: &str) -> Result<Vec<Leg>> {
             m: super::num::i64_from_f64(m),
             key: format!(
                 "{month}|{}|{}|{}|{}|{}",
-                r[c_sym], r[c_side], r[c_tc], r[c_avg], r[c_n]
+                f(c_sym)?,
+                f(c_side)?,
+                f(c_tc)?,
+                f(c_avg)?,
+                f(c_n)?
             ),
             short: side < 0.0,
             adverse: (-mae / (lots_f * POS) * 100.0).max(0.0),
@@ -150,10 +162,11 @@ pub fn read_base(text: &str, month: &str) -> Result<Vec<Leg>> {
     let mut out = Vec::with_capacity(t.rows.len());
     for (i, r) in t.rows.iter().enumerate() {
         let row = i + 2;
-        let sd = parse_f(r[c_sd], "sd", row)?;
-        let avg = parse_f(r[c_avg], "avg_in", row)?;
-        let low = parse_f(r[c_low], "p_low", row)?;
-        let usd = parse_f(r[c_usd], "usd", row)?;
+        let f = |c: usize| field(r, c, row);
+        let sd = parse_f(f(c_sd)?, "sd", row)?;
+        let avg = parse_f(f(c_avg)?, "avg_in", row)?;
+        let low = parse_f(f(c_low)?, "p_low", row)?;
+        let usd = parse_f(f(c_usd)?, "usd", row)?;
         if avg <= 0.0 {
             bail!("row {row}: avg_in {avg} <= 0");
         }
@@ -161,7 +174,7 @@ pub fn read_base(text: &str, month: &str) -> Result<Vec<Leg>> {
             month: month.to_string(),
             part: "base".to_string(),
             m: 0,
-            key: format!("{month}|{}", r[c_ep]),
+            key: format!("{month}|{}", f(c_ep)?),
             short: sd < 0.0,
             adverse: (sd * (avg - low) / avg * 100.0).max(0.0),
             back: usd >= 0.0,
