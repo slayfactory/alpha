@@ -1417,3 +1417,188 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
     assert!(pr[1][18..].iter().all(|x| x.is_empty()));
     let _ = std::fs::remove_dir_all(&out);
 }
+
+/// The overlays of `--dump-fills` on the synthetic tape: the traced run gives the fills of the plain run bit for bit; for every fill the dumped Kalman centre of its decision second equals the engine's `centre`, the armed mask is on at that second, and one dumped
+/// limit order carries the fill (same side, rung, price, the fill print as `filled_t_ms`); the centre series is one point per second.
+#[test]
+fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit() {
+    use super::driver::{run_cell_with, write_dump, CpData, DumpLot, RunArgs};
+    use super::overlay::OvSink;
+    use crate::wickentry::filter::STEP;
+    use crate::wickentry::run::WARM;
+    use std::collections::HashMap;
+    let (t, p) = synth_tape();
+    let tk = vec![T0 + 3_600_000];
+    let mut rank = vec![5i16; NH];
+    let h_off = (T0 + 4 * 3_600_000 + 20 * 60_000 - T0_MS) / 3_600_000;
+    rank[usize::try_from(h_off).unwrap()] = 25;
+    let w = Win {
+        coin: 1,
+        d: WIN2.0,
+        wend: WIN2.1,
+        src: 0,
+        dfl: DFL,
+    };
+    let ctx = ctx_of(tk, rank, vec![w.clone()]);
+    let cells = vec![(
+        0u32,
+        String::new(),
+        parse_base("r2:10:p15:a0.2@1;np=1;topn=30;ls=0.5;taux=40").unwrap(),
+    )];
+    let plan = plan_cells(&cells).unwrap();
+    let i0 = t.partition_point(|&x| x < w.d);
+    let i1 = t.partition_point(|&x| x <= w.wend);
+    let tw = TapeWin {
+        t,
+        p,
+        i0,
+        i1,
+        tick: 0.01,
+    };
+    let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
+    let g = &plan.groups[0];
+    let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+    let ga = GroupArrays {
+        c,
+        sg,
+        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
+        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
+    };
+    let mut sink = OvSink::new(0, 0, w.d, i64::MAX);
+    let mut out = Vec::new();
+    let st = run_cell_with(
+        &plan,
+        &plan.cells[0],
+        &tw,
+        &ctx,
+        w.dfl,
+        &pb,
+        &ga,
+        &mut Ledger::lazy(),
+        &mut WalkMemo::new(),
+        &mut out,
+        &mut Drops::default(),
+        Some(&mut sink),
+    );
+    assert_eq!(st, 0);
+    assert!(out.len() > 5, "{} fills", out.len());
+    // the traced run changes nothing: the plain run's fills
+    let mut plain = Vec::new();
+    run_cell(
+        &plan,
+        &plan.cells[0],
+        &tw,
+        &ctx,
+        w.dfl,
+        &pb,
+        &ga,
+        &mut Ledger::lazy(),
+        &mut WalkMemo::new(),
+        &mut plain,
+        &mut Drops::default(),
+    );
+    assert_eq!(out.len(), plain.len());
+    for (a, b) in out.iter().zip(&plain) {
+        assert_eq!(fill_bits(a), fill_bits(b));
+    }
+    assert!(!sink.parts.is_empty());
+    // every fill is a position of its own; the dump writes the overlays beside fills.tsv
+    let blocks = parse_blocks("a:2026-10-01:2026-10-01").unwrap();
+    let dir = tmp("overlay");
+    std::fs::create_dir_all(&dir).unwrap();
+    let args = RunArgs {
+        stage: "t".to_string(),
+        cells: dir.join("none.tsv"),
+        ctx_root: dir.clone(),
+        blocks,
+        phases: vec![0],
+        threads: 1,
+        d0: 10_000.0,
+        out: dir.clone(),
+        root: None,
+        only: Vec::new(),
+        pilot: false,
+        marks: true,
+        timeout_s: None,
+        dump_fills: true,
+    };
+    let mut cp = CpData::default();
+    for (k, f) in out.iter().enumerate() {
+        cp.fd.push(DumpLot {
+            coin: 0,
+            job: 0,
+            pos: u32::try_from(k + 1).unwrap(),
+            win_d: w.d,
+            f: *f,
+        });
+    }
+    cp.ov = std::mem::take(&mut sink.parts);
+    let mut cps = vec![cp];
+    write_dump(&args, &plan, &mut cps, &["TESTUSDT".to_string()]).unwrap();
+    let rows = |name: &str| -> Vec<Vec<String>> {
+        std::fs::read_to_string(dir.join(name))
+            .unwrap()
+            .lines()
+            .skip(1)
+            .map(|l| l.split('\t').map(str::to_string).collect())
+            .collect()
+    };
+    let (fr, kr, sr, lr) = (
+        rows("fills.tsv"),
+        rows("overlay-kalman.tsv"),
+        rows("overlay-signals.tsv"),
+        rows("overlay-limits.tsv"),
+    );
+    // ep of every lot by its entry print
+    let ep_of: HashMap<usize, String> = fr
+        .iter()
+        .map(|r| (r[9].parse::<usize>().unwrap(), r[3].clone()))
+        .collect();
+    let w0 = (w.d - WARM).div_euclid(STEP) * STEP;
+    let mut n_limit = 0;
+    for f in &out {
+        let ep = &ep_of[&f.ie];
+        // the centre: the last dumped second at or before the entry print less the latency is the decision second of the fill
+        let ks: Vec<(i64, f64)> = kr
+            .iter()
+            .filter(|r| &r[2] == ep)
+            .map(|r| (r[3].parse().unwrap(), r[4].parse().unwrap()))
+            .collect();
+        assert!(
+            ks.windows(2).all(|x| x[1].0 - x[0].0 == STEP),
+            "one point per second"
+        );
+        let at = ks.iter().rev().find(|k| k.0 <= f.t_in - LAT).unwrap();
+        assert_eq!(at.0, w0 + f.sec * STEP, "the decision second of the fill");
+        assert_eq!(
+            at.1.to_bits(),
+            f.centre.to_bits(),
+            "the dumped centre is the engine's"
+        );
+        // the signal: armed at the decision second, for the side of the fill
+        let side = if f.sd > 0.0 { "1" } else { "-1" };
+        let last = sr
+            .iter()
+            .filter(|r| &r[2] == ep && r[4] == side && r[3].parse::<i64>().unwrap() <= at.0)
+            .last()
+            .expect("an arm event before the fill");
+        assert_eq!(last[5], "arm");
+        // the limit order of the fill
+        let hit = lr.iter().filter(|r| {
+            &r[2] == ep
+                && r[8] == f.t_in.to_string()
+                && r[5].parse::<f64>().unwrap().to_bits() == f.p_in.to_bits()
+                && r[6] == side
+                && r[7] == f.rung.to_string()
+        });
+        assert_eq!(hit.count(), 1, "the limit of the fill at {}", f.t_in);
+        n_limit += 1;
+    }
+    assert_eq!(n_limit, out.len());
+    // a limit never ends before it starts, and only the fills' limits carry a fill time
+    assert!(lr
+        .iter()
+        .all(|r| r[3].parse::<i64>().unwrap() < r[4].parse::<i64>().unwrap() || !r[8].is_empty()));
+    assert_eq!(lr.iter().filter(|r| !r[8].is_empty()).count(), out.len());
+    let _ = std::fs::remove_dir_all(&dir);
+}

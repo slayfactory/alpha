@@ -11,6 +11,7 @@ pub mod axes;
 pub mod book;
 pub mod driver;
 pub mod margin;
+pub mod overlay;
 pub mod sobol;
 pub mod stages;
 
