@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/land.sh — the one way a topic branch lands on the trunk (playbooks/landing.md; the gate on a raw `git merge` is .claude/hooks/land_gate.py).
-#   tools/land.sh <branch> [TK-NNNN]      checks, merge --no-ff, kb check, commit, push, tag archive/<branch>, clean worktree + branches
+#   tools/land.sh <branch> [TK-NNNN]      checks, merge --no-ff, kb check, commit, push, tag archive/<branch>, remove its worktree (kept only for a tracked change / a live child) + branch
 #   tools/land.sh --check <branch> [TK-NNNN]   only the preconditions (nothing is changed); prints the tests the landing would run
 #   tools/land.sh --full <branch> [TK-NNNN]    the whole suite instead of the selected test files (combines with --check)
 #   tools/land.sh --local <branch> [TK-NNNN]  the test run on THIS PC (the old path); without it the run goes to srv through tools/land_remote.py (srv down or busy with an engine = a refusal naming this flag)
@@ -9,7 +9,7 @@
 #   tools/land.sh --sweep [--apply]       merged local branches and their idle worktrees (dry-run prints counts, names and the reason a worktree is kept;
 #                                         --apply tags archive/<branch> when missing, removes the worktree, deletes the branch). A worktree goes only when ALL hold:
 #                                         its branch is merged into the trunk, it is not the current / main / locked / a live child's worktree, its last commit and its newest
-#                                         file are older than 24 h, no untracked files, ignored content only of caches (__pycache__, .pytest_cache, target, node_modules)
+#                                         file are older than 24 h, no tracked modification (untracked / ignored files are dropped with it, their count is printed)
 # DOCS WEIGHT (tools/portable-workflow/bin/land_weight.py; constants in code, NO environment variable changes the rule): every changed path is a task card
 #   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
@@ -91,28 +91,19 @@ fi
 # ---- --sweep: merged branches + their idle worktrees (owner 14.12: 25 worktrees, 160 branches, 94 merged; verifier RETURN: a seconds-old worktree with its data/ was deleted) ----
 # A local branch merged into the trunk is deleted after archive/<branch> is tagged (as the landing does; tags are never deleted). A worktree is removed ONLY when ALL hold:
 #   merged; not the current branch, the main / a locked worktree, or a live child's (a `live` agent id of ~/.claude/children-*.json in its path or branch; an unreadable state
-#   file protects every worktree); last commit AND newest file (caches pruned) older than 24 h; no untracked files; ignored content only of caches (__pycache__, .pytest_cache,
-#   target, node_modules). Otherwise it stays with its branch and the reason is printed + counted. The 24 h is a constant: no variable changes this gate. Local branches only.
+#   file protects every worktree); last commit AND newest file (caches pruned) older than 24 h; NO TRACKED modification (untracked / ignored logs, results and data do not keep it: owner
+#   «После вливания надо удалять нахуя склад то этот»; the tag + the merge hold the history; the count of dropped files is printed). Otherwise it stays with its branch and the reason is
+#   printed + counted. The 24 h is a constant: no variable changes this gate. Local branches only.
 if [ "${1:-}" = "--sweep" ]; then
   shift; apply=0
   for f in "$@"; do case "$f" in --apply) apply=1;; *) die "--sweep takes --apply, got «$f»";; esac; done
   land_pick_python
   cur=$(git branch --show-current); porc=$(git worktree list --porcelain); main_wt=$(echo "$porc" | sed -n '1s|^worktree ||p')
   cutoff=$(( $(date +%s) - 86400 ))
-  live=$("$PY" -S -c 'import glob,json,os
-for f in glob.glob(os.path.join(os.path.expanduser("~"),".claude","children-*.json")):
-    try:
-        for e in json.load(open(f,encoding="utf-8")).get("live",[]):
-            for k in ("agent","aname"):
-                if e.get(k): print(e[k])
-    except Exception:
-        print("*")' 2>/dev/null)
+  live=$(land_live_ids)
   n_wt=$(echo "$porc" | grep -c '^worktree '); n_br=$(git for-each-ref --format=x refs/heads | wc -l)
   n_merged=0; n_del=0; n_wtdel=0; n_cur=0; declare -A kept
-  is_live() { local id; while IFS= read -r id; do [ -n "$id" ] || continue; [ "$id" = "*" ] && return 0; case "$1" in *"$id"*) return 0;; esac; done <<EOT
-$live
-EOT
-    return 1; }
+  is_live() { land_is_live "$live" "$1"; }
   keep() { kept[$1]=$(( ${kept[$1]:-0} + 1 )); echo "keep worktree $wt ($b): $1"; }
   for b in $(git branch --merged "$TRUNK" --format='%(refname:short)' | grep -vx "$TRUNK"); do
     n_merged=$((n_merged+1))
@@ -123,13 +114,12 @@ EOT
       if echo "$porc" | awk -v p="$wt" '/^worktree /{c=(substr($0,10)==p)} c&&/^locked/{f=1} END{exit !f}'; then keep "locked"; continue; fi
       if is_live "$wt/$b"; then keep "live child"; continue; fi
       ct=$(git -C "$wt" log -1 --format=%ct HEAD 2>/dev/null); if [ "${ct:-0}" -ge "$cutoff" ]; then keep "last commit < 24 h"; continue; fi
-      st=$(git -C "$wt" status --porcelain --untracked-files=all --ignored 2>/dev/null)
-      if echo "$st" | grep -qv '^!! \|^$'; then keep "changes or untracked files"; continue; fi
-      if echo "$st" | grep '^!! ' | sed 's/^!! //' | grep -qvE '(^|/)(__pycache__|\.pytest_cache|target|node_modules)(/|$)'; then keep "ignored content that is not a cache (data?)"; continue; fi
+      st=$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null) || { keep "git status failed"; continue; }   # a failed status is NOT a clean tree
+      if [ -n "$st" ]; then keep "tracked changes"; continue; fi
       if [ -n "$(find "$wt" \( -name .git -o -name __pycache__ -o -name .pytest_cache -o -name target -o -name node_modules \) -prune -o -type f -mmin -1440 -print -quit 2>/dev/null)" ]; then keep "file newer than 24 h"; continue; fi
       n_wtdel=$((n_wtdel+1))
-      if [ $apply = 1 ]; then git worktree remove "$wt" >/dev/null 2>&1 || { n_wtdel=$((n_wtdel-1)); keep "git refused to remove it"; continue; }; echo "removed worktree $wt"
-      else echo "would remove worktree $wt"; fi
+      if [ $apply = 1 ]; then land_wt_force_remove "$wt" || { n_wtdel=$((n_wtdel-1)); keep "git refused to remove it"; continue; }
+      else echo "would remove worktree $wt ($(land_wt_untracked "$wt") untracked files dropped)"; fi
     fi
     n_del=$((n_del+1))
     if [ $apply = 1 ]; then
@@ -310,11 +300,10 @@ if has_remote; then
   git push -q "$REMOTE" "$TAG" || warn "tag $TAG not pushed"
   git ls-remote --exit-code --heads "$REMOTE" "$B" >/dev/null 2>&1 && { git push -q "$REMOTE" --delete "$B" || warn "remote branch $B not deleted"; }
 fi
-# worktree of the branch: removed only when clean; the branch only after that (the tag keeps the history)
+# worktree of the branch: removed unless it has a TRACKED modification (untracked / ignored logs and results do not keep it: the tag + the merge hold the history); the branch only after that
 WT=$(git worktree list --porcelain | awk -v b="refs/heads/$B" '/^worktree /{p=substr($0,10)} $0=="branch " b {print p}')
 if [ -n "$WT" ]; then
-  if [ -z "$(git -C "$WT" status --porcelain 2>/dev/null)" ]; then git worktree remove "$WT" || warn "worktree $WT not removed"
-  else warn "worktree $WT is not clean — kept, and branch $B kept with it"; fi
+  land_wt_retire "$WT" "$B" || warn "worktree $WT kept ($LAND_WT_WHY), and branch $B kept with it"
 fi
 git branch -d "$B" >/dev/null 2>&1 && echo "branch $B deleted (tag $TAG keeps it)" || warn "branch $B kept"
 echo "landed $B @ $S9 -> $MERGE; next: gh run list --branch $TRUNK --limit 2 (red = a fix task before more merges)"
