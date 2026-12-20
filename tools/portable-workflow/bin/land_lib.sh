@@ -44,6 +44,47 @@ land_wt_drop() {
   LANDWT=""
 }
 
+# ---- retiring the worktree of a merged + tagged branch (owner: «После вливания надо удалять нахуя склад то этот»: 112 worktrees x 0.43 GB filled disk C) ----
+# The rule: a worktree with NO tracked modification goes, however many untracked / ignored files (logs, results, data copies) it holds; the tag archive/<branch> + the merge keep every tracked state.
+# land_live_ids : the ids of the live children (`agent` / `aname` of ~/.claude/children-*.json), one per line; `*` when a state file is unreadable (protects every worktree). Needs PY.
+land_live_ids() {
+  "$PY" -S -c 'import glob,json,os
+for f in glob.glob(os.path.join(os.path.expanduser("~"),".claude","children-*.json")):
+    try:
+        for e in json.load(open(f,encoding="utf-8")).get("live",[]):
+            for k in ("agent","aname"):
+                if e.get(k): print(e[k])
+    except Exception:
+        print("*")' 2>/dev/null
+}
+# land_is_live <ids> <string> : 0 when an id of the list is inside the string (a worktree path + branch) or the list holds `*`.
+land_is_live() {
+  local id
+  while IFS= read -r id; do [ -n "$id" ] || continue; [ "$id" = "*" ] && return 0; case "$2" in *"$id"*) return 0;; esac; done <<<"$1"
+  return 1
+}
+# land_wt_untracked <worktree> : the number of untracked + ignored files in it (sets nothing, prints the number).
+land_wt_untracked() { echo $(( $(git -C "$1" ls-files --others 2>/dev/null | wc -l) )); }
+# land_wt_force_remove <worktree> : `git worktree remove --force` (drops the untracked / ignored files) and one line with the count dropped; 1 when git refuses. The caller has done the guards.
+land_wt_force_remove() {
+  local n; n=$(land_wt_untracked "$1")
+  git worktree remove --force "$1" >/dev/null 2>&1 || return 1
+  echo "removed worktree $1 ($n untracked files dropped)"
+}
+# land_wt_retire <worktree> <branch> : the landing's cleanup. Removes the worktree unless it is the main / this script's own / a locked / a live child's worktree or holds a TRACKED modification;
+# 0 = removed (one line printed), 1 = kept, LAND_WT_WHY says why. Needs PY and ROOT (the worktree land.sh runs from).
+land_wt_retire() {
+  local wt=$1 b=$2 porc main_wt
+  LAND_WT_WHY=""
+  porc=$(git worktree list --porcelain); main_wt=$(echo "$porc" | sed -n '1s|^worktree ||p')
+  if [ "$wt" = "$main_wt" ]; then LAND_WT_WHY="main worktree"; return 1; fi
+  if [ "$wt" = "${ROOT:-}" ]; then LAND_WT_WHY="the worktree land.sh runs from"; return 1; fi
+  if echo "$porc" | awk -v p="$wt" '/^worktree /{c=(substr($0,10)==p)} c&&/^locked/{f=1} END{exit !f}'; then LAND_WT_WHY="locked"; return 1; fi
+  if land_is_live "$(land_live_ids)" "$wt/$b"; then LAND_WT_WHY="a live child works in it"; return 1; fi
+  if [ -n "$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null)" ]; then LAND_WT_WHY="it has tracked changes"; return 1; fi
+  land_wt_force_remove "$wt" || { LAND_WT_WHY="git refused to remove it"; return 1; }
+}
+
 # ---- the landing token (TK-1085): the proof the git `reference-transaction` hook (hooks/reference-transaction.sh, installed per repo by install.py --repo) wants for a move of the trunk ref ----
 # land_arm <old trunk sha> <new merge sha> : writes `<old> <new>` into <git-common-dir>/land-token, ONE pair, bound to the one fast-forward that follows (the hook accepts exactly that pair, once, and deletes it).
 # land_disarm : removes it. Called right after the fast-forward (success or failure) AND from the EXIT trap (land_exit: a die, a kill, a conflict leave no token behind); a hard kill (SIGKILL) cannot run

@@ -515,16 +515,27 @@ class Land(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.d, "b.txt")))
         self.assertEqual(git(self.d, "branch", "--show-current"), self.t)
 
-    def test_dirty_worktree_is_kept(self):
+    def test_untracked_only_worktree_is_removed_with_its_files(self):
         wt = os.path.join(tempfile.mkdtemp(), "wt")
         git(self.d, "worktree", "add", "-q", wt, "feat-a")
         open(os.path.join(wt, "scratch.txt"), "w").write("x\n")
         verdict(self.d, "LAND feat-a %s" % self.sha[:9])
         rc, out = land(self.d, "feat-a")
         self.assertEqual(rc, 0, out)
+        self.assertFalse(os.path.exists(wt))
+        self.assertIn("(1 untracked files dropped)", out)
+        self.assertFalse(git(self.d, "branch", "--list", "feat-a"))
+
+    def test_worktree_with_a_tracked_edit_is_kept(self):
+        wt = os.path.join(tempfile.mkdtemp(), "wt")
+        git(self.d, "worktree", "add", "-q", wt, "feat-a")
+        open(os.path.join(wt, "b.txt"), "a").write("an uncommitted edit\n")
+        verdict(self.d, "LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(wt))
         self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
-        self.assertIn("not clean", out)
+        self.assertIn("it has tracked changes", out)
 
     def test_the_project_check_runs_on_the_merged_tree(self):
         os.makedirs(os.path.join(self.d, ".claude"), exist_ok=True)

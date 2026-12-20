@@ -109,11 +109,10 @@ if [ -n "${LAND_PUSH:-}" ] && git remote get-url origin >/dev/null 2>&1; then
   git push -q origin "$TRUNK" || die "merged locally as $MERGE but the push of $TRUNK failed - fetch, merge, push by hand; then clean"
   git push -q origin "$TAG" || warn "tag $TAG not pushed"
 fi
-# worktree of the branch: removed only when clean; the branch only after that (the tag keeps the history)
+# worktree of the branch: removed unless it has a TRACKED modification (untracked / ignored logs and results do not keep it: the tag + the merge hold the history); the branch only after that
 WT=$(git worktree list --porcelain | awk -v b="refs/heads/$B" '/^worktree /{p=substr($0,10)} $0=="branch " b {print p}')
 if [ -n "$WT" ]; then
-  if [ -z "$(git -C "$WT" status --porcelain 2>/dev/null)" ]; then git worktree remove "$WT" || warn "worktree $WT not removed"
-  else warn "worktree $WT is not clean - kept, and branch $B kept with it"; fi
+  land_wt_retire "$WT" "$B" || warn "worktree $WT kept ($LAND_WT_WHY), and branch $B kept with it"
 fi
 git branch -d "$B" >/dev/null 2>&1 && echo "branch $B deleted (tag $TAG keeps it)" || warn "branch $B kept"
 echo "landed $B @ $S9 -> $MERGE"

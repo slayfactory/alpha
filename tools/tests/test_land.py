@@ -637,15 +637,45 @@ class Land(Isolated):
         self.assertFalse(os.path.exists(os.path.join(self.d, ".git", "land-token")), "the token is removed on the failure path too (EXIT trap)")
         self.assertEqual(git(self.d, "rev-parse", "master"), t0)
 
-    def test_dirty_worktree_is_kept(self):
+    def test_untracked_only_worktree_is_removed_with_its_files(self):
+        """Owner: «После вливания надо удалять нахуя склад то этот» - logs and results (untracked / ignored) never keep a landed worktree."""
         wt = os.path.join(self.d, "wt")
         git(self.d, "worktree", "add", "-q", wt, "feat-a")
-        open(os.path.join(wt, "junk.txt"), "w").write("x\n")
+        os.makedirs(os.path.join(wt, "results"))
+        open(os.path.join(wt, "run.log"), "w").write("x\n")
+        open(os.path.join(wt, "results", "r.csv"), "w").write("1\n")
+        verdict("LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertFalse(os.path.exists(wt))
+        self.assertIn("(2 untracked files dropped)", out)
+        self.assertFalse(git(self.d, "branch", "--list", "feat-a"))
+        self.assertTrue(git(self.d, "tag", "-l", "archive/feat-a"))
+
+    def test_worktree_with_a_tracked_edit_is_kept(self):
+        wt = os.path.join(self.d, "wt")
+        git(self.d, "worktree", "add", "-q", wt, "feat-a")
+        open(os.path.join(wt, "b.txt"), "a").write("an uncommitted edit\n")
+        open(os.path.join(wt, "run.log"), "w").write("x\n")
+        verdict("LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(os.path.join(wt, "run.log")))             # nothing of it is touched
+        self.assertIn("an uncommitted edit", open(os.path.join(wt, "b.txt")).read())
+        self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
+        self.assertIn("it has tracked changes", out)
+
+    def test_a_live_childs_worktree_is_kept_after_landing(self):
+        wt = os.path.join(self.d, "wt-agentlive2")
+        git(self.d, "worktree", "add", "-q", wt, "feat-a")
+        state = os.path.join(FAKE_HOME, ".claude", "children-t.json")
+        open(state, "w").write(json.dumps({"live": [{"id": "x", "agent": "agentlive2"}], "done": []}))
+        self.addCleanup(lambda: os.path.exists(state) and os.remove(state))
         verdict("LAND feat-a %s" % self.sha[:9])
         rc, out = land(self.d, "feat-a")
         self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(wt))
-        self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
+        self.assertIn("a live child works in it", out)
 
     def test_kb_check_failure_aborts_merge(self):
         verdict("LAND feat-a %s" % self.sha[:9])
@@ -988,6 +1018,9 @@ class LandWeight(Isolated):
         untracked = self.old_merged("untracked")
         open(os.path.join(untracked, "notes.txt"), "w").write("n")
         self.age(untracked)
+        edited = self.old_merged("edited")                                      # a TRACKED modification keeps it
+        open(os.path.join(edited, "edited.txt"), "a").write("more\n")
+        self.age(edited)
         young_files = self.old_merged("youngfiles", utime=False)             # an old commit but files written just now
         young_commit = os.path.join(self.d, "wt-youngcommit")                  # a commit made just now
         branch(self.d, "youngcommit", {"yc.txt": "y\n"})
@@ -1005,24 +1038,24 @@ class LandWeight(Isolated):
         rc, out = land(self.d, "--sweep")
         self.assertEqual(rc, 0, out)
         self.assertEqual(git(self.d, "branch", "--list"), before)               # the dry run changes nothing
-        for n, why in (("withdata", "ignored content that is not a cache"), ("untracked", "changes or untracked files"), ("youngfiles", "file newer than 24 h"),
+        for n, why in (("edited", "tracked changes"), ("youngfiles", "file newer than 24 h"),
                        ("youngcommit", "last commit < 24 h"), ("worker-agentlive1", "live child")):
             self.assertIn("wt-%s (%s): %s" % (n, n, why), out, n)
         self.assertIn("would remove worktree", out)
-        self.assertIn("worktrees removed 2", out)                               # clean + cache
-        self.assertIn("branches deleted 3", out)                                # clean, cache, bare
+        self.assertIn("worktrees removed 4", out)                               # clean, cache, withdata, untracked (untracked / ignored files do not keep one)
+        self.assertIn("branches deleted 5", out)                                # + bare
         rc, out = land(self.d, "--sweep", "--apply")
         self.assertEqual(rc, 0, out)
-        for gone in (clean, cache):
+        self.assertIn("(1 untracked files dropped)", out)                       # the count line of the removal
+        for gone in (clean, cache, data, untracked):
             self.assertFalse(os.path.exists(gone), gone)
-        for kept in (data, untracked, young_files, young_commit, live):
+        for kept in (edited, young_files, young_commit, live):
             self.assertTrue(os.path.exists(kept), kept)
-        self.assertTrue(os.path.exists(os.path.join(data, "data", "big.bin")))      # data/ survives
-        self.assertTrue(os.path.exists(os.path.join(untracked, "notes.txt")))
-        for b in ("clean", "cache", "bare"):
+        self.assertIn("more", open(os.path.join(edited, "edited.txt")).read())    # a tracked edit survives
+        for b in ("clean", "cache", "withdata", "untracked", "bare"):
             self.assertFalse(git(self.d, "branch", "--list", b), b)
             self.assertTrue(git(self.d, "tag", "-l", "archive/" + b), b)           # the landing's archive tag is made first
-        for b in ("withdata", "untracked", "youngfiles", "youngcommit", "worker-agentlive1", "unmerged"):
+        for b in ("edited", "youngfiles", "youngcommit", "worker-agentlive1", "unmerged"):
             self.assertTrue(git(self.d, "branch", "--list", b), b)
 
     def test_sweep_keeps_the_current_and_main_worktree_branch(self):
