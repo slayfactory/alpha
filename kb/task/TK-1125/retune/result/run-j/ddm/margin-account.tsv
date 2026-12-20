@@ -1,0 +1,19 @@
+book	month	eq_min_usd	eq_min_pct_D0	worst_phase	ratio_min	breach_s_1pct	breach_s_2.5pct
+edge:0	October	7,835	78.4	phase 250	1.07	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:0	November	9,542	95.4	phase 750	1.37	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:0	Dec 1-18	9,467	94.7	phase 750	1.23	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:27	October	7,536	75.4	phase 750	1.00	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:27	November	9,507	95.1	phase 750	1.37	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:27	Dec 1-18	9,661	96.6	phase 750	1.25	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:31	October	8,100	81.0	phase 250	1.10	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:31	November	9,274	92.7	phase 0	1.35	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:31	Dec 1-18	9,656	96.6	phase 750	1.25	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:23	October	6,504	65.0	phase 250	0.75	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:23	November	9,224	92.2	phase 0	1.27	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:23	Dec 1-18	9,442	94.4	phase 750	1.21	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:19	October	6,551	65.5	phase 750	0.69	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:19	November	9,365	93.6	phase 0	1.27	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:19	Dec 1-18	9,657	96.6	phase 750	1.21	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:32	October	9,123	91.2	phase 250	1.97	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:32	November	9,166	91.7	phase 750	1.83	0 / 0 / 0 / 0	0 / 0 / 0 / 0
+edge:32	Dec 1-18	9,466	94.7	phase 750	1.97	0 / 0 / 0 / 0	0 / 0 / 0 / 0
