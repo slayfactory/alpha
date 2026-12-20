@@ -1,0 +1,80 @@
+//! TK-1125 month C: the armed windows of the wick strategy (`alpha::wickwin`).
+//! `alpha-wickwin build --inputs DIR --out DIR [--rank DIR] [--root TICK_STORE] [--day1 YYYY-MM-DD] [--shards 8] [--threads N] [--bf] [--only A,B]` — the window table `windows.tsv`, the frozen set `frozen.tsv`
+//! (+ base fills `bf.tsv` with `--bf`), the skipped set `skipped.tsv` and `summary.txt`; `--inputs` holds `syms.txt attrs.tsv events.tsv` (+ `rank.i16 rank-syms.txt` unless `--rank` names the `alpha-wickfit watch` output).
+//! The code and its Python originals: `src/wickwin/mod.rs`.
+
+use alpha::wickwin::run::{epoch_day, run, Opts};
+use alpha::wickwin::windows::Span;
+use anyhow::Result;
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(
+    name = "alpha-wickwin",
+    about = "TK-1125: the armed windows and the stand-aside list"
+)]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// the windows, the frozen and the skipped sets
+    Build {
+        #[arg(long)]
+        inputs: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the hour-rank table (`alpha-wickfit watch --out DIR`); default: the inputs directory
+        #[arg(long)]
+        rank: Option<PathBuf>,
+        #[arg(long, default_value = "/data/p42-tk599/tick-store")]
+        root: PathBuf,
+        /// the last day of the run (`coin_fit.LAST_DATE`: 2026-11-13 for the stored months A and B)
+        #[arg(long, default_value = "2026-11-13")]
+        day1: String,
+        #[arg(long, default_value_t = 8)]
+        shards: usize,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// also write the base fills of the frozen variant (`bf.tsv`; runs the kernel on the armed windows too)
+        #[arg(long, default_value_t = false)]
+        bf: bool,
+        /// only these coins (smoke test; the row index `w` is then not the stored one)
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+    },
+}
+
+fn main() -> Result<()> {
+    match Cli::parse().cmd {
+        Cmd::Build {
+            inputs,
+            out,
+            rank,
+            root,
+            day1,
+            shards,
+            threads,
+            bf,
+            only,
+        } => {
+            let o = Opts {
+                inputs,
+                rank_dir: rank,
+                root,
+                span: Span::new(epoch_day(&day1)?),
+                nsh: shards,
+                threads,
+                want_fills: bf,
+                only,
+                out,
+            };
+            let s = run(&o)?;
+            print!("{}", s.text);
+            Ok(())
+        }
+    }
+}
