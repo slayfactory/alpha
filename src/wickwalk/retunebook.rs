@@ -540,6 +540,8 @@ pub struct Scan {
     pub missing: usize,
     /// cell → 16 hex digits: the order-independent hash of the `fp_in` of all its (part, block) rows
     pub fillsets: BTreeMap<String, String>,
+    /// (cell-id prefix, the parts the header of that book lists): the missing-phase condition (p) reads the list of the book a cell came from
+    pub book_phases: Vec<(String, Vec<String>)>,
 }
 
 fn fnv(s: &str) -> u64 {
@@ -616,6 +618,7 @@ pub fn scan_stats(path: &Path, spans: &[Span], prefix: &str) -> Result<Scan> {
     Ok(Scan {
         stats,
         caps,
+        book_phases: vec![(prefix.to_string(), meta.phases.clone())],
         meta,
         rows,
         outside,
@@ -639,6 +642,7 @@ impl Scan {
             acc.outside += p.outside;
             acc.missing += p.missing;
             acc.fillsets.extend(p.fillsets);
+            acc.book_phases.extend(p.book_phases);
             let fresh: Vec<String> = p
                 .meta
                 .blocks

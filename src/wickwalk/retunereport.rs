@@ -6,20 +6,20 @@
 //! The tables are the `calmonth` rows (`calmonth::render`) composed from the day rows, on the fixed D0, with the § 5 columns that `calmonth` has no field for beside them.
 //! A label is never a closure (В-282): the first line states the best cell, the same-base control beside it, the trial count and that it is a direction.
 
-use super::calmonth::{calendar_spans, render, Row, Span};
+use super::calmonth::{calendar_spans, pct_per30, render, Row, Span};
 use super::retunebook::{
     compose_blocks, parse_date, perehai_carried, read_meta, scan_blocks, scan_stats, BlockRow, Ctx,
     Extra, Scan,
 };
 use super::retunesel::{
-    lomo, median, merge_cells, pipeline, profiles, read_cells, read_coin3, score_all, Cells, Cfg,
-    Coin3, Pipeline, Ring, Scored,
+    control_guards, lomo, median, merge_cells, pipeline, profiles, read_cells, read_coin3,
+    score_all, Cells, Cfg, Coin3, Pipeline, Ring, Scored, GUARD_SHARE,
 };
 use super::retunesens::Sens;
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, bail, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub struct Args {
     /// `cells.tsv` of each stage (several: ids are put under `<stage>:`, the stage name = the book's `stage=`)
@@ -29,13 +29,13 @@ pub struct Args {
     /// cell ids (as in `cells.tsv`, `<stage>:<id>` with several stages) to read as the live control of their base kind
     pub live: Vec<String>,
     pub coin3: Option<PathBuf>,
-    pub t2: Option<PathBuf>,
     /// `YYYY-MM-DD..YYYY-MM-DD`, both ends inclusive
     pub tune: String,
     pub check: Option<String>,
     pub d0: f64,
-    pub guard_r2: f64,
-    pub guard_r3: f64,
+    /// the guard (h) of the base kind given by hand; `None` = 0.9 × the median over the parts of the book's live control
+    pub guard_r2: Option<f64>,
+    pub guard_r3: Option<f64>,
     pub trials: usize,
     pub top: usize,
     pub lot_usd: f64,
@@ -78,48 +78,6 @@ fn head_md(c: &[&str]) -> String {
     )
 }
 
-/// The guard from `v4/t2_exposure.tsv`: 0.9 × the median over the control phases of the `pooled` net per 1 000 $ of mean open notional, per base.
-fn read_t2(path: &Path) -> Result<(f64, f64, String)> {
-    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
-    let (mut r2, mut r3) = (Vec::new(), Vec::new());
-    let mut lines = text.lines();
-    let head: Vec<&str> = lines.next().unwrap_or("").split('\t').collect();
-    let col = |n: &str| head.iter().position(|h| *h == n);
-    let (Some(c_base), Some(c_blk), Some(c_val)) = (
-        col("base"),
-        col("block"),
-        col("net_usd_per_1000usd_mean_open"),
-    ) else {
-        bail!(
-            "{}: columns base / block / net_usd_per_1000usd_mean_open",
-            path.display()
-        );
-    };
-    for l in lines {
-        let p: Vec<&str> = l.split('\t').collect();
-        if p.get(c_blk).copied() != Some("pooled") {
-            continue;
-        }
-        let v: f64 = p
-            .get(c_val)
-            .copied()
-            .unwrap_or("")
-            .parse()
-            .unwrap_or(f64::NAN);
-        match p.get(c_base).copied() {
-            Some("R3") => r3.push(v),
-            Some("R2") => r2.push(v),
-            _ => {}
-        }
-    }
-    let (m2, m3) = (median(&r2), median(&r3));
-    Ok((
-        0.9 * m2,
-        0.9 * m3,
-        format!("t2 file {}: R3 median {} → guard {}, R2 median {} → guard {} (0.9 × the median over the control phases)", path.display(), f(m3, 0), f(0.9 * m3, 0), f(m2, 0), f(0.9 * m2, 0)),
-    ))
-}
-
 struct Finalist {
     cell: usize,
     why: String,
@@ -146,7 +104,7 @@ struct Fun {
     cells: usize,
     with_rows: usize,
     admitted: usize,
-    fails: [usize; 6],
+    fails: [usize; 7],
     na: usize,
     flagged: usize,
 }
@@ -159,9 +117,11 @@ fn funnel(cells: &Cells, scored: &[Option<Scored>]) -> String {
         let Some(s) = sc(scored, i) else { continue };
         e.with_rows += 1;
         e.admitted += usize::from(s.adm.ok);
-        for (k, t) in [s.adm.a, s.adm.b, s.adm.c, s.adm.d, s.adm.e, s.adm.h]
-            .iter()
-            .enumerate()
+        for (k, t) in [
+            s.adm.a, s.adm.b, s.adm.c, s.adm.d, s.adm.e, s.adm.h, s.adm.p,
+        ]
+        .iter()
+        .enumerate()
         {
             if *t == Some(false) {
                 if let Some(x) = e.fails.get_mut(k) {
@@ -183,6 +143,7 @@ fn funnel(cells: &Cells, scored: &[Option<Scored>]) -> String {
         "fail (d) end of tape",
         "fail (e) peak ≤ D0",
         "fail (h) exposure",
+        "fail (p) a phase of the header missing",
         "conditions n/a (cell × condition)",
         "marked windows not joined (f)",
     ]);
@@ -731,18 +692,18 @@ fn tsv_rows(cell: &str, phase: &str, rows: &[(Row, Extra)]) -> String {
     let mut out = String::new();
     for (r, e) in rows {
         out.push_str(&format!(
-            "{cell}\t{phase}\t{}\t{}\t{}\t{:.0}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-            r.key, r.days, r.positions, r.deposit, r.pct, r.usd, r.dd_usd, r.dd_pct, r.wr, f(r.sharpe, 4), r.loss_run, r.perehai, f(r.best, 4), f(r.worst, 4), r.n_win, r.n_loss, f(r.avg_win, 4), f(r.avg_loss, 4), f(r.rr, 4),
+            "{cell}\t{phase}\t{}\t{}\t{}\t{:.0}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            r.key, r.days, r.positions, r.deposit, r.pct, f(pct_per30(r), 4), r.usd, r.dd_usd, r.dd_pct, r.wr, f(r.sharpe, 4), r.loss_run, r.perehai, f(r.best, 4), f(r.worst, 4), r.n_win, r.n_loss, f(r.avg_win, 4), f(r.avg_loss, 4), f(r.rr, 4),
             f(r.no_best, 4), f(r.no_top3, 4), f(e.net_per_k_open, 2), f(e.how3_share_pct, 3), f(e.lev_peak, 4), f(e.how21_share_pct, 3), f(e.ovl_share_pct, 3)
         ));
     }
     out
 }
 
-const TSV_HEAD: &str = "cell\tphase\tkey\tdays\tpositions\tdeposit_usd\tpct\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tperehai\tbest\tworst\tn_win\tn_loss\tavg_win\tavg_loss\trr\tno_best\tno_top3\tnet_per_k_open\thow3_share_pct\tlev_peak\thow21_share_pct\tovl_share_pct\n";
+const TSV_HEAD: &str = "cell\tphase\tkey\tdays\tpositions\tdeposit_usd\tpct\tpct30\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tperehai\tbest\tworst\tn_win\tn_loss\tavg_win\tavg_loss\trr\tno_best\tno_top3\tnet_per_k_open\thow3_share_pct\tlev_peak\thow21_share_pct\tovl_share_pct\n";
 
 fn cells_tsv(cells: &Cells, scored: &[Option<Scored>], tune_name: &[String]) -> String {
-    let mut o = format!("cell\tstage\tbase\tentry\tregion\tctrl\tS\tS_mean\t{}\tmin_block\tband_lo\tband_hi\tphases\tratio_per_k_open\tnetted_pct\tcoins\tnet_usd\tadmitted\ta\tb\tc\td\te\th\tf_flag\n", tune_name.iter().map(|n| format!("m_{n}")).collect::<Vec<_>>().join("\t"));
+    let mut o = format!("cell\tstage\tbase\tentry\tregion\tctrl\tS\tS_mean\t{}\tmin_block\tband_lo\tband_hi\tphases\tratio_per_k_open\tnetted_pct\tcoins\tnet_usd\tadmitted\ta\tb\tc\td\te\th\tp\tf_flag\n", tune_name.iter().map(|n| format!("m_{n}")).collect::<Vec<_>>().join("\t"));
     for (i, d) in cells.defs.iter().enumerate() {
         let Some(s) = sc(scored, i) else { continue };
         let t = |x: Option<bool>| match x {
@@ -751,11 +712,11 @@ fn cells_tsv(cells: &Cells, scored: &[Option<Scored>], tune_name: &[String]) -> 
             None => "",
         };
         o.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             d.id, d.stage, d.base, d.entry, d.region, d.ctrl, s.s, s.s_mean,
             s.m_med.iter().map(|m| format!("{m:.4}")).collect::<Vec<_>>().join("\t"),
             tune_name.get(s.min_block).cloned().unwrap_or_default(), s.band.0, s.band.1, s.n_phases, f(s.ratio, 0), f(s.netted_pct, 2), f(s.coins, 0), s.net,
-            u8::from(s.adm.ok), t(s.adm.a), t(s.adm.b), t(s.adm.c), t(s.adm.d), t(s.adm.e), t(s.adm.h), t(s.adm.f_flag)
+            u8::from(s.adm.ok), t(s.adm.a), t(s.adm.b), t(s.adm.c), t(s.adm.d), t(s.adm.e), t(s.adm.h), t(s.adm.p), t(s.adm.f_flag)
         ));
     }
     o
@@ -870,20 +831,8 @@ pub fn run(a: &Args) -> Result<()> {
         Some(p) => read_coin3(p)?,
         None => Coin3::new(),
     };
-    let (mut g2, mut g3, mut g_note) = (
-        a.guard_r2,
-        a.guard_r3,
-        format!(
-            "guards given: R3 {}, R2 {}",
-            f(a.guard_r3, 0),
-            f(a.guard_r2, 0)
-        ),
-    );
-    if let Some(p) = &a.t2 {
-        let (x2, x3, note) = read_t2(p)?;
-        (g2, g3, g_note) = (x2, x3, note);
-    }
-    let mut cfg = Cfg::spec(a.d0, g2, g3);
+    // the guards (h) need the book (the live controls' rows): they are set after the scan
+    let mut cfg = Cfg::spec(a.d0, f64::NAN, f64::NAN);
     cfg.unknown_passes = a.unknown_passes;
     cfg.seed_min_admitted = a.seed_min_admitted;
     cfg.cand_min_l1 = a.cand_min_l1;
@@ -902,6 +851,16 @@ pub fn run(a: &Args) -> Result<()> {
         if let Some(h) = scan.fillsets.get(&d.id) {
             d.fillset.clone_from(h);
         }
+        if let Some((_, ph)) = scan
+            .book_phases
+            .iter()
+            .find(|(pre, _)| d.id.starts_with(pre.as_str()))
+        {
+            d.want_phases.clone_from(ph);
+        }
+    }
+    if scan.book_phases.iter().any(|(_, ph)| ph.is_empty()) {
+        cells.notes.push("a book header has no `phases=`: the missing-phase condition (p) cannot be checked for its cells (`n/a`)".to_string());
     }
     if scan.meta.d0.is_finite() && (scan.meta.d0 - a.d0).abs() > 0.5 {
         cells.notes.push(format!(
@@ -916,6 +875,44 @@ pub fn run(a: &Args) -> Result<()> {
             scan.missing
         ));
     }
+    // the guard (h) of each base kind: given on the command line, else 0.9 × the median over the parts of the book's own live control (В-339; no Python-made file)
+    let ctrl_guards = control_guards(&cfg, &cells, stats, &tune_idx);
+    let mut g_parts: Vec<String> = Vec::new();
+    for (kind, given) in [("R3", a.guard_r3), ("R2", a.guard_r2)] {
+        let cg = ctrl_guards.iter().find(|c| c.base == kind);
+        let g = match (given, cg) {
+            (Some(v), _) => {
+                g_parts.push(format!(
+                    "{kind} guard {} (given by --guard-{})",
+                    f(v, 0),
+                    kind.to_lowercase()
+                ));
+                v
+            }
+            (None, Some(c)) => {
+                g_parts.push(format!(
+                    "{kind} guard {} = {GUARD_SHARE} × the median {} of the live control `{}`'s {} parts ({})",
+                    f(c.guard, 0),
+                    f(c.median, 0),
+                    c.cell,
+                    c.parts.len(),
+                    c.parts.iter().map(|(p, r)| format!("{p} {}", f(*r, 0))).collect::<Vec<_>>().join(" / ")
+                ));
+                c.guard
+            }
+            (None, None) => {
+                g_parts.push(format!("{kind} guard NOT computable (no live {kind} control with rows in the book, no --guard-{}): (h) is `n/a` for its cells", kind.to_lowercase()));
+                f64::NAN
+            }
+        };
+        if kind == "R3" {
+            cfg.guard_r3 = g;
+        } else {
+            cfg.guard_r2 = g;
+        }
+    }
+    let (g2, g3) = (cfg.guard_r2, cfg.guard_r3);
+    let g_note = format!("exposure guards (h), net $ per 1 000 $ of mean open notional pooled over the tune blocks: {}", g_parts.join("; "));
     let scored = score_all(&cfg, &cells, stats, &tune_idx, &coin3);
     let pl = pipeline(&cfg, &cells, &scored);
     let lo = lomo(&cfg, &cells, stats, &tune_idx, &coin3, 5);
@@ -1067,13 +1064,13 @@ pub fn run(a: &Args) -> Result<()> {
     for n in &cells.notes {
         md.push_str(&format!("**Note: {n}**\n\n"));
     }
-    md.push_str("## 1. Funnel (§ 6.1 admission, per cell; (a) – (e) in every phase of the cell, (h) on the median over its phases)\n\n");
+    md.push_str("## 1. Funnel (§ 6.1 admission, per cell; (a) – (e) in every phase of the cell, (h) on the median over its phases, (p) every part the book header lists is there)\n\n");
     md.push_str(&funnel(&cells, &scored));
     md.push_str(&format!(
         "\nThe exposure guard (h): net $ per 1 000 $ of mean open notional pooled over the tune blocks ≥ {} (R3), {} (R2) — {}.\n",
         f(g3, 0),
         f(g2, 0),
-        "0.9 × the same-base live control's median over its phases"
+        "0.9 × the median over the parts of the same-base live control (computed here from the book, not read from a file)"
     ));
     md.push_str(
         "\n## 2. Controls first (the live R3 / R2 and the R2 best, calendar months on D0)\n\n",
@@ -1115,7 +1112,7 @@ pub fn run(a: &Args) -> Result<()> {
         );
         if let Some(s) = sc(&scored, x.cell) {
             section.push_str(&format!(
-                "S = {} · v2 mean score {} · lowest block {} (per-block m %/30 d: {}) · phases {} · net per 1 000 $ mean open {} (guard {}) · coins traded {} · netted {} % of fills · admission a/b/c/d/e/h = {}/{}/{}/{}/{}/{}{}.\n\n",
+                "S = {} · v2 mean score {} · lowest block {} (per-block m %/30 d: {}) · phases {} · net per 1 000 $ mean open {} (guard {}) · coins traded {} · netted {} % of fills · admission a/b/c/d/e/h/p = {}/{}/{}/{}/{}/{}/{}{}.\n\n",
                 f(s.s, 2),
                 f(s.s_mean, 2),
                 tune_name.get(s.min_block).cloned().unwrap_or_default(),
@@ -1125,7 +1122,7 @@ pub fn run(a: &Args) -> Result<()> {
                 f(if d.base == "R3" { g3 } else { g2 }, 0),
                 f(s.coins, 0),
                 f(s.netted_pct, 1),
-                yn(s.adm.a), yn(s.adm.b), yn(s.adm.c), yn(s.adm.d), yn(s.adm.e), yn(s.adm.h),
+                yn(s.adm.a), yn(s.adm.b), yn(s.adm.c), yn(s.adm.d), yn(s.adm.e), yn(s.adm.h), yn(s.adm.p),
                 if s.adm.f_flag == Some(true) { " · windows not joined (> 2 % of fills in overlapping windows)" } else { "" }
             ));
         }

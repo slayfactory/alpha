@@ -33,6 +33,8 @@ pub struct CellDef {
     pub ctrl: String,
     /// the hash of the cell's fill set, put in by the report from the book's `fp_in`
     pub fillset: String,
+    /// the parts (phases) the book header of this cell's stage lists (`phases=`), put in by the report; a cell with fewer fails admission (p)
+    pub want_phases: Vec<String>,
     /// level per axis in `Cells::axes` order; -1 = the axis is inert (or off the grid) for this cell; a stage-2 cell holds the FINE coordinate (the rank of its value inside the region)
     pub ax: Vec<i32>,
 }
@@ -468,6 +470,8 @@ pub struct Adm {
     pub d: Option<bool>,
     pub e: Option<bool>,
     pub h: Option<bool>,
+    /// (p): every phase the book header lists has rows for the cell (`None` = the header lists none, so it cannot be checked)
+    pub p: Option<bool>,
     /// (f): more than 2 % of the fills lie in a coin's overlapping windows (a mark, not a bar)
     pub f_flag: Option<bool>,
     pub ok: bool,
@@ -641,24 +645,33 @@ pub fn score_cell(
     id: &str,
     base: &str,
     phases: &BTreeMap<String, PhaseStat>,
+    want: &[String],
     tune: &[usize],
     coin3: &Coin3,
 ) -> Option<Scored> {
-    let outs: Vec<PhaseOut> = phases
+    let named: Vec<(&String, PhaseOut)> = phases
         .iter()
-        .filter_map(|(ph, ps)| phase_out(cfg, id, ph, ps, tune, coin3))
+        .filter_map(|(ph, ps)| phase_out(cfg, id, ph, ps, tune, coin3).map(|o| (ph, o)))
         .collect();
+    // a phase the header lists and the cell has no rows for is read as a phase with no position (m = 0 in every block, so the ½-range penalty sees it) and the cell fails (p)
+    let missing = want
+        .iter()
+        .filter(|w| !named.iter().any(|(ph, _)| ph == w))
+        .count();
+    let outs: Vec<PhaseOut> = named.into_iter().map(|x| x.1).collect();
     if outs.is_empty() || cfg.d0 <= 0.0 {
         return None;
     }
-    let mins: Vec<f64> = outs
+    let mut mins: Vec<f64> = outs
         .iter()
         .map(|o| o.m.iter().copied().fold(f64::INFINITY, f64::min))
         .collect();
-    let means: Vec<f64> = outs
+    let mut means: Vec<f64> = outs
         .iter()
         .map(|o| o.m.iter().sum::<f64>() / f64_from_usize(o.m.len()))
         .collect();
+    mins.extend(std::iter::repeat_n(0.0, missing));
+    means.extend(std::iter::repeat_n(0.0, missing));
     let range = |v: &[f64]| {
         v.iter().copied().fold(f64::NEG_INFINITY, f64::max)
             - v.iter().copied().fold(f64::INFINITY, f64::min)
@@ -671,6 +684,7 @@ pub fn score_cell(
                 &outs
                     .iter()
                     .filter_map(|o| o.m.get(b).copied())
+                    .chain(std::iter::repeat_n(0.0, missing))
                     .collect::<Vec<_>>(),
             )
         })
@@ -694,7 +708,16 @@ pub fn score_cell(
         c: tri(&|o| o.c),
         d: tri(&|o| o.d),
         e: tri(&|o| o.e),
-        h: known(ratio >= guard, ratio),
+        h: if guard.is_nan() {
+            None
+        } else {
+            known(ratio >= guard, ratio)
+        },
+        p: if want.is_empty() {
+            None
+        } else {
+            Some(missing == 0)
+        },
         f_flag: known(
             median(&outs.iter().map(|o| o.ovl_pct).collect::<Vec<_>>()) > cfg.ovl_flag,
             median(&outs.iter().map(|o| o.ovl_pct).collect::<Vec<_>>()),
@@ -702,7 +725,7 @@ pub fn score_cell(
         ok: false,
     };
     let pass = |t: Option<bool>| t == Some(true) || (t.is_none() && cfg.unknown_passes);
-    adm.ok = [adm.a, adm.b, adm.c, adm.d, adm.e, adm.h]
+    adm.ok = [adm.a, adm.b, adm.c, adm.d, adm.e, adm.h, adm.p]
         .iter()
         .all(|t| pass(*t));
     // coins traded: the pooled `coin3` row, else the most coins of one tune block (a lower bound)
@@ -742,6 +765,54 @@ pub fn score_cell(
     })
 }
 
+/// The share of the same-base live control's median that the exposure guard (h) asks for (SPEC § 6.1 (h), H3: ours).
+pub const GUARD_SHARE: f64 = 0.9;
+
+/// The guard (h) of one base kind, computed from the book's own rows of its live control (В-339: the numbers of `v4/t2_exposure.tsv`, made by the Python `v4_t2t3.py t2`, are superseded by this).
+#[derive(Clone, Debug)]
+pub struct ControlGuard {
+    pub base: String,
+    pub cell: String,
+    /// per part of the control: Σ net ÷ (Σ mean_open × days ÷ Σ days ÷ 1 000) over the tune blocks = net $ per 1 000 $ of mean open notional
+    pub parts: Vec<(String, f64)>,
+    pub median: f64,
+    /// `GUARD_SHARE` × the median over the parts
+    pub guard: f64,
+}
+
+/// For each base kind (`R3`, `R2`) that has a live control cell: the net $ per 1 000 $ of mean open notional of each of its parts (pooled over the tune blocks), their median and the guard. A kind without a live control, or without rows, is absent.
+pub fn control_guards(
+    cfg: &Cfg,
+    cells: &Cells,
+    stats: &StatMap,
+    tune: &[usize],
+) -> Vec<ControlGuard> {
+    let coin3 = Coin3::new();
+    ["R3", "R2"]
+        .iter()
+        .filter_map(|kind| {
+            let d = cells.defs.iter().find(|d| {
+                d.stage == "ctrl" && d.base == *kind && d.ctrl.to_lowercase().contains("live")
+            })?;
+            let parts: Vec<(String, f64)> = stats
+                .get(&d.id)?
+                .iter()
+                .filter_map(|(p, ps)| {
+                    phase_out(cfg, &d.id, p, ps, tune, &coin3).map(|o| (p.clone(), o.ratio))
+                })
+                .collect();
+            let median = median(&parts.iter().map(|x| x.1).collect::<Vec<_>>());
+            (!median.is_nan()).then(|| ControlGuard {
+                base: (*kind).to_string(),
+                cell: d.id.clone(),
+                parts,
+                median,
+                guard: GUARD_SHARE * median,
+            })
+        })
+        .collect()
+}
+
 /// Scores every cell of `cells` that has rows in the book; the result is aligned with `cells.defs`.
 pub fn score_all(
     cfg: &Cfg,
@@ -756,7 +827,7 @@ pub fn score_all(
         .map(|d| {
             stats
                 .get(&d.id)
-                .and_then(|ph| score_cell(cfg, &d.id, &d.base, ph, tune, coin3))
+                .and_then(|ph| score_cell(cfg, &d.id, &d.base, ph, &d.want_phases, tune, coin3))
         })
         .collect()
 }

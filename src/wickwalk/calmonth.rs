@@ -14,7 +14,7 @@
 //! * WR = positions with net $ > 0 / positions; losses in a row = the longest run of positions with net $ < 0 in exit order;
 //! * add-on depth = the most lots of ONE coin open at one instant in the month (1 = the first lot only; the same lots as the leverage on the first lot).
 
-use super::num::{f64_from_usize, i64_from_f64};
+use super::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -444,23 +444,33 @@ fn fmt_f(x: f64, d: usize) -> String {
     }
 }
 
+/// The row's net per 30 days in % of the deposit, `100 · net · 30 / days / deposit`: a partial month (December 1–18) on the same footing as a full one; equal to `pct` at 30 days (owner: «МЕСЯЦ а не рандомный набор дат или не 30 ДНЕЙ»).
+pub fn pct_per30(r: &Row) -> f64 {
+    if r.days <= 0 || r.deposit <= 0.0 {
+        f64::NAN
+    } else {
+        100.0 * r.usd * 30.0 / (f64_from_i64(r.days) * r.deposit)
+    }
+}
+
 /// The tables as Markdown (every number is measured on the stored rows) and as TSV; the Markdown ends with the line «months >= 3 % of deposit».
 pub fn render(rows: &[Row]) -> (String, String) {
     let mut md = String::from(
-        "| month (UTC) | days | deposit $ (fixed) | month's own peak open notional $ | month % of deposit | net $ | realised DD $ | DD % of deposit | WR % | Sharpe (daily) | losses in a row | positions | coins | add-on depth (max lots per coin) | перехай, days |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+        "| month (UTC) | days | deposit $ (fixed) | month's own peak open notional $ | month % of deposit | % per 30 days | net $ | realised DD $ | DD % of deposit | WR % | Sharpe (daily) | losses in a row | positions | coins | add-on depth (max lots per coin) | перехай, days |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
     let mut md2 = String::from(
         "| month (UTC) | best position $ | worst position $ | wins (n, Σ $) | losses (n, Σ $) | avg win $ | avg loss $ | R:R (avg win / avg loss) | net without the best coin $ (% of deposit) | net without the top 3 coins $ (% of deposit) | best coin |\n|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
-    let mut tsv = String::from("key\tmonth\tdays\tdeposit_usd\tpeak_usd\tpct\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tpositions\tcoins\tmax_lots\tmax_lots_sym\tperehai\tperehai_open\tbest\tworst\tn_win\tusd_win\tn_loss\tusd_loss\tavg_win\tavg_loss\trr\tno_best\tno_best_pct\tno_top3\tno_top3_pct\tbest_coin\n");
+    let mut tsv = String::from("key\tmonth\tdays\tdeposit_usd\tpeak_usd\tpct\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tpositions\tcoins\tmax_lots\tmax_lots_sym\tperehai\tperehai_open\tbest\tworst\tn_win\tusd_win\tn_loss\tusd_loss\tavg_win\tavg_loss\trr\tno_best\tno_best_pct\tno_top3\tno_top3_pct\tbest_coin\tpct30\n");
     for r in rows {
         md.push_str(&format!(
-            "| {} | {} | {} | {} | {}% | {} | {} | {}% | {} | {} | {} | {} | {} | ×{} ({}) | {}{} |\n",
+            "| {} | {} | {} | {} | {}% | {}% | {} | {} | {}% | {} | {} | {} | {} | {} | ×{} ({}) | {}{} |\n",
             r.name,
             r.days,
             fmt_f(r.deposit, 0),
             fmt_f(r.peak, 0),
             fmt_f(r.pct, 2),
+            fmt_f(pct_per30(r), 2),
             fmt_f(r.usd, 2),
             fmt_f(r.dd_usd, 2),
             fmt_f(r.dd_pct, 2),
@@ -493,7 +503,7 @@ pub fn render(rows: &[Row]) -> (String, String) {
             r.best_coin,
         ));
         tsv.push_str(&format!(
-            "{}\t{}\t{}\t{:.0}\t{:.0}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{}\t{}\t{}\t{}\t{:.0}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\n",
+            "{}\t{}\t{}\t{:.0}\t{:.0}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{}\t{}\t{}\t{}\t{:.0}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\n",
             r.key,
             r.name,
             r.days,
@@ -526,6 +536,7 @@ pub fn render(rows: &[Row]) -> (String, String) {
             r.no_top3,
             r.no_top3_pct,
             r.best_coin,
+            fmt_f(pct_per30(r), 4),
         ));
     }
     let cal: Vec<&Row> = rows.iter().filter(|r| r.key != "all").collect();

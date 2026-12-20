@@ -1,14 +1,16 @@
 //! Tests of the retune reducer (`retunebook`, `retunesens`, `retunesel`, `retunereport`) on a synthetic book.
 
-use super::calmonth::{calendar_spans, days_from_civil, span_row, Lot, Pos, Row, Span, DAY_MS};
+use super::calmonth::{
+    calendar_spans, days_from_civil, pct_per30, render, span_row, Lot, Pos, Row, Span, DAY_MS,
+};
 use super::retunebook::{
     block_from_positions, compose_blocks, parse_date, perehai_carried, perehai_of, recovery_of,
     scan_stats, BlockRow, BlockStat, Caps, Ctx, PhaseStat, StatMap,
 };
 use super::retunereport::{run, Args};
 use super::retunesel::{
-    lomo, merge_cells, percentile, pipeline, read_cells, score_all, CellDef, Cells, Cfg, Coin3,
-    Ring,
+    control_guards, lomo, merge_cells, percentile, pipeline, read_cells, score_all, CellDef, Cells,
+    Cfg, Coin3, Ring,
 };
 use super::retunesens::sensitivity;
 use std::collections::BTreeMap;
@@ -187,6 +189,56 @@ fn a_calendar_month_from_its_block_equals_calmonth() {
         assert!(close(want.no_top3, got.no_top3), "no top3 {}", sp.name);
         assert!(ex.recovery_known);
     }
+}
+
+#[test]
+fn the_partial_month_shows_the_per_30_day_percent_next_to_the_month_percent() {
+    // December 1-18: 18 days, net 540 $ on D0 = 10 000 -> month 5.40 %, per 30 days 100 * 540 * 30 / 18 / 10 000 = 9.00 %
+    let d1 = days_from_civil(2026, 12, 1);
+    let spans = calendar_spans(d1, d1 + 18);
+    assert_eq!(spans.len(), 1);
+    let mut dec = brow("c", "0", "2026-12", 18, 100.0, 540.0, "x");
+    dec.daily = vec![30.0; 18];
+    let (row, _) = compose_blocks(&spans[0], &[&dec], ctx_full());
+    assert_eq!(row.days, 18);
+    assert!(close(row.pct, 5.4), "month % {}", row.pct);
+    assert!(
+        close(pct_per30(&row), 9.0),
+        "per 30 days {}",
+        pct_per30(&row)
+    );
+    // a 30-day month: the two percents are equal; a 31-day month: net 310 $ -> 3.10 % and 3.00 % per 30 days
+    let thirty = Row {
+        days: 30,
+        usd: 300.0,
+        deposit: 10_000.0,
+        pct: 3.0,
+        ..Row::default()
+    };
+    assert!(close(pct_per30(&thirty), thirty.pct));
+    let thirty_one = Row {
+        days: 31,
+        usd: 310.0,
+        pct: 3.1,
+        ..thirty.clone()
+    };
+    assert!(close(pct_per30(&thirty_one), 3.0));
+    // the rendered table (the finalists' tables use it) has the column beside the month %
+    let (md, tsv) = render(&[thirty_one, row]);
+    assert!(
+        md.contains("| month % of deposit | % per 30 days |"),
+        "{md}"
+    );
+    assert!(
+        md.contains("| 5.40% | 9.00% |"),
+        "FAILED the 18-day row: {md}"
+    );
+    assert!(
+        md.contains("| 3.10% | 3.00% |"),
+        "FAILED the 31-day row: {md}"
+    );
+    assert!(tsv.lines().next().unwrap().ends_with("\tpct30"));
+    assert!(tsv.lines().nth(2).unwrap().ends_with("\t9.0000"), "{tsv}");
 }
 
 #[test]
@@ -392,12 +444,139 @@ fn score_is_the_worst_block_with_the_phase_penalty() {
     let mut ph = BTreeMap::new();
     ph.insert("0".to_string(), mk([1.0, 2.0, 3.0]));
     ph.insert("500".to_string(), mk([2.0, 2.0, 4.0]));
-    let s =
-        super::retunesel::score_cell(&cfg(), "x", "R3", &ph, &[0, 1, 2], &Coin3::new()).unwrap();
+    let s = super::retunesel::score_cell(&cfg(), "x", "R3", &ph, &[], &[0, 1, 2], &Coin3::new())
+        .unwrap();
     assert!(close(s.s, 1.0), "{}", s.s);
     assert!(close(s.s_mean, 2.0), "{}", s.s_mean);
     assert_eq!(s.min_block, 0);
     assert_eq!(s.n_phases, 2);
+}
+
+#[test]
+fn a_cell_missing_a_header_phase_fails_p_and_gets_the_range_penalty() {
+    let c = cfg();
+    let want: Vec<String> = ["0", "500"].iter().map(|s| (*s).to_string()).collect();
+    // both phases: p holds, S = median(20, 18) - 1 = 18
+    let full = super::retunesel::score_cell(
+        &c,
+        "x",
+        "R3",
+        &stat_one(20.0, 20.0),
+        &want,
+        &[0, 1, 2],
+        &Coin3::new(),
+    )
+    .unwrap();
+    assert_eq!(full.adm.p, Some(true));
+    assert!(full.adm.ok && close(full.s, 18.0), "{}", full.s);
+    // the part 500 has no rows: p fails, the cell is not admitted, and the missing phase counts as a phase with no position (m = 0),
+    // so S = median(20, 0) - 0.5 * 20 = 0, not the 20 of the one phase it has
+    let mut one = stat_one(20.0, 20.0);
+    one.remove("500");
+    let part = super::retunesel::score_cell(&c, "x", "R3", &one, &want, &[0, 1, 2], &Coin3::new())
+        .unwrap();
+    assert_eq!(part.adm.p, Some(false));
+    assert!(
+        !part.adm.ok,
+        "a cell with a missing phase must not be admitted"
+    );
+    assert!(
+        close(part.s, 0.0) && close(part.s_mean, 0.0),
+        "{} {}",
+        part.s,
+        part.s_mean
+    );
+    assert_eq!(part.n_phases, 1);
+    assert!(
+        part.m_med.iter().all(|m| close(*m, 10.0)),
+        "{:?}",
+        part.m_med
+    );
+    // a header with no `phases=` cannot be checked: p is n/a and (unknown_passes off) does not admit
+    let mut strict = cfg();
+    strict.unknown_passes = false;
+    let none = super::retunesel::score_cell(
+        &strict,
+        "x",
+        "R3",
+        &stat_one(20.0, 20.0),
+        &[],
+        &[0, 1, 2],
+        &Coin3::new(),
+    )
+    .unwrap();
+    assert_eq!(none.adm.p, None);
+}
+
+/// В-339: the guard (h) is computed by the reducer from the book's own control rows. The input is the per-block rows of `v4/t2_exposure.tsv` (the Python run's output, now history): the mean open notional of a block is
+/// recovered as net × 1 000 ÷ ratio (exact to 1e-5, the file rounds the notional to 0.1 $), the pooled ratio and the median over the parts are then the reducer's own.
+#[test]
+fn guard_h_is_computed_from_the_control_rows_and_reproduces_the_v4_values() {
+    let text = include_str!("../../kb/task/TK-1125/retune/v4/t2_exposure.tsv");
+    let days = [("Oct", 31i64), ("Nov", 30), ("Dec", 18)];
+    let mut stats: StatMap = BTreeMap::new();
+    let mut stored: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for l in text.lines().skip(1) {
+        let c: Vec<&str> = l.split('\t').collect();
+        let (net, ratio): (f64, f64) = (c[4].parse().unwrap(), c[6].parse().unwrap());
+        if c[2] == "pooled" {
+            stored.entry(c[1].to_string()).or_default().push(ratio);
+            continue;
+        }
+        let d = days.iter().find(|x| x.0 == c[2]).unwrap().1;
+        stats
+            .entry(format!("ctl-{}", c[1]))
+            .or_default()
+            .entry(c[0].to_string())
+            .or_insert_with(|| PhaseStat { blocks: Vec::new() })
+            .blocks
+            .push(block(d, 200.0, net, net * 1000.0 / ratio));
+    }
+    let mut r3 = cd("ctl-R3", "ctrl", "R3", "", "", &[]);
+    r3.ctrl = "live-r3".into();
+    let mut r2 = cd("ctl-R2", "ctrl", "R2", "", "", &[]);
+    r2.ctrl = "live-r2".into();
+    let cells = Cells {
+        defs: vec![r3, r2],
+        ..Cells::default()
+    };
+    let g = control_guards(&cfg(), &cells, &stats, &[0, 1, 2]);
+    assert_eq!(g.len(), 2);
+    for (kind, want) in [("R3", 197_350.0), ("R2", 189_319.0)] {
+        let c = g.iter().find(|c| c.base == kind).unwrap();
+        assert_eq!(c.parts.len(), 4, "{kind}: 4 phases of the control");
+        assert!(
+            close(c.guard.round(), want),
+            "{kind}: guard {} is not {want}",
+            c.guard
+        );
+        // against the stored pooled column of the Python run: parts and 0.9 × the median agree to well under 1 unit of ~2e5
+        let st = &stored[kind];
+        for ((_, r), s) in c.parts.iter().zip(st.iter()) {
+            assert!((r - s).abs() < 1.0, "{kind}: part ratio {r} vs stored {s}");
+        }
+        assert!(
+            (c.guard - 0.9 * super::retunesel::median(st)).abs() < 1.0,
+            "{kind}: {}",
+            c.guard
+        );
+    }
+    // a book with no live control of a kind gives no guard for it, and (h) is n/a rather than a failure
+    let none = control_guards(&cfg(), &Cells::default(), &stats, &[0, 1, 2]);
+    assert!(none.is_empty());
+    let mut nan_cfg = cfg();
+    nan_cfg.guard_r3 = f64::NAN;
+    let s = super::retunesel::score_cell(
+        &nan_cfg,
+        "x",
+        "R3",
+        &stat_one(20.0, 20.0),
+        &[],
+        &[0, 1, 2],
+        &Coin3::new(),
+    )
+    .unwrap();
+    assert_eq!(s.adm.h, None);
 }
 
 #[test]
@@ -409,6 +588,7 @@ fn a_cell_that_wins_only_by_exposure_fails_guard_h() {
         "ctl",
         "R3",
         &stat_one(20.0, 20.0),
+        &[],
         &[0, 1, 2],
         &Coin3::new(),
     )
@@ -419,6 +599,7 @@ fn a_cell_that_wins_only_by_exposure_fails_guard_h() {
         "heavy",
         "R3",
         &stat_one(40.0, 100.0),
+        &[],
         &[0, 1, 2],
         &Coin3::new(),
     )
@@ -439,7 +620,7 @@ fn each_admission_condition_can_fail_alone() {
         for p in ph.values_mut() {
             f(p);
         }
-        super::retunesel::score_cell(&c, "x", "R2", &ph, &[0, 1, 2], &Coin3::new()).unwrap()
+        super::retunesel::score_cell(&c, "x", "R2", &ph, &[], &[0, 1, 2], &Coin3::new()).unwrap()
     };
     assert!(base(&|_| {}).adm.ok);
     // (a) a block below zero
@@ -497,8 +678,8 @@ fn each_admission_condition_can_fail_alone() {
     let mut strict = cfg();
     strict.unknown_passes = false;
     let ph = stat_one(20.0, 20.0);
-    let s =
-        super::retunesel::score_cell(&strict, "x", "R2", &ph, &[0, 1, 2], &Coin3::new()).unwrap();
+    let s = super::retunesel::score_cell(&strict, "x", "R2", &ph, &[], &[0, 1, 2], &Coin3::new())
+        .unwrap();
     assert_eq!(s.adm.c, None);
     assert!(!s.adm.ok);
 }
@@ -755,6 +936,10 @@ fn the_book_is_read_once_a_block_twice_is_refused_and_a_wrong_days_too() {
     assert!(close(b.net, 310.0) && close(b.pos, 100.0) && b.rows == 1);
     assert!(close(b.mean_open(), 20.0));
     assert_eq!(sc.missing, 0);
+    assert_eq!(
+        sc.book_phases,
+        vec![(String::new(), vec!["0".to_string(), "500".to_string()])]
+    );
     assert_eq!(sc.fillsets.len(), 1, "one cell, one fill-set hash");
     // the same (cell, part, block) twice
     let mut dup = rows.clone();
@@ -807,6 +992,10 @@ fn the_report_runs_end_to_end_and_names_every_axis() {
         ("5", 5.0, "f5"),
     ] {
         for p in ["0", "500"] {
+            // cell 5 has no rows for the part 500 although the header lists it
+            if c == "5" && p == "500" {
+                continue;
+            }
             rows.push(brow(c, p, "2026-10", 5, 100.0, net * 5.0, fp));
         }
     }
@@ -821,12 +1010,11 @@ fn the_report_runs_end_to_end_and_names_every_axis() {
         book: vec![dir.join("book.tsv")],
         live: vec![],
         coin3: None,
-        t2: None,
         tune: "2026-10-01..2026-10-05".into(),
         check: None,
         d0: 10_000.0,
-        guard_r2: 1.0,
-        guard_r3: 1.0,
+        guard_r2: Some(1.0),
+        guard_r3: Some(1.0),
         trials: 67_941,
         top: 2,
         lot_usd: 500.0,
@@ -861,6 +1049,34 @@ fn the_report_runs_end_to_end_and_names_every_axis() {
         6,
         "FAILED header + 5 cells: {}",
         scored.replace('\n', " / ")
+    );
+    // the missing-phase condition (p): only the cell without its part 500 fails it
+    let col_p = scored
+        .lines()
+        .next()
+        .unwrap()
+        .split('\t')
+        .position(|h| h == "p")
+        .unwrap();
+    let p_of = |id: &str| {
+        scored
+            .lines()
+            .find(|l| l.split('\t').next() == Some(id))
+            .map(|l| l.split('\t').nth(col_p).unwrap_or("?").to_string())
+    };
+    assert_eq!(
+        p_of("5").as_deref(),
+        Some("0"),
+        "FAILED cell 5 lacks a phase: {scored}"
+    );
+    assert_eq!(
+        p_of("4").as_deref(),
+        Some("1"),
+        "FAILED cell 4 has both phases: {scored}"
+    );
+    assert!(
+        md.contains("fail (p) a phase of the header missing"),
+        "FAILED funnel column p"
     );
     let fin = fs::read_to_string(out.join("calmonth-finalists.tsv")).unwrap();
     assert!(fin.lines().count() > 3, "FAILED finalists: {fin}");
@@ -970,14 +1186,16 @@ fn admission_c_reads_the_books_no_top3_when_there_is_no_coin3_row() {
         m.insert("0".to_string(), ph);
         m
     };
-    let ok = super::retunesel::score_cell(&cfg, "x", "R2", &mk(10.0), &[0, 1, 2], &Coin3::new())
-        .unwrap();
+    let ok =
+        super::retunesel::score_cell(&cfg, "x", "R2", &mk(10.0), &[], &[0, 1, 2], &Coin3::new())
+            .unwrap();
     assert_eq!(ok.adm.c, Some(true));
     assert!(
         close(ok.coins, 9.0),
         "coins traded = the most coins of one block"
     );
-    let bad = super::retunesel::score_cell(&cfg, "x", "R2", &mk(-10.0), &[0, 1, 2], &Coin3::new())
-        .unwrap();
+    let bad =
+        super::retunesel::score_cell(&cfg, "x", "R2", &mk(-10.0), &[], &[0, 1, 2], &Coin3::new())
+            .unwrap();
     assert_eq!(bad.adm.c, Some(false));
 }

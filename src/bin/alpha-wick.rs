@@ -9,7 +9,7 @@
 //! `alpha-wick exitdepth --rows exittape-rows.tsv --base A=positions-A.tsv [--base B=positions-B.tsv] [--depths 2,4,8,16,32,64,100] --out DIR` — the descriptive count of the depth-stop grid over stored files: carried legs and base positions that reach each adverse depth (`exitdepth-count.tsv`, `.md`; no money; В-345).
 //! `alpha-wick exitaudit --part LABEL=FILLS.tsv:CACHE.bin:EQUITYDIR [--part ...] [--cell ctrl-live-onepos] --out DIR` — descriptive counts over the stored one-position walks (exit below the entry, fall, Kalman distance, coin character; В-345).
 //! `alpha-wick calmonth --group LABEL=EQUITYDIR [--group ...] [--cell ctrl-live-onepos] --out DIR` — the CALENDAR-month table of the one-position walks (В-347): deposit = peak open notional, month %, DD, WR, Sharpe, losses in a row, positions, coins, add-on depth, перехай (`calmonth.md`, `calmonth.tsv`).
-//! `alpha-wick retune-report --cells CELLS.tsv[,…] --book BOOK.tsv[,…] [--live ID,…] [--coin3 COIN3.tsv] [--t2 t2_exposure.tsv] [--tune 2026-10-01..2026-12-18] [--check A..B] [--d0 10000] --out DIR` — the reducer of the retune grid (TK-1125, spec § 4.4 item 4, § 5, § 6): sensitivity of S to every axis, the seed score, the plateau and the ring, the admission guards (a) – (h), the leave-one-month-out and the calendar-month tables of the finalists and the controls (`retune-report.md`, `calmonth-finalists.tsv`, `cells-scored.tsv`, `sensitivity.tsv`, `stage2-seeds.tsv`, `rings-to-run.tsv`).
+//! `alpha-wick retune-report --cells CELLS.tsv[,…] --book BOOK.tsv[,…] [--live ID,…] [--coin3 COIN3.tsv] [--tune 2026-10-01..2026-12-18] [--check A..B] [--d0 10000] --out DIR` — the reducer of the retune grid (TK-1125, spec § 4.4 item 4, § 5, § 6): sensitivity of S to every axis, the seed score, the plateau and the ring, the admission guards (a) – (h), the leave-one-month-out and the calendar-month tables of the finalists and the controls (`retune-report.md`, `calmonth-finalists.tsv`, `cells-scored.tsv`, `sensitivity.tsv`, `stage2-seeds.tsv`, `rings-to-run.tsv`).
 //! `alpha-wick onecmp --part LABEL=FILLS.tsv:WALKDIR [--part ...] [--a ctrl-live] [--b ctrl-live-onepos] --out DIR` — the two cells of one walk side by side, per fill and per coin (`compare.md`, `compare-fills.txt`, `compare-coin.csv`).
 //! `alpha-wick tables --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--money-floor 50]` — the tables of a set of walks (money % of the same base and phase with no stop, the largest drawdown, the share of fills stopped): `tables.csv`, `tables.md`.
 //! `alpha-wick capital --runs RUNS.tsv --out DIR [--ctrl ctrl-live] [--windows WINDOWS.tsv] [--against capitals.csv]` — one capital per coin = the most `ctrl-live` positions open at one instant, the maximum over the runs, × 500 $ (`capitals.csv`, `no-capital.txt`, `against.csv`); a run dir `-` reads the exit time from the fills file's `t_out0`.
@@ -535,9 +535,6 @@ enum Cmd {
         /// `coin3.tsv`: the best three coins and the coins traded per (cell, phase, span)
         #[arg(long)]
         coin3: Option<PathBuf>,
-        /// `v4/t2_exposure.tsv`: the guard of § 6.1 (h) = 0.9 × the median of the control phases (overrides --guard-r2 / --guard-r3)
-        #[arg(long)]
-        t2: Option<PathBuf>,
         /// the tune blocks, both ends inclusive
         #[arg(long, default_value = "2026-10-01..2026-12-18")]
         tune: String,
@@ -547,10 +544,12 @@ enum Cmd {
         /// the fixed deposit in $ (SPEC § 5: 10 000)
         #[arg(long, default_value_t = 10_000.0)]
         d0: f64,
-        #[arg(long, default_value_t = 189_319.0)]
-        guard_r2: f64,
-        #[arg(long, default_value_t = 197_350.0)]
-        guard_r3: f64,
+        /// the guard of § 6.1 (h) for R2, net $ per 1 000 $ of mean open notional; without it: 0.9 × the median over the parts of the book's live R2 control (computed by the reducer)
+        #[arg(long)]
+        guard_r2: Option<f64>,
+        /// the same for R3
+        #[arg(long)]
+        guard_r3: Option<f64>,
         /// the trial count of the registration
         #[arg(long, default_value_t = 67_941)]
         trials: usize,
@@ -1062,7 +1061,6 @@ fn main() -> Result<()> {
             book,
             live,
             coin3,
-            t2,
             tune,
             check,
             d0,
@@ -1082,7 +1080,6 @@ fn main() -> Result<()> {
             book,
             live,
             coin3,
-            t2,
             tune,
             check,
             d0,
