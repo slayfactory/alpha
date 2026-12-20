@@ -69,6 +69,7 @@ pub mod exitt1;
 pub mod exittape;
 pub mod exitwin;
 pub mod exitworst;
+pub mod fastcmp;
 pub mod io;
 pub mod kernel;
 pub mod latency;

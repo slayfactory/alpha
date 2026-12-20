@@ -6,8 +6,8 @@
 //!
 //! Definitions (all measured on the stored rows; nothing is fitted):
 //! * a POSITION belongs to the month of its exit (`t_close`): its net $ is realised there; the day range of a month is the part of the calendar month inside the union of the run groups' `[ms0, ms1)`;
-//! * deposit = the PEAK open notional of the month (the most $ of lots open at one instant over the month's days, every lot `pos_usd x mult`, from the entry print to the exit print), no leverage;
-//! * month % = net $ / deposit; DD = the largest fall of the REALISED equity (positions in exit order, the month's start = 0, exits of one second together) in $ and in % of the same deposit; the mark-to-market
+//! * deposit = ONE fixed number for every row: the PEAK open notional of the whole run (the most $ of lots open at one instant over all its days, every lot `pos_usd x mult`, from the entry print to the exit print), no leverage, or `--deposit`; the month's own peak is an extra column;
+//! * month % = net $ / the fixed deposit; DD = the largest fall of the REALISED equity (positions in exit order, the month's start = 0, exits of one second together) in $ and in % of the same deposit; the mark-to-market
 //!   drawdown is not here (the 1-s marks are stored per coin, not per month);
 //! * Sharpe = mean / sample standard deviation of the DAILY net $ (UTC day of the exit, every day of the month, zero days included) x sqrt(365), none when the deviation is 0 (the definition of `equity`);
 //! * перехай (`perehai`) = the most days between a daily-close P&L high and the next one (the month's start is the first high at 0; an open stretch to the month's end counts and is flagged);

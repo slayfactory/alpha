@@ -37,6 +37,7 @@
 //! `alpha-wick regimelabels --parts PARTS.tsv --null DIR --out DIR [--grid v5|v6]` — the labels of the trend filter cells by the registered rule (`labels.csv`, `by-part.csv`, `chance.csv`, `split.csv`, `r3.csv`, `labels.md`).
 //! The flat formats: `src/wickwalk/io.rs`, `src/wickwalk/cache.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_walk_export.py`, `wick_walk_compare.py`.
 
+use alpha::wickentry::filter::FilterParams;
 use alpha::wickentry::msgs::write_report;
 use alpha::wickentry::run::{parse_base, run_traced, Month};
 use alpha::wickfit::regime::grid_named;
@@ -50,6 +51,7 @@ use alpha::wickwalk::exitaudit;
 use alpha::wickwalk::exitdepth;
 use alpha::wickwalk::exitt1;
 use alpha::wickwalk::exittape;
+use alpha::wickwalk::fastcmp;
 use alpha::wickwalk::latency;
 use alpha::wickwalk::onecmp;
 use alpha::wickwalk::percoin;
@@ -57,7 +59,7 @@ use alpha::wickwalk::percoineq;
 use alpha::wickwalk::percoinfit;
 use alpha::wickwalk::percoinrun;
 use alpha::wickwalk::reading::{self, Names};
-use alpha::wickwalk::run::{build_cache, default_root, read_cut_caps, walk, Causal, CoinOpts};
+use alpha::wickwalk::run::{build_cache_fp, default_root, read_cut_caps, walk, Causal, CoinOpts};
 use alpha::wickwalk::selnull::{self, Params};
 use alpha::wickwalk::sizeinputs::{self, read_natr_k_file, InputsParams};
 use alpha::wickwalk::sizelabels::{self, LabelArgs};
@@ -234,6 +236,15 @@ enum Cmd {
         /// only these coins (comma list)
         #[arg(long, value_delimiter = ',')]
         only: Vec<String>,
+        /// the filter of the base the fills were made with (the retune, TK-1125): gain per second, innovation clip in sigma, sigma window in s, sigma floor as a share of the price; the stored filter is 0.05 / 4 / 1800 / 0.0002
+        #[arg(long, default_value_t = 0.05)]
+        kg: f64,
+        #[arg(long, default_value_t = 4.0)]
+        cl: f64,
+        #[arg(long, default_value_t = 1800)]
+        nw: usize,
+        #[arg(long, default_value_t = 2e-4)]
+        sf: f64,
     },
     /// walk the cells over the cached windows
     Walk {
@@ -507,6 +518,16 @@ enum Cmd {
         /// the deposit in $ of the % columns, one for all rows (default: the run's peak open notional)
         #[arg(long)]
         deposit: Option<f64>,
+    },
+    /// the retune's equality gate (F1): the entry engine's built-in exit against the `onepos` walker, per fill, per coin and per position
+    Fastcmp {
+        /// `LABEL=ENGINE_FILLS.tsv:WALKDIR`, one per part
+        #[arg(long = "part")]
+        parts: Vec<String>,
+        #[arg(long, default_value = "ctrl-live-onepos")]
+        cell: String,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// the stored one-position walks, descriptive: exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character (В-345)
     Exitaudit {
@@ -853,12 +874,22 @@ fn main() -> Result<()> {
             root,
             threads,
             only,
-        } => build_cache(
+            kg,
+            cl,
+            nw,
+            sf,
+        } => build_cache_fp(
             &fills,
             &out,
             &root.unwrap_or_else(default_root),
             threads,
             &only,
+            &FilterParams {
+                kg,
+                cl,
+                nw,
+                sfloor: sf,
+            },
         ),
         Cmd::Walk {
             fills,
@@ -925,6 +956,19 @@ fn main() -> Result<()> {
                 v.push((label.to_string(), fills.to_string(), walk.to_string()));
             }
             onecmp::run_onecmp(&v, &a, &b, &out)
+        }
+        Cmd::Fastcmp { parts, cell, out } => {
+            let mut v = Vec::new();
+            for p in &parts {
+                let (label, rest) = p
+                    .split_once('=')
+                    .ok_or_else(|| anyhow::anyhow!("--part {p}: LABEL=FILLS:WALKDIR"))?;
+                let (fills, walk) = rest
+                    .rsplit_once(':')
+                    .ok_or_else(|| anyhow::anyhow!("--part {p}: LABEL=FILLS:WALKDIR"))?;
+                v.push((label.to_string(), fills.to_string(), walk.to_string()));
+            }
+            fastcmp::run_fastcmp(&v, &cell, &out)
         }
         Cmd::Exitdepth {
             rows,

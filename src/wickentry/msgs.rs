@@ -883,6 +883,7 @@ mod tests {
             tick: 1.0,
             gy: &x.gy,
             gc: &x.gc,
+            gx: &x.gc,
             gs: &x.gs,
             lbase: [&x.low, &x.low],
             lunit: [&x.v, &x.v],

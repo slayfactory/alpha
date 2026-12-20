@@ -6,8 +6,8 @@
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
 use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
-use super::engine::{gen, gen_traced, Fill, Ledger, Params, Rej, Seg};
-use super::filter::{filter_from_y, grid_filter, STEP};
+use super::engine::{gen, gen_traced, net_one_position, Fill, Ledger, Params, Rej, Seg};
+use super::filter::{centre_tau, filter_from_y_fp, grid_filter_fp, FilterParams, SMIN, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
     sel_mask, Burst, BurstBase, SecArrays, Selector, TapeIndex, MAIN_SELECTOR,
@@ -39,6 +39,10 @@ pub const T0_MS: i64 = DAY0 * DAY_MS;
 /// The burst window of the ladder of both bases (`wick_h6.S13`: family V, W = 10 s) and the multiples of the unit.
 pub const RUNG_W: usize = 10;
 pub const LAD: [f64; 10] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0];
+/// The multiples the retune picks its ladder from (`Extras::ladder`): `LAD` and two outer rungs.
+pub const LAD_WIDE: [f64; 12] = [
+    0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0,
+];
 /// The approach-share windows (short, long) in s, `wick_r2.SHP`; R0's gate is the pair 1 (10 / 60 s).
 pub use super::cell::SHP;
 const GATE_SIGMA: f64 = 1.5;
@@ -72,6 +76,184 @@ pub enum Base {
     },
     /// `g2:W:floor:gate` (`wick_r2.py` cell, grid clock): W, the floor (p15 / none / % of the price) and ONE gate (none / depth `d<v>` / share `a<th>@<q>`), the gate inside the engine; the R2 grid of TK-1125 gap 7
     G2(Cell),
+    /// `<base>;key=value;...`: one of the bases above with the retune axes (`Extras`) that the stored bases hold as constants; a tail equal to the stored values parses to the plain base
+    Ex(Box<ExBase>),
+}
+
+/// A base with its retune axes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExBase {
+    pub inner: Base,
+    pub ex: Extras,
+}
+
+/// The axes of the retune (TK-1125) that the stored engines hold as constants: the 1-s filter (`fp`: gain `kg`, clip `cl`, sigma window `nw`, sigma floor `sf`), the exit-centre memory `taux` in seconds (K2; 0 = the live centre of the filter), the top-N coins of the hour rank (`topn`), the range gate in sigma (`rg`), the depth gate of the R2 / R3 bases (`dmax` units, 0 = off: the share gate AND depth), the ladder (`LAD_WIDE` from rung `lk`, `ln` rungs, every multiple times `ls`).
+/// `Extras::LIVE` is the stored engine: with it every number is the one the constants gave.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Extras {
+    pub fp: FilterParams,
+    pub taux: f64,
+    pub topn: i64,
+    pub rg: f64,
+    pub dmax: f64,
+    pub ls: f64,
+    pub lk: usize,
+    pub ln: usize,
+    /// `np=1`: the one-position accounting of the `onepos` walker applied to the fills of a window (`engine::net_one_position`): an opposite-side fill reduces the position by its oldest lot at its own price (`how` 21). Off: every fill keeps its own exit (the stored engines).
+    pub np: bool,
+}
+
+impl Extras {
+    pub const LIVE: Extras = Extras {
+        fp: FilterParams::LIVE,
+        taux: 0.0,
+        topn: MAIN_SELECTOR.n,
+        rg: GATE_SIGMA,
+        dmax: 0.0,
+        ls: 1.0,
+        lk: 0,
+        ln: LAD.len(),
+        np: false,
+    };
+
+    /// The ladder multiples of the burst unit.
+    pub fn ladder(&self) -> Vec<f64> {
+        LAD_WIDE
+            .iter()
+            .skip(self.lk)
+            .take(self.ln)
+            .map(|m| m * self.ls)
+            .collect()
+    }
+
+    /// What the arrays of a window and phase depend on beyond the arm: the filter, the top-N and the range gate. Configurations that agree on it share one filter run.
+    fn shared_key(&self) -> (FilterParams, i64, u64) {
+        (self.fp, self.topn, self.rg.to_bits())
+    }
+}
+
+impl Base {
+    /// The base without its extras tail.
+    pub fn core(&self) -> &Base {
+        match self {
+            Base::Ex(e) => &e.inner,
+            b => b,
+        }
+    }
+
+    /// The retune axes of the base (`Extras::LIVE` for a plain one).
+    pub fn extras(&self) -> Extras {
+        match self {
+            Base::Ex(e) => e.ex,
+            _ => Extras::LIVE,
+        }
+    }
+}
+
+fn pos_f(k: &str, v: f64) -> Result<f64> {
+    if v.is_nan() || v <= 0.0 {
+        bail!("extras {k}: must be positive");
+    }
+    Ok(v)
+}
+
+fn parse_extras(s: &str) -> Result<Extras> {
+    let mut ex = Extras::LIVE;
+    for kv in s.split(';').filter(|x| !x.is_empty()) {
+        let (k, v) = kv
+            .split_once('=')
+            .ok_or_else(|| anyhow!("extras {kv:?}: `key=value`"))?;
+        match k {
+            "kg" => ex.fp.kg = pos_f(k, v.parse()?)?,
+            "cl" => ex.fp.cl = pos_f(k, v.parse()?)?,
+            "nw" => ex.fp.nw = v.parse()?,
+            "sf" => ex.fp.sfloor = pos_f(k, v.parse()?)?,
+            "taux" => {
+                ex.taux = v.parse()?;
+                if ex.taux.is_nan() || ex.taux < 0.0 {
+                    bail!("extras taux: seconds, 0 = off");
+                }
+            }
+            "topn" => ex.topn = v.parse()?,
+            "rg" => ex.rg = pos_f(k, v.parse()?)?,
+            "dmax" => {
+                ex.dmax = v.parse()?;
+                if ex.dmax.is_nan() || ex.dmax < 0.0 {
+                    bail!("extras dmax: units, 0 = off");
+                }
+            }
+            "ls" => ex.ls = pos_f(k, v.parse()?)?,
+            "lk" => ex.lk = v.parse()?,
+            "ln" => ex.ln = v.parse()?,
+            "np" => {
+                ex.np = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras np: 0 or 1"),
+                }
+            }
+            _ => bail!("extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np"),
+        }
+    }
+    if ex.fp.kg > 1.0 {
+        bail!("extras kg: a gain in (0, 1]");
+    }
+    if ex.fp.nw <= SMIN || ex.fp.nw > 7200 {
+        bail!("extras nw: more than the warm-up {SMIN} s, at most 7200 s");
+    }
+    if ex.topn < 1 {
+        bail!("extras topn: at least 1");
+    }
+    if ex.ln < 1 || ex.lk + ex.ln > LAD_WIDE.len() {
+        bail!(
+            "extras lk / ln: at least one rung, lk + ln <= {}",
+            LAD_WIDE.len()
+        );
+    }
+    Ok(ex)
+}
+
+/// The extras of a base as the `;key=value` tail of its name: only the axes off the stored value.
+fn extras_suffix(e: &Extras) -> String {
+    let l = Extras::LIVE;
+    let mut s = String::new();
+    if e.fp.kg.to_bits() != l.fp.kg.to_bits() {
+        s.push_str(&format!(";kg={}", e.fp.kg));
+    }
+    if e.fp.cl.to_bits() != l.fp.cl.to_bits() {
+        s.push_str(&format!(";cl={}", e.fp.cl));
+    }
+    if e.fp.nw != l.fp.nw {
+        s.push_str(&format!(";nw={}", e.fp.nw));
+    }
+    if e.fp.sfloor.to_bits() != l.fp.sfloor.to_bits() {
+        s.push_str(&format!(";sf={}", e.fp.sfloor));
+    }
+    if e.taux.to_bits() != l.taux.to_bits() {
+        s.push_str(&format!(";taux={}", e.taux));
+    }
+    if e.topn != l.topn {
+        s.push_str(&format!(";topn={}", e.topn));
+    }
+    if e.rg.to_bits() != l.rg.to_bits() {
+        s.push_str(&format!(";rg={}", e.rg));
+    }
+    if e.dmax.to_bits() != l.dmax.to_bits() {
+        s.push_str(&format!(";dmax={}", e.dmax));
+    }
+    if e.ls.to_bits() != l.ls.to_bits() {
+        s.push_str(&format!(";ls={}", e.ls));
+    }
+    if e.lk != l.lk {
+        s.push_str(&format!(";lk={}", e.lk));
+    }
+    if e.ln != l.ln {
+        s.push_str(&format!(";ln={}", e.ln));
+    }
+    if e.np != l.np {
+        s.push_str(&format!(";np={}", u8::from(e.np)));
+    }
+    s
 }
 
 fn parse_arm(f: &[&str]) -> Result<Arm> {
@@ -88,7 +270,21 @@ fn parse_arm(f: &[&str]) -> Result<Arm> {
     }
 }
 
+/// A base cell with an optional `;key=value` tail of retune axes (`Extras`): `r2:10:p15:a0.33@1;kg=0.025;taux=40;ls=2`.
 pub fn parse_base(s: &str) -> Result<Base> {
+    let Some((head, tail)) = s.split_once(';') else {
+        return parse_core(s);
+    };
+    let inner = parse_core(head)?;
+    let ex = parse_extras(tail)?;
+    if ex == Extras::LIVE {
+        Ok(inner)
+    } else {
+        Ok(Base::Ex(Box::new(ExBase { inner, ex })))
+    }
+}
+
+fn parse_core(s: &str) -> Result<Base> {
     let f: Vec<&str> = s.split(':').collect();
     match f.as_slice() {
         ["r3", share, cap, mode, re, arm @ ..] => Ok(Base::R3 {
@@ -208,6 +404,7 @@ pub fn base_name(b: &Base) -> String {
             s
         }
         Base::G2(c) => format!("r2:{}", cell_name(c)),
+        Base::Ex(e) => format!("{}{}", base_name(&e.inner), extras_suffix(&e.ex)),
     }
 }
 
@@ -215,6 +412,7 @@ fn arm_of(b: &Base) -> Arm {
     match b {
         Base::R3 { arm, .. } | Base::R2 { arm, .. } => *arm,
         Base::G2(_) => ARM0,
+        Base::Ex(e) => arm_of(&e.inner),
     }
 }
 
@@ -223,6 +421,7 @@ pub fn base_tag(b: &Base) -> &'static str {
     match b {
         Base::R3 { .. } => "r3",
         Base::R2 { .. } | Base::G2(_) => "r2",
+        Base::Ex(e) => base_tag(&e.inner),
     }
 }
 
@@ -383,6 +582,36 @@ pub fn phase_arrays_with(
     prof: &mut Prof,
     idx: Option<&TapeIndex>,
 ) -> PhaseArrays {
+    phase_arrays_ex(
+        tw,
+        d,
+        wend,
+        tk,
+        rank,
+        phase,
+        lat,
+        arms,
+        prof,
+        idx,
+        &Extras::LIVE,
+    )
+}
+
+/// `phase_arrays_with` with the retune axes that change the arrays of the window (`Extras`: the filter, the top-N, the range gate); `Extras::LIVE` is `phase_arrays_with`.
+#[allow(clippy::too_many_arguments)]
+pub fn phase_arrays_ex(
+    tw: &TapeWin,
+    d: i64,
+    wend: i64,
+    tk: &[i64],
+    rank: &[i16],
+    phase: i64,
+    lat: i64,
+    arms: &[Arm],
+    prof: &mut Prof,
+    idx: Option<&TapeIndex>,
+    ex: &Extras,
+) -> PhaseArrays {
     let t = tw.t.as_slice();
     let p = tw.p.as_slice();
     let base = (d - WARM).div_euclid(STEP) * STEP;
@@ -398,8 +627,10 @@ pub fn phase_arrays_with(
         });
     let t_a = Instant::now();
     let (y, c, sg) = match (shared, p.first()) {
-        (Some((x, q)), Some(&first)) => filter_from_y(x.last_prints(p, q, ns + 1), first),
-        _ => grid_filter(t, p, w0, ns),
+        (Some((x, q)), Some(&first)) => {
+            filter_from_y_fp(x.last_prints(p, q, ns + 1), first, &ex.fp)
+        }
+        _ => grid_filter_fp(t, p, w0, ns, &ex.fp),
     };
     prof.filter += t_a.elapsed().as_secs_f64();
     let t_a = Instant::now();
@@ -416,12 +647,12 @@ pub fn phase_arrays_with(
         .iter()
         .map(|&(am, ak)| {
             let sl = Selector {
-                n: MAIN_SELECTOR.n,
+                n: ex.topn,
                 k: ak,
                 w_ms: am * 60_000,
             };
             let sel = sel_mask(&sl, w0, lo, hi, ns1, tk, rank, T0_MS);
-            gate_mask(&sel, &r1, &sg, GATE_SIGMA)
+            gate_mask(&sel, &r1, &sg, ex.rg)
         })
         .collect();
     let n_acts: Vec<usize> = acts
@@ -516,8 +747,15 @@ pub fn run_phase_ext(
         .first()
         .and_then(|&ci| cfgs.get(ci))
         .map_or(LAT, |c| c.lat);
-    let pa = phase_arrays(tw, d, wend, tk, rank, phase, lat, &arms, prof);
+    // the axes that shape the arrays of the window (filter, top-N, range gate) are one set per call: the caller groups the configurations by `Extras::shared_key`; the axes of ONE configuration (exit memory, depth gate, ladder) are read per configuration below
+    let ex = idx
+        .first()
+        .and_then(|&ci| cfgs.get(ci))
+        .map_or(Extras::LIVE, |c| c.base.extras());
+    let pa = phase_arrays_ex(tw, d, wend, tk, rank, phase, lat, &arms, prof, None, &ex);
     let (w0, y, c, sg, s4, bb) = (pa.w0, &pa.y, &pa.c, &pa.sg, &pa.s4, &pa.bb);
+    // the exit centres of K2's own memories asked in this group (same y and sigma), keyed by the bits of `taux`
+    let mut k2: Vec<(u64, Vec<f64>)> = Vec::new();
     let mut fc = FeatCache {
         bb,
         y,
@@ -531,7 +769,21 @@ pub fn run_phase_ext(
             res.push((ci, blank(6)));
             continue;
         };
-        let base = &cfg.base;
+        let base = cfg.base.core();
+        let cex = cfg.base.extras();
+        let lad_v = cex.ladder();
+        let kb = cex.taux.to_bits();
+        if cex.taux > 0.0 && !k2.iter().any(|(k, _)| *k == kb) {
+            k2.push((kb, centre_tau(y, sg, 1.0 / cex.taux)));
+        }
+        // the exit centre: the filter's own centre, or K2's own memory on the same y and sigma
+        let gx: &[f64] = if cex.taux > 0.0 {
+            k2.iter()
+                .find(|(k, _)| *k == kb)
+                .map_or(c.as_slice(), |(_, v)| v.as_slice())
+        } else {
+            c
+        };
         let Some(ai) = arms.iter().position(|a| *a == arm_of(base)) else {
             res.push((ci, blank(6)));
             continue;
@@ -547,6 +799,10 @@ pub fn run_phase_ext(
             continue;
         }
         let (act_c, rw, share_w): (Vec<bool>, usize, (usize, usize)) = match base {
+            Base::Ex(_) => {
+                res.push((ci, blank(6)));
+                continue;
+            }
             Base::R3 { .. } => (act.clone(), RUNG_W, SHP[1]),
             Base::R2 { w, q, th, .. } => {
                 let Some(&(a_, b_)) = SHP.get(*q) else {
@@ -617,8 +873,9 @@ pub fn run_phase_ext(
                     0.0
                 },
             ),
-            Base::R2 { floor, .. } => (*floor, 0.0),
-            Base::R3 { .. } => (Floor::P15, 0.0),
+            Base::R2 { floor, .. } => (*floor, cex.dmax),
+            Base::R3 { .. } => (Floor::P15, cex.dmax),
+            Base::Ex(_) => (Floor::P15, 0.0),
         };
         let gs_pct: Vec<f64>;
         let (dfloor, gs_s): (f64, &[f64]) = match floor {
@@ -637,6 +894,7 @@ pub fn run_phase_ext(
             tick: tw.tick,
             gy: y,
             gc: c,
+            gx,
             gs: gs_s,
             lbase: [&rb.low, &rb.high],
             lunit: [&rb.v, &rb.v],
@@ -663,7 +921,7 @@ pub fn run_phase_ext(
                 cap_n: *cap_n,
                 cap_mode: *cap_mode,
                 reentry: *reentry,
-                lad: &LAD,
+                lad: &lad_v,
             },
             Base::R2 {
                 cap_n,
@@ -677,16 +935,16 @@ pub fn run_phase_ext(
                 cap_n: *cap_n,
                 cap_mode: *cap_mode,
                 reentry: *reentry,
-                lad: &LAD,
+                lad: &lad_v,
             },
-            Base::G2(_) => Params {
+            Base::G2(_) | Base::Ex(_) => Params {
                 share_min: 0.0,
                 r10,
                 r60,
                 cap_n: 0,
                 cap_mode: 1,
                 reentry: false,
-                lad: &LAD,
+                lad: &lad_v,
             },
         };
         if !sc.lens_match() {
@@ -708,6 +966,9 @@ pub fn run_phase_ext(
         let mut tstats = TraceStats::default();
         if trace {
             tstats = window_msgs(&sc, prm.lad, &segs, &fills, tw.i1, &mut msgs);
+        }
+        if cex.np {
+            net_one_position(sc.t, sc.p, sc.lat, &mut fills);
         }
         res.push((
             ci,
@@ -769,18 +1030,20 @@ pub fn run_coin_ext(
     // the configurations of one phase and one latency share the arrays of the window
     let mut by_phase: Vec<(i64, Vec<usize>)> = Vec::new();
     for &ph in phases {
-        let mut lats: Vec<i64> = Vec::new();
+        // one group per (latency, shared axes): they share the filter run and the arming masks of the window
+        let mut keys: Vec<(i64, (FilterParams, i64, u64))> = Vec::new();
         for c in cfgs.iter().filter(|c| c.phase == ph) {
-            if !lats.contains(&c.lat) {
-                lats.push(c.lat);
+            let k = (c.lat, c.base.extras().shared_key());
+            if !keys.contains(&k) {
+                keys.push(k);
             }
         }
-        for lat in lats {
+        for key in keys {
             by_phase.push((
                 ph,
                 cfgs.iter()
                     .enumerate()
-                    .filter(|(_, c)| c.phase == ph && c.lat == lat)
+                    .filter(|(_, c)| c.phase == ph && (c.lat, c.base.extras().shared_key()) == key)
                     .map(|(i, _)| i)
                     .collect(),
             ));
@@ -1182,6 +1445,7 @@ fn run_inner(
         if let Some(cm) = traced.get_mut(ci).filter(|_| trace) {
             cm.tag.clone_from(&tag);
         }
+        let lad_cfg = cfg.base.extras().ladder();
         write_fills(
             &out_dir.join(format!("fills-{tag}.tsv")),
             &Meta {
@@ -1189,7 +1453,7 @@ fn run_inner(
                 ms0: month.ms0,
                 ms1: month.ms1,
                 off: OFF,
-                lad: &LAD,
+                lad: &lad_cfg,
                 base: &name,
                 lat: cfg.lat,
             },

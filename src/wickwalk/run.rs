@@ -5,7 +5,7 @@ use super::cache::{self, WinCache};
 use super::coin::{read_coin_cells, read_watch_q24, CoinGate, CoinPolicy};
 use super::io::{read_cells, read_fills, write_f64, Cell, FillRow, FillsFile};
 use super::kernel::{
-    centre_tau, deepest_rung, grid_filter, stack_walk_ext, tick_round, Ext, Fill, Window, NPAR,
+    centre_tau, deepest_rung, grid_filter_fp, stack_walk_ext, tick_round, Ext, Fill, Window, NPAR,
     POS, P_NATRSZ, P_OFFD, P_RWT, P_SCUTR, STEP,
 };
 use super::mtm::{mtm_add_sized, mtm_tape_sized, WinTape};
@@ -14,6 +14,7 @@ use super::position::{
     msgs_per_fill, msgs_per_position, pos_mtm_add, position_walk_with, write_exit_msgs, PosOut,
 };
 use super::tape::{tick_of, CoinTape};
+use crate::wickentry::filter::FilterParams;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -56,6 +57,18 @@ pub fn build_cache(
     root: &Path,
     threads: usize,
     only: &[String],
+) -> Result<()> {
+    build_cache_fp(fills, out, root, threads, only, &FilterParams::LIVE)
+}
+
+/// `build_cache` with the filter constants of the base as arguments (the retune: the cache holds `y`, `c`, `sg` of THAT filter; a walk reads them as they are).
+pub fn build_cache_fp(
+    fills: &Path,
+    out: &Path,
+    root: &Path,
+    threads: usize,
+    only: &[String],
+    fp: &FilterParams,
 ) -> Result<()> {
     let t0 = Instant::now();
     let ff = read_fills(fills)?;
@@ -100,7 +113,7 @@ pub fn build_cache(
                         Some(anyhow!("coin {coin}: no windows or no symbol"));
                     break;
                 };
-                match cache_coin(&ff, wins, coin, root, phase) {
+                match cache_coin(&ff, wins, coin, root, phase, fp) {
                     Ok(buf) => {
                         if let Err(e) = sink
                             .lock()
@@ -147,6 +160,7 @@ fn cache_coin(
     coin: u32,
     root: &Path,
     phase: i64,
+    fp: &FilterParams,
 ) -> Result<Vec<u8>> {
     let sym = ff
         .syms
@@ -177,7 +191,7 @@ fn cache_coin(
         let p: Vec<f64> = sl.pe8.iter().map(|&v| f64_from_i64(v) / 1e8).collect();
         let i0 = sl.t.partition_point(|&v| v < d);
         let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
-        let (y, c, sg) = grid_filter(&sl.t, &p, w0, ns);
+        let (y, c, sg) = grid_filter_fp(&sl.t, &p, w0, ns, fp);
         let k0 = rows
             .iter()
             .filter_map(|&i| ff.rows.get(i))

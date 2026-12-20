@@ -16,6 +16,8 @@ pub struct Scan<'a> {
     /// `y`: the last print before each second; `c`: the live centre; `sg`: the live sigma
     pub gy: &'a [f64],
     pub gc: &'a [f64],
+    /// the centre the EXIT order is re-pegged to (`walk_centre`): the live centre `gc` unless the retune's K2 gives the exit its own gain (`filter::centre_tau`)
+    pub gx: &'a [f64],
     pub gs: &'a [f64],
     /// per side (0 buy, 1 sell): the base and the unit of the rung
     pub lbase: [&'a [f64]; 2],
@@ -92,6 +94,7 @@ impl Scan<'_> {
     pub fn lens_match(&self) -> bool {
         let n = self.gc.len();
         [
+            self.gx.len(),
             self.gy.len(),
             self.gs.len(),
             self.act.len(),
