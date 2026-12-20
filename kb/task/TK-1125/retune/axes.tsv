@@ -1,0 +1,33 @@
+# TK-1125 retune: the 20 axes and their levels (SPEC v4 § 1, § 2). Written before any candidate cell runs; the registration copies it.
+# design: stage 1 = 512 entry points x 32 filter points. Entry point i = level floor(u * n) of the 15 entry axes in the order below, u from a Sobol sequence
+#   (Joe-Kuo 6.21201 directions, dimension 1..15, bits 32) with a random digital shift per dimension (splitmix64 of seed_entry), point i = XOR of the direction numbers over the set bits of i (no Gray code).
+#   Filter point j = the same over the 5 filter axes (dimension 1..5) with seed_filter. Cell id = ep * 32 + fpt. An R3 entry point drops E1 / E2 / E4 (inert on R3); lk + ln > 12 is clipped to ln = 12 - lk.
+# K2: the levels are the factor f on the filter gain, taux = 1 / (f * kg) seconds, f = 1 is the base's own centre (taux = 0); listed ascending so that a neighbour is ordinal (the spec lists 1, 0.5, 2).
+# E2 'none' = no floor under the rungs; E3 0 = gate off (R3: share_min 0; R2: `a0`); E4 = share window pair index q of SHP (0 (5,30) 1 (10,60) 2 (20,120)); E5 0 = depth gate off; E14 0 = no cap; E16 0/1 = re-entry off/on.
+# E11 + E12 = the arming (armmin = E12, armk = E11) appended to the base string; cap mode is fixed at 1 (E15 FIX).
+seed_entry	1125001
+seed_filter	1125002
+n_entry	512
+n_filter	32
+phases_stage1	0,500
+axis	group	levels
+B0	entry	r3,r2
+E1	entry	5,10,15,20,30,45,60,90,120
+E2	entry	none,0.5,1,1.5,2,2.5,3,4,5
+E3	entry	0,0.15,0.2,0.25,0.3,0.33,0.4,0.5,0.6
+E4	entry	0,1,2
+E5	entry	0,6,10,15,20,30
+E6	entry	0.5,0.75,1,1.25,1.5,2
+E7	entry	6,8,10,12
+E8	entry	0,1,2,3
+E9	entry	8,12,16,20,30,40,60
+E11	entry	1,2,3
+E12	entry	360,720,1440,2880
+E13	entry	1,1.25,1.5,2,2.5,3
+E14	entry	0,2,3,4,6,10
+E16	entry	0,1
+K1	filter	0.025,0.035,0.05,0.07,0.1,0.14
+K2	filter	0.5,1,2
+K3	filter	2.5,3,4,5,6
+K4	filter	600,1200,1800,3600
+K5	filter	0.0001,0.0002,0.0004
