@@ -206,3 +206,78 @@ def test_fix_kinds_reads_a_reaction_fill_as_a_maker_exit():
     assert out["exit_kind"].tolist() == ["maker at the target", "taker exit (rule not stored)", "taker exit (rule not stored)", "maker at the target"] and (n_mk, n_tk) == (1, 2)
     assert w.fix_kinds("v1", F)[0]["exit_kind"].tolist() == F["exit_kind"].tolist()            # a layer with the kernel's own `how` is left as it is
     assert w.KIND["end of tape"][1] == "закрытие тейкером: конец окна"
+
+
+# ---------------------------------------------------------------- the retune layer `rh` (TK-1125 site, run H best)
+def _pos_frame(rows):
+    import pandas as pd
+    cols = ["cell", "phase", "job", "ep", "coin", "side", "t_open_ms", "t_close_ms", "lots", "lots_same_side", "max_lots", "avg_in", "avg_out", "net_usd", "n_end_of_tape", "last_how", "block_close", "labelled", "worst_move_pct"] + w.MARGIN_COLS
+    return pd.DataFrame(rows, columns=cols)
+
+
+def test_margin_level_names_a_position_by_the_smallest_isolated_leverage_and_checks_that_the_lines_nest():
+    import pandas as pd
+    nan = float("nan")
+    base = dict(zip(w.MARGIN_COLS, [nan] * 6))
+    code, text, nested = w.margin_level(pd.Series(dict(base)))
+    assert (code, text, nested) == (None, "", True)
+    code, text, nested = w.margin_level(pd.Series({**base, "liq_B5": -1.0, "liq_B10": -2.0}))
+    assert (code, nested) == ("m5", True) and "5×" in text
+    code, _t, nested = w.margin_level(pd.Series({**base, "liq_B2": -1.0, "liq_B3": -2.0, "liq_B5": -3.0, "liq_B10": -4.0}))
+    assert (code, nested) == ("m2", True)
+    code, _t, nested = w.margin_level(pd.Series({**base, "liq_B10": -2.0}))
+    assert (code, nested) == ("m10", True)
+    # a hit at 2x without a hit at 3x would break the nesting the label relies on: reported, not hidden
+    _c, _t, nested = w.margin_level(pd.Series({**base, "liq_B2": -1.0}))
+    assert nested is False
+    # the cross label comes first and has its own code
+    code, text, _n = w.margin_level(pd.Series({**base, "liq_A2.5": -9.0, "liq_B10": -1.0}))
+    assert code == "mx" and "2,5" in text
+
+
+def test_retune_episodes_rows_labels_and_the_money_check():
+    import pandas as pd
+    nan = float("nan")
+    ml = [nan] * 6
+    P = _pos_frame([
+        [32, 0, "2026-10", 1, "AAAUSDT", "long", 1_000, 9_000, 2, 2, 2, 9.75, 10.25, 9.5, 1, 3, "2026-10", 1, 31.0, nan, nan, nan, -5.0, -4.0, -3.0],
+        [32, 0, "2026-10", 2, "BBBUSDT", "short", 2_000, 3_000, 1, 1, 1, 5.0, 4.9, 1.25, 0, 0, "2026-10", 0, nan] + ml,
+        [32, 0, "2026-12", 3, "AAAUSDT", "long", 7_000, 9_000, 1, 1, 1, 1.0, 1.1, -2.0, 0, 21, "", 0, nan] + ml,        # closes after the last block: not shown
+    ])
+    F = pd.DataFrame(dict(i=[1, 2, 3], ep=[1, 1, 2], usd=[10.0, -0.5, 1.25]))
+    spec = dict(positions=P, shown_eps={1, 2})
+    rows, kinds, cnt = w.retune_episodes("rh", spec, F)
+    assert [r[0] for r in rows] == [1, 2] and rows[0][13] == [1, 2] and rows[1][13] == [3]
+    # EP_COLS order: ep, sym, lg, open_ms, close_ms, nf, maxsz, avg_in, avg_out, pnl, kind, n_forced, n_stop, fills
+    assert rows[0][1:3] == ["AAAUSDT", 1] and rows[0][10] == "end|m3" and rows[0][11] == 1 and rows[0][6] == 2 * w.POS
+    assert rows[1][2] == 0 and rows[1][10] == "tgt"
+    assert kinds["end|m3"].endswith("маржин-кол с 3×") and kinds["tgt"] == w.KIND["maker at the target"][1]
+    assert (cnt["positions"], cnt["labelled"], cnt["m3"], cnt["open_tail"], cnt["not_nested"]) == (2, 1, 1, 1, 0)
+    assert cnt["by_label"]["liq_B3"] == 1 and cnt["by_label"]["liq_A1"] == 0
+    # the engine's $ of a position must equal its lots' $: a page that drifts from the engine stops the export
+    F2 = F.copy()
+    F2.loc[0, "usd"] = 10.5
+    try:
+        w.retune_episodes("rh", spec, F2)
+        raise AssertionError("a position whose lots differ from the engine's $ must stop the export")
+    except SystemExit as e:
+        assert "differ" in str(e)
+
+
+def test_retune_layer_is_registered_in_the_page_and_every_code_has_a_label():
+    assert "rh" in w.LAYERS and "rh" in w.RETUNE
+    assert set(w.RETUNE_KIND.values()) <= set(w.KIND)
+    # a netted lot has both legs maker (engine: net = move - MK - MK): the page reads its fees as 2.8 bps
+    gross, ua, _ub = w.usd_parts(1.0, 100.0, 101.0, "netted by the opposite fill")
+    assert abs((gross - ua) / w.POS * 1e4 - 2 * w.MK) < 1e-9
+
+
+def test_ddm_rows_are_copied_from_the_readme_table():
+    import tempfile
+    md = ("| edge:0 | 41.8515 | 52.3144 | 8,000 | October | 22.98 · 24.31 | 52.0 / 52.8 / 50.0 / 55.1 | 52.43 · 55.12 | 68.9 | 2.27 | phase 750 |\n"
+          "| edge:32 | 29.0108 | 58.0216 | 5,000 | October | 9.68 · 12.28 | 23.6 / 23.4 / 23.5 / 27.6 | 23.52 · 27.56 | 55.1 | 2.25 | phase 750 |\n"
+          "| edge:32 | B2 | October | 2 / 3 / 3 / 5 | -963 | -2,219 | 45.2 / 23.9 / 25.6 / 26.9 | 40.8 | phase 750 (+16.5 pp) |\n")
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "ddm-j.md"), "w", encoding="utf-8").write(md)
+        r = w.ddm_rows(d, "edge:32")
+    assert list(r) == ["October"] and r["October"][5] == "9.68 · 12.28" and r["October"][7] == "23.52 · 27.56" and r["October"][10] == "phase 750"

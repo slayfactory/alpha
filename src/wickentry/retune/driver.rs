@@ -87,6 +87,8 @@ pub struct RunArgs {
     pub marks: bool,
     /// `--timeout-s`: the tape kept after a window's end, in seconds (default `TIMEOUT` = 600 s); a lot still open at its end is closed by the end of the tape; the measurement of that closing
     pub timeout_s: Option<u32>,
+    /// `--dump-fills` (needs `--marks`): also write `fills.tsv` (every lot as the engine walked it: prices, times, exit code, $) and `positions-all.tsv` (every position with its margin label); for the pages that draw the book's trades
+    pub dump_fills: bool,
 }
 
 /// What a cell reads, fixed for the run.
@@ -494,6 +496,19 @@ pub(super) struct CoinCp {
     /// `--marks`: the number of the coin's current position (1 = the first position of the coin in this (cell, phase)) and, per lot `account` has taken, the position it belongs to
     pseq: u32,
     lot_pos: Vec<u32>,
+    /// `--dump-fills` only: the lots as walked (`write_dump`)
+    dump: bool,
+    fd: Vec<DumpLot>,
+}
+
+/// `--dump-fills`: one lot with the key of its position `(job, coin, pos)`; `job` = the index of the calendar block of the coin job, `pos` = the number `account` gave the position inside the coin job, `win_d` = the start of the window it was walked in.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct DumpLot {
+    pub(super) coin: u16,
+    pub(super) job: usize,
+    pub(super) pos: u32,
+    pub(super) win_d: i64,
+    pub(super) f: Fill,
 }
 
 /// `--marks`: the adverse excursion of one position: the engine's own `mae` per lot (bps of the entry price, <= 0, the worst print before its exit), the mean over the lots of the position (equal lots) and the worst lot.
@@ -716,6 +731,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) bi: usize,
     /// `--marks`: the origin of the portfolio series in ms (the first block's start); `None` = no marks
     pub(super) marks_ms0: Option<i64>,
+    /// `--dump-fills`: every lot of the coin job is also kept as a `DumpLot`
+    pub(super) dump: bool,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -733,6 +750,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             el: Vec::new(),
             pseq: 0,
             lot_pos: Vec::new(),
+            dump: jc.dump && jc.marks_ms0.is_some(),
+            fd: Vec::new(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -864,6 +883,15 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                     m.pos = pos;
                                     m.blk = jc.bi;
                                     cp.mk.push(m);
+                                    if cp.dump {
+                                        cp.fd.push(DumpLot {
+                                            coin,
+                                            job: jc.bi,
+                                            pos,
+                                            win_d: w.d,
+                                            f: *f,
+                                        });
+                                    }
                                 }
                                 cp.lot_pos.truncate(lot0);
                             }
@@ -890,6 +918,8 @@ pub(super) struct CpData {
     el: Vec<EndLot>,
     /// `--marks` only: the margin label of the cell-part (`margin::label`), set by `marks_of`
     pub(super) mg: MarginOut,
+    /// `--dump-fills` only
+    pub(super) fd: Vec<DumpLot>,
 }
 
 /// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
@@ -1144,6 +1174,173 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     std::fs::write(args.out.join("endlots.tsv"), etext)?;
     std::fs::write(args.out.join("margin.tsv"), gtext)?;
     std::fs::write(args.out.join("margin-positions.tsv"), qtext)?;
+    if args.dump_fills {
+        write_dump(args, plan, cps, syms)?;
+    }
+    Ok(())
+}
+
+const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
+const DUMP_POS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tside\tt_open_ms\tt_close_ms\tlots\tlots_same_side\tmax_lots\tavg_in\tavg_out\tnet_usd\tn_end_of_tape\tlast_how\tblock_close\tlabelled\tworst_move_pct\tliq_A1\tliq_A2.5\tliq_B2\tliq_B3\tliq_B5\tliq_B10\n";
+
+/// The stored money of one lot, $ (the expression `account` books).
+fn lot_usd(f: &Fill) -> f64 {
+    if f.net.is_finite() {
+        f.net * LOT_USD * 1e-4
+    } else {
+        0.0
+    }
+}
+
+/// The most lots of one side open at one instant (`[t_in, t_out)`), a sweep over the lots' entry and exit times.
+fn max_open(lots: &[DumpLot], side: f64) -> u32 {
+    let mut ev: Vec<(i64, i32)> = Vec::new();
+    for d in lots.iter().filter(|d| d.f.sd.to_bits() == side.to_bits()) {
+        ev.push((d.f.t_in, 1));
+        ev.push((d.f.t_out.max(d.f.t_in), -1));
+    }
+    ev.sort_unstable();
+    let (mut cur, mut best) = (0i32, 0i32);
+    for (_, k) in ev {
+        cur += k;
+        best = best.max(cur);
+    }
+    u32::try_from(best).unwrap_or(0)
+}
+
+/// `--dump-fills`: `fills.tsv` (one row per lot of every (cell, phase): the position it belongs to, its entry and exit print, price, exit code `how`, the stored net) and `positions-all.tsv` (one row per position: all lots of one coin and side until flat inside one
+/// coin job, the engine's own positions; `ep` numbers them per (cell, phase) by the time of the first entry; the margin label of the F1 pass joined by `(job, coin, pos)`, empty when the position carries none). Every number is the engine's; nothing is
+/// rounded.
+pub(super) fn write_dump(
+    args: &RunArgs,
+    plan: &Plan,
+    cps: &mut [CpData],
+    syms: &[String],
+) -> Result<()> {
+    let nph = args.phases.len().max(1);
+    let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
+    let mut ftext = String::from(DUMP_FILLS_HEAD);
+    let mut ptext = String::from(DUMP_POS_HEAD);
+    for (cpi, g) in cps.iter_mut().enumerate() {
+        let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+        let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+        g.fd.sort_by(|a, b| {
+            (a.job, a.coin, a.pos, a.f.ie, a.f.t_in).cmp(&(b.job, b.coin, b.pos, b.f.ie, b.f.t_in))
+        });
+        let fd = &g.fd;
+        let mut spans: Vec<(usize, usize)> = Vec::new();
+        let mut lo = 0usize;
+        for i in 1..=fd.len() {
+            let same = match (fd.get(i), fd.get(lo)) {
+                (Some(a), Some(b)) => (a.job, a.coin, a.pos) == (b.job, b.coin, b.pos),
+                _ => false,
+            };
+            if !same {
+                if i > lo {
+                    spans.push((lo, i));
+                }
+                lo = i;
+            }
+        }
+        let t_open_of = |s: &(usize, usize)| {
+            fd.get(s.0..s.1)
+                .unwrap_or_default()
+                .iter()
+                .map(|d| d.f.t_in)
+                .min()
+                .unwrap_or(0)
+        };
+        spans.sort_by_key(|s| {
+            let k = fd.get(s.0);
+            (
+                t_open_of(s),
+                k.map_or(0, |d| d.coin),
+                k.map_or(0, |d| d.job),
+                k.map_or(0, |d| d.pos),
+            )
+        });
+        let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
+            g.mg.pos
+                .iter()
+                .map(|p| ((p.coin, p.job, p.pos), p))
+                .collect();
+        for (k, s) in spans.iter().enumerate() {
+            let ep = k + 1;
+            let lots = fd.get(s.0..s.1).unwrap_or_default();
+            let Some(first) = lots.first() else { continue };
+            let side = first.f.sd;
+            let same: Vec<&DumpLot> = lots
+                .iter()
+                .filter(|d| d.f.sd.to_bits() == side.to_bits())
+                .collect();
+            let n_same = f64_from_usize(same.len().max(1));
+            let avg_in = same.iter().map(|d| d.f.p_in).sum::<f64>() / n_same;
+            let avg_out = same.iter().map(|d| d.f.p_out).sum::<f64>() / n_same;
+            let net: f64 = lots.iter().map(|d| lot_usd(&d.f)).sum();
+            let n_end = lots.iter().filter(|d| d.f.how == 3).count();
+            let last_how = lots.iter().max_by_key(|d| d.f.t_out).map_or(0, |d| d.f.how);
+            let t_close = lots.iter().map(|d| d.f.t_out).max().unwrap_or(0);
+            let key = (first.coin, first.job, first.pos);
+            let block_close = args
+                .blocks
+                .iter()
+                .find(|b| t_close >= b.t_lo() && t_close < b.t_hi())
+                .map_or("", |b| b.key.as_str());
+            let job_key = args.blocks.get(first.job).map_or("?", |b| b.key.as_str());
+            let _ = write!(
+                ptext,
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{t_close}\t{}\t{}\t{}\t{avg_in}\t{avg_out}\t{net}\t{n_end}\t{last_how}\t{block_close}\t",
+                name(first.coin),
+                if side > 0.0 { "long" } else { "short" },
+                t_open_of(s),
+                lots.len(),
+                same.len(),
+                max_open(lots, side),
+            );
+            match lab.get(&key) {
+                Some(p) => {
+                    let _ = write!(ptext, "1\t{}", 100.0 * p.worst_move);
+                    for l in p.liq {
+                        match l {
+                            Some(v) => {
+                                let _ = write!(ptext, "\t{v}");
+                            }
+                            None => ptext.push('\t'),
+                        }
+                    }
+                }
+                None => ptext.push_str("0\t\t\t\t\t\t\t"),
+            }
+            ptext.push('\n');
+            for (li, d) in lots.iter().enumerate() {
+                let f = &d.f;
+                let _ = writeln!(
+                    ftext,
+                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    name(d.coin),
+                    d.pos,
+                    li + 1,
+                    f.sd,
+                    f.rung,
+                    f.ie,
+                    d.win_d,
+                    f.t_in,
+                    f.p_in,
+                    f.level,
+                    f.centre,
+                    f.t_out,
+                    f.p_out,
+                    f.how,
+                    f.net,
+                    lot_usd(f),
+                    f.mfe,
+                    f.mae
+                );
+            }
+        }
+    }
+    std::fs::write(args.out.join("fills.tsv"), ftext)?;
+    std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     Ok(())
 }
 
@@ -1206,6 +1403,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.mk.append(&mut c.mk);
         g.pm.append(&mut c.pm);
         g.el.append(&mut c.el);
+        g.fd.append(&mut c.fd);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -1286,6 +1484,7 @@ fn run_context(
         marks_ms0: args
             .marks
             .then(|| args.blocks.first().map_or(0, Block::t_lo)),
+        dump: args.dump_fills,
     };
     let mut order: Vec<usize> = (0..coins.len()).collect();
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
@@ -1359,6 +1558,11 @@ pub fn run(args: &RunArgs) -> Result<()> {
     if let Some(s) = args.timeout_s {
         set_timeout_ms(i64::from(s) * 1000);
     }
+    if args.dump_fills && !args.marks {
+        bail!(
+            "--dump-fills needs --marks (the positions and their labels come from the marks pass)"
+        );
+    }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
     let nph = args.phases.len();
@@ -1388,6 +1592,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 pm: Vec::new(),
                 el: Vec::new(),
                 mg: MarginOut::default(),
+                fd: Vec::new(),
             })
             .collect(),
     );
