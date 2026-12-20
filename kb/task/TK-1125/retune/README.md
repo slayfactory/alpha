@@ -722,7 +722,7 @@ Owner words: «почему реальная просадка не посчит�
 - **No cell improves on run I's best** (rule 2): best S 41.85 = row 0 (the re-run of run I's `edge:36`, equal to run I's stored S to 4 digits; 6 of 12 book rows byte-equal, the rest differ only in float sums ≤ 2.3e-13), next 40.39 (edge:27: E1 90) and 40.08 (edge:31: K3 2.5). The E6 axis on D0 is now bracketed: 0.1 → 22.95, 0.15 → 37.14, 0.2 → 37.80, **0.25 → 41.85**, 0.5 → 29.01 (best cells, K2 0.125, K3 2, E1 120); K2 0.06 halves S (20.05).
 - **More money at risk, little more money:** median net $ over the cells of a level 15 024 / 14 795 / 13 978 / 13 410 / 9 853 at E6 0.1 / 0.15 / 0.2 / 0.25 / 0.5, positions 2 244 / 1 976 / 1 761 / 1 558 / 874, peak open of the best cells 10 500 – 20 000 / 10 500 / 9 500 / 8 000 / 5 000 $. Going from E6 0.5 to 0.25: net +36 %, peak open +60 %, positions +78 %.
 - **(e) rejects 22 of 33** (every E6 0.1 and 0.15 cell; E6 0.2 with K2 0.06; two E6 0.25 cells with K2 0.06, K3 2.5); (a) 0, (p) 0, (b) 0, (c) 0; (d) 33 of 33 and (h) 33 of 33 (labels). Eligible 11; 33 distinct books.
-- **Marked drawdown and margin labels (6 books, measured):** run I's best (edge:0) marked drawdown in October 55.1 % of D0 in the worst phase (realised 24.3 %), November 17.0 % (14.4), December 13.3 % (12.9); run H's best (edge:32) 27.6 % (12.3), 11.4 % (6.6), 8.2 % (7.4). **Cross margin calls 0 of 72 (book, month, phase) cells at mmr 1 % and 2.5 %.** Isolated labels (edge:0, 4 phases): 24 positions at 2×, 51 at 3×, 221 at 5×, 744 at 10× (edge:32: 17 / 34 / 116 / 422). Details: section «Marked drawdown per calendar month from 0 and the margin label» below.
+- **Marked drawdown and margin labels (6 books, measured):** run I's best (edge:0) marked drawdown in October 55.1 % of D0 in the worst phase (realised 24.3 %), November 17.0 % (14.4), December 13.3 % (12.9); run H's best (edge:32) 27.6 % (12.3), 11.4 % (6.6), 8.2 % (7.4). **Cross margin calls 0 of 72 (book, month, phase) cells at mmr 1 % and 2.5 %.** Isolated labels (edge:0, 4 phases, after the F1 fix of 21.12.2026): 24 positions at 2×, 51 at 3×, 222 at 5×, 775 at 10× (edge:32: 17 / 34 / 118 / 433; before the fix 24 / 51 / 221 / 744 and 17 / 34 / 116 / 422). Details: section «Marked drawdown per calendar month from 0 and the margin label» below.
 
 ### Chronicle and cells (before the run)
 - **Amendment `L-1049`** (kind amend, linked PS-1432, L-1043 … L-1048, TK-1125), recorded 20.12.2026 BEFORE the engine run, with the «Drop basis» section (only (a), (e), (p) reject; (b), (c), (d), (h) and «open tail» are labels; the margin labels are labels), the grid, the scoring (S_own, own peak open), the marks pass books, the margin-label definitions (cross mmr 1 % / 2.5 %; isolated L = 2, 3, 5, 10 at mmr 1 %), the reading rules, the trial count **45 114 + 31 = 45 145 distinct base strings**.
@@ -774,48 +774,48 @@ Owner: «почему реальная просадка не посчитана?
 
 **Margin labels (labels only: no position and no book is removed; the definitions are L-1049 and `src/wickentry/retune/margin.rs`; the engine's trading logic untouched).**
 - **(A) Cross margin, mmr 1 % and 2.5 %: 0 margin calls in 72 of 72 (book, month, phase) cells, both levels.** The account (D0 + the month's realised + the open marks at the worst print) never came near the line: lowest equity per month (worst phase, % of D0): October edge:0 7 835 (78.4), edge:27 7 536 (75.4), edge:31 8 100 (81.0), edge:23 6 504 (65.0), edge:19 6 551 (65.5), edge:32 9 123 (91.2); November and December 91.7 – 96.6 %; lowest equity over the open notional 0.69 (edge:19 Oct) – 1.97 against the lines 0.01 / 0.025; seconds below the line 0 in all 72 cells. Reason (mechanism): the peak open is ≤ 0.95 × D0, so the account is never levered above 1× and the lowest equity stays at 65 – 97 % of D0 against an open notional of at most 0.95 × D0, so equity over notional never falls below 0.69.
-- **(B) Isolated margin per position, liquidated at 1 / L − mmr (mmr 1 %) adverse move of the position's open notional, labelled positions over the 4 phases (the positions are the engine's: all lots of one coin and side until flat; many span months, so counts are by the close block):**
+- **(B) Isolated margin per position, liquidated at 1 / L − mmr (mmr 1 %) adverse move of the position's open notional, labelled positions over the 4 phases (the positions are the engine's: all lots of one coin and side until flat, inside one calendar month's coin job; F1 fixed 21.12.2026 — before it lots of different months were merged, see «F1 correction» below; counts are by the close block):**
 
 | book | positions per phase | B2 (liq. at 49 %) | B3 (32.3 %) | B5 (19 %) | B10 (9 %) |
 |---|---|---|---|---|---|
-| edge:0 (run I's best) | 1557 | 24 (Oct 14 / Nov 4 / Dec 6) | 51 | 221 | 744 |
-| edge:27 | 1593 | 24 | 54 | 220 | 757 |
-| edge:31 | 1566 | 23 | 49 | 218 | 722 |
-| edge:23 | 1756 | 25 | 53 | 257 | 831 |
-| edge:19 | 1798 | 25 | 56 | 255 | 843 |
-| edge:32 (run H's best) | 874 | 17 (Oct 10 / Nov 3 / Dec 4) | 34 | 116 | 422 |
+| edge:0 (run I's best) | 1557 | 24 (Oct 17 / Nov 3 / Dec 4) | 51 | 222 | 775 |
+| edge:27 | 1593 | 24 | 54 | 221 | 793 |
+| edge:31 | 1566 | 23 | 49 | 220 | 749 |
+| edge:23 | 1756 | 25 | 53 | 261 | 862 |
+| edge:19 | 1798 | 25 | 56 | 256 | 871 |
+| edge:32 (run H's best) | 874 | 17 (Oct 13 / Nov 0 / Dec 4) | 34 | 118 | 433 |
 
-Per book × month × label (median over the 4 phases; month % = (the month's realised net + delta) / D0, `delta` = −the stored net of every lot that no longer exists as it was, booked at its exit second in ITS month, + the result of the liquidated lots, booked in the month of the liquidation; so a row's liquidation result minus its net is NOT its delta when the position spans months; the book's own month % in the last column; every phase and book: `ddm-j.md` § 3, `margin-months.tsv`):
+Per book × month × label (median over the 4 phases; month % = (the month's realised net + delta) / D0, `delta` = −the stored net of every lot that no longer exists as it was, booked at its exit second in ITS month, + the result of the liquidated lots, booked in the month of the liquidation; a lot of a position that exits after the block's last second would be booked in the next block (0 positions open and close in different months after F1); the book's own month % in the last column; every phase and book: `ddm-j.md` § 3, `margin-months.tsv`):
 
 | book | label | month | labelled n | their backtest net $ | their result at liquidation $ | month % with them at liquidation, median (min phase) | the book's month % |
 |---|---|---|---|---|---|---|---|
-| edge:0 | B2 | Oct | 3.5 | -2 216 | -3 308 | 27.9 (15.8) | 48.3 |
-| edge:0 | B2 | Nov | 1 | -433 | -1 100 | 44.7 (43.6) | 44.6 |
-| edge:0 | B2 | Dec 1-18 | 1 | -975 | -980 | 40.8 (36.5) | 40.7 |
-| edge:0 | B3 | Oct | 6 | -2 681 | -3 039 | 36.0 (29.0) | 48.3 |
-| edge:0 | B3 | Nov | 3 | -1 249 | -1 457 | 46.1 (44.0) | 44.6 |
-| edge:0 | B3 | Dec 1-18 | 3.5 | -1 888 | -1 472 | 44.7 (40.6) | 40.7 |
-| edge:0 | B5 | Oct | 19 | -4 380 | -5 510 | 31.7 (20.4) | 48.3 |
-| edge:0 | B5 | Nov | 20.5 | -4 009 | -7 003 | 20.3 (16.6) | 44.6 |
-| edge:0 | B5 | Dec 1-18 | 15.5 | -3 430 | -3 276 | 46.6 (42.7) | 40.7 |
-| edge:0 | B10 | Oct | 50 | -6 283 | -6 750 | 25.2 (18.4) | 48.3 |
-| edge:0 | B10 | Nov | 79 | -6 812 | -10 682 | 15.5 (5.9) | 44.6 |
-| edge:0 | B10 | Dec 1-18 | 59.5 | -4 915 | -7 353 | 30.5 (26.1) | 40.7 |
-| edge:32 | B2 | Oct | 2 | -823 | -1 225 | 26.2 (23.9) | 40.8 |
-| edge:32 | B2 | Nov | 1 | -211 | -1 225 | 31.0 (28.2) | 31.0 |
+| edge:0 | B2 | Oct | 4.5 | -2 445 | -4 580 | 27.9 (15.8) | 48.3 |
+| edge:0 | B2 | Nov | 1 | -355 | -368 | 44.5 (44.0) | 44.6 |
+| edge:0 | B2 | Dec 1-18 | 1 | -867 | -858 | 40.8 (36.5) | 40.7 |
+| edge:0 | B3 | Oct | 7 | -2 914 | -4 170 | 36.0 (29.0) | 48.3 |
+| edge:0 | B3 | Nov | 3 | -1 066 | -970 | 46.1 (44.4) | 44.6 |
+| edge:0 | B3 | Dec 1-18 | 3 | -1 804 | -1 374 | 44.7 (40.9) | 40.7 |
+| edge:0 | B5 | Oct | 24 | -5 808 | -7 600 | 31.7 (20.4) | 48.3 |
+| edge:0 | B5 | Nov | 19.5 | -3 660 | -5 890 | 21.5 (17.5) | 44.6 |
+| edge:0 | B5 | Dec 1-18 | 11.5 | -3 157 | -2 636 | 47.5 (44.3) | 40.7 |
+| edge:0 | B10 | Oct | 80.5 | -9 170 | -11 655 | 25.2 (18.4) | 48.3 |
+| edge:0 | B10 | Nov | 69.5 | -6 492 | -9 697 | 13.1 (4.2) | 44.6 |
+| edge:0 | B10 | Dec 1-18 | 43.5 | -4 606 | -5 981 | 27.2 (26.5) | 40.7 |
+| edge:32 | B2 | Oct | 3 | -963 | -2 219 | 26.2 (23.9) | 40.8 |
+| edge:32 | B2 | Nov | 0 | 0 | 0 | 31.0 (29.2) | 31.0 |
 | edge:32 | B2 | Dec 1-18 | 1 | -358 | -368 | 23.5 (22.3) | 23.4 |
-| edge:32 | B3 | Oct | 3.5 | -1 045 | -1 212 | 33.5 (29.0) | 40.8 |
-| edge:32 | B3 | Nov | 2.5 | -863 | -1 374 | 31.0 (28.9) | 31.0 |
+| edge:32 | B3 | Oct | 4.5 | -1 177 | -1 954 | 33.5 (29.0) | 40.8 |
+| edge:32 | B3 | Nov | 1.5 | -639 | -566 | 31.2 (29.9) | 31.0 |
 | edge:32 | B3 | Dec 1-18 | 2 | -524 | -404 | 24.9 (24.0) | 23.4 |
-| edge:32 | B5 | Oct | 10.5 | -1 887 | -2 437 | 30.0 (21.6) | 40.8 |
-| edge:32 | B5 | Nov | 13 | -1 596 | -3 317 | 21.7 (13.7) | 31.0 |
-| edge:32 | B5 | Dec 1-18 | 6 | -911 | -807 | 26.4 (24.0) | 23.4 |
-| edge:32 | B10 | Oct | 31 | -2 592 | -3 038 | 24.6 (17.2) | 40.8 |
-| edge:32 | B10 | Nov | 42.5 | -2 431 | -4 756 | 16.2 (12.7) | 31.0 |
-| edge:32 | B10 | Dec 1-18 | 32.5 | -1 441 | -3 064 | 15.7 (10.3) | 23.4 |
+| edge:32 | B5 | Oct | 14 | -2 344 | -3 562 | 30.0 (21.6) | 40.8 |
+| edge:32 | B5 | Nov | 10 | -1 638 | -2 708 | 20.1 (14.6) | 31.0 |
+| edge:32 | B5 | Dec 1-18 | 5.5 | -842 | -760 | 26.6 (24.3) | 23.4 |
+| edge:32 | B10 | Oct | 47 | -3 451 | -5 085 | 24.6 (17.2) | 40.8 |
+| edge:32 | B10 | Nov | 34.5 | -2 467 | -4 072 | 15.1 (12.3) | 31.0 |
+| edge:32 | B10 | Dec 1-18 | 26.5 | -1 333 | -2 542 | 13.1 (11.1) | 23.4 |
 
-- **Reading (a direction, not a verdict; no critic record yet).** (1) No cross call at any level: the book as run needs no extra margin beyond D0 at 1×. (2) Isolated positions at 5× and 10× are hit in every month (edge:0: 221 / 744 of ≈ 6 200 position-phases; the month's result with them at liquidation falls from 41 – 48 % to 15 – 31 % at 10×); at 2× and 3× it is 6 and 13 positions per phase on average (edge:0), the same few drivers (IRYS short 23.10 23:10, AGTUSDT short from 17.10 held to 11.11 / 6.12, EVAAUSDT, AVAAIUSDT long 7.12). (3) An isolated liquidation also CUTS a loss: the IRYS short loses −1 254 $ in the backtest and −980 $ at 2× (margin), so the month % with liquidation can be above the book's in a phase (edge:0 B5 Dec phase 250: 48.3 % against the book's 41.8 %); and it cuts recoveries (AGTUSDT short: −450 $ backtest against −1 715 $ at 2×, the position came back). (4) Run I's best against run H's best: edge:0 has S 1.44× and net 1.36× of edge:32 for 1.6× the peak open and 2.0× the October marked drawdown on D0 (55.1 against 27.6 %), 1.25× on the own peak open (68.9 against 55.1 %); the labelled count scales with the positions (B10 744 against 422 = 1.76× for 1.78× the positions).
-- **Files:** `result/run-j/ddm/` — `ddm-j.md` (§ 1 drawdown, § 2 beyond −50 / −100, § 3 margin label, § 4 cross-margin equity, § 5 the 25 deepest labelled positions per book), `ddm-months.tsv`, `beyond.tsv`, `margin-months.tsv`, `margin-account.tsv`, **`margin-positions-<cell>.tsv` (EVERY labelled position, 6 files: coin, side, entry / exit time GMT+4, lots, max notional, worst move %, time of the worst move, net $, backtest exit %, the result at liquidation for each of the six labels)**, `wall.txt`, `run-marks.json`.
+- **Reading (a direction, not a verdict; no critic record yet).** (1) No cross call at any level: the book as run needs no extra margin beyond D0 at 1×. (2) Isolated positions at 5× and 10× are hit in every month (edge:0: 222 / 775 of 6 229 position-phases; the month's result with them at liquidation falls from 41 – 48 % to 13 – 27 % at 10×); at 2× and 3× it is 6 and 13 positions per phase on average (edge:0), the same few drivers (IRYS short 23.10 19:05 – 23:29, AGTUSDT short 17.10 04:35 – 04:58, EVAAUSDT 14.11, AVAAIUSDT long 7.12). (3) An isolated liquidation also CUTS a loss: the IRYS short loses −1 254 $ in the backtest and −980 $ at 2× (margin), so the month % with liquidation can be above the book's in a phase (edge:0 B5 Dec phase 250: 49.0 % against the book's 41.8 %); and it cuts recoveries inside one position (AGTUSDT short 17.10, 9 lots, 23 min: −458 $ backtest against −1 715 $ at 2×, the price came back within the position; the old reading «held to 11.11 / 6.12» was the F1 artefact). (4) Run I's best against run H's best: edge:0 has S 1.44× and net 1.36× of edge:32 for 1.6× the peak open and 2.0× the October marked drawdown on D0 (55.1 against 27.6 %), 1.25× on the own peak open (68.9 against 55.1 %); the labelled count scales with the positions (B10 775 against 433 = 1.79× for 1.78× the positions).
+- **Files (rerun 21.12.2026 after F1):** `result/run-j/ddm/` — `ddm-j.md` (§ 1 drawdown, § 2 beyond −50 / −100, § 3 margin label, § 4 cross-margin equity, § 5 the 25 deepest labelled positions per book), `ddm-months.tsv`, `beyond.tsv`, `margin-months.tsv`, `margin-account.tsv`, **`margin-positions-<cell>.tsv` (EVERY labelled position, 6 files: coin, side, entry / exit time GMT+4, lots, max notional, worst move %, time of the worst move, net $, backtest exit %, the result at liquidation for each of the six labels)**, `margin.tsv` (the engine's per-(cell, phase, block) label rows), `wall.txt`, `run-marks.json` (of the first pass).
 
 ### Attack on the result (the seven moves, ours; no critic record yet)
 1. **Speaker off the sentence:** every S, month %, peak open, drawdown is the reducer's / the book's own column; `edge_j.py` only filters, groups, takes medians and the one product S × D0 / peak (checked against S recomputed from `book.tsv`).
@@ -827,11 +827,12 @@ Per book × month × label (median over the 4 phases; month % = (the month's rea
 7. **Push the other way:** S_own divides by a maximum; a mean open notional would rank E6 differently (label (h) is the money per mean open notional: 72 700 at E6 0.25 against 122 090 at 0.5, run I); the E6 optimum on S (0.25) is bracketed only by 0.2 and 0.5 in this grid (0.3 – 0.4 untried).
 
 ### Code, wall and files
-- **Code (item 5, committed):** `src/wickentry/retune/margin.rs` (`label`: per (cell, phase) from the `--marks` series; cross lines via `PortSeries::breaches` in `marks.rs`; isolated lines per position; per-block bookkeeping), `margin_tests.rs` (7 tests: the 1/L − mmr lines, lots closed before / not yet entered, cross breach, block delta, out-of-block position, GMT+4), `driver.rs` (`MarkRun.pos` / `.sd`; `account` numbers the positions per coin; `marks_of` calls `margin::label`; `write_marks` writes `margin.tsv` and `margin-positions.tsv` next to `marks.tsv`). The engine's trading logic is untouched. Glue: `run_j.sh`, `run_j_ddm.sh`, `edge_j.py`, `ddm_j.py` (the marks-pass tables).
+- **Code (item 5, committed):** `src/wickentry/retune/margin.rs` (`label`: per (cell, phase) from the `--marks` series; cross lines via `PortSeries::breaches` in `marks.rs`; isolated lines per position; per-block bookkeeping), `margin_tests.rs` (8 tests, the new one: the same `pos` id of one coin in two blocks is two positions; 7 before: the 1/L − mmr lines, lots closed before / not yet entered, cross breach, block delta, out-of-block position, GMT+4), `driver.rs` (`MarkRun.pos` / `.sd`; `account` numbers the positions per coin; `marks_of` calls `margin::label`; `write_marks` writes `margin.tsv` and `margin-positions.tsv` next to `marks.tsv`). **F1 (21.12.2026): `MarkRun.blk` = the calendar block of the coin job that entered the lot (`driver.rs`, `m.blk = jc.bi`), and `margin::label` keys a position by `(coin, blk, pos)`; before, `(coin, pos)` merged lots of different months because `pseq` restarts at 0 in every coin job.** The engine's trading logic is untouched. Glue: `run_j.sh`, `run_j_ddm.sh`, `edge_j.py`, `ddm_j.py` (the marks-pass tables).
 - **Pre-check:** `vps-check . test margin` on srv: 12 passed (7 new), 0 failed. **`vps-check . all margin` on srv at `713169bde` (executor J2, 20.12): exit 0** — `cargo fmt --check`, `cargo clippy --release --all-targets -D warnings`, `lint-gate` and the debug-assertion test run (the `all` mode runs the whole suite, the filter does not apply): 1 643 passed, 0 failed, 7 ignored; nothing to fix. `binrel` (`alpha-wickentry-m`, md5 `759c5481…`, 5 min 19 s build, the 18:30 file of the first context was overwritten) built from the same commit.
+- **F1 rerun (21.12.2026, branch `t3/tk1125-margin-f1` from master `69419c4ea`; измерено):** the marks pass alone (not the grid) with `alpha-wickentry-mf1` (md5 `b76f812d…`, built from `813faea37`), unit `tk1125-margin-f1-ddm` under `flock /data/p42-engine.lock`, data `/data/tk1125/retune-j-f1/`, wall **62.3 s** (the first pass 95.1 s); `ddm_j.py` on it. Trades unchanged: `marks.tsv` byte-equal, `positions.tsv` equal as a set (36 599 rows), `book.tsv` differs in 55 cells by ≤ 4.5e-13 (float sums, thread order); the cross label (A) 0 of 72 as before, `margin-account.tsv`, `ddm-months.tsv`, `beyond.tsv` byte-equal. After the fix the labelled net equals the book's net in 72 of 72 rows (before: 2 957 against 6 928 $ for edge:0 October phase 0, the merged positions closed in later blocks were counted there). Positions that open in one month and close in another: edge:0 286 → **0**, edge:32 153 → **0** (all 6 books: 1 665 → 0). Labels, old → new (4 phases): edge:0 B2 / B3 / B5 / B10 24 / 51 / 221 / 744 → 24 / 51 / 222 / 775, edge:32 17 / 34 / 116 / 422 → 17 / 34 / 118 / 433. The counts did NOT shrink: splitting a merged position into its months gives more positions, each crossing the 9 % and 19 % lines on its own (the thesis «the isolated labels shrink» is contradicted on the counts; the month-spanning merge only hid positions). The «at liquidation» table is regenerated from the new `margin-months.tsv`; the critic's F1 record: `docs/research/reviews/tk1125-critic-2026-12-21-hypotheses-reread.md` § 0; the Chronicle correction of L-1051: **L-1054** (kind amend, `--corrects L-1051`).
 - **Wall (измерено):** engine 135.1 s; reducers 24.8 + 25.8 s; edge_j.py < 5 s; marks pass (6 books × 4 phases × 3 months, `--marks`) 95.1 s against the base 443.4 s of the run-I marks runs (0.21×; the lever: one pass for all 6 ids); `ddm_j.py` < 5 s; the `all` check 19 min 29 s and the binary build 8 min 49 s of wall, mostly the srv queue (the build slots were held by others' cargo runs).
 
 ### Next
-1. **A critic record of run J** (nothing written yet): the S_own ranking, the marked-drawdown reading (October 55.1 % of D0 is one IRYS short, 23.10 23:10, −206 %), the margin-label definitions (a position = all lots of one coin and side until flat, many span months; isolated loss at liquidation = (1 / L − mmr) × the open notional, without the exchange's liquidation fee; the cross account is D0 per month, not the owner's real account).
-2. The owner's open question stands as a label, not a result: which of run I's best (edge:0) and run H's best (edge:32) is the book he can hold: no cross call in either at 1×, the isolated 5× / 10× labels hit about 3.5 % / 12 % of the position-phases of both (221 / 744 of 6 228 for edge:0, 116 / 422 of 3 496 for edge:32).
+1. **A critic record of run J** (nothing written yet): the S_own ranking, the marked-drawdown reading (October 55.1 % of D0 is one IRYS short, 23.10 23:10, −206 %), the margin-label definitions (a position = all lots of one coin and side until flat inside one month's coin job (F1 fixed); isolated loss at liquidation = (1 / L − mmr) × the open notional, without the exchange's liquidation fee; the cross account is D0 per month, not the owner's real account).
+2. The owner's open question stands as a label, not a result: which of run I's best (edge:0) and run H's best (edge:32) is the book he can hold: no cross call in either at 1×, the isolated 5× / 10× labels hit about 3.5 % / 12.4 % of the position-phases of both (222 / 775 of 6 229 for edge:0, 118 / 433 of 3 481 for edge:32).
 3. Not done: the open-window runs (class i / ii / iii) and N = 20 twins for the J books (run I did them for the run-I books only); Feb – Jul NOT read, no stage 3.
