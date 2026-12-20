@@ -131,6 +131,13 @@ fn extras_grammar() {
         base_name(&ex),
         "r3:gate0.33-capnone-reoff;kg=0.025;taux=40;topn=10;rg=2.5;dmax=6;ls=2;lk=1;ln=11"
     );
+    let np = parse_base("r2:10:p15:a0.33@1;np=1").unwrap();
+    assert!(np.extras().np && !live.extras().np);
+    assert_eq!(
+        base_name(&np),
+        "r2:10:p15:a0.33@1;np=1".replace("r2:10:p15:a0.33@1", &base_name(&live))
+    );
+    assert_eq!(parse_base("r2:10:p15:a0.33@1;np=0").unwrap(), live);
     for bad in [
         "r3:0.33:0:1:0;kg=0",
         "r3:0.33:0:1:0;kg=2",
@@ -142,6 +149,7 @@ fn extras_grammar() {
         "r3:0.33:0:1:0;taux=-1",
         "r3:0.33:0:1:0;zz=1",
         "r3:0.33:0:1:0;kg",
+        "r3:0.33:0:1:0;np=2",
     ] {
         assert!(parse_base(bad).is_err(), "{bad}");
     }
@@ -155,4 +163,112 @@ fn live_ladder_is_the_stored_one() {
         .iter()
         .zip(LAD.iter())
         .all(|(a, b)| a.to_bits() == b.to_bits()));
+}
+
+/// The one-position netting of the engine's exits (`np=1`) is the walker's accounting: every row of every fill, bit for bit, on a window where opposite fills arrive inside open positions.
+#[test]
+fn net_one_position_equals_the_onepos_walker_row_by_row() {
+    use super::engine::{net_one_position, Fill, HOW_NET};
+    use super::filter::tick_round;
+    use super::walk::walk_centre;
+    use crate::wickwalk::kernel::{Fill as WFill, Window};
+    use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
+    use crate::wickwalk::position::{position_walk, PosOut};
+    let (t, p) = tape();
+    let w0 = T0 - 3_600_000;
+    let ns = usize::try_from((t[t.len() - 1] - w0).div_euclid(STEP) + 1).unwrap_or(0);
+    let (_, c, _) = grid_filter(&t, &p, w0, ns);
+    let (tick, lat) = (0.01, 4i64);
+    let mut s: u64 = 11;
+    let mut next = |m: u64| {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    let mut fills: Vec<Fill> = Vec::new();
+    let mut wf: Vec<WFill> = Vec::new();
+    let mut ie = 40usize;
+    while ie < t.len() - 400 {
+        let sd = if next(2) == 0 { 1.0 } else { -1.0 };
+        let ep = p[ie];
+        let off = f64::from(i32::try_from(next(34)).unwrap_or(0)) - 3.0;
+        let tgt = tick_round(ep + sd * off * tick, sd, tick);
+        let Some(x) = walk_centre(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt) else {
+            ie += 1;
+            continue;
+        };
+        fills.push(Fill {
+            rung: 0,
+            sd,
+            ie,
+            t_in: t[ie],
+            p_in: ep,
+            level: ep,
+            centre: 0.0,
+            sigma: 0.0,
+            unit: 0.0,
+            target: tgt,
+            sec: 0,
+            kx: x.kx,
+            t_out: t[x.kx],
+            p_out: x.xp,
+            how: x.how,
+            net: x.net,
+            mfe: x.mfe,
+            mae: x.mae,
+            nth: 0,
+            share: 0.0,
+            nsame: 0,
+        });
+        wf.push(WFill {
+            sd,
+            ie,
+            ep,
+            level: ep,
+            tgt,
+            sec: 0,
+        });
+        ie += 20 + usize::try_from(next(160)).unwrap_or(0);
+    }
+    assert!(fills.len() > 150, "{} fills", fills.len());
+    let w = Window {
+        t: &t,
+        p: &p,
+        tick,
+        lat,
+        gcx: &c,
+        own_gc: true,
+        w0,
+    };
+    let mut x = vec![[0.0f64; 8]; wf.len()];
+    let mut out = PosOut::default();
+    position_walk(&w, &wf, &mut x, &mut out);
+    let before: Vec<Fill> = fills.clone();
+    net_one_position(&t, &p, lat, &mut fills);
+    let netted = fills.iter().filter(|f| f.how == HOW_NET).count();
+    assert!(
+        netted > 10,
+        "only {netted} netted fills: the window does not test the netting"
+    );
+    for (i, (f, r)) in fills.iter().zip(&x).enumerate() {
+        let got = [
+            f64_from_usize(f.kx),
+            f64_from_i64(f.t_out),
+            f.p_out,
+            f64::from(f.how),
+            f.net,
+            f.mfe,
+            f.mae,
+        ];
+        for (j, (g, w)) in got.iter().zip(r).enumerate() {
+            assert!(same(*g, *w), "fill {i} column {j}: {g} vs {w}");
+        }
+    }
+    // the fills the netting did not touch keep their own exits
+    for (a, b) in before.iter().zip(&fills) {
+        if b.how != HOW_NET {
+            assert!(same(a.net, b.net) && a.kx == b.kx);
+        }
+    }
 }

@@ -6,7 +6,7 @@
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
 use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
-use super::engine::{gen, gen_traced, Fill, Ledger, Params, Rej, Seg};
+use super::engine::{gen, gen_traced, net_one_position, Fill, Ledger, Params, Rej, Seg};
 use super::filter::{centre_tau, filter_from_y_fp, grid_filter_fp, FilterParams, SMIN, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
@@ -99,6 +99,8 @@ pub struct Extras {
     pub ls: f64,
     pub lk: usize,
     pub ln: usize,
+    /// `np=1`: the one-position accounting of the `onepos` walker applied to the fills of a window (`engine::net_one_position`): an opposite-side fill reduces the position by its oldest lot at its own price (`how` 21). Off: every fill keeps its own exit (the stored engines).
+    pub np: bool,
 }
 
 impl Extras {
@@ -111,6 +113,7 @@ impl Extras {
         ls: 1.0,
         lk: 0,
         ln: LAD.len(),
+        np: false,
     };
 
     /// The ladder multiples of the burst unit.
@@ -182,7 +185,14 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ls" => ex.ls = pos_f(k, v.parse()?)?,
             "lk" => ex.lk = v.parse()?,
             "ln" => ex.ln = v.parse()?,
-            _ => bail!("extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln"),
+            "np" => {
+                ex.np = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras np: 0 or 1"),
+                }
+            }
+            _ => bail!("extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np"),
         }
     }
     if ex.fp.kg > 1.0 {
@@ -207,31 +217,31 @@ fn parse_extras(s: &str) -> Result<Extras> {
 fn extras_suffix(e: &Extras) -> String {
     let l = Extras::LIVE;
     let mut s = String::new();
-    if e.fp.kg != l.fp.kg {
+    if e.fp.kg.to_bits() != l.fp.kg.to_bits() {
         s.push_str(&format!(";kg={}", e.fp.kg));
     }
-    if e.fp.cl != l.fp.cl {
+    if e.fp.cl.to_bits() != l.fp.cl.to_bits() {
         s.push_str(&format!(";cl={}", e.fp.cl));
     }
     if e.fp.nw != l.fp.nw {
         s.push_str(&format!(";nw={}", e.fp.nw));
     }
-    if e.fp.sfloor != l.fp.sfloor {
+    if e.fp.sfloor.to_bits() != l.fp.sfloor.to_bits() {
         s.push_str(&format!(";sf={}", e.fp.sfloor));
     }
-    if e.taux != l.taux {
+    if e.taux.to_bits() != l.taux.to_bits() {
         s.push_str(&format!(";taux={}", e.taux));
     }
     if e.topn != l.topn {
         s.push_str(&format!(";topn={}", e.topn));
     }
-    if e.rg != l.rg {
+    if e.rg.to_bits() != l.rg.to_bits() {
         s.push_str(&format!(";rg={}", e.rg));
     }
-    if e.dmax != l.dmax {
+    if e.dmax.to_bits() != l.dmax.to_bits() {
         s.push_str(&format!(";dmax={}", e.dmax));
     }
-    if e.ls != l.ls {
+    if e.ls.to_bits() != l.ls.to_bits() {
         s.push_str(&format!(";ls={}", e.ls));
     }
     if e.lk != l.lk {
@@ -239,6 +249,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if e.ln != l.ln {
         s.push_str(&format!(";ln={}", e.ln));
+    }
+    if e.np != l.np {
+        s.push_str(&format!(";np={}", u8::from(e.np)));
     }
     s
 }
@@ -953,6 +966,9 @@ pub fn run_phase_ext(
         let mut tstats = TraceStats::default();
         if trace {
             tstats = window_msgs(&sc, prm.lad, &segs, &fills, tw.i1, &mut msgs);
+        }
+        if cex.np {
+            net_one_position(sc.t, sc.p, sc.lat, &mut fills);
         }
         res.push((
             ci,

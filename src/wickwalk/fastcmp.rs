@@ -2,7 +2,7 @@
 //!
 //! * per fill: the rows of the two sides join by (coin, D, src, ie, k) where k counts the rows with the same first four; the exit time, price, `how`, net bps, mfe and mae are compared bit by bit (`bit-equal`), then within 1e-9 (`close`); every other row is listed;
 //! * per coin: the money of the engine's fills (net bps of a 500 $ lot, in $) against the walker's rows and against the walker's position book (`pos.f64`, the average-cost book), to the cent;
-//! * positions: the engine's same-side episodes of one window (`audit.rs` rule: a fill joins the open episode of its side while its entry is before the latest exit among the episode's fills) against the walker's positions, joined by (coin, D, src, side, first entry): the fills, the last exit
+//! * positions: the engine's positions of one window (the `position_walk` rule on the engine's exits: an open lot = an exit print at or after the next fill's print, an opposite fill reduces the position and belongs to it) against the walker's positions, joined by (coin, D, src, side, first entry): the fills, the last exit
 //!   time and the money must agree.
 //!
 //! Output: `fastcmp.tsv` (one line per part), `fastcmp-diffs.txt` (the first lines of every kind of difference).
@@ -35,6 +35,7 @@ struct EFill {
     ie: i64,
     sd: f64,
     t_in: i64,
+    kx: i64,
     t_out: i64,
     p_out: f64,
     how: i64,
@@ -66,7 +67,8 @@ fn read_engine(path: &Path) -> Result<(Vec<EFill>, HashMap<u32, String>)> {
         ix("ie")?,
         ix("t_in")?,
     );
-    let (ito, ipo, ino, iho, imf, ima) = (
+    let (ikx, ito, ipo, ino, iho, imf, ima) = (
+        ix("kx0")?,
         ix("t_out0")?,
         ix("p_out0")?,
         ix("net0")?,
@@ -96,6 +98,7 @@ fn read_engine(path: &Path) -> Result<(Vec<EFill>, HashMap<u32, String>)> {
             ie: i64_from_f64(g(iie)?),
             sd: g(isd)?,
             t_in: i64_from_f64(g(itin)?),
+            kx: i64_from_f64(g(ikx)?),
             t_out: i64_from_f64(g(ito)?),
             p_out: g(ipo)?,
             how: i64_from_f64(g(iho)?),
@@ -107,7 +110,7 @@ fn read_engine(path: &Path) -> Result<(Vec<EFill>, HashMap<u32, String>)> {
     Ok((rows, syms))
 }
 
-/// A same-side episode of one window.
+/// A position of one window as the walker counts it.
 struct Ep {
     coin: u32,
     d: i64,
@@ -119,12 +122,9 @@ struct Ep {
     net_usd: f64,
 }
 
-struct Side {
-    ep: Option<Ep>,
-    end: i64,
-}
-
-/// The episodes of the fills, window by window (the unit of a position, `onecmp.rs`).
+/// The positions of the fills, window by window: the rule of `wickwalk::position::position_walk`. Fills in the order of their entry print; a position is open while a lot has an exit print at or after the print of the next fill;
+/// a fill with the position's side adds a lot, an opposite fill reduces the position by its oldest lot (it is a fill OF the position, the lot it closes is the one the engine netted: `engine::net_one_position`); a fill that
+/// finds no open lot starts a new position. `n` counts every fill of the position, `last_out` is the latest exit time, `net_usd` the sum of the fills' net.
 fn episodes(fills: &[EFill]) -> Vec<Ep> {
     let mut by_win: BTreeMap<(u32, i64, i64), Vec<&EFill>> = BTreeMap::new();
     for f in fills {
@@ -132,23 +132,18 @@ fn episodes(fills: &[EFill]) -> Vec<Ep> {
     }
     let mut out = Vec::new();
     for ((coin, d, src), mut v) in by_win {
-        v.sort_by_key(|f| (f.t_in, f.ie));
-        let mut long = Side {
-            ep: None,
-            end: i64::MIN,
-        };
-        let mut short = Side {
-            ep: None,
-            end: i64::MIN,
-        };
+        v.sort_by_key(|f| f.ie);
+        let mut open: Vec<i64> = Vec::new();
+        let mut side = 0.0f64;
+        let mut cur: Option<Ep> = None;
         for f in v {
-            let me = if f.sd < 0.0 { &mut short } else { &mut long };
-            if me.ep.is_none() || f.t_in >= me.end {
-                if let Some(e) = me.ep.take() {
+            open.retain(|&kx| kx >= f.ie);
+            if open.is_empty() {
+                if let Some(e) = cur.take() {
                     out.push(e);
                 }
-                me.end = f.t_out;
-                me.ep = Some(Ep {
+                side = f.sd;
+                cur = Some(Ep {
                     coin,
                     d,
                     src,
@@ -158,10 +153,13 @@ fn episodes(fills: &[EFill]) -> Vec<Ep> {
                     last_out: i64::MIN,
                     net_usd: 0.0,
                 });
+                open.push(f.kx);
+            } else if f.sd.to_bits() == side.to_bits() {
+                open.push(f.kx);
             } else {
-                me.end = me.end.max(f.t_out);
+                open.remove(0);
             }
-            if let Some(e) = me.ep.as_mut() {
+            if let Some(e) = cur.as_mut() {
                 e.n += 1;
                 e.last_out = e.last_out.max(f.t_out);
                 if f.net.is_finite() {
@@ -169,10 +167,8 @@ fn episodes(fills: &[EFill]) -> Vec<Ep> {
                 }
             }
         }
-        for side in [long, short] {
-            if let Some(e) = side.ep {
-                out.push(e);
-            }
+        if let Some(e) = cur.take() {
+            out.push(e);
         }
     }
     out
@@ -332,7 +328,7 @@ pub fn run_fastcmp(parts: &[(String, String, String)], cell: &str, out: &Path) -
                 o.coins_pos_off += 1;
             }
         }
-        // positions: the engine's episodes against the walker's positions
+        // positions: the engine's positions against the walker's positions
         let eps = episodes(&ef);
         o.eps_engine = eps.len();
         let mut wpos: HashMap<(u32, i64, i64, i64, i64), &[f64; POS_COLS]> = HashMap::new();
