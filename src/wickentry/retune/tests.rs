@@ -1595,10 +1595,16 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         n_limit += 1;
     }
     assert_eq!(n_limit, out.len());
-    // a limit never ends before it starts, and only the fills' limits carry a fill time
+    // a limit never ends before it starts (a filled one may end at its fill print)
     assert!(lr
         .iter()
         .all(|r| r[3].parse::<i64>().unwrap() < r[4].parse::<i64>().unwrap() || !r[8].is_empty()));
-    assert_eq!(lr.iter().filter(|r| !r[8].is_empty()).count(), out.len());
+    // every dumped fill time is the print of a fill of the run (the same order shows in the window of a neighbour position, so rows can repeat)
+    assert!(lr
+        .iter()
+        .filter(|r| !r[8].is_empty())
+        .all(|r| out.iter().any(|f| {
+            r[8] == f.t_in.to_string() && r[5].parse::<f64>().unwrap().to_bits() == f.p_in.to_bits()
+        })));
     let _ = std::fs::remove_dir_all(&dir);
 }
