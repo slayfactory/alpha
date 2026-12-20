@@ -416,6 +416,10 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", t, brief + "\nDrops: none", effort=None), [])
         self.assertEqual(spawn("executor", t, brief + "\nDrops: Drop basis table, kb/task/TK-1125/retune/SPEC.md §7", effort=None), [])
         self.assertEqual(spawn("executor", t, brief + "\nDrops: see the spec", effort=None), ["spawn-drops"])  # a pointer names the «Drop basis» table
+        for bad in ("Drops: Drop basis", "Drops: the Drop basis table", "Drops: and/or", "Drops: § later", "Drops: PS-", "Drops: see SPEC"):  # no pointer: no path / § N / PS-N
+            self.assertEqual(spawn("executor", t, brief + "\n" + bad, effort=None), ["spawn-drops"], bad)
+        for ok in ("Drops: PS-1428", "Drops: Drop basis § 7", "Drops: Drop basis §1.6", "Drops: SPEC.md", "Drops: kb/task/TK-1125/retune/SPEC.md §7", "Drops: none — nothing is removed"):
+            self.assertEqual(spawn("executor", t, brief + "\n" + ok, effort=None), [], ok)
         self.assertEqual(spawn("executor", t, brief + " Drops: none", effort=None), ["spawn-drops"])  # not a line of its own
         self.assertEqual(spawn("executor", t, brief + "\nDrops:", effort=None), ["spawn-drops"])  # empty
         self.assertEqual(spawn("critic", "крит · TK-1 · a · v1", brief), ["spawn-drops"])  # a critic brief of a run carries it too
@@ -424,6 +428,11 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", t, brief.replace("run", "edit")), [])  # edit / read: no drops line
         self.assertEqual(spawn("executor", t, brief.replace("run", "read"), effort=None), [])
         self.assertEqual(spawn("critic", "крит · TK-1 · a · v1", "check the audit. Owner: «да, давай»"), [])  # a critic brief without a Type line
+        for kind, title in (("verifier", "пров · TK-1 · a · v1"), ("reader", "чит · TK-1 · a · v1"), ("light", "light · TK-1 · a · v1")):  # only executor / critic briefs carry the line
+            self.assertNotIn("spawn-drops", spawn(kind, title, brief), kind)
+        for typ in ("edit", "read"):  # a Type: edit | read brief is never refused for a missing Drops line, any role
+            for kind, title in (("executor", "исп · TK-1 · a · v1"), ("critic", "крит · TK-1 · a · v1"), ("turbo-critic", "турбо-крит · TK-1 · a · v1")):
+                self.assertNotIn("spawn-drops", spawn(kind, title, brief.replace("run", typ), effort=None), (kind, typ))
 
     def test_split_line_only_for_executors(self):  # В-297: the size is counted before the spawn
         base = "Type: edit\nSpeed: n/a — x\nOwner: «ну вот постоянно складывалось»"
@@ -1257,7 +1266,7 @@ class ChildReports(unittest.TestCase):
 
     def record(self, missing=(), axes=True):
         ax = "\n- False positive: last quarter 62 %, best month 31 %, top-10 trades 18 %\n- False negative: n/a — code review, no variants" if axes else ""
-        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing) + ax
+        return "PASS\n" + "\n".join(f"- {n}: n/a" for n in H.RECORD_LINES if n not in missing) + ax + "\n- Drop basis: n/a — a code review, nothing drops a trade"  # В-350: a critic record always carries it
 
     def test_critic_axes_lines(self):  # В-309: both lines, with a number or n/a — reason; verifier / executor need none
         rec = os.path.join(tempfile.mkdtemp(), "tk2-critic.md")

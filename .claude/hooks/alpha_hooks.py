@@ -257,14 +257,15 @@ def run_brief_verdict(prompt):
         out.append(("spawn-window", "Нет строки «Window: все данные с 2025-06-28» (короче — только с «Reason: …» в той же строке; RULEBOOK §3)."))
     return out
 
-DROPS_LINE = re.compile(r"^Drops:[ \t]*(?:none\b|[^\n]*Drop basis)", re.M | re.I)  # В-350: `Drops: none` or a pointer that names the «Drop basis» table
+DROPS_POINTER = r"(?:\bPS-\d+\b|§\s*\d[\w.]*|[\w./-]*[\w-]\.(?:md|tsv|csv|txt|json|rs|py|toml|ya?ml)\b)"  # a section PS-N, a § number, or a file with its extension
+DROPS_LINE = re.compile(r"^Drops:[ \t]*(?:none\b|[^\n]*" + DROPS_POINTER + ")", re.M | re.I)  # В-350: `Drops: none` or a line that POINTS to the «Drop basis» table (a bare «Drop basis» is no pointer)
 DROPS_KINDS = ("executor", "critic", "turbo-critic")
 
 def brief_alpha(kind, prompt):
     """Executor brief: `Type: run` carries «Thesis:» (the project's thesis rule, В-272 / В-282) and «Drops:» (В-350: no unchecked condition of ours drops trades), a registered run its critic PASS / fee / window; a pasted preferences.md is a paste."""
     out = []
     if kind in DROPS_KINDS and SC.brief_type(prompt) == "run" and not DROPS_LINE.search(prompt):
-        out.append(("spawn-drops", "В-350: a «Type: run» brief carries «Drops: none» or «Drops: <pointer to the «Drop basis» table of the protocol>» "
+        out.append(("spawn-drops", "В-350: a «Type: run» brief carries «Drops: none» or «Drops: <path / § / PS-N of the «Drop basis» table of the protocol>» "
                                    "(every condition that removes a trade / cell: whose notion, formula, checked as a detector, count removed)."))
     if kind == "executor" and SC.brief_type(prompt) == "run":
         if not re.search(r"^Thesis\s*:", prompt, re.M):

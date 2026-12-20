@@ -132,6 +132,68 @@ class TestStore(Base):
         self.assertTrue(chron.drop_basis_in(None, "### 7.2 Drop basis\n"))
         self.assertTrue(chron.drop_basis_in(None, "## Drop basis: none\n"))
 
+    def _run(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = chron.main(list(argv))
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_psec_lock_and_flag_need_drop_basis(self):  # В-350: `lock` and `flag --prereg 1` make a draft «before the run»: the same gate as `add --prereg`
+        self.assertEqual(self._run("psec", "add", "P-95", "--new-title", "Тест", "--body", "## 1. Вопрос\nчто\n")[0], 0)  # PS-1, a draft
+        self.assertEqual(self._run("psec", "add", "P-95", "--body", "## 2. Данные\nчто\n")[0], 0)  # PS-2, a draft
+        for argv in (("psec", "lock", "PS-1"), ("psec", "flag", "PS-2", "--prereg", "1", "--reason", "r")):
+            rc, _, err = self._run(*argv)
+            self.assertEqual(rc, 2, argv)
+            self.assertIn("Drop basis", err)
+        self.assertEqual(self.st.stats()["sections_prereg"], 0)  # neither wrote anything
+        self.assertEqual(self.st.c.execute("SELECT count(*) FROM psec WHERE locked=1").fetchone()[0], 0)
+        self.assertEqual(self.st.c.execute("SELECT count(*) FROM psec_flag").fetchone()[0], 0)
+        self.assertEqual(self._run("psec", "add", "P-95", "--body", "## 3. Drop basis\n| a | b |\n")[0], 0)  # PS-3, a DRAFT Drop basis section
+        self.assertEqual(self._run("psec", "lock", "PS-1")[0], 2)  # a draft one does not count: it is still editable
+        self.assertEqual(self._run("psec", "lock", "PS-3")[0], 0)  # the section itself carries it
+        self.assertEqual(self._run("psec", "lock", "PS-1")[0], 0)  # now the protocol has a pre-registered one
+        self.assertEqual(self._run("psec", "flag", "PS-2", "--prereg", "1", "--reason", "r")[0], 0)
+        self.assertEqual(self._run("psec", "flag", "PS-2", "--prereg", "0", "--reason", "r")[0], 0)  # taking the flag off is never gated
+        self.assertEqual(self._run("psec", "flag", "PS-9", "--prereg", "1", "--reason", "r")[0], 2)  # no such section: the old error
+        self.assertTrue(self.st.protocol_has_drop_basis("P-95"))
+
+    def test_drop_basis_heading_in_a_code_block_does_not_count(self):
+        for body in ("## 1. Вопрос\n```\n## Drop basis\n```\n", "~~~\n# Drop basis: none\n~~~\n", "## 1. Q\n````md\n```\n## Drop basis\n```\n````\n", "## 1. Q\n```\n## Drop basis\n"):
+            self.assertFalse(chron.drop_basis_in(None, body), body)
+            rc, _, err = self._run("psec", "add", "P-96", "--new-title", "Тест", "--prereg", "--body", body)
+            self.assertEqual(rc, 2, body)
+        self.assertTrue(chron.drop_basis_in(None, "```\ncode\n```\n## Drop basis: none\n"))  # after the block it is a section
+        self.assertFalse(chron.drop_basis_in(None, "    ## Drop basis\n"))  # an indented code line
+        self.assertFalse(chron.drop_basis_in("the Drop basis is later", "x"))  # the heading text starts with the words, no prose
+        self.assertTrue(chron.drop_basis_in("3. Drop basis (В-350)", "x"))
+
+    def test_check_backstop_drop_basis(self):  # В-350: a section registered from 21.12.2026 on without the protocol's «Drop basis» is an error of `check`; older ones a warning count
+        real = chron.now
+        try:
+            chron.now = lambda: "2026-11-25T10:00+04:00"
+            old = self.st.add_psec({"protocol": "P-97", "body": "## 1. Вопрос\nчто\n", "prereg": True, "create_title": "Старый"}, [])
+            chron.now = lambda: "2026-12-22T10:00+04:00"
+            new = self.st.add_psec({"protocol": "P-98", "body": "## 1. Вопрос\nчто\n", "prereg": True, "create_title": "Новый"}, [])
+            ok = self.st.add_psec({"protocol": "P-99", "body": "## 1. Drop basis: none\n", "prereg": True, "create_title": "С основанием"}, [])
+            self.st.add_psec({"protocol": "P-99", "body": "## 2. Метрики\nчисла\n", "prereg": True}, [])
+            draft = self.st.add_psec({"protocol": "P-100", "body": "## 1. Вопрос\nчто\n", "create_title": "Черновик"}, [])
+        finally:
+            chron.now = real
+        got_new, got_old = self.st.drop_basis_report()
+        self.assertEqual(got_new, [(new, "P-98")])  # P-99 has it, the draft is no pre-registration
+        self.assertEqual(got_old, [old])
+        rc, out, _ = self._run("check")
+        self.assertEqual(rc, 1)
+        self.assertIn("%s (P-98)" % new, out)
+        self.assertIn("warning: 1 pre-registered sections", out)
+        self.assertNotIn(old, out.replace("warning", ""))  # the old one is only counted
+        # a later pre-registered Drop basis section clears the error
+        self.st.add_psec({"protocol": "P-98", "body": "## 2. Drop basis: none\n", "prereg": True}, [])
+        self.assertEqual(self.st.drop_basis_report()[0], [])
+        rc, out, _ = self._run("check")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("warning: 1 pre-registered sections", out)
+
     def test_psec_flag_append_only_latest_wins(self):
         self.st.new_protocol("P-90-test", "Тест")
         a = self.st.add_psec({"protocol": "P-90", "body": "## 1. Вопрос\nчто\n", "prereg": True}, [])
