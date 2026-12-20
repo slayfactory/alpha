@@ -28,7 +28,7 @@ Definitions (`calmonth.rs` header; the file `data/calmonth.md` has the same tabl
 
 - **A and B unchanged by the two code changes** (new binaries, srv): A entries 16 of 16 files equal (body), B entries 16 of 16 whole files equal; walk of A r3-ph0 on the stored cache 7 of 8 files byte-equal and `size-coin.tsv` equal after sort (its rows are written in thread order); the tape cache built by the new binary has other BYTES than the stored one (same size; the coin blocks are written in thread order) but the walk on it equals the stored walk, 8 of 8 files (sorted `size-coin.tsv`).
 - **Causality of `tk.tsv` / `natr` / `rank.tsv`** (the verifier's caveat: they span the whole run in ctx-c18-v2): the entry engine reads them by time only (`tk` ≤ the decision second, NATR by the decision minute, rank by the decision hour). Test `monthc_cut.sh`: a copy of the context CUT at 01.12.2026 00:00 UTC (wick times 2 606 → 2 361, NATR minutes after T dropped, rank hours after T dropped) → every fill whose window ends before T is byte-equal to the full-context run: **4 559 of 4 559**; control, windows from T on: 53 of 5 825 equal (the cut bites).
-- Tests / clippy / fmt on srv for `wickwalk`: see «State» below.
+- Tests / clippy / fmt on srv (`vps-check.sh . all`, final tree): 1 546 lib tests passed, 0 failed, 7 ignored; clippy `-D warnings` and `rustfmt --check` exit 0. (The first full run had 1 failed: my new test `the_run_joins_the_groups…` expected 3 rows, the table has 4 — November 1–13 from slice A; the test was wrong, the code was not.)
 
 ## Wall (measured, srv, engine lock)
 
@@ -38,4 +38,4 @@ Chain 145.1 s = entries pass 1 16.6 + capital 0.1 + entries pass 2 19.5 + 8 tape
 
 - Binaries on srv: `/data/tk1125/month-c/bin/alpha-wickentry` (md5 e4248701…), `alpha-wick` (dc167508…, chain), `alpha-wick.v2` (51addd33…, with the 13.09 fix of `calmonth`). Rerun: `flock /data/p42-engine.lock systemd-run --unit=tk1125-monthc-walks --collect --wait -p MemoryMax=40G -p Nice=19 -E BE=… -E BW=… -E CTX=/data/tk1125/win/ctx-c18-v2 bash tools/p42/tk1125/monthc_walks.sh all`; table: `alpha-wick calmonth --group B=/data/tk1125/equity/out/B-onepos --group A=…/A-onepos --group C=/data/tk1125/month-c/equity/C-onepos --out DIR`.
 - Scripts in `tools/p42/tk1125/`: `monthc_walks.sh`, `monthc_gate.sh`, `monthc_gate2.sh`, `monthc_cut.sh`.
-- Not done / open: (1) the srv `all wickwalk` run (tests + clippy -D warnings + fmt) on the final tree was still queued at the time of this commit — its result is in the final report, not here; (2) the site step (dropdown row, publish) is the coordinator's after the re-tune; (3) the table is realised-DD only, no mark-to-market per calendar month.
+- Not done / open: (1) none of the brief; (2) the site step (dropdown row, publish) is the coordinator's after the re-tune; (3) the table is realised-DD only, no mark-to-market per calendar month.

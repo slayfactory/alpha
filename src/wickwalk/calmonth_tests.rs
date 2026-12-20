@@ -208,8 +208,8 @@ fn the_run_joins_the_groups_and_keeps_the_position_that_exits_before_the_slice()
         .skip(1)
         .map(|l| l.split('\t').collect())
         .collect();
-    // September 13-30, October, and the `all days` row
-    assert_eq!(rows.len(), 3);
+    // September 13-30, October, November 1-13 (A ends on 13.11) and the `all days` row
+    assert_eq!(rows.len(), 4);
     assert_eq!(
         rows.first().and_then(|r| r.get(1)).copied(),
         Some("September 13–30 2026")
