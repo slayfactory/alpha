@@ -4,7 +4,8 @@
 //! Owner: «а че ноябрь есть декабря нет» · «я не писал переделываем в раст. я писал всё в раст».
 //!
 //! Output (`out`): `windows.tsv` (`coin sym D wend src dfl`: the windows of the month, a coin's windows by `D`, `src` 0 = frozen, 1 + `why` = skipped, `dfl` the coin's own floor in sigma at the window start,
-//! `nan` = fewer than `MINKNOWN` earlier known bursts or no ladder), `tk.tsv` (`sym <tab> known wick times`), `rank.tsv` (`sym <tab> hour rank row`), `natr/<SYM>.f32` (`setups.coin_bars()[0]`, little endian `f32`,
+//! `nan` = fewer than `MINKNOWN` earlier known bursts or no ladder; the open variant, whose windows carry `selmask`, has `nan` only without a ladder: the floor of 2 - 4 known bursts is computed and labelled by the
+//! sidecar column `fl_n`), `tk.tsv` (`sym <tab> known wick times`), `rank.tsv` (`sym <tab> hour rank row`), `natr/<SYM>.f32` (`setups.coin_bars()[0]`, little endian `f32`,
 //! `(day1 - DAY0 + 1) * 1440` values). The text of a float is Python's `repr` (`wickwalk::sizelabels::py_repr`), so the files are byte for byte what the Python exporter writes.
 
 use super::io::{read_inputs, Inputs};
@@ -264,7 +265,7 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
     let (no_t, no_d): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
     let mut wl = vec!["coin\tsym\tD\twend\tsrc\tdfl".to_string()];
     // the open variant: a sidecar with the known bursts, the known wicks and the selector mask of every window, in the row order of `windows.tsv` (its own six columns stay as the entry engines read them)
-    let mut ol = vec!["coin\tsym\tD\twend\tnk\tnw\tselmask".to_string()];
+    let mut ol = vec!["coin\tsym\tD\twend\tnk\tnw\tselmask\tfl_n".to_string()];
     let mut open = false;
     let (mut tl, mut rl): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     let mut done: Vec<String> = Vec::new();
@@ -298,7 +299,10 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
                 .collect();
             let nk = dk.len();
             let ladder = if nk >= 2 { ladder_of(&dk) } else { None };
-            let dfl = if ladder.is_none() || nk < MINKNOWN {
+            // the stored rule: the floor needs `MINKNOWN` known bursts. The open variant (a window with a selector mask, TK-1125 run G) computes it from every known burst once a ladder exists (2 or more finite positive
+            // depths): a thin floor is a label (`fl_n` of the sidecar), never a reason to skip the window (the verifier's fix 1; the audit's G2 / D12). Without `selmask` the line is the stored one.
+            let open_w = w.sel.is_some();
+            let dfl = if ladder.is_none() || (nk < MINKNOWN && !open_w) {
                 f64::NAN
             } else {
                 coin_floor(&dk)
@@ -313,8 +317,14 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
             if let Some(m) = w.sel {
                 open = true;
                 let nw = tk.partition_point(|&x| f64_from_i64(x) < w.d);
+                // `fl_n`: the finite positive depths the window's floor is the 15 % quantile of (0 = no floor)
+                let fl_n = if dfl.is_nan() {
+                    0
+                } else {
+                    dk.iter().filter(|x| x.is_finite() && **x > 0.0).count()
+                };
                 ol.push(format!(
-                    "{c}\t{sym}\t{}\t{}\t{nk}\t{nw}\t{m}",
+                    "{c}\t{sym}\t{}\t{}\t{nk}\t{nw}\t{m}\t{fl_n}",
                     i64_from_f64(w.d),
                     i64_from_f64(w.wend)
                 ));

@@ -10,7 +10,8 @@ use super::book::{
     row_line, Block, BlockIn, LotAgg, PosRec, COLUMNS, DAY_MS,
 };
 use super::driver::{
-    account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, CoinCp, GroupArrays,
+    account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, run_coin_job, CoinCp,
+    GroupArrays, JobCtx,
 };
 use super::stages::{fine_levels, neigh_cells, region_cells, ring_cells, subset_file};
 use super::{generate, GenArgs};
@@ -974,4 +975,66 @@ fn the_book_row_carries_the_counters_after_the_v2_columns() {
     a.add(&agg);
     a.add(&agg);
     assert_eq!((a.drops.att, a.drops.rej_gate), (22, 6));
+}
+
+// ---------------------------------------------------------------- the coin floor of a window (TK-1125 run G)
+
+/// One window with the given floor through `run_coin_job` on a tape root that does not exist (a window that reaches the tape counts as «tape missing», one that does not is skipped before it): returns the job's
+/// counters `(ran, tape missing, no floor whole window, windows without a floor, cell calls skipped for the floor)`.
+fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
+    let cells: Vec<(u32, String, _)> = specs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            (
+                u32::try_from(i).unwrap(),
+                (*s).to_string(),
+                parse_base(s).unwrap(),
+            )
+        })
+        .collect();
+    let plan = plan_cells(&cells).unwrap();
+    let blocks = parse_blocks("2026-09:2026-09-20:2026-09-30").unwrap();
+    let root = tmp("no-tape-root");
+    let phases = [0i64, 500];
+    let jc = JobCtx {
+        plan: &plan,
+        root: &root,
+        phases: &phases,
+        blocks: &blocks,
+        ms1: blocks.last().map_or(0, |b| b.t_hi()),
+        bi: 0,
+    };
+    let win = Win {
+        coin: 1,
+        d: WIN1.0,
+        wend: WIN1.1,
+        src: 0,
+        dfl,
+    };
+    let ctx = ctx_of(vec![T0 + 3_600_000], vec![5i16; NH], vec![win]);
+    let (_, st) = run_coin_job(&jc, &ctx, 1);
+    (
+        st.wins[0],
+        st.wins[1],
+        st.wins[4],
+        st.wins_floor_nan,
+        st.cell_floor_skips,
+    )
+}
+
+#[test]
+fn a_window_without_a_floor_is_skipped_only_by_the_cells_that_read_it_and_counted() {
+    let r3 = "r3:0.33:0:1:0;np=1"; // reads the coin floor (P15)
+    let r2p = "r2:10:p15:a0.33@1;np=1"; // reads it
+    let r2n = "r2:10:none:a0@0:1:1:0:1440:1;np=1;rg=1"; // does not: no floor
+    let r2c = "r2:60:2:a0.33@0;np=1"; // does not: a floor in % of the price
+                                      // every cell reads the floor: the window is skipped whole (status 4, as before), every (cell, phase) call is a counted skip, the tape is never touched
+    assert_eq!(floor_job(&[r3, r2p], f64::NAN), (0, 0, 1, 1, 4));
+    // a cell that does not read it keeps the window: it goes on to the tape; nothing is counted as a whole-window skip
+    assert_eq!(floor_job(&[r3, r2n], f64::NAN), (0, 1, 0, 1, 0));
+    assert_eq!(floor_job(&[r2c, r2n], f64::NAN), (0, 1, 0, 1, 0));
+    // a window with a floor (the stored contexts: every window has one): reaches the tape, no counter moves
+    assert_eq!(floor_job(&[r3, r2p], 3.0), (0, 1, 0, 0, 0));
+    assert_eq!(floor_job(&[r3, r2n], 3.0), (0, 1, 0, 0, 0));
 }

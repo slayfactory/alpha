@@ -6,6 +6,7 @@ use super::tests::{tmp, write_m42};
 use super::windows::Span;
 use crate::wickfit::bars::{natr_window, read_minutes_into_span, Minutes};
 use crate::wickfit::DAY0;
+use crate::wickwalk::sizelabels::py_repr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -162,7 +163,7 @@ fn the_open_selector_columns_go_to_a_sidecar_and_windows_tsv_stays() {
     let plain = fixture("ctx-open-a");
     run(&opts(&plain, &[])).unwrap();
     assert!(!plain.3.join("windows-open.tsv").exists());
-    // the same sets with a `selmask` column (the open build's files): the six columns of windows.tsv and the other files are byte for byte the same
+    // the same sets with a `selmask` column (the open build's files): tk.tsv and rank.tsv are byte for byte the same, windows.tsv differs only where the open variant computes a floor from fewer than MINKNOWN bursts (below)
     let f = fixture("ctx-open-b");
     for (file, sels) in [
         ("frozen.tsv", ["3", "1", "3", "2"].as_slice()),
@@ -178,12 +179,28 @@ fn the_open_selector_columns_go_to_a_sidecar_and_windows_tsv_stays() {
     }
     let s = run(&opts(&f, &[])).unwrap();
     assert_eq!((s.coins, s.windows), (2, 5));
-    for name in ["windows.tsv", "tk.tsv", "rank.tsv"] {
+    // tk.tsv and rank.tsv are the same; windows.tsv differs only on the one row with 2 - 4 known bursts and a ladder (below), which the open variant gives a floor
+    for name in ["tk.tsv", "rank.tsv"] {
         assert_eq!(read(&f.3.join(name)), read(&plain.3.join(name)), "{name}");
     }
-    // the sidecar, in the row order of windows.tsv: known bursts at D, catalogue wicks before D, the selector mask
+    let (pl, op) = (
+        read(&plain.3.join("windows.tsv")),
+        read(&f.3.join("windows.tsv")),
+    );
+    let diff: Vec<(&str, &str)> = pl.lines().zip(op.lines()).filter(|(a, b)| a != b).collect();
+    assert_eq!(pl.lines().count(), op.lines().count());
+    // AAA at D = 1 600 000: known bursts 2.5 and 3.1 (nk 2): the stored rule says nan (fewer than MINKNOWN), the open variant the 15 % quantile of the two
+    let want = format!(
+        "0\tAAA\t1600000\t2200000\t3\t{}",
+        py_repr(coin_floor(&[2.5, 3.1]))
+    );
+    assert_eq!(
+        diff,
+        vec![("0\tAAA\t1600000\t2200000\t3\tnan", want.as_str())]
+    );
+    // the sidecar, in the row order of windows.tsv: known bursts at D, catalogue wicks before D, the selector mask, the finite positive depths the floor comes from (AAA at 2 800 000: 5 known, a NaN and a zero among them, 3 depths; 0 = no floor: BBB at 1 100 000 has no known burst)
     assert_eq!(
         read(&f.3.join("windows-open.tsv")),
-        "coin\tsym\tD\twend\tnk\tnw\tselmask\n0\tAAA\t1600000\t2200000\t2\t3\t0\n0\tAAA\t2800000\t3400000\t5\t3\t1\n0\tAAA\t4900000\t5500000\t9\t3\t3\n1\tBBB\t1100000\t1700000\t0\t0\t3\n1\tBBB\t2000000\t2600000\t6\t0\t2\n"
+        "coin\tsym\tD\twend\tnk\tnw\tselmask\tfl_n\n0\tAAA\t1600000\t2200000\t2\t3\t0\t2\n0\tAAA\t2800000\t3400000\t5\t3\t1\t3\n0\tAAA\t4900000\t5500000\t9\t3\t3\t7\n1\tBBB\t1100000\t1700000\t0\t0\t3\t0\n1\tBBB\t2000000\t2600000\t6\t0\t2\t6\n"
     );
 }
