@@ -49,6 +49,15 @@ pub enum BreakoutCommand {
         #[arg(long, default_value_t = 4)]
         threads: usize,
     },
+    /// TK-1125: funding rows `<funding>/<SYM>.csv` (endpoint format) after the last row of `<store>/<SYM>.m42` appended to its funding block; the rows the store already holds must be equal.
+    BarsFund {
+        #[arg(long)]
+        funding: PathBuf,
+        #[arg(long)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
     /// TK-899: a window cache of references into the merged store for the grid `P42_T0` + 80 days, bars up to `--end` (exclusive day).
     BarsRef {
         #[arg(long)]
@@ -595,6 +604,23 @@ pub fn dispatch(cmd: BreakoutCommand) -> Result<()> {
             let sk: usize = st.iter().map(|s| s.skipped).sum();
             println!(
                 "bars-add: coins {}, zips {f}, days added {a}, already equal {s2}, skipped lines {sk}",
+                st.len()
+            );
+            Ok(())
+        }
+        BreakoutCommand::BarsFund {
+            funding,
+            store,
+            threads,
+        } => {
+            let st = super::bars42::add_funding(&funding, &store, threads)?;
+            let a: usize = st.iter().map(|s| s.appended).sum();
+            let s2: usize = st.iter().map(|s| s.same).sum();
+            let im: usize = st.iter().map(|s| s.inside_missing).sum();
+            let ns = st.iter().filter(|s| s.no_store).count();
+            let ch = st.iter().filter(|s| s.appended > 0).count();
+            println!(
+                "bars-fund: coins {}, files changed {ch}, rows appended {a}, already equal {s2}, missing inside the old block {im}, no .m42 {ns}",
                 st.len()
             );
             Ok(())

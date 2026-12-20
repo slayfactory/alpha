@@ -1,0 +1,8 @@
+2026-12-14 ticks coins 522 of 522, rows 44200884 | bars coins 522 of 522
+2026-12-15 ticks coins 520 of 522, rows 50273147 | bars coins 522 of 522
+2026-12-16 ticks coins 520 of 522, rows 45761806 | bars coins 522 of 522
+2026-12-17 ticks coins 519 of 522, rows 45776931 | bars coins 522 of 522
+2026-12-18 ticks coins 517 of 522, rows 41903708 | bars coins 522 of 522
+TOTAL coin-days: ticks 2598 of 2610, bars 2610 of 2610
+missing ticks (12): HEIUSDT 2026-12-15 404 on data.binance.vision; MOVRUSDT 2026-12-15 404 on data.binance.vision; HEIUSDT 2026-12-16 404 on data.binance.vision; MOVRUSDT 2026-12-16 404 on data.binance.vision; HEIUSDT 2026-12-17 404 on data.binance.vision; MOVRUSDT 2026-12-17 404 on data.binance.vision; PNUTUSDT 2026-12-17 404 on data.binance.vision; GUAUSDT 2026-12-18 404 on data.binance.vision; HEIUSDT 2026-12-18 404 on data.binance.vision; LYNUSDT 2026-12-18 404 on data.binance.vision; MOVRUSDT 2026-12-18 404 on data.binance.vision; PNUTUSDT 2026-12-18 404 on data.binance.vision
+missing bars (0): 

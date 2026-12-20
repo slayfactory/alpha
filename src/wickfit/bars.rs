@@ -34,12 +34,17 @@ fn u32_at(b: &[u8], p: usize) -> Result<u32> {
 impl Minutes {
     /// Buffers of `NPOS` NaN minutes, to be refilled by [`read_minutes_into`] for coin after coin (the sweep allocates them once per thread).
     pub fn new() -> Minutes {
+        Minutes::with_len(NPOS)
+    }
+
+    /// Buffers of `n` NaN minutes (a window of another length than the stored one: `(day1 - DAY0 + 2) * DM` for the last day `day1`, TK-1125 month C).
+    pub fn with_len(n: usize) -> Minutes {
         Minutes {
-            o: vec![f64::NAN; NPOS],
-            h: vec![f64::NAN; NPOS],
-            l: vec![f64::NAN; NPOS],
-            c: vec![f64::NAN; NPOS],
-            q: vec![f64::NAN; NPOS],
+            o: vec![f64::NAN; n],
+            h: vec![f64::NAN; n],
+            l: vec![f64::NAN; n],
+            c: vec![f64::NAN; n],
+            q: vec![f64::NAN; n],
         }
     }
 }
@@ -62,6 +67,11 @@ pub fn read_minutes(path: &Path) -> Result<Option<Minutes>> {
 
 /// [`read_minutes`] into existing buffers (every minute is reset to NaN first, then the days of the store are written): `false` when the coin has no minute file or no day in the window.
 pub fn read_minutes_into(path: &Path, m: &mut Minutes) -> Result<bool> {
+    read_minutes_into_span(path, m, DAY1)
+}
+
+/// [`read_minutes_into`] for the window `[DAY0 - 1, day1]` (the buffers hold `(day1 - DAY0 + 2) * DM` minutes; a day past them is dropped by the bounds check below).
+pub fn read_minutes_into_span(path: &Path, m: &mut Minutes, day1: i64) -> Result<bool> {
     if !path.exists() {
         return Ok(false);
     }
@@ -79,7 +89,7 @@ pub fn read_minutes_into(path: &Path, m: &mut Minutes) -> Result<bool> {
         let e = 12 + k * 12;
         let d = i64::from(u32_at(&b, e)? as i32);
         let (off, len) = (u32_at(&b, e + 4)? as usize, u32_at(&b, e + 8)? as usize);
-        if !(DAY0 - 1..=DAY1).contains(&d) {
+        if !(DAY0 - 1..=day1).contains(&d) {
             continue;
         }
         let z = b.get(off..off + len).context("m42 chunk out of file")?;
@@ -219,11 +229,16 @@ pub fn natr_window(m: &Minutes) -> Vec<f32> {
 
 /// `levers.coin_series` with `setups.LOOK = look`: the NATR (f32) at the `NH` hour boundaries and the trailing 24-h quote volume at them.
 pub fn hour_series_look(m: &Minutes, look: usize) -> (Vec<f32>, Vec<f64>) {
+    hour_series_span(m, look, NH)
+}
+
+/// [`hour_series_look`] over `nh` hour boundaries (month C: `(day1 - DAY0 + 1) * 24`).
+pub fn hour_series_span(m: &Minutes, look: usize, nh: usize) -> (Vec<f32>, Vec<f64>) {
     let full = natr_full_look(&m.h, &m.l, &m.c, look);
     let qcs = prefix_sums(&m.q);
-    let mut nat = Vec::with_capacity(NH);
-    let mut q24 = Vec::with_capacity(NH);
-    for k in 0..NH {
+    let mut nat = Vec::with_capacity(nh);
+    let mut q24 = Vec::with_capacity(nh);
+    for k in 0..nh {
         let hi = DM + k * 60;
         match (full.get(hi), qcs.get(hi), qcs.get(hi - DM)) {
             (Some(&f), Some(&q1), Some(&q0)) => {

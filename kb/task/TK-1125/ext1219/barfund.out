@@ -1,0 +1,12 @@
+bars-fund: coins 522, files changed 522, rows appended 107734, already equal 33735, missing inside the old block 0, no .m42 0
+bars-fund wall 36225 ms
+coins old 639, new 639, missing in new 0, only in new 0
+files changed 522; coin-days added 2610; old chunk diffs 0; funding diffs 0; days outside window 0
+funding: files with appended rows 522, rows appended 107734
+2026-12-14 coins 522 minutes 751680
+2026-12-15 coins 522 minutes 751680
+2026-12-16 coins 522 minutes 751680
+2026-12-17 coins 522 minutes 751680
+2026-12-18 coins 522 minutes 751680
+check wall 57173 ms
+rc=0
