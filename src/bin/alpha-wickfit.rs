@@ -8,6 +8,7 @@
 //! `alpha-wickfit ek --fills F.tsv --stored DIR --month A --month B --syms a,b [--controls N --seed S] --out DIR` — EK2 (chunked = continuous) and EK4 (the stored centre is the base's) of the Kalman centre on real coins of one part (`src/wickfit/regimeek.rs`).
 //! The code and its Python originals: `src/wickfit/mod.rs`.
 
+use alpha::wickfit::events::{run as events_run, Opts as EventsOpts};
 use alpha::wickfit::io::rewrite_natf;
 use alpha::wickfit::regime::{cells_tsv, grid, grid_fs, grid_v6, parse_cells};
 use alpha::wickfit::regime_run::instants_of_fills;
@@ -237,6 +238,34 @@ enum Cmd {
         threads: usize,
         #[arg(long, value_delimiter = ',')]
         only: Vec<String>,
+    },
+    /// TK-1125 month C inputs: the candidates (`bars`), the primary events with the tape (`tape`) and the burst rows (`bursts`) of `setups.py` / `coin_fit.py bursts`, `all` = the three; files in `--out` (`src/wickfit/events/mod.rs`)
+    Events {
+        #[arg(long, default_value = "all")]
+        stage: String,
+        #[arg(long)]
+        out: PathBuf,
+        /// first day of the window (the NATR look-back takes the day before)
+        #[arg(long, default_value = "2025-12-12")]
+        first: String,
+        /// last day of the window, inclusive; the day after is never read
+        #[arg(long, default_value = "2026-11-13")]
+        last: String,
+        #[arg(long)]
+        m42: Option<PathBuf>,
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// stage `tape` alone: the candidates file (default `<out>/candidates.tsv`)
+        #[arg(long)]
+        cand: Option<PathBuf>,
+        /// stage `bursts` alone: the events file (default `<out>/events.tsv`)
+        #[arg(long)]
+        events: Option<PathBuf>,
+        /// stages `tape` / `bursts` alone: the symbol list the coin index of the input refers to (default `<out>/syms.txt`)
+        #[arg(long)]
+        syms: Option<PathBuf>,
     },
 }
 
@@ -669,6 +698,34 @@ fn main() -> Result<()> {
                 threads,
                 f64_from_usize(looks.len()) / (t2),
             );
+        }
+        Cmd::Events {
+            stage,
+            out,
+            first,
+            last,
+            m42,
+            root,
+            threads,
+            cand,
+            events,
+            syms,
+        } => {
+            let o = EventsOpts {
+                stage,
+                out,
+                first,
+                last,
+                m42: m42.unwrap_or_else(|| PathBuf::from(M42_ROOT)),
+                root: root.unwrap_or_else(|| PathBuf::from(TICK_ROOT)),
+                threads,
+                cand,
+                events,
+                syms,
+            };
+            for line in events_run(&o)? {
+                println!("{line}");
+            }
         }
     }
     Ok(())

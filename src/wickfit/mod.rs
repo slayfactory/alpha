@@ -20,6 +20,7 @@
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments)]
 
 pub mod bars;
+pub mod events;
 pub mod io;
 pub mod levers;
 pub mod natr;
