@@ -1008,6 +1008,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                         },
                                     );
                                     m.pos = pos;
+                                    m.blk = jc.bi;
                                     cp.mk.push(m);
                                 }
                                 cp.lot_pos.truncate(lot0);

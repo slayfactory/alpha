@@ -1435,6 +1435,7 @@ fn marks_of_sums_the_coins_and_cuts_the_blocks() {
         g.mk.push(MarkRun {
             coin,
             pos: 0,
+            blk: 0,
             sd: 1.0,
             s_in,
             s_out: s_in + i64::try_from(u.len()).unwrap(),

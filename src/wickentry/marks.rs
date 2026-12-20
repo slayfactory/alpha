@@ -253,6 +253,8 @@ pub struct MarkRun {
     pub coin: u16,
     /// the position of the coin this lot belongs to (the engine's `account`: the lots of one coin and one side from the first entry until all are closed), numbered from 1 per coin; 0 = not set
     pub pos: u32,
+    /// the calendar block (index into the run's blocks) of the coin job that entered the lot: `pos` restarts at 1 in every job, so a position is `(coin, blk, pos)`, never `(coin, pos)` (TK-1125 F1); 0 = not set
+    pub blk: usize,
     /// the side, +1 long / -1 short
     pub sd: f64,
     pub s_in: i64,
@@ -281,6 +283,7 @@ impl MarkRun {
         MarkRun {
             coin,
             pos: 0,
+            blk: 0,
             sd: f.sd,
             s_in: f.s_in,
             s_out: f.s_out,
