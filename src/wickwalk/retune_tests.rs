@@ -992,7 +992,9 @@ fn the_default_joint_group_is_read_as_the_edge_stage() {
         cells_text(&["0\tjoin:s2:1\tr2:75:2.5;np=1\tr2:75\t-1\t-1\t\t6\t75\t0\t0.035\t1\tr2"]),
     )
     .unwrap();
-    let e = read_cells(&dir.join("bad.tsv"), &[], "").unwrap_err().to_string();
+    let e = read_cells(&dir.join("bad.tsv"), &[], "")
+        .unwrap_err()
+        .to_string();
     assert!(e.contains("joint:<centre>"), "{e}");
     fs::remove_dir_all(&dir).ok();
 }

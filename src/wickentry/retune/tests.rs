@@ -1219,36 +1219,57 @@ fn a_window_without_a_floor_is_skipped_only_by_the_cells_that_read_it_and_counte
     assert_eq!(floor_job(&[r3, r2n], 3.0), (0, 1, 0, 0, 0));
 }
 
-/// `--marks`: the portfolio series of one (cell, phase) is the sum over coins; positions count only inside the span; the marks are freed.
+/// `--marks`: the series of one (cell, phase) is the sum over coins, cut into the blocks with the equity restarted at 0 in each; positions count by the block of their close; the coins open at the worst instant are named; the marks are freed.
 #[test]
-fn marks_of_sums_the_coins_and_counts_the_positions_of_the_span() {
+fn marks_of_sums_the_coins_and_cuts_the_blocks() {
     use super::driver::{marks_of, CpData};
     use crate::wickentry::marks::MarkRun;
+    let blocks = parse_blocks("a:2026-10-01:2026-10-01,b:2026-10-02:2026-10-02").unwrap();
+    let ms0 = blocks.first().map_or(0, |b| b.t_lo());
     let mut g = CpData::default();
-    for (coin, s_in, u, net) in [
-        (1u16, 0i64, vec![-10.0, -20.0, -30.0], -5.0),
-        (2, 1, vec![-5.0, -5.0], 20.0),
+    // block a = the first 86 400 seconds, block b the next 86 400: coin 1 is open at seconds 0 .. 3, coin 2 at 1 .. 3 (block a), coin 1 again at the first seconds of b
+    for (coin, s_in, u, w, net) in [
+        (
+            1u16,
+            0i64,
+            vec![-10.0, -20.0, -30.0],
+            vec![-12.0, -25.0, -40.0],
+            -5.0,
+        ),
+        (2, 1, vec![-5.0, -5.0], vec![-6.0, -8.0], 20.0),
+        (1, 86_400, vec![-4.0, -4.0], vec![-5.0, -5.0], 7.0),
     ] {
         g.mk.push(MarkRun {
             coin,
             s_in,
-            s_out: 3,
+            s_out: s_in + i64::try_from(u.len()).unwrap(),
             u,
+            w,
             net_usd: net,
         });
     }
-    // positions: two inside [1000 ms, 6000 ms), one before, one after
-    for (t_close, usd) in [(500, -99.0), (2_000, -7.5), (3_000, 12.0), (6_000, -50.0)] {
+    for (t_close, usd) in [
+        (ms0 + 2_000, -7.5),
+        (ms0 + 3_000, 12.0),
+        (ms0 + 86_400_000 + 1_000, -3.0),
+    ] {
         g.pos.push(PosRec {
             t_close,
             usd,
             coin: 1,
         });
     }
-    let r = marks_of(&mut g, 6, 1_000, 6_000);
-    assert_eq!(r.n_pos, 2);
-    assert_eq!(r.worst_pos_usd, -7.5);
-    assert!((r.out.dd_mtm - 35.0).abs() < 1e-12);
-    assert!((r.out.final_real - 15.0).abs() < 1e-12);
+    let r = marks_of(&mut g, 2 * 86_400, ms0, &blocks, 1_000.0);
+    assert_eq!(r.len(), 2);
+    assert_eq!((r[0].n_pos, r[1].n_pos), (2, 1));
+    assert_eq!((r[0].worst_pos_usd, r[1].worst_pos_usd), (-7.5, -3.0));
+    // block a: close marks -10, -25, -35 -> fall 35, worst print -48 -> fall 48; the worst instant is second 2 with coin 1 and coin 2 open, one lot each
+    assert!((r[0].out.close.dd_mtm - 35.0).abs() < 1e-12);
+    assert!((r[0].out.worst.dd_mtm - 48.0).abs() < 1e-12);
+    assert_eq!(r[0].coins_umin, vec![(1, 1), (2, 1)]);
+    // block b restarts at 0: its only lot marks -4, -4 (worst -5, -5): fall 4 / 5, realised +7 at its exit
+    assert!((r[1].out.close.dd_mtm - 4.0).abs() < 1e-12);
+    assert!((r[1].out.worst.dd_mtm - 5.0).abs() < 1e-12);
+    assert!((r[1].out.close.final_real - 7.0).abs() < 1e-12);
     assert!(g.mk.is_empty());
 }

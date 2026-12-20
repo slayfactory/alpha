@@ -102,6 +102,9 @@ enum RetuneCmd {
         /// also write `marks.tsv`: the drawdown of every (cell, phase) with every lot marked at each 1-s close, one continuous series over all blocks (the book's `dd` is realised and resets at a block)
         #[arg(long)]
         marks: bool,
+        /// the tape kept after a window's end, seconds (default 600): a lot still open at its end is closed by the end of the tape (the D6 measurement)
+        #[arg(long)]
+        timeout_s: Option<u32>,
     },
 }
 
@@ -237,6 +240,7 @@ fn main() -> Result<()> {
                 only,
                 pilot,
                 marks,
+                timeout_s,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -250,6 +254,7 @@ fn main() -> Result<()> {
                 only,
                 pilot,
                 marks,
+                timeout_s,
             }),
         },
         Cmd::Run {
