@@ -1,0 +1,43 @@
+WALL ctx natr24 2026-10 rc=0 4.6 s
+natr24 2026-10: 141 files; windows.tsv equal to run G's open context: yes
+WALL ctx natr24 2026-11 rc=0 3.1 s
+natr24 2026-11: 123 files; windows.tsv equal to run G's open context: yes
+WALL ctx natr24 2026-12 rc=0 3.1 s
+natr24 2026-12: 114 files; windows.tsv equal to run G's open context: yes
+class contexts linked: 9 classes
+WALL label i rc=0 88.3 s
+WALL label ii rc=0 97.2 s
+WALL label iii rc=0 17.6 s
+WALL label iii-nk2 rc=0 4.6 s
+WALL label iii-nk3 rc=0 5.1 s
+WALL ctx natr + natr24 2026-10 rc=0 6.1 s
+natr 2026-10: 141 files; natr24: 141 files; windows.tsv equal to run G's open context: yes
+WALL ctx natr + natr24 2026-11 rc=0 4.9 s
+natr 2026-11: 123 files; natr24: 123 files; windows.tsv equal to run G's open context: yes
+WALL ctx natr + natr24 2026-12 rc=0 4.5 s
+natr 2026-12: 114 files; natr24: 114 files; windows.tsv equal to run G's open context: yes
+class contexts linked: 9 classes
+WALL label i rc=0 59.8 s
+WALL label ii rc=0 57.5 s
+WALL label iii rc=0 14.2 s
+WALL label iii-nk2 rc=0 4.8 s
+WALL label iii-nk3 rc=0 5.4 s
+WALL label iii-nk4 rc=0 7.1 s
+WALL label iii-nk5 rc=0 10.6 s
+WALL label iv rc=0 11.1 s
+WALL label open rc=0 104.5 s
+WALL natr form cells i rc=0 134.7 s
+WALL natr form cells ii rc=0 133.1 s
+WALL natr form cells iii rc=0 45.8 s
+WALL natr form cells iv rc=0 30.3 s
+WALL natr form cells open rc=0 299.2 s
+WALL natr scan i rc=0 8.0 s
+WALL natr scan ii rc=0 2.2 s
+WALL natr scan iii rc=0 1.5 s
+WALL natr scan iv rc=0 0.8 s
+WALL natr scan open rc=0 11.3 s
+WALL profiles i rc=0 139.8 s
+WALL profiles ii rc=0 145.5 s
+WALL profiles iii rc=0 47.9 s
+WALL profiles iv rc=0 31.8 s
+WALL profiles open rc=0 318.0 s

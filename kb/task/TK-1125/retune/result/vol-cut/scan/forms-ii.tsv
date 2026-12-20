@@ -1,0 +1,133 @@
+centre	class	form	kind	z_ph0	z_ph1	z_ph2	z_ph3	z_med	zp_med	beat_z_of	beat_zp_of	a	b	c	d	e	f	label_loss	a2	b2	c2	d2	e2	f2	label_dd	nbr_min_z	below_ruler_resolution
+hbest	ii	>0.18	Gt	-0.00	-0.00	-0.00	-0.00	-0.00	0.0000	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-38.96	
+hbest	ii	>0.25	Gt	-0.00	-65.19	-64.91	-13.02	-38.96	-0.0591	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-78.19	
+hbest	ii	>0.35	Gt	-40.18	-96.01	-125.27	-60.36	-78.19	-0.1523	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-104.22	
+hbest	ii	>0.5	Gt	-42.44	-148.09	-114.06	-94.39	-104.22	-0.2063	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-529.68	
+hbest	ii	>0.71	Gt	-573.48	-1027.26	-485.88	-390.95	-529.68	-0.6756	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1211.80	
+hbest	ii	>1	Gt	-1228.46	-1398.83	-1195.14	-729.21	-1211.80	-1.4380	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1457.03	
+hbest	ii	>1.5	Gt	-1557.47	-1752.92	-1356.59	-1028.01	-1457.03	-2.4515	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1336.32	
+hbest	ii	>2	Gt	-1356.94	-1634.20	-1315.70	-1133.78	-1336.32	-2.4809	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1457.03	
+hbest	ii	<0.18	Lt	-767.54	-1152.04	-1205.72	-1256.29	-1178.88	-2.4552	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1146.29	
+hbest	ii	<0.25	Lt	-767.54	-1086.85	-1205.72	-1256.29	-1146.29	-2.3791	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1178.88	
+hbest	ii	<0.35	Lt	-727.36	-1056.03	-1190.05	-1223.76	-1123.04	-2.3147	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1146.29	
+hbest	ii	<0.5	Lt	-796.62	-1003.95	-1183.41	-1161.90	-1082.92	-2.2419	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	<0.71	Lt	-921.49	-124.78	-1376.78	-1388.70	-1149.13	-2.3970	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1082.92	
+hbest	ii	<1	Lt	-608.71	246.79	-986.28	-950.51	-779.61	-1.5780	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	<1.5	Lt	-22.82	315.68	-340.40	-228.27	-125.55	0.1674	0	993	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-779.61	
+hbest	ii	<2	Lt	-125.47	95.87	-248.21	-122.50	-123.99	-0.2941	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-125.55	
+hbest	ii	0.18-0.25	Band	-767.54	-1086.85	-1205.72	-1256.29	-1146.29	-2.3791	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1123.04	
+hbest	ii	0.18-0.35	Band	-727.36	-1056.03	-1190.05	-1223.76	-1123.04	-2.3147	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1155.63	
+hbest	ii	0.18-0.5	Band	-796.62	-1003.95	-1183.41	-1161.90	-1082.92	-2.2419	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	0.18-0.71	Band	-921.49	-124.78	-1376.78	-1388.70	-1149.13	-2.3970	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	0.18-1	Band	-608.71	246.79	-986.28	-950.51	-779.61	-1.5780	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	0.18-1.5	Band	-22.82	315.68	-340.40	-228.27	-125.55	0.1674	0	993	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-779.61	
+hbest	ii	0.18-2	Band	-125.47	95.87	-248.21	-122.50	-123.99	-0.2941	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-125.55	
+hbest	ii	0.25-0.35	Band	-727.36	-1121.22	-1190.05	-1223.76	-1155.63	-2.3907	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1123.04	
+hbest	ii	0.25-0.5	Band	-796.62	-1069.13	-1183.41	-1161.90	-1115.52	-2.3179	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1155.63	
+hbest	ii	0.25-0.71	Band	-921.49	-189.96	-1376.78	-1388.70	-1149.13	-2.3970	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1165.98	
+hbest	ii	0.25-1	Band	-608.71	181.60	-986.28	-950.51	-779.61	-1.5780	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	0.25-1.5	Band	-22.82	315.68	-340.40	-228.27	-125.55	0.1674	0	993	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-779.61	
+hbest	ii	0.25-2	Band	-125.47	95.87	-263.04	-122.50	-123.99	-0.2941	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-149.27	
+hbest	ii	0.35-0.5	Band	-836.80	-1099.96	-1199.09	-1194.43	-1147.19	-2.3824	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1165.98	
+hbest	ii	0.35-0.71	Band	-939.52	-220.79	-1392.45	-1421.23	-1165.98	-2.4199	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1149.13	
+hbest	ii	0.35-1	Band	-626.74	150.78	-1001.96	-983.04	-804.89	-1.6196	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1165.98	
+hbest	ii	0.35-1.5	Band	-40.85	299.17	-356.08	-260.80	-150.82	0.1313	0	992	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-804.89	
+hbest	ii	0.35-2	Band	-143.50	79.36	-323.40	-155.03	-149.27	-0.3581	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-157.11	
+hbest	ii	0.5-0.71	Band	-893.34	-272.87	-1399.08	-1483.09	-1146.21	-2.4347	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1165.98	
+hbest	ii	0.5-1	Band	-580.56	98.69	-1008.59	-1044.90	-794.57	-1.5151	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1146.21	
+hbest	ii	0.5-1.5	Band	5.33	274.75	-362.71	-322.66	-158.66	0.2165	0	996	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-794.57	
+hbest	ii	0.5-2	Band	-97.32	54.94	-282.28	-216.89	-157.11	-0.3096	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-448.59	
+hbest	ii	0.71-1	Band	-346.33	-780.48	-815.23	-818.09	-797.85	-1.2856	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-794.57	
+hbest	ii	0.71-1.5	Band	-38.24	-426.39	-279.60	-95.86	-187.73	0.0277	0	985	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-797.85	
+hbest	ii	0.71-2	Band	-352.07	-545.10	-684.01	9.91	-448.59	-0.6606	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-863.25	
+hbest	ii	1-1.5	Band	-496.01	-797.95	-817.47	-534.05	-666.00	-0.9211	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-863.25	
+hbest	ii	1-2	Band	-809.84	-916.67	-1221.88	-428.28	-863.25	-1.5855	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1210.64	
+hbest	ii	1.5-2	Band	-1081.37	-1270.76	-1554.73	-1150.52	-1210.64	-2.6445	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-863.25	
+hr7	ii	>0.18	Gt	-0.00	-0.00	-0.00	-0.00	-0.00	0.0000	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-32.57	
+hr7	ii	>0.25	Gt	-0.00	-51.20	-51.01	-14.13	-32.57	-0.1375	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-70.78	
+hr7	ii	>0.35	Gt	-41.29	-83.22	-106.95	-58.33	-70.78	-0.2972	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-203.42	
+hr7	ii	>0.5	Gt	-105.07	-273.25	-258.82	-148.02	-203.42	-0.8289	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-592.37	
+hr7	ii	>0.71	Gt	-462.86	-1176.22	-721.88	-301.27	-592.37	-2.4026	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1121.77	
+hr7	ii	>1	Gt	-1001.59	-1491.75	-1241.96	-740.97	-1121.77	-4.7726	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1517.70	
+hr7	ii	>1.5	Gt	-1412.22	-1965.16	-1448.85	-1586.55	-1517.70	-6.5046	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1803.23	
+hr7	ii	>2	Gt	-1588.29	-2481.09	-2018.17	-1458.11	-1803.23	-8.8124	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1517.70	
+hr7	ii	<0.18	Lt	-1733.29	-2368.25	-2386.06	-1550.69	-2050.77	-9.0114	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-2025.17	
+hr7	ii	<0.25	Lt	-1733.29	-2317.06	-2335.05	-1536.56	-2025.17	-8.9032	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-2050.77	
+hr7	ii	<0.35	Lt	-1692.00	-2285.03	-2279.11	-1492.37	-1985.55	-8.7156	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-2025.17	
+hr7	ii	<0.5	Lt	-1630.51	-2095.00	-2127.24	-1511.60	-1862.76	-8.1355	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1985.55	
+hr7	ii	<0.71	Lt	-1270.44	-1192.03	-1664.18	-1269.49	-1269.97	-5.5946	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1862.76	
+hr7	ii	<1	Lt	-875.56	-876.50	-1144.10	-809.72	-876.03	-4.2119	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1269.97	
+hr7	ii	<1.5	Lt	-565.93	-403.09	-937.98	-597.95	-581.94	-3.1731	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-876.03	
+hr7	ii	<2	Lt	-145.00	112.83	-367.89	-92.58	-118.79	-0.5282	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-581.94	
+hr7	ii	0.18-0.25	Band	-1733.29	-2317.06	-2335.05	-1536.56	-2025.17	-8.9032	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1985.55	
+hr7	ii	0.18-0.35	Band	-1692.00	-2285.03	-2279.11	-1492.37	-1985.55	-8.7156	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-2025.17	
+hr7	ii	0.18-0.5	Band	-1630.51	-2095.00	-2127.24	-1511.60	-1862.76	-8.1355	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1985.55	
+hr7	ii	0.18-0.71	Band	-1270.44	-1192.03	-1664.18	-1269.49	-1269.97	-5.5946	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1862.76	
+hr7	ii	0.18-1	Band	-875.56	-876.50	-1144.10	-809.72	-876.03	-4.2119	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1269.97	
+hr7	ii	0.18-1.5	Band	-565.93	-403.09	-937.98	-597.95	-581.94	-3.1731	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-876.03	
+hr7	ii	0.18-2	Band	-145.00	112.83	-367.89	-92.58	-118.79	-0.5282	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-581.94	
+hr7	ii	0.25-0.35	Band	-1692.00	-2336.23	-2330.12	-1506.50	-2011.06	-8.8237	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1985.55	
+hr7	ii	0.25-0.5	Band	-1630.51	-2146.20	-2178.26	-1525.73	-1888.36	-8.2436	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-2011.06	
+hr7	ii	0.25-0.71	Band	-1270.44	-1243.23	-1715.19	-1269.49	-1269.97	-5.6485	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1888.36	
+hr7	ii	0.25-1	Band	-875.56	-927.70	-1195.12	-823.86	-901.63	-4.2362	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1269.97	
+hr7	ii	0.25-1.5	Band	-565.93	-454.29	-989.00	-612.08	-589.01	-3.1983	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-901.63	
+hr7	ii	0.25-2	Band	-145.00	61.63	-418.90	-106.72	-125.86	-0.5576	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-589.01	
+hr7	ii	0.35-0.5	Band	-1671.80	-2178.22	-2234.20	-1569.93	-1925.01	-8.4313	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1888.36	
+hr7	ii	0.35-0.71	Band	-1311.73	-1275.26	-1771.13	-1307.75	-1309.74	-5.9048	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1925.01	
+hr7	ii	0.35-1	Band	-916.86	-959.73	-1251.06	-868.05	-938.29	-4.3964	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1309.74	
+hr7	ii	0.35-1.5	Band	-607.22	-486.31	-1044.94	-656.28	-631.75	-3.3609	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-938.29	
+hr7	ii	0.35-2	Band	-186.29	29.61	-474.84	-150.91	-168.60	-0.7451	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-631.75	
+hr7	ii	0.5-0.71	Band	-1373.22	-1465.29	-1922.99	-1417.51	-1441.40	-6.3393	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1309.74	
+hr7	ii	0.5-1	Band	-978.34	-1149.76	-1402.92	-953.45	-1064.05	-4.8973	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1602.20	
+hr7	ii	0.5-1.5	Band	-668.71	-676.34	-1196.80	-637.05	-672.53	-3.2901	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1304.05	
+hr7	ii	0.5-2	Band	-247.78	-160.42	-626.71	-219.99	-233.88	-0.9248	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-835.62	
+hr7	ii	0.71-1	Band	-1338.42	-2052.72	-1865.99	-1110.99	-1602.20	-7.1971	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1304.05	
+hr7	ii	0.71-1.5	Band	-1028.79	-1579.31	-1659.87	-899.22	-1304.05	-5.2972	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1659.25	
+hr7	ii	0.71-2	Band	-607.86	-1063.39	-1089.77	-393.85	-835.62	-2.9840	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1304.05	
+hr7	ii	1-1.5	Band	-1423.66	-1894.84	-2179.94	-1338.92	-1659.25	-7.1115	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1304.05	
+hr7	ii	1-2	Band	-1002.73	-1378.92	-1609.85	-833.55	-1190.82	-4.9472	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1737.24	
+hr7	ii	1.5-2	Band	-1312.36	-1852.33	-1815.96	-1658.52	-1737.24	-6.6982	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	-1190.82	
+ctrl1	ii	>0.18	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>0.25	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>0.35	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>0.5	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>0.71	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>1	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>1.5	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	>2	Gt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<0.18	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<0.25	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<0.35	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<0.5	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<0.71	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<1	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<1.5	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	<2	Lt					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-0.25	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-0.35	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-0.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-0.71	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-1	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-1.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.18-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.25-0.35	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.25-0.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.25-0.71	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.25-1	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.25-1.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.25-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.35-0.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.35-0.71	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.35-1	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.35-1.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.35-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.5-0.71	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.5-1	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.5-1.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.5-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.71-1	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.71-1.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	0.71-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	1-1.5	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	1-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
+ctrl1	ii	1.5-2	Band					NaN	NaN	0	0	-	-	-	-	-	-	no label word on this window set	-	-	-	-	-	-	no label word on this window set	inf	
