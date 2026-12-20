@@ -105,6 +105,7 @@ const D_VISITS: &[&str] = &[
     "d_rs_thru",
     "d_rs_touch",
     "d_rs_far",
+    "d_rs_none",
     "d_att",
 ];
 
@@ -141,17 +142,21 @@ const DROP_LINES: &[DropLine] = &[
         &["d_st6"],
         Some(("calls", &["d_calls"], &[])),
     ),
-    ("seconds armed by the selector", &["d_sel_s"], None),
+    (
+        "seconds armed by the selector (every second of the grid, a print or not)",
+        &["d_sel_s"],
+        None,
+    ),
     (
         "· refused by the 1-s range gate (F3)",
         &["d_rg_s"],
-        Some(("selector seconds", &["d_sel_s"], &[])),
+        Some(("all selector seconds", &["d_sel_s"], &[])),
     ),
     (
         "· refused by the R2 approach-share mask (F4)",
         &["d_sh_s"],
         Some((
-            "selector seconds less the range gate's",
+            "all selector seconds less the range gate's",
             &["d_sel_s"],
             &["d_rg_s"],
         )),
@@ -159,7 +164,31 @@ const DROP_LINES: &[DropLine] = &[
     (
         "· left armed",
         &["d_arm_s"],
-        Some(("selector seconds", &["d_sel_s"], &[])),
+        Some(("all selector seconds", &["d_sel_s"], &[])),
+    ),
+    (
+        "selector seconds that hold a print (the seconds where an entry could happen)",
+        &["d_sel_pr"],
+        Some(("all selector seconds", &["d_sel_s"], &[])),
+    ),
+    (
+        "· refused by the 1-s range gate (F3)",
+        &["d_rg_pr"],
+        Some(("selector seconds that hold a print", &["d_sel_pr"], &[])),
+    ),
+    (
+        "· refused by the R2 approach-share mask (F4)",
+        &["d_sh_pr"],
+        Some((
+            "selector seconds that hold a print, less the range gate's",
+            &["d_sel_pr"],
+            &["d_rg_pr"],
+        )),
+    ),
+    (
+        "· left armed",
+        &["d_arm_pr"],
+        Some(("selector seconds that hold a print", &["d_sel_pr"], &[])),
     ),
     (
         "rung-seconds with a print (the lines below)",
@@ -194,6 +223,11 @@ const DROP_LINES: &[DropLine] = &[
     (
         "· no print reaches the level",
         &["d_rs_far"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· passed every gate, no print through the level (a restarted rung)",
+        &["d_rs_none"],
         Some(("rung-seconds", D_VISITS, &[])),
     ),
     (
@@ -261,7 +295,7 @@ pub fn drops_md(rows: &[BlockRow], tune_keys: &[String], phase: &str) -> String 
         return String::new();
     }
     if mine.iter().any(|r| r.drops.is_none()) {
-        return "Refusal counters: not in this book (schema < 3, no `d_*` columns).\n\n"
+        return "Refusal counters: not in this book (schema < 3, or it lacks some of the `d_*` columns this reducer reads: a book of the first 26-column counter set).\n\n"
             .to_string();
     }
     let per: Vec<Vec<f64>> = mine

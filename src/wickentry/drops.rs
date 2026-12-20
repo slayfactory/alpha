@@ -90,10 +90,33 @@ drops! {
     dead_s,
     /// filled rungs not re-armed: re-entry off, or the exit was not at the centre (H5)
     spent,
+    // ---- appended after the first v3 books (the first 26 columns keep their places): the seconds that HOLD a print, and the rung visits that find no entry
+    /// of the `sel_s` seconds, those that hold at least one print: the only seconds in which an entry could have happened (a second with no print is armed or refused without any consequence for a fill)
+    sel_pr,
+    /// of the `rg_s` seconds refused by the range gate (F3), those that hold a print
+    rg_pr,
+    /// of the `sh_s` seconds refused by the R2 approach-share mask (F4), those that hold a print
+    sh_pr,
+    /// of the `arm_s` seconds left armed, those that hold a print
+    arm_pr,
+    /// rung visits that pass every gate and find no print through the level: a rung restarted inside a second by an exit in that second, or a scan started inside it, whose through print was already consumed
+    rs_none,
 }
 
 /// The number of `true` in a mask, as a counter.
 #[inline]
 pub fn count_true(x: &[bool]) -> u64 {
     u64::try_from(x.iter().filter(|&&b| b).count()).unwrap_or(u64::MAX)
+}
+
+/// The number of `true` in a mask at the seconds that hold at least one print: `smin` is `grid::second_arrays`' lowest price per second, `+inf` for a second with no print.
+#[inline]
+pub fn count_true_with_print(mask: &[bool], smin: &[f64]) -> u64 {
+    u64::try_from(
+        mask.iter()
+            .zip(smin)
+            .filter(|&(&m, lo)| m && lo.is_finite())
+            .count(),
+    )
+    .unwrap_or(u64::MAX)
 }

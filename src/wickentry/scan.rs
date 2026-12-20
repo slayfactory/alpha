@@ -15,6 +15,7 @@ pub trait RungCnt {
     fn thru(&mut self);
     fn touch(&mut self);
     fn far(&mut self);
+    fn none(&mut self);
 }
 
 impl RungCnt for () {
@@ -30,6 +31,8 @@ impl RungCnt for () {
     fn touch(&mut self) {}
     #[inline]
     fn far(&mut self) {}
+    #[inline]
+    fn none(&mut self) {}
 }
 
 impl RungCnt for Drops {
@@ -56,6 +59,10 @@ impl RungCnt for Drops {
     #[inline]
     fn far(&mut self) {
         self.rs_far += 1;
+    }
+    #[inline]
+    fn none(&mut self) {
+        self.rs_none += 1;
     }
 }
 
@@ -169,7 +176,7 @@ impl Scan<'_> {
         self.next_entry_cnt(i, i1, sdi, sd, d, &mut ())
     }
 
-    /// `next_entry` that counts the rung-seconds it refuses in `c` (`rs_unit`, `rs_floor`, `rs_depth`, `rs_thru`, `rs_touch`, `rs_far`; `drops.rs`): one integer add on each branch that already skips the second, the
+    /// `next_entry` that counts the rung-seconds it refuses in `c` (`rs_unit`, `rs_floor`, `rs_depth`, `rs_thru`, `rs_touch`, `rs_far`) and the visits that pass every gate and find no print through the level (`rs_none`; `drops.rs`): one integer add on each branch that already skips the second, the
     /// decisions are those of `next_entry` and nothing else is read. A second is counted once per scan (the print loop re-reads a second only after it passed every gate, where nothing is counted).
     pub fn next_entry_cnt<C: RungCnt>(
         &self,
@@ -185,6 +192,8 @@ impl Scan<'_> {
         let tick = self.tick;
         let lunit = *self.lunit.get(sdi)?;
         let lbase = *self.lbase.get(sdi)?;
+        // the second that passed every gate and whose prints are being read (`usize::MAX`: none); it is closed, and counted as a visit without an entry, when the scan moves to another second or ends
+        let mut open = usize::MAX;
         while i < i1 {
             let s = sec_of(*self.t.get(i)?, self.lat, self.w0);
             if s < 0 || s >= n_s {
@@ -192,6 +201,10 @@ impl Scan<'_> {
                 continue;
             }
             let s = usize::try_from(s).ok()?;
+            if open != usize::MAX && open != s {
+                c.none();
+                open = usize::MAX;
+            }
             let nxt = *self.send.get(s)?;
             if !*self.act.get(s)? {
                 // the prints of the unarmed seconds up to the next armed second are skipped by the Python print by print, second by second: the first print of that second is the same one
@@ -256,6 +269,7 @@ impl Scan<'_> {
                     continue;
                 }
             }
+            open = s;
             let diff = sd * (l - *self.p.get(i)?);
             if diff > half {
                 let tgt = tick_round(l + 1.0 * (cc - l), sd, tick);
@@ -269,6 +283,9 @@ impl Scan<'_> {
                 });
             }
             i += 1;
+        }
+        if open != usize::MAX {
+            c.none();
         }
         None
     }

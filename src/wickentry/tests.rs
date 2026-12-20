@@ -1603,6 +1603,8 @@ fn brute_rung_counts(
         if let Some(j) = (from..sc.send[s].min(i1)).find(|&j| sd * (l - sc.p[j]) > half) {
             return (Some(j), c);
         }
+        // the second passed every gate but the print through the level is before the start (a restarted rung) or beyond `i1`: a visit with no entry
+        c.rs_none += 1;
     }
     (None, c)
 }
@@ -1668,6 +1670,23 @@ fn the_rung_second_counters_equal_a_second_by_second_count() {
     ] {
         assert!(v > 100, "the test does not reach the branch {name}: {v}");
     }
+    // visits that pass every gate and find no print through the level exist (starts inside a second, `i1` inside a second) and are counted
+    assert!(tot.rs_none > 20, "rs_none: {}", tot.rs_none);
+}
+
+#[test]
+fn the_print_holding_second_count_skips_the_seconds_without_a_print() {
+    use super::drops::count_true_with_print;
+    // `smin` is +inf on a second with no print
+    let smin = [1.0, f64::INFINITY, 2.0, f64::INFINITY, 3.0];
+    assert_eq!(
+        count_true_with_print(&[true, true, false, true, true], &smin),
+        2
+    );
+    assert_eq!(count_true_with_print(&[true; 5], &smin), 3);
+    assert_eq!(count_true_with_print(&[false; 5], &smin), 0);
+    // a shorter array bounds the count
+    assert_eq!(count_true_with_print(&[true; 9], &smin), 3);
 }
 
 #[test]

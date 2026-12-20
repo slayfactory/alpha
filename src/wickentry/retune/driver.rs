@@ -13,7 +13,7 @@ use super::book::{
     Block, BlockIn, LotAgg, PosRec, COIN3_HEAD, DAY_MS, LOT_USD,
 };
 use crate::wickentry::cell::Floor;
-use crate::wickentry::drops::{count_true, Drops};
+use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{gen_counted, net_one_position, Fill, Ledger, Params, WalkMemo};
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
@@ -360,6 +360,14 @@ pub(super) fn run_cell(
     let (n_sel, n_act) = (count_true(sel), count_true(&act));
     dr.sel_s += n_sel;
     dr.rg_s += n_sel - n_act.min(n_sel);
+    // the same seconds, restricted to those that hold a print (the only seconds in which an entry could have happened)
+    let smin = pb.s4.smin.as_slice();
+    let (n_sel_pr, n_act_pr) = (
+        count_true_with_print(sel, smin),
+        count_true_with_print(&act, smin),
+    );
+    dr.sel_pr += n_sel_pr;
+    dr.rg_pr += n_sel_pr - n_act_pr.min(n_sel_pr);
     if n_act == 0 {
         if n_sel == 0 {
             dr.st5_sel += 1;
@@ -396,6 +404,9 @@ pub(super) fn run_cell(
     let n_arm = count_true(&act_c);
     dr.sh_s += n_act - n_arm.min(n_act);
     dr.arm_s += n_arm;
+    let n_arm_pr = count_true_with_print(&act_c, smin);
+    dr.sh_pr += n_act_pr - n_arm_pr.min(n_act_pr);
+    dr.arm_pr += n_arm_pr;
     if n_arm == 0 {
         dr.st5_sh += 1;
         return 5;

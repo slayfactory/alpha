@@ -309,7 +309,8 @@ pub fn gen(
     gen_with(sc, i0, i1, prm, led, out, None)
 }
 
-/// `gen` with the base exits read from `memo` when it is given (the output is the same as without it).
+/// `gen` with the base exits read from `memo` when it is given (the output is the same as without it). The refusal counters of this entry point and of `gen_traced` go to a throwaway `Drops` on the stack (plain adds, no
+/// allocation): their callers (`run`, `gridrun`, `msgs`) read only the fills, and `gen_core` is one body for the three. Only `gen_counted`, called by the retune driver, hands the counters on.
 pub fn gen_with(
     sc: &Scan,
     i0: usize,
@@ -336,7 +337,8 @@ pub fn gen_counted(
     gen_core(sc, i0, i1, prm, led, out, memo, None, cnt)
 }
 
-/// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions).
+/// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions). Its counters go to a throwaway `Drops`
+/// (see `gen_with`).
 pub fn gen_traced(
     sc: &Scan,
     i0: usize,

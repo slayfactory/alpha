@@ -52,10 +52,14 @@ Refusal counters, phase `250` (the windows of each block's own context; a share 
 | · no armed second: the 1-s range gate leaves none (F3) — of calls | 5 (0.3 %) | 3 (0.2 %) | 4 (0.4 %) | 12 (0.3 %) |
 | · no armed second: the R2 share mask leaves none (F4) — of calls | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · arrays disagree (status 6, R4; expected 0) — of calls | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
-| seconds armed by the selector | 9389637 | 10164480 | 6181390 | 25735507 |
-| · refused by the 1-s range gate (F3) — of selector seconds | 9041136 (96.3 %) | 9794173 (96.4 %) | 5991655 (96.9 %) | 24826964 (96.5 %) |
-| · refused by the R2 approach-share mask (F4) — of selector seconds less the range gate's | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
-| · left armed — of selector seconds | 348501 (3.7 %) | 370307 (3.6 %) | 189735 (3.1 %) | 908543 (3.5 %) |
+| seconds armed by the selector (every second of the grid, a print or not) | 9389637 | 10164480 | 6181390 | 25735507 |
+| · refused by the 1-s range gate (F3) — of all selector seconds | 9041136 (96.3 %) | 9794173 (96.4 %) | 5991655 (96.9 %) | 24826964 (96.5 %) |
+| · refused by the R2 approach-share mask (F4) — of all selector seconds less the range gate's | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
+| · left armed — of all selector seconds | 348501 (3.7 %) | 370307 (3.6 %) | 189735 (3.1 %) | 908543 (3.5 %) |
+| selector seconds that hold a print (the seconds where an entry could happen) — of all selector seconds | 7004503 (74.6 %) | 7619890 (75.0 %) | 4536059 (73.4 %) | 19160452 (74.5 %) |
+| · refused by the 1-s range gate (F3) — of selector seconds that hold a print | 6686986 (95.5 %) | 7284548 (95.6 %) | 4365334 (96.2 %) | 18336868 (95.7 %) |
+| · refused by the R2 approach-share mask (F4) — of selector seconds that hold a print, less the range gate's | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
+| · left armed — of selector seconds that hold a print | 317517 (4.5 %) | 335342 (4.4 %) | 170725 (3.8 %) | 823584 (4.3 %) |
 | rung-seconds with a print (the lines below) | 5945599 | 6317838 | 3204546 | 15467983 |
 | · no unit / base / sigma: thin tape (G1) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · rung shallower than the coin's floor (G2) — of rung-seconds | 3327067 (56.0 %) | 3479702 (55.1 %) | 1678079 (52.4 %) | 8484848 (54.9 %) |
@@ -63,6 +67,7 @@ Refusal counters, phase `250` (the windows of each block's own context; a share 
 | · last print already through the level (G4) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · touch, no print through the level (G5) — of rung-seconds | 90 (0.0 %) | 162 (0.0 %) | 89 (0.0 %) | 341 (0.0 %) |
 | · no print reaches the level — of rung-seconds | 2616855 (44.0 %) | 2836204 (44.9 %) | 1525341 (47.6 %) | 6978400 (45.1 %) |
+| · passed every gate, no print through the level (a restarted rung) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · an entry print (a fill attempt) — of rung-seconds | 1587 (0.0 %) | 1770 (0.0 %) | 1037 (0.0 %) | 4394 (0.0 %) |
 | fill attempts | 1587 | 1770 | 1037 | 4394 |
 | · refused: target guard (H1) — of attempts | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
@@ -116,10 +121,14 @@ Refusal counters, phase `750` (the windows of each block's own context; a share 
 | · no armed second: the 1-s range gate leaves none (F3) — of calls | 4 (0.3 %) | 3 (0.2 %) | 5 (0.5 %) | 12 (0.3 %) |
 | · no armed second: the R2 share mask leaves none (F4) — of calls | 0 (0.0 %) | 1 (0.1 %) | 0 (0.0 %) | 1 (0.0 %) |
 | · arrays disagree (status 6, R4; expected 0) — of calls | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
-| seconds armed by the selector | 9389636 | 10164480 | 6181388 | 25735504 |
-| · refused by the 1-s range gate (F3) — of selector seconds | 9041021 (96.3 %) | 9794192 (96.4 %) | 5991738 (96.9 %) | 24826951 (96.5 %) |
-| · refused by the R2 approach-share mask (F4) — of selector seconds less the range gate's | 65380 (18.8 %) | 65458 (17.7 %) | 35294 (18.6 %) | 166132 (18.3 %) |
-| · left armed — of selector seconds | 283235 (3.0 %) | 304830 (3.0 %) | 154356 (2.5 %) | 742421 (2.9 %) |
+| seconds armed by the selector (every second of the grid, a print or not) | 9389636 | 10164480 | 6181388 | 25735504 |
+| · refused by the 1-s range gate (F3) — of all selector seconds | 9041021 (96.3 %) | 9794192 (96.4 %) | 5991738 (96.9 %) | 24826951 (96.5 %) |
+| · refused by the R2 approach-share mask (F4) — of all selector seconds less the range gate's | 65380 (18.8 %) | 65458 (17.7 %) | 35294 (18.6 %) | 166132 (18.3 %) |
+| · left armed — of all selector seconds | 283235 (3.0 %) | 304830 (3.0 %) | 154356 (2.5 %) | 742421 (2.9 %) |
+| selector seconds that hold a print (the seconds where an entry could happen) — of all selector seconds | 7001785 (74.6 %) | 7614056 (74.9 %) | 4532538 (73.3 %) | 19148379 (74.4 %) |
+| · refused by the 1-s range gate (F3) — of selector seconds that hold a print | 6684330 (95.5 %) | 7279158 (95.6 %) | 4361855 (96.2 %) | 18325343 (95.7 %) |
+| · refused by the R2 approach-share mask (F4) — of selector seconds that hold a print, less the range gate's | 61608 (19.4 %) | 61757 (18.4 %) | 33127 (19.4 %) | 156492 (19.0 %) |
+| · left armed — of selector seconds that hold a print | 255847 (3.7 %) | 273141 (3.6 %) | 137556 (3.0 %) | 666544 (3.5 %) |
 | rung-seconds with a print (the lines below) | 4891333 | 5250119 | 2644993 | 12786445 |
 | · no unit / base / sigma: thin tape (G1) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · rung shallower than the coin's floor (G2) — of rung-seconds | 2700996 (55.2 %) | 2857241 (54.4 %) | 1370015 (51.8 %) | 6928252 (54.2 %) |
@@ -127,6 +136,7 @@ Refusal counters, phase `750` (the windows of each block's own context; a share 
 | · last print already through the level (G4) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · touch, no print through the level (G5) — of rung-seconds | 67 (0.0 %) | 122 (0.0 %) | 70 (0.0 %) | 259 (0.0 %) |
 | · no print reaches the level — of rung-seconds | 2189022 (44.8 %) | 2391394 (45.5 %) | 1274147 (48.2 %) | 5854563 (45.8 %) |
+| · passed every gate, no print through the level (a restarted rung) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · an entry print (a fill attempt) — of rung-seconds | 1248 (0.0 %) | 1362 (0.0 %) | 761 (0.0 %) | 3371 (0.0 %) |
 | fill attempts | 1248 | 1362 | 761 | 3371 |
 | · refused: target guard (H1) — of attempts | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
@@ -180,10 +190,14 @@ Refusal counters, phase `750` (the windows of each block's own context; a share 
 | · no armed second: the 1-s range gate leaves none (F3) — of calls | 4 (0.3 %) | 3 (0.2 %) | 5 (0.5 %) | 12 (0.3 %) |
 | · no armed second: the R2 share mask leaves none (F4) — of calls | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · arrays disagree (status 6, R4; expected 0) — of calls | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
-| seconds armed by the selector | 9389636 | 10164480 | 6181388 | 25735504 |
-| · refused by the 1-s range gate (F3) — of selector seconds | 9041021 (96.3 %) | 9794192 (96.4 %) | 5991738 (96.9 %) | 24826951 (96.5 %) |
-| · refused by the R2 approach-share mask (F4) — of selector seconds less the range gate's | 58059 (16.7 %) | 57539 (15.5 %) | 30498 (16.1 %) | 146096 (16.1 %) |
-| · left armed — of selector seconds | 290556 (3.1 %) | 312749 (3.1 %) | 159152 (2.6 %) | 762457 (3.0 %) |
+| seconds armed by the selector (every second of the grid, a print or not) | 9389636 | 10164480 | 6181388 | 25735504 |
+| · refused by the 1-s range gate (F3) — of all selector seconds | 9041021 (96.3 %) | 9794192 (96.4 %) | 5991738 (96.9 %) | 24826951 (96.5 %) |
+| · refused by the R2 approach-share mask (F4) — of all selector seconds less the range gate's | 58059 (16.7 %) | 57539 (15.5 %) | 30498 (16.1 %) | 146096 (16.1 %) |
+| · left armed — of all selector seconds | 290556 (3.1 %) | 312749 (3.1 %) | 159152 (2.6 %) | 762457 (3.0 %) |
+| selector seconds that hold a print (the seconds where an entry could happen) — of all selector seconds | 7001785 (74.6 %) | 7614056 (74.9 %) | 4532538 (73.3 %) | 19148379 (74.4 %) |
+| · refused by the 1-s range gate (F3) — of selector seconds that hold a print | 6684330 (95.5 %) | 7279158 (95.6 %) | 4361855 (96.2 %) | 18325343 (95.7 %) |
+| · refused by the R2 approach-share mask (F4) — of selector seconds that hold a print, less the range gate's | 55907 (17.6 %) | 55445 (16.6 %) | 29217 (17.1 %) | 140569 (17.1 %) |
+| · left armed — of selector seconds that hold a print | 261548 (3.7 %) | 279453 (3.7 %) | 141466 (3.1 %) | 682467 (3.6 %) |
 | rung-seconds with a print (the lines below) | 4983815 | 5410635 | 2735886 | 13130336 |
 | · no unit / base / sigma: thin tape (G1) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · rung shallower than the coin's floor (G2) — of rung-seconds | 2075907 (41.7 %) | 2400382 (44.4 %) | 1119303 (40.9 %) | 5595592 (42.6 %) |
@@ -191,6 +205,7 @@ Refusal counters, phase `750` (the windows of each block's own context; a share 
 | · last print already through the level (G4) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · touch, no print through the level (G5) — of rung-seconds | 34 (0.0 %) | 57 (0.0 %) | 61 (0.0 %) | 152 (0.0 %) |
 | · no print reaches the level — of rung-seconds | 2906591 (58.3 %) | 3009119 (55.6 %) | 1615789 (59.1 %) | 7531499 (57.4 %) |
+| · passed every gate, no print through the level (a restarted rung) — of rung-seconds | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |
 | · an entry print (a fill attempt) — of rung-seconds | 1283 (0.0 %) | 1077 (0.0 %) | 733 (0.0 %) | 3093 (0.0 %) |
 | fill attempts | 1283 | 1077 | 733 | 3093 |
 | · refused: target guard (H1) — of attempts | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) | 0 (0.0 %) |

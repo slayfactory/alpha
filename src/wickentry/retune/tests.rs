@@ -512,6 +512,19 @@ fn driver_fills_equal_run_phase_ext() {
                     "cell {ci}: {dr:?}"
                 );
                 assert_eq!(dr.sel_s, dr.rg_s + dr.sh_s + dr.arm_s, "cell {ci}: {dr:?}");
+                // the same funnel over the seconds that hold a print, a part of each line above
+                assert_eq!(
+                    dr.sel_pr,
+                    dr.rg_pr + dr.sh_pr + dr.arm_pr,
+                    "cell {ci}: {dr:?}"
+                );
+                assert!(
+                    dr.sel_pr <= dr.sel_s
+                        && dr.rg_pr <= dr.rg_s
+                        && dr.sh_pr <= dr.sh_s
+                        && dr.arm_pr <= dr.arm_s,
+                    "cell {ci}: {dr:?}"
+                );
                 assert_eq!(dr.acc, out.len() as u64);
                 assert_eq!(
                     dr.att,
@@ -551,6 +564,7 @@ fn driver_fills_equal_run_phase_ext() {
         tot.rg_s > 0 && tot.rs_floor > 0 && tot.rs_far > 0 && tot.att > 50 && tot.acc > 50,
         "{tot:?}"
     );
+    assert!(tot.sel_pr > 0 && tot.rg_pr > 0 && tot.arm_pr > 0, "{tot:?}");
 }
 
 // ---------------------------------------------------------------- positions and lots
@@ -932,6 +946,8 @@ fn the_book_row_carries_the_counters_after_the_v2_columns() {
     agg.drops.rej_gate = 3;
     agg.drops.rs_touch = 7;
     agg.drops.spent = 5;
+    agg.drops.rg_pr = 9;
+    agg.drops.rs_none = 4;
     let r = block_row(&BlockIn {
         blk: &blk,
         pos: &pos,
@@ -962,6 +978,10 @@ fn the_book_row_carries_the_counters_after_the_v2_columns() {
         ),
         ("11", "3", "7", "5")
     );
+    assert_eq!((at("d_rg_pr"), at("d_rs_none")), ("9", "4"));
+    // the first 26 counter columns keep their places (books of the first v3 set), the four of the print-holding funnel and `rs_none` are appended
+    assert_eq!(h[COLUMNS.len() + 25], "d_spent");
+    assert_eq!(h[COLUMNS.len() + 26], "d_sel_pr");
     assert_eq!(at("d_calls"), "0");
     // the names are unique and prefixed, so that no counter shadows a money column
     for (i, n) in DROP_COLUMNS.iter().enumerate() {

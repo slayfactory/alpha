@@ -9,7 +9,7 @@ import csv
 import sys
 
 BLOCKS = [("2026-10", "October"), ("2026-11", "November"), ("2026-12", "December 1-18")]
-VISITS = ["rs_unit", "rs_floor", "rs_depth", "rs_thru", "rs_touch", "rs_far", "att"]
+VISITS = ["rs_unit", "rs_floor", "rs_depth", "rs_thru", "rs_touch", "rs_far", "rs_none", "att"]
 # (label, plus counters, base = (name, plus, minus) or None)
 LINES = [
     ("windows run through the cell", ["calls"], None),
@@ -17,10 +17,14 @@ LINES = [
     ("· no armed second: the 1-s range gate leaves none (F3)", ["st5_rg"], ("calls", ["calls"], [])),
     ("· no armed second: the R2 share mask leaves none (F4)", ["st5_sh"], ("calls", ["calls"], [])),
     ("· arrays disagree (status 6, R4; expected 0)", ["st6"], ("calls", ["calls"], [])),
-    ("seconds armed by the selector", ["sel_s"], None),
-    ("· refused by the 1-s range gate (F3)", ["rg_s"], ("selector seconds", ["sel_s"], [])),
-    ("· refused by the R2 approach-share mask (F4)", ["sh_s"], ("selector seconds less the range gate's", ["sel_s"], ["rg_s"])),
-    ("· left armed", ["arm_s"], ("selector seconds", ["sel_s"], [])),
+    ("seconds armed by the selector (every second of the grid, a print or not)", ["sel_s"], None),
+    ("· refused by the 1-s range gate (F3)", ["rg_s"], ("all selector seconds", ["sel_s"], [])),
+    ("· refused by the R2 approach-share mask (F4)", ["sh_s"], ("all selector seconds less the range gate's", ["sel_s"], ["rg_s"])),
+    ("· left armed", ["arm_s"], ("all selector seconds", ["sel_s"], [])),
+    ("selector seconds that hold a print (the seconds where an entry could happen)", ["sel_pr"], ("all selector seconds", ["sel_s"], [])),
+    ("· refused by the 1-s range gate (F3)", ["rg_pr"], ("selector seconds that hold a print", ["sel_pr"], [])),
+    ("· refused by the R2 approach-share mask (F4)", ["sh_pr"], ("selector seconds that hold a print, less the range gate's", ["sel_pr"], ["rg_pr"])),
+    ("· left armed", ["arm_pr"], ("selector seconds that hold a print", ["sel_pr"], [])),
     ("rung-seconds with a print (the lines below)", VISITS, None),
     ("· no unit / base / sigma: thin tape (G1)", ["rs_unit"], ("rung-seconds", VISITS, [])),
     ("· rung shallower than the coin's floor (G2)", ["rs_floor"], ("rung-seconds", VISITS, [])),
@@ -28,6 +32,7 @@ LINES = [
     ("· last print already through the level (G4)", ["rs_thru"], ("rung-seconds", VISITS, [])),
     ("· touch, no print through the level (G5)", ["rs_touch"], ("rung-seconds", VISITS, [])),
     ("· no print reaches the level", ["rs_far"], ("rung-seconds", VISITS, [])),
+    ("· passed every gate, no print through the level (a restarted rung)", ["rs_none"], ("rung-seconds", VISITS, [])),
     ("· an entry print (a fill attempt)", ["att"], ("rung-seconds", VISITS, [])),
     ("fill attempts", ["att"], None),
     ("· refused: target guard (H1)", ["rej_target"], ("attempts", ["att"], [])),
@@ -67,6 +72,8 @@ def identities(rows, cname):
         base = cname.get(int(r["cell"]), "?")
         chk = [
             ("sel_s = rg_s + sh_s + arm_s", d["st6"] != 0 or d["sel_s"] == d["rg_s"] + d["sh_s"] + d["arm_s"]),
+            ("sel_pr = rg_pr + sh_pr + arm_pr", d["st6"] != 0 or d["sel_pr"] == d["rg_pr"] + d["sh_pr"] + d["arm_pr"]),
+            ("*_pr <= *_s", d["sel_pr"] <= d["sel_s"] and d["rg_pr"] <= d["rg_s"] and d["sh_pr"] <= d["sh_s"] and d["arm_pr"] <= d["arm_s"]),
             ("att = rej_* + noexit + acc", d["att"] == d["rej_target"] + d["rej_gate"] + d["rej_price"] + d["rej_cap"] + d["noexit"] + d["acc"]),
             ("dead_gate = rej_gate", d["dead_gate"] == d["rej_gate"]),
             ("calls >= st5_* + st6", d["calls"] >= d["st5_sel"] + d["st5_rg"] + d["st5_sh"] + d["st6"]),

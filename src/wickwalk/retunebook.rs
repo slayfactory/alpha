@@ -18,7 +18,7 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 /// The refusal counters of book schema v3: the names and the order of `wickentry::drops::DROP_COLUMNS` (a test holds the two lists equal). A book of schema ≤ 2 has none of them.
-pub const DROP_COLS: [&str; 26] = [
+pub const DROP_COLS: [&str; 31] = [
     "d_calls",
     "d_st5_sel",
     "d_st5_rg",
@@ -45,6 +45,11 @@ pub const DROP_COLS: [&str; 26] = [
     "d_dead_cap",
     "d_dead_s",
     "d_spent",
+    "d_sel_pr",
+    "d_rg_pr",
+    "d_sh_pr",
+    "d_arm_pr",
+    "d_rs_none",
 ];
 
 /// One row of the book: a (cell, part, block). An absent column is NaN (an absent text is empty).

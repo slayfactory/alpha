@@ -1236,6 +1236,11 @@ fn the_refusal_counters_are_read_by_name_and_a_book_without_them_says_so() {
         ("d_arm_s", 600.0, 360.0),
         ("d_rs_touch", 20.0, 10.0),
         ("d_rs_far", 700.0, 300.0),
+        ("d_rs_none", 30.0, 10.0),
+        ("d_sel_pr", 400.0, 200.0),
+        ("d_rg_pr", 100.0, 40.0),
+        ("d_sh_pr", 60.0, 20.0),
+        ("d_arm_pr", 240.0, 140.0),
         ("d_att", 200.0, 100.0),
         ("d_rej_gate", 50.0, 10.0),
         ("d_rej_price", 50.0, 10.0),
@@ -1275,9 +1280,24 @@ fn the_refusal_counters_are_read_by_name_and_a_book_without_them_says_so() {
     assert!(txt.contains("60 (20.0 %)"), "{txt}");
     assert!(txt.contains("180 (60.0 %)"), "{txt}");
     assert!(txt.contains("190 (16.5 %)"), "{txt}");
-    // 30 + 700... the rung-seconds with a print are the sum of the seven outcomes: Oct 20 + 700 + 200 = 920
+    // the rung-seconds with a print are the sum of the eight outcomes: Oct 20 + 700 + 30 + 200 = 950
     assert!(
-        txt.contains("| rung-seconds with a print (the lines below) | 920 |"),
+        txt.contains("| rung-seconds with a print (the lines below) | 950 |"),
+        "{txt}"
+    );
+    // the print-holding funnel names its own base: 600 of the 1 500 selector seconds hold a print; F3 140 of 600 = 23.3 %, F4 80 of (600 - 140) = 17.4 %, armed 380 of 600 = 63.3 %
+    assert!(txt.contains("600 (40.0 %)"), "{txt}");
+    assert!(
+        txt.contains("refused by the 1-s range gate (F3) — of selector seconds that hold a print")
+            && txt.contains("140 (23.3 %)"),
+        "{txt}"
+    );
+    assert!(
+        txt.contains("80 (17.4 %)") && txt.contains("380 (63.3 %)"),
+        "{txt}"
+    );
+    assert!(
+        txt.contains("refused by the 1-s range gate (F3) — of all selector seconds"),
         "{txt}"
     );
     // a zero base is n/a, never a division
