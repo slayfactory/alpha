@@ -494,7 +494,7 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep, lead}: {rows: Row[
   const xks = ['stop', 'rt', 'trail', 'take', 'other'].filter(k => k === f.x || rows.some(x => xkOf(x, rvm?.get(x.i)) === k));
   const kks = Object.keys(kinds).filter(k => k === f.k || rows.some(x => x.kind === k));
   // TK-1125 UX (owner: «верхняя навигация хуета»): every filter is one compact drop-down in the one row (label, value, the trades left by the other filters beside each option); a filter with nothing to choose is not shown
-  const short: Record<string, string> = {fc: 'Принуд.'}, FLT_W: Record<string, string> = {m: 'w-[100px]', s: 'w-[88px]', side: 'w-[112px]', k: 'w-[120px]', x: 'w-[120px]', fc: 'w-[104px]'};
+  const short: Record<string, string> = {fc: 'Принуд.'}, FLT_W: Record<string, string> = {m: 'w-[96px]', s: 'w-[84px]', side: 'w-[104px]', k: 'w-[112px]', x: 'w-[112px]', fc: 'w-[112px]'};
   const grp = (lab: string, key: keyof Flt, opts: [any, string][]) => opts.length < 2 ? null : (
     <select data-flt={key} data-f={'flt-' + key} aria-label={lab} title={lab} className={cn('h-8 rounded-md border bg-card px-1.5 text-[13px]', FLT_W[key] || 'w-[110px]', f[key] !== FLT0[key] && 'border-primary')} value={String(f[key])}
       onChange={e => { const o = opts.find(q => String(q[0]) === e.target.value); if (o) set({...f, [key]: o[0]}); }}>
@@ -526,7 +526,7 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep, lead}: {rows: Row[
             </select></label> : null}
           <CoinPick coins={coinList} sel={f.coins} onChange={c => set({...f, coins: c})} />
           <DateRange f={f} set={set} d0={d0} d1={d1} />
-          {dirty ? <Button size="sm" variant="outline" data-flt="reset" title="Сбросить все фильтры" aria-label="сбросить" className="h-8 px-2" onClick={() => set(FLT0)}>✕ сброс</Button> : null}
+          {dirty ? <Button size="sm" variant="outline" data-flt="reset" title="Сбросить все фильтры" aria-label="сбросить" className="h-8 w-8 px-0" onClick={() => set(FLT0)}>✕</Button> : null}
         </div>
       </CardContent>
     </Card>
@@ -629,14 +629,19 @@ export function App() {
   useEffect(() => { document.documentElement.style.overflowAnchor = 'none'; }, []);      // TK-752: карточка на миг сжимается при смене сделки (загрузка минуток) — якорение прокрутки обрывало плавный переход к ней, и она оставалась выше окна
   useLayoutEffect(() => {      // TK-1125 UX: the row the owner clicked (or the arrow key moved to) keeps its screen position when the detail above it collapses; a row too close to the bottom edge (or above the top) is brought to 90 px from the top
     const a = anchor; anchor = null;
-    if (S.open !== wasOpen.current && !fs && a) {
-      const el = a.el && a.el.isConnected ? a.el : a.sel ? document.querySelector(a.sel) : null;
-      if (el) {
-        let d = el.getBoundingClientRect().top - a.top; if (Math.abs(d) > 1) window.scrollBy(0, d);
-        if (S.open != null) { d = el.getBoundingClientRect().top; if (d < 60 || d > window.innerHeight - 220) window.scrollBy(0, d - 90); }
+    const det = document.getElementById('tr-detail');
+    if (S.open !== wasOpen.current && !fs) {
+      if (a) {
+        const el = a.el && a.el.isConnected ? a.el : a.sel ? document.querySelector(a.sel) : null;
+        if (el) {
+          let d = el.getBoundingClientRect().top - a.top; if (Math.abs(d) > 1) window.scrollBy(0, d);
+          if (S.open != null) { d = el.getBoundingClientRect().top; if (d < 60 || d > window.innerHeight - 220) window.scrollBy(0, d - 90); }
+        }
+      } else if (det) {      // opened by the link #trades/<layer>/<cl>/<i> (or back / forward): the row of the opened trade to 90 px from the top
+        const row = det.closest('tr')?.previousElementSibling; if (row) window.scrollBy(0, row.getBoundingClientRect().top - 90);
       }
     }
-    wasOpen.current = S.open;
+    if (S.open == null || det) wasOpen.current = S.open;      // while the table is still loading the open trade has no detail yet: keep the change pending
     if (S.open == null && fs) setFs(false);      // сделка закрыта или период сменился — выйти с полного экрана
   });
   useEffect(() => {      // клавиши полного экрана: ← предыдущая, → следующая сделка по порядку таблицы, Esc — выход
@@ -685,7 +690,7 @@ export function App() {
   const subTxt = sub(idx);
   const layerSel = S.run && !isWk(S.run)
     ? <span id="tr-run" data-run={S.run} className="text-[13px] text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span>
-    : <select id="tr-strategy" data-sel="strategy" aria-label="Слой" title={subTxt} className="h-8 w-[210px] max-w-full rounded-md border bg-card px-2 text-[13px]" value={S.run || S.per}
+    : <select id="tr-strategy" data-sel="strategy" aria-label="Слой" title={subTxt} className="h-8 w-[190px] max-w-full rounded-md border bg-card px-2 text-[13px]" value={S.run || S.per}
       onChange={e => { const k = e.target.value; update(isWk(k) ? {run: k, open: null, cl: 0} : {run: '', per: k, open: null, cl: 0}); }}>
       <optgroup label="Текущая: фитили">{CUR_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
       <optgroup label="Старые опыты фитилей">{OLD_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
