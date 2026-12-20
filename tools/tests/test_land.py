@@ -95,6 +95,13 @@ def cmds(d, files):
     git(d, "checkout", "-q", cur or "master")
 
 
+def break_git_link(wt, d):
+    """The worktree's `.git` file now points nowhere: `git status` there exits non-zero (a hidden file on Windows: removed first, not overwritten)."""
+    p = os.path.join(wt, ".git")
+    os.remove(p)
+    open(p, "w").write("gitdir: %s\n" % os.path.join(d, "no-such-gitdir"))
+
+
 def branch(d, name, files=None, msg="work"):
     git(d, "checkout", "-qb", name)
     for f, text in (files or {"b.txt": "b\n"}).items():
@@ -665,6 +672,18 @@ class Land(Isolated):
         self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
         self.assertIn("it has tracked changes", out)
 
+    def test_a_failed_git_status_keeps_the_worktree(self):
+        wt = os.path.join(self.d, "wt")
+        git(self.d, "worktree", "add", "-q", wt, "feat-a")
+        break_git_link(wt, self.d)     # a broken link: `git status` there exits non-zero
+        open(os.path.join(wt, "run.log"), "w").write("x\n")
+        verdict("LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(os.path.join(wt, "run.log")))              # a failed status is not a clean tree: nothing is removed
+        self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
+        self.assertIn("git status failed", out)
+
     def test_a_live_childs_worktree_is_kept_after_landing(self):
         wt = os.path.join(self.d, "wt-agentlive2")
         git(self.d, "worktree", "add", "-q", wt, "feat-a")
@@ -1057,6 +1076,16 @@ class LandWeight(Isolated):
             self.assertTrue(git(self.d, "tag", "-l", "archive/" + b), b)           # the landing's archive tag is made first
         for b in ("edited", "youngfiles", "youngcommit", "worker-agentlive1", "unmerged"):
             self.assertTrue(git(self.d, "branch", "--list", b), b)
+
+    def test_sweep_keeps_a_worktree_whose_git_status_fails(self):
+        broken = self.old_merged("broken")
+        break_git_link(broken, self.d)     # a broken link: `git status` there exits non-zero
+        rc, out = land(self.d, "--sweep", "--apply")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("wt-broken (broken): git status failed", out)
+        self.assertTrue(os.path.exists(os.path.join(broken, "broken.txt")))
+        self.assertTrue(git(self.d, "branch", "--list", "broken"))
+        self.assertIn("worktrees removed 0", out)
 
     def test_sweep_keeps_the_current_and_main_worktree_branch(self):
         branch(self.d, "cur", {"cur.txt": "c\n"})

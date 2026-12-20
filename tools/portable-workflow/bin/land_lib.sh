@@ -74,14 +74,15 @@ land_wt_force_remove() {
 # land_wt_retire <worktree> <branch> : the landing's cleanup. Removes the worktree unless it is the main / this script's own / a locked / a live child's worktree or holds a TRACKED modification;
 # 0 = removed (one line printed), 1 = kept, LAND_WT_WHY says why. Needs PY and ROOT (the worktree land.sh runs from).
 land_wt_retire() {
-  local wt=$1 b=$2 porc main_wt
+  local wt=$1 b=$2 porc main_wt st
   LAND_WT_WHY=""
   porc=$(git worktree list --porcelain); main_wt=$(echo "$porc" | sed -n '1s|^worktree ||p')
   if [ "$wt" = "$main_wt" ]; then LAND_WT_WHY="main worktree"; return 1; fi
   if [ "$wt" = "${ROOT:-}" ]; then LAND_WT_WHY="the worktree land.sh runs from"; return 1; fi
   if echo "$porc" | awk -v p="$wt" '/^worktree /{c=(substr($0,10)==p)} c&&/^locked/{f=1} END{exit !f}'; then LAND_WT_WHY="locked"; return 1; fi
   if land_is_live "$(land_live_ids)" "$wt/$b"; then LAND_WT_WHY="a live child works in it"; return 1; fi
-  if [ -n "$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null)" ]; then LAND_WT_WHY="it has tracked changes"; return 1; fi
+  st=$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null) || { LAND_WT_WHY="git status failed"; return 1; }   # a failed status (broken .git link, dubious ownership) is NOT a clean tree
+  if [ -n "$st" ]; then LAND_WT_WHY="it has tracked changes"; return 1; fi
   land_wt_force_remove "$wt" || { LAND_WT_WHY="git refused to remove it"; return 1; }
 }
 

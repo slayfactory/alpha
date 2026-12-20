@@ -66,6 +66,13 @@ def repo(trunk="master"):
     return d
 
 
+def break_git_link(wt, d):
+    """The worktree's `.git` file now points nowhere: `git status` there exits non-zero (a hidden file on Windows: removed first, not overwritten)."""
+    p = os.path.join(wt, ".git")
+    os.remove(p)
+    open(p, "w").write("gitdir: %s\n" % os.path.join(d, "no-such-gitdir"))
+
+
 def branch(d, name, trunk="master", files=None, msg="work"):
     git(d, "checkout", "-qb", name)
     for f, text in (files or {"b.txt": "b\n"}).items():
@@ -525,6 +532,18 @@ class Land(unittest.TestCase):
         self.assertFalse(os.path.exists(wt))
         self.assertIn("(1 untracked files dropped)", out)
         self.assertFalse(git(self.d, "branch", "--list", "feat-a"))
+
+    def test_a_failed_git_status_keeps_the_worktree(self):
+        wt = os.path.join(tempfile.mkdtemp(), "wt")
+        git(self.d, "worktree", "add", "-q", wt, "feat-a")
+        break_git_link(wt, self.d)     # a broken link: `git status` there exits non-zero
+        open(os.path.join(wt, "scratch.txt"), "w").write("x\n")
+        verdict(self.d, "LAND feat-a %s" % self.sha[:9])
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(os.path.join(wt, "scratch.txt")))          # a failed status is not a clean tree: nothing is removed
+        self.assertTrue(git(self.d, "branch", "--list", "feat-a"))
+        self.assertIn("git status failed", out)
 
     def test_worktree_with_a_tracked_edit_is_kept(self):
         wt = os.path.join(tempfile.mkdtemp(), "wt")

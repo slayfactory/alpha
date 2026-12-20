@@ -114,7 +114,8 @@ if [ "${1:-}" = "--sweep" ]; then
       if echo "$porc" | awk -v p="$wt" '/^worktree /{c=(substr($0,10)==p)} c&&/^locked/{f=1} END{exit !f}'; then keep "locked"; continue; fi
       if is_live "$wt/$b"; then keep "live child"; continue; fi
       ct=$(git -C "$wt" log -1 --format=%ct HEAD 2>/dev/null); if [ "${ct:-0}" -ge "$cutoff" ]; then keep "last commit < 24 h"; continue; fi
-      if [ -n "$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null)" ]; then keep "tracked changes"; continue; fi
+      st=$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null) || { keep "git status failed"; continue; }   # a failed status is NOT a clean tree
+      if [ -n "$st" ]; then keep "tracked changes"; continue; fi
       if [ -n "$(find "$wt" \( -name .git -o -name __pycache__ -o -name .pytest_cache -o -name target -o -name node_modules \) -prune -o -type f -mmin -1440 -print -quit 2>/dev/null)" ]; then keep "file newer than 24 h"; continue; fi
       n_wtdel=$((n_wtdel+1))
       if [ $apply = 1 ]; then land_wt_force_remove "$wt" || { n_wtdel=$((n_wtdel-1)); keep "git refused to remove it"; continue; }
