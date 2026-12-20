@@ -7,7 +7,7 @@
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-label --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh label
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-prof  --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh prof [pilot]
 #   bash run_volcut.sh guard | natrcells | natr | scan   (BE=<alpha-wickentry>; LOWRES=0.18,0.35,0.71 only if the guard says so, a label; the engine ones under the same flock / systemd-run)
-#   bash run_volcut.sh tables
+#   BE=<alpha-wickentry> bash run_volcut.sh tables
 #   bash run_volcut.sh onemoment | fine      (no engine: positions and windows at one moment; the fine NATR bins, PS-1435 / PS-1436; read the existing dumps)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -92,8 +92,10 @@ scan)
   done
   ;;
 tables)
-  python3 -I "$HERE/volcut_labels.py" "$V" "$V/tables-label" 1000=hbest 2000=hr7 3000=ctrl1
-  python3 -I "$HERE/volcut_profiles.py" "$V" "$V/levels.tsv" "$V/tables-prof"
+  # В-339: the label tables and the profiles with their read rules are Rust (`retune volcut-labels` / `volcut-profiles`); only the NATR scan tables below are Python glue (formatting)
+  BE=${BE:?BE: the alpha-wickentry binary}
+  "$BE" retune volcut-labels --root "$V" --out "$V/tables-label" --cells 1000=hbest,2000=hr7,3000=ctrl1 --drop "${DROP:-}"
+  "$BE" retune volcut-profiles --root "$V" --levels "$V/levels.tsv" --out "$V/tables-prof"
   [ -d "$V/scan" ] && python3 -I "$HERE/volcut_natr_tables.py" "$V/scan" "$V/tables-natr" i open ii iii iv
   ;;
 onemoment)

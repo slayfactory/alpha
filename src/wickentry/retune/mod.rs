@@ -14,6 +14,7 @@ pub mod margin;
 pub mod natr;
 pub mod sobol;
 pub mod stages;
+pub mod volcut;
 
 #[cfg(test)]
 mod margin_tests;
@@ -21,6 +22,8 @@ mod margin_tests;
 mod natr_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod volcut_tests;
 
 use anyhow::{anyhow, bail, Result};
 use axes::{

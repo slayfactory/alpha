@@ -8,7 +8,7 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::retune::{driver, generate, natr, GenArgs};
+use alpha::wickentry::retune::{driver, generate, natr, volcut, GenArgs};
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -153,6 +153,32 @@ enum RetuneCmd {
         /// no label word on this window set (classes ii, iii, iv): tables with Z, Z' and the re-deal count only
         #[arg(long)]
         no_label: bool,
+    },
+    /// TK-1125 volatility cut-off, part 2: the label tables by absolute NATR bin (positions, net, win rate, realised drawdown per month and phase; the armed windows by bin) from `retune run --dump-pos`
+    VolcutLabels {
+        /// the run root holding `l-<class>/{positions.tsv,windows-nat.tsv,book.tsv}`
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+        /// edges dropped by the ruler guard, e.g. `0.18,0.35` (none unless the guard says so)
+        #[arg(long, default_value = "")]
+        drop: String,
+    },
+    /// TK-1125 volatility cut-off, part 3: the one-axis profiles S-A / S-B / S-K5 per centre and class, the read rules and the label words, from the books `p-<class>/book.tsv`
+    VolcutProfiles {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        levels: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// window classes (default `i,ii,iii,iv,open`)
+        #[arg(long, value_delimiter = ',')]
+        classes: Vec<String>,
     },
 }
 
@@ -342,6 +368,28 @@ fn main() -> Result<()> {
                 low_res,
                 bar,
                 give_labels: !no_label,
+            }),
+            RetuneCmd::VolcutLabels {
+                root,
+                out,
+                cells,
+                drop,
+            } => volcut::cmd_labels(&volcut::LabelArgs {
+                root,
+                out,
+                cells,
+                drop,
+            }),
+            RetuneCmd::VolcutProfiles {
+                root,
+                levels,
+                out,
+                classes,
+            } => volcut::cmd_profiles(&volcut::ProfArgs {
+                root,
+                levels,
+                out,
+                classes,
             }),
         },
         Cmd::Run {
