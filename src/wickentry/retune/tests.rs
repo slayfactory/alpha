@@ -6,14 +6,15 @@ use super::axes::{
 };
 use super::axes::{read_centre, write_cells, E9, K1};
 use super::book::{
-    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, pack_ev, Block, BlockIn,
-    LotAgg, PosRec, DAY_MS,
+    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, pack_ev,
+    row_line, Block, BlockIn, LotAgg, PosRec, COLUMNS, DAY_MS,
 };
 use super::driver::{
     account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, CoinCp, GroupArrays,
 };
 use super::stages::{fine_levels, neigh_cells, region_cells, ring_cells, subset_file};
 use super::{generate, GenArgs};
+use crate::wickentry::drops::{Drops, DROP_COLUMNS};
 use crate::wickentry::engine::{Fill, Ledger, WalkMemo};
 use crate::wickentry::filter::filter_from_y_fp;
 use crate::wickentry::io::{CoinCtx, Win};
@@ -433,6 +434,7 @@ fn driver_fills_equal_run_phase_ext() {
         .collect();
     let plan = plan_cells(&cells).unwrap();
     let mut total_fills = 0usize;
+    let mut tot = Drops::default();
     for phase in [0i64, 500] {
         // the reference: one call per base (the caller of run_phase_ext groups by the shared axes)
         let cfgs: Vec<Config> = cells
@@ -482,6 +484,7 @@ fn driver_fills_equal_run_phase_ext() {
                 };
                 let mut memo = WalkMemo::new();
                 let mut out = Vec::new();
+                let mut dr = Drops::default();
                 let status = run_cell(
                     &plan,
                     cell,
@@ -493,12 +496,52 @@ fn driver_fills_equal_run_phase_ext() {
                     &mut my_leds[ci],
                     &mut memo,
                     &mut out,
+                    &mut dr,
                 );
                 assert_eq!(
                     status, want.status,
                     "cell {ci} {} phase {phase}: status",
                     specs[ci]
                 );
+                // the counters of the call: one call, the status in its own counter, the seconds and the attempts close
+                assert_eq!(dr.calls, 1);
+                assert_eq!(dr.st6, u64::from(status == 6));
+                assert_eq!(
+                    dr.st5_sel + dr.st5_rg + dr.st5_sh,
+                    u64::from(status == 5),
+                    "cell {ci}: {dr:?}"
+                );
+                assert_eq!(dr.sel_s, dr.rg_s + dr.sh_s + dr.arm_s, "cell {ci}: {dr:?}");
+                // the same funnel over the seconds that hold a print, a part of each line above
+                assert_eq!(
+                    dr.sel_pr,
+                    dr.rg_pr + dr.sh_pr + dr.arm_pr,
+                    "cell {ci}: {dr:?}"
+                );
+                assert!(
+                    dr.sel_pr <= dr.sel_s
+                        && dr.rg_pr <= dr.rg_s
+                        && dr.sh_pr <= dr.sh_s
+                        && dr.arm_pr <= dr.arm_s,
+                    "cell {ci}: {dr:?}"
+                );
+                assert_eq!(dr.acc, out.len() as u64);
+                assert_eq!(
+                    dr.att,
+                    dr.rej_target + dr.rej_gate + dr.rej_price + dr.rej_cap + dr.noexit + dr.acc,
+                    "cell {ci}: {dr:?}"
+                );
+                if specs[ci].starts_with("r2") {
+                    assert_eq!(dr.rej_gate, 0, "an R2 cell has no gate at the fill (F4)");
+                } else {
+                    assert_eq!(dr.sh_s, 0, "an R3 cell has no share mask on the seconds");
+                }
+                if status == 0 {
+                    assert!(dr.arm_s > 0);
+                } else {
+                    assert_eq!(dr.att + dr.acc, 0);
+                }
+                tot.add(&dr);
                 assert_eq!(
                     out.len(),
                     want.fills.len(),
@@ -516,6 +559,12 @@ fn driver_fills_equal_run_phase_ext() {
         total_fills > 50,
         "the test has fills to compare ({total_fills})"
     );
+    // the test reaches the counters: refusals at the seconds and at the fills
+    assert!(
+        tot.rg_s > 0 && tot.rs_floor > 0 && tot.rs_far > 0 && tot.att > 50 && tot.acc > 50,
+        "{tot:?}"
+    );
+    assert!(tot.sel_pr > 0 && tot.rg_pr > 0 && tot.arm_pr > 0, "{tot:?}");
 }
 
 // ---------------------------------------------------------------- positions and lots
@@ -572,7 +621,8 @@ fn account_conserves_money_and_counts() {
             &ga,
             &mut led,
             &mut WalkMemo::new(),
-            &mut out
+            &mut out,
+            &mut Drops::default()
         ),
         0
     );
@@ -875,4 +925,73 @@ fn the_book_has_block_equity_loss_run_ends_and_coin_nets() {
     assert!(line.starts_with("5\t500\ttune\t3\tCCCUSDT\t1\t"), "{line}");
     let none = coin3(&[], |_| true, &sy);
     assert_eq!(coin3_line(1, 0, "x", &none), "1\t0\tx\t0\t-\t0\t-\t0\t-\t0");
+}
+
+#[test]
+fn the_book_row_carries_the_counters_after_the_v2_columns() {
+    let sy = syms();
+    let blk = Block {
+        key: "m".into(),
+        lo: 20_700,
+        hi: 20_703,
+    };
+    let t = blk.t_lo();
+    let pos = [PosRec {
+        t_close: t + 1000,
+        usd: 2.5,
+        coin: 0,
+    }];
+    let mut agg = LotAgg::default();
+    agg.drops.att = 11;
+    agg.drops.rej_gate = 3;
+    agg.drops.rs_touch = 7;
+    agg.drops.spent = 5;
+    agg.drops.rg_pr = 9;
+    agg.drops.rs_none = 4;
+    let r = block_row(&BlockIn {
+        blk: &blk,
+        pos: &pos,
+        ev: &[],
+        agg: &agg,
+        max_lots: (0, 0),
+        syms: &sy,
+        d0: 10_000.0,
+    });
+    let line = row_line(7, 250, "m", &r);
+    let f: Vec<&str> = line.split('\t').collect();
+    let head = header_line();
+    let h: Vec<&str> = head.split('\t').collect();
+    assert_eq!(f.len(), COLUMNS.len() + DROP_COLUMNS.len());
+    assert_eq!(h.len(), f.len(), "header and row have the same width");
+    // the v2 columns keep their names and places, `daily` is still the last of them
+    assert_eq!(&h[..COLUMNS.len()], &COLUMNS[..]);
+    assert_eq!(h[COLUMNS.len() - 1], "daily");
+    assert_eq!(f[COLUMNS.len() - 1].split(',').count(), 3);
+    assert_eq!(&h[COLUMNS.len()..], DROP_COLUMNS);
+    let at = |name: &str| f[h.iter().position(|x| *x == name).unwrap()];
+    assert_eq!(
+        (
+            at("d_att"),
+            at("d_rej_gate"),
+            at("d_rs_touch"),
+            at("d_spent")
+        ),
+        ("11", "3", "7", "5")
+    );
+    assert_eq!((at("d_rg_pr"), at("d_rs_none")), ("9", "4"));
+    // the first 26 counter columns keep their places (books of the first v3 set), the four of the print-holding funnel and `rs_none` are appended
+    assert_eq!(h[COLUMNS.len() + 25], "d_spent");
+    assert_eq!(h[COLUMNS.len() + 26], "d_sel_pr");
+    assert_eq!(at("d_calls"), "0");
+    // the names are unique and prefixed, so that no counter shadows a money column
+    for (i, n) in DROP_COLUMNS.iter().enumerate() {
+        assert!(n.starts_with("d_"), "{n}");
+        assert!(!COLUMNS.contains(n), "{n}");
+        assert!(!DROP_COLUMNS[..i].contains(n), "{n} twice");
+    }
+    // lots and counters of a block add up independently
+    let mut a = LotAgg::default();
+    a.add(&agg);
+    a.add(&agg);
+    assert_eq!((a.drops.att, a.drops.rej_gate), (22, 6));
 }
