@@ -15,8 +15,8 @@ use anyhow::{anyhow, Context, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-const PHASES: [&str; 4] = ["0", "250", "500", "750"];
-const MN: [&str; 3] = ["Oct", "Nov", "Dec 1-18"];
+pub(super) const PHASES: [&str; 4] = ["0", "250", "500", "750"];
+pub(super) const MN: [&str; 3] = ["Oct", "Nov", "Dec 1-18"];
 const LABEL_CLASSES: [&str; 9] = [
     "i", "ii", "iii", "iii-nk2", "iii-nk3", "iii-nk4", "iii-nk5", "iv", "open",
 ];
@@ -83,7 +83,7 @@ pub fn fmt_f(x: f64, d: usize) -> String {
 }
 
 /// The script's `f(x, fmt)`: empty when `x` is unknown.
-fn fo(x: f64, d: usize) -> String {
+pub(super) fn fo(x: f64, d: usize) -> String {
     if x.is_nan() {
         String::new()
     } else {
@@ -140,13 +140,13 @@ pub fn median(v: &[f64]) -> f64 {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // files
 
-struct Tsv {
+pub(super) struct Tsv {
     head: Vec<String>,
-    rows: Vec<Vec<String>>,
+    pub(super) rows: Vec<Vec<String>>,
 }
 
 impl Tsv {
-    fn read(path: &Path) -> Result<Self> {
+    pub(super) fn read(path: &Path) -> Result<Self> {
         let text =
             std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
         let mut lines = text
@@ -164,7 +164,7 @@ impl Tsv {
         Ok(Self { head, rows })
     }
 
-    fn col(&self, name: &str) -> Result<usize> {
+    pub(super) fn col(&self, name: &str) -> Result<usize> {
         self.head
             .iter()
             .position(|h| h == name)
@@ -172,19 +172,19 @@ impl Tsv {
     }
 }
 
-fn fld(r: &[String], i: usize) -> &str {
+pub(super) fn fld(r: &[String], i: usize) -> &str {
     r.get(i).map_or("", String::as_str)
 }
 
-fn num(s: &str) -> Result<f64> {
+pub(super) fn num(s: &str) -> Result<f64> {
     s.parse::<f64>().map_err(|_| anyhow!("bad number {s:?}"))
 }
 
-fn int(s: &str) -> Result<i64> {
+pub(super) fn int(s: &str) -> Result<i64> {
     s.parse::<i64>().map_err(|_| anyhow!("bad integer {s:?}"))
 }
 
-fn write_file(path: &Path, text: &str) -> Result<()> {
+pub(super) fn write_file(path: &Path, text: &str) -> Result<()> {
     std::fs::write(path, text).with_context(|| format!("write {}", path.display()))
 }
 
@@ -198,7 +198,7 @@ fn write_tsv(out: &Path, name: &str, head: &[&str], rows: &[String]) -> Result<(
     write_file(&out.join(name), &s)
 }
 
-fn write_lines(out: &Path, name: &str, lines: &[String]) -> Result<()> {
+pub(super) fn write_lines(out: &Path, name: &str, lines: &[String]) -> Result<()> {
     write_file(&out.join(name), &format!("{}\n", lines.join("\n")))
 }
 
@@ -279,7 +279,7 @@ pub struct LabelArgs {
 /// One closed position of the dump: exit time, net $, NATR 3 h and 24 h (% of the price).
 type PRow = (i64, f64, f64, f64);
 
-fn parse_cells(s: &str) -> Result<Vec<(String, String)>> {
+pub(super) fn parse_cells(s: &str) -> Result<Vec<(String, String)>> {
     s.split(',')
         .filter(|x| !x.is_empty())
         .map(|a| {

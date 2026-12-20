@@ -8,7 +8,7 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::retune::{driver, generate, natr, volcut, GenArgs};
+use alpha::wickentry::retune::{driver, generate, natr, volcut, volcut_reduce, GenArgs};
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -177,6 +177,47 @@ enum RetuneCmd {
         #[arg(long)]
         out: PathBuf,
         /// window classes (default `i,ii,iii,iv,open`)
+        #[arg(long, value_delimiter = ',')]
+        classes: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: the money per FINE NATR bin (step 0.25 %), the cumulative kept / thrown lines, from `l-<class>/positions.tsv` (and the engine book as a control)
+    VolcutFinebins {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+        /// the Chronicle amendment named in the table header
+        #[arg(long, default_value = "PS-1435")]
+        amend: String,
+    },
+    /// TK-1125 volatility cut-off: positions and armed windows binned at ONE moment (the first fill, the arming), the headline shares above 1 %
+    VolcutOnemoment {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+    },
+    /// TK-1125 volatility cut-off, step 0: counts only (positions, coin-days, share of armed windows per NATR bin); the table goes to stdout, the `usd` column is never read
+    VolcutStep0 {
+        #[arg(long)]
+        root: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+    },
+    /// TK-1125 volatility cut-off: the compact README tables of the form scan (`summary-<class>.md`) from `forms-detail-`, `forms-` and `null-<class>.tsv`
+    VolcutSummary {
+        #[arg(long)]
+        scan: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// window sets (default `i,open`)
         #[arg(long, value_delimiter = ',')]
         classes: Vec<String>,
     },
@@ -391,6 +432,26 @@ fn main() -> Result<()> {
                 out,
                 classes,
             }),
+            RetuneCmd::VolcutFinebins {
+                root,
+                out,
+                cells,
+                amend,
+            } => volcut_reduce::cmd_finebins(&volcut_reduce::FineArgs {
+                root,
+                out,
+                cells,
+                amend,
+            }),
+            RetuneCmd::VolcutOnemoment { root, out, cells } => {
+                volcut_reduce::cmd_onemoment(&volcut_reduce::MomentArgs { root, out, cells })
+            }
+            RetuneCmd::VolcutStep0 { root, cells } => {
+                volcut_reduce::cmd_step0(&volcut_reduce::Step0Args { root, cells })
+            }
+            RetuneCmd::VolcutSummary { scan, out, classes } => {
+                volcut_reduce::cmd_summary(&volcut_reduce::SummaryArgs { scan, out, classes })
+            }
         },
         Cmd::Run {
             ctx,

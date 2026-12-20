@@ -8,7 +8,7 @@
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-prof  --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh prof [pilot]
 #   bash run_volcut.sh guard | natrcells | natr | scan   (BE=<alpha-wickentry>; LOWRES=0.18,0.35,0.71 only if the guard says so, a label; the engine ones under the same flock / systemd-run)
 #   BE=<alpha-wickentry> bash run_volcut.sh tables
-#   bash run_volcut.sh onemoment | fine      (no engine: positions and windows at one moment; the fine NATR bins, PS-1435 / PS-1436; read the existing dumps)
+#   BE=<alpha-wickentry> bash run_volcut.sh onemoment | fine | step0      (no engine: positions and windows at one moment; the fine NATR bins, PS-1435 / PS-1436; the step-0 counts; read the existing dumps)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 V=${V:-/data/tk1125/vol-cut}; G=${G:-/data/tk1125/run-g}; W=${W:-/data/tk1125/win}; TH=${THREADS:-8}
@@ -22,7 +22,7 @@ t() { date +%s.%N; }
 wall() { echo "WALL $1 rc=$3 $(awk -v a=$2 -v b=$(t) 'BEGIN{printf "%.1f", b-a}') s" | tee -a "$V/wall.txt"; }
 ms() { python3 -c "import datetime,sys; y,m=map(int,sys.argv[1].split('-')); a=datetime.datetime(y,m,1,tzinfo=datetime.timezone.utc); b=datetime.datetime(y+(m==12),m%12+1,1,tzinfo=datetime.timezone.utc); print(int(a.timestamp()*1000), int(b.timestamp()*1000))" "$1"; }
 
-case "${1:?cells|ctx24|label|prof|tables|onemoment|fine}" in
+case "${1:?cells|ctx24|label|prof|tables|onemoment|fine|step0}" in
 cells)
   python3 -I "$HERE/volcut_cells.py" "$V" hbest=/data/tk1125/retune-h/cells-joint.tsv:2 hr7=/data/tk1125/retune-h/cells-joint.tsv:18 ctrl1=/data/tk1125/retune/ctrl/cells.tsv:1
   sha256sum "$V/cells-label.tsv" "$V/cells-prof.tsv" "$V/levels.tsv" | tee "$V/cells.sha256"
@@ -92,18 +92,28 @@ scan)
   done
   ;;
 tables)
-  # В-339: the label tables and the profiles with their read rules are Rust (`retune volcut-labels` / `volcut-profiles`); only the NATR scan tables below are Python glue (formatting)
+  # В-339: the label tables, the profiles with their read rules and the compact scan summaries are Rust (`retune volcut-labels` / `volcut-profiles` / `volcut-summary`); only the NATR table 1 / 3 formatting below is Python glue
   BE=${BE:?BE: the alpha-wickentry binary}
   "$BE" retune volcut-labels --root "$V" --out "$V/tables-label" --cells 1000=hbest,2000=hr7,3000=ctrl1 --drop "${DROP:-}"
   "$BE" retune volcut-profiles --root "$V" --levels "$V/levels.tsv" --out "$V/tables-prof"
-  [ -d "$V/scan" ] && python3 -I "$HERE/volcut_natr_tables.py" "$V/scan" "$V/tables-natr" i open ii iii iv
+  if [ -d "$V/scan" ]; then
+    "$BE" retune volcut-summary --scan "$V/scan" --out "$V/tables-natr" --classes i,open,ii,iii,iv
+    python3 -I "$HERE/volcut_natr_tables.py" "$V/scan" "$V/tables-natr" i open ii iii iv
+  fi
   ;;
 onemoment)
-  # step-0 FIX X1 / X3 / X5 (turbo-critic record of 20.12): positions and windows at ONE moment, the repeats; no engine
-  python3 -I "$HERE/volcut_onemoment.py" "$V" "$V/onemoment" 1000=hbest 2000=hr7 3000=ctrl1
+  # step-0 FIX X1 / X3 / X5 (turbo-critic record of 20.12): positions and windows at ONE moment, the repeats; no engine (В-339: Rust, `retune volcut-onemoment`)
+  BE=${BE:?BE: the alpha-wickentry binary}
+  "$BE" retune volcut-onemoment --root "$V" --out "$V/onemoment" --cells 1000=hbest,2000=hr7,3000=ctrl1
   ;;
 fine)
-  # the fine NATR bins at step 0.25 % of the price (owner's order; amendment PS-1435, corrected by PS-1436); no engine
-  AMEND="PS-1435 (corrected by PS-1436)" python3 -I "$HERE/volcut_finebins.py" "$V" "$V/fine" 1000=hbest 2000=hr7 3000=ctrl1
+  # the fine NATR bins at step 0.25 % of the price (owner's order; amendment PS-1435, corrected by PS-1436); no engine (В-339: Rust, `retune volcut-finebins`)
+  BE=${BE:?BE: the alpha-wickentry binary}
+  "$BE" retune volcut-finebins --root "$V" --out "$V/fine" --cells 1000=hbest,2000=hr7,3000=ctrl1 --amend "PS-1435 (corrected by PS-1436)"
+  ;;
+step0)
+  # step 0 (PS-1433 part 1): counts only, never the `usd` column; the table goes to stdout (В-339: Rust, `retune volcut-step0`)
+  BE=${BE:?BE: the alpha-wickentry binary}
+  "$BE" retune volcut-step0 --root "$V" --cells 1000=hbest,2000=hr7,3000=ctrl1 > "$V/step0-counts.md"
   ;;
 esac
