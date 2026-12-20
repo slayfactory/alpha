@@ -174,7 +174,7 @@ pub fn calendar_spans(lo: i64, hi: i64) -> Vec<Span> {
 }
 
 /// The peak of the sum of the open lots' notional over `[t_lo, t_hi)`, for the lots of `lots` (exits before entries at one ms).
-fn peak_open(lots: &[&Lot], t_lo: i64, t_hi: i64) -> f64 {
+pub fn peak_open(lots: &[&Lot], t_lo: i64, t_hi: i64) -> f64 {
     let mut level = 0.0f64;
     let mut ev: Vec<(i64, f64)> = Vec::new();
     for l in lots {

@@ -34,6 +34,7 @@
 //! * `exitaudit` — descriptive counts over the stored one-position walks (exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character), no walk (`alpha-wick exitaudit`, В-345);
 //! * `onecmp` — `ctrl-live` against its `onepos` twin on one walk, per fill and per coin (`alpha-wick onecmp`);
 //! * `audit` — the count over the stored `ctrl-live` rows of whether the fills of one stack exit at one print and price (`alpha-wick e0audit`, the owner's «Центр, как сейчас»);
+//! * `retunebook` / `retunesens` / `retunesel` / `retunereport` — the reducer of the retune grid (TK-1125, spec `kb/task/TK-1125/retune/SPEC.md` § 4.4 item 4): the per-day book of the driver and the exact calendar-month rows composed from it, the sensitivity of the score to every axis, the score S with the admission guards (a) – (h), the seed score, the plateau, the ring and the leave-one-month-out, the report (`alpha-wick retune-report`);
 //! * `tables` — the tables of a set of base-phase runs (money in % of the same base and phase with no exit, the largest drawdown in % of the coin's capital, the share of fills stopped): `alpha-wick tables`.
 //!
 //! Numbers: prices, sizes and fees are `f64`, as in the Python reference: this is the research walker (a read of stored fills over a replayed tape), not the live decision path of `breakout::tick`, and the equality
@@ -83,6 +84,10 @@ pub mod percoinfit;
 pub mod percoinrun;
 pub mod position;
 pub mod reading;
+pub mod retunebook;
+pub mod retunereport;
+pub mod retunesel;
+pub mod retunesens;
 pub mod regimechecks;
 pub mod regimechoice;
 pub mod regimeepisodes;
@@ -135,6 +140,8 @@ mod regimenull_tests;
 mod regimer4_tests;
 #[cfg(test)]
 mod regimer4pair_tests;
+#[cfg(test)]
+mod retune_tests;
 #[cfg(test)]
 mod sizelabels_tests;
 #[cfg(test)]

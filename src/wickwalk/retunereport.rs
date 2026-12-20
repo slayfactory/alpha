@@ -1,0 +1,1100 @@
+//! TK-1125 retune reducer, part 4 (SPEC § 4.4 item 4, § 5, § 6): `alpha-wick retune-report` — reads the driver's book and writes the report.
+//!
+//! Owner: «МЕСЯЦ а не рандомный набор дат или не 30 ДНЕЙ» · «блять статистику мне нужно развернутую» · «обязательно прогоняй не по одному гиперпараметру а по много сразу тоже».
+//! One pass over the book for every cell (`retunebook::scan_stats`: sums per cell × phase × calendar-month block), the selection of § 6 on those sums (`retunesel`), the sensitivity of S to every axis
+//! (`retunesens`), then ONE filtered second pass that reads the day rows of the finalists only (the controls, the carried centres, the picked seeds, the top cells) for the calendar-month tables of § 5.
+//! The tables are the `calmonth` rows (`calmonth::render`) composed from the day rows, on the fixed D0, with the § 5 columns that `calmonth` has no field for beside them.
+//! A label is never a closure (В-282): the first line states the best cell, the same-base control beside it, the trial count and that it is a direction.
+
+use super::calmonth::{calendar_spans, render, Row, Span};
+use super::retunebook::{
+    compose_span, parse_date, perehai_carried, scan_days, scan_stats, Ctx, DayRow, Extra,
+};
+use super::retunesel::{
+    lomo, median, pipeline, profiles, read_cells, read_coin3, score_all, Cells, Cfg, Coin3,
+    Pipeline, Ring, Scored,
+};
+use super::retunesens::Sens;
+use anyhow::{anyhow, bail, Context, Result};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+pub struct Args {
+    pub cells: PathBuf,
+    pub book: PathBuf,
+    pub coin3: Option<PathBuf>,
+    pub t2: Option<PathBuf>,
+    /// `YYYY-MM-DD..YYYY-MM-DD`, both ends inclusive
+    pub tune: String,
+    pub check: Option<String>,
+    pub d0: f64,
+    pub guard_r2: f64,
+    pub guard_r3: f64,
+    pub trials: usize,
+    pub top: usize,
+    pub lot_usd: f64,
+    pub unknown_passes: bool,
+    pub seed_min_admitted: usize,
+    pub cand_min_l1: i32,
+    pub filter_axes: Vec<String>,
+    pub r3_inert: Vec<String>,
+    pub out: PathBuf,
+}
+
+fn range_of(s: &str) -> Result<(i64, i64)> {
+    let (a, b) = s
+        .split_once("..")
+        .ok_or_else(|| anyhow!("range {s:?}: YYYY-MM-DD..YYYY-MM-DD"))?;
+    let (lo, hi) = (parse_date(a)?, parse_date(b)? + 1);
+    if hi <= lo {
+        bail!("range {s:?} is empty");
+    }
+    Ok((lo, hi))
+}
+
+fn f(x: f64, d: usize) -> String {
+    if x.is_nan() {
+        "none".to_string()
+    } else {
+        format!("{x:.d$}")
+    }
+}
+
+fn row_md(c: &[String]) -> String {
+    format!("| {} |\n", c.join(" | "))
+}
+
+fn head_md(c: &[&str]) -> String {
+    format!(
+        "| {} |\n|{}|\n",
+        c.join(" | "),
+        c.iter().map(|_| "---").collect::<Vec<_>>().join("|")
+    )
+}
+
+/// The guard from `v4/t2_exposure.tsv`: 0.9 × the median over the control phases of the `pooled` net per 1 000 $ of mean open notional, per base.
+fn read_t2(path: &Path) -> Result<(f64, f64, String)> {
+    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let (mut r2, mut r3) = (Vec::new(), Vec::new());
+    let mut lines = text.lines();
+    let head: Vec<&str> = lines.next().unwrap_or("").split('\t').collect();
+    let col = |n: &str| head.iter().position(|h| *h == n);
+    let (Some(c_base), Some(c_blk), Some(c_val)) = (
+        col("base"),
+        col("block"),
+        col("net_usd_per_1000usd_mean_open"),
+    ) else {
+        bail!(
+            "{}: columns base / block / net_usd_per_1000usd_mean_open",
+            path.display()
+        );
+    };
+    for l in lines {
+        let p: Vec<&str> = l.split('\t').collect();
+        if p.get(c_blk).copied() != Some("pooled") {
+            continue;
+        }
+        let v: f64 = p
+            .get(c_val)
+            .copied()
+            .unwrap_or("")
+            .parse()
+            .unwrap_or(f64::NAN);
+        match p.get(c_base).copied() {
+            Some("R3") => r3.push(v),
+            Some("R2") => r2.push(v),
+            _ => {}
+        }
+    }
+    let (m2, m3) = (median(&r2), median(&r3));
+    Ok((
+        0.9 * m2,
+        0.9 * m3,
+        format!("t2 file {}: R3 median {} → guard {}, R2 median {} → guard {} (0.9 × the median over the control phases)", path.display(), f(m3, 0), f(0.9 * m3, 0), f(m2, 0), f(0.9 * m2, 0)),
+    ))
+}
+
+struct Finalist {
+    cell: usize,
+    why: String,
+}
+
+fn name_of(cells: &Cells, i: usize) -> String {
+    cells.defs.get(i).map(|d| d.id.clone()).unwrap_or_default()
+}
+
+fn sc(scored: &[Option<Scored>], i: usize) -> Option<&Scored> {
+    scored.get(i).and_then(|x| x.as_ref())
+}
+
+fn yn(t: Option<bool>) -> &'static str {
+    match t {
+        Some(true) => "pass",
+        Some(false) => "FAIL",
+        None => "n/a",
+    }
+}
+
+#[derive(Default)]
+struct Fun {
+    cells: usize,
+    with_rows: usize,
+    admitted: usize,
+    fails: [usize; 6],
+    na: usize,
+    flagged: usize,
+}
+
+fn funnel(cells: &Cells, scored: &[Option<Scored>]) -> String {
+    let mut by: BTreeMap<String, Fun> = BTreeMap::new();
+    for (i, d) in cells.defs.iter().enumerate() {
+        let e = by.entry(d.stage.clone()).or_default();
+        e.cells += 1;
+        let Some(s) = sc(scored, i) else { continue };
+        e.with_rows += 1;
+        e.admitted += usize::from(s.adm.ok);
+        for (k, t) in [s.adm.a, s.adm.b, s.adm.c, s.adm.d, s.adm.e, s.adm.h]
+            .iter()
+            .enumerate()
+        {
+            if *t == Some(false) {
+                if let Some(x) = e.fails.get_mut(k) {
+                    *x += 1;
+                }
+            }
+            e.na += usize::from(t.is_none());
+        }
+        e.flagged += usize::from(s.adm.f_flag == Some(true));
+    }
+    let mut md = head_md(&[
+        "stage",
+        "cells",
+        "with book rows",
+        "admitted",
+        "fail (a) month ≥ 0",
+        "fail (b) positions",
+        "fail (c) no top-3 coins",
+        "fail (d) end of tape",
+        "fail (e) peak ≤ D0",
+        "fail (h) exposure",
+        "conditions n/a (cell × condition)",
+        "marked windows not joined (f)",
+    ]);
+    for (st, e) in &by {
+        let mut row = vec![
+            st.clone(),
+            e.cells.to_string(),
+            e.with_rows.to_string(),
+            e.admitted.to_string(),
+        ];
+        row.extend(e.fails.iter().map(ToString::to_string));
+        row.push(e.na.to_string());
+        row.push(e.flagged.to_string());
+        md.push_str(&row_md(&row));
+    }
+    md
+}
+
+fn sens_section(cells: &Cells, pl: &Pipeline, tune_name: &[String]) -> String {
+    let ax = |i: usize| cells.axes.get(i).cloned().unwrap_or_default();
+    let mut md = String::new();
+    let sens_line = |n: &str, s: &Sens| {
+        format!(
+            "- {n}: rows {} (all analysed axes active); linear R² singles {} / with the 190 products {}; tree R² {} (depth 4, leaf ≥ 30).\n",
+            s.n_joint,
+            f(s.lin_r2_main, 3),
+            f(s.lin_r2, 3),
+            f(s.tree_r2, 3)
+        )
+    };
+    md.push_str(&sens_line("all stage-1 points", &pl.sens_all));
+    md.push_str(&sens_line("R2 points only", &pl.sens_r2));
+    md.push_str(&sens_line("R3 points only", &pl.sens_r3));
+    md.push_str("\nS is the score of § 6.2 (worst tune block, per 30 days of D0, ½ phase range). `eta2` = the share of the variance of S that the LEVELS of ONE axis explain (one-hot first-order effect, the primary view); `tree` = regression-tree importance; `beta` = standardised coefficient of the level index with ALL axes in the linear model at once; E1 / E2 / E4 are read on the R2 points only (inert on R3).\n\n");
+    md.push_str(&head_md(&[
+        "axis",
+        "levels",
+        "eta2 all",
+        "eta2 R2",
+        "eta2 R3",
+        "tree (all)",
+        "beta (all)",
+        "level means of S (all points; R2 for inert axes)",
+        "best level → worst level",
+    ]));
+    let find = |s: &Sens, a: usize| s.axes.iter().find(|x| x.axis == a).cloned();
+    let mut order: Vec<usize> = (0..cells.axes.len()).collect();
+    let e_of = |a: usize| {
+        find(&pl.sens_all, a)
+            .or_else(|| find(&pl.sens_r2, a))
+            .map_or(f64::NEG_INFINITY, |x| x.eta2)
+    };
+    order.sort_by(|&a, &b| e_of(b).total_cmp(&e_of(a)));
+    for a in order {
+        let (sa, s2, s3) = (
+            find(&pl.sens_all, a),
+            find(&pl.sens_r2, a),
+            find(&pl.sens_r3, a),
+        );
+        let src = sa.clone().or_else(|| s2.clone());
+        let means = src
+            .as_ref()
+            .map(|x| {
+                x.level_mean
+                    .iter()
+                    .enumerate()
+                    .map(|(l, m)| format!("{l}:{}", f(*m, 2)))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .unwrap_or_default();
+        let bw = src.as_ref().and_then(|x| {
+            let it = x.level_mean.iter().enumerate().filter(|(_, m)| !m.is_nan());
+            let best = it.clone().max_by(|p, q| p.1.total_cmp(q.1))?;
+            let worst = it.min_by(|p, q| p.1.total_cmp(q.1))?;
+            Some(format!(
+                "{} ({}) → {} ({})",
+                best.0,
+                f(*best.1, 2),
+                worst.0,
+                f(*worst.1, 2)
+            ))
+        });
+        md.push_str(&row_md(&[
+            ax(a),
+            src.as_ref().map_or("—".into(), |x| x.n_levels.to_string()),
+            sa.as_ref().map_or("R2 only".into(), |x| f(x.eta2, 4)),
+            s2.as_ref().map_or("—".into(), |x| f(x.eta2, 4)),
+            s3.as_ref().map_or("inert".into(), |x| f(x.eta2, 4)),
+            sa.as_ref().map_or("—".into(), |x| f(x.tree, 4)),
+            sa.as_ref().map_or("—".into(), |x| f(x.beta, 3)),
+            means,
+            bw.unwrap_or_default(),
+        ]));
+    }
+    md.push_str(&format!(
+        "\nThe six axes of stage 2 (eta2 order, at most {} filter axes — F5b): **{}**; skipped filter axes: {}. R3 region (from the R3 points): {}. Tune blocks: {}.\n",
+        2,
+        pl.six_all.iter().map(|&a| ax(a)).collect::<Vec<_>>().join(", "),
+        if pl.skipped_filter.is_empty() { "none".to_string() } else { pl.skipped_filter.iter().map(|&a| ax(a)).collect::<Vec<_>>().join(", ") },
+        pl.six_r3.iter().map(|&a| ax(a)).collect::<Vec<_>>().join(", "),
+        tune_name.join(", ")
+    ));
+    md.push_str("\nThe 20 largest two-way products of the joint linear model (standardised; the products are read beside, not instead of, the single axes):\n\n");
+    md.push_str(&head_md(&["axis A", "axis B", "beta of A × B"]));
+    for p in &pl.sens_all.pairs {
+        md.push_str(&row_md(&[ax(p.a), ax(p.b), f(p.beta, 4)]));
+    }
+    md
+}
+
+fn seeds_section(cells: &Cells, pl: &Pipeline, cfg: &Cfg) -> (String, String) {
+    let ax = |i: usize| cells.axes.get(i).cloned().unwrap_or_default();
+    let mut md = String::new();
+    md.push_str(&format!(
+        "Seed score = the median S over the filter points of ONE entry point (H2: a robustness-over-filters screen, NOT an entry-neighbourhood plateau); a seed is a candidate only if ≥ {} of its filter points are admitted; stage-2 centres = the top ≤ {} candidates ≥ 3 half-steps (L1) apart on the six axes; the centre is the entry point at its lower-median filter point.\n\n",
+        cfg.seed_min_admitted, cfg.seed_max
+    ));
+    md.push_str(&head_md(&[
+        "rank",
+        "entry",
+        "base",
+        "filter points",
+        "admitted",
+        "seed score S (median)",
+        "candidate",
+        "stage-2 centre",
+        "centre cell",
+        "centre S",
+    ]));
+    for (k, s) in pl.seeds.iter().take(25).enumerate() {
+        md.push_str(&row_md(&[
+            (k + 1).to_string(),
+            s.entry.clone(),
+            s.base.clone(),
+            s.n.to_string(),
+            s.admitted.to_string(),
+            f(s.score, 2),
+            yn(Some(s.qualifies))
+                .replace("pass", "yes")
+                .replace("FAIL", "no"),
+            if s.picked {
+                "**picked**".into()
+            } else {
+                String::new()
+            },
+            name_of(cells, s.centre),
+            f(s.centre_s, 2),
+        ]));
+    }
+    let mut tsv =
+        String::from("region\tentry\tbase\tcentre_cell\tseed_score\tsix_axes\tcentre_levels\n");
+    for s in pl.seeds.iter().filter(|s| s.picked) {
+        let six = if s.base == "R3" {
+            &pl.six_r3
+        } else {
+            &pl.six_all
+        };
+        let lv = cells.defs.get(s.centre).map(|d| {
+            six.iter()
+                .map(|&a| format!("{}={}", ax(a), d.ax.get(a).copied().unwrap_or(-1)))
+                .collect::<Vec<_>>()
+                .join(",")
+        });
+        tsv.push_str(&format!(
+            "R{}\t{}\t{}\t{}\t{:.4}\t{}\t{}\n",
+            tsv.lines().count(),
+            s.entry,
+            s.base,
+            name_of(cells, s.centre),
+            s.score,
+            six.iter().map(|&a| ax(a)).collect::<Vec<_>>().join(","),
+            lv.unwrap_or_default()
+        ));
+    }
+    (md, tsv)
+}
+
+fn profile_section(cells: &Cells, scored: &[Option<Scored>]) -> String {
+    let ps = profiles(cells, scored);
+    if ps.is_empty() {
+        return "No stage-1b cells in the book yet (`stage` = `s1b`, `parent`, `paxis`).\n"
+            .to_string();
+    }
+    let mut md = String::from("One axis at a time, the other axes fixed at the centre (the owner's «тоже», beside the joint sample): S per level, ✓ = admitted.\n\n");
+    md.push_str(&head_md(&["centre", "centre S", "axis", "S by level"]));
+    for p in &ps {
+        let ci = cells.defs.iter().position(|d| d.id == p.centre);
+        let cs = ci.and_then(|i| sc(scored, i)).map_or(f64::NAN, |s| s.s);
+        md.push_str(&row_md(&[
+            p.centre.clone(),
+            f(cs, 2),
+            p.axis.clone(),
+            p.points
+                .iter()
+                .map(|(l, s, ok)| format!("{l}: {}{}", f(*s, 2), if *ok { "✓" } else { "" }))
+                .collect::<Vec<_>>()
+                .join(" · "),
+        ]));
+    }
+    md
+}
+
+fn ring_text(r: &Ring) -> String {
+    match r {
+        Ring::NotRun => "not run".into(),
+        Ring::Positive(p, n) => format!("positive (p25 {} of {n})", f(*p, 2)),
+        Ring::NotPositive(p, n) => format!("NOT positive (p25 {} of {n})", f(*p, 2)),
+    }
+}
+
+fn plateau_section(cells: &Cells, pl: &Pipeline, cfg: &Cfg) -> (String, String) {
+    if pl.cands.is_empty() {
+        return (
+            format!("No stage-2 candidate with a full block ({} cells with an incomplete block; `stage` = `s2`, `region`).\n", pl.incomplete_blocks),
+            String::new(),
+        );
+    }
+    let mut md = format!(
+        "Plateau score = p25 of S over the cell's 3^k block (k = the axes that vary in its region); a candidate qualifies when ≥ {:.0} % of the block is admitted, the plateau score > 0, its own S ≤ {} × the block's median S and the ring is positive (p25 of S over the ring cells > 0). Cells with an incomplete block: {}.\n\n",
+        100.0 * cfg.block_full,
+        cfg.spike,
+        pl.incomplete_blocks
+    );
+    md.push_str(&head_md(&[
+        "#",
+        "cell",
+        "region",
+        "own S",
+        "plateau (p25)",
+        "block",
+        "admitted %",
+        "block median S",
+        "spike test",
+        "qualifies before the ring",
+        "ring",
+        "carried",
+    ]));
+    let mut next = String::from("cell\tplateau\n");
+    let mut to_run = 0usize;
+    for (k, c) in pl.cands.iter().take(40).enumerate() {
+        md.push_str(&row_md(&[
+            (k + 1).to_string(),
+            name_of(cells, c.cell),
+            c.region.clone(),
+            f(c.s, 2),
+            f(c.plateau, 2),
+            c.block_n.to_string(),
+            f(c.block_adm_pct, 1),
+            f(c.block_med, 2),
+            yn(Some(c.spike_ok)).into(),
+            yn(Some(c.qualifies)).into(),
+            ring_text(&c.ring),
+            if c.carried {
+                "**carried**".into()
+            } else {
+                String::new()
+            },
+        ]));
+    }
+    for c in pl
+        .cands
+        .iter()
+        .filter(|c| c.qualifies && c.ring == Ring::NotRun)
+    {
+        if to_run >= 10 {
+            break;
+        }
+        next.push_str(&format!("{}\t{:.4}\n", name_of(cells, c.cell), c.plateau));
+        to_run += 1;
+    }
+    md.push_str(&format!("\nRings still to run (qualifying candidates in plateau order, cap 10): {to_run}; list in `rings-to-run.tsv`.\n"));
+    (md, next)
+}
+
+fn lomo_section(
+    cells: &Cells,
+    stats_lomo: &[super::retunesel::Lomo],
+    tune_name: &[String],
+) -> String {
+    let mut md = String::from("The whole selection (S, admission, seeds, plateau) is redone on the other two blocks; the left-out block is then read for the picks and for the controls (median over phases, % of D0 per 30 days). `drop` = the picks' S on the remaining blocks minus their left-out value.\n\n");
+    md.push_str(&head_md(&[
+        "left out",
+        "what",
+        "cell",
+        "base",
+        "S on the other blocks",
+        "left-out m %/30 d",
+        "drop",
+    ]));
+    for l in stats_lomo {
+        md.push_str(&row_md(&[
+            tune_name.get(l.left_out).cloned().unwrap_or_default(),
+            l.what.clone(),
+            name_of(cells, l.cell),
+            cells
+                .defs
+                .get(l.cell)
+                .map(|d| d.base.clone())
+                .unwrap_or_default(),
+            f(l.s_in, 2),
+            f(l.out_pct, 2),
+            f(l.s_in - l.out_pct, 2),
+        ]));
+    }
+    // the bar before the check (G5 b): the first pick of each left-out pipeline against the same-base control on the same block
+    let mut worse = 0usize;
+    let mut judged = 0usize;
+    for k in 0..tune_name.len() {
+        let pick = stats_lomo
+            .iter()
+            .find(|l| l.left_out == k && l.what == "stage-2 candidate")
+            .or_else(|| {
+                stats_lomo
+                    .iter()
+                    .find(|l| l.left_out == k && l.what == "seed centre")
+            });
+        let Some(p) = pick else { continue };
+        let base = cells
+            .defs
+            .get(p.cell)
+            .map(|d| d.base.clone())
+            .unwrap_or_default();
+        let ctl = stats_lomo.iter().find(|l| {
+            l.left_out == k
+                && l.what.starts_with("control")
+                && cells
+                    .defs
+                    .get(l.cell)
+                    .is_some_and(|d| d.base == base && d.ctrl.to_lowercase().contains("live"))
+        });
+        if let Some(c) = ctl {
+            judged += 1;
+            worse += usize::from(p.out_pct <= c.out_pct);
+        }
+    }
+    md.push_str(&format!(
+        "\nBar before the check (G5 b, ours; the pipeline's first pick against the same-base live control, same block): the pick is ≤ the control on the left-out block in **{worse} of {judged}** blocks; label «no gain out of month» when ≥ 2 of 3.\n"
+    ));
+    md
+}
+
+/// The calendar-month tables of one (cell, phase) over `spans` (tune spans first), composed from the day rows.
+struct Tables {
+    rows: Vec<(Row, Extra)>,
+}
+
+fn compose_all(
+    spans: &[Span],
+    days: &[DayRow],
+    ctx: Ctx,
+    coin3: &Coin3,
+    cell: &str,
+    phase: &str,
+) -> Tables {
+    let rows = spans
+        .iter()
+        .map(|sp| {
+            let (mut r, e) = compose_span(sp, days, ctx);
+            if let Some(c) = coin3.get(&(cell.to_string(), phase.to_string(), sp.key.clone())) {
+                r.coins = usize::try_from(i64_from(c.coins)).unwrap_or(0);
+                r.best_coin = c.top1_sym.clone();
+                r.no_best = r.usd - c.top1;
+                r.no_top3 = r.usd - c.top3;
+                if ctx.deposit > 0.0 {
+                    r.no_best_pct = 100.0 * r.no_best / ctx.deposit;
+                    r.no_top3_pct = 100.0 * r.no_top3 / ctx.deposit;
+                }
+            }
+            (r, e)
+        })
+        .collect();
+    Tables { rows }
+}
+
+fn i64_from(x: f64) -> i64 {
+    super::num::i64_from_f64(x)
+}
+
+fn extra_md(rows: &[(Row, Extra)]) -> String {
+    let mut md = head_md(&[
+        "month",
+        "fills",
+        "end-of-tape % of fills",
+        "end-of-tape net % of |net|",
+        "netted % of fills (`how` 21)",
+        "netted net % of |net|",
+        "ties",
+        "windows not joined %",
+        "peak open ÷ D0",
+        "p99 open ÷ D0",
+        "pyramid depth % of D",
+        "net $ per 1 000 $ mean open",
+        "mean open $",
+        "net bps per fill",
+        "recovery days (daily close)",
+    ]);
+    for (r, e) in rows {
+        let rec = if e.recovery_known {
+            format!(
+                "{}{}",
+                e.recovery_days,
+                if e.recovery_open { " (open)" } else { "" }
+            )
+        } else {
+            "none".to_string()
+        };
+        md.push_str(&row_md(&[
+            r.name.clone(),
+            f(e.fills, 0),
+            f(e.how3_share_pct, 2),
+            f(e.how3_net_share_pct, 2),
+            f(e.how21_share_pct, 2),
+            f(e.how21_net_share_pct, 2),
+            f(e.ties, 0),
+            f(e.ovl_share_pct, 2),
+            f(e.lev_peak, 2),
+            f(e.lev_p99, 2),
+            f(e.depth_pct_d, 1),
+            f(e.net_per_k_open, 0),
+            f(e.mean_open, 1),
+            f(e.bps_per_fill, 2),
+            rec,
+        ]));
+    }
+    md
+}
+
+/// The robustness block of § 5 for the rows of one group of consecutive months (the calendar rows only, not the `all` row).
+fn robust_md(label: &str, rows: &[(Row, Extra)], spans: &[Span], days: &[DayRow]) -> String {
+    let cal: Vec<&Row> = rows
+        .iter()
+        .map(|r| &r.0)
+        .filter(|r| r.key != "all")
+        .collect();
+    if cal.is_empty() {
+        return String::new();
+    }
+    let n = cal.len();
+    let ge0 = cal.iter().filter(|r| r.usd >= 0.0).count();
+    let ge3 = cal.iter().filter(|r| r.pct >= 3.0).count();
+    let worst = cal.iter().min_by(|a, b| a.pct.total_cmp(&b.pct));
+    let best = cal.iter().max_by(|a, b| a.usd.total_cmp(&b.usd));
+    let total: f64 = cal.iter().map(|r| r.usd).sum();
+    let worst3 = if n >= 3 {
+        cal.windows(3)
+            .map(|w| w.iter().map(|r| r.pct).sum::<f64>())
+            .fold(f64::INFINITY, f64::min)
+    } else {
+        f64::NAN
+    };
+    let (lo, hi) = (
+        spans.iter().map(|s| s.lo).min().unwrap_or(0),
+        spans.iter().map(|s| s.hi).max().unwrap_or(0),
+    );
+    let best_day = days
+        .iter()
+        .filter(|d| d.day >= lo && d.day < hi)
+        .map(|d| d.net)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let mut daily = vec![0.0f64; usize::try_from(hi - lo).unwrap_or(0)];
+    for d in days.iter().filter(|d| d.day >= lo && d.day < hi) {
+        if let Some(s) = usize::try_from(d.day - lo)
+            .ok()
+            .and_then(|k| daily.get_mut(k))
+        {
+            *s += d.net;
+        }
+    }
+    let cuts: Vec<(usize, usize)> = spans
+        .iter()
+        .map(|s| {
+            (
+                usize::try_from(s.lo - lo).unwrap_or(0),
+                usize::try_from(s.hi - lo).unwrap_or(0),
+            )
+        })
+        .collect();
+    let carried = perehai_carried(&daily, &cuts);
+    format!(
+        "- {label}: months ≥ 0: {ge0} of {n}; months ≥ 3 %: {ge3} of {n}; worst month {} ({} %); worst 3-month stretch {} % of D0; best month {} ({} $) and the sum without it {} $ (total {} $); net without the best day {} $; перехай carried across the months: {}.\n",
+        worst.map_or("none".into(), |r| r.name.clone()),
+        f(worst.map_or(f64::NAN, |r| r.pct), 2),
+        f(worst3, 2),
+        best.map_or("none".into(), |r| r.name.clone()),
+        f(best.map_or(f64::NAN, |r| r.usd), 2),
+        f(total - best.map_or(0.0, |r| r.usd), 2),
+        f(total, 2),
+        f(if best_day.is_finite() { total - best_day } else { f64::NAN }, 2),
+        carried
+            .iter()
+            .zip(spans.iter())
+            .map(|((d, open), s)| format!("{} {d}{}", s.key, if *open { " (open)" } else { "" }))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn tsv_rows(cell: &str, phase: &str, rows: &[(Row, Extra)]) -> String {
+    let mut out = String::new();
+    for (r, e) in rows {
+        out.push_str(&format!(
+            "{cell}\t{phase}\t{}\t{}\t{}\t{:.0}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            r.key, r.days, r.positions, r.deposit, r.pct, r.usd, r.dd_usd, r.dd_pct, r.wr, f(r.sharpe, 4), r.loss_run, r.perehai, f(r.best, 4), f(r.worst, 4), r.n_win, r.n_loss, f(r.avg_win, 4), f(r.avg_loss, 4), f(r.rr, 4),
+            f(r.no_best, 4), f(r.no_top3, 4), f(e.net_per_k_open, 2), f(e.how3_share_pct, 3), f(e.lev_peak, 4), f(e.how21_share_pct, 3), f(e.ovl_share_pct, 3)
+        ));
+    }
+    out
+}
+
+const TSV_HEAD: &str = "cell\tphase\tkey\tdays\tpositions\tdeposit_usd\tpct\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tperehai\tbest\tworst\tn_win\tn_loss\tavg_win\tavg_loss\trr\tno_best\tno_top3\tnet_per_k_open\thow3_share_pct\tlev_peak\thow21_share_pct\tovl_share_pct\n";
+
+fn cells_tsv(cells: &Cells, scored: &[Option<Scored>], tune_name: &[String]) -> String {
+    let mut o = format!("cell\tstage\tbase\tentry\tregion\tctrl\tS\tS_mean\t{}\tmin_block\tband_lo\tband_hi\tphases\tratio_per_k_open\tnetted_pct\tcoins\tnet_usd\tadmitted\ta\tb\tc\td\te\th\tf_flag\n", tune_name.iter().map(|n| format!("m_{n}")).collect::<Vec<_>>().join("\t"));
+    for (i, d) in cells.defs.iter().enumerate() {
+        let Some(s) = sc(scored, i) else { continue };
+        let t = |x: Option<bool>| match x {
+            Some(true) => "1",
+            Some(false) => "0",
+            None => "",
+        };
+        o.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            d.id, d.stage, d.base, d.entry, d.region, d.ctrl, s.s, s.s_mean,
+            s.m_med.iter().map(|m| format!("{m:.4}")).collect::<Vec<_>>().join("\t"),
+            tune_name.get(s.min_block).cloned().unwrap_or_default(), s.band.0, s.band.1, s.n_phases, f(s.ratio, 0), f(s.netted_pct, 2), f(s.coins, 0), s.net,
+            u8::from(s.adm.ok), t(s.adm.a), t(s.adm.b), t(s.adm.c), t(s.adm.d), t(s.adm.e), t(s.adm.h), t(s.adm.f_flag)
+        ));
+    }
+    o
+}
+
+fn sens_tsv(cells: &Cells, pl: &Pipeline) -> String {
+    let mut o = String::from("axis\tset\tn\tlevels\teta2\ttree\tbeta\tlevel_means\n");
+    for (name, s) in [
+        ("all", &pl.sens_all),
+        ("R2", &pl.sens_r2),
+        ("R3", &pl.sens_r3),
+    ] {
+        for a in &s.axes {
+            o.push_str(&format!(
+                "{}\t{name}\t{}\t{}\t{:.6}\t{:.6}\t{:.6}\t{}\n",
+                cells.axes.get(a.axis).cloned().unwrap_or_default(),
+                a.n,
+                a.n_levels,
+                a.eta2,
+                a.tree,
+                a.beta,
+                a.level_mean
+                    .iter()
+                    .map(|m| format!("{m:.4}"))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ));
+        }
+    }
+    o
+}
+
+fn same_base_control(cells: &Cells, base: &str) -> Option<usize> {
+    cells.defs.iter().position(|d| {
+        !d.ctrl.is_empty() && d.base == base && d.ctrl.to_lowercase().contains("live")
+    })
+}
+
+/// `alpha-wick retune-report`.
+pub fn run(a: &Args) -> Result<()> {
+    let (t_lo, t_hi) = range_of(&a.tune)?;
+    let tune_spans = calendar_spans(t_lo, t_hi);
+    let mut spans = tune_spans.clone();
+    if let Some(c) = &a.check {
+        let (c_lo, c_hi) = range_of(c)?;
+        if c_lo < t_hi && c_hi > t_lo {
+            bail!("the check range overlaps the tune range");
+        }
+        spans.extend(calendar_spans(c_lo, c_hi));
+    }
+    let tune_idx: Vec<usize> = (0..tune_spans.len()).collect();
+    let tune_name: Vec<String> = tune_spans.iter().map(|s| s.name.clone()).collect();
+    let cells = read_cells(&a.cells, &a.r3_inert)?;
+    let coin3 = match &a.coin3 {
+        Some(p) => read_coin3(p)?,
+        None => Coin3::new(),
+    };
+    let (mut g2, mut g3, mut g_note) = (
+        a.guard_r2,
+        a.guard_r3,
+        format!(
+            "guards given: R3 {}, R2 {}",
+            f(a.guard_r3, 0),
+            f(a.guard_r2, 0)
+        ),
+    );
+    if let Some(p) = &a.t2 {
+        let (x2, x3, note) = read_t2(p)?;
+        (g2, g3, g_note) = (x2, x3, note);
+    }
+    let mut cfg = Cfg::spec(a.d0, g2, g3);
+    cfg.unknown_passes = a.unknown_passes;
+    cfg.seed_min_admitted = a.seed_min_admitted;
+    cfg.cand_min_l1 = a.cand_min_l1;
+    cfg.filter_axes.clone_from(&a.filter_axes);
+    // pass 1: every cell, sums per phase and block
+    let (stats, caps, n_rows, outside) = scan_stats(&a.book, &spans)?;
+    let scored = score_all(&cfg, &cells, &stats, &tune_idx, &coin3);
+    let pl = pipeline(&cfg, &cells, &scored);
+    let lo = lomo(&cfg, &cells, &stats, &tune_idx, &coin3, 5);
+    // finalists: controls, carried centres, picked seeds, the top admitted cells of each stage
+    let mut fin: Vec<Finalist> = Vec::new();
+    let add = |cell: usize, why: &str, fin: &mut Vec<Finalist>| {
+        if !fin.iter().any(|x| x.cell == cell) {
+            fin.push(Finalist {
+                cell,
+                why: why.to_string(),
+            });
+        }
+    };
+    for (i, d) in cells.defs.iter().enumerate() {
+        if !d.ctrl.is_empty() {
+            add(i, &format!("control {}", d.ctrl), &mut fin);
+        }
+    }
+    for c in pl.cands.iter().filter(|c| c.carried) {
+        add(c.cell, "carried centre", &mut fin);
+    }
+    for s in pl.seeds.iter().filter(|s| s.picked) {
+        add(s.centre, "stage-2 seed centre", &mut fin);
+    }
+    for stage in ["s1", "s2", "s3"] {
+        let mut v: Vec<(usize, f64)> = cells
+            .defs
+            .iter()
+            .enumerate()
+            .filter(|(i, d)| d.stage == stage && sc(&scored, *i).is_some_and(|s| s.adm.ok))
+            .map(|(i, _)| (i, sc(&scored, i).map_or(f64::NAN, |s| s.s)))
+            .collect();
+        v.sort_by(|x, y| y.1.total_cmp(&x.1));
+        for (i, _) in v.into_iter().take(a.top) {
+            add(i, &format!("top admitted {stage}"), &mut fin);
+        }
+    }
+    // pass 2: the day rows of the finalists only
+    let want: BTreeSet<String> = fin.iter().map(|x| name_of(&cells, x.cell)).collect();
+    let days = if want.is_empty() {
+        BTreeMap::new()
+    } else {
+        scan_days(&a.book, &|c: &str, _p: &str| want.contains(c))?
+    };
+    let ctx = Ctx {
+        caps,
+        deposit: a.d0,
+        lot_usd: a.lot_usd,
+    };
+    let all_range = Span {
+        key: "all".into(),
+        name: "all tune days".into(),
+        lo: t_lo,
+        hi: t_hi,
+    };
+    // the report
+    let mut md = String::new();
+    let mut tsv = String::from(TSV_HEAD);
+    let n_tune_cells = cells
+        .defs
+        .iter()
+        .filter(|d| matches!(d.stage.as_str(), "s1" | "s1b" | "s2" | "ring" | "ctrl"))
+        .count();
+    let fillsets: BTreeSet<&str> = cells
+        .defs
+        .iter()
+        .filter(|d| d.stage != "s3")
+        .map(|d| d.fillset.as_str())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let best = pl
+        .cands
+        .iter()
+        .find(|c| c.carried)
+        .map(|c| (c.cell, "carried centre"))
+        .or_else(|| {
+            fin.iter()
+                .find(|x| x.why.starts_with("top admitted"))
+                .map(|x| (x.cell, "best admitted"))
+        });
+    let line1 = match best {
+        Some((i, kind)) => {
+            let s = sc(&scored, i);
+            let base = cells.defs.get(i).map(|d| d.base.clone()).unwrap_or_default();
+            let ctl = same_base_control(&cells, &base).and_then(|j| sc(&scored, j));
+            format!(
+                "{kind} `{}` ({base}): S = {} % of D0 per 30 days (worst tune block {}, phase band {} … {}); the same-base live control: S = {}. Tune score of ONE cell chosen among {n_tune_cells} — a direction, not a result.",
+                name_of(&cells, i),
+                f(s.map_or(f64::NAN, |x| x.s), 2),
+                s.and_then(|x| tune_name.get(x.min_block).cloned()).unwrap_or_default(),
+                f(s.map_or(f64::NAN, |x| x.band.0), 2),
+                f(s.map_or(f64::NAN, |x| x.band.1), 2),
+                f(ctl.map_or(f64::NAN, |x| x.s), 2)
+            )
+        }
+        None => format!("не посчитано: no cell is admitted among {n_tune_cells} tune cells (the funnel below says which condition removes them)."),
+    };
+    md.push_str(&format!(
+        "# TK-1125 retune report — reducer output\n\n**{line1}**\n\n"
+    ));
+    md.push_str(&format!(
+        "Inputs: cells `{}` ({} cells), book `{}` ({n_rows} rows, {outside} outside the spans), D0 = {} $ (no leverage), tune {} ({}), check {}; {g_note}.\n\n",
+        a.cells.display(),
+        cells.defs.len(),
+        a.book.display(),
+        f(a.d0, 0),
+        a.tune,
+        tune_name.join(" / "),
+        a.check.clone().unwrap_or_else(|| "none yet".into())
+    ));
+    let missing = [
+        ("fills", caps.fills),
+        ("fill_usd", caps.fill_usd),
+        ("win/loss columns", caps.wl),
+        ("hi/lo/dd_in", caps.dd),
+        ("lr_* (losing run)", caps.runs),
+        ("how3/how21", caps.how),
+        ("ovl_fills", caps.ovl),
+        ("open_usd_s/peak_usd", caps.expo),
+        ("p99_usd", caps.p99),
+        ("max_lots/max_sym", caps.lots),
+    ]
+    .iter()
+    .filter(|(_, ok)| !ok)
+    .map(|(n, _)| (*n).to_string())
+    .collect::<Vec<_>>();
+    if !missing.is_empty() || a.coin3.is_none() {
+        md.push_str(&format!(
+            "**Not in the book (the numbers that need them are `none`, a condition that needs them is `n/a` and {}): {}{}**\n\n",
+            if a.unknown_passes { "PASSES by --unknown-passes" } else { "does NOT admit the cell" },
+            missing.join(", "),
+            if a.coin3.is_none() { "; coin3.tsv (best coins, coins traded, admission c)" } else { "" }
+        ));
+    }
+    md.push_str("## 1. Funnel (§ 6.1 admission, per cell; (a) – (e) in every phase of the cell, (h) on the median over its phases)\n\n");
+    md.push_str(&funnel(&cells, &scored));
+    md.push_str(&format!(
+        "\nThe exposure guard (h): net $ per 1 000 $ of mean open notional pooled over the tune blocks ≥ {} (R3), {} (R2) — {}.\n",
+        f(g3, 0),
+        f(g2, 0),
+        "0.9 × the same-base live control's median over its phases"
+    ));
+    md.push_str(
+        "\n## 2. Controls first (the live R3 / R2 and the R2 best, calendar months on D0)\n\n",
+    );
+    let mut sec8 = String::new();
+    let mut robust = String::new();
+    for x in &fin {
+        let id = name_of(&cells, x.cell);
+        let Some(d) = cells.defs.get(x.cell) else {
+            continue;
+        };
+        let phase_rows: Vec<(&String, &Vec<DayRow>)> = days
+            .iter()
+            .filter(|((c, _), _)| *c == id)
+            .map(|((_, p), v)| (p, v))
+            .collect();
+        if phase_rows.is_empty() {
+            continue;
+        }
+        // the median phase by net over the tune days
+        let mut by_net: Vec<(f64, usize)> = phase_rows
+            .iter()
+            .enumerate()
+            .map(|(k, (_, v))| {
+                (
+                    v.iter()
+                        .filter(|r| r.day >= t_lo && r.day < t_hi)
+                        .map(|r| r.net)
+                        .sum::<f64>(),
+                    k,
+                )
+            })
+            .collect();
+        by_net.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let med = by_net.get((by_net.len().max(1) - 1) / 2).map_or(0, |x| x.1);
+        let mut section = format!(
+            "### `{id}` — {} ({}, base {}, stage {})\n\n",
+            x.why, d.ctrl, d.base, d.stage
+        );
+        if let Some(s) = sc(&scored, x.cell) {
+            section.push_str(&format!(
+                "S = {} · v2 mean score {} · lowest block {} (per-block m %/30 d: {}) · phases {} · net per 1 000 $ mean open {} (guard {}) · coins traded {} · netted {} % of fills · admission a/b/c/d/e/h = {}/{}/{}/{}/{}/{}{}.\n\n",
+                f(s.s, 2),
+                f(s.s_mean, 2),
+                tune_name.get(s.min_block).cloned().unwrap_or_default(),
+                s.m_med.iter().zip(tune_name.iter()).map(|(m, n)| format!("{n} {}", f(*m, 2))).collect::<Vec<_>>().join(", "),
+                s.n_phases,
+                f(s.ratio, 0),
+                f(if d.base == "R3" { g3 } else { g2 }, 0),
+                f(s.coins, 0),
+                f(s.netted_pct, 1),
+                yn(s.adm.a), yn(s.adm.b), yn(s.adm.c), yn(s.adm.d), yn(s.adm.e), yn(s.adm.h),
+                if s.adm.f_flag == Some(true) { " · windows not joined (> 2 % of fills in overlapping windows)" } else { "" }
+            ));
+        }
+        for (k, (ph, v)) in phase_rows.iter().enumerate() {
+            let mut sp = spans.clone();
+            sp.push(all_range.clone());
+            let t = compose_all(&sp, v, ctx, &coin3, &id, ph);
+            tsv.push_str(&tsv_rows(&id, ph, &t.rows));
+            if k == med {
+                let rows: Vec<Row> = t.rows.iter().map(|r| r.0.clone()).collect();
+                let (md_tab, _) = render(&rows);
+                section.push_str(&format!("Phase `{ph}` (the median phase by tune net; all phases in `calmonth-finalists.tsv`):\n\n{md_tab}\n{}\n", extra_md(&t.rows)));
+                let tune_rows: Vec<(Row, Extra)> = t
+                    .rows
+                    .iter()
+                    .filter(|r| tune_spans.iter().any(|s| s.key == r.0.key))
+                    .cloned()
+                    .collect();
+                robust.push_str(&robust_md(
+                    &format!("`{id}` phase {ph} tune"),
+                    &tune_rows,
+                    &tune_spans,
+                    v,
+                ));
+            }
+        }
+        // the phase band per month
+        let mut band =
+            String::from("Phase band, month % of D0 (min / median / max over the phases): ");
+        for sp in &spans {
+            let vals: Vec<f64> = phase_rows
+                .iter()
+                .map(|(_, v)| compose_span(sp, v, ctx).0.pct)
+                .collect();
+            band.push_str(&format!(
+                "{} {} / {} / {}; ",
+                sp.name,
+                f(vals.iter().copied().fold(f64::INFINITY, f64::min), 2),
+                f(median(&vals), 2),
+                f(vals.iter().copied().fold(f64::NEG_INFINITY, f64::max), 2)
+            ));
+        }
+        section.push_str(&format!("{band}\n\n"));
+        if x.why.starts_with("control") {
+            md.push_str(&section);
+        } else {
+            sec8.push_str(&section);
+        }
+    }
+    md.push_str("\n## 3. Sensitivity of S to every axis (one at a time AND all at once)\n\n");
+    md.push_str(&sens_section(&cells, &pl, &tune_name));
+    md.push_str("\n## 4. Stage 1: the seeds\n\n");
+    let (seed_md, seed_tsv) = seeds_section(&cells, &pl, &cfg);
+    md.push_str(&seed_md);
+    md.push_str("\n## 5. Stage 1b: one-axis-at-a-time profiles\n\n");
+    md.push_str(&profile_section(&cells, &scored));
+    md.push_str("\n## 6. Stage 2: plateau, ring, carried centres\n\n");
+    let (plat_md, rings_tsv) = plateau_section(&cells, &pl, &cfg);
+    md.push_str(&plat_md);
+    md.push_str("\n## 7. Leave-one-month-out of the whole selection\n\n");
+    md.push_str(&lomo_section(&cells, &lo, &tune_name));
+    // H6: which block is the lowest, the top 5 against the controls
+    let mut top5: Vec<(usize, f64)> = cells
+        .defs
+        .iter()
+        .enumerate()
+        .filter(|(i, d)| {
+            matches!(d.stage.as_str(), "s1" | "s2") && sc(&scored, *i).is_some_and(|s| s.adm.ok)
+        })
+        .map(|(i, _)| (i, sc(&scored, i).map_or(f64::NAN, |s| s.s)))
+        .collect();
+    top5.sort_by(|x, y| y.1.total_cmp(&x.1));
+    let last = tune_idx.len().saturating_sub(1);
+    let in_last = top5
+        .iter()
+        .take(5)
+        .filter(|(i, _)| sc(&scored, *i).is_some_and(|s| s.min_block == last))
+        .count();
+    let ctl_last = cells
+        .defs
+        .iter()
+        .enumerate()
+        .filter(|(i, d)| !d.ctrl.is_empty() && sc(&scored, *i).is_some_and(|s| s.min_block == last))
+        .count();
+    md.push_str(&format!(
+        "\nH6: the lowest block is `{}` for {in_last} of the top 5 admitted cells and for {ctl_last} of {} controls (the 18-day block has ≈ 1.29 × the noise of a 30-day block, so the minimum falls on it more often by chance).\n",
+        tune_name.get(last).cloned().unwrap_or_default(),
+        cells.defs.iter().filter(|d| !d.ctrl.is_empty()).count()
+    ));
+    md.push_str("\n## 8. Calendar-month tables of the finalists (tune months, and the check months when the book has them)\n\n");
+    md.push_str(&sec8);
+    md.push_str("\n## 9. Robustness block (median phase)\n\n");
+    md.push_str(&robust);
+    md.push_str("\n## 10. Trial count and the label\n\n");
+    md.push_str(&format!(
+        "Trial count of the registration: {} (stage 1 16 384 + 1b 492 + 2 46 875 + stage 3 4 190, SPEC § 2). Realised in `cells.tsv`: {} cells of the tune stages (s1, s1b, s2, ring, controls), {} of stage 3; distinct fill sets among the tune cells: {}. Label: «best of ≤ 3 carried, selected from {n_tune_cells} tune cells (distinct fill sets: {})».\n",
+        a.trials,
+        n_tune_cells,
+        cells.defs.iter().filter(|d| d.stage == "s3").count(),
+        if fillsets.is_empty() { "не посчитано (no `fillset` column)".to_string() } else { fillsets.len().to_string() },
+        if fillsets.is_empty() { "не посчитано".to_string() } else { fillsets.len().to_string() },
+    ));
+    fs::create_dir_all(&a.out)?;
+    fs::write(a.out.join("retune-report.md"), md)?;
+    fs::write(a.out.join("calmonth-finalists.tsv"), tsv)?;
+    fs::write(
+        a.out.join("cells-scored.tsv"),
+        cells_tsv(&cells, &scored, &tune_name),
+    )?;
+    fs::write(a.out.join("sensitivity.tsv"), sens_tsv(&cells, &pl))?;
+    fs::write(a.out.join("stage2-seeds.tsv"), seed_tsv)?;
+    fs::write(a.out.join("rings-to-run.tsv"), rings_tsv)?;
+    println!(
+        "{{\"stage\":\"retune-report\",\"cells\":{},\"scored\":{},\"admitted\":{},\"book_rows\":{n_rows},\"finalists\":{},\"carried\":{},\"seeds_picked\":{}}}",
+        cells.defs.len(),
+        scored.iter().flatten().count(),
+        scored.iter().flatten().filter(|s| s.adm.ok).count(),
+        fin.len(),
+        pl.cands.iter().filter(|c| c.carried).count(),
+        pl.seeds.iter().filter(|s| s.picked).count()
+    );
+    Ok(())
+}
