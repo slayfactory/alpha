@@ -167,7 +167,7 @@ pub fn build_windows(tk: &[i64], rank_c: &[i16], span: Span) -> Vec<(i64, i64)> 
 }
 
 /// `levers.gate_masks`: the `int8` mask over the second grid `us` (ms) for one selector of one coin; the rank row has `NH` hours of the run (`rank_c.len()`).
-fn gate_masks_nh(
+pub fn gate_masks_nh(
     us: &[i64],
     tk: &[i64],
     retk: &[f64],
@@ -366,6 +366,14 @@ pub fn coin_job(job: &Job, span: Span, root: &Path, want_fills: bool) -> Vec<Win
         if it.fam == 0 {
             r.t_first = b.t_first.get(it.id).copied().unwrap_or(f64::NAN);
             r.t_last = b.t_last.get(it.id).copied().unwrap_or(f64::NAN);
+        } else {
+            // `tk[i_]` / `tk[j_ - 1]`: the first and the last wick known inside the window (NaN when none)
+            let i_ = tk.partition_point(|&x| f64_from_i64(x) < d);
+            let j_ = tk.partition_point(|&x| f64_from_i64(x) <= wend);
+            if j_ > i_ {
+                r.t_first = tk.get(i_).map_or(f64::NAN, |&x| f64_from_i64(x));
+                r.t_last = tk.get(j_ - 1).map_or(f64::NAN, |&x| f64_from_i64(x));
+            }
         }
         if need_run {
             let p: Vec<f64> = sl.pe8.iter().map(|&x| px(x)).collect();

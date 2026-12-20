@@ -27,7 +27,10 @@ pub mod io;
 pub mod kernel;
 pub mod run;
 pub mod tape;
+pub mod watch;
 pub mod windows;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_ref;

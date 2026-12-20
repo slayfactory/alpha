@@ -1,9 +1,12 @@
 //! TK-1125 month C: the armed windows of the wick strategy (`alpha::wickwin`).
+//! `alpha-wickwin watch --out DIR [--m42 DIR] [--root TICK_STORE] [--day1 YYYY-MM-DD] [--threads N] [--only A,B]` — the watchlist rank table `rank.i16` + `rank-syms.txt` over the window `2025-12-12 .. day1` (`alpha-wickfit watch` is tied to the stored 13.11.2026).
 //! `alpha-wickwin build --inputs DIR --out DIR [--rank DIR] [--root TICK_STORE] [--day1 YYYY-MM-DD] [--shards 8] [--threads N] [--bf] [--only A,B]` — the window table `windows.tsv`, the frozen set `frozen.tsv`
 //! (+ base fills `bf.tsv` with `--bf`), the skipped set `skipped.tsv` and `summary.txt`; `--inputs` holds `syms.txt attrs.tsv events.tsv` (+ `rank.i16 rank-syms.txt` unless `--rank` names the `alpha-wickfit watch` output).
 //! The code and its Python originals: `src/wickwin/mod.rs`.
 
+use alpha::wickfit::M42_ROOT;
 use alpha::wickwin::run::{epoch_day, run, Opts};
+use alpha::wickwin::watch::{hours, series_span, store_coins, write_rank};
 use alpha::wickwin::windows::Span;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -46,6 +49,22 @@ enum Cmd {
         #[arg(long, value_delimiter = ',')]
         only: Vec<String>,
     },
+    /// the watchlist rank table over a chosen last day
+    Watch {
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value = M42_ROOT)]
+        m42: PathBuf,
+        /// the tick store whose coin directories name the coins
+        #[arg(long, default_value = "/data/p42-tk599/tick-store")]
+        root: PathBuf,
+        #[arg(long, default_value = "2026-11-13")]
+        day1: String,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -74,6 +93,29 @@ fn main() -> Result<()> {
             };
             let s = run(&o)?;
             print!("{}", s.text);
+            Ok(())
+        }
+        Cmd::Watch {
+            out,
+            m42,
+            root,
+            day1,
+            threads,
+            only,
+        } => {
+            let t0 = std::time::Instant::now();
+            let d1 = epoch_day(&day1)?;
+            let syms = store_coins(&root, &only)?;
+            let series = series_span(&m42, &syms, threads, d1)?;
+            let (nc, nh) = write_rank(&out, &series)?;
+            println!(
+                "watch: {} coins with minute bars of {} in the store, {} hours (expected {}); wall {:.2} s",
+                nc,
+                syms.len(),
+                nh,
+                hours(d1),
+                t0.elapsed().as_secs_f64()
+            );
             Ok(())
         }
     }
