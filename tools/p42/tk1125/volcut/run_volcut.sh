@@ -6,8 +6,7 @@
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-ctx24 --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BW=<alpha-wickwin> bash run_volcut.sh ctx24
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-label --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh label
 #   flock /data/p42-engine.lock systemd-run --unit=tk1125-vol-cut-prof  --collect --wait --pipe -p MemoryMax=40G -p Nice=19 -E BE=<alpha-wickentry> bash run_volcut.sh prof [pilot]
-#   bash run_volcut.sh guard | natrcells | natr | scan   (BE=<alpha-wickentry>; DROP=0.18,0.35,0.71 only if the guard says so; the engine ones under the same flock / systemd-run)
-#   bash run_volcut.sh guard | natrcells | natr | scan   (BE=<alpha-wickentry>; DROP=0.18,0.35,0.71 only if the guard says so; the engine ones under the same flock / systemd-run)
+#   bash run_volcut.sh guard | natrcells | natr | scan   (BE=<alpha-wickentry>; LOWRES=0.18,0.35,0.71 only if the guard says so, a label; the engine ones under the same flock / systemd-run)
 #   bash run_volcut.sh tables
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -69,7 +68,7 @@ guard)
   ;;
 natrcells)
   BE=${BE:?BE: the alpha-wickentry binary}
-  "$BE" retune natr-cells --label-cells "$V/cells-label.tsv" --drop-edges "${DROP:-}" --out "$V/cells-natr.tsv" && sha256sum "$V/cells-natr.tsv" | tee -a "$V/cells.sha256"
+  "$BE" retune natr-cells --label-cells "$V/cells-label.tsv" --out "$V/cells-natr.tsv" && sha256sum "$V/cells-natr.tsv" | tee -a "$V/cells.sha256"
   ;;
 natr)
   BE=${BE:?BE: the alpha-wickentry binary}
@@ -81,41 +80,17 @@ natr)
   done
   ;;
 scan)
+  # PS-1434 (ix', W): nothing is dropped; LOWRES=0.18,0.35,0.71 only if the guard says s > 0.41 (a label «below ruler resolution»); label words on i and open only, bar 975 of 1 000
   BE=${BE:?BE: the alpha-wickentry binary}
   for c in ${NATR_CLASSES:-i ii iii iv open}; do
-    s=$(t)
-    "$BE" retune natr-scan --label-dir "$V/l-$c" --forms-book "$V/n-$c/book.tsv" --centres 1000=hbest,2000=hr7,3000=ctrl1 --class "$c" --out "$V/scan" --drop-edges "${DROP:-}" --redeals 1000 --seed 1125 --bar 950
-    wall "natr scan $c" "$s" $?
-  done
-  ;;
-guard)
-  # step 0 (iii): the ruler guard on the positions of the three no-cut cells (all cells of the file, phase 0), class open and class i
-  BE=${BE:?BE: the alpha-wickentry binary}
-  for c in open i; do "$BE" retune natr-guard --day1 2026-12-18 --positions "$V/l-$c/positions.tsv" --cell 0 | tee -a "$V/guard.txt"; done
-  ;;
-natrcells)
-  BE=${BE:?BE: the alpha-wickentry binary}
-  "$BE" retune natr-cells --label-cells "$V/cells-label.tsv" --drop-edges "${DROP:-}" --out "$V/cells-natr.tsv" && sha256sum "$V/cells-natr.tsv" | tee -a "$V/cells.sha256"
-  ;;
-natr)
-  BE=${BE:?BE: the alpha-wickentry binary}
-  for c in ${NATR_CLASSES:-i ii iii iv open}; do
-    o=$V/n-$c; mkdir -p "$o"; s=$(t)
-    "$BE" retune run --stage "vc-n-$c" --cells "$V/cells-natr.tsv" --ctx-root "$V/ctx-cls/$c" --blocks "$BLOCKS" --phases 0,250,500,750 --threads "$TH" --d0 10000 --out "$o" > "$o/stdout.json" 2> "$o/stderr.log"; rc=$?
-    wall "natr form cells $c" "$s" $rc
-    [ $rc -eq 0 ] || { echo "class $c failed"; tail -3 "$o/stderr.log"; }
-  done
-  ;;
-scan)
-  BE=${BE:?BE: the alpha-wickentry binary}
-  for c in ${NATR_CLASSES:-i ii iii iv open}; do
-    s=$(t)
-    "$BE" retune natr-scan --label-dir "$V/l-$c" --forms-book "$V/n-$c/book.tsv" --centres 1000=hbest,2000=hr7,3000=ctrl1 --class "$c" --out "$V/scan" --drop-edges "${DROP:-}" --redeals 1000 --seed 1125 --bar 950
+    s=$(t); NL=--no-label; case $c in i|open) NL=;; esac
+    "$BE" retune natr-scan --label-dir "$V/l-$c" --forms-book "$V/n-$c/book.tsv" --centres 1000=hbest,2000=hr7,3000=ctrl1 --class "$c" --out "$V/scan" --low-res "${LOWRES:-}" --redeals 1000 --seed 1125 --bar 975 $NL
     wall "natr scan $c" "$s" $?
   done
   ;;
 tables)
   python3 -I "$HERE/volcut_labels.py" "$V" "$V/tables-label" 1000=hbest 2000=hr7 3000=ctrl1
   python3 -I "$HERE/volcut_profiles.py" "$V" "$V/levels.tsv" "$V/tables-prof"
+  [ -d "$V/scan" ] && python3 -I "$HERE/volcut_natr_tables.py" "$V/scan" "$V/tables-natr" i open ii iii iv
   ;;
 esac

@@ -1,8 +1,8 @@
 //! Tests of the NATR cut-off reducer (`natr.rs`): the ladder, the forms, the bins, the guard's date arithmetic, a planted effect that must be labelled and shuffled NATR that must not.
 
 use super::natr::{
-    bin_of, days_from_civil, forms, labels, lomo, neighbours, scan, CentreRes, Kind, PhaseIn, Pos,
-    EDGES,
+    bin_of, days_from_civil, forms, labels, lomo, month_floor, neighbours, scan, shared_ranks,
+    whole_of, CentreRes, DealPlan, Kind, PhaseIn, Pos, Rng, EDGES,
 };
 
 const ALL: [bool; 8] = [true; 8];
@@ -195,4 +195,97 @@ fn shuffled_nat_is_not_labelled() {
         .filter(|&s| n_labelled(&three_centres(1000 + s, &nat_of, &usd_of, 100), true) > 0)
         .count();
     assert!(hits <= 3, "{hits} of 24 null datasets were labelled");
+}
+
+fn pos(coin: usize, day: i64, i: i64, usd: f64, nat: f64) -> Pos {
+    Pos {
+        coin,
+        day,
+        t: day * 86_400_000 + i * 1000,
+        usd,
+        nat,
+        nat24: nat,
+    }
+}
+
+#[test]
+fn the_drawdown_floor_is_the_worst_single_position_and_never_below_one_dollar() {
+    // PS-1434 (iii'): a month with a -7.5 $ position floors at 7.5 $; a month that only wins floors at 1 $
+    let m0 = vec![
+        pos(0, 0, 0, 2.0, 0.3),
+        pos(1, 0, 1, -7.5, 0.4),
+        pos(2, 1, 2, 3.0, 0.5),
+    ];
+    let m1 = vec![pos(0, 40, 0, 2.0, 0.3), pos(1, 40, 1, 0.5, 0.4)];
+    assert!((month_floor(&m0) - 7.5).abs() < 1e-12);
+    assert!((month_floor(&m1) - 1.0).abs() < 1e-12);
+    let w = whole_of(&[m0, m1, Vec::new()]);
+    assert!((w.floor[0] - 7.5).abs() < 1e-12 && (w.floor[1] - 1.0).abs() < 1e-12);
+    // the whole book of month 0: net -2.5, drawdown 7.5 -> ratio -1/3; the floor does not depend on any NATR value
+    assert!((w.net[0] + 2.5).abs() < 1e-12 && (w.dd[0] - 7.5).abs() < 1e-12);
+    assert!((w.ratio[0] + 2.5 / 7.5).abs() < 1e-12);
+}
+
+#[test]
+fn the_shared_re_deal_gives_the_same_blocks_the_same_order_in_every_phase() {
+    // PS-1434 (iv'): two phases hold the same positions; one rank per block, so the dealt NATR is the same in both
+    let ps: Vec<Pos> = (0..60i64)
+        .map(|i| {
+            pos(
+                usize::try_from(i % 5).unwrap_or(0),
+                i / 5,
+                i,
+                1.0,
+                0.1 + 0.03 * f64::from(i32::try_from(i).unwrap_or(0)),
+            )
+        })
+        .collect();
+    let (pa, pb) = (DealPlan::new(&ps), DealPlan::new(&ps));
+    let union: Vec<(usize, i64)> = pa.blocks().to_vec();
+    let mut rng = Rng(1125);
+    let ranks = shared_ranks(&[union.clone()], &mut rng);
+    let ra = ranks.first().cloned().unwrap_or_default();
+    let (da, db) = (pa.deal(&ra), pb.deal(&ra));
+    assert_eq!(da.len(), 60);
+    assert!(da.iter().zip(&db).all(|(x, y)| x.to_bits() == y.to_bits()));
+    // the multiset of NATR values is kept, the order is not the identity, and another draw differs
+    let mut orig: Vec<u64> = ps.iter().map(|p| p.nat.to_bits()).collect();
+    let mut got: Vec<u64> = da.iter().map(|x| x.to_bits()).collect();
+    orig.sort_unstable();
+    got.sort_unstable();
+    assert_eq!(orig, got);
+    assert!(da
+        .iter()
+        .zip(&ps)
+        .any(|(x, p)| x.to_bits() != p.nat.to_bits()));
+    let r2 = shared_ranks(&[union], &mut rng);
+    let d2 = pa.deal(&r2.first().cloned().unwrap_or_default());
+    assert!(d2.iter().zip(&da).any(|(x, y)| x.to_bits() != y.to_bits()));
+}
+
+#[test]
+fn a_block_missing_from_a_phase_does_not_move_the_others() {
+    // a phase that lacks some blocks of the union still gets every one of its own values back, once
+    let ps: Vec<Pos> = (0..30i64)
+        .map(|i| {
+            pos(
+                usize::try_from(i % 3).unwrap_or(0),
+                i / 3,
+                i,
+                1.0,
+                0.2 + 0.05 * f64::from(i32::try_from(i).unwrap_or(0)),
+            )
+        })
+        .collect();
+    let part: Vec<Pos> = ps.iter().filter(|p| p.day % 2 == 0).copied().collect();
+    let full = DealPlan::new(&ps);
+    let sub = DealPlan::new(&part);
+    let mut rng = Rng(7);
+    let ranks = shared_ranks(&[full.blocks().to_vec()], &mut rng);
+    let d = sub.deal(&ranks.first().cloned().unwrap_or_default());
+    let mut a: Vec<u64> = part.iter().map(|p| p.nat.to_bits()).collect();
+    let mut b: Vec<u64> = d.iter().map(|x| x.to_bits()).collect();
+    a.sort_unstable();
+    b.sort_unstable();
+    assert_eq!(a, b);
 }

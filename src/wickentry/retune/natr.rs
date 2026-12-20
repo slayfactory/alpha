@@ -22,6 +22,7 @@ pub const EDGES: [f64; 8] = [0.18, 0.25, 0.35, 0.5, 0.71, 1.0, 1.5, 2.0];
 pub const MONTHS: [&str; 3] = ["2026-10", "2026-11", "2026-12"];
 pub const MDAYS: [f64; 3] = [31.0, 30.0, 18.0];
 /// The floor of the month drawdown in the ratio net / drawdown, $.
+/// Never below 1 $ (0.01 % of D0 = 10 000 $); the month drawdown floor of Z' is the worst single position of the whole book of the centre, phase and month, at least this (PS-1434 iii').
 pub const DD_FLOOR: f64 = 1.0;
 const MS_DAY: i64 = 86_400_000;
 
@@ -265,49 +266,97 @@ impl Rng {
     }
 }
 
-/// The re-deal of one phase: inside each month the blocks (coin x UTC day) keep their positions and money; the NATR values (each block's values together, in order) are dealt in sequence to the
-/// blocks in a new random order.
-pub fn deal(months: &[Vec<Pos>], rng: &mut Rng) -> Vec<Vec<f64>> {
-    months
+/// The blocks (coin x UTC day) of one phase and month: positions in key order, the value runs of each block, and the NATR values. PS-1434 (iv'): the re-deal of a draw deals the runs in the order of one
+/// random rank per block that every phase of the draw shares.
+pub struct DealPlan {
+    ord: Vec<usize>,
+    groups: Vec<(usize, usize)>,
+    block_of: Vec<(usize, i64)>,
+    vals: Vec<f64>,
+}
+
+impl DealPlan {
+    pub fn new(ps: &[Pos]) -> Self {
+        let mut ord: Vec<usize> = (0..ps.len()).collect();
+        let key = |i: usize| {
+            ps.get(i)
+                .map_or((0usize, 0i64, 0i64), |p| (p.coin, p.day, p.t))
+        };
+        ord.sort_by_key(|&i| key(i));
+        let bk = |i: usize| {
+            let k = key(i);
+            (k.0, k.1)
+        };
+        let mut groups: Vec<(usize, usize)> = Vec::new();
+        let mut block_of: Vec<(usize, i64)> = Vec::new();
+        let mut s = 0usize;
+        for k in 1..=ord.len() {
+            if k == ord.len() || bk(at(&ord, k, 0)) != bk(at(&ord, s, 0)) {
+                groups.push((s, k));
+                block_of.push(bk(at(&ord, s, 0)));
+                s = k;
+            }
+        }
+        let vals: Vec<f64> = ord
+            .iter()
+            .map(|&i| ps.get(i).map_or(f64::NAN, |p| p.nat))
+            .collect();
+        Self {
+            ord,
+            groups,
+            block_of,
+            vals,
+        }
+    }
+
+    /// The blocks of this phase and month.
+    pub fn blocks(&self) -> &[(usize, i64)] {
+        &self.block_of
+    }
+
+    /// The NATR of each position (in the order of the positions given to `new`) after the runs are put in the order of `rank` (a block missing from the map goes last, in key order) and dealt in sequence.
+    pub fn deal(&self, rank: &HashMap<(usize, i64), usize>) -> Vec<f64> {
+        let mut perm: Vec<usize> = (0..self.groups.len()).collect();
+        perm.sort_by_key(|&g| {
+            (
+                self.block_of
+                    .get(g)
+                    .and_then(|b| rank.get(b))
+                    .copied()
+                    .unwrap_or(usize::MAX),
+                g,
+            )
+        });
+        let mut dealt: Vec<f64> = Vec::with_capacity(self.ord.len());
+        for g in perm {
+            if let Some(&(a, b)) = self.groups.get(g) {
+                dealt.extend(self.vals.get(a..b).unwrap_or(&[]).iter().copied());
+            }
+        }
+        let mut out = vec![f64::NAN; self.ord.len()];
+        for (k, &i) in self.ord.iter().enumerate() {
+            if let Some(o) = out.get_mut(i) {
+                *o = at(&dealt, k, f64::NAN);
+            }
+        }
+        out
+    }
+}
+
+/// One random rank per block of the union of the phases, month by month, from one stream (no phase in the seed): `unions[m]` = the sorted blocks of month `m`.
+pub fn shared_ranks(
+    unions: &[Vec<(usize, i64)>],
+    rng: &mut Rng,
+) -> Vec<HashMap<(usize, i64), usize>> {
+    unions
         .iter()
-        .map(|ps| {
-            let mut ord: Vec<usize> = (0..ps.len()).collect();
-            let key = |i: usize| {
-                ps.get(i)
-                    .map_or((0usize, 0i64, 0i64), |p| (p.coin, p.day, p.t))
-            };
-            ord.sort_by_key(|&i| key(i));
-            let bk = |i: usize| {
-                let k = key(i);
-                (k.0, k.1)
-            };
-            let mut groups: Vec<(usize, usize)> = Vec::new();
-            let mut s = 0usize;
-            for k in 1..=ord.len() {
-                if k == ord.len() || bk(at(&ord, k, 0)) != bk(at(&ord, s, 0)) {
-                    groups.push((s, k));
-                    s = k;
-                }
-            }
-            let vals: Vec<f64> = ord
-                .iter()
-                .map(|&i| ps.get(i).map_or(f64::NAN, |p| p.nat))
-                .collect();
-            let mut perm: Vec<usize> = (0..groups.len()).collect();
+        .map(|u| {
+            let mut perm: Vec<usize> = (0..u.len()).collect();
             rng.shuffle(&mut perm);
-            let mut dealt: Vec<f64> = Vec::with_capacity(ps.len());
-            for g in perm {
-                if let Some(&(a, b)) = groups.get(g) {
-                    dealt.extend(vals.get(a..b).unwrap_or(&[]).iter().copied());
-                }
-            }
-            let mut out = vec![f64::NAN; ps.len()];
-            for (k, &i) in ord.iter().enumerate() {
-                if let Some(o) = out.get_mut(i) {
-                    *o = at(&dealt, k, f64::NAN);
-                }
-            }
-            out
+            u.iter()
+                .zip(perm)
+                .map(|(b, r)| (*b, r))
+                .collect::<HashMap<_, _>>()
         })
         .collect()
 }
@@ -338,16 +387,25 @@ fn quick(ps: &[Pos], nat: &[f64], f: &Form) -> (f64, f64, f64) {
     (thr, kept, dd)
 }
 
-fn ratio(net: f64, dd: f64) -> f64 {
-    net / dd.max(DD_FLOOR)
+fn ratio(net: f64, dd: f64, floor: f64) -> f64 {
+    net / dd.max(floor.max(DD_FLOOR))
 }
 
-/// S(R, m) and S'(R, m) of every form for one phase (S = - net $ of the positions outside the form x 30 / days: the money the cut saves; S' = net / drawdown of the kept book minus the same of the whole book).
+/// The whole (no-cut) book of one phase, per month: net $, realised drawdown, the floor of the drawdown in Z' (the worst single position, at least 1 $) and the ratio net / max(drawdown, floor).
+#[derive(Clone, Copy, Debug)]
+pub struct Whole {
+    pub net: [f64; 3],
+    pub dd: [f64; 3],
+    pub floor: [f64; 3],
+    pub ratio: [f64; 3],
+}
+
+/// S(R, m) and S'(R, m) of every form for one phase (S = - net $ of the positions outside the form x 30 / days: the money the cut saves; S' = net / drawdown of the kept book minus the same of the whole book, both drawdowns floored at the whole book's worst position).
 fn eval(
     months: &[Vec<Pos>],
     nats: &[Vec<f64>],
     forms: &[Form],
-    whole: &[f64; 3],
+    whole: &Whole,
 ) -> Vec<([f64; 3], [f64; 3])> {
     forms
         .iter()
@@ -361,7 +419,7 @@ fn eval(
                     *x = -thr * 30.0 / at(&MDAYS, m, 30.0);
                 }
                 if let Some(x) = sp.get_mut(m) {
-                    *x = ratio(kept, dd) - at(whole, m, 0.0);
+                    *x = ratio(kept, dd, at(&whole.floor, m, DD_FLOOR)) - at(&whole.ratio, m, 0.0);
                 }
             }
             (s, sp)
@@ -369,13 +427,32 @@ fn eval(
         .collect()
 }
 
-fn whole_of(months: &[Vec<Pos>]) -> [f64; 3] {
-    let mut w = [0.0f64; 3];
-    for (m, slot) in w.iter_mut().enumerate() {
+/// The worst single position of a month as a positive $ (0 if none lost), the floor of the month drawdown in Z' (never below 1 $).
+pub fn month_floor(ps: &[Pos]) -> f64 {
+    let worst = ps.iter().map(|p| p.usd).fold(0.0f64, f64::min);
+    (-worst).max(DD_FLOOR)
+}
+
+pub fn whole_of(months: &[Vec<Pos>]) -> Whole {
+    let mut w = Whole {
+        net: [0.0; 3],
+        dd: [0.0; 3],
+        floor: [DD_FLOOR; 3],
+        ratio: [0.0; 3],
+    };
+    for m in 0..3 {
         let ps = months.get(m).map_or(&[][..], Vec::as_slice);
         let nat = vec![0.0; ps.len()];
         let (_, kept, dd) = quick(ps, &nat, &Form::none());
-        *slot = ratio(kept, dd);
+        let fl = month_floor(ps);
+        if let (Some(a), Some(b), Some(c), Some(d)) = (
+            w.net.get_mut(m),
+            w.dd.get_mut(m),
+            w.floor.get_mut(m),
+            w.ratio.get_mut(m),
+        ) {
+            (*a, *b, *c, *d) = (kept, dd, fl, ratio(kept, dd, fl));
+        }
     }
     w
 }
@@ -417,9 +494,9 @@ pub struct CentreRes {
     pub redeals: usize,
 }
 
-/// The scan of one centre: the real Z / Z' of every form, then `redeals` seeded re-deals.
+/// The scan of one centre: the real Z / Z' of every form, then `redeals` seeded re-deals (PS-1434 iv': one permutation per draw, shared by the 4 phases).
 pub fn scan(phases: &[PhaseIn], forms: &[Form], redeals: usize, seed: u64) -> CentreRes {
-    let wholes: Vec<[f64; 3]> = phases.iter().map(|p| whole_of(&p.months)).collect();
+    let wholes: Vec<Whole> = phases.iter().map(|p| whole_of(&p.months)).collect();
     let real: Vec<Vec<([f64; 3], [f64; 3])>> = phases
         .iter()
         .zip(&wholes)
@@ -453,17 +530,35 @@ pub fn scan(phases: &[PhaseIn], forms: &[Form], redeals: usize, seed: u64) -> Ce
     let zp = per_form(&sp);
     let zmed: Vec<f64> = z.iter().map(|v| median(v)).collect();
     let zpmed: Vec<f64> = zp.iter().map(|v| median(v)).collect();
+    // the plans of every phase and month, and the union of the blocks of the 4 phases per month
+    let plans: Vec<Vec<DealPlan>> = phases
+        .iter()
+        .map(|p| p.months.iter().map(|ps| DealPlan::new(ps)).collect())
+        .collect();
+    let unions: Vec<Vec<(usize, i64)>> = (0..3)
+        .map(|m| {
+            plans
+                .iter()
+                .filter_map(|pl| pl.get(m))
+                .flat_map(|d| d.blocks().iter().copied())
+                .collect::<BTreeSet<(usize, i64)>>()
+                .into_iter()
+                .collect()
+        })
+        .collect();
     let (mut null_z, mut null_zp) = (Vec::with_capacity(redeals), Vec::with_capacity(redeals));
     for k in 0..redeals {
+        let mut rng = Rng(seed ^ (u64::try_from(k).unwrap_or(0) << 20) ^ 0x5A5A);
+        rng.next_u64();
+        let ranks = shared_ranks(&unions, &mut rng);
         let (mut dz, mut dzp): (Vec<Vec<f64>>, Vec<Vec<f64>>) =
             (vec![Vec::new(); forms.len()], vec![Vec::new(); forms.len()]);
-        for (pi, (p, w)) in phases.iter().zip(&wholes).enumerate() {
-            let mut rng = Rng(seed
-                ^ (u64::try_from(k).unwrap_or(0) << 20)
-                ^ (u64::try_from(pi).unwrap_or(0) << 8)
-                ^ 0x5A5A);
-            rng.next_u64();
-            let nats = deal(&p.months, &mut rng);
+        for ((p, w), pl) in phases.iter().zip(&wholes).zip(&plans) {
+            let nats: Vec<Vec<f64>> = pl
+                .iter()
+                .enumerate()
+                .map(|(m, d)| d.deal(ranks.get(m).unwrap_or(&HashMap::new())))
+                .collect();
             for (fi, (a, b)) in eval(&p.months, &nats, forms, w).iter().enumerate() {
                 if let Some(v) = dz.get_mut(fi) {
                     v.push(minf(a));
@@ -788,10 +883,12 @@ pub struct ScanArgs {
     pub out: PathBuf,
     pub redeals: usize,
     pub seed: u64,
-    /// the edges dropped by the ruler guard (indices into EDGES, comma list), empty = none
-    pub drop_edges: String,
-    /// the read-rule bar, re-deals out of 1 000 (950)
+    /// the edges that carry «below ruler resolution» (edge values, comma list; PS-1434 ix': a label, nothing is dropped), empty = none
+    pub low_res: String,
+    /// the read-rule bar, re-deals out of 1 000 (975 on class i and the open set, PS-1434 W)
     pub bar: usize,
+    /// label words are given (class i and the open set only); false = tables 1 - 3 without a word
+    pub give_labels: bool,
 }
 
 pub fn parse_centres(s: &str) -> Result<Vec<(u32, String)>> {
@@ -824,7 +921,9 @@ pub fn active_of(drop: &str) -> Result<[bool; 8]> {
 /// `retune natr-scan`: write bins, forms, detail, null, lomo, engine tables for one window set.
 pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
     std::fs::create_dir_all(&a.out)?;
-    let active = active_of(&a.drop_edges)?;
+    let active = [true; 8];
+    let low = active_of(&a.low_res)?; // false = the edge is below the ruler resolution
+    let low_edge = |i: Option<usize>| i.is_some_and(|i| !at(&low, i, true));
     let fs = forms(&active);
     let centres = parse_centres(&a.centres)?;
     let mut coins: HashMap<String, usize> = HashMap::new();
@@ -853,16 +952,43 @@ pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
         })
         .collect();
     let refs: Vec<&CentreRes> = results.iter().collect();
-    let mut bins = String::from("centre\tclass\tsrc\tphase\tmonth\tbin\tpositions\tcoin_days\tcoins\tnet_usd\twin_rate_pct\tworst_usd\tdd_usd\n");
+    let mut bins = String::from("centre\tclass\tsrc\tphase\tmonth\tbin\tpositions\tcoin_days\tcoins\tnet_usd\twin_rate_pct\tworst_usd\tdd_usd\tbelow_ruler_resolution\n");
     let mut detail = String::from("centre\tclass\tform\tphase\tmonth\tkept_n\tthrown_n\tkept_coin_days\tthrown_coin_days\tkept_coins\tkept_net\tthrown_net\tkept_wr\tthrown_wr\tkept_worst\tthrown_worst\tdd_whole\tdd_kept\tbest_coin_share_kept\tS_per30d\tSprime\n");
-    let mut summ = String::from("centre\tclass\tform\tkind\tz_ph0\tz_ph1\tz_ph2\tz_ph3\tz_med\tzp_med\tbeat_z_of\tbeat_zp_of\ta\tb\tc\td\te\tf\tlabel_loss\ta2\tb2\tc2\td2\te2\tf2\tlabel_dd\tnbr_min_z\n");
+    let mut summ = String::from("centre\tclass\tform\tkind\tz_ph0\tz_ph1\tz_ph2\tz_ph3\tz_med\tzp_med\tbeat_z_of\tbeat_zp_of\ta\tb\tc\td\te\tf\tlabel_loss\ta2\tb2\tc2\td2\te2\tf2\tlabel_dd\tnbr_min_z\tbelow_ruler_resolution\n");
     let mut nulls = String::from("centre\tclass\tdeal\tnull_z\tnull_zp\n");
     let mut lo = String::from("centre\tclass\tkind\tfold_out_month\tpick\tpick_s_out\n");
-    let mut eng = String::from("centre\tclass\tform\tmonth\tengine_n\tengine_net\tnocut_net\tkept_n\tkept_net\textra_n\textra_net\n");
+    let mut eng = String::from("centre\tclass\tform\tmonth\tengine_n\tengine_net\tnocut_net\tkept_n\tkept_net\tengine_minus_kept_n\tengine_minus_kept_net\n");
+    let mut floors = String::from("centre\tclass\tphase\tmonth\twhole_net\twhole_dd\tfloor_usd_worst_position\twhole_net_over_dd\n");
     for (ci, ((cell, name), res)) in centres.iter().zip(&results).enumerate() {
         let Some(ph) = inputs.get(ci) else { continue };
         // rule (f): the engine cell's net (ratio for the drawdown label) against the no-cut cell's, in 3 of 3 months, median over phases
         let phases: Vec<u32> = ph.iter().map(|p| p.phase).collect();
+        let wholes: Vec<Whole> = ph.iter().map(|p| whole_of(&p.months)).collect();
+        for (p, w) in ph.iter().zip(&wholes) {
+            for m in 0..3 {
+                floors.push_str(&format!(
+                    "{name}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{:.2}\t{:.3}\n",
+                    a.class,
+                    p.phase,
+                    at(&MONTHS, m, "?"),
+                    at(&w.net, m, f64::NAN),
+                    at(&w.dd, m, f64::NAN),
+                    at(&w.floor, m, f64::NAN),
+                    at(&w.ratio, m, f64::NAN)
+                ));
+            }
+        }
+        // the floor of the month drawdown in rule (f) for Z': the median over the phases of the whole book's worst position (PS-1434 iii')
+        let floor_m: Vec<f64> = (0..3)
+            .map(|m| {
+                median(
+                    &wholes
+                        .iter()
+                        .map(|w| at(&w.floor, m, DD_FLOOR))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect();
         let eng_stat = |c: u32, m: usize| -> (f64, f64, f64) {
             let g = |sel: fn(&(f64, f64, f64)) -> f64| -> f64 {
                 let v: Vec<f64> = phases
@@ -890,7 +1016,8 @@ pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
                     continue;
                 }
                 okn &= enet >= nnet;
-                okr &= ratio(enet, edd) >= ratio(nnet, ndd);
+                let fl = at(&floor_m, m, DD_FLOOR);
+                okr &= ratio(enet, edd, fl) >= ratio(nnet, ndd, fl);
                 let kept: Vec<(f64, f64)> = ph
                     .iter()
                     .map(|p| {
@@ -926,8 +1053,22 @@ pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
                 .map(|&n| at(&res.zmed, n, f64::NAN))
                 .fold(f64::INFINITY, f64::min);
             let fl = |x: Option<bool>| x.map_or("-".to_string(), |v| v.to_string());
+            let give = a.give_labels;
+            let flag = if low_edge(f.lo) || low_edge(f.hi) {
+                "below ruler resolution"
+            } else {
+                ""
+            };
+            let tf = |x: bool| if give { x.to_string() } else { "-".to_string() };
+            let word = |x: Option<&Label>| -> &'static str {
+                if give {
+                    x.map_or("", |l| l.word)
+                } else {
+                    "no label word on this window set"
+                }
+            };
             summ.push_str(&format!(
-                "{name}\t{}\t{}\t{:?}\t{}\t{:.2}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\n",
+                "{name}\t{}\t{}\t{:?}\t{}\t{:.2}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{}\n",
                 a.class,
                 f.name(),
                 f.kind,
@@ -936,21 +1077,22 @@ pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
                 at(&res.zpmed, k, f64::NAN),
                 at(&res.beat_z, k, 0),
                 at(&res.beat_zp, k, 0),
-                l.is_some_and(|x| x.a),
-                l.is_some_and(|x| x.b),
-                l.is_some_and(|x| x.c),
-                l.is_some_and(|x| x.d),
-                l.is_some_and(|x| x.e),
-                fl(l.and_then(|x| x.f)),
-                l.map_or("", |x| x.word),
-                lp.is_some_and(|x| x.a),
-                lp.is_some_and(|x| x.b),
-                lp.is_some_and(|x| x.c),
-                lp.is_some_and(|x| x.d),
-                lp.is_some_and(|x| x.e),
-                fl(lp.and_then(|x| x.f)),
-                lp.map_or("", |x| x.word),
-                nb
+                tf(l.is_some_and(|x| x.a)),
+                tf(l.is_some_and(|x| x.b)),
+                tf(l.is_some_and(|x| x.c)),
+                tf(l.is_some_and(|x| x.d)),
+                tf(l.is_some_and(|x| x.e)),
+                if give { fl(l.and_then(|x| x.f)) } else { "-".to_string() },
+                word(l),
+                tf(lp.is_some_and(|x| x.a)),
+                tf(lp.is_some_and(|x| x.b)),
+                tf(lp.is_some_and(|x| x.c)),
+                tf(lp.is_some_and(|x| x.d)),
+                tf(lp.is_some_and(|x| x.e)),
+                if give { fl(lp.and_then(|x| x.f)) } else { "-".to_string() },
+                word(lp),
+                nb,
+                flag
             ));
         }
         for (kind, src) in [("S", &res.s), ("Sprime", &res.sp)] {
@@ -976,7 +1118,15 @@ pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
                         let pt = part_of(ps.iter().filter(|x| {
                             bin_of(if src == 0 { x.nat } else { x.nat24 }, &active) == b
                         }));
-                        bins.push_str(&format!("{name}\t{}\t{src_name}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{:.2}\n", a.class, p.phase, at(&MONTHS, m, "?"), bin_name(b, &active), pt.n, pt.cd, pt.coins, pt.net, f2(wr(&pt)), f2(pt.worst), pt.dd));
+                        let bflag = if b != usize::MAX
+                            && (low_edge(b.checked_sub(1))
+                                || low_edge(Some(b).filter(|&x| x < EDGES.len())))
+                        {
+                            "below ruler resolution"
+                        } else {
+                            ""
+                        };
+                        bins.push_str(&format!("{name}\t{}\t{src_name}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{:.2}\t{bflag}\n", a.class, p.phase, at(&MONTHS, m, "?"), bin_name(b, &active), pt.n, pt.cd, pt.coins, pt.net, f2(wr(&pt)), f2(pt.worst), pt.dd));
                     }
                 }
             }
@@ -1011,23 +1161,26 @@ pub fn cmd_scan(a: &ScanArgs) -> Result<()> {
         ("null", nulls),
         ("lomo", lo),
         ("engine", eng),
+        ("floor", floors),
     ] {
         std::fs::write(a.out.join(format!("{n}-{}.tsv", a.class)), t)?;
     }
     println!(
-        "natr-scan class {}: {} forms x {} centres, {} re-deals, edges active {:?}",
+        "natr-scan class {}: {} forms x {} centres, {} re-deals, bar {} of 1000, label words {}, edges below ruler resolution {:?}",
         a.class,
         fs.len(),
         centres.len(),
         a.redeals,
-        active
+        a.bar,
+        a.give_labels,
+        low
     );
     Ok(())
 }
 
 /// `retune natr-cells`: the engine cells of the forms from the no-cut centre rows of `cells-label.tsv` (`cell`, `group`, `base`), plus the no-cut rows themselves.
-pub fn cmd_cells(label_cells: &Path, drop_edges: &str, out: &Path) -> Result<()> {
-    let active = active_of(drop_edges)?;
+pub fn cmd_cells(label_cells: &Path, out: &Path) -> Result<()> {
+    let active = [true; 8]; // PS-1434 (ix'): nothing is dropped, 135 cells a window set
     let text = std::fs::read_to_string(label_cells)?;
     let mut lines = text
         .lines()

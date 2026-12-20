@@ -107,9 +107,6 @@ enum RetuneCmd {
     NatrCells {
         #[arg(long)]
         label_cells: PathBuf,
-        /// edges dropped by the ruler guard, e.g. `0.18,0.35,0.71` (default none)
-        #[arg(long, default_value = "")]
-        drop_edges: String,
         #[arg(long)]
         out: PathBuf,
     },
@@ -141,11 +138,15 @@ enum RetuneCmd {
         redeals: usize,
         #[arg(long, default_value_t = 1125)]
         seed: u64,
+        /// edges that carry «below ruler resolution» when the guard says so, e.g. `0.18,0.35,0.71` (a label, nothing is dropped)
         #[arg(long, default_value = "")]
-        drop_edges: String,
-        /// the re-deal bar, out of 1 000 (950)
-        #[arg(long, default_value_t = 950)]
+        low_res: String,
+        /// the re-deal bar, out of 1 000 (975 on class i and the open set)
+        #[arg(long, default_value_t = 975)]
         bar: usize,
+        /// no label word on this window set (classes ii, iii, iv): tables with Z, Z' and the re-deal count only
+        #[arg(long)]
+        no_label: bool,
     },
 }
 
@@ -295,11 +296,7 @@ fn main() -> Result<()> {
                 pilot,
                 dump_pos,
             }),
-            RetuneCmd::NatrCells {
-                label_cells,
-                drop_edges,
-                out,
-            } => natr::cmd_cells(&label_cells, &drop_edges, &out),
+            RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
                 m42,
                 day1,
@@ -321,8 +318,9 @@ fn main() -> Result<()> {
                 out,
                 redeals,
                 seed,
-                drop_edges,
+                low_res,
                 bar,
+                no_label,
             } => natr::cmd_scan(&natr::ScanArgs {
                 label_dir,
                 forms_book,
@@ -331,8 +329,9 @@ fn main() -> Result<()> {
                 out,
                 redeals,
                 seed,
-                drop_edges,
+                low_res,
                 bar,
+                give_labels: !no_label,
             }),
         },
         Cmd::Run {
