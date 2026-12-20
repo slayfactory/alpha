@@ -7,7 +7,7 @@ use super::retunebook::{
     block_from_positions, compose_blocks, parse_date, perehai_carried, perehai_of, recovery_of,
     scan_stats, BlockRow, BlockStat, Caps, Ctx, PhaseStat, StatMap,
 };
-use super::retunereport::{run, Args};
+use super::retunereport::{drops_md, run, Args};
 use super::retunesel::{
     control_guards, lomo, merge_cells, percentile, pipeline, read_cells, score_all, CellDef, Cells,
     Cfg, Coin3, Ring,
@@ -1200,4 +1200,88 @@ fn admission_c_reads_the_books_no_top3_when_there_is_no_coin3_row() {
         super::retunesel::score_cell(&cfg, "x", "R2", &mk(-10.0), &[], &[0, 1, 2], &Coin3::new())
             .unwrap();
     assert_eq!(bad.adm.c, Some(false));
+}
+
+#[test]
+fn the_refusal_counters_are_read_by_name_and_a_book_without_them_says_so() {
+    use super::retunebook::{scan_blocks, DROP_COLS};
+    // the reader's names are the writer's, in the writer's order
+    assert_eq!(
+        DROP_COLS.as_slice(),
+        crate::wickentry::drops::DROP_COLUMNS,
+        "reducer and driver disagree on the counter columns"
+    );
+    let dir = tmp("drops");
+    let book = dir.join("book.tsv");
+    let rows = vec![
+        brow("c1", "0", "2026-10", 31, 100.0, 310.0, "aa"),
+        brow("c1", "0", "2026-11", 30, 100.0, 300.0, "cc"),
+    ];
+    write_book(&book, HEAD1, &rows);
+    let v2 = scan_blocks(&book, "", &|_, _| true).unwrap();
+    assert!(v2.values().flatten().all(|r| r.drops.is_none()));
+    let tune = vec!["2026-10".to_string(), "2026-11".to_string()];
+    let txt = drops_md(&v2[&("c1".to_string(), "0".to_string())], &tune, "0");
+    assert!(txt.contains("not in this book (schema < 3"), "{txt}");
+    // the same book with the v3 columns appended: Oct att 200 / gate 50 / filled 100, Nov att 100 / gate 10 / filled 80
+    let set = |n: &str, v: f64, row: &mut Vec<f64>| {
+        row[DROP_COLS.iter().position(|c| *c == n).unwrap()] = v;
+    };
+    let mut oct = vec![0.0; DROP_COLS.len()];
+    let mut nov = vec![0.0; DROP_COLS.len()];
+    for (n, a, b) in [
+        ("d_calls", 40.0, 30.0),
+        ("d_st5_rg", 4.0, 3.0),
+        ("d_sel_s", 1000.0, 500.0),
+        ("d_rg_s", 250.0, 100.0),
+        ("d_sh_s", 150.0, 40.0),
+        ("d_arm_s", 600.0, 360.0),
+        ("d_rs_touch", 20.0, 10.0),
+        ("d_rs_far", 700.0, 300.0),
+        ("d_att", 200.0, 100.0),
+        ("d_rej_gate", 50.0, 10.0),
+        ("d_rej_price", 50.0, 10.0),
+        ("d_acc", 100.0, 80.0),
+        ("d_dead_gate", 50.0, 10.0),
+        ("d_spent", 100.0, 80.0),
+    ] {
+        set(n, a, &mut oct);
+        set(n, b, &mut nov);
+    }
+    let text = fs::read_to_string(&book).unwrap();
+    let mut out = String::new();
+    for l in text.lines() {
+        out.push_str(l);
+        if l.starts_with('#') {
+        } else if l.starts_with("cell\t") {
+            out.push('\t');
+            out.push_str(&DROP_COLS.join("\t"));
+        } else {
+            let v = if l.contains("2026-10") { &oct } else { &nov };
+            for x in v {
+                out.push_str(&format!("\t{x}"));
+            }
+        }
+        out.push('\n');
+    }
+    fs::write(&book, out).unwrap();
+    let v3 = scan_blocks(&book, "", &|_, _| true).unwrap();
+    let rr = &v3[&("c1".to_string(), "0".to_string())];
+    assert_eq!(rr.len(), 2);
+    assert_eq!(rr[0].drops.as_ref().unwrap(), &oct);
+    // the money columns are read as before
+    assert!(close(rr[0].net, 310.0) && close(rr[1].net, 300.0));
+    let txt = drops_md(rr, &tune, "0");
+    // pooled: attempts 300; gate refusals 60 = 20.0 % of them; filled 180 = 60.0 %; the share mask 190 of (1500 - 350) = 16.5 %
+    assert!(txt.contains("| fill attempts | 200 | 100 | 300 |"), "{txt}");
+    assert!(txt.contains("60 (20.0 %)"), "{txt}");
+    assert!(txt.contains("180 (60.0 %)"), "{txt}");
+    assert!(txt.contains("190 (16.5 %)"), "{txt}");
+    // 30 + 700... the rung-seconds with a print are the sum of the seven outcomes: Oct 20 + 700 + 200 = 920
+    assert!(
+        txt.contains("| rung-seconds with a print (the lines below) | 920 |"),
+        "{txt}"
+    );
+    // a zero base is n/a, never a division
+    assert!(txt.contains("0 (n/a)") || txt.contains("(0.0 %)"), "{txt}");
 }

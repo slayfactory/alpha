@@ -18,6 +18,7 @@
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
 pub mod cell;
+pub mod drops;
 pub mod engine;
 pub mod filter;
 pub mod grid;

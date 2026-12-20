@@ -4,7 +4,60 @@
 //! shallower than the coin's floor from the live centre, when the last print before the second is already through the level, or when no print of the second reaches it. The first print `i` at or beyond the level (through it by
 //! more than half a tick) is the fill. The order is live `lat` ms after the decision second.
 
+use super::drops::Drops;
 use super::filter::{ceil_f, floor_f, tick_round, STEP};
+
+/// Where a rung scan puts the seconds it refuses (`drops.rs`): `()` counts nothing and costs nothing (the scan is compiled without the adds), `Drops` counts them.
+pub trait RungCnt {
+    fn unit(&mut self);
+    fn floor(&mut self);
+    fn depth(&mut self);
+    fn thru(&mut self);
+    fn touch(&mut self);
+    fn far(&mut self);
+}
+
+impl RungCnt for () {
+    #[inline]
+    fn unit(&mut self) {}
+    #[inline]
+    fn floor(&mut self) {}
+    #[inline]
+    fn depth(&mut self) {}
+    #[inline]
+    fn thru(&mut self) {}
+    #[inline]
+    fn touch(&mut self) {}
+    #[inline]
+    fn far(&mut self) {}
+}
+
+impl RungCnt for Drops {
+    #[inline]
+    fn unit(&mut self) {
+        self.rs_unit += 1;
+    }
+    #[inline]
+    fn floor(&mut self) {
+        self.rs_floor += 1;
+    }
+    #[inline]
+    fn depth(&mut self) {
+        self.rs_depth += 1;
+    }
+    #[inline]
+    fn thru(&mut self) {
+        self.rs_thru += 1;
+    }
+    #[inline]
+    fn touch(&mut self) {
+        self.rs_touch += 1;
+    }
+    #[inline]
+    fn far(&mut self) {
+        self.rs_far += 1;
+    }
+}
 
 /// The per-window arrays and numbers the scan reads.
 pub struct Scan<'a> {
@@ -112,13 +165,20 @@ impl Scan<'_> {
     }
 
     /// The first fill of the rung (side `sdi` / `sd`, multiple `d`) scanning the prints from `i` to `i1` (exclusive); `None` when there is none (and, for a scan whose arrays do not match, `lens_match`, nothing is found).
-    pub fn next_entry(
+    pub fn next_entry(&self, i: usize, i1: usize, sdi: usize, sd: f64, d: f64) -> Option<Entry> {
+        self.next_entry_cnt(i, i1, sdi, sd, d, &mut ())
+    }
+
+    /// `next_entry` that counts the rung-seconds it refuses in `c` (`rs_unit`, `rs_floor`, `rs_depth`, `rs_thru`, `rs_touch`, `rs_far`; `drops.rs`): one integer add on each branch that already skips the second, the
+    /// decisions are those of `next_entry` and nothing else is read. A second is counted once per scan (the print loop re-reads a second only after it passed every gate, where nothing is counted).
+    pub fn next_entry_cnt<C: RungCnt>(
         &self,
         mut i: usize,
         i1: usize,
         sdi: usize,
         sd: f64,
         d: f64,
+        c: &mut C,
     ) -> Option<Entry> {
         let n_s = i64::try_from(self.gc.len()).unwrap_or(i64::MAX);
         let half = 0.5 * self.tick;
@@ -147,6 +207,7 @@ impl Scan<'_> {
             let bs = *lbase.get(s)?;
             let ss = *self.gs.get(s)?;
             if un.is_nan() || bs.is_nan() || ss.is_nan() || un <= 0.0 {
+                c.unit();
                 i = nxt;
                 continue;
             }
@@ -157,25 +218,43 @@ impl Scan<'_> {
                 ceil_f(raw / tick - 1e-9) * tick
             };
             if self.dfloor > 0.0 && sd * (cc - l) < self.dfloor * ss {
+                c.floor();
                 i = nxt;
                 continue;
             }
             if self.dmaxv > 0.0 && sd * (cc - l) > self.dmaxv * un {
+                c.depth();
                 i = nxt;
                 continue;
             }
             if sd * (*self.gy.get(s)? - l) <= half {
+                c.thru();
                 i = nxt;
                 continue;
             }
+            // no print of the second is through the level by more than half a tick: a touch (the extreme print within half a tick of the level) or a second that does not reach it
             if sd > 0.0 {
-                if *self.smin.get(s)? >= l - half {
+                let lo = *self.smin.get(s)?;
+                if lo >= l - half {
+                    if lo <= l + half {
+                        c.touch();
+                    } else {
+                        c.far();
+                    }
                     i = nxt;
                     continue;
                 }
-            } else if *self.smax.get(s)? <= l + half {
-                i = nxt;
-                continue;
+            } else {
+                let hi = *self.smax.get(s)?;
+                if hi <= l + half {
+                    if hi >= l - half {
+                        c.touch();
+                    } else {
+                        c.far();
+                    }
+                    i = nxt;
+                    continue;
+                }
             }
             let diff = sd * (l - *self.p.get(i)?);
             if diff > half {
@@ -385,9 +464,23 @@ impl Scan<'_> {
         sd: f64,
         d: f64,
     ) -> Option<Entry> {
+        self.entry_cnt(i, i1, sdi, rung, sd, d, &mut ())
+    }
+
+    /// `entry` that counts the refused rung-seconds of the plain scan in `c` (the candidate-list scan counts nothing).
+    pub fn entry_cnt<C: RungCnt>(
+        &self,
+        i: usize,
+        i1: usize,
+        sdi: usize,
+        rung: usize,
+        sd: f64,
+        d: f64,
+        c: &mut C,
+    ) -> Option<Entry> {
         match self.cands {
             Some(cd) => self.next_entry_cands(cd, i, i1, sdi, rung, sd, d),
-            None => self.next_entry(i, i1, sdi, sd, d),
+            None => self.next_entry_cnt(i, i1, sdi, sd, d, c),
         }
     }
 }

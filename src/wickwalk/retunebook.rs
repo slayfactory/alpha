@@ -17,6 +17,36 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
+/// The refusal counters of book schema v3: the names and the order of `wickentry::drops::DROP_COLUMNS` (a test holds the two lists equal). A book of schema ≤ 2 has none of them.
+pub const DROP_COLS: [&str; 26] = [
+    "d_calls",
+    "d_st5_sel",
+    "d_st5_rg",
+    "d_st5_sh",
+    "d_st6",
+    "d_sel_s",
+    "d_rg_s",
+    "d_sh_s",
+    "d_arm_s",
+    "d_rs_unit",
+    "d_rs_floor",
+    "d_rs_depth",
+    "d_rs_thru",
+    "d_rs_touch",
+    "d_rs_far",
+    "d_att",
+    "d_rej_target",
+    "d_rej_gate",
+    "d_rej_price",
+    "d_rej_cap",
+    "d_noexit",
+    "d_acc",
+    "d_dead_gate",
+    "d_dead_cap",
+    "d_dead_s",
+    "d_spent",
+];
+
 /// One row of the book: a (cell, part, block). An absent column is NaN (an absent text is empty).
 #[derive(Clone, Debug)]
 pub struct BlockRow {
@@ -53,6 +83,8 @@ pub struct BlockRow {
     pub net_bps_fill: f64,
     pub fp_in: String,
     pub daily: Vec<f64>,
+    /// the refusal counters of the block (`DROP_COLS`, in that order); `None` when the book has not all of them (schema ≤ 2). They count the windows of the block's context, not the lots booked by their exit. No bar reads them.
+    pub drops: Option<Vec<f64>>,
 }
 
 impl BlockRow {
@@ -92,6 +124,7 @@ impl BlockRow {
             net_bps_fill: f64::NAN,
             fp_in: String::new(),
             daily: vec![0.0; usize::try_from(days).unwrap_or(0)],
+            drops: None,
         }
     }
 }
@@ -227,6 +260,8 @@ struct Cols {
     net_bps_fill: Option<usize>,
     fp_in: Option<usize>,
     daily: Option<usize>,
+    /// the positions of the `DROP_COLS` columns, when the header has all of them
+    drops: Option<Vec<usize>>,
 }
 
 /// The days of a `YYYY-MM-DD` string.
@@ -360,6 +395,7 @@ fn cols_of(h: &HashMap<String, usize>, path: &Path) -> Result<Cols> {
         net_bps_fill: o("net_bps_fill"),
         fp_in: o("fp_in"),
         daily: o("daily"),
+        drops: DROP_COLS.iter().map(|n| o(n)).collect(),
     })
 }
 
@@ -513,6 +549,14 @@ where
             net_bps_fill: num(c.net_bps_fill)?,
             fp_in: text(c.fp_in),
             daily,
+            drops: match &c.drops {
+                Some(ix) => Some(
+                    ix.iter()
+                        .map(|&i| num(Some(i)))
+                        .collect::<Result<Vec<f64>>>()?,
+                ),
+                None => None,
+            },
         };
         f(row)?;
         n += 1;
