@@ -1,7 +1,7 @@
 
 #### hbest, class (iii) fewer than 6 known bursts, NATR 24h: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 1 \| 5 \| 25.0 \| 1 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 2 \| 4 \| 50.0 \| 9 | 3 \| 106 \| 100.0 \| 0 | 2 \| 74 \| 100.0 \| 0 |
@@ -16,7 +16,7 @@
 
 #### hr7, class (iii) fewer than 6 known bursts, NATR 24h: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 1 \| 5 \| 100.0 \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 2 \| 36 \| 100.0 \| 0 | 3 \| 111 \| 100.0 \| 0 | 2 \| 85 \| 100.0 \| 0 |
@@ -31,7 +31,7 @@
 
 #### ctrl1, class (iii) fewer than 6 known bursts, NATR 24h: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 3 \| -33 \| 50.0 \| 39 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 7 \| 7 \| 84.5 \| 9 | 6 \| 60 \| 100.0 \| 0 | 3 \| 24 \| 100.0 \| 0 |

@@ -1,7 +1,7 @@
 
 #### hbest, class (iii) 2 known, NATR 24h: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 1 \| -1 \| 0.0 \| 1 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 2 \| 72 \| 100.0 \| 0 | 0.5 \| 45 \| 100.0 \| 0 |
@@ -16,7 +16,7 @@
 
 #### hr7, class (iii) 2 known, NATR 24h: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 1 \| 5 \| 100.0 \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 1.5 \| 65 \| 100.0 \| 0 | 0.5 \| 38 \| 100.0 \| 0 |
@@ -31,7 +31,7 @@
 
 #### ctrl1, class (iii) 2 known, NATR 24h: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 2.5 \| 26 \| 100.0 \| 0 | 0 \| 0 \|  \| 0 |

@@ -2,6 +2,18 @@
 
 Owner words: «пр отсечку по волатильности имел в виду какой натр лучше работает … или И меньше И больше, если в диапазоне натра будут лучшие варики» · «нельзя делать процентили» · «не мы пока считаем по месяцам. с обнулением». Branch `t3/tk1125-vol-cut`; protocol Chronicle PS-1433 + amendment PS-1434 (registered before any NATR money was read); step 0 L-1052. Tune months only: Oct 1-31, Nov 1-30, Dec 1-18 2026; Feb - Jul NOT read. No trade is dropped by this study; every word below is a label, not a verdict (no critic record on the result yet).
 
+## STATE AFTER THE TURBO-CRITIC OF STEP 0 (executor 3 stopped at context 265k; resume from this block)
+Record `docs/research/reviews/tk1125-turbo-critic-2026-12-20-natr-step0.md` (copied here): L-1052 stays as measured, nothing is a wrong number; FIX is about moments and wording. Owner's relay to this executor: (1) positions are binned at the decision second of the first fill, windows at arming, and 31 / 26 / 26 % of positions sit one bin higher: print BOTH tables at ONE moment, the decision second of the first fill, keep arming as a second column; (2) repeats inflate the bin above 2 %: 3 coin-days hold 24 of 69 positions: print positions per coin-day and the top-3 coin-days per bin; (3) the header «at arming» of the position table is wrong. Also: the skew of the low bins comes from the run-H 2.5 % entry floor (`r2:120:2.5:...`, E2, OURS: 8 ordinary minutes of range at NATR 0.3 %), next to the empty bins say so beside Table 1 (the catalogue and the top-25 hour list are the other two causes, counts in § 2 of the record).
+Done in this commit: (3) / X2 the header of the position table in `volcut_labels.py` line 110 and in the generated tables now reads «NATR at the entry = the decision second of the first fill»; the record is copied into `docs/research/reviews/`.
+NOT done (resume here, no engine rerun needed for 2 - 5; the dumps are on srv `/data/tk1125/vol-cut/l-<class>/positions.tsv` and `windows-nat.tsv`):
+- X1 / (1): the armed-window share table needs the NATR at the first fill: join `windows-nat.tsv` (cell, phase, block, coin, D = window start, wend, fills) with `positions.tsv` (coin, t_in, natr3_pct) by coin and t_in inside [D, wend); print positions and armed windows per bin at that one moment, arming NATR as a second column; the sentence «share of positions against share of windows» must name the moment of each (the Headline items 4 and Table 2 note in this README use the arming share: rewrite).
+- X3: every «above X» sentence carries three months and the phase spread, never October alone (Headline items 2 - 4).
+- X4: the explanation of the empty low bins names the three causes of § 2 of the record with their counts, and says the 2.5 % entry floor is ours (Headline item 4).
+- X5: beside positions print windows with >= 1 position and the top coin-day share per bin (repeats: 35 - 47 % of the bin above 2 % in 3 coin-days); positions per coin-day and the top-3 coin-days per bin, in Table 2 (glue only, from the dumps).
+- X6: show him money: Table 1 of PS-1433 on his four edges with the control book (`ctrl:1`) beside run-H best: already in Table 1 above; put the six numbers per month in the report.
+Tables to regenerate after the glue change: `tables-label/` (run `run_volcut.sh tables` on srv with the new `volcut_labels.py`; copy `code/` first), then `tables-natr/table2`; do not touch `scan/` or any engine result.
+Not done by me: re-running `wickentry::retune` tests on the final code (queued on srv, log `%TEMP%/vc/test4.log`, result unread); the earlier run on 008e2e4aa passed 94 and clippy `-D warnings` rc 0 on 1e585d836.
+
 ## Headline (read first)
 
 1. **No NATR cut saves money in all three months.** On class i and on the whole open set, in each of the three centres (run-H best, run-H rank 7, live R2 `ctrl:1`), 0 of the 44 forms has Z > 0 (Z = the money the cut saves in its worst month) in the 4 phases; the best Z is 0.00 (the forms «>0.18» and «>0.25» throw nothing), then −0.3 … −1.5 % of D0 per 30 days («>0.25» and «>0.35»). Every form: «not distinguishable at this step» (loss and drawdown labels). The re-deal null (1 000 draws, one permutation shared by the 4 phases) is 0.00 at its median, 95th percentile and maximum, so the bar is Z > 0 and no form reaches it.
@@ -167,7 +179,7 @@ Label words (loss / drawdown): not distinguishable at this step / not distinguis
 
 Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own positions in exit order (month starts at 0); median of the 4 phases; D0 = 10 000 $; a bin is (lower edge, upper edge].
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
@@ -184,7 +196,7 @@ Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own pos
 
 Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own positions in exit order (month starts at 0); median of the 4 phases; D0 = 10 000 $; a bin is (lower edge, upper edge].
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 1 \| 39 \| 100.0 \| 0 | 0 \| 0 \|  \| 0 |

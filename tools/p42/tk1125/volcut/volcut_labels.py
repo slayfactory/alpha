@@ -107,7 +107,7 @@ for c in CLASSES:
                         long_rows.append([name, c, src, m, ph, BINS[b], n, f"{net:.2f}", f1(wr), f"{dd:.2f}"])
             lines = md.setdefault((src, c), [])
             lines.append(f"\n#### {name}, class {CN[c]}, NATR {src}: per bin and month, median over the 4 phases (positions | net $ | win rate % | realised drawdown $, reset at each month start)\n")
-            lines.append("| NATR at arming (% of the price) | " + " | ".join(MN[m] for m in MONTHS) + " |")
+            lines.append("| NATR at the entry = the decision second of the first fill (% of the price) | " + " | ".join(MN[m] for m in MONTHS) + " |")
             lines.append("|---|" + "---|" * len(MONTHS))
             for b in range(len(BINS)):
                 cells = []

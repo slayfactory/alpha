@@ -3,7 +3,7 @@
 
 Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own positions in exit order (month starts at 0); median of the 4 phases; D0 = 10 000 $; a bin is (lower edge, upper edge].
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
@@ -20,7 +20,7 @@ Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own pos
 
 Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own positions in exit order (month starts at 0); median of the 4 phases; D0 = 10 000 $; a bin is (lower edge, upper edge].
 
-| NATR at arming (% of the price) | Oct | Nov | Dec 1-18 |
+| NATR at the entry = the decision second of the first fill (% of the price) | Oct | Nov | Dec 1-18 |
 |---|---|---|---|
 | (0, 0.18] | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 | (0.18, 0.25] | 0 \| 0 \|  \| 0 | 1 \| 39 \| 100.0 \| 0 | 0 \| 0 \|  \| 0 |
