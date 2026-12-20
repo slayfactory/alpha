@@ -1,0 +1,5 @@
+New-coin check (srv, 20.12.2026 ~02:00 UTC, HEAD on data.binance.vision aggTrades): 466 source symbols not in the store directories + 17 c539 coins without 13.12 = 483 candidates (ASCII names).
+278 of them have a file on 13.12 and on 14.12 (TradFi / old contracts outside the crypto universe c539, already there before 14.12): not new.
+New since 13.12 (a file on 17.12 / 18.12 and none on 13.12): 8, all TradFi / FX, none crypto:
+EURUSDUSDC GBPUSDUSDC USDJPYUSDC (FX, USDC-margined), FTNTUSDT IVVUSDT JDUSDT RBLXUSDT TSMCUSDT (single stocks / ETF).
+None of the 17 c539 coins without 13.12 has a file on 14.12 .. 18.12. New crypto coins: 0. The 8 above are NOT added (TradFi stays apart from c539, TK-621); say if they should be.

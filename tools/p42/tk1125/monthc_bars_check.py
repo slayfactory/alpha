@@ -7,8 +7,11 @@ Per coin file: every day chunk and the funding block of the old file must be byt
 the new file must hold exactly the days first_day .. first_day + n_days - 1 more than the old one, or none (a coin with no kline of the window).
 Prints: coins old / new, files changed (also to the list file), old chunk diffs, funding diffs, coins x days added, minutes with a bar per added day.
 Exit 1 on any diff or a day outside the window.
+FUND_EXT=1 (TK-1125 `bars-fund`): the old funding block must be a PREFIX of the new one (rows appended after it), a file whose funding grew counts as changed,
+the appended rows are totalled; without it the funding block must be byte-identical.
 """
 import datetime
+import os
 import struct
 import subprocess
 import sys
@@ -54,7 +57,8 @@ def main():
     want = set(range(d0, d0 + n))
     old = {p.name: p for p in old_dir.glob("*.m42")}
     new = {p.name: p for p in new_dir.glob("*.m42")}
-    changed, chunk_diff, fund_diff, bad_days, added_total = [], 0, 0, 0, 0
+    fund_ext = os.environ.get("FUND_EXT") == "1"
+    changed, chunk_diff, fund_diff, bad_days, added_total, fund_rows_added, fund_files = [], 0, 0, 0, 0, 0, 0
     per_day_cnt = {d: 0 for d in sorted(want)}
     per_day_min = {d: 0 for d in sorted(want)}
     missing_new = sorted(set(old) - set(new))
@@ -63,7 +67,13 @@ def main():
             continue
         oi, of = parse(old[name])
         ni, nf = parse(new[name])
-        if of != nf:
+        if fund_ext:
+            if nf[:len(of)] != of:
+                fund_diff += 1
+            elif len(nf) > len(of):
+                fund_rows_added += (len(nf) - len(of)) // 24
+                fund_files += 1
+        elif of != nf:
             fund_diff += 1
         for d, ch in oi.items():
             if ni.get(d) != ch:
@@ -71,7 +81,7 @@ def main():
         extra = set(ni) - set(oi)
         if extra - want:
             bad_days += len(extra - want)
-        if extra:
+        if extra or (fund_ext and len(nf) > len(of)):
             changed.append(name)
             added_total += len(extra)
             for d in extra & want:
@@ -80,6 +90,8 @@ def main():
     new_only = sorted(set(new) - set(old))
     print(f"coins old {len(old)}, new {len(new)}, missing in new {len(missing_new)}, only in new {len(new_only)}")
     print(f"files changed {len(changed)}; coin-days added {added_total}; old chunk diffs {chunk_diff}; funding diffs {fund_diff}; days outside window {bad_days}")
+    if fund_ext:
+        print(f"funding: files with appended rows {fund_files}, rows appended {fund_rows_added}")
     for d in sorted(want):
         print(f"{DAY0 + datetime.timedelta(days=d)} coins {per_day_cnt[d]} minutes {per_day_min[d]}")
     if len(sys.argv) > 5:
