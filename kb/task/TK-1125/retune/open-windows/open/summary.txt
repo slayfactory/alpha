@@ -1,0 +1,5 @@
+coins 388, window rows 60560 (history status 0: 3262, armed status 0: 48618)
+armed windows of the main selector 48618, decided 37609 (stood aside 19006), run 18603 windows, variants [6225, 7027, 3179, 2172]; not decided 11009
+frozen 18603, skipped 30015, base fills of the frozen variant 9649
+open columns: coin floor 1 bursts over the run, armed windows need 0 known at D, all armed windows with tape kept: true
+wall: inputs 0.1 s, coin jobs 130.8 s (8 threads), total 131.5 s

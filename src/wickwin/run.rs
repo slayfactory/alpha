@@ -1,9 +1,10 @@
 //! The driver of `alpha-wickwin build`: read the flat inputs, run one job per coin on a pool of threads (`levers.stage_run` / `coin_job`), lay the rows out in the order of the stored shard files, decide
 //! (`decide::sets`) and write `windows.tsv`, `frozen.tsv`, `skipped.tsv` (+ `bf.tsv`) and `summary.txt`.
 
-use super::decide::{sets, Sets};
+use super::decide::{sets_with, Sets};
 use super::io::{read_inputs, CoinEv};
 use super::windows::{coin_job, Bursts, Job, Span, WinRow};
+use crate::wickfit::levers::MAIN_SEL;
 use crate::wickfit::MINKNOWN;
 use anyhow::{bail, Context, Result};
 use std::collections::BTreeMap;
@@ -23,9 +24,18 @@ pub struct Opts {
     pub nsh: usize,
     pub threads: usize,
     pub want_fills: bool,
+    /// C1 (TK-1125): a coin is processed only with at least this many bursts over the WHOLE run; the stored rule is `MINKNOWN + 1` (6), `1` = every coin with a burst (`Opts::COIN_MIN_BURSTS`)
+    pub coin_min_bursts: usize,
+    /// D7 (TK-1125): keep every armed window with tape in the frozen / skipped sets, not only those the selector «top 20, 24 h» arms; `false` = the stored rule
+    pub all_armed: bool,
     /// only these coins (a smoke test: the shard dealing changes, so the row index `w` is no longer the stored one)
     pub only: Vec<String>,
     pub out: PathBuf,
+}
+
+impl Opts {
+    /// C1 as stored: `levers.stage_run` keeps a coin with `MINKNOWN + 1` bursts over the whole run.
+    pub const COIN_MIN_BURSTS: usize = MINKNOWN + 1;
 }
 
 pub struct Summary {
@@ -71,10 +81,10 @@ pub fn run(o: &Opts) -> Result<Summary> {
         b.depth.push(g(a.cols.depth_sig));
         b.cls.push(g(a.cols.cls));
     }
-    // `stage_run`: coins with >= MINKNOWN + 1 bursts, sorted by the burst count (descending, stable on the coin id)
+    // `stage_run`: coins with >= MINKNOWN + 1 bursts (`coin_min_bursts`), sorted by the burst count (descending, stable on the coin id)
     let mut coins: Vec<usize> = bursts
         .iter()
-        .filter(|(_, b)| b.t_first.len() > MINKNOWN)
+        .filter(|(_, b)| b.t_first.len() >= o.coin_min_bursts.max(1))
         .map(|(&c, _)| c)
         .collect();
     coins.sort_by_key(|c| std::cmp::Reverse(bursts.get(c).map_or(0, |b| b.t_first.len())));
@@ -131,46 +141,115 @@ pub fn run(o: &Opts) -> Result<Summary> {
             }
         }
     }
-    let st = sets(&rows);
+    let st = sets_with(&rows, o.all_armed);
+    let cols = o.span.record_sel;
     fs::create_dir_all(&o.out).with_context(|| format!("create {}", o.out.display()))?;
     let w = |name: &str, text: String| -> Result<()> {
         fs::write(o.out.join(name), text).with_context(|| format!("write {name}"))
     };
     let fnum = |x: usize| crate::wickwalk::num::f64_from_usize(x);
+    let nb_of = |coin: usize| fnum(bursts.get(&coin).map_or(0, |b| b.t_first.len()));
+    let nw_of = |coin: usize| {
+        fnum(
+            inp.syms
+                .get(coin)
+                .and_then(|s| inp.events.get(s))
+                .map_or(0, |e| e.tk.len()),
+        )
+    };
+    let bit = |m: u16, i: usize| f64::from((m >> i) & 1);
     w(
         "windows.tsv",
-        tsv(
-            &[
-                "w", "coin", "fam", "id", "D", "wend", "status", "nk", "t_first", "t_last",
-            ],
-            rows.iter().enumerate().map(|(i, r)| {
-                vec![
-                    fnum(i),
-                    fnum(r.coin),
-                    f64::from(r.fam),
-                    fnum(r.id),
-                    r.d,
-                    r.wend,
-                    f64::from(r.status),
-                    fnum(r.nk),
-                    r.t_first,
-                    r.t_last,
-                ]
-            }),
-        ),
+        if cols {
+            tsv(
+                &[
+                    "w",
+                    "coin",
+                    "fam",
+                    "id",
+                    "D",
+                    "wend",
+                    "status",
+                    "nk",
+                    "t_first",
+                    "t_last",
+                    "nw",
+                    "nb_run",
+                    "nw_run",
+                    "selmask",
+                    "sel_nolist",
+                    "sel_top20",
+                    "sel_top40",
+                ],
+                rows.iter().enumerate().map(|(i, r)| {
+                    vec![
+                        fnum(i),
+                        fnum(r.coin),
+                        f64::from(r.fam),
+                        fnum(r.id),
+                        r.d,
+                        r.wend,
+                        f64::from(r.status),
+                        fnum(r.nk),
+                        r.t_first,
+                        r.t_last,
+                        fnum(r.nw),
+                        nb_of(r.coin),
+                        nw_of(r.coin),
+                        f64::from(r.selmask),
+                        bit(r.selmask, 0),
+                        bit(r.selmask, MAIN_SEL),
+                        bit(r.selmask, SEL_TOP40),
+                    ]
+                }),
+            )
+        } else {
+            tsv(
+                &[
+                    "w", "coin", "fam", "id", "D", "wend", "status", "nk", "t_first", "t_last",
+                ],
+                rows.iter().enumerate().map(|(i, r)| {
+                    vec![
+                        fnum(i),
+                        fnum(r.coin),
+                        f64::from(r.fam),
+                        fnum(r.id),
+                        r.d,
+                        r.wend,
+                        f64::from(r.status),
+                        fnum(r.nk),
+                        r.t_first,
+                        r.t_last,
+                    ]
+                }),
+            )
+        },
     )?;
+    // the frozen / skipped rows carry `selmask` as the last column in the open variant (the context cut writes it to its sidecar); the stored columns do not change
+    let with_sel = |head: &[&str], set: Vec<Vec<f64>>| -> String {
+        let mut h: Vec<&str> = head.to_vec();
+        let mut rs = set;
+        if cols {
+            h.push("selmask");
+            for r in &mut rs {
+                let ix = crate::wickwalk::num::usize_from_f64(r.first().copied().unwrap_or(0.0));
+                r.push(f64::from(rows.get(ix).map_or(0, |x| x.selmask)));
+            }
+        }
+        tsv(&h, rs.into_iter())
+    };
     w(
         "frozen.tsv",
-        tsv(
+        with_sel(
             &["w", "coin", "D", "wend", "vf", "nk"],
-            st.frozen.iter().map(|r| r.to_vec()),
+            st.frozen.iter().map(|r| r.to_vec()).collect(),
         ),
     )?;
     w(
         "skipped.tsv",
-        tsv(
+        with_sel(
             &["w", "coin", "D", "wend", "vf", "nk", "why"],
-            st.skipped.iter().map(|r| r.to_vec()),
+            st.skipped.iter().map(|r| r.to_vec()).collect(),
         ),
     )?;
     if o.want_fills {
@@ -221,6 +300,15 @@ pub fn run(o: &Opts) -> Result<Summary> {
         st.skipped.len(),
         st.bf.len()
     );
+    if cols {
+        let _ = writeln!(
+            text,
+            "open columns: coin floor {} bursts over the run, armed windows need {} known at D, all armed windows with tape kept: {}",
+            o.coin_min_bursts.max(1),
+            o.span.min_known,
+            o.all_armed
+        );
+    }
     let _ = writeln!(
         text,
         "wall: inputs {:.1} s, coin jobs {:.1} s ({} threads), total {:.1} s",
@@ -232,6 +320,9 @@ pub fn run(o: &Opts) -> Result<Summary> {
     w("summary.txt", text.clone())?;
     Ok(Summary { text, sets: st })
 }
+
+/// Index of the selector «top 40, armed 24 h» in `SELECTORS`.
+const SEL_TOP40: usize = 9;
 
 /// Epoch day of `YYYY-MM-DD`.
 pub fn epoch_day(date: &str) -> Result<i64> {

@@ -4,9 +4,14 @@
 //! (+ base fills `bf.tsv` with `--bf`), the skipped set `skipped.tsv` and `summary.txt`; `--inputs` holds `syms.txt attrs.tsv events.tsv` (+ `rank.i16 rank-syms.txt` unless `--rank` names the `alpha-wickfit watch` output).
 //! `alpha-wickwin ctx --inputs DIR --wins DIR --out DIR [--rank DIR] [--m42 DIR] [--day1 YYYY-MM-DD] [--ms0 MS] [--ms1 MS] [--threads N] [--only A,B]` — the flat context of the entry engines (`windows.tsv tk.tsv rank.tsv natr/`, the Rust
 //! port of `wick_entry_export.py ctx`) for the month `ms0 <= ... < ms1` of the windows of `build` (`--wins` = its `--out`).
+//! `alpha-wickwin build ... --open` (TK-1125 open windows) switches off, in one build, the three filters of ours that act before the retune axes: D7 (only a window the selector «top 20, 24 h» arms enters the context: `--all-armed`), C1 (a coin needs 6 bursts
+//! over the whole run: `--coin-min-bursts 1`), D4 (an armed window needs 6 bursts known at its start: `--min-known 0`), and writes the columns `nw nb_run nw_run selmask sel_nolist sel_top20 sel_top40` (`--cols`) in `windows.tsv`, `selmask` in
+//! `frozen.tsv` / `skipped.tsv`; `ctx` then writes `windows-open.tsv` (`coin sym D wend nk nw selmask`) beside its unchanged `windows.tsv`.
+//! `alpha-wickwin count --wins DIR --inputs DIR --out DIR --from YYYY-MM-DD --to YYYY-MM-DD [--base DIR]` — what each filter removes, by calendar month of the window start and by coin (`counts-month.tsv`, `counts-coin.tsv`, `counts.md`).
 //! The code and its Python originals: `src/wickwin/mod.rs`.
 
 use alpha::wickfit::M42_ROOT;
+use alpha::wickwin::counts::{run as run_count, CountOpts};
 use alpha::wickwin::ctx::{run as run_ctx, CtxOpts, MS0_A, MS1_A};
 use alpha::wickwin::run::{epoch_day, run, Opts};
 use alpha::wickwin::watch::{hours, series_span, store_coins, write_rank};
@@ -48,12 +53,47 @@ enum Cmd {
         /// an armed window needs 6 bursts known at its start (default: yes past 13.11.2026, no for the stored A / B run; `--strict-known false` gives the stored rule of 5 on any run)
         #[arg(long)]
         strict_known: Option<bool>,
+        /// D4: an armed window needs this many bursts known at its start (default 5 for the stored A / B run, 6 past 13.11.2026 or with `--strict-known true`; `0` keeps every armed window, no ladder under 2 known = status -1)
+        #[arg(long)]
+        min_known: Option<usize>,
+        /// C1: a coin is processed only with this many bursts over the whole run (default 6; `1` = every coin with a burst)
+        #[arg(long)]
+        coin_min_bursts: Option<usize>,
+        /// D7: keep every armed window with tape in the frozen / skipped sets, not only those the selector «top 20, 24 h» arms
+        #[arg(long, default_value_t = false)]
+        all_armed: bool,
+        /// write the open columns (`nw nb_run nw_run selmask sel_nolist sel_top20 sel_top40`, `selmask` in frozen / skipped); the rows do not change
+        #[arg(long, default_value_t = false)]
+        cols: bool,
+        /// the open variant: `--all-armed --coin-min-bursts 1 --min-known 0 --cols`
+        #[arg(long, default_value_t = false)]
+        open: bool,
         /// also write the base fills of the frozen variant (`bf.tsv`; runs the kernel on the armed windows too)
         #[arg(long, default_value_t = false)]
         bf: bool,
         /// only these coins (smoke test; the row index `w` is then not the stored one)
         #[arg(long, value_delimiter = ',')]
         only: Vec<String>,
+    },
+    /// what the pre-axis window filters remove: counts by calendar month and by coin over an open build
+    Count {
+        /// the output of `build --open` (or `--cols`)
+        #[arg(long)]
+        wins: PathBuf,
+        /// `syms.txt`
+        #[arg(long)]
+        inputs: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// first day (windows with `D` on or after 00:00 UTC)
+        #[arg(long)]
+        from: String,
+        /// last day, included
+        #[arg(long)]
+        to: String,
+        /// a DEFAULT build of the same inputs: the open table reduced by the stored rules must equal it
+        #[arg(long)]
+        base: Option<PathBuf>,
     },
     /// the flat context of the entry engines (`wick_entry_export.py ctx`)
     Ctx {
@@ -111,23 +151,57 @@ fn main() -> Result<()> {
             shards,
             threads,
             strict_known,
+            min_known,
+            coin_min_bursts,
+            all_armed,
+            cols,
+            open,
             bf,
             only,
         } => {
             let d1 = epoch_day(&day1)?;
+            let span = strict_known.map_or(Span::new(d1), |s| Span::new_with(d1, s));
+            let span = if open { span.with_min_known(0) } else { span };
+            let span = min_known.map_or(span, |n| span.with_min_known(n));
             let o = Opts {
                 inputs,
                 rank_dir: rank,
                 root,
-                span: strict_known.map_or(Span::new(d1), |s| Span::new_with(d1, s)),
+                span: span.with_record_sel(cols || open),
                 nsh: shards,
                 threads,
                 want_fills: bf,
+                coin_min_bursts: coin_min_bursts.unwrap_or(if open {
+                    1
+                } else {
+                    Opts::COIN_MIN_BURSTS
+                }),
+                all_armed: all_armed || open,
                 only,
                 out,
             };
             let s = run(&o)?;
             print!("{}", s.text);
+            Ok(())
+        }
+        Cmd::Count {
+            wins,
+            inputs,
+            out,
+            from,
+            to,
+            base,
+        } => {
+            let day_ms = 86_400_000;
+            let o = CountOpts {
+                wins,
+                inputs,
+                out,
+                from_ms: epoch_day(&from)? * day_ms,
+                to_ms: (epoch_day(&to)? + 1) * day_ms,
+                base,
+            };
+            print!("{}", run_count(&o)?);
             Ok(())
         }
         Cmd::Ctx {

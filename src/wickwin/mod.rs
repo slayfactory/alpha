@@ -22,6 +22,7 @@
     clippy::type_complexity
 )]
 
+pub mod counts;
 pub mod ctx;
 pub mod decide;
 pub mod io;
@@ -33,6 +34,8 @@ pub mod windows;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_counts;
 #[cfg(test)]
 mod tests_ctx;
 #[cfg(test)]

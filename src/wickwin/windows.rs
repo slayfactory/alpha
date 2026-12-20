@@ -39,6 +39,8 @@ pub struct Span {
     /// Bursts known at `D` an armed window needs (`levers.build_windows` `nk < MINKNOWN`: 5, the stored A / B run). The coin list of `levers.stage_run` keeps a coin with `MINKNOWN + 1` bursts over the WHOLE run, so a
     /// window with exactly `MINKNOWN` known at `D` exists only because a later burst made the coin count (a look-ahead, TK-1125 verifier): the strict value is `MINKNOWN + 1`.
     pub min_known: usize,
+    /// Record, for every armed window (also one without a ladder), which of the 10 selectors arm at least one second (`WinRow::selmask`); the rows and statuses do not change (TK-1125, the open variant).
+    pub record_sel: bool,
 }
 
 impl Span {
@@ -52,6 +54,21 @@ impl Span {
             day0: DAY0,
             day1,
             min_known: if strict { MINKNOWN + 1 } else { MINKNOWN },
+            record_sel: false,
+        }
+    }
+    /// D4 off or moved (TK-1125 open variant): an armed window needs `n` bursts known at `D`; `0` keeps every armed window (no ladder under 2 known: status -1, a row).
+    pub fn with_min_known(self, n: usize) -> Span {
+        Span {
+            min_known: n,
+            ..self
+        }
+    }
+    /// Write the selector mask of every armed window (`WinRow::selmask`).
+    pub fn with_record_sel(self, on: bool) -> Span {
+        Span {
+            record_sel: on,
+            ..self
         }
     }
     /// `levers.NH`.
@@ -94,6 +111,10 @@ pub struct WinRow {
     pub money: [f64; 4],
     /// the main selector arms at least one second of the window
     pub armed_main: bool,
+    /// bit `i` = `SELECTORS[i]` arms at least one second of the window (armed windows; set only when `Span::record_sel`, or when the window has a ladder and reached the selector test), 0 otherwise
+    pub selmask: u16,
+    /// catalogue wicks strictly before `D` (`tk < D`: the wick that opens the window is not history), the count behind «known wicks» (a burst is known 20 min after its last wick, a wick when its candle closed)
+    pub nw: usize,
     /// the base fills of the four variants (armed windows of the main selector only, when asked for)
     pub fills: Vec<Row>,
 }
@@ -241,6 +262,8 @@ fn row(coin: usize, fam: u8, id: usize, d: f64, wend: f64, status: i32, nk: usiz
         t_last: f64::NAN,
         money: [0.0; 4],
         armed_main: false,
+        selmask: 0,
+        nw: 0,
         fills: Vec::new(),
     }
 }
@@ -309,21 +332,22 @@ pub fn coin_job(job: &Job, span: Span, root: &Path, want_fills: bool) -> Vec<Win
         if it.fam == 1 && nk < span.min_known {
             continue;
         }
-        let Some(ladder) = ladder else {
-            out.push(row(job.coin, it.fam, it.id, d, wend, -1, nk));
-            continue;
-        };
         let w0 = i64_from_f64(d - f64_from_i64(WARM)).div_euclid(STEP) * STEP;
         let ns = usize::try_from((i64_from_f64(wend) - w0).div_euclid(STEP) + 1).unwrap_or(0);
-        let us: Vec<i64> = (0..=ns)
-            .map(|k| w0 + i64::try_from(k).unwrap_or(0) * STEP)
-            .collect();
+        // the second grid and the selector masks: for every window with a ladder (the stored rule), and with `record_sel` for an armed window without one too (the open variant counts them)
         let mut main_mask: Option<Vec<i8>> = None;
-        if it.fam == 1 {
+        let mut selmask: u16 = 0;
+        let us: Vec<i64> = if it.fam == 1 && (ladder.is_some() || span.record_sel) {
+            (0..=ns)
+                .map(|k| w0 + i64::try_from(k).unwrap_or(0) * STEP)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        if it.fam == 1 && !us.is_empty() {
             let lo = us.partition_point(|&u| f64_from_i64(u) < d);
             let hi = us.partition_point(|&u| f64_from_i64(u) <= wend);
             let pred_a = predict_class(&b.cls, &b.t_last, d).0 == 0.0;
-            let mut any = false;
             for (si, sel) in SELECTORS.iter().enumerate() {
                 let g = gate_masks_nh(
                     us.get(lo..hi).unwrap_or(&[]),
@@ -336,7 +360,7 @@ pub fn coin_job(job: &Job, span: Span, root: &Path, want_fills: bool) -> Vec<Win
                     span.t0(),
                 );
                 if g.iter().any(|&x| x != 0) {
-                    any = true;
+                    selmask |= 1 << si;
                     if si == MAIN_SEL {
                         let mut m = vec![0i8; ns + 1];
                         if let Some(dst) = m.get_mut(lo..hi) {
@@ -346,33 +370,36 @@ pub fn coin_job(job: &Job, span: Span, root: &Path, want_fills: bool) -> Vec<Win
                     }
                 }
             }
-            if !any {
-                out.push(row(job.coin, 1, it.id, d, wend, -2, nk));
-                continue;
-            }
+        }
+        let nw = tk.partition_point(|&x| f64_from_i64(x) < d);
+        let mk = |status: i32| {
+            let mut r = row(job.coin, it.fam, it.id, d, wend, status, nk);
+            r.selmask = selmask;
+            r.nw = nw;
+            r
+        };
+        let Some(ladder) = ladder else {
+            out.push(mk(-1));
+            continue;
+        };
+        if it.fam == 1 && selmask == 0 {
+            out.push(mk(-2));
+            continue;
         }
         let a = i64_from_f64(d - f64_from_i64(WARM));
         let bb = i64_from_f64(wend + f64_from_i64(TIMEOUT) + 60_000.0);
         if it.fam == 0 && it.ef >= wend {
-            let mut r = row(job.coin, 0, it.id, d, wend, 0, nk);
+            let mut r = mk(0);
             r.armed_main = false;
             out.push(r);
             continue;
         }
         let sl = tape.slice(a, bb, i64_from_f64(d));
         if !sl.ok || sl.t.len() < 1000 {
-            out.push(row(
-                job.coin,
-                it.fam,
-                it.id,
-                d,
-                wend,
-                if sl.ok { 2 } else { 1 },
-                nk,
-            ));
+            out.push(mk(if sl.ok { 2 } else { 1 }));
             continue;
         }
-        let mut r = row(job.coin, it.fam, it.id, d, wend, 0, nk);
+        let mut r = mk(0);
         r.armed_main = main_mask.is_some();
         let need_run = it.fam == 0 || (want_fills && main_mask.is_some());
         if it.fam == 0 {

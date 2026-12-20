@@ -473,6 +473,35 @@ def now():
     return datetime.datetime.now(TZ).strftime("%Y-%m-%dT%H:%M+04:00")
 
 
+DROP_BASIS_FROM = "2026-12-21"  # В-350: a pre-registered section registered from this day on needs its protocol to hold a «Drop basis» section (`check` errors); older ones are a warning count
+DROP_BASIS_HEADING = re.compile(r"^[ \t]*(?:[\d.§]+[ \t]+)?Drop basis\b", re.I)  # the heading text of a stored section / the --heading argument
+DROP_BASIS_HEAD = re.compile(r"^[ \t]{0,3}#{1,6}[ \t]+(?:[\d.§]+[ \t]+)?Drop basis\b", re.M | re.I)  # a markdown heading line of a body
+CODE_FENCE = re.compile(r"^[ \t]{0,3}(```+|~~~+)")
+DROP_BASIS_MSG = ("В-350: a pre-registration needs a «Drop basis» section: a heading `## Drop basis` (table: whose notion · formula · checked as a detector or "
+                  "«not checked» · count removed) or `## Drop basis: none`; add it to this text or as the first section of the protocol (kb/decision/В-350.md).")
+
+
+def strip_code_blocks(text):
+    """The text without fenced code blocks (``` / ~~~; an unclosed fence runs to the end): a «Drop basis» heading shown inside code is not a section."""
+    out, fence = [], None
+    for line in (text or "").splitlines():
+        m = CODE_FENCE.match(line)
+        if fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            continue
+        if m:
+            fence = m.group(1)
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def drop_basis_in(heading, body):
+    """The section is itself a «Drop basis» section: its heading (argument or stored text) starts with the words, or a markdown heading line of the body outside code blocks does."""
+    return bool(DROP_BASIS_HEADING.search(heading or "") or DROP_BASIS_HEAD.search(strip_code_blocks(body)))
+
+
 def sha(s):
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
@@ -1913,6 +1942,35 @@ class Store:
         t["stale"] = 1 if tr_sha(self.tr_orig(n)) != t["orig_sha"] else 0
         return t
 
+    def protocol_has_drop_basis(self, pid):
+        """В-350: the protocol has a PRE-REGISTERED section that is a «Drop basis» section (`drop_basis_in`; «Drop basis: none» counts): a draft one is still editable."""
+        pr = self.c.execute("SELECT id FROM protocol WHERE id=? OR short=? ORDER BY id<>? LIMIT 1", (pid,) * 3).fetchone()
+        return bool(pr) and any(drop_basis_in(h, b) for h, b in self.c.execute("SELECT heading, body FROM psec_cur WHERE protocol=? AND prereg=1", (pr[0],)))
+
+    def psec_lacks_drop_basis(self, node):
+        """В-350: the section (`psec lock`, `psec flag --prereg 1`) would become pre-registered in a protocol that has no «Drop basis» section (its own text counts)."""
+        d = self.canon(node)
+        if not d or node_kind(d) != "psec" or not self.exists(d):
+            raise ChronError("не раздел: %s" % node)
+        r = self.c.execute("SELECT protocol, heading, body FROM psec_cur WHERE id=?", (int(d[3:]),)).fetchone()
+        return not drop_basis_in(r[1], r[2]) and not self.protocol_has_drop_basis(r[0])
+
+    def drop_basis_report(self, cutoff=DROP_BASIS_FROM):
+        """В-350: pre-registered sections of protocols with no «Drop basis» section -> (new, old). new = [(PS-N, protocol)] registered from `cutoff` on (an error of `check`);
+        old = [PS-N …] registered before (a warning count). Registered = the row's creation when it was written as «before the run» (a later `lock` stamps `prereg_at`), else the first flag that made it so."""
+        have = {}
+        new, old = [], []
+        for r in self.c.execute("SELECT b.id, b.protocol, b.prereg AS b_prereg, b.prereg_at AS b_at, b.created, "
+                                "(SELECT min(f.created) FROM psec_flag f WHERE f.psec=b.id AND f.prereg=1) AS flagged "
+                                "FROM psec b JOIN psec_cur c ON c.id=b.id WHERE c.prereg=1 ORDER BY b.id").fetchall():
+            if r["protocol"] not in have:
+                have[r["protocol"]] = self.protocol_has_drop_basis(r["protocol"])
+            if have[r["protocol"]]:
+                continue
+            reg = max(r["created"], r["b_at"] or r["created"]) if r["b_prereg"] else (r["flagged"] or r["created"])
+            (new if reg >= cutoff else old).append(("PS-%d" % r["id"], r["protocol"]))
+        return new, [n for n, _ in old]
+
     def protocol_text(self, pid, tr=True):
         p = self.c.execute("SELECT * FROM protocol WHERE id=? OR short=? ORDER BY id<>(SELECT value FROM meta WHERE key='main:'||?) LIMIT 1", (pid, pid, pid)).fetchone()
         if not p:
@@ -3140,7 +3198,7 @@ def call(op, *args, **kw):
     return res["ok"]
 
 
-RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
+RO_OPS = {"query", "search", "links_of", "get", "protocol_text", "protocol_has_drop_basis", "psec_lacks_drop_basis", "drop_basis_report", "protocols", "links_all", "stats", "fields_report", "check_db", "reconstruct",
           "exists", "label", "metrics_query", "metrics_coverage", "metrics_sources", "entries_for_metrics", "cells_lookup", "cells_count", "file_moves",
           "sections_stats", "sections_of", "tr_originals", "tr_nodes", "tr_stats", "tr_sizes", "hyp_list", "hyp_get", "hyp_facets", "hyp_resolve", "fmap_list", "fmap_runs", "known", "known_unassigned", "schema_info"}
 
@@ -3566,13 +3624,19 @@ def cmd_psec(a):
             s["body"] = "%s %s\n\n%s" % ("#" * (a.level or 3), s["heading"], s["body"])
         if not s["body"].endswith("\n"):
             s["body"] += "\n"
+        if a.prereg and not drop_basis_in(a.heading, s["body"]) and not call("protocol_has_drop_basis", a.protocol):  # В-350: no «Drop basis», no pre-registration
+            raise ChronError(DROP_BASIS_MSG)
         print(call("add_psec", s, [canon_ref(l) if not isinstance(canon_ref(l), tuple) else list(canon_ref(l)) for l in (a.link or [])], author(),
                    add_sec_ctx(None), parse_sections(a.section)))
     elif a.psec_cmd == "edit":
         print(call("edit_psec", a.id, read_body(a)))
     elif a.psec_cmd == "lock":
+        if call("psec_lacks_drop_basis", a.id):  # В-350: `lock` makes a draft «before the run» (CHRONICLE.md): the same gate as `add --prereg`
+            raise ChronError(DROP_BASIS_MSG)
         print(call("lock_psec", a.id))
     elif a.psec_cmd == "flag":
+        if a.prereg == "1" and call("psec_lacks_drop_basis", a.id):
+            raise ChronError(DROP_BASIS_MSG)
         print(call("flag_psec", a.id, a.prereg == "1", a.at, a.reason, author()))
     elif a.psec_cmd == "num":
         print(call("num_psec", a.id, a.num, a.reason, author()))
@@ -3704,6 +3768,11 @@ def cmd_check(a):
                 issues.append("число: коммита нет: %s (%s)" % (c, src))
     else:
         print("chron: не в репозитории — ссылки на коммиты и файлы (%d) не проверены" % len(gitl), file=sys.stderr)
+    new_db, old_db = call("drop_basis_report")
+    for n, pr in new_db:
+        issues.append("В-350: %s (%s) is pre-registered since %s and the protocol has no «Drop basis» section" % (n, pr, DROP_BASIS_FROM))
+    if old_db:
+        print("warning: %d pre-registered sections (registered before %s) are in protocols with no «Drop basis» section (В-350; not an error)" % (len(old_db), DROP_BASIS_FROM))
     for i in issues:
         print(i)
     if cut_hit:

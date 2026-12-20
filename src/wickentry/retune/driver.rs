@@ -13,7 +13,8 @@ use super::book::{
     Block, BlockIn, LotAgg, PosRec, COIN3_HEAD, DAY_MS, LOT_USD,
 };
 use crate::wickentry::cell::Floor;
-use crate::wickentry::engine::{gen_with, net_one_position, Fill, Ledger, Params, WalkMemo};
+use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
+use crate::wickentry::engine::{gen_counted, net_one_position, Fill, Ledger, Params, WalkMemo};
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
@@ -308,7 +309,14 @@ pub(super) struct GroupArrays {
     pub(super) pct: Vec<OnceCell<Vec<f64>>>,
 }
 
-/// The status of a cell on a window and phase: 0 ran (the fills are in `out`, sorted by `ie`, netted), 5 no armed second, 6 the arrays disagree.
+/// Status 6 of `run_cell`, counted (R4).
+fn status6(dr: &mut Drops) -> u8 {
+    dr.st6 += 1;
+    6
+}
+
+/// The status of a cell on a window and phase: 0 ran (the fills are in `out`, sorted by `ie`, netted), 5 no armed second, 6 the arrays disagree. `dr` gets the refusal counters of the call (`drops.rs`): they are plain adds on
+/// the branches that exist and change no decision.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run_cell(
     plan: &Plan,
@@ -321,12 +329,14 @@ pub(super) fn run_cell(
     led: &mut Ledger,
     memo: &mut WalkMemo,
     out: &mut Vec<Fill>,
+    dr: &mut Drops,
 ) -> u8 {
     out.clear();
+    dr.calls += 1;
     let (Some(&(topn, arm)), Some(sel_slot)) =
         (plan.sels.get(cell.sel_ix), pb.sels.get(cell.sel_ix))
     else {
-        return 6;
+        return status6(dr);
     };
     let ns1 = pb.y.len();
     let sel = sel_slot.get_or_init(|| {
@@ -346,7 +356,24 @@ pub(super) fn run_cell(
         )
     });
     let act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
-    if !act.iter().any(|x| *x) {
+    // F3: the seconds the selector arms and the 1-s range gate refuses
+    let (n_sel, n_act) = (count_true(sel), count_true(&act));
+    dr.sel_s += n_sel;
+    dr.rg_s += n_sel - n_act.min(n_sel);
+    // the same seconds, restricted to those that hold a print (the only seconds in which an entry could have happened)
+    let smin = pb.s4.smin.as_slice();
+    let (n_sel_pr, n_act_pr) = (
+        count_true_with_print(sel, smin),
+        count_true_with_print(&act, smin),
+    );
+    dr.sel_pr += n_sel_pr;
+    dr.rg_pr += n_sel_pr - n_act_pr.min(n_sel_pr);
+    if n_act == 0 {
+        if n_sel == 0 {
+            dr.st5_sel += 1;
+        } else {
+            dr.st5_rg += 1;
+        }
         return 5;
     }
     let feat = |k: usize| -> Option<&Burst> {
@@ -359,7 +386,7 @@ pub(super) fn run_cell(
         )
     };
     let (Some(rb), Some(fa), Some(fb)) = (feat(0), feat(1), feat(2)) else {
-        return 6;
+        return status6(dr);
     };
     let act_c: Vec<bool> = if cell.r2 {
         fa.r.iter()
@@ -373,7 +400,15 @@ pub(super) fn run_cell(
     } else {
         act
     };
-    if !act_c.iter().any(|x| *x) {
+    // F4: the seconds the range gate left and the R2 approach-share mask refuses (R3: none, the share is a gate at the fill)
+    let n_arm = count_true(&act_c);
+    dr.sh_s += n_act - n_arm.min(n_act);
+    dr.arm_s += n_arm;
+    let n_arm_pr = count_true_with_print(&act_c, smin);
+    dr.sh_pr += n_act_pr - n_arm_pr.min(n_act_pr);
+    dr.arm_pr += n_arm_pr;
+    if n_arm == 0 {
+        dr.st5_sh += 1;
         return 5;
     }
     let nact = next_armed(&act_c);
@@ -386,7 +421,7 @@ pub(super) fn run_cell(
                 s.get_or_init(|| ga.c.iter().map(|c| x / 100.0 * c).collect())
                     .as_slice(),
             ),
-            None => return 6,
+            None => return status6(dr),
         },
     };
     let gx: &[f64] = if cell.ex.taux > 0.0 {
@@ -394,7 +429,7 @@ pub(super) fn run_cell(
             Some(s) => s
                 .get_or_init(|| centre_tau(&pb.y, &ga.sg, 1.0 / cell.ex.taux))
                 .as_slice(),
-            None => return 6,
+            None => return status6(dr),
         }
     } else {
         ga.c.as_slice()
@@ -430,9 +465,9 @@ pub(super) fn run_cell(
         lad: &cell.lad,
     };
     if !sc.lens_match() {
-        return 6;
+        return status6(dr);
     }
-    gen_with(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo));
+    gen_counted(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr);
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
     net_one_position(&tw.t, &tw.p, LAT, out);
     0
@@ -469,7 +504,7 @@ pub(super) fn overlap_flags(wins: &[Win]) -> Vec<bool> {
 }
 
 #[derive(Default, Clone)]
-struct JobStats {
+pub(super) struct JobStats {
     decode: f64,
     tape_arrays: f64,
     filter: f64,
@@ -479,8 +514,11 @@ struct JobStats {
     n_r3: u64,
     n_r2: u64,
     n_ran: u64,
-    /// windows by status: 0 ran, 1 tape missing, 2 tape short, 4 no ladder
-    wins: [u64; 5],
+    /// windows by status: 0 ran, 1 tape missing, 2 tape short, 4 no floor and every cell reads it (the whole window skipped)
+    pub(super) wins: [u64; 5],
+    /// windows whose coin floor is unknown (`dfl` = nan) / of them the (cell, phase) calls that were skipped because the cell reads the floor (`Floor::P15`); a cell with `Floor::None` or `Floor::Pct` runs the window
+    pub(super) wins_floor_nan: u64,
+    pub(super) cell_floor_skips: u64,
     /// status-1 windows that end after the last readable day of the tape (dropped by the engine's own rule) / inside it (a hole: an error)
     edge: u64,
     holes: Vec<String>,
@@ -501,6 +539,8 @@ impl JobStats {
             *a += b;
         }
         self.edge += o.edge;
+        self.wins_floor_nan += o.wins_floor_nan;
+        self.cell_floor_skips += o.cell_floor_skips;
         self.holes.extend(o.holes.iter().cloned());
     }
 }
@@ -595,15 +635,17 @@ pub(super) fn account(
     }
 }
 
-struct JobCtx<'a> {
-    plan: &'a Plan,
-    root: &'a Path,
-    phases: &'a [i64],
-    blocks: &'a [Block],
-    ms1: i64,
+pub(super) struct JobCtx<'a> {
+    pub(super) plan: &'a Plan,
+    pub(super) root: &'a Path,
+    pub(super) phases: &'a [i64],
+    pub(super) blocks: &'a [Block],
+    pub(super) ms1: i64,
+    /// the index of the context's own block in `blocks`: the refusal counters of its windows belong to it (the lots belong to the block of their exit)
+    pub(super) bi: usize,
 }
 
-fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
+pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
     let plan = jc.plan;
     let nph = jc.phases.len();
     let ncp = plan.cells.len() * nph;
@@ -621,10 +663,17 @@ fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats
     let mut fills: Vec<Fill> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
     let last_day = last_readable_day();
+    // a window with no coin floor (`dfl` = nan) is skipped only by the cells that read the floor (R4: counted, printed in run.json); every cell reads it -> the window is skipped whole, as before
+    let all_read_floor = plan.cells.iter().all(|c| matches!(c.floor, Floor::P15));
     for (wi, w) in ctx.wins.iter().enumerate() {
-        if w.dfl.is_nan() {
-            st.wins[4] += 1;
-            continue;
+        let no_floor = w.dfl.is_nan();
+        if no_floor {
+            st.wins_floor_nan += 1;
+            if all_read_floor {
+                st.wins[4] += 1;
+                st.cell_floor_skips += u64::try_from(ncp).unwrap_or(0);
+                continue;
+            }
         }
         let t0 = Instant::now();
         let sl = tape.slice(w.d - WARM, w.wend + TIMEOUT + 60_000, w.d);
@@ -677,14 +726,20 @@ fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats
                     let Some(cell) = plan.cells.get(ci) else {
                         continue;
                     };
+                    if no_floor && matches!(cell.floor, Floor::P15) {
+                        st.cell_floor_skips += 1;
+                        continue;
+                    }
                     let cpi = ci * nph + pi;
                     let (Some(led), Some(memo)) = (leds.get_mut(cpi), memos.get_mut(cell.taux_ix))
                     else {
                         continue;
                     };
                     let t_c = Instant::now();
-                    let status =
-                        run_cell(plan, cell, &tw, ctx, w.dfl, &pb, &ga, led, memo, &mut fills);
+                    let mut dr = Drops::default();
+                    let status = run_cell(
+                        plan, cell, &tw, ctx, w.dfl, &pb, &ga, led, memo, &mut fills, &mut dr,
+                    );
                     let dt = t_c.elapsed().as_secs_f64();
                     st.cell += dt;
                     if cell.r2 {
@@ -693,6 +748,9 @@ fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats
                     } else {
                         st.cell_r3 += dt;
                         st.n_r3 += 1;
+                    }
+                    if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
+                        a.drops.add(&dr);
                     }
                     if status == 0 {
                         st.n_ran += 1;
@@ -774,6 +832,7 @@ fn load_line() -> String {
 fn run_context(
     plan: &Plan,
     args: &RunArgs,
+    bi: usize,
     blk: &Block,
     root: &Path,
     ids: &HashMap<String, u16>,
@@ -807,6 +866,7 @@ fn run_context(
         phases: &args.phases,
         blocks: &args.blocks,
         ms1,
+        bi,
     };
     let mut order: Vec<usize> = (0..coins.len()).collect();
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
@@ -908,8 +968,8 @@ pub fn run(args: &RunArgs) -> Result<()> {
     let mut ctx_json: Vec<serde_json::Value> = Vec::new();
     let mut total = JobStats::default();
     let mut n_windows = 0usize;
-    for blk in &args.blocks {
-        let (st, nw, wall) = run_context(&plan, args, blk, &root, &ids, &global)?;
+    for (bi, blk) in args.blocks.iter().enumerate() {
+        let (st, nw, wall) = run_context(&plan, args, bi, blk, &root, &ids, &global)?;
         eprintln!(
             "retune: block {} done in {wall:.1} s ({}, rss {:.2} GB)",
             blk.key,
@@ -918,7 +978,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         );
         ctx_json.push(serde_json::json!({
             "block": blk.key, "windows": nw, "wins_ran": st.wins[0], "wins_tape_missing": st.wins[1], "wins_short": st.wins[2],
-            "wins_no_ladder": st.wins[4], "wins_dropped_at_tape_end": st.edge,
+            "wins_no_ladder": st.wins[4], "wins_floor_unknown": st.wins_floor_nan, "cells_skipped_floor_unknown": st.cell_floor_skips, "wins_dropped_at_tape_end": st.edge,
             "decode_s": st.decode, "tape_arrays_s": st.tape_arrays, "filter_s": st.filter, "cell_s": st.cell,
             "cell_calls": st.n_r2 + st.n_r3, "cell_runs_with_fills_or_armed": st.n_ran, "wall_s": wall,
         }));
@@ -1033,7 +1093,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         }
     });
     let mut text = format!(
-        "# d0={} blocks={} phases={} stage={} schema=2\n{}\n",
+        "# d0={} blocks={} phases={} stage={} schema=3\n{}\n",
         args.d0,
         args.blocks
             .iter()

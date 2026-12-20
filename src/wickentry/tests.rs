@@ -1542,6 +1542,230 @@ fn gen_with_the_candidate_scan_gives_the_same_fills() {
     );
 }
 
+// ---- TK-1125: the refusal counters (`drops.rs`) ----
+
+/// The rung-second counters of one scan counted independently: it walks the SECONDS (the scan itself jumps over unarmed runs by index): every armed second that holds a print at or after the start, up to the second of the
+/// entry, is refused by exactly one gate (the gates are written out again, in the scan's own float comparisons) or holds the entry.
+fn brute_rung_counts(
+    sc: &super::scan::Scan,
+    i0: usize,
+    i1: usize,
+    sdi: usize,
+    sd: f64,
+    d: f64,
+) -> (Option<usize>, super::drops::Drops) {
+    let mut c = super::drops::Drops::default();
+    let half = 0.5 * sc.tick;
+    let first = sc.t.partition_point(|&x| x < sc.w0 + sc.lat);
+    for s in 0..sc.gc.len() {
+        let start = if s == 0 { first } else { sc.send[s - 1] };
+        let from = start.max(i0);
+        if from >= sc.send[s] || from >= i1 || !sc.act[s] {
+            continue;
+        }
+        let (cc, un, bs, ss) = (sc.gc[s], sc.lunit[sdi][s], sc.lbase[sdi][s], sc.gs[s]);
+        if un.is_nan() || bs.is_nan() || ss.is_nan() || un <= 0.0 {
+            c.rs_unit += 1;
+            continue;
+        }
+        let raw = bs - sd * d * un;
+        let l = if sd > 0.0 {
+            floor_f(raw / sc.tick + 1e-9) * sc.tick
+        } else {
+            ceil_f(raw / sc.tick - 1e-9) * sc.tick
+        };
+        if sc.dfloor > 0.0 && sd * (cc - l) < sc.dfloor * ss {
+            c.rs_floor += 1;
+            continue;
+        }
+        if sc.dmaxv > 0.0 && sd * (cc - l) > sc.dmaxv * un {
+            c.rs_depth += 1;
+            continue;
+        }
+        if sd * (sc.gy[s] - l) <= half {
+            c.rs_thru += 1;
+            continue;
+        }
+        // no print through the level by more than half a tick in the second: the extreme print touches the level (within half a tick) or is farther
+        let (not_through, touches) = if sd > 0.0 {
+            (sc.smin[s] >= l - half, sc.smin[s] <= l + half)
+        } else {
+            (sc.smax[s] <= l + half, sc.smax[s] >= l - half)
+        };
+        if not_through {
+            if touches {
+                c.rs_touch += 1;
+            } else {
+                c.rs_far += 1;
+            }
+            continue;
+        }
+        if let Some(j) = (from..sc.send[s].min(i1)).find(|&j| sd * (l - sc.p[j]) > half) {
+            return (Some(j), c);
+        }
+        // the second passed every gate but the print through the level is before the start (a restarted rung) or beyond `i1`: a visit with no entry
+        c.rs_none += 1;
+    }
+    (None, c)
+}
+
+#[test]
+fn the_rung_second_counters_equal_a_second_by_second_count() {
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut scans, mut with_entry) = (0usize, 0usize);
+    let mut tot = super::drops::Drops::default();
+    for seed in 0..8u64 {
+        let d = random_scan_data(200 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 150;
+        let nact = next_armed(&d.act);
+        let mut s = seed + 5;
+        for flo in [(0.0, 0.0), (1.0, 0.0), (0.0, 3.0), (1.0, 8.0)] {
+            let sc = scan_of(&d, &d.act, &nact, flo, None);
+            let mut starts: Vec<usize> = vec![i0, i0 + 1, i1 - 1];
+            for _ in 0..20 {
+                starts.push(i0 + (lcg(&mut s) as usize) % (i1 - i0));
+            }
+            for &st in &starts {
+                for (sdi, sd) in [(0usize, 1.0f64), (1, -1.0)] {
+                    for &dd in &LAD {
+                        for i1x in [i1, i1 - 7] {
+                            let mut got = super::drops::Drops::default();
+                            let e = sc.next_entry_cnt(st, i1x, sdi, sd, dd, &mut got);
+                            let plain = sc.next_entry(st, i1x, sdi, sd, dd);
+                            assert_eq!(
+                                format!("{e:?}"),
+                                format!("{plain:?}"),
+                                "counting changes the entry: seed {seed} flo {flo:?} start {st}"
+                            );
+                            let (want_i, want) = brute_rung_counts(&sc, st, i1x, sdi, sd, dd);
+                            assert_eq!(
+                                e.map(|x| x.i),
+                                want_i,
+                                "the brute entry: seed {seed} flo {flo:?} start {st} side {sdi} d {dd}"
+                            );
+                            assert_eq!(
+                                got, want,
+                                "seed {seed} flo {flo:?} start {st} i1 {i1x} side {sdi} d {dd}"
+                            );
+                            tot.add(&got);
+                            scans += 1;
+                            with_entry += usize::from(e.is_some());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(scans > 10_000 && with_entry > 1_000, "{scans} {with_entry}");
+    for (name, v) in [
+        ("rs_unit", tot.rs_unit),
+        ("rs_floor", tot.rs_floor),
+        ("rs_depth", tot.rs_depth),
+        ("rs_thru", tot.rs_thru),
+        ("rs_touch", tot.rs_touch),
+        ("rs_far", tot.rs_far),
+    ] {
+        assert!(v > 100, "the test does not reach the branch {name}: {v}");
+    }
+    // visits that pass every gate and find no print through the level exist (starts inside a second, `i1` inside a second) and are counted
+    assert!(tot.rs_none > 20, "rs_none: {}", tot.rs_none);
+}
+
+#[test]
+fn the_print_holding_second_count_skips_the_seconds_without_a_print() {
+    use super::drops::count_true_with_print;
+    // `smin` is +inf on a second with no print
+    let smin = [1.0, f64::INFINITY, 2.0, f64::INFINITY, 3.0];
+    assert_eq!(
+        count_true_with_print(&[true, true, false, true, true], &smin),
+        2
+    );
+    assert_eq!(count_true_with_print(&[true; 5], &smin), 3);
+    assert_eq!(count_true_with_print(&[false; 5], &smin), 0);
+    // a shorter array bounds the count
+    assert_eq!(count_true_with_print(&[true; 9], &smin), 3);
+}
+
+#[test]
+fn the_fill_chain_counters_close_and_change_nothing() {
+    use super::drops::Drops;
+    use super::engine::{gen, gen_counted, Params};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut cases, mut dead, mut spent, mut late) = (0usize, 0u64, 0u64, 0u64);
+    for seed in 0..10u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        for flo in [(0.0, 0.0), (1.0, 6.0)] {
+            let sc = scan_of(&d, &d.act, &nact, flo, None);
+            for (share_min, cap_n, cap_mode, reentry) in [
+                (0.0, 0, 1, false),
+                (0.0, 2, 1, true),
+                (0.4, 1, 0, true),
+                (0.0, 3, 0, false),
+                (0.4, 0, 1, false),
+            ] {
+                let prm = Params {
+                    share_min,
+                    r10: &d.r10,
+                    r60: &d.r60,
+                    cap_n,
+                    cap_mode,
+                    reentry,
+                    lad: &LAD,
+                };
+                let (mut la, mut lb) = (Ledger::new(), Ledger::new());
+                let (mut fa, mut fb) = (Vec::new(), Vec::new());
+                let ra = gen(&sc, i0, i1, &prm, &mut la, &mut fa);
+                let mut c = Drops::default();
+                let rb = gen_counted(&sc, i0, i1, &prm, &mut lb, &mut fb, None, &mut c);
+                assert_eq!(format!("{fa:?}"), format!("{fb:?}"), "seed {seed}");
+                assert_eq!(format!("{ra:?}"), format!("{rb:?}"), "seed {seed}");
+                // every attempt ends in exactly one of: a refusal, no exit, a fill
+                assert_eq!(
+                    c.att,
+                    c.rej_target + c.rej_gate + c.rej_price + c.rej_cap + c.noexit + c.acc,
+                    "seed {seed} {share_min} {cap_n} {cap_mode} {reentry}: {c:?}"
+                );
+                assert_eq!(c.acc, fb.len() as u64);
+                assert_eq!(
+                    (c.rej_target, c.rej_gate, c.rej_price, c.rej_cap),
+                    (rb.target, rb.gate, rb.price, rb.cap)
+                );
+                // a gate refusal always kills the rung; a cap refusal only in mode 0
+                assert_eq!(c.dead_gate, c.rej_gate);
+                assert_eq!(c.dead_cap, if cap_mode == 0 { c.rej_cap } else { 0 });
+                if !reentry {
+                    assert_eq!(
+                        c.spent, c.acc,
+                        "without re-entry every filled rung is spent"
+                    );
+                }
+                assert!(c.spent <= c.acc);
+                assert!(c.dead_s == 0 || c.dead_gate + c.dead_cap > 0);
+                // a window with no gate and no cap kills no rung
+                if share_min == 0.0 && (cap_n == 0 || cap_mode == 1) {
+                    assert_eq!(c.dead_gate + c.dead_cap + c.dead_s, 0);
+                }
+                cases += 1;
+                dead += c.dead_gate + c.dead_cap;
+                spent += c.spent;
+                late += c.rej_price + c.rej_target;
+            }
+        }
+    }
+    assert!(
+        cases == 100 && dead > 20 && spent > 100 && late > 10,
+        "{cases} {dead} {spent} {late}"
+    );
+}
+
 // ---- TK-1125: the memo of the base exits against the plain walk ----
 
 fn same_exit(a: Option<super::walk::Exit>, b: Option<super::walk::Exit>) -> bool {

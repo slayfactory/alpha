@@ -1,0 +1,19 @@
+cells: 5 rows, sha256 1551f20462ac4751
+WALL ctx default 2026-10 rc=0 1.4 s
+WALL ctx default 2026-11 rc=0 1.6 s
+WALL ctx default 2026-12 rc=0 1.4 s
+WALL ctx open 2026-10 rc=0 2.5 s
+ctx open 2026-10: 4816 windows, 0 with a nan floor, 141 natr files
+WALL ctx open 2026-11 rc=0 2.2 s
+ctx open 2026-11: 4655 windows, 0 with a nan floor, 123 natr files
+WALL ctx open 2026-12 rc=0 1.9 s
+ctx open 2026-12: 3241 windows, 0 with a nan floor, 114 natr files
+WALL retune run i rc=0 47.2 s
+WALL retune run ii rc=0 44.0 s
+WALL retune run iii rc=0 12.6 s
+WALL retune run iii-nk2 rc=0 3.3 s
+WALL retune run iii-nk3 rc=0 3.4 s
+WALL retune run iii-nk4 rc=0 5.8 s
+WALL retune run iii-nk5 rc=0 9.2 s
+WALL retune run iv rc=0 8.1 s
+WALL retune run open rc=0 109.0 s

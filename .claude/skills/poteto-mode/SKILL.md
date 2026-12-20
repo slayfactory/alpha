@@ -48,6 +48,7 @@ Owner words: «his words verbatim» — or `Owner words: n/a — <reason>` (hook
 GOAL         one sentence, the outcome
 Type:        executor: `read | edit | run` — run = an engine run or an analysis where a silent error is possible; read = an audit, nothing written (hook spawn-type; the effort and the report lines follow it)
 Thesis:      `Type: run` only: what we see → what we do → why money comes (hook spawn-thesis); edit / read carry none
+Drops:       `Type: run` only (executor / critic): `none` or a pointer to the protocol's «Drop basis» table — every condition that removes a trade / cell, with whose notion, formula, checked as a detector, count removed (В-350, hook spawn-drops)
 Split:       executor: `N of M by <unit>` or `none — 1 part, <reason>`, at the start of a line (hook spawn-split)
 SCOPE        paths it may write; paths it may not; its branch/worktree
 CONTEXT      file pointers; upstream reports it depends on

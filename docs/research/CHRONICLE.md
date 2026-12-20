@@ -90,7 +90,7 @@ The owner's words 09.12: «у нас банк гипотез есть?» → «�
 ## Rules for threads
 
 1. **A new verdict, pre-registration, amendment, freeze — `chron.py add`, not a line in md.** There is no `JOURNAL.md`, `EXPERIMENTS.md` or protocol md to append to (removed on 10.12, TK-982; `P-42-level-breakout.md` is only a pointer).
-2. **A new protocol section — `chron.py psec add`;** one written before the run — with `--prereg` (or `psec lock` before the first run). A section «before the run» cannot be changed — only an amendment `--amends`.
+2. **A new protocol section — `chron.py psec add`;** one written before the run — with `--prereg` (or `psec lock` before the first run). A section «before the run» cannot be changed — only an amendment `--amends`. **A protocol needs a «Drop basis» section (`## Drop basis`, or `## Drop basis: none`; В-350) before any section becomes «before the run»: `psec add --prereg`, `psec lock` and `psec flag --prereg 1` are refused without it, and `chron.py check` lists a protocol with a section registered from 21.12.2026 and no such section as an error (older ones: a warning count).**
 3. Numbers in an entry — with a label: `--same-data` if found by selection on the same data; money — $ per $500 stake, Sharpe — annual from daily. Numbers by sides / cells / universes / windows — `--metric` with a source (a results file), not as text.
 4. Links — to everything the conclusion rests on: a protocol section, a commit, a freeze file, a report, a decision, a task card. `chron.py check` before a merge.
 5. An error in an entry — a new entry `--kind correction --corrects L-N`; the old one remains, `show` marks it «исправлена» (corrected).

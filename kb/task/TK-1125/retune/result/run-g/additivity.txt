@@ -1,0 +1,4 @@
+i + ii + iii = open: 300 values compared (5 columns n_pos, n_fills, net, n_win, n_loss x 60 rows cell x phase x block), differing 0
+iii-nk2 + nk3 + nk4 + nk5 = iii: 300 values compared (5 columns n_pos, n_fills, net, n_win, n_loss x 60 rows cell x phase x block), differing 0
+iii-nk2 + nk3 + nk4 = iv: 300 values compared (5 columns n_pos, n_fills, net, n_win, n_loss x 60 rows cell x phase x block), differing 0
+total 900 values, 0 differing (net $ with 1e-7 relative tolerance; the counts exactly)

@@ -9,7 +9,7 @@
 use super::calmonth::{calendar_spans, pct_per30, render, Row, Span};
 use super::retunebook::{
     compose_blocks, parse_date, perehai_carried, read_meta, scan_blocks, scan_stats, BlockRow, Ctx,
-    Extra, Scan,
+    Extra, Scan, DROP_COLS,
 };
 use super::retunesel::{
     control_guards, lomo, median, merge_cells, pipeline, profiles, read_cells, read_coin3,
@@ -87,6 +87,268 @@ fn head_md(c: &[&str]) -> String {
 struct Finalist {
     cell: usize,
     why: String,
+}
+
+/// The sum of the named refusal counters of a (summed) row of `DROP_COLS`.
+fn dsum(d: &[f64], names: &[&str]) -> f64 {
+    names
+        .iter()
+        .map(|n| {
+            DROP_COLS
+                .iter()
+                .position(|c| c == n)
+                .and_then(|i| d.get(i))
+                .copied()
+                .unwrap_or(f64::NAN)
+        })
+        .sum()
+}
+
+const D_VISITS: &[&str] = &[
+    "d_rs_unit",
+    "d_rs_floor",
+    "d_rs_depth",
+    "d_rs_thru",
+    "d_rs_touch",
+    "d_rs_far",
+    "d_rs_none",
+    "d_att",
+];
+
+/// A line of the counters table: the label, the counters it sums, and the base of its share (its name, the counters added, the counters subtracted).
+type DropLine = (
+    &'static str,
+    &'static [&'static str],
+    Option<(
+        &'static str,
+        &'static [&'static str],
+        &'static [&'static str],
+    )>,
+);
+
+const DROP_LINES: &[DropLine] = &[
+    ("windows run through the cell", &["d_calls"], None),
+    (
+        "· no armed second: the selector arms none",
+        &["d_st5_sel"],
+        Some(("calls", &["d_calls"], &[])),
+    ),
+    (
+        "· no armed second: the 1-s range gate leaves none (F3)",
+        &["d_st5_rg"],
+        Some(("calls", &["d_calls"], &[])),
+    ),
+    (
+        "· no armed second: the R2 share mask leaves none (F4)",
+        &["d_st5_sh"],
+        Some(("calls", &["d_calls"], &[])),
+    ),
+    (
+        "· arrays disagree (status 6, R4; expected 0)",
+        &["d_st6"],
+        Some(("calls", &["d_calls"], &[])),
+    ),
+    (
+        "seconds armed by the selector (every second of the grid, a print or not)",
+        &["d_sel_s"],
+        None,
+    ),
+    (
+        "· refused by the 1-s range gate (F3)",
+        &["d_rg_s"],
+        Some(("all selector seconds", &["d_sel_s"], &[])),
+    ),
+    (
+        "· refused by the R2 approach-share mask (F4)",
+        &["d_sh_s"],
+        Some((
+            "all selector seconds less the range gate's",
+            &["d_sel_s"],
+            &["d_rg_s"],
+        )),
+    ),
+    (
+        "· left armed",
+        &["d_arm_s"],
+        Some(("all selector seconds", &["d_sel_s"], &[])),
+    ),
+    (
+        "selector seconds that hold a print (the seconds where an entry could happen)",
+        &["d_sel_pr"],
+        Some(("all selector seconds", &["d_sel_s"], &[])),
+    ),
+    (
+        "· refused by the 1-s range gate (F3)",
+        &["d_rg_pr"],
+        Some(("selector seconds that hold a print", &["d_sel_pr"], &[])),
+    ),
+    (
+        "· refused by the R2 approach-share mask (F4)",
+        &["d_sh_pr"],
+        Some((
+            "selector seconds that hold a print, less the range gate's",
+            &["d_sel_pr"],
+            &["d_rg_pr"],
+        )),
+    ),
+    (
+        "· left armed",
+        &["d_arm_pr"],
+        Some(("selector seconds that hold a print", &["d_sel_pr"], &[])),
+    ),
+    (
+        "rung-seconds with a print (the lines below)",
+        D_VISITS,
+        None,
+    ),
+    (
+        "· no unit / base / sigma: thin tape (G1)",
+        &["d_rs_unit"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· rung shallower than the coin's floor (G2)",
+        &["d_rs_floor"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· rung beyond the depth gate (G3)",
+        &["d_rs_depth"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· last print already through the level (G4)",
+        &["d_rs_thru"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· touch, no print through the level (G5)",
+        &["d_rs_touch"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· no print reaches the level",
+        &["d_rs_far"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· passed every gate, no print through the level (a restarted rung)",
+        &["d_rs_none"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    (
+        "· an entry print (a fill attempt)",
+        &["d_att"],
+        Some(("rung-seconds", D_VISITS, &[])),
+    ),
+    ("fill attempts", &["d_att"], None),
+    (
+        "· refused: target guard (H1)",
+        &["d_rej_target"],
+        Some(("attempts", &["d_att"], &[])),
+    ),
+    (
+        "· refused: approach-share gate at the fill, rung dead (H2, R3)",
+        &["d_rej_gate"],
+        Some(("attempts", &["d_att"], &[])),
+    ),
+    (
+        "· refused: one order per price (H3)",
+        &["d_rej_price"],
+        Some(("attempts", &["d_att"], &[])),
+    ),
+    (
+        "· refused: same-side cap (H4)",
+        &["d_rej_cap"],
+        Some(("attempts", &["d_att"], &[])),
+    ),
+    (
+        "· no exit walked, rung closed (H6; expected 0)",
+        &["d_noexit"],
+        Some(("attempts", &["d_att"], &[])),
+    ),
+    ("· filled", &["d_acc"], Some(("attempts", &["d_att"], &[]))),
+    (
+        "rungs dead after a gate refusal (H2)",
+        &["d_dead_gate"],
+        None,
+    ),
+    (
+        "rungs dead after a cap refusal, cap mode 0 (H4)",
+        &["d_dead_cap"],
+        None,
+    ),
+    (
+        "grid seconds the dead rungs stay closed",
+        &["d_dead_s"],
+        None,
+    ),
+    (
+        "filled rungs not re-armed (H5: re-entry off, or the exit not at the centre)",
+        &["d_spent"],
+        Some(("fills", &["d_acc"], &[])),
+    ),
+];
+
+/// The refusal counters of one cell-part over the tune blocks (book schema v3, `book-schema.md` « Refusal counters »): the count per block and pooled, with the share of the base named on the line. Descriptive: no bar of § 6
+/// reads it. The counters belong to the block whose context ran the windows, the money to the block of the exit. A book without the `d_*` columns says so.
+pub fn drops_md(rows: &[BlockRow], tune_keys: &[String], phase: &str) -> String {
+    let mine: Vec<&BlockRow> = rows
+        .iter()
+        .filter(|r| tune_keys.contains(&r.block))
+        .collect();
+    if mine.is_empty() {
+        return String::new();
+    }
+    if mine.iter().any(|r| r.drops.is_none()) {
+        return "Refusal counters: not in this book (schema < 3, or it lacks some of the `d_*` columns this reducer reads: a book of the first 26-column counter set).\n\n"
+            .to_string();
+    }
+    let per: Vec<Vec<f64>> = mine
+        .iter()
+        .map(|r| r.drops.clone().unwrap_or_default())
+        .collect();
+    let mut total = vec![0.0f64; DROP_COLS.len()];
+    for v in &per {
+        for (t, x) in total.iter_mut().zip(v) {
+            *t += x;
+        }
+    }
+    let mut head: Vec<String> = vec!["counter".to_string()];
+    head.extend(mine.iter().map(|r| r.block.clone()));
+    head.push("tune, pooled".to_string());
+    let head_ref: Vec<&str> = head.iter().map(String::as_str).collect();
+    let mut t = format!(
+        "Refusal counters, phase `{phase}` (the windows of each block's own context; a share is of the base named on the line; descriptive, no bar reads them):\n\n{}",
+        head_md(&head_ref)
+    );
+    let cell = |d: &[f64], names: &[&str], base: &Option<(&str, &[&str], &[&str])>| -> String {
+        let x = dsum(d, names);
+        match base {
+            Some((_, plus, minus)) => {
+                let den = dsum(d, plus) - dsum(d, minus);
+                if den > 0.0 {
+                    format!("{} ({} %)", f(x, 0), f(100.0 * x / den, 1))
+                } else {
+                    format!("{} (n/a)", f(x, 0))
+                }
+            }
+            None => f(x, 0),
+        }
+    };
+    for (label, names, base) in DROP_LINES {
+        let mut c: Vec<String> = vec![match base {
+            Some((b, _, _)) => format!("{label} — of {b}"),
+            None => (*label).to_string(),
+        }];
+        for v in &per {
+            c.push(cell(v, names, base));
+        }
+        c.push(cell(&total, names, base));
+        t.push_str(&row_md(&c));
+    }
+    t.push('\n');
+    t
 }
 
 fn name_of(cells: &Cells, i: usize) -> String {
@@ -1175,6 +1437,7 @@ pub fn run(a: &Args) -> Result<()> {
                 let rows: Vec<Row> = t.rows.iter().map(|r| r.0.clone()).collect();
                 let (md_tab, _) = render(&rows);
                 section.push_str(&format!("Phase `{ph}` (the median phase by tune net; all phases in `calmonth-finalists.tsv`):\n\n{md_tab}\n{}\n", extra_md(&t.rows)));
+                section.push_str(&drops_md(v, &tune_keys, ph));
                 let tune_rows: Vec<(Row, Extra)> = t
                     .rows
                     .iter()
