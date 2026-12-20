@@ -4,6 +4,7 @@
 //! positions in exit order with exits of one second together; the open notional is the sum of the lots (500 $ each, from the entry print to the exit print, exits before entries at one ms) at an instant over every coin. A test
 //! compares `block_row` with `span_row` on random positions and lots.
 
+use crate::wickentry::drops::{Drops, DROP_COLUMNS};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use std::collections::BTreeMap;
 
@@ -32,6 +33,8 @@ pub struct LotAgg {
     pub sum_net: f64,
     pub fp_in: u64,
     pub fp_all: u64,
+    /// v3: the refusal counters of the windows run in this block's context (`wickentry::drops`), not of the lots booked here
+    pub drops: Drops,
 }
 
 impl LotAgg {
@@ -46,6 +49,7 @@ impl LotAgg {
         self.sum_net += o.sum_net;
         self.fp_in = self.fp_in.wrapping_add(o.fp_in);
         self.fp_all = self.fp_all.wrapping_add(o.fp_all);
+        self.drops.add(&o.drops);
     }
 }
 
@@ -545,7 +549,7 @@ pub const COLUMNS: [&str; 54] = [
 /// One TSV line of a row, the columns of `COLUMNS` in order.
 pub fn row_line(cell: u32, part: i64, key: &str, r: &Row) -> String {
     let daily: Vec<String> = r.daily.iter().map(|d| format!("{d:.4}")).collect();
-    let v: Vec<String> = vec![
+    let mut v: Vec<String> = vec![
         cell.to_string(),
         part.to_string(),
         key.to_string(),
@@ -601,12 +605,19 @@ pub fn row_line(cell: u32, part: i64, key: &str, r: &Row) -> String {
         r.lr_tail.to_string(),
         daily.join(","),
     ];
+    // v3: the refusal counters follow the v2 columns, which keep their places and bytes
+    r.agg.drops.push_strings(&mut v);
     v.join("\t")
 }
 
 /// The header line of `book.tsv`.
 pub fn header_line() -> String {
-    COLUMNS.join("\t")
+    COLUMNS
+        .iter()
+        .chain(DROP_COLUMNS.iter())
+        .copied()
+        .collect::<Vec<_>>()
+        .join("\t")
 }
 
 /// A hash of one lot's entry side and of its whole book line (order-free fingerprints are sums of these).

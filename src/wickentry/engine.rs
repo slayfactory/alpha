@@ -6,6 +6,7 @@
 //! price within half a tick, re-armed at the next decision second) -> cap (`cap_n` same-side positions open; `cap_mode` 1 re-armed, 0 dropped). Re-entry (a): after a centre exit the same rung is re-armed at the next print.
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
+use super::drops::Drops;
 use super::filter::tick_round;
 use super::scan::{sec_of, Entry, Scan};
 use super::walk::{walk_centre, Exit, MK};
@@ -318,7 +319,21 @@ pub fn gen_with(
     out: &mut Vec<Fill>,
     memo: Option<&mut WalkMemo>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, None)
+    gen_core(sc, i0, i1, prm, led, out, memo, None, &mut Drops::default())
+}
+
+/// `gen_with` that also adds the fill-chain and rung-scan counters of the window to `cnt` (`drops.rs`: attempts, refusals, dead and spent rungs, no-exit, the refused rung-seconds); the fills are those of `gen_with` bit for bit.
+pub fn gen_counted(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    memo: Option<&mut WalkMemo>,
+    cnt: &mut Drops,
+) -> Rej {
+    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt)
 }
 
 /// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions).
@@ -331,7 +346,17 @@ pub fn gen_traced(
     out: &mut Vec<Fill>,
     segs: &mut Vec<Seg>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, None, Some(segs))
+    gen_core(
+        sc,
+        i0,
+        i1,
+        prm,
+        led,
+        out,
+        None,
+        Some(segs),
+        &mut Drops::default(),
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -344,6 +369,7 @@ fn gen_core(
     out: &mut Vec<Fill>,
     mut memo: Option<&mut WalkMemo>,
     mut trace: Option<&mut Vec<Seg>>,
+    cnt: &mut Drops,
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
@@ -351,7 +377,7 @@ fn gen_core(
     for sdi in 0..2usize {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
         for (rung, &d) in prm.lad.iter().enumerate() {
-            let entry = sc.entry(i0, i1, sdi, rung, sd, d);
+            let entry = sc.entry_cnt(i0, i1, sdi, rung, sd, d, cnt);
             if entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
                     tr.push(Seg {
@@ -394,7 +420,9 @@ fn gen_core(
         };
         let (sdi, sd, r, d) = (slot.sdi, slot.sd, slot.rung, slot.d);
         let ie = bi;
+        cnt.att += 1;
         let Some(&te) = sc.t.get(ie) else {
+            cnt.noexit += 1;
             slot.entry = None;
             if let Some(tr) = trace.as_deref_mut() {
                 tr.push(Seg {
@@ -448,6 +476,17 @@ fn gen_core(
         }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
             slot.entry = None; // dropped, not re-armed
+            if refuse == 4 {
+                cnt.dead_gate += 1;
+            } else {
+                cnt.dead_cap += 1;
+            }
+            // the grid seconds the dead rung stays closed: from this decision second to the second of the window's last print
+            let s_end = i1
+                .checked_sub(1)
+                .and_then(|k| sc.t.get(k))
+                .map_or(sf, |&tl| sec_of(tl, sc.lat, sc.w0));
+            cnt.dead_s += u64::try_from((s_end - sf).max(0)).unwrap_or(0);
             if let Some(tr) = trace.as_deref_mut() {
                 tr.push(Seg {
                     sdi,
@@ -473,7 +512,7 @@ fn gen_core(
                     end: SegEnd::Refused,
                 });
             }
-            slot.entry = sc.entry(jn, i1, sdi, r, sd, d);
+            slot.entry = sc.entry_cnt(jn, i1, sdi, r, sd, d, cnt);
             slot.from = jn;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
@@ -502,6 +541,7 @@ fn gen_core(
             ),
         };
         let Some(x) = walked else {
+            cnt.noexit += 1;
             slot.entry = None;
             if let Some(tr) = trace.as_deref_mut() {
                 tr.push(Seg {
@@ -515,6 +555,7 @@ fn gen_core(
             continue;
         };
         let Some(&t_out) = sc.t.get(x.kx) else {
+            cnt.noexit += 1;
             slot.entry = None;
             if let Some(tr) = trace.as_deref_mut() {
                 tr.push(Seg {
@@ -550,6 +591,7 @@ fn gen_core(
             share,
             nsame,
         });
+        cnt.acc += 1;
         led.push(t_out, entry_p, sdi == 1);
         if let Some(tr) = trace.as_deref_mut() {
             tr.push(Seg {
@@ -562,7 +604,7 @@ fn gen_core(
         }
         if prm.reentry && x.how == 0 {
             slot.nth += 1;
-            slot.entry = sc.entry(x.kx + 1, i1, sdi, r, sd, d);
+            slot.entry = sc.entry_cnt(x.kx + 1, i1, sdi, r, sd, d, cnt);
             slot.from = x.kx + 1;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
@@ -576,8 +618,13 @@ fn gen_core(
                 }
             }
         } else {
+            cnt.spent += 1;
             slot.entry = None;
         }
     }
+    cnt.rej_target += rej.target;
+    cnt.rej_gate += rej.gate;
+    cnt.rej_price += rej.price;
+    cnt.rej_cap += rej.cap;
     rej
 }
