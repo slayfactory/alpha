@@ -82,7 +82,7 @@ fn a_month_row_counts_money_drawdown_streaks_and_depth() {
         lot("AAAUSDT", t0 + 11 * h, t0 + 12 * h),
         lot("BBBUSDT", t0 + 11 * h + h / 2, t0 + DAY_MS + 9 * h),
     ];
-    let r = span_row(&sp, &pos, &lots);
+    let r = span_row(&sp, &pos, &lots, None);
     assert_eq!(r.positions, 4);
     assert_eq!(r.coins, 2);
     assert!((r.usd - 23.0).abs() < 1e-12);
@@ -122,13 +122,13 @@ fn an_exit_at_the_same_ms_as_an_entry_does_not_stack_and_a_losing_tail_is_open()
         pos("YUSDT", t0 + DAY_MS + 5, -1.0),
         pos("XUSDT", t0 + 2 * DAY_MS + 5, -1.0),
     ];
-    let r = span_row(&sp, &pos, &lots);
+    let r = span_row(&sp, &pos, &lots, None);
     assert!((r.deposit - 500.0).abs() < 1e-9);
     assert_eq!(r.loss_run, 2);
     assert_eq!(r.perehai, 3);
     assert!(r.perehai_open);
     // a flat series has no Sharpe
-    let flat = span_row(&sp, &[], &lots);
+    let flat = span_row(&sp, &[], &lots, None);
     assert!(flat.sharpe.is_nan());
     assert_eq!(flat.positions, 0);
 }
@@ -142,7 +142,7 @@ fn exits_of_one_second_are_applied_together_before_the_fall_is_measured() {
         pos("AUSDT", t0 + 5_000, -10.0),
         pos("BUSDT", t0 + 5_400, 10.0),
     ];
-    let r = span_row(&sp, &pos, &[]);
+    let r = span_row(&sp, &pos, &[], None);
     assert!(r.dd_usd.abs() < 1e-12);
 }
 
@@ -200,6 +200,7 @@ fn the_run_joins_the_groups_and_keeps_the_position_that_exits_before_the_slice()
         &[("B".into(), b), ("A".into(), a)],
         "ctrl-live-onepos",
         &out,
+        None,
     )
     .unwrap();
     let tsv = fs::read_to_string(out.join("calmonth.tsv")).unwrap();
@@ -214,11 +215,46 @@ fn the_run_joins_the_groups_and_keeps_the_position_that_exits_before_the_slice()
         rows.first().and_then(|r| r.get(1)).copied(),
         Some("September 13–30 2026")
     );
-    assert_eq!(rows.first().and_then(|r| r.get(11)).copied(), Some("2"));
+    assert_eq!(rows.first().and_then(|r| r.get(12)).copied(), Some("2"));
     let all_usd: f64 = rows
         .last()
-        .and_then(|r| r.get(5))
+        .and_then(|r| r.get(6))
         .and_then(|x| x.parse().ok())
         .unwrap();
     assert!((all_usd - (-55.0 + 10.0 + 7.0)).abs() < 1e-9);
+}
+
+#[test]
+fn position_stats_coin_concentration_and_the_fixed_deposit() {
+    let sp = oct_span();
+    let t0 = sp.lo * DAY_MS;
+    let h = 3_600_000;
+    let pos = vec![
+        pos("AAAUSDT", t0 + 12 * h, 10.0),
+        pos("BBBUSDT", t0 + DAY_MS + 9 * h, -4.0),
+        pos("AAAUSDT", t0 + DAY_MS + 15 * h, -3.0),
+        pos("BBBUSDT", t0 + 3 * DAY_MS + 8 * h, 20.0),
+    ];
+    let lots = vec![
+        lot("AAAUSDT", t0 + 10 * h, t0 + 12 * h),
+        lot("BBBUSDT", t0 + 11 * h, t0 + 12 * h),
+    ];
+    // the month's own peak is 1000 $, the fixed deposit 4000 $: the % columns use the fixed one
+    let r = span_row(&sp, &pos, &lots, Some(4000.0));
+    assert!((r.peak - 1000.0).abs() < 1e-9);
+    assert!((r.deposit - 4000.0).abs() < 1e-9);
+    assert!((r.pct - 100.0 * 23.0 / 4000.0).abs() < 1e-12);
+    assert!((r.dd_pct - 100.0 * 7.0 / 4000.0).abs() < 1e-12);
+    assert!((r.best - 20.0).abs() < 1e-12 && (r.worst + 4.0).abs() < 1e-12);
+    assert_eq!((r.n_win, r.n_loss), (2, 2));
+    assert!((r.usd_win - 30.0).abs() < 1e-12 && (r.usd_loss + 7.0).abs() < 1e-12);
+    assert!((r.avg_win - 15.0).abs() < 1e-12 && (r.avg_loss + 3.5).abs() < 1e-12);
+    assert!((r.rr - 15.0 / 3.5).abs() < 1e-12);
+    // coin nets: BBB 16, AAA 7 -> without the best coin 7, without the top 3 (only two coins) 0
+    assert_eq!(r.best_coin, "BBBUSDT");
+    assert!((r.no_best - 7.0).abs() < 1e-12 && (r.no_top3 - 0.0).abs() < 1e-12);
+    assert!((r.no_best_pct - 100.0 * 7.0 / 4000.0).abs() < 1e-12);
+    // no losing position: R:R is none
+    let w = span_row(&sp, &pos[..1], &lots, None);
+    assert!(w.rr.is_nan() && w.n_loss == 0);
 }

@@ -504,6 +504,9 @@ enum Cmd {
         cell: String,
         #[arg(long)]
         out: PathBuf,
+        /// the deposit in $ of the % columns, one for all rows (default: the run's peak open notional)
+        #[arg(long)]
+        deposit: Option<f64>,
     },
     /// the stored one-position walks, descriptive: exit below the average entry, fall from the first fill, distance from the Kalman centre, coin character (В-345)
     Exitaudit {
@@ -938,7 +941,12 @@ fn main() -> Result<()> {
             }
             exitdepth::run_exitdepth(&rows, &v, &depths, &out)
         }
-        Cmd::Calmonth { groups, cell, out } => {
+        Cmd::Calmonth {
+            groups,
+            cell,
+            out,
+            deposit,
+        } => {
             let mut v = Vec::new();
             for g in &groups {
                 let (label, dir) = g
@@ -946,7 +954,7 @@ fn main() -> Result<()> {
                     .ok_or_else(|| anyhow::anyhow!("--group {g}: LABEL=EQUITYDIR"))?;
                 v.push((label.to_string(), PathBuf::from(dir)));
             }
-            calmonth::run(&v, &cell, &out)
+            calmonth::run(&v, &cell, &out, deposit)
         }
         Cmd::Exitaudit { parts, cell, out } => {
             let mut v = Vec::new();

@@ -58,24 +58,36 @@ Input: `/data/tk1125/win/ctx-c18-v2` (windows v2, the verifier-fixed rule «6 kn
 3. **Calendar table** (`alpha-wick calmonth`, new Rust, `src/wickwalk/calmonth.rs`, 5 tests): the three slices B (14.09 – 13.10), A (14.10 – 13.11), C (14.11 – 18.12) of the shown part joined and re-cut by the calendar month, В-347. Σ net $ of the table 4 789.5438 = B 1 602.5476 + A 2 531.7857 + C 655.2105 (2 036 positions, all inside a row).
 4. **Layer `wk-pc`** («одна позиция · 14.11 – 18.12.2026») exported into a PRIVATE page dir `/data/tk1125/month-c/page` (`data/runs/wk-pc/trades`, 1 076 tick files in `data/book`, 52 s wall); NOT published, `/data/pages/ml` untouched: 1 201 fills (591 long, 610 short), 644 episodes, 65 coins, page $ = `equity.json` $ to 4.9e-7, usd-to-the-cent / tape print at entry and exit / centre at fill equal to stored: 1 201 of 1 201 each. Code: layer `pc` in `wick_trades_export.py` (month C, run group `C-onepos`) and its Python tape bound lifted to 31.12.2026 (`LAST_DAY`; `coin_fit.DAY1` is 13.11). Still to do at the site step: the dropdown row in `trades-app/src/App.tsx` (`TR_RUNS` / `CUR_RUNS`: `['wk-pc', 'одна позиция · 14.11 – 18.12.2026']`), then `publish.sh --no-restart` from the private page dir's `wk-pc` + new `book` files.
 
-## Calendar table (measured; UTC; position = month of its exit)
+## Calendar table (measured; UTC; position = month of its exit; v3 of `calmonth`, 20.12.2026 after the verifier's RETURN)
 
-| month | days | deposit = peak open notional $ | month % of deposit | net $ | realised DD $ | DD % of deposit | WR % | Sharpe (daily) | losses in a row | positions | coins | add-on depth (max lots on one coin) | перехай, days |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| September 13–30 | 18 | 9 000 | 13.16 % | 1 184.33 | 222.02 | 2.47 % | 71.9 | 12.71 | 4 | 431 | 40 | ×8 (BULLAUSDT) | 3 |
-| October | 31 | 6 000 | 44.20 % | 2 651.75 | 541.06 | 9.02 % | 73.6 | 9.65 | 7 | 594 | 52 | ×9 (AINUSDT) | 9 |
-| November | 30 | 5 000 | 12.12 % | 605.75 | 731.69 | 14.63 % | 70.2 | 2.78 | 4 | 675 | 51 | ×8 (ACEUSDT) | 7 (open at the end) |
-| December 1–18 | 18 | 6 000 | 5.80 % | 347.70 | 1 013.72 | 16.90 % | 71.1 | 1.58 | 4 | 336 | 42 | ×9 (POWERUSDT) | 14 |
-| all days | 97 | 9 000 | 53.22 % | 4 789.54 | 1 223.23 | 13.59 % | 71.7 | 5.74 | 7 | 2 036 | 108 | ×9 (AINUSDT) | 25 (open at the end) |
+**One fixed deposit for every row: 9 000 $ = the run's peak open notional over all 97 days** (the month's own peak stays as an extra column); month % and DD % are taken on it. Same numbers as before for $, DD $, WR, Sharpe, positions, coins, add-on depth, перехай; only the % columns moved (October 44.20 → 29.46 %, November 12.12 → 6.73 %, December 5.80 → 3.86 %, DD % likewise).
 
-Definitions (`calmonth.rs` header; the file `data/calmonth.md` has the same table and the group lines): deposit = the most $ of lots open at one instant in the month (lot = 500 $ × mult, entry print to exit print), no leverage; DD = the fall of the REALISED equity at exits (not mark-to-market: the 1-s marks are stored per coin, not per month), in $ and in % of the same deposit; Sharpe = daily net $ (zero days in) mean / sample sd × √365 as `equity`; перехай = the longest stretch of days between daily-close P&L highs (the month starts at the high 0; a stretch still open at the month's end counts and is marked); WR = positions with net $ > 0; add-on depth = the most lots of one coin open at once (×1 = the first lot only; ×9 = 4 500 $ on one coin on the first lot's 500 $).
+| month (UTC) | days | deposit $ (fixed) | month's own peak open notional $ | month % of deposit | net $ | realised DD $ | DD % of deposit | WR % | Sharpe (daily) | losses in a row | positions | coins | add-on depth (max lots per coin) | перехай, days |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| September 13–30 | 18 | 9000 | 9000 | 13.16% | 1184.33 | 222.02 | 2.47% | 71.9 | 12.71 | 4 | 431 | 40 | ×8 (BULLAUSDT) | 3 |
+| October | 31 | 9000 | 6000 | 29.46% | 2651.75 | 541.06 | 6.01% | 73.6 | 9.65 | 7 | 594 | 52 | ×9 (AINUSDT) | 9 |
+| November | 30 | 9000 | 5000 | 6.73% | 605.75 | 731.69 | 8.13% | 70.2 | 2.78 | 4 | 675 | 51 | ×8 (ACEUSDT) | 7 (open at the end) |
+| December 1–18 | 18 | 9000 | 6000 | 3.86% | 347.70 | 1013.72 | 11.26% | 71.1 | 1.58 | 4 | 336 | 42 | ×9 (POWERUSDT) | 14 |
+| all days | 97 | 9000 | 9000 | 53.22% | 4789.54 | 1223.23 | 13.59% | 71.7 | 5.74 | 7 | 2036 | 108 | ×9 (AINUSDT) | 25 (open at the end) |
+
+| month (UTC) | best position $ | worst position $ | wins (n, Σ $) | losses (n, Σ $) | avg win $ | avg loss $ | R:R (avg win / avg loss) | net without the best coin $ (% of deposit) | net without the top 3 coins $ (% of deposit) | best coin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| September 13–30 | 100.07 | -213.61 | 310, 3246.58 | 121, -2062.25 | 10.47 | -17.04 | 0.61 | 738.92 (8.21%) | 290.94 (3.23%) | BRUSDT |
+| October | 106.85 | -257.63 | 437, 5411.08 | 157, -2759.32 | 12.38 | -17.58 | 0.70 | 2181.46 (24.24%) | 1417.32 (15.75%) | AGTUSDT |
+| November | 98.29 | -331.33 | 474, 4248.95 | 201, -3643.20 | 8.96 | -18.13 | 0.49 | 382.86 (4.25%) | 91.67 (1.02%) | BULLAUSDT |
+| December 1–18 | 184.65 | -575.41 | 239, 3246.34 | 97, -2898.64 | 13.58 | -29.88 | 0.45 | -188.85 (-2.10%) | -470.85 (-5.23%) | LYNUSDT |
+| all days | 184.65 | -575.41 | 1460, 16152.95 | 576, -11363.40 | 11.06 | -19.73 | 0.56 | 3896.20 (43.29%) | 2517.16 (27.97%) | BULLAUSDT |
+
+months ≥ 3 % of deposit: 4 of 4
+
+Definitions (`calmonth.rs` header; `data/calmonth.md` / `.tsv` are the files): deposit = fixed, the most $ of lots open at one instant over the whole run (lot = 500 $ × mult, entry print to exit print), no leverage; DD = the fall of the REALISED equity at exits (not mark-to-market: the 1-s marks are stored per coin, not per month), in $ and in % of the deposit; Sharpe = daily net $ (zero days in) mean / sample sd × √365 as `equity`; перехай = the longest stretch of days between daily-close P&L highs (the month starts at the high 0; a stretch still open at the month's end counts and is marked); wins / losses = positions with net $ > 0 / < 0 (wins + losses = positions in every row), average win / loss in $, R:R = average win / |average loss|; «without the best coin» / «without the top 3 coins» = the month's net minus the net of its best coin / its three best coins by net $ in that month (December has only the one-sided reading: it is negative without its best coin LYN); add-on depth = the most lots of one coin open at once (×1 = the first lot only; ×9 = 4 500 $ on one coin on the first lot's 500 $). **Months ≥ 3 % of the 9 000 $ deposit: 4 of 4 calendar rows** (December 1–18 is the closest, 3.86 %).
 **Readings of the owner's words that are OURS:** (a) «сентябрь 13–30»: B holds one position that exits on 13.09 (POWERUSDT, −55.83 $; its window opened before the slice start, the fills file keeps it), so the table starts on 13.09 and the September row is 18 days; (b) the position is dated by its EXIT (realised $), the slices cut by ENTRY; (c) «add-on depth shown as leverage» is read as ×lots on the first lot; (d) October = B 1–13 + A 14–31, November = A 1–13 + C 14–30, i.e. a calendar month is built from two slices, positions entered in one and exited in the next are in the exit month.
 
 ## Checks (all measured, `data/checks.txt`, `data/gate-ab-unchanged.txt`)
 
 - **A and B unchanged by the two code changes** (new binaries, srv): A entries 16 of 16 files equal (body), B entries 16 of 16 whole files equal; walk of A r3-ph0 on the stored cache 7 of 8 files byte-equal and `size-coin.tsv` equal after sort (its rows are written in thread order); the tape cache built by the new binary has other BYTES than the stored one (same size; the coin blocks are written in thread order) but the walk on it equals the stored walk, 8 of 8 files (sorted `size-coin.tsv`).
 - **Causality of `tk.tsv` / `natr` / `rank.tsv`** (the verifier's caveat: they span the whole run in ctx-c18-v2): the entry engine reads them by time only (`tk` ≤ the decision second, NATR by the decision minute, rank by the decision hour). Test `monthc_cut.sh`: a copy of the context CUT at 01.12.2026 00:00 UTC (wick times 2 606 → 2 361, NATR minutes after T dropped, rank hours after T dropped) → every fill whose window ends before T is byte-equal to the full-context run: **4 559 of 4 559**; control, windows from T on: 53 of 5 825 equal (the cut bites).
-- Tests / clippy / fmt on srv (`vps-check.sh . all`, final tree): 1 546 lib tests passed, 0 failed, 7 ignored; clippy `-D warnings` and `rustfmt --check` exit 0. (The first full run had 1 failed: my new test `the_run_joins_the_groups…` expected 3 rows, the table has 4 — November 1–13 from slice A; the test was wrong, the code was not.)
+- Tests / clippy / fmt on srv (`vps-check.sh . all`, final tree after the RETURN fixes): 1 564 lib tests passed, 0 failed, 7 ignored; clippy `-D warnings` and `rustfmt --check` exit 0.
 
 ## Wall (measured, srv, engine lock)
 
@@ -83,6 +95,6 @@ Chain 145.1 s = entries pass 1 16.6 + capital 0.1 + entries pass 2 19.5 + 8 tape
 
 ## State, rerun, next
 
-- Binaries on srv: `/data/tk1125/month-c/bin/alpha-wickentry` (md5 e4248701…), `alpha-wick` (dc167508…, chain), `alpha-wick.v2` (51addd33…, with the 13.09 fix of `calmonth`). Rerun: `flock /data/p42-engine.lock systemd-run --unit=tk1125-monthc-walks --collect --wait -p MemoryMax=40G -p Nice=19 -E BE=… -E BW=… -E CTX=/data/tk1125/win/ctx-c18-v2 bash tools/p42/tk1125/monthc_walks.sh all`; table: `alpha-wick calmonth --group B=/data/tk1125/equity/out/B-onepos --group A=…/A-onepos --group C=/data/tk1125/month-c/equity/C-onepos --out DIR`.
+- Binaries on srv: `/data/tk1125/month-c/bin/alpha-wickentry` (md5 e4248701…), `alpha-wick` (dc167508…, chain), `alpha-wick.v2` (51addd33…, with the 13.09 fix of `calmonth`), `alpha-wick.v3` (the table of this section: fixed deposit, position stats, `--deposit`). Rerun: `flock /data/p42-engine.lock systemd-run --unit=tk1125-monthc-walks --collect --wait -p MemoryMax=40G -p Nice=19 -E BE=… -E BW=… -E CTX=/data/tk1125/win/ctx-c18-v2 bash tools/p42/tk1125/monthc_walks.sh all`; table: `alpha-wick calmonth --group B=/data/tk1125/equity/out/B-onepos --group A=…/A-onepos --group C=/data/tk1125/month-c/equity/C-onepos --out DIR`.
 - Scripts in `tools/p42/tk1125/`: `monthc_walks.sh`, `monthc_gate.sh`, `monthc_gate2.sh`, `monthc_cut.sh`.
 - Not done / open: (1) none of the brief; (2) the site step (dropdown row, publish) is the coordinator's after the re-tune; (3) the table is realised-DD only, no mark-to-market per calendar month.

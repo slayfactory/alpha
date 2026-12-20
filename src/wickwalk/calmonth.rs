@@ -58,7 +58,10 @@ pub struct Row {
     pub positions: usize,
     pub coins: usize,
     pub usd: f64,
+    /// the deposit the % columns are taken on: ONE fixed number for all rows (the run's peak open notional unless given)
     pub deposit: f64,
+    /// the month's own peak open notional (an extra column)
+    pub peak: f64,
     pub pct: f64,
     pub dd_usd: f64,
     pub dd_pct: f64,
@@ -69,6 +72,21 @@ pub struct Row {
     pub max_lots_sym: String,
     pub perehai: i64,
     pub perehai_open: bool,
+    pub best: f64,
+    pub worst: f64,
+    pub n_win: usize,
+    pub usd_win: f64,
+    pub n_loss: usize,
+    pub usd_loss: f64,
+    pub avg_win: f64,
+    pub avg_loss: f64,
+    pub rr: f64,
+    pub best_coin: String,
+    /// the month's net without its best coin / without its three best coins, $ and % of the deposit
+    pub no_best: f64,
+    pub no_best_pct: f64,
+    pub no_top3: f64,
+    pub no_top3_pct: f64,
 }
 
 /// `(year, month, day)` of an epoch day (proleptic Gregorian, H. Hinnant's `civil_from_days`).
@@ -182,7 +200,7 @@ fn peak_open(lots: &[&Lot], t_lo: i64, t_hi: i64) -> f64 {
 }
 
 /// The numbers of one span over all positions and lots (the positions of the span are the ones that exit inside it).
-pub fn span_row(sp: &Span, pos: &[Pos], lots: &[Lot]) -> Row {
+pub fn span_row(sp: &Span, pos: &[Pos], lots: &[Lot], deposit: Option<f64>) -> Row {
     let (t_lo, t_hi) = (sp.lo * DAY_MS, sp.hi * DAY_MS);
     let n_days = usize::try_from(sp.hi - sp.lo).unwrap_or(0);
     let mut mine: Vec<&Pos> = pos
@@ -196,19 +214,27 @@ pub fn span_row(sp: &Span, pos: &[Pos], lots: &[Lot]) -> Row {
         days: sp.hi - sp.lo,
         positions: mine.len(),
         sharpe: f64::NAN,
+        rr: f64::NAN,
         ..Row::default()
     };
     let mut daily = vec![0.0f64; n_days];
     let mut coins: BTreeSet<&str> = BTreeSet::new();
+    let mut by_coin: BTreeMap<&str, f64> = BTreeMap::new();
     let (mut eq, mut peak, mut dd) = (0.0f64, 0.0f64, 0.0f64);
     let (mut wins, mut run) = (0usize, 0usize);
     for (i, p) in mine.iter().enumerate() {
         coins.insert(p.sym.as_str());
         r.usd += p.usd;
+        *by_coin.entry(p.sym.as_str()).or_insert(0.0) += p.usd;
+        r.best = if i == 0 { p.usd } else { r.best.max(p.usd) };
+        r.worst = if i == 0 { p.usd } else { r.worst.min(p.usd) };
         if p.usd > 0.0 {
             wins += 1;
+            r.usd_win += p.usd;
         }
         if p.usd < 0.0 {
+            r.n_loss += 1;
+            r.usd_loss += p.usd;
             run += 1;
             r.loss_run = r.loss_run.max(run);
         } else {
@@ -231,13 +257,29 @@ pub fn span_row(sp: &Span, pos: &[Pos], lots: &[Lot]) -> Row {
         }
     }
     r.coins = coins.len();
+    r.n_win = wins;
+    if wins > 0 {
+        r.avg_win = r.usd_win / f64_from_usize(wins);
+    }
+    if r.n_loss > 0 {
+        r.avg_loss = r.usd_loss / f64_from_usize(r.n_loss);
+    }
+    if r.avg_loss < 0.0 {
+        r.rr = r.avg_win / -r.avg_loss;
+    }
+    let mut nets: Vec<(&str, f64)> = by_coin.into_iter().collect();
+    nets.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
+    r.best_coin = nets.first().map(|c| c.0.to_string()).unwrap_or_default();
+    r.no_best = r.usd - nets.first().map_or(0.0, |c| c.1);
+    r.no_top3 = r.usd - nets.iter().take(3).map(|c| c.1).sum::<f64>();
     r.dd_usd = dd;
     if !mine.is_empty() {
         r.wr = 100.0 * f64_from_usize(wins) / f64_from_usize(mine.len());
     }
     // the deposit and the add-on depth: the lots open at one instant, over the span's days
     let all: Vec<&Lot> = lots.iter().collect();
-    r.deposit = peak_open(&all, t_lo, t_hi);
+    r.peak = peak_open(&all, t_lo, t_hi);
+    r.deposit = deposit.unwrap_or(r.peak);
     let mut by_sym: BTreeMap<&str, Vec<&Lot>> = BTreeMap::new();
     for l in lots {
         by_sym.entry(l.sym.as_str()).or_default().push(l);
@@ -255,6 +297,8 @@ pub fn span_row(sp: &Span, pos: &[Pos], lots: &[Lot]) -> Row {
     if r.deposit > 0.0 {
         r.pct = 100.0 * r.usd / r.deposit;
         r.dd_pct = 100.0 * r.dd_usd / r.deposit;
+        r.no_best_pct = 100.0 * r.no_best / r.deposit;
+        r.no_top3_pct = 100.0 * r.no_top3 / r.deposit;
     }
     // Sharpe of the daily $, zero days included
     if n_days > 1 {
@@ -400,18 +444,22 @@ fn fmt_f(x: f64, d: usize) -> String {
     }
 }
 
-/// The table as Markdown (every number is measured on the stored rows) and as TSV.
+/// The tables as Markdown (every number is measured on the stored rows) and as TSV; the Markdown ends with the line «months >= 3 % of deposit».
 pub fn render(rows: &[Row]) -> (String, String) {
     let mut md = String::from(
-        "| month (UTC) | days | deposit = peak open notional $ | month % of deposit | net $ | realised DD $ | DD % of deposit | WR % | Sharpe (daily) | losses in a row | positions | coins | add-on depth (max lots per coin) | перехай, days |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+        "| month (UTC) | days | deposit $ (fixed) | month's own peak open notional $ | month % of deposit | net $ | realised DD $ | DD % of deposit | WR % | Sharpe (daily) | losses in a row | positions | coins | add-on depth (max lots per coin) | перехай, days |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
-    let mut tsv = String::from("key\tmonth\tdays\tdeposit_usd\tpct\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tpositions\tcoins\tmax_lots\tmax_lots_sym\tperehai\tperehai_open\n");
+    let mut md2 = String::from(
+        "| month (UTC) | best position $ | worst position $ | wins (n, Σ $) | losses (n, Σ $) | avg win $ | avg loss $ | R:R (avg win / avg loss) | net without the best coin $ (% of deposit) | net without the top 3 coins $ (% of deposit) | best coin |\n|---|---|---|---|---|---|---|---|---|---|---|\n",
+    );
+    let mut tsv = String::from("key\tmonth\tdays\tdeposit_usd\tpeak_usd\tpct\tusd\tdd_usd\tdd_pct\twr\tsharpe\tloss_run\tpositions\tcoins\tmax_lots\tmax_lots_sym\tperehai\tperehai_open\tbest\tworst\tn_win\tusd_win\tn_loss\tusd_loss\tavg_win\tavg_loss\trr\tno_best\tno_best_pct\tno_top3\tno_top3_pct\tbest_coin\n");
     for r in rows {
         md.push_str(&format!(
-            "| {} | {} | {} | {}% | {} | {} | {}% | {} | {} | {} | {} | {} | ×{} ({}) | {}{} |\n",
+            "| {} | {} | {} | {} | {}% | {} | {} | {}% | {} | {} | {} | {} | {} | ×{} ({}) | {}{} |\n",
             r.name,
             r.days,
             fmt_f(r.deposit, 0),
+            fmt_f(r.peak, 0),
             fmt_f(r.pct, 2),
             fmt_f(r.usd, 2),
             fmt_f(r.dd_usd, 2),
@@ -424,18 +472,33 @@ pub fn render(rows: &[Row]) -> (String, String) {
             fmt_f(r.max_lots, 0),
             r.max_lots_sym,
             r.perehai,
-            if r.perehai_open {
-                " (open at the end)"
-            } else {
-                ""
-            },
+            if r.perehai_open { " (open at the end)" } else { "" },
+        ));
+        md2.push_str(&format!(
+            "| {} | {} | {} | {}, {} | {}, {} | {} | {} | {} | {} ({}%) | {} ({}%) | {} |\n",
+            r.name,
+            fmt_f(r.best, 2),
+            fmt_f(r.worst, 2),
+            r.n_win,
+            fmt_f(r.usd_win, 2),
+            r.n_loss,
+            fmt_f(r.usd_loss, 2),
+            fmt_f(r.avg_win, 2),
+            fmt_f(r.avg_loss, 2),
+            fmt_f(r.rr, 2),
+            fmt_f(r.no_best, 2),
+            fmt_f(r.no_best_pct, 2),
+            fmt_f(r.no_top3, 2),
+            fmt_f(r.no_top3_pct, 2),
+            r.best_coin,
         ));
         tsv.push_str(&format!(
-            "{}\t{}\t{}\t{:.0}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{}\t{}\t{}\t{}\t{:.0}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{:.0}\t{:.0}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{}\t{}\t{}\t{}\t{:.0}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\n",
             r.key,
             r.name,
             r.days,
             r.deposit,
+            r.peak,
             r.pct,
             r.usd,
             r.dd_usd,
@@ -449,13 +512,40 @@ pub fn render(rows: &[Row]) -> (String, String) {
             r.max_lots_sym,
             r.perehai,
             u8::from(r.perehai_open),
+            r.best,
+            r.worst,
+            r.n_win,
+            r.usd_win,
+            r.n_loss,
+            r.usd_loss,
+            r.avg_win,
+            r.avg_loss,
+            fmt_f(r.rr, 4),
+            r.no_best,
+            r.no_best_pct,
+            r.no_top3,
+            r.no_top3_pct,
+            r.best_coin,
         ));
     }
+    let cal: Vec<&Row> = rows.iter().filter(|r| r.key != "all").collect();
+    let hit = cal.iter().filter(|r| r.pct >= 3.0).count();
+    md.push('\n');
+    md.push_str(&md2);
+    md.push_str(&format!(
+        "\nmonths ≥ 3 % of deposit: {hit} of {}\n",
+        cal.len()
+    ));
     (md, tsv)
 }
 
 /// `alpha-wick calmonth --group LABEL=DIR ... --cell <cell> --out DIR`.
-pub fn run(groups: &[(String, PathBuf)], cell_name: &str, out: &Path) -> Result<()> {
+pub fn run(
+    groups: &[(String, PathBuf)],
+    cell_name: &str,
+    out: &Path,
+    deposit: Option<f64>,
+) -> Result<()> {
     if groups.is_empty() {
         bail!("calmonth: no --group");
     }
@@ -494,9 +584,12 @@ pub fn run(groups: &[(String, PathBuf)], cell_name: &str, out: &Path) -> Result<
     }
     let pos: Vec<Pos> = gs.iter().flat_map(|g| g.pos.iter().cloned()).collect();
     let lots: Vec<Lot> = gs.iter().flat_map(|g| g.lots.iter().cloned()).collect();
+    // ONE deposit for every row: the run's peak open notional over all its days, unless it is given
+    let all_lots: Vec<&Lot> = lots.iter().collect();
+    let dep = deposit.unwrap_or_else(|| peak_open(&all_lots, lo * DAY_MS, hi * DAY_MS));
     let mut rows: Vec<Row> = calendar_spans(lo, hi)
         .iter()
-        .map(|s| span_row(s, &pos, &lots))
+        .map(|s| span_row(s, &pos, &lots, Some(dep)))
         .collect();
     let all = Span {
         key: "all".into(),
@@ -504,7 +597,7 @@ pub fn run(groups: &[(String, PathBuf)], cell_name: &str, out: &Path) -> Result<
         lo,
         hi,
     };
-    rows.push(span_row(&all, &pos, &lots));
+    rows.push(span_row(&all, &pos, &lots, Some(dep)));
     let in_range = pos
         .iter()
         .filter(|p| p.t_close >= lo * DAY_MS && p.t_close < hi * DAY_MS)
