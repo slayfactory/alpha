@@ -10,7 +10,7 @@
 
 use alpha::wickfit::events::{run as events_run, Opts as EventsOpts};
 use alpha::wickfit::io::rewrite_natf;
-use alpha::wickfit::regime::{cells_tsv, grid, grid_fs, grid_v6, parse_cells};
+use alpha::wickfit::regime::{cells_tsv, grid_named, parse_cells};
 use alpha::wickfit::regime_run::instants_of_fills;
 use alpha::wickfit::regime_run::{run as regime_run, Opts as RegimeOpts};
 use alpha::wickfit::regimeek::{run as ek_run, Opts as EkOpts};
@@ -88,7 +88,7 @@ enum Cmd {
         r3b: Vec<String>,
         #[arg(long)]
         m42: Option<PathBuf>,
-        /// the built-in grid: `v5` (94 cells, spec v5), `v6` (87 cells, spec v8) or `fs` (20 cells, «flat with spikes»); ignored with `--cells`
+        /// the built-in grid: `v5` (94 cells, spec v5), `v6` (87 cells, spec v8), `fs` (20 cells, «flat with spikes») or `w` (96 cells, windows of 360 – 1 440 minutes); ignored with `--cells`
         #[arg(long, default_value = "v5")]
         grid: String,
         /// the Kalman store (`kstore`), needed by the cells K1, K2 of the v6 grid
@@ -348,12 +348,7 @@ fn main() -> Result<()> {
                     &fs::read_to_string(&p).with_context(|| format!("read {}", p.display()))?,
                 )
                 .map_err(|e| anyhow::anyhow!(e))?,
-                None => match grid_set.as_str() {
-                    "v5" => grid(),
-                    "v6" => grid_v6(),
-                    "fs" => grid_fs(),
-                    g => anyhow::bail!("--grid {g:?}: v5, v6 or fs"),
-                },
+                None => grid_named(&grid_set).map_err(|e| anyhow::anyhow!(e))?,
             };
             if print_cells {
                 print!("{}", cells_tsv(&cells));

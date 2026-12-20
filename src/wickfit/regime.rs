@@ -483,6 +483,68 @@ pub const GRID_FS: [Row; 8] = [
     },
 ];
 
+/// The windows above 240 one-minute bars of the «long windows» run (`kb/task/TK-1125/trend-filter/windows/SPEC.md`), in MINUTES = completed one-minute bars: 6, 8, 12, 24 hours. Owner: «Я говорил тестить другие окна» ·
+/// «Окно 240 ЧЕГО???». v5 stopped at 240 minutes (C4 at 240 minutes is its only near-miss); the window LENGTHS of 1 / 5 / 15 / 30 minutes ran in v6 ([`GRID_V6`]) and are not repeated.
+pub const W_LONG: [usize; 4] = [360, 480, 720, 1440];
+
+/// The long windows of the concepts that have a minute-window axis, with the thresholds of their v5 row (96 cells, none of them in [`GRID`], [`GRID_V6`] or [`GRID_FS`]). C5 / C6 (hour axes) already hold 6, 12, 24 hours;
+/// K1 / K2 are not here: the stored Kalman record has the windows of `regimeg::KWS` only.
+pub const GRID_W: [Row; 8] = [
+    Row {
+        kind: Kind::C1,
+        ws: &W_LONG,
+        qs: &[(90, 0), (95, 0), (98, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C2,
+        ws: &W_LONG,
+        qs: &[(70, 90), (85, 95)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C3,
+        ws: &W_LONG,
+        qs: &[(70, 0), (85, 0), (95, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C4,
+        ws: &W_LONG,
+        qs: &[(80, 50), (80, 25), (90, 50), (90, 25)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C7,
+        ws: &W_LONG,
+        qs: &[(30, 0), (50, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C7c,
+        ws: &W_LONG,
+        qs: &[(30, 0), (50, 0)],
+        ss: &[0],
+    },
+    Row {
+        kind: Kind::C8,
+        ws: &W_LONG,
+        qs: &[(50, 0), (70, 0)],
+        ss: &[1, 3],
+    },
+    Row {
+        kind: Kind::C8q,
+        ws: &W_LONG,
+        qs: &[(50, 0), (70, 0)],
+        ss: &[1, 3],
+    },
+];
+
+/// The 96 cells of [`GRID_W`] (the long windows).
+pub fn grid_w() -> Vec<Cell> {
+    expand(&GRID_W)
+}
+
 /// The 94 cells of [`GRID`] (spec v5).
 pub fn grid() -> Vec<Cell> {
     expand(&GRID)
@@ -498,13 +560,14 @@ pub fn grid_fs() -> Vec<Cell> {
     expand(&GRID_FS)
 }
 
-/// The built-in grid of a name: `v5` (94 cells), `v6` (87 cells) or `fs` (20 cells); the one place the `--grid` switches of the commands read.
+/// The built-in grid of a name: `v5` (94 cells), `v6` (87 cells), `fs` (20 cells) or `w` (96 cells, the long windows); the one place the `--grid` switches of the commands read.
 pub fn grid_named(name: &str) -> Result<Vec<Cell>, String> {
     match name {
         "v5" => Ok(grid()),
         "v6" => Ok(grid_v6()),
         "fs" => Ok(grid_fs()),
-        g => Err(format!("--grid {g:?}: v5, v6 or fs")),
+        "w" => Ok(grid_w()),
+        g => Err(format!("--grid {g:?}: v5, v6, fs or w")),
     }
 }
 

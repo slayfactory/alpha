@@ -3,7 +3,7 @@
 
 use super::regime::*;
 use super::regime_run::{run, Opts};
-use super::{DAY0, DAY1, DM, NPOS, WARM};
+use super::{DAY0, DAY1, DM, LOOK, NPOS, WARM};
 use crate::breakout::bars42::{encode_day, store_bytes};
 use crate::wickwalk::month::Month;
 
@@ -59,6 +59,183 @@ fn the_grid_has_94_cells_with_unique_names_and_the_critic_counts() {
     let back = parse_cells(&cells_tsv(&g)).unwrap();
     assert_eq!(back, g);
     assert!(parse_cells("x\tc9\t1\t2\t3\t4\n").is_err());
+}
+
+/// a seeded random walk over the whole window (bars of `NPOS` minutes, no gap)
+fn walk() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut g = 0x5EED_1125_0000_0001u64;
+    let mut rnd = move || {
+        g = g
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        f64::from(u32::try_from(g >> 40).unwrap()) / 16_777_216.0
+    };
+    let (mut c, mut h, mut l) = (vec![0.0; NPOS], vec![0.0; NPOS], vec![0.0; NPOS]);
+    let mut p = 100.0f64;
+    for j in 0..NPOS {
+        let o = p;
+        p *= 1.0 + (rnd() - 0.5) * 0.004;
+        c[j] = p;
+        h[j] = o.max(p) * (1.0 + rnd() * 0.001);
+        l[j] = o.min(p) * (1.0 - rnd() * 0.001);
+    }
+    (c, h, l)
+}
+
+#[test]
+fn the_long_windows_grid_has_96_new_cells_with_unique_names_and_the_old_grids_are_untouched() {
+    let g = grid_w();
+    assert_eq!(g.len(), 96);
+    let n = |k: Kind| g.iter().filter(|c| c.kind == k).count();
+    assert_eq!(
+        [
+            n(Kind::C1),
+            n(Kind::C2),
+            n(Kind::C3),
+            n(Kind::C4),
+            n(Kind::C7),
+            n(Kind::C7c),
+            n(Kind::C8),
+            n(Kind::C8q)
+        ],
+        [12, 8, 12, 16, 8, 8, 16, 16]
+    );
+    // the hour axes are not in it (C5 / C6 already hold 6, 12, 24 hours), nor the Kalman cells
+    assert!(g
+        .iter()
+        .all(|c| !matches!(c.kind, Kind::C5 | Kind::C6 | Kind::K1 | Kind::K2)));
+    // only the four long windows, 6 / 8 / 12 / 24 hours of one-minute bars
+    assert!(g.iter().all(|c| [360, 480, 720, 1440].contains(&c.w)));
+    // new ids: none is an id of v5, v6 or the flat-spikes grid; the ids are unique
+    let earlier: Vec<String> = grid()
+        .into_iter()
+        .chain(grid_v6())
+        .chain(grid_fs())
+        .map(|c| c.name)
+        .collect();
+    assert!(g.iter().all(|c| !earlier.contains(&c.name)));
+    let mut names: Vec<&str> = g.iter().map(|c| c.name.as_str()).collect();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), 96);
+    assert!(names.contains(&"c4-w1440-y80-e50") && names.contains(&"c8q-w360-q70-s3"));
+    // the earlier grids and their first ids are unchanged
+    assert_eq!(
+        (grid().len(), grid_v6().len(), grid_fs().len()),
+        (94, 87, 20)
+    );
+    assert_eq!(grid()[0].name, "c1-w30-q90");
+    assert_eq!(grid_v6()[0].name, "c1-w1-q90");
+    // the cells file round-trips and the name switch finds it
+    assert_eq!(parse_cells(&cells_tsv(&g)).unwrap(), g);
+    assert_eq!(grid_named("w").unwrap(), g);
+}
+
+#[test]
+fn at_1440_bars_the_features_wait_for_the_natr_and_a_gap_costs_the_window_plus_the_look() {
+    // warm-up: the window starts at `lo = i - W`, whose NATR needs LOOK clean bars after bar 0 (bar 0 has no true range): the first known minute is LOOK + 1 + W
+    let (c, h, l) = flat();
+    let core = Core::new(&c, &h, &l, &[]);
+    for w in [240usize, 360, 480, 720, 1440] {
+        let first = LOOK + 1 + w;
+        for f in [Feat::Y(w), Feat::V(w), Feat::Qt(w), Feat::S(w)] {
+            assert!(
+                core.feat_at(f, first - 1).is_nan(),
+                "{f:?} before its first minute"
+            );
+            assert!(
+                core.feat_at(f, first).is_finite(),
+                "{f:?} at its first minute"
+            );
+        }
+    }
+    // one missing bar at g: the returns of g and g + 1 are unknown and the NATR is unknown until g + LOOK + 2; the feature is unknown from g + 1 to g + LOOK + 1 + W and known again after
+    let g = 5000usize;
+    let (mut c, mut h, mut l) = flat();
+    put(&mut c, &mut h, &mut l, g, f64::NAN, f64::NAN, f64::NAN);
+    let core = Core::new(&c, &h, &l, &[]);
+    for w in [240usize, 360, 480, 720, 1440] {
+        for f in [Feat::Y(w), Feat::V(w), Feat::Qt(w), Feat::S(w)] {
+            assert!(core.feat_at(f, g).is_finite(), "{f:?} before the gap");
+            assert!(core.feat_at(f, g + 1).is_nan(), "{f:?} after the gap");
+            assert!(
+                core.feat_at(f, g + LOOK + 1 + w).is_nan(),
+                "{f:?} last unknown"
+            );
+            assert!(
+                core.feat_at(f, g + LOOK + 2 + w).is_finite(),
+                "{f:?} first known again"
+            );
+        }
+    }
+    // the fit period (60 days of minutes): one gap costs LOOK + 1 + W minutes and the threshold stays (the floor is 20 000 finite minutes)
+    let fit = 60 * 1440;
+    let (lo, hi) = (10_000usize, 10_000 + fit);
+    let (mut c, mut h, mut l) = flat();
+    put(&mut c, &mut h, &mut l, 40_000, f64::NAN, f64::NAN, f64::NAN);
+    let core = Core::new(&c, &h, &l, &[]);
+    for w in [360usize, 1440] {
+        let s = sorted_finite(&core.series(Feat::Y(w), lo, hi));
+        assert_eq!(s.len(), fit - (LOOK + 1 + w));
+        assert!(threshold(&s, 90).is_some());
+    }
+    // a coin with a missing bar every 1000 minutes: 360 minutes keep 459 of every 1000 (a threshold), 720 keep 99 (none), 1440 keep none: the cell never refuses that coin, the run counts it
+    let (mut c, mut h, mut l) = flat();
+    for j in (2_000..NPOS).step_by(1000) {
+        put(&mut c, &mut h, &mut l, j, f64::NAN, f64::NAN, f64::NAN);
+    }
+    let core = Core::new(&c, &h, &l, &[]);
+    let known = |w: usize| sorted_finite(&core.series(Feat::Y(w), lo, hi));
+    assert!(threshold(&known(360), 90).is_some());
+    assert!(threshold(&known(720), 90).is_none());
+    assert!(known(1440).is_empty());
+}
+
+#[test]
+fn the_long_windows_are_causal_and_the_sliding_median_equals_the_direct_one_at_every_one_of_them() {
+    let (mut c, mut h, mut l) = walk();
+    for j in 200_000..200_030 {
+        c[j] = f64::NAN;
+        h[j] = f64::NAN;
+        l[j] = f64::NAN;
+    }
+    let ws = [360usize, 480, 720, 1440];
+    let mut feats = Vec::new();
+    for w in ws {
+        feats.extend([
+            Feat::Y(w),
+            Feat::Er(w),
+            Feat::R(w),
+            Feat::Qt(w),
+            Feat::S(w),
+            Feat::V(w),
+        ]);
+    }
+    let full = Core::new(&c, &h, &l, &[]);
+    for i in [30_000usize, 150_001, 200_015, 201_700, 333_333] {
+        let (mut c2, mut h2, mut l2) = (c.clone(), h.clone(), l.clone());
+        for j in i..NPOS {
+            c2[j] = if j % 3 == 0 { f64::NAN } else { 7.0e5 };
+            h2[j] = 9.0e5;
+            l2[j] = 1.0e-3;
+        }
+        let poisoned = Core::new(&c2, &h2, &l2, &[]);
+        let cut = Core::new(&c[..i], &h[..i], &l[..i], &[]);
+        for f in &feats {
+            let v = full.feat_at(*f, i);
+            assert!(same(v, poisoned.feat_at(*f, i)), "{f:?} at {i}: poisoned");
+            assert!(same(v, cut.feat_at(*f, i)), "{f:?} at {i}: cut");
+        }
+    }
+    // the sliding median over a range that crosses the gap equals the direct sort at every minute, at every long window
+    for w in ws {
+        let s = full.series(Feat::Qt(w), 199_990, 202_500);
+        for (k, v) in s.iter().enumerate() {
+            let d = full.feat_at(Feat::Qt(w), 199_990 + k);
+            assert!(same(*v, d), "Qt({w}) at {}", 199_990 + k);
+        }
+        assert!(s.iter().any(|x| x.is_nan()) && s.iter().any(|x| x.is_finite()));
+    }
 }
 
 #[test]
