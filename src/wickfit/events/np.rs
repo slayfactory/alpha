@@ -35,9 +35,12 @@ pub fn np_min(a: f64, b: f64) -> f64 {
     }
 }
 
-/// `np.add.reduce` of a contiguous float64 vector: the output starts at 0.0 and takes `pairwise_sum` of every element.
+/// The element count of numpy's reduction buffer: the inner loop of `np.add.reduce` is called per chunk of this size (measured: the sum of a longer vector is the chunks' pairwise sums added in turn, 0 of 300 trials differ, numpy 2.2.4).
+const NP_BUFSIZE: usize = 8192;
+
+/// `np.add.reduce` of a contiguous float64 vector: the output starts at 0.0 and takes the `pairwise_sum` of each chunk of 8192 elements in turn.
 pub fn np_sum(a: &[f64]) -> f64 {
-    0.0 + pairwise(a)
+    a.chunks(NP_BUFSIZE).fold(0.0, |acc, c| acc + pairwise(c))
 }
 
 fn pairwise(a: &[f64]) -> f64 {

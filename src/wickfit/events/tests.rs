@@ -26,7 +26,7 @@ fn spread(i: usize, x: f64) -> f64 {
 
 #[test]
 fn np_sum_equals_numpy_pairwise() {
-    let cases: [(usize, u64); 14] = [
+    let cases: [(usize, u64); 19] = [
         (0, 0x0000_0000_0000_0000),
         (1, 0x41cd_cd65_0000_0397),
         (7, 0x41dd_cd65_0000_3de0),
@@ -41,6 +41,11 @@ fn np_sum_equals_numpy_pairwise() {
         (200, 0x4222_a05f_2000_32a8),
         (1000, 0x4247_4876_e800_4164),
         (4097, 0x4267_dd79_e100_421a),
+        (8192, 0x4277_d9c0_3460_41b8),
+        (8193, 0x4277_d9c0_3460_41bb),
+        (16384, 0x4287_d7e3_5e10_41b2),
+        (20001, 0x428d_1c71_7850_5065),
+        (40000, 0x429d_1a94_a200_502c),
     ];
     let mut naive_differs = 0;
     for (n, want) in cases {
@@ -55,6 +60,15 @@ fn np_sum_equals_numpy_pairwise() {
         }
     }
     assert!(naive_differs >= 4, "the test must tell pairwise from naive");
+}
+
+#[test]
+fn np_sum_of_a_slice_is_chunked_like_numpy() {
+    let a = lcg(30000, 12345, spread);
+    assert_eq!(np_sum(&a[3..20003]).to_bits(), 0x428d_1a94_a200_5064);
+    // a naive left-to-right sum differs from numpy's chunked pairwise sum
+    let naive: f64 = a[3..20003].iter().sum();
+    assert_ne!(naive.to_bits(), 0x428d_1a94_a200_5064);
 }
 
 #[test]
