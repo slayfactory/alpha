@@ -284,10 +284,12 @@ pub fn run(o: &CountOpts) -> Result<String> {
         .copied()
         .collect();
     let mut months: BTreeSet<String> = BTreeSet::new();
+    let mut row_month: Vec<String> = Vec::with_capacity(rows.len());
     // (month or "all", kind, class) -> cell
     let mut cells: BTreeMap<(String, &'static str, usize), Cell> = BTreeMap::new();
     for r in &rows {
         let m = month_of(r.d)?;
+        row_month.push(m.clone());
         months.insert(m.clone());
         for (kind, n) in [("bursts", r.nk), ("wicks", r.nw)] {
             for key in [m.clone(), "all".to_string()] {
@@ -364,6 +366,89 @@ pub fn run(o: &CountOpts) -> Result<String> {
         }
     }
     fs::write(o.out.join("counts-month.tsv"), tsv).context("write counts-month.tsv")?;
+    // the three rules in every combination: the windows that run and stay (by month of D, in all, and the coins that keep a window); `true` = the rule is ON
+    let months_v: Vec<String> = months.iter().cloned().collect();
+    let combos: [(&str, bool, bool, bool); 8] = [
+        ("none off (the stored rules)", true, true, true),
+        ("D7 off", true, true, false),
+        ("C1 off", true, false, true),
+        ("D4 off", false, true, true),
+        ("D7 + C1 off", true, false, false),
+        ("D7 + D4 off", false, true, false),
+        ("C1 + D4 off", false, false, true),
+        ("D7 + C1 + D4 off (open)", false, false, false),
+    ];
+    let mut rules_tsv = format!("rules_off\t{}\tall\tcoins\n", months_v.join("\t"));
+    let _ = writeln!(
+        md,
+        "\n### The three rules in every combination: windows that run (status 0) and stay, by month of `D`\n\nD7 = only a window the selector «top 20, 24 h» arms; C1 = a coin has ≥ 6 bursts over the run; D4 = ≥ 6 bursts known at the window start.\n\n| rules off | {} | all | coins with a window |\n|---|{}---|---|",
+        months_v.join(" | "),
+        "---|".repeat(months_v.len())
+    );
+    for (name, d4, c1, d7) in combos {
+        let keep = |r: &Row| {
+            r.runs() && (!d4 || r.nk >= FLOOR) && (!c1 || r.nb_run >= FLOOR) && (!d7 || r.top20())
+        };
+        let by_month: Vec<usize> = months_v
+            .iter()
+            .map(|m| {
+                rows.iter()
+                    .zip(&row_month)
+                    .filter(|(r, rm)| keep(r) && rm == &m)
+                    .count()
+            })
+            .collect();
+        let all_n = rows.iter().filter(|r| keep(r)).count();
+        let coins_n = rows
+            .iter()
+            .filter(|r| keep(r))
+            .map(|r| r.coin)
+            .collect::<BTreeSet<_>>()
+            .len();
+        let _ = writeln!(rules_tsv, "{name}\t{}\t{all_n}\t{coins_n}", join(&by_month));
+        let _ = writeln!(
+            md,
+            "| {name} | {} | {all_n} | {coins_n} |",
+            by_month
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(" | ")
+        );
+    }
+    fs::write(o.out.join("counts-rules.tsv"), rules_tsv).context("write counts-rules.tsv")?;
+    // the coins by their bursts over the run (the quantity C1 reads)
+    let buckets: [(&str, usize, usize); 8] = [
+        ("1", 1, 1),
+        ("2", 2, 2),
+        ("3", 3, 3),
+        ("4", 4, 4),
+        ("5", 5, 5),
+        ("6 - 9", 6, 9),
+        ("10 - 19", 10, 19),
+        ("20+", 20, usize::MAX),
+    ];
+    let _ = writeln!(
+        md,
+        "\n### Coins by bursts over the whole run (what C1 reads)\n\n| bursts over the run | coins in the build | coins with a window that runs | windows that run | run, top-20 arms | kept by the stored rules |\n|---|---|---|---|---|---|"
+    );
+    for (name, lo, hi) in buckets {
+        let in_b = |c: &usize| per_coin.get(c).is_some_and(|&(nb, _)| nb >= lo && nb <= hi);
+        let coins_all = per_coin.keys().filter(|c| in_b(c)).count();
+        let run_rows: Vec<&Row> = rows.iter().filter(|r| r.runs() && in_b(&r.coin)).collect();
+        let coins_run = run_rows
+            .iter()
+            .map(|r| r.coin)
+            .collect::<BTreeSet<_>>()
+            .len();
+        let _ = writeln!(
+            md,
+            "| {name} | {coins_all} | {coins_run} | {} | {} | {} |",
+            run_rows.len(),
+            run_rows.iter().filter(|r| r.top20()).count(),
+            run_rows.iter().filter(|r| r.kept()).count()
+        );
+    }
     // by coin: the windows that run, by known bursts and known wicks, in and out of the top-20 selector, by month
     let mut coin_tsv = format!(
         "coin\tsym\tnb_run\tnw_run\tc1_kept\twin_rows\twin_run\t{}\t{}\trun_top20\trun_not_top20\tkept_stored\t{}\n",

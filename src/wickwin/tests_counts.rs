@@ -124,6 +124,21 @@ fn the_month_table_counts_the_armed_windows_by_known_bursts_and_by_selector() {
     assert!(text.contains("coins in the open build 3 "), "{text}");
     assert!(text.contains("(the stored C1) 1;"), "{text}");
     assert!(text.contains("starting in the range 2, of them with < 6 bursts over the run (added by dropping C1) 1 holding 2 runnable windows, 0 of them"), "{text}");
+    // the three rules in every combination (windows that run: a, b, c, e; a and b + c in October, e in November): D7 off keeps a, b; C1 off alone adds nothing; D4 off alone adds c only if its coin had 6 bursts (it had 4)
+    let r = fs::read_to_string(d.join("out/counts-rules.tsv")).unwrap();
+    let want = "rules_off\t2026-10\t2026-11\t2026-12\tall\tcoins\n\
+none off (the stored rules)\t1\t0\t0\t1\t1\n\
+D7 off\t2\t0\t0\t2\t1\n\
+C1 off\t1\t0\t0\t1\t1\n\
+D4 off\t1\t0\t0\t1\t1\n\
+D7 + C1 off\t2\t0\t0\t2\t1\n\
+D7 + D4 off\t2\t0\t0\t2\t1\n\
+C1 + D4 off\t2\t0\t0\t2\t2\n\
+D7 + C1 + D4 off (open)\t3\t1\t0\t4\t2\n";
+    assert_eq!(r, want);
+    // the coin buckets: coin 1 (4 bursts) has two windows that run, coin 0 (10 bursts) two, one kept
+    assert!(text.contains("| 4 | 1 | 1 | 2 | 1 | 0 |"), "{text}");
+    assert!(text.contains("| 10 - 19 | 1 | 1 | 2 | 1 | 1 |"), "{text}");
     // the coin table
     let c = fs::read_to_string(d.join("out/counts-coin.tsv")).unwrap();
     let line = c.lines().find(|l| l.starts_with("1\tBBB\t")).unwrap();

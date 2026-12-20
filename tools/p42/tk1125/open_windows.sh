@@ -25,7 +25,7 @@ echo "== (2) open build"
 build open --open || exit 1
 cat "$O/open/summary.txt" | tee -a "$O/wall.txt"
 echo "== (3) counts over the tune months"
-s=$(t); "$BIN" count --wins "$O/open" --inputs "$IN" --out "$O/counts" --from 2026-10-01 --to 2026-12-18 --base "$O/default" > "$O/counts/stdout.txt" 2>&1; rc=$?; wall "count" "$s" $rc
+mkdir -p "$O/counts"; s=$(t); "$BIN" count --wins "$O/open" --inputs "$IN" --out "$O/counts" --from 2026-10-01 --to 2026-12-18 --base "$O/default" > "$O/counts/stdout.txt" 2>&1; rc=$?; wall "count" "$s" $rc
 head -3 "$O/counts/stdout.txt"
 echo "== (4) the tune contexts of the open build"
 ms() { echo $(( $(date -u -d "$1" +%s) * 1000 )); }
@@ -33,5 +33,6 @@ for pair in "2026-10 2026-10-01 2026-11-01" "2026-11 2026-11-01 2026-12-01" "202
   read -r name a b <<< "$pair"; out=$O/ctx/$name; rm -rf "$out"; mkdir -p "$out"; s=$(t)
   "$BIN" ctx --inputs "$IN" --rank "$RANK" --wins "$O/open" --out "$out" --day1 $DAY1 --ms0 "$(ms $a)" --ms1 "$(ms $b)" --threads "$TH" > "$out.log" 2>&1; rc=$?
   wall "ctx $name" "$s" $rc
-  echo "ctx $name: $(( $(wc -l < "$out/windows.tsv") - 1 )) windows, $(( $(wc -l < "$out/windows-open.tsv") - 1 )) in the sidecar" | tee -a "$O/wall.txt"
+  echo "ctx $name: $(( $(wc -l < "$out/windows.tsv") - 1 )) windows, $(( $(wc -l < "$out/windows-open.tsv") - 1 )) in the sidecar, $(ls "$out/natr" | wc -l) natr files ($(du -sm "$out/natr" | cut -f1) MB, removed: the disk is tight, a re-cut takes seconds)" | tee -a "$O/wall.txt"
+  rm -rf "$out/natr"
 done
