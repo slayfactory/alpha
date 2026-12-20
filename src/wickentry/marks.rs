@@ -60,6 +60,16 @@ pub struct SeriesOut {
     pub n_marks: u64,
 }
 
+/// The marks of one open fill, second by second: `us[k] += side x (close[k] - entry) / entry x POS - the entry's maker fee`. The one place of this arithmetic: `SeriesAcc::add` (a coin's series) and `MarkRun::of`
+/// (the portfolio series of `PortSeries`) both call it, so the two read the same number for the same second.
+pub fn add_marks(us: &mut [f64], closes: &[f64], sd: f64, pin: f64) {
+    let fee = MK_BPS * 1e-4 * POS;
+    for (u, &c) in us.iter_mut().zip(closes) {
+        let r = sd * (c - pin) / pin;
+        *u += r * POS - fee;
+    }
+}
+
 impl SeriesAcc {
     pub fn new() -> SeriesAcc {
         SeriesAcc::default()
@@ -81,7 +91,6 @@ impl SeriesAcc {
             self.u.resize(need, 0.0);
             self.s.resize(need, 0.0);
         }
-        let fee = MK_BPS * 1e-4 * POS;
         // the marks of the open seconds: the closes `cl[s_in - sa ..]` into the series `u[i_in - base ..]`, the same additions in the same order as one index per second
         let n = usize::try_from(f.s_out - f.s_in).unwrap_or(0);
         if n > 0 {
@@ -94,10 +103,7 @@ impl SeriesAcc {
             );
             let closes = cl.cl.get(k0..k1).unwrap_or_default();
             let us = self.u.get_mut(u0..u1).unwrap_or_default();
-            for (u, &c) in us.iter_mut().zip(closes) {
-                let r = f.sd * (c - f.pin) / f.pin;
-                *u += r * POS - fee;
-            }
+            add_marks(us, closes, f.sd, f.pin);
             self.n_marks += u64::try_from(n).unwrap_or(u64::MAX);
         }
         let i_s = usize::try_from(i_out - self.base).unwrap_or(usize::MAX);
@@ -214,5 +220,255 @@ pub fn realised(fills: &[(i64, i64, f64)]) -> Realised {
         net_usd: usd.iter().sum(),
         dd_real_usd: dd,
         max_open: u32::try_from(mo).unwrap_or(0),
+    }
+}
+
+/// The lowest and the highest print of every second of a window's tape slice, the same seconds as `Closes` (a second with no print carries the last close): the worst print of a second for a long / a short lot,
+/// the price a margin call would see inside the second (`Closes` is the close only).
+pub struct Extremes {
+    pub lo: Vec<f64>,
+    pub hi: Vec<f64>,
+}
+
+impl Extremes {
+    pub fn of(t: &[i64], p: &[f64], ms0: i64, cl: &Closes) -> Extremes {
+        // the close of a second that holds a print IS a print of that second, so starting from the closes and folding in every print gives the exact lowest / highest
+        let (mut lo, mut hi) = (cl.cl.clone(), cl.cl.clone());
+        for (&ti, &pi) in t.iter().zip(p) {
+            let k = usize::try_from((ti - ms0).div_euclid(1000) - cl.sa).ok();
+            if let Some((l, h)) = k.and_then(|k| lo.get_mut(k).zip(hi.get_mut(k))) {
+                *l = l.min(pi);
+                *h = h.max(pi);
+            }
+        }
+        Extremes { lo, hi }
+    }
+}
+
+/// One fill's marks for the PORTFOLIO series (TK-1125 run I, the owner's question on the drawdown): the seconds `s_in ..< s_out` from the series origin, the mark of the open fill at the 1-s close of each (`u`, `add_marks`)
+/// and at the worst print of each second (`w`: the lowest print for a long, the highest for a short), the exit second and the realised net in $ (booked at the close of the exit second, as `SeriesAcc::add` books it).
+/// Kept sparse until the end of the run: the marks of the open seconds only.
+#[derive(Clone, Debug)]
+pub struct MarkRun {
+    pub coin: u16,
+    pub s_in: i64,
+    pub s_out: i64,
+    pub u: Vec<f64>,
+    pub w: Vec<f64>,
+    pub net_usd: f64,
+}
+
+impl MarkRun {
+    /// The fill's marks from the closes / extremes of its window's tape slice (`Closes::of(.., origin_ms)`); `f.s_in` / `f.s_out` count seconds from the same origin.
+    pub fn of(cl: &Closes, ex: &Extremes, coin: u16, f: &MarkFill) -> MarkRun {
+        let n = usize::try_from(f.s_out - f.s_in).unwrap_or(0);
+        let (mut u, mut w) = (vec![0.0; n], vec![0.0; n]);
+        if n > 0 {
+            let k0 = usize::try_from(f.s_in - cl.sa).unwrap_or(usize::MAX);
+            let k1 = k0.saturating_add(n);
+            assert!(
+                k1 <= cl.cl.len() && k1 <= ex.lo.len() && k1 <= ex.hi.len(),
+                "the marks of a fill lie outside the closes"
+            );
+            add_marks(&mut u, cl.cl.get(k0..k1).unwrap_or_default(), f.sd, f.pin);
+            let worst = if f.sd > 0.0 { &ex.lo } else { &ex.hi };
+            add_marks(&mut w, worst.get(k0..k1).unwrap_or_default(), f.sd, f.pin);
+        }
+        MarkRun {
+            coin,
+            s_in: f.s_in,
+            s_out: f.s_out,
+            u,
+            w,
+            net_usd: f.net_bps * 1e-4 * POS,
+        }
+    }
+}
+
+/// What the drawdown of one (u, s) series pair gives (all $ unless said; the equity starts at 0 and so does its peak, as in `SeriesAcc`): the largest fall of the marked equity (the realised sum plus the open marks) from its
+/// running peak, the same for the realised sum alone, the lowest float (the open marks, <= 0), the final realised sum, the lowest equity, and the longest stretch in seconds strictly below the running peak (the end of the
+/// series ends a stretch: `*_open_end` says the series was still under its peak there).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PortOut {
+    pub dd_mtm: f64,
+    pub dd_real: f64,
+    pub float_min: f64,
+    pub final_real: f64,
+    pub lowest_equity: f64,
+    pub uw_mtm_s: i64,
+    pub uw_mtm_open_end: bool,
+    pub uw_real_s: i64,
+    pub uw_real_open_end: bool,
+    pub n_marks: u64,
+}
+
+/// One span of the series (a calendar month: the equity and its peak restart at 0 at the span's first second): the drawdowns at the 1-s closes and at the worst print of the second, the worst instant of the open marks
+/// (D3), the time in the market with the open marks below -1 % / -5 % of D0 (D7), and the smallest deposit that survives the span at a maintenance margin of 1 % / 2.5 % of the open notional (D5).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpanOut {
+    pub close: PortOut,
+    pub worst: PortOut,
+    /// the second (from the series origin) of the lowest open mark at the worst print, the lots open then, and the open notional in $
+    pub t_umin: usize,
+    pub lots_umin: u32,
+    pub notional_umin: f64,
+    pub seconds: usize,
+    pub in_market_s: usize,
+    /// seconds in the market with the open marks (worst print / 1-s close) below -1 % and -5 % of D0
+    pub u1_worst: usize,
+    pub u5_worst: usize,
+    pub u1_close: usize,
+    pub u5_close: usize,
+    pub peak_notional: f64,
+    /// D5: [maintenance margin 1 %, 2.5 %]: the smallest deposit `max_t (-U(t) + mmr x N(t))`, profits not counted as a cushion
+    pub d_min: [f64; 2],
+    pub n_marks: u64,
+}
+
+/// The portfolio's series over `n` seconds from the origin: `u[s]` / `w[s]` = the sum of the marks of every open fill at the close / at the worst print of second `s`, `s[s]` = the realised nets booked in second `s`,
+/// `lots[s]` = the fills open at the close of second `s`.
+pub struct PortSeries {
+    u: Vec<f64>,
+    w: Vec<f64>,
+    s: Vec<f64>,
+    lots: Vec<u32>,
+}
+
+impl PortSeries {
+    pub fn new(n: usize) -> PortSeries {
+        PortSeries {
+            u: vec![0.0; n],
+            w: vec![0.0; n],
+            s: vec![0.0; n],
+            lots: vec![0; n],
+        }
+    }
+
+    /// Add one fill. Marks past the end of the series (and an exit past it) are dropped: the series ends at the end of the last block, a position still open there stays marked and is not realised.
+    pub fn add(&mut self, r: &MarkRun) {
+        let n = i64::try_from(self.u.len()).unwrap_or(i64::MAX);
+        let len = i64::try_from(r.u.len()).unwrap_or(i64::MAX);
+        let lo = r.s_in.max(0);
+        let hi = r.s_in.saturating_add(len).min(n);
+        if hi > lo {
+            let skip = usize::try_from(lo - r.s_in).unwrap_or(0);
+            let (a, b) = (
+                usize::try_from(lo).unwrap_or(0),
+                usize::try_from(hi).unwrap_or(0),
+            );
+            if let (Some(us), Some(ms)) = (self.u.get_mut(a..b), r.u.get(skip..)) {
+                for (x, m) in us.iter_mut().zip(ms) {
+                    *x += m;
+                }
+            }
+            if let (Some(ws), Some(ms)) = (self.w.get_mut(a..b), r.w.get(skip..)) {
+                for (x, m) in ws.iter_mut().zip(ms) {
+                    *x += m;
+                }
+            }
+            if let Some(ls) = self.lots.get_mut(a..b) {
+                for x in ls {
+                    *x += 1;
+                }
+            }
+        }
+        if r.s_out >= 0 && r.s_out < n {
+            if let Some(x) = usize::try_from(r.s_out)
+                .ok()
+                .and_then(|i| self.s.get_mut(i))
+            {
+                *x += r.net_usd;
+            }
+        }
+    }
+
+    /// The span `[a, b)` of the series with the equity restarted at 0 at `a`; `d0` in $ for the -1 % / -5 % lines.
+    pub fn span(&self, a: usize, b: usize, d0: f64) -> SpanOut {
+        let b = b.min(self.u.len());
+        let a = a.min(b);
+        let (u, w, s, lots) = (
+            self.u.get(a..b).unwrap_or_default(),
+            self.w.get(a..b).unwrap_or_default(),
+            self.s.get(a..b).unwrap_or_default(),
+            self.lots.get(a..b).unwrap_or_default(),
+        );
+        let mut o = SpanOut {
+            close: drawdown_of(u, s),
+            worst: drawdown_of(w, s),
+            seconds: b - a,
+            ..SpanOut::default()
+        };
+        let mut u_min = 0.0f64;
+        for (k, ((&uc, &uw), &l)) in u.iter().zip(w).zip(lots).enumerate() {
+            let notional = f64::from(l) * POS;
+            o.peak_notional = o.peak_notional.max(notional);
+            if l > 0 {
+                o.in_market_s += 1;
+                o.u1_worst += usize::from(uw < -0.01 * d0);
+                o.u5_worst += usize::from(uw < -0.05 * d0);
+                o.u1_close += usize::from(uc < -0.01 * d0);
+                o.u5_close += usize::from(uc < -0.05 * d0);
+            }
+            if uw < u_min {
+                u_min = uw;
+                o.t_umin = a + k;
+                o.lots_umin = l;
+                o.notional_umin = notional;
+            }
+            for (d, mmr) in o.d_min.iter_mut().zip([0.01, 0.025]) {
+                *d = d.max(-uw + mmr * notional);
+            }
+        }
+        o.n_marks = lots.iter().map(|&l| u64::from(l)).sum();
+        o
+    }
+}
+
+/// The drawdown of one (u, s) series pair: the step of `SeriesAcc` (`cs += s; v = cs + u`, the peaks start at 0) plus the time under water = a stretch of consecutive seconds with the equity STRICTLY below its running peak,
+/// from the first such second to the second it is back at the peak or above (a flat stretch AT the peak is not under water).
+pub fn drawdown_of(u: &[f64], s: &[f64]) -> PortOut {
+    let (mut cs, mut peak_m, mut peak_r) = (0.0f64, 0.0f64, 0.0f64);
+    let (mut best_m, mut best_r, mut minu, mut min_v) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let (mut st_m, mut st_r): (Option<usize>, Option<usize>) = (None, None);
+    let (mut uw_m, mut uw_r) = (0usize, 0usize);
+    let mut n = 0usize;
+    for (t, (&si, &ui)) in s.iter().zip(u).enumerate() {
+        n = t + 1;
+        cs += si;
+        let v = cs + ui;
+        peak_m = peak_m.max(v);
+        best_m = best_m.max(peak_m - v);
+        if v < peak_m {
+            st_m.get_or_insert(t);
+        } else if let Some(a) = st_m.take() {
+            uw_m = uw_m.max(t - a);
+        }
+        peak_r = peak_r.max(cs);
+        best_r = best_r.max(peak_r - cs);
+        if cs < peak_r {
+            st_r.get_or_insert(t);
+        } else if let Some(a) = st_r.take() {
+            uw_r = uw_r.max(t - a);
+        }
+        minu = minu.min(ui);
+        min_v = min_v.min(v);
+    }
+    if let Some(a) = st_m {
+        uw_m = uw_m.max(n - a);
+    }
+    if let Some(a) = st_r {
+        uw_r = uw_r.max(n - a);
+    }
+    PortOut {
+        dd_mtm: best_m,
+        dd_real: best_r,
+        float_min: minu,
+        final_real: cs,
+        lowest_equity: min_v,
+        uw_mtm_s: i64::try_from(uw_m).unwrap_or(i64::MAX),
+        uw_mtm_open_end: st_m.is_some(),
+        uw_real_s: i64::try_from(uw_r).unwrap_or(i64::MAX),
+        uw_real_open_end: st_r.is_some(),
+        n_marks: 0,
     }
 }

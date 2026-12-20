@@ -1,0 +1,6 @@
+class i (the stored rules' windows) against the stored books srv /data/tk1125/retune/ctrl/book.tsv:0=0,1=1, srv /data/tk1125/retune-i/edge/book.tsv:1036=36,1026=26,1000=0,1035=35,1038=38:
+rows compared (cell x phase x block): 84; rows of class i without a stored row: 0
+values compared (every column both books have except the cell id; net_bps_fill, end_net and netted_net (float sums) with the book-schema's 1e-12 relative tolerance, every other value as text): 6312
+of them the float sums (net_bps_fill, end_net, netted_net): 252, equal as text 204, the rest differ by at most 5.8e-16 relative
+differences: 0
+values per stored file: {'srv /data/tk1125/retune/ctrl/book.tsv': 1272, 'srv /data/tk1125/retune-i/edge/book.tsv': 5040}

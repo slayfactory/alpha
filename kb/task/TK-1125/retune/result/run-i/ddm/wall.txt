@@ -1,0 +1,3 @@
+WALL ddm timeout=600 rc=0 97.2 s
+WALL ddm timeout=3600 rc=0 112.7 s
+WALL ddm timeout=21600 rc=0 233.5 s

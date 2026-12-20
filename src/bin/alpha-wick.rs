@@ -578,6 +578,9 @@ enum Cmd {
         /// give the first N stage-2 candidates in plateau order (the ones that qualify first) a calendar-month table
         #[arg(long, default_value_t = 0)]
         top_plateau: usize,
+        /// give every cell of these stages (`stage=` of the book, e.g. `edge`) a calendar-month table; no effect on the selection
+        #[arg(long, value_delimiter = ',')]
+        finalist_stage: Vec<String>,
         #[arg(long)]
         out: PathBuf,
     },
@@ -1082,6 +1085,7 @@ fn main() -> Result<()> {
             r3_inert,
             min_pos_per30,
             top_plateau,
+            finalist_stage,
             out,
         } => retunereport::run(&retunereport::Args {
             cells,
@@ -1103,6 +1107,7 @@ fn main() -> Result<()> {
             r3_inert,
             min_pos_per30,
             top_plateau,
+            finalist_stages: finalist_stage,
             out,
         }),
         Cmd::Exitaudit { parts, cell, out } => {

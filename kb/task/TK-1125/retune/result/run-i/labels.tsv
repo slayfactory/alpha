@@ -1,0 +1,8 @@
+bar	in_this_run	cells_failing	positions	net_usd	first6_by_S	highest_S
+(a) net $ < 0 in a tune block of some phase	REJECTS	9 of 40	8484 of 36756	75,531 of 370,780	14, 5, 13, 11, 2, 4	2.03
+(e) peak open notional above D0 = 10 000 $	REJECTS	1 of 40	947 of 36756	12,285 of 370,780	39	30.48
+(p) a phase the header lists has no rows	REJECTS	0 of 40	0 of 36756	0 of 370,780	—	—
+(b) positions per 30 days < 100 in some tune block of some phase	label	0 of 40	0 of 36756	0 of 370,780	—	—
+(c) net $ without the 3 best coins < 0	label	0 of 40	0 of 36756	0 of 370,780	—	—
+(d) end-of-tape exits > 5 % of fills or > 10 % of |net|	label	40 of 40	36756 of 36756	370,780 of 370,780	36, 26, 39, 0, 35, 38	41.85
+(h) net $ per 1 000 $ of mean open notional < 0.9 × the live control's	label	40 of 40	36756 of 36756	370,780 of 370,780	36, 26, 39, 0, 35, 38	41.85

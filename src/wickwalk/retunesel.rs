@@ -58,14 +58,15 @@ fn col_of(head: &[&str], name: &str) -> Option<usize> {
     head.iter().position(|h| *h == name)
 }
 
-/// `group` → (stage, tail).
+/// `group` → (stage, tail). The groups of `alpha-wickentry retune gen`: `joint:<stage>:<id>` (the default group of `--kind joint`) belongs to the stage `edge`, like `edge:…`.
 fn split_group(g: &str, ctx: &dyn Fn() -> String) -> Result<(String, String)> {
     let (k, t) = g.split_once(':').unwrap_or((g, ""));
     let stage = match k {
-        "s1" | "ctrl" | "s2" | "s3" | "ring" => k,
+        "s1" | "ctrl" | "s2" | "s3" | "ring" | "edge" => k,
         "prof" => "s1b",
+        "joint" => "edge",
         _ => bail!(
-            "{}: group {g:?} (s1, ctrl, prof:<centre>, s2:<region>, ring:<candidate>, s3:…)",
+            "{}: group {g:?} (s1, ctrl, prof:<centre>, s2:<region>, ring:<candidate>, edge:<centre>, joint:<centre>, s3:…)",
             ctx()
         ),
     };
@@ -157,7 +158,7 @@ pub fn read_cells(path: &Path, r3_inert: &[String], prefix: &str) -> Result<Cell
         match stage.as_str() {
             "s2" | "s3" => d.region = tail,
             // the raw text of the group: resolved against the other stage files by `merge_cells`
-            "s1b" | "ring" => d.parent = tail,
+            "s1b" | "ring" | "edge" => d.parent = tail,
             _ => {}
         }
         if stage == "ctrl" && d.ctrl.is_empty() {
@@ -324,7 +325,7 @@ pub fn merge_cells(parts: Vec<Cells>) -> Cells {
             d.id.rsplit_once(':')
                 .map(|(a, _)| format!("{a}:"))
                 .unwrap_or_default();
-        let kinds: &[&str] = if d.stage == "ring" {
+        let kinds: &[&str] = if d.stage == "ring" || d.stage == "edge" {
             &["s2"]
         } else {
             &["s1", "ctrl", "s2"]

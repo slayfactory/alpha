@@ -30,15 +30,15 @@ enum RetuneCmd {
     Gen {
         #[arg(long)]
         axes: PathBuf,
-        /// stage1 | pilot | controls | profile | region | ring | neigh | subset
+        /// stage1 | pilot | controls | profile | region | ring | edge | neigh | subset
         #[arg(long)]
         kind: String,
         #[arg(long)]
         out: PathBuf,
-        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>; region / ring / neigh: <cells.tsv>:<cell id>; subset: <cells.tsv>
+        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>; region / ring / edge / neigh: <cells.tsv>:<cell id>; subset: <cells.tsv>
         #[arg(long)]
         centre: Option<String>,
-        /// the group of the cells (default by kind: s1, ctrl, prof:<stage>:<id>, s2:<region>, ring:<stage>:<id>, s3:<region>)
+        /// the group of the cells (default by kind: s1, ctrl, prof:<stage>:<id>, s2:<region>, ring:<stage>:<id>, edge:<stage>:<id>, s3:<region>)
         #[arg(long)]
         group: Option<String>,
         #[arg(long, default_value_t = 0)]
@@ -61,6 +61,15 @@ enum RetuneCmd {
         /// subset: a file of cell ids (whitespace separated)
         #[arg(long)]
         ids: Option<PathBuf>,
+        /// edge / joint: the new values of the axes, e.g. `E1=150,180,240;E11=0;K5=0.00005` (edge: one axis at a time around the centre; joint: every combination)
+        #[arg(long)]
+        levels: Option<String>,
+        /// edge: two axes whose new values are crossed, e.g. `E1,E11`
+        #[arg(long)]
+        pair: Option<String>,
+        /// joint: the axis that is not moved where another axis carries a number, e.g. `E12@E11=0`
+        #[arg(long)]
+        collapse: Option<String>,
     },
     /// run a cell file over the calendar blocks: one book row per cell, phase and block
     Run {
@@ -90,6 +99,12 @@ enum RetuneCmd {
         /// counts and timings only: no book rows, no money
         #[arg(long)]
         pilot: bool,
+        /// also write `marks.tsv`, `positions.tsv`, `endlots.tsv`: the drawdown of every (cell, phase, block) with every lot marked at each 1-s close and at the worst print of the second, each block (month) restarted at 0 (the book's `dd` is realised and resets at a block too)
+        #[arg(long)]
+        marks: bool,
+        /// the tape kept after a window's end, seconds (default 600): a lot still open at its end is closed by the end of the tape (the D6 measurement)
+        #[arg(long)]
+        timeout_s: Option<u32>,
     },
 }
 
@@ -188,6 +203,9 @@ fn main() -> Result<()> {
                 region,
                 centre_stage,
                 ids,
+                levels,
+                pair,
+                collapse,
             } => {
                 let n = generate(&GenArgs {
                     axes: &axes,
@@ -202,6 +220,9 @@ fn main() -> Result<()> {
                     region: region.as_deref(),
                     centre_stage: centre_stage.as_deref(),
                     ids: ids.as_deref(),
+                    levels: levels.as_deref(),
+                    pair: pair.as_deref(),
+                    collapse: collapse.as_deref(),
                 })?;
                 println!("{n} cells -> {}", out.display());
                 Ok(())
@@ -218,6 +239,8 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                marks,
+                timeout_s,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -230,6 +253,8 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                marks,
+                timeout_s,
             }),
         },
         Cmd::Run {

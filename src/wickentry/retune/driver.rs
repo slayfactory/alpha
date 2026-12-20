@@ -21,16 +21,18 @@ use crate::wickentry::grid::{
     Burst, BurstBase, SecArrays, Selector,
 };
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
+use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
 use crate::wickentry::run::{
-    arm_of, coin_weight, default_root, Arm, Base, Extras, TapeWin, LAT, RUNG_W, SHP, T0_MS,
-    TIMEOUT, WARM,
+    arm_of, coin_weight, default_root, set_timeout_ms, timeout_ms, Arm, Base, Extras, TapeWin, LAT,
+    RUNG_W, SHP, T0_MS, WARM,
 };
 use crate::wickentry::scan::{next_armed, Scan};
 use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of, CoinTape};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Context, Result};
 use std::cell::OnceCell;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -80,6 +82,10 @@ pub struct RunArgs {
     pub only: Vec<String>,
     /// SPEC § 4.3: counts and timings only, no book rows; nothing of the money is written or printed
     pub pilot: bool,
+    /// the marked drawdown (the owner's question on the book's `dd`): every lot of every (cell, phase) marked at each 1-s close, ONE series from the first block's start to the last block's end, no reset at a month; `marks.tsv`
+    pub marks: bool,
+    /// `--timeout-s`: the tape kept after a window's end, in seconds (default `TIMEOUT` = 600 s); a lot still open at its end is closed by the end of the tape; the measurement of that closing
+    pub timeout_s: Option<u32>,
 }
 
 /// What a cell reads, fixed for the run.
@@ -479,6 +485,46 @@ pub(super) struct CoinCp {
     pub(super) pos: Vec<PosRec>,
     ev: Vec<u64>,
     pub(super) agg: Vec<LotAgg>,
+    /// `--marks` only: the marks of every lot of the coin (the portfolio series is their sum), the adverse excursion of every position, the lots closed by the end of the tape
+    track: bool,
+    mk: Vec<MarkRun>,
+    pm: Vec<PosMae>,
+    el: Vec<EndLot>,
+}
+
+/// `--marks`: the adverse excursion of one position: the engine's own `mae` per lot (bps of the entry price, <= 0, the worst print before its exit), the mean over the lots of the position (equal lots) and the worst lot.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PosMae {
+    pub(super) t_close: i64,
+    pub(super) coin: u16,
+    pub(super) lots: u32,
+    pub(super) usd: f64,
+    pub(super) mae_mean_bps: f64,
+    pub(super) mae_worst_bps: f64,
+}
+
+/// `--marks`: a lot closed by the end of the tape slice (`how` 3), not by the strategy.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct EndLot {
+    pub(super) coin: u16,
+    pub(super) t_in: i64,
+    pub(super) t_out: i64,
+    pub(super) net_bps: f64,
+}
+
+impl CoinCp {
+    fn push_mae(&mut self, t_close: i64, usd: f64, coin: u16, pm: (u32, f64, f64)) {
+        if self.track && pm.0 > 0 {
+            self.pm.push(PosMae {
+                t_close,
+                coin,
+                lots: pm.0,
+                usd,
+                mae_mean_bps: pm.1 / f64::from(pm.0),
+                mae_worst_bps: pm.2,
+            });
+        }
+    }
 }
 
 /// The windows of a coin that overlap another window of the same coin (the windows are sorted by `D`).
@@ -561,13 +607,17 @@ pub(super) fn account(
     open.clear();
     let mut side = 0.0f64;
     let mut cur: Option<(i64, f64)> = None;
+    // `--marks`: lots, sum of the lots' `mae`, the worst `mae` of the open position
+    let mut pm = (0u32, 0.0f64, 0.0f64);
     for f in fills.iter().filter(|f| f.t_in < ms1) {
         let tied = open.iter().filter(|&&kx| kx == f.ie).count();
         open.retain(|&kx| kx >= f.ie);
         if open.is_empty() {
             if let Some((t_close, usd)) = cur.take() {
                 cp.pos.push(PosRec { t_close, usd, coin });
+                cp.push_mae(t_close, usd, coin, pm);
             }
+            pm = (0, 0.0, 0.0);
             side = f.sd;
             cur = Some((i64::MIN, 0.0));
             open.push(f.kx);
@@ -584,6 +634,18 @@ pub(super) fn account(
         if let Some(c) = cur.as_mut() {
             c.0 = c.0.max(f.t_out);
             c.1 += usd;
+        }
+        if cp.track {
+            let m = if f.mae.is_finite() { f.mae } else { 0.0 };
+            pm = (pm.0 + 1, pm.1 + m, pm.2.min(m));
+            if f.how == 3 {
+                cp.el.push(EndLot {
+                    coin,
+                    t_in: f.t_in,
+                    t_out: f.t_out,
+                    net_bps: f.net,
+                });
+            }
         }
         let h_in = mix(
             mix(
@@ -632,6 +694,7 @@ pub(super) fn account(
     }
     if let Some((t_close, usd)) = cur.take() {
         cp.pos.push(PosRec { t_close, usd, coin });
+        cp.push_mae(t_close, usd, coin, pm);
     }
 }
 
@@ -643,6 +706,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) ms1: i64,
     /// the index of the context's own block in `blocks`: the refusal counters of its windows belong to it (the lots belong to the block of their exit)
     pub(super) bi: usize,
+    /// `--marks`: the origin of the portfolio series in ms (the first block's start); `None` = no marks
+    pub(super) marks_ms0: Option<i64>,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -654,6 +719,10 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             pos: Vec::new(),
             ev: Vec::new(),
             agg: vec![LotAgg::default(); jc.blocks.len()],
+            track: jc.marks_ms0.is_some(),
+            mk: Vec::new(),
+            pm: Vec::new(),
+            el: Vec::new(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -676,14 +745,14 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             }
         }
         let t0 = Instant::now();
-        let sl = tape.slice(w.d - WARM, w.wend + TIMEOUT + 60_000, w.d);
+        let sl = tape.slice(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d);
         st.decode += t0.elapsed().as_secs_f64();
         if !sl.ok || sl.t.len() < 1000 {
             if sl.ok {
                 st.wins[2] += 1;
             } else {
                 st.wins[1] += 1;
-                if (w.wend + TIMEOUT + 60_000 - 1).div_euclid(DAY_MS) > last_day {
+                if (w.wend + timeout_ms() + 60_000 - 1).div_euclid(DAY_MS) > last_day {
                     st.edge += 1;
                 } else if st.holes.len() < 8 {
                     st.holes
@@ -705,6 +774,12 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             tick,
         };
         let overlapped = ov.get(wi).copied().unwrap_or(false);
+        // `--marks`: the 1-s closes of this window's tape slice, once for every cell and phase
+        let closes: Option<(Closes, Extremes)> = jc.marks_ms0.map(|ms0| {
+            let cl = Closes::of(&tw.t, &tw.p, ms0);
+            let ex = Extremes::of(&tw.t, &tw.p, ms0, &cl);
+            (cl, ex)
+        });
         for (pi, &ph) in jc.phases.iter().enumerate() {
             let t_a = Instant::now();
             let Some(pb) = phase_base(&tw, w.d, w.wend, ph, plan) else {
@@ -758,6 +833,22 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                             account(
                                 cp, &fills, w, coin, overlapped, jc.ms1, jc.blocks, &mut open,
                             );
+                            if let (Some((cl, ex)), Some(ms0)) = (closes.as_ref(), jc.marks_ms0) {
+                                for f in fills.iter().filter(|f| f.t_in < jc.ms1) {
+                                    cp.mk.push(MarkRun::of(
+                                        cl,
+                                        ex,
+                                        coin,
+                                        &MarkFill {
+                                            s_in: (f.t_in - ms0).div_euclid(1000),
+                                            s_out: (f.t_out - ms0).div_euclid(1000),
+                                            sd: f.sd,
+                                            pin: f.p_in,
+                                            net_bps: if f.net.is_finite() { f.net } else { 0.0 },
+                                        },
+                                    ));
+                                }
+                            }
                         }
                     }
                 }
@@ -769,12 +860,228 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
 
 /// What the run holds for one (cell, phase).
 #[derive(Default)]
-struct CpData {
-    pos: Vec<PosRec>,
+pub(super) struct CpData {
+    pub(super) pos: Vec<PosRec>,
     ev: Vec<u64>,
     agg: Vec<LotAgg>,
     /// per block: the most lots of ONE coin at one instant and the coin (the lowest id among equals; ids follow the names)
     max_lots: Vec<(i64, u16)>,
+    /// `--marks` only
+    pub(super) mk: Vec<MarkRun>,
+    pm: Vec<PosMae>,
+    el: Vec<EndLot>,
+}
+
+/// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
+#[derive(Debug, PartialEq)]
+pub(super) struct BlockMarks {
+    pub(super) out: SpanOut,
+    /// the coins and their lots open at the worst instant of the block (`t_umin`)
+    pub(super) coins_umin: Vec<(u16, u32)>,
+    /// positions that closed inside the block, and the most negative one in $ (0 when none lost)
+    pub(super) n_pos: usize,
+    pub(super) worst_pos_usd: f64,
+}
+
+/// The series of one (cell, phase) from its marks (added in a fixed order: the sum over coins does not depend on which thread finished first) cut into the blocks, and the positions of each block; the marks are freed.
+pub(super) fn marks_of(
+    g: &mut CpData,
+    n_secs: usize,
+    ms0: i64,
+    blocks: &[Block],
+    d0: f64,
+) -> Vec<BlockMarks> {
+    g.mk.sort_by(|a, b| {
+        (a.s_in, a.s_out, a.coin)
+            .cmp(&(b.s_in, b.s_out, b.coin))
+            .then(a.net_usd.total_cmp(&b.net_usd))
+    });
+    let mut ps = PortSeries::new(n_secs);
+    for r in &g.mk {
+        ps.add(r);
+    }
+    let sec = |ms: i64| usize::try_from((ms - ms0).div_euclid(1000)).unwrap_or(0);
+    let res = blocks
+        .iter()
+        .map(|b| {
+            let out = ps.span(sec(b.t_lo()), sec(b.t_hi()), d0);
+            let t = i64::try_from(out.t_umin).unwrap_or(0);
+            let mut by: BTreeMap<u16, u32> = BTreeMap::new();
+            for r in g.mk.iter().filter(|r| r.s_in <= t && t < r.s_out) {
+                *by.entry(r.coin).or_insert(0) += 1;
+            }
+            let mut n_pos = 0usize;
+            let mut worst = 0.0f64;
+            for p in g
+                .pos
+                .iter()
+                .filter(|p| p.t_close >= b.t_lo() && p.t_close < b.t_hi())
+            {
+                n_pos += 1;
+                worst = worst.min(p.usd);
+            }
+            BlockMarks {
+                out,
+                coins_umin: by.into_iter().collect(),
+                n_pos,
+                worst_pos_usd: worst,
+            }
+        })
+        .collect();
+    g.mk = Vec::new();
+    res
+}
+
+const MARKS_HEAD: &str = "cell\tphase\tblock\tseconds\tpositions\tlot_seconds\tnet_real_usd\tdd_real_usd\tdd_mtm_close_usd\tdd_mtm_worst_usd\tfloat_min_close_usd\tfloat_min_worst_usd\tt_umin_unix_s\tlots_umin\tnotional_umin_usd\tcoins_umin\tin_market_s\tu1_worst_s\tu5_worst_s\tu1_close_s\tu5_close_s\tpeak_notional_usd\td_min_1pct_usd\td_min_2_5pct_usd\tuw_mtm_close_h\tuw_mtm_close_open_end\tuw_mtm_worst_h\tuw_mtm_worst_open_end\tworst_position_usd";
+
+/// `--marks`: `marks.tsv` (one row per cell, phase, block: the realised drawdown and the marked drawdown at the 1-s closes and at the worst print of the second, each month from 0; the worst instant; the time in the market
+/// with the open marks under -1 % / -5 % of D0; the smallest deposit that survives), `positions.tsv` (every position of the blocks with the engine's `mae` of its lots) and `endlots.tsv` (every lot closed by the end of the tape).
+/// The blocks must follow each other without a gap (the series is cut into them; the lots open across a boundary keep their marks on both sides).
+fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String]) -> Result<()> {
+    let (Some(first), Some(last)) = (args.blocks.first(), args.blocks.last()) else {
+        bail!("marks: no blocks");
+    };
+    for w in args.blocks.windows(2) {
+        if let [a, b] = w {
+            if a.t_hi() != b.t_lo() {
+                bail!(
+                    "marks: blocks {} and {} are not adjacent: the series is cut from one clock",
+                    a.key,
+                    b.key
+                );
+            }
+        }
+    }
+    let (ms0, ms1) = (first.t_lo(), last.t_hi());
+    let n_secs = usize::try_from((ms1 - ms0).div_euclid(1000))?;
+    let nph = args.phases.len().max(1);
+    let nthreads = args.threads.max(1);
+    let per = cps.len().div_ceil(nthreads).max(1);
+    let (d0, blocks) = (args.d0, &args.blocks);
+    let mut rows: Vec<(usize, Vec<BlockMarks>)> = Vec::with_capacity(cps.len());
+    std::thread::scope(|s| {
+        let mut handles = Vec::new();
+        for (ti, part) in cps.chunks_mut(per).enumerate() {
+            handles.push(s.spawn(move || {
+                part.iter_mut()
+                    .enumerate()
+                    .map(|(k, g)| (ti * per + k, marks_of(g, n_secs, ms0, blocks, d0)))
+                    .collect::<Vec<_>>()
+            }));
+        }
+        for h in handles {
+            if let Ok(v) = h.join() {
+                rows.extend(v);
+            }
+        }
+    });
+    rows.sort_by_key(|r| r.0);
+    if rows.len() != cps.len() {
+        bail!(
+            "marks: {} rows computed, {} expected",
+            rows.len(),
+            cps.len()
+        );
+    }
+    let hours = |s: i64| f64_from_i64(s) / 3600.0;
+    let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
+    let mut text = format!("{MARKS_HEAD}\n");
+    let mut ptext = String::from(
+        "cell\tphase\tblock\tcoin\tt_close_ms\tlots\tusd\tmae_mean_bps\tmae_worst_bps\n",
+    );
+    let mut etext =
+        String::from("cell\tphase\tblock\tcoin\tt_in_ms\tt_out_ms\tseconds\tnet_bps\tnet_usd\n");
+    for (cpi, bm) in &rows {
+        let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+        let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+        for (b, m) in args.blocks.iter().zip(bm) {
+            let o = &m.out;
+            let coins = m
+                .coins_umin
+                .iter()
+                .map(|(c, n)| format!("{}:{n}", name(*c)))
+                .collect::<Vec<_>>()
+                .join("|");
+            let _ = writeln!(
+                text,
+                "{id}\t{ph}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\t{:.1}\t{coins}\t{}\t{}\t{}\t{}\t{}\t{:.1}\t{:.4}\t{:.4}\t{:.3}\t{}\t{:.3}\t{}\t{:.4}",
+                b.key,
+                o.seconds,
+                m.n_pos,
+                o.n_marks,
+                o.close.final_real,
+                o.close.dd_real,
+                o.close.dd_mtm,
+                o.worst.dd_mtm,
+                o.close.float_min,
+                o.worst.float_min,
+                ms0 / 1000 + i64::try_from(o.t_umin).unwrap_or(0),
+                o.lots_umin,
+                o.notional_umin,
+                o.in_market_s,
+                o.u1_worst,
+                o.u5_worst,
+                o.u1_close,
+                o.u5_close,
+                o.peak_notional,
+                o.d_min[0],
+                o.d_min[1],
+                hours(o.close.uw_mtm_s),
+                u8::from(o.close.uw_mtm_open_end),
+                hours(o.worst.uw_mtm_s),
+                u8::from(o.worst.uw_mtm_open_end),
+                m.worst_pos_usd,
+            );
+        }
+    }
+    for (cpi, _) in &rows {
+        let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+        let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+        if let Some(g) = cps.get(*cpi) {
+            for p in &g.pm {
+                if let Some(b) = args
+                    .blocks
+                    .iter()
+                    .find(|b| p.t_close >= b.t_lo() && p.t_close < b.t_hi())
+                {
+                    let _ = writeln!(
+                        ptext,
+                        "{id}\t{ph}\t{}\t{}\t{}\t{}\t{:.4}\t{:.3}\t{:.3}",
+                        b.key,
+                        name(p.coin),
+                        p.t_close,
+                        p.lots,
+                        p.usd,
+                        p.mae_mean_bps,
+                        p.mae_worst_bps
+                    );
+                }
+            }
+            for e in &g.el {
+                if let Some(b) = args
+                    .blocks
+                    .iter()
+                    .find(|b| e.t_in >= b.t_lo() && e.t_in < b.t_hi())
+                {
+                    let _ = writeln!(
+                        etext,
+                        "{id}\t{ph}\t{}\t{}\t{}\t{}\t{:.1}\t{:.3}\t{:.4}",
+                        b.key,
+                        name(e.coin),
+                        e.t_in,
+                        e.t_out,
+                        f64_from_i64(e.t_out - e.t_in) / 1000.0,
+                        e.net_bps,
+                        e.net_bps * LOT_USD * 1e-4
+                    );
+                }
+            }
+        }
+    }
+    std::fs::write(args.out.join("marks.tsv"), text)?;
+    std::fs::write(args.out.join("positions.tsv"), ptext)?;
+    std::fs::write(args.out.join("endlots.tsv"), etext)?;
+    Ok(())
 }
 
 fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &[Block]) {
@@ -790,6 +1097,9 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
             g.ev.append(&mut c.ev);
         }
         g.pos.append(&mut c.pos);
+        g.mk.append(&mut c.mk);
+        g.pm.append(&mut c.pm);
+        g.el.append(&mut c.el);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -867,6 +1177,9 @@ fn run_context(
         blocks: &args.blocks,
         ms1,
         bi,
+        marks_ms0: args
+            .marks
+            .then(|| args.blocks.first().map_or(0, Block::t_lo)),
     };
     let mut order: Vec<usize> = (0..coins.len()).collect();
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
@@ -937,6 +1250,9 @@ fn run_context(
 /// `alpha-wickentry retune run`.
 pub fn run(args: &RunArgs) -> Result<()> {
     let t_all = Instant::now();
+    if let Some(s) = args.timeout_s {
+        set_timeout_ms(i64::from(s) * 1000);
+    }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
     let nph = args.phases.len();
@@ -962,6 +1278,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 ev: Vec::new(),
                 agg: vec![LotAgg::default(); nb],
                 max_lots: vec![(0, 0); nb],
+                mk: Vec::new(),
+                pm: Vec::new(),
+                el: Vec::new(),
             })
             .collect(),
     );
@@ -1036,6 +1355,14 @@ pub fn run(args: &RunArgs) -> Result<()> {
         )?;
         println!("{}", serde_json::to_string(&json)?);
         return Ok(());
+    }
+    if args.marks {
+        let t_m = Instant::now();
+        write_marks(args, &plan, &mut cps, &syms)?;
+        eprintln!(
+            "retune: marks.tsv written in {:.1} s",
+            t_m.elapsed().as_secs_f64()
+        );
     }
     // the book: one row per (cell, phase, block)
     let t_fin = Instant::now();
