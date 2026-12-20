@@ -58,7 +58,7 @@ then for each of the 20 axes **two columns**: `L_<axis>` (level index, `-1` = in
 | `fp_all` | the same plus the exit side of each fill (`t_out`, `how`, net bits) — equal = the same book |
 | `daily` | the block's daily net $ by exit day, `days` values, comma-separated, 4 decimals — the reducer builds перехай / Sharpe / DD across consecutive blocks from them; Σ `daily` = `net` |
 
-**v3 appends 26 columns `d_*` after `daily`** (the refusal counters, next section). The 54 columns of v2 keep their names, places and bytes: the first 54 tab-separated fields of a v3 line equal the v2 line of the same run (the equality check of the counters' commit: `cut -f1-54` of the controls' v3 book against the stored v2 book, 0 differences). A reader that finds a `d_*` column set incomplete reads the book as v2.
+**v3 appends 26 columns `d_*` after `daily`** (the refusal counters, next section). The 54 columns of v2 keep their names, places and bytes: the first 54 tab-separated fields of a v3 line equal the v2 line of the same run, except the last digits of `net_bps_fill` (a derived float; relative difference ≤ 1e-15, also seen between two runs of the same v2 binary); the equality check of the counters' commit: `cut -f1-54` of the controls' v3 book against the stored v2 book, 36 rows, 53 of 54 columns byte-equal, `net_bps_fill` last-digit noise, and `compare_controls.py` 552 values, 0 differences. A reader that finds a `d_*` column set incomplete reads the book as v2.
 
 Rows are written in the order cell → part → block. A cell with no position in a block still gets its row (`n_pos` 0, `net` 0, `nan` where undefined). The `part` column is the clock phase, not a trial (SPEC § 2): the reducer reads the min / median over phases.
 
