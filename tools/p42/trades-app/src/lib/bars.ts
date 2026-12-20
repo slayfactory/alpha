@@ -4,14 +4,17 @@ import {decodeDiag, decodeLevels, decodeOrders, type Dg, type Lv, type Ord} from
 import {decodeBand, type Band, type BandRaw} from './bands';
 export const GMT4 = 4 * 3600;
 
-export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: CentreRaw; bd?: BandRaw};
+export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: CentreRaw; bd?: BandRaw; kalman?: [number, number][]; signals?: SignalRaw[]; limits?: LimitRaw[]};
+// TK-1125 (trades tab UX): per-trade overlays of the wk-rh export, times in UTC ms; a key that is absent draws nothing
+export type SignalRaw = {t_ms: number; side?: string; kind: string};      // kind: arm | disarm
+export type LimitRaw = {t_from_ms: number; t_to_ms: number; price: number; side: string; rung?: number; filled_t_ms?: number | null};
 export type Bar = {time: number; open: number; high: number; low: number; close: number; q: number};          // q — оборот, $
 // nat[k] — NATR30, %, известный на минуте k (NATR30 закрытой минуты k − 1, как у движка), null — нет значения; sig — время минуты сигнала (сек, GMT+4-ось)
 // ctr — живой центр Калмана движка по секундам (TK-1125, слои wk-*): t0 — мс начала первой секунды, v[k] — центр, решённый на секунде t0 + k·1000 (действует до следующей); у остальных прогонов null
 // событийный центр (слой wk-r1, без секундной сетки): t — разности времён узлов в мс (первая 0, t0 — время первого узла), v[k] — центр в узле tt[k] = t0 + Σt; линия идёт через узлы, lab — подпись кнопки
 export type CentreRaw = {t0: number; u: number; c: number[]; t?: number[]; lab?: string};
 export type Centre = {t0: number; v: Float64Array; tt?: Float64Array; lab?: string};
-export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]; ctr?: Centre | null; bd?: Band | null};      // ords / lvs — заявки и уровни сетапа (TK-745)
+export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]; ctr?: Centre | null; bd?: Band | null; kal?: [number, number][] | null; sigs?: SignalRaw[] | null; lims?: LimitRaw[] | null};      // ords / lvs — заявки и уровни сетапа (TK-745)
 
 // TK-753: 1с, 10с и «тики» (тот же шаг 1 с, свечи скрыты, точки по сделкам) — из сделок ленты Binance (data/book), не из минуток
 export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['30m', '30м', 1800], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
@@ -39,7 +42,7 @@ export function decode(j: Raw, scale?: number): Minutes {
     bars[k] = {time: j.t0 / 1000 + k * 60 + GMT4, open: o * step, high: hi * step, low: lo * step, close: c * step, q: j.q[k] / 100};
   }
   const ctr = decodeCentre(j.ctr);
-  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0), ctr, bd: decodeBand(j.bd, ctr)};
+  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0), ctr, bd: decodeBand(j.bd, ctr), kal: j.kalman && j.kalman.length ? j.kalman : null, sigs: j.signals && j.signals.length ? j.signals : null, lims: j.limits && j.limits.length ? j.limits : null};
 }
 
 /** Сбор минут в свечи таймфрейма tf (сек): бакеты по часам GMT+4 (сдвиг кратен 4 ч, поэтому границы 5м…4ч те же, что по UTC). Пустые бакеты — null. */
@@ -88,5 +91,8 @@ export function mergeMinutes(ms: Minutes[]): Minutes {
     m.nat.forEach((v, k) => { if (v != null && nat[o + k] == null) nat[o + k] = v; });
   }
   const f = ms[0];
-  return {t0, step: f.step, bars, nat, sig: f.sig, ords: ms.flatMap((m, j) => m.ords.map(o => ({...o, lot: o.lot + 100 * j}))), lvs: f.lvs, dg: [], ctr: f.ctr, bd: f.bd};
+  return {t0, step: f.step, bars, nat, sig: f.sig, ords: ms.flatMap((m, j) => m.ords.map(o => ({...o, lot: o.lot + 100 * j}))), lvs: f.lvs, dg: [], ctr: f.ctr, bd: f.bd, kal: mergeKal(ms), sigs: uniq(ms.flatMap(m => m.sigs || []), q => q.kind + q.t_ms), lims: uniq(ms.flatMap(m => m.lims || []), q => [q.side, q.price, q.t_from_ms, q.t_to_ms].join())};
 }
+
+const uniq = <T,>(a: T[], key: (x: T) => string): T[] | null => { const seen = new Set<string>(), out: T[] = []; for (const x of a) { const k = key(x); if (!seen.has(k)) { seen.add(k); out.push(x); } } return out.length ? out : null; };
+const mergeKal = (ms: Minutes[]): [number, number][] | null => { const all = ms.flatMap(m => m.kal || []); if (!all.length) return null; all.sort((a, b) => a[0] - b[0]); return all.filter((p, k) => !k || p[0] !== all[k - 1][0]); };
