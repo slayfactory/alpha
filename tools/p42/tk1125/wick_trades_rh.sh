@@ -27,7 +27,7 @@ dump() {
 }
 put_code() {
   ssh "${KEY[@]}" "$HOST" "rm -rf $CODE/tk1125.new && mkdir -p $CODE/tk1125.new $CODE/trades-app"
-  tar -c --exclude=__pycache__ -C "$ROOT/tools/p42/tk1125" . | ssh "${KEY[@]}" "$HOST" "tar -x -C $CODE/tk1125.new && cp -n /data/tk1125/code-lev2/ev_tape.py /data/tk1125/code-lev2/bars42.py $CODE/tk1125.new/ && rm -rf $CODE/tk1125 && mv $CODE/tk1125.new $CODE/tk1125"
+  tar -c --exclude=__pycache__ -C "$ROOT/tools/p42/tk1125" . -C "$ROOT/tools/p42" tk727_lib.py | ssh "${KEY[@]}" "$HOST" "tar -x -C $CODE/tk1125.new && cp -n /data/tk1125/code-lev2/ev_tape.py /data/tk1125/code-lev2/bars42.py $CODE/tk1125.new/ && rm -rf $CODE/tk1125 && mv $CODE/tk1125.new $CODE/tk1125"
   tar -c --exclude=node_modules --exclude=dist -C "$ROOT/tools/p42/trades-app" src | ssh "${KEY[@]}" "$HOST" "rm -rf $CODE/trades-app/src && tar -x -C $CODE/trades-app"
 }
 export_() {
